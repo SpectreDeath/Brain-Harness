@@ -1,0 +1,13 @@
+{
+  "harness-mind-artifact-miner": {
+    "dock_name": "harness-mind-artifact-miner",
+    "repo_source": ".",
+    "repo_path": ".",
+    "transport": "local",
+    "declared": true,
+    "manifest_sha256": "22fdb759dd16f3472417737bfc4862456e9764c9bd4db1c0c5975c1b92966378",
+    "approved": true,
+    "approved_sha256": "22fdb759dd16f3472417737bfc4862456e9764c9bd4db1c0c5975c1b92966378",
+    "linked_at": "2026-11-23T21:55:44.282878+00:00"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "name": "harness-agent-reliability",
+  "tree_sha256": "f481bb590584062a5cf4e3986f4a673befa2dff0cdf881659cb7fc6fdba4a8e5",
+  "docs_sha256": "00a91de803e9200d11d1159adac096c15629b5128bf06a433bdb25bb913e9b9f",
+  "tracked_docs": [
+    "README.md",
+    "CONTEXT.md",
+    "docs/USE_CASES.md",
+    "docs/PROVENANCE.md",
+    "docs/RUNBOOK.md"
+  ],
+  "icm_form": "pipeline",
+  "skill_digests": {
+    "agentic-reliability-harness": "295328006b8fc5887d15bb67f353a7f31d67fa570a9aab95d6de51226bba1159",
+    "coding-harness-calibrator": "9f310c80d4b9f63824507a1c5ed029cd0b08a7d9549b8d7bd1bc2a413476dbc0",
+    "epistemic-memory-lifecycle": "04b88c42bd7fe80c9b724fc5f50d5dd35d2e17ca3d8e91931617df6bed5d3b8e",
+    "icm-workspace-architect": "5ba38dae8b8631339501addb5a00c0d46ea6ad4124e509e69c15cfa576558130",
+    "self-evaluating-ai-pipeline": "2b979f601fd26e1888a8d91b2c7960389f8f160e5b54807b2138f2de8f26f721",
+    "uncertainty-aware-ai-architect": "c919d3e9e5f2e6d2dee9e993f3bb64b6e3df4b9ae5f0d49d01c1339bd818959f"
+  },
+  "surface": "brain"
+}

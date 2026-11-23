@@ -1,0 +1,13 @@
+{
+  "harness-geospatial-gis": {
+    "dock_name": "harness-geospatial-gis",
+    "repo_source": ".",
+    "repo_path": ".",
+    "transport": "local",
+    "declared": true,
+    "manifest_sha256": "092b65e77efd020b99d24dd5c392eb16b2a3bb2dcb5c99e8f590dfbb6485cc27",
+    "approved": true,
+    "approved_sha256": "092b65e77efd020b99d24dd5c392eb16b2a3bb2dcb5c99e8f590dfbb6485cc27",
+    "linked_at": "2026-11-23T21:55:44.830813+00:00"
+  }
+}

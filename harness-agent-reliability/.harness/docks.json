@@ -1,0 +1,13 @@
+{
+  "harness-agent-reliability": {
+    "dock_name": "harness-agent-reliability",
+    "repo_source": ".",
+    "repo_path": ".",
+    "transport": "local",
+    "declared": true,
+    "manifest_sha256": "7bd5f7646b5f623de6f5e63fc92a27c4f2f3c967a7da75007fcfb37f3e49a6f3",
+    "approved": true,
+    "approved_sha256": "7bd5f7646b5f623de6f5e63fc92a27c4f2f3c967a7da75007fcfb37f3e49a6f3",
+    "linked_at": "2026-11-23T21:55:45.387567+00:00"
+  }
+}

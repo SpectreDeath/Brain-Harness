@@ -1,0 +1,13 @@
+{
+  "harness-data-lakehouse": {
+    "dock_name": "harness-data-lakehouse",
+    "repo_source": ".",
+    "repo_path": ".",
+    "transport": "local",
+    "declared": true,
+    "manifest_sha256": "47eff1a21241c8dcb01e88f158d5ed8003968810a4febbdd05364687fc3c47a2",
+    "approved": true,
+    "approved_sha256": "47eff1a21241c8dcb01e88f158d5ed8003968810a4febbdd05364687fc3c47a2",
+    "linked_at": "2026-11-23T21:55:48.238953+00:00"
+  }
+}

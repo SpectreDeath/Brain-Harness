@@ -1,0 +1,13 @@
+{
+  "harness-literature-media-forge": {
+    "dock_name": "harness-literature-media-forge",
+    "repo_source": ".",
+    "repo_path": ".",
+    "transport": "local",
+    "declared": true,
+    "manifest_sha256": "b8346ac908d6347930a7e7565c14b2b85f3263252e26d69325684beec78e90f0",
+    "approved": true,
+    "approved_sha256": "b8346ac908d6347930a7e7565c14b2b85f3263252e26d69325684beec78e90f0",
+    "linked_at": "2026-11-23T21:55:46.232372+00:00"
+  }
+}

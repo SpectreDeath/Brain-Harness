@@ -1,0 +1,22 @@
+{
+  "name": "harness-runtime-governor",
+  "tree_sha256": "b167183a060ad7fecd01375f088c1e82e58aaed6ea49688f1efd6cef482f6557",
+  "docs_sha256": "1ad3b28bab64037ee3163cb1658fca1d2146e7ca333c386e494fb4603b800bfc",
+  "tracked_docs": [
+    "README.md",
+    "CONTEXT.md",
+    "docs/USE_CASES.md",
+    "docs/PROVENANCE.md",
+    "docs/RUNBOOK.md"
+  ],
+  "icm_form": "context_map",
+  "skill_digests": {
+    "context-engineering-architect": "52c04ca2c6d64e40fcd25850d8cb7f96bd58e278e26577d013825a7679dd4aea",
+    "crafting-skills": "183e948aa47f33228446106089cb48f1c32e1fd4207d83b2bf309a01f774f111",
+    "elephant-goldfish-governor": "cb580b87dc839df8cc06d6d1dd32142a305dd124cf12d472ff702d6e3fb8ef1d",
+    "icm-workspace-architect": "5ba38dae8b8631339501addb5a00c0d46ea6ad4124e509e69c15cfa576558130",
+    "pi-coding-harness": "da60452cce39b791046fd9abe92f6748f9b3bbbf7f10a2f42437bdc1d2e5c74d",
+    "shim-harness-governor": "b2d2741f1e1de8d803ffa9febcdd75f034c8d5cac5e6bb0e43c6895376edbc9d"
+  },
+  "surface": "brain"
+}

@@ -1,0 +1,21 @@
+{
+  "name": "harness-security-forensics",
+  "tree_sha256": "47833d447ea3434eec133372c0fc250f35246b16e5bb7f1c81bde981c28a9561",
+  "docs_sha256": "cab6e62ab0ae306bf4e6bd64e2acd56a8caec47f706740d07bb81c3524f0e1f7",
+  "tracked_docs": [
+    "README.md",
+    "CONTEXT.md",
+    "docs/USE_CASES.md",
+    "docs/PROVENANCE.md",
+    "docs/RUNBOOK.md"
+  ],
+  "icm_form": "record_library",
+  "skill_digests": {
+    "differential-facet-verifier": "b0cca4904b1f47843ec33a505bd6c41f13dfd478472713bb6d44959b048bc453",
+    "ethical-hacker-networking": "759983fe58c314c119c6eda3e127e26822804d28c273df10dac281a0e66b9471",
+    "icm-workspace-architect": "5ba38dae8b8631339501addb5a00c0d46ea6ad4124e509e69c15cfa576558130",
+    "mantis-security-review": "3760f2fd55e5c401586031b9889941653a60a2bfce9ff17dc4d3da54755d4bab",
+    "rea-reverse-engineering": "a4249f696cdfd8e8a9c895d2335e4cafdd5010a6f35b69de5be70c7e6ddb81a5"
+  },
+  "surface": "brain"
+}

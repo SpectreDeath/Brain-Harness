@@ -1,0 +1,13 @@
+{
+  "harness-context-economizer": {
+    "dock_name": "harness-context-economizer",
+    "repo_source": ".",
+    "repo_path": ".",
+    "transport": "local",
+    "declared": true,
+    "manifest_sha256": "2ae9d113a4f42360b0cbf07477ffdf0e9b017b7df273d1e477889016da24a05a",
+    "approved": true,
+    "approved_sha256": "2ae9d113a4f42360b0cbf07477ffdf0e9b017b7df273d1e477889016da24a05a",
+    "linked_at": "2026-11-23T21:55:43.353181+00:00"
+  }
+}

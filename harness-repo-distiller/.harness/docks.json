@@ -1,0 +1,13 @@
+{
+  "harness-repo-distiller": {
+    "dock_name": "harness-repo-distiller",
+    "repo_source": ".",
+    "repo_path": ".",
+    "transport": "local",
+    "declared": true,
+    "manifest_sha256": "011b3c31d21f537dbec809b6d8c6220a9fd0137a4d62ab8206b052864538f4e5",
+    "approved": true,
+    "approved_sha256": "011b3c31d21f537dbec809b6d8c6220a9fd0137a4d62ab8206b052864538f4e5",
+    "linked_at": "2026-11-23T21:55:43.583883+00:00"
+  }
+}

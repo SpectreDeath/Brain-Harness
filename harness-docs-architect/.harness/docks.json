@@ -1,0 +1,13 @@
+{
+  "harness-docs-architect": {
+    "dock_name": "harness-docs-architect",
+    "repo_source": ".",
+    "repo_path": ".",
+    "transport": "local",
+    "declared": true,
+    "manifest_sha256": "3bc100917d5a6fccb593e5abdb46ae03c6c0b291cd09ef6bf0e4c98d15756a42",
+    "approved": true,
+    "approved_sha256": "3bc100917d5a6fccb593e5abdb46ae03c6c0b291cd09ef6bf0e4c98d15756a42",
+    "linked_at": "2026-11-23T21:55:45.667216+00:00"
+  }
+}

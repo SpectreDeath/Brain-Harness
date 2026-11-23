@@ -1,0 +1,13 @@
+{
+  "harness-reverse-engineering": {
+    "dock_name": "harness-reverse-engineering",
+    "repo_source": ".",
+    "repo_path": ".",
+    "transport": "local",
+    "declared": true,
+    "manifest_sha256": "a887eac6f1bdbf91cc3fa917d2a88133a362a760b95a2d1318a1759c2c45378c",
+    "approved": true,
+    "approved_sha256": "a887eac6f1bdbf91cc3fa917d2a88133a362a760b95a2d1318a1759c2c45378c",
+    "linked_at": "2026-11-23T21:55:44.031422+00:00"
+  }
+}

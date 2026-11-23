@@ -1,0 +1,22 @@
+{
+  "name": "harness-repo-distiller",
+  "tree_sha256": "5baac9d714bb6887a891074187863c2d63f5d22e5ec84f8cabe029d1ffb6ea72",
+  "docs_sha256": "0f69d9e12022d60149e6ab8d0e950b2f8578a43e035e0f29b07091a151f9fb87",
+  "tracked_docs": [
+    "README.md",
+    "CONTEXT.md",
+    "docs/USE_CASES.md",
+    "docs/PROVENANCE.md",
+    "docs/RUNBOOK.md"
+  ],
+  "icm_form": "knowledge_bundle",
+  "skill_digests": {
+    "brain-artifact-miner": "84745236ca10bac868109bebbc701884d0cbba5f9c3bde29615ebe46ca2a0174",
+    "conversation-trajectory-miner": "0abf6a91a8f999eb959f655a8ec9ce3185818fb8c74e783671abf3173e5027a1",
+    "epistemic-isnad-audit": "bd25d771d30f09b300eeefcb5cc1667c6e10b7a86f381806100100a8b9623e10",
+    "epistemic-memory-lifecycle": "04b88c42bd7fe80c9b724fc5f50d5dd35d2e17ca3d8e91931617df6bed5d3b8e",
+    "icm-workspace-architect": "5ba38dae8b8631339501addb5a00c0d46ea6ad4124e509e69c15cfa576558130",
+    "repo-triad-forge": "1f8a8f98beb58e2b342cb6a3cb7928a50e60818e5bd08ba78e368582959c3043"
+  },
+  "surface": "brain"
+}

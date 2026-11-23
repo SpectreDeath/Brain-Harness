@@ -1,0 +1,13 @@
+{
+  "harness-skill-factory": {
+    "dock_name": "harness-skill-factory",
+    "repo_source": ".",
+    "repo_path": ".",
+    "transport": "local",
+    "declared": true,
+    "manifest_sha256": "e5b69d9966dd9ef9c667116b273386b47979e2ddc8efc9642b953472122cf277",
+    "approved": true,
+    "approved_sha256": "e5b69d9966dd9ef9c667116b273386b47979e2ddc8efc9642b953472122cf277",
+    "linked_at": "2026-11-23T21:55:44.531951+00:00"
+  }
+}

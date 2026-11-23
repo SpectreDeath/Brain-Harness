@@ -1,0 +1,13 @@
+{
+  "harness-cloud-k8s": {
+    "dock_name": "harness-cloud-k8s",
+    "repo_source": ".",
+    "repo_path": ".",
+    "transport": "local",
+    "declared": true,
+    "manifest_sha256": "230d76374a08e96dab803a98dd5a6fe764031afdc611cc961db7ed0c89821d92",
+    "approved": true,
+    "approved_sha256": "230d76374a08e96dab803a98dd5a6fe764031afdc611cc961db7ed0c89821d92",
+    "linked_at": "2026-11-23T21:55:48.437390+00:00"
+  }
+}

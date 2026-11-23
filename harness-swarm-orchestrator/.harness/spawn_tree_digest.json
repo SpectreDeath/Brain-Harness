@@ -1,0 +1,21 @@
+{
+  "name": "harness-swarm-orchestrator",
+  "tree_sha256": "11fce432bce66df9b318df503ac759adaae0ef1d69609f8b99616dc0cfa352ab",
+  "docs_sha256": "de36408950b27ea176fa4d1a392976ead6a971bc0107f8403a3cd72dcc6b84b1",
+  "tracked_docs": [
+    "README.md",
+    "CONTEXT.md",
+    "docs/USE_CASES.md",
+    "docs/PROVENANCE.md",
+    "docs/RUNBOOK.md"
+  ],
+  "icm_form": "context_map",
+  "skill_digests": {
+    "game-theoretic-swarm-deliberator": "5c9db53c2034e4087cca5e622a4868db423cc7a207ddbd582ad82b13154cdbba",
+    "icm-workspace-architect": "5ba38dae8b8631339501addb5a00c0d46ea6ad4124e509e69c15cfa576558130",
+    "multi-bot-desk-orchestrator": "31feb997ca77b2b3ebb3e8a4c16d75bb5c66b292ef7381142f96cef1f60edd70",
+    "orca-orchestrator": "0e5a45fe101946cb23e6e983c316441e4c79a7964a505446cd5005a0aca0680c",
+    "swarm-reflection-optimizer": "66780e4426ce3e69970c7a8d8243c22d77e269de47e4057cd872fd497acc6f78"
+  },
+  "surface": "brain"
+}

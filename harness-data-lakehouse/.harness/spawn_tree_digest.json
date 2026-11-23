@@ -1,0 +1,21 @@
+{
+  "name": "harness-data-lakehouse",
+  "tree_sha256": "6d7c4561ad50a19317c5192347e1ba11b7ccc01b4dd3fca3b2ae33eb581b528d",
+  "docs_sha256": "7a0e9c6f0d177df26672671eb91846d2cd2baad65287bd8428373cddacd158a2",
+  "tracked_docs": [
+    "README.md",
+    "CONTEXT.md",
+    "docs/USE_CASES.md",
+    "docs/PROVENANCE.md",
+    "docs/RUNBOOK.md"
+  ],
+  "icm_form": "pipeline",
+  "skill_digests": {
+    "bigquery-augmented-analytics": "eb9f66af21c87672dcdeeae875c8f5b8abc2a6d4a77e75156a1405a7c8d59986",
+    "data-management-architect": "57d31c131f25e43fc7f1673fdbffb00d8c0557ea48eccbddc1eeaff1f9c980e0",
+    "garf-reporting-architect": "03cc690ab28fc2dc21e901551f8fc6aa84776dbc7443e5b1e6c459437a6b52cd",
+    "icm-workspace-architect": "5ba38dae8b8631339501addb5a00c0d46ea6ad4124e509e69c15cfa576558130",
+    "paperless-document-pipeline": "22214581cbccf044074136f87ff7c586cef28641a2e1f6fc31b059d461c33871"
+  },
+  "surface": "brain"
+}

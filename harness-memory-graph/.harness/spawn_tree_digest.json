@@ -1,0 +1,21 @@
+{
+  "name": "harness-memory-graph",
+  "tree_sha256": "683f82bf0e9657309fd063a1673aae5559e425ee30eeeeafcfb2db004e60e942",
+  "docs_sha256": "2ac9b83350b7a35a9001bf70f9a680eca340045595b68fab11ce4221caf94978",
+  "tracked_docs": [
+    "README.md",
+    "CONTEXT.md",
+    "docs/USE_CASES.md",
+    "docs/PROVENANCE.md",
+    "docs/RUNBOOK.md"
+  ],
+  "icm_form": "context_map",
+  "skill_digests": {
+    "ebbinghaus-memory-governor": "b567f8b0a88b1bb1a2c921fb897dd4b3c0bcb199bbf4c142ae2db21f8e7204fd",
+    "epistemic-memory-lifecycle": "04b88c42bd7fe80c9b724fc5f50d5dd35d2e17ca3d8e91931617df6bed5d3b8e",
+    "graphiti-zep-memory-governor": "6742666c2f5d3422bc5e8e6ef7112b2df5040111302dd1440fc581142a71792b",
+    "icm-workspace-architect": "5ba38dae8b8631339501addb5a00c0d46ea6ad4124e509e69c15cfa576558130",
+    "okf-memory-governor": "f05a579f27be649d235bb26e4efe9e7ceecc53944c69b3123c7797ae57bf165e"
+  },
+  "surface": "brain"
+}

@@ -1,0 +1,22 @@
+{
+  "name": "harness-ontology-spider",
+  "tree_sha256": "c9298ef506445b73322af7f71b6513b1d024443f1fd8c9645c4a10a07b0e900b",
+  "docs_sha256": "b1ae58a45c3865190a429ca65a2610f6e344179bbbd5bc14fabab74e774a3099",
+  "tracked_docs": [
+    "README.md",
+    "CONTEXT.md",
+    "docs/USE_CASES.md",
+    "docs/PROVENANCE.md",
+    "docs/RUNBOOK.md"
+  ],
+  "icm_form": "system_map",
+  "skill_digests": {
+    "epistemic-memory-lifecycle": "04b88c42bd7fe80c9b724fc5f50d5dd35d2e17ca3d8e91931617df6bed5d3b8e",
+    "graphiti-zep-memory-governor": "6742666c2f5d3422bc5e8e6ef7112b2df5040111302dd1440fc581142a71792b",
+    "icm-workspace-architect": "5ba38dae8b8631339501addb5a00c0d46ea6ad4124e509e69c15cfa576558130",
+    "ontological-engineering-coach": "62e105c85d32606946b61658bcb3d8ef673ff7c8d3614af5350e45366a24144e",
+    "ontology-spider": "08efef3f11276f7558edd77fb6200ac7113c637154b76e5b86514b05c5e3712e",
+    "trustgraph-ontology-governor": "9916ca9110f1c0cae07896eaa9c33fc154ba76750f478d991249125a553f9f64"
+  },
+  "surface": "brain"
+}

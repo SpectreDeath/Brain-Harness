@@ -1,0 +1,20 @@
+{
+  "name": "harness-skill-factory",
+  "tree_sha256": "d62e86001aaad5f93ac5c96c4ee9290412368a5c643f4ca26a6cf81c8ecafe61",
+  "docs_sha256": "c6a4bc45265232993e312ad9f52412e6597270e7a2c47dc6d988ee48b3d09f95",
+  "tracked_docs": [
+    "README.md",
+    "CONTEXT.md",
+    "docs/USE_CASES.md",
+    "docs/PROVENANCE.md",
+    "docs/RUNBOOK.md"
+  ],
+  "icm_form": "pipeline",
+  "skill_digests": {
+    "agent-skills-architect": "f21d7683b3b1941f8507c52877b09b5a86b3e795d4ec60b4b18fe27671efee6c",
+    "crafting-skills": "183e948aa47f33228446106089cb48f1c32e1fd4207d83b2bf309a01f774f111",
+    "icm-workspace-architect": "5ba38dae8b8631339501addb5a00c0d46ea6ad4124e509e69c15cfa576558130",
+    "skill-eval-assurance-runner": "a29fecebd9391b513bc6bc2cf4c61ee4d7b59391384458eac36729a6d867df37"
+  },
+  "surface": "brain"
+}

@@ -1,0 +1,22 @@
+{
+  "name": "harness-self-evolution",
+  "tree_sha256": "5e77814e6e022d53e07304517d8a31a64cb84a993045cf4089fcadb26bcc03df",
+  "docs_sha256": "3e1868da82bddef087794bfc1be6b7a72a90ef35f1d46af4e970b9a5d9515496",
+  "tracked_docs": [
+    "README.md",
+    "CONTEXT.md",
+    "docs/USE_CASES.md",
+    "docs/PROVENANCE.md",
+    "docs/RUNBOOK.md"
+  ],
+  "icm_form": "pipeline",
+  "skill_digests": {
+    "agent-harness-architect": "64db4408bfa7c77ebc940c4a6d33f7659d2174b7c67ad6cd55e70313c5cbf20e",
+    "ai-native-harness-engineer": "f07bb6c7edd8af65bf3d807d4fc7a9ccc9ddf8609e1e1fe2b33ca3680ad5f278",
+    "crafting-skills": "183e948aa47f33228446106089cb48f1c32e1fd4207d83b2bf309a01f774f111",
+    "harness-compass": "4fa08f45e2e053a493a67b8d3ce818190a8dc5f26f189f46d1d155fe93cc3384",
+    "harness-reflector": "d19eb30e4ce00eb5771d23421f71bae9218b2d5f3c986c70a3cfe3c02d0e95bf",
+    "icm-workspace-architect": "5ba38dae8b8631339501addb5a00c0d46ea6ad4124e509e69c15cfa576558130"
+  },
+  "surface": "brain"
+}

@@ -1,0 +1,65 @@
+name: harness-repo-distiller
+description: Ingest external repositories and session trajectories in isolation, verifying
+  verbatim quotes against raw sources and staging dual-file Knowledge Items for reviewed
+  adoption.
+version: '1.0'
+permissions:
+  read: true
+  run: true
+  write: false
+  push: false
+boundaries:
+  paths:
+  - .env
+  - .git-credentials
+  - .harness/docks.json
+  - .harness/spawn_tree_digest.json
+  - Brain Harness
+  operations:
+  - git push --force
+  - rm -rf
+tools:
+- brain-artifact-miner
+- conversation-trajectory-miner
+- epistemic-isnad-audit
+- epistemic-memory-lifecycle
+- icm-workspace-architect
+- repo-triad-forge
+entrypoints:
+  validate:
+    description: Verify materialized harness always-on file exists.
+    write_path: false
+    steps:
+    - command: python -c "import os; assert os.path.isfile('AGENTS.md'); print('DOCK_HARNESS_OK')"
+      workdir: .
+      expected_output: DOCK_HARNESS_OK
+  audit-docs:
+    description: Verify 7-part documentation bundle, companion CARD.md files, and
+      relative links.
+    write_path: false
+    steps:
+    - command: python _tools/audit_docs.py
+      workdir: .
+      expected_output: DOCS_AUDIT_OK
+  icm-audit:
+    description: Verify ICM workspace audit invariants (10/10, entry file < 80 lines).
+    write_path: false
+    steps:
+    - command: python -c "from harness.services.icm_architect import IcmAuditor; r
+        = IcmAuditor().audit_workspace('.'); assert r.valid, r.violations; print('ICM_AUDIT_OK')"
+      workdir: .
+      expected_output: ICM_AUDIT_OK
+  icm-links:
+    description: Verify all ICM relative links and contract inputs resolve cleanly.
+    write_path: false
+    steps:
+    - command: python -c "from harness.services.icm_architect import IcmVerifier;
+        r = IcmVerifier().verify_links('.'); assert r.valid, r.broken_links; print('ICM_LINKS_OK')"
+      workdir: .
+      expected_output: ICM_LINKS_OK
+  test:
+    description: Run harness smoke and behavioral pytest suite.
+    write_path: false
+    steps:
+    - command: python -m pytest -q tests
+      workdir: .

@@ -1,0 +1,13 @@
+{
+  "harness-ontology-spider": {
+    "dock_name": "harness-ontology-spider",
+    "repo_source": ".",
+    "repo_path": ".",
+    "transport": "local",
+    "declared": true,
+    "manifest_sha256": "d089d6fd47abfee4dd7fa538d8c6e91c4d8436bc8c5ff7f2a9d459fb02316b1a",
+    "approved": true,
+    "approved_sha256": "d089d6fd47abfee4dd7fa538d8c6e91c4d8436bc8c5ff7f2a9d459fb02316b1a",
+    "linked_at": "2026-11-23T21:55:47.891804+00:00"
+  }
+}

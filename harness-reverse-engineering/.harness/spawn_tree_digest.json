@@ -1,0 +1,22 @@
+{
+  "name": "harness-reverse-engineering",
+  "tree_sha256": "e5d5c2c6cf49bcab15080af045ebccca66a1cca64627744e86f69b93e4e07ea4",
+  "docs_sha256": "a53a76f026ddc8fdc2a701a3fd6cd77797a182dc5862b328cce15738fbb4581c",
+  "tracked_docs": [
+    "README.md",
+    "CONTEXT.md",
+    "docs/USE_CASES.md",
+    "docs/PROVENANCE.md",
+    "docs/RUNBOOK.md"
+  ],
+  "icm_form": "pipeline",
+  "skill_digests": {
+    "crafting-skills": "183e948aa47f33228446106089cb48f1c32e1fd4207d83b2bf309a01f774f111",
+    "differential-facet-verifier": "b0cca4904b1f47843ec33a505bd6c41f13dfd478472713bb6d44959b048bc453",
+    "epistemic-isnad-audit": "031bd7d8b41efb7c471789b084a18dfa9d2cc9350e338a5f45b44a65584e2dc0",
+    "icm-workspace-architect": "5ba38dae8b8631339501addb5a00c0d46ea6ad4124e509e69c15cfa576558130",
+    "rea-reverse-engineering": "bc623ed94351311ed3601166b662b9d7a553b24e37228a4b5a02abc8ad64d442",
+    "reconstruction-obligation-ledger": "0f47348e6d90de0da672817952f3ee9a11f44ce4022df7ee50cb6f54de74c70f"
+  },
+  "surface": "brain"
+}

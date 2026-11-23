@@ -1,0 +1,22 @@
+{
+  "name": "harness-kernel-plugin-dev",
+  "tree_sha256": "7cc2c76e5471af4fabc382e524e44f808a1a847dbf4777eb0347c3e0b86d9a36",
+  "docs_sha256": "b67c1a4f652ccce90c1d586609e347a20af25ec3d740e795fc5e13fd3294d8f7",
+  "tracked_docs": [
+    "README.md",
+    "CONTEXT.md",
+    "docs/USE_CASES.md",
+    "docs/PROVENANCE.md",
+    "docs/RUNBOOK.md"
+  ],
+  "icm_form": "system_map",
+  "skill_digests": {
+    "adversarial-agent-verifier": "ae7866def5f9bb9d2351b2a3b3796ed0409e68b30c2d694b92b33c5d30bf20a5",
+    "crafting-skills": "183e948aa47f33228446106089cb48f1c32e1fd4207d83b2bf309a01f774f111",
+    "icm-workspace-architect": "5ba38dae8b8631339501addb5a00c0d46ea6ad4124e509e69c15cfa576558130",
+    "plugin-seam-and-mirror-auditor": "a51dc311cc494575fe4bbbabaf7c2dfe24225ede7ecfad8b8fdb021dc647906f",
+    "pre-commit-security-guard": "be5e1bb8ef858483884f2720d399ee4b24f7fa1a78ae36a4171a0fefc23bd29c",
+    "python-dataclass-architect": "cee951856e240e1ed8c768352e37668d7b7982c397ac4dcb67640d0a3eea513c"
+  },
+  "surface": "brain"
+}

@@ -1,0 +1,19 @@
+{
+  "name": "harness-cloud-k8s",
+  "tree_sha256": "5b7c6609a795b9b94cccce90bcd662ee4c531ae289b987ec372968499b93aba0",
+  "docs_sha256": "74511aa895785f5fd3c74898367d6edba27b7bbb9c3e54d2681b4de75b64314c",
+  "tracked_docs": [
+    "README.md",
+    "CONTEXT.md",
+    "docs/USE_CASES.md",
+    "docs/PROVENANCE.md",
+    "docs/RUNBOOK.md"
+  ],
+  "icm_form": "record_library",
+  "skill_digests": {
+    "cloud-infrastructure-architect": "bcf92acfcb7c6d81a4fdd73625ae570fc2271cc730d5404c6514d0ff9d875168",
+    "icm-workspace-architect": "5ba38dae8b8631339501addb5a00c0d46ea6ad4124e509e69c15cfa576558130",
+    "kubernetes-drift-guardian": "8a8e894a99bdf244f7ab239c26e80270db5e57d1ed937299c435b3685e5d0c7a"
+  },
+  "surface": "brain"
+}

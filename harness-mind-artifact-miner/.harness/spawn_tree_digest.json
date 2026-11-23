@@ -1,0 +1,22 @@
+{
+  "name": "harness-mind-artifact-miner",
+  "tree_sha256": "a1d4293c0f83280f1e86b4564f2d0d113be0ca04cb1accbe603d21581451533d",
+  "docs_sha256": "4ba6d11ba9a3a794fe47b6f78defccbe704aab63789e75a8f3c19f589310bd46",
+  "tracked_docs": [
+    "README.md",
+    "CONTEXT.md",
+    "docs/USE_CASES.md",
+    "docs/PROVENANCE.md",
+    "docs/RUNBOOK.md"
+  ],
+  "icm_form": "record_library",
+  "skill_digests": {
+    "brain-artifact-miner": "e76f9351bc5115b82d260f8c8f4441b85e7c44a5ab1d2541c9934b223566d564",
+    "epistemic-memory-lifecycle": "04b88c42bd7fe80c9b724fc5f50d5dd35d2e17ca3d8e91931617df6bed5d3b8e",
+    "icm-workspace-architect": "5ba38dae8b8631339501addb5a00c0d46ea6ad4124e509e69c15cfa576558130",
+    "mind-reader": "c3f115fc2fd7fcb450a39155bfd5e4d9967035e1920bc08e2cb09c3b28875586",
+    "questio-reflection": "1ed5fdd49d84d1428547a7fc38eb1a8f5133c7d8179a8f8af258daba8ee01256",
+    "temp-artifact-miner": "231f79827aaa481e661e105edd289e2f1a3f8740d92d587d28d3baf64ec2ae53"
+  },
+  "surface": "brain"
+}

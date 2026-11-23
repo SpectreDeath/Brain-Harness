@@ -1,0 +1,13 @@
+{
+  "harness-arch-modernizer": {
+    "dock_name": "harness-arch-modernizer",
+    "repo_source": ".",
+    "repo_path": ".",
+    "transport": "local",
+    "declared": true,
+    "manifest_sha256": "a5c155afbefef90c8ee19d390cfb67cd6b97117ef0494bfda0e01b56f4258d6d",
+    "approved": true,
+    "approved_sha256": "a5c155afbefef90c8ee19d390cfb67cd6b97117ef0494bfda0e01b56f4258d6d",
+    "linked_at": "2026-11-23T21:55:43.808270+00:00"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "name": "harness-geospatial-gis",
+  "tree_sha256": "c65dcaa20a676f17d8dfa89b1801eb096c3182db80ade2d3462c9d9e1fa9d3bf",
+  "docs_sha256": "cf03cf0727058cf83c70780ba2b4e04f6ea896ce396cec155c4ef0b3955d5a90",
+  "tracked_docs": [
+    "README.md",
+    "CONTEXT.md",
+    "docs/USE_CASES.md",
+    "docs/PROVENANCE.md",
+    "docs/RUNBOOK.md"
+  ],
+  "icm_form": "system_map",
+  "skill_digests": {
+    "crafting-skills": "183e948aa47f33228446106089cb48f1c32e1fd4207d83b2bf309a01f774f111",
+    "geospatial-disaster-simulation": "420873c52c36ee0dbf13f21bdcd3944568b95a7f9ff1ed56f2169893efb00709",
+    "gods-eye-view": "42fe0f80c7d5338fe806db7562043cae636a9172845a5ffd87cd9f08d3d3588f",
+    "icm-workspace-architect": "5ba38dae8b8631339501addb5a00c0d46ea6ad4124e509e69c15cfa576558130",
+    "open-source-gis-architect": "8e038af06339825de0fd7fe258f32d3d3c7ae9d62121e508b09d052f1e738f86"
+  },
+  "surface": "brain"
+}

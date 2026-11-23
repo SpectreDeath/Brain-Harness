@@ -1,0 +1,22 @@
+{
+  "name": "harness-repo-plugin-forge",
+  "tree_sha256": "8fdef52df16fdbf2746f5d249ec7785f0fc33401d3deea7d982a0dfb47d055af",
+  "docs_sha256": "fa44f92efa1df6360cb13ad6118fddd2d15fcd606110ba354db18dee9a0abfdb",
+  "tracked_docs": [
+    "README.md",
+    "CONTEXT.md",
+    "docs/USE_CASES.md",
+    "docs/PROVENANCE.md",
+    "docs/RUNBOOK.md"
+  ],
+  "icm_form": "pipeline",
+  "skill_digests": {
+    "crafting-skills": "183e948aa47f33228446106089cb48f1c32e1fd4207d83b2bf309a01f774f111",
+    "deep-repo-auditor": "be2b5e526e49bdbc5e891ce138eff5c55502bbd4b5fe8f654ae71c868723d608",
+    "external-repo-bridge-forge": "91a0fcc5393fc1c94e5d16c9160605d19e46d9f5142728923a9a2a52593bb4fe",
+    "icm-workspace-architect": "5ba38dae8b8631339501addb5a00c0d46ea6ad4124e509e69c15cfa576558130",
+    "repo-reader": "a5f8e166a0506ce7af02caa6189853e7915817be779130e98bda7baf6e445ea4",
+    "repo-to-plugin-forge": "90948b393763c448fbfa337a659a6facf87e25782e4b9bb494ef92ddd264787e"
+  },
+  "surface": "brain"
+}

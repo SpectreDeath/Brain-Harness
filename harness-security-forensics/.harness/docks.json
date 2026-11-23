@@ -1,0 +1,13 @@
+{
+  "harness-security-forensics": {
+    "dock_name": "harness-security-forensics",
+    "repo_source": ".",
+    "repo_path": ".",
+    "transport": "local",
+    "declared": true,
+    "manifest_sha256": "8d1331558b249b074718f4023637c04bb9869344f45a25e3572a3414e7eb7ab3",
+    "approved": true,
+    "approved_sha256": "8d1331558b249b074718f4023637c04bb9869344f45a25e3572a3414e7eb7ab3",
+    "linked_at": "2026-11-23T21:55:47.466690+00:00"
+  }
+}

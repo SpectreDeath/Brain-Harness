@@ -1,0 +1,13 @@
+{
+  "harness-runtime-governor": {
+    "dock_name": "harness-runtime-governor",
+    "repo_source": ".",
+    "repo_path": ".",
+    "transport": "local",
+    "declared": true,
+    "manifest_sha256": "b9ca85eb54d860be8888a80a9e0402b031006e22289d629a959200044bac71ca",
+    "approved": true,
+    "approved_sha256": "b9ca85eb54d860be8888a80a9e0402b031006e22289d629a959200044bac71ca",
+    "linked_at": "2026-11-23T21:55:46.761372+00:00"
+  }
+}

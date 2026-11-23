@@ -1,0 +1,13 @@
+{
+  "harness-repo-plugin-forge": {
+    "dock_name": "harness-repo-plugin-forge",
+    "repo_source": ".",
+    "repo_path": ".",
+    "transport": "local",
+    "declared": true,
+    "manifest_sha256": "eb071bd28aa70fda689ea4d8a52a63e92abdf7ff9d8e25c5f6171b63d98c1382",
+    "approved": true,
+    "approved_sha256": "eb071bd28aa70fda689ea4d8a52a63e92abdf7ff9d8e25c5f6171b63d98c1382",
+    "linked_at": "2026-11-23T21:55:46.501289+00:00"
+  }
+}

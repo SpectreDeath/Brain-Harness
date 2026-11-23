@@ -1,0 +1,13 @@
+{
+  "harness-swarm-orchestrator": {
+    "dock_name": "harness-swarm-orchestrator",
+    "repo_source": ".",
+    "repo_path": ".",
+    "transport": "local",
+    "declared": true,
+    "manifest_sha256": "ff77c2e007bcf4b558b919f8233649efaa8913e716bbc93e267e209cfdd46284",
+    "approved": true,
+    "approved_sha256": "ff77c2e007bcf4b558b919f8233649efaa8913e716bbc93e267e209cfdd46284",
+    "linked_at": "2026-11-23T21:55:45.045571+00:00"
+  }
+}

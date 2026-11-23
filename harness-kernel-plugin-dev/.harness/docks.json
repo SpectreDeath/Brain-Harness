@@ -1,0 +1,13 @@
+{
+  "harness-kernel-plugin-dev": {
+    "dock_name": "harness-kernel-plugin-dev",
+    "repo_source": ".",
+    "repo_path": ".",
+    "transport": "local",
+    "declared": true,
+    "manifest_sha256": "e623496c1b769d91cb91670a83c186a6565bc4ae0e4c97580092080b5126e00f",
+    "approved": true,
+    "approved_sha256": "e623496c1b769d91cb91670a83c186a6565bc4ae0e4c97580092080b5126e00f",
+    "linked_at": "2026-11-23T21:55:45.945187+00:00"
+  }
+}

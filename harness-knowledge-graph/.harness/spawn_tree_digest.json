@@ -1,0 +1,21 @@
+{
+  "name": "harness-knowledge-graph",
+  "tree_sha256": "9ad5da192630137aecca9525b9b8010d661bca4737e2697e74456153a76580c7",
+  "docs_sha256": "951944234f898245ef0959cc31b62beae599718ef500a338e7479b4d0ef95117",
+  "tracked_docs": [
+    "README.md",
+    "CONTEXT.md",
+    "docs/USE_CASES.md",
+    "docs/PROVENANCE.md",
+    "docs/RUNBOOK.md"
+  ],
+  "icm_form": "knowledge_bundle",
+  "skill_digests": {
+    "icm-workspace-architect": "5ba38dae8b8631339501addb5a00c0d46ea6ad4124e509e69c15cfa576558130",
+    "knowledge-graph-pipeline": "7d20836e080453be495864135f46f188b0c2c807cf715fc254ddaf88504dba28",
+    "neo4j-knowledge-graph-architect": "b49c1b4690442886d633b377d5b67d48ea4188525df3282250496bbb90560935",
+    "ontological-engineering-coach": "62e105c85d32606946b61658bcb3d8ef673ff7c8d3614af5350e45366a24144e",
+    "sql-recursive-graph-traversal": "8a15de7d68c25d038f044a069787c28c94f94df12b234421779cab54d7b84c02"
+  },
+  "surface": "brain"
+}

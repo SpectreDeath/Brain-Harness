@@ -1,0 +1,13 @@
+{
+  "harness-memory-graph": {
+    "dock_name": "harness-memory-graph",
+    "repo_source": ".",
+    "repo_path": ".",
+    "transport": "local",
+    "declared": true,
+    "manifest_sha256": "8657248688345166e5705c99b06931b56cc0a7873ebedda6fb51f6f344e01b48",
+    "approved": true,
+    "approved_sha256": "8657248688345166e5705c99b06931b56cc0a7873ebedda6fb51f6f344e01b48",
+    "linked_at": "2026-11-23T21:55:47.680208+00:00"
+  }
+}

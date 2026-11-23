@@ -1,0 +1,22 @@
+{
+  "name": "harness-docs-architect",
+  "tree_sha256": "baddbeb4c194a4f4ae594a95c3e315d6986ae6495f88ebb3afebe118fed60598",
+  "docs_sha256": "25ce8844f5b73b63d14de09b59b1b8b077e3e73ea420c29bfaf2454985b34aa2",
+  "tracked_docs": [
+    "README.md",
+    "CONTEXT.md",
+    "docs/USE_CASES.md",
+    "docs/PROVENANCE.md",
+    "docs/RUNBOOK.md"
+  ],
+  "icm_form": "system_map",
+  "skill_digests": {
+    "crafting-skills": "183e948aa47f33228446106089cb48f1c32e1fd4207d83b2bf309a01f774f111",
+    "developer-docs-architect": "17aad16b737eae9e9900a788021fad6cf77afdb23c395be8939640e5d5c5eed5",
+    "hf-doc-builder-architect": "eab460f21d0c059a3577184065a2755be1294e5920967135a48db66781ee539d",
+    "icm-workspace-architect": "5ba38dae8b8631339501addb5a00c0d46ea6ad4124e509e69c15cfa576558130",
+    "python-diagrams-architect": "08521af2bba9579b5a57bbfd457bd4071862652c29de92e512f20817b3840f38",
+    "repo-doc-synchronizer": "fd20ae573a9a032f2f15fc75c2fa443730c89c422f1266a6933faaffe75f7908"
+  },
+  "surface": "brain"
+}
