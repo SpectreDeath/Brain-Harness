@@ -104,7 +104,10 @@ def _build_scrubbed_env(repo_path: Path) -> dict[str, str]:
     ]
     env["PYTHONPATH"] = os.pathsep.join(dict.fromkeys(candidates))
 
-    exe_bin = Path(sys.executable).resolve().parent
+    # Do not resolve() sys.executable: in a venv it is a symlink chain to the
+    # system interpreter, and the resolved dir may not contain a bare `python`
+    # entry point — the unresolved parent dir does by definition.
+    exe_bin = Path(sys.executable).parent
     venv_bin = repo_root / ".venv" / ("Scripts" if os.name == "nt" else "bin")
     path_parts: list[str] = []
     if venv_bin.is_dir():
