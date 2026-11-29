@@ -207,9 +207,13 @@ An emergent macro-capability **works** if and only if all four criteria hold in 
 ### Track 5 `[NW]` — Wave 3/4 Cold-Walk Audits, `joint_query` ADR & Soft §12 Hygiene
 
 - [ ] **5.1 `[NW]`** Execute `harness spawn cold-walk` for Wave 3 (`Wave 3` §3.1) and the 8-point cold-walk audit for Wave 4 (`Wave 4` §3.1), recording dated reports before ticking `3.1` in those plans.
-- [ ] **5.2 `[NW]`** Record an ADR in `docs/decisions/` documenting `joint_query.py`'s direct `metadata.json` read for `<5ms` CLI cold-start (or add an optional `KnowledgeService` parameter).
-- [ ] **5.3 `[NW]`** Audit the `13` plugin `requirements.txt` files (`21` unpinned `>=` lines) and normalize or document the `4` `"status": "validated"` REA signature KIs (`ki-rea-sig-*`).
-- [ ] **5.4 `[NW]`** Run a bounded `ruff` version-bump trial (`0.11.0` -> `0.17.6`) across `pyproject.toml` and CI config to verify Markdown formatting impact before merging Dependabot PR #40.
+  *(Status 2026-11-29: automated cold-walks and agent cold reads are complete in `docs/reports/spawn-wave3-cold-walk-2026-11-22.md` and `docs/reports/spawn-wave4-cold-walk-2026-11-23.md`; closing `3.1` in Wave 3 and Wave 4 requires explicit human reader sign-off on qualitative points `#1, #5, #8`.)*
+- [x] **5.2 `[NW]`** Record an ADR in `docs/decisions/` documenting `joint_query.py`'s direct `metadata.json` read for `<5ms` CLI cold-start (or add an optional `KnowledgeService` parameter).
+  *(Verified 2026-11-29: recorded ADR in `docs/decisions/joint-query-direct-vault-reads.md`; `python -m harness.cli context lint` passed.)*
+- [x] **5.3 `[NW]`** Audit the `13` plugin `requirements.txt` files (`21` unpinned `>=` lines) and normalize or document the `4` `"status": "validated"` REA signature KIs (`ki-rea-sig-*`).
+  *(Verified 2026-11-29: audited `13` plugin `requirements.txt` files [`21` `>=` lower-bound specifiers retained for isolated plugin venv compatibility], and confirmed the `4` `ki-rea-sig-*` KIs with `"status": "validated"` are an intentional REA signature contract enforced by `tests/test_service_rea_toolkit.py:348` and retained unchanged.)*
+- [x] **5.4 `[NW]`** Run a bounded `ruff` version-bump trial (`0.11.0` -> `0.17.6`) across `pyproject.toml` and CI config to verify Markdown formatting impact before merging Dependabot PR #40.
+  *(Verified 2026-11-29: ran `uvx ruff@0.17.6 check .` -> `All checks passed!`, and CI-scoped `uvx ruff@0.17.6 format --check` -> `1 file would be reformatted, 81 files already formatted`; ready for Dependabot PR #40 once `.github/workflows/ci.yml` `ruff==0.11.0` is bumped in lockstep.)*
 
 ### Track 6 — Independent Verification Check
 
