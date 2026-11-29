@@ -25,6 +25,7 @@ import json
 import logging
 import os
 import sys
+import tempfile
 from dataclasses import asdict
 from pathlib import Path
 
@@ -42,16 +43,11 @@ if str(WORKSPACE_ROOT) not in sys.path:
     sys.path.insert(0, str(WORKSPACE_ROOT))
 
 from harness.services.temp_artifact_miner import (
-    TEMP_ARTIFACT_MINER_KEY,
     BriefCatalog,
     BriefCatalogItem,
     CognitiveBifurcationReport,
-    SandboxFixture,
     SandboxReport,
     StandardTempArtifactMinerService,
-    TempArtifactMinerService,
-    VisualSalvageReport,
-    detect_brief_category,
 )
 
 logger = logging.getLogger("temp_artifact_miner")
@@ -104,7 +100,7 @@ def main() -> None:
     parser.add_argument(
         "--temp-dir",
         type=str,
-        default=os.environ.get("TEMP") or os.environ.get("TMP") or r"C:\Users\spectre\AppData\Local\Temp",
+        default=os.environ.get("TEMP") or os.environ.get("TMP") or tempfile.gettempdir(),
         help="Path to temporary directory",
     )
     parser.add_argument("--scan", action="store_true", help="Scan HTML visual briefs")

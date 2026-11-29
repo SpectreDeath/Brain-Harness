@@ -94,6 +94,17 @@ class DefaultDockService(_DockExecutionMixin, _DockStoreMixin):
 
         return target_dir, "git", clone_url
 
+    def _resolve_stored_repo_path(self, raw_repo_path: str) -> Path:
+        raw_path = Path(raw_repo_path)
+        if raw_path.is_absolute():
+            return raw_path.resolve()
+        base_dir = (
+            self._state_file.parent.parent
+            if self._state_file.parent.name == ".harness"
+            else self._workspace_root
+        )
+        return (base_dir / raw_path).resolve()
+
     def inspect(self, repo_or_path: str | Path) -> DockManifest:
         """Inspect dock manifest without state modification."""
         repo_path, _, _ = self._resolve_repo_path(repo_or_path)
@@ -107,6 +118,8 @@ class DefaultDockService(_DockExecutionMixin, _DockStoreMixin):
         repo_or_path: str | Path,
         name: str | None = None,
         approve: bool = False,
+        *,
+        relative_local: bool = False,
     ) -> DockLinkRecord:
         """Link repository dock and record approval digest."""
         repo_path, transport, source = self._resolve_repo_path(repo_or_path)
@@ -116,10 +129,22 @@ class DefaultDockService(_DockExecutionMixin, _DockStoreMixin):
         live_sha = manifest.sha256
         approved_sha = live_sha if approve else ""
 
+        stored_source = source
+        stored_path = str(repo_path)
+        if relative_local and transport == "local":
+            base_dir = (
+                self._state_file.parent.parent
+                if self._state_file.parent.name == ".harness"
+                else self._workspace_root
+            )
+            rel_val = os.path.relpath(repo_path, base_dir.resolve())
+            stored_source = rel_val
+            stored_path = rel_val
+
         record = DockLinkRecord(
             dock_name=dock_name,
-            repo_source=source,
-            repo_path=str(repo_path),
+            repo_source=stored_source,
+            repo_path=stored_path,
             transport=transport,
             declared=manifest.declared,
             manifest_sha256=live_sha,
@@ -139,7 +164,7 @@ class DefaultDockService(_DockExecutionMixin, _DockStoreMixin):
         results: list[dict[str, Any]] = []
 
         for name, data in records.items():
-            repo_path = Path(data.get("repo_path", ""))
+            repo_path = self._resolve_stored_repo_path(str(data.get("repo_path", "")))
             approved = bool(data.get("approved", False))
             approved_sha = data.get("approved_sha256", "")
 
@@ -181,7 +206,7 @@ class DefaultDockService(_DockExecutionMixin, _DockStoreMixin):
         if dock_name not in records:
             raise DockNotFoundError(f"Dock '{dock_name}' is not linked.")
 
-        repo_path = Path(records[dock_name]["repo_path"])
+        repo_path = self._resolve_stored_repo_path(str(records[dock_name]["repo_path"]))
         manifest = self.inspect(repo_path)
         return list(manifest.tools)
 

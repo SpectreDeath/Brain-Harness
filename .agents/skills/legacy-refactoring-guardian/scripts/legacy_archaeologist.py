@@ -13,7 +13,6 @@ import re
 import sys
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Any
 
 # Rule 23: Windows UTF-8 Stream Codec Entrypoint Invariant
 if hasattr(sys.stdout, "reconfigure"):

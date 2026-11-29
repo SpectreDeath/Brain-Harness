@@ -10,7 +10,6 @@ from dataclasses import dataclass, field
 import os
 from pathlib import Path
 import re
-from typing import Any
 
 
 @dataclass(slots=True, frozen=True)

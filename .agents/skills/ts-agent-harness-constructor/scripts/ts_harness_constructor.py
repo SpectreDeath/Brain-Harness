@@ -9,7 +9,6 @@ from __future__ import annotations
 import json
 import sys
 from pathlib import Path
-from typing import Any
 
 # Rule 23: Windows UTF-8 stream codec entrypoint invariant
 if sys.platform == "win32":
@@ -19,9 +18,7 @@ if sys.platform == "win32":
 import click
 
 from ts_harness_engine import (
-    AtomicBudgetEvaluator,
     DiagnosticAuditReport,
-    HarnessBudgetConfig,
     PRNGBatchSimulator,
     TypeScriptHarnessScaffolder,
 )

@@ -139,7 +139,7 @@ class SpawnMergeProposal:
                 raise ValueError(f"SpawnMergeProposal.{field_name} must be non-empty")
         if self.status not in ("pending", "adopted", "rejected"):
             raise ValueError(f"Invalid proposal status: {self.status!r}")
-        if self.proposal_kind not in ("ki", "skill", "config"):
+        if self.proposal_kind not in ("ki", "skill", "config", "synthetic_control"):
             raise ValueError(f"Invalid proposal_kind: {self.proposal_kind!r}")
 
     def to_dict(self) -> dict[str, Any]:

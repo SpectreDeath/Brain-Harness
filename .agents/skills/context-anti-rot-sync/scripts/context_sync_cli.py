@@ -26,29 +26,9 @@ if sys.platform == "win32":
 
 # Import core domain engine and entities
 try:
-    from context_sync_engine import (
-        AuditResult,
-        CleanResult,
-        ContextSyncEngine,
-        ContextSyncExecutionReport,
-        ContextViolation,
-        LintCheckResult,
-        SyncResult,
-        SyncTargetRecord,
-        WorkspaceLintReport,
-    )
+    from context_sync_engine import ContextSyncEngine
 except ImportError:
-    from .context_sync_engine import (  # type: ignore
-        AuditResult,
-        CleanResult,
-        ContextSyncEngine,
-        ContextSyncExecutionReport,
-        ContextViolation,
-        LintCheckResult,
-        SyncResult,
-        SyncTargetRecord,
-        WorkspaceLintReport,
-    )
+    from .context_sync_engine import ContextSyncEngine  # type: ignore
 
 
 def write_output(data: Any, output_path: str | Path) -> None:

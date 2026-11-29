@@ -12,8 +12,6 @@ Architectural invariants enforced:
 from __future__ import annotations
 
 import json
-import os
-import re
 import sys
 import time
 from dataclasses import dataclass, field

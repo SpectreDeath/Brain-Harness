@@ -1,7 +1,6 @@
 """Characterization test suite capturing existing observable behavior of process_billing."""
 
 from __future__ import annotations
-import pytest
 from legacy_billing import process_billing, _GLOBAL_DB, _GLOBAL_EMAIL
 
 

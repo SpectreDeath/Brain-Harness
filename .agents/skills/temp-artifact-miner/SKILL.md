@@ -5,7 +5,7 @@ description: Extract, triage, and synthesize architecture decision records, visu
 
 # Temp Artifact Miner
 
-`temp-artifact-miner` is the ephemeral runtime archaeology and visual architecture salvage engine for autonomous coding agents. It extracts, triages, and synthesizes architecture decision records, visual DAG briefs, and test diagnostics from system temporary stores (`%TEMP%` / `C:\Users\spectre\AppData\Local\Temp\`) and ephemeral pytest sandbox environments (`pytest-of-spectre/`).
+`temp-artifact-miner` is the ephemeral runtime archaeology and visual architecture salvage engine for autonomous coding agents. It extracts, triages, and synthesizes architecture decision records, visual DAG briefs, and test diagnostics from system temporary stores (`%TEMP%` / `$TMPDIR`) and ephemeral pytest sandbox environments (`pytest-of-<user>/`).
 
 While `conversations/*.db` contains relational execution step records (addressed by [conversation-trajectory-miner](../conversation-trajectory-miner/SKILL.md)) and `brain/<cid>/` contains persistent workspace scratch scripts and plans (addressed by [brain-artifact-miner](../brain-artifact-miner/SKILL.md)), the temporary directory hosts the **ephemeral visual and runtime deliverables**: interactive HTML briefs mandated by Pillar I of the deep-module craft standards (Mermaid workflows, diagnostic scorecards, topology graphs), alongside temporary pytest sandbox test environments.
 
@@ -79,7 +79,7 @@ Primary artifact: brief_catalog.json
 Inspect ephemeral subprocess test environments and diagnostic logs to extract failure patterns and isolated mock architectures:
 
 1. **Bounded Traversal of Pytest Sandboxes**:
-   - Inspect temporary pytest directories (`pytest-of-spectre/pytest-*`) using strictly bounded directory traversal (depth $\le 3$, Rule 52).
+   - Inspect temporary pytest directories (`pytest-of-<user>/pytest-*`) using strictly bounded directory traversal (depth $\le 3$, Rule 52).
    - Actively prune noise directories (`.git`, `.venv`, `node_modules`, `__pycache__`) to prevent CPU spin and proactor pipe exhaustion.
 2. **Mock Fixture Topology Archaeology**:
    - Inspect temporary mock skill directories generated during test runs (e.g. `test_corpus_idf_routing0`, `test_feeds_edge_acyclicity0`) via AST parsing to catalog synthesized test topologies and contract edge definitions.

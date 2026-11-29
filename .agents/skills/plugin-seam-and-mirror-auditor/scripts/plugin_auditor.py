@@ -23,7 +23,7 @@ import re
 import sys
 import tempfile
 import time
-from typing import Any, Sequence
+from typing import Any
 
 # Rule 23 & Rule 50: Enforce UTF-8 standard stream codecs on Windows and sys.path precedence
 if sys.platform == "win32":
@@ -844,7 +844,6 @@ def render_html_matrix(
         p_safe = sum(1 for f in p_fuzz if f.status == "safe")
         p_handled = sum(1 for f in p_fuzz if f.status == "handled_error")
         p_timeout = sum(1 for f in p_fuzz if f.status == "timeout")
-        p_unhandled = sum(1 for f in p_fuzz if f.status == "unhandled_error")
 
         p_mirror = mirror_by_plugin.get(t.name, [])
         p_mirror_badge = '<span class="status-badge status-pass">100% Parity</span>' if not p_mirror else f'<span class="status-badge status-warn">{len(p_mirror)} Issues</span>'

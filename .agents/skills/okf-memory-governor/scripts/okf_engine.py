@@ -17,7 +17,6 @@ from dataclasses import dataclass, field
 import json
 from pathlib import Path
 import sys
-from typing import Any
 
 # Enforce UTF-8 standard streams on Windows environments (Rule 23)
 if sys.platform == "win32":

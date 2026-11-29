@@ -121,6 +121,9 @@ class TestHarnessSpawnerDocBundle:
         assert res_icm_links.exit_code == 0, res_icm_links.output
         assert "ICM_LINKS_OK" in res_icm_links.output
 
+        res_test = runner.invoke(main, ["dock", "run", blueprint_name, "test"])
+        assert res_test.exit_code == 0, res_test.output
+
         use_cases_text = (mat_dir / "docs" / "USE_CASES.md").read_text(encoding="utf-8")
         assert f"harness dock run {blueprint_name} audit-docs" in use_cases_text
         assert "harness dock run audit-docs" not in use_cases_text
@@ -246,6 +249,42 @@ class TestHarnessSpawnerDocBundle:
         runner = CliRunner()
         res_bad = runner.invoke(main, ["dock", "run", bp.name, "audit-docs"])
         assert res_bad.exit_code != 0
+
+    def test_broken_skill_link_and_unbundled_requires_fail_audit_docs_and_validator(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        distiller_bundle: tuple[HarnessBlueprint, dict[str, str]],
+    ) -> None:
+        docks_state = tmp_path / "docks.json"
+        monkeypatch.setenv("HARNESS_DOCKS_STATE_FILE", str(docks_state))
+        bp, tree = distiller_bundle
+        mat_dir = tmp_path / "distiller_skill_gate"
+        dock = DefaultDockService(workspace_root=tmp_path, state_file=docks_state)
+        materialize_spawn_as_dock(
+            BRAIN_SURFACE,
+            tree,
+            mat_dir,
+            name=bp.name,
+            description=bp.mission,
+            dock_service=dock,
+            approve=True,
+            blueprint=bp,
+        )
+
+        runner = CliRunner()
+        skill_md = mat_dir / ".agents" / "skills" / "icm-workspace-architect" / "SKILL.md"
+        orig_skill = skill_md.read_text(encoding="utf-8")
+        skill_md.write_text(orig_skill + "\nSee [missing](../unbundled-skill/SKILL.md)\n", encoding="utf-8")
+        assert validate_harness_docs(mat_dir)["valid"] is False
+        assert runner.invoke(main, ["dock", "run", bp.name, "audit-docs"]).exit_code != 0
+
+        skill_md.write_text(orig_skill, encoding="utf-8")
+        card_md = mat_dir / ".agents" / "skills" / "icm-workspace-architect" / "CARD.md"
+        orig_card = card_md.read_text(encoding="utf-8")
+        card_md.write_text(orig_card + '\n│ Requires: "unbundled-missing-skill" │\n', encoding="utf-8")
+        assert validate_harness_docs(mat_dir)["valid"] is False
+        assert runner.invoke(main, ["dock", "run", bp.name, "audit-docs"]).exit_code != 0
 
     def test_standalone_cwd_dock_run_and_check_drift_without_env_override(
         self,

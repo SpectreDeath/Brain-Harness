@@ -106,8 +106,9 @@ class IcmScaffolder:
 
                 records_dir = out_dir / "records"
                 records_dir.mkdir(exist_ok=True)
-                (records_dir / "_index.md").write_text("# Records Index\n\nGenerated index.\n", encoding="utf-8")
-                created_files.append("records/_index.md")
+                if not (records_dir / "_index.md").exists():
+                    (records_dir / "_index.md").write_text("# Records Index\n\nGenerated index.\n", encoding="utf-8")
+                    created_files.append("records/_index.md")
 
                 template_card = (
                     "---\ntitle: Sample Record\nstatus: active\ndescription: Initial record card\n---\n\n"
@@ -119,24 +120,27 @@ class IcmScaffolder:
             elif form_type == IcmFormType.KNOWLEDGE_BUNDLE:
                 raw_dir = out_dir / "sources" / "raw"
                 raw_dir.mkdir(parents=True, exist_ok=True)
-                (raw_dir / ".gitkeep").write_text("", encoding="utf-8")
-                created_files.append("sources/raw/.gitkeep")
+                if not (raw_dir / ".gitkeep").exists():
+                    (raw_dir / ".gitkeep").write_text("", encoding="utf-8")
+                    created_files.append("sources/raw/.gitkeep")
 
                 meta_dir = out_dir / "_meta"
                 meta_dir.mkdir(exist_ok=True)
-                (meta_dir / "keep-out.txt").write_text(
-                    "# One forbidden phrase per line; checked by harness icm quotes.\n",
-                    encoding="utf-8",
-                )
-                created_files.append("_meta/keep-out.txt")
+                if not (meta_dir / "keep-out.txt").exists():
+                    (meta_dir / "keep-out.txt").write_text(
+                        "# One forbidden phrase per line; checked by harness icm quotes.\n",
+                        encoding="utf-8",
+                    )
+                    created_files.append("_meta/keep-out.txt")
 
                 concepts_dir = out_dir / "concepts"
                 concepts_dir.mkdir(exist_ok=True)
-                (concepts_dir / "_index.md").write_text(
-                    "# Concepts Index\n\nDistilled concepts and verbatim-grounded claims.\n",
-                    encoding="utf-8",
-                )
-                created_files.append("concepts/_index.md")
+                if not (concepts_dir / "_index.md").exists():
+                    (concepts_dir / "_index.md").write_text(
+                        "# Concepts Index\n\nDistilled concepts and verbatim-grounded claims.\n",
+                        encoding="utf-8",
+                    )
+                    created_files.append("concepts/_index.md")
 
                 concept_tpl = (
                     "---\ntitle: Concept Template\nstatus: draft\nsource_key: example_source\n---\n\n"
@@ -168,11 +172,12 @@ class IcmScaffolder:
             elif form_type == IcmFormType.CONTEXT_MAP:
                 teams_dir = out_dir / "teams"
                 teams_dir.mkdir(exist_ok=True)
-                (teams_dir / "_index.md").write_text(
-                    "# Domains & Teams Index\n\n- [Core Domain](core-domain.md)\n",
-                    encoding="utf-8",
-                )
-                created_files.append("teams/_index.md")
+                if not (teams_dir / "_index.md").exists():
+                    (teams_dir / "_index.md").write_text(
+                        "# Domains & Teams Index\n\n- [Core Domain](core-domain.md)\n",
+                        encoding="utf-8",
+                    )
+                    created_files.append("teams/_index.md")
 
                 core_domain = (
                     "---\n"
@@ -186,8 +191,9 @@ class IcmScaffolder:
                     "- Shared conventions: `../_shared/voice.md`\n\n"
                     "## Check\nVerify relative links and upstream contracts with `harness icm links .`.\n"
                 )
-                (teams_dir / "core-domain.md").write_text(core_domain, encoding="utf-8")
-                created_files.append("teams/core-domain.md")
+                if not (teams_dir / "core-domain.md").exists():
+                    (teams_dir / "core-domain.md").write_text(core_domain, encoding="utf-8")
+                    created_files.append("teams/core-domain.md")
 
                 root_context = (
                     "---\n"
@@ -209,19 +215,21 @@ class IcmScaffolder:
             elif form_type == IcmFormType.SYSTEM_MAP:
                 objects_dir = out_dir / "objects"
                 objects_dir.mkdir(exist_ok=True)
-                (objects_dir / "_index.md").write_text(
-                    "# System Objects Index\n\nCore domain entities, interfaces, and schemas.\n",
-                    encoding="utf-8",
-                )
-                created_files.append("objects/_index.md")
+                if not (objects_dir / "_index.md").exists():
+                    (objects_dir / "_index.md").write_text(
+                        "# System Objects Index\n\nCore domain entities, interfaces, and schemas.\n",
+                        encoding="utf-8",
+                    )
+                    created_files.append("objects/_index.md")
 
                 processes_dir = out_dir / "processes"
                 processes_dir.mkdir(exist_ok=True)
-                (processes_dir / "_index.md").write_text(
-                    "# System Processes Index\n\nWorkflow transitions, DAG seams, and impact paths.\n",
-                    encoding="utf-8",
-                )
-                created_files.append("processes/_index.md")
+                if not (processes_dir / "_index.md").exists():
+                    (processes_dir / "_index.md").write_text(
+                        "# System Processes Index\n\nWorkflow transitions, DAG seams, and impact paths.\n",
+                        encoding="utf-8",
+                    )
+                    created_files.append("processes/_index.md")
 
                 object_tpl = (
                     "---\ntitle: System Object\nstatus: mapped\nowner: architecture\n---\n\n"

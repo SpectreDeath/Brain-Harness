@@ -7,6 +7,7 @@ from dataclasses import dataclass
 import hashlib
 import json
 from pathlib import Path
+import re
 import shutil
 import subprocess
 from typing import Any
@@ -18,13 +19,18 @@ from harness.services.recursive_harnessing.models import BRAIN_SURFACE, SurfaceS
 
 from ._doc_templates import (
     _AUDIT_DOCS_SCRIPT,
+    _SMOKE_TEST_SCRIPT,
     BlueprintLike,
     render_minimal_card,
     render_provenance,
     render_readme,
     render_root_context,
     render_runbook,
+    render_stage_context,
     render_use_cases,
+    render_voice,
+    sanitize_card_requires,
+    sanitize_unbundled_skill_markdown,
 )
 from .blueprints import PRIME_SKILL_BASELINE_FALLBACK
 
@@ -120,22 +126,39 @@ def compute_docs_sha256(repo_dir: Path | str, tracked_docs: Sequence[str] = TRAC
 
 def _copy_skill_companions(repo_root: Path, skills_base: Path, skills: tuple[str, ...]) -> int:
     cards = 0
+    bundled = set(skills)
     for skill in skills:
         dest_dir = repo_root / ".agents" / "skills" / skill
         dest_dir.mkdir(parents=True, exist_ok=True)
         src_dir = skills_base / skill
         src_card = src_dir / "CARD.md"
         if src_card.is_file():
-            shutil.copy2(src_card, dest_dir / "CARD.md")
+            card_text = src_card.read_text(encoding="utf-8", errors="replace")
+            card_text = sanitize_card_requires(card_text, bundled)
+            card_text = sanitize_unbundled_skill_markdown(card_text, bundled)
+            (dest_dir / "CARD.md").write_text(card_text, encoding="utf-8")
         else:
             (dest_dir / "CARD.md").write_text(render_minimal_card(skill), encoding="utf-8")
         cards += 1
         src_cfg = src_dir / "config.default.yaml"
         if src_cfg.is_file():
             shutil.copy2(src_cfg, dest_dir / "config.default.yaml")
-        src_refs = src_dir / "references"
-        if src_refs.is_dir():
-            shutil.copytree(src_refs, dest_dir / "references", dirs_exist_ok=True)
+        for sub_name in ("references", "resources", "templates"):
+            src_sub = src_dir / sub_name
+            if src_sub.is_dir():
+                dst_sub = dest_dir / sub_name
+                shutil.copytree(src_sub, dst_sub, dirs_exist_ok=True)
+                for md_file in dst_sub.rglob("*.md"):
+                    txt = md_file.read_text(encoding="utf-8", errors="replace")
+                    md_file.write_text(sanitize_unbundled_skill_markdown(txt, bundled), encoding="utf-8")
+        if src_dir.is_dir():
+            for extra_md in sorted(src_dir.glob("*.md")):
+                if extra_md.name in ("SKILL.md", "CARD.md"):
+                    continue
+                txt = extra_md.read_text(encoding="utf-8", errors="replace")
+                (dest_dir / extra_md.name).write_text(
+                    sanitize_unbundled_skill_markdown(txt, bundled), encoding="utf-8"
+                )
     return cards
 
 
@@ -156,6 +179,17 @@ def build_harness_docs(
     if scaffold_res.status != "ok":
         raise RuntimeError(f"Failed to scaffold ICM form {blueprint.icm_form!r}: {scaffold_res.error}")
 
+    (repo_root / "_shared").mkdir(parents=True, exist_ok=True)
+    (repo_root / "_shared" / "voice.md").write_text(render_voice(blueprint), encoding="utf-8")
+
+    if blueprint.icm_form == IcmFormType.PIPELINE.value:
+        for idx, stage in enumerate(("01_research", "02_draft", "03_delivery"), 1):
+            stage_dir = repo_root / "stages" / stage
+            stage_dir.mkdir(parents=True, exist_ok=True)
+            (stage_dir / "CONTEXT.md").write_text(
+                render_stage_context(blueprint, idx, stage), encoding="utf-8"
+            )
+
     (repo_root / "CONTEXT.md").write_text(render_root_context(blueprint), encoding="utf-8")
     (repo_root / "README.md").write_text(
         render_readme(blueprint, prime_commit=resolved_commit, spawn_id=spawn_id),
@@ -174,6 +208,10 @@ def build_harness_docs(
     tools_dir.mkdir(parents=True, exist_ok=True)
     (tools_dir / "audit_docs.py").write_text(_AUDIT_DOCS_SCRIPT, encoding="utf-8")
 
+    tests_dir = repo_root / "tests"
+    tests_dir.mkdir(parents=True, exist_ok=True)
+    (tests_dir / "test_skills_smoke.py").write_text(_SMOKE_TEST_SCRIPT, encoding="utf-8")
+
     cards_written = _copy_skill_companions(repo_root, skills_base, blueprint.skills)
     docs_sha256 = compute_docs_sha256(repo_root, TRACKED_DOC_PATHS)
     return {
@@ -184,6 +222,54 @@ def build_harness_docs(
         "cards_written": cards_written,
         "prime_commit": resolved_commit,
     }
+
+
+_MD_FENCE_RX = re.compile(r"```.*?```", re.DOTALL)
+_MD_LINK_RX = re.compile(r"\[[^\]]*\]\((<[^>]+>|[^)\s]+)\)")
+_REQ_STOP_PREFIXES = ("external:", "target:", "provides:", "outputs:", "scope:", "constraints:")
+
+
+def _validate_bundled_skills(root: Path, skills_dir: Path, errors: list[str]) -> None:
+    if not skills_dir.is_dir():
+        return
+    skill_dirs = [d for d in sorted(skills_dir.iterdir()) if d.is_dir() and (d / "SKILL.md").is_file()]
+    installed = {d.name for d in skill_dirs}
+    for d in skill_dirs:
+        if not (d / "CARD.md").is_file():
+            errors.append(f"Missing companion CARD.md for skill {d.name!r}")
+            continue
+        in_req = False
+        for raw_line in (d / "CARD.md").read_text(encoding="utf-8", errors="replace").splitlines():
+            clean = raw_line.strip().strip("│").strip()
+            low = clean.lower()
+            if low.startswith(("requires:", "require:")):
+                in_req = True
+                val = clean.split(":", 1)[1].strip()
+            elif in_req:
+                if (
+                    not clean
+                    or clean.startswith(("├", "─", "└", "```", "#"))
+                    or any(low.startswith(p) for p in _REQ_STOP_PREFIXES)
+                    or re.match(r"^[A-Za-z][A-Za-z _-]+:", clean)
+                ):
+                    in_req = False
+                    continue
+                val = clean
+            else:
+                continue
+            for m in re.finditer(r'"([^"]+)"|\x27([^\x27]+)\x27', val):
+                dep = m.group(1) or m.group(2)
+                if dep and dep not in installed:
+                    errors.append(f"Unbundled CARD.md Requires dependency {dep!r} in skill {d.name!r}")
+
+    for md in sorted(skills_dir.rglob("*.md")):
+        cleaned = _MD_FENCE_RX.sub("", md.read_text(encoding="utf-8", errors="replace"))
+        for m in _MD_LINK_RX.finditer(cleaned):
+            target = m.group(1).strip("<>").split("#")[0]
+            if not target or target.startswith(("http://", "https://", "mailto:", "#")) or "{" in target:
+                continue
+            if not (md.parent / target).exists():
+                errors.append(f"Broken skill doc link in {md.relative_to(root).as_posix()}: {target}")
 
 
 def validate_harness_docs(repo_dir: Path | str, *, surface: SurfaceSpec = BRAIN_SURFACE) -> dict[str, Any]:
@@ -217,11 +303,7 @@ def validate_harness_docs(repo_dir: Path | str, *, surface: SurfaceSpec = BRAIN_
     if uc_fp.is_file() and uc_fp.read_text(encoding="utf-8").count("## Scenario") < 2:
         errors.append("docs/USE_CASES.md must contain at least 2 worked `## Scenario` sections")
 
-    skills_dir = root / surface.skill_dir
-    if skills_dir.is_dir():
-        for d in sorted(skills_dir.iterdir()):
-            if d.is_dir() and (d / "SKILL.md").is_file() and not (d / "CARD.md").is_file():
-                errors.append(f"Missing companion CARD.md for skill {d.name!r}")
+    _validate_bundled_skills(root, root / surface.skill_dir, errors)
 
     audit = IcmAuditor().audit_workspace(root)
     if not audit.valid:

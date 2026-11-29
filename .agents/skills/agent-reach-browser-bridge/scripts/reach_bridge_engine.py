@@ -7,7 +7,6 @@ Schema v1 result envelopes, credential scrubbing, and session sandboxing.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-import json
 import re
 from typing import Any
 from urllib.parse import urlparse

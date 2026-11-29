@@ -13,12 +13,9 @@ and cryptographic closure proof computation into high-performance slotted/frozen
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-import hashlib
 import json
 from pathlib import Path
 import sys
-from typing import Any
 
 # Ensure workspace root and src directory are on sys.path (Rule 50)
 _workspace_root = Path(__file__).resolve().parent.parent.parent.parent.parent
@@ -40,16 +37,10 @@ import click
 
 # Import from authoritative micro-kernel service seam (Rule 49 & Rule 57)
 from harness.services.reconstruction_obligation import (
-    CanonicalEvidence,
-    FacetAvailability,
-    ObligationItem,
-    ReconstructionProof,
     StandardReconstructionObligationService,
     VALID_CASE_KINDS,
     VALID_DISPOSITIONS,
     VALID_LAYERS,
-    canonicalize_json,
-    compute_canonical_hash,
 )
 
 DEFAULT_LEDGER_PATH = Path(".harness/reconstruction_ledger.json")

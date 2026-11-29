@@ -8,9 +8,8 @@ code generation, static AST and architectural linting, and canonical presets.
 from __future__ import annotations
 
 import ast
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 import sys
-from typing import Any
 
 # Ensure UTF-8 streams per Rule 23 and Rule 50
 if hasattr(sys.stdout, "reconfigure"):
@@ -195,10 +194,6 @@ class PythonDiagramsEngine:
         # Root nodes have empty cluster_path ()
         root_nodes = [n for n in spec.nodes if not n.cluster_path]
 
-        # Group clusters by hierarchy
-        # Map cluster name to its DiagramCluster object
-        cluster_dict = {c.name: c for c in spec.clusters}
-
         # Find top-level clusters (parent_path is empty)
         top_clusters = [c for c in spec.clusters if not c.parent_path]
 
@@ -263,7 +258,6 @@ class PythonDiagramsEngine:
         warnings: list[str] = []
 
         providers_used = set()
-        node_var_names = {n.var_name for n in spec.nodes}
 
         # 1. Check providers
         for node in spec.nodes:

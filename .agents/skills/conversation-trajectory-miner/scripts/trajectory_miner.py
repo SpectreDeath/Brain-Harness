@@ -25,7 +25,6 @@ import logging
 import os
 import sqlite3
 import sys
-from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
@@ -43,15 +42,8 @@ if str(WORKSPACE_ROOT) not in sys.path:
     sys.path.insert(0, str(WORKSPACE_ROOT))
 
 from harness.services.conversation_trajectory_miner import (
-    CONVERSATION_TRAJECTORY_MINER_KEY,
-    STATUS_MAP,
-    STEP_TYPE_MAP,
-    CognitiveBifurcationReport,
     ConversationManifest,
     ConversationTrajectoryMinerService,
-    FailureCluster,
-    FrictionScorecard,
-    IsnadClaimRecord,
     StandardConversationTrajectoryMinerService,
     TrajectoryStepRecord,
 )
@@ -148,7 +140,7 @@ def main() -> None:
         type=str,
         default=os.environ.get(
             "HARNESS_CONVERSATIONS_DIR",
-            r"C:\Users\spectre\.gemini\antigravity-ide\conversations",
+            str(Path.home() / ".gemini" / "antigravity-ide" / "conversations"),
         ),
         help="Path to conversations directory containing SQLite WAL databases.",
     )

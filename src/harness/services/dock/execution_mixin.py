@@ -27,6 +27,12 @@ from .safety import (
 )
 
 
+def _is_inside_git_repo(repo_path: Path) -> bool:
+    """Return True if repo_path itself or any parent directory contains a .git root."""
+    resolved = repo_path.resolve()
+    return any((parent / ".git").exists() for parent in (resolved, *resolved.parents))
+
+
 class _DockExecutionMixin:
     """Mixin implementing procedure expansion, boundary gating, and execution."""
 
@@ -43,7 +49,7 @@ class _DockExecutionMixin:
             raise DockNotFoundError(f"Dock '{dock_name}' is not linked. Run 'harness dock link' first.")
 
         dock_data = records[dock_name]
-        repo_path = Path(dock_data["repo_path"]).resolve()
+        repo_path = self._resolve_stored_repo_path(str(dock_data["repo_path"]))
         if not repo_path.is_dir():
             raise DockError(f"Dock directory '{repo_path}' does not exist.")
 
@@ -77,7 +83,7 @@ class _DockExecutionMixin:
 
         # Check git clean state before starting write_path procedure (Rule 8)
         initial_clean = False
-        if target_proc.write_path and (repo_path / ".git").is_dir():
+        if target_proc.write_path and _is_inside_git_repo(repo_path):
             status_res = self._git_service.git_status(str(repo_path))
             if status_res.status == "ok" and not status_res.dirty:
                 initial_clean = True
@@ -204,7 +210,7 @@ class _DockExecutionMixin:
 
             if not success:
                 # Rule 8: Rollback transaction if write_path step failed on clean repo
-                if initial_clean and (repo_path / ".git").is_dir():
+                if initial_clean and _is_inside_git_repo(repo_path):
                     logger.warning("Rolling back workspace changes after failed step", step_index=idx)
                     self._git_service.rollback_transaction(str(repo_path))
 

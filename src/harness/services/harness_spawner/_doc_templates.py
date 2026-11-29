@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+import re
 from typing import Any, Protocol
 
 _AUDIT_DOCS_SCRIPT = '''"""Standalone verification gate for spawned harness documentation contracts."""
@@ -25,9 +26,39 @@ REQUIRED_FILES = (
     "docs/RUNBOOK.md",
     "dock.yaml",
 )
-SKIP_PARTS = frozenset({".git", ".agents", ".harness", "__pycache__", ".venv", "node_modules"})
+SKIP_PARTS = frozenset({".git", ".harness", "__pycache__", ".venv", "node_modules"})
 FENCE_RX = re.compile(r"```.*?```", re.DOTALL)
 LINK_RX = re.compile(r"\\[[^\\]]*\\]\\((<[^>]+>|[^)\\s]+)\\)")
+REQ_FIELD_STOP = ("external:", "target:", "provides:", "outputs:", "scope:", "constraints:")
+
+
+def _check_card_requires(skills_dir: pathlib.Path, installed: set[str]) -> list[tuple[str, str]]:
+    missing_deps: list[tuple[str, str]] = []
+    for card in sorted(skills_dir.glob("*/CARD.md")):
+        in_req = False
+        for raw_line in card.read_text(encoding="utf-8", errors="replace").splitlines():
+            clean = raw_line.strip().strip("│").strip()
+            low = clean.lower()
+            if low.startswith(("requires:", "require:")):
+                in_req = True
+                val = clean.split(":", 1)[1].strip()
+            elif in_req:
+                if (
+                    not clean
+                    or clean.startswith(("├", "─", "└", "```", "#"))
+                    or any(low.startswith(p) for p in REQ_FIELD_STOP)
+                    or re.match(r"^[A-Za-z][A-Za-z _-]+:", clean)
+                ):
+                    in_req = False
+                    continue
+                val = clean
+            else:
+                continue
+            for m in re.finditer(r'"([^"]+)"|\\x27([^\\x27]+)\\x27', val):
+                dep = m.group(1) or m.group(2)
+                if dep and dep not in installed:
+                    missing_deps.append((card.parent.name, dep))
+    return missing_deps
 
 
 def main() -> int:
@@ -39,13 +70,14 @@ def main() -> int:
 
     skills_dir = root / ".agents" / "skills"
     if skills_dir.is_dir():
-        missing_cards = [
-            d.name
-            for d in sorted(skills_dir.iterdir())
-            if d.is_dir() and (d / "SKILL.md").is_file() and not (d / "CARD.md").is_file()
-        ]
+        skill_dirs = [d for d in sorted(skills_dir.iterdir()) if d.is_dir() and (d / "SKILL.md").is_file()]
+        missing_cards = [d.name for d in skill_dirs if not (d / "CARD.md").is_file()]
         if missing_cards:
             print(f"Missing companion CARD.md files: {missing_cards}", file=sys.stderr)
+            return 1
+        missing_deps = _check_card_requires(skills_dir, {d.name for d in skill_dirs})
+        if missing_deps:
+            print(f"Unbundled CARD.md Requires dependencies: {missing_deps}", file=sys.stderr)
             return 1
 
     broken: list[tuple[str, str]] = []
@@ -55,7 +87,7 @@ def main() -> int:
         cleaned = FENCE_RX.sub("", md.read_text(encoding="utf-8", errors="replace"))
         for m in LINK_RX.finditer(cleaned):
             target = m.group(1).strip("<>").split("#")[0]
-            if not target or target.startswith(("http://", "https://", "mailto:")) or "{" in target:
+            if not target or target.startswith(("http://", "https://", "mailto:", "#")) or "{" in target:
                 continue
             if not (md.parent / target).exists():
                 broken.append((md.relative_to(root).as_posix(), target))
@@ -71,6 +103,113 @@ def main() -> int:
 if __name__ == "__main__":
     raise SystemExit(main())
 '''
+
+
+_FENCE_SPLIT_RX = re.compile(r"(```.*?```)", re.DOTALL)
+_SIBLING_LINK_RX = re.compile(r"\[([^\]]+)\]\((<[^>]+>|[^)\s]+)\)")
+_REQ_STOP_PREFIXES = ("external:", "target:", "provides:", "outputs:", "scope:", "constraints:")
+
+
+def sanitize_unbundled_skill_markdown(text: str, bundled_skills: set[str] | frozenset[str]) -> str:
+    """Rewrite markdown links targeting unbundled sibling skills into explicit external(Prime) citations."""
+    parts = _FENCE_SPLIT_RX.split(text)
+
+    def _replace_link(match: re.Match[str]) -> str:
+        label = match.group(1)
+        raw_target = match.group(2).strip("<>")
+        target_path = raw_target.split("#", 1)[0]
+        if target_path.startswith("../"):
+            segs = [s for s in target_path.split("/") if s]
+            if len(segs) >= 2 and segs[0] == "..":
+                sibling = segs[1]
+                if sibling not in bundled_skills:
+                    clean_label = label.strip().strip("`")
+                    if clean_label == sibling:
+                        return f"`{sibling}` (external Prime skill)"
+                    return f"{label} (`external(Prime): {sibling}`)"
+        return match.group(0)
+
+    for idx in range(0, len(parts), 2):
+        parts[idx] = _SIBLING_LINK_RX.sub(_replace_link, parts[idx])
+    return "".join(parts)
+
+
+def _format_card_field(label: str, items: list[str], inner_width: int) -> list[str]:
+    prefix = f" {label}: "
+    cont_indent = " " * len(prefix)
+    max_body = max(20, inner_width - len(prefix) - 1)
+    if not items:
+        body = "none (self-contained)"
+        pad = " " * max(0, inner_width - len(prefix) - len(body))
+        return [f"│{prefix}{body}{pad}│"]
+    tokens = [f'"{it}"' for it in items]
+    lines_out: list[str] = []
+    cur = ""
+    first = True
+    for i, tok in enumerate(tokens):
+        sep = ", " if i < len(tokens) - 1 else ""
+        piece = tok + sep
+        if cur and len(cur) + 1 + len(piece) > max_body:
+            lead = prefix if first else cont_indent
+            pad = " " * max(0, inner_width - len(lead) - len(cur))
+            lines_out.append(f"│{lead}{cur}{pad}│")
+            cur = piece
+            first = False
+        else:
+            cur = f"{cur} {piece}".strip() if cur else piece
+    if cur:
+        lead = prefix if first else cont_indent
+        pad = " " * max(0, inner_width - len(lead) - len(cur))
+        lines_out.append(f"│{lead}{cur}{pad}│")
+    return lines_out
+
+
+def sanitize_card_requires(text: str, bundled_skills: set[str] | frozenset[str]) -> str:
+    """Partition CARD.md ASCII box Requires entries into bundled Requires and non-blocking External."""
+    lines = text.splitlines()
+    out: list[str] = []
+    i = 0
+    box_width = 70
+    while i < len(lines):
+        line = lines[i]
+        stripped = line.strip()
+        if stripped.startswith("┌") and stripped.endswith("┐"):
+            box_width = max(40, len(stripped) - 2)
+        if stripped.startswith("│") and stripped.endswith("│"):
+            inner = stripped[1:-1].strip()
+            if inner.lower().startswith(("requires:", "require:")):
+                raw_vals = [inner.split(":", 1)[1].strip()]
+                j = i + 1
+                while j < len(lines):
+                    nxt = lines[j].strip()
+                    if not (nxt.startswith("│") and nxt.endswith("│")):
+                        break
+                    nxt_inner = nxt[1:-1].strip()
+                    nxt_low = nxt_inner.lower()
+                    if (
+                        not nxt_inner
+                        or nxt_inner.startswith(("├", "─", "└"))
+                        or any(nxt_low.startswith(p) for p in _REQ_STOP_PREFIXES)
+                        or re.match(r"^[A-Za-z][A-Za-z _-]+:", nxt_inner)
+                    ):
+                        break
+                    raw_vals.append(nxt_inner)
+                    j += 1
+                combined = " ".join(raw_vals)
+                deps = [m.group(1) or m.group(2) for m in re.finditer(r'"([^"]+)"|\'([^\']+)\'', combined)]
+                leftover = re.sub(r'"[^"]*"|\'[^\']*\'|[,\s]', "", combined)
+                if deps and not leftover:
+                    kept = [d for d in deps if d in bundled_skills]
+                    external = [d for d in deps if d not in bundled_skills]
+                    if external:
+                        out.extend(_format_card_field("Requires", kept, box_width))
+                        out.extend(_format_card_field("External", external, box_width))
+                        i = j
+                        continue
+        out.append(line)
+        i += 1
+    trailing = "\n" if text.endswith("\n") else ""
+    return "\n".join(out) + trailing
 
 
 @dataclass(slots=True, frozen=True)
@@ -374,3 +513,120 @@ def render_runbook(bp: BlueprintLike) -> str:
         "> **Guardrail:** Never silently auto-adopt child learnings and never raw `git merge` a trimmed "
         "domain harness branch into `Brain Harness` `main`.\n"
     )
+
+
+def render_voice(bp: BlueprintLike) -> str:
+    """Render domain-specific _shared/voice.md replacing generic scaffold boilerplate."""
+    skill_bullets = "\n".join(f"- `{s}`" for s in bp.skills) or "- No bundled skills"
+    oos_bullets = "\n".join(f"- Do NOT perform: {item}" for item in bp.out_of_scope) or "- Stay strictly inside declared scope."
+    return (
+        f"# Factory Voice & Domain Guidelines: `{bp.name}`\n\n"
+        f"- **Domain:** `{bp.domain}` (`{bp.icm_form}`)\n"
+        f"- **Mission:** {bp.mission}\n\n"
+        "## Bundled Capabilities\n"
+        f"{skill_bullets}\n\n"
+        "## Hard Boundaries\n"
+        f"{oos_bullets}\n"
+        "- Stay within `<8,000` tokens per active step and cite files/command outputs verbatim.\n"
+        "- Stage candidate learnings via `harness spawn propose`; never auto-adopt or load unbundled Prime skills.\n"
+    )
+
+
+def render_stage_context(bp: BlueprintLike, stage_idx: int, stage_name: str) -> str:
+    """Render domain-specific pipeline stage CONTEXT.md contract (<= 40 lines)."""
+    stage_goals = {
+        1: ("Research & Baseline Audit", bp.use_cases[0] if bp.use_cases else bp.mission),
+        2: ("Synthesis, Drafting & Validation", bp.use_cases[1] if len(bp.use_cases) > 1 else bp.mission),
+        3: ("Delivery & Gate Verification", f"Verify stage outputs, run dock gates, and deliver final {bp.domain} verdict."),
+    }
+    goal_title, goal_desc = stage_goals.get(stage_idx, (stage_name, bp.mission))
+    skill_list = ", ".join(f"`{s}`" for s in bp.skills)
+    lines = [
+        f"# {stage_name} Contract — `{bp.name}`",
+        "",
+        f"One job: {goal_title} for `{bp.domain}`.",
+        "",
+        "## Scope",
+        f"{goal_desc}",
+        f"Allowed skills: {skill_list}.",
+        "",
+        "## Inputs",
+        "- Domain voice & boundaries: `../../_shared/voice.md`",
+    ]
+    if stage_idx > 1:
+        prev = ["01_research", "02_draft"][stage_idx - 2]
+        lines.append(f"- Upstream stage output: `../{prev}/output/output.md`")
+    lines.extend(
+        [
+            "",
+            "## Process",
+            "1. Read `../../_shared/voice.md` and verify all stage inputs exist.",
+            f"2. Run the bundled `.agents/skills/*/scripts/` tools appropriate to stage {stage_idx}.",
+            "3. Record reproducible artifact details (no machine-local user paths) in `output/output.md`.",
+            "",
+            "## Outputs",
+            "- `output/output.md` — structured findings and deterministic metrics.",
+            "",
+            "## Check",
+            "Verify `output/output.md` is non-empty and passes domain checks; write `check.md` starting with `pass: <reason>` or `fail: <reason>`.",
+        ]
+    )
+    return "\n".join(lines) + "\n"
+
+
+_SMOKE_TEST_SCRIPT = '''"""Baseline syntax, CLI --help, and import smoke tests for bundled skill scripts."""
+
+from __future__ import annotations
+
+import ast
+from pathlib import Path
+import subprocess
+import sys
+
+
+HARNESS_ROOT = Path(__file__).resolve().parent.parent
+SKILLS_DIR = HARNESS_ROOT / ".agents" / "skills"
+
+
+def _discover_skill_scripts() -> list[Path]:
+    if not SKILLS_DIR.is_dir():
+        return []
+    return sorted(p for p in SKILLS_DIR.glob("*/scripts/*.py") if "__pycache__" not in p.parts)
+
+
+def test_skill_scripts_parse_cleanly() -> None:
+    scripts = _discover_skill_scripts()
+    for script in scripts:
+        ast.parse(script.read_text(encoding="utf-8"), filename=str(script))
+
+
+def test_skill_scripts_cli_or_import_smoke() -> None:
+    for script in _discover_skill_scripts():
+        source = script.read_text(encoding="utf-8", errors="replace")
+        has_cli_framework = any(tok in source for tok in ("argparse", "click", "typer"))
+        if "__main__" in source and has_cli_framework:
+            proc = subprocess.run([sys.executable, str(script), "--help"], cwd=str(script.parent), capture_output=True, text=True, timeout=30)
+            assert proc.returncode == 0, f"{script.relative_to(HARNESS_ROOT)} --help failed: {proc.stderr or proc.stdout}"
+        elif "__main__" in source and "sys.argv" not in source:
+            proc = subprocess.run([sys.executable, str(script)], cwd=str(script.parent), capture_output=True, text=True, timeout=30)
+            assert proc.returncode == 0, f"{script.relative_to(HARNESS_ROOT)} failed: {proc.stderr or proc.stdout}"
+        elif (script.parent / "__init__.py").is_file() and (
+            script.stem == "__init__" or "from ." in source or "import ." in source
+        ):
+            pkg_parent = str(script.parent.parent)
+            mod_name = "scripts" if script.stem == "__init__" else f"scripts.{script.stem}"
+            code = f"import importlib, sys; sys.path.insert(0, {pkg_parent!r}); importlib.import_module({mod_name!r})"
+            proc = subprocess.run([sys.executable, "-c", code], cwd=str(script.parent.parent), capture_output=True, text=True, timeout=30)
+            assert proc.returncode == 0, f"{script.relative_to(HARNESS_ROOT)} import failed: {proc.stderr}"
+        else:
+            code = (
+                "import importlib.util, sys; "
+                f"sys.path.insert(0, {str(script.parent)!r}); "
+                f"spec = importlib.util.spec_from_file_location('smoke_mod', {str(script)!r}); "
+                "mod = importlib.util.module_from_spec(spec); "
+                "sys.modules['smoke_mod'] = mod; "
+                "spec.loader.exec_module(mod)"
+            )
+            proc = subprocess.run([sys.executable, "-c", code], cwd=str(script.parent), capture_output=True, text=True, timeout=30)
+            assert proc.returncode == 0, f"{script.relative_to(HARNESS_ROOT)} import failed: {proc.stderr}"
+'''

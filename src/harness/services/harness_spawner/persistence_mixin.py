@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import json
+from typing import Any
 
 from harness.services.agent_graph import (
     ExecutionGraphExport,
     ThreadSpawnStatus,
 )
+
+from .diff_review import compute_tree_sha256
 
 from .models import (
     DEFAULT_K,
@@ -72,10 +75,26 @@ class _SpawnerPersistenceMixin:
         if self._state_file is None:
             return
         self._state_file.parent.mkdir(parents=True, exist_ok=True)
+        blobs_dir = self._state_file.parent / "blobs"
+        proposals_payload: list[dict[str, Any]] = []
+        for prop in self._proposals.values():
+            p_dict = prop.to_dict()
+            if prop.status in ("adopted", "rejected") and prop.tree:
+                tree_sha = compute_tree_sha256(prop.tree)
+                blobs_dir.mkdir(parents=True, exist_ok=True)
+                blob_fp = blobs_dir / f"{tree_sha}.json"
+                if not blob_fp.exists():
+                    blob_fp.write_text(
+                        json.dumps(prop.tree, sort_keys=True, ensure_ascii=False, separators=(",", ":")),
+                        encoding="utf-8",
+                    )
+                p_dict.pop("tree", None)
+                p_dict["tree_sha256"] = tree_sha
+            proposals_payload.append(p_dict)
         payload = {
             "version": 1,
             "spawns": [rec.to_dict() for rec in self._records.values()],
-            "proposals": [prop.to_dict() for prop in self._proposals.values()],
+            "proposals": proposals_payload,
         }
         self._state_file.write_text(json.dumps(payload, indent=2), encoding="utf-8")
 
@@ -136,12 +155,17 @@ class _SpawnerPersistenceMixin:
             self._records[rec.spawn_id] = rec
 
         for p_item in raw.get("proposals") or []:
+            raw_tree = p_item.get("tree")
+            if not raw_tree and p_item.get("tree_sha256"):
+                blob_fp = self._state_file.parent / "blobs" / f"{p_item['tree_sha256']}.json"
+                if blob_fp.is_file():
+                    raw_tree = json.loads(blob_fp.read_text(encoding="utf-8"))
             prop = SpawnMergeProposal(
                 proposal_id=str(p_item["proposal_id"]),
                 spawn_id=str(p_item["spawn_id"]),
                 domain=str(p_item["domain"]),
                 task_id=str(p_item["task_id"]),
-                tree=dict(p_item.get("tree") or {}),
+                tree=dict(raw_tree or {}),
                 cue=str(p_item["cue"]),
                 lesson=str(p_item["lesson"]),
                 evidence=str(p_item["evidence"]),

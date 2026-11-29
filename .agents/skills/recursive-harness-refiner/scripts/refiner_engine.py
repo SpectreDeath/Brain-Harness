@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import json
 import sys
-from pathlib import Path
 
 # UTF-8 stream reconfigure on Windows (Rule 23, Rule 50)
 if sys.platform == "win32":
@@ -20,8 +19,6 @@ from harness.services.recursive_harnessing import (
     BRAIN_SURFACE,
     expected_rollouts,
     expected_sessions,
-    fingerprint_dir,
-    resolve_recursive_refiner,
 )
 
 

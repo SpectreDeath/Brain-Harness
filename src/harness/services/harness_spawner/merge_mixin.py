@@ -32,7 +32,7 @@ _PROTECTED_MERGE_PATHS = frozenset({"CLAUDE.md", "dock.yaml"})
 
 
 def _validate_merge_tree_policy(tree: Mapping[str, str], proposal_kind: str) -> None:
-    if proposal_kind not in ("ki", "skill", "config"):
+    if proposal_kind not in ("ki", "skill", "config", "synthetic_control"):
         raise ValueError(f"Invalid proposal_kind: {proposal_kind!r}")
     for raw_path in tree:
         norm = surface_ops.normalize_rel(str(raw_path))

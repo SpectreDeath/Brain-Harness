@@ -463,7 +463,7 @@ def retire_cmd(spawn_id: str | None, retire_all_flag: bool, save_dir: Path) -> N
 @click.option(
     "--kind",
     "proposal_kind",
-    type=click.Choice(["ki", "skill", "config"]),
+    type=click.Choice(["ki", "skill", "config", "synthetic_control"]),
     default="ki",
     show_default=True,
     help="Proposal category allowed under merge-back policy.",

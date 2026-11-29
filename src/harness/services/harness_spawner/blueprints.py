@@ -11,8 +11,9 @@ from harness.services.recursive_harnessing import surface as surface_ops
 from harness.services.recursive_harnessing.models import BRAIN_SURFACE
 
 from ._blueprint_catalog import CANONICAL_SPECS, VALID_ICM_FORMS
+from ._doc_templates import sanitize_unbundled_skill_markdown
 
-DEFAULT_MAX_BLUEPRINT_SKILLS = 5
+DEFAULT_MAX_BLUEPRINT_SKILLS = 6
 HARD_MAX_BLUEPRINT_SKILLS = 6
 PRIME_SKILL_BASELINE_FALLBACK = 114
 
@@ -327,12 +328,15 @@ def build_blueprint_tree(blueprint: HarnessBlueprint, *, skills_root: Path | str
         "- Stage learnings via `harness spawn propose`; never auto-adopt or raw-merge into Prime.\n"
     )
     tree: dict[str, str] = {"AGENTS.md": agents_md}
+    bundled = set(blueprint.skills)
     for skill in blueprint.skills:
         sdir = skills_base / skill
         skill_md = sdir / "SKILL.md"
         if not skill_md.is_file():
             raise FileNotFoundError(f"Missing SKILL.md for blueprint skill {skill!r}: {skill_md}")
-        tree[f".agents/skills/{skill}/SKILL.md"] = skill_md.read_text(encoding="utf-8")
+        tree[f".agents/skills/{skill}/SKILL.md"] = sanitize_unbundled_skill_markdown(
+            skill_md.read_text(encoding="utf-8"), bundled
+        )
         scripts_dir = sdir / "scripts"
         if scripts_dir.is_dir():
             for sp in sorted(scripts_dir.iterdir()):

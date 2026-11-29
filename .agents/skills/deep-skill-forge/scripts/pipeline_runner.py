@@ -22,7 +22,6 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import dataclass, field
-import hashlib
 import json
 from pathlib import Path
 import subprocess

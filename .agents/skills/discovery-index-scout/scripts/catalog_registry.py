@@ -15,7 +15,6 @@ import argparse
 import json
 import sys
 from pathlib import Path
-from typing import Any
 
 # Rule 23: UTF-8 standard streams entrypoint invariant
 if hasattr(sys.stdout, "reconfigure"):

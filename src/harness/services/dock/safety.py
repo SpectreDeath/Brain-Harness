@@ -104,9 +104,16 @@ def _build_scrubbed_env(repo_path: Path) -> dict[str, str]:
     ]
     env["PYTHONPATH"] = os.pathsep.join(dict.fromkeys(candidates))
 
+    exe_bin = Path(sys.executable).resolve().parent
     venv_bin = repo_root / ".venv" / ("Scripts" if os.name == "nt" else "bin")
+    path_parts: list[str] = []
     if venv_bin.is_dir():
-        env["PATH"] = f"{venv_bin}{os.pathsep}{env.get('PATH', '')}"
+        path_parts.append(str(venv_bin))
+    if exe_bin.is_dir():
+        path_parts.append(str(exe_bin))
+    if env.get("PATH"):
+        path_parts.append(env["PATH"])
+    env["PATH"] = os.pathsep.join(dict.fromkeys(path_parts))
     return env
 
 

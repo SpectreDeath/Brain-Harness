@@ -37,9 +37,7 @@ import click
 
 from harness.services.differential_facet import (
     CoverageDeclaration,
-    DifferentialReport,
     StandardDifferentialFacetService,
-    canonicalize_json,
 )
 
 

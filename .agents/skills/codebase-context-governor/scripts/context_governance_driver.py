@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
-from typing import Any
 
 # Ensure src is on sys.path for harness package resolution
 _ws_root = Path(__file__).resolve().parent.parent.parent.parent

@@ -10,20 +10,17 @@ from __future__ import annotations
 import asyncio
 from collections import deque
 import json
-import os
 from pathlib import Path
 import shutil
 import sys
 from typing import Any
 
 from harness.services.agent_desktop import (
-    ActionDisposition,
     AgentDesktopActResult,
     AgentDesktopSnapshotResult,
     AgentDesktopStatusResult,
     AgentDesktopWindowResult,
     DesktopRefToken,
-    EvidenceTriState,
 )
 
 

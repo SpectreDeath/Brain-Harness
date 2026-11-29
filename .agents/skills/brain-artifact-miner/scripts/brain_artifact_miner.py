@@ -42,13 +42,7 @@ if str(WORKSPACE_ROOT) not in sys.path:
     sys.path.insert(0, str(WORKSPACE_ROOT))
 
 from harness.services.brain_artifact_miner import (
-    BRAIN_ARTIFACT_MINER_KEY,
-    ArtifactLifecycleEntry,
-    BrainArtifactMinerService,
-    ByteOffsetEntry,
-    DualTranscriptStep,
     ScratchCatalog,
-    ScratchCatalogItem,
     StandardBrainArtifactMinerService,
     TaskTriageReport,
 )
@@ -136,18 +130,22 @@ def main() -> None:
     step_parser.add_argument("step_index", type=int, help="Step index to retrieve")
     step_parser.add_argument("--no-dereference", action="store_true", help="Disable auto-dereference")
 
+    default_brain = Path(
+        os.environ.get("HARNESS_BRAIN_DIR") or (Path.home() / ".gemini" / "antigravity-ide" / "brain")
+    )
+
     # scan command
     scan_parser = subparsers.add_parser("scan", help="Scan and classify scratch tools")
-    scan_parser.add_argument("--brain-dir", type=Path, default=Path(r"C:\Users\spectre\.gemini\antigravity-ide\brain"))
+    scan_parser.add_argument("--brain-dir", type=Path, default=default_brain)
     scan_parser.add_argument("--depth", type=int, default=3)
 
     # triage command
     triage_parser = subparsers.add_parser("triage", help="Triage background task logs")
-    triage_parser.add_argument("--brain-dir", type=Path, default=Path(r"C:\Users\spectre\.gemini\antigravity-ide\brain"))
+    triage_parser.add_argument("--brain-dir", type=Path, default=default_brain)
 
     # brief command
     brief_parser = subparsers.add_parser("brief", help="Generate HTML visual brief")
-    brief_parser.add_argument("--brain-dir", type=Path, default=Path(r"C:\Users\spectre\.gemini\antigravity-ide\brain"))
+    brief_parser.add_argument("--brain-dir", type=Path, default=default_brain)
 
     args = parser.parse_args()
 

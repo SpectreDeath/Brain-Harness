@@ -6,4 +6,4 @@ max_scan_depth: 3
 batch_size: 50
 byte_offset_indexing: true
 defensive_exception_logging: true
-default_brain_path: "C:\\Users\\spectre\\.gemini\\antigravity-ide\\brain"
+default_brain_path: "~/.gemini/antigravity-ide/brain"

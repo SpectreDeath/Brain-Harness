@@ -273,7 +273,7 @@ class TestHarnessSpawnerBlueprints:
             "harness-swarm-orchestrator": ("context_map", 5, 4),
             "harness-docs-architect": ("system_map", 5, 4),
             "harness-cloud-k8s": ("record_library", 3, 4),
-            "harness-geospatial-gis": ("system_map", 4, 4),
+            "harness-geospatial-gis": ("system_map", 5, 4),
             "harness-skill-factory": ("pipeline", 4, 4),
         }
         assert len(CANONICAL_SPECS) == 21

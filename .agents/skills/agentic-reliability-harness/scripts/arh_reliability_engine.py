@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 import math
 import sys
-from typing import Any, Callable, Dict, List, Optional, Sequence, Set, Tuple
+from typing import Any, Callable, Dict, List, Optional, Sequence, Set
 
 # Windows UTF-8 entrypoint invariant (Rule 23)
 if sys.platform == "win32":

@@ -127,3 +127,27 @@ def test_scaffold_form_all_five_canonical_forms_audit_clean(tmp_path: Path, form
     assert quotes.valid is True, quotes.broken_quotes
     assert quotes.broken_quotes == []
     assert quotes.keep_out_violations == []
+
+
+@pytest.mark.unit
+def test_audit_workspace_require_stage_verdicts_and_preserve_indexes(tmp_path: Path) -> None:
+    svc = DefaultIcmArchitectService()
+    pipe_dir = tmp_path / "pipe"
+    svc.scaffold_form(target_dir=pipe_dir, form=IcmFormType.PIPELINE, name="Stage Verdict Pipe")
+    assert IcmAuditor().audit_workspace(pipe_dir).valid is True
+    strict_fail = IcmAuditor().audit_workspace(pipe_dir, require_stage_verdicts=True)
+    assert strict_fail.valid is False
+
+    for stage in ("01_research", "02_draft", "03_delivery"):
+        (pipe_dir / "stages" / stage / "check.md").write_text("pass: verified\n", encoding="utf-8")
+        (pipe_dir / "stages" / stage / "output" / "output.md").write_text("# Verified Output\n", encoding="utf-8")
+
+    strict_pass = IcmAuditor().audit_workspace(pipe_dir, require_stage_verdicts=True)
+    assert strict_pass.valid is True, strict_pass.violations
+
+    rec_dir = tmp_path / "recs"
+    svc.scaffold_form(target_dir=rec_dir, form=IcmFormType.RECORD_LIBRARY, name="Recs")
+    idx = rec_dir / "records" / "_index.md"
+    idx.write_text("# Custom Preserved Index\n", encoding="utf-8")
+    svc.scaffold_form(target_dir=rec_dir, form=IcmFormType.RECORD_LIBRARY, name="Recs")
+    assert idx.read_text(encoding="utf-8") == "# Custom Preserved Index\n"

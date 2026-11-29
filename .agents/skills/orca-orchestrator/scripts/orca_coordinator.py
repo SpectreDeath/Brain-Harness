@@ -9,9 +9,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-import json
 import sys
-import time
 
 # Reconfigure stdout/stderr to UTF-8 (Rule 23)
 sys.stdout.reconfigure(encoding="utf-8")

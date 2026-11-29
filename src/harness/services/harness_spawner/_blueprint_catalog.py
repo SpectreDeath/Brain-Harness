@@ -49,6 +49,7 @@ CANONICAL_SPECS: tuple[CanonicalSpec, ...] = (
             "epistemic-isnad-audit",
             "brain-artifact-miner",
             "conversation-trajectory-miner",
+            "epistemic-memory-lifecycle",
         ),
         query_keywords=("distill", "trajectory", "epistemic", "triad"),
         use_cases=(
@@ -135,6 +136,7 @@ CANONICAL_SPECS: tuple[CanonicalSpec, ...] = (
             "token-economizer",
             "codebase-context-governor",
             "repo-doc-synchronizer",
+            "crafting-skills",
         ),
         query_keywords=("headroom", "context", "token"),
         use_cases=(
@@ -272,6 +274,7 @@ CANONICAL_SPECS: tuple[CanonicalSpec, ...] = (
             "reconstruction-obligation-ledger",
             "differential-facet-verifier",
             "epistemic-isnad-audit",
+            "crafting-skills",
         ),
         query_keywords=("reverse engineering", "reconstruction", "obligation", "facet"),
         use_cases=(
@@ -301,6 +304,7 @@ CANONICAL_SPECS: tuple[CanonicalSpec, ...] = (
             "trustgraph-ontology-governor",
             "graphiti-zep-memory-governor",
             "ontological-engineering-coach",
+            "epistemic-memory-lifecycle",
         ),
         query_keywords=("ontology", "trustgraph", "shacl", "gruber", "graphiti"),
         use_cases=(
@@ -358,6 +362,7 @@ CANONICAL_SPECS: tuple[CanonicalSpec, ...] = (
             "self-evaluating-ai-pipeline",
             "coding-harness-calibrator",
             "uncertainty-aware-ai-architect",
+            "epistemic-memory-lifecycle",
         ),
         query_keywords=("reliability", "evaluation", "compass", "uncertainty"),
         use_cases=(
@@ -414,6 +419,7 @@ CANONICAL_SPECS: tuple[CanonicalSpec, ...] = (
             "repo-doc-synchronizer",
             "hf-doc-builder-architect",
             "python-diagrams-architect",
+            "crafting-skills",
         ),
         query_keywords=("diataxis", "diagram", "doc_builder", "documentation"),
         use_cases=(
@@ -441,6 +447,7 @@ CANONICAL_SPECS: tuple[CanonicalSpec, ...] = (
             "open-source-gis-architect",
             "geospatial-disaster-simulation",
             "gods-eye-view",
+            "crafting-skills",
         ),
         query_keywords=("geospatial", "gis", "earthengine", "spatial"),
         use_cases=(
@@ -469,6 +476,7 @@ CANONICAL_SPECS: tuple[CanonicalSpec, ...] = (
             "repo-to-plugin-forge",
             "deep-repo-auditor",
             "repo-reader",
+            "crafting-skills",
         ),
         query_keywords=("plugin", "ingestion", "bridge", "repo", "triad"),
         use_cases=(
@@ -497,6 +505,7 @@ CANONICAL_SPECS: tuple[CanonicalSpec, ...] = (
             "deep-skill-forge",
             "multimedia-intelligence-forge",
             "media-to-vault-pipeline",
+            "epistemic-memory-lifecycle",
         ),
         query_keywords=("multimedia", "youtube", "distillation", "skill", "isnad"),
         use_cases=(
@@ -525,6 +534,7 @@ CANONICAL_SPECS: tuple[CanonicalSpec, ...] = (
             "adversarial-agent-verifier",
             "python-dataclass-architect",
             "pre-commit-security-guard",
+            "crafting-skills",
         ),
         query_keywords=("seam", "plugin", "adversarial", "dataclass", "ioc"),
         use_cases=(
@@ -553,6 +563,7 @@ CANONICAL_SPECS: tuple[CanonicalSpec, ...] = (
             "ai-native-harness-engineer",
             "harness-compass",
             "harness-reflector",
+            "crafting-skills",
         ),
         query_keywords=("compass", "reflection", "harness", "evolution", "telemetry"),
         use_cases=(
@@ -581,6 +592,7 @@ CANONICAL_SPECS: tuple[CanonicalSpec, ...] = (
             "temp-artifact-miner",
             "brain-artifact-miner",
             "questio-reflection",
+            "epistemic-memory-lifecycle",
         ),
         query_keywords=("mindreader", "brain", "trajectory", "temp", "epistemic"),
         use_cases=(
@@ -609,6 +621,7 @@ CANONICAL_SPECS: tuple[CanonicalSpec, ...] = (
             "shim-harness-governor",
             "elephant-goldfish-governor",
             "context-engineering-architect",
+            "crafting-skills",
         ),
         query_keywords=("shim", "session", "sandbox", "context", "harness"),
         use_cases=(

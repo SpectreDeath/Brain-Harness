@@ -19,7 +19,12 @@ FACTORY_FOLDERS = {"_shared", "_tools", "_templates", "_meta", "setup"}
 class IcmAuditor:
     """Audits workspace against 10 ICM invariants and classifies files."""
 
-    def audit_workspace(self, root: str | Path = ".") -> IcmWorkspaceAuditReport:
+    def audit_workspace(
+        self,
+        root: str | Path = ".",
+        *,
+        require_stage_verdicts: bool = False,
+    ) -> IcmWorkspaceAuditReport:
         root_path = Path(root).resolve()
         if not root_path.exists():
             return IcmWorkspaceAuditReport(
@@ -168,6 +173,38 @@ class IcmAuditor:
                                     description=f"Stage {s.name} context exceeds 8,000 token limit (~{est_tokens} tokens).",
                                     path=str(contract),
                                     severity="warning",
+                                )
+                            )
+
+                    if require_stage_verdicts:
+                        check_fp = s / "check.md"
+                        check_txt = (
+                            check_fp.read_text(encoding="utf-8", errors="replace").strip()
+                            if check_fp.is_file()
+                            else ""
+                        )
+                        if not check_txt.lower().startswith("pass:"):
+                            violations.append(
+                                IcmInvariantViolation(
+                                    invariant_number=6,
+                                    name="Missing or Failing Stage Verdict",
+                                    description=f"Stage {s.name}/check.md must exist and begin with 'pass:'.",
+                                    path=str(check_fp),
+                                    severity="error",
+                                )
+                            )
+                        out_dir = s / "output"
+                        has_nonempty_output = out_dir.is_dir() and any(
+                            fp.is_file() and fp.stat().st_size > 0 for fp in out_dir.rglob("*")
+                        )
+                        if not has_nonempty_output:
+                            violations.append(
+                                IcmInvariantViolation(
+                                    invariant_number=6,
+                                    name="Empty Stage Output",
+                                    description=f"Stage {s.name}/output/ must contain at least one non-empty output file.",
+                                    path=str(out_dir),
+                                    severity="error",
                                 )
                             )
 

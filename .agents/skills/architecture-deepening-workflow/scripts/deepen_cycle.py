@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -116,7 +117,11 @@ def cmd_verify(args: argparse.Namespace) -> int:
 def cmd_push(args: argparse.Namespace) -> int:
     """Stage cycle files and push with in-memory token redaction (Rule 15)."""
     root = Path(args.root).resolve()
-    token_path = Path(args.token_file or r"D:\GitHub\projects\Tokens\tokens.txt").resolve()
+    raw_token_file = args.token_file or os.environ.get("TOKENS_FILE", "")
+    if not raw_token_file:
+        print("Error: --token-file or TOKENS_FILE must be specified", file=sys.stderr)
+        return 1
+    token_path = Path(raw_token_file).resolve()
     if not token_path.exists():
         print(f"Error: Token file not found at {token_path}", file=sys.stderr)
         return 1

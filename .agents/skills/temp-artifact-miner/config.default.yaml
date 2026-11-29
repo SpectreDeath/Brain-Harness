@@ -6,4 +6,4 @@ max_scan_depth: 3
 batch_size: 50
 heavy_topology_byte_threshold: 100000
 defensive_exception_logging: true
-default_temp_path: "C:\\Users\\spectre\\AppData\\Local\\Temp"
+default_temp_path: "$TEMP"

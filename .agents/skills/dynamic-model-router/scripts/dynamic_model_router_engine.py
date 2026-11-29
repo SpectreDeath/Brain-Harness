@@ -13,7 +13,6 @@ Implements:
 from __future__ import annotations
 
 import datetime
-import os
 import re
 import sys
 import tempfile
@@ -22,7 +21,6 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
-from typing import Any
 
 import structlog
 import yaml

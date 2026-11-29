@@ -21,7 +21,6 @@ if str(_scripts_dir) not in sys.path:
     sys.path.insert(0, str(_scripts_dir))
 
 from self_evaluating_pipeline_engine import (
-    GoldenTestCase,
     HumanAnnotationRecord,
     SelfEvaluatingPipelineEngine,
 )

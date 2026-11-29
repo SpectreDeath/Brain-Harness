@@ -12,8 +12,6 @@ if str(_SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS_DIR))
 
 from elephant_goldfish_engine import (
-    DriftDivergence,
-    DriftReport,
     ElephantGoldfishEngine,
     GoldfishFinding,
     GoldfishReviewReport,

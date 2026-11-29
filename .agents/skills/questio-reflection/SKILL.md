@@ -48,7 +48,7 @@ Construct the strongest possible case *against* the proposed plan by formulating
 
 Anchor the viability of the proposal against verified ground truth in the current workspace:
 1. Inspect authoritative codebase references using `view_file` or `grep_search`.
-2. Cite explicit file locations and line ranges: `[module.py:L15-L32](file:///d:/path/to/module.py#L15-L32)`.
+2. Cite explicit file locations and line ranges: `[module.py:L15-L32]({file_uri}#L15-L32)`.
 3. Discard any argument that cannot be substantiated by active source lines or verified test assertions.
 
 > **Completion criterion**: Every counter-grounding premise explicitly linked to a verified file URI and line range.

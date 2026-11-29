@@ -7,5 +7,5 @@ byte_offset_indexing: true
 max_scan_depth: 4
 batch_size: 50
 friction_threshold: 0.15
-default_corpus_path: "C:\\Users\\spectre\\.gemini\\antigravity-ide\\conversations"
-default_brain_path: "C:\\Users\\spectre\\.gemini\\antigravity-ide\\brain"
+default_corpus_path: "~/.gemini/antigravity-ide/conversations"
+default_brain_path: "~/.gemini/antigravity-ide/brain"

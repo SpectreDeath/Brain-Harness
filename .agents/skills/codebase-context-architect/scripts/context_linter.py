@@ -29,10 +29,6 @@ if str(_script_dir) not in sys.path:
 from codebase_context_engine import (
     CodebaseContextEngine,
     ContextLintReport,
-    TokenBudgetCheck,
-    PathIntegrityCheck,
-    ScriptIntegrityCheck,
-    SyncDriftCheck,
 )
 
 # Windows UTF-8 Stream Codec Entrypoint Invariant (Rule 23)

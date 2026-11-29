@@ -5,7 +5,7 @@ description: Extract, deconstruct, and synthesize operational skills, plan evolu
 
 # Brain Artifact Miner
 
-`brain-artifact-miner` is the filesystem-native workspace archaeology and scratch utility salvage engine for autonomous coding agents. It extracts, deconstructs, and synthesizes operational skills, plan evolutions, and reusable scratch utilities from IDE brain artifact stores (`C:\Users\spectre\.gemini\antigravity-ide\brain\`) and streaming transcripts (`transcript.jsonl` / `transcript_full.jsonl`).
+`brain-artifact-miner` is the filesystem-native workspace archaeology and scratch utility salvage engine for autonomous coding agents. It extracts, deconstructs, and synthesizes operational skills, plan evolutions, and reusable scratch utilities from IDE brain artifact stores (`~/.gemini/antigravity-ide/brain/`) and streaming transcripts (`transcript.jsonl` / `transcript_full.jsonl`).
 
 While `conversations/*.db` contains the relational SQLite database of step execution payloads (addressed by [conversation-trajectory-miner](../conversation-trajectory-miner/SKILL.md)), the `brain/` directory constitutes the **filesystem-native epistemic workspace**: an orthogonal artifact tier capturing Python scratch tools, implementation plans, walkthrough documents, subprocess task logs, and untruncated model reasoning streams.
 

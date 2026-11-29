@@ -30,10 +30,6 @@ if str(workspace_root / "src") not in sys.path:
 if str(workspace_root) not in sys.path:
     sys.path.insert(0, str(workspace_root))
 
-from harness.services.headroom_optimizer import (
-    HEADROOM_CONTEXT_OPTIMIZER_KEY,
-    HeadroomContextOptimizerService,
-)
 
 
 def local_string_salvage(raw: str) -> str:

@@ -3,10 +3,9 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+import hashlib
 import json
 import os
-import shlex
-import sys
 from pathlib import Path
 from typing import Any
 
@@ -29,11 +28,27 @@ _TREE_DIGEST_REL = ".harness/spawn_tree_digest.json"
 
 
 def _python_invocation() -> str:
-    """Return a shell-safe interpreter invocation that does not rely on a bare `python` on PATH."""
-    exe = sys.executable or "python3"
-    if os.name == "nt":
-        return f'"{exe}"'
-    return shlex.quote(exe)
+    """Return portable python executable name resolved via dock PATH injection."""
+    return "python"
+
+
+def _compute_skill_digests(repo_dir: Path) -> dict[str, str]:
+    """Compute per-skill SHA-256 digests across bundled .agents/skills entries."""
+    skills_dir = repo_dir / ".agents" / "skills"
+    if not skills_dir.is_dir():
+        return {}
+    digests: dict[str, str] = {}
+    for sdir in sorted(skills_dir.iterdir()):
+        if not sdir.is_dir():
+            continue
+        h = hashlib.sha256()
+        for fp in sorted(p for p in sdir.rglob("*") if p.is_file() and "__pycache__" not in p.parts):
+            rel = fp.relative_to(sdir).as_posix()
+            h.update(rel.encode("utf-8"))
+            h.update(b"\0")
+            h.update(fp.read_bytes())
+        digests[sdir.name] = h.hexdigest()
+    return digests
 
 
 def build_spawn_dock_yaml(
@@ -42,10 +57,92 @@ def build_spawn_dock_yaml(
     description: str,
     surface: SurfaceSpec,
     tree: Mapping[str, str],
+    icm_form: str = "",
 ) -> dict[str, Any]:
     """Build a declarative `dock.yaml` mapping for a materialized domain harness."""
     skills = surface_ops.skill_names(surface, dict(tree))
     always_on_entry = surface.always_on[0] if surface.always_on else "AGENTS.md"
+    entrypoints: dict[str, Any] = {
+        "validate": {
+            "description": "Verify materialized harness always-on file exists.",
+            "write_path": False,
+            "steps": [
+                {
+                    "command": (
+                        f'{_python_invocation()} -c "import os; assert os.path.isfile({always_on_entry!r}); '
+                        "print('DOCK_HARNESS_OK')\""
+                    ),
+                    "workdir": ".",
+                    "expected_output": "DOCK_HARNESS_OK",
+                }
+            ],
+        },
+        "audit-docs": {
+            "description": "Verify 7-part documentation bundle, companion CARD.md files, and relative links.",
+            "write_path": False,
+            "steps": [
+                {
+                    "command": f"{_python_invocation()} _tools/audit_docs.py",
+                    "workdir": ".",
+                    "expected_output": "DOCS_AUDIT_OK",
+                }
+            ],
+        },
+        "icm-audit": {
+            "description": "Verify ICM workspace audit invariants (10/10, entry file < 80 lines).",
+            "write_path": False,
+            "steps": [
+                {
+                    "command": (
+                        f'{_python_invocation()} -c "from harness.services.icm_architect import IcmAuditor; '
+                        "r = IcmAuditor().audit_workspace('.'); assert r.valid, r.violations; print('ICM_AUDIT_OK')\""
+                    ),
+                    "workdir": ".",
+                    "expected_output": "ICM_AUDIT_OK",
+                }
+            ],
+        },
+        "icm-links": {
+            "description": "Verify all ICM relative links and contract inputs resolve cleanly.",
+            "write_path": False,
+            "steps": [
+                {
+                    "command": (
+                        f'{_python_invocation()} -c "from harness.services.icm_architect import IcmVerifier; '
+                        "r = IcmVerifier().verify_links('.'); assert r.valid, r.broken_links; print('ICM_LINKS_OK')\""
+                    ),
+                    "workdir": ".",
+                    "expected_output": "ICM_LINKS_OK",
+                }
+            ],
+        },
+        "test": {
+            "description": "Run harness smoke and behavioral pytest suite.",
+            "write_path": False,
+            "steps": [
+                {
+                    "command": f"{_python_invocation()} -m pytest -q tests",
+                    "workdir": ".",
+                }
+            ],
+        },
+    }
+    if icm_form == "pipeline":
+        entrypoints["icm-verdicts"] = {
+            "description": "Verify all pipeline stages have pass verdicts and non-empty outputs.",
+            "write_path": False,
+            "steps": [
+                {
+                    "command": (
+                        f'{_python_invocation()} -c "from harness.services.icm_architect import IcmAuditor; '
+                        "r = IcmAuditor().audit_workspace('.', require_stage_verdicts=True); "
+                        "assert r.valid, r.violations; print('ICM_VERDICTS_OK')\""
+                    ),
+                    "workdir": ".",
+                    "expected_output": "ICM_VERDICTS_OK",
+                }
+            ],
+        }
     return {
         "name": name,
         "description": description or f"Materialized domain harness: {name}",
@@ -57,65 +154,17 @@ def build_spawn_dock_yaml(
             "push": False,
         },
         "boundaries": {
-            "paths": [".env", ".git-credentials"],
+            "paths": [
+                ".env",
+                ".git-credentials",
+                ".harness/docks.json",
+                ".harness/spawn_tree_digest.json",
+                "Brain Harness",
+            ],
             "operations": ["git push --force", "rm -rf"],
         },
         "tools": skills,
-        "entrypoints": {
-            "validate": {
-                "description": "Verify materialized harness always-on file exists.",
-                "write_path": False,
-                "steps": [
-                    {
-                        "command": (
-                            f'{_python_invocation()} -c "import os; assert os.path.isfile({always_on_entry!r}); '
-                            "print('DOCK_HARNESS_OK')\""
-                        ),
-                        "workdir": ".",
-                        "expected_output": "DOCK_HARNESS_OK",
-                    }
-                ],
-            },
-            "audit-docs": {
-                "description": "Verify 7-part documentation bundle, companion CARD.md files, and relative links.",
-                "write_path": False,
-                "steps": [
-                    {
-                        "command": f"{_python_invocation()} _tools/audit_docs.py",
-                        "workdir": ".",
-                        "expected_output": "DOCS_AUDIT_OK",
-                    }
-                ],
-            },
-            "icm-audit": {
-                "description": "Verify ICM workspace audit invariants (10/10, entry file < 80 lines).",
-                "write_path": False,
-                "steps": [
-                    {
-                        "command": (
-                            f'{_python_invocation()} -c "from harness.services.icm_architect import IcmAuditor; '
-                            "r = IcmAuditor().audit_workspace('.'); assert r.valid, r.violations; print('ICM_AUDIT_OK')\""
-                        ),
-                        "workdir": ".",
-                        "expected_output": "ICM_AUDIT_OK",
-                    }
-                ],
-            },
-            "icm-links": {
-                "description": "Verify all ICM relative links and contract inputs resolve cleanly.",
-                "write_path": False,
-                "steps": [
-                    {
-                        "command": (
-                            f'{_python_invocation()} -c "from harness.services.icm_architect import IcmVerifier; '
-                            "r = IcmVerifier().verify_links('.'); assert r.valid, r.broken_links; print('ICM_LINKS_OK')\""
-                        ),
-                        "workdir": ".",
-                        "expected_output": "ICM_LINKS_OK",
-                    }
-                ],
-            },
-        },
+        "entrypoints": entrypoints,
     }
 
 
@@ -160,12 +209,19 @@ def materialize_spawn_as_dock(
     )
     surface_ops.write_tree(surface, tree_dict, repo_dir)
 
-    dock_payload = build_spawn_dock_yaml(name=name, description=description, surface=surface, tree=tree_dict)
+    dock_payload = build_spawn_dock_yaml(
+        name=name,
+        description=description,
+        surface=surface,
+        tree=tree_dict,
+        icm_form=str(doc_info["icm_form"]),
+    )
     (repo_dir / "dock.yaml").write_text(yaml.safe_dump(dock_payload, sort_keys=False), encoding="utf-8")
 
     dock = dock_service if dock_service is not None else DefaultDockService()
     tree_sha256 = compute_tree_sha256(tree_dict)
     docs_sha256 = compute_docs_sha256(repo_dir, TRACKED_DOC_PATHS)
+    skill_digests = _compute_skill_digests(repo_dir)
     digest_path = repo_dir / _TREE_DIGEST_REL
     digest_path.parent.mkdir(parents=True, exist_ok=True)
     digest_path.write_text(
@@ -176,7 +232,7 @@ def materialize_spawn_as_dock(
                 "docs_sha256": docs_sha256,
                 "tracked_docs": list(TRACKED_DOC_PATHS),
                 "icm_form": doc_info["icm_form"],
-                "prime_docks_state_file": str(dock.state_file),
+                "skill_digests": skill_digests,
                 "surface": surface.name,
             },
             indent=2,
@@ -191,7 +247,7 @@ def materialize_spawn_as_dock(
         local_docks = (repo_dir / ".harness" / "docks.json").resolve()
         if dock.state_file.resolve() != local_docks:
             DefaultDockService(workspace_root=repo_dir, state_file=local_docks).link(
-                repo_dir, name=name, approve=approve
+                repo_dir, name=name, approve=approve, relative_local=True
             )
     return {
         "repo_dir": str(repo_dir),

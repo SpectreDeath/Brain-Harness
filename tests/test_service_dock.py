@@ -343,3 +343,29 @@ def test_generic_dock_drift_protection(tmp_path: Path) -> None:
     # Execution blocked by drift error
     with pytest.raises(DockApprovalDriftError):
         service.run("gen-dock", "status")
+
+
+def test_relative_local_dock_and_enclosing_parent_git_detection(tmp_path: Path) -> None:
+    """Verify relative_local='.' storage and enclosing parent .git detection for monorepos."""
+    import json
+    from harness.services.dock.execution_mixin import _is_inside_git_repo
+
+    (tmp_path / ".git").mkdir()
+    child = tmp_path / "sub_harness"
+    child.mkdir()
+    (child / "dock.yaml").write_text(
+        "name: sub\ndescription: Sub repo\nentrypoints:\n  echo:\n    steps:\n      - command: echo ok\n",
+        encoding="utf-8",
+    )
+
+    state_file = child / ".harness" / "docks.json"
+    service = DefaultDockService(workspace_root=child, state_file=state_file)
+    rec = service.link(child, name="sub", approve=True, relative_local=True)
+    assert rec.repo_path == "."
+    assert rec.repo_source == "."
+
+    raw = json.loads(state_file.read_text(encoding="utf-8"))
+    assert raw["sub"]["repo_path"] == "."
+    assert service.list_docks()[0]["status"] == "approved"
+    assert service.run("sub", "echo").success is True
+    assert _is_inside_git_repo(child) is True

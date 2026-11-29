@@ -35,7 +35,7 @@ Isolate and extract factual assertions from raw context without adding evaluativ
 Map every extracted claim to an unbroken chain of custody terminating at a primary workspace node:
 
 1. **Lineage Node Types**:
-   - **Primary Code Source**: Exact file path and line slice (`[service.py:L40-L65](file:///d:/path/to/service.py#L40-L65)`).
+   - **Primary Code Source**: Exact file path and line slice (`[service.py:L40-L65]({file_uri}#L40-L65)`).
    - **Tool Execution**: Deterministic command / tool result (`run_command` output, `pytest` exit code).
    - **Declarative Manifest**: Grounded schema file (`pyproject.toml`, `plugin.json`).
 2. **Lineage Audit Table**:
