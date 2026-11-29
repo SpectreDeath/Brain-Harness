@@ -518,7 +518,9 @@ def render_runbook(bp: BlueprintLike) -> str:
 def render_voice(bp: BlueprintLike) -> str:
     """Render domain-specific _shared/voice.md replacing generic scaffold boilerplate."""
     skill_bullets = "\n".join(f"- `{s}`" for s in bp.skills) or "- No bundled skills"
-    oos_bullets = "\n".join(f"- Do NOT perform: {item}" for item in bp.out_of_scope) or "- Stay strictly inside declared scope."
+    oos_bullets = (
+        "\n".join(f"- Do NOT perform: {item}" for item in bp.out_of_scope) or "- Stay strictly inside declared scope."
+    )
     return (
         f"# Factory Voice & Domain Guidelines: `{bp.name}`\n\n"
         f"- **Domain:** `{bp.domain}` (`{bp.icm_form}`)\n"
@@ -537,7 +539,10 @@ def render_stage_context(bp: BlueprintLike, stage_idx: int, stage_name: str) -> 
     stage_goals = {
         1: ("Research & Baseline Audit", bp.use_cases[0] if bp.use_cases else bp.mission),
         2: ("Synthesis, Drafting & Validation", bp.use_cases[1] if len(bp.use_cases) > 1 else bp.mission),
-        3: ("Delivery & Gate Verification", f"Verify stage outputs, run dock gates, and deliver final {bp.domain} verdict."),
+        3: (
+            "Delivery & Gate Verification",
+            f"Verify stage outputs, run dock gates, and deliver final {bp.domain} verdict.",
+        ),
     }
     goal_title, goal_desc = stage_goals.get(stage_idx, (stage_name, bp.mission))
     skill_list = ", ".join(f"`{s}`" for s in bp.skills)

@@ -156,9 +156,7 @@ def _copy_skill_companions(repo_root: Path, skills_base: Path, skills: tuple[str
                 if extra_md.name in ("SKILL.md", "CARD.md"):
                     continue
                 txt = extra_md.read_text(encoding="utf-8", errors="replace")
-                (dest_dir / extra_md.name).write_text(
-                    sanitize_unbundled_skill_markdown(txt, bundled), encoding="utf-8"
-                )
+                (dest_dir / extra_md.name).write_text(sanitize_unbundled_skill_markdown(txt, bundled), encoding="utf-8")
     return cards
 
 
@@ -186,9 +184,7 @@ def build_harness_docs(
         for idx, stage in enumerate(("01_research", "02_draft", "03_delivery"), 1):
             stage_dir = repo_root / "stages" / stage
             stage_dir.mkdir(parents=True, exist_ok=True)
-            (stage_dir / "CONTEXT.md").write_text(
-                render_stage_context(blueprint, idx, stage), encoding="utf-8"
-            )
+            (stage_dir / "CONTEXT.md").write_text(render_stage_context(blueprint, idx, stage), encoding="utf-8")
 
     (repo_root / "CONTEXT.md").write_text(render_root_context(blueprint), encoding="utf-8")
     (repo_root / "README.md").write_text(

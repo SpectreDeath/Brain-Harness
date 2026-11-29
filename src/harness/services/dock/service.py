@@ -99,9 +99,7 @@ class DefaultDockService(_DockExecutionMixin, _DockStoreMixin):
         if raw_path.is_absolute():
             return raw_path.resolve()
         base_dir = (
-            self._state_file.parent.parent
-            if self._state_file.parent.name == ".harness"
-            else self._workspace_root
+            self._state_file.parent.parent if self._state_file.parent.name == ".harness" else self._workspace_root
         )
         return (base_dir / raw_path).resolve()
 
@@ -133,9 +131,7 @@ class DefaultDockService(_DockExecutionMixin, _DockStoreMixin):
         stored_path = str(repo_path)
         if relative_local and transport == "local":
             base_dir = (
-                self._state_file.parent.parent
-                if self._state_file.parent.name == ".harness"
-                else self._workspace_root
+                self._state_file.parent.parent if self._state_file.parent.name == ".harness" else self._workspace_root
             )
             rel_val = os.path.relpath(repo_path, base_dir.resolve())
             stored_source = rel_val
