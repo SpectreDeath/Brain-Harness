@@ -26,9 +26,29 @@ if sys.platform == "win32":
 
 # Import core domain engine and entities
 try:
-    from context_sync_engine import ContextSyncEngine
+    from context_sync_engine import (
+        AuditResult,  # noqa: F401
+        CleanResult,  # noqa: F401
+        ContextSyncEngine,
+        ContextSyncExecutionReport,  # noqa: F401
+        ContextViolation,  # noqa: F401
+        LintCheckResult,  # noqa: F401
+        SyncResult,  # noqa: F401
+        SyncTargetRecord,  # noqa: F401
+        WorkspaceLintReport,  # noqa: F401
+    )
 except ImportError:
-    from .context_sync_engine import ContextSyncEngine  # type: ignore
+    from .context_sync_engine import (  # type: ignore
+        AuditResult,  # noqa: F401
+        CleanResult,  # noqa: F401
+        ContextSyncEngine,
+        ContextSyncExecutionReport,  # noqa: F401
+        ContextViolation,  # noqa: F401
+        LintCheckResult,  # noqa: F401
+        SyncResult,  # noqa: F401
+        SyncTargetRecord,  # noqa: F401
+        WorkspaceLintReport,  # noqa: F401
+    )
 
 
 def write_output(data: Any, output_path: str | Path) -> None:

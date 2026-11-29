@@ -26,9 +26,29 @@ if sys.platform == "win32":
 
 # Import core domain engine and entities
 try:
-    from media_pipeline_engine import MediaPipelineEngine
+    from media_pipeline_engine import (
+        DistillationResult,  # noqa: F401
+        EpistemicClaim,  # noqa: F401
+        IsnadLedger,  # noqa: F401
+        MediaPipelineEngine,
+        PipelineExecutionReport,  # noqa: F401
+        ProceduralStep,  # noqa: F401
+        SkillScaffoldResult,  # noqa: F401
+        TranscriptSegment,  # noqa: F401
+        VaultCommitResult,  # noqa: F401
+    )
 except ImportError:
-    from .media_pipeline_engine import MediaPipelineEngine  # type: ignore
+    from .media_pipeline_engine import (  # type: ignore
+        DistillationResult,  # noqa: F401
+        EpistemicClaim,  # noqa: F401
+        IsnadLedger,  # noqa: F401
+        MediaPipelineEngine,
+        PipelineExecutionReport,  # noqa: F401
+        ProceduralStep,  # noqa: F401
+        SkillScaffoldResult,  # noqa: F401
+        TranscriptSegment,  # noqa: F401
+        VaultCommitResult,  # noqa: F401
+    )
 
 
 def write_output(data: Any, output_path: str | Path) -> None:
