@@ -132,6 +132,9 @@ def cluster_skills(
         max_edges = n * (n - 1) if n > 1 else 1
         cohesion = round(min(1.0, max(0.1, internal_edges / max(1, max_edges))), 3)
 
+        cluster_conn = (
+            emergent_caps[0].pipeline_connectedness if emergent_caps else 0.0
+        )
         cluster = SkillCluster(
             cluster_id=cluster_id,
             name=clean_name,
@@ -142,6 +145,7 @@ def cluster_skills(
             internal_edge_count=internal_edges,
             cohesion_score=cohesion,
             emergent_capabilities=emergent_caps,
+            pipeline_connectedness=cluster_conn,
         )
         clusters.append(cluster)
 

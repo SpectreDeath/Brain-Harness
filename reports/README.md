@@ -9,4 +9,4 @@ This directory stores comprehensive analytical reports, topology evaluations, an
 - **Interactive Visual Brief**: [`skill_knowledge_graph_cluster_analysis.html`](skill_knowledge_graph_cluster_analysis.html)
 - **Raw Analysis Data**: [`cluster_analysis_data.json`](cluster_analysis_data.json)
 - **Pairwise Cluster Metrics**: [`cluster_metrics.json`](cluster_metrics.json)
-- **Summary**: Modular community detection across 140 skill nodes, 996 directed edges, 19 functional clusters, 52 cross-cluster bridges, and 22 emergent macro-capabilities.
+- **Summary**: Modular community detection across 149 skill nodes, 1058 directed edges, 19 functional clusters, 55 cross-cluster bridges, and 22 emergent macro-capabilities.

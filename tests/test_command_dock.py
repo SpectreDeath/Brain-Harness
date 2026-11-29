@@ -59,7 +59,7 @@ description: CLI toy repo
 entrypoints:
   hi:
     steps:
-      - command: echo "hello from dock"
+      - command: python -c "print('hello from dock')"
 """,
         encoding="utf-8",
     )
@@ -83,7 +83,7 @@ entrypoints:
     run_dry = cli_runner.invoke(main, ["dock", "run", "my-toy", "hi", "--dry-run"])
     assert run_dry.exit_code == 0
     assert "[DRY-RUN]" in run_dry.output
-    assert "echo \"hello from dock\"" in run_dry.output
+    assert "hello from dock" in run_dry.output
 
     # Run real
     run_real = cli_runner.invoke(main, ["dock", "run", "my-toy", "hi"])

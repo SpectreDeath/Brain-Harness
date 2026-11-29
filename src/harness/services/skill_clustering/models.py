@@ -38,6 +38,10 @@ class EmergentCapability(BaseModel):
         default="autonomous",
         description="Execution mode: 'autonomous' for agent loops or 'human_only' for interactive skills",
     )
+    pipeline_connectedness: float = Field(
+        default=0.0,
+        description="Fraction of adjacent pipeline steps connected by graph or router-affinity edges (0.0 - 1.0)",
+    )
 
     @property
     def name(self) -> str:
@@ -81,6 +85,10 @@ class SkillCluster(BaseModel):
     )
     emergent_capabilities: list[EmergentCapability] = Field(
         default_factory=list, description="Novel capabilities unlocked by this cluster"
+    )
+    pipeline_connectedness: float = Field(
+        default=0.0,
+        description="Fraction of adjacent pipeline steps connected in the primary cluster capability (0.0 - 1.0)",
     )
 
     @property

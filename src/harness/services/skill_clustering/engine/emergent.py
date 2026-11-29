@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any, Callable
 
 from harness.services.skill_clustering.engine.pipeline import (
+    compute_pipeline_connectedness,
     extract_guarded_items,
     order_cluster_pipeline,
 )
@@ -24,6 +25,9 @@ def synthesize_cluster_capabilities(
     """Match or synthesize emergent capabilities for a single skill cluster."""
     tok_fn = tokenize_fn or tokenize
     emergent_caps: list[EmergentCapability] = []
+    router_members = [
+        m for m in members if getattr(skills.get(m), "disable_model_invocation", False)
+    ]
 
     for pat in CANONICAL_EMERGENT_PATTERNS:
         matching_core = [s for s in pat["core_skills"] if s in members]
@@ -48,6 +52,9 @@ def synthesize_cluster_capabilities(
                     keywords=sorted(pat.get("keywords", [])),
                     target_outcomes=pat["outcomes"],
                     invocation_mode="human_only" if has_disabled else "autonomous",
+                    pipeline_connectedness=compute_pipeline_connectedness(
+                        pipe_skills, skills, router_members=router_members
+                    ),
                 )
             )
 
@@ -63,7 +70,9 @@ def synthesize_cluster_capabilities(
         else:
             cand_members, inv_mode = list(members), "human_only"
 
-        final_pipeline = order_cluster_pipeline(cand_members, skills, hub_skill)
+        final_pipeline = order_cluster_pipeline(
+            cand_members, skills, hub_skill, router_members=router_members
+        )
         synth_guarded_aps, synth_invs = extract_guarded_items(skills, final_pipeline)
 
         pipe_hub = final_pipeline[0] if final_pipeline else hub_skill
@@ -106,6 +115,9 @@ def synthesize_cluster_capabilities(
                 ),
                 target_outcomes=[f"End-to-end {primary_domain} domain artifacts"],
                 invocation_mode=inv_mode,
+                pipeline_connectedness=compute_pipeline_connectedness(
+                    final_pipeline, skills, router_members=router_members
+                ),
             )
         )
 
@@ -133,18 +145,20 @@ def discover_emergent_capabilities(
         matching_core = [s for s in pat["core_skills"] if s in skills]
         if len(matching_core) >= 2 and pat["id"] not in unique_caps:
             guarded_aps, guaranteed_invs = extract_guarded_items(skills, matching_core)
+            pipe_skills = [s for s in pat["pipeline"] if s in skills]
             unique_caps[pat["id"]] = EmergentCapability(
                 id=pat["id"],
                 title=pat["title"],
                 description=pat["rationale"],
                 cluster_id="cluster_cross_domain",
                 primary_skills=matching_core,
-                recommended_pipeline=[s for s in pat["pipeline"] if s in skills],
+                recommended_pipeline=pipe_skills,
                 novelty_rationale=pat["rationale"],
                 guarded_anti_patterns=guarded_aps,
                 guaranteed_invariants=guaranteed_invs,
                 keywords=sorted(pat.get("keywords", [])),
                 target_outcomes=pat["outcomes"],
+                pipeline_connectedness=compute_pipeline_connectedness(pipe_skills, skills),
             )
 
     res = list(unique_caps.values())

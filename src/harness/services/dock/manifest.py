@@ -92,6 +92,7 @@ def load_dock_manifest(repo_root: Path) -> DockManifest:
             expected = str(s.get("expected_output") or "").strip()
             call_proc = s.get("call_procedure")
             call_str = str(call_proc).strip() if call_proc else None
+            use_shell = bool(s.get("shell", False))
 
             try:
                 step = DockStep(
@@ -99,6 +100,7 @@ def load_dock_manifest(repo_root: Path) -> DockManifest:
                     workdir=workdir,
                     expected_output=expected,
                     call_procedure=call_str,
+                    shell=use_shell,
                 )
                 steps.append(step)
             except ValueError as err:

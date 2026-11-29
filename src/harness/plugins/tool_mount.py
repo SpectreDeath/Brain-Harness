@@ -28,7 +28,7 @@ from typing import TYPE_CHECKING, Any
 import structlog
 
 from harness.kernel.context import ServiceContext, ServiceKey
-from harness.services.tools import TOOL_REGISTRY_KEY, ToolRegistry, ToolSpec
+from harness.kernel.tool_contracts import TOOL_REGISTRY_KEY, ToolRegistryProtocol, ToolSpec
 
 logger = structlog.get_logger()
 
@@ -83,7 +83,7 @@ class ToolMountMixin:
         if not ctx or not ctx.has(TOOL_REGISTRY_KEY):
             return
 
-        registry: ToolRegistry = ctx.require(TOOL_REGISTRY_KEY)
+        registry: ToolRegistryProtocol = ctx.require(TOOL_REGISTRY_KEY)
         provider_name = self._mount_name
 
         def _do_mount() -> Any:
@@ -116,7 +116,7 @@ class ToolMountMixin:
         if not ctx or not ctx.has(TOOL_REGISTRY_KEY):
             return
 
-        registry: ToolRegistry = ctx.require(TOOL_REGISTRY_KEY)
+        registry: ToolRegistryProtocol = ctx.require(TOOL_REGISTRY_KEY)
         removed = registry.unregister_all_from(self._mount_name)
         if removed:
             logger.debug("Tools unmounted", provider=self._mount_name, count=len(removed))

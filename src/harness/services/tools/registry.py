@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Any
 import structlog
 
 from harness.events.types import EventType, tool_event
-from harness.kernel.context import ServiceKey
+from harness.kernel.tool_contracts import TOOL_REGISTRY_KEY
 from harness.services.tools.models import ToolExecutionContext, ToolExecutor, ToolSpec
 from harness.services.tools.pipeline import ToolExecutionPipeline
 
@@ -16,8 +16,6 @@ if TYPE_CHECKING:
     from harness.services.tools.interceptors import ToolInterceptor
 
 logger = structlog.get_logger()
-
-TOOL_REGISTRY_KEY: ServiceKey[ToolRegistry] = ServiceKey("tools.registry")
 
 
 class ToolRegistry:

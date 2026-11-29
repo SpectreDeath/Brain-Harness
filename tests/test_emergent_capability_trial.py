@@ -2,7 +2,8 @@
 
 Trial Specification (Brief 1 §1.5):
 1. Step 1 (Pre-Audit & Triage): codebase-context-governor (ContextGovernor.run_govern)
-2. Step 2 (Anti-Rot Prune & Rule 11 Enforcement): context-anti-rot-sync + agent-instruction-architect
+2. Step 2 (Anti-Rot Prune & Rule 11 Enforcement): context-anti-rot-sync
+   (Note: `agent-instruction-architect` in the 4-skill canonical pipeline is a prompt/instruction rubric and is not directly invoked by this deterministic Python engine trial; 3 of 4 pipeline skills are exercised here.)
 3. Step 3 (Downstream SSOT Synchronization): codebase-context-architect (ContextSynchronizer.run_sync)
 4. Step 4 (CI Linter & Post-Governance Gate): ContextLinter.run_lint + ContextGovernor.run_govern
 """

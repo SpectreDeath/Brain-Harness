@@ -195,7 +195,7 @@ class SandboxedPlugin(ToolMountMixin, HarnessPlugin):
 
         # Mount entrypoints as native tools via ToolMountMixin
         if self._manifest.entrypoints:
-            from harness.services.tools import ToolSpec
+            from harness.kernel.tool_contracts import ToolSpec
 
             specs = [
                 ToolSpec(

@@ -1,7 +1,7 @@
 {
   "index_summary": {
     "status": "ok",
-    "indexed_skills": 140,
+    "indexed_skills": 149,
     "categories": [
       "Agent Orchestration",
       "Data Engineering",
@@ -9,15 +9,20 @@
       "Integration & I/O",
       "Intelligence / Open Data Discovery",
       "Software Engineering / Modernization",
+      "agent-orchestration",
       "agent_orchestration",
       "agent_orchestration / architecture",
       "agent_orchestration / architecture-engineering",
       "agent_orchestration / coding-harness",
+      "agent_orchestration / eval_assurance",
       "agent_orchestration / harness-calibration",
       "agent_orchestration / harness-evolution",
       "agent_orchestration / harness_engineering",
+      "agent_orchestration / mcp_workbench",
       "agent_orchestration / meta-skills",
       "agent_orchestration / model-routing",
+      "agent_orchestration / multi-bot",
+      "agent_orchestration / proactive-agents",
       "agent_orchestration / runtime-harnesses",
       "agent_orchestration / runtime_harness",
       "agent_orchestration / swarm_coordination",
@@ -60,6 +65,8 @@
       "memory / epistemics",
       "memory / epistemics / cognitive-governance",
       "memory_and_epistemics",
+      "memory_and_epistemics / knowledge_graph",
+      "memory_and_epistemics / temporal_knowledge_graph",
       "memory_and_epistemics / token_governance",
       "multi_agent / game_theory / simulation",
       "multimedia / cognitive_distillation",
@@ -73,82 +80,83 @@
       "software_engineering / code_review",
       "software_engineering / context_architecture",
       "software_engineering / meta-skills",
+      "software_engineering / ui_architecture",
       "statistics / time-to-event",
       "verification / testing / harness-architecture",
       "visualization / architecture / system-design"
     ],
-    "total_nodes": 140,
-    "total_edges": 996
+    "total_nodes": 149,
+    "total_edges": 1058
   },
-  "total_nodes": 140,
-  "total_edges": 996,
+  "total_nodes": 149,
+  "total_edges": 1058,
   "edge_types": {
-    "EdgeType.BELONGS_TO": 140,
-    "EdgeType.MITIGATES": 572,
-    "EdgeType.REQUIRES": 270,
+    "EdgeType.BELONGS_TO": 149,
+    "EdgeType.MITIGATES": 612,
+    "EdgeType.REQUIRES": 283,
     "EdgeType.PRECEDES": 11,
     "EdgeType.FEEDS": 3
   },
   "top_out_degree": [
     [
       "ask-matt",
-      24
+      23
     ],
     [
-      "brain-artifact-miner",
-      16
-    ],
-    [
-      "neo4j-knowledge-graph-architect",
-      15
-    ],
-    [
-      "agent-skill-sdlc",
-      14
-    ],
-    [
-      "discovery-index-scout",
-      14
-    ],
-    [
-      "geospatial-disaster-simulation",
-      14
-    ],
-    [
-      "open-source-gis-architect",
-      14
-    ],
-    [
-      "agentic-reliability-harness",
-      13
+      "media-to-vault-pipeline",
+      6
     ],
     [
       "temp-artifact-miner",
-      13
+      6
     ],
     [
       "deep-skill-forge",
-      12
-    ],
-    [
-      "epistemic-memory-lifecycle",
-      12
+      5
     ],
     [
       "legacy-modernization-pipeline",
-      12
+      5
+    ],
+    [
+      "mantis-security-review",
+      5
+    ],
+    [
+      "mind-reader",
+      5
     ],
     [
       "multimedia-intelligence-forge",
-      12
+      5
     ],
     [
-      "repo-to-plugin-forge",
-      12
+      "open-source-gis-architect",
+      5
     ],
     [
       "swarm-reflection-optimizer",
-      12
+      5
+    ],
+    [
+      "wayfinder",
+      5
+    ],
+    [
+      "agentic-reliability-harness",
+      4
+    ],
+    [
+      "brain-artifact-miner",
+      4
+    ],
+    [
+      "codebase-context-governor",
+      4
+    ],
+    [
+      "context-anti-rot-sync",
+      4
     ]
   ],
   "top_in_degree": [
@@ -158,7 +166,15 @@
     ],
     [
       "epistemic-isnad-audit",
-      18
+      19
+    ],
+    [
+      "agent-harness-architect",
+      14
+    ],
+    [
+      "epistemic-memory-lifecycle",
+      10
     ],
     [
       "data-topology-mapper",
@@ -173,15 +189,11 @@
       8
     ],
     [
-      "agent-harness-architect",
-      8
-    ],
-    [
-      "epistemic-memory-lifecycle",
-      8
-    ],
-    [
       "book-to-skill-forge",
+      7
+    ],
+    [
+      "adversarial-agent-verifier",
       7
     ],
     [
@@ -195,10 +207,6 @@
     [
       "grilling",
       7
-    ],
-    [
-      "adversarial-agent-verifier",
-      6
     ],
     [
       "compute-model-assessor",
@@ -257,61 +265,65 @@
       "emergent_capabilities": [
         {
           "id": "cap_synth_cluster_01_plugin_seam_and_mirror_auditor",
-          "title": "Composite Chatbotx & Domain Synthesis",
-          "description": "Integrates chatbotx, repo-doc-synchronizer, gradio-app-architect, adversarial-agent-verifier into an end-to-end Integration & I/O pipeline, combining: Orchestrate omnichannel chatbot workflows, contact identity tags, DAG flows, and dynamic OpenAPI tools across WhatsApp, Telegram, and Messenger | Audit repository documentation coverage, detect drift against live code ASTs, and author missing Di\u00e1taxis doc suites | Architect, build, debug, and deploy production-grade Gradio web applications and AI interfaces using clean logic-interface separation, reactive Blocks event graphs, session state isolation, multimodal pipelines, and queued streaming.",
+          "title": "Composite Python Dataclass Architect & Domain Synthesis",
+          "description": "Integrates python-dataclass-architect, geospatial-disaster-simulation, gods-eye-view, chatbotx into an end-to-end Integration & I/O pipeline, combining: Design high-performance, memory-efficient, type-safe Python data structures utilizing slots=True, frozen=True, __post_init__ validation, and slotted inheritance | Simulate real-world natural disasters on geospatial map tiles using tile-snapped canvas raster sources, Mercator elevation decoding, and Three.js 3D WebGL building collapse physics | Planetary OSINT queries, live telemetry feeds, tactical spatial analytics, and 3D globe visual rendering across 5 tiers.",
           "cluster_id": "cluster_01_plugin_seam_and_mirror_auditor",
           "primary_skills": [
+            "python-dataclass-architect",
+            "geospatial-disaster-simulation",
+            "gods-eye-view",
             "chatbotx",
-            "repo-doc-synchronizer",
-            "gradio-app-architect",
-            "adversarial-agent-verifier",
-            "python-dataclass-architect"
+            "plugin-seam-and-mirror-auditor"
           ],
           "recommended_pipeline": [
+            "python-dataclass-architect",
+            "geospatial-disaster-simulation",
+            "gods-eye-view",
             "chatbotx",
-            "repo-doc-synchronizer",
-            "gradio-app-architect",
-            "adversarial-agent-verifier",
-            "python-dataclass-architect"
+            "plugin-seam-and-mirror-auditor"
           ],
           "novelty_rationale": "Collectively coordinates 5 peer skills to eliminate siloed execution in Integration & I/O with shared verification.",
           "guarded_anti_patterns": [
-            "ID Assumption Blindness",
-            "Unchecked Broadcast Blast",
-            "Security Scope Mismatch",
-            "Synchronous Flow Blocking",
-            "Unsalvaged Reprompt Loop",
-            "Premature File Mutation"
+            "Mutable Default Values",
+            "Unslotted High-Volume Entities",
+            "Slotted-Unslotted Hierarchy Collision",
+            "Caller-Exposed Derived Fields",
+            "Post-Init Frozen Mutation without Object Setattr",
+            "Screen-Space Water Overlays"
           ],
           "guaranteed_invariants": [
-            "Resolve IDs Before Action \u2014 Never call tagging or flow actions without querying `list_contacts` and resolving verified UUIDs first.",
-            "Respect `x-mcp` Safety Hints \u2014 Treat operations flagged with `destructiveHint: true` as mandatory checkpoint stops.",
-            "Workspace Token Scope Only \u2014 Filter out channel-token security requirements; only dispatch operations authenticated via workspace developer tokens.",
-            "Subprocess Sandbox Execution \u2014 Execute user-submitted JavaScript steps inside isolated microservices (`isolated-vm`), never inside the main proactor.",
-            "Local String Salvage \u2014 Strip markdown fences and remove trailing commas before paying reprompt tokens on raw model responses.",
-            "AST Derivation Invariant: All generated API references and symbol tables must be derived from live Python AST trees, never hallucinated."
+            "No Mutable Literals in Defaults: No `items: list = []` or `meta: dict = {}`; always use `default_factory`.",
+            "Uniform Slotted Inheritance: Every class in the inheritance chain must declare `slots=True`.",
+            "Derived Fields Isolated: Computed variables use `field(init=False)` and are set in `__post_init__`.",
+            "Frozen Post-Init Handling: `object.__setattr__(self, key, val)` used when mutating inside frozen `__post_init__`.",
+            "Private State Excluded: Internal caches and audit tags use `repr=False, compare=False`.",
+            "Canvas source is initialized with `animate: true`, `\"raster-resampling\": \"linear\"`, and `\"raster-fade-duration\": 0`."
           ],
           "keywords": [
-            "adversarial",
-            "agent",
-            "app",
             "architect",
+            "auditor",
             "chatbotx",
             "dataclass",
-            "doc",
-            "gradio",
+            "disaster",
+            "eye",
+            "geospatial",
+            "gods",
             "integration",
+            "mirror",
+            "plugin",
             "python",
-            "repo",
-            "synchronizer",
-            "verifier"
+            "seam",
+            "simulation",
+            "view"
           ],
           "target_outcomes": [
             "End-to-end Integration & I/O domain artifacts"
           ],
-          "invocation_mode": "autonomous"
+          "invocation_mode": "autonomous",
+          "pipeline_connectedness": 0.75
         }
-      ]
+      ],
+      "pipeline_connectedness": 0.75
     },
     {
       "cluster_id": "cluster_02_ask_matt",
@@ -351,22 +363,22 @@
       "emergent_capabilities": [
         {
           "id": "cap_synth_cluster_02_ask_matt",
-          "title": "Composite Diagnosing Bugs & Domain Synthesis",
-          "description": "Integrates diagnosing-bugs, code-review, resolving-merge-conflicts, wizard into an end-to-end general pipeline, combining: Diagnosis loop for hard bugs and performance regressions | Review the changes since a fixed point (commit, branch, tag, or merge-base) along two axes \u2014 Standards (does the code follow this repo's documented coding standards?) and Spec (does the code match what the originating issue/spec asked for?) | Use when you need to resolve an in-progress git merge/rebase conflict.",
+          "title": "Composite Code Review & Domain Synthesis",
+          "description": "Integrates code-review, diagnosing-bugs, domain-modeling, grilling into an end-to-end general pipeline, combining: Review the changes since a fixed point (commit, branch, tag, or merge-base) along two axes — Standards (does the code follow this repo's documented coding standards?) and Spec (does the code match what the originating issue/spec asked for?) | Diagnosis loop for hard bugs and performance regressions | Build and sharpen a project's domain model.",
           "cluster_id": "cluster_02_ask_matt",
           "primary_skills": [
-            "diagnosing-bugs",
             "code-review",
-            "resolving-merge-conflicts",
-            "wizard",
-            "domain-modeling"
+            "diagnosing-bugs",
+            "domain-modeling",
+            "grilling",
+            "prototype"
           ],
           "recommended_pipeline": [
-            "diagnosing-bugs",
             "code-review",
-            "resolving-merge-conflicts",
-            "wizard",
-            "domain-modeling"
+            "diagnosing-bugs",
+            "domain-modeling",
+            "grilling",
+            "prototype"
           ],
           "novelty_rationale": "Collectively coordinates 5 peer skills to eliminate siloed execution in general with shared verification.",
           "guarded_anti_patterns": [],
@@ -374,22 +386,22 @@
           "keywords": [
             "bugs",
             "code",
-            "conflicts",
             "diagnosing",
             "domain",
             "general",
-            "merge",
+            "grilling",
             "modeling",
-            "resolving",
-            "review",
-            "wizard"
+            "prototype",
+            "review"
           ],
           "target_outcomes": [
             "End-to-end general domain artifacts"
           ],
-          "invocation_mode": "autonomous"
+          "invocation_mode": "autonomous",
+          "pipeline_connectedness": 1.0
         }
-      ]
+      ],
+      "pipeline_connectedness": 1.0
     },
     {
       "cluster_id": "cluster_03_agent_harness_architect",
@@ -398,6 +410,7 @@
       "skills": [
         "agent-harness-architect",
         "agentic-reliability-harness",
+        "agora-mcp-workbench-architect",
         "ai-agent-engineer",
         "ai-native-harness-engineer",
         "coding-harness-calibrator",
@@ -407,10 +420,14 @@
         "elephant-goldfish-governor",
         "game-theoretic-swarm-deliberator",
         "harness-compass",
+        "multi-bot-desk-orchestrator",
         "orca-orchestrator",
         "pi-coding-harness",
+        "proactive-ticket-orchestrator",
         "prompt-pruning-architect",
         "self-evaluating-ai-pipeline",
+        "shim-harness-governor",
+        "skill-eval-assurance-runner",
         "ts-agent-harness-constructor",
         "uncertainty-aware-ai-architect"
       ],
@@ -420,10 +437,14 @@
         "agent_orchestration / architecture",
         "agent_orchestration / architecture-engineering",
         "agent_orchestration / coding-harness",
+        "agent_orchestration / eval_assurance",
         "agent_orchestration / harness-calibration",
         "agent_orchestration / harness-evolution",
         "agent_orchestration / harness_engineering",
+        "agent_orchestration / mcp_workbench",
         "agent_orchestration / model-routing",
+        "agent_orchestration / multi-bot",
+        "agent_orchestration / proactive-agents",
         "agent_orchestration / runtime-harnesses",
         "agent_orchestration / runtime_harness",
         "agent_orchestration / swarm_coordination",
@@ -433,7 +454,7 @@
         "routing / compute-optimization",
         "verification / testing / harness-architecture"
       ],
-      "internal_edge_count": 16,
+      "internal_edge_count": 21,
       "cohesion_score": 0.1,
       "emergent_capabilities": [
         {
@@ -484,7 +505,8 @@
             "Textual gradient update log",
             "Optimized swarm DAG"
           ],
-          "invocation_mode": "autonomous"
+          "invocation_mode": "autonomous",
+          "pipeline_connectedness": 0.3333
         },
         {
           "id": "cap_harness_calibration_evolution",
@@ -517,7 +539,7 @@
             "Positive Phrasing: Instructions define affirmative engineering rules rather than vague prohibitions.",
             "Domain Vocabulary: Employs rigorous architectural concepts (*harness*, *runtime shell*, *MCP*, *sandbox jail*, *subagent delegation*, *middle-out compression*).",
             "Exhaustive Completion Criteria: Every stage specifies unambiguous verification gates.",
-            "Companion Card Present: Co-located `CARD.md` authored with single-pipe `\u2502` borders and `SKILL:` tag.",
+            "Companion Card Present: Co-located `CARD.md` authored with single-pipe `│` borders and `SKILL:` tag.",
             "Zero-Fork Configuration: Co-located `config.default.yaml` defining baseline operational budgets.",
             "Pre-Flight Validation: Passes `python -m harness.cli skills validate` with zero warnings."
           ],
@@ -534,14 +556,16 @@
             "Harness calibration scorecard",
             "4-gate behavioral pipeline configuration"
           ],
-          "invocation_mode": "autonomous"
+          "invocation_mode": "autonomous",
+          "pipeline_connectedness": 0.3333
         }
-      ]
+      ],
+      "pipeline_connectedness": 0.3333
     },
     {
       "cluster_id": "cluster_04_external_repo_bridge_forge",
       "name": "External Repo Bridge Forge & Domain Peers",
-      "domain": "data-engineering / geospatial",
+      "domain": "agent-orchestration",
       "skills": [
         "agent-desktop-operator",
         "agent-reach-browser-bridge",
@@ -553,10 +577,13 @@
         "media-to-vault-pipeline",
         "multimedia-intelligence-forge",
         "open-source-gis-architect",
+        "reconstruction-obligation-ledger",
+        "recursive-harness-refiner",
         "youtube-transcript-fetcher"
       ],
       "central_hub_skill": "external-repo-bridge-forge",
       "categories": [
+        "agent-orchestration",
         "data-engineering / geospatial",
         "integration_and_io",
         "integration_and_io / desktop-automation",
@@ -566,7 +593,8 @@
         "integration_and_io / multimodal",
         "integration_and_io / skill-synthesis",
         "integration_and_io / web-scraping",
-        "multimedia / cognitive_distillation"
+        "multimedia / cognitive_distillation",
+        "security-and-forensics"
       ],
       "internal_edge_count": 6,
       "cohesion_score": 0.1,
@@ -574,7 +602,7 @@
         {
           "id": "cap_multimedia_vault_distillation",
           "title": "Cryptographically Grounded Multimedia Literature-to-Knowledge-Vault Distillation",
-          "description": "Combines isolated caption extraction, epistemic isn\u0101d provenance verification, and mental model distillation into a permanent dual-file Knowledge Vault commit with zero hallucination drift.",
+          "description": "Combines isolated caption extraction, epistemic isnād provenance verification, and mental model distillation into a permanent dual-file Knowledge Vault commit with zero hallucination drift.",
           "cluster_id": "cluster_04_external_repo_bridge_forge",
           "primary_skills": [
             "youtube-transcript-fetcher",
@@ -586,7 +614,7 @@
             "epistemic-isnad-audit",
             "media-to-vault-pipeline"
           ],
-          "novelty_rationale": "Combines isolated caption extraction, epistemic isn\u0101d provenance verification, and mental model distillation into a permanent dual-file Knowledge Vault commit with zero hallucination drift.",
+          "novelty_rationale": "Combines isolated caption extraction, epistemic isnād provenance verification, and mental model distillation into a permanent dual-file Knowledge Vault commit with zero hallucination drift.",
           "guarded_anti_patterns": [
             "Bare URL Hallucination",
             "Unhandled Disabled Captions",
@@ -616,11 +644,13 @@
           ],
           "target_outcomes": [
             "Verified Knowledge Vault item (metadata.json + summary.md)",
-            "Cryptographic isn\u0101d hash chain"
+            "Cryptographic isnād hash chain"
           ],
-          "invocation_mode": "autonomous"
+          "invocation_mode": "autonomous",
+          "pipeline_connectedness": 0.3333
         }
-      ]
+      ],
+      "pipeline_connectedness": 0.3333
     },
     {
       "cluster_id": "cluster_05_deep_skill_forge",
@@ -703,9 +733,11 @@
             "Architectural visual brief",
             "Seam verification diffs"
           ],
-          "invocation_mode": "autonomous"
+          "invocation_mode": "autonomous",
+          "pipeline_connectedness": 0.3333
         }
-      ]
+      ],
+      "pipeline_connectedness": 0.3333
     },
     {
       "cluster_id": "cluster_06_mind_reader",
@@ -787,7 +819,8 @@
             "Architectural visual brief",
             "Seam verification diffs"
           ],
-          "invocation_mode": "autonomous"
+          "invocation_mode": "autonomous",
+          "pipeline_connectedness": 0.3333
         },
         {
           "id": "cap_agentic_swarm_self_evolution",
@@ -837,9 +870,11 @@
             "Textual gradient update log",
             "Optimized swarm DAG"
           ],
-          "invocation_mode": "autonomous"
+          "invocation_mode": "autonomous",
+          "pipeline_connectedness": 0.3333
         }
-      ]
+      ],
+      "pipeline_connectedness": 0.3333
     },
     {
       "cluster_id": "cluster_07_codebase_context_governor",
@@ -852,7 +887,8 @@
         "legacy-modernization-pipeline",
         "legacy-refactoring-guardian",
         "pr-lens-visualizer",
-        "responsible-ai-prototyping"
+        "responsible-ai-prototyping",
+        "ui-behavior-primitive-architect"
       ],
       "central_hub_skill": "codebase-context-governor",
       "categories": [
@@ -861,7 +897,8 @@
         "software_engineering / ai-prototyping",
         "software_engineering / code_review",
         "software_engineering / context_architecture",
-        "software_engineering / meta-skills"
+        "software_engineering / meta-skills",
+        "software_engineering / ui_architecture"
       ],
       "internal_edge_count": 3,
       "cohesion_score": 0.1,
@@ -913,7 +950,8 @@
             "Characterization test suite",
             "Verified modernized code"
           ],
-          "invocation_mode": "autonomous"
+          "invocation_mode": "autonomous",
+          "pipeline_connectedness": 0.6667
         },
         {
           "id": "cap_context_anti_rot_governance",
@@ -962,129 +1000,53 @@
             "Pruned AGENTS.md / CLAUDE.md files",
             "Zero-rot CI verification report"
           ],
-          "invocation_mode": "autonomous"
+          "invocation_mode": "autonomous",
+          "pipeline_connectedness": 1.0
         }
-      ]
+      ],
+      "pipeline_connectedness": 0.6667
     },
     {
-      "cluster_id": "cluster_08_mantis_security_review",
-      "name": "Mantis Security Review & Domain Peers",
-      "domain": "security-and-forensics",
-      "skills": [
-        "ai-red-teaming-architect",
-        "differential-facet-verifier",
-        "ethical-hacker-networking",
-        "mantis-security-review",
-        "rea-reverse-engineering",
-        "reconstruction-obligation-ledger"
-      ],
-      "central_hub_skill": "mantis-security-review",
-      "categories": [
-        "security-and-forensics",
-        "security_and_forensics",
-        "security_and_forensics / reverse_engineering"
-      ],
-      "internal_edge_count": 6,
-      "cohesion_score": 0.2,
-      "emergent_capabilities": [
-        {
-          "id": "cap_synth_cluster_08_mantis_security_review",
-          "title": "Composite Differential Facet Verifier & Domain Synthesis",
-          "description": "Integrates differential-facet-verifier, reconstruction-obligation-ledger, ethical-hacker-networking, rea-reverse-engineering into an end-to-end security-and-forensics pipeline, combining: Audit, compare, and verify multi-provider evidence dossiers using explicit facet availability semantics, absence claimability gates, and 3-valued differential outcomes | Cryptographic closure & evidence-backed obligation tracking | Protocol reconnaissance, tri-state recon, packet capture inspection, and 7-layer fault isolation for ethical hacking.",
-          "cluster_id": "cluster_08_mantis_security_review",
-          "primary_skills": [
-            "differential-facet-verifier",
-            "reconstruction-obligation-ledger",
-            "ethical-hacker-networking",
-            "rea-reverse-engineering",
-            "mantis-security-review"
-          ],
-          "recommended_pipeline": [
-            "differential-facet-verifier",
-            "reconstruction-obligation-ledger",
-            "ethical-hacker-networking",
-            "rea-reverse-engineering",
-            "mantis-security-review"
-          ],
-          "novelty_rationale": "Collectively coordinates 5 peer skills to eliminate siloed execution in security-and-forensics with shared verification.",
-          "guarded_anti_patterns": [
-            "Facet Conflation",
-            "Undeclared Absence Fallacy",
-            "Provider Text False Contradiction",
-            "Limitation Erasure",
-            "Premature `unchanged` Verdict",
-            "Premature Closure"
-          ],
-          "guaranteed_invariants": [
-            "Every unavailable facet (`available: false`) must declare a non-empty `reason` string.",
-            "An absence claim is rejected unless `coverage.status == 'complete'` and `truncated == false` and `omitted_count == 0`.",
-            "Any dimension with status `unknown` must carry `left_digest == None`, `right_digest == None`, `left_count == None`, `right_count == None`.",
-            "Overall report status cannot be `unchanged` if any dimension is `unknown`.",
-            "Report ID must carry the cryptographic prefix `rep:<sha256>`.",
-            "Content-Addressed Determinism: Every tool observation must be digested using canonical JSON key sorting into `ev:<sha256>`."
-          ],
-          "keywords": [
-            "differential",
-            "engineering",
-            "ethical",
-            "facet",
-            "forensics",
-            "hacker",
-            "ledger",
-            "mantis",
-            "networking",
-            "obligation",
-            "rea",
-            "reconstruction",
-            "reverse",
-            "review",
-            "security",
-            "verifier"
-          ],
-          "target_outcomes": [
-            "End-to-end security-and-forensics domain artifacts"
-          ],
-          "invocation_mode": "autonomous"
-        }
-      ]
-    },
-    {
-      "cluster_id": "cluster_09_ebbinghaus_memory_governor",
+      "cluster_id": "cluster_08_ebbinghaus_memory_governor",
       "name": "Ebbinghaus Memory Governor & Domain Peers",
       "domain": "general",
       "skills": [
         "context-type-system",
         "ebbinghaus-memory-governor",
+        "graphiti-zep-memory-governor",
         "media-mind-forge",
         "okf-memory-governor",
         "ontological-engineering-coach",
-        "ontology-spider"
+        "ontology-spider",
+        "trustgraph-ontology-governor"
       ],
       "central_hub_skill": "ebbinghaus-memory-governor",
       "categories": [
         "general",
-        "memory_and_epistemics"
+        "memory_and_epistemics",
+        "memory_and_epistemics / knowledge_graph",
+        "memory_and_epistemics / temporal_knowledge_graph"
       ],
-      "internal_edge_count": 3,
+      "internal_edge_count": 5,
       "cohesion_score": 0.1,
       "emergent_capabilities": [
         {
-          "id": "cap_synth_cluster_09_ebbinghaus_memory_governor",
+          "id": "cap_synth_cluster_08_ebbinghaus_memory_governor",
           "title": "Composite Okf Memory Governor & Domain Synthesis",
-          "description": "Integrates okf-memory-governor, ebbinghaus-memory-governor, context-type-system, media-mind-forge into an end-to-end general pipeline, combining: Govern Git-native agent memory bundles, enforce pre-edit code path scoping, and validate normative OKF schemas | Govern cognitive memory decay curves, reinforce stability on recall, and evict sub-threshold working set items | Govern LLM prompt context through four partitioned semantic channels with immutable provenance ledgers, tool output elevation, and quota-budgeted assembly.",
-          "cluster_id": "cluster_09_ebbinghaus_memory_governor",
+          "description": "Integrates okf-memory-governor, ebbinghaus-memory-governor, context-type-system, graphiti-zep-memory-governor into an end-to-end general pipeline, combining: Govern Git-native agent memory bundles, enforce pre-edit code path scoping, and validate normative OKF schemas | Govern cognitive memory decay curves, reinforce stability on recall, and evict sub-threshold working set items | Govern LLM prompt context through four partitioned semantic channels with immutable provenance ledgers, tool output elevation, and quota-budgeted assembly.",
+          "cluster_id": "cluster_08_ebbinghaus_memory_governor",
           "primary_skills": [
             "okf-memory-governor",
             "ebbinghaus-memory-governor",
             "context-type-system",
-            "media-mind-forge",
+            "graphiti-zep-memory-governor",
             "ontology-spider"
           ],
           "recommended_pipeline": [
             "okf-memory-governor",
             "ebbinghaus-memory-governor",
             "context-type-system",
-            "media-mind-forge",
+            "graphiti-zep-memory-governor",
             "ontology-spider"
           ],
           "novelty_rationale": "Collectively coordinates 5 peer skills to eliminate siloed execution in general with shared verification.",
@@ -1107,24 +1069,107 @@
           "keywords": [
             "context",
             "ebbinghaus",
-            "forge",
             "general",
             "governor",
-            "media",
+            "graphiti",
             "memory",
-            "mind",
             "okf",
             "ontology",
             "spider",
             "system",
-            "type"
+            "type",
+            "zep"
           ],
           "target_outcomes": [
             "End-to-end general domain artifacts"
           ],
-          "invocation_mode": "autonomous"
+          "invocation_mode": "autonomous",
+          "pipeline_connectedness": 0.75
         }
-      ]
+      ],
+      "pipeline_connectedness": 0.75
+    },
+    {
+      "cluster_id": "cluster_09_mantis_security_review",
+      "name": "Mantis Security Review & Domain Peers",
+      "domain": "security_and_forensics",
+      "skills": [
+        "ai-red-teaming-architect",
+        "differential-facet-verifier",
+        "ethical-hacker-networking",
+        "mantis-security-review",
+        "rea-reverse-engineering"
+      ],
+      "central_hub_skill": "mantis-security-review",
+      "categories": [
+        "security_and_forensics",
+        "security_and_forensics / reverse_engineering"
+      ],
+      "internal_edge_count": 4,
+      "cohesion_score": 0.2,
+      "emergent_capabilities": [
+        {
+          "id": "cap_synth_cluster_09_mantis_security_review",
+          "title": "Composite Differential Facet Verifier & Domain Synthesis",
+          "description": "Integrates differential-facet-verifier, rea-reverse-engineering, mantis-security-review, ethical-hacker-networking into an end-to-end security_and_forensics pipeline, combining: Audit, compare, and verify multi-provider evidence dossiers using explicit facet availability semantics, absence claimability gates, and 3-valued differential outcomes | Dissect, route, and extract semantic signatures from native binaries, PE/.NET assemblies, Android APKs, JS bundles, WASM, EVM bytecode, and firmware using the unified REA toolkit | 10-stage autonomous security reviews, hotspot history scans, AST taint audits, deduplication, and exploit chaining.",
+          "cluster_id": "cluster_09_mantis_security_review",
+          "primary_skills": [
+            "differential-facet-verifier",
+            "rea-reverse-engineering",
+            "mantis-security-review",
+            "ethical-hacker-networking",
+            "ai-red-teaming-architect"
+          ],
+          "recommended_pipeline": [
+            "differential-facet-verifier",
+            "rea-reverse-engineering",
+            "mantis-security-review",
+            "ethical-hacker-networking",
+            "ai-red-teaming-architect"
+          ],
+          "novelty_rationale": "Collectively coordinates 5 peer skills to eliminate siloed execution in security_and_forensics with shared verification.",
+          "guarded_anti_patterns": [
+            "Facet Conflation",
+            "Undeclared Absence Fallacy",
+            "Provider Text False Contradiction",
+            "Limitation Erasure",
+            "Premature `unchanged` Verdict",
+            "Target Code Execution"
+          ],
+          "guaranteed_invariants": [
+            "Every unavailable facet (`available: false`) must declare a non-empty `reason` string.",
+            "An absence claim is rejected unless `coverage.status == 'complete'` and `truncated == false` and `omitted_count == 0`.",
+            "Any dimension with status `unknown` must carry `left_digest == None`, `right_digest == None`, `left_count == None`, `right_count == None`.",
+            "Overall report status cannot be `unchanged` if any dimension is `unknown`.",
+            "Report ID must carry the cryptographic prefix `rep:<sha256>`.",
+            "Inspection must be strictly offline and non-executing; targets must never be executed or imported in-process."
+          ],
+          "keywords": [
+            "architect",
+            "differential",
+            "engineering",
+            "ethical",
+            "facet",
+            "forensics",
+            "hacker",
+            "mantis",
+            "networking",
+            "rea",
+            "red",
+            "reverse",
+            "review",
+            "security",
+            "teaming",
+            "verifier"
+          ],
+          "target_outcomes": [
+            "End-to-end security_and_forensics domain artifacts"
+          ],
+          "invocation_mode": "autonomous",
+          "pipeline_connectedness": 0.75
+        }
+      ],
+      "pipeline_connectedness": 0.75
     },
     {
       "cluster_id": "cluster_10_bigquery_augmented_analytics",
@@ -1194,9 +1239,11 @@
             "BigQuery TVF causality model",
             "Garf DAG report"
           ],
-          "invocation_mode": "autonomous"
+          "invocation_mode": "autonomous",
+          "pipeline_connectedness": 0.6667
         }
-      ]
+      ],
+      "pipeline_connectedness": 0.6667
     },
     {
       "cluster_id": "cluster_11_architecture_deepening_workflow",
@@ -1263,9 +1310,11 @@
           "target_outcomes": [
             "End-to-end developer_tooling / architecture domain artifacts"
           ],
-          "invocation_mode": "autonomous"
+          "invocation_mode": "autonomous",
+          "pipeline_connectedness": 0.5
         }
-      ]
+      ],
+      "pipeline_connectedness": 0.5
     },
     {
       "cluster_id": "cluster_12_brain_artifact_miner",
@@ -1328,9 +1377,11 @@
           "target_outcomes": [
             "End-to-end Agent Orchestration domain artifacts"
           ],
-          "invocation_mode": "autonomous"
+          "invocation_mode": "autonomous",
+          "pipeline_connectedness": 1.0
         }
-      ]
+      ],
+      "pipeline_connectedness": 1.0
     },
     {
       "cluster_id": "cluster_13_knowledge_graph_pipeline",
@@ -1397,9 +1448,11 @@
             "Loaded Neo4j property graph",
             "Recursive SQL queries"
           ],
-          "invocation_mode": "autonomous"
+          "invocation_mode": "autonomous",
+          "pipeline_connectedness": 1.0
         }
-      ]
+      ],
+      "pipeline_connectedness": 1.0
     },
     {
       "cluster_id": "cluster_14_writing_beats",
@@ -1420,7 +1473,7 @@
         {
           "id": "cap_synth_cluster_14_writing_beats",
           "title": "Composite Writing Beats & Domain Synthesis",
-          "description": "Integrates writing-beats, writing-fragments, writing-shape into an end-to-end general pipeline, combining: Writing, exploit \u2014 assemble raw material into a journey of beats, grounding each term before a beat leans on it | Writing, explore \u2014 mine raw fragments, no structure yet | Writing, exploit \u2014 shape raw material into an article, paragraph by paragraph.",
+          "description": "Integrates writing-beats, writing-fragments, writing-shape into an end-to-end general pipeline, combining: Writing, exploit — assemble raw material into a journey of beats, grounding each term before a beat leans on it | Writing, explore — mine raw fragments, no structure yet | Writing, exploit — shape raw material into an article, paragraph by paragraph.",
           "cluster_id": "cluster_14_writing_beats",
           "primary_skills": [
             "writing-beats",
@@ -1445,9 +1498,11 @@
           "target_outcomes": [
             "End-to-end general domain artifacts"
           ],
-          "invocation_mode": "human_only"
+          "invocation_mode": "human_only",
+          "pipeline_connectedness": 0.0
         }
-      ]
+      ],
+      "pipeline_connectedness": 0.0
     },
     {
       "cluster_id": "cluster_15_data_topology_mapper",
@@ -1508,9 +1563,11 @@
           "target_outcomes": [
             "End-to-end architecture / epistemic-governance domain artifacts"
           ],
-          "invocation_mode": "autonomous"
+          "invocation_mode": "autonomous",
+          "pipeline_connectedness": 0.0
         }
-      ]
+      ],
+      "pipeline_connectedness": 0.0
     },
     {
       "cluster_id": "cluster_16_cloud_infrastructure_architect",
@@ -1569,9 +1626,11 @@
           "target_outcomes": [
             "End-to-end infra_and_cloud domain artifacts"
           ],
-          "invocation_mode": "autonomous"
+          "invocation_mode": "autonomous",
+          "pipeline_connectedness": 0.0
         }
-      ]
+      ],
+      "pipeline_connectedness": 0.0
     },
     {
       "cluster_id": "cluster_17_codebase_design",
@@ -1591,7 +1650,7 @@
         {
           "id": "cap_synth_cluster_17_codebase_design",
           "title": "Composite Codebase Design & Domain Synthesis",
-          "description": "Integrates codebase-design, setup-ts-deep-modules into an end-to-end general pipeline, combining: Shared vocabulary for designing deep modules | Wire dependency-cruiser into a TypeScript repo so each package is a deep module \u2014 implementation hidden in subfolders, reachable only through its entry-point files.",
+          "description": "Integrates codebase-design, setup-ts-deep-modules into an end-to-end general pipeline, combining: Shared vocabulary for designing deep modules | Wire dependency-cruiser into a TypeScript repo so each package is a deep module — implementation hidden in subfolders, reachable only through its entry-point files.",
           "cluster_id": "cluster_17_codebase_design",
           "primary_skills": [
             "codebase-design",
@@ -1615,9 +1674,11 @@
           "target_outcomes": [
             "End-to-end general domain artifacts"
           ],
-          "invocation_mode": "human_only"
+          "invocation_mode": "human_only",
+          "pipeline_connectedness": 1.0
         }
-      ]
+      ],
+      "pipeline_connectedness": 1.0
     },
     {
       "cluster_id": "cluster_18_deepselect_topk_optimizer",
@@ -1678,9 +1739,11 @@
             "Modular PyTorch / NumPy architecture",
             "CUDA / Triton cluster optimization plan"
           ],
-          "invocation_mode": "autonomous"
+          "invocation_mode": "autonomous",
+          "pipeline_connectedness": 1.0
         }
-      ]
+      ],
+      "pipeline_connectedness": 1.0
     },
     {
       "cluster_id": "cluster_19_headroom_context_optimizer",
@@ -1739,9 +1802,11 @@
           "target_outcomes": [
             "End-to-end general domain artifacts"
           ],
-          "invocation_mode": "autonomous"
+          "invocation_mode": "autonomous",
+          "pipeline_connectedness": 1.0
         }
-      ]
+      ],
+      "pipeline_connectedness": 1.0
     }
   ],
   "bridges": [
@@ -2137,6 +2202,10 @@
         [
           "context-anti-rot-sync",
           "compute-model-assessor"
+        ],
+        [
+          "ui-behavior-primitive-architect",
+          "agent-harness-architect"
         ]
       ],
       "synergy_description": "Inter-domain synthesis bridging Codebase Context Governor & Domain Peers and Agent Harness Architect & Domain Peers."
@@ -2274,16 +2343,12 @@
       "synergy_description": "Inter-domain synthesis bridging Mind Reader & Domain Peers and Plugin Seam And Mirror Auditor & Domain Peers."
     },
     {
-      "source_cluster": "cluster_08_mantis_security_review",
+      "source_cluster": "cluster_09_mantis_security_review",
       "target_cluster": "cluster_01_plugin_seam_and_mirror_auditor",
       "bridge_skills": [
         [
           "ethical-hacker-networking",
           "python-dataclass-architect"
-        ],
-        [
-          "reconstruction-obligation-ledger",
-          "adversarial-agent-verifier"
         ]
       ],
       "synergy_description": "Inter-domain synthesis bridging Mantis Security Review & Domain Peers and Plugin Seam And Mirror Auditor & Domain Peers."
@@ -2336,7 +2401,7 @@
     },
     {
       "source_cluster": "cluster_01_plugin_seam_and_mirror_auditor",
-      "target_cluster": "cluster_08_mantis_security_review",
+      "target_cluster": "cluster_09_mantis_security_review",
       "bridge_skills": [
         [
           "gods-eye-view",
@@ -2344,6 +2409,21 @@
         ]
       ],
       "synergy_description": "Inter-domain synthesis bridging Plugin Seam And Mirror Auditor & Domain Peers and Mantis Security Review & Domain Peers."
+    },
+    {
+      "source_cluster": "cluster_08_ebbinghaus_memory_governor",
+      "target_cluster": "cluster_06_mind_reader",
+      "bridge_skills": [
+        [
+          "graphiti-zep-memory-governor",
+          "epistemic-memory-lifecycle"
+        ],
+        [
+          "trustgraph-ontology-governor",
+          "epistemic-memory-lifecycle"
+        ]
+      ],
+      "synergy_description": "Inter-domain synthesis bridging Ebbinghaus Memory Governor & Domain Peers and Mind Reader & Domain Peers."
     },
     {
       "source_cluster": "cluster_11_architecture_deepening_workflow",
@@ -2388,7 +2468,7 @@
     },
     {
       "source_cluster": "cluster_13_knowledge_graph_pipeline",
-      "target_cluster": "cluster_09_ebbinghaus_memory_governor",
+      "target_cluster": "cluster_08_ebbinghaus_memory_governor",
       "bridge_skills": [
         [
           "knowledge-graph-pipeline",
@@ -2428,23 +2508,34 @@
       "synergy_description": "Inter-domain synthesis bridging Codebase Context Governor & Domain Peers and Data Topology Mapper & Domain Peers."
     },
     {
-      "source_cluster": "cluster_08_mantis_security_review",
+      "source_cluster": "cluster_09_mantis_security_review",
       "target_cluster": "cluster_06_mind_reader",
       "bridge_skills": [
         [
           "mantis-security-review",
           "pre-commit-security-guard"
-        ],
-        [
-          "reconstruction-obligation-ledger",
-          "epistemic-isnad-audit"
         ]
       ],
       "synergy_description": "Inter-domain synthesis bridging Mantis Security Review & Domain Peers and Mind Reader & Domain Peers."
     },
     {
+      "source_cluster": "cluster_09_mantis_security_review",
+      "target_cluster": "cluster_04_external_repo_bridge_forge",
+      "bridge_skills": [
+        [
+          "mantis-security-review",
+          "reconstruction-obligation-ledger"
+        ],
+        [
+          "rea-reverse-engineering",
+          "reconstruction-obligation-ledger"
+        ]
+      ],
+      "synergy_description": "Inter-domain synthesis bridging Mantis Security Review & Domain Peers and External Repo Bridge Forge & Domain Peers."
+    },
+    {
       "source_cluster": "cluster_04_external_repo_bridge_forge",
-      "target_cluster": "cluster_09_ebbinghaus_memory_governor",
+      "target_cluster": "cluster_08_ebbinghaus_memory_governor",
       "bridge_skills": [
         [
           "media-to-vault-pipeline",
@@ -2547,15 +2638,30 @@
       "synergy_description": "Inter-domain synthesis bridging Deep Skill Forge & Domain Peers and Data Topology Mapper & Domain Peers."
     },
     {
-      "source_cluster": "cluster_08_mantis_security_review",
-      "target_cluster": "cluster_05_deep_skill_forge",
+      "source_cluster": "cluster_04_external_repo_bridge_forge",
+      "target_cluster": "cluster_01_plugin_seam_and_mirror_auditor",
       "bridge_skills": [
         [
           "reconstruction-obligation-ledger",
-          "deep-skill-forge"
+          "adversarial-agent-verifier"
+        ],
+        [
+          "recursive-harness-refiner",
+          "adversarial-agent-verifier"
         ]
       ],
-      "synergy_description": "Inter-domain synthesis bridging Mantis Security Review & Domain Peers and Deep Skill Forge & Domain Peers."
+      "synergy_description": "Inter-domain synthesis bridging External Repo Bridge Forge & Domain Peers and Plugin Seam And Mirror Auditor & Domain Peers."
+    },
+    {
+      "source_cluster": "cluster_04_external_repo_bridge_forge",
+      "target_cluster": "cluster_03_agent_harness_architect",
+      "bridge_skills": [
+        [
+          "recursive-harness-refiner",
+          "agent-harness-architect"
+        ]
+      ],
+      "synergy_description": "Inter-domain synthesis bridging External Repo Bridge Forge & Domain Peers and Agent Harness Architect & Domain Peers."
     },
     {
       "source_cluster": "cluster_19_headroom_context_optimizer",
@@ -2609,78 +2715,81 @@
   "emergent_capabilities": [
     {
       "id": "cap_synth_cluster_01_plugin_seam_and_mirror_auditor",
-      "title": "Composite Chatbotx & Domain Synthesis",
-      "description": "Integrates chatbotx, repo-doc-synchronizer, gradio-app-architect, adversarial-agent-verifier into an end-to-end Integration & I/O pipeline, combining: Orchestrate omnichannel chatbot workflows, contact identity tags, DAG flows, and dynamic OpenAPI tools across WhatsApp, Telegram, and Messenger | Audit repository documentation coverage, detect drift against live code ASTs, and author missing Di\u00e1taxis doc suites | Architect, build, debug, and deploy production-grade Gradio web applications and AI interfaces using clean logic-interface separation, reactive Blocks event graphs, session state isolation, multimodal pipelines, and queued streaming.",
+      "title": "Composite Python Dataclass Architect & Domain Synthesis",
+      "description": "Integrates python-dataclass-architect, geospatial-disaster-simulation, gods-eye-view, chatbotx into an end-to-end Integration & I/O pipeline, combining: Design high-performance, memory-efficient, type-safe Python data structures utilizing slots=True, frozen=True, __post_init__ validation, and slotted inheritance | Simulate real-world natural disasters on geospatial map tiles using tile-snapped canvas raster sources, Mercator elevation decoding, and Three.js 3D WebGL building collapse physics | Planetary OSINT queries, live telemetry feeds, tactical spatial analytics, and 3D globe visual rendering across 5 tiers.",
       "cluster_id": "cluster_01_plugin_seam_and_mirror_auditor",
       "primary_skills": [
+        "python-dataclass-architect",
+        "geospatial-disaster-simulation",
+        "gods-eye-view",
         "chatbotx",
-        "repo-doc-synchronizer",
-        "gradio-app-architect",
-        "adversarial-agent-verifier",
-        "python-dataclass-architect"
+        "plugin-seam-and-mirror-auditor"
       ],
       "recommended_pipeline": [
+        "python-dataclass-architect",
+        "geospatial-disaster-simulation",
+        "gods-eye-view",
         "chatbotx",
-        "repo-doc-synchronizer",
-        "gradio-app-architect",
-        "adversarial-agent-verifier",
-        "python-dataclass-architect"
+        "plugin-seam-and-mirror-auditor"
       ],
       "novelty_rationale": "Collectively coordinates 5 peer skills to eliminate siloed execution in Integration & I/O with shared verification.",
       "guarded_anti_patterns": [
-        "ID Assumption Blindness",
-        "Unchecked Broadcast Blast",
-        "Security Scope Mismatch",
-        "Synchronous Flow Blocking",
-        "Unsalvaged Reprompt Loop",
-        "Premature File Mutation"
+        "Mutable Default Values",
+        "Unslotted High-Volume Entities",
+        "Slotted-Unslotted Hierarchy Collision",
+        "Caller-Exposed Derived Fields",
+        "Post-Init Frozen Mutation without Object Setattr",
+        "Screen-Space Water Overlays"
       ],
       "guaranteed_invariants": [
-        "Resolve IDs Before Action \u2014 Never call tagging or flow actions without querying `list_contacts` and resolving verified UUIDs first.",
-        "Respect `x-mcp` Safety Hints \u2014 Treat operations flagged with `destructiveHint: true` as mandatory checkpoint stops.",
-        "Workspace Token Scope Only \u2014 Filter out channel-token security requirements; only dispatch operations authenticated via workspace developer tokens.",
-        "Subprocess Sandbox Execution \u2014 Execute user-submitted JavaScript steps inside isolated microservices (`isolated-vm`), never inside the main proactor.",
-        "Local String Salvage \u2014 Strip markdown fences and remove trailing commas before paying reprompt tokens on raw model responses.",
-        "AST Derivation Invariant: All generated API references and symbol tables must be derived from live Python AST trees, never hallucinated."
+        "No Mutable Literals in Defaults: No `items: list = []` or `meta: dict = {}`; always use `default_factory`.",
+        "Uniform Slotted Inheritance: Every class in the inheritance chain must declare `slots=True`.",
+        "Derived Fields Isolated: Computed variables use `field(init=False)` and are set in `__post_init__`.",
+        "Frozen Post-Init Handling: `object.__setattr__(self, key, val)` used when mutating inside frozen `__post_init__`.",
+        "Private State Excluded: Internal caches and audit tags use `repr=False, compare=False`.",
+        "Canvas source is initialized with `animate: true`, `\"raster-resampling\": \"linear\"`, and `\"raster-fade-duration\": 0`."
       ],
       "keywords": [
-        "adversarial",
-        "agent",
-        "app",
         "architect",
+        "auditor",
         "chatbotx",
         "dataclass",
-        "doc",
-        "gradio",
+        "disaster",
+        "eye",
+        "geospatial",
+        "gods",
         "integration",
+        "mirror",
+        "plugin",
         "python",
-        "repo",
-        "synchronizer",
-        "verifier"
+        "seam",
+        "simulation",
+        "view"
       ],
       "target_outcomes": [
         "End-to-end Integration & I/O domain artifacts"
       ],
-      "invocation_mode": "autonomous"
+      "invocation_mode": "autonomous",
+      "pipeline_connectedness": 0.75
     },
     {
       "id": "cap_synth_cluster_02_ask_matt",
-      "title": "Composite Diagnosing Bugs & Domain Synthesis",
-      "description": "Integrates diagnosing-bugs, code-review, resolving-merge-conflicts, wizard into an end-to-end general pipeline, combining: Diagnosis loop for hard bugs and performance regressions | Review the changes since a fixed point (commit, branch, tag, or merge-base) along two axes \u2014 Standards (does the code follow this repo's documented coding standards?) and Spec (does the code match what the originating issue/spec asked for?) | Use when you need to resolve an in-progress git merge/rebase conflict.",
+      "title": "Composite Code Review & Domain Synthesis",
+      "description": "Integrates code-review, diagnosing-bugs, domain-modeling, grilling into an end-to-end general pipeline, combining: Review the changes since a fixed point (commit, branch, tag, or merge-base) along two axes — Standards (does the code follow this repo's documented coding standards?) and Spec (does the code match what the originating issue/spec asked for?) | Diagnosis loop for hard bugs and performance regressions | Build and sharpen a project's domain model.",
       "cluster_id": "cluster_02_ask_matt",
       "primary_skills": [
-        "diagnosing-bugs",
         "code-review",
-        "resolving-merge-conflicts",
-        "wizard",
-        "domain-modeling"
+        "diagnosing-bugs",
+        "domain-modeling",
+        "grilling",
+        "prototype"
       ],
       "recommended_pipeline": [
-        "diagnosing-bugs",
         "code-review",
-        "resolving-merge-conflicts",
-        "wizard",
-        "domain-modeling"
+        "diagnosing-bugs",
+        "domain-modeling",
+        "grilling",
+        "prototype"
       ],
       "novelty_rationale": "Collectively coordinates 5 peer skills to eliminate siloed execution in general with shared verification.",
       "guarded_anti_patterns": [],
@@ -2688,20 +2797,19 @@
       "keywords": [
         "bugs",
         "code",
-        "conflicts",
         "diagnosing",
         "domain",
         "general",
-        "merge",
+        "grilling",
         "modeling",
-        "resolving",
-        "review",
-        "wizard"
+        "prototype",
+        "review"
       ],
       "target_outcomes": [
         "End-to-end general domain artifacts"
       ],
-      "invocation_mode": "autonomous"
+      "invocation_mode": "autonomous",
+      "pipeline_connectedness": 1.0
     },
     {
       "id": "cap_agentic_swarm_self_evolution",
@@ -2751,7 +2859,8 @@
         "Textual gradient update log",
         "Optimized swarm DAG"
       ],
-      "invocation_mode": "autonomous"
+      "invocation_mode": "autonomous",
+      "pipeline_connectedness": 0.3333
     },
     {
       "id": "cap_harness_calibration_evolution",
@@ -2784,7 +2893,7 @@
         "Positive Phrasing: Instructions define affirmative engineering rules rather than vague prohibitions.",
         "Domain Vocabulary: Employs rigorous architectural concepts (*harness*, *runtime shell*, *MCP*, *sandbox jail*, *subagent delegation*, *middle-out compression*).",
         "Exhaustive Completion Criteria: Every stage specifies unambiguous verification gates.",
-        "Companion Card Present: Co-located `CARD.md` authored with single-pipe `\u2502` borders and `SKILL:` tag.",
+        "Companion Card Present: Co-located `CARD.md` authored with single-pipe `│` borders and `SKILL:` tag.",
         "Zero-Fork Configuration: Co-located `config.default.yaml` defining baseline operational budgets.",
         "Pre-Flight Validation: Passes `python -m harness.cli skills validate` with zero warnings."
       ],
@@ -2801,12 +2910,13 @@
         "Harness calibration scorecard",
         "4-gate behavioral pipeline configuration"
       ],
-      "invocation_mode": "autonomous"
+      "invocation_mode": "autonomous",
+      "pipeline_connectedness": 0.3333
     },
     {
       "id": "cap_multimedia_vault_distillation",
       "title": "Cryptographically Grounded Multimedia Literature-to-Knowledge-Vault Distillation",
-      "description": "Combines isolated caption extraction, epistemic isn\u0101d provenance verification, and mental model distillation into a permanent dual-file Knowledge Vault commit with zero hallucination drift.",
+      "description": "Combines isolated caption extraction, epistemic isnād provenance verification, and mental model distillation into a permanent dual-file Knowledge Vault commit with zero hallucination drift.",
       "cluster_id": "cluster_04_external_repo_bridge_forge",
       "primary_skills": [
         "youtube-transcript-fetcher",
@@ -2818,7 +2928,7 @@
         "epistemic-isnad-audit",
         "media-to-vault-pipeline"
       ],
-      "novelty_rationale": "Combines isolated caption extraction, epistemic isn\u0101d provenance verification, and mental model distillation into a permanent dual-file Knowledge Vault commit with zero hallucination drift.",
+      "novelty_rationale": "Combines isolated caption extraction, epistemic isnād provenance verification, and mental model distillation into a permanent dual-file Knowledge Vault commit with zero hallucination drift.",
       "guarded_anti_patterns": [
         "Bare URL Hallucination",
         "Unhandled Disabled Captions",
@@ -2848,9 +2958,10 @@
       ],
       "target_outcomes": [
         "Verified Knowledge Vault item (metadata.json + summary.md)",
-        "Cryptographic isn\u0101d hash chain"
+        "Cryptographic isnād hash chain"
       ],
-      "invocation_mode": "autonomous"
+      "invocation_mode": "autonomous",
+      "pipeline_connectedness": 0.3333
     },
     {
       "id": "cap_foreign_repo_ingestion_deepening",
@@ -2901,7 +3012,8 @@
         "Architectural visual brief",
         "Seam verification diffs"
       ],
-      "invocation_mode": "autonomous"
+      "invocation_mode": "autonomous",
+      "pipeline_connectedness": 0.3333
     },
     {
       "id": "cap_legacy_modernization_safety_net",
@@ -2950,7 +3062,8 @@
         "Characterization test suite",
         "Verified modernized code"
       ],
-      "invocation_mode": "autonomous"
+      "invocation_mode": "autonomous",
+      "pipeline_connectedness": 0.6667
     },
     {
       "id": "cap_context_anti_rot_governance",
@@ -2999,84 +3112,26 @@
         "Pruned AGENTS.md / CLAUDE.md files",
         "Zero-rot CI verification report"
       ],
-      "invocation_mode": "autonomous"
+      "invocation_mode": "autonomous",
+      "pipeline_connectedness": 1.0
     },
     {
-      "id": "cap_synth_cluster_08_mantis_security_review",
-      "title": "Composite Differential Facet Verifier & Domain Synthesis",
-      "description": "Integrates differential-facet-verifier, reconstruction-obligation-ledger, ethical-hacker-networking, rea-reverse-engineering into an end-to-end security-and-forensics pipeline, combining: Audit, compare, and verify multi-provider evidence dossiers using explicit facet availability semantics, absence claimability gates, and 3-valued differential outcomes | Cryptographic closure & evidence-backed obligation tracking | Protocol reconnaissance, tri-state recon, packet capture inspection, and 7-layer fault isolation for ethical hacking.",
-      "cluster_id": "cluster_08_mantis_security_review",
-      "primary_skills": [
-        "differential-facet-verifier",
-        "reconstruction-obligation-ledger",
-        "ethical-hacker-networking",
-        "rea-reverse-engineering",
-        "mantis-security-review"
-      ],
-      "recommended_pipeline": [
-        "differential-facet-verifier",
-        "reconstruction-obligation-ledger",
-        "ethical-hacker-networking",
-        "rea-reverse-engineering",
-        "mantis-security-review"
-      ],
-      "novelty_rationale": "Collectively coordinates 5 peer skills to eliminate siloed execution in security-and-forensics with shared verification.",
-      "guarded_anti_patterns": [
-        "Facet Conflation",
-        "Undeclared Absence Fallacy",
-        "Provider Text False Contradiction",
-        "Limitation Erasure",
-        "Premature `unchanged` Verdict",
-        "Premature Closure"
-      ],
-      "guaranteed_invariants": [
-        "Every unavailable facet (`available: false`) must declare a non-empty `reason` string.",
-        "An absence claim is rejected unless `coverage.status == 'complete'` and `truncated == false` and `omitted_count == 0`.",
-        "Any dimension with status `unknown` must carry `left_digest == None`, `right_digest == None`, `left_count == None`, `right_count == None`.",
-        "Overall report status cannot be `unchanged` if any dimension is `unknown`.",
-        "Report ID must carry the cryptographic prefix `rep:<sha256>`.",
-        "Content-Addressed Determinism: Every tool observation must be digested using canonical JSON key sorting into `ev:<sha256>`."
-      ],
-      "keywords": [
-        "differential",
-        "engineering",
-        "ethical",
-        "facet",
-        "forensics",
-        "hacker",
-        "ledger",
-        "mantis",
-        "networking",
-        "obligation",
-        "rea",
-        "reconstruction",
-        "reverse",
-        "review",
-        "security",
-        "verifier"
-      ],
-      "target_outcomes": [
-        "End-to-end security-and-forensics domain artifacts"
-      ],
-      "invocation_mode": "autonomous"
-    },
-    {
-      "id": "cap_synth_cluster_09_ebbinghaus_memory_governor",
+      "id": "cap_synth_cluster_08_ebbinghaus_memory_governor",
       "title": "Composite Okf Memory Governor & Domain Synthesis",
-      "description": "Integrates okf-memory-governor, ebbinghaus-memory-governor, context-type-system, media-mind-forge into an end-to-end general pipeline, combining: Govern Git-native agent memory bundles, enforce pre-edit code path scoping, and validate normative OKF schemas | Govern cognitive memory decay curves, reinforce stability on recall, and evict sub-threshold working set items | Govern LLM prompt context through four partitioned semantic channels with immutable provenance ledgers, tool output elevation, and quota-budgeted assembly.",
-      "cluster_id": "cluster_09_ebbinghaus_memory_governor",
+      "description": "Integrates okf-memory-governor, ebbinghaus-memory-governor, context-type-system, graphiti-zep-memory-governor into an end-to-end general pipeline, combining: Govern Git-native agent memory bundles, enforce pre-edit code path scoping, and validate normative OKF schemas | Govern cognitive memory decay curves, reinforce stability on recall, and evict sub-threshold working set items | Govern LLM prompt context through four partitioned semantic channels with immutable provenance ledgers, tool output elevation, and quota-budgeted assembly.",
+      "cluster_id": "cluster_08_ebbinghaus_memory_governor",
       "primary_skills": [
         "okf-memory-governor",
         "ebbinghaus-memory-governor",
         "context-type-system",
-        "media-mind-forge",
+        "graphiti-zep-memory-governor",
         "ontology-spider"
       ],
       "recommended_pipeline": [
         "okf-memory-governor",
         "ebbinghaus-memory-governor",
         "context-type-system",
-        "media-mind-forge",
+        "graphiti-zep-memory-governor",
         "ontology-spider"
       ],
       "novelty_rationale": "Collectively coordinates 5 peer skills to eliminate siloed execution in general with shared verification.",
@@ -3099,22 +3154,82 @@
       "keywords": [
         "context",
         "ebbinghaus",
-        "forge",
         "general",
         "governor",
-        "media",
+        "graphiti",
         "memory",
-        "mind",
         "okf",
         "ontology",
         "spider",
         "system",
-        "type"
+        "type",
+        "zep"
       ],
       "target_outcomes": [
         "End-to-end general domain artifacts"
       ],
-      "invocation_mode": "autonomous"
+      "invocation_mode": "autonomous",
+      "pipeline_connectedness": 0.75
+    },
+    {
+      "id": "cap_synth_cluster_09_mantis_security_review",
+      "title": "Composite Differential Facet Verifier & Domain Synthesis",
+      "description": "Integrates differential-facet-verifier, rea-reverse-engineering, mantis-security-review, ethical-hacker-networking into an end-to-end security_and_forensics pipeline, combining: Audit, compare, and verify multi-provider evidence dossiers using explicit facet availability semantics, absence claimability gates, and 3-valued differential outcomes | Dissect, route, and extract semantic signatures from native binaries, PE/.NET assemblies, Android APKs, JS bundles, WASM, EVM bytecode, and firmware using the unified REA toolkit | 10-stage autonomous security reviews, hotspot history scans, AST taint audits, deduplication, and exploit chaining.",
+      "cluster_id": "cluster_09_mantis_security_review",
+      "primary_skills": [
+        "differential-facet-verifier",
+        "rea-reverse-engineering",
+        "mantis-security-review",
+        "ethical-hacker-networking",
+        "ai-red-teaming-architect"
+      ],
+      "recommended_pipeline": [
+        "differential-facet-verifier",
+        "rea-reverse-engineering",
+        "mantis-security-review",
+        "ethical-hacker-networking",
+        "ai-red-teaming-architect"
+      ],
+      "novelty_rationale": "Collectively coordinates 5 peer skills to eliminate siloed execution in security_and_forensics with shared verification.",
+      "guarded_anti_patterns": [
+        "Facet Conflation",
+        "Undeclared Absence Fallacy",
+        "Provider Text False Contradiction",
+        "Limitation Erasure",
+        "Premature `unchanged` Verdict",
+        "Target Code Execution"
+      ],
+      "guaranteed_invariants": [
+        "Every unavailable facet (`available: false`) must declare a non-empty `reason` string.",
+        "An absence claim is rejected unless `coverage.status == 'complete'` and `truncated == false` and `omitted_count == 0`.",
+        "Any dimension with status `unknown` must carry `left_digest == None`, `right_digest == None`, `left_count == None`, `right_count == None`.",
+        "Overall report status cannot be `unchanged` if any dimension is `unknown`.",
+        "Report ID must carry the cryptographic prefix `rep:<sha256>`.",
+        "Inspection must be strictly offline and non-executing; targets must never be executed or imported in-process."
+      ],
+      "keywords": [
+        "architect",
+        "differential",
+        "engineering",
+        "ethical",
+        "facet",
+        "forensics",
+        "hacker",
+        "mantis",
+        "networking",
+        "rea",
+        "red",
+        "reverse",
+        "review",
+        "security",
+        "teaming",
+        "verifier"
+      ],
+      "target_outcomes": [
+        "End-to-end security_and_forensics domain artifacts"
+      ],
+      "invocation_mode": "autonomous",
+      "pipeline_connectedness": 0.75
     },
     {
       "id": "cap_enterprise_lakehouse_governance",
@@ -3164,7 +3279,8 @@
         "BigQuery TVF causality model",
         "Garf DAG report"
       ],
-      "invocation_mode": "autonomous"
+      "invocation_mode": "autonomous",
+      "pipeline_connectedness": 0.6667
     },
     {
       "id": "cap_synth_cluster_11_architecture_deepening_workflow",
@@ -3214,7 +3330,8 @@
       "target_outcomes": [
         "End-to-end developer_tooling / architecture domain artifacts"
       ],
-      "invocation_mode": "autonomous"
+      "invocation_mode": "autonomous",
+      "pipeline_connectedness": 0.5
     },
     {
       "id": "cap_synth_cluster_12_brain_artifact_miner",
@@ -3261,7 +3378,8 @@
       "target_outcomes": [
         "End-to-end Agent Orchestration domain artifacts"
       ],
-      "invocation_mode": "autonomous"
+      "invocation_mode": "autonomous",
+      "pipeline_connectedness": 1.0
     },
     {
       "id": "cap_ontological_graph_engineering",
@@ -3310,12 +3428,13 @@
         "Loaded Neo4j property graph",
         "Recursive SQL queries"
       ],
-      "invocation_mode": "autonomous"
+      "invocation_mode": "autonomous",
+      "pipeline_connectedness": 1.0
     },
     {
       "id": "cap_synth_cluster_14_writing_beats",
       "title": "Composite Writing Beats & Domain Synthesis",
-      "description": "Integrates writing-beats, writing-fragments, writing-shape into an end-to-end general pipeline, combining: Writing, exploit \u2014 assemble raw material into a journey of beats, grounding each term before a beat leans on it | Writing, explore \u2014 mine raw fragments, no structure yet | Writing, exploit \u2014 shape raw material into an article, paragraph by paragraph.",
+      "description": "Integrates writing-beats, writing-fragments, writing-shape into an end-to-end general pipeline, combining: Writing, exploit — assemble raw material into a journey of beats, grounding each term before a beat leans on it | Writing, explore — mine raw fragments, no structure yet | Writing, exploit — shape raw material into an article, paragraph by paragraph.",
       "cluster_id": "cluster_14_writing_beats",
       "primary_skills": [
         "writing-beats",
@@ -3340,7 +3459,8 @@
       "target_outcomes": [
         "End-to-end general domain artifacts"
       ],
-      "invocation_mode": "human_only"
+      "invocation_mode": "human_only",
+      "pipeline_connectedness": 0.0
     },
     {
       "id": "cap_synth_cluster_15_data_topology_mapper",
@@ -3385,7 +3505,8 @@
       "target_outcomes": [
         "End-to-end architecture / epistemic-governance domain artifacts"
       ],
-      "invocation_mode": "autonomous"
+      "invocation_mode": "autonomous",
+      "pipeline_connectedness": 0.0
     },
     {
       "id": "cap_synth_cluster_16_cloud_infrastructure_architect",
@@ -3429,12 +3550,13 @@
       "target_outcomes": [
         "End-to-end infra_and_cloud domain artifacts"
       ],
-      "invocation_mode": "autonomous"
+      "invocation_mode": "autonomous",
+      "pipeline_connectedness": 0.0
     },
     {
       "id": "cap_synth_cluster_17_codebase_design",
       "title": "Composite Codebase Design & Domain Synthesis",
-      "description": "Integrates codebase-design, setup-ts-deep-modules into an end-to-end general pipeline, combining: Shared vocabulary for designing deep modules | Wire dependency-cruiser into a TypeScript repo so each package is a deep module \u2014 implementation hidden in subfolders, reachable only through its entry-point files.",
+      "description": "Integrates codebase-design, setup-ts-deep-modules into an end-to-end general pipeline, combining: Shared vocabulary for designing deep modules | Wire dependency-cruiser into a TypeScript repo so each package is a deep module — implementation hidden in subfolders, reachable only through its entry-point files.",
       "cluster_id": "cluster_17_codebase_design",
       "primary_skills": [
         "codebase-design",
@@ -3458,7 +3580,8 @@
       "target_outcomes": [
         "End-to-end general domain artifacts"
       ],
-      "invocation_mode": "human_only"
+      "invocation_mode": "human_only",
+      "pipeline_connectedness": 1.0
     },
     {
       "id": "cap_sparse_neural_calculus",
@@ -3504,7 +3627,8 @@
         "Modular PyTorch / NumPy architecture",
         "CUDA / Triton cluster optimization plan"
       ],
-      "invocation_mode": "autonomous"
+      "invocation_mode": "autonomous",
+      "pipeline_connectedness": 1.0
     },
     {
       "id": "cap_synth_cluster_19_headroom_context_optimizer",
@@ -3547,7 +3671,8 @@
       "target_outcomes": [
         "End-to-end general domain artifacts"
       ],
-      "invocation_mode": "autonomous"
+      "invocation_mode": "autonomous",
+      "pipeline_connectedness": 1.0
     },
     {
       "id": "cap_adversarial_security_gate",
@@ -3597,12 +3722,13 @@
         "Pre-commit SAST scorecard",
         "Zero-regression test pass"
       ],
-      "invocation_mode": "autonomous"
+      "invocation_mode": "autonomous",
+      "pipeline_connectedness": 0.0
     },
     {
       "id": "cap_docs_as_code_ast_pipeline",
       "title": "Automated AST Docs-as-Code Auditing & Multi-Package Documentation Suites",
-      "description": "Extracts live code symbols via AST, audits documentation drift in CI/CD, and authors comprehensive Di\u00e1taxis documentation suites (Tutorials, How-To, Reference, Explanation).",
+      "description": "Extracts live code symbols via AST, audits documentation drift in CI/CD, and authors comprehensive Diátaxis documentation suites (Tutorials, How-To, Reference, Explanation).",
       "cluster_id": "cluster_cross_domain",
       "primary_skills": [
         "developer-docs-architect",
@@ -3614,7 +3740,7 @@
         "developer-docs-architect",
         "hf-doc-builder-architect"
       ],
-      "novelty_rationale": "Extracts live code symbols via AST, audits documentation drift in CI/CD, and authors comprehensive Di\u00e1taxis documentation suites (Tutorials, How-To, Reference, Explanation).",
+      "novelty_rationale": "Extracts live code symbols via AST, audits documentation drift in CI/CD, and authors comprehensive Diátaxis documentation suites (Tutorials, How-To, Reference, Explanation).",
       "guarded_anti_patterns": [
         "Wall-of-Jargon Syndrome",
         "Static Image Rot",
@@ -3624,7 +3750,7 @@
         "Drift Abandonment"
       ],
       "guaranteed_invariants": [
-        "Di\u00e1taxis Compliance: Every page assigned to exactly one quadrant (Tutorial, How-To, Reference, Explanation).",
+        "Diátaxis Compliance: Every page assigned to exactly one quadrant (Tutorial, How-To, Reference, Explanation).",
         "Zero Static PNGs: All architectural visualizations authored in code-based Mermaid.js diagrams.",
         "6-Section Endpoint Anatomy: Every API endpoint documents URL, auth, parameters, body, responses, and errors.",
         "Bolding Ratio Guard: Bold emphasis restricted to <=10% of total document volume (`scripts/doc_linter.py`).",
@@ -3643,9 +3769,10 @@
       ],
       "target_outcomes": [
         "AST documentation drift scorecard",
-        "Complete Di\u00e1taxis documentation suite"
+        "Complete Diátaxis documentation suite"
       ],
-      "invocation_mode": "autonomous"
+      "invocation_mode": "autonomous",
+      "pipeline_connectedness": 1.0
     }
   ]
 }

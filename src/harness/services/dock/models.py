@@ -32,6 +32,7 @@ class DockStep:
     workdir: str = "."
     expected_output: str = ""
     call_procedure: str | None = None
+    shell: bool = False
 
     def __post_init__(self) -> None:
         has_cmd = bool(self.command and self.command.strip())

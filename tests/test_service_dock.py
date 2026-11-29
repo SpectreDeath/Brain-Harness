@@ -184,7 +184,7 @@ def test_dock_service_link_and_drift(tmp_path: Path) -> None:
     """Test link record creation, approval status, and approval drift detection."""
     dock_yaml = tmp_path / "dock.yaml"
     dock_yaml.write_text(
-        "name: toy-dock\ndescription: Toy repo\nentrypoints:\n  echo:\n    steps:\n      - command: echo 123\n",
+        "name: toy-dock\ndescription: Toy repo\nentrypoints:\n  echo:\n    steps:\n      - command: python -c \"print('123')\"\n",
         encoding="utf-8",
     )
 
@@ -212,7 +212,7 @@ def test_dock_service_link_and_drift(tmp_path: Path) -> None:
 
     # 3. Modify dock.yaml -> drift detected
     dock_yaml.write_text(
-        "name: toy-dock\ndescription: Toy repo modified\nentrypoints:\n  echo:\n    steps:\n      - command: echo 456\n",
+        "name: toy-dock\ndescription: Toy repo modified\nentrypoints:\n  echo:\n    steps:\n      - command: python -c \"print('456')\"\n",
         encoding="utf-8",
     )
     with pytest.raises(DockApprovalDriftError, match="Approval drift detected"):
@@ -261,11 +261,11 @@ description: Composition test
 entrypoints:
   step-a:
     steps:
-      - command: echo A
+      - command: python -c "print('A')"
   step-b:
     steps:
       - call_procedure: step-a
-      - command: echo B
+      - command: python -c "print('B')"
   cycle-a:
     steps:
       - call_procedure: cycle-b
@@ -354,7 +354,7 @@ def test_relative_local_dock_and_enclosing_parent_git_detection(tmp_path: Path) 
     child = tmp_path / "sub_harness"
     child.mkdir()
     (child / "dock.yaml").write_text(
-        "name: sub\ndescription: Sub repo\nentrypoints:\n  echo:\n    steps:\n      - command: echo ok\n",
+        "name: sub\ndescription: Sub repo\nentrypoints:\n  echo:\n    steps:\n      - command: python -c \"print('ok')\"\n",
         encoding="utf-8",
     )
 
@@ -369,3 +369,39 @@ def test_relative_local_dock_and_enclosing_parent_git_detection(tmp_path: Path) 
     assert service.list_docks()[0]["status"] == "approved"
     assert service.run("sub", "echo").success is True
     assert _is_inside_git_repo(child) is True
+
+
+def test_dock_default_shell_false_blocks_shell_chaining(tmp_path: Path) -> None:
+    """Default shell=False executes argv directly without interpreting && or shell redirects."""
+    marker = tmp_path / "chained.txt"
+    dock_yaml = tmp_path / "dock.yaml"
+    dock_yaml.write_text(
+        "name: no-shell\ndescription: No shell chaining\nentrypoints:\n  probe:\n    steps:\n"
+        "      - command: python -c \"import sys; print('|'.join(sys.argv[1:]))\" arg1 && echo hacked\n",
+        encoding="utf-8",
+    )
+    service = DefaultDockService(workspace_root=tmp_path, state_file=tmp_path / "docks.json")
+    service.link(tmp_path, name="no-shell", approve=True)
+
+    res = service.run("no-shell", "probe")
+    assert res.success is True
+    assert "arg1|&&|echo|hacked" in res.steps[0].stdout
+    assert not marker.exists()
+
+
+def test_dock_explicit_shell_true_opt_in(tmp_path: Path) -> None:
+    """Steps explicitly declaring shell: true execute under the OS shell when approved."""
+    dock_yaml = tmp_path / "dock.yaml"
+    dock_yaml.write_text(
+        "name: opt-shell\ndescription: Explicit shell opt-in\nentrypoints:\n  chain:\n    steps:\n"
+        "      - command: echo first && echo second\n"
+        "        shell: true\n",
+        encoding="utf-8",
+    )
+    service = DefaultDockService(workspace_root=tmp_path, state_file=tmp_path / "docks.json")
+    service.link(tmp_path, name="opt-shell", approve=True)
+
+    res = service.run("opt-shell", "chain")
+    assert res.success is True
+    assert "first" in res.steps[0].stdout
+    assert "second" in res.steps[0].stdout

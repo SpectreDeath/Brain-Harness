@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import re
+import shlex
+import shutil
 import subprocess
 import time
 from collections import deque
@@ -165,15 +167,32 @@ class _DockExecutionMixin:
             # Execute subprocess with Rule 14 & Rule 53 guarantees
             stderr_ring: deque[str] = deque(maxlen=50)
             try:
-                sub_res = subprocess.run(
-                    step.command,
-                    shell=True,
-                    cwd=str(step_workdir),
-                    capture_output=True,
-                    text=True,
-                    env=env,
-                    check=False,
-                )
+                if step.shell:
+                    sub_res = subprocess.run(
+                        step.command,
+                        shell=True,
+                        cwd=str(step_workdir),
+                        capture_output=True,
+                        text=True,
+                        env=env,
+                        check=False,
+                    )
+                else:
+                    argv = shlex.split(step.command, posix=True)
+                    if not argv:
+                        raise ValueError("Empty command after tokenization")
+                    resolved_exe = shutil.which(argv[0], path=env.get("PATH"))
+                    if resolved_exe:
+                        argv[0] = resolved_exe
+                    sub_res = subprocess.run(
+                        argv,
+                        shell=False,
+                        cwd=str(step_workdir),
+                        capture_output=True,
+                        text=True,
+                        env=env,
+                        check=False,
+                    )
                 code = sub_res.returncode
                 stdout_str = sub_res.stdout
                 stderr_str = sub_res.stderr
