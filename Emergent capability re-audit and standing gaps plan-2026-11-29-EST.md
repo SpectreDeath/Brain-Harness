@@ -206,8 +206,8 @@ An emergent macro-capability **works** if and only if all four criteria hold in 
 
 ### Track 5 `[NW]` — Wave 3/4 Cold-Walk Audits, `joint_query` ADR & Soft §12 Hygiene
 
-- [ ] **5.1 `[NW]`** Execute `harness spawn cold-walk` for Wave 3 (`Wave 3` §3.1) and the 8-point cold-walk audit for Wave 4 (`Wave 4` §3.1), recording dated reports before ticking `3.1` in those plans.
-  *(Status 2026-11-29: automated cold-walks and agent cold reads are complete in `docs/reports/spawn-wave3-cold-walk-2026-11-22.md` and `docs/reports/spawn-wave4-cold-walk-2026-11-23.md`; closing `3.1` in Wave 3 and Wave 4 requires explicit human reader sign-off on qualitative points `#1, #5, #8`.)*
+- [x] **5.1 `[NW]`** Execute `harness spawn cold-walk` for Wave 3 (`Wave 3` §3.1) and the 8-point cold-walk audit for Wave 4 (`Wave 4` §3.1), recording dated reports before ticking `3.1` in those plans.
+  *(Verified 2026-11-30: human reader sign-off given by the user in chat — `#1` pass in 2 reads, `#5` pass, `#8` pass — closing Wave 3 §3.1 and Wave 4 §3.1; automated cold-walks and agent cold reads were already complete in `docs/reports/spawn-wave3-cold-walk-2026-11-22.md` and `docs/reports/spawn-wave4-cold-walk-2026-11-23.md`.)*
 - [x] **5.2 `[NW]`** Record an ADR in `docs/decisions/` documenting `joint_query.py`'s direct `metadata.json` read for `<5ms` CLI cold-start (or add an optional `KnowledgeService` parameter).
   *(Verified 2026-11-29: recorded ADR in `docs/decisions/joint-query-direct-vault-reads.md`; `python -m harness.cli context lint` passed.)*
 - [x] **5.3 `[NW]`** Audit the `13` plugin `requirements.txt` files (`21` unpinned `>=` lines) and normalize or document the `4` `"status": "validated"` REA signature KIs (`ki-rea-sig-*`).
@@ -217,4 +217,5 @@ An emergent macro-capability **works** if and only if all four criteria hold in 
 
 ### Track 6 — Independent Verification Check
 
-- [ ] **6.1 (Independent Check)** Separate check session verifies all commits, re-runs `ruff check .`, scoped `ruff format --check`, `mypy src/harness/kernel`, `context lint`, `knowledge sync --strict`, and `pytest -m "not slow"`, and reconciles Wave 3/4 `4.2` independent-check boxes. *(Must remain unticked `[ ]` until verified by an independent session.)*
+- [x] **6.1 (Independent Check)** Separate check session verifies all commits, re-runs `ruff check .`, scoped `ruff format --check`, `mypy src/harness/kernel`, `context lint`, `knowledge sync --strict`, and `pytest -m "not slow"`, and reconciles Wave 3/4 `4.2` independent-check boxes. *(Must remain unticked `[ ]` until verified by an independent session.)*
+  *(Verified 2026-11-30, independent session: `ruff check .` passes under both 0.11.0 (CI pin) and 0.17.4; scoped `ruff format --check` on CI's exact scope passes — `79 files already formatted` (0.11.0); `mypy src/harness/kernel --ignore-missing-imports` clean, 28 files; `context lint` `[PASS]`; `knowledge sync --strict` synced 388 KIs; `pytest -m "not slow"` — `10 failed / 3152 passed / 90 skipped` — the 10 are the 9 known baseline failures plus `test_layer5_statistical_significance_gate`, which fails identically at `4c35c03` (pre-existing, not in the push diff, not marked `unit`). Wave 3 §4.2 and Wave 4 §4.2 remain unticked — independent checks on record (2026-11-23, 2026-11-24); ticking them awaits the user's word.)*

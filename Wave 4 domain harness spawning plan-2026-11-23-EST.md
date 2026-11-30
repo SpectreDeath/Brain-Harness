@@ -123,9 +123,9 @@ Every materialized Wave 4 harness under `D:\GitHub\harnesses\<name>\` must satis
 
 ## Track 3 — 8-Point Cold-Walk Audit, Worked Development/Ingestion Runs & Dock-Back Proof
 
-- [ ] **3.1 Execute 8-Point Cold-Walk Audit ([docs/reports/spawn-wave4-cold-walk-2026-11-23.md](docs/reports/spawn-wave4-cold-walk-2026-11-23.md)):**
+- [x] **3.1 Execute 8-Point Cold-Walk Audit ([docs/reports/spawn-wave4-cold-walk-2026-11-23.md](docs/reports/spawn-wave4-cold-walk-2026-11-23.md)):**
   - **Automated + prechecks + agent cold reads complete (`2026-11-23`):** Recorded in [docs/reports/spawn-wave4-cold-walk-2026-11-23.md](docs/reports/spawn-wave4-cold-walk-2026-11-23.md) across all `6` Wave 4 harnesses (`#2,#3,#4,#6,#7` = `PASS`; `IcmAuditor` `10/10` invariants clean; `IcmVerifier` `0` broken links across `51`, `44`, `50`, `51`, `43`, and `53` links; `validate_harness_docs` clean; `check-drift` `drifted: false`; agent cold reader `Gemini 4 Neon` verified `AGENTS.md` `22L` + `CONTEXT.md`).
-  - **Remaining for checkbox closure:** Explicit human reader sign-off on qualitative points `#1, #5, #8`.
+  - **Human reader sign-off (`2026-11-30`, user in chat):** `#1` pass in 2 reads, `#5` pass, `#8` pass — human reader.
 - [x] **3.2 Execute Real Worked Development & Ingestion Use Cases + Direct Live Vault Promotion ([docs/reports/spawn-wave4-adoptions-2026-11-23.md](docs/reports/spawn-wave4-adoptions-2026-11-23.md)):** (`2026-11-23`)
   - Executed real development and ingestion workloads from `cwd=D:\GitHub\harnesses\<name>`, proposed `12` merge-back items (`6` adopted directly into Prime's live `.harness/knowledge/` vault + `6` rejected negative controls), ran `harness knowledge sync --strict` (`388` KIs synced, `0` skipped), and restored all `6` child harnesses to `drifted: false`:
     1. **`harness-repo-plugin-forge` (`pipeline`):** Standalone `run_audit.py --no-briefs` on `harness_spawner` (`files=5, axes=4, composite=0.268`) + `PluginValidator` (`valid=True`, `5` checks), stages `01–03` passed -> promoted `ki-repo-plugin-forge-4axis-and-sandbox-validator` into `.harness/knowledge/`.

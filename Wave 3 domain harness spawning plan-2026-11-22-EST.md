@@ -95,9 +95,9 @@ Every Wave 3 materialized harness follows the exact 7-part documentation & diges
 
 ## Track 3 — 8-Point Cold Walk & Domain-Native Use-Case Proofs
 
-- [ ] **3.1 Execute `harness spawn cold-walk` on every Wave 3 harness.**
+- [x] **3.1 Execute `harness spawn cold-walk` on every Wave 3 harness.**
   - **Automated + prechecks + agent cold reads complete (`2026-11-22`, commit `f600bca`):** Recorded in [spawn-wave3-cold-walk-2026-11-22.md](docs/reports/spawn-wave3-cold-walk-2026-11-22.md) across all `7` harnesses (`#2,#3,#4,#6,#7` = `PASS`; `IcmAuditor` `10` of `10` invariants clean; `IcmVerifier` `0` broken across `51`, `51`, `53`, `50`, `40`, `47`, and `48` links; `validate_harness_docs` clean; `check-drift` `drifted: false`; agent reader `Gemini 4 Neon` cold reads `AGENTS.md` `20–22L` + `CONTEXT.md` `23–27L` PASS).
-  - **Remaining for checkbox closure:** Explicit human reader sign-off on qualitative points `#1`, `#5`, and `#8`.
+  - **Human reader sign-off (`2026-11-30`, user in chat):** `#1` pass in 2 reads, `#5` pass, `#8` pass — human reader.
 - [x] **3.2 Run one real offline domain-native end-to-end use case per confirmed Wave 3 harness + reviewed `propose`/`adopt`/`reject`.** (`2026-11-22`, commit `f600bca`, `WAVE3_TRACK3_OK`):
   - `harness-data-lakehouse` (`pipeline`): `harness data maturity` offline JSON + `harness bigquery profile --dry-run` (`ML.TREND` `609` chars) + `harness garf parse/simulate` (`5` deterministic rows), `stages` checked & audited, adopted `ki-lakehouse-dryrun-tvf-and-garf-sim` + rejected negative control.
   - `harness-agent-reliability` (`pipeline`): `harness eval layer1` (`passed=True`) + `harness architect bet` (`fixed_reliability`) + `harness calibrate recommend` (`T4`, `b1=38400`) + `harness uncertainty gate` (`allow=True`, `block=False`), `stages` audited, adopted `ki-rel-layer1-calibration-and-domain-gate` + rejected negative control.
