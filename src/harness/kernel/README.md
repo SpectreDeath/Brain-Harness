@@ -53,15 +53,17 @@ import asyncio
 from harness.kernel.runtime import HarnessRuntime
 from harness.kernel.context import ServiceKey
 
+
 async def main():
     # Bootstrap the micro-kernel runtime
     async with HarnessRuntime.create() as runtime:
         ctx = runtime.context
-        
+
         # Scoped transactional step
         async with ctx.transaction() as tx:
             # Operations performed here are tracked and rolled back on error
             pass
+
 
 if __name__ == "__main__":
     asyncio.run(main())
