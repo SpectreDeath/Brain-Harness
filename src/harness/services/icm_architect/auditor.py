@@ -208,6 +208,9 @@ class IcmAuditor:
                                 )
                             )
 
+        if not estimated_step_tokens:
+            estimated_step_tokens = self._estimate_non_pipeline_tokens(root_path)
+
         failed_invs = {v.invariant_number for v in violations if v.severity == "error"}
         passed = 10 - len(failed_invs)
 
@@ -221,6 +224,30 @@ class IcmAuditor:
             violations=violations,
             estimated_step_tokens=estimated_step_tokens,
         )
+
+    def _estimate_non_pipeline_tokens(self, root_path: Path) -> dict[str, int]:
+        """Estimate cold-read token budgets per working folder for non-pipeline ICM forms."""
+        tokens: dict[str, int] = {}
+        for folder in ("objects", "processes", "teams", "records", "concepts", "sources"):
+            folder_path = root_path / folder
+            if not folder_path.is_dir():
+                continue
+            chars = sum(
+                len(fp.read_text(encoding="utf-8", errors="replace"))
+                for fp in folder_path.rglob("*.md")
+                if fp.is_file()
+            )
+            if chars > 0:
+                tokens[folder] = chars // 4
+        if not tokens:
+            root_chars = sum(
+                len((root_path / fn).read_text(encoding="utf-8", errors="replace"))
+                for fn in ("AGENTS.md", "CONTEXT.md")
+                if (root_path / fn).is_file()
+            )
+            if root_chars > 0:
+                tokens["root_context"] = root_chars // 4
+        return tokens
 
     def _detect_form(self, root_path: Path) -> IcmFormType:
         if (root_path / "stages").exists():

@@ -79,6 +79,7 @@ CANONICAL_SPECS: tuple[CanonicalSpec, ...] = (
             "rea-reverse-engineering",
             "differential-facet-verifier",
             "ethical-hacker-networking",
+            "ai-red-teaming-architect",
         ),
         query_keywords=("mantis", "reverse engineering", "facet", "security"),
         use_cases=(
@@ -108,6 +109,7 @@ CANONICAL_SPECS: tuple[CanonicalSpec, ...] = (
             "monolith-decomposition-engine",
             "data-topology-mapper",
             "legacy-modernization-pipeline",
+            "deepen-architecture",
         ),
         query_keywords=("deepening", "architecture", "monolith"),
         use_cases=(
@@ -136,7 +138,7 @@ CANONICAL_SPECS: tuple[CanonicalSpec, ...] = (
             "token-economizer",
             "codebase-context-governor",
             "repo-doc-synchronizer",
-            "crafting-skills",
+            "context-anti-rot-sync",
         ),
         query_keywords=("headroom", "context", "token"),
         use_cases=(

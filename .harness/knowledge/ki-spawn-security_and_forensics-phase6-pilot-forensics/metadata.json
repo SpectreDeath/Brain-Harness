@@ -1,0 +1,21 @@
+{
+  "id": "ki-spawn-security_and_forensics-phase6-pilot-forensics",
+  "title": "Spawn Learning: security_and_forensics (phase6-pilot-forensics)",
+  "summary": "when claiming absence of findings during differential security or reverse-engineering audits -> Gate every negative/absence claim through facet_engine.py claim-absence because partial or truncated facet coverage flips absence_claimable to False even when zero findings appear.",
+  "domain": "security_and_forensics",
+  "status": "adopted",
+  "tags": [
+    "spawn",
+    "security_and_forensics"
+  ],
+  "created_at": "2026-12-01T00:00:21.789143+00:00",
+  "updated_at": "2026-12-01T00:00:21.789143+00:00",
+  "source_spawn_id": "spawn_harness-security-forensics_6af6d2c7",
+  "source_proposal_id": "prop_phase6-pilot-forensics_8171024e",
+  "task_id": "phase6-pilot-forensics",
+  "isnad_claim": {
+    "cue": "when claiming absence of findings during differential security or reverse-engineering audits",
+    "lesson": "Gate every negative/absence claim through facet_engine.py claim-absence because partial or truncated facet coverage flips absence_claimable to False even when zero findings appear.",
+    "evidence": "rea_toolkit_engine.py reported 9 providers; facet_engine.py returned absence_claimable=True on complete scope vs absence_claimable=False on truncated partial scope."
+  }
+}

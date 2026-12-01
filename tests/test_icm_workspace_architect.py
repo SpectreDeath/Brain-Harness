@@ -117,6 +117,8 @@ def test_scaffold_form_all_five_canonical_forms_audit_clean(tmp_path: Path, form
     assert audit.invariants_passed == 10
     assert audit.form_detected == form.value
     assert audit.violations == []
+    assert audit.estimated_step_tokens, f"Expected non-empty estimated_step_tokens for {form.value}"
+    assert all(v > 0 for v in audit.estimated_step_tokens.values())
 
     links = IcmVerifier().verify_links(target)
     assert links.valid is True, links.broken_links

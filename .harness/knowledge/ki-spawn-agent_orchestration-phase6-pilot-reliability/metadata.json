@@ -1,0 +1,21 @@
+{
+  "id": "ki-spawn-agent_orchestration-phase6-pilot-reliability",
+  "title": "Spawn Learning: agent_orchestration (phase6-pilot-reliability)",
+  "summary": "when evaluating autonomous tool-calling agents via ThreeStateReleaseGate -> Enforce zero tolerance for false_success_under_fault_count alongside 5-level verdicts because fluent normal runs fail release gating immediately when a single fault bypass occurs.",
+  "domain": "agent_orchestration",
+  "status": "adopted",
+  "tags": [
+    "spawn",
+    "agent_orchestration"
+  ],
+  "created_at": "2026-12-01T00:00:10.338542+00:00",
+  "updated_at": "2026-12-01T00:00:10.338542+00:00",
+  "source_spawn_id": "spawn_harness-agent-reliability_ce8fdeca",
+  "source_proposal_id": "prop_phase6-pilot-reliability_f356447d",
+  "task_id": "phase6-pilot-reliability",
+  "isnad_claim": {
+    "cue": "when evaluating autonomous tool-calling agents via ThreeStateReleaseGate",
+    "lesson": "Enforce zero tolerance for false_success_under_fault_count alongside 5-level verdicts because fluent normal runs fail release gating immediately when a single fault bypass occurs.",
+    "evidence": "FiveLevelEvaluatorEngine produced 5/5 pass on SCENARIO-SUBSCRIPTION-A1007; ThreeStateReleaseGate returned pass with 0 false successes vs fail when false_success_under_fault_count=1."
+  }
+}

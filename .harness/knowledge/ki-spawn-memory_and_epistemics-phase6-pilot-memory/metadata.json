@@ -1,0 +1,21 @@
+{
+  "id": "ki-spawn-memory_and_epistemics-phase6-pilot-memory",
+  "title": "Spawn Learning: memory_and_epistemics (phase6-pilot-memory)",
+  "summary": "when governing cross-harness context_map boundaries with OKF and bi-temporal Graphiti edges -> Validate OKF concept bundles and anchor Graphiti temporal normalization to explicit UTC reference timestamps while registering every team contract in teams/_index.md.",
+  "domain": "memory_and_epistemics",
+  "status": "adopted",
+  "tags": [
+    "spawn",
+    "memory_and_epistemics"
+  ],
+  "created_at": "2026-12-01T00:00:15.987198+00:00",
+  "updated_at": "2026-12-01T00:00:15.987198+00:00",
+  "source_spawn_id": "spawn_harness-memory-graph_f6afb898",
+  "source_proposal_id": "prop_phase6-pilot-memory_2afc1f5c",
+  "task_id": "phase6-pilot-memory",
+  "isnad_claim": {
+    "cue": "when governing cross-harness context_map boundaries with OKF and bi-temporal Graphiti edges",
+    "lesson": "Validate OKF concept bundles and anchor Graphiti temporal normalization to explicit UTC reference timestamps while registering every team contract in teams/_index.md.",
+    "evidence": "okf_engine.py create/validate/search and graphiti_zep_memory_engine.py normalize-temporal succeeded cleanly; teams/_index.md links all boundary contracts."
+  }
+}

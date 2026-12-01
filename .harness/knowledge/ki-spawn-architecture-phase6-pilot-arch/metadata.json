@@ -1,0 +1,21 @@
+{
+  "id": "ki-spawn-architecture-phase6-pilot-arch",
+  "title": "Spawn Learning: architecture (phase6-pilot-arch)",
+  "summary": "when profiling monolith decomposition candidates across a large Python codebase -> Run deepen_cycle.py scan with --threshold 200 and record only relative src/ and plugins/ paths into system_map objects/ cards so decomposition priorities remain portable across machines.",
+  "domain": "architecture",
+  "status": "adopted",
+  "tags": [
+    "spawn",
+    "architecture"
+  ],
+  "created_at": "2026-12-01T00:00:18.869234+00:00",
+  "updated_at": "2026-12-01T00:00:18.869234+00:00",
+  "source_spawn_id": "spawn_harness-arch-modernizer_8ce8b20e",
+  "source_proposal_id": "prop_phase6-pilot-arch_68d76921",
+  "task_id": "phase6-pilot-arch",
+  "isnad_claim": {
+    "cue": "when profiling monolith decomposition candidates across a large Python codebase",
+    "lesson": "Run deepen_cycle.py scan with --threshold 200 and record only relative src/ and plugins/ paths into system_map objects/ cards so decomposition priorities remain portable across machines.",
+    "evidence": "Read-only deepen_cycle.py scan detected 234 files >200 lines (top: src/harness/services/rea_toolkit.py at 1948 lines) and indexed into objects/_index.md cleanly."
+  }
+}
