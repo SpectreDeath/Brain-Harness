@@ -1,4 +1,4 @@
-# Default configuration for crafting-skills
+# Default configuration for deepen-architecture
 line_budget_limit: 500
 token_budget_limit: 5000
 enforce_two_phase_validation: true

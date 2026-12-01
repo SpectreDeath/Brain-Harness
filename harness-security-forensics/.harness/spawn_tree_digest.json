@@ -1,7 +1,7 @@
 {
   "name": "harness-security-forensics",
-  "tree_sha256": "47833d447ea3434eec133372c0fc250f35246b16e5bb7f1c81bde981c28a9561",
-  "docs_sha256": "cab6e62ab0ae306bf4e6bd64e2acd56a8caec47f706740d07bb81c3524f0e1f7",
+  "tree_sha256": "3c27aa1d6c32eb73d03bb632399fd5f874fdd223bd5a9291f29c2d786ce8a6ec",
+  "docs_sha256": "87aaeea81ba364ab3b067587fb92919357e253e1254fc6ce212517ee8befd478",
   "tracked_docs": [
     "README.md",
     "CONTEXT.md",
@@ -11,6 +11,7 @@
   ],
   "icm_form": "record_library",
   "skill_digests": {
+    "ai-red-teaming-architect": "fb25ffc26e252e71406e58a533b48825c32512ea741b62ed35ffb9d646f5acac",
     "differential-facet-verifier": "b0cca4904b1f47843ec33a505bd6c41f13dfd478472713bb6d44959b048bc453",
     "ethical-hacker-networking": "759983fe58c314c119c6eda3e127e26822804d28c273df10dac281a0e66b9471",
     "icm-workspace-architect": "5ba38dae8b8631339501addb5a00c0d46ea6ad4124e509e69c15cfa576558130",

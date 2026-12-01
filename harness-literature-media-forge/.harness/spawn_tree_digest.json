@@ -1,6 +1,6 @@
 {
   "name": "harness-literature-media-forge",
-  "tree_sha256": "52820cff4e8711c944ae35896c584d443a909351beeb6b1cad999ebb8b9bb70f",
+  "tree_sha256": "2fb499c92154c6202331a9d953d61d4b70d653b3c143f933e578e0ae9698e6f0",
   "docs_sha256": "7b8ac4040064184389aebcb6d74c688407288a699bf8179687f56f9c0795aaec",
   "tracked_docs": [
     "README.md",
@@ -15,7 +15,7 @@
     "deep-skill-forge": "39b7974882a0de08b8b0885c14b9d744f882a56f6b58804c8e143930a8416a18",
     "epistemic-memory-lifecycle": "04b88c42bd7fe80c9b724fc5f50d5dd35d2e17ca3d8e91931617df6bed5d3b8e",
     "icm-workspace-architect": "5ba38dae8b8631339501addb5a00c0d46ea6ad4124e509e69c15cfa576558130",
-    "media-to-vault-pipeline": "81fc3fdefbb9a308fa48aec40ff88c38a42dc9d6c62b09e7b2062775dde303ad",
+    "media-to-vault-pipeline": "8bdf2d1f71c89b940667c52d0ea4fe740499f4698c24b43b6a16353cde636d89",
     "multimedia-intelligence-forge": "24cda0b949a12819a8047d35459ecdff8342ccbc88779d442fa0e7cf8daf612a"
   },
   "surface": "brain"

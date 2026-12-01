@@ -16,7 +16,7 @@ Context & Token Economy Auditor Harness (`domain=context_engineering`, ICM form:
 - `token-economizer`: [.agents/skills/token-economizer/SKILL.md](.agents/skills/token-economizer/SKILL.md)
 - `codebase-context-governor`: [.agents/skills/codebase-context-governor/SKILL.md](.agents/skills/codebase-context-governor/SKILL.md)
 - `repo-doc-synchronizer`: [.agents/skills/repo-doc-synchronizer/SKILL.md](.agents/skills/repo-doc-synchronizer/SKILL.md)
-- `crafting-skills`: [.agents/skills/crafting-skills/SKILL.md](.agents/skills/crafting-skills/SKILL.md)
+- `context-anti-rot-sync`: [.agents/skills/context-anti-rot-sync/SKILL.md](.agents/skills/context-anti-rot-sync/SKILL.md)
 
 ## Domain Rules
 - Read `CONTEXT.md` before running any stage; stay within `<8,000` tokens per step.

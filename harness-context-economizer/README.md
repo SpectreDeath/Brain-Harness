@@ -50,7 +50,7 @@ Deep references: [CONTEXT.md](CONTEXT.md), [Worked Use Cases](docs/USE_CASES.md)
 | `token-economizer` | [SKILL.md](.agents/skills/token-economizer/SKILL.md) | [CARD.md](.agents/skills/token-economizer/CARD.md) |
 | `codebase-context-governor` | [SKILL.md](.agents/skills/codebase-context-governor/SKILL.md) | [CARD.md](.agents/skills/codebase-context-governor/CARD.md) |
 | `repo-doc-synchronizer` | [SKILL.md](.agents/skills/repo-doc-synchronizer/SKILL.md) | [CARD.md](.agents/skills/repo-doc-synchronizer/CARD.md) |
-| `crafting-skills` | [SKILL.md](.agents/skills/crafting-skills/SKILL.md) | [CARD.md](.agents/skills/crafting-skills/CARD.md) |
+| `context-anti-rot-sync` | [SKILL.md](.agents/skills/context-anti-rot-sync/SKILL.md) | [CARD.md](.agents/skills/context-anti-rot-sync/CARD.md) |
 
 ## Seeded Knowledge Items
 

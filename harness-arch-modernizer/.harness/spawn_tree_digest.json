@@ -1,7 +1,7 @@
 {
   "name": "harness-arch-modernizer",
-  "tree_sha256": "a379a0660b430f447b7f3d34318c03b2f10e9b993d129f6c8f4ff7cba185e6a4",
-  "docs_sha256": "c123966da8ea5fb2fe575375f9dfcea6323a5683c9ea969d69a894350cedc642",
+  "tree_sha256": "390ac8e583335852c4a6b32a256b66421ede626871540f04b0ddc7bd8104e31b",
+  "docs_sha256": "a7cf5e0553c38bc232e0047244c1c172eddca804d6520585e5ed5ef2fc94e9ac",
   "tracked_docs": [
     "README.md",
     "CONTEXT.md",
@@ -13,6 +13,7 @@
   "skill_digests": {
     "architecture-deepening-workflow": "55cb5cfda93e564aa4e15e4c36318ee169fe268b43ae36791cd852c3b1b850c0",
     "data-topology-mapper": "73fd5f64e051e84c1c7331cea42eccfe4d9c2f8b7eae3525be1494b5e09d7a23",
+    "deepen-architecture": "76e77fa58bb418db32decc927b37b17021307573cf3536acad19a4b0d938ac03",
     "icm-workspace-architect": "5ba38dae8b8631339501addb5a00c0d46ea6ad4124e509e69c15cfa576558130",
     "legacy-modernization-pipeline": "1e984f4d88d2b80b1105b651d61ae58e35b8e1101dacd8eb1139e7dbf79c255f",
     "monolith-decomposition-engine": "76faea278d8a04cfbc278a56ec24fad99f0ee5b09282c7eb3a39b319ace6701b"

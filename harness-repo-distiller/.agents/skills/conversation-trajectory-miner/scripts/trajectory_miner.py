@@ -42,8 +42,15 @@ if str(WORKSPACE_ROOT) not in sys.path:
     sys.path.insert(0, str(WORKSPACE_ROOT))
 
 from harness.services.conversation_trajectory_miner import (
+    CONVERSATION_TRAJECTORY_MINER_KEY,  # noqa: F401
+    STATUS_MAP,  # noqa: F401
+    STEP_TYPE_MAP,  # noqa: F401
+    CognitiveBifurcationReport,  # noqa: F401
     ConversationManifest,
     ConversationTrajectoryMinerService,
+    FailureCluster,  # noqa: F401
+    FrictionScorecard,  # noqa: F401
+    IsnadClaimRecord,  # noqa: F401
     StandardConversationTrajectoryMinerService,
     TrajectoryStepRecord,
 )

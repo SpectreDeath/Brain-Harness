@@ -1,7 +1,7 @@
 {
   "name": "harness-context-economizer",
-  "tree_sha256": "d36006971c126a3f8286e76b16500236b06c298a57d8ce52602e546db2d63492",
-  "docs_sha256": "0394dcdd9a7a002a778e3b5e14f79c423ea1a33d23f11fdf2886a1f961502c88",
+  "tree_sha256": "d31b79931f407507dfd8e7ac8f800d6bab5dae0b1ac2b7fe0c88a38a9fb60d84",
+  "docs_sha256": "e2e75715ca4485b8efa2d9be8e2923f2a8ea779e67b30699f0963768dd014b6d",
   "tracked_docs": [
     "README.md",
     "CONTEXT.md",
@@ -12,7 +12,7 @@
   "icm_form": "context_map",
   "skill_digests": {
     "codebase-context-governor": "d5a1fa9b9231daf33368ea0b9cbb8cda07adcf8ec1bd188044489992da4cd046",
-    "crafting-skills": "183e948aa47f33228446106089cb48f1c32e1fd4207d83b2bf309a01f774f111",
+    "context-anti-rot-sync": "20f048c0e3398333e6b0b44aa4efd29cfd6b9e8b82575334e933e81964065ca8",
     "headroom-context-optimizer": "a56d5c0e522c2c5d3bcf48ed232ea405f59a4f3a9e2f7e90486e5722bd350b8f",
     "icm-workspace-architect": "5ba38dae8b8631339501addb5a00c0d46ea6ad4124e509e69c15cfa576558130",
     "repo-doc-synchronizer": "07330229ff4d42d81a85912f69059bf5793bd96af3989c9ab5f816c1a8cd916b",

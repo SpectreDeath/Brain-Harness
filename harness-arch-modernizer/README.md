@@ -50,6 +50,7 @@ Deep references: [CONTEXT.md](CONTEXT.md), [Worked Use Cases](docs/USE_CASES.md)
 | `monolith-decomposition-engine` | [SKILL.md](.agents/skills/monolith-decomposition-engine/SKILL.md) | [CARD.md](.agents/skills/monolith-decomposition-engine/CARD.md) |
 | `data-topology-mapper` | [SKILL.md](.agents/skills/data-topology-mapper/SKILL.md) | [CARD.md](.agents/skills/data-topology-mapper/CARD.md) |
 | `legacy-modernization-pipeline` | [SKILL.md](.agents/skills/legacy-modernization-pipeline/SKILL.md) | [CARD.md](.agents/skills/legacy-modernization-pipeline/CARD.md) |
+| `deepen-architecture` | [SKILL.md](.agents/skills/deepen-architecture/SKILL.md) | [CARD.md](.agents/skills/deepen-architecture/CARD.md) |
 
 ## Seeded Knowledge Items
 

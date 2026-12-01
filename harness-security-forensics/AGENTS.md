@@ -10,12 +10,13 @@ Security Audit, Reverse Engineering & Forensics Harness (`domain=security_and_fo
 - Operations Runbook: [docs/RUNBOOK.md](docs/RUNBOOK.md)
 - Factory Voice: [_shared/voice.md](_shared/voice.md)
 
-## Included Skills (5)
+## Included Skills (6)
 - `icm-workspace-architect`: [.agents/skills/icm-workspace-architect/SKILL.md](.agents/skills/icm-workspace-architect/SKILL.md)
 - `mantis-security-review`: [.agents/skills/mantis-security-review/SKILL.md](.agents/skills/mantis-security-review/SKILL.md)
 - `rea-reverse-engineering`: [.agents/skills/rea-reverse-engineering/SKILL.md](.agents/skills/rea-reverse-engineering/SKILL.md)
 - `differential-facet-verifier`: [.agents/skills/differential-facet-verifier/SKILL.md](.agents/skills/differential-facet-verifier/SKILL.md)
 - `ethical-hacker-networking`: [.agents/skills/ethical-hacker-networking/SKILL.md](.agents/skills/ethical-hacker-networking/SKILL.md)
+- `ai-red-teaming-architect`: [.agents/skills/ai-red-teaming-architect/SKILL.md](.agents/skills/ai-red-teaming-architect/SKILL.md)
 
 ## Domain Rules
 - Read `CONTEXT.md` before running any stage; stay within `<8,000` tokens per step.

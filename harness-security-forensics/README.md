@@ -51,6 +51,7 @@ Deep references: [CONTEXT.md](CONTEXT.md), [Worked Use Cases](docs/USE_CASES.md)
 | `rea-reverse-engineering` | [SKILL.md](.agents/skills/rea-reverse-engineering/SKILL.md) | [CARD.md](.agents/skills/rea-reverse-engineering/CARD.md) |
 | `differential-facet-verifier` | [SKILL.md](.agents/skills/differential-facet-verifier/SKILL.md) | [CARD.md](.agents/skills/differential-facet-verifier/CARD.md) |
 | `ethical-hacker-networking` | [SKILL.md](.agents/skills/ethical-hacker-networking/SKILL.md) | [CARD.md](.agents/skills/ethical-hacker-networking/CARD.md) |
+| `ai-red-teaming-architect` | [SKILL.md](.agents/skills/ai-red-teaming-architect/SKILL.md) | [CARD.md](.agents/skills/ai-red-teaming-architect/CARD.md) |
 
 ## Seeded Knowledge Items
 

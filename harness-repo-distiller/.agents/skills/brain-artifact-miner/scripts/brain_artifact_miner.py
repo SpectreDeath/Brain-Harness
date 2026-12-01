@@ -42,7 +42,13 @@ if str(WORKSPACE_ROOT) not in sys.path:
     sys.path.insert(0, str(WORKSPACE_ROOT))
 
 from harness.services.brain_artifact_miner import (
+    BRAIN_ARTIFACT_MINER_KEY,  # noqa: F401
+    ArtifactLifecycleEntry,  # noqa: F401
+    BrainArtifactMinerService,  # noqa: F401
+    ByteOffsetEntry,  # noqa: F401
+    DualTranscriptStep,  # noqa: F401
     ScratchCatalog,
+    ScratchCatalogItem,  # noqa: F401
     StandardBrainArtifactMinerService,
     TaskTriageReport,
 )
