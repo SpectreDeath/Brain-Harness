@@ -107,11 +107,12 @@ if __name__ == "__main__":
 
 _FENCE_SPLIT_RX = re.compile(r"(```.*?```)", re.DOTALL)
 _SIBLING_LINK_RX = re.compile(r"\[([^\]]+)\]\((<[^>]+>|[^)\s]+)\)")
+_EXT_SCRIPT_RX = re.compile(r"\.agents/skills/([a-z0-9-]+)/scripts/([A-Za-z0-9_.-]+)")
 _REQ_STOP_PREFIXES = ("external:", "target:", "provides:", "outputs:", "scope:", "constraints:")
 
 
 def sanitize_unbundled_skill_markdown(text: str, bundled_skills: set[str] | frozenset[str]) -> str:
-    """Rewrite markdown links targeting unbundled sibling skills into explicit external(Prime) citations."""
+    """Rewrite markdown links and cross-skill script invocations targeting unbundled siblings into external(Prime) citations."""
     parts = _FENCE_SPLIT_RX.split(text)
 
     def _replace_link(match: re.Match[str]) -> str:
@@ -129,9 +130,15 @@ def sanitize_unbundled_skill_markdown(text: str, bundled_skills: set[str] | froz
                     return f"{label} (`external(Prime): {sibling}`)"
         return match.group(0)
 
+    def _replace_ext_script(match: re.Match[str]) -> str:
+        sibling, script_name = match.group(1), match.group(2)
+        if sibling not in bundled_skills:
+            return f"<external Prime:{sibling}:{script_name}>"
+        return match.group(0)
+
     for idx in range(0, len(parts), 2):
         parts[idx] = _SIBLING_LINK_RX.sub(_replace_link, parts[idx])
-    return "".join(parts)
+    return _EXT_SCRIPT_RX.sub(_replace_ext_script, "".join(parts))
 
 
 def _format_card_field(label: str, items: list[str], inner_width: int) -> list[str]:

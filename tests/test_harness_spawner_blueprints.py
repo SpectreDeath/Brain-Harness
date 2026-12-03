@@ -276,7 +276,7 @@ class TestHarnessSpawnerBlueprints:
             "harness-geospatial-gis": ("system_map", 5, 4),
             "harness-skill-factory": ("pipeline", 4, 4),
         }
-        assert len(CANONICAL_SPECS) == 21
+        assert len(CANONICAL_SPECS) == 22
         for name, (expected_form, expected_skills, min_kis) in expected.items():
             bps = recommend_harness_blueprints(name=name, max_skills=5)
             assert len(bps) == 1
@@ -315,3 +315,16 @@ class TestHarnessSpawnerBlueprints:
             guards.assert_tree_clean(tree)
             census = surface_ops.validate(BRAIN_SURFACE, tree)
             assert census["skills"] == expected_skills
+
+    def test_osint_blueprint_seeds_verified_kis_and_passes_surface_and_guards(self) -> None:
+        bps = recommend_harness_blueprints(name="harness-osint", max_skills=6)
+        assert len(bps) == 1
+        bp = bps[0]
+        assert bp.icm_form == "record_library"
+        assert len(bp.skills) == 6
+        assert len(bp.seeded_kis) >= 4
+        assert all(k.isnad_status == "VERIFIED" for k in bp.seeded_kis)
+        tree = build_blueprint_tree(bp)
+        guards.assert_tree_clean(tree)
+        census = surface_ops.validate(BRAIN_SURFACE, tree)
+        assert census["skills"] == 6

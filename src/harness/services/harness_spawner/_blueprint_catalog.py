@@ -636,6 +636,37 @@ CANONICAL_SPECS: tuple[CanonicalSpec, ...] = (
         ),
         tier=2,
     ),
+    CanonicalSpec(
+        name="harness-osint",
+        domain="open_source_intelligence",
+        title="OSINT Investigations, Public Record Discovery & Multi-Channel Attribution Harness",
+        mission=(
+            "Conduct passive open-source intelligence investigations across public DNS/RDAP/CT logs, "
+            "web archives, multi-platform social channels, public record registries, and offline media "
+            "metadata with Isnad chain-of-custody and 3-valued evidence bundles."
+        ),
+        icm_form="record_library",
+        cluster_id="cluster_04_external_repo_bridge_forge",
+        skills=(
+            "icm-workspace-architect",
+            "agent-reach-browser-bridge",
+            "discovery-index-scout",
+            "youtube-transcript-fetcher",
+            "structured-data-scout",
+            "epistemic-isnad-audit",
+        ),
+        query_keywords=("osint", "reach", "discovery", "network", "public", "provenance"),
+        use_cases=(
+            "Audit public infrastructure (RDAP/DoH DNS/crt.sh CT logs/ASN), historical Wayback/RSS feeds, and offline media EXIF/XMP/PDF metadata into tamper-evident ev:<sha256> and evidence_format=2 case bundles.",
+            "Discover and cross-reference primary public records, social/repo channels, and video transcripts while separating verified primary sources from inferred entity-pivot hypotheses.",
+        ),
+        out_of_scope=(
+            "Credential stuffing, private-account intrusion, CAPTCHA bypass, or active vulnerability exploitation",
+            "Live ADS-B/AIS planetary globe telemetry rendering (use harness-geospatial-gis)",
+            "Native binary/firmware disassembly or kernel driver forensics (use harness-reverse-engineering)",
+        ),
+        tier=2,
+    ),
 )
 
 __all__ = ["CANONICAL_SPECS", "CanonicalSpec", "VALID_ICM_FORMS"]
