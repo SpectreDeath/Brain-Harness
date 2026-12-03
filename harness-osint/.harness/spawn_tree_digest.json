@@ -1,0 +1,22 @@
+{
+  "name": "harness-osint",
+  "tree_sha256": "cc7f06111b6634497ae478708b192de2893ee49ed1430e1ab8a80e868d1835d3",
+  "docs_sha256": "4354f6316fbe4cfceb0c39fc90084484bd84117743fc186bde87825e3099a119",
+  "tracked_docs": [
+    "README.md",
+    "CONTEXT.md",
+    "docs/USE_CASES.md",
+    "docs/PROVENANCE.md",
+    "docs/RUNBOOK.md"
+  ],
+  "icm_form": "record_library",
+  "skill_digests": {
+    "agent-reach-browser-bridge": "703f1a18b667b6bf2d2c2a07de734889509e16ba2e87b18ade1fc5d7a98c387a",
+    "discovery-index-scout": "ad7cf03ac502277cde1092ef4859877c1941d136b052e4e865c03b61231a4a25",
+    "epistemic-isnad-audit": "bd25d771d30f09b300eeefcb5cc1667c6e10b7a86f381806100100a8b9623e10",
+    "icm-workspace-architect": "5ba38dae8b8631339501addb5a00c0d46ea6ad4124e509e69c15cfa576558130",
+    "structured-data-scout": "62cd481bfc9d9fc8416f5e5dbe127ac86a229916738bfdda1614d46e196b0bbc",
+    "youtube-transcript-fetcher": "429b00eca140e87622458b43979859759d8ce7975327d84ebf32481e9d5d2c8e"
+  },
+  "surface": "brain"
+}

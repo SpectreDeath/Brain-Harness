@@ -1,0 +1,13 @@
+{
+  "harness-osint": {
+    "dock_name": "harness-osint",
+    "repo_source": ".",
+    "repo_path": ".",
+    "transport": "local",
+    "declared": true,
+    "manifest_sha256": "6e40e70073d05efdc0b123c4d7a322a34424cf3cc306c80c42de1619f22ecf7d",
+    "approved": true,
+    "approved_sha256": "6e40e70073d05efdc0b123c4d7a322a34424cf3cc306c80c42de1619f22ecf7d",
+    "linked_at": "2026-12-03T22:57:13.657764+00:00"
+  }
+}

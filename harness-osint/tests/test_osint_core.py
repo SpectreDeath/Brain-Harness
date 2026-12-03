@@ -1,0 +1,268 @@
+"""Tests for _tools/osint_core pure-stdlib modules, AST guards, and CLI scripts."""
+
+from __future__ import annotations
+
+import ast
+import importlib.util
+import json
+from pathlib import Path
+import struct
+import sys
+from types import ModuleType
+import zlib
+
+from click.testing import CliRunner
+import pytest
+
+HARNESS_ROOT = Path(__file__).resolve().parent.parent
+TOOLS_DIR = HARNESS_ROOT / "_tools"
+OSINT_DIR = TOOLS_DIR / "osint_core"
+SCRIPTS_DIR = HARNESS_ROOT / ".agents" / "skills" / "agent-reach-browser-bridge" / "scripts"
+sys.path.insert(0, str(TOOLS_DIR))
+
+from osint_core import archive_media, case_bundle, entity_pivots, infra_recon, triage  # noqa: E402
+from osint_core.io_guard import BudgetExceededError, Budgets, TargetFailure  # noqa: E402
+
+
+def _load_cli(script_name: str, mod_name: str) -> ModuleType:
+    spec = importlib.util.spec_from_file_location(mod_name, SCRIPTS_DIR / script_name)
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[mod_name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _build_synthetic_jpeg_with_gps() -> bytes:
+    tiff = bytearray(b"II*\x00" + struct.pack("<I", 8))
+    # IFD0 at 8: 3 entries -> 2 + 36 + 4 = 42 bytes -> ends at 50
+    tiff += struct.pack("<H", 3)
+    tiff += struct.pack("<HHII", 0x010F, 2, 6, 50)   # Make = Canon\0
+    tiff += struct.pack("<HHII", 0x0110, 2, 6, 56)   # Model = EOSR5\0
+    tiff += struct.pack("<HHII", 0x8825, 4, 1, 62)   # GPS IFD at 62
+    tiff += struct.pack("<I", 0)
+    tiff += b"Canon\x00" + b"EOSR5\x00"
+    # GPS IFD at 62: 4 entries -> 2 + 48 + 4 = 54 bytes -> ends at 116
+    tiff += struct.pack("<H", 4)
+    tiff += struct.pack("<HHI", 1, 2, 2) + b"N\x00\x00\x00"
+    tiff += struct.pack("<HHII", 2, 5, 3, 116)
+    tiff += struct.pack("<HHI", 3, 2, 2) + b"W\x00\x00\x00"
+    tiff += struct.pack("<HHII", 4, 5, 3, 140)
+    tiff += struct.pack("<I", 0)
+    # Latitude: 37 deg, 46 min, 30 sec -> 37.775
+    tiff += struct.pack("<IIIIII", 37, 1, 46, 1, 30, 1)
+    # Longitude: 122 deg, 25 min, 9 sec -> -122.419167
+    tiff += struct.pack("<IIIIII", 122, 1, 25, 1, 9, 1)
+
+    app1_payload = b"Exif\x00\x00" + bytes(tiff)
+    app1 = b"\xff\xe1" + struct.pack(">H", len(app1_payload) + 2) + app1_payload
+    return b"\xff\xd8" + app1 + b"\xff\xd9"
+
+
+def test_osint_core_ast_purity_and_acyclic_layering() -> None:
+    forbidden = {"harness", "requests", "httpx", "aiohttp", "bs4", "yaml", "subprocess", "ctypes", "pickle"}
+    layer_rank = {
+        "io_guard": 0,
+        "envelope": 0,
+        "infra_recon": 1,
+        "archive_media": 1,
+        "entity_pivots": 2,
+        "case_bundle": 3,
+        "triage": 3,
+    }
+    for py in sorted(OSINT_DIR.glob("*.py")):
+        src = py.read_text(encoding="utf-8")
+        tree = ast.parse(src, filename=str(py))
+        mod_stem = py.stem
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ExceptHandler) and node.type is None:
+                raise AssertionError(f"Bare except in {py.name}")
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in ("eval", "exec"):
+                raise AssertionError(f"eval/exec call in {py.name}")
+            if isinstance(node, ast.Import):
+                for alias in node.names:
+                    top = alias.name.split(".")[0]
+                    assert top not in forbidden, f"{py.name} imports forbidden {top}"
+            if isinstance(node, ast.ImportFrom):
+                if node.module and node.module.split(".")[0] in forbidden:
+                    raise AssertionError(f"{py.name} imports forbidden {node.module}")
+                if node.level == 1 and node.module and mod_stem in layer_rank and node.module in layer_rank:
+                    assert layer_rank[node.module] <= layer_rank[mod_stem], f"Layer cycle in {py.name} -> {node.module}"
+
+
+def test_rdap_dns_ct_and_web_surface(tmp_path: Path) -> None:
+    rdap_p = tmp_path / "rdap.json"
+    rdap_p.write_text(json.dumps({
+        "objectClassName": "domain",
+        "ldhName": "example.org",
+        "status": ["client transfer prohibited"],
+        "nameservers": [{"ldhName": "ns1.example.org"}],
+        "events": [{"eventAction": "registration", "eventDate": "1995-08-14T04:00:00Z"}],
+        "secureDNS": {"delegationSigned": True},
+        "entities": [{"handle": "REG-1", "roles": ["registrant"], "vcardArray": ["vcard", [["fn", {}, "text", "Alice Admin"], ["email", {}, "text", "alice@example.org"], ["tel", {}, "text", "+1-555-0100"]]]}],
+    }), encoding="utf-8")
+    env_rdap = infra_recon.inspect_rdap(rdap_p, redact_pii=True)
+    assert env_rdap["artifact"]["detected_kind"] == "osint_rdap"
+    rdata = env_rdap["facets"]["rdap_registration"]["data"]
+    assert rdata["dnssec_signed"] is True
+    assert rdata["entities"][0]["vcard"]["email_present"] is True
+    assert "alice@example.org" not in json.dumps(env_rdap)
+
+    dns_p = tmp_path / "dns.json"
+    dns_p.write_text(json.dumps({
+        "Status": 0,
+        "Answer": [
+            {"name": "example.org.", "type": 1, "TTL": 300, "data": "93.184.216.34"},
+            {"name": "example.org.", "type": 16, "TTL": 300, "data": "\"v=spf1 -all\""},
+            {"name": "_dmarc.example.org.", "type": 16, "TTL": 300, "data": "\"v=DMARC1; p=reject\""},
+        ],
+    }), encoding="utf-8")
+    env_dns = infra_recon.inspect_dns(dns_p)
+    assert env_dns["facets"]["email_auth_posture"]["data"]["has_spf"] is True
+    assert env_dns["facets"]["email_auth_posture"]["data"]["has_dmarc"] is True
+
+    # DNS without TXT keeps email_auth_posture unknown (never false absent)
+    dns_notxt = tmp_path / "dns_a.json"
+    dns_notxt.write_text(json.dumps({"Answer": [{"name": "example.org", "type": 1, "TTL": 60, "data": "1.2.3.4"}]}), encoding="utf-8")
+    env_notxt = infra_recon.inspect_dns(dns_notxt)
+    assert env_notxt["facets"]["email_auth_posture"]["state"] == "unknown"
+
+    ct_p = tmp_path / "ct.json"
+    ct_p.write_text(json.dumps([{"id": 1, "common_name": "*.example.org", "name_value": "www.example.org\napi.example.org", "issuer_name": "Let's Encrypt", "not_before": "2026-01-01", "not_after": "2026-04-01"}]), encoding="utf-8")
+    env_ct = infra_recon.inspect_ct_logs(ct_p)
+    assert env_ct["facets"]["ct_certificates"]["data"]["unique_subdomains"] == ["api.example.org", "www.example.org"]
+
+    web_p = tmp_path / "capture.json"
+    web_p.write_text(json.dumps({
+        "status_code": 200,
+        "headers": {"Server": "nginx/1.25", "Authorization": "Bearer secret-tok-12345"},
+        "body": "<html><head><title>Demo</title><meta name='generator' content='Hugo 0.120'></head><body><a href='https://cdn.example.org/a.js'>x</a></body></html>",
+    }), encoding="utf-8")
+    env_web = infra_recon.inspect_web_surface(web_p)
+    ws = env_web["facets"]["web_surface"]["data"]
+    assert ws["headers"]["authorization"] == "<REDACTED>"
+    assert "secret-tok-12345" not in json.dumps(env_web)
+    assert all(t["inferred"] is True for t in ws["tech_fingerprints"])
+
+
+def test_wayback_xxe_feeds_jpeg_gps_png_bomb_and_pdf(tmp_path: Path) -> None:
+    cdx_p = tmp_path / "cdx.json"
+    cdx_p.write_text(json.dumps([
+        ["urlkey", "timestamp", "original", "mimetype", "statuscode", "digest", "length"],
+        ["org,example)/", "20240101000000", "https://example.org/", "text/html", "200", "SHA1A", "1200"],
+        ["org,example)/", "20250601120000", "https://example.org/", "text/html", "301", "SHA1B", "300"],
+    ]), encoding="utf-8")
+    wb = archive_media.inspect_wayback_cdx(cdx_p)
+    assert wb["facets"]["wayback_timeline"]["data"]["capture_count"] == 2
+    assert wb["facets"]["wayback_timeline"]["data"]["unique_digests"] == 2
+
+    rss_xxe = tmp_path / "evil.xml"
+    rss_xxe.write_text("<?xml version='1.0'?><!DOCTYPE foo [<!ENTITY xxe SYSTEM 'file:///etc/passwd'>]><rss/>", encoding="utf-8")
+    with pytest.raises(TargetFailure) as exc:
+        archive_media.inspect_news_feed(rss_xxe)
+    assert exc.value.failure_kind == "malformed"
+
+    gdelt_p = tmp_path / "gdelt.json"
+    gdelt_p.write_text(json.dumps({"articles": [{"title": "OSINT Notice", "url": "https://news.example.org/story", "seendate": "20260102T030000Z"}]}), encoding="utf-8")
+    feed_env = archive_media.inspect_news_feed(gdelt_p)
+    assert feed_env["facets"]["news_mentions"]["data"]["article_count"] == 1
+
+    jpg_p = tmp_path / "photo.jpg"
+    jpg_p.write_bytes(_build_synthetic_jpeg_with_gps())
+    jpg_env = archive_media.inspect_media_or_doc_metadata(jpg_p)
+    assert jpg_env["facets"]["document_metadata"]["data"]["Make"] == "Canon"
+    gps = jpg_env["facets"]["gps_coordinates"]["data"]
+    assert abs(gps["latitude"] - 37.775) < 1e-4
+    assert abs(gps["longitude"] + 122.419167) < 1e-4
+
+    # PNG zTXt zip bomb guard
+    bomb = zlib.compress(b"A" * 10_000)
+    ztxt_payload = b"Description\x00\x00" + bomb
+    png_bomb = (
+        b"\x89PNG\r\n\x1a\n"
+        + struct.pack(">I", len(ztxt_payload)) + b"zTXt" + ztxt_payload + struct.pack(">I", zlib.crc32(b"zTXt" + ztxt_payload))
+        + struct.pack(">I", 0) + b"IEND" + struct.pack(">I", zlib.crc32(b"IEND"))
+    )
+    png_p = tmp_path / "bomb.png"
+    png_p.write_bytes(png_bomb)
+    with pytest.raises(BudgetExceededError) as bexc:
+        archive_media.inspect_media_or_doc_metadata(png_p, budgets=Budgets(max_decompress_bytes=128))
+    assert bexc.value.parameter == "max_decompress_bytes"
+
+    pdf_p = tmp_path / "doc.pdf"
+    pdf_p.write_bytes(b"%PDF-1.7\n1 0 obj << /Author (Jane Analyst) /Producer (LibreOffice) /OpenAction 2 0 R >> endobj\n%%EOF\n")
+    pdf_env = archive_media.inspect_media_or_doc_metadata(pdf_p)
+    assert pdf_env["facets"]["document_metadata"]["data"]["info_fields"]["Author"] == "Jane Analyst"
+    assert "/OpenAction" in pdf_env["facets"]["document_metadata"]["data"]["suspicious_actions"]
+
+
+def test_pivots_case_bundle_integrity_exports_and_clis(tmp_path: Path) -> None:
+    case_dir = tmp_path / "case_alpha"
+    case_dir.mkdir()
+    (case_dir / "note1.txt").write_text("See https://github.com/octocat and https://example.org/p Authorization: Bearer supersecret99\n", encoding="utf-8")
+    (case_dir / "note2.txt").write_text("Followup on https://example.org/other by ghp_1234567890abcdef1234\n", encoding="utf-8")
+    (case_dir / "photo.jpg").write_bytes(_build_synthetic_jpeg_with_gps())
+
+    e1 = entity_pivots.extract_osint_indicators(case_dir / "note1.txt")
+    assert "supersecret99" not in json.dumps(e1)
+    assert e1["facets"]["osint_indicators"]["data"]["social_handles"] == [{"platform": "github", "handle": "octocat"}]
+    e2 = entity_pivots.extract_osint_indicators(case_dir / "note2.txt")
+    e3 = archive_media.inspect_media_or_doc_metadata(case_dir / "photo.jpg")
+
+    corr = entity_pivots.correlate_entity_pivots([e1, e2, e3])
+    pivots = corr["facets"]["entity_pivots"]["data"]["pivots"]
+    assert any(p["pivot_type"] == "shared_domain" and p["value"] == "example.org" and p["inferred"] is True for p in pivots)
+
+    bundle = case_bundle.pack_case_bundle([e1, e2, e3, corr], case_metadata={"case_id": "OSINT-42"})
+    assert bundle["evidence_format"] == 2
+    assert bundle["bundle_id"].startswith("case:")
+
+    # Filter & integrity checks
+    only_jpg = case_bundle.inspect_case_bundle(bundle, kind="media_jpeg")
+    assert only_jpg["matched_count"] == 1
+    with pytest.raises(TargetFailure) as sel_exc:
+        case_bundle.inspect_case_bundle(bundle, evidence_id_filter="ev:missing")
+    assert sel_exc.value.failure_kind == "selection"
+
+    tampered = json.loads(json.dumps(bundle))
+    tampered["entries"][0]["envelope"]["artifact"]["detected_kind"] = "forged"
+    with pytest.raises(TargetFailure) as int_exc:
+        case_bundle.inspect_case_bundle(tampered)
+    assert int_exc.value.failure_kind == "integrity"
+
+    # Exports
+    kg = case_bundle.export_knowledge_graph_triples(bundle)
+    assert kg["subject"] == bundle["bundle_id"]
+    assert any(t["inferred"] is True and t["predicate"] == "correlates_evidence" for t in kg["triples"])
+    geo = case_bundle.export_geospatial_geojson(bundle)
+    assert geo["type"] == "FeatureCollection" and len(geo["features"]) == 1
+    isnad = case_bundle.export_isnad_claims(bundle)
+    assert any(c["lineage_status"] == "VERIFIED" for c in isnad["claims"])
+    assert any(c["lineage_status"] == "HYPOTHESIS [UNVERIFIED]" for c in isnad["claims"])
+
+    # Directory triage + XSS-safe HTML
+    brief = tmp_path / "brief.html"
+    dir_env = triage.triage_target(case_dir, html_out=brief)
+    assert dir_env["facets"]["case_inventory"]["data"]["scanned_files"] == 3
+    assert brief.is_file() and "OSINT Triage Brief" in brief.read_text(encoding="utf-8")
+
+    # CLIs
+    runner = CliRunner()
+    cli_tr = _load_cli("osint_triage.py", "osint_triage_cli_t")
+    cli_inf = _load_cli("osint_infra.py", "osint_infra_cli_t")
+    cli_med = _load_cli("osint_media_archive.py", "osint_media_cli_t")
+
+    env1_p = tmp_path / "e1.json"
+    env3_p = tmp_path / "e3.json"
+    bnd_p = tmp_path / "case.json"
+    env1_p.write_text(json.dumps(e1), encoding="utf-8")
+    env3_p.write_text(json.dumps(e3), encoding="utf-8")
+
+    assert runner.invoke(cli_tr.cli, ["bundle-pack", str(env1_p), str(env3_p), "--case-id", "C1", "-o", str(bnd_p)]).exit_code == 0
+    bres = runner.invoke(cli_tr.cli, ["bundle-inspect", str(bnd_p), "--filter-kind", "media_jpeg", "--detail", "summary"])
+    assert bres.exit_code == 0 and json.loads(bres.output)["delivery_mode"] == "summary"
+    assert runner.invoke(cli_tr.cli, ["geojson-export", str(bnd_p)]).exit_code == 0
+    assert runner.invoke(cli_tr.cli, ["kg-export", str(bnd_p)]).exit_code == 0
+    assert runner.invoke(cli_tr.cli, ["isnad-export", str(bnd_p)]).exit_code == 0
+    assert runner.invoke(cli_med.cli, ["metadata", str(case_dir / "photo.jpg")]).exit_code == 0
+    assert runner.invoke(cli_inf.cli, ["rdap", "--help"]).exit_code == 0
