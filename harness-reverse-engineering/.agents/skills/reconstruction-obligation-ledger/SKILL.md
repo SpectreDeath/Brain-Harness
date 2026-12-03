@@ -113,8 +113,11 @@ Synthesize verifiable certificate proving reconstruction completeness:
 
 ```sh
 harness rol verify --strict
+python scripts/rol_engine.py verify .harness/reconstruction_ledger.json --check-owners --strict --json-output
 harness rol export > reconstruction_proof.json
 ```
+
+> **ROL v2 Proof Applicability**: Verify `--check-owners` re-hashes live `owner_path` files on disk, refuses stale `owner_sha256` bindings, blocks closure on unresolved `residual_unknown_ids` or unverified `dependency_obligation_ids`, and enforces authority tiers (`static` vs `process`/`protocol`/`external`).
 
 > **Completion criterion**: Machine-verifiable `ReconstructionProof` certificate emitted with `is_closed: true`.
 Primary artifact: `ReconstructionProof` certificate

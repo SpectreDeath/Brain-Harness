@@ -133,6 +133,17 @@ Emit the verified decision record with its complete provenance block to `.contex
 
 ---
 
+## CLI Execution Seam
+
+Validate an Isnad JSON or Markdown block against workspace files and SHA-256 digests, or render the HTML brief:
+
+```sh
+python scripts/isnad_audit.py verify <isnad_proof.json> --root . --strict --json-output
+python scripts/isnad_audit.py brief <isnad_proof.json> --root . --output /tmp/isnad-audit.html
+```
+
+---
+
 ## Anti-Patterns
 
 - **Floating Assertions** — Stating facts or architectural guarantees without citing concrete source lines or tool outputs.

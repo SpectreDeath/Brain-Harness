@@ -33,3 +33,4 @@ The ledger is sealed and `is_closed` is claimed **only** when:
 - `contradicted_count == 0`
 - `total_obligations > 0`
 - Canonical SHA-256 closure digest is computed across all sorted obligations.
+- **ROL v2 Applicability**: All `dependency_obligation_ids` are `verified`, `residual_unknown_ids` is empty, `required_verifier_authority` matches attached evidence authority, and `--check-owners` confirms live `owner_sha256` matches the bound proof digest.

@@ -1,7 +1,7 @@
 {
   "name": "harness-reverse-engineering",
-  "tree_sha256": "e5d5c2c6cf49bcab15080af045ebccca66a1cca64627744e86f69b93e4e07ea4",
-  "docs_sha256": "a53a76f026ddc8fdc2a701a3fd6cd77797a182dc5862b328cce15738fbb4581c",
+  "tree_sha256": "352208285617a3dabd30c4594aca33be0e9278e18363fe577a64c2c2300928a1",
+  "docs_sha256": "81561d835fbd62b5eb8e0682625e9827c33e42be912678c5d0e145d71dfe68fa",
   "tracked_docs": [
     "README.md",
     "CONTEXT.md",
@@ -12,11 +12,11 @@
   "icm_form": "pipeline",
   "skill_digests": {
     "crafting-skills": "183e948aa47f33228446106089cb48f1c32e1fd4207d83b2bf309a01f774f111",
-    "differential-facet-verifier": "b0cca4904b1f47843ec33a505bd6c41f13dfd478472713bb6d44959b048bc453",
-    "epistemic-isnad-audit": "031bd7d8b41efb7c471789b084a18dfa9d2cc9350e338a5f45b44a65584e2dc0",
+    "differential-facet-verifier": "3da524e4353d3c7dbc3eca8ae6a7c72cba487b91cca105cc7dc5c13924113dda",
+    "epistemic-isnad-audit": "95f58aa0c8b9ed33758e9a87354380359ba01cfa3d71af0d3171af40a1908474",
     "icm-workspace-architect": "5ba38dae8b8631339501addb5a00c0d46ea6ad4124e509e69c15cfa576558130",
-    "rea-reverse-engineering": "bc623ed94351311ed3601166b662b9d7a553b24e37228a4b5a02abc8ad64d442",
-    "reconstruction-obligation-ledger": "0f47348e6d90de0da672817952f3ee9a11f44ce4022df7ee50cb6f54de74c70f"
+    "rea-reverse-engineering": "c1848adf3ee5f28a8bb013a7bc714fbf7342b025f08660d0f776434815f6f272",
+    "reconstruction-obligation-ledger": "6ebd765890f5d97b411078c9e320f723a043280691af8ba1638ca687bc86040a"
   },
   "surface": "brain"
 }

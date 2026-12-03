@@ -1,0 +1,45 @@
+{
+  "version": "1.0.0",
+  "report_id": "rep:f1fb29297dda0ed452c61ca0e53bcbecadc2f2a82c9032ceca2422dc2e24777f",
+  "overall_status": "changed",
+  "summary_digest": "f1fb29297dda0ed452c61ca0e53bcbecadc2f2a82c9032ceca2422dc2e24777f",
+  "evidence": {
+    "left": "ev:29931752d08bd433312db08ee7f395aa5a912da1cb040aaa35e640221d62fc8f",
+    "right": "ev:e7cc6ea6a90f3942a90854fde20bc5770ef77f9bacd35be630111a13680030f2"
+  },
+  "dimensions": [
+    {
+      "dimension": "identity",
+      "status": "changed",
+      "conclusion_kind": "derived_relationship",
+      "left_digest": "29931752d08bd433312db08ee7f395aa5a912da1cb040aaa35e640221d62fc8f",
+      "right_digest": "e7cc6ea6a90f3942a90854fde20bc5770ef77f9bacd35be630111a13680030f2",
+      "left_count": 2,
+      "right_count": 3,
+      "limitations": [],
+      "evidence_links": []
+    },
+    {
+      "dimension": "references",
+      "status": "changed",
+      "conclusion_kind": "derived_relationship",
+      "left_digest": "177b08f66c298e0c730e4ef086f6b08f8991eec6ffcde7960e35f238d4b9331a",
+      "right_digest": "1d44d33de001d564b034654942eefc6e3f4f498627381e17773236315ea2871f",
+      "left_count": 2,
+      "right_count": 3,
+      "limitations": [],
+      "evidence_links": []
+    }
+  ],
+  "limitations": [],
+  "member_changes": {
+    "added": [
+      "CHANGELOG.txt"
+    ],
+    "removed": [],
+    "modified": [
+      "manifest.json"
+    ],
+    "kind_changed": []
+  }
+}

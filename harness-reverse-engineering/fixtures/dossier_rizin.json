@@ -1,0 +1,34 @@
+{
+  "id": "ev:rizin-wasm-add",
+  "provider": "rizin",
+  "subject_format": "wasm",
+  "coverage": {
+    "scope": "dossier",
+    "status": "complete",
+    "truncated": false,
+    "omitted_count": 0
+  },
+  "facet_availability": {
+    "identity": { "available": true },
+    "assembly": { "available": true },
+    "pseudocode": {
+      "available": false,
+      "reason": "Rizin headless mode without ghidra plugin"
+    },
+    "calls": { "available": true },
+    "cfg": {
+      "available": false,
+      "reason": "CFG omitted in lightweight pass"
+    }
+  },
+  "identity": {
+    "name": "add",
+    "export_index": 0,
+    "artifact": "sample_minimal.wasm"
+  },
+  "assembly": [
+    "i32.const 0x2a",
+    "end"
+  ],
+  "calls": []
+}

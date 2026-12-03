@@ -1,0 +1,5 @@
+{
+  "name": "sample-release",
+  "version": "1.0.0",
+  "entry": "add.wasm"
+}

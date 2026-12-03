@@ -1,0 +1,76 @@
+{
+  "decision_id": "dec_re_v7_pipeline_02",
+  "claims": [
+    {
+      "id": "C-001",
+      "assertion": "Passive REA dissection inspected fixtures/sample_minimal.wasm cleanly as kind wasm with export add",
+      "lineage": [
+        {
+          "node": "primary_artifact",
+          "path": "fixtures/sample_minimal.wasm",
+          "sha256": "b2ddf5d1ff07621d423ae59d5096dd8c3cc694e9d45839ac93045b3f5b8ac394"
+        },
+        {
+          "node": "stage_output",
+          "path": "stages/01_research/output/rea_inspect.json",
+          "sha256": "964388fabe1b26469cd8623eb1eb6786c2976ae866da917f0771dc29096fcb74"
+        }
+      ]
+    },
+    {
+      "id": "C-002",
+      "assertion": "Passive static binary forensics inspected fixtures/sample_minimal.elf cleanly with PIE, NX, full RELRO, and CET",
+      "lineage": [
+        {
+          "node": "primary_artifact",
+          "path": "fixtures/sample_minimal.elf",
+          "sha256": "80e4caf30362ae707b312734faf8ea172abd72eab7a8b291eb883e910f0bd06f"
+        },
+        {
+          "node": "stage_output",
+          "path": "stages/01_research/output/elf_forensics.json",
+          "sha256": "23b0e41aa814d87cb671c7ec362484544c2a05ef9267ac4a7a496468dbb43145"
+        }
+      ]
+    },
+    {
+      "id": "C-003",
+      "assertion": "ROL v2 obligation ob_wasm_0001 is closed and verified against fixtures/reconstructed_add.py",
+      "lineage": [
+        {
+          "node": "owner_code",
+          "path": "fixtures/reconstructed_add.py",
+          "line_range": [1, 6],
+          "sha256": "e2fb6c2963a37d3afe98c191edc7da84ed1b9dfd0ec349aa1694f587c733edc2"
+        },
+        {
+          "node": "ledger_certificate",
+          "path": "stages/02_draft/output/rol_ledger.json",
+          "sha256": "95ad2c618a1f4e329efd1f65c0b8708577248d39422e4fa99905d70d2e25ef34"
+        }
+      ]
+    },
+    {
+      "id": "C-004",
+      "assertion": "Multi-provider differential report preserves unknown propagation and provider syntax decoupling",
+      "lineage": [
+        {
+          "node": "differential_report",
+          "path": "stages/02_draft/output/differential_report.json",
+          "sha256": "1b44e60a23f391ed55e26920d4a9c88c1be36bef1fed59852475440f85f98d80"
+        }
+      ]
+    },
+    {
+      "id": "C-005",
+      "assertion": "Directory identity diff between release_v1 and release_v2 satisfies differential facet invariants",
+      "lineage": [
+        {
+          "node": "release_diff",
+          "path": "stages/02_draft/output/release_diff.json",
+          "sha256": "9fdc69465e40e4fda6e2489ea10c73ba375b185ca82435edfb56b40164f94483"
+        }
+      ]
+    }
+  ]
+}

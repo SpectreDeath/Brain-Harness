@@ -1,8 +1,8 @@
 ┌────────────────────────────────────────────────────────────────────────┐
 │ SKILL: rea-reverse-engineering                                         │
 ├────────────────────────────────────────────────────────────────────────┤
-│ REA Reverse-Engineering Toolkit & Unified Dissection Gateway           │
-│ Provenance: REA (morluto/rea) v6.5.0 commit ffaf2c12f17                │
+│ REA Reverse-Engineering Toolkit & Static Forensics Gateway (v7.0)      │
+│ Provenance: REA (morluto/rea) v6.5.0 -> v7.0.0 static parity           │
 │ Domain: security_and_forensics / reverse_engineering                   │
 └────────────────────────────────────────────────────────────────────────┘
 
@@ -10,7 +10,7 @@
 
 | Stage | Name | Description | Gate |
 |---|---|---|---|
-| 1 | Detect & Route | Inspect magic bytes and container headers across 13 kinds | Target resolved to verified artifact kind |
+| 1 | Detect & Route | Auto-route via `re_triage.py` + magic headers across binary/package/firmware/debug/asset kinds | Target resolved to verified artifact kind |
 | 2 | Dissect & Probe | Dispatch inspection through specialized domain sub-engines | Every facet carries explicit 3-valued status |
 | 3 | Extract Signatures | Distill normalized semantic signatures and hash digests | Signatures carry deterministic canonical hashes |
 | 4 | Differential Audit | Compare multi-provider outputs via differential facet verifier | Dimension outcomes mapped to 3-valued status |

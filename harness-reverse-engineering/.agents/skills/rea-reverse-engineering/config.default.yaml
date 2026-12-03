@@ -13,7 +13,7 @@ rea_toolkit:
   decouple_provider_syntax: true
   redact_vault_secrets: true
 
-  # Supported Artifact Categories (13 Kinds)
+  # Supported Artifact Categories (14 Kinds)
   supported_categories:
     - elf
     - pe_managed

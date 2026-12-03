@@ -44,4 +44,5 @@
 - [ ] **Evidence Grounding Gate**: Transitioning to `characterized` strictly requires linking to at least one valid `CanonicalEvidence` record.
 - [ ] **Implementation Traceability Gate**: Transitioning to `implemented` strictly requires declaring a valid `owner_path`.
 - [ ] **Zero-Unowned Closure Gate**: `ReconstructionProof.is_closed` is false whenever `unowned_count > 0` or `contradicted_count > 0`.
+- [ ] **Proof Applicability & Authority Gate (ROL v2)**: `--check-owners` rejects drifted `owner_sha256` files, open `dependency_obligation_ids`/`residual_unknown_ids`, and `static`-only evidence under `process`/`protocol` authority requirements.
 - [ ] **Single-Source Click Seams**: Command invocations must use headless Click CLI seams under `harness rol ...` (Rule 10).

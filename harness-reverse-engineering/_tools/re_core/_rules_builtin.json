@@ -1,0 +1,56 @@
+[
+  {
+    "id": "CAP_PROCESS_INJECTION",
+    "name": "Process Injection Primitives",
+    "attack": "T1055",
+    "severity": "high",
+    "min_matches": 2,
+    "imports": ["VirtualAllocEx", "WriteProcessMemory", "CreateRemoteThread", "NtMapViewOfSection", "QueueUserAPC", "SetThreadContext", "ptrace"],
+    "strings": []
+  },
+  {
+    "id": "CAP_DYNAMIC_API_RESOLUTION",
+    "name": "Dynamic API & Library Resolution",
+    "attack": "T1106",
+    "severity": "medium",
+    "min_matches": 2,
+    "imports": ["LoadLibraryA", "LoadLibraryW", "LoadLibraryExW", "GetProcAddress", "LdrLoadDll", "dlopen", "dlsym"],
+    "strings": []
+  },
+  {
+    "id": "CAP_ANTI_DEBUG",
+    "name": "Anti-Debugging & Inspection Evasion",
+    "attack": "T1622",
+    "severity": "medium",
+    "min_matches": 1,
+    "imports": ["IsDebuggerPresent", "CheckRemoteDebuggerPresent", "NtQueryInformationProcess", "OutputDebugStringA"],
+    "strings": ["IsDebuggerPresent", "ptrace(PT_DENY_ATTACH)", "TracerPid"]
+  },
+  {
+    "id": "CAP_CREDENTIAL_ACCESS",
+    "name": "Credential & Keychain Access",
+    "attack": "T1003",
+    "severity": "high",
+    "min_matches": 1,
+    "imports": ["CryptUnprotectData", "CredEnumerateA", "CredEnumerateW", "LsaEnumerateLogonSessions", "SecItemCopyMatching"],
+    "strings": ["/etc/shadow", "Login Data", "Cookies.sqlite"]
+  },
+  {
+    "id": "CAP_PERSISTENCE",
+    "name": "OS Persistence Mechanisms",
+    "attack": "T1547",
+    "severity": "medium",
+    "min_matches": 1,
+    "imports": ["RegSetValueExA", "RegSetValueExW", "CreateServiceA", "CreateServiceW"],
+    "strings": ["CurrentVersion\\Run", "schtasks", "LaunchAgents", "systemd/system"]
+  },
+  {
+    "id": "CAP_NETWORK_COMM",
+    "name": "Network & HTTP Client Primitives",
+    "attack": "T1071",
+    "severity": "info",
+    "min_matches": 1,
+    "imports": ["WSAStartup", "InternetOpenA", "InternetOpenW", "WinHttpConnect", "HttpSendRequestW", "socket", "connect"],
+    "strings": []
+  }
+]

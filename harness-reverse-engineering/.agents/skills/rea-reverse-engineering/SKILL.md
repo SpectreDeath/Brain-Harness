@@ -5,7 +5,7 @@ description: Dissect, route, and extract semantic signatures from native binarie
 
 # REA Reverse-Engineering Toolkit
 
-The **rea-reverse-engineering** skill provides a unified architectural gateway for software reverse engineering, binary layout inspection, decompiler orchestration, and semantic signature extraction across 13 artifact categories. It enforces strict 3-valued facet availability semantics and bridges observations directly into the Reconstruction Obligation Ledger and Knowledge Vault.
+The **rea-reverse-engineering** skill provides a unified architectural gateway for software reverse engineering, binary layout inspection, decompiler orchestration, and semantic signature extraction across 14 artifact categories. It enforces strict 3-valued facet availability semantics and bridges observations directly into the Reconstruction Obligation Ledger and Knowledge Vault.
 
 See [CARD.md](CARD.md) for the companion summary card, operational stages, and mandatory invariants checklist.
 Consult [references/routing-matrix.md](references/routing-matrix.md) for the deterministic artifact-type routing rules and [references/facet-semantics.md](references/facet-semantics.md) for the 3-valued availability and absence claimability gates.
@@ -17,10 +17,10 @@ Consult [references/routing-matrix.md](references/routing-matrix.md) for the det
 ### Activation Triggers
 - Reverse engineering or static inspection of native binaries (ELF, PE32, PE32+, Mach-O, DOS MZ/COM).
 - Dissecting managed .NET PE/CLI assemblies, Unity IL2CPP binaries, or CPython `.pyc` bytecode.
-- Inspecting Android APK containers, Dalvik DEX classes, or connected ADB devices.
-- Unpacking Electron ASAR archives or deobfuscating JavaScript bundles.
+- Inspecting Android APK containers, Dalvik DEX classes, HarmonyOS `.hap`/`.hsp`/`.app` packages, or connected ADB devices.
+- Unpacking Electron ASAR archives, ISO 9660 images, or deobfuscating JavaScript bundles.
 - Disassembling WebAssembly (`.wasm`) or Ethereum Virtual Machine (`.evm`) bytecode.
-- Carving embedded firmware images and filesystem partitions.
+- Carving embedded firmware images, UBI flash, UEFI NVRAM, and Android `super` partitions.
 - Extracting semantic signatures for endogenous Knowledge Vault learning.
 
 ### Negative Deflection (When NOT to Use)
@@ -36,7 +36,7 @@ Consult [references/routing-matrix.md](references/routing-matrix.md) for the det
 
 | Stage | Name | Key Activity | Completion Gate |
 |---|---|---|---|
-| **1** | **Detect & Route** | Inspect magic bytes and container headers; resolve target to one of 13 artifact categories. | Artifact identity resolved with SHA-256 digest and valid kind. |
+| **1** | **Detect & Route** | Inspect magic bytes and container headers; resolve target to one of 14 artifact categories. | Artifact identity resolved with SHA-256 digest and valid kind. |
 | **2** | **Dissect & Probe** | Dispatch inspection through specialized domain engines; enforce operational budgets and isolation. | Facets populated with explicit 3-valued availability status. |
 | **3** | **Extract Signatures** | Distill semantic signatures (selectors, channels, P/Invoke, imports/exports) into normalized records. | Signatures extracted with deterministic canonical digests. |
 | **4** | **Differential Audit** | If multiple providers are specified, execute differential comparison via [differential-facet-verifier](../differential-facet-verifier/SKILL.md). | DifferentialReport emitted with `rep:<sha256>` digest. |
@@ -80,11 +80,65 @@ harness rea diff target_binary --providers ghidra,hopper
 harness rea learn target_binary --dry-run
 ```
 
-Or execute via the co-located runner script:
+Or execute via the co-located runner scripts (standalone stdlib forensics + unified REA gateway):
 
 ```bash
-python scripts/rea_toolkit_engine.py inspect target_binary
+python scripts/rea_toolkit_engine.py inspect target_binary --sanitize-paths
+python scripts/re_triage.py triage target_or_dir --html triage_brief.html
+python scripts/re_triage.py entropy target_binary
+python scripts/re_triage.py strings target_binary
+python scripts/re_triage.py yara target_binary --rules rules.yar
+python scripts/re_triage.py sarif-export triage_out.json
+python scripts/re_triage.py kg-export triage_out.json
+python scripts/re_triage.py view triage_out.json --collection strings_iocs
+python scripts/re_triage.py bundle-pack triage_1.json triage_2.json -o bundle.json
+python scripts/re_triage.py bundle-inspect bundle.json --filter-kind wasm
+python scripts/binary_forensics.py inspect target_binary
+python scripts/binary_forensics.py wasm module.wasm
+python scripts/binary_forensics.py evm contract.hex
+python scripts/binary_forensics.py unwind target_binary
+python scripts/binary_forensics.py rich-header target_pe.exe
+python scripts/binary_forensics.py load-config target_pe.exe
+python scripts/binary_forensics.py initializers target_binary
+python scripts/binary_forensics.py core-dump target.core
+python scripts/binary_forensics.py driver-info target_driver
+python scripts/binary_forensics.py match-functions build1 build2
+python scripts/binary_forensics.py sbom target_binary --format cyclonedx
+python scripts/package_release_audit.py inspect target_package
+python scripts/package_release_audit.py diff-dirs release_v1 release_v2
+python scripts/package_release_audit.py audit-exposure release_dir
+python scripts/firmware_forensics.py image firmware.bin
+python scripts/firmware_forensics.py carve flash.bin
+python scripts/firmware_forensics.py boot boot.img
+python scripts/firmware_forensics.py fit image.itb
+python scripts/firmware_forensics.py ubi flash.ubi
+python scripts/firmware_forensics.py nvram vars.fd
+python scripts/firmware_forensics.py gpu-shader shader.spv
+python scripts/firmware_forensics.py vectors firmware.bin --arch armv7e-m --base-address 0x08000000 --svd chip.svd
+python scripts/firmware_forensics.py dtb board.dtb
+python scripts/firmware_forensics.py image4 kernel.img4
+python scripts/data_debug_forensics.py dwarf target_elf
+python scripts/data_debug_forensics.py beam module.beam
+python scripts/data_debug_forensics.py sqlite app.db
+python scripts/data_debug_forensics.py ips crash.ips
+python scripts/data_debug_forensics.py api-diff openapi.json traffic.har
+python scripts/data_debug_forensics.py capture trace.saz
+python scripts/data_debug_forensics.py asset texture.dds
+python scripts/data_debug_forensics.py evtx Security.evtx
+python scripts/data_debug_forensics.py pcap capture.pcapng
+python scripts/data_debug_forensics.py ntfs mft.bin
+python scripts/data_debug_forensics.py audit-log audit.log
+python scripts/bundle_model_audit.py model model.gguf
+python scripts/bundle_model_audit.py pickle-audit checkpoint.pt
+python scripts/bundle_model_audit.py electron-fuses electron_app
+python scripts/bundle_model_audit.py standalone bundled_app
+python scripts/bundle_model_audit.py godot-pck game.pck
+python scripts/deobf_capa_audit.py capabilities target_binary
+python scripts/deobf_capa_audit.py deobf sample.bin --chain base64,xor --key-hex 5a
+python scripts/deobf_capa_audit.py struct-diff left_sample right_sample --html diff.html
 ```
+
+Structured refusals follow REA v7.0 `TargetFailure` (`failure_kind` in 10 kinds, `retry_class` only) and `BudgetExceededError` (`parameter`, `effective_value`, optional `required_value`).
 
 ---
 
@@ -105,4 +159,6 @@ python scripts/rea_toolkit_engine.py inspect target_binary
 - Facet Availability Semantics: [references/facet-semantics.md](references/facet-semantics.md)
 - Multi-Provider Comparison: [differential-facet-verifier](../differential-facet-verifier/SKILL.md)
 - Evidence & Obligation Ledger: [reconstruction-obligation-ledger](../reconstruction-obligation-ledger/SKILL.md)
+- CLI Flags & Output Schemas: [CLI Reference](../../../docs/CLI_REFERENCE.md)
+- Core Architecture & Safety Invariants: [Architecture](../../../docs/ARCHITECTURE.md)
 

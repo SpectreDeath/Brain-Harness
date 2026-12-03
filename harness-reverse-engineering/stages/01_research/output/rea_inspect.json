@@ -1,186 +1,103 @@
 {
-  "inspect": {
-    "artifact": {
-      "path": "d:\\GitHub\\projects\\Brain Harness\\src\\harness\\services\\dock\\__pycache__\\safety.cpython-313.pyc",
-      "sha256": "5fda69c50849e3b4ab14de530f29ad0910f087ee3c81a1df4dc789b28642226c",
-      "size_bytes": 6362,
-      "detected_kind": "cpython_pyc",
-      "mime_type": "application/x-python-code",
-      "magic_summary": "CPython Compiled Bytecode (.pyc)",
-      "polyglot_warnings": []
+  "artifact": {
+    "path": "fixtures/sample_minimal.wasm",
+    "sha256": "b2ddf5d1ff07621d423ae59d5096dd8c3cc694e9d45839ac93045b3f5b8ac394",
+    "size_bytes": 36,
+    "detected_kind": "wasm",
+    "mime_type": "application/wasm",
+    "magic_summary": "WebAssembly Binary Module",
+    "polyglot_warnings": []
+  },
+  "facets": {
+    "wasm_sections": {
+      "name": "wasm_sections",
+      "state": "available",
+      "availability": {
+        "available": true,
+        "reason": null
+      },
+      "coverage": {
+        "scope": "root",
+        "status": "complete",
+        "truncated": false,
+        "omitted_count": 0,
+        "absence_claimable": true
+      },
+      "data": {
+        "sections": [
+          {
+            "id": 1,
+            "name": "type",
+            "size": 5
+          },
+          {
+            "id": 3,
+            "name": "function",
+            "size": 2
+          },
+          {
+            "id": 7,
+            "name": "export",
+            "size": 7
+          },
+          {
+            "id": 10,
+            "name": "code",
+            "size": 6
+          }
+        ]
+      },
+      "error": null
     },
-    "facets": {
-      "pyc_code": {
-        "name": "pyc_code",
-        "state": "available",
-        "availability": {
-          "available": true,
-          "reason": null
-        },
-        "coverage": {
-          "scope": "root",
-          "status": "complete",
-          "truncated": false,
-          "omitted_count": 0,
-          "absence_claimable": true
-        },
-        "data": {
-          "cpython_version": "3.13",
-          "code_name": "<module>",
-          "argcount": null,
-          "opcodes_count": 76
-        },
-        "error": null
-      }
-    },
-    "signatures": [
-      {
-        "kind": "pyc_code_object",
-        "name": "<module>",
-        "details": {
-          "cpython_version": "3.13",
-          "instruction_count": 76
-        },
-        "signature_hash": "b740128abec8825efb4c32a513d25cf06953a4b9fabc40ae2c2ae72c90a661fd"
+    "wasm_exports": {
+      "name": "wasm_exports",
+      "state": "available",
+      "availability": {
+        "available": true,
+        "reason": null
       },
-      {
-        "kind": "pyc_import",
-        "name": "__future__",
-        "details": {
-          "opcode": "IMPORT_NAME"
-        },
-        "signature_hash": "4611fc2f39c2ee8c7e4082f3df5d13e118eecb6cb6e9f8d4c0e453cdd3889d38"
+      "coverage": {
+        "scope": "container-entries",
+        "status": "complete",
+        "truncated": false,
+        "omitted_count": 0,
+        "absence_claimable": true
       },
-      {
-        "kind": "pyc_import",
-        "name": "annotations",
-        "details": {
-          "opcode": "IMPORT_FROM"
-        },
-        "signature_hash": "9c31626d1e852186ff90822d4cb2be31845ee92ebaf57720513c2ca7cdddf5d9"
-      },
-      {
-        "kind": "pyc_import",
-        "name": "os",
-        "details": {
-          "opcode": "IMPORT_NAME"
-        },
-        "signature_hash": "9dd3b7de9f7dd1d7e6bb2628b0afe5ec96399fd5407d4546edb93d577a599d6c"
-      },
-      {
-        "kind": "pyc_import",
-        "name": "re",
-        "details": {
-          "opcode": "IMPORT_NAME"
-        },
-        "signature_hash": "cce709d7b7ab8da686728331a48255b7f92fa74f349bdbaa6700436e092f9229"
-      },
-      {
-        "kind": "pyc_import",
-        "name": "sys",
-        "details": {
-          "opcode": "IMPORT_NAME"
-        },
-        "signature_hash": "1331be63094cb0ffecbac8369156c95a0cd2eca91d0611dafc95f1a6d682ff1f"
-      },
-      {
-        "kind": "pyc_import",
-        "name": "pathlib",
-        "details": {
-          "opcode": "IMPORT_NAME"
-        },
-        "signature_hash": "951ae8458ab88677b07d0bba262f5ec5b0d86adb81202afb7d9c92e8f0032089"
-      },
-      {
-        "kind": "pyc_import",
-        "name": "Path",
-        "details": {
-          "opcode": "IMPORT_FROM"
-        },
-        "signature_hash": "6a5a88fbbe329634c4b237e48891fcd4eacc45aa17de8180197a38995a927ebd"
-      }
-    ],
-    "provider": {
-      "plugin": "plugin.rea_managed_runtime",
-      "tool": "rea_inspect_python_pyc",
-      "binary_name": "",
-      "binary_path": "",
-      "binary_version": "",
-      "execution_mode": "in_process"
-    },
-    "evidence_id": "ev:092c8eaecc0ed5e300bba637b55cc7a66bf7240893566a09585bbfe3fcf3593d",
-    "budgets_applied": {
-      "max_symbols": 50,
-      "max_records": 100,
-      "max_bytes": 10485760,
-      "timeout_seconds": 60.0
+      "data": [
+        {
+          "name": "add",
+          "kind": "func",
+          "index": "0"
+        }
+      ],
+      "error": null
     }
   },
   "signatures": [
     {
-      "kind": "pyc_code_object",
-      "name": "<module>",
+      "kind": "wasm_export",
+      "name": "add",
       "details": {
-        "cpython_version": "3.13",
-        "instruction_count": 76
+        "name": "add",
+        "kind": "func",
+        "index": "0"
       },
-      "signature_hash": "b740128abec8825efb4c32a513d25cf06953a4b9fabc40ae2c2ae72c90a661fd"
-    },
-    {
-      "kind": "pyc_import",
-      "name": "__future__",
-      "details": {
-        "opcode": "IMPORT_NAME"
-      },
-      "signature_hash": "4611fc2f39c2ee8c7e4082f3df5d13e118eecb6cb6e9f8d4c0e453cdd3889d38"
-    },
-    {
-      "kind": "pyc_import",
-      "name": "annotations",
-      "details": {
-        "opcode": "IMPORT_FROM"
-      },
-      "signature_hash": "9c31626d1e852186ff90822d4cb2be31845ee92ebaf57720513c2ca7cdddf5d9"
-    },
-    {
-      "kind": "pyc_import",
-      "name": "os",
-      "details": {
-        "opcode": "IMPORT_NAME"
-      },
-      "signature_hash": "9dd3b7de9f7dd1d7e6bb2628b0afe5ec96399fd5407d4546edb93d577a599d6c"
-    },
-    {
-      "kind": "pyc_import",
-      "name": "re",
-      "details": {
-        "opcode": "IMPORT_NAME"
-      },
-      "signature_hash": "cce709d7b7ab8da686728331a48255b7f92fa74f349bdbaa6700436e092f9229"
-    },
-    {
-      "kind": "pyc_import",
-      "name": "sys",
-      "details": {
-        "opcode": "IMPORT_NAME"
-      },
-      "signature_hash": "1331be63094cb0ffecbac8369156c95a0cd2eca91d0611dafc95f1a6d682ff1f"
-    },
-    {
-      "kind": "pyc_import",
-      "name": "pathlib",
-      "details": {
-        "opcode": "IMPORT_NAME"
-      },
-      "signature_hash": "951ae8458ab88677b07d0bba262f5ec5b0d86adb81202afb7d9c92e8f0032089"
-    },
-    {
-      "kind": "pyc_import",
-      "name": "Path",
-      "details": {
-        "opcode": "IMPORT_FROM"
-      },
-      "signature_hash": "6a5a88fbbe329634c4b237e48891fcd4eacc45aa17de8180197a38995a927ebd"
+      "signature_hash": "ba0c729adc1299df00455bfb3b5ccf16f06550ccfdea1be42812b124df867c98"
     }
-  ]
+  ],
+  "provider": {
+    "plugin": "plugin.rea_native",
+    "tool": "rea_native_wasm_inspect",
+    "binary_name": "",
+    "binary_path": "",
+    "binary_version": "",
+    "execution_mode": "in_process"
+  },
+  "evidence_id": "ev:53ff2f4fd90d8eb0d355774c7d56cddc495481d0d75075c461706736c462d098",
+  "budgets_applied": {
+    "max_symbols": 50,
+    "max_records": 100,
+    "max_bytes": 10485760,
+    "timeout_seconds": 60.0
+  }
 }

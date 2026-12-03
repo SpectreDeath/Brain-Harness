@@ -1,0 +1,32 @@
+{
+  "id": "ev:ghidra-wasm-add",
+  "provider": "ghidra",
+  "subject_format": "wasm",
+  "coverage": {
+    "scope": "dossier",
+    "status": "complete",
+    "truncated": false,
+    "omitted_count": 0
+  },
+  "facet_availability": {
+    "identity": { "available": true },
+    "assembly": { "available": true },
+    "pseudocode": { "available": true },
+    "calls": { "available": true },
+    "cfg": {
+      "available": false,
+      "reason": "CFG export disabled in headless batch run"
+    }
+  },
+  "identity": {
+    "name": "add",
+    "export_index": 0,
+    "artifact": "sample_minimal.wasm"
+  },
+  "assembly": [
+    "i32.const 42",
+    "end"
+  ],
+  "pseudocode": "int32_t add(void) { return 42; }",
+  "calls": []
+}

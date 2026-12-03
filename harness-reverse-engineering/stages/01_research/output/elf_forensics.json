@@ -1,0 +1,206 @@
+{
+  "schema": "re_core.envelope/1",
+  "artifact": {
+    "path": "fixtures/sample_minimal.elf",
+    "sha256": "80e4caf30362ae707b312734faf8ea172abd72eab7a8b291eb883e910f0bd06f",
+    "size_bytes": 960,
+    "detected_kind": "elf",
+    "mime_type": "application/x-executable",
+    "magic_summary": "ELF Binary",
+    "polyglot_warnings": []
+  },
+  "facets": {
+    "elf_dynamic": {
+      "name": "elf_dynamic",
+      "state": "available",
+      "availability": {
+        "available": true,
+        "reason": null
+      },
+      "coverage": {
+        "scope": "root",
+        "status": "complete",
+        "truncated": false,
+        "omitted_count": 0,
+        "absence_claimable": true
+      },
+      "data": {
+        "needed": [
+          "libc.so.6",
+          "libz.so.1"
+        ],
+        "soname": "libdemo.so.1",
+        "rpath": [],
+        "runpath": [
+          "/opt/lib"
+        ],
+        "interp": "/lib64/ld-linux-x86-64.so.2",
+        "flags": 0,
+        "flags_1": 134217729,
+        "bind_now": true,
+        "dynamic_entries": 8
+      },
+      "error": null
+    },
+    "elf_notes": {
+      "name": "elf_notes",
+      "state": "available",
+      "availability": {
+        "available": true,
+        "reason": null
+      },
+      "coverage": {
+        "scope": "root",
+        "status": "complete",
+        "truncated": false,
+        "omitted_count": 0,
+        "absence_claimable": true
+      },
+      "data": {
+        "notes": [
+          {
+            "name": "GNU",
+            "type": 3,
+            "descsz": 8,
+            "source": "PT_NOTE"
+          },
+          {
+            "name": "GNU",
+            "type": 5,
+            "descsz": 16,
+            "source": "PT_NOTE"
+          }
+        ],
+        "build_id": "deadbeefcafebabe",
+        "abi_tag": null,
+        "android": null,
+        "gnu_properties": {
+          "x86_feature_1_and": 3,
+          "aarch64_feature_1_and": null,
+          "raw": {
+            "0xc0000002": "03000000"
+          }
+        }
+      },
+      "error": null
+    },
+    "hardening": {
+      "name": "hardening",
+      "state": "available",
+      "availability": {
+        "available": true,
+        "reason": null
+      },
+      "coverage": {
+        "scope": "root",
+        "status": "complete",
+        "truncated": false,
+        "omitted_count": 0,
+        "absence_claimable": true
+      },
+      "data": {
+        "format": "elf",
+        "class": 64,
+        "endianness": "little",
+        "e_type": "ET_DYN",
+        "machine": "x86_64",
+        "entry": 1048832,
+        "program_headers": 6,
+        "section_headers": 3,
+        "pie": true,
+        "pie_kind": "executable",
+        "nx": true,
+        "relro": "full",
+        "bind_now": true,
+        "stack_canary": true,
+        "gnu_property_note_present": true,
+        "cet_ibt": true,
+        "cet_shstk": true,
+        "bti": null,
+        "pac": null,
+        "not_applicable": [
+          "bti",
+          "pac"
+        ],
+        "unknown_fields": {},
+        "limitations": [
+          "stack_canary is a symbol-string heuristic (__stack_chk_fail/__stack_chk_guard), not proof about every function"
+        ]
+      },
+      "error": null
+    },
+    "kernel_module": {
+      "name": "kernel_module",
+      "state": "unknown",
+      "availability": {
+        "available": false,
+        "reason": "Linux kernel modules are ET_REL objects; this ELF is not relocatable"
+      },
+      "coverage": {
+        "scope": "root",
+        "status": "unknown",
+        "truncated": false,
+        "omitted_count": 0,
+        "absence_claimable": false
+      },
+      "data": null,
+      "error": null
+    },
+    "sbom": {
+      "name": "sbom",
+      "state": "absent",
+      "availability": {
+        "available": true,
+        "reason": null
+      },
+      "coverage": {
+        "scope": "root",
+        "status": "complete",
+        "truncated": false,
+        "omitted_count": 0,
+        "absence_claimable": true
+      },
+      "data": {
+        "ecosystems": [],
+        "go": null,
+        "cargo": null
+      },
+      "error": null
+    }
+  },
+  "signatures": [
+    {
+      "kind": "elf_needed",
+      "name": "libc.so.6",
+      "details": {},
+      "signature_hash": "9375308528880ec432e3dbae6601693f51a90bc0c364e692b894837ead0a6e01"
+    },
+    {
+      "kind": "elf_needed",
+      "name": "libz.so.1",
+      "details": {},
+      "signature_hash": "e1119ec53f15faaf7dcca852d5cb71bab8f840484d58b8b35c0c22b80c8ab07f"
+    },
+    {
+      "kind": "elf_build_id",
+      "name": "deadbeefcafebabe",
+      "details": {},
+      "signature_hash": "19d4d0585bd6779f73b2e2e8cb9e08c50fa8be497be407f51ed175392508cf83"
+    }
+  ],
+  "provider": {
+    "plugin": "re_core.binary_forensics",
+    "tool": "binary_forensics",
+    "binary_name": "",
+    "binary_path": "",
+    "binary_version": "",
+    "execution_mode": "in_process"
+  },
+  "evidence_id": "ev:ceb7a66cf2bf62af0d9dbb4a6becbea2c904e7bdd8dacb57974eea628f3764d6",
+  "budgets_applied": {
+    "max_bytes": 67108864,
+    "max_records": 10000,
+    "max_members": 10000,
+    "max_member_bytes": 16777216
+  }
+}

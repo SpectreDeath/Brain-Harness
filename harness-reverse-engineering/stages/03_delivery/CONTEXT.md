@@ -1,22 +1,24 @@
 # 03_delivery Contract — `harness-reverse-engineering`
 
-One job: Delivery & Gate Verification for `reverse_engineering`.
+One job: Epistemic Isnad provenance verification and ICM delivery gate audit.
 
 ## Scope
-Verify stage outputs, run dock gates, and deliver final reverse_engineering verdict.
-Allowed skills: `icm-workspace-architect`, `rea-reverse-engineering`, `reconstruction-obligation-ledger`, `differential-facet-verifier`, `epistemic-isnad-audit`, `crafting-skills`.
+Ground Stage 01 and Stage 02 claims with verified file/SHA-256 lineage and run dock/ICM gates.
+Allowed skills: `epistemic-isnad-audit`, `icm-workspace-architect`.
 
 ## Inputs
 - Domain voice & boundaries: `../../_shared/voice.md`
-- Upstream stage output: `../02_draft/output/output.md`
+- Stage 02 outputs: `../02_draft/output/output.md`, `../02_draft/output/rol_ledger.json`, `../02_draft/output/differential_report.json`, `../02_draft/output/release_diff.json`
 
 ## Process
-1. Read `../../_shared/voice.md` and verify all stage inputs exist.
-2. Run the bundled `.agents/skills/*/scripts/` tools appropriate to stage 3.
-3. Record reproducible artifact details (no machine-local user paths) in `output/output.md`.
+1. Read `../../_shared/voice.md` and verify Stage 02 outputs exist.
+2. Verify `output/isnad_proof.json` via `python ../../.agents/skills/epistemic-isnad-audit/scripts/isnad_audit.py verify output/isnad_proof.json --root ../.. --strict --json-output`.
+3. Record final delivery certificate summary in `output/output.md`.
+4. Run `harness dock run harness-reverse-engineering audit-docs`, `icm-audit`, `icm-links`, `icm-verdicts`, and `test`.
 
 ## Outputs
-- `output/output.md` — structured findings and deterministic metrics.
+- `output/isnad_proof.json` — verified Isnad lineage payload.
+- `output/output.md` — final delivery summary and gate receipts.
 
 ## Check
-Verify `output/output.md` is non-empty and passes domain checks; write `check.md` starting with `pass: <reason>` or `fail: <reason>`.
+Verify `isnad_audit.py verify --strict` and ICM/dock gates pass; write `check.md` starting with `pass: <reason>` or `fail: <reason>`.

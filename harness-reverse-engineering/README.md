@@ -6,8 +6,8 @@ Passively dissect native binaries, managed assemblies, APKs, JS/WASM/EVM bundles
 
 ## Use Cases
 
-- **Use Case 1:** Dissect binaries, bytecode, or bundles passively via harness rea inspect and extract deterministic semantic signatures.
-- **Use Case 2:** Ingest multi-provider dissection dossiers into ROL with strict 3-valued facet availability, differential comparison, and ReconstructionProof verification.
+- **Use Case 1:** Passively dissect native/managed binaries (unwind ranges, Rich/LoadConfig, core dumps, drivers), packages, firmware/boot/GPU containers (DTB/DTBO, vector tables, Image4, UEFI `_FVH`, UF2, iHex/SREC, SquashFS carving, Android boot/vbmeta/sparse, uImage/FIT, SPIR-V/DXIL), debug/crash/log/asset artifacts (DWARF, BEAM, SQLite RO, `.ips`, API-HAR diff, EVTX, PCAP/JA3, NTFS `$MFT`), AI models & standalone bundles (GGUF, safetensors, pickle AST, Electron fuses, `.NET`/Node SEA/Deno/Bun/Godot/IL2CPP), plus CAPA-lite/XOR deobf/recursive structural diff via `re_triage.py`, `binary_forensics.py`, `package_release_audit.py`, `firmware_forensics.py`, `data_debug_forensics.py`, `bundle_model_audit.py`, and `deobf_capa_audit.py`.
+- **Use Case 2:** Ingest multi-provider dissection dossiers and `rea-directory-tree` v1 release diffs into ROL v2 with strict 3-valued facet availability, `--check-owners` applicability, and `ReconstructionProof` verification.
 
 ## Out of Scope
 
@@ -40,7 +40,7 @@ harness icm links .
 
 Without an activated venv, standalone doc verification also runs directly via `python _tools/audit_docs.py`.
 
-Deep references: [CONTEXT.md](CONTEXT.md), [Worked Use Cases](docs/USE_CASES.md), [Graph Provenance](docs/PROVENANCE.md), [Operations Runbook](docs/RUNBOOK.md).
+Deep references: [CONTEXT.md](CONTEXT.md), [CLI Reference](docs/CLI_REFERENCE.md), [Architecture & Invariants](docs/ARCHITECTURE.md), [Worked Use Cases](docs/USE_CASES.md), [Graph Provenance](docs/PROVENANCE.md), [Operations Runbook](docs/RUNBOOK.md).
 
 ## Skills
 
@@ -55,11 +55,13 @@ Deep references: [CONTEXT.md](CONTEXT.md), [Worked Use Cases](docs/USE_CASES.md)
 
 ## Seeded Knowledge Items
 
-| KI ID | Title | Domain | Isnad |
-|---|---|---|---|
-| `ki-rea-reconstruction-obligations` | Reconstruction Obligation Ledgers & Canonical Evidence Records | `security_and_forensics/reverse_engineering` | `VERIFIED` |
-| `ki-rea-facet-availability-semantics` | Differential Facet Availability Semantics & Multi-Provider Comparison | `security_and_forensics/reverse_engineering` | `VERIFIED` |
-| `ki_20261023_rea_04` | Static Native Boundary Mapping for Managed CLI/PE Runtimes | `security_and_forensics` | `VERIFIED` |
-| `ki_solla_contract_first_medallion_lakehouse` | Open Data Contracts and Contract-First Medallion Lakehouse Engineering | `data_engineering` | `VERIFIED` |
-| `ki_self_20260924_02` | Dual-Silo CLI Consolidation, Slotted Domain Engine Architecture, and IoC Service Elevation (discovery-index-scout) | `data_engineering` | `VERIFIED` |
-| `ki_20261023_rea_03` | Bounded Worker Control Framing and NUL-Delimited IPC Streams | `infrastructure_and_runtime` | `VERIFIED` |
+Core reverse-engineering and bounded-IPC items are seeded alongside cross-cluster graph bridge items from `cluster_09_mantis_security_review` (see [PROVENANCE.md](docs/PROVENANCE.md)):
+
+| KI ID | Title | Domain | Role | Isnad |
+|---|---|---|---|---|
+| `ki-rea-reconstruction-obligations` | Reconstruction Obligation Ledgers & Canonical Evidence Records | `security_and_forensics/reverse_engineering` | Core Domain KI | `VERIFIED` |
+| `ki-rea-facet-availability-semantics` | Differential Facet Availability Semantics & Multi-Provider Comparison | `security_and_forensics/reverse_engineering` | Core Domain KI | `VERIFIED` |
+| `ki_20261023_rea_04` | Static Native Boundary Mapping for Managed CLI/PE Runtimes | `security_and_forensics` | Core Domain KI | `VERIFIED` |
+| `ki_20261023_rea_03` | Bounded Worker Control Framing and NUL-Delimited IPC Streams | `infrastructure_and_runtime` | Core IPC KI | `VERIFIED` |
+| `ki_solla_contract_first_medallion_lakehouse` | Open Data Contracts and Contract-First Medallion Lakehouse Engineering | `data_engineering` | Graph Bridge | `VERIFIED` |
+| `ki_self_20260924_02` | Dual-Silo CLI Consolidation, Slotted Domain Engine Architecture, and IoC Service Elevation (discovery-index-scout) | `data_engineering` | Graph Bridge | `VERIFIED` |
