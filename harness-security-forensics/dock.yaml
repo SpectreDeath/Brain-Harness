@@ -61,3 +61,10 @@ entrypoints:
     steps:
     - command: python -m pytest -q tests
       workdir: .
+  triage-fixtures:
+    description: Run passive end-to-end Security Forensics pipeline against synthetic fixtures.
+    write_path: false
+    steps:
+    - command: python .agents/skills/mantis-security-review/scripts/sec_cli.py run-pipeline fixtures/sec_manifest.json --detail summary
+      workdir: .
+      expected_output: SEC-DEMO-001

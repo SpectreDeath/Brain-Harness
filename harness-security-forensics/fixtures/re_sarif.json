@@ -1,0 +1,52 @@
+{
+  "$schema": "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/master/Schemata/sarif-schema-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "harness-reverse-engineering",
+          "version": "7.0-wave4",
+          "rules": [
+            {
+              "id": "CAP-NET-01",
+              "shortDescription": {"text": "Dynamic DNS/HTTP beacon capability detected in binary"}
+            },
+            {
+              "id": "PICKLE-001",
+              "shortDescription": {"text": "Unsafe pickle REDUCE opcode detected"}
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "CAP-NET-01",
+          "level": "warning",
+          "message": {"text": "Binary imports WinHTTP and references hardcoded beacon endpoint."},
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {"uri": "samples/agent_stub.bin"},
+                "region": {"startLine": 1}
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "PICKLE-001",
+          "level": "error",
+          "message": {"text": "Model artifact contains GLOBAL posix.system + REDUCE opcode."},
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {"uri": "samples/model.pkl"},
+                "region": {"startLine": 1}
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

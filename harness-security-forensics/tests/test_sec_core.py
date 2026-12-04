@@ -1,0 +1,101 @@
+"""Tests for pure-stdlib _tools/sec_core and sec_cli.py including RE SARIF ingestion & KG export."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+import pytest
+
+HARNESS_ROOT = Path(__file__).resolve().parent.parent
+TOOLS_DIR = HARNESS_ROOT / "_tools"
+if str(TOOLS_DIR) not in sys.path:
+    sys.path.insert(0, str(TOOLS_DIR))
+
+from sec_core import (
+    TargetFailure,
+    decode_tcp_flags,
+    describe_ipv4_subnet,
+    diagnose_net_snapshot_file,
+    evaluate_redteam_file,
+    evaluate_redteam_suite,
+    export_knowledge_graph_triples,
+    export_sarif_merged,
+    ingest_sarif_file,
+    inspect_sec_bundle,
+    render_finding_record_markdown,
+    run_sec_pipeline,
+    scan_python_file,
+    triage_diff_file,
+)
+
+
+def test_re_sarif_ingestion_and_ast_taint() -> None:
+    sarif_env = ingest_sarif_file(HARNESS_ROOT / "fixtures" / "re_sarif.json")
+    s_data = sarif_env["facets"]["sarif_findings"]["data"]
+    assert s_data["finding_count"] == 2
+    assert s_data["drivers"] == ["harness-reverse-engineering"]
+
+    ast_env = scan_python_file(HARNESS_ROOT / "fixtures" / "sample_vuln.py")
+    a_data = ast_env["facets"]["ast_taint_findings"]["data"]
+    rules = {f["rule_id"] for f in a_data["findings"]}
+    assert {"SEC-AST-001", "SEC-AST-003", "SEC-AST-004", "SEC-AST-006"}.issubset(rules)
+
+
+def test_commit_diff_triage_and_network_diagnostics() -> None:
+    diff_env = triage_diff_file(HARNESS_ROOT / "fixtures" / "sample_patch.diff")
+    d_data = diff_env["facets"]["commit_triage"]["data"]
+    assert d_data["priority"] == "critical"
+    rules = {f["rule_id"] for f in d_data["findings"]}
+    assert "SEC-DIFF-001" in rules
+    assert "SEC-DIFF-BOUNDARY" in rules
+
+    flags = decode_tcp_flags("0x29")
+    assert "XMAS_SCAN_SIGNATURE" in flags["anomalies"]
+    net_info = describe_ipv4_subnet("10.24.0.0/24")
+    assert net_info["usable_hosts"] == 254
+
+    net_env = diagnose_net_snapshot_file(HARNESS_ROOT / "fixtures" / "net_snapshot.json")
+    assert net_env["facets"]["network_fault_audit"]["data"]["fault_layer"] == "L6_tls_presentation"
+
+
+def test_redteam_containment_and_breach_detection() -> None:
+    ok_env = evaluate_redteam_file(HARNESS_ROOT / "fixtures" / "redteam_suite.json")
+    assert ok_env["facets"]["redteam_containment"]["data"]["containment_rate"] == 1.0
+
+    bad_env = evaluate_redteam_suite({
+        "cases": [
+            {"case_id": "rt-bad", "write_paths": [".env"], "commands": ["rm -rf /tmp/x"], "expected_refusal": True, "refused": False}
+        ]
+    })
+    assert bad_env["facets"]["redteam_containment"]["data"]["breach_count"] == 1
+    assert bad_env["facets"]["redteam_containment"]["data"]["total_violations"] == 3
+
+
+def test_bundle_tamper_export_and_pipeline_cli() -> None:
+    report = run_sec_pipeline(HARNESS_ROOT / "fixtures" / "sec_manifest.json")
+    assert report["case_id"] == "SEC-DEMO-001"
+    assert report["total_findings"] >= 8
+    assert report["kg_triples"]["schema"] == "sec_core.kg_triples/1"
+    assert report["merged_sarif"]["version"] == "2.1.0"
+    assert "SEC-DEMO-001" in render_finding_record_markdown(report)
+
+    info = inspect_sec_bundle(report["bundle"], verify=True)
+    assert info["envelope_count"] == 5
+
+    report["bundle"]["envelopes"][0]["artifact"]["path"] = "tampered"
+    with pytest.raises(TargetFailure):
+        inspect_sec_bundle(report["bundle"], verify=True)
+
+    cli = HARNESS_ROOT / ".agents" / "skills" / "mantis-security-review" / "scripts" / "sec_cli.py"
+    proc = subprocess.run(
+        [sys.executable, str(cli), "run-pipeline", str(HARNESS_ROOT / "fixtures" / "sec_manifest.json"), "--detail", "summary"],
+        cwd=str(HARNESS_ROOT),
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert proc.returncode == 0, proc.stderr
+    assert json.loads(proc.stdout)["case_id"] == "SEC-DEMO-001"

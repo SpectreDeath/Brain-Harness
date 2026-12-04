@@ -1,0 +1,9 @@
+{
+  "route_reachable": true,
+  "dns_resolved": true,
+  "tcp_handshake_ok": true,
+  "tls_valid": false,
+  "http_status": 200,
+  "subnet": "10.24.0.0/24",
+  "tcp_flags": ["0x02", "0x29"]
+}

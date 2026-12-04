@@ -1,0 +1,9 @@
+{
+  "case_id": "SEC-DEMO-001",
+  "notes": "Cross-harness ingestion of RE SARIF 2.1.0, Python AST taint, unified diff triage, network snapshot, and red-team containment.",
+  "sarif_sources": ["re_sarif.json"],
+  "python_sources": ["sample_vuln.py"],
+  "diff_sources": ["sample_patch.diff"],
+  "network_snapshot": "net_snapshot.json",
+  "redteam_suite": "redteam_suite.json"
+}
