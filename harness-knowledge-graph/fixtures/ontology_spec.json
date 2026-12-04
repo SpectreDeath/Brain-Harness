@@ -1,0 +1,40 @@
+{
+  "competency_questions": [
+    "Which artifacts reference shared network domains across OSINT and binary telemetry?",
+    "Which inferred pivots correlate multiple evidence records?"
+  ],
+  "classes": [
+    {
+      "name": "EvidenceNode",
+      "definition": "Root conceptual node representing an evidence-backed entity or artifact.",
+      "competency_questions": ["Which artifacts reference shared network domains across OSINT and binary telemetry?"]
+    },
+    {
+      "name": "Artifact",
+      "subClassOf": "EvidenceNode",
+      "definition": "Immutable captured file, binary, or document identified by cryptographic digest.",
+      "competency_questions": ["Which artifacts reference shared network domains across OSINT and binary telemetry?"]
+    },
+    {
+      "name": "NetworkIndicator",
+      "subClassOf": "EvidenceNode",
+      "definition": "Domain, hostname, URL, or handle observed inside captured telemetry.",
+      "competency_questions": ["Which artifacts reference shared network domains across OSINT and binary telemetry?"]
+    },
+    {
+      "name": "PivotHypothesis",
+      "subClassOf": "EvidenceNode",
+      "definition": "Analytical correlation node linking multiple evidence records via shared attributes.",
+      "competency_questions": ["Which inferred pivots correlate multiple evidence records?"]
+    }
+  ],
+  "relations": [
+    {"name": "mentions_domain", "domain": "Artifact", "range": "NetworkIndicator", "definition": "Artifact directly contains or cites the domain indicator."},
+    {"name": "observed_ct_hostname", "domain": "Artifact", "range": "NetworkIndicator", "definition": "Certificate transparency log records hostname for target."},
+    {"name": "correlates_evidence", "domain": "PivotHypothesis", "range": "EvidenceNode", "definition": "Inferred correlation edge linking pivot hypothesis to evidence."},
+    {"name": "mentions_handle", "domain": "Artifact", "range": "NetworkIndicator", "definition": "Artifact references an external platform account handle."},
+    {"name": "references_url", "domain": "Artifact", "range": "NetworkIndicator", "definition": "Artifact embeds or resolves an external HTTP/HTTPS URL."},
+    {"name": "exhibits_capability", "domain": "Artifact", "range": "EvidenceNode", "definition": "Static dissection observed structural capability signature."}
+  ],
+  "disjoint_classes": [["Artifact", "NetworkIndicator"]]
+}

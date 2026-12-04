@@ -1,0 +1,13 @@
+{
+  "case_id": "KG-DEMO-001",
+  "notes": "Cross-harness fusion of OSINT and reverse-engineering triples under Gruber criteria.",
+  "triple_sources": [
+    "osint_triples.json",
+    "re_triples.json"
+  ],
+  "ontology_spec": "ontology_spec.json",
+  "cypher_query": "sample_query.cypher",
+  "sql_cte": "sample_cte.sql",
+  "cte_root": "artifact:sha256_001",
+  "cte_max_depth": 6
+}

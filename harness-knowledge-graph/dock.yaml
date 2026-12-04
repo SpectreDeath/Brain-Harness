@@ -61,3 +61,10 @@ entrypoints:
     steps:
     - command: python -m pytest -q tests
       workdir: .
+  triage-fixtures:
+    description: Run passive end-to-end Knowledge Graph fusion pipeline against synthetic fixtures.
+    write_path: false
+    steps:
+    - command: python .agents/skills/knowledge-graph-pipeline/scripts/kg_cli.py run-pipeline fixtures/kg_manifest.json --detail summary
+      workdir: .
+      expected_output: KG-DEMO-001

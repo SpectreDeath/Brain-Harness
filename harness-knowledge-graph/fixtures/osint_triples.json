@@ -1,0 +1,35 @@
+{
+  "schema": "osint_core.kg_triples/1",
+  "subject": "osint:case-demo",
+  "triple_count": 4,
+  "triples": [
+    {
+      "subject": "artifact:sha256_001",
+      "predicate": "mentions_domain",
+      "object": "acme-maritime.example",
+      "provenance": "ev:osint_001",
+      "inferred": false
+    },
+    {
+      "subject": "artifact:sha256_001",
+      "predicate": "observed_ct_hostname",
+      "object": "portal.acme-maritime.example",
+      "provenance": "ev:osint_002",
+      "inferred": false
+    },
+    {
+      "subject": "pivot:domain:acme-maritime.example",
+      "predicate": "correlates_evidence",
+      "object": "ev:osint_001",
+      "provenance": "ev:osint_003",
+      "inferred": true
+    },
+    {
+      "subject": "artifact:sha256_001",
+      "predicate": "mentions_handle",
+      "object": "github:acme-ops",
+      "provenance": "ev:osint_001",
+      "inferred": false
+    }
+  ]
+}

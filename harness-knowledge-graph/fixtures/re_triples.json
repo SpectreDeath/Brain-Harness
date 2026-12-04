@@ -1,0 +1,25 @@
+{
+  "schema": "re_core.kg_triples/1",
+  "subject": "re:bundle-demo",
+  "triple_count": 3,
+  "triples": [
+    {
+      "subject": "artifact:sha256_002",
+      "predicate": "references_url",
+      "object": "https://portal.acme-maritime.example/api",
+      "provenance": "ev:re_001"
+    },
+    {
+      "subject": "artifact:sha256_002",
+      "predicate": "mentions_domain",
+      "object": "acme-maritime.example",
+      "provenance": "ev:re_001"
+    },
+    {
+      "subject": "artifact:sha256_002",
+      "predicate": "exhibits_capability",
+      "object": "cap.net.http_beacon",
+      "provenance": "ev:re_002"
+    }
+  ]
+}
