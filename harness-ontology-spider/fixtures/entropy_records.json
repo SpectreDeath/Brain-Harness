@@ -1,0 +1,9 @@
+{
+  "target_attribute": "isnad_tier",
+  "records": [
+    {"source_kind": "primary_registry", "has_digest": "yes", "isnad_tier": "verified"},
+    {"source_kind": "primary_registry", "has_digest": "yes", "isnad_tier": "verified"},
+    {"source_kind": "wire_syndicate", "has_digest": "no", "isnad_tier": "secondary"},
+    {"source_kind": "anon_paste", "has_digest": "no", "isnad_tier": "unverified"}
+  ]
+}

@@ -1,0 +1,5 @@
+% Sample .dialog knowledge base facts for formal reasoning
+triple('urn:entity:acme_corp', 'owns_domain', 'urn:domain:acme-maritime.example').
+triple('urn:domain:acme-maritime.example', 'resolves_to', 'urn:ip:198.51.100.42').
+triple('urn:ip:198.51.100.42', 'announced_by', 'urn:asn:64512').
+triple('urn:asn:64512', 'peered_with', 'urn:entity:acme_corp').

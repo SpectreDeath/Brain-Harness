@@ -1,0 +1,115 @@
+"""Tests for pure-stdlib _tools/ont_core and ont_cli.py including .dialog, Laya entropy, SHACL-AF & PROV-O."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+import pytest
+
+HARNESS_ROOT = Path(__file__).resolve().parent.parent
+TOOLS_DIR = HARNESS_ROOT / "_tools"
+if str(TOOLS_DIR) not in sys.path:
+    sys.path.insert(0, str(TOOLS_DIR))
+
+from ont_core import (
+    TargetFailure,
+    build_provo_named_graphs,
+    export_dialog_facts,
+    export_knowledge_graph_triples,
+    filter_triples_shacl_af,
+    inspect_ont_bundle,
+    load_facts_file,
+    normalize_bitemporal_facts,
+    rank_attribute_entropy,
+    render_system_map_markdown,
+    rerank_mmr,
+    rerank_rrf,
+    run_dialog_queries,
+    run_ont_pipeline,
+    score_laya_decision,
+)
+
+
+def test_dialog_cycle_safe_shortest_path_and_negation() -> None:
+    facts = load_facts_file(HARNESS_ROOT / "fixtures" / "vault_facts.dialog")
+    assert len(facts) == 4
+    assert "triple('urn:entity:acme_corp'" in export_dialog_facts(facts)
+
+    res = run_dialog_queries(
+        facts,
+        start_node="urn:entity:acme_corp",
+        target_node="urn:asn:64512",
+        required_predicate="owns_domain",
+        max_depth=6,
+    )
+    dlg = res["facets"]["dialog_reasoning"]["data"]
+    assert dlg["cycles_detected"] >= 1
+    assert len(dlg["shortest_path"]) == 3
+    assert "urn:asn:64512" in dlg["closed_world_negation"]["missing_entities"]
+
+
+def test_laya_entropy_and_decision_scoring() -> None:
+    rec_data = json.loads((HARNESS_ROOT / "fixtures" / "entropy_records.json").read_text(encoding="utf-8"))
+    ent = rank_attribute_entropy(rec_data["records"], target_attr="isnad_tier")
+    rankings = ent["facets"]["attribute_entropy"]["data"]["rankings"]
+    assert rankings[0]["attribute"] == "source_kind"
+    assert rankings[0]["information_gain_bits"] > 0.5
+
+    dec = score_laya_decision(["a", "b", "c"], [5.0, 1.0, 0.0], temperature=0.0)
+    d_data = dec["facets"]["laya_decision"]["data"]
+    assert d_data["temperature_clamped"] is True
+    assert d_data["selected_option"] == "a"
+    assert d_data["confidence"] > 0.9
+
+
+def test_shacl_provo_and_bitemporal_reranking() -> None:
+    facts = load_facts_file(HARNESS_ROOT / "fixtures" / "extra_triples.json")
+    shacl = filter_triples_shacl_af(facts, [{"effect": "deny", "prefix": "urn:internal:"}], open_mode=True)
+    s_data = shacl["facets"]["shacl_af_filter"]["data"]
+    assert s_data["allowed_count"] == 2
+    assert s_data["blocked_count"] == 1
+
+    provo = build_provo_named_graphs(facts, question_id="Q-TEST")
+    p_data = provo["facets"]["provo_named_graphs"]["data"]
+    assert p_data["observed_count"] == 1
+    assert p_data["inferred_count"] == 2
+
+    temp = normalize_bitemporal_facts(facts, reference_time="2026-12-04T00:00:00Z", contradicted_ids={"fact-0003"})
+    t_data = temp["facets"]["bitemporal_lifecycle"]["data"]
+    assert t_data["clamped_count"] == 1  # 2027-01-01 clamped to reference_time
+    assert t_data["invalidated_count"] == 1
+
+    rrf = rerank_rrf([["d1", "d2"], ["d2", "d3"]], top_k=2)
+    assert rrf[0]["id"] == "d2"
+    mmr = rerank_mmr({"d1": 0.9, "d2": 0.85, "d3": 0.8}, {"d1": {"a", "b"}, "d2": {"a", "b"}, "d3": {"x", "y"}}, mmr_lambda=0.5, top_k=2)
+    assert [m["id"] for m in mmr] == ["d1", "d3"]
+
+
+def test_bundle_tamper_kg_export_and_pipeline_cli() -> None:
+    report = run_ont_pipeline(HARNESS_ROOT / "fixtures" / "ont_manifest.json")
+    assert report["case_id"] == "ONT-DEMO-001"
+    assert report["shacl_summary"]["blocked_count"] == 1
+    assert report["kg_triples"]["schema"] == "ont_core.kg_triples/1"
+    assert report["kg_triples_count"] >= 5
+    assert "ONT-DEMO-001" in render_system_map_markdown(report)
+
+    info = inspect_ont_bundle(report["bundle"], verify=True)
+    assert info["envelope_count"] == 6
+
+    report["bundle"]["envelopes"][0]["artifact"]["path"] = "tampered"
+    with pytest.raises(TargetFailure):
+        inspect_ont_bundle(report["bundle"], verify=True)
+
+    cli = HARNESS_ROOT / ".agents" / "skills" / "ontology-spider" / "scripts" / "ont_cli.py"
+    proc = subprocess.run(
+        [sys.executable, str(cli), "run-pipeline", str(HARNESS_ROOT / "fixtures" / "ont_manifest.json"), "--detail", "summary"],
+        cwd=str(HARNESS_ROOT),
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert proc.returncode == 0, proc.stderr
+    assert json.loads(proc.stdout)["case_id"] == "ONT-DEMO-001"

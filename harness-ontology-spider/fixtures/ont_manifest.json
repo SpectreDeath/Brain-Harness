@@ -1,0 +1,25 @@
+{
+  "case_id": "ONT-DEMO-001",
+  "notes": "Formal .dialog cycle-safe traversal, Laya entropy ranking, SHACL-AF filtering, PROV-O dual graphs, and bi-temporal checks.",
+  "fact_sources": [
+    "vault_facts.dialog",
+    "extra_triples.json"
+  ],
+  "dialog_start": "urn:entity:acme_corp",
+  "dialog_target": "urn:asn:64512",
+  "required_predicate": "has_isnad",
+  "max_depth": 6,
+  "entropy_records": "entropy_records.json",
+  "laya_decision": {
+    "question_type": "reasoning_mode",
+    "options": ["dialog_bfs", "shacl_strict", "provo_audit"],
+    "logits": [2.4, 0.8, 0.3],
+    "temperature": 1.0
+  },
+  "shacl_policies": [
+    {"effect": "deny", "prefix": "urn:internal:"}
+  ],
+  "shacl_open_mode": true,
+  "reference_time": "2026-12-04T00:00:00Z",
+  "as_of": "2026-12-04T00:00:00Z"
+}

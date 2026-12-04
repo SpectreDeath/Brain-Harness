@@ -1,0 +1,30 @@
+{
+  "schema": "kg_core.kg_triples/1",
+  "subject": "ont:demo-input",
+  "triples": [
+    {
+      "subject": "urn:entity:acme_corp",
+      "predicate": "has_isnad",
+      "object": "VERIFIED",
+      "provenance": "ev:vault_001",
+      "inferred": false,
+      "valid_at": "2026-01-10T00:00:00Z"
+    },
+    {
+      "subject": "urn:internal:draft_node",
+      "predicate": "correlates_evidence",
+      "object": "urn:entity:acme_corp",
+      "provenance": "ev:vault_002",
+      "inferred": true,
+      "valid_at": "2027-01-01T00:00:00Z"
+    },
+    {
+      "subject": "urn:entity:acme_corp",
+      "predicate": "correlates_evidence",
+      "object": "urn:asn:64512",
+      "provenance": "ev:vault_003",
+      "inferred": true,
+      "valid_at": "2026-06-01T00:00:00Z"
+    }
+  ]
+}

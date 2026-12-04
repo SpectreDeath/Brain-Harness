@@ -1,0 +1,19 @@
+# CLI Reference: `harness-ontology-spider`
+
+Links: [README](../README.md) | [Architecture](ARCHITECTURE.md) | [Worked Use Cases](USE_CASES.md) | [Operations Runbook](RUNBOOK.md)
+
+Entrypoint script: `.agents/skills/ontology-spider/scripts/ont_cli.py`
+
+## Commands
+
+| Command | Purpose |
+|---|---|
+| `query-dialog <FACTS_FILE>` | Execute cycle-safe `.dialog` transitive closure, shortest path, closed-world negation & cardinality checks. |
+| `rank-entropy <RECORDS_JSON>` | Rank attributes by Shannon/Laya information gain relative to a target attribute. |
+| `score-decision --options-json ... --logits-json ...` | Compute temperature-clamped softmax, normalized entropy confidence & head-budgeting. |
+| `filter-shacl <FACTS_FILE>` | Apply SHACL-AF subject-IRI/predicate policies with open-mode or `--strict` fallback. |
+| `prov-trace <FACTS_FILE>` | Emit dual named-graph PROV-O trace separating observed vs. inferred claims. |
+| `normalize-temporal <FACTS_FILE>` | Normalize bi-temporal edges, clamp future timestamps & slice at `--as-of`. |
+| `inspect-bundle <BUNDLE>` | Verify `bundle_id` and per-envelope `evidence_id` integrity on `ont_core.bundle/2`. |
+| `kg-export <BUNDLE_OR_ENV>` | Export `ont_core.kg_triples/1` triples for `harness-knowledge-graph`. |
+| `run-pipeline <MANIFEST>` | Run end-to-end `.dialog`, entropy, SHACL-AF, PROV-O, bi-temporal & bundle pipeline. |

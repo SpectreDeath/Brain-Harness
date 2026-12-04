@@ -63,3 +63,10 @@ entrypoints:
     steps:
     - command: python -m pytest -q tests
       workdir: .
+  triage-fixtures:
+    description: Run passive end-to-end Ontology-Spider reasoning pipeline against synthetic fixtures.
+    write_path: false
+    steps:
+    - command: python .agents/skills/ontology-spider/scripts/ont_cli.py run-pipeline fixtures/ont_manifest.json --detail summary
+      workdir: .
+      expected_output: ONT-DEMO-001
