@@ -61,3 +61,10 @@ entrypoints:
     steps:
     - command: python -m pytest -q tests
       workdir: .
+  triage-fixtures:
+    description: Run passive end-to-end Geospatial GIS pipeline against synthetic fixtures.
+    write_path: false
+    steps:
+    - command: python .agents/skills/open-source-gis-architect/scripts/gis_cli.py run-pipeline fixtures/gis_manifest.json --detail summary
+      workdir: .
+      expected_output: GIS-DEMO-001

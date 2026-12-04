@@ -1,0 +1,22 @@
+{
+  "case_id": "GIS-DEMO-001",
+  "notes": "Cross-harness ingestion of OSINT GeoJSON, CRS safety audit, hazard simulation, and offline GEV telemetry.",
+  "geojson_source": "osint_geojson.json",
+  "source_crs": "EPSG:4326",
+  "target_crs": "EPSG:3857",
+  "operation_kind": "visualization",
+  "workload_profile": {
+    "geometry_type": "vector_polygon",
+    "domain": "disaster_flood",
+    "data_formats": ["geojson", "geoparquet"],
+    "sector": "civilian",
+    "scale_gb": 1.2,
+    "has_time_series": true
+  },
+  "hazard_spec": "hazard_grid.json",
+  "telemetry_jsonl": "telemetry.jsonl",
+  "proximity_threshold_m": 2000.0,
+  "infra_sites": [
+    {"site_id": "pier-42", "lat": 40.7580, "lon": -73.9855}
+  ]
+}

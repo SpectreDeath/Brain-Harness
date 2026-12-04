@@ -1,0 +1,12 @@
+{
+  "water_level_m": 4.2,
+  "zoom": 14,
+  "center_lat": 40.758,
+  "center_lon": -73.9855,
+  "seismic_mmi": 7.5,
+  "elevation_grid_m": [
+    [1.5, 2.0, 5.0],
+    [3.0, 4.5, 6.2],
+    [0.8, 3.9, 5.5]
+  ]
+}
