@@ -1,0 +1,8 @@
+From: Notices <ops@maritime-relay.example.org>
+To: Procurement Desk <desk@target.example.net>
+Date: Thu, 4 Dec 2026 06:00:00 -0500
+Message-ID: <demo-901@mail.maritime-relay.example.org>
+Authentication-Results: mx.target.example.net; spf=pass; dkim=pass; dmarc=pass
+Received: from relay1.maritime-relay.example.org ([93.184.216.34]) by mx.target.example.net; Thu, 4 Dec 2026 06:00:00 -0500
+
+Synthetic fixture capture for OSINT-DEMO-001.

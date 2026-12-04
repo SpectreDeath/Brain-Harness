@@ -6,11 +6,12 @@ All OSINT CLI tools live under `.agents/skills/agent-reach-browser-bridge/script
 
 ---
 
-## 1. Unified OSINT Triage, Case Bundles & Cards (`osint_triage.py`)
+## 1. Unified OSINT Triage, Pipeline, Case Bundles & Cards (`osint_triage.py`)
 
 | Command | Arguments / Options | Behavior |
 |---|---|---|
 | `triage` | `TARGET` (`--html PATH`, `--detail auto\|summary\|complete`, `--budget-bytes INT`, `-o/--output`) | Auto-routes local OSINT captures or case directories (`osint_directory` + entity pivot correlation) + escaped Mermaid/GeoJSON HTML brief. |
+| `run-case` | `TARGET` (`--case-id STR`, `--title STR`, `--hypotheses JSON`, `--output-dir DIR`, `--detail summary\|full`) | Runs end-to-end passive pipeline: triage -> pivots -> entity resolution -> source independence -> ACH -> bundle, card, HTML brief & KG/GeoJSON/Isnad exports. |
 | `correlate` | `EVIDENCE_FILES...` (`-o/--output`) | Correlates domains, emails, handles, authors, trackers, cert SANs, and GPS areas across envelopes with explicit `inferred: true` hypotheses. |
 | `view` | `EVIDENCE_JSON` (`--collection STR`, `--offset INT=0`, `--limit INT=64`, `--fields CSV`, `--max-response-bytes INT`) | Deterministic offline paging/projection with byte-budget auto-shrinking over saved envelopes. |
 | `bundle-pack` | `EVIDENCE_FILES...` (`--case-id STR`, `-o/--output`) | Verifies each envelope's `evidence_id` (including sealed `source_provenance`) and packs an `evidence_format: 2` case bundle (`case:<sha256>`). |
@@ -40,7 +41,7 @@ All OSINT CLI tools live under `.agents/skills/agent-reach-browser-bridge/script
 | `metadata` | `TARGET` (`-o/--output`) | Pure-stdlib offline EXIF/GPS/timezone/XMP (JPEG), PNG `tEXt`/`zTXt`/`iTXt`, PDF UTF-16BE/XMP/`suspicious_actions`, and OOXML/ODF inspection. |
 | `indicators` | `TARGET` (`-o/--output`) | Extracts redacted URLs, domains, emails, 12-platform social handles, public vs. non-public IPv4, `.onion`, ETH, and contextual PGP fingerprints. |
 
-## 4. Developer Attribution, Public Records, Bridges & Diff (`osint_entities.py`)
+## 4. Developer Attribution, Entity Resolution, Provenance & ACH (`osint_entities.py`)
 
 | Command | Arguments / Options | Behavior |
 |---|---|---|
@@ -50,3 +51,24 @@ All OSINT CLI tools live under `.agents/skills/agent-reach-browser-bridge/script
 | `bridge-reach` | `REACH_JSON` (`-o/--output`) | Converts Agent-Reach Schema v1 envelopes into canonical redacted `osint_core.envelope/1`. |
 | `bridge-discovery` | `DISCOVERY_JSON` (`-o/--output`) | Converts `discovery-index-scout` results into canonical `osint_core.envelope/1`. |
 | `osint-diff` | `LEFT_JSON RIGHT_JSON` (`-o/--output`) | Compares two OSINT envelopes or case bundles over time while flagging partial-coverage uncertainty on removals. |
+| `resolve-entities` | `INPUTS...` (`--min-confidence FLOAT`, `-o/--output`) | Transitive alias normalization (`Inc`/`LLC`/`GmbH`/`Ltd`) and registry/network clustering with `inferred: true` confidence scores. |
+| `independence` | `INPUTS...` (`-o/--output`) | Measures effective independent sources vs. syndicated/circular reporting clusters across Tiers 1–3. |
+| `ach` | `INPUTS...` (`--hypotheses JSON`, `-o/--output`) | Builds a weighted Analysis of Competing Hypotheses matrix highlighting disconfirming evidence IDs. |
+
+## 5. Public Power Records & Tabular Profiling (`osint_records.py`)
+
+| Command | Arguments / Options | Behavior |
+|---|---|---|
+| `usaspending` | `TARGET` (`--live`, `--cache-dir`, `--cache-ttl`, `--timeout`) | Parses USAspending federal contract/grant awards, amounts, UEIs, and awarding agencies. |
+| `nonprofit-990` | `TARGET` (`--live`, `--cache-dir`, `--cache-ttl`, `--timeout`) | Parses ProPublica Nonprofit Explorer IRS 990 organization & filing revenues/assets/expenses. |
+| `courts` | `TARGET` (`--live`, `--cache-dir`, `--cache-ttl`, `--timeout`) | Parses CourtListener dockets, parties, judges, dates filed, and RECAP case citations. |
+| `lobbying` | `TARGET` (`--live`, `--cache-dir`, `--cache-ttl`, `--timeout`) | Parses FEC campaign finance committee disclosures and Senate LDA lobbying filings. |
+| `tabular` | `TARGET` (`--keyword STR`, `--delimiter CHAR`, `-o/--output`) | Streaming bounded CSV/TSV/JSONL corpus profiler with column types, domains/emails, and keyword hits. |
+
+## 6. Timed Transcripts & Comms Forensics (`osint_comms.py`)
+
+| Command | Arguments / Options | Behavior |
+|---|---|---|
+| `transcript` | `TARGET` (`--keyword STR`, `-o/--output`) | Extracts speakers, domains, and `[t=X.Xs]` timestamp citations from YouTube JSON, WebVTT, or SRT captions. |
+| `eml-headers` | `TARGET` (`--no-redact-pii`, `-o/--output`) | Parses RFC 5322 headers only (chronological `Received` hops, global hop IPs, SPF/DKIM/DMARC verdicts) without touching body HTML. |
+| `pgp-key` | `TARGET` (`--redact-pii`, `-o/--output`) | Pure-stdlib RFC 4880 ASCII-armored PGP public key parser yielding SHA-1 v4 fingerprints, key IDs, and User IDs. |

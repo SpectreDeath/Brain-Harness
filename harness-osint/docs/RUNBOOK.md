@@ -9,7 +9,7 @@ harness dock inspect .
 harness dock list
 ```
 
-## Verification
+## Verification & Reference Case Showcase
 
 All commands below run either from `Brain Harness` or directly inside this harness directory (invoke Prime `.venv\Scripts\harness.exe` if `harness` is not on global `PATH`):
 
@@ -18,10 +18,18 @@ harness dock run harness-osint validate
 harness dock run harness-osint audit-docs
 harness dock run harness-osint icm-audit
 harness dock run harness-osint icm-links
+harness dock run harness-osint test
+harness dock run harness-osint triage-fixtures
 harness icm audit .
 harness icm links .
 harness icm quotes .
 harness spawn check-drift .
+```
+
+To regenerate interactive artifacts (HTML brief, KG triples, GeoJSON, Isnad claims, and card Markdown) from the synthetic reference case into a temporary output directory:
+
+```powershell
+python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py run-case fixtures/case_manifest.json --output-dir .scratch/demo_case
 ```
 
 ## Re-Materializing From Prime

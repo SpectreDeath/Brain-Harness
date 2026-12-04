@@ -1,0 +1,19 @@
+{
+  "case_id": "OSINT-DEMO-001",
+  "title": "Acme Maritime Holdings — Synthetic Reference Case",
+  "captures_dir": "captures",
+  "hypotheses": [
+    {
+      "id": "H1",
+      "label": "Acme Maritime Holdings is an active maritime contractor operating maritime-relay.example.org",
+      "support_keywords": ["acme maritime", "maritime-relay.example.org", "awd-901", "cik"],
+      "contradict_keywords": ["dissolved_entity", "revoked_uei"]
+    },
+    {
+      "id": "H2",
+      "label": "Acme Maritime Holdings is unrelated to maritime-relay.example.org infrastructure",
+      "support_keywords": ["unrelated_shell"],
+      "contradict_keywords": ["maritime-relay.example.org", "awd-901"]
+    }
+  ]
+}

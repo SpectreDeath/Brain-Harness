@@ -9,6 +9,7 @@ import re
 from typing import Any
 
 from .archive_media import inspect_media_or_doc_metadata, inspect_news_feed, inspect_wayback_cdx
+from .comms_forensics import inspect_eml_headers, inspect_pgp_key
 from .dev_attrib import inspect_github_profile, inspect_package_registry
 from .entity_pivots import correlate_entity_pivots, extract_osint_indicators
 from .envelope import (
@@ -24,7 +25,10 @@ from .infra_recon import inspect_ct_logs, inspect_dns, inspect_rdap, inspect_web
 from .infra_tls_asn import inspect_asn_bgp, inspect_tls_cert
 from .io_guard import Budgets, TargetFailure, bounded_read_bytes, sanitize_path
 from .osint_bridges import adapt_discovery_catalog, adapt_reach_envelope
+from .public_power import inspect_court_docket, inspect_lobbying_fec, inspect_nonprofit990, inspect_usaspending
 from .public_records import inspect_corporate_filing
+from .tabular_scout import inspect_tabular_corpus
+from .transcript_intel import inspect_transcript
 
 PLUGIN = "osint_core.triage"
 
@@ -35,10 +39,22 @@ def _mermaid_label(text: str) -> str:
 
 
 def render_osint_brief_html(envelope: dict[str, Any]) -> str:
-    """Render an escaped self-contained dark-mode HTML + Mermaid lineage/pivot brief for an OSINT envelope."""
-    art = envelope.get("artifact") or {}
-    prov = envelope.get("source_provenance") or {}
-    facets = envelope.get("facets") or {}
+    """Render an escaped self-contained dark-mode HTML + Mermaid lineage/pivot brief for an OSINT envelope or bundle."""
+    sub_envs: list[dict[str, Any]] | None = None
+    if isinstance(envelope.get("entries"), list) and envelope.get("evidence_format") == 2:
+        sub_envs = [e["envelope"] for e in envelope["entries"] if isinstance(e, dict) and isinstance(e.get("envelope"), dict)]
+    case_meta = envelope.get("case_metadata") if isinstance(envelope.get("case_metadata"), dict) else {}
+    art = envelope.get("artifact") or (
+        {"path": case_meta.get("case_id") or envelope.get("bundle_id") or "bundle", "detected_kind": "osint_case_bundle"}
+        if sub_envs is not None
+        else {}
+    )
+    prov = envelope.get("source_provenance") or {"source_mode": "sealed_case_bundle" if sub_envs is not None else "offline_capture"}
+    facets: dict[str, Any] = dict(envelope.get("facets") or {})
+    if sub_envs:
+        for se in sub_envs:
+            for k, v in (se.get("facets") or {}).items():
+                facets.setdefault(k, v)
     esc = html.escape
 
     rows = "\n".join(
@@ -48,7 +64,7 @@ def render_osint_brief_html(envelope: dict[str, Any]) -> str:
         for name, f in sorted(facets.items())
     )
 
-    # Mermaid graph: verified target node -> facets & inferred entity pivots
+    # Mermaid graph: verified target node -> facets & inferred entity pivots/clusters
     mmd_lines = [
         "flowchart LR",
         f'  ROOT["{esc(_mermaid_label(str(art.get("detected_kind") or "target") + ": " + str(art.get("path") or "")))}"]:::verified',
@@ -64,6 +80,11 @@ def render_osint_brief_html(envelope: dict[str, Any]) -> str:
         node_idx += 1
         pid = f"P{node_idx}"
         mmd_lines.append(f'  ROOT -. inferred .-> {pid}["{esc(_mermaid_label(str(p.get("pivot_type")) + ": " + str(p.get("value"))))}"]:::hypothesis')
+    clusters = ((facets.get("entity_clusters") or {}).get("data") or {}).get("clusters") or []
+    for cl in clusters[:12]:
+        node_idx += 1
+        cid = f"C{node_idx}"
+        mmd_lines.append(f'  ROOT -. "cluster ({cl.get("confidence")})" .-> {cid}["{esc(_mermaid_label(str(cl.get("canonical_name"))))}"]:::hypothesis')
     mmd_lines.append("  classDef verified fill:#1f3a29,stroke:#238636,color:#c9d1d9;")
     mmd_lines.append("  classDef hypothesis fill:#3a2f15,stroke:#d29922,color:#f0f6fc;")
     mermaid_src = "\n".join(mmd_lines)
@@ -75,6 +96,32 @@ def render_osint_brief_html(envelope: dict[str, Any]) -> str:
             f"<h2>Geospatial Fix</h2><p>Latitude: <code>{esc(str(gps['latitude']))}</code>, "
             f"Longitude: <code>{esc(str(gps['longitude']))}</code></p>"
         )
+
+    ach_d = (facets.get("ach_matrix") or {}).get("data") or {}
+    ach_section = ""
+    if ach_d.get("rankings"):
+        ach_rows = "\n".join(
+            f"<tr><td>#{esc(str(r.get('rank')))}</td><td><code>{esc(str(r.get('hypothesis_id')))}</code> {esc(str(r.get('label')))}</td>"
+            f"<td>{esc(str(r.get('inconsistent_count')))}</td><td>{esc(str(r.get('consistent_count')))}</td>"
+            f"<td>{esc(str(r.get('weighted_score')))}</td></tr>"
+            for r in ach_d.get("rankings") or []
+        )
+        ach_section = (
+            "<h2>Analysis of Competing Hypotheses (ACH)</h2>"
+            "<table><thead><tr><th>Rank</th><th>Hypothesis</th><th>Inconsistent (-2)</th><th>Consistent (+1)</th><th>Score</th></tr></thead>"
+            f"<tbody>{ach_rows}</tbody></table>"
+        )
+
+    ind_d = (facets.get("source_independence") or {}).get("data") or {}
+    ind_section = ""
+    if ind_d:
+        ind_section = (
+            f"<h2>Source Independence</h2><p>Effective independent sources: <code>{esc(str(ind_d.get('effective_independent_sources')))}</code> / "
+            f"<code>{esc(str(ind_d.get('raw_capture_count')))}</code> capture(s) | "
+            f"Circular risk: <code>{esc(str(ind_d.get('circular_reporting_risk')))}</code></p>"
+        )
+
+    ev_id_display = envelope.get("evidence_id") or envelope.get("bundle_id") or ""
 
     return f"""<!DOCTYPE html>
 <html lang="en">
@@ -96,10 +143,12 @@ def render_osint_brief_html(envelope: dict[str, Any]) -> str:
   <p><strong>Target:</strong> <code>{esc(str(art.get('path') or ''))}</code> |
      <strong>Kind:</strong> <code>{esc(str(art.get('detected_kind') or ''))}</code> |
      <strong>Source Mode:</strong> <code>{esc(str(prov.get('source_mode') or 'offline_capture'))}</code> |
-     <strong>Evidence ID:</strong> <code>{esc(str(envelope.get('evidence_id') or ''))}</code></p>
+     <strong>Evidence ID:</strong> <code>{esc(str(ev_id_display))}</code></p>
   <h2>Evidence &amp; Pivot Graph</h2>
   <pre class="mermaid">{mermaid_src}</pre>
   {gps_section}
+  {ind_section}
+  {ach_section}
   <h2>Facet Coverage Matrix</h2>
   <table>
     <thead><tr><th>Facet</th><th>State</th><th>Coverage</th><th>Reason / Note</th></tr></thead>
@@ -117,6 +166,10 @@ def _route_file(path: Path, raw: bytes, budgets: Budgets) -> dict[str, Any]:
         return inspect_media_or_doc_metadata(path, budgets=budgets)
     if b"-----BEGIN CERTIFICATE-----" in raw[:4096] or low_name.endswith((".cer", ".der", ".crt")):
         return inspect_tls_cert(path, budgets=budgets)
+    if b"-----BEGIN PGP PUBLIC KEY BLOCK-----" in raw[:4096]:
+        return inspect_pgp_key(path, budgets=budgets)
+    if path.suffix.lower() == ".eml":
+        return inspect_eml_headers(path, budgets=budgets)
 
     text = raw[:65536].decode("utf-8", errors="replace").lstrip()
     if text.startswith("{"):
@@ -133,6 +186,16 @@ def _route_file(path: Path, raw: bytes, budgets: Budgets) -> dict[str, Any]:
                 return inspect_rdap(path, budgets=budgets)
             if "Answer" in doc or "Question" in doc:
                 return inspect_dns(path, budgets=budgets)
+            if "video_id" in doc and ("transcript" in doc or "captions_available" in doc):
+                return inspect_transcript(path, budgets=budgets)
+            if isinstance(doc.get("organization"), dict) and ("filings_with_data" in doc or "ein" in doc["organization"]):
+                return inspect_nonprofit990(path, budgets=budgets)
+            if "generated_unique_award_id" in doc or ("recipient" in doc and "awarding_agency" in doc) or (isinstance(doc.get("results"), list) and any(isinstance(r, dict) and ("Recipient Name" in r or "Award ID" in r or "recipient_uei" in r) for r in doc["results"][:3])):
+                return inspect_usaspending(path, budgets=budgets)
+            if "docket_number" in doc or "docketNumber" in doc or (isinstance(doc.get("results"), list) and any(isinstance(r, dict) and ("docket_number" in r or "docketNumber" in r) for r in doc["results"][:3])):
+                return inspect_court_docket(path, budgets=budgets)
+            if "filing_uuid" in doc or (isinstance(doc.get("results"), list) and any(isinstance(r, dict) and ("committee_id" in r or "filing_uuid" in r or "registrant" in r) for r in doc["results"][:3])):
+                return inspect_lobbying_fec(path, budgets=budgets)
             if "cik" in doc or "filings" in doc or ("schema" in doc and "properties" in doc) or ("data" in doc and "lei" in text[:4096].lower()):
                 return inspect_corporate_filing(path, budgets=budgets)
             if ("login" in doc and "public_repos" in doc) or (isinstance(doc.get("user"), dict) and "login" in doc["user"]):
@@ -163,6 +226,10 @@ def _route_file(path: Path, raw: bytes, budgets: Budgets) -> dict[str, Any]:
         return inspect_news_feed(path, budgets=budgets)
     if "robots.txt" in low_name or "security.txt" in low_name or "<html" in text[:1024].lower():
         return inspect_web_surface(path, budgets=budgets)
+    if text.startswith("WEBVTT") or path.suffix.lower() in (".vtt", ".srt"):
+        return inspect_transcript(path, budgets=budgets)
+    if path.suffix.lower() in (".csv", ".tsv"):
+        return inspect_tabular_corpus(path, budgets=budgets)
     return extract_osint_indicators(path, budgets=budgets)
 
 
@@ -219,7 +286,7 @@ def triage_target(
         raw = bounded_read_bytes(p, b.max_bytes, operation="triage")
         env = _route_file(p, raw, b)
         # Attach passive indicators when specialist parsed a JSON/HTML/text capture
-        if "osint_indicators" not in env.get("facets", {}) and not raw.startswith((b"\xff\xd8\xff", b"\x89PNG\r\n\x1a\n", b"%PDF-", b"PK\x03\x04")) and env["artifact"]["detected_kind"] != "osint_tls_cert":
+        if "osint_indicators" not in env.get("facets", {}) and not raw.startswith((b"\xff\xd8\xff", b"\x89PNG\r\n\x1a\n", b"%PDF-", b"PK\x03\x04")) and env["artifact"]["detected_kind"] not in ("osint_tls_cert", "osint_eml_headers", "osint_pgp_key"):
             ind_env = extract_osint_indicators(p, budgets=b)
             facets = dict(env["facets"])
             facets["osint_indicators"] = ind_env["facets"]["osint_indicators"]

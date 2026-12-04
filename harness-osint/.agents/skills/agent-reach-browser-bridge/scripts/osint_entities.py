@@ -4,13 +4,14 @@
 #   "click>=8.1.0",
 # ]
 # ///
-"""Standalone Click CLI for developer/package attribution, corporate registries, skill bridges & temporal diff."""
+"""Standalone Click CLI for developer/package attribution, corporate registries, entity resolution, provenance, ACH & diff."""
 
 from __future__ import annotations
 
 import json
 from pathlib import Path
 import sys
+from typing import Any
 
 _HARNESS_ROOT = Path(__file__).resolve().parents[4]
 _TOOLS = _HARNESS_ROOT / "_tools"
@@ -19,13 +20,27 @@ if _TOOLS.is_dir() and str(_TOOLS) not in sys.path:
 
 import click
 
+from osint_core.ach_matrix import build_ach_matrix
 from osint_core.dev_attrib import inspect_github_profile, inspect_package_registry
+from osint_core.entity_resolution import resolve_entities
 from osint_core.io_guard import Budgets, bounded_read_bytes, configure_utf8_streams, emit_json, guarded
 from osint_core.osint_bridges import adapt_discovery_catalog, adapt_reach_envelope, diff_osint_snapshots
+from osint_core.provenance_eval import evaluate_source_independence
 from osint_core.public_records import inspect_corporate_filing
 
 
-@click.group(help="Developer attribution, public corporate registries, Reach/Discovery bridges & temporal OSINT diff.")
+def _load_envelopes(paths: tuple[Path, ...], budgets: Budgets) -> list[dict[str, Any]]:
+    envs: list[dict[str, Any]] = []
+    for p in paths:
+        doc = json.loads(bounded_read_bytes(p, budgets.max_bytes, operation="load_envelope").decode("utf-8"))
+        if isinstance(doc, dict) and isinstance(doc.get("entries"), list) and doc.get("evidence_format") == 2:
+            envs.extend(e["envelope"] for e in doc["entries"] if isinstance(e, dict) and isinstance(e.get("envelope"), dict))
+        elif isinstance(doc, dict):
+            envs.append(doc)
+    return envs
+
+
+@click.group(help="Developer attribution, public corporate registries, entity resolution, provenance independence, ACH & temporal OSINT diff.")
 def cli() -> None:
     configure_utf8_streams()
 
@@ -104,6 +119,39 @@ def cmd_osint_diff(left_json: Path, right_json: Path, output: Path | None) -> No
     left = json.loads(bounded_read_bytes(left_json, b.max_bytes, operation="osint_diff_left").decode("utf-8"))
     right = json.loads(bounded_read_bytes(right_json, b.max_bytes, operation="osint_diff_right").decode("utf-8"))
     emit_json(diff_osint_snapshots(left, right, budgets=b), output)
+
+
+@cli.command("resolve-entities")
+@click.argument("inputs", nargs=-1, required=True, type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--min-confidence", default=0.5, type=float, help="Minimum probabilistic confidence threshold (0-1).")
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_resolve(inputs: tuple[Path, ...], min_confidence: float, output: Path | None) -> None:
+    """Cluster raw aliases and registry/network IDs into inferred canonical entities."""
+    b = Budgets()
+    emit_json(resolve_entities(_load_envelopes(inputs, b), min_confidence=min_confidence, budgets=b), output)
+
+
+@cli.command("independence")
+@click.argument("inputs", nargs=-1, required=True, type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_independence(inputs: tuple[Path, ...], output: Path | None) -> None:
+    """Score effective independent sources and detect wire/syndicated circular reporting."""
+    b = Budgets()
+    emit_json(evaluate_source_independence(_load_envelopes(inputs, b), budgets=b), output)
+
+
+@cli.command("ach")
+@click.argument("inputs", nargs=-1, required=True, type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--hypotheses", required=True, type=click.Path(exists=True, dir_okay=False, path_type=Path), help="JSON list of hypothesis specs or strings.")
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_ach(inputs: tuple[Path, ...], hypotheses: Path, output: Path | None) -> None:
+    """Build an Analysis of Competing Hypotheses (ACH) matrix across captured envelopes."""
+    b = Budgets()
+    hyps = json.loads(bounded_read_bytes(hypotheses, b.max_bytes, operation="load_hypotheses").decode("utf-8"))
+    emit_json(build_ach_matrix(_load_envelopes(inputs, b), hyps, budgets=b), output)
 
 
 if __name__ == "__main__":

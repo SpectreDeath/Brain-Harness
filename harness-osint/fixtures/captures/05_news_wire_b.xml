@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Global Shipping Mirror</title>
+    <item>
+      <title>Acme Maritime Holdings Expands Port Relay Operations</title>
+      <link>https://mirror.example.org/repost/acmm-port-relay</link>
+      <pubDate>Thu, 04 Dec 2026 05:15:00 GMT</pubDate>
+      <description>Syndicated Reuters dispatch covering Acme Maritime Holdings upgrades.</description>
+    </item>
+  </channel>
+</rss>

@@ -189,6 +189,48 @@ def _envelope_entities(env: dict[str, Any]) -> dict[str, set[str]]:
         if isinstance(rec, dict) and rec.get("legal_name"):
             authors.add(str(rec["legal_name"]))
 
+    fa = (facets.get("federal_awards") or {}).get("data") or {}
+    for aw in fa.get("awards") or []:
+        if isinstance(aw, dict):
+            for k in ("recipient_name", "parent_recipient_name"):
+                if aw.get(k):
+                    authors.add(str(aw[k]))
+
+    np990 = (facets.get("nonprofit_990") or {}).get("data") or {}
+    if np990.get("name"):
+        authors.add(str(np990["name"]))
+
+    dk = (facets.get("court_dockets") or {}).get("data") or {}
+    for item in dk.get("dockets") or []:
+        if isinstance(item, dict):
+            for party in item.get("parties") or []:
+                authors.add(str(party))
+
+    inf = (facets.get("influence_filings") or {}).get("data") or {}
+    for ent in inf.get("entities") or []:
+        authors.add(str(ent))
+
+    tab = (facets.get("tabular_profile") or {}).get("data") or {}
+    for d in tab.get("extracted_domains") or []:
+        domains.add(str(d).lower())
+    for e in tab.get("extracted_emails") or []:
+        emails.add(str(e).lower())
+
+    tr = (facets.get("transcript") or {}).get("data") or {}
+    for d in tr.get("mentioned_domains") or []:
+        domains.add(str(d).lower())
+    for sp in tr.get("speakers") or []:
+        authors.add(str(sp))
+
+    em = (facets.get("email_headers") or {}).get("data") or {}
+    for hh in em.get("hop_hosts") or []:
+        domains.add(str(hh).lower())
+
+    pgp = (facets.get("pgp_public_key") or {}).get("data") or {}
+    for uid in pgp.get("user_ids") or []:
+        for m in _EMAIL_RX.findall(str(uid)):
+            emails.add(m.lower())
+
     meta = (facets.get("document_metadata") or {}).get("data") or {}
     for key in ("Artist", "CameraOwnerName", "Author", "Creator"):
         if meta.get(key):
@@ -207,6 +249,11 @@ def _envelope_entities(env: dict[str, Any]) -> dict[str, set[str]]:
         gps_bins.add(f"{round(float(gps['latitude']), 2)},{round(float(gps['longitude']), 2)}")
 
     return {"domain": domains, "email": emails, "handle": handles, "author": authors, "tracker": trackers, "gps_area": gps_bins}
+
+
+def extract_envelope_entities(env: dict[str, Any]) -> dict[str, set[str]]:
+    """Public wrapper returning extracted entity/identifier sets from one sealed envelope."""
+    return _envelope_entities(env)
 
 
 def correlate_entity_pivots(envelopes: Sequence[dict[str, Any]], *, budgets: Budgets | None = None) -> dict[str, Any]:

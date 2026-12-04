@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Maritime Dispatch Portal</title>
+    <item>
+      <title>Acme Maritime Holdings Expands Port Relay Operations</title>
+      <link>https://dispatch.example.net/articles/acmm-port-relay</link>
+      <pubDate>Thu, 04 Dec 2026 05:00:00 GMT</pubDate>
+      <description>Via Reuters: Acme Maritime Holdings announced dockside telemetry upgrades.</description>
+    </item>
+  </channel>
+</rss>

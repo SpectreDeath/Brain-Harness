@@ -1,13 +1,13 @@
 {
   "harness-osint": {
     "dock_name": "harness-osint",
-    "repo_source": ".",
-    "repo_path": ".",
+    "repo_source": "D:\\GitHub\\harnesses\\harness-osint",
+    "repo_path": "D:\\GitHub\\harnesses\\harness-osint",
     "transport": "local",
     "declared": true,
-    "manifest_sha256": "6e40e70073d05efdc0b123c4d7a322a34424cf3cc306c80c42de1619f22ecf7d",
+    "manifest_sha256": "8c3a507a0a1ec57a00a5fde1183738b79e876bbda07961dd088acb6be8fb50d8",
     "approved": true,
-    "approved_sha256": "6e40e70073d05efdc0b123c4d7a322a34424cf3cc306c80c42de1619f22ecf7d",
-    "linked_at": "2026-12-03T22:57:13.657764+00:00"
+    "approved_sha256": "8c3a507a0a1ec57a00a5fde1183738b79e876bbda07961dd088acb6be8fb50d8",
+    "linked_at": "2026-12-04T11:54:09.741802+00:00"
   }
 }

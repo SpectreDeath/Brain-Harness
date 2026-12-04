@@ -1,0 +1,8 @@
+{
+  "cik": "0001987654",
+  "entityType": "operating",
+  "sic": "4412",
+  "name": "Acme Maritime Holdings, Inc.",
+  "tickers": ["ACMM"],
+  "website": "https://maritime-relay.example.org"
+}

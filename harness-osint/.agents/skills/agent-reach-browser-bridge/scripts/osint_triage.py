@@ -32,6 +32,7 @@ from osint_core.case_bundle import (
 )
 from osint_core.entity_pivots import correlate_entity_pivots
 from osint_core.io_guard import Budgets, bounded_read_bytes, configure_utf8_streams, emit_json, guarded
+from osint_core.osint_pipeline import run_osint_case_pipeline
 from osint_core.triage import triage_target
 
 
@@ -185,6 +186,40 @@ def cmd_case_card(evidence_json: Path, case_id: str, title: str | None, output: 
         emit_json({"status": "ok", "case_id": case_id, "output": str(output.name), "bytes": len(md.encode("utf-8"))}, None)
     else:
         print(md)
+
+
+@cli.command("run-case")
+@click.argument("target", type=click.Path(exists=True, path_type=Path))
+@click.option("--case-id", default=None, help="Override case identifier.")
+@click.option("--title", default=None, help="Override investigation title.")
+@click.option("--hypotheses", type=click.Path(exists=True, dir_okay=False, path_type=Path), default=None, help="Optional JSON hypotheses list.")
+@click.option("--output-dir", type=click.Path(file_okay=False, path_type=Path), default=None, help="Optional output folder for bundle, card, HTML brief & interchange JSONs.")
+@click.option("--detail", type=click.Choice(["summary", "full"]), default="full", show_default=True)
+@guarded
+def cmd_run_case(
+    target: Path,
+    case_id: str | None,
+    title: str | None,
+    hypotheses: Path | None,
+    output_dir: Path | None,
+    detail: str,
+) -> None:
+    """Execute end-to-end passive OSINT case pipeline (triage -> resolution -> independence -> ACH -> exports)."""
+    b = Budgets()
+    hyps = json.loads(bounded_read_bytes(hypotheses, b.max_bytes, operation="load_hypotheses").decode("utf-8")) if hypotheses else None
+    result = run_osint_case_pipeline(
+        target,
+        output_dir=output_dir,
+        case_id=case_id,
+        title=title,
+        hypotheses=hyps,
+        budgets=b,
+    )
+    if detail == "summary":
+        trimmed = {k: v for k, v in result.items() if k not in ("bundle", "case_card_markdown")}
+        emit_json(trimmed, None)
+    else:
+        emit_json(result, None)
 
 
 if __name__ == "__main__":

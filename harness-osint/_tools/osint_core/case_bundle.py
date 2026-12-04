@@ -6,6 +6,7 @@ from collections.abc import Sequence
 import json
 from typing import Any
 
+from .ach_matrix import render_ach_markdown_table
 from .envelope import canonical_json, evidence_id as compute_evidence_id, sha256_hex
 from .io_guard import BudgetExceededError, TargetFailure, sanitize_path
 
@@ -422,6 +423,47 @@ def render_case_record_markdown(
         for f in geo.get("features") or []
     ) or "- No EXIF/metadata GPS coordinates observed."
 
+    extra_sections: list[str] = []
+    cluster_rows: list[str] = []
+    ind_lines: list[str] = []
+    ach_tables: list[str] = []
+    for env in envelopes:
+        ef = env.get("facets") or {}
+        ec_d = (ef.get("entity_clusters") or {}).get("data") or {}
+        for cl in ec_d.get("clusters") or []:
+            rules = ", ".join(sorted({str(r.get("rule")) for r in (cl.get("linking_rules") or [])}))
+            raw_s = ", ".join(str(n).replace("|", "\\|") for n in (cl.get("raw_names") or [])[:4]) or "-"
+            cluster_rows.append(
+                f"| `{cl.get('cluster_id')}` | `{cl.get('canonical_name')}` | {raw_s} | `{cl.get('confidence')}` | `{rules}` |"
+            )
+        si_d = (ef.get("source_independence") or {}).get("data") or {}
+        if si_d:
+            ind_lines.append(
+                f"- **Effective Independent Sources:** `{si_d.get('effective_independent_sources')}` / "
+                f"`{si_d.get('raw_capture_count')}` capture(s) — **Circular Risk:** `{si_d.get('circular_reporting_risk')}`"
+            )
+            for cc in si_d.get("circular_clusters") or []:
+                ind_lines.append(
+                    f"  - Circular cluster `{cc.get('group_id')}` ({cc.get('raw_capture_count')} captures, "
+                    f"signals: `{', '.join(cc.get('circular_indicators') or [])}`)"
+                )
+        ach_d = (ef.get("ach_matrix") or {}).get("data") or {}
+        if ach_d:
+            ach_tables.append(render_ach_markdown_table(ach_d))
+
+    if cluster_rows:
+        extra_sections.append(
+            "## Entity Clusters (`HYPOTHESIS [UNVERIFIED]`)\n"
+            "| Cluster ID | Canonical Key | Raw Surface Names | Confidence | Linking Rules |\n"
+            "|---|---|---|---|---|\n" + "\n".join(cluster_rows)
+        )
+    if ind_lines:
+        extra_sections.append("## Source Independence & Circular Reporting\n" + "\n".join(ind_lines))
+    if ach_tables:
+        extra_sections.append("## Analysis of Competing Hypotheses (`ACH`)\n" + "\n\n".join(ach_tables))
+
+    extra_block = ("\n\n" + "\n\n".join(extra_sections)) if extra_sections else ""
+
     return f"""---
 title: {card_title}
 status: active
@@ -450,5 +492,5 @@ redaction_verified: true
 {h_table}
 
 ## Geospatial Summary
-{geo_lines}
+{geo_lines}{extra_block}
 """

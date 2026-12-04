@@ -63,3 +63,10 @@ entrypoints:
     steps:
     - command: python -m pytest -q tests
       workdir: .
+  triage-fixtures:
+    description: Run passive end-to-end OSINT case pipeline against synthetic reference fixtures (read-only stdout).
+    write_path: false
+    steps:
+    - command: python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py run-case fixtures/case_manifest.json --detail summary
+      workdir: .
+      expected_output: OSINT-DEMO-001

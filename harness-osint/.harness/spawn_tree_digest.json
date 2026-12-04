@@ -1,7 +1,7 @@
 {
   "name": "harness-osint",
-  "tree_sha256": "068e43b3bf63f0d49b342d38c18e225b3f743edf6e8213d92ed3f577ca75be31",
-  "docs_sha256": "4354f6316fbe4cfceb0c39fc90084484bd84117743fc186bde87825e3099a119",
+  "tree_sha256": "1e0b1f3a28510ad1abd6d90c0dad432fbfea421e8f7938b3ba579cb1d78230b4",
+  "docs_sha256": "b05412064dde81bdcdcf3eb336f39100efc9b2b75d4d06ea190b43f923431bed",
   "tracked_docs": [
     "README.md",
     "CONTEXT.md",
@@ -11,7 +11,7 @@
   ],
   "icm_form": "record_library",
   "skill_digests": {
-    "agent-reach-browser-bridge": "e16e713240eabfe060c78cb2e1110495e2d9a72f5ca70d29e54128c8ad63de52",
+    "agent-reach-browser-bridge": "a4e74d5bb5a71279a9a41194945eb8ec338b1aaa4806656e21cb625bd430e5d4",
     "discovery-index-scout": "ad7cf03ac502277cde1092ef4859877c1941d136b052e4e865c03b61231a4a25",
     "epistemic-isnad-audit": "bd25d771d30f09b300eeefcb5cc1667c6e10b7a86f381806100100a8b9623e10",
     "icm-workspace-architect": "5ba38dae8b8631339501addb5a00c0d46ea6ad4124e509e69c15cfa576558130",
