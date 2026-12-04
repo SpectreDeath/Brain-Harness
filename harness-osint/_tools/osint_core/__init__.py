@@ -2,7 +2,19 @@
 
 from __future__ import annotations
 
-from . import archive_media, case_bundle, entity_pivots, envelope, infra_recon, io_guard, triage
+from . import (
+    archive_media,
+    case_bundle,
+    dev_attrib,
+    entity_pivots,
+    envelope,
+    infra_recon,
+    infra_tls_asn,
+    io_guard,
+    osint_bridges,
+    public_records,
+    triage,
+)
 from .io_guard import BudgetExceededError, Budgets, TargetFailure, guarded
 
 __all__ = [
@@ -11,10 +23,14 @@ __all__ = [
     "TargetFailure",
     "archive_media",
     "case_bundle",
+    "dev_attrib",
     "entity_pivots",
     "envelope",
     "guarded",
     "infra_recon",
+    "infra_tls_asn",
     "io_guard",
+    "osint_bridges",
+    "public_records",
     "triage",
 ]

@@ -9,6 +9,7 @@ import struct
 from typing import Any
 from urllib.parse import quote, urlparse
 import xml.etree.ElementTree as ET
+import zipfile
 import zlib
 
 from .envelope import (
@@ -51,9 +52,10 @@ def _load_or_fetch(target_or_path: str | Path, *, live: bool, live_url: str, ope
         raise TargetFailure("selection", f"Offline file {target_or_path!r} does not exist (pass --live to query {live_url})", operation=operation, path=p)
     resp = bounded_http_get(live_url, budgets=budgets, operation=operation)
     prov = make_source_provenance(
-        source_mode="live",
+        source_mode="cached" if resp.get("cached") else "live",
         source_url=resp["url"],
         fetched_at_utc=resp["fetched_at_utc"],
+        ttl_seconds=budgets.cache_ttl_seconds,
         fallback_reason="response truncated at max_fetch_bytes" if resp["truncated"] else None,
     )
     return resp["body"], prov
@@ -239,6 +241,8 @@ _EXIF_TAGS: dict[int, str] = {
     0x8825: "GPSInfoIFDPointer",
     0x9003: "DateTimeOriginal",
     0x9004: "DateTimeDigitized",
+    0x9010: "OffsetTime",
+    0x9011: "OffsetTimeOriginal",
     0xA430: "CameraOwnerName",
     0xA431: "BodySerialNumber",
     0xA434: "LensModel",
@@ -337,7 +341,13 @@ def _parse_jpeg_metadata(data: bytes, max_records: int) -> tuple[dict[str, Any],
                     lat = _dms_to_deg(g.get(2), str(g.get(1) or "N"))
                     lon = _dms_to_deg(g.get(4), str(g.get(3) or "E"))
                     if lat is not None and lon is not None:
-                        gps = {"latitude": lat, "longitude": lon, "altitude_m": g.get(6)}
+                        gps = {
+                            "latitude": lat,
+                            "longitude": lon,
+                            "altitude_m": g.get(6),
+                            "gps_datestamp": g.get(0x001D),
+                            "gps_timestamp": g.get(0x0007),
+                        }
         elif marker == 0xE1 and b"http://ns.adobe.com/xap/1.0/" in seg[:64]:
             xmp_snippet = seg.split(b"\x00", 1)[-1][:4096].decode("utf-8", errors="replace")
 
@@ -366,10 +376,13 @@ def _parse_png_metadata(data: bytes, b: Budgets) -> dict[str, Any]:
             k, rest = payload.split(b"\x00", 1)
             if len(rest) >= 2 and rest[0] == 0:
                 decomp = zlib.decompressobj()
-                out = decomp.decompress(rest[1:], b.max_decompress_bytes)
-                if not decomp.eof or decomp.unconsumed_tail:
-                    raise BudgetExceededError("max_decompress_bytes", b.max_decompress_bytes, operation="png-ztxt")
-                text_chunks[k.decode("latin-1", errors="replace")] = out.decode("utf-8", errors="replace")[:1024]
+                try:
+                    out = decomp.decompress(rest[1:], b.max_decompress_bytes)
+                    if not decomp.eof or decomp.unconsumed_tail:
+                        raise BudgetExceededError("max_decompress_bytes", b.max_decompress_bytes, operation="png-ztxt")
+                    text_chunks[k.decode("latin-1", errors="replace")] = out.decode("utf-8", errors="replace")[:1024]
+                except zlib.error as exc:
+                    raise TargetFailure("malformed", f"corrupt PNG zTXt stream: {exc}", operation="metadata", format="png") from exc
         elif ctype == b"iTXt" and b"\x00" in payload:
             k = payload.split(b"\x00", 1)[0].decode("utf-8", errors="replace")
             text_chunks[k] = payload.split(b"\x00")[-1].decode("utf-8", errors="replace")[:1024]
@@ -380,17 +393,91 @@ def _parse_pdf_metadata(data: bytes) -> dict[str, Any]:
     text = data.decode("latin-1", errors="replace")
     fields: dict[str, str] = {}
     for key in ("Title", "Author", "Subject", "Keywords", "Creator", "Producer", "CreationDate", "ModDate"):
-        m = re.search(rf"/{key}\s*\(([^()]{{0,256}})\)", text)
-        if m:
+        m = re.search(rf"/{key}\s*(?:\(([^()]{{0,256}})\)|<([0-9A-Fa-f]{{4,512}})>)", text)
+        if not m:
+            continue
+        if m.group(1) is not None:
             fields[key] = m.group(1)
+        elif m.group(2) is not None:
+            hex_s = m.group(2)
+            if len(hex_s) % 2 == 1:
+                hex_s += "0"
+            raw_b = bytes.fromhex(hex_s)
+            if raw_b.startswith(b"\xfe\xff"):
+                fields[key] = raw_b[2:].decode("utf-16-be", errors="replace")
+            else:
+                fields[key] = raw_b.decode("utf-8", errors="replace")
+
+    xmp_fields: dict[str, str] = {}
+    m_xmp = re.search(r"(<x:xmpmeta[\s\S]{1,16384}?</x:xmpmeta>)", text)
+    if m_xmp:
+        try:
+            xroot = _safe_parse_xml(m_xmp.group(1).encode("utf-8"), operation="pdf-xmp")
+            for el in xroot.iter():
+                local = el.tag.rsplit("}", 1)[-1]
+                val = (el.text or "").strip()
+                if local in ("CreatorTool", "Producer", "CreateDate", "ModifyDate", "li") and val:
+                    if local == "li":
+                        xmp_fields.setdefault("creator_or_item", val)
+                    else:
+                        xmp_fields[local] = val
+        except TargetFailure:
+            pass
+
     suspicious = sorted({
         tok for tok in ("/JavaScript", "/JS", "/OpenAction", "/AA", "/Launch", "/URI") if tok in text
     })
-    return {"info_fields": fields, "suspicious_actions": suspicious, "xmp_present": "<x:xmpmeta" in text}
+    return {"info_fields": fields, "xmp_fields": xmp_fields, "suspicious_actions": suspicious, "xmp_present": "<x:xmpmeta" in text}
+
+
+def _is_unsafe_zip_path(name: str) -> bool:
+    norm = name.replace("\\", "/")
+    return norm.startswith("/") or ".." in norm.split("/") or (len(norm) >= 2 and norm[1] == ":")
+
+
+def _parse_office_zip_metadata(path: Path, b: Budgets) -> tuple[str, dict[str, Any]]:
+    try:
+        zf = zipfile.ZipFile(path, "r")
+    except zipfile.BadZipFile as exc:
+        raise TargetFailure("malformed", f"corrupt Office ZIP container: {exc}", operation="metadata", path=path, format="zip") from exc
+
+    with zf:
+        infos = zf.infolist()
+        if len(infos) > b.max_members:
+            raise BudgetExceededError("max_members", b.max_members, len(infos), operation="metadata-office")
+        unsafe = [i.filename for i in infos if _is_unsafe_zip_path(i.filename)]
+        if unsafe:
+            raise TargetFailure("malformed", f"unsafe Zip-Slip member path in Office container: {unsafe[0]}", operation="metadata", path=path, format="zip")
+
+        names = {i.filename: i for i in infos}
+        meta_targets = [n for n in ("docProps/core.xml", "docProps/app.xml", "meta.xml") if n in names]
+        if not meta_targets:
+            raise TargetFailure("unsupported", "ZIP archive contains neither OOXML docProps nor ODF meta.xml", operation="metadata", path=path, format="zip")
+
+        kind = "doc_odf" if "meta.xml" in meta_targets else "doc_ooxml"
+        props: dict[str, str] = {}
+        for mname in meta_targets:
+            info = names[mname]
+            if info.file_size > b.max_decompress_bytes:
+                raise BudgetExceededError("max_decompress_bytes", b.max_decompress_bytes, info.file_size, operation="metadata-office")
+            try:
+                with zf.open(info, "r") as handle:
+                    xml_bytes = handle.read(b.max_decompress_bytes + 1)
+            except (zipfile.BadZipFile, zlib.error, RuntimeError, NotImplementedError, EOFError, ValueError) as exc:
+                raise TargetFailure("malformed", f"corrupt or encrypted Office member {mname}: {exc}", operation="metadata", path=path, format="zip") from exc
+            if len(xml_bytes) > b.max_decompress_bytes:
+                raise BudgetExceededError("max_decompress_bytes", b.max_decompress_bytes, len(xml_bytes), operation="metadata-office")
+            root = _safe_parse_xml(xml_bytes, operation="metadata-office")
+            for el in root.iter():
+                tag = el.tag.rsplit("}", 1)[-1]
+                val = (el.text or "").strip()
+                if val and tag in ("creator", "lastModifiedBy", "title", "subject", "description", "keywords", "created", "modified", "revision", "Application", "AppVersion", "Company", "Manager", "generator", "initial-creator", "creation-date", "date"):
+                    props[tag] = val[:512]
+        return kind, {"properties": props, "metadata_files": meta_targets}
 
 
 def inspect_media_or_doc_metadata(path: str | Path, *, budgets: Budgets | None = None) -> dict[str, Any]:
-    """Passively inspect JPEG EXIF/GPS/XMP, PNG chunks, or PDF Info/XMP without executing or calling external tools."""
+    """Passively inspect JPEG, PNG, PDF, or OOXML/ODF document metadata without execution."""
     b = budgets or Budgets()
     p = Path(path)
     raw = bounded_read_bytes(p, b.max_bytes, operation="metadata")
@@ -406,8 +493,12 @@ def inspect_media_or_doc_metadata(path: str | Path, *, budgets: Budgets | None =
     elif raw.startswith(b"%PDF-"):
         kind, summary, mime = "doc_pdf", "PDF Document Info/XMP Metadata", "application/pdf"
         meta = _parse_pdf_metadata(raw)
+    elif raw.startswith(b"PK\x03\x04"):
+        kind, meta = _parse_office_zip_metadata(p, b)
+        summary = "ODF Document Metadata" if kind == "doc_odf" else "OOXML Office Document Metadata"
+        mime = "application/zip"
     else:
-        raise TargetFailure("unrecognized", "expected JPEG, PNG, or PDF header", operation="metadata", path=p)
+        raise TargetFailure("unrecognized", "expected JPEG, PNG, PDF, OOXML, or ODF header", operation="metadata", path=p)
 
     facets: dict[str, dict[str, Any]] = {
         "document_metadata": make_facet("document_metadata", meta, coverage=CoverageDeclaration.complete(scope="metadata"), item_count=len(meta))

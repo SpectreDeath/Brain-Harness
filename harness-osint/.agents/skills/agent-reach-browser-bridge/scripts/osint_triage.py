@@ -27,6 +27,8 @@ from osint_core.case_bundle import (
     export_knowledge_graph_triples,
     inspect_case_bundle,
     pack_case_bundle,
+    project_retained_view,
+    render_case_record_markdown,
 )
 from osint_core.entity_pivots import correlate_entity_pivots
 from osint_core.io_guard import Budgets, bounded_read_bytes, configure_utf8_streams, emit_json, guarded
@@ -131,6 +133,58 @@ def cmd_isnad_export(evidence_json: Path, output: Path | None) -> None:
     """Project verified sources vs hypothesis pivots into an Epistemic Isnad claim ledger."""
     obj = json.loads(bounded_read_bytes(evidence_json, Budgets().max_bytes, operation="isnad_export").decode("utf-8"))
     emit_json(export_isnad_claims(obj), output)
+
+
+@cli.command("view")
+@click.argument("evidence_json", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--collection", required=True, help="Facet or nested list collection name to page.")
+@click.option("--offset", type=int, default=0, show_default=True)
+@click.option("--limit", type=int, default=64, show_default=True)
+@click.option("--fields", default="", help="Comma-separated field projection list.")
+@click.option("--max-response-bytes", type=int, default=None, help="Optional response byte ceiling for auto-shrinking.")
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_view(
+    evidence_json: Path,
+    collection: str,
+    offset: int,
+    limit: int,
+    fields: str,
+    max_response_bytes: int | None,
+    output: Path | None,
+) -> None:
+    """Page & project collections from a saved OSINT envelope offline without reopening targets."""
+    env = json.loads(bounded_read_bytes(evidence_json, Budgets().max_bytes, operation="view_read").decode("utf-8"))
+    f_list = [f.strip() for f in fields.split(",") if f.strip()] if fields else None
+    emit_json(
+        project_retained_view(
+            env,
+            collection=collection,
+            offset=offset,
+            limit=limit,
+            fields=f_list,
+            max_response_bytes=max_response_bytes,
+        ),
+        output,
+    )
+
+
+@cli.command("case-card")
+@click.argument("evidence_json", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--case-id", default="OSINT-CASE-001", show_default=True)
+@click.option("--title", default=None, help="Optional human title for the ICM investigation card.")
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None, help="Markdown output file (e.g. records/case-001.md).")
+@guarded
+def cmd_case_card(evidence_json: Path, case_id: str, title: str | None, output: Path | None) -> None:
+    """Verify integrity and render an ICM investigation Markdown card for records/."""
+    obj = json.loads(bounded_read_bytes(evidence_json, Budgets().max_bytes, operation="case_card").decode("utf-8"))
+    md = render_case_record_markdown(obj, case_id=case_id, title=title)
+    if output is not None:
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(md, encoding="utf-8")
+        emit_json({"status": "ok", "case_id": case_id, "output": str(output.name), "bytes": len(md.encode("utf-8"))}, None)
+    else:
+        print(md)
 
 
 if __name__ == "__main__":

@@ -175,14 +175,15 @@ def build_envelope(
         "tool": tool,
         "execution_mode": "passive_in_process",
     }
+    prov = source_provenance or make_source_provenance()
     body = {
         "schema": ENVELOPE_SCHEMA,
         "artifact": artifact,
         "facets": dict(sorted(facets.items())),
         "signatures": signatures,
         "provider": provider,
+        "source_provenance": prov,
     }
     body["evidence_id"] = evidence_id(body)
-    body["source_provenance"] = source_provenance or make_source_provenance()
     body["budgets_applied"] = (budgets or Budgets()).to_dict()
     return body

@@ -32,23 +32,29 @@ def cli() -> None:
 @click.argument("target")
 @click.option("--live", is_flag=True, help="Query Wayback Machine CDX API instead of reading a local capture.")
 @click.option("--limit", type=int, default=200, show_default=True)
+@click.option("--cache-dir", type=click.Path(file_okay=False, path_type=Path), default=None)
+@click.option("--cache-ttl", type=int, default=3600, show_default=True)
 @click.option("--timeout", type=float, default=15.0, show_default=True)
 @click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
 @guarded
-def cmd_wayback(target: str, live: bool, limit: int, timeout: float, output: Path | None) -> None:
+def cmd_wayback(target: str, live: bool, limit: int, cache_dir: Path | None, cache_ttl: int, timeout: float, output: Path | None) -> None:
     """Inspect Wayback CDX JSON/TSV timeline snapshots."""
-    emit_json(inspect_wayback_cdx(target, live=live, limit=limit, budgets=Budgets(timeout_seconds=timeout)), output)
+    b = Budgets(timeout_seconds=timeout, cache_dir=str(cache_dir) if cache_dir else None, cache_ttl_seconds=cache_ttl)
+    emit_json(inspect_wayback_cdx(target, live=live, limit=limit, budgets=b), output)
 
 
 @cli.command("news-feed")
 @click.argument("target")
 @click.option("--live", is_flag=True, help="Query GDELT DOC 2.0 or RSS/Atom URL instead of reading a local capture.")
+@click.option("--cache-dir", type=click.Path(file_okay=False, path_type=Path), default=None)
+@click.option("--cache-ttl", type=int, default=3600, show_default=True)
 @click.option("--timeout", type=float, default=15.0, show_default=True)
 @click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
 @guarded
-def cmd_news_feed(target: str, live: bool, timeout: float, output: Path | None) -> None:
+def cmd_news_feed(target: str, live: bool, cache_dir: Path | None, cache_ttl: int, timeout: float, output: Path | None) -> None:
     """Inspect GDELT DOC 2.0 JSON or XXE-safe RSS/Atom news feeds."""
-    emit_json(inspect_news_feed(target, live=live, budgets=Budgets(timeout_seconds=timeout)), output)
+    b = Budgets(timeout_seconds=timeout, cache_dir=str(cache_dir) if cache_dir else None, cache_ttl_seconds=cache_ttl)
+    emit_json(inspect_news_feed(target, live=live, budgets=b), output)
 
 
 @cli.command("metadata")

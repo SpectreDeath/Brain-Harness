@@ -19,10 +19,10 @@ def _json_byte_size(payload: Any) -> int:
 
 
 def verify_envelope_integrity(envelope: dict[str, Any]) -> None:
-    """Verify ``evidence_id`` over the canonical envelope body (schema, artifact, facets, signatures, provider)."""
+    """Verify ``evidence_id`` over the canonical envelope body (including sealed source_provenance)."""
     if not isinstance(envelope, dict):
         raise TargetFailure("malformed", "envelope must be a JSON object", format="envelope")
-    required = ("schema", "artifact", "facets", "signatures", "provider")
+    required = ("schema", "artifact", "facets", "signatures", "provider", "source_provenance")
     missing = [k for k in required if k not in envelope]
     if missing:
         raise TargetFailure(
@@ -299,3 +299,156 @@ def export_isnad_claims(envelope_or_bundle: dict[str, Any]) -> dict[str, Any]:
             })
             idx += 1
     return {"schema": "osint_core.isnad_ledger/1", "bundle_id": bundle_id, "claim_count": len(claims), "claims": claims}
+
+
+def project_retained_view(
+    envelope: dict[str, Any],
+    *,
+    collection: str,
+    offset: int = 0,
+    limit: int = 64,
+    fields: list[str] | None = None,
+    max_response_bytes: int | None = None,
+) -> dict[str, Any]:
+    """Deterministic offset/limit/field/byte-budget paging over an already-retained OSINT envelope."""
+    if offset < 0 or limit <= 0:
+        raise TargetFailure("selection", "offset must be >= 0 and limit > 0", format="retained-view")
+    if max_response_bytes is not None and max_response_bytes < MIN_AGENT_RESULT_BUDGET_BYTES:
+        raise TargetFailure(
+            "selection",
+            f"max_response_bytes must be >= {MIN_AGENT_RESULT_BUDGET_BYTES}",
+            format="retained-view",
+        )
+
+    facets = envelope.get("facets") or {}
+    rows: list[Any] | None = None
+    fentry = facets.get(collection)
+    if isinstance(fentry, dict):
+        fdata = fentry.get("data")
+        if isinstance(fdata, list):
+            rows = fdata
+        elif isinstance(fdata, dict):
+            # Look for primary list inside dict or wrap dict as single row
+            for val in fdata.values():
+                if isinstance(val, list):
+                    rows = val
+                    break
+            if rows is None:
+                rows = [fdata]
+    if rows is None:
+        for val in facets.values():
+            fdata = val.get("data") if isinstance(val, dict) else None
+            if isinstance(fdata, dict) and isinstance(fdata.get(collection), list):
+                rows = fdata[collection]
+                break
+    if rows is None:
+        raise TargetFailure("selection", f"Collection {collection!r} not found in envelope facets", format="retained-view")
+
+    total = len(rows)
+    sliced = rows[offset : offset + limit]
+    if fields:
+        projected = [{k: item.get(k) for k in fields if k in item} if isinstance(item, dict) else item for item in sliced]
+    else:
+        projected = list(sliced)
+
+    def _build(items: list[Any]) -> dict[str, Any]:
+        ret = len(items)
+        return {
+            "schema": "osint_core.retained_view/1",
+            "parent_evidence_id": envelope.get("evidence_id"),
+            "collection": collection,
+            "total": total,
+            "items": items,
+            "page": {
+                "offset": offset,
+                "limit": len(items),
+                "returned": ret,
+                "has_more": offset + ret < total,
+                "next_offset": (offset + ret) if (offset + ret < total) else None,
+            },
+        }
+
+    result = _build(projected)
+    if max_response_bytes is not None and _json_byte_size(result) > max_response_bytes and projected:
+        lo, hi, best = 1, len(projected), 0
+        while lo <= hi:
+            mid = (lo + hi) // 2
+            if _json_byte_size(_build(projected[:mid])) <= max_response_bytes:
+                best = mid
+                lo = mid + 1
+            else:
+                hi = mid - 1
+        if best == 0:
+            needed = _json_byte_size(_build(projected[:1]))
+            raise BudgetExceededError("max_response_bytes", max_response_bytes, needed, operation="retained-view")
+        result = _build(projected[:best])
+        result["budget_trimmed"] = True
+    return result
+
+
+def render_case_record_markdown(
+    envelope_or_bundle: dict[str, Any],
+    *,
+    case_id: str = "OSINT-CASE-001",
+    title: str | None = None,
+) -> str:
+    """Render an ICM-compliant OSINT investigation Markdown card from a verified envelope or case bundle."""
+    envelopes, bundle_id = _iter_envelopes(envelope_or_bundle)
+    if bundle_id:
+        inspect_case_bundle(envelope_or_bundle, verify_integrity=True)
+    else:
+        verify_envelope_integrity(envelope_or_bundle)
+
+    isnad = export_isnad_claims(envelope_or_bundle)
+    geo = export_geospatial_geojson(envelope_or_bundle)
+    card_title = title or f"OSINT Investigation {case_id}"
+    bid_str = bundle_id or str(envelope_or_bundle.get("evidence_id") or "ev:unknown")
+    modes = sorted({str((e.get("source_provenance") or {}).get("source_mode") or "offline_capture") for e in envelopes})
+
+    verified_rows: list[str] = []
+    hypo_rows: list[str] = []
+    for cl in isnad["claims"]:
+        prop = str(cl["proposition"]).replace("|", "\\|")
+        src = str(cl["primary_source"]).replace("|", "\\|")
+        if cl["lineage_status"] == "VERIFIED":
+            verified_rows.append(f"| `{cl['claim_id']}` | {prop} | `{src}` |")
+        else:
+            hypo_rows.append(f"| `{cl['claim_id']}` | {prop} | `{src}` |")
+
+    v_table = "\n".join(verified_rows) or "| *(none)* | No verified captures | - |"
+    h_table = "\n".join(hypo_rows) or "| *(none)* | No inferred pivots emitted | - |"
+    geo_lines = "\n".join(
+        f"- `{f['properties'].get('target')}`: `{f['geometry']['coordinates'][1]}, {f['geometry']['coordinates'][0]}` (`{f['properties'].get('evidence_id')}`)"
+        for f in geo.get("features") or []
+    ) or "- No EXIF/metadata GPS coordinates observed."
+
+    return f"""---
+title: {card_title}
+status: active
+description: Tamper-verified OSINT investigation record for {case_id} ({len(envelopes)} capture(s)).
+case_id: {case_id}
+bundle_id: {bid_str}
+opsec_mode: {", ".join(modes)}
+redaction_verified: true
+---
+
+# {card_title}
+
+## Context & Provenance
+- **Case ID:** `{case_id}`
+- **Sealed Reference:** `{bid_str}`
+- **Captures:** {len(envelopes)} (`{", ".join(modes)}`)
+
+## Verified Primary Observations (`VERIFIED`)
+| Claim ID | Observation | Provenance |
+|---|---|---|
+{v_table}
+
+## Pivot Hypotheses (`HYPOTHESIS [UNVERIFIED]`)
+| Claim ID | Hypothesis | Corroborating Evidence IDs |
+|---|---|---|
+{h_table}
+
+## Geospatial Summary
+{geo_lines}
+"""

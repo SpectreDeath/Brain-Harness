@@ -61,9 +61,10 @@ def _load_input_bytes(target_or_path: str | Path, *, live: bool, live_url: str, 
             )
     resp = bounded_http_get(live_url, budgets=budgets, operation=operation)
     prov = make_source_provenance(
-        source_mode="live",
+        source_mode="cached" if resp.get("cached") else "live",
         source_url=resp["url"],
         fetched_at_utc=resp["fetched_at_utc"],
+        ttl_seconds=budgets.cache_ttl_seconds,
         fallback_reason="response truncated at max_fetch_bytes" if resp["truncated"] else None,
     )
     return resp["body"], prov
@@ -183,6 +184,40 @@ def _parse_dns_answers(doc: dict[str, Any], max_records: int) -> list[dict[str, 
     return answers
 
 
+def _parse_spf_directives(spf_record: str) -> dict[str, Any]:
+    tokens = spf_record.split()
+    includes: list[str] = []
+    ip4s: list[str] = []
+    ip6s: list[str] = []
+    mechanisms: list[str] = []
+    redirect: str | None = None
+    all_qualifier: str | None = None
+    for tok in tokens[1:]:
+        low = tok.lower()
+        if low.startswith("include:"):
+            includes.append(tok.split(":", 1)[1])
+        elif low.startswith("ip4:"):
+            ip4s.append(tok.split(":", 1)[1])
+        elif low.startswith("ip6:"):
+            ip6s.append(tok.split(":", 1)[1])
+        elif low.startswith("redirect="):
+            redirect = tok.split("=", 1)[1]
+        elif low.endswith("all") and len(low) <= 4:
+            all_qualifier = tok
+        else:
+            mechanisms.append(tok)
+    return {
+        "raw": spf_record,
+        "includes": includes,
+        "ip4": ip4s,
+        "ip6": ip6s,
+        "redirect": redirect,
+        "all_qualifier": all_qualifier,
+        "permissive_all": all_qualifier in ("+all", "?all"),
+        "other_mechanisms": mechanisms,
+    }
+
+
 def inspect_dns(
     target_or_path: str | Path,
     *,
@@ -227,29 +262,45 @@ def inspect_dns(
             resp = bounded_http_get(url, budgets=b, accept="application/dns-json", operation="dns-doh")
             raw_chunks.append(resp["body"])
             truncated = truncated or resp["truncated"]
-            prov = make_source_provenance(source_mode="live", source_url=resp["url"], fetched_at_utc=resp["fetched_at_utc"])
+            prov = make_source_provenance(
+                source_mode="cached" if resp.get("cached") else "live",
+                source_url=resp["url"],
+                fetched_at_utc=resp["fetched_at_utc"],
+                ttl_seconds=b.cache_ttl_seconds,
+            )
             doc = json.loads(resp["body"].decode("utf-8", errors="replace"))
             if isinstance(doc, dict):
                 answers.extend(_parse_dns_answers(doc, max(0, b.max_records - len(answers))))
 
     txt_values = [a["data"].strip('"') for a in answers if a["type"] == "TXT"]
     spf_records = [v for v in txt_values if "v=spf1" in v.lower()]
+    spf_parsed = [_parse_spf_directives(s) for s in spf_records]
     dmarc_records = [a["data"].strip('"') for a in answers if a["type"] == "TXT" and ("v=dmarc1" in a["data"].lower() or a["name"].startswith("_dmarc."))]
+    caa_records = [a["data"] for a in answers if a["type"] == "CAA"]
+    bimi_records = [a["data"].strip('"') for a in answers if a["type"] == "TXT" and "v=bimi1" in a["data"].lower()]
     has_txt_coverage = any(a["type"] == "TXT" for a in answers) or (live and "TXT" in [str(x).upper() for x in record_types])
 
     cov = CoverageDeclaration.partial(truncated=True, scope="records") if truncated else CoverageDeclaration.complete(scope="records")
     dns_facet = make_facet(
         "dns_records",
-        {"domain": t_str, "record_count": len(answers), "records": answers},
+        {"domain": t_str, "record_count": len(answers), "records": answers, "caa_records": caa_records},
         coverage=cov,
         item_count=len(answers),
     )
     if has_txt_coverage:
         email_auth_facet = make_facet(
             "email_auth_posture",
-            {"spf": spf_records, "dmarc": dmarc_records, "has_spf": bool(spf_records), "has_dmarc": bool(dmarc_records)},
+            {
+                "spf": spf_records,
+                "spf_parsed": spf_parsed,
+                "dmarc": dmarc_records,
+                "bimi": bimi_records,
+                "has_spf": bool(spf_records),
+                "has_dmarc": bool(dmarc_records),
+                "permissive_spf": any(p["permissive_all"] for p in spf_parsed),
+            },
             coverage=cov,
-            item_count=len(spf_records) + len(dmarc_records),
+            item_count=len(spf_records) + len(dmarc_records) + len(bimi_records),
         )
     else:
         email_auth_facet = make_facet(
@@ -384,7 +435,12 @@ def inspect_web_surface(
         raw = resp["body"]
         headers = resp["headers"]
         status_code = resp["status_code"]
-        prov = make_source_provenance(source_mode="live", source_url=resp["url"], fetched_at_utc=resp["fetched_at_utc"])
+        prov = make_source_provenance(
+            source_mode="cached" if resp.get("cached") else "live",
+            source_url=resp["url"],
+            fetched_at_utc=resp["fetched_at_utc"],
+            ttl_seconds=b.cache_ttl_seconds,
+        )
         body_text = raw.decode("utf-8", errors="replace")
     else:
         raw, prov = _load_input_bytes(target_or_path, live=False, live_url=t_str, operation="web-surface", budgets=b)
@@ -449,6 +505,24 @@ def inspect_web_surface(
         if u.startswith(("http://", "https://")) and urlparse(u).netloc
     })
 
+    tracker_ids: list[dict[str, str]] = []
+    for ttype, rx in (
+        ("ga_ua", re.compile(r"\bUA-\d{4,10}-\d{1,4}\b")),
+        ("ga4", re.compile(r"\bG-[A-Z0-9]{8,12}\b")),
+        ("gtm", re.compile(r"\bGTM-[A-Z0-9]{5,10}\b")),
+        ("adsense_pub", re.compile(r"\bpub-\d{10,20}\b")),
+        ("fb_pixel", re.compile(r"fbq\(\s*['\"]init['\"]\s*,\s*['\"](\d{10,20})['\"]")),
+    ):
+        for val in sorted(set(rx.findall(body_text)))[:20]:
+            tracker_ids.append({"kind": ttype, "id": val})
+
+    verification_tokens = [
+        {"name": mt["name"], "content": mt["content"]}
+        for mt in obs.meta_tags
+        if mt["name"].lower() in ("google-site-verification", "msvalidate.01", "facebook-domain-verification", "yandex-verification")
+    ]
+    favicon_href = next((lnk for lnk in obs.links if "favicon" in lnk.lower() or lnk.lower().endswith(".ico")), None)
+
     surface_data = {
         "status_code": status_code,
         "headers": scrubbed_headers,
@@ -459,6 +533,9 @@ def inspect_web_surface(
         "robots_txt": robots_data,
         "security_txt": security_txt_data,
         "tech_fingerprints": tech_hints,
+        "tracker_ids": tracker_ids,
+        "verification_tokens": verification_tokens,
+        "favicon_href": favicon_href,
         "redacted_fields": sorted(set(redaction_hits)),
     }
     cov = CoverageDeclaration.partial(truncated=True, scope="headers") if prov.get("fallback_reason") else CoverageDeclaration.complete(scope="headers")

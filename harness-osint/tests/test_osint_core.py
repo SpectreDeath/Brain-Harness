@@ -65,10 +65,14 @@ def test_osint_core_ast_purity_and_acyclic_layering() -> None:
         "io_guard": 0,
         "envelope": 0,
         "infra_recon": 1,
+        "infra_tls_asn": 1,
         "archive_media": 1,
+        "dev_attrib": 1,
+        "public_records": 1,
         "entity_pivots": 2,
+        "osint_bridges": 3,
         "case_bundle": 3,
-        "triage": 3,
+        "triage": 4,
     }
     for py in sorted(OSINT_DIR.glob("*.py")):
         src = py.read_text(encoding="utf-8")
