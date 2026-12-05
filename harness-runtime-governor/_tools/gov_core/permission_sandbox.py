@@ -1,0 +1,100 @@
+"""4-tier capability permission gating, workspace path jail & 4-layer skill precedence."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path, PurePosixPath
+from typing import Any
+
+from .envelope import CoverageDeclaration, make_envelope, make_facet, make_signature, sha256_hex
+from .io_guard import sanitize_path
+
+TIER_RANK = {
+    "READ_ONLY": 1,
+    "WORKSPACE_WRITE": 2,
+    "NETWORK_SAFE": 3,
+    "PRIVILEGED_DENY": 4,
+}
+SKILL_PRECEDENCE = ("builtin", "user", "workspace", "override")
+_DENIED_SEGMENTS = frozenset({".env", ".git-credentials", "docks.json", "spawn_tree_digest.json"})
+
+
+def evaluate_4tier_permissions(
+    requests: list[dict[str, Any]],
+    *,
+    max_allowed_tier: str = "WORKSPACE_WRITE",
+    workspace_root: str = "/workspace",
+    source_label: str = "<permission_audit>",
+) -> dict[str, Any]:
+    """Audit tool/path requests against 4-tier permissions and lexical path-jail boundaries."""
+    cap_rank = TIER_RANK.get(max_allowed_tier, 2)
+    root_norm = PurePosixPath(workspace_root)
+    decisions: list[dict[str, Any]] = []
+    denied_count = 0
+
+    for idx, req in enumerate(requests):
+        tool = str(req.get("tool") or f"tool-{idx + 1}")
+        tier = str(req.get("tier") or "READ_ONLY").upper()
+        target_path = str(req.get("path") or "")
+        tier_val = TIER_RANK.get(tier, 4)
+
+        reasons: list[str] = []
+        if tier == "PRIVILEGED_DENY" or tier_val > cap_rank:
+            reasons.append(f"tier_exceeded:{tier}>{max_allowed_tier}")
+        if target_path:
+            posix = PurePosixPath(target_path.replace("\\", "/"))
+            if ".." in posix.parts:
+                reasons.append("path_traversal_dotdot")
+            if posix.is_absolute() and not str(posix).startswith(str(root_norm)):
+                reasons.append("outside_workspace_jail")
+            if any(seg in posix.parts for seg in _DENIED_SEGMENTS):
+                reasons.append("protected_boundary_file")
+
+        allowed = len(reasons) == 0
+        if not allowed:
+            denied_count += 1
+        decisions.append({
+            "tool": tool,
+            "tier": tier,
+            "path": sanitize_path(target_path) if target_path else "",
+            "allowed": allowed,
+            "reasons": reasons,
+        })
+
+    facets = {
+        "permission_sandbox": make_facet(
+            "permission_sandbox",
+            {
+                "max_allowed_tier": max_allowed_tier,
+                "request_count": len(decisions),
+                "allowed_count": len(decisions) - denied_count,
+                "denied_count": denied_count,
+                "decisions": decisions,
+            },
+            coverage=CoverageDeclaration.complete("sandbox"),
+            item_count=len(decisions),
+        )
+    }
+    return make_envelope(
+        target_path=source_label,
+        detected_kind="permission_sandbox",
+        facets=facets,
+        signatures=[make_signature("permission_gate", max_allowed_tier, {"denied": denied_count})],
+        source_mode="derived",
+        sha256=sha256_hex(json.dumps(decisions, sort_keys=True)),
+    )
+
+
+def resolve_4layer_skill_precedence(entries: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """Resolve skill definitions strictly by precedence: builtin < user < workspace < override."""
+    rank_map = {layer: idx for idx, layer in enumerate(SKILL_PRECEDENCE)}
+    winner: dict[str, tuple[int, dict[str, Any]]] = {}
+    for e in entries:
+        name = str(e.get("name") or "").strip()
+        layer = str(e.get("layer") or "builtin").lower()
+        if not name or layer not in rank_map:
+            continue
+        r = rank_map[layer]
+        if name not in winner or r >= winner[name][0]:
+            winner[name] = (r, {"name": name, "layer": layer, "version": e.get("version", "1.0")})
+    return {k: v[1] for k, v in sorted(winner.items())}

@@ -63,3 +63,10 @@ entrypoints:
     steps:
     - command: python -m pytest -q tests
       workdir: .
+  triage-fixtures:
+    description: Run passive end-to-end runtime governor pipeline against synthetic fixtures.
+    write_path: false
+    steps:
+    - command: python .agents/skills/shim-harness-governor/scripts/gov_cli.py run-pipeline fixtures/gov_manifest.json --detail summary
+      workdir: .
+      expected_output: GOV-DEMO-001

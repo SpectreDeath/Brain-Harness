@@ -1,0 +1,34 @@
+{
+  "case_id": "GOV-DEMO-001",
+  "notes": "Branchable session DAG repair, 4-tier sandbox gating, 5-stage Elephant-Goldfish review & 6-layer stack.",
+  "session_jsonl": "session_tree.jsonl",
+  "max_allowed_tier": "WORKSPACE_WRITE",
+  "workspace_root": "/workspace",
+  "permission_requests": [
+    {"tool": "read_file", "tier": "READ_ONLY", "path": "/workspace/src/main.py"},
+    {"tool": "write_file", "tier": "WORKSPACE_WRITE", "path": "/workspace/.env"},
+    {"tool": "shell_exec", "tier": "PRIVILEGED_DENY", "path": "/etc/passwd"}
+  ],
+  "skill_layers": [
+    {"name": "icm-workspace-architect", "layer": "builtin", "version": "1.0"},
+    {"name": "icm-workspace-architect", "layer": "workspace", "version": "2.0"}
+  ],
+  "review_spec": {
+    "context_char_budget": 16000,
+    "context_stack": {
+      "L1_identity_rules": 1200,
+      "L2_project_contract": 1500,
+      "L3_active_skills": 2400,
+      "L4_session_state": 1800,
+      "L5_tool_outputs": 2000,
+      "L6_ephemeral_scratch": 600
+    },
+    "stages": {
+      "S1_spec_check": {"elephant_pass": true, "goldfish_pass": true},
+      "S2_boundary_audit": {"elephant_pass": true, "goldfish_pass": true},
+      "S3_cold_walk": {"elephant_pass": true, "goldfish_pass": true},
+      "S4_adversarial_probe": {"elephant_pass": true, "goldfish_pass": true},
+      "S5_merge_verdict": {"elephant_pass": true, "goldfish_pass": true}
+    }
+  }
+}

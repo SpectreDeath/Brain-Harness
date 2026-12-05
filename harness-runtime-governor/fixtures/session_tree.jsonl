@@ -1,0 +1,4 @@
+{"id": "ev-001", "parent_id": null, "role": "user", "text": "Audit workspace"}
+{"id": "ev-002", "parent_id": "ev-001", "role": "tool_call", "tool_call_id": "tc-1", "name": "read_file"}
+{"id": "ev-003", "parent_id": "ev-002", "role": "tool_result", "tool_call_id": "tc-1", "status": "ok"}
+{"id": "ev-004", "parent_id": "ev-001", "role": "tool_call", "tool_call_id": "tc-2", "name": "list_dir"}
