@@ -1,0 +1,17 @@
+{
+  "case_id": "REL-DEMO-001",
+  "notes": "UQ calibration, 3-layer uncertainty guard, paired t-test uplift & 5-level T4 release gate.",
+  "calibration_file": "calibration.json",
+  "uncertainty_file": "uncertainty.json",
+  "regression_file": "regression.json",
+  "reliability_spec": {
+    "levels": {
+      "L1_structural": 0.95,
+      "L2_contract": 0.92,
+      "L3_behavioral": 0.90,
+      "L4_adversarial": 0.88,
+      "L5_drift_telemetry": 0.91
+    },
+    "critical_failures": []
+  }
+}

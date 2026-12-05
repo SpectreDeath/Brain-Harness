@@ -1,0 +1,5 @@
+{
+  "top_probs": [0.90, 0.07, 0.03],
+  "rollout_answers": ["accept", "accept", "accept", "accept"],
+  "response_text": "Checks passed across all deterministic calibration bins."
+}

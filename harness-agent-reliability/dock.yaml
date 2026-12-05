@@ -63,6 +63,13 @@ entrypoints:
     steps:
     - command: python -m pytest -q tests
       workdir: .
+  triage-fixtures:
+    description: Run passive end-to-end reliability & calibration pipeline against synthetic fixtures.
+    write_path: false
+    steps:
+    - command: python .agents/skills/agentic-reliability-harness/scripts/rel_cli.py run-pipeline fixtures/rel_manifest.json --detail summary
+      workdir: .
+      expected_output: REL-DEMO-001
   icm-verdicts:
     description: Verify all pipeline stages have pass verdicts and non-empty outputs.
     write_path: false
