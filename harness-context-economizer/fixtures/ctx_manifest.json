@@ -1,0 +1,12 @@
+{
+  "case_id": "CTX-DEMO-001",
+  "notes": "AGENTS.md/skill budget audit, SmartCrusher observation compression & repomap token packing.",
+  "target_harness": "..",
+  "observation_log": "verbose_log.txt",
+  "max_lines": 6,
+  "token_budget": 500,
+  "repomap_files": {
+    "core.py": "def helper_a():\n    return 1\n",
+    "app.py": "from core import helper_a\ndef run():\n    return helper_a()\n"
+  }
+}

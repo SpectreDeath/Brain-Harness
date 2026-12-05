@@ -62,3 +62,10 @@ entrypoints:
     steps:
     - command: python -m pytest -q tests
       workdir: .
+  triage-fixtures:
+    description: Run passive end-to-end context-economizer pipeline against synthetic fixtures.
+    write_path: false
+    steps:
+    - command: python .agents/skills/token-economizer/scripts/ctx_cli.py run-pipeline fixtures/ctx_manifest.json --detail summary
+      workdir: .
+      expected_output: CTX-DEMO-001

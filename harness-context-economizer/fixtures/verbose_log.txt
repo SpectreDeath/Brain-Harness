@@ -1,0 +1,12 @@
+INFO: Starting ingestion batch 1
+DEBUG: Polling socket heartbeat
+DEBUG: Polling socket heartbeat
+DEBUG: Polling socket heartbeat
+DEBUG: Polling socket heartbeat
+DEBUG: Polling socket heartbeat
+DEBUG: Polling socket heartbeat
+DEBUG: Polling socket heartbeat
+DEBUG: Polling socket heartbeat
+DEBUG: Polling socket heartbeat
+DEBUG: Polling socket heartbeat
+INFO: Completed ingestion batch 1 with 0 errors
