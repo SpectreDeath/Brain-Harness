@@ -62,3 +62,10 @@ entrypoints:
     steps:
     - command: python -m pytest -q tests
       workdir: .
+  triage-fixtures:
+    description: Run passive end-to-end memory-graph pipeline against synthetic fixtures.
+    write_path: false
+    steps:
+    - command: python .agents/skills/ebbinghaus-memory-governor/scripts/mem_cli.py run-pipeline fixtures/mem_manifest.json --detail summary
+      workdir: .
+      expected_output: MEM-DEMO-001

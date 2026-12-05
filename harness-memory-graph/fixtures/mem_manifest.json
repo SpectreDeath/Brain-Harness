@@ -1,0 +1,21 @@
+{
+  "case_id": "MEM-DEMO-001",
+  "notes": "Ebbinghaus retention, MinHash/LSH entity dedup & OKF BM25 scoping.",
+  "retention_floor": 0.35,
+  "min_entropy_bits": 1.5,
+  "jaccard_threshold": 0.5,
+  "memories": [
+    {"memory_id": "m1", "elapsed_turns": 2, "retrieval_count": 3, "base_stability": 4.0, "state": "INDEXED", "verified_isnad": true},
+    {"memory_id": "m2", "elapsed_turns": 15, "retrieval_count": 0, "base_stability": 2.0, "state": "RAW"}
+  ],
+  "entities": [
+    {"id": "e1", "name": "Acme Maritime Logistics Corp"},
+    {"id": "e2", "name": "Acme Maritime Logistics Corp."},
+    {"id": "e3", "name": "aaaa"}
+  ],
+  "okf_query": "bitemporal retention decay",
+  "okf_documents": [
+    {"doc_id": "okf-1", "title": "Bi-Temporal Retention", "text": "Ebbinghaus retention decay and bitemporal edge clamping"},
+    {"doc_id": "okf-2", "title": "Unrelated Config", "text": "Kubernetes pod limits and container network policies"}
+  ]
+}
