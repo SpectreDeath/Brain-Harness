@@ -63,3 +63,9 @@ entrypoints:
     steps:
     - command: python -m pytest -q tests
       workdir: .
+  triage-fixtures:
+    description: Run standalone mind_core sandbox salvage, brain timeline, and Questio gate pipeline against fixtures.
+    write_path: false
+    steps:
+    - command: python .agents/skills/mind-reader/scripts/mind_cli.py run-pipeline fixtures/mind_manifest.json --detail summary
+      workdir: .

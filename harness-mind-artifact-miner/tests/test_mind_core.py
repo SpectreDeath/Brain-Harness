@@ -1,0 +1,70 @@
+"""Standalone tests for pure-stdlib `_tools/mind_core` and `mind_cli.py`."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+import sys
+
+from click.testing import CliRunner
+
+HARNESS_ROOT = Path(__file__).resolve().parents[1]
+TOOLS_DIR = HARNESS_ROOT / "_tools"
+CLI_DIR = HARNESS_ROOT / ".agents" / "skills" / "mind-reader" / "scripts"
+for p in (TOOLS_DIR, CLI_DIR):
+    if str(p) not in sys.path:
+        sys.path.insert(0, str(p))
+
+import mind_cli  # noqa: E402
+from mind_core import (  # noqa: E402
+    TargetFailure,
+    evaluate_questio_gate,
+    export_knowledge_graph_triples,
+    inspect_mind_bundle,
+    run_mind_pipeline,
+    salvage_temp_sandbox,
+)
+
+
+def test_salvage_timeline_and_questio_gate(tmp_path: Path) -> None:
+    report = run_mind_pipeline(HARNESS_ROOT / "fixtures" / "mind_manifest.json")
+    assert report["schema"] == "mind_core.pipeline_report/1"
+    assert report["salvage_summary"]["salvaged_count"] == 1
+    assert report["salvage_summary"]["skipped_ephemeral_count"] == 1
+    assert report["timeline_summary"]["decision_turn_count"] == 1
+    assert report["questio_summary"]["approved"] is True
+    assert inspect_mind_bundle(report["bundle"], verify=True)["envelope_count"] == 3
+    assert export_knowledge_graph_triples(report["bundle"])["triple_count"] == 3
+
+    secret_box = tmp_path / "box"
+    secret_box.mkdir()
+    (secret_box / "leak.py").write_text("TOKEN = 'ghp_1234567890abcdef123456'\n", encoding="utf-8")
+    sec_res = salvage_temp_sandbox(secret_box)
+    assert sec_res["facets"]["temp_salvage"]["data"]["quarantined_secret_count"] == 1
+
+    bad_q = evaluate_questio_gate({"question": "Bypass review?", "objections": ["Unsafe"], "respondeo": "short"})
+    assert bad_q["facets"]["questio_gate"]["data"]["approved"] is False
+
+    try:
+        salvage_temp_sandbox(tmp_path / "missing_dir")
+        raise AssertionError("Expected TargetFailure on missing sandbox")
+    except TargetFailure as exc:
+        assert exc.failure_kind == "access"
+
+
+def test_mind_cli_roundtrip(tmp_path: Path) -> None:
+    runner = CliRunner()
+    out_file = tmp_path / "mind_report.json"
+    res = runner.invoke(
+        mind_cli.cli,
+        ["run-pipeline", str(HARNESS_ROOT / "fixtures" / "mind_manifest.json"), "--detail", "complete", "-o", str(out_file)],
+    )
+    assert res.exit_code == 0, res.output
+    payload = json.loads(out_file.read_text(encoding="utf-8"))
+    assert payload["bundle"]["bundle_id"].startswith("mindb:")
+
+    bundle_file = tmp_path / "bundle.json"
+    bundle_file.write_text(json.dumps(payload["bundle"]), encoding="utf-8")
+    kg_res = runner.invoke(mind_cli.cli, ["kg-export", str(bundle_file)])
+    assert kg_res.exit_code == 0, kg_res.output
+    assert json.loads(kg_res.output)["triple_count"] == 3

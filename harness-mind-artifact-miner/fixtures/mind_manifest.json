@@ -1,0 +1,17 @@
+{
+  "case_id": "MIND-DEMO-001",
+  "notes": "Synthetic temp sandbox salvage, brain timeline & Questio reflection fixture",
+  "sandbox_dir": "sandbox_sample",
+  "timeline_path": "timeline_sample.json",
+  "questio": {
+    "question": "Should salvaged temp scripts be promoted directly into Prime without quarantine?",
+    "objections": [
+      "Direct promotion could leak ephemeral credentials or unverified scratch hacks."
+    ],
+    "sed_contra": "Sandbox salvagers strip secrets and classify reusable pure functions into staged rubrics.",
+    "respondeo": "Read-only salvage followed by Questio dialectical review prevents accidental leaks while preserving reusable engineering patterns.",
+    "replies": [
+      "Reply 1: Secret regex quarantine plus manual Questio approval blocks direct unvetted promotion."
+    ]
+  }
+}

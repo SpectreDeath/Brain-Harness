@@ -1,0 +1,14 @@
+[
+  {
+    "timestamp": "2026-12-01T10:00:00Z",
+    "kind": "observation",
+    "artifact": "notes.md",
+    "summary": "Captured initial scratch sandbox layout"
+  },
+  {
+    "timestamp": "2026-12-01T10:15:00Z",
+    "kind": "plan_revision",
+    "artifact": "implementation_plan.md",
+    "summary": "Added secret-exclusion filter and Questio reflection gate"
+  }
+]
