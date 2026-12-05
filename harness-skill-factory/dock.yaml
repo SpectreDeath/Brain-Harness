@@ -60,6 +60,12 @@ entrypoints:
     steps:
     - command: python -m pytest -q tests
       workdir: .
+  triage-fixtures:
+    description: Run standalone skf_core SKILL/CARD lint, Wilson 95% uplift evaluation, and dry-run scaffold pipeline against fixtures.
+    write_path: false
+    steps:
+    - command: python .agents/skills/skill-eval-assurance-runner/scripts/skf_cli.py run-pipeline fixtures/skf_manifest.json --detail summary
+      workdir: .
   icm-verdicts:
     description: Verify all pipeline stages have pass verdicts and non-empty outputs.
     write_path: false

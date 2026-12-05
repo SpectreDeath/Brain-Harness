@@ -1,0 +1,21 @@
+{
+  "case_id": "SKF-DEMO-001",
+  "notes": "Synthetic skill lint, Wilson 95% assurance & dry-run scaffold fixture",
+  "target_skill_dir": "sample_skill",
+  "assurance": {
+    "skill_name": "sample-guardrail-skill",
+    "baseline_passed": 10,
+    "baseline_total": 20,
+    "candidate_passed": 18,
+    "candidate_total": 20,
+    "min_uplift": 0.15
+  },
+  "scaffold_spec": {
+    "name": "generated-audit-skill",
+    "description": "Audit configuration invariants deterministically without touching production environments.",
+    "negative_boundary": "Do not use for mutating remote cluster state.",
+    "reads": ["config.json"],
+    "writes": ["audit.json"],
+    "produces": ["audit report"]
+  }
+}
