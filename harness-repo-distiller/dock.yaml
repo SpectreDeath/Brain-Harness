@@ -63,3 +63,9 @@ entrypoints:
     steps:
     - command: python -m pytest -q tests
       workdir: .
+  triage-fixtures:
+    description: Run standalone distill_core verbatim quote audit, trajectory OKF, and dual KI staging pipeline against fixtures.
+    write_path: false
+    steps:
+    - command: python .agents/skills/repo-triad-forge/scripts/distill_cli.py run-pipeline fixtures/distill_manifest.json --detail summary
+      workdir: .

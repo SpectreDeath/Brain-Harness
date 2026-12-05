@@ -1,0 +1,19 @@
+{
+  "case_id": "DISTILL-DEMO-001",
+  "notes": "Synthetic verbatim quote audit, trajectory OKF & dual-file KI stage fixture",
+  "raw_dir": "sources/raw",
+  "quotes": [
+    {
+      "file": "sample_repo.md",
+      "quote": "Raw excerpts must stay verbatim under sources/raw/ before any Knowledge Item promotion."
+    }
+  ],
+  "trajectory_path": "trajectory_sample.json",
+  "ki_spec": {
+    "ki_id": "ki-isolated-repo-staging-demo",
+    "title": "Isolated Repository Excerpt Staging",
+    "domain": "memory_and_epistemics",
+    "summary": "Verify verbatim quotes under sources/raw/ and stage dual-file KI artifacts with auto_merge_blocked.",
+    "sources": ["sources/raw/sample_repo.md"]
+  }
+}

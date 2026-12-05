@@ -1,0 +1,7 @@
+[
+  {"action": "clone_isolated", "status": "ok"},
+  {"action": "run_tests", "status": "failed"},
+  {"action": "patch_import", "status": "ok"},
+  {"action": "run_tests", "status": "ok"},
+  {"action": "stage_ki", "status": "ok"}
+]
