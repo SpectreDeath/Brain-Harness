@@ -1,0 +1,3 @@
+[project]
+name = "sample-bridge-plugin"
+version = "0.1.0"

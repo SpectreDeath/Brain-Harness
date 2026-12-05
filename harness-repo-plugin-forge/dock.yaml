@@ -63,6 +63,12 @@ entrypoints:
     steps:
     - command: python -m pytest -q tests
       workdir: .
+  triage-fixtures:
+    description: Run standalone rpf_core 4-axis audit, plugin validator, and BrainBridge pruning pipeline against fixtures.
+    write_path: false
+    steps:
+    - command: python .agents/skills/external-repo-bridge-forge/scripts/rpf_cli.py run-pipeline fixtures/rpf_manifest.json --detail summary
+      workdir: .
   icm-verdicts:
     description: Verify all pipeline stages have pass verdicts and non-empty outputs.
     write_path: false

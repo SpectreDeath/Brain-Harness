@@ -1,0 +1,22 @@
+{
+  "case_id": "RPF-DEMO-001",
+  "notes": "Synthetic 4-axis repo audit, zero-fork plugin validation & BrainBridge pruning fixture",
+  "repo_dir": "sample_repo",
+  "plugin_spec": {
+    "name": "sample-bridge-plugin",
+    "version": "1.0.0",
+    "service_keys": [
+      {"key": "BRIDGE_SEARCH", "protocol": "jsonrpc"}
+    ],
+    "boundaries": ["Brain Harness", ".env"],
+    "diataxis_docs": true
+  },
+  "bridge_paths": [
+    "src/bridge_mod.py",
+    "test_ingested_plugins/stub.py",
+    "external/fixture.py"
+  ],
+  "commits": [
+    {"sha": "abc1234", "kind": "architecture", "message": "Split pure bridge adapter"}
+  ]
+}
