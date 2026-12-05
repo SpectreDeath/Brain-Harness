@@ -42,7 +42,8 @@ jobs:
           from pathlib import Path
 
           violations = []
-          for core_file in sorted(Path(".").glob("harness-*/_tools/*_core/*.py")):
+          stdlib_targets = sorted(Path(".").glob("harness-*/_tools/*_core/*.py")) + sorted(Path("_compose").glob("*.py"))
+          for core_file in stdlib_targets:
               tree = ast.parse(core_file.read_text(encoding="utf-8"), filename=str(core_file))
               for node in ast.walk(tree):
                   if isinstance(node, ast.Import):
@@ -141,3 +142,6 @@ jobs:
               print("\n".join(failures), file=sys.stderr)
               sys.exit(1)
           print(f"ALL_{len(harnesses)}_CORE_SUITES_PASSED")
+
+      - name: Run Multi-Harness Composition Suite
+        run: pytest -q tests/test_compose.py

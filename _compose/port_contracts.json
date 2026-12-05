@@ -1,0 +1,178 @@
+{
+  "harness-agent-reliability": {
+    "cli": ".agents/skills/agentic-reliability-harness/scripts/rel_cli.py",
+    "core_package": "rel_core",
+    "default_manifest": "fixtures/rel_manifest.json",
+    "consumes": ["json/any"],
+    "produces": ["pipeline_report/1", "bundle/2", "kg_triples/1"],
+    "domain_tags": ["reliability", "calibration", "uncertainty", "ece", "brier", "t-test", "benchmark"]
+  },
+  "harness-arch-modernizer": {
+    "cli": ".agents/skills/architecture-deepening-workflow/scripts/arch_cli.py",
+    "core_package": "arch_core",
+    "default_manifest": "fixtures/arch_manifest.json",
+    "consumes": ["json/any"],
+    "produces": ["pipeline_report/1", "bundle/2", "kg_triples/1"],
+    "domain_tags": ["architecture", "refactoring", "deep-modules", "seam", "coupling", "dag", "python"]
+  },
+  "harness-cloud-k8s": {
+    "cli": ".agents/skills/kubernetes-drift-guardian/scripts/k8s_cli.py",
+    "core_package": "k8s_core",
+    "default_manifest": "fixtures/k8s_manifest.json",
+    "consumes": ["json/any"],
+    "produces": ["pipeline_report/1", "bundle/2", "kg_triples/1", "sarif/2.1.0"],
+    "domain_tags": ["kubernetes", "k8s", "rbac", "drift", "prometheus", "containers", "cloud", "sarif"]
+  },
+  "harness-context-economizer": {
+    "cli": ".agents/skills/token-economizer/scripts/ctx_cli.py",
+    "core_package": "ctx_core",
+    "default_manifest": "fixtures/ctx_manifest.json",
+    "consumes": ["json/any"],
+    "produces": ["pipeline_report/1", "bundle/2", "kg_triples/1"],
+    "domain_tags": ["tokens", "context", "compression", "smartcrusher", "repomap", "budget", "agents"]
+  },
+  "harness-data-lakehouse": {
+    "cli": ".agents/skills/data-management-architect/scripts/lake_cli.py",
+    "core_package": "lake_core",
+    "default_manifest": "fixtures/lake_manifest.json",
+    "consumes": ["json/any"],
+    "produces": ["pipeline_report/1", "bundle/2", "kg_triples/1"],
+    "domain_tags": ["data", "contracts", "medallion", "sql", "dag", "golden-record", "lakehouse", "pii"]
+  },
+  "harness-docs-architect": {
+    "cli": ".agents/skills/developer-docs-architect/scripts/doc_cli.py",
+    "core_package": "doc_core",
+    "default_manifest": "fixtures/doc_manifest.json",
+    "consumes": ["json/any"],
+    "produces": ["pipeline_report/1", "bundle/2", "kg_triples/1"],
+    "domain_tags": ["docs", "documentation", "diataxis", "openapi", "ast", "diagrams", "mermaid"]
+  },
+  "harness-geospatial-gis": {
+    "cli": ".agents/skills/open-source-gis-architect/scripts/gis_cli.py",
+    "core_package": "gis_core",
+    "default_manifest": "fixtures/gis_manifest.json",
+    "consumes": ["geojson/1", "json/any"],
+    "produces": ["pipeline_report/1", "bundle/2", "kg_triples/1", "geojson/1"],
+    "domain_tags": ["gis", "geojson", "geospatial", "crs", "epsg", "haversine", "coordinates", "spatial"]
+  },
+  "harness-kernel-plugin-dev": {
+    "cli": ".agents/skills/plugin-seam-and-mirror-auditor/scripts/kpd_cli.py",
+    "core_package": "kpd_core",
+    "default_manifest": "fixtures/kpd_manifest.json",
+    "consumes": ["json/any"],
+    "produces": ["pipeline_report/1", "bundle/2", "kg_triples/1"],
+    "domain_tags": ["kernel", "plugin", "servicekey", "parity", "mirrors", "harness", "audit"]
+  },
+  "harness-knowledge-graph": {
+    "cli": ".agents/skills/knowledge-graph-pipeline/scripts/kg_cli.py",
+    "core_package": "kg_core",
+    "default_manifest": "fixtures/kg_manifest.json",
+    "consumes": ["kg_triples/1", "json/any"],
+    "produces": ["pipeline_report/1", "envelope/1", "bundle/2", "kg_triples/1"],
+    "domain_tags": ["knowledge-graph", "triples", "cypher", "ontology", "gruber", "fusion", "bitemporal"]
+  },
+  "harness-literature-media-forge": {
+    "cli": ".agents/skills/book-to-skill-forge/scripts/lit_cli.py",
+    "core_package": "lit_core",
+    "default_manifest": "fixtures/lit_manifest.json",
+    "consumes": ["json/any"],
+    "produces": ["pipeline_report/1", "bundle/2", "kg_triples/1"],
+    "domain_tags": ["books", "literature", "transcripts", "vtt", "tfidf", "dual-lens", "vault", "isnad"]
+  },
+  "harness-memory-graph": {
+    "cli": ".agents/skills/ebbinghaus-memory-governor/scripts/mem_cli.py",
+    "core_package": "mem_core",
+    "default_manifest": "fixtures/mem_manifest.json",
+    "consumes": ["json/any"],
+    "produces": ["pipeline_report/1", "bundle/2", "kg_triples/1"],
+    "domain_tags": ["memory", "ebbinghaus", "decay", "minhash", "lsh", "bm25", "retrieval", "dedup"]
+  },
+  "harness-mind-artifact-miner": {
+    "cli": ".agents/skills/mind-reader/scripts/mind_cli.py",
+    "core_package": "mind_core",
+    "default_manifest": "fixtures/mind_manifest.json",
+    "consumes": ["json/any"],
+    "produces": ["pipeline_report/1", "bundle/2", "kg_triples/1"],
+    "domain_tags": ["mind", "brain", "temp", "sandbox", "questio", "reflection", "timeline", "salvage"]
+  },
+  "harness-ontology-spider": {
+    "cli": ".agents/skills/ontology-spider/scripts/ont_cli.py",
+    "core_package": "ont_core",
+    "default_manifest": "fixtures/ont_manifest.json",
+    "consumes": ["kg_triples/1", "json/any"],
+    "produces": ["pipeline_report/1", "envelope/1", "bundle/2", "kg_triples/1"],
+    "domain_tags": ["ontology", "dialog", "shacl", "provo", "entropy", "laya", "reasoning", "bitemporal"]
+  },
+  "harness-osint": {
+    "cli": ".agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py",
+    "core_package": "osint_core",
+    "default_manifest": "fixtures/case_manifest.json",
+    "consumes": ["json/any"],
+    "produces": ["pipeline_report/1", "bundle/2", "kg_triples/1", "geojson/1"],
+    "domain_tags": ["osint", "recon", "dns", "rdap", "exif", "ach", "isnad", "geojson", "investigation"]
+  },
+  "harness-repo-distiller": {
+    "cli": ".agents/skills/repo-triad-forge/scripts/distill_cli.py",
+    "core_package": "distill_core",
+    "default_manifest": "fixtures/distill_manifest.json",
+    "consumes": ["json/any"],
+    "produces": ["pipeline_report/1", "bundle/2", "kg_triples/1"],
+    "domain_tags": ["distill", "quotes", "verbatim", "trajectory", "knowledge-item", "staging", "isnad"]
+  },
+  "harness-repo-plugin-forge": {
+    "cli": ".agents/skills/external-repo-bridge-forge/scripts/rpf_cli.py",
+    "core_package": "rpf_core",
+    "default_manifest": "fixtures/rpf_manifest.json",
+    "consumes": ["json/any"],
+    "produces": ["pipeline_report/1", "bundle/2", "kg_triples/1"],
+    "domain_tags": ["repo-audit", "four-axis", "plugin-forge", "brainbridge", "pruning", "zero-fork"]
+  },
+  "harness-reverse-engineering": {
+    "cli": ".agents/skills/rea-reverse-engineering/scripts/re_triage.py",
+    "core_package": "re_core",
+    "default_manifest": null,
+    "consumes": ["json/any"],
+    "produces": ["envelope/1", "bundle/2", "kg_triples/1", "sarif/2.1.0"],
+    "domain_tags": ["reverse-engineering", "binary", "elf", "pe", "apk", "wasm", "firmware", "sarif"]
+  },
+  "harness-runtime-governor": {
+    "cli": ".agents/skills/shim-harness-governor/scripts/gov_cli.py",
+    "core_package": "gov_core",
+    "default_manifest": "fixtures/gov_manifest.json",
+    "consumes": ["json/any"],
+    "produces": ["pipeline_report/1", "bundle/2", "kg_triples/1"],
+    "domain_tags": ["runtime", "permissions", "sandbox", "session", "precedence", "shim", "governance"]
+  },
+  "harness-security-forensics": {
+    "cli": ".agents/skills/mantis-security-review/scripts/sec_cli.py",
+    "core_package": "sec_core",
+    "default_manifest": "fixtures/sec_manifest.json",
+    "consumes": ["sarif/2.1.0", "json/any"],
+    "produces": ["pipeline_report/1", "envelope/1", "bundle/2", "kg_triples/1", "sarif/2.1.0"],
+    "domain_tags": ["security", "forensics", "sarif", "taint", "ast", "diff", "redteam", "network"]
+  },
+  "harness-self-evolution": {
+    "cli": ".agents/skills/harness-compass/scripts/evo_cli.py",
+    "core_package": "evo_core",
+    "default_manifest": "fixtures/evo_manifest.json",
+    "consumes": ["json/any"],
+    "produces": ["pipeline_report/1", "bundle/2", "kg_triples/1"],
+    "domain_tags": ["evolution", "compass", "reflection", "diagnostics", "self-improvement", "pareto"]
+  },
+  "harness-skill-factory": {
+    "cli": ".agents/skills/skill-eval-assurance-runner/scripts/skf_cli.py",
+    "core_package": "skf_core",
+    "default_manifest": "fixtures/skf_manifest.json",
+    "consumes": ["json/any"],
+    "produces": ["pipeline_report/1", "bundle/2", "kg_triples/1"],
+    "domain_tags": ["skills", "skill-md", "card-md", "wilson", "uplift", "assurance", "scaffold"]
+  },
+  "harness-swarm-orchestrator": {
+    "cli": ".agents/skills/orca-orchestrator/scripts/swarm_cli.py",
+    "core_package": "swarm_core",
+    "default_manifest": "fixtures/swarm_manifest.json",
+    "consumes": ["json/any"],
+    "produces": ["pipeline_report/1", "bundle/2", "kg_triples/1"],
+    "domain_tags": ["swarm", "orchestration", "orca", "consensus", "byzantine", "scheduling", "dag"]
+  }
+}

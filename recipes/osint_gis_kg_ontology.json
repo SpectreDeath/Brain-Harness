@@ -1,0 +1,62 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "osint_gis_kg_ontology",
+  "description": "Passive OSINT + Geospatial GIS -> Knowledge Graph triple fusion -> Ontology Spider cycle-safe .dialog reasoning.",
+  "steps": [
+    {
+      "id": "osint_case",
+      "harness": "harness-osint",
+      "args": ["run-case", "fixtures/case_manifest.json", "--detail", "full"],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "bundle": {"path": "bundle", "port": "bundle/2"}
+      }
+    },
+    {
+      "id": "osint_kg",
+      "harness": "harness-osint",
+      "args": ["kg-export", "${steps.osint_case.outputs.bundle}"],
+      "inputs": {
+        "bundle": {"from": "osint_case.bundle", "port": "bundle/2"}
+      },
+      "stdout_port": "kg_triples/1"
+    },
+    {
+      "id": "gis_run",
+      "harness": "harness-geospatial-gis",
+      "args": ["run-pipeline", "fixtures/gis_manifest.json", "--detail", "complete"],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {"path": "kg_triples", "port": "kg_triples/1"}
+      }
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "args": ["fuse", "${steps.osint_kg.outputs.stdout}", "${steps.gis_run.outputs.kg_triples}"],
+      "inputs": {
+        "osint_triples": {"from": "osint_kg.stdout", "port": "kg_triples/1"},
+        "gis_triples": {"from": "gis_run.kg_triples", "port": "kg_triples/1"}
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "args": ["export-triples", "${steps.kg_fuse.outputs.stdout}"],
+      "inputs": {
+        "fused_envelope": {"from": "kg_fuse.stdout", "port": "envelope/1"}
+      },
+      "stdout_port": "kg_triples/1"
+    },
+    {
+      "id": "ont_reason",
+      "harness": "harness-ontology-spider",
+      "args": ["query-dialog", "${steps.kg_export.outputs.stdout}"],
+      "inputs": {
+        "facts": {"from": "kg_export.stdout", "port": "kg_triples/1"}
+      },
+      "stdout_port": "envelope/1"
+    }
+  ]
+}

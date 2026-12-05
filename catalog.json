@@ -1,0 +1,899 @@
+{
+  "schema": "compose_core.catalog/1",
+  "harness_count": 22,
+  "connection_count": 45,
+  "harnesses": [
+    {
+      "harness": "harness-agent-reliability",
+      "core_package": "rel_core",
+      "cli": ".agents/skills/agentic-reliability-harness/scripts/rel_cli.py",
+      "default_manifest": "fixtures/rel_manifest.json",
+      "mission": "Evaluate, calibrate, and harden autonomous coding harnesses using 5-part reliability scoring, 3-layer LLM eval gates, T0-T4 staging calibration, and entropy uncertainty bounds.",
+      "tools": [],
+      "out_of_scope": [
+        "Do NOT use for AGENTS.md line-count or Skill Catalog token trimming (use harness-context-economizer)",
+        "Do NOT use for Parallel multi-agent worktree orchestration or payoff consensus voting (use harness-swarm-orchestrator)"
+      ],
+      "domain_tags": [
+        "reliability",
+        "calibration",
+        "uncertainty",
+        "ece",
+        "brier",
+        "t-test",
+        "benchmark"
+      ],
+      "consumes": [
+        "json/any"
+      ],
+      "produces": [
+        "pipeline_report/1",
+        "bundle/2",
+        "kg_triples/1"
+      ]
+    },
+    {
+      "harness": "harness-arch-modernizer",
+      "core_package": "arch_core",
+      "cli": ".agents/skills/architecture-deepening-workflow/scripts/arch_cli.py",
+      "default_manifest": "fixtures/arch_manifest.json",
+      "mission": "Map causal DAG seams, isolate legacy blast radii, and decompose monolithic modules behind characterization tests with bounded stage contracts.",
+      "tools": [],
+      "out_of_scope": [
+        "Do NOT use for Ad-hoc binary disassembly or network forensic packet captures",
+        "Do NOT use for Greenfield visual design or unstructured prose editing"
+      ],
+      "domain_tags": [
+        "architecture",
+        "refactoring",
+        "deep-modules",
+        "seam",
+        "coupling",
+        "dag",
+        "python"
+      ],
+      "consumes": [
+        "json/any"
+      ],
+      "produces": [
+        "pipeline_report/1",
+        "bundle/2",
+        "kg_triples/1"
+      ]
+    },
+    {
+      "harness": "harness-cloud-k8s",
+      "core_package": "k8s_core",
+      "cli": ".agents/skills/kubernetes-drift-guardian/scripts/k8s_cli.py",
+      "default_manifest": "fixtures/k8s_manifest.json",
+      "mission": "Detect Kubernetes manifest drift, audit RBAC least-privilege posture, and verify container sandboxing controls using tracked record shelves.",
+      "tools": [],
+      "out_of_scope": [
+        "Do NOT use for Unauthenticated external cluster mutation or active network exploitation",
+        "Do NOT use for Text stylometry or BigQuery marketing attribution workflows"
+      ],
+      "domain_tags": [
+        "kubernetes",
+        "k8s",
+        "rbac",
+        "drift",
+        "prometheus",
+        "containers",
+        "cloud",
+        "sarif"
+      ],
+      "consumes": [
+        "json/any"
+      ],
+      "produces": [
+        "pipeline_report/1",
+        "bundle/2",
+        "kg_triples/1",
+        "sarif/2.1.0"
+      ]
+    },
+    {
+      "harness": "harness-context-economizer",
+      "core_package": "ctx_core",
+      "cli": ".agents/skills/token-economizer/scripts/ctx_cli.py",
+      "default_manifest": "fixtures/ctx_manifest.json",
+      "mission": "Audit AGENTS.md, skills, and documentation surfaces for prompt bloat, link drift, and multi-layer rule collisions prior to spawning or release.",
+      "tools": [],
+      "out_of_scope": [
+        "Do NOT use for GPU kernel sparse-attention tuning or BigQuery data warehouse ETL",
+        "Do NOT use for Binary reverse engineering or security exploit triage"
+      ],
+      "domain_tags": [
+        "tokens",
+        "context",
+        "compression",
+        "smartcrusher",
+        "repomap",
+        "budget",
+        "agents"
+      ],
+      "consumes": [
+        "json/any"
+      ],
+      "produces": [
+        "pipeline_report/1",
+        "bundle/2",
+        "kg_triples/1"
+      ]
+    },
+    {
+      "harness": "harness-data-lakehouse",
+      "core_package": "lake_core",
+      "cli": ".agents/skills/data-management-architect/scripts/lake_cli.py",
+      "default_manifest": "fixtures/lake_manifest.json",
+      "mission": "Govern Medallion data contracts, BigQuery augmented analytics, and declarative SQL reporting DAGs cleanly across analytical pipelines.",
+      "tools": [],
+      "out_of_scope": [
+        "Do NOT use for Live production OLTP mutations without dry-run gates",
+        "Do NOT use for Low-level binary disassembly or K8s pod RBAC hardening"
+      ],
+      "domain_tags": [
+        "data",
+        "contracts",
+        "medallion",
+        "sql",
+        "dag",
+        "golden-record",
+        "lakehouse",
+        "pii"
+      ],
+      "consumes": [
+        "json/any"
+      ],
+      "produces": [
+        "pipeline_report/1",
+        "bundle/2",
+        "kg_triples/1"
+      ]
+    },
+    {
+      "harness": "harness-docs-architect",
+      "core_package": "doc_core",
+      "cli": ".agents/skills/developer-docs-architect/scripts/doc_cli.py",
+      "default_manifest": "fixtures/doc_manifest.json",
+      "mission": "Synchronize live code AST symbols with developer docs, enforce Diataxis and OpenAPI/MDX link integrity, and generate validated Python Diagrams-as-Code topologies.",
+      "tools": [],
+      "out_of_scope": [
+        "Do NOT use for Rule 11 AGENTS.md prompt token trimming (use harness-context-economizer)",
+        "Do NOT use for Monolith code refactoring or characterization test extraction (use harness-arch-modernizer)"
+      ],
+      "domain_tags": [
+        "docs",
+        "documentation",
+        "diataxis",
+        "openapi",
+        "ast",
+        "diagrams",
+        "mermaid"
+      ],
+      "consumes": [
+        "json/any"
+      ],
+      "produces": [
+        "pipeline_report/1",
+        "bundle/2",
+        "kg_triples/1"
+      ]
+    },
+    {
+      "harness": "harness-geospatial-gis",
+      "core_package": "gis_core",
+      "cli": ".agents/skills/open-source-gis-architect/scripts/gis_cli.py",
+      "default_manifest": "fixtures/gis_manifest.json",
+      "mission": "Route spatial workloads across 14 open-source GIS engines with CRS projection safety gates, Mercator hazard simulations, and God's Eye View telemetry resolution.",
+      "tools": [],
+      "out_of_scope": [
+        "Do NOT use for Commercial Esri licensing procurement or kinetic/unauthorized target tracking",
+        "Do NOT use for Binary reverse engineering or Kubernetes manifest auditing"
+      ],
+      "domain_tags": [
+        "gis",
+        "geojson",
+        "geospatial",
+        "crs",
+        "epsg",
+        "haversine",
+        "coordinates",
+        "spatial"
+      ],
+      "consumes": [
+        "geojson/1",
+        "json/any"
+      ],
+      "produces": [
+        "pipeline_report/1",
+        "bundle/2",
+        "kg_triples/1",
+        "geojson/1"
+      ]
+    },
+    {
+      "harness": "harness-kernel-plugin-dev",
+      "core_package": "kpd_core",
+      "cli": ".agents/skills/plugin-seam-and-mirror-auditor/scripts/kpd_cli.py",
+      "default_manifest": "fixtures/kpd_manifest.json",
+      "mission": "Audit Brain Harness ServiceKey IoC DAG seams and AST documentation mirrors, enforce slotted/frozen dataclass architectures, and run adversarial and shift-left pre-commit security gates.",
+      "tools": [],
+      "out_of_scope": [
+        "Do NOT use for Legacy monolith decomposition <= 200 lines (use harness-arch-modernizer)",
+        "Do NOT use for Evolutionary benchmark calibration across harness rollouts (use harness-self-evolution)"
+      ],
+      "domain_tags": [
+        "kernel",
+        "plugin",
+        "servicekey",
+        "parity",
+        "mirrors",
+        "harness",
+        "audit"
+      ],
+      "consumes": [
+        "json/any"
+      ],
+      "produces": [
+        "pipeline_report/1",
+        "bundle/2",
+        "kg_triples/1"
+      ]
+    },
+    {
+      "harness": "harness-knowledge-graph",
+      "core_package": "kg_core",
+      "cli": ".agents/skills/knowledge-graph-pipeline/scripts/kg_cli.py",
+      "default_manifest": "fixtures/kg_manifest.json",
+      "mission": "Model domain ontologies under Gruber criteria and ingest governed tabular corpora into Neo4j property graphs or recursive SQL CTE hierarchies.",
+      "tools": [],
+      "out_of_scope": [
+        "Do NOT use for Kubernetes cluster security auditing or UI primitive styling",
+        "Do NOT use for Unverified free-form text clustering without source lineage"
+      ],
+      "domain_tags": [
+        "knowledge-graph",
+        "triples",
+        "cypher",
+        "ontology",
+        "gruber",
+        "fusion",
+        "bitemporal"
+      ],
+      "consumes": [
+        "kg_triples/1",
+        "json/any"
+      ],
+      "produces": [
+        "pipeline_report/1",
+        "envelope/1",
+        "bundle/2",
+        "kg_triples/1"
+      ]
+    },
+    {
+      "harness": "harness-literature-media-forge",
+      "core_package": "lit_core",
+      "cli": ".agents/skills/book-to-skill-forge/scripts/lit_cli.py",
+      "default_manifest": "fixtures/lit_manifest.json",
+      "mission": "Distill non-fiction books, technical papers, lectures, and multimedia video transcripts into deep-module agent skills and isnad-verified Knowledge Vault items.",
+      "tools": [],
+      "out_of_scope": [
+        "Do NOT use for External GitHub repository plugin wrapping (use harness-repo-plugin-forge)",
+        "Do NOT use for Small-N Wilson confidence interval skill assurance grading (use harness-skill-factory)"
+      ],
+      "domain_tags": [
+        "books",
+        "literature",
+        "transcripts",
+        "vtt",
+        "tfidf",
+        "dual-lens",
+        "vault",
+        "isnad"
+      ],
+      "consumes": [
+        "json/any"
+      ],
+      "produces": [
+        "pipeline_report/1",
+        "bundle/2",
+        "kg_triples/1"
+      ]
+    },
+    {
+      "harness": "harness-memory-graph",
+      "core_package": "mem_core",
+      "cli": ".agents/skills/ebbinghaus-memory-governor/scripts/mem_cli.py",
+      "default_manifest": "fixtures/mem_manifest.json",
+      "mission": "Govern agent working-memory retention, bi-temporal Graphiti/Zep normalization, MinHash/LSH entity dedup, RRF/MMR reranking, Git-native OKF BM25 scoping, and 8-state epistemic promotion lifecycles.",
+      "tools": [],
+      "out_of_scope": [
+        "Do NOT use for Formal SWI-Prolog .dialog closures or SHACL-AF triple policy filtering (use harness-ontology-spider)",
+        "Do NOT use for Static binary reverse engineering or Kubernetes manifest auditing"
+      ],
+      "domain_tags": [
+        "memory",
+        "ebbinghaus",
+        "decay",
+        "minhash",
+        "lsh",
+        "bm25",
+        "retrieval",
+        "dedup"
+      ],
+      "consumes": [
+        "json/any"
+      ],
+      "produces": [
+        "pipeline_report/1",
+        "bundle/2",
+        "kg_triples/1"
+      ]
+    },
+    {
+      "harness": "harness-mind-artifact-miner",
+      "core_package": "mind_core",
+      "cli": ".agents/skills/mind-reader/scripts/mind_cli.py",
+      "default_manifest": "fixtures/mind_manifest.json",
+      "mission": "Mine foreign IDE brains, conversation artifacts, and ephemeral pytest/system temp sandboxes into reusable engineering rubrics gated by Aquinas-style dialectical reflection.",
+      "tools": [],
+      "out_of_scope": [
+        "Do NOT use for Bi-temporal Graphiti/OKF working-memory decay governance (use harness-memory-graph)",
+        "Do NOT use for External GitHub repository plugin scaffolding (use harness-repo-plugin-forge)"
+      ],
+      "domain_tags": [
+        "mind",
+        "brain",
+        "temp",
+        "sandbox",
+        "questio",
+        "reflection",
+        "timeline",
+        "salvage"
+      ],
+      "consumes": [
+        "json/any"
+      ],
+      "produces": [
+        "pipeline_report/1",
+        "bundle/2",
+        "kg_triples/1"
+      ]
+    },
+    {
+      "harness": "harness-ontology-spider",
+      "core_package": "ont_core",
+      "cli": ".agents/skills/ontology-spider/scripts/ont_cli.py",
+      "default_manifest": "fixtures/ont_manifest.json",
+      "mission": "Query, traverse, and audit Knowledge Vaults and domain ontologies using SWI-Prolog/Python .dialog logic, Laya attribute-entropy ranking, SHACL-AF policies, PROV-O explainability, and bi-temporal as_of checks.",
+      "tools": [],
+      "out_of_scope": [
+        "Do NOT use for Neo4j Cypher UNWIND batch ETL or relational recursive SQL CTE pipelines (use harness-knowledge-graph)",
+        "Do NOT use for Fuzzy embedding similarity searches where exact logical closures are required",
+        "Do NOT use for Unbounded cyclic traversals without acyclicity verification"
+      ],
+      "domain_tags": [
+        "ontology",
+        "dialog",
+        "shacl",
+        "provo",
+        "entropy",
+        "laya",
+        "reasoning",
+        "bitemporal"
+      ],
+      "consumes": [
+        "kg_triples/1",
+        "json/any"
+      ],
+      "produces": [
+        "pipeline_report/1",
+        "envelope/1",
+        "bundle/2",
+        "kg_triples/1"
+      ]
+    },
+    {
+      "harness": "harness-osint",
+      "core_package": "osint_core",
+      "cli": ".agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py",
+      "default_manifest": "fixtures/case_manifest.json",
+      "mission": "Conduct passive open-source intelligence investigations across public DNS/RDAP/CT logs, web archives, multi-platform social channels, public record registries, and offline media metadata with Isnad chain-of-custody and 3-valued evidence bundles.",
+      "tools": [],
+      "out_of_scope": [
+        "Do NOT use for Credential stuffing, private-account intrusion, CAPTCHA bypass, or active vulnerability exploitation",
+        "Do NOT use for Live ADS-B/AIS planetary globe telemetry rendering (use harness-geospatial-gis)",
+        "Do NOT use for Native binary/firmware disassembly or kernel driver forensics (use harness-reverse-engineering)"
+      ],
+      "domain_tags": [
+        "osint",
+        "recon",
+        "dns",
+        "rdap",
+        "exif",
+        "ach",
+        "isnad",
+        "geojson",
+        "investigation"
+      ],
+      "consumes": [
+        "json/any"
+      ],
+      "produces": [
+        "pipeline_report/1",
+        "bundle/2",
+        "kg_triples/1",
+        "geojson/1"
+      ]
+    },
+    {
+      "harness": "harness-repo-distiller",
+      "core_package": "distill_core",
+      "cli": ".agents/skills/repo-triad-forge/scripts/distill_cli.py",
+      "default_manifest": "fixtures/distill_manifest.json",
+      "mission": "Ingest external repositories and session trajectories in isolation, verifying verbatim quotes against raw sources and staging dual-file Knowledge Items for reviewed adoption.",
+      "tools": [],
+      "out_of_scope": [
+        "Do NOT use for Production Kubernetes deployment or runtime cluster remediation",
+        "Do NOT use for Live network packet capture or exploit validation against remote targets",
+        "Do NOT use for Unreviewed silent auto-adoption into Prime .harness/knowledge/ or raw git merge into main"
+      ],
+      "domain_tags": [
+        "distill",
+        "quotes",
+        "verbatim",
+        "trajectory",
+        "knowledge-item",
+        "staging",
+        "isnad"
+      ],
+      "consumes": [
+        "json/any"
+      ],
+      "produces": [
+        "pipeline_report/1",
+        "bundle/2",
+        "kg_triples/1"
+      ]
+    },
+    {
+      "harness": "harness-repo-plugin-forge",
+      "core_package": "rpf_core",
+      "cli": ".agents/skills/external-repo-bridge-forge/scripts/rpf_cli.py",
+      "default_manifest": "fixtures/rpf_manifest.json",
+      "mission": "Introspect external GitHub repositories via 4-axis architectural audits and commit trajectories, and scaffold/validate sandboxed HarnessPlugin packages with zero-fork config bounds.",
+      "tools": [],
+      "out_of_scope": [
+        "Do NOT use for IDE session trajectory or temp sandbox mining (use harness-repo-distiller or harness-mind-artifact-miner)",
+        "Do NOT use for Book, paper, or video multimedia transcript distillation (use harness-literature-media-forge)"
+      ],
+      "domain_tags": [
+        "repo-audit",
+        "four-axis",
+        "plugin-forge",
+        "brainbridge",
+        "pruning",
+        "zero-fork"
+      ],
+      "consumes": [
+        "json/any"
+      ],
+      "produces": [
+        "pipeline_report/1",
+        "bundle/2",
+        "kg_triples/1"
+      ]
+    },
+    {
+      "harness": "harness-reverse-engineering",
+      "core_package": "re_core",
+      "cli": ".agents/skills/rea-reverse-engineering/scripts/re_triage.py",
+      "default_manifest": null,
+      "mission": "Passively dissect native binaries, managed assemblies, APKs, JS/WASM/EVM bundles, and firmware via REA and govern behavioral reconstruction obligations through immutable CanonicalEvidence and ROL proofs.",
+      "tools": [],
+      "out_of_scope": [
+        "Do NOT use for Mantis commit-history SAST triage or active network port scanning (use harness-security-forensics)",
+        "Do NOT use for Executing untrusted target binaries or live exploit payloads in-process",
+        "Do NOT use for Unreviewed silent writes into Prime .harness/knowledge/ without isnad closure"
+      ],
+      "domain_tags": [
+        "reverse-engineering",
+        "binary",
+        "elf",
+        "pe",
+        "apk",
+        "wasm",
+        "firmware",
+        "sarif"
+      ],
+      "consumes": [
+        "json/any"
+      ],
+      "produces": [
+        "envelope/1",
+        "bundle/2",
+        "kg_triples/1",
+        "sarif/2.1.0"
+      ]
+    },
+    {
+      "harness": "harness-runtime-governor",
+      "core_package": "gov_core",
+      "cli": ".agents/skills/shim-harness-governor/scripts/gov_cli.py",
+      "default_manifest": "fixtures/gov_manifest.json",
+      "mission": "Govern portable 3-tier terminal coding agent loops, 4-tier tool permissions with symlink sandboxes, Elephant-Goldfish 5-stage antagonistic review gates, and 6-layer context stacks.",
+      "tools": [],
+      "out_of_scope": [
+        "Do NOT use for HarnessCompass evolutionary benchmark loops (use harness-self-evolution)",
+        "Do NOT use for Headroom tool output compression or compiler-style prompt pruning (use harness-context-economizer)"
+      ],
+      "domain_tags": [
+        "runtime",
+        "permissions",
+        "sandbox",
+        "session",
+        "precedence",
+        "shim",
+        "governance"
+      ],
+      "consumes": [
+        "json/any"
+      ],
+      "produces": [
+        "pipeline_report/1",
+        "bundle/2",
+        "kg_triples/1"
+      ]
+    },
+    {
+      "harness": "harness-security-forensics",
+      "core_package": "sec_core",
+      "cli": ".agents/skills/mantis-security-review/scripts/sec_cli.py",
+      "default_manifest": "fixtures/sec_manifest.json",
+      "mission": "Execute commit-history security triage, binary/bundle dissection, and multi-provider evidence verification tracked as auditable ICM finding records.",
+      "tools": [],
+      "out_of_scope": [
+        "Do NOT use for Unauthorized offensive testing, active exploitation, or credential harvesting on external networks",
+        "Do NOT use for Generic frontend CSS styling or full-stack web UI prototyping",
+        "Do NOT use for Direct unreviewed writes into Prime knowledge vault or dock boundary paths"
+      ],
+      "domain_tags": [
+        "security",
+        "forensics",
+        "sarif",
+        "taint",
+        "ast",
+        "diff",
+        "redteam",
+        "network"
+      ],
+      "consumes": [
+        "sarif/2.1.0",
+        "json/any"
+      ],
+      "produces": [
+        "pipeline_report/1",
+        "envelope/1",
+        "bundle/2",
+        "kg_triples/1",
+        "sarif/2.1.0"
+      ]
+    },
+    {
+      "harness": "harness-self-evolution",
+      "core_package": "evo_core",
+      "cli": ".agents/skills/harness-compass/scripts/evo_cli.py",
+      "default_manifest": "fixtures/evo_manifest.json",
+      "mission": "Evaluate and evolve Brain Harness architecture via 5-part harness diagnostics, 4-gate behavioral pipelines, HarnessCompass + R3 evolutionary loops, and endogenous report/trajectory reflection.",
+      "tools": [],
+      "out_of_scope": [
+        "Do NOT use for Multi-bot desk turn queues and Borda swarm deliberation (use harness-swarm-orchestrator)",
+        "Do NOT use for Prompt token pruning and AGENTS.md line-budget linting (use harness-context-economizer)"
+      ],
+      "domain_tags": [
+        "evolution",
+        "compass",
+        "reflection",
+        "diagnostics",
+        "self-improvement",
+        "pareto"
+      ],
+      "consumes": [
+        "json/any"
+      ],
+      "produces": [
+        "pipeline_report/1",
+        "bundle/2",
+        "kg_triples/1"
+      ]
+    },
+    {
+      "harness": "harness-skill-factory",
+      "core_package": "skf_core",
+      "cli": ".agents/skills/skill-eval-assurance-runner/scripts/skf_cli.py",
+      "default_manifest": "fixtures/skf_manifest.json",
+      "mission": "Design, scaffold, and statistically assure new deep-module agent skills before proposing admission into Prime.",
+      "tools": [],
+      "out_of_scope": [
+        "Do NOT use for External repository reverse engineering or database schema migrations",
+        "Do NOT use for Unreviewed silent edits to Prime .agents/skills/"
+      ],
+      "domain_tags": [
+        "skills",
+        "skill-md",
+        "card-md",
+        "wilson",
+        "uplift",
+        "assurance",
+        "scaffold"
+      ],
+      "consumes": [
+        "json/any"
+      ],
+      "produces": [
+        "pipeline_report/1",
+        "bundle/2",
+        "kg_triples/1"
+      ]
+    },
+    {
+      "harness": "harness-swarm-orchestrator",
+      "core_package": "swarm_core",
+      "cli": ".agents/skills/orca-orchestrator/scripts/swarm_cli.py",
+      "default_manifest": "fixtures/swarm_manifest.json",
+      "mission": "Coordinate supervised parallel agent worktrees, serial multi-bot turn queues, game-theoretic consensus voting, and ANN textual DAG backpropagation.",
+      "tools": [],
+      "out_of_scope": [
+        "Do NOT use for Single-agent calibration or 3-layer uncertainty logprobs evaluation (use harness-agent-reliability)",
+        "Do NOT use for Static binary disassembly or Kubernetes RBAC manifest remediation"
+      ],
+      "domain_tags": [
+        "swarm",
+        "orchestration",
+        "orca",
+        "consensus",
+        "byzantine",
+        "scheduling",
+        "dag"
+      ],
+      "consumes": [
+        "json/any"
+      ],
+      "produces": [
+        "pipeline_report/1",
+        "bundle/2",
+        "kg_triples/1"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "from": "harness-agent-reliability",
+      "to": "harness-knowledge-graph",
+      "port": "kg_triples/1"
+    },
+    {
+      "from": "harness-agent-reliability",
+      "to": "harness-ontology-spider",
+      "port": "kg_triples/1"
+    },
+    {
+      "from": "harness-arch-modernizer",
+      "to": "harness-knowledge-graph",
+      "port": "kg_triples/1"
+    },
+    {
+      "from": "harness-arch-modernizer",
+      "to": "harness-ontology-spider",
+      "port": "kg_triples/1"
+    },
+    {
+      "from": "harness-cloud-k8s",
+      "to": "harness-knowledge-graph",
+      "port": "kg_triples/1"
+    },
+    {
+      "from": "harness-cloud-k8s",
+      "to": "harness-ontology-spider",
+      "port": "kg_triples/1"
+    },
+    {
+      "from": "harness-cloud-k8s",
+      "to": "harness-security-forensics",
+      "port": "sarif/2.1.0"
+    },
+    {
+      "from": "harness-context-economizer",
+      "to": "harness-knowledge-graph",
+      "port": "kg_triples/1"
+    },
+    {
+      "from": "harness-context-economizer",
+      "to": "harness-ontology-spider",
+      "port": "kg_triples/1"
+    },
+    {
+      "from": "harness-data-lakehouse",
+      "to": "harness-knowledge-graph",
+      "port": "kg_triples/1"
+    },
+    {
+      "from": "harness-data-lakehouse",
+      "to": "harness-ontology-spider",
+      "port": "kg_triples/1"
+    },
+    {
+      "from": "harness-docs-architect",
+      "to": "harness-knowledge-graph",
+      "port": "kg_triples/1"
+    },
+    {
+      "from": "harness-docs-architect",
+      "to": "harness-ontology-spider",
+      "port": "kg_triples/1"
+    },
+    {
+      "from": "harness-geospatial-gis",
+      "to": "harness-knowledge-graph",
+      "port": "kg_triples/1"
+    },
+    {
+      "from": "harness-geospatial-gis",
+      "to": "harness-ontology-spider",
+      "port": "kg_triples/1"
+    },
+    {
+      "from": "harness-kernel-plugin-dev",
+      "to": "harness-knowledge-graph",
+      "port": "kg_triples/1"
+    },
+    {
+      "from": "harness-kernel-plugin-dev",
+      "to": "harness-ontology-spider",
+      "port": "kg_triples/1"
+    },
+    {
+      "from": "harness-knowledge-graph",
+      "to": "harness-ontology-spider",
+      "port": "kg_triples/1"
+    },
+    {
+      "from": "harness-literature-media-forge",
+      "to": "harness-knowledge-graph",
+      "port": "kg_triples/1"
+    },
+    {
+      "from": "harness-literature-media-forge",
+      "to": "harness-ontology-spider",
+      "port": "kg_triples/1"
+    },
+    {
+      "from": "harness-memory-graph",
+      "to": "harness-knowledge-graph",
+      "port": "kg_triples/1"
+    },
+    {
+      "from": "harness-memory-graph",
+      "to": "harness-ontology-spider",
+      "port": "kg_triples/1"
+    },
+    {
+      "from": "harness-mind-artifact-miner",
+      "to": "harness-knowledge-graph",
+      "port": "kg_triples/1"
+    },
+    {
+      "from": "harness-mind-artifact-miner",
+      "to": "harness-ontology-spider",
+      "port": "kg_triples/1"
+    },
+    {
+      "from": "harness-ontology-spider",
+      "to": "harness-knowledge-graph",
+      "port": "kg_triples/1"
+    },
+    {
+      "from": "harness-osint",
+      "to": "harness-geospatial-gis",
+      "port": "geojson/1"
+    },
+    {
+      "from": "harness-osint",
+      "to": "harness-knowledge-graph",
+      "port": "kg_triples/1"
+    },
+    {
+      "from": "harness-osint",
+      "to": "harness-ontology-spider",
+      "port": "kg_triples/1"
+    },
+    {
+      "from": "harness-repo-distiller",
+      "to": "harness-knowledge-graph",
+      "port": "kg_triples/1"
+    },
+    {
+      "from": "harness-repo-distiller",
+      "to": "harness-ontology-spider",
+      "port": "kg_triples/1"
+    },
+    {
+      "from": "harness-repo-plugin-forge",
+      "to": "harness-knowledge-graph",
+      "port": "kg_triples/1"
+    },
+    {
+      "from": "harness-repo-plugin-forge",
+      "to": "harness-ontology-spider",
+      "port": "kg_triples/1"
+    },
+    {
+      "from": "harness-reverse-engineering",
+      "to": "harness-knowledge-graph",
+      "port": "kg_triples/1"
+    },
+    {
+      "from": "harness-reverse-engineering",
+      "to": "harness-ontology-spider",
+      "port": "kg_triples/1"
+    },
+    {
+      "from": "harness-reverse-engineering",
+      "to": "harness-security-forensics",
+      "port": "sarif/2.1.0"
+    },
+    {
+      "from": "harness-runtime-governor",
+      "to": "harness-knowledge-graph",
+      "port": "kg_triples/1"
+    },
+    {
+      "from": "harness-runtime-governor",
+      "to": "harness-ontology-spider",
+      "port": "kg_triples/1"
+    },
+    {
+      "from": "harness-security-forensics",
+      "to": "harness-knowledge-graph",
+      "port": "kg_triples/1"
+    },
+    {
+      "from": "harness-security-forensics",
+      "to": "harness-ontology-spider",
+      "port": "kg_triples/1"
+    },
+    {
+      "from": "harness-self-evolution",
+      "to": "harness-knowledge-graph",
+      "port": "kg_triples/1"
+    },
+    {
+      "from": "harness-self-evolution",
+      "to": "harness-ontology-spider",
+      "port": "kg_triples/1"
+    },
+    {
+      "from": "harness-skill-factory",
+      "to": "harness-knowledge-graph",
+      "port": "kg_triples/1"
+    },
+    {
+      "from": "harness-skill-factory",
+      "to": "harness-ontology-spider",
+      "port": "kg_triples/1"
+    },
+    {
+      "from": "harness-swarm-orchestrator",
+      "to": "harness-knowledge-graph",
+      "port": "kg_triples/1"
+    },
+    {
+      "from": "harness-swarm-orchestrator",
+      "to": "harness-ontology-spider",
+      "port": "kg_triples/1"
+    }
+  ],
+  "catalog_sha256": "872fdf091c183ed417d102df9c9995b5a41124061088dc5377af6e52c3e6fc41"
+}

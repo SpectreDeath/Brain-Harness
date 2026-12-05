@@ -1,0 +1,54 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "cloud_security_kg_chain",
+  "description": "Audit Kubernetes manifests -> export SARIF 2.1.0 into security-forensics -> fuse K8s + security triples in knowledge-graph.",
+  "steps": [
+    {
+      "id": "k8s_audit",
+      "harness": "harness-cloud-k8s",
+      "args": ["run-pipeline", "fixtures/k8s_manifest.json", "--detail", "complete"],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "bundle": {"path": "bundle", "port": "bundle/2"},
+        "kg_triples": {"path": "kg_triples", "port": "kg_triples/1"}
+      }
+    },
+    {
+      "id": "k8s_sarif",
+      "harness": "harness-cloud-k8s",
+      "args": ["sarif-export", "${steps.k8s_audit.outputs.bundle}"],
+      "inputs": {
+        "bundle": {"from": "k8s_audit.bundle", "port": "bundle/2"}
+      },
+      "stdout_port": "sarif/2.1.0"
+    },
+    {
+      "id": "sec_ingest_k8s",
+      "harness": "harness-security-forensics",
+      "args": ["ingest-sarif", "${steps.k8s_sarif.outputs.stdout}"],
+      "inputs": {
+        "sarif": {"from": "k8s_sarif.stdout", "port": "sarif/2.1.0"}
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "sec_pipeline",
+      "harness": "harness-security-forensics",
+      "args": ["run-pipeline", "fixtures/sec_manifest.json", "--detail", "complete"],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {"path": "kg_triples", "port": "kg_triples/1"}
+      }
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "args": ["fuse", "${steps.k8s_audit.outputs.kg_triples}", "${steps.sec_pipeline.outputs.kg_triples}"],
+      "inputs": {
+        "k8s_triples": {"from": "k8s_audit.kg_triples", "port": "kg_triples/1"},
+        "sec_triples": {"from": "sec_pipeline.kg_triples", "port": "kg_triples/1"}
+      },
+      "stdout_port": "envelope/1"
+    }
+  ]
+}

@@ -1,0 +1,284 @@
+"""Declarative DAG validator, isolated subprocess executor, and receipt signer for ``_compose``."""
+
+from __future__ import annotations
+
+from collections import defaultdict, deque
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+import time
+from typing import Any
+
+from .catalog import build_catalog
+from .io_guard import (
+    Budgets,
+    ComposeFailure,
+    assert_confined_path,
+    bounded_read_json,
+    canonical_json,
+    sha256_hex,
+    utc_now_iso,
+)
+from .ports import extract_port_payload, ports_compatible, verify_artifact_schema
+
+RECIPE_SCHEMA = "compose_core.recipe/1"
+RECEIPT_SCHEMA = "compose_core.receipt/1"
+_REF_RE = re.compile(r"\$\{steps\.([A-Za-z0-9_-]+)\.outputs\.([A-Za-z0-9_-]+)\}")
+
+
+def _receipt_checksum(core_body: dict[str, Any]) -> str:
+    return "compb:" + sha256_hex(canonical_json(core_body))
+
+
+def validate_recipe(recipe: dict[str, Any], catalog: dict[str, Any]) -> dict[str, Any]:
+    """Validate step references, port compatibility, and DAG acyclicity via Kahn's sort."""
+    if not isinstance(recipe, dict) or recipe.get("schema") != RECIPE_SCHEMA:
+        raise ComposeFailure("malformed", f"Recipe must have schema={RECIPE_SCHEMA!r}", operation="validate_recipe")
+
+    steps = recipe.get("steps")
+    if not isinstance(steps, list) or not steps:
+        raise ComposeFailure("selection", "Recipe requires a non-empty 'steps' list", operation="validate_recipe")
+
+    harnesses = {h["harness"]: h for h in (catalog.get("harnesses") or [])}
+    by_id: dict[str, dict[str, Any]] = {}
+    for st in steps:
+        if not isinstance(st, dict) or not st.get("id") or not st.get("harness"):
+            raise ComposeFailure("malformed", "Every step requires 'id' and 'harness'", operation="validate_recipe")
+        sid = str(st["id"])
+        if sid in by_id:
+            raise ComposeFailure("conflict", f"Duplicate step id {sid!r}", operation="validate_recipe")
+        hname = str(st["harness"])
+        if hname not in harnesses:
+            raise ComposeFailure("selection", f"Unknown harness {hname!r} in step {sid!r}", operation="validate_recipe")
+        by_id[sid] = st
+
+    adj: dict[str, list[str]] = defaultdict(list)
+    indegree: dict[str, int] = {sid: 0 for sid in by_id}
+    edges: list[dict[str, str]] = []
+
+    for sid, st in by_id.items():
+        dst_harness = harnesses[str(st["harness"])]
+        args = st.get("args") or []
+        if not isinstance(args, list):
+            raise ComposeFailure("malformed", f"Step {sid!r} 'args' must be a list", operation="validate_recipe")
+
+        explicit_inputs = st.get("inputs") or {}
+        if not isinstance(explicit_inputs, dict):
+            raise ComposeFailure("malformed", f"Step {sid!r} 'inputs' must be an object", operation="validate_recipe")
+
+        deps: set[str] = set()
+        for arg in args:
+            for src_id, out_name in _REF_RE.findall(str(arg)):
+                if src_id not in by_id:
+                    raise ComposeFailure("selection", f"Step {sid!r} references unknown upstream step {src_id!r}", operation="validate_recipe")
+                if src_id == sid:
+                    raise ComposeFailure("conflict", f"Self-cycle detected in step {sid!r}", operation="validate_recipe")
+                src_step = by_id[src_id]
+                src_extract = src_step.get("extract") or {}
+                if out_name == "stdout":
+                    src_port = str(src_step.get("stdout_port") or "json/any")
+                elif out_name in src_extract:
+                    src_port = str(src_extract[out_name].get("port") or "json/any")
+                else:
+                    raise ComposeFailure("selection", f"Step {sid!r} references missing output {out_name!r} on step {src_id!r}", operation="validate_recipe")
+
+                # Validate against declared target port or consumer harness ports
+                allowed = False
+                for dst_port in dst_harness["consumes"]:
+                    if ports_compatible(src_port, dst_port, has_extract=bool(src_extract)):
+                        allowed = True
+                        break
+                if not allowed:
+                    raise ComposeFailure(
+                        "conflict",
+                        f"Incompatible port {src_port!r} from {src_id}.{out_name} to {dst_harness['harness']}",
+                        operation="validate_recipe",
+                    )
+                deps.add(src_id)
+                edges.append({"from_step": src_id, "output": out_name, "to_step": sid, "port": src_port})
+
+        for alias, spec in explicit_inputs.items():
+            if not isinstance(spec, dict) or "." not in str(spec.get("from") or ""):
+                raise ComposeFailure("malformed", f"Input {alias!r} in step {sid!r} requires 'from: <step>.<out>'", operation="validate_recipe")
+            src_id, out_name = str(spec["from"]).split(".", 1)
+            if src_id not in by_id:
+                raise ComposeFailure("selection", f"Input {alias!r} references unknown step {src_id!r}", operation="validate_recipe")
+            req_port = str(spec.get("port") or "json/any")
+            src_step = by_id[src_id]
+            src_extract = src_step.get("extract") or {}
+            src_port = str(src_step.get("stdout_port") or "json/any") if out_name == "stdout" else str((src_extract.get(out_name) or {}).get("port") or "")
+            if not src_port or not ports_compatible(src_port, req_port, has_extract=bool(src_extract)):
+                raise ComposeFailure("conflict", f"Port mismatch on input {alias!r}: {src_port!r} != {req_port!r}", operation="validate_recipe")
+            if src_id not in deps:
+                deps.add(src_id)
+                edges.append({"from_step": src_id, "output": out_name, "to_step": sid, "port": src_port})
+
+        for up in sorted(deps):
+            adj[up].append(sid)
+            indegree[sid] += 1
+
+    # Preserve declaration order deterministically when indegrees tie
+    step_order_rank = {str(st["id"]): idx for idx, st in enumerate(steps)}
+    ready: deque[str] = deque(sorted((sid for sid, deg in indegree.items() if deg == 0), key=lambda s: step_order_rank[s]))
+    order: list[str] = []
+    indeg = dict(indegree)
+    while ready:
+        u = ready.popleft()
+        order.append(u)
+        newly_ready: list[str] = []
+        for v in adj[u]:
+            indeg[v] -= 1
+            if indeg[v] == 0:
+                newly_ready.append(v)
+        for v in sorted(newly_ready, key=lambda s: step_order_rank[s]):
+            ready.append(v)
+
+    if len(order) != len(by_id):
+        raise ComposeFailure("conflict", "Cycle detected in composition recipe steps", operation="validate_recipe")
+
+    return {
+        "valid": True,
+        "recipe_id": str(recipe.get("recipe_id") or "recipe-unnamed"),
+        "step_count": len(order),
+        "execution_order": order,
+        "edges": edges,
+    }
+
+
+def _resolve_args(raw_args: list[Any], outputs: dict[str, dict[str, Path]], run_dir: Path) -> list[str]:
+    resolved: list[str] = []
+    for item in raw_args:
+        text = str(item).replace("${run_dir}", str(run_dir))
+
+        def _sub(match: re.Match[str]) -> str:
+            src_id, out_name = match.group(1), match.group(2)
+            return str(outputs[src_id][out_name])
+
+        resolved.append(_REF_RE.sub(_sub, text))
+    return resolved
+
+
+def run_recipe(
+    recipe_path: str | Path,
+    *,
+    workspace_root: str | Path,
+    run_dir: str | Path | None = None,
+    dry_run: bool = False,
+    budgets: Budgets | None = None,
+) -> dict[str, Any]:
+    """Validate and execute a multi-harness recipe via isolated subprocess invocations."""
+    b = budgets or Budgets()
+    root = Path(workspace_root).resolve()
+    rpath = Path(recipe_path).resolve()
+    recipe = bounded_read_json(rpath, b.max_bytes, operation="run_recipe")
+    catalog = build_catalog(root)
+    plan = validate_recipe(recipe, catalog)
+
+    if len(plan["execution_order"]) > b.max_steps:
+        raise ComposeFailure("truncated", f"Recipe steps {len(plan['execution_order'])} exceed budget {b.max_steps}", operation="run_recipe")
+
+    if dry_run:
+        return {"schema": RECEIPT_SCHEMA, "dry_run": True, "plan": plan}
+
+    work_dir = Path(run_dir) if run_dir is not None else Path(tempfile.mkdtemp(prefix="compose_run_"))
+    work_dir = assert_confined_path(work_dir, operation="run_recipe")
+    work_dir.mkdir(parents=True, exist_ok=True)
+
+    harnesses = {h["harness"]: h for h in catalog["harnesses"]}
+    steps_by_id = {str(st["id"]): st for st in recipe["steps"]}
+    materialized: dict[str, dict[str, Path]] = {}
+    step_records: list[dict[str, Any]] = []
+
+    env = dict(os.environ)
+    env["PYTHONIOENCODING"] = "utf-8"
+
+    for sid in plan["execution_order"]:
+        st = steps_by_id[sid]
+        hmeta = harnesses[str(st["harness"])]
+        hdir = root / hmeta["harness"]
+        cli_path = hdir / hmeta["cli"]
+        cmd_args = _resolve_args(list(st.get("args") or []), materialized, work_dir)
+
+        t0 = time.monotonic()
+        try:
+            proc = subprocess.run(
+                [sys.executable, str(cli_path), *cmd_args],
+                cwd=hdir,
+                env=env,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                timeout=b.step_timeout_seconds,
+            )
+        except subprocess.TimeoutExpired as exc:
+            raise ComposeFailure("io", f"Step {sid!r} timed out after {b.step_timeout_seconds}s", operation="run_recipe") from exc
+        duration_ms = round((time.monotonic() - t0) * 1000, 2)
+
+        if proc.returncode != 0:
+            err_tail = (proc.stderr or proc.stdout or "").strip()[-800:]
+            raise ComposeFailure("io", f"Step {sid!r} ({hmeta['harness']}) exited {proc.returncode}: {err_tail}", operation="run_recipe")
+
+        try:
+            stdout_payload = json.loads(proc.stdout)
+        except Exception as exc:
+            raise ComposeFailure("malformed", f"Step {sid!r} did not emit valid JSON on stdout: {exc}", operation="run_recipe") from exc
+
+        step_out_dir = work_dir / sid
+        step_out_dir.mkdir(parents=True, exist_ok=True)
+        stdout_file = step_out_dir / "stdout.json"
+        stdout_file.write_text(json.dumps(stdout_payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+        stdout_port = str(st.get("stdout_port") or "json/any")
+        step_outputs_meta: dict[str, Any] = {"stdout": verify_artifact_schema(stdout_payload, stdout_port, source_label=f"{sid}:stdout")}
+        materialized[sid] = {"stdout": stdout_file}
+
+        for ext_name, ext_spec in (st.get("extract") or {}).items():
+            ext_val = extract_port_payload(stdout_payload, str(ext_spec["path"]))
+            ext_port = str(ext_spec.get("port") or "json/any")
+            ext_file = step_out_dir / f"{ext_name}.json"
+            ext_file.write_text(json.dumps(ext_val, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+            materialized[sid][ext_name] = ext_file
+            step_outputs_meta[ext_name] = verify_artifact_schema(ext_val, ext_port, source_label=f"{sid}:{ext_name}")
+
+        step_records.append({
+            "id": sid,
+            "harness": hmeta["harness"],
+            "cli": hmeta["cli"],
+            "returncode": proc.returncode,
+            "duration_ms": duration_ms,
+            "outputs": step_outputs_meta,
+        })
+
+    core_body = {
+        "schema": RECEIPT_SCHEMA,
+        "recipe_id": plan["recipe_id"],
+        "catalog_sha256": catalog["catalog_sha256"],
+        "created_at_utc": utc_now_iso(),
+        "step_count": len(step_records),
+        "edges": plan["edges"],
+        "steps": step_records,
+    }
+    return {**core_body, "receipt_id": _receipt_checksum(core_body)}
+
+
+def inspect_receipt(receipt: dict[str, Any], *, verify: bool = True) -> dict[str, Any]:
+    """Verify receipt checksum integrity and return concise execution summary."""
+    if not isinstance(receipt, dict) or receipt.get("schema") != RECEIPT_SCHEMA:
+        raise ComposeFailure("malformed", f"Not a {RECEIPT_SCHEMA} payload", operation="inspect_receipt")
+    if verify:
+        expected = _receipt_checksum({k: v for k, v in receipt.items() if k != "receipt_id"})
+        if receipt.get("receipt_id") != expected:
+            raise ComposeFailure("integrity", "Composition receipt checksum mismatch", operation="inspect_receipt", integrity_check="receipt_id")
+    return {
+        "schema": RECEIPT_SCHEMA,
+        "receipt_id": receipt.get("receipt_id"),
+        "recipe_id": receipt.get("recipe_id"),
+        "step_count": receipt.get("step_count"),
+        "harnesses": [s.get("harness") for s in (receipt.get("steps") or [])],
+        "edge_count": len(receipt.get("edges") or []),
+        "verified": verify,
+    }

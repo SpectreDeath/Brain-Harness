@@ -1,0 +1,24 @@
+# Spawned Harnesses — Composition Router (`AGENTS.md`)
+
+Spawning isolates context windows and dependencies inside each `harness-*` workspace. Composition snaps them back together **through typed JSON artifact pipes**, never by merging prompts or Python environments.
+
+## Quick Routing & Snap-Together Workflow
+
+1. **Discover / Route a Goal:**
+   - `python _compose/compose_cli.py route "audit kubernetes rbac and ingest sarif into security forensics"`
+   - Inspect all discovered harnesses and compatible edges in [catalog.json](catalog.json) or via `python _compose/compose_cli.py list-connections`.
+2. **Validate & Run a Multi-Harness Recipe:**
+   - `python _compose/compose_cli.py validate-recipe recipes/cloud_security_kg_chain.json`
+   - `python _compose/compose_cli.py run recipes/cloud_security_kg_chain.json --detail summary`
+3. **Verify Execution Provenance:**
+   - Every run writes step artifacts cleanly under an isolated run directory and emits a `compb:<sha256>` receipt verified by `python _compose/compose_cli.py inspect-receipt <receipt.json>`.
+
+## Supported Interchange Ports
+
+- `pipeline_report/1`, `bundle/2` (`<tag>b:<sha256>` / `case:<sha256>`), `envelope/1` (`ev:<sha256>`), `kg_triples/1`, `sarif/2.1.0`, `geojson/1`, `json/any`.
+
+## Boundaries
+
+- Never modify `dock.yaml` to break `DockManifest` loading, never import `harness.*` inside `_compose/` or `_tools/*_core/`, and never write into `Brain Harness`.
+
+Deep references: [Architecture](_compose/ARCHITECTURE.md), [CLI Reference](_compose/CLI_REFERENCE.md), [Catalog](catalog.json), [Recipes](recipes/).
