@@ -62,3 +62,9 @@ entrypoints:
     steps:
     - command: python -m pytest -q tests
       workdir: .
+  triage-fixtures:
+    description: Run standalone doc_core AST sync, Diataxis lint, and diagram topology pipeline against fixtures.
+    write_path: false
+    steps:
+    - command: python .agents/skills/developer-docs-architect/scripts/doc_cli.py run-pipeline fixtures/doc_manifest.json --detail summary
+      workdir: .

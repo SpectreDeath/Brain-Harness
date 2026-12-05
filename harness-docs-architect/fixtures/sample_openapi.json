@@ -1,0 +1,21 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Sample Docs Index API",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/v1/health": {
+      "get": {
+        "operationId": "getHealth",
+        "summary": "Check docs index service health."
+      }
+    },
+    "/v1/snapshots": {
+      "post": {
+        "operationId": "createSnapshot",
+        "summary": "Build a documentation snapshot."
+      }
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "title": "Docs Architecture Flow",
+  "clusters": [
+    {"id": "ingest", "label": "Ingestion"},
+    {"id": "verify", "label": "Verification"}
+  ],
+  "nodes": [
+    {"id": "ast", "label": "AST Sync", "cluster": "ingest"},
+    {"id": "lint", "label": "Diataxis Lint", "cluster": "verify"},
+    {"id": "bundle", "label": "Doc Bundle", "cluster": "verify"}
+  ],
+  "edges": [
+    {"source": "ast", "target": "lint", "label": "symbols"},
+    {"source": "lint", "target": "bundle", "label": "facets"}
+  ]
+}

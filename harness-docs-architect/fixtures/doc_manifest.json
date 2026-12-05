@@ -1,0 +1,9 @@
+{
+  "case_id": "DOC-DEMO-001",
+  "notes": "Synthetic AST sync, Diataxis & diagram topology fixture",
+  "python_sources": ["sample_module.py"],
+  "reference_docs": ["sample_docs/reference.md"],
+  "docs_dir": "sample_docs",
+  "openapi_spec": "sample_openapi.json",
+  "diagram_spec": "sample_diagram.json"
+}
