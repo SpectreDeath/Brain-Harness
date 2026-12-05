@@ -1,0 +1,8 @@
+{
+  "case_id": "ARCH-DEMO-001",
+  "notes": "Causal DAG mapping, Rule 11 hotspot scanning, and characterization-guarded decomposition.",
+  "target_dir": "sample_pkg",
+  "line_threshold": 15,
+  "monolith_target": "sample_pkg/service.py",
+  "characterization_tests": ["tests/test_arch_core.py"]
+}

@@ -61,3 +61,10 @@ entrypoints:
     steps:
     - command: python -m pytest -q tests
       workdir: .
+  triage-fixtures:
+    description: Run passive end-to-end architecture modernization pipeline against synthetic fixtures.
+    write_path: false
+    steps:
+    - command: python .agents/skills/architecture-deepening-workflow/scripts/arch_cli.py run-pipeline fixtures/arch_manifest.json --detail summary
+      workdir: .
+      expected_output: ARCH-DEMO-001
