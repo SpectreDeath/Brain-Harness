@@ -1,0 +1,143 @@
+name: Spawned Harnesses CI
+
+'on':
+  push:
+    branches: [spawned-harnesses]
+  pull_request:
+    branches: [spawned-harnesses]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint & Pure-Stdlib Guard (Ruff)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install Ruff
+        run: pip install ruff==0.11.0
+
+      - name: Run Ruff Lint Check
+        run: ruff check .
+
+      - name: Verify Zero harness.* Imports in _tools/*_core
+        shell: python
+        run: |
+          import ast, sys
+          from pathlib import Path
+
+          violations = []
+          for core_file in sorted(Path(".").glob("harness-*/_tools/*_core/*.py")):
+              tree = ast.parse(core_file.read_text(encoding="utf-8"), filename=str(core_file))
+              for node in ast.walk(tree):
+                  if isinstance(node, ast.Import):
+                      for alias in node.names:
+                          if alias.name == "harness" or alias.name.startswith("harness."):
+                              violations.append(f"{core_file}:{node.lineno} imports {alias.name}")
+                  elif isinstance(node, ast.ImportFrom) and node.module:
+                      if node.module == "harness" or node.module.startswith("harness."):
+                          violations.append(f"{core_file}:{node.lineno} imports from {node.module}")
+          if violations:
+              print("\n".join(violations), file=sys.stderr)
+              sys.exit(1)
+          print("PURE_STDLIB_GUARD_OK")
+
+  audit-docs:
+    name: Doc Bundle Audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Audit Harness Documentation Bundles
+        shell: python
+        run: |
+          import subprocess, sys
+          from pathlib import Path
+
+          # Pre-existing upstream CARD.md Requires references in unbundled skills
+          warn_only = {"harness-arch-modernizer", "harness-context-economizer"}
+          failed = []
+          for h in sorted(p for p in Path(".").iterdir() if p.is_dir() and p.name.startswith("harness-")):
+              proc = subprocess.run([sys.executable, "_tools/audit_docs.py"], cwd=h, capture_output=True, text=True)
+              if proc.returncode != 0:
+                  msg = (proc.stdout + proc.stderr).strip()
+                  if h.name in warn_only:
+                      print(f"::warning title={h.name}::{msg}")
+                  else:
+                      failed.append(f"{h.name}: {msg}")
+          if failed:
+              print("\n".join(failed), file=sys.stderr)
+              sys.exit(1)
+          print("DOC_AUDITS_OK")
+
+  test-standalone:
+    name: Standalone Core Tests (${{ matrix.os }}, Python ${{ matrix.python-version }})
+    runs-on: ${{ matrix.os }}
+    needs: [lint]
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python-version: ["3.11"]
+    env:
+      PYTHONIOENCODING: utf-8
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: "pip"
+
+      - name: Install Standalone Test Dependencies
+        run: pip install "click>=8.1.0" "pytest>=8.0.0"
+
+      - name: Run All Pure-Stdlib Core Suites
+        shell: python
+        run: |
+          import subprocess, sys
+          from pathlib import Path
+
+          harnesses = sorted(p for p in Path(".").iterdir() if p.is_dir() and p.name.startswith("harness-"))
+          failures = []
+          for h in harnesses:
+              core_tests = sorted((h / "tests").glob("test_*_core.py"))
+              if not core_tests:
+                  failures.append(f"{h.name}: missing tests/test_*_core.py")
+                  continue
+              print(f"=== Running {h.name} ({len(core_tests)} test file(s)) ===", flush=True)
+              proc = subprocess.run(
+                  [sys.executable, "-m", "pytest", "-q", *[str(t.relative_to(h)) for t in core_tests]],
+                  cwd=h,
+              )
+              if proc.returncode != 0:
+                  failures.append(f"{h.name}: pytest exited {proc.returncode}")
+          if failures:
+              print("\n".join(failures), file=sys.stderr)
+              sys.exit(1)
+          print(f"ALL_{len(harnesses)}_CORE_SUITES_PASSED")
