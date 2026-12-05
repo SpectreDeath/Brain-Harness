@@ -1,0 +1,4 @@
+entity_id,source,email,order_total
+cust-01,erp,alice@example.org,149.50
+cust-01,web,alice@example.org,149.50
+cust-02,crm,bob@example.org,82.00

@@ -1,0 +1,8 @@
+{
+  "case_id": "LAKE-DEMO-001",
+  "notes": "Synthetic data contract, Medallion profile & SQL DAG fixture",
+  "contract_path": "orders_contract.json",
+  "dataset_path": "orders_silver.csv",
+  "key_field": "entity_id",
+  "sql_dag_path": "garf_queries.json"
+}

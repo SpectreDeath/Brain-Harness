@@ -61,6 +61,12 @@ entrypoints:
     steps:
     - command: python -m pytest -q tests
       workdir: .
+  triage-fixtures:
+    description: Run standalone lake_core contract validation, Medallion profiling, and SQL DAG verification pipeline against fixtures.
+    write_path: false
+    steps:
+    - command: python .agents/skills/data-management-architect/scripts/lake_cli.py run-pipeline fixtures/lake_manifest.json --detail summary
+      workdir: .
   icm-verdicts:
     description: Verify all pipeline stages have pass verdicts and non-empty outputs.
     write_path: false

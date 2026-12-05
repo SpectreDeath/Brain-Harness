@@ -1,0 +1,10 @@
+[
+  {
+    "name": "stage_orders",
+    "sql": "CREATE OR REPLACE TABLE silver.customer_orders AS SELECT entity_id, order_total FROM bronze.raw_orders;"
+  },
+  {
+    "name": "gold_revenue_daily",
+    "sql": "CREATE OR REPLACE TABLE gold.daily_revenue AS SELECT entity_id, SUM(order_total) AS total FROM silver.customer_orders GROUP BY entity_id;"
+  }
+]

@@ -1,0 +1,14 @@
+{
+  "dataset": "silver.customer_orders",
+  "owner": "revenue-data-platform",
+  "layer": "silver",
+  "sla": {
+    "freshness_minutes": 60
+  },
+  "columns": [
+    {"name": "entity_id", "type": "string", "required": true},
+    {"name": "source", "type": "string", "required": true},
+    {"name": "email", "type": "string", "required": true, "pii": true},
+    {"name": "order_total", "type": "float", "required": true}
+  ]
+}
