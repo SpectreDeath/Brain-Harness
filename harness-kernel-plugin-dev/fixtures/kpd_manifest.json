@@ -1,0 +1,10 @@
+{
+  "case_id": "KPD-DEMO-001",
+  "notes": "IoC DAG verification, AST mirror, Rule 12 dataclass compliance, shift-left scan & kernel driver policy.",
+  "plugin_registry": "plugin_registry.json",
+  "mirror_python": "sample_plugin.py",
+  "mirror_manifest": "plugin_manifest.json",
+  "python_sources": ["sample_plugin.py"],
+  "shift_left_sources": ["sample_plugin.py"],
+  "kernel_driver_facet": "re_driver_facet.json"
+}

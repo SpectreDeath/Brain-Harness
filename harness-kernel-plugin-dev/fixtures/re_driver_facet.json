@@ -1,0 +1,5 @@
+{
+  "driver_kind": "linux_ko",
+  "modinfo": {"license": "GPL", "description": "Sample sensor module"},
+  "ksymtab_gpl": ["usb_register_driver", "device_create"]
+}

@@ -1,0 +1,7 @@
+{
+  "plugins": [
+    {"name": "core_io", "provides": ["service.io"], "requires": []},
+    {"name": "kg_store", "provides": ["service.kg"], "requires": ["service.io"]},
+    {"name": "seam_auditor", "provides": ["service.audit"], "requires": ["service.io", "service.kg"]}
+  ]
+}
