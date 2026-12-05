@@ -59,3 +59,10 @@ entrypoints:
     steps:
     - command: python -m pytest -q tests
       workdir: .
+  triage-fixtures:
+    description: Run passive end-to-end Kubernetes drift and posture pipeline against synthetic fixtures.
+    write_path: false
+    steps:
+    - command: python .agents/skills/kubernetes-drift-guardian/scripts/k8s_cli.py run-pipeline fixtures/k8s_manifest.json --detail summary
+      workdir: .
+      expected_output: K8S-DEMO-001

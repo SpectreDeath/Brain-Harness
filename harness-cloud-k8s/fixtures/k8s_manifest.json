@@ -1,0 +1,7 @@
+{
+  "case_id": "K8S-DEMO-001",
+  "notes": "Offline Kubernetes multi-doc YAML audit, live drift diff, and Prometheus exposition verification.",
+  "desired_manifests": "desired.yaml",
+  "live_manifests": "live.yaml",
+  "prometheus_text": "metrics.prom"
+}

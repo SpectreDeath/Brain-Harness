@@ -1,0 +1,6 @@
+# HELP k8s_drift_detected_total Total Kubernetes manifest drifts detected
+# TYPE k8s_drift_detected_total counter
+k8s_drift_detected_total{namespace="prod"} 1
+# HELP k8s_rbac_findings_gauge Active RBAC findings
+# TYPE k8s_rbac_findings_gauge gauge
+k8s_rbac_findings_gauge{severity="high"} 0
