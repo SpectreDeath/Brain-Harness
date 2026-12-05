@@ -1,0 +1,17 @@
+{
+  "case_id": "LIT-DEMO-001",
+  "notes": "Synthetic dual-lens chapter, VTT transcript & TF-IDF distillation fixture",
+  "target_skill_name": "isnad-chapter-distiller",
+  "chapter_path": "chapter_excerpt.md",
+  "transcript_path": "lecture_sample.vtt",
+  "claims": [
+    {
+      "claim": "Vault items require verbatim source quote anchors",
+      "quote": "Anchor every distilled vault item to verbatim source quotes and timestamp cues."
+    },
+    {
+      "claim": "TF-IDF cosine scoring links related distilled notes",
+      "quote": "Cross-link related notes using normalized TF-IDF cosine scores"
+    }
+  ]
+}
