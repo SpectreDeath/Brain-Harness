@@ -7,7 +7,6 @@ import importlib.util
 import json
 from pathlib import Path
 import random
-import struct
 import sys
 from types import ModuleType
 import zipfile
@@ -21,7 +20,7 @@ SCRIPTS_DIR = HARNESS_ROOT / ".agents" / "skills" / "agent-reach-browser-bridge"
 sys.path.insert(0, str(TOOLS_DIR))
 
 from osint_core import archive_media, infra_recon, infra_tls_asn, triage  # noqa: E402
-from osint_core.io_guard import BudgetExceededError, Budgets, TargetFailure  # noqa: E402
+from osint_core.io_guard import BudgetExceededError, TargetFailure  # noqa: E402
 
 
 def _load_cli(script_name: str, mod_name: str) -> ModuleType:

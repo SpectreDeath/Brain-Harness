@@ -8,7 +8,7 @@ import json
 from typing import Any
 
 from .envelope import CoverageDeclaration, make_envelope, make_facet, make_signature, sha256_hex
-from .io_guard import Budgets, TargetFailure
+from .io_guard import TargetFailure
 
 
 def parse_tabular_text(text: str, *, fmt: str = "csv", max_rows: int = 50_000) -> tuple[list[dict[str, Any]], int]:

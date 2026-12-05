@@ -207,7 +207,6 @@ def _build_pe(
     while len(rdata) % 8:
         rdata.append(0)
 
-    step = 8 if bits == 64 else 4
     fmt = "<Q" if bits == 64 else "<I"
     ord_flag = (1 << 63) if bits == 64 else (1 << 31)
 

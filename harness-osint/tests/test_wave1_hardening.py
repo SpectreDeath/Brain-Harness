@@ -9,6 +9,7 @@ from pathlib import Path
 import socket
 import sys
 from types import ModuleType
+from typing import Any
 import urllib.error
 import urllib.request
 
@@ -21,7 +22,7 @@ SCRIPTS_DIR = HARNESS_ROOT / ".agents" / "skills" / "agent-reach-browser-bridge"
 sys.path.insert(0, str(TOOLS_DIR))
 
 from osint_core import case_bundle, entity_pivots, infra_recon, io_guard  # noqa: E402
-from osint_core.io_guard import BudgetExceededError, Budgets, TargetFailure  # noqa: E402
+from osint_core.io_guard import Budgets, TargetFailure  # noqa: E402
 
 
 def _load_cli(script_name: str, mod_name: str) -> ModuleType:

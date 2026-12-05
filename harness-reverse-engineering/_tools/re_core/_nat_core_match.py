@@ -64,7 +64,6 @@ def inspect_elf_core_bytes(data: bytes, *, max_records: int = 10_000) -> dict[st
             if name == "CORE" and ntype == NT_FILE and len(desc) >= 2 * word_sz:
                 cnt, _page_sz = struct.unpack_from(word_fmt + word_fmt[-1], desc, 0)
                 hdr_off = 2 * word_sz
-                tbl_sz = min(cnt, max_records) * 3 * word_sz
                 str_off = hdr_off + cnt * 3 * word_sz
                 if str_off <= len(desc):
                     str_cur = str_off

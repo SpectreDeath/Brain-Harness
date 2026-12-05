@@ -8,7 +8,7 @@ import zipfile
 from typing import Any
 
 from ._pkg_archives import is_unsafe_archive_path
-from .envelope import CoverageDeclaration, make_facet, make_signature
+from .envelope import make_facet, make_signature
 from .io_guard import BudgetExceededError, Budgets, TargetFailure
 
 _CRITICAL_GLOBALS: dict[str, set[str]] = {

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 from typing import Any
 
 from .envelope import canonical_json, evidence_id, sha256_hex

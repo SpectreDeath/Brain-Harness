@@ -5,10 +5,9 @@ from __future__ import annotations
 import struct
 from typing import Any
 
-from ._bin_elf import ET_REL, parse_elf, section_blob, section_bytes as elf_section_bytes
-from ._bin_macho import is_macho_magic, parse_macho, section_bytes as macho_section_bytes
-from ._bin_pe import DIR_IMPORT, parse_pe, rva_to_offset, section_bytes as pe_section_bytes
-from .envelope import CoverageDeclaration, FacetAvailability, make_facet, make_signature
+from ._bin_elf import ET_REL, parse_elf, section_bytes as elf_section_bytes
+from ._bin_macho import is_macho_magic, parse_macho
+from ._bin_pe import parse_pe, rva_to_offset, section_bytes as pe_section_bytes
 from .io_guard import TargetFailure
 
 DIR_TLS = 9

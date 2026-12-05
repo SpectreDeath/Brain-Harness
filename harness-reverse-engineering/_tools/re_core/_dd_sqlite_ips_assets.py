@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from ._pkg_archives import _redact
-from .envelope import CoverageDeclaration, FacetAvailability, make_facet, make_signature
+from .envelope import CoverageDeclaration, make_facet, make_signature
 from .io_guard import TargetFailure
 
 SQLITE_MAGIC = b"SQLite format 3\x00"

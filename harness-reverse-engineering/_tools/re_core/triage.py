@@ -32,7 +32,7 @@ from .envelope import CoverageDeclaration, FacetAvailability, build_envelope, ma
 from .firmware_carve import inspect_boot_or_flash, inspect_gpu_shader, inspect_ubi_image
 from .firmware_forensics import inspect_firmware_image
 from .forensic_logs import inspect_audit_log, inspect_evtx, inspect_ntfs_metadata, inspect_pcap
-from .html_brief import bar_chart, esc, heat_grid, mermaid_block, mermaid_label, meta_grid, render_page, section, table
+from .html_brief import bar_chart, esc, mermaid_block, mermaid_label, meta_grid, render_page, section, table
 from .io_guard import Budgets, TargetFailure, bounded_read_bytes, sanitize_path, sha256_file
 from .model_audit import audit_pickle_artifact, inspect_model_artifact
 from .package_audit import inspect_package

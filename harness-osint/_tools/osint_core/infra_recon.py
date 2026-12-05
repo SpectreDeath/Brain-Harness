@@ -20,7 +20,6 @@ from .envelope import (
     sha256_hex,
 )
 from .io_guard import (
-    BudgetExceededError,
     Budgets,
     TargetFailure,
     bounded_http_get,

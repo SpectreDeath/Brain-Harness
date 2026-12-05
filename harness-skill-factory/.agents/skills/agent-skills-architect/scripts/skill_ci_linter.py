@@ -17,7 +17,6 @@ import json
 from pathlib import Path
 import re
 import sys
-from typing import Any
 
 # Rule 23: UTF-8 Stream Codec Entrypoint
 if sys.platform == "win32":

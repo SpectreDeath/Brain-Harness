@@ -487,7 +487,6 @@ def inspect_boot_flash_bytes(data: bytes, *, max_records: int = 10_000) -> tuple
     # 7. ESP32 App Image (magic 0xE9)
     if data[0] == 0xE9 and len(data) >= 24:
         seg_cnt = data[1]
-        spi_mode, spi_sz_freq = data[2], data[3]
         entry = struct.unpack_from("<I", data, 4)[0]
         chip_id = struct.unpack_from("<H", data, 12)[0]
         pos = 24

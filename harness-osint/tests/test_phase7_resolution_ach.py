@@ -14,9 +14,7 @@ sys.path.insert(0, str(ROOT / "_tools"))
 from osint_core import (  # noqa: E402
     ach_matrix,
     case_bundle,
-    entity_pivots,
     entity_resolution,
-    envelope,
     provenance_eval,
     public_power,
     public_records,

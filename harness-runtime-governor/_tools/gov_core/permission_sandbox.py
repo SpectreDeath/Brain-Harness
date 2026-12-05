@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path, PurePosixPath
+from pathlib import PurePosixPath
 from typing import Any
 
 from .envelope import CoverageDeclaration, make_envelope, make_facet, make_signature, sha256_hex

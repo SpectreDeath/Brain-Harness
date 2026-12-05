@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
 import json
 from pathlib import Path
 import re
@@ -10,7 +9,7 @@ from typing import Any
 from urllib.parse import urlsplit, urlunsplit
 import zipfile
 
-from ._pkg_archives import _EXPOSURE_RULES, _redact, is_unsafe_archive_path, open_zip_inventory
+from ._pkg_archives import _EXPOSURE_RULES, _redact, open_zip_inventory
 from .envelope import CoverageDeclaration, make_facet, make_signature
 from .io_guard import Budgets, TargetFailure
 

@@ -131,7 +131,8 @@ def cmd_push(args: argparse.Namespace) -> int:
         print("Error: Empty token or no files specified", file=sys.stderr)
         return 1
 
-    redact = lambda t: t.replace(token, "***REDACTED***") if t else ""
+    def redact(t: str | None) -> str:
+        return t.replace(token, "***REDACTED***") if t else ""
     print(f"Staging {len(args.files)} cycle files...")
     subprocess.run(["git", "add"] + args.files, cwd=root, check=True)
     if args.deleted_file:

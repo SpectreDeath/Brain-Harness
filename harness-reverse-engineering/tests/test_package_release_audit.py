@@ -6,7 +6,6 @@ import hashlib
 import importlib.util
 import io
 import json
-import os
 from pathlib import Path
 import shutil
 import struct
@@ -23,7 +22,6 @@ HARNESS_ROOT = Path(__file__).resolve().parent.parent
 SKILLS_DIR = HARNESS_ROOT / ".agents" / "skills"
 sys.path.insert(0, str(HARNESS_ROOT / "_tools"))
 
-from re_core import directory_identity as di  # noqa: E402
 from re_core import package_audit as pa_mod  # noqa: E402
 from re_core import release_diff as rd_mod  # noqa: E402
 from re_core.io_guard import BudgetExceededError, Budgets, TargetFailure, find_machine_paths  # noqa: E402
@@ -199,7 +197,6 @@ def _build_apk_v2_flutter(path: Path) -> Path:
     eocd = raw_zip.rfind(b"PK\x05\x06")
     cd_off, = struct.unpack_from("<I", raw_zip, eocd + 16)
     pair_v2 = struct.pack("<QI", 8, 0x7109871A) + b"SIGV2"[:4]
-    block_size = 8 + len(pair_v2) + 8 + 16
     # Wait: size_of_block excludes the first 8-byte size field, includes pairs + 8-byte footer size + 16-byte magic
     size_val = len(pair_v2) + 8 + 16
     sig_block = struct.pack("<Q", size_val) + pair_v2 + struct.pack("<Q", size_val) + b"APK Sig Block 42"

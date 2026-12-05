@@ -5,10 +5,9 @@ from __future__ import annotations
 import struct
 from typing import Any
 
-from ._bin_elf import ET_REL, PT_DYNAMIC, PT_LOAD, parse_elf, section_blob, section_bytes as elf_section_bytes
+from ._bin_elf import PT_DYNAMIC, parse_elf, section_blob
 from ._bin_pe import DIR_EXCEPTION, PE_MACHINES, parse_pe, rva_to_offset
-from .envelope import CoverageDeclaration, FacetAvailability, make_facet, make_signature
-from .io_guard import TargetFailure, unpack_at
+from .io_guard import TargetFailure
 
 PT_GNU_EH_FRAME = 0x6474E550
 DT_PLTGOT = 3

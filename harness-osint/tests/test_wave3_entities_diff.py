@@ -16,7 +16,6 @@ SCRIPTS_DIR = HARNESS_ROOT / ".agents" / "skills" / "agent-reach-browser-bridge"
 sys.path.insert(0, str(TOOLS_DIR))
 
 from osint_core import (  # noqa: E402
-    case_bundle,
     dev_attrib,
     entity_pivots,
     infra_recon,

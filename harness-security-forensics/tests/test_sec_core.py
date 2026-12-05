@@ -21,8 +21,6 @@ from sec_core import (
     diagnose_net_snapshot_file,
     evaluate_redteam_file,
     evaluate_redteam_suite,
-    export_knowledge_graph_triples,
-    export_sarif_merged,
     ingest_sarif_file,
     inspect_sec_bundle,
     render_finding_record_markdown,

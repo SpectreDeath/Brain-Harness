@@ -8,7 +8,7 @@ import re
 import struct
 from typing import Any
 
-from .envelope import CoverageDeclaration, make_facet, sha256_hex
+from .envelope import CoverageDeclaration, make_facet
 from .io_guard import BudgetExceededError, Budgets, TargetFailure, bounded_read_bytes
 
 _SECTOR_SIZE = 2048

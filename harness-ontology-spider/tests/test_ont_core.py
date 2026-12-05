@@ -18,7 +18,6 @@ from ont_core import (
     TargetFailure,
     build_provo_named_graphs,
     export_dialog_facts,
-    export_knowledge_graph_triples,
     filter_triples_shacl_af,
     inspect_ont_bundle,
     load_facts_file,

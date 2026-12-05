@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import ast
-from collections import defaultdict
 import json
 from pathlib import Path
 from typing import Any

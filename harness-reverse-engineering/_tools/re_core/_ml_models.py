@@ -10,8 +10,8 @@ from pathlib import Path
 from typing import Any, BinaryIO
 
 from ._pkg_archives import _EXPOSURE_RULES, _redact
-from .envelope import CoverageDeclaration, FacetAvailability, make_facet, make_signature
-from .io_guard import BudgetExceededError, Budgets, TargetFailure, sanitize_path
+from .envelope import make_facet, make_signature
+from .io_guard import BudgetExceededError, Budgets, TargetFailure
 
 _GGUF_TYPES = {
     0: "UINT8",
