@@ -63,6 +63,13 @@ entrypoints:
     steps:
     - command: python -m pytest -q tests
       workdir: .
+  triage-fixtures:
+    description: Run passive end-to-end self-evolution pipeline against synthetic fixtures.
+    write_path: false
+    steps:
+    - command: python .agents/skills/harness-compass/scripts/evo_cli.py run-pipeline fixtures/evo_manifest.json --detail summary
+      workdir: .
+      expected_output: EVO-DEMO-001
   icm-verdicts:
     description: Verify all pipeline stages have pass verdicts and non-empty outputs.
     write_path: false

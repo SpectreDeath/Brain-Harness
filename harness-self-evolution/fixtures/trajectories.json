@@ -1,0 +1,7 @@
+{
+  "runs": [
+    {"run_id": "run-101", "errors": ["missing_characterization_test", "unpinned_image_tag"]},
+    {"run_id": "run-102", "errors": ["missing_characterization_test"]},
+    {"run_id": "run-103", "errors": ["transient_timeout"]}
+  ]
+}

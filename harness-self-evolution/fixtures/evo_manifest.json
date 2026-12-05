@@ -1,0 +1,11 @@
+{
+  "case_id": "EVO-DEMO-001",
+  "notes": "5-part/4-gate self-diagnostics, Compass+R3 candidate selection & endogenous reflection.",
+  "target_harness": "..",
+  "trajectories_file": "trajectories.json",
+  "compass_candidates": [
+    {"candidate_id": "mut-prompt-trim", "reward_uplift": 0.14, "generalization_score": 0.88, "token_overhead_ratio": -0.05, "blast_radius_files": 4, "regression_detected": false},
+    {"candidate_id": "mut-overfit", "reward_uplift": 0.20, "generalization_score": 0.55, "token_overhead_ratio": 0.05, "blast_radius_files": 3, "regression_detected": false},
+    {"candidate_id": "mut-regressive", "reward_uplift": 0.18, "generalization_score": 0.90, "token_overhead_ratio": 0.02, "blast_radius_files": 2, "regression_detected": true}
+  ]
+}

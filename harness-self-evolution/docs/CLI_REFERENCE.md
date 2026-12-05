@@ -1,0 +1,15 @@
+# CLI Reference: `harness-self-evolution`
+
+Links: [README](../README.md) | [Architecture](ARCHITECTURE.md) | [Worked Use Cases](USE_CASES.md) | [Operations Runbook](RUNBOOK.md)
+
+Entrypoint script: `.agents/skills/harness-compass/scripts/evo_cli.py`
+
+## Commands
+
+| Command | Purpose |
+|---|---|
+| `diagnose-harness <DIR>` | Audit a harness workspace against the 5-part architecture and 4 behavioral gates. |
+| `eval-compass <CANDIDATES_JSON>` | Rank evolutionary mutations under Compass generalization and R3 regression vetoes. |
+| `reflect <TRAJECTORIES_JSON>` | Mine recurring error motifs and stage non-auto-adopted proposal drafts. |
+| `inspect-bundle <BUNDLE>` / `kg-export <BUNDLE>` | Verify `evo_core.bundle/2` checksums and emit `evo_core.kg_triples/1`. |
+| `run-pipeline <MANIFEST>` | Run end-to-end diagnostics, Compass+R3, reflection, and bundle pipeline. |
