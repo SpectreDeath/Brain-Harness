@@ -1,0 +1,76 @@
+"""Formal social-choice consensus voting (Borda, Condorcet, Plurality) & payoff dominance."""
+
+from __future__ import annotations
+
+from collections import defaultdict
+import json
+from typing import Any
+
+from .envelope import CoverageDeclaration, make_envelope, make_facet, make_signature, sha256_hex
+from .io_guard import TargetFailure
+
+
+def evaluate_swarm_consensus(
+    ballots: list[list[str]],
+    *,
+    weights: list[float] | None = None,
+    source_label: str = "<swarm_ballots>",
+) -> dict[str, Any]:
+    """Compute Borda scores, Plurality top-choice, and Condorcet pairwise winner."""
+    if not ballots:
+        raise TargetFailure("selection", "ballots list cannot be empty", operation="evaluate_swarm_consensus", path=source_label)
+
+    w_list = weights if (weights and len(weights) == len(ballots)) else [1.0] * len(ballots)
+    candidates = sorted({c for b in ballots for c in b})
+    if not candidates:
+        raise TargetFailure("malformed", "Ballots contain no candidates", operation="evaluate_swarm_consensus", path=source_label)
+
+    borda: dict[str, float] = {c: 0.0 for c in candidates}
+    plurality: dict[str, float] = {c: 0.0 for c in candidates}
+    pairwise: dict[tuple[str, str], float] = defaultdict(float)
+
+    for ballot, wt in zip(ballots, w_list):
+        if ballot:
+            plurality[ballot[0]] += float(wt)
+        n_c = len(ballot)
+        for rank_idx, cand in enumerate(ballot):
+            borda[cand] += float(wt) * (n_c - 1 - rank_idx)
+        for i in range(n_c):
+            for j in range(i + 1, n_c):
+                pairwise[(ballot[i], ballot[j])] += float(wt)
+
+    condorcet_winner: str | None = None
+    for c in candidates:
+        if all(pairwise[(c, other)] > pairwise[(other, c)] for other in candidates if other != c):
+            condorcet_winner = c
+            break
+
+    borda_ranked = sorted(
+        [{"candidate": c, "borda_score": round(borda[c], 4), "plurality_score": round(plurality[c], 4)} for c in candidates],
+        key=lambda x: (-x["borda_score"], x["candidate"]),
+    )
+    borda_winner = borda_ranked[0]["candidate"]
+
+    facets = {
+        "consensus_vote": make_facet(
+            "consensus_vote",
+            {
+                "voter_count": len(ballots),
+                "candidate_count": len(candidates),
+                "borda_winner": borda_winner,
+                "condorcet_winner": condorcet_winner,
+                "condorcet_cycle_detected": condorcet_winner is None and len(candidates) >= 3,
+                "rankings": borda_ranked,
+            },
+            coverage=CoverageDeclaration.complete("consensus"),
+            item_count=len(ballots),
+        )
+    }
+    return make_envelope(
+        target_path=source_label,
+        detected_kind="swarm_consensus",
+        facets=facets,
+        signatures=[make_signature("social_choice", borda_winner, {"condorcet": condorcet_winner or "none"})],
+        source_mode="derived",
+        sha256=sha256_hex(json.dumps({"ballots": ballots, "weights": w_list}, sort_keys=True)),
+    )

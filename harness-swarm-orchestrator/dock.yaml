@@ -61,3 +61,10 @@ entrypoints:
     steps:
     - command: python -m pytest -q tests
       workdir: .
+  triage-fixtures:
+    description: Run passive end-to-end swarm orchestrator pipeline against synthetic fixtures.
+    write_path: false
+    steps:
+    - command: python .agents/skills/orca-orchestrator/scripts/swarm_cli.py run-pipeline fixtures/swarm_manifest.json --detail summary
+      workdir: .
+      expected_output: SWARM-DEMO-001

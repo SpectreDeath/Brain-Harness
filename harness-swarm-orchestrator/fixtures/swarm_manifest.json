@@ -1,0 +1,24 @@
+{
+  "case_id": "SWARM-DEMO-001",
+  "notes": "Orca FIFO turn settlement, Borda/Condorcet voting & ANN textual DAG backprop.",
+  "max_hop_depth": 4,
+  "tasks": [
+    {"task_id": "t1", "worker": "architect", "lane": "plan", "hop_depth": 1, "worktree": "wt-a"},
+    {"task_id": "t2", "worker": "coder", "lane": "impl", "hop_depth": 2, "worktree": "wt-b"},
+    {"task_id": "t3", "worker": "verifier", "lane": "qa", "hop_depth": 2, "worktree": "wt-c"}
+  ],
+  "ballots": [
+    ["plan_a", "plan_b", "plan_c"],
+    ["plan_a", "plan_c", "plan_b"],
+    ["plan_b", "plan_a", "plan_c"]
+  ],
+  "weights": [1.0, 1.0, 1.0],
+  "ann_dag": {
+    "nodes": ["planner", "builder", "critic"],
+    "edges": [["planner", "builder"], ["builder", "critic"]],
+    "momentum": 0.6,
+    "terminal_losses": {
+      "critic": {"loss": 0.9, "critique": "Missing negative edge-case test"}
+    }
+  }
+}
