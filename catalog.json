@@ -416,7 +416,12 @@
         "ach",
         "isnad",
         "geojson",
-        "investigation"
+        "investigation",
+        "case-management",
+        "cloud-storage",
+        "gdrive",
+        "dropbox",
+        "s3"
       ],
       "consumes": [
         "json/any"
@@ -895,5 +900,5 @@
       "port": "kg_triples/1"
     }
   ],
-  "catalog_sha256": "872fdf091c183ed417d102df9c9995b5a41124061088dc5377af6e52c3e6fc41"
+  "catalog_sha256": "4230b6f2e455a9050e514b5f03c8b09fa0ec080b24e3a1e70dbc829267a1cbe1"
 }

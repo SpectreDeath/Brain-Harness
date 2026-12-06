@@ -23,11 +23,13 @@ Links: [README](../README.md) | [CLI Reference](CLI_REFERENCE.md) | [Worked Use 
      - `entity_pivots.py` (12-platform handle extraction, public vs. non-public IPv4 split, `inferred: true` cross-envelope pivots)
      - `provenance_eval.py` (Tier 1–3 classification, effective independent source count, wire/syndication circular reporting risk)
      - `ach_matrix.py` (Analysis of Competing Hypotheses matrix weighting disconfirming evidence `-2` vs. consistent `+1`)
-   - **Layer 3 (Clustering, Interchange & Case Bundles):**
+   - **Layer 3 (Clustering, Interchange, Case Lifecycle & Case Bundles):**
      - `entity_resolution.py` (transitive alias normalization + registry/network ID clustering preserving `raw_names` vs. `inferred: true` canonical keys)
      - `osint_bridges.py` (`ReachEnvelope` v1 & `discovery-index-scout` adapters, `diff_osint_snapshots`)
      - `case_bundle.py` (`evidence_format: 2` bundles, `view` paging, `render_case_record_markdown`, KG/GeoJSON/Isnad exports)
-   - **Layer 4–5 (Triage & Pipeline Orchestration):**
+     - `case_manager.py` (persistent hash-chained `cases/` case lifecycle ledger: create, list, evidence attachment, redacted notes & status state machine)
+   - **Layer 4–5 (Cloud Storage Connectors, Triage & Pipeline Orchestration):**
+     - `cloud_storage.py` (provider-agnostic Google Drive / Dropbox / OneDrive / S3 / GCS URI binding, inventory ingestion with public-exposure checks, and sync plan generation)
      - `triage.py` (auto-routing + escaped dark-mode HTML/Mermaid brief)
      - `osint_pipeline.py` (end-to-end `run_osint_case_pipeline` chaining triage -> pivots -> entity resolution -> independence -> ACH -> temporal diff -> bundle & exports)
 

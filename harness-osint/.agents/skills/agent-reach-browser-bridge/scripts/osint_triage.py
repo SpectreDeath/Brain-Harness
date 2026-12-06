@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+import shutil
+import subprocess
 import sys
 
 _HARNESS_ROOT = Path(__file__).resolve().parents[4]
@@ -30,8 +32,22 @@ from osint_core.case_bundle import (
     project_retained_view,
     render_case_record_markdown,
 )
+from osint_core.case_manager import (
+    add_case_evidence,
+    add_case_note,
+    create_case,
+    get_case,
+    list_cases,
+    transition_case_status,
+)
+from osint_core.cloud_storage import (
+    build_cloud_sync_plan,
+    ingest_cloud_inventory,
+    link_cloud_to_case,
+    parse_cloud_uri,
+)
 from osint_core.entity_pivots import correlate_entity_pivots
-from osint_core.io_guard import Budgets, bounded_read_bytes, configure_utf8_streams, emit_json, guarded
+from osint_core.io_guard import Budgets, TargetFailure, bounded_read_bytes, configure_utf8_streams, emit_json, guarded
 from osint_core.osint_pipeline import run_osint_case_pipeline
 from osint_core.triage import triage_target
 
@@ -220,6 +236,209 @@ def cmd_run_case(
         emit_json(trimmed, None)
     else:
         emit_json(result, None)
+
+
+def _default_cases_dir(cases_dir: Path | None) -> Path:
+    return cases_dir if cases_dir is not None else (_HARNESS_ROOT / "cases")
+
+
+@cli.command("case-create")
+@click.argument("case_id")
+@click.option("--title", required=True)
+@click.option("--lead", default="")
+@click.option("--tag", "tags", multiple=True)
+@click.option("--summary", default="")
+@click.option("--cases-dir", type=click.Path(file_okay=False, path_type=Path), default=None)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_case_create(case_id: str, title: str, lead: str, tags: tuple[str, ...], summary: str, cases_dir: Path | None, output: Path | None) -> None:
+    """Create a persistent hash-chained OSINT investigation case."""
+    env = create_case(_default_cases_dir(cases_dir), case_id=case_id, title=title, lead=lead, tags=tags, summary=summary, budgets=Budgets())
+    emit_json(env, output)
+
+
+@cli.command("case-list")
+@click.option("--status", default=None)
+@click.option("--tag", default=None)
+@click.option("--cases-dir", type=click.Path(file_okay=False, path_type=Path), default=None)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_case_list(status: str | None, tag: str | None, cases_dir: Path | None, output: Path | None) -> None:
+    """List persistent OSINT cases from cases/index.json."""
+    emit_json(list_cases(_default_cases_dir(cases_dir), status=status, tag=tag, budgets=Budgets()), output)
+
+
+@cli.command("case-show")
+@click.argument("case_id")
+@click.option("--cases-dir", type=click.Path(file_okay=False, path_type=Path), default=None)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_case_show(case_id: str, cases_dir: Path | None, output: Path | None) -> None:
+    """Verify custody chain and inspect a persistent OSINT case."""
+    emit_json(get_case(_default_cases_dir(cases_dir), case_id, budgets=Budgets()), output)
+
+
+@cli.command("case-add-evidence")
+@click.argument("case_id")
+@click.option("--file", "evidence_path", type=click.Path(exists=True, dir_okay=False, path_type=Path), default=None)
+@click.option("--ref", "evidence_ref", default=None)
+@click.option("--sha256", "artifact_sha256", default=None)
+@click.option("--kind", default="capture", show_default=True)
+@click.option("--label", default="")
+@click.option("--cases-dir", type=click.Path(file_okay=False, path_type=Path), default=None)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_case_add_evidence(
+    case_id: str,
+    evidence_path: Path | None,
+    evidence_ref: str | None,
+    artifact_sha256: str | None,
+    kind: str,
+    label: str,
+    cases_dir: Path | None,
+    output: Path | None,
+) -> None:
+    """Attach an evidence artifact, envelope, or bundle reference to a managed case."""
+    env = add_case_evidence(
+        _default_cases_dir(cases_dir),
+        case_id,
+        evidence_path=evidence_path,
+        evidence_id_ref=evidence_ref,
+        artifact_sha256=artifact_sha256,
+        kind=kind,
+        label=label,
+        budgets=Budgets(),
+    )
+    emit_json(env, output)
+
+
+@cli.command("case-note")
+@click.argument("case_id")
+@click.option("--note", required=True)
+@click.option("--author", default="analyst", show_default=True)
+@click.option("--hypothesis", "hypothesis_id", default=None)
+@click.option("--cases-dir", type=click.Path(file_okay=False, path_type=Path), default=None)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_case_note(case_id: str, note: str, author: str, hypothesis_id: str | None, cases_dir: Path | None, output: Path | None) -> None:
+    """Append a secret-redacted analytical note to a managed case."""
+    env = add_case_note(_default_cases_dir(cases_dir), case_id, note=note, author=author, hypothesis_id=hypothesis_id, budgets=Budgets())
+    emit_json(env, output)
+
+
+@cli.command("case-status")
+@click.argument("case_id")
+@click.argument("status")
+@click.option("--reason", default="")
+@click.option("--cases-dir", type=click.Path(file_okay=False, path_type=Path), default=None)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_case_status(case_id: str, status: str, reason: str, cases_dir: Path | None, output: Path | None) -> None:
+    """Transition a case lifecycle status (open/active/paused/closed/archived)."""
+    env = transition_case_status(_default_cases_dir(cases_dir), case_id, status=status, reason=reason, budgets=Budgets())
+    emit_json(env, output)
+
+
+@cli.command("cloud-link")
+@click.argument("case_id")
+@click.argument("uri")
+@click.option("--provider", default=None, help="Optional explicit provider: gdrive, dropbox, onedrive, s3, gcs.")
+@click.option("--role", default="evidence_vault", show_default=True)
+@click.option("--writable", is_flag=True, default=False, help="Mark remote target writable for sync plans.")
+@click.option("--label", default="")
+@click.option("--cases-dir", type=click.Path(file_okay=False, path_type=Path), default=None)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_cloud_link(
+    case_id: str,
+    uri: str,
+    provider: str | None,
+    role: str,
+    writable: bool,
+    label: str,
+    cases_dir: Path | None,
+    output: Path | None,
+) -> None:
+    """Bind a cloud storage URI (Google Drive URL/ID, Dropbox, OneDrive, S3, GCS) onto a managed case."""
+    env = link_cloud_to_case(
+        _default_cases_dir(cases_dir),
+        case_id,
+        uri=uri,
+        provider=provider,
+        role=role,
+        read_only=not writable,
+        label=label,
+        budgets=Budgets(),
+    )
+    emit_json(env, output)
+
+
+@cli.command("cloud-ingest")
+@click.argument("inventory_json", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--provider", default=None)
+@click.option("--remote-uri", default=None)
+@click.option("--case-id", default=None)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_cloud_ingest(inventory_json: Path, provider: str | None, remote_uri: str | None, case_id: str | None, output: Path | None) -> None:
+    """Ingest exported cloud folder/bucket JSON listings and check public exposure posture."""
+    env = ingest_cloud_inventory(inventory_json, provider=provider, remote_uri=remote_uri, case_id=case_id, budgets=Budgets())
+    emit_json(env, output)
+
+
+@cli.command("cloud-sync-plan")
+@click.argument("case_id")
+@click.option("--bundle", "bundle_path", type=click.Path(exists=True, dir_okay=False, path_type=Path), default=None)
+@click.option("--cases-dir", type=click.Path(file_okay=False, path_type=Path), default=None)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_cloud_sync_plan(case_id: str, bundle_path: Path | None, cases_dir: Path | None, output: Path | None) -> None:
+    """Build a non-destructive upload/sync manifest linking a case's local artifacts to bound cloud folders."""
+    env = build_cloud_sync_plan(_default_cases_dir(cases_dir), case_id, bundle_path=bundle_path, budgets=Budgets())
+    emit_json(env, output)
+
+
+@cli.command("cloud-pull-gdrive")
+@click.argument("folder_id_or_url")
+@click.option("--max", "max_items", type=int, default=50, show_default=True)
+@click.option("--case-id", default=None)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_cloud_pull_gdrive(folder_id_or_url: str, max_items: int, case_id: str | None, output: Path | None) -> None:
+    """Fetch read-only folder metadata via installed `gdrive readonly ls` plugin CLI into osint_core.envelope/1."""
+    parsed = parse_cloud_uri(folder_id_or_url, provider="gdrive")
+    exe = shutil.which("gdrive")
+    if not exe:
+        raise TargetFailure(
+            "access",
+            "gdrive CLI is not on PATH; initialize the Google Drive plugin or pass an exported JSON to `cloud-ingest`.",
+            operation="cloud_pull_gdrive",
+        )
+    proc = subprocess.run(
+        [exe, "readonly", "ls", parsed["remote_id"], "--max", str(max_items), "--json"],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=30,
+    )
+    if proc.returncode != 0:
+        msg = (proc.stderr or proc.stdout or "").strip()
+        if "auth" in msg.lower() or "credential" in msg.lower() or "sign in" in msg.lower():
+            raise TargetFailure("access", f"Google Drive plugin requires OAuth sign-in in Plugins Manager: {msg}", operation="cloud_pull_gdrive")
+        raise TargetFailure("io", f"gdrive readonly ls failed ({proc.returncode}): {msg}", operation="cloud_pull_gdrive")
+    try:
+        raw_payload = json.loads(proc.stdout)
+    except json.JSONDecodeError as exc:
+        raise TargetFailure("malformed", f"Unexpected non-JSON output from gdrive CLI: {exc}", operation="cloud_pull_gdrive", format="json") from exc
+    env = ingest_cloud_inventory(
+        raw_payload,
+        provider="gdrive",
+        remote_uri=parsed["canonical_uri"],
+        case_id=case_id,
+        source_mode="live",
+        budgets=Budgets(),
+    )
+    emit_json(env, output)
 
 
 if __name__ == "__main__":

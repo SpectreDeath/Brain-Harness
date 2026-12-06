@@ -79,6 +79,8 @@ def test_osint_core_ast_purity_and_acyclic_layering() -> None:
         "entity_resolution": 3,
         "osint_bridges": 3,
         "case_bundle": 3,
+        "case_manager": 3,
+        "cloud_storage": 4,
         "triage": 4,
         "osint_pipeline": 5,
     }
@@ -278,3 +280,118 @@ def test_pivots_case_bundle_integrity_exports_and_clis(tmp_path: Path) -> None:
     assert runner.invoke(cli_tr.cli, ["isnad-export", str(bnd_p)]).exit_code == 0
     assert runner.invoke(cli_med.cli, ["metadata", str(case_dir / "photo.jpg")]).exit_code == 0
     assert runner.invoke(cli_inf.cli, ["rdap", "--help"]).exit_code == 0
+
+
+def test_case_management_and_cloud_storage_links(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from osint_core import case_manager, cloud_storage
+
+    cases_dir = tmp_path / "cases"
+    created = case_manager.create_case(
+        cases_dir,
+        case_id="OSINT-CASE-101",
+        title="Acme Cloud Vault Audit",
+        lead="analyst-1",
+        tags=["maritime", "gdrive"],
+        summary="Tracking access_token=secret_should_redact_123 leaks",
+    )
+    assert created["evidence_id"].startswith("ev:")
+    assert "secret_should_redact_123" not in json.dumps(created)
+
+    # Lifecycle transition, evidence attachment & secret-redacted note
+    active = case_manager.transition_case_status(cases_dir, "OSINT-CASE-101", status="active", reason="Collection started")
+    assert active["facets"]["case_record"]["data"]["status"] == "active"
+
+    sample_cap = tmp_path / "rdap_cap.json"
+    sample_cap.write_text('{"domain": "example.org"}', encoding="utf-8")
+    with_ev = case_manager.add_case_evidence(cases_dir, "OSINT-CASE-101", evidence_path=sample_cap, kind="rdap", label="Primary RDAP")
+    assert len(with_ev["facets"]["case_record"]["data"]["evidence"]) == 1
+
+    with_note = case_manager.add_case_note(cases_dir, "OSINT-CASE-101", note="Bearer ghp_1234567890abcdef123456 leaked in paste")
+    assert "ghp_1234567890abcdef123456" not in json.dumps(with_note)
+    assert "<REDACTED:" in with_note["facets"]["case_record"]["data"]["notes"][0]["text"]
+
+    # Duplicate evidence & tamper-chain integrity detection
+    with pytest.raises(TargetFailure) as dup_exc:
+        case_manager.add_case_evidence(cases_dir, "OSINT-CASE-101", evidence_path=sample_cap, kind="rdap", label="Primary RDAP")
+    assert dup_exc.value.failure_kind == "conflict"
+
+    case_json_path = cases_dir / "OSINT-CASE-101" / "case.json"
+    raw_case = json.loads(case_json_path.read_text(encoding="utf-8"))
+    raw_case["events"][0]["summary"] = "Tampered history"
+    case_json_path.write_text(json.dumps(raw_case), encoding="utf-8")
+    with pytest.raises(TargetFailure) as tamper_exc:
+        case_manager.get_case(cases_dir, "OSINT-CASE-101")
+    assert tamper_exc.value.failure_kind == "integrity"
+
+    # Fresh case for cloud linking & multi-provider inventory checks
+    case_manager.create_case(cases_dir, case_id="OSINT-CLD-202", title="Cloud Evidence Link")
+    parsed_url = cloud_storage.parse_cloud_uri("https://drive.google.com/drive/folders/1AbCDefGhIJkLmNoPq?usp=sharing")
+    assert parsed_url["provider"] == "gdrive" and parsed_url["canonical_uri"] == "gdrive://folders/1AbCDefGhIJkLmNoPq"
+    assert cloud_storage.parse_cloud_uri("s3://osint-vault/cases/202")["provider"] == "s3"
+
+    with pytest.raises(TargetFailure):
+        cloud_storage.parse_cloud_uri("http://insecure.example.com/folder")
+
+    linked = cloud_storage.link_cloud_to_case(
+        cases_dir,
+        "OSINT-CLD-202",
+        uri="https://drive.google.com/drive/folders/1AbCDefGhIJkLmNoPq",
+        label="Investigation Drive",
+    )
+    assert linked["facets"]["cloud_link"]["data"]["canonical_uri"] == "gdrive://folders/1AbCDefGhIJkLmNoPq"
+
+    inv_env = cloud_storage.ingest_cloud_inventory(
+        HARNESS_ROOT / "fixtures" / "cloud_gdrive_sample.json",
+        remote_uri="gdrive://folders/1AbCDefGhIJkLmNoPq",
+        case_id="OSINT-CLD-202",
+    )
+    inv_data = inv_env["facets"]["cloud_inventory"]["data"]
+    assert inv_data["provider"] == "gdrive"
+    assert inv_data["item_count"] == 2
+    assert inv_data["public_exposure_count"] == 1
+
+    dropbox_inv = cloud_storage.ingest_cloud_inventory(
+        {"entries": [{"path_lower": "/cases/c1.pdf", "name": "c1.pdf", ".tag": "file", "size": 100}]},
+        provider="dropbox",
+    )
+    assert dropbox_inv["facets"]["cloud_inventory"]["data"]["item_count"] == 1
+
+    sync_env = cloud_storage.build_cloud_sync_plan(cases_dir, "OSINT-CLD-202")
+    assert sync_env["facets"]["cloud_sync_plan"]["data"]["operation_count"] == 1
+    assert sync_env["facets"]["cloud_sync_plan"]["data"]["operations"][0]["blocked_by_readonly"] is True
+
+    # CLI round-trip for case-* and cloud-* commands
+    runner = CliRunner()
+    cli_tr = _load_cli("osint_triage.py", "osint_triage_cli_case_t")
+    cli_cases = tmp_path / "cli_cases"
+    assert runner.invoke(cli_tr.cli, ["case-create", "CLI-CASE-1", "--title", "CLI Test Case", "--cases-dir", str(cli_cases)]).exit_code == 0
+    assert json.loads(runner.invoke(cli_tr.cli, ["case-list", "--cases-dir", str(cli_cases)]).output)["case_count"] == 1
+    assert runner.invoke(cli_tr.cli, ["case-show", "CLI-CASE-1", "--cases-dir", str(cli_cases)]).exit_code == 0
+    assert runner.invoke(cli_tr.cli, ["case-add-evidence", "CLI-CASE-1", "--file", str(sample_cap), "--cases-dir", str(cli_cases)]).exit_code == 0
+    assert runner.invoke(cli_tr.cli, ["case-note", "CLI-CASE-1", "--note", "Checked domain WHOIS", "--cases-dir", str(cli_cases)]).exit_code == 0
+    assert runner.invoke(cli_tr.cli, ["case-status", "CLI-CASE-1", "active", "--cases-dir", str(cli_cases)]).exit_code == 0
+    assert runner.invoke(cli_tr.cli, ["cloud-link", "CLI-CASE-1", "s3://evidence-bucket/cli-case", "--cases-dir", str(cli_cases)]).exit_code == 0
+    assert runner.invoke(cli_tr.cli, ["cloud-ingest", str(HARNESS_ROOT / "fixtures" / "cloud_gdrive_sample.json")]).exit_code == 0
+    assert runner.invoke(cli_tr.cli, ["cloud-sync-plan", "CLI-CASE-1", "--cases-dir", str(cli_cases)]).exit_code == 0
+
+    # Mocked `gdrive` plugin CLI adapter test (verifies clean error on auth failure and clean envelope on JSON output)
+    monkeypatch.setattr(cli_tr.shutil, "which", lambda name: None)
+    missing_cli = runner.invoke(cli_tr.cli, ["cloud-pull-gdrive", "https://drive.google.com/drive/folders/1AbCDefGhIJkLmNoPq"])
+    assert missing_cli.exit_code == 1
+    assert "gdrive CLI is not on PATH" in missing_cli.output
+
+    class _FakeProc:
+        def __init__(self, rc: int, out: str, err: str = "") -> None:
+            self.returncode = rc
+            self.stdout = out
+            self.stderr = err
+
+    monkeypatch.setattr(cli_tr.shutil, "which", lambda name: "gdrive")
+    monkeypatch.setattr(
+        cli_tr.subprocess,
+        "run",
+        lambda *a, **kw: _FakeProc(0, (HARNESS_ROOT / "fixtures" / "cloud_gdrive_sample.json").read_text(encoding="utf-8")),
+    )
+    pulled = runner.invoke(cli_tr.cli, ["cloud-pull-gdrive", "1AbCDefGhIJkLmNoPq"])
+    assert pulled.exit_code == 0
+    assert json.loads(pulled.output)["facets"]["cloud_inventory"]["data"]["item_count"] == 2
