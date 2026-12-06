@@ -19,13 +19,10 @@ VALID_PORTS = frozenset({
 
 def ports_compatible(produced: str, consumed: str, *, has_extract: bool = False) -> bool:
     """Return True if an upstream output port can connect cleanly to a downstream consumer port."""
+    del has_extract  # Retained for caller compatibility; extraction is resolved per output reference.
     if produced not in VALID_PORTS or consumed not in VALID_PORTS:
         return False
-    if produced == consumed or consumed == "json/any":
-        return True
-    if produced == "pipeline_report/1" and has_extract:
-        return True
-    return False
+    return produced == consumed or consumed == "json/any"
 
 
 def verify_artifact_schema(payload: Any, expected_port: str, *, source_label: str = "<artifact>") -> dict[str, Any]:

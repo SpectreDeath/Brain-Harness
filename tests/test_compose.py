@@ -1,4 +1,4 @@
-"""Comprehensive tests for `_compose/` linking, routing, port contracts & live recipe execution."""
+"""Comprehensive tests for `_compose/` linking, routing, port contracts, failure modes & live recipes."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ if str(REPO_ROOT) not in sys.path:
 from _compose import compose_cli  # noqa: E402
 from _compose.catalog import build_catalog, route_task  # noqa: E402
 from _compose.dag_runner import inspect_receipt, run_recipe, validate_recipe  # noqa: E402
-from _compose.io_guard import ComposeFailure, assert_confined_path  # noqa: E402
+from _compose.io_guard import Budgets, ComposeFailure, assert_confined_path, bounded_read_json, sanitize_path  # noqa: E402
 from _compose.ports import VALID_PORTS, extract_port_payload, ports_compatible, verify_artifact_schema  # noqa: E402
 
 
@@ -66,7 +66,7 @@ def test_catalog_freshness_all_links_and_cli_filters() -> None:
     assert json.loads(osint_all.output)["connection_count"] == 3
 
 
-def test_routing_and_port_schema_contracts() -> None:
+def test_routing_port_contracts_and_io_guard(tmp_path: Path) -> None:
     catalog = build_catalog(REPO_ROOT)
 
     k8s_route = route_task("audit kubernetes rbac and ingest sarif into security forensics and knowledge graph", catalog, top_k=5)
@@ -88,7 +88,20 @@ def test_routing_and_port_schema_contracts() -> None:
 
     assert route_task("ebbinghaus memory decay bm25 minhash", catalog, top_k=3)["matches"][0]["harness"] == "harness-memory-graph"
 
-    # Port validators for all 7 supported schemas
+    # Empty / stopword-only routing query must fail cleanly
+    for bad_query in ("", "and the for with"):
+        try:
+            route_task(bad_query, catalog)
+            raise AssertionError(f"Expected ComposeFailure for query {bad_query!r}")
+        except ComposeFailure as exc:
+            assert exc.failure_kind == "selection"
+
+    # Port compatibility rejects unknown ports and un-extracted pipeline_report -> typed consumer ports
+    assert ports_compatible("pipeline_report/1", "sarif/2.1.0", has_extract=True) is False
+    assert ports_compatible("unknown/1", "json/any") is False
+    assert ports_compatible("sarif/2.1.0", "json/any") is True
+
+    # Port validators (positive & negative) for all 7 supported schemas
     assert VALID_PORTS == {"kg_triples/1", "bundle/2", "envelope/1", "sarif/2.1.0", "geojson/1", "pipeline_report/1", "json/any"}
     assert verify_artifact_schema({"schema": "x.kg_triples/1", "triples": [{"subject": "a"}]}, "kg_triples/1")["triple_count"] == 1
     assert verify_artifact_schema({"bundle_id": "case:abc", "entries": []}, "bundle/2")["bundle_id"] == "case:abc"
@@ -98,6 +111,23 @@ def test_routing_and_port_schema_contracts() -> None:
     assert verify_artifact_schema({"schema": "demo_core.pipeline_report/1", "bundle_id": "demob:1"}, "pipeline_report/1")["bundle_id"] == "demob:1"
     assert verify_artifact_schema([1, 2, 3], "json/any")["port"] == "json/any"
 
+    negative_cases = [
+        ({"schema": "wrong/1", "triples": "not-list"}, "kg_triples/1", "malformed"),
+        ({"bundle_id": 123, "envelopes": []}, "bundle/2", "malformed"),
+        ({"evidence_id": "bad", "facets": {}}, "envelope/1", "malformed"),
+        ({"wrong": True}, "sarif/2.1.0", "malformed"),
+        ({"type": "Point"}, "geojson/1", "malformed"),
+        ({"schema": "not_a_report"}, "pipeline_report/1", "malformed"),
+        ("scalar-string", "json/any", "malformed"),
+        ({}, "bogus_port/9", "unsupported"),
+    ]
+    for bad_payload, port_name, expected_kind in negative_cases:
+        try:
+            verify_artifact_schema(bad_payload, port_name)
+            raise AssertionError(f"Expected ComposeFailure for {port_name}")
+        except ComposeFailure as exc:
+            assert exc.failure_kind == expected_kind
+
     nested = {"facets": {"fused_graph": {"data": {"total_triples": 4}}}}
     assert extract_port_payload(nested, "facets.fused_graph.data.total_triples") == 4
     try:
@@ -106,14 +136,33 @@ def test_routing_and_port_schema_contracts() -> None:
     except ComposeFailure as exc:
         assert exc.failure_kind == "malformed"
 
+    # io_guard helpers & boundary failures
+    assert sanitize_path("ev:abc123") == "ev:abc123"
+    assert sanitize_path("compb:def456") == "compb:def456"
     try:
-        verify_artifact_schema({"wrong": True}, "sarif/2.1.0")
-        raise AssertionError("Expected ComposeFailure on bad sarif payload")
+        bounded_read_json(tmp_path / "does_not_exist.json", 1024)
+        raise AssertionError("Expected access failure")
+    except ComposeFailure as exc:
+        assert exc.failure_kind == "access"
+
+    bad_json = tmp_path / "broken.json"
+    bad_json.write_text("{broken", encoding="utf-8")
+    try:
+        bounded_read_json(bad_json, 1024)
+        raise AssertionError("Expected malformed failure")
     except ComposeFailure as exc:
         assert exc.failure_kind == "malformed"
 
+    big_json = tmp_path / "big.json"
+    big_json.write_text("[]" + (" " * 64), encoding="utf-8")
+    try:
+        bounded_read_json(big_json, 10)
+        raise AssertionError("Expected truncated failure")
+    except ComposeFailure as exc:
+        assert exc.failure_kind == "truncated"
 
-def test_guards_path_confinement_and_failure_modes(tmp_path: Path) -> None:
+
+def test_cross_harness_static_type_safety_and_validation_edges() -> None:
     catalog = build_catalog(REPO_ROOT)
 
     for bad_path in (Path("../escape"), REPO_ROOT / "Brain Harness" / "out"):
@@ -123,14 +172,34 @@ def test_guards_path_confinement_and_failure_modes(tmp_path: Path) -> None:
         except ComposeFailure as exc:
             assert exc.failure_kind == "access"
 
-    try:
-        validate_recipe({"schema": "compose_core.recipe/1", "steps": [{"id": "s1", "harness": "harness-nonexistent"}]}, catalog)
-        raise AssertionError("Expected ComposeFailure for unknown harness")
-    except ComposeFailure as exc:
-        assert exc.failure_kind == "selection"
+    # Cross-harness typed consumer checks EVEN WITHOUT an explicit 'inputs' block
+    miswired_cross_recipes = [
+        (
+            {"id": "geo", "harness": "harness-geospatial-gis", "args": [], "stdout_port": "geojson/1"},
+            {"id": "sec", "harness": "harness-security-forensics", "args": ["ingest-sarif", "${steps.geo.outputs.stdout}"]},
+        ),
+        (
+            {"id": "k8s", "harness": "harness-cloud-k8s", "args": [], "stdout_port": "sarif/2.1.0"},
+            {"id": "kg", "harness": "harness-knowledge-graph", "args": ["fuse", "${steps.k8s.outputs.stdout}"]},
+        ),
+        (
+            {"id": "k8s", "harness": "harness-cloud-k8s", "args": [], "stdout_port": "pipeline_report/1"},
+            {"id": "ont", "harness": "harness-ontology-spider", "args": ["query-dialog", "${steps.k8s.outputs.stdout}"]},
+        ),
+    ]
+    for up_step, down_step in miswired_cross_recipes:
+        try:
+            validate_recipe({"schema": "compose_core.recipe/1", "steps": [up_step, down_step]}, catalog)
+            raise AssertionError(f"Expected static port conflict between {up_step['id']} and {down_step['id']}")
+        except ComposeFailure as exc:
+            assert exc.failure_kind == "conflict"
 
-    try:
-        validate_recipe(
+    malformed_recipes = [
+        ({"schema": "wrong/1", "steps": []}, "malformed"),
+        ({"schema": "compose_core.recipe/1", "steps": []}, "selection"),
+        ({"schema": "compose_core.recipe/1", "steps": [{"id": "s1"}]}, "malformed"),
+        ({"schema": "compose_core.recipe/1", "steps": [{"id": "s1", "harness": "harness-nonexistent"}]}, "selection"),
+        (
             {
                 "schema": "compose_core.recipe/1",
                 "steps": [
@@ -138,14 +207,43 @@ def test_guards_path_confinement_and_failure_modes(tmp_path: Path) -> None:
                     {"id": "dup", "harness": "harness-cloud-k8s", "args": []},
                 ],
             },
-            catalog,
-        )
-        raise AssertionError("Expected ComposeFailure on duplicate step id")
-    except ComposeFailure as exc:
-        assert exc.failure_kind == "conflict"
-
-    try:
-        validate_recipe(
+            "conflict",
+        ),
+        ({"schema": "compose_core.recipe/1", "steps": [{"id": "s1", "harness": "harness-cloud-k8s", "args": "not-list"}]}, "malformed"),
+        ({"schema": "compose_core.recipe/1", "steps": [{"id": "s1", "harness": "harness-cloud-k8s", "inputs": []}]}, "malformed"),
+        (
+            {"schema": "compose_core.recipe/1", "steps": [{"id": "self", "harness": "harness-cloud-k8s", "args": ["${steps.self.outputs.stdout}"]}]},
+            "conflict",
+        ),
+        (
+            {"schema": "compose_core.recipe/1", "steps": [{"id": "s1", "harness": "harness-cloud-k8s", "args": ["${steps.ghost.outputs.stdout}"]}]},
+            "selection",
+        ),
+        (
+            {
+                "schema": "compose_core.recipe/1",
+                "steps": [
+                    {"id": "s1", "harness": "harness-cloud-k8s", "args": [], "stdout_port": "pipeline_report/1"},
+                    {"id": "s2", "harness": "harness-cloud-k8s", "args": ["${steps.s1.outputs.missing_key}"]},
+                ],
+            },
+            "selection",
+        ),
+        (
+            {
+                "schema": "compose_core.recipe/1",
+                "steps": [{"id": "s1", "harness": "harness-cloud-k8s", "inputs": {"bad": {"from": "no_dot"}}}],
+            },
+            "malformed",
+        ),
+        (
+            {
+                "schema": "compose_core.recipe/1",
+                "steps": [{"id": "s1", "harness": "harness-cloud-k8s", "inputs": {"bad": {"from": "ghost.stdout", "port": "json/any"}}}],
+            },
+            "selection",
+        ),
+        (
             {
                 "schema": "compose_core.recipe/1",
                 "steps": [
@@ -153,28 +251,28 @@ def test_guards_path_confinement_and_failure_modes(tmp_path: Path) -> None:
                     {"id": "b", "harness": "harness-security-forensics", "args": ["${steps.a.outputs.stdout}"], "stdout_port": "envelope/1"},
                 ],
             },
-            catalog,
-        )
-        raise AssertionError("Expected ComposeFailure on cycle")
-    except ComposeFailure as exc:
-        assert exc.failure_kind == "conflict"
+            "conflict",
+        ),
+    ]
+    for bad_recipe, expected_kind in malformed_recipes:
+        try:
+            validate_recipe(bad_recipe, catalog)
+            raise AssertionError(f"Expected {expected_kind} for {bad_recipe}")
+        except ComposeFailure as exc:
+            assert exc.failure_kind == expected_kind
 
+    # Budgets(max_steps=1) rejects multi-step recipe
     try:
-        validate_recipe(
-            {
-                "schema": "compose_core.recipe/1",
-                "steps": [
-                    {"id": "geo", "harness": "harness-geospatial-gis", "args": ["run-pipeline", "fixtures/gis_manifest.json"], "stdout_port": "geojson/1"},
-                    {"id": "sec", "harness": "harness-security-forensics", "args": ["ingest-sarif", "${steps.geo.outputs.stdout}"], "inputs": {"in": {"from": "geo.stdout", "port": "sarif/2.1.0"}}},
-                ],
-            },
-            catalog,
+        run_recipe(
+            REPO_ROOT / "recipes" / "cloud_security_kg_chain.json",
+            workspace_root=REPO_ROOT,
+            budgets=Budgets(max_steps=1),
         )
-        raise AssertionError("Expected ComposeFailure on port mismatch")
+        raise AssertionError("Expected truncated failure on max_steps=1")
     except ComposeFailure as exc:
-        assert exc.failure_kind == "conflict"
+        assert exc.failure_kind == "truncated"
 
-    # Dry-run & CLI inspection
+    # Dry-run topological invariant check
     runner = CliRunner()
     dry = runner.invoke(compose_cli.cli, ["run", str(REPO_ROOT / "recipes" / "cloud_security_kg_chain.json"), "--dry-run"])
     assert dry.exit_code == 0, dry.output
@@ -223,6 +321,172 @@ def test_osint_geojson_to_gis_live_link(tmp_path: Path) -> None:
     assert [s["harness"] for s in receipt["steps"]] == ["harness-osint", "harness-osint", "harness-geospatial-gis"]
     gis_env = json.loads((run_dir / "gis_audit" / "stdout.json").read_text(encoding="utf-8"))
     assert gis_env["evidence_id"].startswith("ev:")
+
+
+def test_all_remaining_10_harnesses_and_bidirectional_ont_kg_live_link(tmp_path: Path) -> None:
+    """Execute the remaining 10 harnesses + bidirectional ont <-> kg round-trip via dag_runner."""
+    producer_specs = [
+        ("rel", "harness-agent-reliability", "fixtures/rel_manifest.json"),
+        ("arch", "harness-arch-modernizer", "fixtures/arch_manifest.json"),
+        ("ctx", "harness-context-economizer", "fixtures/ctx_manifest.json"),
+        ("kpd", "harness-kernel-plugin-dev", "fixtures/kpd_manifest.json"),
+        ("lit", "harness-literature-media-forge", "fixtures/lit_manifest.json"),
+        ("mem", "harness-memory-graph", "fixtures/mem_manifest.json"),
+        ("mind", "harness-mind-artifact-miner", "fixtures/mind_manifest.json"),
+        ("gov", "harness-runtime-governor", "fixtures/gov_manifest.json"),
+        ("evo", "harness-self-evolution", "fixtures/evo_manifest.json"),
+        ("swarm", "harness-swarm-orchestrator", "fixtures/swarm_manifest.json"),
+        ("ont_seed", "harness-ontology-spider", "fixtures/ont_manifest.json"),
+    ]
+    steps: list[dict[str, object]] = [
+        {
+            "id": sid,
+            "harness": hname,
+            "args": ["run-pipeline", manifest, "--detail", "complete"],
+            "stdout_port": "pipeline_report/1",
+            "extract": {"kg_triples": {"path": "kg_triples", "port": "kg_triples/1"}},
+        }
+        for sid, hname, manifest in producer_specs
+    ]
+    fuse_args = ["fuse", *[f"${{steps.{sid}.outputs.kg_triples}}" for sid, _, _ in producer_specs]]
+    steps.append({
+        "id": "kg_fuse",
+        "harness": "harness-knowledge-graph",
+        "args": fuse_args,
+        "inputs": {sid: {"from": f"{sid}.kg_triples", "port": "kg_triples/1"} for sid, _, _ in producer_specs},
+        "stdout_port": "envelope/1",
+    })
+    steps.append({
+        "id": "kg_export",
+        "harness": "harness-knowledge-graph",
+        "args": ["export-triples", "${steps.kg_fuse.outputs.stdout}"],
+        "inputs": {"fused": {"from": "kg_fuse.stdout", "port": "envelope/1"}},
+        "stdout_port": "kg_triples/1",
+    })
+    steps.append({
+        "id": "ont_reason",
+        "harness": "harness-ontology-spider",
+        "args": ["query-dialog", "${steps.kg_export.outputs.stdout}"],
+        "inputs": {"facts": {"from": "kg_export.stdout", "port": "kg_triples/1"}},
+        "stdout_port": "envelope/1",
+    })
+
+    recipe_file = tmp_path / "all_remaining_recipe.json"
+    recipe_file.write_text(
+        json.dumps({"schema": "compose_core.recipe/1", "recipe_id": "all_remaining_and_ont_kg_roundtrip", "steps": steps}),
+        encoding="utf-8",
+    )
+
+    run_dir = tmp_path / "run_all_remaining"
+    receipt = run_recipe(recipe_file, workspace_root=REPO_ROOT, run_dir=run_dir)
+    assert receipt["receipt_id"].startswith("compb:")
+    assert receipt["step_count"] == 14
+    assert all(step["returncode"] == 0 for step in receipt["steps"])
+    assert inspect_receipt(receipt, verify=True)["verified"] is True
+
+    kg_fused = json.loads((run_dir / "kg_fuse" / "stdout.json").read_text(encoding="utf-8"))
+    fused_data = kg_fused["facets"]["fused_graph"]["data"]
+    assert fused_data["total_triples"] >= 20
+    assert "ont_core.kg_triples/1" in kg_fused["source_provenance"]["source_schemas"]
+
+    ont_out = json.loads((run_dir / "ont_reason" / "stdout.json").read_text(encoding="utf-8"))
+    assert ont_out["evidence_id"].startswith("ev:")
+
+
+def test_runtime_failure_modes_and_cli_surface(tmp_path: Path) -> None:
+    runner = CliRunner()
+
+    # Non-zero subprocess exit raises ComposeFailure("io") directly and exits 2 in CLI
+    bad_exit_recipe = tmp_path / "bad_exit.json"
+    bad_exit_recipe.write_text(
+        json.dumps({
+            "schema": "compose_core.recipe/1",
+            "recipe_id": "bad_exit",
+            "steps": [{"id": "fail", "harness": "harness-cloud-k8s", "args": ["audit-manifests", "fixtures/does_not_exist.yaml"]}],
+        }),
+        encoding="utf-8",
+    )
+    try:
+        run_recipe(bad_exit_recipe, workspace_root=REPO_ROOT, run_dir=tmp_path / "r_fail")
+        raise AssertionError("Expected ComposeFailure('io') on non-zero child exit")
+    except ComposeFailure as exc:
+        assert exc.failure_kind == "io"
+
+    cli_fail = runner.invoke(compose_cli.cli, ["run", str(bad_exit_recipe), "--run-dir", str(tmp_path / "r_cli_fail")])
+    assert cli_fail.exit_code == 2
+    assert "invalid" in cli_fail.output.lower() or "io" in cli_fail.output.lower()
+
+    # Runtime stdout_port mismatch (expects sarif/2.1.0, receives pipeline_report/1)
+    bad_port_recipe = tmp_path / "bad_port.json"
+    bad_port_recipe.write_text(
+        json.dumps({
+            "schema": "compose_core.recipe/1",
+            "recipe_id": "bad_port",
+            "steps": [
+                {
+                    "id": "mismatch",
+                    "harness": "harness-cloud-k8s",
+                    "args": ["run-pipeline", "fixtures/k8s_manifest.json", "--detail", "complete"],
+                    "stdout_port": "sarif/2.1.0",
+                }
+            ],
+        }),
+        encoding="utf-8",
+    )
+    try:
+        run_recipe(bad_port_recipe, workspace_root=REPO_ROOT, run_dir=tmp_path / "r_port")
+        raise AssertionError("Expected ComposeFailure('malformed') on runtime port mismatch")
+    except ComposeFailure as exc:
+        assert exc.failure_kind == "malformed"
+
+    # Runtime missing extract dot-path
+    bad_ext_recipe = tmp_path / "bad_ext.json"
+    bad_ext_recipe.write_text(
+        json.dumps({
+            "schema": "compose_core.recipe/1",
+            "recipe_id": "bad_ext",
+            "steps": [
+                {
+                    "id": "ext",
+                    "harness": "harness-cloud-k8s",
+                    "args": ["run-pipeline", "fixtures/k8s_manifest.json", "--detail", "complete"],
+                    "stdout_port": "pipeline_report/1",
+                    "extract": {"missing": {"path": "does.not.exist", "port": "json/any"}},
+                }
+            ],
+        }),
+        encoding="utf-8",
+    )
+    try:
+        run_recipe(bad_ext_recipe, workspace_root=REPO_ROOT, run_dir=tmp_path / "r_ext")
+        raise AssertionError("Expected ComposeFailure('malformed') on missing extract key")
+    except ComposeFailure as exc:
+        assert exc.failure_kind == "malformed"
+
+    # Full CLI surface: build-catalog, route, validate-recipe, run --detail summary, tampered inspect-receipt
+    cat_out = tmp_path / "cat.json"
+    assert runner.invoke(compose_cli.cli, ["build-catalog", "-o", str(cat_out)]).exit_code == 0
+    assert json.loads(cat_out.read_text(encoding="utf-8"))["harness_count"] == 22
+
+    route_res = runner.invoke(compose_cli.cli, ["route", "audit kubernetes rbac", "--top", "2"])
+    assert route_res.exit_code == 0
+    assert json.loads(route_res.output)["match_count"] == 2
+
+    val_res = runner.invoke(compose_cli.cli, ["validate-recipe", str(REPO_ROOT / "recipes" / "re_security_kg_chain.json")])
+    assert val_res.exit_code == 0
+    assert json.loads(val_res.output)["valid"] is True
+
+    sum_res = runner.invoke(
+        compose_cli.cli,
+        ["run", str(REPO_ROOT / "recipes" / "re_security_kg_chain.json"), "--run-dir", str(tmp_path / "r_sum"), "--detail", "summary"],
+    )
+    assert sum_res.exit_code == 0, sum_res.output
+    assert json.loads(sum_res.output)["verified"] is True
+
+    tampered_file = tmp_path / "tampered_receipt.json"
+    tampered_file.write_text(json.dumps({"schema": "compose_core.receipt/1", "receipt_id": "compb:bad"}), encoding="utf-8")
+    tamper_cli = runner.invoke(compose_cli.cli, ["inspect-receipt", str(tampered_file)])
+    assert tamper_cli.exit_code == 2
 
 
 def test_live_recipes_and_cli_receipt_roundtrip(tmp_path: Path) -> None:

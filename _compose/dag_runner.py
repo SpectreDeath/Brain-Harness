@@ -62,11 +62,11 @@ def validate_recipe(recipe: dict[str, Any], catalog: dict[str, Any]) -> dict[str
 
     for sid, st in by_id.items():
         dst_harness = harnesses[str(st["harness"])]
-        args = st.get("args") or []
+        args = [] if st.get("args") is None else st["args"]
         if not isinstance(args, list):
             raise ComposeFailure("malformed", f"Step {sid!r} 'args' must be a list", operation="validate_recipe")
 
-        explicit_inputs = st.get("inputs") or {}
+        explicit_inputs = {} if st.get("inputs") is None else st["inputs"]
         if not isinstance(explicit_inputs, dict):
             raise ComposeFailure("malformed", f"Step {sid!r} 'inputs' must be an object", operation="validate_recipe")
 
@@ -86,12 +86,14 @@ def validate_recipe(recipe: dict[str, Any], catalog: dict[str, Any]) -> dict[str
                 else:
                     raise ComposeFailure("selection", f"Step {sid!r} references missing output {out_name!r} on step {src_id!r}", operation="validate_recipe")
 
-                # Validate against declared target port or consumer harness ports
-                allowed = False
-                for dst_port in dst_harness["consumes"]:
-                    if ports_compatible(src_port, dst_port, has_extract=bool(src_extract)):
-                        allowed = True
-                        break
+                # Cross-harness edges enforce typed consumer contracts; intra-harness handoffs may use json/any
+                typed_consumes = [p for p in dst_harness["consumes"] if p != "json/any"]
+                candidate_ports = (
+                    dst_harness["consumes"]
+                    if src_step["harness"] == st["harness"] or not typed_consumes
+                    else typed_consumes
+                )
+                allowed = any(ports_compatible(src_port, dst_port) for dst_port in candidate_ports)
                 if not allowed:
                     raise ComposeFailure(
                         "conflict",
@@ -111,7 +113,7 @@ def validate_recipe(recipe: dict[str, Any], catalog: dict[str, Any]) -> dict[str
             src_step = by_id[src_id]
             src_extract = src_step.get("extract") or {}
             src_port = str(src_step.get("stdout_port") or "json/any") if out_name == "stdout" else str((src_extract.get(out_name) or {}).get("port") or "")
-            if not src_port or not ports_compatible(src_port, req_port, has_extract=bool(src_extract)):
+            if not src_port or not ports_compatible(src_port, req_port):
                 raise ComposeFailure("conflict", f"Port mismatch on input {alias!r}: {src_port!r} != {req_port!r}", operation="validate_recipe")
             if src_id not in deps:
                 deps.add(src_id)
