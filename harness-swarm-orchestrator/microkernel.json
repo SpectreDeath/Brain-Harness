@@ -1,0 +1,146 @@
+{
+  "schema": "harness_microkernel/1",
+  "harness": "harness-swarm-orchestrator",
+  "version": "1.0.0",
+  "charter": {
+    "domain": "agent_orchestration",
+    "icm_form": "context_map",
+    "purpose": "Coordinate supervised parallel agent worktrees, serial multi-bot turn queues, game-theoretic consensus voting, and ANN textual DAG backpropagation.",
+    "epistemic_stance": "Isolation + game-theoretic consensus: keep concurrent workers in isolated worktrees/queues and settle conflicting outputs via Borda/payoff rules."
+  },
+  "capabilities": [
+    "worktree_swarm_consensus",
+    "serial_turn_scheduling",
+    "borda_payoff_voting",
+    "ann_textual_backprop",
+    "byzantine_fault_tolerance"
+  ],
+  "task_loop": {
+    "stages": [
+      {
+        "stage_num": 1,
+        "name": "Schedule Queues",
+        "objective": "Partition parallel tasks with bounded hop-depth and serial turn queues",
+        "primary_artifact": "schedule_plan",
+        "consumes": [
+          "json/any"
+        ],
+        "completion_gate": "Zero hop-depth overflows or queue deadlocks"
+      },
+      {
+        "stage_num": 2,
+        "name": "Deliberate & Vote",
+        "objective": "Aggregate multi-agent proposals via Borda / game-theoretic consensus",
+        "primary_artifact": "consensus_verdict",
+        "consumes": [
+          "schedule_plan"
+        ],
+        "completion_gate": "Winning candidate verified against Byzantine anomalies"
+      },
+      {
+        "stage_num": 3,
+        "name": "Backprop Feedback",
+        "objective": "Propagate textual error signals back across DAG worker nodes",
+        "primary_artifact": "backprop_updates",
+        "consumes": [
+          "consensus_verdict"
+        ],
+        "completion_gate": "Feedback traces attributed per worker node"
+      },
+      {
+        "stage_num": 4,
+        "name": "Export Swarm KG",
+        "objective": "Emit pipeline_report/1 and kg_triples/1",
+        "primary_artifact": "kg_triples/1",
+        "consumes": [
+          "backprop_updates"
+        ],
+        "completion_gate": "Swarm coordination DAG sealed"
+      }
+    ]
+  },
+  "snap_protocol": {
+    "requires": [
+      "json/any"
+    ],
+    "provides": [
+      "pipeline_report/1",
+      "bundle/2",
+      "kg_triples/1"
+    ],
+    "default_entrypoint": {
+      "args": [
+        "run-pipeline",
+        "fixtures/swarm_manifest.json",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "bundle": {
+          "path": "bundle",
+          "port": "bundle/2"
+        },
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    "snap_rules": [
+      {
+        "target_harness": "harness-knowledge-graph",
+        "port": "kg_triples/1",
+        "relation": "FEEDS",
+        "condition": "Fuse harness-swarm-orchestrator triples into cross-domain Knowledge Graph",
+        "producer_cmd": "kg-export",
+        "consumer_cmd": "fuse"
+      },
+      {
+        "target_harness": "harness-ontology-spider",
+        "port": "kg_triples/1",
+        "relation": "COMPLEMENTS",
+        "condition": "Audit harness-swarm-orchestrator triples with SHACL-AF / PROV-O ontology policies",
+        "producer_cmd": "kg-export",
+        "consumer_cmd": "query-dialog"
+      }
+    ]
+  },
+  "refuse_and_delegate": [
+    {
+      "capability": "reliability_calibration",
+      "keywords": [
+        "calibration",
+        "ece",
+        "brier",
+        "logprobs",
+        "uncertainty"
+      ],
+      "target_harness": "harness-agent-reliability",
+      "reason": "Single-agent ECE/Brier calibration and 3-layer uncertainty evaluation belong to harness-agent-reliability."
+    },
+    {
+      "capability": "binary_disassembly",
+      "keywords": [
+        "disassembly",
+        "binary",
+        "kubernetes",
+        "rbac"
+      ],
+      "target_harness": "harness-reverse-engineering",
+      "reason": "Static binary disassembly and K8s RBAC belong to specialized harnesses."
+    }
+  ],
+  "invariants": [
+    {
+      "name": "Bounded Hop Depth",
+      "rule": "Agent delegation chains must enforce finite hop depth and FIFO fairness.",
+      "is_blocking": true
+    },
+    {
+      "name": "Isolated Worktrees",
+      "rule": "Parallel editors never share mutable working trees simultaneously.",
+      "is_blocking": true
+    }
+  ]
+}

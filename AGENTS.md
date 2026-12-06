@@ -12,6 +12,9 @@ Spawning isolates context windows and dependencies inside each `harness-*` works
    - `python _compose/compose_cli.py run recipes/cloud_security_kg_chain.json --detail summary`
 3. **Verify Execution Provenance:**
    - Every run writes step artifacts cleanly under an isolated run directory and emits a `compb:<sha256>` receipt verified by `python _compose/compose_cli.py inspect-receipt <receipt.json>`.
+4. **Domain Microkernels, Landscape Cards & Interactive Decision Lab:**
+   - Each harness carries a `microkernel.json` and `Rule-37` `CARD.md` mirrored under [cards/](cards/_index.md) alongside [landscape_graph.json](cards/landscape_graph.json), [landscape.dialog](cards/landscape.dialog), and [snap_memory.json](cards/snap_memory.json).
+   - Synthesize plans or test strategies interactively via `python _compose/compose_cli.py decide "<goal>" --emit-recipe`, `python _compose/compose_cli.py experiment "<goal>" --execute`, and `python _compose/compose_cli.py benchmark-landscape`.
 
 ## Supported Interchange Ports
 

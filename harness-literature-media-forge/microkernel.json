@@ -1,0 +1,145 @@
+{
+  "schema": "harness_microkernel/1",
+  "harness": "harness-literature-media-forge",
+  "version": "1.0.0",
+  "charter": {
+    "domain": "knowledge_distillation",
+    "icm_form": "knowledge_bundle",
+    "purpose": "Distill non-fiction books, technical papers, lectures, and multimedia video transcripts into deep-module agent skills and isnad-verified Knowledge Vault items.",
+    "epistemic_stance": "Dual-lens epistemic distillation: distinguish literal textual citations from synthesized conceptual models via isnad lineage."
+  },
+  "capabilities": [
+    "book_chapter_distillation",
+    "vtt_transcript_mining",
+    "dual_lens_analysis",
+    "tfidf_concept_linking",
+    "isnad_vault_verification"
+  ],
+  "task_loop": {
+    "stages": [
+      {
+        "stage_num": 1,
+        "name": "Load Corpus",
+        "objective": "Read bounded book excerpts or WebVTT transcripts",
+        "primary_artifact": "corpus_segments",
+        "consumes": [
+          "json/any"
+        ],
+        "completion_gate": "Segments bounded and decoded as UTF-8"
+      },
+      {
+        "stage_num": 2,
+        "name": "Dual-Lens Synthesis",
+        "objective": "Separate textual evidence from abstract conceptual insights",
+        "primary_artifact": "dual_lens_map",
+        "consumes": [
+          "corpus_segments"
+        ],
+        "completion_gate": "Verbatim anchors preserved alongside themes"
+      },
+      {
+        "stage_num": 3,
+        "name": "TF-IDF & Isnad Check",
+        "objective": "Compute concept graph edges and verify citation chains",
+        "primary_artifact": "verified_items",
+        "consumes": [
+          "dual_lens_map"
+        ],
+        "completion_gate": "All claims carry traceable source lineage"
+      },
+      {
+        "stage_num": 4,
+        "name": "Export Knowledge Triples",
+        "objective": "Emit pipeline_report/1 and kg_triples/1",
+        "primary_artifact": "kg_triples/1",
+        "consumes": [
+          "verified_items"
+        ],
+        "completion_gate": "Bundle and concept triples sealed"
+      }
+    ]
+  },
+  "snap_protocol": {
+    "requires": [
+      "json/any"
+    ],
+    "provides": [
+      "pipeline_report/1",
+      "bundle/2",
+      "kg_triples/1"
+    ],
+    "default_entrypoint": {
+      "args": [
+        "run-pipeline",
+        "fixtures/lit_manifest.json",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "bundle": {
+          "path": "bundle",
+          "port": "bundle/2"
+        },
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    "snap_rules": [
+      {
+        "target_harness": "harness-knowledge-graph",
+        "port": "kg_triples/1",
+        "relation": "FEEDS",
+        "condition": "Fuse harness-literature-media-forge triples into cross-domain Knowledge Graph",
+        "producer_cmd": "kg-export",
+        "consumer_cmd": "fuse"
+      },
+      {
+        "target_harness": "harness-ontology-spider",
+        "port": "kg_triples/1",
+        "relation": "COMPLEMENTS",
+        "condition": "Audit harness-literature-media-forge triples with SHACL-AF / PROV-O ontology policies",
+        "producer_cmd": "kg-export",
+        "consumer_cmd": "query-dialog"
+      }
+    ]
+  },
+  "refuse_and_delegate": [
+    {
+      "capability": "github_plugin_scaffolding",
+      "keywords": [
+        "github",
+        "four-axis",
+        "plugin-forge",
+        "external repo"
+      ],
+      "target_harness": "harness-repo-plugin-forge",
+      "reason": "External GitHub repository plugin wrapping belongs to harness-repo-plugin-forge."
+    },
+    {
+      "capability": "wilson_skill_assurance",
+      "keywords": [
+        "wilson",
+        "pass^k",
+        "binomial",
+        "assurance"
+      ],
+      "target_harness": "harness-skill-factory",
+      "reason": "Small-N Wilson confidence interval skill assurance belongs to harness-skill-factory."
+    }
+  ],
+  "invariants": [
+    {
+      "name": "Source-Grounded Quotes",
+      "rule": "Every extracted principle cites exact chapter or timestamp location.",
+      "is_blocking": true
+    },
+    {
+      "name": "No Auto-Publish",
+      "rule": "Staged Knowledge Items remain isolated inside this harness until reviewed.",
+      "is_blocking": true
+    }
+  ]
+}

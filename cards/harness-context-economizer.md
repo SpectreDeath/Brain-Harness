@@ -1,0 +1,79 @@
+---
+schema: "harness_card/1"
+name: "harness-context-economizer"
+domain: "context_engineering"
+icm_form: "context_map"
+version: "1.0.0"
+cli: ".agents/skills/token-economizer/scripts/ctx_cli.py"
+capabilities: ["prompt_budget_audit", "token_compression", "bloat_detection", "link_collision_scan", "smartcrusher_pruning"]
+requires_ports: ["json/any"]
+provides_ports: ["pipeline_report/1", "bundle/2", "kg_triples/1"]
+snap_targets: ["harness-knowledge-graph", "harness-ontology-spider"]
+delegates_to: ["harness-data-lakehouse", "harness-reverse-engineering"]
+invariants: ["Rule 11 Ceiling", "Lossless Invariants"]
+---
+
+```ascii
+┌─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│ SKILL: harness-context-economizer                                                                                                                       │
+│ Category: context_engineering                                                                                                                           │
+│ Version: 1.0.0                                                                                                                                          │
+│ Invocation: python .agents/skills/token-economizer/scripts/ctx_cli.py                                                                                   │
+│ Triggers: "tokens", "context", "compression", "smartcrusher", "repomap", "budget", "agents"                                                             │
+│ Requires: "json/any"                                                                                                                                    │
+│ Provides: "pipeline_report/1", "bundle/2", "kg_triples/1"                                                                                               │
+│ Target: Audit AGENTS.md, skills, and documentation surfaces for prompt bloat, link drift, and multi-layer rule collisions prior to spawning or release. │
+└─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+# Context & Token Economy Auditor Harness (`harness-context-economizer`) — Landscape Card
+
+## Mission & Epistemic Stance
+
+- **Purpose:** Audit AGENTS.md, skills, and documentation surfaces for prompt bloat, link drift, and multi-layer rule collisions prior to spawning or release.
+- **Epistemic Stance:** Byte/token conservation: measure exact cold-read character and token footprints and strip redundant context without breaking invariants.
+- **ICM Form:** `context_map` | **Core Package:** `ctx_core`
+
+### Use Cases
+
+- **Use Case 1:** Audit AGENTS.md line caps, Rule 44 skill description budgets, and relative documentation links across domain boundaries.
+- **Use Case 2:** Profile high-token tool observations and compress multi-turn context payloads deterministically.
+
+## Stage Progression Table
+
+| Stage | Core Responsibility | Primary Artifact | Completion Gate |
+|---|---|---|---|
+| **Stage 1: Measure Footprint** | Measure line counts and token budgets across instruction surfaces | `budget_report` | Token counts computed per surface |
+| **Stage 2: Detect Collisions** | Identify duplicate directives and bloated logs | `collision_map` | Rule collisions and heavy payloads isolated |
+| **Stage 3: Compress Context** | Apply deterministic deduplication and log crushing | `compressed_bundle` | Target stays within token budget without losing critical rules |
+| **Stage 4: Export Telemetry** | Emit pipeline_report/1 and kg_triples/1 | `kg_triples/1` | Compression ratio and provenance sealed |
+
+## Agent CLI & Tool Surface
+
+Entrypoint: `python .agents/skills/token-economizer/scripts/ctx_cli.py`
+
+| Command | Default / Inputs | Behavior |
+|---|---|---|
+| *default* | `run-pipeline fixtures/ctx_manifest.json --detail complete` | Emits `pipeline_report/1` |
+| `audit-budgets` | `python .agents/skills/token-economizer/scripts/ctx_cli.py audit-budgets` | Audit AGENTS.md line cap, Rule 44 skill description budgets & markdown links. |
+| `compress` | `python .agents/skills/token-economizer/scripts/ctx_cli.py compress` | Compress a verbose tool log deterministically using SmartCrusher. |
+| `inspect-bundle` | `python .agents/skills/token-economizer/scripts/ctx_cli.py inspect-bundle` | Execute CLI step. |
+| `kg-export` | `python .agents/skills/token-economizer/scripts/ctx_cli.py kg-export` | Execute CLI step. |
+| `run-pipeline` | `python .agents/skills/token-economizer/scripts/ctx_cli.py run-pipeline` | Run the end-to-end context-economizer pipeline. |
+
+## Snap-Together Protocol
+
+| Edge & Port | Peer Harness | Condition & Handshake |
+|---|---|---|
+| `->FEEDS` (`kg_triples/1`) | `harness-knowledge-graph` | kg-export -> fuse: Fuse harness-context-economizer triples into cross-domain Knowledge Graph |
+| `->COMPLEMENTS` (`kg_triples/1`) | `harness-ontology-spider` | kg-export -> query-dialog: Audit harness-context-economizer triples with SHACL-AF / PROV-O ontology policies |
+
+## Anti-Patterns
+
+- **Do NOT use for `bigquery_etl`** — BigQuery ETL and Medallion data contracts belong to harness-data-lakehouse. (Delegate to `harness-data-lakehouse`)
+- **Do NOT use for `binary_disassembly`** — Binary reverse engineering belongs to harness-reverse-engineering. (Delegate to `harness-reverse-engineering`)
+
+## Mandatory Invariants Checklist
+
+- [ ] **Rule 11 Ceiling**: Preserve instruction files under target line/token budgets.
+- [ ] **Lossless Invariants**: Compression must never strip safety boundaries or redaction rules.

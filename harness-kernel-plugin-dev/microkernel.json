@@ -1,0 +1,145 @@
+{
+  "schema": "harness_microkernel/1",
+  "harness": "harness-kernel-plugin-dev",
+  "version": "1.0.0",
+  "charter": {
+    "domain": "software_engineering",
+    "icm_form": "system_map",
+    "purpose": "Audit Brain Harness ServiceKey IoC DAG seams and AST documentation mirrors, enforce slotted/frozen dataclass architectures, and run adversarial and shift-left pre-commit security gates.",
+    "epistemic_stance": "Contract-first kernel integrity: verify ServiceKey typing, Rule 12 slotted frozen dataclasses, and AST/doc parity statically."
+  },
+  "capabilities": [
+    "servicekey_dag_audit",
+    "ast_mirror_parity",
+    "dataclass_rule12_audit",
+    "shift_left_security_scan",
+    "plugin_contract_verification"
+  ],
+  "task_loop": {
+    "stages": [
+      {
+        "stage_num": 1,
+        "name": "Inspect Seams",
+        "objective": "Verify ServiceKey provides/requires declarations",
+        "primary_artifact": "seam_map",
+        "consumes": [
+          "json/any"
+        ],
+        "completion_gate": "No cyclic IoC dependencies or untyped raw keys"
+      },
+      {
+        "stage_num": 2,
+        "name": "Audit Dataclasses & Mirrors",
+        "objective": "Check Rule 12 frozen/slots compliance and mirror parity",
+        "primary_artifact": "mirror_report",
+        "consumes": [
+          "seam_map"
+        ],
+        "completion_gate": "AST and doc mirrors synchronized"
+      },
+      {
+        "stage_num": 3,
+        "name": "Run Shift-Left Gates",
+        "objective": "Scan plugin manifests and RE drivers for boundary violations",
+        "primary_artifact": "security_gate",
+        "consumes": [
+          "mirror_report"
+        ],
+        "completion_gate": "Zero shift-left gate failures"
+      },
+      {
+        "stage_num": 4,
+        "name": "Export Kernel KG",
+        "objective": "Emit pipeline_report/1 and kg_triples/1",
+        "primary_artifact": "kg_triples/1",
+        "consumes": [
+          "security_gate"
+        ],
+        "completion_gate": "Kernel seam triples sealed"
+      }
+    ]
+  },
+  "snap_protocol": {
+    "requires": [
+      "json/any"
+    ],
+    "provides": [
+      "pipeline_report/1",
+      "bundle/2",
+      "kg_triples/1"
+    ],
+    "default_entrypoint": {
+      "args": [
+        "run-pipeline",
+        "fixtures/kpd_manifest.json",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "bundle": {
+          "path": "bundle",
+          "port": "bundle/2"
+        },
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    "snap_rules": [
+      {
+        "target_harness": "harness-knowledge-graph",
+        "port": "kg_triples/1",
+        "relation": "FEEDS",
+        "condition": "Fuse harness-kernel-plugin-dev triples into cross-domain Knowledge Graph",
+        "producer_cmd": "kg-export",
+        "consumer_cmd": "fuse"
+      },
+      {
+        "target_harness": "harness-ontology-spider",
+        "port": "kg_triples/1",
+        "relation": "COMPLEMENTS",
+        "condition": "Audit harness-kernel-plugin-dev triples with SHACL-AF / PROV-O ontology policies",
+        "producer_cmd": "kg-export",
+        "consumer_cmd": "query-dialog"
+      }
+    ]
+  },
+  "refuse_and_delegate": [
+    {
+      "capability": "monolith_split_planning",
+      "keywords": [
+        "monolith",
+        "decomposition",
+        "legacy",
+        "strangler"
+      ],
+      "target_harness": "harness-arch-modernizer",
+      "reason": "Legacy monolith decomposition belongs to harness-arch-modernizer."
+    },
+    {
+      "capability": "compass_evolution",
+      "keywords": [
+        "harnesscompass",
+        "evolutionary",
+        "pareto",
+        "r3"
+      ],
+      "target_harness": "harness-self-evolution",
+      "reason": "Evolutionary benchmark calibration belongs to harness-self-evolution."
+    }
+  ],
+  "invariants": [
+    {
+      "name": "Rule 12 Conformance",
+      "rule": "Value models must use frozen slotted dataclasses where declared.",
+      "is_blocking": true
+    },
+    {
+      "name": "No Brain Mutation",
+      "rule": "Audits read contracts passively without mutating Brain Harness runtime state.",
+      "is_blocking": true
+    }
+  ]
+}

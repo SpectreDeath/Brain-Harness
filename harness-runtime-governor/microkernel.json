@@ -1,0 +1,146 @@
+{
+  "schema": "harness_microkernel/1",
+  "harness": "harness-runtime-governor",
+  "version": "1.0.0",
+  "charter": {
+    "domain": "agent_orchestration",
+    "icm_form": "context_map",
+    "purpose": "Govern portable 3-tier terminal coding agent loops, 4-tier tool permissions with symlink sandboxes, Elephant-Goldfish 5-stage antagonistic review gates, and 6-layer context stacks.",
+    "epistemic_stance": "Fail-closed runtime safety: enforce symlink workspace confinement, deterministic-first command precedence, and session tree acyclicity."
+  },
+  "capabilities": [
+    "session_tree_audit",
+    "permission_tier_check",
+    "symlink_sandbox_guard",
+    "antagonistic_review_gate",
+    "shim_command_precedence"
+  ],
+  "task_loop": {
+    "stages": [
+      {
+        "stage_num": 1,
+        "name": "Audit Session Tree",
+        "objective": "Verify branchable JSONL session DAG integrity",
+        "primary_artifact": "session_audit",
+        "consumes": [
+          "json/any"
+        ],
+        "completion_gate": "No corrupt nodes or dangling parent pointers"
+      },
+      {
+        "stage_num": 2,
+        "name": "Check Permissions",
+        "objective": "Evaluate 4-tier tool permissions and symlink containment",
+        "primary_artifact": "permission_verdict",
+        "consumes": [
+          "session_audit"
+        ],
+        "completion_gate": "Zero sandbox escape paths permitted"
+      },
+      {
+        "stage_num": 3,
+        "name": "Antagonistic Review",
+        "objective": "Run 5-stage Elephant-Goldfish review checks",
+        "primary_artifact": "review_verdict",
+        "consumes": [
+          "permission_verdict"
+        ],
+        "completion_gate": "Spec drift and scope violations flagged"
+      },
+      {
+        "stage_num": 4,
+        "name": "Export Governance KG",
+        "objective": "Emit pipeline_report/1 and kg_triples/1",
+        "primary_artifact": "kg_triples/1",
+        "consumes": [
+          "review_verdict"
+        ],
+        "completion_gate": "Governance audit trail sealed"
+      }
+    ]
+  },
+  "snap_protocol": {
+    "requires": [
+      "json/any"
+    ],
+    "provides": [
+      "pipeline_report/1",
+      "bundle/2",
+      "kg_triples/1"
+    ],
+    "default_entrypoint": {
+      "args": [
+        "run-pipeline",
+        "fixtures/gov_manifest.json",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "bundle": {
+          "path": "bundle",
+          "port": "bundle/2"
+        },
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    "snap_rules": [
+      {
+        "target_harness": "harness-knowledge-graph",
+        "port": "kg_triples/1",
+        "relation": "FEEDS",
+        "condition": "Fuse harness-runtime-governor triples into cross-domain Knowledge Graph",
+        "producer_cmd": "kg-export",
+        "consumer_cmd": "fuse"
+      },
+      {
+        "target_harness": "harness-ontology-spider",
+        "port": "kg_triples/1",
+        "relation": "COMPLEMENTS",
+        "condition": "Audit harness-runtime-governor triples with SHACL-AF / PROV-O ontology policies",
+        "producer_cmd": "kg-export",
+        "consumer_cmd": "query-dialog"
+      }
+    ]
+  },
+  "refuse_and_delegate": [
+    {
+      "capability": "compass_evolution",
+      "keywords": [
+        "harnesscompass",
+        "evolutionary",
+        "pareto",
+        "trajectory"
+      ],
+      "target_harness": "harness-self-evolution",
+      "reason": "HarnessCompass evolutionary loops belong to harness-self-evolution."
+    },
+    {
+      "capability": "token_budget_pruning",
+      "keywords": [
+        "headroom",
+        "compression",
+        "trimming",
+        "pruning",
+        "tokens"
+      ],
+      "target_harness": "harness-context-economizer",
+      "reason": "Headroom tool compression and prompt pruning belong to harness-context-economizer."
+    }
+  ],
+  "invariants": [
+    {
+      "name": "Fail-Closed Containment",
+      "rule": "Reject any tool path resolving outside authorized workspace roots.",
+      "is_blocking": true
+    },
+    {
+      "name": "Deterministic Precedence",
+      "rule": "Allowlisted deterministic handlers resolve before LLM fallback.",
+      "is_blocking": true
+    }
+  ]
+}

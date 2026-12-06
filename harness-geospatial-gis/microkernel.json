@@ -1,0 +1,148 @@
+{
+  "schema": "harness_microkernel/1",
+  "harness": "harness-geospatial-gis",
+  "version": "1.0.0",
+  "charter": {
+    "domain": "geospatial_and_osint",
+    "icm_form": "system_map",
+    "purpose": "Route spatial workloads across 14 open-source GIS engines with CRS projection safety gates, Mercator hazard simulations, and God's Eye View telemetry resolution.",
+    "epistemic_stance": "CRS-strict spatial integrity: validate projection EPSG codes and WGS84 coordinate bounds before distance, hazard, or engine routing calculations."
+  },
+  "capabilities": [
+    "geojson_validation",
+    "crs_projection_audit",
+    "gis_engine_routing",
+    "hazard_simulation",
+    "telemetry_spatial_resolution"
+  ],
+  "task_loop": {
+    "stages": [
+      {
+        "stage_num": 1,
+        "name": "Ingest Spatial Input",
+        "objective": "Consume geojson/1 FeatureCollection or spatial telemetry",
+        "primary_artifact": "spatial_inventory",
+        "consumes": [
+          "geojson/1",
+          "json/any"
+        ],
+        "completion_gate": "Valid RFC 7946 geometry and coordinate ranges"
+      },
+      {
+        "stage_num": 2,
+        "name": "CRS Safety Gate",
+        "objective": "Verify EPSG codes, datums, and Web Mercator distortion bounds",
+        "primary_artifact": "crs_verdict",
+        "consumes": [
+          "spatial_inventory"
+        ],
+        "completion_gate": "No unsafe unit/projection mixing"
+      },
+      {
+        "stage_num": 3,
+        "name": "Analyze & Route",
+        "objective": "Select open-source GIS engine and compute Haversine/hazard layers",
+        "primary_artifact": "spatial_analysis",
+        "consumes": [
+          "crs_verdict"
+        ],
+        "completion_gate": "Engine choice and metrics grounded"
+      },
+      {
+        "stage_num": 4,
+        "name": "Export GeoJSON & KG",
+        "objective": "Emit geojson/1, pipeline_report/1, and kg_triples/1",
+        "primary_artifact": "geojson/1",
+        "consumes": [
+          "spatial_analysis"
+        ],
+        "completion_gate": "Features and spatial KG triples sealed"
+      }
+    ]
+  },
+  "snap_protocol": {
+    "requires": [
+      "geojson/1",
+      "json/any"
+    ],
+    "provides": [
+      "pipeline_report/1",
+      "bundle/2",
+      "kg_triples/1",
+      "geojson/1"
+    ],
+    "default_entrypoint": {
+      "args": [
+        "run-pipeline",
+        "fixtures/gis_manifest.json",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "bundle": {
+          "path": "bundle",
+          "port": "bundle/2"
+        },
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    "snap_rules": [
+      {
+        "target_harness": "harness-knowledge-graph",
+        "port": "kg_triples/1",
+        "relation": "FEEDS",
+        "condition": "Fuse spatial GeoJSON entities with external triples",
+        "producer_cmd": "kg-export",
+        "consumer_cmd": "fuse"
+      },
+      {
+        "target_harness": "harness-ontology-spider",
+        "port": "kg_triples/1",
+        "relation": "PRECEDES",
+        "condition": "Run formal topological/temporal spatial checks",
+        "producer_cmd": "kg-export",
+        "consumer_cmd": "query-dialog"
+      }
+    ]
+  },
+  "refuse_and_delegate": [
+    {
+      "capability": "binary_disassembly",
+      "keywords": [
+        "disassembly",
+        "binary",
+        "elf",
+        "firmware"
+      ],
+      "target_harness": "harness-reverse-engineering",
+      "reason": "Binary reverse engineering belongs to harness-reverse-engineering."
+    },
+    {
+      "capability": "k8s_rbac_audit",
+      "keywords": [
+        "kubernetes",
+        "k8s",
+        "manifest",
+        "rbac"
+      ],
+      "target_harness": "harness-cloud-k8s",
+      "reason": "Kubernetes manifest auditing belongs to harness-cloud-k8s."
+    }
+  ],
+  "invariants": [
+    {
+      "name": "Open-Source Only & Passive",
+      "rule": "Reject unauthorized live target tracking and proprietary vendor lock-in.",
+      "is_blocking": true
+    },
+    {
+      "name": "Coordinate Sanity",
+      "rule": "Reject out-of-range lat/lon values and unvalidated CRS reprojections.",
+      "is_blocking": true
+    }
+  ]
+}

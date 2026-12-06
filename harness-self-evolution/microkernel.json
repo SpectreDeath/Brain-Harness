@@ -1,0 +1,144 @@
+{
+  "schema": "harness_microkernel/1",
+  "harness": "harness-self-evolution",
+  "version": "1.0.0",
+  "charter": {
+    "domain": "agent_orchestration",
+    "icm_form": "pipeline",
+    "purpose": "Evaluate and evolve Brain Harness architecture via 5-part harness diagnostics, 4-gate behavioral pipelines, HarnessCompass + R3 evolutionary loops, and endogenous report/trajectory reflection.",
+    "epistemic_stance": "Constrained Pareto evolution: only propose architectural mutations that improve multi-axis utility without regressing safety invariants."
+  },
+  "capabilities": [
+    "compass_evolution",
+    "five_part_diagnostics",
+    "endogenous_reflection",
+    "pareto_candidate_scoring"
+  ],
+  "task_loop": {
+    "stages": [
+      {
+        "stage_num": 1,
+        "name": "Diagnose Baseline",
+        "objective": "Evaluate 5-part harness health across execution trajectories",
+        "primary_artifact": "baseline_diag",
+        "consumes": [
+          "json/any"
+        ],
+        "completion_gate": "All 5 diagnostic dimensions scored"
+      },
+      {
+        "stage_num": 2,
+        "name": "Run R3 Reflection",
+        "objective": "Analyze failures and identify constrained evolution candidates",
+        "primary_artifact": "reflection_notes",
+        "consumes": [
+          "baseline_diag"
+        ],
+        "completion_gate": "Root causes grounded in trajectory metrics"
+      },
+      {
+        "stage_num": 3,
+        "name": "Pareto Gate",
+        "objective": "Filter evolution proposals across safety vs capability trade-offs",
+        "primary_artifact": "pareto_front",
+        "consumes": [
+          "reflection_notes"
+        ],
+        "completion_gate": "No safety regressions accepted"
+      },
+      {
+        "stage_num": 4,
+        "name": "Export Evolution KG",
+        "objective": "Emit pipeline_report/1 and kg_triples/1",
+        "primary_artifact": "kg_triples/1",
+        "consumes": [
+          "pareto_front"
+        ],
+        "completion_gate": "Evolution lineage triples sealed"
+      }
+    ]
+  },
+  "snap_protocol": {
+    "requires": [
+      "json/any"
+    ],
+    "provides": [
+      "pipeline_report/1",
+      "bundle/2",
+      "kg_triples/1"
+    ],
+    "default_entrypoint": {
+      "args": [
+        "run-pipeline",
+        "fixtures/evo_manifest.json",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "bundle": {
+          "path": "bundle",
+          "port": "bundle/2"
+        },
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    "snap_rules": [
+      {
+        "target_harness": "harness-knowledge-graph",
+        "port": "kg_triples/1",
+        "relation": "FEEDS",
+        "condition": "Fuse harness-self-evolution triples into cross-domain Knowledge Graph",
+        "producer_cmd": "kg-export",
+        "consumer_cmd": "fuse"
+      },
+      {
+        "target_harness": "harness-ontology-spider",
+        "port": "kg_triples/1",
+        "relation": "COMPLEMENTS",
+        "condition": "Audit harness-self-evolution triples with SHACL-AF / PROV-O ontology policies",
+        "producer_cmd": "kg-export",
+        "consumer_cmd": "query-dialog"
+      }
+    ]
+  },
+  "refuse_and_delegate": [
+    {
+      "capability": "worktree_swarm_consensus",
+      "keywords": [
+        "borda",
+        "turn queue",
+        "worktree",
+        "multi-bot"
+      ],
+      "target_harness": "harness-swarm-orchestrator",
+      "reason": "Multi-bot desk turn queues and Borda swarm deliberation belong to harness-swarm-orchestrator."
+    },
+    {
+      "capability": "token_budget_pruning",
+      "keywords": [
+        "pruning",
+        "bloat",
+        "line-budget",
+        "agentsmd"
+      ],
+      "target_harness": "harness-context-economizer",
+      "reason": "Prompt token pruning belongs to harness-context-economizer."
+    }
+  ],
+  "invariants": [
+    {
+      "name": "Pareto Non-Regression",
+      "rule": "Reject candidate evolutions that regress safety or latency gates.",
+      "is_blocking": true
+    },
+    {
+      "name": "Reviewed Promotion",
+      "rule": "Stage proposals externally; never self-modify Brain Harness code unreviewed.",
+      "is_blocking": true
+    }
+  ]
+}

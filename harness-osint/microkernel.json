@@ -1,0 +1,180 @@
+{
+  "schema": "harness_microkernel/1",
+  "harness": "harness-osint",
+  "version": "1.0.0",
+  "charter": {
+    "domain": "open_source_intelligence",
+    "icm_form": "record_library",
+    "purpose": "Conduct passive open-source intelligence investigations across public DNS/RDAP/CT logs, web archives, multi-platform social channels, public record registries, managed cases, cloud storage links, and VirusTotal threat-intel reports with Isnad chain-of-custody.",
+    "epistemic_stance": "Passive-first, 3-valued epistemic custody: separate verified primary captures from inferred pivots; zero VirusTotal detections or missing reports never prove safety."
+  },
+  "capabilities": [
+    "osint_triage",
+    "rdap_dns_ct_recon",
+    "media_exif_metadata",
+    "case_custody_management",
+    "cloud_storage_linking",
+    "virustotal_enrichment",
+    "ioc_enrichment_planning",
+    "ach_hypothesis_matrix",
+    "isnad_lineage_export",
+    "geojson_export"
+  ],
+  "task_loop": {
+    "stages": [
+      {
+        "stage_num": 1,
+        "name": "Case & Source Init",
+        "objective": "Open/verify hash-chained case and validate SSRF/URI policies",
+        "primary_artifact": "case_record",
+        "consumes": [
+          "json/any"
+        ],
+        "completion_gate": "Case custody chain and URI constraints valid"
+      },
+      {
+        "stage_num": 2,
+        "name": "Passive Collection",
+        "objective": "Inspect local captures, DNS/RDAP/CT, EXIF/PDF, cloud listings, or VT reports",
+        "primary_artifact": "sealed_envelopes",
+        "consumes": [
+          "case_record"
+        ],
+        "completion_gate": "Envelopes sealed with ev:<sha256> and redacted secrets"
+      },
+      {
+        "stage_num": 3,
+        "name": "Correlate & Judge",
+        "objective": "Run cross-entity pivots, source independence, and ACH matrices",
+        "primary_artifact": "ach_judgment",
+        "consumes": [
+          "sealed_envelopes"
+        ],
+        "completion_gate": "Inferences tagged inferred=true distinct from primary evidence"
+      },
+      {
+        "stage_num": 4,
+        "name": "Pack & Snap Handoff",
+        "objective": "Pack evidence_format=2 case bundles and export geojson/1 or kg_triples/1",
+        "primary_artifact": "kg_triples/1",
+        "consumes": [
+          "ach_judgment"
+        ],
+        "completion_gate": "Case bundle and downstream handoff ports verified"
+      }
+    ]
+  },
+  "snap_protocol": {
+    "requires": [
+      "json/any"
+    ],
+    "provides": [
+      "pipeline_report/1",
+      "bundle/2",
+      "kg_triples/1",
+      "geojson/1"
+    ],
+    "default_entrypoint": {
+      "args": [
+        "run-case",
+        "fixtures/case_manifest.json",
+        "--detail",
+        "full"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "bundle": {
+          "path": "bundle",
+          "port": "bundle/2"
+        }
+      }
+    },
+    "snap_rules": [
+      {
+        "target_harness": "harness-geospatial-gis",
+        "port": "geojson/1",
+        "relation": "FEEDS",
+        "condition": "Artifact contains EXIF GPS coordinates",
+        "producer_cmd": "geojson-export",
+        "consumer_cmd": "audit-geojson"
+      },
+      {
+        "target_harness": "harness-knowledge-graph",
+        "port": "kg_triples/1",
+        "relation": "FEEDS",
+        "condition": "Fuse OSINT entity pivots with cross-domain triples",
+        "producer_cmd": "kg-export",
+        "consumer_cmd": "fuse"
+      },
+      {
+        "target_harness": "harness-ontology-spider",
+        "port": "kg_triples/1",
+        "relation": "FEEDS",
+        "condition": "Audit Isnad lineage and SHACL rules over OSINT triples",
+        "producer_cmd": "kg-export",
+        "consumer_cmd": "query-dialog"
+      }
+    ]
+  },
+  "refuse_and_delegate": [
+    {
+      "capability": "binary_disassembly",
+      "keywords": [
+        "disassembly",
+        "disassemble",
+        "binary",
+        "elf",
+        "firmware",
+        "kernel",
+        "driver",
+        "decompile",
+        "yara"
+      ],
+      "target_harness": "harness-reverse-engineering",
+      "reason": "Native binary/firmware disassembly and YARA/kernel forensics belong to harness-reverse-engineering."
+    },
+    {
+      "capability": "gis_engine_routing",
+      "keywords": [
+        "crs",
+        "epsg",
+        "mercator",
+        "hazard",
+        "gis",
+        "ads-b",
+        "ais"
+      ],
+      "target_harness": "harness-geospatial-gis",
+      "reason": "Planetary GIS engine routing, CRS math, and live telemetry belong to harness-geospatial-gis."
+    },
+    {
+      "capability": "offensive_exploitation",
+      "keywords": [
+        "credential",
+        "stuffing",
+        "intrusion",
+        "captcha",
+        "exploit"
+      ],
+      "target_harness": null,
+      "reason": "Strictly refuse credential stuffing, private-account intrusion, CAPTCHA bypass, and active exploitation."
+    }
+  ],
+  "invariants": [
+    {
+      "name": "Passive & Authorized Only",
+      "rule": "Default to passive offline inspection; never invent indicators for threat-intel lookups.",
+      "is_blocking": true
+    },
+    {
+      "name": "3-Valued Epistemics",
+      "rule": "Zero VirusTotal detections or partial coverage never claims absence or safety.",
+      "is_blocking": true
+    },
+    {
+      "name": "Secret & PII Redaction",
+      "rule": "Scrub API tokens, bearer credentials, and sensitive vCard PII before persistence.",
+      "is_blocking": true
+    }
+  ]
+}

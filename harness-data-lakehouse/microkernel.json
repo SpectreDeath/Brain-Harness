@@ -1,0 +1,147 @@
+{
+  "schema": "harness_microkernel/1",
+  "harness": "harness-data-lakehouse",
+  "version": "1.0.0",
+  "charter": {
+    "domain": "data_engineering",
+    "icm_form": "pipeline",
+    "purpose": "Govern Medallion data contracts, BigQuery augmented analytics, and declarative SQL reporting DAGs cleanly across analytical pipelines.",
+    "epistemic_stance": "Schema-first data quality: enforce explicit data contracts, grain checks, and PII redaction across Bronze/Silver/Gold stages."
+  },
+  "capabilities": [
+    "data_contract_validation",
+    "tabular_profiling",
+    "medallion_pipeline",
+    "sql_dag_verification",
+    "pii_column_detection"
+  ],
+  "task_loop": {
+    "stages": [
+      {
+        "stage_num": 1,
+        "name": "Validate Contracts",
+        "objective": "Verify dataset schema, types, and PII flags",
+        "primary_artifact": "contract_verdict",
+        "consumes": [
+          "json/any"
+        ],
+        "completion_gate": "Schema contract assertions checked"
+      },
+      {
+        "stage_num": 2,
+        "name": "Profile Corpus",
+        "objective": "Compute bounded cardinality, null rates, and golden records",
+        "primary_artifact": "dataset_profile",
+        "consumes": [
+          "contract_verdict"
+        ],
+        "completion_gate": "Bounded profiling completes within max_records"
+      },
+      {
+        "stage_num": 3,
+        "name": "Verify SQL DAG",
+        "objective": "Check GARF/SQL dependency ordering and acyclicity",
+        "primary_artifact": "dag_audit",
+        "consumes": [
+          "dataset_profile"
+        ],
+        "completion_gate": "SQL DAG acyclic with valid upstream grains"
+      },
+      {
+        "stage_num": 4,
+        "name": "Export Triples",
+        "objective": "Emit pipeline_report/1 and kg_triples/1",
+        "primary_artifact": "kg_triples/1",
+        "consumes": [
+          "dag_audit"
+        ],
+        "completion_gate": "Data lineage triples sealed"
+      }
+    ]
+  },
+  "snap_protocol": {
+    "requires": [
+      "json/any"
+    ],
+    "provides": [
+      "pipeline_report/1",
+      "bundle/2",
+      "kg_triples/1"
+    ],
+    "default_entrypoint": {
+      "args": [
+        "run-pipeline",
+        "fixtures/lake_manifest.json",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "bundle": {
+          "path": "bundle",
+          "port": "bundle/2"
+        },
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    "snap_rules": [
+      {
+        "target_harness": "harness-knowledge-graph",
+        "port": "kg_triples/1",
+        "relation": "FEEDS",
+        "condition": "Fuse harness-data-lakehouse triples into cross-domain Knowledge Graph",
+        "producer_cmd": "kg-export",
+        "consumer_cmd": "fuse"
+      },
+      {
+        "target_harness": "harness-ontology-spider",
+        "port": "kg_triples/1",
+        "relation": "COMPLEMENTS",
+        "condition": "Audit harness-data-lakehouse triples with SHACL-AF / PROV-O ontology policies",
+        "producer_cmd": "kg-export",
+        "consumer_cmd": "query-dialog"
+      }
+    ]
+  },
+  "refuse_and_delegate": [
+    {
+      "capability": "binary_disassembly",
+      "keywords": [
+        "disassembly",
+        "binary",
+        "elf",
+        "pe",
+        "apk"
+      ],
+      "target_harness": "harness-reverse-engineering",
+      "reason": "Low-level binary disassembly belongs to harness-reverse-engineering."
+    },
+    {
+      "capability": "k8s_rbac_audit",
+      "keywords": [
+        "kubernetes",
+        "k8s",
+        "rbac",
+        "pod",
+        "prometheus"
+      ],
+      "target_harness": "harness-cloud-k8s",
+      "reason": "Kubernetes pod and RBAC hardening belong to harness-cloud-k8s."
+    }
+  ],
+  "invariants": [
+    {
+      "name": "No Live OLTP Mutation",
+      "rule": "Never execute mutating SQL/warehouse writes without dry-run gates.",
+      "is_blocking": true
+    },
+    {
+      "name": "PII Governance",
+      "rule": "Flag sensitive columns explicitly in contract outputs.",
+      "is_blocking": true
+    }
+  ]
+}

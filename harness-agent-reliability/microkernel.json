@@ -1,0 +1,147 @@
+{
+  "schema": "harness_microkernel/1",
+  "harness": "harness-agent-reliability",
+  "version": "1.0.0",
+  "charter": {
+    "domain": "agent_orchestration",
+    "icm_form": "pipeline",
+    "purpose": "Evaluate, calibrate, and harden autonomous coding harnesses using 5-part reliability scoring, 3-layer LLM eval gates, T0-T4 staging calibration, and entropy uncertainty bounds.",
+    "epistemic_stance": "Confidence-calibrated reliability: compute Expected Calibration Error (ECE), Brier score, and paired statistical tests before releasing harness changes."
+  },
+  "capabilities": [
+    "reliability_calibration",
+    "uncertainty_auditing",
+    "paired_ttest_eval",
+    "ece_brier_scoring",
+    "agent_release_gates"
+  ],
+  "task_loop": {
+    "stages": [
+      {
+        "stage_num": 1,
+        "name": "Collect Traces",
+        "objective": "Load calibration and regression suites",
+        "primary_artifact": "calibration_dataset",
+        "consumes": [
+          "json/any"
+        ],
+        "completion_gate": "Dataset schema verified under bounds"
+      },
+      {
+        "stage_num": 2,
+        "name": "Audit Uncertainty",
+        "objective": "Measure predictive entropy, ECE, and Brier calibration",
+        "primary_artifact": "uncertainty_report",
+        "consumes": [
+          "calibration_dataset"
+        ],
+        "completion_gate": "Calibration metrics finite and bounded"
+      },
+      {
+        "stage_num": 3,
+        "name": "Statistical Gate",
+        "objective": "Run paired t-test comparing baseline vs candidate",
+        "primary_artifact": "ttest_verdict",
+        "consumes": [
+          "uncertainty_report"
+        ],
+        "completion_gate": "Statistical significance verdict recorded"
+      },
+      {
+        "stage_num": 4,
+        "name": "Package & Export",
+        "objective": "Seal reliability bundle/2 and kg_triples/1",
+        "primary_artifact": "pipeline_report/1",
+        "consumes": [
+          "ttest_verdict"
+        ],
+        "completion_gate": "Bundle checksum and KG triples verified"
+      }
+    ]
+  },
+  "snap_protocol": {
+    "requires": [
+      "json/any"
+    ],
+    "provides": [
+      "pipeline_report/1",
+      "bundle/2",
+      "kg_triples/1"
+    ],
+    "default_entrypoint": {
+      "args": [
+        "run-pipeline",
+        "fixtures/rel_manifest.json",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "bundle": {
+          "path": "bundle",
+          "port": "bundle/2"
+        },
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    "snap_rules": [
+      {
+        "target_harness": "harness-knowledge-graph",
+        "port": "kg_triples/1",
+        "relation": "FEEDS",
+        "condition": "Fuse harness-agent-reliability triples into cross-domain Knowledge Graph",
+        "producer_cmd": "kg-export",
+        "consumer_cmd": "fuse"
+      },
+      {
+        "target_harness": "harness-ontology-spider",
+        "port": "kg_triples/1",
+        "relation": "COMPLEMENTS",
+        "condition": "Audit harness-agent-reliability triples with SHACL-AF / PROV-O ontology policies",
+        "producer_cmd": "kg-export",
+        "consumer_cmd": "query-dialog"
+      }
+    ]
+  },
+  "refuse_and_delegate": [
+    {
+      "capability": "token_budget_pruning",
+      "keywords": [
+        "agentsmd",
+        "trimming",
+        "bloat",
+        "smartcrusher",
+        "compression"
+      ],
+      "target_harness": "harness-context-economizer",
+      "reason": "AGENTS.md line-count and prompt token pruning belong to harness-context-economizer."
+    },
+    {
+      "capability": "worktree_swarm_consensus",
+      "keywords": [
+        "worktree",
+        "borda",
+        "orca",
+        "multi-bot",
+        "backprop"
+      ],
+      "target_harness": "harness-swarm-orchestrator",
+      "reason": "Parallel multi-agent worktree orchestration and payoff voting belong to harness-swarm-orchestrator."
+    }
+  ],
+  "invariants": [
+    {
+      "name": "Statistical Grounding",
+      "rule": "Never declare reliability improvement without ECE/Brier metrics and paired comparison.",
+      "is_blocking": true
+    },
+    {
+      "name": "No Target Mutation",
+      "rule": "Evaluation pipelines operate read-only against fixtures without editing Brain Harness.",
+      "is_blocking": true
+    }
+  ]
+}

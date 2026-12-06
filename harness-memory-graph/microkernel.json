@@ -1,0 +1,146 @@
+{
+  "schema": "harness_microkernel/1",
+  "harness": "harness-memory-graph",
+  "version": "1.0.0",
+  "charter": {
+    "domain": "memory_and_epistemics",
+    "icm_form": "context_map",
+    "purpose": "Govern agent working-memory retention, bi-temporal Graphiti/Zep normalization, MinHash/LSH entity dedup, RRF/MMR reranking, Git-native OKF BM25 scoping, and 8-state epistemic promotion lifecycles.",
+    "epistemic_stance": "Bi-temporal memory rigor: separate valid_at event time from observed_at transaction time and model exponential Ebbinghaus decay explicitly."
+  },
+  "capabilities": [
+    "ebbinghaus_memory_decay",
+    "bitemporal_normalization",
+    "minhash_lsh_dedup",
+    "rrf_mmr_reranking",
+    "okf_bm25_scoping",
+    "epistemic_promotion"
+  ],
+  "task_loop": {
+    "stages": [
+      {
+        "stage_num": 1,
+        "name": "Normalize Timeline",
+        "objective": "Align bi-temporal valid_at/invalid_at timestamps",
+        "primary_artifact": "temporal_records",
+        "consumes": [
+          "json/any"
+        ],
+        "completion_gate": "All memory edges carry deterministic timestamps"
+      },
+      {
+        "stage_num": 2,
+        "name": "Deduplicate & Score",
+        "objective": "Apply MinHash/LSH deduplication and Ebbinghaus retention curves",
+        "primary_artifact": "scored_memories",
+        "consumes": [
+          "temporal_records"
+        ],
+        "completion_gate": "Retention weights within [0, 1]"
+      },
+      {
+        "stage_num": 3,
+        "name": "Rerank & Promote",
+        "objective": "Compute RRF/MMR relevance and evaluate 8-state promotion gates",
+        "primary_artifact": "memory_verdict",
+        "consumes": [
+          "scored_memories"
+        ],
+        "completion_gate": "OKF BM25 and lifecycle states verified"
+      },
+      {
+        "stage_num": 4,
+        "name": "Export Memory Triples",
+        "objective": "Emit pipeline_report/1 and kg_triples/1",
+        "primary_artifact": "kg_triples/1",
+        "consumes": [
+          "memory_verdict"
+        ],
+        "completion_gate": "Memory edges sealed"
+      }
+    ]
+  },
+  "snap_protocol": {
+    "requires": [
+      "json/any"
+    ],
+    "provides": [
+      "pipeline_report/1",
+      "bundle/2",
+      "kg_triples/1"
+    ],
+    "default_entrypoint": {
+      "args": [
+        "run-pipeline",
+        "fixtures/mem_manifest.json",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "bundle": {
+          "path": "bundle",
+          "port": "bundle/2"
+        },
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    "snap_rules": [
+      {
+        "target_harness": "harness-knowledge-graph",
+        "port": "kg_triples/1",
+        "relation": "FEEDS",
+        "condition": "Fuse harness-memory-graph triples into cross-domain Knowledge Graph",
+        "producer_cmd": "kg-export",
+        "consumer_cmd": "fuse"
+      },
+      {
+        "target_harness": "harness-ontology-spider",
+        "port": "kg_triples/1",
+        "relation": "COMPLEMENTS",
+        "condition": "Audit harness-memory-graph triples with SHACL-AF / PROV-O ontology policies",
+        "producer_cmd": "kg-export",
+        "consumer_cmd": "query-dialog"
+      }
+    ]
+  },
+  "refuse_and_delegate": [
+    {
+      "capability": "formal_dialog_closure",
+      "keywords": [
+        "dialog",
+        "prolog",
+        "shacl",
+        "closed-world"
+      ],
+      "target_harness": "harness-ontology-spider",
+      "reason": "Formal SWI-Prolog .dialog closures and SHACL-AF triple filtering belong to harness-ontology-spider."
+    },
+    {
+      "capability": "binary_disassembly",
+      "keywords": [
+        "disassembly",
+        "binary",
+        "elf",
+        "firmware"
+      ],
+      "target_harness": "harness-reverse-engineering",
+      "reason": "Static binary reverse engineering belongs to harness-reverse-engineering."
+    }
+  ],
+  "invariants": [
+    {
+      "name": "Bi-Temporal Consistency",
+      "rule": "Never overwrite historical memory states destructively; record validity intervals.",
+      "is_blocking": true
+    },
+    {
+      "name": "Zero Brain DB Writes",
+      "rule": "Simulate and emit memory bundles without mutating live Brain SQLite stores.",
+      "is_blocking": true
+    }
+  ]
+}

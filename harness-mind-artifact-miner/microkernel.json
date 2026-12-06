@@ -1,0 +1,145 @@
+{
+  "schema": "harness_microkernel/1",
+  "harness": "harness-mind-artifact-miner",
+  "version": "1.0.0",
+  "charter": {
+    "domain": "memory_and_epistemics",
+    "icm_form": "record_library",
+    "purpose": "Mine foreign IDE brains, conversation artifacts, and ephemeral pytest/system temp sandboxes into reusable engineering rubrics gated by Aquinas-style dialectical reflection.",
+    "epistemic_stance": "Dialectical salvage: salvage recurring failure patterns from ephemeral artifacts only after Questio adversarial challenge."
+  },
+  "capabilities": [
+    "brain_artifact_mining",
+    "temp_sandbox_salvage",
+    "timeline_reconstruction",
+    "questio_dialectical_gate"
+  ],
+  "task_loop": {
+    "stages": [
+      {
+        "stage_num": 1,
+        "name": "Scan Sandboxes",
+        "objective": "Safely inspect exported sandbox or artifact timelines",
+        "primary_artifact": "salvaged_items",
+        "consumes": [
+          "json/any"
+        ],
+        "completion_gate": "Read-only bounded scan without destructive temp clean"
+      },
+      {
+        "stage_num": 2,
+        "name": "Reconstruct Timeline",
+        "objective": "Order tool steps and failure modes chronologically",
+        "primary_artifact": "timeline_model",
+        "consumes": [
+          "salvaged_items"
+        ],
+        "completion_gate": "Timeline causality reconstructed"
+      },
+      {
+        "stage_num": 3,
+        "name": "Questio Gate",
+        "objective": "Challenge synthesized rubrics via Aquinas objections/replies",
+        "primary_artifact": "gated_rubrics",
+        "consumes": [
+          "timeline_model"
+        ],
+        "completion_gate": "All objections addressed with evidence"
+      },
+      {
+        "stage_num": 4,
+        "name": "Export Findings",
+        "objective": "Emit pipeline_report/1 and kg_triples/1",
+        "primary_artifact": "kg_triples/1",
+        "consumes": [
+          "gated_rubrics"
+        ],
+        "completion_gate": "Rubric lineage sealed"
+      }
+    ]
+  },
+  "snap_protocol": {
+    "requires": [
+      "json/any"
+    ],
+    "provides": [
+      "pipeline_report/1",
+      "bundle/2",
+      "kg_triples/1"
+    ],
+    "default_entrypoint": {
+      "args": [
+        "run-pipeline",
+        "fixtures/mind_manifest.json",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "bundle": {
+          "path": "bundle",
+          "port": "bundle/2"
+        },
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    "snap_rules": [
+      {
+        "target_harness": "harness-knowledge-graph",
+        "port": "kg_triples/1",
+        "relation": "FEEDS",
+        "condition": "Fuse harness-mind-artifact-miner triples into cross-domain Knowledge Graph",
+        "producer_cmd": "kg-export",
+        "consumer_cmd": "fuse"
+      },
+      {
+        "target_harness": "harness-ontology-spider",
+        "port": "kg_triples/1",
+        "relation": "COMPLEMENTS",
+        "condition": "Audit harness-mind-artifact-miner triples with SHACL-AF / PROV-O ontology policies",
+        "producer_cmd": "kg-export",
+        "consumer_cmd": "query-dialog"
+      }
+    ]
+  },
+  "refuse_and_delegate": [
+    {
+      "capability": "ebbinghaus_memory_decay",
+      "keywords": [
+        "graphiti",
+        "ebbinghaus",
+        "okf",
+        "minhash",
+        "lsh"
+      ],
+      "target_harness": "harness-memory-graph",
+      "reason": "Bi-temporal Graphiti/OKF working-memory decay governance belongs to harness-memory-graph."
+    },
+    {
+      "capability": "github_plugin_scaffolding",
+      "keywords": [
+        "github",
+        "plugin",
+        "external repo",
+        "four-axis"
+      ],
+      "target_harness": "harness-repo-plugin-forge",
+      "reason": "External GitHub repository plugin scaffolding belongs to harness-repo-plugin-forge."
+    }
+  ],
+  "invariants": [
+    {
+      "name": "Non-Destructive Salvage",
+      "rule": "Never delete or mutate external IDE brain or temp directories.",
+      "is_blocking": true
+    },
+    {
+      "name": "Questio Gate Required",
+      "rule": "No salvaged heuristic becomes a rubric without adversarial verification.",
+      "is_blocking": true
+    }
+  ]
+}

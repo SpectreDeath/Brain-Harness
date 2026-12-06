@@ -1,0 +1,146 @@
+{
+  "schema": "harness_microkernel/1",
+  "harness": "harness-docs-architect",
+  "version": "1.0.0",
+  "charter": {
+    "domain": "developer_experience",
+    "icm_form": "system_map",
+    "purpose": "Synchronize live code AST symbols with developer docs, enforce Diataxis and OpenAPI/MDX link integrity, and generate validated Python Diagrams-as-Code topologies.",
+    "epistemic_stance": "AST-grounded documentation truth: every documented symbol, CLI flag, and link must match verified source AST and disk targets."
+  },
+  "capabilities": [
+    "ast_doc_sync",
+    "diataxis_lint",
+    "openapi_validation",
+    "diagram_topology_check",
+    "doc_link_audit"
+  ],
+  "task_loop": {
+    "stages": [
+      {
+        "stage_num": 1,
+        "name": "Extract AST Symbols",
+        "objective": "Parse live Python module AST symbols and signatures",
+        "primary_artifact": "symbol_index",
+        "consumes": [
+          "json/any"
+        ],
+        "completion_gate": "AST symbols extracted cleanly"
+      },
+      {
+        "stage_num": 2,
+        "name": "Lint Structure",
+        "objective": "Classify docs by Diataxis quadrant and validate OpenAPI specs",
+        "primary_artifact": "lint_report",
+        "consumes": [
+          "symbol_index"
+        ],
+        "completion_gate": "Structural and link invariants verified"
+      },
+      {
+        "stage_num": 3,
+        "name": "Validate Diagrams",
+        "objective": "Check diagram specs for connected components and valid syntax",
+        "primary_artifact": "diagram_verdict",
+        "consumes": [
+          "lint_report"
+        ],
+        "completion_gate": "Diagrams pass structural verification"
+      },
+      {
+        "stage_num": 4,
+        "name": "Export Documentation KG",
+        "objective": "Emit pipeline_report/1 and kg_triples/1",
+        "primary_artifact": "kg_triples/1",
+        "consumes": [
+          "diagram_verdict"
+        ],
+        "completion_gate": "Symbol-to-doc edges exported"
+      }
+    ]
+  },
+  "snap_protocol": {
+    "requires": [
+      "json/any"
+    ],
+    "provides": [
+      "pipeline_report/1",
+      "bundle/2",
+      "kg_triples/1"
+    ],
+    "default_entrypoint": {
+      "args": [
+        "run-pipeline",
+        "fixtures/doc_manifest.json",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "bundle": {
+          "path": "bundle",
+          "port": "bundle/2"
+        },
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    "snap_rules": [
+      {
+        "target_harness": "harness-knowledge-graph",
+        "port": "kg_triples/1",
+        "relation": "FEEDS",
+        "condition": "Fuse harness-docs-architect triples into cross-domain Knowledge Graph",
+        "producer_cmd": "kg-export",
+        "consumer_cmd": "fuse"
+      },
+      {
+        "target_harness": "harness-ontology-spider",
+        "port": "kg_triples/1",
+        "relation": "COMPLEMENTS",
+        "condition": "Audit harness-docs-architect triples with SHACL-AF / PROV-O ontology policies",
+        "producer_cmd": "kg-export",
+        "consumer_cmd": "query-dialog"
+      }
+    ]
+  },
+  "refuse_and_delegate": [
+    {
+      "capability": "token_budget_pruning",
+      "keywords": [
+        "trimming",
+        "bloat",
+        "compression",
+        "rule 11",
+        "tokens"
+      ],
+      "target_harness": "harness-context-economizer",
+      "reason": "AGENTS.md prompt token trimming belongs to harness-context-economizer."
+    },
+    {
+      "capability": "monolith_split_planning",
+      "keywords": [
+        "refactoring",
+        "monolith",
+        "coupling",
+        "characterization"
+      ],
+      "target_harness": "harness-arch-modernizer",
+      "reason": "Monolith code refactoring and characterization test extraction belong to harness-arch-modernizer."
+    }
+  ],
+  "invariants": [
+    {
+      "name": "Zero Fabricated Symbols",
+      "rule": "Only document symbols verified in live AST or tool output.",
+      "is_blocking": true
+    },
+    {
+      "name": "Portable Relative Links",
+      "rule": "Never emit absolute machine paths inside repository documentation.",
+      "is_blocking": true
+    }
+  ]
+}

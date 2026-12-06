@@ -2,32 +2,69 @@
 
 from __future__ import annotations
 
+from .benchmark import BENCHMARK_SCHEMA, evaluate_scenario_pack, render_benchmark_html
+from .cards import CARD_SCHEMA, verify_card_parity, write_all_cards
 from .catalog import build_catalog, route_task
 from .dag_runner import RECEIPT_SCHEMA, RECIPE_SCHEMA, StepExecutor, inspect_receipt, run_recipe, validate_recipe
+from .decision_engine import DECISION_SCHEMA, DecisionConfig, compare_strategies_on_query, decide_landscape, synthesize_recipe
 from .io_guard import Budgets, ComposeFailure, assert_confined_path, bounded_read_json, canonical_json, configure_utf8_streams, emit_json, guarded, sha256_hex
+from .landscape_kg import LANDSCAPE_GRAPH_SCHEMA, compile_landscape_graph, render_landscape_cypher, render_landscape_dialog, write_landscape_artifacts
+from .microkernel import MICROKERNEL_SCHEMA, ActionGateResult, GateViolation, HarnessExecutionGuidance, build_execution_guidance, evaluate_action_gate, load_all_microkernels, load_microkernel, validate_microkernel
 from .ports import VALID_PORTS, extract_port_payload, ports_compatible, verify_artifact_schema, verify_envelope_checksum
+from .snap_memory import SNAP_MEMORY_SCHEMA, ebbinghaus_retention, load_snap_memory, record_episode, score_chain_memory, seed_default_snap_memory
 
 __all__ = [
+    "ActionGateResult",
+    "BENCHMARK_SCHEMA",
     "Budgets",
+    "CARD_SCHEMA",
     "ComposeFailure",
+    "DECISION_SCHEMA",
+    "DecisionConfig",
+    "GateViolation",
+    "HarnessExecutionGuidance",
+    "LANDSCAPE_GRAPH_SCHEMA",
+    "MICROKERNEL_SCHEMA",
     "RECEIPT_SCHEMA",
     "RECIPE_SCHEMA",
+    "SNAP_MEMORY_SCHEMA",
     "StepExecutor",
     "VALID_PORTS",
     "assert_confined_path",
     "bounded_read_json",
     "build_catalog",
+    "build_execution_guidance",
     "canonical_json",
+    "compare_strategies_on_query",
+    "compile_landscape_graph",
     "configure_utf8_streams",
+    "decide_landscape",
+    "ebbinghaus_retention",
     "emit_json",
+    "evaluate_action_gate",
+    "evaluate_scenario_pack",
     "extract_port_payload",
     "guarded",
     "inspect_receipt",
+    "load_all_microkernels",
+    "load_microkernel",
+    "load_snap_memory",
     "ports_compatible",
+    "record_episode",
+    "render_benchmark_html",
+    "render_landscape_cypher",
+    "render_landscape_dialog",
     "route_task",
     "run_recipe",
+    "score_chain_memory",
+    "seed_default_snap_memory",
     "sha256_hex",
+    "synthesize_recipe",
+    "validate_microkernel",
     "validate_recipe",
     "verify_artifact_schema",
+    "verify_card_parity",
     "verify_envelope_checksum",
+    "write_all_cards",
+    "write_landscape_artifacts",
 ]

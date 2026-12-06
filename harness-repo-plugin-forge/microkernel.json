@@ -1,0 +1,146 @@
+{
+  "schema": "harness_microkernel/1",
+  "harness": "harness-repo-plugin-forge",
+  "version": "1.0.0",
+  "charter": {
+    "domain": "plugin_engineering",
+    "icm_form": "pipeline",
+    "purpose": "Introspect external GitHub repositories via 4-axis architectural audits and commit trajectories, and scaffold/validate sandboxed HarnessPlugin packages with zero-fork config bounds.",
+    "epistemic_stance": "4-axis architectural hygiene: evaluate modularity, isolation, test surface, and dependency footprint before wrapping any external repo."
+  },
+  "capabilities": [
+    "four_axis_repo_audit",
+    "plugin_scaffolding_validation",
+    "zero_fork_config_check",
+    "bridge_pruning"
+  ],
+  "task_loop": {
+    "stages": [
+      {
+        "stage_num": 1,
+        "name": "Audit Repository",
+        "objective": "Score external repo across 4 architectural axes",
+        "primary_artifact": "repo_audit",
+        "consumes": [
+          "json/any"
+        ],
+        "completion_gate": "All 4 axis scores computed deterministically"
+      },
+      {
+        "stage_num": 2,
+        "name": "Validate Plugin Spec",
+        "objective": "Check HarnessPlugin provides/requires and sandbox bounds",
+        "primary_artifact": "plugin_verdict",
+        "consumes": [
+          "repo_audit"
+        ],
+        "completion_gate": "Zero-fork configuration constraints satisfied"
+      },
+      {
+        "stage_num": 3,
+        "name": "Prune Bridge Surface",
+        "objective": "Trim extraneous bridge adapters while keeping contract parity",
+        "primary_artifact": "pruned_spec",
+        "consumes": [
+          "plugin_verdict"
+        ],
+        "completion_gate": "Minimal plugin surface validated"
+      },
+      {
+        "stage_num": 4,
+        "name": "Export Lineage",
+        "objective": "Emit pipeline_report/1 and kg_triples/1",
+        "primary_artifact": "kg_triples/1",
+        "consumes": [
+          "pruned_spec"
+        ],
+        "completion_gate": "Plugin architecture triples sealed"
+      }
+    ]
+  },
+  "snap_protocol": {
+    "requires": [
+      "json/any"
+    ],
+    "provides": [
+      "pipeline_report/1",
+      "bundle/2",
+      "kg_triples/1"
+    ],
+    "default_entrypoint": {
+      "args": [
+        "run-pipeline",
+        "fixtures/rpf_manifest.json",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "bundle": {
+          "path": "bundle",
+          "port": "bundle/2"
+        },
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    "snap_rules": [
+      {
+        "target_harness": "harness-knowledge-graph",
+        "port": "kg_triples/1",
+        "relation": "FEEDS",
+        "condition": "Fuse harness-repo-plugin-forge triples into cross-domain Knowledge Graph",
+        "producer_cmd": "kg-export",
+        "consumer_cmd": "fuse"
+      },
+      {
+        "target_harness": "harness-ontology-spider",
+        "port": "kg_triples/1",
+        "relation": "COMPLEMENTS",
+        "condition": "Audit harness-repo-plugin-forge triples with SHACL-AF / PROV-O ontology policies",
+        "producer_cmd": "kg-export",
+        "consumer_cmd": "query-dialog"
+      }
+    ]
+  },
+  "refuse_and_delegate": [
+    {
+      "capability": "temp_sandbox_salvage",
+      "keywords": [
+        "temp",
+        "sandbox",
+        "ide",
+        "trajectory",
+        "brain"
+      ],
+      "target_harness": "harness-mind-artifact-miner",
+      "reason": "IDE brain and temp sandbox mining belong to harness-mind-artifact-miner or harness-repo-distiller."
+    },
+    {
+      "capability": "book_chapter_distillation",
+      "keywords": [
+        "book",
+        "paper",
+        "lecture",
+        "video",
+        "vtt"
+      ],
+      "target_harness": "harness-literature-media-forge",
+      "reason": "Book, paper, and multimedia distillation belong to harness-literature-media-forge."
+    }
+  ],
+  "invariants": [
+    {
+      "name": "Zero-Fork Discipline",
+      "rule": "Bridges wrap external code cleanly via adapters without unmaintainable forks.",
+      "is_blocking": true
+    },
+    {
+      "name": "Subprocess Boundary",
+      "rule": "External repo code stays isolated behind typed contracts.",
+      "is_blocking": true
+    }
+  ]
+}

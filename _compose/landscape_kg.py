@@ -1,0 +1,409 @@
+"""Ontological Knowledge Graph compiler for the 22-harness landscape (pure stdlib).
+
+Produces:
+- ``cards/landscape_graph.json`` (compatible with ``kg_triples/1`` and ``decision_engine.py``)
+- ``cards/landscape.dialog`` (clean ``.dialog`` facts for ``harness-ontology-spider``)
+- ``cards/landscape_graph.cypher`` (idempotent Neo4j Cypher mirroring ``Brain Harness/.harness/graph/``)
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+from .cards import extract_cli_commands
+from .catalog import build_catalog
+from .io_guard import canonical_json, sha256_hex
+from .microkernel import load_all_microkernels
+
+LANDSCAPE_GRAPH_SCHEMA = "compose_core.landscape_graph/1"
+
+# Capability taxonomy: child_capability -> (parent_concept, aliases)
+CAPABILITY_ONTOLOGY: dict[str, tuple[str, tuple[str, ...]]] = {
+    # Security / RE / Cloud / OSINT cluster
+    "virustotal_enrichment": ("threat_intel", ("vt", "virustotal", "malware hash", "indicator reputation", "vtai")),
+    "ioc_enrichment_planning": ("threat_intel", ("ioc", "threat intel", "indicator enrichment", "hash lookup")),
+    "rdap_dns_ct_recon": ("osint_investigation", ("rdap", "whois", "dns", "doh", "crt.sh", "certificate transparency")),
+    "media_exif_metadata": ("osint_investigation", ("exif", "gps", "jpeg", "png", "pdf metadata")),
+    "case_custody_management": ("osint_investigation", ("case management", "case custody", "investigation ledger", "case-create")),
+    "cloud_storage_linking": ("osint_investigation", ("gdrive", "google drive", "dropbox", "onedrive", "s3", "gcs", "cloud folder")),
+    "osint_triage": ("osint_investigation", ("osint", "open source intelligence", "passive recon")),
+    "ach_hypothesis_matrix": ("epistemic_analysis", ("ach", "competing hypotheses")),
+    "isnad_lineage_export": ("epistemic_analysis", ("isnad", "claim lineage")),
+    "geojson_export": ("spatial_intelligence", ("geojson", "coordinates", "gps export")),
+    "binary_disassembly": ("reverse_engineering", ("disassembly", "disassemble", "reverse engineer", "firmware", "kernel driver")),
+    "elf_pe_wasm_triage": ("reverse_engineering", ("elf", "pe", "apk", "wasm", "executable binary")),
+    "entropy_and_strings": ("reverse_engineering", ("binary entropy", "ascii strings", "utf-16")),
+    "yara_scan": ("reverse_engineering", ("yara", "malware signature")),
+    "rol_reconstruction_proofs": ("reverse_engineering", ("reconstruction obligation", "rol", "canonical evidence")),
+    "sarif_export": ("security_interchange", ("sarif export", "export sarif", "sarif/2.1.0")),
+    "sarif_ingestion": ("security_forensics", ("ingest sarif", "sarif", "sarif correlation", "sarif aggregation")),
+    "commit_diff_sast": ("security_forensics", ("commit diff", "sast", "patch security", "mantis")),
+    "ast_taint_scan": ("security_forensics", ("taint", "ast vulnerability", "code injection")),
+    "passive_network_diagnostics": ("security_forensics", ("network snapshot", "net diagnose")),
+    "subnet_analysis": ("security_forensics", ("subnet", "cidr")),
+    "redteam_eval": ("security_forensics", ("redteam", "adversarial eval")),
+    "k8s_manifest_audit": ("infrastructure_security", ("kubernetes", "k8s", "manifest", "pod")),
+    "k8s_rbac_audit": ("infrastructure_security", ("rbac", "clusterrole", "least privilege")),
+    "live_drift_diff": ("infrastructure_security", ("desired vs live", "cluster drift")),
+    "prometheus_slo_check": ("infrastructure_security", ("prometheus", "slo", "metrics")),
+    "geojson_validation": ("spatial_intelligence", ("audit geojson", "featurecollection")),
+    "crs_projection_audit": ("spatial_intelligence", ("crs", "epsg", "mercator", "projection", "reprojection")),
+    "gis_engine_routing": ("spatial_intelligence", ("gis engine", "spatial routing", "14 gis")),
+    "hazard_simulation": ("spatial_intelligence", ("hazard", "flood", "heatmap", "spatial grid")),
+    "telemetry_spatial_resolution": ("spatial_intelligence", ("ads-b", "ais", "telemetry", "track", "haversine")),
+    # Knowledge / Ontology / Memory / Literature cluster
+    "kg_triple_fusion": ("knowledge_engineering", ("knowledge graph", "fuse triples", "knowledge graph fusion", "graph merge", "property triples", "fusion")),
+    "gruber_ontology_validation": ("knowledge_engineering", ("gruber", "ontology design", "conceptual model")),
+    "cypher_linting": ("knowledge_engineering", ("neo4j", "cypher", "unwind", "property graph")),
+    "sql_cte_verification": ("knowledge_engineering", ("sql cte", "recursive cte", "hierarchy query")),
+    "property_graph_ingestion": ("knowledge_engineering", ("graph etl", "ingest triples")),
+    "formal_dialog_closure": ("ontology_reasoning", ("dialog", "prolog", "transitive closure", "closed-world")),
+    "shacl_policy_filtering": ("ontology_reasoning", ("shacl", "shacl-af", "policy filter")),
+    "laya_entropy_ranking": ("ontology_reasoning", ("laya", "attribute entropy")),
+    "provo_explainability": ("ontology_reasoning", ("prov-o", "explainability", "audit trail")),
+    "bitemporal_as_of_query": ("ontology_reasoning", ("as_of", "bitemporal query", "temporal closure")),
+    "cycle_safe_subclass_check": ("ontology_reasoning", ("subclassof", "cycle check", "dag closure")),
+    "ebbinghaus_memory_decay": ("memory_governance", ("ebbinghaus", "decay", "forgetting curve", "retention", "temporal memory")),
+    "bitemporal_normalization": ("memory_governance", ("graphiti", "zep", "valid_at", "bitemporal", "temporal")),
+    "minhash_lsh_dedup": ("memory_governance", ("minhash", "lsh", "entity dedup", "fuzzy dedup")),
+    "rrf_mmr_reranking": ("memory_governance", ("rrf", "mmr", "reciprocal rank")),
+    "okf_bm25_scoping": ("memory_governance", ("okf", "bm25", "working memory")),
+    "epistemic_promotion": ("memory_governance", ("promotion gate", "8-state lifecycle")),
+    "brain_artifact_mining": ("memory_governance", ("brain artifacts", "foreign brain")),
+    "temp_sandbox_salvage": ("memory_governance", ("temp salvage", "pytest sandbox", "ephemeral artifacts")),
+    "timeline_reconstruction": ("memory_governance", ("timeline", "execution trace")),
+    "questio_dialectical_gate": ("epistemic_analysis", ("questio", "aquinas", "objections")),
+    "verbatim_quote_verification": ("knowledge_distillation", ("verbatim quotes", "quote check", "repo distiller")),
+    "trajectory_harvesting": ("knowledge_distillation", ("conversation trajectory", "harvest trajectory")),
+    "knowledge_item_staging": ("knowledge_distillation", ("knowledge item", "stage ki", "dual-file ki")),
+    "isnad_source_anchoring": ("epistemic_analysis", ("source anchor", "isnad chain")),
+    "book_chapter_distillation": ("knowledge_distillation", ("book", "textbook", "chapter", "non-fiction", "paper")),
+    "vtt_transcript_mining": ("knowledge_distillation", ("vtt", "lecture", "video transcript", "captions")),
+    "dual_lens_analysis": ("knowledge_distillation", ("dual lens", "textual vs conceptual")),
+    "tfidf_concept_linking": ("knowledge_distillation", ("tf-idf", "concept links")),
+    "isnad_vault_verification": ("knowledge_distillation", ("vault verification", "book citation")),
+    # Architecture / Kernel / Context / Agents / Data / Docs
+    "ast_hotspot_scan": ("architecture_analysis", ("hotspot", "god object", "fanout", "large module")),
+    "dependency_dag_mapping": ("architecture_analysis", ("dependency dag", "import cycle", "coupling")),
+    "monolith_split_planning": ("architecture_analysis", ("split plan", "strangler", "refactor monolith")),
+    "deep_module_seams": ("architecture_analysis", ("deep module", "ousterhout", "seam")),
+    "blast_radius_analysis": ("architecture_analysis", ("blast radius", "impact analysis")),
+    "ast_doc_sync": ("documentation_engineering", ("ast doc sync", "symbol drift", "code documentation")),
+    "diataxis_lint": ("documentation_engineering", ("diataxis", "tutorial", "explanation", "reference")),
+    "openapi_validation": ("documentation_engineering", ("openapi", "mdx", "api spec")),
+    "diagram_topology_check": ("documentation_engineering", ("diagram", "mermaid", "architecture diagram")),
+    "doc_link_audit": ("documentation_engineering", ("broken link", "markdown links")),
+    "prompt_budget_audit": ("context_engineering", ("agents.md bloat", "rule 11", "line budget", "prompt budget")),
+    "token_compression": ("context_engineering", ("compress log", "token compression", "reduce tokens")),
+    "bloat_detection": ("context_engineering", ("context bloat", "context rot")),
+    "link_collision_scan": ("context_engineering", ("rule collision", "contradictory instruction")),
+    "smartcrusher_pruning": ("context_engineering", ("smartcrusher", "headroom", "middle-out")),
+    "data_contract_validation": ("data_engineering", ("data contract", "schema validation", "column contract")),
+    "tabular_profiling": ("data_engineering", ("csv", "tsv", "profile dataset", "golden record")),
+    "medallion_pipeline": ("data_engineering", ("medallion", "bronze", "silver", "gold", "lakehouse")),
+    "sql_dag_verification": ("data_engineering", ("garf", "sql dag", "lineage query")),
+    "pii_column_detection": ("data_engineering", ("pii", "personal data column", "privacy audit")),
+    "servicekey_dag_audit": ("kernel_engineering", ("servicekey", "ioc", "provides", "requires")),
+    "ast_mirror_parity": ("kernel_engineering", ("mirror parity", "doc mirror")),
+    "dataclass_rule12_audit": ("kernel_engineering", ("rule 12", "slotted", "frozen dataclass")),
+    "shift_left_security_scan": ("kernel_engineering", ("shift-left", "pre-commit security", "driver facet")),
+    "plugin_contract_verification": ("kernel_engineering", ("harnessplugin", "plugin contract")),
+    "four_axis_repo_audit": ("plugin_engineering", ("4-axis", "four-axis", "external repo audit")),
+    "plugin_scaffolding_validation": ("plugin_engineering", ("plugin forge", "scaffold plugin", "manifest check")),
+    "zero_fork_config_check": ("plugin_engineering", ("zero-fork", "zero fork", "bridge wrapper")),
+    "bridge_pruning": ("plugin_engineering", ("prune bridge", "adapter trim")),
+    "reliability_calibration": ("agent_reliability", ("reliability", "calibration", "t0-t4")),
+    "uncertainty_auditing": ("agent_reliability", ("uncertainty", "entropy bound", "logprobs")),
+    "paired_ttest_eval": ("agent_reliability", ("paired t-test", "statistical significance", "p-value")),
+    "ece_brier_scoring": ("agent_reliability", ("ece", "brier score", "confidence error")),
+    "agent_release_gates": ("agent_reliability", ("release gate", "five levels")),
+    "session_tree_audit": ("agent_runtime", ("session tree", "jsonl session", "pi harness")),
+    "permission_tier_check": ("agent_runtime", ("4-tier permission", "tool permission", "shim")),
+    "symlink_sandbox_guard": ("agent_runtime", ("symlink escape", "workspace jail", "path confinement")),
+    "antagonistic_review_gate": ("agent_runtime", ("elephant-goldfish", "antagonistic review")),
+    "shim_command_precedence": ("agent_runtime", ("command precedence", "deterministic routing")),
+    "compass_evolution": ("agent_evolution", ("harnesscompass", "r3", "evolutionary loop")),
+    "five_part_diagnostics": ("agent_evolution", ("5-part diagnostic", "harness diagnostic")),
+    "endogenous_reflection": ("agent_evolution", ("reflection", "trajectory diagnosis")),
+    "pareto_candidate_scoring": ("agent_evolution", ("pareto", "multi-objective tradeoff")),
+    "wilson_skill_assurance": ("meta_skills", ("wilson", "pass^k", "binomial interval", "skill assurance")),
+    "skill_md_linting": ("meta_skills", ("skill.md", "skill lint")),
+    "card_md_validation": ("meta_skills", ("card.md", "rule 37")),
+    "skill_scaffolding_dryrun": ("meta_skills", ("scaffold skill", "new skill")),
+    "uplift_evaluation": ("meta_skills", ("skill uplift", "eval assurance")),
+    "worktree_swarm_consensus": ("swarm_orchestration", ("worktree swarm", "orca", "multi-agent swarm")),
+    "serial_turn_scheduling": ("swarm_orchestration", ("serial queue", "turn schedule", "multi-bot")),
+    "borda_payoff_voting": ("swarm_orchestration", ("borda", "consensus voting", "payoff matrix")),
+    "ann_textual_backprop": ("swarm_orchestration", ("textual backprop", "ann backprop")),
+    "byzantine_fault_tolerance": ("swarm_orchestration", ("byzantine", "fault tolerance", "consensus")),
+}
+
+PARENT_DOMAINS: dict[str, tuple[str, ...]] = {
+    "threat_intel": ("security_investigation", ("threat intelligence", "malware analysis", "ioc enrichment")),
+    "osint_investigation": ("security_investigation", ("public records", "digital investigation", "attribution")),
+    "reverse_engineering": ("security_investigation", ("static binary analysis", "malware reverse engineering")),
+    "security_forensics": ("security_investigation", ("application security", "vulnerability triage", "forensics")),
+    "infrastructure_security": ("security_investigation", ("cloud security", "cluster security", "container posture")),
+    "security_interchange": ("security_investigation", ("security reporting", "standardized findings")),
+    "spatial_intelligence": ("geospatial_reasoning", ("geospatial", "location analytics", "mapping")),
+    "knowledge_engineering": ("knowledge_reasoning", ("graph database", "semantic fusion", "ontology engineering")),
+    "ontology_reasoning": ("knowledge_reasoning", ("formal logic", "symbolic reasoning", "policy governance")),
+    "epistemic_analysis": ("knowledge_reasoning", ("evidence evaluation", "lineage", "hypothesis testing")),
+    "memory_governance": ("knowledge_reasoning", ("agent memory", "temporal retrieval", "experience store")),
+    "knowledge_distillation": ("knowledge_reasoning", ("corpus extraction", "knowledge synthesis")),
+    "architecture_analysis": ("software_engineering", ("software architecture", "modularity", "code structure")),
+    "documentation_engineering": ("software_engineering", ("developer docs", "technical documentation")),
+    "context_engineering": ("software_engineering", ("token optimization", "prompt efficiency")),
+    "data_engineering": ("software_engineering", ("analytics engineering", "lakehouse etl", "tabular analytics")),
+    "kernel_engineering": ("software_engineering", ("microkernel", "ioc", "plugin contracts")),
+    "plugin_engineering": ("software_engineering", ("plugin authoring", "repository bridging")),
+    "agent_reliability": ("agent_governance", ("evaluation", "benchmarking", "reliability")),
+    "agent_runtime": ("agent_governance", ("runtime sandbox", "guardrails", "execution governance")),
+    "agent_evolution": ("agent_governance", ("self-improvement", "harness optimization")),
+    "meta_skills": ("agent_governance", ("skill engineering", "skill quality")),
+    "swarm_orchestration": ("agent_governance", ("multi-agent coordination", "swarm consensus")),
+}
+
+
+def _dialog_atom(text: str) -> str:
+    return text.lower().replace("-", "_").replace("/", "_").replace(":", "_").replace(".", "_")
+
+
+def compile_landscape_graph(workspace_root: str | Path) -> dict[str, Any]:
+    """Compile all microkernels, port contracts, taxonomy, and recipes into a typed graph."""
+    root = Path(workspace_root).resolve()
+    catalog = build_catalog(root)
+    microkernels = load_all_microkernels(root)
+    cat_by_name = {h["harness"]: h for h in catalog["harnesses"]}
+
+    triples: list[dict[str, Any]] = []
+    cap_nodes: dict[str, dict[str, Any]] = {}
+    harness_nodes: dict[str, dict[str, Any]] = {}
+    snap_edges: list[dict[str, Any]] = []
+    delegations: list[dict[str, Any]] = []
+    out_of_scope: list[dict[str, Any]] = []
+    taxonomy_edges: list[dict[str, str]] = []
+
+    # 1. Populate ontology taxonomy nodes & SUB_CAPABILITY_OF edges
+    for parent, (grandparent, aliases) in sorted(PARENT_DOMAINS.items()):
+        cap_nodes[parent] = {"id": parent, "parent": grandparent, "aliases": list(aliases)}
+        taxonomy_edges.append({"child": parent, "parent": grandparent})
+        triples.append({
+            "subject": f"cap:{parent}",
+            "predicate": "SUB_CAPABILITY_OF",
+            "object": f"cap:{grandparent}",
+            "provenance": "comp:capability_ontology",
+            "inferred": False,
+        })
+        if grandparent not in cap_nodes:
+            cap_nodes[grandparent] = {"id": grandparent, "parent": None, "aliases": [grandparent.replace("_", " ")]}
+
+    for cap_id, (parent, aliases) in sorted(CAPABILITY_ONTOLOGY.items()):
+        cap_nodes[cap_id] = {"id": cap_id, "parent": parent, "aliases": list(aliases)}
+        taxonomy_edges.append({"child": cap_id, "parent": parent})
+        triples.append({
+            "subject": f"cap:{cap_id}",
+            "predicate": "SUB_CAPABILITY_OF",
+            "object": f"cap:{parent}",
+            "provenance": "comp:capability_ontology",
+            "inferred": False,
+        })
+
+    # 2. Populate harnesses, capabilities, ports, CLI tools, snap edges & inhibitory boundaries
+    for hname in sorted(microkernels):
+        mk = microkernels[hname]
+        c_entry = cat_by_name[hname]
+        prov = f"comp:microkernel:{hname}"
+        cli_cmds = extract_cli_commands(root / hname / c_entry["cli"])
+
+        harness_nodes[hname] = {
+            "harness": hname,
+            "domain": mk["charter"]["domain"],
+            "icm_form": mk["charter"]["icm_form"],
+            "purpose": mk["charter"]["purpose"],
+            "epistemic_stance": mk["charter"]["epistemic_stance"],
+            "capabilities": list(mk["capabilities"]),
+            "requires_ports": list(mk["snap_protocol"]["requires"]),
+            "provides_ports": list(mk["snap_protocol"]["provides"]),
+            "default_entrypoint": mk["snap_protocol"]["default_entrypoint"],
+            "cli": c_entry["cli"],
+            "cli_commands": [c["command"] for c in cli_cmds],
+            "domain_tags": list(c_entry.get("domain_tags") or []),
+            "invariants": list(mk["invariants"]),
+            "stages": list(mk["task_loop"]["stages"]),
+        }
+
+        triples.append({"subject": hname, "predicate": "BELONGS_TO", "object": f"domain:{mk['charter']['domain']}", "provenance": prov, "inferred": False})
+        for cap in mk["capabilities"]:
+            if cap not in cap_nodes:
+                cap_nodes[cap] = {"id": cap, "parent": mk["charter"]["domain"], "aliases": [cap.replace("_", " ")]}
+            triples.append({"subject": hname, "predicate": "ACTIVATES", "object": f"cap:{cap}", "provenance": prov, "inferred": False})
+        for rp in mk["snap_protocol"]["requires"]:
+            triples.append({"subject": hname, "predicate": "REQUIRES", "object": f"port:{rp}", "provenance": prov, "inferred": False})
+        for pp in mk["snap_protocol"]["provides"]:
+            triples.append({"subject": hname, "predicate": "COMPLEMENTS", "object": f"port:{pp}", "provenance": prov, "inferred": False})
+        for inv in mk["invariants"]:
+            triples.append({"subject": hname, "predicate": "MANDATES", "object": f"inv:{inv['name']}", "provenance": prov, "inferred": False})
+
+        # Outgoing snap rules + catalog port edges
+        seen_snap_keys: set[tuple[str, str, str]] = set()
+        for rule in mk["snap_protocol"].get("snap_rules") or []:
+            tgt = str(rule["target_harness"])
+            port = str(rule["port"])
+            rel = str(rule.get("relation") or "FEEDS")
+            key = (hname, tgt, port)
+            seen_snap_keys.add(key)
+            edge_obj = {
+                "from": hname,
+                "to": tgt,
+                "port": port,
+                "relation": rel,
+                "producer_cmd": str(rule.get("producer_cmd") or "kg-export"),
+                "consumer_cmd": str(rule.get("consumer_cmd") or "fuse"),
+                "condition": str(rule.get("condition") or ""),
+            }
+            snap_edges.append(edge_obj)
+            triples.append({"subject": hname, "predicate": rel, "object": tgt, "provenance": prov, "inferred": False, "metadata": {"port": port}})
+
+        for conn in catalog["connections"]:
+            if conn["from"] == hname:
+                key = (hname, conn["to"], conn["port"])
+                if key not in seen_snap_keys:
+                    seen_snap_keys.add(key)
+                    edge_obj = {
+                        "from": hname,
+                        "to": conn["to"],
+                        "port": conn["port"],
+                        "relation": "FEEDS",
+                        "producer_cmd": "kg-export" if conn["port"] == "kg_triples/1" else "run-pipeline",
+                        "consumer_cmd": "fuse" if conn["to"] == "harness-knowledge-graph" else ("query-dialog" if conn["to"] == "harness-ontology-spider" else "run-pipeline"),
+                        "condition": f"Typed catalog edge over {conn['port']}",
+                    }
+                    snap_edges.append(edge_obj)
+                    triples.append({"subject": hname, "predicate": "FEEDS", "object": conn["to"], "provenance": "comp:catalog", "inferred": False, "metadata": {"port": conn["port"]}})
+
+        # Inhibitory boundaries & redirections
+        for bd in mk["refuse_and_delegate"]:
+            cap = str(bd["capability"])
+            tgt = bd.get("target_harness")
+            keywords = [str(k).lower() for k in (bd.get("keywords") or [])]
+            oos_rec = {"harness": hname, "capability": cap, "keywords": keywords, "target_harness": tgt, "reason": str(bd["reason"])}
+            out_of_scope.append(oos_rec)
+            triples.append({"subject": f"cap:{cap}", "predicate": "OUT_OF_SCOPE_FOR", "object": hname, "provenance": prov, "inferred": False})
+            if tgt:
+                delegations.append({"from": hname, "to": str(tgt), "for_capability": cap, "reason": str(bd["reason"])})
+                triples.append({"subject": hname, "predicate": "DELEGATES_TO", "object": str(tgt), "provenance": prov, "inferred": False, "metadata": {"capability": cap}})
+
+    # 3. Catalog checked-in recipes as verified multi-hop archetypes
+    recipes: list[dict[str, Any]] = []
+    recipes_dir = root / "recipes"
+    if recipes_dir.is_dir():
+        for rp in sorted(recipes_dir.glob("*.json")):
+            rdata = json.loads(rp.read_text(encoding="utf-8"))
+            recipes.append({
+                "recipe_id": rdata.get("recipe_id", rp.stem),
+                "path": f"recipes/{rp.name}",
+                "description": rdata.get("description", ""),
+                "harnesses": [s["harness"] for s in (rdata.get("steps") or []) if isinstance(s, dict) and s.get("harness")],
+            })
+
+    body = {
+        "schema": LANDSCAPE_GRAPH_SCHEMA,
+        "subject": "spawned-harnesses:landscape",
+        "harness_count": len(harness_nodes),
+        "capability_count": len(cap_nodes),
+        "snap_edge_count": len(snap_edges),
+        "delegation_count": len(delegations),
+        "triple_count": len(triples),
+        "harnesses": harness_nodes,
+        "capabilities": cap_nodes,
+        "taxonomy": taxonomy_edges,
+        "snap_edges": sorted(snap_edges, key=lambda e: (e["from"], e["to"], e["port"])),
+        "out_of_scope": out_of_scope,
+        "delegations": delegations,
+        "recipes": recipes,
+        "triples": triples,
+    }
+    return {**body, "landscape_sha256": sha256_hex(canonical_json(body))}
+
+
+def render_landscape_dialog(graph: dict[str, Any]) -> str:
+    """Render `.dialog` binary facts natively queryable by `harness-ontology-spider`."""
+    lines = [
+        "% Auto-generated Spawned-Harnesses Landscape Ontology (.dialog)",
+        "% Compatible with harness-ontology-spider dialog_reasoner.py",
+        "",
+    ]
+    for hname, h in sorted(graph["harnesses"].items()):
+        ha = _dialog_atom(hname)
+        lines.append(f"belongs_to({ha}, {_dialog_atom(h['domain'])}).")
+        for cap in h["capabilities"]:
+            lines.append(f"activates({ha}, {_dialog_atom(cap)}).")
+        for rp in h["requires_ports"]:
+            lines.append(f"requires_port({ha}, {_dialog_atom(rp)}).")
+        for pp in h["provides_ports"]:
+            lines.append(f"provides_port({ha}, {_dialog_atom(pp)}).")
+    lines.append("")
+    for edge in graph["taxonomy"]:
+        lines.append(f"sub_capability({_dialog_atom(edge['child'])}, {_dialog_atom(edge['parent'])}).")
+    lines.append("")
+    for edge in graph["snap_edges"]:
+        pred = edge["relation"].lower()
+        lines.append(f"{pred}({_dialog_atom(edge['from'])}, {_dialog_atom(edge['to'])}).")
+    lines.append("")
+    for bd in graph["out_of_scope"]:
+        lines.append(f"out_of_scope({_dialog_atom(bd['harness'])}, {_dialog_atom(bd['capability'])}).")
+        if bd.get("target_harness"):
+            lines.append(f"delegates_to({_dialog_atom(bd['harness'])}, {_dialog_atom(bd['target_harness'])}).")
+    lines.append("")
+    return "\n".join(lines)
+
+
+def render_landscape_cypher(graph: dict[str, Any]) -> str:
+    """Render idempotent Cypher statements mirroring Brain Harness .harness/graph/."""
+    lines = [
+        "// Spawned-Harnesses Landscape Knowledge Graph (Cypher)",
+        "",
+    ]
+    for hname, h in sorted(graph["harnesses"].items()):
+        lines.append(
+            f"MERGE (h:Harness {{name: {json.dumps(hname)}, domain: {json.dumps(h['domain'])}, icm_form: {json.dumps(h['icm_form'])}}});"
+        )
+    for edge in graph["taxonomy"]:
+        lines.append(
+            f"MERGE (c:Capability {{id: {json.dumps(edge['child'])}}}) "
+            f"MERGE (p:Capability {{id: {json.dumps(edge['parent'])}}}) "
+            "MERGE (c)-[:SUB_CAPABILITY_OF]->(p);"
+        )
+    for edge in graph["snap_edges"]:
+        lines.append(
+            f"MATCH (a:Harness {{name: {json.dumps(edge['from'])}}}), (b:Harness {{name: {json.dumps(edge['to'])}}}) "
+            f"MERGE (a)-[:{edge['relation']} {{port: {json.dumps(edge['port'])}}}]->(b);"
+        )
+    for bd in graph["out_of_scope"]:
+        lines.append(
+            f"MATCH (h:Harness {{name: {json.dumps(bd['harness'])}}}) "
+            f"MERGE (c:Capability {{id: {json.dumps(bd['capability'])}}}) "
+            "MERGE (c)-[:OUT_OF_SCOPE_FOR]->(h);"
+        )
+        if bd.get("target_harness"):
+            lines.append(
+                f"MATCH (a:Harness {{name: {json.dumps(bd['harness'])}}}), (b:Harness {{name: {json.dumps(bd['target_harness'])}}}) "
+                f"MERGE (a)-[:DELEGATES_TO {{capability: {json.dumps(bd['capability'])}}}]->(b);"
+            )
+    lines.append("")
+    return "\n".join(lines)
+
+
+def write_landscape_artifacts(workspace_root: str | Path) -> dict[str, Any]:
+    """Compile and persist landscape_graph.json, landscape.dialog, and landscape_graph.cypher."""
+    root = Path(workspace_root).resolve()
+    cards_dir = root / "cards"
+    cards_dir.mkdir(parents=True, exist_ok=True)
+    graph = compile_landscape_graph(root)
+    (cards_dir / "landscape_graph.json").write_text(json.dumps(graph, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    (cards_dir / "landscape.dialog").write_text(render_landscape_dialog(graph), encoding="utf-8")
+    (cards_dir / "landscape_graph.cypher").write_text(render_landscape_cypher(graph), encoding="utf-8")
+    return graph

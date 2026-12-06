@@ -8,8 +8,10 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 import sys
+import tempfile
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(_REPO_ROOT) not in sys.path:
@@ -17,9 +19,15 @@ if str(_REPO_ROOT) not in sys.path:
 
 import click
 
+from _compose.benchmark import DEFAULT_STRATEGIES, evaluate_scenario_pack, render_benchmark_html
+from _compose.cards import verify_card_parity, write_all_cards
 from _compose.catalog import build_catalog, route_task
 from _compose.dag_runner import inspect_receipt, run_recipe, validate_recipe
-from _compose.io_guard import Budgets, bounded_read_json, configure_utf8_streams, emit_json, guarded
+from _compose.decision_engine import DecisionConfig, compare_strategies_on_query, decide_landscape
+from _compose.io_guard import Budgets, ComposeFailure, bounded_read_json, configure_utf8_streams, emit_json, guarded
+from _compose.landscape_kg import write_landscape_artifacts
+from _compose.microkernel import load_all_microkernels, load_microkernel
+from _compose.snap_memory import record_episode, seed_default_snap_memory
 
 
 @click.group(help="Snap together spawned harnesses via typed artifact catalogs and DAG recipes.")
@@ -96,6 +104,177 @@ def cmd_inspect_receipt(receipt_file: Path) -> None:
     """Verify a compose_core.receipt/1 checksum."""
     receipt = bounded_read_json(receipt_file, Budgets().max_bytes, operation="inspect_receipt")
     emit_json(inspect_receipt(receipt, verify=True))
+
+
+@cli.command("microkernel-check")
+@click.option("--harness", "harness_name", default=None, help="Inspect one harness microkernel instead of all 22.")
+@guarded
+def cmd_microkernel_check(harness_name: str | None) -> None:
+    """Validate harness microkernel.json schemas, task loops, ports, and boundaries."""
+    if harness_name:
+        mk = load_microkernel(_REPO_ROOT / harness_name)
+        emit_json({"schema": "compose_core.microkernel_check/1", "count": 1, "harnesses": [mk]})
+        return
+    mks = load_all_microkernels(_REPO_ROOT)
+    emit_json({"schema": "compose_core.microkernel_check/1", "count": len(mks), "harnesses": sorted(mks.keys())})
+
+
+@cli.command("build-cards")
+@click.option("--verify", is_flag=True, default=False, help="Verify SHA-256 parity instead of regenerating.")
+@guarded
+def cmd_build_cards(verify: bool) -> None:
+    """Generate or verify Rule-37 CARD.md files and root cards/ mirrors."""
+    emit_json(verify_card_parity(_REPO_ROOT) if verify else write_all_cards(_REPO_ROOT))
+
+
+@cli.command("build-landscape")
+@click.option("--seed-memory", is_flag=True, default=False, help="Also (re)seed reproducible cards/snap_memory.json.")
+@guarded
+def cmd_build_landscape(seed_memory: bool) -> None:
+    """Compile cards/landscape_graph.json, landscape.dialog, and landscape_graph.cypher."""
+    graph = write_landscape_artifacts(_REPO_ROOT)
+    mem_count = None
+    if seed_memory:
+        mem = seed_default_snap_memory(_REPO_ROOT / "cards" / "snap_memory.json")
+        mem_count = mem["episode_count"]
+    emit_json({
+        "schema": "compose_core.landscape_build/1",
+        "harness_count": graph["harness_count"],
+        "capability_count": graph["capability_count"],
+        "snap_edge_count": graph["snap_edge_count"],
+        "triple_count": graph["triple_count"],
+        "landscape_sha256": graph["landscape_sha256"],
+        "seeded_episodes": mem_count,
+    })
+
+
+@cli.command("decide")
+@click.argument("query")
+@click.option("--strategy", type=click.Choice(list(DEFAULT_STRATEGIES)), default="onto_graph_memory", show_default=True)
+@click.option("--top", "top_k", type=int, default=4, show_default=True)
+@click.option("--emit-recipe", is_flag=True, default=False)
+@click.option("--disable-taxonomy", is_flag=True, default=False)
+@click.option("--disable-inhibitory", is_flag=True, default=False)
+@click.option("--disable-memory", is_flag=True, default=False)
+@click.option("--half-life", "half_life_days", type=float, default=14.0, show_default=True)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_decide(
+    query: str,
+    strategy: str,
+    top_k: int,
+    emit_recipe: bool,
+    disable_taxonomy: bool,
+    disable_inhibitory: bool,
+    disable_memory: bool,
+    half_life_days: float,
+    output: Path | None,
+) -> None:
+    """Decide harnesses and synthesize snap plans via ontological KG + Rule-55 + snap memory."""
+    cfg = DecisionConfig(
+        strategy=strategy,
+        top_k=top_k,
+        use_taxonomy=not disable_taxonomy,
+        use_inhibitory=not disable_inhibitory,
+        use_memory=not disable_memory,
+        half_life_days=half_life_days,
+        emit_recipe=emit_recipe,
+    )
+    emit_json(decide_landscape(_REPO_ROOT, query, config=cfg), output)
+
+
+@cli.command("experiment")
+@click.argument("query")
+@click.option("--top", "top_k", type=int, default=3, show_default=True)
+@click.option("--execute", is_flag=True, default=False, help="Run the synthesized onto_graph_memory recipe live via dag_runner.")
+@click.option("--run-dir", type=click.Path(file_okay=False, path_type=Path), default=None)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_experiment(query: str, top_k: int, execute: bool, run_dir: Path | None, output: Path | None) -> None:
+    """Side-by-side microscope comparing md_grep, md_bm25, onto_graph_decision, and onto_graph_memory on any prompt."""
+    res = compare_strategies_on_query(_REPO_ROOT, query, top_k=top_k, emit_recipe=True)
+    if execute:
+        best = res["full_results"]["onto_graph_memory"]
+        recipe = best.get("recipe")
+        if not recipe or not best.get("recipe_valid"):
+            raise ComposeFailure("selection", "No valid multi-harness recipe synthesized for live execution", operation="experiment")
+        rdir = run_dir or Path(tempfile.mkdtemp(prefix="compose_exp_"))
+        rpath = rdir / "synthesized_recipe.json"
+        rpath.parent.mkdir(parents=True, exist_ok=True)
+        rpath.write_text(json.dumps(recipe, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        receipt = run_recipe(rpath, workspace_root=_REPO_ROOT, run_dir=rdir / "run", budgets=Budgets())
+        res["execution_receipt"] = inspect_receipt(receipt, verify=True)
+    out = {
+        "schema": res["schema"],
+        "query": res["query"],
+        "comparison": res["comparison"],
+    }
+    if "execution_receipt" in res:
+        out["execution_receipt"] = res["execution_receipt"]
+    emit_json(out, output)
+
+
+@cli.command("record-episode")
+@click.option("--query", required=True)
+@click.option("--chain", required=True, help="Comma-separated harness names.")
+@click.option("--ports", default="", help="Comma-separated ports used.")
+@click.option("--tags", default="", help="Comma-separated tags.")
+@click.option("--outcome", type=click.Choice(["ok", "fail"]), default="ok", show_default=True)
+@click.option("--receipt", "receipt_id", default=None)
+@guarded
+def cmd_record_episode(query: str, chain: str, ports: str, tags: str, outcome: str, receipt_id: str | None) -> None:
+    """Record a snap execution episode into cards/snap_memory.json."""
+    hchain = [c.strip() for c in chain.split(",") if c.strip()]
+    p_used = [p.strip() for p in ports.split(",") if p.strip()]
+    t_list = [t.strip() for t in tags.split(",") if t.strip()]
+    doc = record_episode(
+        _REPO_ROOT / "cards" / "snap_memory.json",
+        query=query,
+        harness_chain=hchain,
+        ports_used=p_used,
+        tags=t_list,
+        outcome=outcome,
+        receipt_id=receipt_id,
+    )
+    emit_json({"schema": doc["schema"], "episode_count": doc["episode_count"], "latest_episode": doc["episodes"][-1]})
+
+
+@cli.command("benchmark-landscape")
+@click.option("--scenarios", type=click.Path(exists=True, dir_okay=False, path_type=Path), default=None)
+@click.option("--strategies", default=",".join(DEFAULT_STRATEGIES), show_default=True)
+@click.option("--disable-inhibitory", is_flag=True, default=False)
+@click.option("--disable-taxonomy", is_flag=True, default=False)
+@click.option("--disable-memory", is_flag=True, default=False)
+@click.option("--half-life", "half_life_days", type=float, default=14.0, show_default=True)
+@click.option("--html", "html_out", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_benchmark_landscape(
+    scenarios: Path | None,
+    strategies: str,
+    disable_inhibitory: bool,
+    disable_taxonomy: bool,
+    disable_memory: bool,
+    half_life_days: float,
+    html_out: Path | None,
+    output: Path | None,
+) -> None:
+    """Benchmark md_grep, md_bm25, onto_graph_decision, and onto_graph_memory with ablation toggles."""
+    strat_list = [s.strip() for s in strategies.split(",") if s.strip()]
+    report = evaluate_scenario_pack(
+        _REPO_ROOT,
+        scenarios_path=scenarios,
+        strategies=strat_list,
+        disable_inhibitory=disable_inhibitory,
+        disable_taxonomy=disable_taxonomy,
+        disable_memory=disable_memory,
+        half_life_days=half_life_days,
+    )
+    if html_out is not None:
+        html_out.parent.mkdir(parents=True, exist_ok=True)
+        html_out.write_text(render_benchmark_html(report), encoding="utf-8")
+    summary = {"schema": report["schema"], "scenario_count": report["scenario_count"], "ablations": report["ablations"], "scorecard": report["scorecard"]}
+    emit_json(report if output is not None else summary, output)
 
 
 if __name__ == "__main__":

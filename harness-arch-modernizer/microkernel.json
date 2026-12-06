@@ -1,0 +1,146 @@
+{
+  "schema": "harness_microkernel/1",
+  "harness": "harness-arch-modernizer",
+  "version": "1.0.0",
+  "charter": {
+    "domain": "architecture",
+    "icm_form": "system_map",
+    "purpose": "Map causal DAG seams, isolate legacy blast radii, and decompose monolithic modules behind characterization tests with bounded stage contracts.",
+    "epistemic_stance": "Seam-first structural refactoring: quantify coupling, cyclic dependencies, and characterization safety before splitting modules."
+  },
+  "capabilities": [
+    "ast_hotspot_scan",
+    "dependency_dag_mapping",
+    "monolith_split_planning",
+    "deep_module_seams",
+    "blast_radius_analysis"
+  ],
+  "task_loop": {
+    "stages": [
+      {
+        "stage_num": 1,
+        "name": "Scan Hotspots",
+        "objective": "Identify high-fanout and oversized modules via AST",
+        "primary_artifact": "hotspot_inventory",
+        "consumes": [
+          "json/any"
+        ],
+        "completion_gate": "Module metrics extracted purely passively"
+      },
+      {
+        "stage_num": 2,
+        "name": "Map Causal DAG",
+        "objective": "Construct module dependency DAG and detect cycles",
+        "primary_artifact": "module_dag",
+        "consumes": [
+          "hotspot_inventory"
+        ],
+        "completion_gate": "All dependency edges and cycles enumerated"
+      },
+      {
+        "stage_num": 3,
+        "name": "Plan Seam Split",
+        "objective": "Propose strangler seams and characterization boundaries",
+        "primary_artifact": "split_plan",
+        "consumes": [
+          "module_dag"
+        ],
+        "completion_gate": "Split preserves public interfaces"
+      },
+      {
+        "stage_num": 4,
+        "name": "Export Lineage",
+        "objective": "Emit pipeline_report/1 and kg_triples/1",
+        "primary_artifact": "kg_triples/1",
+        "consumes": [
+          "split_plan"
+        ],
+        "completion_gate": "Triples include structural provenance"
+      }
+    ]
+  },
+  "snap_protocol": {
+    "requires": [
+      "json/any"
+    ],
+    "provides": [
+      "pipeline_report/1",
+      "bundle/2",
+      "kg_triples/1"
+    ],
+    "default_entrypoint": {
+      "args": [
+        "run-pipeline",
+        "fixtures/arch_manifest.json",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "bundle": {
+          "path": "bundle",
+          "port": "bundle/2"
+        },
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    "snap_rules": [
+      {
+        "target_harness": "harness-knowledge-graph",
+        "port": "kg_triples/1",
+        "relation": "FEEDS",
+        "condition": "Fuse harness-arch-modernizer triples into cross-domain Knowledge Graph",
+        "producer_cmd": "kg-export",
+        "consumer_cmd": "fuse"
+      },
+      {
+        "target_harness": "harness-ontology-spider",
+        "port": "kg_triples/1",
+        "relation": "COMPLEMENTS",
+        "condition": "Audit harness-arch-modernizer triples with SHACL-AF / PROV-O ontology policies",
+        "producer_cmd": "kg-export",
+        "consumer_cmd": "query-dialog"
+      }
+    ]
+  },
+  "refuse_and_delegate": [
+    {
+      "capability": "binary_disassembly",
+      "keywords": [
+        "disassembly",
+        "elf",
+        "firmware",
+        "pcap",
+        "yara"
+      ],
+      "target_harness": "harness-reverse-engineering",
+      "reason": "Ad-hoc binary disassembly and firmware analysis belong to harness-reverse-engineering."
+    },
+    {
+      "capability": "network_forensics",
+      "keywords": [
+        "packet",
+        "sarif",
+        "taint",
+        "redteam"
+      ],
+      "target_harness": "harness-security-forensics",
+      "reason": "Network forensics and security vulnerability triage belong to harness-security-forensics."
+    }
+  ],
+  "invariants": [
+    {
+      "name": "Acyclic Seams",
+      "rule": "Proposed decomposition must strictly reduce coupling without introducing import cycles.",
+      "is_blocking": true
+    },
+    {
+      "name": "Passive Analysis",
+      "rule": "Scanning tools never execute untrusted target modules.",
+      "is_blocking": true
+    }
+  ]
+}

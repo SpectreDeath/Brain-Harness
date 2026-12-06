@@ -1,0 +1,144 @@
+{
+  "schema": "harness_microkernel/1",
+  "harness": "harness-ontology-spider",
+  "version": "1.0.0",
+  "charter": {
+    "domain": "ontology_reasoning",
+    "icm_form": "system_map",
+    "purpose": "Query, traverse, and audit Knowledge Vaults and domain ontologies using SWI-Prolog/Python .dialog logic, Laya attribute-entropy ranking, SHACL-AF policies, PROV-O explainability, and bi-temporal as_of checks.",
+    "epistemic_stance": "Closed-world formal logic (Rule 55): never invent synthetic edges; return explicit no_path when disconnected and verify acyclicity on subClassOf hierarchies."
+  },
+  "capabilities": [
+    "formal_dialog_closure",
+    "shacl_policy_filtering",
+    "laya_entropy_ranking",
+    "provo_explainability",
+    "bitemporal_as_of_query",
+    "cycle_safe_subclass_check"
+  ],
+  "task_loop": {
+    "stages": [
+      {
+        "stage_num": 1,
+        "name": "Parse Facts & Triples",
+        "objective": "Ingest kg_triples/1 or .dialog facts boundedly",
+        "primary_artifact": "fact_store",
+        "consumes": [
+          "kg_triples/1",
+          "json/any"
+        ],
+        "completion_gate": "All facts carry subject/predicate/object and provenance"
+      },
+      {
+        "stage_num": 2,
+        "name": "Check Acyclicity & SHACL",
+        "objective": "Verify subClassOf DAGs are cycle-free and apply SHACL-AF rules",
+        "primary_artifact": "validated_graph",
+        "consumes": [
+          "fact_store"
+        ],
+        "completion_gate": "SHACL policy violations flagged; zero unguarded cycles"
+      },
+      {
+        "stage_num": 3,
+        "name": "Execute Logical Closure",
+        "objective": "Run .dialog shortest-path, transitive, cardinality & as_of queries",
+        "primary_artifact": "reasoned_answer",
+        "consumes": [
+          "validated_graph"
+        ],
+        "completion_gate": "PROV-O trace explains every inferred or negated fact"
+      },
+      {
+        "stage_num": 4,
+        "name": "Emit Reasoned Envelope",
+        "objective": "Emit envelope/1 and verified kg_triples/1",
+        "primary_artifact": "kg_triples/1",
+        "consumes": [
+          "reasoned_answer"
+        ],
+        "completion_gate": "Envelope checksum and PROV-O trace verified"
+      }
+    ]
+  },
+  "snap_protocol": {
+    "requires": [
+      "kg_triples/1",
+      "json/any"
+    ],
+    "provides": [
+      "pipeline_report/1",
+      "envelope/1",
+      "bundle/2",
+      "kg_triples/1"
+    ],
+    "default_entrypoint": {
+      "args": [
+        "run-pipeline",
+        "fixtures/ont_manifest.json",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "bundle": {
+          "path": "bundle",
+          "port": "bundle/2"
+        },
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    "snap_rules": [
+      {
+        "target_harness": "harness-knowledge-graph",
+        "port": "kg_triples/1",
+        "relation": "FEEDS",
+        "condition": "Persist reasoned/validated closure triples back to fused KG",
+        "producer_cmd": "kg-export",
+        "consumer_cmd": "fuse"
+      }
+    ]
+  },
+  "refuse_and_delegate": [
+    {
+      "capability": "neo4j_cypher_etl",
+      "keywords": [
+        "neo4j",
+        "cypher",
+        "unwind",
+        "sql",
+        "cte",
+        "gruber"
+      ],
+      "target_harness": "harness-knowledge-graph",
+      "reason": "Neo4j Cypher UNWIND batch ETL and recursive SQL CTE pipelines belong to harness-knowledge-graph."
+    },
+    {
+      "capability": "fuzzy_embedding_search",
+      "keywords": [
+        "minhash",
+        "lsh",
+        "embedding",
+        "ebbinghaus",
+        "bm25"
+      ],
+      "target_harness": "harness-memory-graph",
+      "reason": "Fuzzy lexical/MinHash retrieval belongs to harness-memory-graph where formal logical closure is not needed."
+    }
+  ],
+  "invariants": [
+    {
+      "name": "Rule 55 Strict Reachability",
+      "rule": "Return empty chain/no_path when disconnected; never invent edges.",
+      "is_blocking": true
+    },
+    {
+      "name": "Acyclicity Guard",
+      "rule": "SubClassOf and transitive traversals must check cycles before closure.",
+      "is_blocking": true
+    }
+  ]
+}

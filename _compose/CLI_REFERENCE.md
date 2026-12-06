@@ -10,3 +10,10 @@ Entrypoint: `python _compose/compose_cli.py`
 - `validate-recipe <recipe.json>` — verify step references, port compatibility, and Kahn topological ordering.
 - `run <recipe.json> [--run-dir DIR] [--dry-run] [--detail summary|complete] [-o receipt.json]` — execute a recipe across isolated harness subprocesses.
 - `inspect-receipt <receipt.json>` — verify `compb:<sha256>` integrity checksum on a saved run receipt.
+- `microkernel-check [--harness NAME]` — validate `harness-*/microkernel.json` contracts, task loops, ports, and boundary delegations.
+- `build-cards [--verify]` — compile all 22 `Rule-37` `CARD.md` files + root `cards/harness-*.md` mirrors and `cards/_index.md` (or verify SHA-256 parity).
+- `build-landscape [--seed-memory]` — compile `cards/landscape_graph.json`, `cards/landscape.dialog`, and `cards/landscape_graph.cypher` (optionally seeding `cards/snap_memory.json`).
+- `decide "<query>" [--strategy md_grep|md_bm25|onto_graph_decision|onto_graph_memory] [--emit-recipe] [--disable-taxonomy] [--disable-inhibitory] [--disable-memory] [--half-life 14.0]` — synthesize harnesses, pruned boundaries, bridges, and executable recipes.
+- `experiment "<query>" [--top 3] [--execute] [--run-dir DIR]` — side-by-side microscope comparing all 4 strategies on any prompt (with optional live recipe execution).
+- `record-episode --query "<q>" --chain h1,h2 [--ports p1] [--tags t1] [--outcome ok|fail]` — log an execution episode to `cards/snap_memory.json`.
+- `benchmark-landscape [--scenarios PATH] [--strategies CSV] [--disable-inhibitory] [--disable-taxonomy] [--disable-memory] [--html PATH] [-o report.json]` — run the 24-scenario A/B/C/D evaluation & feature ablations.

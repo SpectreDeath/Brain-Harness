@@ -1,0 +1,147 @@
+{
+  "schema": "harness_microkernel/1",
+  "harness": "harness-context-economizer",
+  "version": "1.0.0",
+  "charter": {
+    "domain": "context_engineering",
+    "icm_form": "context_map",
+    "purpose": "Audit AGENTS.md, skills, and documentation surfaces for prompt bloat, link drift, and multi-layer rule collisions prior to spawning or release.",
+    "epistemic_stance": "Byte/token conservation: measure exact cold-read character and token footprints and strip redundant context without breaking invariants."
+  },
+  "capabilities": [
+    "prompt_budget_audit",
+    "token_compression",
+    "bloat_detection",
+    "link_collision_scan",
+    "smartcrusher_pruning"
+  ],
+  "task_loop": {
+    "stages": [
+      {
+        "stage_num": 1,
+        "name": "Measure Footprint",
+        "objective": "Measure line counts and token budgets across instruction surfaces",
+        "primary_artifact": "budget_report",
+        "consumes": [
+          "json/any"
+        ],
+        "completion_gate": "Token counts computed per surface"
+      },
+      {
+        "stage_num": 2,
+        "name": "Detect Collisions",
+        "objective": "Identify duplicate directives and bloated logs",
+        "primary_artifact": "collision_map",
+        "consumes": [
+          "budget_report"
+        ],
+        "completion_gate": "Rule collisions and heavy payloads isolated"
+      },
+      {
+        "stage_num": 3,
+        "name": "Compress Context",
+        "objective": "Apply deterministic deduplication and log crushing",
+        "primary_artifact": "compressed_bundle",
+        "consumes": [
+          "collision_map"
+        ],
+        "completion_gate": "Target stays within token budget without losing critical rules"
+      },
+      {
+        "stage_num": 4,
+        "name": "Export Telemetry",
+        "objective": "Emit pipeline_report/1 and kg_triples/1",
+        "primary_artifact": "kg_triples/1",
+        "consumes": [
+          "compressed_bundle"
+        ],
+        "completion_gate": "Compression ratio and provenance sealed"
+      }
+    ]
+  },
+  "snap_protocol": {
+    "requires": [
+      "json/any"
+    ],
+    "provides": [
+      "pipeline_report/1",
+      "bundle/2",
+      "kg_triples/1"
+    ],
+    "default_entrypoint": {
+      "args": [
+        "run-pipeline",
+        "fixtures/ctx_manifest.json",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "bundle": {
+          "path": "bundle",
+          "port": "bundle/2"
+        },
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    "snap_rules": [
+      {
+        "target_harness": "harness-knowledge-graph",
+        "port": "kg_triples/1",
+        "relation": "FEEDS",
+        "condition": "Fuse harness-context-economizer triples into cross-domain Knowledge Graph",
+        "producer_cmd": "kg-export",
+        "consumer_cmd": "fuse"
+      },
+      {
+        "target_harness": "harness-ontology-spider",
+        "port": "kg_triples/1",
+        "relation": "COMPLEMENTS",
+        "condition": "Audit harness-context-economizer triples with SHACL-AF / PROV-O ontology policies",
+        "producer_cmd": "kg-export",
+        "consumer_cmd": "query-dialog"
+      }
+    ]
+  },
+  "refuse_and_delegate": [
+    {
+      "capability": "bigquery_etl",
+      "keywords": [
+        "gpu",
+        "sparse-attention",
+        "bigquery",
+        "warehouse",
+        "medallion"
+      ],
+      "target_harness": "harness-data-lakehouse",
+      "reason": "BigQuery ETL and Medallion data contracts belong to harness-data-lakehouse."
+    },
+    {
+      "capability": "binary_disassembly",
+      "keywords": [
+        "disassembly",
+        "exploit",
+        "binary",
+        "elf",
+        "firmware"
+      ],
+      "target_harness": "harness-reverse-engineering",
+      "reason": "Binary reverse engineering belongs to harness-reverse-engineering."
+    }
+  ],
+  "invariants": [
+    {
+      "name": "Rule 11 Ceiling",
+      "rule": "Preserve instruction files under target line/token budgets.",
+      "is_blocking": true
+    },
+    {
+      "name": "Lossless Invariants",
+      "rule": "Compression must never strip safety boundaries or redaction rules.",
+      "is_blocking": true
+    }
+  ]
+}

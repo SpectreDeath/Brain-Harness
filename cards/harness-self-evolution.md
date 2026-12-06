@@ -1,0 +1,80 @@
+---
+schema: "harness_card/1"
+name: "harness-self-evolution"
+domain: "agent_orchestration"
+icm_form: "pipeline"
+version: "1.0.0"
+cli: ".agents/skills/harness-compass/scripts/evo_cli.py"
+capabilities: ["compass_evolution", "five_part_diagnostics", "endogenous_reflection", "pareto_candidate_scoring"]
+requires_ports: ["json/any"]
+provides_ports: ["pipeline_report/1", "bundle/2", "kg_triples/1"]
+snap_targets: ["harness-knowledge-graph", "harness-ontology-spider"]
+delegates_to: ["harness-context-economizer", "harness-swarm-orchestrator"]
+invariants: ["Pareto Non-Regression", "Reviewed Promotion"]
+---
+
+```ascii
+┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│ SKILL: harness-self-evolution                                                                                                                                                                            │
+│ Category: agent_orchestration                                                                                                                                                                            │
+│ Version: 1.0.0                                                                                                                                                                                           │
+│ Invocation: python .agents/skills/harness-compass/scripts/evo_cli.py                                                                                                                                     │
+│ Triggers: "evolution", "compass", "reflection", "diagnostics", "self-improvement", "pareto"                                                                                                              │
+│ Requires: "json/any"                                                                                                                                                                                     │
+│ Provides: "pipeline_report/1", "bundle/2", "kg_triples/1"                                                                                                                                                │
+│ Target: Evaluate and evolve Brain Harness architecture via 5-part harness diagnostics, 4-gate behavioral pipelines, HarnessCompass + R3 evolutionary loops, and endogenous report/trajectory reflection. │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+# Brain Harness Self-Evolution, Compass Benchmarking, 4-Gate Telemetry & Reflection Harness (`harness-self-evolution`) — Landscape Card
+
+## Mission & Epistemic Stance
+
+- **Purpose:** Evaluate and evolve Brain Harness architecture via 5-part harness diagnostics, 4-gate behavioral pipelines, HarnessCompass + R3 evolutionary loops, and endogenous report/trajectory reflection.
+- **Epistemic Stance:** Constrained Pareto evolution: only propose architectural mutations that improve multi-axis utility without regressing safety invariants.
+- **ICM Form:** `pipeline` | **Core Package:** `evo_core`
+
+### Use Cases
+
+- **Use Case 1:** Audit 5-part agent harness architectures and 4-gate behavioral pipelines with continuous drift telemetry.
+- **Use Case 2:** Execute HarnessCompass + R3 constrained evolution and endogenous reflection over Harness reports and logs.
+
+## Stage Progression Table
+
+| Stage | Core Responsibility | Primary Artifact | Completion Gate |
+|---|---|---|---|
+| **Stage 1: Diagnose Baseline** | Evaluate 5-part harness health across execution trajectories | `baseline_diag` | All 5 diagnostic dimensions scored |
+| **Stage 2: Run R3 Reflection** | Analyze failures and identify constrained evolution candidates | `reflection_notes` | Root causes grounded in trajectory metrics |
+| **Stage 3: Pareto Gate** | Filter evolution proposals across safety vs capability trade-offs | `pareto_front` | No safety regressions accepted |
+| **Stage 4: Export Evolution KG** | Emit pipeline_report/1 and kg_triples/1 | `kg_triples/1` | Evolution lineage triples sealed |
+
+## Agent CLI & Tool Surface
+
+Entrypoint: `python .agents/skills/harness-compass/scripts/evo_cli.py`
+
+| Command | Default / Inputs | Behavior |
+|---|---|---|
+| *default* | `run-pipeline fixtures/evo_manifest.json --detail complete` | Emits `pipeline_report/1` |
+| `diagnose-harness` | `python .agents/skills/harness-compass/scripts/evo_cli.py diagnose-harness` | Audit a materialized harness directory against 5-part & 4-gate invariants. |
+| `eval-compass` | `python .agents/skills/harness-compass/scripts/evo_cli.py eval-compass` | Evaluate evolutionary mutations under HarnessCompass & R3 veto gates. |
+| `reflect` | `python .agents/skills/harness-compass/scripts/evo_cli.py reflect` | Extract recurring failure motifs and stage non-auto-adopted proposal drafts. |
+| `inspect-bundle` | `python .agents/skills/harness-compass/scripts/evo_cli.py inspect-bundle` | Execute CLI step. |
+| `kg-export` | `python .agents/skills/harness-compass/scripts/evo_cli.py kg-export` | Execute CLI step. |
+| `run-pipeline` | `python .agents/skills/harness-compass/scripts/evo_cli.py run-pipeline` | Run the end-to-end self-evolution pipeline. |
+
+## Snap-Together Protocol
+
+| Edge & Port | Peer Harness | Condition & Handshake |
+|---|---|---|
+| `->FEEDS` (`kg_triples/1`) | `harness-knowledge-graph` | kg-export -> fuse: Fuse harness-self-evolution triples into cross-domain Knowledge Graph |
+| `->COMPLEMENTS` (`kg_triples/1`) | `harness-ontology-spider` | kg-export -> query-dialog: Audit harness-self-evolution triples with SHACL-AF / PROV-O ontology policies |
+
+## Anti-Patterns
+
+- **Do NOT use for `worktree_swarm_consensus`** — Multi-bot desk turn queues and Borda swarm deliberation belong to harness-swarm-orchestrator. (Delegate to `harness-swarm-orchestrator`)
+- **Do NOT use for `token_budget_pruning`** — Prompt token pruning belongs to harness-context-economizer. (Delegate to `harness-context-economizer`)
+
+## Mandatory Invariants Checklist
+
+- [ ] **Pareto Non-Regression**: Reject candidate evolutions that regress safety or latency gates.
+- [ ] **Reviewed Promotion**: Stage proposals externally; never self-modify Brain Harness code unreviewed.

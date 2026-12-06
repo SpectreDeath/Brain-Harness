@@ -1,0 +1,151 @@
+{
+  "schema": "harness_microkernel/1",
+  "harness": "harness-security-forensics",
+  "version": "1.0.0",
+  "charter": {
+    "domain": "security_and_forensics",
+    "icm_form": "record_library",
+    "purpose": "Execute commit-history security triage, SARIF 2.1.0 multi-provider correlation, AST/diff taint scanning, and passive network evidence verification tracked as auditable ICM finding records.",
+    "epistemic_stance": "Evidence-backed security correlation: ingest heterogeneous SARIF 2.1.0 findings from upstream harnesses, deduplicate patterns cleanly, and never speculate past observed taint/diff proof."
+  },
+  "capabilities": [
+    "sarif_ingestion",
+    "commit_diff_sast",
+    "ast_taint_scan",
+    "passive_network_diagnostics",
+    "subnet_analysis",
+    "redteam_eval"
+  ],
+  "task_loop": {
+    "stages": [
+      {
+        "stage_num": 1,
+        "name": "Ingest Security Inputs",
+        "objective": "Consume upstream sarif/2.1.0, patches, or network snapshots",
+        "primary_artifact": "normalized_findings",
+        "consumes": [
+          "sarif/2.1.0",
+          "json/any"
+        ],
+        "completion_gate": "Valid SARIF 2.1.0 or bounded capture schema"
+      },
+      {
+        "stage_num": 2,
+        "name": "AST & Diff Triage",
+        "objective": "Scan Python AST sinks and commit diffs for security regressions",
+        "primary_artifact": "triage_report",
+        "consumes": [
+          "normalized_findings"
+        ],
+        "completion_gate": "Findings carry file/line/severity provenance"
+      },
+      {
+        "stage_num": 3,
+        "name": "Correlate & Redteam",
+        "objective": "Evaluate adversarial suites and passive subnet telemetry",
+        "primary_artifact": "forensic_verdict",
+        "consumes": [
+          "triage_report"
+        ],
+        "completion_gate": "Correlated findings deduplicated cleanly"
+      },
+      {
+        "stage_num": 4,
+        "name": "Export SARIF & KG",
+        "objective": "Emit sealed envelope/1, sarif/2.1.0, and kg_triples/1",
+        "primary_artifact": "kg_triples/1",
+        "consumes": [
+          "forensic_verdict"
+        ],
+        "completion_gate": "All security triples carry ev:<sha256> provenance"
+      }
+    ]
+  },
+  "snap_protocol": {
+    "requires": [
+      "sarif/2.1.0",
+      "json/any"
+    ],
+    "provides": [
+      "pipeline_report/1",
+      "envelope/1",
+      "bundle/2",
+      "kg_triples/1",
+      "sarif/2.1.0"
+    ],
+    "default_entrypoint": {
+      "args": [
+        "run-pipeline",
+        "fixtures/sec_manifest.json",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "bundle": {
+          "path": "bundle",
+          "port": "bundle/2"
+        },
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    "snap_rules": [
+      {
+        "target_harness": "harness-knowledge-graph",
+        "port": "kg_triples/1",
+        "relation": "FEEDS",
+        "condition": "Merge correlated SARIF and AST findings into fused KG",
+        "producer_cmd": "kg-export",
+        "consumer_cmd": "fuse"
+      },
+      {
+        "target_harness": "harness-ontology-spider",
+        "port": "kg_triples/1",
+        "relation": "PRECEDES",
+        "condition": "Evaluate security policy closures and PROV-O provenance",
+        "producer_cmd": "kg-export",
+        "consumer_cmd": "query-dialog"
+      }
+    ]
+  },
+  "refuse_and_delegate": [
+    {
+      "capability": "offensive_exploitation",
+      "keywords": [
+        "offensive",
+        "active exploitation",
+        "credential harvesting",
+        "attack target"
+      ],
+      "target_harness": null,
+      "reason": "Refuse unauthorized offensive testing, active exploitation, or credential harvesting."
+    },
+    {
+      "capability": "binary_disassembly",
+      "keywords": [
+        "elf",
+        "firmware",
+        "wasm",
+        "apk",
+        "disassemble"
+      ],
+      "target_harness": "harness-reverse-engineering",
+      "reason": "Raw ELF/PE/APK/firmware binary dissection belongs upstream in harness-reverse-engineering (feeding SARIF into this harness)."
+    }
+  ],
+  "invariants": [
+    {
+      "name": "SARIF Consumer Hub",
+      "rule": "Preserve upstream SARIF tool/rule attribution when fusing findings.",
+      "is_blocking": true
+    },
+    {
+      "name": "Passive Verification Only",
+      "rule": "Never send active attack traffic to external hosts.",
+      "is_blocking": true
+    }
+  ]
+}

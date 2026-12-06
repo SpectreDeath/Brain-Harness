@@ -1,0 +1,140 @@
+{
+  "schema": "harness_microkernel/1",
+  "harness": "harness-knowledge-graph",
+  "version": "1.0.0",
+  "charter": {
+    "domain": "data_engineering",
+    "icm_form": "knowledge_bundle",
+    "purpose": "Model domain ontologies under Gruber criteria and ingest governed tabular corpora into Neo4j property graphs or recursive SQL CTE hierarchies.",
+    "epistemic_stance": "Gruber ontology discipline + provenance-preserving fusion: every fused triple retains its upstream ev:<sha256> provenance and inferred status."
+  },
+  "capabilities": [
+    "kg_triple_fusion",
+    "gruber_ontology_validation",
+    "cypher_linting",
+    "sql_cte_verification",
+    "property_graph_ingestion"
+  ],
+  "task_loop": {
+    "stages": [
+      {
+        "stage_num": 1,
+        "name": "Consume Triples",
+        "objective": "Ingest one or more kg_triples/1 streams from upstream harnesses",
+        "primary_artifact": "raw_triples",
+        "consumes": [
+          "kg_triples/1",
+          "json/any"
+        ],
+        "completion_gate": "All triple streams validated against kg_triples/1"
+      },
+      {
+        "stage_num": 2,
+        "name": "Validate Ontology",
+        "objective": "Check Gruber clarity, coherence, and naming consistency",
+        "primary_artifact": "ontology_verdict",
+        "consumes": [
+          "raw_triples"
+        ],
+        "completion_gate": "Ontology schema constraints satisfied"
+      },
+      {
+        "stage_num": 3,
+        "name": "Fuse & Verify Queries",
+        "objective": "Merge multi-source triples and lint Cypher/recursive SQL CTE bounds",
+        "primary_artifact": "fused_graph",
+        "consumes": [
+          "ontology_verdict"
+        ],
+        "completion_gate": "Fused graph preserves provenance and termination bounds"
+      },
+      {
+        "stage_num": 4,
+        "name": "Emit Fused Graph",
+        "objective": "Emit envelope/1 and fused kg_triples/1 for downstream reasoners",
+        "primary_artifact": "kg_triples/1",
+        "consumes": [
+          "fused_graph"
+        ],
+        "completion_gate": "Canonical evidence_id and fused triples verified"
+      }
+    ]
+  },
+  "snap_protocol": {
+    "requires": [
+      "kg_triples/1",
+      "json/any"
+    ],
+    "provides": [
+      "pipeline_report/1",
+      "envelope/1",
+      "bundle/2",
+      "kg_triples/1"
+    ],
+    "default_entrypoint": {
+      "args": [
+        "run-pipeline",
+        "fixtures/kg_manifest.json",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "bundle": {
+          "path": "bundle",
+          "port": "bundle/2"
+        },
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    "snap_rules": [
+      {
+        "target_harness": "harness-ontology-spider",
+        "port": "kg_triples/1",
+        "relation": "FEEDS",
+        "condition": "Execute formal .dialog, SHACL-AF & Laya entropy reasoning over fused triples",
+        "producer_cmd": "export-triples",
+        "consumer_cmd": "query-dialog"
+      }
+    ]
+  },
+  "refuse_and_delegate": [
+    {
+      "capability": "k8s_rbac_audit",
+      "keywords": [
+        "kubernetes",
+        "k8s",
+        "rbac",
+        "pod"
+      ],
+      "target_harness": "harness-cloud-k8s",
+      "reason": "Kubernetes cluster auditing belongs to harness-cloud-k8s."
+    },
+    {
+      "capability": "formal_dialog_closure",
+      "keywords": [
+        "dialog",
+        "prolog",
+        "shacl",
+        "laya"
+      ],
+      "target_harness": "harness-ontology-spider",
+      "reason": "Formal .dialog logic closures and SHACL-AF filtering belong to harness-ontology-spider."
+    }
+  ],
+  "invariants": [
+    {
+      "name": "Provenance Preservation",
+      "rule": "Never strip source provenance or inferred flags during triple fusion.",
+      "is_blocking": true
+    },
+    {
+      "name": "Bounded Recursion",
+      "rule": "SQL CTE and Cypher queries must declare explicit termination depth limits.",
+      "is_blocking": true
+    }
+  ]
+}

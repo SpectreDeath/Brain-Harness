@@ -1,0 +1,80 @@
+---
+schema: "harness_card/1"
+name: "harness-runtime-governor"
+domain: "agent_orchestration"
+icm_form: "context_map"
+version: "1.0.0"
+cli: ".agents/skills/shim-harness-governor/scripts/gov_cli.py"
+capabilities: ["session_tree_audit", "permission_tier_check", "symlink_sandbox_guard", "antagonistic_review_gate", "shim_command_precedence"]
+requires_ports: ["json/any"]
+provides_ports: ["pipeline_report/1", "bundle/2", "kg_triples/1"]
+snap_targets: ["harness-knowledge-graph", "harness-ontology-spider"]
+delegates_to: ["harness-context-economizer", "harness-self-evolution"]
+invariants: ["Fail-Closed Containment", "Deterministic Precedence"]
+---
+
+```ascii
+┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│ SKILL: harness-runtime-governor                                                                                                                                                              │
+│ Category: agent_orchestration                                                                                                                                                                │
+│ Version: 1.0.0                                                                                                                                                                               │
+│ Invocation: python .agents/skills/shim-harness-governor/scripts/gov_cli.py                                                                                                                   │
+│ Triggers: "runtime", "permissions", "sandbox", "session", "precedence", "shim", "governance"                                                                                                 │
+│ Requires: "json/any"                                                                                                                                                                         │
+│ Provides: "pipeline_report/1", "bundle/2", "kg_triples/1"                                                                                                                                    │
+│ Target: Govern portable 3-tier terminal coding agent loops, 4-tier tool permissions with symlink sandboxes, Elephant-Goldfish 5-stage antagonistic review gates, and 6-layer context stacks. │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+# Agent Loop Layering, 4-Tier Permission Sandboxes & Bifurcated Context Governor Harness (`harness-runtime-governor`) — Landscape Card
+
+## Mission & Epistemic Stance
+
+- **Purpose:** Govern portable 3-tier terminal coding agent loops, 4-tier tool permissions with symlink sandboxes, Elephant-Goldfish 5-stage antagonistic review gates, and 6-layer context stacks.
+- **Epistemic Stance:** Fail-closed runtime safety: enforce symlink workspace confinement, deterministic-first command precedence, and session tree acyclicity.
+- **ICM Form:** `context_map` | **Core Package:** `gov_core`
+
+### Use Cases
+
+- **Use Case 1:** Architect branchable JSONL session tree DAGs, provider-safe tool history repair, and 4-tier permission sandboxes.
+- **Use Case 2:** Enforce Elephant-Goldfish bifurcated context specs, 5-stage antagonistic review gates, and 6-layer context stacks.
+
+## Stage Progression Table
+
+| Stage | Core Responsibility | Primary Artifact | Completion Gate |
+|---|---|---|---|
+| **Stage 1: Audit Session Tree** | Verify branchable JSONL session DAG integrity | `session_audit` | No corrupt nodes or dangling parent pointers |
+| **Stage 2: Check Permissions** | Evaluate 4-tier tool permissions and symlink containment | `permission_verdict` | Zero sandbox escape paths permitted |
+| **Stage 3: Antagonistic Review** | Run 5-stage Elephant-Goldfish review checks | `review_verdict` | Spec drift and scope violations flagged |
+| **Stage 4: Export Governance KG** | Emit pipeline_report/1 and kg_triples/1 | `kg_triples/1` | Governance audit trail sealed |
+
+## Agent CLI & Tool Surface
+
+Entrypoint: `python .agents/skills/shim-harness-governor/scripts/gov_cli.py`
+
+| Command | Default / Inputs | Behavior |
+|---|---|---|
+| *default* | `run-pipeline fixtures/gov_manifest.json --detail complete` | Emits `pipeline_report/1` |
+| `audit-session` | `python .agents/skills/shim-harness-governor/scripts/gov_cli.py audit-session` | Validate branchable JSONL session DAG and detect/repair orphaned tool calls. |
+| `check-permissions` | `python .agents/skills/shim-harness-governor/scripts/gov_cli.py check-permissions` | Evaluate tool/path requests against 4-tier permissions and path-jail boundaries. |
+| `audit-review` | `python .agents/skills/shim-harness-governor/scripts/gov_cli.py audit-review` | Verify 5-stage Elephant-Goldfish review and 6-layer context stack. |
+| `inspect-bundle` | `python .agents/skills/shim-harness-governor/scripts/gov_cli.py inspect-bundle` | Execute CLI step. |
+| `kg-export` | `python .agents/skills/shim-harness-governor/scripts/gov_cli.py kg-export` | Execute CLI step. |
+| `run-pipeline` | `python .agents/skills/shim-harness-governor/scripts/gov_cli.py run-pipeline` | Run the end-to-end runtime governor pipeline. |
+
+## Snap-Together Protocol
+
+| Edge & Port | Peer Harness | Condition & Handshake |
+|---|---|---|
+| `->FEEDS` (`kg_triples/1`) | `harness-knowledge-graph` | kg-export -> fuse: Fuse harness-runtime-governor triples into cross-domain Knowledge Graph |
+| `->COMPLEMENTS` (`kg_triples/1`) | `harness-ontology-spider` | kg-export -> query-dialog: Audit harness-runtime-governor triples with SHACL-AF / PROV-O ontology policies |
+
+## Anti-Patterns
+
+- **Do NOT use for `compass_evolution`** — HarnessCompass evolutionary loops belong to harness-self-evolution. (Delegate to `harness-self-evolution`)
+- **Do NOT use for `token_budget_pruning`** — Headroom tool compression and prompt pruning belong to harness-context-economizer. (Delegate to `harness-context-economizer`)
+
+## Mandatory Invariants Checklist
+
+- [ ] **Fail-Closed Containment**: Reject any tool path resolving outside authorized workspace roots.
+- [ ] **Deterministic Precedence**: Allowlisted deterministic handlers resolve before LLM fallback.

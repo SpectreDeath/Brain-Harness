@@ -1,0 +1,146 @@
+{
+  "schema": "harness_microkernel/1",
+  "harness": "harness-skill-factory",
+  "version": "1.0.0",
+  "charter": {
+    "domain": "meta_skills",
+    "icm_form": "pipeline",
+    "purpose": "Design, scaffold, and statistically assure new deep-module agent skills before proposing admission into Prime.",
+    "epistemic_stance": "Statistical uplift assurance: pair deterministic SKILL.md / Rule 37 CARD.md linting with small-N Wilson confidence intervals."
+  },
+  "capabilities": [
+    "wilson_skill_assurance",
+    "skill_md_linting",
+    "card_md_validation",
+    "skill_scaffolding_dryrun",
+    "uplift_evaluation"
+  ],
+  "task_loop": {
+    "stages": [
+      {
+        "stage_num": 1,
+        "name": "Lint Skill & Card",
+        "objective": "Verify YAML frontmatter, Rule 37 ASCII box, and progressive disclosure",
+        "primary_artifact": "lint_report",
+        "consumes": [
+          "json/any"
+        ],
+        "completion_gate": "Zero structural or link errors"
+      },
+      {
+        "stage_num": 2,
+        "name": "Dry-Run Scaffold",
+        "objective": "Validate skill directory layout and deep-module script structure",
+        "primary_artifact": "scaffold_verdict",
+        "consumes": [
+          "lint_report"
+        ],
+        "completion_gate": "Directory layout passes dry-run checks"
+      },
+      {
+        "stage_num": 3,
+        "name": "Wilson Assurance",
+        "objective": "Compute binomial confidence intervals across benchmark trials",
+        "primary_artifact": "assurance_verdict",
+        "consumes": [
+          "scaffold_verdict"
+        ],
+        "completion_gate": "Statistically sound pass^k bounds recorded"
+      },
+      {
+        "stage_num": 4,
+        "name": "Export Meta-Skill KG",
+        "objective": "Emit pipeline_report/1 and kg_triples/1",
+        "primary_artifact": "kg_triples/1",
+        "consumes": [
+          "assurance_verdict"
+        ],
+        "completion_gate": "Skill assurance lineage sealed"
+      }
+    ]
+  },
+  "snap_protocol": {
+    "requires": [
+      "json/any"
+    ],
+    "provides": [
+      "pipeline_report/1",
+      "bundle/2",
+      "kg_triples/1"
+    ],
+    "default_entrypoint": {
+      "args": [
+        "run-pipeline",
+        "fixtures/skf_manifest.json",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "bundle": {
+          "path": "bundle",
+          "port": "bundle/2"
+        },
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    "snap_rules": [
+      {
+        "target_harness": "harness-knowledge-graph",
+        "port": "kg_triples/1",
+        "relation": "FEEDS",
+        "condition": "Fuse harness-skill-factory triples into cross-domain Knowledge Graph",
+        "producer_cmd": "kg-export",
+        "consumer_cmd": "fuse"
+      },
+      {
+        "target_harness": "harness-ontology-spider",
+        "port": "kg_triples/1",
+        "relation": "COMPLEMENTS",
+        "condition": "Audit harness-skill-factory triples with SHACL-AF / PROV-O ontology policies",
+        "producer_cmd": "kg-export",
+        "consumer_cmd": "query-dialog"
+      }
+    ]
+  },
+  "refuse_and_delegate": [
+    {
+      "capability": "binary_disassembly",
+      "keywords": [
+        "reverse",
+        "binary",
+        "elf",
+        "disassembly"
+      ],
+      "target_harness": "harness-reverse-engineering",
+      "reason": "Binary reverse engineering belongs to harness-reverse-engineering."
+    },
+    {
+      "capability": "data_contract_validation",
+      "keywords": [
+        "database",
+        "migration",
+        "medallion",
+        "sql",
+        "warehouse"
+      ],
+      "target_harness": "harness-data-lakehouse",
+      "reason": "Database schema and medallion pipelines belong to harness-data-lakehouse."
+    }
+  ],
+  "invariants": [
+    {
+      "name": "Evidence-Backed Skills",
+      "rule": "Every generated skill must include executable verification criteria.",
+      "is_blocking": true
+    },
+    {
+      "name": "No Silent Prime Edits",
+      "rule": "Keep candidate skills isolated until explicit Prime adoption.",
+      "is_blocking": true
+    }
+  ]
+}

@@ -1,0 +1,214 @@
+{
+  "schema": "compose_core.benchmark_scenarios/1",
+  "description": "24 ground-truth multi-harness routing, boundary-trap, multi-hop bridge, recipe-synthesis, taxonomy & memory scenarios.",
+  "scenarios": [
+    {
+      "id": "trap_01_re_not_osint",
+      "category": "boundary_trap",
+      "query": "disassemble ELF executable binary and run YARA scan without touching live targets",
+      "expected_harnesses": ["harness-reverse-engineering"],
+      "forbidden_harnesses": ["harness-osint", "harness-security-forensics", "harness-arch-modernizer"],
+      "top_k": 2
+    },
+    {
+      "id": "trap_02_k8s_rbac_not_kg",
+      "category": "boundary_trap",
+      "query": "audit kubernetes manifest drift and clusterrole RBAC permissions",
+      "expected_harnesses": ["harness-cloud-k8s"],
+      "forbidden_harnesses": ["harness-knowledge-graph", "harness-geospatial-gis", "harness-swarm-orchestrator"],
+      "top_k": 2
+    },
+    {
+      "id": "trap_03_dialog_not_memory",
+      "category": "boundary_trap",
+      "query": "execute formal prolog .dialog transitive closure and SHACL-AF policy filter",
+      "expected_harnesses": ["harness-ontology-spider"],
+      "forbidden_harnesses": ["harness-memory-graph", "harness-knowledge-graph"],
+      "top_k": 2
+    },
+    {
+      "id": "trap_04_cypher_not_ontology",
+      "category": "boundary_trap",
+      "query": "validate Neo4j Cypher UNWIND ETL and recursive SQL CTE termination bounds under Gruber ontology",
+      "expected_harnesses": ["harness-knowledge-graph"],
+      "forbidden_harnesses": ["harness-ontology-spider"],
+      "top_k": 2
+    },
+    {
+      "id": "trap_05_tokens_not_docs",
+      "category": "boundary_trap",
+      "query": "trim AGENTS.md Rule 11 line-budget bloat and compress verbose logs with SmartCrusher",
+      "expected_harnesses": ["harness-context-economizer"],
+      "forbidden_harnesses": ["harness-docs-architect", "harness-agent-reliability", "harness-runtime-governor"],
+      "top_k": 2
+    },
+    {
+      "id": "trap_06_wilson_not_lit",
+      "category": "boundary_trap",
+      "query": "run small-N Wilson confidence interval uplift assurance and lint SKILL.md",
+      "expected_harnesses": ["harness-skill-factory"],
+      "forbidden_harnesses": ["harness-literature-media-forge", "harness-repo-distiller"],
+      "top_k": 2
+    },
+    {
+      "id": "trap_07_wrong_harness_redirect",
+      "category": "boundary_trap",
+      "query": "use osint recon tools to disassemble firmware and inspect ELF binary",
+      "expected_harnesses": ["harness-reverse-engineering"],
+      "forbidden_harnesses": ["harness-osint"],
+      "top_k": 2
+    },
+    {
+      "id": "trap_08_wrong_kg_cypher_redirect",
+      "category": "boundary_trap",
+      "query": "use prolog dialog spider to run Neo4j Cypher UNWIND and recursive SQL CTE pipeline",
+      "expected_harnesses": ["harness-knowledge-graph"],
+      "forbidden_harnesses": ["harness-ontology-spider"],
+      "top_k": 2
+    },
+    {
+      "id": "bridge_01_k8s_sec_kg",
+      "category": "multi_hop_bridge",
+      "query": "audit kubernetes manifests and build fused knowledge graph property triples",
+      "expected_harnesses": ["harness-cloud-k8s", "harness-security-forensics", "harness-knowledge-graph"],
+      "required_bridges": ["harness-security-forensics"],
+      "forbidden_harnesses": [],
+      "top_k": 2
+    },
+    {
+      "id": "bridge_02_osint_kg_ont",
+      "category": "multi_hop_bridge",
+      "query": "run passive osint recon case triage and execute formal .dialog ontology closure",
+      "expected_harnesses": ["harness-osint", "harness-knowledge-graph", "harness-ontology-spider"],
+      "required_bridges": ["harness-knowledge-graph"],
+      "forbidden_harnesses": [],
+      "top_k": 2
+    },
+    {
+      "id": "bridge_03_re_sec_kg",
+      "category": "multi_hop_bridge",
+      "query": "triage ELF binary and aggregate into security property graph triples",
+      "expected_harnesses": ["harness-reverse-engineering", "harness-security-forensics", "harness-knowledge-graph"],
+      "required_bridges": ["harness-security-forensics"],
+      "forbidden_harnesses": [],
+      "top_k": 2
+    },
+    {
+      "id": "bridge_04_osint_gis",
+      "category": "multi_hop_bridge",
+      "query": "inspect OSINT photo EXIF GPS coordinates and run CRS safety audit",
+      "expected_harnesses": ["harness-osint", "harness-geospatial-gis"],
+      "required_bridges": [],
+      "forbidden_harnesses": [],
+      "top_k": 2
+    },
+    {
+      "id": "bridge_05_mem_kg_ont",
+      "category": "multi_hop_bridge",
+      "query": "apply ebbinghaus memory decay with minhash dedup and run SHACL-AF ontology policy audit",
+      "expected_harnesses": ["harness-memory-graph", "harness-ontology-spider", "harness-knowledge-graph"],
+      "required_bridges": ["harness-knowledge-graph"],
+      "forbidden_harnesses": [],
+      "top_k": 2
+    },
+    {
+      "id": "bridge_06_lake_kg_ont",
+      "category": "multi_hop_bridge",
+      "query": "validate medallion data contracts and run formal PROV-O SHACL audit",
+      "expected_harnesses": ["harness-data-lakehouse", "harness-ontology-spider", "harness-knowledge-graph"],
+      "required_bridges": ["harness-knowledge-graph"],
+      "forbidden_harnesses": [],
+      "top_k": 2
+    },
+    {
+      "id": "recipe_01_cloud_sec_kg",
+      "category": "executable_wiring",
+      "query": "audit kubernetes rbac manifests and ingest sarif into security forensics and knowledge graph",
+      "expected_harnesses": ["harness-cloud-k8s", "harness-security-forensics", "harness-knowledge-graph"],
+      "require_recipe": true,
+      "top_k": 3
+    },
+    {
+      "id": "recipe_02_osint_gis",
+      "category": "executable_wiring",
+      "query": "run osint recon exif gps geojson export into geospatial gis crs check",
+      "expected_harnesses": ["harness-osint", "harness-geospatial-gis"],
+      "require_recipe": true,
+      "top_k": 2
+    },
+    {
+      "id": "recipe_03_re_sec_kg",
+      "category": "executable_wiring",
+      "query": "triage elf binary yara sarif export to security forensics and knowledge graph fusion",
+      "expected_harnesses": ["harness-reverse-engineering", "harness-security-forensics", "harness-knowledge-graph"],
+      "require_recipe": true,
+      "top_k": 3
+    },
+    {
+      "id": "recipe_04_osint_kg_ont",
+      "category": "executable_wiring",
+      "query": "run osint investigation case bundle into knowledge graph fusion and ontology spider dialog closure",
+      "expected_harnesses": ["harness-osint", "harness-knowledge-graph", "harness-ontology-spider"],
+      "require_recipe": true,
+      "top_k": 3
+    },
+    {
+      "id": "tax_01_threat_intel",
+      "category": "taxonomy_abstraction",
+      "query": "threat intelligence and digital investigation for malware indicator triage",
+      "expected_harnesses": ["harness-osint"],
+      "forbidden_harnesses": ["harness-reverse-engineering"],
+      "top_k": 2
+    },
+    {
+      "id": "tax_02_spatial_analytics",
+      "category": "taxonomy_abstraction",
+      "query": "location analytics and spatial mapping projection integrity",
+      "expected_harnesses": ["harness-geospatial-gis"],
+      "top_k": 2
+    },
+    {
+      "id": "tax_03_arch_modularity",
+      "category": "taxonomy_abstraction",
+      "query": "software modularity and code structure analysis before refactor",
+      "expected_harnesses": ["harness-arch-modernizer"],
+      "forbidden_harnesses": ["harness-reverse-engineering"],
+      "top_k": 2
+    },
+    {
+      "id": "tax_04_eval_reliability",
+      "category": "taxonomy_abstraction",
+      "query": "symbolic reasoning and policy governance verification",
+      "expected_harnesses": ["harness-ontology-spider"],
+      "top_k": 2
+    },
+    {
+      "id": "mem_01_repo_sec_bridge",
+      "category": "memory_disambiguation",
+      "query": "verify security posture across external github repository before plugin bridge",
+      "expected_harnesses": ["harness-repo-plugin-forge", "harness-kernel-plugin-dev", "harness-security-forensics"],
+      "top_k": 3
+    },
+    {
+      "id": "mem_02_arch_docs_parity",
+      "category": "memory_disambiguation",
+      "query": "audit software architecture and verify docs symbol parity before refactor",
+      "expected_harnesses": ["harness-arch-modernizer", "harness-docs-architect", "harness-knowledge-graph"],
+      "top_k": 3
+    },
+    {
+      "id": "mem_03_temporal_vault",
+      "category": "memory_disambiguation",
+      "query": "govern temporal memory knowledge vault shacl audit",
+      "expected_harnesses": ["harness-memory-graph", "harness-knowledge-graph", "harness-ontology-spider"],
+      "top_k": 3
+    },
+    {
+      "id": "mem_04_osint_vt_case",
+      "category": "memory_disambiguation",
+      "query": "audit osint case indicators and fuse into ontology spider reasoner",
+      "expected_harnesses": ["harness-osint", "harness-knowledge-graph", "harness-ontology-spider"],
+      "top_k": 3
+    }
+  ]
+}

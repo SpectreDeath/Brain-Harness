@@ -1,0 +1,203 @@
+{
+  "schema": "compose_core.snap_memory/1",
+  "episode_count": 8,
+  "updated_at_utc": "2026-12-06T00:00:00Z",
+  "episodes": [
+    {
+      "episode_id": "ep:79db4ca0ba33ecf0",
+      "query": "audit kubernetes rbac manifests sarif security forensics knowledge graph",
+      "harness_chain": [
+        "harness-cloud-k8s",
+        "harness-security-forensics",
+        "harness-knowledge-graph"
+      ],
+      "ports_used": [
+        "sarif/2.1.0",
+        "kg_triples/1"
+      ],
+      "tags": [
+        "forensics",
+        "k8s",
+        "rbac",
+        "sarif"
+      ],
+      "outcome": "ok",
+      "receipt_id": "compb:seed_cloud_sec_kg",
+      "latency_ms": 420.0,
+      "observed_at_utc": "2026-12-06T00:00:00Z",
+      "valid_at_utc": "2026-12-06T00:00:00Z"
+    },
+    {
+      "episode_id": "ep:9e3f0ef0c78cb8fe",
+      "query": "osint recon exif gps geospatial geojson knowledge graph ontology dialog",
+      "harness_chain": [
+        "harness-osint",
+        "harness-geospatial-gis",
+        "harness-knowledge-graph",
+        "harness-ontology-spider"
+      ],
+      "ports_used": [
+        "geojson/1",
+        "kg_triples/1"
+      ],
+      "tags": [
+        "dialog",
+        "geojson",
+        "gis",
+        "ontology",
+        "osint"
+      ],
+      "outcome": "ok",
+      "receipt_id": "compb:seed_osint_gis_kg_ont",
+      "latency_ms": 420.0,
+      "observed_at_utc": "2026-12-06T00:00:00Z",
+      "valid_at_utc": "2026-12-06T00:00:00Z"
+    },
+    {
+      "episode_id": "ep:f32c027051abc21a",
+      "query": "reverse engineering elf binary sarif security forensics knowledge graph",
+      "harness_chain": [
+        "harness-reverse-engineering",
+        "harness-security-forensics",
+        "harness-knowledge-graph"
+      ],
+      "ports_used": [
+        "sarif/2.1.0",
+        "kg_triples/1"
+      ],
+      "tags": [
+        "binary",
+        "elf",
+        "forensics",
+        "sarif"
+      ],
+      "outcome": "ok",
+      "receipt_id": "compb:seed_re_sec_kg",
+      "latency_ms": 420.0,
+      "observed_at_utc": "2026-12-06T00:00:00Z",
+      "valid_at_utc": "2026-12-06T00:00:00Z"
+    },
+    {
+      "episode_id": "ep:992b854f0fc408f0",
+      "query": "distill documentation lakehouse skill factory repo plugin forge knowledge graph",
+      "harness_chain": [
+        "harness-docs-architect",
+        "harness-data-lakehouse",
+        "harness-skill-factory",
+        "harness-repo-distiller",
+        "harness-repo-plugin-forge",
+        "harness-knowledge-graph"
+      ],
+      "ports_used": [
+        "kg_triples/1"
+      ],
+      "tags": [
+        "cluster3",
+        "fabric",
+        "fusion",
+        "knowledge"
+      ],
+      "outcome": "ok",
+      "receipt_id": "compb:seed_cluster3_fabric",
+      "latency_ms": 420.0,
+      "observed_at_utc": "2026-12-06T00:00:00Z",
+      "valid_at_utc": "2026-12-06T00:00:00Z"
+    },
+    {
+      "episode_id": "ep:e0150af2e16407c4",
+      "query": "govern temporal memory knowledge vault shacl audit",
+      "harness_chain": [
+        "harness-memory-graph",
+        "harness-knowledge-graph",
+        "harness-ontology-spider"
+      ],
+      "ports_used": [
+        "kg_triples/1"
+      ],
+      "tags": [
+        "graph",
+        "memory",
+        "ontology",
+        "shacl",
+        "temporal"
+      ],
+      "outcome": "ok",
+      "receipt_id": "compb:seed_mem_kg_ont",
+      "latency_ms": 420.0,
+      "observed_at_utc": "2026-12-06T00:00:00Z",
+      "valid_at_utc": "2026-12-06T00:00:00Z"
+    },
+    {
+      "episode_id": "ep:883cd49796251442",
+      "query": "verify security posture across external github repository before plugin bridge",
+      "harness_chain": [
+        "harness-repo-plugin-forge",
+        "harness-kernel-plugin-dev",
+        "harness-security-forensics"
+      ],
+      "ports_used": [
+        "kg_triples/1"
+      ],
+      "tags": [
+        "bridge",
+        "github",
+        "plugin",
+        "repository",
+        "security"
+      ],
+      "outcome": "ok",
+      "receipt_id": "compb:seed_repo_sec_bridge",
+      "latency_ms": 420.0,
+      "observed_at_utc": "2026-12-06T00:00:00Z",
+      "valid_at_utc": "2026-12-06T00:00:00Z"
+    },
+    {
+      "episode_id": "ep:ff2d8e9af44ed8ef",
+      "query": "audit software architecture and verify docs symbol parity before refactor",
+      "harness_chain": [
+        "harness-arch-modernizer",
+        "harness-docs-architect",
+        "harness-knowledge-graph"
+      ],
+      "ports_used": [
+        "kg_triples/1"
+      ],
+      "tags": [
+        "architecture",
+        "docs",
+        "parity",
+        "refactor",
+        "symbols"
+      ],
+      "outcome": "ok",
+      "receipt_id": "compb:seed_arch_docs",
+      "latency_ms": 420.0,
+      "observed_at_utc": "2026-12-06T00:00:00Z",
+      "valid_at_utc": "2026-12-06T00:00:00Z"
+    },
+    {
+      "episode_id": "ep:b725f4dbdf83b6fd",
+      "query": "audit osint case indicators and fuse into ontology spider reasoner",
+      "harness_chain": [
+        "harness-osint",
+        "harness-knowledge-graph",
+        "harness-ontology-spider"
+      ],
+      "ports_used": [
+        "kg_triples/1"
+      ],
+      "tags": [
+        "fuse",
+        "indicators",
+        "ontology",
+        "osint",
+        "reasoner"
+      ],
+      "outcome": "ok",
+      "receipt_id": "compb:seed_osint_kg_ont",
+      "latency_ms": 420.0,
+      "observed_at_utc": "2026-12-06T00:00:00Z",
+      "valid_at_utc": "2026-12-06T00:00:00Z"
+    }
+  ]
+}

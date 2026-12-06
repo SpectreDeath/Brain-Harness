@@ -1,0 +1,144 @@
+{
+  "schema": "harness_microkernel/1",
+  "harness": "harness-repo-distiller",
+  "version": "1.0.0",
+  "charter": {
+    "domain": "knowledge_distillation",
+    "icm_form": "knowledge_bundle",
+    "purpose": "Ingest external repositories and session trajectories in isolation, verifying verbatim quotes against raw sources and staging dual-file Knowledge Items for reviewed adoption.",
+    "epistemic_stance": "Verbatim-verified distillation: every Knowledge Item quote is hash-checked against raw source spans before staging."
+  },
+  "capabilities": [
+    "verbatim_quote_verification",
+    "trajectory_harvesting",
+    "knowledge_item_staging",
+    "isnad_source_anchoring"
+  ],
+  "task_loop": {
+    "stages": [
+      {
+        "stage_num": 1,
+        "name": "Ingest Sources",
+        "objective": "Read repository sources or conversation trajectories boundedly",
+        "primary_artifact": "source_index",
+        "consumes": [
+          "json/any"
+        ],
+        "completion_gate": "Sources hashed and confined to workspace"
+      },
+      {
+        "stage_num": 2,
+        "name": "Verify Quotes",
+        "objective": "Match candidate citations byte-for-byte against raw spans",
+        "primary_artifact": "verified_quotes",
+        "consumes": [
+          "source_index"
+        ],
+        "completion_gate": "100% quote match ratio verified"
+      },
+      {
+        "stage_num": 3,
+        "name": "Stage Knowledge Items",
+        "objective": "Render dual-file KI metadata + content locally",
+        "primary_artifact": "staged_kis",
+        "consumes": [
+          "verified_quotes"
+        ],
+        "completion_gate": "Staged inside local records without Brain writes"
+      },
+      {
+        "stage_num": 4,
+        "name": "Export Provenance",
+        "objective": "Emit pipeline_report/1 and kg_triples/1",
+        "primary_artifact": "kg_triples/1",
+        "consumes": [
+          "staged_kis"
+        ],
+        "completion_gate": "Quote-to-KI lineage triples sealed"
+      }
+    ]
+  },
+  "snap_protocol": {
+    "requires": [
+      "json/any"
+    ],
+    "provides": [
+      "pipeline_report/1",
+      "bundle/2",
+      "kg_triples/1"
+    ],
+    "default_entrypoint": {
+      "args": [
+        "run-pipeline",
+        "fixtures/distill_manifest.json",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "bundle": {
+          "path": "bundle",
+          "port": "bundle/2"
+        },
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    "snap_rules": [
+      {
+        "target_harness": "harness-knowledge-graph",
+        "port": "kg_triples/1",
+        "relation": "FEEDS",
+        "condition": "Fuse harness-repo-distiller triples into cross-domain Knowledge Graph",
+        "producer_cmd": "kg-export",
+        "consumer_cmd": "fuse"
+      },
+      {
+        "target_harness": "harness-ontology-spider",
+        "port": "kg_triples/1",
+        "relation": "COMPLEMENTS",
+        "condition": "Audit harness-repo-distiller triples with SHACL-AF / PROV-O ontology policies",
+        "producer_cmd": "kg-export",
+        "consumer_cmd": "query-dialog"
+      }
+    ]
+  },
+  "refuse_and_delegate": [
+    {
+      "capability": "k8s_rbac_audit",
+      "keywords": [
+        "kubernetes",
+        "k8s",
+        "deployment",
+        "cluster"
+      ],
+      "target_harness": "harness-cloud-k8s",
+      "reason": "Kubernetes cluster auditing belongs to harness-cloud-k8s."
+    },
+    {
+      "capability": "network_forensics",
+      "keywords": [
+        "packet",
+        "pcap",
+        "exploit",
+        "remote"
+      ],
+      "target_harness": "harness-security-forensics",
+      "reason": "Network forensics and security vulnerability review belong to harness-security-forensics."
+    }
+  ],
+  "invariants": [
+    {
+      "name": "Zero Unverified Quotes",
+      "rule": "Never stage a Knowledge Item with fabricated or misquoted source text.",
+      "is_blocking": true
+    },
+    {
+      "name": "Staged Adoption Only",
+      "rule": "Never write directly into Prime .harness/knowledge/.",
+      "is_blocking": true
+    }
+  ]
+}
