@@ -1,0 +1,21 @@
+{
+  "project": "ESP32_Sensor_Carrier",
+  "breadboard": {
+    "parts": [
+      {"refdes": "U1", "pins": {"VCC": "3V3", "GND": "GND", "SDA": "I2C_SDA", "SCL": "I2C_SCL"}},
+      {"refdes": "R1", "pins": {"1": "3V3", "2": "I2C_SDA"}}
+    ]
+  },
+  "schematic": {
+    "parts": [
+      {"refdes": "U1", "pins": {"VCC": "3V3", "GND": "GND", "SDA": "I2C_SDA", "SCL": "I2C_SCL"}},
+      {"refdes": "R1", "pins": {"1": "3V3", "2": "I2C_SDA"}}
+    ]
+  },
+  "pcb": {
+    "parts": [
+      {"refdes": "U1", "pins": {"VCC": "3V3", "GND": "GND", "SDA": "I2C_SDA", "SCL": "I2C_SCL"}},
+      {"refdes": "R1", "pins": {"1": "3V3", "2": "I2C_SDA"}}
+    ]
+  }
+}

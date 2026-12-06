@@ -1,0 +1,14 @@
+{
+  "case_id": "ELEC-DEMO-001",
+  "circuit": "rc_lowpass_circuit.json",
+  "erc_sample": "led_mcu_erc_sample.json",
+  "multiview": "multiview_sync_sample.json",
+  "bom_dfm": "bom_dfm_sample.json",
+  "probe_node": "vout",
+  "t_stop_s": 0.002,
+  "steps": 400,
+  "smd_code": "01C",
+  "mosfet_part": "AO3400A",
+  "v_drive": 3.3,
+  "i_load_a": 1.5
+}

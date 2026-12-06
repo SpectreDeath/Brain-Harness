@@ -1,0 +1,9 @@
+{
+  "name": "RC Lowpass Filter (1kOhm + 100nF, fc=1591.55Hz)",
+  "components": [
+    {"id": "V1", "type": "V", "n1": "vin", "n2": "GND", "dc": 5.0, "ac": 1.0, "waveform": "step", "amplitude": 5.0},
+    {"id": "R1", "type": "R", "n1": "vin", "n2": "vout", "value": 1000.0, "rated_w": 0.25},
+    {"id": "C1", "type": "C", "n1": "vout", "n2": "GND", "value": 1e-7, "ic": 0.0},
+    {"id": "RLOAD", "type": "R", "n1": "vout", "n2": "GND", "value": 1000000.0, "rated_w": 0.25}
+  ]
+}

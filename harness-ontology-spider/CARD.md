@@ -76,6 +76,7 @@ Entrypoint: `python .agents/skills/ontology-spider/scripts/ont_cli.py`
 | `<-COMPLEMENTS` (`kg_triples/1`) | `harness-context-economizer` | Audit harness-context-economizer triples with SHACL-AF / PROV-O ontology policies |
 | `<-COMPLEMENTS` (`kg_triples/1`) | `harness-data-lakehouse` | Audit harness-data-lakehouse triples with SHACL-AF / PROV-O ontology policies |
 | `<-COMPLEMENTS` (`kg_triples/1`) | `harness-docs-architect` | Audit harness-docs-architect triples with SHACL-AF / PROV-O ontology policies |
+| `<-COMPLEMENTS` (`kg_triples/1`) | `harness-electronics-lab` | Run formal SHACL-AF / PROV-O policy audit over BOM & safety triples |
 | `<-PRECEDES` (`kg_triples/1`) | `harness-geospatial-gis` | Run formal topological/temporal spatial checks |
 | `<-COMPLEMENTS` (`kg_triples/1`) | `harness-kernel-plugin-dev` | Audit harness-kernel-plugin-dev triples with SHACL-AF / PROV-O ontology policies |
 | `<-FEEDS` (`kg_triples/1`) | `harness-knowledge-graph` | Execute formal .dialog, SHACL-AF & Laya entropy reasoning over fused triples |

@@ -1,0 +1,14 @@
+---
+name: electronics-bench-architect
+description: Orchestrates electronics resource routing, schematic ERC, MNA simulation, Circflow hardware checks, PCB DFM, and sealed elecb bundles via elec_cli.py.
+---
+
+# Electronics Bench Architect
+
+Use `.agents/skills/electronics-bench-architect/scripts/elec_cli.py` to execute deterministic electronics workflows and route engineers to the best tool from `https://youtu.be/f_xyAkqJ1gE` or run local pure-stdlib equivalents.
+
+## Workflow
+1. Check matching web resources (`elec_cli.py resources`) alongside local solvers.
+2. Run hardware safety gates (`mosfet-check`, `logic-check`, `erc-check`) before simulating or ordering PCBs.
+3. Solve DC/AC/Transient behavior (`sim-dc`, `sim-ac`, `sim-transient`) or EM physics (`em-physics`).
+4. Validate multi-view net parity (`multiview-sync`), JLCPCB DFM + enclosure clearances (`bom-dfm`), or execute `run-pipeline`.

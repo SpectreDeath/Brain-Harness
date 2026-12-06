@@ -1,11 +1,11 @@
 {
   "schema": "compose_core.landscape_graph/1",
   "subject": "spawned-harnesses:landscape",
-  "harness_count": 22,
-  "capability_count": 142,
-  "snap_edge_count": 45,
-  "delegation_count": 42,
-  "triple_count": 551,
+  "harness_count": 23,
+  "capability_count": 154,
+  "snap_edge_count": 47,
+  "delegation_count": 45,
+  "triple_count": 588,
   "harnesses": {
     "harness-agent-reliability": {
       "harness": "harness-agent-reliability",
@@ -685,6 +685,145 @@
             "diagram_verdict"
           ],
           "completion_gate": "Symbol-to-doc edges exported"
+        }
+      ]
+    },
+    "harness-electronics-lab": {
+      "harness": "harness-electronics-lab",
+      "domain": "electronics_engineering",
+      "icm_form": "system_map",
+      "purpose": "Simulate electrical circuits (DC/AC Bode/Transient MNA), run schematic ERC, compute Circflow SMD/logic/MOSFET/trace engineering checks, model EM/motor physics, and verify multi-view PCB/BOM DFM & enclosure fits.",
+      "epistemic_stance": "Equations and MNA matrix solves first: never invent cutoff frequencies, gate-drive saturation safety, or PCB clearances; every solver output seals inputs/hashes into ev:<sha256> and elecb:<sha256>.",
+      "capabilities": [
+        "circuit_mna_simulation",
+        "schematic_erc_check",
+        "smd_eia96_decoding",
+        "logic_level_shifter_check",
+        "mosfet_gate_drive_check",
+        "component_cross_reference",
+        "em_physics_motor_sim",
+        "pcb_dfm_bom_audit",
+        "multiview_eda_sync",
+        "electronics_video_resources"
+      ],
+      "requires_ports": [
+        "json/any"
+      ],
+      "provides_ports": [
+        "pipeline_report/1",
+        "bundle/2",
+        "kg_triples/1"
+      ],
+      "default_entrypoint": {
+        "args": [
+          "run-pipeline",
+          "fixtures/elec_manifest.json",
+          "--detail",
+          "complete"
+        ],
+        "stdout_port": "pipeline_report/1",
+        "extract": {
+          "bundle": {
+            "path": "bundle",
+            "port": "bundle/2"
+          },
+          "kg_triples": {
+            "path": "kg_triples",
+            "port": "kg_triples/1"
+          }
+        }
+      },
+      "cli": ".agents/skills/electronics-bench-architect/scripts/elec_cli.py",
+      "cli_commands": [
+        "resources",
+        "smd-decode",
+        "logic-check",
+        "mosfet-check",
+        "calc",
+        "cross-ref",
+        "erc-check",
+        "sim-dc",
+        "sim-ac",
+        "sim-transient",
+        "em-physics",
+        "export-spice",
+        "multiview-sync",
+        "bom-dfm",
+        "inspect-bundle",
+        "kg-export",
+        "run-pipeline"
+      ],
+      "domain_tags": [
+        "electronics",
+        "circuit",
+        "mna",
+        "bode",
+        "transient",
+        "erc",
+        "mosfet",
+        "smd",
+        "pcb",
+        "dfm",
+        "spice",
+        "circflow"
+      ],
+      "invariants": [
+        {
+          "name": "Ground & Matrix Safety",
+          "rule": "Refuse singular/floating MNA matrices or circuits lacking GND ('0'/'GND') before returning numerical voltages.",
+          "is_blocking": true
+        },
+        {
+          "name": "Pure-Stdlib Core Seam",
+          "rule": "Keep _tools/elec_core purely Python stdlib with zero third-party or harness.* imports.",
+          "is_blocking": true
+        },
+        {
+          "name": "Interface & FET Margin Honesty",
+          "rule": "Flag 5V->3.3V overvoltage and Vgs < Vgs_full linear-region MOSFET heating explicitly.",
+          "is_blocking": true
+        }
+      ],
+      "stages": [
+        {
+          "stage_num": 1,
+          "name": "Select Resource or Intaking Netlist",
+          "objective": "Load circuit JSON, view maps, PCB/BOM spec, or match user need to curated web resources",
+          "primary_artifact": "validated_netlist_or_spec",
+          "consumes": [
+            "json/any"
+          ],
+          "completion_gate": "Bounded JSON validates cleanly against max_nodes and max_components"
+        },
+        {
+          "stage_num": 2,
+          "name": "Electrical Rules & Interface Safety Gate",
+          "objective": "Run ERC (GND/floating/LED resistor), logic-level margins, and MOSFET Vgs check before sizing",
+          "primary_artifact": "erc_and_safety_verdicts",
+          "consumes": [
+            "validated_netlist_or_spec"
+          ],
+          "completion_gate": "Zero unflagged ground, overvoltage, or ohmic-FET thermal hazards"
+        },
+        {
+          "stage_num": 3,
+          "name": "Quantitative MNA & DFM Solving",
+          "objective": "Compute DC operating point, AC Bode -3dB curve, Transient Backward-Euler scope & JLCPCB DFM/enclosure sizing",
+          "primary_artifact": "sealed_envelopes",
+          "consumes": [
+            "erc_and_safety_verdicts"
+          ],
+          "completion_gate": "All analytical envelopes carry ev:<sha256> and finite numeric waveforms"
+        },
+        {
+          "stage_num": 4,
+          "name": "SPICE, Bundle & Knowledge Graph Handoff",
+          "objective": "Pack elecb:<sha256> bundle, export SPICE .cir / workbench SVG HTML, and project kg_triples/1",
+          "primary_artifact": "kg_triples/1",
+          "consumes": [
+            "sealed_envelopes"
+          ],
+          "completion_gate": "Bundle checksum and KG triples verified for downstream fusion"
         }
       ]
     },
@@ -2631,6 +2770,23 @@
         "technical documentation"
       ]
     },
+    "electronics_engineering": {
+      "id": "electronics_engineering",
+      "parent": "engineering_simulation",
+      "aliases": [
+        "electronics engineering",
+        "circuit simulation",
+        "pcb dfm",
+        "hardware design"
+      ]
+    },
+    "engineering_simulation": {
+      "id": "engineering_simulation",
+      "parent": null,
+      "aliases": [
+        "engineering simulation"
+      ]
+    },
     "epistemic_analysis": {
       "id": "epistemic_analysis",
       "parent": "knowledge_reasoning",
@@ -2968,6 +3124,18 @@
         "case-create"
       ]
     },
+    "circuit_mna_simulation": {
+      "id": "circuit_mna_simulation",
+      "parent": "electronics_engineering",
+      "aliases": [
+        "circuit simulation",
+        "mna",
+        "bode plot",
+        "transient",
+        "rc lowpass",
+        "spice"
+      ]
+    },
     "cloud_storage_linking": {
       "id": "cloud_storage_linking",
       "parent": "osint_investigation",
@@ -2998,6 +3166,16 @@
         "harnesscompass",
         "r3",
         "evolutionary loop"
+      ]
+    },
+    "component_cross_reference": {
+      "id": "component_cross_reference",
+      "parent": "electronics_engineering",
+      "aliases": [
+        "ic cross reference",
+        "component lookup",
+        "pinout",
+        "timer ic"
       ]
     },
     "crs_projection_audit": {
@@ -3121,6 +3299,17 @@
         "confidence error"
       ]
     },
+    "electronics_video_resources": {
+      "id": "electronics_video_resources",
+      "parent": "electronics_engineering",
+      "aliases": [
+        "electronics websites",
+        "benchtwin",
+        "curvo studio",
+        "circflow",
+        "crumb"
+      ]
+    },
     "elf_pe_wasm_triage": {
       "id": "elf_pe_wasm_triage",
       "parent": "reverse_engineering",
@@ -3130,6 +3319,17 @@
         "apk",
         "wasm",
         "executable binary"
+      ]
+    },
+    "em_physics_motor_sim": {
+      "id": "em_physics_motor_sim",
+      "parent": "electronics_engineering",
+      "aliases": [
+        "electromagnetics",
+        "inductor",
+        "motor torque",
+        "back emf",
+        "capacitor charge"
       ]
     },
     "endogenous_reflection": {
@@ -3327,6 +3527,18 @@
         "cluster drift"
       ]
     },
+    "logic_level_shifter_check": {
+      "id": "logic_level_shifter_check",
+      "parent": "electronics_engineering",
+      "aliases": [
+        "logic level",
+        "jedec",
+        "3.3v",
+        "5v",
+        "level shifter",
+        "cmos margin"
+      ]
+    },
     "medallion_pipeline": {
       "id": "medallion_pipeline",
       "parent": "data_engineering",
@@ -3366,6 +3578,27 @@
         "split plan",
         "strangler",
         "refactor monolith"
+      ]
+    },
+    "mosfet_gate_drive_check": {
+      "id": "mosfet_gate_drive_check",
+      "parent": "electronics_engineering",
+      "aliases": [
+        "mosfet",
+        "gate drive",
+        "vgs",
+        "rds_on",
+        "ohmic region"
+      ]
+    },
+    "multiview_eda_sync": {
+      "id": "multiview_eda_sync",
+      "parent": "electronics_engineering",
+      "aliases": [
+        "multiview",
+        "3d view",
+        "schematic to pcb",
+        "netlist sync"
       ]
     },
     "okf_bm25_scoping": {
@@ -3418,6 +3651,18 @@
       "aliases": [
         "network snapshot",
         "net diagnose"
+      ]
+    },
+    "pcb_dfm_bom_audit": {
+      "id": "pcb_dfm_bom_audit",
+      "parent": "electronics_engineering",
+      "aliases": [
+        "pcb dfm",
+        "jlcpcb",
+        "bom",
+        "trace width",
+        "ipc-2221",
+        "enclosure"
       ]
     },
     "permission_tier_check": {
@@ -3566,6 +3811,17 @@
         "sarif aggregation"
       ]
     },
+    "schematic_erc_check": {
+      "id": "schematic_erc_check",
+      "parent": "electronics_engineering",
+      "aliases": [
+        "erc",
+        "electrical rules check",
+        "floating pin",
+        "led resistor",
+        "schematic check"
+      ]
+    },
     "serial_turn_scheduling": {
       "id": "serial_turn_scheduling",
       "parent": "swarm_orchestration",
@@ -3643,6 +3899,17 @@
         "smartcrusher",
         "headroom",
         "middle-out"
+      ]
+    },
+    "smd_eia96_decoding": {
+      "id": "smd_eia96_decoding",
+      "parent": "electronics_engineering",
+      "aliases": [
+        "eia-96",
+        "eia96",
+        "smd resistor",
+        "resistor color band",
+        "capacitor code"
       ]
     },
     "sql_cte_verification": {
@@ -3857,6 +4124,10 @@
       "parent": "software_engineering"
     },
     {
+      "child": "electronics_engineering",
+      "parent": "engineering_simulation"
+    },
+    {
       "child": "epistemic_analysis",
       "parent": "knowledge_reasoning"
     },
@@ -4001,6 +4272,10 @@
       "parent": "osint_investigation"
     },
     {
+      "child": "circuit_mna_simulation",
+      "parent": "electronics_engineering"
+    },
+    {
       "child": "cloud_storage_linking",
       "parent": "osint_investigation"
     },
@@ -4011,6 +4286,10 @@
     {
       "child": "compass_evolution",
       "parent": "agent_evolution"
+    },
+    {
+      "child": "component_cross_reference",
+      "parent": "electronics_engineering"
     },
     {
       "child": "crs_projection_audit",
@@ -4065,8 +4344,16 @@
       "parent": "agent_reliability"
     },
     {
+      "child": "electronics_video_resources",
+      "parent": "electronics_engineering"
+    },
+    {
       "child": "elf_pe_wasm_triage",
       "parent": "reverse_engineering"
+    },
+    {
+      "child": "em_physics_motor_sim",
+      "parent": "electronics_engineering"
     },
     {
       "child": "endogenous_reflection",
@@ -4157,6 +4444,10 @@
       "parent": "infrastructure_security"
     },
     {
+      "child": "logic_level_shifter_check",
+      "parent": "electronics_engineering"
+    },
+    {
       "child": "medallion_pipeline",
       "parent": "data_engineering"
     },
@@ -4171,6 +4462,14 @@
     {
       "child": "monolith_split_planning",
       "parent": "architecture_analysis"
+    },
+    {
+      "child": "mosfet_gate_drive_check",
+      "parent": "electronics_engineering"
+    },
+    {
+      "child": "multiview_eda_sync",
+      "parent": "electronics_engineering"
     },
     {
       "child": "okf_bm25_scoping",
@@ -4195,6 +4494,10 @@
     {
       "child": "passive_network_diagnostics",
       "parent": "security_forensics"
+    },
+    {
+      "child": "pcb_dfm_bom_audit",
+      "parent": "electronics_engineering"
     },
     {
       "child": "permission_tier_check",
@@ -4261,6 +4564,10 @@
       "parent": "security_forensics"
     },
     {
+      "child": "schematic_erc_check",
+      "parent": "electronics_engineering"
+    },
+    {
       "child": "serial_turn_scheduling",
       "parent": "swarm_orchestration"
     },
@@ -4295,6 +4602,10 @@
     {
       "child": "smartcrusher_pruning",
       "parent": "context_engineering"
+    },
+    {
+      "child": "smd_eia96_decoding",
+      "parent": "electronics_engineering"
     },
     {
       "child": "sql_cte_verification",
@@ -4494,6 +4805,24 @@
       "producer_cmd": "kg-export",
       "consumer_cmd": "query-dialog",
       "condition": "Audit harness-docs-architect triples with SHACL-AF / PROV-O ontology policies"
+    },
+    {
+      "from": "harness-electronics-lab",
+      "to": "harness-knowledge-graph",
+      "port": "kg_triples/1",
+      "relation": "FEEDS",
+      "producer_cmd": "kg-export",
+      "consumer_cmd": "fuse",
+      "condition": "Fuse circuit/BOM/resource triples into cross-domain Knowledge Graph"
+    },
+    {
+      "from": "harness-electronics-lab",
+      "to": "harness-ontology-spider",
+      "port": "kg_triples/1",
+      "relation": "COMPLEMENTS",
+      "producer_cmd": "kg-export",
+      "consumer_cmd": "query-dialog",
+      "condition": "Run formal SHACL-AF / PROV-O policy audit over BOM & safety triples"
     },
     {
       "from": "harness-geospatial-gis",
@@ -4936,6 +5265,45 @@
       ],
       "target_harness": "harness-arch-modernizer",
       "reason": "Monolith code refactoring and characterization test extraction belong to harness-arch-modernizer."
+    },
+    {
+      "harness": "harness-electronics-lab",
+      "capability": "binary_disassembly",
+      "keywords": [
+        "disassembly",
+        "elf",
+        "firmware",
+        "yara",
+        "apk"
+      ],
+      "target_harness": "harness-reverse-engineering",
+      "reason": "Native binary and firmware disassembly belong to harness-reverse-engineering."
+    },
+    {
+      "harness": "harness-electronics-lab",
+      "capability": "k8s_rbac_audit",
+      "keywords": [
+        "kubernetes",
+        "k8s",
+        "rbac",
+        "pod",
+        "prometheus"
+      ],
+      "target_harness": "harness-cloud-k8s",
+      "reason": "Kubernetes manifest and cluster RBAC auditing belong to harness-cloud-k8s."
+    },
+    {
+      "harness": "harness-electronics-lab",
+      "capability": "network_forensics",
+      "keywords": [
+        "sarif",
+        "pentest",
+        "intrusion",
+        "packet",
+        "exploit"
+      ],
+      "target_harness": "harness-security-forensics",
+      "reason": "Security forensics and SARIF correlation belong to harness-security-forensics."
     },
     {
       "harness": "harness-geospatial-gis",
@@ -5428,6 +5796,24 @@
       "reason": "Monolith code refactoring and characterization test extraction belong to harness-arch-modernizer."
     },
     {
+      "from": "harness-electronics-lab",
+      "to": "harness-reverse-engineering",
+      "for_capability": "binary_disassembly",
+      "reason": "Native binary and firmware disassembly belong to harness-reverse-engineering."
+    },
+    {
+      "from": "harness-electronics-lab",
+      "to": "harness-cloud-k8s",
+      "for_capability": "k8s_rbac_audit",
+      "reason": "Kubernetes manifest and cluster RBAC auditing belong to harness-cloud-k8s."
+    },
+    {
+      "from": "harness-electronics-lab",
+      "to": "harness-security-forensics",
+      "for_capability": "network_forensics",
+      "reason": "Security forensics and SARIF correlation belong to harness-security-forensics."
+    },
+    {
       "from": "harness-geospatial-gis",
       "to": "harness-reverse-engineering",
       "for_capability": "binary_disassembly",
@@ -5711,6 +6097,13 @@
       "inferred": false
     },
     {
+      "subject": "cap:electronics_engineering",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:engineering_simulation",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
       "subject": "cap:epistemic_analysis",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:knowledge_reasoning",
@@ -5963,6 +6356,13 @@
       "inferred": false
     },
     {
+      "subject": "cap:circuit_mna_simulation",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:electronics_engineering",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
       "subject": "cap:cloud_storage_linking",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:osint_investigation",
@@ -5980,6 +6380,13 @@
       "subject": "cap:compass_evolution",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:agent_evolution",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
+      "subject": "cap:component_cross_reference",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:electronics_engineering",
       "provenance": "comp:capability_ontology",
       "inferred": false
     },
@@ -6075,9 +6482,23 @@
       "inferred": false
     },
     {
+      "subject": "cap:electronics_video_resources",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:electronics_engineering",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
       "subject": "cap:elf_pe_wasm_triage",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:reverse_engineering",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
+      "subject": "cap:em_physics_motor_sim",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:electronics_engineering",
       "provenance": "comp:capability_ontology",
       "inferred": false
     },
@@ -6236,6 +6657,13 @@
       "inferred": false
     },
     {
+      "subject": "cap:logic_level_shifter_check",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:electronics_engineering",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
       "subject": "cap:medallion_pipeline",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:data_engineering",
@@ -6260,6 +6688,20 @@
       "subject": "cap:monolith_split_planning",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:architecture_analysis",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
+      "subject": "cap:mosfet_gate_drive_check",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:electronics_engineering",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
+      "subject": "cap:multiview_eda_sync",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:electronics_engineering",
       "provenance": "comp:capability_ontology",
       "inferred": false
     },
@@ -6302,6 +6744,13 @@
       "subject": "cap:passive_network_diagnostics",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:security_forensics",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
+      "subject": "cap:pcb_dfm_bom_audit",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:electronics_engineering",
       "provenance": "comp:capability_ontology",
       "inferred": false
     },
@@ -6418,6 +6867,13 @@
       "inferred": false
     },
     {
+      "subject": "cap:schematic_erc_check",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:electronics_engineering",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
       "subject": "cap:serial_turn_scheduling",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:swarm_orchestration",
@@ -6477,6 +6933,13 @@
       "subject": "cap:smartcrusher_pruning",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:context_engineering",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
+      "subject": "cap:smd_eia96_decoding",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:electronics_engineering",
       "provenance": "comp:capability_ontology",
       "inferred": false
     },
@@ -7463,6 +7926,203 @@
       "inferred": false,
       "metadata": {
         "capability": "monolith_split_planning"
+      }
+    },
+    {
+      "subject": "harness-electronics-lab",
+      "predicate": "BELONGS_TO",
+      "object": "domain:electronics_engineering",
+      "provenance": "comp:microkernel:harness-electronics-lab",
+      "inferred": false
+    },
+    {
+      "subject": "harness-electronics-lab",
+      "predicate": "ACTIVATES",
+      "object": "cap:circuit_mna_simulation",
+      "provenance": "comp:microkernel:harness-electronics-lab",
+      "inferred": false
+    },
+    {
+      "subject": "harness-electronics-lab",
+      "predicate": "ACTIVATES",
+      "object": "cap:schematic_erc_check",
+      "provenance": "comp:microkernel:harness-electronics-lab",
+      "inferred": false
+    },
+    {
+      "subject": "harness-electronics-lab",
+      "predicate": "ACTIVATES",
+      "object": "cap:smd_eia96_decoding",
+      "provenance": "comp:microkernel:harness-electronics-lab",
+      "inferred": false
+    },
+    {
+      "subject": "harness-electronics-lab",
+      "predicate": "ACTIVATES",
+      "object": "cap:logic_level_shifter_check",
+      "provenance": "comp:microkernel:harness-electronics-lab",
+      "inferred": false
+    },
+    {
+      "subject": "harness-electronics-lab",
+      "predicate": "ACTIVATES",
+      "object": "cap:mosfet_gate_drive_check",
+      "provenance": "comp:microkernel:harness-electronics-lab",
+      "inferred": false
+    },
+    {
+      "subject": "harness-electronics-lab",
+      "predicate": "ACTIVATES",
+      "object": "cap:component_cross_reference",
+      "provenance": "comp:microkernel:harness-electronics-lab",
+      "inferred": false
+    },
+    {
+      "subject": "harness-electronics-lab",
+      "predicate": "ACTIVATES",
+      "object": "cap:em_physics_motor_sim",
+      "provenance": "comp:microkernel:harness-electronics-lab",
+      "inferred": false
+    },
+    {
+      "subject": "harness-electronics-lab",
+      "predicate": "ACTIVATES",
+      "object": "cap:pcb_dfm_bom_audit",
+      "provenance": "comp:microkernel:harness-electronics-lab",
+      "inferred": false
+    },
+    {
+      "subject": "harness-electronics-lab",
+      "predicate": "ACTIVATES",
+      "object": "cap:multiview_eda_sync",
+      "provenance": "comp:microkernel:harness-electronics-lab",
+      "inferred": false
+    },
+    {
+      "subject": "harness-electronics-lab",
+      "predicate": "ACTIVATES",
+      "object": "cap:electronics_video_resources",
+      "provenance": "comp:microkernel:harness-electronics-lab",
+      "inferred": false
+    },
+    {
+      "subject": "harness-electronics-lab",
+      "predicate": "REQUIRES",
+      "object": "port:json/any",
+      "provenance": "comp:microkernel:harness-electronics-lab",
+      "inferred": false
+    },
+    {
+      "subject": "harness-electronics-lab",
+      "predicate": "COMPLEMENTS",
+      "object": "port:pipeline_report/1",
+      "provenance": "comp:microkernel:harness-electronics-lab",
+      "inferred": false
+    },
+    {
+      "subject": "harness-electronics-lab",
+      "predicate": "COMPLEMENTS",
+      "object": "port:bundle/2",
+      "provenance": "comp:microkernel:harness-electronics-lab",
+      "inferred": false
+    },
+    {
+      "subject": "harness-electronics-lab",
+      "predicate": "COMPLEMENTS",
+      "object": "port:kg_triples/1",
+      "provenance": "comp:microkernel:harness-electronics-lab",
+      "inferred": false
+    },
+    {
+      "subject": "harness-electronics-lab",
+      "predicate": "MANDATES",
+      "object": "inv:Ground & Matrix Safety",
+      "provenance": "comp:microkernel:harness-electronics-lab",
+      "inferred": false
+    },
+    {
+      "subject": "harness-electronics-lab",
+      "predicate": "MANDATES",
+      "object": "inv:Pure-Stdlib Core Seam",
+      "provenance": "comp:microkernel:harness-electronics-lab",
+      "inferred": false
+    },
+    {
+      "subject": "harness-electronics-lab",
+      "predicate": "MANDATES",
+      "object": "inv:Interface & FET Margin Honesty",
+      "provenance": "comp:microkernel:harness-electronics-lab",
+      "inferred": false
+    },
+    {
+      "subject": "harness-electronics-lab",
+      "predicate": "FEEDS",
+      "object": "harness-knowledge-graph",
+      "provenance": "comp:microkernel:harness-electronics-lab",
+      "inferred": false,
+      "metadata": {
+        "port": "kg_triples/1"
+      }
+    },
+    {
+      "subject": "harness-electronics-lab",
+      "predicate": "COMPLEMENTS",
+      "object": "harness-ontology-spider",
+      "provenance": "comp:microkernel:harness-electronics-lab",
+      "inferred": false,
+      "metadata": {
+        "port": "kg_triples/1"
+      }
+    },
+    {
+      "subject": "cap:binary_disassembly",
+      "predicate": "OUT_OF_SCOPE_FOR",
+      "object": "harness-electronics-lab",
+      "provenance": "comp:microkernel:harness-electronics-lab",
+      "inferred": false
+    },
+    {
+      "subject": "harness-electronics-lab",
+      "predicate": "DELEGATES_TO",
+      "object": "harness-reverse-engineering",
+      "provenance": "comp:microkernel:harness-electronics-lab",
+      "inferred": false,
+      "metadata": {
+        "capability": "binary_disassembly"
+      }
+    },
+    {
+      "subject": "cap:k8s_rbac_audit",
+      "predicate": "OUT_OF_SCOPE_FOR",
+      "object": "harness-electronics-lab",
+      "provenance": "comp:microkernel:harness-electronics-lab",
+      "inferred": false
+    },
+    {
+      "subject": "harness-electronics-lab",
+      "predicate": "DELEGATES_TO",
+      "object": "harness-cloud-k8s",
+      "provenance": "comp:microkernel:harness-electronics-lab",
+      "inferred": false,
+      "metadata": {
+        "capability": "k8s_rbac_audit"
+      }
+    },
+    {
+      "subject": "cap:network_forensics",
+      "predicate": "OUT_OF_SCOPE_FOR",
+      "object": "harness-electronics-lab",
+      "provenance": "comp:microkernel:harness-electronics-lab",
+      "inferred": false
+    },
+    {
+      "subject": "harness-electronics-lab",
+      "predicate": "DELEGATES_TO",
+      "object": "harness-security-forensics",
+      "provenance": "comp:microkernel:harness-electronics-lab",
+      "inferred": false,
+      "metadata": {
+        "capability": "network_forensics"
       }
     },
     {
@@ -9780,5 +10440,5 @@
       }
     }
   ],
-  "landscape_sha256": "2a920ed9e9a70be9a4a49e751081151d579b0918e7c8ba3689d12b55f2d73a41"
+  "landscape_sha256": "c3b406457c8f8c95f5ca87300406f8f257f56829642eac69c83568c9566cb700"
 }

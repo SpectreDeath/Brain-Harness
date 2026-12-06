@@ -47,6 +47,14 @@
     "produces": ["pipeline_report/1", "bundle/2", "kg_triples/1"],
     "domain_tags": ["docs", "documentation", "diataxis", "openapi", "ast", "diagrams", "mermaid"]
   },
+  "harness-electronics-lab": {
+    "cli": ".agents/skills/electronics-bench-architect/scripts/elec_cli.py",
+    "core_package": "elec_core",
+    "default_manifest": "fixtures/elec_manifest.json",
+    "consumes": ["json/any"],
+    "produces": ["pipeline_report/1", "bundle/2", "kg_triples/1"],
+    "domain_tags": ["electronics", "circuit", "mna", "bode", "transient", "erc", "mosfet", "smd", "pcb", "dfm", "spice", "circflow"]
+  },
   "harness-geospatial-gis": {
     "cli": ".agents/skills/open-source-gis-architect/scripts/gis_cli.py",
     "core_package": "gis_core",

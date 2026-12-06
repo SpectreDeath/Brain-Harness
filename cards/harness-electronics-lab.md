@@ -1,0 +1,93 @@
+---
+schema: "harness_card/1"
+name: "harness-electronics-lab"
+domain: "electronics_engineering"
+icm_form: "system_map"
+version: "1.0.0"
+cli: ".agents/skills/electronics-bench-architect/scripts/elec_cli.py"
+capabilities: ["circuit_mna_simulation", "schematic_erc_check", "smd_eia96_decoding", "logic_level_shifter_check", "mosfet_gate_drive_check", "component_cross_reference", "em_physics_motor_sim", "pcb_dfm_bom_audit", "multiview_eda_sync", "electronics_video_resources"]
+requires_ports: ["json/any"]
+provides_ports: ["pipeline_report/1", "bundle/2", "kg_triples/1"]
+snap_targets: ["harness-knowledge-graph", "harness-ontology-spider"]
+delegates_to: ["harness-cloud-k8s", "harness-reverse-engineering", "harness-security-forensics"]
+invariants: ["Ground & Matrix Safety", "Pure-Stdlib Core Seam", "Interface & FET Margin Honesty"]
+---
+
+```ascii
+┌─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│ SKILL: harness-electronics-lab                                                                                                                                                                                              │
+│ Category: electronics_engineering                                                                                                                                                                                           │
+│ Version: 1.0.0                                                                                                                                                                                                              │
+│ Invocation: python .agents/skills/electronics-bench-architect/scripts/elec_cli.py                                                                                                                                           │
+│ Triggers: "electronics", "circuit", "mna", "bode", "transient", "erc", "mosfet", "smd"                                                                                                                                      │
+│ Requires: "json/any"                                                                                                                                                                                                        │
+│ Provides: "pipeline_report/1", "bundle/2", "kg_triples/1"                                                                                                                                                                   │
+│ Target: Simulate electrical circuits (DC/AC Bode/Transient MNA), run schematic ERC, compute Circflow SMD/logic/MOSFET/trace engineering checks, model EM/motor physics, and verify multi-view PCB/BOM DFM & enclosure fits. │
+└─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+# Electronics Lab, Circuit MNA Simulation & PCB/BOM Design Harness (`harness-electronics-lab`) — Landscape Card
+
+## Mission & Epistemic Stance
+
+- **Purpose:** Simulate electrical circuits (DC/AC Bode/Transient MNA), run schematic ERC, compute Circflow SMD/logic/MOSFET/trace engineering checks, model EM/motor physics, and verify multi-view PCB/BOM DFM & enclosure fits.
+- **Epistemic Stance:** Equations and MNA matrix solves first: never invent cutoff frequencies, gate-drive saturation safety, or PCB clearances; every solver output seals inputs/hashes into ev:<sha256> and elecb:<sha256>.
+- **ICM Form:** `system_map` | **Core Package:** `elec_core`
+
+### Use Cases
+
+- **Use Case 1 (Circflow Toolbox & Gate/Logic Safety):** Decode `472` / `01C` EIA-96 SMD markings and color bands, verify `3.3V` vs `5V` logic margins (`I2C`/`SPI`), catch linear-region MOSFET thermal hazards (`IRF540N` driven at `3.3V` -> recommend `AO3400A`/`SI2302`), size LED E24 resistors, and compute IPC-2221 trace widths.
+- **Use Case 2 (Circuit Simulation, Physics & PCB-to-Enclosure Handoff):** Run passive schematic ERC (`missing GND`, `floating pin`, `LED without resistor`), solve DC operating points, AC Bode `-3dB` rolloffs, and Transient oscilloscope curves, simulate Faraday induction / transformers / induction motors, audit breadboard/schematic/PCB net parity, and verify JLCPCB DFM + parametric 3D enclosure dimensions.
+
+## Stage Progression Table
+
+| Stage | Core Responsibility | Primary Artifact | Completion Gate |
+|---|---|---|---|
+| **Stage 1: Select Resource or Intaking Netlist** | Load circuit JSON, view maps, PCB/BOM spec, or match user need to curated web resources | `validated_netlist_or_spec` | Bounded JSON validates cleanly against max_nodes and max_components |
+| **Stage 2: Electrical Rules & Interface Safety Gate** | Run ERC (GND/floating/LED resistor), logic-level margins, and MOSFET Vgs check before sizing | `erc_and_safety_verdicts` | Zero unflagged ground, overvoltage, or ohmic-FET thermal hazards |
+| **Stage 3: Quantitative MNA & DFM Solving** | Compute DC operating point, AC Bode -3dB curve, Transient Backward-Euler scope & JLCPCB DFM/enclosure sizing | `sealed_envelopes` | All analytical envelopes carry ev:<sha256> and finite numeric waveforms |
+| **Stage 4: SPICE, Bundle & Knowledge Graph Handoff** | Pack elecb:<sha256> bundle, export SPICE .cir / workbench SVG HTML, and project kg_triples/1 | `kg_triples/1` | Bundle checksum and KG triples verified for downstream fusion |
+
+## Agent CLI & Tool Surface
+
+Entrypoint: `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py`
+
+| Command | Default / Inputs | Behavior |
+|---|---|---|
+| *default* | `run-pipeline fixtures/elec_manifest.json --detail complete` | Emits `pipeline_report/1` |
+| `resources` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py resources` | List websites & tools featured in the source YouTube video mapped to local elec_cli equivalents. |
+| `smd-decode` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py smd-decode` | Decode SMD 3/4-digit, RKM, EIA-96 resistor markings, capacitor pF codes, or comma-separated color bands. |
+| `logic-check` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py logic-check` | Verify digital VOH/VIH/VOL/VIL margins and recommend level shifters. |
+| `mosfet-check` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py mosfet-check` | Check whether an N-channel MOSFET is safely enhanced at v_drive or stuck in the ohmic region. |
+| `calc` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py calc` | Run Circflow-inspired electronics calculators (LED E24 resistor, IPC-2221 trace width, 555 timer, etc.). |
+| `cross-ref` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py cross-ref` | Compare parameters and surface alternate/drop-in electronics components. |
+| `erc-check` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py erc-check` | Run BenchTwin/OpenBench Electrical Rules Check (missing GND, floating pins, LED resistor, voltage collisions). |
+| `sim-dc` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py sim-dc` | Run pure-stdlib DC MNA operating point solver. |
+| `sim-ac` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py sim-ac` | Run Repath-Lake-style AC frequency sweep returning Bode magnitude (dB), phase & -3dB cutoff. |
+| `sim-transient` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py sim-transient` | Run OpenBench/CRUMB-style time-domain oscilloscope transient simulation (Backward Euler MNA). |
+| `em-physics` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py em-physics` | Run Curvo Studio / LabXchange-style Faraday induction, transformer, or induction motor calculations. |
+| `export-spice` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py export-spice` | Export standard SPICE .cir netlist from circuit JSON. |
+| `multiview-sync` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py multiview-sync` | Verify breadboard, schematic & PCB net synchronization (DesignElectronics check). |
+| `bom-dfm` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py bom-dfm` | Run JLCPCB DFM design-rule audit, BOM cost/stock risk & parametric 3D enclosure sizing. |
+| `inspect-bundle` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py inspect-bundle` | Verify elecb:<sha256> bundle and nested ev:<sha256> envelope checksums. |
+| `kg-export` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py kg-export` | Export elec_core.kg_triples/1 from a bundle or envelope. |
+| `run-pipeline` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py run-pipeline` | Run end-to-end passive electronics pipeline -> bundle/2 & kg_triples/1. |
+
+## Snap-Together Protocol
+
+| Edge & Port | Peer Harness | Condition & Handshake |
+|---|---|---|
+| `->FEEDS` (`kg_triples/1`) | `harness-knowledge-graph` | kg-export -> fuse: Fuse circuit/BOM/resource triples into cross-domain Knowledge Graph |
+| `->COMPLEMENTS` (`kg_triples/1`) | `harness-ontology-spider` | kg-export -> query-dialog: Run formal SHACL-AF / PROV-O policy audit over BOM & safety triples |
+
+## Anti-Patterns
+
+- **Do NOT use for `binary_disassembly`** — Native binary and firmware disassembly belong to harness-reverse-engineering. (Delegate to `harness-reverse-engineering`)
+- **Do NOT use for `k8s_rbac_audit`** — Kubernetes manifest and cluster RBAC auditing belong to harness-cloud-k8s. (Delegate to `harness-cloud-k8s`)
+- **Do NOT use for `network_forensics`** — Security forensics and SARIF correlation belong to harness-security-forensics. (Delegate to `harness-security-forensics`)
+
+## Mandatory Invariants Checklist
+
+- [ ] **Ground & Matrix Safety**: Refuse singular/floating MNA matrices or circuits lacking GND ('0'/'GND') before returning numerical voltages.
+- [ ] **Pure-Stdlib Core Seam**: Keep _tools/elec_core purely Python stdlib with zero third-party or harness.* imports.
+- [ ] **Interface & FET Margin Honesty**: Flag 5V->3.3V overvoltage and Vgs < Vgs_full linear-region MOSFET heating explicitly.

@@ -47,7 +47,7 @@ def test_compose_modules_pure_stdlib_ast() -> None:
 
 def test_microkernels_action_gates_and_rule43_guidance() -> None:
     mks = load_all_microkernels(REPO_ROOT)
-    assert len(mks) == 22
+    assert len(mks) == 23
 
     osint_mk = mks["harness-osint"]
     # Boundary delegation gate refuses binary disassembly and delegates cleanly
@@ -70,7 +70,7 @@ def test_microkernels_action_gates_and_rule43_guidance() -> None:
 
 def test_rule37_cards_parity_and_landscape_freshness() -> None:
     parity = verify_card_parity(REPO_ROOT)
-    assert parity["verified_count"] == 22
+    assert parity["verified_count"] == 23
 
     cards_dir = REPO_ROOT / "cards"
     assert (cards_dir / "_index.md").is_file()
@@ -151,6 +151,12 @@ def test_snap_memory_ebbinghaus_decay_and_cli_surface(tmp_path: Path) -> None:
     assert dec_res.exit_code == 0, dec_res.output
     dec_json = json.loads(dec_res.output)
     assert dec_json["recipe_valid"] is True
+
+    elec_res = runner.invoke(compose_cli.cli, ["decide", "check MOSFET gate drive at 3.3V, simulate RC lowpass Bode plot, and audit PCB DFM", "--emit-recipe"])
+    assert elec_res.exit_code == 0, elec_res.output
+    elec_json = json.loads(elec_res.output)
+    assert elec_json["recipe_valid"] is True
+    assert "harness-electronics-lab" in elec_json["selected_harnesses"]
 
     comp = compare_strategies_on_query(REPO_ROOT, "run osint recon exif gps geojson export into geospatial gis crs check")
     assert comp["comparison"]["onto_graph_memory"]["estimated_tokens"] < comp["comparison"]["md_grep"]["estimated_tokens"]

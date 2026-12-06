@@ -22,8 +22,8 @@ from _compose.ports import VALID_PORTS, extract_port_payload, ports_compatible, 
 def test_catalog_freshness_all_links_and_cli_filters() -> None:
     catalog = build_catalog(REPO_ROOT)
     assert catalog["schema"] == "compose_core.catalog/1"
-    assert catalog["harness_count"] == 22
-    assert catalog["connection_count"] == 45
+    assert catalog["harness_count"] == 23
+    assert catalog["connection_count"] == 47
 
     checked_in = json.loads((REPO_ROOT / "catalog.json").read_text(encoding="utf-8"))
     assert checked_in["catalog_sha256"] == catalog["catalog_sha256"]
@@ -47,6 +47,8 @@ def test_catalog_freshness_all_links_and_cli_filters() -> None:
     assert ("harness-osint", "harness-geospatial-gis", "geojson/1") in edge_tuples
     assert ("harness-knowledge-graph", "harness-ontology-spider", "kg_triples/1") in edge_tuples
     assert ("harness-ontology-spider", "harness-knowledge-graph", "kg_triples/1") in edge_tuples
+    assert ("harness-electronics-lab", "harness-knowledge-graph", "kg_triples/1") in edge_tuples
+    assert ("harness-electronics-lab", "harness-ontology-spider", "kg_triples/1") in edge_tuples
 
     runner = CliRunner()
     sarif_res = runner.invoke(compose_cli.cli, ["list-connections", "--port", "sarif/2.1.0"])
@@ -466,7 +468,7 @@ def test_runtime_failure_modes_and_cli_surface(tmp_path: Path) -> None:
     # Full CLI surface: build-catalog, route, validate-recipe, run --detail summary, tampered inspect-receipt
     cat_out = tmp_path / "cat.json"
     assert runner.invoke(compose_cli.cli, ["build-catalog", "-o", str(cat_out)]).exit_code == 0
-    assert json.loads(cat_out.read_text(encoding="utf-8"))["harness_count"] == 22
+    assert json.loads(cat_out.read_text(encoding="utf-8"))["harness_count"] == 23
 
     route_res = runner.invoke(compose_cli.cli, ["route", "audit kubernetes rbac", "--top", "2"])
     assert route_res.exit_code == 0

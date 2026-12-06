@@ -6,6 +6,7 @@ MERGE (h:Harness {name: "harness-cloud-k8s", domain: "infra_and_cloud", icm_form
 MERGE (h:Harness {name: "harness-context-economizer", domain: "context_engineering", icm_form: "context_map"});
 MERGE (h:Harness {name: "harness-data-lakehouse", domain: "data_engineering", icm_form: "pipeline"});
 MERGE (h:Harness {name: "harness-docs-architect", domain: "developer_experience", icm_form: "system_map"});
+MERGE (h:Harness {name: "harness-electronics-lab", domain: "electronics_engineering", icm_form: "system_map"});
 MERGE (h:Harness {name: "harness-geospatial-gis", domain: "geospatial_and_osint", icm_form: "system_map"});
 MERGE (h:Harness {name: "harness-kernel-plugin-dev", domain: "software_engineering", icm_form: "system_map"});
 MERGE (h:Harness {name: "harness-knowledge-graph", domain: "data_engineering", icm_form: "knowledge_bundle"});
@@ -29,6 +30,7 @@ MERGE (c:Capability {id: "architecture_analysis"}) MERGE (p:Capability {id: "sof
 MERGE (c:Capability {id: "context_engineering"}) MERGE (p:Capability {id: "software_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "data_engineering"}) MERGE (p:Capability {id: "software_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "documentation_engineering"}) MERGE (p:Capability {id: "software_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
+MERGE (c:Capability {id: "electronics_engineering"}) MERGE (p:Capability {id: "engineering_simulation"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "epistemic_analysis"}) MERGE (p:Capability {id: "knowledge_reasoning"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "infrastructure_security"}) MERGE (p:Capability {id: "security_investigation"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "kernel_engineering"}) MERGE (p:Capability {id: "software_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
@@ -65,9 +67,11 @@ MERGE (c:Capability {id: "bridge_pruning"}) MERGE (p:Capability {id: "plugin_eng
 MERGE (c:Capability {id: "byzantine_fault_tolerance"}) MERGE (p:Capability {id: "swarm_orchestration"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "card_md_validation"}) MERGE (p:Capability {id: "meta_skills"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "case_custody_management"}) MERGE (p:Capability {id: "osint_investigation"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
+MERGE (c:Capability {id: "circuit_mna_simulation"}) MERGE (p:Capability {id: "electronics_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "cloud_storage_linking"}) MERGE (p:Capability {id: "osint_investigation"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "commit_diff_sast"}) MERGE (p:Capability {id: "security_forensics"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "compass_evolution"}) MERGE (p:Capability {id: "agent_evolution"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
+MERGE (c:Capability {id: "component_cross_reference"}) MERGE (p:Capability {id: "electronics_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "crs_projection_audit"}) MERGE (p:Capability {id: "spatial_intelligence"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "cycle_safe_subclass_check"}) MERGE (p:Capability {id: "ontology_reasoning"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "cypher_linting"}) MERGE (p:Capability {id: "knowledge_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
@@ -81,7 +85,9 @@ MERGE (c:Capability {id: "doc_link_audit"}) MERGE (p:Capability {id: "documentat
 MERGE (c:Capability {id: "dual_lens_analysis"}) MERGE (p:Capability {id: "knowledge_distillation"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "ebbinghaus_memory_decay"}) MERGE (p:Capability {id: "memory_governance"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "ece_brier_scoring"}) MERGE (p:Capability {id: "agent_reliability"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
+MERGE (c:Capability {id: "electronics_video_resources"}) MERGE (p:Capability {id: "electronics_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "elf_pe_wasm_triage"}) MERGE (p:Capability {id: "reverse_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
+MERGE (c:Capability {id: "em_physics_motor_sim"}) MERGE (p:Capability {id: "electronics_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "endogenous_reflection"}) MERGE (p:Capability {id: "agent_evolution"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "entropy_and_strings"}) MERGE (p:Capability {id: "reverse_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "epistemic_promotion"}) MERGE (p:Capability {id: "memory_governance"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
@@ -104,16 +110,20 @@ MERGE (c:Capability {id: "knowledge_item_staging"}) MERGE (p:Capability {id: "kn
 MERGE (c:Capability {id: "laya_entropy_ranking"}) MERGE (p:Capability {id: "ontology_reasoning"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "link_collision_scan"}) MERGE (p:Capability {id: "context_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "live_drift_diff"}) MERGE (p:Capability {id: "infrastructure_security"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
+MERGE (c:Capability {id: "logic_level_shifter_check"}) MERGE (p:Capability {id: "electronics_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "medallion_pipeline"}) MERGE (p:Capability {id: "data_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "media_exif_metadata"}) MERGE (p:Capability {id: "osint_investigation"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "minhash_lsh_dedup"}) MERGE (p:Capability {id: "memory_governance"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "monolith_split_planning"}) MERGE (p:Capability {id: "architecture_analysis"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
+MERGE (c:Capability {id: "mosfet_gate_drive_check"}) MERGE (p:Capability {id: "electronics_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
+MERGE (c:Capability {id: "multiview_eda_sync"}) MERGE (p:Capability {id: "electronics_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "okf_bm25_scoping"}) MERGE (p:Capability {id: "memory_governance"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "openapi_validation"}) MERGE (p:Capability {id: "documentation_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "osint_triage"}) MERGE (p:Capability {id: "osint_investigation"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "paired_ttest_eval"}) MERGE (p:Capability {id: "agent_reliability"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "pareto_candidate_scoring"}) MERGE (p:Capability {id: "agent_evolution"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "passive_network_diagnostics"}) MERGE (p:Capability {id: "security_forensics"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
+MERGE (c:Capability {id: "pcb_dfm_bom_audit"}) MERGE (p:Capability {id: "electronics_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "permission_tier_check"}) MERGE (p:Capability {id: "agent_runtime"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "pii_column_detection"}) MERGE (p:Capability {id: "data_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "plugin_contract_verification"}) MERGE (p:Capability {id: "kernel_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
@@ -130,6 +140,7 @@ MERGE (c:Capability {id: "rol_reconstruction_proofs"}) MERGE (p:Capability {id: 
 MERGE (c:Capability {id: "rrf_mmr_reranking"}) MERGE (p:Capability {id: "memory_governance"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "sarif_export"}) MERGE (p:Capability {id: "security_interchange"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "sarif_ingestion"}) MERGE (p:Capability {id: "security_forensics"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
+MERGE (c:Capability {id: "schematic_erc_check"}) MERGE (p:Capability {id: "electronics_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "serial_turn_scheduling"}) MERGE (p:Capability {id: "swarm_orchestration"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "servicekey_dag_audit"}) MERGE (p:Capability {id: "kernel_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "session_tree_audit"}) MERGE (p:Capability {id: "agent_runtime"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
@@ -139,6 +150,7 @@ MERGE (c:Capability {id: "shim_command_precedence"}) MERGE (p:Capability {id: "a
 MERGE (c:Capability {id: "skill_md_linting"}) MERGE (p:Capability {id: "meta_skills"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "skill_scaffolding_dryrun"}) MERGE (p:Capability {id: "meta_skills"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "smartcrusher_pruning"}) MERGE (p:Capability {id: "context_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
+MERGE (c:Capability {id: "smd_eia96_decoding"}) MERGE (p:Capability {id: "electronics_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "sql_cte_verification"}) MERGE (p:Capability {id: "knowledge_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "sql_dag_verification"}) MERGE (p:Capability {id: "data_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "subnet_analysis"}) MERGE (p:Capability {id: "security_forensics"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
@@ -172,6 +184,8 @@ MATCH (a:Harness {name: "harness-data-lakehouse"}), (b:Harness {name: "harness-k
 MATCH (a:Harness {name: "harness-data-lakehouse"}), (b:Harness {name: "harness-ontology-spider"}) MERGE (a)-[:COMPLEMENTS {port: "kg_triples/1"}]->(b);
 MATCH (a:Harness {name: "harness-docs-architect"}), (b:Harness {name: "harness-knowledge-graph"}) MERGE (a)-[:FEEDS {port: "kg_triples/1"}]->(b);
 MATCH (a:Harness {name: "harness-docs-architect"}), (b:Harness {name: "harness-ontology-spider"}) MERGE (a)-[:COMPLEMENTS {port: "kg_triples/1"}]->(b);
+MATCH (a:Harness {name: "harness-electronics-lab"}), (b:Harness {name: "harness-knowledge-graph"}) MERGE (a)-[:FEEDS {port: "kg_triples/1"}]->(b);
+MATCH (a:Harness {name: "harness-electronics-lab"}), (b:Harness {name: "harness-ontology-spider"}) MERGE (a)-[:COMPLEMENTS {port: "kg_triples/1"}]->(b);
 MATCH (a:Harness {name: "harness-geospatial-gis"}), (b:Harness {name: "harness-knowledge-graph"}) MERGE (a)-[:FEEDS {port: "kg_triples/1"}]->(b);
 MATCH (a:Harness {name: "harness-geospatial-gis"}), (b:Harness {name: "harness-ontology-spider"}) MERGE (a)-[:PRECEDES {port: "kg_triples/1"}]->(b);
 MATCH (a:Harness {name: "harness-kernel-plugin-dev"}), (b:Harness {name: "harness-knowledge-graph"}) MERGE (a)-[:FEEDS {port: "kg_triples/1"}]->(b);
@@ -228,6 +242,12 @@ MATCH (h:Harness {name: "harness-docs-architect"}) MERGE (c:Capability {id: "tok
 MATCH (a:Harness {name: "harness-docs-architect"}), (b:Harness {name: "harness-context-economizer"}) MERGE (a)-[:DELEGATES_TO {capability: "token_budget_pruning"}]->(b);
 MATCH (h:Harness {name: "harness-docs-architect"}) MERGE (c:Capability {id: "monolith_split_planning"}) MERGE (c)-[:OUT_OF_SCOPE_FOR]->(h);
 MATCH (a:Harness {name: "harness-docs-architect"}), (b:Harness {name: "harness-arch-modernizer"}) MERGE (a)-[:DELEGATES_TO {capability: "monolith_split_planning"}]->(b);
+MATCH (h:Harness {name: "harness-electronics-lab"}) MERGE (c:Capability {id: "binary_disassembly"}) MERGE (c)-[:OUT_OF_SCOPE_FOR]->(h);
+MATCH (a:Harness {name: "harness-electronics-lab"}), (b:Harness {name: "harness-reverse-engineering"}) MERGE (a)-[:DELEGATES_TO {capability: "binary_disassembly"}]->(b);
+MATCH (h:Harness {name: "harness-electronics-lab"}) MERGE (c:Capability {id: "k8s_rbac_audit"}) MERGE (c)-[:OUT_OF_SCOPE_FOR]->(h);
+MATCH (a:Harness {name: "harness-electronics-lab"}), (b:Harness {name: "harness-cloud-k8s"}) MERGE (a)-[:DELEGATES_TO {capability: "k8s_rbac_audit"}]->(b);
+MATCH (h:Harness {name: "harness-electronics-lab"}) MERGE (c:Capability {id: "network_forensics"}) MERGE (c)-[:OUT_OF_SCOPE_FOR]->(h);
+MATCH (a:Harness {name: "harness-electronics-lab"}), (b:Harness {name: "harness-security-forensics"}) MERGE (a)-[:DELEGATES_TO {capability: "network_forensics"}]->(b);
 MATCH (h:Harness {name: "harness-geospatial-gis"}) MERGE (c:Capability {id: "binary_disassembly"}) MERGE (c)-[:OUT_OF_SCOPE_FOR]->(h);
 MATCH (a:Harness {name: "harness-geospatial-gis"}), (b:Harness {name: "harness-reverse-engineering"}) MERGE (a)-[:DELEGATES_TO {capability: "binary_disassembly"}]->(b);
 MATCH (h:Harness {name: "harness-geospatial-gis"}) MERGE (c:Capability {id: "k8s_rbac_audit"}) MERGE (c)-[:OUT_OF_SCOPE_FOR]->(h);

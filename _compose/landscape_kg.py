@@ -138,6 +138,16 @@ CAPABILITY_ONTOLOGY: dict[str, tuple[str, tuple[str, ...]]] = {
     "borda_payoff_voting": ("swarm_orchestration", ("borda", "consensus voting", "payoff matrix")),
     "ann_textual_backprop": ("swarm_orchestration", ("textual backprop", "ann backprop")),
     "byzantine_fault_tolerance": ("swarm_orchestration", ("byzantine", "fault tolerance", "consensus")),
+    "circuit_mna_simulation": ("electronics_engineering", ("circuit simulation", "mna", "bode plot", "transient", "rc lowpass", "spice")),
+    "schematic_erc_check": ("electronics_engineering", ("erc", "electrical rules check", "floating pin", "led resistor", "schematic check")),
+    "smd_eia96_decoding": ("electronics_engineering", ("eia-96", "eia96", "smd resistor", "resistor color band", "capacitor code")),
+    "logic_level_shifter_check": ("electronics_engineering", ("logic level", "jedec", "3.3v", "5v", "level shifter", "cmos margin")),
+    "mosfet_gate_drive_check": ("electronics_engineering", ("mosfet", "gate drive", "vgs", "rds_on", "ohmic region")),
+    "component_cross_reference": ("electronics_engineering", ("ic cross reference", "component lookup", "pinout", "timer ic")),
+    "em_physics_motor_sim": ("electronics_engineering", ("electromagnetics", "inductor", "motor torque", "back emf", "capacitor charge")),
+    "pcb_dfm_bom_audit": ("electronics_engineering", ("pcb dfm", "jlcpcb", "bom", "trace width", "ipc-2221", "enclosure")),
+    "multiview_eda_sync": ("electronics_engineering", ("multiview", "3d view", "schematic to pcb", "netlist sync")),
+    "electronics_video_resources": ("electronics_engineering", ("electronics websites", "benchtwin", "curvo studio", "circflow", "crumb")),
 }
 
 PARENT_DOMAINS: dict[str, tuple[str, ...]] = {
@@ -164,6 +174,7 @@ PARENT_DOMAINS: dict[str, tuple[str, ...]] = {
     "agent_evolution": ("agent_governance", ("self-improvement", "harness optimization")),
     "meta_skills": ("agent_governance", ("skill engineering", "skill quality")),
     "swarm_orchestration": ("agent_governance", ("multi-agent coordination", "swarm consensus")),
+    "electronics_engineering": ("engineering_simulation", ("electronics engineering", "circuit simulation", "pcb dfm", "hardware design")),
 }
 
 

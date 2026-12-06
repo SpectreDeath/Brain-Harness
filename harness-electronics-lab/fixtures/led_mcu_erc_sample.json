@@ -1,0 +1,9 @@
+{
+  "name": "MCU LED + 3.3V Interface ERC Check",
+  "mcu_vcc": 5.0,
+  "peripheral_vcc": 3.3,
+  "components": [
+    {"id": "V5", "type": "V", "n1": "vcc5", "n2": "GND", "dc": 5.0},
+    {"id": "LED1", "type": "LED", "n1": "vcc5", "n2": "GND", "vf": 2.0}
+  ]
+}

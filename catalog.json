@@ -1,7 +1,7 @@
 {
   "schema": "compose_core.catalog/1",
-  "harness_count": 22,
-  "connection_count": 45,
+  "harness_count": 23,
+  "connection_count": 47,
   "harnesses": [
     {
       "harness": "harness-agent-reliability",
@@ -170,6 +170,41 @@
         "ast",
         "diagrams",
         "mermaid"
+      ],
+      "consumes": [
+        "json/any"
+      ],
+      "produces": [
+        "pipeline_report/1",
+        "bundle/2",
+        "kg_triples/1"
+      ]
+    },
+    {
+      "harness": "harness-electronics-lab",
+      "core_package": "elec_core",
+      "cli": ".agents/skills/electronics-bench-architect/scripts/elec_cli.py",
+      "default_manifest": "fixtures/elec_manifest.json",
+      "mission": "Provide a pure-stdlib local workbench and curated resource router inspired by *\"These Websites are Goldmines for Electronics Engineers\"* ([ToP Projects Compilation](https://youtu.be/f_xyAkqJ1gE)), combining passive schematic ERC, DC/AC Bode/Backward-Euler Transient MNA simulation, Circflow hardware utilities (SMD/EIA-96 decoder, logic-level shifter check, MOSFET gate-drive check, IC cross-references), EM/motor physics, synchronized multi-view checking, and PCB/BOM/enclosure DFM auditing into tamper-evident `elecb:<sha256>` bundles.",
+      "tools": [],
+      "out_of_scope": [
+        "Do NOT use for Native ELF/PE binary disassembly or YARA reverse engineering (use `harness-reverse-engineering`)",
+        "Do NOT use for Kubernetes manifest auditing or network port intrusion scanning (use `harness-cloud-k8s` or `harness-security-forensics`)",
+        "Do NOT use for Unauthorized high-voltage mains actuation without hardware isolation and qualified bench supervision"
+      ],
+      "domain_tags": [
+        "electronics",
+        "circuit",
+        "mna",
+        "bode",
+        "transient",
+        "erc",
+        "mosfet",
+        "smd",
+        "pcb",
+        "dfm",
+        "spice",
+        "circflow"
       ],
       "consumes": [
         "json/any"
@@ -743,6 +778,16 @@
       "port": "kg_triples/1"
     },
     {
+      "from": "harness-electronics-lab",
+      "to": "harness-knowledge-graph",
+      "port": "kg_triples/1"
+    },
+    {
+      "from": "harness-electronics-lab",
+      "to": "harness-ontology-spider",
+      "port": "kg_triples/1"
+    },
+    {
       "from": "harness-geospatial-gis",
       "to": "harness-knowledge-graph",
       "port": "kg_triples/1"
@@ -903,5 +948,5 @@
       "port": "kg_triples/1"
     }
   ],
-  "catalog_sha256": "250d51d27f27859b91f5580c6b5c2bc6f47c5856a197f0d785b166aa28f55824"
+  "catalog_sha256": "46112bcf4688ca75ecd79773015fbf1bc861814c6ce0f50bea3e76283125be67"
 }

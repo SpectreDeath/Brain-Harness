@@ -1,0 +1,51 @@
+name: harness-electronics-lab
+description: Interactive circuit simulation (DC/AC/Transient MNA), ERC checks, Circflow engineering calculators, physics & motor modeling, multi-view DesignElectronics sync, and PCB/BOM/enclosure DFM auditing built from curated electronics web tools.
+version: '1.0'
+permissions:
+  read: true
+  run: true
+  write: false
+  push: false
+boundaries:
+  paths:
+  - .env
+  - .git-credentials
+  - .harness/docks.json
+  - .harness/spawn_tree_digest.json
+  - Brain Harness
+  operations:
+  - git push --force
+  - rm -rf
+tools:
+- electronics-bench-architect
+- circuit-simulation-erc
+- circflow-hardware-toolbox
+- pcb-bom-enclosure-bridge
+entrypoints:
+  validate:
+    description: Verify materialized harness always-on file exists.
+    write_path: false
+    steps:
+    - command: python -c "import os; assert os.path.isfile('AGENTS.md'); print('DOCK_HARNESS_OK')"
+      workdir: .
+      expected_output: DOCK_HARNESS_OK
+  audit-docs:
+    description: Verify documentation bundle, companion CARD.md files, and relative links.
+    write_path: false
+    steps:
+    - command: python _tools/audit_docs.py
+      workdir: .
+      expected_output: DOCS_AUDIT_OK
+  test:
+    description: Run harness behavioral and skill smoke pytest suite.
+    write_path: false
+    steps:
+    - command: python -m pytest -q tests
+      workdir: .
+  triage-fixtures:
+    description: Run passive end-to-end electronics engineering pipeline against reference fixtures.
+    write_path: false
+    steps:
+    - command: python .agents/skills/electronics-bench-architect/scripts/elec_cli.py run-pipeline fixtures/elec_manifest.json --detail summary
+      workdir: .
+      expected_output: ELEC-DEMO-001

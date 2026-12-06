@@ -1,0 +1,3 @@
+skill: pcb-bom-enclosure-bridge
+dfm_min_trace_mm: 0.127
+dfm_min_drill_mm: 0.30

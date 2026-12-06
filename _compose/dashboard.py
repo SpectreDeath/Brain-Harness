@@ -302,7 +302,7 @@ def render_dashboard_html() -> str:
     <div class="card">
       <div class="row" style="justify-content:space-between;">
         <div class="row" id="test-buttons"></div>
-        <button id="btn-integrity" class="secondary">Check 22 Microkernels, Card Parity &amp; Graph Freshness</button>
+        <button id="btn-integrity" class="secondary">Check Microkernels, Card Parity &amp; Graph Freshness</button>
       </div>
     </div>
     <div class="card" id="test-output-card" style="display:none;">
@@ -320,7 +320,7 @@ def render_dashboard_html() -> str:
     <div class="grid-2">
       <div class="card">
         <div class="row" style="justify-content:space-between; margin-bottom:8px;">
-          <h3 style="margin:0;">Interactive 22-Harness Snap Map</h3>
+          <h3 style="margin:0;">Interactive Harness Snap Map</h3>
           <span class="muted">Click any node to inspect microkernel, CARD.md &amp; edges</span>
         </div>
         <svg id="kg-svg" viewBox="0 0 760 470"></svg>
@@ -534,8 +534,9 @@ async function runIntegrity() {
   const card = $('#test-output-card');
   card.style.display = 'block';
   const res = await api('/api/tests/integrity', 'POST', {});
-  $('#test-badge').innerHTML = res.landscape_fresh && res.microkernel_count === 22 && res.card_parity_count === 22
-    ? `<span class="badge b-ok">22/22 Microkernels, 22/22 Card Parity &amp; KG Fresh</span>`
+  const expectedCount = OVERVIEW ? OVERVIEW.harness_count : res.microkernel_count;
+  $('#test-badge').innerHTML = res.landscape_fresh && res.microkernel_count === expectedCount && res.card_parity_count === expectedCount
+    ? `<span class="badge b-ok">${res.microkernel_count}/${expectedCount} Microkernels, ${res.card_parity_count}/${expectedCount} Card Parity &amp; KG Fresh</span>`
     : `<span class="badge b-err">Drift Detected</span>`;
   $('#test-duration').textContent = `${res.duration_ms} ms`;
   $('#test-cases-list').innerHTML = '';

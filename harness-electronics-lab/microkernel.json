@@ -1,0 +1,126 @@
+{
+  "schema": "harness_microkernel/1",
+  "harness": "harness-electronics-lab",
+  "version": "1.0.0",
+  "charter": {
+    "domain": "electronics_engineering",
+    "icm_form": "system_map",
+    "purpose": "Simulate electrical circuits (DC/AC Bode/Transient MNA), run schematic ERC, compute Circflow SMD/logic/MOSFET/trace engineering checks, model EM/motor physics, and verify multi-view PCB/BOM DFM & enclosure fits.",
+    "epistemic_stance": "Equations and MNA matrix solves first: never invent cutoff frequencies, gate-drive saturation safety, or PCB clearances; every solver output seals inputs/hashes into ev:<sha256> and elecb:<sha256>."
+  },
+  "capabilities": [
+    "circuit_mna_simulation",
+    "schematic_erc_check",
+    "smd_eia96_decoding",
+    "logic_level_shifter_check",
+    "mosfet_gate_drive_check",
+    "component_cross_reference",
+    "em_physics_motor_sim",
+    "pcb_dfm_bom_audit",
+    "multiview_eda_sync",
+    "electronics_video_resources"
+  ],
+  "task_loop": {
+    "stages": [
+      {
+        "stage_num": 1,
+        "name": "Select Resource or Intaking Netlist",
+        "objective": "Load circuit JSON, view maps, PCB/BOM spec, or match user need to curated web resources",
+        "primary_artifact": "validated_netlist_or_spec",
+        "consumes": ["json/any"],
+        "completion_gate": "Bounded JSON validates cleanly against max_nodes and max_components"
+      },
+      {
+        "stage_num": 2,
+        "name": "Electrical Rules & Interface Safety Gate",
+        "objective": "Run ERC (GND/floating/LED resistor), logic-level margins, and MOSFET Vgs check before sizing",
+        "primary_artifact": "erc_and_safety_verdicts",
+        "consumes": ["validated_netlist_or_spec"],
+        "completion_gate": "Zero unflagged ground, overvoltage, or ohmic-FET thermal hazards"
+      },
+      {
+        "stage_num": 3,
+        "name": "Quantitative MNA & DFM Solving",
+        "objective": "Compute DC operating point, AC Bode -3dB curve, Transient Backward-Euler scope & JLCPCB DFM/enclosure sizing",
+        "primary_artifact": "sealed_envelopes",
+        "consumes": ["erc_and_safety_verdicts"],
+        "completion_gate": "All analytical envelopes carry ev:<sha256> and finite numeric waveforms"
+      },
+      {
+        "stage_num": 4,
+        "name": "SPICE, Bundle & Knowledge Graph Handoff",
+        "objective": "Pack elecb:<sha256> bundle, export SPICE .cir / workbench SVG HTML, and project kg_triples/1",
+        "primary_artifact": "kg_triples/1",
+        "consumes": ["sealed_envelopes"],
+        "completion_gate": "Bundle checksum and KG triples verified for downstream fusion"
+      }
+    ]
+  },
+  "snap_protocol": {
+    "requires": ["json/any"],
+    "provides": ["pipeline_report/1", "bundle/2", "kg_triples/1"],
+    "default_entrypoint": {
+      "args": ["run-pipeline", "fixtures/elec_manifest.json", "--detail", "complete"],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "bundle": {"path": "bundle", "port": "bundle/2"},
+        "kg_triples": {"path": "kg_triples", "port": "kg_triples/1"}
+      }
+    },
+    "snap_rules": [
+      {
+        "target_harness": "harness-knowledge-graph",
+        "port": "kg_triples/1",
+        "relation": "FEEDS",
+        "condition": "Fuse circuit/BOM/resource triples into cross-domain Knowledge Graph",
+        "producer_cmd": "kg-export",
+        "consumer_cmd": "fuse"
+      },
+      {
+        "target_harness": "harness-ontology-spider",
+        "port": "kg_triples/1",
+        "relation": "COMPLEMENTS",
+        "condition": "Run formal SHACL-AF / PROV-O policy audit over BOM & safety triples",
+        "producer_cmd": "kg-export",
+        "consumer_cmd": "query-dialog"
+      }
+    ]
+  },
+  "refuse_and_delegate": [
+    {
+      "capability": "binary_disassembly",
+      "keywords": ["disassembly", "elf", "firmware", "yara", "apk"],
+      "target_harness": "harness-reverse-engineering",
+      "reason": "Native binary and firmware disassembly belong to harness-reverse-engineering."
+    },
+    {
+      "capability": "k8s_rbac_audit",
+      "keywords": ["kubernetes", "k8s", "rbac", "pod", "prometheus"],
+      "target_harness": "harness-cloud-k8s",
+      "reason": "Kubernetes manifest and cluster RBAC auditing belong to harness-cloud-k8s."
+    },
+    {
+      "capability": "network_forensics",
+      "keywords": ["sarif", "pentest", "intrusion", "packet", "exploit"],
+      "target_harness": "harness-security-forensics",
+      "reason": "Security forensics and SARIF correlation belong to harness-security-forensics."
+    }
+  ],
+  "invariants": [
+    {
+      "name": "Ground & Matrix Safety",
+      "rule": "Refuse singular/floating MNA matrices or circuits lacking GND ('0'/'GND') before returning numerical voltages.",
+      "is_blocking": true
+    },
+    {
+      "name": "Pure-Stdlib Core Seam",
+      "rule": "Keep _tools/elec_core purely Python stdlib with zero third-party or harness.* imports.",
+      "is_blocking": true
+    },
+    {
+      "name": "Interface & FET Margin Honesty",
+      "rule": "Flag 5V->3.3V overvoltage and Vgs < Vgs_full linear-region MOSFET heating explicitly.",
+      "is_blocking": true
+    }
+  ]
+}

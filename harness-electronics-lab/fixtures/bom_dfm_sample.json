@@ -1,0 +1,18 @@
+{
+  "project": "ESP32_Sensor_Carrier",
+  "pcb": {
+    "layers": 2,
+    "width_mm": 52.0,
+    "height_mm": 38.0,
+    "thickness_mm": 1.6,
+    "max_component_height_mm": 8.5,
+    "min_trace_mm": 0.25,
+    "min_space_mm": 0.25,
+    "min_drill_mm": 0.35
+  },
+  "bom": [
+    {"refdes": "U1", "part": "ESP32-S3-WROOM-1", "qty": 1, "unit_usd": 3.4, "stock": 1200},
+    {"refdes": "Q1", "part": "AO3400A", "qty": 2, "unit_usd": 0.08, "stock": 8500},
+    {"refdes": "R1,R2", "part": "01C-4K7-0603", "qty": 2, "unit_usd": 0.01, "stock": 40000}
+  ]
+}

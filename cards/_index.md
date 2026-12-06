@@ -10,6 +10,7 @@ Links: [Landscape Graph JSON](landscape_graph.json) | [Dialog Facts](landscape.d
 | [harness-context-economizer](harness-context-economizer.md) | `context_engineering` | `json/any` | `pipeline_report/1`, `bundle/2`, `kg_triples/1` | `harness-knowledge-graph`, `harness-ontology-spider` |
 | [harness-data-lakehouse](harness-data-lakehouse.md) | `data_engineering` | `json/any` | `pipeline_report/1`, `bundle/2`, `kg_triples/1` | `harness-knowledge-graph`, `harness-ontology-spider` |
 | [harness-docs-architect](harness-docs-architect.md) | `developer_experience` | `json/any` | `pipeline_report/1`, `bundle/2`, `kg_triples/1` | `harness-knowledge-graph`, `harness-ontology-spider` |
+| [harness-electronics-lab](harness-electronics-lab.md) | `electronics_engineering` | `json/any` | `pipeline_report/1`, `bundle/2`, `kg_triples/1` | `harness-knowledge-graph`, `harness-ontology-spider` |
 | [harness-geospatial-gis](harness-geospatial-gis.md) | `geospatial_and_osint` | `geojson/1`, `json/any` | `pipeline_report/1`, `bundle/2`, `kg_triples/1`, `geojson/1` | `harness-knowledge-graph`, `harness-ontology-spider` |
 | [harness-kernel-plugin-dev](harness-kernel-plugin-dev.md) | `software_engineering` | `json/any` | `pipeline_report/1`, `bundle/2`, `kg_triples/1` | `harness-knowledge-graph`, `harness-ontology-spider` |
 | [harness-knowledge-graph](harness-knowledge-graph.md) | `data_engineering` | `kg_triples/1`, `json/any` | `pipeline_report/1`, `envelope/1`, `bundle/2`, `kg_triples/1` | `harness-ontology-spider` |
