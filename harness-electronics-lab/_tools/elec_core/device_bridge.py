@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import glob
 import hashlib
+import html
 import json
 import os
 from pathlib import Path
@@ -1032,4 +1033,315 @@ def list_agent_device_tools() -> dict[str, Any]:
         facets={"device_tools": make_facet("device_tools", data, coverage=CoverageDeclaration.complete("root"), item_count=len(AGENT_HW_TOOLS_CATALOG))},
         signatures=[make_signature("device_bridge", "tools_catalog", {"count": len(AGENT_HW_TOOLS_CATALOG)})],
         source_mode="analytical",
+    )
+
+
+DEMO_USB_PORTS: tuple[dict[str, Any], ...] = (
+    {"port": "COM4", "pnp_id": "USB\\VID_303A&PID_1001\\ESP32S3_DEMO", "friendly_name": "USB JTAG/serial debug unit (COM4)"},
+    {"port": "COM5", "pnp_id": "USB\\VID_10C4&PID_EA60\\CP2102_ESP32", "friendly_name": "Silicon Labs CP210x USB to UART Bridge (COM5)"},
+    {"port": "COM6", "pnp_id": "USB\\VID_2E8A&PID_0005\\PICO_MPY", "friendly_name": "Raspberry Pi Pico MicroPython CDC (COM6)"},
+)
+
+DEMO_WIFI_DEVICES: tuple[dict[str, Any], ...] = (
+    {
+        "id": "192.168.1.20",
+        "ip": "192.168.1.20",
+        "hostname": "raspberrypi.local",
+        "services": ["_ssh._tcp.local (port 22)", "_mqtt._tcp.local (port 1883)", "home_assistant"],
+        "ports": [22, 1883, 8123],
+        "discovery_sources": ["mdns", "tcp_probe"],
+        "metadata": {"model": "Raspberry Pi 5", "role": "edge_hub"},
+    },
+    {
+        "id": "192.168.1.40",
+        "ip": "192.168.1.40",
+        "hostname": "wled-bench.local",
+        "services": ["_http._tcp.local (port 80)", "http"],
+        "ports": [80],
+        "discovery_sources": ["mdns", "tcp_probe"],
+        "metadata": {"firmware": "WLED"},
+    },
+    {
+        "id": "192.168.1.45",
+        "ip": "192.168.1.45",
+        "hostname": "esp-climate.local",
+        "services": ["_esphome._tcp.local (port 6053)", "esphome"],
+        "ports": [6053],
+        "discovery_sources": ["mdns", "tcp_probe"],
+        "metadata": {"board": "esp32dev", "mac": "A4CF12AABBCC"},
+    },
+    {
+        "id": "192.168.1.60",
+        "ip": "192.168.1.60",
+        "hostname": "esp-webrepl.local",
+        "services": ["webrepl", "mqtt"],
+        "ports": [8266],
+        "discovery_sources": ["tcp_probe"],
+        "metadata": {"firmware": "MicroPython"},
+    },
+    {
+        "id": "192.168.1.1",
+        "ip": "192.168.1.1",
+        "hostname": "lan-gateway.local",
+        "services": ["upnp:rootdevice", "http"],
+        "ports": [80],
+        "discovery_sources": ["ssdp", "tcp_probe"],
+        "metadata": {"ssdp_location": "http://192.168.1.1:1900/rootDesc.xml"},
+    },
+)
+
+
+def _classify_wifi_role_and_actions(dev: dict[str, Any]) -> tuple[str, list[dict[str, Any]]]:
+    ip = str(dev.get("ip") or dev.get("id") or "")
+    host = str(dev.get("hostname") or ip)
+    ports = [int(p) for p in (dev.get("ports") or []) if isinstance(p, (int, float)) or str(p).isdigit()]
+    svcs_low = " ".join(str(s).lower() for s in (dev.get("services") or []))
+    meta_low = " ".join(f"{k}={v}".lower() for k, v in (dev.get("metadata") or {}).items())
+    combined = f"{host.lower()} {svcs_low} {meta_low}"
+
+    if "raspberry" in combined or (22 in ports and 1883 in ports):
+        role = "raspberry_pi"
+    elif 8123 in ports or "home_assistant" in combined:
+        role = "home_assistant"
+    elif "wled" in combined:
+        role = "smart_light_wled"
+    elif "tasmota" in combined or "shelly" in combined:
+        role = "smart_relay"
+    elif 6053 in ports or "esphome" in combined:
+        role = "esphome_node"
+    elif 8266 in ports or "webrepl" in combined:
+        role = "micropython_webrepl"
+    elif 7125 in ports or "moonraker" in combined:
+        role = "klipper_printer"
+    elif 1883 in ports or "mqtt" in combined:
+        role = "mqtt_broker"
+    elif "upnp" in combined or "ssdp" in combined or ip.endswith(".1"):
+        role = "ssdp_gateway"
+    else:
+        role = "wifi_device"
+
+    actions: list[dict[str, Any]] = []
+    if ip and (22 in ports or "ssh" in svcs_low or "raspberry" in combined):
+        target_host = host if host and "." in host and " " not in host else ip
+        actions.append({
+            "id": "rpi_ssh",
+            "label": "Run Pi SSH (vcgencmd)",
+            "panel": "rpi",
+            "params": {"target": f"pi@{target_host}", "preset": "vcgencmd"},
+        })
+    if ip and any(p in ports for p in (80, 443, 8123, 7125)) or any(k in svcs_low for k in ("http", "home_assistant", "moonraker")):
+        http_port = 8123 if 8123 in ports else (7125 if 7125 in ports else (443 if 443 in ports and 80 not in ports else 80))
+        scheme = "https" if http_port == 443 else "http"
+        base_url = f"{scheme}://{ip}" if http_port in (80, 443) else f"{scheme}://{ip}:{http_port}"
+        adapter = "home_assistant" if http_port == 8123 or "home_assistant" in combined else (
+            "moonraker" if http_port == 7125 else ("wled" if "wled" in combined else ("shelly" if "shelly" in combined else ("tasmota" if "tasmota" in combined else "auto")))
+        )
+        actions.append({
+            "id": "smart_device",
+            "label": f"Inspect REST ({adapter})",
+            "panel": "smart",
+            "params": {"base_url": base_url, "adapter": adapter, "method": "GET"},
+        })
+        actions.append({"id": "open_url", "label": "Open Web UI", "url": base_url})
+    if ip and (1883 in ports or "mqtt" in svcs_low):
+        actions.append({
+            "id": "mqtt_sub",
+            "label": "Subscribe MQTT (#)",
+            "panel": "mqtt",
+            "params": {"host": ip, "port": 1883, "topic": "#"},
+        })
+    if ip and (8266 in ports or "webrepl" in svcs_low):
+        actions.append({
+            "id": "webrepl",
+            "label": "WebREPL (:8266)",
+            "panel": "webrepl",
+            "params": {"host": ip, "port": 8266, "command": "import sys; print(sys.platform)"},
+        })
+    if ip:
+        actions.append({"id": "probe_host", "label": "Re-Probe TCP Ports", "panel": "wifi", "params": {"probe_host": ip}})
+    return role, actions
+
+
+def build_device_network_map(
+    *,
+    usb_envelope: dict[str, Any] | None = None,
+    wifi_envelope: dict[str, Any] | None = None,
+    host_label: str = "Workstation Hub (elec-lab)",
+    demo: bool = False,
+) -> dict[str, Any]:
+    """Compile USB & Wi-Fi discovered devices into a navigable topology graph with 1-click UI actions."""
+    if demo:
+        usb_envelope = discover_usb_devices(injected_ports=DEMO_USB_PORTS)
+        wifi_devs = list(DEMO_WIFI_DEVICES)
+        mode = "offline_capture"
+    else:
+        wifi_devs = list(((wifi_envelope or {}).get("facets") or {}).get("wifi_devices", {}).get("data", {}).get("devices") or [])
+        mode = "analytical"
+
+    usb_devs = list(((usb_envelope or {}).get("facets") or {}).get("usb_devices", {}).get("data", {}).get("devices") or [])
+
+    nodes: list[dict[str, Any]] = [
+        {"id": "host:workstation", "label": host_label, "subtitle": "Host Controller", "kind": "hub", "role": "controller", "transport": "host", "tier": 0, "nav_actions": []},
+        {"id": "bus:usb_serial", "label": f"USB / Serial Bus ({len(usb_devs)})", "subtitle": "COM / TTY / PnP VID:PID", "kind": "bus", "role": "usb_bus", "transport": "usb", "tier": 1, "nav_actions": []},
+        {"id": "bus:wifi_lan", "label": f"Wi-Fi / LAN ({len(wifi_devs)})", "subtitle": "mDNS / SSDP / TCP / ARP", "kind": "bus", "role": "wifi_bus", "transport": "wifi", "tier": 1, "nav_actions": []},
+    ]
+    edges: list[dict[str, Any]] = [
+        {"from": "host:workstation", "to": "bus:usb_serial", "relation": "USB_CONTROLLER", "kind": "bus", "label": "USB Host"},
+        {"from": "host:workstation", "to": "bus:wifi_lan", "relation": "WIFI_NIC", "kind": "bus", "label": "LAN / Wi-Fi"},
+    ]
+
+    for idx, dev in enumerate(usb_devs):
+        port = str(dev.get("port") or f"USB-{idx}")
+        chip = str(dev.get("chip") or "USB Device")
+        family = str(dev.get("family") or "generic_serial")
+        baud = int(dev.get("default_baud") or 115200)
+        tools = list(dev.get("tools") or ["serial-io"])
+        vid_pid = f"{dev.get('vid', '????')}:{dev.get('pid', '????')}"
+        nid = f"usb:{port}"
+        nav: list[dict[str, Any]] = []
+        if baud > 0:
+            nav.append({"id": "serial_io", "label": f"Serial Terminal ({port})", "panel": "usb", "params": {"port": port, "baud": baud}})
+        if "esptool" in tools:
+            nav.append({"id": "esptool_chip", "label": "esptool chip_id", "panel": "usb", "params": {"port": port, "action": "chip_id", "baud": baud or 115200}})
+        if "mpremote" in tools:
+            nav.append({"id": "mpremote_ls", "label": "mpremote ls", "panel": "usb", "params": {"action": "ls", "target": port}})
+        nodes.append({
+            "id": nid,
+            "label": f"{port} ({chip})",
+            "subtitle": f"{vid_pid} · {family}",
+            "kind": "device",
+            "role": family,
+            "transport": "usb",
+            "tier": 2,
+            "address": port,
+            "details": dev,
+            "nav_actions": nav,
+        })
+        edges.append({"from": "bus:usb_serial", "to": nid, "relation": "USB_ATTACHED", "kind": "usb", "label": f"{baud} baud" if baud else vid_pid})
+
+    mqtt_broker_ids: list[str] = []
+    ha_hub_ids: list[str] = []
+    wifi_node_roles: list[tuple[str, str, dict[str, Any]]] = []
+
+    for idx, dev in enumerate(wifi_devs):
+        ip = str(dev.get("ip") or "")
+        host = str(dev.get("hostname") or ip or f"wifi-{idx}")
+        ports = [int(p) for p in (dev.get("ports") or []) if isinstance(p, (int, float)) or str(p).isdigit()]
+        sources = list(dev.get("discovery_sources") or [])
+        role, nav = _classify_wifi_role_and_actions(dev)
+        nid = f"wifi:{ip or host}"
+        port_txt = ",".join(str(p) for p in ports) if ports else ("/".join(sources) or "lan")
+        nodes.append({
+            "id": nid,
+            "label": host if host != ip else ip,
+            "subtitle": f"{ip} · {role} [{port_txt}]",
+            "kind": "device",
+            "role": role,
+            "transport": "wifi",
+            "tier": 2,
+            "address": ip or host,
+            "details": dev,
+            "nav_actions": nav,
+        })
+        edges.append({"from": "bus:wifi_lan", "to": nid, "relation": "LAN_REACHABLE", "kind": "wifi", "label": "+".join(sources) or "tcp"})
+        if 1883 in ports or role == "mqtt_broker":
+            mqtt_broker_ids.append(nid)
+        if 8123 in ports or role == "home_assistant":
+            ha_hub_ids.append(nid)
+        wifi_node_roles.append((nid, role, dev))
+
+    # Cross-device logical protocol links (MQTT clients <-> broker, ESPHome/smart <-> HA hub)
+    for nid, role, dev in wifi_node_roles:
+        svcs_txt = " ".join(str(s).lower() for s in (dev.get("services") or []))
+        for bid in mqtt_broker_ids:
+            if nid != bid and ("mqtt" in svcs_txt or role in {"smart_relay", "micropython_webrepl"}):
+                edges.append({"from": nid, "to": bid, "relation": "MQTT_PUBSUB", "kind": "protocol", "label": "MQTT :1883"})
+        for hid in ha_hub_ids:
+            if nid != hid and role in {"esphome_node", "smart_light_wled", "smart_relay"}:
+                edges.append({"from": nid, "to": hid, "relation": "INTEGRATES_WITH", "kind": "protocol", "label": "HA / ESPHome"})
+
+    data = {
+        "schema": "elec_core.device_network_map/1",
+        "demo": demo,
+        "usb_count": len(usb_devs),
+        "wifi_count": len(wifi_devs),
+        "node_count": len(nodes),
+        "edge_count": len(edges),
+        "nodes": nodes,
+        "edges": edges,
+    }
+    return make_envelope(
+        target_path="device_network_map",
+        detected_kind="elec_device_network_map",
+        facets={"network_map": make_facet("network_map", data, coverage=CoverageDeclaration.complete("root"), item_count=len(nodes))},
+        signatures=[make_signature("device_bridge", "network_map", {"nodes": len(nodes), "edges": len(edges), "demo": demo})],
+        source_mode=mode,
+    )
+
+
+def render_network_map_svg(map_envelope_or_data: dict[str, Any], *, width: int = 920, height: int = 440) -> str:
+    """Render a standalone dark-mode SVG device network topology map."""
+    if "facets" in map_envelope_or_data:
+        data = map_envelope_or_data["facets"]["network_map"]["data"]
+    else:
+        data = map_envelope_or_data
+
+    nodes = list(data.get("nodes") or [])
+    edges = list(data.get("edges") or [])
+    usb_nodes = [n for n in nodes if n.get("kind") == "device" and n.get("transport") == "usb"]
+    wifi_nodes = [n for n in nodes if n.get("kind") == "device" and n.get("transport") == "wifi"]
+
+    pos: dict[str, tuple[float, float]] = {
+        "host:workstation": (width * 0.5, height * 0.5),
+        "bus:usb_serial": (width * 0.30, height * 0.5),
+        "bus:wifi_lan": (width * 0.70, height * 0.5),
+    }
+
+    def _place_column(items: list[dict[str, Any]], x: float) -> None:
+        count = max(1, len(items))
+        span = max(80.0, height - 100.0)
+        for i, item in enumerate(items):
+            y = height * 0.5 if count == 1 else (50.0 + (i / (count - 1)) * span)
+            pos[str(item["id"])] = (x, y)
+
+    _place_column(usb_nodes, width * 0.11)
+    _place_column(wifi_nodes, width * 0.87)
+
+    edge_svg: list[str] = []
+    for e in edges:
+        src, dst = str(e.get("from")), str(e.get("to"))
+        if src not in pos or dst not in pos:
+            continue
+        x1, y1 = pos[src]
+        x2, y2 = pos[dst]
+        kind = str(e.get("kind") or "bus")
+        stroke = "#39c5cf" if kind == "usb" else ("#3fb950" if kind == "wifi" else ("#bc8cff" if kind == "protocol" else "#58a6ff"))
+        dash = ' stroke-dasharray="5 4"' if kind == "protocol" else ""
+        edge_svg.append(f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="{stroke}" stroke-width="1.8" opacity="0.75"{dash} />')
+
+    node_svg: list[str] = []
+    for n in nodes:
+        nid = str(n["id"])
+        if nid not in pos:
+            continue
+        x, y = pos[nid]
+        kind = str(n.get("kind") or "device")
+        tr = str(n.get("transport") or "")
+        fill = "#1f6feb" if kind == "hub" else ("#1c222b" if kind == "bus" else ("#0d3a42" if tr == "usb" else "#123426"))
+        stroke = "#58a6ff" if kind == "hub" else ("#8b949e" if kind == "bus" else ("#39c5cf" if tr == "usb" else "#3fb950"))
+        r = 22 if kind == "hub" else (16 if kind == "bus" else 13)
+        lbl = html.escape(str(n.get("label") or nid)[:28])
+        sub = html.escape(str(n.get("subtitle") or "")[:32])
+        node_svg.append(
+            f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r}" fill="{fill}" stroke="{stroke}" stroke-width="2" />'
+            f'<text x="{x:.1f}" y="{y + r + 13:.1f}" fill="#e6edf3" font-size="11" font-family="Segoe UI,sans-serif" text-anchor="middle">{lbl}</text>'
+            f'<text x="{x:.1f}" y="{y + r + 25:.1f}" fill="#8b949e" font-size="9.5" font-family="Consolas,monospace" text-anchor="middle">{sub}</text>'
+        )
+
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" width="{width}" height="{height}" '
+        f'style="background:#0d1117;border:1px solid #30363d;border-radius:8px;">'
+        + "".join(edge_svg)
+        + "".join(node_svg)
+        + "</svg>"
     )

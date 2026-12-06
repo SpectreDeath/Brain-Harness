@@ -61,7 +61,11 @@ Links: [README](../README.md) | [USB & Wi-Fi Devices Guide](USB_AND_WIFI_DEVICES
 - **End-to-End Provenance Pipeline:** One-click button that runs [`run_electronics_pipeline`](../_tools/elec_core/pipeline.py) against [`fixtures/elec_manifest.json`](../fixtures/elec_manifest.json), verifies the `elecb:<sha256>` bundle + nested `ev:<sha256>` digests via `inspect_elec_bundle`, and prints triple/envelope counts.
 
 ### Tab 5: `USB & Wi-Fi Devices`
-- **USB / Serial Hardware & Microcontrollers:** Click **Scan USB & COM Ports** to enumerate connected boards (`COM*` / `/dev/tty*` / PnP `VID:PID`), then click any `Port` link to auto-fill the terminal box below.
+- **Interactive Device Network Map & Navigator (Top Panel):**
+  - Renders a live dark-mode SVG topology connecting your **Workstation Hub** to both the **USB / Serial Bus** wing (cyan) and **Wi-Fi / LAN** wing (green), plus dotted purple protocol links (`MQTT :1883`, `HA / ESPHome`).
+  - Click **Scan All & Map Network** for live hardware discovery or **Preview Demo Lab Topology** to explore a sample multi-device lab (`ESP32-S3`, `CP210x`, `RP2040 Pico`, `Raspberry Pi 5`, `WLED`, `ESPHome`, `WebREPL`, `Gateway`).
+  - Click any device circle on the SVG map to open the **Selected Device Navigator**, inspect its hardware metadata, and trigger **1-click navigation actions** (`Serial Terminal`, `esptool chip_id`, `mpremote ls`, `Inspect REST`, `Subscribe MQTT (#)`, `WebREPL (:8266)`, `Run Pi SSH (vcgencmd)`, `Open Web UI ↗`) that scroll to and pre-fill the target card below.
+- **USB / Serial Hardware & Microcontrollers:** Click **Scan USB & COM Ports** to enumerate connected boards (`COM*` / `/dev/tty*` / PnP `VID:PID`) and auto-refresh the topology map. Click any `Port` link to auto-fill the terminal box below.
   - **Read vs. Write Safety Gate:** Leave `Arm Writes (--confirm)` **unchecked** for safe read-only operations (`Serial Read/Send` listening only, `esptool chip_id`, `mpremote devs`, `mpremote ls`). Check `Arm Writes (--confirm)` before sending UART TX strings or running `mpremote exec`.
 - **Wi-Fi LAN Discovery (`mDNS + SSDP + TCP`):** Broadcasts active RFC 6762 mDNS (`224.0.0.251:5353`) and SSDP (`239.255.255.250:1900`), optionally adds ARP neighbors (`Scan ARP Neighbors`), and probes custom hosts across common IoT ports (`22`, `80`, `443`, `1883`, `6053`, `7125`, `8123`, `8266`).
 - **Smart Home REST Bridge:** Supports `Auto Detect`, `WLED`, `Shelly Gen2`, `Tasmota`, `Home Assistant`, `Klipper Moonraker`, and `Generic REST`. State-mutating `POST` or command changes require checking `Arm State Mutation`. Bearer tokens are passed in memory only and never echoed in JSON envelopes.
@@ -96,6 +100,7 @@ All POST bodies are size-capped at **1 MiB** (`1,048,576` bytes), must be valid 
 | `POST /api/pipeline` | `{}` | Runs `fixtures/elec_manifest.json` + verifies `elecb:<sha256>` |
 | `POST /api/usb-scan` | `{}` | `host_runner.usb_scan()` or `device_bridge.discover_usb_devices()` |
 | `POST /api/wifi-scan` | `{probe_hosts, auto_arp, timeout_s}` | `device_bridge.discover_wifi_devices(...)` |
+| `POST /api/network-map` | `{demo, probe_hosts, auto_arp, timeout_s}` | `device_bridge.build_device_network_map(...)` + USB & Wi-Fi scan |
 | `POST /api/serial-io` | `{port, baudrate, write_data, read_lines, confirm}` | `host_runner.serial_io(...)` *(requires CLI launcher)* |
 | `POST /api/esptool` | `{port, action, baud}` | `host_runner.esptool(...)` *(requires CLI launcher)* |
 | `POST /api/mpremote` | `{action, target, expr_or_path, confirm}` | `host_runner.mpremote(...)` *(requires CLI launcher)* |

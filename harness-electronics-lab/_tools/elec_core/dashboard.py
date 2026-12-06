@@ -35,6 +35,7 @@ from .circuit_sim import (
     solve_dc_mna,
 )
 from .device_bridge import (
+    build_device_network_map,
     build_rpi_ssh_plan,
     discover_usb_devices,
     discover_wifi_devices,
@@ -483,8 +484,36 @@ def render_dashboard_html() -> str:
 
   <!-- TAB 5: USB & WIFI DEVICES -->
   <section id="tab-devices" class="panel">
+    <div class="card">
+      <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+        <div>
+          <h3 style="margin:0;">Interactive Device Network Map &amp; Navigator</h3>
+          <div class="muted">Unified topology across USB/Serial controllers and Wi-Fi/LAN devices. Click any node to inspect and jump directly to its control panel.</div>
+        </div>
+        <div class="row">
+          <span id="netmap-stats" class="badge b-info">Not scanned yet</span>
+          <button class="blue" onclick="refreshNetworkMap(false)">Scan All &amp; Map Network</button>
+          <button class="secondary" onclick="refreshNetworkMap(true)">Preview Demo Lab Topology</button>
+        </div>
+      </div>
+      <div class="grid-2" style="grid-template-columns: 1.55fr 1fr;">
+        <div>
+          <svg id="netmap-svg" class="plot" style="height:390px;" viewBox="0 0 880 390"></svg>
+          <div class="row muted" style="margin-top:8px; font-size:11px;">
+            <span class="badge b-info">Hub</span>
+            <span class="badge b-ok">Wi-Fi / LAN</span>
+            <span class="badge" style="background:rgba(57,197,207,.15);color:var(--cyan);border:1px solid rgba(57,197,207,.4);">USB / Serial</span>
+            <span class="badge b-purp">Protocol Link (MQTT / HA)</span>
+          </div>
+        </div>
+        <div class="stat" id="netmap-inspector" style="min-height:390px; overflow:auto;">
+          <div class="muted">Click any device circle on the topology map to view details and one-click navigation controls.</div>
+        </div>
+      </div>
+    </div>
+
     <div class="grid-2">
-      <div class="card">
+      <div class="card" id="card-usb-panel">
         <div class="row" style="justify-content:space-between; margin-bottom:8px;">
           <h3 style="margin:0;">USB / Serial Hardware &amp; Microcontrollers</h3>
           <button class="blue" onclick="scanUsb()">Scan USB &amp; COM Ports</button>
@@ -507,7 +536,7 @@ def render_dashboard_html() -> str:
         <pre id="usb-io-out" style="margin-top:10px;">(Ready for USB serial, esptool &amp; mpremote output)</pre>
       </div>
 
-      <div class="card">
+      <div class="card" id="card-wifi-panel">
         <div class="row" style="justify-content:space-between; margin-bottom:8px;">
           <h3 style="margin:0;">Wi-Fi LAN Discovery (mDNS + SSDP + TCP)</h3>
           <button class="blue" onclick="scanWifi()">Scan Wi-Fi / LAN</button>
@@ -521,7 +550,7 @@ def render_dashboard_html() -> str:
     </div>
 
     <div class="grid-3">
-      <div class="card">
+      <div class="card" id="card-smart-panel">
         <h3>Smart Home REST Bridge</h3>
         <label>Device Base URL</label><input type="text" id="sd-url" placeholder="http://192.168.1.40" />
         <div class="grid-2" style="margin-top:6px;">
@@ -539,8 +568,7 @@ def render_dashboard_html() -> str:
         <pre id="sd-out" style="margin-top:10px;">(Smart device REST response)</pre>
       </div>
 
-      <div class="card">
-        <h3>MQTT v3.1.1 &amp; MicroPython WebREPL</h3>
+      <div class="card" id="card-mqtt-panel">
         <div class="grid-2">
           <div><label>Host / Broker IP</label><input type="text" id="mqtt-host" placeholder="192.168.1.10" /></div>
           <div><label>Port</label><input type="number" id="mqtt-port" value="1883" /></div>
@@ -558,7 +586,7 @@ def render_dashboard_html() -> str:
         <pre id="mqtt-out" style="margin-top:10px;">(MQTT / WebREPL output)</pre>
       </div>
 
-      <div class="card">
+      <div class="card" id="card-rpi-panel">
         <h3>Raspberry Pi / Linux SBC SSH</h3>
         <div class="grid-2">
           <div><label>Target (user@host)</label><input type="text" id="rpi-target" placeholder="pi@raspberrypi.local" /></div>
@@ -598,6 +626,8 @@ def render_dashboard_html() -> str:
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let OVERVIEW = null;
+let NETMAP = null;
+let SELECTED_NODE_ID = null;
 
 const CALC_DEFAULTS = {
   led_resistor: {v_supply: 5.0, v_forward: 2.0, i_ma: 10.0},
@@ -673,7 +703,7 @@ async function init() {
   if (OVERVIEW.bom_dfm_sample) $('#dfm-json').value = JSON.stringify(OVERVIEW.bom_dfm_sample, null, 2);
   loadCalcDefaults();
 
-  await Promise.all([runSimulation(), runSmdDecode(), runLogicCheck(), runMosfetCheck(), runCalc(), runCrossRef(), loadResources(), runMultiView(), runBomDfm(), loadDeviceTools()]);
+  await Promise.all([runSimulation(), runSmdDecode(), runLogicCheck(), runMosfetCheck(), runCalc(), runCrossRef(), loadResources(), runMultiView(), runBomDfm(), loadDeviceTools(), refreshNetworkMap(false)]);
 }
 
 function loadPreset(key) {
@@ -866,9 +896,175 @@ async function loadDeviceTools() {
     + `</tbody></table>`;
 }
 
-async function scanUsb() {
-  const res = await api('/api/usb-scan', 'POST', {});
-  const d = res.facets.usb_devices.data;
+async function refreshNetworkMap(demoMode) {
+  try {
+    const hosts = ($('#wifi-hosts')?.value || '').split(',').map(s => s.trim()).filter(Boolean);
+    const res = await api('/api/network-map', 'POST', {
+      demo: !!demoMode,
+      probe_hosts: hosts,
+      auto_arp: $('#wifi-arp') ? $('#wifi-arp').checked : true,
+      timeout_s: demoMode ? 0.1 : 0.7,
+    });
+    NETMAP = res.network_map.facets.network_map.data;
+    if (res.usb) renderUsbList(res.usb.facets.usb_devices.data);
+    if (res.wifi) renderWifiList(res.wifi.facets.wifi_devices.data);
+    $('#netmap-stats').innerHTML = `${NETMAP.demo ? 'DEMO' : 'LIVE'} · USB: ${NETMAP.usb_count} · Wi-Fi: ${NETMAP.wifi_count} · Links: ${NETMAP.edge_count}`;
+    renderNetworkMapSvg(SELECTED_NODE_ID || (NETMAP.nodes.find(n => n.kind === 'device')?.id || 'host:workstation'));
+  } catch (e) {
+    $('#netmap-stats').textContent = 'Map error: ' + e.message;
+  }
+}
+
+function renderNetworkMapSvg(selectedId) {
+  if (!NETMAP) return;
+  SELECTED_NODE_ID = selectedId;
+  const svg = $('#netmap-svg');
+  const W = 880, H = 390;
+  const nodes = NETMAP.nodes || [];
+  const edges = NETMAP.edges || [];
+  const usbDevs = nodes.filter(n => n.kind === 'device' && n.transport === 'usb');
+  const wifiDevs = nodes.filter(n => n.kind === 'device' && n.transport === 'wifi');
+
+  const pos = {
+    'host:workstation': [W * 0.50, H * 0.50],
+    'bus:usb_serial': [W * 0.30, H * 0.50],
+    'bus:wifi_lan': [W * 0.70, H * 0.50],
+  };
+  const placeCol = (arr, x) => {
+    const n = Math.max(1, arr.length);
+    const span = Math.max(70, H - 96);
+    arr.forEach((item, i) => {
+      pos[item.id] = [x, n === 1 ? H * 0.50 : 48 + (i / (n - 1)) * span];
+    });
+  };
+  placeCol(usbDevs, W * 0.12);
+  placeCol(wifiDevs, W * 0.86);
+
+  let out = '';
+  for (const e of edges) {
+    const a = pos[e.from], b = pos[e.to];
+    if (!a || !b) continue;
+    const isActive = selectedId && (e.from === selectedId || e.to === selectedId);
+    const stroke = e.kind === 'usb' ? '#39c5cf' : (e.kind === 'wifi' ? '#3fb950' : (e.kind === 'protocol' ? '#bc8cff' : '#58a6ff'));
+    const dash = e.kind === 'protocol' ? 'stroke-dasharray="5 4"' : '';
+    out += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${stroke}" stroke-width="${isActive ? 2.8 : 1.6}" opacity="${isActive ? 0.98 : 0.5}" ${dash} />`;
+    if (isActive && e.label) {
+      out += `<text x="${(a[0]+b[0])/2}" y="${(a[1]+b[1])/2 - 5}" fill="${stroke}" font-size="9.5" font-family="Consolas,monospace" text-anchor="middle">${esc(e.label)}</text>`;
+    }
+  }
+  for (const n of nodes) {
+    const p = pos[n.id];
+    if (!p) continue;
+    const isSel = n.id === selectedId;
+    const fill = n.kind === 'hub' ? '#1f6feb' : (n.kind === 'bus' ? '#1c222b' : (n.transport === 'usb' ? '#0d3a42' : '#123426'));
+    const stroke = n.kind === 'hub' ? '#58a6ff' : (n.kind === 'bus' ? '#8b949e' : (n.transport === 'usb' ? '#39c5cf' : '#3fb950'));
+    const r = n.kind === 'hub' ? 21 : (n.kind === 'bus' ? 15 : (isSel ? 15 : 12));
+    const lbl = (n.label || n.id).slice(0, 26);
+    const sub = (n.subtitle || '').slice(0, 30);
+    out += `<g style="cursor:pointer;" onclick="selectMapNode('${esc(n.id)}')">`
+      + (isSel ? `<circle cx="${p[0]}" cy="${p[1]}" r="${r + 5}" fill="none" stroke="#d29922" stroke-width="2" stroke-dasharray="3 2" />` : '')
+      + `<circle cx="${p[0]}" cy="${p[1]}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="2" />`
+      + `<text x="${p[0]}" y="${p[1] + r + 13}" fill="#e6edf3" font-size="11" text-anchor="middle" font-weight="${isSel ? '700' : '500'}">${esc(lbl)}</text>`
+      + `<text x="${p[0]}" y="${p[1] + r + 24}" fill="#8b949e" font-size="9.5" class="mono" text-anchor="middle">${esc(sub)}</text>`
+      + `</g>`;
+  }
+  svg.innerHTML = out;
+  inspectMapNode(selectedId);
+}
+
+function selectMapNode(nid) {
+  renderNetworkMapSvg(nid);
+}
+
+function inspectMapNode(nid) {
+  if (!NETMAP) return;
+  const node = NETMAP.nodes.find(n => n.id === nid) || NETMAP.nodes[0];
+  if (!node) return;
+  const acts = (node.nav_actions || []).map((a, idx) => {
+    if (a.url) {
+      return `<a class="chip" href="${esc(a.url)}" target="_blank" style="text-decoration:none;">${esc(a.label)} ↗</a>`;
+    }
+    return `<button class="secondary" style="font-size:12px;padding:5px 10px;" onclick="navigateMapAction('${esc(node.id)}', ${idx})">${esc(a.label)}</button>`;
+  }).join('');
+  const emptyHint = (NETMAP.usb_count + NETMAP.wifi_count === 0)
+    ? `<div style="margin-top:10px;"><span class="badge b-warn">0 live devices found on local buses</span><div class="muted" style="margin-top:6px;">Plug in an ESP32/Pico or click <strong>Preview Demo Lab Topology</strong> to test clickable navigation across sample devices.</div></div>`
+    : '';
+  $('#netmap-inspector').innerHTML = `
+    <div class="row" style="justify-content:space-between; margin-bottom:6px;">
+      <strong>${esc(node.label)}</strong>
+      <span class="badge b-info">${esc(node.role || node.kind)}</span>
+    </div>
+    <div class="muted mono" style="margin-bottom:8px;">${esc(node.subtitle || node.id)}</div>
+    <div style="margin-bottom:8px;">
+      <label>Quick Navigate &amp; Interact</label>
+      <div class="row" style="margin-top:4px;">${acts || '<span class="muted">Select a connected device node on the left or right wing.</span>'}</div>
+    </div>
+    ${emptyHint}
+    <details style="margin-top:8px;" open>
+      <summary class="muted" style="cursor:pointer;">Node Metadata</summary>
+      <pre style="margin-top:6px; max-height:175px;">${esc(JSON.stringify(node.details || node, null, 2))}</pre>
+    </details>`;
+}
+
+function flashCard(sel) {
+  const el = $(sel);
+  if (!el) return;
+  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  const prev = el.style.borderColor;
+  el.style.borderColor = 'var(--amber)';
+  setTimeout(() => { el.style.borderColor = prev || ''; }, 1600);
+}
+
+function navigateMapAction(nid, idx) {
+  const node = (NETMAP?.nodes || []).find(n => n.id === nid);
+  const act = node?.nav_actions?.[idx];
+  if (!act) return;
+  const p = act.params || {};
+  if (act.id === 'serial_io') {
+    $('#usb-port').value = p.port || '';
+    if (p.baud) $('#usb-baud').value = p.baud;
+    flashCard('#card-usb-panel');
+    runSerialIo();
+  } else if (act.id === 'esptool_chip') {
+    $('#usb-port').value = p.port || '';
+    if (p.baud) $('#usb-baud').value = p.baud;
+    flashCard('#card-usb-panel');
+    runEsptool(p.action || 'chip_id');
+  } else if (act.id === 'mpremote_ls') {
+    $('#usb-port').value = p.target || 'auto';
+    flashCard('#card-usb-panel');
+    runMpremote(p.action || 'ls');
+  } else if (act.id === 'rpi_ssh') {
+    $('#rpi-target').value = p.target || '';
+    $('#rpi-preset').value = p.preset || 'vcgencmd';
+    $('#rpi-cmd').value = '';
+    flashCard('#card-rpi-panel');
+    runRpiSsh();
+  } else if (act.id === 'smart_device') {
+    $('#sd-url').value = p.base_url || '';
+    $('#sd-adapter').value = p.adapter || 'auto';
+    $('#sd-meth').value = p.method || 'GET';
+    flashCard('#card-smart-panel');
+    probeSmartDevice();
+  } else if (act.id === 'mqtt_sub') {
+    $('#mqtt-host').value = p.host || '';
+    $('#mqtt-port').value = p.port || 1883;
+    $('#mqtt-topic').value = p.topic || '#';
+    flashCard('#card-mqtt-panel');
+    runMqtt('subscribe');
+  } else if (act.id === 'webrepl') {
+    $('#mqtt-host').value = p.host || '';
+    $('#mqtt-msg').value = p.command || 'import sys; print(sys.platform)';
+    flashCard('#card-mqtt-panel');
+    runWebrepl();
+  } else if (act.id === 'probe_host') {
+    $('#wifi-hosts').value = p.probe_host || '';
+    flashCard('#card-wifi-panel');
+    scanWifi();
+  }
+}
+
+function renderUsbList(d) {
   if (!d.devices.length) {
     $('#usb-list').innerHTML = `<span class="badge b-warn">0 USB Serial/MCU devices currently detected (${esc(d.platform)})</span>`;
     return;
@@ -876,6 +1072,22 @@ async function scanUsb() {
   $('#usb-list').innerHTML = `<table><thead><tr><th>Port</th><th>Chip / Family</th><th>Friendly Name</th><th>Recommended Tools</th></tr></thead><tbody>`
     + d.devices.map(dev => `<tr><td class="mono"><a href="#" onclick="$('#usb-port').value='${esc(dev.port)}';return false;" style="color:var(--blue);">${esc(dev.port)}</a></td><td><span class="badge b-ok">${esc(dev.chip)}</span><div class="muted mono">${esc(dev.vid)}:${esc(dev.pid)}</div></td><td>${esc(dev.friendly_name)}</td><td class="mono">${esc((dev.tools||[]).join(', '))}</td></tr>`).join('')
     + `</tbody></table>`;
+}
+
+function renderWifiList(d) {
+  if (!d.devices.length) {
+    $('#wifi-list').innerHTML = `<span class="badge b-warn">No mDNS/SSDP/TCP IoT responders replied (${(d.probed_hosts||[]).length} unicast hosts checked)</span>`;
+    return;
+  }
+  $('#wifi-list').innerHTML = `<table><thead><tr><th>IP</th><th>Hostname</th><th>Sources</th><th>Ports &amp; Services</th></tr></thead><tbody>`
+    + d.devices.map(dev => `<tr><td class="mono"><strong>${esc(dev.ip)}</strong></td><td>${esc(dev.hostname)}</td><td class="mono">${esc((dev.discovery_sources||[]).join(', '))}</td><td class="muted">${esc((dev.services||[]).join(' | '))}</td></tr>`).join('')
+    + `</tbody></table>`;
+}
+
+async function scanUsb() {
+  const res = await api('/api/usb-scan', 'POST', {});
+  renderUsbList(res.facets.usb_devices.data);
+  await refreshNetworkMap(false);
 }
 
 async function runSerialIo() {
@@ -903,14 +1115,8 @@ async function scanWifi() {
   try {
     const hosts = $('#wifi-hosts').value.split(',').map(s => s.trim()).filter(Boolean);
     const res = await api('/api/wifi-scan', 'POST', {probe_hosts: hosts, auto_arp: $('#wifi-arp').checked, timeout_s: 1.2});
-    const d = res.facets.wifi_devices.data;
-    if (!d.devices.length) {
-      $('#wifi-list').innerHTML = `<span class="badge b-warn">No mDNS/SSDP/TCP IoT responders replied (${d.probed_hosts.length} unicast hosts checked)</span>`;
-      return;
-    }
-    $('#wifi-list').innerHTML = `<table><thead><tr><th>IP</th><th>Hostname</th><th>Sources</th><th>Ports &amp; Services</th></tr></thead><tbody>`
-      + d.devices.map(dev => `<tr><td class="mono"><strong>${esc(dev.ip)}</strong></td><td>${esc(dev.hostname)}</td><td class="mono">${esc((dev.discovery_sources||[]).join(', '))}</td><td class="muted">${esc((dev.services||[]).join(' | '))}</td></tr>`).join('')
-      + `</tbody></table>`;
+    renderWifiList(res.facets.wifi_devices.data);
+    await refreshNetworkMap(false);
   } catch (e) { $('#wifi-list').innerHTML = `<span class="badge b-err">${esc(e.message)}</span>`; }
 }
 
@@ -1111,6 +1317,23 @@ class ElecDashboardHandler(BaseHTTPRequestHandler):
                         if h not in hosts:
                             hosts.append(h)
                 self._send_json(discover_wifi_devices(timeout_s=float(body.get("timeout_s", 1.2)), probe_hosts=hosts))
+                return
+            if path == "/api/network-map":
+                if bool(body.get("demo", False)):
+                    nmap = build_device_network_map(demo=True)
+                    self._send_json({"schema": "elec_core.dashboard_network_map/1", "network_map": nmap, "usb": None, "wifi": None})
+                    return
+                usb_fn = self.host_runner.get("usb_scan")
+                usb_env = usb_fn() if callable(usb_fn) else discover_usb_devices()
+                hosts = list(body.get("probe_hosts") or ())
+                arp_fn = self.host_runner.get("discover_lan_hosts")
+                if bool(body.get("auto_arp", True)) and callable(arp_fn):
+                    for h in arp_fn():
+                        if h not in hosts:
+                            hosts.append(h)
+                wifi_env = discover_wifi_devices(timeout_s=float(body.get("timeout_s", 0.9)), probe_hosts=hosts)
+                nmap = build_device_network_map(usb_envelope=usb_env, wifi_envelope=wifi_env)
+                self._send_json({"schema": "elec_core.dashboard_network_map/1", "network_map": nmap, "usb": usb_env, "wifi": wifi_env})
                 return
             if path == "/api/serial-io":
                 fn = self.host_runner.get("serial_io")

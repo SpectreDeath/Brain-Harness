@@ -39,9 +39,11 @@ from elec_core.circuit_sim import (
 )
 from elec_core.dashboard import serve_dashboard
 from elec_core.device_bridge import (
+    build_device_network_map,
     discover_wifi_devices,
     list_agent_device_tools,
     mqtt_interact,
+    render_network_map_svg,
     smart_device_call,
     webrepl_exec,
 )
@@ -340,6 +342,33 @@ def cmd_wifi_scan(timeout_s: float, probe_hosts: tuple[str, ...], arp: bool, out
             if ip not in hosts:
                 hosts.append(ip)
     emit_json(discover_wifi_devices(timeout_s=timeout_s, probe_hosts=hosts), output)
+
+
+@cli.command("device-map")
+@click.option("--timeout", "timeout_s", type=float, default=1.2, show_default=True)
+@click.option("--probe-host", "probe_hosts", multiple=True, help="Explicit IP/hostname to include in Wi-Fi probing.")
+@click.option("--arp/--no-arp", default=True, show_default=True)
+@click.option("--demo", is_flag=True, default=False, help="Render sample multi-device ESP32/RPi/Smart-Home lab topology.")
+@click.option("--svg", "svg_out", type=click.Path(dir_okay=False, path_type=Path), default=None, help="Write standalone dark-mode SVG topology diagram.")
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_device_map(timeout_s: float, probe_hosts: tuple[str, ...], arp: bool, demo: bool, svg_out: Path | None, output: Path | None) -> None:
+    """Build navigable USB + Wi-Fi device topology graph and optional SVG map."""
+    if demo:
+        nmap = build_device_network_map(demo=True)
+    else:
+        usb_env = scan_host_usb_devices()
+        hosts = list(probe_hosts)
+        if arp:
+            for ip in discover_lan_neighbors():
+                if ip not in hosts:
+                    hosts.append(ip)
+        wifi_env = discover_wifi_devices(timeout_s=timeout_s, probe_hosts=hosts)
+        nmap = build_device_network_map(usb_envelope=usb_env, wifi_envelope=wifi_env)
+    if svg_out is not None:
+        svg_out.parent.mkdir(parents=True, exist_ok=True)
+        svg_out.write_text(render_network_map_svg(nmap), encoding="utf-8")
+    emit_json(nmap, output)
 
 
 @cli.command("mqtt-sub")

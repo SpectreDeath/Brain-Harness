@@ -760,6 +760,7 @@
         "esp-info",
         "mpremote-run",
         "wifi-scan",
+        "device-map",
         "mqtt-sub",
         "mqtt-pub",
         "smart-device",
@@ -4098,7 +4099,9 @@
         "wled",
         "shelly",
         "tasmota",
-        "webrepl"
+        "webrepl",
+        "device map",
+        "network map"
       ]
     },
     "wilson_skill_assurance": {
@@ -10520,5 +10523,5 @@
       }
     }
   ],
-  "landscape_sha256": "d785e4e352185fb77acdd74926fdbe503c8a35e2a0ad40258fed84caf6ce2ce2"
+  "landscape_sha256": "36c458f4781771e5489bb19abe981e46eb1a5b76d5d8a3fd419e64ac930623eb"
 }

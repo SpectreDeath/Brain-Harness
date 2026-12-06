@@ -98,3 +98,19 @@ Targets validate cleanly against shell metacharacters (`;`, `&`, `|`, `` ` ``, `
 - `i2c`: `i2cdetect` scan across available `/dev/i2c-*` buses
 - `gpio`: `pinctrl` / `raspi-gpio get` / `gpioinfo` pin states
 - `services`: Running systemd units (`mosquitto`, `homeassistant`, `klipper`, etc.)
+
+---
+
+## 5. Navigable Network Topology Map (`device-map` & Dashboard Tab 5)
+
+`build_device_network_map(...)` combines USB and Wi-Fi scan envelopes into an `ev:<sha256>` graph (`elec_core.device_network_map/1`) with center controller hub, USB/Serial wing, Wi-Fi/LAN wing, inferred protocol cross-links (`MQTT_PUBSUB`, `INTEGRATES_WITH`), and per-node `nav_actions`:
+
+```powershell
+# Scan live buses & emit topology JSON + standalone SVG diagram
+python .agents/skills/electronics-bench-architect/scripts/elec_cli.py device-map --svg topology.svg
+
+# Preview sample ESP32 + Pico + Raspberry Pi + WLED + ESPHome + WebREPL lab
+python .agents/skills/electronics-bench-architect/scripts/elec_cli.py device-map --demo --svg demo_topology.svg
+```
+
+In the Browser Workbench (`elec_cli.py dashboard --open`, **USB & Wi-Fi Devices** tab), clicking any device node in the SVG highlights its active links and exposes one-click navigation buttons to jump directly into Serial UART, `esptool`, `mpremote`, Smart Home REST, MQTT, WebREPL, Raspberry Pi SSH, or the device's web UI.

@@ -122,6 +122,14 @@ def test_electronics_dashboard_loopback_and_all_api_endpoints() -> None:
         code, wifi = _http_json(base + "/api/wifi-scan", method="POST", body={"timeout_s": 0.2, "auto_arp": False, "probe_hosts": ["127.0.0.1"]})
         assert code == 200 and "wifi_devices" in wifi["facets"]
 
+        code, nmap_demo = _http_json(base + "/api/network-map", method="POST", body={"demo": True})
+        assert code == 200
+        nm_data = nmap_demo["network_map"]["facets"]["network_map"]["data"]
+        assert nm_data["demo"] is True and nm_data["usb_count"] == 3 and nm_data["wifi_count"] == 5
+
+        code, nmap_live = _http_json(base + "/api/network-map", method="POST", body={"demo": False, "timeout_s": 0.2, "auto_arp": False, "probe_hosts": ["127.0.0.1"]})
+        assert code == 200 and nmap_live["network_map"]["facets"]["network_map"]["data"]["node_count"] >= 3
+
         code, mq_guard = _http_json(base + "/api/mqtt", method="POST", body={"host": "127.0.0.1", "action": "publish", "topic": "test/led", "payload": "ON"})
         assert code == 200 and mq_guard["facets"]["mqtt"]["data"]["confirm_required"] is True
 

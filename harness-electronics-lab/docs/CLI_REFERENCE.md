@@ -29,6 +29,7 @@ Entrypoint: `python .agents/skills/electronics-bench-architect/scripts/elec_cli.
 | `esp-info` | `PORT` (`--action chip_id\|flash_id\|read_mac`, `--baud 115200`) | Read-only Espressif ROM bootloader identification via `esptool`. |
 | `mpremote-run` | `devs\|ls\|cat\|exec\|reset` (`--target auto`, `--expr STR`, `--confirm`) | Runs MicroPython USB REPL/filesystem operations via `mpremote` (mutating ops require `--confirm`). |
 | `wifi-scan` | `--timeout 1.2`, `--probe-host IP`, `--arp/--no-arp` | Discovers LAN/Wi-Fi devices via pure-stdlib mDNS, SSDP & TCP port probes. |
+| `device-map` | `--demo`, `--svg PATH`, `--probe-host IP`, `--arp/--no-arp` | Builds a navigable USB + Wi-Fi topology graph (`nav_actions`) and optional SVG map. |
 | `mqtt-sub` | `HOST TOPIC` (`--port 1883`, `--timeout 2.0`, `--max-messages 10`) | Read-only MQTT v3.1.1 broker topic subscriber in pure stdlib. |
 | `mqtt-pub` | `HOST TOPIC PAYLOAD` (`--port 1883`, `--retain`, `--confirm`) | Confirm-gated MQTT v3.1.1 message publisher in pure stdlib. |
 | `smart-device` | `BASE_URL` (`--adapter auto\|wled\|shelly\|tasmota\|home_assistant\|moonraker`, `--confirm`) | Inspects or actuates smart home REST devices (Bearer tokens auto-redacted). |

@@ -38,6 +38,8 @@ invariants: ["Ground & Matrix Safety", "Pure-Stdlib Core Seam", "Interface & FET
 
 - **Use Case 1 (Circflow Toolbox & Gate/Logic Safety):** Decode `472` / `01C` EIA-96 SMD markings and color bands, verify `3.3V` vs `5V` logic margins (`I2C`/`SPI`), catch linear-region MOSFET thermal hazards (`IRF540N` driven at `3.3V` -> recommend `AO3400A`/`SI2302`), size LED E24 resistors, and compute IPC-2221 trace widths.
 - **Use Case 2 (Circuit Simulation, Physics & PCB-to-Enclosure Handoff):** Run passive schematic ERC (`missing GND`, `floating pin`, `LED without resistor`), solve DC operating points, AC Bode `-3dB` rolloffs, and Transient oscilloscope curves, simulate Faraday induction / transformers / induction motors, audit breadboard/schematic/PCB net parity, and verify JLCPCB DFM + parametric 3D enclosure dimensions.
+- **Use Case 3 (Connected USB & Wi-Fi Devices):** Enumerate USB-Serial boards (`ESP32`, `RP2040 Pico`, `Arduino`, `FTDI`), stream/send UART data (`pyserial`), inspect Espressif ROM/MicroPython (`esptool`, `mpremote`), scan Wi-Fi LAN (`mDNS`, `SSDP`, `ARP`, IoT TCP), inspect/control smart home devices (`Home Assistant`, `WLED`, `Shelly`, `Tasmota`, `MQTT`, `WebREPL`), and query Raspberry Pi SSH telemetry.
+- **Use Case 4 (Browser Workbench UI):** Launch the 6-tab localhost Workbench UI on `http://127.0.0.1:8766/` (`elec_cli.py dashboard --open`) with interactive SVG oscilloscope/Bode waveforms, Circflow sliders, and live USB/Wi-Fi device panels.
 
 ## Stage Progression Table
 
@@ -78,6 +80,7 @@ Entrypoint: `python .agents/skills/electronics-bench-architect/scripts/elec_cli.
 | `esp-info` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py esp-info` | Read-only Espressif ESP32/ESP8266 ROM bootloader inspection via esptool. |
 | `mpremote-run` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py mpremote-run` | Inspect or run commands on MicroPython USB boards (ESP32, Pico) via mpremote. |
 | `wifi-scan` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py wifi-scan` | Discover Wi-Fi/LAN IoT devices via pure-stdlib mDNS, SSDP & TCP service probes. |
+| `device-map` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py device-map` | Build navigable USB + Wi-Fi device topology graph and optional SVG map. |
 | `mqtt-sub` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py mqtt-sub` | Subscribe read-only to an MQTT v3.1.1 broker topic. |
 | `mqtt-pub` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py mqtt-pub` | Publish a confirm-gated MQTT v3.1.1 message to an IoT broker. |
 | `smart-device` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py smart-device` | Inspect or actuate WLED, Shelly, Tasmota, Home Assistant & Klipper Moonraker REST endpoints. |

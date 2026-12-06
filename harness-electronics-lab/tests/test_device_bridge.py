@@ -222,9 +222,24 @@ def test_mqtt_webrepl_smart_device_and_rpi_ssh_safety_gates() -> None:
         device_bridge.build_rpi_ssh_plan("pi@host;rm -rf /")
     assert ssh_exc.value.failure_kind == "selection"
 
-    # 6. CLI smoke checks for new device commands
+    # 6. Network Map topology builder & SVG export + CLI smoke
+    nmap_demo = device_bridge.build_device_network_map(demo=True)
+    nm_data = nmap_demo["facets"]["network_map"]["data"]
+    assert nm_data["usb_count"] == 3 and nm_data["wifi_count"] == 5
+    nodes_by_id = {n["id"]: n for n in nm_data["nodes"]}
+    assert any(a["id"] == "esptool_chip" for a in nodes_by_id["usb:COM4"]["nav_actions"])
+    assert any(a["id"] == "rpi_ssh" for a in nodes_by_id["wifi:192.168.1.20"]["nav_actions"])
+    svg_txt = device_bridge.render_network_map_svg(nmap_demo)
+    assert svg_txt.startswith("<svg") and "192.168.1.20" in svg_txt
+
     runner = CliRunner()
     cli_mod = _load_cli()
     assert runner.invoke(cli_mod.cli, ["device-tools"]).exit_code == 0
     assert runner.invoke(cli_mod.cli, ["usb-scan"]).exit_code == 0
     assert runner.invoke(cli_mod.cli, ["wifi-scan", "--no-arp", "--timeout", "0.2"]).exit_code == 0
+    svg_out = HARNESS_ROOT / "tests" / "_tmp_map_smoke.svg"
+    try:
+        map_res = runner.invoke(cli_mod.cli, ["device-map", "--demo", "--svg", str(svg_out)])
+        assert map_res.exit_code == 0 and svg_out.is_file()
+    finally:
+        svg_out.unlink(missing_ok=True)
