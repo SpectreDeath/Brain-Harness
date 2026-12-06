@@ -5,7 +5,7 @@ domain: "electronics_engineering"
 icm_form: "system_map"
 version: "1.0.0"
 cli: ".agents/skills/electronics-bench-architect/scripts/elec_cli.py"
-capabilities: ["circuit_mna_simulation", "schematic_erc_check", "smd_eia96_decoding", "logic_level_shifter_check", "mosfet_gate_drive_check", "component_cross_reference", "em_physics_motor_sim", "pcb_dfm_bom_audit", "multiview_eda_sync", "electronics_video_resources"]
+capabilities: ["circuit_mna_simulation", "schematic_erc_check", "smd_eia96_decoding", "logic_level_shifter_check", "mosfet_gate_drive_check", "component_cross_reference", "em_physics_motor_sim", "pcb_dfm_bom_audit", "multiview_eda_sync", "electronics_video_resources", "usb_serial_device_bridge", "wifi_iot_mqtt_rpi_bridge"]
 requires_ports: ["json/any"]
 provides_ports: ["pipeline_report/1", "bundle/2", "kg_triples/1"]
 snap_targets: ["harness-knowledge-graph", "harness-ontology-spider"]
@@ -72,7 +72,18 @@ Entrypoint: `python .agents/skills/electronics-bench-architect/scripts/elec_cli.
 | `inspect-bundle` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py inspect-bundle` | Verify elecb:<sha256> bundle and nested ev:<sha256> envelope checksums. |
 | `kg-export` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py kg-export` | Export elec_core.kg_triples/1 from a bundle or envelope. |
 | `run-pipeline` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py run-pipeline` | Run end-to-end passive electronics pipeline -> bundle/2 & kg_triples/1. |
-| `dashboard` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py dashboard` | Launch interactive localhost Electronics Workbench & Circflow browser UI. |
+| `device-tools` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py device-tools` | List USB/Serial and Wi-Fi agent protocols and tools (pyserial, esptool, mpremote, mDNS, MQTT, REST, SSH). |
+| `usb-scan` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py usb-scan` | Discover connected USB-Serial/COM/PnP microcontrollers (ESP32, Pico, Arduino, FTDI, ST-Link). |
+| `serial-io` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py serial-io` | Read UART telemetry lines or send a confirm-gated TX line over USB serial. |
+| `esp-info` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py esp-info` | Read-only Espressif ESP32/ESP8266 ROM bootloader inspection via esptool. |
+| `mpremote-run` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py mpremote-run` | Inspect or run commands on MicroPython USB boards (ESP32, Pico) via mpremote. |
+| `wifi-scan` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py wifi-scan` | Discover Wi-Fi/LAN IoT devices via pure-stdlib mDNS, SSDP & TCP service probes. |
+| `mqtt-sub` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py mqtt-sub` | Subscribe read-only to an MQTT v3.1.1 broker topic. |
+| `mqtt-pub` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py mqtt-pub` | Publish a confirm-gated MQTT v3.1.1 message to an IoT broker. |
+| `smart-device` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py smart-device` | Inspect or actuate WLED, Shelly, Tasmota, Home Assistant & Klipper Moonraker REST endpoints. |
+| `webrepl` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py webrepl` | Execute MicroPython WebREPL commands over Wi-Fi WebSocket (:8266). |
+| `rpi-exec` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py rpi-exec` | Query Raspberry Pi telemetry presets or run confirm-gated SSH commands. |
+| `dashboard` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py dashboard` | Launch interactive localhost Electronics Workbench & Device Control browser UI. |
 
 ## Snap-Together Protocol
 

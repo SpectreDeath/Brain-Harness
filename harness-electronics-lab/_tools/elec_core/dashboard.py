@@ -34,6 +34,15 @@ from .circuit_sim import (
     solve_ac_bode,
     solve_dc_mna,
 )
+from .device_bridge import (
+    build_rpi_ssh_plan,
+    discover_usb_devices,
+    discover_wifi_devices,
+    list_agent_device_tools,
+    mqtt_interact,
+    smart_device_call,
+    webrepl_exec,
+)
 from .elec_bundle import inspect_elec_bundle
 from .io_guard import Budgets, TargetFailure, bounded_read_json
 from .pcb_bom_bridge import (
@@ -258,6 +267,7 @@ def render_dashboard_html() -> str:
     <button class="tab" data-tab="toolbox">Circflow Toolbox</button>
     <button class="tab" data-tab="physics">EM Physics &amp; Motors</button>
     <button class="tab" data-tab="pcb">Multi-View, PCB DFM &amp; Bundle</button>
+    <button class="tab" data-tab="devices">USB &amp; Wi-Fi Devices</button>
     <button class="tab" data-tab="resources">11 Video Resources</button>
   </nav>
 
@@ -471,7 +481,107 @@ def render_dashboard_html() -> str:
     </div>
   </section>
 
-  <!-- TAB 5: 11 VIDEO RESOURCES -->
+  <!-- TAB 5: USB & WIFI DEVICES -->
+  <section id="tab-devices" class="panel">
+    <div class="grid-2">
+      <div class="card">
+        <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+          <h3 style="margin:0;">USB / Serial Hardware &amp; Microcontrollers</h3>
+          <button class="blue" onclick="scanUsb()">Scan USB &amp; COM Ports</button>
+        </div>
+        <div id="usb-list" class="muted">Click Scan USB &amp; COM Ports to detect ESP32 (CP210x/CH340/USB-JTAG), RP2040 Pico, Arduino, FTDI &amp; ST-Link bridges.</div>
+        <hr style="border:none; border-top:1px solid var(--border); margin:12px 0;" />
+        <h3>Serial UART Terminal / esptool / mpremote</h3>
+        <div class="grid-3">
+          <div><label>Port</label><input type="text" id="usb-port" placeholder="COM3 or /dev/ttyUSB0" /></div>
+          <div><label>Baud</label><input type="number" id="usb-baud" value="115200" /></div>
+          <div><label>TX Line / Expr</label><input type="text" id="usb-tx" placeholder="AT or print(1+1)" /></div>
+        </div>
+        <div class="row" style="margin-top:8px;">
+          <label class="chk"><input type="checkbox" id="usb-confirm" /> Arm Writes (--confirm)</label>
+          <button class="secondary" onclick="runSerialIo()">Serial Read/Send</button>
+          <button class="secondary" onclick="runEsptool('chip_id')">esptool chip_id</button>
+          <button class="secondary" onclick="runMpremote('devs')">mpremote devs</button>
+          <button class="secondary" onclick="runMpremote('ls')">mpremote ls</button>
+        </div>
+        <pre id="usb-io-out" style="margin-top:10px;">(Ready for USB serial, esptool &amp; mpremote output)</pre>
+      </div>
+
+      <div class="card">
+        <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+          <h3 style="margin:0;">Wi-Fi LAN Discovery (mDNS + SSDP + TCP)</h3>
+          <button class="blue" onclick="scanWifi()">Scan Wi-Fi / LAN</button>
+        </div>
+        <div class="row" style="margin-bottom:8px;">
+          <div style="flex:2;"><label>Probe Extra Host(s) (comma-separated IPs)</label><input type="text" id="wifi-hosts" placeholder="192.168.1.50, raspberrypi.local" /></div>
+          <label class="chk"><input type="checkbox" id="wifi-arp" checked /> Scan ARP Neighbors</label>
+        </div>
+        <div id="wifi-list" class="muted">Discovers _esphome._tcp, _http._tcp, _ssh._tcp, _mqtt._tcp, _matter._tcp, SSDP/UPnP gateways &amp; open IoT ports.</div>
+      </div>
+    </div>
+
+    <div class="grid-3">
+      <div class="card">
+        <h3>Smart Home REST Bridge</h3>
+        <label>Device Base URL</label><input type="text" id="sd-url" placeholder="http://192.168.1.40" />
+        <div class="grid-2" style="margin-top:6px;">
+          <div><label>Adapter</label>
+            <select id="sd-adapter"><option value="auto">Auto Detect</option><option value="wled">WLED</option><option value="shelly">Shelly Gen2</option><option value="tasmota">Tasmota</option><option value="home_assistant">Home Assistant</option><option value="moonraker">Klipper Moonraker</option><option value="generic">Generic REST</option></select>
+          </div>
+          <div><label>Method</label><select id="sd-meth"><option value="GET">GET</option><option value="POST">POST</option></select></div>
+        </div>
+        <label style="margin-top:6px;">Endpoint (optional)</label><input type="text" id="sd-ep" placeholder="/json/info or /api/states" />
+        <label style="margin-top:6px;">Bearer Token (optional, redacted)</label><input type="text" id="sd-tok" placeholder="HA long-lived token" />
+        <div class="row" style="margin-top:8px;">
+          <label class="chk"><input type="checkbox" id="sd-confirm" /> Arm State Mutation</label>
+          <button class="blue" onclick="probeSmartDevice()">Query Device</button>
+        </div>
+        <pre id="sd-out" style="margin-top:10px;">(Smart device REST response)</pre>
+      </div>
+
+      <div class="card">
+        <h3>MQTT v3.1.1 &amp; MicroPython WebREPL</h3>
+        <div class="grid-2">
+          <div><label>Host / Broker IP</label><input type="text" id="mqtt-host" placeholder="192.168.1.10" /></div>
+          <div><label>Port</label><input type="number" id="mqtt-port" value="1883" /></div>
+        </div>
+        <div class="grid-2" style="margin-top:6px;">
+          <div><label>Topic</label><input type="text" id="mqtt-topic" value="#" /></div>
+          <div><label>Payload / Cmd</label><input type="text" id="mqtt-msg" placeholder='{"state":"ON"} or print("hi")' /></div>
+        </div>
+        <div class="row" style="margin-top:8px;">
+          <label class="chk"><input type="checkbox" id="mqtt-confirm" /> Arm Publish/Exec</label>
+          <button class="secondary" onclick="runMqtt('subscribe')">MQTT Sub</button>
+          <button class="amber" onclick="runMqtt('publish')">MQTT Pub</button>
+          <button class="secondary" onclick="runWebrepl()">WebREPL (:8266)</button>
+        </div>
+        <pre id="mqtt-out" style="margin-top:10px;">(MQTT / WebREPL output)</pre>
+      </div>
+
+      <div class="card">
+        <h3>Raspberry Pi / Linux SBC SSH</h3>
+        <div class="grid-2">
+          <div><label>Target (user@host)</label><input type="text" id="rpi-target" placeholder="pi@raspberrypi.local" /></div>
+          <div><label>Read-Only Preset</label>
+            <select id="rpi-preset"><option value="sysinfo">sysinfo</option><option value="vcgencmd">vcgencmd (Temp/Throttle)</option><option value="usb">usb (lsusb + tty)</option><option value="i2c">i2c (i2cdetect)</option><option value="gpio">gpio (Pin State)</option><option value="services">services (Running)</option></select>
+          </div>
+        </div>
+        <label style="margin-top:6px;">Custom Shell Command (optional)</label><input type="text" id="rpi-cmd" placeholder="Leave blank for safe read-only preset" />
+        <div class="row" style="margin-top:8px;">
+          <label class="chk"><input type="checkbox" id="rpi-confirm" /> Arm Custom Shell</label>
+          <button class="blue" onclick="runRpiSsh()">Run SSH Telemetry</button>
+        </div>
+        <pre id="rpi-out" style="margin-top:10px;">(Raspberry Pi SSH telemetry)</pre>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Agent Hardware &amp; IoT Protocol Stack Reference</h3>
+      <div id="dev-tools-table">Loading tools catalog...</div>
+    </div>
+  </section>
+
+  <!-- TAB 6: 11 VIDEO RESOURCES -->
   <section id="tab-resources" class="panel">
     <div class="card">
       <div class="row">
@@ -563,7 +673,7 @@ async function init() {
   if (OVERVIEW.bom_dfm_sample) $('#dfm-json').value = JSON.stringify(OVERVIEW.bom_dfm_sample, null, 2);
   loadCalcDefaults();
 
-  await Promise.all([runSimulation(), runSmdDecode(), runLogicCheck(), runMosfetCheck(), runCalc(), runCrossRef(), loadResources(), runMultiView(), runBomDfm()]);
+  await Promise.all([runSimulation(), runSmdDecode(), runLogicCheck(), runMosfetCheck(), runCalc(), runCrossRef(), loadResources(), runMultiView(), runBomDfm(), loadDeviceTools()]);
 }
 
 function loadPreset(key) {
@@ -748,6 +858,90 @@ async function loadResources() {
     </div>`).join('');
 }
 
+async function loadDeviceTools() {
+  const res = await api('/api/device-tools');
+  const rows = res.facets.device_tools.data.tools || [];
+  $('#dev-tools-table').innerHTML = `<table><thead><tr><th>Tool / Protocol</th><th>Transport</th><th>Agent Role</th><th>Target Devices</th></tr></thead><tbody>`
+    + rows.map(t => `<tr><td class="mono"><strong>${esc(t.name)}</strong></td><td><span class="badge b-info">${esc(t.transport)}</span></td><td>${esc(t.role)}</td><td class="muted">${esc((t.targets||[]).join(', '))}</td></tr>`).join('')
+    + `</tbody></table>`;
+}
+
+async function scanUsb() {
+  const res = await api('/api/usb-scan', 'POST', {});
+  const d = res.facets.usb_devices.data;
+  if (!d.devices.length) {
+    $('#usb-list').innerHTML = `<span class="badge b-warn">0 USB Serial/MCU devices currently detected (${esc(d.platform)})</span>`;
+    return;
+  }
+  $('#usb-list').innerHTML = `<table><thead><tr><th>Port</th><th>Chip / Family</th><th>Friendly Name</th><th>Recommended Tools</th></tr></thead><tbody>`
+    + d.devices.map(dev => `<tr><td class="mono"><a href="#" onclick="$('#usb-port').value='${esc(dev.port)}';return false;" style="color:var(--blue);">${esc(dev.port)}</a></td><td><span class="badge b-ok">${esc(dev.chip)}</span><div class="muted mono">${esc(dev.vid)}:${esc(dev.pid)}</div></td><td>${esc(dev.friendly_name)}</td><td class="mono">${esc((dev.tools||[]).join(', '))}</td></tr>`).join('')
+    + `</tbody></table>`;
+}
+
+async function runSerialIo() {
+  try {
+    const res = await api('/api/serial-io', 'POST', {port: $('#usb-port').value, baudrate: +$('#usb-baud').value, write_data: $('#usb-tx').value, confirm: $('#usb-confirm').checked});
+    $('#usb-io-out').textContent = JSON.stringify(res, null, 2);
+  } catch (e) { $('#usb-io-out').textContent = 'Error: ' + e.message; }
+}
+
+async function runEsptool(action) {
+  try {
+    const res = await api('/api/esptool', 'POST', {port: $('#usb-port').value, action, baud: +$('#usb-baud').value});
+    $('#usb-io-out').textContent = JSON.stringify(res, null, 2);
+  } catch (e) { $('#usb-io-out').textContent = 'Error: ' + e.message; }
+}
+
+async function runMpremote(action) {
+  try {
+    const res = await api('/api/mpremote', 'POST', {action, target: $('#usb-port').value || 'auto', expr_or_path: $('#usb-tx').value, confirm: $('#usb-confirm').checked});
+    $('#usb-io-out').textContent = JSON.stringify(res, null, 2);
+  } catch (e) { $('#usb-io-out').textContent = 'Error: ' + e.message; }
+}
+
+async function scanWifi() {
+  try {
+    const hosts = $('#wifi-hosts').value.split(',').map(s => s.trim()).filter(Boolean);
+    const res = await api('/api/wifi-scan', 'POST', {probe_hosts: hosts, auto_arp: $('#wifi-arp').checked, timeout_s: 1.2});
+    const d = res.facets.wifi_devices.data;
+    if (!d.devices.length) {
+      $('#wifi-list').innerHTML = `<span class="badge b-warn">No mDNS/SSDP/TCP IoT responders replied (${d.probed_hosts.length} unicast hosts checked)</span>`;
+      return;
+    }
+    $('#wifi-list').innerHTML = `<table><thead><tr><th>IP</th><th>Hostname</th><th>Sources</th><th>Ports &amp; Services</th></tr></thead><tbody>`
+      + d.devices.map(dev => `<tr><td class="mono"><strong>${esc(dev.ip)}</strong></td><td>${esc(dev.hostname)}</td><td class="mono">${esc((dev.discovery_sources||[]).join(', '))}</td><td class="muted">${esc((dev.services||[]).join(' | '))}</td></tr>`).join('')
+      + `</tbody></table>`;
+  } catch (e) { $('#wifi-list').innerHTML = `<span class="badge b-err">${esc(e.message)}</span>`; }
+}
+
+async function probeSmartDevice() {
+  try {
+    const res = await api('/api/smart-device', 'POST', {base_url: $('#sd-url').value, adapter: $('#sd-adapter').value, method: $('#sd-meth').value, endpoint: $('#sd-ep').value, bearer_token: $('#sd-tok').value || null, confirm: $('#sd-confirm').checked});
+    $('#sd-out').textContent = JSON.stringify(res, null, 2);
+  } catch (e) { $('#sd-out').textContent = 'Error: ' + e.message; }
+}
+
+async function runMqtt(action) {
+  try {
+    const res = await api('/api/mqtt', 'POST', {host: $('#mqtt-host').value, port: +$('#mqtt-port').value, action, topic: $('#mqtt-topic').value, payload: $('#mqtt-msg').value, confirm: $('#mqtt-confirm').checked});
+    $('#mqtt-out').textContent = JSON.stringify(res, null, 2);
+  } catch (e) { $('#mqtt-out').textContent = 'Error: ' + e.message; }
+}
+
+async function runWebrepl() {
+  try {
+    const res = await api('/api/webrepl', 'POST', {host: $('#mqtt-host').value, command: $('#mqtt-msg').value || 'import sys; print(sys.platform)', confirm: $('#mqtt-confirm').checked});
+    $('#mqtt-out').textContent = JSON.stringify(res, null, 2);
+  } catch (e) { $('#mqtt-out').textContent = 'Error: ' + e.message; }
+}
+
+async function runRpiSsh() {
+  try {
+    const res = await api('/api/rpi-ssh', 'POST', {target: $('#rpi-target').value, preset: $('#rpi-preset').value, custom_command: $('#rpi-cmd').value, confirm: $('#rpi-confirm').checked});
+    $('#rpi-out').textContent = JSON.stringify(res, null, 2);
+  } catch (e) { $('#rpi-out').textContent = 'Error: ' + e.message; }
+}
+
 init();
 </script>
 </body>
@@ -760,8 +954,9 @@ class ElecDashboardHandler(BaseHTTPRequestHandler):
 
     server_version = "ElecWorkbenchDashboard/1.0"
 
-    def __init__(self, *args: Any, harness_root: Path, **kwargs: Any) -> None:
+    def __init__(self, *args: Any, harness_root: Path, host_runner: dict[str, Any] | None = None, **kwargs: Any) -> None:
         self.harness_root = harness_root
+        self.host_runner = host_runner or {}
         super().__init__(*args, **kwargs)
 
     def log_message(self, format: str, *args: Any) -> None:
@@ -819,6 +1014,9 @@ class ElecDashboardHandler(BaseHTTPRequestHandler):
                 no_signup_only = qs.get("no_signup_only", ["0"])[0] in {"1", "true", "yes"}
                 query = qs.get("q", [None])[0]
                 self._send_json(query_video_resources(category=category, free_only=free_only, no_signup_only=no_signup_only, query=query))
+                return
+            if path == "/api/device-tools":
+                self._send_json(list_agent_device_tools())
                 return
             self._send_json({"status": "error", "reason": f"Unknown route {path!r}"}, status=HTTPStatus.NOT_FOUND)
         except TargetFailure as exc:
@@ -901,6 +1099,108 @@ class ElecDashboardHandler(BaseHTTPRequestHandler):
                     "dfm_passed": report["bom_dfm"]["facets"]["bom_dfm"]["data"]["dfm_passed"],
                 })
                 return
+            if path == "/api/usb-scan":
+                fn = self.host_runner.get("usb_scan")
+                self._send_json(fn() if callable(fn) else discover_usb_devices())
+                return
+            if path == "/api/wifi-scan":
+                hosts = list(body.get("probe_hosts") or ())
+                arp_fn = self.host_runner.get("discover_lan_hosts")
+                if bool(body.get("auto_arp", True)) and callable(arp_fn):
+                    for h in arp_fn():
+                        if h not in hosts:
+                            hosts.append(h)
+                self._send_json(discover_wifi_devices(timeout_s=float(body.get("timeout_s", 1.2)), probe_hosts=hosts))
+                return
+            if path == "/api/serial-io":
+                fn = self.host_runner.get("serial_io")
+                if not callable(fn):
+                    raise TargetFailure("access", "Live Serial I/O requires running via elec_cli.py dashboard or elec_cli.py serial-io", operation="api_serial_io")
+                self._send_json(
+                    fn(
+                        str(body.get("port") or ""),
+                        baudrate=int(body.get("baudrate", 115200)),
+                        write_data=str(body.get("write_data") or ""),
+                        read_lines=int(body.get("read_lines", 10)),
+                        confirm=bool(body.get("confirm", False)),
+                    )
+                )
+                return
+            if path == "/api/esptool":
+                fn = self.host_runner.get("esptool")
+                if not callable(fn):
+                    raise TargetFailure("access", "Live esptool requires running via elec_cli.py dashboard or elec_cli.py esp-info", operation="api_esptool")
+                self._send_json(fn(str(body.get("port") or ""), action=str(body.get("action") or "chip_id"), baud=int(body.get("baud", 115200))))
+                return
+            if path == "/api/mpremote":
+                fn = self.host_runner.get("mpremote")
+                if not callable(fn):
+                    raise TargetFailure("access", "Live mpremote requires running via elec_cli.py dashboard or elec_cli.py mpremote-run", operation="api_mpremote")
+                self._send_json(
+                    fn(
+                        action=str(body.get("action") or "devs"),
+                        target=str(body.get("target") or "auto"),
+                        expr_or_path=str(body.get("expr_or_path") or ""),
+                        confirm=bool(body.get("confirm", False)),
+                    )
+                )
+                return
+            if path == "/api/mqtt":
+                self._send_json(
+                    mqtt_interact(
+                        str(body.get("host") or ""),
+                        port=int(body.get("port", 1883)),
+                        action=str(body.get("action") or "subscribe"),
+                        topic=str(body.get("topic") or "#"),
+                        payload=str(body.get("payload") or ""),
+                        timeout_s=float(body.get("timeout_s", 1.5)),
+                        confirm=bool(body.get("confirm", False)),
+                    )
+                )
+                return
+            if path == "/api/smart-device":
+                self._send_json(
+                    smart_device_call(
+                        str(body.get("base_url") or ""),
+                        adapter=str(body.get("adapter") or "auto"),
+                        endpoint=str(body.get("endpoint") or ""),
+                        method=str(body.get("method") or "GET"),
+                        payload=body.get("payload"),
+                        bearer_token=body.get("bearer_token"),
+                        confirm=bool(body.get("confirm", False)),
+                    )
+                )
+                return
+            if path == "/api/webrepl":
+                self._send_json(
+                    webrepl_exec(
+                        str(body.get("host") or ""),
+                        port=int(body.get("port", 8266)),
+                        password=str(body.get("password") or ""),
+                        command=str(body.get("command") or "import sys; print(sys.platform)"),
+                        confirm=bool(body.get("confirm", False)),
+                    )
+                )
+                return
+            if path == "/api/rpi-ssh":
+                fn = self.host_runner.get("rpi_ssh")
+                if callable(fn):
+                    self._send_json(
+                        fn(
+                            str(body.get("target") or ""),
+                            preset=str(body.get("preset") or "sysinfo"),
+                            custom_command=str(body.get("custom_command") or ""),
+                            confirm=bool(body.get("confirm", False)),
+                        )
+                    )
+                else:
+                    plan = build_rpi_ssh_plan(
+                        str(body.get("target") or ""),
+                        preset=str(body.get("preset") or "sysinfo"),
+                        custom_command=str(body.get("custom_command") or ""),
+                    )
+                    self._send_json({"executed": False, "plan": plan, "note": "Run via elec_cli.py dashboard or rpi-exec for live SSH execution"})
+                return
             self._send_json({"status": "error", "reason": f"Unknown route {path!r}"}, status=HTTPStatus.NOT_FOUND)
         except TargetFailure as exc:
             self._send_json(exc.to_dict(), status=HTTPStatus.BAD_REQUEST)
@@ -913,12 +1213,13 @@ def create_dashboard_server(
     *,
     host: str = "127.0.0.1",
     port: int = 8766,
+    host_runner: dict[str, Any] | None = None,
 ) -> ThreadingHTTPServer:
     """Create a loopback-confined ThreadingHTTPServer for the Electronics Workbench UI."""
     if host not in _LOOPBACK_HOSTS:
         raise TargetFailure("access", f"Dashboard refuses non-loopback bind host {host!r}; use 127.0.0.1", operation="create_dashboard_server")
     root = Path(harness_root).resolve()
-    handler_cls = partial(ElecDashboardHandler, harness_root=root)
+    handler_cls = partial(ElecDashboardHandler, harness_root=root, host_runner=host_runner)
     return ThreadingHTTPServer((host, port), handler_cls)
 
 
@@ -928,9 +1229,10 @@ def serve_dashboard(
     host: str = "127.0.0.1",
     port: int = 8766,
     open_browser: bool = False,
+    host_runner: dict[str, Any] | None = None,
 ) -> None:
     """Start the local Electronics Workbench HTTP server until interrupted."""
-    srv = create_dashboard_server(harness_root, host=host, port=port)
+    srv = create_dashboard_server(harness_root, host=host, port=port, host_runner=host_runner)
     actual_host, actual_port = srv.server_address[:2]
     url = f"http://{actual_host}:{actual_port}/"
     print(f"Electronics Workbench Dashboard listening on {url} (Ctrl+C to stop)", flush=True)

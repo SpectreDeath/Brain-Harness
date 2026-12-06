@@ -21,6 +21,7 @@ tools:
 - circuit-simulation-erc
 - circflow-hardware-toolbox
 - pcb-bom-enclosure-bridge
+- usb-wifi-device-bridge
 entrypoints:
   validate:
     description: Verify materialized harness always-on file exists.

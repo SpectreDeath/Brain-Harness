@@ -39,6 +39,7 @@ def test_elec_core_ast_purity_and_acyclic_layering() -> None:
         "envelope": 0,
         "circflow_toolbox": 1,
         "circuit_sim": 1,
+        "device_bridge": 1,
         "pcb_bom_bridge": 2,
         "elec_bundle": 3,
         "pipeline": 4,

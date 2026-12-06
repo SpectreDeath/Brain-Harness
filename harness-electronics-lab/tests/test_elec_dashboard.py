@@ -112,6 +112,25 @@ def test_electronics_dashboard_loopback_and_all_api_endpoints() -> None:
         code, pipe = _http_json(base + "/api/pipeline", method="POST", body={})
         assert code == 200 and pipe["bundle_id"].startswith("elecb:") and pipe["matched_count"] == pipe["envelope_count"]
 
+        # GET /api/device-tools & POST /api/usb-scan, /api/wifi-scan, /api/mqtt, /api/webrepl, /api/rpi-ssh
+        code, tools = _http_json(base + "/api/device-tools")
+        assert code == 200 and tools["facets"]["device_tools"]["data"]["tool_count"] >= 10
+
+        code, usb = _http_json(base + "/api/usb-scan", method="POST", body={})
+        assert code == 200 and "usb_devices" in usb["facets"]
+
+        code, wifi = _http_json(base + "/api/wifi-scan", method="POST", body={"timeout_s": 0.2, "auto_arp": False, "probe_hosts": ["127.0.0.1"]})
+        assert code == 200 and "wifi_devices" in wifi["facets"]
+
+        code, mq_guard = _http_json(base + "/api/mqtt", method="POST", body={"host": "127.0.0.1", "action": "publish", "topic": "test/led", "payload": "ON"})
+        assert code == 200 and mq_guard["facets"]["mqtt"]["data"]["confirm_required"] is True
+
+        code, wr_guard = _http_json(base + "/api/webrepl", method="POST", body={"host": "127.0.0.1", "command": "print(1)"})
+        assert code == 200 and wr_guard["facets"]["webrepl"]["data"]["confirm_required"] is True
+
+        code, rpi = _http_json(base + "/api/rpi-ssh", method="POST", body={"target": "pi@127.0.0.1", "preset": "vcgencmd"})
+        assert code == 200 and rpi["plan"]["preset"] == "vcgencmd"
+
         # Malformed request -> HTTP 400 structured TargetFailure
         code, bad = _http_json(base + "/api/calc", method="POST", body={"calc_kind": "led_resistor", "params": "not_an_object"})
         assert code == 400 and bad["failure_kind"] == "malformed"

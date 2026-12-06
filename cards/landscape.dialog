@@ -73,6 +73,8 @@ activates(harness_electronics_lab, em_physics_motor_sim).
 activates(harness_electronics_lab, pcb_dfm_bom_audit).
 activates(harness_electronics_lab, multiview_eda_sync).
 activates(harness_electronics_lab, electronics_video_resources).
+activates(harness_electronics_lab, usb_serial_device_bridge).
+activates(harness_electronics_lab, wifi_iot_mqtt_rpi_bridge).
 requires_port(harness_electronics_lab, json_any).
 provides_port(harness_electronics_lab, pipeline_report_1).
 provides_port(harness_electronics_lab, bundle_2).
@@ -395,9 +397,11 @@ sub_capability(token_compression, context_engineering).
 sub_capability(trajectory_harvesting, knowledge_distillation).
 sub_capability(uncertainty_auditing, agent_reliability).
 sub_capability(uplift_evaluation, meta_skills).
+sub_capability(usb_serial_device_bridge, electronics_engineering).
 sub_capability(verbatim_quote_verification, knowledge_distillation).
 sub_capability(virustotal_enrichment, threat_intel).
 sub_capability(vtt_transcript_mining, knowledge_distillation).
+sub_capability(wifi_iot_mqtt_rpi_bridge, electronics_engineering).
 sub_capability(wilson_skill_assurance, meta_skills).
 sub_capability(worktree_swarm_consensus, swarm_orchestration).
 sub_capability(yara_scan, reverse_engineering).

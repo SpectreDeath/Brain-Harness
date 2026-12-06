@@ -164,9 +164,11 @@ MERGE (c:Capability {id: "token_compression"}) MERGE (p:Capability {id: "context
 MERGE (c:Capability {id: "trajectory_harvesting"}) MERGE (p:Capability {id: "knowledge_distillation"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "uncertainty_auditing"}) MERGE (p:Capability {id: "agent_reliability"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "uplift_evaluation"}) MERGE (p:Capability {id: "meta_skills"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
+MERGE (c:Capability {id: "usb_serial_device_bridge"}) MERGE (p:Capability {id: "electronics_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "verbatim_quote_verification"}) MERGE (p:Capability {id: "knowledge_distillation"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "virustotal_enrichment"}) MERGE (p:Capability {id: "threat_intel"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "vtt_transcript_mining"}) MERGE (p:Capability {id: "knowledge_distillation"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
+MERGE (c:Capability {id: "wifi_iot_mqtt_rpi_bridge"}) MERGE (p:Capability {id: "electronics_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "wilson_skill_assurance"}) MERGE (p:Capability {id: "meta_skills"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "worktree_swarm_consensus"}) MERGE (p:Capability {id: "swarm_orchestration"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "yara_scan"}) MERGE (p:Capability {id: "reverse_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);

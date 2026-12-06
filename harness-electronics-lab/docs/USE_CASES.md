@@ -25,5 +25,17 @@ python .agents/skills/electronics-bench-architect/scripts/elec_cli.py multiview-
 python .agents/skills/electronics-bench-architect/scripts/elec_cli.py bom-dfm fixtures/bom_dfm_sample.json
 ```
 
-## 4. Snap into Knowledge Graph & Ontology Reasoning
+## 4. Interact with Connected USB (ESP32 / Pico) & Wi-Fi (Raspberry Pi / Smart Home) Devices
+Discover hardware, read telemetry safely first, and gate state mutations behind `--confirm`:
+```powershell
+python .agents/skills/electronics-bench-architect/scripts/elec_cli.py usb-scan
+python .agents/skills/electronics-bench-architect/scripts/elec_cli.py esp-info COM3 --action chip_id
+python .agents/skills/electronics-bench-architect/scripts/elec_cli.py mpremote-run ls --target COM3
+python .agents/skills/electronics-bench-architect/scripts/elec_cli.py wifi-scan
+python .agents/skills/electronics-bench-architect/scripts/elec_cli.py smart-device http://192.168.1.40 --adapter wled
+python .agents/skills/electronics-bench-architect/scripts/elec_cli.py rpi-exec pi@raspberrypi.local --preset vcgencmd
+python .agents/skills/electronics-bench-architect/scripts/elec_cli.py mqtt-pub 192.168.1.10 cmnd/plug1/POWER ON --confirm
+```
+
+## 5. Snap into Knowledge Graph & Ontology Reasoning
 `harness-electronics-lab` emits standard `kg_triples/1`, snapping directly into `harness-knowledge-graph` (`fuse`) and `harness-ontology-spider` (`query-dialog`) via `_compose/`.

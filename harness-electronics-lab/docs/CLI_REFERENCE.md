@@ -23,4 +23,15 @@ Entrypoint: `python .agents/skills/electronics-bench-architect/scripts/elec_cli.
 | `inspect-bundle` | `BUNDLE_JSON` (`--kind STR`) | Cryptographically verifies `elecb:<sha256>` and nested `ev:<sha256>` digests. |
 | `kg-export` | `BUNDLE_OR_ENV_JSON` | Projects `elec_core.kg_triples/1` for `harness-knowledge-graph` and `harness-ontology-spider`. |
 | `run-pipeline` | `MANIFEST_JSON` (`--html PATH`, `--detail summary\|complete`) | Executes end-to-end passive pipeline emitting `bundle/2`, `kg_triples/1`, and optional SVG HTML brief. |
-| `dashboard` | `--host 127.0.0.1`, `--port 8766`, `--open` | Launches interactive dark-mode Electronics Workbench & Circflow browser UI. |
+| `device-tools` | *(none)* | Lists agent USB/Serial and Wi-Fi IoT tools (`pyserial`, `esptool`, `mpremote`, mDNS, SSDP, MQTT, REST, SSH). |
+| `usb-scan` | *(none)* | Enumerates connected USB-Serial/COM/PnP boards with `VID:PID` fingerprinting (ESP32, Pico, Arduino, FTDI). |
+| `serial-io` | `PORT` (`--baud 115200`, `--write STR`, `--lines 10`, `--confirm`) | Reads UART lines or transmits confirm-gated serial commands via `pyserial`. |
+| `esp-info` | `PORT` (`--action chip_id\|flash_id\|read_mac`, `--baud 115200`) | Read-only Espressif ROM bootloader identification via `esptool`. |
+| `mpremote-run` | `devs\|ls\|cat\|exec\|reset` (`--target auto`, `--expr STR`, `--confirm`) | Runs MicroPython USB REPL/filesystem operations via `mpremote` (mutating ops require `--confirm`). |
+| `wifi-scan` | `--timeout 1.2`, `--probe-host IP`, `--arp/--no-arp` | Discovers LAN/Wi-Fi devices via pure-stdlib mDNS, SSDP & TCP port probes. |
+| `mqtt-sub` | `HOST TOPIC` (`--port 1883`, `--timeout 2.0`, `--max-messages 10`) | Read-only MQTT v3.1.1 broker topic subscriber in pure stdlib. |
+| `mqtt-pub` | `HOST TOPIC PAYLOAD` (`--port 1883`, `--retain`, `--confirm`) | Confirm-gated MQTT v3.1.1 message publisher in pure stdlib. |
+| `smart-device` | `BASE_URL` (`--adapter auto\|wled\|shelly\|tasmota\|home_assistant\|moonraker`, `--confirm`) | Inspects or actuates smart home REST devices (Bearer tokens auto-redacted). |
+| `webrepl` | `HOST` (`--port 8266`, `--password STR`, `--cmd STR`, `--confirm`) | Pure-stdlib RFC-6455 WebSocket MicroPython WebREPL client. |
+| `rpi-exec` | `TARGET` (`--preset sysinfo\|vcgencmd\|usb\|i2c\|gpio\|services`, `--cmd STR`, `--confirm`) | Queries read-only Raspberry Pi SSH telemetry presets or confirmed shell commands. |
+| `dashboard` | `--host 127.0.0.1`, `--port 8766`, `--open` | Launches interactive 6-tab dark-mode Electronics & Device Control browser UI. |

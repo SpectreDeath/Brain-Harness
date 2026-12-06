@@ -2,10 +2,10 @@
   "schema": "compose_core.landscape_graph/1",
   "subject": "spawned-harnesses:landscape",
   "harness_count": 23,
-  "capability_count": 154,
+  "capability_count": 156,
   "snap_edge_count": 47,
   "delegation_count": 45,
-  "triple_count": 588,
+  "triple_count": 592,
   "harnesses": {
     "harness-agent-reliability": {
       "harness": "harness-agent-reliability",
@@ -704,7 +704,9 @@
         "em_physics_motor_sim",
         "pcb_dfm_bom_audit",
         "multiview_eda_sync",
-        "electronics_video_resources"
+        "electronics_video_resources",
+        "usb_serial_device_bridge",
+        "wifi_iot_mqtt_rpi_bridge"
       ],
       "requires_ports": [
         "json/any"
@@ -752,6 +754,17 @@
         "inspect-bundle",
         "kg-export",
         "run-pipeline",
+        "device-tools",
+        "usb-scan",
+        "serial-io",
+        "esp-info",
+        "mpremote-run",
+        "wifi-scan",
+        "mqtt-sub",
+        "mqtt-pub",
+        "smart-device",
+        "webrepl",
+        "rpi-exec",
         "dashboard"
       ],
       "domain_tags": [
@@ -4028,6 +4041,21 @@
         "eval assurance"
       ]
     },
+    "usb_serial_device_bridge": {
+      "id": "usb_serial_device_bridge",
+      "parent": "electronics_engineering",
+      "aliases": [
+        "usb",
+        "serial",
+        "com port",
+        "esp32",
+        "esptool",
+        "mpremote",
+        "uart",
+        "rp2040",
+        "pico"
+      ]
+    },
     "verbatim_quote_verification": {
       "id": "verbatim_quote_verification",
       "parent": "knowledge_distillation",
@@ -4056,6 +4084,21 @@
         "lecture",
         "video transcript",
         "captions"
+      ]
+    },
+    "wifi_iot_mqtt_rpi_bridge": {
+      "id": "wifi_iot_mqtt_rpi_bridge",
+      "parent": "electronics_engineering",
+      "aliases": [
+        "raspberry pi",
+        "mdns",
+        "ssdp",
+        "mqtt",
+        "home assistant",
+        "wled",
+        "shelly",
+        "tasmota",
+        "webrepl"
       ]
     },
     "wilson_skill_assurance": {
@@ -4661,6 +4704,10 @@
       "parent": "meta_skills"
     },
     {
+      "child": "usb_serial_device_bridge",
+      "parent": "electronics_engineering"
+    },
+    {
       "child": "verbatim_quote_verification",
       "parent": "knowledge_distillation"
     },
@@ -4671,6 +4718,10 @@
     {
       "child": "vtt_transcript_mining",
       "parent": "knowledge_distillation"
+    },
+    {
+      "child": "wifi_iot_mqtt_rpi_bridge",
+      "parent": "electronics_engineering"
     },
     {
       "child": "wilson_skill_assurance",
@@ -7036,6 +7087,13 @@
       "inferred": false
     },
     {
+      "subject": "cap:usb_serial_device_bridge",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:electronics_engineering",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
       "subject": "cap:verbatim_quote_verification",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:knowledge_distillation",
@@ -7053,6 +7111,13 @@
       "subject": "cap:vtt_transcript_mining",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:knowledge_distillation",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
+      "subject": "cap:wifi_iot_mqtt_rpi_bridge",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:electronics_engineering",
       "provenance": "comp:capability_ontology",
       "inferred": false
     },
@@ -8003,6 +8068,20 @@
       "subject": "harness-electronics-lab",
       "predicate": "ACTIVATES",
       "object": "cap:electronics_video_resources",
+      "provenance": "comp:microkernel:harness-electronics-lab",
+      "inferred": false
+    },
+    {
+      "subject": "harness-electronics-lab",
+      "predicate": "ACTIVATES",
+      "object": "cap:usb_serial_device_bridge",
+      "provenance": "comp:microkernel:harness-electronics-lab",
+      "inferred": false
+    },
+    {
+      "subject": "harness-electronics-lab",
+      "predicate": "ACTIVATES",
+      "object": "cap:wifi_iot_mqtt_rpi_bridge",
       "provenance": "comp:microkernel:harness-electronics-lab",
       "inferred": false
     },
@@ -10441,5 +10520,5 @@
       }
     }
   ],
-  "landscape_sha256": "7e299514ae48e04bc8afeca5059d46e874ca48180af472a92be3d191f153f68d"
+  "landscape_sha256": "d785e4e352185fb77acdd74926fdbe503c8a35e2a0ad40258fed84caf6ce2ce2"
 }

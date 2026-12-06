@@ -14,8 +14,10 @@ import sys
 
 _HARNESS_ROOT = Path(__file__).resolve().parents[4]
 _TOOLS = _HARNESS_ROOT / "_tools"
-if _TOOLS.is_dir() and str(_TOOLS) not in sys.path:
-    sys.path.insert(0, str(_TOOLS))
+_TRANSPORT_DIR = _HARNESS_ROOT / ".agents" / "skills" / "usb-wifi-device-bridge" / "scripts"
+for _p in (_TOOLS, _TRANSPORT_DIR):
+    if _p.is_dir() and str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
 
 import click
 
@@ -36,11 +38,27 @@ from elec_core.circuit_sim import (
     solve_dc_mna,
 )
 from elec_core.dashboard import serve_dashboard
+from elec_core.device_bridge import (
+    discover_wifi_devices,
+    list_agent_device_tools,
+    mqtt_interact,
+    smart_device_call,
+    webrepl_exec,
+)
 from elec_core.elec_bundle import export_knowledge_graph_triples, inspect_elec_bundle
 from elec_core.envelope import deliver_budgeted_result
 from elec_core.io_guard import Budgets, bounded_read_json, configure_utf8_streams, emit_json, guarded
 from elec_core.pcb_bom_bridge import audit_bom_and_dfm, query_video_resources, validate_multiview_sync
 from elec_core.pipeline import run_electronics_pipeline
+from host_transports import (
+    build_live_dashboard_host_runner,
+    discover_lan_neighbors,
+    run_esptool_action,
+    run_mpremote_action,
+    run_rpi_ssh,
+    scan_host_usb_devices,
+    serial_transact,
+)
 
 
 @click.group(help="Electronics engineering lab: circuit MNA simulation, ERC, Circflow calculators, PCB DFM & curated web tools.")
@@ -255,14 +273,152 @@ def cmd_run_pipeline(manifest_json: Path, html_out: Path | None, detail: str, ou
     emit_json(delivered, None)
 
 
+@cli.command("device-tools")
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_device_tools(output: Path | None) -> None:
+    """List USB/Serial and Wi-Fi agent protocols and tools (pyserial, esptool, mpremote, mDNS, MQTT, REST, SSH)."""
+    emit_json(list_agent_device_tools(), output)
+
+
+@cli.command("usb-scan")
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_usb_scan(output: Path | None) -> None:
+    """Discover connected USB-Serial/COM/PnP microcontrollers (ESP32, Pico, Arduino, FTDI, ST-Link)."""
+    emit_json(scan_host_usb_devices(), output)
+
+
+@cli.command("serial-io")
+@click.argument("port")
+@click.option("--baud", "baudrate", type=int, default=115200, show_default=True)
+@click.option("--write", "write_data", default="", help="Line/command to transmit (requires --confirm).")
+@click.option("--lines", "read_lines", type=int, default=10, show_default=True)
+@click.option("--timeout", "timeout_s", type=float, default=2.0, show_default=True)
+@click.option("--confirm", is_flag=True, default=False, help="Required to transmit bytes over UART TX.")
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_serial_io(port: str, baudrate: int, write_data: str, read_lines: int, timeout_s: float, confirm: bool, output: Path | None) -> None:
+    """Read UART telemetry lines or send a confirm-gated TX line over USB serial."""
+    emit_json(serial_transact(port, baudrate=baudrate, write_data=write_data, read_lines=read_lines, timeout_s=timeout_s, confirm=confirm), output)
+
+
+@cli.command("esp-info")
+@click.argument("port")
+@click.option("--action", type=click.Choice(["chip_id", "flash_id", "read_mac"]), default="chip_id", show_default=True)
+@click.option("--baud", type=int, default=115200, show_default=True)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_esp_info(port: str, action: str, baud: int, output: Path | None) -> None:
+    """Read-only Espressif ESP32/ESP8266 ROM bootloader inspection via esptool."""
+    emit_json(run_esptool_action(port, action=action, baud=baud), output)
+
+
+@cli.command("mpremote-run")
+@click.argument("action", type=click.Choice(["devs", "ls", "cat", "exec", "reset"]))
+@click.option("--target", default="auto", show_default=True, help="COM port or 'auto'.")
+@click.option("--expr", "expr_or_path", default="", help="Remote path (ls/cat) or MicroPython snippet (exec).")
+@click.option("--confirm", is_flag=True, default=False, help="Required for mutating exec/reset.")
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_mpremote_run(action: str, target: str, expr_or_path: str, confirm: bool, output: Path | None) -> None:
+    """Inspect or run commands on MicroPython USB boards (ESP32, Pico) via mpremote."""
+    emit_json(run_mpremote_action(action=action, target=target, expr_or_path=expr_or_path, confirm=confirm), output)
+
+
+@cli.command("wifi-scan")
+@click.option("--timeout", "timeout_s", type=float, default=1.2, show_default=True)
+@click.option("--probe-host", "probe_hosts", multiple=True, help="Explicit IP/hostname to probe on common IoT ports.")
+@click.option("--arp/--no-arp", default=True, show_default=True, help="Include local OS ARP neighbors in TCP port probing.")
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_wifi_scan(timeout_s: float, probe_hosts: tuple[str, ...], arp: bool, output: Path | None) -> None:
+    """Discover Wi-Fi/LAN IoT devices via pure-stdlib mDNS, SSDP & TCP service probes."""
+    hosts = list(probe_hosts)
+    if arp:
+        for ip in discover_lan_neighbors():
+            if ip not in hosts:
+                hosts.append(ip)
+    emit_json(discover_wifi_devices(timeout_s=timeout_s, probe_hosts=hosts), output)
+
+
+@cli.command("mqtt-sub")
+@click.argument("host")
+@click.argument("topic")
+@click.option("--port", type=int, default=1883, show_default=True)
+@click.option("--timeout", "timeout_s", type=float, default=2.0, show_default=True)
+@click.option("--max-messages", type=int, default=10, show_default=True)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_mqtt_sub(host: str, topic: str, port: int, timeout_s: float, max_messages: int, output: Path | None) -> None:
+    """Subscribe read-only to an MQTT v3.1.1 broker topic."""
+    emit_json(mqtt_interact(host, port=port, action="subscribe", topic=topic, timeout_s=timeout_s, max_messages=max_messages), output)
+
+
+@cli.command("mqtt-pub")
+@click.argument("host")
+@click.argument("topic")
+@click.argument("payload")
+@click.option("--port", type=int, default=1883, show_default=True)
+@click.option("--retain", is_flag=True, default=False)
+@click.option("--confirm", is_flag=True, default=False, help="Required to publish state-mutating MQTT payloads.")
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_mqtt_pub(host: str, topic: str, payload: str, port: int, retain: bool, confirm: bool, output: Path | None) -> None:
+    """Publish a confirm-gated MQTT v3.1.1 message to an IoT broker."""
+    emit_json(mqtt_interact(host, port=port, action="publish", topic=topic, payload=payload, retain=retain, confirm=confirm), output)
+
+
+@cli.command("smart-device")
+@click.argument("base_url")
+@click.option("--adapter", type=click.Choice(["auto", "home_assistant", "wled", "shelly", "tasmota", "moonraker", "generic"]), default="auto", show_default=True)
+@click.option("--endpoint", default="", help="Optional REST path override (e.g., /api/states or /json/state).")
+@click.option("--method", default="GET", show_default=True)
+@click.option("--payload", default=None, help="Optional JSON body for POST calls.")
+@click.option("--token", "bearer_token", default=None, help="Optional Bearer token (redacted from reports).")
+@click.option("--confirm", is_flag=True, default=False, help="Required for state-mutating POST/command calls.")
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_smart_device(base_url: str, adapter: str, endpoint: str, method: str, payload: str | None, bearer_token: str | None, confirm: bool, output: Path | None) -> None:
+    """Inspect or actuate WLED, Shelly, Tasmota, Home Assistant & Klipper Moonraker REST endpoints."""
+    body = json.loads(payload) if payload else None
+    emit_json(smart_device_call(base_url, adapter=adapter, endpoint=endpoint, method=method, payload=body, bearer_token=bearer_token, confirm=confirm), output)
+
+
+@cli.command("webrepl")
+@click.argument("host")
+@click.option("--port", type=int, default=8266, show_default=True)
+@click.option("--password", default="", help="WebREPL password.")
+@click.option("--cmd", "command", default="import sys; print(sys.platform, sys.implementation)", show_default=True)
+@click.option("--confirm", is_flag=True, default=False, help="Required to execute statements on WebREPL.")
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_webrepl(host: str, port: int, password: str, command: str, confirm: bool, output: Path | None) -> None:
+    """Execute MicroPython WebREPL commands over Wi-Fi WebSocket (:8266)."""
+    emit_json(webrepl_exec(host, port=port, password=password, command=command, confirm=confirm), output)
+
+
+@cli.command("rpi-exec")
+@click.argument("target")
+@click.option("--preset", type=click.Choice(["sysinfo", "vcgencmd", "usb", "i2c", "gpio", "services"]), default="sysinfo", show_default=True)
+@click.option("--cmd", "custom_command", default="", help="Custom shell command (requires --confirm).")
+@click.option("--port", type=int, default=22, show_default=True)
+@click.option("--confirm", is_flag=True, default=False, help="Required for custom non-preset commands.")
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_rpi_exec(target: str, preset: str, custom_command: str, port: int, confirm: bool, output: Path | None) -> None:
+    """Query Raspberry Pi telemetry presets or run confirm-gated SSH commands."""
+    emit_json(run_rpi_ssh(target, preset=preset, custom_command=custom_command, port=port, confirm=confirm), output)
+
+
 @cli.command("dashboard")
 @click.option("--host", default="127.0.0.1", show_default=True, help="Loopback bind address.")
 @click.option("--port", type=int, default=8766, show_default=True, help="Local TCP port.")
 @click.option("--open", "open_browser", is_flag=True, default=False, help="Open UI automatically in default browser.")
 @guarded
 def cmd_dashboard(host: str, port: int, open_browser: bool) -> None:
-    """Launch interactive localhost Electronics Workbench & Circflow browser UI."""
-    serve_dashboard(_HARNESS_ROOT, host=host, port=port, open_browser=open_browser)
+    """Launch interactive localhost Electronics Workbench & Device Control browser UI."""
+    serve_dashboard(_HARNESS_ROOT, host=host, port=port, open_browser=open_browser, host_runner=build_live_dashboard_host_runner())
 
 
 if __name__ == "__main__":

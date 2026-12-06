@@ -22,6 +22,8 @@ python _tools/audit_docs.py
 python -m pytest -vv tests
 python .agents/skills/electronics-bench-architect/scripts/elec_cli.py run-pipeline fixtures/elec_manifest.json --detail summary
 python .agents/skills/electronics-bench-architect/scripts/elec_cli.py resources --free-only --no-signup-only
+python .agents/skills/electronics-bench-architect/scripts/elec_cli.py usb-scan
+python .agents/skills/electronics-bench-architect/scripts/elec_cli.py wifi-scan
 python .agents/skills/electronics-bench-architect/scripts/elec_cli.py dashboard --open
 ```
 
@@ -35,3 +37,4 @@ Deep references: [CONTEXT.md](CONTEXT.md), [Architecture](docs/ARCHITECTURE.md),
 | `circuit-simulation-erc` | [SKILL.md](.agents/skills/circuit-simulation-erc/SKILL.md) | [CARD.md](.agents/skills/circuit-simulation-erc/CARD.md) |
 | `circflow-hardware-toolbox` | [SKILL.md](.agents/skills/circflow-hardware-toolbox/SKILL.md) | [CARD.md](.agents/skills/circflow-hardware-toolbox/CARD.md) |
 | `pcb-bom-enclosure-bridge` | [SKILL.md](.agents/skills/pcb-bom-enclosure-bridge/SKILL.md) | [CARD.md](.agents/skills/pcb-bom-enclosure-bridge/CARD.md) |
+| `usb-wifi-device-bridge` | [SKILL.md](.agents/skills/usb-wifi-device-bridge/SKILL.md) | [CARD.md](.agents/skills/usb-wifi-device-bridge/CARD.md) |

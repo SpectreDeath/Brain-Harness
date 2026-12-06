@@ -1,0 +1,1035 @@
+"""Layer 1: Pure-stdlib USB, Serial, Wi-Fi (mDNS/SSDP/TCP), MQTT, WebREPL & Smart-Device adapter seam."""
+
+from __future__ import annotations
+
+import base64
+import glob
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import socket
+import struct
+import sys
+import time
+from typing import Any, Sequence
+import urllib.error
+import urllib.parse
+import urllib.request
+
+from .envelope import CoverageDeclaration, make_envelope, make_facet, make_signature
+from .io_guard import TargetFailure, redact_sensitive_text
+
+try:
+    import winreg
+except ImportError:  # pragma: no cover - non-Windows hosts
+    winreg = None  # type: ignore[assignment]
+
+MDNS_MCAST_ADDR = "224.0.0.251"
+MDNS_PORT = 5353
+SSDP_MCAST_ADDR = "239.255.255.250"
+SSDP_PORT = 1900
+
+DEFAULT_MDNS_SERVICES: tuple[str, ...] = (
+    "_services._dns-sd._udp.local",
+    "_esphome._tcp.local",
+    "_http._tcp.local",
+    "_ssh._tcp.local",
+    "_mqtt._tcp.local",
+    "_matter._tcp.local",
+    "_arduino._tcp.local",
+    "_hap._tcp.local",
+)
+
+COMMON_IOT_PORTS: dict[int, tuple[str, str]] = {
+    22: ("ssh", "Raspberry Pi / Linux SSH"),
+    80: ("http", "HTTP Device / WLED / Tasmota / Shelly Web UI"),
+    443: ("https", "HTTPS Device API"),
+    1883: ("mqtt", "MQTT v3.1.1/5.0 Broker (Mosquitto)"),
+    6053: ("esphome", "ESPHome Native Protobuf API"),
+    7125: ("moonraker", "Klipper 3D Printer Moonraker API"),
+    8123: ("home_assistant", "Home Assistant Core HTTP/WS"),
+    8266: ("webrepl", "MicroPython WebREPL WebSocket"),
+}
+
+USB_VID_PID_CATALOG: tuple[dict[str, Any], ...] = (
+    {"vid": "303A", "pid": "1001", "vendor": "Espressif", "chip": "ESP32 USB-JTAG/Serial", "family": "esp32", "default_baud": 115200, "tools": ["esptool", "mpremote", "serial-io"]},
+    {"vid": "303A", "pid": "0002", "vendor": "Espressif", "chip": "ESP32-S2 USB-CDC", "family": "esp32", "default_baud": 115200, "tools": ["esptool", "mpremote", "serial-io"]},
+    {"vid": "303A", "pid": "*", "vendor": "Espressif", "chip": "Espressif Native USB", "family": "esp32", "default_baud": 115200, "tools": ["esptool", "mpremote", "serial-io"]},
+    {"vid": "10C4", "pid": "EA60", "vendor": "Silicon Labs", "chip": "CP2102/CP2104 UART", "family": "esp32_or_uart", "default_baud": 115200, "tools": ["esptool", "mpremote", "serial-io"]},
+    {"vid": "1A86", "pid": "7523", "vendor": "QinHeng", "chip": "CH340 USB-Serial", "family": "esp32_arduino_uart", "default_baud": 115200, "tools": ["esptool", "mpremote", "arduino-cli", "serial-io"]},
+    {"vid": "1A86", "pid": "55D4", "vendor": "QinHeng", "chip": "CH9102 USB-Serial", "family": "esp32_uart", "default_baud": 115200, "tools": ["esptool", "mpremote", "serial-io"]},
+    {"vid": "0403", "pid": "6001", "vendor": "FTDI", "chip": "FT232R USB-UART", "family": "uart_bridge", "default_baud": 115200, "tools": ["serial-io", "esptool", "arduino-cli"]},
+    {"vid": "0403", "pid": "6015", "vendor": "FTDI", "chip": "FT-X / FT231X UART", "family": "uart_bridge", "default_baud": 115200, "tools": ["serial-io"]},
+    {"vid": "2E8A", "pid": "0005", "vendor": "Raspberry Pi", "chip": "RP2040 MicroPython CDC", "family": "raspberry_pi_pico", "default_baud": 115200, "tools": ["mpremote", "serial-io"]},
+    {"vid": "2E8A", "pid": "0003", "vendor": "Raspberry Pi", "chip": "RP2040 UF2 Bootloader", "family": "raspberry_pi_pico", "default_baud": 115200, "tools": ["uf2_copy", "picotool"]},
+    {"vid": "2E8A", "pid": "*", "vendor": "Raspberry Pi", "chip": "RP2040 / Pi Debugprobe", "family": "raspberry_pi_pico", "default_baud": 115200, "tools": ["mpremote", "openocd", "serial-io"]},
+    {"vid": "2341", "pid": "*", "vendor": "Arduino", "chip": "Arduino Official USB", "family": "arduino", "default_baud": 9600, "tools": ["arduino-cli", "serial-io"]},
+    {"vid": "2A03", "pid": "*", "vendor": "Arduino.org", "chip": "Arduino AVR/ARM USB", "family": "arduino", "default_baud": 9600, "tools": ["arduino-cli", "serial-io"]},
+    {"vid": "239A", "pid": "*", "vendor": "Adafruit", "chip": "CircuitPython / UF2 Board", "family": "circuitpython", "default_baud": 115200, "tools": ["mpremote", "serial-io"]},
+    {"vid": "0483", "pid": "*", "vendor": "STMicroelectronics", "chip": "STM32 Virtual COM / ST-Link", "family": "stm32", "default_baud": 115200, "tools": ["serial-io", "stlink"]},
+    {"vid": "16C0", "pid": "*", "vendor": "PJRC", "chip": "Teensy USB Serial", "family": "teensy", "default_baud": 115200, "tools": ["arduino-cli", "serial-io"]},
+    {"vid": "1915", "pid": "*", "vendor": "Nordic Semi", "chip": "nRF52 / nRF53 USB CDC", "family": "nordic_ble", "default_baud": 115200, "tools": ["serial-io"]},
+    {"vid": "0D28", "pid": "*", "vendor": "ARM Mbed", "chip": "CMSIS-DAP / BBC micro:bit", "family": "mbed_dap", "default_baud": 115200, "tools": ["mpremote", "serial-io"]},
+    {"vid": "0925", "pid": "3881", "vendor": "Saleae / Cypress", "chip": "FX2LP Logic Analyzer", "family": "logic_analyzer", "default_baud": 0, "tools": ["sigrok-cli", "pulseview"]},
+)
+
+AGENT_HW_TOOLS_CATALOG: tuple[dict[str, Any], ...] = (
+    {"name": "pyserial", "transport": "usb_serial", "role": "Cross-platform UART COM/TTY enumeration & serial R/W", "targets": ["ESP32", "Arduino", "RP2040", "AT modems", "SCPI instruments"]},
+    {"name": "esptool", "transport": "usb_serial", "role": "Espressif ROM bootloader flash, chip_id, flash_id & MAC inspection", "targets": ["ESP8266", "ESP32", "ESP32-S2", "ESP32-S3", "ESP32-C3", "ESP32-C6"]},
+    {"name": "mpremote", "transport": "usb_serial", "role": "MicroPython REPL execution, filesystem sync (ls/cp/cat) & soft reset", "targets": ["ESP32 MicroPython", "Raspberry Pi Pico RP2040", "STM32 Pyboard"]},
+    {"name": "arduino-cli", "transport": "usb_serial", "role": "Board detection, headless compile/upload & serial monitor", "targets": ["Arduino AVR", "SAMD", "ESP32", "Teensy"]},
+    {"name": "Serial MCP", "transport": "usb_serial", "role": "Agent JSON-RPC bridge exposing list_ports/read/write UART streams safely", "targets": ["Any USB-UART/CDC device"]},
+    {"name": "mDNS / Zeroconf", "transport": "wifi_lan", "role": "Multicast DNS (224.0.0.251:5353) discovery for _esphome, _ssh, _mqtt, _matter", "targets": ["ESPHome", "Raspberry Pi", "HomeKit/HAP", "Arduino OTA"]},
+    {"name": "SSDP / UPnP", "transport": "wifi_lan", "role": "UDP 239.255.255.250:1900 M-SEARCH discovery for smart home gateways & plugs", "targets": ["Routers", "Hue/Smart hubs", "Media & DLNA", "Sonos"]},
+    {"name": "MQTT (paho / raw TCP 1883)", "transport": "wifi_lan", "role": "Pub/Sub telemetry & actuator commands to local brokers", "targets": ["Mosquitto on RPi", "Tasmota", "Zigbee2MQTT", "ESP32 MQTT nodes"]},
+    {"name": "Home Assistant / WLED / Shelly / Tasmota REST", "transport": "wifi_lan", "role": "HTTP/JSON state inspection & guarded smart-device actuation", "targets": ["Home Assistant", "WLED LED strips", "Shelly relays", "Tasmota plugs"]},
+    {"name": "MicroPython WebREPL (WS 8266)", "transport": "wifi_lan", "role": "Wireless Python REPL over RFC-6455 WebSocket on port 8266", "targets": ["ESP32/ESP8266 MicroPython Wi-Fi"]},
+    {"name": "OpenSSH (ssh / scp)", "transport": "wifi_lan", "role": "Encrypted shell, GPIO/I2C inspection & vcgencmd telemetry on Linux SBCs", "targets": ["Raspberry Pi OS", "BeagleBone", "Orange Pi"]},
+)
+
+RPI_READONLY_PRESETS: dict[str, tuple[str, str]] = {
+    "sysinfo": ("uname -a; cat /proc/device-tree/model 2>/dev/null || true; uptime; hostname -I", "OS, Pi board model, uptime & LAN IPs"),
+    "vcgencmd": ("vcgencmd measure_temp 2>/dev/null || cat /sys/class/thermal/thermal_zone0/temp; vcgencmd get_throttled 2>/dev/null || true", "SoC temperature & under-voltage/throttle flags"),
+    "usb": ("lsusb; ls -l /dev/ttyUSB* /dev/ttyACM* 2>/dev/null || true", "USB hubs, bridges & connected MCUs on Pi USB ports"),
+    "i2c": ("i2cdetect -l 2>/dev/null; for b in /dev/i2c-*; do bnum=${b##*-}; echo \"=== i2c-$bnum ===\"; i2cdetect -y \"$bnum\" 2>/dev/null || true; done", "Attached I2C sensor bus addresses"),
+    "gpio": ("pinctrl 2>/dev/null || raspi-gpio get 2>/dev/null || gpioinfo 2>/dev/null | head -n 45", "BCM GPIO pin alt-function & logic levels"),
+    "services": ("systemctl list-units --type=service --state=running --no-pager | head -n 30", "Active daemons (mosquitto, homeassistant, klipper, ssh)"),
+}
+
+
+def identify_usb_hardware(vid: str | None = None, pid: str | None = None, friendly_name: str = "") -> dict[str, Any]:
+    """Match USB VID/PID or PnP description to controller family & recommended agent CLI tools."""
+    v = (vid or "").strip().upper().replace("0X", "")
+    p = (pid or "").strip().upper().replace("0X", "")
+    if v and p:
+        for row in USB_VID_PID_CATALOG:
+            if row["vid"] == v and row["pid"] == p:
+                return dict(row)
+    if v:
+        for row in USB_VID_PID_CATALOG:
+            if row["vid"] == v and row["pid"] == "*":
+                return dict(row)
+    low = friendly_name.lower()
+    if "cp210" in low:
+        return dict(USB_VID_PID_CATALOG[3])
+    if "ch340" in low or "ch341" in low:
+        return dict(USB_VID_PID_CATALOG[4])
+    if "ftdi" in low or "ft232" in low:
+        return dict(USB_VID_PID_CATALOG[6])
+    if "arduino" in low:
+        return dict(USB_VID_PID_CATALOG[11])
+    if "pico" in low or "rp2040" in low:
+        return dict(USB_VID_PID_CATALOG[8])
+    return {
+        "vid": v or "UNKNOWN",
+        "pid": p or "UNKNOWN",
+        "vendor": "Generic",
+        "chip": "USB-Serial / Unknown Device",
+        "family": "generic_serial",
+        "default_baud": 115200,
+        "tools": ["serial-io"],
+    }
+
+
+def _extract_vid_pid(text: str) -> tuple[str | None, str | None]:
+    m = re.search(r"(?i)VID_([0-9A-F]{4})&PID_([0-9A-F]{4})", text)
+    if m:
+        return m.group(1).upper(), m.group(2).upper()
+    m2 = re.search(r"(?i)([0-9A-F]{4}):([0-9A-F]{4})", text)
+    if m2:
+        return m2.group(1).upper(), m2.group(2).upper()
+    return None, None
+
+
+def _scan_windows_registry_ports() -> list[dict[str, Any]]:
+    if winreg is None:
+        return []
+    raw_ports: list[tuple[str, str]] = []
+    try:
+        key = winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"HARDWARE\DEVICEMAP\SERIALCOMM")
+        idx = 0
+        while True:
+            try:
+                dev_path, com_name, _ = winreg.EnumValue(key, idx)
+                raw_ports.append((str(com_name), str(dev_path)))
+                idx += 1
+            except OSError:
+                break
+        winreg.CloseKey(key)
+    except OSError:
+        return []
+
+    usb_meta: dict[str, dict[str, str]] = {}
+    try:
+        usb_root = winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Enum\USB")
+        vi = 0
+        while True:
+            try:
+                vp_name = winreg.EnumKey(usb_root, vi)
+                vi += 1
+            except OSError:
+                break
+            try:
+                vp_key = winreg.OpenKey(usb_root, vp_name)
+                ii = 0
+                while True:
+                    try:
+                        inst = winreg.EnumKey(vp_key, ii)
+                        ii += 1
+                    except OSError:
+                        break
+                    try:
+                        inst_key = winreg.OpenKey(vp_key, inst)
+                        friendly = ""
+                        port_name = ""
+                        try:
+                            friendly = str(winreg.QueryValueEx(inst_key, "FriendlyName")[0])
+                        except OSError:
+                            pass
+                        try:
+                            dev_params = winreg.OpenKey(inst_key, "Device Parameters")
+                            port_name = str(winreg.QueryValueEx(dev_params, "PortName")[0])
+                            winreg.CloseKey(dev_params)
+                        except OSError:
+                            pass
+                        winreg.CloseKey(inst_key)
+                        if not port_name and "(COM" in friendly:
+                            pm = re.search(r"\((COM\d+)\)", friendly, re.I)
+                            if pm:
+                                port_name = pm.group(1).upper()
+                        if port_name:
+                            usb_meta[port_name.upper()] = {"pnp_id": f"USB\\{vp_name}\\{inst}", "friendly_name": friendly}
+                    except OSError:
+                        continue
+                winreg.CloseKey(vp_key)
+            except OSError:
+                continue
+        winreg.CloseKey(usb_root)
+    except OSError:
+        pass
+
+    results: list[dict[str, Any]] = []
+    for com_name, dev_path in sorted(raw_ports, key=lambda r: r[0]):
+        meta = usb_meta.get(com_name.upper(), {})
+        pnp_id = meta.get("pnp_id", "")
+        friendly = meta.get("friendly_name", dev_path)
+        vid, pid = _extract_vid_pid(pnp_id)
+        hw = identify_usb_hardware(vid, pid, friendly)
+        results.append({
+            "port": com_name,
+            "device_path": dev_path,
+            "friendly_name": friendly,
+            "pnp_id": pnp_id or None,
+            **hw,
+        })
+    return results
+
+
+def _scan_posix_serial_ports() -> list[dict[str, Any]]:
+    ports: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for pattern in ("/dev/ttyUSB*", "/dev/ttyACM*", "/dev/cu.usb*", "/dev/cu.SLAB*", "/dev/cu.wchusb*"):
+        for match in sorted(glob.glob(pattern)):
+            if match in seen:
+                continue
+            seen.add(match)
+            name = Path(match).name
+            vid, pid, friendly = None, None, match
+            sys_dev = Path(f"/sys/class/tty/{name}/device")
+            try:
+                resolved = sys_dev.resolve()
+                for parent in (resolved, resolved.parent, resolved.parent.parent):
+                    vf, pf = parent / "idVendor", parent / "idProduct"
+                    if vf.is_file() and pf.is_file():
+                        vid = vf.read_text(encoding="utf-8", errors="ignore").strip().upper()
+                        pid = pf.read_text(encoding="utf-8", errors="ignore").strip().upper()
+                        prod = parent / "product"
+                        if prod.is_file():
+                            friendly = prod.read_text(encoding="utf-8", errors="ignore").strip()
+                        break
+            except OSError:
+                pass
+            hw = identify_usb_hardware(vid, pid, friendly)
+            ports.append({"port": match, "device_path": match, "friendly_name": friendly, "pnp_id": None, **hw})
+    return ports
+
+
+def discover_usb_devices(*, injected_ports: Sequence[dict[str, Any]] | None = None) -> dict[str, Any]:
+    """Discover USB-Serial / COM / TTY boards via pure-stdlib host registry/sysfs & identify chip families."""
+    devices: list[dict[str, Any]] = []
+    if injected_ports is not None:
+        for raw in injected_ports:
+            port = str(raw.get("port") or raw.get("device") or "").strip()
+            if not port:
+                continue
+            vid, pid = _extract_vid_pid(str(raw.get("pnp_id") or raw.get("hwid") or ""))
+            vid = str(raw.get("vid") or vid or "")
+            pid = str(raw.get("pid") or pid or "")
+            friendly = str(raw.get("friendly_name") or raw.get("description") or port)
+            hw = identify_usb_hardware(vid or None, pid or None, friendly)
+            devices.append({
+                "port": port,
+                "device_path": str(raw.get("device_path") or port),
+                "friendly_name": friendly,
+                "pnp_id": raw.get("pnp_id"),
+                **hw,
+            })
+        mode = "offline_capture"
+    else:
+        devices = _scan_windows_registry_ports() if sys.platform == "win32" else _scan_posix_serial_ports()
+        mode = "analytical"
+
+    data = {
+        "platform": sys.platform,
+        "device_count": len(devices),
+        "devices": devices,
+        "supported_families": sorted({str(r["family"]) for r in USB_VID_PID_CATALOG}),
+    }
+    return make_envelope(
+        target_path="usb_serial_bus",
+        detected_kind="elec_usb_discovery",
+        facets={"usb_devices": make_facet("usb_devices", data, coverage=CoverageDeclaration.complete("root"), item_count=len(devices))},
+        signatures=[make_signature("device_bridge", "usb_scan", {"count": len(devices)})],
+        source_mode=mode,
+    )
+
+
+def _encode_dns_name(name: str) -> bytes:
+    parts = [p for p in name.strip(".").split(".") if p]
+    return b"".join(bytes([len(p)]) + p.encode("utf-8") for p in parts) + b"\x00"
+
+
+def _decode_dns_name(buf: bytes, offset: int, *, depth: int = 0) -> tuple[str, int]:
+    if depth > 10 or offset >= len(buf):
+        return "", min(len(buf), offset + 1)
+    labels: list[str] = []
+    cur = offset
+    jumped = False
+    end_off = offset
+    while cur < len(buf):
+        ln = buf[cur]
+        if ln == 0:
+            if not jumped:
+                end_off = cur + 1
+            break
+        if (ln & 0xC0) == 0xC0:
+            if cur + 1 >= len(buf):
+                break
+            ptr = ((ln & 0x3F) << 8) | buf[cur + 1]
+            if not jumped:
+                end_off = cur + 2
+                jumped = True
+            sub_name, _ = _decode_dns_name(buf, ptr, depth=depth + 1)
+            if sub_name:
+                labels.append(sub_name)
+            break
+        cur += 1
+        labels.append(buf[cur : cur + ln].decode("utf-8", errors="replace"))
+        cur += ln
+        if not jumped:
+            end_off = cur
+    return ".".join(labels), end_off
+
+
+def build_mdns_query(services: Sequence[str] = DEFAULT_MDNS_SERVICES, *, tx_id: int = 0) -> bytes:
+    """Build an RFC 6762 multicast DNS PTR query packet."""
+    svcs = [s for s in services if s.strip()]
+    header = struct.pack("!HHHHHH", tx_id & 0xFFFF, 0x0000, len(svcs), 0, 0, 0)
+    questions = b"".join(_encode_dns_name(svc) + struct.pack("!HH", 12, 1) for svc in svcs)
+    return header + questions
+
+
+def parse_mdns_response(packet: bytes) -> dict[str, Any]:
+    """Decode RFC 6762 DNS-SD records (A, PTR, TXT, SRV, AAAA) cleanly."""
+    if len(packet) < 12:
+        return {"records": [], "a_records": {}, "ptr_records": [], "srv_records": [], "txt_records": []}
+    _, _, qdcount, ancount, nscount, arcount = struct.unpack("!HHHHHH", packet[:12])
+    off = 12
+    for _ in range(qdcount):
+        if off >= len(packet):
+            return {"records": [], "a_records": {}, "ptr_records": [], "srv_records": [], "txt_records": []}
+        _, off = _decode_dns_name(packet, off)
+        off += 4
+
+    records: list[dict[str, Any]] = []
+    a_records: dict[str, str] = {}
+    ptr_records: list[dict[str, str]] = []
+    srv_records: list[dict[str, Any]] = []
+    txt_records: list[dict[str, Any]] = []
+
+    total_rr = ancount + nscount + arcount
+    for _ in range(total_rr):
+        if off + 10 > len(packet):
+            break
+        rname, off = _decode_dns_name(packet, off)
+        if off + 10 > len(packet):
+            break
+        rtype, rclass, ttl, rdlen = struct.unpack("!HHIH", packet[off : off + 10])
+        off += 10
+        rdata_start = off
+        rdata_end = min(len(packet), off + rdlen)
+        rdata = packet[rdata_start:rdata_end]
+        rec: dict[str, Any] = {"name": rname, "type": rtype, "ttl": ttl, "class": rclass & 0x7FFF}
+        if rtype == 1 and len(rdata) == 4:
+            ip = socket.inet_ntoa(rdata)
+            rec["kind"] = "A"
+            rec["ip"] = ip
+            a_records[rname.lower()] = ip
+        elif rtype == 12:
+            target, _ = _decode_dns_name(packet, rdata_start)
+            rec["kind"] = "PTR"
+            rec["target"] = target
+            ptr_records.append({"service": rname, "instance": target})
+        elif rtype == 33 and len(rdata) >= 6:
+            prio, weight, port = struct.unpack("!HHH", rdata[:6])
+            target, _ = _decode_dns_name(packet, rdata_start + 6)
+            rec["kind"] = "SRV"
+            rec.update({"priority": prio, "weight": weight, "port": port, "target": target})
+            srv_records.append({"instance": rname, "port": port, "target": target})
+        elif rtype == 16:
+            rec["kind"] = "TXT"
+            kv: dict[str, str] = {}
+            pos = 0
+            while pos < len(rdata):
+                sln = rdata[pos]
+                pos += 1
+                item = rdata[pos : pos + sln].decode("utf-8", errors="replace")
+                pos += sln
+                if "=" in item:
+                    k, v = item.split("=", 1)
+                    kv[k] = v
+                elif item:
+                    kv[item] = "true"
+            rec["txt"] = kv
+            txt_records.append({"instance": rname, "txt": kv})
+        else:
+            rec["kind"] = f"TYPE_{rtype}"
+        records.append(rec)
+        off = rdata_end
+
+    return {
+        "records": records,
+        "a_records": a_records,
+        "ptr_records": ptr_records,
+        "srv_records": srv_records,
+        "txt_records": txt_records,
+    }
+
+
+def build_ssdp_msearch(*, st: str = "ssdp:all", mx: int = 2) -> bytes:
+    """Build an SSDP UPnP M-SEARCH multicast discovery datagram."""
+    msg = (
+        "M-SEARCH * HTTP/1.1\r\n"
+        f"HOST: {SSDP_MCAST_ADDR}:{SSDP_PORT}\r\n"
+        'MAN: "ssdp:discover"\r\n'
+        f"MX: {max(1, int(mx))}\r\n"
+        f"ST: {st}\r\n\r\n"
+    )
+    return msg.encode("utf-8")
+
+
+def parse_ssdp_response(packet: bytes, *, source_ip: str = "") -> dict[str, Any]:
+    text = packet.decode("utf-8", errors="replace")
+    headers: dict[str, str] = {}
+    for line in text.splitlines()[1:]:
+        if ":" in line:
+            k, v = line.split(":", 1)
+            headers[k.strip().lower()] = v.strip()
+    return {
+        "ip": source_ip,
+        "location": headers.get("location", ""),
+        "server": headers.get("server", ""),
+        "st": headers.get("st", ""),
+        "usn": headers.get("usn", ""),
+    }
+
+
+def probe_tcp_ports(host: str, ports: Sequence[int] = tuple(COMMON_IOT_PORTS), *, timeout_s: float = 0.25) -> list[dict[str, Any]]:
+    """Open short non-destructive TCP sockets to identify common IoT / SBC services."""
+    open_services: list[dict[str, Any]] = []
+    for port in ports:
+        p = int(port)
+        if not (1 <= p <= 65535):
+            continue
+        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        sock.settimeout(timeout_s)
+        try:
+            if sock.connect_ex((host, p)) == 0:
+                svc, desc = COMMON_IOT_PORTS.get(p, (f"tcp_{p}", "Open TCP service"))
+                open_services.append({"port": p, "service": svc, "description": desc})
+        except OSError:
+            pass
+        finally:
+            sock.close()
+    return open_services
+
+
+def _collect_udp_replies(payload: bytes, addr: tuple[str, int], timeout_s: float, *, max_packets: int = 64) -> list[tuple[bytes, str]]:
+    replies: list[tuple[bytes, str]] = []
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
+    try:
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        sock.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_TTL, 2)
+        sock.settimeout(min(0.25, max(0.05, timeout_s)))
+        sock.sendto(payload, addr)
+        deadline = time.monotonic() + max(0.1, timeout_s)
+        while len(replies) < max_packets and time.monotonic() < deadline:
+            try:
+                data, peer = sock.recvfrom(4096)
+                replies.append((data, str(peer[0])))
+            except socket.timeout:
+                continue
+            except OSError:
+                break
+    except OSError:
+        pass
+    finally:
+        sock.close()
+    return replies
+
+
+def discover_wifi_devices(
+    *,
+    timeout_s: float = 1.2,
+    probe_hosts: Sequence[str] = (),
+    ports: Sequence[int] = tuple(COMMON_IOT_PORTS),
+    injected_mdns_packets: Sequence[tuple[bytes, str]] | None = None,
+    injected_ssdp_packets: Sequence[tuple[bytes, str]] | None = None,
+) -> dict[str, Any]:
+    """Discover Wi-Fi / LAN smart devices & SBCs via mDNS (224.0.0.251:5353), SSDP (239.255.255.250:1900), and TCP probes."""
+    if injected_mdns_packets is not None or injected_ssdp_packets is not None:
+        mdns_raw = list(injected_mdns_packets or ())
+        ssdp_raw = list(injected_ssdp_packets or ())
+        source_mode = "offline_capture"
+    else:
+        mdns_raw = _collect_udp_replies(build_mdns_query(), (MDNS_MCAST_ADDR, MDNS_PORT), timeout_s)
+        ssdp_raw = _collect_udp_replies(build_ssdp_msearch(), (SSDP_MCAST_ADDR, SSDP_PORT), timeout_s)
+        source_mode = "analytical"
+
+    devices_by_key: dict[str, dict[str, Any]] = {}
+
+    def _entry(key: str, ip: str = "", hostname: str = "") -> dict[str, Any]:
+        if key not in devices_by_key:
+            devices_by_key[key] = {
+                "id": key,
+                "ip": ip,
+                "hostname": hostname,
+                "services": [],
+                "ports": [],
+                "discovery_sources": [],
+                "metadata": {},
+            }
+        dev = devices_by_key[key]
+        if ip and not dev["ip"]:
+            dev["ip"] = ip
+        if hostname and not dev["hostname"]:
+            dev["hostname"] = hostname
+        return dev
+
+    for pkt, peer_ip in mdns_raw:
+        dec = parse_mdns_response(pkt)
+        resolved_ips = {**dec["a_records"]}
+        for srv in dec["srv_records"]:
+            target = srv["target"].lower()
+            ip = resolved_ips.get(target, peer_ip)
+            dev = _entry(ip or target, ip=ip, hostname=srv["target"])
+            if "mdns" not in dev["discovery_sources"]:
+                dev["discovery_sources"].append("mdns")
+            svc_label = f"{srv['instance']} (port {srv['port']})"
+            if svc_label not in dev["services"]:
+                dev["services"].append(svc_label)
+            if srv["port"] not in dev["ports"]:
+                dev["ports"].append(srv["port"])
+        for ptr in dec["ptr_records"]:
+            ip = resolved_ips.get(ptr["instance"].lower(), peer_ip)
+            dev = _entry(ip or ptr["instance"], ip=ip, hostname=ptr["instance"])
+            if "mdns" not in dev["discovery_sources"]:
+                dev["discovery_sources"].append("mdns")
+            if ptr["service"] not in dev["services"]:
+                dev["services"].append(ptr["service"])
+        for t in dec["txt_records"]:
+            dev = _entry(peer_ip or t["instance"], ip=peer_ip)
+            dev["metadata"].update(t["txt"])
+        if not dec["srv_records"] and not dec["ptr_records"] and dec["a_records"]:
+            for hname, ip in dec["a_records"].items():
+                dev = _entry(ip, ip=ip, hostname=hname)
+                if "mdns" not in dev["discovery_sources"]:
+                    dev["discovery_sources"].append("mdns")
+
+    for pkt, peer_ip in ssdp_raw:
+        parsed = parse_ssdp_response(pkt, source_ip=peer_ip)
+        dev = _entry(peer_ip or parsed["usn"], ip=peer_ip, hostname=parsed.get("server") or peer_ip)
+        if "ssdp" not in dev["discovery_sources"]:
+            dev["discovery_sources"].append("ssdp")
+        if parsed["st"] and parsed["st"] not in dev["services"]:
+            dev["services"].append(parsed["st"])
+        if parsed["location"]:
+            dev["metadata"]["ssdp_location"] = parsed["location"]
+
+    for host in probe_hosts:
+        clean_host = str(host or "").strip()
+        if not clean_host:
+            continue
+        open_svcs = probe_tcp_ports(clean_host, ports=ports)
+        if open_svcs:
+            dev = _entry(clean_host, ip=clean_host, hostname=clean_host)
+            if "tcp_probe" not in dev["discovery_sources"]:
+                dev["discovery_sources"].append("tcp_probe")
+            for item in open_svcs:
+                if item["port"] not in dev["ports"]:
+                    dev["ports"].append(item["port"])
+                if item["service"] not in dev["services"]:
+                    dev["services"].append(item["service"])
+
+    devices = sorted(devices_by_key.values(), key=lambda d: (d["ip"], d["hostname"]))
+    data = {
+        "mdns_packets_received": len(mdns_raw),
+        "ssdp_packets_received": len(ssdp_raw),
+        "probed_hosts": list(probe_hosts),
+        "device_count": len(devices),
+        "devices": devices,
+    }
+    return make_envelope(
+        target_path="wifi_lan_discovery",
+        detected_kind="elec_wifi_discovery",
+        facets={"wifi_devices": make_facet("wifi_devices", data, coverage=CoverageDeclaration.complete("root"), item_count=len(devices))},
+        signatures=[make_signature("device_bridge", "wifi_scan", {"count": len(devices)})],
+        source_mode=source_mode,
+    )
+
+
+def mqtt_encode_remaining_length(length: int) -> bytes:
+    if length < 0 or length > 268_435_455:
+        raise ValueError("MQTT remaining length out of range")
+    out = bytearray()
+    val = length
+    while True:
+        encoded = val % 128
+        val //= 128
+        if val > 0:
+            encoded |= 128
+        out.append(encoded)
+        if val <= 0:
+            break
+    return bytes(out)
+
+
+def _mqtt_str(text: str) -> bytes:
+    raw = text.encode("utf-8")
+    return struct.pack("!H", len(raw)) + raw
+
+
+def mqtt_build_connect(client_id: str = "elec-lab", *, username: str | None = None, password: str | None = None, keepalive_s: int = 30) -> bytes:
+    flags = 0x02  # Clean Session
+    payload = _mqtt_str(client_id)
+    if username is not None:
+        flags |= 0x80
+        payload += _mqtt_str(username)
+        if password is not None:
+            flags |= 0x40
+            payload += _mqtt_str(password)
+    var_hdr = _mqtt_str("MQTT") + bytes([0x04, flags]) + struct.pack("!H", keepalive_s)
+    rem = len(var_hdr) + len(payload)
+    return b"\x10" + mqtt_encode_remaining_length(rem) + var_hdr + payload
+
+
+def mqtt_build_publish(topic: str, message: str, *, retain: bool = False) -> bytes:
+    var_hdr = _mqtt_str(topic)
+    payload = message.encode("utf-8")
+    pkt_type = 0x31 if retain else 0x30
+    return bytes([pkt_type]) + mqtt_encode_remaining_length(len(var_hdr) + len(payload)) + var_hdr + payload
+
+
+def mqtt_build_subscribe(topic: str, *, packet_id: int = 1, qos: int = 0) -> bytes:
+    var_hdr = struct.pack("!H", packet_id & 0xFFFF)
+    payload = _mqtt_str(topic) + bytes([qos & 0x03])
+    return b"\x82" + mqtt_encode_remaining_length(len(var_hdr) + len(payload)) + var_hdr + payload
+
+
+def _read_mqtt_packet(sock: socket.socket) -> tuple[int, bytes] | None:
+    first = sock.recv(1)
+    if not first:
+        return None
+    pkt_type = first[0]
+    mult = 1
+    rem_len = 0
+    while True:
+        b_raw = sock.recv(1)
+        if not b_raw:
+            return None
+        b = b_raw[0]
+        rem_len += (b & 0x7F) * mult
+        if (b & 0x80) == 0:
+            break
+        mult *= 128
+    buf = bytearray()
+    while len(buf) < rem_len:
+        chunk = sock.recv(rem_len - len(buf))
+        if not chunk:
+            break
+        buf.extend(chunk)
+    return pkt_type, bytes(buf)
+
+
+def mqtt_parse_publish(body: bytes) -> dict[str, str]:
+    if len(body) < 2:
+        return {"topic": "", "payload": ""}
+    tlen = struct.unpack("!H", body[:2])[0]
+    topic = body[2 : 2 + tlen].decode("utf-8", errors="replace")
+    msg = body[2 + tlen :].decode("utf-8", errors="replace")
+    return {"topic": topic, "payload": msg}
+
+
+def mqtt_interact(
+    host: str,
+    *,
+    port: int = 1883,
+    action: str = "subscribe",
+    topic: str = "#",
+    payload: str = "",
+    retain: bool = False,
+    username: str | None = None,
+    password: str | None = None,
+    timeout_s: float = 2.0,
+    max_messages: int = 10,
+    confirm: bool = False,
+) -> dict[str, Any]:
+    """Pure-stdlib MQTT v3.1.1 broker interaction: read-only subscribe or confirm-gated publish."""
+    act = action.strip().lower()
+    if act not in {"publish", "subscribe"}:
+        raise TargetFailure("selection", f"Unknown MQTT action {action!r}; use publish or subscribe", operation="mqtt_interact")
+    if not str(host or "").strip() or not str(topic or "").strip():
+        raise TargetFailure("selection", "MQTT host and topic are required", operation="mqtt_interact")
+
+    if act == "publish" and not confirm:
+        data = {
+            "executed": False,
+            "confirm_required": True,
+            "action": "publish",
+            "host": host,
+            "port": port,
+            "topic": topic,
+            "payload": payload,
+            "reason": "Safety gate: pass confirm=True (--confirm) to publish state-mutating MQTT messages.",
+        }
+        return make_envelope(
+            target_path=f"mqtt://{host}:{port}/{topic}",
+            detected_kind="elec_mqtt_action",
+            facets={"mqtt": make_facet("mqtt", data, coverage=CoverageDeclaration.complete("root"), item_count=0)},
+            signatures=[make_signature("device_bridge", "mqtt_publish_guarded", {"confirmed": False})],
+            source_mode="analytical",
+        )
+
+    messages: list[dict[str, str]] = []
+    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    sock.settimeout(max(0.2, float(timeout_s)))
+    try:
+        sock.connect((host, int(port)))
+        sock.sendall(mqtt_build_connect(username=username, password=password))
+        ack = _read_mqtt_packet(sock)
+        if not ack or (ack[0] & 0xF0) != 0x20 or len(ack[1]) < 2 or ack[1][1] != 0:
+            rc_byte = ack[1][1] if ack and len(ack[1]) >= 2 else -1
+            raise TargetFailure("access", f"MQTT broker refused CONNECT (CONNACK rc={rc_byte})", operation="mqtt_interact")
+
+        if act == "publish":
+            sock.sendall(mqtt_build_publish(topic, payload, retain=retain))
+            sock.sendall(b"\xe0\x00")
+            data = {"executed": True, "action": "publish", "host": host, "port": port, "topic": topic, "payload": payload, "retain": retain}
+        else:
+            sock.sendall(mqtt_build_subscribe(topic, packet_id=1))
+            deadline = time.monotonic() + max(0.2, float(timeout_s))
+            while len(messages) < max_messages and time.monotonic() < deadline:
+                sock.settimeout(max(0.05, min(0.5, deadline - time.monotonic())))
+                try:
+                    pkt = _read_mqtt_packet(sock)
+                except socket.timeout:
+                    break
+                if pkt is None:
+                    break
+                ptype, body = pkt
+                if (ptype & 0xF0) == 0x30:
+                    messages.append(mqtt_parse_publish(body))
+            try:
+                sock.sendall(b"\xe0\x00")
+            except OSError:
+                pass
+            data = {"executed": True, "action": "subscribe", "host": host, "port": port, "topic": topic, "message_count": len(messages), "messages": messages}
+    except OSError as exc:
+        raise TargetFailure("io", f"MQTT TCP error talking to {host}:{port}: {exc}", operation="mqtt_interact") from exc
+    finally:
+        sock.close()
+
+    return make_envelope(
+        target_path=f"mqtt://{host}:{port}/{topic}",
+        detected_kind="elec_mqtt_action",
+        facets={"mqtt": make_facet("mqtt", data, coverage=CoverageDeclaration.complete("root"), item_count=len(messages) or 1)},
+        signatures=[make_signature("device_bridge", f"mqtt_{act}", {"host": host, "port": port})],
+        source_mode="analytical",
+    )
+
+
+def _http_json(url: str, *, method: str = "GET", body: Any = None, headers: dict[str, str] | None = None, timeout_s: float = 4.0) -> tuple[int, Any]:
+    parsed = urllib.parse.urlparse(url)
+    if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+        raise TargetFailure("selection", f"Invalid smart-device URL {url!r}; expected http(s)://host...", operation="smart_device_call")
+    raw = None
+    req_hdrs = {"Accept": "application/json"}
+    if headers:
+        req_hdrs.update(headers)
+    if body is not None:
+        raw = json.dumps(body).encode("utf-8") if not isinstance(body, (bytes, str)) else (body.encode("utf-8") if isinstance(body, str) else body)
+        req_hdrs.setdefault("Content-Type", "application/json")
+    req = urllib.request.Request(url, data=raw, method=method.upper(), headers=req_hdrs)
+    try:
+        with urllib.request.urlopen(req, timeout=timeout_s) as resp:
+            text = resp.read().decode("utf-8", errors="replace")
+            try:
+                return resp.status, json.loads(text)
+            except json.JSONDecodeError:
+                return resp.status, text[:4096]
+    except urllib.error.HTTPError as err:
+        text = err.read().decode("utf-8", errors="replace")
+        return err.code, text[:2048]
+    except OSError as exc:
+        raise TargetFailure("io", f"Smart device HTTP error reaching {url}: {exc}", operation="smart_device_call") from exc
+
+
+def smart_device_call(
+    base_url: str,
+    *,
+    adapter: str = "auto",
+    endpoint: str = "",
+    method: str = "GET",
+    payload: dict[str, Any] | None = None,
+    bearer_token: str | None = None,
+    confirm: bool = False,
+    timeout_s: float = 4.0,
+) -> dict[str, Any]:
+    """Query or control smart-home/IoT REST devices (Home Assistant, WLED, Shelly Gen2, Tasmota, Moonraker)."""
+    base = base_url.strip().rstrip("/")
+    parsed = urllib.parse.urlparse(base)
+    if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+        raise TargetFailure("selection", f"Invalid device base URL {base_url!r}", operation="smart_device_call")
+
+    meth = method.strip().upper()
+    is_mutating = meth not in {"GET", "HEAD"} or ("cmnd=" in endpoint.lower() and "status" not in endpoint.lower())
+    if is_mutating and not confirm:
+        data = {
+            "executed": False,
+            "confirm_required": True,
+            "base_url": base,
+            "endpoint": endpoint,
+            "method": meth,
+            "reason": "Safety gate: pass confirm=True (--confirm) before mutating smart-device state.",
+        }
+        return make_envelope(
+            target_path=base,
+            detected_kind="elec_smart_device",
+            facets={"smart_device": make_facet("smart_device", data, coverage=CoverageDeclaration.complete("root"), item_count=0)},
+            signatures=[make_signature("device_bridge", "smart_device_guarded", {"confirmed": False})],
+            source_mode="analytical",
+        )
+
+    hdrs = {"Authorization": f"Bearer {bearer_token}"} if bearer_token else {}
+    chosen = adapter.strip().lower()
+    if endpoint:
+        target_url = f"{base}/{endpoint.lstrip('/')}"
+        status, body = _http_json(target_url, method=meth, body=payload, headers=hdrs, timeout_s=timeout_s)
+    elif chosen == "auto":
+        probes = (
+            ("wled", "/json/info"),
+            ("shelly", "/rpc/Shelly.GetDeviceInfo"),
+            ("tasmota", "/cm?cmnd=Status%200"),
+            ("home_assistant", "/api/"),
+            ("moonraker", "/server/info"),
+            ("generic", "/"),
+        )
+        status, body, target_url = 0, None, base
+        for cand_adapter, path in probes:
+            try:
+                st, b_out = _http_json(base + path, headers=hdrs, timeout_s=min(2.0, timeout_s))
+            except TargetFailure:
+                continue
+            if 200 <= st < 400:
+                chosen = cand_adapter
+                target_url = base + path
+                status, body = st, b_out
+                break
+        if status == 0:
+            raise TargetFailure("access", f"No supported smart-device REST endpoint responded at {base}", operation="smart_device_call")
+    else:
+        default_paths = {
+            "wled": "/json/info",
+            "shelly": "/rpc/Shelly.GetDeviceInfo",
+            "tasmota": "/cm?cmnd=Status%200",
+            "home_assistant": "/api/states",
+            "moonraker": "/server/info",
+            "generic": "/",
+        }
+        if chosen not in default_paths:
+            raise TargetFailure("selection", f"Unknown smart-device adapter {adapter!r}", operation="smart_device_call")
+        target_url = base + default_paths[chosen]
+        status, body = _http_json(target_url, method=meth, body=payload, headers=hdrs, timeout_s=timeout_s)
+
+    redacted_url, _ = redact_sensitive_text(target_url)
+    data = {
+        "executed": True,
+        "adapter": chosen,
+        "method": meth,
+        "url": redacted_url,
+        "http_status": status,
+        "response": body,
+    }
+    return make_envelope(
+        target_path=base,
+        detected_kind="elec_smart_device",
+        facets={"smart_device": make_facet("smart_device", data, coverage=CoverageDeclaration.complete("root"), item_count=1)},
+        signatures=[make_signature("device_bridge", f"smart_{chosen}", {"status": status})],
+        source_mode="analytical",
+    )
+
+
+def _ws_send_text(sock: socket.socket, text: str) -> None:
+    payload = text.encode("utf-8")
+    mask = os.urandom(4)
+    ln = len(payload)
+    if ln < 126:
+        hdr = bytes([0x81, 0x80 | ln]) + mask
+    elif ln < 65536:
+        hdr = bytes([0x81, 0xFE]) + struct.pack("!H", ln) + mask
+    else:
+        hdr = bytes([0x81, 0xFF]) + struct.pack("!Q", ln) + mask
+    masked = bytes(b ^ mask[i % 4] for i, b in enumerate(payload))
+    sock.sendall(hdr + masked)
+
+
+def _ws_recv_text(sock: socket.socket) -> str:
+    hdr = sock.recv(2)
+    if len(hdr) < 2:
+        return ""
+    ln = hdr[1] & 0x7F
+    if ln == 126:
+        ln = struct.unpack("!H", sock.recv(2))[0]
+    elif ln == 127:
+        ln = struct.unpack("!Q", sock.recv(8))[0]
+    if hdr[1] & 0x80:
+        mask = sock.recv(4)
+    else:
+        mask = b""
+    buf = bytearray()
+    while len(buf) < ln:
+        chunk = sock.recv(ln - len(buf))
+        if not chunk:
+            break
+        buf.extend(chunk)
+    if mask:
+        return bytes(b ^ mask[i % 4] for i, b in enumerate(buf)).decode("utf-8", errors="replace")
+    return bytes(buf).decode("utf-8", errors="replace")
+
+
+def webrepl_exec(
+    host: str,
+    *,
+    port: int = 8266,
+    password: str = "",
+    command: str = "import sys; print(sys.platform, sys.implementation)",
+    confirm: bool = False,
+    timeout_s: float = 3.0,
+) -> dict[str, Any]:
+    """Pure-stdlib RFC-6455 WebSocket MicroPython WebREPL client (ws://host:8266)."""
+    if not str(host or "").strip():
+        raise TargetFailure("selection", "WebREPL host is required", operation="webrepl_exec")
+    if not confirm:
+        data = {
+            "executed": False,
+            "confirm_required": True,
+            "host": host,
+            "port": port,
+            "command": command,
+            "reason": "Safety gate: pass confirm=True (--confirm) to execute MicroPython statements over WebREPL.",
+        }
+        return make_envelope(
+            target_path=f"ws://{host}:{port}",
+            detected_kind="elec_webrepl",
+            facets={"webrepl": make_facet("webrepl", data, coverage=CoverageDeclaration.complete("root"), item_count=0)},
+            signatures=[make_signature("device_bridge", "webrepl_guarded", {"confirmed": False})],
+            source_mode="analytical",
+        )
+
+    key_b64 = base64.b64encode(os.urandom(16)).decode("ascii")
+    expected_accept = base64.b64encode(hashlib.sha1((key_b64 + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").encode("ascii")).digest()).decode("ascii")
+    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    sock.settimeout(max(0.5, float(timeout_s)))
+    output_chunks: list[str] = []
+    try:
+        sock.connect((host, int(port)))
+        req = (
+            f"GET / HTTP/1.1\r\nHost: {host}:{port}\r\n"
+            "Upgrade: websocket\r\nConnection: Upgrade\r\n"
+            f"Sec-WebSocket-Key: {key_b64}\r\nSec-WebSocket-Version: 13\r\n\r\n"
+        )
+        sock.sendall(req.encode("ascii"))
+        resp_hdr = sock.recv(2048).decode("utf-8", errors="replace")
+        if "101" not in resp_hdr.splitlines()[0] or expected_accept not in resp_hdr:
+            raise TargetFailure("access", "WebSocket handshake rejected by WebREPL server", operation="webrepl_exec")
+        if password:
+            _ws_send_text(sock, password + "\r\n")
+        _ws_send_text(sock, command.rstrip() + "\r\n")
+        deadline = time.monotonic() + min(1.5, timeout_s)
+        while time.monotonic() < deadline:
+            sock.settimeout(0.35)
+            try:
+                chunk = _ws_recv_text(sock)
+                if not chunk:
+                    break
+                output_chunks.append(chunk)
+            except socket.timeout:
+                break
+    except OSError as exc:
+        raise TargetFailure("io", f"WebREPL error talking to {host}:{port}: {exc}", operation="webrepl_exec") from exc
+    finally:
+        sock.close()
+
+    data = {"executed": True, "host": host, "port": port, "command": command, "output": "".join(output_chunks)}
+    return make_envelope(
+        target_path=f"ws://{host}:{port}",
+        detected_kind="elec_webrepl",
+        facets={"webrepl": make_facet("webrepl", data, coverage=CoverageDeclaration.complete("root"), item_count=1)},
+        signatures=[make_signature("device_bridge", "webrepl_exec", {"host": host})],
+        source_mode="analytical",
+    )
+
+
+def build_rpi_ssh_plan(target: str, *, preset: str = "sysinfo", custom_command: str = "", port: int = 22) -> dict[str, Any]:
+    """Resolve a Raspberry Pi SSH diagnostic preset or custom shell command safely."""
+    clean_target = str(target or "").strip()
+    if not clean_target or any(c in clean_target for c in (";", "&", "|", "`", "$", "\n", "\r")):
+        raise TargetFailure("selection", "Invalid SSH target host (expected user@host or hostname/IP)", operation="build_rpi_ssh_plan")
+
+    if custom_command.strip():
+        remote_cmd = custom_command.strip()
+        is_readonly = False
+        desc = "Custom SSH command"
+    else:
+        key = preset.strip().lower()
+        if key not in RPI_READONLY_PRESETS:
+            raise TargetFailure("selection", f"Unknown RPi preset {preset!r}; choose from {sorted(RPI_READONLY_PRESETS)}", operation="build_rpi_ssh_plan")
+        remote_cmd, desc = RPI_READONLY_PRESETS[key]
+        is_readonly = True
+
+    argv = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", "-p", str(int(port)), clean_target, remote_cmd]
+    return {"target": clean_target, "port": int(port), "preset": preset if not custom_command else "custom", "description": desc, "readonly": is_readonly, "remote_command": remote_cmd, "argv": argv}
+
+
+def list_agent_device_tools() -> dict[str, Any]:
+    """Return structured catalog of industry-standard USB/Wi-Fi device tools used by AI agents."""
+    data = {"tool_count": len(AGENT_HW_TOOLS_CATALOG), "tools": list(AGENT_HW_TOOLS_CATALOG)}
+    return make_envelope(
+        target_path="agent_device_tools",
+        detected_kind="elec_device_tools_catalog",
+        facets={"device_tools": make_facet("device_tools", data, coverage=CoverageDeclaration.complete("root"), item_count=len(AGENT_HW_TOOLS_CATALOG))},
+        signatures=[make_signature("device_bridge", "tools_catalog", {"count": len(AGENT_HW_TOOLS_CATALOG)})],
+        source_mode="analytical",
+    )

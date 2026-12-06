@@ -18,7 +18,9 @@
     "em_physics_motor_sim",
     "pcb_dfm_bom_audit",
     "multiview_eda_sync",
-    "electronics_video_resources"
+    "electronics_video_resources",
+    "usb_serial_device_bridge",
+    "wifi_iot_mqtt_rpi_bridge"
   ],
   "task_loop": {
     "stages": [

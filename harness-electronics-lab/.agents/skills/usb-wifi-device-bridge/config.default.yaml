@@ -1,0 +1,4 @@
+skill: usb-wifi-device-bridge
+default_baudrate: 115200
+wifi_scan_timeout_s: 1.2
+require_confirm_for_writes: true
