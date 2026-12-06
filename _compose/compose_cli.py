@@ -12,6 +12,7 @@ import json
 from pathlib import Path
 import sys
 import tempfile
+import webbrowser
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(_REPO_ROOT) not in sys.path:
@@ -23,6 +24,7 @@ from _compose.benchmark import DEFAULT_STRATEGIES, evaluate_scenario_pack, rende
 from _compose.cards import verify_card_parity, write_all_cards
 from _compose.catalog import build_catalog, route_task
 from _compose.dag_runner import inspect_receipt, run_recipe, validate_recipe
+from _compose.dashboard import create_dashboard_server
 from _compose.decision_engine import DecisionConfig, compare_strategies_on_query, decide_landscape
 from _compose.io_guard import Budgets, ComposeFailure, bounded_read_json, configure_utf8_streams, emit_json, guarded
 from _compose.landscape_kg import write_landscape_artifacts
@@ -275,6 +277,27 @@ def cmd_benchmark_landscape(
         html_out.write_text(render_benchmark_html(report), encoding="utf-8")
     summary = {"schema": report["schema"], "scenario_count": report["scenario_count"], "ablations": report["ablations"], "scorecard": report["scorecard"]}
     emit_json(report if output is not None else summary, output)
+
+
+@cli.command("dashboard")
+@click.option("--host", default="127.0.0.1", show_default=True, help="Loopback bind host (127.0.0.1 or localhost).")
+@click.option("--port", type=int, default=8765, show_default=True)
+@click.option("--no-open", is_flag=True, default=False, help="Do not auto-open the URL in the default web browser.")
+@guarded
+def cmd_dashboard(host: str, port: int, no_open: bool) -> None:
+    """Launch the local browser UI testing dashboard for benchmarks, experiments & pytest suites."""
+    server = create_dashboard_server(_REPO_ROOT, host=host, port=port)
+    bound_host, bound_port = server.server_address[:2]
+    url = f"http://{bound_host}:{bound_port}/"
+    click.echo(json.dumps({"status": "serving", "url": url, "hint": "Press Ctrl+C to stop"}))
+    if not no_open:
+        webbrowser.open(url)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
 
 
 if __name__ == "__main__":

@@ -17,3 +17,4 @@ Entrypoint: `python _compose/compose_cli.py`
 - `experiment "<query>" [--top 3] [--execute] [--run-dir DIR]` — side-by-side microscope comparing all 4 strategies on any prompt (with optional live recipe execution).
 - `record-episode --query "<q>" --chain h1,h2 [--ports p1] [--tags t1] [--outcome ok|fail]` — log an execution episode to `cards/snap_memory.json`.
 - `benchmark-landscape [--scenarios PATH] [--strategies CSV] [--disable-inhibitory] [--disable-taxonomy] [--disable-memory] [--html PATH] [-o report.json]` — run the 24-scenario A/B/C/D evaluation & feature ablations.
+- `dashboard [--host 127.0.0.1] [--port 8765] [--no-open]` — launch the local browser UI testing dashboard (`http://127.0.0.1:8765`) for benchmarks, prompt microscope, pytest suites, card/graph exploration & snap memory.

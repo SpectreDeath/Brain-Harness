@@ -6,6 +6,7 @@ from .benchmark import BENCHMARK_SCHEMA, evaluate_scenario_pack, render_benchmar
 from .cards import CARD_SCHEMA, verify_card_parity, write_all_cards
 from .catalog import build_catalog, route_task
 from .dag_runner import RECEIPT_SCHEMA, RECIPE_SCHEMA, StepExecutor, inspect_receipt, run_recipe, validate_recipe
+from .dashboard import DASHBOARD_SCHEMA, create_dashboard_server, render_dashboard_html
 from .decision_engine import DECISION_SCHEMA, DecisionConfig, compare_strategies_on_query, decide_landscape, synthesize_recipe
 from .io_guard import Budgets, ComposeFailure, assert_confined_path, bounded_read_json, canonical_json, configure_utf8_streams, emit_json, guarded, sha256_hex
 from .landscape_kg import LANDSCAPE_GRAPH_SCHEMA, compile_landscape_graph, render_landscape_cypher, render_landscape_dialog, write_landscape_artifacts
@@ -19,6 +20,7 @@ __all__ = [
     "Budgets",
     "CARD_SCHEMA",
     "ComposeFailure",
+    "DASHBOARD_SCHEMA",
     "DECISION_SCHEMA",
     "DecisionConfig",
     "GateViolation",
@@ -38,6 +40,7 @@ __all__ = [
     "compare_strategies_on_query",
     "compile_landscape_graph",
     "configure_utf8_streams",
+    "create_dashboard_server",
     "decide_landscape",
     "ebbinghaus_retention",
     "emit_json",
@@ -52,6 +55,7 @@ __all__ = [
     "ports_compatible",
     "record_episode",
     "render_benchmark_html",
+    "render_dashboard_html",
     "render_landscape_cypher",
     "render_landscape_dialog",
     "route_task",

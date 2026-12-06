@@ -1,0 +1,144 @@
+"""HTTP integration tests for the pure-stdlib browser UI testing dashboard."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+import sys
+import threading
+import urllib.error
+import urllib.request
+
+from click.testing import CliRunner
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from _compose import compose_cli  # noqa: E402
+from _compose.dashboard import create_dashboard_server  # noqa: E402
+from _compose.io_guard import ComposeFailure  # noqa: E402
+
+
+def _http_json(url: str, *, method: str = "GET", body: dict | None = None) -> tuple[int, dict]:
+    data = json.dumps(body).encode("utf-8") if body is not None else None
+    req = urllib.request.Request(url, data=data, method=method)
+    if data is not None:
+        req.add_header("Content-Type", "application/json")
+    with urllib.request.urlopen(req, timeout=60) as resp:
+        return resp.status, json.loads(resp.read().decode("utf-8"))
+
+
+def test_dashboard_loopback_enforcement_and_live_http_endpoints(tmp_path: Path) -> None:
+    # 1. Security guard: refuse non-loopback binds
+    try:
+        create_dashboard_server(REPO_ROOT, host="0.0.0.0", port=0)
+        raise AssertionError("Expected ComposeFailure refusing 0.0.0.0 bind")
+    except ComposeFailure as exc:
+        assert exc.failure_kind == "access"
+
+    # 2. Spin up real loopback server on ephemeral port (0)
+    srv = create_dashboard_server(REPO_ROOT, host="127.0.0.1", port=0)
+    host, port = srv.server_address[:2]
+    base = f"http://{host}:{port}"
+    thread = threading.Thread(target=srv.serve_forever, daemon=True)
+    thread.start()
+
+    try:
+        # GET / renders offline HTML UI with all 5 tabs & JS hooks
+        with urllib.request.urlopen(base + "/", timeout=10) as html_resp:
+            assert html_resp.status == 200
+            html_body = html_resp.read().decode("utf-8")
+            assert "Testing &amp; Ontological Decision Lab" in html_body
+            assert "/api/benchmark" in html_body and "/api/experiment" in html_body
+
+        # GET /api/overview
+        code, overview = _http_json(base + "/api/overview")
+        assert code == 200
+        assert overview["harness_count"] == 22
+        assert overview["card_parity_count"] == 22
+        assert overview["triple_count"] >= 500
+
+        # GET /api/harness/harness-osint & /api/memory
+        code, h_info = _http_json(base + "/api/harness/harness-osint")
+        assert code == 200 and h_info["microkernel"]["harness"] == "harness-osint"
+        assert "SKILL: harness-osint" in h_info["card_markdown"]
+
+        code, mem = _http_json(base + "/api/memory")
+        assert code == 200 and mem["episode_count"] >= 8
+
+        # POST /api/tests/integrity
+        code, integ = _http_json(base + "/api/tests/integrity", method="POST", body={})
+        assert code == 200
+        assert integ["microkernel_count"] == 22
+        assert integ["landscape_fresh"] is True
+
+        # POST /api/benchmark with custom scenario pack + ablation check
+        custom_pack = {
+            "schema": "compose_core.benchmark_scenarios/1",
+            "scenarios": [
+                {
+                    "id": "ui_probe_1",
+                    "category": "boundary_trap",
+                    "query": "use osint recon tools to disassemble firmware and inspect ELF binary",
+                    "expected_harnesses": ["harness-reverse-engineering"],
+                    "forbidden_harnesses": ["harness-osint"],
+                    "top_k": 2,
+                }
+            ],
+        }
+        code, bench = _http_json(
+            base + "/api/benchmark",
+            method="POST",
+            body={"custom_scenarios": custom_pack, "strategies": ["md_grep", "onto_graph_memory"]},
+        )
+        assert code == 200
+        assert bench["scorecard"]["onto_graph_memory"]["out_of_scope_violation_rate"] == 0.0
+
+        # POST /api/experiment with live recipe execution
+        code, exp = _http_json(
+            base + "/api/experiment",
+            method="POST",
+            body={"query": "run osint recon exif gps geojson export into geospatial gis crs check", "execute": True},
+        )
+        assert code == 200
+        assert exp["execution_receipt"]["verified"] is True
+        assert exp["execution_receipt"]["receipt_id"].startswith("compb:")
+
+        # POST /api/tests/run executing one fast unit test file live via subprocess
+        code, trun = _http_json(base + "/api/tests/run", method="POST", body={"target": "benchmark_gate"})
+        assert code == 200
+        assert trun["passed"] is True
+
+        # 404 on unknown route returns clean JSON
+        try:
+            _http_json(base + "/api/does-not-exist")
+            raise AssertionError("Expected HTTPError 404")
+        except urllib.error.HTTPError as err:
+            assert err.code == 404
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+    # Check CLI help & workspace memory record against isolated tmp_path server
+    runner = CliRunner()
+    res = runner.invoke(compose_cli.cli, ["dashboard", "--help"])
+    assert res.exit_code == 0 and "--no-open" in res.output
+
+    # Verify /api/memory/record on isolated tmp_path workspace
+    iso_ws = tmp_path / "ws"
+    (iso_ws / "cards").mkdir(parents=True)
+    iso_srv = create_dashboard_server(iso_ws, host="127.0.0.1", port=0)
+    ih, ip = iso_srv.server_address[:2]
+    ithread = threading.Thread(target=iso_srv.serve_forever, daemon=True)
+    ithread.start()
+    try:
+        code, rec = _http_json(
+            f"http://{ih}:{ip}/api/memory/record",
+            method="POST",
+            body={"query": "ui test ep", "harness_chain": ["harness-osint", "harness-geospatial-gis"], "outcome": "ok"},
+        )
+        assert code == 200 and rec["episode_count"] == 1
+    finally:
+        iso_srv.shutdown()
+        iso_srv.server_close()
