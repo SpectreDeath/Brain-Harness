@@ -1,0 +1,100 @@
+# USB & Wi-Fi Device Bridge Guide: `harness-electronics-lab`
+
+Links: [README](../README.md) | [Workbench UI Guide](WORKBENCH_UI.md) | [Architecture](ARCHITECTURE.md) | [CLI Reference](CLI_REFERENCE.md) | [Worked Use Cases](USE_CASES.md)
+
+This guide documents how `harness-electronics-lab` discovers and safely communicates with real embedded microcontrollers, single-board computers (SBCs), smart home REST endpoints, MQTT brokers, and wireless REPLs across **USB/Serial** and **Wi-Fi LAN**.
+
+---
+
+## 1. Agent Hardware Stack & Design Split
+
+Every USB/Wi-Fi capability is split across two clean layers:
+1. **Pure-Stdlib Protocol Core ([`device_bridge.py`](../_tools/elec_core/device_bridge.py)):** Zero third-party runtime dependencies and zero `subprocess`/`ctypes` calls. Implements:
+   - Cross-platform USB COM/`/dev/tty*` registry/sysfs discovery + 19-entry `VID:PID` hardware fingerprinter.
+   - RFC 6762 active mDNS (`224.0.0.251:5353`) DNS-SD query builder & response decoder (`A`, `PTR`, `TXT`, `SRV`, pointer compression `0xC0`).
+   - SSDP / UPnP (`239.255.255.250:1900`) `M-SEARCH` multicast discovery.
+   - TCP non-destructive service banner probe across `22`, `80`, `443`, `1883`, `6053`, `7125`, `8123`, `8266`.
+   - Raw MQTT v3.1.1 client (`CONNECT`, `CONNACK`, `PUBLISH`, `SUBSCRIBE`, `SUBACK`, `DISCONNECT`).
+   - HTTP/JSON smart-device REST adapters (`WLED`, `Shelly Gen2`, `Tasmota`, `Home Assistant`, `Klipper Moonraker`, `Generic`).
+   - RFC-6455 WebSocket MicroPython WebREPL client (`ws://<host>:8266`).
+   - Injection-safe Raspberry Pi SSH preset command planner (`build_rpi_ssh_plan`).
+2. **Host Transport Skill Layer ([`host_transports.py`](../.agents/skills/usb-wifi-device-bridge/scripts/host_transports.py)):** Wraps optional installed hardware drivers and OS binaries (`pyserial 3.5`, `esptool 5.7.0`, `mpremote 1.29.0`, Windows `Get-PnpDevice`, `arp -a`, OpenSSH `ssh.exe`) and is injected cleanly into [`elec_cli.py`](../.agents/skills/electronics-bench-architect/scripts/elec_cli.py) and `dashboard --open`.
+
+---
+
+## 2. Read-Before-Write Safety Contract
+
+Autonomous agents MUST inspect device state safely before altering physical GPIO pins, relays, filesystems, or flash memory. All mutating transports enforce `confirm=False` by default and return `"confirm_required": true` until `--confirm` (CLI) or an `Arm ...` checkbox (Browser UI) is set:
+
+| Operation | Read-Only Default (No `--confirm` needed) | Mutating / State-Changing (Requires `--confirm`) |
+|---|---|---|
+| **USB Discovery** | `usb-scan` | *(always read-only)* |
+| **UART Serial** | `serial-io COM3 --lines 10` (listen/read telemetry) | `serial-io COM3 --write "AT" --confirm` |
+| **Espressif Bootloader** | `esp-info COM3 --action chip_id\|flash_id\|read_mac` | Firmware flash outside `elec_core` |
+| **MicroPython (`mpremote`)** | `devs`, `ls`, `cat` | `exec`, `reset` (`--confirm`) |
+| **Wi-Fi Scan** | `wifi-scan` (mDNS + SSDP + TCP connect check) | *(always read-only)* |
+| **MQTT Broker** | `mqtt-sub HOST TOPIC` | `mqtt-pub HOST TOPIC PAYLOAD --confirm` |
+| **Smart Home REST** | `GET` info/states (`Tasmota Status 0` allowed) | `POST` or non-Status Tasmota `cmnd=` (`--confirm`) |
+| **MicroPython WebREPL** | *(returns guarded plan if unconfirmed)* | `webrepl HOST --cmd "..." --confirm` |
+| **Raspberry Pi SSH** | Presets: `sysinfo`, `vcgencmd`, `usb`, `i2c`, `gpio`, `services` | Custom shell: `--cmd "..." --confirm` |
+
+> [!CAUTION]
+> Never pass sensitive tokens (e.g. Home Assistant long-lived tokens or WebREPL passwords) into circuit manifests or unredacted logs. `smart_device_call` transmits `Bearer` headers only in memory over the HTTP request and invokes `redact_sensitive_text(...)` before recording URLs or stderr in `ev:<sha256>` envelopes.
+
+---
+
+## 3. Supported USB Hardware IDs (`VID:PID` Fingerprinting)
+
+| `VID` | `PID` | Vendor / Bridge Chip | Target Board Family | Default Baud | Suggested CLI Tools |
+|---|---|---|---|---:|---|
+| `303A` | `1001` | Espressif USB-JTAG/Serial | ESP32-S3 / C3 / C6 (`esp32`) | `115200` | `esptool`, `mpremote`, `serial-io` |
+| `303A` | `0002` | Espressif USB-CDC | ESP32-S2 (`esp32`) | `115200` | `esptool`, `mpremote`, `serial-io` |
+| `10C4` | `EA60` | Silicon Labs CP2102/CP2104 | ESP32 DevKit / UART Bridge | `115200` | `esptool`, `mpremote`, `serial-io` |
+| `1A86` | `7523` | QinHeng CH340 | ESP32 / Arduino clones | `115200` | `esptool`, `mpremote`, `arduino-cli`, `serial-io` |
+| `1A86` | `55D4` | QinHeng CH9102 | ESP32-C3 / S3 UART | `115200` | `esptool`, `mpremote`, `serial-io` |
+| `0403` | `6001` / `6015` | FTDI FT232R / FT-X | General UART / FTDI (`uart_bridge`) | `115200` | `serial-io`, `esptool`, `arduino-cli` |
+| `2E8A` | `0005` / `0003` | Raspberry Pi RP2040 | Pico MicroPython CDC / UF2 Bootloader | `115200` | `mpremote`, `serial-io`, `uf2_copy`, `picotool` |
+| `2341` / `2A03` | `*` | Arduino / Arduino.org | Uno / Mega / MKR (`arduino`) | `9600` | `arduino-cli`, `serial-io` |
+| `239A` | `*` | Adafruit | Feather / CircuitPython (`circuitpython`) | `115200` | `mpremote`, `serial-io` |
+| `0483` | `*` | STMicroelectronics | STM32 VCP / ST-Link (`stm32`) | `115200` | `serial-io`, `stlink` |
+| `16C0` | `*` | PJRC | Teensy USB Serial (`teensy`) | `115200` | `arduino-cli`, `serial-io` |
+| `1915` | `*` | Nordic Semiconductor | nRF52 / nRF53 CDC (`nordic_ble`) | `115200` | `serial-io` |
+| `0D28` | `*` | ARM Mbed | CMSIS-DAP / BBC micro:bit | `115200` | `mpremote`, `serial-io` |
+| `0925` | `3881` | Saleae / Cypress | FX2LP Logic Analyzer | — | `sigrok-cli`, `pulseview` |
+
+On Windows, `usb-scan` merges pure-stdlib `winreg` (`HKLM\HARDWARE\DEVICEMAP\SERIALCOMM` + `SYSTEM\CurrentControlSet\Enum\USB`) with `pyserial.tools.list_ports` and `Get-PnpDevice` so non-COM USB interfaces (such as RP2040 UF2 bootloaders, ST-Link, or FX2 logic analyzers) are detected too.
+
+---
+
+## 4. Wi-Fi / LAN Service Discovery & IoT Protocols
+
+### Multicast & TCP Discovery (`wifi-scan`)
+1. Sends DNS-SD PTR queries on UDP `224.0.0.251:5353` for:
+   - `_services._dns-sd._udp.local`, `_esphome._tcp.local`, `_http._tcp.local`, `_ssh._tcp.local`, `_mqtt._tcp.local`, `_matter._tcp.local`, `_arduino._tcp.local`, `_hap._tcp.local`
+2. Sends SSDP `M-SEARCH` (`ST: ssdp:all`) on UDP `239.255.255.250:1900`.
+3. Collects local private ARP neighbors (`arp -a`, skipped with `--no-arp`) plus any explicit `--probe-host` targets and checks TCP connectivity on:
+   - `22` (`ssh` — Raspberry Pi / Linux SBC)
+   - `80` / `443` (`http` / `https` — WLED / Shelly / Tasmota / router web UI)
+   - `1883` (`mqtt` — Mosquitto / IoT broker)
+   - `6053` (`esphome` — ESPHome Native API)
+   - `7125` (`moonraker` — Klipper 3D Printer API)
+   - `8123` (`home_assistant` — Home Assistant Core)
+   - `8266` (`webrepl` — MicroPython WebREPL)
+
+### Smart-Device Adapter Auto-Detection (`smart-device`)
+When `--adapter auto` is selected without an explicit `--endpoint`, probes run in sequence until an HTTP `2xx`/`3xx` JSON reply succeeds:
+1. `wled` -> `/json/info`
+2. `shelly` -> `/rpc/Shelly.GetDeviceInfo`
+3. `tasmota` -> `/cm?cmnd=Status%200`
+4. `home_assistant` -> `/api/` *(pass `--token` if auth is enabled)*
+5. `moonraker` -> `/server/info`
+6. `generic` -> `/`
+
+### Raspberry Pi SSH Presets (`rpi-exec`)
+Targets validate cleanly against shell metacharacters (`;`, `&`, `|`, `` ` ``, `$`, newlines) and execute via `ssh -o BatchMode=yes -o ConnectTimeout=5`:
+- `sysinfo`: Kernel version, `/proc/device-tree/model`, uptime, LAN IPs (`hostname -I`)
+- `vcgencmd`: SoC temperature & `get_throttled` under-voltage/thermal bitmask
+- `usb`: `lsusb` + `/dev/ttyUSB*` / `/dev/ttyACM*` devices attached to the Pi
+- `i2c`: `i2cdetect` scan across available `/dev/i2c-*` buses
+- `gpio`: `pinctrl` / `raspi-gpio get` / `gpioinfo` pin states
+- `services`: Running systemd units (`mosquitto`, `homeassistant`, `klipper`, etc.)

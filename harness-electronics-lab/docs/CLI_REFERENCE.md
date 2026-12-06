@@ -1,6 +1,6 @@
 # CLI Reference: `harness-electronics-lab`
 
-Links: [README](../README.md) | [Architecture](ARCHITECTURE.md) | [Worked Use Cases](USE_CASES.md) | [Operations Runbook](RUNBOOK.md)
+Links: [README](../README.md) | [Workbench UI Guide](WORKBENCH_UI.md) | [USB & Wi-Fi Devices Guide](USB_AND_WIFI_DEVICES.md) | [Architecture](ARCHITECTURE.md) | [Worked Use Cases](USE_CASES.md) | [Operations Runbook](RUNBOOK.md)
 
 Entrypoint: `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py`
 
@@ -35,3 +35,38 @@ Entrypoint: `python .agents/skills/electronics-bench-architect/scripts/elec_cli.
 | `webrepl` | `HOST` (`--port 8266`, `--password STR`, `--cmd STR`, `--confirm`) | Pure-stdlib RFC-6455 WebSocket MicroPython WebREPL client. |
 | `rpi-exec` | `TARGET` (`--preset sysinfo\|vcgencmd\|usb\|i2c\|gpio\|services`, `--cmd STR`, `--confirm`) | Queries read-only Raspberry Pi SSH telemetry presets or confirmed shell commands. |
 | `dashboard` | `--host 127.0.0.1`, `--port 8766`, `--open` | Launches interactive 6-tab dark-mode Electronics & Device Control browser UI. |
+
+---
+
+## Parameter Schemas (`calc --params` & `em-physics --params`)
+
+### Calculators (`elec_cli.py calc <KIND> --params '<JSON>'`)
+
+| Calculator (`KIND`) | Required Keys | Optional Keys (with defaults) | Key Outputs |
+|---|---|---|---|
+| `led_resistor` | `v_supply` | `v_forward` (`2.0`), `i_ma` (`10.0`) | `r_exact_ohm`, `r_e24_ohm`, `actual_ma`, `power_w`, `min_pkg_wattage` |
+| `voltage_divider` | `v_in`, `r1_ohm`, `r2_ohm` | `r_load_ohm` (`None`) | `v_out_unloaded`, `v_out_loaded`, `divider_current_ma` |
+| `rc_filter` | `r_ohm`, `c_farads` | — | `fc_hz`, `tau_seconds`, `tau_ms` |
+| `trace_width` | `current_a` | `temp_rise_c` (`10.0`), `copper_oz` (`1.0`) | `width_mm`, `width_mil`, `area_mil2` |
+| `timer_555` | `r1_ohm`, `r2_ohm`, `c_farads` | — | `freq_hz`, `duty_cycle_pct`, `period_s` |
+| `battery_life` | `capacity_mah`, `avg_load_ma` | `efficiency` (`0.85`) | `hours`, `days` |
+
+### EM & Motor Models (`elec_cli.py em-physics <MODEL> --params '<JSON>'`)
+
+| Model | Required / Supported Parameters | Key Outputs |
+|---|---|---|
+| `faraday_induction` | `turns`, `b_tesla`, `area_m2`, `dt_s`, `r_load_ohm` (`10.0`) | `flux_wb`, `induced_emf_v`, `induced_current_a`, `power_w` |
+| `transformer` | `n_primary`, `n_secondary`, `v_primary`, `z_load_ohm` (`100.0`), `efficiency` (`0.96`) | `turns_ratio`, `v_secondary_v`, `i_secondary_a`, `i_primary_a`, `z_reflected_ohm` |
+| `induction_motor` | `freq_hz` (`60.0`), `poles` (`4`, even), `slip` (`0.04`) | `sync_rpm`, `rotor_rpm`, `slip_pct`, `rotor_freq_hz` |
+
+---
+
+## Bundled Test & Pipeline Fixtures (`fixtures/`)
+
+| Fixture File | Purpose |
+|---|---|
+| [`elec_manifest.json`](../fixtures/elec_manifest.json) | End-to-end manifest tying circuit MNA, ERC, Circflow, EM physics, multi-view & DFM together |
+| [`rc_lowpass_circuit.json`](../fixtures/rc_lowpass_circuit.json) | 5 V step / 1 V AC source driving `1 kOhm` + `100 nF` RC lowpass (`fc = 1591.55 Hz`) |
+| [`led_mcu_erc_sample.json`](../fixtures/led_mcu_erc_sample.json) | Intentional ERC trap: 5 V MCU vs 3.3 V peripheral mismatch + LED missing series resistor |
+| [`multiview_sync_sample.json`](../fixtures/multiview_sync_sample.json) | Synchronized `ESP32_Sensor_Carrier` breadboard, schematic, and PCB pin-net map |
+| [`bom_dfm_sample.json`](../fixtures/bom_dfm_sample.json) | `52 x 38 mm` 2-layer ESP32-S3 carrier spec + BOM cost/stock risk & 3D enclosure inputs |

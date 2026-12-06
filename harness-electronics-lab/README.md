@@ -8,6 +8,8 @@ Provide a pure-stdlib local workbench and curated resource router inspired by *"
 
 - **Use Case 1 (Circflow Toolbox & Gate/Logic Safety):** Decode `472` / `01C` EIA-96 SMD markings and color bands, verify `3.3V` vs `5V` logic margins (`I2C`/`SPI`), catch linear-region MOSFET thermal hazards (`IRF540N` driven at `3.3V` -> recommend `AO3400A`/`SI2302`), size LED E24 resistors, and compute IPC-2221 trace widths.
 - **Use Case 2 (Circuit Simulation, Physics & PCB-to-Enclosure Handoff):** Run passive schematic ERC (`missing GND`, `floating pin`, `LED without resistor`), solve DC operating points, AC Bode `-3dB` rolloffs, and Transient oscilloscope curves, simulate Faraday induction / transformers / induction motors, audit breadboard/schematic/PCB net parity, and verify JLCPCB DFM + parametric 3D enclosure dimensions.
+- **Use Case 3 (Connected USB & Wi-Fi Devices):** Enumerate USB-Serial boards (`ESP32`, `RP2040 Pico`, `Arduino`, `FTDI`), stream/send UART data (`pyserial`), inspect Espressif ROM/MicroPython (`esptool`, `mpremote`), scan Wi-Fi LAN (`mDNS`, `SSDP`, `ARP`, IoT TCP), inspect/control smart home devices (`Home Assistant`, `WLED`, `Shelly`, `Tasmota`, `MQTT`, `WebREPL`), and query Raspberry Pi SSH telemetry.
+- **Use Case 4 (Browser Workbench UI):** Launch the 6-tab localhost Workbench UI on `http://127.0.0.1:8766/` (`elec_cli.py dashboard --open`) with interactive SVG oscilloscope/Bode waveforms, Circflow sliders, and live USB/Wi-Fi device panels.
 
 ## Out of Scope
 
@@ -27,7 +29,18 @@ python .agents/skills/electronics-bench-architect/scripts/elec_cli.py wifi-scan
 python .agents/skills/electronics-bench-architect/scripts/elec_cli.py dashboard --open
 ```
 
-Deep references: [CONTEXT.md](CONTEXT.md), [Architecture](docs/ARCHITECTURE.md), [CLI Reference](docs/CLI_REFERENCE.md), [Worked Use Cases](docs/USE_CASES.md), [Provenance](docs/PROVENANCE.md), [Operations Runbook](docs/RUNBOOK.md).
+## Documentation Map
+
+| Guide | Purpose |
+|---|---|
+| [Operational Contract](CONTEXT.md) | ICM `system_map` inputs, outputs, and non-fabrication boundaries |
+| [Workbench UI & REST API](docs/WORKBENCH_UI.md) | Complete 6-tab Browser UI guide (`:8766` vs root `:8765`), safety checkboxes, and all 24 HTTP routes |
+| [USB & Wi-Fi Devices Guide](docs/USB_AND_WIFI_DEVICES.md) | `VID:PID` table, mDNS/SSDP/MQTT/REST/WebREPL/RPi SSH protocols, and `--confirm` safety gates |
+| [Architecture](docs/ARCHITECTURE.md) | 6-layer module stack (`Layer 0`–`Layer 5`), `host_runner` seam, envelope schemas, and invariants |
+| [CLI Reference](docs/CLI_REFERENCE.md) | All `29` `elec_cli.py` subcommands, JSON parameter schemas (`calc`/`em-physics`), and fixtures |
+| [Worked Use Cases](docs/USE_CASES.md) | Step-by-step CLI and UI playbooks for ESP32/MOSFETs, MNA filters, DFM, Smart Home, and Pi |
+| [Video Provenance](docs/PROVENANCE.md) | Mapping of all `11` tools from `https://youtu.be/f_xyAkqJ1gE` (`00:18`–`16:17`) |
+| [Operations Runbook](docs/RUNBOOK.md) | Startup, hardware/driver troubleshooting, budgets, and full verification gates |
 
 ## Skills
 
