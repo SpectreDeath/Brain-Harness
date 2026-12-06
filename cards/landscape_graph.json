@@ -751,7 +751,8 @@
         "bom-dfm",
         "inspect-bundle",
         "kg-export",
-        "run-pipeline"
+        "run-pipeline",
+        "dashboard"
       ],
       "domain_tags": [
         "electronics",
@@ -10440,5 +10441,5 @@
       }
     }
   ],
-  "landscape_sha256": "c3b406457c8f8c95f5ca87300406f8f257f56829642eac69c83568c9566cb700"
+  "landscape_sha256": "7e299514ae48e04bc8afeca5059d46e874ca48180af472a92be3d191f153f68d"
 }

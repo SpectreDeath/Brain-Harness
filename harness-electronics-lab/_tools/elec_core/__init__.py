@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from . import circflow_toolbox, circuit_sim, elec_bundle, envelope, io_guard, pcb_bom_bridge, pipeline
+from . import circflow_toolbox, circuit_sim, dashboard, elec_bundle, envelope, io_guard, pcb_bom_bridge, pipeline
 from .io_guard import BudgetExceededError, Budgets, TargetFailure, bounded_read_json, configure_utf8_streams, emit_json, guarded
 
 __all__ = [
@@ -13,6 +13,7 @@ __all__ = [
     "circflow_toolbox",
     "circuit_sim",
     "configure_utf8_streams",
+    "dashboard",
     "elec_bundle",
     "emit_json",
     "envelope",

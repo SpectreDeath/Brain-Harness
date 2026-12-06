@@ -42,6 +42,7 @@ def test_elec_core_ast_purity_and_acyclic_layering() -> None:
         "pcb_bom_bridge": 2,
         "elec_bundle": 3,
         "pipeline": 4,
+        "dashboard": 5,
     }
     for py in sorted(ELEC_DIR.glob("*.py")):
         src = py.read_text(encoding="utf-8")

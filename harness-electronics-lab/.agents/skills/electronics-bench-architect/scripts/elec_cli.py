@@ -35,6 +35,7 @@ from elec_core.circuit_sim import (
     solve_ac_bode,
     solve_dc_mna,
 )
+from elec_core.dashboard import serve_dashboard
 from elec_core.elec_bundle import export_knowledge_graph_triples, inspect_elec_bundle
 from elec_core.envelope import deliver_budgeted_result
 from elec_core.io_guard import Budgets, bounded_read_json, configure_utf8_streams, emit_json, guarded
@@ -252,6 +253,16 @@ def cmd_run_pipeline(manifest_json: Path, html_out: Path | None, detail: str, ou
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     emit_json(delivered, None)
+
+
+@cli.command("dashboard")
+@click.option("--host", default="127.0.0.1", show_default=True, help="Loopback bind address.")
+@click.option("--port", type=int, default=8766, show_default=True, help="Local TCP port.")
+@click.option("--open", "open_browser", is_flag=True, default=False, help="Open UI automatically in default browser.")
+@guarded
+def cmd_dashboard(host: str, port: int, open_browser: bool) -> None:
+    """Launch interactive localhost Electronics Workbench & Circflow browser UI."""
+    serve_dashboard(_HARNESS_ROOT, host=host, port=port, open_browser=open_browser)
 
 
 if __name__ == "__main__":

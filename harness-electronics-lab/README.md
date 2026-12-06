@@ -22,6 +22,7 @@ python _tools/audit_docs.py
 python -m pytest -vv tests
 python .agents/skills/electronics-bench-architect/scripts/elec_cli.py run-pipeline fixtures/elec_manifest.json --detail summary
 python .agents/skills/electronics-bench-architect/scripts/elec_cli.py resources --free-only --no-signup-only
+python .agents/skills/electronics-bench-architect/scripts/elec_cli.py dashboard --open
 ```
 
 Deep references: [CONTEXT.md](CONTEXT.md), [Architecture](docs/ARCHITECTURE.md), [CLI Reference](docs/CLI_REFERENCE.md), [Worked Use Cases](docs/USE_CASES.md), [Provenance](docs/PROVENANCE.md), [Operations Runbook](docs/RUNBOOK.md).

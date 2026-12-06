@@ -72,6 +72,7 @@ Entrypoint: `python .agents/skills/electronics-bench-architect/scripts/elec_cli.
 | `inspect-bundle` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py inspect-bundle` | Verify elecb:<sha256> bundle and nested ev:<sha256> envelope checksums. |
 | `kg-export` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py kg-export` | Export elec_core.kg_triples/1 from a bundle or envelope. |
 | `run-pipeline` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py run-pipeline` | Run end-to-end passive electronics pipeline -> bundle/2 & kg_triples/1. |
+| `dashboard` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py dashboard` | Launch interactive localhost Electronics Workbench & Circflow browser UI. |
 
 ## Snap-Together Protocol
 

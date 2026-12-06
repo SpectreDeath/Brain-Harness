@@ -23,3 +23,4 @@ Entrypoint: `python .agents/skills/electronics-bench-architect/scripts/elec_cli.
 | `inspect-bundle` | `BUNDLE_JSON` (`--kind STR`) | Cryptographically verifies `elecb:<sha256>` and nested `ev:<sha256>` digests. |
 | `kg-export` | `BUNDLE_OR_ENV_JSON` | Projects `elec_core.kg_triples/1` for `harness-knowledge-graph` and `harness-ontology-spider`. |
 | `run-pipeline` | `MANIFEST_JSON` (`--html PATH`, `--detail summary\|complete`) | Executes end-to-end passive pipeline emitting `bundle/2`, `kg_triples/1`, and optional SVG HTML brief. |
+| `dashboard` | `--host 127.0.0.1`, `--port 8766`, `--open` | Launches interactive dark-mode Electronics Workbench & Circflow browser UI. |
