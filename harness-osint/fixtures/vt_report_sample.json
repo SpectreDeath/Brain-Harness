@@ -1,0 +1,38 @@
+{
+  "data": {
+    "id": "a1b2c3d4e5f60718293a4b5c6d7e8f901234567890abcdef1234567890abcdef",
+    "type": "file",
+    "attributes": {
+      "sha256": "a1b2c3d4e5f60718293a4b5c6d7e8f901234567890abcdef1234567890abcdef",
+      "meaningful_name": "dropper_sample.bin",
+      "last_analysis_date": 1733480000,
+      "reputation": -15,
+      "tags": ["peexe", "signed"],
+      "last_analysis_stats": {
+        "malicious": 2,
+        "suspicious": 1,
+        "undetected": 65,
+        "harmless": 0,
+        "timeout": 0
+      },
+      "last_analysis_results": {
+        "EngineAlpha": {
+          "category": "malicious",
+          "result": "Trojan.GenericKD.123456"
+        },
+        "EngineBeta": {
+          "category": "malicious",
+          "result": "Win32.Malware.Heuristic"
+        },
+        "EngineGamma": {
+          "category": "suspicious",
+          "result": "PUA.SuspiciousPacker"
+        },
+        "EngineDelta": {
+          "category": "undetected",
+          "result": null
+        }
+      }
+    }
+  }
+}

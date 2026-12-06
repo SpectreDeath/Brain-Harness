@@ -22,6 +22,7 @@ from . import (
     public_power,
     public_records,
     tabular_scout,
+    threat_intel,
     transcript_intel,
     triage,
 )
@@ -51,6 +52,7 @@ __all__ = [
     "public_power",
     "public_records",
     "tabular_scout",
+    "threat_intel",
     "transcript_intel",
     "triage",
 ]

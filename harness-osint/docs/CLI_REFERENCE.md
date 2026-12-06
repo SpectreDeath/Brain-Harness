@@ -24,6 +24,8 @@ All OSINT CLI tools live under `.agents/skills/agent-reach-browser-bridge/script
 | `case-add-evidence` / `case-note` / `case-status` | `CASE_ID` (`--file`, `--note`, `STATUS`) | Attaches hashed captures, records secret-redacted notes, and validates lifecycle state transitions. |
 | `cloud-link` / `cloud-ingest` / `cloud-sync-plan` | `CASE_ID` / `URI` / `INVENTORY_JSON` | Binds Google Drive, Dropbox, OneDrive, S3, or GCS targets to cases, ingests cloud folder inventories, and prepares upload/sync plans. |
 | `cloud-pull-gdrive` | `FOLDER_ID_OR_URL` (`--max`, `--case-id`, `-o`) | Invokes installed `gdrive readonly ls` plugin CLI (when authenticated) and wraps folder items into `osint_core.envelope/1`. |
+| `vt-ingest` | `REPORT_JSON` (`--indicator`, `--indicator-type`, `--case-id`, `--cases-dir`, `--attach`, `--source-mode`) | Normalizes VirusTotal v3 or VTAI MCP reports into epistemic `osint_core.envelope/1` (`safety_proven: false`) and optionally attaches to a managed case. |
+| `ioc-enrich` | `--target PATH` / `--indicator STR` / `--case-id STR` (`--allow-full-url`, `--cases-dir`, `-o`) | Deduplicates hashes/domains/global IPs/URLs and plans quota-aware VirusTotal MCP lookups (downgrading secret-bearing URLs to domains by default). |
 
 ## 2. Infrastructure Reconnaissance (`osint_infra.py`)
 

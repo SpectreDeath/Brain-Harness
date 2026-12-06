@@ -49,6 +49,12 @@ from osint_core.cloud_storage import (
 from osint_core.entity_pivots import correlate_entity_pivots
 from osint_core.io_guard import Budgets, TargetFailure, bounded_read_bytes, configure_utf8_streams, emit_json, guarded
 from osint_core.osint_pipeline import run_osint_case_pipeline
+from osint_core.threat_intel import (
+    attach_virustotal_to_case,
+    build_enrichment_plan,
+    classify_indicator,
+    ingest_virustotal_report,
+)
 from osint_core.triage import triage_target
 
 
@@ -439,6 +445,97 @@ def cmd_cloud_pull_gdrive(folder_id_or_url: str, max_items: int, case_id: str | 
         budgets=Budgets(),
     )
     emit_json(env, output)
+
+
+@cli.command("vt-ingest")
+@click.argument("report_json", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--indicator", default=None, help="Optional indicator override when report payload omits it.")
+@click.option("--indicator-type", default=None, help="Optional indicator type override (file, domain, ip, url).")
+@click.option("--case-id", default=None, help="Case ID to associate with (required when --attach is set).")
+@click.option("--cases-dir", type=click.Path(file_okay=False, path_type=Path), default=None)
+@click.option("--attach", is_flag=True, default=False, help="Save sealed envelope under case evidence/ and log custody.")
+@click.option("--source-mode", type=click.Choice(["offline_capture", "live", "cached"]), default="offline_capture", show_default=True)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_vt_ingest(
+    report_json: Path,
+    indicator: str | None,
+    indicator_type: str | None,
+    case_id: str | None,
+    cases_dir: Path | None,
+    attach: bool,
+    source_mode: str,
+    output: Path | None,
+) -> None:
+    """Ingest a VirusTotal v3 API or VTAI MCP JSON report into osint_core.envelope/1."""
+    b = Budgets()
+    if attach:
+        if not case_id:
+            raise TargetFailure("selection", "--attach requires --case-id", operation="vt_ingest")
+        result = attach_virustotal_to_case(
+            _default_cases_dir(cases_dir),
+            case_id,
+            report_json,
+            indicator=indicator,
+            indicator_type=indicator_type,
+            source_mode=source_mode,
+            budgets=b,
+        )
+        emit_json(result, output)
+        return
+    env = ingest_virustotal_report(
+        report_json,
+        indicator=indicator,
+        indicator_type=indicator_type,
+        case_id=case_id,
+        source_mode=source_mode,
+        budgets=b,
+    )
+    emit_json(env, output)
+
+
+@cli.command("ioc-enrich")
+@click.option("--target", type=click.Path(exists=True, dir_okay=False, path_type=Path), default=None, help="Local envelope/bundle/report JSON.")
+@click.option("--indicator", "indicators", multiple=True, help="Explicit hash, domain, global IP, or URL to include (repeatable).")
+@click.option("--case-id", default=None, help="Include artifacts from a managed case under --cases-dir.")
+@click.option("--cases-dir", type=click.Path(file_okay=False, path_type=Path), default=None)
+@click.option("--allow-full-url", is_flag=True, default=False, help="Keep full URLs with query/fragment instead of domain-only downgrades.")
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_ioc_enrich(
+    target: Path | None,
+    indicators: tuple[str, ...],
+    case_id: str | None,
+    cases_dir: Path | None,
+    allow_full_url: bool,
+    output: Path | None,
+) -> None:
+    """Plan deduplicated, policy-compliant VirusTotal MCP lookups from artifacts, cases, or indicators."""
+    b = Budgets()
+    prefer_dom = not allow_full_url
+    if target is None and not indicators and not case_id:
+        raise TargetFailure("selection", "Provide --target, --case-id, or at least one --indicator", operation="ioc_enrich")
+
+    if target is not None and not indicators and not case_id:
+        emit_json(build_enrichment_plan(target, prefer_domain_over_url=prefer_dom, case_id=case_id, budgets=b), output)
+        return
+    if indicators and target is None and not case_id:
+        emit_json(build_enrichment_plan(list(indicators), prefer_domain_over_url=prefer_dom, case_id=case_id, budgets=b), output)
+        return
+
+    combined: dict[str, object] = {}
+    if target is not None:
+        combined["target"] = json.loads(bounded_read_bytes(target, b.max_bytes, operation="ioc_enrich_target").decode("utf-8"))
+    if case_id:
+        combined["case"] = get_case(_default_cases_dir(cases_dir), case_id, budgets=b)
+    if indicators:
+        grouped: dict[str, list[str]] = {"sha256": [], "domains": [], "ips": [], "urls": []}
+        key_map = {"file": "sha256", "domain": "domains", "ip": "ips", "url": "urls"}
+        for raw_ind in indicators:
+            info = classify_indicator(raw_ind)
+            grouped[key_map[info["indicator_type"]]].append(info["indicator"])
+        combined["explicit"] = grouped
+    emit_json(build_enrichment_plan(combined, prefer_domain_over_url=prefer_dom, case_id=case_id, budgets=b), output)
 
 
 if __name__ == "__main__":

@@ -421,7 +421,10 @@
         "cloud-storage",
         "gdrive",
         "dropbox",
-        "s3"
+        "s3",
+        "virustotal",
+        "threat-intel",
+        "ioc"
       ],
       "consumes": [
         "json/any"
@@ -900,5 +903,5 @@
       "port": "kg_triples/1"
     }
   ],
-  "catalog_sha256": "4230b6f2e455a9050e514b5f03c8b09fa0ec080b24e3a1e70dbc829267a1cbe1"
+  "catalog_sha256": "250d51d27f27859b91f5580c6b5c2bc6f47c5856a197f0d785b166aa28f55824"
 }

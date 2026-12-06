@@ -109,7 +109,7 @@
     "default_manifest": "fixtures/case_manifest.json",
     "consumes": ["json/any"],
     "produces": ["pipeline_report/1", "bundle/2", "kg_triples/1", "geojson/1"],
-    "domain_tags": ["osint", "recon", "dns", "rdap", "exif", "ach", "isnad", "geojson", "investigation", "case-management", "cloud-storage", "gdrive", "dropbox", "s3"]
+    "domain_tags": ["osint", "recon", "dns", "rdap", "exif", "ach", "isnad", "geojson", "investigation", "case-management", "cloud-storage", "gdrive", "dropbox", "s3", "virustotal", "threat-intel", "ioc"]
   },
   "harness-repo-distiller": {
     "cli": ".agents/skills/repo-triad-forge/scripts/distill_cli.py",

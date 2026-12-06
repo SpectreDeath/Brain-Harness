@@ -81,6 +81,7 @@ def test_osint_core_ast_purity_and_acyclic_layering() -> None:
         "case_bundle": 3,
         "case_manager": 3,
         "cloud_storage": 4,
+        "threat_intel": 4,
         "triage": 4,
         "osint_pipeline": 5,
     }
@@ -395,3 +396,112 @@ def test_case_management_and_cloud_storage_links(tmp_path: Path, monkeypatch: py
     pulled = runner.invoke(cli_tr.cli, ["cloud-pull-gdrive", "1AbCDefGhIJkLmNoPq"])
     assert pulled.exit_code == 0
     assert json.loads(pulled.output)["facets"]["cloud_inventory"]["data"]["item_count"] == 2
+
+
+def test_virustotal_threat_intel_ingestion_enrichment_and_case_attach(tmp_path: Path) -> None:
+    from osint_core import case_manager, threat_intel
+
+    # 1. Indicator classification & normalization
+    sha_sample = "a" * 64
+    md5_sample = "b" * 32
+    assert threat_intel.classify_indicator(sha_sample)["vt_mcp_tool"] == "get_file_report"
+    assert threat_intel.classify_indicator(md5_sample)["hash_algorithm"] == "md5"
+    assert threat_intel.classify_indicator("Example.ORG.")["indicator"] == "example.org"
+    assert threat_intel.classify_indicator("93.184.216.34")["vt_mcp_tool"] == "get_ip_report"
+
+    url_info = threat_intel.classify_indicator("https://portal.example.org/login?access_token=secret_url_tok_999")
+    assert url_info["vt_mcp_tool"] == "get_url_report"
+    assert "disclosure_warning" in url_info
+    assert "secret_url_tok_999" not in url_info["redacted_display"]
+
+    for bad in ("93.184.216.0/24", "[2001:db8::1]", "not a valid indicator", ""):
+        with pytest.raises(TargetFailure):
+            threat_intel.classify_indicator(bad)
+
+    # 2. VirusTotal v3 API fixture ingestion
+    v3_env = threat_intel.ingest_virustotal_report(HARNESS_ROOT / "fixtures" / "vt_report_sample.json")
+    v3_facet = v3_env["facets"]["virustotal_report"]
+    v3_data = v3_facet["data"]
+    assert v3_data["source_format"] == "vt_v3_api"
+    assert v3_data["verdict"]["classification"] == "malicious_detected"
+    assert v3_data["verdict"]["safety_proven"] is False
+    assert v3_data["analysis_date_utc"] is not None
+    assert v3_data["retrieved_at_utc"] is None
+    assert "Trojan.GenericKD.123456" in v3_data["detection_labels"]
+    assert "EngineAlpha" not in json.dumps(v3_data["detection_labels"])
+
+    # 3. VTAI MCP 0-detection domain report (zero detections never prove safety; redacts secrets)
+    vtai_domain_env = threat_intel.ingest_virustotal_report({
+        "domain": "clean-looking.example.org",
+        "type": "domain",
+        "status": "found",
+        "retrieved_at": "2026-12-06T12:00:00Z",
+        "analysis_date": "2026-12-01T00:00:00Z",
+        "stats": {"malicious": 0, "suspicious": 0, "undetected": 70, "harmless": 0},
+        "ai_insights": "Observed URI query access_token=leaked_vt_secret_777 in historical crawl",
+    })
+    vtai_facet = vtai_domain_env["facets"]["virustotal_report"]
+    vtai_data = vtai_facet["data"]
+    assert vtai_data["verdict"]["classification"] == "no_detections_unproven"
+    assert vtai_facet["coverage"]["absence_claimable"] is False
+    assert any("every URL hosted on that domain" in lim for lim in vtai_data["limitations"])
+    assert "leaked_vt_secret_777" not in json.dumps(vtai_domain_env)
+
+    # 4. NotFoundError / unknown report keeps 3-valued state="unknown"
+    nf_env = threat_intel.ingest_virustotal_report(
+        {"error": {"code": "NotFoundError", "message": "not found"}},
+        indicator="93.184.216.34",
+        indicator_type="ip",
+    )
+    nf_facet = nf_env["facets"]["virustotal_report"]
+    assert nf_facet["state"] == "unknown"
+    assert nf_facet["data"]["verdict"]["classification"] == "unknown_not_found"
+
+    # 5. Case custody attachment + integrity verification
+    cases_dir = tmp_path / "cases"
+    case_manager.create_case(cases_dir, case_id="OSINT-VT-1", title="VT Evidence Custody Test")
+    attached = threat_intel.attach_virustotal_to_case(
+        cases_dir,
+        "OSINT-VT-1",
+        HARNESS_ROOT / "fixtures" / "vt_report_sample.json",
+    )
+    assert attached["schema"] == threat_intel.VT_CASE_ATTACHMENT_SCHEMA
+    verified_case = case_manager.get_case(cases_dir, "OSINT-VT-1")
+    assert len(verified_case["facets"]["case_record"]["data"]["evidence"]) == 1
+
+    # 6. Deduplicated enrichment plan (downgrades query URLs, skips RFC1918 IP)
+    plan_env = threat_intel.build_enrichment_plan({
+        "sha256": sha_sample,
+        "domains": ["Sub.Example.ORG", "sub.example.org."],
+        "ips": ["10.0.0.5", "93.184.216.34", "93.184.216.34"],
+        "urls": ["https://secret.example.org/cb?access_token=abc123456"],
+    })
+    plan_data = plan_env["facets"]["enrichment_plan"]["data"]
+    assert plan_data["estimated_quota_queries"] == 4
+    assert plan_data["downgraded_url_count"] == 1
+    assert plan_data["skipped_non_public_ips"] == ["10.0.0.5"]
+    assert {q["vt_mcp_tool"] for q in plan_data["queries"]} == {"get_file_report", "get_domain_report", "get_ip_report"}
+
+    # 7. CLI round-trip for vt-ingest and ioc-enrich
+    runner = CliRunner()
+    cli_tr = _load_cli("osint_triage.py", "osint_triage_cli_vt_t")
+    standalone = runner.invoke(cli_tr.cli, ["vt-ingest", str(HARNESS_ROOT / "fixtures" / "vt_report_sample.json")])
+    assert standalone.exit_code == 0
+    assert json.loads(standalone.output)["facets"]["virustotal_report"]["data"]["verdict"]["classification"] == "malicious_detected"
+
+    missing_case = runner.invoke(cli_tr.cli, ["vt-ingest", str(HARNESS_ROOT / "fixtures" / "vt_report_sample.json"), "--attach"])
+    assert missing_case.exit_code == 1
+
+    assert runner.invoke(cli_tr.cli, ["case-create", "OSINT-VT-CLI", "--title", "VT CLI Attach Case", "--cases-dir", str(cases_dir)]).exit_code == 0
+    cli_attach = runner.invoke(
+        cli_tr.cli,
+        ["vt-ingest", str(HARNESS_ROOT / "fixtures" / "vt_report_sample.json"), "--attach", "--case-id", "OSINT-VT-CLI", "--cases-dir", str(cases_dir)],
+    )
+    assert cli_attach.exit_code == 0
+
+    enrich_cli = runner.invoke(
+        cli_tr.cli,
+        ["ioc-enrich", "--target", str(HARNESS_ROOT / "fixtures" / "vt_report_sample.json"), "--indicator", "example.org", "--case-id", "OSINT-VT-1", "--cases-dir", str(cases_dir)],
+    )
+    assert enrich_cli.exit_code == 0
+    assert json.loads(enrich_cli.output)["facets"]["enrichment_plan"]["data"]["estimated_quota_queries"] >= 2

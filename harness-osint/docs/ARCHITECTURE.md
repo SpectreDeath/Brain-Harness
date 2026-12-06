@@ -28,8 +28,9 @@ Links: [README](../README.md) | [CLI Reference](CLI_REFERENCE.md) | [Worked Use 
      - `osint_bridges.py` (`ReachEnvelope` v1 & `discovery-index-scout` adapters, `diff_osint_snapshots`)
      - `case_bundle.py` (`evidence_format: 2` bundles, `view` paging, `render_case_record_markdown`, KG/GeoJSON/Isnad exports)
      - `case_manager.py` (persistent hash-chained `cases/` case lifecycle ledger: create, list, evidence attachment, redacted notes & status state machine)
-   - **Layer 4–5 (Cloud Storage Connectors, Triage & Pipeline Orchestration):**
+   - **Layer 4–5 (Cloud Storage, Threat Intelligence, Triage & Pipeline Orchestration):**
      - `cloud_storage.py` (provider-agnostic Google Drive / Dropbox / OneDrive / S3 / GCS URI binding, inventory ingestion with public-exposure checks, and sync plan generation)
+     - `threat_intel.py` (VirusTotal v3 & VTAI MCP report normalization, non-invention / zero-detection epistemic framing, redacted URL disclosure warnings, case attachment & IOC enrichment planning)
      - `triage.py` (auto-routing + escaped dark-mode HTML/Mermaid brief)
      - `osint_pipeline.py` (end-to-end `run_osint_case_pipeline` chaining triage -> pivots -> entity resolution -> independence -> ACH -> temporal diff -> bundle & exports)
 
