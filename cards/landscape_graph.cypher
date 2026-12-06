@@ -79,6 +79,7 @@ MERGE (c:Capability {id: "data_contract_validation"}) MERGE (p:Capability {id: "
 MERGE (c:Capability {id: "dataclass_rule12_audit"}) MERGE (p:Capability {id: "kernel_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "deep_module_seams"}) MERGE (p:Capability {id: "architecture_analysis"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "dependency_dag_mapping"}) MERGE (p:Capability {id: "architecture_analysis"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
+MERGE (c:Capability {id: "device_snapshot_extraction"}) MERGE (p:Capability {id: "electronics_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "diagram_topology_check"}) MERGE (p:Capability {id: "documentation_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "diataxis_lint"}) MERGE (p:Capability {id: "documentation_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "doc_link_audit"}) MERGE (p:Capability {id: "documentation_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);

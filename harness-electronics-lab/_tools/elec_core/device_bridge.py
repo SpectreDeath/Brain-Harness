@@ -7,6 +7,7 @@ import glob
 import hashlib
 import html
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -20,7 +21,7 @@ import urllib.parse
 import urllib.request
 
 from .envelope import CoverageDeclaration, make_envelope, make_facet, make_signature
-from .io_guard import TargetFailure, redact_sensitive_text
+from .io_guard import TargetFailure, canonical_json, redact_sensitive_text, sha256_hex, utc_now_iso
 
 try:
     import winreg
@@ -1129,6 +1130,12 @@ def _classify_wifi_role_and_actions(dev: dict[str, Any]) -> tuple[str, list[dict
             "panel": "rpi",
             "params": {"target": f"pi@{target_host}", "preset": "vcgencmd"},
         })
+        actions.append({
+            "id": "extract_dump",
+            "label": "Dump Pi System State",
+            "panel": "extract",
+            "params": {"mode": "rpi_system_dump", "rpi_target": f"pi@{target_host}"},
+        })
     if ip and any(p in ports for p in (80, 443, 8123, 7125)) or any(k in svcs_low for k in ("http", "home_assistant", "moonraker")):
         http_port = 8123 if 8123 in ports else (7125 if 7125 in ports else (443 if 443 in ports and 80 not in ports else 80))
         scheme = "https" if http_port == 443 else "http"
@@ -1142,6 +1149,12 @@ def _classify_wifi_role_and_actions(dev: dict[str, Any]) -> tuple[str, list[dict
             "panel": "smart",
             "params": {"base_url": base_url, "adapter": adapter, "method": "GET"},
         })
+        actions.append({
+            "id": "extract_dump",
+            "label": f"Backup {adapter.upper()} Config",
+            "panel": "extract",
+            "params": {"mode": "smart_device_dump", "base_url": base_url, "adapter": adapter},
+        })
         actions.append({"id": "open_url", "label": "Open Web UI", "url": base_url})
     if ip and (1883 in ports or "mqtt" in svcs_low):
         actions.append({
@@ -1149,6 +1162,12 @@ def _classify_wifi_role_and_actions(dev: dict[str, Any]) -> tuple[str, list[dict
             "label": "Subscribe MQTT (#)",
             "panel": "mqtt",
             "params": {"host": ip, "port": 1883, "topic": "#"},
+        })
+        actions.append({
+            "id": "extract_dump",
+            "label": "Capture MQTT Snapshot",
+            "panel": "extract",
+            "params": {"mode": "mqtt_snapshot", "mqtt_host": ip, "mqtt_port": 1883},
         })
     if ip and (8266 in ports or "webrepl" in svcs_low):
         actions.append({
@@ -1203,8 +1222,10 @@ def build_device_network_map(
             nav.append({"id": "serial_io", "label": f"Serial Terminal ({port})", "panel": "usb", "params": {"port": port, "baud": baud}})
         if "esptool" in tools:
             nav.append({"id": "esptool_chip", "label": "esptool chip_id", "panel": "usb", "params": {"port": port, "action": "chip_id", "baud": baud or 115200}})
+            nav.append({"id": "extract_dump", "label": f"Dump Flash ({port})", "panel": "extract", "params": {"mode": "firmware_dump", "port": port, "baud": baud or 115200}})
         if "mpremote" in tools:
             nav.append({"id": "mpremote_ls", "label": "mpremote ls", "panel": "usb", "params": {"action": "ls", "target": port}})
+            nav.append({"id": "extract_dump", "label": f"Dump MicroPython FS ({port})", "panel": "extract", "params": {"mode": "mpremote_fs_dump", "target": port}})
         nodes.append({
             "id": nid,
             "label": f"{port} ({chip})",
@@ -1344,4 +1365,312 @@ def render_network_map_svg(map_envelope_or_data: dict[str, Any], *, width: int =
         + "".join(edge_svg)
         + "".join(node_svg)
         + "</svg>"
+    )
+
+
+_ESP_PART_TYPES = {0x00: "app", 0x01: "data"}
+_ESP_PART_SUBTYPES = {
+    (0x00, 0x00): "factory",
+    (0x00, 0x10): "ota_0",
+    (0x00, 0x11): "ota_1",
+    (0x01, 0x00): "ota",
+    (0x01, 0x01): "phy",
+    (0x01, 0x02): "nvs",
+    (0x01, 0x03): "coredump",
+    (0x01, 0x04): "nvs_keys",
+    (0x01, 0x05): "efuse",
+    (0x01, 0x06): "undefined",
+    (0x01, 0x80): "esphttpd",
+    (0x01, 0x81): "fat",
+    (0x01, 0x82): "spiffs",
+    (0x01, 0x83): "littlefs",
+}
+_ESP_FLASH_SIZES = {0: "1MB", 1: "2MB", 2: "4MB", 3: "8MB", 4: "16MB", 5: "32MB", 6: "64MB", 7: "128MB"}
+_ESP_FLASH_MODES = {0: "QIO", 1: "QOUT", 2: "DIO", 3: "DOUT"}
+
+RPI_SYSTEM_DUMP_SCRIPT = (
+    "for sec in SYSINFO VCGENCMD MEMDISK NET USB I2C GPIO SERVICES; do "
+    "echo \"<<<SECTION:$sec>>>\"; "
+    "case $sec in "
+    "SYSINFO) uname -a; cat /proc/device-tree/model 2>/dev/null || true; uptime ;; "
+    "VCGENCMD) vcgencmd measure_temp 2>/dev/null || cat /sys/class/thermal/thermal_zone0/temp 2>/dev/null || true; vcgencmd get_throttled 2>/dev/null || true ;; "
+    "MEMDISK) free -m 2>/dev/null || head -n 5 /proc/meminfo; df -h / 2>/dev/null || true ;; "
+    "NET) ip -brief addr 2>/dev/null || hostname -I ;; "
+    "USB) lsusb 2>/dev/null || true; ls -l /dev/ttyUSB* /dev/ttyACM* 2>/dev/null || true ;; "
+    "I2C) ls /dev/i2c-* 2>/dev/null || true ;; "
+    "GPIO) pinctrl 2>/dev/null | head -n 45 || raspi-gpio get 2>/dev/null | head -n 45 || true ;; "
+    "SERVICES) systemctl list-units --type=service --state=running --no-pager 2>/dev/null | head -n 25 || true ;; "
+    "esac; done"
+)
+
+
+def parse_rpi_system_dump_output(raw_stdout: str) -> dict[str, str]:
+    """Parse section-delimited Raspberry Pi SSH dump output with secret redaction."""
+    sections: dict[str, str] = {}
+    cur_key = "RAW"
+    buf: list[str] = []
+    for line in raw_stdout.splitlines():
+        m = re.match(r"^<<<SECTION:([A-Z0-9_]+)>>>$", line.strip())
+        if m:
+            if buf:
+                clean, _ = redact_sensitive_text("\n".join(buf).strip())
+                sections[cur_key] = clean
+            cur_key = m.group(1)
+            buf = []
+        else:
+            buf.append(line)
+    if buf or cur_key != "RAW":
+        clean, _ = redact_sensitive_text("\n".join(buf).strip())
+        sections[cur_key] = clean
+    return sections
+
+
+def _shannon_entropy(data: bytes) -> float:
+    if not data:
+        return 0.0
+    counts = [0] * 256
+    for b in data:
+        counts[b] += 1
+    n = float(len(data))
+    ent = 0.0
+    for c in counts:
+        if c:
+            p = c / n
+            ent -= p * math.log2(p)
+    return round(ent, 4)
+
+
+def _redact_nested_secrets(obj: Any) -> Any:
+    if isinstance(obj, dict):
+        out: dict[str, Any] = {}
+        for k, v in obj.items():
+            low = str(k).lower()
+            if any(tok in low for tok in ("password", "secret", "token", "psk", "api_key", "passphrase")) and isinstance(v, str) and v:
+                out[k] = "<REDACTED:field>"
+            else:
+                out[k] = _redact_nested_secrets(v)
+        return out
+    if isinstance(obj, list):
+        return [_redact_nested_secrets(x) for x in obj]
+    if isinstance(obj, str):
+        clean, _ = redact_sensitive_text(obj)
+        return clean
+    return obj
+
+
+def _parse_espressif_partitions(raw: bytes) -> list[dict[str, Any]]:
+    partitions: list[dict[str, Any]] = []
+    # Scan 32-byte aligned offsets or start at 0x8000 / 0x0 for 0xAA 0x50 magic
+    idx = raw.find(b"\xaa\x50")
+    while idx != -1 and idx + 32 <= len(raw):
+        entry = raw[idx : idx + 32]
+        if entry[:2] == b"\xaa\x50":
+            ptype, subtype, offset, size = struct.unpack("<BBII", entry[2:12])
+            raw_label = entry[12:28].split(b"\x00", 1)[0]
+            label = raw_label.decode("utf-8", errors="replace").strip()
+            flags = struct.unpack("<I", entry[28:32])[0]
+            if label and size > 0:
+                partitions.append({
+                    "name": label,
+                    "type": _ESP_PART_TYPES.get(ptype, f"0x{ptype:02x}"),
+                    "subtype": _ESP_PART_SUBTYPES.get((ptype, subtype), f"0x{subtype:02x}"),
+                    "offset": f"0x{offset:x}",
+                    "size": f"0x{size:x}",
+                    "size_bytes": size,
+                    "encrypted": bool(flags & 0x1),
+                })
+        idx += 32
+        if idx + 32 <= len(raw) and raw[idx : idx + 2] == b"\xeb\xeb":
+            break
+        if len(partitions) >= 32:
+            break
+    return partitions
+
+
+def inspect_firmware_image(
+    source: bytes | bytearray | str | Path,
+    *,
+    source_label: str = "firmware_dump.bin",
+    base_offset: int = 0,
+    max_strings: int = 35,
+    max_bytes: int = 16 * 1024 * 1024,
+) -> dict[str, Any]:
+    """Analyze a flash/firmware binary dump (SHA-256, ESP32 0xE9 headers, 0xAA50 partitions, entropy, blank ratio & strings)."""
+    if isinstance(source, (bytes, bytearray)):
+        raw = bytes(source)
+        label = source_label
+    else:
+        p = Path(source)
+        if not p.is_file():
+            raise TargetFailure("access", f"Firmware file not found: {p.name}", operation="inspect_firmware_image", path=p)
+        sz = p.stat().st_size
+        if sz > max_bytes:
+            raise TargetFailure("truncated", f"Firmware dump exceeds {max_bytes} bytes ({sz})", operation="inspect_firmware_image", path=p)
+        raw = p.read_bytes()
+        label = p.name
+
+    if not raw:
+        raise TargetFailure("malformed", "Firmware dump is 0 bytes", operation="inspect_firmware_image")
+    if len(raw) > max_bytes:
+        raise TargetFailure("truncated", f"Firmware buffer exceeds {max_bytes} bytes", operation="inspect_firmware_image")
+
+    sha256 = hashlib.sha256(raw).hexdigest()
+    md5 = hashlib.md5(raw, usedforsecurity=False).hexdigest()  # noqa: S324 - informational dump checksum
+    total = len(raw)
+    ff_cnt = raw.count(0xFF)
+    zero_cnt = raw.count(0x00)
+    blank_ff_ratio = round(ff_cnt / total, 4)
+    zero_ratio = round(zero_cnt / total, 4)
+    entropy = _shannon_entropy(raw)
+
+    # Probe common Espressif bootloader/app header offsets (relative to dump)
+    image_headers: list[dict[str, Any]] = []
+    for off in (0x0, 0x1000, 0x10000):
+        if off + 8 <= total and raw[off] == 0xE9:
+            seg_cnt = raw[off + 1]
+            spi_mode = _ESP_FLASH_MODES.get(raw[off + 2], f"0x{raw[off + 2]:02x}")
+            flash_byte = raw[off + 3]
+            flash_sz = _ESP_FLASH_SIZES.get((flash_byte >> 4) & 0x0F, "unknown")
+            entry_addr = struct.unpack("<I", raw[off + 4 : off + 8])[0]
+            image_headers.append({
+                "dump_offset": f"0x{off:x}",
+                "flash_offset": f"0x{base_offset + off:x}",
+                "magic": "0xE9",
+                "segments": seg_cnt,
+                "spi_mode": spi_mode,
+                "flash_size": flash_sz,
+                "entry_point": f"0x{entry_addr:08x}",
+            })
+
+    partitions = _parse_espressif_partitions(raw)
+
+    # Bounded printable ASCII strings preview with redaction
+    raw_strings = [m.group(0).decode("ascii", errors="ignore") for m in re.finditer(rb"[ -~]{5,80}", raw[: min(len(raw), 512 * 1024)])]
+    seen_str: list[str] = []
+    for s in raw_strings:
+        clean_s, _ = redact_sensitive_text(s)
+        if clean_s not in seen_str:
+            seen_str.append(clean_s)
+            if len(seen_str) >= max_strings:
+                break
+
+    verdict = (
+        "valid_espressif_dump"
+        if (image_headers or partitions)
+        else ("empty_or_erased_flash" if (blank_ff_ratio > 0.98 or zero_ratio > 0.98) else "non_blank_binary_dump")
+    )
+    data = {
+        "source": label,
+        "base_offset": f"0x{base_offset:x}",
+        "size_bytes": total,
+        "sha256": sha256,
+        "md5": md5,
+        "shannon_entropy": entropy,
+        "blank_ff_ratio": blank_ff_ratio,
+        "zero_ratio": zero_ratio,
+        "verdict": verdict,
+        "esp_image_headers": image_headers,
+        "partition_table": partitions,
+        "ascii_strings_preview": seen_str,
+    }
+    return make_envelope(
+        target_path=label,
+        detected_kind="elec_firmware_dump",
+        facets={"firmware_dump": make_facet("firmware_dump", data, coverage=CoverageDeclaration.complete("root"), item_count=len(partitions) or 1)},
+        signatures=[make_signature("device_bridge", "firmware_inspect", {"verdict": verdict, "sha256": sha256[:16]})],
+        source_mode="offline_capture",
+        sha256=sha256,
+        size_bytes=total,
+    )
+
+
+def extract_smart_device_dump(
+    base_url: str,
+    *,
+    adapter: str = "auto",
+    bearer_token: str | None = None,
+    timeout_s: float = 4.0,
+) -> dict[str, Any]:
+    """Capture read-only state & config backup across multi-endpoint smart-device REST APIs (secrets redacted)."""
+    probe = smart_device_call(base_url, adapter=adapter, bearer_token=bearer_token, confirm=False, timeout_s=timeout_s)
+    chosen = str(probe["facets"]["smart_device"]["data"]["adapter"])
+    extra_paths: dict[str, tuple[str, ...]] = {
+        "wled": ("/json/info", "/json/state", "/json/presets"),
+        "shelly": ("/rpc/Shelly.GetDeviceInfo", "/rpc/Shelly.GetConfig", "/rpc/Shelly.GetStatus"),
+        "tasmota": ("/cm?cmnd=Status%200",),
+        "home_assistant": ("/api/config", "/api/states"),
+        "moonraker": ("/server/info", "/printer/objects/list"),
+        "generic": ("/",),
+    }
+    endpoints = extra_paths.get(chosen, ("/",))
+    captured: dict[str, Any] = {}
+    for ep in endpoints:
+        try:
+            call = smart_device_call(base_url, adapter=chosen, endpoint=ep, method="GET", bearer_token=bearer_token, timeout_s=timeout_s)
+            captured[ep] = _redact_nested_secrets(call["facets"]["smart_device"]["data"].get("response"))
+        except TargetFailure as exc:
+            captured[ep] = {"error": exc.reason}
+
+    data = {
+        "base_url": base_url.strip().rstrip("/"),
+        "adapter": chosen,
+        "endpoint_count": len(captured),
+        "endpoints": captured,
+    }
+    return make_envelope(
+        target_path=base_url,
+        detected_kind="elec_smart_device_dump",
+        facets={"smart_device_dump": make_facet("smart_device_dump", data, coverage=CoverageDeclaration.complete("root"), item_count=len(captured))},
+        signatures=[make_signature("device_bridge", f"dump_{chosen}", {"endpoints": len(captured)})],
+        source_mode="analytical",
+    )
+
+
+def pack_device_snapshot(
+    sections: dict[str, Any],
+    *,
+    label: str = "elec-lab-snapshot",
+    out_dir: str | Path | None = None,
+) -> dict[str, Any]:
+    """Bundle extracted device dumps, telemetry, USB/Wi-Fi scans & network maps into a sealed snapshot manifest."""
+    redacted_sections = _redact_nested_secrets(sections)
+    created_utc = utc_now_iso()
+    core = {
+        "schema": "elec_core.device_snapshot/1",
+        "label": label,
+        "created_at_utc": created_utc,
+        "section_keys": sorted(redacted_sections.keys()),
+        "sections": redacted_sections,
+    }
+    snap_id = "snap:" + sha256_hex(canonical_json(core))
+    manifest = {**core, "snapshot_id": snap_id}
+
+    written_files: list[str] = []
+    if out_dir is not None:
+        target_dir = Path(out_dir)
+        target_dir.mkdir(parents=True, exist_ok=True)
+        m_file = target_dir / "snapshot_manifest.json"
+        m_file.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        written_files.append(str(m_file))
+        for skey, sdata in redacted_sections.items():
+            safe_key = re.sub(r"[^A-Za-z0-9_.-]+", "_", skey)
+            sec_file = target_dir / f"{safe_key}.json"
+            sec_file.write_text(json.dumps(sdata, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+            written_files.append(str(sec_file))
+
+    summary_data = {
+        "snapshot_id": snap_id,
+        "label": label,
+        "created_at_utc": created_utc,
+        "section_count": len(redacted_sections),
+        "section_keys": sorted(redacted_sections.keys()),
+        "written_files": written_files,
+        "snapshot": manifest,
+    }
+    return make_envelope(
+        target_path=str(out_dir or label),
+        detected_kind="elec_device_snapshot",
+        facets={"device_snapshot": make_facet("device_snapshot", summary_data, coverage=CoverageDeclaration.complete("root"), item_count=len(redacted_sections))},
+        signatures=[make_signature("device_bridge", "device_snapshot", {"snapshot_id": snap_id[:24]})],
+        source_mode="offline_capture",
     )

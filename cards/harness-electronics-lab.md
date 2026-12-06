@@ -5,7 +5,7 @@ domain: "electronics_engineering"
 icm_form: "system_map"
 version: "1.0.0"
 cli: ".agents/skills/electronics-bench-architect/scripts/elec_cli.py"
-capabilities: ["circuit_mna_simulation", "schematic_erc_check", "smd_eia96_decoding", "logic_level_shifter_check", "mosfet_gate_drive_check", "component_cross_reference", "em_physics_motor_sim", "pcb_dfm_bom_audit", "multiview_eda_sync", "electronics_video_resources", "usb_serial_device_bridge", "wifi_iot_mqtt_rpi_bridge"]
+capabilities: ["circuit_mna_simulation", "schematic_erc_check", "smd_eia96_decoding", "logic_level_shifter_check", "mosfet_gate_drive_check", "component_cross_reference", "em_physics_motor_sim", "pcb_dfm_bom_audit", "multiview_eda_sync", "electronics_video_resources", "usb_serial_device_bridge", "wifi_iot_mqtt_rpi_bridge", "device_snapshot_extraction"]
 requires_ports: ["json/any"]
 provides_ports: ["pipeline_report/1", "bundle/2", "kg_triples/1"]
 snap_targets: ["harness-knowledge-graph", "harness-ontology-spider"]
@@ -86,6 +86,9 @@ Entrypoint: `python .agents/skills/electronics-bench-architect/scripts/elec_cli.
 | `smart-device` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py smart-device` | Inspect or actuate WLED, Shelly, Tasmota, Home Assistant & Klipper Moonraker REST endpoints. |
 | `webrepl` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py webrepl` | Execute MicroPython WebREPL commands over Wi-Fi WebSocket (:8266). |
 | `rpi-exec` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py rpi-exec` | Query Raspberry Pi telemetry presets or run confirm-gated SSH commands. |
+| `snapshot` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py snapshot` | Capture a sealed hardware/network snapshot across USB, Wi-Fi, Topology Map, Smart Home & Raspberry Pi. |
+| `dump-firmware` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py dump-firmware` | Extract read-only ESP32/8266 flash dump via esptool or inspect an existing .bin (0xE9 headers, 0xAA50 partitions, SHA-256). |
+| `dump-system` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py dump-system` | Extract read-only Raspberry Pi system dump, MicroPython FS, Smart Home backup, or UART capture. |
 | `dashboard` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py dashboard` | Launch interactive localhost Electronics Workbench & Device Control browser UI. |
 
 ## Snap-Together Protocol

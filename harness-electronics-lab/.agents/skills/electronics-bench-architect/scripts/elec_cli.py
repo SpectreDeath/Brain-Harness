@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 import sys
+from typing import Any
 
 _HARNESS_ROOT = Path(__file__).resolve().parents[4]
 _TOOLS = _HARNESS_ROOT / "_tools"
@@ -41,20 +42,28 @@ from elec_core.dashboard import serve_dashboard
 from elec_core.device_bridge import (
     build_device_network_map,
     discover_wifi_devices,
+    extract_smart_device_dump,
+    inspect_firmware_image,
     list_agent_device_tools,
     mqtt_interact,
+    pack_device_snapshot,
     render_network_map_svg,
     smart_device_call,
     webrepl_exec,
 )
 from elec_core.elec_bundle import export_knowledge_graph_triples, inspect_elec_bundle
 from elec_core.envelope import deliver_budgeted_result
-from elec_core.io_guard import Budgets, bounded_read_json, configure_utf8_streams, emit_json, guarded
+from elec_core.io_guard import Budgets, TargetFailure, bounded_read_json, configure_utf8_streams, emit_json, guarded
 from elec_core.pcb_bom_bridge import audit_bom_and_dfm, query_video_resources, validate_multiview_sync
 from elec_core.pipeline import run_electronics_pipeline
 from host_transports import (
     build_live_dashboard_host_runner,
+    capture_device_snapshot,
     discover_lan_neighbors,
+    extract_firmware_dump,
+    extract_mpremote_fs_dump,
+    extract_rpi_system_dump,
+    extract_serial_dump,
     run_esptool_action,
     run_mpremote_action,
     run_rpi_ssh,
@@ -438,6 +447,120 @@ def cmd_webrepl(host: str, port: int, password: str, command: str, confirm: bool
 def cmd_rpi_exec(target: str, preset: str, custom_command: str, port: int, confirm: bool, output: Path | None) -> None:
     """Query Raspberry Pi telemetry presets or run confirm-gated SSH commands."""
     emit_json(run_rpi_ssh(target, preset=preset, custom_command=custom_command, port=port, confirm=confirm), output)
+
+
+@cli.command("snapshot")
+@click.option("--out-dir", type=click.Path(file_okay=False, path_type=Path), default=None, help="Directory to write snapshot_manifest.json and sections.")
+@click.option("--label", default="elec-lab-snapshot", show_default=True)
+@click.option("--demo", is_flag=True, default=False)
+@click.option("--smart-url", default="", help="Include Smart Device REST config/state backup.")
+@click.option("--smart-adapter", default="auto", show_default=True)
+@click.option("--token", "bearer_token", default=None)
+@click.option("--mqtt-host", default="", help="Include MQTT topic capture snapshot.")
+@click.option("--mqtt-port", type=int, default=1883, show_default=True)
+@click.option("--mqtt-topic", default="#", show_default=True)
+@click.option("--rpi-target", default="", help="Include Raspberry Pi SSH system dump (user@host).")
+@click.option("--probe-host", "probe_hosts", multiple=True)
+@click.option("--arp/--no-arp", default=True, show_default=True)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_snapshot(
+    out_dir: Path | None,
+    label: str,
+    demo: bool,
+    smart_url: str,
+    smart_adapter: str,
+    bearer_token: str | None,
+    mqtt_host: str,
+    mqtt_port: int,
+    mqtt_topic: str,
+    rpi_target: str,
+    probe_hosts: tuple[str, ...],
+    arp: bool,
+    output: Path | None,
+) -> None:
+    """Capture a sealed hardware/network snapshot across USB, Wi-Fi, Topology Map, Smart Home & Raspberry Pi."""
+    res = capture_device_snapshot(
+        out_dir=out_dir,
+        label=label,
+        demo=demo,
+        smart_url=smart_url,
+        smart_adapter=smart_adapter,
+        bearer_token=bearer_token,
+        mqtt_host=mqtt_host,
+        mqtt_port=mqtt_port,
+        mqtt_topic=mqtt_topic,
+        rpi_target=rpi_target,
+        probe_hosts=probe_hosts,
+        auto_arp=arp,
+    )
+    emit_json(res, output)
+
+
+@cli.command("dump-firmware")
+@click.option("--port", default="", help="Serial COM/TTY port for live ESP32/ESP8266 flash read.")
+@click.option("--offset", default="0x0", show_default=True, help="Flash read start offset (hex or int).")
+@click.option("--size", default="0x10000", show_default=True, help="Bytes to read (max 16MiB).")
+@click.option("--baud", type=int, default=115200, show_default=True)
+@click.option("--out", "out_path", type=click.Path(dir_okay=False, path_type=Path), default=None, help="Output .bin path.")
+@click.option("--inspect-file", "inspect_file", type=click.Path(exists=True, dir_okay=False, path_type=Path), default=None, help="Inspect an existing .bin dump offline.")
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_dump_firmware(port: str, offset: str, size: str, baud: int, out_path: Path | None, inspect_file: Path | None, output: Path | None) -> None:
+    """Extract read-only ESP32/8266 flash dump via esptool or inspect an existing .bin (0xE9 headers, 0xAA50 partitions, SHA-256)."""
+    if inspect_file is not None:
+        emit_json(inspect_firmware_image(inspect_file, base_offset=int(offset, 0)), output)
+        return
+    if not port.strip():
+        raise TargetFailure("selection", "Specify either --port <COM/TTY> or --inspect-file <FILE.bin>", operation="dump_firmware")
+    emit_json(extract_firmware_dump(port, out_path=out_path, offset=int(offset, 0), size=int(size, 0), baud=baud), output)
+
+
+@cli.command("dump-system")
+@click.option("--rpi-target", default="", help="Raspberry Pi / Linux SSH user@host for multi-section system dump.")
+@click.option("--mpremote-target", default="", help="MicroPython board target ('auto' or COM port) for FS extraction.")
+@click.option("--smart-url", default="", help="Smart Home / WLED / Shelly / Tasmota / HA base URL for config backup.")
+@click.option("--adapter", default="auto", show_default=True)
+@click.option("--token", "bearer_token", default=None)
+@click.option("--serial-port", default="", help="Capture bounded UART telemetry dump from COM/TTY.")
+@click.option("--baud", type=int, default=115200, show_default=True)
+@click.option("--lines", type=int, default=100, show_default=True)
+@click.option("--write-query", default="", help="Optional query string sent before reading UART (requires --confirm).")
+@click.option("--confirm", is_flag=True, default=False)
+@click.option("--out-dir", type=click.Path(file_okay=False, path_type=Path), default=None)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_dump_system(
+    rpi_target: str,
+    mpremote_target: str,
+    smart_url: str,
+    adapter: str,
+    bearer_token: str | None,
+    serial_port: str,
+    baud: int,
+    lines: int,
+    write_query: str,
+    confirm: bool,
+    out_dir: Path | None,
+    output: Path | None,
+) -> None:
+    """Extract read-only Raspberry Pi system dump, MicroPython FS, Smart Home backup, or UART capture."""
+    sections: dict[str, Any] = {}
+    if rpi_target.strip():
+        sections["rpi_system_dump"] = extract_rpi_system_dump(rpi_target.strip(), out_dir=out_dir)
+    if mpremote_target.strip():
+        sections["mpremote_fs_dump"] = extract_mpremote_fs_dump(target=mpremote_target.strip(), out_dir=out_dir)
+    if smart_url.strip():
+        sections["smart_device_dump"] = extract_smart_device_dump(smart_url.strip(), adapter=adapter, bearer_token=bearer_token)
+    if serial_port.strip():
+        serial_out = (out_dir / "serial_capture.txt") if out_dir is not None else None
+        sections["serial_dump"] = extract_serial_dump(serial_port.strip(), out_path=serial_out, baudrate=baud, read_lines=lines, write_query=write_query, confirm=confirm)
+    if not sections:
+        raise TargetFailure("selection", "Specify at least one target (--rpi-target, --mpremote-target, --smart-url, or --serial-port)", operation="dump_system")
+    if len(sections) == 1 and out_dir is None:
+        emit_json(next(iter(sections.values())), output)
+    else:
+        emit_json(pack_device_snapshot(sections, label="system-dump", out_dir=out_dir), output)
 
 
 @cli.command("dashboard")

@@ -113,4 +113,20 @@ python .agents/skills/electronics-bench-architect/scripts/elec_cli.py device-map
 python .agents/skills/electronics-bench-architect/scripts/elec_cli.py device-map --demo --svg demo_topology.svg
 ```
 
-In the Browser Workbench (`elec_cli.py dashboard --open`, **USB & Wi-Fi Devices** tab), clicking any device node in the SVG highlights its active links and exposes one-click navigation buttons to jump directly into Serial UART, `esptool`, `mpremote`, Smart Home REST, MQTT, WebREPL, Raspberry Pi SSH, or the device's web UI.
+In the Browser Workbench (`elec_cli.py dashboard --open`, **USB & Wi-Fi Devices** tab), clicking any device node in the SVG highlights its active links and exposes one-click navigation buttons to jump directly into Serial UART, `esptool`, `mpremote`, Smart Home REST, MQTT, WebREPL, Raspberry Pi SSH, Data Extraction, or the device's web UI.
+
+---
+
+## 6. Device Data Extraction: Snapshots, System & Firmware Dumps
+
+Read-only extraction captures hardware state cleanly, redacts keys/passwords, and seals outputs with SHA-256 (`snap:<sha256>` + `ev:<sha256>`):
+
+- **Unified Workbench Snapshot (`snapshot`):** Captures USB inventory, Wi-Fi scan, Network Map, plus optional Smart Home REST config, MQTT broker topic capture, and Raspberry Pi SSH dump into `snapshot_manifest.json`.
+- **ESP32 / ESP8266 Flash Firmware Dump (`dump-firmware`):**
+  - **Live extraction:** Runs read-only `esptool read_flash <offset> <size> <out.bin>` (bounded `1..16 MiB`).
+  - **Automatic image verification (`inspect_firmware_image`):** Checks Espressif `0xE9` SPI boot headers, decodes `0xAA 0x50` partition tables (`nvs`, `otadata`, `app0`, `spiffs`, `littlefs`), measures `0xFF` erase ratio & Shannon entropy (`0..8`), and computes SHA-256/MD5 + sanitized ASCII string previews.
+- **System & Config Dumps (`dump-system`):**
+  - `--rpi-target pi@raspberrypi.local`: Consolidated 8-section Pi telemetry dump (`SYSINFO`, `VCGENCMD`, `MEMDISK`, `NET`, `USB`, `I2C`, `GPIO`, `SERVICES`).
+  - `--mpremote-target COM3`: Pulls MicroPython files (`boot.py`, `main.py`, configs) with SHA-256 checksums.
+  - `--smart-url http://192.168.1.40`: Backs up multi-endpoint REST configs (`WLED`, `Shelly Gen2`, `Tasmota`, `Home Assistant`, `Klipper Moonraker`) with recursive secret redaction.
+  - `--serial-port COM3 --lines 100`: Captures a bounded UART transcript to disk.

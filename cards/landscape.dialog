@@ -75,6 +75,7 @@ activates(harness_electronics_lab, multiview_eda_sync).
 activates(harness_electronics_lab, electronics_video_resources).
 activates(harness_electronics_lab, usb_serial_device_bridge).
 activates(harness_electronics_lab, wifi_iot_mqtt_rpi_bridge).
+activates(harness_electronics_lab, device_snapshot_extraction).
 requires_port(harness_electronics_lab, json_any).
 provides_port(harness_electronics_lab, pipeline_report_1).
 provides_port(harness_electronics_lab, bundle_2).
@@ -312,6 +313,7 @@ sub_capability(data_contract_validation, data_engineering).
 sub_capability(dataclass_rule12_audit, kernel_engineering).
 sub_capability(deep_module_seams, architecture_analysis).
 sub_capability(dependency_dag_mapping, architecture_analysis).
+sub_capability(device_snapshot_extraction, electronics_engineering).
 sub_capability(diagram_topology_check, documentation_engineering).
 sub_capability(diataxis_lint, documentation_engineering).
 sub_capability(doc_link_audit, documentation_engineering).

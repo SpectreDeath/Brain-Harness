@@ -35,6 +35,9 @@ Entrypoint: `python .agents/skills/electronics-bench-architect/scripts/elec_cli.
 | `smart-device` | `BASE_URL` (`--adapter auto\|wled\|shelly\|tasmota\|home_assistant\|moonraker`, `--confirm`) | Inspects or actuates smart home REST devices (Bearer tokens auto-redacted). |
 | `webrepl` | `HOST` (`--port 8266`, `--password STR`, `--cmd STR`, `--confirm`) | Pure-stdlib RFC-6455 WebSocket MicroPython WebREPL client. |
 | `rpi-exec` | `TARGET` (`--preset sysinfo\|vcgencmd\|usb\|i2c\|gpio\|services`, `--cmd STR`, `--confirm`) | Queries read-only Raspberry Pi SSH telemetry presets or confirmed shell commands. |
+| `snapshot` | `--out-dir DIR`, `--demo`, `--smart-url`, `--mqtt-host`, `--rpi-target` | Captures a sealed multi-device snapshot across USB, Wi-Fi, Topology Map & REST/MQTT/RPi. |
+| `dump-firmware` | `--port COM3 --offset 0x0 --size 0x10000 --out fw.bin` or `--inspect-file` | Extracts read-only ESP32/8266 flash via `esptool read_flash` & inspects `0xE9`/`0xAA50` + SHA-256. |
+| `dump-system` | `--rpi-target`, `--mpremote-target`, `--smart-url`, `--serial-port`, `--out-dir` | Extracts Pi multi-section SSH dump, MicroPython FS files, Smart Home backup, or UART log. |
 | `dashboard` | `--host 127.0.0.1`, `--port 8766`, `--open` | Launches interactive 6-tab dark-mode Electronics & Device Control browser UI. |
 
 ---

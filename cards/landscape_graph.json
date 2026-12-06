@@ -2,10 +2,10 @@
   "schema": "compose_core.landscape_graph/1",
   "subject": "spawned-harnesses:landscape",
   "harness_count": 23,
-  "capability_count": 156,
+  "capability_count": 157,
   "snap_edge_count": 47,
   "delegation_count": 45,
-  "triple_count": 592,
+  "triple_count": 594,
   "harnesses": {
     "harness-agent-reliability": {
       "harness": "harness-agent-reliability",
@@ -706,7 +706,8 @@
         "multiview_eda_sync",
         "electronics_video_resources",
         "usb_serial_device_bridge",
-        "wifi_iot_mqtt_rpi_bridge"
+        "wifi_iot_mqtt_rpi_bridge",
+        "device_snapshot_extraction"
       ],
       "requires_ports": [
         "json/any"
@@ -766,6 +767,9 @@
         "smart-device",
         "webrepl",
         "rpi-exec",
+        "snapshot",
+        "dump-firmware",
+        "dump-system",
         "dashboard"
       ],
       "domain_tags": [
@@ -3259,6 +3263,19 @@
         "coupling"
       ]
     },
+    "device_snapshot_extraction": {
+      "id": "device_snapshot_extraction",
+      "parent": "electronics_engineering",
+      "aliases": [
+        "snapshot",
+        "system dump",
+        "firmware dump",
+        "flash dump",
+        "extract data",
+        "smart device backup",
+        "mpremote fs"
+      ]
+    },
     "diagram_topology_check": {
       "id": "diagram_topology_check",
       "parent": "documentation_engineering",
@@ -4367,6 +4384,10 @@
       "parent": "architecture_analysis"
     },
     {
+      "child": "device_snapshot_extraction",
+      "parent": "electronics_engineering"
+    },
+    {
       "child": "diagram_topology_check",
       "parent": "documentation_engineering"
     },
@@ -5327,7 +5348,7 @@
       "keywords": [
         "disassembly",
         "elf",
-        "firmware",
+        "firmware disassembly",
         "yara",
         "apk"
       ],
@@ -6491,6 +6512,13 @@
       "subject": "cap:dependency_dag_mapping",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:architecture_analysis",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
+      "subject": "cap:device_snapshot_extraction",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:electronics_engineering",
       "provenance": "comp:capability_ontology",
       "inferred": false
     },
@@ -8085,6 +8113,13 @@
       "subject": "harness-electronics-lab",
       "predicate": "ACTIVATES",
       "object": "cap:wifi_iot_mqtt_rpi_bridge",
+      "provenance": "comp:microkernel:harness-electronics-lab",
+      "inferred": false
+    },
+    {
+      "subject": "harness-electronics-lab",
+      "predicate": "ACTIVATES",
+      "object": "cap:device_snapshot_extraction",
       "provenance": "comp:microkernel:harness-electronics-lab",
       "inferred": false
     },
@@ -10523,5 +10558,5 @@
       }
     }
   ],
-  "landscape_sha256": "36c458f4781771e5489bb19abe981e46eb1a5b76d5d8a3fd419e64ac930623eb"
+  "landscape_sha256": "67c571ba7e1831e096bdae5de77d0fc54b31a45e6fae16d9c58482a5e05af8f2"
 }

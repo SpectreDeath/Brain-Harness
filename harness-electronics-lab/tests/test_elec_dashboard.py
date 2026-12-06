@@ -130,6 +130,17 @@ def test_electronics_dashboard_loopback_and_all_api_endpoints() -> None:
         code, nmap_live = _http_json(base + "/api/network-map", method="POST", body={"demo": False, "timeout_s": 0.2, "auto_arp": False, "probe_hosts": ["127.0.0.1"]})
         assert code == 200 and nmap_live["network_map"]["facets"]["network_map"]["data"]["node_count"] >= 3
 
+        code, snap = _http_json(base + "/api/extract", method="POST", body={"mode": "workbench_snapshot", "demo": True})
+        assert code == 200 and snap["facets"]["device_snapshot"]["data"]["snapshot_id"].startswith("snap:")
+
+        bin_tmp = HARNESS_ROOT / "tests" / "_tmp_fw_ui_test.bin"
+        bin_tmp.write_bytes(b"\xe9\x04\x02\x20\x20\x05\x08\x40ESP-IDF-v5.2" + b"\xff" * 64)
+        try:
+            code, fwi = _http_json(base + "/api/extract", method="POST", body={"mode": "firmware_inspect", "target": str(bin_tmp)})
+            assert code == 200 and fwi["facets"]["firmware_dump"]["data"]["verdict"] == "valid_espressif_dump"
+        finally:
+            bin_tmp.unlink(missing_ok=True)
+
         code, mq_guard = _http_json(base + "/api/mqtt", method="POST", body={"host": "127.0.0.1", "action": "publish", "topic": "test/led", "payload": "ON"})
         assert code == 200 and mq_guard["facets"]["mqtt"]["data"]["confirm_required"] is True
 

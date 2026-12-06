@@ -20,7 +20,8 @@
     "multiview_eda_sync",
     "electronics_video_resources",
     "usb_serial_device_bridge",
-    "wifi_iot_mqtt_rpi_bridge"
+    "wifi_iot_mqtt_rpi_bridge",
+    "device_snapshot_extraction"
   ],
   "task_loop": {
     "stages": [
@@ -91,7 +92,7 @@
   "refuse_and_delegate": [
     {
       "capability": "binary_disassembly",
-      "keywords": ["disassembly", "elf", "firmware", "yara", "apk"],
+      "keywords": ["disassembly", "elf", "firmware disassembly", "yara", "apk"],
       "target_harness": "harness-reverse-engineering",
       "reason": "Native binary and firmware disassembly belong to harness-reverse-engineering."
     },

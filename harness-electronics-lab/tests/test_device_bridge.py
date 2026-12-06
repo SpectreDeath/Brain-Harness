@@ -243,3 +243,82 @@ def test_mqtt_webrepl_smart_device_and_rpi_ssh_safety_gates() -> None:
         assert map_res.exit_code == 0 and svg_out.is_file()
     finally:
         svg_out.unlink(missing_ok=True)
+
+
+def test_firmware_inspection_rpi_dump_smart_backup_and_snapshot(tmp_path: Path) -> None:
+    # 1. Synthetic Espressif flash dump with 0xE9 bootloader header + 0xAA50 partition table
+    buf = bytearray(b"\xff" * 0x9000)
+    buf[0x1000 : 0x1000 + 8] = b"\xe9\x04\x02\x20\x20\x05\x08\x40"  # ESP32 DIO 4MB entry 0x40080520
+    buf[0x1040 : 0x1040 + 34] = b"ESP-IDF v5.2.1 secret_key=abcdef99"
+    # Partition entry 1: nvs (data/nvs @ 0x9000 size 0x6000)
+    buf[0x8000 : 0x8020] = struct.pack("<2sBBII16sI", b"\xaa\x50", 0x01, 0x02, 0x9000, 0x6000, b"nvs\x00" + b"\x00" * 12, 0)
+    # Partition entry 2: app0 (app/ota_0 @ 0x10000 size 0x140000)
+    buf[0x8020 : 0x8040] = struct.pack("<2sBBII16sI", b"\xaa\x50", 0x00, 0x10, 0x10000, 0x140000, b"app0\x00" + b"\x00" * 11, 0)
+    buf[0x8040 : 0x8042] = b"\xeb\xeb"
+
+    fw_file = tmp_path / "esp32_dump.bin"
+    fw_file.write_bytes(bytes(buf))
+    fw_env = device_bridge.inspect_firmware_image(fw_file)
+    fwd = fw_env["facets"]["firmware_dump"]["data"]
+    assert fwd["verdict"] == "valid_espressif_dump"
+    assert fwd["esp_image_headers"][0]["spi_mode"] == "DIO" and fwd["esp_image_headers"][0]["flash_size"] == "4MB"
+    assert [p["name"] for p in fwd["partition_table"]] == ["nvs", "app0"]
+    assert "abcdef99" not in " ".join(fwd["ascii_strings_preview"])
+
+    # 2. Parse RPi multi-section SSH dump + secret redaction
+    raw_rpi = (
+        "<<<SECTION:SYSINFO>>>\nLinux rpi5 6.6.0\n<<<SECTION:VCGENCMD>>>\ntemp=48.2'C\n"
+        "<<<SECTION:I2C>>>\n/dev/i2c-1\napi_key=should_not_leak_999\n"
+    )
+    secs = device_bridge.parse_rpi_system_dump_output(raw_rpi)
+    assert secs["SYSINFO"] == "Linux rpi5 6.6.0" and "48.2" in secs["VCGENCMD"]
+    assert "should_not_leak_999" not in secs["I2C"]
+
+    # 3. Smart-Device config dump against loopback server + recursive secret redaction + Snapshot Pack + CLIs
+    class _DumpHandler(BaseHTTPRequestHandler):
+        def log_message(self, format: str, *args: Any) -> None:
+            return
+
+        def do_GET(self) -> None:  # noqa: N802
+            payloads = {
+                "/json/info": {"ver": "0.14.0", "name": "WLED-Test"},
+                "/json/state": {"on": True, "bri": 128, "wifi_psk": "topsecret123"},
+                "/json/presets": {"1": {"n": "Warm"}},
+            }
+            data = payloads.get(self.path)
+            if data is None:
+                self.send_response(404)
+                self.end_headers()
+                return
+            raw = json.dumps(data).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+
+    httpd = HTTPServer(("127.0.0.1", 0), _DumpHandler)
+    h_port = httpd.server_address[1]
+    t_http = threading.Thread(target=httpd.serve_forever, daemon=True)
+    t_http.start()
+    try:
+        sd_dump = device_bridge.extract_smart_device_dump(f"http://127.0.0.1:{h_port}")
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+
+    sd_data = sd_dump["facets"]["smart_device_dump"]["data"]
+    assert sd_data["adapter"] == "wled" and sd_data["endpoint_count"] == 3
+    assert "topsecret123" not in json.dumps(sd_data)
+
+    snap_dir = tmp_path / "snap_out"
+    snap = device_bridge.pack_device_snapshot({"firmware": fw_env, "smart": sd_dump}, out_dir=snap_dir)
+    sdata = snap["facets"]["device_snapshot"]["data"]
+    assert sdata["snapshot_id"].startswith("snap:") and (snap_dir / "snapshot_manifest.json").is_file()
+
+    runner = CliRunner()
+    cli_mod = _load_cli()
+    cli_fw = runner.invoke(cli_mod.cli, ["dump-firmware", "--inspect-file", str(fw_file)])
+    assert cli_fw.exit_code == 0 and json.loads(cli_fw.output)["facets"]["firmware_dump"]["data"]["verdict"] == "valid_espressif_dump"
+    cli_snap = runner.invoke(cli_mod.cli, ["snapshot", "--demo", "--out-dir", str(tmp_path / "cli_snap")])
+    assert cli_snap.exit_code == 0 and (tmp_path / "cli_snap" / "snapshot_manifest.json").is_file()

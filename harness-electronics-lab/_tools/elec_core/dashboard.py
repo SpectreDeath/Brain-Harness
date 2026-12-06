@@ -39,8 +39,11 @@ from .device_bridge import (
     build_rpi_ssh_plan,
     discover_usb_devices,
     discover_wifi_devices,
+    extract_smart_device_dump,
+    inspect_firmware_image,
     list_agent_device_tools,
     mqtt_interact,
+    pack_device_snapshot,
     smart_device_call,
     webrepl_exec,
 )
@@ -603,6 +606,35 @@ def render_dashboard_html() -> str:
       </div>
     </div>
 
+    <div class="card" id="card-extract-panel">
+      <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+        <div>
+          <h3 style="margin:0;">Data Extraction: Snapshots, System Dumps &amp; Firmware Dumps</h3>
+          <div class="muted">Extract sealed <code>snap:&lt;sha256&gt;</code> snapshots, ESP32/ESP8266 flash binaries (<code>0xE9</code>/<code>0xAA50</code> inspection), MicroPython filesystems, Raspberry Pi SSH system dumps &amp; Smart Home configs.</div>
+        </div>
+        <button class="blue" onclick="runExtraction()">Run Extraction &amp; Seal</button>
+      </div>
+      <div class="grid-4">
+        <div>
+          <label>Extraction Mode</label>
+          <select id="ext-mode">
+            <option value="workbench_snapshot">Workbench &amp; Bus Snapshot</option>
+            <option value="firmware_dump">ESP32/8266 Flash Firmware Dump</option>
+            <option value="firmware_inspect">Inspect Local .bin Firmware Dump</option>
+            <option value="mpremote_fs_dump">MicroPython FS Dump (mpremote)</option>
+            <option value="rpi_system_dump">Raspberry Pi System Dump (SSH)</option>
+            <option value="smart_device_dump">Smart Home REST Config Backup</option>
+            <option value="mqtt_snapshot">MQTT Retained/Topic Snapshot</option>
+            <option value="serial_dump">Serial UART Telemetry Capture</option>
+          </select>
+        </div>
+        <div><label>Target (COM / IP / URL / pi@host / .bin)</label><input type="text" id="ext-target" placeholder="e.g. COM4, pi@raspberrypi.local, http://192.168.1.40" /></div>
+        <div><label>Flash Offset / Size (or Extra)</label><input type="text" id="ext-range" value="0x0:0x10000" placeholder="0x0:0x10000" /></div>
+        <div><label>Save Dir / File (optional)</label><input type="text" id="ext-save" placeholder="snapshots/bench_capture" /></div>
+      </div>
+      <pre id="ext-pre" style="margin-top:10px;">(Select an extraction mode or click Dump/Backup on a node in the Network Map above)</pre>
+    </div>
+
     <div class="card">
       <h3>Agent Hardware &amp; IoT Protocol Stack Reference</h3>
       <div id="dev-tools-table">Loading tools catalog...</div>
@@ -1061,6 +1093,13 @@ function navigateMapAction(nid, idx) {
     $('#wifi-hosts').value = p.probe_host || '';
     flashCard('#card-wifi-panel');
     scanWifi();
+  } else if (act.id === 'extract_dump') {
+    $('#ext-mode').value = p.mode || 'workbench_snapshot';
+    $('#ext-target').value = p.port || p.target || p.rpi_target || p.base_url || p.mqtt_host || '';
+    flashCard('#card-extract-panel');
+    if (p.mode === 'smart_device_dump' || p.mode === 'mqtt_snapshot' || p.mode === 'workbench_snapshot') {
+      runExtraction();
+    }
   }
 }
 
@@ -1146,6 +1185,24 @@ async function runRpiSsh() {
     const res = await api('/api/rpi-ssh', 'POST', {target: $('#rpi-target').value, preset: $('#rpi-preset').value, custom_command: $('#rpi-cmd').value, confirm: $('#rpi-confirm').checked});
     $('#rpi-out').textContent = JSON.stringify(res, null, 2);
   } catch (e) { $('#rpi-out').textContent = 'Error: ' + e.message; }
+}
+
+async function runExtraction() {
+  try {
+    const rng = ($('#ext-range').value || '0x0:0x10000').split(':');
+    const mode = $('#ext-mode').value;
+    const tgt = $('#ext-target').value.trim();
+    const res = await api('/api/extract', 'POST', {
+      mode,
+      target: tgt,
+      offset: rng[0] || '0x0',
+      size: rng[1] || '0x10000',
+      save_path: $('#ext-save').value.trim() || null,
+      baud: +($('#usb-baud')?.value || 115200),
+      timeout_s: 1.5,
+    });
+    $('#ext-pre').textContent = JSON.stringify(res, null, 2);
+  } catch (e) { $('#ext-pre').textContent = 'Error: ' + e.message; }
 }
 
 init();
@@ -1424,6 +1481,58 @@ class ElecDashboardHandler(BaseHTTPRequestHandler):
                     )
                     self._send_json({"executed": False, "plan": plan, "note": "Run via elec_cli.py dashboard or rpi-exec for live SSH execution"})
                 return
+            if path == "/api/extract":
+                mode = str(body.get("mode") or "workbench_snapshot").strip().lower()
+                tgt = str(body.get("target") or "").strip()
+                save_path = body.get("save_path")
+                if mode == "workbench_snapshot":
+                    snap_fn = self.host_runner.get("capture_snapshot")
+                    if callable(snap_fn):
+                        self._send_json(snap_fn(out_dir=save_path, demo=bool(body.get("demo", False)), probe_hosts=list(body.get("probe_hosts") or ()), auto_arp=bool(body.get("auto_arp", True))))
+                    else:
+                        usb_env = discover_usb_devices()
+                        wifi_env = discover_wifi_devices(timeout_s=float(body.get("timeout_s", 0.5)), probe_hosts=list(body.get("probe_hosts") or ()))
+                        nmap = build_device_network_map(usb_envelope=usb_env, wifi_envelope=wifi_env, demo=bool(body.get("demo", False)))
+                        self._send_json(pack_device_snapshot({"usb_devices": usb_env, "wifi_devices": wifi_env, "network_map": nmap}, out_dir=save_path))
+                    return
+                if mode == "firmware_inspect":
+                    if not tgt:
+                        raise TargetFailure("selection", "Provide a local .bin file path in Target", operation="api_extract")
+                    self._send_json(inspect_firmware_image(tgt))
+                    return
+                if mode == "firmware_dump":
+                    fn = self.host_runner.get("extract_firmware")
+                    if not callable(fn):
+                        raise TargetFailure("access", "Live flash dump requires running via elec_cli.py dashboard or dump-firmware", operation="api_extract")
+                    off = int(str(body.get("offset") or "0x0"), 0)
+                    sz = int(str(body.get("size") or "0x10000"), 0)
+                    self._send_json(fn(tgt, out_path=save_path, offset=off, size=sz, baud=int(body.get("baud", 115200))))
+                    return
+                if mode == "mpremote_fs_dump":
+                    fn = self.host_runner.get("extract_mpremote")
+                    if not callable(fn):
+                        raise TargetFailure("access", "Live MicroPython FS dump requires running via elec_cli.py dashboard or dump-system", operation="api_extract")
+                    self._send_json(fn(target=tgt or "auto", out_dir=save_path))
+                    return
+                if mode == "rpi_system_dump":
+                    fn = self.host_runner.get("extract_rpi_system")
+                    if not callable(fn):
+                        raise TargetFailure("access", "Live RPi SSH dump requires running via elec_cli.py dashboard or dump-system", operation="api_extract")
+                    self._send_json(fn(tgt, out_dir=save_path))
+                    return
+                if mode == "smart_device_dump":
+                    self._send_json(extract_smart_device_dump(tgt, adapter=str(body.get("adapter") or "auto"), bearer_token=body.get("bearer_token")))
+                    return
+                if mode == "mqtt_snapshot":
+                    self._send_json(mqtt_interact(tgt, port=int(body.get("port", 1883)), action="subscribe", topic=str(body.get("topic") or "#"), timeout_s=float(body.get("timeout_s", 1.5))))
+                    return
+                if mode == "serial_dump":
+                    fn = self.host_runner.get("extract_serial")
+                    if not callable(fn):
+                        raise TargetFailure("access", "Live Serial dump requires running via elec_cli.py dashboard or dump-system", operation="api_extract")
+                    self._send_json(fn(tgt, out_path=save_path, baudrate=int(body.get("baud", 115200)), read_lines=int(body.get("lines", 100))))
+                    return
+                raise TargetFailure("selection", f"Unknown extraction mode {mode!r}", operation="api_extract")
             self._send_json({"status": "error", "reason": f"Unknown route {path!r}"}, status=HTTPStatus.NOT_FOUND)
         except TargetFailure as exc:
             self._send_json(exc.to_dict(), status=HTTPStatus.BAD_REQUEST)

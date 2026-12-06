@@ -9,6 +9,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from typing import Any
 
 _HARNESS_ROOT = Path(__file__).resolve().parents[4]
@@ -17,12 +18,20 @@ if _TOOLS_DIR.is_dir() and str(_TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(_TOOLS_DIR))
 
 from elec_core.device_bridge import (  # noqa: E402
+    RPI_SYSTEM_DUMP_SCRIPT,
+    build_device_network_map,
     build_rpi_ssh_plan,
     discover_usb_devices,
+    discover_wifi_devices,
+    extract_smart_device_dump,
     identify_usb_hardware,
+    inspect_firmware_image,
+    mqtt_interact,
+    pack_device_snapshot,
+    parse_rpi_system_dump_output,
 )
 from elec_core.envelope import CoverageDeclaration, make_envelope, make_facet, make_signature  # noqa: E402
-from elec_core.io_guard import TargetFailure, redact_sensitive_text  # noqa: E402
+from elec_core.io_guard import TargetFailure, redact_sensitive_text, sha256_hex  # noqa: E402
 
 try:
     import serial  # type: ignore[import-untyped]
@@ -347,6 +356,233 @@ def run_rpi_ssh(target: str, *, preset: str = "sysinfo", custom_command: str = "
     )
 
 
+def extract_firmware_dump(
+    port: str,
+    *,
+    out_path: str | Path | None = None,
+    offset: int = 0,
+    size: int = 0x10000,
+    baud: int = 115200,
+) -> dict[str, Any]:
+    """Extract read-only ESP32/ESP8266 flash binary via `esptool read_flash` & inspect headers/partitions."""
+    clean_port = str(port or "").strip()
+    if not clean_port:
+        raise TargetFailure("selection", "Serial port is required for firmware dump", operation="extract_firmware_dump")
+    if not _module_available("esptool"):
+        raise TargetFailure("access", "esptool is not installed; run `python -m pip install esptool`", operation="extract_firmware_dump")
+    if offset < 0 or size <= 0 or size > 16 * 1024 * 1024:
+        raise TargetFailure("selection", "Flash size must be in 1..16 MiB and offset >= 0", operation="extract_firmware_dump")
+
+    if out_path is not None:
+        dest = Path(out_path).resolve()
+        dest.parent.mkdir(parents=True, exist_ok=True)
+    else:
+        tmp_dir = Path(tempfile.mkdtemp(prefix="elec_fw_dump_"))
+        dest = tmp_dir / f"flash_{hex(offset)}_{hex(size)}.bin"
+
+    argv = [sys.executable, "-m", "esptool", "--port", clean_port, "--baud", str(int(baud)), "read_flash", str(hex(offset)), str(hex(size)), str(dest)]
+    try:
+        proc = subprocess.run(argv, capture_output=True, text=True, timeout=60, check=False)
+    except subprocess.TimeoutExpired as exc:
+        raise TargetFailure("io", f"esptool read_flash timed out on {clean_port}: {exc}", operation="extract_firmware_dump") from exc
+
+    if proc.returncode != 0 or not dest.is_file():
+        raise TargetFailure("io", f"esptool read_flash failed ({proc.returncode}): {proc.stderr.strip() or proc.stdout.strip()}", operation="extract_firmware_dump")
+
+    insp = inspect_firmware_image(dest, base_offset=offset)
+    data = {
+        **insp["facets"]["firmware_dump"]["data"],
+        "port": clean_port,
+        "baud": int(baud),
+        "saved_path": str(dest),
+    }
+    return make_envelope(
+        target_path=str(dest),
+        detected_kind="elec_firmware_dump",
+        facets={"firmware_dump": make_facet("firmware_dump", data, coverage=CoverageDeclaration.complete("root"), item_count=len(data.get("partition_table") or ()) or 1)},
+        signatures=[make_signature("host_transports", "esptool_read_flash", {"port": clean_port, "offset": offset, "size": size})],
+        source_mode="offline_capture",
+        sha256=data["sha256"],
+        size_bytes=data["size_bytes"],
+    )
+
+
+def extract_mpremote_fs_dump(
+    *,
+    target: str = "auto",
+    out_dir: str | Path | None = None,
+    max_files: int = 24,
+) -> dict[str, Any]:
+    """List & read text/code files (`boot.py`, `main.py`, configs) from a MicroPython board via `mpremote`."""
+    ls_env = run_mpremote_action("ls", target=target, expr_or_path=":")
+    ls_out = ls_env["facets"]["mpremote"]["data"]["stdout"]
+    entries: list[str] = []
+    for raw_ln in ls_out.splitlines():
+        ln = raw_ln.strip()
+        if not ln or ln.startswith("ls :"):
+            continue
+        parts = ln.split(None, 1)
+        if len(parts) == 2 and parts[0].isdigit():
+            fname = parts[1].strip()
+            if not fname.endswith("/"):
+                entries.append(fname)
+
+    dest_dir = Path(out_dir).resolve() if out_dir is not None else None
+    if dest_dir is not None:
+        dest_dir.mkdir(parents=True, exist_ok=True)
+
+    dumped_files: list[dict[str, Any]] = []
+    for fname in entries[:max_files]:
+        remote_spec = f":{fname}"
+        try:
+            cat_env = run_mpremote_action("cat", target=target, expr_or_path=remote_spec)
+            raw_content = cat_env["facets"]["mpremote"]["data"]["stdout"]
+            clean_txt, _ = redact_sensitive_text(raw_content)
+            saved_to = None
+            if dest_dir is not None:
+                safe_name = Path(fname).name
+                fp = dest_dir / safe_name
+                fp.write_text(clean_txt + "\n", encoding="utf-8")
+                saved_to = str(fp)
+            dumped_files.append({
+                "name": fname,
+                "bytes": len(clean_txt.encode("utf-8")),
+                "sha256": sha256_hex(clean_txt),
+                "saved_path": saved_to,
+                "preview": clean_txt[:400],
+            })
+        except TargetFailure as exc:
+            dumped_files.append({"name": fname, "error": exc.reason})
+
+    data = {"target": target, "listed_count": len(entries), "extracted_count": len(dumped_files), "files": dumped_files}
+    return make_envelope(
+        target_path=f"mpremote://{target}",
+        detected_kind="elec_mpremote_fs_dump",
+        facets={"mpremote_fs_dump": make_facet("mpremote_fs_dump", data, coverage=CoverageDeclaration.complete("root"), item_count=len(dumped_files))},
+        signatures=[make_signature("host_transports", "mpremote_fs_dump", {"count": len(dumped_files)})],
+        source_mode="offline_capture",
+    )
+
+
+def extract_serial_dump(
+    port: str,
+    *,
+    out_path: str | Path | None = None,
+    baudrate: int = 115200,
+    read_lines: int = 100,
+    timeout_s: float = 3.0,
+    write_query: str = "",
+    confirm: bool = False,
+) -> dict[str, Any]:
+    """Capture a bounded UART telemetry/EEPROM text dump from a USB-Serial device."""
+    res = serial_transact(port, baudrate=baudrate, write_data=write_query, read_lines=read_lines, timeout_s=timeout_s, confirm=confirm)
+    d = res["facets"]["serial_io"]["data"]
+    if not d.get("executed"):
+        return res
+    raw_txt = "\n".join(d.get("lines") or ())
+    clean_txt, _ = redact_sensitive_text(raw_txt)
+    saved_to = None
+    if out_path is not None:
+        dest = Path(out_path).resolve()
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text(clean_txt + ("\n" if clean_txt else ""), encoding="utf-8")
+        saved_to = str(dest)
+    dump_data = {**d, "sha256": sha256_hex(clean_txt), "saved_path": saved_to, "transcript_preview": clean_txt[:1000]}
+    return make_envelope(
+        target_path=str(saved_to or port),
+        detected_kind="elec_serial_dump",
+        facets={"serial_dump": make_facet("serial_dump", dump_data, coverage=CoverageDeclaration.complete("root"), item_count=int(d.get("line_count", 0)))},
+        signatures=[make_signature("host_transports", "serial_dump", {"port": port})],
+        source_mode="offline_capture",
+    )
+
+
+def extract_rpi_system_dump(target: str, *, port: int = 22, out_dir: str | Path | None = None) -> dict[str, Any]:
+    """Collect a read-only multi-section Raspberry Pi system dump (OS, thermals, USB, I2C, GPIO, services) over SSH."""
+    plan = build_rpi_ssh_plan(target, preset="custom", custom_command=RPI_SYSTEM_DUMP_SCRIPT, port=port)
+    if shutil.which("ssh") is None:
+        raise TargetFailure("access", "OpenSSH (`ssh`) executable not found on PATH", operation="extract_rpi_system_dump")
+    try:
+        proc = subprocess.run(plan["argv"], capture_output=True, text=True, timeout=20, check=False)
+    except subprocess.TimeoutExpired as exc:
+        raise TargetFailure("io", f"SSH system dump timed out on {plan['target']}: {exc}", operation="extract_rpi_system_dump") from exc
+    if proc.returncode != 0:
+        clean_err, _ = redact_sensitive_text(proc.stderr.strip() or proc.stdout.strip())
+        raise TargetFailure("io", f"SSH system dump exited {proc.returncode}: {clean_err}", operation="extract_rpi_system_dump")
+
+    sections = parse_rpi_system_dump_output(proc.stdout)
+    saved_to = None
+    if out_dir is not None:
+        dest = Path(out_dir).resolve() / "rpi_system_dump.json"
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text(json.dumps({"target": plan["target"], "sections": sections}, indent=2) + "\n", encoding="utf-8")
+        saved_to = str(dest)
+    data = {"target": plan["target"], "port": plan["port"], "section_count": len(sections), "sections": sections, "saved_path": saved_to}
+    return make_envelope(
+        target_path=f"ssh://{plan['target']}:{plan['port']}",
+        detected_kind="elec_rpi_system_dump",
+        facets={"rpi_system_dump": make_facet("rpi_system_dump", data, coverage=CoverageDeclaration.complete("root"), item_count=len(sections))},
+        signatures=[make_signature("host_transports", "rpi_system_dump", {"target": plan["target"]})],
+        source_mode="offline_capture",
+    )
+
+
+def capture_device_snapshot(
+    *,
+    out_dir: str | Path | None = None,
+    label: str = "elec-lab-snapshot",
+    demo: bool = False,
+    smart_url: str = "",
+    smart_adapter: str = "auto",
+    bearer_token: str | None = None,
+    mqtt_host: str = "",
+    mqtt_port: int = 1883,
+    mqtt_topic: str = "#",
+    rpi_target: str = "",
+    probe_hosts: list[str] | tuple[str, ...] = (),
+    auto_arp: bool = True,
+    wifi_timeout_s: float = 0.8,
+) -> dict[str, Any]:
+    """Capture a unified hardware/network snapshot across USB, Wi-Fi, Topology Map, Smart Home, MQTT & Raspberry Pi."""
+    sections: dict[str, Any] = {}
+    if demo:
+        nmap = build_device_network_map(demo=True)
+        sections["usb_devices"] = discover_usb_devices(injected_ports=())
+        sections["network_map"] = nmap
+    else:
+        usb_env = scan_host_usb_devices()
+        hosts = list(probe_hosts)
+        if auto_arp:
+            for ip in discover_lan_neighbors():
+                if ip not in hosts:
+                    hosts.append(ip)
+        wifi_env = discover_wifi_devices(timeout_s=wifi_timeout_s, probe_hosts=hosts)
+        nmap = build_device_network_map(usb_envelope=usb_env, wifi_envelope=wifi_env)
+        sections["usb_devices"] = usb_env
+        sections["wifi_devices"] = wifi_env
+        sections["network_map"] = nmap
+
+    if smart_url.strip():
+        try:
+            sections["smart_device_dump"] = extract_smart_device_dump(smart_url.strip(), adapter=smart_adapter, bearer_token=bearer_token)
+        except TargetFailure as exc:
+            sections["smart_device_dump"] = {"error": exc.reason}
+
+    if mqtt_host.strip():
+        try:
+            sections["mqtt_snapshot"] = mqtt_interact(mqtt_host.strip(), port=int(mqtt_port), action="subscribe", topic=mqtt_topic, timeout_s=1.5)
+        except TargetFailure as exc:
+            sections["mqtt_snapshot"] = {"error": exc.reason}
+
+    if rpi_target.strip():
+        try:
+            sections["rpi_system_dump"] = extract_rpi_system_dump(rpi_target.strip(), out_dir=out_dir)
+        except TargetFailure as exc:
+            sections["rpi_system_dump"] = {"error": exc.reason}
+
+    return pack_device_snapshot(sections, label=label, out_dir=out_dir)
+
+
 def build_live_dashboard_host_runner() -> dict[str, Any]:
     """Bundle live host transport callbacks for injection into the pure-stdlib Browser Workbench UI."""
     return {
@@ -356,4 +592,9 @@ def build_live_dashboard_host_runner() -> dict[str, Any]:
         "esptool": run_esptool_action,
         "mpremote": run_mpremote_action,
         "rpi_ssh": run_rpi_ssh,
+        "extract_firmware": extract_firmware_dump,
+        "extract_mpremote": extract_mpremote_fs_dump,
+        "extract_serial": extract_serial_dump,
+        "extract_rpi_system": extract_rpi_system_dump,
+        "capture_snapshot": capture_device_snapshot,
     }
