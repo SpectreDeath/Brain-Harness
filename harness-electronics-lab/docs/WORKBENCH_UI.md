@@ -110,3 +110,16 @@ All POST bodies are size-capped at **1 MiB** (`1,048,576` bytes), must be valid 
 | `POST /api/webrepl` | `{host, port, password, command, confirm}` | `device_bridge.webrepl_exec(...)` |
 | `POST /api/rpi-ssh` | `{target, preset, custom_command, confirm}` | `host_runner.rpi_ssh(...)` or `build_rpi_ssh_plan(...)` |
 | `POST /api/extract` | `{mode, target, offset, size, save_path, demo}` | Snapshot, Flash Firmware Dump/Inspect, MicroPython FS, Pi System Dump, Smart Backup, MQTT or Serial Dump |
+
+### Extraction Modes (`POST /api/extract`)
+
+| `mode` | Expected `target` | Behavior (Pure-Stdlib vs Live CLI Launcher) |
+|---|---|---|
+| `workbench_snapshot` | *(empty; optional `demo=true`)* | Captures USB + Wi-Fi + Network Map -> sealed `snap:<sha256>` (writes directory if `save_path` set). |
+| `firmware_dump` | Serial port (e.g., `COM4`) | Live `esptool read_flash` (`offset`, `size`) + automatic `0xE9`/`0xAA50` verification *(requires `elec_cli.py dashboard`)*. |
+| `firmware_inspect` | Local `.bin` path | Pure-stdlib inspection of an existing flash dump (`SHA-256`, entropy, `0xFF` ratio, partitions). |
+| `mpremote_fs_dump` | `auto` or COM port | Lists & extracts MicroPython `boot.py`/`main.py`/configs *(requires `elec_cli.py dashboard`)*. |
+| `rpi_system_dump` | `user@host` (e.g., `pi@raspberrypi.local`) | Consolidated 8-section read-only SSH system dump *(requires `elec_cli.py dashboard`)*. |
+| `smart_device_dump` | Base HTTP URL (`http://192.168.1.40`) | Pure-stdlib multi-endpoint backup (`WLED`/`Shelly`/`Tasmota`/`HA`/`Moonraker`) with secret redaction. |
+| `mqtt_snapshot` | Broker IP/host | Pure-stdlib read-only subscribe capture (`topic` default `#`). |
+| `serial_dump` | Serial port (e.g., `COM4`) | Bounded UART transcript capture *(requires `elec_cli.py dashboard`)*. |

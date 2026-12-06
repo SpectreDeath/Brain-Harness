@@ -31,7 +31,7 @@ python -m pytest -vv tests/test_compose.py tests/test_landscape_microkernel.py t
 
 ## 3. Budget & Safety Limits (`elec_core.io_guard.Budgets`)
 - `max_nodes = 64`, `max_components = 256`, `max_time_steps = 5000`, `max_freq_points = 500`, `max_bytes = 8 MiB` (`1 MiB` HTTP POST cap on dashboard endpoints).
-- Every failure returns structured `TargetFailure` JSON on `stderr` (and HTTP `400` in the browser UI) and exits with code `2`.
+- **Budget & Extract Caps:** Flash read size (`dump-firmware`) is bounded to `1..16 MiB` (`max_bytes = 16 MiB`) with `0xE9`/`0xAA50` verification; HTTP POST bodies on the Browser Workbench cap at `1 MiB`; all extracted snapshots run `redact_sensitive_text` + recursive key-field redaction before writing `snapshot_manifest.json`.
 - State-mutating device operations (`serial-io --write`, `mpremote-run exec|reset`, `mqtt-pub`, `smart-device --method POST`, `webrepl`, `rpi-exec --cmd`) require explicit `--confirm` (or checking `Arm ...` in the Workbench UI).
 
 ## 4. Hardware & Driver Troubleshooting
@@ -40,6 +40,7 @@ python -m pytest -vv tests/test_compose.py tests/test_landscape_microkernel.py t
 |---|---|---|
 | `usb-scan` returns `0` devices on Windows | Board not attached, data-less charging USB cable, or missing CP210x / CH340 driver | Try a known data cable and verify USB device appears in `Get-PnpDevice -PresentOnly` or Windows Device Manager (`Ports (COM & LPT)`). |
 | `esptool` fails to connect / sync timed out | Serial monitor holds COM port open, or ESP32 needs manual bootloader mode | Close any open serial terminal, hold `BOOT` while tapping `EN/RST`, or lower `--baud 115200`. |
+| `dump-firmware` reports `empty_or_erased_flash` | Dumped offset range is unprogrammed (`>98%` `0xFF` or `0x00`) or wrong start address | Verify partition offsets (ESP32 bootloader is usually at `0x1000` and partition table at `0x8000`; ESP32-S3/C3 at `0x0`+`0x8000`) and dump a wider range like `--offset 0x0 --size 0x20000`. |
 | `wifi-scan` finds `0` mDNS devices | Windows Firewall blocks multicast UDP `224.0.0.251:5353`, or client isolation is enabled on Wi-Fi | Supply known IPs directly via `--probe-host 192.168.x.y` (or comma-separated in the UI's `Probe Extra Host(s)` box) and verify ARP neighbors. |
 | `rpi-exec` fails immediately in `BatchMode=yes` | SSH key authentication is not configured yet for `pi@<host>` | Run `ssh-copy-id` or test `ssh pi@raspberrypi.local hostname` once interactively so passwordless key auth works non-interactively. |
 | Optional Python drivers missing on a clean machine | `pyserial`, `esptool`, or `mpremote` not yet installed | Run `python -m pip install pyserial esptool mpremote`. Pure-stdlib simulation, mDNS, SSDP, MQTT, REST, WebREPL & `winreg` USB discovery work without them. |

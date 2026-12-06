@@ -125,8 +125,15 @@ Read-only extraction captures hardware state cleanly, redacts keys/passwords, an
 - **ESP32 / ESP8266 Flash Firmware Dump (`dump-firmware`):**
   - **Live extraction:** Runs read-only `esptool read_flash <offset> <size> <out.bin>` (bounded `1..16 MiB`).
   - **Automatic image verification (`inspect_firmware_image`):** Checks Espressif `0xE9` SPI boot headers, decodes `0xAA 0x50` partition tables (`nvs`, `otadata`, `app0`, `spiffs`, `littlefs`), measures `0xFF` erase ratio & Shannon entropy (`0..8`), and computes SHA-256/MD5 + sanitized ASCII string previews.
-- **System & Config Dumps (`dump-system`):**
-  - `--rpi-target pi@raspberrypi.local`: Consolidated 8-section Pi telemetry dump (`SYSINFO`, `VCGENCMD`, `MEMDISK`, `NET`, `USB`, `I2C`, `GPIO`, `SERVICES`).
-  - `--mpremote-target COM3`: Pulls MicroPython files (`boot.py`, `main.py`, configs) with SHA-256 checksums.
-  - `--smart-url http://192.168.1.40`: Backs up multi-endpoint REST configs (`WLED`, `Shelly Gen2`, `Tasmota`, `Home Assistant`, `Klipper Moonraker`) with recursive secret redaction.
-  - `--serial-port COM3 --lines 100`: Captures a bounded UART transcript to disk.
+- **MicroPython & Serial Dumps (`dump-system`):**
+  - `--rpi-target pi@raspberrypi.local`: Consolidated 8-section Pi telemetry dump (`SYSINFO`, `VCGENCMD`, `MEMDISK`, `NET`, `USB`, `I2C`, `GPIO`, `SERVICES`), written to `rpi_system_dump.json` when `--out-dir` is given.
+  - `--mpremote-target COM3`: Lists `:` and pulls MicroPython code/config files (`boot.py`, `main.py`, configs) with SHA-256 checksums.
+  - `--smart-url http://192.168.1.40`: Backs up multi-endpoint REST configs (`WLED`: `/json/info`, `/json/state`, `/json/presets`; `Shelly Gen2`: `GetDeviceInfo`/`GetConfig`/`GetStatus`; `Tasmota`: `Status 0`; `Home Assistant`: `/api/config`, `/api/states`; `Klipper Moonraker`: `/server/info`, `/printer/objects/list`) with recursive secret redaction (`password`, `secret`, `token`, `psk`, `api_key`, `passphrase`).
+  - `--serial-port COM3 --lines 100`: Captures a bounded UART transcript to `serial_capture.txt` + SHA-256.
+
+### Output Verdicts & Snapshot Format
+- **`inspect_firmware_image` Verdicts:**
+  - `valid_espressif_dump`: Contains valid `0xE9` SPI boot header(s) and/or `0xAA 0x50` partition table entries (`factory`, `ota_0`, `nvs`, `spiffs`, `littlefs`).
+  - `empty_or_erased_flash`: No Espressif headers/partitions found and `> 98%` `0xFF` (erased) or `0x00` bytes.
+  - `non_blank_binary_dump`: Populated binary data without standard Espressif boot headers.
+- **`pack_device_snapshot` Output:** Emits `snapshot_id` (`snap:<sha256>`) inside `elec_core.device_snapshot/1` (`ev:<sha256>`), writing `snapshot_manifest.json` plus one `<section>.json` per captured section when `--out-dir` is set.

@@ -46,11 +46,30 @@ python .agents/skills/electronics-bench-architect/scripts/elec_cli.py rpi-exec p
 ```
 - **In the Browser UI:** Open `elec_cli.py dashboard --open`, switch to the **`USB & Wi-Fi Devices`** tab, click **Scan USB & COM Ports** or **Scan Wi-Fi / LAN**, click any discovered `COM` port link to load it, and leave `Arm ...` unchecked while inspecting telemetry.
 
-## 5. Generate Offline HTML Report & Launch the Full Browser Workbench
+## 5. Extract Snapshots, Firmware Dumps & Raspberry Pi / Smart Home Backups
+Create tamper-evident backups and inspect extracted flash images:
+```powershell
+# Capture a unified bench snapshot (USB + Wi-Fi + Network Map + optional RPi/Smart/MQTT)
+python .agents/skills/electronics-bench-architect/scripts/elec_cli.py snapshot --out-dir snapshots/bench1
+python .agents/skills/electronics-bench-architect/scripts/elec_cli.py snapshot --demo --out-dir snapshots/demo
+
+# Extract read-only ESP32 flash via esptool or inspect an existing .bin dump
+python .agents/skills/electronics-bench-architect/scripts/elec_cli.py dump-firmware --port COM4 --offset 0x0 --size 0x10000 --out fw_boot.bin
+python .agents/skills/electronics-bench-architect/scripts/elec_cli.py dump-firmware --inspect-file fw_boot.bin
+
+# System dumps: Raspberry Pi (8 SSH sections), MicroPython filesystem, Smart Home config, or UART log
+python .agents/skills/electronics-bench-architect/scripts/elec_cli.py dump-system --rpi-target pi@raspberrypi.local --out-dir dumps/pi
+python .agents/skills/electronics-bench-architect/scripts/elec_cli.py dump-system --mpremote-target COM6 --out-dir dumps/pico
+python .agents/skills/electronics-bench-architect/scripts/elec_cli.py dump-system --smart-url http://192.168.1.40 --out-dir dumps/wled
+python .agents/skills/electronics-bench-architect/scripts/elec_cli.py dump-system --serial-port COM4 --lines 100 --out-dir dumps/uart
+```
+- **In the Browser UI:** Open `elec_cli.py dashboard --open`, go to **`USB & Wi-Fi Devices`**, click any device node on the SVG Network Map, and click **`Dump Flash`**, **`Dump MicroPython FS`**, **`Dump Pi System State`**, **`Backup REST Config`**, or **`Capture MQTT Snapshot`** (or use the **`Data Extraction`** panel directly).
+
+## 6. Generate Offline HTML Report & Launch the Full Browser Workbench
 ```powershell
 python .agents/skills/electronics-bench-architect/scripts/elec_cli.py run-pipeline fixtures/elec_manifest.json --html workbench.html --detail summary
 python .agents/skills/electronics-bench-architect/scripts/elec_cli.py dashboard --open
 ```
 
-## 6. Snap into Knowledge Graph & Ontology Reasoning
+## 7. Snap into Knowledge Graph & Ontology Reasoning
 `harness-electronics-lab` emits standard `kg_triples/1`, snapping directly into `harness-knowledge-graph` (`fuse`) and `harness-ontology-spider` (`query-dialog`) via `_compose/`.
