@@ -10,8 +10,8 @@ from typing import Any
 from harness.services.recursive_harnessing import surface as surface_ops
 from harness.services.recursive_harnessing.models import BRAIN_SURFACE
 
-from ._blueprint_catalog import CANONICAL_SPECS, VALID_ICM_FORMS
-from ._doc_templates import sanitize_unbundled_skill_markdown
+from ._blueprint_catalog import CANONICAL_SPECS, VALID_ICM_FORMS, VALID_PORTS
+from ._doc_templates import derive_core_package, sanitize_unbundled_skill_markdown
 
 DEFAULT_MAX_BLUEPRINT_SKILLS = 6
 HARD_MAX_BLUEPRINT_SKILLS = 6
@@ -97,6 +97,12 @@ class HarnessBlueprint:
     out_of_scope: tuple[str, ...]
     prime_skill_count: int = PRIME_SKILL_BASELINE_FALLBACK
     estimated_token_savings_pct: float = 0.0
+    capabilities: tuple[str, ...] = ()
+    core_package: str = ""
+    requires_ports: tuple[str, ...] = ("json/any",)
+    provides_ports: tuple[str, ...] = ("pipeline_report/1", "bundle/2", "kg_triples/1")
+    epistemic_stance: str = ""
+    cli_rel: str = ""
 
     def __post_init__(self) -> None:
         if not 1 <= len(self.skills) <= HARD_MAX_BLUEPRINT_SKILLS:
@@ -105,6 +111,9 @@ class HarnessBlueprint:
             )
         if self.icm_form not in VALID_ICM_FORMS:
             raise ValueError(f"Invalid ICM form {self.icm_form!r}")
+        for p in (*self.requires_ports, *self.provides_ports):
+            if p not in VALID_PORTS:
+                raise ValueError(f"Invalid port contract {p!r}")
         for ki in self.seeded_kis:
             if ki.isnad_status.upper() != "VERIFIED":
                 raise ValueError(f"Only VERIFIED KIs may be seeded; got {ki.ki_id!r} ({ki.isnad_status})")
@@ -118,6 +127,10 @@ class HarnessBlueprint:
             "icm_form": self.icm_form,
             "skills": list(self.skills),
             "skill_count": len(self.skills),
+            "core_package": self.core_package or derive_core_package(self.name),
+            "capabilities": list(self.capabilities),
+            "requires_ports": list(self.requires_ports),
+            "provides_ports": list(self.provides_ports),
             "graph_source": self.graph_source,
             "cohesion_score": self.cohesion_score,
             "bridge_count": self.bridge_count,
@@ -233,7 +246,7 @@ def recommend_harness_blueprints(
     root_path: Path | str = ".",
     vault_dir: Path | str = ".harness/knowledge",
     max_skills: int = DEFAULT_MAX_BLUEPRINT_SKILLS,
-    limit: int = 22,
+    limit: int = 50,
     name: str | None = None,
 ) -> list[HarnessBlueprint]:
     """Discover, filter, and deterministically rank domain harness blueprints from live graph data."""
@@ -296,6 +309,12 @@ def recommend_harness_blueprints(
                 out_of_scope=spec.out_of_scope,
                 prime_skill_count=prime_count,
                 estimated_token_savings_pct=savings_pct,
+                capabilities=spec.capabilities,
+                core_package=spec.core_package or derive_core_package(spec.name),
+                requires_ports=spec.requires_ports,
+                provides_ports=spec.provides_ports,
+                epistemic_stance=spec.epistemic_stance,
+                cli_rel=spec.cli_rel or f"_tools/{spec.core_package or derive_core_package(spec.name)}/cli.py",
             )
         )
 

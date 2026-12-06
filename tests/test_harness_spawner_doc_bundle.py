@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
+import subprocess
+import sys
 from typing import Any
 
 from click.testing import CliRunner
@@ -133,6 +135,8 @@ class TestHarnessSpawnerDocBundle:
         [
             "README.md",
             "CONTEXT.md",
+            "CARD.md",
+            "microkernel.json",
             "docs/USE_CASES.md",
             "docs/PROVENANCE.md",
             "docs/RUNBOOK.md",
@@ -170,6 +174,8 @@ class TestHarnessSpawnerDocBundle:
         [
             "README.md",
             "CONTEXT.md",
+            "CARD.md",
+            "microkernel.json",
             "docs/USE_CASES.md",
             "docs/PROVENANCE.md",
             "docs/RUNBOOK.md",
@@ -466,3 +472,75 @@ class TestHarnessSpawnerDocBundle:
         )
         assert report_full.overall_passed is True
         assert all(p.reader == "test-reviewer" for p in report_full.points if p.evaluation_mode == "human_judgment")
+
+    def test_newest_architecture_microkernel_card_and_pure_stdlib_core(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """Verify materialized harness emits microkernel.json, Rule-37 CARD.md & runnable pure-stdlib *_core."""
+        docks_state = tmp_path / "docks.json"
+        monkeypatch.setenv("HARNESS_DOCKS_STATE_FILE", str(docks_state))
+        bp = recommend_harness_blueprints(name="harness-electronics-lab", max_skills=6)[0]
+        tree = build_blueprint_tree(bp)
+        mat_dir = tmp_path / "harness-electronics-lab"
+        dock = DefaultDockService(workspace_root=tmp_path, state_file=docks_state)
+        materialize_spawn_as_dock(
+            BRAIN_SURFACE,
+            tree,
+            mat_dir,
+            name=bp.name,
+            description=bp.mission,
+            dock_service=dock,
+            approve=True,
+            blueprint=bp,
+        )
+
+        mk = json.loads((mat_dir / "microkernel.json").read_text(encoding="utf-8"))
+        assert mk["schema"] == "harness_microkernel/1"
+        assert mk["harness"] == "harness-electronics-lab"
+        assert mk["core_package"] == "elec_core"
+        assert "bluetooth_ble_gatt_bridge" in mk["capabilities"]
+        assert "kg_triples/1" in mk["snap_protocol"]["provides"]
+
+        card_txt = (mat_dir / "CARD.md").read_text(encoding="utf-8")
+        assert "harness_card/1" in card_txt
+        assert "## Stage Progression Table" in card_txt
+        assert "## Anti-Patterns" in card_txt
+
+        # Verify pure-stdlib CLI + pipeline work in isolation with zero Brain Harness deps
+        proc = subprocess.run(
+            [sys.executable, "_tools/elec_core/cli.py", "run-pipeline", "fixtures/default_manifest.json"],
+            cwd=str(mat_dir),
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+        assert proc.returncode == 0, proc.stderr
+        report = json.loads(proc.stdout)
+        assert report["bundle_id"].startswith("elecb:")
+        assert report["envelope_count"] == 1
+        assert report["kg_triples"]["triple_count"] == 2
+
+        # Verify _tools/audit_docs.py rejects forbidden non-stdlib imports in *_core
+        bad_file = mat_dir / "_tools" / "elec_core" / "_bad_leak.py"
+        bad_file.write_text("import requests\n", encoding="utf-8")
+        assert validate_harness_docs(mat_dir)["valid"] is False
+        audit_fail = subprocess.run(
+            [sys.executable, "_tools/audit_docs.py"],
+            cwd=str(mat_dir),
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+        assert audit_fail.returncode != 0
+        bad_file.unlink()
+
+        audit_ok = subprocess.run(
+            [sys.executable, "_tools/audit_docs.py"],
+            cwd=str(mat_dir),
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+        assert audit_ok.returncode == 0 and "DOCS_AUDIT_OK" in audit_ok.stdout

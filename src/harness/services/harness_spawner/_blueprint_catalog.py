@@ -8,6 +8,18 @@ VALID_ICM_FORMS: frozenset[str] = frozenset(
     {"pipeline", "record_library", "knowledge_bundle", "context_map", "system_map"}
 )
 
+VALID_PORTS: frozenset[str] = frozenset(
+    {
+        "kg_triples/1",
+        "bundle/2",
+        "envelope/1",
+        "sarif/2.1.0",
+        "geojson/1",
+        "pipeline_report/1",
+        "json/any",
+    }
+)
+
 
 @dataclass(slots=True, frozen=True)
 class CanonicalSpec:
@@ -24,12 +36,21 @@ class CanonicalSpec:
     use_cases: tuple[str, ...]
     out_of_scope: tuple[str, ...]
     tier: int = 1
+    capabilities: tuple[str, ...] = ()
+    core_package: str = ""
+    requires_ports: tuple[str, ...] = ("json/any",)
+    provides_ports: tuple[str, ...] = ("pipeline_report/1", "bundle/2", "kg_triples/1")
+    epistemic_stance: str = ""
+    cli_rel: str = ""
 
     def __post_init__(self) -> None:
         if self.icm_form not in VALID_ICM_FORMS:
             raise ValueError(f"Unsupported ICM form: {self.icm_form!r}")
         if not 1 <= len(self.skills) <= 6:
             raise ValueError(f"CanonicalSpec {self.name!r} must declare 1..6 skills")
+        for p in (*self.requires_ports, *self.provides_ports):
+            if p not in VALID_PORTS:
+                raise ValueError(f"Unsupported port contract {p!r} on {self.name!r}")
 
 
 CANONICAL_SPECS: tuple[CanonicalSpec, ...] = (
@@ -667,6 +688,61 @@ CANONICAL_SPECS: tuple[CanonicalSpec, ...] = (
         ),
         tier=2,
     ),
+    CanonicalSpec(
+        name="harness-electronics-lab",
+        domain="electronics_engineering",
+        title="Electronics Lab, Circuit MNA Simulation & Device Bridge Harness",
+        mission=(
+            "Simulate electrical circuits (DC, AC Bode, Backward-Euler Transient MNA), audit schematic ERC "
+            "and Circflow SMD/logic/MOSFET safety, verify JLCPCB DFM/enclosure fits, and bridge USB-Serial, "
+            "Bluetooth (BLE GATT & Classic RFCOMM), and Wi-Fi/IoT hardware with read-before-write gates."
+        ),
+        icm_form="system_map",
+        cluster_id="cluster_04_external_repo_bridge_forge",
+        skills=(
+            "icm-workspace-architect",
+            "electronics-bench-architect",
+            "circuit-simulation-erc",
+            "circflow-hardware-toolbox",
+            "pcb-bom-enclosure-bridge",
+            "usb-wifi-device-bridge",
+        ),
+        query_keywords=("circuit", "electronics", "simulation", "hardware", "microkernel", "usb"),
+        use_cases=(
+            "Run schematic ERC, DC/AC Bode/Transient MNA simulations, Circflow EIA-96/MOSFET/IPC-2221 checks, and JLCPCB DFM audits sealed into ev:<sha256> and elecb:<sha256>.",
+            "Discover and inspect USB-Serial, Bluetooth LE/SPP, and Wi-Fi/MQTT/Smart-Home hardware via navigable 3-bus topology maps and sealed snap:<sha256> dumps.",
+        ),
+        out_of_scope=(
+            "Native ELF/PE binary disassembly or YARA reverse engineering (use harness-reverse-engineering)",
+            "Kubernetes manifest and cluster RBAC auditing (use harness-cloud-k8s)",
+            "Unauthorized high-voltage mains actuation without hardware isolation",
+        ),
+        tier=2,
+        capabilities=(
+            "circuit_mna_simulation",
+            "schematic_erc_check",
+            "smd_eia96_decoding",
+            "logic_level_shifter_check",
+            "mosfet_gate_drive_check",
+            "component_cross_reference",
+            "em_physics_motor_sim",
+            "pcb_dfm_bom_audit",
+            "multiview_eda_sync",
+            "electronics_video_resources",
+            "usb_serial_device_bridge",
+            "bluetooth_ble_gatt_bridge",
+            "wifi_iot_mqtt_rpi_bridge",
+            "device_snapshot_extraction",
+        ),
+        core_package="elec_core",
+        requires_ports=("json/any",),
+        provides_ports=("pipeline_report/1", "bundle/2", "kg_triples/1"),
+        epistemic_stance=(
+            "Equations and MNA matrix solves first: never invent cutoff frequencies, gate-drive saturation "
+            "safety, or PCB clearances; seal every output into ev:<sha256> and elecb:<sha256>."
+        ),
+        cli_rel="_tools/elec_core/cli.py",
+    ),
 )
 
-__all__ = ["CANONICAL_SPECS", "CanonicalSpec", "VALID_ICM_FORMS"]
+__all__ = ["CANONICAL_SPECS", "CanonicalSpec", "VALID_ICM_FORMS", "VALID_PORTS"]

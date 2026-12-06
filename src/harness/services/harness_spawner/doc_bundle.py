@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 import hashlib
@@ -17,13 +18,18 @@ from harness.services.icm_architect.scaffolder import IcmScaffolder
 from harness.services.recursive_harnessing import surface as surface_ops
 from harness.services.recursive_harnessing.models import BRAIN_SURFACE, SurfaceSpec
 
+from ._blueprint_catalog import VALID_PORTS
 from ._doc_templates import (
     _AUDIT_DOCS_SCRIPT,
     _SMOKE_TEST_SCRIPT,
     BlueprintLike,
+    build_core_package_files,
+    build_microkernel_payload,
+    derive_core_package,
     render_minimal_card,
     render_provenance,
     render_readme,
+    render_root_card,
     render_root_context,
     render_runbook,
     render_stage_context,
@@ -37,9 +43,15 @@ from .blueprints import PRIME_SKILL_BASELINE_FALLBACK
 TRACKED_DOC_PATHS: tuple[str, ...] = (
     "README.md",
     "CONTEXT.md",
+    "CARD.md",
+    "microkernel.json",
     "docs/USE_CASES.md",
     "docs/PROVENANCE.md",
     "docs/RUNBOOK.md",
+)
+
+_FORBIDDEN_CORE_IMPORTS = frozenset(
+    {"harness", "requests", "httpx", "aiohttp", "numpy", "scipy", "pandas", "yaml", "subprocess", "ctypes", "pickle"}
 )
 
 
@@ -204,6 +216,19 @@ def build_harness_docs(
     tools_dir.mkdir(parents=True, exist_ok=True)
     (tools_dir / "audit_docs.py").write_text(_AUDIT_DOCS_SCRIPT, encoding="utf-8")
 
+    microkernel = build_microkernel_payload(blueprint)
+    (repo_root / "microkernel.json").write_text(
+        json.dumps(microkernel, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+    (repo_root / "CARD.md").write_text(render_root_card(blueprint, microkernel), encoding="utf-8")
+
+    core_files = build_core_package_files(blueprint, microkernel)
+    for rel_path, content in core_files.items():
+        dst = repo_root / rel_path
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        dst.write_text(content, encoding="utf-8")
+
     tests_dir = repo_root / "tests"
     tests_dir.mkdir(parents=True, exist_ok=True)
     (tests_dir / "test_skills_smoke.py").write_text(_SMOKE_TEST_SCRIPT, encoding="utf-8")
@@ -213,6 +238,7 @@ def build_harness_docs(
     return {
         "repo_dir": str(repo_root),
         "icm_form": blueprint.icm_form,
+        "core_package": microkernel.get("core_package") or derive_core_package(blueprint.name),
         "tracked_docs": list(TRACKED_DOC_PATHS),
         "docs_sha256": docs_sha256,
         "cards_written": cards_written,
@@ -298,6 +324,48 @@ def validate_harness_docs(repo_dir: Path | str, *, surface: SurfaceSpec = BRAIN_
     uc_fp = root / "docs/USE_CASES.md"
     if uc_fp.is_file() and uc_fp.read_text(encoding="utf-8").count("## Scenario") < 2:
         errors.append("docs/USE_CASES.md must contain at least 2 worked `## Scenario` sections")
+
+    mk_fp = root / "microkernel.json"
+    if mk_fp.is_file():
+        try:
+            mk_data = json.loads(mk_fp.read_text(encoding="utf-8"))
+        except Exception as exc:
+            errors.append(f"Invalid microkernel.json: {exc}")
+        else:
+            if mk_data.get("schema") != "harness_microkernel/1":
+                errors.append("microkernel.json schema must equal 'harness_microkernel/1'")
+            if not mk_data.get("capabilities"):
+                errors.append("microkernel.json must declare non-empty capabilities")
+            snap = mk_data.get("snap_protocol") or {}
+            for pk in ("requires", "provides"):
+                ports = snap.get(pk) or []
+                if not ports:
+                    errors.append(f"microkernel.json snap_protocol.{pk} must be non-empty")
+                for p in ports:
+                    if p not in VALID_PORTS:
+                        errors.append(f"microkernel.json declares invalid port {p!r}")
+
+    card_fp = root / "CARD.md"
+    if card_fp.is_file():
+        ctext = card_fp.read_text(encoding="utf-8", errors="replace")
+        if "harness_card/1" not in ctext or "## Stage Progression Table" not in ctext:
+            errors.append("CARD.md must follow harness_card/1 dual-audience Rule-37 structure")
+
+    tools_dir = root / "_tools"
+    if tools_dir.is_dir():
+        for core_dir in sorted(p for p in tools_dir.iterdir() if p.is_dir() and p.name.endswith("_core")):
+            for py_fp in sorted(core_dir.rglob("*.py")):
+                tree = ast.parse(py_fp.read_text(encoding="utf-8"), filename=str(py_fp))
+                for node in ast.walk(tree):
+                    if isinstance(node, ast.Import):
+                        for alias in node.names:
+                            top = alias.name.split(".")[0]
+                            if top in _FORBIDDEN_CORE_IMPORTS:
+                                errors.append(f"{py_fp.relative_to(root).as_posix()} imports forbidden module {top!r}")
+                    elif isinstance(node, ast.ImportFrom) and node.module:
+                        top = node.module.split(".")[0]
+                        if top in _FORBIDDEN_CORE_IMPORTS:
+                            errors.append(f"{py_fp.relative_to(root).as_posix()} imports forbidden module {top!r}")
 
     _validate_bundled_skills(root, root / surface.skill_dir, errors)
 

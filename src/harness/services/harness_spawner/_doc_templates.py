@@ -4,13 +4,16 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+import json
 import re
 from typing import Any, Protocol
 
-_AUDIT_DOCS_SCRIPT = '''"""Standalone verification gate for spawned harness documentation contracts."""
+_AUDIT_DOCS_SCRIPT = '''"""Standalone verification gate for spawned harness documentation, CARD.md, microkernel & pure-stdlib core contracts."""
 
 from __future__ import annotations
 
+import ast
+import json
 import pathlib
 import re
 import sys
@@ -21,10 +24,26 @@ REQUIRED_FILES = (
     "CLAUDE.md",
     "GEMINI.md",
     "CONTEXT.md",
+    "CARD.md",
+    "microkernel.json",
     "docs/USE_CASES.md",
     "docs/PROVENANCE.md",
     "docs/RUNBOOK.md",
     "dock.yaml",
+)
+VALID_PORTS = frozenset(
+    {
+        "kg_triples/1",
+        "bundle/2",
+        "envelope/1",
+        "sarif/2.1.0",
+        "geojson/1",
+        "pipeline_report/1",
+        "json/any",
+    }
+)
+FORBIDDEN_CORE_IMPORTS = frozenset(
+    {"harness", "requests", "httpx", "aiohttp", "numpy", "scipy", "pandas", "yaml", "subprocess", "ctypes", "pickle"}
 )
 SKIP_PARTS = frozenset({".git", ".harness", "__pycache__", ".venv", "node_modules"})
 FENCE_RX = re.compile(r"```.*?```", re.DOTALL)
@@ -61,11 +80,69 @@ def _check_card_requires(skills_dir: pathlib.Path, installed: set[str]) -> list[
     return missing_deps
 
 
+def _check_microkernel(root: pathlib.Path) -> list[str]:
+    errs: list[str] = []
+    mk_path = root / "microkernel.json"
+    try:
+        mk = json.loads(mk_path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        return [f"Invalid microkernel.json: {exc}"]
+    if mk.get("schema") != "harness_microkernel/1":
+        errs.append("microkernel.json schema must equal 'harness_microkernel/1'")
+    if not isinstance(mk.get("harness"), str) or not mk["harness"].strip():
+        errs.append("microkernel.json missing non-empty 'harness'")
+    snap = mk.get("snap_protocol") or {}
+    for pk in ("requires", "provides"):
+        ports = snap.get(pk) or []
+        if not ports:
+            errs.append(f"microkernel.json snap_protocol.{pk} must be non-empty")
+        for p in ports:
+            if p not in VALID_PORTS:
+                errs.append(f"microkernel.json unknown port {p!r} in snap_protocol.{pk}")
+    return errs
+
+
+def _check_core_purity(root: pathlib.Path) -> list[str]:
+    errs: list[str] = []
+    tools_dir = root / "_tools"
+    if not tools_dir.is_dir():
+        return errs
+    for core_dir in sorted(p for p in tools_dir.iterdir() if p.is_dir() and p.name.endswith("_core")):
+        for py in sorted(core_dir.rglob("*.py")):
+            tree = ast.parse(py.read_text(encoding="utf-8"), filename=str(py))
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Import):
+                    for alias in node.names:
+                        top = alias.name.split(".")[0]
+                        if top in FORBIDDEN_CORE_IMPORTS:
+                            errs.append(f"{py.relative_to(root)} imports forbidden module {top!r}")
+                elif isinstance(node, ast.ImportFrom) and node.module:
+                    top = node.module.split(".")[0]
+                    if top in FORBIDDEN_CORE_IMPORTS:
+                        errs.append(f"{py.relative_to(root)} imports forbidden module {top!r}")
+    return errs
+
+
 def main() -> int:
     root = pathlib.Path(".").resolve()
     missing = [r for r in REQUIRED_FILES if not (root / r).is_file() or not (root / r).read_text(encoding="utf-8").strip()]
     if missing:
         print(f"Missing or empty required docs: {missing}", file=sys.stderr)
+        return 1
+
+    mk_errs = _check_microkernel(root)
+    if mk_errs:
+        print(f"Microkernel validation failed: {mk_errs}", file=sys.stderr)
+        return 1
+
+    core_errs = _check_core_purity(root)
+    if core_errs:
+        print(f"Pure-stdlib core boundary violations: {core_errs}", file=sys.stderr)
+        return 1
+
+    card_txt = (root / "CARD.md").read_text(encoding="utf-8", errors="replace")
+    if "harness_card/1" not in card_txt or "## Stage Progression Table" not in card_txt:
+        print("Root CARD.md missing harness_card/1 frontmatter or Stage Progression Table", file=sys.stderr)
         return 1
 
     skills_dir = root / ".agents" / "skills"
@@ -322,6 +399,484 @@ class BlueprintLike(Protocol):
     def prime_skill_count(self) -> int: ...
     @property
     def estimated_token_savings_pct(self) -> float: ...
+
+
+_CORE_PKG_OVERRIDES: dict[str, str] = {
+    "harness-electronics-lab": "elec_core",
+    "harness-osint": "osint_core",
+    "harness-reverse-engineering": "re_core",
+    "harness-agent-reliability": "rel_core",
+    "harness-arch-modernizer": "arch_core",
+    "harness-cloud-k8s": "k8s_core",
+    "harness-context-economizer": "ctx_core",
+    "harness-data-lakehouse": "lake_core",
+    "harness-docs-architect": "doc_core",
+    "harness-geospatial-gis": "gis_core",
+    "harness-kernel-plugin-dev": "kpd_core",
+    "harness-knowledge-graph": "kg_core",
+    "harness-literature-media-forge": "lit_core",
+    "harness-memory-graph": "mem_core",
+    "harness-mind-artifact-miner": "mind_core",
+    "harness-ontology-spider": "ont_core",
+    "harness-repo-distiller": "repo_core",
+    "harness-repo-plugin-forge": "forge_core",
+    "harness-runtime-governor": "gov_core",
+    "harness-security-forensics": "sec_core",
+    "harness-self-evolution": "evo_core",
+    "harness-skill-factory": "skill_core",
+    "harness-swarm-orchestrator": "swarm_core",
+}
+
+
+def derive_core_package(name: str, explicit: str = "") -> str:
+    """Return a clean pure-stdlib core package name ending in ``_core`` for ``_tools/``."""
+    clean = re.sub(r"[^a-z0-9_]", "_", explicit.strip().lower()).strip("_")
+    if clean:
+        return clean if clean.endswith("_core") else f"{clean}_core"
+    if name in _CORE_PKG_OVERRIDES:
+        return _CORE_PKG_OVERRIDES[name]
+    slug = name.removeprefix("harness-")
+    parts = [re.sub(r"[^a-z0-9]", "", p.lower()) for p in re.split(r"[-_]+", slug) if p]
+    base = "_".join(parts[:2]) or "domain"
+    if base[0].isdigit():
+        base = f"h_{base}"
+    return f"{base}_core"
+
+
+def build_microkernel_payload(bp: BlueprintLike) -> dict[str, Any]:
+    """Build a ``harness_microkernel/1`` contract payload aligned to the composition router."""
+    core_pkg = derive_core_package(bp.name, str(getattr(bp, "core_package", "") or ""))
+    cli_rel = str(getattr(bp, "cli_rel", "") or "").strip() or f"_tools/{core_pkg}/cli.py"
+    caps = list(getattr(bp, "capabilities", ()) or ())
+    if not caps:
+        caps = [re.sub(r"[^a-z0-9_]+", "_", s.lower()).strip("_") for s in bp.skills if s != "icm-workspace-architect"]
+        if not caps:
+            caps = [re.sub(r"[^a-z0-9_]+", "_", bp.domain.lower()).strip("_") or "domain_pipeline"]
+    req_ports = list(getattr(bp, "requires_ports", ()) or ("json/any",))
+    prov_ports = list(getattr(bp, "provides_ports", ()) or ("pipeline_report/1", "bundle/2", "kg_triples/1"))
+    stance = str(getattr(bp, "epistemic_stance", "") or "").strip() or (
+        f"Deterministic evidence first: seal outputs in ev:<sha256> before promoting claims for {bp.domain}."
+    )
+
+    stages = [
+        {
+            "stage_num": 1,
+            "name": "Intake & Validate",
+            "objective": f"Validate bounded JSON inputs against `{bp.name}` contract limits",
+            "primary_artifact": "validated_manifest",
+            "consumes": [req_ports[0]],
+            "completion_gate": "Inputs validated under strict byte and count budgets",
+        },
+        {
+            "stage_num": 2,
+            "name": "Domain Analysis",
+            "objective": f"Execute pure-stdlib `{core_pkg}` domain evaluators for `{bp.domain}`",
+            "primary_artifact": "domain_findings",
+            "consumes": ["validated_manifest"],
+            "completion_gate": "All analytical checks computed without ungrounded fabrication",
+        },
+        {
+            "stage_num": 3,
+            "name": "Safety & Boundary Gate",
+            "objective": "Enforce non-mutation, secret redaction, and domain scope boundaries",
+            "primary_artifact": "sealed_envelopes",
+            "consumes": ["domain_findings"],
+            "completion_gate": "Zero redaction leaks and every envelope sealed with ev:<sha256>",
+        },
+        {
+            "stage_num": 4,
+            "name": "Bundle & KG Handoff",
+            "objective": "Pack bundle/2 and emit typed kg_triples/1 for fleet composition",
+            "primary_artifact": "kg_triples/1",
+            "consumes": ["sealed_envelopes"],
+            "completion_gate": "Bundle digest and typed output ports verified",
+        },
+    ]
+
+    snap_rules: list[dict[str, str]] = []
+    if bp.name != "harness-knowledge-graph":
+        snap_rules.append(
+            {
+                "target_harness": "harness-knowledge-graph",
+                "port": "kg_triples/1",
+                "relation": "FEEDS",
+                "condition": f"Fuse `{bp.name}` findings into cross-domain Knowledge Graph",
+                "producer_cmd": "kg-export",
+                "consumer_cmd": "fuse",
+            }
+        )
+    if bp.name != "harness-ontology-spider":
+        snap_rules.append(
+            {
+                "target_harness": "harness-ontology-spider",
+                "port": "kg_triples/1",
+                "relation": "COMPLEMENTS",
+                "condition": f"Audit `{bp.name}` provenance triples with formal ontology rules",
+                "producer_cmd": "kg-export",
+                "consumer_cmd": "query-dialog",
+            }
+        )
+
+    refuse_rules = [
+        {
+            "capability": f"out_of_scope_{idx}",
+            "keywords": [tok for tok in re.findall(r"[a-z0-9]{4,}", oos.lower())[:5]],
+            "target_harness": None,
+            "reason": oos,
+        }
+        for idx, oos in enumerate(bp.out_of_scope[:3], 1)
+    ] or [
+        {
+            "capability": "prime_auto_merge",
+            "keywords": ["main", "merge", "brain"],
+            "target_harness": None,
+            "reason": "Never auto-merge child learnings into Brain Harness main without spawn review.",
+        }
+    ]
+
+    return {
+        "schema": "harness_microkernel/1",
+        "harness": bp.name,
+        "version": "1.0.0",
+        "cli": cli_rel,
+        "core_package": core_pkg,
+        "charter": {
+            "domain": bp.domain,
+            "icm_form": bp.icm_form,
+            "purpose": bp.mission,
+            "epistemic_stance": stance,
+        },
+        "capabilities": caps,
+        "task_loop": {"stages": stages},
+        "snap_protocol": {
+            "requires": req_ports,
+            "provides": prov_ports,
+            "default_entrypoint": {
+                "args": ["run-pipeline", "fixtures/default_manifest.json", "--detail", "complete"],
+                "stdout_port": "pipeline_report/1",
+                "extract": {
+                    "bundle": {"path": "bundle", "port": "bundle/2"},
+                    "kg_triples": {"path": "kg_triples", "port": "kg_triples/1"},
+                },
+            },
+            "snap_rules": snap_rules,
+        },
+        "refuse_and_delegate": refuse_rules,
+        "invariants": [
+            {
+                "name": "Pure-Stdlib Core Seam",
+                "rule": f"Keep _tools/{core_pkg} purely Python stdlib with zero third-party or harness.* imports.",
+                "is_blocking": True,
+            },
+            {
+                "name": "Cryptographic Provenance",
+                "rule": "Seal every analytical output into ev:<sha256> and bundle/2 digests before export.",
+                "is_blocking": True,
+            },
+        ],
+    }
+
+
+def render_root_card(bp: BlueprintLike, microkernel: dict[str, Any]) -> str:
+    """Render a Rule-37 dual-audience root CARD.md compatible with SkillCardParser and landscape indexing."""
+    hname = str(microkernel["harness"])
+    charter = microkernel["charter"]
+    snap = microkernel["snap_protocol"]
+    core_pkg = str(microkernel.get("core_package") or derive_core_package(hname))
+    cli_rel = str(microkernel.get("cli") or f"_tools/{core_pkg}/cli.py")
+    caps = [str(c) for c in microkernel["capabilities"]]
+    req_ports = [str(p) for p in snap["requires"]]
+    prov_ports = [str(p) for p in snap["provides"]]
+    snap_targets = sorted({str(r["target_harness"]) for r in snap.get("snap_rules") or [] if r.get("target_harness")})
+    delegates = sorted(
+        {str(r["target_harness"]) for r in microkernel["refuse_and_delegate"] if r.get("target_harness")}
+    )
+    inv_names = [str(i["name"]) for i in microkernel["invariants"]]
+    purpose_one_line = re.sub(r"\s+", " ", str(charter["purpose"])).strip()
+
+    box_fields = [
+        ("SKILL", hname),
+        ("Category", str(charter["domain"])),
+        ("Version", str(microkernel["version"])),
+        ("Invocation", f"python {cli_rel}"),
+        ("Triggers", ", ".join(f'"{c}"' for c in caps[:6])),
+        ("Requires", ", ".join(f'"{p}"' for p in req_ports)),
+        ("Provides", ", ".join(f'"{p}"' for p in prov_ports)),
+        ("Target", purpose_one_line),
+    ]
+    raw_lines = [f"{k}: {v}" for k, v in box_fields]
+    width = max(72, max(len(line) for line in raw_lines) + 2)
+    box = ["```ascii", "┌" + ("─" * width) + "┐"]
+    for row in raw_lines:
+        box.append("│ " + row.ljust(width - 2) + " │")
+    box.extend(["└" + ("─" * width) + "┘", "```"])
+
+    lines: list[str] = [
+        "---",
+        'schema: "harness_card/1"',
+        f"name: {json.dumps(hname)}",
+        f"domain: {json.dumps(str(charter['domain']))}",
+        f"icm_form: {json.dumps(str(charter['icm_form']))}",
+        f"version: {json.dumps(str(microkernel['version']))}",
+        f"cli: {json.dumps(cli_rel)}",
+        f"capabilities: {json.dumps(caps)}",
+        f"requires_ports: {json.dumps(req_ports)}",
+        f"provides_ports: {json.dumps(prov_ports)}",
+        f"snap_targets: {json.dumps(snap_targets)}",
+        f"delegates_to: {json.dumps(delegates)}",
+        f"invariants: {json.dumps(inv_names)}",
+        "---",
+        "",
+        *box,
+        "",
+        f"# {bp.title} (`{hname}`) — Landscape Card",
+        "",
+        "## Mission & Epistemic Stance",
+        "",
+        f"- **Purpose:** {purpose_one_line}",
+        f"- **Epistemic Stance:** {charter['epistemic_stance']}",
+        f"- **ICM Form:** `{charter['icm_form']}` | **Core Package:** `{core_pkg}`",
+        "",
+        "## Stage Progression Table",
+        "",
+        "| Stage | Core Responsibility | Primary Artifact | Completion Gate |",
+        "|---|---|---|---|",
+    ]
+    for st in microkernel["task_loop"]["stages"]:
+        lines.append(
+            f"| **Stage {st['stage_num']}: {st['name']}** | {st['objective']} | `{st['primary_artifact']}` | {st['completion_gate']} |"
+        )
+    lines.extend(
+        [
+            "",
+            "## Agent CLI & Tool Surface",
+            "",
+            f"Entrypoint: `python {cli_rel}`",
+            "",
+            "| Command | Default / Inputs | Behavior |",
+            "|---|---|---|",
+            f"| `run-pipeline` | `python {cli_rel} run-pipeline fixtures/default_manifest.json --detail complete` | Emits `pipeline_report/1`, `bundle/2`, and `kg_triples/1`. |",
+            f"| `inspect-bundle` | `python {cli_rel} inspect-bundle <BUNDLE_JSON>` | Verifies canonical SHA-256 checksums. |",
+            f"| `kg-export` | `python {cli_rel} kg-export <BUNDLE_JSON>` | Emits `kg_triples/1` for downstream fusion. |",
+            "",
+            "## Snap-Together Protocol",
+            "",
+            "| Edge & Port | Peer Harness | Condition & Handshake |",
+            "|---|---|---|",
+        ]
+    )
+    for rule in snap.get("snap_rules") or []:
+        lines.append(
+            f"| `->{rule['relation']}` (`{rule['port']}`) | `{rule['target_harness']}` | "
+            f"{rule['producer_cmd']} -> {rule['consumer_cmd']}: {rule['condition']} |"
+        )
+    lines.extend(["", "## Anti-Patterns", ""])
+    for bd in microkernel["refuse_and_delegate"]:
+        lines.append(f"- **Do NOT use for `{bd['capability']}`** — {bd['reason']}")
+    lines.extend(["", "## Mandatory Invariants Checklist", ""])
+    for inv in microkernel["invariants"]:
+        lines.append(f"- [ ] **{inv['name']}**: {inv['rule']}")
+    lines.append("")
+    return "\n".join(lines)
+
+
+def build_core_package_files(bp: BlueprintLike, microkernel: dict[str, Any]) -> dict[str, str]:
+    """Generate a runnable pure-stdlib ``_tools/<core_pkg>/`` module seam and default manifest fixture."""
+    core_pkg = str(microkernel["core_package"])
+    tag = core_pkg.removesuffix("_core")
+    bundle_prefix = f"{tag}b:"
+
+    init_py = f'"""Pure Python stdlib core engine for {bp.name}."""\n\nfrom .pipeline import run_pipeline\n\n__all__ = ["run_pipeline"]\n'
+    io_guard_py = '''"""Layer 0: Bounds, structured failures, canonical JSON & SHA-256 helpers (100% pure stdlib)."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import datetime, timezone
+import hashlib
+import json
+from pathlib import Path
+from typing import Any
+
+
+@dataclass(slots=True, frozen=True)
+class Budgets:
+    max_bytes: int = 8 * 1024 * 1024
+
+
+class TargetFailure(RuntimeError):
+    def __init__(self, failure_kind: str, reason: str, *, operation: str = "") -> None:
+        super().__init__(reason)
+        self.failure_kind = failure_kind
+        self.reason = reason
+        self.operation = operation
+
+
+def utc_now_iso() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def canonical_json(data: Any) -> str:
+    return json.dumps(data, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+
+
+def sha256_hex(data: bytes | str) -> str:
+    raw = data.encode("utf-8") if isinstance(data, str) else data
+    return hashlib.sha256(raw).hexdigest()
+
+
+def bounded_read_json(path: str | Path, max_bytes: int = 8 * 1024 * 1024) -> Any:
+    p = Path(path)
+    if p.stat().st_size > max_bytes:
+        raise TargetFailure("selection", f"File exceeds {max_bytes} bytes: {p}", operation="bounded_read_json")
+    return json.loads(p.read_text(encoding="utf-8"))
+'''
+    envelope_py = f'''"""Layer 0: Tamper-evident `ev:<sha256>` analytical envelope helpers (pure stdlib)."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from .io_guard import canonical_json, sha256_hex, utc_now_iso
+
+
+def make_envelope(
+    *,
+    target_path: str,
+    detected_kind: str,
+    facets: dict[str, Any],
+    provider: str = "{core_pkg}",
+) -> dict[str, Any]:
+    body: dict[str, Any] = {{
+        "schema": "{core_pkg}.envelope/1",
+        "artifact": {{"path": target_path, "detected_kind": detected_kind}},
+        "facets": facets,
+        "signatures": [],
+        "provider": provider,
+        "source_provenance": {{"source_mode": "analytical", "fetched_at_utc": utc_now_iso()}},
+    }}
+    body["evidence_id"] = "ev:" + sha256_hex(canonical_json(body))
+    return body
+'''
+    pipeline_py = f'''"""Pure-stdlib pipeline emitting pipeline_report/1, bundle/2 & kg_triples/1."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+from .envelope import make_envelope
+from .io_guard import TargetFailure, bounded_read_json, canonical_json, sha256_hex, utc_now_iso
+
+
+def verify_bundle(payload: dict[str, Any]) -> dict[str, Any]:
+    expected = "{bundle_prefix}" + sha256_hex(
+        canonical_json({{"harness": payload.get("harness"), "envelopes": payload.get("envelopes", [])}})
+    )
+    bid = payload.get("bundle_id", "")
+    if bid != expected:
+        raise TargetFailure("integrity", f"Bundle checksum mismatch: {{bid}} != {{expected}}", operation="inspect_bundle")
+    return {{"valid": True, "bundle_id": bid, "envelope_count": len(payload.get("envelopes") or [])}}
+
+
+def export_kg_triples(bundle: dict[str, Any]) -> dict[str, Any]:
+    hname = str(bundle.get("harness") or "{bp.name}")
+    triples = [
+        {{"subject": hname, "predicate": "emits_bundle", "object": str(bundle.get("bundle_id") or "")}},
+        {{"subject": hname, "predicate": "domain", "object": "{bp.domain}"}},
+    ]
+    return {{"schema": "{core_pkg}.kg_triples/1", "harness": hname, "triples": triples, "triple_count": len(triples)}}
+
+
+def run_pipeline(manifest_path: str | Path) -> dict[str, Any]:
+    manifest = bounded_read_json(manifest_path)
+    env = make_envelope(
+        target_path=str(manifest_path),
+        detected_kind="{core_pkg}_analysis",
+        facets={{"summary": {{"state": "available", "data": {{"manifest": manifest, "domain": "{bp.domain}"}}}}}},
+    )
+    envelopes = [env]
+    bundle_id = "{bundle_prefix}" + sha256_hex(canonical_json({{"harness": "{bp.name}", "envelopes": envelopes}}))
+    bundle = {{
+        "schema": "{core_pkg}.bundle/2",
+        "harness": "{bp.name}",
+        "bundle_id": bundle_id,
+        "created_at_utc": utc_now_iso(),
+        "envelopes": envelopes,
+    }}
+    return {{
+        "schema": "{core_pkg}.pipeline_report/1",
+        "harness": "{bp.name}",
+        "bundle_id": bundle_id,
+        "envelope_count": len(envelopes),
+        "bundle": bundle,
+        "kg_triples": export_kg_triples(bundle),
+    }}
+'''
+    cli_py = f'''"""Pure-stdlib CLI entrypoint for {bp.name}."""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+import sys
+
+_TOOLS_DIR = Path(__file__).resolve().parents[1]
+if str(_TOOLS_DIR) not in sys.path:
+    sys.path.insert(0, str(_TOOLS_DIR))
+
+from {core_pkg}.io_guard import bounded_read_json  # noqa: E402
+from {core_pkg}.pipeline import export_kg_triples, run_pipeline, verify_bundle  # noqa: E402
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="{bp.name}", description="{bp.mission}")
+    sub = parser.add_subparsers(dest="cmd", required=True)
+    p_run = sub.add_parser("run-pipeline")
+    p_run.add_argument("manifest")
+    p_run.add_argument("--detail", default="complete")
+    p_ins = sub.add_parser("inspect-bundle")
+    p_ins.add_argument("bundle")
+    p_kg = sub.add_parser("kg-export")
+    p_kg.add_argument("bundle")
+    args = parser.parse_args(argv)
+    if args.cmd == "run-pipeline":
+        out = run_pipeline(args.manifest)
+    elif args.cmd == "inspect-bundle":
+        out = verify_bundle(bounded_read_json(args.bundle))
+    else:
+        raw = bounded_read_json(args.bundle)
+        out = export_kg_triples(raw.get("bundle", raw))
+    print(json.dumps(out, indent=2, ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+'''
+    default_manifest = (
+        json.dumps(
+            {
+                "schema": f"{core_pkg}.manifest/1",
+                "harness": bp.name,
+                "domain": bp.domain,
+                "capabilities": list(microkernel["capabilities"]),
+            },
+            indent=2,
+            ensure_ascii=False,
+        )
+        + "\n"
+    )
+
+    return {
+        f"_tools/{core_pkg}/__init__.py": init_py,
+        f"_tools/{core_pkg}/io_guard.py": io_guard_py,
+        f"_tools/{core_pkg}/envelope.py": envelope_py,
+        f"_tools/{core_pkg}/pipeline.py": pipeline_py,
+        f"_tools/{core_pkg}/cli.py": cli_py,
+        "fixtures/default_manifest.json": default_manifest,
+    }
 
 
 def render_minimal_card(skill: str) -> str:

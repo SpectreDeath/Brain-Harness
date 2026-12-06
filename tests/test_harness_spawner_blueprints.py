@@ -181,6 +181,7 @@ class TestHarnessSpawnerBlueprints:
         assert "harness-self-evolution" in names
         assert "harness-mind-artifact-miner" in names
         assert "harness-runtime-governor" in names
+        assert "harness-electronics-lab" in names
 
         res_one = runner.invoke(main, ["spawn", "blueprints", "--name", "harness-repo-distiller", "--json"])
         assert res_one.exit_code == 0, res_one.output
@@ -276,7 +277,7 @@ class TestHarnessSpawnerBlueprints:
             "harness-geospatial-gis": ("system_map", 5, 4),
             "harness-skill-factory": ("pipeline", 4, 4),
         }
-        assert len(CANONICAL_SPECS) == 22
+        assert len(CANONICAL_SPECS) == 23
         for name, (expected_form, expected_skills, min_kis) in expected.items():
             bps = recommend_harness_blueprints(name=name, max_skills=5)
             assert len(bps) == 1
@@ -323,6 +324,21 @@ class TestHarnessSpawnerBlueprints:
         assert bp.icm_form == "record_library"
         assert len(bp.skills) == 6
         assert len(bp.seeded_kis) >= 4
+        assert all(k.isnad_status == "VERIFIED" for k in bp.seeded_kis)
+        tree = build_blueprint_tree(bp)
+        guards.assert_tree_clean(tree)
+        census = surface_ops.validate(BRAIN_SURFACE, tree)
+        assert census["skills"] == 6
+
+    def test_electronics_lab_blueprint_passes_surface_and_guards(self) -> None:
+        bps = recommend_harness_blueprints(name="harness-electronics-lab", max_skills=6)
+        assert len(bps) == 1
+        bp = bps[0]
+        assert bp.icm_form == "system_map"
+        assert bp.core_package == "elec_core"
+        assert len(bp.skills) == 6
+        assert "usb_serial_device_bridge" in bp.capabilities
+        assert "bluetooth_ble_gatt_bridge" in bp.capabilities
         assert all(k.isnad_status == "VERIFIED" for k in bp.seeded_kis)
         tree = build_blueprint_tree(bp)
         guards.assert_tree_clean(tree)

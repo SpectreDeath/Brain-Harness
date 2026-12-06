@@ -126,6 +126,17 @@ def build_spawn_dock_yaml(
                 }
             ],
         },
+        "microkernel-check": {
+            "description": "Verify microkernel.json, Rule-37 CARD.md, and pure-stdlib _tools/*_core seam.",
+            "write_path": False,
+            "steps": [
+                {
+                    "command": f"{_python_invocation()} _tools/audit_docs.py",
+                    "workdir": ".",
+                    "expected_output": "DOCS_AUDIT_OK",
+                }
+            ],
+        },
     }
     if icm_form == "pipeline":
         entrypoints["icm-verdicts"] = {
