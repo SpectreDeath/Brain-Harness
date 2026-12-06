@@ -5,7 +5,7 @@ domain: "electronics_engineering"
 icm_form: "system_map"
 version: "1.0.0"
 cli: ".agents/skills/electronics-bench-architect/scripts/elec_cli.py"
-capabilities: ["circuit_mna_simulation", "schematic_erc_check", "smd_eia96_decoding", "logic_level_shifter_check", "mosfet_gate_drive_check", "component_cross_reference", "em_physics_motor_sim", "pcb_dfm_bom_audit", "multiview_eda_sync", "electronics_video_resources", "usb_serial_device_bridge", "wifi_iot_mqtt_rpi_bridge", "device_snapshot_extraction"]
+capabilities: ["circuit_mna_simulation", "schematic_erc_check", "smd_eia96_decoding", "logic_level_shifter_check", "mosfet_gate_drive_check", "component_cross_reference", "em_physics_motor_sim", "pcb_dfm_bom_audit", "multiview_eda_sync", "electronics_video_resources", "usb_serial_device_bridge", "bluetooth_ble_gatt_bridge", "wifi_iot_mqtt_rpi_bridge", "device_snapshot_extraction"]
 requires_ports: ["json/any"]
 provides_ports: ["pipeline_report/1", "bundle/2", "kg_triples/1"]
 snap_targets: ["harness-knowledge-graph", "harness-ontology-spider"]
@@ -38,7 +38,7 @@ invariants: ["Ground & Matrix Safety", "Pure-Stdlib Core Seam", "Interface & FET
 
 - **Use Case 1 (Circflow Toolbox & Gate/Logic Safety):** Decode `472` / `01C` EIA-96 SMD markings and color bands, verify `3.3V` vs `5V` logic margins (`I2C`/`SPI`), catch linear-region MOSFET thermal hazards (`IRF540N` driven at `3.3V` -> recommend `AO3400A`/`SI2302`), size LED E24 resistors, and compute IPC-2221 trace widths.
 - **Use Case 2 (Circuit Simulation, Physics & PCB-to-Enclosure Handoff):** Run passive schematic ERC (`missing GND`, `floating pin`, `LED without resistor`), solve DC operating points, AC Bode `-3dB` rolloffs, and Transient oscilloscope curves, simulate Faraday induction / transformers / induction motors, audit breadboard/schematic/PCB net parity, and verify JLCPCB DFM + parametric 3D enclosure dimensions.
-- **Use Case 3 (Connected USB & Wi-Fi Devices, Topology Map & Data Extraction):** Enumerate USB-Serial boards (`ESP32`, `RP2040 Pico`, `Arduino`, `FTDI`), stream/send UART data (`pyserial`), inspect/dump Espressif flash (`esptool`), extract MicroPython filesystems (`mpremote`), scan Wi-Fi LAN (`mDNS`, `SSDP`, `ARP`, IoT TCP), map live topologies (`device-map`), control smart devices (`Home Assistant`, `WLED`, `Shelly`, `Tasmota`, `MQTT`, `WebREPL`), and capture Raspberry Pi SSH dumps or `snap:<sha256>` snapshots.
+- **Use Case 3 (Connected USB, Bluetooth & Wi-Fi Devices, Topology Map & Data Extraction):** Enumerate USB-Serial boards (`ESP32`, `RP2040 Pico`, `Arduino`, `FTDI`), scan nearby Bluetooth LE advertisements & Classic BT SPP COM ports (`bleak` WinRT GATT + `AF_BLUETOOTH` RFCOMM + `BTHPORT` registry), inspect/dump/write GATT characteristics, stream/send UART data (`pyserial`), inspect/dump Espressif flash (`esptool`), extract MicroPython filesystems (`mpremote`), scan Wi-Fi LAN (`mDNS`, `SSDP`, `ARP`, IoT TCP), map live 3-bus topologies (`device-map`), control smart devices (`Home Assistant`, `WLED`, `Shelly`, `Tasmota`, `MQTT`, `WebREPL`), and capture Raspberry Pi SSH dumps or `snap:<sha256>` snapshots.
 - **Use Case 4 (Browser Workbench UI):** Launch the 6-tab localhost Workbench UI on `http://127.0.0.1:8766/` (`elec_cli.py dashboard --open`) with interactive SVG oscilloscope/Bode waveforms, Circflow sliders, clickable USB/Wi-Fi Device Network Map, and Data Extraction panel.
 
 ## Stage Progression Table
@@ -80,15 +80,19 @@ Entrypoint: `python .agents/skills/electronics-bench-architect/scripts/elec_cli.
 | `esp-info` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py esp-info` | Read-only Espressif ESP32/ESP8266 ROM bootloader inspection via esptool. |
 | `mpremote-run` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py mpremote-run` | Inspect or run commands on MicroPython USB boards (ESP32, Pico) via mpremote. |
 | `wifi-scan` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py wifi-scan` | Discover Wi-Fi/LAN IoT devices via pure-stdlib mDNS, SSDP & TCP service probes. |
-| `device-map` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py device-map` | Build navigable USB + Wi-Fi device topology graph and optional SVG map. |
+| `bt-scan` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py bt-scan` | Scan nearby Bluetooth LE advertisements (bleak) & paired Classic/SPP COM devices. |
+| `bt-gatt` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py bt-gatt` | Inspect BLE GATT services & characteristics (optionally dumping all readable values). |
+| `bt-char` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py bt-char` | Read or confirm-gated write a single BLE GATT characteristic. |
+| `bt-rfcomm` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py bt-rfcomm` | Connect to a Classic Bluetooth SPP / RFCOMM channel (listen-only by default). |
+| `device-map` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py device-map` | Build navigable USB + Bluetooth + Wi-Fi device topology graph and optional SVG map. |
 | `mqtt-sub` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py mqtt-sub` | Subscribe read-only to an MQTT v3.1.1 broker topic. |
 | `mqtt-pub` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py mqtt-pub` | Publish a confirm-gated MQTT v3.1.1 message to an IoT broker. |
 | `smart-device` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py smart-device` | Inspect or actuate WLED, Shelly, Tasmota, Home Assistant & Klipper Moonraker REST endpoints. |
 | `webrepl` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py webrepl` | Execute MicroPython WebREPL commands over Wi-Fi WebSocket (:8266). |
 | `rpi-exec` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py rpi-exec` | Query Raspberry Pi telemetry presets or run confirm-gated SSH commands. |
-| `snapshot` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py snapshot` | Capture a sealed hardware/network snapshot across USB, Wi-Fi, Topology Map, Smart Home & Raspberry Pi. |
+| `snapshot` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py snapshot` | Capture a sealed hardware/network snapshot across USB, Bluetooth, Wi-Fi, Topology Map, Smart Home & Raspberry Pi. |
 | `dump-firmware` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py dump-firmware` | Extract read-only ESP32/8266 flash dump via esptool or inspect an existing .bin (0xE9 headers, 0xAA50 partitions, SHA-256). |
-| `dump-system` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py dump-system` | Extract read-only Raspberry Pi system dump, MicroPython FS, Smart Home backup, or UART capture. |
+| `dump-system` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py dump-system` | Extract read-only Raspberry Pi system dump, MicroPython FS, BLE GATT dump, Smart Home backup, or UART capture. |
 | `dashboard` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py dashboard` | Launch interactive localhost Electronics Workbench & Device Control browser UI. |
 
 ## Snap-Together Protocol

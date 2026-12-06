@@ -2,10 +2,10 @@
   "schema": "compose_core.landscape_graph/1",
   "subject": "spawned-harnesses:landscape",
   "harness_count": 23,
-  "capability_count": 157,
+  "capability_count": 158,
   "snap_edge_count": 47,
   "delegation_count": 45,
-  "triple_count": 594,
+  "triple_count": 596,
   "harnesses": {
     "harness-agent-reliability": {
       "harness": "harness-agent-reliability",
@@ -706,6 +706,7 @@
         "multiview_eda_sync",
         "electronics_video_resources",
         "usb_serial_device_bridge",
+        "bluetooth_ble_gatt_bridge",
         "wifi_iot_mqtt_rpi_bridge",
         "device_snapshot_extraction"
       ],
@@ -761,6 +762,10 @@
         "esp-info",
         "mpremote-run",
         "wifi-scan",
+        "bt-scan",
+        "bt-gatt",
+        "bt-char",
+        "bt-rfcomm",
         "device-map",
         "mqtt-sub",
         "mqtt-pub",
@@ -3080,6 +3085,19 @@
         "context rot"
       ]
     },
+    "bluetooth_ble_gatt_bridge": {
+      "id": "bluetooth_ble_gatt_bridge",
+      "parent": "electronics_engineering",
+      "aliases": [
+        "bluetooth",
+        "ble",
+        "gatt",
+        "bleak",
+        "rfcomm",
+        "spp",
+        "beacon"
+      ]
+    },
     "book_chapter_distillation": {
       "id": "book_chapter_distillation",
       "parent": "knowledge_distillation",
@@ -4306,6 +4324,10 @@
     {
       "child": "bloat_detection",
       "parent": "context_engineering"
+    },
+    {
+      "child": "bluetooth_ble_gatt_bridge",
+      "parent": "electronics_engineering"
     },
     {
       "child": "book_chapter_distillation",
@@ -6383,6 +6405,13 @@
       "inferred": false
     },
     {
+      "subject": "cap:bluetooth_ble_gatt_bridge",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:electronics_engineering",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
       "subject": "cap:book_chapter_distillation",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:knowledge_distillation",
@@ -8106,6 +8135,13 @@
       "subject": "harness-electronics-lab",
       "predicate": "ACTIVATES",
       "object": "cap:usb_serial_device_bridge",
+      "provenance": "comp:microkernel:harness-electronics-lab",
+      "inferred": false
+    },
+    {
+      "subject": "harness-electronics-lab",
+      "predicate": "ACTIVATES",
+      "object": "cap:bluetooth_ble_gatt_bridge",
       "provenance": "comp:microkernel:harness-electronics-lab",
       "inferred": false
     },
@@ -10558,5 +10594,5 @@
       }
     }
   ],
-  "landscape_sha256": "67c571ba7e1831e096bdae5de77d0fc54b31a45e6fae16d9c58482a5e05af8f2"
+  "landscape_sha256": "b24e56f59763e3669909198d55d159340374964301ae5388f4ba5d5f6c050c7e"
 }

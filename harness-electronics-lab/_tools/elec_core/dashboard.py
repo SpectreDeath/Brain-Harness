@@ -35,8 +35,10 @@ from .circuit_sim import (
     solve_dc_mna,
 )
 from .device_bridge import (
+    bt_rfcomm_interact,
     build_device_network_map,
     build_rpi_ssh_plan,
+    discover_bluetooth_devices,
     discover_usb_devices,
     discover_wifi_devices,
     extract_smart_device_dump,
@@ -271,7 +273,7 @@ def render_dashboard_html() -> str:
     <button class="tab" data-tab="toolbox">Circflow Toolbox</button>
     <button class="tab" data-tab="physics">EM Physics &amp; Motors</button>
     <button class="tab" data-tab="pcb">Multi-View, PCB DFM &amp; Bundle</button>
-    <button class="tab" data-tab="devices">USB &amp; Wi-Fi Devices</button>
+    <button class="tab" data-tab="devices">USB, Bluetooth &amp; Wi-Fi Devices</button>
     <button class="tab" data-tab="resources">11 Video Resources</button>
   </nav>
 
@@ -506,7 +508,8 @@ def render_dashboard_html() -> str:
             <span class="badge b-info">Hub</span>
             <span class="badge b-ok">Wi-Fi / LAN</span>
             <span class="badge" style="background:rgba(57,197,207,.15);color:var(--cyan);border:1px solid rgba(57,197,207,.4);">USB / Serial</span>
-            <span class="badge b-purp">Protocol Link (MQTT / HA)</span>
+            <span class="badge" style="background:rgba(240,136,62,.15);color:#f0883e;border:1px solid rgba(240,136,62,.4);">Bluetooth (BLE / SPP)</span>
+            <span class="badge b-purp">Protocol Link (MQTT / BLE Proxy)</span>
           </div>
         </div>
         <div class="stat" id="netmap-inspector" style="min-height:390px; overflow:auto;">
@@ -606,11 +609,37 @@ def render_dashboard_html() -> str:
       </div>
     </div>
 
+    <div class="card" id="card-bt-panel">
+      <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+        <div>
+          <h3 style="margin:0;">Bluetooth LE &amp; Classic SPP (<code>bleak</code> WinRT GATT + <code>AF_BLUETOOTH</code> RFCOMM)</h3>
+          <div class="muted">Scans nearby BLE advertisements (RSSI, Manufacturer Company ID, Service UUIDs), paired Windows BT / SPP COM ports, full GATT characteristic dumps &amp; guarded RFCOMM/GATT writes.</div>
+        </div>
+        <button class="blue" onclick="scanBluetooth()">Scan BLE &amp; Paired BT</button>
+      </div>
+      <div id="bt-list" class="muted" style="margin-bottom:10px;">Click Scan BLE &amp; Paired BT to enumerate nearby BLE peripherals and paired Classic/SPP devices.</div>
+      <div class="grid-4">
+        <div><label>BT Address (MAC)</label><input type="text" id="bt-addr" placeholder="AA:BB:CC:11:22:33" /></div>
+        <div><label>GATT Char UUID</label><input type="text" id="bt-char" value="2a00" placeholder="2a00 or 6e400003-..." /></div>
+        <div><label>Value UTF-8 / RFCOMM TX</label><input type="text" id="bt-val" placeholder="Hello or hex below" /></div>
+        <div><label>Value Hex / RFCOMM Ch</label><div class="row"><input type="text" id="bt-hex" placeholder="deadbeef (optional)" style="flex:2;" /><input type="number" id="bt-rfcomm-ch" value="1" min="1" max="30" style="width:68px;" /></div></div>
+      </div>
+      <div class="row" style="margin-top:8px;">
+        <label class="chk"><input type="checkbox" id="bt-confirm" /> Arm BT Write (--confirm)</label>
+        <button class="secondary" onclick="runBtGatt(false)">Inspect GATT</button>
+        <button class="secondary" onclick="runBtGatt(true)">Dump All GATT Chars</button>
+        <button class="secondary" onclick="runBtChar(false)">Read Char</button>
+        <button class="amber" onclick="runBtChar(true)">Write Char</button>
+        <button class="secondary" onclick="runBtRfcomm()">RFCOMM SPP</button>
+      </div>
+      <pre id="bt-out" style="margin-top:10px;">(Ready for bleak BLE scan, GATT service tree, characteristic I/O &amp; Classic RFCOMM SPP)</pre>
+    </div>
+
     <div class="card" id="card-extract-panel">
       <div class="row" style="justify-content:space-between; margin-bottom:8px;">
         <div>
           <h3 style="margin:0;">Data Extraction: Snapshots, System Dumps &amp; Firmware Dumps</h3>
-          <div class="muted">Extract sealed <code>snap:&lt;sha256&gt;</code> snapshots, ESP32/ESP8266 flash binaries (<code>0xE9</code>/<code>0xAA50</code> inspection), MicroPython filesystems, Raspberry Pi SSH system dumps &amp; Smart Home configs.</div>
+          <div class="muted">Extract sealed <code>snap:&lt;sha256&gt;</code> snapshots, ESP32/ESP8266 flash binaries (<code>0xE9</code>/<code>0xAA50</code> inspection), MicroPython filesystems, BLE GATT dumps, Raspberry Pi SSH system dumps &amp; Smart Home configs.</div>
         </div>
         <button class="blue" onclick="runExtraction()">Run Extraction &amp; Seal</button>
       </div>
@@ -622,13 +651,14 @@ def render_dashboard_html() -> str:
             <option value="firmware_dump">ESP32/8266 Flash Firmware Dump</option>
             <option value="firmware_inspect">Inspect Local .bin Firmware Dump</option>
             <option value="mpremote_fs_dump">MicroPython FS Dump (mpremote)</option>
+            <option value="ble_gatt_dump">BLE GATT Full Characteristic Dump (bleak)</option>
             <option value="rpi_system_dump">Raspberry Pi System Dump (SSH)</option>
             <option value="smart_device_dump">Smart Home REST Config Backup</option>
             <option value="mqtt_snapshot">MQTT Retained/Topic Snapshot</option>
             <option value="serial_dump">Serial UART Telemetry Capture</option>
           </select>
         </div>
-        <div><label>Target (COM / IP / URL / pi@host / .bin)</label><input type="text" id="ext-target" placeholder="e.g. COM4, pi@raspberrypi.local, http://192.168.1.40" /></div>
+        <div><label>Target (COM / BT MAC / IP / URL / .bin)</label><input type="text" id="ext-target" placeholder="e.g. COM4, AA:BB:CC:11:22:33, pi@raspberrypi.local" /></div>
         <div><label>Flash Offset / Size (or Extra)</label><input type="text" id="ext-range" value="0x0:0x10000" placeholder="0x0:0x10000" /></div>
         <div><label>Save Dir / File (optional)</label><input type="text" id="ext-save" placeholder="snapshots/bench_capture" /></div>
       </div>
@@ -939,8 +969,9 @@ async function refreshNetworkMap(demoMode) {
     });
     NETMAP = res.network_map.facets.network_map.data;
     if (res.usb) renderUsbList(res.usb.facets.usb_devices.data);
+    if (res.bluetooth) renderBtList(res.bluetooth.facets.bluetooth_devices.data);
     if (res.wifi) renderWifiList(res.wifi.facets.wifi_devices.data);
-    $('#netmap-stats').innerHTML = `${NETMAP.demo ? 'DEMO' : 'LIVE'} · USB: ${NETMAP.usb_count} · Wi-Fi: ${NETMAP.wifi_count} · Links: ${NETMAP.edge_count}`;
+    $('#netmap-stats').innerHTML = `${NETMAP.demo ? 'DEMO' : 'LIVE'} · USB: ${NETMAP.usb_count} · BT: ${NETMAP.bt_count ?? 0} · Wi-Fi: ${NETMAP.wifi_count} · Links: ${NETMAP.edge_count}`;
     renderNetworkMapSvg(SELECTED_NODE_ID || (NETMAP.nodes.find(n => n.kind === 'device')?.id || 'host:workstation'));
   } catch (e) {
     $('#netmap-stats').textContent = 'Map error: ' + e.message;
@@ -955,29 +986,32 @@ function renderNetworkMapSvg(selectedId) {
   const nodes = NETMAP.nodes || [];
   const edges = NETMAP.edges || [];
   const usbDevs = nodes.filter(n => n.kind === 'device' && n.transport === 'usb');
+  const btDevs = nodes.filter(n => n.kind === 'device' && n.transport === 'bluetooth');
   const wifiDevs = nodes.filter(n => n.kind === 'device' && n.transport === 'wifi');
 
   const pos = {
     'host:workstation': [W * 0.50, H * 0.50],
-    'bus:usb_serial': [W * 0.30, H * 0.50],
+    'bus:usb_serial': [W * 0.30, H * 0.28],
+    'bus:bluetooth': [W * 0.30, H * 0.72],
     'bus:wifi_lan': [W * 0.70, H * 0.50],
   };
-  const placeCol = (arr, x) => {
+  const placeBand = (arr, x, yMin, yMax) => {
     const n = Math.max(1, arr.length);
-    const span = Math.max(70, H - 96);
+    const span = Math.max(36, yMax - yMin);
     arr.forEach((item, i) => {
-      pos[item.id] = [x, n === 1 ? H * 0.50 : 48 + (i / (n - 1)) * span];
+      pos[item.id] = [x, n === 1 ? (yMin + yMax) * 0.5 : yMin + (i / (n - 1)) * span];
     });
   };
-  placeCol(usbDevs, W * 0.12);
-  placeCol(wifiDevs, W * 0.86);
+  placeBand(usbDevs, W * 0.12, 34, H * 0.45);
+  placeBand(btDevs, W * 0.12, H * 0.57, H - 36);
+  placeBand(wifiDevs, W * 0.86, 42, H - 42);
 
   let out = '';
   for (const e of edges) {
     const a = pos[e.from], b = pos[e.to];
     if (!a || !b) continue;
     const isActive = selectedId && (e.from === selectedId || e.to === selectedId);
-    const stroke = e.kind === 'usb' ? '#39c5cf' : (e.kind === 'wifi' ? '#3fb950' : (e.kind === 'protocol' ? '#bc8cff' : '#58a6ff'));
+    const stroke = e.kind === 'usb' ? '#39c5cf' : (e.kind === 'bluetooth' ? '#f0883e' : (e.kind === 'wifi' ? '#3fb950' : (e.kind === 'protocol' ? '#bc8cff' : '#58a6ff')));
     const dash = e.kind === 'protocol' ? 'stroke-dasharray="5 4"' : '';
     out += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${stroke}" stroke-width="${isActive ? 2.8 : 1.6}" opacity="${isActive ? 0.98 : 0.5}" ${dash} />`;
     if (isActive && e.label) {
@@ -988,8 +1022,8 @@ function renderNetworkMapSvg(selectedId) {
     const p = pos[n.id];
     if (!p) continue;
     const isSel = n.id === selectedId;
-    const fill = n.kind === 'hub' ? '#1f6feb' : (n.kind === 'bus' ? '#1c222b' : (n.transport === 'usb' ? '#0d3a42' : '#123426'));
-    const stroke = n.kind === 'hub' ? '#58a6ff' : (n.kind === 'bus' ? '#8b949e' : (n.transport === 'usb' ? '#39c5cf' : '#3fb950'));
+    const fill = n.kind === 'hub' ? '#1f6feb' : (n.kind === 'bus' ? '#1c222b' : (n.transport === 'usb' ? '#0d3a42' : (n.transport === 'bluetooth' ? '#3d230d' : '#123426')));
+    const stroke = n.kind === 'hub' ? '#58a6ff' : (n.kind === 'bus' ? '#8b949e' : (n.transport === 'usb' ? '#39c5cf' : (n.transport === 'bluetooth' ? '#f0883e' : '#3fb950')));
     const r = n.kind === 'hub' ? 21 : (n.kind === 'bus' ? 15 : (isSel ? 15 : 12));
     const lbl = (n.label || n.id).slice(0, 26);
     const sub = (n.subtitle || '').slice(0, 30);
@@ -1018,7 +1052,7 @@ function inspectMapNode(nid) {
     }
     return `<button class="secondary" style="font-size:12px;padding:5px 10px;" onclick="navigateMapAction('${esc(node.id)}', ${idx})">${esc(a.label)}</button>`;
   }).join('');
-  const emptyHint = (NETMAP.usb_count + NETMAP.wifi_count === 0)
+  const emptyHint = (NETMAP.usb_count + (NETMAP.bt_count || 0) + NETMAP.wifi_count === 0)
     ? `<div style="margin-top:10px;"><span class="badge b-warn">0 live devices found on local buses</span><div class="muted" style="margin-top:6px;">Plug in an ESP32/Pico or click <strong>Preview Demo Lab Topology</strong> to test clickable navigation across sample devices.</div></div>`
     : '';
   $('#netmap-inspector').innerHTML = `
@@ -1093,11 +1127,25 @@ function navigateMapAction(nid, idx) {
     $('#wifi-hosts').value = p.probe_host || '';
     flashCard('#card-wifi-panel');
     scanWifi();
+  } else if (act.id === 'bt_gatt') {
+    $('#bt-addr').value = p.address || '';
+    flashCard('#card-bt-panel');
+    runBtGatt(!!p.read_chars);
+  } else if (act.id === 'bt_char_read') {
+    $('#bt-addr').value = p.address || '';
+    if (p.char_uuid) $('#bt-char').value = p.char_uuid;
+    flashCard('#card-bt-panel');
+    runBtChar(false);
+  } else if (act.id === 'bt_rfcomm') {
+    $('#bt-addr').value = p.address || '';
+    if (p.channel) $('#bt-rfcomm-ch').value = p.channel;
+    flashCard('#card-bt-panel');
+    runBtRfcomm();
   } else if (act.id === 'extract_dump') {
     $('#ext-mode').value = p.mode || 'workbench_snapshot';
-    $('#ext-target').value = p.port || p.target || p.rpi_target || p.base_url || p.mqtt_host || '';
+    $('#ext-target').value = p.port || p.target || p.bt_address || p.rpi_target || p.base_url || p.mqtt_host || '';
     flashCard('#card-extract-panel');
-    if (p.mode === 'smart_device_dump' || p.mode === 'mqtt_snapshot' || p.mode === 'workbench_snapshot') {
+    if (p.mode === 'smart_device_dump' || p.mode === 'mqtt_snapshot' || p.mode === 'workbench_snapshot' || p.mode === 'ble_gatt_dump') {
       runExtraction();
     }
   }
@@ -1157,6 +1205,57 @@ async function scanWifi() {
     renderWifiList(res.facets.wifi_devices.data);
     await refreshNetworkMap(false);
   } catch (e) { $('#wifi-list').innerHTML = `<span class="badge b-err">${esc(e.message)}</span>`; }
+}
+
+function renderBtList(d) {
+  if (!d || !d.devices.length) {
+    $('#bt-list').innerHTML = `<span class="badge b-warn">0 Bluetooth Classic / BLE peripherals found (bleak=${!!d?.bleak_available})</span>`;
+    return;
+  }
+  $('#bt-list').innerHTML = `<table><thead><tr><th>Name &amp; Kind</th><th>MAC Address</th><th>Vendor / Family</th><th>Signal &amp; Services</th></tr></thead><tbody>`
+    + d.devices.map(dev => `<tr><td><strong>${esc(dev.name)}</strong><div><span class="badge b-info">${esc(dev.kind||'ble')}</span></div></td><td class="mono"><a href="#" onclick="$('#bt-addr').value='${esc(dev.address)}';return false;" style="color:var(--blue);">${esc(dev.address)}</a></td><td>${esc(dev.vendor||'-')}<div class="muted mono">${esc(dev.family||'')}</div></td><td class="muted">${dev.rssi!=null?esc(dev.rssi)+' dBm | ':''}${dev.spp_port?esc(dev.spp_port)+' | ':''}${esc((dev.resolved_services||dev.service_uuids||[]).slice(0,4).join(', ')||'-')}</td></tr>`).join('')
+    + `</tbody></table>`;
+}
+
+async function scanBluetooth() {
+  try {
+    const res = await api('/api/bt-scan', 'POST', {timeout_s: 3.5});
+    renderBtList(res.facets.bluetooth_devices.data);
+    await refreshNetworkMap(false);
+  } catch (e) { $('#bt-out').textContent = 'Error: ' + e.message; }
+}
+
+async function runBtGatt(readChars) {
+  try {
+    const res = await api('/api/bt-gatt', 'POST', {address: $('#bt-addr').value, read_chars: !!readChars, timeout_s: 8.0});
+    $('#bt-out').textContent = JSON.stringify(res, null, 2);
+  } catch (e) { $('#bt-out').textContent = 'Error: ' + e.message; }
+}
+
+async function runBtChar(isWrite) {
+  try {
+    const res = await api('/api/bt-char', 'POST', {
+      address: $('#bt-addr').value,
+      char_uuid: $('#bt-char').value,
+      value_utf8: $('#bt-val').value,
+      value_hex: $('#bt-hex').value,
+      write: !!isWrite,
+      confirm: $('#bt-confirm').checked,
+    });
+    $('#bt-out').textContent = JSON.stringify(res, null, 2);
+  } catch (e) { $('#bt-out').textContent = 'Error: ' + e.message; }
+}
+
+async function runBtRfcomm() {
+  try {
+    const res = await api('/api/bt-rfcomm', 'POST', {
+      address: $('#bt-addr').value,
+      channel: +($('#bt-rfcomm-ch').value || 1),
+      send_data: $('#bt-val').value,
+      confirm: $('#bt-confirm').checked,
+    });
+    $('#bt-out').textContent = JSON.stringify(res, null, 2);
+  } catch (e) { $('#bt-out').textContent = 'Error: ' + e.message; }
 }
 
 async function probeSmartDevice() {
@@ -1378,10 +1477,12 @@ class ElecDashboardHandler(BaseHTTPRequestHandler):
             if path == "/api/network-map":
                 if bool(body.get("demo", False)):
                     nmap = build_device_network_map(demo=True)
-                    self._send_json({"schema": "elec_core.dashboard_network_map/1", "network_map": nmap, "usb": None, "wifi": None})
+                    self._send_json({"schema": "elec_core.dashboard_network_map/1", "network_map": nmap, "usb": None, "bluetooth": None, "wifi": None})
                     return
                 usb_fn = self.host_runner.get("usb_scan")
                 usb_env = usb_fn() if callable(usb_fn) else discover_usb_devices()
+                bt_fn = self.host_runner.get("bt_scan")
+                bt_env = bt_fn(timeout_s=float(body.get("bt_timeout_s", 2.0))) if callable(bt_fn) else discover_bluetooth_devices()
                 hosts = list(body.get("probe_hosts") or ())
                 arp_fn = self.host_runner.get("discover_lan_hosts")
                 if bool(body.get("auto_arp", True)) and callable(arp_fn):
@@ -1389,8 +1490,47 @@ class ElecDashboardHandler(BaseHTTPRequestHandler):
                         if h not in hosts:
                             hosts.append(h)
                 wifi_env = discover_wifi_devices(timeout_s=float(body.get("timeout_s", 0.9)), probe_hosts=hosts)
-                nmap = build_device_network_map(usb_envelope=usb_env, wifi_envelope=wifi_env)
-                self._send_json({"schema": "elec_core.dashboard_network_map/1", "network_map": nmap, "usb": usb_env, "wifi": wifi_env})
+                nmap = build_device_network_map(usb_envelope=usb_env, wifi_envelope=wifi_env, bt_envelope=bt_env)
+                self._send_json({"schema": "elec_core.dashboard_network_map/1", "network_map": nmap, "usb": usb_env, "bluetooth": bt_env, "wifi": wifi_env})
+                return
+            if path == "/api/bt-scan":
+                bt_fn = self.host_runner.get("bt_scan")
+                env = bt_fn(timeout_s=float(body.get("timeout_s", 3.5))) if callable(bt_fn) else discover_bluetooth_devices()
+                self._send_json(env)
+                return
+            if path == "/api/bt-gatt":
+                fn = self.host_runner.get("bt_gatt")
+                if not callable(fn):
+                    raise TargetFailure("access", "Live BLE GATT inspection requires running via elec_cli.py dashboard or elec_cli.py bt-gatt", operation="api_bt_gatt")
+                self._send_json(fn(str(body.get("address") or ""), timeout_s=float(body.get("timeout_s", 8.0)), read_chars=bool(body.get("read_chars", False))))
+                return
+            if path == "/api/bt-char":
+                fn = self.host_runner.get("bt_char_io")
+                if not callable(fn):
+                    raise TargetFailure("access", "Live BLE characteristic read/write requires running via elec_cli.py dashboard or elec_cli.py bt-char", operation="api_bt_char")
+                self._send_json(
+                    fn(
+                        str(body.get("address") or ""),
+                        str(body.get("char_uuid") or ""),
+                        value_utf8=str(body.get("value_utf8") or ""),
+                        value_hex=str(body.get("value_hex") or ""),
+                        write=bool(body.get("write", False)),
+                        timeout_s=float(body.get("timeout_s", 8.0)),
+                        confirm=bool(body.get("confirm", False)),
+                    )
+                )
+                return
+            if path == "/api/bt-rfcomm":
+                fn = self.host_runner.get("bt_rfcomm") or bt_rfcomm_interact
+                self._send_json(
+                    fn(
+                        str(body.get("address") or ""),
+                        channel=int(body.get("channel", 1)),
+                        send_data=str(body.get("send_data") or ""),
+                        listen_s=float(body.get("listen_s", 1.5)),
+                        confirm=bool(body.get("confirm", False)),
+                    )
+                )
                 return
             if path == "/api/serial-io":
                 fn = self.host_runner.get("serial_io")
@@ -1491,9 +1631,16 @@ class ElecDashboardHandler(BaseHTTPRequestHandler):
                         self._send_json(snap_fn(out_dir=save_path, demo=bool(body.get("demo", False)), probe_hosts=list(body.get("probe_hosts") or ()), auto_arp=bool(body.get("auto_arp", True))))
                     else:
                         usb_env = discover_usb_devices()
+                        bt_env = discover_bluetooth_devices()
                         wifi_env = discover_wifi_devices(timeout_s=float(body.get("timeout_s", 0.5)), probe_hosts=list(body.get("probe_hosts") or ()))
-                        nmap = build_device_network_map(usb_envelope=usb_env, wifi_envelope=wifi_env, demo=bool(body.get("demo", False)))
-                        self._send_json(pack_device_snapshot({"usb_devices": usb_env, "wifi_devices": wifi_env, "network_map": nmap}, out_dir=save_path))
+                        nmap = build_device_network_map(usb_envelope=usb_env, wifi_envelope=wifi_env, bt_envelope=bt_env, demo=bool(body.get("demo", False)))
+                        self._send_json(pack_device_snapshot({"usb_devices": usb_env, "bluetooth_devices": bt_env, "wifi_devices": wifi_env, "network_map": nmap}, out_dir=save_path))
+                    return
+                if mode == "ble_gatt_dump":
+                    fn = self.host_runner.get("bt_gatt")
+                    if not callable(fn):
+                        raise TargetFailure("access", "Live BLE GATT dump requires running via elec_cli.py dashboard or dump-system", operation="api_extract")
+                    self._send_json(fn(tgt, read_chars=True, timeout_s=float(body.get("timeout_s", 10.0))))
                     return
                 if mode == "firmware_inspect":
                     if not tgt:

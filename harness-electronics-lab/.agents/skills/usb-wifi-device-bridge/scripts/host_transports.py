@@ -1,7 +1,9 @@
-"""Host OS hardware transport adapters (pyserial, esptool, mpremote, PowerShell PnP, ARP, OpenSSH)."""
+"""Host OS hardware transport adapters (pyserial, esptool, mpremote, bleak BLE, PowerShell PnP, ARP, OpenSSH)."""
 
 from __future__ import annotations
 
+import asyncio
+import concurrent.futures
 import ipaddress
 import json
 from pathlib import Path
@@ -18,17 +20,23 @@ if _TOOLS_DIR.is_dir() and str(_TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(_TOOLS_DIR))
 
 from elec_core.device_bridge import (  # noqa: E402
+    DEMO_BT_DEVICES,
     RPI_SYSTEM_DUMP_SCRIPT,
+    _normalize_bt_mac,
+    bt_rfcomm_interact,
     build_device_network_map,
     build_rpi_ssh_plan,
+    discover_bluetooth_devices,
     discover_usb_devices,
     discover_wifi_devices,
     extract_smart_device_dump,
+    identify_bt_hardware,
     identify_usb_hardware,
     inspect_firmware_image,
     mqtt_interact,
     pack_device_snapshot,
     parse_rpi_system_dump_output,
+    resolve_gatt_uuid,
 )
 from elec_core.envelope import CoverageDeclaration, make_envelope, make_facet, make_signature  # noqa: E402
 from elec_core.io_guard import TargetFailure, redact_sensitive_text, sha256_hex  # noqa: E402
@@ -38,6 +46,24 @@ try:
     import serial.tools.list_ports  # type: ignore[import-untyped]
 except ImportError:  # pragma: no cover - optional driver fallback
     serial = None  # type: ignore[assignment]
+
+try:
+    import bleak  # type: ignore[import-untyped]
+    from bleak import BleakClient, BleakScanner  # type: ignore[import-untyped]
+except ImportError:  # pragma: no cover - optional driver fallback
+    bleak = None  # type: ignore[assignment]
+    BleakClient = None  # type: ignore[assignment,misc]
+    BleakScanner = None  # type: ignore[assignment,misc]
+
+
+def _run_coro(coro: Any) -> Any:
+    """Execute an async bleak coroutine safely whether or not an event loop is already active."""
+    try:
+        asyncio.get_running_loop()
+    except RuntimeError:
+        return asyncio.run(coro)
+    with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+        return pool.submit(asyncio.run, coro).result()
 
 
 def scan_host_usb_devices() -> dict[str, Any]:
@@ -527,6 +553,273 @@ def extract_rpi_system_dump(target: str, *, port: int = 22, out_dir: str | Path 
     )
 
 
+def _decode_gatt_bytes(raw: bytes) -> dict[str, Any]:
+    """Decode raw GATT characteristic bytes into hex, redacted UTF-8 text (if printable), and integer hints."""
+    out: dict[str, Any] = {"length": len(raw), "hex": raw[:256].hex()}
+    if raw:
+        txt = raw.decode("utf-8", errors="replace")
+        printable = sum(1 for ch in txt if ch.isprintable() or ch in "\r\n\t")
+        if printable >= max(1, int(len(txt) * 0.85)):
+            clean, redactions = redact_sensitive_text(txt.rstrip("\x00"))
+            out["utf8"] = clean
+            if redactions:
+                out["redacted_fields"] = redactions
+        if len(raw) in (1, 2, 4):
+            out["uint_le"] = int.from_bytes(raw, "little", signed=False)
+    return out
+
+
+def scan_bluetooth_devices(*, timeout_s: float = 4.0) -> dict[str, Any]:
+    """Scan nearby BLE advertisements via bleak plus paired BTHPORT/BTHENUM SPP & Windows PnP Bluetooth devices."""
+    base_env = discover_bluetooth_devices()
+    base_data = base_env["facets"]["bluetooth_devices"]["data"]
+    by_mac: dict[str, dict[str, Any]] = {}
+    for row in base_data.get("devices") or ():
+        mac = _normalize_bt_mac(str(row.get("address") or ""))
+        if mac:
+            by_mac[mac] = dict(row)
+
+    adapters: list[dict[str, Any]] = [{"name": a, "source": "sysfs"} for a in (base_data.get("adapters") or ())]
+    limitations: list[str] = []
+
+    if sys.platform == "win32":
+        ps_cmd = (
+            "Get-PnpDevice -PresentOnly -Class Bluetooth | "
+            "Select-Object FriendlyName,InstanceId,Status | ConvertTo-Json -Compress"
+        )
+        try:
+            proc = subprocess.run(["powershell", "-NoProfile", "-Command", ps_cmd], capture_output=True, text=True, timeout=6, check=False)
+            if proc.returncode == 0 and proc.stdout.strip():
+                raw_pnp = json.loads(proc.stdout)
+                if isinstance(raw_pnp, dict):
+                    raw_pnp = [raw_pnp]
+                for item in raw_pnp if isinstance(raw_pnp, list) else ():
+                    inst = str(item.get("InstanceId") or "")
+                    fname = str(item.get("FriendlyName") or "")
+                    if inst.upper().startswith("USB\\"):
+                        adapters.append({"name": fname, "instance_id": inst, "status": item.get("Status"), "source": "win32_pnp"})
+        except (OSError, subprocess.TimeoutExpired, json.JSONDecodeError):
+            pass
+
+    if BleakScanner is not None:
+        async def _ble_discover() -> dict[str, tuple[Any, Any]]:
+            return await BleakScanner.discover(timeout=max(0.5, min(float(timeout_s), 15.0)), return_adv=True)
+
+        try:
+            discovered = _run_coro(_ble_discover())
+            for dev, adv in discovered.values():
+                mac = _normalize_bt_mac(getattr(dev, "address", ""))
+                if not mac:
+                    continue
+                adv_name = getattr(adv, "local_name", None) or getattr(dev, "name", None) or ""
+                mfg_raw = dict(getattr(adv, "manufacturer_data", None) or {})
+                mfg_ids = sorted(int(k) for k in mfg_raw.keys())
+                mfg_hex = {f"0x{int(k):04X}": bytes(v).hex() for k, v in mfg_raw.items()}
+                svc_uuids = [str(u).lower() for u in (getattr(adv, "service_uuids", None) or ())]
+                rssi = getattr(adv, "rssi", None)
+                existing = dict(by_mac.get(mac) or {})
+                merged_name = adv_name or existing.get("name") or f"BLE-{mac[-5:].replace(':', '')}"
+                merged_mids = sorted({*mfg_ids, *(existing.get("manufacturer_ids") or ())})
+                merged_svcs = list(dict.fromkeys([*(existing.get("service_uuids") or ()), *svc_uuids]))
+                ident = identify_bt_hardware(address=mac, name=merged_name, manufacturer_ids=merged_mids, service_uuids=merged_svcs)
+                sources = list(dict.fromkeys([*(existing.get("discovery_sources") or ()), "bleak_ble_scan"]))
+                kind = "ble+spp" if existing.get("spp_port") else ("paired+ble" if existing else "ble")
+                by_mac[mac] = {
+                    **existing,
+                    "address": mac,
+                    "name": merged_name,
+                    "kind": kind,
+                    "rssi": rssi if rssi is not None else existing.get("rssi"),
+                    "manufacturer_ids": merged_mids,
+                    "manufacturer_data_hex": mfg_hex,
+                    "service_uuids": merged_svcs,
+                    "resolved_services": [resolve_gatt_uuid(u) for u in merged_svcs],
+                    "vendor": ident["vendor"],
+                    "family": ident["family"],
+                    "tools": ident["tools"],
+                    "discovery_sources": sources,
+                    "metadata": {**(existing.get("metadata") or {}), "tx_power": getattr(adv, "tx_power", None)},
+                }
+        except Exception as exc:  # pragma: no cover - OS Bluetooth radio runtime failures
+            limitations.append(f"bleak BLE scan unavailable: {exc}")
+    else:
+        limitations.append("bleak package not installed; using OS paired-device registry only.")
+
+    devices = sorted(
+        by_mac.values(),
+        key=lambda d: (0 if d.get("rssi") is not None else 1, -(int(d["rssi"]) if isinstance(d.get("rssi"), (int, float)) else -999), str(d.get("name") or "")),
+    )
+    data = {
+        "schema": "elec_core.bt_discovery/1",
+        "platform": sys.platform,
+        "bleak_available": BleakScanner is not None,
+        "adapters": adapters,
+        "af_bluetooth_supported": base_data.get("af_bluetooth_supported", False),
+        "rfcomm_supported": base_data.get("rfcomm_supported", False),
+        "device_count": len(devices),
+        "devices": devices,
+    }
+    return make_envelope(
+        target_path="bluetooth_discovery",
+        detected_kind="elec_bt_discovery",
+        facets={"bluetooth_devices": make_facet("bluetooth_devices", data, coverage=CoverageDeclaration.complete("root"), item_count=len(devices))},
+        signatures=[make_signature("host_transports", "bt_scan", {"count": len(devices), "bleak": BleakScanner is not None})],
+        limitations=limitations or None,
+        source_mode="offline_capture",
+    )
+
+
+def ble_gatt_inspect(
+    address: str,
+    *,
+    timeout_s: float = 8.0,
+    read_chars: bool = False,
+    max_reads: int = 64,
+) -> dict[str, Any]:
+    """Connect to a BLE peripheral via bleak, enumerate GATT services/characteristics & optionally dump readable values."""
+    if BleakClient is None:
+        raise TargetFailure("access", "bleak package is not installed; install bleak to inspect BLE GATT services.", operation="ble_gatt_inspect")
+    mac = _normalize_bt_mac(address)
+    if not mac:
+        raise TargetFailure("selection", f"Invalid Bluetooth address: {address!r}", operation="ble_gatt_inspect")
+
+    async def _inspect() -> dict[str, Any]:
+        services_out: list[dict[str, Any]] = []
+        reads_done = 0
+        async with BleakClient(mac, timeout=max(2.0, min(float(timeout_s), 20.0))) as client:
+            for svc in client.services:
+                suuid = str(svc.uuid).lower()
+                chars_out: list[dict[str, Any]] = []
+                for ch in svc.characteristics:
+                    cuuid = str(ch.uuid).lower()
+                    props = [str(p) for p in (getattr(ch, "properties", None) or ())]
+                    c_entry: dict[str, Any] = {
+                        "uuid": cuuid,
+                        "description": resolve_gatt_uuid(cuuid),
+                        "handle": getattr(ch, "handle", None),
+                        "properties": props,
+                    }
+                    if read_chars and "read" in props and reads_done < max_reads:
+                        reads_done += 1
+                        try:
+                            raw = await client.read_gatt_char(ch.uuid)
+                            c_entry["value"] = _decode_gatt_bytes(bytes(raw))
+                        except Exception as exc:
+                            c_entry["read_error"] = str(exc)
+                    chars_out.append(c_entry)
+                services_out.append({
+                    "uuid": suuid,
+                    "description": resolve_gatt_uuid(suuid),
+                    "characteristic_count": len(chars_out),
+                    "characteristics": chars_out,
+                })
+        return {"services": services_out, "reads_done": reads_done}
+
+    try:
+        res = _run_coro(_inspect())
+    except TargetFailure:
+        raise
+    except Exception as exc:
+        raise TargetFailure("io", f"BLE GATT inspection failed on {mac}: {exc}", operation="ble_gatt_inspect") from exc
+
+    svcs = res["services"]
+    total_chars = sum(int(s["characteristic_count"]) for s in svcs)
+    data = {
+        "schema": "elec_core.ble_gatt/1",
+        "address": mac,
+        "read_chars": bool(read_chars),
+        "reads_done": res["reads_done"],
+        "service_count": len(svcs),
+        "characteristic_count": total_chars,
+        "services": svcs,
+    }
+    return make_envelope(
+        target_path=f"ble://{mac}",
+        detected_kind="elec_ble_gatt",
+        facets={"ble_gatt": make_facet("ble_gatt", data, coverage=CoverageDeclaration.complete("root"), item_count=total_chars)},
+        signatures=[make_signature("host_transports", "ble_gatt", {"services": len(svcs), "chars": total_chars})],
+        source_mode="offline_capture",
+    )
+
+
+def ble_char_io(
+    address: str,
+    char_uuid: str,
+    *,
+    value_utf8: str = "",
+    value_hex: str = "",
+    write: bool = False,
+    timeout_s: float = 8.0,
+    confirm: bool = False,
+) -> dict[str, Any]:
+    """Read or confirm-gated write a single BLE GATT characteristic via bleak."""
+    if BleakClient is None:
+        raise TargetFailure("access", "bleak package is not installed; install bleak for BLE GATT read/write.", operation="ble_char_io")
+    mac = _normalize_bt_mac(address)
+    cuuid = str(char_uuid or "").strip().lower()
+    if not mac or not cuuid:
+        raise TargetFailure("selection", "Both Bluetooth address and characteristic UUID are required.", operation="ble_char_io")
+
+    if write:
+        if value_hex.strip():
+            try:
+                payload = bytes.fromhex(re.sub(r"\s+", "", value_hex.strip()))
+            except ValueError as exc:
+                raise TargetFailure("selection", f"Invalid value_hex for BLE write: {exc}", operation="ble_char_io") from exc
+        else:
+            payload = value_utf8.encode("utf-8")
+        if not payload:
+            raise TargetFailure("selection", "Provide value_utf8 or value_hex for BLE characteristic write.", operation="ble_char_io")
+        if not confirm:
+            return make_envelope(
+                target_path=f"ble://{mac}/{cuuid}",
+                detected_kind="elec_ble_char_io",
+                facets={"ble_char_io": make_facet("ble_char_io", {
+                    "address": mac,
+                    "char_uuid": cuuid,
+                    "description": resolve_gatt_uuid(cuuid),
+                    "write": True,
+                    "confirm_required": True,
+                    "blocked": True,
+                    "reason": "Writing a BLE GATT characteristic modifies peripheral state and requires confirm=True (--confirm or Arm BT Write).",
+                    "payload_hex": payload[:64].hex(),
+                })},
+                signatures=[make_signature("host_transports", "ble_write_guard", {"char_uuid": cuuid})],
+                source_mode="offline_capture",
+            )
+    else:
+        payload = b""
+
+    async def _char_op() -> dict[str, Any]:
+        async with BleakClient(mac, timeout=max(2.0, min(float(timeout_s), 20.0))) as client:
+            if write:
+                await client.write_gatt_char(cuuid, payload)
+                return {"written_bytes": len(payload), "payload_hex": payload[:64].hex()}
+            raw = await client.read_gatt_char(cuuid)
+            return {"value": _decode_gatt_bytes(bytes(raw))}
+
+    try:
+        op_res = _run_coro(_char_op())
+    except Exception as exc:
+        raise TargetFailure("io", f"BLE characteristic {'write' if write else 'read'} failed on {mac}/{cuuid}: {exc}", operation="ble_char_io") from exc
+
+    data = {
+        "schema": "elec_core.ble_char_io/1",
+        "address": mac,
+        "char_uuid": cuuid,
+        "description": resolve_gatt_uuid(cuuid),
+        "write": bool(write),
+        **op_res,
+    }
+    return make_envelope(
+        target_path=f"ble://{mac}/{cuuid}",
+        detected_kind="elec_ble_char_io",
+        facets={"ble_char_io": make_facet("ble_char_io", data, coverage=CoverageDeclaration.complete("root"), item_count=1)},
+        signatures=[make_signature("host_transports", "ble_char_io", {"write": bool(write)})],
+        source_mode="offline_capture",
+    )
+
+
 def capture_device_snapshot(
     *,
     out_dir: str | Path | None = None,
@@ -539,26 +832,31 @@ def capture_device_snapshot(
     mqtt_port: int = 1883,
     mqtt_topic: str = "#",
     rpi_target: str = "",
+    bt_address: str = "",
+    bt_timeout_s: float = 3.0,
     probe_hosts: list[str] | tuple[str, ...] = (),
     auto_arp: bool = True,
     wifi_timeout_s: float = 0.8,
 ) -> dict[str, Any]:
-    """Capture a unified hardware/network snapshot across USB, Wi-Fi, Topology Map, Smart Home, MQTT & Raspberry Pi."""
+    """Capture a unified hardware/network snapshot across USB, Bluetooth, Wi-Fi, Topology Map, Smart Home, MQTT & Raspberry Pi."""
     sections: dict[str, Any] = {}
     if demo:
         nmap = build_device_network_map(demo=True)
         sections["usb_devices"] = discover_usb_devices(injected_ports=())
+        sections["bluetooth_devices"] = discover_bluetooth_devices(injected_devices=DEMO_BT_DEVICES)
         sections["network_map"] = nmap
     else:
         usb_env = scan_host_usb_devices()
+        bt_env = scan_bluetooth_devices(timeout_s=bt_timeout_s)
         hosts = list(probe_hosts)
         if auto_arp:
             for ip in discover_lan_neighbors():
                 if ip not in hosts:
                     hosts.append(ip)
         wifi_env = discover_wifi_devices(timeout_s=wifi_timeout_s, probe_hosts=hosts)
-        nmap = build_device_network_map(usb_envelope=usb_env, wifi_envelope=wifi_env)
+        nmap = build_device_network_map(usb_envelope=usb_env, wifi_envelope=wifi_env, bt_envelope=bt_env)
         sections["usb_devices"] = usb_env
+        sections["bluetooth_devices"] = bt_env
         sections["wifi_devices"] = wifi_env
         sections["network_map"] = nmap
 
@@ -580,6 +878,12 @@ def capture_device_snapshot(
         except TargetFailure as exc:
             sections["rpi_system_dump"] = {"error": exc.reason}
 
+    if bt_address.strip():
+        try:
+            sections["ble_gatt_dump"] = ble_gatt_inspect(bt_address.strip(), read_chars=True)
+        except TargetFailure as exc:
+            sections["ble_gatt_dump"] = {"error": exc.reason}
+
     return pack_device_snapshot(sections, label=label, out_dir=out_dir)
 
 
@@ -587,6 +891,10 @@ def build_live_dashboard_host_runner() -> dict[str, Any]:
     """Bundle live host transport callbacks for injection into the pure-stdlib Browser Workbench UI."""
     return {
         "usb_scan": scan_host_usb_devices,
+        "bt_scan": scan_bluetooth_devices,
+        "bt_gatt": ble_gatt_inspect,
+        "bt_char_io": ble_char_io,
+        "bt_rfcomm": bt_rfcomm_interact,
         "discover_lan_hosts": discover_lan_neighbors,
         "serial_io": serial_transact,
         "esptool": run_esptool_action,

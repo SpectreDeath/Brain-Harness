@@ -25,8 +25,8 @@ python .agents/skills/electronics-bench-architect/scripts/elec_cli.py multiview-
 python .agents/skills/electronics-bench-architect/scripts/elec_cli.py bom-dfm fixtures/bom_dfm_sample.json
 ```
 
-## 4. Interact with Connected USB (ESP32 / Pico) & Wi-Fi (Raspberry Pi / Smart Home) Devices
-Discover hardware, read telemetry safely first, and gate state mutations behind `--confirm`:
+## 4. Interact with Connected USB (ESP32 / Pico), Bluetooth (BLE / Classic SPP) & Wi-Fi Devices
+Discover hardware across all 3 buses, read telemetry safely first, and gate state mutations behind `--confirm`:
 ```powershell
 # USB / Serial / ESP32 / MicroPython
 python .agents/skills/electronics-bench-architect/scripts/elec_cli.py usb-scan
@@ -34,6 +34,12 @@ python .agents/skills/electronics-bench-architect/scripts/elec_cli.py esp-info C
 python .agents/skills/electronics-bench-architect/scripts/elec_cli.py mpremote-run ls --target COM3
 python .agents/skills/electronics-bench-architect/scripts/elec_cli.py serial-io COM3 --lines 10
 python .agents/skills/electronics-bench-architect/scripts/elec_cli.py serial-io COM3 --write "AT+GMR" --confirm
+
+# Bluetooth LE (bleak GATT) & Classic SPP (RFCOMM / BTHPORT)
+python .agents/skills/electronics-bench-architect/scripts/elec_cli.py bt-scan --timeout 3.5
+python .agents/skills/electronics-bench-architect/scripts/elec_cli.py bt-gatt AA:BB:CC:11:22:33 --read-chars
+python .agents/skills/electronics-bench-architect/scripts/elec_cli.py bt-char AA:BB:CC:11:22:33 2a00
+python .agents/skills/electronics-bench-architect/scripts/elec_cli.py bt-rfcomm DD:EE:FF:44:55:66 --channel 1
 
 # Wi-Fi LAN Discovery, Smart Devices, MQTT, WebREPL & Raspberry Pi SSH
 python .agents/skills/electronics-bench-architect/scripts/elec_cli.py wifi-scan
@@ -44,12 +50,12 @@ python .agents/skills/electronics-bench-architect/scripts/elec_cli.py mqtt-pub 1
 python .agents/skills/electronics-bench-architect/scripts/elec_cli.py webrepl 192.168.1.60 --cmd "import os; print(os.listdir())" --confirm
 python .agents/skills/electronics-bench-architect/scripts/elec_cli.py rpi-exec pi@raspberrypi.local --preset vcgencmd
 ```
-- **In the Browser UI:** Open `elec_cli.py dashboard --open`, switch to the **`USB & Wi-Fi Devices`** tab, click **Scan USB & COM Ports** or **Scan Wi-Fi / LAN**, click any discovered `COM` port link to load it, and leave `Arm ...` unchecked while inspecting telemetry.
+- **In the Browser UI:** Open `elec_cli.py dashboard --open`, switch to the **`USB, Bluetooth & Wi-Fi Devices`** tab, click **Scan All & Map Network**, **Scan BLE & Paired BT**, **Scan USB & COM Ports**, or **Scan Wi-Fi / LAN**, click any discovered `COM` port or BT MAC link to load it, and leave `Arm ...` unchecked while inspecting telemetry.
 
-## 5. Extract Snapshots, Firmware Dumps & Raspberry Pi / Smart Home Backups
+## 5. Extract Snapshots, Firmware Dumps, BLE GATT Dumps & Raspberry Pi / Smart Home Backups
 Create tamper-evident backups and inspect extracted flash images:
 ```powershell
-# Capture a unified bench snapshot (USB + Wi-Fi + Network Map + optional RPi/Smart/MQTT)
+# Capture a unified bench snapshot (USB + Bluetooth + Wi-Fi + Network Map + optional GATT/RPi/Smart/MQTT)
 python .agents/skills/electronics-bench-architect/scripts/elec_cli.py snapshot --out-dir snapshots/bench1
 python .agents/skills/electronics-bench-architect/scripts/elec_cli.py snapshot --demo --out-dir snapshots/demo
 
@@ -57,13 +63,14 @@ python .agents/skills/electronics-bench-architect/scripts/elec_cli.py snapshot -
 python .agents/skills/electronics-bench-architect/scripts/elec_cli.py dump-firmware --port COM4 --offset 0x0 --size 0x10000 --out fw_boot.bin
 python .agents/skills/electronics-bench-architect/scripts/elec_cli.py dump-firmware --inspect-file fw_boot.bin
 
-# System dumps: Raspberry Pi (8 SSH sections), MicroPython filesystem, Smart Home config, or UART log
+# System & GATT dumps: Raspberry Pi (8 SSH sections), BLE GATT characteristics, MicroPython FS, Smart Home, or UART log
 python .agents/skills/electronics-bench-architect/scripts/elec_cli.py dump-system --rpi-target pi@raspberrypi.local --out-dir dumps/pi
+python .agents/skills/electronics-bench-architect/scripts/elec_cli.py dump-system --bt-address AA:BB:CC:11:22:33 --out-dir dumps/ble
 python .agents/skills/electronics-bench-architect/scripts/elec_cli.py dump-system --mpremote-target COM6 --out-dir dumps/pico
 python .agents/skills/electronics-bench-architect/scripts/elec_cli.py dump-system --smart-url http://192.168.1.40 --out-dir dumps/wled
 python .agents/skills/electronics-bench-architect/scripts/elec_cli.py dump-system --serial-port COM4 --lines 100 --out-dir dumps/uart
 ```
-- **In the Browser UI:** Open `elec_cli.py dashboard --open`, go to **`USB & Wi-Fi Devices`**, click any device node on the SVG Network Map, and click **`Dump Flash`**, **`Dump MicroPython FS`**, **`Dump Pi System State`**, **`Backup REST Config`**, or **`Capture MQTT Snapshot`** (or use the **`Data Extraction`** panel directly).
+- **In the Browser UI:** Open `elec_cli.py dashboard --open`, go to **`USB, Bluetooth & Wi-Fi Devices`**, click any device node on the SVG Network Map, and click **`Dump Flash`**, **`Dump GATT Characteristics`**, **`Dump MicroPython FS`**, **`Dump Pi System State`**, **`Backup REST Config`**, or **`Capture MQTT Snapshot`** (or use the **`Data Extraction`** panel directly).
 
 ## 6. Generate Offline HTML Report & Launch the Full Browser Workbench
 ```powershell

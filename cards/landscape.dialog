@@ -74,6 +74,7 @@ activates(harness_electronics_lab, pcb_dfm_bom_audit).
 activates(harness_electronics_lab, multiview_eda_sync).
 activates(harness_electronics_lab, electronics_video_resources).
 activates(harness_electronics_lab, usb_serial_device_bridge).
+activates(harness_electronics_lab, bluetooth_ble_gatt_bridge).
 activates(harness_electronics_lab, wifi_iot_mqtt_rpi_bridge).
 activates(harness_electronics_lab, device_snapshot_extraction).
 requires_port(harness_electronics_lab, json_any).
@@ -294,6 +295,7 @@ sub_capability(bitemporal_as_of_query, ontology_reasoning).
 sub_capability(bitemporal_normalization, memory_governance).
 sub_capability(blast_radius_analysis, architecture_analysis).
 sub_capability(bloat_detection, context_engineering).
+sub_capability(bluetooth_ble_gatt_bridge, electronics_engineering).
 sub_capability(book_chapter_distillation, knowledge_distillation).
 sub_capability(borda_payoff_voting, swarm_orchestration).
 sub_capability(brain_artifact_mining, memory_governance).

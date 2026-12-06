@@ -89,7 +89,129 @@ AGENT_HW_TOOLS_CATALOG: tuple[dict[str, Any], ...] = (
     {"name": "Home Assistant / WLED / Shelly / Tasmota REST", "transport": "wifi_lan", "role": "HTTP/JSON state inspection & guarded smart-device actuation", "targets": ["Home Assistant", "WLED LED strips", "Shelly relays", "Tasmota plugs"]},
     {"name": "MicroPython WebREPL (WS 8266)", "transport": "wifi_lan", "role": "Wireless Python REPL over RFC-6455 WebSocket on port 8266", "targets": ["ESP32/ESP8266 MicroPython Wi-Fi"]},
     {"name": "OpenSSH (ssh / scp)", "transport": "wifi_lan", "role": "Encrypted shell, GPIO/I2C inspection & vcgencmd telemetry on Linux SBCs", "targets": ["Raspberry Pi OS", "BeagleBone", "Orange Pi"]},
+    {"name": "bleak (WinRT / BlueZ / CoreBluetooth)", "transport": "bluetooth_ble", "role": "Async BLE advertisement scan, GATT service/characteristic read/write & full GATT dump", "targets": ["ESP32-S3/C3 BLE", "nRF52/nRF53", "RP2040-W BLE", "BLE Sensors"]},
+    {"name": "RFCOMM / Bluetooth SPP", "transport": "bluetooth_classic", "role": "Classic Bluetooth Serial Port Profile (AF_BLUETOOTH / BTHENUM COM) telemetry & TX", "targets": ["HC-05/HC-06", "ESP32 BT Classic", "OBD-II / GPS pucks"]},
 )
+
+BLE_COMPANY_IDS: dict[int, str] = {
+    0x0002: "Intel Corp.",
+    0x0006: "Microsoft",
+    0x000A: "Qualcomm / CSR",
+    0x000D: "Texas Instruments",
+    0x000F: "Broadcom / Raspberry Pi",
+    0x0030: "STMicroelectronics",
+    0x0046: "MediaTek",
+    0x004C: "Apple",
+    0x0059: "Nordic Semiconductor",
+    0x0075: "Samsung Electronics",
+    0x00E0: "Google",
+    0x0131: "Cypress / Infineon",
+    0x0157: "Anhui Huami (Amazfit)",
+    0x02E5: "Espressif Systems",
+    0x038F: "Xiaomi",
+    0x0822: "Adafruit Industries",
+}
+
+GATT_SERVICE_UUIDS: dict[str, str] = {
+    "1800": "Generic Access",
+    "1801": "Generic Attribute",
+    "180a": "Device Information",
+    "180d": "Heart Rate",
+    "180f": "Battery Service",
+    "1815": "Automation IO",
+    "181a": "Environmental Sensing",
+    "181c": "User Data",
+    "1827": "Mesh Provisioning",
+    "fe95": "Xiaomi MiJia / MiBeacon",
+    "ffe0": "HM-10 / Telink Serial Bridge",
+    "6e400001-b5a3-f393-e0a9-e50e24dcca9e": "Nordic UART Service (NUS)",
+}
+
+GATT_CHAR_UUIDS: dict[str, str] = {
+    "2a00": "Device Name",
+    "2a01": "Appearance",
+    "2a19": "Battery Level",
+    "2a24": "Model Number String",
+    "2a25": "Serial Number String",
+    "2a26": "Firmware Revision String",
+    "2a27": "Hardware Revision String",
+    "2a28": "Software Revision String",
+    "2a29": "Manufacturer Name String",
+    "2a37": "Heart Rate Measurement",
+    "2a6e": "Temperature",
+    "2a6f": "Humidity",
+    "2a6d": "Pressure",
+    "ffe1": "HM-10 Serial RX/TX",
+    "6e400002-b5a3-f393-e0a9-e50e24dcca9e": "NUS RX Characteristic (Write)",
+    "6e400003-b5a3-f393-e0a9-e50e24dcca9e": "NUS TX Characteristic (Notify/Read)",
+}
+
+
+def resolve_gatt_uuid(uuid: str) -> str:
+    """Resolve a 16-bit/128-bit Bluetooth GATT service or characteristic UUID to a friendly name."""
+    raw = str(uuid or "").strip().lower()
+    if not raw:
+        return "Unknown UUID"
+    if raw in GATT_SERVICE_UUIDS:
+        return GATT_SERVICE_UUIDS[raw]
+    if raw in GATT_CHAR_UUIDS:
+        return GATT_CHAR_UUIDS[raw]
+    if raw.startswith("0000") and raw.endswith("-0000-1000-8000-00805f9b34fb") and len(raw) == 36:
+        short = raw[4:8]
+        if short in GATT_SERVICE_UUIDS:
+            return GATT_SERVICE_UUIDS[short]
+        if short in GATT_CHAR_UUIDS:
+            return GATT_CHAR_UUIDS[short]
+    return raw
+
+
+def _normalize_bt_mac(raw: str) -> str:
+    cleaned = re.sub(r"[^0-9A-Fa-f]", "", str(raw or ""))
+    if len(cleaned) == 12:
+        return ":".join(cleaned[i : i + 2].upper() for i in range(0, 12, 2))
+    return str(raw or "").strip().upper()
+
+
+def identify_bt_hardware(
+    *,
+    address: str = "",
+    name: str = "",
+    manufacturer_ids: Sequence[int] | None = None,
+    service_uuids: Sequence[str] | None = None,
+) -> dict[str, Any]:
+    """Identify Bluetooth silicon vendor, device family & recommended diagnostic tools."""
+    mids = [int(m) for m in (manufacturer_ids or []) if isinstance(m, int) or str(m).isdigit()]
+    vendor = next((BLE_COMPANY_IDS[m] for m in mids if m in BLE_COMPANY_IDS), "")
+    svcs_low = " ".join(str(s).lower() for s in (service_uuids or []))
+    low_name = str(name or "").lower()
+
+    if 0x02E5 in mids or "esp" in low_name:
+        family = "esp32_ble"
+        vendor = vendor or "Espressif Systems"
+        tools = ["bt-gatt", "bt-char", "bt-rfcomm"]
+    elif 0x0059 in mids or "6e400001" in svcs_low or "nrf" in low_name or "adafruit" in low_name:
+        family = "nordic_uart_ble"
+        vendor = vendor or "Nordic Semiconductor"
+        tools = ["bt-gatt", "bt-char"]
+    elif "ffe0" in svcs_low or "hc-05" in low_name or "hc-06" in low_name or "spp" in low_name:
+        family = "bt_spp_serial"
+        vendor = vendor or "Classic / HM-10 Serial Bridge"
+        tools = ["bt-rfcomm", "bt-gatt"]
+    elif "181a" in svcs_low or "180f" in svcs_low or "sensor" in low_name:
+        family = "ble_sensor_node"
+        vendor = vendor or "Bluetooth SIG Sensor"
+        tools = ["bt-gatt", "bt-char"]
+    else:
+        family = "bluetooth_device"
+        vendor = vendor or "Bluetooth Device"
+        tools = ["bt-gatt", "bt-char"]
+
+    return {
+        "address": _normalize_bt_mac(address),
+        "vendor": vendor,
+        "family": family,
+        "tools": tools,
+    }
 
 RPI_READONLY_PRESETS: dict[str, tuple[str, str]] = {
     "sysinfo": ("uname -a; cat /proc/device-tree/model 2>/dev/null || true; uptime; hostname -I", "OS, Pi board model, uptime & LAN IPs"),
@@ -1091,6 +1213,275 @@ DEMO_WIFI_DEVICES: tuple[dict[str, Any], ...] = (
     },
 )
 
+DEMO_BT_DEVICES: tuple[dict[str, Any], ...] = (
+    {
+        "address": "AA:BB:CC:11:22:33",
+        "name": "ESP32-Env-BLE",
+        "kind": "ble",
+        "rssi": -52,
+        "manufacturer_ids": [0x02E5],
+        "service_uuids": [
+            "0000181a-0000-1000-8000-00805f9b34fb",
+            "0000180f-0000-1000-8000-00805f9b34fb",
+            "6e400001-b5a3-f393-e0a9-e50e24dcca9e",
+        ],
+        "discovery_sources": ["ble_adv_demo"],
+        "metadata": {"tx_power_dbm": 3, "chip": "ESP32-S3", "wifi_companion": "esp-climate.local"},
+    },
+    {
+        "address": "DD:EE:FF:44:55:66",
+        "name": "nRF52-UART-Bridge",
+        "kind": "ble+spp",
+        "rssi": -61,
+        "manufacturer_ids": [0x0059],
+        "service_uuids": [
+            "6e400001-b5a3-f393-e0a9-e50e24dcca9e",
+            "0000180a-0000-1000-8000-00805f9b34fb",
+        ],
+        "rfcomm_channel": 1,
+        "spp_port": "COM9",
+        "discovery_sources": ["ble_adv_demo", "bt_spp_demo"],
+        "metadata": {"chip": "nRF52840", "baud_hint": 115200},
+    },
+)
+
+
+def _read_windows_bt_registry() -> list[dict[str, Any]]:
+    """Read paired Bluetooth Classic/BLE devices and BT SPP COM mappings from Windows Registry (pure stdlib)."""
+    if winreg is None:
+        return []
+    devices: dict[str, dict[str, Any]] = {}
+
+    spp_by_mac: dict[str, str] = {}
+    bthenum_root = r"SYSTEM\CurrentControlSet\Enum\BTHENUM"
+    try:
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, bthenum_root) as root:
+            s_idx = 0
+            while True:
+                try:
+                    svc_key_name = winreg.EnumKey(root, s_idx)
+                    s_idx += 1
+                except OSError:
+                    break
+                try:
+                    with winreg.OpenKey(root, svc_key_name) as svc_key:
+                        d_idx = 0
+                        while True:
+                            try:
+                                inst_name = winreg.EnumKey(svc_key, d_idx)
+                                d_idx += 1
+                            except OSError:
+                                break
+                            mac_match = re.search(r"([0-9A-Fa-f]{12})$", inst_name)
+                            if not mac_match:
+                                continue
+                            mac = _normalize_bt_mac(mac_match.group(1))
+                            try:
+                                with winreg.OpenKey(svc_key, f"{inst_name}\\Device Parameters") as dp:
+                                    port_val, _ = winreg.QueryValueEx(dp, "PortName")
+                                    if str(port_val).upper().startswith("COM"):
+                                        spp_by_mac[mac] = str(port_val).upper()
+                            except OSError:
+                                pass
+                except OSError:
+                    continue
+    except OSError:
+        pass
+
+    bth_root = r"SYSTEM\CurrentControlSet\Services\BTHPORT\Parameters\Devices"
+    try:
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, bth_root) as key:
+            idx = 0
+            while True:
+                try:
+                    sub_name = winreg.EnumKey(key, idx)
+                    idx += 1
+                except OSError:
+                    break
+                mac = _normalize_bt_mac(sub_name)
+                if len(mac) != 17:
+                    continue
+                name_str = ""
+                vid_val = None
+                pid_val = None
+                try:
+                    with winreg.OpenKey(key, sub_name) as dev_key:
+                        try:
+                            raw_name, _ = winreg.QueryValueEx(dev_key, "Name")
+                            if isinstance(raw_name, (bytes, bytearray)):
+                                name_str = bytes(raw_name).split(b"\x00", 1)[0].decode("utf-8", errors="replace").strip()
+                            else:
+                                name_str = str(raw_name).strip()
+                        except OSError:
+                            pass
+                        for attr, store in (("VID", "vid"), ("PID", "pid")):
+                            try:
+                                v, _ = winreg.QueryValueEx(dev_key, attr)
+                                if store == "vid":
+                                    vid_val = int(v)
+                                else:
+                                    pid_val = int(v)
+                            except OSError:
+                                pass
+                except OSError:
+                    pass
+                mids = [vid_val] if isinstance(vid_val, int) and vid_val > 0 else []
+                ident = identify_bt_hardware(address=mac, name=name_str, manufacturer_ids=mids)
+                row: dict[str, Any] = {
+                    "address": mac,
+                    "name": name_str or f"BT-{mac[-5:].replace(':', '')}",
+                    "kind": "paired_spp" if mac in spp_by_mac else "paired_bt",
+                    "rssi": None,
+                    "manufacturer_ids": mids,
+                    "service_uuids": [],
+                    "discovery_sources": ["win32_bthport_registry"],
+                    "vendor": ident["vendor"],
+                    "family": ident["family"],
+                    "tools": ident["tools"],
+                    "metadata": {k: v for k, v in (("vid", vid_val), ("pid", pid_val)) if v is not None},
+                }
+                if mac in spp_by_mac:
+                    row["spp_port"] = spp_by_mac[mac]
+                    row["rfcomm_channel"] = 1
+                devices[mac] = row
+    except OSError:
+        pass
+    return list(devices.values())
+
+
+def discover_bluetooth_devices(
+    *,
+    injected_devices: Sequence[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """Discover Bluetooth Classic & BLE devices via pure-stdlib Windows BTHPORT/BTHENUM registry, Linux sysfs, or test injection."""
+    devices: list[dict[str, Any]] = []
+    adapters: list[str] = []
+
+    if injected_devices is not None:
+        source_mode = "offline_capture"
+        for item in injected_devices:
+            addr = _normalize_bt_mac(str(item.get("address") or ""))
+            name = str(item.get("name") or item.get("friendly_name") or addr or "BLE Device")
+            mids = list(item.get("manufacturer_ids") or [])
+            svcs = list(item.get("service_uuids") or [])
+            ident = identify_bt_hardware(address=addr, name=name, manufacturer_ids=mids, service_uuids=svcs)
+            devices.append({
+                **item,
+                "address": addr,
+                "name": name,
+                "vendor": item.get("vendor") or ident["vendor"],
+                "family": item.get("family") or ident["family"],
+                "tools": list(item.get("tools") or ident["tools"]),
+                "resolved_services": [resolve_gatt_uuid(u) for u in svcs],
+            })
+    else:
+        source_mode = "analytical"
+        devices.extend(_read_windows_bt_registry())
+        if os.name != "nt":
+            for hci_path in sorted(glob.glob("/sys/class/bluetooth/hci*")):
+                adapters.append(Path(hci_path).name)
+
+    data = {
+        "schema": "elec_core.bt_discovery/1",
+        "platform": sys.platform,
+        "adapters": adapters,
+        "af_bluetooth_supported": hasattr(socket, "AF_BLUETOOTH"),
+        "rfcomm_supported": hasattr(socket, "BTPROTO_RFCOMM"),
+        "device_count": len(devices),
+        "devices": devices,
+    }
+    return make_envelope(
+        target_path="bluetooth_discovery",
+        detected_kind="elec_bt_discovery",
+        facets={"bluetooth_devices": make_facet("bluetooth_devices", data, coverage=CoverageDeclaration.complete("root"), item_count=len(devices))},
+        signatures=[make_signature("device_bridge", "bt_discovery", {"count": len(devices), "rfcomm": data["rfcomm_supported"]})],
+        source_mode=source_mode,
+    )
+
+
+def bt_rfcomm_interact(
+    address: str,
+    *,
+    channel: int = 1,
+    send_data: str = "",
+    listen_s: float = 1.5,
+    max_bytes: int = 4096,
+    confirm: bool = False,
+    _socket_factory: Any = None,
+) -> dict[str, Any]:
+    """Connect to a Classic Bluetooth SPP / RFCOMM channel using pure-stdlib Python AF_BLUETOOTH sockets."""
+    mac = _normalize_bt_mac(address)
+    if len(mac) != 17:
+        raise TargetFailure("selection", f"Invalid Bluetooth MAC address: {address!r}", operation="bt_rfcomm_interact")
+    ch = int(channel)
+    if ch < 1 or ch > 30:
+        raise TargetFailure("selection", f"RFCOMM channel must be between 1 and 30, got {ch}", operation="bt_rfcomm_interact")
+
+    if send_data and not confirm:
+        return make_envelope(
+            target_path=f"bt-rfcomm://{mac}:{ch}",
+            detected_kind="elec_bt_rfcomm",
+            facets={"bt_rfcomm": make_facet("bt_rfcomm", {
+                "address": mac,
+                "channel": ch,
+                "confirm_required": True,
+                "blocked": True,
+                "reason": "Sending TX bytes over Bluetooth RFCOMM requires confirm=True (--confirm or Arm BT Write).",
+                "tx_preview": redact_sensitive_text(send_data[:120])[0],
+            })},
+            signatures=[make_signature("device_bridge", "rfcomm_guard", {"channel": ch})],
+            source_mode="analytical",
+        )
+
+    if _socket_factory is None and (not hasattr(socket, "AF_BLUETOOTH") or not hasattr(socket, "BTPROTO_RFCOMM")):
+        raise TargetFailure("unsupported", "This Python build / OS does not expose socket.AF_BLUETOOTH + BTPROTO_RFCOMM.", operation="bt_rfcomm_interact")
+
+    rx_chunks: list[bytes] = []
+    tx_bytes = 0
+    sock = _socket_factory(socket.AF_BLUETOOTH, socket.SOCK_STREAM, socket.BTPROTO_RFCOMM) if _socket_factory else socket.socket(socket.AF_BLUETOOTH, socket.SOCK_STREAM, socket.BTPROTO_RFCOMM)
+    try:
+        sock.settimeout(max(0.2, min(float(listen_s), 15.0)))
+        sock.connect((mac, ch))
+        if send_data:
+            payload = send_data.encode("utf-8")
+            sock.sendall(payload)
+            tx_bytes = len(payload)
+        while sum(len(c) for c in rx_chunks) < max_bytes:
+            try:
+                chunk = sock.recv(min(1024, max_bytes - sum(len(c) for c in rx_chunks)))
+            except (TimeoutError, socket.timeout):
+                break
+            if not chunk:
+                break
+            rx_chunks.append(chunk)
+    except OSError as exc:
+        raise TargetFailure("io", f"RFCOMM connection to {mac} ch={ch} failed: {exc}", operation="bt_rfcomm_interact") from exc
+    finally:
+        try:
+            sock.close()
+        except OSError:
+            pass
+
+    raw_bytes = b"".join(rx_chunks)
+    rx_text, redactions = redact_sensitive_text(raw_bytes.decode("utf-8", errors="replace"))
+    data = {
+        "schema": "elec_core.bt_rfcomm/1",
+        "address": mac,
+        "channel": ch,
+        "tx_bytes": tx_bytes,
+        "rx_bytes": len(raw_bytes),
+        "rx_hex": raw_bytes[:256].hex(),
+        "rx_text": rx_text,
+        "redacted_fields": redactions,
+    }
+    return make_envelope(
+        target_path=f"bt-rfcomm://{mac}:{ch}",
+        detected_kind="elec_bt_rfcomm",
+        facets={"bt_rfcomm": make_facet("bt_rfcomm", data, coverage=CoverageDeclaration.complete("root"), item_count=len(raw_bytes))},
+        signatures=[make_signature("device_bridge", "bt_rfcomm", {"channel": ch, "rx_bytes": len(raw_bytes)})],
+        source_mode="offline_capture" if _socket_factory else "analytical",
+    )
+
 
 def _classify_wifi_role_and_actions(dev: dict[str, Any]) -> tuple[str, list[dict[str, Any]]]:
     ip = str(dev.get("ip") or dev.get("id") or "")
@@ -1185,27 +1576,32 @@ def build_device_network_map(
     *,
     usb_envelope: dict[str, Any] | None = None,
     wifi_envelope: dict[str, Any] | None = None,
+    bt_envelope: dict[str, Any] | None = None,
     host_label: str = "Workstation Hub (elec-lab)",
     demo: bool = False,
 ) -> dict[str, Any]:
-    """Compile USB & Wi-Fi discovered devices into a navigable topology graph with 1-click UI actions."""
+    """Compile USB, Bluetooth & Wi-Fi discovered devices into a navigable topology graph with 1-click UI actions."""
     if demo:
         usb_envelope = discover_usb_devices(injected_ports=DEMO_USB_PORTS)
         wifi_devs = list(DEMO_WIFI_DEVICES)
+        bt_envelope = discover_bluetooth_devices(injected_devices=DEMO_BT_DEVICES)
         mode = "offline_capture"
     else:
         wifi_devs = list(((wifi_envelope or {}).get("facets") or {}).get("wifi_devices", {}).get("data", {}).get("devices") or [])
         mode = "analytical"
 
     usb_devs = list(((usb_envelope or {}).get("facets") or {}).get("usb_devices", {}).get("data", {}).get("devices") or [])
+    bt_devs = list(((bt_envelope or {}).get("facets") or {}).get("bluetooth_devices", {}).get("data", {}).get("devices") or [])
 
     nodes: list[dict[str, Any]] = [
         {"id": "host:workstation", "label": host_label, "subtitle": "Host Controller", "kind": "hub", "role": "controller", "transport": "host", "tier": 0, "nav_actions": []},
         {"id": "bus:usb_serial", "label": f"USB / Serial Bus ({len(usb_devs)})", "subtitle": "COM / TTY / PnP VID:PID", "kind": "bus", "role": "usb_bus", "transport": "usb", "tier": 1, "nav_actions": []},
+        {"id": "bus:bluetooth", "label": f"Bluetooth BLE & SPP ({len(bt_devs)})", "subtitle": "WinRT BLE / BTHPORT / RFCOMM", "kind": "bus", "role": "bluetooth_bus", "transport": "bluetooth", "tier": 1, "nav_actions": []},
         {"id": "bus:wifi_lan", "label": f"Wi-Fi / LAN ({len(wifi_devs)})", "subtitle": "mDNS / SSDP / TCP / ARP", "kind": "bus", "role": "wifi_bus", "transport": "wifi", "tier": 1, "nav_actions": []},
     ]
     edges: list[dict[str, Any]] = [
         {"from": "host:workstation", "to": "bus:usb_serial", "relation": "USB_CONTROLLER", "kind": "bus", "label": "USB Host"},
+        {"from": "host:workstation", "to": "bus:bluetooth", "relation": "BT_ADAPTER", "kind": "bus", "label": "BLE 5.x / RFCOMM"},
         {"from": "host:workstation", "to": "bus:wifi_lan", "relation": "WIFI_NIC", "kind": "bus", "label": "LAN / Wi-Fi"},
     ]
 
@@ -1271,7 +1667,57 @@ def build_device_network_map(
             ha_hub_ids.append(nid)
         wifi_node_roles.append((nid, role, dev))
 
-    # Cross-device logical protocol links (MQTT clients <-> broker, ESPHome/smart <-> HA hub)
+    bt_node_records: list[tuple[str, dict[str, Any]]] = []
+    for idx, dev in enumerate(bt_devs):
+        addr = _normalize_bt_mac(str(dev.get("address") or f"BT-{idx}"))
+        name = str(dev.get("name") or addr)
+        family = str(dev.get("family") or "bluetooth_device")
+        vendor = str(dev.get("vendor") or "Bluetooth")
+        kind_bt = str(dev.get("kind") or "ble")
+        rssi = dev.get("rssi")
+        svcs = list(dev.get("service_uuids") or [])
+        nid = f"bt:{addr}"
+        nav: list[dict[str, Any]] = [
+            {"id": "bt_gatt", "label": f"Inspect GATT ({name[:16]})", "panel": "bluetooth", "params": {"address": addr, "read_chars": False}},
+            {"id": "extract_dump", "label": "Dump GATT Characteristics", "panel": "extract", "params": {"mode": "ble_gatt_dump", "bt_address": addr}},
+            {"id": "bt_char_read", "label": "Read Char (2a00 / NUS)", "panel": "bluetooth", "params": {"address": addr, "char_uuid": "6e400003-b5a3-f393-e0a9-e50e24dcca9e" if any("6e400001" in str(u).lower() for u in svcs) else "2a00"}},
+        ]
+        if "spp" in kind_bt or dev.get("spp_port") or dev.get("rfcomm_channel"):
+            nav.append({
+                "id": "bt_rfcomm",
+                "label": f"RFCOMM SPP ch={int(dev.get('rfcomm_channel') or 1)}",
+                "panel": "bluetooth",
+                "params": {"address": addr, "channel": int(dev.get("rfcomm_channel") or 1)},
+            })
+        if dev.get("spp_port"):
+            nav.append({
+                "id": "serial_io",
+                "label": f"BT COM ({dev['spp_port']})",
+                "panel": "usb",
+                "params": {"port": str(dev["spp_port"]), "baud": int((dev.get("metadata") or {}).get("baud_hint") or 115200)},
+            })
+        sub_parts = [addr, vendor]
+        if rssi is not None:
+            sub_parts.append(f"{rssi} dBm")
+        elif dev.get("spp_port"):
+            sub_parts.append(str(dev["spp_port"]))
+        nodes.append({
+            "id": nid,
+            "label": name,
+            "subtitle": " · ".join(sub_parts),
+            "kind": "device",
+            "role": family,
+            "transport": "bluetooth",
+            "tier": 2,
+            "address": addr,
+            "details": dev,
+            "nav_actions": nav,
+        })
+        edge_lbl = f"{rssi} dBm" if rssi is not None else kind_bt
+        edges.append({"from": "bus:bluetooth", "to": nid, "relation": "BT_RADIO_LINK", "kind": "bluetooth", "label": edge_lbl})
+        bt_node_records.append((nid, dev))
+
+    # Cross-device logical protocol links (MQTT clients <-> broker, ESPHome/smart <-> HA hub, BLE <-> Wi-Fi proxies)
     for nid, role, dev in wifi_node_roles:
         svcs_txt = " ".join(str(s).lower() for s in (dev.get("services") or []))
         for bid in mqtt_broker_ids:
@@ -1281,10 +1727,20 @@ def build_device_network_map(
             if nid != hid and role in {"esphome_node", "smart_light_wled", "smart_relay"}:
                 edges.append({"from": nid, "to": hid, "relation": "INTEGRATES_WITH", "kind": "protocol", "label": "HA / ESPHome"})
 
+    for bnid, bdev in bt_node_records:
+        comp = str((bdev.get("metadata") or {}).get("wifi_companion") or "").lower()
+        for wnid, wrole, wdev in wifi_node_roles:
+            whost = str(wdev.get("hostname") or "").lower()
+            if (comp and comp == whost) or (wrole == "esphome_node" and "esp" in str(bdev.get("family") or "")):
+                edges.append({"from": bnid, "to": wnid, "relation": "BLE_PROXY_BRIDGE", "kind": "protocol", "label": "BLE Proxy"})
+            elif wrole in {"raspberry_pi", "home_assistant"} and str(bdev.get("family") or "") in {"ble_sensor_node", "nordic_uart_ble", "esp32_ble"}:
+                edges.append({"from": bnid, "to": wnid, "relation": "BLE_GATEWAY", "kind": "protocol", "label": "BLE Telemetry"})
+
     data = {
         "schema": "elec_core.device_network_map/1",
         "demo": demo,
         "usb_count": len(usb_devs),
+        "bt_count": len(bt_devs),
         "wifi_count": len(wifi_devs),
         "node_count": len(nodes),
         "edge_count": len(edges),
@@ -1310,23 +1766,25 @@ def render_network_map_svg(map_envelope_or_data: dict[str, Any], *, width: int =
     nodes = list(data.get("nodes") or [])
     edges = list(data.get("edges") or [])
     usb_nodes = [n for n in nodes if n.get("kind") == "device" and n.get("transport") == "usb"]
+    bt_nodes = [n for n in nodes if n.get("kind") == "device" and n.get("transport") == "bluetooth"]
     wifi_nodes = [n for n in nodes if n.get("kind") == "device" and n.get("transport") == "wifi"]
 
     pos: dict[str, tuple[float, float]] = {
         "host:workstation": (width * 0.5, height * 0.5),
-        "bus:usb_serial": (width * 0.30, height * 0.5),
-        "bus:wifi_lan": (width * 0.70, height * 0.5),
+        "bus:usb_serial": (width * 0.30, height * 0.28),
+        "bus:bluetooth": (width * 0.30, height * 0.72),
+        "bus:wifi_lan": (width * 0.70, height * 0.50),
     }
 
-    def _place_column(items: list[dict[str, Any]], x: float) -> None:
+    def _place_band(items: list[dict[str, Any]], x: float, y_min: float, y_max: float) -> None:
         count = max(1, len(items))
-        span = max(80.0, height - 100.0)
         for i, item in enumerate(items):
-            y = height * 0.5 if count == 1 else (50.0 + (i / (count - 1)) * span)
+            y = (y_min + y_max) * 0.5 if count == 1 else (y_min + (i / (count - 1)) * max(40.0, y_max - y_min))
             pos[str(item["id"])] = (x, y)
 
-    _place_column(usb_nodes, width * 0.11)
-    _place_column(wifi_nodes, width * 0.87)
+    _place_band(usb_nodes, width * 0.11, 38.0, height * 0.45)
+    _place_band(bt_nodes, width * 0.11, height * 0.57, height - 38.0)
+    _place_band(wifi_nodes, width * 0.87, 44.0, height - 44.0)
 
     edge_svg: list[str] = []
     for e in edges:
@@ -1336,7 +1794,11 @@ def render_network_map_svg(map_envelope_or_data: dict[str, Any], *, width: int =
         x1, y1 = pos[src]
         x2, y2 = pos[dst]
         kind = str(e.get("kind") or "bus")
-        stroke = "#39c5cf" if kind == "usb" else ("#3fb950" if kind == "wifi" else ("#bc8cff" if kind == "protocol" else "#58a6ff"))
+        stroke = (
+            "#39c5cf" if kind == "usb"
+            else ("#f0883e" if kind == "bluetooth"
+                  else ("#3fb950" if kind == "wifi" else ("#bc8cff" if kind == "protocol" else "#58a6ff")))
+        )
         dash = ' stroke-dasharray="5 4"' if kind == "protocol" else ""
         edge_svg.append(f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="{stroke}" stroke-width="1.8" opacity="0.75"{dash} />')
 
@@ -1348,8 +1810,16 @@ def render_network_map_svg(map_envelope_or_data: dict[str, Any], *, width: int =
         x, y = pos[nid]
         kind = str(n.get("kind") or "device")
         tr = str(n.get("transport") or "")
-        fill = "#1f6feb" if kind == "hub" else ("#1c222b" if kind == "bus" else ("#0d3a42" if tr == "usb" else "#123426"))
-        stroke = "#58a6ff" if kind == "hub" else ("#8b949e" if kind == "bus" else ("#39c5cf" if tr == "usb" else "#3fb950"))
+        fill = (
+            "#1f6feb" if kind == "hub"
+            else ("#1c222b" if kind == "bus"
+                  else ("#0d3a42" if tr == "usb" else ("#3d230d" if tr == "bluetooth" else "#123426")))
+        )
+        stroke = (
+            "#58a6ff" if kind == "hub"
+            else ("#8b949e" if kind == "bus"
+                  else ("#39c5cf" if tr == "usb" else ("#f0883e" if tr == "bluetooth" else "#3fb950")))
+        )
         r = 22 if kind == "hub" else (16 if kind == "bus" else 13)
         lbl = html.escape(str(n.get("label") or nid)[:28])
         sub = html.escape(str(n.get("subtitle") or "")[:32])

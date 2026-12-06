@@ -322,3 +322,80 @@ def test_firmware_inspection_rpi_dump_smart_backup_and_snapshot(tmp_path: Path) 
     assert cli_fw.exit_code == 0 and json.loads(cli_fw.output)["facets"]["firmware_dump"]["data"]["verdict"] == "valid_espressif_dump"
     cli_snap = runner.invoke(cli_mod.cli, ["snapshot", "--demo", "--out-dir", str(tmp_path / "cli_snap")])
     assert cli_snap.exit_code == 0 and (tmp_path / "cli_snap" / "snapshot_manifest.json").is_file()
+
+
+def test_bluetooth_discovery_rfcomm_and_3bus_network_map(tmp_path: Path) -> None:
+    """Verify Bluetooth SIG UUID resolution, injected BLE/SPP discovery, guarded RFCOMM sockets, 3-bus map & CLI."""
+    assert device_bridge.resolve_gatt_uuid("181a") == "Environmental Sensing"
+    assert device_bridge.resolve_gatt_uuid("00002a6e-0000-1000-8000-00805f9b34fb") == "Temperature"
+    assert device_bridge.resolve_gatt_uuid("6e400001-b5a3-f393-e0a9-e50e24dcca9e").startswith("Nordic UART")
+
+    ident = device_bridge.identify_bt_hardware(address="aabbcc112233", name="ESP32-Lab", manufacturer_ids=[0x02E5])
+    assert ident["address"] == "AA:BB:CC:11:22:33"
+    assert ident["vendor"] == "Espressif Systems" and ident["family"] == "esp32_ble"
+
+    bt_env = device_bridge.discover_bluetooth_devices(injected_devices=device_bridge.DEMO_BT_DEVICES)
+    bdata = bt_env["facets"]["bluetooth_devices"]["data"]
+    assert bdata["device_count"] == 2
+    assert bdata["devices"][0]["vendor"] == "Espressif Systems"
+    assert bdata["devices"][1]["spp_port"] == "COM9"
+
+    # RFCOMM TX blocked without confirm=True
+    rf_guard = device_bridge.bt_rfcomm_interact("AA:BB:CC:11:22:33", send_data="AT\r\n", confirm=False)
+    assert rf_guard["facets"]["bt_rfcomm"]["data"]["confirm_required"] is True
+
+    # RFCOMM read/write via injectable stdlib socket factory + secret redaction
+    class _FakeRfcommSocket:
+        def __init__(self) -> None:
+            self.sent = b""
+            self.connected: tuple[str, int] | None = None
+            self.chunks = [b"OK+TEMP=24.6C password=supersecret42\n", b""]
+
+        def settimeout(self, t: float) -> None:
+            return
+
+        def connect(self, addr: tuple[str, int]) -> None:
+            self.connected = addr
+
+        def sendall(self, data: bytes) -> None:
+            self.sent += data
+
+        def recv(self, n: int) -> bytes:
+            return self.chunks.pop(0) if self.chunks else b""
+
+        def close(self) -> None:
+            return
+
+    fake_sock = _FakeRfcommSocket()
+    rf_ok = device_bridge.bt_rfcomm_interact(
+        "dd:ee:ff:44:55:66",
+        channel=1,
+        send_data="AT+READ\r\n",
+        confirm=True,
+        _socket_factory=lambda *a: fake_sock,
+    )
+    rf_data = rf_ok["facets"]["bt_rfcomm"]["data"]
+    assert fake_sock.connected == ("DD:EE:FF:44:55:66", 1)
+    assert fake_sock.sent == b"AT+READ\r\n"
+    assert rf_data["tx_bytes"] == 9 and "OK+TEMP=24.6C" in rf_data["rx_text"]
+    assert "supersecret42" not in rf_data["rx_text"]
+
+    # 3-bus USB + Bluetooth + Wi-Fi Demo Topology Map & SVG
+    nmap = device_bridge.build_device_network_map(demo=True)
+    ndata = nmap["facets"]["network_map"]["data"]
+    assert ndata["usb_count"] == 3 and ndata["bt_count"] == 2 and ndata["wifi_count"] == 5
+    node_ids = {n["id"] for n in ndata["nodes"]}
+    assert {"host:workstation", "bus:usb_serial", "bus:bluetooth", "bus:wifi_lan", "bt:AA:BB:CC:11:22:33", "bt:DD:EE:FF:44:55:66"} <= node_ids
+    assert any(e["relation"] == "BLE_PROXY_BRIDGE" for e in ndata["edges"])
+
+    svg = device_bridge.render_network_map_svg(nmap)
+    assert "#f0883e" in svg and "ESP32-Env-BLE" in svg and "nRF52-UART-Bridge" in svg
+
+    runner = CliRunner()
+    cli_mod = _load_cli()
+    cli_rf_guard = runner.invoke(cli_mod.cli, ["bt-rfcomm", "DD:EE:FF:44:55:66", "--send", "AT"])
+    assert cli_rf_guard.exit_code == 0 and json.loads(cli_rf_guard.output)["facets"]["bt_rfcomm"]["data"]["confirm_required"] is True
+    cli_ch_guard = runner.invoke(cli_mod.cli, ["bt-char", "AA:BB:CC:11:22:33", "2a00", "--write-utf8", "hi"])
+    assert cli_ch_guard.exit_code == 0 and json.loads(cli_ch_guard.output)["facets"]["ble_char_io"]["data"]["confirm_required"] is True
+    cli_dm = runner.invoke(cli_mod.cli, ["device-map", "--demo"])
+    assert cli_dm.exit_code == 0 and json.loads(cli_dm.output)["facets"]["network_map"]["data"]["bt_count"] == 2

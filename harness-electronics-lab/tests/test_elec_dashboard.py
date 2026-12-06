@@ -114,10 +114,16 @@ def test_electronics_dashboard_loopback_and_all_api_endpoints() -> None:
 
         # GET /api/device-tools & POST /api/usb-scan, /api/wifi-scan, /api/mqtt, /api/webrepl, /api/rpi-ssh
         code, tools = _http_json(base + "/api/device-tools")
-        assert code == 200 and tools["facets"]["device_tools"]["data"]["tool_count"] >= 10
+        assert code == 200 and tools["facets"]["device_tools"]["data"]["tool_count"] >= 12
 
         code, usb = _http_json(base + "/api/usb-scan", method="POST", body={})
         assert code == 200 and "usb_devices" in usb["facets"]
+
+        code, bt_scan = _http_json(base + "/api/bt-scan", method="POST", body={})
+        assert code == 200 and "bluetooth_devices" in bt_scan["facets"]
+
+        code, bt_rf_guard = _http_json(base + "/api/bt-rfcomm", method="POST", body={"address": "AA:BB:CC:11:22:33", "send_data": "AT"})
+        assert code == 200 and bt_rf_guard["facets"]["bt_rfcomm"]["data"]["confirm_required"] is True
 
         code, wifi = _http_json(base + "/api/wifi-scan", method="POST", body={"timeout_s": 0.2, "auto_arp": False, "probe_hosts": ["127.0.0.1"]})
         assert code == 200 and "wifi_devices" in wifi["facets"]
@@ -125,7 +131,7 @@ def test_electronics_dashboard_loopback_and_all_api_endpoints() -> None:
         code, nmap_demo = _http_json(base + "/api/network-map", method="POST", body={"demo": True})
         assert code == 200
         nm_data = nmap_demo["network_map"]["facets"]["network_map"]["data"]
-        assert nm_data["demo"] is True and nm_data["usb_count"] == 3 and nm_data["wifi_count"] == 5
+        assert nm_data["demo"] is True and nm_data["usb_count"] == 3 and nm_data["bt_count"] == 2 and nm_data["wifi_count"] == 5
 
         code, nmap_live = _http_json(base + "/api/network-map", method="POST", body={"demo": False, "timeout_s": 0.2, "auto_arp": False, "probe_hosts": ["127.0.0.1"]})
         assert code == 200 and nmap_live["network_map"]["facets"]["network_map"]["data"]["node_count"] >= 3

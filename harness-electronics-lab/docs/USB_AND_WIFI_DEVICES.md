@@ -1,16 +1,17 @@
-# USB & Wi-Fi Device Bridge Guide: `harness-electronics-lab`
+# USB, Bluetooth & Wi-Fi Device Bridge Guide: `harness-electronics-lab`
 
 Links: [README](../README.md) | [Workbench UI Guide](WORKBENCH_UI.md) | [Architecture](ARCHITECTURE.md) | [CLI Reference](CLI_REFERENCE.md) | [Worked Use Cases](USE_CASES.md)
 
-This guide documents how `harness-electronics-lab` discovers and safely communicates with real embedded microcontrollers, single-board computers (SBCs), smart home REST endpoints, MQTT brokers, and wireless REPLs across **USB/Serial** and **Wi-Fi LAN**.
+This guide documents how `harness-electronics-lab` discovers and safely communicates with real embedded microcontrollers, single-board computers (SBCs), smart home REST endpoints, Bluetooth peripherals, MQTT brokers, and wireless REPLs across **USB/Serial**, **Bluetooth (BLE GATT + Classic SPP)**, and **Wi-Fi LAN**.
 
 ---
 
 ## 1. Agent Hardware Stack & Design Split
 
-Every USB/Wi-Fi capability is split across two clean layers:
+Every USB/Bluetooth/Wi-Fi capability is split across two clean layers:
 1. **Pure-Stdlib Protocol Core ([`device_bridge.py`](../_tools/elec_core/device_bridge.py)):** Zero third-party runtime dependencies and zero `subprocess`/`ctypes` calls. Implements:
    - Cross-platform USB COM/`/dev/tty*` registry/sysfs discovery + 19-entry `VID:PID` hardware fingerprinter.
+   - Pure-stdlib Bluetooth registry & `BTHENUM` SPP COM port discovery (`winreg` `BTHPORT\Parameters\Devices` + Linux `/sys/class/bluetooth`), BLE Company ID & Bluetooth SIG/Nordic UART GATT UUID resolution (`resolve_gatt_uuid`), and Classic RFCOMM SPP sockets (`bt_rfcomm_interact` via `socket.AF_BLUETOOTH` / `BTPROTO_RFCOMM`).
    - RFC 6762 active mDNS (`224.0.0.251:5353`) DNS-SD query builder & response decoder (`A`, `PTR`, `TXT`, `SRV`, pointer compression `0xC0`).
    - SSDP / UPnP (`239.255.255.250:1900`) `M-SEARCH` multicast discovery.
    - TCP non-destructive service banner probe across `22`, `80`, `443`, `1883`, `6053`, `7125`, `8123`, `8266`.
@@ -18,7 +19,7 @@ Every USB/Wi-Fi capability is split across two clean layers:
    - HTTP/JSON smart-device REST adapters (`WLED`, `Shelly Gen2`, `Tasmota`, `Home Assistant`, `Klipper Moonraker`, `Generic`).
    - RFC-6455 WebSocket MicroPython WebREPL client (`ws://<host>:8266`).
    - Injection-safe Raspberry Pi SSH preset command planner (`build_rpi_ssh_plan`).
-2. **Host Transport Skill Layer ([`host_transports.py`](../.agents/skills/usb-wifi-device-bridge/scripts/host_transports.py)):** Wraps optional installed hardware drivers and OS binaries (`pyserial 3.5`, `esptool 5.7.0`, `mpremote 1.29.0`, Windows `Get-PnpDevice`, `arp -a`, OpenSSH `ssh.exe`) and is injected cleanly into [`elec_cli.py`](../.agents/skills/electronics-bench-architect/scripts/elec_cli.py) and `dashboard --open`.
+2. **Host Transport Skill Layer ([`host_transports.py`](../.agents/skills/usb-wifi-device-bridge/scripts/host_transports.py)):** Wraps optional installed hardware drivers and OS binaries (`pyserial 3.5`, `esptool 5.7.0`, `mpremote 1.29.0`, `bleak 3.1.0`, Windows `Get-PnpDevice`, `arp -a`, OpenSSH `ssh.exe`) and is injected cleanly into [`elec_cli.py`](../.agents/skills/electronics-bench-architect/scripts/elec_cli.py) and `dashboard --open`.
 
 ---
 
@@ -29,6 +30,8 @@ Autonomous agents MUST inspect device state safely before altering physical GPIO
 | Operation | Read-Only Default (No `--confirm` needed) | Mutating / State-Changing (Requires `--confirm`) |
 |---|---|---|
 | **USB Discovery** | `usb-scan` | *(always read-only)* |
+| **Bluetooth Scan & GATT** | `bt-scan`, `bt-gatt ADDR --read-chars`, `bt-char ADDR UUID` | `bt-char ADDR UUID --write-utf8 ... --confirm` |
+| **Bluetooth Classic RFCOMM** | `bt-rfcomm ADDR --channel 1` (listen-only) | `bt-rfcomm ADDR --send "AT\r\n" --confirm` |
 | **UART Serial** | `serial-io COM3 --lines 10` (listen/read telemetry) | `serial-io COM3 --write "AT" --confirm` |
 | **Espressif Bootloader** | `esp-info COM3 --action chip_id\|flash_id\|read_mac` | Firmware flash outside `elec_core` |
 | **MicroPython (`mpremote`)** | `devs`, `ls`, `cat` | `exec`, `reset` (`--confirm`) |
@@ -101,19 +104,19 @@ Targets validate cleanly against shell metacharacters (`;`, `&`, `|`, `` ` ``, `
 
 ---
 
-## 5. Navigable Network Topology Map (`device-map` & Dashboard Tab 5)
+## 5. Navigable 3-Bus Network Topology Map (`device-map` & Dashboard Tab 5)
 
-`build_device_network_map(...)` combines USB and Wi-Fi scan envelopes into an `ev:<sha256>` graph (`elec_core.device_network_map/1`) with center controller hub, USB/Serial wing, Wi-Fi/LAN wing, inferred protocol cross-links (`MQTT_PUBSUB`, `INTEGRATES_WITH`), and per-node `nav_actions`:
+`build_device_network_map(...)` combines USB, Bluetooth, and Wi-Fi scan envelopes into an `ev:<sha256>` graph (`elec_core.device_network_map/1`) with center controller hub, USB/Serial wing (cyan), Bluetooth BLE & Classic SPP wing (amber), Wi-Fi/LAN wing (green), inferred protocol cross-links (`MQTT_PUBSUB`, `INTEGRATES_WITH`, `BLE_PROXY_BRIDGE`, `BLE_GATEWAY`), and per-node `nav_actions`:
 
 ```powershell
 # Scan live buses & emit topology JSON + standalone SVG diagram
 python .agents/skills/electronics-bench-architect/scripts/elec_cli.py device-map --svg topology.svg
 
-# Preview sample ESP32 + Pico + Raspberry Pi + WLED + ESPHome + WebREPL lab
+# Preview sample 3-bus USB + Bluetooth + Wi-Fi lab
 python .agents/skills/electronics-bench-architect/scripts/elec_cli.py device-map --demo --svg demo_topology.svg
 ```
 
-In the Browser Workbench (`elec_cli.py dashboard --open`, **USB & Wi-Fi Devices** tab), clicking any device node in the SVG highlights its active links and exposes one-click navigation buttons to jump directly into Serial UART, `esptool`, `mpremote`, Smart Home REST, MQTT, WebREPL, Raspberry Pi SSH, Data Extraction, or the device's web UI.
+In the Browser Workbench (`elec_cli.py dashboard --open`, **USB, Bluetooth & Wi-Fi Devices** tab), clicking any device node in the SVG highlights its active links and exposes one-click navigation buttons to jump directly into Serial UART, `esptool`, `mpremote`, BLE GATT Inspector / Char I/O, Classic RFCOMM SPP, Smart Home REST, MQTT, WebREPL, Raspberry Pi SSH, Data Extraction, or the device's web UI.
 
 ---
 
@@ -121,11 +124,12 @@ In the Browser Workbench (`elec_cli.py dashboard --open`, **USB & Wi-Fi Devices*
 
 Read-only extraction captures hardware state cleanly, redacts keys/passwords, and seals outputs with SHA-256 (`snap:<sha256>` + `ev:<sha256>`):
 
-- **Unified Workbench Snapshot (`snapshot`):** Captures USB inventory, Wi-Fi scan, Network Map, plus optional Smart Home REST config, MQTT broker topic capture, and Raspberry Pi SSH dump into `snapshot_manifest.json`.
+- **Unified Workbench Snapshot (`snapshot`):** Captures USB inventory, Bluetooth (`bt-scan` + optional `--bt-address` GATT dump), Wi-Fi scan, Network Map, plus optional Smart Home REST config, MQTT broker topic capture, and Raspberry Pi SSH dump into `snapshot_manifest.json`.
 - **ESP32 / ESP8266 Flash Firmware Dump (`dump-firmware`):**
   - **Live extraction:** Runs read-only `esptool read_flash <offset> <size> <out.bin>` (bounded `1..16 MiB`).
   - **Automatic image verification (`inspect_firmware_image`):** Checks Espressif `0xE9` SPI boot headers, decodes `0xAA 0x50` partition tables (`nvs`, `otadata`, `app0`, `spiffs`, `littlefs`), measures `0xFF` erase ratio & Shannon entropy (`0..8`), and computes SHA-256/MD5 + sanitized ASCII string previews.
-- **MicroPython & Serial Dumps (`dump-system`):**
+- **BLE GATT, MicroPython, Pi & Serial Dumps (`dump-system`):**
+  - `--bt-address AA:BB:CC:11:22:33`: Connects via `bleak`, enumerates all GATT services/characteristics, reads up to `64` readable characteristics (UTF-8 / uint_le / hex), and redacts secrets.
   - `--rpi-target pi@raspberrypi.local`: Consolidated 8-section Pi telemetry dump (`SYSINFO`, `VCGENCMD`, `MEMDISK`, `NET`, `USB`, `I2C`, `GPIO`, `SERVICES`), written to `rpi_system_dump.json` when `--out-dir` is given.
   - `--mpremote-target COM3`: Lists `:` and pulls MicroPython code/config files (`boot.py`, `main.py`, configs) with SHA-256 checksums.
   - `--smart-url http://192.168.1.40`: Backs up multi-endpoint REST configs (`WLED`: `/json/info`, `/json/state`, `/json/presets`; `Shelly Gen2`: `GetDeviceInfo`/`GetConfig`/`GetStatus`; `Tasmota`: `Status 0`; `Home Assistant`: `/api/config`, `/api/states`; `Klipper Moonraker`: `/server/info`, `/printer/objects/list`) with recursive secret redaction (`password`, `secret`, `token`, `psk`, `api_key`, `passphrase`).

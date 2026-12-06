@@ -29,15 +29,19 @@ Entrypoint: `python .agents/skills/electronics-bench-architect/scripts/elec_cli.
 | `esp-info` | `PORT` (`--action chip_id\|flash_id\|read_mac`, `--baud 115200`) | Read-only Espressif ROM bootloader identification via `esptool`. |
 | `mpremote-run` | `devs\|ls\|cat\|exec\|reset` (`--target auto`, `--expr STR`, `--confirm`) | Runs MicroPython USB REPL/filesystem operations via `mpremote` (mutating ops require `--confirm`). |
 | `wifi-scan` | `--timeout 1.2`, `--probe-host IP`, `--arp/--no-arp` | Discovers LAN/Wi-Fi devices via pure-stdlib mDNS, SSDP & TCP port probes. |
-| `device-map` | `--demo`, `--svg PATH`, `--probe-host IP`, `--arp/--no-arp` | Builds a navigable USB + Wi-Fi topology graph (`nav_actions`) and optional SVG map. |
+| `device-map` | `--demo`, `--svg PATH`, `--probe-host IP`, `--arp/--no-arp`, `--bt/--no-bt` | Builds a navigable 3-bus USB + Bluetooth + Wi-Fi topology graph (`nav_actions`) and optional SVG map. |
+| `bt-scan` | `--timeout 3.5` | Scans nearby BLE advertisements (`bleak` WinRT/BlueZ) + paired Windows BT/SPP COM ports. |
+| `bt-gatt` | `ADDRESS` (`--read-chars`, `--timeout 8.0`) | Enumerates GATT services/characteristics (optionally reading all readable values & redacting secrets). |
+| `bt-char` | `ADDRESS CHAR_UUID` (`--write-utf8`, `--write-hex`, `--confirm`) | Reads or confirm-gated writes a single BLE GATT characteristic. |
+| `bt-rfcomm` | `ADDRESS` (`--channel 1`, `--send STR`, `--listen-s 1.5`, `--confirm`) | Connects to a Classic Bluetooth SPP / RFCOMM channel (listen-only by default). |
 | `mqtt-sub` | `HOST TOPIC` (`--port 1883`, `--timeout 2.0`, `--max-messages 10`) | Read-only MQTT v3.1.1 broker topic subscriber in pure stdlib. |
 | `mqtt-pub` | `HOST TOPIC PAYLOAD` (`--port 1883`, `--retain`, `--confirm`) | Confirm-gated MQTT v3.1.1 message publisher in pure stdlib. |
 | `smart-device` | `BASE_URL` (`--adapter auto\|wled\|shelly\|tasmota\|home_assistant\|moonraker`, `--confirm`) | Inspects or actuates smart home REST devices (Bearer tokens auto-redacted). |
 | `webrepl` | `HOST` (`--port 8266`, `--password STR`, `--cmd STR`, `--confirm`) | Pure-stdlib RFC-6455 WebSocket MicroPython WebREPL client. |
 | `rpi-exec` | `TARGET` (`--preset sysinfo\|vcgencmd\|usb\|i2c\|gpio\|services`, `--cmd STR`, `--confirm`) | Queries read-only Raspberry Pi SSH telemetry presets or confirmed shell commands. |
-| `snapshot` | `--out-dir DIR`, `--demo`, `--smart-url`, `--mqtt-host`, `--rpi-target` | Captures a sealed multi-device snapshot across USB, Wi-Fi, Topology Map & REST/MQTT/RPi. |
+| `snapshot` | `--out-dir DIR`, `--demo`, `--bt-address`, `--smart-url`, `--mqtt-host`, `--rpi-target` | Captures a sealed multi-device snapshot across USB, Bluetooth, Wi-Fi, Topology Map & GATT/REST/MQTT/RPi. |
 | `dump-firmware` | `--port COM3 --offset 0x0 --size 0x10000 --out fw.bin` or `--inspect-file` | Extracts read-only ESP32/8266 flash via `esptool read_flash` & inspects `0xE9`/`0xAA50` + SHA-256. |
-| `dump-system` | `--rpi-target`, `--mpremote-target`, `--smart-url`, `--serial-port`, `--out-dir` | Extracts Pi multi-section SSH dump, MicroPython FS files, Smart Home backup, or UART log. |
+| `dump-system` | `--rpi-target`, `--mpremote-target`, `--bt-address`, `--smart-url`, `--serial-port`, `--out-dir` | Extracts Pi multi-section SSH dump, MicroPython FS files, BLE GATT dump, Smart Home backup, or UART log. |
 | `dashboard` | `--host 127.0.0.1`, `--port 8766`, `--open` | Launches interactive 6-tab dark-mode Electronics & Device Control browser UI. |
 
 ---

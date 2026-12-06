@@ -149,6 +149,7 @@ CAPABILITY_ONTOLOGY: dict[str, tuple[str, tuple[str, ...]]] = {
     "multiview_eda_sync": ("electronics_engineering", ("multiview", "3d view", "schematic to pcb", "netlist sync")),
     "electronics_video_resources": ("electronics_engineering", ("electronics websites", "benchtwin", "curvo studio", "circflow", "crumb")),
     "usb_serial_device_bridge": ("electronics_engineering", ("usb", "serial", "com port", "esp32", "esptool", "mpremote", "uart", "rp2040", "pico")),
+    "bluetooth_ble_gatt_bridge": ("electronics_engineering", ("bluetooth", "ble", "gatt", "bleak", "rfcomm", "spp", "beacon")),
     "wifi_iot_mqtt_rpi_bridge": ("electronics_engineering", ("raspberry pi", "mdns", "ssdp", "mqtt", "home assistant", "wled", "shelly", "tasmota", "webrepl", "device map", "network map")),
     "device_snapshot_extraction": ("electronics_engineering", ("snapshot", "system dump", "firmware dump", "flash dump", "extract data", "smart device backup", "mpremote fs")),
 }

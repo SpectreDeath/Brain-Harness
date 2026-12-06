@@ -20,6 +20,7 @@
     "multiview_eda_sync",
     "electronics_video_resources",
     "usb_serial_device_bridge",
+    "bluetooth_ble_gatt_bridge",
     "wifi_iot_mqtt_rpi_bridge",
     "device_snapshot_extraction"
   ],

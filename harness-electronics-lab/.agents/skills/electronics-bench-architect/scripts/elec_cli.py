@@ -40,6 +40,7 @@ from elec_core.circuit_sim import (
 )
 from elec_core.dashboard import serve_dashboard
 from elec_core.device_bridge import (
+    bt_rfcomm_interact,
     build_device_network_map,
     discover_wifi_devices,
     extract_smart_device_dump,
@@ -57,6 +58,8 @@ from elec_core.io_guard import Budgets, TargetFailure, bounded_read_json, config
 from elec_core.pcb_bom_bridge import audit_bom_and_dfm, query_video_resources, validate_multiview_sync
 from elec_core.pipeline import run_electronics_pipeline
 from host_transports import (
+    ble_char_io,
+    ble_gatt_inspect,
     build_live_dashboard_host_runner,
     capture_device_snapshot,
     discover_lan_neighbors,
@@ -67,6 +70,7 @@ from host_transports import (
     run_esptool_action,
     run_mpremote_action,
     run_rpi_ssh,
+    scan_bluetooth_devices,
     scan_host_usb_devices,
     serial_transact,
 )
@@ -353,27 +357,80 @@ def cmd_wifi_scan(timeout_s: float, probe_hosts: tuple[str, ...], arp: bool, out
     emit_json(discover_wifi_devices(timeout_s=timeout_s, probe_hosts=hosts), output)
 
 
+@cli.command("bt-scan")
+@click.option("--timeout", "timeout_s", type=float, default=3.5, show_default=True, help="BLE advertisement scan duration in seconds.")
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_bt_scan(timeout_s: float, output: Path | None) -> None:
+    """Scan nearby Bluetooth LE advertisements (bleak) & paired Classic/SPP COM devices."""
+    emit_json(scan_bluetooth_devices(timeout_s=timeout_s), output)
+
+
+@cli.command("bt-gatt")
+@click.argument("address")
+@click.option("--read-chars", is_flag=True, default=False, help="Read all readable GATT characteristic values.")
+@click.option("--timeout", "timeout_s", type=float, default=8.0, show_default=True)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_bt_gatt(address: str, read_chars: bool, timeout_s: float, output: Path | None) -> None:
+    """Inspect BLE GATT services & characteristics (optionally dumping all readable values)."""
+    emit_json(ble_gatt_inspect(address, timeout_s=timeout_s, read_chars=read_chars), output)
+
+
+@cli.command("bt-char")
+@click.argument("address")
+@click.argument("char_uuid")
+@click.option("--write-utf8", default="", help="UTF-8 string payload to write (requires --confirm).")
+@click.option("--write-hex", default="", help="Hex payload to write (requires --confirm).")
+@click.option("--timeout", "timeout_s", type=float, default=8.0, show_default=True)
+@click.option("--confirm", is_flag=True, default=False, help="Required before writing to a BLE GATT characteristic.")
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_bt_char(address: str, char_uuid: str, write_utf8: str, write_hex: str, timeout_s: float, confirm: bool, output: Path | None) -> None:
+    """Read or confirm-gated write a single BLE GATT characteristic."""
+    is_write = bool(write_utf8 or write_hex.strip())
+    emit_json(
+        ble_char_io(address, char_uuid, value_utf8=write_utf8, value_hex=write_hex, write=is_write, timeout_s=timeout_s, confirm=confirm),
+        output,
+    )
+
+
+@cli.command("bt-rfcomm")
+@click.argument("address")
+@click.option("--channel", type=int, default=1, show_default=True)
+@click.option("--send", "send_data", default="", help="Optional UTF-8 bytes to transmit (requires --confirm).")
+@click.option("--listen-s", type=float, default=1.5, show_default=True)
+@click.option("--confirm", is_flag=True, default=False, help="Required to transmit data over Classic RFCOMM.")
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_bt_rfcomm(address: str, channel: int, send_data: str, listen_s: float, confirm: bool, output: Path | None) -> None:
+    """Connect to a Classic Bluetooth SPP / RFCOMM channel (listen-only by default)."""
+    emit_json(bt_rfcomm_interact(address, channel=channel, send_data=send_data, listen_s=listen_s, confirm=confirm), output)
+
+
 @cli.command("device-map")
 @click.option("--timeout", "timeout_s", type=float, default=1.2, show_default=True)
 @click.option("--probe-host", "probe_hosts", multiple=True, help="Explicit IP/hostname to include in Wi-Fi probing.")
 @click.option("--arp/--no-arp", default=True, show_default=True)
-@click.option("--demo", is_flag=True, default=False, help="Render sample multi-device ESP32/RPi/Smart-Home lab topology.")
+@click.option("--bt/--no-bt", "include_bt", default=True, show_default=True, help="Include Bluetooth LE & paired Classic/SPP devices.")
+@click.option("--demo", is_flag=True, default=False, help="Render sample multi-device USB/Bluetooth/Wi-Fi lab topology.")
 @click.option("--svg", "svg_out", type=click.Path(dir_okay=False, path_type=Path), default=None, help="Write standalone dark-mode SVG topology diagram.")
 @click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
 @guarded
-def cmd_device_map(timeout_s: float, probe_hosts: tuple[str, ...], arp: bool, demo: bool, svg_out: Path | None, output: Path | None) -> None:
-    """Build navigable USB + Wi-Fi device topology graph and optional SVG map."""
+def cmd_device_map(timeout_s: float, probe_hosts: tuple[str, ...], arp: bool, include_bt: bool, demo: bool, svg_out: Path | None, output: Path | None) -> None:
+    """Build navigable USB + Bluetooth + Wi-Fi device topology graph and optional SVG map."""
     if demo:
         nmap = build_device_network_map(demo=True)
     else:
         usb_env = scan_host_usb_devices()
+        bt_env = scan_bluetooth_devices(timeout_s=max(1.0, min(timeout_s, 3.0))) if include_bt else None
         hosts = list(probe_hosts)
         if arp:
             for ip in discover_lan_neighbors():
                 if ip not in hosts:
                     hosts.append(ip)
         wifi_env = discover_wifi_devices(timeout_s=timeout_s, probe_hosts=hosts)
-        nmap = build_device_network_map(usb_envelope=usb_env, wifi_envelope=wifi_env)
+        nmap = build_device_network_map(usb_envelope=usb_env, wifi_envelope=wifi_env, bt_envelope=bt_env)
     if svg_out is not None:
         svg_out.parent.mkdir(parents=True, exist_ok=True)
         svg_out.write_text(render_network_map_svg(nmap), encoding="utf-8")
@@ -460,6 +517,8 @@ def cmd_rpi_exec(target: str, preset: str, custom_command: str, port: int, confi
 @click.option("--mqtt-port", type=int, default=1883, show_default=True)
 @click.option("--mqtt-topic", default="#", show_default=True)
 @click.option("--rpi-target", default="", help="Include Raspberry Pi SSH system dump (user@host).")
+@click.option("--bt-address", default="", help="Include full BLE GATT characteristic dump for this Bluetooth MAC.")
+@click.option("--bt-timeout", type=float, default=3.0, show_default=True)
 @click.option("--probe-host", "probe_hosts", multiple=True)
 @click.option("--arp/--no-arp", default=True, show_default=True)
 @click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
@@ -475,11 +534,13 @@ def cmd_snapshot(
     mqtt_port: int,
     mqtt_topic: str,
     rpi_target: str,
+    bt_address: str,
+    bt_timeout: float,
     probe_hosts: tuple[str, ...],
     arp: bool,
     output: Path | None,
 ) -> None:
-    """Capture a sealed hardware/network snapshot across USB, Wi-Fi, Topology Map, Smart Home & Raspberry Pi."""
+    """Capture a sealed hardware/network snapshot across USB, Bluetooth, Wi-Fi, Topology Map, Smart Home & Raspberry Pi."""
     res = capture_device_snapshot(
         out_dir=out_dir,
         label=label,
@@ -491,6 +552,8 @@ def cmd_snapshot(
         mqtt_port=mqtt_port,
         mqtt_topic=mqtt_topic,
         rpi_target=rpi_target,
+        bt_address=bt_address,
+        bt_timeout_s=bt_timeout,
         probe_hosts=probe_hosts,
         auto_arp=arp,
     )
@@ -519,6 +582,7 @@ def cmd_dump_firmware(port: str, offset: str, size: str, baud: int, out_path: Pa
 @cli.command("dump-system")
 @click.option("--rpi-target", default="", help="Raspberry Pi / Linux SSH user@host for multi-section system dump.")
 @click.option("--mpremote-target", default="", help="MicroPython board target ('auto' or COM port) for FS extraction.")
+@click.option("--bt-address", default="", help="Bluetooth LE MAC address for full GATT service & characteristic dump.")
 @click.option("--smart-url", default="", help="Smart Home / WLED / Shelly / Tasmota / HA base URL for config backup.")
 @click.option("--adapter", default="auto", show_default=True)
 @click.option("--token", "bearer_token", default=None)
@@ -533,6 +597,7 @@ def cmd_dump_firmware(port: str, offset: str, size: str, baud: int, out_path: Pa
 def cmd_dump_system(
     rpi_target: str,
     mpremote_target: str,
+    bt_address: str,
     smart_url: str,
     adapter: str,
     bearer_token: str | None,
@@ -544,19 +609,21 @@ def cmd_dump_system(
     out_dir: Path | None,
     output: Path | None,
 ) -> None:
-    """Extract read-only Raspberry Pi system dump, MicroPython FS, Smart Home backup, or UART capture."""
+    """Extract read-only Raspberry Pi system dump, MicroPython FS, BLE GATT dump, Smart Home backup, or UART capture."""
     sections: dict[str, Any] = {}
     if rpi_target.strip():
         sections["rpi_system_dump"] = extract_rpi_system_dump(rpi_target.strip(), out_dir=out_dir)
     if mpremote_target.strip():
         sections["mpremote_fs_dump"] = extract_mpremote_fs_dump(target=mpremote_target.strip(), out_dir=out_dir)
+    if bt_address.strip():
+        sections["ble_gatt_dump"] = ble_gatt_inspect(bt_address.strip(), read_chars=True)
     if smart_url.strip():
         sections["smart_device_dump"] = extract_smart_device_dump(smart_url.strip(), adapter=adapter, bearer_token=bearer_token)
     if serial_port.strip():
         serial_out = (out_dir / "serial_capture.txt") if out_dir is not None else None
         sections["serial_dump"] = extract_serial_dump(serial_port.strip(), out_path=serial_out, baudrate=baud, read_lines=lines, write_query=write_query, confirm=confirm)
     if not sections:
-        raise TargetFailure("selection", "Specify at least one target (--rpi-target, --mpremote-target, --smart-url, or --serial-port)", operation="dump_system")
+        raise TargetFailure("selection", "Specify at least one target (--rpi-target, --mpremote-target, --bt-address, --smart-url, or --serial-port)", operation="dump_system")
     if len(sections) == 1 and out_dir is None:
         emit_json(next(iter(sections.values())), output)
     else:
