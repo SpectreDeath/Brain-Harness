@@ -1,8 +1,8 @@
-"""Typed interchange port registry, compatibility checks, and payload extraction for ``_compose``."""
+"""Typed interchange port registry, cryptographic verification, and payload extraction for ``_compose``."""
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Callable
 
 from .io_guard import ComposeFailure, canonical_json, sha256_hex
 
@@ -16,6 +16,9 @@ VALID_PORTS = frozenset({
     "json/any",
 })
 
+_OSINT_CORE_KEYS = ("schema", "artifact", "facets", "signatures", "provider", "source_provenance")
+_RE_CORE_KEYS = ("schema", "artifact", "facets", "signatures", "provider")
+
 
 def ports_compatible(produced: str, consumed: str, *, has_extract: bool = False) -> bool:
     """Return True if an upstream output port can connect cleanly to a downstream consumer port."""
@@ -25,67 +28,152 @@ def ports_compatible(produced: str, consumed: str, *, has_extract: bool = False)
     return produced == consumed or consumed == "json/any"
 
 
-def verify_artifact_schema(payload: Any, expected_port: str, *, source_label: str = "<artifact>") -> dict[str, Any]:
-    """Validate an emitted JSON payload against its declared composition port schema."""
-    if expected_port not in VALID_PORTS:
-        raise ComposeFailure("unsupported", f"Unknown port schema {expected_port!r}", operation="verify_artifact_schema", path=source_label)
+def verify_envelope_checksum(payload: dict[str, Any], *, source_label: str = "<envelope>") -> None:
+    """Verify SHA-256 ``evidence_id`` according to the producer schema's canonical body rules."""
+    ev = payload.get("evidence_id")
+    if not isinstance(ev, str) or not ev.startswith("ev:"):
+        raise ComposeFailure("integrity", f"Envelope missing ev: digest in {source_label}", operation="verify_envelope_checksum", path=source_label, integrity_check="evidence_id")
 
-    if expected_port == "json/any":
-        if not isinstance(payload, (dict, list)):
-            raise ComposeFailure("malformed", f"Expected JSON dict/list for json/any in {source_label}", operation="verify_artifact_schema", path=source_label)
-        return {"port": expected_port, "sha256": sha256_hex(canonical_json(payload))}
-
-    if not isinstance(payload, dict):
-        raise ComposeFailure("malformed", f"Expected JSON object for {expected_port} in {source_label}", operation="verify_artifact_schema", path=source_label)
-
-    meta: dict[str, Any] = {"port": expected_port, "sha256": sha256_hex(canonical_json(payload))}
-
-    if expected_port == "kg_triples/1":
-        schema = str(payload.get("schema") or "")
-        triples = payload.get("triples")
-        if not isinstance(triples, list) or (schema and not schema.endswith("kg_triples/1")):
-            raise ComposeFailure("malformed", f"Invalid kg_triples/1 payload in {source_label}", operation="verify_artifact_schema", path=source_label)
-        meta["triple_count"] = len(triples)
-        return meta
-
-    if expected_port == "bundle/2":
-        bid = payload.get("bundle_id")
-        has_items = isinstance(payload.get("envelopes"), list) or isinstance(payload.get("entries"), list)
-        if not isinstance(bid, str) or not bid or not has_items:
-            raise ComposeFailure("malformed", f"Invalid bundle/2 payload in {source_label}", operation="verify_artifact_schema", path=source_label)
-        meta["bundle_id"] = bid
-        return meta
-
-    if expected_port == "envelope/1":
-        ev = payload.get("evidence_id")
-        facets = payload.get("facets")
-        if not isinstance(ev, str) or not ev.startswith("ev:") or not isinstance(facets, dict):
-            raise ComposeFailure("malformed", f"Invalid envelope/1 payload in {source_label}", operation="verify_artifact_schema", path=source_label)
-        meta["evidence_id"] = ev
-        return meta
-
-    if expected_port == "sarif/2.1.0":
-        runs = payload.get("runs")
-        if payload.get("version") != "2.1.0" or not isinstance(runs, list):
-            raise ComposeFailure("malformed", f"Invalid sarif/2.1.0 payload in {source_label}", operation="verify_artifact_schema", path=source_label)
-        meta["sarif_result_count"] = sum(len((r.get("results") or [])) for r in runs if isinstance(r, dict))
-        return meta
-
-    if expected_port == "geojson/1":
-        if payload.get("type") != "FeatureCollection" or not isinstance(payload.get("features"), list):
-            raise ComposeFailure("malformed", f"Invalid geojson/1 payload in {source_label}", operation="verify_artifact_schema", path=source_label)
-        meta["feature_count"] = len(payload["features"])
-        return meta
-
-    # pipeline_report/1
     schema = str(payload.get("schema") or "")
-    if not (schema.endswith("pipeline_report/1") or ("case_id" in payload and "bundle" in payload)):
+    if schema.startswith("re_core."):
+        body = {k: payload[k] for k in _RE_CORE_KEYS if k in payload}
+    elif schema.startswith("osint_core."):
+        body = {k: payload[k] for k in _OSINT_CORE_KEYS if k in payload}
+    else:
+        body = {k: v for k, v in payload.items() if k != "evidence_id"}
+
+    expected = "ev:" + sha256_hex(canonical_json(body))
+    if ev != expected:
+        raise ComposeFailure(
+            "integrity",
+            f"Envelope evidence_id checksum mismatch in {source_label}: {ev} != {expected}",
+            operation="verify_envelope_checksum",
+            path=source_label,
+            integrity_check="evidence_id",
+        )
+
+
+def _validate_json_any(payload: Any, source_label: str, *, deep_verify: bool) -> dict[str, Any]:
+    del deep_verify
+    if not isinstance(payload, (dict, list)):
+        raise ComposeFailure("malformed", f"Expected JSON dict/list for json/any in {source_label}", operation="verify_artifact_schema", path=source_label)
+    return {"port": "json/any", "sha256": sha256_hex(canonical_json(payload))}
+
+
+def _require_dict(payload: Any, port: str, source_label: str) -> dict[str, Any]:
+    if not isinstance(payload, dict):
+        raise ComposeFailure("malformed", f"Expected JSON object for {port} in {source_label}", operation="verify_artifact_schema", path=source_label)
+    return payload
+
+
+def _validate_kg_triples(payload: Any, source_label: str, *, deep_verify: bool) -> dict[str, Any]:
+    del deep_verify
+    obj = _require_dict(payload, "kg_triples/1", source_label)
+    schema = str(obj.get("schema") or "")
+    triples = obj.get("triples")
+    if not isinstance(triples, list) or (schema and not schema.endswith("kg_triples/1")):
+        raise ComposeFailure("malformed", f"Invalid kg_triples/1 payload in {source_label}", operation="verify_artifact_schema", path=source_label)
+    return {"port": "kg_triples/1", "sha256": sha256_hex(canonical_json(obj)), "triple_count": len(triples)}
+
+
+def _validate_bundle(payload: Any, source_label: str, *, deep_verify: bool) -> dict[str, Any]:
+    obj = _require_dict(payload, "bundle/2", source_label)
+    bid = obj.get("bundle_id")
+    envelopes = obj.get("envelopes")
+    entries = obj.get("entries")
+    if not isinstance(bid, str) or not bid or not (isinstance(envelopes, list) or isinstance(entries, list)):
+        raise ComposeFailure("malformed", f"Invalid bundle/2 payload in {source_label}", operation="verify_artifact_schema", path=source_label)
+
+    if deep_verify and ":" in bid:
+        prefix, digest = bid.split(":", 1)
+        if len(digest) == 64 and isinstance(envelopes, list) and prefix.endswith("b"):
+            expected_bid = f"{prefix}:{sha256_hex(canonical_json({k: v for k, v in obj.items() if k != 'bundle_id'}))}"
+            if bid != expected_bid:
+                raise ComposeFailure("integrity", f"Bundle checksum mismatch in {source_label}", operation="verify_artifact_schema", path=source_label, integrity_check="bundle_id")
+        if isinstance(envelopes, list):
+            for idx, env in enumerate(envelopes):
+                if isinstance(env, dict) and "schema" in env and "artifact" in env:
+                    verify_envelope_checksum(env, source_label=f"{source_label}[{idx}]")
+        if isinstance(entries, list):
+            for idx, entry in enumerate(entries):
+                inner = entry.get("envelope") if isinstance(entry, dict) else None
+                if isinstance(inner, dict) and "schema" in inner and "artifact" in inner:
+                    verify_envelope_checksum(inner, source_label=f"{source_label}.entries[{idx}]")
+
+    return {"port": "bundle/2", "sha256": sha256_hex(canonical_json(obj)), "bundle_id": bid}
+
+
+def _validate_envelope(payload: Any, source_label: str, *, deep_verify: bool) -> dict[str, Any]:
+    obj = _require_dict(payload, "envelope/1", source_label)
+    ev = obj.get("evidence_id")
+    facets = obj.get("facets")
+    if not isinstance(ev, str) or not ev.startswith("ev:") or not isinstance(facets, dict):
+        raise ComposeFailure("malformed", f"Invalid envelope/1 payload in {source_label}", operation="verify_artifact_schema", path=source_label)
+    if deep_verify and "schema" in obj and "artifact" in obj:
+        verify_envelope_checksum(obj, source_label=source_label)
+    return {"port": "envelope/1", "sha256": sha256_hex(canonical_json(obj)), "evidence_id": ev}
+
+
+def _validate_sarif(payload: Any, source_label: str, *, deep_verify: bool) -> dict[str, Any]:
+    del deep_verify
+    obj = _require_dict(payload, "sarif/2.1.0", source_label)
+    runs = obj.get("runs")
+    if obj.get("version") != "2.1.0" or not isinstance(runs, list):
+        raise ComposeFailure("malformed", f"Invalid sarif/2.1.0 payload in {source_label}", operation="verify_artifact_schema", path=source_label)
+    return {
+        "port": "sarif/2.1.0",
+        "sha256": sha256_hex(canonical_json(obj)),
+        "sarif_result_count": sum(len(r.get("results") or []) for r in runs if isinstance(r, dict)),
+    }
+
+
+def _validate_geojson(payload: Any, source_label: str, *, deep_verify: bool) -> dict[str, Any]:
+    del deep_verify
+    obj = _require_dict(payload, "geojson/1", source_label)
+    features = obj.get("features")
+    if obj.get("type") != "FeatureCollection" or not isinstance(features, list):
+        raise ComposeFailure("malformed", f"Invalid geojson/1 payload in {source_label}", operation="verify_artifact_schema", path=source_label)
+    return {"port": "geojson/1", "sha256": sha256_hex(canonical_json(obj)), "feature_count": len(features)}
+
+
+def _validate_pipeline_report(payload: Any, source_label: str, *, deep_verify: bool) -> dict[str, Any]:
+    del deep_verify
+    obj = _require_dict(payload, "pipeline_report/1", source_label)
+    schema = str(obj.get("schema") or "")
+    if not (schema.endswith("pipeline_report/1") or ("case_id" in obj and "bundle" in obj)):
         raise ComposeFailure("malformed", f"Invalid pipeline_report/1 payload in {source_label}", operation="verify_artifact_schema", path=source_label)
-    if "bundle_id" in payload:
-        meta["bundle_id"] = payload["bundle_id"]
-    elif isinstance(payload.get("bundle"), dict) and payload["bundle"].get("bundle_id"):
-        meta["bundle_id"] = payload["bundle"]["bundle_id"]
+    meta: dict[str, Any] = {"port": "pipeline_report/1", "sha256": sha256_hex(canonical_json(obj))}
+    if "bundle_id" in obj:
+        meta["bundle_id"] = obj["bundle_id"]
+    elif isinstance(obj.get("bundle"), dict) and obj["bundle"].get("bundle_id"):
+        meta["bundle_id"] = obj["bundle"]["bundle_id"]
     return meta
+
+
+_PortValidator = Callable[..., dict[str, Any]]
+_PORT_VALIDATORS: dict[str, _PortValidator] = {
+    "json/any": _validate_json_any,
+    "kg_triples/1": _validate_kg_triples,
+    "bundle/2": _validate_bundle,
+    "envelope/1": _validate_envelope,
+    "sarif/2.1.0": _validate_sarif,
+    "geojson/1": _validate_geojson,
+    "pipeline_report/1": _validate_pipeline_report,
+}
+
+
+def verify_artifact_schema(
+    payload: Any,
+    expected_port: str,
+    *,
+    source_label: str = "<artifact>",
+    deep_verify: bool = True,
+) -> dict[str, Any]:
+    """Validate an emitted JSON payload against its declared port schema and optional SHA-256 digests."""
+    validator = _PORT_VALIDATORS.get(expected_port)
+    if validator is None:
+        raise ComposeFailure("unsupported", f"Unknown port schema {expected_port!r}", operation="verify_artifact_schema", path=source_label)
+    return validator(payload, source_label, deep_verify=deep_verify)
 
 
 def extract_port_payload(payload: Any, dot_path: str) -> Any:

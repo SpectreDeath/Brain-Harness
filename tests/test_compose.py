@@ -15,8 +15,8 @@ if str(REPO_ROOT) not in sys.path:
 from _compose import compose_cli  # noqa: E402
 from _compose.catalog import build_catalog, route_task  # noqa: E402
 from _compose.dag_runner import inspect_receipt, run_recipe, validate_recipe  # noqa: E402
-from _compose.io_guard import Budgets, ComposeFailure, assert_confined_path, bounded_read_json, sanitize_path  # noqa: E402
-from _compose.ports import VALID_PORTS, extract_port_payload, ports_compatible, verify_artifact_schema  # noqa: E402
+from _compose.io_guard import Budgets, ComposeFailure, assert_confined_path, bounded_read_json, canonical_json, sanitize_path, sha256_hex  # noqa: E402
+from _compose.ports import VALID_PORTS, extract_port_payload, ports_compatible, verify_artifact_schema, verify_envelope_checksum  # noqa: E402
 
 
 def test_catalog_freshness_all_links_and_cli_filters() -> None:
@@ -536,3 +536,127 @@ def test_live_recipes_and_cli_receipt_roundtrip(tmp_path: Path) -> None:
                 raise AssertionError("Expected ComposeFailure on tampered receipt")
             except ComposeFailure as exc:
                 assert exc.failure_kind == "integrity"
+
+
+def test_deep_cryptographic_port_verification_stops_tampering(tmp_path: Path) -> None:
+    core_env = {
+        "schema": "demo_core.envelope/1",
+        "artifact": {"path": "sample.json", "detected_kind": "demo", "sha256": "abc"},
+        "facets": {"f": {"state": "available", "data": {"ok": True}}},
+        "signatures": [],
+        "limitations": [],
+        "provider": "demo_core",
+        "source_provenance": {"source_mode": "static_analysis", "fetched_at_utc": "2026-12-06T00:00:00Z"},
+    }
+    valid_env = {**core_env, "evidence_id": "ev:" + sha256_hex(canonical_json(core_env))}
+    verify_envelope_checksum(valid_env)
+    assert verify_artifact_schema(valid_env, "envelope/1")["evidence_id"] == valid_env["evidence_id"]
+
+    tampered_env = {**valid_env, "provider": "tampered_core"}
+    try:
+        verify_artifact_schema(tampered_env, "envelope/1")
+        raise AssertionError("Expected ComposeFailure('integrity') for tampered envelope/1")
+    except ComposeFailure as exc:
+        assert exc.failure_kind == "integrity"
+
+    bundle_body = {"schema": "demo_core.bundle/2", "case_id": "C1", "envelopes": [valid_env]}
+    valid_bundle = {**bundle_body, "bundle_id": "demob:" + sha256_hex(canonical_json(bundle_body))}
+    assert verify_artifact_schema(valid_bundle, "bundle/2")["bundle_id"] == valid_bundle["bundle_id"]
+
+    tampered_bundle = {**valid_bundle, "case_id": "TAMPERED"}
+    try:
+        verify_artifact_schema(tampered_bundle, "bundle/2")
+        raise AssertionError("Expected ComposeFailure('integrity') for tampered bundle/2")
+    except ComposeFailure as exc:
+        assert exc.failure_kind == "integrity"
+
+    # Tampered envelope stops mid-chain inside run_recipe before downstream runs
+    catalog = build_catalog(REPO_ROOT)
+    recipe_file = tmp_path / "tamper_hop.json"
+    recipe_file.write_text(
+        json.dumps({
+            "schema": "compose_core.recipe/1",
+            "recipe_id": "tamper_hop",
+            "steps": [
+                {"id": "s1", "harness": "harness-cloud-k8s", "args": [], "stdout_port": "envelope/1"},
+                {"id": "s2", "harness": "harness-cloud-k8s", "args": ["${steps.s1.outputs.stdout}"], "stdout_port": "envelope/1"},
+            ],
+        }),
+        encoding="utf-8",
+    )
+    executed: list[str] = []
+
+    def _tampered_exec(cli: Path, args: list[str], cwd: Path, env: dict[str, str], timeout: int) -> tuple[int, str, str]:
+        del cli, args, cwd, env, timeout
+        executed.append("called")
+        return 0, json.dumps(tampered_env), ""
+
+    try:
+        run_recipe(recipe_file, workspace_root=REPO_ROOT, run_dir=tmp_path / "r_tamper", catalog=catalog, executor=_tampered_exec)
+        raise AssertionError("Expected mid-chain integrity stop")
+    except ComposeFailure as exc:
+        assert exc.failure_kind == "integrity"
+    assert len(executed) == 1
+
+
+def test_convention_discovery_without_contracts_file(tmp_path: Path) -> None:
+    ws = tmp_path / "ws"
+    for hname, core, cli_name, manifest_name in (
+        ("harness-alpha-synth", "alpha_core", "alpha_cli.py", "alpha_manifest.json"),
+        ("harness-knowledge-graph", "kg_core", "kg_cli.py", "kg_manifest.json"),
+    ):
+        hdir = ws / hname
+        (hdir / "_tools" / core).mkdir(parents=True)
+        cli = hdir / ".agents" / "skills" / "main-skill" / "scripts" / cli_name
+        cli.parent.mkdir(parents=True)
+        cli.write_text("# cli stub\n", encoding="utf-8")
+        man = hdir / "fixtures" / manifest_name
+        man.parent.mkdir(parents=True)
+        man.write_text("{}\n", encoding="utf-8")
+        (hdir / "dock.yaml").write_text(f"name: {hname}\ndescription: Synthetic\ntools:\n- main-skill\n", encoding="utf-8")
+        (hdir / "README.md").write_text("# Synth\n\n## Mission\n\nSynthetic test harness.\n", encoding="utf-8")
+
+    # Pass an override giving harness-knowledge-graph typed consumes while harness-alpha-synth has NO override
+    overrides = tmp_path / "overrides.json"
+    overrides.write_text(json.dumps({"harness-knowledge-graph": {"consumes": ["kg_triples/1"]}}), encoding="utf-8")
+
+    cat = build_catalog(ws, contracts_path=overrides)
+    assert cat["harness_count"] == 2
+    alpha = next(h for h in cat["harnesses"] if h["harness"] == "harness-alpha-synth")
+    assert alpha["core_package"] == "alpha_core"
+    assert alpha["cli"].endswith("alpha_cli.py")
+    assert alpha["default_manifest"] == "fixtures/alpha_manifest.json"
+    assert {"from": "harness-alpha-synth", "to": "harness-knowledge-graph", "port": "kg_triples/1"} in cat["connections"]
+
+
+def test_injected_executor_fast_error_paths(tmp_path: Path) -> None:
+    catalog = build_catalog(REPO_ROOT)
+    recipe_file = tmp_path / "simple.json"
+    recipe_file.write_text(
+        json.dumps({
+            "schema": "compose_core.recipe/1",
+            "recipe_id": "fast_err",
+            "steps": [{"id": "s1", "harness": "harness-cloud-k8s", "args": [], "stdout_port": "json/any"}],
+        }),
+        encoding="utf-8",
+    )
+
+    def _non_json_exec(cli: Path, args: list[str], cwd: Path, env: dict[str, str], timeout: int) -> tuple[int, str, str]:
+        del cli, args, cwd, env, timeout
+        return 0, "NOT_JSON{{{", ""
+
+    try:
+        run_recipe(recipe_file, workspace_root=REPO_ROOT, run_dir=tmp_path / "r_nonjson", catalog=catalog, executor=_non_json_exec)
+        raise AssertionError("Expected malformed failure for non-JSON child stdout")
+    except ComposeFailure as exc:
+        assert exc.failure_kind == "malformed"
+
+    def _timeout_exec(cli: Path, args: list[str], cwd: Path, env: dict[str, str], timeout: int) -> tuple[int, str, str]:
+        del cli, args, cwd, env, timeout
+        raise ComposeFailure("io", "Simulated timeout", operation="run_recipe")
+
+    try:
+        run_recipe(recipe_file, workspace_root=REPO_ROOT, run_dir=tmp_path / "r_timeout", catalog=catalog, executor=_timeout_exec)
+        raise AssertionError("Expected io failure for timeout")
+    except ComposeFailure as exc:
+        assert exc.failure_kind == "io"

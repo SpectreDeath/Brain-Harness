@@ -1,4 +1,4 @@
-"""Declarative DAG validator, isolated subprocess executor, and receipt signer for ``_compose``."""
+"""Declarative DAG validator, dependency-injected executor, and receipt signer for ``_compose``."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ import subprocess
 import sys
 import tempfile
 import time
-from typing import Any
+from typing import Any, Callable
 
 from .catalog import build_catalog
 from .io_guard import (
@@ -29,9 +29,33 @@ RECIPE_SCHEMA = "compose_core.recipe/1"
 RECEIPT_SCHEMA = "compose_core.receipt/1"
 _REF_RE = re.compile(r"\$\{steps\.([A-Za-z0-9_-]+)\.outputs\.([A-Za-z0-9_-]+)\}")
 
+StepExecutor = Callable[[Path, list[str], Path, dict[str, str], int], tuple[int, str, str]]
+
 
 def _receipt_checksum(core_body: dict[str, Any]) -> str:
     return "compb:" + sha256_hex(canonical_json(core_body))
+
+
+def _run_subprocess_step(
+    cli_path: Path,
+    cmd_args: list[str],
+    workdir: Path,
+    env: dict[str, str],
+    timeout_seconds: int,
+) -> tuple[int, str, str]:
+    try:
+        proc = subprocess.run(
+            [sys.executable, str(cli_path), *cmd_args],
+            cwd=workdir,
+            env=env,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            timeout=timeout_seconds,
+        )
+        return proc.returncode, proc.stdout, proc.stderr
+    except subprocess.TimeoutExpired as exc:
+        raise ComposeFailure("io", f"Step CLI {cli_path.name} timed out after {timeout_seconds}s", operation="run_recipe") from exc
 
 
 def validate_recipe(recipe: dict[str, Any], catalog: dict[str, Any]) -> dict[str, Any]:
@@ -86,15 +110,13 @@ def validate_recipe(recipe: dict[str, Any], catalog: dict[str, Any]) -> dict[str
                 else:
                     raise ComposeFailure("selection", f"Step {sid!r} references missing output {out_name!r} on step {src_id!r}", operation="validate_recipe")
 
-                # Cross-harness edges enforce typed consumer contracts; intra-harness handoffs may use json/any
                 typed_consumes = [p for p in dst_harness["consumes"] if p != "json/any"]
                 candidate_ports = (
                     dst_harness["consumes"]
                     if src_step["harness"] == st["harness"] or not typed_consumes
                     else typed_consumes
                 )
-                allowed = any(ports_compatible(src_port, dst_port) for dst_port in candidate_ports)
-                if not allowed:
+                if not any(ports_compatible(src_port, dst_port) for dst_port in candidate_ports):
                     raise ComposeFailure(
                         "conflict",
                         f"Incompatible port {src_port!r} from {src_id}.{out_name} to {dst_harness['harness']}",
@@ -123,7 +145,6 @@ def validate_recipe(recipe: dict[str, Any], catalog: dict[str, Any]) -> dict[str
             adj[up].append(sid)
             indegree[sid] += 1
 
-    # Preserve declaration order deterministically when indegrees tie
     step_order_rank = {str(st["id"]): idx for idx, st in enumerate(steps)}
     ready: deque[str] = deque(sorted((sid for sid, deg in indegree.items() if deg == 0), key=lambda s: step_order_rank[s]))
     order: list[str] = []
@@ -164,6 +185,32 @@ def _resolve_args(raw_args: list[Any], outputs: dict[str, dict[str, Path]], run_
     return resolved
 
 
+def _materialize_step_outputs(
+    sid: str,
+    step: dict[str, Any],
+    stdout_payload: Any,
+    work_dir: Path,
+) -> tuple[dict[str, Path], dict[str, Any]]:
+    step_out_dir = work_dir / sid
+    step_out_dir.mkdir(parents=True, exist_ok=True)
+    stdout_file = step_out_dir / "stdout.json"
+    stdout_file.write_text(json.dumps(stdout_payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+    stdout_port = str(step.get("stdout_port") or "json/any")
+    outputs_meta: dict[str, Any] = {"stdout": verify_artifact_schema(stdout_payload, stdout_port, source_label=f"{sid}:stdout")}
+    paths: dict[str, Path] = {"stdout": stdout_file}
+
+    for ext_name, ext_spec in (step.get("extract") or {}).items():
+        ext_val = extract_port_payload(stdout_payload, str(ext_spec["path"]))
+        ext_port = str(ext_spec.get("port") or "json/any")
+        ext_file = step_out_dir / f"{ext_name}.json"
+        ext_file.write_text(json.dumps(ext_val, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        paths[ext_name] = ext_file
+        outputs_meta[ext_name] = verify_artifact_schema(ext_val, ext_port, source_label=f"{sid}:{ext_name}")
+
+    return paths, outputs_meta
+
+
 def run_recipe(
     recipe_path: str | Path,
     *,
@@ -171,14 +218,16 @@ def run_recipe(
     run_dir: str | Path | None = None,
     dry_run: bool = False,
     budgets: Budgets | None = None,
+    catalog: dict[str, Any] | None = None,
+    executor: StepExecutor | None = None,
 ) -> dict[str, Any]:
-    """Validate and execute a multi-harness recipe via isolated subprocess invocations."""
+    """Validate and execute a multi-harness recipe via isolated subprocess or injected executor."""
     b = budgets or Budgets()
     root = Path(workspace_root).resolve()
     rpath = Path(recipe_path).resolve()
     recipe = bounded_read_json(rpath, b.max_bytes, operation="run_recipe")
-    catalog = build_catalog(root)
-    plan = validate_recipe(recipe, catalog)
+    cat = catalog if catalog is not None else build_catalog(root)
+    plan = validate_recipe(recipe, cat)
 
     if len(plan["execution_order"]) > b.max_steps:
         raise ComposeFailure("truncated", f"Recipe steps {len(plan['execution_order'])} exceed budget {b.max_steps}", operation="run_recipe")
@@ -190,7 +239,8 @@ def run_recipe(
     work_dir = assert_confined_path(work_dir, operation="run_recipe")
     work_dir.mkdir(parents=True, exist_ok=True)
 
-    harnesses = {h["harness"]: h for h in catalog["harnesses"]}
+    run_step = executor or _run_subprocess_step
+    harnesses = {h["harness"]: h for h in cat["harnesses"]}
     steps_by_id = {str(st["id"]): st for st in recipe["steps"]}
     materialized: dict[str, dict[str, Path]] = {}
     step_records: list[dict[str, Any]] = []
@@ -206,51 +256,25 @@ def run_recipe(
         cmd_args = _resolve_args(list(st.get("args") or []), materialized, work_dir)
 
         t0 = time.monotonic()
-        try:
-            proc = subprocess.run(
-                [sys.executable, str(cli_path), *cmd_args],
-                cwd=hdir,
-                env=env,
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                timeout=b.step_timeout_seconds,
-            )
-        except subprocess.TimeoutExpired as exc:
-            raise ComposeFailure("io", f"Step {sid!r} timed out after {b.step_timeout_seconds}s", operation="run_recipe") from exc
+        returncode, stdout_raw, stderr_raw = run_step(cli_path, cmd_args, hdir, env, b.step_timeout_seconds)
         duration_ms = round((time.monotonic() - t0) * 1000, 2)
 
-        if proc.returncode != 0:
-            err_tail = (proc.stderr or proc.stdout or "").strip()[-800:]
-            raise ComposeFailure("io", f"Step {sid!r} ({hmeta['harness']}) exited {proc.returncode}: {err_tail}", operation="run_recipe")
+        if returncode != 0:
+            err_tail = (stderr_raw or stdout_raw or "").strip()[-800:]
+            raise ComposeFailure("io", f"Step {sid!r} ({hmeta['harness']}) exited {returncode}: {err_tail}", operation="run_recipe")
 
         try:
-            stdout_payload = json.loads(proc.stdout)
+            stdout_payload = json.loads(stdout_raw)
         except Exception as exc:
             raise ComposeFailure("malformed", f"Step {sid!r} did not emit valid JSON on stdout: {exc}", operation="run_recipe") from exc
 
-        step_out_dir = work_dir / sid
-        step_out_dir.mkdir(parents=True, exist_ok=True)
-        stdout_file = step_out_dir / "stdout.json"
-        stdout_file.write_text(json.dumps(stdout_payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-
-        stdout_port = str(st.get("stdout_port") or "json/any")
-        step_outputs_meta: dict[str, Any] = {"stdout": verify_artifact_schema(stdout_payload, stdout_port, source_label=f"{sid}:stdout")}
-        materialized[sid] = {"stdout": stdout_file}
-
-        for ext_name, ext_spec in (st.get("extract") or {}).items():
-            ext_val = extract_port_payload(stdout_payload, str(ext_spec["path"]))
-            ext_port = str(ext_spec.get("port") or "json/any")
-            ext_file = step_out_dir / f"{ext_name}.json"
-            ext_file.write_text(json.dumps(ext_val, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-            materialized[sid][ext_name] = ext_file
-            step_outputs_meta[ext_name] = verify_artifact_schema(ext_val, ext_port, source_label=f"{sid}:{ext_name}")
-
+        paths, step_outputs_meta = _materialize_step_outputs(sid, st, stdout_payload, work_dir)
+        materialized[sid] = paths
         step_records.append({
             "id": sid,
             "harness": hmeta["harness"],
             "cli": hmeta["cli"],
-            "returncode": proc.returncode,
+            "returncode": returncode,
             "duration_ms": duration_ms,
             "outputs": step_outputs_meta,
         })
@@ -258,7 +282,7 @@ def run_recipe(
     core_body = {
         "schema": RECEIPT_SCHEMA,
         "recipe_id": plan["recipe_id"],
-        "catalog_sha256": catalog["catalog_sha256"],
+        "catalog_sha256": cat["catalog_sha256"],
         "created_at_utc": utc_now_iso(),
         "step_count": len(step_records),
         "edges": plan["edges"],

@@ -1,4 +1,4 @@
-"""Auto-discovery capability catalog builder and agent task router for spawned harnesses."""
+"""Convention-first capability catalog builder and agent task router for spawned harnesses."""
 
 from __future__ import annotations
 
@@ -57,12 +57,46 @@ def _parse_readme_sections(text: str) -> tuple[str, list[str]]:
     return " ".join(mission_lines), out_of_scope
 
 
-def build_catalog(workspace_root: str | Path) -> dict[str, Any]:
-    """Discover all spawned harnesses, merge port contracts, and compute snap-together edges."""
+def _infer_harness_defaults(hdir: Path) -> dict[str, Any]:
+    """Infer core package, CLI entrypoint, fixture manifest, and default ports by convention."""
+    core_dirs = sorted(p for p in (hdir / "_tools").glob("*_core") if p.is_dir()) if (hdir / "_tools").is_dir() else []
+    core_package = core_dirs[0].name if core_dirs else ""
+
+    cli_candidates = sorted(p.relative_to(hdir).as_posix() for p in hdir.glob(".agents/skills/*/scripts/*_cli.py"))
+    cli_rel = cli_candidates[0] if len(cli_candidates) == 1 else (cli_candidates[0] if cli_candidates else "")
+    if core_package and len(cli_candidates) > 1:
+        prefix = core_package.removesuffix("_core") + "_cli.py"
+        preferred = [c for c in cli_candidates if c.endswith("/" + prefix)]
+        if preferred:
+            cli_rel = preferred[0]
+
+    manifest_candidates = sorted(p.relative_to(hdir).as_posix() for p in hdir.glob("fixtures/*_manifest.json"))
+    default_manifest = manifest_candidates[0] if manifest_candidates else None
+
+    return {
+        "cli": cli_rel,
+        "core_package": core_package,
+        "default_manifest": default_manifest,
+        "consumes": ["json/any"],
+        "produces": ["pipeline_report/1", "bundle/2", "kg_triples/1"],
+        "domain_tags": sorted(_tokenize(hdir.name.removeprefix("harness-"))),
+    }
+
+
+def _load_contracts(contracts_path: Path | None = None) -> dict[str, Any]:
+    path = contracts_path or _CONTRACTS_FILE
+    if not path.is_file():
+        return {}
+    data = bounded_read_json(path, 1024 * 1024, operation="load_port_contracts")
+    if not isinstance(data, dict):
+        raise ComposeFailure("malformed", "port_contracts.json must be an object", operation="build_catalog", path=path)
+    return data
+
+
+def build_catalog(workspace_root: str | Path, *, contracts_path: Path | None = None) -> dict[str, Any]:
+    """Discover spawned harnesses via conventions, merge optional port overrides, and compute edges."""
     root = Path(workspace_root).resolve()
-    contracts = bounded_read_json(_CONTRACTS_FILE, 1024 * 1024, operation="load_port_contracts")
-    if not isinstance(contracts, dict):
-        raise ComposeFailure("malformed", "port_contracts.json must be an object", operation="build_catalog", path=_CONTRACTS_FILE)
+    contracts = _load_contracts(contracts_path)
 
     harness_dirs = sorted(p for p in root.iterdir() if p.is_dir() and p.name.startswith("harness-"))
     if not harness_dirs:
@@ -70,11 +104,17 @@ def build_catalog(workspace_root: str | Path) -> dict[str, Any]:
 
     entries: list[dict[str, Any]] = []
     for hdir in harness_dirs:
-        spec = contracts.get(hdir.name)
-        if not isinstance(spec, dict):
-            raise ComposeFailure("unsupported", f"Missing port contract entry for {hdir.name}", operation="build_catalog")
+        inferred = _infer_harness_defaults(hdir)
+        override = contracts.get(hdir.name)
+        if override is not None and not isinstance(override, dict):
+            raise ComposeFailure("malformed", f"Port contract override for {hdir.name} must be an object", operation="build_catalog")
+        spec = {**inferred, **(override or {})}
 
+        core_pkg = str(spec.get("core_package") or "")
         cli_rel = str(spec.get("cli") or "")
+        if not core_pkg or not cli_rel:
+            raise ComposeFailure("unsupported", f"Could not resolve core package or CLI for {hdir.name}", operation="build_catalog")
+
         cli_path = (hdir / cli_rel).resolve()
         if not cli_path.is_file():
             raise ComposeFailure("access", f"Declared CLI entrypoint missing for {hdir.name}: {cli_rel}", operation="build_catalog", path=cli_path)
@@ -88,7 +128,7 @@ def build_catalog(workspace_root: str | Path) -> dict[str, Any]:
 
         entries.append({
             "harness": hdir.name,
-            "core_package": str(spec["core_package"]),
+            "core_package": core_pkg,
             "cli": cli_rel,
             "default_manifest": default_manifest,
             "mission": readme_mission or dock_meta["description"],
