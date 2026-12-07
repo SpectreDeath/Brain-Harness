@@ -175,6 +175,11 @@
       "name": "Secret & PII Redaction",
       "rule": "Scrub API tokens, bearer credentials, and sensitive vCard PII before persistence.",
       "is_blocking": true
+    },
+    {
+      "name": "Hash-Chained Case Custody",
+      "rule": "Verify SHA-256 event custody chains across managed cases before mutation, search, or dossier export.",
+      "is_blocking": true
     }
   ]
 }

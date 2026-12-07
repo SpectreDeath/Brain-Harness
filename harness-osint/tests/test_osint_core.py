@@ -83,6 +83,7 @@ def test_osint_core_ast_purity_and_acyclic_layering() -> None:
         "cloud_storage": 4,
         "threat_intel": 4,
         "triage": 4,
+        "case_dashboard": 5,
         "osint_pipeline": 5,
     }
     for py in sorted(OSINT_DIR.glob("*.py")):
@@ -505,3 +506,93 @@ def test_virustotal_threat_intel_ingestion_enrichment_and_case_attach(tmp_path: 
     )
     assert enrich_cli.exit_code == 0
     assert json.loads(enrich_cli.output)["facets"]["enrichment_plan"]["data"]["estimated_quota_queries"] >= 2
+
+
+def test_case_manager_entities_tasks_search_audit_and_dossier(tmp_path: Path) -> None:
+    from click.testing import CliRunner
+    from osint_core.case_manager import (
+        add_case_entity,
+        add_case_task,
+        audit_all_cases,
+        create_case,
+        export_case_dossier,
+        search_cases,
+        update_case_task,
+    )
+    from osint_core.io_guard import TargetFailure
+
+    sys.path.insert(0, str(HARNESS_ROOT / ".agents" / "skills" / "agent-reach-browser-bridge" / "scripts"))
+    import osint_triage as cli_tr  # noqa: E402
+
+    cases_dir = tmp_path / "cases"
+    create_case(cases_dir, case_id="OSINT-CM-1", title="Beacon Domain Pivot", lead="alice", tags=["infra", "c2"])
+    ent_env = add_case_entity(
+        cases_dir,
+        "OSINT-CM-1",
+        entity_type="domain",
+        value="C2.Example.ORG",
+        role="primary_subject",
+        confidence=0.95,
+        notes="Found with bearer=ghp_1234567890abcdef1234",
+    )
+    ents = ent_env["facets"]["case_record"]["data"]["entities"]
+    assert len(ents) == 1
+    assert ents[0]["value"] == "c2.example.org"
+    assert "<REDACTED:github_pat>" in ents[0]["notes"]
+
+    # Duplicate (entity_type, value) must fail deterministically as conflict/invalid_input.
+    try:
+        add_case_entity(cases_dir, "OSINT-CM-1", entity_type="domain", value="c2.example.org", confidence=1.0)
+        raise AssertionError("Expected TargetFailure on duplicate entity")
+    except TargetFailure as exc:
+        assert exc.category == "invalid_input"
+
+    t_env = add_case_task(cases_dir, "OSINT-CM-1", title="Inspect RDAP & CT logs", assignee="bob", priority="high")
+    tid = t_env["facets"]["case_record"]["data"]["tasks"][0]["task_id"]
+    assert tid == "T-001"
+    u_env = update_case_task(cases_dir, "OSINT-CM-1", tid, status="done", outcome="Registrar verified")
+    assert u_env["facets"]["case_record"]["data"]["tasks"][0]["status"] == "done"
+
+    s_env = search_cases(cases_dir, "c2.example.org")
+    s_data = s_env["facets"]["case_search"]["data"]
+    assert s_data["hit_count"] == 1
+    assert "entities" in s_data["matches"][0]["matched_sections"]
+
+    exp_dir = tmp_path / "exports"
+    rec_dir = tmp_path / "records"
+    d_env = export_case_dossier(cases_dir, "OSINT-CM-1", out_dir=exp_dir, records_dir=rec_dir)
+    assert (exp_dir / "OSINT-CM-1_dossier.md").is_file()
+    assert (exp_dir / "OSINT-CM-1_dossier.html").is_file()
+    assert (rec_dir / "case-osint-cm-1.md").is_file()
+    assert (rec_dir / "_index.md").is_file()
+    assert "c2.example.org" in d_env["facets"]["case_dossier"]["data"]["dossier_markdown"]
+
+    audit_ok = audit_all_cases(cases_dir, rebuild_index=True)["facets"]["case_audit"]["data"]
+    assert audit_ok["all_valid"] is True
+    assert audit_ok["valid_count"] == 1
+    assert audit_ok["index_rebuilt"] is True
+
+    # CLI wiring checks
+    runner = CliRunner()
+    assert runner.invoke(cli_tr.cli, ["case-add-entity", "OSINT-CM-1", "--type", "ip", "--value", "93.184.216.34", "--cases-dir", str(cases_dir)]).exit_code == 0
+    assert runner.invoke(cli_tr.cli, ["case-task", "OSINT-CM-1", "--title", "Verify PTR", "--cases-dir", str(cases_dir)]).exit_code == 0
+    assert runner.invoke(cli_tr.cli, ["case-task", "OSINT-CM-1", "--task-id", "T-002", "--status", "in_progress", "--cases-dir", str(cases_dir)]).exit_code == 0
+    cli_search = runner.invoke(cli_tr.cli, ["case-search", "93.184.216.34", "--cases-dir", str(cases_dir)])
+    assert cli_search.exit_code == 0
+    assert json.loads(cli_search.output)["facets"]["case_search"]["data"]["hit_count"] == 1
+    cli_exp = runner.invoke(cli_tr.cli, ["case-export", "OSINT-CM-1", "--no-sync-records", "--cases-dir", str(cases_dir)])
+    assert cli_exp.exit_code == 0
+
+    # Tamper detection on fleet audit
+    case_json = cases_dir / "OSINT-CM-1" / "case.json"
+    tampered = json.loads(case_json.read_text(encoding="utf-8"))
+    tampered["events"][0]["summary"] = "Tampered Externally"
+    case_json.write_text(json.dumps(tampered, indent=2), encoding="utf-8")
+    audit_bad = audit_all_cases(cases_dir)["facets"]["case_audit"]["data"]
+    assert audit_bad["all_valid"] is False
+    assert audit_bad["invalid_count"] == 1
+    try:
+        export_case_dossier(cases_dir, "OSINT-CM-1")
+        raise AssertionError("Expected TargetFailure on tampered case")
+    except TargetFailure as exc:
+        assert exc.category == "integrity_mismatch"

@@ -5,7 +5,7 @@
   "capability_count": 158,
   "snap_edge_count": 47,
   "delegation_count": 45,
-  "triple_count": 596,
+  "triple_count": 597,
   "harnesses": {
     "harness-agent-reliability": {
       "harness": "harness-agent-reliability",
@@ -1727,6 +1727,12 @@
         "case-add-evidence",
         "case-note",
         "case-status",
+        "case-add-entity",
+        "case-task",
+        "case-search",
+        "case-audit",
+        "case-export",
+        "case-dashboard",
         "cloud-link",
         "cloud-ingest",
         "cloud-sync-plan",
@@ -1767,6 +1773,11 @@
         {
           "name": "Secret & PII Redaction",
           "rule": "Scrub API tokens, bearer credentials, and sensitive vCard PII before persistence.",
+          "is_blocking": true
+        },
+        {
+          "name": "Hash-Chained Case Custody",
+          "rule": "Verify SHA-256 event custody chains across managed cases before mutation, search, or dossier export.",
           "is_blocking": true
         }
       ],
@@ -9409,6 +9420,13 @@
     },
     {
       "subject": "harness-osint",
+      "predicate": "MANDATES",
+      "object": "inv:Hash-Chained Case Custody",
+      "provenance": "comp:microkernel:harness-osint",
+      "inferred": false
+    },
+    {
+      "subject": "harness-osint",
       "predicate": "FEEDS",
       "object": "harness-geospatial-gis",
       "provenance": "comp:microkernel:harness-osint",
@@ -10594,5 +10612,5 @@
       }
     }
   ],
-  "landscape_sha256": "b24e56f59763e3669909198d55d159340374964301ae5388f4ba5d5f6c050c7e"
+  "landscape_sha256": "31b8a57333072556514b59657a7dbc081ef2d91f95ed60a7a070fe193e6e7f23"
 }

@@ -63,3 +63,12 @@ Deep references: [CONTEXT.md](CONTEXT.md), [Architecture](docs/ARCHITECTURE.md),
 | `ki_self_20261109_01_bounded_bfs_explanation_provenance` | Bounded BFS Explanation Provenance | `data_structures` | `VERIFIED` |
 | `ki_agent_reach_unified_envelope_taxonomy` | Schema v1 Result Envelope & Granular Error Classification for Agent Loops | `integration_and_io` | `VERIFIED` |
 | `ki_agent_reach_layered_backend_fallback` | Deterministic Multi-Tier Backend Fallback Cascades | `integration_and_io` | `VERIFIED` |
+
+## OSINT Case Manager & Browser Console
+
+`harness-osint` includes a hash-chained investigation Case Manager (`osint_core.case_manager`) and a zero-dependency localhost console (`osint_core.case_dashboard` on `http://127.0.0.1:8767/`):
+
+- **Structured Lifecycle & Custody:** `case-create`, `case-list`, `case-show`, `case-status`, `case-add-evidence`, `case-note`
+- **Subjects & Task Checklists:** `case-add-entity` (`domain`, `ip`, `email`, `handle`, `org`, `person`, `hash`, `url`, `other`), `case-task` (`--title` / `--task-id --status`)
+- **Cross-Case Search, Audit & Export:** `case-search`, `case-audit` (`--rebuild-index`), `case-export` (Markdown + dark-mode HTML dossier & ICM [`records/`](records/_index.md) sync)
+- **Interactive Loopback Dashboard:** `case-dashboard` (`127.0.0.1:8767`, `--open-browser`)

@@ -32,13 +32,20 @@ from osint_core.case_bundle import (
     project_retained_view,
     render_case_record_markdown,
 )
+from osint_core.case_dashboard import serve_case_dashboard
 from osint_core.case_manager import (
+    add_case_entity,
     add_case_evidence,
     add_case_note,
+    add_case_task,
+    audit_all_cases,
     create_case,
+    export_case_dossier,
     get_case,
     list_cases,
+    search_cases,
     transition_case_status,
+    update_case_task,
 )
 from osint_core.cloud_storage import (
     build_cloud_sync_plan,
@@ -343,6 +350,143 @@ def cmd_case_status(case_id: str, status: str, reason: str, cases_dir: Path | No
     """Transition a case lifecycle status (open/active/paused/closed/archived)."""
     env = transition_case_status(_default_cases_dir(cases_dir), case_id, status=status, reason=reason, budgets=Budgets())
     emit_json(env, output)
+
+
+@cli.command("case-add-entity")
+@click.argument("case_id")
+@click.option("--type", "entity_type", required=True, help="Entity type (domain/ip/email/handle/org/person/hash/url/other).")
+@click.option("--value", required=True, help="Subject/entity value.")
+@click.option("--role", default="subject", show_default=True)
+@click.option("--confidence", type=float, default=1.0, show_default=True)
+@click.option("--notes", default="")
+@click.option("--cases-dir", type=click.Path(file_okay=False, path_type=Path), default=None)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_case_add_entity(
+    case_id: str,
+    entity_type: str,
+    value: str,
+    role: str,
+    confidence: float,
+    notes: str,
+    cases_dir: Path | None,
+    output: Path | None,
+) -> None:
+    """Register or deduplicate a tracked subject/entity inside an investigation case."""
+    env = add_case_entity(
+        _default_cases_dir(cases_dir),
+        case_id,
+        entity_type=entity_type,
+        value=value,
+        role=role,
+        confidence=confidence,
+        notes=notes,
+        budgets=Budgets(),
+    )
+    emit_json(env, output)
+
+
+@cli.command("case-task")
+@click.argument("case_id")
+@click.option("--title", default=None, help="Create a new task with this title.")
+@click.option("--assignee", default="analyst", show_default=True)
+@click.option("--priority", default="medium", show_default=True)
+@click.option("--task-id", default=None, help="Existing task ID (e.g. T-001) to update.")
+@click.option("--status", default=None, help="New task status (pending/in_progress/done/blocked).")
+@click.option("--outcome", default="", help="Optional outcome or resolution summary when updating.")
+@click.option("--cases-dir", type=click.Path(file_okay=False, path_type=Path), default=None)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_case_task(
+    case_id: str,
+    title: str | None,
+    assignee: str,
+    priority: str,
+    task_id: str | None,
+    status: str | None,
+    outcome: str,
+    cases_dir: Path | None,
+    output: Path | None,
+) -> None:
+    """Add an investigative task (--title) or update task status (--task-id --status)."""
+    cdir = _default_cases_dir(cases_dir)
+    if task_id:
+        env = update_case_task(cdir, case_id, task_id, status=status or "", outcome=outcome, budgets=Budgets())
+    elif title:
+        env = add_case_task(cdir, case_id, title=title, assignee=assignee, priority=priority, budgets=Budgets())
+    else:
+        raise click.UsageError("Provide either --title (to add a task) or --task-id and --status (to update one).")
+    emit_json(env, output)
+
+
+@cli.command("case-search")
+@click.argument("query")
+@click.option("--status", default=None)
+@click.option("--tag", default=None)
+@click.option("--cases-dir", type=click.Path(file_okay=False, path_type=Path), default=None)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_case_search(query: str, status: str | None, tag: str | None, cases_dir: Path | None, output: Path | None) -> None:
+    """Search across managed cases' metadata, subjects, tasks, notes, evidence, and cloud links."""
+    env = search_cases(_default_cases_dir(cases_dir), query, status=status, tag=tag, budgets=Budgets())
+    emit_json(env, output)
+
+
+@cli.command("case-audit")
+@click.option("--rebuild-index", is_flag=True, help="Rebuild cases/index.json from verified case chains.")
+@click.option("--cases-dir", type=click.Path(file_okay=False, path_type=Path), default=None)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_case_audit(rebuild_index: bool, cases_dir: Path | None, output: Path | None) -> None:
+    """Verify hash-chained custody integrity across every managed case."""
+    env = audit_all_cases(_default_cases_dir(cases_dir), rebuild_index=rebuild_index, budgets=Budgets())
+    emit_json(env, output)
+
+
+@cli.command("case-export")
+@click.argument("case_id")
+@click.option("--out-dir", type=click.Path(file_okay=False, path_type=Path), default=None)
+@click.option("--records-dir", type=click.Path(file_okay=False, path_type=Path), default=None)
+@click.option("--no-sync-records", is_flag=True, help="Skip syncing case-<slug>.md and records/_index.md.")
+@click.option("--cases-dir", type=click.Path(file_okay=False, path_type=Path), default=None)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_case_export(
+    case_id: str,
+    out_dir: Path | None,
+    records_dir: Path | None,
+    no_sync_records: bool,
+    cases_dir: Path | None,
+    output: Path | None,
+) -> None:
+    """Export a Markdown + HTML investigation dossier and sync ICM records/."""
+    cdir = _default_cases_dir(cases_dir)
+    default_root = _default_cases_dir(None).parent
+    eff_records = None if no_sync_records else (records_dir or (default_root / "records"))
+    eff_out = out_dir or (cdir / case_id / "exports")
+    env = export_case_dossier(cdir, case_id, out_dir=eff_out, records_dir=eff_records, budgets=Budgets())
+    emit_json(env, output)
+
+
+@cli.command("case-dashboard")
+@click.option("--host", default="127.0.0.1", show_default=True)
+@click.option("--port", type=int, default=8767, show_default=True)
+@click.option("--open-browser", is_flag=True)
+@click.option("--cases-dir", type=click.Path(file_okay=False, path_type=Path), default=None)
+@click.option("--records-dir", type=click.Path(file_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_case_dashboard(
+    host: str,
+    port: int,
+    open_browser: bool,
+    cases_dir: Path | None,
+    records_dir: Path | None,
+) -> None:
+    """Launch the local loopback OSINT Case Manager browser dashboard."""
+    root = _default_cases_dir(None).parent
+    cdir = _default_cases_dir(cases_dir)
+    rdir = records_dir or (root / "records")
+    serve_case_dashboard(root, cases_dir=cdir, records_dir=rdir, host=host, port=port, open_browser=open_browser)
 
 
 @cli.command("cloud-link")

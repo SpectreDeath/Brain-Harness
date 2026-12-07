@@ -26,6 +26,13 @@ harness icm quotes .
 harness spawn check-drift .
 ```
 
+To launch the interactive OSINT Case Manager browser dashboard (`127.0.0.1:8767`) or verify custody integrity across all managed cases:
+
+```powershell
+python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py case-audit --rebuild-index
+python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py case-dashboard --port 8767 --open-browser
+```
+
 To regenerate interactive artifacts (HTML brief, KG triples, GeoJSON, Isnad claims, and card Markdown) from the synthetic reference case into a temporary output directory:
 
 ```powershell

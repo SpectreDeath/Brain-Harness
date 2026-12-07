@@ -27,11 +27,12 @@ Links: [README](../README.md) | [CLI Reference](CLI_REFERENCE.md) | [Worked Use 
      - `entity_resolution.py` (transitive alias normalization + registry/network ID clustering preserving `raw_names` vs. `inferred: true` canonical keys)
      - `osint_bridges.py` (`ReachEnvelope` v1 & `discovery-index-scout` adapters, `diff_osint_snapshots`)
      - `case_bundle.py` (`evidence_format: 2` bundles, `view` paging, `render_case_record_markdown`, KG/GeoJSON/Isnad exports)
-     - `case_manager.py` (persistent hash-chained `cases/` case lifecycle ledger: create, list, evidence attachment, redacted notes & status state machine)
-   - **Layer 4–5 (Cloud Storage, Threat Intelligence, Triage & Pipeline Orchestration):**
+     - `case_manager.py` (persistent hash-chained `cases/` case lifecycle ledger: create, list, entities, tasks, full-text search, fleet chain audit, dossier export + ICM `records/` sync, redacted notes & status state machine)
+   - **Layer 4–5 (Cloud Storage, Threat Intelligence, Triage, Case UI & Pipeline Orchestration):**
      - `cloud_storage.py` (provider-agnostic Google Drive / Dropbox / OneDrive / S3 / GCS URI binding, inventory ingestion with public-exposure checks, and sync plan generation)
      - `threat_intel.py` (VirusTotal v3 & VTAI MCP report normalization, non-invention / zero-detection epistemic framing, redacted URL disclosure warnings, case attachment & IOC enrichment planning)
      - `triage.py` (auto-routing + escaped dark-mode HTML/Mermaid brief)
+     - `case_dashboard.py` (loopback-confined `ThreadingHTTPServer` on `127.0.0.1:8767` serving the interactive OSINT Case Manager UI)
      - `osint_pipeline.py` (end-to-end `run_osint_case_pipeline` chaining triage -> pivots -> entity resolution -> independence -> ACH -> temporal diff -> bundle & exports)
 
 ## 2. Hard Epistemic & Safety Invariants
