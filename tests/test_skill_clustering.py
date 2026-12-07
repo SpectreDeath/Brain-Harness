@@ -159,10 +159,13 @@ class TestSkillClusteringHardening:
                             f"Skill {ms} in description header is not in recommended_pipeline for {cap.id}"
                         )
 
-        # Check human-only capabilities
-        synth_14 = next((c for c in capabilities if c.id == "cap_synth_cluster_14_writing_beats"), None)
-        assert synth_14 is not None
-        assert synth_14.invocation_mode == "human_only"
+        # Check human-only capabilities (writing-beats cluster index shifts when skills are added)
+        synth_writing = next(
+            (c for c in capabilities if c.id.startswith("cap_synth_") and "writing-beats" in c.primary_skills),
+            None,
+        )
+        assert synth_writing is not None
+        assert synth_writing.invocation_mode == "human_only"
 
     def test_report_and_readme_parity_with_json_data(self) -> None:
         """Assert reports/skill_knowledge_graph_cluster_analysis_report.md and README.md reflect cluster_analysis_data.json."""
