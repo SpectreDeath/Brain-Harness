@@ -158,6 +158,7 @@ def _collect_kis(
     skills: tuple[str, ...] = (),
     vault_dir: str,
     root_path: str,
+    _query_cache: dict[str, dict[str, Any]] | None = None,
 ) -> tuple[tuple[SeededKI, ...], tuple[str, ...]]:
     seen_verified: dict[str, SeededKI] = {}
     scores: dict[str, float] = {}
@@ -176,7 +177,12 @@ def _collect_kis(
 
     for kw in keywords:
         kw_low = kw.lower()
-        res = query_knowledge_and_skills(kw, vault_dir=vault_dir, root_path=root_path, limit=pool_limit)
+        if _query_cache is not None and kw_low in _query_cache:
+            res = _query_cache[kw_low]
+        else:
+            res = query_knowledge_and_skills(kw, vault_dir=vault_dir, root_path=root_path, limit=pool_limit)
+            if _query_cache is not None:
+                _query_cache[kw_low] = res
         typed_linked_ids = {
             str(lp.get("ki_id") or "").strip()
             for lp in (res.get("linked_pairs") or [])
@@ -268,6 +274,7 @@ def recommend_harness_blueprints(
 
     specs = [s for s in CANONICAL_SPECS if name is None or s.name == name]
     candidates: list[HarnessBlueprint] = []
+    jq_cache: dict[str, dict[str, Any]] = {}
     for spec in specs:
         selected = [s for s in spec.skills if not disk_skills or s in disk_skills] or list(spec.skills)
         capped_skills = tuple(dict.fromkeys(selected))[:max_skills]
@@ -280,6 +287,7 @@ def recommend_harness_blueprints(
             skills=capped_skills,
             vault_dir=vault,
             root_path=str(root),
+            _query_cache=jq_cache,
         )
         savings_pct = round(100.0 * (1.0 - len(capped_skills) / max(prime_count, 1)), 2)
         tier_bonus = 6.0 if spec.tier == 1 else 0.0

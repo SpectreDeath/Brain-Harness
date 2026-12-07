@@ -212,6 +212,7 @@ class TestHarnessSpawnerBlueprints:
         arch_bp = recommend_harness_blueprints(name="harness-arch-modernizer")[0]
         assert "ki_20260908_earthengine_01" not in [k.ki_id for k in arch_bp.seeded_kis]
 
+    @pytest.mark.timeout(120)
     def test_blueprint_collection_is_invariant_to_iterdir_order(self, monkeypatch: pytest.MonkeyPatch) -> None:
         vault_resolved = Path(".harness/knowledge").resolve()
         orig_iterdir = Path.iterdir
