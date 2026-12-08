@@ -185,6 +185,11 @@
       "name": "In-Place External Storage",
       "rule": "Connect and edit external data sources where they are stored; refuse importing or writing live case data inside the git repository.",
       "is_blocking": true
+    },
+    {
+      "name": "Read-Only Cross-Source Reasoning",
+      "rule": "Synthesize indicator bridges, transitive case/artifact clusters, and timelines across all connected sources in memory without mutating read-only mounts or copying data into the repo.",
+      "is_blocking": true
     }
   ]
 }

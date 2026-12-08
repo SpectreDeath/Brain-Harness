@@ -82,6 +82,7 @@ def test_osint_core_ast_purity_and_acyclic_layering() -> None:
         "case_manager": 3,
         "cloud_storage": 4,
         "threat_intel": 4,
+        "cross_source_reasoner": 4,
         "triage": 4,
         "case_dashboard": 5,
         "osint_pipeline": 5,
@@ -695,3 +696,78 @@ def test_case_manager_repo_isolation_and_multi_source_in_place(tmp_path: Path, m
     # Disconnecting leaves on-disk data completely intact.
     disconnect_data_source("beta", registry_path=reg_path)
     assert (ext_beta / "EXT-B-1" / "case.json").is_file()
+
+
+def test_cross_source_reasoning_engine_and_cli(tmp_path: Path, monkeypatch: object) -> None:
+    from click.testing import CliRunner
+    from osint_core.case_manager import (
+        add_case_entity,
+        add_case_note,
+        add_case_task,
+        connect_data_source,
+        create_case,
+        load_sources_registry,
+    )
+    from osint_core.cross_source_reasoner import reason_across_sources
+
+    sys.path.insert(0, str(HARNESS_ROOT / ".agents" / "skills" / "agent-reach-browser-bridge" / "scripts"))
+    import osint_triage as cli_tr  # noqa: E402
+
+    src_a = tmp_path / "vault_a"
+    src_b = tmp_path / "vault_b"
+    src_drops = tmp_path / "raw_drops"
+    for d in (src_a, src_b, src_drops):
+        d.mkdir()
+    reg_path = tmp_path / "state" / "sources.json"
+    monkeypatch.setenv("HARNESS_OSINT_SOURCES_FILE", str(reg_path))  # type: ignore[attr-defined]
+
+    connect_data_source(src_a, source_id="alpha", label="Active Alpha", mode="read_write", registry_path=reg_path)
+    connect_data_source(src_b, source_id="archive", label="Archive Beta", mode="read_only", registry_path=reg_path)
+    connect_data_source(src_drops, source_id="drops", label="Raw Drops", mode="read_only", registry_path=reg_path)
+
+    create_case(src_a, case_id="CASE-A-1", title="Acme Beacon Review")
+    add_case_entity(src_a, "CASE-A-1", entity_type="org", value="Acme Corp")
+    add_case_entity(src_a, "CASE-A-1", entity_type="domain", value="c2.example.org")
+    add_case_task(src_a, "CASE-A-1", title="Pivot shared C2 infrastructure", priority="high")
+
+    create_case(src_b, case_id="CASE-B-9", title="Historical Acme Holding Case")
+    add_case_entity(src_b, "CASE-B-9", entity_type="org", value="ACME Corporation LLC")
+    add_case_note(src_b, "CASE-B-9", note="Observed relay 93.184.216.34 talking to c2.example.org", hypothesis_id="H-001")
+
+    # Drop a raw unindexed capture file directly into the third external folder.
+    (src_drops / "beacon_capture.json").write_text(
+        json.dumps({"observed_ip": "93.184.216.34", "beacon_url": "https://c2.example.org/checkin"}),
+        encoding="utf-8",
+    )
+
+    _, srcs = load_sources_registry(reg_path)
+    env = reason_across_sources(srcs, question="How are Acme and c2.example.org connected across sources?")
+    data = env["facets"]["cross_source_reasoning"]["data"]
+
+    assert data["source_count"] == 3
+    assert data["cross_source_bridge_count"] >= 3
+    bridge_vals = {(b["entity_type"], b["value"]): b for b in data["cross_source_bridges"]}
+    assert ("domain", "c2.example.org") in bridge_vals
+    assert bridge_vals[("domain", "c2.example.org")]["source_count"] == 3
+    assert ("ip", "93.184.216.34") in bridge_vals
+    assert ("org_norm", "acme") in bridge_vals
+
+    assert data["cluster_count"] >= 1
+    top_cluster = data["clusters"][0]
+    assert top_cluster["cross_source"] is True
+    assert top_cluster["source_count"] == 3
+    assert len(data["hypotheses"]) == 1
+    assert len(data["recommended_actions"]) >= 1
+    assert len(data["timeline"]) >= 6
+    assert "c2.example.org" in data["summary_markdown"]
+    assert "flowchart LR" in data["mermaid_graph"]
+
+    # CLI test for case-reason (JSON and Markdown modes)
+    runner = CliRunner()
+    res_json = runner.invoke(cli_tr.cli, ["case-reason", "Trace Acme C2", "--indicator", "93.184.216.34"])
+    assert res_json.exit_code == 0
+    assert json.loads(res_json.output)["facets"]["cross_source_reasoning"]["data"]["cluster_count"] >= 1
+
+    res_md = runner.invoke(cli_tr.cli, ["case-reason", "--format", "markdown"])
+    assert res_md.exit_code == 0
+    assert "# Cross-Source OSINT Reasoning Brief" in res_md.output

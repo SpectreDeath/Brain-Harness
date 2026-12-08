@@ -31,6 +31,7 @@ Links: [README](../README.md) | [CLI Reference](CLI_REFERENCE.md) | [Worked Use 
    - **Layer 4–5 (Cloud Storage, Threat Intelligence, Triage, Case UI & Pipeline Orchestration):**
      - `cloud_storage.py` (provider-agnostic Google Drive / Dropbox / OneDrive / S3 / GCS URI binding, inventory ingestion with public-exposure checks, and sync plan generation)
      - `threat_intel.py` (VirusTotal v3 & VTAI MCP report normalization, non-invention / zero-detection epistemic framing, redacted URL disclosure warnings, case attachment & IOC enrichment planning)
+     - `cross_source_reasoner.py` (read-only cross-source reasoning engine correlating structured cases & loose capture drops into inferred bridges, transitive clusters, unified custody timelines, and recommended next pivots)
      - `triage.py` (auto-routing + escaped dark-mode HTML/Mermaid brief)
      - `case_dashboard.py` (loopback-confined `ThreadingHTTPServer` on `127.0.0.1:8767` mounting multiple external sources simultaneously for in-place editing)
      - `osint_pipeline.py` (end-to-end `run_osint_case_pipeline` chaining triage -> pivots -> entity resolution -> independence -> ACH -> temporal diff -> bundle & exports)

@@ -10,7 +10,7 @@ requires_ports: ["json/any"]
 provides_ports: ["pipeline_report/1", "bundle/2", "kg_triples/1", "geojson/1"]
 snap_targets: ["harness-geospatial-gis", "harness-knowledge-graph", "harness-ontology-spider"]
 delegates_to: ["harness-geospatial-gis", "harness-reverse-engineering"]
-invariants: ["Passive & Authorized Only", "3-Valued Epistemics", "Secret & PII Redaction", "Hash-Chained Case Custody", "In-Place External Storage"]
+invariants: ["Passive & Authorized Only", "3-Valued Epistemics", "Secret & PII Redaction", "Hash-Chained Case Custody", "In-Place External Storage", "Read-Only Cross-Source Reasoning"]
 ---
 
 ```ascii
@@ -77,6 +77,7 @@ Entrypoint: `python .agents/skills/agent-reach-browser-bridge/scripts/osint_tria
 | `case-add-entity` | `python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py case-add-entity` | Register or deduplicate a tracked subject/entity inside an external case. |
 | `case-task` | `python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py case-task` | Add an investigative task (--title) or update task status (--task-id --status) in place. |
 | `case-search` | `python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py case-search` | Search across all connected external data sources without moving data. |
+| `case-reason` | `python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py case-reason` | Synthesize pivots, transitive clusters, timelines, and open leads across all connected sources. |
 | `case-audit` | `python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py case-audit` | Verify hash-chained custody integrity across every connected data source. |
 | `case-export` | `python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py case-export` | Export Markdown + HTML investigation dossier in place inside the case's data source. |
 | `case-dashboard` | `python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py case-dashboard` | Launch the loopback Multi-Source OSINT Case Manager browser dashboard. |
@@ -108,3 +109,4 @@ Entrypoint: `python .agents/skills/agent-reach-browser-bridge/scripts/osint_tria
 - [ ] **Secret & PII Redaction**: Scrub API tokens, bearer credentials, and sensitive vCard PII before persistence.
 - [ ] **Hash-Chained Case Custody**: Verify SHA-256 event custody chains across managed cases before mutation, search, or dossier export.
 - [ ] **In-Place External Storage**: Connect and edit external data sources where they are stored; refuse importing or writing live case data inside the git repository.
+- [ ] **Read-Only Cross-Source Reasoning**: Synthesize indicator bridges, transitive case/artifact clusters, and timelines across all connected sources in memory without mutating read-only mounts or copying data into the repo.

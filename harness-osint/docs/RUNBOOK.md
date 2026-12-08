@@ -31,6 +31,7 @@ To connect external case directories in place (never importing into the reposito
 ```powershell
 python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py source-add D:\Investigations\Active --label "Active Cases"
 python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py source-add E:\Archives\Reference --mode read_only --label "Read-Only Reference"
+python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py case-reason "Correlate shared IOCs across Active Cases and Read-Only Reference"
 python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py case-audit --rebuild-index
 python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py case-dashboard --port 8767 --open-browser
 ```

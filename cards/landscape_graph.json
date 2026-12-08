@@ -5,7 +5,7 @@
   "capability_count": 158,
   "snap_edge_count": 47,
   "delegation_count": 45,
-  "triple_count": 598,
+  "triple_count": 599,
   "harnesses": {
     "harness-agent-reliability": {
       "harness": "harness-agent-reliability",
@@ -1733,6 +1733,7 @@
         "case-add-entity",
         "case-task",
         "case-search",
+        "case-reason",
         "case-audit",
         "case-export",
         "case-dashboard",
@@ -1786,6 +1787,11 @@
         {
           "name": "In-Place External Storage",
           "rule": "Connect and edit external data sources where they are stored; refuse importing or writing live case data inside the git repository.",
+          "is_blocking": true
+        },
+        {
+          "name": "Read-Only Cross-Source Reasoning",
+          "rule": "Synthesize indicator bridges, transitive case/artifact clusters, and timelines across all connected sources in memory without mutating read-only mounts or copying data into the repo.",
           "is_blocking": true
         }
       ],
@@ -9442,6 +9448,13 @@
     },
     {
       "subject": "harness-osint",
+      "predicate": "MANDATES",
+      "object": "inv:Read-Only Cross-Source Reasoning",
+      "provenance": "comp:microkernel:harness-osint",
+      "inferred": false
+    },
+    {
+      "subject": "harness-osint",
       "predicate": "FEEDS",
       "object": "harness-geospatial-gis",
       "provenance": "comp:microkernel:harness-osint",
@@ -10627,5 +10640,5 @@
       }
     }
   ],
-  "landscape_sha256": "0dd22f1121edf9f84250cc878e4ee3d2c83634384b1739c3a6c2b926660766fc"
+  "landscape_sha256": "967913bbfca7bf0c92f6beaf921400e023319c8c819db92a2c7338759061d123"
 }

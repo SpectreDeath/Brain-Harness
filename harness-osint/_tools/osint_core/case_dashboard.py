@@ -47,6 +47,7 @@ from .case_manager import (
     validate_case_id,
 )
 from .cloud_storage import SUPPORTED_CLOUD_PROVIDERS, link_cloud_to_case
+from .cross_source_reasoner import reason_across_sources
 from .io_guard import Budgets, TargetFailure, sanitize_path
 from .threat_intel import build_enrichment_plan
 from .triage import triage_target
@@ -450,6 +451,41 @@ def render_case_dashboard_html() -> str:
 
   <main>
     <div id="flash-banner" class="banner"></div>
+
+    <div class="card" id="cross-source-lab">
+      <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+        <div>
+          <h3 style="margin:0;">Cross-Source Analytical Reasoning Lab (Read-Only Synthesis Across All Sources)</h3>
+          <div class="muted" style="font-size:12px;">Correlates subjects, passive indicators, file hashes, cloud links, notes &amp; raw drops across every connected folder without copying files.</div>
+        </div>
+        <button class="primary" onclick="runReasoning()">Synthesize Across All Sources</button>
+      </div>
+      <div class="grid-2" style="margin-bottom:8px;">
+        <div><label>Analytical Question (optional)</label><input type="text" id="reason-q" placeholder="How are Client A and Archive Vault linked via shared infrastructure?" /></div>
+        <div><label>Seed Indicators (optional, comma-separated)</label><input type="text" id="reason-seeds" placeholder="c2.example.org, 93.184.216.34" /></div>
+      </div>
+      <div id="reason-summary" class="muted" style="font-size:12.5px;">Click <strong>Synthesize Across All Sources</strong> to discover shared pivots, transitive case/artifact clusters, unified timelines, and open investigative leads.</div>
+      <div id="reason-details" style="display:none; margin-top:10px;">
+        <div class="grid-2">
+          <div>
+            <label>Shared Bridges (&gt;= 2 Sources)</label>
+            <table>
+              <thead><tr><th>Type</th><th>Value</th><th>Sources</th><th>Containers</th></tr></thead>
+              <tbody id="reason-bridges-tbody"></tbody>
+            </table>
+          </div>
+          <div>
+            <label>Inferred Clusters &amp; Recommended Next Pivots</label>
+            <table>
+              <thead><tr><th>Cluster / Priority</th><th>Details</th></tr></thead>
+              <tbody id="reason-clusters-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+        <label style="margin-top:10px;">Markdown Synthesis &amp; Mermaid Link Graph</label>
+        <pre id="reason-out" style="max-height:260px;"></pre>
+      </div>
+    </div>
 
     <div id="no-case-view" class="card">
       <h3>No Case Selected</h3>
@@ -1146,6 +1182,44 @@ async function runTriage() {
   } catch (err) { flash(err.message, false); }
 }
 
+async function runReasoning() {
+  try {
+    const question = document.getElementById("reason-q").value.trim();
+    const rawSeeds = document.getElementById("reason-seeds").value.trim();
+    const indicators = rawSeeds ? rawSeeds.split(",").map(s => s.trim()).filter(Boolean) : [];
+    const source_id = document.getElementById("filter-source").value || null;
+    const env = await apiJson("/api/reason", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question, indicators, source_id })
+    });
+    const d = env.facets.cross_source_reasoning.data;
+    document.getElementById("reason-details").style.display = "block";
+    document.getElementById("reason-summary").textContent =
+      "Evaluated " + d.source_count + " source(s) & " + d.container_count + " case/artifact node(s): "
+      + d.cross_source_bridge_count + " cross-source bridge(s), " + d.cluster_count + " inferred cluster(s).";
+
+    const brs = d.cross_source_bridges || [];
+    document.getElementById("reason-bridges-tbody").innerHTML = brs.length ? brs.map(b =>
+      '<tr><td><code>' + esc(b.entity_type) + '</code></td><td><code>' + esc(b.value) + '</code></td><td>' + esc((b.sources || []).join(", ")) + '</td><td><code>' + esc((b.containers || []).join(", ")) + '</code></td></tr>'
+    ).join("") : '<tr><td colspan="4" class="muted">No shared bridges spanning multiple sources yet.</td></tr>';
+
+    const clsRows = (d.clusters || []).map(c =>
+      '<tr><td><span class="pill accent">' + esc(c.cluster_id) + '</span></td><td>' + esc((c.members || []).map(m => m.node_id).join(", ")) + ' (' + esc(c.source_count) + ' sources)</td></tr>'
+    );
+    const actRows = (d.recommended_actions || []).slice(0, 6).map(a =>
+      '<tr><td><span class="pill warn">' + esc(a.priority || "next") + '</span></td><td>' + esc(a.summary) + '</td></tr>'
+    );
+    const combinedRows = clsRows.concat(actRows);
+    document.getElementById("reason-clusters-tbody").innerHTML = combinedRows.length
+      ? combinedRows.join("")
+      : '<tr><td colspan="2" class="muted">No multi-source clusters or open leads detected.</td></tr>';
+
+    document.getElementById("reason-out").textContent = (d.summary_markdown || "") + "\n\n```mermaid\n" + (d.mermaid_graph || "") + "\n```";
+    flash("Cross-source reasoning complete (" + d.cross_source_bridge_count + " cross-source bridges)");
+  } catch (err) { flash(err.message, false); }
+}
+
 refreshOverview(true).catch(err => flash(err.message, false));
 </script>
 </body>
@@ -1432,6 +1506,21 @@ class CaseDashboardHandler(BaseHTTPRequestHandler):
                         self._filter_sources(body.get("source_id") or None),
                         rebuild_index=bool(body.get("rebuild_index", False)),
                         allow_in_repo=self.allow_in_repo,
+                        budgets=Budgets(),
+                    )
+                )
+                return
+
+            if path == "/api/reason":
+                raw_inds = body.get("indicators") or []
+                seeds = [str(x).strip() for x in raw_inds if str(x).strip()] if isinstance(raw_inds, list) else []
+                self._send_json(
+                    reason_across_sources(
+                        self._filter_sources(body.get("source_id") or None),
+                        question=str(body.get("question") or ""),
+                        seed_indicators=seeds,
+                        include_loose_files=bool(body.get("include_loose_files", True)),
+                        scan_case_evidence_files=bool(body.get("scan_case_evidence_files", True)),
                         budgets=Budgets(),
                     )
                 )

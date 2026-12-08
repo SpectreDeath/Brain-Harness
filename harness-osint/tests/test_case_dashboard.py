@@ -252,7 +252,7 @@ def test_case_dashboard_multi_source_in_place_and_repo_refusal(tmp_path: Path) -
         assert ov["totals"]["sources"] == 2
         assert ov["storage_policy"] == "in_place_no_import"
 
-        # Create case inside rw-active and verify it writes directly inside src_rw
+        # Create case inside rw-active sharing a domain with RO-1, then reason across both sources via /api/reason
         st, c_env = _http_json(
             f"{base}/api/cases",
             method="POST",
@@ -261,6 +261,25 @@ def test_case_dashboard_multi_source_in_place_and_repo_refusal(tmp_path: Path) -
         assert st == 200
         assert (src_rw / "RW-1" / "case.json").is_file()
         assert not (HARNESS_ROOT / "cases").exists()
+
+        st, _ = _http_json(
+            f"{base}/api/cases/RW-1/entities",
+            method="POST",
+            payload={"source_id": "rw-active", "entity_type": "domain", "value": "shared.pivot.org"},
+        )
+        assert st == 200
+        (src_ro / "raw_drop.txt").write_text("Beacon callback to https://shared.pivot.org/api", encoding="utf-8")
+
+        st, reason_env = _http_json(
+            f"{base}/api/reason",
+            method="POST",
+            payload={"question": "How is shared.pivot.org linked?", "indicators": ["shared.pivot.org"]},
+        )
+        assert st == 200
+        rdata = reason_env["facets"]["cross_source_reasoning"]["data"]
+        assert rdata["cross_source_bridge_count"] >= 1
+        assert any(b["value"] == "shared.pivot.org" and b["source_count"] == 2 for b in rdata["cross_source_bridges"])
+        assert rdata["cluster_count"] >= 1
 
         # Exporting without explicit records_dir writes inside src_rw/_records, not HARNESS_ROOT/records
         st, ex_env = _http_json(

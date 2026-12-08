@@ -58,6 +58,7 @@ from osint_core.cloud_storage import (
     link_cloud_to_case,
     parse_cloud_uri,
 )
+from osint_core.cross_source_reasoner import reason_across_sources
 from osint_core.entity_pivots import correlate_entity_pivots
 from osint_core.io_guard import Budgets, TargetFailure, bounded_read_bytes, configure_utf8_streams, emit_json, guarded
 from osint_core.osint_pipeline import run_osint_case_pipeline
@@ -582,6 +583,47 @@ def cmd_case_search(query: str, status: str | None, tag: str | None, source_id: 
     """Search across all connected external data sources without moving data."""
     srcs = _resolve_cli_sources(cases_dirs, source_id)
     env = search_cases_across_sources(srcs, query, status=status, tag=tag, budgets=Budgets())
+    emit_json(env, output)
+
+
+@cli.command("case-reason")
+@click.argument("question", required=False, default="")
+@click.option("--indicator", "indicators", multiple=True, help="Seed indicator(s) to focus reasoning across sources.")
+@click.option("--source", "source_id", default=None, help="Limit reasoning to one connected source ID.")
+@click.option("--cases-dir", "cases_dirs", type=click.Path(file_okay=False, path_type=Path), multiple=True)
+@click.option("--no-loose-files", is_flag=True, help="Skip scanning loose capture files in connected folders.")
+@click.option("--no-scan-evidence", is_flag=True, help="Skip scanning in-source evidence capture files.")
+@click.option("--format", "fmt", type=click.Choice(["json", "markdown"]), default="json", show_default=True)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_case_reason(
+    question: str,
+    indicators: tuple[str, ...],
+    source_id: str | None,
+    cases_dirs: tuple[Path, ...],
+    no_loose_files: bool,
+    no_scan_evidence: bool,
+    fmt: str,
+    output: Path | None,
+) -> None:
+    """Synthesize pivots, transitive clusters, timelines, and open leads across all connected sources."""
+    srcs = _resolve_cli_sources(cases_dirs, source_id)
+    env = reason_across_sources(
+        srcs,
+        question=question,
+        seed_indicators=indicators,
+        include_loose_files=not no_loose_files,
+        scan_case_evidence_files=not no_scan_evidence,
+        budgets=Budgets(),
+    )
+    if fmt == "markdown":
+        md = env["facets"]["cross_source_reasoning"]["data"]["summary_markdown"]
+        if output is not None:
+            output.parent.mkdir(parents=True, exist_ok=True)
+            output.write_text(md, encoding="utf-8")
+        else:
+            click.echo(md)
+        return
     emit_json(env, output)
 
 

@@ -97,6 +97,7 @@ All case commands connect directly to external folders/drives (`--cases-dir` or 
 | `case-add-entity` | `CASE_ID` `--type` `--value` (`--role`, `--confidence`, `--notes`, `--source`) | Register tracked subjects/entities (`domain`, `ip`, `email`, `handle`, `org`, `person`, `hash`, `url`, `other`). |
 | `case-task` | `CASE_ID` (`--title`, `--assignee`, `--priority` \| `--task-id`, `--status`, `--outcome`, `--source`) | Add an investigative task (`T-001`, ...) or transition task status in place. |
 | `case-search` | `QUERY` (`--status`, `--tag`, `--source`, `--cases-dir` repeatable, `-o`) | Full-text search across all connected external data sources without moving data. |
+| `case-reason` | `[QUESTION]` (`--indicator`, `--source`, `--cases-dir` repeatable, `--no-loose-files`, `--format json\|markdown`, `-o`) | Read-only analytical synthesis across all connected sources (shared bridges, transitive clusters, unified timeline, and next leads). |
 | `case-audit` | `--rebuild-index`, `--source`, `--cases-dir` repeatable, `-o` | Verify hash-chained custody integrity across connected sources and rebuild writable `index.json` files. |
 | `case-export` | `CASE_ID` (`--out-dir`, `--records-dir`, `--no-sync-records`, `--source`, `-o`) | Export Markdown + HTML dossier inside the case source and sync in-source `_records/`. |
 | `case-dashboard` | `--host 127.0.0.1`, `--port 8767`, `--cases-dir` (repeatable), `--registry`, `--open-browser` | Serve the loopback Multi-Source OSINT Case Manager & Custody Console web UI. |

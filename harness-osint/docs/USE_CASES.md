@@ -21,7 +21,7 @@ Links: [README](../README.md) | [Operational Contract](../CONTEXT.md) | [Runbook
 
 - **Trigger / Input:** Connect multiple external folders/drives/synced-cloud directories simultaneously (`source-add`, repeatable `--cases-dir`, or browser Sources panel) without importing files into the git repository, and edit cases in place where they live.
 - **Command / Stage Sequence:**
-  Connect external sources (`source-add D:\Cases\ClientA --mode read_write`, `source-add E:\Archive\OldCases --mode read_only`), manage entities/tasks/notes/evidence/exports in place (`case-create`, `case-add-entity`, `case-task`, `case-search`, `case-audit`, `case-export`), or launch `osint_triage.py case-dashboard --port 8767`.
+  Connect external sources (`source-add D:\Cases\ClientA --mode read_write`, `source-add E:\Archive\OldCases --mode read_only`), manage entities/tasks/notes/evidence/exports in place (`case-create`, `case-add-entity`, `case-task`, `case-search`, `case-reason "How are ClientA and OldCases linked?"`, `case-audit`, `case-export`), or launch `osint_triage.py case-dashboard --port 8767`.
 - **Expected Artifact:** Verified `<EXTERNAL_SOURCE>/<CASE_ID>/case.json` custody ledgers edited in place, in-source `exports/` + `_records/`, and external pointer registry `~/.harness_osint/sources.json` (zero data written inside git).
 - **Pass/Fail Check:** In-repo paths are refused unless `--allow-in-repo` is passed; `read_only` mounts block mutations; `case-audit` reports `all_valid: true` across connected sources.
 
