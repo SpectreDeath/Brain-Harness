@@ -13,7 +13,7 @@ from harness.kernel.context import (
     ServiceKey,
 )
 from harness.kernel.context.models import ServiceNotFoundError
-from harness.services.agent_graph import ThreadSpawnStatus
+from harness.services.agent_graph import AgentExecutionGraphService, ThreadSpawnStatus
 from harness.services.recursive_harnessing import (
     guards,
     identity,
@@ -30,6 +30,7 @@ from .models import (
     SpawnSpec,
     SpawnTrialResult,
     SpawnedHarnessRecord,
+    _RuntimeHandle,
 )
 from .diff_review import compute_tree_sha256, verify_diff_approval
 from .materialize import materialize_spawn_as_dock
@@ -42,6 +43,16 @@ from .helpers import (
 
 class _SpawnerLifecycleMixin:
     """Mixin supplying lifecycle mixin operations."""
+
+    # State and helpers provided by HarnessSpawnerEngine / sibling mixins
+    # (engine.py, persistence_mixin.py). Bare annotations only: they create
+    # no runtime attribute and leave MRO lookup to the real definitions.
+    _records: dict[str, SpawnedHarnessRecord]
+    _handles: dict[str, _RuntimeHandle]
+    _parent_context: ServiceContext | None
+    _graph_store: AgentExecutionGraphService
+    _ensure_parent_graph_node: Callable[[str], None]
+    _save_state: Callable[[], None]
 
     def spawn(
         self,

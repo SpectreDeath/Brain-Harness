@@ -7,6 +7,7 @@ import hashlib
 import json
 import re
 from pathlib import Path
+from typing import Any
 
 from .models import HfColumnSchema, HfDatasetMetadata, HfDatasetVaultCommit
 
@@ -32,7 +33,7 @@ def commit_to_vault(
     summary_file = ki_dir / "summary.md"
 
     now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
-    metadata_payload = {
+    metadata_payload: dict[str, Any] = {
         "id": ki_id,
         "title": f"Dataset Catalog: {dataset_name}",
         "created_at": now_iso,

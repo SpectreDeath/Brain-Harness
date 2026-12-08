@@ -105,7 +105,11 @@ class GodsEyeViewPlugin(HarnessPlugin, Tier2AdapterMixin, GodsEyeViewService):
 
     # Core Engine Method Forwarders
     async def query_analyst(self, *args: Any, **kwargs: Any) -> AnalystQueryResult:
-        return await self._engine.query_analyst(*args, **kwargs)
+        # The engine returns the plugin-local Pydantic AnalystQueryResult
+        # (models.py), while this forwarder promises the services dataclass
+        # of the same name and shape — convert field-for-field.
+        result = await self._engine.query_analyst(*args, **kwargs)
+        return AnalystQueryResult(**result.model_dump())
 
     async def fetch_flights(self, *args: Any, **kwargs: Any) -> list[FlightRecord]:
         return await self._engine.fetch_flights(*args, **kwargs)

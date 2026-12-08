@@ -179,11 +179,16 @@ def resolve_context_type_system(
 ) -> ContextTypeService:
     """Resolve ContextTypeService from ServiceContext or instantiate fallback singleton (Rule 58)."""
     if context is not None:
-        service = getattr(context, "optional", lambda k: None)(CONTEXT_TYPE_SYSTEM_KEY)
+        service: ContextTypeService | None = getattr(context, "optional", lambda k: None)(
+            CONTEXT_TYPE_SYSTEM_KEY
+        )
         if service is not None:
             return service
 
     # Fallback to in-process plugin implementation
     import importlib
 
-    return importlib.import_module("plugins.memory_and_epistemics.context_type_system.main").plugin
+    plugin: ContextTypeService = importlib.import_module(
+        "plugins.memory_and_epistemics.context_type_system.main"
+    ).plugin
+    return plugin

@@ -29,12 +29,12 @@ class SubprocessExecutor(SandboxExecutor):
         *,
         python: str | None = None,
         env: dict[str, str] | None = None,
-        memory_limit_mb: float = 512.0,
+        memory_limit_mb: float | None = 512.0,
         watchdog_interval: float = 2.0,
         network_disabled: bool = False,
     ) -> None:
         self._script_path = script_path
-        self._python = python or getattr(sys, "_base_executable", sys.executable)
+        self._python: str = str(python or getattr(sys, "_base_executable", sys.executable))
         self._env = env
         self._memory_limit_mb = memory_limit_mb
         self._watchdog_interval = watchdog_interval
@@ -72,7 +72,7 @@ class SubprocessExecutor(SandboxExecutor):
                 pid = getattr(self._transport, "pid", None)
                 if pid:
                     rss = _get_process_rss_mb(pid)
-                    if rss is not None and rss > self._memory_limit_mb:
+                    if rss is not None and self._memory_limit_mb is not None and rss > self._memory_limit_mb:
                         logger.error(
                             "Subprocess exceeded memory limit; terminating",
                             script=str(self._script_path),
@@ -291,7 +291,10 @@ class SubprocessExecutor(SandboxExecutor):
             try:
                 import ctypes
 
-                ctypes.windll.kernel32.CloseHandle(self._win32_job_handle)
+                # ctypes.windll is Windows-only and absent from the Linux
+                # typeshed stub; this branch only runs with a Win32 job handle.
+                windll = getattr(ctypes, "windll")
+                windll.kernel32.CloseHandle(self._win32_job_handle)
             except Exception:
                 pass
             self._win32_job_handle = None

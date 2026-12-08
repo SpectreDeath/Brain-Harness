@@ -65,7 +65,7 @@ class PyritSubprocessRunner:
             }
 
         # Subprocess execution with Rule 14 pipe drainage & Rule 56 loopback preservation
-        stderr_ring = collections.deque(maxlen=50)
+        stderr_ring: collections.deque[str] = collections.deque(maxlen=50)
         proc = None
         try:
             py_exe = str(Path(self.venv_path) / ("Scripts/python.exe" if sys.platform == "win32" else "bin/python"))

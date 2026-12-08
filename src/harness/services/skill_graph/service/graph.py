@@ -107,10 +107,10 @@ class BuiltinSkillGraphService(SkillGraphService):
             "rationale": plan.rationale,
             "stages": [
                 {
-                    "skill": s.skill,
-                    "stage_num": s.stage_num,
-                    "name": s.name,
-                    "completion_gate": s.completion_gate,
+                    "skill": s["skill"],
+                    "stage_num": s["stage_num"],
+                    "name": s["name"],
+                    "completion_gate": s["completion_gate"],
                 }
                 for s in plan.stages
             ],

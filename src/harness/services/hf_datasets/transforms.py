@@ -34,21 +34,21 @@ def transform_dataset(
         op = spec.filter_op.lower()
         try:
             if op == "eq":
-                return val == target
+                return bool(val == target)
             if op == "neq":
-                return val != target
+                return bool(val != target)
             if op == "gt":
-                return val > target
+                return bool(val > target)
             if op == "gte":
-                return val >= target
+                return bool(val >= target)
             if op == "lt":
-                return val < target
+                return bool(val < target)
             if op == "lte":
-                return val <= target
+                return bool(val <= target)
             if op == "contains":
-                return target in val if val is not None else False
+                return bool(target in val) if val is not None else False
             if op == "in":
-                return val in target if target is not None else False
+                return bool(val in target) if target is not None else False
         except TypeError:
             return False
         return True

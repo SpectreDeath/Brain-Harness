@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import dataclasses
+from collections.abc import Callable
 
-from harness.services.agent_graph import ThreadSpawnStatus
+from harness.services.agent_graph import AgentExecutionGraphService, ThreadSpawnStatus
 
 from .models import (
     SpawnLifecycleState,
     SpawnedHarnessRecord,
+    _RuntimeHandle,
 )
 from .helpers import (
     _dispose_contexts_async,
@@ -18,6 +20,16 @@ from .helpers import (
 
 class _SpawnerTrackingMixin:
     """Mixin supplying tracking mixin operations."""
+
+    # State and helpers provided by HarnessSpawnerEngine / sibling mixins
+    # (engine.py, persistence_mixin.py). Bare annotations only: they create
+    # no runtime attribute and leave MRO lookup to the real definitions.
+    _records: dict[str, SpawnedHarnessRecord]
+    _handles: dict[str, _RuntimeHandle]
+    _graph_store: AgentExecutionGraphService
+    _require_record: Callable[[str], SpawnedHarnessRecord]
+    _safe_update_graph: Callable[..., None]
+    _save_state: Callable[[], None]
 
     def record_usage(
         self,

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, cast
 
 from harness.services.skill_clustering import (
     CrossClusterBridge,
@@ -30,14 +30,14 @@ class SkillIntelligenceAdapter:
 
     def discover_all(self, root_dir: str = ".") -> list[SkillCardDefinition]:
         if hasattr(self._target, "discover_all"):
-            return self._target.discover_all(root_dir)
+            return cast(list[SkillCardDefinition], self._target.discover_all(root_dir))
         if hasattr(self._target, "get_all"):
-            return self._target.get_all()
+            return cast(list[SkillCardDefinition], self._target.get_all())
         return []
 
     def get_skill(self, name: str) -> SkillCardDefinition | None:
         if hasattr(self._target, "get_skill"):
-            return self._target.get_skill(name)
+            return cast(SkillCardDefinition | None, self._target.get_skill(name))
         return None
 
     def get_topology(self, skill_name: str) -> Any:
@@ -49,19 +49,19 @@ class SkillIntelligenceAdapter:
 
     def get_prerequisite_closure(self, skill_name: str) -> list[str]:
         if hasattr(self._target, "get_prerequisite_closure"):
-            return self._target.get_prerequisite_closure(skill_name)
+            return cast(list[str], self._target.get_prerequisite_closure(skill_name))
         return []
 
     def export_html_brief(self, output_path: str | None = None) -> str:
         if hasattr(self._target, "export_html_brief"):
-            return self._target.export_html_brief(output_path)
+            return cast(str, self._target.export_html_brief(output_path))
         from harness.services.skill_visualizer import SkillGraphVisualizer
 
-        return SkillGraphVisualizer.render_html(self._target, output_path=output_path)
+        return cast(str, SkillGraphVisualizer.render_html(self._target, output_path=output_path))
 
     def route_intent(self, intent: str, top_k: int = 3) -> dict[str, Any]:
         if hasattr(self._target, "route_intent"):
-            return self._target.route_intent(intent, top_k=top_k)
+            return cast(dict[str, Any], self._target.route_intent(intent, top_k=top_k))
         return {
             "status": "ok",
             "intent": intent,
@@ -84,33 +84,34 @@ class SkillIntelligenceAdapter:
 
     def link_knowledge_vault(self, vault_dir: Any = ".harness/knowledge") -> int:
         if hasattr(self._target, "link_knowledge_vault"):
-            return self._target.link_knowledge_vault(vault_dir)
+            return cast(int, self._target.link_knowledge_vault(vault_dir))
         return 0
 
     def evaluate_chain_feasibility(
         self, chain: list[str], context: Any = None, **kwargs: Any
     ) -> tuple[bool, list[str]]:
         if hasattr(self._target, "evaluate_chain_feasibility"):
-            return self._target.evaluate_chain_feasibility(
-                chain, context=context, **kwargs
+            return cast(
+                tuple[bool, list[str]],
+                self._target.evaluate_chain_feasibility(chain, context=context, **kwargs),
             )
         return True, []
 
     def cluster_skills(self, min_cluster_size: int = 2) -> list[SkillCluster]:
         if hasattr(self._target, "cluster_skills"):
-            return self._target.cluster_skills(min_cluster_size=min_cluster_size)
+            return cast(list[SkillCluster], self._target.cluster_skills(min_cluster_size=min_cluster_size))
         return []
 
     def discover_emergent_capabilities(
         self, query: str | None = None
     ) -> list[EmergentCapability]:
         if hasattr(self._target, "discover_emergent_capabilities"):
-            return self._target.discover_emergent_capabilities(query=query)
+            return cast(list[EmergentCapability], self._target.discover_emergent_capabilities(query=query))
         return []
 
     def get_cross_cluster_bridges(self) -> list[CrossClusterBridge]:
         if hasattr(self._target, "get_cross_cluster_bridges"):
-            return self._target.get_cross_cluster_bridges()
+            return cast(list[CrossClusterBridge], self._target.get_cross_cluster_bridges())
         return []
 
     def select_skills_for_task(
@@ -120,21 +121,23 @@ class SkillIntelligenceAdapter:
         include_verifier: bool = True,
     ) -> SkillSelectionPlan:
         if hasattr(self._target, "select_skills_for_task"):
-            return self._target.select_skills_for_task(
-                task, max_skills=max_skills, include_verifier=include_verifier
+            return cast(
+                SkillSelectionPlan,
+                self._target.select_skills_for_task(task, max_skills=max_skills, include_verifier=include_verifier),
             )
         return SkillSelectionPlan(
             task=task,
-            selected_skills=(),
-            execution_pipeline=(),
+            selected_skills=[],
+            execution_pipeline=[],
             confidence=0.0,
+            rationale="Fallback plan: no skill selection engine available on target.",
         )
 
     def check_anti_patterns(
         self, skill_name: str, proposed_text: str
     ) -> list[AntiPatternViolation]:
         if hasattr(self._target, "check_anti_patterns"):
-            return self._target.check_anti_patterns(skill_name, proposed_text)
+            return cast(list[AntiPatternViolation], self._target.check_anti_patterns(skill_name, proposed_text))
         skill = self.get_skill(skill_name)
         if not skill:
             return []
@@ -147,10 +150,13 @@ class SkillIntelligenceAdapter:
         active_skills: list[str] | None = None,
     ) -> list[AntiPatternViolation]:
         if hasattr(self._target, "intercept_action"):
-            return self._target.intercept_action(
-                action_name=action_name,
-                action_input=action_input,
-                active_skills=active_skills,
+            return cast(
+                list[AntiPatternViolation],
+                self._target.intercept_action(
+                    action_name=action_name,
+                    action_input=action_input,
+                    active_skills=active_skills,
+                ),
             )
         lookup = getattr(self._target, "get_skill", None)
         return AntiPatternGuard.evaluate_action(
@@ -167,10 +173,13 @@ class SkillIntelligenceAdapter:
         active_skills: list[str] | None = None,
     ) -> ActionGateResult:
         if hasattr(self._target, "evaluate_action_gate"):
-            return self._target.evaluate_action_gate(
-                action_name=action_name,
-                action_input=action_input,
-                active_skills=active_skills,
+            return cast(
+                ActionGateResult,
+                self._target.evaluate_action_gate(
+                    action_name=action_name,
+                    action_input=action_input,
+                    active_skills=active_skills,
+                ),
             )
         lookup = getattr(self._target, "get_skill", None)
         return AntiPatternGuard.evaluate_action_gate(
@@ -184,8 +193,9 @@ class SkillIntelligenceAdapter:
         self, task: str, max_skills: int = 4, include_verifier: bool = True
     ) -> SkillExecutionGuidance:
         if hasattr(self._target, "compile_execution_guidance"):
-            return self._target.compile_execution_guidance(
-                task, max_skills=max_skills, include_verifier=include_verifier
+            return cast(
+                SkillExecutionGuidance,
+                self._target.compile_execution_guidance(task, max_skills=max_skills, include_verifier=include_verifier),
             )
         target_skills: list[str] = []
         if hasattr(self._target, "select_skills_for_task"):

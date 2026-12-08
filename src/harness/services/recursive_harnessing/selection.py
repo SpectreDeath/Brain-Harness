@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import shutil
 from pathlib import Path
+from typing import Any
 
 from harness.services.recursive_harnessing.errors import SelectorError
 from harness.services.recursive_harnessing.guards import assert_no_verdicts
@@ -50,7 +51,7 @@ def blind_select(
     failure; `"mixed"` (base executions in the pool) falls back only to a delivered base."""
     if pool_kind not in ("finals", "mixed"):
         raise ValueError(f"unknown pool_kind {pool_kind!r}; expected 'finals' or 'mixed'")
-    head = {"task_id": task_id, "mode": mode, "k": k}
+    head: dict[str, Any] = {"task_id": task_id, "mode": mode, "k": k}
     dropped: list[str] = []
     pool, texts = _render_pool(candidates, adapter, dropped)
     if not pool:
@@ -118,7 +119,7 @@ def trivial_selection(
     """Deliver the single k=1 final without a selector session (same non-answer drop rules)."""
     if len(candidates) > 1:
         raise ValueError(f"trivial_selection expects at most one candidate, got {sorted(candidates)}")
-    head = {"task_id": task_id, "mode": mode, "k": k}
+    head: dict[str, Any] = {"task_id": task_id, "mode": mode, "k": k}
     dropped: list[str] = []
     pool, _ = _render_pool(candidates, adapter, dropped)
     if not pool:

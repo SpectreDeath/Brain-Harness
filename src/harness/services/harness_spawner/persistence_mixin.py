@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 from typing import Any
 
 from harness.services.agent_graph import (
+    AgentExecutionGraphService,
     ExecutionGraphExport,
     ThreadSpawnStatus,
 )
@@ -29,6 +31,13 @@ from .helpers import logger
 
 class _SpawnerPersistenceMixin:
     """Mixin supplying persistence mixin operations."""
+
+    # State provided by HarnessSpawnerEngine (engine.py). Bare annotations
+    # only: they create no runtime attribute.
+    _graph_store: AgentExecutionGraphService
+    _records: dict[str, SpawnedHarnessRecord]
+    _state_file: Path | None
+    _proposals: dict[str, SpawnMergeProposal]
 
     def export_dag(self, root_node_id: str | None = None) -> ExecutionGraphExport:
         return self._graph_store.export_graph(root_node_id)

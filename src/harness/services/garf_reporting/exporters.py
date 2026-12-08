@@ -27,7 +27,7 @@ def write_report(
             writer.writerow(report.column_names)
             for row in report.rows:
                 writer.writerow(row)
-        details = (
+        details: tuple[tuple[str, str], ...] = (
             ("format", "csv"),
             ("path", str(path)),
             ("rows", str(report.row_count)),

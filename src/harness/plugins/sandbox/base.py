@@ -68,7 +68,7 @@ def _get_process_rss_mb(pid: int) -> float | None:
     try:
         import psutil
 
-        return psutil.Process(pid).memory_info().rss / (1024 * 1024)
+        return float(psutil.Process(pid).memory_info().rss / (1024 * 1024))
     except Exception:
         pass
 

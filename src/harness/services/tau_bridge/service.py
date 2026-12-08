@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Protocol, runtime_checkable
+from typing import Any, Protocol, cast, runtime_checkable
 
 from harness.kernel.context import ServiceContext, ServiceKey
 from harness.services.tau_bridge.engine import PiHarnessEngine
@@ -88,7 +88,9 @@ class DefaultTauHarnessBridgeService(TauBridgeService):
         self, entries: list[dict[str, Any]], target_entry_id: str
     ) -> SessionPathResult:
         """Resolve linear conversation ancestry from root to a target branch entry."""
-        res = self._engine.resolve_session_path(entries, target_entry_id)
+        res = self._engine.resolve_session_path(
+            cast("list[dict[str, Any] | SessionNode]", entries), target_entry_id
+        )
         return SessionPathResult(
             target_id=res.target_id,
             path_entries=[node.to_dict() for node in res.path_entries],
@@ -157,13 +159,17 @@ class DefaultTauHarnessBridgeService(TauBridgeService):
         self, entries: list[dict[str, Any]], root_id: str | None = None
     ) -> str:
         """Render deterministic ASCII DAG tree representation."""
-        return self._engine.render_session_tree(entries, root_id=root_id)
+        return self._engine.render_session_tree(
+            cast("list[dict[str, Any] | SessionNode]", entries), root_id=root_id
+        )
 
     def find_branch_leaves(
         self, entries: list[dict[str, Any]]
     ) -> list[dict[str, Any]]:
         """Find active branch tips / leaf nodes in a session tree."""
-        nodes = self._engine.find_branch_leaves(entries)
+        nodes = self._engine.find_branch_leaves(
+            cast("list[dict[str, Any] | SessionNode]", entries)
+        )
         return [node.to_dict() for node in nodes]
 
     def is_path_confined(

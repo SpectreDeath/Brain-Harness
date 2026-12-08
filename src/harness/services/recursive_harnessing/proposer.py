@@ -6,9 +6,9 @@ import asyncio
 import inspect
 import json
 import re
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import Callable, Coroutine, Mapping
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from harness.kernel.context import ServiceContext
 from harness.services.llm import LLM_SERVICE_KEY, LLMMessage, LLMService
@@ -41,7 +41,7 @@ def _extract_json_payload(raw_text: str) -> dict[str, Any]:
     return parsed
 
 
-def _run_coro_sync(coro: Awaitable[Any]) -> Any:
+def _run_coro_sync(coro: Coroutine[Any, Any, Any]) -> Any:
     try:
         asyncio.get_running_loop()
     except RuntimeError:
@@ -76,7 +76,10 @@ class LiveHarnessProposer:
         if self._complete_fn is not None:
             raw = self._complete_fn(messages)
             if inspect.isawaitable(raw):
-                raw = _run_coro_sync(raw)
+                # _run_coro_sync needs a coroutine (asyncio.run's requirement);
+                # a custom complete_fn returning another awaitable would fail
+                # there exactly as it did before this annotation.
+                raw = _run_coro_sync(cast("Coroutine[Any, Any, Any]", raw))
             content = getattr(raw, "content", raw)
             return str(content), 0.0
         llm = self._llm

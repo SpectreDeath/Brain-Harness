@@ -76,7 +76,7 @@ class DualModeValidationReport(ValidationReport):
         object.__setattr__(self, "_report", None)
 
     def _resolve(self) -> ValidationReport:
-        report = object.__getattribute__(self, "_report")
+        report: ValidationReport | None = object.__getattribute__(self, "_report")
         if report is None:
             coro_fn = object.__getattribute__(self, "_coro_fn")
             report = cast(ValidationReport, _run_coro_sync(coro_fn()))
@@ -85,10 +85,10 @@ class DualModeValidationReport(ValidationReport):
 
     def __await__(self) -> Any:
         async def _await_inner() -> ValidationReport:
-            report = object.__getattribute__(self, "_report")
+            report: ValidationReport | None = object.__getattribute__(self, "_report")
             if report is None:
                 coro_fn = object.__getattribute__(self, "_coro_fn")
-                report = await coro_fn()
+                report = cast(ValidationReport, await coro_fn())
                 object.__setattr__(self, "_report", report)
             return report
 
@@ -98,29 +98,57 @@ class DualModeValidationReport(ValidationReport):
     def plugin_path(self) -> str:
         return self._resolve().plugin_path
 
+    @plugin_path.setter
+    def plugin_path(self, value: str) -> None:
+        self._resolve().plugin_path = value
+
     @property
     def valid(self) -> bool:
         return self._resolve().valid
+
+    @valid.setter
+    def valid(self, value: bool) -> None:
+        self._resolve().valid = value
 
     @property
     def checks(self) -> list[Any]:
         return self._resolve().checks
 
+    @checks.setter
+    def checks(self, value: list[Any]) -> None:
+        self._resolve().checks = value
+
     @property
     def errors(self) -> list[str]:
         return self._resolve().errors
+
+    @errors.setter
+    def errors(self, value: list[str]) -> None:
+        self._resolve().errors = value
 
     @property
     def warnings(self) -> list[str]:
         return self._resolve().warnings
 
+    @warnings.setter
+    def warnings(self, value: list[str]) -> None:
+        self._resolve().warnings = value
+
     @property
     def remediations(self) -> list[str]:
         return self._resolve().remediations
 
+    @remediations.setter
+    def remediations(self, value: list[str]) -> None:
+        self._resolve().remediations = value
+
     @property
     def manifest(self) -> Any:
         return self._resolve().manifest
+
+    @manifest.setter
+    def manifest(self, value: Any) -> None:
+        self._resolve().manifest = value
 
     def to_dict(self) -> dict[str, Any]:
         return self._resolve().to_dict()

@@ -53,7 +53,7 @@ def build_tree_diff_review(
     approved_digest: str | None = None,
 ) -> TreeDiffReview:
     """Build a human-readable unified diff and canonical digest review for a proposed tree."""
-    diff = surface_ops.diff_summary(surface, base_tree, proposed_tree)
+    diff = surface_ops.diff_summary(surface, dict(base_tree), dict(proposed_tree))
     all_paths = sorted(set(base_tree) | set(proposed_tree))
     chunks: list[str] = []
     for rel in all_paths:

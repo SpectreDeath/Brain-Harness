@@ -110,7 +110,7 @@ class ToolHistoryRepairEngine:
                 received_tool_ids: set[str] = set()
                 while j < n and messages[j].get("role") == "tool":
                     cand_id = messages[j].get("tool_call_id")
-                    if cand_id in call_ids:
+                    if cand_id is not None and cand_id in call_ids:
                         received_tool_ids.add(cand_id)
                         repaired.append(dict(messages[j]))
                     elif cand_id in all_call_ids:

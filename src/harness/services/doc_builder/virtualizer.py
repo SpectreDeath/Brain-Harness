@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import contextlib
+import importlib.abc
 import importlib.machinery
 import sys
 import types
+from collections.abc import Iterator
 from typing import Any
 
 
@@ -82,7 +84,7 @@ class ZeroDepMockFinder:
         return None
 
 
-class ZeroDepMockLoader:
+class ZeroDepMockLoader(importlib.abc.Loader):
     """Loader returning synthetic MockModule instances."""
 
     def __init__(self, fullname: str) -> None:
@@ -106,7 +108,7 @@ def virtualize_imports(
         "datasets",
         "accelerate",
     ),
-):
+) -> Iterator[ZeroDepMockFinder]:
     """Context manager to intercept and virtualize missing heavy dependencies."""
     finder = ZeroDepMockFinder(packages)
     sys.meta_path.insert(0, finder)

@@ -9,6 +9,7 @@ import subprocess
 import time
 from collections import deque
 from pathlib import Path
+from typing import TYPE_CHECKING, Any
 
 from .models import (
     DockApprovalDriftError,
@@ -28,6 +29,11 @@ from .safety import (
     check_command_safety,
 )
 
+if TYPE_CHECKING:
+    from harness.services.filesystem_git import DefaultFilesystemGitService
+
+    from .models import DockManifest
+
 
 def _is_inside_git_repo(repo_path: Path) -> bool:
     """Return True if repo_path itself or any parent directory contains a .git root."""
@@ -37,6 +43,20 @@ def _is_inside_git_repo(repo_path: Path) -> bool:
 
 class _DockExecutionMixin:
     """Mixin implementing procedure expansion, boundary gating, and execution."""
+
+    # Provided by DefaultDockService / _DockStoreMixin at runtime; declared
+    # here so the type checker can see the attributes this mixin uses.
+    # The method stubs live under TYPE_CHECKING so they never shadow the
+    # real implementations in the method resolution order at runtime.
+    _git_service: DefaultFilesystemGitService
+
+    if TYPE_CHECKING:
+
+        def _load_records(self) -> dict[str, dict[str, Any]]: ...
+
+        def _resolve_stored_repo_path(self, raw_repo_path: str) -> Path: ...
+
+        def inspect(self, repo_or_path: str | Path) -> DockManifest: ...
 
     def _run_procedure(
         self,

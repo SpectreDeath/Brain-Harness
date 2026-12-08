@@ -5,6 +5,7 @@ Distilled from google-research/harness2 `core.tree`.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
 
 from harness.services.recursive_harnessing.guards import iter_files
@@ -18,13 +19,14 @@ def read_tree(
     d: Path | str,
     *,
     rejected: list[str] | None = None,
-    is_allowed_fn=None,
+    is_allowed_fn: Callable[[str], bool] | None = None,
 ) -> Tree:
     """rel -> content for every file on the editable surface; off-surface paths go to `rejected`."""
     from harness.services.recursive_harnessing.surface import is_allowed
 
     allowed = is_allowed_fn or (lambda rel: is_allowed(spec, rel))
-    root, out = Path(d), {}
+    root = Path(d)
+    out: Tree = {}
     if not root.is_dir():
         return out
     for p in iter_files(root, max_depth=_READ_DEPTH):
@@ -42,8 +44,8 @@ def write_tree(
     tree: Tree,
     dest: Path | str,
     *,
-    is_allowed_fn=None,
-    normalize_fn=None,
+    is_allowed_fn: Callable[[str], bool] | None = None,
+    normalize_fn: Callable[[str], str] | None = None,
 ) -> Path:
     """Materialise an exact editable tree; files outside the editable surface are preserved."""
     from harness.services.recursive_harnessing.surface import is_allowed, normalize_rel

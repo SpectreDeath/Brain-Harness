@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, cast
 
 from harness.services.skill_graph.models import (
     ActionGateResult,
@@ -72,11 +72,19 @@ class AntiPatternGuard:
                 if skill:
                     violations.extend(cls.check_proposal(skill, combined_text))
                     violations.extend(
-                        cls.check_invariants(
-                            skill=skill,
-                            action_name=action_name,
-                            action_input=action_input,
-                            combined_text=combined_text,
+                        # check_invariants returns InvariantViolation, a distinct
+                        # model from AntiPatternViolation, but both are mixed into
+                        # this list at runtime (downstream accepts Any: the gate's
+                        # observation formatter takes list[Any] and
+                        # ActionGateResult.violations is tuple[Any, ...]).
+                        cast(
+                            list[AntiPatternViolation],
+                            cls.check_invariants(
+                                skill=skill,
+                                action_name=action_name,
+                                action_input=action_input,
+                                combined_text=combined_text,
+                            ),
                         )
                     )
 

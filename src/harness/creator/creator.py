@@ -202,13 +202,14 @@ class PluginCreator:
         pipeline: ValidationPipeline | None = None,
     ) -> ValidationReport:
         """Execute diagnostic validation rules on a plugin project."""
-        return await PluginValidator.validate(
+        report: ValidationReport = await PluginValidator.validate(
             plugin_dir,
             dry_run=dry_run,
             timeout=timeout,
             remediate=remediate,
             pipeline=pipeline,
         )
+        return report
 
     @classmethod
     def validate_sync(
@@ -232,7 +233,8 @@ class PluginCreator:
     @classmethod
     async def remediate(cls, plugin_dir: Path | str) -> ValidationReport:
         """Auto-remediate missing files, stubs, and dependencies in a plugin project."""
-        return await PluginValidator.remediate(plugin_dir)
+        report: ValidationReport = await PluginValidator.remediate(plugin_dir)
+        return report
 
     # 4. External Ingestion
     @classmethod

@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from harness.kernel.context import ServiceContext
+from harness.services.skill_graph.models import SkillCardDefinition
 from harness.services.skill_parser.parser import SkillCardParser
 from harness.services.skill_parser.protocols import (
     SKILL_PARSER_SERVICE_KEY,
@@ -13,10 +16,10 @@ from harness.services.skill_parser.protocols import (
 class DefaultSkillCardParserService:
     """Default service adapter delegating to SkillCardParser."""
 
-    def parse_directory(self, dir_path):
+    def parse_directory(self, dir_path: Path) -> SkillCardDefinition | None:
         return SkillCardParser.parse_directory(dir_path)
 
-    def scan_root(self, root_path, max_depth: int = 4):
+    def scan_root(self, root_path: Path, max_depth: int = 4) -> dict[str, SkillCardDefinition]:
         return SkillCardParser.scan_root(root_path, max_depth=max_depth)
 
 

@@ -324,7 +324,9 @@ class StdioJsonRpcTransport:
                     from multiprocessing import shared_memory
 
                     shm = shared_memory.SharedMemory(create=True, size=len(json_bytes))
-                    shm.buf[: len(json_bytes)] = json_bytes
+                    shm_buf = shm.buf
+                    if shm_buf is not None:
+                        shm_buf[: len(json_bytes)] = json_bytes
                     self._pending_shm[req_id] = shm
                     shm_frame = {
                         "jsonrpc": "2.0",

@@ -239,8 +239,10 @@ class PluginSynthesisEngine(CreatorService):
         if (target / "SKILL.md").exists():
             return SkillValidator.validate(target)
         if remediate:
-            return await PluginValidator.remediate(target)
-        return await PluginValidator.validate(target, dry_run=dry_run)
+            report: ValidationReport = await PluginValidator.remediate(target)
+            return report
+        report = await PluginValidator.validate(target, dry_run=dry_run)
+        return report
 
     def list_archetypes(self) -> list[dict[str, str]]:
         """List all available archetype templates."""

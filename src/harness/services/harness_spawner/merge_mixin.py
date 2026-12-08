@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import dataclasses
 import uuid
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -21,6 +21,8 @@ from harness.services.recursive_harnessing.models import (
 from .models import (
     SpawnLifecycleState,
     SpawnMergeProposal,
+    SpawnedHarnessRecord,
+    _RuntimeHandle,
 )
 from .helpers import (
     _slugify,
@@ -42,6 +44,15 @@ def _validate_merge_tree_policy(tree: Mapping[str, str], proposal_kind: str) -> 
 
 class _SpawnerMergeMixin:
     """Mixin supplying merge mixin operations."""
+
+    # State and helpers provided by HarnessSpawnerEngine / sibling mixins
+    # (engine.py, persistence_mixin.py). Bare annotations only: they create
+    # no runtime attribute and leave MRO lookup to the real definitions.
+    _handles: dict[str, _RuntimeHandle]
+    _proposals: dict[str, SpawnMergeProposal]
+    _require_record: Callable[[str], SpawnedHarnessRecord]
+    _save_state: Callable[[], None]
+    get_child_library: Callable[[str], ExperienceLibrary | None]
 
     def propose_merge_back(
         self,

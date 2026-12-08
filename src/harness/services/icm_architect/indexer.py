@@ -26,7 +26,7 @@ def _extract_field(front: str, name: str) -> str:
         val = re.split(r"\s+#", val, maxsplit=1)[0]
     if len(val) > 1 and val[0] == val[-1] == '"':
         try:
-            return json.loads(val)
+            return str(json.loads(val))
         except ValueError:
             return val[1:-1]
     return val[1:-1] if len(val) > 1 and val[0] == val[-1] == "'" else val

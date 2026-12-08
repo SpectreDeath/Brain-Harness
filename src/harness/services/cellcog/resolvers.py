@@ -16,5 +16,6 @@ _DEFAULT_CELLCOG_SERVICE = CellCogService()
 def resolve_cellcog_service(context: ServiceContext | None = None) -> CellCogServiceProtocol:
     """Resolve the CellCog service instance from context or fallback to default singleton."""
     if context is not None and context.has(CELLCOG_SERVICE_KEY):
-        return context.require(CELLCOG_SERVICE_KEY)
+        svc: CellCogServiceProtocol = context.require(CELLCOG_SERVICE_KEY)
+        return svc
     return _DEFAULT_CELLCOG_SERVICE

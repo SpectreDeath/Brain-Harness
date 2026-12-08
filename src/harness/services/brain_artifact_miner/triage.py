@@ -53,7 +53,7 @@ def triage_task_logs(brain_dir: Path, max_depth: int = 4) -> TaskTriageReport:
                 task_file = Path(root) / f
 
                 try:
-                    lines = deque(maxlen=40)
+                    lines: deque[str] = deque(maxlen=40)
                     has_error = False
                     is_deadlock = False
                     exit_code: int | None = None

@@ -56,12 +56,12 @@ class SessionTreeResolver:
                 raise ValueError(f"Cycle detected in session tree at id '{curr_id}'.")
             visited.add(curr_id)
 
-            node = nodes.get(curr_id)
-            if node is None:
+            curr_node = nodes.get(curr_id)
+            if curr_node is None:
                 # Parent referenced does not exist in graph; stop at root
                 break
-            path.append(node)
-            curr_id = node.parent_id
+            path.append(curr_node)
+            curr_id = curr_node.parent_id
 
         path.reverse()
 

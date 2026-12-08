@@ -35,7 +35,7 @@ def inspect_dataset(
             # Directory of partitions/files
             files = [f for f in p.rglob("*") if f.is_file()]
             byte_size = sum(f.stat().st_size for f in files)
-            features: dict[str, str] = {}
+            features = {}
             total_rows = 0
             for f in files[:5]:
                 f_feats, f_rows = probe_file_streaming(f)

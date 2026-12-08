@@ -130,7 +130,7 @@ class ASTFunctionInspector:
                     ToolSpec(
                         name=name,
                         description=desc,
-                        handler=func,
+                        executor=func,
                         parameters_schema=schema,
                         provider=provider,
                     )

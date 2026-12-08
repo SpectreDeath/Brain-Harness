@@ -56,7 +56,9 @@ class DefaultContextOptimizerService:
         self.repo_map_strategy = RepoMapInjectionStrategy(context=self.context)
 
         # Default strategy chain
-        initial_strategies = strategies if strategies is not None else [SlidingWindowPruner()]
+        initial_strategies: list[ContextPruningStrategy] = (
+            strategies if strategies is not None else [SlidingWindowPruner()]
+        )
         self.composite_pipeline = CompositeContextStrategy(initial_strategies)
 
     def register_strategy(self, strategy: ContextPruningStrategy) -> None:

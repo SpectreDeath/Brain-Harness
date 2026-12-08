@@ -111,7 +111,7 @@ class MedallionPipelineResult:
 
     @property
     def is_successful(self) -> bool:
-        return self.contract_report.is_compliant and self.quality_scorecard.passed
+        return bool(self.contract_report.is_compliant and self.quality_scorecard.passed)
 
     @property
     def success(self) -> bool:
@@ -119,7 +119,7 @@ class MedallionPipelineResult:
 
     @property
     def contract_compliant(self) -> bool:
-        return self.contract_report.is_compliant
+        return bool(self.contract_report.is_compliant)
 
     @property
     def records_bronze_count(self) -> int:

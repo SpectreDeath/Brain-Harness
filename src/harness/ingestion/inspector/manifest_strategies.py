@@ -26,7 +26,7 @@ def derive_plugin_name(repo_dir: Path) -> str:
         try:
             data = json.loads(meta_path.read_text(encoding="utf-8"))
             if data.get("stem"):
-                return data["stem"]
+                return str(data["stem"])
         except Exception:
             pass
     m = re.match(r"^(.+)__[0-9a-f]{12}$", repo_dir.name)

@@ -48,7 +48,7 @@ class TestRunResult(BaseModel):
 class TestRunnerService(Protocol):
     """Protocol for test discovery and test suite execution."""
 
-    __test__ = False
+    __test__: bool = False
 
     def discover(self, root_dir: str = ".") -> dict[str, Any] | TestDiscoverResult:
         """Discover test files and functions across a workspace."""

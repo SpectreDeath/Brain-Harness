@@ -352,7 +352,7 @@ class OntologySpiderKernelService(OntologySpiderProtocol):
     ) -> dict[str, Any]:
         model = self.load_vault(vault_source, as_of=as_of, min_confidence=min_confidence)
         if max_results is not None and "max_results" in inspect.signature(run_query).parameters:
-            raw = run_query(model, query_str, max_results=max_results).to_dict()
+            raw: dict[str, Any] = run_query(model, query_str, max_results=max_results).to_dict()
         elif max_results is not None:
             from ontology_spider.engine import Session
             from ontology_spider.prolog.reasoner import PrologReasoner
@@ -390,7 +390,10 @@ class OntologySpiderKernelService(OntologySpiderProtocol):
     def validate(
         self, vault_source: Union[str, Path, dict[str, Any]], *, as_of: str | None = None, min_confidence: float = 0.0
     ) -> list[dict[str, Any]]:
-        return validate_model(self.load_vault(vault_source, as_of=as_of, min_confidence=min_confidence))
+        result: list[dict[str, Any]] = validate_model(
+            self.load_vault(vault_source, as_of=as_of, min_confidence=min_confidence)
+        )
+        return result
 
     def export(
         self,
@@ -400,7 +403,10 @@ class OntologySpiderKernelService(OntologySpiderProtocol):
         as_of: str | None = None,
         min_confidence: float = 0.0,
     ) -> str:
-        return export_model(self.load_vault(vault_source, as_of=as_of, min_confidence=min_confidence), format=format)
+        result: str = export_model(
+            self.load_vault(vault_source, as_of=as_of, min_confidence=min_confidence), format=format
+        )
+        return result
 
     def rank_attributes(
         self,
@@ -562,7 +568,7 @@ class OntologySpiderKernelService(OntologySpiderProtocol):
         """Execute a .dialog query directly on a pre-loaded OntologyModel."""
         _require_engine()
         if max_results is not None and "max_results" in inspect.signature(run_query).parameters:
-            raw = run_query(model, query_str, max_results=max_results).to_dict()
+            raw: dict[str, Any] = run_query(model, query_str, max_results=max_results).to_dict()
         elif max_results is not None:
             from ontology_spider.engine import Session
             from ontology_spider.prolog.reasoner import PrologReasoner

@@ -232,7 +232,7 @@ class SandboxExecutorFactory:
 def resolve_sandbox_executor_factory(context: Any) -> type[SandboxExecutorFactory]:
     """Resolve or provide SandboxExecutorFactory class through single-seam IoC (Rule 58)."""
     if hasattr(context, "optional") and callable(context.optional):
-        existing = context.optional(SANDBOX_FACTORY_KEY)
+        existing: type[SandboxExecutorFactory] | None = context.optional(SANDBOX_FACTORY_KEY)
         if existing is not None:
             return existing
     if hasattr(context, "provide") and callable(context.provide):

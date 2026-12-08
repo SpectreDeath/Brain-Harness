@@ -143,7 +143,7 @@ class KnowledgeItemRecord(BaseModel):
                 c.challenged_reason = reason
                 matched = True
         if matched and isinstance(self.isnad, (IsnadLineageBlock, dict)):
-            dumped = [c.model_dump() for c in claims]
+            dumped: list[dict[str, Any] | IsnadClaim] = [c.model_dump() for c in claims]
             if isinstance(self.isnad, IsnadLineageBlock):
                 self.isnad.claims = dumped
             else:
@@ -160,7 +160,7 @@ class KnowledgeItemRecord(BaseModel):
                 c.superseded_by = replacement_id
                 matched = True
         if matched and isinstance(self.isnad, (IsnadLineageBlock, dict)):
-            dumped = [c.model_dump() for c in claims]
+            dumped: list[dict[str, Any] | IsnadClaim] = [c.model_dump() for c in claims]
             if isinstance(self.isnad, IsnadLineageBlock):
                 self.isnad.claims = dumped
             else:

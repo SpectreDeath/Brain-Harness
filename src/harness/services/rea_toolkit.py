@@ -37,6 +37,7 @@ from harness.services.differential_facet import (
 )
 from harness.services.reconstruction_obligation import (
     CanonicalEvidence,
+    FacetAvailability as ObligationFacetAvailability,
     ReconstructionObligationService,
     StandardReconstructionObligationService,
     resolve_reconstruction_obligation,
@@ -601,9 +602,11 @@ class ReaDomainAdapter:
             if isinstance(res, dict):
                 return res
             if hasattr(res, "model_dump"):
-                return res.model_dump()
+                dumped: dict[str, Any] = res.model_dump()
+                return dumped
             if hasattr(res, "to_dict"):
-                return res.to_dict()
+                as_dict: dict[str, Any] = res.to_dict()
+                return as_dict
             return {}
         return {"status": "error", "error": f"Method {method_name} not available on {label}"}
 
@@ -718,7 +721,7 @@ class StandardReaToolkitService:
         # Check for Google Magika detection if available
         if self.ctx:
             from harness.kernel.context import ServiceKey
-            magika_key = ServiceKey("service.magika_format_forensics")
+            magika_key: ServiceKey[Any] = ServiceKey("service.magika_format_forensics")
             if self.ctx.has(magika_key):
                 try:
                     forensics = self.ctx.require(magika_key)
@@ -1367,7 +1370,7 @@ class StandardReaToolkitService:
                     data={
                         "format": fmt_str,
                         "tensors_count": t_count,
-                        "metadata_keys": list(meta_dict.keys()),
+                        "metadata_keys": list(meta_dict.keys()) if isinstance(meta_dict, dict) else [],
                     },
                 )
                 signatures.append(SemanticSignature(
@@ -1764,7 +1767,7 @@ class StandardReaToolkitService:
             "provider": prov_a,
             "facet_availability": {k: {"available": v.availability.available, "reason": v.availability.reason} for k, v in env_a.facets.items()},
             "identity": env_a.artifact.to_dict(),
-            "pseudocode": env_a.facets.get("decompilation", {}).get("data") if hasattr(env_a.facets.get("decompilation"), "get") else None,
+            "pseudocode": env_a.facets["decompilation"].data if "decompilation" in env_a.facets else None,
             "calls": [s.to_dict() for s in env_a.signatures if s.kind in ("call", "import")],
             "strings_names": [s.name for s in env_a.signatures],
         }
@@ -1774,7 +1777,7 @@ class StandardReaToolkitService:
             "provider": prov_b,
             "facet_availability": {k: {"available": v.availability.available, "reason": v.availability.reason} for k, v in env_b.facets.items()},
             "identity": env_b.artifact.to_dict(),
-            "pseudocode": env_b.facets.get("decompilation", {}).get("data") if hasattr(env_b.facets.get("decompilation"), "get") else None,
+            "pseudocode": env_b.facets["decompilation"].data if "decompilation" in env_b.facets else None,
             "calls": [s.to_dict() for s in env_b.signatures if s.kind in ("call", "import")],
             "strings_names": [s.name for s in env_b.signatures],
         }
@@ -1813,7 +1816,12 @@ class StandardReaToolkitService:
                 except Exception:
                     pass
 
-        ev_facets = {k: v.availability for k, v in envelope.facets.items()}
+        # Map into the reconstruction-obligation FacetAvailability: the two
+        # modules each define their own class of that name with the same shape.
+        ev_facets = {
+            k: ObligationFacetAvailability(available=v.availability.available, reason=v.availability.reason)
+            for k, v in envelope.facets.items()
+        }
         evidence_record = ledger_service.ingest_evidence(
             provider_id=envelope.provider.plugin,
             subject_format=envelope.artifact.detected_kind,

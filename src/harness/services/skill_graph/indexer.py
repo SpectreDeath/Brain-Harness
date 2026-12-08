@@ -21,7 +21,7 @@ class SkillCatalogIndexer:
     @classmethod
     def build_idf_table(cls, corpus: dict[str, str]) -> dict[str, float]:
         """Compute smoothed inverse document frequency weights across document corpus."""
-        corpus_df: dict[str, int] = collections.Counter()
+        corpus_df: collections.Counter[str] = collections.Counter()
         for doc_text in corpus.values():
             tokens = set(cls.tokenize(doc_text))
             corpus_df.update(tokens)

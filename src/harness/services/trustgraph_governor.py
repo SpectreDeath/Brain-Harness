@@ -334,7 +334,8 @@ class TrustGraphGovernorEngine:
             for idx, policy in enumerate(sorted_policies):
                 if _policy_matches_subject(policy, subj, attrs):
                     shape_id = policy_names[idx]
-                    order_val = int(policy.get("order")) if policy.get("order") is not None else DEFAULT_POLICY_ORDER
+                    order_raw = policy.get("order")
+                    order_val = int(order_raw) if order_raw is not None else DEFAULT_POLICY_ORDER
                     blocks = bool(policy.get("blocks", True))
                     evaluations.append(
                         {

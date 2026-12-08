@@ -72,7 +72,9 @@ class SessionJournalManager:
             elif _HAS_MSVCRT:
                 try:
                     # Lock first byte non-blocking
-                    msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+                    # msvcrt.locking / LK_NBLCK are Windows-only and absent from
+                    # the Linux typeshed stub; this branch only runs on Windows.
+                    msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)  # type: ignore[attr-defined]
                     locked = True
                 except OSError:
                     pass
@@ -84,7 +86,8 @@ class SessionJournalManager:
                         fcntl.flock(f.fileno(), fcntl.LOCK_UN)
                     elif _HAS_MSVCRT:
                         f.seek(0)
-                        msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
+                        # Windows-only msvcrt API; see note above.
+                        msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)  # type: ignore[attr-defined]
                 except Exception:
                     pass
             f.close()

@@ -236,6 +236,8 @@ class StandardDifferentialFacetService:
 
     def _normalize_facet(self, val: Any) -> tuple[FacetAvailability | None, int | None, str | None]:
         """Return (availability, count, digest) for a given dimension entry in a snapshot."""
+        count: int | None = None
+        digest: str | None = None
         if val is None:
             return None, None, None
 

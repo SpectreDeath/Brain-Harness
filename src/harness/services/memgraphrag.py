@@ -185,13 +185,16 @@ MEMGRAPHRAG_MEMORY_KEY: ServiceKey[MemGraphRAGService] = ServiceKey("service.mem
 def resolve_memgraphrag(ctx: Any = None) -> MemGraphRAGService:
     """Single-seam resolver for MemGraphRAGService from IoC container or default plugin instance."""
     if ctx is not None and hasattr(ctx, "optional"):
-        svc = ctx.optional(MEMGRAPHRAG_MEMORY_KEY)
+        svc: MemGraphRAGService | None = ctx.optional(MEMGRAPHRAG_MEMORY_KEY)
         if svc is not None:
             return svc
 
     import importlib
 
-    return importlib.import_module("plugins.memory_and_epistemics.memgraphrag.main").plugin
+    plugin: MemGraphRAGService = importlib.import_module(
+        "plugins.memory_and_epistemics.memgraphrag.main"
+    ).plugin
+    return plugin
 
 
 __all__ = [

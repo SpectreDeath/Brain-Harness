@@ -85,7 +85,8 @@ class DataManagementEngine:
             survivorship_rules=survivorship_rules,
             source_priority=source_priority,
         )
-        return resolver.resolve(records)
+        result: list[GoldenRecord] = resolver.resolve(records)
+        return result
 
     def assess_maturity(
         self,

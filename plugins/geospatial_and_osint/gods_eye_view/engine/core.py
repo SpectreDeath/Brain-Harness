@@ -9,6 +9,7 @@ from ..models import (
     AnalystQueryResult,
     EarthquakeRecord,
     FlightRecord,
+    ImageryRenderResult,
     InfrastructureRecord,
     MilitaryAwarenessSummary,
     SatellitePassRecord,
@@ -22,6 +23,9 @@ from .aviation_maritime import fetch_flights as _fetch_flights
 from .aviation_maritime import fetch_vessels as _fetch_vessels
 from .environmental import fetch_earthquakes as _fetch_earthquakes
 from .environmental import fetch_firms_hotspots as _fetch_firms_hotspots
+from .imagery import capture_streetview_headings as _capture_streetview_headings
+from .imagery import render_globe_snapshot as _render_globe_snapshot
+from .imagery import render_sat_ortho as _render_sat_ortho
 from .tactical import (
     calculate_satellite_passes as _calculate_satellite_passes,
     query_military_awareness as _query_military_awareness,
@@ -157,6 +161,22 @@ class GodsEyeViewEngine:
             radius_km=radius_km, bbox=bbox, polygon=polygon,
             follow_up_token=follow_up_token, include_geojson=include_geojson,
         )
+
+    async def render_sat_ortho(self, *args: Any, **kwargs: Any) -> ImageryRenderResult:
+        """Stitch high-resolution satellite orthomosaic from 3D Map Tiles."""
+        return await _render_sat_ortho(*args, **kwargs)
+
+    async def capture_streetview_headings(
+        self, *args: Any, **kwargs: Any
+    ) -> ImageryRenderResult:
+        """Capture 8 compass headings (360 ground view) via Static Street View."""
+        return await _capture_streetview_headings(*args, **kwargs)
+
+    async def render_globe_snapshot(
+        self, *args: Any, **kwargs: Any
+    ) -> ImageryRenderResult:
+        """Render photorealistic 3D Cesium globe snapshots with post-processing shaders."""
+        return await _render_globe_snapshot(*args, **kwargs)
 
 
 __all__ = [

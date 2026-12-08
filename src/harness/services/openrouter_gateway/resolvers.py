@@ -21,5 +21,6 @@ def resolve_openrouter_gateway_service(
 ) -> OpenRouterGatewayServiceProtocol:
     """Resolve the OpenRouter Gateway service instance from context or fallback to default singleton."""
     if context is not None and context.has(OPENROUTER_GATEWAY_KEY):
-        return context.require(OPENROUTER_GATEWAY_KEY)
+        svc: OpenRouterGatewayServiceProtocol = context.require(OPENROUTER_GATEWAY_KEY)
+        return svc
     return _DEFAULT_GATEWAY
