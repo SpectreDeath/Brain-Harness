@@ -1,8 +1,9 @@
 """Layer 5: Localhost interactive browser OSINT Case Manager UI (pure Python 3.11+ stdlib).
 
-Serves a dark-mode investigation console backed by ``osint_core`` JSON APIs over
-``http.server.ThreadingHTTPServer`` bound strictly to loopback
-(``127.0.0.1`` / ``localhost`` / ``::1``).
+Serves a dark-mode multi-source investigation console backed by ``osint_core`` JSON
+APIs over ``http.server.ThreadingHTTPServer`` bound strictly to loopback
+(``127.0.0.1`` / ``localhost`` / ``::1``). Connects to external data sources in place
+without importing case data into the harness repository.
 """
 
 from __future__ import annotations
@@ -12,7 +13,8 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
-from typing import Any
+import re
+from typing import Any, Sequence
 from urllib.parse import parse_qs, unquote, urlparse
 import webbrowser
 
@@ -20,27 +22,36 @@ from .case_manager import (
     VALID_CASE_STATUSES,
     VALID_CASE_TRANSITIONS,
     VALID_ENTITY_TYPES,
+    VALID_SOURCE_KINDS,
+    VALID_SOURCE_MODES,
     VALID_TASK_PRIORITIES,
     VALID_TASK_STATUSES,
     add_case_entity,
     add_case_evidence,
     add_case_note,
     add_case_task,
-    audit_all_cases,
+    audit_sources,
+    build_source_descriptors,
+    connect_data_source,
     create_case,
+    default_sources_registry_path,
+    disconnect_data_source,
+    ensure_external_storage_path,
     export_case_dossier,
     get_case,
-    list_cases,
-    search_cases,
+    list_cases_across_sources,
+    load_sources_registry,
+    search_cases_across_sources,
     transition_case_status,
     update_case_task,
+    validate_case_id,
 )
 from .cloud_storage import SUPPORTED_CLOUD_PROVIDERS, link_cloud_to_case
 from .io_guard import Budgets, TargetFailure, sanitize_path
 from .threat_intel import build_enrichment_plan
 from .triage import triage_target
 
-DASHBOARD_SCHEMA = "osint_core.case_dashboard/1"
+DASHBOARD_SCHEMA = "osint_core.case_dashboard/2"
 _MAX_BODY_BYTES = 1024 * 1024
 _LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 
@@ -53,11 +64,93 @@ def _parse_tags(raw_tags: Any) -> list[str]:
     return []
 
 
-def _build_overview_payload(harness_root: Path, cases_dir: Path, records_dir: Path) -> dict[str, Any]:
-    listed = list_cases(cases_dir, budgets=Budgets())
+def _normalize_mount_spec(spec: str | Path | tuple[str, str | Path], *, allow_in_repo: bool = False) -> dict[str, Any]:
+    if isinstance(spec, tuple):
+        raw_sid, raw_path = spec
+    else:
+        raw_sid, raw_path = "", spec
+    root = ensure_external_storage_path(raw_path, allow_in_repo=allow_in_repo, operation="mount_data_source")
+    slug = re.sub(r"[^a-z0-9._-]+", "-", (raw_sid or root.name or "source").strip().lower()).strip("-._") or "source"
+    return {
+        "source_id": slug[:48],
+        "label": root.name or slug,
+        "root_path": str(root),
+        "mode": "read_write",
+        "kind": "local_dir",
+        "cloud_uri": None,
+        "ephemeral": True,
+    }
+
+
+def _collect_runtime_sources(
+    *,
+    ephemeral_sources: list[dict[str, Any]],
+    sources_registry: Path | None,
+    use_registry: bool,
+    allow_in_repo: bool,
+) -> list[dict[str, Any]]:
+    combined: list[dict[str, Any]] = []
+    seen_roots: set[Path] = set()
+    seen_ids: set[str] = set()
+    if use_registry:
+        _, persisted = load_sources_registry(sources_registry, allow_in_repo=allow_in_repo)
+        for src in persisted:
+            r = Path(str(src["root_path"])).resolve()
+            combined.append({**src, "root_path": str(r), "ephemeral": False})
+            seen_roots.add(r)
+            seen_ids.add(str(src["source_id"]))
+    for eph in ephemeral_sources:
+        r = Path(str(eph["root_path"])).resolve()
+        if r in seen_roots:
+            continue
+        sid = str(eph["source_id"])
+        suffix = 2
+        base_sid = sid
+        while sid in seen_ids:
+            sid = f"{base_sid[:44]}-{suffix}"
+            suffix += 1
+        combined.append({**eph, "source_id": sid, "root_path": str(r), "ephemeral": True})
+        seen_roots.add(r)
+        seen_ids.add(sid)
+    return combined
+
+
+def _public_source_rows(sources: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    for d in build_source_descriptors(sources):
+        rows.append({
+            "source_id": d["source_id"],
+            "label": d["label"],
+            "location": sanitize_path(d["root_path"]),
+            "mode": d["mode"],
+            "kind": d["kind"],
+            "cloud_uri": d["cloud_uri"],
+            "ephemeral": d["ephemeral"],
+            "available": d["available"],
+            "in_repo": d["in_repo"],
+            "storage_policy": d["storage_policy"],
+            "case_count": d["case_count"],
+        })
+    return rows
+
+
+def _build_overview_payload(
+    harness_root: Path,
+    sources: list[dict[str, Any]],
+    records_dir: Path | None,
+) -> dict[str, Any]:
+    listed = list_cases_across_sources(sources, budgets=Budgets())
     cases = list(listed.get("cases") or [])
     status_counts = {st: 0 for st in VALID_CASE_STATUSES}
-    totals = {"cases": len(cases), "entities": 0, "tasks": 0, "evidence": 0, "notes": 0, "cloud_links": 0}
+    totals = {
+        "sources": len(sources),
+        "cases": len(cases),
+        "entities": 0,
+        "tasks": 0,
+        "evidence": 0,
+        "notes": 0,
+        "cloud_links": 0,
+    }
     for row in cases:
         st = str(row.get("status") or "open")
         status_counts[st] = status_counts.get(st, 0) + 1
@@ -68,9 +161,9 @@ def _build_overview_payload(harness_root: Path, cases_dir: Path, records_dir: Pa
         totals["cloud_links"] += int(row.get("cloud_link_count") or 0)
     return {
         "schema": DASHBOARD_SCHEMA,
+        "storage_policy": "in_place_no_import",
         "harness_root": sanitize_path(str(harness_root)),
-        "cases_dir": sanitize_path(str(cases_dir)),
-        "records_dir": sanitize_path(str(records_dir)),
+        "records_dir": sanitize_path(str(records_dir)) if records_dir is not None else "<in-source _records>",
         "totals": totals,
         "status_counts": status_counts,
         "enums": {
@@ -80,19 +173,22 @@ def _build_overview_payload(harness_root: Path, cases_dir: Path, records_dir: Pa
             "task_statuses": list(VALID_TASK_STATUSES),
             "task_priorities": list(VALID_TASK_PRIORITIES),
             "cloud_providers": list(SUPPORTED_CLOUD_PROVIDERS),
+            "source_modes": list(VALID_SOURCE_MODES),
+            "source_kinds": list(VALID_SOURCE_KINDS),
         },
+        "sources": _public_source_rows(sources),
         "cases": cases,
     }
 
 
 def render_case_dashboard_html() -> str:
-    """Render the self-contained dark-mode OSINT Case Manager HTML/CSS/JS application."""
+    """Render the self-contained dark-mode multi-source OSINT Case Manager HTML/CSS/JS SPA."""
     return """<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>OSINT Harness — Case Manager &amp; Custody Console</title>
+<title>OSINT Harness — Multi-Source Case Manager &amp; Custody Console</title>
 <style>
   :root {
     --bg: #0b0f17;
@@ -105,7 +201,6 @@ def render_case_dashboard_html() -> str:
     --ok: #34d399;
     --warn: #fbbf24;
     --err: #f87171;
-    --purple: #a78bfa;
   }
   * { box-sizing: border-box; }
   body {
@@ -145,7 +240,7 @@ def render_case_dashboard_html() -> str:
   .pill.accent { border-color: rgba(56,189,248,0.4); color: var(--accent); }
   .layout {
     display: grid;
-    grid-template-columns: 330px 1fr;
+    grid-template-columns: 350px 1fr;
     min-height: calc(100vh - 64px);
   }
   @media (max-width: 960px) {
@@ -197,8 +292,8 @@ def render_case_dashboard_html() -> str:
   .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-  .case-list { display: flex; flex-direction: column; gap: 8px; max-height: 390px; overflow-y: auto; }
-  .case-item {
+  .case-list, .src-list { display: flex; flex-direction: column; gap: 8px; max-height: 290px; overflow-y: auto; }
+  .case-item, .src-item {
     text-align: left;
     padding: 9px 11px;
     border-radius: 7px;
@@ -247,18 +342,57 @@ def render_case_dashboard_html() -> str:
 <body>
 <header>
   <div>
-    <h1>OSINT Harness — Case Manager &amp; Custody Console</h1>
-    <div class="subtitle">Pure-stdlib hash-chained evidence custody, entity tracking, task boards, VT enrichment plans &amp; ICM record export</div>
+    <h1>OSINT Harness — Multi-Source Case Manager</h1>
+    <div class="subtitle">In-place external storage editing across multiple data sources — repository imports blocked</div>
   </div>
   <div class="top-badges" id="top-badges">
-    <span class="pill accent">Loopback Mode</span>
+    <span class="pill ok">In-Place Mode</span>
+    <span class="pill accent">Loopback Only</span>
   </div>
 </header>
 
 <div class="layout">
   <aside>
     <div class="card" style="margin-bottom:0;">
-      <h3>Search &amp; Audit Fleet</h3>
+      <h3>Connected Data Sources (<span id="src-count">0</span>)</h3>
+      <div class="src-list" id="src-list">
+        <div class="muted">No external data sources mounted yet.</div>
+      </div>
+      <hr style="border:none; border-top:1px solid var(--border); margin:10px 0;" />
+      <label>External Folder / Drive / Synced Vault Path</label>
+      <input type="text" id="src-path" placeholder="E:\\Investigations\\ClientA" />
+      <div class="grid-2" style="margin-top:6px;">
+        <div><label>Source ID (opt)</label><input type="text" id="src-id" placeholder="client-a" /></div>
+        <div><label>Label</label><input type="text" id="src-label" placeholder="Client A Vault" /></div>
+      </div>
+      <div class="grid-2" style="margin-top:6px;">
+        <div>
+          <label>Mode</label>
+          <select id="src-mode">
+            <option value="read_write">read_write (in-place)</option>
+            <option value="read_only">read_only</option>
+          </select>
+        </div>
+        <div>
+          <label>Kind</label>
+          <select id="src-kind">
+            <option value="local_dir">local_dir</option>
+            <option value="synced_cloud">synced_cloud</option>
+            <option value="network_share">network_share</option>
+            <option value="removable_drive">removable_drive</option>
+          </select>
+        </div>
+      </div>
+      <div class="row" style="margin-top:8px;">
+        <label style="display:flex; align-items:center; gap:5px; text-transform:none; margin:0;">
+          <input type="checkbox" id="src-create" style="width:auto;" /> Create folder if missing
+        </label>
+        <button class="primary" onclick="connectSource()">Connect Source</button>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:0;">
+      <h3>Search &amp; Audit All Sources</h3>
       <div class="row" style="margin-bottom:8px;">
         <input type="text" id="search-query" placeholder="Search domain, IP, tag, note, hash..." />
       </div>
@@ -271,6 +405,11 @@ def render_case_dashboard_html() -> str:
           <option value="closed">closed</option>
           <option value="archived">archived</option>
         </select>
+        <select id="filter-source">
+          <option value="">All Sources</option>
+        </select>
+      </div>
+      <div class="row" style="margin-bottom:8px;">
         <input type="text" id="filter-tag" placeholder="Tag filter" />
       </div>
       <div class="row">
@@ -285,13 +424,15 @@ def render_case_dashboard_html() -> str:
     <div class="card" style="margin-bottom:0;">
       <h3>Case Directory (<span id="dir-count">0</span>)</h3>
       <div class="case-list" id="case-list">
-        <div class="muted">Loading cases...</div>
+        <div class="muted">No cases loaded.</div>
       </div>
     </div>
 
     <div class="card" style="margin-bottom:0;">
-      <h3>+ New Investigation Case</h3>
-      <div class="grid-2">
+      <h3>+ New Case (In-Place)</h3>
+      <label>Target Data Source (where case is stored)</label>
+      <select id="new-source"></select>
+      <div class="grid-2" style="margin-top:6px;">
         <div><label>Case ID</label><input type="text" id="new-cid" placeholder="CASE-2026-001" /></div>
         <div><label>Lead Analyst</label><input type="text" id="new-lead" placeholder="analyst" /></div>
       </div>
@@ -302,7 +443,7 @@ def render_case_dashboard_html() -> str:
       <label style="margin-top:6px;">Summary</label>
       <textarea id="new-summary" placeholder="Scope, hypothesis, and boundaries"></textarea>
       <div style="margin-top:8px;">
-        <button class="primary" onclick="createNewCase()">Create Case</button>
+        <button class="primary" onclick="createNewCase()">Create In-Place Case</button>
       </div>
     </div>
   </aside>
@@ -312,7 +453,7 @@ def render_case_dashboard_html() -> str:
 
     <div id="no-case-view" class="card">
       <h3>No Case Selected</h3>
-      <p class="muted">Select an existing case on the left or create a new OSINT case to begin recording subjects, investigative tasks, evidence, notes, cloud links, and custody events.</p>
+      <p class="muted">Connect one or more external folders/drives on the left (zero files are imported into the git repository) and select or create an investigation case to edit it directly where it lives.</p>
     </div>
 
     <div id="case-workspace" style="display:none;">
@@ -455,14 +596,14 @@ def render_case_dashboard_html() -> str:
       <section id="tab-evidence" class="tab-panel">
         <div class="grid-2">
           <div class="card">
-            <h3>Attach Evidence Artifact</h3>
-            <label>Evidence File / Envelope Path</label>
-            <input type="text" id="ev-path" placeholder="captures/sample_whois.json" />
+            <h3>Link In-Place Evidence (No Copy)</h3>
+            <label>Evidence File Path on Disk (referenced in place, never imported into repo)</label>
+            <input type="text" id="ev-path" placeholder="E:\\Captures\\sample_whois.json" />
             <div class="grid-2" style="margin-top:6px;">
               <div><label>Kind</label><input type="text" id="ev-kind" value="capture" /></div>
               <div><label>Label</label><input type="text" id="ev-label" placeholder="WHOIS snapshot" /></div>
             </div>
-            <div style="margin-top:8px;"><button class="primary" onclick="addEvidence()">Attach Evidence</button></div>
+            <div style="margin-top:8px;"><button class="primary" onclick="addEvidence()">Link Evidence Reference</button></div>
           </div>
 
           <div class="card">
@@ -506,12 +647,12 @@ def render_case_dashboard_html() -> str:
       <section id="tab-export" class="tab-panel">
         <div class="grid-2">
           <div class="card">
-            <h3>Export Case Dossier &amp; Sync ICM Records</h3>
-            <label>Custom Output Directory (optional, blank uses case exports/)</label>
+            <h3>Export In-Source Dossier &amp; Records</h3>
+            <label>Custom External Output Directory (optional, blank uses source case exports/)</label>
             <input type="text" id="exp-outdir" placeholder="" />
             <div class="row" style="margin-top:8px;">
               <label style="display:flex; align-items:center; gap:6px; text-transform:none; margin:0;">
-                <input type="checkbox" id="exp-sync-records" checked style="width:auto;" /> Sync ICM <code>records/</code> &amp; <code>records/_index.md</code>
+                <input type="checkbox" id="exp-sync-records" checked style="width:auto;" /> Sync in-source <code>_records/</code> &amp; <code>_index.md</code>
               </label>
               <button class="ok" onclick="exportDossier()">Export Markdown + HTML Dossier</button>
             </div>
@@ -520,9 +661,9 @@ def render_case_dashboard_html() -> str:
           </div>
 
           <div class="card">
-            <h3>Quick Local Capture Triage</h3>
+            <h3>Quick Local Capture Triage (Read-Only Inspection)</h3>
             <label>Local File or Directory Path</label>
-            <input type="text" id="triage-path" placeholder="fixtures/sample_eml.eml or tests/fixtures" />
+            <input type="text" id="triage-path" placeholder="E:\\Captures\\sample_eml.eml" />
             <div style="margin-top:8px;">
               <button class="primary" onclick="runTriage()">Run Passive Triage</button>
             </div>
@@ -535,7 +676,7 @@ def render_case_dashboard_html() -> str:
 </div>
 
 <script>
-let STATE = { overview: null, cases: [], selectedId: null, currentCase: null };
+let STATE = { overview: null, sources: [], cases: [], selectedId: null, selectedSourceId: null, currentCase: null };
 
 function esc(val) {
   const s = val === null || val === undefined ? "" : String(val);
@@ -566,12 +707,51 @@ function switchTab(tabId) {
 function renderTopBadges(ov) {
   const t = ov.totals || {};
   document.getElementById("top-badges").innerHTML = [
+    '<span class="pill accent">Sources: ' + esc(t.sources || 0) + '</span>',
     '<span class="pill accent">Cases: ' + esc(t.cases || 0) + '</span>',
     '<span class="pill">Subjects: ' + esc(t.entities || 0) + '</span>',
     '<span class="pill">Tasks: ' + esc(t.tasks || 0) + '</span>',
-    '<span class="pill">Evidence: ' + esc(t.evidence || 0) + '</span>',
-    '<span class="pill ok">Loopback Only</span>'
+    '<span class="pill ok">In-Place Only (No Repo Import)</span>'
   ].join("");
+}
+
+function renderSources(sources) {
+  STATE.sources = sources || [];
+  document.getElementById("src-count").textContent = String(STATE.sources.length);
+  const listEl = document.getElementById("src-list");
+  if (!STATE.sources.length) {
+    listEl.innerHTML = '<div class="muted">No external data sources connected yet.</div>';
+  } else {
+    listEl.innerHTML = STATE.sources.map(s => {
+      const mCls = s.mode === "read_write" ? "ok" : "warn";
+      const avCls = s.available ? "ok" : "err";
+      return '<div class="src-item">'
+        + '<div class="row" style="justify-content:space-between;">'
+        + '<strong>' + esc(s.source_id) + '</strong>'
+        + '<span class="row">'
+        + '<span class="pill ' + mCls + '">' + esc(s.mode) + '</span>'
+        + '<span class="pill ' + avCls + '">' + (s.available ? "mounted" : "missing") + '</span>'
+        + '</span></div>'
+        + '<div class="case-item-meta">' + esc(s.label) + ' · ' + esc(s.kind) + ' · cases: ' + esc(s.case_count) + '</div>'
+        + '<div class="row" style="justify-content:space-between; margin-top:4px;">'
+        + '<code>' + esc(s.location) + '</code>'
+        + '<button onclick="disconnectSource(\'' + esc(s.source_id) + '\')">Detach</button>'
+        + '</div></div>';
+    }).join("");
+  }
+
+  const filterSel = document.getElementById("filter-source");
+  const prevFilter = filterSel.value;
+  filterSel.innerHTML = '<option value="">All Sources</option>' + STATE.sources.map(s =>
+    '<option value="' + esc(s.source_id) + '">' + esc(s.source_id) + ' (' + esc(s.mode) + ')</option>'
+  ).join("");
+  filterSel.value = prevFilter;
+
+  const newSel = document.getElementById("new-source");
+  const rwSources = STATE.sources.filter(s => s.mode === "read_write");
+  newSel.innerHTML = rwSources.length
+    ? rwSources.map(s => '<option value="' + esc(s.source_id) + '">' + esc(s.source_id) + ' (' + esc(s.label) + ')</option>').join("")
+    : '<option value="">(Connect a read_write source first)</option>';
 }
 
 function renderCaseList(rows, matchedMap=null) {
@@ -582,11 +762,11 @@ function renderCaseList(rows, matchedMap=null) {
     return;
   }
   el.innerHTML = rows.map(c => {
-    const sel = c.case_id === STATE.selectedId ? " selected" : "";
+    const sel = (c.case_id === STATE.selectedId && (!c.source_id || c.source_id === STATE.selectedSourceId)) ? " selected" : "";
     const stCls = c.status === "active" ? "ok" : (c.status === "paused" ? "warn" : "accent");
-    const matchInfo = matchedMap && matchedMap[c.case_id] ? (" · hits: " + matchedMap[c.case_id].join(", ")) : "";
-    return '<button class="case-item' + sel + '" onclick="selectCase(\'' + esc(c.case_id) + '\')">'
-      + '<div class="case-item-title">' + esc(c.case_id) + ' <span class="pill ' + stCls + '">' + esc(c.status) + '</span></div>'
+    const matchInfo = matchedMap && matchedMap[c.source_id + ":" + c.case_id] ? (" · hits: " + matchedMap[c.source_id + ":" + c.case_id].join(", ")) : "";
+    return '<button class="case-item' + sel + '" onclick="selectCase(\'' + esc(c.case_id) + '\', \'' + esc(c.source_id || "") + '\')">'
+      + '<div class="case-item-title">' + esc(c.case_id) + ' <span class="pill ' + stCls + '">' + esc(c.status) + '</span> <span class="pill">' + esc(c.source_id || "") + '</span></div>'
       + '<div>' + esc(c.title) + '</div>'
       + '<div class="case-item-meta">Entities ' + esc(c.entity_count || 0) + ' · Tasks ' + esc(c.task_count || 0) + ' · Ev ' + esc(c.evidence_count || 0) + esc(matchInfo) + '</div>'
       + '</button>';
@@ -595,15 +775,19 @@ function renderCaseList(rows, matchedMap=null) {
 
 function renderSelectedCase(env) {
   const rec = env.facets.case_record.data;
+  const sid = env.source_id || STATE.selectedSourceId || "";
+  const smode = env.source_mode || "read_write";
+  STATE.selectedSourceId = sid;
   STATE.currentCase = rec;
   document.getElementById("no-case-view").style.display = "none";
   document.getElementById("case-workspace").style.display = "block";
   document.getElementById("ws-title").textContent = rec.case_id + " — " + rec.title;
-  document.getElementById("ws-meta").textContent = "Lead: " + (rec.lead || "unassigned") + " | Tags: " + ((rec.tags || []).join(", ") || "none") + " | Summary: " + (rec.summary || "none");
+  document.getElementById("ws-meta").textContent = "Source: " + (sid || "direct") + " (" + smode + ") | Lead: " + (rec.lead || "unassigned") + " | Tags: " + ((rec.tags || []).join(", ") || "none") + " | Summary: " + (rec.summary || "none");
   document.getElementById("ws-badges").innerHTML = [
+    '<span class="pill accent">Source: ' + esc(sid || "direct") + '</span>',
+    '<span class="pill ' + (smode === "read_write" ? "ok" : "warn") + '">' + esc(smode) + '</span>',
     '<span class="pill ok">' + esc(rec.status) + '</span>',
-    '<span class="pill">Events: ' + esc((rec.events || []).length) + '</span>',
-    '<span class="pill">Chain Valid: True</span>'
+    '<span class="pill">Events: ' + esc((rec.events || []).length) + '</span>'
   ].join("");
   document.getElementById("custody-summary").innerHTML =
     '<div><strong>Head SHA-256:</strong> <code>' + esc(rec.head_sha256) + '</code></div>'
@@ -649,19 +833,61 @@ async function refreshOverview(keepSelection=true) {
   STATE.overview = ov;
   STATE.cases = ov.cases || [];
   renderTopBadges(ov);
+  renderSources(ov.sources || []);
   renderCaseList(STATE.cases);
   if (keepSelection && STATE.selectedId) {
-    await selectCase(STATE.selectedId);
+    await selectCase(STATE.selectedId, STATE.selectedSourceId || "");
   } else if (!STATE.selectedId && STATE.cases.length) {
-    await selectCase(STATE.cases[0].case_id);
+    await selectCase(STATE.cases[0].case_id, STATE.cases[0].source_id || "");
   }
 }
 
-async function selectCase(cid) {
+async function connectSource() {
+  try {
+    const env = await apiJson("/api/sources", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        root_path: document.getElementById("src-path").value.trim(),
+        source_id: document.getElementById("src-id").value.trim() || null,
+        label: document.getElementById("src-label").value.trim(),
+        mode: document.getElementById("src-mode").value,
+        kind: document.getElementById("src-kind").value,
+        create_if_missing: document.getElementById("src-create").checked
+      })
+    });
+    const d = env.facets.data_source_connection.data;
+    document.getElementById("src-path").value = "";
+    flash("Connected data source " + d.source_id + " in place (" + d.mode + ")");
+    await refreshOverview(false);
+  } catch (err) { flash(err.message, false); }
+}
+
+async function disconnectSource(sourceId) {
+  try {
+    await apiJson("/api/sources/disconnect", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ source_id: sourceId })
+    });
+    if (STATE.selectedSourceId === sourceId) {
+      STATE.selectedId = null;
+      STATE.selectedSourceId = null;
+      document.getElementById("case-workspace").style.display = "none";
+      document.getElementById("no-case-view").style.display = "block";
+    }
+    flash("Detached source " + sourceId + " (on-disk files untouched)");
+    await refreshOverview(false);
+  } catch (err) { flash(err.message, false); }
+}
+
+async function selectCase(cid, sid="") {
   try {
     STATE.selectedId = cid;
+    STATE.selectedSourceId = sid || null;
     renderCaseList(STATE.cases);
-    const env = await apiJson("/api/cases/" + encodeURIComponent(cid));
+    const qs = sid ? ("?source=" + encodeURIComponent(sid)) : "";
+    const env = await apiJson("/api/cases/" + encodeURIComponent(cid) + qs);
     renderSelectedCase(env);
   } catch (err) {
     flash(err.message, false);
@@ -670,6 +896,7 @@ async function selectCase(cid) {
 
 async function createNewCase() {
   try {
+    const source_id = document.getElementById("new-source").value;
     const cid = document.getElementById("new-cid").value.trim();
     const title = document.getElementById("new-title").value.trim();
     const lead = document.getElementById("new-lead").value.trim();
@@ -678,10 +905,11 @@ async function createNewCase() {
     const env = await apiJson("/api/cases", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ case_id: cid, title, lead, tags, summary })
+      body: JSON.stringify({ source_id: source_id || null, case_id: cid, title, lead, tags, summary })
     });
     STATE.selectedId = env.facets.case_record.data.case_id;
-    flash("Created case " + STATE.selectedId);
+    STATE.selectedSourceId = env.source_id || source_id || null;
+    flash("Created case " + STATE.selectedId + " inside " + (STATE.selectedSourceId || "source"));
     document.getElementById("new-cid").value = "";
     document.getElementById("new-title").value = "";
     await refreshOverview(true);
@@ -692,10 +920,12 @@ async function runSearch() {
   try {
     const q = document.getElementById("search-query").value.trim();
     const status = document.getElementById("filter-status").value;
+    const source_id = document.getElementById("filter-source").value;
     const tag = document.getElementById("filter-tag").value.trim();
     if (!q) {
       const qs = new URLSearchParams();
       if (status) qs.set("status", status);
+      if (source_id) qs.set("source", source_id);
       if (tag) qs.set("tag", tag);
       const env = await apiJson("/api/cases" + (qs.toString() ? "?" + qs.toString() : ""));
       STATE.cases = env.cases || [];
@@ -706,11 +936,11 @@ async function runSearch() {
     const env = await apiJson("/api/cases/search", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ query: q, status: status || null, tag: tag || null })
+      body: JSON.stringify({ query: q, status: status || null, source_id: source_id || null, tag: tag || null })
     });
     const matches = env.facets.case_search.data.matches || [];
     const hitMap = {};
-    matches.forEach(m => { hitMap[m.case_id] = m.matched_sections || []; });
+    matches.forEach(m => { hitMap[(m.source_id || "") + ":" + m.case_id] = m.matched_sections || []; });
     renderCaseList(matches, hitMap);
     flash("Search found " + matches.length + " matching case(s)");
   } catch (err) { flash(err.message, false); }
@@ -719,23 +949,29 @@ async function runSearch() {
 async function resetSearch() {
   document.getElementById("search-query").value = "";
   document.getElementById("filter-status").value = "";
+  document.getElementById("filter-source").value = "";
   document.getElementById("filter-tag").value = "";
   await refreshOverview(true);
 }
 
 async function auditFleet(rebuild) {
   try {
+    const source_id = document.getElementById("filter-source").value;
     const env = await apiJson("/api/cases/audit", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ rebuild_index: Boolean(rebuild) })
+      body: JSON.stringify({ rebuild_index: Boolean(rebuild), source_id: source_id || null })
     });
     const d = env.facets.case_audit.data;
     document.getElementById("audit-badge").textContent =
-      "Audited " + d.total_cases + " case(s): " + d.valid_count + " valid, " + d.invalid_count + " invalid" + (d.index_rebuilt ? " (index rebuilt)" : "");
+      "Audited " + d.total_cases + " case(s) across " + d.source_count + " source(s): " + d.valid_count + " valid, " + d.invalid_count + " invalid";
     flash("Custody audit complete (" + d.valid_count + "/" + d.total_cases + " valid)", d.invalid_count === 0);
     if (rebuild) await refreshOverview(true);
   } catch (err) { flash(err.message, false); }
+}
+
+function caseActionBody(extra={}) {
+  return JSON.stringify(Object.assign({ source_id: STATE.selectedSourceId || null }, extra));
 }
 
 async function transitionStatus() {
@@ -746,7 +982,7 @@ async function transitionStatus() {
     const env = await apiJson("/api/cases/" + encodeURIComponent(STATE.selectedId) + "/status", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status, reason })
+      body: caseActionBody({ status, reason })
     });
     renderSelectedCase(env);
     await refreshOverview(false);
@@ -760,7 +996,7 @@ async function addEntity() {
     const env = await apiJson("/api/cases/" + encodeURIComponent(STATE.selectedId) + "/entities", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
+      body: caseActionBody({
         entity_type: document.getElementById("ent-type").value,
         value: document.getElementById("ent-value").value.trim(),
         role: document.getElementById("ent-role").value.trim() || "subject",
@@ -781,7 +1017,7 @@ async function addTask() {
     const env = await apiJson("/api/cases/" + encodeURIComponent(STATE.selectedId) + "/tasks", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
+      body: caseActionBody({
         title: document.getElementById("task-title").value.trim(),
         assignee: document.getElementById("task-assignee").value.trim() || "analyst",
         priority: document.getElementById("task-priority").value
@@ -801,7 +1037,7 @@ async function setTaskStatus(taskId, status) {
     const env = await apiJson("/api/cases/" + encodeURIComponent(STATE.selectedId) + "/task-update", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ task_id: taskId, status, outcome })
+      body: caseActionBody({ task_id: taskId, status, outcome })
     });
     renderSelectedCase(env);
     await refreshOverview(false);
@@ -815,7 +1051,7 @@ async function addNote() {
     const env = await apiJson("/api/cases/" + encodeURIComponent(STATE.selectedId) + "/notes", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
+      body: caseActionBody({
         note: document.getElementById("note-text").value,
         author: document.getElementById("note-author").value.trim() || "analyst",
         hypothesis_id: document.getElementById("note-hyp").value.trim() || null
@@ -834,7 +1070,7 @@ async function addEvidence() {
     const env = await apiJson("/api/cases/" + encodeURIComponent(STATE.selectedId) + "/evidence", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
+      body: caseActionBody({
         evidence_path: document.getElementById("ev-path").value.trim(),
         kind: document.getElementById("ev-kind").value.trim() || "capture",
         label: document.getElementById("ev-label").value.trim()
@@ -842,7 +1078,7 @@ async function addEvidence() {
     });
     renderSelectedCase(env);
     await refreshOverview(false);
-    flash("Evidence registered in custody chain");
+    flash("In-place evidence reference registered");
   } catch (err) { flash(err.message, false); }
 }
 
@@ -852,7 +1088,7 @@ async function addCloudLink() {
     const env = await apiJson("/api/cases/" + encodeURIComponent(STATE.selectedId) + "/cloud-link", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
+      body: caseActionBody({
         uri: document.getElementById("cl-uri").value.trim(),
         role: document.getElementById("cl-role").value.trim() || "evidence_vault",
         label: document.getElementById("cl-label").value.trim(),
@@ -873,7 +1109,7 @@ async function buildEnrichPlan() {
     const env = await apiJson("/api/cases/" + encodeURIComponent(STATE.selectedId) + "/enrich", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ indicators: extra })
+      body: caseActionBody({ indicators: extra })
     });
     document.getElementById("enrich-out").textContent = JSON.stringify(env.facets.enrichment_plan.data, null, 2);
     flash("Generated VT enrichment plan (" + env.facets.enrichment_plan.data.estimated_quota_queries + " lookup(s))");
@@ -888,12 +1124,12 @@ async function exportDossier() {
     const env = await apiJson("/api/cases/" + encodeURIComponent(STATE.selectedId) + "/export", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ out_dir: outDir || null, sync_records: syncRecords })
+      body: caseActionBody({ out_dir: outDir || null, sync_records: syncRecords })
     });
     const d = env.facets.case_dossier.data;
-    document.getElementById("exp-files").textContent = "Written: " + ((d.written_files || []).join(", ") || "in-memory preview only");
+    document.getElementById("exp-files").textContent = "Written in place: " + ((d.written_files || []).join(", ") || "in-memory preview only");
     document.getElementById("exp-preview").textContent = d.dossier_markdown || "";
-    flash("Dossier exported cleanly");
+    flash("Dossier exported inside source directory");
   } catch (err) { flash(err.message, false); }
 }
 
@@ -918,25 +1154,93 @@ refreshOverview(true).catch(err => flash(err.message, false));
 
 
 class CaseDashboardHandler(BaseHTTPRequestHandler):
-    """HTTP handler exposing the local OSINT Case Manager UI and pure-stdlib custody APIs."""
+    """HTTP handler exposing the multi-source in-place OSINT Case Manager UI & APIs."""
 
-    server_version = "OsintCaseDashboard/1.0"
+    server_version = "OsintCaseDashboard/2.0"
 
     def __init__(
         self,
         *args: Any,
         harness_root: Path,
-        cases_dir: Path,
-        records_dir: Path,
+        ephemeral_sources: list[dict[str, Any]],
+        records_dir: Path | None,
+        sources_registry: Path | None,
+        use_registry: bool,
+        allow_in_repo: bool,
         **kwargs: Any,
     ) -> None:
         self.harness_root = harness_root
-        self.cases_dir = cases_dir
+        self.ephemeral_sources = ephemeral_sources
         self.records_dir = records_dir
+        self.sources_registry = sources_registry
+        self.use_registry = use_registry
+        self.allow_in_repo = allow_in_repo
         super().__init__(*args, **kwargs)
 
     def log_message(self, format: str, *args: Any) -> None:
         return
+
+    def _current_sources(self) -> list[dict[str, Any]]:
+        return _collect_runtime_sources(
+            ephemeral_sources=self.ephemeral_sources,
+            sources_registry=self.sources_registry,
+            use_registry=self.use_registry,
+            allow_in_repo=self.allow_in_repo,
+        )
+
+    def _filter_sources(self, source_id: str | None) -> list[dict[str, Any]]:
+        sources = self._current_sources()
+        if not source_id:
+            return sources
+        filtered = [s for s in sources if str(s["source_id"]) == source_id]
+        if not filtered:
+            raise TargetFailure("selection", f"Unknown data source {source_id!r}", operation="select_data_source")
+        return filtered
+
+    def _resolve_target_source_for_new_case(self, source_id: str | None) -> dict[str, Any]:
+        sources = self._current_sources()
+        if source_id:
+            match = next((s for s in sources if str(s["source_id"]) == source_id), None)
+            if match is None:
+                raise TargetFailure("selection", f"Unknown data source {source_id!r}", operation="create_case")
+            if match.get("mode") == "read_only":
+                raise TargetFailure("access", f"Data source {source_id!r} is read_only; cannot create case inside it", operation="create_case")
+            return match
+        rw = [s for s in sources if s.get("mode") != "read_only"]
+        if not rw:
+            raise TargetFailure(
+                "selection",
+                "No read_write external data source connected. Connect one in the Sources panel or with source-add.",
+                operation="create_case",
+            )
+        return rw[0]
+
+    def _resolve_case_source(self, case_id: str, source_id: str | None = None, *, require_writable: bool = False) -> dict[str, Any]:
+        cid = validate_case_id(case_id)
+        sources = self._filter_sources(source_id)
+        matches = [
+            src
+            for src in sources
+            if (Path(str(src["root_path"])).resolve() / cid / "case.json").is_file()
+        ]
+        if not matches:
+            raise TargetFailure("selection", f"Case {cid!r} not found in connected data source(s)", operation="resolve_case_source")
+        if len(matches) > 1:
+            ids = ", ".join(str(m["source_id"]) for m in matches)
+            raise TargetFailure("conflict", f"Case {cid!r} exists in multiple sources ({ids}); specify source_id", operation="resolve_case_source")
+        chosen = matches[0]
+        if require_writable and chosen.get("mode") == "read_only":
+            raise TargetFailure("access", f"Data source {chosen['source_id']!r} is read_only; edits are blocked", operation="resolve_case_source")
+        return chosen
+
+    def _with_source_meta(self, env: dict[str, Any], src: dict[str, Any]) -> dict[str, Any]:
+        return {
+            **env,
+            "source_id": src["source_id"],
+            "source_label": src.get("label") or src["source_id"],
+            "source_mode": src.get("mode") or "read_write",
+            "storage_policy": "in_place_no_import",
+        }
 
     def _send_json(self, payload: dict[str, Any], *, status: int = HTTPStatus.OK) -> None:
         raw = (json.dumps(payload, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
@@ -973,12 +1277,20 @@ class CaseDashboardHandler(BaseHTTPRequestHandler):
             raise TargetFailure("malformed", "JSON request body must be an object", operation="case_dashboard_post")
         return obj
 
-    def _resolve_local_target(self, target: str) -> Path:
+    def _resolve_local_target(self, target: str, *, case_source_root: Path | None = None) -> Path:
         raw = str(target or "").strip()
         if not raw:
             raise TargetFailure("selection", "Provide a local capture file or directory path", operation="api_triage")
         p = Path(raw)
         if not p.is_absolute() and not p.exists():
+            if case_source_root is not None:
+                in_src = (case_source_root / p).resolve()
+                if in_src.exists():
+                    return in_src
+            for src in self._current_sources():
+                in_any = (Path(str(src["root_path"])).resolve() / p).resolve()
+                if in_any.exists():
+                    return in_any
             candidate = (self.harness_root / p).resolve()
             if candidate.exists():
                 return candidate
@@ -987,24 +1299,35 @@ class CaseDashboardHandler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:  # noqa: N802
         parsed = urlparse(self.path)
         path = parsed.path
+        qs = parse_qs(parsed.query)
         try:
             if path in {"/", "/index.html"}:
                 self._send_html(render_case_dashboard_html())
                 return
             if path == "/api/overview":
-                self._send_json(_build_overview_payload(self.harness_root, self.cases_dir, self.records_dir))
+                self._send_json(_build_overview_payload(self.harness_root, self._current_sources(), self.records_dir))
+                return
+            if path == "/api/sources":
+                self._send_json({
+                    "schema": "osint_core.sources/1",
+                    "storage_policy": "in_place_no_import",
+                    "sources": _public_source_rows(self._current_sources()),
+                })
                 return
             if path == "/api/cases":
-                qs = parse_qs(parsed.query)
                 status = qs.get("status", [None])[0]
                 tag = qs.get("tag", [None])[0]
-                self._send_json(list_cases(self.cases_dir, status=status or None, tag=tag or None, budgets=Budgets()))
+                source_id = qs.get("source", [None])[0]
+                self._send_json(list_cases_across_sources(self._filter_sources(source_id), status=status or None, tag=tag or None, budgets=Budgets()))
                 return
             if path.startswith("/api/cases/"):
                 rest = path[len("/api/cases/") :]
                 if rest and "/" not in rest:
                     cid = unquote(rest)
-                    self._send_json(get_case(self.cases_dir, cid, budgets=Budgets()))
+                    source_id = qs.get("source", [None])[0]
+                    src = self._resolve_case_source(cid, source_id=source_id, require_writable=False)
+                    env = get_case(src["root_path"], cid, budgets=Budgets())
+                    self._send_json(self._with_source_meta(env, src))
                     return
             self._send_json({"status": "error", "reason": f"Unknown route {path!r}"}, status=HTTPStatus.NOT_FOUND)
         except TargetFailure as exc:
@@ -1014,23 +1337,87 @@ class CaseDashboardHandler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         try:
             body = self._read_json_body()
-            if path == "/api/cases":
-                self._send_json(
-                    create_case(
-                        self.cases_dir,
-                        case_id=str(body.get("case_id") or ""),
-                        title=str(body.get("title") or ""),
-                        lead=str(body.get("lead") or ""),
-                        tags=_parse_tags(body.get("tags")),
-                        summary=str(body.get("summary") or ""),
-                        budgets=Budgets(),
+            if path == "/api/sources":
+                raw_root = str(body.get("root_path") or "").strip()
+                if not raw_root:
+                    raise TargetFailure("selection", "Provide root_path for external data source", operation="api_sources")
+                sid_opt = body.get("source_id") or None
+                mode = str(body.get("mode") or "read_write").strip().lower()
+                kind = str(body.get("kind") or "local_dir").strip().lower()
+                label = str(body.get("label") or "")
+                create_dir = bool(body.get("create_if_missing", False))
+                if self.use_registry or self.sources_registry is not None:
+                    self._send_json(
+                        connect_data_source(
+                            raw_root,
+                            source_id=sid_opt,
+                            label=label,
+                            mode=mode,
+                            kind=kind,
+                            registry_path=self.sources_registry,
+                            allow_in_repo=self.allow_in_repo,
+                            create_if_missing=create_dir,
+                            budgets=Budgets(),
+                        )
                     )
-                )
+                    return
+                # Session-only mount mode (used when create_case_dashboard_server mounts isolated dirs without a registry)
+                target = ensure_external_storage_path(raw_root, allow_in_repo=self.allow_in_repo, operation="api_sources")
+                if create_dir:
+                    target.mkdir(parents=True, exist_ok=True)
+                elif not target.is_dir():
+                    raise TargetFailure("selection", f"External data source directory does not exist: {target.name}", operation="api_sources", path=target)
+                if mode not in VALID_SOURCE_MODES:
+                    raise TargetFailure("selection", f"Invalid mode {mode!r}", operation="api_sources")
+                if kind not in VALID_SOURCE_KINDS:
+                    raise TargetFailure("selection", f"Invalid kind {kind!r}", operation="api_sources")
+                mount = _normalize_mount_spec((str(sid_opt or ""), target), allow_in_repo=self.allow_in_repo)
+                mount.update({"label": label or mount["label"], "mode": mode, "kind": kind})
+                if any(Path(str(s["root_path"])).resolve() == target for s in self.ephemeral_sources):
+                    raise TargetFailure("conflict", "Data source directory already connected", operation="api_sources")
+                self.ephemeral_sources.append(mount)
+                self._send_json({
+                    "schema": "osint_core.envelope/1",
+                    "facets": {"data_source_connection": {"data": {**mount, "copied_into_repo": False, "storage_policy": "in_place_no_import"}}},
+                })
                 return
+
+            if path == "/api/sources/disconnect":
+                sid = str(body.get("source_id") or "").strip().lower()
+                if not sid:
+                    raise TargetFailure("selection", "Provide source_id to detach", operation="api_sources_disconnect")
+                if self.use_registry or self.sources_registry is not None:
+                    try:
+                        self._send_json(disconnect_data_source(sid, registry_path=self.sources_registry, allow_in_repo=self.allow_in_repo, budgets=Budgets()))
+                        return
+                    except TargetFailure:
+                        pass
+                before = len(self.ephemeral_sources)
+                self.ephemeral_sources[:] = [s for s in self.ephemeral_sources if str(s["source_id"]).lower() != sid]
+                if len(self.ephemeral_sources) == before:
+                    raise TargetFailure("selection", f"Data source {sid!r} is not connected", operation="api_sources_disconnect")
+                self._send_json({"schema": "osint_core.data_source_disconnect/1", "source_id": sid, "data_deleted_on_disk": False})
+                return
+
+            if path == "/api/cases":
+                src = self._resolve_target_source_for_new_case(body.get("source_id") or None)
+                env = create_case(
+                    src["root_path"],
+                    case_id=str(body.get("case_id") or ""),
+                    title=str(body.get("title") or ""),
+                    lead=str(body.get("lead") or ""),
+                    tags=_parse_tags(body.get("tags")),
+                    summary=str(body.get("summary") or ""),
+                    allow_in_repo=self.allow_in_repo,
+                    budgets=Budgets(),
+                )
+                self._send_json(self._with_source_meta(env, src))
+                return
+
             if path == "/api/cases/search":
                 self._send_json(
-                    search_cases(
-                        self.cases_dir,
+                    search_cases_across_sources(
+                        self._filter_sources(body.get("source_id") or None),
                         str(body.get("query") or ""),
                         status=body.get("status") or None,
                         tag=body.get("tag") or None,
@@ -1038,15 +1425,18 @@ class CaseDashboardHandler(BaseHTTPRequestHandler):
                     )
                 )
                 return
+
             if path == "/api/cases/audit":
                 self._send_json(
-                    audit_all_cases(
-                        self.cases_dir,
+                    audit_sources(
+                        self._filter_sources(body.get("source_id") or None),
                         rebuild_index=bool(body.get("rebuild_index", False)),
+                        allow_in_repo=self.allow_in_repo,
                         budgets=Budgets(),
                     )
                 )
                 return
+
             if path == "/api/triage":
                 target_path = self._resolve_local_target(str(body.get("target") or ""))
                 self._send_json(triage_target(target_path, budgets=Budgets()))
@@ -1057,86 +1447,85 @@ class CaseDashboardHandler(BaseHTTPRequestHandler):
                 if len(parts) == 2:
                     cid, action = parts
                     b = Budgets()
+                    sid = body.get("source_id") or None
+                    readonly_action = action in {"enrich"}
+                    src = self._resolve_case_source(cid, source_id=sid, require_writable=not readonly_action)
+                    cdir = Path(str(src["root_path"])).resolve()
+
                     if action == "status":
-                        self._send_json(
-                            transition_case_status(
-                                self.cases_dir,
-                                cid,
-                                status=str(body.get("status") or ""),
-                                reason=str(body.get("reason") or ""),
-                                budgets=b,
-                            )
+                        env = transition_case_status(
+                            cdir,
+                            cid,
+                            status=str(body.get("status") or ""),
+                            reason=str(body.get("reason") or ""),
+                            budgets=b,
                         )
+                        self._send_json(self._with_source_meta(env, src))
                         return
                     if action == "notes":
-                        self._send_json(
-                            add_case_note(
-                                self.cases_dir,
-                                cid,
-                                note=str(body.get("note") or ""),
-                                author=str(body.get("author") or "analyst"),
-                                hypothesis_id=body.get("hypothesis_id") or None,
-                                budgets=b,
-                            )
+                        env = add_case_note(
+                            cdir,
+                            cid,
+                            note=str(body.get("note") or ""),
+                            author=str(body.get("author") or "analyst"),
+                            hypothesis_id=body.get("hypothesis_id") or None,
+                            budgets=b,
                         )
+                        self._send_json(self._with_source_meta(env, src))
                         return
                     if action == "evidence":
                         ev_path = body.get("evidence_path")
-                        resolved_ev = str(self._resolve_local_target(str(ev_path))) if ev_path else None
-                        self._send_json(
-                            add_case_evidence(
-                                self.cases_dir,
-                                cid,
-                                evidence_path=resolved_ev,
-                                evidence_id_ref=body.get("evidence_id_ref") or None,
-                                artifact_sha256=body.get("artifact_sha256") or None,
-                                kind=str(body.get("kind") or "capture"),
-                                label=str(body.get("label") or ""),
-                                budgets=b,
-                            )
+                        resolved_ev = str(self._resolve_local_target(str(ev_path), case_source_root=cdir)) if ev_path else None
+                        env = add_case_evidence(
+                            cdir,
+                            cid,
+                            evidence_path=resolved_ev,
+                            evidence_id_ref=body.get("evidence_id_ref") or None,
+                            artifact_sha256=body.get("artifact_sha256") or None,
+                            kind=str(body.get("kind") or "capture"),
+                            label=str(body.get("label") or ""),
+                            budgets=b,
                         )
+                        self._send_json(self._with_source_meta(env, src))
                         return
                     if action == "entities":
-                        self._send_json(
-                            add_case_entity(
-                                self.cases_dir,
-                                cid,
-                                entity_type=str(body.get("entity_type") or ""),
-                                value=str(body.get("value") or ""),
-                                role=str(body.get("role") or "subject"),
-                                confidence=float(body.get("confidence", 1.0)),
-                                notes=str(body.get("notes") or ""),
-                                budgets=b,
-                            )
+                        env = add_case_entity(
+                            cdir,
+                            cid,
+                            entity_type=str(body.get("entity_type") or ""),
+                            value=str(body.get("value") or ""),
+                            role=str(body.get("role") or "subject"),
+                            confidence=float(body.get("confidence", 1.0)),
+                            notes=str(body.get("notes") or ""),
+                            budgets=b,
                         )
+                        self._send_json(self._with_source_meta(env, src))
                         return
                     if action == "tasks":
-                        self._send_json(
-                            add_case_task(
-                                self.cases_dir,
-                                cid,
-                                title=str(body.get("title") or ""),
-                                assignee=str(body.get("assignee") or "analyst"),
-                                priority=str(body.get("priority") or "medium"),
-                                budgets=b,
-                            )
+                        env = add_case_task(
+                            cdir,
+                            cid,
+                            title=str(body.get("title") or ""),
+                            assignee=str(body.get("assignee") or "analyst"),
+                            priority=str(body.get("priority") or "medium"),
+                            budgets=b,
                         )
+                        self._send_json(self._with_source_meta(env, src))
                         return
                     if action == "task-update":
-                        self._send_json(
-                            update_case_task(
-                                self.cases_dir,
-                                cid,
-                                str(body.get("task_id") or ""),
-                                status=str(body.get("status") or ""),
-                                outcome=str(body.get("outcome") or ""),
-                                budgets=b,
-                            )
+                        env = update_case_task(
+                            cdir,
+                            cid,
+                            str(body.get("task_id") or ""),
+                            status=str(body.get("status") or ""),
+                            outcome=str(body.get("outcome") or ""),
+                            budgets=b,
                         )
+                        self._send_json(self._with_source_meta(env, src))
                         return
                     if action == "cloud-link":
                         link_cloud_to_case(
-                            self.cases_dir,
+                            cdir,
                             cid,
                             uri=str(body.get("uri") or ""),
                             provider=body.get("provider") or None,
@@ -1145,24 +1534,25 @@ class CaseDashboardHandler(BaseHTTPRequestHandler):
                             label=str(body.get("label") or ""),
                             budgets=b,
                         )
-                        self._send_json(get_case(self.cases_dir, cid, budgets=b))
+                        self._send_json(self._with_source_meta(get_case(cdir, cid, budgets=b), src))
                         return
                     if action == "export":
                         raw_out = body.get("out_dir")
-                        out_dir = Path(str(raw_out)).resolve() if raw_out else (self.cases_dir / cid / "exports")
+                        out_dir = Path(str(raw_out)).resolve() if raw_out else (cdir / cid / "exports")
                         sync_rec = bool(body.get("sync_records", True))
-                        self._send_json(
-                            export_case_dossier(
-                                self.cases_dir,
-                                cid,
-                                out_dir=out_dir,
-                                records_dir=self.records_dir if sync_rec else None,
-                                budgets=b,
-                            )
+                        target_records = (self.records_dir if self.records_dir is not None else (cdir / "_records")) if sync_rec else None
+                        env = export_case_dossier(
+                            cdir,
+                            cid,
+                            out_dir=out_dir,
+                            records_dir=target_records,
+                            allow_in_repo=self.allow_in_repo,
+                            budgets=b,
                         )
+                        self._send_json(self._with_source_meta(env, src))
                         return
                     if action == "enrich":
-                        case_env = get_case(self.cases_dir, cid, budgets=b)
+                        case_env = get_case(cdir, cid, budgets=b)
                         case_rec = case_env["facets"]["case_record"]["data"]
                         ioc_list: list[str] = [
                             str(ent["value"])
@@ -1172,14 +1562,13 @@ class CaseDashboardHandler(BaseHTTPRequestHandler):
                         raw_extra = body.get("indicators") or []
                         if isinstance(raw_extra, list):
                             ioc_list.extend(str(x).strip() for x in raw_extra if str(x).strip())
-                        self._send_json(
-                            build_enrichment_plan(
-                                ioc_list,
-                                prefer_domain_over_url=bool(body.get("prefer_domain_over_url", True)),
-                                case_id=cid,
-                                budgets=b,
-                            )
+                        env = build_enrichment_plan(
+                            ioc_list,
+                            prefer_domain_over_url=bool(body.get("prefer_domain_over_url", True)),
+                            case_id=cid,
+                            budgets=b,
                         )
+                        self._send_json(self._with_source_meta(env, src))
                         return
 
             self._send_json({"status": "error", "reason": f"Unknown route {path!r}"}, status=HTTPStatus.NOT_FOUND)
@@ -1196,17 +1585,40 @@ def create_case_dashboard_server(
     harness_root: str | Path,
     *,
     cases_dir: str | Path | None = None,
+    cases_dirs: Sequence[str | Path | tuple[str, str | Path]] | None = None,
     records_dir: str | Path | None = None,
+    sources_registry: str | Path | None = None,
+    use_registry: bool | None = None,
+    allow_in_repo: bool = False,
     host: str = "127.0.0.1",
     port: int = 8767,
 ) -> ThreadingHTTPServer:
-    """Create a loopback-confined ThreadingHTTPServer for the OSINT Case Manager UI."""
+    """Create a loopback-confined ThreadingHTTPServer for the multi-source OSINT Case Manager UI."""
     if host not in _LOOPBACK_HOSTS:
         raise TargetFailure("access", f"Case dashboard refuses non-loopback bind host {host!r}; use 127.0.0.1", operation="create_case_dashboard_server")
     root = Path(harness_root).resolve()
-    eff_cases = Path(cases_dir).resolve() if cases_dir is not None else (root / "cases")
-    eff_records = Path(records_dir).resolve() if records_dir is not None else (root / "records")
-    handler_cls = partial(CaseDashboardHandler, harness_root=root, cases_dir=eff_cases, records_dir=eff_records)
+
+    ephemeral_sources: list[dict[str, Any]] = []
+    if cases_dir is not None:
+        ephemeral_sources.append(_normalize_mount_spec(cases_dir, allow_in_repo=allow_in_repo))
+    for spec in cases_dirs or ():
+        ephemeral_sources.append(_normalize_mount_spec(spec, allow_in_repo=allow_in_repo))
+
+    eff_use_registry = (len(ephemeral_sources) == 0 or sources_registry is not None) if use_registry is None else bool(use_registry)
+    eff_registry = Path(sources_registry).resolve() if sources_registry is not None else (default_sources_registry_path() if eff_use_registry else None)
+    if eff_registry is not None:
+        ensure_external_storage_path(eff_registry, allow_in_repo=allow_in_repo, operation="create_case_dashboard_server")
+    eff_records = ensure_external_storage_path(records_dir, allow_in_repo=allow_in_repo, operation="create_case_dashboard_server") if records_dir is not None else None
+
+    handler_cls = partial(
+        CaseDashboardHandler,
+        harness_root=root,
+        ephemeral_sources=ephemeral_sources,
+        records_dir=eff_records,
+        sources_registry=eff_registry,
+        use_registry=eff_use_registry,
+        allow_in_repo=allow_in_repo,
+    )
     return ThreadingHTTPServer((host, port), handler_cls)
 
 
@@ -1214,13 +1626,27 @@ def serve_case_dashboard(
     harness_root: str | Path,
     *,
     cases_dir: str | Path | None = None,
+    cases_dirs: Sequence[str | Path | tuple[str, str | Path]] | None = None,
     records_dir: str | Path | None = None,
+    sources_registry: str | Path | None = None,
+    use_registry: bool | None = None,
+    allow_in_repo: bool = False,
     host: str = "127.0.0.1",
     port: int = 8767,
     open_browser: bool = False,
 ) -> None:
     """Start the local OSINT Case Manager HTTP server until interrupted."""
-    srv = create_case_dashboard_server(harness_root, cases_dir=cases_dir, records_dir=records_dir, host=host, port=port)
+    srv = create_case_dashboard_server(
+        harness_root,
+        cases_dir=cases_dir,
+        cases_dirs=cases_dirs,
+        records_dir=records_dir,
+        sources_registry=sources_registry,
+        use_registry=use_registry,
+        allow_in_repo=allow_in_repo,
+        host=host,
+        port=port,
+    )
     actual_host, actual_port = srv.server_address[:2]
     url = f"http://{actual_host}:{actual_port}/"
     print(f"OSINT Case Manager Dashboard listening on {url} (Ctrl+C to stop)", flush=True)

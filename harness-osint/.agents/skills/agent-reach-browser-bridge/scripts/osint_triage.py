@@ -38,12 +38,17 @@ from osint_core.case_manager import (
     add_case_evidence,
     add_case_note,
     add_case_task,
-    audit_all_cases,
+    audit_sources,
+    connect_data_source,
     create_case,
+    disconnect_data_source,
+    ensure_external_storage_path,
     export_case_dossier,
     get_case,
-    list_cases,
-    search_cases,
+    list_cases_across_sources,
+    list_connected_sources,
+    load_sources_registry,
+    search_cases_across_sources,
     transition_case_status,
     update_case_task,
 )
@@ -251,8 +256,125 @@ def cmd_run_case(
         emit_json(result, None)
 
 
-def _default_cases_dir(cases_dir: Path | None) -> Path:
-    return cases_dir if cases_dir is not None else (_HARNESS_ROOT / "cases")
+def _resolve_cli_source(
+    cases_dir: Path | None,
+    source_id: str | None = None,
+    *,
+    require_writable: bool = False,
+    allow_in_repo: bool = False,
+) -> Path:
+    if cases_dir is not None:
+        return ensure_external_storage_path(cases_dir, allow_in_repo=allow_in_repo, operation="resolve_cli_source")
+    _, sources = load_sources_registry(allow_in_repo=allow_in_repo)
+    if source_id:
+        match = next((s for s in sources if str(s["source_id"]) == source_id), None)
+        if match is None:
+            raise TargetFailure("selection", f"Data source {source_id!r} is not connected", operation="resolve_cli_source")
+    elif len(sources) == 1:
+        match = sources[0]
+    elif len(sources) > 1:
+        ids = ", ".join(str(s["source_id"]) for s in sources)
+        raise TargetFailure("selection", f"Multiple sources connected ({ids}); specify --source or --cases-dir", operation="resolve_cli_source")
+    else:
+        raise TargetFailure(
+            "selection",
+            "No external data source connected and --cases-dir omitted. Connect a folder in place with 'source-add <DIR>' or pass '--cases-dir <EXTERNAL_DIR>' so data is never imported into the repository.",
+            operation="resolve_cli_source",
+        )
+    if require_writable and str(match.get("mode") or "read_write") == "read_only":
+        raise TargetFailure("access", f"Data source {match['source_id']!r} is read_only; edits are blocked", operation="resolve_cli_source")
+    return ensure_external_storage_path(str(match["root_path"]), allow_in_repo=allow_in_repo, operation="resolve_cli_source")
+
+
+def _resolve_cli_sources(
+    cases_dirs: tuple[Path, ...] | Path | None,
+    source_id: str | None = None,
+    *,
+    allow_in_repo: bool = False,
+) -> list[dict[str, object]]:
+    explicit: list[Path] = []
+    if isinstance(cases_dirs, Path):
+        explicit.append(cases_dirs)
+    elif cases_dirs:
+        explicit.extend(cases_dirs)
+    if explicit:
+        out: list[dict[str, object]] = []
+        for idx, p in enumerate(explicit, start=1):
+            r = ensure_external_storage_path(p, allow_in_repo=allow_in_repo, operation="resolve_cli_sources")
+            out.append({"source_id": (r.name or f"source-{idx}").lower(), "label": r.name or str(idx), "root_path": str(r), "mode": "read_write", "kind": "local_dir"})
+        return out
+    _, sources = load_sources_registry(allow_in_repo=allow_in_repo)
+    if source_id:
+        filtered = [s for s in sources if str(s["source_id"]) == source_id]
+        if not filtered:
+            raise TargetFailure("selection", f"Data source {source_id!r} is not connected", operation="resolve_cli_sources")
+        return list(filtered)
+    if not sources:
+        raise TargetFailure(
+            "selection",
+            "No external data sources connected. Connect folders in place with 'source-add <DIR>' or pass '--cases-dir <EXTERNAL_DIR>'.",
+            operation="resolve_cli_sources",
+        )
+    return list(sources)
+
+
+@cli.command("source-add")
+@click.argument("root_path", type=click.Path(file_okay=False, path_type=Path))
+@click.option("--id", "source_id", default=None, help="Short source identifier (defaults to folder slug).")
+@click.option("--label", default="", help="Display label for this data source.")
+@click.option("--mode", type=click.Choice(["read_write", "read_only"]), default="read_write", show_default=True)
+@click.option("--kind", type=click.Choice(["local_dir", "synced_cloud", "network_share", "removable_drive"]), default="local_dir", show_default=True)
+@click.option("--cloud-uri", default=None, help="Optional paired cloud remote URI (e.g. gdrive://folders/...).")
+@click.option("--create", "create_if_missing", is_flag=True, help="Create external folder if it does not yet exist.")
+@click.option("--registry", "registry_path", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@click.option("--allow-in-repo", is_flag=True, help="Allow paths inside a git repo (blocked by default).")
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_source_add(
+    root_path: Path,
+    source_id: str | None,
+    label: str,
+    mode: str,
+    kind: str,
+    cloud_uri: str | None,
+    create_if_missing: bool,
+    registry_path: Path | None,
+    allow_in_repo: bool,
+    output: Path | None,
+) -> None:
+    """Connect an external directory, drive, or synced cloud folder in place (never imports into repo)."""
+    env = connect_data_source(
+        root_path,
+        source_id=source_id,
+        label=label,
+        mode=mode,
+        kind=kind,
+        cloud_uri=cloud_uri,
+        registry_path=registry_path,
+        allow_in_repo=allow_in_repo,
+        create_if_missing=create_if_missing,
+        budgets=Budgets(),
+    )
+    emit_json(env, output)
+
+
+@cli.command("source-list")
+@click.option("--registry", "registry_path", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_source_list(registry_path: Path | None, output: Path | None) -> None:
+    """List connected external OSINT data sources and their mount status."""
+    emit_json(list_connected_sources(registry_path=registry_path, budgets=Budgets()), output)
+
+
+@cli.command("source-remove")
+@click.argument("source_id")
+@click.option("--registry", "registry_path", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_source_remove(source_id: str, registry_path: Path | None, output: Path | None) -> None:
+    """Detach a data source connection from the registry without deleting files on disk."""
+    emit_json(disconnect_data_source(source_id, registry_path=registry_path, budgets=Budgets()), output)
 
 
 @cli.command("case-create")
@@ -261,34 +383,51 @@ def _default_cases_dir(cases_dir: Path | None) -> Path:
 @click.option("--lead", default="")
 @click.option("--tag", "tags", multiple=True)
 @click.option("--summary", default="")
+@click.option("--source", "source_id", default=None, help="Connected external data source ID.")
 @click.option("--cases-dir", type=click.Path(file_okay=False, path_type=Path), default=None)
+@click.option("--allow-in-repo", is_flag=True, help="Allow writing inside a git repo (blocked by default).")
 @click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
 @guarded
-def cmd_case_create(case_id: str, title: str, lead: str, tags: tuple[str, ...], summary: str, cases_dir: Path | None, output: Path | None) -> None:
-    """Create a persistent hash-chained OSINT investigation case."""
-    env = create_case(_default_cases_dir(cases_dir), case_id=case_id, title=title, lead=lead, tags=tags, summary=summary, budgets=Budgets())
+def cmd_case_create(
+    case_id: str,
+    title: str,
+    lead: str,
+    tags: tuple[str, ...],
+    summary: str,
+    source_id: str | None,
+    cases_dir: Path | None,
+    allow_in_repo: bool,
+    output: Path | None,
+) -> None:
+    """Create a persistent hash-chained OSINT investigation case inside an external source."""
+    cdir = _resolve_cli_source(cases_dir, source_id, require_writable=True, allow_in_repo=allow_in_repo)
+    env = create_case(cdir, case_id=case_id, title=title, lead=lead, tags=tags, summary=summary, allow_in_repo=allow_in_repo, budgets=Budgets())
     emit_json(env, output)
 
 
 @cli.command("case-list")
 @click.option("--status", default=None)
 @click.option("--tag", default=None)
-@click.option("--cases-dir", type=click.Path(file_okay=False, path_type=Path), default=None)
+@click.option("--source", "source_id", default=None, help="Filter to one connected data source.")
+@click.option("--cases-dir", "cases_dirs", type=click.Path(file_okay=False, path_type=Path), multiple=True)
 @click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
 @guarded
-def cmd_case_list(status: str | None, tag: str | None, cases_dir: Path | None, output: Path | None) -> None:
-    """List persistent OSINT cases from cases/index.json."""
-    emit_json(list_cases(_default_cases_dir(cases_dir), status=status, tag=tag, budgets=Budgets()), output)
+def cmd_case_list(status: str | None, tag: str | None, source_id: str | None, cases_dirs: tuple[Path, ...], output: Path | None) -> None:
+    """List persistent OSINT cases across connected external data sources."""
+    srcs = _resolve_cli_sources(cases_dirs, source_id)
+    emit_json(list_cases_across_sources(srcs, status=status, tag=tag, budgets=Budgets()), output)
 
 
 @cli.command("case-show")
 @click.argument("case_id")
+@click.option("--source", "source_id", default=None)
 @click.option("--cases-dir", type=click.Path(file_okay=False, path_type=Path), default=None)
 @click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
 @guarded
-def cmd_case_show(case_id: str, cases_dir: Path | None, output: Path | None) -> None:
+def cmd_case_show(case_id: str, source_id: str | None, cases_dir: Path | None, output: Path | None) -> None:
     """Verify custody chain and inspect a persistent OSINT case."""
-    emit_json(get_case(_default_cases_dir(cases_dir), case_id, budgets=Budgets()), output)
+    cdir = _resolve_cli_source(cases_dir, source_id, require_writable=False)
+    emit_json(get_case(cdir, case_id, budgets=Budgets()), output)
 
 
 @cli.command("case-add-evidence")
@@ -298,6 +437,7 @@ def cmd_case_show(case_id: str, cases_dir: Path | None, output: Path | None) -> 
 @click.option("--sha256", "artifact_sha256", default=None)
 @click.option("--kind", default="capture", show_default=True)
 @click.option("--label", default="")
+@click.option("--source", "source_id", default=None)
 @click.option("--cases-dir", type=click.Path(file_okay=False, path_type=Path), default=None)
 @click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
 @guarded
@@ -308,12 +448,14 @@ def cmd_case_add_evidence(
     artifact_sha256: str | None,
     kind: str,
     label: str,
+    source_id: str | None,
     cases_dir: Path | None,
     output: Path | None,
 ) -> None:
-    """Attach an evidence artifact, envelope, or bundle reference to a managed case."""
+    """Attach an in-place evidence reference (never copied) to a managed case."""
+    cdir = _resolve_cli_source(cases_dir, source_id, require_writable=True)
     env = add_case_evidence(
-        _default_cases_dir(cases_dir),
+        cdir,
         case_id,
         evidence_path=evidence_path,
         evidence_id_ref=evidence_ref,
@@ -330,12 +472,14 @@ def cmd_case_add_evidence(
 @click.option("--note", required=True)
 @click.option("--author", default="analyst", show_default=True)
 @click.option("--hypothesis", "hypothesis_id", default=None)
+@click.option("--source", "source_id", default=None)
 @click.option("--cases-dir", type=click.Path(file_okay=False, path_type=Path), default=None)
 @click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
 @guarded
-def cmd_case_note(case_id: str, note: str, author: str, hypothesis_id: str | None, cases_dir: Path | None, output: Path | None) -> None:
-    """Append a secret-redacted analytical note to a managed case."""
-    env = add_case_note(_default_cases_dir(cases_dir), case_id, note=note, author=author, hypothesis_id=hypothesis_id, budgets=Budgets())
+def cmd_case_note(case_id: str, note: str, author: str, hypothesis_id: str | None, source_id: str | None, cases_dir: Path | None, output: Path | None) -> None:
+    """Append a secret-redacted analytical note to a managed case in place."""
+    cdir = _resolve_cli_source(cases_dir, source_id, require_writable=True)
+    env = add_case_note(cdir, case_id, note=note, author=author, hypothesis_id=hypothesis_id, budgets=Budgets())
     emit_json(env, output)
 
 
@@ -343,12 +487,14 @@ def cmd_case_note(case_id: str, note: str, author: str, hypothesis_id: str | Non
 @click.argument("case_id")
 @click.argument("status")
 @click.option("--reason", default="")
+@click.option("--source", "source_id", default=None)
 @click.option("--cases-dir", type=click.Path(file_okay=False, path_type=Path), default=None)
 @click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
 @guarded
-def cmd_case_status(case_id: str, status: str, reason: str, cases_dir: Path | None, output: Path | None) -> None:
-    """Transition a case lifecycle status (open/active/paused/closed/archived)."""
-    env = transition_case_status(_default_cases_dir(cases_dir), case_id, status=status, reason=reason, budgets=Budgets())
+def cmd_case_status(case_id: str, status: str, reason: str, source_id: str | None, cases_dir: Path | None, output: Path | None) -> None:
+    """Transition a case lifecycle status (open/active/paused/closed/archived) in place."""
+    cdir = _resolve_cli_source(cases_dir, source_id, require_writable=True)
+    env = transition_case_status(cdir, case_id, status=status, reason=reason, budgets=Budgets())
     emit_json(env, output)
 
 
@@ -359,6 +505,7 @@ def cmd_case_status(case_id: str, status: str, reason: str, cases_dir: Path | No
 @click.option("--role", default="subject", show_default=True)
 @click.option("--confidence", type=float, default=1.0, show_default=True)
 @click.option("--notes", default="")
+@click.option("--source", "source_id", default=None)
 @click.option("--cases-dir", type=click.Path(file_okay=False, path_type=Path), default=None)
 @click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
 @guarded
@@ -369,12 +516,14 @@ def cmd_case_add_entity(
     role: str,
     confidence: float,
     notes: str,
+    source_id: str | None,
     cases_dir: Path | None,
     output: Path | None,
 ) -> None:
-    """Register or deduplicate a tracked subject/entity inside an investigation case."""
+    """Register or deduplicate a tracked subject/entity inside an external case."""
+    cdir = _resolve_cli_source(cases_dir, source_id, require_writable=True)
     env = add_case_entity(
-        _default_cases_dir(cases_dir),
+        cdir,
         case_id,
         entity_type=entity_type,
         value=value,
@@ -394,6 +543,7 @@ def cmd_case_add_entity(
 @click.option("--task-id", default=None, help="Existing task ID (e.g. T-001) to update.")
 @click.option("--status", default=None, help="New task status (pending/in_progress/done/blocked).")
 @click.option("--outcome", default="", help="Optional outcome or resolution summary when updating.")
+@click.option("--source", "source_id", default=None)
 @click.option("--cases-dir", type=click.Path(file_okay=False, path_type=Path), default=None)
 @click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
 @guarded
@@ -405,11 +555,12 @@ def cmd_case_task(
     task_id: str | None,
     status: str | None,
     outcome: str,
+    source_id: str | None,
     cases_dir: Path | None,
     output: Path | None,
 ) -> None:
-    """Add an investigative task (--title) or update task status (--task-id --status)."""
-    cdir = _default_cases_dir(cases_dir)
+    """Add an investigative task (--title) or update task status (--task-id --status) in place."""
+    cdir = _resolve_cli_source(cases_dir, source_id, require_writable=True)
     if task_id:
         env = update_case_task(cdir, case_id, task_id, status=status or "", outcome=outcome, budgets=Budgets())
     elif title:
@@ -423,23 +574,27 @@ def cmd_case_task(
 @click.argument("query")
 @click.option("--status", default=None)
 @click.option("--tag", default=None)
-@click.option("--cases-dir", type=click.Path(file_okay=False, path_type=Path), default=None)
+@click.option("--source", "source_id", default=None)
+@click.option("--cases-dir", "cases_dirs", type=click.Path(file_okay=False, path_type=Path), multiple=True)
 @click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
 @guarded
-def cmd_case_search(query: str, status: str | None, tag: str | None, cases_dir: Path | None, output: Path | None) -> None:
-    """Search across managed cases' metadata, subjects, tasks, notes, evidence, and cloud links."""
-    env = search_cases(_default_cases_dir(cases_dir), query, status=status, tag=tag, budgets=Budgets())
+def cmd_case_search(query: str, status: str | None, tag: str | None, source_id: str | None, cases_dirs: tuple[Path, ...], output: Path | None) -> None:
+    """Search across all connected external data sources without moving data."""
+    srcs = _resolve_cli_sources(cases_dirs, source_id)
+    env = search_cases_across_sources(srcs, query, status=status, tag=tag, budgets=Budgets())
     emit_json(env, output)
 
 
 @cli.command("case-audit")
-@click.option("--rebuild-index", is_flag=True, help="Rebuild cases/index.json from verified case chains.")
-@click.option("--cases-dir", type=click.Path(file_okay=False, path_type=Path), default=None)
+@click.option("--rebuild-index", is_flag=True, help="Rebuild index.json in writable connected sources.")
+@click.option("--source", "source_id", default=None)
+@click.option("--cases-dir", "cases_dirs", type=click.Path(file_okay=False, path_type=Path), multiple=True)
 @click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
 @guarded
-def cmd_case_audit(rebuild_index: bool, cases_dir: Path | None, output: Path | None) -> None:
-    """Verify hash-chained custody integrity across every managed case."""
-    env = audit_all_cases(_default_cases_dir(cases_dir), rebuild_index=rebuild_index, budgets=Budgets())
+def cmd_case_audit(rebuild_index: bool, source_id: str | None, cases_dirs: tuple[Path, ...], output: Path | None) -> None:
+    """Verify hash-chained custody integrity across every connected data source."""
+    srcs = _resolve_cli_sources(cases_dirs, source_id)
+    env = audit_sources(srcs, rebuild_index=rebuild_index, budgets=Budgets())
     emit_json(env, output)
 
 
@@ -447,8 +602,10 @@ def cmd_case_audit(rebuild_index: bool, cases_dir: Path | None, output: Path | N
 @click.argument("case_id")
 @click.option("--out-dir", type=click.Path(file_okay=False, path_type=Path), default=None)
 @click.option("--records-dir", type=click.Path(file_okay=False, path_type=Path), default=None)
-@click.option("--no-sync-records", is_flag=True, help="Skip syncing case-<slug>.md and records/_index.md.")
+@click.option("--no-sync-records", is_flag=True, help="Skip syncing in-source _records/case-<slug>.md and _index.md.")
+@click.option("--source", "source_id", default=None)
 @click.option("--cases-dir", type=click.Path(file_okay=False, path_type=Path), default=None)
+@click.option("--allow-in-repo", is_flag=True, help="Allow writing inside a git repo (blocked by default).")
 @click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
 @guarded
 def cmd_case_export(
@@ -456,15 +613,16 @@ def cmd_case_export(
     out_dir: Path | None,
     records_dir: Path | None,
     no_sync_records: bool,
+    source_id: str | None,
     cases_dir: Path | None,
+    allow_in_repo: bool,
     output: Path | None,
 ) -> None:
-    """Export a Markdown + HTML investigation dossier and sync ICM records/."""
-    cdir = _default_cases_dir(cases_dir)
-    default_root = _default_cases_dir(None).parent
-    eff_records = None if no_sync_records else (records_dir or (default_root / "records"))
+    """Export Markdown + HTML investigation dossier in place inside the case's data source."""
+    cdir = _resolve_cli_source(cases_dir, source_id, require_writable=True, allow_in_repo=allow_in_repo)
+    eff_records = None if no_sync_records else (records_dir or (cdir / "_records"))
     eff_out = out_dir or (cdir / case_id / "exports")
-    env = export_case_dossier(cdir, case_id, out_dir=eff_out, records_dir=eff_records, budgets=Budgets())
+    env = export_case_dossier(cdir, case_id, out_dir=eff_out, records_dir=eff_records, allow_in_repo=allow_in_repo, budgets=Budgets())
     emit_json(env, output)
 
 
@@ -472,21 +630,32 @@ def cmd_case_export(
 @click.option("--host", default="127.0.0.1", show_default=True)
 @click.option("--port", type=int, default=8767, show_default=True)
 @click.option("--open-browser", is_flag=True)
-@click.option("--cases-dir", type=click.Path(file_okay=False, path_type=Path), default=None)
+@click.option("--cases-dir", "cases_dirs", type=click.Path(file_okay=False, path_type=Path), multiple=True, help="Mount one or more external case directories simultaneously.")
 @click.option("--records-dir", type=click.Path(file_okay=False, path_type=Path), default=None)
+@click.option("--registry", "registry_path", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@click.option("--allow-in-repo", is_flag=True, help="Allow repo paths (blocked by default).")
 @guarded
 def cmd_case_dashboard(
     host: str,
     port: int,
     open_browser: bool,
-    cases_dir: Path | None,
+    cases_dirs: tuple[Path, ...],
     records_dir: Path | None,
+    registry_path: Path | None,
+    allow_in_repo: bool,
 ) -> None:
-    """Launch the local loopback OSINT Case Manager browser dashboard."""
-    root = _default_cases_dir(None).parent
-    cdir = _default_cases_dir(cases_dir)
-    rdir = records_dir or (root / "records")
-    serve_case_dashboard(root, cases_dir=cdir, records_dir=rdir, host=host, port=port, open_browser=open_browser)
+    """Launch the loopback Multi-Source OSINT Case Manager browser dashboard."""
+    serve_case_dashboard(
+        _HARNESS_ROOT,
+        cases_dirs=cases_dirs or None,
+        records_dir=records_dir,
+        sources_registry=registry_path,
+        use_registry=True,
+        allow_in_repo=allow_in_repo,
+        host=host,
+        port=port,
+        open_browser=open_browser,
+    )
 
 
 @cli.command("cloud-link")
@@ -496,6 +665,7 @@ def cmd_case_dashboard(
 @click.option("--role", default="evidence_vault", show_default=True)
 @click.option("--writable", is_flag=True, default=False, help="Mark remote target writable for sync plans.")
 @click.option("--label", default="")
+@click.option("--source", "source_id", default=None)
 @click.option("--cases-dir", type=click.Path(file_okay=False, path_type=Path), default=None)
 @click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
 @guarded
@@ -506,12 +676,14 @@ def cmd_cloud_link(
     role: str,
     writable: bool,
     label: str,
+    source_id: str | None,
     cases_dir: Path | None,
     output: Path | None,
 ) -> None:
     """Bind a cloud storage URI (Google Drive URL/ID, Dropbox, OneDrive, S3, GCS) onto a managed case."""
+    cdir = _resolve_cli_source(cases_dir, source_id, require_writable=True)
     env = link_cloud_to_case(
-        _default_cases_dir(cases_dir),
+        cdir,
         case_id,
         uri=uri,
         provider=provider,
@@ -539,12 +711,14 @@ def cmd_cloud_ingest(inventory_json: Path, provider: str | None, remote_uri: str
 @cli.command("cloud-sync-plan")
 @click.argument("case_id")
 @click.option("--bundle", "bundle_path", type=click.Path(exists=True, dir_okay=False, path_type=Path), default=None)
+@click.option("--source", "source_id", default=None)
 @click.option("--cases-dir", type=click.Path(file_okay=False, path_type=Path), default=None)
 @click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
 @guarded
-def cmd_cloud_sync_plan(case_id: str, bundle_path: Path | None, cases_dir: Path | None, output: Path | None) -> None:
+def cmd_cloud_sync_plan(case_id: str, bundle_path: Path | None, source_id: str | None, cases_dir: Path | None, output: Path | None) -> None:
     """Build a non-destructive upload/sync manifest linking a case's local artifacts to bound cloud folders."""
-    env = build_cloud_sync_plan(_default_cases_dir(cases_dir), case_id, bundle_path=bundle_path, budgets=Budgets())
+    cdir = _resolve_cli_source(cases_dir, source_id, require_writable=False)
+    env = build_cloud_sync_plan(cdir, case_id, bundle_path=bundle_path, budgets=Budgets())
     emit_json(env, output)
 
 
@@ -596,8 +770,9 @@ def cmd_cloud_pull_gdrive(folder_id_or_url: str, max_items: int, case_id: str | 
 @click.option("--indicator", default=None, help="Optional indicator override when report payload omits it.")
 @click.option("--indicator-type", default=None, help="Optional indicator type override (file, domain, ip, url).")
 @click.option("--case-id", default=None, help="Case ID to associate with (required when --attach is set).")
+@click.option("--source", "source_id", default=None)
 @click.option("--cases-dir", type=click.Path(file_okay=False, path_type=Path), default=None)
-@click.option("--attach", is_flag=True, default=False, help="Save sealed envelope under case evidence/ and log custody.")
+@click.option("--attach", is_flag=True, default=False, help="Save sealed envelope under external case evidence/ and log custody.")
 @click.option("--source-mode", type=click.Choice(["offline_capture", "live", "cached"]), default="offline_capture", show_default=True)
 @click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
 @guarded
@@ -606,6 +781,7 @@ def cmd_vt_ingest(
     indicator: str | None,
     indicator_type: str | None,
     case_id: str | None,
+    source_id: str | None,
     cases_dir: Path | None,
     attach: bool,
     source_mode: str,
@@ -616,8 +792,9 @@ def cmd_vt_ingest(
     if attach:
         if not case_id:
             raise TargetFailure("selection", "--attach requires --case-id", operation="vt_ingest")
+        cdir = _resolve_cli_source(cases_dir, source_id, require_writable=True)
         result = attach_virustotal_to_case(
-            _default_cases_dir(cases_dir),
+            cdir,
             case_id,
             report_json,
             indicator=indicator,
@@ -671,7 +848,8 @@ def cmd_ioc_enrich(
     if target is not None:
         combined["target"] = json.loads(bounded_read_bytes(target, b.max_bytes, operation="ioc_enrich_target").decode("utf-8"))
     if case_id:
-        combined["case"] = get_case(_default_cases_dir(cases_dir), case_id, budgets=b)
+        cdir = _resolve_cli_source(cases_dir, None, require_writable=False)
+        combined["case"] = get_case(cdir, case_id, budgets=b)
     if indicators:
         grouped: dict[str, list[str]] = {"sha256": [], "domains": [], "ips": [], "urls": []}
         key_map = {"file": "sha256", "domain": "domains", "ip": "ips", "url": "urls"}

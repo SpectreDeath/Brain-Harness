@@ -10,7 +10,7 @@ requires_ports: ["json/any"]
 provides_ports: ["pipeline_report/1", "bundle/2", "kg_triples/1", "geojson/1"]
 snap_targets: ["harness-geospatial-gis", "harness-knowledge-graph", "harness-ontology-spider"]
 delegates_to: ["harness-geospatial-gis", "harness-reverse-engineering"]
-invariants: ["Passive & Authorized Only", "3-Valued Epistemics", "Secret & PII Redaction", "Hash-Chained Case Custody"]
+invariants: ["Passive & Authorized Only", "3-Valued Epistemics", "Secret & PII Redaction", "Hash-Chained Case Custody", "In-Place External Storage"]
 ---
 
 ```ascii
@@ -65,18 +65,21 @@ Entrypoint: `python .agents/skills/agent-reach-browser-bridge/scripts/osint_tria
 | `view` | `python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py view` | Page & project collections from a saved OSINT envelope offline without reopening targets. |
 | `case-card` | `python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py case-card` | Verify integrity and render an ICM investigation Markdown card for records/. |
 | `run-case` | `python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py run-case` | Execute end-to-end passive OSINT case pipeline (triage -> resolution -> independence -> ACH -> exports). |
-| `case-create` | `python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py case-create` | Create a persistent hash-chained OSINT investigation case. |
-| `case-list` | `python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py case-list` | List persistent OSINT cases from cases/index.json. |
+| `source-add` | `python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py source-add` | Connect an external directory, drive, or synced cloud folder in place (never imports into repo). |
+| `source-list` | `python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py source-list` | List connected external OSINT data sources and their mount status. |
+| `source-remove` | `python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py source-remove` | Detach a data source connection from the registry without deleting files on disk. |
+| `case-create` | `python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py case-create` | Create a persistent hash-chained OSINT investigation case inside an external source. |
+| `case-list` | `python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py case-list` | List persistent OSINT cases across connected external data sources. |
 | `case-show` | `python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py case-show` | Verify custody chain and inspect a persistent OSINT case. |
-| `case-add-evidence` | `python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py case-add-evidence` | Attach an evidence artifact, envelope, or bundle reference to a managed case. |
-| `case-note` | `python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py case-note` | Append a secret-redacted analytical note to a managed case. |
-| `case-status` | `python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py case-status` | Transition a case lifecycle status (open/active/paused/closed/archived). |
-| `case-add-entity` | `python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py case-add-entity` | Register or deduplicate a tracked subject/entity inside an investigation case. |
-| `case-task` | `python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py case-task` | Add an investigative task (--title) or update task status (--task-id --status). |
-| `case-search` | `python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py case-search` | Search across managed cases' metadata, subjects, tasks, notes, evidence, and cloud links. |
-| `case-audit` | `python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py case-audit` | Verify hash-chained custody integrity across every managed case. |
-| `case-export` | `python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py case-export` | Export a Markdown + HTML investigation dossier and sync ICM records/. |
-| `case-dashboard` | `python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py case-dashboard` | Launch the local loopback OSINT Case Manager browser dashboard. |
+| `case-add-evidence` | `python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py case-add-evidence` | Attach an in-place evidence reference (never copied) to a managed case. |
+| `case-note` | `python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py case-note` | Append a secret-redacted analytical note to a managed case in place. |
+| `case-status` | `python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py case-status` | Transition a case lifecycle status (open/active/paused/closed/archived) in place. |
+| `case-add-entity` | `python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py case-add-entity` | Register or deduplicate a tracked subject/entity inside an external case. |
+| `case-task` | `python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py case-task` | Add an investigative task (--title) or update task status (--task-id --status) in place. |
+| `case-search` | `python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py case-search` | Search across all connected external data sources without moving data. |
+| `case-audit` | `python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py case-audit` | Verify hash-chained custody integrity across every connected data source. |
+| `case-export` | `python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py case-export` | Export Markdown + HTML investigation dossier in place inside the case's data source. |
+| `case-dashboard` | `python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py case-dashboard` | Launch the loopback Multi-Source OSINT Case Manager browser dashboard. |
 | `cloud-link` | `python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py cloud-link` | Bind a cloud storage URI (Google Drive URL/ID, Dropbox, OneDrive, S3, GCS) onto a managed case. |
 | `cloud-ingest` | `python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py cloud-ingest` | Ingest exported cloud folder/bucket JSON listings and check public exposure posture. |
 | `cloud-sync-plan` | `python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py cloud-sync-plan` | Build a non-destructive upload/sync manifest linking a case's local artifacts to bound cloud folders. |
@@ -104,3 +107,4 @@ Entrypoint: `python .agents/skills/agent-reach-browser-bridge/scripts/osint_tria
 - [ ] **3-Valued Epistemics**: Zero VirusTotal detections or partial coverage never claims absence or safety.
 - [ ] **Secret & PII Redaction**: Scrub API tokens, bearer credentials, and sensitive vCard PII before persistence.
 - [ ] **Hash-Chained Case Custody**: Verify SHA-256 event custody chains across managed cases before mutation, search, or dossier export.
+- [ ] **In-Place External Storage**: Connect and edit external data sources where they are stored; refuse importing or writing live case data inside the git repository.

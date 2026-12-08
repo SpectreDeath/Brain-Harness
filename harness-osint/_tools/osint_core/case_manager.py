@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import html
 import json
+import os
 from pathlib import Path
 import re
 from typing import Any, Sequence
@@ -29,10 +30,13 @@ from .io_guard import (
 
 CASE_RECORD_SCHEMA = "osint_core.case_record/1"
 CASE_INDEX_SCHEMA = "osint_core.case_index/1"
+SOURCES_REGISTRY_SCHEMA = "osint_core.sources/1"
 VALID_CASE_STATUSES = ("open", "active", "paused", "closed", "archived")
 VALID_ENTITY_TYPES = ("domain", "ip", "email", "handle", "org", "person", "hash", "url", "other")
 VALID_TASK_STATUSES = ("pending", "in_progress", "done", "blocked")
 VALID_TASK_PRIORITIES = ("low", "medium", "high", "critical")
+VALID_SOURCE_MODES = ("read_write", "read_only")
+VALID_SOURCE_KINDS = ("local_dir", "synced_cloud", "network_share", "removable_drive")
 VALID_CASE_TRANSITIONS: dict[str, frozenset[str]] = {
     "open": frozenset({"active", "paused", "closed", "archived"}),
     "active": frozenset({"paused", "closed", "archived"}),
@@ -41,6 +45,47 @@ VALID_CASE_TRANSITIONS: dict[str, frozenset[str]] = {
     "archived": frozenset({"active"}),
 }
 _CASE_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{1,63}$")
+_SOURCE_ID_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{1,47}$")
+
+
+def is_path_inside_git_repo(path: str | Path) -> Path | None:
+    """Return the enclosing git repository root if ``path`` resides inside a git working tree, else ``None``."""
+    resolved = Path(path).resolve()
+    for candidate in (resolved, *resolved.parents):
+        if (candidate / ".git").exists():
+            return candidate
+    return None
+
+
+def ensure_external_storage_path(
+    path: str | Path,
+    *,
+    allow_in_repo: bool = False,
+    operation: str = "storage_check",
+) -> Path:
+    """Resolve a storage path and block writes inside a git repository unless explicitly permitted."""
+    resolved = Path(path).resolve()
+    if not allow_in_repo:
+        git_root = is_path_inside_git_repo(resolved)
+        if git_root is not None:
+            raise TargetFailure(
+                "access",
+                (
+                    f"Refusing in-repo storage path inside git repository ({git_root.name}). "
+                    "Connect an external directory so OSINT data stays where it is stored and is never imported into the repository."
+                ),
+                operation=operation,
+                path=resolved,
+            )
+    return resolved
+
+
+def default_sources_registry_path() -> Path:
+    """Return the external data-source registry path (``HARNESS_OSINT_SOURCES_FILE`` or ``~/.harness_osint/sources.json``)."""
+    override = os.environ.get("HARNESS_OSINT_SOURCES_FILE", "").strip()
+    if override:
+        return Path(override).resolve()
+    return (Path.home() / ".harness_osint" / "sources.json").resolve()
 
 
 def validate_case_id(case_id: str) -> str:
@@ -181,12 +226,20 @@ def load_verified_case(cases_dir: str | Path, case_id: str, *, budgets: Budgets 
     return record, case_file
 
 
-def save_verified_case(cases_dir: str | Path, record: dict[str, Any], case_file: Path) -> None:
-    """Persist an updated case record and synchronize ``index.json``."""
+def save_verified_case(
+    cases_dir: str | Path,
+    record: dict[str, Any],
+    case_file: Path,
+    *,
+    allow_in_repo: bool = False,
+) -> None:
+    """Persist an updated case record in place and synchronize ``index.json``."""
+    root = ensure_external_storage_path(cases_dir, allow_in_repo=allow_in_repo, operation="save_verified_case")
+    ensure_external_storage_path(case_file, allow_in_repo=allow_in_repo, operation="save_verified_case")
     verify_case_chain(record, case_path=case_file)
     case_file.parent.mkdir(parents=True, exist_ok=True)
     case_file.write_text(json.dumps(record, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    _sync_index(Path(cases_dir).resolve(), record)
+    _sync_index(root, record)
 
 
 def append_case_event_and_save(
@@ -197,10 +250,11 @@ def append_case_event_and_save(
     kind: str,
     summary: str,
     details: dict[str, Any] | None = None,
+    allow_in_repo: bool = False,
 ) -> dict[str, Any]:
     """Append a hash-chained custody event, persist case.json, and update index.json."""
     _append_case_event(record, kind=kind, summary=summary, details=details)
-    save_verified_case(cases_dir, record, case_file)
+    save_verified_case(cases_dir, record, case_file, allow_in_repo=allow_in_repo)
     return record
 
 
@@ -212,10 +266,12 @@ def create_case(
     lead: str = "",
     tags: Sequence[str] | None = None,
     summary: str = "",
+    allow_in_repo: bool = False,
     budgets: Budgets | None = None,
 ) -> dict[str, Any]:
     """Initialize a new persistent OSINT investigation case and return a sealed ``osint_core.envelope/1``."""
     cid = validate_case_id(case_id)
+    ensure_external_storage_path(cases_dir, allow_in_repo=allow_in_repo, operation="create_case")
     clean_title = str(title or "").strip()
     if not clean_title:
         raise TargetFailure("selection", "Case title must be non-empty", operation="create_case")
@@ -243,7 +299,14 @@ def create_case(
         "events": [],
     }
     cdir.mkdir(parents=True, exist_ok=True)
-    append_case_event_and_save(cases_dir, record, case_file, kind="case_created", summary=f"Created case {cid}: {clean_title}")
+    append_case_event_and_save(
+        cases_dir,
+        record,
+        case_file,
+        kind="case_created",
+        summary=f"Created case {cid}: {clean_title}",
+        allow_in_repo=allow_in_repo,
+    )
     return _wrap_case_envelope(record, case_file, tool="osint_case_create", budgets=budgets)
 
 
@@ -289,11 +352,13 @@ def add_case_evidence(
     sha = artifact_sha256
     ev_ref = evidence_id_ref
     rel_path = ""
+    source_in_repo = False
     if evidence_path is not None:
         ep = Path(evidence_path)
         raw = bounded_read_bytes(ep, b.max_bytes, operation="add_case_evidence")
         sha = sha or sha256_hex(raw)
-        rel_path = sanitize_path(str(ep))
+        rel_path = sanitize_path(str(ep), base_dir=Path(cases_dir).resolve())
+        source_in_repo = is_path_inside_git_repo(ep) is not None
         if ev_ref is None and ep.suffix.lower() == ".json":
             try:
                 parsed = json.loads(raw.decode("utf-8"))
@@ -310,6 +375,9 @@ def add_case_evidence(
         "artifact_sha256": sha,
         "kind": kind.strip() or "capture",
         "label": label.strip(),
+        "storage_mode": "in_place_reference",
+        "imported_into_repo": False,
+        "source_in_repo": source_in_repo,
         "added_at_utc": utc_now_iso(),
     }
     existing = {(e.get("evidence_ref"), e.get("artifact_sha256"), e.get("path")) for e in record["evidence"]}
@@ -588,10 +656,18 @@ def search_cases(
     )
 
 
-def audit_all_cases(cases_dir: str | Path, *, rebuild_index: bool = False, budgets: Budgets | None = None) -> dict[str, Any]:
+def audit_all_cases(
+    cases_dir: str | Path,
+    *,
+    rebuild_index: bool = False,
+    allow_in_repo: bool = False,
+    budgets: Budgets | None = None,
+) -> dict[str, Any]:
     """Verify hash-chained custody integrity across every managed case directory and optionally rebuild index.json."""
     b = budgets or Budgets()
     root = Path(cases_dir).resolve()
+    if rebuild_index:
+        ensure_external_storage_path(root, allow_in_repo=allow_in_repo, operation="audit_all_cases_rebuild")
     results: list[dict[str, Any]] = []
     valid_records: list[dict[str, Any]] = []
     if root.is_dir():
@@ -675,12 +751,13 @@ def export_case_dossier(
     *,
     out_dir: str | Path | None = None,
     records_dir: str | Path | None = None,
+    allow_in_repo: bool = False,
     budgets: Budgets | None = None,
 ) -> dict[str, Any]:
-    """Render and optionally write Markdown + HTML case dossiers and sync ICM records/ index."""
+    """Render and optionally write Markdown + HTML case dossiers and sync an ICM records/ directory in place."""
     b = budgets or Budgets()
     record, case_file = load_verified_case(cases_dir, case_id, budgets=b)
-    cid = record["case_id"]
+    cid = str(record["case_id"])
     entities = record.get("entities") or []
     tasks = record.get("tasks") or []
     evidence = record.get("evidence") or []
@@ -754,7 +831,7 @@ def export_case_dossier(
 
     written_files: list[str] = []
     if out_dir is not None:
-        dest = Path(out_dir).resolve()
+        dest = ensure_external_storage_path(out_dir, allow_in_repo=allow_in_repo, operation="export_case_dossier")
         dest.mkdir(parents=True, exist_ok=True)
         md_p = dest / f"{cid}_dossier.md"
         html_p = dest / f"{cid}_dossier.html"
@@ -763,7 +840,8 @@ def export_case_dossier(
         written_files.extend([str(md_p), str(html_p)])
 
     if records_dir is not None:
-        written_files.extend(_sync_records_icm(Path(records_dir).resolve(), record, dossier_md))
+        rec_dest = ensure_external_storage_path(records_dir, allow_in_repo=allow_in_repo, operation="export_case_dossier_records")
+        written_files.extend(_sync_records_icm(rec_dest, record, dossier_md))
 
     data = {
         "schema": "osint_core.case_dossier/1",
@@ -779,6 +857,376 @@ def export_case_dossier(
         facets={"case_dossier": make_facet("case_dossier", data, coverage=CoverageDeclaration.complete("records"), item_count=len(events))},
         signatures=[make_signature("case_custody", cid, {"head_sha256": record["head_sha256"], "dossier_sha256": data["dossier_sha256"]})],
         tool="osint_case_export",
+        source_provenance=make_source_provenance(source_mode="offline_capture"),
+        budgets=b,
+    )
+
+
+def _normalize_source_id(raw_id: str | None, root: Path) -> str:
+    candidate = (raw_id or root.name or "source").strip().lower()
+    slug = re.sub(r"[^a-z0-9._-]+", "-", candidate).strip("-._")
+    if not slug or len(slug) < 2:
+        slug = f"src-{sha256_hex(str(root))[:8]}"
+    slug = slug[:48]
+    if not _SOURCE_ID_RE.fullmatch(slug):
+        raise TargetFailure("selection", f"Invalid source_id {raw_id!r}", operation="validate_source_id")
+    return slug
+
+
+def load_sources_registry(
+    registry_path: str | Path | None = None,
+    *,
+    allow_in_repo: bool = False,
+) -> tuple[Path, list[dict[str, Any]]]:
+    """Read persisted external data-source connections from outside any git repository."""
+    reg_file = ensure_external_storage_path(
+        registry_path if registry_path is not None else default_sources_registry_path(),
+        allow_in_repo=allow_in_repo,
+        operation="load_sources_registry",
+    )
+    if not reg_file.is_file():
+        return reg_file, []
+    try:
+        payload = json.loads(bounded_read_bytes(reg_file, 4 * 1024 * 1024, operation="load_sources_registry").decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise TargetFailure("malformed", f"Invalid sources registry JSON: {exc}", operation="load_sources_registry", path=reg_file, format="json") from exc
+    if not isinstance(payload, dict) or payload.get("schema") != SOURCES_REGISTRY_SCHEMA:
+        raise TargetFailure("malformed", "Sources registry is not osint_core.sources/1", operation="load_sources_registry", path=reg_file, format="json")
+    rows = [dict(r) for r in (payload.get("sources") or []) if isinstance(r, dict) and r.get("source_id") and r.get("root_path")]
+    return reg_file, rows
+
+
+def _save_sources_registry(reg_file: Path, sources: list[dict[str, Any]], *, allow_in_repo: bool = False) -> None:
+    ensure_external_storage_path(reg_file, allow_in_repo=allow_in_repo, operation="save_sources_registry")
+    ordered = sorted(sources, key=lambda r: str(r["source_id"]))
+    payload = {
+        "schema": SOURCES_REGISTRY_SCHEMA,
+        "storage_policy": "in_place_no_import",
+        "source_count": len(ordered),
+        "sources": ordered,
+    }
+    reg_file.parent.mkdir(parents=True, exist_ok=True)
+    reg_file.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def connect_data_source(
+    root_path: str | Path,
+    *,
+    source_id: str | None = None,
+    label: str = "",
+    mode: str = "read_write",
+    kind: str = "local_dir",
+    cloud_uri: str | None = None,
+    registry_path: str | Path | None = None,
+    allow_in_repo: bool = False,
+    create_if_missing: bool = False,
+    budgets: Budgets | None = None,
+) -> dict[str, Any]:
+    """Connect an external directory/drive/synced-cloud folder in place without importing files into the repository."""
+    b = budgets or Budgets()
+    eff_mode = str(mode or "read_write").strip().lower()
+    if eff_mode not in VALID_SOURCE_MODES:
+        raise TargetFailure("selection", f"Invalid mode {mode!r}; expected one of {VALID_SOURCE_MODES}", operation="connect_data_source")
+    eff_kind = str(kind or "local_dir").strip().lower()
+    if eff_kind not in VALID_SOURCE_KINDS:
+        raise TargetFailure("selection", f"Invalid kind {kind!r}; expected one of {VALID_SOURCE_KINDS}", operation="connect_data_source")
+
+    target = ensure_external_storage_path(root_path, allow_in_repo=allow_in_repo, operation="connect_data_source")
+    if create_if_missing:
+        target.mkdir(parents=True, exist_ok=True)
+    elif not target.is_dir():
+        raise TargetFailure(
+            "selection",
+            f"External data source directory does not exist: {target.name} (pass --create to initialize)",
+            operation="connect_data_source",
+            path=target,
+        )
+
+    sid = _normalize_source_id(source_id, target)
+    reg_file, sources = load_sources_registry(registry_path, allow_in_repo=allow_in_repo)
+    for row in sources:
+        existing_root = Path(str(row["root_path"])).resolve()
+        if str(row["source_id"]) == sid and existing_root != target:
+            raise TargetFailure("conflict", f"source_id {sid!r} is already bound to a different directory", operation="connect_data_source")
+        if existing_root == target and str(row["source_id"]) != sid:
+            raise TargetFailure("conflict", f"Directory is already connected under source_id {row['source_id']!r}", operation="connect_data_source")
+
+    clean_label, _ = redact_sensitive_text((label or target.name or sid).strip())
+    entry = {
+        "source_id": sid,
+        "label": clean_label,
+        "root_path": str(target),
+        "mode": eff_mode,
+        "kind": eff_kind,
+        "cloud_uri": str(cloud_uri).strip() if cloud_uri else None,
+        "storage_policy": "in_place_no_import",
+        "connected_at_utc": utc_now_iso(),
+    }
+    remaining = [r for r in sources if str(r["source_id"]) != sid]
+    remaining.append(entry)
+    _save_sources_registry(reg_file, remaining, allow_in_repo=allow_in_repo)
+
+    case_count = len(list_cases(target, budgets=b).get("cases") or []) if target.is_dir() else 0
+    data = {
+        "schema": "osint_core.data_source/1",
+        "source_id": sid,
+        "label": entry["label"],
+        "mode": eff_mode,
+        "kind": eff_kind,
+        "cloud_uri": entry["cloud_uri"],
+        "storage_policy": "in_place_no_import",
+        "copied_into_repo": False,
+        "in_repo": is_path_inside_git_repo(target) is not None,
+        "case_count": case_count,
+        "connected_at_utc": entry["connected_at_utc"],
+    }
+    raw_bytes = canonical_json(data).encode("utf-8")
+    return build_envelope(
+        artifact=make_artifact(str(reg_file), sha256_hex(raw_bytes), len(raw_bytes), "osint_data_source", f"Connected {sid} ({eff_mode})"),
+        facets={"data_source_connection": make_facet("data_source_connection", data, coverage=CoverageDeclaration.complete("records"), item_count=1)},
+        signatures=[make_signature("data_source", sid, {"mode": eff_mode, "copied_into_repo": False})],
+        tool="osint_source_add",
+        source_provenance=make_source_provenance(source_mode="offline_capture"),
+        budgets=b,
+    )
+
+
+def disconnect_data_source(
+    source_id: str,
+    *,
+    registry_path: str | Path | None = None,
+    allow_in_repo: bool = False,
+    budgets: Budgets | None = None,
+) -> dict[str, Any]:
+    """Disconnect a source pointer from the registry without touching any data files on disk."""
+    b = budgets or Budgets()
+    clean_sid = str(source_id or "").strip().lower()
+    reg_file, sources = load_sources_registry(registry_path, allow_in_repo=allow_in_repo)
+    kept = [r for r in sources if str(r["source_id"]).lower() != clean_sid]
+    if len(kept) == len(sources):
+        raise TargetFailure("selection", f"Data source {source_id!r} is not connected", operation="disconnect_data_source")
+    _save_sources_registry(reg_file, kept, allow_in_repo=allow_in_repo)
+    data = {
+        "schema": "osint_core.data_source_disconnect/1",
+        "source_id": clean_sid,
+        "data_deleted_on_disk": False,
+        "remaining_source_count": len(kept),
+    }
+    raw_bytes = canonical_json(data).encode("utf-8")
+    return build_envelope(
+        artifact=make_artifact(str(reg_file), sha256_hex(raw_bytes), len(raw_bytes), "osint_data_source", f"Disconnected {clean_sid}"),
+        facets={"data_source_disconnection": make_facet("data_source_disconnection", data, coverage=CoverageDeclaration.complete("records"), item_count=1)},
+        signatures=[make_signature("data_source", clean_sid, {"data_deleted_on_disk": False})],
+        tool="osint_source_remove",
+        source_provenance=make_source_provenance(source_mode="offline_capture"),
+        budgets=b,
+    )
+
+
+def build_source_descriptors(sources: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Build runtime inspection descriptors (availability and case count) for connected sources."""
+    out: list[dict[str, Any]] = []
+    for src in sources:
+        root = Path(str(src["root_path"])).resolve()
+        available = root.is_dir()
+        case_count = len([p for p in root.iterdir() if p.is_dir() and (p / "case.json").is_file()]) if available else 0
+        out.append({
+            "source_id": str(src["source_id"]),
+            "label": str(src.get("label") or root.name or src["source_id"]),
+            "root_path": str(root),
+            "mode": str(src.get("mode") or "read_write"),
+            "kind": str(src.get("kind") or "local_dir"),
+            "cloud_uri": src.get("cloud_uri"),
+            "ephemeral": bool(src.get("ephemeral", False)),
+            "available": available,
+            "in_repo": is_path_inside_git_repo(root) is not None,
+            "storage_policy": "in_place_no_import",
+            "case_count": case_count,
+            "connected_at_utc": src.get("connected_at_utc") or "",
+        })
+    return out
+
+
+def list_connected_sources(
+    *,
+    registry_path: str | Path | None = None,
+    extra_sources: Sequence[dict[str, Any]] | None = None,
+    allow_in_repo: bool = False,
+    budgets: Budgets | None = None,
+) -> dict[str, Any]:
+    """List all connected external data sources and verify none reside inside a git repository."""
+    b = budgets or Budgets()
+    reg_file, persisted = load_sources_registry(registry_path, allow_in_repo=allow_in_repo)
+    combined = list(persisted)
+    seen_roots = {Path(str(s["root_path"])).resolve() for s in combined}
+    for extra in extra_sources or ():
+        eroot = Path(str(extra["root_path"])).resolve()
+        if eroot not in seen_roots:
+            combined.append({**extra, "ephemeral": True})
+            seen_roots.add(eroot)
+
+    descriptors = build_source_descriptors(combined)
+    public_rows = [{k: v for k, v in d.items() if k != "root_path"} | {"location": sanitize_path(d["root_path"])} for d in descriptors]
+    data = {
+        "schema": SOURCES_REGISTRY_SCHEMA,
+        "storage_policy": "in_place_no_import",
+        "source_count": len(public_rows),
+        "sources": public_rows,
+    }
+    raw_bytes = canonical_json(data).encode("utf-8")
+    return build_envelope(
+        artifact=make_artifact(str(reg_file), sha256_hex(raw_bytes), len(raw_bytes), "osint_data_sources", f"{len(public_rows)} connected data source(s)"),
+        facets={"data_sources": make_facet("data_sources", data, coverage=CoverageDeclaration.complete("records"), item_count=len(public_rows))},
+        signatures=[make_signature("data_sources", "registry", {"source_count": len(public_rows)})],
+        tool="osint_source_list",
+        source_provenance=make_source_provenance(source_mode="offline_capture"),
+        budgets=b,
+    )
+
+
+def list_cases_across_sources(
+    sources: Sequence[dict[str, Any]],
+    *,
+    status: str | None = None,
+    tag: str | None = None,
+    budgets: Budgets | None = None,
+) -> dict[str, Any]:
+    """Aggregate managed cases across multiple connected external data sources without copying data."""
+    b = budgets or Budgets()
+    rows: list[dict[str, Any]] = []
+    for src in sources:
+        root = Path(str(src["root_path"])).resolve()
+        if not root.is_dir():
+            continue
+        indexed = {str(r["case_id"]): dict(r) for r in (list_cases(root, status=status, tag=tag, budgets=b).get("cases") or []) if r.get("case_id")}
+        for cdir in sorted(p for p in root.iterdir() if p.is_dir() and (p / "case.json").is_file()):
+            cid = cdir.name
+            if cid not in indexed:
+                try:
+                    rec, _ = load_verified_case(root, cid, budgets=b)
+                    if status and rec.get("status") != status:
+                        continue
+                    if tag and tag not in (rec.get("tags") or []):
+                        continue
+                    indexed[cid] = {
+                        "case_id": cid,
+                        "title": rec["title"],
+                        "status": rec["status"],
+                        "lead": rec.get("lead", ""),
+                        "tags": rec.get("tags", []),
+                        "evidence_count": len(rec.get("evidence") or []),
+                        "cloud_link_count": len(rec.get("cloud_links") or []),
+                        "note_count": len(rec.get("notes") or []),
+                        "entity_count": len(rec.get("entities") or []),
+                        "task_count": len(rec.get("tasks") or []),
+                        "updated_at_utc": rec["updated_at_utc"],
+                        "head_sha256": rec["head_sha256"],
+                    }
+                except TargetFailure:
+                    continue
+        for cid in sorted(indexed):
+            row = dict(indexed[cid])
+            row["source_id"] = str(src["source_id"])
+            row["source_label"] = str(src.get("label") or src["source_id"])
+            row["source_mode"] = str(src.get("mode") or "read_write")
+            row["source_kind"] = str(src.get("kind") or "local_dir")
+            rows.append(row)
+    return {"schema": CASE_INDEX_SCHEMA, "source_count": len(sources), "case_count": len(rows), "cases": rows}
+
+
+def search_cases_across_sources(
+    sources: Sequence[dict[str, Any]],
+    query: str,
+    *,
+    status: str | None = None,
+    tag: str | None = None,
+    budgets: Budgets | None = None,
+) -> dict[str, Any]:
+    """Run full-text case search across every connected data source in place."""
+    b = budgets or Budgets()
+    q = str(query or "").strip()
+    if not q:
+        raise TargetFailure("selection", "Search query must be non-empty", operation="search_cases_across_sources")
+    merged: list[dict[str, Any]] = []
+    for src in sources:
+        root = Path(str(src["root_path"])).resolve()
+        if not root.is_dir():
+            continue
+        env = search_cases(root, q, status=status, tag=tag, budgets=b)
+        for m in env["facets"]["case_search"]["data"].get("matches") or []:
+            item = dict(m)
+            item["source_id"] = str(src["source_id"])
+            item["source_label"] = str(src.get("label") or src["source_id"])
+            item["source_mode"] = str(src.get("mode") or "read_write")
+            merged.append(item)
+    data = {
+        "schema": "osint_core.case_search/1",
+        "query": q,
+        "source_count": len(sources),
+        "hit_count": len(merged),
+        "matches": merged,
+    }
+    return build_envelope(
+        artifact=make_artifact("<multi_source_search>", sha256_hex(canonical_json(data).encode("utf-8")), 0, "osint_case_search", f"Search {q!r} across {len(sources)} sources: {len(merged)} hits"),
+        facets={"case_search": make_facet("case_search", data, coverage=CoverageDeclaration.complete("records"), item_count=len(merged))},
+        signatures=[make_signature("case_custody", "multi_source_search", {"hits": len(merged), "sources": len(sources)})],
+        tool="osint_case_search",
+        source_provenance=make_source_provenance(source_mode="offline_capture"),
+        budgets=b,
+    )
+
+
+def audit_sources(
+    sources: Sequence[dict[str, Any]],
+    *,
+    rebuild_index: bool = False,
+    allow_in_repo: bool = False,
+    budgets: Budgets | None = None,
+) -> dict[str, Any]:
+    """Verify hash-chained custody integrity across every connected data source."""
+    b = budgets or Budgets()
+    per_source: list[dict[str, Any]] = []
+    all_results: list[dict[str, Any]] = []
+    total_valid = 0
+    total_invalid = 0
+    for src in sources:
+        root = Path(str(src["root_path"])).resolve()
+        sid = str(src["source_id"])
+        mode = str(src.get("mode") or "read_write")
+        if not root.is_dir():
+            per_source.append({"source_id": sid, "available": False, "total_cases": 0, "valid_count": 0, "invalid_count": 0})
+            continue
+        can_rebuild = bool(rebuild_index) and mode == "read_write" and (allow_in_repo or is_path_inside_git_repo(root) is None)
+        sub = audit_all_cases(root, rebuild_index=can_rebuild, allow_in_repo=allow_in_repo, budgets=b)["facets"]["case_audit"]["data"]
+        total_valid += int(sub["valid_count"])
+        total_invalid += int(sub["invalid_count"])
+        per_source.append({
+            "source_id": sid,
+            "mode": mode,
+            "available": True,
+            "total_cases": sub["total_cases"],
+            "valid_count": sub["valid_count"],
+            "invalid_count": sub["invalid_count"],
+            "index_rebuilt": sub["index_rebuilt"],
+        })
+        for r in sub["results"]:
+            all_results.append({**r, "source_id": sid, "source_mode": mode})
+
+    data = {
+        "schema": "osint_core.case_audit/1",
+        "source_count": len(sources),
+        "total_cases": total_valid + total_invalid,
+        "valid_count": total_valid,
+        "invalid_count": total_invalid,
+        "all_valid": total_invalid == 0,
+        "sources": per_source,
+        "results": all_results,
+    }
+    return build_envelope(
+        artifact=make_artifact("<multi_source_audit>", sha256_hex(canonical_json(data).encode("utf-8")), 0, "osint_case_audit", f"Audited {total_valid + total_invalid} cases across {len(sources)} sources"),
+        facets={"case_audit": make_facet("case_audit", data, coverage=CoverageDeclaration.complete("records"), item_count=len(all_results))},
+        signatures=[make_signature("case_custody", "multi_source_audit", {"valid": total_valid, "invalid": total_invalid})],
+        tool="osint_case_audit",
         source_provenance=make_source_provenance(source_mode="offline_capture"),
         budgets=b,
     )

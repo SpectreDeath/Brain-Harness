@@ -596,3 +596,102 @@ def test_case_manager_entities_tasks_search_audit_and_dossier(tmp_path: Path) ->
         raise AssertionError("Expected TargetFailure on tampered case")
     except TargetFailure as exc:
         assert exc.category == "integrity_mismatch"
+
+
+def test_case_manager_repo_isolation_and_multi_source_in_place(tmp_path: Path, monkeypatch: object) -> None:
+    from click.testing import CliRunner
+    from osint_core.case_manager import (
+        add_case_evidence,
+        audit_sources,
+        connect_data_source,
+        create_case,
+        disconnect_data_source,
+        export_case_dossier,
+        list_cases_across_sources,
+        list_connected_sources,
+        load_sources_registry,
+        search_cases_across_sources,
+    )
+    from osint_core.io_guard import TargetFailure
+
+    sys.path.insert(0, str(HARNESS_ROOT / ".agents" / "skills" / "agent-reach-browser-bridge" / "scripts"))
+    import osint_triage as cli_tr  # noqa: E402
+
+    # 1. Refusal: creating cases or connecting directories inside the git repository must fail by default.
+    in_repo_dir = HARNESS_ROOT / "_should_never_create_cases"
+    try:
+        create_case(in_repo_dir, case_id="REPO-NO-1", title="Blocked In-Repo Case")
+        raise AssertionError("Expected TargetFailure refusing in-repo case creation")
+    except TargetFailure as exc:
+        assert exc.category == "unavailable"
+    assert not in_repo_dir.exists()
+
+    reg_path = tmp_path / "external_state" / "sources.json"
+    monkeypatch.setenv("HARNESS_OSINT_SOURCES_FILE", str(reg_path))  # type: ignore[attr-defined]
+    try:
+        connect_data_source(HARNESS_ROOT / "fixtures", registry_path=reg_path)
+        raise AssertionError("Expected TargetFailure refusing in-repo source connection")
+    except TargetFailure as exc:
+        assert exc.category == "unavailable"
+
+    # 2. Multi-source in-place workflow: two completely external roots, edited directly where stored.
+    ext_alpha = tmp_path / "drive_alpha"
+    ext_beta = tmp_path / "drive_beta"
+    ext_alpha.mkdir()
+    ext_beta.mkdir()
+    ext_capture = tmp_path / "shared_vault" / "capture.json"
+    ext_capture.parent.mkdir()
+    ext_capture.write_text('{"domain": "pivot.example.net"}', encoding="utf-8")
+
+    connect_data_source(ext_alpha, source_id="alpha", label="Alpha Drive", mode="read_write", registry_path=reg_path)
+    connect_data_source(ext_beta, source_id="beta", label="Beta Vault", mode="read_only", kind="synced_cloud", registry_path=reg_path)
+
+    listed_sources = list_connected_sources(registry_path=reg_path)["facets"]["data_sources"]["data"]
+    assert listed_sources["source_count"] == 2
+    assert all(not s["in_repo"] for s in listed_sources["sources"])
+
+    create_case(ext_alpha, case_id="EXT-A-1", title="External Alpha Case")
+    ev_env = add_case_evidence(ext_alpha, "EXT-A-1", evidence_path=ext_capture, kind="whois", label="In-Place WHOIS")
+    ev_entry = ev_env["facets"]["case_record"]["data"]["evidence"][0]
+    assert ev_entry["storage_mode"] == "in_place_reference"
+    assert ev_entry["imported_into_repo"] is False
+    # Pre-seed a read-only case in beta (as an existing external source) and inspect across both.
+    create_case(ext_beta, case_id="EXT-B-1", title="External Beta Reference")
+
+    _, srcs = load_sources_registry(reg_path)
+    fed_list = list_cases_across_sources(srcs)
+    assert fed_list["case_count"] == 2
+    assert {c["source_id"] for c in fed_list["cases"]} == {"alpha", "beta"}
+
+    fed_search = search_cases_across_sources(srcs, "Alpha")["facets"]["case_search"]["data"]
+    assert fed_search["hit_count"] == 1
+    assert fed_search["matches"][0]["source_id"] == "alpha"
+
+    fed_audit = audit_sources(srcs, rebuild_index=True)["facets"]["case_audit"]["data"]
+    assert fed_audit["all_valid"] is True
+    assert fed_audit["total_cases"] == 2
+    # Read-only source beta must NOT have index.json rewritten when rebuild_index=True runs.
+    assert any(s["source_id"] == "beta" and s["index_rebuilt"] is False for s in fed_audit["sources"])
+
+    # Exporting inside ext_alpha writes directly inside ext_alpha without touching HARNESS_ROOT/records
+    ex_env = export_case_dossier(ext_alpha, "EXT-A-1", out_dir=ext_alpha / "EXT-A-1" / "exports", records_dir=ext_alpha / "_records")
+    assert (ext_alpha / "EXT-A-1" / "exports" / "EXT-A-1_dossier.md").is_file()
+    assert (ext_alpha / "_records" / "case-ext-a-1.md").is_file()
+    assert "EXT-A-1" in ex_env["facets"]["case_dossier"]["data"]["dossier_markdown"]
+
+    # 3. CLI source management + blocking mutations against read_only source and omitting --source when ambiguous
+    runner = CliRunner()
+    res_list = runner.invoke(cli_tr.cli, ["source-list"])
+    assert res_list.exit_code == 0
+    assert json.loads(res_list.output)["facets"]["data_sources"]["data"]["source_count"] == 2
+
+    res_ro = runner.invoke(cli_tr.cli, ["case-create", "SHOULD-FAIL", "--title", "Read Only", "--source", "beta"])
+    assert res_ro.exit_code != 0
+
+    res_cli_list = runner.invoke(cli_tr.cli, ["case-list"])
+    assert res_cli_list.exit_code == 0
+    assert json.loads(res_cli_list.output)["case_count"] == 2
+
+    # Disconnecting leaves on-disk data completely intact.
+    disconnect_data_source("beta", registry_path=reg_path)
+    assert (ext_beta / "EXT-B-1" / "case.json").is_file()

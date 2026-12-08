@@ -5,7 +5,7 @@
   "capability_count": 158,
   "snap_edge_count": 47,
   "delegation_count": 45,
-  "triple_count": 597,
+  "triple_count": 598,
   "harnesses": {
     "harness-agent-reliability": {
       "harness": "harness-agent-reliability",
@@ -1721,6 +1721,9 @@
         "view",
         "case-card",
         "run-case",
+        "source-add",
+        "source-list",
+        "source-remove",
         "case-create",
         "case-list",
         "case-show",
@@ -1778,6 +1781,11 @@
         {
           "name": "Hash-Chained Case Custody",
           "rule": "Verify SHA-256 event custody chains across managed cases before mutation, search, or dossier export.",
+          "is_blocking": true
+        },
+        {
+          "name": "In-Place External Storage",
+          "rule": "Connect and edit external data sources where they are stored; refuse importing or writing live case data inside the git repository.",
           "is_blocking": true
         }
       ],
@@ -9427,6 +9435,13 @@
     },
     {
       "subject": "harness-osint",
+      "predicate": "MANDATES",
+      "object": "inv:In-Place External Storage",
+      "provenance": "comp:microkernel:harness-osint",
+      "inferred": false
+    },
+    {
+      "subject": "harness-osint",
       "predicate": "FEEDS",
       "object": "harness-geospatial-gis",
       "provenance": "comp:microkernel:harness-osint",
@@ -10612,5 +10627,5 @@
       }
     }
   ],
-  "landscape_sha256": "31b8a57333072556514b59657a7dbc081ef2d91f95ed60a7a070fe193e6e7f23"
+  "landscape_sha256": "0dd22f1121edf9f84250cc878e4ee3d2c83634384b1739c3a6c2b926660766fc"
 }

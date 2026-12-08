@@ -17,13 +17,13 @@ Links: [README](../README.md) | [Operational Contract](../CONTEXT.md) | [Runbook
 - **Expected Artifact:** Tamper-evident `case_bundle.json`, ICM card `case_card.md`, escaped dark-mode `osint_brief.html`, plus `kg_triples.json`, `geospatial.geojson`, and `isnad_claims.json`.
 - **Pass/Fail Check:** `entity_clusters`, `source_independence` (`effective_independent_sources < raw_capture_count` on syndicated feeds), and `ach_matrix` rank hypotheses with explicit `disconfirming_evidence_ids`.
 
-## Scenario 3: Managed OSINT Investigation Lifecycle & Case Dashboard
+## Scenario 3: Multi-Source In-Place Investigation Lifecycle & Case Dashboard
 
-- **Trigger / Input:** Manage ongoing multi-analyst cases with tracked subjects/entities, prioritized task checklists, hash-chained evidence & redacted notes, cloud vault URIs, VirusTotal enrichment plans, and ICM dossier exports.
+- **Trigger / Input:** Connect multiple external folders/drives/synced-cloud directories simultaneously (`source-add`, repeatable `--cases-dir`, or browser Sources panel) without importing files into the git repository, and edit cases in place where they live.
 - **Command / Stage Sequence:**
-  Run `case-create`, `case-add-entity`, `case-task`, `case-note`, `case-add-evidence`, `case-search`, `case-audit --rebuild-index`, and `case-export`, or launch `osint_triage.py case-dashboard --port 8767` for the browser console.
-- **Expected Artifact:** Verified `cases/<CASE_ID>/case.json` custody ledger, `<CASE_ID>_dossier.{md,html}`, and synced `records/case-<slug>.md`.
-- **Pass/Fail Check:** `case-audit` reports `all_valid: true` (`invalid_count: 0`), and tampered records fail cleanly with `integrity_mismatch`.
+  Connect external sources (`source-add D:\Cases\ClientA --mode read_write`, `source-add E:\Archive\OldCases --mode read_only`), manage entities/tasks/notes/evidence/exports in place (`case-create`, `case-add-entity`, `case-task`, `case-search`, `case-audit`, `case-export`), or launch `osint_triage.py case-dashboard --port 8767`.
+- **Expected Artifact:** Verified `<EXTERNAL_SOURCE>/<CASE_ID>/case.json` custody ledgers edited in place, in-source `exports/` + `_records/`, and external pointer registry `~/.harness_osint/sources.json` (zero data written inside git).
+- **Pass/Fail Check:** In-repo paths are refused unless `--allow-in-repo` is passed; `read_only` mounts block mutations; `case-audit` reports `all_valid: true` across connected sources.
 
 ## Scenario 4: Cold-Agent & Drift Verification
 

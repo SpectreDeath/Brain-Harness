@@ -66,9 +66,9 @@ Deep references: [CONTEXT.md](CONTEXT.md), [Architecture](docs/ARCHITECTURE.md),
 
 ## OSINT Case Manager & Browser Console
 
-`harness-osint` includes a hash-chained investigation Case Manager (`osint_core.case_manager`) and a zero-dependency localhost console (`osint_core.case_dashboard` on `http://127.0.0.1:8767/`):
+`harness-osint` includes a hash-chained, **in-place** multi-source investigation Case Manager (`osint_core.case_manager`) and a zero-dependency localhost console (`osint_core.case_dashboard` on `http://127.0.0.1:8767/`):
 
-- **Structured Lifecycle & Custody:** `case-create`, `case-list`, `case-show`, `case-status`, `case-add-evidence`, `case-note`
-- **Subjects & Task Checklists:** `case-add-entity` (`domain`, `ip`, `email`, `handle`, `org`, `person`, `hash`, `url`, `other`), `case-task` (`--title` / `--task-id --status`)
-- **Cross-Case Search, Audit & Export:** `case-search`, `case-audit` (`--rebuild-index`), `case-export` (Markdown + dark-mode HTML dossier & ICM [`records/`](records/_index.md) sync)
-- **Interactive Loopback Dashboard:** `case-dashboard` (`127.0.0.1:8767`, `--open-browser`)
+- **Zero Repo Import / In-Place Storage:** Connects directly to external directories, drives, network shares, and locally synced cloud folders (`source-add`, `source-list`, `source-remove`); blocks writing or importing case/evidence data inside the git repository unless `--allow-in-repo` is passed.
+- **Multi-Source Federation & Read-Only Guards:** Mount multiple external sources at once (`--cases-dir` repeatable or persisted in `~/.harness_osint/sources.json`), enforce `read_only` vs `read_write` per source, and edit cases directly where they live.
+- **Structured Lifecycle, Subjects & Tasks:** `case-create`, `case-list`, `case-show`, `case-status`, `case-add-evidence` (`in_place_reference`), `case-note`, `case-add-entity`, `case-task`
+- **Cross-Source Search, Audit & Export:** `case-search`, `case-audit`, `case-export` (Markdown + dark-mode HTML dossier & in-source `_records/` sync), `case-dashboard` (`127.0.0.1:8767`)

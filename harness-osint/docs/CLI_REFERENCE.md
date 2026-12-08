@@ -81,19 +81,22 @@ All OSINT CLI tools live under `.agents/skills/agent-reach-browser-bridge/script
 
 ## OSINT Case Manager & Interactive UI (`osint_triage.py`)
 
-Invoke via `python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py <command>`:
+All case commands connect directly to external folders/drives (`--cases-dir` or connected `--source` IDs in `~/.harness_osint/sources.json`), edit data in place where stored, and block in-repo writes unless `--allow-in-repo` is explicitly passed. Invoke via `python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py <command>`:
 
 | Command | Arguments / Flags | Description |
 |---|---|---|
-| `case-create` | `CASE_ID` (`--title`, `--lead`, `--tag`, `--summary`, `--cases-dir`, `-o`) | Initialize a hash-chained investigation case ledger under `cases/<CASE_ID>/case.json`. |
-| `case-list` | `--status`, `--tag`, `--cases-dir`, `-o` | List managed cases from verified case index metadata. |
-| `case-show` | `CASE_ID` (`--cases-dir`, `-o`) | Verify full SHA-256 custody chain and emit complete case record envelope. |
-| `case-add-evidence` | `CASE_ID` (`--evidence`, `--evidence-id`, `--sha256`, `--kind`, `--label`) | Attach local captures or evidence references into the hash-chained ledger. |
-| `case-note` | `CASE_ID` `NOTE` (`--author`, `--hypothesis-id`) | Append a redacted analyst note or ACH hypothesis link. |
-| `case-status` | `CASE_ID` `STATUS` (`--reason`) | Transition case lifecycle (`open` / `active` / `paused` / `closed` / `archived`). |
-| `case-add-entity` | `CASE_ID` `--type` `--value` (`--role`, `--confidence`, `--notes`) | Register and deduplicate tracked subjects/entities (`domain`, `ip`, `email`, `handle`, `org`, `person`, `hash`, `url`, `other`). |
-| `case-task` | `CASE_ID` (`--title`, `--assignee`, `--priority` \| `--task-id`, `--status`, `--outcome`) | Add an investigative task (`T-001`, ...) or transition task status (`pending`/`in_progress`/`done`/`blocked`). |
-| `case-search` | `QUERY` (`--status`, `--tag`, `--cases-dir`, `-o`) | Full-text search across metadata, tags, subjects, tasks, notes, evidence, and cloud links. |
-| `case-audit` | `--rebuild-index`, `--cases-dir`, `-o` | Verify hash-chained custody integrity across every case and optionally rebuild `cases/index.json`. |
-| `case-export` | `CASE_ID` (`--out-dir`, `--records-dir`, `--no-sync-records`, `-o`) | Export Markdown + dark-mode HTML case dossier and sync `records/case-<slug>.md` + `records/_index.md`. |
-| `case-dashboard` | `--host 127.0.0.1`, `--port 8767`, `--open-browser`, `--cases-dir`, `--records-dir` | Serve the loopback-only OSINT Case Manager & Custody Console web UI. |
+| `source-add` | `ROOT_PATH` (`--id`, `--label`, `--mode read_write\|read_only`, `--kind`, `--create`) | Connect an external data folder/drive/synced-cloud directory in place (never copies files into repo). |
+| `source-list` | `--registry`, `-o` | List connected external data sources, mount health, mode, and case counts. |
+| `source-remove` | `SOURCE_ID` (`--registry`, `-o`) | Detach a data source pointer from the registry without deleting files on disk. |
+| `case-create` | `CASE_ID` (`--title`, `--lead`, `--tag`, `--summary`, `--source`, `--cases-dir`, `-o`) | Initialize a hash-chained case ledger in place inside an external writable source. |
+| `case-list` | `--status`, `--tag`, `--source`, `--cases-dir` (repeatable), `-o` | Aggregate and list cases across all connected external data sources. |
+| `case-show` | `CASE_ID` (`--source`, `--cases-dir`, `-o`) | Verify full SHA-256 custody chain and emit complete case record envelope. |
+| `case-add-evidence` | `CASE_ID` (`--file`, `--ref`, `--sha256`, `--kind`, `--label`, `--source`) | Register an in-place evidence reference (`imported_into_repo: false`) without copying bytes. |
+| `case-note` | `CASE_ID` `--note` (`--author`, `--hypothesis`, `--source`) | Append a redacted analyst note or ACH hypothesis link in place. |
+| `case-status` | `CASE_ID` `STATUS` (`--reason`, `--source`) | Transition case lifecycle (`open` / `active` / `paused` / `closed` / `archived`) in place. |
+| `case-add-entity` | `CASE_ID` `--type` `--value` (`--role`, `--confidence`, `--notes`, `--source`) | Register tracked subjects/entities (`domain`, `ip`, `email`, `handle`, `org`, `person`, `hash`, `url`, `other`). |
+| `case-task` | `CASE_ID` (`--title`, `--assignee`, `--priority` \| `--task-id`, `--status`, `--outcome`, `--source`) | Add an investigative task (`T-001`, ...) or transition task status in place. |
+| `case-search` | `QUERY` (`--status`, `--tag`, `--source`, `--cases-dir` repeatable, `-o`) | Full-text search across all connected external data sources without moving data. |
+| `case-audit` | `--rebuild-index`, `--source`, `--cases-dir` repeatable, `-o` | Verify hash-chained custody integrity across connected sources and rebuild writable `index.json` files. |
+| `case-export` | `CASE_ID` (`--out-dir`, `--records-dir`, `--no-sync-records`, `--source`, `-o`) | Export Markdown + HTML dossier inside the case source and sync in-source `_records/`. |
+| `case-dashboard` | `--host 127.0.0.1`, `--port 8767`, `--cases-dir` (repeatable), `--registry`, `--open-browser` | Serve the loopback Multi-Source OSINT Case Manager & Custody Console web UI. |

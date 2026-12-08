@@ -180,6 +180,11 @@
       "name": "Hash-Chained Case Custody",
       "rule": "Verify SHA-256 event custody chains across managed cases before mutation, search, or dossier export.",
       "is_blocking": true
+    },
+    {
+      "name": "In-Place External Storage",
+      "rule": "Connect and edit external data sources where they are stored; refuse importing or writing live case data inside the git repository.",
+      "is_blocking": true
     }
   ]
 }

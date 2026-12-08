@@ -196,3 +196,99 @@ def test_cli_case_dashboard_help() -> None:
     res = CliRunner().invoke(cli_tr.cli, ["case-dashboard", "--help"])
     assert res.exit_code == 0
     assert "8767" in res.output
+
+
+def test_case_dashboard_multi_source_in_place_and_repo_refusal(tmp_path: Path) -> None:
+    # Attempting to mount an in-repo directory must be refused cleanly.
+    try:
+        create_case_dashboard_server(HARNESS_ROOT, cases_dir=HARNESS_ROOT / "_blocked_repo_cases", host="127.0.0.1", port=0)
+        raise AssertionError("Expected TargetFailure refusing in-repo mount")
+    except TargetFailure as exc:
+        assert exc.category == "unavailable"
+
+    src_rw = tmp_path / "external_rw"
+    src_ro = tmp_path / "external_ro"
+    src_rw.mkdir()
+    src_ro.mkdir()
+    reg_file = tmp_path / "state" / "sources.json"
+
+    from osint_core.case_manager import connect_data_source, create_case  # noqa: E402
+
+    connect_data_source(src_ro, source_id="ro-vault", label="ReadOnly Vault", mode="read_only", registry_path=reg_file)
+    create_case(src_ro, case_id="RO-1", title="ReadOnly Reference Case")
+
+    srv = create_case_dashboard_server(
+        HARNESS_ROOT,
+        sources_registry=reg_file,
+        use_registry=True,
+        host="127.0.0.1",
+        port=0,
+    )
+    port = int(srv.server_address[1])
+    base = f"http://127.0.0.1:{port}"
+    th = threading.Thread(target=srv.serve_forever, daemon=True)
+    th.start()
+    try:
+        # Runtime rejection of in-repo path via POST /api/sources
+        st, bad_src = _http_json(
+            f"{base}/api/sources",
+            method="POST",
+            payload={"root_path": str(HARNESS_ROOT / "fixtures")},
+        )
+        assert st == 400
+        assert bad_src["category"] == "unavailable"
+
+        # Runtime connect second writable external source without restarting server
+        st, ok_src = _http_json(
+            f"{base}/api/sources",
+            method="POST",
+            payload={"root_path": str(src_rw), "source_id": "rw-active", "label": "Active External", "mode": "read_write"},
+        )
+        assert st == 200
+        assert ok_src["facets"]["data_source_connection"]["data"]["copied_into_repo"] is False
+
+        st, ov = _http_json(f"{base}/api/overview")
+        assert st == 200
+        assert ov["totals"]["sources"] == 2
+        assert ov["storage_policy"] == "in_place_no_import"
+
+        # Create case inside rw-active and verify it writes directly inside src_rw
+        st, c_env = _http_json(
+            f"{base}/api/cases",
+            method="POST",
+            payload={"source_id": "rw-active", "case_id": "RW-1", "title": "Active In-Place Case"},
+        )
+        assert st == 200
+        assert (src_rw / "RW-1" / "case.json").is_file()
+        assert not (HARNESS_ROOT / "cases").exists()
+
+        # Exporting without explicit records_dir writes inside src_rw/_records, not HARNESS_ROOT/records
+        st, ex_env = _http_json(
+            f"{base}/api/cases/RW-1/export",
+            method="POST",
+            payload={"source_id": "rw-active", "sync_records": True},
+        )
+        assert st == 200
+        assert (src_rw / "_records" / "case-rw-1.md").is_file()
+        assert not (HARNESS_ROOT / "records" / "case-rw-1.md").exists()
+
+        # Mutating read-only source via API must return HTTP 400 (access_denied/unavailable)
+        st, ro_err = _http_json(
+            f"{base}/api/cases/RO-1/notes",
+            method="POST",
+            payload={"source_id": "ro-vault", "note": "Should not edit read-only vault"},
+        )
+        assert st == 400
+        assert ro_err["category"] == "unavailable"
+
+        # Detach ro-vault -> connection removed cleanly without deleting RO-1 on disk
+        st, _ = _http_json(
+            f"{base}/api/sources/disconnect",
+            method="POST",
+            payload={"source_id": "ro-vault"},
+        )
+        assert st == 200
+        assert (src_ro / "RO-1" / "case.json").is_file()
+    finally:
+        srv.shutdown()
+        srv.server_close()
