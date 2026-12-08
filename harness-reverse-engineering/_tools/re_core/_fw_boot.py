@@ -8,6 +8,7 @@ import zlib
 from typing import Any
 
 from ._fw_dtb import FDT_MAGIC, parse_fdt_blob
+from ._fw_mcuboot import has_mcuboot_header, inspect_mcuboot_bytes
 from .envelope import CoverageDeclaration, make_facet, make_signature, sha256_hex
 from .io_guard import TargetFailure
 
@@ -375,13 +376,17 @@ def inspect_android_super_bytes(data: bytes, *, max_records: int = 10_000) -> tu
 
 
 def inspect_boot_flash_bytes(data: bytes, *, max_records: int = 10_000) -> tuple[str, str, list[dict[str, Any]], list[dict[str, Any]]]:
-    """Auto-detect & parse Android bootimg/vbmeta/sparse/super/OTA CrAU, U-Boot uImage/FIT, ESP32/NVS, Qualcomm MBN, uClinux bFLT."""
+    """Auto-detect & parse Android bootimg/vbmeta/sparse/super/OTA CrAU, U-Boot uImage/FIT, MCUboot, ESP32/NVS, Qualcomm MBN, uClinux bFLT."""
     if len(data) < 16:
+        if has_mcuboot_header(data):
+            return inspect_mcuboot_bytes(data, max_records=max_records)
         raise TargetFailure("truncated", "Image shorter than 16 bytes", format="firmware-boot")
     if has_android_super_header(data):
         return inspect_android_super_bytes(data, max_records=max_records)
     if has_esp_nvs_header(data):
         return inspect_esp_nvs_bytes(data, max_records=max_records)
+    if has_mcuboot_header(data):
+        return inspect_mcuboot_bytes(data, max_records=max_records)
 
     # 1. Android Boot Image ("ANDROID!")
     if data[:8] == b"ANDROID!":
@@ -530,4 +535,4 @@ def inspect_boot_flash_bytes(data: bytes, *, max_records: int = 10_000) -> tuple
             }
             return "qualcomm-mbn", f"Qualcomm MBN v{hdr_ver} (image_id={img_id})", [make_facet("qualcomm_mbn", meta)], [make_signature("format", "qualcomm_mbn", meta)]
 
-    raise TargetFailure("unrecognized", "Unrecognized Android boot/vbmeta/sparse/OTA, uImage/FIT, ESP32, bFLT, or MBN header", format="firmware-boot")
+    raise TargetFailure("unrecognized", "Unrecognized Android boot/vbmeta/sparse/OTA, uImage/FIT, MCUboot, ESP32, bFLT, or MBN header", format="firmware-boot")

@@ -12,6 +12,7 @@ import zipfile
 
 from ._dd_web_captures import has_qlog_header
 from ._fw_boot import has_android_super_header, has_esp_nvs_header
+from ._fw_mcuboot import has_mcuboot_header
 from ._fw_containers import UF2_MAGIC_START0, UF2_MAGIC_START1, has_uefi_nvram_store
 from ._fw_dtb import DTBO_MAGIC, FDT_MAGIC
 from ._fw_ubi import has_ubi_magic
@@ -297,6 +298,7 @@ def _route_specialist(path: Path, raw: bytes, budgets: Budgets) -> tuple[str | N
         or struct.unpack_from(">I", head, 0)[0] == 0x27051956
         or has_android_super_header(raw)
         or has_esp_nvs_header(raw)
+        or has_mcuboot_header(raw)
     ):
         return "firmware_carve.boot", inspect_boot_or_flash(path, budgets=budgets)
     if head[:4] in (b"DXBC", b"MTLB") or struct.unpack_from("<I", head, 0)[0] == 0x07230203 or struct.unpack_from(">I", head, 0)[0] == 0x07230203:

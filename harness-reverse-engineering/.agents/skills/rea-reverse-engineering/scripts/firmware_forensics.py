@@ -32,6 +32,7 @@ from re_core.firmware_carve import (
 )
 from re_core.firmware_forensics import (
     inspect_devicetree,
+    inspect_firmware_arch_candidates,
     inspect_firmware_image,
     inspect_image4,
     inspect_uefi_nvram,
@@ -122,8 +123,22 @@ def cmd_carve(target: Path, window_size: int, output: Path | None) -> None:
 @click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
 @guarded
 def cmd_boot(target: Path, output: Path | None) -> None:
-    """Inspect Android bootimg/vbmeta/sparse/OTA CrAU, uImage/FIT, ESP32, bFLT, or Qualcomm MBN."""
+    """Inspect Android bootimg/vbmeta/sparse/OTA CrAU, uImage/FIT, MCUboot, ESP32, bFLT, or Qualcomm MBN."""
     emit_json(inspect_boot_or_flash(target, budgets=Budgets()), output)
+
+
+@cli.command("arch-candidates")
+@click.argument("target", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--max-scan-bytes", type=int, default=4 * 1024 * 1024, show_default=True, help="Contiguous prefix scan window in bytes (64..64MiB).")
+@click.option("--max-bytes", type=int, default=64 * 1024 * 1024, show_default=True)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_arch_candidates(target: Path, max_scan_bytes: int, max_bytes: int, output: Path | None) -> None:
+    """Suggest CPU architecture, endianness, and Cortex-M load-base candidates for headerless blobs."""
+    emit_json(
+        inspect_firmware_arch_candidates(target, max_scan_bytes=max_scan_bytes, budgets=Budgets(max_bytes=max_bytes)),
+        output,
+    )
 
 
 @cli.command("fit")

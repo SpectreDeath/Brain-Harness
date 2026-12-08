@@ -110,6 +110,7 @@ python scripts/package_release_audit.py audit-exposure release_dir
 python scripts/firmware_forensics.py image firmware.bin
 python scripts/firmware_forensics.py carve flash.bin
 python scripts/firmware_forensics.py boot boot.img
+python scripts/firmware_forensics.py arch-candidates blob.bin
 python scripts/firmware_forensics.py fit image.itb
 python scripts/firmware_forensics.py ubi flash.ubi
 python scripts/firmware_forensics.py nvram vars.fd

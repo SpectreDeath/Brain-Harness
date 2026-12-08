@@ -6,6 +6,12 @@ import struct
 from pathlib import Path
 from typing import Any
 
+from ._fw_arch import (
+    DEFAULT_ARCH_SCAN_BYTES,
+    MAX_ARCH_SCAN_BYTES,
+    MIN_ARCH_SCAN_BYTES,
+    scan_firmware_arch_bytes,
+)
 from ._fw_containers import (
     UF2_MAGIC_START0,
     UF2_MAGIC_START1,
@@ -142,4 +148,40 @@ def inspect_firmware_image(path: str | Path, *, operation: str = "firmware_image
         "Could not match Devicetree, Image4, UEFI _FVH, UF2, Intel HEX, or Motorola S-Record header",
         format="firmware",
         path=sanitize_path(p),
+    )
+
+
+def inspect_firmware_arch_candidates(
+    path: str | Path,
+    *,
+    max_scan_bytes: int = DEFAULT_ARCH_SCAN_BYTES,
+    operation: str = "arch_candidates",
+    budgets: Budgets | None = None,
+) -> dict[str, Any]:
+    """Run passive firmware CPU, endianness, and load-base candidate detectors on a binary image."""
+    if not (MIN_ARCH_SCAN_BYTES <= max_scan_bytes <= MAX_ARCH_SCAN_BYTES):
+        raise TargetFailure(
+            "selection",
+            f"max_scan_bytes {max_scan_bytes} must be between {MIN_ARCH_SCAN_BYTES} and {MAX_ARCH_SCAN_BYTES}",
+            format="firmware-arch-candidates",
+            field="max_scan_bytes",
+        )
+    b = budgets or Budgets()
+    p = Path(path)
+    raw = bounded_read_bytes(p, b.max_bytes, operation=operation)
+    kind, summary, facets, sigs = scan_firmware_arch_bytes(
+        raw,
+        max_scan_bytes=max_scan_bytes,
+        max_records=b.max_records,
+    )
+    return _envelope_for(
+        p,
+        raw,
+        kind,
+        summary,
+        facets,
+        sigs,
+        tool="firmware_forensics.arch_candidates",
+        operation=operation,
+        budgets=b,
     )
