@@ -1,0 +1,273 @@
+{
+  "schema": "lit_core.bundle/2",
+  "case_id": "LIT-EVOLVE-HARNESS-2026",
+  "created_at_utc": "2026-12-09T12:20:07Z",
+  "notes": "Video yZS9o1nhwBw + Joel Niklaus harness-optimization article + Meta-Harness arXiv:2603.28052 ingestion",
+  "envelope_count": 3,
+  "evidence_ids": [
+    "ev:8584a12e5e6306867e7f2419beb53eb1840ba58e82e3c9e6138b690154e18b23",
+    "ev:ff15b9449c427c3bc967e2a07dc683a922ccf72f84d87460c986d437105f7e1d",
+    "ev:4b5e0b9420e45108207654bc913b2229aa32bae76888ac2878391775f9d07af6"
+  ],
+  "envelopes": [
+    {
+      "schema": "lit_core.envelope/1",
+      "artifact": {
+        "path": "joel_niklaus_evolve_the_harness.md",
+        "detected_kind": "dual_lens_skill_draft",
+        "sha256": "16e4bc207fcff430dedfcfc4951649217bcac5e9b10324de03a4ff322a113d49",
+        "size_bytes": 0
+      },
+      "facets": {
+        "dual_lens": {
+          "name": "dual_lens",
+          "state": "available",
+          "availability": {
+            "available": true,
+            "reason": null
+          },
+          "coverage": {
+            "scope": "dual_lens",
+            "status": "complete",
+            "truncated": false,
+            "omitted_count": 0,
+            "absence_claimable": true
+          },
+          "data": {
+            "skill_name": "evolve-harness-meta-optimizer",
+            "conceptual_anchors": [
+              "Don't Train the Model, Evolve the Harness",
+              "Introduction",
+              "title=\"What we mean by harness\" variant=\"info\"",
+              "Before the Search: Benchmark, Model, and Baselines",
+              "The benchmark (LAB)",
+              "A held-out test split",
+              "title=\"How the split is built\"",
+              "What an evaluation costs"
+            ],
+            "procedural_steps": [
+              "**Author:** Joel Niklaus (Hugging Face)",
+              "**Source URL:** https://huggingface.co/spaces/joelniklaus/harness-optimization",
+              "**Code Repository:** https://github.com/JoelNiklaus/harness-optimization/tree/main/legal_agent_bench",
+              "**Foundation Paper:** Meta-Harness: End-to-End Optimization of Model Harnesses (arXiv:2603.28052)",
+              "**Companion Video:** https://youtu.be/yZS9o1nhwBw (Alejandro AO)",
+              "**The mismanaged geniuses hypothesis** [@zhang2026mgh] explains why harness search is worth trying: capable models can look weak when the wrapper mismanages them. Automated harness search acts on that idea: stop hand-tuning the scaffold and search over it.",
+              "**Meta-Harness** [@lee2026metaharness] is the framework we build on: automated search over the harness around a fixed model, with a language-model proposer and a per-domain verifier. This post applies it to legal agent work.",
+              "**AlphaEvolve** [@novikov2025alphaevolve] and OpenEvolve [@sharma2025openevolve] evolve whole programs against a verifier. They evolve the solution program; we evolve the wrapper around a fixed model.",
+              "**ShinkaEvolve** [@lange2025shinka] keeps a population across islands and an archive. We keep one compounding frontier. Simpler, less diverse.",
+              "**The Darwin G\u00f6del Machine** [@zhang2025darwin] rewrites its own code; we constrain edits to the harness layer.",
+              "**GEPA** [@agrawal2025gepa] evolves prompts against a Pareto frontier; we push the same reflect-mutate-keep loop into harness code.",
+              "**Karpathy's autoresearch** [@karpathy2026autoresearch] has an agent edit one file and keep or discard by an overnight metric. Our `SKILL.md` plays the role of `program.md`; our experiment is an expensive LLM-judged eval, not a short training run."
+            ],
+            "card_ascii": true,
+            "skill_md": "---\nname: evolve-harness-meta-optimizer\ndescription: Apply distilled patterns from Don't Train the Model, Evolve the Harness with explicit verification.\n---\n\n# evolve-harness-meta-optimizer\n\n## Scope & Negative Boundaries\n\n- Do not apply outside verified chapter/transcript context (joel_niklaus_evolve_the_harness.md).\n\n## Distilled Operational Rules\n\n- **Author:** Joel Niklaus (Hugging Face)\n- **Source URL:** https://huggingface.co/spaces/joelniklaus/harness-optimization\n- **Code Repository:** https://github.com/JoelNiklaus/harness-optimization/tree/main/legal_agent_bench\n- **Foundation Paper:** Meta-Harness: End-to-End Optimization of Model Harnesses (arXiv:2603.28052)\n- **Companion Video:** https://youtu.be/yZS9o1nhwBw (Alejandro AO)\n- **The mismanaged geniuses hypothesis** [@zhang2026mgh] explains why harness search is worth trying: capable models can look weak when the wrapper mismanages them. Automated harness search acts on that idea: stop hand-tuning the scaffold and search over it.\n",
+            "card_md": "# evolve-harness-meta-optimizer\nIntent | Apply distilled patterns from Don't Train the Model, Evolve the Harness with explicit verification.\nReads | joel_niklaus_evolve_the_harness.md\nWrites | vault_item.json\nRequires | none\nProduces | dual-lens skill draft\n"
+          },
+          "error": null
+        }
+      },
+      "signatures": [
+        {
+          "kind": "dual_lens",
+          "name": "evolve-harness-meta-optimizer",
+          "metadata": {
+            "concepts": 8,
+            "steps": 25
+          }
+        }
+      ],
+      "limitations": [],
+      "provider": "lit_core",
+      "source_provenance": {
+        "source_mode": "static_analysis",
+        "fetched_at_utc": "2026-12-09T12:20:07Z"
+      },
+      "evidence_id": "ev:8584a12e5e6306867e7f2419beb53eb1840ba58e82e3c9e6138b690154e18b23"
+    },
+    {
+      "schema": "lit_core.envelope/1",
+      "artifact": {
+        "path": "yZS9o1nhwBw_evolve_the_harness.vtt",
+        "detected_kind": "isnad_vault_item",
+        "sha256": "4844359efb91671f6a4288ce0832774e61c35e183dcaba6bfac51c2e5f59b6d4",
+        "size_bytes": 0
+      },
+      "facets": {
+        "transcript_vault": {
+          "name": "transcript_vault",
+          "state": "available",
+          "availability": {
+            "available": true,
+            "reason": null
+          },
+          "coverage": {
+            "scope": "transcript_vault",
+            "status": "complete",
+            "truncated": false,
+            "omitted_count": 0,
+            "absence_claimable": true
+          },
+          "data": {
+            "vault_id": "vault:be71ba51e695b189",
+            "source_id": "yZS9o1nhwBw_evolve_the_harness.vtt",
+            "segment_count": 1,
+            "claim_count": 8,
+            "verified_count": 8,
+            "unverified_quotes": [],
+            "isnad_status": "VERIFIED",
+            "claims": [
+              {
+                "claim": "Freeze LLM weights completely during harness optimization.",
+                "quote": "We're going to keep the LLM exactly as it is, so we're not going to move the weights, nothing.",
+                "verified": true,
+                "timestamp_anchor": "00:00:00.640",
+                "quote_sha256": "f97d681e604eeed0a9e0b289f0594050313136ea1272cf2356733e3a27b733f6"
+              },
+              {
+                "claim": "Iteratively optimize the harness code wrapping the frozen model.",
+                "quote": "The LLM remains exactly as it is, and instead we're going to improve through several loops of improvement the code around it.",
+                "verified": true,
+                "timestamp_anchor": "00:00:00.640",
+                "quote_sha256": "d96fa9a4bbf542c41b639215d8c9ccd9cbc22b319249dbe6b2c489eea4a90fbf"
+              },
+              {
+                "claim": "Weak benchmark performance is explained by the Mismanaged Geniuses Hypothesis.",
+                "quote": "because this comes into play with what is called the mismanaged genius hypothesis.",
+                "verified": true,
+                "timestamp_anchor": "00:00:00.640",
+                "quote_sha256": "a0ffc0d756b6b8e89254a452cdf792193a3c107186aefc37646ede4f51849c1b"
+              },
+              {
+                "claim": "Meta-Harness executes outer optimization loops over the harness rather than training weights.",
+                "quote": "which is essentially running training loops on top of the harness, not the model.",
+                "verified": true,
+                "timestamp_anchor": "00:00:00.640",
+                "quote_sha256": "9bca1786092b9eec60e81431f1bad558f85432c0cedc1ce3550312860f29e067"
+              },
+              {
+                "claim": "Dense LAB optimization uses the pooled criterion pass rate rather than sparse all-pass alone.",
+                "quote": "is evaluated using the pooled criterion pass rate,",
+                "verified": true,
+                "timestamp_anchor": "00:00:00.640",
+                "quote_sha256": "2ce8a9f01cb8266f6717e8efdf15e68c7761ffa5fe42cc1d3c3be4131bbe3701"
+              },
+              {
+                "claim": "Deterministic deliverable review/landing gates fix misnamed or misplaced outputs.",
+                "quote": "just creating a review gate",
+                "verified": true,
+                "timestamp_anchor": "00:00:00.640",
+                "quote_sha256": "4a22db8aa376b13e0bc8e749cd43c06ae972dba65cd9aaeccc69a2ad9a7f04ed"
+              },
+              {
+                "claim": "Code-level loop robustness guards against provider and tool-parsing errors.",
+                "quote": "guard your agent loops",
+                "verified": true,
+                "timestamp_anchor": "00:00:00.640",
+                "quote_sha256": "165297c619f625c364290f3f2dc1ad08b65c23ea3b8face745f36adad65054c3"
+              },
+              {
+                "claim": "Prompt playbooks discovered on DeepSeek V4 Pro did not transfer across model families.",
+                "quote": "were actually not transferable.",
+                "verified": true,
+                "timestamp_anchor": "00:00:00.640",
+                "quote_sha256": "d2ef7c39faab03099b804b8f359cb76d771847d9f738cc7b6b71dbdc76d2bc2f"
+              }
+            ]
+          },
+          "error": null
+        }
+      },
+      "signatures": [
+        {
+          "kind": "isnad_vault",
+          "name": "vault:be71ba51e695b189",
+          "metadata": {
+            "isnad_status": "VERIFIED"
+          }
+        }
+      ],
+      "limitations": [],
+      "provider": "lit_core",
+      "source_provenance": {
+        "source_mode": "static_analysis",
+        "fetched_at_utc": "2026-12-09T12:20:07Z"
+      },
+      "evidence_id": "ev:ff15b9449c427c3bc967e2a07dc683a922ccf72f84d87460c986d437105f7e1d"
+    },
+    {
+      "schema": "lit_core.envelope/1",
+      "artifact": {
+        "path": "LIT-EVOLVE-HARNESS-2026:tfidf",
+        "detected_kind": "isnad_tfidf_graph",
+        "sha256": "1bdc5bcce5b4530932a4608ba70162ad5caacb3bbca15df93dc738ef771bce51",
+        "size_bytes": 0
+      },
+      "facets": {
+        "isnad_tfidf": {
+          "name": "isnad_tfidf",
+          "state": "available",
+          "availability": {
+            "available": true,
+            "reason": null
+          },
+          "coverage": {
+            "scope": "isnad_tfidf",
+            "status": "complete",
+            "truncated": false,
+            "omitted_count": 0,
+            "absence_claimable": true
+          },
+          "data": {
+            "document_count": 2,
+            "link_count": 1,
+            "top_terms": {
+              "joel_niklaus_evolve_the_harness.md": [
+                "harness",
+                "model",
+                "dev",
+                "one",
+                "judge",
+                "test",
+                "run",
+                "code"
+              ],
+              "yZS9o1nhwBw_evolve_the_harness.vtt": [
+                "you",
+                "harness",
+                "here",
+                "060",
+                "080",
+                "right",
+                "180",
+                "580"
+              ]
+            },
+            "links": [
+              {
+                "source": "joel_niklaus_evolve_the_harness.md",
+                "target": "yZS9o1nhwBw_evolve_the_harness.vtt",
+                "cosine": 0.2753
+              }
+            ]
+          },
+          "error": null
+        }
+      },
+      "signatures": [
+        {
+          "kind": "isnad_tfidf",
+          "name": "docs=2,links=1",
+          "metadata": {}
+        }
+      ],
+      "limitations": [],
+      "provider": "lit_core",
+      "source_provenance": {
+        "source_mode": "static_analysis",
+        "fetched_at_utc": "2026-12-09T12:20:07Z"
+      },
+      "evidence_id": "ev:4b5e0b9420e45108207654bc913b2229aa32bae76888ac2878391775f9d07af6"
+    }
+  ],
+  "bundle_id": "litb:bfbf46e8f883d358346a437fe4eec51230f57491073ef94056eac15ba05ef484"
+}

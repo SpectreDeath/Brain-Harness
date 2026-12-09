@@ -1,0 +1,133 @@
+{
+  "schema": "kg_core.kg_triples/1",
+  "triples": [
+    {
+      "subject": "video:yt_yZS9o1nhwBw",
+      "predicate": "presents_research",
+      "object": "paper:joelniklaus_harness_optimization",
+      "provenance": "https://youtu.be/yZS9o1nhwBw",
+      "inferred": false,
+      "confidence": 1.0
+    },
+    {
+      "subject": "video:yt_yZS9o1nhwBw",
+      "predicate": "discusses_framework",
+      "object": "paper:arxiv_2603_28052_meta_harness",
+      "provenance": "https://youtu.be/yZS9o1nhwBw",
+      "inferred": false,
+      "confidence": 1.0
+    },
+    {
+      "subject": "video:yt_yZS9o1nhwBw",
+      "predicate": "discusses_hypothesis",
+      "object": "concept:mismanaged_geniuses_hypothesis",
+      "provenance": "https://youtu.be/yZS9o1nhwBw",
+      "inferred": false,
+      "confidence": 1.0
+    },
+    {
+      "subject": "paper:joelniklaus_harness_optimization",
+      "predicate": "builds_on",
+      "object": "paper:arxiv_2603_28052_meta_harness",
+      "provenance": "https://huggingface.co/spaces/joelniklaus/harness-optimization",
+      "inferred": false,
+      "confidence": 1.0
+    },
+    {
+      "subject": "paper:joelniklaus_harness_optimization",
+      "predicate": "evaluates_frozen_model",
+      "object": "model:deepseek_v4_pro",
+      "provenance": "https://huggingface.co/spaces/joelniklaus/harness-optimization",
+      "inferred": false,
+      "confidence": 1.0
+    },
+    {
+      "subject": "model:deepseek_v4_pro",
+      "predicate": "evaluated_on",
+      "object": "benchmark:harvey_lab_1_1",
+      "provenance": "https://huggingface.co/spaces/joelniklaus/harness-optimization",
+      "inferred": false,
+      "confidence": 1.0
+    },
+    {
+      "subject": "harness:frontier_evolved_lab",
+      "predicate": "improves_all_pass_from_0_to",
+      "object": "metric:5.0_percent_test_all_pass",
+      "provenance": "joel_niklaus_evolve_the_harness.md",
+      "inferred": false,
+      "confidence": 1.0
+    },
+    {
+      "subject": "harness:frontier_evolved_lab",
+      "predicate": "improves_pooled_pass_from_63.4_to",
+      "object": "metric:80.1_percent_test_pooled",
+      "provenance": "joel_niklaus_evolve_the_harness.md",
+      "inferred": false,
+      "confidence": 1.0
+    },
+    {
+      "subject": "harness:frontier_evolved_lab",
+      "predicate": "incorporates_mechanism",
+      "object": "mechanism:deliverable_landing_gate",
+      "provenance": "joel_niklaus_evolve_the_harness.md",
+      "inferred": false,
+      "confidence": 1.0
+    },
+    {
+      "subject": "harness:frontier_evolved_lab",
+      "predicate": "incorporates_mechanism",
+      "object": "mechanism:deliverable_reassembly_gate",
+      "provenance": "joel_niklaus_evolve_the_harness.md",
+      "inferred": false,
+      "confidence": 1.0
+    },
+    {
+      "subject": "harness:frontier_evolved_lab",
+      "predicate": "incorporates_mechanism",
+      "object": "mechanism:matter_audit_allwork",
+      "provenance": "joel_niklaus_evolve_the_harness.md",
+      "inferred": false,
+      "confidence": 1.0
+    },
+    {
+      "subject": "harness:frontier_evolved_lab",
+      "predicate": "incorporates_mechanism",
+      "object": "mechanism:toolcall_json_repair",
+      "provenance": "joel_niklaus_evolve_the_harness.md",
+      "inferred": false,
+      "confidence": 1.0
+    },
+    {
+      "subject": "mechanism:toolcall_json_repair",
+      "predicate": "transfers_across",
+      "object": "model:nemotron_3_ultra",
+      "provenance": "joel_niklaus_evolve_the_harness.md",
+      "inferred": false,
+      "confidence": 1.0
+    },
+    {
+      "subject": "mechanism:prompt_playbooks",
+      "predicate": "non_transferable_across",
+      "object": "model:nemotron_3_ultra",
+      "provenance": "joel_niklaus_evolve_the_harness.md",
+      "inferred": false,
+      "confidence": 1.0
+    },
+    {
+      "subject": "paper:arxiv_2603_28052_meta_harness",
+      "predicate": "exposes_history_via",
+      "object": "pattern:filesystem_code_trace_history",
+      "provenance": "https://arxiv.org/abs/2603.28052",
+      "inferred": false,
+      "confidence": 1.0
+    },
+    {
+      "subject": "paper:arxiv_2603_28052_meta_harness",
+      "predicate": "outperforms_on_terminalbench2",
+      "object": "benchmark:terminalbench_2_76.4_pct_opus46",
+      "provenance": "https://arxiv.org/abs/2603.28052",
+      "inferred": false,
+      "confidence": 1.0
+    }
+  ]
+}

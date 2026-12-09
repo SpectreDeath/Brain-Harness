@@ -1,0 +1,73 @@
+{
+  "id": "ki_evolve_the_harness_20261209",
+  "source": "sources/raw/yZS9o1nhwBw_evolve_the_harness.vtt",
+  "title": "Cognitive Distillation: ki_evolve_the_harness_20261209",
+  "created_at": "2026-12-09T12:20:50Z",
+  "schema_version": "2.0.0",
+  "claims_count": 7,
+  "claims": [
+    {
+      "claim_id": "claim_001",
+      "assertion": "Harness optimization freezes LLM weights completely and improves only the surrounding code, tools, and prompts.",
+      "timestamp_start": 20.4,
+      "timestamp_end": 28.0,
+      "evidence_quote": "We're going to keep the LLM exactly as it is, so we're not going to move the weights, nothing.",
+      "isnad_confidence": 0.96,
+      "verified": true
+    },
+    {
+      "claim_id": "claim_002",
+      "assertion": "The Mismanaged Geniuses Hypothesis posits that capable (including open/small) models appear weak because brittle harnesses mismanage them.",
+      "timestamp_start": 173.2,
+      "timestamp_end": 182.0,
+      "evidence_quote": "because this comes into play with what is called the mismanaged genius hypothesis.",
+      "isnad_confidence": 0.95,
+      "verified": true
+    },
+    {
+      "claim_id": "claim_003",
+      "assertion": "Meta-Harness (arXiv:2603.28052) runs an outer search loop over harness code where a coding-agent proposer inspects full prior code, scores, and execution traces via filesystem.",
+      "timestamp_start": 315.6,
+      "timestamp_end": 325.0,
+      "evidence_quote": "which is essentially running training loops on top of the harness, not the model.",
+      "isnad_confidence": 0.96,
+      "verified": true
+    },
+    {
+      "claim_id": "claim_004",
+      "assertion": "Optimizing Harvey Legal Agent Benchmark (LAB) requires optimizing dense pooled criterion pass rate rather than sparse all-pass alone (lifting DeepSeek-V4-Pro test pooled from 63.4% to 80.1% and all-pass from 0% to 5.0%).",
+      "timestamp_start": 734.7,
+      "timestamp_end": 740.0,
+      "evidence_quote": "is evaluated using the pooled criterion pass rate,",
+      "isnad_confidence": 0.96,
+      "verified": true
+    },
+    {
+      "claim_id": "claim_005",
+      "assertion": "The largest harness gains come from deterministic code gates (deliverable landing/reassembly gates and wrong-matter checks), not prompt edits.",
+      "timestamp_start": 795.6,
+      "timestamp_end": 802.0,
+      "evidence_quote": "just creating a review gate",
+      "isnad_confidence": 0.95,
+      "verified": true
+    },
+    {
+      "claim_id": "claim_006",
+      "assertion": "Code-level loop robustness fixes (such as tool-call JSON repair and repetition loop guards) transfer across model families.",
+      "timestamp_start": 835.9,
+      "timestamp_end": 842.0,
+      "evidence_quote": "guard your agent loops",
+      "isnad_confidence": 0.94,
+      "verified": true
+    },
+    {
+      "claim_id": "claim_007",
+      "assertion": "Model-tuned prompt playbooks on DeepSeek-V4-Pro do not transfer across distinct model families such as Nemotron-3 Ultra.",
+      "timestamp_start": 851.7,
+      "timestamp_end": 875.0,
+      "evidence_quote": "were actually not transferable.",
+      "isnad_confidence": 0.95,
+      "verified": true
+    }
+  ]
+}

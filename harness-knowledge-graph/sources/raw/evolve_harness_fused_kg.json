@@ -1,0 +1,472 @@
+{
+  "schema": "kg_core.envelope/1",
+  "artifact": {
+    "path": "<fused_kg>",
+    "detected_kind": "kg_fusion",
+    "sha256": "17781c36ebea73c95e7fdc51bd93f78ed9d5ca2cc869d1b392b4c51fef44e3bf",
+    "size_bytes": 0
+  },
+  "facets": {
+    "fused_graph": {
+      "name": "fused_graph",
+      "state": "available",
+      "availability": {
+        "available": true,
+        "reason": null
+      },
+      "coverage": {
+        "scope": "fusion",
+        "status": "complete",
+        "truncated": false,
+        "omitted_count": 0,
+        "absence_claimable": true
+      },
+      "data": {
+        "total_triples": 19,
+        "active_triples": 19,
+        "observed_count": 18,
+        "inferred_count": 1,
+        "cross_harness_corroborated_count": 0,
+        "as_of": null,
+        "source_schemas": [
+          "kg_core.kg_triples/1",
+          "lit_core.kg_triples/1"
+        ],
+        "triples": [
+          {
+            "subject": "harness:frontier_evolved_lab",
+            "predicate": "improves_all_pass_from_0_to",
+            "object": "metric:5.0_percent_test_all_pass",
+            "inferred": false,
+            "boundary_layer": "PRIMARY_FACT",
+            "confidence": 1.0,
+            "provenances": [
+              "joel_niklaus_evolve_the_harness.md"
+            ],
+            "source_schemas": [
+              "kg_core.kg_triples/1"
+            ],
+            "valid_from": null,
+            "valid_to": null,
+            "temporal_status": "open_or_unbounded"
+          },
+          {
+            "subject": "harness:frontier_evolved_lab",
+            "predicate": "improves_pooled_pass_from_63.4_to",
+            "object": "metric:80.1_percent_test_pooled",
+            "inferred": false,
+            "boundary_layer": "PRIMARY_FACT",
+            "confidence": 1.0,
+            "provenances": [
+              "joel_niklaus_evolve_the_harness.md"
+            ],
+            "source_schemas": [
+              "kg_core.kg_triples/1"
+            ],
+            "valid_from": null,
+            "valid_to": null,
+            "temporal_status": "open_or_unbounded"
+          },
+          {
+            "subject": "harness:frontier_evolved_lab",
+            "predicate": "incorporates_mechanism",
+            "object": "mechanism:deliverable_landing_gate",
+            "inferred": false,
+            "boundary_layer": "PRIMARY_FACT",
+            "confidence": 1.0,
+            "provenances": [
+              "joel_niklaus_evolve_the_harness.md"
+            ],
+            "source_schemas": [
+              "kg_core.kg_triples/1"
+            ],
+            "valid_from": null,
+            "valid_to": null,
+            "temporal_status": "open_or_unbounded"
+          },
+          {
+            "subject": "harness:frontier_evolved_lab",
+            "predicate": "incorporates_mechanism",
+            "object": "mechanism:deliverable_reassembly_gate",
+            "inferred": false,
+            "boundary_layer": "PRIMARY_FACT",
+            "confidence": 1.0,
+            "provenances": [
+              "joel_niklaus_evolve_the_harness.md"
+            ],
+            "source_schemas": [
+              "kg_core.kg_triples/1"
+            ],
+            "valid_from": null,
+            "valid_to": null,
+            "temporal_status": "open_or_unbounded"
+          },
+          {
+            "subject": "harness:frontier_evolved_lab",
+            "predicate": "incorporates_mechanism",
+            "object": "mechanism:matter_audit_allwork",
+            "inferred": false,
+            "boundary_layer": "PRIMARY_FACT",
+            "confidence": 1.0,
+            "provenances": [
+              "joel_niklaus_evolve_the_harness.md"
+            ],
+            "source_schemas": [
+              "kg_core.kg_triples/1"
+            ],
+            "valid_from": null,
+            "valid_to": null,
+            "temporal_status": "open_or_unbounded"
+          },
+          {
+            "subject": "harness:frontier_evolved_lab",
+            "predicate": "incorporates_mechanism",
+            "object": "mechanism:toolcall_json_repair",
+            "inferred": false,
+            "boundary_layer": "PRIMARY_FACT",
+            "confidence": 1.0,
+            "provenances": [
+              "joel_niklaus_evolve_the_harness.md"
+            ],
+            "source_schemas": [
+              "kg_core.kg_triples/1"
+            ],
+            "valid_from": null,
+            "valid_to": null,
+            "temporal_status": "open_or_unbounded"
+          },
+          {
+            "subject": "litb:bfbf46e8f883d358346a437fe4eec51230f57491073ef94056eac15ba05ef484",
+            "predicate": "cross_brain_tfidf_links",
+            "object": "1",
+            "inferred": true,
+            "boundary_layer": "DERIVED_HYPOTHESIS",
+            "confidence": 0.7,
+            "provenances": [
+              "ev:4b5e0b9420e45108207654bc913b2229aa32bae76888ac2878391775f9d07af6"
+            ],
+            "source_schemas": [
+              "lit_core.kg_triples/1"
+            ],
+            "valid_from": null,
+            "valid_to": null,
+            "temporal_status": "open_or_unbounded"
+          },
+          {
+            "subject": "litb:bfbf46e8f883d358346a437fe4eec51230f57491073ef94056eac15ba05ef484",
+            "predicate": "distilled_literature_skill",
+            "object": "evolve-harness-meta-optimizer",
+            "inferred": false,
+            "boundary_layer": "PRIMARY_FACT",
+            "confidence": 1.0,
+            "provenances": [
+              "ev:8584a12e5e6306867e7f2419beb53eb1840ba58e82e3c9e6138b690154e18b23"
+            ],
+            "source_schemas": [
+              "lit_core.kg_triples/1"
+            ],
+            "valid_from": null,
+            "valid_to": null,
+            "temporal_status": "open_or_unbounded"
+          },
+          {
+            "subject": "litb:bfbf46e8f883d358346a437fe4eec51230f57491073ef94056eac15ba05ef484",
+            "predicate": "vault_isnad_status",
+            "object": "VERIFIED",
+            "inferred": false,
+            "boundary_layer": "PRIMARY_FACT",
+            "confidence": 1.0,
+            "provenances": [
+              "ev:ff15b9449c427c3bc967e2a07dc683a922ccf72f84d87460c986d437105f7e1d"
+            ],
+            "source_schemas": [
+              "lit_core.kg_triples/1"
+            ],
+            "valid_from": null,
+            "valid_to": null,
+            "temporal_status": "open_or_unbounded"
+          },
+          {
+            "subject": "mechanism:prompt_playbooks",
+            "predicate": "non_transferable_across",
+            "object": "model:nemotron_3_ultra",
+            "inferred": false,
+            "boundary_layer": "PRIMARY_FACT",
+            "confidence": 1.0,
+            "provenances": [
+              "joel_niklaus_evolve_the_harness.md"
+            ],
+            "source_schemas": [
+              "kg_core.kg_triples/1"
+            ],
+            "valid_from": null,
+            "valid_to": null,
+            "temporal_status": "open_or_unbounded"
+          },
+          {
+            "subject": "mechanism:toolcall_json_repair",
+            "predicate": "transfers_across",
+            "object": "model:nemotron_3_ultra",
+            "inferred": false,
+            "boundary_layer": "PRIMARY_FACT",
+            "confidence": 1.0,
+            "provenances": [
+              "joel_niklaus_evolve_the_harness.md"
+            ],
+            "source_schemas": [
+              "kg_core.kg_triples/1"
+            ],
+            "valid_from": null,
+            "valid_to": null,
+            "temporal_status": "open_or_unbounded"
+          },
+          {
+            "subject": "model:deepseek_v4_pro",
+            "predicate": "evaluated_on",
+            "object": "benchmark:harvey_lab_1_1",
+            "inferred": false,
+            "boundary_layer": "PRIMARY_FACT",
+            "confidence": 1.0,
+            "provenances": [
+              "https://huggingface.co/spaces/joelniklaus/harness-optimization"
+            ],
+            "source_schemas": [
+              "kg_core.kg_triples/1"
+            ],
+            "valid_from": null,
+            "valid_to": null,
+            "temporal_status": "open_or_unbounded"
+          },
+          {
+            "subject": "paper:arxiv_2603_28052_meta_harness",
+            "predicate": "exposes_history_via",
+            "object": "pattern:filesystem_code_trace_history",
+            "inferred": false,
+            "boundary_layer": "PRIMARY_FACT",
+            "confidence": 1.0,
+            "provenances": [
+              "https://arxiv.org/abs/2603.28052"
+            ],
+            "source_schemas": [
+              "kg_core.kg_triples/1"
+            ],
+            "valid_from": null,
+            "valid_to": null,
+            "temporal_status": "open_or_unbounded"
+          },
+          {
+            "subject": "paper:arxiv_2603_28052_meta_harness",
+            "predicate": "outperforms_on_terminalbench2",
+            "object": "benchmark:terminalbench_2_76.4_pct_opus46",
+            "inferred": false,
+            "boundary_layer": "PRIMARY_FACT",
+            "confidence": 1.0,
+            "provenances": [
+              "https://arxiv.org/abs/2603.28052"
+            ],
+            "source_schemas": [
+              "kg_core.kg_triples/1"
+            ],
+            "valid_from": null,
+            "valid_to": null,
+            "temporal_status": "open_or_unbounded"
+          },
+          {
+            "subject": "paper:joelniklaus_harness_optimization",
+            "predicate": "builds_on",
+            "object": "paper:arxiv_2603_28052_meta_harness",
+            "inferred": false,
+            "boundary_layer": "PRIMARY_FACT",
+            "confidence": 1.0,
+            "provenances": [
+              "https://huggingface.co/spaces/joelniklaus/harness-optimization"
+            ],
+            "source_schemas": [
+              "kg_core.kg_triples/1"
+            ],
+            "valid_from": null,
+            "valid_to": null,
+            "temporal_status": "open_or_unbounded"
+          },
+          {
+            "subject": "paper:joelniklaus_harness_optimization",
+            "predicate": "evaluates_frozen_model",
+            "object": "model:deepseek_v4_pro",
+            "inferred": false,
+            "boundary_layer": "PRIMARY_FACT",
+            "confidence": 1.0,
+            "provenances": [
+              "https://huggingface.co/spaces/joelniklaus/harness-optimization"
+            ],
+            "source_schemas": [
+              "kg_core.kg_triples/1"
+            ],
+            "valid_from": null,
+            "valid_to": null,
+            "temporal_status": "open_or_unbounded"
+          },
+          {
+            "subject": "video:yt_yZS9o1nhwBw",
+            "predicate": "discusses_framework",
+            "object": "paper:arxiv_2603_28052_meta_harness",
+            "inferred": false,
+            "boundary_layer": "PRIMARY_FACT",
+            "confidence": 1.0,
+            "provenances": [
+              "https://youtu.be/yZS9o1nhwBw"
+            ],
+            "source_schemas": [
+              "kg_core.kg_triples/1"
+            ],
+            "valid_from": null,
+            "valid_to": null,
+            "temporal_status": "open_or_unbounded"
+          },
+          {
+            "subject": "video:yt_yZS9o1nhwBw",
+            "predicate": "discusses_hypothesis",
+            "object": "concept:mismanaged_geniuses_hypothesis",
+            "inferred": false,
+            "boundary_layer": "PRIMARY_FACT",
+            "confidence": 1.0,
+            "provenances": [
+              "https://youtu.be/yZS9o1nhwBw"
+            ],
+            "source_schemas": [
+              "kg_core.kg_triples/1"
+            ],
+            "valid_from": null,
+            "valid_to": null,
+            "temporal_status": "open_or_unbounded"
+          },
+          {
+            "subject": "video:yt_yZS9o1nhwBw",
+            "predicate": "presents_research",
+            "object": "paper:joelniklaus_harness_optimization",
+            "inferred": false,
+            "boundary_layer": "PRIMARY_FACT",
+            "confidence": 1.0,
+            "provenances": [
+              "https://youtu.be/yZS9o1nhwBw"
+            ],
+            "source_schemas": [
+              "kg_core.kg_triples/1"
+            ],
+            "valid_from": null,
+            "valid_to": null,
+            "temporal_status": "open_or_unbounded"
+          }
+        ]
+      },
+      "error": null
+    },
+    "communities": {
+      "name": "communities",
+      "state": "available",
+      "availability": {
+        "available": true,
+        "reason": null
+      },
+      "coverage": {
+        "scope": "fusion",
+        "status": "complete",
+        "truncated": false,
+        "omitted_count": 0,
+        "absence_claimable": true
+      },
+      "data": {
+        "community_count": 3,
+        "communities": [
+          {
+            "community_id": "comm-003",
+            "node_count": 9,
+            "edge_count": 8,
+            "members": [
+              "harness:frontier_evolved_lab",
+              "mechanism:deliverable_landing_gate",
+              "mechanism:deliverable_reassembly_gate",
+              "mechanism:matter_audit_allwork",
+              "mechanism:prompt_playbooks",
+              "mechanism:toolcall_json_repair",
+              "metric:5.0_percent_test_all_pass",
+              "metric:80.1_percent_test_pooled",
+              "model:nemotron_3_ultra"
+            ]
+          },
+          {
+            "community_id": "comm-002",
+            "node_count": 8,
+            "edge_count": 8,
+            "members": [
+              "benchmark:harvey_lab_1_1",
+              "benchmark:terminalbench_2_76.4_pct_opus46",
+              "concept:mismanaged_geniuses_hypothesis",
+              "model:deepseek_v4_pro",
+              "paper:arxiv_2603_28052_meta_harness",
+              "paper:joelniklaus_harness_optimization",
+              "pattern:filesystem_code_trace_history",
+              "video:yt_yZS9o1nhwBw"
+            ]
+          },
+          {
+            "community_id": "comm-001",
+            "node_count": 4,
+            "edge_count": 3,
+            "members": [
+              "1",
+              "VERIFIED",
+              "evolve-harness-meta-optimizer",
+              "litb:bfbf46e8f883d358346a437fe4eec51230f57491073ef94056eac15ba05ef484"
+            ]
+          }
+        ]
+      },
+      "error": null
+    },
+    "temporal_audit": {
+      "name": "temporal_audit",
+      "state": "absent",
+      "availability": {
+        "available": true,
+        "reason": null
+      },
+      "coverage": {
+        "scope": "temporal",
+        "status": "complete",
+        "truncated": false,
+        "omitted_count": 0,
+        "absence_claimable": true
+      },
+      "data": {
+        "clamped_or_flagged": 0,
+        "notes": [],
+        "epistemic_conflicts": []
+      },
+      "error": null
+    }
+  },
+  "signatures": [
+    {
+      "kind": "kg_fusion",
+      "name": "multi_harness",
+      "metadata": {
+        "sources": [
+          "kg_core.kg_triples/1",
+          "lit_core.kg_triples/1"
+        ],
+        "communities": 3
+      }
+    }
+  ],
+  "limitations": [],
+  "provider": "kg_core",
+  "source_provenance": {
+    "source_mode": "derived",
+    "source_schemas": [
+      "kg_core.kg_triples/1",
+      "lit_core.kg_triples/1"
+    ],
+    "fetched_at_utc": "2026-12-09T12:20:22Z"
+  },
+  "evidence_id": "ev:3afc87568a0f14bed755de7a7f467fcf2ade731ee0a4493e91185a1f2b7f18d9"
+}

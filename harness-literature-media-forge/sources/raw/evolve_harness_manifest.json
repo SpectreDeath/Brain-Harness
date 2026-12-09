@@ -1,0 +1,41 @@
+{
+  "case_id": "LIT-EVOLVE-HARNESS-2026",
+  "notes": "Video yZS9o1nhwBw + Joel Niklaus harness-optimization article + Meta-Harness arXiv:2603.28052 ingestion",
+  "target_skill_name": "evolve-harness-meta-optimizer",
+  "chapter_path": "joel_niklaus_evolve_the_harness.md",
+  "transcript_path": "yZS9o1nhwBw_evolve_the_harness.vtt",
+  "claims": [
+    {
+      "claim": "Freeze LLM weights completely during harness optimization.",
+      "quote": "We're going to keep the LLM exactly as it is, so we're not going to move the weights, nothing."
+    },
+    {
+      "claim": "Iteratively optimize the harness code wrapping the frozen model.",
+      "quote": "The LLM remains exactly as it is, and instead we're going to improve through several loops of improvement the code around it."
+    },
+    {
+      "claim": "Weak benchmark performance is explained by the Mismanaged Geniuses Hypothesis.",
+      "quote": "because this comes into play with what is called the mismanaged genius hypothesis."
+    },
+    {
+      "claim": "Meta-Harness executes outer optimization loops over the harness rather than training weights.",
+      "quote": "which is essentially running training loops on top of the harness, not the model."
+    },
+    {
+      "claim": "Dense LAB optimization uses the pooled criterion pass rate rather than sparse all-pass alone.",
+      "quote": "is evaluated using the pooled criterion pass rate,"
+    },
+    {
+      "claim": "Deterministic deliverable review/landing gates fix misnamed or misplaced outputs.",
+      "quote": "just creating a review gate"
+    },
+    {
+      "claim": "Code-level loop robustness guards against provider and tool-parsing errors.",
+      "quote": "guard your agent loops"
+    },
+    {
+      "claim": "Prompt playbooks discovered on DeepSeek V4 Pro did not transfer across model families.",
+      "quote": "were actually not transferable."
+    }
+  ]
+}
