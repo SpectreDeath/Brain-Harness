@@ -2452,7 +2452,10 @@
         "reflect",
         "inspect-bundle",
         "kg-export",
-        "run-pipeline"
+        "run-pipeline",
+        "meta-promote",
+        "repair-toolcall",
+        "index-history"
       ],
       "domain_tags": [
         "evolution",
@@ -10640,5 +10643,5 @@
       }
     }
   ],
-  "landscape_sha256": "967913bbfca7bf0c92f6beaf921400e023319c8c819db92a2c7338759061d123"
+  "landscape_sha256": "2fa99404ea13462dc91b75805c30298887e4f42c1985e1ef130e84ef4be933ed"
 }

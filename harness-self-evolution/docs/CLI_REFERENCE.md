@@ -12,4 +12,7 @@ Entrypoint script: `.agents/skills/harness-compass/scripts/evo_cli.py`
 | `eval-compass <CANDIDATES_JSON>` | Rank evolutionary mutations under Compass generalization and R3 regression vetoes. |
 | `reflect <TRAJECTORIES_JSON>` | Mine recurring error motifs and stage non-auto-adopted proposal drafts. |
 | `inspect-bundle <BUNDLE>` / `kg-export <BUNDLE>` | Verify `evo_core.bundle/2` checksums and emit `evo_core.kg_triples/1`. |
+| `meta-promote <SPEC_JSON>` | Compare candidate vs incumbent trials under the blended dense score, `min_delta`, and held-out leakage guard. |
+| `repair-toolcall <PAYLOAD_FILE>` | Deterministically salvage fenced, trailing-comma, or truncated tool-call JSON payloads. |
+| `index-history <ARCHIVE_DIR>` | Index prior candidate code, scores, and failure trace clues for Meta-Harness filesystem search. |
 | `run-pipeline <MANIFEST>` | Run end-to-end diagnostics, Compass+R3, reflection, and bundle pipeline. |

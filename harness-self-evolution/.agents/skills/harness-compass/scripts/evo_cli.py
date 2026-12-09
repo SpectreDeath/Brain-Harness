@@ -25,13 +25,16 @@ from evo_core import (
     diagnose_harness_directory,
     emit_json,
     evaluate_compass_r3_candidates,
+    evaluate_frontier_promotion,
     export_knowledge_graph_triples,
     guarded,
+    index_candidate_filesystem,
     inspect_evo_bundle,
     reflect_file,
+    repair_corrupted_toolcall_json,
     run_evo_pipeline,
 )
-from evo_core.io_guard import bounded_read_json
+from evo_core.io_guard import bounded_read_json, bounded_read_text
 
 
 @click.group(help="Self-evolution: 5-part/4-gate diagnostics, Compass R3 & endogenous reflection.")
@@ -94,6 +97,44 @@ def cmd_run_pipeline(manifest: Path, detail: str, output: Path | None) -> None:
         emit_json({k: v for k, v in report.items() if k not in ("bundle", "kg_triples")}, output)
     else:
         emit_json(deliver_budgeted_result(report, detail=detail), output)
+
+
+@cli.command("meta-promote")
+@click.argument("spec_json", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@guarded
+def cmd_meta_promote(spec_json: Path) -> None:
+    """Evaluate a candidate vs incumbent harness under the Meta-Harness blended score and leakage guard."""
+    spec = bounded_read_json(spec_json, Budgets().max_bytes, operation="meta_promote")
+    env = evaluate_frontier_promotion(
+        incumbent_trials=spec["incumbent_trials"],
+        candidate_trials=spec["candidate_trials"],
+        candidate_id=str(spec.get("candidate_id") or "cand-001"),
+        mechanism_kind=str(spec.get("mechanism_kind") or "code_deliverable_gate"),
+        is_mixed_edit=bool(spec.get("is_mixed_edit", False)),
+        touched_paths=spec.get("touched_paths") or (),
+        min_delta=float(spec.get("min_delta", 1.0)),
+        source_label=str(spec_json),
+    )
+    emit_json(env)
+
+
+@cli.command("repair-toolcall")
+@click.argument("payload_file", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@guarded
+def cmd_repair_toolcall(payload_file: Path) -> None:
+    """Deterministically repair markdown-fenced, trailing-comma, or truncated tool-call JSON."""
+    raw = bounded_read_text(payload_file, Budgets().max_bytes, operation="repair_toolcall")
+    parsed, repairs = repair_corrupted_toolcall_json(raw)
+    emit_json({"schema": "evo_core.toolcall_repair/1", "repairs": repairs, "payload": parsed})
+
+
+@cli.command("index-history")
+@click.argument("archive_dir", type=click.Path(exists=True, file_okay=False, path_type=Path))
+@click.option("--max-files", type=int, default=256, show_default=True)
+@guarded
+def cmd_index_history(archive_dir: Path, max_files: int) -> None:
+    """Index candidate harness code, scores, and execution trace clues on disk."""
+    emit_json(index_candidate_filesystem(archive_dir, max_files=max_files, budgets=Budgets()))
 
 
 if __name__ == "__main__":

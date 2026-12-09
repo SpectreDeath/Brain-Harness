@@ -6,6 +6,14 @@ from .envelope import ENVELOPE_SCHEMA, CoverageDeclaration, FacetAvailability, c
 from .evo_bundle import EVO_BUNDLE_SCHEMA, deliver_budgeted_result, export_knowledge_graph_triples, inspect_evo_bundle, pack_evo_bundle, verify_envelope_integrity
 from .harness_diagnostics import diagnose_harness_directory
 from .io_guard import Budgets, TargetFailure, configure_utf8_streams, emit_json, guarded, sanitize_path
+from .meta_harness_loop import (
+    MECHANISM_TRANSFER_MAP,
+    assert_no_test_leakage,
+    compute_blended_trial_metrics,
+    evaluate_frontier_promotion,
+    index_candidate_filesystem,
+    repair_corrupted_toolcall_json,
+)
 from .pipeline import run_evo_pipeline
 
 __all__ = [
@@ -14,22 +22,28 @@ __all__ = [
     "ENVELOPE_SCHEMA",
     "EVO_BUNDLE_SCHEMA",
     "FacetAvailability",
+    "MECHANISM_TRANSFER_MAP",
     "TargetFailure",
+    "assert_no_test_leakage",
     "canonical_json",
+    "compute_blended_trial_metrics",
     "configure_utf8_streams",
     "deliver_budgeted_result",
     "diagnose_harness_directory",
     "emit_json",
     "evaluate_compass_r3_candidates",
+    "evaluate_frontier_promotion",
     "evidence_id",
     "export_knowledge_graph_triples",
     "guarded",
+    "index_candidate_filesystem",
     "inspect_evo_bundle",
     "make_envelope",
     "make_facet",
     "pack_evo_bundle",
     "reflect_file",
     "reflect_on_trajectories",
+    "repair_corrupted_toolcall_json",
     "run_evo_pipeline",
     "sanitize_path",
     "sha256_hex",

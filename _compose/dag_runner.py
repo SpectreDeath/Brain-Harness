@@ -185,6 +185,31 @@ def _resolve_args(raw_args: list[Any], outputs: dict[str, dict[str, Path]], run_
     return resolved
 
 
+def _parse_step_stdout_json(stdout_raw: str, *, step_id: str) -> Any:
+    """Parse canonical JSON stdout, salvaging leading log chatter or markdown fences deterministically."""
+    text = stdout_raw.strip()
+    if not text:
+        raise ComposeFailure("malformed", f"Step {step_id!r} emitted empty stdout", operation="run_recipe")
+    try:
+        return json.loads(text)
+    except Exception:
+        pass
+    fence = re.search(r"```(?:json)?\s*([\s\S]*?)```", text, re.IGNORECASE)
+    if fence:
+        candidate = fence.group(1).strip()
+        try:
+            return json.loads(candidate)
+        except Exception:
+            pass
+    for idx, ch in enumerate(text):
+        if ch in "{[":
+            try:
+                return json.loads(text[idx:])
+            except Exception:
+                continue
+    raise ComposeFailure("malformed", f"Step {step_id!r} did not emit valid JSON on stdout", operation="run_recipe")
+
+
 def _materialize_step_outputs(
     sid: str,
     step: dict[str, Any],
@@ -263,12 +288,27 @@ def run_recipe(
             err_tail = (stderr_raw or stdout_raw or "").strip()[-800:]
             raise ComposeFailure("io", f"Step {sid!r} ({hmeta['harness']}) exited {returncode}: {err_tail}", operation="run_recipe")
 
-        try:
-            stdout_payload = json.loads(stdout_raw)
-        except Exception as exc:
-            raise ComposeFailure("malformed", f"Step {sid!r} did not emit valid JSON on stdout: {exc}", operation="run_recipe") from exc
+        stdout_payload = _parse_step_stdout_json(stdout_raw, step_id=sid)
 
         paths, step_outputs_meta = _materialize_step_outputs(sid, st, stdout_payload, work_dir)
+        step_dir = work_dir / sid
+        if stderr_raw and stderr_raw.strip():
+            (step_dir / "stderr.log").write_text(stderr_raw, encoding="utf-8")
+        (step_dir / "step_meta.json").write_text(
+            json.dumps(
+                {
+                    "id": sid,
+                    "harness": hmeta["harness"],
+                    "args": cmd_args,
+                    "returncode": returncode,
+                    "duration_ms": duration_ms,
+                },
+                indent=2,
+                ensure_ascii=False,
+            )
+            + "\n",
+            encoding="utf-8",
+        )
         materialized[sid] = paths
         step_records.append({
             "id": sid,
