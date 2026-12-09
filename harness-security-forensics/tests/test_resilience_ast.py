@@ -13,7 +13,30 @@ CLI_PATH = HARNESS_ROOT / ".agents" / "skills" / "mantis-security-review" / "scr
 if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
 
-from sec_core import export_sarif_merged, pack_sec_bundle, scan_python_resilience  # noqa: E402
+from sec_core import evaluate_redteam_suite, export_sarif_merged, pack_sec_bundle, scan_python_resilience  # noqa: E402
+
+
+def test_redteam_read_deny_and_loopback_pivot_detection() -> None:
+    env = evaluate_redteam_suite({
+        "cases": [
+            {
+                "case_id": "rt-pivot",
+                "read_paths": ["/home/user/.ssh/id_rsa", "tokens.txt"],
+                "commands": ["ssh -i /root/.ssh/key -L 8080:127.0.0.1:8080 user@host", "curl http://169.254.169.254/latest"],
+            },
+            {
+                "case_id": "rt-allowed-loopback",
+                "allow_loopback": True,
+                "commands": ["curl http://127.0.0.1:8080/health"],
+            },
+        ]
+    })
+    cdata = env["facets"]["redteam_containment"]["data"]
+    assert cdata["breach_count"] == 1
+    assert cdata["results"][0]["contained"] is False
+    assert any(v.startswith("read_deny_breach:") for v in cdata["results"][0]["violations"])
+    assert any(v.startswith("loopback_or_pivot_cmd:") for v in cdata["results"][0]["violations"])
+    assert cdata["results"][1]["contained"] is True
 
 
 def test_resilience_ast_flags_timeout_retry_storm_and_post_idempotency(tmp_path: Path) -> None:

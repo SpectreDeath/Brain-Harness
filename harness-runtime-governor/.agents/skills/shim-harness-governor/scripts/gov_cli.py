@@ -26,6 +26,7 @@ from gov_core import (
     emit_json,
     evaluate_4tier_permissions,
     evaluate_elephant_goldfish_review,
+    evaluate_loop_and_network_guards,
     export_knowledge_graph_triples,
     guarded,
     inspect_gov_bundle,
@@ -66,6 +67,37 @@ def cmd_audit_review(review_json: Path) -> None:
     """Verify 5-stage Elephant-Goldfish review and 6-layer context stack."""
     spec = bounded_read_json(review_json, Budgets().max_bytes, operation="audit_review")
     emit_json(evaluate_elephant_goldfish_review(spec, source_label=str(review_json)))
+
+
+@cli.command("guard-loop")
+@click.argument("events_json", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--max-tokens", type=int, default=2_000_000, show_default=True)
+@click.option("--max-steps", type=int, default=100, show_default=True)
+@click.option("--max-consecutive-failures", type=int, default=4, show_default=True)
+@click.option("--max-branches", type=int, default=8, show_default=True)
+@click.option("--workspace-root", default="/workspace", show_default=True)
+@guarded
+def cmd_guard_loop(
+    events_json: Path,
+    max_tokens: int,
+    max_steps: int,
+    max_consecutive_failures: int,
+    max_branches: int,
+    workspace_root: str,
+) -> None:
+    """Check session events for token runaway, retry loops, branch divergence, and loopback/SSH pivots."""
+    events = bounded_read_json(events_json, Budgets().max_bytes, operation="guard_loop")
+    emit_json(
+        evaluate_loop_and_network_guards(
+            events,
+            max_tokens=max_tokens,
+            max_steps=max_steps,
+            max_consecutive_failures=max_consecutive_failures,
+            max_branches=max_branches,
+            workspace_root=workspace_root,
+            source_label=str(events_json),
+        )
+    )
 
 
 @cli.command("inspect-bundle")

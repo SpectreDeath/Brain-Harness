@@ -2216,6 +2216,7 @@
         "audit-session",
         "check-permissions",
         "audit-review",
+        "guard-loop",
         "inspect-bundle",
         "kg-export",
         "run-pipeline"
@@ -10646,5 +10647,5 @@
       }
     }
   ],
-  "landscape_sha256": "637b5537cfd4bf215d052cd679f03dd359c75ef82020b8015ebee2782b2a1bec"
+  "landscape_sha256": "7d307662293015835ea40ca391046ff0b6f8a9fcc0fe529aa972fdef6957d6d4"
 }

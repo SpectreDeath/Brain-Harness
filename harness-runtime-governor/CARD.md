@@ -58,6 +58,7 @@ Entrypoint: `python .agents/skills/shim-harness-governor/scripts/gov_cli.py`
 | `audit-session` | `python .agents/skills/shim-harness-governor/scripts/gov_cli.py audit-session` | Validate branchable JSONL session DAG and detect/repair orphaned tool calls. |
 | `check-permissions` | `python .agents/skills/shim-harness-governor/scripts/gov_cli.py check-permissions` | Evaluate tool/path requests against 4-tier permissions and path-jail boundaries. |
 | `audit-review` | `python .agents/skills/shim-harness-governor/scripts/gov_cli.py audit-review` | Verify 5-stage Elephant-Goldfish review and 6-layer context stack. |
+| `guard-loop` | `python .agents/skills/shim-harness-governor/scripts/gov_cli.py guard-loop` | Check session events for token runaway, retry loops, branch divergence, and loopback/SSH pivots. |
 | `inspect-bundle` | `python .agents/skills/shim-harness-governor/scripts/gov_cli.py inspect-bundle` | Execute CLI step. |
 | `kg-export` | `python .agents/skills/shim-harness-governor/scripts/gov_cli.py kg-export` | Execute CLI step. |
 | `run-pipeline` | `python .agents/skills/shim-harness-governor/scripts/gov_cli.py run-pipeline` | Run the end-to-end runtime governor pipeline. |
