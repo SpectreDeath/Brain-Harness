@@ -57,6 +57,7 @@ Entrypoint: `python .agents/skills/mantis-security-review/scripts/sec_cli.py`
 | *default* | `run-pipeline fixtures/sec_manifest.json --detail complete` | Emits `pipeline_report/1` |
 | `ingest-sarif` | `python .agents/skills/mantis-security-review/scripts/sec_cli.py ingest-sarif` | Ingest and normalize a SARIF 2.1.0 document (including re_core SARIF exports). |
 | `scan-ast` | `python .agents/skills/mantis-security-review/scripts/sec_cli.py scan-ast` | Run zero-execution Python AST security taint & sink analysis. |
+| `scan-resilience` | `python .agents/skills/mantis-security-review/scripts/sec_cli.py scan-resilience` | Audit Python source passively for missing HTTP timeouts, un-jittered retries & non-idempotent POST retries. |
 | `triage-diff` | `python .agents/skills/mantis-security-review/scripts/sec_cli.py triage-diff` | Passively triage a unified diff/patch for boundary changes, secret leaks & unsafe flags. |
 | `net-diagnose` | `python .agents/skills/mantis-security-review/scripts/sec_cli.py net-diagnose` | Run passive 7-layer network fault isolation against an offline capture snapshot. |
 | `decode-flags` | `python .agents/skills/mantis-security-review/scripts/sec_cli.py decode-flags` | Decode hexadecimal or integer TCP flags offline. |

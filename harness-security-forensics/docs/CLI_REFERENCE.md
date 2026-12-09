@@ -10,6 +10,7 @@ Entrypoint script: `.agents/skills/mantis-security-review/scripts/sec_cli.py`
 |---|---|
 | `ingest-sarif <SARIF_JSON>` | Normalize a SARIF 2.1.0 document (including `re_core` SARIF exports) into `sec_core.envelope/1`. |
 | `scan-ast <PYTHON_FILE>` | Run passive zero-execution Python AST security sink/taint/secret scanning. |
+| `scan-resilience <PYTHON_FILE>` | Audit Python source passively for missing HTTP timeouts, un-jittered retries & non-idempotent POST retries. |
 | `triage-diff <DIFF_FILE>` | Inspect a unified diff for secret leaks, boundary-path edits, and unsafe flags. |
 | `net-diagnose <SNAPSHOT_JSON>` | Run passive 7-layer fault isolation, TCP flag decoding, and CIDR geometry offline. |
 | `decode-flags <HEX>` / `subnet-info <CIDR>` | Offline TCP flag bitmask decoder and IPv4 CIDR calculator. |

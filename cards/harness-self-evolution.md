@@ -61,6 +61,9 @@ Entrypoint: `python .agents/skills/harness-compass/scripts/evo_cli.py`
 | `inspect-bundle` | `python .agents/skills/harness-compass/scripts/evo_cli.py inspect-bundle` | Execute CLI step. |
 | `kg-export` | `python .agents/skills/harness-compass/scripts/evo_cli.py kg-export` | Execute CLI step. |
 | `run-pipeline` | `python .agents/skills/harness-compass/scripts/evo_cli.py run-pipeline` | Run the end-to-end self-evolution pipeline. |
+| `meta-promote` | `python .agents/skills/harness-compass/scripts/evo_cli.py meta-promote` | Evaluate a candidate vs incumbent harness under the Meta-Harness blended score and leakage guard. |
+| `repair-toolcall` | `python .agents/skills/harness-compass/scripts/evo_cli.py repair-toolcall` | Deterministically repair markdown-fenced, trailing-comma, or truncated tool-call JSON. |
+| `index-history` | `python .agents/skills/harness-compass/scripts/evo_cli.py index-history` | Index candidate harness code, scores, and execution trace clues on disk. |
 
 ## Snap-Together Protocol
 

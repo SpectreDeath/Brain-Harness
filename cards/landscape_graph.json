@@ -279,6 +279,8 @@
         "audit-manifests",
         "diff-drift",
         "check-prometheus",
+        "audit-resilience",
+        "check-golden-signals",
         "inspect-bundle",
         "sarif-export",
         "kg-export",
@@ -2330,6 +2332,7 @@
       "cli_commands": [
         "ingest-sarif",
         "scan-ast",
+        "scan-resilience",
         "triage-diff",
         "net-diagnose",
         "decode-flags",
@@ -10643,5 +10646,5 @@
       }
     }
   ],
-  "landscape_sha256": "2fa99404ea13462dc91b75805c30298887e4f42c1985e1ef130e84ef4be933ed"
+  "landscape_sha256": "637b5537cfd4bf215d052cd679f03dd359c75ef82020b8015ebee2782b2a1bec"
 }

@@ -35,6 +35,7 @@ from sec_core import (
     render_finding_record_markdown,
     run_sec_pipeline,
     scan_python_file,
+    scan_python_resilience_file,
     triage_diff_file,
 )
 from sec_core.io_guard import bounded_read_json
@@ -61,6 +62,15 @@ def cmd_ingest_sarif(sarif_file: Path, output: Path | None) -> None:
 def cmd_scan_ast(python_file: Path, output: Path | None) -> None:
     """Run zero-execution Python AST security taint & sink analysis."""
     emit_json(scan_python_file(python_file, budgets=Budgets()), output)
+
+
+@cli.command("scan-resilience")
+@click.argument("python_file", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_scan_resilience(python_file: Path, output: Path | None) -> None:
+    """Audit Python source passively for missing HTTP timeouts, un-jittered retries & non-idempotent POST retries."""
+    emit_json(scan_python_resilience_file(python_file, budgets=Budgets()), output)
 
 
 @cli.command("triage-diff")

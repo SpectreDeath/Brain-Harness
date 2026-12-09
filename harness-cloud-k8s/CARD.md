@@ -58,6 +58,8 @@ Entrypoint: `python .agents/skills/kubernetes-drift-guardian/scripts/k8s_cli.py`
 | `audit-manifests` | `python .agents/skills/kubernetes-drift-guardian/scripts/k8s_cli.py audit-manifests` | Parse JSON/YAML manifests and audit RBAC & container sandbox controls. |
 | `diff-drift` | `python .agents/skills/kubernetes-drift-guardian/scripts/k8s_cli.py diff-drift` | Compare desired Kubernetes manifests against a live snapshot. |
 | `check-prometheus` | `python .agents/skills/kubernetes-drift-guardian/scripts/k8s_cli.py check-prometheus` | Validate Prometheus text exposition metrics offline. |
+| `audit-resilience` | `python .agents/skills/kubernetes-drift-guardian/scripts/k8s_cli.py audit-resilience` | Audit Kubernetes Deployments, StatefulSets, and Ingresses for probes, replicas, timeouts & rate limits. |
+| `check-golden-signals` | `python .agents/skills/kubernetes-drift-guardian/scripts/k8s_cli.py check-golden-signals` | Audit Prometheus metrics for SRE Four Golden Signals and P99 histogram bucket coverage. |
 | `inspect-bundle` | `python .agents/skills/kubernetes-drift-guardian/scripts/k8s_cli.py inspect-bundle` | Inspect and verify a k8s_core.bundle/2 file. |
 | `sarif-export` | `python .agents/skills/kubernetes-drift-guardian/scripts/k8s_cli.py sarif-export` | Export SARIF 2.1.0 findings for harness-security-forensics. |
 | `kg-export` | `python .agents/skills/kubernetes-drift-guardian/scripts/k8s_cli.py kg-export` | Export k8s_core.kg_triples/1 triples for harness-knowledge-graph. |

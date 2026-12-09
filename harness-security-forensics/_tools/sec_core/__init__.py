@@ -17,6 +17,7 @@ from .io_guard import Budgets, TargetFailure, configure_utf8_streams, emit_json,
 from .net_fault_audit import decode_tcp_flags, describe_ipv4_subnet, diagnose_7layer_offline, diagnose_net_snapshot_file
 from .pipeline import run_sec_pipeline
 from .redteam_audit import evaluate_redteam_file, evaluate_redteam_suite
+from .resilience_ast import scan_python_resilience, scan_python_resilience_file
 from .sarif_ingest import ingest_sarif_file, ingest_sarif_payload
 
 __all__ = [
@@ -52,6 +53,8 @@ __all__ = [
     "sanitize_path",
     "scan_python_ast",
     "scan_python_file",
+    "scan_python_resilience",
+    "scan_python_resilience_file",
     "sha256_hex",
     "triage_diff_file",
     "triage_unified_diff",

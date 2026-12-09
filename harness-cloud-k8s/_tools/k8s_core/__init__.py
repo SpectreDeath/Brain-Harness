@@ -16,6 +16,7 @@ from .k8s_bundle import (
 from .manifest_parser import load_manifests_file, parse_k8s_manifests
 from .pipeline import run_k8s_pipeline
 from .rbac_audit import audit_k8s_resources
+from .resilience_audit import audit_k8s_resilience, check_prometheus_golden_signals
 
 __all__ = [
     "Budgets",
@@ -24,8 +25,10 @@ __all__ = [
     "FacetAvailability",
     "K8S_BUNDLE_SCHEMA",
     "TargetFailure",
+    "audit_k8s_resilience",
     "audit_k8s_resources",
     "canonical_json",
+    "check_prometheus_golden_signals",
     "configure_utf8_streams",
     "deliver_budgeted_result",
     "diff_k8s_drift",

@@ -83,7 +83,7 @@ def _collect_findings(bundle_or_envelopes: dict[str, Any] | list[dict[str, Any]]
     for env in envs:
         ev_id = str(env.get("evidence_id") or "ev:unknown")
         facets = env.get("facets") or {}
-        for f_key in ("sarif_findings", "ast_taint_findings", "commit_triage"):
+        for f_key in ("sarif_findings", "ast_taint_findings", "resilience_findings", "commit_triage"):
             data = (facets.get(f_key) or {}).get("data") or {}
             for item in data.get("findings") or []:
                 all_findings.append({**item, "evidence_id": ev_id})

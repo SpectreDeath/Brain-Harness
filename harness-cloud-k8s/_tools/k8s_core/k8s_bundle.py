@@ -73,7 +73,7 @@ def export_sarif_findings(bundle: dict[str, Any]) -> dict[str, Any]:
     results: list[dict[str, Any]] = []
     for env in bundle.get("envelopes") or []:
         facets = env.get("facets") or {}
-        for fkey in ("rbac_audit", "sandbox_audit"):
+        for fkey in ("rbac_audit", "sandbox_audit", "resilience_audit"):
             for f in ((facets.get(fkey) or {}).get("data") or {}).get("findings") or []:
                 rid = str(f["rule_id"])
                 if rid not in rules:
@@ -106,7 +106,7 @@ def export_knowledge_graph_triples(bundle: dict[str, Any]) -> dict[str, Any]:
     for env in bundle.get("envelopes") or []:
         ev_id = str(env.get("evidence_id") or "ev:unknown")
         facets = env.get("facets") or {}
-        for fkey in ("rbac_audit", "sandbox_audit"):
+        for fkey in ("rbac_audit", "sandbox_audit", "resilience_audit"):
             for f in ((facets.get(fkey) or {}).get("data") or {}).get("findings") or []:
                 triples.append({"subject": f"k8s:{f['resource']}", "predicate": "violates_k8s_rule", "object": f["rule_id"], "provenance": ev_id, "inferred": False})
         drift = (facets.get("manifest_drift") or {}).get("data") or {}
