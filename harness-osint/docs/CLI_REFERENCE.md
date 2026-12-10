@@ -86,6 +86,7 @@ All case commands connect directly to external folders/drives (`--cases-dir` or 
 | Command | Arguments / Flags | Description |
 |---|---|---|
 | `source-add` | `ROOT_PATH` (`--id`, `--label`, `--mode read_write\|read_only`, `--kind`, `--create`) | Connect an external data folder/drive/synced-cloud directory in place (never copies files into repo). |
+| `workspace-init` | `ROOT_PATH` (`--id`, `--label`, `--kind`, `--cloud-uri`, `--no-connect`) | Scaffold standard external investigation layout (`datasets/`, `scripts/`, `reports/`, `corpora/`, `artifacts/`, `cases/`, `_records/`) and connect `cases/` in place. |
 | `source-list` | `--registry`, `-o` | List connected external data sources, mount health, mode, and case counts. |
 | `source-remove` | `SOURCE_ID` (`--registry`, `-o`) | Detach a data source pointer from the registry without deleting files on disk. |
 | `case-create` | `CASE_ID` (`--title`, `--lead`, `--tag`, `--summary`, `--source`, `--cases-dir`, `-o`) | Initialize a hash-chained case ledger in place inside an external writable source. |

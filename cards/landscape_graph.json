@@ -1727,6 +1727,7 @@
         "case-card",
         "run-case",
         "source-add",
+        "workspace-init",
         "source-list",
         "source-remove",
         "case-create",
@@ -10650,5 +10651,5 @@
       }
     }
   ],
-  "landscape_sha256": "02244b95e4695b5b99469795b4259028d9ac3e1882b700bb542e5adcb8189b12"
+  "landscape_sha256": "73844876cd1812e5dd333a7054f1ce5e65ce2bb6aa0cf116440d42ff1109cb7d"
 }

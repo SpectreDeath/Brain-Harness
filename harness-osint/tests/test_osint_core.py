@@ -793,3 +793,45 @@ def test_cross_source_reasoning_engine_and_cli(tmp_path: Path, monkeypatch: obje
     res_md = runner.invoke(cli_tr.cli, ["case-reason", "--format", "markdown"])
     assert res_md.exit_code == 0
     assert "# Cross-Source OSINT Reasoning Brief" in res_md.output
+
+
+def test_workspace_init_scaffolding_and_idempotency(tmp_path: Path, monkeypatch: object) -> None:
+    from osint_core.case_manager import WORKSPACE_STANDARD_DIRS, init_investigation_workspace
+
+    sys.path.insert(0, str(HARNESS_ROOT / ".agents" / "skills" / "agent-reach-browser-bridge" / "scripts"))
+    import osint_triage as cli_tr  # noqa: E402
+
+    in_repo_ws = HARNESS_ROOT / "_should_never_init_ws"
+    with pytest.raises(TargetFailure) as exc_info:
+        init_investigation_workspace(in_repo_ws)
+    assert exc_info.value.category == "unavailable"
+    assert not in_repo_ws.exists()
+
+    reg_path = tmp_path / "state" / "sources.json"
+    monkeypatch.setenv("HARNESS_OSINT_SOURCES_FILE", str(reg_path))  # type: ignore[attr-defined]
+    ws_root = tmp_path / "new_investigation"
+
+    runner = CliRunner()
+    res = runner.invoke(cli_tr.cli, ["workspace-init", str(ws_root), "--label", "New Investigation", "--kind", "synced_cloud"])
+    assert res.exit_code == 0, res.output
+    ws_data = json.loads(res.output)["facets"]["workspace_init"]["data"]
+    assert ws_data["created_dirs"] == list(WORKSPACE_STANDARD_DIRS)
+    assert ws_data["connected_source"]["kind"] == "synced_cloud"
+    assert (ws_root / "cases" / "index.json").is_file()
+    assert (ws_root / "_records" / "_index.md").is_file()
+    readme_file = ws_root / "README.md"
+    assert readme_file.is_file()
+    readme_file.write_text("# Custom Notes\n", encoding="utf-8")
+
+    # Auto-connected cases/ directory works directly with case-create without --source or --cases-dir.
+    res_case = runner.invoke(cli_tr.cli, ["case-create", "WS-001", "--title", "Initial Lead"])
+    assert res_case.exit_code == 0, res_case.output
+    assert (ws_root / "cases" / "WS-001" / "case.json").is_file()
+
+    # Re-running workspace-init is idempotent and preserves existing files.
+    res2 = runner.invoke(cli_tr.cli, ["workspace-init", str(ws_root)])
+    assert res2.exit_code == 0, res2.output
+    ws_data2 = json.loads(res2.output)["facets"]["workspace_init"]["data"]
+    assert ws_data2["created_dirs"] == []
+    assert ws_data2["created_files"] == []
+    assert readme_file.read_text(encoding="utf-8") == "# Custom Notes\n"

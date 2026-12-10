@@ -66,6 +66,7 @@ Entrypoint: `python .agents/skills/agent-reach-browser-bridge/scripts/osint_tria
 | `case-card` | `python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py case-card` | Verify integrity and render an ICM investigation Markdown card for records/. |
 | `run-case` | `python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py run-case` | Execute end-to-end passive OSINT case pipeline (triage -> resolution -> independence -> ACH -> exports). |
 | `source-add` | `python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py source-add` | Connect an external directory, drive, or synced cloud folder in place (never imports into repo). |
+| `workspace-init` | `python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py workspace-init` | Scaffold a standard external investigation layout and connect cases/ in place. |
 | `source-list` | `python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py source-list` | List connected external OSINT data sources and their mount status. |
 | `source-remove` | `python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py source-remove` | Detach a data source connection from the registry without deleting files on disk. |
 | `case-create` | `python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py case-create` | Create a persistent hash-chained OSINT investigation case inside an external source. |

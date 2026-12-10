@@ -45,6 +45,7 @@ from osint_core.case_manager import (
     ensure_external_storage_path,
     export_case_dossier,
     get_case,
+    init_investigation_workspace,
     list_cases_across_sources,
     list_connected_sources,
     load_sources_registry,
@@ -354,6 +355,43 @@ def cmd_source_add(
         registry_path=registry_path,
         allow_in_repo=allow_in_repo,
         create_if_missing=create_if_missing,
+        budgets=Budgets(),
+    )
+    emit_json(env, output)
+
+
+@cli.command("workspace-init")
+@click.argument("root_path", type=click.Path(file_okay=False, path_type=Path))
+@click.option("--id", "source_id", default=None, help="Short source identifier for the connected cases/ directory.")
+@click.option("--label", default="", help="Display label for the investigation workspace.")
+@click.option("--kind", type=click.Choice(["local_dir", "synced_cloud", "network_share", "removable_drive"]), default="local_dir", show_default=True)
+@click.option("--cloud-uri", default=None, help="Optional paired cloud remote URI.")
+@click.option("--no-connect", is_flag=True, help="Create workspace directories without registering cases/ in sources.json.")
+@click.option("--registry", "registry_path", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@click.option("--allow-in-repo", is_flag=True, help="Allow paths inside a git repo (blocked by default).")
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_workspace_init(
+    root_path: Path,
+    source_id: str | None,
+    label: str,
+    kind: str,
+    cloud_uri: str | None,
+    no_connect: bool,
+    registry_path: Path | None,
+    allow_in_repo: bool,
+    output: Path | None,
+) -> None:
+    """Scaffold a standard external investigation layout and connect cases/ in place."""
+    env = init_investigation_workspace(
+        root_path,
+        source_id=source_id,
+        label=label,
+        kind=kind,
+        cloud_uri=cloud_uri,
+        connect=not no_connect,
+        registry_path=registry_path,
+        allow_in_repo=allow_in_repo,
         budgets=Budgets(),
     )
     emit_json(env, output)
