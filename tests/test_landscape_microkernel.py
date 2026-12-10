@@ -158,6 +158,17 @@ def test_snap_memory_ebbinghaus_decay_and_cli_surface(tmp_path: Path) -> None:
     assert elec_json["recipe_valid"] is True
     assert "harness-electronics-lab" in elec_json["selected_harnesses"]
 
+    # Verify updated taxonomy routes data typing + AST type hygiene accurately and auto-wires converging KG fuse
+    type_dec = decide_landscape(
+        REPO_ROOT,
+        "infer-schema dataset contract drift and check Python AST type hygiene audit-types",
+        config=DecisionConfig(emit_recipe=True),
+    )
+    assert type_dec["recipe_valid"] is True
+    assert "harness-data-lakehouse" in type_dec["selected_harnesses"]
+    assert "harness-kernel-plugin-dev" in type_dec["selected_harnesses"]
+    assert any(st.get("inputs") for st in type_dec["recipe"]["steps"])
+
     comp = compare_strategies_on_query(REPO_ROOT, "run osint recon exif gps geojson export into geospatial gis crs check")
     assert comp["comparison"]["onto_graph_memory"]["estimated_tokens"] < comp["comparison"]["md_grep"]["estimated_tokens"]
 

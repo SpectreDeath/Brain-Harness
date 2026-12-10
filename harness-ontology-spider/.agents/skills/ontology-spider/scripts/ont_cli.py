@@ -51,6 +51,11 @@ def cli() -> None:
 @click.argument("facts_file", type=click.Path(exists=True, dir_okay=False, path_type=Path))
 @click.option("--start", "start_node", default=None)
 @click.option("--target", "target_node", default=None)
+@click.option("--predicate-filter", default=None, help="Traverse only edges with this predicate.")
+@click.option("--exclude-pred", default="", help="Comma-separated predicates to skip during traversal.")
+@click.option("--fact-only", is_flag=True, default=False, help="Skip schema taxonomy predicates (instance_of, subclass_of, domain, range).")
+@click.option("--observed-only", is_flag=True, default=False, help="Traverse only observed (inferred=false) triples.")
+@click.option("--min-confidence", type=float, default=0.0, show_default=True, help="Minimum triple confidence threshold.")
 @click.option("--required-pred", default=None)
 @click.option("--max-depth", type=int, default=6, show_default=True)
 @click.option("--undirected", is_flag=True, default=False, help="Traverse reverse edges (^predicate) in addition to forward edges.")
@@ -61,6 +66,11 @@ def cmd_query_dialog(
     facts_file: Path,
     start_node: str | None,
     target_node: str | None,
+    predicate_filter: str | None,
+    exclude_pred: str,
+    fact_only: bool,
+    observed_only: bool,
+    min_confidence: float,
     required_pred: str | None,
     max_depth: int,
     undirected: bool,
@@ -72,10 +82,17 @@ def cmd_query_dialog(
     if export_dialog is not None:
         export_dialog.parent.mkdir(parents=True, exist_ok=True)
         export_dialog.write_text(export_dialog_facts(facts), encoding="utf-8")
+    excluded = [p.strip() for p in exclude_pred.split(",") if p.strip()]
+    if fact_only:
+        excluded.extend(["instance_of", "subclass_of", "domain", "range"])
     env = run_dialog_queries(
         facts,
         start_node=start_node,
         target_node=target_node,
+        predicate_filter=predicate_filter,
+        exclude_predicates=excluded,
+        observed_only=observed_only,
+        min_confidence=min_confidence,
         required_predicate=required_pred,
         max_depth=max_depth,
         undirected=undirected,

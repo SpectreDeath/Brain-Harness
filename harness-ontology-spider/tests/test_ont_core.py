@@ -129,6 +129,41 @@ def test_undirected_query_and_bridge_aliases_cli(tmp_path: Path) -> None:
     assert q_data["shortest_path"] is not None
     assert q_data["shortest_path"][-1]["to"] == "stk_palantir"
 
+    # --fact-only excludes schema taxonomy shortcuts (instance_of) and --observed-only excludes inferred bridges
+    schema_shortcut = tmp_path / "schema_vs_fact.dialog"
+    schema_shortcut.write_text(
+        "assert a instance_of program\n"
+        "assert b instance_of program\n"
+        "assert a employed mid1\n"
+        "assert mid1 advised mid2\n"
+        "assert mid2 founded b\n",
+        encoding="utf-8",
+    )
+    sc_facts = load_facts_file(schema_shortcut)
+    with_schema = run_dialog_queries(sc_facts, start_node="a", target_node="b", undirected=True)["facets"]["dialog_reasoning"]["data"]
+    assert [s["to"] for s in with_schema["shortest_path"]] == ["program", "b"]
+
+    proc_fo = subprocess.run(
+        [sys.executable, str(cli), "query-dialog", str(schema_shortcut), "--undirected", "--fact-only", "--start", "a", "--target", "b"],
+        cwd=str(HARNESS_ROOT),
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert proc_fo.returncode == 0, proc_fo.stderr
+    fo_data = json.loads(proc_fo.stdout)["facets"]["dialog_reasoning"]["data"]
+    assert [s["to"] for s in fo_data["shortest_path"]] == ["mid1", "mid2", "b"]
+
+    proc_obs = subprocess.run(
+        [sys.executable, str(cli), "query-dialog", str(bridged_p), "--undirected", "--observed-only", "--start", "case:C1", "--target", "stk_palantir"],
+        cwd=str(HARNESS_ROOT),
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert proc_obs.returncode == 0, proc_obs.stderr
+    assert json.loads(proc_obs.stdout)["facets"]["dialog_reasoning"]["data"]["shortest_path"] is None
+
 
 def test_laya_entropy_and_decision_scoring() -> None:
     rec_data = json.loads((HARNESS_ROOT / "fixtures" / "entropy_records.json").read_text(encoding="utf-8"))

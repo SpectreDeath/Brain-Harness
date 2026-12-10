@@ -108,6 +108,9 @@ def run_dialog_queries(
     start_node: str | None = None,
     target_node: str | None = None,
     predicate_filter: str | None = None,
+    exclude_predicates: list[str] | tuple[str, ...] | set[str] | frozenset[str] | None = None,
+    observed_only: bool = False,
+    min_confidence: float = 0.0,
     required_predicate: str | None = None,
     min_cardinality: int = 1,
     max_cardinality: int | None = None,
@@ -120,7 +123,10 @@ def run_dialog_queries(
     b = budgets or Budgets()
     if max_depth < 1 or max_depth > b.max_depth:
         raise TargetFailure("selection", f"max_depth must be in [1, {b.max_depth}], got {max_depth}", operation="run_dialog_queries")
+    if min_confidence < 0.0 or min_confidence > 1.0:
+        raise TargetFailure("selection", f"min_confidence must be in [0.0, 1.0], got {min_confidence}", operation="run_dialog_queries")
 
+    excluded = {str(x).strip() for x in (exclude_predicates or ()) if str(x).strip()}
     adj: dict[str, list[tuple[str, str]]] = defaultdict(list)
     entities: set[str] = set()
     pred_counts_by_subj: dict[str, dict[str, int]] = defaultdict(lambda: defaultdict(int))
@@ -130,10 +136,17 @@ def run_dialog_queries(
         entities.add(s)
         entities.add(o)
         pred_counts_by_subj[s][p] += 1
-        if predicate_filter is None or p == predicate_filter:
-            adj[s].append((p, o))
-            if undirected:
-                adj[o].append((f"^{p}", s))
+        if observed_only and bool(f.get("inferred", False)):
+            continue
+        if float(f.get("confidence", 1.0)) < min_confidence:
+            continue
+        if p in excluded:
+            continue
+        if predicate_filter is not None and p != predicate_filter:
+            continue
+        adj[s].append((p, o))
+        if undirected:
+            adj[o].append((f"^{p}", s))
 
     for s in adj:
         adj[s].sort()
@@ -183,6 +196,10 @@ def run_dialog_queries(
                 "target_node": target_node,
                 "max_depth": max_depth,
                 "undirected": undirected,
+                "predicate_filter": predicate_filter,
+                "exclude_predicates": sorted(excluded),
+                "observed_only": observed_only,
+                "min_confidence": min_confidence,
                 "reachable_count": len(reachable),
                 "reachable": sorted(reachable, key=lambda r: (r["distance"], r["node"])),
                 "shortest_path": shortest_path,

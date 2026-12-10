@@ -3072,7 +3072,9 @@
       "aliases": [
         "taint",
         "ast vulnerability",
-        "code injection"
+        "code injection",
+        "sql injection",
+        "xss"
       ]
     },
     "binary_disassembly": {
@@ -3195,7 +3197,10 @@
         "case management",
         "case custody",
         "investigation ledger",
-        "case-create"
+        "case-create",
+        "workspace-init",
+        "workspace init",
+        "scaffold workspace"
       ]
     },
     "circuit_mna_simulation": {
@@ -3288,7 +3293,11 @@
       "aliases": [
         "data contract",
         "schema validation",
-        "column contract"
+        "column contract",
+        "contract drift",
+        "diff-contracts",
+        "contract types",
+        "data typing"
       ]
     },
     "dataclass_rule12_audit": {
@@ -3297,7 +3306,13 @@
       "aliases": [
         "rule 12",
         "slotted",
-        "frozen dataclass"
+        "frozen dataclass",
+        "type hygiene",
+        "python ast",
+        "audit-types",
+        "type annotation",
+        "any leak",
+        "type ignore"
       ]
     },
     "deep_module_seams": {
@@ -3459,7 +3474,11 @@
         "dialog",
         "prolog",
         "transitive closure",
-        "closed-world"
+        "closed-world",
+        "bridge-aliases",
+        "alias bridge",
+        "same_as",
+        "undirected"
       ]
     },
     "four_axis_repo_audit": {
@@ -4041,7 +4060,11 @@
         "csv",
         "tsv",
         "profile dataset",
-        "golden record"
+        "golden record",
+        "infer-schema",
+        "schema inference",
+        "infer schema",
+        "logical types"
       ]
     },
     "telemetry_spatial_resolution": {
@@ -10652,5 +10675,5 @@
       }
     }
   ],
-  "landscape_sha256": "3958b6c4e8f1590c7f23016859e7eb2f81872d9d5603ce1f336e551051f7b3ba"
+  "landscape_sha256": "66ac1ca447c04d72cf94e4111590bbce352eeab7c77a2a5c0cfcee8393be30d4"
 }

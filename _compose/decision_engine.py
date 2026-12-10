@@ -414,6 +414,47 @@ def synthesize_recipe(
             seen_ids.add(sid)
             final_steps.append(base_map[sid])
 
+    # Auto-wire isolated multi-harness kg_triples/1 producers into a converging knowledge-graph fusion sink
+    has_any_inputs = any(s.get("inputs") for s in final_steps)
+    if not has_any_inputs and len(final_steps) >= 2 and "harness-knowledge-graph" in h_map:
+        kg_eligible = [
+            s for s in final_steps
+            if "kg_triples/1" in (h_map[s["harness"]].get("provides_ports") or [])
+        ]
+        if len(kg_eligible) >= 2:
+            conv_refs: list[str] = []
+            conv_inputs: dict[str, Any] = {}
+            for s in kg_eligible:
+                sid = s["id"]
+                if (s.get("extract") or {}).get("kg_triples"):
+                    conv_refs.append(f"${{steps.{sid}.outputs.kg_triples}}")
+                    conv_inputs[f"in_{len(conv_inputs) + 1}"] = {"from": f"{sid}.kg_triples", "port": "kg_triples/1"}
+                else:
+                    exp_id = f"{sid}_kg"
+                    out_name = "bundle" if (s.get("extract") or {}).get("bundle") else "stdout"
+                    out_port = "bundle/2" if out_name == "bundle" else s["stdout_port"]
+                    final_steps.append({
+                        "id": exp_id,
+                        "harness": s["harness"],
+                        "args": ["kg-export", f"${{steps.{sid}.outputs.{out_name}}}"],
+                        "inputs": {"source": {"from": f"{sid}.{out_name}", "port": out_port}},
+                        "stdout_port": "kg_triples/1",
+                    })
+                    seen_ids.add(exp_id)
+                    conv_refs.append(f"${{steps.{exp_id}.outputs.stdout}}")
+                    conv_inputs[f"in_{len(conv_inputs) + 1}"] = {"from": f"{exp_id}.stdout", "port": "kg_triples/1"}
+            fuse_id = kg_sid or "step_fuse_knowledge_graph"
+            if fuse_id not in seen_ids:
+                final_steps.append({
+                    "id": fuse_id,
+                    "harness": "harness-knowledge-graph",
+                    "args": ["fuse", *conv_refs],
+                    "inputs": conv_inputs,
+                    "stdout_port": "envelope/1",
+                })
+                seen_ids.add(fuse_id)
+                kg_sid = fuse_id
+
     # Move consumers after any newly appended adapter steps
     id_pos = {s["id"]: idx for idx, s in enumerate(final_steps)}
     changed = True

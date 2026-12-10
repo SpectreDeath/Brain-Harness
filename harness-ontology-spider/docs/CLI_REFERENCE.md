@@ -8,7 +8,7 @@ Entrypoint script: `.agents/skills/ontology-spider/scripts/ont_cli.py`
 
 | Command | Purpose |
 |---|---|
-| `query-dialog <FACTS_FILE> [--undirected]` | Execute cycle-safe `.dialog` transitive closure, shortest path (optionally traversing reverse `^predicate` edges), closed-world negation & cardinality checks. |
+| `query-dialog <FACTS_FILE> [--undirected] [--predicate-filter PRED] [--exclude-pred CSV] [--fact-only] [--observed-only] [--min-confidence FLOAT]` | Execute cycle-safe `.dialog` transitive closure, shortest path, schema/confidence filtering, closed-world negation & cardinality checks. |
 | `bridge-aliases <FACTS_FILES...> [--include-facts]` | Infer `same_as` bridge triples (`inferred: true`) linking shared entity labels across `.dialog` and `kg_triples/1` files. |
 | `rank-entropy <RECORDS_JSON>` | Rank attributes by Shannon/Laya information gain relative to a target attribute. |
 | `score-decision --options-json ... --logits-json ...` | Compute temperature-clamped softmax, normalized entropy confidence & head-budgeting. |
