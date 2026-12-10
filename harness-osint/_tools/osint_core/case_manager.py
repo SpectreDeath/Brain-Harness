@@ -966,7 +966,11 @@ def connect_data_source(
     remaining.append(entry)
     _save_sources_registry(reg_file, remaining, allow_in_repo=allow_in_repo)
 
-    case_count = len(list_cases(target, budgets=b).get("cases") or []) if target.is_dir() else 0
+    case_count = (
+        len([p for p in target.iterdir() if p.is_dir() and (p / "case.json").is_file()])
+        if target.is_dir()
+        else 0
+    )
     data = {
         "schema": "osint_core.data_source/1",
         "source_id": sid,

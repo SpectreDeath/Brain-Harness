@@ -789,9 +789,21 @@ def cmd_cloud_pull_gdrive(folder_id_or_url: str, max_items: int, case_id: str | 
     )
     if proc.returncode != 0:
         msg = (proc.stderr or proc.stdout or "").strip()
-        if "auth" in msg.lower() or "credential" in msg.lower() or "sign in" in msg.lower():
+        lower = msg.lower()
+        if any(tok in lower for tok in ("rate_limit_exceeded", "ratelimitexceeded", "quota exceeded", "too many requests", "error 429", "http 429")):
+            status = 429 if ("429" in lower or "too many requests" in lower) else (403 if "403" in lower else None)
+            raise TargetFailure(
+                "io",
+                f"gdrive readonly ls rate-limited ({proc.returncode}): {msg}",
+                operation="cloud_pull_gdrive",
+                transient=True,
+                status_code=status,
+            )
+        if any(tok in lower for tok in ("auth", "credential", "sign in")):
             raise TargetFailure("access", f"Google Drive plugin requires OAuth sign-in in Plugins Manager: {msg}", operation="cloud_pull_gdrive")
-        raise TargetFailure("io", f"gdrive readonly ls failed ({proc.returncode}): {msg}", operation="cloud_pull_gdrive")
+        transient = any(tok in lower for tok in ("timed out", "timeout", "temporarily unavailable", "503", "502", "connection reset"))
+        status = 503 if "503" in lower else (502 if "502" in lower else None)
+        raise TargetFailure("io", f"gdrive readonly ls failed ({proc.returncode}): {msg}", operation="cloud_pull_gdrive", transient=transient, status_code=status)
     try:
         raw_payload = json.loads(proc.stdout)
     except json.JSONDecodeError as exc:

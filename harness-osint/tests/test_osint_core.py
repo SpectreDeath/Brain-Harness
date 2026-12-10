@@ -399,6 +399,23 @@ def test_case_management_and_cloud_storage_links(tmp_path: Path, monkeypatch: py
     assert pulled.exit_code == 0
     assert json.loads(pulled.output)["facets"]["cloud_inventory"]["data"]["item_count"] == 2
 
+    monkeypatch.setattr(
+        cli_tr.subprocess,
+        "run",
+        lambda *a, **kw: _FakeProc(
+            1,
+            "",
+            "listing files: googleapi: Error 403: Quota exceeded (RATE_LIMIT_EXCEEDED), rateLimitExceeded",
+        ),
+    )
+    rate_limited = runner.invoke(cli_tr.cli, ["cloud-pull-gdrive", "1AbCDefGhIJkLmNoPq"])
+    assert rate_limited.exit_code == 1
+    rate_err = json.loads(rate_limited.output)["error"]
+    assert rate_err["code"] == "host_io_failed"
+    assert rate_err["retryable"] is True
+    assert rate_err["retry_class"] == "same_call"
+    assert rate_err["details"]["status_code"] == 403
+
 
 def test_virustotal_threat_intel_ingestion_enrichment_and_case_attach(tmp_path: Path) -> None:
     from osint_core import case_manager, threat_intel
@@ -696,6 +713,11 @@ def test_case_manager_repo_isolation_and_multi_source_in_place(tmp_path: Path, m
     # Disconnecting leaves on-disk data completely intact.
     disconnect_data_source("beta", registry_path=reg_path)
     assert (ext_beta / "EXT-B-1" / "case.json").is_file()
+
+    # Re-connecting a folder whose index.json is missing/stale still reports live case_count matching source-list.
+    (ext_beta / "index.json").unlink(missing_ok=True)
+    reconn = connect_data_source(ext_beta, source_id="beta", registry_path=reg_path)
+    assert reconn["facets"]["data_source_connection"]["data"]["case_count"] == 1
 
 
 def test_cross_source_reasoning_engine_and_cli(tmp_path: Path, monkeypatch: object) -> None:
