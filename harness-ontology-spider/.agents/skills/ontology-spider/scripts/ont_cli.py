@@ -21,6 +21,7 @@ import click
 
 from ont_core import (
     Budgets,
+    build_alias_bridge,
     build_provo_named_graphs,
     configure_utf8_streams,
     deliver_budgeted_result,
@@ -52,6 +53,7 @@ def cli() -> None:
 @click.option("--target", "target_node", default=None)
 @click.option("--required-pred", default=None)
 @click.option("--max-depth", type=int, default=6, show_default=True)
+@click.option("--undirected", is_flag=True, default=False, help="Traverse reverse edges (^predicate) in addition to forward edges.")
 @click.option("--export-dialog", type=click.Path(dir_okay=False, path_type=Path), default=None)
 @click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
 @guarded
@@ -61,6 +63,7 @@ def cmd_query_dialog(
     target_node: str | None,
     required_pred: str | None,
     max_depth: int,
+    undirected: bool,
     export_dialog: Path | None,
     output: Path | None,
 ) -> None:
@@ -75,9 +78,20 @@ def cmd_query_dialog(
         target_node=target_node,
         required_predicate=required_pred,
         max_depth=max_depth,
+        undirected=undirected,
         source_label=str(facts_file),
     )
     emit_json(env, output)
+
+
+@cli.command("bridge-aliases")
+@click.argument("facts_files", nargs=-1, required=True, type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--include-facts", is_flag=True, default=False, help="Include input facts alongside inferred same_as bridge triples.")
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_bridge_aliases(facts_files: tuple[Path, ...], include_facts: bool, output: Path | None) -> None:
+    """Infer same_as triples linking shared entity labels across multiple .dialog or kg_triples/1 files."""
+    emit_json(build_alias_bridge(list(facts_files), include_facts=include_facts, budgets=Budgets()), output)
 
 
 @cli.command("rank-entropy")

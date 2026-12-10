@@ -796,10 +796,19 @@ def test_cross_source_reasoning_engine_and_cli(tmp_path: Path, monkeypatch: obje
     preds = {(t["predicate"], t["inferred"]) for t in reason_kg["triples"]}
     assert ("groups_node", True) in preds
     assert ("mentions_domain", True) in preds
+    # Canonical case:<CASE_ID> unifies case-reason clusters and case_record nodes with valid_from set.
+    assert any(t["predicate"] == "groups_node" and t["object"] == "case:CASE-A-1" and t.get("valid_from") for t in reason_kg["triples"])
 
     case_show_env = json.loads(runner.invoke(cli_tr.cli, ["case-show", "CASE-A-1", "--source", "alpha"]).output)
     case_kg = case_bundle.export_knowledge_graph_triples(case_show_env)
-    assert any(t["subject"] == "case:CASE-A-1" and t["predicate"] == "tracks_entity" and t["object"] == "org:Acme Corp" and t["inferred"] is False for t in case_kg["triples"])
+    assert any(
+        t["subject"] == "case:CASE-A-1"
+        and t["predicate"] == "tracks_entity"
+        and t["object"] == "org:Acme Corp"
+        and t["inferred"] is False
+        and t.get("valid_from")
+        for t in case_kg["triples"]
+    )
 
     raw_case_kg = case_bundle.export_knowledge_graph_triples(json.loads((src_a / "CASE-A-1" / "case.json").read_text(encoding="utf-8")))
     assert raw_case_kg["subject"] == "case:CASE-A-1"

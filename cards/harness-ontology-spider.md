@@ -56,6 +56,7 @@ Entrypoint: `python .agents/skills/ontology-spider/scripts/ont_cli.py`
 |---|---|---|
 | *default* | `run-pipeline fixtures/ont_manifest.json --detail complete` | Emits `pipeline_report/1` |
 | `query-dialog` | `python .agents/skills/ontology-spider/scripts/ont_cli.py query-dialog` | Run cycle-safe .dialog transitive, shortest-path, negation & cardinality queries. |
+| `bridge-aliases` | `python .agents/skills/ontology-spider/scripts/ont_cli.py bridge-aliases` | Infer same_as triples linking shared entity labels across multiple .dialog or kg_triples/1 files. |
 | `rank-entropy` | `python .agents/skills/ontology-spider/scripts/ont_cli.py rank-entropy` | Rank attributes by Shannon/Laya information gain. |
 | `score-decision` | `python .agents/skills/ontology-spider/scripts/ont_cli.py score-decision` | Compute Laya temperature-clamped softmax and normalized entropy confidence. |
 | `filter-shacl` | `python .agents/skills/ontology-spider/scripts/ont_cli.py filter-shacl` | Apply SHACL-AF subject-IRI/predicate policy filtering to triples. |

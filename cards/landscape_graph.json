@@ -1597,6 +1597,7 @@
       "cli": ".agents/skills/ontology-spider/scripts/ont_cli.py",
       "cli_commands": [
         "query-dialog",
+        "bridge-aliases",
         "rank-entropy",
         "score-decision",
         "filter-shacl",
@@ -10651,5 +10652,5 @@
       }
     }
   ],
-  "landscape_sha256": "73844876cd1812e5dd333a7054f1ce5e65ce2bb6aa0cf116440d42ff1109cb7d"
+  "landscape_sha256": "3958b6c4e8f1590c7f23016859e7eb2f81872d9d5603ce1f336e551051f7b3ba"
 }

@@ -146,3 +146,18 @@ def test_end_to_end_pipeline_and_cli() -> None:
     assert proc.returncode == 0, proc.stderr
     payload = json.loads(proc.stdout)
     assert payload["case_id"] == "KG-DEMO-001"
+
+
+def test_export_kg_triples_preserves_bitemporal_bounds() -> None:
+    env = parse_triples_payload([
+        {"subject": "case:C1", "predicate": "tracks_entity", "object": "person:Alice", "valid_at": "2026-12-08T10:00:00Z"},
+        {"subject": "case:C1", "predicate": "has_tag", "object": "demo", "valid_from": "2026-12-09T00:00:00Z", "valid_to": "2026-12-10T00:00:00Z"},
+        {"subject": "case:C1", "predicate": "has_status", "object": "open"},
+    ])
+    fused = fuse_triple_envelopes([env])
+    exported = export_kg_triples(fused)
+    by_pred = {t["predicate"]: t for t in exported["triples"]}
+    assert by_pred["tracks_entity"]["valid_from"] == "2026-12-08T10:00:00Z"
+    assert by_pred["has_tag"]["valid_from"] == "2026-12-09T00:00:00Z"
+    assert by_pred["has_tag"]["valid_to"] == "2026-12-10T00:00:00Z"
+    assert "valid_from" not in by_pred["has_status"]

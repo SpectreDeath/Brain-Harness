@@ -75,6 +75,61 @@ def test_dialog_assert_dsl_syntax_and_source_provenance(tmp_path: Path) -> None:
     assert [step["to"] for step in path] == ["stk_michael", "stk_ostp"]
 
 
+def test_undirected_query_and_bridge_aliases_cli(tmp_path: Path) -> None:
+    osint_kg = {
+        "schema": "osint_core.kg_triples/1",
+        "triples": [
+            {"subject": "case:C1", "predicate": "tracks_entity", "object": "person:Peter Thiel", "provenance": "ev:1", "inferred": False},
+            {"subject": "case:C2", "predicate": "tracks_entity", "object": "person:Peter Thiel", "provenance": "ev:2", "inferred": False},
+        ],
+    }
+    osint_p = tmp_path / "osint.json"
+    osint_p.write_text(json.dumps(osint_kg), encoding="utf-8")
+
+    dlg_p = tmp_path / "stack.dialog"
+    dlg_p.write_text(
+        'entity stk_peter_thiel [label="Peter Thiel"]\n'
+        "assert stk_peter_thiel founded stk_palantir\n",
+        encoding="utf-8",
+    )
+
+    # Directed query cannot cross case:C1 -> person:Peter Thiel -> ^tracks_entity -> case:C2
+    osint_facts = load_facts_file(osint_p)
+    assert run_dialog_queries(osint_facts, start_node="case:C1", target_node="case:C2")["facets"]["dialog_reasoning"]["data"]["shortest_path"] is None
+    undir = run_dialog_queries(osint_facts, start_node="case:C1", target_node="case:C2", undirected=True)["facets"]["dialog_reasoning"]["data"]
+    assert undir["undirected"] is True
+    assert undir["shortest_path"] == [
+        {"from": "case:C1", "predicate": "tracks_entity", "to": "person:Peter Thiel"},
+        {"from": "person:Peter Thiel", "predicate": "^tracks_entity", "to": "case:C2"},
+    ]
+
+    # CLI bridge-aliases connects person:Peter Thiel <-> stk_peter_thiel across files, enabling C1 -> stk_palantir
+    cli = HARNESS_ROOT / ".agents" / "skills" / "ontology-spider" / "scripts" / "ont_cli.py"
+    bridged_p = tmp_path / "bridged.json"
+    proc_b = subprocess.run(
+        [sys.executable, str(cli), "bridge-aliases", str(osint_p), str(dlg_p), "--include-facts", "-o", str(bridged_p)],
+        cwd=str(HARNESS_ROOT),
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert proc_b.returncode == 0, proc_b.stderr
+    bridged = json.loads(bridged_p.read_text(encoding="utf-8"))
+    assert any(t["predicate"] == "same_as" and t["inferred"] is True for t in bridged["triples"])
+
+    proc_q = subprocess.run(
+        [sys.executable, str(cli), "query-dialog", str(bridged_p), "--undirected", "--start", "case:C1", "--target", "stk_palantir"],
+        cwd=str(HARNESS_ROOT),
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert proc_q.returncode == 0, proc_q.stderr
+    q_data = json.loads(proc_q.stdout)["facets"]["dialog_reasoning"]["data"]
+    assert q_data["shortest_path"] is not None
+    assert q_data["shortest_path"][-1]["to"] == "stk_palantir"
+
+
 def test_laya_entropy_and_decision_scoring() -> None:
     rec_data = json.loads((HARNESS_ROOT / "fixtures" / "entropy_records.json").read_text(encoding="utf-8"))
     ent = rank_attribute_entropy(rec_data["records"], target_attr="isnad_tier")

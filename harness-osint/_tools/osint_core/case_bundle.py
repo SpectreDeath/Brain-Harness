@@ -214,33 +214,71 @@ def _iter_envelopes(envelope_or_bundle: dict[str, Any]) -> tuple[list[dict[str, 
 def _append_case_record_triples(record: dict[str, Any], prov: str, triples: list[dict[str, Any]]) -> str:
     cid = str(record.get("case_id") or "unknown")
     case_subj = f"case:{cid}"
+    created_ts = str(record.get("created_at_utc") or record.get("updated_at_utc") or "").strip() or None
+    updated_ts = str(record.get("updated_at_utc") or created_ts or "").strip() or None
+
+    def _emit(subj: str, pred: str, obj: str, *, valid_from: str | None = None) -> None:
+        item: dict[str, Any] = {"subject": subj, "predicate": pred, "object": obj, "provenance": prov, "inferred": False}
+        if valid_from:
+            item["valid_from"] = valid_from
+        triples.append(item)
+
     if record.get("status"):
-        triples.append({"subject": case_subj, "predicate": "has_status", "object": str(record["status"]), "provenance": prov, "inferred": False})
+        _emit(case_subj, "has_status", str(record["status"]), valid_from=updated_ts)
     for tag in record.get("tags") or []:
         t = str(tag).strip()
         if t:
-            triples.append({"subject": case_subj, "predicate": "has_tag", "object": t, "provenance": prov, "inferred": False})
+            _emit(case_subj, "has_tag", t, valid_from=created_ts)
     for ev in (record.get("evidence") or [])[:100]:
         if isinstance(ev, dict):
             ref = str(ev.get("evidence_ref") or sanitize_path(str(ev.get("path") or ""))).strip()
             if ref:
-                triples.append({"subject": case_subj, "predicate": "cites_evidence", "object": ref, "provenance": prov, "inferred": False})
+                _emit(case_subj, "cites_evidence", ref, valid_from=str(ev.get("added_at_utc") or created_ts or "").strip() or None)
     for cl in (record.get("cloud_links") or [])[:50]:
         if isinstance(cl, dict):
             uri = str(cl.get("canonical_uri") or cl.get("remote_id") or "").strip()
             if uri:
-                triples.append({"subject": case_subj, "predicate": "linked_cloud_vault", "object": uri, "provenance": prov, "inferred": False})
+                _emit(case_subj, "linked_cloud_vault", uri, valid_from=str(cl.get("linked_at_utc") or created_ts or "").strip() or None)
     for ent in (record.get("entities") or [])[:200]:
         if isinstance(ent, dict) and ent.get("value"):
             etype = str(ent.get("entity_type") or "other").strip()
             ent_node = f"{etype}:{str(ent['value']).strip()}"
-            triples.append({"subject": case_subj, "predicate": "tracks_entity", "object": ent_node, "provenance": prov, "inferred": False})
+            ent_ts = str(ent.get("added_at_utc") or updated_ts or "").strip() or None
+            _emit(case_subj, "tracks_entity", ent_node, valid_from=ent_ts)
             if ent.get("role"):
-                triples.append({"subject": ent_node, "predicate": "has_role", "object": str(ent["role"]).strip(), "provenance": prov, "inferred": False})
+                _emit(ent_node, "has_role", str(ent["role"]).strip(), valid_from=ent_ts)
     return case_subj
 
 
-def _append_reasoning_triples(reasoning: dict[str, Any], prov: str, triples: list[dict[str, Any]]) -> None:
+def _build_case_node_map(reasoning: dict[str, Any]) -> dict[str, str]:
+    mapping: dict[str, str] = {}
+    for row in reasoning.get("ranked_containers") or []:
+        if isinstance(row, dict) and row.get("container_kind") == "case" and row.get("case_id") and row.get("node_id"):
+            mapping[str(row["node_id"])] = f"case:{row['case_id']}"
+    for cl in reasoning.get("clusters") or []:
+        if isinstance(cl, dict):
+            for mem in cl.get("members") or []:
+                if isinstance(mem, dict) and mem.get("container_kind") == "case" and mem.get("case_id") and mem.get("node_id"):
+                    mapping[str(mem["node_id"])] = f"case:{mem['case_id']}"
+    return mapping
+
+
+def _append_reasoning_triples(
+    reasoning: dict[str, Any],
+    prov: str,
+    triples: list[dict[str, Any]],
+    *,
+    default_valid_from: str | None = None,
+) -> None:
+    case_map = _build_case_node_map(reasoning)
+    ts = str(default_valid_from or "").strip() or None
+
+    def _emit(subj: str, pred: str, obj: str, *, inferred: bool) -> None:
+        item: dict[str, Any] = {"subject": subj, "predicate": pred, "object": obj, "provenance": prov, "inferred": inferred}
+        if ts:
+            item["valid_from"] = ts
+        triples.append(item)
+
     bridges = reasoning.get("cross_container_bridges") or reasoning.get("cross_source_bridges") or []
     for br in bridges[:150]:
         if not isinstance(br, dict) or not br.get("value"):
@@ -250,7 +288,7 @@ def _append_reasoning_triples(reasoning: dict[str, Any], prov: str, triples: lis
         pred = f"mentions_{ktype}"
         inferred = bool(br.get("inferred", True))
         for cid in (br.get("containers") or [])[:50]:
-            triples.append({"subject": str(cid), "predicate": pred, "object": br_node, "provenance": prov, "inferred": inferred})
+            _emit(case_map.get(str(cid), str(cid)), pred, br_node, inferred=inferred)
 
     for cl in (reasoning.get("clusters") or [])[:50]:
         if not isinstance(cl, dict) or not cl.get("cluster_id"):
@@ -258,10 +296,11 @@ def _append_reasoning_triples(reasoning: dict[str, Any], prov: str, triples: lis
         cl_node = f"cluster:{cl['cluster_id']}"
         for mem in (cl.get("members") or [])[:50]:
             if isinstance(mem, dict) and mem.get("node_id"):
-                triples.append({"subject": cl_node, "predicate": "groups_node", "object": str(mem["node_id"]), "provenance": prov, "inferred": True})
+                nid = str(mem["node_id"])
+                _emit(cl_node, "groups_node", case_map.get(nid, nid), inferred=True)
         for sb in (cl.get("shared_bridges") or [])[:50]:
             if isinstance(sb, dict) and sb.get("value"):
-                triples.append({"subject": cl_node, "predicate": "shared_bridge", "object": f"{sb.get('entity_type', 'other')}:{sb['value']}", "provenance": prov, "inferred": True})
+                _emit(cl_node, "shared_bridge", f"{sb.get('entity_type', 'other')}:{sb['value']}", inferred=True)
 
 
 def _dedup_triples(triples: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -288,35 +327,42 @@ def export_knowledge_graph_triples(envelope_or_bundle: dict[str, Any]) -> dict[s
     triples: list[dict[str, Any]] = []
     first_subj = "artifact:unknown"
 
+    def _env_emit(subj: str, pred: str, obj: str, ev_id: str, inferred: bool, ts: str | None) -> None:
+        item: dict[str, Any] = {"subject": subj, "predicate": pred, "object": obj, "provenance": ev_id, "inferred": inferred}
+        if ts:
+            item["valid_from"] = ts
+        triples.append(item)
+
     for idx, env in enumerate(envelopes):
         art = env.get("artifact") or {}
         ev_id = str(env.get("evidence_id") or "ev:unknown")
+        fetched_ts = str((env.get("source_provenance") or {}).get("fetched_at_utc") or "").strip() or None
         subj = f"artifact:{art.get('sha256') or sanitize_path(str(art.get('path') or 'unknown'))}"
         facets = env.get("facets") or {}
         case_rec = (facets.get("case_record") or {}).get("data")
         if idx == 0:
             first_subj = f"case:{case_rec['case_id']}" if isinstance(case_rec, dict) and case_rec.get("case_id") else subj
         if bundle_id:
-            triples.append({"subject": bundle_id, "predicate": "contains_artifact", "object": subj, "provenance": ev_id, "inferred": False})
-        triples.append({"subject": subj, "predicate": "has_kind", "object": str(art.get("detected_kind") or "unknown"), "provenance": ev_id, "inferred": False})
+            _env_emit(bundle_id, "contains_artifact", subj, ev_id, False, fetched_ts)
+        _env_emit(subj, "has_kind", str(art.get("detected_kind") or "unknown"), ev_id, False, fetched_ts)
 
         ind = (facets.get("osint_indicators") or {}).get("data") or {}
         for dom in (ind.get("domains") or [])[:50]:
-            triples.append({"subject": subj, "predicate": "mentions_domain", "object": dom, "provenance": ev_id, "inferred": False})
+            _env_emit(subj, "mentions_domain", dom, ev_id, False, fetched_ts)
         for h in (ind.get("social_handles") or [])[:50]:
-            triples.append({"subject": subj, "predicate": "mentions_handle", "object": f"{h['platform']}:{h['handle']}", "provenance": ev_id, "inferred": False})
+            _env_emit(subj, "mentions_handle", f"{h['platform']}:{h['handle']}", ev_id, False, fetched_ts)
         ct = (facets.get("ct_certificates") or {}).get("data") or {}
         for sub in (ct.get("unique_subdomains") or [])[:50]:
-            triples.append({"subject": subj, "predicate": "observed_ct_hostname", "object": sub, "provenance": ev_id, "inferred": False})
+            _env_emit(subj, "observed_ct_hostname", sub, ev_id, False, fetched_ts)
         piv = (facets.get("entity_pivots") or {}).get("data") or {}
         for p in (piv.get("pivots") or [])[:100]:
             for peid in p.get("evidence_ids") or []:
-                triples.append({"subject": f"pivot:{p['pivot_type']}:{p['value']}", "predicate": "correlates_evidence", "object": peid, "provenance": ev_id, "inferred": True})
+                _env_emit(f"pivot:{p['pivot_type']}:{p['value']}", "correlates_evidence", peid, ev_id, True, fetched_ts)
         if isinstance(case_rec, dict):
             _append_case_record_triples(case_rec, ev_id, triples)
         reasoning = (facets.get("cross_source_reasoning") or {}).get("data")
         if isinstance(reasoning, dict):
-            _append_reasoning_triples(reasoning, ev_id, triples)
+            _append_reasoning_triples(reasoning, ev_id, triples, default_valid_from=fetched_ts)
 
     deduped = _dedup_triples(triples)
     return {"schema": "osint_core.kg_triples/1", "subject": bundle_id or first_subj, "triple_count": len(deduped), "triples": deduped}

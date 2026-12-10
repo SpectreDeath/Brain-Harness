@@ -139,16 +139,20 @@ def export_kg_triples(fused_envelope: dict[str, Any]) -> dict[str, Any]:
         or ((facets.get("normalized_triples") or {}).get("data") or {}).get("triples")
         or []
     )
-    out = [
-        {
+    out = []
+    for t in triples:
+        item = {
             "subject": t["subject"],
             "predicate": t["predicate"],
             "object": t["object"],
             "provenance": (t.get("provenances") or [t.get("provenance", "ev:unknown")])[0],
             "inferred": bool(t.get("inferred", False)),
         }
-        for t in triples
-    ]
+        if t.get("valid_from") is not None:
+            item["valid_from"] = t["valid_from"]
+        if t.get("valid_to") is not None:
+            item["valid_to"] = t["valid_to"]
+        out.append(item)
     return {
         "schema": "kg_core.kg_triples/1",
         "subject": fused_envelope.get("evidence_id") or "kg:unknown",

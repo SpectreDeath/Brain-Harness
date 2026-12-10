@@ -112,6 +112,7 @@ def run_dialog_queries(
     min_cardinality: int = 1,
     max_cardinality: int | None = None,
     max_depth: int = 6,
+    undirected: bool = False,
     source_label: str = "<dialog_kb>",
     budgets: Budgets | None = None,
 ) -> dict[str, Any]:
@@ -131,6 +132,8 @@ def run_dialog_queries(
         pred_counts_by_subj[s][p] += 1
         if predicate_filter is None or p == predicate_filter:
             adj[s].append((p, o))
+            if undirected:
+                adj[o].append((f"^{p}", s))
 
     for s in adj:
         adj[s].sort()
@@ -179,6 +182,7 @@ def run_dialog_queries(
                 "start_node": root,
                 "target_node": target_node,
                 "max_depth": max_depth,
+                "undirected": undirected,
                 "reachable_count": len(reachable),
                 "reachable": sorted(reachable, key=lambda r: (r["distance"], r["node"])),
                 "shortest_path": shortest_path,
@@ -201,3 +205,125 @@ def run_dialog_queries(
         source_mode="formal_reasoning",
         sha256=sha256_hex(json.dumps(facts, sort_keys=True)),
     )
+
+
+_DIALOG_ENTITY_DECL_RX = re.compile(r"^\s*entity\s+([^\s\[]+)\s+\[(.*)\]\s*$")
+_DIALOG_ATTR_LABEL_RX = re.compile(r'(?:^|,\s*)label\s*=\s*"([^"]+)"')
+_DIALOG_ATTR_ALIAS_RX = re.compile(r'(?:^|,\s*)alias\s*=\s*"([^"]+)"')
+_ALIAS_STOPWORDS = frozenset({
+    "person", "actor", "company", "organization", "government", "unknown",
+    "other", "concept", "author", "chapter", "policy", "position", "subject",
+    "analyst", "open", "closed", "founder", "leader",
+})
+_BRIDGEABLE_PREFIXES = ("person:", "org:", "other:", "actor:", "entity:", "pivot:")
+
+
+def _normalize_alias_key(raw: str) -> str:
+    norm = " ".join(re.sub(r"[^a-z0-9]+", " ", raw.lower()).split())
+    if len(norm) < 4 or norm in _ALIAS_STOPWORDS:
+        return ""
+    return norm
+
+
+def extract_entity_labels_from_file(path: str | Path, *, budgets: Budgets | None = None) -> tuple[list[dict[str, Any]], dict[str, set[str]]]:
+    """Load facts from ``path`` and index normalized entity alias keys -> graph node IDs."""
+    b = budgets or Budgets()
+    p = Path(path)
+    facts = load_facts_file(p, budgets=b)
+    label_to_nodes: dict[str, set[str]] = defaultdict(set)
+
+    if p.suffix.lower() in (".dialog", ".pl", ".pro"):
+        text = bounded_read_text(p, b.max_bytes, operation="extract_entity_labels")
+        for line in text.splitlines():
+            em = _DIALOG_ENTITY_DECL_RX.match(line.strip())
+            if not em:
+                continue
+            node_id, attrs = em.groups()
+            k_id = _normalize_alias_key(node_id)
+            if k_id:
+                label_to_nodes[k_id].add(node_id)
+            lm = _DIALOG_ATTR_LABEL_RX.search(attrs)
+            if lm:
+                k_lbl = _normalize_alias_key(lm.group(1))
+                if k_lbl:
+                    label_to_nodes[k_lbl].add(node_id)
+            am = _DIALOG_ATTR_ALIAS_RX.search(attrs)
+            if am:
+                for part in am.group(1).split(";"):
+                    k_al = _normalize_alias_key(part)
+                    if k_al:
+                        label_to_nodes[k_al].add(node_id)
+
+    for f in facts:
+        for node_id in (f["subject"], f["object"]):
+            low = node_id.lower()
+            if low.startswith("pivot:"):
+                parts = node_id.split(":", 2)
+                raw_val = parts[2] if len(parts) == 3 else parts[-1]
+            elif low.startswith(_BRIDGEABLE_PREFIXES):
+                raw_val = node_id.split(":", 1)[1]
+            else:
+                continue
+            k_raw = _normalize_alias_key(raw_val)
+            if k_raw:
+                label_to_nodes[k_raw].add(node_id)
+
+    return facts, label_to_nodes
+
+
+def build_alias_bridge(
+    facts_files: list[str | Path],
+    *,
+    include_facts: bool = False,
+    budgets: Budgets | None = None,
+) -> dict[str, Any]:
+    """Infer ``same_as`` bridge triples linking shared entity labels across multiple KG/.dialog files."""
+    b = budgets or Budgets()
+    if not facts_files:
+        raise TargetFailure("selection", "At least one facts file is required", operation="build_alias_bridge")
+
+    node_sources: dict[str, set[int]] = defaultdict(set)
+    label_nodes: dict[str, set[str]] = defaultdict(set)
+    all_facts: list[dict[str, Any]] = []
+
+    for idx, fp in enumerate(facts_files):
+        facts, labels = extract_entity_labels_from_file(fp, budgets=b)
+        if include_facts:
+            all_facts.extend(facts)
+        for lbl, nodes in labels.items():
+            for nid in nodes:
+                label_nodes[lbl].add(nid)
+                node_sources[nid].add(idx)
+
+    bridges: list[dict[str, Any]] = []
+    seen_pairs: set[tuple[str, str]] = set()
+    for lbl in sorted(label_nodes):
+        cands = sorted(label_nodes[lbl])
+        if len(cands) < 2:
+            continue
+        for i, left in enumerate(cands):
+            for right in cands[i + 1 :]:
+                if node_sources[left] & node_sources[right]:
+                    continue
+                pair = (left, right)
+                if pair in seen_pairs:
+                    continue
+                seen_pairs.add(pair)
+                bridges.append({
+                    "subject": left,
+                    "predicate": "same_as",
+                    "object": right,
+                    "provenance": f"ont_core:alias_bridge#{lbl}",
+                    "inferred": True,
+                    "confidence": 0.85,
+                })
+
+    combined = all_facts + bridges if include_facts else bridges
+    return {
+        "schema": "ont_core.kg_triples/1",
+        "subject": "ont:alias_bridge",
+        "source_file_count": len(facts_files),
+        "bridge_count": len(bridges),
+        "triple_count": len(combined),
+        "triples": combined,
+    }

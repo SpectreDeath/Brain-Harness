@@ -55,8 +55,8 @@ def _normalize_triple(
         "boundary_layer": boundary_layer,
         "confidence": round(confidence, 4),
         "source_schema": source_schema,
-        "valid_from": raw.get("valid_from"),
-        "valid_to": raw.get("valid_to"),
+        "valid_from": raw.get("valid_from") or raw.get("valid_at"),
+        "valid_to": raw.get("valid_to") or raw.get("invalid_at"),
     }
 
 

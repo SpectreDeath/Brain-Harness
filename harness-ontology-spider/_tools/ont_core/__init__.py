@@ -1,6 +1,13 @@
 """Pure-stdlib formal ontology reasoning, Laya entropy, SHACL-AF & PROV-O core seam for ``harness-ontology-spider``."""
 
-from .dialog_reasoner import export_dialog_facts, load_facts_file, parse_facts_payload, run_dialog_queries
+from .dialog_reasoner import (
+    build_alias_bridge,
+    export_dialog_facts,
+    extract_entity_labels_from_file,
+    load_facts_file,
+    parse_facts_payload,
+    run_dialog_queries,
+)
 from .envelope import ENVELOPE_SCHEMA, CoverageDeclaration, FacetAvailability, canonical_json, evidence_id, make_envelope, make_facet, sha256_hex
 from .io_guard import Budgets, TargetFailure, configure_utf8_streams, emit_json, guarded, sanitize_path
 from .laya_entropy import rank_attribute_entropy, score_laya_decision
@@ -16,6 +23,7 @@ __all__ = [
     "FacetAvailability",
     "ONT_BUNDLE_SCHEMA",
     "TargetFailure",
+    "build_alias_bridge",
     "build_provo_named_graphs",
     "canonical_json",
     "configure_utf8_streams",
@@ -24,6 +32,7 @@ __all__ = [
     "evidence_id",
     "export_dialog_facts",
     "export_knowledge_graph_triples",
+    "extract_entity_labels_from_file",
     "filter_triples_shacl_af",
     "guarded",
     "inspect_ont_bundle",
