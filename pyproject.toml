@@ -15,7 +15,7 @@ dependencies = [
     "httpx>=0.29.0",
     "click>=8.5.1",
     "watchdog>=7.1.1",
-    "fastapi>=0.165.0,<1.0.0",
+    "fastapi>=0.165.2,<1.0.0",
     "uvicorn>=0.55.0",
     "PyYAML>=6.0.4",
     "psutil>=5.9.0",
@@ -24,7 +24,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-llm = ["litellm>=1.110.2"]
+llm = ["litellm>=1.112.2"]
 docker = ["docker>=7.2.0"]
 dev = [
     "pytest",
@@ -36,7 +36,7 @@ dev = [
     "types-PyYAML",
     "rich>=13.0.0",
     "requests>=2.34.2",
-    "youtube-transcript-api>=1.2.5",
+    "youtube-transcript-api>=1.2.6",
     "jsonschema>=4.26.0",
     "numpy>=2.4.6",
     "scipy>=1.17.1",
