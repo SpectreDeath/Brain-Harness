@@ -50,6 +50,31 @@ def test_dialog_cycle_safe_shortest_path_and_negation() -> None:
     assert "urn:asn:64512" in dlg["closed_world_negation"]["missing_entities"]
 
 
+def test_dialog_assert_dsl_syntax_and_source_provenance(tmp_path: Path) -> None:
+    dsl = (
+        "dialog urn:ontology:test-stack\n"
+        "# comment\n"
+        "assert person subclass_of actor\n"
+        'entity stk_alpha [label="Alpha Org", node_type="company"]\n'
+        "assert stk_alpha instance_of company\n"
+        'assert stk_peter employed stk_michael [description="Staff", source="https://example.org/bio", edge_type="role"]\n'
+        "assert stk_michael appointed_to stk_ostp\n"
+    )
+    dlg_file = tmp_path / "sample.dialog"
+    dlg_file.write_text(dsl, encoding="utf-8")
+    facts = load_facts_file(dlg_file)
+    assert len(facts) == 4
+    emp = next(f for f in facts if f["subject"] == "stk_peter")
+    assert emp["predicate"] == "employed"
+    assert emp["object"] == "stk_michael"
+    assert emp["provenance"] == "https://example.org/bio"
+
+    res = run_dialog_queries(facts, start_node="stk_peter", target_node="stk_ostp", max_depth=4)
+    path = res["facets"]["dialog_reasoning"]["data"]["shortest_path"]
+    assert path is not None and len(path) == 2
+    assert [step["to"] for step in path] == ["stk_michael", "stk_ostp"]
+
+
 def test_laya_entropy_and_decision_scoring() -> None:
     rec_data = json.loads((HARNESS_ROOT / "fixtures" / "entropy_records.json").read_text(encoding="utf-8"))
     ent = rank_attribute_entropy(rec_data["records"], target_attr="isnad_tier")

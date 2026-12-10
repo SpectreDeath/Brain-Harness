@@ -788,7 +788,22 @@ def test_cross_source_reasoning_engine_and_cli(tmp_path: Path, monkeypatch: obje
     runner = CliRunner()
     res_json = runner.invoke(cli_tr.cli, ["case-reason", "Trace Acme C2", "--indicator", "93.184.216.34"])
     assert res_json.exit_code == 0
-    assert json.loads(res_json.output)["facets"]["cross_source_reasoning"]["data"]["cluster_count"] >= 1
+    reason_env = json.loads(res_json.output)
+    assert reason_env["facets"]["cross_source_reasoning"]["data"]["cluster_count"] >= 1
+
+    # kg-export projects case-reason bridges/clusters (inferred=True) and case_record entities (inferred=False).
+    reason_kg = case_bundle.export_knowledge_graph_triples(reason_env)
+    preds = {(t["predicate"], t["inferred"]) for t in reason_kg["triples"]}
+    assert ("groups_node", True) in preds
+    assert ("mentions_domain", True) in preds
+
+    case_show_env = json.loads(runner.invoke(cli_tr.cli, ["case-show", "CASE-A-1", "--source", "alpha"]).output)
+    case_kg = case_bundle.export_knowledge_graph_triples(case_show_env)
+    assert any(t["subject"] == "case:CASE-A-1" and t["predicate"] == "tracks_entity" and t["object"] == "org:Acme Corp" and t["inferred"] is False for t in case_kg["triples"])
+
+    raw_case_kg = case_bundle.export_knowledge_graph_triples(json.loads((src_a / "CASE-A-1" / "case.json").read_text(encoding="utf-8")))
+    assert raw_case_kg["subject"] == "case:CASE-A-1"
+    assert any(t["object"] == "domain:c2.example.org" for t in raw_case_kg["triples"])
 
     res_md = runner.invoke(cli_tr.cli, ["case-reason", "--format", "markdown"])
     assert res_md.exit_code == 0

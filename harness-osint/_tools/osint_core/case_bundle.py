@@ -211,8 +211,79 @@ def _iter_envelopes(envelope_or_bundle: dict[str, Any]) -> tuple[list[dict[str, 
     return [envelope_or_bundle], None
 
 
+def _append_case_record_triples(record: dict[str, Any], prov: str, triples: list[dict[str, Any]]) -> str:
+    cid = str(record.get("case_id") or "unknown")
+    case_subj = f"case:{cid}"
+    if record.get("status"):
+        triples.append({"subject": case_subj, "predicate": "has_status", "object": str(record["status"]), "provenance": prov, "inferred": False})
+    for tag in record.get("tags") or []:
+        t = str(tag).strip()
+        if t:
+            triples.append({"subject": case_subj, "predicate": "has_tag", "object": t, "provenance": prov, "inferred": False})
+    for ev in (record.get("evidence") or [])[:100]:
+        if isinstance(ev, dict):
+            ref = str(ev.get("evidence_ref") or sanitize_path(str(ev.get("path") or ""))).strip()
+            if ref:
+                triples.append({"subject": case_subj, "predicate": "cites_evidence", "object": ref, "provenance": prov, "inferred": False})
+    for cl in (record.get("cloud_links") or [])[:50]:
+        if isinstance(cl, dict):
+            uri = str(cl.get("canonical_uri") or cl.get("remote_id") or "").strip()
+            if uri:
+                triples.append({"subject": case_subj, "predicate": "linked_cloud_vault", "object": uri, "provenance": prov, "inferred": False})
+    for ent in (record.get("entities") or [])[:200]:
+        if isinstance(ent, dict) and ent.get("value"):
+            etype = str(ent.get("entity_type") or "other").strip()
+            ent_node = f"{etype}:{str(ent['value']).strip()}"
+            triples.append({"subject": case_subj, "predicate": "tracks_entity", "object": ent_node, "provenance": prov, "inferred": False})
+            if ent.get("role"):
+                triples.append({"subject": ent_node, "predicate": "has_role", "object": str(ent["role"]).strip(), "provenance": prov, "inferred": False})
+    return case_subj
+
+
+def _append_reasoning_triples(reasoning: dict[str, Any], prov: str, triples: list[dict[str, Any]]) -> None:
+    bridges = reasoning.get("cross_container_bridges") or reasoning.get("cross_source_bridges") or []
+    for br in bridges[:150]:
+        if not isinstance(br, dict) or not br.get("value"):
+            continue
+        ktype = str(br.get("entity_type") or "other").strip()
+        br_node = f"{ktype}:{str(br['value']).strip()}"
+        pred = f"mentions_{ktype}"
+        inferred = bool(br.get("inferred", True))
+        for cid in (br.get("containers") or [])[:50]:
+            triples.append({"subject": str(cid), "predicate": pred, "object": br_node, "provenance": prov, "inferred": inferred})
+
+    for cl in (reasoning.get("clusters") or [])[:50]:
+        if not isinstance(cl, dict) or not cl.get("cluster_id"):
+            continue
+        cl_node = f"cluster:{cl['cluster_id']}"
+        for mem in (cl.get("members") or [])[:50]:
+            if isinstance(mem, dict) and mem.get("node_id"):
+                triples.append({"subject": cl_node, "predicate": "groups_node", "object": str(mem["node_id"]), "provenance": prov, "inferred": True})
+        for sb in (cl.get("shared_bridges") or [])[:50]:
+            if isinstance(sb, dict) and sb.get("value"):
+                triples.append({"subject": cl_node, "predicate": "shared_bridge", "object": f"{sb.get('entity_type', 'other')}:{sb['value']}", "provenance": prov, "inferred": True})
+
+
+def _dedup_triples(triples: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    seen: set[tuple[str, str, str, str, bool]] = set()
+    out: list[dict[str, Any]] = []
+    for t in triples:
+        key = (str(t["subject"]), str(t["predicate"]), str(t["object"]), str(t["provenance"]), bool(t["inferred"]))
+        if key not in seen:
+            seen.add(key)
+            out.append(t)
+    return out
+
+
 def export_knowledge_graph_triples(envelope_or_bundle: dict[str, Any]) -> dict[str, Any]:
     """Emit (subject, predicate, object, provenance, inferred) triples for harness-knowledge-graph / ontology-spider."""
+    if isinstance(envelope_or_bundle, dict) and envelope_or_bundle.get("schema") == "osint_core.case_record/1":
+        raw_triples: list[dict[str, Any]] = []
+        prov = f"case_head:{envelope_or_bundle.get('head_sha256') or 'unknown'}"
+        root_subj = _append_case_record_triples(envelope_or_bundle, prov, raw_triples)
+        deduped = _dedup_triples(raw_triples)
+        return {"schema": "osint_core.kg_triples/1", "subject": root_subj, "triple_count": len(deduped), "triples": deduped}
+
     envelopes, bundle_id = _iter_envelopes(envelope_or_bundle)
     triples: list[dict[str, Any]] = []
     first_subj = "artifact:unknown"
@@ -221,13 +292,14 @@ def export_knowledge_graph_triples(envelope_or_bundle: dict[str, Any]) -> dict[s
         art = env.get("artifact") or {}
         ev_id = str(env.get("evidence_id") or "ev:unknown")
         subj = f"artifact:{art.get('sha256') or sanitize_path(str(art.get('path') or 'unknown'))}"
+        facets = env.get("facets") or {}
+        case_rec = (facets.get("case_record") or {}).get("data")
         if idx == 0:
-            first_subj = subj
+            first_subj = f"case:{case_rec['case_id']}" if isinstance(case_rec, dict) and case_rec.get("case_id") else subj
         if bundle_id:
             triples.append({"subject": bundle_id, "predicate": "contains_artifact", "object": subj, "provenance": ev_id, "inferred": False})
         triples.append({"subject": subj, "predicate": "has_kind", "object": str(art.get("detected_kind") or "unknown"), "provenance": ev_id, "inferred": False})
 
-        facets = env.get("facets") or {}
         ind = (facets.get("osint_indicators") or {}).get("data") or {}
         for dom in (ind.get("domains") or [])[:50]:
             triples.append({"subject": subj, "predicate": "mentions_domain", "object": dom, "provenance": ev_id, "inferred": False})
@@ -240,8 +312,14 @@ def export_knowledge_graph_triples(envelope_or_bundle: dict[str, Any]) -> dict[s
         for p in (piv.get("pivots") or [])[:100]:
             for peid in p.get("evidence_ids") or []:
                 triples.append({"subject": f"pivot:{p['pivot_type']}:{p['value']}", "predicate": "correlates_evidence", "object": peid, "provenance": ev_id, "inferred": True})
+        if isinstance(case_rec, dict):
+            _append_case_record_triples(case_rec, ev_id, triples)
+        reasoning = (facets.get("cross_source_reasoning") or {}).get("data")
+        if isinstance(reasoning, dict):
+            _append_reasoning_triples(reasoning, ev_id, triples)
 
-    return {"schema": "osint_core.kg_triples/1", "subject": bundle_id or first_subj, "triple_count": len(triples), "triples": triples}
+    deduped = _dedup_triples(triples)
+    return {"schema": "osint_core.kg_triples/1", "subject": bundle_id or first_subj, "triple_count": len(deduped), "triples": deduped}
 
 
 def export_geospatial_geojson(envelope_or_bundle: dict[str, Any]) -> dict[str, Any]:

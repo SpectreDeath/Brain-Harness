@@ -12,10 +12,23 @@ from .envelope import CoverageDeclaration, make_envelope, make_facet, make_signa
 from .io_guard import Budgets, TargetFailure, bounded_read_json, bounded_read_text
 
 _DIALOG_FACT_RX = re.compile(r"^\s*([a-zA-Z_]\w*)\s*\(\s*([^,()]+?)\s*,\s*([^,()]+?)\s*(?:,\s*([^,()]+?)\s*)?\)\s*\.?\s*$")
+_DIALOG_ASSERT_RX = re.compile(
+    r'^\s*assert\s+(?:"([^"]+)"|\'([^\']+)\'|([^\s\[]+))\s+'
+    r'(?:"([^"]+)"|\'([^\']+)\'|([^\s\[]+))\s+'
+    r'(?:"([^"]+)"|\'([^\']+)\'|([^\s\[]+?))(?:\s+\[(.*)\])?\s*\.?\s*$'
+)
+_DIALOG_ATTR_SOURCE_RX = re.compile(r'(?:^|,\s*)source\s*=\s*"([^"]+)"')
+
+
+def _first_group(*vals: str | None) -> str:
+    for v in vals:
+        if v is not None:
+            return v.strip()
+    return ""
 
 
 def parse_facts_payload(payload: Any, *, source_label: str = "<facts>", budgets: Budgets | None = None) -> list[dict[str, Any]]:
-    """Normalize triples (kg_triples/1 JSON, list of dicts, or .dialog lines) into fact dicts."""
+    """Normalize triples (kg_triples/1 JSON, list of dicts, or .dialog/.pl lines) into fact dicts."""
     b = budgets or Budgets()
     raw_items: list[dict[str, Any]] = []
     if isinstance(payload, str):
@@ -30,6 +43,17 @@ def parse_facts_payload(payload: Any, *, source_label: str = "<facts>", budgets:
                     raw_items.append({"subject": arg1.strip("'\""), "predicate": arg2.strip("'\""), "object": arg3.strip("'\""), "provenance": f"dialog:{pred_or_rel}"})
                 else:
                     raw_items.append({"subject": arg1.strip("'\""), "predicate": pred_or_rel, "object": arg2.strip("'\""), "provenance": "dialog:fact"})
+                continue
+            am = _DIALOG_ASSERT_RX.match(clean)
+            if am:
+                g = am.groups()
+                subj = _first_group(g[0], g[1], g[2])
+                pred = _first_group(g[3], g[4], g[5])
+                obj = _first_group(g[6], g[7], g[8])
+                attrs = g[9] or ""
+                src_match = _DIALOG_ATTR_SOURCE_RX.search(attrs) if attrs else None
+                prov = src_match.group(1).strip() if src_match else "dialog:assert"
+                raw_items.append({"subject": subj, "predicate": pred, "object": obj, "provenance": prov})
     elif isinstance(payload, dict):
         items = payload.get("triples") or payload.get("facts") or payload.get("edges")
         if not isinstance(items, list):
