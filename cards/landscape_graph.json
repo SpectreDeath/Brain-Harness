@@ -506,6 +506,8 @@
       "cli": ".agents/skills/data-management-architect/scripts/lake_cli.py",
       "cli_commands": [
         "validate-contract",
+        "infer-schema",
+        "diff-contracts",
         "profile-dataset",
         "verify-dag",
         "inspect-bundle",
@@ -1017,6 +1019,7 @@
         "audit-dag",
         "audit-mirror",
         "audit-dataclass",
+        "audit-types",
         "scan-shift-left",
         "audit-driver",
         "inspect-bundle",
@@ -10647,5 +10650,5 @@
       }
     }
   ],
-  "landscape_sha256": "7d307662293015835ea40ca391046ff0b6f8a9fcc0fe529aa972fdef6957d6d4"
+  "landscape_sha256": "02244b95e4695b5b99469795b4259028d9ac3e1882b700bb542e5adcb8189b12"
 }

@@ -30,6 +30,8 @@ from lake_core import (
     profile_medallion_dataset,
     run_lake_pipeline,
     validate_data_contract,
+    detect_contract_drift_file,
+    infer_dataset_schema_file,
     verify_sql_dag,
 )
 from lake_core.io_guard import bounded_read_json, bounded_read_text
@@ -53,6 +55,28 @@ def cmd_validate_contract(contract_file: Path, rows_file: Path | None) -> None:
         fmt = "jsonl" if rows_file.suffix.lower() == ".jsonl" else "csv"
         rows, _ = parse_tabular_text(bounded_read_text(rows_file, b.max_bytes, operation="rows_read"), fmt=fmt, max_rows=b.max_rows)
     emit_json(validate_data_contract(contract, sample_rows=rows, source_label=str(contract_file)))
+
+
+@cli.command("infer-schema")
+@click.argument("dataset_file", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--dataset", default=None, help="Logical dataset name (defaults to file stem).")
+@click.option("--owner", default="unassigned", show_default=True, help="Contract owner name.")
+@click.option("--layer", default="bronze", show_default=True, help="Medallion layer (bronze/silver/gold).")
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_infer_schema(dataset_file: Path, dataset: str | None, owner: str, layer: str, output: Path | None) -> None:
+    """Infer an Open Data Contract schema and logical types from CSV or JSONL rows."""
+    emit_json(infer_dataset_schema_file(dataset_file, dataset=dataset, owner=owner, layer=layer, budgets=Budgets()), output)
+
+
+@cli.command("diff-contracts")
+@click.argument("old_contract", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.argument("new_contract", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_diff_contracts(old_contract: Path, new_contract: Path, output: Path | None) -> None:
+    """Compare two Open Data Contracts and classify breaking vs non-breaking schema drift."""
+    emit_json(detect_contract_drift_file(old_contract, new_contract, budgets=Budgets()), output)
 
 
 @cli.command("profile-dataset")

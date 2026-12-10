@@ -58,6 +58,7 @@ Entrypoint: `python .agents/skills/plugin-seam-and-mirror-auditor/scripts/kpd_cl
 | `audit-dag` | `python .agents/skills/plugin-seam-and-mirror-auditor/scripts/kpd_cli.py audit-dag` | Audit plugin ServiceKey provides/requires DAG for cycles and dangling dependencies. |
 | `audit-mirror` | `python .agents/skills/plugin-seam-and-mirror-auditor/scripts/kpd_cli.py audit-mirror` | Verify Python AST public functions match manifest-declared entrypoints. |
 | `audit-dataclass` | `python .agents/skills/plugin-seam-and-mirror-auditor/scripts/kpd_cli.py audit-dataclass` | Audit Python source for Rule 12 slotted/frozen dataclasses and wildcard imports. |
+| `audit-types` | `python .agents/skills/plugin-seam-and-mirror-auditor/scripts/kpd_cli.py audit-types` | Audit Python AST for boundary type annotations, Any leaks, typing.cast(), and blind # type: ignore. |
 | `scan-shift-left` | `python .agents/skills/plugin-seam-and-mirror-auditor/scripts/kpd_cli.py scan-shift-left` | Scan a staged file for secrets, blank suppressions, and SAST sinks. |
 | `audit-driver` | `python .agents/skills/plugin-seam-and-mirror-auditor/scripts/kpd_cli.py audit-driver` | Evaluate re_core kernel-driver facets (.ko/__ksymtab_gpl or .sys WDM/WDF APIs). |
 | `inspect-bundle` | `python .agents/skills/plugin-seam-and-mirror-auditor/scripts/kpd_cli.py inspect-bundle` | Inspect and verify a kpd_core.bundle/2 file. |

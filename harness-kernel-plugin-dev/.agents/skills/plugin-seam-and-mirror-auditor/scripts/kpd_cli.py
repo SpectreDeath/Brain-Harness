@@ -24,6 +24,7 @@ from kpd_core import (
     audit_kernel_driver_file,
     audit_mirror_files,
     audit_python_arch_file,
+    audit_python_type_file,
     configure_utf8_streams,
     deliver_budgeted_result,
     emit_json,
@@ -67,6 +68,16 @@ def cmd_audit_mirror(python_file: Path, manifest_json: Path, output: Path | None
 def cmd_audit_dataclass(python_file: Path, output: Path | None) -> None:
     """Audit Python source for Rule 12 slotted/frozen dataclasses and wildcard imports."""
     emit_json(audit_python_arch_file(python_file, budgets=Budgets()), output)
+
+
+@cli.command("audit-types")
+@click.argument("python_file", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--include-private", is_flag=True, default=False, help="Include _private helper functions and classes.")
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_audit_types(python_file: Path, include_private: bool, output: Path | None) -> None:
+    """Audit Python AST for boundary type annotations, Any leaks, typing.cast(), and blind # type: ignore."""
+    emit_json(audit_python_type_file(python_file, include_private=include_private, budgets=Budgets()), output)
 
 
 @cli.command("scan-shift-left")

@@ -2,12 +2,44 @@
 
 from __future__ import annotations
 
+from datetime import datetime
+import json
 from typing import Any
 
 from .envelope import CoverageDeclaration, make_envelope, make_facet, make_signature, sha256_hex
 from .io_guard import TargetFailure
 
 VALID_LOGICAL_TYPES = frozenset({"string", "integer", "float", "boolean", "timestamp", "json"})
+
+
+def _is_valid_iso_timestamp(value: Any) -> bool:
+    if not isinstance(value, str):
+        return False
+    candidate = value.strip()
+    if len(candidate) < 10:
+        return False
+    if candidate.endswith(("Z", "z")):
+        candidate = candidate[:-1] + "+00:00"
+    try:
+        datetime.fromisoformat(candidate)
+        return True
+    except ValueError:
+        return False
+
+
+def _is_valid_json_container(value: Any) -> bool:
+    if isinstance(value, (dict, list)):
+        return True
+    if not isinstance(value, str):
+        return False
+    candidate = value.strip()
+    if not candidate.startswith(("{", "[")):
+        return False
+    try:
+        parsed = json.loads(candidate)
+    except ValueError:
+        return False
+    return isinstance(parsed, (dict, list))
 
 
 def _check_type(value: Any, expected: str) -> bool:
@@ -33,6 +65,10 @@ def _check_type(value: Any, expected: str) -> bool:
             return False
     if expected == "boolean":
         return isinstance(value, bool) or str(value).lower() in {"true", "false", "0", "1"}
+    if expected == "timestamp":
+        return _is_valid_iso_timestamp(value)
+    if expected == "json":
+        return _is_valid_json_container(value)
     return True
 
 

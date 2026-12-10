@@ -1,6 +1,7 @@
 """Pure-stdlib kernel/plugin IoC seam, Rule 12 dataclass & shift-left security seam for ``harness-kernel-plugin-dev``."""
 
 from .dataclass_audit import audit_python_arch_file, audit_python_architecture
+from .type_hygiene import audit_python_type_file, audit_python_type_hygiene
 from .envelope import ENVELOPE_SCHEMA, CoverageDeclaration, FacetAvailability, canonical_json, evidence_id, make_envelope, make_facet, sha256_hex
 from .io_guard import Budgets, TargetFailure, configure_utf8_streams, emit_json, guarded, redact_sensitive_text, sanitize_path
 from .kernel_driver_bridge import audit_kernel_driver_facet, audit_kernel_driver_file
@@ -24,6 +25,8 @@ __all__ = [
     "audit_mirror_files",
     "audit_python_arch_file",
     "audit_python_architecture",
+    "audit_python_type_file",
+    "audit_python_type_hygiene",
     "canonical_json",
     "configure_utf8_streams",
     "deliver_budgeted_result",

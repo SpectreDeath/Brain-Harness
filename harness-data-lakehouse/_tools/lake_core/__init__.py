@@ -3,6 +3,12 @@
 from __future__ import annotations
 
 from .data_contract import validate_data_contract
+from .schema_typing import (
+    detect_contract_drift,
+    detect_contract_drift_file,
+    infer_dataset_schema,
+    infer_dataset_schema_file,
+)
 from .envelope import ENVELOPE_SCHEMA, CoverageDeclaration, FacetAvailability, canonical_json, evidence_id, make_envelope, make_facet, make_signature
 from .io_guard import Budgets, TargetFailure, bounded_read_json, bounded_read_text, configure_utf8_streams, emit_json, guarded, sanitize_path
 from .lake_bundle import (
@@ -45,6 +51,10 @@ __all__ = [
     "resolve_golden_records",
     "run_lake_pipeline",
     "sanitize_path",
+    "detect_contract_drift",
+    "detect_contract_drift_file",
+    "infer_dataset_schema",
+    "infer_dataset_schema_file",
     "validate_data_contract",
     "verify_envelope_integrity",
     "verify_sql_dag",

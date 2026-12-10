@@ -56,6 +56,8 @@ Entrypoint: `python .agents/skills/data-management-architect/scripts/lake_cli.py
 |---|---|---|
 | *default* | `run-pipeline fixtures/lake_manifest.json --detail complete` | Emits `pipeline_report/1` |
 | `validate-contract` | `python .agents/skills/data-management-architect/scripts/lake_cli.py validate-contract` | Validate Open Data Contract schema, SLA, and optional CSV rows. |
+| `infer-schema` | `python .agents/skills/data-management-architect/scripts/lake_cli.py infer-schema` | Infer an Open Data Contract schema and logical types from CSV or JSONL rows. |
+| `diff-contracts` | `python .agents/skills/data-management-architect/scripts/lake_cli.py diff-contracts` | Compare two Open Data Contracts and classify breaking vs non-breaking schema drift. |
 | `profile-dataset` | `python .agents/skills/data-management-architect/scripts/lake_cli.py profile-dataset` | Profile CSV/JSONL Medallion completeness and golden-record deduplication. |
 | `verify-dag` | `python .agents/skills/data-management-architect/scripts/lake_cli.py verify-dag` | Verify declarative SQL reporting DAG lineage, acyclicity, and DDL safety. |
 | `inspect-bundle` | `python .agents/skills/data-management-architect/scripts/lake_cli.py inspect-bundle` | Execute CLI step. |
