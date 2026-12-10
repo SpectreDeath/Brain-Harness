@@ -1,0 +1,43 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "electronics_hardware_ont_chain",
+  "description": "Electronics bench verification -> Knowledge Graph property fusion -> Ontology Spider strict SHACL-AF safety audit.",
+  "steps": [
+    {
+      "id": "elec_run",
+      "harness": "harness-electronics-lab",
+      "args": ["run-pipeline", "fixtures/elec_manifest.json", "--detail", "complete"],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {"path": "kg_triples", "port": "kg_triples/1"}
+      }
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "args": ["fuse", "${steps.elec_run.outputs.kg_triples}"],
+      "inputs": {
+        "elec_triples": {"from": "elec_run.kg_triples", "port": "kg_triples/1"}
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "args": ["export-triples", "${steps.kg_fuse.outputs.stdout}"],
+      "inputs": {
+        "fused_envelope": {"from": "kg_fuse.stdout", "port": "envelope/1"}
+      },
+      "stdout_port": "kg_triples/1"
+    },
+    {
+      "id": "ont_shacl",
+      "harness": "harness-ontology-spider",
+      "args": ["filter-shacl", "${steps.kg_export.outputs.stdout}", "--strict"],
+      "inputs": {
+        "facts": {"from": "kg_export.stdout", "port": "kg_triples/1"}
+      },
+      "stdout_port": "envelope/1"
+    }
+  ]
+}

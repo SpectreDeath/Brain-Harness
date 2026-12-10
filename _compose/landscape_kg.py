@@ -90,7 +90,7 @@ CAPABILITY_ONTOLOGY: dict[str, tuple[str, tuple[str, ...]]] = {
     "monolith_split_planning": ("architecture_analysis", ("split plan", "strangler", "refactor monolith")),
     "deep_module_seams": ("architecture_analysis", ("deep module", "ousterhout", "seam")),
     "blast_radius_analysis": ("architecture_analysis", ("blast radius", "impact analysis")),
-    "ast_doc_sync": ("documentation_engineering", ("ast doc sync", "symbol drift", "code documentation")),
+    "ast_doc_sync": ("documentation_engineering", ("ast doc sync", "symbol drift", "symbol parity", "doc parity", "docs parity", "documentation parity", "code documentation")),
     "diataxis_lint": ("documentation_engineering", ("diataxis", "tutorial", "explanation", "reference")),
     "openapi_validation": ("documentation_engineering", ("openapi", "mdx", "api spec")),
     "diagram_topology_check": ("documentation_engineering", ("diagram", "mermaid", "architecture diagram")),

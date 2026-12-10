@@ -3045,6 +3045,10 @@
       "aliases": [
         "ast doc sync",
         "symbol drift",
+        "symbol parity",
+        "doc parity",
+        "docs parity",
+        "documentation parity",
         "code documentation"
       ]
     },
@@ -6154,6 +6158,19 @@
   ],
   "recipes": [
     {
+      "recipe_id": "agent_governance_eval_loop",
+      "path": "recipes/agent_governance_eval_loop.json",
+      "description": "Reliability calibration + runtime permission guard + context budgeter + Pareto self-evolution + swarm consensus -> fused Knowledge Graph.",
+      "harnesses": [
+        "harness-agent-reliability",
+        "harness-runtime-governor",
+        "harness-context-economizer",
+        "harness-self-evolution",
+        "harness-swarm-orchestrator",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
       "recipe_id": "cloud_security_kg_chain",
       "path": "recipes/cloud_security_kg_chain.json",
       "description": "Audit Kubernetes manifests -> export SARIF 2.1.0 into security-forensics -> fuse K8s + security triples in knowledge-graph.",
@@ -6176,6 +6193,43 @@
         "harness-repo-distiller",
         "harness-repo-plugin-forge",
         "harness-knowledge-graph"
+      ]
+    },
+    {
+      "recipe_id": "code_arch_kpd_docs_chain",
+      "path": "recipes/code_arch_kpd_docs_chain.json",
+      "description": "Architecture DAG & monolith scan + kernel plugin seam/type audit + developer docs symbol parity -> Knowledge Graph fusion -> Ontology Spider closure.",
+      "harnesses": [
+        "harness-arch-modernizer",
+        "harness-kernel-plugin-dev",
+        "harness-docs-architect",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph",
+        "harness-ontology-spider"
+      ]
+    },
+    {
+      "recipe_id": "electronics_hardware_ont_chain",
+      "path": "recipes/electronics_hardware_ont_chain.json",
+      "description": "Electronics bench verification -> Knowledge Graph property fusion -> Ontology Spider strict SHACL-AF safety audit.",
+      "harnesses": [
+        "harness-electronics-lab",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph",
+        "harness-ontology-spider"
+      ]
+    },
+    {
+      "recipe_id": "memory_literature_ont_audit",
+      "path": "recipes/memory_literature_ont_audit.json",
+      "description": "Bi-temporal memory decay & OKF + foreign brain artifact mining + literature distillation -> Knowledge Graph fusion -> Ontology Spider PROV-O trace.",
+      "harnesses": [
+        "harness-memory-graph",
+        "harness-mind-artifact-miner",
+        "harness-literature-media-forge",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph",
+        "harness-ontology-spider"
       ]
     },
     {
@@ -10675,5 +10729,5 @@
       }
     }
   ],
-  "landscape_sha256": "66ac1ca447c04d72cf94e4111590bbce352eeab7c77a2a5c0cfcee8393be30d4"
+  "landscape_sha256": "091bbb6e33289be9a755d14a7554263a4a2c7b5c247c8a6f5a827dec37ca3eb6"
 }

@@ -87,12 +87,36 @@ def cmd_validate_recipe(recipe_file: Path) -> None:
 @click.argument("recipe_file", type=click.Path(exists=True, dir_okay=False, path_type=Path))
 @click.option("--run-dir", type=click.Path(file_okay=False, path_type=Path), default=None)
 @click.option("--dry-run", is_flag=True, default=False)
+@click.option("--record-memory", is_flag=True, default=False, help="Record executed recipe chain into snap_memory JSON.")
+@click.option("--memory-file", type=click.Path(dir_okay=False, path_type=Path), default=None)
 @click.option("--detail", type=click.Choice(["summary", "complete"]), default="summary", show_default=True)
 @click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
 @guarded
-def cmd_run(recipe_file: Path, run_dir: Path | None, dry_run: bool, detail: str, output: Path | None) -> None:
+def cmd_run(
+    recipe_file: Path,
+    run_dir: Path | None,
+    dry_run: bool,
+    record_memory: bool,
+    memory_file: Path | None,
+    detail: str,
+    output: Path | None,
+) -> None:
     """Execute a multi-harness DAG recipe in isolated subprocesses and emit a signed receipt."""
     receipt = run_recipe(recipe_file, workspace_root=_REPO_ROOT, run_dir=run_dir, dry_run=dry_run, budgets=Budgets())
+    if record_memory and not dry_run:
+        recipe_doc = bounded_read_json(recipe_file, Budgets().max_bytes, operation="read_recipe_for_memory")
+        chain = list(dict.fromkeys(str(s["harness"]) for s in (recipe_doc.get("steps") or []) if isinstance(s, dict) and s.get("harness")))
+        if chain:
+            mem_target = memory_file or (_REPO_ROOT / "cards" / "snap_memory.json")
+            record_episode(
+                mem_target,
+                query=str(recipe_doc.get("description") or recipe_file.stem),
+                harness_chain=chain,
+                ports_used=sorted({str(s.get("stdout_port") or "") for s in (recipe_doc.get("steps") or []) if s.get("stdout_port")}),
+                tags=[recipe_file.stem],
+                outcome="ok",
+                receipt_id=receipt.get("receipt_id"),
+            )
     if dry_run or detail == "complete":
         emit_json(receipt, output)
     else:
@@ -189,10 +213,20 @@ def cmd_decide(
 @click.argument("query")
 @click.option("--top", "top_k", type=int, default=3, show_default=True)
 @click.option("--execute", is_flag=True, default=False, help="Run the synthesized onto_graph_memory recipe live via dag_runner.")
+@click.option("--record-memory", is_flag=True, default=False, help="Record executed experiment chain into snap_memory JSON.")
+@click.option("--memory-file", type=click.Path(dir_okay=False, path_type=Path), default=None)
 @click.option("--run-dir", type=click.Path(file_okay=False, path_type=Path), default=None)
 @click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
 @guarded
-def cmd_experiment(query: str, top_k: int, execute: bool, run_dir: Path | None, output: Path | None) -> None:
+def cmd_experiment(
+    query: str,
+    top_k: int,
+    execute: bool,
+    record_memory: bool,
+    memory_file: Path | None,
+    run_dir: Path | None,
+    output: Path | None,
+) -> None:
     """Side-by-side microscope comparing md_grep, md_bm25, onto_graph_decision, and onto_graph_memory on any prompt."""
     res = compare_strategies_on_query(_REPO_ROOT, query, top_k=top_k, emit_recipe=True)
     if execute:
@@ -206,6 +240,16 @@ def cmd_experiment(query: str, top_k: int, execute: bool, run_dir: Path | None, 
         rpath.write_text(json.dumps(recipe, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         receipt = run_recipe(rpath, workspace_root=_REPO_ROOT, run_dir=rdir / "run", budgets=Budgets())
         res["execution_receipt"] = inspect_receipt(receipt, verify=True)
+        if record_memory:
+            mem_target = memory_file or (_REPO_ROOT / "cards" / "snap_memory.json")
+            record_episode(
+                mem_target,
+                query=query,
+                harness_chain=list(best.get("selected_harnesses") or []),
+                ports_used=["kg_triples/1"],
+                outcome="ok",
+                receipt_id=receipt.get("receipt_id"),
+            )
     out = {
         "schema": res["schema"],
         "query": res["query"],

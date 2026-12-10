@@ -209,6 +209,36 @@
       "query": "audit osint case indicators and fuse into ontology spider reasoner",
       "expected_harnesses": ["harness-osint", "harness-knowledge-graph", "harness-ontology-spider"],
       "top_k": 3
+    },
+    {
+      "id": "typing_01_lakehouse_contract_drift",
+      "category": "executable_wiring",
+      "query": "infer-schema dataset logical types and detect breaking Open Data Contract drift",
+      "expected_harnesses": ["harness-data-lakehouse"],
+      "require_recipe": true,
+      "top_k": 2
+    },
+    {
+      "id": "typing_02_kpd_ast_hygiene",
+      "category": "taxonomy_abstraction",
+      "query": "audit Python AST boundary type annotations, Any leaks, typing.cast, and blind type ignores",
+      "expected_harnesses": ["harness-kernel-plugin-dev"],
+      "top_k": 2
+    },
+    {
+      "id": "electronics_01_mna_pcb",
+      "category": "executable_wiring",
+      "query": "check MOSFET gate drive at 3.3V, simulate RC lowpass Bode plot, and audit PCB DFM",
+      "expected_harnesses": ["harness-electronics-lab"],
+      "require_recipe": true,
+      "top_k": 2
+    },
+    {
+      "id": "agent_gov_01_eval_evolution",
+      "category": "multi_hop_bridge",
+      "query": "calibrate ECE and Brier reliability score, enforce 4-tier sandbox guard, and run Pareto self-evolution loop",
+      "expected_harnesses": ["harness-agent-reliability", "harness-runtime-governor", "harness-self-evolution"],
+      "top_k": 3
     }
   ]
 }

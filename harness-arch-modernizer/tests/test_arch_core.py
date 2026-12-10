@@ -78,3 +78,48 @@ def test_decomposition_planner_and_pipeline_cli() -> None:
     )
     assert proc.returncode == 0, proc.stderr
     assert json.loads(proc.stdout)["case_id"] == "ARCH-DEMO-001"
+
+
+def test_arch_subcommands_and_error_refusals(tmp_path: Path) -> None:
+    # Real non-fixture package with deep nesting & large module triggers hotspots and DAG mapping cleanly
+    pkg = tmp_path / "pkg"
+    pkg.mkdir()
+    big_fn = "def helper():\n    return 1\n\ndef monolith(x):\n" + ("    x += 1\n" * 18) + "    return x\n"
+    (pkg / "big.py").write_text(big_fn, encoding="utf-8")
+    (pkg / "caller.py").write_text("import big\n\ndef entry():\n    return big.monolith(1)\n", encoding="utf-8")
+    bad_py = tmp_path / "broken.py"
+    bad_py.write_text("def broken(:\n", encoding="utf-8")
+
+    with pytest.raises(TargetFailure):
+        plan_monolith_decomposition(bad_py.read_text(encoding="utf-8"))
+
+    cli = HARNESS_ROOT / ".agents" / "skills" / "architecture-deepening-workflow" / "scripts" / "arch_cli.py"
+    hot = subprocess.run(
+        [sys.executable, str(cli), "scan-hotspots", str(pkg), "--threshold", "10"],
+        cwd=str(HARNESS_ROOT),
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert hot.returncode == 0, hot.stderr
+    assert json.loads(hot.stdout)["facets"]["monolith_hotspots"]["data"]["hotspot_count"] >= 1
+
+    dag = subprocess.run(
+        [sys.executable, str(cli), "map-dag", str(pkg)],
+        cwd=str(HARNESS_ROOT),
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert dag.returncode == 0, dag.stderr
+    assert json.loads(dag.stdout)["facets"]["causal_dag"]["data"]["acyclic"] is True
+
+    split = subprocess.run(
+        [sys.executable, str(cli), "plan-split", str(pkg / "big.py"), "--test", "tests/test_big.py"],
+        cwd=str(HARNESS_ROOT),
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert split.returncode == 0, split.stderr
+    assert json.loads(split.stdout)["facets"]["decomposition_plan"]["data"]["safe_to_refactor"] is True

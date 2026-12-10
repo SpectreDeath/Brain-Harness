@@ -74,3 +74,64 @@ def test_bundle_tamper_and_pipeline_cli() -> None:
     )
     assert proc.returncode == 0, proc.stderr
     assert json.loads(proc.stdout)["case_id"] == "MEM-DEMO-001"
+
+
+def test_memory_subcommands_and_threshold_edges(tmp_path: Path) -> None:
+    cli = HARNESS_ROOT / ".agents" / "skills" / "ebbinghaus-memory-governor" / "scripts" / "mem_cli.py"
+
+    mems_p = tmp_path / "memories.json"
+    mems_p.write_text(
+        json.dumps([
+            {"memory_id": "fresh", "elapsed_turns": 0, "retrieval_count": 5, "base_stability": 10.0},
+            {"memory_id": "stale", "elapsed_turns": 50, "retrieval_count": 0, "base_stability": 1.0},
+        ]),
+        encoding="utf-8",
+    )
+    dec_proc = subprocess.run(
+        [sys.executable, str(cli), "eval-decay", str(mems_p), "--floor", "0.5"],
+        cwd=str(HARNESS_ROOT),
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert dec_proc.returncode == 0, dec_proc.stderr
+    dec_items = {x["memory_id"]: x for x in json.loads(dec_proc.stdout)["facets"]["ebbinghaus_retention"]["data"]["items"]}
+    assert dec_items["fresh"]["retention"] > dec_items["stale"]["retention"]
+    assert dec_items["stale"]["next_state"] == "DECAYED"
+
+    ents_p = tmp_path / "entities.json"
+    ents_p.write_text(
+        json.dumps([
+            {"id": "e1", "name": "Palantir Technologies Inc"},
+            {"id": "e2", "name": "Palantir Technologies Inc."},
+            {"id": "low", "name": "zzzz"},
+        ]),
+        encoding="utf-8",
+    )
+    ded_proc = subprocess.run(
+        [sys.executable, str(cli), "dedup-entities", str(ents_p)],
+        cwd=str(HARNESS_ROOT),
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert ded_proc.returncode == 0, ded_proc.stderr
+    assert json.loads(ded_proc.stdout)["facets"]["minhash_dedup"]["data"]["duplicate_pair_count"] == 1
+
+    corpus_p = tmp_path / "corpus.json"
+    corpus_p.write_text(
+        json.dumps([
+            {"doc_id": "d1", "title": "SHACL Validation", "text": "formal ontology policy rules"},
+            {"doc_id": "d2", "title": "Weather Notes", "text": "sunny skies tomorrow"},
+        ]),
+        encoding="utf-8",
+    )
+    okf_proc = subprocess.run(
+        [sys.executable, str(cli), "rank-okf", str(corpus_p), "--query", "ontology shacl"],
+        cwd=str(HARNESS_ROOT),
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert okf_proc.returncode == 0, okf_proc.stderr
+    assert json.loads(okf_proc.stdout)["facets"]["okf_bm25"]["data"]["top_doc_id"] == "d1"

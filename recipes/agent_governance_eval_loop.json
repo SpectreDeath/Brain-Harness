@@ -1,0 +1,72 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "agent_governance_eval_loop",
+  "description": "Reliability calibration + runtime permission guard + context budgeter + Pareto self-evolution + swarm consensus -> fused Knowledge Graph.",
+  "steps": [
+    {
+      "id": "rel_run",
+      "harness": "harness-agent-reliability",
+      "args": ["run-pipeline", "fixtures/rel_manifest.json", "--detail", "complete"],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {"path": "kg_triples", "port": "kg_triples/1"}
+      }
+    },
+    {
+      "id": "gov_run",
+      "harness": "harness-runtime-governor",
+      "args": ["run-pipeline", "fixtures/gov_manifest.json", "--detail", "complete"],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {"path": "kg_triples", "port": "kg_triples/1"}
+      }
+    },
+    {
+      "id": "ctx_run",
+      "harness": "harness-context-economizer",
+      "args": ["run-pipeline", "fixtures/ctx_manifest.json", "--detail", "complete"],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {"path": "kg_triples", "port": "kg_triples/1"}
+      }
+    },
+    {
+      "id": "evo_run",
+      "harness": "harness-self-evolution",
+      "args": ["run-pipeline", "fixtures/evo_manifest.json", "--detail", "complete"],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {"path": "kg_triples", "port": "kg_triples/1"}
+      }
+    },
+    {
+      "id": "swarm_run",
+      "harness": "harness-swarm-orchestrator",
+      "args": ["run-pipeline", "fixtures/swarm_manifest.json", "--detail", "complete"],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {"path": "kg_triples", "port": "kg_triples/1"}
+      }
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "args": [
+        "fuse",
+        "${steps.rel_run.outputs.kg_triples}",
+        "${steps.gov_run.outputs.kg_triples}",
+        "${steps.ctx_run.outputs.kg_triples}",
+        "${steps.evo_run.outputs.kg_triples}",
+        "${steps.swarm_run.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "rel_triples": {"from": "rel_run.kg_triples", "port": "kg_triples/1"},
+        "gov_triples": {"from": "gov_run.kg_triples", "port": "kg_triples/1"},
+        "ctx_triples": {"from": "ctx_run.kg_triples", "port": "kg_triples/1"},
+        "evo_triples": {"from": "evo_run.kg_triples", "port": "kg_triples/1"},
+        "swarm_triples": {"from": "swarm_run.kg_triples", "port": "kg_triples/1"}
+      },
+      "stdout_port": "envelope/1"
+    }
+  ]
+}
