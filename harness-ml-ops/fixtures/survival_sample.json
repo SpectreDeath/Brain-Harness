@@ -1,0 +1,12 @@
+{
+  "records": [
+    {"duration": 6.0, "event": 1, "group": "control"},
+    {"duration": 9.0, "event": 1, "group": "control"},
+    {"duration": 12.0, "event": 0, "group": "control"},
+    {"duration": 15.0, "event": 1, "group": "control"},
+    {"duration": 10.0, "event": 1, "group": "treatment"},
+    {"duration": 18.0, "event": 0, "group": "treatment"},
+    {"duration": 22.0, "event": 1, "group": "treatment"},
+    {"duration": 26.0, "event": 0, "group": "treatment"}
+  ]
+}

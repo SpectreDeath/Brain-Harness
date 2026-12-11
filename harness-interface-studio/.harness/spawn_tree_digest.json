@@ -1,0 +1,24 @@
+{
+  "name": "harness-interface-studio",
+  "tree_sha256": "cd8d06a607c7a91195929baa7c8d0191b863097c3041d7e3d1975d5be202d182",
+  "docs_sha256": "cf2f38e06607ddaa4347bad061cb87133f0fdbde1527f5424c09cc652c31b28f",
+  "tracked_docs": [
+    "README.md",
+    "CONTEXT.md",
+    "CARD.md",
+    "microkernel.json",
+    "docs/USE_CASES.md",
+    "docs/PROVENANCE.md",
+    "docs/RUNBOOK.md"
+  ],
+  "icm_form": "system_map",
+  "skill_digests": {
+    "agent-desktop-operator": "4ee764f3ec54ad5633dc019b229219c7682bfbe78fe1feb7d8b7d62aed5262f1",
+    "gemini-vercel-streaming-chatbot": "274bb653a1979540f3b1012aac08770cb9aa19ea9d885dd89d91a757dfc13eeb",
+    "gradio-app-architect": "c39b8bef09d65724609fd233fc431920c345c43173fdf89e53e1f2eee8403c6d",
+    "hyperframes-video-architect": "371f6cd35f53d610eec3f1e55e70b1e19bfc6abc3489944694b8da89adc39783",
+    "icm-workspace-architect": "5ba38dae8b8631339501addb5a00c0d46ea6ad4124e509e69c15cfa576558130",
+    "ui-behavior-primitive-architect": "c6261fef8efdc6fa7db30aec37ac8d6c8c4f699daa0a5780604539aaaac7a1ff"
+  },
+  "surface": "brain"
+}

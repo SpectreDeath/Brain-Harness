@@ -38,6 +38,8 @@ _TEST_TARGETS: dict[str, tuple[str, list[str], str]] = {
     "microkernel": ("Microkernels, Cards & Ontology Spider", ["tests/test_landscape_microkernel.py"], "Pure-stdlib AST, gates, Rule-37 parity, snap memory & .dialog closure"),
     "benchmark_gate": ("A/B/C/D Benchmark & Ablation Gate", ["tests/benchmark_landscape_decision.py"], "Asserts Onto-KG + Memory beats md_grep & md_bm25 and verifies ablations"),
     "osint_core": ("OSINT Core, Case & VirusTotal Suite", ["harness-osint/tests/test_osint_core.py"], "AST purity, RDAP/DNS/EXIF/PDF, case custody, cloud & VirusTotal ingestion"),
+    "mlops_core": ("ML Ops Core Suite", ["harness-ml-ops/tests/test_mlops_core.py"], "MLP backprop grad checks, DeepSelect TopK, survival KM, dataset & VRAM sizing"),
+    "iface_core": ("Interface Studio Core Suite", ["harness-interface-studio/tests/test_iface_core.py"], "UI primitives, WebMCP guard, Gradio DAG, SSE/CORS, HyperFrames & desktop AX"),
     "all_landscape": ("All Root Landscape Suites", ["tests/test_compose.py", "tests/test_landscape_microkernel.py", "tests/benchmark_landscape_decision.py"], "Full composition + microkernel + benchmark suite"),
 }
 

@@ -78,10 +78,12 @@ Entrypoint: `python .agents/skills/knowledge-graph-pipeline/scripts/kg_cli.py`
 | `<-FEEDS` (`kg_triples/1`) | `harness-docs-architect` | Fuse harness-docs-architect triples into cross-domain Knowledge Graph |
 | `<-FEEDS` (`kg_triples/1`) | `harness-electronics-lab` | Fuse circuit/BOM/resource triples into cross-domain Knowledge Graph |
 | `<-FEEDS` (`kg_triples/1`) | `harness-geospatial-gis` | Fuse spatial GeoJSON entities with external triples |
+| `<-FEEDS` (`kg_triples/1`) | `harness-interface-studio` | Fuse `harness-interface-studio` findings into cross-domain Knowledge Graph |
 | `<-FEEDS` (`kg_triples/1`) | `harness-kernel-plugin-dev` | Fuse harness-kernel-plugin-dev triples into cross-domain Knowledge Graph |
 | `<-FEEDS` (`kg_triples/1`) | `harness-literature-media-forge` | Fuse harness-literature-media-forge triples into cross-domain Knowledge Graph |
 | `<-FEEDS` (`kg_triples/1`) | `harness-memory-graph` | Fuse harness-memory-graph triples into cross-domain Knowledge Graph |
 | `<-FEEDS` (`kg_triples/1`) | `harness-mind-artifact-miner` | Fuse harness-mind-artifact-miner triples into cross-domain Knowledge Graph |
+| `<-FEEDS` (`kg_triples/1`) | `harness-ml-ops` | Fuse `harness-ml-ops` findings into cross-domain Knowledge Graph |
 | `<-FEEDS` (`kg_triples/1`) | `harness-ontology-spider` | Persist reasoned/validated closure triples back to fused KG |
 | `<-FEEDS` (`kg_triples/1`) | `harness-osint` | Fuse OSINT entity pivots with cross-domain triples |
 | `<-FEEDS` (`kg_triples/1`) | `harness-repo-distiller` | Fuse harness-repo-distiller triples into cross-domain Knowledge Graph |

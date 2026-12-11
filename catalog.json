@@ -1,7 +1,7 @@
 {
   "schema": "compose_core.catalog/1",
-  "harness_count": 23,
-  "connection_count": 47,
+  "harness_count": 25,
+  "connection_count": 51,
   "harnesses": [
     {
       "harness": "harness-agent-reliability",
@@ -248,6 +248,41 @@
       ]
     },
     {
+      "harness": "harness-interface-studio",
+      "core_package": "iface_core",
+      "cli": ".agents/skills/ui-behavior-primitive-architect/scripts/iface_cli.py",
+      "default_manifest": "fixtures/default_manifest.json",
+      "mission": "Design and audit zero-dependency headless UI behavior primitives, WAI-ARIA/SSR/RTL tri-modal contracts, Gradio Blocks reactive DAG topologies, Vercel/Gemini streaming endpoints & CORS guards, HyperFrames motion timelines, and cross-platform desktop accessibility trees.",
+      "tools": [],
+      "out_of_scope": [
+        "Do NOT use for Neural backpropagation calculus, Cox survival models, or DeepSelect TopK kernels (use harness-ml-ops)",
+        "Do NOT use for Electronics circuit MNA simulation or PCB DFM auditing (use harness-electronics-lab)",
+        "Do NOT use for Kubernetes RBAC or passive OSINT network recon (use harness-cloud-k8s or harness-osint)"
+      ],
+      "domain_tags": [
+        "ui",
+        "aria",
+        "ssr",
+        "rtl",
+        "webmcp",
+        "gradio",
+        "streaming",
+        "cors",
+        "hyperframes",
+        "accessibility",
+        "desktop"
+      ],
+      "consumes": [
+        "json/any"
+      ],
+      "produces": [
+        "pipeline_report/1",
+        "envelope/1",
+        "bundle/2",
+        "kg_triples/1"
+      ]
+    },
+    {
       "harness": "harness-kernel-plugin-dev",
       "core_package": "kpd_core",
       "cli": ".agents/skills/plugin-seam-and-mirror-auditor/scripts/kpd_cli.py",
@@ -393,6 +428,41 @@
       ],
       "produces": [
         "pipeline_report/1",
+        "bundle/2",
+        "kg_triples/1"
+      ]
+    },
+    {
+      "harness": "harness-ml-ops",
+      "core_package": "mlops_core",
+      "cli": ".agents/skills/neural-network-from-scratch/scripts/mlops_cli.py",
+      "default_manifest": "fixtures/default_manifest.json",
+      "mission": "Construct and verify matrix-calculus ML pipelines cleanly: dense MLP forward/backward propagation with finite-difference grad checks, DeepSeek Sparse Attention (DSA) TopK block bounds, Kaplan-Meier/Cox PH survival estimation, dataset shard planning, and VRAM/FLOPs model tier routing.",
+      "tools": [],
+      "out_of_scope": [
+        "Do NOT use for UI React/Gradio component trees or headless DOM primitives (use harness-interface-studio)",
+        "Do NOT use for ELF/PE binary disassembly or YARA malware analysis (use harness-reverse-engineering)",
+        "Do NOT use for Kubernetes cluster RBAC drift or Helm chart auditing (use harness-cloud-k8s)"
+      ],
+      "domain_tags": [
+        "ml",
+        "mlp",
+        "backprop",
+        "gradient",
+        "topk",
+        "deepselect",
+        "survival",
+        "kaplan-meier",
+        "datasets",
+        "vram",
+        "compute"
+      ],
+      "consumes": [
+        "json/any"
+      ],
+      "produces": [
+        "pipeline_report/1",
+        "envelope/1",
         "bundle/2",
         "kg_triples/1"
       ]
@@ -798,6 +868,16 @@
       "port": "kg_triples/1"
     },
     {
+      "from": "harness-interface-studio",
+      "to": "harness-knowledge-graph",
+      "port": "kg_triples/1"
+    },
+    {
+      "from": "harness-interface-studio",
+      "to": "harness-ontology-spider",
+      "port": "kg_triples/1"
+    },
+    {
       "from": "harness-kernel-plugin-dev",
       "to": "harness-knowledge-graph",
       "port": "kg_triples/1"
@@ -839,6 +919,16 @@
     },
     {
       "from": "harness-mind-artifact-miner",
+      "to": "harness-ontology-spider",
+      "port": "kg_triples/1"
+    },
+    {
+      "from": "harness-ml-ops",
+      "to": "harness-knowledge-graph",
+      "port": "kg_triples/1"
+    },
+    {
+      "from": "harness-ml-ops",
       "to": "harness-ontology-spider",
       "port": "kg_triples/1"
     },
@@ -948,5 +1038,5 @@
       "port": "kg_triples/1"
     }
   ],
-  "catalog_sha256": "46112bcf4688ca75ecd79773015fbf1bc861814c6ce0f50bea3e76283125be67"
+  "catalog_sha256": "4bb0f2e19c67f5ac06905fa9eb7fa0bddd9075272ca1a09eb140b6fddb439c97"
 }

@@ -1,0 +1,13 @@
+{
+  "harness-interface-studio": {
+    "dock_name": "harness-interface-studio",
+    "repo_source": "D:\\GitHub\\harnesses\\harness-interface-studio",
+    "repo_path": "D:\\GitHub\\harnesses\\harness-interface-studio",
+    "transport": "local",
+    "declared": true,
+    "manifest_sha256": "9e74aeba27f0e251f26220e77d8988aa59daa9dd636bf260066f4f10e5c2024a",
+    "approved": true,
+    "approved_sha256": "9e74aeba27f0e251f26220e77d8988aa59daa9dd636bf260066f4f10e5c2024a",
+    "linked_at": "2026-12-11T15:01:03.709345+00:00"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "name": "reasoning-corpus-v1",
+  "total_rows": 250000,
+  "avg_row_bytes": 1536,
+  "target_shard_mb": 64,
+  "train_ratio": 0.8,
+  "val_ratio": 0.1,
+  "test_ratio": 0.1,
+  "sample_ids": ["doc-001", "doc-002", "doc-003", "doc-004", "doc-005"]
+}

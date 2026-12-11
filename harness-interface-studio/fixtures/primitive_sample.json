@@ -1,0 +1,17 @@
+{
+  "name": "command-palette",
+  "aria_role": "dialog",
+  "controlled": ["open"],
+  "default_keys": ["defaultFilter"],
+  "live": ["hoveredIndex"],
+  "api_actions": ["setOpen", "setValue"],
+  "agent_actions": ["open", "toggle", "select"],
+  "rtl_mirrored": true,
+  "ssr_source": "export function initPalette(props) { return { open: Boolean(props.open) }; }",
+  "dom_nodes": [
+    {"id": "input-1", "role": "textbox", "value": "search"},
+    {"id": "secret-1", "role": "textbox", "data_agent_secret": true, "value": "sk-live-secret"},
+    {"id": "hidden-debug", "role": "region", "data_agent_hidden": true, "value": "internal"},
+    {"id": "delete-btn", "role": "button", "data_agent_confirm": "Confirm archive item?"}
+  ]
+}

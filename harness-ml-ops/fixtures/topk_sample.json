@@ -1,0 +1,9 @@
+{
+  "batch_size": 16,
+  "vocab_size": 65536,
+  "topk": 2048,
+  "dtype": "bfloat16",
+  "scenario": "lightning_indexer",
+  "block_size_b": 1024,
+  "compact_threshold_b2": 1024
+}

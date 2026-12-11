@@ -239,6 +239,22 @@
       "query": "calibrate ECE and Brier reliability score, enforce 4-tier sandbox guard, and run Pareto self-evolution loop",
       "expected_harnesses": ["harness-agent-reliability", "harness-runtime-governor", "harness-self-evolution"],
       "top_k": 3
+    },
+    {
+      "id": "mlops_01_backprop_survival",
+      "category": "executable_wiring",
+      "query": "run MLP finite difference gradient check, DeepSelect TopK bounds, Kaplan-Meier survival curve, and VRAM sizing",
+      "expected_harnesses": ["harness-ml-ops"],
+      "require_recipe": true,
+      "top_k": 2
+    },
+    {
+      "id": "iface_01_ui_streaming_gradio",
+      "category": "executable_wiring",
+      "query": "audit headless WAI-ARIA primitive, Gradio Blocks DAG, Gemini Vercel SSE CORS headers, and HyperFrames GSAP timeline",
+      "expected_harnesses": ["harness-interface-studio"],
+      "require_recipe": true,
+      "top_k": 2
     }
   ]
 }

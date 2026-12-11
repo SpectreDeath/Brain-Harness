@@ -22,8 +22,8 @@ from _compose.ports import VALID_PORTS, extract_port_payload, ports_compatible, 
 def test_catalog_freshness_all_links_and_cli_filters() -> None:
     catalog = build_catalog(REPO_ROOT)
     assert catalog["schema"] == "compose_core.catalog/1"
-    assert catalog["harness_count"] == 23
-    assert catalog["connection_count"] == 47
+    assert catalog["harness_count"] == 25
+    assert catalog["connection_count"] == 51
 
     checked_in = json.loads((REPO_ROOT / "catalog.json").read_text(encoding="utf-8"))
     assert checked_in["catalog_sha256"] == catalog["catalog_sha256"]
@@ -468,7 +468,7 @@ def test_runtime_failure_modes_and_cli_surface(tmp_path: Path) -> None:
     # Full CLI surface: build-catalog, route, validate-recipe, run --detail summary, tampered inspect-receipt
     cat_out = tmp_path / "cat.json"
     assert runner.invoke(compose_cli.cli, ["build-catalog", "-o", str(cat_out)]).exit_code == 0
-    assert json.loads(cat_out.read_text(encoding="utf-8"))["harness_count"] == 23
+    assert json.loads(cat_out.read_text(encoding="utf-8"))["harness_count"] == 25
 
     route_res = runner.invoke(compose_cli.cli, ["route", "audit kubernetes rbac", "--top", "2"])
     assert route_res.exit_code == 0

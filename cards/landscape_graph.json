@@ -1,11 +1,11 @@
 {
   "schema": "compose_core.landscape_graph/1",
   "subject": "spawned-harnesses:landscape",
-  "harness_count": 23,
-  "capability_count": 158,
-  "snap_edge_count": 47,
-  "delegation_count": 45,
-  "triple_count": 599,
+  "harness_count": 25,
+  "capability_count": 174,
+  "snap_edge_count": 51,
+  "delegation_count": 51,
+  "triple_count": 657,
   "harnesses": {
     "harness-agent-reliability": {
       "harness": "harness-agent-reliability",
@@ -974,6 +974,127 @@
         }
       ]
     },
+    "harness-interface-studio": {
+      "harness": "harness-interface-studio",
+      "domain": "interface_engineering",
+      "icm_form": "system_map",
+      "purpose": "Design and audit zero-dependency headless UI behavior primitives, WAI-ARIA/SSR/RTL tri-modal contracts, Gradio Blocks reactive DAG topologies, Vercel/Gemini streaming endpoints & CORS guards, HyperFrames motion timelines, and cross-platform desktop accessibility trees.",
+      "epistemic_stance": "Deterministic UI contracts first: verify controlled/default exclusivity, zero SSR globals, acyclic Blocks DAGs, bounded confirm prompts, and seal every verdict into ev:<sha256> and ifcb:<sha256>.",
+      "capabilities": [
+        "ui_primitive_aria_audit",
+        "webmcp_bridge_guard",
+        "gradio_dag_validation",
+        "streaming_sse_cors_audit",
+        "hyperframes_timeline_compiler",
+        "desktop_ax_tree_routing"
+      ],
+      "requires_ports": [
+        "json/any"
+      ],
+      "provides_ports": [
+        "pipeline_report/1",
+        "envelope/1",
+        "bundle/2",
+        "kg_triples/1"
+      ],
+      "default_entrypoint": {
+        "args": [
+          "run-pipeline",
+          "fixtures/default_manifest.json",
+          "--detail",
+          "complete"
+        ],
+        "stdout_port": "pipeline_report/1",
+        "extract": {
+          "bundle": {
+            "path": "bundle",
+            "port": "bundle/2"
+          },
+          "kg_triples": {
+            "path": "kg_triples",
+            "port": "kg_triples/1"
+          }
+        }
+      },
+      "cli": ".agents/skills/ui-behavior-primitive-architect/scripts/iface_cli.py",
+      "cli_commands": [
+        "run-pipeline",
+        "audit-primitive",
+        "audit-gradio",
+        "audit-stream",
+        "compile-timeline",
+        "route-desktop",
+        "inspect-bundle",
+        "kg-export"
+      ],
+      "domain_tags": [
+        "ui",
+        "aria",
+        "ssr",
+        "rtl",
+        "webmcp",
+        "gradio",
+        "streaming",
+        "cors",
+        "hyperframes",
+        "accessibility",
+        "desktop"
+      ],
+      "invariants": [
+        {
+          "name": "Pure-Stdlib Core Seam",
+          "rule": "Keep _tools/iface_core purely Python stdlib with zero third-party or harness.* imports.",
+          "is_blocking": true
+        },
+        {
+          "name": "Cryptographic Provenance",
+          "rule": "Seal every analytical output into ev:<sha256> and bundle/2 digests before export.",
+          "is_blocking": true
+        }
+      ],
+      "stages": [
+        {
+          "stage_num": 1,
+          "name": "Intake & Validate",
+          "objective": "Validate bounded JSON inputs against `harness-interface-studio` contract limits",
+          "primary_artifact": "validated_manifest",
+          "consumes": [
+            "json/any"
+          ],
+          "completion_gate": "Inputs validated under strict byte and count budgets"
+        },
+        {
+          "stage_num": 2,
+          "name": "Domain Analysis",
+          "objective": "Execute pure-stdlib `iface_core` domain evaluators for `interface_engineering`",
+          "primary_artifact": "domain_findings",
+          "consumes": [
+            "validated_manifest"
+          ],
+          "completion_gate": "All analytical checks computed without ungrounded fabrication"
+        },
+        {
+          "stage_num": 3,
+          "name": "Safety & Boundary Gate",
+          "objective": "Enforce non-mutation, secret redaction, and domain scope boundaries",
+          "primary_artifact": "sealed_envelopes",
+          "consumes": [
+            "domain_findings"
+          ],
+          "completion_gate": "Zero redaction leaks and every envelope sealed with ev:<sha256>"
+        },
+        {
+          "stage_num": 4,
+          "name": "Bundle & KG Handoff",
+          "objective": "Pack bundle/2 and emit typed kg_triples/1 for fleet composition",
+          "primary_artifact": "kg_triples/1",
+          "consumes": [
+            "sealed_envelopes"
+          ],
+          "completion_gate": "Bundle digest and typed output ports verified"
+        }
+      ]
+    },
     "harness-kernel-plugin-dev": {
       "harness": "harness-kernel-plugin-dev",
       "domain": "software_engineering",
@@ -1548,6 +1669,127 @@
             "gated_rubrics"
           ],
           "completion_gate": "Rubric lineage sealed"
+        }
+      ]
+    },
+    "harness-ml-ops": {
+      "harness": "harness-ml-ops",
+      "domain": "machine_learning",
+      "icm_form": "pipeline",
+      "purpose": "Construct and verify matrix-calculus ML pipelines cleanly: dense MLP forward/backward propagation with finite-difference grad checks, DeepSeek Sparse Attention (DSA) TopK block bounds, Kaplan-Meier/Cox PH survival estimation, dataset shard planning, and VRAM/FLOPs model tier routing.",
+      "epistemic_stance": "Math and numerical gradient checks first: never guess gradient norms, censoring counts, or VRAM footprints; seal every stage into ev:<sha256> and mlopb:<sha256>.",
+      "capabilities": [
+        "neural_backprop_calculus",
+        "sparse_topk_optimization",
+        "survival_censoring_analysis",
+        "dataset_shard_planning",
+        "compute_model_sizing",
+        "ml_bundle_kg_projection"
+      ],
+      "requires_ports": [
+        "json/any"
+      ],
+      "provides_ports": [
+        "pipeline_report/1",
+        "envelope/1",
+        "bundle/2",
+        "kg_triples/1"
+      ],
+      "default_entrypoint": {
+        "args": [
+          "run-pipeline",
+          "fixtures/default_manifest.json",
+          "--detail",
+          "complete"
+        ],
+        "stdout_port": "pipeline_report/1",
+        "extract": {
+          "bundle": {
+            "path": "bundle",
+            "port": "bundle/2"
+          },
+          "kg_triples": {
+            "path": "kg_triples",
+            "port": "kg_triples/1"
+          }
+        }
+      },
+      "cli": ".agents/skills/neural-network-from-scratch/scripts/mlops_cli.py",
+      "cli_commands": [
+        "run-pipeline",
+        "eval-mlp",
+        "topk-bounds",
+        "eval-survival",
+        "plan-dataset",
+        "assess-compute",
+        "inspect-bundle",
+        "kg-export"
+      ],
+      "domain_tags": [
+        "ml",
+        "mlp",
+        "backprop",
+        "gradient",
+        "topk",
+        "deepselect",
+        "survival",
+        "kaplan-meier",
+        "datasets",
+        "vram",
+        "compute"
+      ],
+      "invariants": [
+        {
+          "name": "Pure-Stdlib Core Seam",
+          "rule": "Keep _tools/mlops_core purely Python stdlib with zero third-party or harness.* imports.",
+          "is_blocking": true
+        },
+        {
+          "name": "Cryptographic Provenance",
+          "rule": "Seal every analytical output into ev:<sha256> and bundle/2 digests before export.",
+          "is_blocking": true
+        }
+      ],
+      "stages": [
+        {
+          "stage_num": 1,
+          "name": "Intake & Validate",
+          "objective": "Validate bounded JSON inputs against `harness-ml-ops` contract limits",
+          "primary_artifact": "validated_manifest",
+          "consumes": [
+            "json/any"
+          ],
+          "completion_gate": "Inputs validated under strict byte and count budgets"
+        },
+        {
+          "stage_num": 2,
+          "name": "Domain Analysis",
+          "objective": "Execute pure-stdlib `mlops_core` domain evaluators for `machine_learning`",
+          "primary_artifact": "domain_findings",
+          "consumes": [
+            "validated_manifest"
+          ],
+          "completion_gate": "All analytical checks computed without ungrounded fabrication"
+        },
+        {
+          "stage_num": 3,
+          "name": "Safety & Boundary Gate",
+          "objective": "Enforce non-mutation, secret redaction, and domain scope boundaries",
+          "primary_artifact": "sealed_envelopes",
+          "consumes": [
+            "domain_findings"
+          ],
+          "completion_gate": "Zero redaction leaks and every envelope sealed with ev:<sha256>"
+        },
+        {
+          "stage_num": 4,
+          "name": "Bundle & KG Handoff",
+          "objective": "Pack bundle/2 and emit typed kg_triples/1 for fleet composition",
+          "primary_artifact": "kg_triples/1",
+          "consumes": [
+            "sealed_envelopes"
+          ],
+          "completion_gate": "Bundle digest and typed output ports verified"
         }
       ]
     },
@@ -2880,6 +3122,23 @@
         "security investigation"
       ]
     },
+    "interface_engineering": {
+      "id": "interface_engineering",
+      "parent": "ui_and_multimodal",
+      "aliases": [
+        "ui primitives",
+        "interactive interfaces",
+        "streaming ui",
+        "accessibility"
+      ]
+    },
+    "ui_and_multimodal": {
+      "id": "ui_and_multimodal",
+      "parent": null,
+      "aliases": [
+        "ui and multimodal"
+      ]
+    },
     "kernel_engineering": {
       "id": "kernel_engineering",
       "parent": "software_engineering",
@@ -2921,6 +3180,23 @@
       "aliases": [
         "skill engineering",
         "skill quality"
+      ]
+    },
+    "ml_engineering": {
+      "id": "ml_engineering",
+      "parent": "machine_learning",
+      "aliases": [
+        "machine learning",
+        "neural calculus",
+        "survival modeling",
+        "model sizing"
+      ]
+    },
+    "machine_learning": {
+      "id": "machine_learning",
+      "parent": null,
+      "aliases": [
+        "machine learning"
       ]
     },
     "ontology_reasoning": {
@@ -3261,6 +3537,18 @@
         "timer ic"
       ]
     },
+    "compute_model_sizing": {
+      "id": "compute_model_sizing",
+      "parent": "ml_engineering",
+      "aliases": [
+        "vram",
+        "kv cache",
+        "model sizing",
+        "thinking budget",
+        "bf16",
+        "quantization"
+      ]
+    },
     "crs_projection_audit": {
       "id": "crs_projection_audit",
       "parent": "spatial_intelligence",
@@ -3319,6 +3607,17 @@
         "type ignore"
       ]
     },
+    "dataset_shard_planning": {
+      "id": "dataset_shard_planning",
+      "parent": "ml_engineering",
+      "aliases": [
+        "dataset shards",
+        "parquet",
+        "arrow",
+        "zero-leakage",
+        "train val test split"
+      ]
+    },
     "deep_module_seams": {
       "id": "deep_module_seams",
       "parent": "architecture_analysis",
@@ -3335,6 +3634,16 @@
         "dependency dag",
         "import cycle",
         "coupling"
+      ]
+    },
+    "desktop_ax_tree_routing": {
+      "id": "desktop_ax_tree_routing",
+      "parent": "interface_engineering",
+      "aliases": [
+        "desktop accessibility",
+        "ax tree",
+        "qualified ref",
+        "agent-desktop"
       ]
     },
     "device_snapshot_extraction": {
@@ -3520,6 +3829,16 @@
         "14 gis"
       ]
     },
+    "gradio_dag_validation": {
+      "id": "gradio_dag_validation",
+      "parent": "interface_engineering",
+      "aliases": [
+        "gradio blocks",
+        "reactive dag",
+        "session state",
+        "concurrency queue"
+      ]
+    },
     "gruber_ontology_validation": {
       "id": "gruber_ontology_validation",
       "parent": "knowledge_engineering",
@@ -3537,6 +3856,17 @@
         "flood",
         "heatmap",
         "spatial grid"
+      ]
+    },
+    "hyperframes_timeline_compiler": {
+      "id": "hyperframes_timeline_compiler",
+      "parent": "interface_engineering",
+      "aliases": [
+        "hyperframes",
+        "gsap",
+        "video timeline",
+        "16:9 storyboard",
+        "motion graphics"
       ]
     },
     "ioc_enrichment_planning": {
@@ -3681,6 +4011,15 @@
         "fuzzy dedup"
       ]
     },
+    "ml_bundle_kg_projection": {
+      "id": "ml_bundle_kg_projection",
+      "parent": "ml_engineering",
+      "aliases": [
+        "mlops bundle",
+        "ml triples",
+        "ml pipeline"
+      ]
+    },
     "monolith_split_planning": {
       "id": "monolith_split_planning",
       "parent": "architecture_analysis",
@@ -3709,6 +4048,18 @@
         "3d view",
         "schematic to pcb",
         "netlist sync"
+      ]
+    },
+    "neural_backprop_calculus": {
+      "id": "neural_backprop_calculus",
+      "parent": "ml_engineering",
+      "aliases": [
+        "mlp",
+        "backprop",
+        "gradient check",
+        "finite difference",
+        "xavier",
+        "neural network"
       ]
     },
     "okf_bm25_scoping": {
@@ -4022,6 +4373,17 @@
         "capacitor code"
       ]
     },
+    "sparse_topk_optimization": {
+      "id": "sparse_topk_optimization",
+      "parent": "ml_engineering",
+      "aliases": [
+        "topk",
+        "deepselect",
+        "sparse attention",
+        "denormal",
+        "kernel dispatch"
+      ]
+    },
     "sql_cte_verification": {
       "id": "sql_cte_verification",
       "parent": "knowledge_engineering",
@@ -4040,12 +4402,34 @@
         "lineage query"
       ]
     },
+    "streaming_sse_cors_audit": {
+      "id": "streaming_sse_cors_audit",
+      "parent": "interface_engineering",
+      "aliases": [
+        "sse stream",
+        "cors preflight",
+        "vercel edge",
+        "gemini streaming",
+        "abort controller"
+      ]
+    },
     "subnet_analysis": {
       "id": "subnet_analysis",
       "parent": "security_forensics",
       "aliases": [
         "subnet",
         "cidr"
+      ]
+    },
+    "survival_censoring_analysis": {
+      "id": "survival_censoring_analysis",
+      "parent": "ml_engineering",
+      "aliases": [
+        "survival analysis",
+        "kaplan-meier",
+        "log-rank",
+        "right censored",
+        "cox ph"
       ]
     },
     "symlink_sandbox_guard": {
@@ -4124,6 +4508,17 @@
         "harvest trajectory"
       ]
     },
+    "ui_primitive_aria_audit": {
+      "id": "ui_primitive_aria_audit",
+      "parent": "interface_engineering",
+      "aliases": [
+        "headless primitive",
+        "wai-aria",
+        "ssr isolation",
+        "rtl parity",
+        "controlled default"
+      ]
+    },
     "uncertainty_auditing": {
       "id": "uncertainty_auditing",
       "parent": "agent_reliability",
@@ -4184,6 +4579,16 @@
         "lecture",
         "video transcript",
         "captions"
+      ]
+    },
+    "webmcp_bridge_guard": {
+      "id": "webmcp_bridge_guard",
+      "parent": "interface_engineering",
+      "aliases": [
+        "webmcp",
+        "data-agent-secret",
+        "data-agent-hidden",
+        "data-agent-confirm"
       ]
     },
     "wifi_iot_mqtt_rpi_bridge": {
@@ -4282,6 +4687,10 @@
       "parent": "security_investigation"
     },
     {
+      "child": "interface_engineering",
+      "parent": "ui_and_multimodal"
+    },
+    {
       "child": "kernel_engineering",
       "parent": "software_engineering"
     },
@@ -4300,6 +4709,10 @@
     {
       "child": "meta_skills",
       "parent": "agent_governance"
+    },
+    {
+      "child": "ml_engineering",
+      "parent": "machine_learning"
     },
     {
       "child": "ontology_reasoning",
@@ -4442,6 +4855,10 @@
       "parent": "electronics_engineering"
     },
     {
+      "child": "compute_model_sizing",
+      "parent": "ml_engineering"
+    },
+    {
       "child": "crs_projection_audit",
       "parent": "spatial_intelligence"
     },
@@ -4462,12 +4879,20 @@
       "parent": "kernel_engineering"
     },
     {
+      "child": "dataset_shard_planning",
+      "parent": "ml_engineering"
+    },
+    {
       "child": "deep_module_seams",
       "parent": "architecture_analysis"
     },
     {
       "child": "dependency_dag_mapping",
       "parent": "architecture_analysis"
+    },
+    {
+      "child": "desktop_ax_tree_routing",
+      "parent": "interface_engineering"
     },
     {
       "child": "device_snapshot_extraction",
@@ -4546,12 +4971,20 @@
       "parent": "spatial_intelligence"
     },
     {
+      "child": "gradio_dag_validation",
+      "parent": "interface_engineering"
+    },
+    {
       "child": "gruber_ontology_validation",
       "parent": "knowledge_engineering"
     },
     {
       "child": "hazard_simulation",
       "parent": "spatial_intelligence"
+    },
+    {
+      "child": "hyperframes_timeline_compiler",
+      "parent": "interface_engineering"
     },
     {
       "child": "ioc_enrichment_planning",
@@ -4614,6 +5047,10 @@
       "parent": "memory_governance"
     },
     {
+      "child": "ml_bundle_kg_projection",
+      "parent": "ml_engineering"
+    },
+    {
       "child": "monolith_split_planning",
       "parent": "architecture_analysis"
     },
@@ -4624,6 +5061,10 @@
     {
       "child": "multiview_eda_sync",
       "parent": "electronics_engineering"
+    },
+    {
+      "child": "neural_backprop_calculus",
+      "parent": "ml_engineering"
     },
     {
       "child": "okf_bm25_scoping",
@@ -4762,6 +5203,10 @@
       "parent": "electronics_engineering"
     },
     {
+      "child": "sparse_topk_optimization",
+      "parent": "ml_engineering"
+    },
+    {
       "child": "sql_cte_verification",
       "parent": "knowledge_engineering"
     },
@@ -4770,8 +5215,16 @@
       "parent": "data_engineering"
     },
     {
+      "child": "streaming_sse_cors_audit",
+      "parent": "interface_engineering"
+    },
+    {
       "child": "subnet_analysis",
       "parent": "security_forensics"
+    },
+    {
+      "child": "survival_censoring_analysis",
+      "parent": "ml_engineering"
     },
     {
       "child": "symlink_sandbox_guard",
@@ -4806,6 +5259,10 @@
       "parent": "knowledge_distillation"
     },
     {
+      "child": "ui_primitive_aria_audit",
+      "parent": "interface_engineering"
+    },
+    {
       "child": "uncertainty_auditing",
       "parent": "agent_reliability"
     },
@@ -4828,6 +5285,10 @@
     {
       "child": "vtt_transcript_mining",
       "parent": "knowledge_distillation"
+    },
+    {
+      "child": "webmcp_bridge_guard",
+      "parent": "interface_engineering"
     },
     {
       "child": "wifi_iot_mqtt_rpi_bridge",
@@ -5005,6 +5466,24 @@
       "condition": "Run formal topological/temporal spatial checks"
     },
     {
+      "from": "harness-interface-studio",
+      "to": "harness-knowledge-graph",
+      "port": "kg_triples/1",
+      "relation": "FEEDS",
+      "producer_cmd": "kg-export",
+      "consumer_cmd": "fuse",
+      "condition": "Fuse `harness-interface-studio` findings into cross-domain Knowledge Graph"
+    },
+    {
+      "from": "harness-interface-studio",
+      "to": "harness-ontology-spider",
+      "port": "kg_triples/1",
+      "relation": "COMPLEMENTS",
+      "producer_cmd": "kg-export",
+      "consumer_cmd": "query-dialog",
+      "condition": "Audit `harness-interface-studio` provenance triples with formal ontology rules"
+    },
+    {
       "from": "harness-kernel-plugin-dev",
       "to": "harness-knowledge-graph",
       "port": "kg_triples/1",
@@ -5084,6 +5563,24 @@
       "producer_cmd": "kg-export",
       "consumer_cmd": "query-dialog",
       "condition": "Audit harness-mind-artifact-miner triples with SHACL-AF / PROV-O ontology policies"
+    },
+    {
+      "from": "harness-ml-ops",
+      "to": "harness-knowledge-graph",
+      "port": "kg_triples/1",
+      "relation": "FEEDS",
+      "producer_cmd": "kg-export",
+      "consumer_cmd": "fuse",
+      "condition": "Fuse `harness-ml-ops` findings into cross-domain Knowledge Graph"
+    },
+    {
+      "from": "harness-ml-ops",
+      "to": "harness-ontology-spider",
+      "port": "kg_triples/1",
+      "relation": "COMPLEMENTS",
+      "producer_cmd": "kg-export",
+      "consumer_cmd": "query-dialog",
+      "condition": "Audit `harness-ml-ops` provenance triples with formal ontology rules"
     },
     {
       "from": "harness-ontology-spider",
@@ -5492,6 +5989,45 @@
       "reason": "Kubernetes manifest auditing belongs to harness-cloud-k8s."
     },
     {
+      "harness": "harness-interface-studio",
+      "capability": "ml_backprop_survival",
+      "keywords": [
+        "neural",
+        "backpropagation",
+        "survival",
+        "deepselect",
+        "topk"
+      ],
+      "target_harness": "harness-ml-ops",
+      "reason": "Neural backpropagation calculus, Cox survival models, or DeepSelect TopK kernels (use harness-ml-ops)"
+    },
+    {
+      "harness": "harness-interface-studio",
+      "capability": "electronics_mna_pcb",
+      "keywords": [
+        "electronics",
+        "circuit",
+        "mna",
+        "pcb",
+        "dfm"
+      ],
+      "target_harness": "harness-electronics-lab",
+      "reason": "Electronics circuit MNA simulation or PCB DFM auditing (use harness-electronics-lab)"
+    },
+    {
+      "harness": "harness-interface-studio",
+      "capability": "k8s_rbac_drift",
+      "keywords": [
+        "kubernetes",
+        "rbac",
+        "cluster",
+        "drift",
+        "helm"
+      ],
+      "target_harness": "harness-cloud-k8s",
+      "reason": "Kubernetes RBAC or passive OSINT network recon (use harness-cloud-k8s or harness-osint)"
+    },
+    {
       "harness": "harness-kernel-plugin-dev",
       "capability": "monolith_split_planning",
       "keywords": [
@@ -5611,6 +6147,47 @@
       ],
       "target_harness": "harness-repo-plugin-forge",
       "reason": "External GitHub repository plugin scaffolding belongs to harness-repo-plugin-forge."
+    },
+    {
+      "harness": "harness-ml-ops",
+      "capability": "ui_interface_primitives",
+      "keywords": [
+        "react",
+        "gradio",
+        "component",
+        "trees",
+        "headless",
+        "aria"
+      ],
+      "target_harness": "harness-interface-studio",
+      "reason": "UI React/Gradio component trees or headless DOM primitives (use harness-interface-studio)"
+    },
+    {
+      "harness": "harness-ml-ops",
+      "capability": "binary_disassembly",
+      "keywords": [
+        "binary",
+        "disassembly",
+        "yara",
+        "malware",
+        "elf",
+        "pe"
+      ],
+      "target_harness": "harness-reverse-engineering",
+      "reason": "ELF/PE binary disassembly or YARA malware analysis (use harness-reverse-engineering)"
+    },
+    {
+      "harness": "harness-ml-ops",
+      "capability": "k8s_drift_audit",
+      "keywords": [
+        "kubernetes",
+        "cluster",
+        "rbac",
+        "drift",
+        "helm"
+      ],
+      "target_harness": "harness-cloud-k8s",
+      "reason": "Kubernetes cluster RBAC drift or Helm chart auditing (use harness-cloud-k8s)"
     },
     {
       "harness": "harness-ontology-spider",
@@ -5988,6 +6565,24 @@
       "reason": "Kubernetes manifest auditing belongs to harness-cloud-k8s."
     },
     {
+      "from": "harness-interface-studio",
+      "to": "harness-ml-ops",
+      "for_capability": "ml_backprop_survival",
+      "reason": "Neural backpropagation calculus, Cox survival models, or DeepSelect TopK kernels (use harness-ml-ops)"
+    },
+    {
+      "from": "harness-interface-studio",
+      "to": "harness-electronics-lab",
+      "for_capability": "electronics_mna_pcb",
+      "reason": "Electronics circuit MNA simulation or PCB DFM auditing (use harness-electronics-lab)"
+    },
+    {
+      "from": "harness-interface-studio",
+      "to": "harness-cloud-k8s",
+      "for_capability": "k8s_rbac_drift",
+      "reason": "Kubernetes RBAC or passive OSINT network recon (use harness-cloud-k8s or harness-osint)"
+    },
+    {
       "from": "harness-kernel-plugin-dev",
       "to": "harness-arch-modernizer",
       "for_capability": "monolith_split_planning",
@@ -6046,6 +6641,24 @@
       "to": "harness-repo-plugin-forge",
       "for_capability": "github_plugin_scaffolding",
       "reason": "External GitHub repository plugin scaffolding belongs to harness-repo-plugin-forge."
+    },
+    {
+      "from": "harness-ml-ops",
+      "to": "harness-interface-studio",
+      "for_capability": "ui_interface_primitives",
+      "reason": "UI React/Gradio component trees or headless DOM primitives (use harness-interface-studio)"
+    },
+    {
+      "from": "harness-ml-ops",
+      "to": "harness-reverse-engineering",
+      "for_capability": "binary_disassembly",
+      "reason": "ELF/PE binary disassembly or YARA malware analysis (use harness-reverse-engineering)"
+    },
+    {
+      "from": "harness-ml-ops",
+      "to": "harness-cloud-k8s",
+      "for_capability": "k8s_drift_audit",
+      "reason": "Kubernetes cluster RBAC drift or Helm chart auditing (use harness-cloud-k8s)"
     },
     {
       "from": "harness-ontology-spider",
@@ -6233,6 +6846,18 @@
       ]
     },
     {
+      "recipe_id": "ml_interface_kg_audit",
+      "path": "recipes/ml_interface_kg_audit.json",
+      "description": "ML Ops calculus/TopK/survival/VRAM audit + Interface Studio primitive/Gradio/SSE/timeline/AX audit -> Knowledge Graph fusion -> Ontology Spider strict SHACL validation.",
+      "harnesses": [
+        "harness-ml-ops",
+        "harness-interface-studio",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph",
+        "harness-ontology-spider"
+      ]
+    },
+    {
       "recipe_id": "osint_gis_kg_ontology",
       "path": "recipes/osint_gis_kg_ontology.json",
       "description": "Passive OSINT + Geospatial GIS -> Knowledge Graph triple fusion -> Ontology Spider cycle-safe .dialog reasoning.",
@@ -6330,6 +6955,13 @@
       "inferred": false
     },
     {
+      "subject": "cap:interface_engineering",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:ui_and_multimodal",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
       "subject": "cap:kernel_engineering",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:software_engineering",
@@ -6361,6 +6993,13 @@
       "subject": "cap:meta_skills",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:agent_governance",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
+      "subject": "cap:ml_engineering",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:machine_learning",
       "provenance": "comp:capability_ontology",
       "inferred": false
     },
@@ -6610,6 +7249,13 @@
       "inferred": false
     },
     {
+      "subject": "cap:compute_model_sizing",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:ml_engineering",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
       "subject": "cap:crs_projection_audit",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:spatial_intelligence",
@@ -6645,6 +7291,13 @@
       "inferred": false
     },
     {
+      "subject": "cap:dataset_shard_planning",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:ml_engineering",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
       "subject": "cap:deep_module_seams",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:architecture_analysis",
@@ -6655,6 +7308,13 @@
       "subject": "cap:dependency_dag_mapping",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:architecture_analysis",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
+      "subject": "cap:desktop_ax_tree_routing",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:interface_engineering",
       "provenance": "comp:capability_ontology",
       "inferred": false
     },
@@ -6792,6 +7452,13 @@
       "inferred": false
     },
     {
+      "subject": "cap:gradio_dag_validation",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:interface_engineering",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
       "subject": "cap:gruber_ontology_validation",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:knowledge_engineering",
@@ -6802,6 +7469,13 @@
       "subject": "cap:hazard_simulation",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:spatial_intelligence",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
+      "subject": "cap:hyperframes_timeline_compiler",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:interface_engineering",
       "provenance": "comp:capability_ontology",
       "inferred": false
     },
@@ -6911,6 +7585,13 @@
       "inferred": false
     },
     {
+      "subject": "cap:ml_bundle_kg_projection",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:ml_engineering",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
       "subject": "cap:monolith_split_planning",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:architecture_analysis",
@@ -6928,6 +7609,13 @@
       "subject": "cap:multiview_eda_sync",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:electronics_engineering",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
+      "subject": "cap:neural_backprop_calculus",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:ml_engineering",
       "provenance": "comp:capability_ontology",
       "inferred": false
     },
@@ -7170,6 +7858,13 @@
       "inferred": false
     },
     {
+      "subject": "cap:sparse_topk_optimization",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:ml_engineering",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
       "subject": "cap:sql_cte_verification",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:knowledge_engineering",
@@ -7184,9 +7879,23 @@
       "inferred": false
     },
     {
+      "subject": "cap:streaming_sse_cors_audit",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:interface_engineering",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
       "subject": "cap:subnet_analysis",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:security_forensics",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
+      "subject": "cap:survival_censoring_analysis",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:ml_engineering",
       "provenance": "comp:capability_ontology",
       "inferred": false
     },
@@ -7247,6 +7956,13 @@
       "inferred": false
     },
     {
+      "subject": "cap:ui_primitive_aria_audit",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:interface_engineering",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
       "subject": "cap:uncertainty_auditing",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:agent_reliability",
@@ -7285,6 +8001,13 @@
       "subject": "cap:vtt_transcript_mining",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:knowledge_distillation",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
+      "subject": "cap:webmcp_bridge_guard",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:interface_engineering",
       "provenance": "comp:capability_ontology",
       "inferred": false
     },
@@ -8546,6 +9269,175 @@
       }
     },
     {
+      "subject": "harness-interface-studio",
+      "predicate": "BELONGS_TO",
+      "object": "domain:interface_engineering",
+      "provenance": "comp:microkernel:harness-interface-studio",
+      "inferred": false
+    },
+    {
+      "subject": "harness-interface-studio",
+      "predicate": "ACTIVATES",
+      "object": "cap:ui_primitive_aria_audit",
+      "provenance": "comp:microkernel:harness-interface-studio",
+      "inferred": false
+    },
+    {
+      "subject": "harness-interface-studio",
+      "predicate": "ACTIVATES",
+      "object": "cap:webmcp_bridge_guard",
+      "provenance": "comp:microkernel:harness-interface-studio",
+      "inferred": false
+    },
+    {
+      "subject": "harness-interface-studio",
+      "predicate": "ACTIVATES",
+      "object": "cap:gradio_dag_validation",
+      "provenance": "comp:microkernel:harness-interface-studio",
+      "inferred": false
+    },
+    {
+      "subject": "harness-interface-studio",
+      "predicate": "ACTIVATES",
+      "object": "cap:streaming_sse_cors_audit",
+      "provenance": "comp:microkernel:harness-interface-studio",
+      "inferred": false
+    },
+    {
+      "subject": "harness-interface-studio",
+      "predicate": "ACTIVATES",
+      "object": "cap:hyperframes_timeline_compiler",
+      "provenance": "comp:microkernel:harness-interface-studio",
+      "inferred": false
+    },
+    {
+      "subject": "harness-interface-studio",
+      "predicate": "ACTIVATES",
+      "object": "cap:desktop_ax_tree_routing",
+      "provenance": "comp:microkernel:harness-interface-studio",
+      "inferred": false
+    },
+    {
+      "subject": "harness-interface-studio",
+      "predicate": "REQUIRES",
+      "object": "port:json/any",
+      "provenance": "comp:microkernel:harness-interface-studio",
+      "inferred": false
+    },
+    {
+      "subject": "harness-interface-studio",
+      "predicate": "COMPLEMENTS",
+      "object": "port:pipeline_report/1",
+      "provenance": "comp:microkernel:harness-interface-studio",
+      "inferred": false
+    },
+    {
+      "subject": "harness-interface-studio",
+      "predicate": "COMPLEMENTS",
+      "object": "port:envelope/1",
+      "provenance": "comp:microkernel:harness-interface-studio",
+      "inferred": false
+    },
+    {
+      "subject": "harness-interface-studio",
+      "predicate": "COMPLEMENTS",
+      "object": "port:bundle/2",
+      "provenance": "comp:microkernel:harness-interface-studio",
+      "inferred": false
+    },
+    {
+      "subject": "harness-interface-studio",
+      "predicate": "COMPLEMENTS",
+      "object": "port:kg_triples/1",
+      "provenance": "comp:microkernel:harness-interface-studio",
+      "inferred": false
+    },
+    {
+      "subject": "harness-interface-studio",
+      "predicate": "MANDATES",
+      "object": "inv:Pure-Stdlib Core Seam",
+      "provenance": "comp:microkernel:harness-interface-studio",
+      "inferred": false
+    },
+    {
+      "subject": "harness-interface-studio",
+      "predicate": "MANDATES",
+      "object": "inv:Cryptographic Provenance",
+      "provenance": "comp:microkernel:harness-interface-studio",
+      "inferred": false
+    },
+    {
+      "subject": "harness-interface-studio",
+      "predicate": "FEEDS",
+      "object": "harness-knowledge-graph",
+      "provenance": "comp:microkernel:harness-interface-studio",
+      "inferred": false,
+      "metadata": {
+        "port": "kg_triples/1"
+      }
+    },
+    {
+      "subject": "harness-interface-studio",
+      "predicate": "COMPLEMENTS",
+      "object": "harness-ontology-spider",
+      "provenance": "comp:microkernel:harness-interface-studio",
+      "inferred": false,
+      "metadata": {
+        "port": "kg_triples/1"
+      }
+    },
+    {
+      "subject": "cap:ml_backprop_survival",
+      "predicate": "OUT_OF_SCOPE_FOR",
+      "object": "harness-interface-studio",
+      "provenance": "comp:microkernel:harness-interface-studio",
+      "inferred": false
+    },
+    {
+      "subject": "harness-interface-studio",
+      "predicate": "DELEGATES_TO",
+      "object": "harness-ml-ops",
+      "provenance": "comp:microkernel:harness-interface-studio",
+      "inferred": false,
+      "metadata": {
+        "capability": "ml_backprop_survival"
+      }
+    },
+    {
+      "subject": "cap:electronics_mna_pcb",
+      "predicate": "OUT_OF_SCOPE_FOR",
+      "object": "harness-interface-studio",
+      "provenance": "comp:microkernel:harness-interface-studio",
+      "inferred": false
+    },
+    {
+      "subject": "harness-interface-studio",
+      "predicate": "DELEGATES_TO",
+      "object": "harness-electronics-lab",
+      "provenance": "comp:microkernel:harness-interface-studio",
+      "inferred": false,
+      "metadata": {
+        "capability": "electronics_mna_pcb"
+      }
+    },
+    {
+      "subject": "cap:k8s_rbac_drift",
+      "predicate": "OUT_OF_SCOPE_FOR",
+      "object": "harness-interface-studio",
+      "provenance": "comp:microkernel:harness-interface-studio",
+      "inferred": false
+    },
+    {
+      "subject": "harness-interface-studio",
+      "predicate": "DELEGATES_TO",
+      "object": "harness-cloud-k8s",
+      "provenance": "comp:microkernel:harness-interface-studio",
+      "inferred": false,
+      "metadata": {
+        "capability": "k8s_rbac_drift"
+      }
+    },
+    {
       "subject": "harness-kernel-plugin-dev",
       "predicate": "BELONGS_TO",
       "object": "domain:software_engineering",
@@ -9237,6 +10129,175 @@
       "inferred": false,
       "metadata": {
         "capability": "github_plugin_scaffolding"
+      }
+    },
+    {
+      "subject": "harness-ml-ops",
+      "predicate": "BELONGS_TO",
+      "object": "domain:machine_learning",
+      "provenance": "comp:microkernel:harness-ml-ops",
+      "inferred": false
+    },
+    {
+      "subject": "harness-ml-ops",
+      "predicate": "ACTIVATES",
+      "object": "cap:neural_backprop_calculus",
+      "provenance": "comp:microkernel:harness-ml-ops",
+      "inferred": false
+    },
+    {
+      "subject": "harness-ml-ops",
+      "predicate": "ACTIVATES",
+      "object": "cap:sparse_topk_optimization",
+      "provenance": "comp:microkernel:harness-ml-ops",
+      "inferred": false
+    },
+    {
+      "subject": "harness-ml-ops",
+      "predicate": "ACTIVATES",
+      "object": "cap:survival_censoring_analysis",
+      "provenance": "comp:microkernel:harness-ml-ops",
+      "inferred": false
+    },
+    {
+      "subject": "harness-ml-ops",
+      "predicate": "ACTIVATES",
+      "object": "cap:dataset_shard_planning",
+      "provenance": "comp:microkernel:harness-ml-ops",
+      "inferred": false
+    },
+    {
+      "subject": "harness-ml-ops",
+      "predicate": "ACTIVATES",
+      "object": "cap:compute_model_sizing",
+      "provenance": "comp:microkernel:harness-ml-ops",
+      "inferred": false
+    },
+    {
+      "subject": "harness-ml-ops",
+      "predicate": "ACTIVATES",
+      "object": "cap:ml_bundle_kg_projection",
+      "provenance": "comp:microkernel:harness-ml-ops",
+      "inferred": false
+    },
+    {
+      "subject": "harness-ml-ops",
+      "predicate": "REQUIRES",
+      "object": "port:json/any",
+      "provenance": "comp:microkernel:harness-ml-ops",
+      "inferred": false
+    },
+    {
+      "subject": "harness-ml-ops",
+      "predicate": "COMPLEMENTS",
+      "object": "port:pipeline_report/1",
+      "provenance": "comp:microkernel:harness-ml-ops",
+      "inferred": false
+    },
+    {
+      "subject": "harness-ml-ops",
+      "predicate": "COMPLEMENTS",
+      "object": "port:envelope/1",
+      "provenance": "comp:microkernel:harness-ml-ops",
+      "inferred": false
+    },
+    {
+      "subject": "harness-ml-ops",
+      "predicate": "COMPLEMENTS",
+      "object": "port:bundle/2",
+      "provenance": "comp:microkernel:harness-ml-ops",
+      "inferred": false
+    },
+    {
+      "subject": "harness-ml-ops",
+      "predicate": "COMPLEMENTS",
+      "object": "port:kg_triples/1",
+      "provenance": "comp:microkernel:harness-ml-ops",
+      "inferred": false
+    },
+    {
+      "subject": "harness-ml-ops",
+      "predicate": "MANDATES",
+      "object": "inv:Pure-Stdlib Core Seam",
+      "provenance": "comp:microkernel:harness-ml-ops",
+      "inferred": false
+    },
+    {
+      "subject": "harness-ml-ops",
+      "predicate": "MANDATES",
+      "object": "inv:Cryptographic Provenance",
+      "provenance": "comp:microkernel:harness-ml-ops",
+      "inferred": false
+    },
+    {
+      "subject": "harness-ml-ops",
+      "predicate": "FEEDS",
+      "object": "harness-knowledge-graph",
+      "provenance": "comp:microkernel:harness-ml-ops",
+      "inferred": false,
+      "metadata": {
+        "port": "kg_triples/1"
+      }
+    },
+    {
+      "subject": "harness-ml-ops",
+      "predicate": "COMPLEMENTS",
+      "object": "harness-ontology-spider",
+      "provenance": "comp:microkernel:harness-ml-ops",
+      "inferred": false,
+      "metadata": {
+        "port": "kg_triples/1"
+      }
+    },
+    {
+      "subject": "cap:ui_interface_primitives",
+      "predicate": "OUT_OF_SCOPE_FOR",
+      "object": "harness-ml-ops",
+      "provenance": "comp:microkernel:harness-ml-ops",
+      "inferred": false
+    },
+    {
+      "subject": "harness-ml-ops",
+      "predicate": "DELEGATES_TO",
+      "object": "harness-interface-studio",
+      "provenance": "comp:microkernel:harness-ml-ops",
+      "inferred": false,
+      "metadata": {
+        "capability": "ui_interface_primitives"
+      }
+    },
+    {
+      "subject": "cap:binary_disassembly",
+      "predicate": "OUT_OF_SCOPE_FOR",
+      "object": "harness-ml-ops",
+      "provenance": "comp:microkernel:harness-ml-ops",
+      "inferred": false
+    },
+    {
+      "subject": "harness-ml-ops",
+      "predicate": "DELEGATES_TO",
+      "object": "harness-reverse-engineering",
+      "provenance": "comp:microkernel:harness-ml-ops",
+      "inferred": false,
+      "metadata": {
+        "capability": "binary_disassembly"
+      }
+    },
+    {
+      "subject": "cap:k8s_drift_audit",
+      "predicate": "OUT_OF_SCOPE_FOR",
+      "object": "harness-ml-ops",
+      "provenance": "comp:microkernel:harness-ml-ops",
+      "inferred": false
+    },
+    {
+      "subject": "harness-ml-ops",
+      "predicate": "DELEGATES_TO",
+      "object": "harness-cloud-k8s",
+      "provenance": "comp:microkernel:harness-ml-ops",
+      "inferred": false,
+      "metadata": {
+        "capability": "k8s_drift_audit"
       }
     },
     {
@@ -10729,5 +11790,5 @@
       }
     }
   ],
-  "landscape_sha256": "091bbb6e33289be9a755d14a7554263a4a2c7b5c247c8a6f5a827dec37ca3eb6"
+  "landscape_sha256": "863a52429f307d58b06d9ed2515c2b34e86282de11466d8a91b665e5c4fdf3f6"
 }

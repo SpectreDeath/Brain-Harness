@@ -1,0 +1,10 @@
+{
+  "app_name": "rag-workbench-ui",
+  "logic_separated": true,
+  "shared_mutable_globals": [],
+  "concurrency_limit": 8,
+  "events": [
+    {"trigger": "query_btn.click", "target": "search_fn"},
+    {"trigger": "search_fn", "target": "results_table"}
+  ]
+}

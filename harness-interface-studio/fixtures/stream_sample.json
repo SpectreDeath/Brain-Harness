@@ -1,0 +1,12 @@
+{
+  "route": "/api/gemini-stream",
+  "runtime": "edge",
+  "cors_origins": ["https://studio.example.com"],
+  "allow_credentials": false,
+  "response_headers": {
+    "Content-Type": "text/event-stream",
+    "Cache-Control": "no-cache, no-transform"
+  },
+  "supports_abort_controller": true,
+  "exposes_api_key_in_client": false
+}

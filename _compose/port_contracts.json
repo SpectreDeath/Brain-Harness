@@ -63,6 +63,14 @@
     "produces": ["pipeline_report/1", "bundle/2", "kg_triples/1", "geojson/1"],
     "domain_tags": ["gis", "geojson", "geospatial", "crs", "epsg", "haversine", "coordinates", "spatial"]
   },
+  "harness-interface-studio": {
+    "cli": ".agents/skills/ui-behavior-primitive-architect/scripts/iface_cli.py",
+    "core_package": "iface_core",
+    "default_manifest": "fixtures/default_manifest.json",
+    "consumes": ["json/any"],
+    "produces": ["pipeline_report/1", "envelope/1", "bundle/2", "kg_triples/1"],
+    "domain_tags": ["ui", "aria", "ssr", "rtl", "webmcp", "gradio", "streaming", "cors", "hyperframes", "accessibility", "desktop"]
+  },
   "harness-kernel-plugin-dev": {
     "cli": ".agents/skills/plugin-seam-and-mirror-auditor/scripts/kpd_cli.py",
     "core_package": "kpd_core",
@@ -102,6 +110,14 @@
     "consumes": ["json/any"],
     "produces": ["pipeline_report/1", "bundle/2", "kg_triples/1"],
     "domain_tags": ["mind", "brain", "temp", "sandbox", "questio", "reflection", "timeline", "salvage"]
+  },
+  "harness-ml-ops": {
+    "cli": ".agents/skills/neural-network-from-scratch/scripts/mlops_cli.py",
+    "core_package": "mlops_core",
+    "default_manifest": "fixtures/default_manifest.json",
+    "consumes": ["json/any"],
+    "produces": ["pipeline_report/1", "envelope/1", "bundle/2", "kg_triples/1"],
+    "domain_tags": ["ml", "mlp", "backprop", "gradient", "topk", "deepselect", "survival", "kaplan-meier", "datasets", "vram", "compute"]
   },
   "harness-ontology-spider": {
     "cli": ".agents/skills/ontology-spider/scripts/ont_cli.py",

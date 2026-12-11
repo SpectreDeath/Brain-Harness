@@ -47,7 +47,7 @@ def test_compose_modules_pure_stdlib_ast() -> None:
 
 def test_microkernels_action_gates_and_rule43_guidance() -> None:
     mks = load_all_microkernels(REPO_ROOT)
-    assert len(mks) == 23
+    assert len(mks) == 25
 
     osint_mk = mks["harness-osint"]
     # Boundary delegation gate refuses binary disassembly and delegates cleanly
@@ -70,7 +70,7 @@ def test_microkernels_action_gates_and_rule43_guidance() -> None:
 
 def test_rule37_cards_parity_and_landscape_freshness() -> None:
     parity = verify_card_parity(REPO_ROOT)
-    assert parity["verified_count"] == 23
+    assert parity["verified_count"] == 25
 
     cards_dir = REPO_ROOT / "cards"
     assert (cards_dir / "_index.md").is_file()

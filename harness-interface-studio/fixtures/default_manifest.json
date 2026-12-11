@@ -1,0 +1,8 @@
+{
+  "case_id": "IFACE-DEMO-001",
+  "primitive": "primitive_sample.json",
+  "gradio": "gradio_sample.json",
+  "streaming": "stream_sample.json",
+  "timeline": "timeline_sample.json",
+  "desktop_ax": "desktop_ax_sample.json"
+}

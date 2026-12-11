@@ -152,6 +152,18 @@ CAPABILITY_ONTOLOGY: dict[str, tuple[str, tuple[str, ...]]] = {
     "bluetooth_ble_gatt_bridge": ("electronics_engineering", ("bluetooth", "ble", "gatt", "bleak", "rfcomm", "spp", "beacon")),
     "wifi_iot_mqtt_rpi_bridge": ("electronics_engineering", ("raspberry pi", "mdns", "ssdp", "mqtt", "home assistant", "wled", "shelly", "tasmota", "webrepl", "device map", "network map")),
     "device_snapshot_extraction": ("electronics_engineering", ("snapshot", "system dump", "firmware dump", "flash dump", "extract data", "smart device backup", "mpremote fs")),
+    "neural_backprop_calculus": ("ml_engineering", ("mlp", "backprop", "gradient check", "finite difference", "xavier", "neural network")),
+    "sparse_topk_optimization": ("ml_engineering", ("topk", "deepselect", "sparse attention", "denormal", "kernel dispatch")),
+    "survival_censoring_analysis": ("ml_engineering", ("survival analysis", "kaplan-meier", "log-rank", "right censored", "cox ph")),
+    "dataset_shard_planning": ("ml_engineering", ("dataset shards", "parquet", "arrow", "zero-leakage", "train val test split")),
+    "compute_model_sizing": ("ml_engineering", ("vram", "kv cache", "model sizing", "thinking budget", "bf16", "quantization")),
+    "ml_bundle_kg_projection": ("ml_engineering", ("mlops bundle", "ml triples", "ml pipeline")),
+    "ui_primitive_aria_audit": ("interface_engineering", ("headless primitive", "wai-aria", "ssr isolation", "rtl parity", "controlled default")),
+    "webmcp_bridge_guard": ("interface_engineering", ("webmcp", "data-agent-secret", "data-agent-hidden", "data-agent-confirm")),
+    "gradio_dag_validation": ("interface_engineering", ("gradio blocks", "reactive dag", "session state", "concurrency queue")),
+    "streaming_sse_cors_audit": ("interface_engineering", ("sse stream", "cors preflight", "vercel edge", "gemini streaming", "abort controller")),
+    "hyperframes_timeline_compiler": ("interface_engineering", ("hyperframes", "gsap", "video timeline", "16:9 storyboard", "motion graphics")),
+    "desktop_ax_tree_routing": ("interface_engineering", ("desktop accessibility", "ax tree", "qualified ref", "agent-desktop")),
 }
 
 PARENT_DOMAINS: dict[str, tuple[str, ...]] = {
@@ -179,6 +191,8 @@ PARENT_DOMAINS: dict[str, tuple[str, ...]] = {
     "meta_skills": ("agent_governance", ("skill engineering", "skill quality")),
     "swarm_orchestration": ("agent_governance", ("multi-agent coordination", "swarm consensus")),
     "electronics_engineering": ("engineering_simulation", ("electronics engineering", "circuit simulation", "pcb dfm", "hardware design")),
+    "ml_engineering": ("machine_learning", ("machine learning", "neural calculus", "survival modeling", "model sizing")),
+    "interface_engineering": ("ui_and_multimodal", ("ui primitives", "interactive interfaces", "streaming ui", "accessibility")),
 }
 
 

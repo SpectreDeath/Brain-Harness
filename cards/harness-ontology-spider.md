@@ -79,11 +79,13 @@ Entrypoint: `python .agents/skills/ontology-spider/scripts/ont_cli.py`
 | `<-COMPLEMENTS` (`kg_triples/1`) | `harness-docs-architect` | Audit harness-docs-architect triples with SHACL-AF / PROV-O ontology policies |
 | `<-COMPLEMENTS` (`kg_triples/1`) | `harness-electronics-lab` | Run formal SHACL-AF / PROV-O policy audit over BOM & safety triples |
 | `<-PRECEDES` (`kg_triples/1`) | `harness-geospatial-gis` | Run formal topological/temporal spatial checks |
+| `<-COMPLEMENTS` (`kg_triples/1`) | `harness-interface-studio` | Audit `harness-interface-studio` provenance triples with formal ontology rules |
 | `<-COMPLEMENTS` (`kg_triples/1`) | `harness-kernel-plugin-dev` | Audit harness-kernel-plugin-dev triples with SHACL-AF / PROV-O ontology policies |
 | `<-FEEDS` (`kg_triples/1`) | `harness-knowledge-graph` | Execute formal .dialog, SHACL-AF & Laya entropy reasoning over fused triples |
 | `<-COMPLEMENTS` (`kg_triples/1`) | `harness-literature-media-forge` | Audit harness-literature-media-forge triples with SHACL-AF / PROV-O ontology policies |
 | `<-COMPLEMENTS` (`kg_triples/1`) | `harness-memory-graph` | Audit harness-memory-graph triples with SHACL-AF / PROV-O ontology policies |
 | `<-COMPLEMENTS` (`kg_triples/1`) | `harness-mind-artifact-miner` | Audit harness-mind-artifact-miner triples with SHACL-AF / PROV-O ontology policies |
+| `<-COMPLEMENTS` (`kg_triples/1`) | `harness-ml-ops` | Audit `harness-ml-ops` provenance triples with formal ontology rules |
 | `<-FEEDS` (`kg_triples/1`) | `harness-osint` | Audit Isnad lineage and SHACL rules over OSINT triples |
 | `<-COMPLEMENTS` (`kg_triples/1`) | `harness-repo-distiller` | Audit harness-repo-distiller triples with SHACL-AF / PROV-O ontology policies |
 | `<-COMPLEMENTS` (`kg_triples/1`) | `harness-repo-plugin-forge` | Audit harness-repo-plugin-forge triples with SHACL-AF / PROV-O ontology policies |

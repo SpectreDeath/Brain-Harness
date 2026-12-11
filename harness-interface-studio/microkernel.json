@@ -1,0 +1,163 @@
+{
+  "schema": "harness_microkernel/1",
+  "harness": "harness-interface-studio",
+  "version": "1.0.0",
+  "cli": ".agents/skills/ui-behavior-primitive-architect/scripts/iface_cli.py",
+  "core_package": "iface_core",
+  "charter": {
+    "domain": "interface_engineering",
+    "icm_form": "system_map",
+    "purpose": "Design and audit zero-dependency headless UI behavior primitives, WAI-ARIA/SSR/RTL tri-modal contracts, Gradio Blocks reactive DAG topologies, Vercel/Gemini streaming endpoints & CORS guards, HyperFrames motion timelines, and cross-platform desktop accessibility trees.",
+    "epistemic_stance": "Deterministic UI contracts first: verify controlled/default exclusivity, zero SSR globals, acyclic Blocks DAGs, bounded confirm prompts, and seal every verdict into ev:<sha256> and ifcb:<sha256>."
+  },
+  "capabilities": [
+    "ui_primitive_aria_audit",
+    "webmcp_bridge_guard",
+    "gradio_dag_validation",
+    "streaming_sse_cors_audit",
+    "hyperframes_timeline_compiler",
+    "desktop_ax_tree_routing"
+  ],
+  "task_loop": {
+    "stages": [
+      {
+        "stage_num": 1,
+        "name": "Intake & Validate",
+        "objective": "Validate bounded JSON inputs against `harness-interface-studio` contract limits",
+        "primary_artifact": "validated_manifest",
+        "consumes": [
+          "json/any"
+        ],
+        "completion_gate": "Inputs validated under strict byte and count budgets"
+      },
+      {
+        "stage_num": 2,
+        "name": "Domain Analysis",
+        "objective": "Execute pure-stdlib `iface_core` domain evaluators for `interface_engineering`",
+        "primary_artifact": "domain_findings",
+        "consumes": [
+          "validated_manifest"
+        ],
+        "completion_gate": "All analytical checks computed without ungrounded fabrication"
+      },
+      {
+        "stage_num": 3,
+        "name": "Safety & Boundary Gate",
+        "objective": "Enforce non-mutation, secret redaction, and domain scope boundaries",
+        "primary_artifact": "sealed_envelopes",
+        "consumes": [
+          "domain_findings"
+        ],
+        "completion_gate": "Zero redaction leaks and every envelope sealed with ev:<sha256>"
+      },
+      {
+        "stage_num": 4,
+        "name": "Bundle & KG Handoff",
+        "objective": "Pack bundle/2 and emit typed kg_triples/1 for fleet composition",
+        "primary_artifact": "kg_triples/1",
+        "consumes": [
+          "sealed_envelopes"
+        ],
+        "completion_gate": "Bundle digest and typed output ports verified"
+      }
+    ]
+  },
+  "snap_protocol": {
+    "requires": [
+      "json/any"
+    ],
+    "provides": [
+      "pipeline_report/1",
+      "envelope/1",
+      "bundle/2",
+      "kg_triples/1"
+    ],
+    "default_entrypoint": {
+      "args": [
+        "run-pipeline",
+        "fixtures/default_manifest.json",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "bundle": {
+          "path": "bundle",
+          "port": "bundle/2"
+        },
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    "snap_rules": [
+      {
+        "target_harness": "harness-knowledge-graph",
+        "port": "kg_triples/1",
+        "relation": "FEEDS",
+        "condition": "Fuse `harness-interface-studio` findings into cross-domain Knowledge Graph",
+        "producer_cmd": "kg-export",
+        "consumer_cmd": "fuse"
+      },
+      {
+        "target_harness": "harness-ontology-spider",
+        "port": "kg_triples/1",
+        "relation": "COMPLEMENTS",
+        "condition": "Audit `harness-interface-studio` provenance triples with formal ontology rules",
+        "producer_cmd": "kg-export",
+        "consumer_cmd": "query-dialog"
+      }
+    ]
+  },
+  "refuse_and_delegate": [
+    {
+      "capability": "ml_backprop_survival",
+      "keywords": [
+        "neural",
+        "backpropagation",
+        "survival",
+        "deepselect",
+        "topk"
+      ],
+      "target_harness": "harness-ml-ops",
+      "reason": "Neural backpropagation calculus, Cox survival models, or DeepSelect TopK kernels (use harness-ml-ops)"
+    },
+    {
+      "capability": "electronics_mna_pcb",
+      "keywords": [
+        "electronics",
+        "circuit",
+        "mna",
+        "pcb",
+        "dfm"
+      ],
+      "target_harness": "harness-electronics-lab",
+      "reason": "Electronics circuit MNA simulation or PCB DFM auditing (use harness-electronics-lab)"
+    },
+    {
+      "capability": "k8s_rbac_drift",
+      "keywords": [
+        "kubernetes",
+        "rbac",
+        "cluster",
+        "drift",
+        "helm"
+      ],
+      "target_harness": "harness-cloud-k8s",
+      "reason": "Kubernetes RBAC or passive OSINT network recon (use harness-cloud-k8s or harness-osint)"
+    }
+  ],
+  "invariants": [
+    {
+      "name": "Pure-Stdlib Core Seam",
+      "rule": "Keep _tools/iface_core purely Python stdlib with zero third-party or harness.* imports.",
+      "is_blocking": true
+    },
+    {
+      "name": "Cryptographic Provenance",
+      "rule": "Seal every analytical output into ev:<sha256> and bundle/2 digests before export.",
+      "is_blocking": true
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "window_title": "InspectorWorkbench",
+  "max_retries": 2,
+  "nodes": [
+    {"role": "chromium_wrapper", "name": "Chrome_WidgetWin_1"},
+    {"role": "button", "name": "Run Audit", "idempotent": true},
+    {"role": "textbox", "name": "API Token", "is_password": true, "value": "tok_secret_999"}
+  ]
+}

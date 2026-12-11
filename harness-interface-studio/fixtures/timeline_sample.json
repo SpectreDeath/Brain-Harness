@@ -1,0 +1,10 @@
+{
+  "width": 1920,
+  "height": 1080,
+  "fps": 30,
+  "scenes": [
+    {"id": "intro-hook", "duration_ms": 2000, "transition": "fade"},
+    {"id": "diff-walkthrough", "duration_ms": 5000, "transition": "slide"},
+    {"id": "outro-summary", "duration_ms": 2500, "transition": "zoom"}
+  ]
+}

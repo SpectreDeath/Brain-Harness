@@ -1,0 +1,8 @@
+{
+  "case_id": "MLOPS-DEMO-001",
+  "mlp": "mlp_sample.json",
+  "topk": "topk_sample.json",
+  "survival": "survival_sample.json",
+  "dataset": "dataset_sample.json",
+  "compute": "compute_sample.json"
+}

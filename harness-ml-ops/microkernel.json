@@ -1,0 +1,165 @@
+{
+  "schema": "harness_microkernel/1",
+  "harness": "harness-ml-ops",
+  "version": "1.0.0",
+  "cli": ".agents/skills/neural-network-from-scratch/scripts/mlops_cli.py",
+  "core_package": "mlops_core",
+  "charter": {
+    "domain": "machine_learning",
+    "icm_form": "pipeline",
+    "purpose": "Construct and verify matrix-calculus ML pipelines cleanly: dense MLP forward/backward propagation with finite-difference grad checks, DeepSeek Sparse Attention (DSA) TopK block bounds, Kaplan-Meier/Cox PH survival estimation, dataset shard planning, and VRAM/FLOPs model tier routing.",
+    "epistemic_stance": "Math and numerical gradient checks first: never guess gradient norms, censoring counts, or VRAM footprints; seal every stage into ev:<sha256> and mlopb:<sha256>."
+  },
+  "capabilities": [
+    "neural_backprop_calculus",
+    "sparse_topk_optimization",
+    "survival_censoring_analysis",
+    "dataset_shard_planning",
+    "compute_model_sizing",
+    "ml_bundle_kg_projection"
+  ],
+  "task_loop": {
+    "stages": [
+      {
+        "stage_num": 1,
+        "name": "Intake & Validate",
+        "objective": "Validate bounded JSON inputs against `harness-ml-ops` contract limits",
+        "primary_artifact": "validated_manifest",
+        "consumes": [
+          "json/any"
+        ],
+        "completion_gate": "Inputs validated under strict byte and count budgets"
+      },
+      {
+        "stage_num": 2,
+        "name": "Domain Analysis",
+        "objective": "Execute pure-stdlib `mlops_core` domain evaluators for `machine_learning`",
+        "primary_artifact": "domain_findings",
+        "consumes": [
+          "validated_manifest"
+        ],
+        "completion_gate": "All analytical checks computed without ungrounded fabrication"
+      },
+      {
+        "stage_num": 3,
+        "name": "Safety & Boundary Gate",
+        "objective": "Enforce non-mutation, secret redaction, and domain scope boundaries",
+        "primary_artifact": "sealed_envelopes",
+        "consumes": [
+          "domain_findings"
+        ],
+        "completion_gate": "Zero redaction leaks and every envelope sealed with ev:<sha256>"
+      },
+      {
+        "stage_num": 4,
+        "name": "Bundle & KG Handoff",
+        "objective": "Pack bundle/2 and emit typed kg_triples/1 for fleet composition",
+        "primary_artifact": "kg_triples/1",
+        "consumes": [
+          "sealed_envelopes"
+        ],
+        "completion_gate": "Bundle digest and typed output ports verified"
+      }
+    ]
+  },
+  "snap_protocol": {
+    "requires": [
+      "json/any"
+    ],
+    "provides": [
+      "pipeline_report/1",
+      "envelope/1",
+      "bundle/2",
+      "kg_triples/1"
+    ],
+    "default_entrypoint": {
+      "args": [
+        "run-pipeline",
+        "fixtures/default_manifest.json",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "bundle": {
+          "path": "bundle",
+          "port": "bundle/2"
+        },
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    "snap_rules": [
+      {
+        "target_harness": "harness-knowledge-graph",
+        "port": "kg_triples/1",
+        "relation": "FEEDS",
+        "condition": "Fuse `harness-ml-ops` findings into cross-domain Knowledge Graph",
+        "producer_cmd": "kg-export",
+        "consumer_cmd": "fuse"
+      },
+      {
+        "target_harness": "harness-ontology-spider",
+        "port": "kg_triples/1",
+        "relation": "COMPLEMENTS",
+        "condition": "Audit `harness-ml-ops` provenance triples with formal ontology rules",
+        "producer_cmd": "kg-export",
+        "consumer_cmd": "query-dialog"
+      }
+    ]
+  },
+  "refuse_and_delegate": [
+    {
+      "capability": "ui_interface_primitives",
+      "keywords": [
+        "react",
+        "gradio",
+        "component",
+        "trees",
+        "headless",
+        "aria"
+      ],
+      "target_harness": "harness-interface-studio",
+      "reason": "UI React/Gradio component trees or headless DOM primitives (use harness-interface-studio)"
+    },
+    {
+      "capability": "binary_disassembly",
+      "keywords": [
+        "binary",
+        "disassembly",
+        "yara",
+        "malware",
+        "elf",
+        "pe"
+      ],
+      "target_harness": "harness-reverse-engineering",
+      "reason": "ELF/PE binary disassembly or YARA malware analysis (use harness-reverse-engineering)"
+    },
+    {
+      "capability": "k8s_drift_audit",
+      "keywords": [
+        "kubernetes",
+        "cluster",
+        "rbac",
+        "drift",
+        "helm"
+      ],
+      "target_harness": "harness-cloud-k8s",
+      "reason": "Kubernetes cluster RBAC drift or Helm chart auditing (use harness-cloud-k8s)"
+    }
+  ],
+  "invariants": [
+    {
+      "name": "Pure-Stdlib Core Seam",
+      "rule": "Keep _tools/mlops_core purely Python stdlib with zero third-party or harness.* imports.",
+      "is_blocking": true
+    },
+    {
+      "name": "Cryptographic Provenance",
+      "rule": "Seal every analytical output into ev:<sha256> and bundle/2 digests before export.",
+      "is_blocking": true
+    }
+  ]
+}

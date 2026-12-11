@@ -1,0 +1,13 @@
+{
+  "harness-ml-ops": {
+    "dock_name": "harness-ml-ops",
+    "repo_source": "D:\\GitHub\\harnesses\\harness-ml-ops",
+    "repo_path": "D:\\GitHub\\harnesses\\harness-ml-ops",
+    "transport": "local",
+    "declared": true,
+    "manifest_sha256": "8e725290ca14cc806273f0636e5697792a16f4288fae7121a211bf290aab9143",
+    "approved": true,
+    "approved_sha256": "8e725290ca14cc806273f0636e5697792a16f4288fae7121a211bf290aab9143",
+    "linked_at": "2026-12-11T15:01:02.522705+00:00"
+  }
+}

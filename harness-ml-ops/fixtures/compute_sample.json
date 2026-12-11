@@ -1,0 +1,9 @@
+{
+  "params_b": 7.0,
+  "dtype": "bf16",
+  "mode": "lora",
+  "seq_len": 8192,
+  "batch_size": 4,
+  "gpu_vram_gb": 24.0,
+  "task_complexity": 0.82
+}

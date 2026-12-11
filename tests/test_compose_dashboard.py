@@ -55,8 +55,8 @@ def test_dashboard_loopback_enforcement_and_live_http_endpoints(tmp_path: Path) 
         # GET /api/overview
         code, overview = _http_json(base + "/api/overview")
         assert code == 200
-        assert overview["harness_count"] == 23
-        assert overview["card_parity_count"] == 23
+        assert overview["harness_count"] == 25
+        assert overview["card_parity_count"] == 25
         assert overview["triple_count"] >= 500
 
         # GET /api/harness/harness-osint & /api/memory
@@ -70,7 +70,7 @@ def test_dashboard_loopback_enforcement_and_live_http_endpoints(tmp_path: Path) 
         # POST /api/tests/integrity
         code, integ = _http_json(base + "/api/tests/integrity", method="POST", body={})
         assert code == 200
-        assert integ["microkernel_count"] == 23
+        assert integ["microkernel_count"] == 25
         assert integ["landscape_fresh"] is True
 
         # POST /api/benchmark with custom scenario pack + ablation check

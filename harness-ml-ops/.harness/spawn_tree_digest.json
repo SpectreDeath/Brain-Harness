@@ -1,0 +1,24 @@
+{
+  "name": "harness-ml-ops",
+  "tree_sha256": "d4e94ab23fa4726ee0ee73fe2218f0b8f1a19287921f48d5c92a863f46d80b23",
+  "docs_sha256": "e80801245731f44901b17dd74b8abdf849d72965320de47911c956c2e5d082c5",
+  "tracked_docs": [
+    "README.md",
+    "CONTEXT.md",
+    "CARD.md",
+    "microkernel.json",
+    "docs/USE_CASES.md",
+    "docs/PROVENANCE.md",
+    "docs/RUNBOOK.md"
+  ],
+  "icm_form": "pipeline",
+  "skill_digests": {
+    "compute-model-assessor": "ef057b33f0ac198cebf25e5863dfcc45d4c2a91923bc1e8d5101c5b3a3a19c0e",
+    "deepselect-topk-optimizer": "d1b739e0042eede3748f13cd7ceea6041539f0ce1a6c17c279eb8e48b789b6f6",
+    "hf-datasets-engineer": "5b53d147452107c3e60391d097dd82cc7362825fc46c44cdab1fd9bee5fea742",
+    "icm-workspace-architect": "5ba38dae8b8631339501addb5a00c0d46ea6ad4124e509e69c15cfa576558130",
+    "neural-network-from-scratch": "d2d689f5113d5c4a619500b8697cad886e8d064cf01222268d803e62b28f7990",
+    "survival-analysis": "b176b21d8b25e4b076c4a51bad0526ac726712a33b5107a9460c8ea59f0258a1"
+  },
+  "surface": "brain"
+}
