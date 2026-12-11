@@ -1,0 +1,10 @@
+{
+  "case_id": "ACME-ONT-001",
+  "local_sources": ["acme_billing.json", "acme_contract.json"],
+  "sqlite_query": {
+    "database": "acme_crm.db",
+    "sql": "SELECT account_id, legal_name, owner, plan FROM accounts ORDER BY account_id"
+  },
+  "kinetic_catalog": "acme_kinetic_catalog.json",
+  "kinetic_calls": "acme_kinetic_calls.json"
+}

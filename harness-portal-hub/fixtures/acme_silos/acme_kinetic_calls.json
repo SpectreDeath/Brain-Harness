@@ -1,0 +1,17 @@
+[
+  {
+    "action_id": "flag_failed_payment",
+    "caller": "renewal-triage-agent",
+    "caller_permissions": ["billing:flag"],
+    "params": {"account_id": "acct_42", "failed_payments": 2},
+    "evidence_refs": ["ev:acme_billing"]
+  },
+  {
+    "action_id": "issue_refund",
+    "caller": "renewal-triage-agent",
+    "caller_permissions": ["billing:refund"],
+    "params": {"stripe_sub_id": "sub_acme_99", "amount_usd": 450},
+    "human_approved": false,
+    "evidence_refs": ["ev:acme_billing"]
+  }
+]

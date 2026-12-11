@@ -5,7 +5,7 @@ domain: "portal_and_connectors"
 icm_form: "system_map"
 version: "1.0.0"
 cli: ".agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py"
-capabilities: ["local_and_cloud_storage_portal", "sqlite_readonly_sql_portal", "database_and_silo_connector_audit", "mcp_server_gateway_bridge", "acp_a2a_agent_handoff", "portal_registry_and_kg_projection"]
+capabilities: ["local_and_cloud_storage_portal", "sqlite_readonly_sql_portal", "database_and_silo_connector_audit", "mcp_server_gateway_bridge", "acp_a2a_agent_handoff", "portal_registry_and_kg_projection", "kinetic_typed_action_gate"]
 requires_ports: ["json/any"]
 provides_ports: ["pipeline_report/1", "envelope/1", "bundle/2", "kg_triples/1"]
 snap_targets: ["harness-knowledge-graph", "harness-ontology-spider"]
@@ -66,6 +66,8 @@ Entrypoint: `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_
 | `register-portal` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py register-portal` | Persist a credential-scrubbed connector, MCP, or ACP endpoint to the portal registry. |
 | `list-portals` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py list-portals` | List registered data sources, MCP bridges, and ACP/A2A agent peers. |
 | `inspect-bundle` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py inspect-bundle` | Verify portalb:<sha256> bundle integrity across sealed envelopes. |
+| `audit-actions` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py audit-actions` | Audit typed kinetic action verbs to block raw write SQL and unguarded undo tiers. |
+| `eval-action` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py eval-action` | Evaluate a proposed typed kinetic action against permissions, parameters & risk tier. |
 | `kg-export` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py kg-export` | Project verified Portal-Hub bundle into portal_core.kg_triples/1. |
 
 ## Snap-Together Protocol

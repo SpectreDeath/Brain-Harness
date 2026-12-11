@@ -14,6 +14,7 @@ if str(_TOOLS_DIR) not in sys.path:
 from portal_core.acp_bridge import route_acp_handoff, validate_agent_card  # noqa: E402
 from portal_core.connectors import audit_connector_spec, fetch_local_source, query_sqlite_readonly  # noqa: E402
 from portal_core.io_guard import TargetFailure, bounded_read_json  # noqa: E402
+from portal_core.kinetic_actions import audit_action_catalog, evaluate_kinetic_action  # noqa: E402
 from portal_core.mcp_bridge import audit_mcp_server, build_mcp_jsonrpc_frame  # noqa: E402
 from portal_core.pipeline import export_kg_triples, run_pipeline, verify_bundle  # noqa: E402
 from portal_core.registry import load_registry, register_portal  # noqa: E402
@@ -71,6 +72,13 @@ def main(argv: list[str] | None = None) -> int:
     p_kg = sub.add_parser("kg-export")
     p_kg.add_argument("bundle")
 
+    p_kcat = sub.add_parser("audit-actions")
+    p_kcat.add_argument("catalog")
+
+    p_kcall = sub.add_parser("eval-action")
+    p_kcall.add_argument("call")
+    p_kcall.add_argument("--catalog", required=True)
+
     args = parser.parse_args(argv)
     try:
         if args.cmd == "run-pipeline":
@@ -96,6 +104,14 @@ def main(argv: list[str] | None = None) -> int:
         elif args.cmd == "inspect-bundle":
             raw = bounded_read_json(args.bundle)
             out = verify_bundle(raw.get("bundle", raw))
+        elif args.cmd == "audit-actions":
+            out = audit_action_catalog(bounded_read_json(args.catalog), target_path=str(args.catalog))
+        elif args.cmd == "eval-action":
+            out = evaluate_kinetic_action(
+                bounded_read_json(args.call),
+                bounded_read_json(args.catalog),
+                target_path=str(args.call),
+            )
         else:
             raw = bounded_read_json(args.bundle)
             out = export_kg_triples(raw.get("bundle", raw))

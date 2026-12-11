@@ -16,7 +16,8 @@
     "database_and_silo_connector_audit",
     "mcp_server_gateway_bridge",
     "acp_a2a_agent_handoff",
-    "portal_registry_and_kg_projection"
+    "portal_registry_and_kg_projection",
+    "kinetic_typed_action_gate"
   ],
   "task_loop": {
     "stages": [

@@ -2,10 +2,10 @@
   "schema": "compose_core.landscape_graph/1",
   "subject": "spawned-harnesses:landscape",
   "harness_count": 26,
-  "capability_count": 182,
+  "capability_count": 185,
   "snap_edge_count": 53,
   "delegation_count": 53,
-  "triple_count": 685,
+  "triple_count": 691,
   "harnesses": {
     "harness-agent-reliability": {
       "harness": "harness-agent-reliability",
@@ -1805,7 +1805,9 @@
         "laya_entropy_ranking",
         "provo_explainability",
         "bitemporal_as_of_query",
-        "cycle_safe_subclass_check"
+        "cycle_safe_subclass_check",
+        "semantic_answerability_gate",
+        "certified_metric_governance"
       ],
       "requires_ports": [
         "kg_triples/1",
@@ -1847,6 +1849,8 @@
         "normalize-temporal",
         "inspect-bundle",
         "kg-export",
+        "audit-ontology",
+        "check-answerable",
         "run-pipeline"
       ],
       "domain_tags": [
@@ -2099,7 +2103,8 @@
         "database_and_silo_connector_audit",
         "mcp_server_gateway_bridge",
         "acp_a2a_agent_handoff",
-        "portal_registry_and_kg_projection"
+        "portal_registry_and_kg_projection",
+        "kinetic_typed_action_gate"
       ],
       "requires_ports": [
         "json/any"
@@ -2142,6 +2147,8 @@
         "register-portal",
         "list-portals",
         "inspect-bundle",
+        "audit-actions",
+        "eval-action",
         "kg-export"
       ],
       "domain_tags": [
@@ -3645,6 +3652,17 @@
         "scaffold workspace"
       ]
     },
+    "certified_metric_governance": {
+      "id": "certified_metric_governance",
+      "parent": "ontology_reasoning",
+      "aliases": [
+        "certified metric",
+        "metric definition",
+        "semantic owner",
+        "schema drift",
+        "minimum viable ontology"
+      ]
+    },
     "circuit_mna_simulation": {
       "id": "circuit_mna_simulation",
       "parent": "electronics_engineering",
@@ -4110,6 +4128,17 @@
         "fusion"
       ]
     },
+    "kinetic_typed_action_gate": {
+      "id": "kinetic_typed_action_gate",
+      "parent": "portal_connectors",
+      "aliases": [
+        "kinetic action",
+        "typed action",
+        "human approval gate",
+        "undo gate",
+        "no raw write sql"
+      ]
+    },
     "knowledge_item_staging": {
       "id": "knowledge_item_staging",
       "parent": "knowledge_distillation",
@@ -4493,6 +4522,16 @@
         "floating pin",
         "led resistor",
         "schematic check"
+      ]
+    },
+    "semantic_answerability_gate": {
+      "id": "semantic_answerability_gate",
+      "parent": "ontology_reasoning",
+      "aliases": [
+        "check answerable",
+        "answerable",
+        "unanswerable",
+        "hallucinated sql guard"
       ]
     },
     "serial_turn_scheduling": {
@@ -5065,6 +5104,10 @@
       "parent": "osint_investigation"
     },
     {
+      "child": "certified_metric_governance",
+      "parent": "ontology_reasoning"
+    },
+    {
       "child": "circuit_mna_simulation",
       "parent": "electronics_engineering"
     },
@@ -5249,6 +5292,10 @@
       "parent": "knowledge_engineering"
     },
     {
+      "child": "kinetic_typed_action_gate",
+      "parent": "portal_connectors"
+    },
+    {
       "child": "knowledge_item_staging",
       "parent": "knowledge_distillation"
     },
@@ -5407,6 +5454,10 @@
     {
       "child": "schematic_erc_check",
       "parent": "electronics_engineering"
+    },
+    {
+      "child": "semantic_answerability_gate",
+      "parent": "ontology_reasoning"
     },
     {
       "child": "serial_turn_scheduling",
@@ -7141,6 +7192,18 @@
       ]
     },
     {
+      "recipe_id": "dynamic_ontology_acme_loop",
+      "path": "recipes/dynamic_ontology_acme_loop.json",
+      "description": "Cross-silo Acme Limited Dynamic Ontology: Portal-Hub ingests billing+CRM+Drive contract & evaluates Kinetic Verbs + Ontology Spider runs check-answerable pre-flight gate -> Knowledge Graph fusion -> Ontology Spider strict SHACL validation.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-ontology-spider",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph",
+        "harness-ontology-spider"
+      ]
+    },
+    {
       "recipe_id": "electronics_hardware_ont_chain",
       "path": "recipes/electronics_hardware_ont_chain.json",
       "description": "Electronics bench verification -> Knowledge Graph property fusion -> Ontology Spider strict SHACL-AF safety audit.",
@@ -7558,6 +7621,13 @@
       "inferred": false
     },
     {
+      "subject": "cap:certified_metric_governance",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:ontology_reasoning",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
       "subject": "cap:circuit_mna_simulation",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:electronics_engineering",
@@ -7880,6 +7950,13 @@
       "inferred": false
     },
     {
+      "subject": "cap:kinetic_typed_action_gate",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:portal_connectors",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
       "subject": "cap:knowledge_item_staging",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:knowledge_distillation",
@@ -8156,6 +8233,13 @@
       "subject": "cap:schematic_erc_check",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:electronics_engineering",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
+      "subject": "cap:semantic_answerability_gate",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:ontology_reasoning",
       "provenance": "comp:capability_ontology",
       "inferred": false
     },
@@ -10730,6 +10814,20 @@
     },
     {
       "subject": "harness-ontology-spider",
+      "predicate": "ACTIVATES",
+      "object": "cap:semantic_answerability_gate",
+      "provenance": "comp:microkernel:harness-ontology-spider",
+      "inferred": false
+    },
+    {
+      "subject": "harness-ontology-spider",
+      "predicate": "ACTIVATES",
+      "object": "cap:certified_metric_governance",
+      "provenance": "comp:microkernel:harness-ontology-spider",
+      "inferred": false
+    },
+    {
+      "subject": "harness-ontology-spider",
       "predicate": "REQUIRES",
       "object": "port:kg_triples/1",
       "provenance": "comp:microkernel:harness-ontology-spider",
@@ -11099,6 +11197,13 @@
       "subject": "harness-portal-hub",
       "predicate": "ACTIVATES",
       "object": "cap:portal_registry_and_kg_projection",
+      "provenance": "comp:microkernel:harness-portal-hub",
+      "inferred": false
+    },
+    {
+      "subject": "harness-portal-hub",
+      "predicate": "ACTIVATES",
+      "object": "cap:kinetic_typed_action_gate",
       "provenance": "comp:microkernel:harness-portal-hub",
       "inferred": false
     },
@@ -12328,5 +12433,5 @@
       }
     }
   ],
-  "landscape_sha256": "c1178e5bd6950466c812a11e54b2408606c18238a9e307d3b04a296f825c15b8"
+  "landscape_sha256": "92abf52552c34f287936ed36461a20b5c6e9cfc0c3107780e195590a078f211b"
 }

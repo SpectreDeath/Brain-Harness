@@ -1,0 +1,308 @@
+"""Pure-stdlib Certified Metric Governance, Schema-Drift & `check-answerable` Pre-Flight Gate."""
+
+from __future__ import annotations
+
+import re
+from typing import Any
+
+from .envelope import CoverageDeclaration, make_envelope, make_facet, make_signature
+from .io_guard import TargetFailure
+
+_TOKEN_RX = re.compile(r"[a-z][a-z0-9_]+")
+_UNMAPPED_METRIC_PHRASES: tuple[str, ...] = (
+    "return on ad spend",
+    "ad spend",
+    "roas",
+    "customer acquisition cost",
+    "cac",
+    "ltv",
+    "lifetime value",
+    "churn rate",
+    "gross margin",
+    "net margin",
+    "ebitda",
+    "burn rate",
+)
+
+
+def _norm(text: str) -> str:
+    return "_".join(text.strip().lower().replace("-", " ").replace("_", " ").split())
+
+
+def _split_field_ref(ref: str) -> tuple[str | None, str]:
+    cleaned = ref.strip()
+    if "." in cleaned:
+        src, fld = cleaned.split(".", 1)
+        return src.strip(), fld.strip()
+    return None, cleaned
+
+
+def _check_field_drift(
+    required_fields: list[str],
+    observed_columns: dict[str, list[str]] | None,
+) -> list[str]:
+    if not observed_columns:
+        return []
+    obs_norm = {k.lower(): {c.lower() for c in cols} for k, cols in observed_columns.items()}
+    all_cols = {c for cols in obs_norm.values() for c in cols}
+    drifted: list[str] = []
+    for ref in required_fields:
+        src, col = _split_field_ref(str(ref))
+        col_low = col.lower()
+        if src is not None:
+            src_cols = obs_norm.get(src.lower())
+            if src_cols is None or col_low not in src_cols:
+                drifted.append(str(ref))
+        elif col_low not in all_cols:
+            drifted.append(str(ref))
+    return drifted
+
+
+def audit_certified_ontology(
+    ontology_spec: dict[str, Any],
+    *,
+    observed_columns: dict[str, list[str]] | None = None,
+    source_label: str = "<semantic_ontology>",
+) -> dict[str, Any]:
+    """Validate Minimum Viable Ontology objects, links, metric owners, duplicates & schema drift."""
+    if not isinstance(ontology_spec, dict):
+        raise TargetFailure("malformed", "Ontology spec must be a JSON object", operation="audit_certified_ontology")
+
+    objects = [str(o) for o in (ontology_spec.get("objects") or []) if str(o).strip()]
+    links = [lk for lk in (ontology_spec.get("links") or []) if isinstance(lk, dict)]
+    metrics = [m for m in (ontology_spec.get("certified_metrics") or []) if isinstance(m, dict)]
+
+    violations: list[str] = []
+    drifted_fields: list[str] = []
+    owner_gaps: list[str] = []
+    duplicate_conflicts: list[str] = []
+    seen_defs: dict[str, str] = {}
+    certified_terms: list[str] = []
+    uncertified_terms: list[str] = []
+
+    if not objects:
+        violations.append("Minimum Viable Ontology requires at least one object in 'objects'")
+    if not metrics:
+        violations.append("Minimum Viable Ontology requires at least one entry in 'certified_metrics'")
+
+    for lk in links:
+        frm = str(lk.get("from") or "")
+        to = str(lk.get("to") or "")
+        rel = str(lk.get("relation") or "")
+        if not frm or not to or not rel:
+            violations.append(f"Link entry missing from/relation/to: {lk!r}")
+
+    for idx, m in enumerate(metrics):
+        term = str(m.get("term") or "").strip()
+        definition = str(m.get("definition") or "").strip()
+        owner = str(m.get("owner") or "").strip()
+        source_of_truth = str(m.get("source_of_truth") or "").strip()
+        status = str(m.get("status") or "certified").strip().lower()
+        aliases = [str(a).strip() for a in (m.get("aliases") or []) if str(a).strip()]
+        req_fields = [str(f).strip() for f in (m.get("required_fields") or []) if str(f).strip()]
+
+        if not term:
+            violations.append(f"certified_metrics[{idx}] missing 'term'")
+            continue
+        if not owner:
+            owner_gaps.append(term)
+            violations.append(f"Metric {term!r} missing required human 'owner'")
+        if not definition:
+            violations.append(f"Metric {term!r} missing 'definition'")
+        if not source_of_truth:
+            violations.append(f"Metric {term!r} missing 'source_of_truth'")
+
+        if status == "certified" and owner and definition:
+            certified_terms.append(term)
+        else:
+            uncertified_terms.append(term)
+
+        norm_def = _norm(definition)
+        for key in [_norm(term), *[_norm(a) for a in aliases]]:
+            if key in seen_defs and seen_defs[key] != norm_def:
+                duplicate_conflicts.append(key)
+                violations.append(f"Conflicting definitions for normalized term/alias {key!r}")
+            else:
+                seen_defs[key] = norm_def
+
+        field_drift = _check_field_drift(req_fields, observed_columns)
+        if field_drift:
+            drifted_fields.extend(field_drift)
+            violations.append(f"Schema drift on {term!r}: missing fields {field_drift}")
+
+    data = {
+        "object_count": len(objects),
+        "link_count": len(links),
+        "metric_count": len(metrics),
+        "certified_terms": certified_terms,
+        "uncertified_terms": uncertified_terms,
+        "owner_gaps": owner_gaps,
+        "duplicate_conflicts": sorted(set(duplicate_conflicts)),
+        "drifted_fields": sorted(set(drifted_fields)),
+        "valid": len(violations) == 0,
+        "violations": violations,
+    }
+    facets = {
+        "certified_ontology": make_facet(
+            "certified_ontology",
+            data,
+            coverage=CoverageDeclaration.complete("facts"),
+            item_count=len(metrics),
+        )
+    }
+    return make_envelope(
+        target_path=source_label,
+        detected_kind="semantic_ontology_audit",
+        facets=facets,
+        signatures=[make_signature("semantic_ontology", "mvo_audit", {"valid": data["valid"], "metrics": len(metrics)})],
+        source_mode="formal_reasoning",
+    )
+
+
+def check_answerable(
+    question: str,
+    ontology_spec: dict[str, Any],
+    *,
+    required_terms: list[str] | None = None,
+    observed_columns: dict[str, list[str]] | None = None,
+    source_label: str = "<check_answerable>",
+) -> dict[str, Any]:
+    """Verify every required/extracted concept in `question` maps to a certified, undrifted ontology term."""
+    if not isinstance(ontology_spec, dict):
+        raise TargetFailure("malformed", "Ontology spec must be a JSON object", operation="check_answerable")
+
+    q_norm = _norm(question)
+    q_space = " ".join(question.strip().lower().split())
+
+    certified_by_phrase: dict[str, dict[str, Any]] = {}
+    uncertified_by_phrase: dict[str, str] = {}
+    for m in (ontology_spec.get("certified_metrics") or []):
+        if not isinstance(m, dict):
+            continue
+        term = str(m.get("term") or "").strip()
+        if not term:
+            continue
+        status = str(m.get("status") or "certified").strip().lower()
+        owner = str(m.get("owner") or "").strip()
+        phrases = [term.lower(), term.lower().replace("_", " ")]
+        for al in (m.get("aliases") or []):
+            s = str(al).strip().lower()
+            if s:
+                phrases.extend([s, s.replace("_", " ")])
+        if status == "certified" and owner:
+            for ph in set(phrases):
+                certified_by_phrase[ph] = m
+        else:
+            for ph in set(phrases):
+                uncertified_by_phrase[ph] = term
+
+    object_names = {str(o).strip().lower(): str(o).strip() for o in (ontology_spec.get("objects") or []) if str(o).strip()}
+    known_unmapped = list(_UNMAPPED_METRIC_PHRASES) + [
+        str(u).strip().lower() for u in (ontology_spec.get("unmapped_metric_terms") or []) if str(u).strip()
+    ]
+
+    matched_certified_terms: list[str] = []
+    matched_metrics: list[dict[str, Any]] = []
+    uncertified_terms: list[str] = []
+    missing_terms: list[str] = []
+    drifted_fields: list[str] = []
+
+    def _record_certified(m: dict[str, Any]) -> None:
+        t = str(m["term"])
+        if t not in matched_certified_terms:
+            matched_certified_terms.append(t)
+            matched_metrics.append(m)
+            req_fields = [str(f) for f in (m.get("required_fields") or [])]
+            drifted_fields.extend(_check_field_drift(req_fields, observed_columns))
+
+    if required_terms:
+        for rt in required_terms:
+            key = rt.strip().lower()
+            alt = key.replace("_", " ")
+            if key in certified_by_phrase:
+                _record_certified(certified_by_phrase[key])
+            elif alt in certified_by_phrase:
+                _record_certified(certified_by_phrase[alt])
+            elif key in uncertified_by_phrase:
+                uncertified_terms.append(uncertified_by_phrase[key])
+            elif alt in uncertified_by_phrase:
+                uncertified_terms.append(uncertified_by_phrase[alt])
+            elif key in object_names:
+                if object_names[key] not in matched_certified_terms:
+                    matched_certified_terms.append(object_names[key])
+            else:
+                missing_terms.append(rt)
+
+    # Scan question for certified phrases & uncertified terms
+    for ph, m in sorted(certified_by_phrase.items(), key=lambda kv: -len(kv[0])):
+        if ph in q_space or _norm(ph) in q_norm:
+            _record_certified(m)
+
+    for ph, t in uncertified_by_phrase.items():
+        if (ph in q_space or _norm(ph) in q_norm) and t not in uncertified_terms:
+            uncertified_terms.append(t)
+
+    # Scan for snake_case identifiers in question that aren't backed by certified terms/objects
+    all_obs_cols = {
+        c.lower() for cols in (observed_columns or {}).values() for c in cols
+    }
+    for tok in _TOKEN_RX.findall(question.lower()):
+        if "_" in tok:
+            if (
+                tok not in certified_by_phrase
+                and tok not in uncertified_by_phrase
+                and tok not in object_names
+                and tok not in all_obs_cols
+                and tok not in missing_terms
+            ):
+                missing_terms.append(tok)
+
+    # Scan for known unmapped business-metric phrases unless explicitly covered by a certified phrase
+    for phrase in known_unmapped:
+        if phrase in q_space and phrase not in certified_by_phrase and phrase not in missing_terms:
+            # Skip shorter sub-phrase if covered by a matched certified metric phrase
+            if any(phrase in (m.get("term", "").lower().replace("_", " ")) for m in matched_metrics):
+                continue
+            missing_terms.append(phrase)
+
+    drifted_unique = sorted(set(drifted_fields))
+    uncert_unique = sorted(dict.fromkeys(uncertified_terms))
+    missing_unique = sorted(dict.fromkeys(missing_terms))
+    answerable = bool(matched_certified_terms) and not missing_unique and not uncert_unique and not drifted_unique
+    verdict = "ANSWERABLE" if answerable else "UNANSWERABLE_REFUSE"
+
+    reasons: list[str] = []
+    if not matched_certified_terms and not missing_unique and not uncert_unique:
+        reasons.append("No certified ontology metric or object matched the question")
+    if missing_unique:
+        reasons.append(f"Unmapped metric/concept terms lack ontology backing: {missing_unique}")
+    if uncert_unique:
+        reasons.append(f"Referenced terms are uncertified or lack an owner: {uncert_unique}")
+    if drifted_unique:
+        reasons.append(f"Backing schema columns drifted/missing: {drifted_unique}")
+
+    data = {
+        "question": question,
+        "answerable": answerable,
+        "verdict": verdict,
+        "matched_certified_terms": matched_certified_terms,
+        "uncertified_terms": uncert_unique,
+        "missing_terms": missing_unique,
+        "drifted_fields": drifted_unique,
+        "reasons": reasons,
+    }
+    facets = {
+        "answerable_gate": make_facet(
+            "answerable_gate",
+            data,
+            coverage=CoverageDeclaration.complete("facts"),
+            item_count=len(matched_certified_terms),
+        )
+    }
+    return make_envelope(
+        target_path=source_label,
+        detected_kind="check_answerable_gate",
+        facets=facets,
+        signatures=[make_signature("check_answerable", verdict, {"matched": len(matched_certified_terms), "missing": len(missing_unique)})],
+        source_mode="formal_reasoning",
+    )

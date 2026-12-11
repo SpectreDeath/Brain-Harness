@@ -1,0 +1,7 @@
+[
+  {
+    "entity": "Acme Limited",
+    "renewal_notice_days": 60,
+    "source_doc": "gdrive://contracts/acme-2026.pdf"
+  }
+]

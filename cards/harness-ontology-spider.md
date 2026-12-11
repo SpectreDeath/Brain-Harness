@@ -5,7 +5,7 @@ domain: "ontology_reasoning"
 icm_form: "system_map"
 version: "1.0.0"
 cli: ".agents/skills/ontology-spider/scripts/ont_cli.py"
-capabilities: ["formal_dialog_closure", "shacl_policy_filtering", "laya_entropy_ranking", "provo_explainability", "bitemporal_as_of_query", "cycle_safe_subclass_check"]
+capabilities: ["formal_dialog_closure", "shacl_policy_filtering", "laya_entropy_ranking", "provo_explainability", "bitemporal_as_of_query", "cycle_safe_subclass_check", "semantic_answerability_gate", "certified_metric_governance"]
 requires_ports: ["kg_triples/1", "json/any"]
 provides_ports: ["pipeline_report/1", "envelope/1", "bundle/2", "kg_triples/1"]
 snap_targets: ["harness-knowledge-graph"]
@@ -64,6 +64,8 @@ Entrypoint: `python .agents/skills/ontology-spider/scripts/ont_cli.py`
 | `normalize-temporal` | `python .agents/skills/ontology-spider/scripts/ont_cli.py normalize-temporal` | Normalize bi-temporal edges, clamp future-dated timestamps & evaluate as_of. |
 | `inspect-bundle` | `python .agents/skills/ontology-spider/scripts/ont_cli.py inspect-bundle` | Inspect and verify an ont_core.bundle/2 file. |
 | `kg-export` | `python .agents/skills/ontology-spider/scripts/ont_cli.py kg-export` | Export ont_core.kg_triples/1 triples for harness-knowledge-graph. |
+| `audit-ontology` | `python .agents/skills/ontology-spider/scripts/ont_cli.py audit-ontology` | Audit Minimum Viable Ontology owners, conflicting metric definitions & schema drift. |
+| `check-answerable` | `python .agents/skills/ontology-spider/scripts/ont_cli.py check-answerable` | Refuse queries whose business terms or columns lack certified ontology backing. |
 | `run-pipeline` | `python .agents/skills/ontology-spider/scripts/ont_cli.py run-pipeline` | Run the end-to-end ontology-spider reasoning pipeline on a manifest. |
 
 ## Snap-Together Protocol

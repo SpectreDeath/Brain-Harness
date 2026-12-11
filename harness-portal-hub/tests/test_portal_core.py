@@ -18,9 +18,11 @@ if str(TOOLS_DIR) not in sys.path:
 
 from portal_core import (  # noqa: E402
     TargetFailure,
+    audit_action_catalog,
     audit_connector_spec,
     audit_mcp_server,
     build_mcp_jsonrpc_frame,
+    evaluate_kinetic_action,
     fetch_local_source,
     load_registry,
     query_sqlite_readonly,
@@ -173,3 +175,65 @@ def test_portal_cli_subcommands_and_error_exit() -> None:
         timeout=30,
     )
     assert p_bad.returncode == 2
+
+
+def test_kinetic_action_gate_and_acme_cross_silo_manifest(tmp_path: Path) -> None:
+    cat_path = HARNESS_ROOT / "fixtures" / "acme_silos" / "acme_kinetic_catalog.json"
+    catalog = json.loads(cat_path.read_text(encoding="utf-8"))
+
+    cat_audit = audit_action_catalog(catalog, target_path=str(cat_path))["facets"]["kinetic_catalog"]["data"]
+    assert cat_audit["valid"] is True and cat_audit["action_count"] == 3
+
+    bad_cat = audit_action_catalog([
+        {"action_id": "raw_sql", "target_object": "DB", "risk_tier": "auto_with_undo", "undo_supported": False, "required_permissions": ["db:write"], "required_params": ["sql"]}
+    ])["facets"]["kinetic_catalog"]["data"]
+    assert bad_cat["valid"] is False and len(bad_cat["violations"]) >= 2
+
+    # Missing permissions -> DENY
+    deny_perm = evaluate_kinetic_action(
+        {"action_id": "flag_failed_payment", "caller": "bot", "caller_permissions": [], "params": {"account_id": "acct_42", "failed_payments": 2}, "evidence_refs": ["ev:1"]},
+        catalog,
+    )["facets"]["kinetic_action"]["data"]
+    assert deny_perm["decision"] == "DENY"
+
+    # Missing evidence_refs on auto_with_undo -> DENY
+    deny_ev = evaluate_kinetic_action(
+        {"action_id": "flag_failed_payment", "caller": "bot", "caller_permissions": ["billing:flag"], "params": {"account_id": "acct_42", "failed_payments": 2}, "evidence_refs": []},
+        catalog,
+    )["facets"]["kinetic_action"]["data"]
+    assert deny_ev["decision"] == "DENY"
+
+    # Unknown action -> DENY
+    deny_unknown = evaluate_kinetic_action({"action_id": "drop_everything", "caller": "bot"}, catalog)["facets"]["kinetic_action"]["data"]
+    assert deny_unknown["decision"] == "DENY"
+
+    # High-risk human approval gate toggles based on human_approved + scrubs credentials
+    need_human = evaluate_kinetic_action(
+        {"action_id": "issue_refund", "caller": "bot", "caller_permissions": ["billing:refund"], "params": {"stripe_sub_id": "sub_1", "amount_usd": 100, "token": "sk-secret123456789"}, "human_approved": False},
+        catalog,
+    )["facets"]["kinetic_action"]["data"]
+    assert need_human["decision"] == "REQUIRE_HUMAN_APPROVAL"
+    assert need_human["params"]["token"] == "[redacted_token]"
+
+    ok_human = evaluate_kinetic_action(
+        {"action_id": "issue_refund", "caller": "bot", "caller_permissions": ["billing:refund"], "params": {"stripe_sub_id": "sub_1", "amount_usd": 100}, "human_approved": True},
+        catalog,
+    )["facets"]["kinetic_action"]["data"]
+    assert ok_human["decision"] == "ALLOW_APPROVED"
+
+    # End-to-end Acme Limited cross-silo pipeline + CLI subprocess tests
+    report = run_pipeline(HARNESS_ROOT / "fixtures" / "acme_silos" / "acme_manifest.json")
+    assert report["record_count"] == 3
+    assert report["envelope_count"] == 6
+    assert verify_bundle(report["bundle"])["valid"] is True
+
+    cli = HARNESS_ROOT / ".agents" / "skills" / "agora-mcp-workbench-architect" / "scripts" / "portal_cli.py"
+    p_cat = subprocess.run([sys.executable, str(cli), "audit-actions", str(cat_path)], cwd=str(HARNESS_ROOT), capture_output=True, text=True, timeout=30)
+    assert p_cat.returncode == 0, p_cat.stderr
+    assert json.loads(p_cat.stdout)["facets"]["kinetic_catalog"]["data"]["valid"] is True
+
+    call_file = tmp_path / "call.json"
+    call_file.write_text(json.dumps(json.loads((HARNESS_ROOT / "fixtures" / "acme_silos" / "acme_kinetic_calls.json").read_text(encoding="utf-8"))[0]), encoding="utf-8")
+    p_eval = subprocess.run([sys.executable, str(cli), "eval-action", str(call_file), "--catalog", str(cat_path)], cwd=str(HARNESS_ROOT), capture_output=True, text=True, timeout=30)
+    assert p_eval.returncode == 0, p_eval.stderr
+    assert json.loads(p_eval.stdout)["facets"]["kinetic_action"]["data"]["decision"] == "ALLOW_WITH_UNDO"

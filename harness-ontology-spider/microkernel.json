@@ -14,7 +14,9 @@
     "laya_entropy_ranking",
     "provo_explainability",
     "bitemporal_as_of_query",
-    "cycle_safe_subclass_check"
+    "cycle_safe_subclass_check",
+    "semantic_answerability_gate",
+    "certified_metric_governance"
   ],
   "task_loop": {
     "stages": [

@@ -170,6 +170,9 @@ CAPABILITY_ONTOLOGY: dict[str, tuple[str, tuple[str, ...]]] = {
     "mcp_server_gateway_bridge": ("portal_connectors", ("mcp", "model context protocol", "json-rpc", "mcp server", "sidecar", "gateway dispatcher")),
     "acp_a2a_agent_handoff": ("portal_connectors", ("acp", "a2a", "agent to agent", "agent card", "agent handoff", "agent communication protocol")),
     "portal_registry_and_kg_projection": ("portal_connectors", ("portal registry", "portal-hub", "universal connector")),
+    "semantic_answerability_gate": ("ontology_reasoning", ("check answerable", "answerable", "unanswerable", "hallucinated sql guard")),
+    "certified_metric_governance": ("ontology_reasoning", ("certified metric", "metric definition", "semantic owner", "schema drift", "minimum viable ontology")),
+    "kinetic_typed_action_gate": ("portal_connectors", ("kinetic action", "typed action", "human approval gate", "undo gate", "no raw write sql")),
 }
 
 PARENT_DOMAINS: dict[str, tuple[str, ...]] = {

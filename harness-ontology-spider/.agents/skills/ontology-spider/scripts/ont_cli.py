@@ -21,8 +21,10 @@ import click
 
 from ont_core import (
     Budgets,
+    audit_certified_ontology,
     build_alias_bridge,
     build_provo_named_graphs,
+    check_answerable,
     configure_utf8_streams,
     deliver_budgeted_result,
     emit_json,
@@ -195,6 +197,47 @@ def cmd_kg_export(bundle_file: Path, output: Path | None) -> None:
     """Export ont_core.kg_triples/1 triples for harness-knowledge-graph."""
     payload = bounded_read_json(bundle_file, Budgets().max_bytes, operation="kg_export")
     emit_json(export_knowledge_graph_triples(payload), output)
+
+
+@cli.command("audit-ontology")
+@click.argument("ontology_file", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--schema-json", type=click.Path(exists=True, dir_okay=False, path_type=Path), default=None, help="Optional observed table->columns JSON for schema drift checks.")
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_audit_ontology(ontology_file: Path, schema_json: Path | None, output: Path | None) -> None:
+    """Audit Minimum Viable Ontology owners, conflicting metric definitions & schema drift."""
+    spec = bounded_read_json(ontology_file, Budgets().max_bytes, operation="audit_ontology")
+    obs = bounded_read_json(schema_json, Budgets().max_bytes, operation="audit_ontology_schema") if schema_json else None
+    emit_json(audit_certified_ontology(spec, observed_columns=obs, source_label=str(ontology_file)), output)
+
+
+@cli.command("check-answerable")
+@click.argument("ontology_file", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--question", required=True, help="Natural-language analytical question to gate before SQL/graph execution.")
+@click.option("--require-term", multiple=True, help="Explicit metric/concept term that must be backed by the certified ontology.")
+@click.option("--schema-json", type=click.Path(exists=True, dir_okay=False, path_type=Path), default=None)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_check_answerable(
+    ontology_file: Path,
+    question: str,
+    require_term: tuple[str, ...],
+    schema_json: Path | None,
+    output: Path | None,
+) -> None:
+    """Refuse queries whose business terms or columns lack certified ontology backing."""
+    spec = bounded_read_json(ontology_file, Budgets().max_bytes, operation="check_answerable")
+    obs = bounded_read_json(schema_json, Budgets().max_bytes, operation="check_answerable_schema") if schema_json else None
+    emit_json(
+        check_answerable(
+            question,
+            spec,
+            required_terms=list(require_term) if require_term else None,
+            observed_columns=obs,
+            source_label=str(ontology_file),
+        ),
+        output,
+    )
 
 
 @cli.command("run-pipeline")

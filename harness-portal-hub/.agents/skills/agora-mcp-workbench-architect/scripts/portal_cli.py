@@ -22,6 +22,7 @@ if str(_TOOLS_DIR) not in sys.path:
 from portal_core.acp_bridge import route_acp_handoff, validate_agent_card  # noqa: E402
 from portal_core.connectors import audit_connector_spec, fetch_local_source, query_sqlite_readonly  # noqa: E402
 from portal_core.io_guard import TargetFailure, bounded_read_json  # noqa: E402
+from portal_core.kinetic_actions import audit_action_catalog, evaluate_kinetic_action  # noqa: E402
 from portal_core.mcp_bridge import audit_mcp_server, build_mcp_jsonrpc_frame  # noqa: E402
 from portal_core.pipeline import export_kg_triples, run_pipeline, verify_bundle  # noqa: E402
 from portal_core.registry import load_registry, register_portal  # noqa: E402
@@ -131,6 +132,25 @@ def cmd_list_portals(registry: str | None) -> None:
 def cmd_inspect_bundle(bundle: str) -> None:
     """Verify portalb:<sha256> bundle integrity across sealed envelopes."""
     _guarded_run(lambda p: verify_bundle((lambda r: r.get("bundle", r))(bounded_read_json(p))), bundle)
+
+
+@cli.command("audit-actions")
+@click.argument("catalog")
+def cmd_audit_actions(catalog: str) -> None:
+    """Audit typed kinetic action verbs to block raw write SQL and unguarded undo tiers."""
+    _guarded_run(lambda p: audit_action_catalog(bounded_read_json(p), target_path=p), catalog)
+
+
+@cli.command("eval-action")
+@click.argument("call")
+@click.option("--catalog", required=True, help="Path to typed kinetic action catalog JSON.")
+def cmd_eval_action(call: str, catalog: str) -> None:
+    """Evaluate a proposed typed kinetic action against permissions, parameters & risk tier."""
+    _guarded_run(
+        lambda c, cat: evaluate_kinetic_action(bounded_read_json(c), bounded_read_json(cat), target_path=c),
+        call,
+        catalog,
+    )
 
 
 @cli.command("kg-export")

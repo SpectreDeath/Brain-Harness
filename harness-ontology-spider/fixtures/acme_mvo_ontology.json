@@ -1,0 +1,38 @@
+{
+  "schema": "ont_core.mvo_ontology/1",
+  "name": "acme_limited_enterprise_health",
+  "objects": ["Customer", "Subscription", "Contract"],
+  "links": [
+    {"from": "Customer", "relation": "has_subscription", "to": "Subscription"},
+    {"from": "Customer", "relation": "governed_by", "to": "Contract"}
+  ],
+  "certified_metrics": [
+    {
+      "term": "failed_payment_count",
+      "aliases": ["failed payments", "failed payment"],
+      "definition": "Count of unpaid past-due subscription invoices on the Stripe billing record.",
+      "owner": "finance-ops",
+      "source_of_truth": "acme_billing",
+      "required_fields": ["acme_billing.failed_payments"],
+      "status": "certified"
+    },
+    {
+      "term": "renewal_notice_days",
+      "aliases": ["renewal notice", "renewal window"],
+      "definition": "Contractual notice period in days required prior to auto-renewal.",
+      "owner": "legal-ops",
+      "source_of_truth": "acme_contract",
+      "required_fields": ["acme_contract.renewal_notice_days"],
+      "status": "certified"
+    },
+    {
+      "term": "active_enterprise_account",
+      "aliases": ["enterprise accounts", "active customer"],
+      "definition": "CRM account record with plan='enterprise' linked across Stripe and Contract silos.",
+      "owner": "rev-ops",
+      "source_of_truth": "acme_crm",
+      "required_fields": ["acme_crm.legal_name", "acme_crm.plan"],
+      "status": "certified"
+    }
+  ]
+}

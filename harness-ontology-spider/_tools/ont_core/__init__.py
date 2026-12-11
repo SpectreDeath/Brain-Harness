@@ -14,6 +14,7 @@ from .laya_entropy import rank_attribute_entropy, score_laya_decision
 from .memory_lifecycle import normalize_bitemporal_facts, rerank_mmr, rerank_rrf
 from .ont_bundle import ONT_BUNDLE_SCHEMA, deliver_budgeted_result, export_knowledge_graph_triples, inspect_ont_bundle, pack_ont_bundle, render_system_map_markdown, verify_envelope_integrity
 from .pipeline import run_ont_pipeline
+from .semantic_gate import audit_certified_ontology, check_answerable
 from .shacl_prov import build_provo_named_graphs, filter_triples_shacl_af
 
 __all__ = [
@@ -23,9 +24,11 @@ __all__ = [
     "FacetAvailability",
     "ONT_BUNDLE_SCHEMA",
     "TargetFailure",
+    "audit_certified_ontology",
     "build_alias_bridge",
     "build_provo_named_graphs",
     "canonical_json",
+    "check_answerable",
     "configure_utf8_streams",
     "deliver_budgeted_result",
     "emit_json",

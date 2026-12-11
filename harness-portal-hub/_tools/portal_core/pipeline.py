@@ -8,6 +8,7 @@ from typing import Any
 from .acp_bridge import route_acp_handoff, validate_agent_card
 from .connectors import audit_connector_spec, fetch_local_source, query_sqlite_readonly
 from .io_guard import TargetFailure, bounded_read_json, canonical_json, sha256_hex, utc_now_iso
+from .kinetic_actions import audit_action_catalog, evaluate_kinetic_action
 from .mcp_bridge import audit_mcp_server
 
 
@@ -56,6 +57,10 @@ def export_kg_triples(bundle: dict[str, Any]) -> dict[str, Any]:
             d = facets["acp_handoff"]["data"]
             triples.append({"subject": f"agent:{d['sender_agent']}", "predicate": "handoffs_to", "object": f"agent:{d['recipient_agent']}", "provenance": ev, "inferred": False})
             triples.append({"subject": d["task_id"], "predicate": "uses_port", "object": d["payload_port"], "provenance": ev, "inferred": False})
+        if "kinetic_action" in facets:
+            d = facets["kinetic_action"]["data"]
+            triples.append({"subject": f"caller:{d['caller']}", "predicate": "proposes_action", "object": d["action_id"], "provenance": ev, "inferred": False})
+            triples.append({"subject": d["action_audit_id"], "predicate": "action_decision", "object": d["decision"], "provenance": ev, "inferred": False})
     return {"schema": "portal_core.kg_triples/1", "harness": hname, "triples": triples, "triple_count": len(triples)}
 
 
@@ -84,6 +89,11 @@ def run_pipeline(manifest_path: str | Path, *, detail: str = "complete") -> dict
         envelopes.append(env)
         normalized_records.extend(env["facets"]["local_source"]["data"]["records"])
 
+    for rel_src in (manifest.get("local_sources") or []):
+        env = fetch_local_source(base / str(rel_src), max_rows=int(manifest.get("max_rows", 200)))
+        envelopes.append(env)
+        normalized_records.extend(env["facets"]["local_source"]["data"]["records"])
+
     if manifest.get("sqlite_query"):
         sq = manifest["sqlite_query"]
         if not isinstance(sq, dict) or not sq.get("database") or not sq.get("sql"):
@@ -107,6 +117,15 @@ def run_pipeline(manifest_path: str | Path, *, detail: str = "complete") -> dict
     if manifest.get("acp_handoffs"):
         for idx, hf in enumerate(_load_list_or_obj(manifest["acp_handoffs"], base)):
             envelopes.append(route_acp_handoff(hf, target_path=f"acp_handoff[{idx}]"))
+
+    catalog_actions: list[dict[str, Any]] = []
+    if manifest.get("kinetic_catalog"):
+        catalog_actions = _load_list_or_obj(manifest["kinetic_catalog"], base)
+        envelopes.append(audit_action_catalog(catalog_actions, target_path=str(manifest["kinetic_catalog"])))
+
+    if manifest.get("kinetic_calls"):
+        for idx, call in enumerate(_load_list_or_obj(manifest["kinetic_calls"], base)):
+            envelopes.append(evaluate_kinetic_action(call, catalog_actions, target_path=f"kinetic_call[{idx}]"))
 
     if not envelopes:
         envelopes = [audit_connector_spec({"name": "default-local", "kind": "local_fs", "uri": str(mpath)}, target_path=mpath.name)]

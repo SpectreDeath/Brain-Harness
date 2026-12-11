@@ -176,6 +176,8 @@ activates(harness_ontology_spider, laya_entropy_ranking).
 activates(harness_ontology_spider, provo_explainability).
 activates(harness_ontology_spider, bitemporal_as_of_query).
 activates(harness_ontology_spider, cycle_safe_subclass_check).
+activates(harness_ontology_spider, semantic_answerability_gate).
+activates(harness_ontology_spider, certified_metric_governance).
 requires_port(harness_ontology_spider, kg_triples_1).
 requires_port(harness_ontology_spider, json_any).
 provides_port(harness_ontology_spider, pipeline_report_1).
@@ -205,6 +207,7 @@ activates(harness_portal_hub, database_and_silo_connector_audit).
 activates(harness_portal_hub, mcp_server_gateway_bridge).
 activates(harness_portal_hub, acp_a2a_agent_handoff).
 activates(harness_portal_hub, portal_registry_and_kg_projection).
+activates(harness_portal_hub, kinetic_typed_action_gate).
 requires_port(harness_portal_hub, json_any).
 provides_port(harness_portal_hub, pipeline_report_1).
 provides_port(harness_portal_hub, envelope_1).
@@ -343,6 +346,7 @@ sub_capability(bridge_pruning, plugin_engineering).
 sub_capability(byzantine_fault_tolerance, swarm_orchestration).
 sub_capability(card_md_validation, meta_skills).
 sub_capability(case_custody_management, osint_investigation).
+sub_capability(certified_metric_governance, ontology_reasoning).
 sub_capability(circuit_mna_simulation, electronics_engineering).
 sub_capability(cloud_storage_linking, osint_investigation).
 sub_capability(commit_diff_sast, security_forensics).
@@ -389,6 +393,7 @@ sub_capability(isnad_vault_verification, knowledge_distillation).
 sub_capability(k8s_manifest_audit, infrastructure_security).
 sub_capability(k8s_rbac_audit, infrastructure_security).
 sub_capability(kg_triple_fusion, knowledge_engineering).
+sub_capability(kinetic_typed_action_gate, portal_connectors).
 sub_capability(knowledge_item_staging, knowledge_distillation).
 sub_capability(laya_entropy_ranking, ontology_reasoning).
 sub_capability(link_collision_scan, context_engineering).
@@ -429,6 +434,7 @@ sub_capability(rrf_mmr_reranking, memory_governance).
 sub_capability(sarif_export, security_interchange).
 sub_capability(sarif_ingestion, security_forensics).
 sub_capability(schematic_erc_check, electronics_engineering).
+sub_capability(semantic_answerability_gate, ontology_reasoning).
 sub_capability(serial_turn_scheduling, swarm_orchestration).
 sub_capability(servicekey_dag_audit, kernel_engineering).
 sub_capability(session_tree_audit, agent_runtime).

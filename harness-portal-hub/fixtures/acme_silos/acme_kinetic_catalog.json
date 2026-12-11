@@ -1,0 +1,25 @@
+[
+  {
+    "action_id": "flag_failed_payment",
+    "target_object": "Subscription",
+    "risk_tier": "auto_with_undo",
+    "undo_supported": true,
+    "required_permissions": ["billing:flag"],
+    "required_params": ["account_id", "failed_payments"]
+  },
+  {
+    "action_id": "draft_renewal_notice",
+    "target_object": "Contract",
+    "risk_tier": "auto_with_undo",
+    "undo_supported": true,
+    "required_permissions": ["legal:draft"],
+    "required_params": ["account_id", "renewal_notice_days"]
+  },
+  {
+    "action_id": "issue_refund",
+    "target_object": "Subscription",
+    "risk_tier": "human_approval_gate",
+    "required_permissions": ["billing:refund"],
+    "required_params": ["stripe_sub_id", "amount_usd"]
+  }
+]

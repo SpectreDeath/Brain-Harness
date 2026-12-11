@@ -227,3 +227,84 @@ def test_bundle_tamper_kg_export_and_pipeline_cli() -> None:
     )
     assert proc.returncode == 0, proc.stderr
     assert json.loads(proc.stdout)["case_id"] == "ONT-DEMO-001"
+
+
+def test_certified_ontology_audit_and_check_answerable(tmp_path: Path) -> None:
+    mvo_path = HARNESS_ROOT / "fixtures" / "acme_mvo_ontology.json"
+    mvo = json.loads(mvo_path.read_text(encoding="utf-8"))
+
+    from ont_core import audit_certified_ontology, check_answerable
+
+    audit_ok = audit_certified_ontology(
+        mvo,
+        observed_columns={
+            "acme_billing": ["account_alias", "failed_payments"],
+            "acme_contract": ["entity", "renewal_notice_days"],
+            "acme_crm": ["account_id", "legal_name", "plan"],
+        },
+        source_label=str(mvo_path),
+    )["facets"]["certified_ontology"]["data"]
+    assert audit_ok["valid"] is True
+    assert audit_ok["metric_count"] == 3
+    assert audit_ok["drifted_fields"] == []
+
+    # Catch missing owner, conflicting duplicate definitions, and schema drift
+    bad_spec = {
+        "objects": ["Customer"],
+        "certified_metrics": [
+            {"term": "active_customer", "definition": "Signed master contract", "owner": "", "source_of_truth": "crm", "required_fields": ["crm.missing_col"]},
+            {"term": "active customer", "definition": "First invoice paid", "owner": "finance", "source_of_truth": "billing"},
+        ],
+    }
+    audit_bad = audit_certified_ontology(bad_spec, observed_columns={"crm": ["legal_name"]})["facets"]["certified_ontology"]["data"]
+    assert audit_bad["valid"] is False
+    assert "active_customer" in audit_bad["owner_gaps"]
+    assert "active_customer" in audit_bad["duplicate_conflicts"]
+    assert "crm.missing_col" in audit_bad["drifted_fields"]
+
+    ans_ok = check_answerable(
+        "which enterprise accounts have failed_payment_count and renewal_notice_days",
+        mvo,
+    )["facets"]["answerable_gate"]["data"]
+    assert ans_ok["answerable"] is True
+    assert ans_ok["verdict"] == "ANSWERABLE"
+    assert set(["failed_payment_count", "renewal_notice_days", "active_enterprise_account"]).issubset(ans_ok["matched_certified_terms"])
+
+    ans_bad = check_answerable("what is our return on ad spend", mvo)["facets"]["answerable_gate"]["data"]
+    assert ans_bad["answerable"] is False
+    assert ans_bad["verdict"] == "UNANSWERABLE_REFUSE"
+    assert "return on ad spend" in ans_bad["missing_terms"]
+
+    # CLI subprocess verification
+    cli = HARNESS_ROOT / ".agents" / "skills" / "ontology-spider" / "scripts" / "ont_cli.py"
+    p_audit = subprocess.run(
+        [sys.executable, str(cli), "audit-ontology", str(mvo_path)],
+        cwd=str(HARNESS_ROOT),
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert p_audit.returncode == 0, p_audit.stderr
+    assert json.loads(p_audit.stdout)["facets"]["certified_ontology"]["data"]["valid"] is True
+
+    p_refuse = subprocess.run(
+        [
+            sys.executable,
+            str(cli),
+            "check-answerable",
+            str(mvo_path),
+            "--question",
+            "what is our return on ad spend",
+            "--require-term",
+            "ad_spend",
+        ],
+        cwd=str(HARNESS_ROOT),
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert p_refuse.returncode == 0, p_refuse.stderr
+    gate_data = json.loads(p_refuse.stdout)["facets"]["answerable_gate"]["data"]
+    assert gate_data["verdict"] == "UNANSWERABLE_REFUSE"
+    assert "ad_spend" in gate_data["missing_terms"]
+
