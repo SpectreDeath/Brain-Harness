@@ -1,0 +1,23 @@
+[
+  {
+    "name": "analytics-postgres-ro",
+    "kind": "postgres",
+    "uri": "postgres://reader:super_secret_pw@db.internal:5432/analytics?token=tok123",
+    "read_only": true,
+    "policy_mode": "per_artifact",
+    "allowed_source_ids": ["tbl_events", "tbl_metrics"],
+    "requested_source_ids": ["tbl_events", "tbl_private"],
+    "cursor_source_ids": ["tbl_events"],
+    "correlation_id": "corr-pg-001"
+  },
+  {
+    "name": "lake-bronze-s3",
+    "kind": "s3",
+    "uri": "s3://corp-bronze-lake/events/?api_key=abc987",
+    "read_only": true,
+    "policy_mode": "homogeneous_source",
+    "allowed_source_ids": ["s3_events"],
+    "requested_source_ids": ["s3_events"],
+    "correlation_id": "corr-s3-002"
+  }
+]

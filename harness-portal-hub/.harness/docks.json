@@ -1,0 +1,13 @@
+{
+  "harness-portal-hub": {
+    "dock_name": "harness-portal-hub",
+    "repo_source": "D:\\GitHub\\harnesses\\harness-portal-hub",
+    "repo_path": "D:\\GitHub\\harnesses\\harness-portal-hub",
+    "transport": "local",
+    "declared": true,
+    "manifest_sha256": "c02fb09fbdfbda466b454dae7d76c6f494b8dbd4d36db6a73ee5dc47549ce364",
+    "approved": true,
+    "approved_sha256": "c02fb09fbdfbda466b454dae7d76c6f494b8dbd4d36db6a73ee5dc47549ce364",
+    "linked_at": "2026-12-11T15:42:57.147343+00:00"
+  }
+}

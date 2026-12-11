@@ -1,0 +1,12 @@
+{
+  "case_id": "PORTAL-DEMO-001",
+  "local_source": "sample_records.csv",
+  "sqlite_query": {
+    "database": "sample_inventory.db",
+    "sql": "SELECT source_id, kind, status FROM portals ORDER BY source_id"
+  },
+  "connectors": "connectors_sample.json",
+  "mcp_servers": "mcp_server_sample.json",
+  "acp_cards": "acp_card_sample.json",
+  "acp_handoffs": "acp_handoff_sample.json"
+}

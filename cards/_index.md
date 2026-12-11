@@ -21,6 +21,7 @@ Links: [Landscape Graph JSON](landscape_graph.json) | [Dialog Facts](landscape.d
 | [harness-ml-ops](harness-ml-ops.md) | `machine_learning` | `json/any` | `pipeline_report/1`, `envelope/1`, `bundle/2`, `kg_triples/1` | `harness-knowledge-graph`, `harness-ontology-spider` |
 | [harness-ontology-spider](harness-ontology-spider.md) | `ontology_reasoning` | `kg_triples/1`, `json/any` | `pipeline_report/1`, `envelope/1`, `bundle/2`, `kg_triples/1` | `harness-knowledge-graph` |
 | [harness-osint](harness-osint.md) | `open_source_intelligence` | `json/any` | `pipeline_report/1`, `bundle/2`, `kg_triples/1`, `geojson/1` | `harness-geospatial-gis`, `harness-knowledge-graph`, `harness-ontology-spider` |
+| [harness-portal-hub](harness-portal-hub.md) | `portal_and_connectors` | `json/any` | `pipeline_report/1`, `envelope/1`, `bundle/2`, `kg_triples/1` | `harness-knowledge-graph`, `harness-ontology-spider` |
 | [harness-repo-distiller](harness-repo-distiller.md) | `knowledge_distillation` | `json/any` | `pipeline_report/1`, `bundle/2`, `kg_triples/1` | `harness-knowledge-graph`, `harness-ontology-spider` |
 | [harness-repo-plugin-forge](harness-repo-plugin-forge.md) | `plugin_engineering` | `json/any` | `pipeline_report/1`, `bundle/2`, `kg_triples/1` | `harness-knowledge-graph`, `harness-ontology-spider` |
 | [harness-reverse-engineering](harness-reverse-engineering.md) | `reverse_engineering` | `json/any` | `envelope/1`, `bundle/2`, `kg_triples/1`, `sarif/2.1.0` | `harness-security-forensics`, `harness-knowledge-graph`, `harness-ontology-spider` |

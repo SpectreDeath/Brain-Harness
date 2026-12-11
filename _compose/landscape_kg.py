@@ -164,6 +164,12 @@ CAPABILITY_ONTOLOGY: dict[str, tuple[str, tuple[str, ...]]] = {
     "streaming_sse_cors_audit": ("interface_engineering", ("sse stream", "cors preflight", "vercel edge", "gemini streaming", "abort controller")),
     "hyperframes_timeline_compiler": ("interface_engineering", ("hyperframes", "gsap", "video timeline", "16:9 storyboard", "motion graphics")),
     "desktop_ax_tree_routing": ("interface_engineering", ("desktop accessibility", "ax tree", "qualified ref", "agent-desktop")),
+    "local_and_cloud_storage_portal": ("portal_connectors", ("local storage", "cloud storage", "s3", "gcs", "azure blob", "google drive", "sharepoint", "dropbox", "data silo")),
+    "sqlite_readonly_sql_portal": ("portal_connectors", ("sqlite", "readonly sql", "sql query", "database connector")),
+    "database_and_silo_connector_audit": ("portal_connectors", ("postgres", "mysql", "snowflake", "bigquery", "duckdb", "mongodb", "data source connector", "portal hub")),
+    "mcp_server_gateway_bridge": ("portal_connectors", ("mcp", "model context protocol", "json-rpc", "mcp server", "sidecar", "gateway dispatcher")),
+    "acp_a2a_agent_handoff": ("portal_connectors", ("acp", "a2a", "agent to agent", "agent card", "agent handoff", "agent communication protocol")),
+    "portal_registry_and_kg_projection": ("portal_connectors", ("portal registry", "portal-hub", "universal connector")),
 }
 
 PARENT_DOMAINS: dict[str, tuple[str, ...]] = {
@@ -193,6 +199,7 @@ PARENT_DOMAINS: dict[str, tuple[str, ...]] = {
     "electronics_engineering": ("engineering_simulation", ("electronics engineering", "circuit simulation", "pcb dfm", "hardware design")),
     "ml_engineering": ("machine_learning", ("machine learning", "neural calculus", "survival modeling", "model sizing")),
     "interface_engineering": ("ui_and_multimodal", ("ui primitives", "interactive interfaces", "streaming ui", "accessibility")),
+    "portal_connectors": ("integration_and_io", ("portal hub", "data connectors", "mcp", "acp", "a2a", "databases", "cloud storage", "data silos")),
 }
 
 

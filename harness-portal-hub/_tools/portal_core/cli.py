@@ -1,0 +1,111 @@
+"""Pure-stdlib CLI entrypoint for harness-portal-hub."""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+import sys
+
+_TOOLS_DIR = Path(__file__).resolve().parents[1]
+if str(_TOOLS_DIR) not in sys.path:
+    sys.path.insert(0, str(_TOOLS_DIR))
+
+from portal_core.acp_bridge import route_acp_handoff, validate_agent_card  # noqa: E402
+from portal_core.connectors import audit_connector_spec, fetch_local_source, query_sqlite_readonly  # noqa: E402
+from portal_core.io_guard import TargetFailure, bounded_read_json  # noqa: E402
+from portal_core.mcp_bridge import audit_mcp_server, build_mcp_jsonrpc_frame  # noqa: E402
+from portal_core.pipeline import export_kg_triples, run_pipeline, verify_bundle  # noqa: E402
+from portal_core.registry import load_registry, register_portal  # noqa: E402
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="harness-portal-hub",
+        description="Portal-Hub CLI: universal local/cloud storage, SQLite/DB connectors, MCP bridges & ACP/A2A handoffs.",
+    )
+    sub = parser.add_subparsers(dest="cmd", required=True)
+
+    p_run = sub.add_parser("run-pipeline")
+    p_run.add_argument("manifest")
+    p_run.add_argument("--detail", default="complete")
+
+    p_fetch = sub.add_parser("fetch-source")
+    p_fetch.add_argument("path")
+    p_fetch.add_argument("--max-rows", type=int, default=200)
+
+    p_sql = sub.add_parser("query-sqlite")
+    p_sql.add_argument("database")
+    p_sql.add_argument("--sql", required=True)
+    p_sql.add_argument("--max-rows", type=int, default=200)
+
+    p_conn = sub.add_parser("audit-connector")
+    p_conn.add_argument("spec")
+
+    p_mcp = sub.add_parser("audit-mcp")
+    p_mcp.add_argument("spec")
+
+    p_frame = sub.add_parser("mcp-frame")
+    p_frame.add_argument("method")
+    p_frame.add_argument("--params", default="{}")
+    p_frame.add_argument("--correlation-id", default="mcp-corr-001")
+
+    p_card = sub.add_parser("validate-agent-card")
+    p_card.add_argument("card")
+
+    p_acp = sub.add_parser("route-acp")
+    p_acp.add_argument("handoff")
+
+    p_reg = sub.add_parser("register-portal")
+    p_reg.add_argument("name")
+    p_reg.add_argument("--kind", required=True)
+    p_reg.add_argument("--uri", required=True)
+    p_reg.add_argument("--registry", default=None)
+
+    p_list = sub.add_parser("list-portals")
+    p_list.add_argument("--registry", default=None)
+
+    p_ins = sub.add_parser("inspect-bundle")
+    p_ins.add_argument("bundle")
+
+    p_kg = sub.add_parser("kg-export")
+    p_kg.add_argument("bundle")
+
+    args = parser.parse_args(argv)
+    try:
+        if args.cmd == "run-pipeline":
+            out = run_pipeline(args.manifest, detail=args.detail)
+        elif args.cmd == "fetch-source":
+            out = fetch_local_source(args.path, max_rows=args.max_rows)
+        elif args.cmd == "query-sqlite":
+            out = query_sqlite_readonly(args.database, args.sql, max_rows=args.max_rows)
+        elif args.cmd == "audit-connector":
+            out = audit_connector_spec(bounded_read_json(args.spec), target_path=str(args.spec))
+        elif args.cmd == "audit-mcp":
+            out = audit_mcp_server(bounded_read_json(args.spec), target_path=str(args.spec))
+        elif args.cmd == "mcp-frame":
+            out = build_mcp_jsonrpc_frame(args.method, json.loads(args.params), correlation_id=args.correlation_id)
+        elif args.cmd == "validate-agent-card":
+            out = validate_agent_card(bounded_read_json(args.card), target_path=str(args.card))
+        elif args.cmd == "route-acp":
+            out = route_acp_handoff(bounded_read_json(args.handoff), target_path=str(args.handoff))
+        elif args.cmd == "register-portal":
+            out = register_portal(args.name, args.kind, args.uri, registry_path=args.registry)
+        elif args.cmd == "list-portals":
+            out = load_registry(args.registry)
+        elif args.cmd == "inspect-bundle":
+            raw = bounded_read_json(args.bundle)
+            out = verify_bundle(raw.get("bundle", raw))
+        else:
+            raw = bounded_read_json(args.bundle)
+            out = export_kg_triples(raw.get("bundle", raw))
+    except (TargetFailure, FileNotFoundError, json.JSONDecodeError) as exc:
+        print(json.dumps({"error": str(exc), "failure_kind": getattr(exc, "failure_kind", "input")}, indent=2), file=sys.stderr)
+        return 2
+
+    print(json.dumps(out, indent=2, ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

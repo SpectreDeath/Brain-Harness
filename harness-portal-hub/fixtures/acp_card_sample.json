@@ -1,0 +1,12 @@
+[
+  {
+    "agent_id": "harness-knowledge-graph",
+    "protocol": "acp/1",
+    "endpoint": "https://127.0.0.1:8810/acp",
+    "auth_mode": "bearer_env",
+    "capabilities": ["triple_fusion", "temporal_kg", "schema_export"],
+    "input_ports": ["kg_triples/1", "json/any"],
+    "output_ports": ["envelope/1", "kg_triples/1"],
+    "trust_boundary": "sandboxed_local"
+  }
+]

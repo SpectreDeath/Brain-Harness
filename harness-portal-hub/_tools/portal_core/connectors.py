@@ -1,0 +1,286 @@
+"""Pure-stdlib Portal-Hub data connectors: local/synced storage, read-only SQLite, and external DB/silo audits."""
+
+from __future__ import annotations
+
+import csv
+import hashlib
+import importlib.util
+import json
+from pathlib import Path
+import re
+import sqlite3
+from typing import Any
+
+from .envelope import make_envelope
+from .io_guard import TargetFailure
+
+_SECRET_URI_RX = re.compile(r"([a-zA-Z0-9+.-]+://[^:/@\s]+:)([^@\s]+)(@)")
+_SECRET_QUERY_RX = re.compile(r"((?:api[_-]?key|token|secret|password|sig|sas)=)([^&\s]+)", re.IGNORECASE)
+_SECRET_TOKEN_RX = re.compile(r"(?:sk-[A-Za-z0-9_-]{12,}|ghp_[A-Za-z0-9]{16,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16})")
+_SAFE_CORR_RX = re.compile(r"^[A-Za-z0-9._:/-]{1,128}$")
+
+_MUTATING_SQL_RX = re.compile(
+    r"\b(INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|REPLACE|TRUNCATE|ATTACH|DETACH|VACUUM|REINDEX|BEGIN|COMMIT|ROLLBACK)\b",
+    re.IGNORECASE,
+)
+
+SUPPORTED_CONNECTOR_KINDS = frozenset({
+    "local_fs",
+    "sqlite",
+    "postgres",
+    "mysql",
+    "duckdb",
+    "bigquery",
+    "snowflake",
+    "mongodb",
+    "s3",
+    "gcs",
+    "azure_blob",
+    "gdrive",
+    "sharepoint",
+    "dropbox",
+    "http_api",
+    "graphql",
+    "kafka",
+    "redis",
+    "vector_db",
+})
+
+OPTIONAL_DRIVER_MODULES: dict[str, str | None] = {
+    "local_fs": None,
+    "sqlite": "sqlite3",
+    "postgres": "psycopg",
+    "mysql": "pymysql",
+    "duckdb": "duckdb",
+    "bigquery": "google.cloud.bigquery",
+    "snowflake": "snowflake.connector",
+    "mongodb": "pymongo",
+    "s3": "boto3",
+    "gcs": "google.cloud.storage",
+    "azure_blob": "azure.storage.blob",
+    "gdrive": "googleapiclient",
+    "sharepoint": "msal",
+    "dropbox": "dropbox",
+    "http_api": "urllib.request",
+    "graphql": "urllib.request",
+    "kafka": "confluent_kafka",
+    "redis": "redis",
+    "vector_db": "qdrant_client",
+}
+
+
+def scrub_uri_credentials(text: str) -> str:
+    """Redact credentials in DSNs, query strings, and inline bearer/API tokens."""
+    out = _SECRET_URI_RX.sub(r"\1[redacted]\3", text)
+    out = _SECRET_QUERY_RX.sub(r"\1[redacted]", out)
+    out = _SECRET_TOKEN_RX.sub("[redacted_token]", out)
+    return out
+
+
+def fetch_local_source(
+    source_path: str | Path,
+    *,
+    max_rows: int = 200,
+    max_bytes: int = 4 * 1024 * 1024,
+    glob_pattern: str = "*",
+) -> dict[str, Any]:
+    """Read-only bounded ingestion of local files, CSV/TSV/JSON/JSONL, or synced cloud-drive folders."""
+    p = Path(source_path).resolve()
+    if not p.exists():
+        raise TargetFailure("not_found", f"Local portal source does not exist: {p}", operation="fetch_local_source")
+
+    records: list[dict[str, Any]] = []
+    truncated = False
+    source_kind = "directory" if p.is_dir() else p.suffix.lower().lstrip(".") or "file"
+
+    if p.is_dir():
+        files = sorted(f for f in p.glob(glob_pattern) if f.is_file())
+        if len(files) > max_rows:
+            truncated = True
+            files = files[:max_rows]
+        for fp in files:
+            st = fp.stat()
+            digest = hashlib.sha256(fp.read_bytes()[:min(st.st_size, 1024 * 1024)]).hexdigest()
+            records.append({
+                "path": fp.relative_to(p).as_posix(),
+                "size_bytes": st.st_size,
+                "extension": fp.suffix.lower(),
+                "sha256_prefix": digest[:16],
+            })
+    else:
+        size = p.stat().st_size
+        if size > max_bytes:
+            raise TargetFailure("selection", f"Source file exceeds max_bytes ({size} > {max_bytes})", operation="fetch_local_source")
+        ext = p.suffix.lower()
+        raw_text = p.read_text(encoding="utf-8", errors="replace")
+        if ext in (".csv", ".tsv"):
+            delim = "\t" if ext == ".tsv" else ","
+            reader = csv.DictReader(raw_text.splitlines(), delimiter=delim)
+            for idx, row in enumerate(reader):
+                if idx >= max_rows:
+                    truncated = True
+                    break
+                records.append({str(k): scrub_uri_credentials(str(v)) for k, v in row.items()})
+        elif ext in (".jsonl", ".ndjson"):
+            for line in raw_text.splitlines():
+                s = line.strip()
+                if not s:
+                    continue
+                if len(records) >= max_rows:
+                    truncated = True
+                    break
+                obj = json.loads(s)
+                records.append(obj if isinstance(obj, dict) else {"value": obj})
+        elif ext == ".json":
+            obj = json.loads(raw_text)
+            if isinstance(obj, list):
+                if len(obj) > max_rows:
+                    truncated = True
+                    obj = obj[:max_rows]
+                records = [item if isinstance(item, dict) else {"value": item} for item in obj]
+            elif isinstance(obj, dict):
+                records = [obj]
+            else:
+                records = [{"value": obj}]
+        else:
+            lines = raw_text.splitlines()
+            if len(lines) > max_rows:
+                truncated = True
+                lines = lines[:max_rows]
+            records = [{"line": i + 1, "text": scrub_uri_credentials(line)} for i, line in enumerate(lines)]
+
+    columns = sorted({k for r in records if isinstance(r, dict) for k in r})
+    data = {
+        "source_path": p.name,
+        "source_kind": source_kind,
+        "record_count": len(records),
+        "truncated": truncated,
+        "columns": columns,
+        "records": records,
+    }
+    return make_envelope(
+        target_path=p.name,
+        detected_kind="portal_local_source",
+        facets={"local_source": {"state": "available", "data": data}},
+    )
+
+
+def query_sqlite_readonly(
+    db_path: str | Path,
+    sql: str,
+    *,
+    max_rows: int = 200,
+) -> dict[str, Any]:
+    """Execute a strictly read-only SQL query against a SQLite database via stdlib sqlite3."""
+    p = Path(db_path).resolve()
+    if not p.is_file():
+        raise TargetFailure("not_found", f"SQLite database not found: {p}", operation="query_sqlite_readonly")
+
+    cleaned = sql.strip().rstrip(";").strip()
+    if not cleaned:
+        raise TargetFailure("malformed", "SQL query must be non-empty", operation="query_sqlite_readonly")
+    if ";" in cleaned:
+        raise TargetFailure("policy", "Multi-statement SQL is refused in read-only portal mode", operation="query_sqlite_readonly")
+    if _MUTATING_SQL_RX.search(cleaned):
+        raise TargetFailure("policy", "Mutating SQL statement refused in read-only portal mode", operation="query_sqlite_readonly")
+    first_tok = cleaned.split(None, 1)[0].upper()
+    if first_tok not in ("SELECT", "WITH", "PRAGMA", "EXPLAIN"):
+        raise TargetFailure("policy", f"Unsupported read-only SQL verb: {first_tok!r}", operation="query_sqlite_readonly")
+    if first_tok == "PRAGMA" and "=" in cleaned:
+        raise TargetFailure("policy", "PRAGMA assignment refused in read-only portal mode", operation="query_sqlite_readonly")
+
+    uri = f"file:{p.as_posix()}?mode=ro"
+    conn = sqlite3.connect(uri, uri=True)
+    try:
+        conn.row_factory = sqlite3.Row
+        cur = conn.execute(cleaned)
+        rows = cur.fetchmany(max_rows + 1)
+        truncated = len(rows) > max_rows
+        rows = rows[:max_rows]
+        columns = [desc[0] for desc in (cur.description or ())]
+        records = [
+            {col: scrub_uri_credentials(row[col]) if isinstance(row[col], str) else row[col] for col in columns}
+            for row in rows
+        ]
+    except sqlite3.Error as exc:
+        raise TargetFailure("io", f"SQLite read-only query failed: {exc}", operation="query_sqlite_readonly") from exc
+    finally:
+        conn.close()
+
+    data = {
+        "database": p.name,
+        "sql": cleaned,
+        "columns": columns,
+        "record_count": len(records),
+        "truncated": truncated,
+        "records": records,
+    }
+    return make_envelope(
+        target_path=p.name,
+        detected_kind="portal_sqlite_query",
+        facets={"sqlite_query": {"state": "available", "data": data}},
+    )
+
+
+def audit_connector_spec(spec: dict[str, Any], *, target_path: str = "<connector>") -> dict[str, Any]:
+    """Audit DB/cloud-silo/API connector spec, scrub credentials, check driver, and enforce Agora policy bounds."""
+    if not isinstance(spec, dict):
+        raise TargetFailure("malformed", "Connector spec must be a JSON object", operation="audit_connector_spec")
+
+    name = str(spec.get("name") or "unnamed-portal")
+    kind = str(spec.get("kind") or "").lower()
+    raw_uri = str(spec.get("uri") or "")
+    sanitized_uri = scrub_uri_credentials(raw_uri)
+    read_only = bool(spec.get("read_only", True))
+    policy_mode = str(spec.get("policy_mode") or "per_artifact")
+    allowed_sources = set(spec.get("allowed_source_ids") or [])
+    requested_sources = set(spec.get("requested_source_ids") or [])
+    cursor_scope = set(spec.get("cursor_source_ids") or [])
+    payload_bytes = int(spec.get("payload_bytes", 0))
+    metadata_bytes = int(spec.get("metadata_bytes", 0))
+    correlation_id = str(spec.get("correlation_id") or "portal-corr-001")
+
+    violations: list[str] = []
+    if kind not in SUPPORTED_CONNECTOR_KINDS:
+        violations.append(f"Unsupported connector kind {kind!r}")
+    if not raw_uri:
+        violations.append("Connector URI/path is required")
+    if not read_only:
+        violations.append("Portal-Hub requires read_only=true by default unless explicitly approved")
+    if policy_mode not in ("per_artifact", "homogeneous_source"):
+        violations.append(f"Invalid policy_mode {policy_mode!r}")
+    if payload_bytes > 256 * 1024 * 1024:
+        violations.append(f"Payload size {payload_bytes} exceeds 256 MB streaming cap")
+    if metadata_bytes > 64 * 1024:
+        violations.append(f"Metadata envelope {metadata_bytes} exceeds 64 KB cap")
+    if not _SAFE_CORR_RX.match(correlation_id):
+        violations.append(f"Invalid correlation_id {correlation_id!r}")
+    if cursor_scope and allowed_sources and not cursor_scope.issubset(allowed_sources):
+        violations.append("Cursor scope exceeds allowed_source_ids; cursor must be invalidated")
+
+    permitted_intersection = sorted(requested_sources & allowed_sources) if allowed_sources else sorted(requested_sources)
+    denied_sources = sorted(requested_sources - allowed_sources) if allowed_sources else []
+
+    driver_mod = OPTIONAL_DRIVER_MODULES.get(kind)
+    driver_available = True if driver_mod is None else (importlib.util.find_spec(driver_mod.split(".")[0]) is not None)
+    credentials_redacted = sanitized_uri != raw_uri
+
+    data = {
+        "name": name,
+        "kind": kind,
+        "sanitized_uri": sanitized_uri,
+        "credentials_redacted": credentials_redacted,
+        "read_only": read_only,
+        "driver_module": driver_mod or "stdlib",
+        "driver_available": driver_available,
+        "policy_mode": policy_mode,
+        "permitted_sources": permitted_intersection,
+        "masked_not_found_count": len(denied_sources),
+        "valid": len(violations) == 0,
+        "violations": violations,
+    }
+    return make_envelope(
+        target_path=target_path,
+        detected_kind="portal_connector_audit",
+        facets={"connector_audit": {"state": "available", "data": data}},
+    )

@@ -1,0 +1,4 @@
+dataset_id,source_kind,owner,record_count
+ds-Telemetry,sqlite,platform-ops,1240
+ds-DriveCase,gdrive,osint-team,86
+ds-S3Bronze,s3,lakehouse,5400

@@ -1,0 +1,87 @@
+---
+schema: "harness_card/1"
+name: "harness-portal-hub"
+domain: "portal_and_connectors"
+icm_form: "system_map"
+version: "1.0.0"
+cli: ".agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py"
+capabilities: ["local_and_cloud_storage_portal", "sqlite_readonly_sql_portal", "database_and_silo_connector_audit", "mcp_server_gateway_bridge", "acp_a2a_agent_handoff", "portal_registry_and_kg_projection"]
+requires_ports: ["json/any"]
+provides_ports: ["pipeline_report/1", "envelope/1", "bundle/2", "kg_triples/1"]
+snap_targets: ["harness-knowledge-graph", "harness-ontology-spider"]
+delegates_to: ["harness-electronics-lab", "harness-reverse-engineering"]
+invariants: ["Pure-Stdlib Core Seam", "Cryptographic Provenance"]
+---
+
+```ascii
+┌───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│ SKILL: harness-portal-hub                                                                                                                                                                                                                                                                                                                 │
+│ Category: portal_and_connectors                                                                                                                                                                                                                                                                                                           │
+│ Version: 1.0.0                                                                                                                                                                                                                                                                                                                            │
+│ Invocation: python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py                                                                                                                                                                                                                                                     │
+│ Triggers: "portal", "connector", "database", "sqlite", "postgres", "cloud-storage", "s3", "gcs"                                                                                                                                                                                                                                           │
+│ Requires: "json/any"                                                                                                                                                                                                                                                                                                                      │
+│ Provides: "pipeline_report/1", "envelope/1", "bundle/2", "kg_triples/1"                                                                                                                                                                                                                                                                   │
+│ Target: Serve as the single universal connector hub for all spawned harnesses: read-only ingestion across local storage, synced cloud drives, SQLite and external database/cloud-silo connectors, MCP JSON-RPC 2.0 server/sidecar/gateway bridges, and ACP/A2A agent-to-agent task handoffs sealed into ev:<sha256> and portalb:<sha256>. │
+└───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+# Portal-Hub Universal Data, MCP & ACP/A2A Connector Harness (`harness-portal-hub`) — Landscape Card
+
+## Mission & Epistemic Stance
+
+- **Purpose:** Serve as the single universal connector hub for all spawned harnesses: read-only ingestion across local storage, synced cloud drives, SQLite and external database/cloud-silo connectors, MCP JSON-RPC 2.0 server/sidecar/gateway bridges, and ACP/A2A agent-to-agent task handoffs sealed into ev:<sha256> and portalb:<sha256>.
+- **Epistemic Stance:** Read-only, credential-redacted, and schema-sealed first: never leak DSN passwords, API keys, or allow mutating SQL; seal every fetched record, MCP bridge verdict, and ACP handoff into ev:<sha256> and portalb:<sha256>.
+- **ICM Form:** `system_map` | **Core Package:** `portal_core`
+
+### Use Cases
+
+- **Use Case 1:** Connect local files, synced cloud drives (Google Drive/OneDrive/Dropbox), SQLite databases, and external DB/S3/GCS/REST silos into normalized, credential-redacted JSON envelopes consumable by any spawned harness.
+- **Use Case 2:** Audit and route MCP JSON-RPC 2.0 servers/sidecars/gateways and ACP/A2A v1.0 agent-to-agent handoffs with hop-cycle guards, pre-pagination policy auth, and kg_triples/1 provenance.
+
+## Stage Progression Table
+
+| Stage | Core Responsibility | Primary Artifact | Completion Gate |
+|---|---|---|---|
+| **Stage 1: Intake & Validate** | Validate bounded JSON inputs against `harness-portal-hub` contract limits | `validated_manifest` | Inputs validated under strict byte and count budgets |
+| **Stage 2: Domain Analysis** | Execute pure-stdlib `portal_core` domain evaluators for `portal_and_connectors` | `domain_findings` | All analytical checks computed without ungrounded fabrication |
+| **Stage 3: Safety & Boundary Gate** | Enforce non-mutation, secret redaction, and domain scope boundaries | `sealed_envelopes` | Zero redaction leaks and every envelope sealed with ev:<sha256> |
+| **Stage 4: Bundle & KG Handoff** | Pack bundle/2 and emit typed kg_triples/1 for fleet composition | `kg_triples/1` | Bundle digest and typed output ports verified |
+
+## Agent CLI & Tool Surface
+
+Entrypoint: `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py`
+
+| Command | Default / Inputs | Behavior |
+|---|---|---|
+| *default* | `run-pipeline fixtures/default_manifest.json --detail complete` | Emits `pipeline_report/1` |
+| `run-pipeline` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py run-pipeline` | Execute end-to-end Portal-Hub pipeline and emit sealed portalb:<sha256> bundle and kg_triples/1. |
+| `fetch-source` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py fetch-source` | Read local files, CSV/JSON/JSONL tables, or mounted cloud drive folders safely. |
+| `query-sqlite` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py query-sqlite` | Execute read-only SELECT/WITH/PRAGMA query against a SQLite database. |
+| `audit-connector` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py audit-connector` | Audit DB/cloud-silo connector spec, redact DSN secrets, and check driver availability. |
+| `audit-mcp` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py audit-mcp` | Audit MCP server transport, loopback sidecar locks, Gateway cascades & worker routing. |
+| `mcp-frame` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py mcp-frame` | Construct and validate a bounded JSON-RPC 2.0 MCP envelope. |
+| `validate-agent-card` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py validate-agent-card` | Validate an ACP/A2A Agent Card for protocol conformance and typed port contracts. |
+| `route-acp` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py route-acp` | Validate and seal an ACP/A2A agent-to-agent task handoff against cycles and hop limits. |
+| `register-portal` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py register-portal` | Persist a credential-scrubbed connector, MCP, or ACP endpoint to the portal registry. |
+| `list-portals` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py list-portals` | List registered data sources, MCP bridges, and ACP/A2A agent peers. |
+| `inspect-bundle` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py inspect-bundle` | Verify portalb:<sha256> bundle integrity across sealed envelopes. |
+| `kg-export` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py kg-export` | Project verified Portal-Hub bundle into portal_core.kg_triples/1. |
+
+## Snap-Together Protocol
+
+| Edge & Port | Peer Harness | Condition & Handshake |
+|---|---|---|
+| `->FEEDS` (`kg_triples/1`) | `harness-knowledge-graph` | kg-export -> fuse: Fuse `harness-portal-hub` findings into cross-domain Knowledge Graph |
+| `->COMPLEMENTS` (`kg_triples/1`) | `harness-ontology-spider` | kg-export -> query-dialog: Audit `harness-portal-hub` provenance triples with formal ontology rules |
+
+## Anti-Patterns
+
+- **Do NOT use for `binary_disassembly`** — Native ELF/PE binary disassembly or YARA malware analysis (use harness-reverse-engineering) (Delegate to `harness-reverse-engineering`)
+- **Do NOT use for `electronics_mna_pcb`** — Electrical circuit MNA simulation or PCB DFM checks (use harness-electronics-lab) (Delegate to `harness-electronics-lab`)
+- **Do NOT use for `destructive_sql_or_credential_leak`** — Direct destructive SQL writes, unredacted credential export, or bypassing RBAC/auth policies (Hard Refusal)
+
+## Mandatory Invariants Checklist
+
+- [ ] **Pure-Stdlib Core Seam**: Keep _tools/portal_core purely Python stdlib with zero third-party or harness.* imports.
+- [ ] **Cryptographic Provenance**: Seal every analytical output into ev:<sha256> and bundle/2 digests before export.

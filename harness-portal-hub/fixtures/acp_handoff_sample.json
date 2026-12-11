@@ -1,0 +1,14 @@
+[
+  {
+    "protocol": "acp/1",
+    "sender_agent": "harness-portal-hub",
+    "recipient_agent": "harness-knowledge-graph",
+    "intent": "Fuse normalized portal dataset and MCP provenance triples into unified KG",
+    "state": "submitted",
+    "payload_port": "kg_triples/1",
+    "hop_count": 1,
+    "max_hops": 6,
+    "visited_agents": ["harness-portal-hub"],
+    "correlation_id": "acp-demo-001"
+  }
+]

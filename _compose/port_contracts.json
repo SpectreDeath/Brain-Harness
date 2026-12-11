@@ -135,6 +135,14 @@
     "produces": ["pipeline_report/1", "bundle/2", "kg_triples/1", "geojson/1"],
     "domain_tags": ["osint", "recon", "dns", "rdap", "exif", "ach", "isnad", "geojson", "investigation", "case-management", "cloud-storage", "gdrive", "dropbox", "s3", "virustotal", "threat-intel", "ioc"]
   },
+  "harness-portal-hub": {
+    "cli": ".agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py",
+    "core_package": "portal_core",
+    "default_manifest": "fixtures/default_manifest.json",
+    "consumes": ["json/any"],
+    "produces": ["pipeline_report/1", "envelope/1", "bundle/2", "kg_triples/1"],
+    "domain_tags": ["portal", "connector", "database", "sqlite", "postgres", "cloud-storage", "s3", "gcs", "gdrive", "silo", "mcp", "acp", "a2a", "gateway", "sidecar"]
+  },
   "harness-repo-distiller": {
     "cli": ".agents/skills/repo-triad-forge/scripts/distill_cli.py",
     "core_package": "distill_core",

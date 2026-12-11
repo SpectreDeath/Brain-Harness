@@ -1,0 +1,144 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = [
+#   "click>=8.1.0",
+# ]
+# ///
+"""Standalone Click CLI for harness-portal-hub delegating to pure-stdlib portal_core."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+import sys
+from typing import Any
+
+import click
+
+_TOOLS_DIR = Path(__file__).resolve().parents[4] / "_tools"
+if str(_TOOLS_DIR) not in sys.path:
+    sys.path.insert(0, str(_TOOLS_DIR))
+
+from portal_core.acp_bridge import route_acp_handoff, validate_agent_card  # noqa: E402
+from portal_core.connectors import audit_connector_spec, fetch_local_source, query_sqlite_readonly  # noqa: E402
+from portal_core.io_guard import TargetFailure, bounded_read_json  # noqa: E402
+from portal_core.mcp_bridge import audit_mcp_server, build_mcp_jsonrpc_frame  # noqa: E402
+from portal_core.pipeline import export_kg_triples, run_pipeline, verify_bundle  # noqa: E402
+from portal_core.registry import load_registry, register_portal  # noqa: E402
+
+
+def _emit(payload: dict[str, Any]) -> None:
+    click.echo(json.dumps(payload, indent=2, ensure_ascii=False))
+
+
+def _guarded_run(fn: Any, *args: Any, **kwargs: Any) -> None:
+    try:
+        _emit(fn(*args, **kwargs))
+    except (TargetFailure, FileNotFoundError, json.JSONDecodeError) as exc:
+        click.echo(
+            json.dumps({"error": str(exc), "failure_kind": getattr(exc, "failure_kind", "input")}, indent=2),
+            err=True,
+        )
+        raise SystemExit(2) from exc
+
+
+@click.group(help="Portal-Hub CLI: universal local/cloud storage, SQLite/DB connectors, MCP bridges & ACP/A2A handoffs.")
+def cli() -> None:
+    pass
+
+
+@cli.command("run-pipeline")
+@click.argument("manifest")
+@click.option("--detail", default="complete")
+def cmd_run_pipeline(manifest: str, detail: str) -> None:
+    """Execute end-to-end Portal-Hub pipeline and emit sealed portalb:<sha256> bundle and kg_triples/1."""
+    _guarded_run(run_pipeline, manifest, detail=detail)
+
+
+@cli.command("fetch-source")
+@click.argument("path")
+@click.option("--max-rows", type=int, default=200)
+def cmd_fetch_source(path: str, max_rows: int) -> None:
+    """Read local files, CSV/JSON/JSONL tables, or mounted cloud drive folders safely."""
+    _guarded_run(fetch_local_source, path, max_rows=max_rows)
+
+
+@cli.command("query-sqlite")
+@click.argument("database")
+@click.option("--sql", required=True)
+@click.option("--max-rows", type=int, default=200)
+def cmd_query_sqlite(database: str, sql: str, max_rows: int) -> None:
+    """Execute read-only SELECT/WITH/PRAGMA query against a SQLite database."""
+    _guarded_run(query_sqlite_readonly, database, sql, max_rows=max_rows)
+
+
+@cli.command("audit-connector")
+@click.argument("spec")
+def cmd_audit_connector(spec: str) -> None:
+    """Audit DB/cloud-silo connector spec, redact DSN secrets, and check driver availability."""
+    _guarded_run(lambda p: audit_connector_spec(bounded_read_json(p), target_path=p), spec)
+
+
+@cli.command("audit-mcp")
+@click.argument("spec")
+def cmd_audit_mcp(spec: str) -> None:
+    """Audit MCP server transport, loopback sidecar locks, Gateway cascades & worker routing."""
+    _guarded_run(lambda p: audit_mcp_server(bounded_read_json(p), target_path=p), spec)
+
+
+@cli.command("mcp-frame")
+@click.argument("method")
+@click.option("--params", default="{}")
+@click.option("--correlation-id", default="mcp-corr-001")
+def cmd_mcp_frame(method: str, params: str, correlation_id: str) -> None:
+    """Construct and validate a bounded JSON-RPC 2.0 MCP envelope."""
+    _guarded_run(lambda m, p, c: build_mcp_jsonrpc_frame(m, json.loads(p), correlation_id=c), method, params, correlation_id)
+
+
+@cli.command("validate-agent-card")
+@click.argument("card")
+def cmd_validate_agent_card(card: str) -> None:
+    """Validate an ACP/A2A Agent Card for protocol conformance and typed port contracts."""
+    _guarded_run(lambda p: validate_agent_card(bounded_read_json(p), target_path=p), card)
+
+
+@cli.command("route-acp")
+@click.argument("handoff")
+def cmd_route_acp(handoff: str) -> None:
+    """Validate and seal an ACP/A2A agent-to-agent task handoff against cycles and hop limits."""
+    _guarded_run(lambda p: route_acp_handoff(bounded_read_json(p), target_path=p), handoff)
+
+
+@cli.command("register-portal")
+@click.argument("name")
+@click.option("--kind", required=True)
+@click.option("--uri", required=True)
+@click.option("--registry", default=None)
+def cmd_register_portal(name: str, kind: str, uri: str, registry: str | None) -> None:
+    """Persist a credential-scrubbed connector, MCP, or ACP endpoint to the portal registry."""
+    _guarded_run(register_portal, name, kind, uri, registry_path=registry)
+
+
+@cli.command("list-portals")
+@click.option("--registry", default=None)
+def cmd_list_portals(registry: str | None) -> None:
+    """List registered data sources, MCP bridges, and ACP/A2A agent peers."""
+    _guarded_run(load_registry, registry)
+
+
+@cli.command("inspect-bundle")
+@click.argument("bundle")
+def cmd_inspect_bundle(bundle: str) -> None:
+    """Verify portalb:<sha256> bundle integrity across sealed envelopes."""
+    _guarded_run(lambda p: verify_bundle((lambda r: r.get("bundle", r))(bounded_read_json(p))), bundle)
+
+
+@cli.command("kg-export")
+@click.argument("bundle")
+def cmd_kg_export(bundle: str) -> None:
+    """Project verified Portal-Hub bundle into portal_core.kg_triples/1."""
+    _guarded_run(lambda p: export_kg_triples((lambda r: r.get("bundle", r))(bounded_read_json(p))), bundle)
+
+
+if __name__ == "__main__":
+    cli()

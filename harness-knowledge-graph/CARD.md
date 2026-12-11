@@ -86,6 +86,7 @@ Entrypoint: `python .agents/skills/knowledge-graph-pipeline/scripts/kg_cli.py`
 | `<-FEEDS` (`kg_triples/1`) | `harness-ml-ops` | Fuse `harness-ml-ops` findings into cross-domain Knowledge Graph |
 | `<-FEEDS` (`kg_triples/1`) | `harness-ontology-spider` | Persist reasoned/validated closure triples back to fused KG |
 | `<-FEEDS` (`kg_triples/1`) | `harness-osint` | Fuse OSINT entity pivots with cross-domain triples |
+| `<-FEEDS` (`kg_triples/1`) | `harness-portal-hub` | Fuse `harness-portal-hub` findings into cross-domain Knowledge Graph |
 | `<-FEEDS` (`kg_triples/1`) | `harness-repo-distiller` | Fuse harness-repo-distiller triples into cross-domain Knowledge Graph |
 | `<-FEEDS` (`kg_triples/1`) | `harness-repo-plugin-forge` | Fuse harness-repo-plugin-forge triples into cross-domain Knowledge Graph |
 | `<-FEEDS` (`kg_triples/1`) | `harness-reverse-engineering` | Fuse reconstructed binary call/string triples into KG |

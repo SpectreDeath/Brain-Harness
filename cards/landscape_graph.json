@@ -1,11 +1,11 @@
 {
   "schema": "compose_core.landscape_graph/1",
   "subject": "spawned-harnesses:landscape",
-  "harness_count": 25,
-  "capability_count": 174,
-  "snap_edge_count": 51,
-  "delegation_count": 51,
-  "triple_count": 657,
+  "harness_count": 26,
+  "capability_count": 182,
+  "snap_edge_count": 53,
+  "delegation_count": 53,
+  "triple_count": 685,
   "harnesses": {
     "harness-agent-reliability": {
       "harness": "harness-agent-reliability",
@@ -2087,6 +2087,135 @@
         }
       ]
     },
+    "harness-portal-hub": {
+      "harness": "harness-portal-hub",
+      "domain": "portal_and_connectors",
+      "icm_form": "system_map",
+      "purpose": "Serve as the single universal connector hub for all spawned harnesses: read-only ingestion across local storage, synced cloud drives, SQLite and external database/cloud-silo connectors, MCP JSON-RPC 2.0 server/sidecar/gateway bridges, and ACP/A2A agent-to-agent task handoffs sealed into ev:<sha256> and portalb:<sha256>.",
+      "epistemic_stance": "Read-only, credential-redacted, and schema-sealed first: never leak DSN passwords, API keys, or allow mutating SQL; seal every fetched record, MCP bridge verdict, and ACP handoff into ev:<sha256> and portalb:<sha256>.",
+      "capabilities": [
+        "local_and_cloud_storage_portal",
+        "sqlite_readonly_sql_portal",
+        "database_and_silo_connector_audit",
+        "mcp_server_gateway_bridge",
+        "acp_a2a_agent_handoff",
+        "portal_registry_and_kg_projection"
+      ],
+      "requires_ports": [
+        "json/any"
+      ],
+      "provides_ports": [
+        "pipeline_report/1",
+        "envelope/1",
+        "bundle/2",
+        "kg_triples/1"
+      ],
+      "default_entrypoint": {
+        "args": [
+          "run-pipeline",
+          "fixtures/default_manifest.json",
+          "--detail",
+          "complete"
+        ],
+        "stdout_port": "pipeline_report/1",
+        "extract": {
+          "bundle": {
+            "path": "bundle",
+            "port": "bundle/2"
+          },
+          "kg_triples": {
+            "path": "kg_triples",
+            "port": "kg_triples/1"
+          }
+        }
+      },
+      "cli": ".agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py",
+      "cli_commands": [
+        "run-pipeline",
+        "fetch-source",
+        "query-sqlite",
+        "audit-connector",
+        "audit-mcp",
+        "mcp-frame",
+        "validate-agent-card",
+        "route-acp",
+        "register-portal",
+        "list-portals",
+        "inspect-bundle",
+        "kg-export"
+      ],
+      "domain_tags": [
+        "portal",
+        "connector",
+        "database",
+        "sqlite",
+        "postgres",
+        "cloud-storage",
+        "s3",
+        "gcs",
+        "gdrive",
+        "silo",
+        "mcp",
+        "acp",
+        "a2a",
+        "gateway",
+        "sidecar"
+      ],
+      "invariants": [
+        {
+          "name": "Pure-Stdlib Core Seam",
+          "rule": "Keep _tools/portal_core purely Python stdlib with zero third-party or harness.* imports.",
+          "is_blocking": true
+        },
+        {
+          "name": "Cryptographic Provenance",
+          "rule": "Seal every analytical output into ev:<sha256> and bundle/2 digests before export.",
+          "is_blocking": true
+        }
+      ],
+      "stages": [
+        {
+          "stage_num": 1,
+          "name": "Intake & Validate",
+          "objective": "Validate bounded JSON inputs against `harness-portal-hub` contract limits",
+          "primary_artifact": "validated_manifest",
+          "consumes": [
+            "json/any"
+          ],
+          "completion_gate": "Inputs validated under strict byte and count budgets"
+        },
+        {
+          "stage_num": 2,
+          "name": "Domain Analysis",
+          "objective": "Execute pure-stdlib `portal_core` domain evaluators for `portal_and_connectors`",
+          "primary_artifact": "domain_findings",
+          "consumes": [
+            "validated_manifest"
+          ],
+          "completion_gate": "All analytical checks computed without ungrounded fabrication"
+        },
+        {
+          "stage_num": 3,
+          "name": "Safety & Boundary Gate",
+          "objective": "Enforce non-mutation, secret redaction, and domain scope boundaries",
+          "primary_artifact": "sealed_envelopes",
+          "consumes": [
+            "domain_findings"
+          ],
+          "completion_gate": "Zero redaction leaks and every envelope sealed with ev:<sha256>"
+        },
+        {
+          "stage_num": 4,
+          "name": "Bundle & KG Handoff",
+          "objective": "Pack bundle/2 and emit typed kg_triples/1 for fleet composition",
+          "primary_artifact": "kg_triples/1",
+          "consumes": [
+            "sealed_envelopes"
+          ],
+          "completion_gate": "Bundle digest and typed output ports verified"
+        }
+      ]
+    },
     "harness-repo-distiller": {
       "harness": "harness-repo-distiller",
       "domain": "knowledge_distillation",
@@ -3225,6 +3354,27 @@
         "repository bridging"
       ]
     },
+    "portal_connectors": {
+      "id": "portal_connectors",
+      "parent": "integration_and_io",
+      "aliases": [
+        "portal hub",
+        "data connectors",
+        "mcp",
+        "acp",
+        "a2a",
+        "databases",
+        "cloud storage",
+        "data silos"
+      ]
+    },
+    "integration_and_io": {
+      "id": "integration_and_io",
+      "parent": null,
+      "aliases": [
+        "integration and io"
+      ]
+    },
     "reverse_engineering": {
       "id": "reverse_engineering",
       "parent": "security_investigation",
@@ -3289,6 +3439,18 @@
       "aliases": [
         "ach",
         "competing hypotheses"
+      ]
+    },
+    "acp_a2a_agent_handoff": {
+      "id": "acp_a2a_agent_handoff",
+      "parent": "portal_connectors",
+      "aliases": [
+        "acp",
+        "a2a",
+        "agent to agent",
+        "agent card",
+        "agent handoff",
+        "agent communication protocol"
       ]
     },
     "agent_release_gates": {
@@ -3590,6 +3752,20 @@
         "diff-contracts",
         "contract types",
         "data typing"
+      ]
+    },
+    "database_and_silo_connector_audit": {
+      "id": "database_and_silo_connector_audit",
+      "parent": "portal_connectors",
+      "aliases": [
+        "postgres",
+        "mysql",
+        "snowflake",
+        "bigquery",
+        "duckdb",
+        "mongodb",
+        "data source connector",
+        "portal hub"
       ]
     },
     "dataclass_rule12_audit": {
@@ -3967,6 +4143,21 @@
         "cluster drift"
       ]
     },
+    "local_and_cloud_storage_portal": {
+      "id": "local_and_cloud_storage_portal",
+      "parent": "portal_connectors",
+      "aliases": [
+        "local storage",
+        "cloud storage",
+        "s3",
+        "gcs",
+        "azure blob",
+        "google drive",
+        "sharepoint",
+        "dropbox",
+        "data silo"
+      ]
+    },
     "logic_level_shifter_check": {
       "id": "logic_level_shifter_check",
       "parent": "electronics_engineering",
@@ -3977,6 +4168,18 @@
         "5v",
         "level shifter",
         "cmos margin"
+      ]
+    },
+    "mcp_server_gateway_bridge": {
+      "id": "mcp_server_gateway_bridge",
+      "parent": "portal_connectors",
+      "aliases": [
+        "mcp",
+        "model context protocol",
+        "json-rpc",
+        "mcp server",
+        "sidecar",
+        "gateway dispatcher"
       ]
     },
     "medallion_pipeline": {
@@ -4159,6 +4362,15 @@
         "plugin forge",
         "scaffold plugin",
         "manifest check"
+      ]
+    },
+    "portal_registry_and_kg_projection": {
+      "id": "portal_registry_and_kg_projection",
+      "parent": "portal_connectors",
+      "aliases": [
+        "portal registry",
+        "portal-hub",
+        "universal connector"
       ]
     },
     "prometheus_slo_check": {
@@ -4400,6 +4612,16 @@
         "garf",
         "sql dag",
         "lineage query"
+      ]
+    },
+    "sqlite_readonly_sql_portal": {
+      "id": "sqlite_readonly_sql_portal",
+      "parent": "portal_connectors",
+      "aliases": [
+        "sqlite",
+        "readonly sql",
+        "sql query",
+        "database connector"
       ]
     },
     "streaming_sse_cors_audit": {
@@ -4727,6 +4949,10 @@
       "parent": "software_engineering"
     },
     {
+      "child": "portal_connectors",
+      "parent": "integration_and_io"
+    },
+    {
       "child": "reverse_engineering",
       "parent": "security_investigation"
     },
@@ -4753,6 +4979,10 @@
     {
       "child": "ach_hypothesis_matrix",
       "parent": "epistemic_analysis"
+    },
+    {
+      "child": "acp_a2a_agent_handoff",
+      "parent": "portal_connectors"
     },
     {
       "child": "agent_release_gates",
@@ -4873,6 +5103,10 @@
     {
       "child": "data_contract_validation",
       "parent": "data_engineering"
+    },
+    {
+      "child": "database_and_silo_connector_audit",
+      "parent": "portal_connectors"
     },
     {
       "child": "dataclass_rule12_audit",
@@ -5031,8 +5265,16 @@
       "parent": "infrastructure_security"
     },
     {
+      "child": "local_and_cloud_storage_portal",
+      "parent": "portal_connectors"
+    },
+    {
       "child": "logic_level_shifter_check",
       "parent": "electronics_engineering"
+    },
+    {
+      "child": "mcp_server_gateway_bridge",
+      "parent": "portal_connectors"
     },
     {
       "child": "medallion_pipeline",
@@ -5109,6 +5351,10 @@
     {
       "child": "plugin_scaffolding_validation",
       "parent": "plugin_engineering"
+    },
+    {
+      "child": "portal_registry_and_kg_projection",
+      "parent": "portal_connectors"
     },
     {
       "child": "prometheus_slo_check",
@@ -5213,6 +5459,10 @@
     {
       "child": "sql_dag_verification",
       "parent": "data_engineering"
+    },
+    {
+      "child": "sqlite_readonly_sql_portal",
+      "parent": "portal_connectors"
     },
     {
       "child": "streaming_sse_cors_audit",
@@ -5617,6 +5867,24 @@
       "producer_cmd": "kg-export",
       "consumer_cmd": "query-dialog",
       "condition": "Audit Isnad lineage and SHACL rules over OSINT triples"
+    },
+    {
+      "from": "harness-portal-hub",
+      "to": "harness-knowledge-graph",
+      "port": "kg_triples/1",
+      "relation": "FEEDS",
+      "producer_cmd": "kg-export",
+      "consumer_cmd": "fuse",
+      "condition": "Fuse `harness-portal-hub` findings into cross-domain Knowledge Graph"
+    },
+    {
+      "from": "harness-portal-hub",
+      "to": "harness-ontology-spider",
+      "port": "kg_triples/1",
+      "relation": "COMPLEMENTS",
+      "producer_cmd": "kg-export",
+      "consumer_cmd": "query-dialog",
+      "condition": "Audit `harness-portal-hub` provenance triples with formal ontology rules"
     },
     {
       "from": "harness-repo-distiller",
@@ -6262,6 +6530,45 @@
       "reason": "Strictly refuse credential stuffing, private-account intrusion, CAPTCHA bypass, and active exploitation."
     },
     {
+      "harness": "harness-portal-hub",
+      "capability": "binary_disassembly",
+      "keywords": [
+        "binary",
+        "disassembly",
+        "elf",
+        "pe",
+        "yara",
+        "malware"
+      ],
+      "target_harness": "harness-reverse-engineering",
+      "reason": "Native ELF/PE binary disassembly or YARA malware analysis (use harness-reverse-engineering)"
+    },
+    {
+      "harness": "harness-portal-hub",
+      "capability": "electronics_mna_pcb",
+      "keywords": [
+        "electronics",
+        "circuit",
+        "mna",
+        "pcb",
+        "dfm"
+      ],
+      "target_harness": "harness-electronics-lab",
+      "reason": "Electrical circuit MNA simulation or PCB DFM checks (use harness-electronics-lab)"
+    },
+    {
+      "harness": "harness-portal-hub",
+      "capability": "destructive_sql_or_credential_leak",
+      "keywords": [
+        "drop table",
+        "delete from",
+        "export passwords",
+        "bypass rbac"
+      ],
+      "target_harness": null,
+      "reason": "Direct destructive SQL writes, unredacted credential export, or bypassing RBAC/auth policies"
+    },
+    {
       "harness": "harness-repo-distiller",
       "capability": "k8s_rbac_audit",
       "keywords": [
@@ -6685,6 +6992,18 @@
       "reason": "Planetary GIS engine routing, CRS math, and live telemetry belong to harness-geospatial-gis."
     },
     {
+      "from": "harness-portal-hub",
+      "to": "harness-reverse-engineering",
+      "for_capability": "binary_disassembly",
+      "reason": "Native ELF/PE binary disassembly or YARA malware analysis (use harness-reverse-engineering)"
+    },
+    {
+      "from": "harness-portal-hub",
+      "to": "harness-electronics-lab",
+      "for_capability": "electronics_mna_pcb",
+      "reason": "Electrical circuit MNA simulation or PCB DFM checks (use harness-electronics-lab)"
+    },
+    {
       "from": "harness-repo-distiller",
       "to": "harness-cloud-k8s",
       "for_capability": "k8s_rbac_audit",
@@ -6871,6 +7190,17 @@
       ]
     },
     {
+      "recipe_id": "portal_hub_data_kg_pipeline",
+      "path": "recipes/portal_hub_data_kg_pipeline.json",
+      "description": "Portal-Hub universal data/DB/MCP/ACP ingestion -> Knowledge Graph triple fusion -> Ontology Spider strict SHACL validation.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph",
+        "harness-ontology-spider"
+      ]
+    },
+    {
       "recipe_id": "re_security_kg_chain",
       "path": "recipes/re_security_kg_chain.json",
       "description": "Passively triage minimal ELF binary -> export SARIF 2.1.0 to security-forensics -> export & fuse KG triples in knowledge-graph.",
@@ -7025,6 +7355,13 @@
       "inferred": false
     },
     {
+      "subject": "cap:portal_connectors",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:integration_and_io",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
       "subject": "cap:reverse_engineering",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:security_investigation",
@@ -7070,6 +7407,13 @@
       "subject": "cap:ach_hypothesis_matrix",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:epistemic_analysis",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
+      "subject": "cap:acp_a2a_agent_handoff",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:portal_connectors",
       "provenance": "comp:capability_ontology",
       "inferred": false
     },
@@ -7280,6 +7624,13 @@
       "subject": "cap:data_contract_validation",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:data_engineering",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
+      "subject": "cap:database_and_silo_connector_audit",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:portal_connectors",
       "provenance": "comp:capability_ontology",
       "inferred": false
     },
@@ -7557,9 +7908,23 @@
       "inferred": false
     },
     {
+      "subject": "cap:local_and_cloud_storage_portal",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:portal_connectors",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
       "subject": "cap:logic_level_shifter_check",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:electronics_engineering",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
+      "subject": "cap:mcp_server_gateway_bridge",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:portal_connectors",
       "provenance": "comp:capability_ontology",
       "inferred": false
     },
@@ -7693,6 +8058,13 @@
       "subject": "cap:plugin_scaffolding_validation",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:plugin_engineering",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
+      "subject": "cap:portal_registry_and_kg_projection",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:portal_connectors",
       "provenance": "comp:capability_ontology",
       "inferred": false
     },
@@ -7875,6 +8247,13 @@
       "subject": "cap:sql_dag_verification",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:data_engineering",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
+      "subject": "cap:sqlite_readonly_sql_portal",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:portal_connectors",
       "provenance": "comp:capability_ontology",
       "inferred": false
     },
@@ -10675,6 +11054,165 @@
       "inferred": false
     },
     {
+      "subject": "harness-portal-hub",
+      "predicate": "BELONGS_TO",
+      "object": "domain:portal_and_connectors",
+      "provenance": "comp:microkernel:harness-portal-hub",
+      "inferred": false
+    },
+    {
+      "subject": "harness-portal-hub",
+      "predicate": "ACTIVATES",
+      "object": "cap:local_and_cloud_storage_portal",
+      "provenance": "comp:microkernel:harness-portal-hub",
+      "inferred": false
+    },
+    {
+      "subject": "harness-portal-hub",
+      "predicate": "ACTIVATES",
+      "object": "cap:sqlite_readonly_sql_portal",
+      "provenance": "comp:microkernel:harness-portal-hub",
+      "inferred": false
+    },
+    {
+      "subject": "harness-portal-hub",
+      "predicate": "ACTIVATES",
+      "object": "cap:database_and_silo_connector_audit",
+      "provenance": "comp:microkernel:harness-portal-hub",
+      "inferred": false
+    },
+    {
+      "subject": "harness-portal-hub",
+      "predicate": "ACTIVATES",
+      "object": "cap:mcp_server_gateway_bridge",
+      "provenance": "comp:microkernel:harness-portal-hub",
+      "inferred": false
+    },
+    {
+      "subject": "harness-portal-hub",
+      "predicate": "ACTIVATES",
+      "object": "cap:acp_a2a_agent_handoff",
+      "provenance": "comp:microkernel:harness-portal-hub",
+      "inferred": false
+    },
+    {
+      "subject": "harness-portal-hub",
+      "predicate": "ACTIVATES",
+      "object": "cap:portal_registry_and_kg_projection",
+      "provenance": "comp:microkernel:harness-portal-hub",
+      "inferred": false
+    },
+    {
+      "subject": "harness-portal-hub",
+      "predicate": "REQUIRES",
+      "object": "port:json/any",
+      "provenance": "comp:microkernel:harness-portal-hub",
+      "inferred": false
+    },
+    {
+      "subject": "harness-portal-hub",
+      "predicate": "COMPLEMENTS",
+      "object": "port:pipeline_report/1",
+      "provenance": "comp:microkernel:harness-portal-hub",
+      "inferred": false
+    },
+    {
+      "subject": "harness-portal-hub",
+      "predicate": "COMPLEMENTS",
+      "object": "port:envelope/1",
+      "provenance": "comp:microkernel:harness-portal-hub",
+      "inferred": false
+    },
+    {
+      "subject": "harness-portal-hub",
+      "predicate": "COMPLEMENTS",
+      "object": "port:bundle/2",
+      "provenance": "comp:microkernel:harness-portal-hub",
+      "inferred": false
+    },
+    {
+      "subject": "harness-portal-hub",
+      "predicate": "COMPLEMENTS",
+      "object": "port:kg_triples/1",
+      "provenance": "comp:microkernel:harness-portal-hub",
+      "inferred": false
+    },
+    {
+      "subject": "harness-portal-hub",
+      "predicate": "MANDATES",
+      "object": "inv:Pure-Stdlib Core Seam",
+      "provenance": "comp:microkernel:harness-portal-hub",
+      "inferred": false
+    },
+    {
+      "subject": "harness-portal-hub",
+      "predicate": "MANDATES",
+      "object": "inv:Cryptographic Provenance",
+      "provenance": "comp:microkernel:harness-portal-hub",
+      "inferred": false
+    },
+    {
+      "subject": "harness-portal-hub",
+      "predicate": "FEEDS",
+      "object": "harness-knowledge-graph",
+      "provenance": "comp:microkernel:harness-portal-hub",
+      "inferred": false,
+      "metadata": {
+        "port": "kg_triples/1"
+      }
+    },
+    {
+      "subject": "harness-portal-hub",
+      "predicate": "COMPLEMENTS",
+      "object": "harness-ontology-spider",
+      "provenance": "comp:microkernel:harness-portal-hub",
+      "inferred": false,
+      "metadata": {
+        "port": "kg_triples/1"
+      }
+    },
+    {
+      "subject": "cap:binary_disassembly",
+      "predicate": "OUT_OF_SCOPE_FOR",
+      "object": "harness-portal-hub",
+      "provenance": "comp:microkernel:harness-portal-hub",
+      "inferred": false
+    },
+    {
+      "subject": "harness-portal-hub",
+      "predicate": "DELEGATES_TO",
+      "object": "harness-reverse-engineering",
+      "provenance": "comp:microkernel:harness-portal-hub",
+      "inferred": false,
+      "metadata": {
+        "capability": "binary_disassembly"
+      }
+    },
+    {
+      "subject": "cap:electronics_mna_pcb",
+      "predicate": "OUT_OF_SCOPE_FOR",
+      "object": "harness-portal-hub",
+      "provenance": "comp:microkernel:harness-portal-hub",
+      "inferred": false
+    },
+    {
+      "subject": "harness-portal-hub",
+      "predicate": "DELEGATES_TO",
+      "object": "harness-electronics-lab",
+      "provenance": "comp:microkernel:harness-portal-hub",
+      "inferred": false,
+      "metadata": {
+        "capability": "electronics_mna_pcb"
+      }
+    },
+    {
+      "subject": "cap:destructive_sql_or_credential_leak",
+      "predicate": "OUT_OF_SCOPE_FOR",
+      "object": "harness-portal-hub",
+      "provenance": "comp:microkernel:harness-portal-hub",
+      "inferred": false
+    },
+    {
       "subject": "harness-repo-distiller",
       "predicate": "BELONGS_TO",
       "object": "domain:knowledge_distillation",
@@ -11790,5 +12328,5 @@
       }
     }
   ],
-  "landscape_sha256": "863a52429f307d58b06d9ed2515c2b34e86282de11466d8a91b665e5c4fdf3f6"
+  "landscape_sha256": "c1178e5bd6950466c812a11e54b2408606c18238a9e307d3b04a296f825c15b8"
 }

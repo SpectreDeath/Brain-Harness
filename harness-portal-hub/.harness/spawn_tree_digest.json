@@ -1,0 +1,24 @@
+{
+  "name": "harness-portal-hub",
+  "tree_sha256": "efe9f1d374aa5eb071a6d6d81e119e5b3861ec709782157ff274b7be928b0f9a",
+  "docs_sha256": "cf6725e4b1e0bcb888b55be0b063182cb615f8137c972e5525fdeab9d430c8e8",
+  "tracked_docs": [
+    "README.md",
+    "CONTEXT.md",
+    "CARD.md",
+    "microkernel.json",
+    "docs/USE_CASES.md",
+    "docs/PROVENANCE.md",
+    "docs/RUNBOOK.md"
+  ],
+  "icm_form": "system_map",
+  "skill_digests": {
+    "agentwikis-router": "dc53341ef08085f582a6d6c50994ef760a07c55115167a008b35cc9870c7d031",
+    "agora-mcp-workbench-architect": "da1dc62780d6fae1346768736f2f3e67c002ba4af5cb6090f03f783e0e96a378",
+    "ai-file-analysis-agent": "dcd4f48abfbb71b338437ab56c8ea74f3646fe029e8c29596aaa6b0612801bea",
+    "dynamic-model-router": "0cd5efdd5e288fd3ed39ca89654b097bde4f095143e1db75e1d658a6815ed5e6",
+    "icm-workspace-architect": "5ba38dae8b8631339501addb5a00c0d46ea6ad4124e509e69c15cfa576558130",
+    "structured-data-scout": "62cd481bfc9d9fc8416f5e5dbe127ac86a229916738bfdda1614d46e196b0bbc"
+  },
+  "surface": "brain"
+}

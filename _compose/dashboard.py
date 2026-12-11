@@ -40,6 +40,7 @@ _TEST_TARGETS: dict[str, tuple[str, list[str], str]] = {
     "osint_core": ("OSINT Core, Case & VirusTotal Suite", ["harness-osint/tests/test_osint_core.py"], "AST purity, RDAP/DNS/EXIF/PDF, case custody, cloud & VirusTotal ingestion"),
     "mlops_core": ("ML Ops Core Suite", ["harness-ml-ops/tests/test_mlops_core.py"], "MLP backprop grad checks, DeepSelect TopK, survival KM, dataset & VRAM sizing"),
     "iface_core": ("Interface Studio Core Suite", ["harness-interface-studio/tests/test_iface_core.py"], "UI primitives, WebMCP guard, Gradio DAG, SSE/CORS, HyperFrames & desktop AX"),
+    "portal_core": ("Portal-Hub Connector Core Suite", ["harness-portal-hub/tests/test_portal_core.py"], "Local/cloud storage, read-only SQLite/DB connectors, MCP bridges & ACP/A2A handoffs"),
     "all_landscape": ("All Root Landscape Suites", ["tests/test_compose.py", "tests/test_landscape_microkernel.py", "tests/benchmark_landscape_decision.py"], "Full composition + microkernel + benchmark suite"),
 }
 

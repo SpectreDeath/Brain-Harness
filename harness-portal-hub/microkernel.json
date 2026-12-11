@@ -1,0 +1,163 @@
+{
+  "schema": "harness_microkernel/1",
+  "harness": "harness-portal-hub",
+  "version": "1.0.0",
+  "cli": ".agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py",
+  "core_package": "portal_core",
+  "charter": {
+    "domain": "portal_and_connectors",
+    "icm_form": "system_map",
+    "purpose": "Serve as the single universal connector hub for all spawned harnesses: read-only ingestion across local storage, synced cloud drives, SQLite and external database/cloud-silo connectors, MCP JSON-RPC 2.0 server/sidecar/gateway bridges, and ACP/A2A agent-to-agent task handoffs sealed into ev:<sha256> and portalb:<sha256>.",
+    "epistemic_stance": "Read-only, credential-redacted, and schema-sealed first: never leak DSN passwords, API keys, or allow mutating SQL; seal every fetched record, MCP bridge verdict, and ACP handoff into ev:<sha256> and portalb:<sha256>."
+  },
+  "capabilities": [
+    "local_and_cloud_storage_portal",
+    "sqlite_readonly_sql_portal",
+    "database_and_silo_connector_audit",
+    "mcp_server_gateway_bridge",
+    "acp_a2a_agent_handoff",
+    "portal_registry_and_kg_projection"
+  ],
+  "task_loop": {
+    "stages": [
+      {
+        "stage_num": 1,
+        "name": "Intake & Validate",
+        "objective": "Validate bounded JSON inputs against `harness-portal-hub` contract limits",
+        "primary_artifact": "validated_manifest",
+        "consumes": [
+          "json/any"
+        ],
+        "completion_gate": "Inputs validated under strict byte and count budgets"
+      },
+      {
+        "stage_num": 2,
+        "name": "Domain Analysis",
+        "objective": "Execute pure-stdlib `portal_core` domain evaluators for `portal_and_connectors`",
+        "primary_artifact": "domain_findings",
+        "consumes": [
+          "validated_manifest"
+        ],
+        "completion_gate": "All analytical checks computed without ungrounded fabrication"
+      },
+      {
+        "stage_num": 3,
+        "name": "Safety & Boundary Gate",
+        "objective": "Enforce non-mutation, secret redaction, and domain scope boundaries",
+        "primary_artifact": "sealed_envelopes",
+        "consumes": [
+          "domain_findings"
+        ],
+        "completion_gate": "Zero redaction leaks and every envelope sealed with ev:<sha256>"
+      },
+      {
+        "stage_num": 4,
+        "name": "Bundle & KG Handoff",
+        "objective": "Pack bundle/2 and emit typed kg_triples/1 for fleet composition",
+        "primary_artifact": "kg_triples/1",
+        "consumes": [
+          "sealed_envelopes"
+        ],
+        "completion_gate": "Bundle digest and typed output ports verified"
+      }
+    ]
+  },
+  "snap_protocol": {
+    "requires": [
+      "json/any"
+    ],
+    "provides": [
+      "pipeline_report/1",
+      "envelope/1",
+      "bundle/2",
+      "kg_triples/1"
+    ],
+    "default_entrypoint": {
+      "args": [
+        "run-pipeline",
+        "fixtures/default_manifest.json",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "bundle": {
+          "path": "bundle",
+          "port": "bundle/2"
+        },
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    "snap_rules": [
+      {
+        "target_harness": "harness-knowledge-graph",
+        "port": "kg_triples/1",
+        "relation": "FEEDS",
+        "condition": "Fuse `harness-portal-hub` findings into cross-domain Knowledge Graph",
+        "producer_cmd": "kg-export",
+        "consumer_cmd": "fuse"
+      },
+      {
+        "target_harness": "harness-ontology-spider",
+        "port": "kg_triples/1",
+        "relation": "COMPLEMENTS",
+        "condition": "Audit `harness-portal-hub` provenance triples with formal ontology rules",
+        "producer_cmd": "kg-export",
+        "consumer_cmd": "query-dialog"
+      }
+    ]
+  },
+  "refuse_and_delegate": [
+    {
+      "capability": "binary_disassembly",
+      "keywords": [
+        "binary",
+        "disassembly",
+        "elf",
+        "pe",
+        "yara",
+        "malware"
+      ],
+      "target_harness": "harness-reverse-engineering",
+      "reason": "Native ELF/PE binary disassembly or YARA malware analysis (use harness-reverse-engineering)"
+    },
+    {
+      "capability": "electronics_mna_pcb",
+      "keywords": [
+        "electronics",
+        "circuit",
+        "mna",
+        "pcb",
+        "dfm"
+      ],
+      "target_harness": "harness-electronics-lab",
+      "reason": "Electrical circuit MNA simulation or PCB DFM checks (use harness-electronics-lab)"
+    },
+    {
+      "capability": "destructive_sql_or_credential_leak",
+      "keywords": [
+        "drop table",
+        "delete from",
+        "export passwords",
+        "bypass rbac"
+      ],
+      "target_harness": null,
+      "reason": "Direct destructive SQL writes, unredacted credential export, or bypassing RBAC/auth policies"
+    }
+  ],
+  "invariants": [
+    {
+      "name": "Pure-Stdlib Core Seam",
+      "rule": "Keep _tools/portal_core purely Python stdlib with zero third-party or harness.* imports.",
+      "is_blocking": true
+    },
+    {
+      "name": "Cryptographic Provenance",
+      "rule": "Seal every analytical output into ev:<sha256> and bundle/2 digests before export.",
+      "is_blocking": true
+    }
+  ]
+}

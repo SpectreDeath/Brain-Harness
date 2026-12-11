@@ -255,6 +255,22 @@
       "expected_harnesses": ["harness-interface-studio"],
       "require_recipe": true,
       "top_k": 2
+    },
+    {
+      "id": "portal_01_db_cloud_silo",
+      "category": "executable_wiring",
+      "query": "connect read-only sqlite, postgres database, s3 bucket, and gdrive cloud storage via portal hub connector",
+      "expected_harnesses": ["harness-portal-hub"],
+      "require_recipe": true,
+      "top_k": 2
+    },
+    {
+      "id": "portal_02_mcp_acp_bridge",
+      "category": "executable_wiring",
+      "query": "audit mcp server sidecar gateway and route acp a2a agent to agent handoff",
+      "expected_harnesses": ["harness-portal-hub"],
+      "require_recipe": true,
+      "top_k": 2
     }
   ]
 }

@@ -59,15 +59,15 @@ def test_run_recipe_archives_step_meta_and_stderr(tmp_path: Path) -> None:
 def test_shared_icm_scripts_have_zero_drift() -> None:
     for script_name in ("icm_index.py", "icm_links.py", "icm_quotes.py", "icm_viz.py"):
         paths = sorted(REPO_ROOT.glob(f"harness-*/.agents/skills/*/scripts/{script_name}"))
-        assert len(paths) == 24, f"Expected 24 copies of {script_name}, got {len(paths)}"
+        assert len(paths) == 25, f"Expected 25 copies of {script_name}, got {len(paths)}"
         digests = {hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}
         assert len(digests) == 1, f"{script_name} drifted across harnesses: {len(digests)} distinct hashes"
 
 
-def test_all_25_harnesses_covered_by_executable_recipes(tmp_path: Path) -> None:
+def test_all_26_harnesses_covered_by_executable_recipes(tmp_path: Path) -> None:
     runner = CliRunner()
     recipe_files = sorted((REPO_ROOT / "recipes").glob("*.json"))
-    assert len(recipe_files) >= 9
+    assert len(recipe_files) >= 10
 
     all_harnesses = {p.name for p in REPO_ROOT.iterdir() if p.is_dir() and p.name.startswith("harness-")}
     covered: set[str] = set()
@@ -90,6 +90,7 @@ def test_all_25_harnesses_covered_by_executable_recipes(tmp_path: Path) -> None:
             "agent_governance_eval_loop.json",
             "electronics_hardware_ont_chain.json",
             "ml_interface_kg_audit.json",
+            "portal_hub_data_kg_pipeline.json",
         ),
         start=1,
     ):

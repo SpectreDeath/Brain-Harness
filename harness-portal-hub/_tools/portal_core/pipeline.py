@@ -1,0 +1,138 @@
+"""Pure-stdlib Portal-Hub pipeline emitting pipeline_report/1, bundle/2 & kg_triples/1."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+from .acp_bridge import route_acp_handoff, validate_agent_card
+from .connectors import audit_connector_spec, fetch_local_source, query_sqlite_readonly
+from .io_guard import TargetFailure, bounded_read_json, canonical_json, sha256_hex, utc_now_iso
+from .mcp_bridge import audit_mcp_server
+
+
+def verify_bundle(payload: dict[str, Any]) -> dict[str, Any]:
+    expected = "portalb:" + sha256_hex(
+        canonical_json({"harness": payload.get("harness"), "envelopes": payload.get("envelopes", [])})
+    )
+    bid = payload.get("bundle_id", "")
+    if bid != expected:
+        raise TargetFailure("integrity", f"Bundle checksum mismatch: {bid} != {expected}", operation="inspect_bundle")
+    return {"valid": True, "bundle_id": bid, "envelope_count": len(payload.get("envelopes") or [])}
+
+
+def export_kg_triples(bundle: dict[str, Any]) -> dict[str, Any]:
+    hname = str(bundle.get("harness") or "harness-portal-hub")
+    bid = str(bundle.get("bundle_id") or "")
+    triples: list[dict[str, Any]] = [
+        {"subject": hname, "predicate": "emits_bundle", "object": bid, "provenance": bid, "inferred": False},
+        {"subject": hname, "predicate": "domain", "object": "portal_and_connectors", "provenance": bid, "inferred": False},
+    ]
+    for env in bundle.get("envelopes") or []:
+        ev = str(env.get("evidence_id") or "")
+        kind = str(env.get("artifact", {}).get("detected_kind") or "")
+        triples.append({"subject": bid, "predicate": "contains_evidence", "object": ev, "provenance": ev, "inferred": False})
+        triples.append({"subject": ev, "predicate": "has_detected_kind", "object": kind, "provenance": ev, "inferred": False})
+        facets = env.get("facets") or {}
+        if "local_source" in facets:
+            d = facets["local_source"]["data"]
+            triples.append({"subject": f"source:{d['source_path']}", "predicate": "record_count", "object": str(d["record_count"]), "provenance": ev, "inferred": False})
+        if "sqlite_query" in facets:
+            d = facets["sqlite_query"]["data"]
+            triples.append({"subject": f"db:{d['database']}", "predicate": "query_record_count", "object": str(d["record_count"]), "provenance": ev, "inferred": False})
+        if "connector_audit" in facets:
+            d = facets["connector_audit"]["data"]
+            triples.append({"subject": f"portal:{d['name']}", "predicate": "connector_kind", "object": d["kind"], "provenance": ev, "inferred": False})
+            triples.append({"subject": f"portal:{d['name']}", "predicate": "credentials_redacted", "object": str(d["credentials_redacted"]), "provenance": ev, "inferred": False})
+        if "mcp_audit" in facets:
+            d = facets["mcp_audit"]["data"]
+            triples.append({"subject": f"mcp:{d['server_name']}", "predicate": "mcp_transport", "object": d["transport"], "provenance": ev, "inferred": False})
+            for tool in d.get("exposed_tools") or []:
+                triples.append({"subject": f"mcp:{d['server_name']}", "predicate": "exposes_tool", "object": tool, "provenance": ev, "inferred": False})
+        if "acp_agent_card" in facets:
+            d = facets["acp_agent_card"]["data"]
+            triples.append({"subject": f"agent:{d['agent_id']}", "predicate": "speaks_protocol", "object": d["protocol"], "provenance": ev, "inferred": False})
+        if "acp_handoff" in facets:
+            d = facets["acp_handoff"]["data"]
+            triples.append({"subject": f"agent:{d['sender_agent']}", "predicate": "handoffs_to", "object": f"agent:{d['recipient_agent']}", "provenance": ev, "inferred": False})
+            triples.append({"subject": d["task_id"], "predicate": "uses_port", "object": d["payload_port"], "provenance": ev, "inferred": False})
+    return {"schema": "portal_core.kg_triples/1", "harness": hname, "triples": triples, "triple_count": len(triples)}
+
+
+def _load_list_or_obj(val: Any, base: Path) -> list[dict[str, Any]]:
+    raw = bounded_read_json(base / val) if isinstance(val, str) else val
+    if isinstance(raw, list):
+        return [x for x in raw if isinstance(x, dict)]
+    if isinstance(raw, dict):
+        return [raw]
+    raise TargetFailure("malformed", "Manifest list section must be a JSON object or array", operation="run_pipeline")
+
+
+def run_pipeline(manifest_path: str | Path, *, detail: str = "complete") -> dict[str, Any]:
+    mpath = Path(manifest_path).resolve()
+    manifest = bounded_read_json(mpath)
+    if not isinstance(manifest, dict):
+        raise TargetFailure("malformed", "Portal-Hub manifest must be a JSON object", operation="run_pipeline")
+    base = mpath.parent
+    case_id = str(manifest.get("case_id") or "PORTAL-DEMO-001")
+
+    envelopes: list[dict[str, Any]] = []
+    normalized_records: list[dict[str, Any]] = []
+
+    if manifest.get("local_source"):
+        env = fetch_local_source(base / str(manifest["local_source"]), max_rows=int(manifest.get("max_rows", 200)))
+        envelopes.append(env)
+        normalized_records.extend(env["facets"]["local_source"]["data"]["records"])
+
+    if manifest.get("sqlite_query"):
+        sq = manifest["sqlite_query"]
+        if not isinstance(sq, dict) or not sq.get("database") or not sq.get("sql"):
+            raise TargetFailure("malformed", "sqlite_query requires 'database' and 'sql'", operation="run_pipeline")
+        env = query_sqlite_readonly(base / str(sq["database"]), str(sq["sql"]), max_rows=int(manifest.get("max_rows", 200)))
+        envelopes.append(env)
+        normalized_records.extend(env["facets"]["sqlite_query"]["data"]["records"])
+
+    if manifest.get("connectors"):
+        for idx, spec in enumerate(_load_list_or_obj(manifest["connectors"], base)):
+            envelopes.append(audit_connector_spec(spec, target_path=f"connector[{idx}]"))
+
+    if manifest.get("mcp_servers"):
+        for idx, spec in enumerate(_load_list_or_obj(manifest["mcp_servers"], base)):
+            envelopes.append(audit_mcp_server(spec, target_path=f"mcp[{idx}]"))
+
+    if manifest.get("acp_cards"):
+        for idx, card in enumerate(_load_list_or_obj(manifest["acp_cards"], base)):
+            envelopes.append(validate_agent_card(card, target_path=f"acp_card[{idx}]"))
+
+    if manifest.get("acp_handoffs"):
+        for idx, hf in enumerate(_load_list_or_obj(manifest["acp_handoffs"], base)):
+            envelopes.append(route_acp_handoff(hf, target_path=f"acp_handoff[{idx}]"))
+
+    if not envelopes:
+        envelopes = [audit_connector_spec({"name": "default-local", "kind": "local_fs", "uri": str(mpath)}, target_path=mpath.name)]
+
+    bundle_id = "portalb:" + sha256_hex(canonical_json({"harness": "harness-portal-hub", "envelopes": envelopes}))
+    bundle = {
+        "schema": "portal_core.bundle/2",
+        "evidence_format": 2,
+        "harness": "harness-portal-hub",
+        "case_id": case_id,
+        "bundle_id": bundle_id,
+        "created_at_utc": utc_now_iso(),
+        "envelope_count": len(envelopes),
+        "envelopes": envelopes,
+    }
+    kg_triples = export_kg_triples(bundle)
+    return {
+        "schema": "portal_core.pipeline_report/1",
+        "harness": "harness-portal-hub",
+        "case_id": case_id,
+        "detail": detail,
+        "bundle_id": bundle_id,
+        "envelope_count": len(envelopes),
+        "record_count": len(normalized_records),
+        "records": normalized_records,
+        "triple_count": kg_triples["triple_count"],
+        "bundle": bundle,
+        "kg_triples": kg_triples,
+    }

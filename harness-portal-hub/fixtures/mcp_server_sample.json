@@ -1,0 +1,17 @@
+[
+  {
+    "name": "agora-sql-sidecar",
+    "transport": "streamable_http",
+    "host": "127.0.0.1",
+    "port": 8787,
+    "health_path": "/healthz",
+    "tools": ["fetch_source", "query_sqlite", "parallel_execute", "poll_batch", "collect_batch", "cancel_batch"],
+    "blocked_tools": ["parallel_execute"],
+    "dispatch_strategy": "least_loaded",
+    "workers": [
+      {"id": "worker-b", "healthy": true, "in_flight": 4},
+      {"id": "worker-a", "healthy": true, "in_flight": 1}
+    ],
+    "rate_limit_rpm": 120
+  }
+]

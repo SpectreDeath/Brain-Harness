@@ -1,0 +1,44 @@
+"""Pure-stdlib Portal-Hub core package for ``harness-portal-hub``."""
+
+from .acp_bridge import VALID_AGENT_PROTOCOLS, VALID_TASK_STATES, route_acp_handoff, validate_agent_card
+from .connectors import (
+    OPTIONAL_DRIVER_MODULES,
+    SUPPORTED_CONNECTOR_KINDS,
+    audit_connector_spec,
+    fetch_local_source,
+    query_sqlite_readonly,
+    scrub_uri_credentials,
+)
+from .envelope import make_envelope
+from .io_guard import Budgets, TargetFailure, bounded_read_json, canonical_json, sha256_hex
+from .mcp_bridge import VALID_MCP_METHODS, audit_mcp_server, build_mcp_jsonrpc_frame
+from .pipeline import export_kg_triples, run_pipeline, verify_bundle
+from .registry import ALL_PORTAL_KINDS, load_registry, register_portal
+
+__all__ = [
+    "ALL_PORTAL_KINDS",
+    "Budgets",
+    "OPTIONAL_DRIVER_MODULES",
+    "SUPPORTED_CONNECTOR_KINDS",
+    "TargetFailure",
+    "VALID_AGENT_PROTOCOLS",
+    "VALID_MCP_METHODS",
+    "VALID_TASK_STATES",
+    "audit_connector_spec",
+    "audit_mcp_server",
+    "bounded_read_json",
+    "build_mcp_jsonrpc_frame",
+    "canonical_json",
+    "export_kg_triples",
+    "fetch_local_source",
+    "load_registry",
+    "make_envelope",
+    "query_sqlite_readonly",
+    "register_portal",
+    "route_acp_handoff",
+    "run_pipeline",
+    "scrub_uri_credentials",
+    "sha256_hex",
+    "validate_agent_card",
+    "verify_bundle",
+]
