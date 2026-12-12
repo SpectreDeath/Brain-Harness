@@ -31,6 +31,7 @@ from rel_core import (
     inspect_rel_bundle,
     paired_t_test_regression,
     run_rel_pipeline,
+    verify_independence_and_status,
 )
 from rel_core.io_guard import bounded_read_json
 
@@ -91,6 +92,22 @@ def cmd_aa_keep_gate(keep_json: Path, output: Path | None) -> None:
         require_unanimous=bool(data.get("require_unanimous", True)),
         stability_limit=data.get("stability_limit"),
         source_label=str(keep_json),
+    )
+    emit_json(env, output)
+
+
+@cli.command("audit-independence")
+@click.argument("audit_json", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_audit_independence(audit_json: Path, output: Path | None) -> None:
+    """Audit verifier independence classes, provider correlation, artifact digests & result confirmation status."""
+    data = bounded_read_json(audit_json, Budgets().max_bytes, operation="audit_independence")
+    env = verify_independence_and_status(
+        data["target_record"],
+        data.get("verifications") or (),
+        participants=data.get("participants"),
+        source_label=str(audit_json),
     )
     emit_json(env, output)
 

@@ -16,6 +16,7 @@ if str(TOOLS_DIR) not in sys.path:
 
 from swarm_core import (
     TargetFailure,
+    evaluate_independence_weighted_consensus,
     evaluate_swarm_consensus,
     inspect_swarm_bundle,
     run_swarm_pipeline,
@@ -70,3 +71,27 @@ def test_textual_backprop_bundle_and_cli() -> None:
     )
     assert proc.returncode == 0, proc.stderr
     assert json.loads(proc.stdout)["case_id"] == "SWARM-DEMO-001"
+
+
+def test_independence_weighted_consensus_collapses_correlated_provider(tmp_path: Path) -> None:
+    # 4 clones from provider_a vote ["bad", "good"], while 2 independent voices (provider_b + human) vote ["good", "bad"]
+    ballots = [["bad", "good"]] * 4 + [["good", "bad"], ["good", "bad"]]
+    voters = [
+        {"voter_id": f"m{i}", "kind": "model", "provider": "provider_a"} for i in range(4)
+    ] + [
+        {"voter_id": "m_other", "kind": "model", "provider": "provider_b"},
+        {"voter_id": "h1", "kind": "human"},
+    ]
+    env = evaluate_independence_weighted_consensus(ballots, voters)
+    d = env["facets"]["independence_consensus"]["data"]
+    assert d["effective_independent_voices"] == 3
+    assert d["correlated_provider_groups"] == {"model:provider_a": 4}
+    assert d["raw_borda_winner"] == "bad"
+    assert d["independence_weighted_winner"] == "good"
+    assert d["winner_changed_after_correlation_collapse"] is True
+
+    spec = tmp_path / "ind_ballots.json"
+    spec.write_text(json.dumps({"ballots": ballots, "voters": voters}), encoding="utf-8")
+    cli = HARNESS_ROOT / ".agents" / "skills" / "orca-orchestrator" / "scripts" / "swarm_cli.py"
+    proc = subprocess.run([sys.executable, str(cli), "vote-independent", str(spec)], cwd=str(HARNESS_ROOT), capture_output=True, text=True, check=True)
+    assert json.loads(proc.stdout)["facets"]["independence_consensus"]["data"]["independence_weighted_winner"] == "good"

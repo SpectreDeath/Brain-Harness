@@ -57,6 +57,7 @@
         "audit-uncertainty",
         "paired-ttest",
         "aa-keep-gate",
+        "audit-independence",
         "inspect-bundle",
         "kg-export",
         "run-pipeline"
@@ -2619,6 +2620,7 @@
         "audit-review",
         "guard-loop",
         "inspect-bundle",
+        "audit-separation",
         "kg-export",
         "run-pipeline"
       ],
@@ -3085,6 +3087,7 @@
       "cli_commands": [
         "schedule-turns",
         "vote-consensus",
+        "vote-independent",
         "backprop-dag",
         "inspect-bundle",
         "kg-export",
@@ -12637,5 +12640,5 @@
       }
     }
   ],
-  "landscape_sha256": "f09b8eb35957d9e08d7a592b19aa64902dc4cad600b26acda322850c10a74db7"
+  "landscape_sha256": "78b3ece97d1ec46f487db8fe046f7c6e9a7d23779c4e470e3adf5a27c489ddd1"
 }

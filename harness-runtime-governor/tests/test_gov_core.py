@@ -20,6 +20,7 @@ from gov_core import (
     audit_session_jsonl_file,
     evaluate_4tier_permissions,
     evaluate_elephant_goldfish_review,
+    evaluate_separation_of_duties,
     inspect_gov_bundle,
     resolve_4layer_skill_precedence,
     run_gov_pipeline,
@@ -82,3 +83,77 @@ def test_antagonistic_review_bundle_and_cli() -> None:
     )
     assert proc.returncode == 0, proc.stderr
     assert json.loads(proc.stdout)["case_id"] == "GOV-DEMO-001"
+
+
+def test_separation_of_duties_objections_and_append_only(tmp_path: Path) -> None:
+    parts = {
+        "alice": {"kind": "human"},
+        "bob": {"kind": "human"},
+        "carol": {"kind": "human"},
+        "agent": {"kind": "model"},
+    }
+    grants = [
+        {"participant": "bob", "permission": "authorize_consequential", "status": "active"},
+        {"participant": "carol", "permission": "resolve_objections", "status": "active"},
+    ]
+    bad = evaluate_separation_of_duties(
+        {
+            "risk_class": "consequential",
+            "requested_by": "alice",
+            "authorized_by": "alice",
+            "status": "granted",
+            "risk_reviews": [{"reviewer": "alice", "recommendation": "proceed"}],
+        },
+        objections=[
+            {
+                "id": "OBJ-0001",
+                "status": "resolved-rejected",
+                "raised_by": "agent",
+                "parties_objected_to": ["bob"],
+                "resolution": {"resolved_by": "bob", "dissent": ""},
+            }
+        ],
+        append_only_diff=[{"status": "D", "path": "objections/OBJ-0001.yaml"}],
+        participants=parts,
+        authority_grants=grants,
+    )
+    bdata = bad["facets"]["governance_separation"]["data"]
+    assert bdata["compliant"] is False
+    codes = {v["code"] for v in bdata["violations"]}
+    assert {"AUTHZ", "RISK", "OBJ", "APPEND"} <= codes
+
+    good_spec = {
+        "action_spec": {
+            "risk_class": "consequential",
+            "requested_by": "alice",
+            "authorized_by": "bob",
+            "status": "granted",
+            "risk_reviews": [{"reviewer": "carol", "recommendation": "proceed"}],
+        },
+        "objections": [
+            {
+                "id": "OBJ-0001",
+                "status": "resolved-rejected",
+                "raised_by": "agent",
+                "parties_objected_to": ["alice"],
+                "resolution": {"resolved_by": "carol", "dissent": "Agent objection preserved for external review."},
+            }
+        ],
+        "append_only_diff": [{"status": "A", "path": "decisions/ADR-0001.yaml"}],
+        "participants": parts,
+        "authority_grants": grants,
+    }
+    good = evaluate_separation_of_duties(
+        good_spec["action_spec"],
+        objections=good_spec["objections"],
+        append_only_diff=good_spec["append_only_diff"],
+        participants=parts,
+        authority_grants=grants,
+    )
+    assert good["facets"]["governance_separation"]["data"]["compliant"] is True
+
+    spec_p = tmp_path / "sep.json"
+    spec_p.write_text(json.dumps(good_spec), encoding="utf-8")
+    cli = HARNESS_ROOT / ".agents" / "skills" / "shim-harness-governor" / "scripts" / "gov_cli.py"
+    proc = subprocess.run([sys.executable, str(cli), "audit-separation", str(spec_p)], cwd=str(HARNESS_ROOT), capture_output=True, text=True, check=True)
+    assert json.loads(proc.stdout)["facets"]["governance_separation"]["data"]["verdict"] == "APPROVED"

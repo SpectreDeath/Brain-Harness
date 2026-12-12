@@ -16,6 +16,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from _compose import compose_cli  # noqa: E402
+from _compose.approval_store import ApprovalStore  # noqa: E402
 from _compose.dashboard import create_dashboard_server  # noqa: E402
 from _compose.io_guard import ComposeFailure  # noqa: E402
 
@@ -233,3 +234,40 @@ def test_dashboard_loopback_enforcement_and_live_http_endpoints(tmp_path: Path) 
     finally:
         srv2.shutdown()
         srv2.server_close()
+
+
+def test_approval_store_separation_of_duties_and_dissent(tmp_path: Path) -> None:
+    store = ApprovalStore(REPO_ROOT, tmp_path / "sep_inbox.json")
+    call = {"action_id": "issue_refund", "caller": "billing-agent", "params": {"amount_usd": 500}}
+
+    # Self-approval blocked
+    try:
+        store.record_decision(call, {"approved": True, "reviewer": "billing-agent", "decision": "ALLOW_APPROVED"})
+        raise AssertionError("Expected ComposeFailure blocking self-approval")
+    except ComposeFailure as exc:
+        assert exc.failure_kind == "access"
+
+    # Risk reviewer cannot overlap with authorizer/caller, nor approve on do-not-proceed
+    try:
+        store.record_decision(call, {"approved": True, "reviewer": "lead", "risk_reviewer": "lead", "decision": "ALLOW_APPROVED"})
+        raise AssertionError("Expected ComposeFailure blocking overlapping risk_reviewer")
+    except ComposeFailure as exc:
+        assert exc.failure_kind == "access"
+
+    try:
+        store.record_decision(
+            call,
+            {"approved": True, "reviewer": "lead", "risk_reviewer": "auditor", "risk_recommendation": "do-not-proceed", "decision": "ALLOW_APPROVED"},
+        )
+        raise AssertionError("Expected ComposeFailure blocking do-not-proceed approval")
+    except ComposeFailure as exc:
+        assert exc.failure_kind == "access"
+
+    # Valid 3-party decision and dissent preservation on denial
+    ok_rec = store.record_decision(
+        call,
+        {"approved": True, "reviewer": "lead", "risk_reviewer": "auditor", "risk_recommendation": "proceed", "decision": "ALLOW_APPROVED"},
+    )
+    assert ok_rec["risk_reviewer"] == "auditor"
+    deny_rec = store.record_decision(call, {"approved": False, "reviewer": "lead", "decision": "DENY", "dissent": "Missing receipt"})
+    assert deny_rec["dissent"] == "Missing receipt"

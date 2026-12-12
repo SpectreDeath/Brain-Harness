@@ -2,6 +2,7 @@
 
 from .calibration import compute_calibration_report, evaluate_confidence_band
 from .envelope import ENVELOPE_SCHEMA, CoverageDeclaration, FacetAvailability, canonical_json, evidence_id, make_envelope, make_facet, sha256_hex
+from .independence import VALID_INDEPENDENCE_CLASSES, verify_independence_and_status
 from .io_guard import Budgets, TargetFailure, configure_utf8_streams, emit_json, guarded, sanitize_path
 from .pipeline import run_rel_pipeline
 from .rel_bundle import REL_BUNDLE_SCHEMA, deliver_budgeted_result, export_knowledge_graph_triples, inspect_rel_bundle, pack_rel_bundle, verify_envelope_integrity
@@ -15,6 +16,7 @@ __all__ = [
     "FacetAvailability",
     "REL_BUNDLE_SCHEMA",
     "TargetFailure",
+    "VALID_INDEPENDENCE_CLASSES",
     "audit_uncertainty_3layer",
     "canonical_json",
     "compute_calibration_report",
@@ -36,4 +38,5 @@ __all__ = [
     "sanitize_path",
     "sha256_hex",
     "verify_envelope_integrity",
+    "verify_independence_and_status",
 ]

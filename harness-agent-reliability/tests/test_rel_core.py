@@ -24,6 +24,7 @@ from rel_core import (
     inspect_rel_bundle,
     paired_t_test_regression,
     run_rel_pipeline,
+    verify_independence_and_status,
 )
 
 
@@ -136,3 +137,54 @@ def test_aa_calibrated_keep_gate_and_cli(tmp_path: Path) -> None:
     )
     assert proc.returncode == 0, proc.stderr
     assert json.loads(proc.stdout)["facets"]["aa_keep_gate"]["data"]["verdict"] == "KEEP"
+
+
+def test_verifier_independence_and_confirmation_gate(tmp_path: Path) -> None:
+    parts = {
+        "claude": {"kind": "model", "provider": "anthropic"},
+        "claude_2": {"kind": "model", "provider": "anthropic"},
+        "gpt": {"kind": "model", "provider": "openai"},
+        "ext_human": {"kind": "human"},
+    }
+    # Model-only agreement cannot claim independently-confirmed; self-verify and wrong provider class are caught
+    bad = verify_independence_and_status(
+        {
+            "id": "RES-1",
+            "author": "claude",
+            "status": "independently-confirmed",
+            "artifacts": [{"path": "out.json", "sha256": "aaa"}, {"path": "out.json", "sha256": "bbb"}],
+        },
+        [
+            {"verifier": "claude", "method": "reproduction", "outcome": "confirms", "independence": {"class": "self"}},
+            {"verifier": "claude_2", "method": "reproduction", "outcome": "confirms", "independence": {"class": "cross-provider-model"}},
+            {"verifier": "gpt", "method": "review", "outcome": "confirms", "independence": {"class": "human-external"}},
+        ],
+        participants=parts,
+    )
+    bdata = bad["facets"]["independence_audit"]["data"]
+    assert bdata["compliant"] is False
+    codes = {v["code"] for v in bdata["violations"]}
+    assert {"VERIFY", "IND", "CONF", "ARTIFACT"} <= codes
+
+    # External human reproduction passes independently-confirmed
+    good = verify_independence_and_status(
+        {"id": "RES-2", "author": "claude", "status": "independently-confirmed", "artifacts": [{"path": "out.json", "sha256": "aaa"}]},
+        [{"verifier": "ext_human", "method": "reproduction", "outcome": "confirms", "independence": {"class": "human-external"}}],
+        participants=parts,
+    )
+    gdata = good["facets"]["independence_audit"]["data"]
+    assert gdata["compliant"] is True
+    assert gdata["verdict"] == "PASS"
+
+    spec = tmp_path / "ind.json"
+    spec.write_text(
+        json.dumps({
+            "target_record": {"id": "RES-2", "author": "claude", "status": "reproduced"},
+            "verifications": [{"verifier": "gpt", "method": "reproduction", "outcome": "confirms", "independence": {"class": "cross-provider-model"}}],
+            "participants": parts,
+        }),
+        encoding="utf-8",
+    )
+    cli = HARNESS_ROOT / ".agents" / "skills" / "agentic-reliability-harness" / "scripts" / "rel_cli.py"
+    proc = subprocess.run([sys.executable, str(cli), "audit-independence", str(spec)], cwd=str(HARNESS_ROOT), capture_output=True, text=True, check=True)
+    assert json.loads(proc.stdout)["facets"]["independence_audit"]["data"]["compliant"] is True

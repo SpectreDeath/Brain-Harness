@@ -23,6 +23,7 @@ from swarm_core import (
     configure_utf8_streams,
     deliver_budgeted_result,
     emit_json,
+    evaluate_independence_weighted_consensus,
     evaluate_swarm_consensus,
     export_knowledge_graph_triples,
     guarded,
@@ -57,6 +58,21 @@ def cmd_vote_consensus(ballots_json: Path) -> None:
     """Compute Borda, Condorcet & Plurality winners from ranked swarm ballots."""
     data = bounded_read_json(ballots_json, Budgets().max_bytes, operation="vote_consensus")
     emit_json(evaluate_swarm_consensus(data["ballots"], weights=data.get("weights"), source_label=str(ballots_json)))
+
+
+@cli.command("vote-independent")
+@click.argument("ballots_json", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@guarded
+def cmd_vote_independent(ballots_json: Path) -> None:
+    """Collapse correlated same-provider model voters into one effective voice before Borda/Condorcet voting."""
+    data = bounded_read_json(ballots_json, Budgets().max_bytes, operation="vote_independent")
+    env = evaluate_independence_weighted_consensus(
+        data["ballots"],
+        data["voters"],
+        collapse_same_provider=bool(data.get("collapse_same_provider", True)),
+        source_label=str(ballots_json),
+    )
+    emit_json(env)
 
 
 @cli.command("backprop-dag")
