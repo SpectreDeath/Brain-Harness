@@ -25,6 +25,7 @@ from rel_core import (
     configure_utf8_streams,
     deliver_budgeted_result,
     emit_json,
+    evaluate_aa_keep_gate,
     export_knowledge_graph_triples,
     guarded,
     inspect_rel_bundle,
@@ -67,6 +68,31 @@ def cmd_paired_ttest(regression_json: Path, output: Path | None) -> None:
     """Run paired t-test regression gating between baseline and candidate golden scores."""
     data = bounded_read_json(regression_json, Budgets().max_bytes, operation="paired_ttest")
     emit_json(paired_t_test_regression(data["baseline"], data["candidate"], source_label=str(regression_json)), output)
+
+
+@cli.command("aa-keep-gate")
+@click.argument("keep_json", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_aa_keep_gate(keep_json: Path, output: Path | None) -> None:
+    """Gate candidate promotion using an A/A-calibrated noise floor, unanimity, and fresh confirmation."""
+    data = bounded_read_json(keep_json, Budgets().max_bytes, operation="aa_keep_gate")
+    env = evaluate_aa_keep_gate(
+        aa_deltas=data.get("aa_deltas") or (),
+        aa_ratios=data.get("aa_ratios") or (),
+        discovery_gains=data.get("discovery_gains") or (),
+        confirmation_gains=data.get("confirmation_gains") or (),
+        candidate_aa_deltas=data.get("candidate_aa_deltas") or (),
+        candidate_aa_ratios=data.get("candidate_aa_ratios") or (),
+        cold_compile_seconds=data.get("cold_compile_seconds"),
+        max_cold_compile_seconds=data.get("max_cold_compile_seconds"),
+        min_floor=float(data.get("min_floor", 0.0)),
+        min_runs=int(data.get("min_runs", 3)),
+        require_unanimous=bool(data.get("require_unanimous", True)),
+        stability_limit=data.get("stability_limit"),
+        source_label=str(keep_json),
+    )
+    emit_json(env, output)
 
 
 @cli.command("inspect-bundle")

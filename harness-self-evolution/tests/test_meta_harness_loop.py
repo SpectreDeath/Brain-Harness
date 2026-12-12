@@ -17,8 +17,10 @@ if str(TOOLS_DIR) not in sys.path:
 
 from evo_core import (  # noqa: E402
     TargetFailure,
+    check_dead_end_traps_gate,
     evaluate_frontier_promotion,
     index_candidate_filesystem,
+    plan_fork_round_and_diversity,
     repair_corrupted_toolcall_json,
 )
 
@@ -103,3 +105,57 @@ def test_held_out_leakage_guard_and_toolcall_json_repair(tmp_path: Path) -> None
         check=True,
     )
     assert json.loads(proc.stdout)["facets"]["history_index"]["data"]["candidate_count"] == 1
+
+
+def test_fork_round_diversity_and_dead_end_traps_gate(tmp_path: Path) -> None:
+    fork_env = plan_fork_round_and_diversity(
+        [
+            {"lane_id": "trunk", "official_score": 2.365, "score": 2.36, "consecutive_misses": 0, "keeps_since_seed": ["k1"]},
+            {"lane_id": "smallt", "score": 2.34, "consecutive_misses": 3, "keeps_since_seed": ["k2"]},
+            {"lane_id": "d16moe", "score": 2.31, "consecutive_misses": 6, "keeps_since_seed": []},
+        ],
+        traps=[{"mechanism_tag": "side_streams", "reason_died": "-2.1 us overhead", "measured_delta": -0.02}],
+        explore_ratio=0.25,
+    )
+    fdata = fork_env["facets"]["fork_round_plan"]["data"]
+    assert fdata["leader_lane_id"] == "trunk"
+    assert fdata["explore_lane_count"] >= 1
+    by_lane = {a["lane_id"]: a for a in fdata["assignments"]}
+    assert by_lane["trunk"]["empty_handoff"] is False
+    assert by_lane["smallt"]["empty_handoff"] is True
+    assert by_lane["smallt"]["seed_from_leader"] == "trunk"
+    assert by_lane["smallt"]["remerge_checklist"] == ["k2"]
+    assert by_lane["d16moe"]["ambition_tier"] == "fresh_explore"
+    assert by_lane["d16moe"]["seed_from_leader"] is None
+
+    traps = [{"mechanism_tag": "side_streams", "base_sha": "abc123", "measured_delta": -0.02, "kill_bar": 0.01, "reason_died": "launch overhead"}]
+    blocked = check_dead_end_traps_gate({"candidate_id": "c1", "mechanism_tag": "side_streams"}, traps)
+    bdata = blocked["facets"]["dead_end_trap_gate"]["data"]
+    assert bdata["allowed"] is False
+    assert bdata["verdict"] == "BLOCKED_DEAD_END_TRAP"
+
+    justified = check_dead_end_traps_gate(
+        {
+            "candidate_id": "c2",
+            "mechanism_tag": "side_streams",
+            "retry_override": {
+                "reason_died_acknowledged": "launch overhead",
+                "why_no_longer_holds": "graph capture batches launches in single node",
+            },
+        },
+        traps,
+    )
+    jdata = justified["facets"]["dead_end_trap_gate"]["data"]
+    assert jdata["allowed"] is True
+    assert jdata["verdict"] == "RETRY_JUSTIFIED"
+
+    # CLI smoke for fork-round & check-traps
+    fork_spec = tmp_path / "fork.json"
+    fork_spec.write_text(json.dumps({"lanes": [{"lane_id": "trunk", "score": 1.2}, {"lane_id": "alt", "score": 1.0, "consecutive_misses": 4}]}), encoding="utf-8")
+    p1 = subprocess.run([sys.executable, str(CLI_PATH), "fork-round", str(fork_spec)], capture_output=True, text=True, encoding="utf-8", check=True)
+    assert json.loads(p1.stdout)["facets"]["fork_round_plan"]["data"]["leader_lane_id"] == "trunk"
+
+    trap_spec = tmp_path / "trap_gate.json"
+    trap_spec.write_text(json.dumps({"candidate": {"candidate_id": "c3", "mechanism_tag": "l2_prefetch"}, "traps": traps}), encoding="utf-8")
+    p2 = subprocess.run([sys.executable, str(CLI_PATH), "check-traps", str(trap_spec)], capture_output=True, text=True, encoding="utf-8", check=True)
+    assert json.loads(p2.stdout)["facets"]["dead_end_trap_gate"]["data"]["verdict"] == "CLEAR"

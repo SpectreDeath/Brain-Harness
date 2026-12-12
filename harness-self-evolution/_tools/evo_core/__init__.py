@@ -1,6 +1,7 @@
 """Pure-stdlib self-evolution diagnostics, Compass R3 & endogenous reflection seam for ``harness-self-evolution``."""
 
 from .compass_r3 import evaluate_compass_r3_candidates
+from .anti_stall import check_dead_end_traps_gate, plan_fork_round_and_diversity
 from .endogenous_reflector import reflect_file, reflect_on_trajectories
 from .envelope import ENVELOPE_SCHEMA, CoverageDeclaration, FacetAvailability, canonical_json, evidence_id, make_envelope, make_facet, sha256_hex
 from .evo_bundle import EVO_BUNDLE_SCHEMA, deliver_budgeted_result, export_knowledge_graph_triples, inspect_evo_bundle, pack_evo_bundle, verify_envelope_integrity
@@ -26,6 +27,7 @@ __all__ = [
     "TargetFailure",
     "assert_no_test_leakage",
     "canonical_json",
+    "check_dead_end_traps_gate",
     "compute_blended_trial_metrics",
     "configure_utf8_streams",
     "deliver_budgeted_result",
@@ -41,6 +43,7 @@ __all__ = [
     "make_envelope",
     "make_facet",
     "pack_evo_bundle",
+    "plan_fork_round_and_diversity",
     "reflect_file",
     "reflect_on_trajectories",
     "repair_corrupted_toolcall_json",

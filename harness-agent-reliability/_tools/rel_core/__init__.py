@@ -5,7 +5,7 @@ from .envelope import ENVELOPE_SCHEMA, CoverageDeclaration, FacetAvailability, c
 from .io_guard import Budgets, TargetFailure, configure_utf8_streams, emit_json, guarded, sanitize_path
 from .pipeline import run_rel_pipeline
 from .rel_bundle import REL_BUNDLE_SCHEMA, deliver_budgeted_result, export_knowledge_graph_triples, inspect_rel_bundle, pack_rel_bundle, verify_envelope_integrity
-from .reliability_eval import evaluate_5level_reliability, paired_t_test_regression
+from .reliability_eval import evaluate_5level_reliability, evaluate_aa_keep_gate, paired_t_test_regression
 from .uncertainty_guard import audit_uncertainty_3layer
 
 __all__ = [
@@ -22,6 +22,7 @@ __all__ = [
     "deliver_budgeted_result",
     "emit_json",
     "evaluate_5level_reliability",
+    "evaluate_aa_keep_gate",
     "evaluate_confidence_band",
     "evidence_id",
     "export_knowledge_graph_triples",

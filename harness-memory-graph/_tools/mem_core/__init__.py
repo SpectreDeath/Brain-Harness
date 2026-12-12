@@ -7,6 +7,7 @@ from .mem_bundle import MEM_BUNDLE_SCHEMA, deliver_budgeted_result, export_knowl
 from .minhash_lsh import deduplicate_entities_minhash
 from .okf_bm25 import rank_okf_bm25
 from .pipeline import run_mem_pipeline
+from .traps_ledger import curate_dead_end_traps
 
 __all__ = [
     "Budgets",
@@ -18,6 +19,7 @@ __all__ = [
     "TargetFailure",
     "canonical_json",
     "configure_utf8_streams",
+    "curate_dead_end_traps",
     "deduplicate_entities_minhash",
     "deliver_budgeted_result",
     "emit_json",

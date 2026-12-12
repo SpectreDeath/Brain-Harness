@@ -64,6 +64,8 @@ Entrypoint: `python .agents/skills/harness-compass/scripts/evo_cli.py`
 | `meta-promote` | `python .agents/skills/harness-compass/scripts/evo_cli.py meta-promote` | Evaluate a candidate vs incumbent harness under the Meta-Harness blended score and leakage guard. |
 | `repair-toolcall` | `python .agents/skills/harness-compass/scripts/evo_cli.py repair-toolcall` | Deterministically repair markdown-fenced, trailing-comma, or truncated tool-call JSON. |
 | `index-history` | `python .agents/skills/harness-compass/scripts/evo_cli.py index-history` | Index candidate harness code, scores, and execution trace clues on disk. |
+| `fork-round` | `python .agents/skills/harness-compass/scripts/evo_cli.py fork-round` | Plan a Fork-and-Flush diversity round from lane scores, misses, and dead-end traps. |
+| `check-traps` | `python .agents/skills/harness-compass/scripts/evo_cli.py check-traps` | Block retries of killed mechanisms unless why reason_died no longer holds is named. |
 
 ## Snap-Together Protocol
 

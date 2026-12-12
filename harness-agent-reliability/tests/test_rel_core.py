@@ -19,6 +19,7 @@ from rel_core import (
     audit_uncertainty_3layer,
     compute_calibration_report,
     evaluate_5level_reliability,
+    evaluate_aa_keep_gate,
     evaluate_confidence_band,
     inspect_rel_bundle,
     paired_t_test_regression,
@@ -83,3 +84,55 @@ def test_bundle_tamper_and_pipeline_cli() -> None:
     )
     assert proc.returncode == 0, proc.stderr
     assert json.loads(proc.stdout)["case_id"] == "REL-DEMO-001"
+
+
+def test_aa_calibrated_keep_gate_and_cli(tmp_path: Path) -> None:
+    # Unanimous gain beating A/A floor + passing fresh confirmation -> KEEP
+    keep_env = evaluate_aa_keep_gate(
+        aa_ratios=[1.002, 0.997, 1.001],
+        discovery_gains=[0.008, 0.011, 0.009],
+        confirmation_gains=[0.007, 0.010, 0.008],
+        candidate_aa_deltas=[0.001, -0.002, 0.001],
+        cold_compile_seconds=12.0,
+        max_cold_compile_seconds=30.0,
+    )
+    kd = keep_env["facets"]["aa_keep_gate"]["data"]
+    assert kd["verdict"] == "KEEP"
+    assert kd["keep"] is True
+    assert kd["noise_floor"] == 0.003
+
+    # Median beats floor, but one discovery run is negative -> REJECT
+    split_env = evaluate_aa_keep_gate(
+        aa_deltas=[0.003, -0.002],
+        discovery_gains=[0.010, 0.012, -0.001],
+        confirmation_gains=[0.010, 0.011, 0.009],
+    )
+    assert split_env["facets"]["aa_keep_gate"]["data"]["verdict"] == "REJECT"
+
+    # Missing confirmation -> NEEDS_CONFIRMATION (never premature KEEP)
+    pend_env = evaluate_aa_keep_gate(
+        aa_deltas=[0.002],
+        discovery_gains=[0.010, 0.012, 0.011],
+    )
+    assert pend_env["facets"]["aa_keep_gate"]["data"]["verdict"] == "NEEDS_CONFIRMATION"
+
+    # CLI smoke test
+    spec = tmp_path / "aa_keep.json"
+    spec.write_text(
+        json.dumps({
+            "aa_deltas": [0.002, -0.004, 0.001],
+            "discovery_gains": [0.009, 0.011, 0.010],
+            "confirmation_gains": [0.008, 0.009, 0.007],
+        }),
+        encoding="utf-8",
+    )
+    cli = HARNESS_ROOT / ".agents" / "skills" / "agentic-reliability-harness" / "scripts" / "rel_cli.py"
+    proc = subprocess.run(
+        [sys.executable, str(cli), "aa-keep-gate", str(spec)],
+        cwd=str(HARNESS_ROOT),
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert proc.returncode == 0, proc.stderr
+    assert json.loads(proc.stdout)["facets"]["aa_keep_gate"]["data"]["verdict"] == "KEEP"

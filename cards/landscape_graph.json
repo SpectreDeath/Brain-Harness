@@ -53,6 +53,7 @@
         "calibrate",
         "audit-uncertainty",
         "paired-ttest",
+        "aa-keep-gate",
         "inspect-bundle",
         "kg-export",
         "run-pipeline"
@@ -1492,6 +1493,7 @@
         "eval-decay",
         "dedup-entities",
         "rank-okf",
+        "curate-traps",
         "inspect-bundle",
         "kg-export",
         "run-pipeline"
@@ -2853,7 +2855,9 @@
         "run-pipeline",
         "meta-promote",
         "repair-toolcall",
-        "index-history"
+        "index-history",
+        "fork-round",
+        "check-traps"
       ],
       "domain_tags": [
         "evolution",
@@ -12627,5 +12631,5 @@
       }
     }
   ],
-  "landscape_sha256": "bce47efc9196e71dd1dc2cd6530a440a3f79a1801fc2f01d59172cd9903128b2"
+  "landscape_sha256": "423dd47e6d7bfe8e2c528f40bb4afb0d046ca7a3d41aaceafcdc48645e539698"
 }
