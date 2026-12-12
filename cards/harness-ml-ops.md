@@ -61,6 +61,8 @@ Entrypoint: `python .agents/skills/neural-network-from-scratch/scripts/mlops_cli
 | `eval-survival` | `python .agents/skills/neural-network-from-scratch/scripts/mlops_cli.py eval-survival` | Fit Kaplan-Meier survival curves and two-group log-rank test over censored data. |
 | `plan-dataset` | `python .agents/skills/neural-network-from-scratch/scripts/mlops_cli.py plan-dataset` | Plan dataset shards, deterministic hash splits, and duplicate leakage checks. |
 | `assess-compute` | `python .agents/skills/neural-network-from-scratch/scripts/mlops_cli.py assess-compute` | Estimate weights, KV cache, and optimizer VRAM footprint and route thinking tier. |
+| `spec-governor` | `python .agents/skills/neural-network-from-scratch/scripts/mlops_cli.py spec-governor` | Evaluate adaptive speculative decoding cost/acceptance governor and optimal verify length. |
+| `kv-offload` | `python .agents/skills/neural-network-from-scratch/scripts/mlops_cli.py kv-offload` | Size worst-case per-rank pinned host KV pools and check MoE expert-union offload breakevens. |
 | `inspect-bundle` | `python .agents/skills/neural-network-from-scratch/scripts/mlops_cli.py inspect-bundle` | Verify mlopsb:<sha256> bundle integrity across sealed envelopes. |
 | `kg-export` | `python .agents/skills/neural-network-from-scratch/scripts/mlops_cli.py kg-export` | Project verified ML Ops bundle into mlops_core.kg_triples/1. |
 

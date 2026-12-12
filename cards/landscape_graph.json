@@ -1731,6 +1731,8 @@
         "eval-survival",
         "plan-dataset",
         "assess-compute",
+        "spec-governor",
+        "kv-offload",
         "inspect-bundle",
         "kg-export"
       ],
@@ -12635,5 +12637,5 @@
       }
     }
   ],
-  "landscape_sha256": "cd71d20be95e001268851f746b9e4216d555a77f2238560f2402ff6a49ccf5bf"
+  "landscape_sha256": "f09b8eb35957d9e08d7a592b19aa64902dc4cad600b26acda322850c10a74db7"
 }
