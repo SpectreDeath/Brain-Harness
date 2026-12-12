@@ -28,6 +28,7 @@ from .decision_engine import DecisionConfig, compare_strategies_on_query, decide
 from .io_guard import Budgets, ComposeFailure, canonical_json, sha256_hex
 from .landscape_kg import compile_landscape_graph
 from .microkernel import load_all_microkernels
+from .recipe_registry import audit_recipes, find_similar_recipes
 from .snap_memory import ebbinghaus_retention, load_snap_memory, record_episode
 
 DASHBOARD_SCHEMA = "compose_core.dashboard/1"
@@ -205,20 +206,37 @@ def _build_recipe_dag(recipe: dict[str, Any] | None, *, step_statuses: dict[str,
 
 def _list_recipes(workspace_root: Path) -> dict[str, Any]:
     recipes_dir = workspace_root / "recipes"
+    audit = audit_recipes(workspace_root)
+    audit_by_id = {r["recipe_id"]: r for r in audit["recipes"]}
     items: list[dict[str, Any]] = []
     if recipes_dir.is_dir():
         for rf in sorted(recipes_dir.glob("*.json")):
             doc = json.loads(rf.read_text(encoding="utf-8"))
+            rid = str(doc.get("recipe_id") or rf.stem)
             steps = doc.get("steps") or []
+            arec = audit_by_id.get(rid, {})
+            meta = doc.get("meta") if isinstance(doc.get("meta"), dict) else {}
             items.append({
-                "recipe_id": rf.stem,
+                "recipe_id": rid,
                 "filename": rf.name,
                 "description": str(doc.get("description") or ""),
                 "step_count": len(steps),
                 "harnesses": [str(s.get("harness") or "") for s in steps],
+                "meta": meta,
+                "tier": arec.get("tier") or meta.get("tier") or "unclassified",
+                "freshness": arec.get("freshness") or "STALE",
+                "last_verified_utc": arec.get("last_verified_utc"),
+                "last_receipt_id": arec.get("last_receipt_id"),
                 "dag": _build_recipe_dag(doc),
             })
-    return {"schema": "compose_core.recipe_catalog/1", "recipe_count": len(items), "recipes": items}
+    return {
+        "schema": "compose_core.recipe_catalog/1",
+        "recipe_count": len(items),
+        "counts_by_freshness": audit["counts_by_freshness"],
+        "near_duplicate_count": audit["near_duplicate_count"],
+        "promotion_candidates": audit["promotion_candidates"],
+        "recipes": items,
+    }
 
 
 def _run_named_recipe(workspace_root: Path, recipe_id: str, *, record_memory: bool = False) -> dict[str, Any]:
@@ -271,6 +289,13 @@ def _synthesize_and_run(
     dec = decide_landscape(workspace_root, clean_q, config=cfg)
     recipe = dec.get("recipe")
     dag = _build_recipe_dag(recipe)
+    existing_docs: dict[str, dict[str, Any]] = {}
+    rdir = workspace_root / "recipes"
+    if rdir.is_dir():
+        for rf in sorted(rdir.glob("*.json")):
+            rdoc = json.loads(rf.read_text(encoding="utf-8"))
+            existing_docs[str(rdoc.get("recipe_id") or rf.stem)] = rdoc
+    similar_recipes = find_similar_recipes(recipe, existing_docs, threshold=0.75) if isinstance(recipe, dict) else []
     execution: dict[str, Any] | None = None
     if execute:
         if not recipe or not dec.get("recipe_valid"):
@@ -311,6 +336,7 @@ def _synthesize_and_run(
         "recipe_valid": dec["recipe_valid"],
         "recipe": recipe,
         "dag": dag,
+        "similar_recipes": similar_recipes,
         "executed": execution is not None,
         "execution": execution,
     }
@@ -646,6 +672,13 @@ def render_dashboard_html() -> str:
         <button id="btn-run-triage">Evaluate 5 Checks</button>
       </div>
       <div id="triage-out" class="muted" style="margin-top:10px;">Run triage to test whether plain search or a multi-harness ontology recipe is warranted.</div>
+    </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between; margin-bottom:6px;">
+        <h3 style="margin:0;">Recipe Governance &amp; Health</h3>
+        <span class="muted">Freshness · Duplication Guard · Snap-Memory Promotion</span>
+      </div>
+      <div id="recipe-health-summary" class="muted">Loading recipe governance telemetry...</div>
     </div>
     <div class="card">
       <h3 style="margin-top:0;">Live Multi-Harness Recipe Composer &amp; Runner</h3>
@@ -1015,8 +1048,22 @@ function renderStudioDag(dag, captionText = '') {
 async function loadRecipes() {
   const data = await api('/api/recipes');
   RECIPES_CACHE = data.recipes || [];
+  const fc = data.counts_by_freshness || {};
+  const promos = data.promotion_candidates || [];
+  if ($('#recipe-health-summary')) {
+    $('#recipe-health-summary').innerHTML = `
+      <div class="row">
+        <span class="badge b-ok">FRESH: ${fc.FRESH || 0}</span>
+        <span class="badge b-warn">AGING: ${fc.AGING || 0}</span>
+        <span class="badge b-warn">STALE: ${fc.STALE || 0}</span>
+        <span class="badge ${fc.BROKEN ? 'b-err' : 'b-info'}">BROKEN: ${fc.BROKEN || 0}</span>
+        <span class="badge b-purp">Near-Duplicates: ${data.near_duplicate_count || 0}</span>
+        <span class="badge b-info">Promotion Candidates: ${promos.length}</span>
+      </div>`
+      + (promos.length ? `<div style="margin-top:8px; font-size:12px;">Top unpromoted Snap Memory candidate: <code>${esc(promos[0].episode_id)}</code> (${esc((promos[0].harness_chain||[]).join(' -&gt; '))})</div>` : '');
+  }
   $('#recipe-select').innerHTML = RECIPES_CACHE.map(r =>
-    `<option value="${esc(r.recipe_id)}">${esc(r.recipe_id)} (${r.step_count} steps)</option>`
+    `<option value="${esc(r.recipe_id)}">${esc(r.recipe_id)} (${r.step_count} steps · ${esc(r.tier || 'canonical')} · ${esc(r.freshness || 'STALE')})</option>`
   ).join('');
   if (RECIPES_CACHE.length) {
     const first = RECIPES_CACHE[0];
@@ -1039,9 +1086,14 @@ async function runSynthesizeStudio(execute) {
     renderStudioDag(res.dag, 'Synthesized DAG (' + (res.selected_harnesses || []).join(' -> ') + ')');
     const receiptTxt = res.execution ? (' · Receipt: ' + res.execution.receipt_id) : '';
     $('#studio-synth-status').textContent = (res.recipe_valid ? 'Valid DAG' : 'Invalid') + receiptTxt;
+    const dupMatch = (res.similar_recipes || []).find(m => m.similarity >= 0.80);
+    const dupHtml = dupMatch
+      ? `<div style="margin-top:6px;"><span class="badge b-warn">DEDUP HINT</span> Similar to existing recipe <code>${esc(dupMatch.recipe_id)}</code> (${Math.round(dupMatch.similarity * 100)}%) — consider reusing instead of duplicating.</div>`
+      : '';
     $('#studio-synth-meta').innerHTML = `<span class="badge b-info">${esc(res.triage.recommendation)}</span> `
       + `Selected: <span class="mono">${esc((res.selected_harnesses||[]).join(' -> '))}</span>`
-      + (res.bridge_harnesses && res.bridge_harnesses.length ? ` · Bridges: <span class="mono">${esc(res.bridge_harnesses.join(', '))}</span>` : '');
+      + (res.bridge_harnesses && res.bridge_harnesses.length ? ` · Bridges: <span class="mono">${esc(res.bridge_harnesses.join(', '))}</span>` : '')
+      + dupHtml;
     $('#recipe-out').textContent = JSON.stringify(res, null, 2);
     if (execute && $('#studio-rec-mem').checked) { await loadOverview(); await loadMemory(); }
   } catch (e) {
@@ -1187,6 +1239,9 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
                 return
             if path == "/api/recipes":
                 self._send_json(_list_recipes(self.workspace_root))
+                return
+            if path == "/api/recipes/audit":
+                self._send_json(audit_recipes(self.workspace_root))
                 return
             if path == "/api/approvals":
                 self._send_json(_load_approval_queue(self.workspace_root, self.approval_store))

@@ -2,32 +2,72 @@
   "schema": "compose_core.recipe/1",
   "recipe_id": "code_arch_kpd_docs_chain",
   "description": "Architecture DAG & monolith scan + kernel plugin seam/type audit + developer docs symbol parity -> Knowledge Graph fusion -> Ontology Spider closure.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Architecture DAG & monolith scan + kernel plugin seam/type audit + developer docs symbol parity -> Knowledge Graph fusion -> Ontology Spider closure.",
+    "tags": [
+      "arch",
+      "docs",
+      "kernel",
+      "knowledge",
+      "ontology"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-12T13:33:13Z",
+    "last_receipt_id": "compb:a94c3e49c26b82ba719b14ec65b8b822b0f338655899a167fc3264a33a947c24",
+    "supersedes": null
+  },
   "steps": [
     {
       "id": "arch_run",
       "harness": "harness-arch-modernizer",
-      "args": ["run-pipeline", "fixtures/arch_manifest.json", "--detail", "complete"],
+      "args": [
+        "run-pipeline",
+        "fixtures/arch_manifest.json",
+        "--detail",
+        "complete"
+      ],
       "stdout_port": "pipeline_report/1",
       "extract": {
-        "kg_triples": {"path": "kg_triples", "port": "kg_triples/1"}
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
       }
     },
     {
       "id": "kpd_run",
       "harness": "harness-kernel-plugin-dev",
-      "args": ["run-pipeline", "fixtures/kpd_manifest.json", "--detail", "complete"],
+      "args": [
+        "run-pipeline",
+        "fixtures/kpd_manifest.json",
+        "--detail",
+        "complete"
+      ],
       "stdout_port": "pipeline_report/1",
       "extract": {
-        "kg_triples": {"path": "kg_triples", "port": "kg_triples/1"}
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
       }
     },
     {
       "id": "docs_run",
       "harness": "harness-docs-architect",
-      "args": ["run-pipeline", "fixtures/doc_manifest.json", "--detail", "complete"],
+      "args": [
+        "run-pipeline",
+        "fixtures/doc_manifest.json",
+        "--detail",
+        "complete"
+      ],
       "stdout_port": "pipeline_report/1",
       "extract": {
-        "kg_triples": {"path": "kg_triples", "port": "kg_triples/1"}
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
       }
     },
     {
@@ -40,27 +80,48 @@
         "${steps.docs_run.outputs.kg_triples}"
       ],
       "inputs": {
-        "arch_triples": {"from": "arch_run.kg_triples", "port": "kg_triples/1"},
-        "kpd_triples": {"from": "kpd_run.kg_triples", "port": "kg_triples/1"},
-        "docs_triples": {"from": "docs_run.kg_triples", "port": "kg_triples/1"}
+        "arch_triples": {
+          "from": "arch_run.kg_triples",
+          "port": "kg_triples/1"
+        },
+        "kpd_triples": {
+          "from": "kpd_run.kg_triples",
+          "port": "kg_triples/1"
+        },
+        "docs_triples": {
+          "from": "docs_run.kg_triples",
+          "port": "kg_triples/1"
+        }
       },
       "stdout_port": "envelope/1"
     },
     {
       "id": "kg_export",
       "harness": "harness-knowledge-graph",
-      "args": ["export-triples", "${steps.kg_fuse.outputs.stdout}"],
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
       "inputs": {
-        "fused_envelope": {"from": "kg_fuse.stdout", "port": "envelope/1"}
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
       },
       "stdout_port": "kg_triples/1"
     },
     {
       "id": "ont_reason",
       "harness": "harness-ontology-spider",
-      "args": ["query-dialog", "${steps.kg_export.outputs.stdout}"],
+      "args": [
+        "query-dialog",
+        "${steps.kg_export.outputs.stdout}"
+      ],
       "inputs": {
-        "facts": {"from": "kg_export.stdout", "port": "kg_triples/1"}
+        "facts": {
+          "from": "kg_export.stdout",
+          "port": "kg_triples/1"
+        }
       },
       "stdout_port": "envelope/1"
     }

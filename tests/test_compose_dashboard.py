@@ -52,6 +52,7 @@ def test_dashboard_loopback_enforcement_and_live_http_endpoints(tmp_path: Path) 
             assert "Testing &amp; Ontological Decision Lab" in html_body
             assert "/api/benchmark" in html_body and "/api/experiment" in html_body
             assert "studio-dag-svg" in html_body and "/api/studio/synthesize-run" in html_body
+            assert "recipe-health-summary" in html_body
 
         # GET /api/overview
         code, overview = _http_json(base + "/api/overview")
@@ -111,9 +112,13 @@ def test_dashboard_loopback_enforcement_and_live_http_endpoints(tmp_path: Path) 
         assert code == 200
         assert trun["passed"] is True
 
-        # Track C routes: /api/recipes, /api/triage, /api/recipes/run, /api/approvals, /api/approvals/decide
+        # Track C + Governance routes: /api/recipes, /api/recipes/audit, /api/triage
         code, rec_cat = _http_json(base + "/api/recipes")
-        assert code == 200 and rec_cat["recipe_count"] >= 12
+        assert code == 200 and rec_cat["recipe_count"] >= 13
+        assert rec_cat["counts_by_freshness"]["BROKEN"] == 0
+
+        code, rec_audit = _http_json(base + "/api/recipes/audit")
+        assert code == 200 and rec_audit["recipe_count"] >= 13 and rec_audit["counts_by_freshness"]["BROKEN"] == 0
 
         code, tri = _http_json(
             base + "/api/triage",
@@ -150,6 +155,7 @@ def test_dashboard_loopback_enforcement_and_live_http_endpoints(tmp_path: Path) 
         assert code == 200 and synth["executed"] is True
         assert synth["execution"]["verification"]["verified"] is True
         assert synth["dag"]["nodes"] and all(n["status"] == "ok" for n in synth["dag"]["nodes"])
+        assert isinstance(synth["similar_recipes"], list)
 
         # 404 on unknown route returns clean JSON
         try:

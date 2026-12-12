@@ -144,4 +144,4 @@ jobs:
           print(f"ALL_{len(harnesses)}_CORE_SUITES_PASSED")
 
       - name: Run Multi-Harness Composition & Landscape Suite
-        run: pytest -q tests/test_compose.py tests/test_landscape_microkernel.py tests/benchmark_landscape_decision.py tests/test_compose_dashboard.py tests/test_meta_harness_compose.py && python _compose/compose_cli.py microkernel-check && python _compose/compose_cli.py build-cards --verify
+        run: pytest -q tests/test_compose.py tests/test_landscape_microkernel.py tests/benchmark_landscape_decision.py tests/test_compose_dashboard.py tests/test_meta_harness_compose.py tests/test_recipe_registry.py && python _compose/compose_cli.py microkernel-check && python _compose/compose_cli.py build-cards --verify && python _compose/compose_cli.py audit-recipes --fail-on-broken

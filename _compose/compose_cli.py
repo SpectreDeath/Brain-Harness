@@ -29,6 +29,7 @@ from _compose.decision_engine import DecisionConfig, compare_strategies_on_query
 from _compose.io_guard import Budgets, ComposeFailure, bounded_read_json, configure_utf8_streams, emit_json, guarded
 from _compose.landscape_kg import write_landscape_artifacts
 from _compose.microkernel import load_all_microkernels, load_microkernel
+from _compose.recipe_registry import audit_recipes, promote_episode, refresh_recipes
 from _compose.snap_memory import record_episode, seed_default_snap_memory
 
 
@@ -321,6 +322,51 @@ def cmd_benchmark_landscape(
         html_out.write_text(render_benchmark_html(report), encoding="utf-8")
     summary = {"schema": report["schema"], "scenario_count": report["scenario_count"], "ablations": report["ablations"], "scorecard": report["scorecard"]}
     emit_json(report if output is not None else summary, output)
+
+
+@cli.command("audit-recipes")
+@click.option("--stale-days", type=float, default=30.0, show_default=True)
+@click.option("--dup-threshold", type=float, default=0.80, show_default=True)
+@click.option("--fail-on-broken", is_flag=True, default=False, help="Exit non-zero if any recipe is BROKEN or an exact duplicate.")
+@guarded
+def cmd_audit_recipes(stale_days: float, dup_threshold: float, fail_on_broken: bool) -> None:
+    """Audit all recipes/*.json for validity, meta schema, staleness, duplication, and promotion candidates."""
+    report = audit_recipes(_REPO_ROOT, stale_days=stale_days, dup_threshold=dup_threshold)
+    if fail_on_broken and (report["counts_by_freshness"]["BROKEN"] > 0 or report["exact_duplicate_count"] > 0):
+        raise ComposeFailure(
+            "integrity",
+            f"Recipe audit failed: {report['counts_by_freshness']['BROKEN']} broken, {report['exact_duplicate_count']} exact duplicates",
+            operation="audit_recipes",
+        )
+    emit_json(report)
+
+
+@cli.command("refresh-recipes")
+@click.option("--recipe", "recipe_ids", multiple=True, help="Optional recipe ID(s) to refresh (default: all).")
+@click.option("--dry-run", is_flag=True, default=False, help="Verify execution and compb: receipts without writing files.")
+@click.option("--record-memory", is_flag=True, default=False, help="Also log refreshed episodes to cards/snap_memory.json.")
+@guarded
+def cmd_refresh_recipes(recipe_ids: tuple[str, ...], dry_run: bool, record_memory: bool) -> None:
+    """Execute recipes cleanly, verify receipts, and stamp fresh meta timestamps."""
+    emit_json(
+        refresh_recipes(
+            _REPO_ROOT,
+            recipe_ids=list(recipe_ids) if recipe_ids else None,
+            write_meta=not dry_run,
+            record_memory=record_memory,
+        )
+    )
+
+
+@cli.command("promote-episode")
+@click.argument("episode_id")
+@click.option("--recipe-id", default=None, help="Target recipe ID (defaults to promoted_<episode>).")
+@click.option("--tier", type=click.Choice(["experimental", "canonical", "mission"]), default="experimental", show_default=True)
+@click.option("--force", is_flag=True, default=False, help="Promote even if >= 80% similar to an existing recipe.")
+@guarded
+def cmd_promote_episode(episode_id: str, recipe_id: str | None, tier: str, force: bool) -> None:
+    """Promote a verified cards/snap_memory.json episode into a deduplicated recipe JSON."""
+    emit_json(promote_episode(_REPO_ROOT, episode_id, recipe_id=recipe_id, tier=tier, force=force))
 
 
 @cli.command("dashboard")

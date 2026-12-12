@@ -2,31 +2,68 @@
   "schema": "compose_core.recipe/1",
   "recipe_id": "peer_to_peer_typed_mesh",
   "description": "Direct peer-to-peer typed interchange across records/1 (Portal-Hub -> Lakehouse + ML-Ops), action_proposal/1 (Ontology-Spider -> Portal-Hub), and eval_report/1 (Agent-Reliability -> Self-Evolution).",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Direct peer-to-peer typed interchange across records/1 (Portal-Hub -> Lakehouse + ML-Ops), action_proposal/1 (Ontology-Spider -> Portal-Hub), and eval_report/1 (Agent-Reliability -> Self-Evolution).",
+    "tags": [
+      "agent",
+      "data",
+      "ml",
+      "ontology",
+      "portal",
+      "self"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-12T13:33:20Z",
+    "last_receipt_id": "compb:f42755c1755f3d5d93594c533bfb4c2a7c86cca3b6c07e8dc37ca66b16969c5f",
+    "supersedes": null
+  },
   "steps": [
     {
       "id": "portal_ingest",
       "harness": "harness-portal-hub",
-      "args": ["run-pipeline", "fixtures/acme_silos/acme_manifest.json", "--detail", "complete"],
+      "args": [
+        "run-pipeline",
+        "fixtures/acme_silos/acme_manifest.json",
+        "--detail",
+        "complete"
+      ],
       "stdout_port": "pipeline_report/1",
       "extract": {
-        "records": {"path": "records_bundle", "port": "records/1"}
+        "records": {
+          "path": "records_bundle",
+          "port": "records/1"
+        }
       }
     },
     {
       "id": "lake_schema",
       "harness": "harness-data-lakehouse",
-      "args": ["infer-schema", "${steps.portal_ingest.outputs.records}"],
+      "args": [
+        "infer-schema",
+        "${steps.portal_ingest.outputs.records}"
+      ],
       "inputs": {
-        "rows": {"from": "portal_ingest.records", "port": "records/1"}
+        "rows": {
+          "from": "portal_ingest.records",
+          "port": "records/1"
+        }
       },
       "stdout_port": "envelope/1"
     },
     {
       "id": "ml_dataset",
       "harness": "harness-ml-ops",
-      "args": ["plan-dataset", "${steps.portal_ingest.outputs.records}"],
+      "args": [
+        "plan-dataset",
+        "${steps.portal_ingest.outputs.records}"
+      ],
       "inputs": {
-        "rows": {"from": "portal_ingest.records", "port": "records/1"}
+        "rows": {
+          "from": "portal_ingest.records",
+          "port": "records/1"
+        }
       },
       "stdout_port": "envelope/1"
     },
@@ -49,7 +86,10 @@
       ],
       "stdout_port": "envelope/1",
       "extract": {
-        "proposal": {"path": "facets.answerable_gate.data.action_proposal", "port": "action_proposal/1"}
+        "proposal": {
+          "path": "facets.answerable_gate.data.action_proposal",
+          "port": "action_proposal/1"
+        }
       }
     },
     {
@@ -62,25 +102,42 @@
         "fixtures/acme_silos/acme_kinetic_catalog.json"
       ],
       "inputs": {
-        "proposal": {"from": "ont_propose.proposal", "port": "action_proposal/1"}
+        "proposal": {
+          "from": "ont_propose.proposal",
+          "port": "action_proposal/1"
+        }
       },
       "stdout_port": "envelope/1"
     },
     {
       "id": "rel_eval",
       "harness": "harness-agent-reliability",
-      "args": ["run-pipeline", "fixtures/rel_manifest.json", "--detail", "complete"],
+      "args": [
+        "run-pipeline",
+        "fixtures/rel_manifest.json",
+        "--detail",
+        "complete"
+      ],
       "stdout_port": "pipeline_report/1",
       "extract": {
-        "eval_report": {"path": "eval_report", "port": "eval_report/1"}
+        "eval_report": {
+          "path": "eval_report",
+          "port": "eval_report/1"
+        }
       }
     },
     {
       "id": "evo_select",
       "harness": "harness-self-evolution",
-      "args": ["eval-compass", "${steps.rel_eval.outputs.eval_report}"],
+      "args": [
+        "eval-compass",
+        "${steps.rel_eval.outputs.eval_report}"
+      ],
       "inputs": {
-        "eval_report": {"from": "rel_eval.eval_report", "port": "eval_report/1"}
+        "eval_report": {
+          "from": "rel_eval.eval_report",
+          "port": "eval_report/1"
+        }
       },
       "stdout_port": "envelope/1"
     }

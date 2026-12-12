@@ -1,0 +1,131 @@
+"""Tests for pure-stdlib recipe governance, deduplication, staleness & learning loop."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+import shutil
+import sys
+
+from click.testing import CliRunner
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from _compose import compose_cli  # noqa: E402
+from _compose.io_guard import ComposeFailure  # noqa: E402
+from _compose.recipe_registry import audit_recipes, promote_episode, refresh_recipes  # noqa: E402
+from _compose.snap_memory import record_episode  # noqa: E402
+
+
+def test_all_13_recipes_have_valid_meta_fresh_and_zero_exact_duplicates() -> None:
+    report = audit_recipes(REPO_ROOT)
+    assert report["recipe_count"] >= 13
+    assert report["meta_coverage"] == 1.0
+    assert report["counts_by_freshness"]["BROKEN"] == 0
+    assert report["counts_by_freshness"]["STALE"] == 0
+    assert report["exact_duplicate_count"] == 0
+    for rec in report["recipes"]:
+        assert rec["meta_issues"] == [], f"{rec['recipe_id']} meta issues: {rec['meta_issues']}"
+        assert rec["last_receipt_id"] and rec["last_receipt_id"].startswith("compb:")
+
+
+def test_duplicate_and_staleness_detection_in_isolated_workspace(tmp_path: Path) -> None:
+    rdir = tmp_path / "recipes"
+    rdir.mkdir(parents=True)
+    mem_path = tmp_path / "snap_memory.json"
+
+    base_recipe = json.loads((REPO_ROOT / "recipes" / "portal_hub_data_kg_pipeline.json").read_text(encoding="utf-8"))
+    # Copy 1: fresh canonical
+    (rdir / "a_fresh.json").write_text(json.dumps({**base_recipe, "recipe_id": "a_fresh"}), encoding="utf-8")
+    # Copy 2: exact duplicate structure -> must flag exact_duplicate_count == 1
+    (rdir / "b_dup.json").write_text(json.dumps({**base_recipe, "recipe_id": "b_dup"}), encoding="utf-8")
+    # Copy 3: stale timestamp (> 30 days)
+    stale_meta = {**base_recipe["meta"], "last_verified_utc": "2026-01-01T00:00:00Z"}
+    (rdir / "c_stale.json").write_text(
+        json.dumps({**base_recipe, "recipe_id": "c_stale", "meta": stale_meta}),
+        encoding="utf-8",
+    )
+    # Copy 4: broken missing fixture file
+    broken_steps = list(base_recipe["steps"])
+    broken_steps[0] = {**broken_steps[0], "args": ["run-pipeline", "fixtures/does_not_exist.json", "--detail", "complete"]}
+    (rdir / "d_broken.json").write_text(
+        json.dumps({**base_recipe, "recipe_id": "d_broken", "steps": broken_steps}),
+        encoding="utf-8",
+    )
+
+    rep = audit_recipes(REPO_ROOT, recipes_dir=rdir, memory_path=mem_path, now_utc="2026-12-12T12:00:00Z")
+    assert rep["recipe_count"] == 4
+    assert rep["exact_duplicate_count"] >= 1
+    by_id = {r["recipe_id"]: r for r in rep["recipes"]}
+    assert by_id["a_fresh"]["freshness"] == "FRESH"
+    assert by_id["c_stale"]["freshness"] == "STALE"
+    assert by_id["d_broken"]["freshness"] == "BROKEN"
+    assert any("does_not_exist.json" in item for item in by_id["d_broken"]["missing_files"])
+
+
+def test_refresh_recipes_and_promote_episode_lifecycle(tmp_path: Path) -> None:
+    rdir = tmp_path / "recipes"
+    rdir.mkdir(parents=True)
+    for fname in ("portal_hub_data_kg_pipeline.json", "electronics_hardware_ont_chain.json"):
+        shutil.copy2(REPO_ROOT / "recipes" / fname, rdir / fname)
+
+    mem_path = tmp_path / "snap_memory.json"
+
+    ref = refresh_recipes(
+        REPO_ROOT,
+        recipe_ids=["portal_hub_data_kg_pipeline"],
+        write_meta=True,
+        record_memory=False,
+        recipes_dir=rdir,
+        memory_path=mem_path,
+    )
+    assert ref["refreshed_count"] == 1
+    assert ref["results"][0]["verified"] is True
+    assert ref["results"][0]["receipt_id"].startswith("compb:")
+
+    # Episode duplicating existing portal->kg->ont chain must be refused unless force=True
+    dup_doc = record_episode(
+        mem_path,
+        query="portal hub ingest sqlite into knowledge graph and ontology spider",
+        harness_chain=["harness-portal-hub", "harness-knowledge-graph", "harness-ontology-spider"],
+        ports_used=["kg_triples/1"],
+        receipt_id="compb:dup_chain_seed",
+    )
+    dup_ep_id = dup_doc["episodes"][-1]["episode_id"]
+    try:
+        promote_episode(REPO_ROOT, dup_ep_id, memory_path=mem_path, recipes_dir=rdir)
+        raise AssertionError("Expected ComposeFailure conflict on duplicate episode promotion")
+    except ComposeFailure as exc:
+        assert exc.failure_kind == "conflict"
+
+    # Novel verified chain promotes cleanly to an executable JSON recipe with valid meta
+    uniq_doc = record_episode(
+        mem_path,
+        query="osint recon geojson check in geospatial gis",
+        harness_chain=["harness-osint", "harness-geospatial-gis"],
+        ports_used=["geojson/1"],
+        receipt_id="compb:uniq_osint_gis_seed",
+    )
+    uniq_ep_id = uniq_doc["episodes"][-1]["episode_id"]
+    prom = promote_episode(
+        REPO_ROOT,
+        uniq_ep_id,
+        recipe_id="osint_gis_promoted",
+        tier="experimental",
+        memory_path=mem_path,
+        recipes_dir=rdir,
+    )
+    assert prom["recipe_id"] == "osint_gis_promoted"
+    assert (rdir / "osint_gis_promoted.json").is_file()
+    assert prom["recipe"]["meta"]["last_receipt_id"] == "compb:uniq_osint_gis_seed"
+
+
+def test_cli_audit_recipes_command() -> None:
+    runner = CliRunner()
+    res = runner.invoke(compose_cli.cli, ["audit-recipes", "--fail-on-broken"])
+    assert res.exit_code == 0, res.output
+    data = json.loads(res.output)
+    assert data["recipe_count"] >= 13
+    assert data["counts_by_freshness"]["BROKEN"] == 0

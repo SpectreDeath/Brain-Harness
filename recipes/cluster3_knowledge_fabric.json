@@ -2,41 +2,107 @@
   "schema": "compose_core.recipe/1",
   "recipe_id": "cluster3_knowledge_fabric",
   "description": "Snap together Docs Architect, Data Lakehouse, Skill Factory, Repo Distiller, and Repo Plugin Forge into a single fused Knowledge Graph envelope.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Snap together Docs Architect, Data Lakehouse, Skill Factory, Repo Distiller, and Repo Plugin Forge into a single fused Knowledge Graph envelope.",
+    "tags": [
+      "data",
+      "docs",
+      "knowledge",
+      "repo",
+      "skill"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-12T13:33:12Z",
+    "last_receipt_id": "compb:e62eba3cde40c653d703c6eb90a95866a775627f7ef195a05fba081981553e74",
+    "supersedes": null
+  },
   "steps": [
     {
       "id": "docs_run",
       "harness": "harness-docs-architect",
-      "args": ["run-pipeline", "fixtures/doc_manifest.json", "--detail", "complete"],
+      "args": [
+        "run-pipeline",
+        "fixtures/doc_manifest.json",
+        "--detail",
+        "complete"
+      ],
       "stdout_port": "pipeline_report/1",
-      "extract": {"kg_triples": {"path": "kg_triples", "port": "kg_triples/1"}}
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
     },
     {
       "id": "lake_run",
       "harness": "harness-data-lakehouse",
-      "args": ["run-pipeline", "fixtures/lake_manifest.json", "--detail", "complete"],
+      "args": [
+        "run-pipeline",
+        "fixtures/lake_manifest.json",
+        "--detail",
+        "complete"
+      ],
       "stdout_port": "pipeline_report/1",
-      "extract": {"kg_triples": {"path": "kg_triples", "port": "kg_triples/1"}}
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
     },
     {
       "id": "skf_run",
       "harness": "harness-skill-factory",
-      "args": ["run-pipeline", "fixtures/skf_manifest.json", "--detail", "complete"],
+      "args": [
+        "run-pipeline",
+        "fixtures/skf_manifest.json",
+        "--detail",
+        "complete"
+      ],
       "stdout_port": "pipeline_report/1",
-      "extract": {"kg_triples": {"path": "kg_triples", "port": "kg_triples/1"}}
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
     },
     {
       "id": "distill_run",
       "harness": "harness-repo-distiller",
-      "args": ["run-pipeline", "fixtures/distill_manifest.json", "--detail", "complete"],
+      "args": [
+        "run-pipeline",
+        "fixtures/distill_manifest.json",
+        "--detail",
+        "complete"
+      ],
       "stdout_port": "pipeline_report/1",
-      "extract": {"kg_triples": {"path": "kg_triples", "port": "kg_triples/1"}}
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
     },
     {
       "id": "rpf_run",
       "harness": "harness-repo-plugin-forge",
-      "args": ["run-pipeline", "fixtures/rpf_manifest.json", "--detail", "complete"],
+      "args": [
+        "run-pipeline",
+        "fixtures/rpf_manifest.json",
+        "--detail",
+        "complete"
+      ],
       "stdout_port": "pipeline_report/1",
-      "extract": {"kg_triples": {"path": "kg_triples", "port": "kg_triples/1"}}
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
     },
     {
       "id": "kg_fuse",
@@ -50,11 +116,26 @@
         "${steps.rpf_run.outputs.kg_triples}"
       ],
       "inputs": {
-        "docs": {"from": "docs_run.kg_triples", "port": "kg_triples/1"},
-        "lake": {"from": "lake_run.kg_triples", "port": "kg_triples/1"},
-        "skf": {"from": "skf_run.kg_triples", "port": "kg_triples/1"},
-        "distill": {"from": "distill_run.kg_triples", "port": "kg_triples/1"},
-        "rpf": {"from": "rpf_run.kg_triples", "port": "kg_triples/1"}
+        "docs": {
+          "from": "docs_run.kg_triples",
+          "port": "kg_triples/1"
+        },
+        "lake": {
+          "from": "lake_run.kg_triples",
+          "port": "kg_triples/1"
+        },
+        "skf": {
+          "from": "skf_run.kg_triples",
+          "port": "kg_triples/1"
+        },
+        "distill": {
+          "from": "distill_run.kg_triples",
+          "port": "kg_triples/1"
+        },
+        "rpf": {
+          "from": "rpf_run.kg_triples",
+          "port": "kg_triples/1"
+        }
       },
       "stdout_port": "envelope/1"
     }
