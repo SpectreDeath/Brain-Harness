@@ -17,4 +17,6 @@ Entrypoint script: `.agents/skills/ontology-spider/scripts/ont_cli.py`
 | `normalize-temporal <FACTS_FILE>` | Normalize bi-temporal edges, clamp future timestamps & slice at `--as-of`. |
 | `inspect-bundle <BUNDLE>` | Verify `bundle_id` and per-envelope `evidence_id` integrity on `ont_core.bundle/2`. |
 | `kg-export <BUNDLE_OR_ENV>` | Export `ont_core.kg_triples/1` triples for `harness-knowledge-graph`. |
+| `audit-ontology <ONTOLOGY_FILE> [--schema-json PATH]` | Audit Minimum Viable Ontology owners, conflicting metric definitions & schema drift. |
+| `check-answerable <ONTOLOGY_FILE> --question TEXT [--require-term TERM] [--propose-action ID]` | Pre-flight semantic gate returning `ANSWERABLE` or `UNANSWERABLE_REFUSE` and optionally emitting `ont_core.action_proposal/1`. |
 | `run-pipeline <MANIFEST>` | Run end-to-end `.dialog`, entropy, SHACL-AF, PROV-O, bi-temporal & bundle pipeline. |

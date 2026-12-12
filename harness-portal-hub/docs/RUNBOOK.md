@@ -35,4 +35,12 @@ When upstream skills or docs change on `Brain Harness`, run `harness spawn revie
 2. Review and explicitly approve or reject from Prime:
    `harness spawn adopt <PROPOSAL_ID>` or `harness spawn reject <PROPOSAL_ID>`
 
+## CLI Quick Reference
+
+Entrypoint: `.agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py`
+
+- **Data & SQL Portals:** `fetch-source <PATH>`, `query-sqlite <DB> --sql "..."`, `audit-connector <SPEC>`, `fetch-http <URL> [--allow-host HOST] [--graphql QUERY]`
+- **MCP & ACP/A2A Bridges:** `audit-mcp <SPEC>`, `mcp-frame <METHOD>`, `mcp-call --transport stdio|streamable_http --method ...`, `validate-agent-card <CARD>`, `route-acp <HANDOFF>`, `acp-dispatch <HANDOFF>`
+- **Typed Kinetic Action Gate & Bundles:** `audit-actions <CATALOG>`, `eval-action <CALL> --catalog <CATALOG>`, `register-portal <NAME> --kind ... --uri ...`, `list-portals`, `run-pipeline <MANIFEST>`, `inspect-bundle <BUNDLE>`, `kg-export <BUNDLE>`
+
 > **Guardrail:** Never silently auto-adopt child learnings and never raw `git merge` a trimmed domain harness branch into `Brain Harness` `main`.
