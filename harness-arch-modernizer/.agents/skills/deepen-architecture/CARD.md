@@ -9,7 +9,7 @@
 │ Invocation:  /deepen-architecture                      │
 │ Trigger:     "deepen the architecture", "run the loop" │
 │ Version:     1.0.0                                     │
-│ Requires:    "codebase_design"                         │
+│ Requires:    codebase_design (optional external)       │
 │ Provides:    "architecture_deepening"                  │
 ├────────────────────────────────────────────────────────┤
 │ Target:      Transform shallow, leaky modules into     │

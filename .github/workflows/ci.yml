@@ -78,7 +78,7 @@ jobs:
           from pathlib import Path
 
           # Pre-existing upstream CARD.md Requires references in unbundled skills
-          warn_only = {"harness-arch-modernizer", "harness-context-economizer"}
+          warn_only: set[str] = set()
           failed = []
           for h in sorted(p for p in Path(".").iterdir() if p.is_dir() and p.name.startswith("harness-")):
               proc = subprocess.run([sys.executable, "_tools/audit_docs.py"], cwd=h, capture_output=True, text=True)
@@ -144,4 +144,4 @@ jobs:
           print(f"ALL_{len(harnesses)}_CORE_SUITES_PASSED")
 
       - name: Run Multi-Harness Composition & Landscape Suite
-        run: pytest -q tests/test_compose.py tests/test_landscape_microkernel.py tests/benchmark_landscape_decision.py tests/test_compose_dashboard.py && python _compose/compose_cli.py microkernel-check && python _compose/compose_cli.py build-cards --verify
+        run: pytest -q tests/test_compose.py tests/test_landscape_microkernel.py tests/benchmark_landscape_decision.py tests/test_compose_dashboard.py tests/test_meta_harness_compose.py && python _compose/compose_cli.py microkernel-check && python _compose/compose_cli.py build-cards --verify

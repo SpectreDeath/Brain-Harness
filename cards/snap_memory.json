@@ -1,7 +1,7 @@
 {
   "schema": "compose_core.snap_memory/1",
-  "episode_count": 8,
-  "updated_at_utc": "2026-12-06T00:00:00Z",
+  "episode_count": 11,
+  "updated_at_utc": "2026-12-12T10:01:45Z",
   "episodes": [
     {
       "episode_id": "ep:79db4ca0ba33ecf0",
@@ -198,6 +198,73 @@
       "latency_ms": 420.0,
       "observed_at_utc": "2026-12-06T00:00:00Z",
       "valid_at_utc": "2026-12-06T00:00:00Z"
+    },
+    {
+      "episode_id": "ep:990a16048eafd5af",
+      "query": "Portal-Hub universal data/DB/MCP/ACP ingestion -> Knowledge Graph triple fusion -> Ontology Spider strict SHACL validation.",
+      "harness_chain": [
+        "harness-portal-hub",
+        "harness-knowledge-graph",
+        "harness-ontology-spider"
+      ],
+      "ports_used": [
+        "envelope/1",
+        "kg_triples/1",
+        "pipeline_report/1"
+      ],
+      "tags": [
+        "portal_hub_data_kg_pipeline"
+      ],
+      "outcome": "ok",
+      "receipt_id": "compb:812d67150cede5ac673af42b82a1778a1f63e1d1eb04794a78202ccff07de37e",
+      "latency_ms": 0.0,
+      "observed_at_utc": "2026-12-12T10:01:43Z",
+      "valid_at_utc": "2026-12-12T10:01:43Z"
+    },
+    {
+      "episode_id": "ep:09ae1f21eaec2363",
+      "query": "Cross-silo Acme Limited Dynamic Ontology: Portal-Hub ingests billing+CRM+Drive contract & evaluates Kinetic Verbs + Ontology Spider runs check-answerable pre-flight gate -> Knowledge Graph fusion -> Ontology Spider strict SHACL validation.",
+      "harness_chain": [
+        "harness-portal-hub",
+        "harness-ontology-spider",
+        "harness-knowledge-graph"
+      ],
+      "ports_used": [
+        "envelope/1",
+        "kg_triples/1",
+        "pipeline_report/1"
+      ],
+      "tags": [
+        "dynamic_ontology_acme_loop"
+      ],
+      "outcome": "ok",
+      "receipt_id": "compb:190c55cfce26caf8b492d139df13315a3cdf23ed6a6d96c9d8e5685033e15187",
+      "latency_ms": 0.0,
+      "observed_at_utc": "2026-12-12T10:01:44Z",
+      "valid_at_utc": "2026-12-12T10:01:44Z"
+    },
+    {
+      "episode_id": "ep:ef347992caf26ef0",
+      "query": "ML Ops calculus/TopK/survival/VRAM audit + Interface Studio primitive/Gradio/SSE/timeline/AX audit -> Knowledge Graph fusion -> Ontology Spider strict SHACL validation.",
+      "harness_chain": [
+        "harness-ml-ops",
+        "harness-interface-studio",
+        "harness-knowledge-graph",
+        "harness-ontology-spider"
+      ],
+      "ports_used": [
+        "envelope/1",
+        "kg_triples/1",
+        "pipeline_report/1"
+      ],
+      "tags": [
+        "ml_interface_kg_audit"
+      ],
+      "outcome": "ok",
+      "receipt_id": "compb:132f4a891dcfc31b635c7c0d33619fef58e66768cc1c94c6ae61641f64b058b2",
+      "latency_ms": 0.0,
+      "observed_at_utc": "2026-12-12T10:01:45Z",
+      "valid_at_utc": "2026-12-12T10:01:45Z"
     }
   ]
 }

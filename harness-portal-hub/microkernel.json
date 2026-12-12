@@ -17,7 +17,8 @@
     "mcp_server_gateway_bridge",
     "acp_a2a_agent_handoff",
     "portal_registry_and_kg_projection",
-    "kinetic_typed_action_gate"
+    "kinetic_typed_action_gate",
+    "live_mcp_acp_http_transports"
   ],
   "task_loop": {
     "stages": [

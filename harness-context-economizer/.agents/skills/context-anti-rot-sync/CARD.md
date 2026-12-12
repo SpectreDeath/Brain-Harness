@@ -1,17 +1,15 @@
 ```ascii
 ┌──────────────────────────────────────────────────────────────────────┐
 │ SKILL: context-anti-rot-sync                                         │
-│ SKILL: context-anti-rot-sync                                          │
 │ Category: software_engineering / context_architecture               │
 │ Version: 1.0.0                                                       │
 │ Invocation: /context-anti-rot-sync                                   │
 │ Triggers: "context anti rot sync", "clean context", "audit agents md"│
 │           "sync context files", "enforce line limits", "linter check"│
 │           "run context sync"                                         │
-│ Requires: "codebase-context-governor",                               │
-│           "codebase-context-architect",                              │
-│           "agent-instruction-architect",                             │
-│           "compute-model-assessor"                                   │
+│ Requires: "codebase-context-governor" (optional external:            │
+│           codebase-context-architect, agent-instruction-architect,   │
+│           compute-model-assessor)                                    │
 │ Target: Automated codebase context hygiene, single-source sync & test│
 └──────────────────────────────────────────────────────────────────────┘
 ```

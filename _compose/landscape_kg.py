@@ -173,6 +173,7 @@ CAPABILITY_ONTOLOGY: dict[str, tuple[str, tuple[str, ...]]] = {
     "semantic_answerability_gate": ("ontology_reasoning", ("check answerable", "answerable", "unanswerable", "hallucinated sql guard")),
     "certified_metric_governance": ("ontology_reasoning", ("certified metric", "metric definition", "semantic owner", "schema drift", "minimum viable ontology")),
     "kinetic_typed_action_gate": ("portal_connectors", ("kinetic action", "typed action", "human approval gate", "undo gate", "no raw write sql")),
+    "live_mcp_acp_http_transports": ("portal_connectors", ("live mcp call", "acp dispatch", "http fetch", "graphql portal", "agent dispatch")),
 }
 
 PARENT_DOMAINS: dict[str, tuple[str, ...]] = {

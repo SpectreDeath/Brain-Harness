@@ -15,9 +15,11 @@ from typing import Any
 
 import click
 
+_SCRIPT_DIR = Path(__file__).resolve().parent
 _TOOLS_DIR = Path(__file__).resolve().parents[4] / "_tools"
-if str(_TOOLS_DIR) not in sys.path:
-    sys.path.insert(0, str(_TOOLS_DIR))
+for _p in (_SCRIPT_DIR, _TOOLS_DIR):
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
 
 from portal_core.acp_bridge import route_acp_handoff, validate_agent_card  # noqa: E402
 from portal_core.connectors import audit_connector_spec, fetch_local_source, query_sqlite_readonly  # noqa: E402
@@ -26,6 +28,7 @@ from portal_core.kinetic_actions import audit_action_catalog, evaluate_kinetic_a
 from portal_core.mcp_bridge import audit_mcp_server, build_mcp_jsonrpc_frame  # noqa: E402
 from portal_core.pipeline import export_kg_triples, run_pipeline, verify_bundle  # noqa: E402
 from portal_core.registry import load_registry, register_portal  # noqa: E402
+from portal_transports import call_mcp_live, dispatch_acp_local, fetch_http_readonly  # noqa: E402
 
 
 def _emit(payload: dict[str, Any]) -> None:
@@ -150,6 +153,69 @@ def cmd_eval_action(call: str, catalog: str) -> None:
         lambda c, cat: evaluate_kinetic_action(bounded_read_json(c), bounded_read_json(cat), target_path=c),
         call,
         catalog,
+    )
+
+
+@cli.command("fetch-http")
+@click.argument("url")
+@click.option("--allow-host", multiple=True, help="Explicitly allow-listed hostname(s) for SSRF policy.")
+@click.option("--graphql", default=None, help="Read-only GraphQL query string (mutations refused).")
+@click.option("--max-bytes", type=int, default=1024 * 1024)
+def cmd_fetch_http(url: str, allow_host: tuple[str, ...], graphql: str | None, max_bytes: int) -> None:
+    """Perform an SSRF-guarded, credential-scrubbed read-only HTTP/GraphQL fetch."""
+    _guarded_run(
+        fetch_http_readonly,
+        url,
+        allow_hosts=list(allow_host) if allow_host else None,
+        graphql_query=graphql,
+        max_bytes=max_bytes,
+    )
+
+
+@cli.command("mcp-call")
+@click.option("--transport", type=click.Choice(["stdio", "streamable_http"]), required=True)
+@click.option("--method", required=True)
+@click.option("--params", default="{}")
+@click.option("--cmd", "cmd_json", default=None, help="JSON list of argv tokens for stdio MCP servers.")
+@click.option("--url", default=None, help="Loopback or TLS-approved URL for streamable_http MCP servers.")
+@click.option("--allow-remote-tls", is_flag=True, default=False)
+def cmd_mcp_call(
+    transport: str,
+    method: str,
+    params: str,
+    cmd_json: str | None,
+    url: str | None,
+    allow_remote_tls: bool,
+) -> None:
+    """Dispatch a live JSON-RPC 2.0 MCP call over stdio or streamable_http."""
+    cmd_list = json.loads(cmd_json) if cmd_json else None
+    _guarded_run(
+        call_mcp_live,
+        transport,
+        method=method,
+        params=json.loads(params),
+        command=cmd_list,
+        url=url,
+        allow_remote_tls=allow_remote_tls,
+    )
+
+
+@cli.command("acp-dispatch")
+@click.argument("handoff_file")
+@click.option("--args-json", default=None, help="Optional JSON list of target CLI args.")
+@click.option("--harnesses-root", default="..", help="Parent directory containing sibling spawned harnesses.")
+def cmd_acp_dispatch(handoff_file: str, args_json: str | None, harnesses_root: str) -> None:
+    """Validate an ACP/A2A handoff and execute it against a confined sibling harness CLI."""
+    root = Path(harnesses_root)
+    resolved_root = root.resolve() if root.is_absolute() else (Path(__file__).resolve().parents[4] / root).resolve()
+    targs = json.loads(args_json) if args_json else None
+    _guarded_run(
+        lambda p: dispatch_acp_local(
+            (lambda r: r[0] if isinstance(r, list) else r)(bounded_read_json(p)),
+            harnesses_root=resolved_root,
+            target_args=targs,
+        ),
+        handoff_file,
     )
 
 

@@ -5,7 +5,7 @@ domain: "portal_and_connectors"
 icm_form: "system_map"
 version: "1.0.0"
 cli: ".agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py"
-capabilities: ["local_and_cloud_storage_portal", "sqlite_readonly_sql_portal", "database_and_silo_connector_audit", "mcp_server_gateway_bridge", "acp_a2a_agent_handoff", "portal_registry_and_kg_projection", "kinetic_typed_action_gate"]
+capabilities: ["local_and_cloud_storage_portal", "sqlite_readonly_sql_portal", "database_and_silo_connector_audit", "mcp_server_gateway_bridge", "acp_a2a_agent_handoff", "portal_registry_and_kg_projection", "kinetic_typed_action_gate", "live_mcp_acp_http_transports"]
 requires_ports: ["json/any"]
 provides_ports: ["pipeline_report/1", "envelope/1", "bundle/2", "kg_triples/1"]
 snap_targets: ["harness-knowledge-graph", "harness-ontology-spider"]
@@ -68,6 +68,9 @@ Entrypoint: `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_
 | `inspect-bundle` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py inspect-bundle` | Verify portalb:<sha256> bundle integrity across sealed envelopes. |
 | `audit-actions` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py audit-actions` | Audit typed kinetic action verbs to block raw write SQL and unguarded undo tiers. |
 | `eval-action` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py eval-action` | Evaluate a proposed typed kinetic action against permissions, parameters & risk tier. |
+| `fetch-http` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py fetch-http` | Perform an SSRF-guarded, credential-scrubbed read-only HTTP/GraphQL fetch. |
+| `mcp-call` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py mcp-call` | Dispatch a live JSON-RPC 2.0 MCP call over stdio or streamable_http. |
+| `acp-dispatch` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py acp-dispatch` | Validate an ACP/A2A handoff and execute it against a confined sibling harness CLI. |
 | `kg-export` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py kg-export` | Project verified Portal-Hub bundle into portal_core.kg_triples/1. |
 
 ## Snap-Together Protocol

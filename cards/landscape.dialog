@@ -208,6 +208,7 @@ activates(harness_portal_hub, mcp_server_gateway_bridge).
 activates(harness_portal_hub, acp_a2a_agent_handoff).
 activates(harness_portal_hub, portal_registry_and_kg_projection).
 activates(harness_portal_hub, kinetic_typed_action_gate).
+activates(harness_portal_hub, live_mcp_acp_http_transports).
 requires_port(harness_portal_hub, json_any).
 provides_port(harness_portal_hub, pipeline_report_1).
 provides_port(harness_portal_hub, envelope_1).
@@ -398,6 +399,7 @@ sub_capability(knowledge_item_staging, knowledge_distillation).
 sub_capability(laya_entropy_ranking, ontology_reasoning).
 sub_capability(link_collision_scan, context_engineering).
 sub_capability(live_drift_diff, infrastructure_security).
+sub_capability(live_mcp_acp_http_transports, portal_connectors).
 sub_capability(local_and_cloud_storage_portal, portal_connectors).
 sub_capability(logic_level_shifter_check, electronics_engineering).
 sub_capability(mcp_server_gateway_bridge, portal_connectors).

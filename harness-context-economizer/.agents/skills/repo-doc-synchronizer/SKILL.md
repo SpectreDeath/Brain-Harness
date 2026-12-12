@@ -26,7 +26,7 @@ The skill operationalizes documentation as an active engineering contract ("Docs
 
 - **`developer-docs-architect` (external Prime skill)**: Dispatched for deep Diátaxis quadrant authoring (API specs, C4 Mermaid architecture models, and developer guides).
 - **`codebase-context-architect` (external Prime skill)**: Dispatched when synchronizing multi-layer agent context files (`AGENTS.md`, `CLAUDE.md`).
-- **[crafting-skills](../crafting-skills/SKILL.md)**: Followed for skill formatting, visual briefs, and summary cards.
+- **crafting-skills**: Followed for skill formatting, visual briefs, and summary cards.
 
 ---
 

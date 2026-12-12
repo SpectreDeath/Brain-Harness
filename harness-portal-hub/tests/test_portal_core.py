@@ -237,3 +237,124 @@ def test_kinetic_action_gate_and_acme_cross_silo_manifest(tmp_path: Path) -> Non
     p_eval = subprocess.run([sys.executable, str(cli), "eval-action", str(call_file), "--catalog", str(cat_path)], cwd=str(HARNESS_ROOT), capture_output=True, text=True, timeout=30)
     assert p_eval.returncode == 0, p_eval.stderr
     assert json.loads(p_eval.stdout)["facets"]["kinetic_action"]["data"]["decision"] == "ALLOW_WITH_UNDO"
+
+
+def test_live_http_mcp_and_acp_transports(tmp_path: Path) -> None:
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    import threading
+
+    script_dir = HARNESS_ROOT / ".agents" / "skills" / "agora-mcp-workbench-architect" / "scripts"
+    if str(script_dir) not in sys.path:
+        sys.path.insert(0, str(script_dir))
+    from portal_transports import call_mcp_live, dispatch_acp_local, fetch_http_readonly  # noqa: E402
+
+    class _Handler(BaseHTTPRequestHandler):
+        def log_message(self, format: str, *args: object) -> None:  # noqa: A002
+            return
+
+        def do_GET(self) -> None:
+            body = json.dumps({"status": "ok", "leaked_token": "sk-live1234567890abcd"}).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_POST(self) -> None:
+            length = int(self.headers.get("Content-Length", "0"))
+            raw = self.rfile.read(length)
+            req = json.loads(raw.decode("utf-8"))
+            if self.path == "/mcp":
+                resp = {"jsonrpc": "2.0", "id": req.get("id", 1), "result": {"tools": ["fetch_source", "route_acp"]}}
+            else:
+                resp = {"data": {"query": req.get("query")}}
+            body = json.dumps(resp).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), _Handler)
+    port = srv.server_address[1]
+    t = threading.Thread(target=srv.serve_forever, daemon=True)
+    t.start()
+    try:
+        # Allowed loopback HTTP GET scrubs inline secret token
+        http_env = fetch_http_readonly(f"http://127.0.0.1:{port}/data", allow_hosts=["127.0.0.1"])
+        hdata = http_env["facets"]["http_fetch"]["data"]
+        assert hdata["status_code"] == 200
+        assert hdata["payload"]["leaked_token"] == "[redacted_token]"
+
+        # Unlisted host & GraphQL mutations refused by policy
+        with pytest.raises(TargetFailure) as exc_host:
+            fetch_http_readonly(f"http://127.0.0.1:{port}/data", allow_hosts=["example.com"])
+        assert exc_host.value.failure_kind == "policy"
+
+        with pytest.raises(TargetFailure) as exc_mut:
+            fetch_http_readonly(f"http://127.0.0.1:{port}/graphql", allow_hosts=["127.0.0.1"], graphql_query="mutation { deleteAll }")
+        assert exc_mut.value.failure_kind == "policy"
+
+        # Live streamable_http MCP call
+        mcp_http = call_mcp_live("streamable_http", method="tools/list", url=f"http://127.0.0.1:{port}/mcp")
+        assert mcp_http["facets"]["mcp_live_call"]["data"]["response"]["result"]["tools"] == ["fetch_source", "route_acp"]
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+    # Live stdio MCP call against isolated Python JSON-RPC echo worker
+    echo_code = "import json,sys; req=json.loads(sys.stdin.readline()); print(json.dumps({'jsonrpc':'2.0','id':req['id'],'result':{'echo':req['method']}}))"
+    mcp_stdio = call_mcp_live("stdio", method="initialize", command=[sys.executable, "-c", echo_code])
+    assert mcp_stdio["facets"]["mcp_live_call"]["data"]["response"]["result"]["echo"] == "initialize"
+
+    # Live ACP local dispatch from harness-portal-hub into sibling harness-ontology-spider
+    handoff = {
+        "protocol": "acp/1",
+        "sender_agent": "harness-portal-hub",
+        "recipient_agent": "harness-ontology-spider",
+        "intent": "Verify Acme question answerability via sister harness",
+        "payload_port": "json/any",
+        "hop_count": 1,
+        "max_hops": 4,
+    }
+    disp = dispatch_acp_local(
+        handoff,
+        harnesses_root=HARNESS_ROOT.parent,
+        target_args=[
+            "check-answerable",
+            "fixtures/acme_mvo_ontology.json",
+            "--question",
+            "which enterprise accounts have failed_payment_count and renewal_notice_days",
+        ],
+    )["facets"]["acp_dispatch"]["data"]
+    assert disp["state"] == "completed"
+    assert disp["response"]["facets"]["answerable_gate"]["data"]["verdict"] == "ANSWERABLE"
+
+    # Cyclic ACP handoff refused before dispatching
+    with pytest.raises(TargetFailure) as exc_cyc:
+        dispatch_acp_local(
+            {**handoff, "visited_agents": ["harness-portal-hub", "harness-ontology-spider"]},
+            harnesses_root=HARNESS_ROOT.parent,
+        )
+    assert exc_cyc.value.failure_kind == "policy"
+
+    # Click CLI subprocess test for acp-dispatch
+    hf_file = tmp_path / "handoff.json"
+    hf_file.write_text(json.dumps(handoff), encoding="utf-8")
+    cli = script_dir / "portal_cli.py"
+    p_acp = subprocess.run(
+        [
+            sys.executable,
+            str(cli),
+            "acp-dispatch",
+            str(hf_file),
+            "--args-json",
+            json.dumps(["check-answerable", "fixtures/acme_mvo_ontology.json", "--question", "what is our return on ad spend"]),
+        ],
+        cwd=str(HARNESS_ROOT),
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert p_acp.returncode == 0, p_acp.stderr
+    assert json.loads(p_acp.stdout)["facets"]["acp_dispatch"]["data"]["response"]["facets"]["answerable_gate"]["data"]["verdict"] == "UNANSWERABLE_REFUSE"

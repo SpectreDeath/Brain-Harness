@@ -2,10 +2,10 @@
   "schema": "compose_core.landscape_graph/1",
   "subject": "spawned-harnesses:landscape",
   "harness_count": 26,
-  "capability_count": 185,
+  "capability_count": 186,
   "snap_edge_count": 53,
   "delegation_count": 53,
-  "triple_count": 691,
+  "triple_count": 693,
   "harnesses": {
     "harness-agent-reliability": {
       "harness": "harness-agent-reliability",
@@ -2104,7 +2104,8 @@
         "mcp_server_gateway_bridge",
         "acp_a2a_agent_handoff",
         "portal_registry_and_kg_projection",
-        "kinetic_typed_action_gate"
+        "kinetic_typed_action_gate",
+        "live_mcp_acp_http_transports"
       ],
       "requires_ports": [
         "json/any"
@@ -2149,6 +2150,9 @@
         "inspect-bundle",
         "audit-actions",
         "eval-action",
+        "fetch-http",
+        "mcp-call",
+        "acp-dispatch",
         "kg-export"
       ],
       "domain_tags": [
@@ -4172,6 +4176,17 @@
         "cluster drift"
       ]
     },
+    "live_mcp_acp_http_transports": {
+      "id": "live_mcp_acp_http_transports",
+      "parent": "portal_connectors",
+      "aliases": [
+        "live mcp call",
+        "acp dispatch",
+        "http fetch",
+        "graphql portal",
+        "agent dispatch"
+      ]
+    },
     "local_and_cloud_storage_portal": {
       "id": "local_and_cloud_storage_portal",
       "parent": "portal_connectors",
@@ -5310,6 +5325,10 @@
     {
       "child": "live_drift_diff",
       "parent": "infrastructure_security"
+    },
+    {
+      "child": "live_mcp_acp_http_transports",
+      "parent": "portal_connectors"
     },
     {
       "child": "local_and_cloud_storage_portal",
@@ -7981,6 +8000,13 @@
       "subject": "cap:live_drift_diff",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:infrastructure_security",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
+      "subject": "cap:live_mcp_acp_http_transports",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:portal_connectors",
       "provenance": "comp:capability_ontology",
       "inferred": false
     },
@@ -11209,6 +11235,13 @@
     },
     {
       "subject": "harness-portal-hub",
+      "predicate": "ACTIVATES",
+      "object": "cap:live_mcp_acp_http_transports",
+      "provenance": "comp:microkernel:harness-portal-hub",
+      "inferred": false
+    },
+    {
+      "subject": "harness-portal-hub",
       "predicate": "REQUIRES",
       "object": "port:json/any",
       "provenance": "comp:microkernel:harness-portal-hub",
@@ -12433,5 +12466,5 @@
       }
     }
   ],
-  "landscape_sha256": "92abf52552c34f287936ed36461a20b5c6e9cfc0c3107780e195590a078f211b"
+  "landscape_sha256": "22661da21623a898fc32b3dab4f98ed25e2be26b608f15aaa8a70a3d4370d843"
 }
