@@ -7,7 +7,7 @@ version: "1.0.0"
 cli: ".agents/skills/agentic-reliability-harness/scripts/rel_cli.py"
 capabilities: ["reliability_calibration", "uncertainty_auditing", "paired_ttest_eval", "ece_brier_scoring", "agent_release_gates"]
 requires_ports: ["json/any"]
-provides_ports: ["pipeline_report/1", "bundle/2", "kg_triples/1"]
+provides_ports: ["pipeline_report/1", "bundle/2", "kg_triples/1", "eval_report/1"]
 snap_targets: ["harness-knowledge-graph", "harness-ontology-spider"]
 delegates_to: ["harness-context-economizer", "harness-swarm-orchestrator"]
 invariants: ["Statistical Grounding", "No Target Mutation"]
@@ -21,7 +21,7 @@ invariants: ["Statistical Grounding", "No Target Mutation"]
 │ Invocation: python .agents/skills/agentic-reliability-harness/scripts/rel_cli.py                                                                                                         │
 │ Triggers: "reliability", "calibration", "uncertainty", "ece", "brier", "t-test", "benchmark"                                                                                             │
 │ Requires: "json/any"                                                                                                                                                                     │
-│ Provides: "pipeline_report/1", "bundle/2", "kg_triples/1"                                                                                                                                │
+│ Provides: "pipeline_report/1", "bundle/2", "kg_triples/1", "eval_report/1"                                                                                                               │
 │ Target: Evaluate, calibrate, and harden autonomous coding harnesses using 5-part reliability scoring, 3-layer LLM eval gates, T0-T4 staging calibration, and entropy uncertainty bounds. │
 └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```

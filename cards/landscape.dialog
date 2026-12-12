@@ -11,6 +11,7 @@ requires_port(harness_agent_reliability, json_any).
 provides_port(harness_agent_reliability, pipeline_report_1).
 provides_port(harness_agent_reliability, bundle_2).
 provides_port(harness_agent_reliability, kg_triples_1).
+provides_port(harness_agent_reliability, eval_report_1).
 belongs_to(harness_arch_modernizer, architecture).
 activates(harness_arch_modernizer, ast_hotspot_scan).
 activates(harness_arch_modernizer, dependency_dag_mapping).
@@ -48,6 +49,7 @@ activates(harness_data_lakehouse, tabular_profiling).
 activates(harness_data_lakehouse, medallion_pipeline).
 activates(harness_data_lakehouse, sql_dag_verification).
 activates(harness_data_lakehouse, pii_column_detection).
+requires_port(harness_data_lakehouse, records_1).
 requires_port(harness_data_lakehouse, json_any).
 provides_port(harness_data_lakehouse, pipeline_report_1).
 provides_port(harness_data_lakehouse, bundle_2).
@@ -164,6 +166,7 @@ activates(harness_ml_ops, survival_censoring_analysis).
 activates(harness_ml_ops, dataset_shard_planning).
 activates(harness_ml_ops, compute_model_sizing).
 activates(harness_ml_ops, ml_bundle_kg_projection).
+requires_port(harness_ml_ops, records_1).
 requires_port(harness_ml_ops, json_any).
 provides_port(harness_ml_ops, pipeline_report_1).
 provides_port(harness_ml_ops, envelope_1).
@@ -184,6 +187,7 @@ provides_port(harness_ontology_spider, pipeline_report_1).
 provides_port(harness_ontology_spider, envelope_1).
 provides_port(harness_ontology_spider, bundle_2).
 provides_port(harness_ontology_spider, kg_triples_1).
+provides_port(harness_ontology_spider, action_proposal_1).
 belongs_to(harness_osint, open_source_intelligence).
 activates(harness_osint, osint_triage).
 activates(harness_osint, rdap_dns_ct_recon).
@@ -209,11 +213,13 @@ activates(harness_portal_hub, acp_a2a_agent_handoff).
 activates(harness_portal_hub, portal_registry_and_kg_projection).
 activates(harness_portal_hub, kinetic_typed_action_gate).
 activates(harness_portal_hub, live_mcp_acp_http_transports).
+requires_port(harness_portal_hub, action_proposal_1).
 requires_port(harness_portal_hub, json_any).
 provides_port(harness_portal_hub, pipeline_report_1).
 provides_port(harness_portal_hub, envelope_1).
 provides_port(harness_portal_hub, bundle_2).
 provides_port(harness_portal_hub, kg_triples_1).
+provides_port(harness_portal_hub, records_1).
 belongs_to(harness_repo_distiller, knowledge_distillation).
 activates(harness_repo_distiller, verbatim_quote_verification).
 activates(harness_repo_distiller, trajectory_harvesting).
@@ -273,6 +279,7 @@ activates(harness_self_evolution, compass_evolution).
 activates(harness_self_evolution, five_part_diagnostics).
 activates(harness_self_evolution, endogenous_reflection).
 activates(harness_self_evolution, pareto_candidate_scoring).
+requires_port(harness_self_evolution, eval_report_1).
 requires_port(harness_self_evolution, json_any).
 provides_port(harness_self_evolution, pipeline_report_1).
 provides_port(harness_self_evolution, bundle_2).
@@ -478,6 +485,7 @@ sub_capability(zero_fork_config_check, plugin_engineering).
 
 feeds(harness_agent_reliability, harness_knowledge_graph).
 complements(harness_agent_reliability, harness_ontology_spider).
+feeds(harness_agent_reliability, harness_self_evolution).
 feeds(harness_arch_modernizer, harness_knowledge_graph).
 complements(harness_arch_modernizer, harness_ontology_spider).
 feeds(harness_cloud_k8s, harness_knowledge_graph).
@@ -507,10 +515,13 @@ complements(harness_mind_artifact_miner, harness_ontology_spider).
 feeds(harness_ml_ops, harness_knowledge_graph).
 complements(harness_ml_ops, harness_ontology_spider).
 feeds(harness_ontology_spider, harness_knowledge_graph).
+feeds(harness_ontology_spider, harness_portal_hub).
 feeds(harness_osint, harness_geospatial_gis).
 feeds(harness_osint, harness_knowledge_graph).
 feeds(harness_osint, harness_ontology_spider).
+feeds(harness_portal_hub, harness_data_lakehouse).
 feeds(harness_portal_hub, harness_knowledge_graph).
+feeds(harness_portal_hub, harness_ml_ops).
 complements(harness_portal_hub, harness_ontology_spider).
 feeds(harness_repo_distiller, harness_knowledge_graph).
 complements(harness_repo_distiller, harness_ontology_spider).

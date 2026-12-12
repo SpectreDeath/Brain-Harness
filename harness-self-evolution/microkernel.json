@@ -60,6 +60,7 @@
   },
   "snap_protocol": {
     "requires": [
+      "eval_report/1",
       "json/any"
     ],
     "provides": [

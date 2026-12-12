@@ -216,6 +216,10 @@ def cmd_audit_ontology(ontology_file: Path, schema_json: Path | None, output: Pa
 @click.option("--question", required=True, help="Natural-language analytical question to gate before SQL/graph execution.")
 @click.option("--require-term", multiple=True, help="Explicit metric/concept term that must be backed by the certified ontology.")
 @click.option("--schema-json", type=click.Path(exists=True, dir_okay=False, path_type=Path), default=None)
+@click.option("--propose-action", default=None, help="Optional typed Kinetic action_id to emit as action_proposal/1.")
+@click.option("--caller", default="ontology-agent", show_default=True)
+@click.option("--caller-perm", multiple=True, help="Caller permission scopes forwarded on action_proposal/1.")
+@click.option("--action-params-json", default="{}", show_default=True)
 @click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
 @guarded
 def cmd_check_answerable(
@@ -223,6 +227,10 @@ def cmd_check_answerable(
     question: str,
     require_term: tuple[str, ...],
     schema_json: Path | None,
+    propose_action: str | None,
+    caller: str,
+    caller_perm: tuple[str, ...],
+    action_params_json: str,
     output: Path | None,
 ) -> None:
     """Refuse queries whose business terms or columns lack certified ontology backing."""
@@ -235,6 +243,10 @@ def cmd_check_answerable(
             required_terms=list(require_term) if require_term else None,
             observed_columns=obs,
             source_label=str(ontology_file),
+            propose_action=propose_action,
+            caller=caller,
+            caller_permissions=list(caller_perm) if caller_perm else None,
+            action_params=json.loads(action_params_json) if action_params_json else None,
         ),
         output,
     )

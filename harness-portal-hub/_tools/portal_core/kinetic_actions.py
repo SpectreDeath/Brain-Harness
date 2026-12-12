@@ -98,7 +98,10 @@ def evaluate_kinetic_action(
     risk_tier = "unknown"
     target_object = ""
 
-    if spec is None or action_id.lower() in FORBIDDEN_RAW_VERBS or bool(spec.get("allows_raw_sql", False)):
+    if str(call.get("answerable_verdict") or "") == "UNANSWERABLE_REFUSE":
+        decision = "DENY"
+        reasons.append("Refused by upstream semantic check-answerable gate (UNANSWERABLE_REFUSE)")
+    elif spec is None or action_id.lower() in FORBIDDEN_RAW_VERBS or bool(spec.get("allows_raw_sql", False)):
         decision = "DENY"
         reasons.append("action_not_in_catalog" if spec is None else "forbidden_raw_verb")
     else:

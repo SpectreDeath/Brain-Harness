@@ -4,7 +4,7 @@
     "core_package": "rel_core",
     "default_manifest": "fixtures/rel_manifest.json",
     "consumes": ["json/any"],
-    "produces": ["pipeline_report/1", "bundle/2", "kg_triples/1"],
+    "produces": ["pipeline_report/1", "bundle/2", "kg_triples/1", "eval_report/1"],
     "domain_tags": ["reliability", "calibration", "uncertainty", "ece", "brier", "t-test", "benchmark"]
   },
   "harness-arch-modernizer": {
@@ -35,7 +35,7 @@
     "cli": ".agents/skills/data-management-architect/scripts/lake_cli.py",
     "core_package": "lake_core",
     "default_manifest": "fixtures/lake_manifest.json",
-    "consumes": ["json/any"],
+    "consumes": ["records/1", "json/any"],
     "produces": ["pipeline_report/1", "bundle/2", "kg_triples/1"],
     "domain_tags": ["data", "contracts", "medallion", "sql", "dag", "golden-record", "lakehouse", "pii"]
   },
@@ -115,7 +115,7 @@
     "cli": ".agents/skills/neural-network-from-scratch/scripts/mlops_cli.py",
     "core_package": "mlops_core",
     "default_manifest": "fixtures/default_manifest.json",
-    "consumes": ["json/any"],
+    "consumes": ["records/1", "json/any"],
     "produces": ["pipeline_report/1", "envelope/1", "bundle/2", "kg_triples/1"],
     "domain_tags": ["ml", "mlp", "backprop", "gradient", "topk", "deepselect", "survival", "kaplan-meier", "datasets", "vram", "compute"]
   },
@@ -124,7 +124,7 @@
     "core_package": "ont_core",
     "default_manifest": "fixtures/ont_manifest.json",
     "consumes": ["kg_triples/1", "json/any"],
-    "produces": ["pipeline_report/1", "envelope/1", "bundle/2", "kg_triples/1"],
+    "produces": ["pipeline_report/1", "envelope/1", "bundle/2", "kg_triples/1", "action_proposal/1"],
     "domain_tags": ["ontology", "dialog", "shacl", "provo", "entropy", "laya", "reasoning", "bitemporal"]
   },
   "harness-osint": {
@@ -139,8 +139,8 @@
     "cli": ".agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py",
     "core_package": "portal_core",
     "default_manifest": "fixtures/default_manifest.json",
-    "consumes": ["json/any"],
-    "produces": ["pipeline_report/1", "envelope/1", "bundle/2", "kg_triples/1"],
+    "consumes": ["action_proposal/1", "json/any"],
+    "produces": ["pipeline_report/1", "envelope/1", "bundle/2", "kg_triples/1", "records/1"],
     "domain_tags": ["portal", "connector", "database", "sqlite", "postgres", "cloud-storage", "s3", "gcs", "gdrive", "silo", "mcp", "acp", "a2a", "gateway", "sidecar"]
   },
   "harness-repo-distiller": {
@@ -187,7 +187,7 @@
     "cli": ".agents/skills/harness-compass/scripts/evo_cli.py",
     "core_package": "evo_core",
     "default_manifest": "fixtures/evo_manifest.json",
-    "consumes": ["json/any"],
+    "consumes": ["eval_report/1", "json/any"],
     "produces": ["pipeline_report/1", "bundle/2", "kg_triples/1"],
     "domain_tags": ["evolution", "compass", "reflection", "diagnostics", "self-improvement", "pareto"]
   },

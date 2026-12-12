@@ -66,13 +66,15 @@
   },
   "snap_protocol": {
     "requires": [
+      "action_proposal/1",
       "json/any"
     ],
     "provides": [
       "pipeline_report/1",
       "envelope/1",
       "bundle/2",
-      "kg_triples/1"
+      "kg_triples/1",
+      "records/1"
     ],
     "default_entrypoint": {
       "args": [

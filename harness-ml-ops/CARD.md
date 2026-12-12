@@ -6,7 +6,7 @@ icm_form: "pipeline"
 version: "1.0.0"
 cli: ".agents/skills/neural-network-from-scratch/scripts/mlops_cli.py"
 capabilities: ["neural_backprop_calculus", "sparse_topk_optimization", "survival_censoring_analysis", "dataset_shard_planning", "compute_model_sizing", "ml_bundle_kg_projection"]
-requires_ports: ["json/any"]
+requires_ports: ["records/1", "json/any"]
 provides_ports: ["pipeline_report/1", "envelope/1", "bundle/2", "kg_triples/1"]
 snap_targets: ["harness-knowledge-graph", "harness-ontology-spider"]
 delegates_to: ["harness-cloud-k8s", "harness-interface-studio", "harness-reverse-engineering"]
@@ -20,7 +20,7 @@ invariants: ["Pure-Stdlib Core Seam", "Cryptographic Provenance"]
 │ Version: 1.0.0                                                                                                                                                                                                                                                                                       │
 │ Invocation: python .agents/skills/neural-network-from-scratch/scripts/mlops_cli.py                                                                                                                                                                                                                   │
 │ Triggers: "ml", "mlp", "backprop", "gradient", "topk", "deepselect", "survival", "kaplan-meier"                                                                                                                                                                                                      │
-│ Requires: "json/any"                                                                                                                                                                                                                                                                                 │
+│ Requires: "records/1", "json/any"                                                                                                                                                                                                                                                                    │
 │ Provides: "pipeline_report/1", "envelope/1", "bundle/2", "kg_triples/1"                                                                                                                                                                                                                              │
 │ Target: Construct and verify matrix-calculus ML pipelines cleanly: dense MLP forward/backward propagation with finite-difference grad checks, DeepSeek Sparse Attention (DSA) TopK block bounds, Kaplan-Meier/Cox PH survival estimation, dataset shard planning, and VRAM/FLOPs model tier routing. │
 └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘

@@ -205,6 +205,7 @@ MERGE (c:Capability {id: "yara_scan"}) MERGE (p:Capability {id: "reverse_enginee
 MERGE (c:Capability {id: "zero_fork_config_check"}) MERGE (p:Capability {id: "plugin_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MATCH (a:Harness {name: "harness-agent-reliability"}), (b:Harness {name: "harness-knowledge-graph"}) MERGE (a)-[:FEEDS {port: "kg_triples/1"}]->(b);
 MATCH (a:Harness {name: "harness-agent-reliability"}), (b:Harness {name: "harness-ontology-spider"}) MERGE (a)-[:COMPLEMENTS {port: "kg_triples/1"}]->(b);
+MATCH (a:Harness {name: "harness-agent-reliability"}), (b:Harness {name: "harness-self-evolution"}) MERGE (a)-[:FEEDS {port: "eval_report/1"}]->(b);
 MATCH (a:Harness {name: "harness-arch-modernizer"}), (b:Harness {name: "harness-knowledge-graph"}) MERGE (a)-[:FEEDS {port: "kg_triples/1"}]->(b);
 MATCH (a:Harness {name: "harness-arch-modernizer"}), (b:Harness {name: "harness-ontology-spider"}) MERGE (a)-[:COMPLEMENTS {port: "kg_triples/1"}]->(b);
 MATCH (a:Harness {name: "harness-cloud-k8s"}), (b:Harness {name: "harness-knowledge-graph"}) MERGE (a)-[:FEEDS {port: "kg_triples/1"}]->(b);
@@ -234,10 +235,13 @@ MATCH (a:Harness {name: "harness-mind-artifact-miner"}), (b:Harness {name: "harn
 MATCH (a:Harness {name: "harness-ml-ops"}), (b:Harness {name: "harness-knowledge-graph"}) MERGE (a)-[:FEEDS {port: "kg_triples/1"}]->(b);
 MATCH (a:Harness {name: "harness-ml-ops"}), (b:Harness {name: "harness-ontology-spider"}) MERGE (a)-[:COMPLEMENTS {port: "kg_triples/1"}]->(b);
 MATCH (a:Harness {name: "harness-ontology-spider"}), (b:Harness {name: "harness-knowledge-graph"}) MERGE (a)-[:FEEDS {port: "kg_triples/1"}]->(b);
+MATCH (a:Harness {name: "harness-ontology-spider"}), (b:Harness {name: "harness-portal-hub"}) MERGE (a)-[:FEEDS {port: "action_proposal/1"}]->(b);
 MATCH (a:Harness {name: "harness-osint"}), (b:Harness {name: "harness-geospatial-gis"}) MERGE (a)-[:FEEDS {port: "geojson/1"}]->(b);
 MATCH (a:Harness {name: "harness-osint"}), (b:Harness {name: "harness-knowledge-graph"}) MERGE (a)-[:FEEDS {port: "kg_triples/1"}]->(b);
 MATCH (a:Harness {name: "harness-osint"}), (b:Harness {name: "harness-ontology-spider"}) MERGE (a)-[:FEEDS {port: "kg_triples/1"}]->(b);
+MATCH (a:Harness {name: "harness-portal-hub"}), (b:Harness {name: "harness-data-lakehouse"}) MERGE (a)-[:FEEDS {port: "records/1"}]->(b);
 MATCH (a:Harness {name: "harness-portal-hub"}), (b:Harness {name: "harness-knowledge-graph"}) MERGE (a)-[:FEEDS {port: "kg_triples/1"}]->(b);
+MATCH (a:Harness {name: "harness-portal-hub"}), (b:Harness {name: "harness-ml-ops"}) MERGE (a)-[:FEEDS {port: "records/1"}]->(b);
 MATCH (a:Harness {name: "harness-portal-hub"}), (b:Harness {name: "harness-ontology-spider"}) MERGE (a)-[:COMPLEMENTS {port: "kg_triples/1"}]->(b);
 MATCH (a:Harness {name: "harness-repo-distiller"}), (b:Harness {name: "harness-knowledge-graph"}) MERGE (a)-[:FEEDS {port: "kg_triples/1"}]->(b);
 MATCH (a:Harness {name: "harness-repo-distiller"}), (b:Harness {name: "harness-ontology-spider"}) MERGE (a)-[:COMPLEMENTS {port: "kg_triples/1"}]->(b);

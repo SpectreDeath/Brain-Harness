@@ -291,11 +291,21 @@ def infer_dataset_schema_file(
     layer: str = "bronze",
     budgets: Budgets | None = None,
 ) -> dict[str, Any]:
-    """Bounded read wrapper around ``infer_dataset_schema`` for CSV and JSONL files."""
+    """Bounded read wrapper around ``infer_dataset_schema`` for CSV, JSONL, and typed records/1 JSON files."""
     b = budgets or Budgets()
     p = Path(dataset_path)
-    fmt = "jsonl" if p.suffix.lower() == ".jsonl" else "csv"
-    rows, _ = parse_tabular_text(bounded_read_text(p, b.max_bytes, operation="infer_schema"), fmt=fmt, max_rows=b.max_rows)
+    if p.suffix.lower() == ".json":
+        raw = bounded_read_json(p, b.max_bytes, operation="infer_schema")
+        if isinstance(raw, dict) and isinstance(raw.get("records"), list):
+            rows = [r for r in raw["records"][: b.max_rows] if isinstance(r, dict)]
+            dataset = dataset or (str(raw.get("source")) if raw.get("source") else None)
+        elif isinstance(raw, list):
+            rows = [r for r in raw[: b.max_rows] if isinstance(r, dict)]
+        else:
+            raise TargetFailure("malformed", "JSON dataset file must be a list of objects or records/1 dict", operation="infer_schema")
+    else:
+        fmt = "jsonl" if p.suffix.lower() == ".jsonl" else "csv"
+        rows, _ = parse_tabular_text(bounded_read_text(p, b.max_bytes, operation="infer_schema"), fmt=fmt, max_rows=b.max_rows)
     return infer_dataset_schema(
         rows,
         dataset=dataset or p.stem,

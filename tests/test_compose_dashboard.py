@@ -110,6 +110,32 @@ def test_dashboard_loopback_enforcement_and_live_http_endpoints(tmp_path: Path) 
         assert code == 200
         assert trun["passed"] is True
 
+        # Track C routes: /api/recipes, /api/triage, /api/recipes/run, /api/approvals, /api/approvals/decide
+        code, rec_cat = _http_json(base + "/api/recipes")
+        assert code == 200 and rec_cat["recipe_count"] >= 12
+
+        code, tri = _http_json(
+            base + "/api/triage",
+            method="POST",
+            body={"query": "reconcile Acme failed payments across stripe postgres and gdrive contract before refund"},
+        )
+        assert code == 200 and tri["recommendation"] == "ONTOLOGY_RECIPE_RECOMMENDED"
+        assert tri["checks"]["cross_app_entity_resolution"] is True
+        assert tri["checks"]["consequential_agent_action"] is True
+
+        code, studio = _http_json(base + "/api/recipes/run", method="POST", body={"recipe_id": "peer_to_peer_typed_mesh"})
+        assert code == 200 and studio["receipt_id"].startswith("compb:") and studio["step_count"] == 7
+
+        code, app_q = _http_json(base + "/api/approvals")
+        assert code == 200 and app_q["pending_count"] >= 1
+        pending_call = app_q["pending"][0]["call"]
+
+        code, approved = _http_json(base + "/api/approvals/decide", method="POST", body={"call": pending_call, "approved": True})
+        assert code == 200 and approved["decision"] == "ALLOW_APPROVED" and approved["action_audit_id"].startswith("act:")
+
+        code, denied = _http_json(base + "/api/approvals/decide", method="POST", body={"call": pending_call, "approved": False})
+        assert code == 200 and denied["decision"] == "DENY" and denied["action_audit_id"].startswith("act:")
+
         # 404 on unknown route returns clean JSON
         try:
             _http_json(base + "/api/does-not-exist")

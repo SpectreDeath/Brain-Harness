@@ -11,7 +11,7 @@ from .io_guard import TargetFailure, canonical_json, sha256_hex
 
 VALID_AGENT_PROTOCOLS = frozenset({"acp/1", "a2a/1.0"})
 VALID_TASK_STATES = frozenset({"submitted", "working", "input_required", "completed", "failed", "canceled"})
-VALID_PORTS = frozenset({"kg_triples/1", "bundle/2", "envelope/1", "sarif/2.1.0", "geojson/1", "pipeline_report/1", "json/any"})
+VALID_PORTS = frozenset({"kg_triples/1", "bundle/2", "envelope/1", "sarif/2.1.0", "geojson/1", "records/1", "action_proposal/1", "eval_report/1", "pipeline_report/1", "json/any"})
 _SAFE_ID_RX = re.compile(r"^[A-Za-z0-9._:/-]{1,128}$")
 
 

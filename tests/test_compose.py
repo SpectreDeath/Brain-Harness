@@ -23,7 +23,7 @@ def test_catalog_freshness_all_links_and_cli_filters() -> None:
     catalog = build_catalog(REPO_ROOT)
     assert catalog["schema"] == "compose_core.catalog/1"
     assert catalog["harness_count"] == 26
-    assert catalog["connection_count"] == 53
+    assert catalog["connection_count"] == 57
 
     checked_in = json.loads((REPO_ROOT / "catalog.json").read_text(encoding="utf-8"))
     assert checked_in["catalog_sha256"] == catalog["catalog_sha256"]
@@ -49,6 +49,10 @@ def test_catalog_freshness_all_links_and_cli_filters() -> None:
     assert ("harness-ontology-spider", "harness-knowledge-graph", "kg_triples/1") in edge_tuples
     assert ("harness-electronics-lab", "harness-knowledge-graph", "kg_triples/1") in edge_tuples
     assert ("harness-electronics-lab", "harness-ontology-spider", "kg_triples/1") in edge_tuples
+    assert ("harness-portal-hub", "harness-data-lakehouse", "records/1") in edge_tuples
+    assert ("harness-portal-hub", "harness-ml-ops", "records/1") in edge_tuples
+    assert ("harness-ontology-spider", "harness-portal-hub", "action_proposal/1") in edge_tuples
+    assert ("harness-agent-reliability", "harness-self-evolution", "eval_report/1") in edge_tuples
 
     runner = CliRunner()
     sarif_res = runner.invoke(compose_cli.cli, ["list-connections", "--port", "sarif/2.1.0"])
@@ -103,13 +107,16 @@ def test_routing_port_contracts_and_io_guard(tmp_path: Path) -> None:
     assert ports_compatible("unknown/1", "json/any") is False
     assert ports_compatible("sarif/2.1.0", "json/any") is True
 
-    # Port validators (positive & negative) for all 7 supported schemas
-    assert VALID_PORTS == {"kg_triples/1", "bundle/2", "envelope/1", "sarif/2.1.0", "geojson/1", "pipeline_report/1", "json/any"}
+    # Port validators (positive & negative) for all 10 supported schemas
+    assert VALID_PORTS == {"kg_triples/1", "bundle/2", "envelope/1", "sarif/2.1.0", "geojson/1", "records/1", "action_proposal/1", "eval_report/1", "pipeline_report/1", "json/any"}
     assert verify_artifact_schema({"schema": "x.kg_triples/1", "triples": [{"subject": "a"}]}, "kg_triples/1")["triple_count"] == 1
     assert verify_artifact_schema({"bundle_id": "case:abc", "entries": []}, "bundle/2")["bundle_id"] == "case:abc"
     assert verify_artifact_schema({"evidence_id": "ev:123", "facets": {}}, "envelope/1")["evidence_id"] == "ev:123"
     assert verify_artifact_schema({"version": "2.1.0", "runs": [{"results": [{"ruleId": "R1"}]}]}, "sarif/2.1.0")["sarif_result_count"] == 1
     assert verify_artifact_schema({"type": "FeatureCollection", "features": [{"type": "Feature"}]}, "geojson/1")["feature_count"] == 1
+    assert verify_artifact_schema({"schema": "portal_core.records/1", "records": [{"id": 1}]}, "records/1")["record_count"] == 1
+    assert verify_artifact_schema({"schema": "ont_core.action_proposal/1", "action_id": "flag_failed_payment", "caller": "ont"}, "action_proposal/1")["action_id"] == "flag_failed_payment"
+    assert verify_artifact_schema({"schema": "rel_core.eval_report/1", "candidates": [{"candidate_id": "c1"}]}, "eval_report/1")["candidate_count"] == 1
     assert verify_artifact_schema({"schema": "demo_core.pipeline_report/1", "bundle_id": "demob:1"}, "pipeline_report/1")["bundle_id"] == "demob:1"
     assert verify_artifact_schema([1, 2, 3], "json/any")["port"] == "json/any"
 
@@ -119,6 +126,9 @@ def test_routing_port_contracts_and_io_guard(tmp_path: Path) -> None:
         ({"evidence_id": "bad", "facets": {}}, "envelope/1", "malformed"),
         ({"wrong": True}, "sarif/2.1.0", "malformed"),
         ({"type": "Point"}, "geojson/1", "malformed"),
+        ({"schema": "portal_core.records/1", "records": "not-list"}, "records/1", "malformed"),
+        ({"schema": "ont_core.action_proposal/1", "caller": "ont"}, "action_proposal/1", "malformed"),
+        ({"schema": "rel_core.eval_report/1", "candidates": []}, "eval_report/1", "malformed"),
         ({"schema": "not_a_report"}, "pipeline_report/1", "malformed"),
         ("scalar-string", "json/any", "malformed"),
         ({}, "bogus_port/9", "unsupported"),

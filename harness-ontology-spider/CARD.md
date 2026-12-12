@@ -7,7 +7,7 @@ version: "1.0.0"
 cli: ".agents/skills/ontology-spider/scripts/ont_cli.py"
 capabilities: ["formal_dialog_closure", "shacl_policy_filtering", "laya_entropy_ranking", "provo_explainability", "bitemporal_as_of_query", "cycle_safe_subclass_check", "semantic_answerability_gate", "certified_metric_governance"]
 requires_ports: ["kg_triples/1", "json/any"]
-provides_ports: ["pipeline_report/1", "envelope/1", "bundle/2", "kg_triples/1"]
+provides_ports: ["pipeline_report/1", "envelope/1", "bundle/2", "kg_triples/1", "action_proposal/1"]
 snap_targets: ["harness-knowledge-graph"]
 delegates_to: ["harness-knowledge-graph", "harness-memory-graph"]
 invariants: ["Rule 55 Strict Reachability", "Acyclicity Guard"]
@@ -21,7 +21,7 @@ invariants: ["Rule 55 Strict Reachability", "Acyclicity Guard"]
 │ Invocation: python .agents/skills/ontology-spider/scripts/ont_cli.py                                                                                                                                                     │
 │ Triggers: "ontology", "dialog", "shacl", "provo", "entropy", "laya", "reasoning", "bitemporal"                                                                                                                           │
 │ Requires: "kg_triples/1", "json/any"                                                                                                                                                                                     │
-│ Provides: "pipeline_report/1", "envelope/1", "bundle/2", "kg_triples/1"                                                                                                                                                  │
+│ Provides: "pipeline_report/1", "envelope/1", "bundle/2", "kg_triples/1", "action_proposal/1"                                                                                                                             │
 │ Target: Query, traverse, and audit Knowledge Vaults and domain ontologies using SWI-Prolog/Python .dialog logic, Laya attribute-entropy ranking, SHACL-AF policies, PROV-O explainability, and bi-temporal as_of checks. │
 └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```

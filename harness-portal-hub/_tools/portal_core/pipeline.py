@@ -151,6 +151,12 @@ def run_pipeline(manifest_path: str | Path, *, detail: str = "complete") -> dict
         "envelope_count": len(envelopes),
         "record_count": len(normalized_records),
         "records": normalized_records,
+        "records_bundle": {
+            "schema": "portal_core.records/1",
+            "source": case_id,
+            "record_count": len(normalized_records),
+            "records": normalized_records,
+        },
         "triple_count": kg_triples["triple_count"],
         "bundle": bundle,
         "kg_triples": kg_triples,

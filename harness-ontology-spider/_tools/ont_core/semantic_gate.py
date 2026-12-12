@@ -166,6 +166,10 @@ def check_answerable(
     required_terms: list[str] | None = None,
     observed_columns: dict[str, list[str]] | None = None,
     source_label: str = "<check_answerable>",
+    propose_action: str | None = None,
+    caller: str = "ontology-agent",
+    caller_permissions: list[str] | None = None,
+    action_params: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Verify every required/extracted concept in `question` maps to a certified, undrifted ontology term."""
     if not isinstance(ontology_spec, dict):
@@ -291,6 +295,16 @@ def check_answerable(
         "drifted_fields": drifted_unique,
         "reasons": reasons,
     }
+    if propose_action:
+        data["action_proposal"] = {
+            "schema": "ont_core.action_proposal/1",
+            "action_id": str(propose_action),
+            "caller": str(caller),
+            "caller_permissions": [str(p) for p in (caller_permissions or [])],
+            "params": dict(action_params or {}),
+            "evidence_refs": [source_label],
+            "answerable_verdict": verdict,
+        }
     facets = {
         "answerable_gate": make_facet(
             "answerable_gate",

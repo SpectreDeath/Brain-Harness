@@ -28,6 +28,9 @@ VALID_PORTS = frozenset(
         "envelope/1",
         "sarif/2.1.0",
         "geojson/1",
+        "records/1",
+        "action_proposal/1",
+        "eval_report/1",
         "pipeline_report/1",
         "json/any",
     }

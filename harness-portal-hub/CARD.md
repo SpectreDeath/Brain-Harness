@@ -6,8 +6,8 @@ icm_form: "system_map"
 version: "1.0.0"
 cli: ".agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py"
 capabilities: ["local_and_cloud_storage_portal", "sqlite_readonly_sql_portal", "database_and_silo_connector_audit", "mcp_server_gateway_bridge", "acp_a2a_agent_handoff", "portal_registry_and_kg_projection", "kinetic_typed_action_gate", "live_mcp_acp_http_transports"]
-requires_ports: ["json/any"]
-provides_ports: ["pipeline_report/1", "envelope/1", "bundle/2", "kg_triples/1"]
+requires_ports: ["action_proposal/1", "json/any"]
+provides_ports: ["pipeline_report/1", "envelope/1", "bundle/2", "kg_triples/1", "records/1"]
 snap_targets: ["harness-knowledge-graph", "harness-ontology-spider"]
 delegates_to: ["harness-electronics-lab", "harness-reverse-engineering"]
 invariants: ["Pure-Stdlib Core Seam", "Cryptographic Provenance"]
@@ -20,8 +20,8 @@ invariants: ["Pure-Stdlib Core Seam", "Cryptographic Provenance"]
 │ Version: 1.0.0                                                                                                                                                                                                                                                                                                                            │
 │ Invocation: python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py                                                                                                                                                                                                                                                     │
 │ Triggers: "portal", "connector", "database", "sqlite", "postgres", "cloud-storage", "s3", "gcs"                                                                                                                                                                                                                                           │
-│ Requires: "json/any"                                                                                                                                                                                                                                                                                                                      │
-│ Provides: "pipeline_report/1", "envelope/1", "bundle/2", "kg_triples/1"                                                                                                                                                                                                                                                                   │
+│ Requires: "action_proposal/1", "json/any"                                                                                                                                                                                                                                                                                                 │
+│ Provides: "pipeline_report/1", "envelope/1", "bundle/2", "kg_triples/1", "records/1"                                                                                                                                                                                                                                                      │
 │ Target: Serve as the single universal connector hub for all spawned harnesses: read-only ingestion across local storage, synced cloud drives, SQLite and external database/cloud-silo connectors, MCP JSON-RPC 2.0 server/sidecar/gateway bridges, and ACP/A2A agent-to-agent task handoffs sealed into ev:<sha256> and portalb:<sha256>. │
 └───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```

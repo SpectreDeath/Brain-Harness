@@ -24,7 +24,7 @@ from .cards import verify_card_parity
 from .catalog import build_catalog
 from .dag_runner import inspect_receipt, run_recipe
 from .decision_engine import DecisionConfig, compare_strategies_on_query, decide_landscape
-from .io_guard import Budgets, ComposeFailure
+from .io_guard import Budgets, ComposeFailure, canonical_json, sha256_hex
 from .landscape_kg import compile_landscape_graph
 from .microkernel import load_all_microkernels
 from .snap_memory import ebbinghaus_retention, load_snap_memory, record_episode
@@ -138,6 +138,164 @@ def _run_integrity_check(workspace_root: Path) -> dict[str, Any]:
     }
 
 
+def triage_ontology_need(query: str, workspace_root: Path) -> dict[str, Any]:
+    """Run the 5-Check Ontology Triage filter to advise plain search vs. multi-harness ontology pipelines."""
+    ql = query.strip().lower()
+    if not ql:
+        raise ComposeFailure("selection", "Triage query cannot be empty", operation="triage_ontology_need")
+    toks = set(ql.replace("-", " ").replace("_", " ").split())
+    silo_hits = sorted(toks & {"stripe", "postgres", "sqlite", "gdrive", "drive", "s3", "crm", "contract", "osint", "pdf", "mcp"})
+    agg_hits = sorted(toks & {"join", "count", "reconcile", "aggregate", "schema", "medallion", "fuse"}) + (["infer-schema"] if "infer-schema" in ql else [])
+    def_hits = sorted(toks & {"definition", "metric", "certified", "owner", "drift", "policy", "shacl", "ontology", "answerable"})
+    act_hits = sorted(toks & {"refund", "flag", "draft", "approve", "action", "kinetic", "dispatch", "remediate", "write"})
+
+    cross_app = len(silo_hits) >= 2
+    multi_agg = bool(agg_hits)
+    disputed_defs = bool(def_hits)
+    consequential = bool(act_hits)
+    single_doc_lookup = not (cross_app or multi_agg or disputed_defs or consequential)
+
+    triggers = sum([cross_app, multi_agg, disputed_defs, consequential])
+    if triggers >= 2:
+        rec = "ONTOLOGY_RECIPE_RECOMMENDED"
+    elif triggers == 1:
+        rec = "TARGETED_HARNESS_OK"
+    else:
+        rec = "PLAIN_SEARCH_OK"
+
+    dec = decide_landscape(workspace_root, query, config=DecisionConfig(strategy="onto_graph_memory", top_k=3))
+    return {
+        "schema": "compose_core.ontology_triage/1",
+        "query": query,
+        "checks": {
+            "single_doc_lookup": single_doc_lookup,
+            "cross_app_entity_resolution": cross_app,
+            "multi_source_aggregation": multi_agg,
+            "disputed_metric_definitions": disputed_defs,
+            "consequential_agent_action": consequential,
+        },
+        "signals": {"silos": silo_hits, "aggregation": agg_hits, "definitions": def_hits, "actions": act_hits},
+        "ontology_triggers": triggers,
+        "recommendation": rec,
+        "top_harnesses": dec["selected_harnesses"],
+    }
+
+
+def _list_recipes(workspace_root: Path) -> dict[str, Any]:
+    recipes_dir = workspace_root / "recipes"
+    items: list[dict[str, Any]] = []
+    if recipes_dir.is_dir():
+        for rf in sorted(recipes_dir.glob("*.json")):
+            doc = json.loads(rf.read_text(encoding="utf-8"))
+            steps = doc.get("steps") or []
+            items.append({
+                "recipe_id": rf.stem,
+                "filename": rf.name,
+                "description": str(doc.get("description") or ""),
+                "step_count": len(steps),
+                "harnesses": [str(s.get("harness") or "") for s in steps],
+            })
+    return {"schema": "compose_core.recipe_catalog/1", "recipe_count": len(items), "recipes": items}
+
+
+def _run_named_recipe(workspace_root: Path, recipe_id: str, *, record_memory: bool = False) -> dict[str, Any]:
+    recipes_dir = (workspace_root / "recipes").resolve()
+    clean_id = recipe_id.removesuffix(".json").strip()
+    if not clean_id or "/" in clean_id or "\\" in clean_id or ".." in clean_id:
+        raise ComposeFailure("access", f"Invalid recipe_id {recipe_id!r}", operation="dashboard_run_recipe")
+    target = (recipes_dir / f"{clean_id}.json").resolve()
+    if target.parent != recipes_dir or not target.is_file():
+        raise ComposeFailure("access", f"Recipe {clean_id!r} not found under recipes/", operation="dashboard_run_recipe", path=target)
+    with tempfile.TemporaryDirectory(prefix="compose_studio_") as tmpdir:
+        receipt = run_recipe(target, workspace_root=workspace_root, run_dir=Path(tmpdir) / "run", budgets=Budgets())
+    verified = inspect_receipt(receipt, verify=True)
+    if record_memory:
+        record_episode(
+            workspace_root / "cards" / "snap_memory.json",
+            query=f"studio:{clean_id}",
+            harness_chain=list(dict.fromkeys(str(s["harness"]) for s in receipt.get("steps") or [])),
+            ports_used=sorted({str(s.get("stdout_port") or "") for s in receipt.get("steps") or [] if s.get("stdout_port")}),
+            tags=["studio", clean_id],
+            outcome="ok",
+            receipt_id=receipt["receipt_id"],
+        )
+    return {
+        "schema": "compose_core.studio_run/1",
+        "recipe_id": clean_id,
+        "receipt_id": receipt["receipt_id"],
+        "step_count": receipt["step_count"],
+        "steps": [{"id": s["id"], "harness": s["harness"], "returncode": s["returncode"]} for s in receipt["steps"]],
+        "verification": verified,
+    }
+
+
+def _portal_eval_action(workspace_root: Path, call: dict[str, Any], catalog_path: Path) -> dict[str, Any]:
+    portal_cli = workspace_root / "harness-portal-hub" / ".agents" / "skills" / "agora-mcp-workbench-architect" / "scripts" / "portal_cli.py"
+    with tempfile.TemporaryDirectory(prefix="compose_eval_act_") as tmpdir:
+        call_file = Path(tmpdir) / "call.json"
+        call_file.write_text(json.dumps(call, ensure_ascii=False), encoding="utf-8")
+        proc = subprocess.run(
+            [sys.executable, str(portal_cli), "eval-action", str(call_file), "--catalog", str(catalog_path)],
+            cwd=str(workspace_root / "harness-portal-hub"),
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+    if proc.returncode != 0:
+        raise ComposeFailure("io", f"portal_cli eval-action failed: {proc.stderr or proc.stdout}", operation="portal_eval_action")
+    return json.loads(proc.stdout)
+
+
+def _load_approval_queue(workspace_root: Path) -> dict[str, Any]:
+    silos_dir = workspace_root / "harness-portal-hub" / "fixtures" / "acme_silos"
+    catalog_path = silos_dir / "acme_kinetic_catalog.json"
+    calls = json.loads((silos_dir / "acme_kinetic_calls.json").read_text(encoding="utf-8"))
+    evaluated: list[dict[str, Any]] = []
+    pending: list[dict[str, Any]] = []
+    for idx, call in enumerate(calls):
+        env = _portal_eval_action(workspace_root, call, catalog_path)
+        data = env["facets"]["kinetic_action"]["data"]
+        item = {"index": idx, "call": call, "decision": data["decision"], "action_audit_id": data["action_audit_id"], "evidence_id": env["evidence_id"], "envelope": env}
+        evaluated.append(item)
+        if data["decision"] == "REQUIRE_HUMAN_APPROVAL":
+            pending.append(item)
+    return {"schema": "compose_core.approval_queue/1", "pending_count": len(pending), "pending": pending, "evaluated": evaluated}
+
+
+def _decide_approval(workspace_root: Path, call: dict[str, Any], *, approved: bool, reviewer: str = "operator") -> dict[str, Any]:
+    silos_dir = workspace_root / "harness-portal-hub" / "fixtures" / "acme_silos"
+    catalog_path = silos_dir / "acme_kinetic_catalog.json"
+    if approved:
+        updated_call = {**call, "human_approved": True, "reviewer": reviewer}
+        env = _portal_eval_action(workspace_root, updated_call, catalog_path)
+        data = env["facets"]["kinetic_action"]["data"]
+        return {
+            "schema": "compose_core.approval_decision/1",
+            "approved": True,
+            "reviewer": reviewer,
+            "decision": data["decision"],
+            "action_audit_id": data["action_audit_id"],
+            "evidence_id": env["evidence_id"],
+            "envelope": env,
+        }
+    deny_core = {
+        "action_id": str(call.get("action_id") or ""),
+        "caller": str(call.get("caller") or "agent"),
+        "decision": "DENY",
+        "reviewer": reviewer,
+        "approved": False,
+        "reason": f"Rejected by human operator {reviewer!r}",
+    }
+    return {
+        "schema": "compose_core.approval_decision/1",
+        "approved": False,
+        "reviewer": reviewer,
+        "decision": "DENY",
+        "action_audit_id": "act:" + sha256_hex(canonical_json(deny_core)),
+        "reason": deny_core["reason"],
+    }
+
+
 def render_dashboard_html() -> str:
     """Return the standalone offline dark-mode HTML/CSS/JS test suite dashboard."""
     return r"""<!DOCTYPE html>
@@ -218,6 +376,8 @@ def render_dashboard_html() -> str:
     <button class="tab" data-tab="tests">3. Pytest Suite Runner</button>
     <button class="tab" data-tab="graph">4. Landscape Graph &amp; Cards</button>
     <button class="tab" data-tab="memory">5. Snap Memory Log</button>
+    <button class="tab" data-tab="studio">6. Snap Studio &amp; Triage</button>
+    <button class="tab" data-tab="approvals">7. Human Approval Inbox</button>
   </div>
 
   <!-- TAB 1: BENCHMARK & ABLATIONS -->
@@ -352,6 +512,41 @@ def render_dashboard_html() -> str:
           <tbody></tbody>
         </table>
       </div>
+    </div>
+  </section>
+
+  <!-- TAB 6: SNAP STUDIO & TRIAGE -->
+  <section id="tab-studio" class="panel">
+    <div class="card">
+      <h3 style="margin-top:0;">5-Check Ontology Triage Filter</h3>
+      <div class="row">
+        <input type="text" id="triage-query" value="reconcile Acme Limited failed payments across stripe postgres and gdrive contract before refund" style="flex:1;" />
+        <button id="btn-run-triage">Evaluate 5 Checks</button>
+      </div>
+      <div id="triage-out" class="muted" style="margin-top:10px;">Run triage to test whether plain search or a multi-harness ontology recipe is warranted.</div>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0;">Live Multi-Harness Recipe Composer &amp; Runner</h3>
+      <div class="row">
+        <select id="recipe-select" style="min-width:300px;"></select>
+        <button id="btn-run-recipe">Run Selected Recipe</button>
+        <label class="chk"><input type="checkbox" id="recipe-rec-mem" /> Record into Snap Memory</label>
+        <span class="muted" id="recipe-status">Ready</span>
+      </div>
+      <pre id="recipe-out" style="margin-top:12px;">Select a recipe and click Run Selected Recipe.</pre>
+    </div>
+  </section>
+
+  <!-- TAB 7: HUMAN APPROVAL INBOX -->
+  <section id="tab-approvals" class="panel">
+    <div class="card">
+      <div class="row" style="justify-content:space-between;">
+        <h3 style="margin:0;">Kinetic Action Human Approval Inbox</h3>
+        <button id="btn-reload-approvals" class="secondary">Refresh Inbox</button>
+      </div>
+      <p class="muted">High-risk <code>human_approval_gate</code> actions paused for operator sign-off before sealed <code>ALLOW_APPROVED</code> / <code>DENY</code> execution.</p>
+      <div id="approvals-list"></div>
+      <pre id="approval-receipt" style="margin-top:12px;">No decision submitted yet.</pre>
     </div>
   </section>
 </div>
@@ -633,7 +828,68 @@ document.querySelectorAll('.preset').forEach(el => {
   el.onclick = () => { $('#exp-query').value = el.dataset.q; runExperiment(false); };
 });
 
-loadOverview().then(loadMemory);
+async function loadRecipes() {
+  const data = await api('/api/recipes');
+  $('#recipe-select').innerHTML = (data.recipes || []).map(r =>
+    `<option value="${esc(r.recipe_id)}">${esc(r.recipe_id)} (${r.step_count} steps)</option>`
+  ).join('');
+}
+
+async function runTriage() {
+  const q = $('#triage-query').value.trim();
+  if (!q) return;
+  const d = await api('/api/triage', 'POST', { query: q });
+  $('#triage-out').innerHTML = `<span class="badge b-info">${esc(d.recommendation)}</span> `
+    + `Triggers: <strong>${d.ontology_triggers}/4</strong> · Top Harnesses: <span class="mono">${esc((d.top_harnesses||[]).join(' -> '))}</span>`
+    + `<pre style="margin-top:8px;">${esc(JSON.stringify(d.checks, null, 2))}</pre>`;
+}
+
+async function runSelectedRecipe() {
+  const rid = $('#recipe-select').value;
+  if (!rid) return;
+  $('#recipe-status').textContent = 'Running recipe...';
+  $('#btn-run-recipe').disabled = true;
+  try {
+    const res = await api('/api/recipes/run', 'POST', { recipe_id: rid, record_memory: $('#recipe-rec-mem').checked });
+    $('#recipe-status').textContent = 'Receipt ' + res.receipt_id;
+    $('#recipe-out').textContent = JSON.stringify(res, null, 2);
+    if ($('#recipe-rec-mem').checked) { await loadOverview(); await loadMemory(); }
+  } catch (e) {
+    $('#recipe-status').textContent = 'Error: ' + e.message;
+  } finally {
+    $('#btn-run-recipe').disabled = false;
+  }
+}
+
+let APPROVAL_CACHE = [];
+async function loadApprovals() {
+  const q = await api('/api/approvals');
+  APPROVAL_CACHE = q.pending || [];
+  $('#approvals-list').innerHTML = APPROVAL_CACHE.length ? APPROVAL_CACHE.map((item, idx) => `
+    <div class="card" style="margin:8px 0;">
+      <div class="row" style="justify-content:space-between;">
+        <div><strong>${esc(item.call.action_id)}</strong> <span class="badge b-warn">${esc(item.decision)}</span>
+        <div class="mono muted">${esc(JSON.stringify(item.call.params))}</div></div>
+        <div class="row">
+          <button onclick="decideApproval(${idx}, true)">Approve</button>
+          <button class="secondary" onclick="decideApproval(${idx}, false)">Deny</button>
+        </div>
+      </div>
+    </div>`).join('') : '<div class="muted">No pending human_approval_gate calls.</div>';
+}
+
+async function decideApproval(idx, approved) {
+  const item = APPROVAL_CACHE[idx];
+  if (!item) return;
+  const res = await api('/api/approvals/decide', 'POST', { call: item.call, approved });
+  $('#approval-receipt').textContent = JSON.stringify(res, null, 2);
+}
+
+$('#btn-run-triage').onclick = runTriage;
+$('#btn-run-recipe').onclick = runSelectedRecipe;
+$('#btn-reload-approvals').onclick = loadApprovals;
+
+loadOverview().then(() => Promise.all([loadMemory(), loadRecipes(), loadApprovals()]));
 </script>
 </body>
 </html>
@@ -695,6 +951,12 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
                 return
             if path == "/api/overview":
                 self._send_json(_build_overview_payload(self.workspace_root))
+                return
+            if path == "/api/recipes":
+                self._send_json(_list_recipes(self.workspace_root))
+                return
+            if path == "/api/approvals":
+                self._send_json(_load_approval_queue(self.workspace_root))
                 return
             if path == "/api/memory":
                 mem = load_snap_memory(self.workspace_root / "cards" / "snap_memory.json")
@@ -807,6 +1069,34 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
                     receipt_id=body.get("receipt_id"),
                 )
                 self._send_json({"schema": doc["schema"], "episode_count": doc["episode_count"], "latest": doc["episodes"][-1]})
+                return
+
+            if path == "/api/triage":
+                self._send_json(triage_ontology_need(str(body.get("query") or ""), self.workspace_root))
+                return
+
+            if path == "/api/recipes/run":
+                self._send_json(
+                    _run_named_recipe(
+                        self.workspace_root,
+                        str(body.get("recipe_id") or ""),
+                        record_memory=bool(body.get("record_memory", False)),
+                    )
+                )
+                return
+
+            if path == "/api/approvals/decide":
+                call_obj = body.get("call")
+                if not isinstance(call_obj, dict):
+                    raise ComposeFailure("malformed", "Expected 'call' object in approval request", operation="dashboard_approval")
+                self._send_json(
+                    _decide_approval(
+                        self.workspace_root,
+                        call_obj,
+                        approved=bool(body.get("approved", False)),
+                        reviewer=str(body.get("reviewer") or "operator"),
+                    )
+                )
                 return
 
             self._send_json({"status": "error", "reason": f"Unknown route {path!r}"}, status=HTTPStatus.NOT_FOUND)

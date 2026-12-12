@@ -12,6 +12,9 @@ VALID_PORTS = frozenset({
     "envelope/1",
     "sarif/2.1.0",
     "geojson/1",
+    "records/1",
+    "action_proposal/1",
+    "eval_report/1",
     "pipeline_report/1",
     "json/any",
 })
@@ -150,6 +153,43 @@ def _validate_pipeline_report(payload: Any, source_label: str, *, deep_verify: b
     return meta
 
 
+def _validate_records(payload: Any, source_label: str, *, deep_verify: bool) -> dict[str, Any]:
+    del deep_verify
+    obj = _require_dict(payload, "records/1", source_label)
+    schema = str(obj.get("schema") or "")
+    records = obj.get("records")
+    if not isinstance(records, list) or any(not isinstance(r, dict) for r in records) or (schema and not schema.endswith("records/1")):
+        raise ComposeFailure("malformed", f"Invalid records/1 payload in {source_label}", operation="verify_artifact_schema", path=source_label)
+    return {"port": "records/1", "sha256": sha256_hex(canonical_json(obj)), "record_count": len(records)}
+
+
+def _validate_action_proposal(payload: Any, source_label: str, *, deep_verify: bool) -> dict[str, Any]:
+    del deep_verify
+    obj = _require_dict(payload, "action_proposal/1", source_label)
+    schema = str(obj.get("schema") or "")
+    action_id = obj.get("action_id")
+    caller = obj.get("caller")
+    if (
+        not isinstance(action_id, str)
+        or not action_id.strip()
+        or not isinstance(caller, str)
+        or not caller.strip()
+        or (schema and not schema.endswith("action_proposal/1"))
+    ):
+        raise ComposeFailure("malformed", f"Invalid action_proposal/1 payload in {source_label}", operation="verify_artifact_schema", path=source_label)
+    return {"port": "action_proposal/1", "sha256": sha256_hex(canonical_json(obj)), "action_id": action_id}
+
+
+def _validate_eval_report(payload: Any, source_label: str, *, deep_verify: bool) -> dict[str, Any]:
+    del deep_verify
+    obj = _require_dict(payload, "eval_report/1", source_label)
+    schema = str(obj.get("schema") or "")
+    cands = obj.get("candidates")
+    if not isinstance(cands, list) or not cands or (schema and not schema.endswith("eval_report/1")):
+        raise ComposeFailure("malformed", f"Invalid eval_report/1 payload in {source_label}", operation="verify_artifact_schema", path=source_label)
+    return {"port": "eval_report/1", "sha256": sha256_hex(canonical_json(obj)), "candidate_count": len(cands)}
+
+
 _PortValidator = Callable[..., dict[str, Any]]
 _PORT_VALIDATORS: dict[str, _PortValidator] = {
     "json/any": _validate_json_any,
@@ -158,6 +198,9 @@ _PORT_VALIDATORS: dict[str, _PortValidator] = {
     "envelope/1": _validate_envelope,
     "sarif/2.1.0": _validate_sarif,
     "geojson/1": _validate_geojson,
+    "records/1": _validate_records,
+    "action_proposal/1": _validate_action_proposal,
+    "eval_report/1": _validate_eval_report,
     "pipeline_report/1": _validate_pipeline_report,
 }
 

@@ -6,7 +6,7 @@ icm_form: "pipeline"
 version: "1.0.0"
 cli: ".agents/skills/data-management-architect/scripts/lake_cli.py"
 capabilities: ["data_contract_validation", "tabular_profiling", "medallion_pipeline", "sql_dag_verification", "pii_column_detection"]
-requires_ports: ["json/any"]
+requires_ports: ["records/1", "json/any"]
 provides_ports: ["pipeline_report/1", "bundle/2", "kg_triples/1"]
 snap_targets: ["harness-knowledge-graph", "harness-ontology-spider"]
 delegates_to: ["harness-cloud-k8s", "harness-reverse-engineering"]
@@ -20,7 +20,7 @@ invariants: ["No Live OLTP Mutation", "PII Governance"]
 │ Version: 1.0.0                                                                                                                                 │
 │ Invocation: python .agents/skills/data-management-architect/scripts/lake_cli.py                                                                │
 │ Triggers: "data", "contracts", "medallion", "sql", "dag", "golden-record", "lakehouse", "pii"                                                  │
-│ Requires: "json/any"                                                                                                                           │
+│ Requires: "records/1", "json/any"                                                                                                              │
 │ Provides: "pipeline_report/1", "bundle/2", "kg_triples/1"                                                                                      │
 │ Target: Govern Medallion data contracts, BigQuery augmented analytics, and declarative SQL reporting DAGs cleanly across analytical pipelines. │
 └────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘

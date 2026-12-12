@@ -1,7 +1,7 @@
 {
   "schema": "compose_core.catalog/1",
   "harness_count": 26,
-  "connection_count": 53,
+  "connection_count": 57,
   "harnesses": [
     {
       "harness": "harness-agent-reliability",
@@ -29,7 +29,8 @@
       "produces": [
         "pipeline_report/1",
         "bundle/2",
-        "kg_triples/1"
+        "kg_triples/1",
+        "eval_report/1"
       ]
     },
     {
@@ -143,6 +144,7 @@
         "pii"
       ],
       "consumes": [
+        "records/1",
         "json/any"
       ],
       "produces": [
@@ -458,6 +460,7 @@
         "compute"
       ],
       "consumes": [
+        "records/1",
         "json/any"
       ],
       "produces": [
@@ -497,7 +500,8 @@
         "pipeline_report/1",
         "envelope/1",
         "bundle/2",
-        "kg_triples/1"
+        "kg_triples/1",
+        "action_proposal/1"
       ]
     },
     {
@@ -571,13 +575,15 @@
         "sidecar"
       ],
       "consumes": [
+        "action_proposal/1",
         "json/any"
       ],
       "produces": [
         "pipeline_report/1",
         "envelope/1",
         "bundle/2",
-        "kg_triples/1"
+        "kg_triples/1",
+        "records/1"
       ]
     },
     {
@@ -753,6 +759,7 @@
         "pareto"
       ],
       "consumes": [
+        "eval_report/1",
         "json/any"
       ],
       "produces": [
@@ -830,6 +837,11 @@
       "from": "harness-agent-reliability",
       "to": "harness-ontology-spider",
       "port": "kg_triples/1"
+    },
+    {
+      "from": "harness-agent-reliability",
+      "to": "harness-self-evolution",
+      "port": "eval_report/1"
     },
     {
       "from": "harness-arch-modernizer",
@@ -977,6 +989,11 @@
       "port": "kg_triples/1"
     },
     {
+      "from": "harness-ontology-spider",
+      "to": "harness-portal-hub",
+      "port": "action_proposal/1"
+    },
+    {
       "from": "harness-osint",
       "to": "harness-geospatial-gis",
       "port": "geojson/1"
@@ -993,8 +1010,18 @@
     },
     {
       "from": "harness-portal-hub",
+      "to": "harness-data-lakehouse",
+      "port": "records/1"
+    },
+    {
+      "from": "harness-portal-hub",
       "to": "harness-knowledge-graph",
       "port": "kg_triples/1"
+    },
+    {
+      "from": "harness-portal-hub",
+      "to": "harness-ml-ops",
+      "port": "records/1"
     },
     {
       "from": "harness-portal-hub",
@@ -1087,5 +1114,5 @@
       "port": "kg_triples/1"
     }
   ],
-  "catalog_sha256": "fcde048b7668a603acb8dec3a2c965ba9750081be031909bcf6963982e2ba24d"
+  "catalog_sha256": "ef90de735464e77590293db57aa3eb877d42bb5e225b49741474fdc6ab174b7b"
 }

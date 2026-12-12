@@ -6,7 +6,7 @@ icm_form: "pipeline"
 version: "1.0.0"
 cli: ".agents/skills/harness-compass/scripts/evo_cli.py"
 capabilities: ["compass_evolution", "five_part_diagnostics", "endogenous_reflection", "pareto_candidate_scoring"]
-requires_ports: ["json/any"]
+requires_ports: ["eval_report/1", "json/any"]
 provides_ports: ["pipeline_report/1", "bundle/2", "kg_triples/1"]
 snap_targets: ["harness-knowledge-graph", "harness-ontology-spider"]
 delegates_to: ["harness-context-economizer", "harness-swarm-orchestrator"]
@@ -20,7 +20,7 @@ invariants: ["Pareto Non-Regression", "Reviewed Promotion"]
 │ Version: 1.0.0                                                                                                                                                                                           │
 │ Invocation: python .agents/skills/harness-compass/scripts/evo_cli.py                                                                                                                                     │
 │ Triggers: "evolution", "compass", "reflection", "diagnostics", "self-improvement", "pareto"                                                                                                              │
-│ Requires: "json/any"                                                                                                                                                                                     │
+│ Requires: "eval_report/1", "json/any"                                                                                                                                                                    │
 │ Provides: "pipeline_report/1", "bundle/2", "kg_triples/1"                                                                                                                                                │
 │ Target: Evaluate and evolve Brain Harness architecture via 5-part harness diagnostics, 4-gate behavioral pipelines, HarnessCompass + R3 evolutionary loops, and endogenous report/trajectory reflection. │
 └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘

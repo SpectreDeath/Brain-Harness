@@ -67,7 +67,7 @@ def test_shared_icm_scripts_have_zero_drift() -> None:
 def test_all_26_harnesses_covered_by_executable_recipes(tmp_path: Path) -> None:
     runner = CliRunner()
     recipe_files = sorted((REPO_ROOT / "recipes").glob("*.json"))
-    assert len(recipe_files) >= 11
+    assert len(recipe_files) >= 12
 
     all_harnesses = {p.name for p in REPO_ROOT.iterdir() if p.is_dir() and p.name.startswith("harness-")}
     covered: set[str] = set()
@@ -92,6 +92,7 @@ def test_all_26_harnesses_covered_by_executable_recipes(tmp_path: Path) -> None:
             "ml_interface_kg_audit.json",
             "portal_hub_data_kg_pipeline.json",
             "dynamic_ontology_acme_loop.json",
+            "peer_to_peer_typed_mesh.json",
         ),
         start=1,
     ):

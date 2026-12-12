@@ -308,3 +308,30 @@ def test_certified_ontology_audit_and_check_answerable(tmp_path: Path) -> None:
     assert gate_data["verdict"] == "UNANSWERABLE_REFUSE"
     assert "ad_spend" in gate_data["missing_terms"]
 
+    p_prop = subprocess.run(
+        [
+            sys.executable,
+            str(cli),
+            "check-answerable",
+            str(mvo_path),
+            "--question",
+            "which enterprise accounts have failed_payment_count and renewal_notice_days",
+            "--propose-action",
+            "flag_failed_payment",
+            "--caller",
+            "ontology-agent",
+            "--caller-perm",
+            "billing:flag",
+            "--action-params-json",
+            '{"account_id":"acct_42","failed_payments":2}',
+        ],
+        cwd=str(HARNESS_ROOT),
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert p_prop.returncode == 0, p_prop.stderr
+    prop = json.loads(p_prop.stdout)["facets"]["answerable_gate"]["data"]["action_proposal"]
+    assert prop["schema"] == "ont_core.action_proposal/1"
+    assert prop["answerable_verdict"] == "ANSWERABLE"
+

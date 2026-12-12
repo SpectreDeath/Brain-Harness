@@ -358,3 +358,21 @@ def test_live_http_mcp_and_acp_transports(tmp_path: Path) -> None:
     )
     assert p_acp.returncode == 0, p_acp.stderr
     assert json.loads(p_acp.stdout)["facets"]["acp_dispatch"]["data"]["response"]["facets"]["answerable_gate"]["data"]["verdict"] == "UNANSWERABLE_REFUSE"
+
+    # Upstream UNANSWERABLE_REFUSE proposal must be DENIED by evaluate_kinetic_action
+    from portal_core import evaluate_kinetic_action
+
+    catalog = json.loads((HARNESS_ROOT / "fixtures" / "acme_silos" / "acme_kinetic_catalog.json").read_text(encoding="utf-8"))
+    unans = evaluate_kinetic_action(
+        {
+            "action_id": "flag_failed_payment",
+            "caller": "ontology-agent",
+            "caller_permissions": ["billing:flag"],
+            "params": {"account_id": "acct_42", "failed_payments": 2},
+            "evidence_refs": ["ev:1"],
+            "answerable_verdict": "UNANSWERABLE_REFUSE",
+        },
+        catalog,
+    )["facets"]["kinetic_action"]["data"]
+    assert unans["decision"] == "DENY"
+    assert "UNANSWERABLE_REFUSE" in unans["reasons"][0]

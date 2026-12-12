@@ -3,9 +3,9 @@
   "subject": "spawned-harnesses:landscape",
   "harness_count": 26,
   "capability_count": 186,
-  "snap_edge_count": 53,
+  "snap_edge_count": 57,
   "delegation_count": 53,
-  "triple_count": 693,
+  "triple_count": 704,
   "harnesses": {
     "harness-agent-reliability": {
       "harness": "harness-agent-reliability",
@@ -26,7 +26,8 @@
       "provides_ports": [
         "pipeline_report/1",
         "bundle/2",
-        "kg_triples/1"
+        "kg_triples/1",
+        "eval_report/1"
       ],
       "default_entrypoint": {
         "args": [
@@ -477,6 +478,7 @@
         "pii_column_detection"
       ],
       "requires_ports": [
+        "records/1",
         "json/any"
       ],
       "provides_ports": [
@@ -1687,6 +1689,7 @@
         "ml_bundle_kg_projection"
       ],
       "requires_ports": [
+        "records/1",
         "json/any"
       ],
       "provides_ports": [
@@ -1817,7 +1820,8 @@
         "pipeline_report/1",
         "envelope/1",
         "bundle/2",
-        "kg_triples/1"
+        "kg_triples/1",
+        "action_proposal/1"
       ],
       "default_entrypoint": {
         "args": [
@@ -2108,13 +2112,15 @@
         "live_mcp_acp_http_transports"
       ],
       "requires_ports": [
+        "action_proposal/1",
         "json/any"
       ],
       "provides_ports": [
         "pipeline_report/1",
         "envelope/1",
         "bundle/2",
-        "kg_triples/1"
+        "kg_triples/1",
+        "records/1"
       ],
       "default_entrypoint": {
         "args": [
@@ -2810,6 +2816,7 @@
         "pareto_candidate_scoring"
       ],
       "requires_ports": [
+        "eval_report/1",
         "json/any"
       ],
       "provides_ports": [
@@ -5651,6 +5658,15 @@
       "condition": "Audit harness-agent-reliability triples with SHACL-AF / PROV-O ontology policies"
     },
     {
+      "from": "harness-agent-reliability",
+      "to": "harness-self-evolution",
+      "port": "eval_report/1",
+      "relation": "FEEDS",
+      "producer_cmd": "run-pipeline",
+      "consumer_cmd": "run-pipeline",
+      "condition": "Typed catalog edge over eval_report/1"
+    },
+    {
       "from": "harness-arch-modernizer",
       "to": "harness-knowledge-graph",
       "port": "kg_triples/1",
@@ -5912,6 +5928,15 @@
       "condition": "Persist reasoned/validated closure triples back to fused KG"
     },
     {
+      "from": "harness-ontology-spider",
+      "to": "harness-portal-hub",
+      "port": "action_proposal/1",
+      "relation": "FEEDS",
+      "producer_cmd": "run-pipeline",
+      "consumer_cmd": "run-pipeline",
+      "condition": "Typed catalog edge over action_proposal/1"
+    },
+    {
       "from": "harness-osint",
       "to": "harness-geospatial-gis",
       "port": "geojson/1",
@@ -5940,12 +5965,30 @@
     },
     {
       "from": "harness-portal-hub",
+      "to": "harness-data-lakehouse",
+      "port": "records/1",
+      "relation": "FEEDS",
+      "producer_cmd": "run-pipeline",
+      "consumer_cmd": "run-pipeline",
+      "condition": "Typed catalog edge over records/1"
+    },
+    {
+      "from": "harness-portal-hub",
       "to": "harness-knowledge-graph",
       "port": "kg_triples/1",
       "relation": "FEEDS",
       "producer_cmd": "kg-export",
       "consumer_cmd": "fuse",
       "condition": "Fuse `harness-portal-hub` findings into cross-domain Knowledge Graph"
+    },
+    {
+      "from": "harness-portal-hub",
+      "to": "harness-ml-ops",
+      "port": "records/1",
+      "relation": "FEEDS",
+      "producer_cmd": "run-pipeline",
+      "consumer_cmd": "run-pipeline",
+      "condition": "Typed catalog edge over records/1"
     },
     {
       "from": "harness-portal-hub",
@@ -7269,6 +7312,20 @@
         "harness-knowledge-graph",
         "harness-knowledge-graph",
         "harness-ontology-spider"
+      ]
+    },
+    {
+      "recipe_id": "peer_to_peer_typed_mesh",
+      "path": "recipes/peer_to_peer_typed_mesh.json",
+      "description": "Direct peer-to-peer typed interchange across records/1 (Portal-Hub -> Lakehouse + ML-Ops), action_proposal/1 (Ontology-Spider -> Portal-Hub), and eval_report/1 (Agent-Reliability -> Self-Evolution).",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-data-lakehouse",
+        "harness-ml-ops",
+        "harness-ontology-spider",
+        "harness-portal-hub",
+        "harness-agent-reliability",
+        "harness-self-evolution"
       ]
     },
     {
@@ -8607,6 +8664,13 @@
     },
     {
       "subject": "harness-agent-reliability",
+      "predicate": "COMPLEMENTS",
+      "object": "port:eval_report/1",
+      "provenance": "comp:microkernel:harness-agent-reliability",
+      "inferred": false
+    },
+    {
+      "subject": "harness-agent-reliability",
       "predicate": "MANDATES",
       "object": "inv:Statistical Grounding",
       "provenance": "comp:microkernel:harness-agent-reliability",
@@ -8637,6 +8701,16 @@
       "inferred": false,
       "metadata": {
         "port": "kg_triples/1"
+      }
+    },
+    {
+      "subject": "harness-agent-reliability",
+      "predicate": "FEEDS",
+      "object": "harness-self-evolution",
+      "provenance": "comp:catalog",
+      "inferred": false,
+      "metadata": {
+        "port": "eval_report/1"
       }
     },
     {
@@ -9143,6 +9217,13 @@
       "subject": "harness-data-lakehouse",
       "predicate": "ACTIVATES",
       "object": "cap:pii_column_detection",
+      "provenance": "comp:microkernel:harness-data-lakehouse",
+      "inferred": false
+    },
+    {
+      "subject": "harness-data-lakehouse",
+      "predicate": "REQUIRES",
+      "object": "port:records/1",
       "provenance": "comp:microkernel:harness-data-lakehouse",
       "inferred": false
     },
@@ -10672,6 +10753,13 @@
     {
       "subject": "harness-ml-ops",
       "predicate": "REQUIRES",
+      "object": "port:records/1",
+      "provenance": "comp:microkernel:harness-ml-ops",
+      "inferred": false
+    },
+    {
+      "subject": "harness-ml-ops",
+      "predicate": "REQUIRES",
       "object": "port:json/any",
       "provenance": "comp:microkernel:harness-ml-ops",
       "inferred": false
@@ -10896,6 +10984,13 @@
     },
     {
       "subject": "harness-ontology-spider",
+      "predicate": "COMPLEMENTS",
+      "object": "port:action_proposal/1",
+      "provenance": "comp:microkernel:harness-ontology-spider",
+      "inferred": false
+    },
+    {
+      "subject": "harness-ontology-spider",
       "predicate": "MANDATES",
       "object": "inv:Rule 55 Strict Reachability",
       "provenance": "comp:microkernel:harness-ontology-spider",
@@ -10916,6 +11011,16 @@
       "inferred": false,
       "metadata": {
         "port": "kg_triples/1"
+      }
+    },
+    {
+      "subject": "harness-ontology-spider",
+      "predicate": "FEEDS",
+      "object": "harness-portal-hub",
+      "provenance": "comp:catalog",
+      "inferred": false,
+      "metadata": {
+        "port": "action_proposal/1"
       }
     },
     {
@@ -11243,6 +11348,13 @@
     {
       "subject": "harness-portal-hub",
       "predicate": "REQUIRES",
+      "object": "port:action_proposal/1",
+      "provenance": "comp:microkernel:harness-portal-hub",
+      "inferred": false
+    },
+    {
+      "subject": "harness-portal-hub",
+      "predicate": "REQUIRES",
       "object": "port:json/any",
       "provenance": "comp:microkernel:harness-portal-hub",
       "inferred": false
@@ -11272,6 +11384,13 @@
       "subject": "harness-portal-hub",
       "predicate": "COMPLEMENTS",
       "object": "port:kg_triples/1",
+      "provenance": "comp:microkernel:harness-portal-hub",
+      "inferred": false
+    },
+    {
+      "subject": "harness-portal-hub",
+      "predicate": "COMPLEMENTS",
+      "object": "port:records/1",
       "provenance": "comp:microkernel:harness-portal-hub",
       "inferred": false
     },
@@ -11307,6 +11426,26 @@
       "inferred": false,
       "metadata": {
         "port": "kg_triples/1"
+      }
+    },
+    {
+      "subject": "harness-portal-hub",
+      "predicate": "FEEDS",
+      "object": "harness-data-lakehouse",
+      "provenance": "comp:catalog",
+      "inferred": false,
+      "metadata": {
+        "port": "records/1"
+      }
+    },
+    {
+      "subject": "harness-portal-hub",
+      "predicate": "FEEDS",
+      "object": "harness-ml-ops",
+      "provenance": "comp:catalog",
+      "inferred": false,
+      "metadata": {
+        "port": "records/1"
       }
     },
     {
@@ -12096,6 +12235,13 @@
     {
       "subject": "harness-self-evolution",
       "predicate": "REQUIRES",
+      "object": "port:eval_report/1",
+      "provenance": "comp:microkernel:harness-self-evolution",
+      "inferred": false
+    },
+    {
+      "subject": "harness-self-evolution",
+      "predicate": "REQUIRES",
       "object": "port:json/any",
       "provenance": "comp:microkernel:harness-self-evolution",
       "inferred": false
@@ -12466,5 +12612,5 @@
       }
     }
   ],
-  "landscape_sha256": "22661da21623a898fc32b3dab4f98ed25e2be26b608f15aaa8a70a3d4370d843"
+  "landscape_sha256": "195b813f7f3c90bef73e2c25fb362ae8e3b48679025515bd406bb1f1eb63e463"
 }

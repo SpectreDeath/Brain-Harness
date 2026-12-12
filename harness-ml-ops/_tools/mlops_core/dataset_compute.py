@@ -16,8 +16,10 @@ def plan_dataset_splits(payload: dict[str, Any], *, target_path: str = "<dataset
     """Compute Arrow/Parquet shard plan, deterministic hash splits, and duplicate leakage audit."""
     if not isinstance(payload, dict):
         raise TargetFailure("malformed", "Dataset spec must be a JSON object", operation="plan_dataset_splits")
-    dataset_name = str(payload.get("name") or "unnamed-dataset")
-    total_rows = max(1, int(payload.get("total_rows", 100000)))
+    records = payload.get("records")
+    has_records = isinstance(records, list) and any(isinstance(r, dict) for r in records)
+    dataset_name = str(payload.get("name") or payload.get("source") or "unnamed-dataset")
+    total_rows = max(1, int(payload.get("total_rows", len(records) if has_records else 100000)))
     avg_row_bytes = max(32, int(payload.get("avg_row_bytes", 1024)))
     shard_target_mb = max(8, int(payload.get("target_shard_mb", 128)))
     train_ratio = float(payload.get("train_ratio", 0.8))
@@ -30,7 +32,23 @@ def plan_dataset_splits(payload: dict[str, Any], *, target_path: str = "<dataset
     shard_bytes = shard_target_mb * 1024 * 1024
     shard_count = max(1, math.ceil(total_bytes / shard_bytes))
 
-    sample_ids = [str(x) for x in (payload.get("sample_ids") or [])]
+    if payload.get("sample_ids") is not None:
+        sample_ids = [str(x) for x in payload["sample_ids"]]
+    elif has_records:
+        sample_ids = []
+        for idx, row in enumerate(records):
+            if not isinstance(row, dict):
+                continue
+            sid = None
+            for k in ("dataset_id", "source_id", "account_id", "id", "entity", "account_alias"):
+                if row.get(k) not in (None, ""):
+                    sid = str(row[k])
+                    break
+            if sid is None:
+                sid = f"row-{idx}-" + hashlib.sha256(str(sorted(row.items())).encode("utf-8")).hexdigest()[:8]
+            sample_ids.append(sid)
+    else:
+        sample_ids = []
     seen_buckets: dict[str, str] = {}
     split_counts = {"train": 0, "val": 0, "test": 0}
     duplicate_ids: list[str] = []
