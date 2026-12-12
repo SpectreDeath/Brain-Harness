@@ -15,6 +15,14 @@ Passively dissect native binaries, managed assemblies, APKs, JS/WASM/EVM bundles
 - Do NOT use for Executing untrusted target binaries or live exploit payloads in-process
 - Do NOT use for Unreviewed silent writes into Prime .harness/knowledge/ without isnad closure
 
+## OSInt Handoff
+
+This harness and `harness-osint` hand work to each other by hand; there is no typed port edge between them in the catalog.
+
+- **OSInt to RE:** `harness-osint` sends over binaries, firmware images, and packages found during an investigation. Record the case's `ev:<sha256>` envelope ID or `case:` bundle ID next to the sample's SHA-256 when you open obligations, so the provenance of the sample is on file.
+- **RE to OSInt:** public-record, domain, or account leads found while dissecting a binary (embedded URLs, certificates, handles) go to `harness-osint` as new case inputs.
+- **Not wired:** neither side ingests the other's output automatically. Treat each handoff as a citation, not a merge.
+
 ## Lineage
 
 | Field | Value |

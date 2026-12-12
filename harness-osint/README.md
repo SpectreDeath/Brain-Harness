@@ -15,6 +15,18 @@ Conduct passive open-source intelligence investigations across public DNS/RDAP/C
 - Do NOT use for Live ADS-B/AIS planetary globe telemetry rendering (use harness-geospatial-gis)
 - Do NOT use for Native binary/firmware disassembly or kernel driver forensics (use harness-reverse-engineering)
 
+## Scope Notes
+
+"Passive" here means read-only collection of public material. Tier 1 (public web APIs) and the offline parsers are the default. The Tier 2 CloakBrowser backend in `agent-reach-browser-bridge` is an explicit opt-in, used only to render public pages that need JavaScript. It stays read-only: no logins, no CAPTCHA solving, and no use to get around an access control. Anything that needs those belongs under the Out of Scope list above. To turn Tier 2 off entirely, remove it from the bridge's backend cascade.
+
+## Reverse-Engineering Handoff
+
+This harness and `harness-reverse-engineering` hand work to each other by hand; there is no typed port edge between them in the catalog.
+
+- **OSInt to RE:** when an investigation turns up a binary, firmware image, or package (for example a file hash found in a case), stop here and pass that file to `harness-reverse-engineering`. Cite the case's `ev:<sha256>` envelope ID or `case:` bundle ID next to the file's SHA-256 so the sample's origin is on file.
+- **RE to OSInt:** public-record, domain, or account leads found while dissecting a binary (embedded URLs, certificates, handles) come back here as new case inputs.
+- **Not wired:** neither side ingests the other's output automatically. Both sides are separate evidence systems, so treat each handoff as a citation, not a merge.
+
 ## Lineage
 
 | Field | Value |
