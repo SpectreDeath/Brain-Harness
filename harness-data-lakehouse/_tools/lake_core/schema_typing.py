@@ -28,6 +28,25 @@ _SAFE_WIDENING: frozenset[tuple[str, str]] = frozenset({
 })
 
 
+_DATE_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("ISO-8601-UTC", re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?(?:Z|[+-]\d{2}:?\d{2})$")),
+    ("YYYY-MM-DD", re.compile(r"^\d{4}-\d{2}-\d{2}$")),
+    ("MM/DD/YYYY", re.compile(r"^\d{1,2}/\d{1,2}/\d{4}$")),
+    ("YYYY/MM/DD", re.compile(r"^\d{4}/\d{1,2}/\d{1,2}$")),
+)
+
+
+def _detect_date_format(values: list[str]) -> str | None:
+    if not values:
+        return None
+    sample = values[:50]
+    for fmt_name, rx in _DATE_PATTERNS:
+        hits = sum(1 for v in sample if rx.fullmatch(v.strip()))
+        if hits == len(sample):
+            return fmt_name
+    return None
+
+
 def _classify_scalar(value: Any) -> str:
     if isinstance(value, bool):
         return "boolean"
@@ -113,14 +132,23 @@ def infer_dataset_schema(
 
         inferred_type = _merge_inferred_types(observed_types)
         nullable = null_count > 0 or total_rows == 0
+        non_null_count = total_rows - null_count
+        distinct_count = len(set(non_null_values))
+        all_null = non_null_count == 0
+        distinct_ratio = round(distinct_count / non_null_count, 4) if non_null_count > 0 else 0.0
+        date_fmt = _detect_date_format(non_null_values) if inferred_type in ("timestamp", "string") else None
         columns.append({
             "name": col,
             "type": inferred_type,
             "required": not nullable,
             "nullable": nullable,
-            "non_null_count": total_rows - null_count,
+            "non_null_count": non_null_count,
             "null_count": null_count,
-            "distinct_count": len(set(non_null_values)),
+            "all_null": all_null,
+            "distinct_count": distinct_count,
+            "distinct_ratio": distinct_ratio,
+            "is_unique_key_candidate": distinct_ratio >= 0.95 and non_null_count > 0,
+            "detected_date_format": date_fmt,
             "observed_types": sorted(observed_types),
         })
 
@@ -326,3 +354,94 @@ def detect_contract_drift_file(
     old_doc = bounded_read_json(old_contract_path, b.max_bytes, operation="diff_contracts_old")
     new_doc = bounded_read_json(new_contract_path, b.max_bytes, operation="diff_contracts_new")
     return detect_contract_drift(old_doc, new_doc, source_label=f"{old_contract_path}->{new_contract_path}")
+
+
+def merge_curated_contract(
+    existing_contract: dict[str, Any],
+    refreshed_contract: dict[str, Any],
+    *,
+    curated_fields: tuple[str, ...] = ("description", "owner", "certified", "intent", "business_term", "pii"),
+    source_label: str = "lake:merge_curated",
+) -> dict[str, Any]:
+    """Refresh physical schema facts while preserving human-curated governance metadata."""
+    old_cols = _index_columns(existing_contract, label="existing")
+    new_cols = _index_columns(refreshed_contract, label="refreshed")
+    physical_keys = ("type", "required", "nullable", "all_null", "distinct_ratio", "is_unique_key_candidate", "detected_date_format")
+
+    merged_columns: list[dict[str, Any]] = []
+    preserved_curations: list[str] = []
+    updated_physical: list[str] = []
+    added_columns: list[str] = []
+    removed_columns = sorted(set(old_cols) - set(new_cols))
+
+    for col in refreshed_contract.get("columns") or []:
+        cname = str(col["name"])
+        out_col = dict(col)
+        old_col = old_cols.get(cname)
+        if old_col is None:
+            added_columns.append(cname)
+            merged_columns.append(out_col)
+            continue
+
+        for pkey in physical_keys:
+            if pkey in old_col and pkey in out_col and old_col[pkey] != out_col[pkey]:
+                updated_physical.append(f"{cname}.{pkey}: {old_col[pkey]!r} -> {out_col[pkey]!r}")
+
+        for cfield in curated_fields:
+            if cfield in old_col and old_col[cfield] not in (None, "", []):
+                out_col[cfield] = old_col[cfield]
+                preserved_curations.append(f"{cname}.{cfield}")
+        merged_columns.append(out_col)
+
+    merged_contract = dict(refreshed_contract)
+    for dfield in curated_fields:
+        if dfield in existing_contract and existing_contract[dfield] not in (None, "", []):
+            merged_contract[dfield] = existing_contract[dfield]
+            preserved_curations.append(f"dataset.{dfield}")
+    if "table_type" in existing_contract and "table_type" in refreshed_contract and existing_contract["table_type"] != refreshed_contract["table_type"]:
+        updated_physical.append(f"dataset.table_type: {existing_contract['table_type']!r} -> {refreshed_contract['table_type']!r}")
+    merged_contract["columns"] = merged_columns
+
+    data = {
+        "dataset": str(merged_contract.get("dataset") or "dataset"),
+        "preserved_curation_count": len(preserved_curations),
+        "preserved_curations": preserved_curations,
+        "updated_physical_fields": updated_physical,
+        "added_columns": added_columns,
+        "removed_columns": removed_columns,
+        "merged_contract": merged_contract,
+    }
+    return make_envelope(
+        target_path=source_label,
+        detected_kind="curated_contract_merge",
+        facets={
+            "curated_merge": make_facet(
+                "curated_merge",
+                data,
+                coverage=CoverageDeclaration.complete("data_contract"),
+                item_count=len(merged_columns),
+            )
+        },
+        signatures=[
+            make_signature(
+                "merge_curated_contract",
+                "ok",
+                {"preserved": len(preserved_curations), "physical_updates": len(updated_physical)},
+            )
+        ],
+        source_mode="derived",
+        sha256=sha256_hex(canonical_json(merged_contract)),
+    )
+
+
+def merge_curated_contract_files(
+    existing_path: str | Path,
+    refreshed_path: str | Path,
+    *,
+    budgets: Budgets | None = None,
+) -> dict[str, Any]:
+    """Bounded read wrapper around ``merge_curated_contract``."""
+    b = budgets or Budgets()
+    old_doc = bounded_read_json(existing_path, b.max_bytes, operation="merge_contract_existing")
+    new_doc = bounded_read_json(refreshed_path, b.max_bytes, operation="merge_contract_refreshed")
+    return merge_curated_contract(old_doc, new_doc, source_label=f"{existing_path}+{refreshed_path}")

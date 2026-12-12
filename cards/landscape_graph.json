@@ -515,6 +515,8 @@
         "validate-contract",
         "infer-schema",
         "diff-contracts",
+        "discover-fks",
+        "merge-contract",
         "profile-dataset",
         "verify-dag",
         "inspect-bundle",
@@ -1864,6 +1866,7 @@
         "kg-export",
         "audit-ontology",
         "check-answerable",
+        "verify-answer",
         "run-pipeline"
       ],
       "domain_tags": [
@@ -12640,5 +12643,5 @@
       }
     }
   ],
-  "landscape_sha256": "78b3ece97d1ec46f487db8fe046f7c6e9a7d23779c4e470e3adf5a27c489ddd1"
+  "landscape_sha256": "e4bcaee5c357abb54d35a52b154300a486fc246977ee5bfc9499dd62f46091ca"
 }

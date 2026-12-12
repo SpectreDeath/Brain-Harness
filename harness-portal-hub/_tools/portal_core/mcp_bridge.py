@@ -22,7 +22,13 @@ VALID_MCP_METHODS = frozenset({
     "prompts/get",
 })
 BATCH_COMPANION_TOOLS = frozenset({"poll_batch", "collect_batch", "cancel_batch"})
+READINESS_TOOL_NAMES = frozenset({"check_readiness", "readiness", "health_check"})
 _SAFE_CORR_RX = re.compile(r"^[A-Za-z0-9._:/-]{1,128}$")
+_RAW_OPENAPI_NAME_RX = re.compile(r"^(?:get|post|put|patch|delete)_api_", re.IGNORECASE)
+_BYPASS_TOOL_RX = re.compile(
+    r"(?:sso|token_management|admin_|information_schema|raw_sql|list_all_schemas|drop_table)",
+    re.IGNORECASE,
+)
 
 
 def audit_mcp_server(spec: dict[str, Any], *, target_path: str = "<mcp_server>") -> dict[str, Any]:
@@ -81,6 +87,38 @@ def audit_mcp_server(spec: dict[str, Any], *, target_path: str = "<mcp_server>")
 
     exposed_tools = [t for t in dict.fromkeys(tools) if t not in effective_blocked]
 
+    # Curated semantic MCP surface diagnostics (NVIDIA anti-tool-bloat pattern)
+    semantic_layer_mode = bool(spec.get("semantic_layer_mode", False))
+    max_curated_tools = max(1, int(spec.get("max_curated_tools", 15)))
+    raw_openapi_names = [t for t in exposed_tools if _RAW_OPENAPI_NAME_RX.match(t)]
+    bypass_tools = [t for t in exposed_tools if _BYPASS_TOOL_RX.search(t)]
+    has_readiness_tool = any(t.lower() in READINESS_TOOL_NAMES for t in exposed_tools)
+    tool_bloat = len(exposed_tools) > max_curated_tools
+
+    curation_warnings: list[str] = []
+    if tool_bloat:
+        msg = f"Tool bloat: {len(exposed_tools)} exposed tools exceeds curated cap ({max_curated_tools})"
+        curation_warnings.append(msg)
+        if semantic_layer_mode:
+            violations.append(msg)
+    if raw_openapi_names:
+        msg = f"Auto-generated OpenAPI operation names weaken agent routing: {raw_openapi_names[:5]}"
+        curation_warnings.append(msg)
+        if semantic_layer_mode:
+            violations.append(msg)
+    if bypass_tools:
+        msg = f"Sensitive admin or raw-catalog bypass tools exposed: {bypass_tools}"
+        curation_warnings.append(msg)
+        if semantic_layer_mode:
+            violations.append(msg)
+    if semantic_layer_mode and exposed_tools and not has_readiness_tool:
+        msg = "Semantic MCP server missing composite readiness tool (e.g. check_readiness)"
+        curation_warnings.append(msg)
+        violations.append(msg)
+
+    deductions = 0.25 * len(curation_warnings)
+    curation_score = round(max(0.0, 1.0 - deductions), 2)
+
     selected_worker: str | None = None
     healthy_workers = [w for w in workers if isinstance(w, dict) and w.get("healthy", True)]
     if healthy_workers:
@@ -98,6 +136,12 @@ def audit_mcp_server(spec: dict[str, Any], *, target_path: str = "<mcp_server>")
         "cascaded_batch_blocks": cascaded,
         "dispatch_strategy": strategy,
         "selected_worker": selected_worker,
+        "semantic_layer_mode": semantic_layer_mode,
+        "curation_score": curation_score,
+        "curation_warnings": curation_warnings,
+        "raw_openapi_names": raw_openapi_names,
+        "bypass_tools": bypass_tools,
+        "has_readiness_tool": has_readiness_tool,
         "valid": len(violations) == 0,
         "violations": violations,
     }

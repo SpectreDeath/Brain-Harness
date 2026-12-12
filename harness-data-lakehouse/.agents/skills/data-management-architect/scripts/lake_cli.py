@@ -31,7 +31,9 @@ from lake_core import (
     run_lake_pipeline,
     validate_data_contract,
     detect_contract_drift_file,
+    discover_semantic_fks_from_inputs,
     infer_dataset_schema_file,
+    merge_curated_contract_files,
     verify_sql_dag,
 )
 from lake_core.io_guard import bounded_read_json, bounded_read_text
@@ -77,6 +79,35 @@ def cmd_infer_schema(dataset_file: Path, dataset: str | None, owner: str, layer:
 def cmd_diff_contracts(old_contract: Path, new_contract: Path, output: Path | None) -> None:
     """Compare two Open Data Contracts and classify breaking vs non-breaking schema drift."""
     emit_json(detect_contract_drift_file(old_contract, new_contract, budgets=Budgets()), output)
+
+
+@cli.command("discover-fks")
+@click.argument("tables_json", type=click.Path(exists=True, dir_okay=False, path_type=Path), required=False, default=None)
+@click.option("--table", "table_specs", multiple=True, help="Optional name=path.{csv|jsonl|json} specs.")
+@click.option("--min-containment", type=float, default=0.85, show_default=True)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_discover_fks(tables_json: Path | None, table_specs: tuple[str, ...], min_containment: float, output: Path | None) -> None:
+    """Discover value-confirmed semantic foreign keys with dense-integer coincidence guards."""
+    emit_json(
+        discover_semantic_fks_from_inputs(
+            tables_json=tables_json,
+            table_specs=list(table_specs),
+            min_containment=min_containment,
+            budgets=Budgets(),
+        ),
+        output,
+    )
+
+
+@cli.command("merge-contract")
+@click.argument("existing_contract", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.argument("refreshed_contract", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_merge_contract(existing_contract: Path, refreshed_contract: Path, output: Path | None) -> None:
+    """Refresh physical schema fields while preserving human-curated metadata fields."""
+    emit_json(merge_curated_contract_files(existing_contract, refreshed_contract, budgets=Budgets()), output)
 
 
 @cli.command("profile-dataset")

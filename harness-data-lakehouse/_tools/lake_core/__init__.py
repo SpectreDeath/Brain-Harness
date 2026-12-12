@@ -8,7 +8,10 @@ from .schema_typing import (
     detect_contract_drift_file,
     infer_dataset_schema,
     infer_dataset_schema_file,
+    merge_curated_contract,
+    merge_curated_contract_files,
 )
+from .semantic_fk import discover_semantic_fks, discover_semantic_fks_from_inputs
 from .envelope import ENVELOPE_SCHEMA, CoverageDeclaration, FacetAvailability, canonical_json, evidence_id, make_envelope, make_facet, make_signature
 from .io_guard import Budgets, TargetFailure, bounded_read_json, bounded_read_text, configure_utf8_streams, emit_json, guarded, sanitize_path
 from .lake_bundle import (
@@ -53,8 +56,12 @@ __all__ = [
     "sanitize_path",
     "detect_contract_drift",
     "detect_contract_drift_file",
+    "discover_semantic_fks",
+    "discover_semantic_fks_from_inputs",
     "infer_dataset_schema",
     "infer_dataset_schema_file",
+    "merge_curated_contract",
+    "merge_curated_contract_files",
     "validate_data_contract",
     "verify_envelope_integrity",
     "verify_sql_dag",

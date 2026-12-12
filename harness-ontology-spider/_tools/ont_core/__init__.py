@@ -14,7 +14,7 @@ from .laya_entropy import rank_attribute_entropy, score_laya_decision
 from .memory_lifecycle import normalize_bitemporal_facts, rerank_mmr, rerank_rrf
 from .ont_bundle import ONT_BUNDLE_SCHEMA, deliver_budgeted_result, export_knowledge_graph_triples, inspect_ont_bundle, pack_ont_bundle, render_system_map_markdown, verify_envelope_integrity
 from .pipeline import run_ont_pipeline
-from .semantic_gate import audit_certified_ontology, check_answerable
+from .semantic_gate import audit_certified_ontology, check_answerable, verify_grounded_answer
 from .shacl_prov import build_provo_named_graphs, filter_triples_shacl_af
 
 __all__ = [
@@ -55,4 +55,5 @@ __all__ = [
     "score_laya_decision",
     "sha256_hex",
     "verify_envelope_integrity",
+    "verify_grounded_answer",
 ]

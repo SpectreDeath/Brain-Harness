@@ -29,6 +29,7 @@ from ont_core import (
     run_dialog_queries,
     run_ont_pipeline,
     score_laya_decision,
+    verify_grounded_answer,
 )
 
 
@@ -334,4 +335,72 @@ def test_certified_ontology_audit_and_check_answerable(tmp_path: Path) -> None:
     prop = json.loads(p_prop.stdout)["facets"]["answerable_gate"]["data"]["action_proposal"]
     assert prop["schema"] == "ont_core.action_proposal/1"
     assert prop["answerable_verdict"] == "ANSWERABLE"
+
+
+def test_verify_grounded_answer_and_fanout_gate(tmp_path: Path) -> None:
+    rows = [{"account": "Acme", "arr": 125000}, {"account": "Beta", "arr": 75000}]
+
+    # 1. Grounded answer (125000 + ratio 62.5% supported by rows)
+    ok = verify_grounded_answer(
+        "Acme accounts for 125000 (62.5%) of the 200000 total across 2026.",
+        rows,
+        sql="SELECT account, arr FROM accounts",
+    )["facets"]["answer_grounding"]["data"]
+    assert ok["verdict"] == "GROUNDED"
+    assert ok["grounded"] is True
+
+    # 2. Fabricated number triggers NEEDS_REVISION + deterministic row fallback
+    bad_num = verify_grounded_answer(
+        "Revenue reached 999999 last quarter.",
+        rows,
+        sql="SELECT account, arr FROM accounts",
+    )["facets"]["answer_grounding"]["data"]
+    assert bad_num["verdict"] == "NEEDS_REVISION"
+    assert 999999.0 in bad_num["ungrounded_numbers"]
+    assert len(bad_num["deterministic_row_summary"]) == 2
+
+    # 3. Join fanout under aggregation triggers FANOUT_RISK
+    fanout = verify_grounded_answer(
+        "Total ARR is 200000.",
+        rows,
+        sql="SELECT SUM(arr) FROM accounts JOIN invoices ON accounts.id = invoices.account_id",
+        join_key_stats=[{"table": "invoices", "column": "account_id", "distinct_ratio": 0.42}],
+    )["facets"]["answer_grounding"]["data"]
+    assert fanout["verdict"] == "FANOUT_RISK"
+    assert fanout["fanout_risks"]
+
+    # 4. Truncation completeness claim & recommended->committed violation
+    trunc = verify_grounded_answer(
+        "This complete list covers every customer at 125000.",
+        rows,
+        truncated=True,
+    )["facets"]["answer_grounding"]["data"]
+    assert trunc["verdict"] == "NEEDS_REVISION"
+    assert trunc["truncation_overclaim"] is True
+
+    epistemic = verify_grounded_answer(
+        "The refund action was already executed in production for 125000.",
+        rows,
+        evidence_state="recommended",
+    )["facets"]["answer_grounding"]["data"]
+    assert epistemic["verdict"] == "NEEDS_REVISION"
+    assert epistemic["epistemic_state_violation"] is True
+
+    # 5. CLI subprocess test for verify-answer
+    cli = HARNESS_ROOT / ".agents" / "skills" / "ontology-spider" / "scripts" / "ont_cli.py"
+    payload = tmp_path / "answer_payload.json"
+    payload.write_text(
+        json.dumps({"answer_text": "Total is 200000 with Acme at 125000.", "rows": rows}),
+        encoding="utf-8",
+    )
+    p_va = subprocess.run(
+        [sys.executable, str(cli), "verify-answer", str(payload)],
+        cwd=str(HARNESS_ROOT),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=30,
+    )
+    assert p_va.returncode == 0, p_va.stderr
+    assert json.loads(p_va.stdout)["facets"]["answer_grounding"]["data"]["verdict"] == "GROUNDED"
 

@@ -21,6 +21,7 @@ import click
 
 from ont_core import (
     Budgets,
+    TargetFailure,
     audit_certified_ontology,
     build_alias_bridge,
     build_provo_named_graphs,
@@ -40,6 +41,7 @@ from ont_core import (
     run_dialog_queries,
     run_ont_pipeline,
     score_laya_decision,
+    verify_grounded_answer,
 )
 from ont_core.io_guard import bounded_read_json
 
@@ -247,6 +249,30 @@ def cmd_check_answerable(
             caller=caller,
             caller_permissions=list(caller_perm) if caller_perm else None,
             action_params=json.loads(action_params_json) if action_params_json else None,
+        ),
+        output,
+    )
+
+
+@cli.command("verify-answer")
+@click.argument("payload_json", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_verify_answer(payload_json: Path, output: Path | None) -> None:
+    """Verify post-execution answer grounding, join fanout risk & truncation honesty."""
+    doc = bounded_read_json(payload_json, Budgets().max_bytes, operation="verify_answer")
+    if not isinstance(doc, dict) or "answer_text" not in doc or "rows" not in doc:
+        raise TargetFailure("malformed", "verify-answer JSON must contain 'answer_text' and 'rows'", operation="verify_answer")
+    emit_json(
+        verify_grounded_answer(
+            str(doc["answer_text"]),
+            doc["rows"],
+            sql=doc.get("sql"),
+            truncated=bool(doc.get("truncated", False)),
+            join_key_stats=doc.get("join_key_stats"),
+            evidence_state=str(doc.get("evidence_state") or "observed"),
+            question=str(doc.get("question") or ""),
+            source_label=str(payload_json),
         ),
         output,
     )
