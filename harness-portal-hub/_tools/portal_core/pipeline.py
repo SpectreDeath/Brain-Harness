@@ -14,7 +14,7 @@ from .mcp_bridge import audit_mcp_server
 
 def verify_bundle(payload: dict[str, Any]) -> dict[str, Any]:
     expected = "portalb:" + sha256_hex(
-        canonical_json({"harness": payload.get("harness"), "envelopes": payload.get("envelopes", [])})
+        canonical_json({k: v for k, v in payload.items() if k != "bundle_id"})
     )
     bid = payload.get("bundle_id", "")
     if bid != expected:
@@ -130,17 +130,17 @@ def run_pipeline(manifest_path: str | Path, *, detail: str = "complete") -> dict
     if not envelopes:
         envelopes = [audit_connector_spec({"name": "default-local", "kind": "local_fs", "uri": str(mpath)}, target_path=mpath.name)]
 
-    bundle_id = "portalb:" + sha256_hex(canonical_json({"harness": "harness-portal-hub", "envelopes": envelopes}))
-    bundle = {
+    bundle_body = {
         "schema": "portal_core.bundle/2",
         "evidence_format": 2,
         "harness": "harness-portal-hub",
         "case_id": case_id,
-        "bundle_id": bundle_id,
         "created_at_utc": utc_now_iso(),
         "envelope_count": len(envelopes),
         "envelopes": envelopes,
     }
+    bundle_id = "portalb:" + sha256_hex(canonical_json(bundle_body))
+    bundle = {**bundle_body, "bundle_id": bundle_id}
     kg_triples = export_kg_triples(bundle)
     return {
         "schema": "portal_core.pipeline_report/1",

@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 from pathlib import Path
+import subprocess
 import sys
 
 from click.testing import CliRunner
@@ -15,7 +16,9 @@ if str(REPO_ROOT) not in sys.path:
 
 from _compose import compose_cli  # noqa: E402
 from _compose.catalog import build_catalog  # noqa: E402
-from _compose.dag_runner import _parse_step_stdout_json, run_recipe  # noqa: E402
+from _compose.dag_runner import _parse_step_stdout_json, inspect_receipt, run_recipe, validate_recipe  # noqa: E402
+from _compose.decision_engine import DecisionConfig, decide_landscape  # noqa: E402
+from _compose.ports import verify_artifact_schema  # noqa: E402
 from _compose.snap_memory import load_snap_memory  # noqa: E402
 
 
@@ -119,3 +122,77 @@ def test_all_26_harnesses_covered_by_executable_recipes(tmp_path: Path) -> None:
     mem_doc = load_snap_memory(mem_file)
     assert mem_doc["episode_count"] == 1
     assert "harness-kernel-plugin-dev" in mem_doc["episodes"][0]["harness_chain"]
+
+
+def test_all_pipeline_bundles_pass_deep_compose_verification() -> None:
+    cat = build_catalog(REPO_ROOT)
+    recipe_docs = [
+        json.loads(rf.read_text(encoding="utf-8"))
+        for rf in sorted((REPO_ROOT / "recipes").glob("*.json"))
+    ]
+
+    verified_count = 0
+    for entry in sorted(cat["harnesses"], key=lambda item: item["harness"]):
+        hname = entry["harness"]
+        cli_rel = entry.get("cli")
+        default_manifest = entry.get("default_manifest")
+        if not cli_rel:
+            continue
+
+        args: list[str] | None = None
+        port = "pipeline_report/1"
+        for rec in recipe_docs:
+            for step in rec.get("steps") or []:
+                if step.get("harness") == hname and step.get("stdout_port") in ("pipeline_report/1", "bundle/2"):
+                    candidate_args = [str(a) for a in (step.get("args") or [])]
+                    if not any("${steps." in a for a in candidate_args):
+                        args = candidate_args
+                        port = str(step.get("stdout_port"))
+                        break
+            if args:
+                break
+
+        if not args and default_manifest:
+            args = ["run-pipeline", str(default_manifest), "--detail", "complete"]
+        if not args:
+            continue
+
+        hdir = REPO_ROOT / hname
+        proc = subprocess.run(
+            [sys.executable, str(hdir / cli_rel), *args],
+            cwd=str(hdir),
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        )
+        assert proc.returncode == 0, f"{hname} failed ({proc.returncode}): {proc.stderr}"
+        out = json.loads(proc.stdout)
+        bundle = out.get("bundle") if isinstance(out, dict) and "bundle" in out else (out if port == "bundle/2" else None)
+        assert isinstance(bundle, dict), f"{hname} did not emit a bundle/2 dict"
+        meta = verify_artifact_schema(bundle, "bundle/2", source_label=f"{hname}:bundle", deep_verify=True)
+        assert meta["port"] == "bundle/2"
+        verified_count += 1
+
+    assert verified_count >= 25
+
+
+def test_decide_emitted_portal_kg_ontology_recipe_executes_cleanly(tmp_path: Path) -> None:
+    cat = build_catalog(REPO_ROOT)
+    goal = "ingest customer records from portal hub, fuse into knowledge graph, and validate SHACL ontology"
+    dec = decide_landscape(REPO_ROOT, goal, config=DecisionConfig(emit_recipe=True), catalog=cat)
+    assert dec["recipe_valid"] is True
+    emitted = dec.get("recipe")
+    assert isinstance(emitted, dict)
+
+    recipe_path = tmp_path / "emitted_portal_kg_ont.json"
+    recipe_path.write_text(json.dumps(emitted, indent=2), encoding="utf-8")
+
+    vres = validate_recipe(emitted, cat)
+    assert vres["valid"] is True
+
+    receipt = run_recipe(recipe_path, workspace_root=REPO_ROOT, run_dir=tmp_path / "run", catalog=cat)
+    verified = inspect_receipt(receipt, verify=True)
+    assert verified["verified"] is True
+    assert receipt["receipt_id"].startswith("compb:")
+    assert all(step["returncode"] == 0 for step in receipt["steps"])

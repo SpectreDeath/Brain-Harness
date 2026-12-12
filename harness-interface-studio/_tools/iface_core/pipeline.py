@@ -14,7 +14,7 @@ from .timeline_ax import compile_hyperframes_timeline, route_desktop_ax_tree
 
 def verify_bundle(payload: dict[str, Any]) -> dict[str, Any]:
     expected = "ifaceb:" + sha256_hex(
-        canonical_json({"harness": payload.get("harness"), "envelopes": payload.get("envelopes", [])})
+        canonical_json({k: v for k, v in payload.items() if k != "bundle_id"})
     )
     bid = payload.get("bundle_id", "")
     if bid != expected:
@@ -84,17 +84,17 @@ def run_pipeline(manifest_path: str | Path, *, detail: str = "complete") -> dict
     if not envelopes:
         envelopes = [audit_ui_primitive({"name": "default-dialog", "aria_role": "dialog"}, target_path=mpath.name)]
 
-    bundle_id = "ifaceb:" + sha256_hex(canonical_json({"harness": "harness-interface-studio", "envelopes": envelopes}))
-    bundle = {
+    bundle_body = {
         "schema": "iface_core.bundle/2",
         "evidence_format": 2,
         "harness": "harness-interface-studio",
         "case_id": case_id,
-        "bundle_id": bundle_id,
         "created_at_utc": utc_now_iso(),
         "envelope_count": len(envelopes),
         "envelopes": envelopes,
     }
+    bundle_id = "ifaceb:" + sha256_hex(canonical_json(bundle_body))
+    bundle = {**bundle_body, "bundle_id": bundle_id}
     kg_triples = export_kg_triples(bundle)
     return {
         "schema": "iface_core.pipeline_report/1",

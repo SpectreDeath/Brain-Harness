@@ -14,7 +14,7 @@ from .survival import evaluate_survival_cohort
 
 def verify_bundle(payload: dict[str, Any]) -> dict[str, Any]:
     expected = "mlopsb:" + sha256_hex(
-        canonical_json({"harness": payload.get("harness"), "envelopes": payload.get("envelopes", [])})
+        canonical_json({k: v for k, v in payload.items() if k != "bundle_id"})
     )
     bid = payload.get("bundle_id", "")
     if bid != expected:
@@ -85,17 +85,17 @@ def run_pipeline(manifest_path: str | Path, *, detail: str = "complete") -> dict
         # Support bare manifest with sensible defaults
         envelopes = [evaluate_mlp_backprop({}, target_path=mpath.name), assess_compute_budget({}, target_path=mpath.name)]
 
-    bundle_id = "mlopsb:" + sha256_hex(canonical_json({"harness": "harness-ml-ops", "envelopes": envelopes}))
-    bundle = {
+    bundle_body = {
         "schema": "mlops_core.bundle/2",
         "evidence_format": 2,
         "harness": "harness-ml-ops",
         "case_id": case_id,
-        "bundle_id": bundle_id,
         "created_at_utc": utc_now_iso(),
         "envelope_count": len(envelopes),
         "envelopes": envelopes,
     }
+    bundle_id = "mlopsb:" + sha256_hex(canonical_json(bundle_body))
+    bundle = {**bundle_body, "bundle_id": bundle_id}
     kg_triples = export_kg_triples(bundle)
     report: dict[str, Any] = {
         "schema": "mlops_core.pipeline_report/1",
