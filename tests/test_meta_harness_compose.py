@@ -96,6 +96,7 @@ def test_all_26_harnesses_covered_by_executable_recipes(tmp_path: Path) -> None:
             "portal_hub_data_kg_pipeline.json",
             "dynamic_ontology_acme_loop.json",
             "peer_to_peer_typed_mesh.json",
+            "fleet_self_audit_mission.json",
         ),
         start=1,
     ):
@@ -163,6 +164,7 @@ def test_all_pipeline_bundles_pass_deep_compose_verification() -> None:
             cwd=str(hdir),
             capture_output=True,
             text=True,
+            encoding="utf-8",
             timeout=30,
             check=False,
         )

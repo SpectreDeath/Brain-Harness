@@ -326,11 +326,18 @@ def cmd_benchmark_landscape(
 @cli.command("dashboard")
 @click.option("--host", default="127.0.0.1", show_default=True, help="Loopback bind host (127.0.0.1 or localhost).")
 @click.option("--port", type=int, default=8765, show_default=True)
+@click.option(
+    "--approval-store",
+    type=click.Path(dir_okay=False, path_type=Path),
+    default=None,
+    help="Optional JSON path for persisted Approval Inbox state (defaults to .compose_state/approval_inbox.json).",
+)
 @click.option("--no-open", is_flag=True, default=False, help="Do not auto-open the URL in the default web browser.")
 @guarded
-def cmd_dashboard(host: str, port: int, no_open: bool) -> None:
+def cmd_dashboard(host: str, port: int, approval_store: Path | None, no_open: bool) -> None:
     """Launch the local browser UI testing dashboard for benchmarks, experiments & pytest suites."""
-    server = create_dashboard_server(_REPO_ROOT, host=host, port=port)
+    store_path = approval_store or (_REPO_ROOT / ".compose_state" / "approval_inbox.json")
+    server = create_dashboard_server(_REPO_ROOT, host=host, port=port, approval_store_path=store_path)
     bound_host, bound_port = server.server_address[:2]
     url = f"http://{bound_host}:{bound_port}/"
     click.echo(json.dumps({"status": "serving", "url": url, "hint": "Press Ctrl+C to stop"}))

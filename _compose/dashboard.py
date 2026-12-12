@@ -19,10 +19,11 @@ import time
 from typing import Any
 from urllib.parse import urlparse
 
+from .approval_store import ApprovalStore
 from .benchmark import DEFAULT_STRATEGIES, evaluate_scenario_pack
 from .cards import verify_card_parity
 from .catalog import build_catalog
-from .dag_runner import inspect_receipt, run_recipe
+from .dag_runner import inspect_receipt, run_recipe, validate_recipe
 from .decision_engine import DecisionConfig, compare_strategies_on_query, decide_landscape
 from .io_guard import Budgets, ComposeFailure, canonical_json, sha256_hex
 from .landscape_kg import compile_landscape_graph
@@ -181,6 +182,27 @@ def triage_ontology_need(query: str, workspace_root: Path) -> dict[str, Any]:
     }
 
 
+def _build_recipe_dag(recipe: dict[str, Any] | None, *, step_statuses: dict[str, str] | None = None) -> dict[str, Any]:
+    if not isinstance(recipe, dict):
+        return {"nodes": [], "edges": []}
+    statuses = step_statuses or {}
+    nodes: list[dict[str, Any]] = []
+    edges: list[dict[str, Any]] = []
+    for st in recipe.get("steps") or []:
+        sid = str(st.get("id") or "")
+        nodes.append({
+            "id": sid,
+            "harness": str(st.get("harness") or ""),
+            "stdout_port": str(st.get("stdout_port") or "json/any"),
+            "status": statuses.get(sid, "ready"),
+        })
+        for spec in (st.get("inputs") or {}).values():
+            if isinstance(spec, dict) and "." in str(spec.get("from") or ""):
+                src_sid = str(spec["from"]).split(".", 1)[0]
+                edges.append({"from": src_sid, "to": sid, "port": str(spec.get("port") or "json/any")})
+    return {"nodes": nodes, "edges": edges}
+
+
 def _list_recipes(workspace_root: Path) -> dict[str, Any]:
     recipes_dir = workspace_root / "recipes"
     items: list[dict[str, Any]] = []
@@ -194,6 +216,7 @@ def _list_recipes(workspace_root: Path) -> dict[str, Any]:
                 "description": str(doc.get("description") or ""),
                 "step_count": len(steps),
                 "harnesses": [str(s.get("harness") or "") for s in steps],
+                "dag": _build_recipe_dag(doc),
             })
     return {"schema": "compose_core.recipe_catalog/1", "recipe_count": len(items), "recipes": items}
 
@@ -206,6 +229,7 @@ def _run_named_recipe(workspace_root: Path, recipe_id: str, *, record_memory: bo
     target = (recipes_dir / f"{clean_id}.json").resolve()
     if target.parent != recipes_dir or not target.is_file():
         raise ComposeFailure("access", f"Recipe {clean_id!r} not found under recipes/", operation="dashboard_run_recipe", path=target)
+    recipe_doc = json.loads(target.read_text(encoding="utf-8"))
     with tempfile.TemporaryDirectory(prefix="compose_studio_") as tmpdir:
         receipt = run_recipe(target, workspace_root=workspace_root, run_dir=Path(tmpdir) / "run", budgets=Budgets())
     verified = inspect_receipt(receipt, verify=True)
@@ -219,13 +243,76 @@ def _run_named_recipe(workspace_root: Path, recipe_id: str, *, record_memory: bo
             outcome="ok",
             receipt_id=receipt["receipt_id"],
         )
+    step_statuses = {s["id"]: ("ok" if s["returncode"] == 0 else "error") for s in receipt["steps"]}
     return {
         "schema": "compose_core.studio_run/1",
         "recipe_id": clean_id,
         "receipt_id": receipt["receipt_id"],
         "step_count": receipt["step_count"],
         "steps": [{"id": s["id"], "harness": s["harness"], "returncode": s["returncode"]} for s in receipt["steps"]],
+        "dag": _build_recipe_dag(recipe_doc, step_statuses=step_statuses),
         "verification": verified,
+    }
+
+
+def _synthesize_and_run(
+    workspace_root: Path,
+    query: str,
+    *,
+    top_k: int = 3,
+    execute: bool = False,
+    record_memory: bool = False,
+) -> dict[str, Any]:
+    clean_q = query.strip()
+    if not clean_q:
+        raise ComposeFailure("selection", "Studio synthesis query cannot be empty", operation="studio_synthesize_run")
+    triage = triage_ontology_need(clean_q, workspace_root)
+    cfg = DecisionConfig(strategy="onto_graph_memory", top_k=top_k, emit_recipe=True)
+    dec = decide_landscape(workspace_root, clean_q, config=cfg)
+    recipe = dec.get("recipe")
+    dag = _build_recipe_dag(recipe)
+    execution: dict[str, Any] | None = None
+    if execute:
+        if not recipe or not dec.get("recipe_valid"):
+            raise ComposeFailure("selection", "No valid multi-harness recipe synthesized for execution", operation="studio_synthesize_run")
+        validate_recipe(recipe, build_catalog(workspace_root))
+        with tempfile.TemporaryDirectory(prefix="compose_synth_run_") as tmpdir:
+            rpath = Path(tmpdir) / "synthesized_recipe.json"
+            rpath.write_text(json.dumps(recipe, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+            receipt = run_recipe(rpath, workspace_root=workspace_root, run_dir=Path(tmpdir) / "run", budgets=Budgets())
+        verified = inspect_receipt(receipt, verify=True)
+        step_statuses = {s["id"]: ("ok" if s["returncode"] == 0 else "error") for s in receipt["steps"]}
+        dag = _build_recipe_dag(recipe, step_statuses=step_statuses)
+        recorded = False
+        if record_memory:
+            record_episode(
+                workspace_root / "cards" / "snap_memory.json",
+                query=clean_q,
+                harness_chain=list(dict.fromkeys(str(s["harness"]) for s in receipt.get("steps") or [])),
+                ports_used=sorted({str(s.get("stdout_port") or "") for s in receipt.get("steps") or [] if s.get("stdout_port")}),
+                tags=["studio", "synthesized"],
+                outcome="ok",
+                receipt_id=receipt["receipt_id"],
+            )
+            recorded = True
+        execution = {
+            "receipt_id": receipt["receipt_id"],
+            "step_count": receipt["step_count"],
+            "steps": [{"id": s["id"], "harness": s["harness"], "returncode": s["returncode"]} for s in receipt["steps"]],
+            "verification": verified,
+            "recorded_memory": recorded,
+        }
+    return {
+        "schema": "compose_core.studio_synthesize/1",
+        "query": clean_q,
+        "triage": triage,
+        "selected_harnesses": dec["selected_harnesses"],
+        "bridge_harnesses": dec["bridge_harnesses"],
+        "recipe_valid": dec["recipe_valid"],
+        "recipe": recipe,
+        "dag": dag,
+        "executed": execution is not None,
+        "execution": execution,
     }
 
 
@@ -239,6 +326,7 @@ def _portal_eval_action(workspace_root: Path, call: dict[str, Any], catalog_path
             cwd=str(workspace_root / "harness-portal-hub"),
             capture_output=True,
             text=True,
+            encoding="utf-8",
             timeout=30,
         )
     if proc.returncode != 0:
@@ -246,30 +334,40 @@ def _portal_eval_action(workspace_root: Path, call: dict[str, Any], catalog_path
     return json.loads(proc.stdout)
 
 
-def _load_approval_queue(workspace_root: Path) -> dict[str, Any]:
+def _load_approval_queue(workspace_root: Path, approval_store: ApprovalStore) -> dict[str, Any]:
     silos_dir = workspace_root / "harness-portal-hub" / "fixtures" / "acme_silos"
     catalog_path = silos_dir / "acme_kinetic_catalog.json"
     calls = json.loads((silos_dir / "acme_kinetic_calls.json").read_text(encoding="utf-8"))
     evaluated: list[dict[str, Any]] = []
-    pending: list[dict[str, Any]] = []
     for idx, call in enumerate(calls):
         env = _portal_eval_action(workspace_root, call, catalog_path)
         data = env["facets"]["kinetic_action"]["data"]
-        item = {"index": idx, "call": call, "decision": data["decision"], "action_audit_id": data["action_audit_id"], "evidence_id": env["evidence_id"], "envelope": env}
-        evaluated.append(item)
-        if data["decision"] == "REQUIRE_HUMAN_APPROVAL":
-            pending.append(item)
-    return {"schema": "compose_core.approval_queue/1", "pending_count": len(pending), "pending": pending, "evaluated": evaluated}
+        evaluated.append({"index": idx, "call": call, "decision": data["decision"], "action_audit_id": data["action_audit_id"], "evidence_id": env["evidence_id"], "envelope": env})
+    return approval_store.list_state(evaluated)
 
 
-def _decide_approval(workspace_root: Path, call: dict[str, Any], *, approved: bool, reviewer: str = "operator") -> dict[str, Any]:
+def _submit_approval(workspace_root: Path, approval_store: ApprovalStore, call: dict[str, Any]) -> dict[str, Any]:
+    silos_dir = workspace_root / "harness-portal-hub" / "fixtures" / "acme_silos"
+    catalog_path = silos_dir / "acme_kinetic_catalog.json"
+    env = _portal_eval_action(workspace_root, call, catalog_path)
+    entry = approval_store.submit(call, env)
+    state = _load_approval_queue(workspace_root, approval_store)
+    return {
+        "schema": "compose_core.approval_submit/1",
+        "persisted": approval_store.persisted,
+        "entry": entry,
+        "pending_count": state["pending_count"],
+    }
+
+
+def _decide_approval(workspace_root: Path, approval_store: ApprovalStore, call: dict[str, Any], *, approved: bool, reviewer: str = "operator") -> dict[str, Any]:
     silos_dir = workspace_root / "harness-portal-hub" / "fixtures" / "acme_silos"
     catalog_path = silos_dir / "acme_kinetic_catalog.json"
     if approved:
         updated_call = {**call, "human_approved": True, "reviewer": reviewer}
         env = _portal_eval_action(workspace_root, updated_call, catalog_path)
         data = env["facets"]["kinetic_action"]["data"]
-        return {
+        res = {
             "schema": "compose_core.approval_decision/1",
             "approved": True,
             "reviewer": reviewer,
@@ -277,7 +375,10 @@ def _decide_approval(workspace_root: Path, call: dict[str, Any], *, approved: bo
             "action_audit_id": data["action_audit_id"],
             "evidence_id": env["evidence_id"],
             "envelope": env,
+            "persisted": approval_store.persisted,
         }
+        approval_store.record_decision(call, res)
+        return res
     deny_core = {
         "action_id": str(call.get("action_id") or ""),
         "caller": str(call.get("caller") or "agent"),
@@ -286,14 +387,17 @@ def _decide_approval(workspace_root: Path, call: dict[str, Any], *, approved: bo
         "approved": False,
         "reason": f"Rejected by human operator {reviewer!r}",
     }
-    return {
+    res = {
         "schema": "compose_core.approval_decision/1",
         "approved": False,
         "reviewer": reviewer,
         "decision": "DENY",
         "action_audit_id": "act:" + sha256_hex(canonical_json(deny_core)),
         "reason": deny_core["reason"],
+        "persisted": approval_store.persisted,
     }
+    approval_store.record_decision(call, res)
+    return res
 
 
 def render_dashboard_html() -> str:
@@ -518,6 +622,24 @@ def render_dashboard_html() -> str:
   <!-- TAB 6: SNAP STUDIO & TRIAGE -->
   <section id="tab-studio" class="panel">
     <div class="card">
+      <h3 style="margin-top:0;">Goal -&gt; Synthesize -&gt; Run (One-Click Dynamic DAG)</h3>
+      <div class="row">
+        <input type="text" id="studio-goal-query" value="ingest customer records from portal hub, fuse into knowledge graph, and validate SHACL ontology" style="flex:1;" />
+        <button id="btn-synth-only" class="secondary">Synthesize DAG</button>
+        <button id="btn-synth-run">Synthesize &amp; Run Live</button>
+        <label class="chk"><input type="checkbox" id="studio-rec-mem" checked /> Record into Snap Memory</label>
+        <span class="muted" id="studio-synth-status">Ready</span>
+      </div>
+      <div id="studio-synth-meta" class="muted" style="margin-top:8px;">Synthesize any cross-domain goal to preview the typed port DAG and run it live.</div>
+    </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+        <h3 style="margin:0;">Live Typed Port DAG Visualizer</h3>
+        <span class="muted" id="studio-dag-caption">Select a recipe or synthesize a goal to render the DAG.</span>
+      </div>
+      <svg id="studio-dag-svg" viewBox="0 0 920 260" style="min-height:240px; width:100%; background:#0a0e14; border:1px solid var(--border); border-radius:8px;"></svg>
+    </div>
+    <div class="card">
       <h3 style="margin-top:0;">5-Check Ontology Triage Filter</h3>
       <div class="row">
         <input type="text" id="triage-query" value="reconcile Acme Limited failed payments across stripe postgres and gdrive contract before refund" style="flex:1;" />
@@ -530,7 +652,7 @@ def render_dashboard_html() -> str:
       <div class="row">
         <select id="recipe-select" style="min-width:300px;"></select>
         <button id="btn-run-recipe">Run Selected Recipe</button>
-        <label class="chk"><input type="checkbox" id="recipe-rec-mem" /> Record into Snap Memory</label>
+        <label class="chk"><input type="checkbox" id="recipe-rec-mem" checked /> Record into Snap Memory</label>
         <span class="muted" id="recipe-status">Ready</span>
       </div>
       <pre id="recipe-out" style="margin-top:12px;">Select a recipe and click Run Selected Recipe.</pre>
@@ -547,6 +669,15 @@ def render_dashboard_html() -> str:
       <p class="muted">High-risk <code>human_approval_gate</code> actions paused for operator sign-off before sealed <code>ALLOW_APPROVED</code> / <code>DENY</code> execution.</p>
       <div id="approvals-list"></div>
       <pre id="approval-receipt" style="margin-top:12px;">No decision submitted yet.</pre>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0;">Persisted Decision Audit History</h3>
+      <div style="overflow-x:auto;">
+        <table id="approvals-history-table">
+          <thead><tr><th>Action</th><th>Decision</th><th>Reviewer</th><th>Audit ID</th><th>Decided UTC</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
     </div>
   </section>
 </div>
@@ -828,11 +959,97 @@ document.querySelectorAll('.preset').forEach(el => {
   el.onclick = () => { $('#exp-query').value = el.dataset.q; runExperiment(false); };
 });
 
+let RECIPES_CACHE = [];
+function renderStudioDag(dag, captionText = '') {
+  const svg = $('#studio-dag-svg');
+  if (!svg) return;
+  if (captionText) $('#studio-dag-caption').textContent = captionText;
+  const nodes = (dag && dag.nodes) || [];
+  const edges = (dag && dag.edges) || [];
+  if (!nodes.length) {
+    svg.innerHTML = '<text x="460" y="130" text-anchor="middle" fill="#8b949e" font-size="13">No steps to display.</text>';
+    return;
+  }
+  const incoming = {};
+  nodes.forEach(n => { incoming[n.id] = []; });
+  edges.forEach(e => { if (incoming[e.to]) incoming[e.to].push(e.from); });
+  const level = {};
+  nodes.forEach(n => {
+    const deps = incoming[n.id] || [];
+    level[n.id] = deps.length ? Math.max(...deps.map(d => (level[d] ?? 0) + 1)) : 0;
+  });
+  const byLvl = {};
+  nodes.forEach(n => { const l = level[n.id] || 0; (byLvl[l] = byLvl[l] || []).push(n); });
+  const maxLvl = Math.max(0, ...Object.keys(byLvl).map(Number));
+  const w = 920, h = 260;
+  const colSpan = maxLvl > 0 ? (w - 170) / maxLvl : 0;
+  const pos = {};
+  Object.entries(byLvl).forEach(([lStr, group]) => {
+    const l = Number(lStr);
+    const x = maxLvl === 0 ? w / 2 : 85 + l * colSpan;
+    const stepY = h / (group.length + 1);
+    group.forEach((n, idx) => { pos[n.id] = { x, y: stepY * (idx + 1), node: n }; });
+  });
+  let out = '<defs><marker id="dag-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#58a6ff" /></marker></defs>';
+  for (const e of edges) {
+    const p1 = pos[e.from], p2 = pos[e.to];
+    if (!p1 || !p2) continue;
+    const x1 = p1.x + 64, y1 = p1.y, x2 = p2.x - 68, y2 = p2.y;
+    const mx = (x1 + x2) / 2, my = (y1 + y2) / 2 - 6;
+    out += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#58a6ff" stroke-width="1.6" marker-end="url(#dag-arrow)" />`;
+    out += `<text x="${mx.toFixed(1)}" y="${my.toFixed(1)}" text-anchor="middle" font-size="9" fill="#d29922">${esc(e.port)}</text>`;
+  }
+  for (const n of nodes) {
+    const p = pos[n.id];
+    const stroke = n.status === 'ok' ? '#3fb950' : (n.status === 'error' ? '#f85149' : '#58a6ff');
+    const shortH = n.harness.replace('harness-', '');
+    out += `<g>
+      <rect x="${(p.x - 64).toFixed(1)}" y="${(p.y - 22).toFixed(1)}" width="128" height="44" rx="7" fill="#161b22" stroke="${stroke}" stroke-width="1.8" />
+      <text x="${p.x.toFixed(1)}" y="${(p.y - 4).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="600" fill="#e6edf3">${esc(n.id)}</text>
+      <text x="${p.x.toFixed(1)}" y="${(p.y + 12).toFixed(1)}" text-anchor="middle" font-size="9.5" fill="#8b949e">${esc(shortH)}</text>
+    </g>`;
+  }
+  svg.innerHTML = out;
+}
+
 async function loadRecipes() {
   const data = await api('/api/recipes');
-  $('#recipe-select').innerHTML = (data.recipes || []).map(r =>
+  RECIPES_CACHE = data.recipes || [];
+  $('#recipe-select').innerHTML = RECIPES_CACHE.map(r =>
     `<option value="${esc(r.recipe_id)}">${esc(r.recipe_id)} (${r.step_count} steps)</option>`
   ).join('');
+  if (RECIPES_CACHE.length) {
+    const first = RECIPES_CACHE[0];
+    renderStudioDag(first.dag, first.recipe_id + ' (' + first.step_count + ' steps)');
+  }
+}
+
+async function runSynthesizeStudio(execute) {
+  const q = $('#studio-goal-query').value.trim();
+  if (!q) return;
+  $('#studio-synth-status').textContent = execute ? 'Synthesizing & executing...' : 'Synthesizing DAG...';
+  $('#btn-synth-only').disabled = true;
+  $('#btn-synth-run').disabled = true;
+  try {
+    const res = await api('/api/studio/synthesize-run', 'POST', {
+      query: q,
+      execute,
+      record_memory: $('#studio-rec-mem').checked,
+    });
+    renderStudioDag(res.dag, 'Synthesized DAG (' + (res.selected_harnesses || []).join(' -> ') + ')');
+    const receiptTxt = res.execution ? (' · Receipt: ' + res.execution.receipt_id) : '';
+    $('#studio-synth-status').textContent = (res.recipe_valid ? 'Valid DAG' : 'Invalid') + receiptTxt;
+    $('#studio-synth-meta').innerHTML = `<span class="badge b-info">${esc(res.triage.recommendation)}</span> `
+      + `Selected: <span class="mono">${esc((res.selected_harnesses||[]).join(' -> '))}</span>`
+      + (res.bridge_harnesses && res.bridge_harnesses.length ? ` · Bridges: <span class="mono">${esc(res.bridge_harnesses.join(', '))}</span>` : '');
+    $('#recipe-out').textContent = JSON.stringify(res, null, 2);
+    if (execute && $('#studio-rec-mem').checked) { await loadOverview(); await loadMemory(); }
+  } catch (e) {
+    $('#studio-synth-status').textContent = 'Error: ' + e.message;
+  } finally {
+    $('#btn-synth-only').disabled = false;
+    $('#btn-synth-run').disabled = false;
+  }
 }
 
 async function runTriage() {
@@ -852,6 +1069,7 @@ async function runSelectedRecipe() {
   try {
     const res = await api('/api/recipes/run', 'POST', { recipe_id: rid, record_memory: $('#recipe-rec-mem').checked });
     $('#recipe-status').textContent = 'Receipt ' + res.receipt_id;
+    renderStudioDag(res.dag, rid + ' — ' + res.receipt_id);
     $('#recipe-out').textContent = JSON.stringify(res, null, 2);
     if ($('#recipe-rec-mem').checked) { await loadOverview(); await loadMemory(); }
   } catch (e) {
@@ -876,6 +1094,13 @@ async function loadApprovals() {
         </div>
       </div>
     </div>`).join('') : '<div class="muted">No pending human_approval_gate calls.</div>';
+  $('#approvals-history-table tbody').innerHTML = (q.decisions || []).map(d => `<tr>
+    <td><strong>${esc(d.action_id)}</strong></td>
+    <td><span class="badge ${d.decision==='ALLOW_APPROVED'?'b-ok':'b-err'}">${esc(d.decision)}</span></td>
+    <td>${esc(d.reviewer)}</td>
+    <td class="mono" style="font-size:11px;">${esc(d.action_audit_id)}</td>
+    <td class="mono" style="font-size:11px;">${esc(d.decided_at_utc)}</td>
+  </tr>`).join('') || '<tr><td colspan="5" class="muted">No persisted operator decisions yet.</td></tr>';
 }
 
 async function decideApproval(idx, approved) {
@@ -883,8 +1108,15 @@ async function decideApproval(idx, approved) {
   if (!item) return;
   const res = await api('/api/approvals/decide', 'POST', { call: item.call, approved });
   $('#approval-receipt').textContent = JSON.stringify(res, null, 2);
+  await loadApprovals();
 }
 
+$('#btn-synth-only').onclick = () => runSynthesizeStudio(false);
+$('#btn-synth-run').onclick = () => runSynthesizeStudio(true);
+$('#recipe-select').onchange = () => {
+  const found = RECIPES_CACHE.find(r => r.recipe_id === $('#recipe-select').value);
+  if (found) renderStudioDag(found.dag, found.recipe_id + ' (' + found.step_count + ' steps)');
+};
 $('#btn-run-triage').onclick = runTriage;
 $('#btn-run-recipe').onclick = runSelectedRecipe;
 $('#btn-reload-approvals').onclick = loadApprovals;
@@ -899,8 +1131,9 @@ loadOverview().then(() => Promise.all([loadMemory(), loadRecipes(), loadApproval
 class DashboardRequestHandler(BaseHTTPRequestHandler):
     """Pure-stdlib HTTP request handler bound to one workspace root."""
 
-    def __init__(self, *args: Any, workspace_root: Path, **kwargs: Any) -> None:
+    def __init__(self, *args: Any, workspace_root: Path, approval_store: ApprovalStore, **kwargs: Any) -> None:
         self.workspace_root = workspace_root
+        self.approval_store = approval_store
         super().__init__(*args, **kwargs)
 
     def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
@@ -956,7 +1189,7 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
                 self._send_json(_list_recipes(self.workspace_root))
                 return
             if path == "/api/approvals":
-                self._send_json(_load_approval_queue(self.workspace_root))
+                self._send_json(_load_approval_queue(self.workspace_root, self.approval_store))
                 return
             if path == "/api/memory":
                 mem = load_snap_memory(self.workspace_root / "cards" / "snap_memory.json")
@@ -1075,6 +1308,18 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
                 self._send_json(triage_ontology_need(str(body.get("query") or ""), self.workspace_root))
                 return
 
+            if path == "/api/studio/synthesize-run":
+                self._send_json(
+                    _synthesize_and_run(
+                        self.workspace_root,
+                        str(body.get("query") or ""),
+                        top_k=int(body.get("top_k", 3)),
+                        execute=bool(body.get("execute", False)),
+                        record_memory=bool(body.get("record_memory", False)),
+                    )
+                )
+                return
+
             if path == "/api/recipes/run":
                 self._send_json(
                     _run_named_recipe(
@@ -1085,6 +1330,13 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
                 )
                 return
 
+            if path == "/api/approvals/submit":
+                call_obj = body.get("call")
+                if not isinstance(call_obj, dict):
+                    raise ComposeFailure("malformed", "Expected 'call' object in approval submission", operation="dashboard_approval_submit")
+                self._send_json(_submit_approval(self.workspace_root, self.approval_store, call_obj))
+                return
+
             if path == "/api/approvals/decide":
                 call_obj = body.get("call")
                 if not isinstance(call_obj, dict):
@@ -1092,6 +1344,7 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
                 self._send_json(
                     _decide_approval(
                         self.workspace_root,
+                        self.approval_store,
                         call_obj,
                         approved=bool(body.get("approved", False)),
                         reviewer=str(body.get("reviewer") or "operator"),
@@ -1109,10 +1362,12 @@ def create_dashboard_server(
     *,
     host: str = "127.0.0.1",
     port: int = 8765,
+    approval_store_path: str | Path | None = None,
 ) -> ThreadingHTTPServer:
     """Create a loopback-confined ThreadingHTTPServer for the testing dashboard."""
     if host not in _LOOPBACK_HOSTS:
         raise ComposeFailure("access", f"Dashboard refuses non-loopback bind host {host!r}; use 127.0.0.1", operation="create_dashboard_server")
     root = Path(workspace_root).resolve()
-    handler_cls = partial(DashboardRequestHandler, workspace_root=root)
+    store = ApprovalStore(root, store_path=approval_store_path)
+    handler_cls = partial(DashboardRequestHandler, workspace_root=root, approval_store=store)
     return ThreadingHTTPServer((host, int(port)), handler_cls)

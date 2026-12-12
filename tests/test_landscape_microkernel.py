@@ -172,6 +172,18 @@ def test_snap_memory_ebbinghaus_decay_and_cli_surface(tmp_path: Path) -> None:
     comp = compare_strategies_on_query(REPO_ROOT, "run osint recon exif gps geojson export into geospatial gis crs check")
     assert comp["comparison"]["onto_graph_memory"]["estimated_tokens"] < comp["comparison"]["md_grep"]["estimated_tokens"]
 
+    # Verify common-sink convergence bridging connects peer producers through harness-knowledge-graph
+    conv_dec = decide_landscape(
+        REPO_ROOT,
+        "audit gradio blocks and mlops backprop survival cohort",
+        config=DecisionConfig(emit_recipe=True),
+    )
+    assert conv_dec["recipe_valid"] is True
+    assert "harness-interface-studio" in conv_dec["selected_harnesses"]
+    assert "harness-ml-ops" in conv_dec["selected_harnesses"]
+    assert "harness-knowledge-graph" in conv_dec["bridge_harnesses"]
+    assert any(edge["to"] == "harness-knowledge-graph" for edge in conv_dec["snap_chain"])
+
     # Also test Rule 55 explicit refusal when prompt has no valid tokens
     try:
         decide_landscape(REPO_ROOT, "and the for", config=DecisionConfig())

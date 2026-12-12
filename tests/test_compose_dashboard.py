@@ -51,6 +51,7 @@ def test_dashboard_loopback_enforcement_and_live_http_endpoints(tmp_path: Path) 
             html_body = html_resp.read().decode("utf-8")
             assert "Testing &amp; Ontological Decision Lab" in html_body
             assert "/api/benchmark" in html_body and "/api/experiment" in html_body
+            assert "studio-dag-svg" in html_body and "/api/studio/synthesize-run" in html_body
 
         # GET /api/overview
         code, overview = _http_json(base + "/api/overview")
@@ -136,6 +137,20 @@ def test_dashboard_loopback_enforcement_and_live_http_endpoints(tmp_path: Path) 
         code, denied = _http_json(base + "/api/approvals/decide", method="POST", body={"call": pending_call, "approved": False})
         assert code == 200 and denied["decision"] == "DENY" and denied["action_audit_id"].startswith("act:")
 
+        # POST /api/studio/synthesize-run with live execution & SVG DAG payload
+        code, synth = _http_json(
+            base + "/api/studio/synthesize-run",
+            method="POST",
+            body={
+                "query": "ingest customer records from portal hub, fuse into knowledge graph, and validate SHACL ontology",
+                "execute": True,
+                "record_memory": False,
+            },
+        )
+        assert code == 200 and synth["executed"] is True
+        assert synth["execution"]["verification"]["verified"] is True
+        assert synth["dag"]["nodes"] and all(n["status"] == "ok" for n in synth["dag"]["nodes"])
+
         # 404 on unknown route returns clean JSON
         try:
             _http_json(base + "/api/does-not-exist")
@@ -168,3 +183,47 @@ def test_dashboard_loopback_enforcement_and_live_http_endpoints(tmp_path: Path) 
     finally:
         iso_srv.shutdown()
         iso_srv.server_close()
+
+    # Verify persistent ApprovalStore across server restarts (/api/approvals/submit + /api/approvals/decide)
+    store_file = tmp_path / "approval_inbox.json"
+    srv1 = create_dashboard_server(REPO_ROOT, host="127.0.0.1", port=0, approval_store_path=store_file)
+    h1, p1 = srv1.server_address[:2]
+    t1 = threading.Thread(target=srv1.serve_forever, daemon=True)
+    t1.start()
+    submitted_call = {
+        "action_id": "issue_refund",
+        "params": {"stripe_sub_id": "sub_acme_999", "amount_usd": 650},
+        "caller": "billing-agent",
+        "caller_permissions": ["billing:refund"],
+        "human_approved": False,
+        "evidence_refs": ["ev:acme_billing"],
+    }
+    try:
+        code, sub = _http_json(f"http://{h1}:{p1}/api/approvals/submit", method="POST", body={"call": submitted_call})
+        assert code == 200 and sub["persisted"] is True
+        assert sub["entry"]["decision"] == "REQUIRE_HUMAN_APPROVAL"
+        code, dec = _http_json(
+            f"http://{h1}:{p1}/api/approvals/decide",
+            method="POST",
+            body={"call": submitted_call, "approved": True, "reviewer": "release-lead"},
+        )
+        assert code == 200 and dec["persisted"] is True and dec["decision"] == "ALLOW_APPROVED"
+    finally:
+        srv1.shutdown()
+        srv1.server_close()
+
+    srv2 = create_dashboard_server(REPO_ROOT, host="127.0.0.1", port=0, approval_store_path=store_file)
+    h2, p2 = srv2.server_address[:2]
+    t2 = threading.Thread(target=srv2.serve_forever, daemon=True)
+    t2.start()
+    try:
+        code, state2 = _http_json(f"http://{h2}:{p2}/api/approvals")
+        assert code == 200 and state2["persisted"] is True and state2["decision_count"] == 1
+        assert state2["decisions"][0]["reviewer"] == "release-lead"
+        assert not any(
+            item["call"].get("params", {}).get("stripe_sub_id") == "sub_acme_999"
+            for item in state2["pending"]
+        )
+    finally:
+        srv2.shutdown()
+        srv2.server_close()

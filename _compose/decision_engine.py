@@ -698,6 +698,28 @@ def _run_onto_graph(
                         if node not in anchors and node not in discovered_set:
                             discovered_set.add(node)
                             bridges.append(node)
+        if not snap_chain:
+            # Common-sink convergence bridging when peer anchors share a typed downstream hub
+            seen_conv_edges: set[tuple[str, str, str]] = set()
+            for i in range(len(anchors)):
+                for j in range(i + 1, len(anchors)):
+                    src, dst = anchors[i], anchors[j]
+                    src_outs = {e["to"]: e for e in snap_edges if e["from"] == src}
+                    dst_outs = {e["to"]: e for e in snap_edges if e["from"] == dst}
+                    common_hubs = sorted(
+                        set(src_outs) & set(dst_outs),
+                        key=lambda h: (0 if h == "harness-knowledge-graph" else 1, h),
+                    )
+                    if common_hubs:
+                        hub = common_hubs[0]
+                        for edge in (src_outs[hub], dst_outs[hub]):
+                            ekey = (str(edge["from"]), str(edge["to"]), str(edge["port"]))
+                            if ekey not in seen_conv_edges:
+                                seen_conv_edges.add(ekey)
+                                snap_chain.append(edge)
+                        if hub not in anchors and hub not in discovered_set:
+                            discovered_set.add(hub)
+                            bridges.append(hub)
         # Ensure bridges appear immediately before sinks in selected list
         selected_final = list(dict.fromkeys([*anchors, *bridges]))[: max(config.top_k, len(anchors) + len(bridges))]
         # Order chain topologically by snap edges if harness-ontology-spider or harness-knowledge-graph present

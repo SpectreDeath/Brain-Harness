@@ -7277,6 +7277,21 @@
       ]
     },
     {
+      "recipe_id": "fleet_self_audit_mission",
+      "path": "recipes/fleet_self_audit_mission.json",
+      "description": "Real-world fleet self-audit mission: ingest live catalog & snap memory via Portal-Hub, run architecture/distiller/docs audits, fuse into Knowledge Graph, and verify with Ontology Spider.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-portal-hub",
+        "harness-repo-distiller",
+        "harness-arch-modernizer",
+        "harness-docs-architect",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph",
+        "harness-ontology-spider"
+      ]
+    },
+    {
       "recipe_id": "memory_literature_ont_audit",
       "path": "recipes/memory_literature_ont_audit.json",
       "description": "Bi-temporal memory decay & OKF + foreign brain artifact mining + literature distillation -> Knowledge Graph fusion -> Ontology Spider PROV-O trace.",
@@ -12612,5 +12627,5 @@
       }
     }
   ],
-  "landscape_sha256": "195b813f7f3c90bef73e2c25fb362ae8e3b48679025515bd406bb1f1eb63e463"
+  "landscape_sha256": "bce47efc9196e71dd1dc2cd6530a440a3f79a1801fc2f01d59172cd9903128b2"
 }
