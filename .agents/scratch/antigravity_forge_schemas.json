@@ -1,0 +1,244 @@
+{
+  "antigravity_core_bridge": [
+    {
+      "name": "connect_proactor",
+      "description": "Establish high-performance WebSocket IPC channel to Google Antigravity proactor with automatic process supervision.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "host": {
+            "type": "string",
+            "description": "Proactor daemon host address",
+            "default": "127.0.0.1"
+          },
+          "port": {
+            "type": "integer",
+            "description": "Proactor WebSocket port",
+            "default": 4242
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "dispatch_local_step",
+      "description": "Send user prompt or multimodal payload to local connection proactor and receive streaming step observations.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "description": "Active session identifier"
+          },
+          "prompt": {
+            "type": "string",
+            "description": "Input instruction or model prompt"
+          }
+        },
+        "required": [
+          "session_id",
+          "prompt"
+        ]
+      }
+    },
+    {
+      "name": "get_session_telemetry",
+      "description": "Inspect real-time conversation state, active subagent forks, and step counts.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "description": "Target session ID"
+          }
+        },
+        "required": [
+          "session_id"
+        ]
+      }
+    }
+  ],
+  "antigravity_policy_gate": [
+    {
+      "name": "evaluate_policy",
+      "description": "Evaluate tool call against declarative security rules, returning tri-state ALLOW, DENY, or ASK_USER decision.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "tool_name": {
+            "type": "string",
+            "description": "Target tool name to invoke"
+          },
+          "arguments": {
+            "type": "object",
+            "description": "JSON payload of tool arguments"
+          }
+        },
+        "required": [
+          "tool_name",
+          "arguments"
+        ]
+      }
+    },
+    {
+      "name": "add_policy_rule",
+      "description": "Register a new regex pattern policy rule for intercepting hazardous operations before execution.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "tool_pattern": {
+            "type": "string",
+            "description": "Regex matching tool names"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "ALLOW",
+              "DENY",
+              "ASK_USER"
+            ],
+            "description": "Security decision"
+          },
+          "rationale": {
+            "type": "string",
+            "description": "Audit rationale explaining policy rule",
+            "default": ""
+          }
+        },
+        "required": [
+          "tool_pattern",
+          "decision"
+        ]
+      }
+    }
+  ],
+  "antigravity_trigger_runtime": [
+    {
+      "name": "register_interval_trigger",
+      "description": "Register an asynchronous cron/interval wakeup trigger to reawaken agent loops without busy-waiting.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "trigger_id": {
+            "type": "string",
+            "description": "Unique identifier for trigger"
+          },
+          "interval_seconds": {
+            "type": "number",
+            "description": "Cadence interval in seconds"
+          }
+        },
+        "required": [
+          "trigger_id",
+          "interval_seconds"
+        ]
+      }
+    },
+    {
+      "name": "register_file_change_trigger",
+      "description": "Register a reactive filesystem watcher trigger that awakens agent sessions on file modifications.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "trigger_id": {
+            "type": "string",
+            "description": "Unique identifier for trigger"
+          },
+          "file_path": {
+            "type": "string",
+            "description": "Workspace directory or file path to observe"
+          }
+        },
+        "required": [
+          "trigger_id",
+          "file_path"
+        ]
+      }
+    },
+    {
+      "name": "fire_reactive_trigger",
+      "description": "Simulate or execute reactive wakeup event with arbitrary event payload.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "trigger_id": {
+            "type": "string",
+            "description": "Registered trigger ID to fire"
+          },
+          "payload": {
+            "type": "object",
+            "description": "Arbitrary event dictionary"
+          }
+        },
+        "required": [
+          "trigger_id",
+          "payload"
+        ]
+      }
+    }
+  ],
+  "antigravity_otel_telemetry": [
+    {
+      "name": "start_telemetry_span",
+      "description": "Start a new OpenTelemetry distributed trace span across hierarchical subagent turns.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Span operation name"
+          },
+          "span_id": {
+            "type": "string",
+            "description": "Unique span ID"
+          },
+          "parent_id": {
+            "type": "string",
+            "description": "Parent span ID if nested",
+            "default": ""
+          }
+        },
+        "required": [
+          "name",
+          "span_id"
+        ]
+      }
+    },
+    {
+      "name": "end_telemetry_span",
+      "description": "Close an active OpenTelemetry trace span with exit status and attributes.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "span_id": {
+            "type": "string",
+            "description": "Target span ID to close"
+          },
+          "status": {
+            "type": "string",
+            "description": "Status code: OK or ERROR",
+            "default": "OK"
+          }
+        },
+        "required": [
+          "span_id"
+        ]
+      }
+    },
+    {
+      "name": "get_statusline_payload",
+      "description": "Generate Antigravity CLI statusline IPC JSON payload (mode, token velocity, context fill ratio).",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "description": "Current CLI mode: idle, tool, review",
+            "default": "idle"
+          }
+        },
+        "required": []
+      }
+    }
+  ]
+}

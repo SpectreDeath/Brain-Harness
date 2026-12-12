@@ -1,0 +1,49 @@
+{
+  "schema_layer": [
+    {
+      "idx": 0,
+      "content": [
+        "KnowledgeStructure",
+        "related_to",
+        "KnowledgeStructure"
+      ],
+      "frequency": 1,
+      "embedding": null,
+      "fact_indices": [
+        0
+      ]
+    }
+  ],
+  "fact_layer": [
+    {
+      "idx": 0,
+      "content": [
+        "Three-layer memory bridges schemas",
+        "related_to",
+        "facts"
+      ],
+      "frequency": 1,
+      "embedding": null,
+      "schema_idx": 0,
+      "passage_indices": [
+        0
+      ]
+    }
+  ],
+  "passage_layer": [
+    {
+      "idx": 0,
+      "chunk_id": "doc_0",
+      "content": "Three-layer memory bridges schemas, facts, and passages.",
+      "embedding": null,
+      "fact_indices": [
+        0
+      ]
+    }
+  ],
+  "stats": {
+    "num_schemas": 1,
+    "num_facts": 1,
+    "num_passages": 1
+  }
+}

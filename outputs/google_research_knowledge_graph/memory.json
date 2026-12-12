@@ -1,0 +1,743 @@
+{
+  "schema_layer": [
+    {
+      "idx": 0,
+      "content": [
+        "Concept",
+        "is",
+        "Concept"
+      ],
+      "frequency": 6,
+      "embedding": null,
+      "fact_indices": [
+        0,
+        10,
+        11,
+        16,
+        18,
+        20
+      ]
+    },
+    {
+      "idx": 1,
+      "content": [
+        "Technology",
+        "are",
+        "Concept"
+      ],
+      "frequency": 1,
+      "embedding": null,
+      "fact_indices": [
+        1
+      ]
+    },
+    {
+      "idx": 2,
+      "content": [
+        "Concept",
+        "is a",
+        "Technology"
+      ],
+      "frequency": 1,
+      "embedding": null,
+      "fact_indices": [
+        2
+      ]
+    },
+    {
+      "idx": 3,
+      "content": [
+        "Technology",
+        "is",
+        "Concept"
+      ],
+      "frequency": 2,
+      "embedding": null,
+      "fact_indices": [
+        3,
+        22
+      ]
+    },
+    {
+      "idx": 4,
+      "content": [
+        "Concept",
+        "implements",
+        "Concept"
+      ],
+      "frequency": 2,
+      "embedding": null,
+      "fact_indices": [
+        4,
+        23
+      ]
+    },
+    {
+      "idx": 5,
+      "content": [
+        "Concept",
+        "uses",
+        "Concept"
+      ],
+      "frequency": 1,
+      "embedding": null,
+      "fact_indices": [
+        5
+      ]
+    },
+    {
+      "idx": 6,
+      "content": [
+        "Concept",
+        "related_to",
+        "Concept"
+      ],
+      "frequency": 4,
+      "embedding": null,
+      "fact_indices": [
+        6,
+        7,
+        8,
+        24
+      ]
+    },
+    {
+      "idx": 7,
+      "content": [
+        "Concept",
+        "is an",
+        "Concept"
+      ],
+      "frequency": 1,
+      "embedding": null,
+      "fact_indices": [
+        9
+      ]
+    },
+    {
+      "idx": 8,
+      "content": [
+        "Person",
+        "is a",
+        "KnowledgeStructure"
+      ],
+      "frequency": 1,
+      "embedding": null,
+      "fact_indices": [
+        12
+      ]
+    },
+    {
+      "idx": 9,
+      "content": [
+        "Concept",
+        "contains",
+        "Concept"
+      ],
+      "frequency": 4,
+      "embedding": null,
+      "fact_indices": [
+        13,
+        19,
+        21,
+        25
+      ]
+    },
+    {
+      "idx": 10,
+      "content": [
+        "Person",
+        "related_to",
+        "Concept"
+      ],
+      "frequency": 1,
+      "embedding": null,
+      "fact_indices": [
+        14
+      ]
+    },
+    {
+      "idx": 11,
+      "content": [
+        "Technology",
+        "related_to",
+        "Concept"
+      ],
+      "frequency": 1,
+      "embedding": null,
+      "fact_indices": [
+        15
+      ]
+    },
+    {
+      "idx": 12,
+      "content": [
+        "Technology",
+        "contains",
+        "Concept"
+      ],
+      "frequency": 1,
+      "embedding": null,
+      "fact_indices": [
+        17
+      ]
+    },
+    {
+      "idx": 13,
+      "content": [
+        "Quantity",
+        "related_to",
+        "Concept"
+      ],
+      "frequency": 1,
+      "embedding": null,
+      "fact_indices": [
+        26
+      ]
+    },
+    {
+      "idx": 14,
+      "content": [
+        "Concept",
+        "related_to",
+        "Technology"
+      ],
+      "frequency": 1,
+      "embedding": null,
+      "fact_indices": [
+        27
+      ]
+    }
+  ],
+  "fact_layer": [
+    {
+      "idx": 0,
+      "content": [
+        "Project kws_streaming: Summary about this work",
+        "is",
+        "presented at paper [Streaming keyword spotting on mobile devices](https://arxiv"
+      ],
+      "frequency": 1,
+      "embedding": null,
+      "schema_idx": 0,
+      "passage_indices": [
+        1
+      ]
+    },
+    {
+      "idx": 1,
+      "content": [
+        "Streaming aware neural network models",
+        "are",
+        "important for real time response,"
+      ],
+      "frequency": 1,
+      "embedding": null,
+      "schema_idx": 1,
+      "passage_indices": [
+        1
+      ]
+    },
+    {
+      "idx": 2,
+      "content": [
+        "Project sign_language_detection: This",
+        "is a",
+        "TensorFlow implementation of the model proposed in"
+      ],
+      "frequency": 1,
+      "embedding": null,
+      "schema_idx": 2,
+      "passage_indices": [
+        3
+      ]
+    },
+    {
+      "idx": 3,
+      "content": [
+        "This model",
+        "is",
+        "used in the"
+      ],
+      "frequency": 1,
+      "embedding": null,
+      "schema_idx": 3,
+      "passage_indices": [
+        3
+      ]
+    },
+    {
+      "idx": 4,
+      "content": [
+        "Project jax_dft: JAX-DFT",
+        "implements",
+        "one-dimensional density functional theory (DFT) in"
+      ],
+      "frequency": 1,
+      "embedding": null,
+      "schema_idx": 4,
+      "passage_indices": [
+        4
+      ]
+    },
+    {
+      "idx": 5,
+      "content": [
+        "It",
+        "uses",
+        "powerful JAX primitives to enable"
+      ],
+      "frequency": 1,
+      "embedding": null,
+      "schema_idx": 5,
+      "passage_indices": [
+        4
+      ]
+    },
+    {
+      "idx": 6,
+      "content": [
+        "JIT compilation",
+        "related_to",
+        "automatical differentiation"
+      ],
+      "frequency": 1,
+      "embedding": null,
+      "schema_idx": 6,
+      "passage_indices": [
+        4
+      ]
+    },
+    {
+      "idx": 7,
+      "content": [
+        "Li Li",
+        "related_to",
+        "Stephan Hoyer"
+      ],
+      "frequency": 1,
+      "embedding": null,
+      "schema_idx": 6,
+      "passage_indices": [
+        4
+      ]
+    },
+    {
+      "idx": 8,
+      "content": [
+        "Cubuk",
+        "related_to",
+        "Patrick Riley"
+      ],
+      "frequency": 1,
+      "embedding": null,
+      "schema_idx": 6,
+      "passage_indices": [
+        4
+      ]
+    },
+    {
+      "idx": 9,
+      "content": [
+        "Project protenn: ProtENN",
+        "is an",
+        "approach for predicting the functional properties of protein"
+      ],
+      "frequency": 1,
+      "embedding": null,
+      "schema_idx": 7,
+      "passage_indices": [
+        5
+      ]
+    },
+    {
+      "idx": 10,
+      "content": [
+        "This work",
+        "is",
+        "also based on the older paper"
+      ],
+      "frequency": 1,
+      "embedding": null,
+      "schema_idx": 0,
+      "passage_indices": [
+        5
+      ]
+    },
+    {
+      "idx": 11,
+      "content": [
+        "The main difference",
+        "is",
+        "that"
+      ],
+      "frequency": 1,
+      "embedding": null,
+      "schema_idx": 0,
+      "passage_indices": [
+        5
+      ]
+    },
+    {
+      "idx": 12,
+      "content": [
+        "Project android_in_the_wild: Android in the Wild (AitW)",
+        "is a",
+        "large-scale dataset for mobile device control"
+      ],
+      "frequency": 1,
+      "embedding": null,
+      "schema_idx": 8,
+      "passage_indices": [
+        6
+      ]
+    },
+    {
+      "idx": 13,
+      "content": [
+        "that",
+        "contains",
+        "human-collected demonstrations of natural language instructions,"
+      ],
+      "frequency": 1,
+      "embedding": null,
+      "schema_idx": 9,
+      "passage_indices": [
+        6
+      ]
+    },
+    {
+      "idx": 14,
+      "content": [
+        "user interface (UI) screens",
+        "related_to",
+        "and actions for a variety of human tasks"
+      ],
+      "frequency": 1,
+      "embedding": null,
+      "schema_idx": 10,
+      "passage_indices": [
+        6
+      ]
+    },
+    {
+      "idx": 15,
+      "content": [
+        "models",
+        "related_to",
+        "and technical documentation"
+      ],
+      "frequency": 1,
+      "embedding": null,
+      "schema_idx": 11,
+      "passage_indices": [
+        6
+      ]
+    },
+    {
+      "idx": 16,
+      "content": [
+        "There",
+        "is",
+        "also variability in the starting"
+      ],
+      "frequency": 1,
+      "embedding": null,
+      "schema_idx": 0,
+      "passage_indices": [
+        6
+      ]
+    },
+    {
+      "idx": 17,
+      "content": [
+        "Project etcmodel: This repository",
+        "contains",
+        "the core layers and fine-tuning code for \"ETC: Encoding"
+      ],
+      "frequency": 1,
+      "embedding": null,
+      "schema_idx": 12,
+      "passage_indices": [
+        7
+      ]
+    },
+    {
+      "idx": 18,
+      "content": [
+        "Project camp_zipnerf: *This",
+        "is",
+        "not an officially supported Google product"
+      ],
+      "frequency": 1,
+      "embedding": null,
+      "schema_idx": 0,
+      "passage_indices": [
+        8
+      ]
+    },
+    {
+      "idx": 19,
+      "content": [
+        "* This repository",
+        "contains",
+        "[JAX](https://github"
+      ],
+      "frequency": 1,
+      "embedding": null,
+      "schema_idx": 9,
+      "passage_indices": [
+        8
+      ]
+    },
+    {
+      "idx": 20,
+      "content": [
+        "This",
+        "is",
+        "research code, and should be treated accordingly"
+      ],
+      "frequency": 1,
+      "embedding": null,
+      "schema_idx": 0,
+      "passage_indices": [
+        8
+      ]
+    },
+    {
+      "idx": 21,
+      "content": [
+        "Project ipagnn: This directory",
+        "contains",
+        "an implementation of the Instruction Pointer Attention"
+      ],
+      "frequency": 1,
+      "embedding": null,
+      "schema_idx": 9,
+      "passage_indices": [
+        9
+      ]
+    },
+    {
+      "idx": 22,
+      "content": [
+        "The model",
+        "is",
+        "also supported on the Cloud Vertex API [here](https://console"
+      ],
+      "frequency": 1,
+      "embedding": null,
+      "schema_idx": 3,
+      "passage_indices": [
+        10
+      ]
+    },
+    {
+      "idx": 23,
+      "content": [
+        "Project aloe: This code",
+        "implements",
+        "ALOE"
+      ],
+      "frequency": 1,
+      "embedding": null,
+      "schema_idx": 4,
+      "passage_indices": [
+        11
+      ]
+    },
+    {
+      "idx": 24,
+      "content": [
+        "Navigate to the root of project",
+        "related_to",
+        "and perform: pip install -r requirements"
+      ],
+      "frequency": 1,
+      "embedding": null,
+      "schema_idx": 6,
+      "passage_indices": [
+        11
+      ]
+    },
+    {
+      "idx": 25,
+      "content": [
+        "Project bustle: This repository",
+        "contains",
+        "the source code associated with the paper published at"
+      ],
+      "frequency": 1,
+      "embedding": null,
+      "schema_idx": 9,
+      "passage_indices": [
+        12
+      ]
+    },
+    {
+      "idx": 26,
+      "content": [
+        "id=yHeg4PbFHh)): > Augustus Odena",
+        "related_to",
+        "Kensen Shi"
+      ],
+      "frequency": 1,
+      "embedding": null,
+      "schema_idx": 13,
+      "passage_indices": [
+        12
+      ]
+    },
+    {
+      "idx": 27,
+      "content": [
+        "In this research project",
+        "related_to",
+        "we use a learned model to guide a bottom-up program"
+      ],
+      "frequency": 1,
+      "embedding": null,
+      "schema_idx": 14,
+      "passage_indices": [
+        12
+      ]
+    }
+  ],
+  "passage_layer": [
+    {
+      "idx": 0,
+      "chunk_id": "doc_0",
+      "content": "Project albert: ALBERT has moved to [a dedicated repo](https://github.com/google-research/ALBERT).",
+      "embedding": null,
+      "fact_indices": []
+    },
+    {
+      "idx": 1,
+      "chunk_id": "doc_1",
+      "content": "Project kws_streaming: Summary about this work is presented at paper [Streaming keyword spotting on mobile devices](https://arxiv.org/abs/2005.06720).\nPlease cite the paper in your publications if you find the source code useful for your research and feel free to contribute and add your SOTA model. Streaming aware neural network models are important for real time response,\nhigh accuracy and good user experience. In this work we designed keras streaming\nwrappers and streaming aware layers. By streaming we mean streaming inference,\nwhere model receives portion of the input sequence (for example 20ms of audio),\nprocess",
+      "embedding": null,
+      "fact_indices": [
+        0,
+        1
+      ]
+    },
+    {
+      "idx": 2,
+      "chunk_id": "doc_2",
+      "content": "Project tf3d: <p align=\"center\"><img src=\"doc/img/tf3d_icon.png\" width=168 height=146></p> Creating accurate machine learning models capable of localizing and identifying\nmultiple objects in a 3D scene and assigning semantic labels to the scene components is a core challenge in computer vision with applications in robotics and autonomous driving. The TensorFlow 3D codebase is an open source framework built on top of TensorFlow 2 and Keras that makes it easy to construct, train and deploy 3D Object Detection, 3D Semantic Segmentation and 3D Instance Segmentation models. At Google we\u2019ve certainly found this c",
+      "embedding": null,
+      "fact_indices": []
+    },
+    {
+      "idx": 3,
+      "chunk_id": "doc_3",
+      "content": "Project sign_language_detection: This is a TensorFlow implementation of the model proposed in\n[Real-Time Sign Language Detection using Human Pose Estimation](https://arxiv.org/abs/2008.04637),\npublished in SLRTP 2020. This model is used in the\n[Real-TIme Sign Language Detection for Videoconferencing](https://youtu.be/nozz2pvbG_Q)\ndemo published in ECCV 2020. This repository includes pre-trained models for both python ([py](models/py/))\nand javascript ([js](models/js/)) .",
+      "embedding": null,
+      "fact_indices": [
+        2,
+        3
+      ]
+    },
+    {
+      "idx": 4,
+      "chunk_id": "doc_4",
+      "content": "Project jax_dft: JAX-DFT implements one-dimensional density functional theory (DFT) in\n[JAX](https://github.com/jax-ml/jax). It uses powerful JAX primitives to enable\nJIT compilation, automatical differentiation, and high-performance computation\non GPUs. This library provides basic building blocks that can construct DFT calculations\nas a differentiable program. Researchers in DFT and machine learning can use\nthis library to build hybrid ML-DFT model for electronic structure research. Li Li, Stephan Hoyer, Ryan Pederson, Ruoxi Sun, Ekin D. Cubuk, Patrick Riley, Kieron Burke",
+      "embedding": null,
+      "fact_indices": [
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "idx": 5,
+      "chunk_id": "doc_5",
+      "content": "Project protenn: ProtENN is an approach for predicting the functional properties of protein\nsequences using deep neural networks. Check back soon for a new paper. This work is also based on the older paper\n[Using deep learning to annotate the protein universe](https://www.nature.com/articles/s41587-021-01179-w.epdf?sharing_token=q6tRetZ422gIjtPMP4s5a9RgN0jAjWel9jnR3ZoTv0M6G6LioRgZ9bzThQkXRdrB3jzKxuUul1YK61iQvv0TpiY1g-t8hlEEJAPaWoOEQSPqrFygPoSzQFS2EpxMCyl-LsP8mRRne59fwzepXL22aNjligptda4Cl01WNl1U13I%3D). The main difference is that\nin this work,\n1. we don't rely on alignment methods to cut up proteins into domai",
+      "embedding": null,
+      "fact_indices": [
+        9,
+        10,
+        11
+      ]
+    },
+    {
+      "idx": 6,
+      "chunk_id": "doc_6",
+      "content": "Project android_in_the_wild: Android in the Wild (AitW) is a large-scale dataset for mobile device control\nthat contains human-collected demonstrations of natural language instructions,\nuser interface (UI) screens, and actions for a variety of human tasks. Link to paper: https://arxiv.org/abs/2307.10088 The data in AitW encompasses four Android versions (v10 - 13) and\neight device types with varying screen resolutions. The natural language\ninstructions come from a variety of sources including humans, large language\nmodels, and technical documentation. There is also variability in the starting\nstate of episodes as they wer",
+      "embedding": null,
+      "fact_indices": [
+        12,
+        13,
+        14,
+        15,
+        16
+      ]
+    },
+    {
+      "idx": 7,
+      "chunk_id": "doc_7",
+      "content": "Project etcmodel: This repository contains the core layers and fine-tuning code for \"ETC: Encoding\nLong and Structured Inputs in Transformers\" (https://arxiv.org/abs/2004.08483),\npublished in EMNLP 2020. ```\n@inproceedings{ainslie2020etc,\n  title={ETC: Encoding Long and Structured Data in Transformers},\n  author={Joshua Ainslie and Santiago Onta{\\~n}{\\'o}n and Chris Alberti and Vaclav Cvicek and Zachary Fisher and Philip Pham and Anirudh Ravula and Sumit Sanghai and Qifan Wang and Li Yang},\n  booktitle={Proceedings of the 2020 Conference on Empirical Methods in Natural Language Processing (EMNLP 2020)},\n  year=",
+      "embedding": null,
+      "fact_indices": [
+        17
+      ]
+    },
+    {
+      "idx": 8,
+      "chunk_id": "doc_8",
+      "content": "Project camp_zipnerf: *This is not an officially supported Google product.* This repository contains [JAX](https://github.com/jax-ml/jax) code for two papers: [Zip-NeRF](https://jonbarron.info/zipnerf/) and [CamP](https://camp-nerf.github.io/).  This is research code, and should be treated accordingly. ```\n# Clone the repo.\ngit clone https://github.com/google-research/google-research.git\ncd google_research/camp_zipnerf",
+      "embedding": null,
+      "fact_indices": [
+        18,
+        19,
+        20
+      ]
+    },
+    {
+      "idx": 9,
+      "chunk_id": "doc_9",
+      "content": "Project ipagnn: This directory contains an implementation of the Instruction Pointer Attention\nGraph Neural Networks (IPA-GNN) architecture from the paper [Learning to Execute Programs with Instruction Pointer Attention Graph Neural Networks](https://arxiv.org/abs/2010.12621). ```\n@misc{bieber2020learning,\n  title={Learning to Execute Programs with Instruction Pointer Attention Graph Neural Networks},\n  author={David Bieber and Charles Sutton and Hugo Larochelle and Daniel Tarlow},\n  year={2020},\n  eprint={2010.12621},\n  archivePrefix={arXiv},\n  primaryClass={cs.LG}\n}\n```",
+      "embedding": null,
+      "fact_indices": [
+        21
+      ]
+    },
+    {
+      "idx": 10,
+      "chunk_id": "doc_10",
+      "content": "Project fvlm: This is the JAX/FLAX implementation of the ICLR-2023 paper [\"F-VLM: Open-Vocabulary Object Detection upon Frozen Vision and Language Models\"](https://arxiv.org/abs/2209.15639).\nThe model is also supported on the Cloud Vertex API [here](https://console.cloud.google.com/vertex-ai/publishers/google/model-garden/109), where you can train and predict with this model on Google Cloud Vertex AI Training and Prediction service using the provided notebook at the top of the model card. ```\nsvn export https://github.com/google-research/google-research/trunk/fvlm PATH_TO_VENV=/path/to/your/venv\npython3 -m ",
+      "embedding": null,
+      "fact_indices": [
+        22
+      ]
+    },
+    {
+      "idx": 11,
+      "chunk_id": "doc_11",
+      "content": "Project aloe: This code implements ALOE. The following demonstration shows how to perform training and inference. Navigate to the root of project, and perform: pip install -r requirements.txt\n    pip install -e .",
+      "embedding": null,
+      "fact_indices": [
+        23,
+        24
+      ]
+    },
+    {
+      "idx": 12,
+      "chunk_id": "doc_12",
+      "content": "Project bustle: This repository contains the source code associated with the paper published at\nICLR'21 ([OpenReview](https://openreview.net/forum?id=yHeg4PbFHh)): > Augustus Odena, Kensen Shi, David Bieber, Rishabh Singh, Charles Sutton,\n> Hanjun Dai. **BUSTLE: Bottom-Up Program Synthesis Through Learning-Guided\n> Exploration.** International Conference on Learning Representations (ICLR),\n> 2021. In this research project, we use a learned model to guide a bottom-up program\nsynthesis search to efficiently synthesize spreadsheet programs.",
+      "embedding": null,
+      "fact_indices": [
+        25,
+        26,
+        27
+      ]
+    }
+  ],
+  "stats": {
+    "num_schemas": 15,
+    "num_facts": 28,
+    "num_passages": 13
+  }
+}

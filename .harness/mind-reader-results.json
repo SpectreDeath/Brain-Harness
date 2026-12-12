@@ -1,0 +1,503 @@
+{
+  "attach": {
+    "status": "ok",
+    "alias": "antigravity_core",
+    "path": "C:\\Users\\spectre\\.gemini\\antigravity-ide\\brain",
+    "original_source": "C:\\Users\\spectre\\.gemini\\antigravity-ide\\brain",
+    "detected_format": "antigravity_brain",
+    "mode": "lens",
+    "summary": {
+      "format": "antigravity_brain",
+      "mode": "lens",
+      "total_chunks": 84407,
+      "document_chunks": 2024,
+      "transcript_chunks": 82383,
+      "git_commit_chunks": 0,
+      "trajectories_recorded": 82383,
+      "unique_terms": 54999,
+      "detected_languages": [
+        "json",
+        "md",
+        "py",
+        "txt"
+      ],
+      "manifest_files": [],
+      "branch": null,
+      "is_remote": false
+    }
+  },
+  "queries": {
+    "axis1_architectural": {
+      "status": "ok",
+      "query": "Why was this architecture, service key, or module design chosen? What trade-offs were made?",
+      "searched_brains": [
+        "antigravity_core"
+      ],
+      "results_count": 10,
+      "results": [
+        {
+          "score": 0.2179,
+          "brain_alias": "antigravity_core",
+          "brain_format": "antigravity_brain",
+          "type": "transcript_step",
+          "file": "24b5e46e-cd81-49e0-8493-d8c234480567\\.system_generated\\logs\\transcript.jsonl",
+          "start_line": 21,
+          "end_line": 21,
+          "snippet": "Type: VIEW_FILE\nContent: Created At: 2026-08-23T17:38:53-04:00\nCompleted At: 2026-08-23T17:38:53-04:00\nFile Path: `file:///d:/GitHub/projects/Brain%20Harness/.harness/mind_reader_run.py`\nTotal Lines: 86\nTotal Bytes: 2460\nShowing lines 1 to 86\nThe following code has been modified to include a line number before every line, in the format: <line_numbe..."
+        },
+        {
+          "score": 0.2179,
+          "brain_alias": "antigravity_core",
+          "brain_format": "antigravity_brain",
+          "type": "transcript_step",
+          "file": "24b5e46e-cd81-49e0-8493-d8c234480567\\.system_generated\\logs\\transcript_full.jsonl",
+          "start_line": 21,
+          "end_line": 21,
+          "snippet": "Type: VIEW_FILE\nContent: Created At: 2026-08-23T17:38:53-04:00\nCompleted At: 2026-08-23T17:38:53-04:00\nFile Path: `file:///d:/GitHub/projects/Brain%20Harness/.harness/mind_reader_run.py`\nTotal Lines: 86\nTotal Bytes: 2460\nShowing lines 1 to 86\nThe following code has been modified to include a line number before every line, in the format: <line_numbe..."
+        },
+        {
+          "score": 0.2179,
+          "brain_alias": "antigravity_core",
+          "brain_format": "antigravity_brain",
+          "type": "transcript_step",
+          "file": "8eaf8217-66ec-44b9-9358-c4375c9452a3\\.system_generated\\logs\\transcript.jsonl",
+          "start_line": 33,
+          "end_line": 33,
+          "snippet": "Type: VIEW_FILE\nContent: Created At: 2026-08-21T16:59:57-04:00\nCompleted At: 2026-08-21T16:59:57-04:00\nFile Path: `file:///d:/GitHub/projects/Brain%20Harness/.harness/mind_reader_run.py`\nTotal Lines: 86\nTotal Bytes: 2460\nShowing lines 1 to 86\nThe following code has been modified to include a line number before every line, in the format: <line_numbe..."
+        },
+        {
+          "score": 0.2179,
+          "brain_alias": "antigravity_core",
+          "brain_format": "antigravity_brain",
+          "type": "transcript_step",
+          "file": "8eaf8217-66ec-44b9-9358-c4375c9452a3\\.system_generated\\logs\\transcript_full.jsonl",
+          "start_line": 33,
+          "end_line": 33,
+          "snippet": "Type: VIEW_FILE\nContent: Created At: 2026-08-21T16:59:57-04:00\nCompleted At: 2026-08-21T16:59:57-04:00\nFile Path: `file:///d:/GitHub/projects/Brain%20Harness/.harness/mind_reader_run.py`\nTotal Lines: 86\nTotal Bytes: 2460\nShowing lines 1 to 86\nThe following code has been modified to include a line number before every line, in the format: <line_numbe..."
+        },
+        {
+          "score": 0.1756,
+          "brain_alias": "antigravity_core",
+          "brain_format": "antigravity_brain",
+          "type": "transcript_step",
+          "file": "7ab1b931-6899-477a-bbfb-c09983ad35fb\\.system_generated\\logs\\transcript_full.jsonl",
+          "start_line": 5,
+          "end_line": 5,
+          "snippet": "Type: VIEW_FILE\nContent: Created At: 2026-08-22T12:33:20-04:00\nCompleted At: 2026-08-22T12:33:20-04:00\nFile Path: `file:///d:/GitHub/projects/Brain%20Harness/.agents/skills/mind-reader/SKILL.md`\nTotal Lines: 157\nTotal Bytes: 7857\nShowing lines 1 to 157\nThe following code has been modified to include a line number before every line, in the format: <..."
+        },
+        {
+          "score": 0.1756,
+          "brain_alias": "antigravity_core",
+          "brain_format": "antigravity_brain",
+          "type": "transcript_step",
+          "file": "7ab1b931-6899-477a-bbfb-c09983ad35fb\\.system_generated\\logs\\transcript_full.jsonl",
+          "start_line": 63,
+          "end_line": 63,
+          "snippet": "Type: VIEW_FILE\nContent: Created At: 2026-08-22T12:47:40-04:00\nCompleted At: 2026-08-22T12:47:40-04:00\nFile Path: `file:///d:/GitHub/projects/Brain%20Harness/.agents/skills/mind-reader/SKILL.md`\nTotal Lines: 157\nTotal Bytes: 7857\nShowing lines 1 to 157\nThe following code has been modified to include a line number before every line, in the format: <..."
+        },
+        {
+          "score": 0.1744,
+          "brain_alias": "antigravity_core",
+          "brain_format": "antigravity_brain",
+          "type": "transcript_step",
+          "file": "eac163fe-e2af-4dc1-97af-632486d344ad\\.system_generated\\logs\\transcript_full.jsonl",
+          "start_line": 24,
+          "end_line": 24,
+          "snippet": "Type: VIEW_FILE\nContent: Created At: 2026-08-22T13:58:55-04:00\nCompleted At: 2026-08-22T13:58:55-04:00\nFile Path: `file:///d:/GitHub/projects/Brain%20Harness/.agents/skills/mind-reader/SKILL.md`\nTotal Lines: 157\nTotal Bytes: 7966\nShowing lines 1 to 157\nThe following code has been modified to include a line number before every line, in the format: <..."
+        },
+        {
+          "score": 0.173,
+          "brain_alias": "antigravity_core",
+          "brain_format": "antigravity_brain",
+          "type": "transcript_step",
+          "file": "c5505b1b-eed6-40d3-b07d-0e060e559d5f\\.system_generated\\logs\\transcript_full.jsonl",
+          "start_line": 37,
+          "end_line": 37,
+          "snippet": "Type: PLANNER_RESPONSE\nContent: \nTools: [{\"name\": \"write_to_file\", \"args\": {\"CodeContent\": \"---\\nname: mind-reader\\ndescription: Reflect on, introspect, and extract foundational learnings from an attached brain, external IDE history, or foreign knowledge library. Use when the user asks to read a brain, introspect agent history, learn from past traj..."
+        },
+        {
+          "score": 0.1724,
+          "brain_alias": "antigravity_core",
+          "brain_format": "antigravity_brain",
+          "type": "transcript_step",
+          "file": "24b5e46e-cd81-49e0-8493-d8c234480567\\.system_generated\\logs\\transcript_full.jsonl",
+          "start_line": 5,
+          "end_line": 5,
+          "snippet": "Type: VIEW_FILE\nContent: Created At: 2026-08-23T17:38:12-04:00\nCompleted At: 2026-08-23T17:38:12-04:00\nFile Path: `file:///d:/GitHub/projects/Brain%20Harness/.agents/skills/mind-reader/SKILL.md`\nTotal Lines: 165\nTotal Bytes: 8216\nShowing lines 1 to 165\nThe following code has been modified to include a line number before every line, in the format: <..."
+        },
+        {
+          "score": 0.1723,
+          "brain_alias": "antigravity_core",
+          "brain_format": "antigravity_brain",
+          "type": "transcript_step",
+          "file": "a38d9f86-4051-467c-8ccb-bb33d748a7da\\.system_generated\\logs\\transcript_full.jsonl",
+          "start_line": 48,
+          "end_line": 48,
+          "snippet": "Type: VIEW_FILE\nContent: Created At: 2026-08-22T19:05:05-04:00\nCompleted At: 2026-08-22T19:05:05-04:00\nFile Path: `file:///d:/GitHub/projects/Brain%20Harness/.agents/skills/mind-reader/SKILL.md`\nTotal Lines: 165\nTotal Bytes: 8216\nShowing lines 1 to 165\nThe following code has been modified to include a line number before every line, in the format: <..."
+        }
+      ]
+    },
+    "axis2_errors": {
+      "status": "ok",
+      "query": "What commands, tests, or approaches failed and how were they debugged or corrected?",
+      "searched_brains": [
+        "antigravity_core"
+      ],
+      "results_count": 10,
+      "results": [
+        {
+          "score": 0.2177,
+          "brain_alias": "antigravity_core",
+          "brain_format": "antigravity_brain",
+          "type": "transcript_step",
+          "file": "24b5e46e-cd81-49e0-8493-d8c234480567\\.system_generated\\logs\\transcript.jsonl",
+          "start_line": 21,
+          "end_line": 21,
+          "snippet": "Type: VIEW_FILE\nContent: Created At: 2026-08-23T17:38:53-04:00\nCompleted At: 2026-08-23T17:38:53-04:00\nFile Path: `file:///d:/GitHub/projects/Brain%20Harness/.harness/mind_reader_run.py`\nTotal Lines: 86\nTotal Bytes: 2460\nShowing lines 1 to 86\nThe following code has been modified to include a line number before every line, in the format: <line_numbe..."
+        },
+        {
+          "score": 0.2177,
+          "brain_alias": "antigravity_core",
+          "brain_format": "antigravity_brain",
+          "type": "transcript_step",
+          "file": "24b5e46e-cd81-49e0-8493-d8c234480567\\.system_generated\\logs\\transcript_full.jsonl",
+          "start_line": 21,
+          "end_line": 21,
+          "snippet": "Type: VIEW_FILE\nContent: Created At: 2026-08-23T17:38:53-04:00\nCompleted At: 2026-08-23T17:38:53-04:00\nFile Path: `file:///d:/GitHub/projects/Brain%20Harness/.harness/mind_reader_run.py`\nTotal Lines: 86\nTotal Bytes: 2460\nShowing lines 1 to 86\nThe following code has been modified to include a line number before every line, in the format: <line_numbe..."
+        },
+        {
+          "score": 0.2177,
+          "brain_alias": "antigravity_core",
+          "brain_format": "antigravity_brain",
+          "type": "transcript_step",
+          "file": "8eaf8217-66ec-44b9-9358-c4375c9452a3\\.system_generated\\logs\\transcript.jsonl",
+          "start_line": 33,
+          "end_line": 33,
+          "snippet": "Type: VIEW_FILE\nContent: Created At: 2026-08-21T16:59:57-04:00\nCompleted At: 2026-08-21T16:59:57-04:00\nFile Path: `file:///d:/GitHub/projects/Brain%20Harness/.harness/mind_reader_run.py`\nTotal Lines: 86\nTotal Bytes: 2460\nShowing lines 1 to 86\nThe following code has been modified to include a line number before every line, in the format: <line_numbe..."
+        },
+        {
+          "score": 0.2177,
+          "brain_alias": "antigravity_core",
+          "brain_format": "antigravity_brain",
+          "type": "transcript_step",
+          "file": "8eaf8217-66ec-44b9-9358-c4375c9452a3\\.system_generated\\logs\\transcript_full.jsonl",
+          "start_line": 33,
+          "end_line": 33,
+          "snippet": "Type: VIEW_FILE\nContent: Created At: 2026-08-21T16:59:57-04:00\nCompleted At: 2026-08-21T16:59:57-04:00\nFile Path: `file:///d:/GitHub/projects/Brain%20Harness/.harness/mind_reader_run.py`\nTotal Lines: 86\nTotal Bytes: 2460\nShowing lines 1 to 86\nThe following code has been modified to include a line number before every line, in the format: <line_numbe..."
+        },
+        {
+          "score": 0.1878,
+          "brain_alias": "antigravity_core",
+          "brain_format": "antigravity_brain",
+          "type": "transcript_step",
+          "file": "7662fadf-0a50-4d57-9816-21568975014b\\.system_generated\\logs\\transcript.jsonl",
+          "start_line": 336,
+          "end_line": 336,
+          "snippet": "Type: PLANNER_RESPONSE\nContent: Now let me look at the CLI commands I just added \u2014 specifically how they handle the validation results and the structure they output:\nTools: [{\"name\": \"view_file\", \"args\": {\"AbsolutePath\": \"\\\"d:\\\\\\\\GitHub\\\\\\\\projects\\\\\\\\Brain Harness\\\\\\\\src\\\\\\\\harness\\\\\\\\cli.py\\\"\", \"EndLine\": \"948\", \"StartLine\": \"870\", \"toolAction\": ..."
+        },
+        {
+          "score": 0.1878,
+          "brain_alias": "antigravity_core",
+          "brain_format": "antigravity_brain",
+          "type": "transcript_step",
+          "file": "7662fadf-0a50-4d57-9816-21568975014b\\.system_generated\\logs\\transcript_full.jsonl",
+          "start_line": 336,
+          "end_line": 336,
+          "snippet": "Type: PLANNER_RESPONSE\nContent: Now let me look at the CLI commands I just added \u2014 specifically how they handle the validation results and the structure they output:\nTools: [{\"name\": \"view_file\", \"args\": {\"AbsolutePath\": \"d:\\\\GitHub\\\\projects\\\\Brain Harness\\\\src\\\\harness\\\\cli.py\", \"EndLine\": 948, \"StartLine\": 870, \"toolAction\": \"Reading new CLI com..."
+        },
+        {
+          "score": 0.1396,
+          "brain_alias": "antigravity_core",
+          "brain_format": "antigravity_brain",
+          "type": "transcript_step",
+          "file": "7ab1b931-6899-477a-bbfb-c09983ad35fb\\.system_generated\\logs\\transcript_full.jsonl",
+          "start_line": 5,
+          "end_line": 5,
+          "snippet": "Type: VIEW_FILE\nContent: Created At: 2026-08-22T12:33:20-04:00\nCompleted At: 2026-08-22T12:33:20-04:00\nFile Path: `file:///d:/GitHub/projects/Brain%20Harness/.agents/skills/mind-reader/SKILL.md`\nTotal Lines: 157\nTotal Bytes: 7857\nShowing lines 1 to 157\nThe following code has been modified to include a line number before every line, in the format: <..."
+        },
+        {
+          "score": 0.1396,
+          "brain_alias": "antigravity_core",
+          "brain_format": "antigravity_brain",
+          "type": "transcript_step",
+          "file": "7ab1b931-6899-477a-bbfb-c09983ad35fb\\.system_generated\\logs\\transcript_full.jsonl",
+          "start_line": 63,
+          "end_line": 63,
+          "snippet": "Type: VIEW_FILE\nContent: Created At: 2026-08-22T12:47:40-04:00\nCompleted At: 2026-08-22T12:47:40-04:00\nFile Path: `file:///d:/GitHub/projects/Brain%20Harness/.agents/skills/mind-reader/SKILL.md`\nTotal Lines: 157\nTotal Bytes: 7857\nShowing lines 1 to 157\nThe following code has been modified to include a line number before every line, in the format: <..."
+        },
+        {
+          "score": 0.1387,
+          "brain_alias": "antigravity_core",
+          "brain_format": "antigravity_brain",
+          "type": "transcript_step",
+          "file": "eac163fe-e2af-4dc1-97af-632486d344ad\\.system_generated\\logs\\transcript_full.jsonl",
+          "start_line": 24,
+          "end_line": 24,
+          "snippet": "Type: VIEW_FILE\nContent: Created At: 2026-08-22T13:58:55-04:00\nCompleted At: 2026-08-22T13:58:55-04:00\nFile Path: `file:///d:/GitHub/projects/Brain%20Harness/.agents/skills/mind-reader/SKILL.md`\nTotal Lines: 157\nTotal Bytes: 7966\nShowing lines 1 to 157\nThe following code has been modified to include a line number before every line, in the format: <..."
+        },
+        {
+          "score": 0.1374,
+          "brain_alias": "antigravity_core",
+          "brain_format": "antigravity_brain",
+          "type": "transcript_step",
+          "file": "c5505b1b-eed6-40d3-b07d-0e060e559d5f\\.system_generated\\logs\\transcript_full.jsonl",
+          "start_line": 37,
+          "end_line": 37,
+          "snippet": "Type: PLANNER_RESPONSE\nContent: \nTools: [{\"name\": \"write_to_file\", \"args\": {\"CodeContent\": \"---\\nname: mind-reader\\ndescription: Reflect on, introspect, and extract foundational learnings from an attached brain, external IDE history, or foreign knowledge library. Use when the user asks to read a brain, introspect agent history, learn from past traj..."
+        }
+      ]
+    },
+    "axis3_epistemic": {
+      "status": "ok",
+      "query": "What verification standards, test markings, or coding guidelines were consistently applied?",
+      "searched_brains": [
+        "antigravity_core"
+      ],
+      "results_count": 10,
+      "results": [
+        {
+          "score": 0.2175,
+          "brain_alias": "antigravity_core",
+          "brain_format": "antigravity_brain",
+          "type": "transcript_step",
+          "file": "24b5e46e-cd81-49e0-8493-d8c234480567\\.system_generated\\logs\\transcript.jsonl",
+          "start_line": 21,
+          "end_line": 21,
+          "snippet": "Type: VIEW_FILE\nContent: Created At: 2026-08-23T17:38:53-04:00\nCompleted At: 2026-08-23T17:38:53-04:00\nFile Path: `file:///d:/GitHub/projects/Brain%20Harness/.harness/mind_reader_run.py`\nTotal Lines: 86\nTotal Bytes: 2460\nShowing lines 1 to 86\nThe following code has been modified to include a line number before every line, in the format: <line_numbe..."
+        },
+        {
+          "score": 0.2175,
+          "brain_alias": "antigravity_core",
+          "brain_format": "antigravity_brain",
+          "type": "transcript_step",
+          "file": "24b5e46e-cd81-49e0-8493-d8c234480567\\.system_generated\\logs\\transcript_full.jsonl",
+          "start_line": 21,
+          "end_line": 21,
+          "snippet": "Type: VIEW_FILE\nContent: Created At: 2026-08-23T17:38:53-04:00\nCompleted At: 2026-08-23T17:38:53-04:00\nFile Path: `file:///d:/GitHub/projects/Brain%20Harness/.harness/mind_reader_run.py`\nTotal Lines: 86\nTotal Bytes: 2460\nShowing lines 1 to 86\nThe following code has been modified to include a line number before every line, in the format: <line_numbe..."
+        },
+        {
+          "score": 0.2175,
+          "brain_alias": "antigravity_core",
+          "brain_format": "antigravity_brain",
+          "type": "transcript_step",
+          "file": "8eaf8217-66ec-44b9-9358-c4375c9452a3\\.system_generated\\logs\\transcript.jsonl",
+          "start_line": 33,
+          "end_line": 33,
+          "snippet": "Type: VIEW_FILE\nContent: Created At: 2026-08-21T16:59:57-04:00\nCompleted At: 2026-08-21T16:59:57-04:00\nFile Path: `file:///d:/GitHub/projects/Brain%20Harness/.harness/mind_reader_run.py`\nTotal Lines: 86\nTotal Bytes: 2460\nShowing lines 1 to 86\nThe following code has been modified to include a line number before every line, in the format: <line_numbe..."
+        },
+        {
+          "score": 0.2175,
+          "brain_alias": "antigravity_core",
+          "brain_format": "antigravity_brain",
+          "type": "transcript_step",
+          "file": "8eaf8217-66ec-44b9-9358-c4375c9452a3\\.system_generated\\logs\\transcript_full.jsonl",
+          "start_line": 33,
+          "end_line": 33,
+          "snippet": "Type: VIEW_FILE\nContent: Created At: 2026-08-21T16:59:57-04:00\nCompleted At: 2026-08-21T16:59:57-04:00\nFile Path: `file:///d:/GitHub/projects/Brain%20Harness/.harness/mind_reader_run.py`\nTotal Lines: 86\nTotal Bytes: 2460\nShowing lines 1 to 86\nThe following code has been modified to include a line number before every line, in the format: <line_numbe..."
+        },
+        {
+          "score": 0.1687,
+          "brain_alias": "antigravity_core",
+          "brain_format": "antigravity_brain",
+          "type": "document_chunk",
+          "file": "a50b97dc-bf2d-4854-b9b1-bab8f0f097fe\\task.md.metadata.json",
+          "start_line": 1,
+          "end_line": 6,
+          "snippet": "{\n  \"artifactType\":  \"ARTIFACT_TYPE_TASK\",\n  \"summary\":  \"Updated task list for repository assessment. Markings for phases completed. Drafting final assessment report.\",\n  \"updatedAt\":  \"2026-04-05T21:23:33.461289300Z\",\n  \"version\":  \"1\"\n}"
+        },
+        {
+          "score": 0.1466,
+          "brain_alias": "antigravity_core",
+          "brain_format": "antigravity_brain",
+          "type": "transcript_step",
+          "file": "7ab1b931-6899-477a-bbfb-c09983ad35fb\\.system_generated\\logs\\transcript_full.jsonl",
+          "start_line": 5,
+          "end_line": 5,
+          "snippet": "Type: VIEW_FILE\nContent: Created At: 2026-08-22T12:33:20-04:00\nCompleted At: 2026-08-22T12:33:20-04:00\nFile Path: `file:///d:/GitHub/projects/Brain%20Harness/.agents/skills/mind-reader/SKILL.md`\nTotal Lines: 157\nTotal Bytes: 7857\nShowing lines 1 to 157\nThe following code has been modified to include a line number before every line, in the format: <..."
+        },
+        {
+          "score": 0.1465,
+          "brain_alias": "antigravity_core",
+          "brain_format": "antigravity_brain",
+          "type": "transcript_step",
+          "file": "7ab1b931-6899-477a-bbfb-c09983ad35fb\\.system_generated\\logs\\transcript_full.jsonl",
+          "start_line": 63,
+          "end_line": 63,
+          "snippet": "Type: VIEW_FILE\nContent: Created At: 2026-08-22T12:47:40-04:00\nCompleted At: 2026-08-22T12:47:40-04:00\nFile Path: `file:///d:/GitHub/projects/Brain%20Harness/.agents/skills/mind-reader/SKILL.md`\nTotal Lines: 157\nTotal Bytes: 7857\nShowing lines 1 to 157\nThe following code has been modified to include a line number before every line, in the format: <..."
+        },
+        {
+          "score": 0.1465,
+          "brain_alias": "antigravity_core",
+          "brain_format": "antigravity_brain",
+          "type": "transcript_step",
+          "file": "c5505b1b-eed6-40d3-b07d-0e060e559d5f\\.system_generated\\logs\\transcript_full.jsonl",
+          "start_line": 37,
+          "end_line": 37,
+          "snippet": "Type: PLANNER_RESPONSE\nContent: \nTools: [{\"name\": \"write_to_file\", \"args\": {\"CodeContent\": \"---\\nname: mind-reader\\ndescription: Reflect on, introspect, and extract foundational learnings from an attached brain, external IDE history, or foreign knowledge library. Use when the user asks to read a brain, introspect agent history, learn from past traj..."
+        },
+        {
+          "score": 0.1457,
+          "brain_alias": "antigravity_core",
+          "brain_format": "antigravity_brain",
+          "type": "transcript_step",
+          "file": "d28bb2b5-fda7-4839-ac80-d818fdf29412\\.system_generated\\logs\\transcript.jsonl",
+          "start_line": 470,
+          "end_line": 470,
+          "snippet": "Type: RUN_COMMAND\nContent: Created At: 2026-08-15T10:22:46-04:00\nCompleted At: 2026-08-15T10:22:52-04:00\n\n\t\t\t\tThe command exited with code 0.\n\t\t\t\tOutput:\n\t\t\t\t---\r\nname: code-review\r\ndescription: Review the changes since a fixed point (commit, branch, tag, or merge-base) along two axes \ufffd Standards (does the code follow this repo's documented coding ..."
+        },
+        {
+          "score": 0.1457,
+          "brain_alias": "antigravity_core",
+          "brain_format": "antigravity_brain",
+          "type": "transcript_step",
+          "file": "d28bb2b5-fda7-4839-ac80-d818fdf29412\\.system_generated\\logs\\transcript_full.jsonl",
+          "start_line": 470,
+          "end_line": 470,
+          "snippet": "Type: RUN_COMMAND\nContent: Created At: 2026-08-15T10:22:46-04:00\nCompleted At: 2026-08-15T10:22:52-04:00\n\n\t\t\t\tThe command exited with code 0.\n\t\t\t\tOutput:\n\t\t\t\t---\r\nname: code-review\r\ndescription: Review the changes since a fixed point (commit, branch, tag, or merge-base) along two axes \ufffd Standards (does the code follow this repo's documented coding ..."
+        }
+      ]
+    },
+    "axis4_delta": {
+      "status": "ok",
+      "query": "What techniques or insights are unique, unexpected, or counter-intuitive?",
+      "searched_brains": [
+        "antigravity_core"
+      ],
+      "results_count": 10,
+      "results": [
+        {
+          "score": 0.2133,
+          "brain_alias": "antigravity_core",
+          "brain_format": "antigravity_brain",
+          "type": "transcript_step",
+          "file": "24b5e46e-cd81-49e0-8493-d8c234480567\\.system_generated\\logs\\transcript.jsonl",
+          "start_line": 21,
+          "end_line": 21,
+          "snippet": "Type: VIEW_FILE\nContent: Created At: 2026-08-23T17:38:53-04:00\nCompleted At: 2026-08-23T17:38:53-04:00\nFile Path: `file:///d:/GitHub/projects/Brain%20Harness/.harness/mind_reader_run.py`\nTotal Lines: 86\nTotal Bytes: 2460\nShowing lines 1 to 86\nThe following code has been modified to include a line number before every line, in the format: <line_numbe..."
+        },
+        {
+          "score": 0.2133,
+          "brain_alias": "antigravity_core",
+          "brain_format": "antigravity_brain",
+          "type": "transcript_step",
+          "file": "24b5e46e-cd81-49e0-8493-d8c234480567\\.system_generated\\logs\\transcript_full.jsonl",
+          "start_line": 21,
+          "end_line": 21,
+          "snippet": "Type: VIEW_FILE\nContent: Created At: 2026-08-23T17:38:53-04:00\nCompleted At: 2026-08-23T17:38:53-04:00\nFile Path: `file:///d:/GitHub/projects/Brain%20Harness/.harness/mind_reader_run.py`\nTotal Lines: 86\nTotal Bytes: 2460\nShowing lines 1 to 86\nThe following code has been modified to include a line number before every line, in the format: <line_numbe..."
+        },
+        {
+          "score": 0.2133,
+          "brain_alias": "antigravity_core",
+          "brain_format": "antigravity_brain",
+          "type": "transcript_step",
+          "file": "8eaf8217-66ec-44b9-9358-c4375c9452a3\\.system_generated\\logs\\transcript.jsonl",
+          "start_line": 33,
+          "end_line": 33,
+          "snippet": "Type: VIEW_FILE\nContent: Created At: 2026-08-21T16:59:57-04:00\nCompleted At: 2026-08-21T16:59:57-04:00\nFile Path: `file:///d:/GitHub/projects/Brain%20Harness/.harness/mind_reader_run.py`\nTotal Lines: 86\nTotal Bytes: 2460\nShowing lines 1 to 86\nThe following code has been modified to include a line number before every line, in the format: <line_numbe..."
+        },
+        {
+          "score": 0.2133,
+          "brain_alias": "antigravity_core",
+          "brain_format": "antigravity_brain",
+          "type": "transcript_step",
+          "file": "8eaf8217-66ec-44b9-9358-c4375c9452a3\\.system_generated\\logs\\transcript_full.jsonl",
+          "start_line": 33,
+          "end_line": 33,
+          "snippet": "Type: VIEW_FILE\nContent: Created At: 2026-08-21T16:59:57-04:00\nCompleted At: 2026-08-21T16:59:57-04:00\nFile Path: `file:///d:/GitHub/projects/Brain%20Harness/.harness/mind_reader_run.py`\nTotal Lines: 86\nTotal Bytes: 2460\nShowing lines 1 to 86\nThe following code has been modified to include a line number before every line, in the format: <line_numbe..."
+        },
+        {
+          "score": 0.1457,
+          "brain_alias": "antigravity_core",
+          "brain_format": "antigravity_brain",
+          "type": "transcript_step",
+          "file": "7ab1b931-6899-477a-bbfb-c09983ad35fb\\.system_generated\\logs\\transcript_full.jsonl",
+          "start_line": 5,
+          "end_line": 5,
+          "snippet": "Type: VIEW_FILE\nContent: Created At: 2026-08-22T12:33:20-04:00\nCompleted At: 2026-08-22T12:33:20-04:00\nFile Path: `file:///d:/GitHub/projects/Brain%20Harness/.agents/skills/mind-reader/SKILL.md`\nTotal Lines: 157\nTotal Bytes: 7857\nShowing lines 1 to 157\nThe following code has been modified to include a line number before every line, in the format: <..."
+        },
+        {
+          "score": 0.1456,
+          "brain_alias": "antigravity_core",
+          "brain_format": "antigravity_brain",
+          "type": "transcript_step",
+          "file": "7ab1b931-6899-477a-bbfb-c09983ad35fb\\.system_generated\\logs\\transcript_full.jsonl",
+          "start_line": 63,
+          "end_line": 63,
+          "snippet": "Type: VIEW_FILE\nContent: Created At: 2026-08-22T12:47:40-04:00\nCompleted At: 2026-08-22T12:47:40-04:00\nFile Path: `file:///d:/GitHub/projects/Brain%20Harness/.agents/skills/mind-reader/SKILL.md`\nTotal Lines: 157\nTotal Bytes: 7857\nShowing lines 1 to 157\nThe following code has been modified to include a line number before every line, in the format: <..."
+        },
+        {
+          "score": 0.1447,
+          "brain_alias": "antigravity_core",
+          "brain_format": "antigravity_brain",
+          "type": "transcript_step",
+          "file": "eac163fe-e2af-4dc1-97af-632486d344ad\\.system_generated\\logs\\transcript_full.jsonl",
+          "start_line": 24,
+          "end_line": 24,
+          "snippet": "Type: VIEW_FILE\nContent: Created At: 2026-08-22T13:58:55-04:00\nCompleted At: 2026-08-22T13:58:55-04:00\nFile Path: `file:///d:/GitHub/projects/Brain%20Harness/.agents/skills/mind-reader/SKILL.md`\nTotal Lines: 157\nTotal Bytes: 7966\nShowing lines 1 to 157\nThe following code has been modified to include a line number before every line, in the format: <..."
+        },
+        {
+          "score": 0.1435,
+          "brain_alias": "antigravity_core",
+          "brain_format": "antigravity_brain",
+          "type": "transcript_step",
+          "file": "c5505b1b-eed6-40d3-b07d-0e060e559d5f\\.system_generated\\logs\\transcript_full.jsonl",
+          "start_line": 37,
+          "end_line": 37,
+          "snippet": "Type: PLANNER_RESPONSE\nContent: \nTools: [{\"name\": \"write_to_file\", \"args\": {\"CodeContent\": \"---\\nname: mind-reader\\ndescription: Reflect on, introspect, and extract foundational learnings from an attached brain, external IDE history, or foreign knowledge library. Use when the user asks to read a brain, introspect agent history, learn from past traj..."
+        },
+        {
+          "score": 0.143,
+          "brain_alias": "antigravity_core",
+          "brain_format": "antigravity_brain",
+          "type": "transcript_step",
+          "file": "24b5e46e-cd81-49e0-8493-d8c234480567\\.system_generated\\logs\\transcript_full.jsonl",
+          "start_line": 5,
+          "end_line": 5,
+          "snippet": "Type: VIEW_FILE\nContent: Created At: 2026-08-23T17:38:12-04:00\nCompleted At: 2026-08-23T17:38:12-04:00\nFile Path: `file:///d:/GitHub/projects/Brain%20Harness/.agents/skills/mind-reader/SKILL.md`\nTotal Lines: 165\nTotal Bytes: 8216\nShowing lines 1 to 165\nThe following code has been modified to include a line number before every line, in the format: <..."
+        },
+        {
+          "score": 0.1429,
+          "brain_alias": "antigravity_core",
+          "brain_format": "antigravity_brain",
+          "type": "transcript_step",
+          "file": "a38d9f86-4051-467c-8ccb-bb33d748a7da\\.system_generated\\logs\\transcript_full.jsonl",
+          "start_line": 48,
+          "end_line": 48,
+          "snippet": "Type: VIEW_FILE\nContent: Created At: 2026-08-22T19:05:05-04:00\nCompleted At: 2026-08-22T19:05:05-04:00\nFile Path: `file:///d:/GitHub/projects/Brain%20Harness/.agents/skills/mind-reader/SKILL.md`\nTotal Lines: 165\nTotal Bytes: 8216\nShowing lines 1 to 165\nThe following code has been modified to include a line number before every line, in the format: <..."
+        }
+      ]
+    }
+  },
+  "attached_brains": {
+    "status": "ok",
+    "attached_count": 1,
+    "brains": [
+      {
+        "alias": "antigravity_core",
+        "path": "C:\\Users\\spectre\\.gemini\\antigravity-ide\\brain",
+        "original_source": "C:\\Users\\spectre\\.gemini\\antigravity-ide\\brain",
+        "format": "antigravity_brain",
+        "mode": "lens",
+        "summary": {
+          "format": "antigravity_brain",
+          "mode": "lens",
+          "total_chunks": 84407,
+          "document_chunks": 2024,
+          "transcript_chunks": 82383,
+          "git_commit_chunks": 0,
+          "trajectories_recorded": 82383,
+          "unique_terms": 54999,
+          "detected_languages": [
+            "json",
+            "md",
+            "py",
+            "txt"
+          ],
+          "manifest_files": [],
+          "branch": null,
+          "is_remote": false
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,2227 @@
+{
+  "skills_eval": {
+    "total_skills": 74,
+    "skill_results": [
+      {
+        "name": "adversarial-agent-verifier",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 0,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [],
+        "frontmatter": {
+          "name": "adversarial-agent-verifier",
+          "description": "Execute rigorous runtime verification including DAG seam analysis, inspect-before-edit protocols, test contracts, and harsh adversarial reviews. Do not use for superficial linting or rubber-stamping code."
+        },
+        "desc_len": 204,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "agent-harness-architect",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 1,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [],
+        "frontmatter": {
+          "name": "agent-harness-architect",
+          "description": "Architect, evaluate, select, and sandbox production-grade AI agent harnesses and runtime loops using 5-part harness architecture, 4-mechanism validation, and 4-layer stack partitioning. Do not use for generic prompt writing or single-turn chat scripts."
+        },
+        "desc_len": 252,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "agent-instruction-architect",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 0,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [
+          "SKILL.md lacks explicit Mandatory Checkpoint gates"
+        ],
+        "frontmatter": {
+          "name": "agent-instruction-architect",
+          "description": "Author, audit, and maintain AGENTS.md, CLAUDE.md, and agent context files. Eliminate lint leakage and context bloat, define project execution seams, and enforce boundaries. Do not use for generic prose or raw prompt drafting."
+        },
+        "desc_len": 225,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "agent-skill-sdlc",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 2,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [],
+        "frontmatter": {
+          "name": "agent-skill-sdlc",
+          "description": "Design, configure, validate, test, and audit production-grade AI agent skills across their full lifecycle (v1-v5). Implement zero-fork config, two-phase validators, and SkillSpector audits. Do not use for generic prompt writing."
+        },
+        "desc_len": 228,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "agent-skills-architect",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 3,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [],
+        "frontmatter": {
+          "name": "agent-skills-architect",
+          "description": "Architect, specify, implement, test, and govern enterprise AI agent skills using open standards (agentskills.io, Google Cloud). Use when designing progressive disclosure skills, configuring runtime tool approval middleware, running CI linters, or running Google 2x2 continuous evals. Do not use for raw prompt formatting or simple script generation."
+        },
+        "desc_len": 349,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "agentwikis-router",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 3,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [],
+        "frontmatter": {
+          "name": "agentwikis-router",
+          "description": "Route developer tasks against AgentWikis knowledge bases, evaluate declared scope boundaries, extract offline docs, and dispatch skills. Do not use for generic web scraping or non-technical chat."
+        },
+        "desc_len": 195,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "ai-agent-engineer",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 3,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [],
+        "frontmatter": {
+          "name": "ai-agent-engineer",
+          "description": "Architect, scope, compose, and evaluate production-grade autonomous systems using the 4-Level Ladder, 60 architectural patterns, and substrate harness isolation. Do not use for simple deterministic scripts or single-turn prompts."
+        },
+        "desc_len": 229,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "ai-file-analysis-agent",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 1,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [],
+        "frontmatter": {
+          "name": "ai-file-analysis-agent",
+          "description": "Design, configure, ground, and verify production-grade AI file analysis agents using direct file APIs, negative constraint prompts, and robust conversational loops. Do not use for generic document generation or unstructured web search."
+        },
+        "desc_len": 235,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "ai-native-harness-engineer",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 1,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [],
+        "frontmatter": {
+          "name": "ai-native-harness-engineer",
+          "description": "Architect, construct, and govern production AI coding harnesses using 4-gate behavioral pipelines, credential-free MCP security, and continuous drift telemetry. Do not use for generic prompt writing, superficial AST style linting, or unauthenticated shared database backdoors."
+        },
+        "desc_len": 276,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "bigquery-augmented-analytics",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 1,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [],
+        "frontmatter": {
+          "name": "bigquery-augmented-analytics",
+          "description": "Execute in-database augmented analytics in Google BigQuery using Table-Valued Functions (TVFs) for automated metric anomaly detection, multi-dimensional root-cause attribution, and ARIMA_PLUS counterfactual causal inference. Do not use for generic SQL CRUD or external pandas exports."
+        },
+        "desc_len": 284,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "book-to-skill-forge",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 0,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [],
+        "frontmatter": {
+          "name": "book-to-skill-forge",
+          "description": "Transform non-fiction books, technical articles, frameworks, and video transcripts into deep-module AI agent skills and interactive coaching rubrics. Do not use for ad-hoc prompt writing or superficial summaries."
+        },
+        "desc_len": 212,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "cellcog-multimodal",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 0,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [],
+        "frontmatter": {
+          "name": "cellcog-multimodal",
+          "description": "Orchestrate any-to-any multimodal sub-agent delegation via CellCog to generate 3D models, video, audio, executive documents, or citation-backed deep research. Do not use for basic single-file text editing."
+        },
+        "desc_len": 205,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "chatbotx",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 1,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [],
+        "frontmatter": {
+          "name": "chatbotx",
+          "description": "Orchestrate omnichannel chatbot workflows, contact identity tags, DAG flows, and dynamic OpenAPI tools across WhatsApp, Telegram, and Messenger. Do not use for raw local database administration or unauthenticated webhook injection."
+        },
+        "desc_len": 231,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "codebase-context-architect",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 3,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [],
+        "frontmatter": {
+          "name": "codebase-context-architect",
+          "description": "Architect, synchronize, budget, and verify multi-layer codebase context files (AGENTS.md, CLAUDE.md, .cursor/rules/). Implement single-source generators, automated CI linters, and post-tool hooks to eliminate context rot. Do not use for generic prompt writing or marketing documentation."
+        },
+        "desc_len": 287,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "codebase-context-governor",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 1,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [],
+        "frontmatter": {
+          "name": "codebase-context-governor",
+          "description": "Audit, partition, budget, and enforce multi-layer codebase context files across coding agents. Eliminates context rot through Three-Layer boundaries, automated CI linters, and dynamic compute tier calibration. Do not use for generic prompt writing."
+        },
+        "desc_len": 248,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "coding-harness-calibrator",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 1,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [],
+        "frontmatter": {
+          "name": "coding-harness-calibrator",
+          "description": "Empirically calibrate and optimize autonomous coding agent harnesses across context management (T0-T4 staging), action spaces (tools vs bash), and planning scaffolds. Do not use for generic prompt writing, superficial linting, or ungrounded chat loops."
+        },
+        "desc_len": 252,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "compute-model-assessor",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 0,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [],
+        "frontmatter": {
+          "name": "compute-model-assessor",
+          "description": "Assess task complexity and recommend optimal model tiers and thinking budgets (High, Medium, Low, Off) calibrated for Gemini, Claude, and OpenAI models. Do not use for mechanical syntax fixes or non-LLM triage."
+        },
+        "desc_len": 210,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "context-anti-rot-sync",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 2,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [],
+        "frontmatter": {
+          "name": "context-anti-rot-sync",
+          "description": "Audit, prune, synchronize, and lint multi-layer codebase context files across agent configurations. Enforces Rule 11 line limits, eliminates lint leakage, and synchronizes single-source instructions. Do not use for generic prose editing or creative writing."
+        },
+        "desc_len": 257,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "context-engineering-architect",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 1,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [
+          "SKILL.md lacks Visual Brief specifications",
+          "SKILL.md lacks explicit Mandatory Checkpoint gates"
+        ],
+        "frontmatter": {
+          "name": "context-engineering-architect",
+          "description": "Architect, audit, compose, and govern autonomous code agent context using the 6-layer stack (skills, FastMCP, plugins, subagents, hooks, nano harness) and path confinement. Do not use for generic single-turn prompt crafting or non-agent chat writing."
+        },
+        "desc_len": 250,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "crafting-skills",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 0,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [],
+        "frontmatter": {
+          "name": "crafting-skills",
+          "description": "Design, author, or refactor agent skills using high-precision craft standards, deep-module principles, and companion summary cards (CARD.md) with visual briefs. Do not use for one-off markdown notes or raw prompts."
+        },
+        "desc_len": 214,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "data-management-architect",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 5,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [],
+        "frontmatter": {
+          "name": "data-management-architect",
+          "description": "Architect, govern, and engineer enterprise data lifecycles from raw assets to governed data products using DAMA-DMBOK capabilities, Open Data Contracts (ODCS), and Medallion lakehouses. Do not use for ad-hoc SQL queries or generic spreadsheet editing."
+        },
+        "desc_len": 251,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "data-topology-mapper",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 0,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [],
+        "frontmatter": {
+          "name": "data-topology-mapper",
+          "description": "Map complex problem domains, causal DAG lineages, execution queues, and data structures before code modification to prevent architecture regressions. Do not use for trivial single-file scripts or static UML drawing."
+        },
+        "desc_len": 215,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "deep-repo-auditor",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 0,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [],
+        "frontmatter": {
+          "name": "deep-repo-auditor",
+          "description": "Execute multi-axis repository audits combining compute assessment, data topology mapping, 4-axis codebase introspection, and skill distillation. Do not use for shallow surface linting or small single-file edits."
+        },
+        "desc_len": 211,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "deep-skill-forge",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 2,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [],
+        "frontmatter": {
+          "name": "deep-skill-forge",
+          "description": "Execute autonomous end-to-end literature-to-deep-skill synthesis, architectural deepening, and epistemic knowledge retention. Scaffolds deep modules with slotted domain models, bounded self-repair, and Knowledge Vault commits. Do not use for generic prompt writing or single-turn system prompt edits."
+        },
+        "desc_len": 300,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "deepen-architecture",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 0,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [],
+        "frontmatter": {
+          "name": "deepen-architecture",
+          "description": "Run the iterative architecture deepening loop (analyze, assess, recommend, plan, execute, verify) to eliminate shallow modules and improve seams. Do not use for speculative wrappers or trivial utility creation."
+        },
+        "desc_len": 210,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "deepselect-topk-optimizer",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 1,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [
+          "SKILL.md lacks Visual Brief specifications",
+          "SKILL.md lacks explicit Mandatory Checkpoint gates"
+        ],
+        "frontmatter": {
+          "name": "deepselect-topk-optimizer",
+          "description": "Optimize high-throughput TopK selection and DeepSeek Sparse Attention (DSA) workloads using randomized block scans, monotonic threshold filtering, denormal FP32 simulation, and Threadblock Clusters. Do not use for generic sorting or CPU-only arrays."
+        },
+        "desc_len": 249,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "deterministic-validation-loop",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 1,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [],
+        "frontmatter": {
+          "name": "deterministic-validation-loop",
+          "description": "Architect, implement, and operate spec-first deterministic validation loops (3-tier validation, exact error injection, and bounded retries) for LLM structured outputs. Do not use for subjective or open-ended prose evaluation where deterministic truth functions cannot be written."
+        },
+        "desc_len": 279,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "developer-docs-architect",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 2,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [],
+        "frontmatter": {
+          "name": "developer-docs-architect",
+          "description": "Architect, author, audit, and automate technical documentation suites\u2014including API references, C4 architecture blueprints, and developer guides\u2014using Di\u00e1taxis taxonomy. Do not use for generic blog posts or non-technical wikis."
+        },
+        "desc_len": 227,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "discovery-index-scout",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 4,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [
+          "SKILL.md lacks Visual Brief specifications",
+          "SKILL.md lacks explicit Mandatory Checkpoint gates"
+        ],
+        "frontmatter": {
+          "name": "discovery-index-scout",
+          "description": "Discover, catalog, and query public record archives, legislative transcripts, corporate filings, campaign finance data, and research corpora from curated open discovery indexes. Do not use for raw web scraping, credentialed system breaches, or ad-hoc RDBMS administration.",
+          "provides": "service.discovery_index_scout",
+          "requires": [
+            "service.skill_knowledge_graph"
+          ]
+        },
+        "desc_len": 272,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "dynamic-model-router",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 1,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [],
+        "frontmatter": {
+          "name": "dynamic-model-router",
+          "description": "Architect, configure, and operate multi-provider dynamic LLM routing pipelines with sub-5ms heuristic complexity classification, declarative model matrices, and automated failover. Do not use for static single-model prompts or offline batch dataset labeling."
+        },
+        "desc_len": 258,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "epistemic-isnad-audit",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 0,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [],
+        "frontmatter": {
+          "name": "epistemic-isnad-audit",
+          "description": "Verify unbroken chain-of-custody lineage for facts, dependencies, and architectural decisions before writing to persistent state or memory. Do not use for unverified hearsay or speculative knowledge commits."
+        },
+        "desc_len": 207,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "epistemic-memory-lifecycle",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 0,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [],
+        "frontmatter": {
+          "name": "epistemic-memory-lifecycle",
+          "description": "Execute the 8-state knowledge item promotion pipeline, partition memory into 6 classes, and run held-out evaluation to prevent agentic drift. Do not use for ephemeral chat scratchpads or unvalidated agent logs."
+        },
+        "desc_len": 210,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "ethical-hacker-networking",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 1,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [],
+        "frontmatter": {
+          "name": "ethical-hacker-networking",
+          "description": "Execute protocol-level network reconnaissance, packet capture dissection, tri-state port evaluation, TCP flag analysis, and systematic 7-layer fault isolation. Do not use for generic web browsing, unauthorized penetration attacks, or unauthenticated Wi-Fi cracking.",
+          "version": "1.0.0",
+          "category": "security_and_forensics"
+        },
+        "desc_len": 265,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "external-repo-bridge-forge",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 1,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [],
+        "frontmatter": {
+          "name": "external-repo-bridge-forge",
+          "description": "Ingest external GitHub repositories, introspect architectural commit trajectories, scaffold sandboxed Harness plugins, and generate Di\u00e1taxis documentation suites with C4 architecture models. Do not use for internal Harness kernel refactoring."
+        },
+        "desc_len": 242,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "game-theoretic-swarm-deliberator",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 0,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [],
+        "frontmatter": {
+          "name": "game-theoretic-swarm-deliberator",
+          "description": "Orchestrate multi-persona LLM swarms to deliberate multi-domain strategic actions and resolve game-theoretic payoff matrices using Borda, weighted majority, and consensus voting. Do not use for linear single-agent workflows."
+        },
+        "desc_len": 224,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "garf-reporting-architect",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 1,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [
+          "SKILL.md lacks Visual Brief specifications",
+          "SKILL.md lacks explicit Mandatory Checkpoint gates"
+        ],
+        "frontmatter": {
+          "name": "garf-reporting-architect",
+          "description": "Architect, simulate, execute, and govern declarative SQL reporting pipelines and analytical workflow DAGs across heterogeneous APIs and data stores using Google Garf patterns. Do not use for generic web scraping or OLTP transactional writes."
+        },
+        "desc_len": 241,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "gemini-vercel-streaming-chatbot",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 1,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [],
+        "frontmatter": {
+          "name": "gemini-vercel-streaming-chatbot",
+          "description": "Architect, build, and deploy production AI chatbots with Google Gemini and Vercel Serverless Functions using plain-text chunk streaming, CORS preflight guards, and React stream consumers. Do not use for Python-only stacks, batch JSON APIs, or WebSocket omnichannel bots."
+        },
+        "desc_len": 270,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "gradio-app-architect",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 1,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [],
+        "frontmatter": {
+          "name": "gradio-app-architect",
+          "description": "Architect, build, debug, and deploy production-grade Gradio web applications and AI interfaces using clean logic-interface separation, reactive Blocks event graphs, session state isolation, multimodal pipelines, and queued streaming. Do not use for non-Python web stacks or full-stack React/Node applications."
+        },
+        "desc_len": 309,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "harness-compass",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 2,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [],
+        "frontmatter": {
+          "name": "harness-compass",
+          "description": "Evolve, calibrate, and benchmark autonomous AI agent harnesses using constrained evolution, 4-stage proactive feedback, dual-track optimization, and R3 integration. Do not use for generic prompt writing, single-turn prompts, or unconstrained benchmark overfitting."
+        },
+        "desc_len": 264,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "harness-reflector",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 0,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [],
+        "frontmatter": {
+          "name": "harness-reflector",
+          "description": "Reflect on, introspect, and extract foundational learnings from the Harness's history, HTML reports, transcripts, execution logs, and walkthroughs. Do not use for real-time streaming telemetry or external web search."
+        },
+        "desc_len": 216,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "hf-datasets-engineer",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 1,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [
+          "SKILL.md lacks Visual Brief specifications",
+          "SKILL.md lacks explicit Mandatory Checkpoint gates"
+        ],
+        "frontmatter": {
+          "name": "hf-datasets-engineer",
+          "description": "Architect, load, stream, slice, and transform high-scale datasets using Hugging Face Datasets with Arrow zero-copy memory mapping, lazy streaming iterators, and multi-format lakehouse pipelines. Do not use for raw SQL database administration, low-level socket programming, or model weight training."
+        },
+        "desc_len": 298,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "hf-doc-builder-architect",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 2,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [
+          "SKILL.md lacks Visual Brief specifications",
+          "SKILL.md lacks explicit Mandatory Checkpoint gates"
+        ],
+        "frontmatter": {
+          "name": "hf-doc-builder-architect",
+          "description": "Architect, compile, and verify multi-package documentation using zero-dependency mock virtualization, deterministic AST anchor graphs, and unified MDX transpilation. Do not use for generic prose editing or static site hosting."
+        },
+        "desc_len": 226,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "knowledge-graph-pipeline",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 1,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [],
+        "frontmatter": {
+          "name": "knowledge-graph-pipeline",
+          "description": "Ingest curated tabular datasets into governed Neo4j labeled property graphs and relational recursive SQL hierarchies using ontological engineering standards. Do not use for ad-hoc unstructured document search or raw key-value caches."
+        },
+        "desc_len": 233,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "legacy-modernization-pipeline",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 1,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [],
+        "frontmatter": {
+          "name": "legacy-modernization-pipeline",
+          "description": "Execute safe legacy codebase modernization through multi-axis repository audits, causal DAG topology mapping, characterization test safety nets, and adversarial refactoring loops. Do not use for greenfield project scaffolding or trivial single-file edits."
+        },
+        "desc_len": 255,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "legacy-refactoring-guardian",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 2,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [],
+        "frontmatter": {
+          "name": "legacy-refactoring-guardian",
+          "description": "Execute safe legacy codebase modernization using AI-assisted codebase archaeology, characterization testing safety nets, and incremental refactoring loops. Do not use for greenfield project scaffolding or hasty rewrites."
+        },
+        "desc_len": 220,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "media-mind-forge",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 0,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [],
+        "frontmatter": {
+          "name": "media-mind-forge",
+          "description": "Analyze, introspect, and distill foundational learnings from video transcripts, lectures, and media into executable skills and verified Knowledge Items. Do not use for general video editing or entertainment consumption."
+        },
+        "desc_len": 219,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "media-to-vault-pipeline",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 2,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [],
+        "frontmatter": {
+          "name": "media-to-vault-pipeline",
+          "description": "Extract video dialogue, distill factual claims and procedural workflows, verify isnad provenance, and scaffold verified skills and Knowledge Items. Do not use for general video editing or entertainment media."
+        },
+        "desc_len": 208,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "mind-reader",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 0,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [],
+        "frontmatter": {
+          "name": "mind-reader",
+          "description": "Reflect on, introspect, and extract foundational learnings from an attached brain, external IDE history, or foreign knowledge library. Do not use for active process debugging or destructive filesystem modifications."
+        },
+        "desc_len": 215,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "multimedia-intelligence-forge",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 1,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [],
+        "frontmatter": {
+          "name": "multimedia-intelligence-forge",
+          "description": "Ingest, transcribe, and distill multimedia lectures, technical videos, and literature into deep agent skills and cryptographically verified Knowledge Vault items. Do not use for generic audio/video editing or entertainment media consumption."
+        },
+        "desc_len": 241,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "neo4j-knowledge-graph-architect",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 4,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [],
+        "frontmatter": {
+          "name": "neo4j-knowledge-graph-architect",
+          "description": "Architect, ingest, query, and test production Neo4j property graphs (LPG) using backward schema modeling, idempotent batch ingestion, and traversal safety. Trigger for Neo4j graphs, Cypher queries, or epistemic graphs. Do not use for W3C RDF/OWL (use /ontological-engineering-coach) or SQL CTEs (use /sql-recursive-graph-traversal)."
+        },
+        "desc_len": 332,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "neural-network-from-scratch",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 1,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [],
+        "frontmatter": {
+          "name": "neural-network-from-scratch",
+          "description": "Construct, train, diagnose, and translate mathematical feedforward neural networks from NumPy matrix calculus to modular PyTorch architectures. Do not use for pre-trained model fine-tuning or high-level API wrappers."
+        },
+        "desc_len": 216,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "okf-memory-governor",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 1,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [],
+        "frontmatter": {
+          "name": "okf-memory-governor",
+          "description": "Govern Git-native agent memory using OKF v0.2 protocols. Perform pre-edit governance scoping, sub-millisecond BM25 lexical search, atomic concept mutations, and trust-ordered schema validation. Do not use for unstructured web search, general file grep, or ad-hoc markdown editing.",
+          "category": "memory_and_epistemics",
+          "version": "1.0.0"
+        },
+        "desc_len": 280,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "ontological-engineering-coach",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 0,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [],
+        "frontmatter": {
+          "name": "ontological-engineering-coach",
+          "description": "Master Ontological Engineering & Knowledge Graph Modeling using Gruber criteria to balance precision vs coverage across domain ontologies. Do not use for unstructured document indexing or simple key-value storage."
+        },
+        "desc_len": 213,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "open-source-gis-architect",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 5,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [],
+        "frontmatter": {
+          "name": "open-source-gis-architect",
+          "description": "Select, route, and validate open-source GIS engine workloads across 14 engines using deterministic decision trees, CRS safety gates, LiDAR format routing, and defense-restricted domain isolation. Do not use for commercial Esri license procurement, raw satellite imagery downloading, or defense flight planning."
+        },
+        "desc_len": 310,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "orca-orchestrator",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 1,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [],
+        "frontmatter": {
+          "name": "orca-orchestrator",
+          "description": "Coordinate supervised Orca workers across parallel git worktrees, threaded FIFO inboxes, injected preambles, and structured worker_done settlements. Do not use for non-Orca single-agent tasks."
+        },
+        "desc_len": 192,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "paperless-document-pipeline",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 3,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [
+          "SKILL.md lacks Visual Brief specifications",
+          "SKILL.md lacks explicit Mandatory Checkpoint gates"
+        ],
+        "frontmatter": {
+          "name": "paperless-document-pipeline",
+          "description": "Ingest, classify, parse, and query documents across the Paperless-NGX ecosystem using hybrid Tantivy lexical and SQLite-Vec semantic search. Do not use for generic file manipulation or non-document SQL databases."
+        },
+        "desc_len": 212,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "pi-coding-harness",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 1,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [
+          "SKILL.md lacks Visual Brief specifications",
+          "SKILL.md lacks explicit Mandatory Checkpoint gates"
+        ],
+        "frontmatter": {
+          "name": "pi-coding-harness",
+          "description": "Architect, construct, sandbox, and evaluate portable terminal coding agents using decoupled 3-tier layering, branchable session tree DAGs, append-only JSONL storage, provider-safe tool history repair, and project-trust security gates. Do not use for generic single-turn chat, open-ended writing, or ungrounded script generation."
+        },
+        "desc_len": 328,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "pr-lens-visualizer",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 1,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [
+          "SKILL.md lacks Visual Brief specifications",
+          "SKILL.md lacks explicit Mandatory Checkpoint gates"
+        ],
+        "frontmatter": {
+          "name": "pr-lens-visualizer",
+          "description": "Draw pull request diffs and codebase structures as animated, self-contained SVG architecture and data-flow diagrams. Author and validate graph documents, render standalone SVGs, and compose PR comments. Do not use for non-code diagrams or general image generation."
+        },
+        "desc_len": 264,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "pre-commit-security-guard",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 2,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [],
+        "frontmatter": {
+          "name": "pre-commit-security-guard",
+          "description": "Shift security left by intercepting vulnerabilities and secrets before pull requests using Git pre-commit hooks, multi-file DevSkim SAST, Gitleaks, deliberate failure injection, and dual-gate CI enforcement. Do not use for dynamic penetration testing or cloud container runtime audits."
+        },
+        "desc_len": 285,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "python-dataclass-architect",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 0,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [],
+        "frontmatter": {
+          "name": "python-dataclass-architect",
+          "description": "Design high-performance, memory-efficient, type-safe Python data structures utilizing slots=True, frozen=True, __post_init__ validation, and slotted inheritance. Do not use for mutable state dictionaries or untyped data objects."
+        },
+        "desc_len": 228,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "questio-reflection",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 0,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [],
+        "frontmatter": {
+          "name": "questio-reflection",
+          "description": "Mandate Aquinas-style adversarial self-reflection and objection mitigation before executing destructive, structural, or irreversible operations. Do not use for routine read-only inspections or superficial review passes."
+        },
+        "desc_len": 219,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "repo-doc-synchronizer",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 2,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [],
+        "frontmatter": {
+          "name": "repo-doc-synchronizer",
+          "description": "Audit repository documentation coverage, detect doc drift against live code signatures, update stale references, and author missing Di\u00e1taxis documentation suites. Do not use for generic copyediting or non-technical prose."
+        },
+        "desc_len": 221,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "repo-reader",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 0,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [],
+        "frontmatter": {
+          "name": "repo-reader",
+          "description": "Introspect, reflect on, and extract architectural patterns, commit trajectories, and engineering heuristics from an attached Git repository. Do not use for simple file tree listing or destructive repository mutations."
+        },
+        "desc_len": 217,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "repo-to-plugin-forge",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 0,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [],
+        "frontmatter": {
+          "name": "repo-to-plugin-forge",
+          "description": "Bridge repository introspection via brain bridge and repo reader into the plugin creator to autonomously scaffold, synthesize, and validate Harness plugins. Do not use for internal kernel refactoring or manual boilerplate."
+        },
+        "desc_len": 222,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "repo-triad-forge",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 1,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [
+          "YAML frontmatter error: mapping values are not allowed here\n  in \"<unicode string>\", line 3, column 66:\n     ... to-end repository triad pipeline: 5-stage cognitive audit, dual- ... \n                                         ^"
+        ],
+        "warnings": [],
+        "frontmatter": {},
+        "desc_len": 0,
+        "has_neg_boundary": false,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "responsible-ai-prototyping",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 0,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [],
+        "frontmatter": {
+          "name": "responsible-ai-prototyping",
+          "description": "Build, audit, and harden web apps generated by AI builders (Lovable, v0, Bolt) using data minimization, security-first prompts, bipartite auth/authz testing, and dependency pruning. Do not use for generic prose or ungrounded prompts."
+        },
+        "desc_len": 233,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "self-evaluating-ai-pipeline",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 2,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [],
+        "frontmatter": {
+          "name": "self-evaluating-ai-pipeline",
+          "description": "Architect, implement, and automate 3-layer LLM evaluation pipelines (deterministic checks, anchored LLM-as-judge scoring, and human calibration) with golden regression suites and paired t-test statistical significance gating. Do not use for deterministic pure-function unit tests or ungrounded single-turn prompt drafting."
+        },
+        "desc_len": 322,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "sme-ann-backprop",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 0,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [],
+        "frontmatter": {
+          "name": "sme-ann-backprop",
+          "description": "Formulate and execute Agentic Neural Network (ANN) textual backpropagation, momentum-smoothed updates, and 4-stage candidate validation to optimize multi-agent DAGs. Do not use for simple linear scripts or deterministic bugs."
+        },
+        "desc_len": 225,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "sql-recursive-graph-traversal",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 0,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [],
+        "frontmatter": {
+          "name": "sql-recursive-graph-traversal",
+          "description": "Execute graph pathfinding, hierarchy walking, cycle detection, path cost accumulation, and BFS shortest-path queries inside relational SQL. Do not use for dedicated graph databases (Neo4j) or unstructured property lookups."
+        },
+        "desc_len": 222,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "structured-data-scout",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 0,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [],
+        "frontmatter": {
+          "name": "structured-data-scout",
+          "description": "Discover and retrieve pre-cleaned, standardized tabular datasets from curated repositories (UCI, Kaggle, OpenData) directly to disk. Do not use for unstructured web scraping or live streaming data ingestion."
+        },
+        "desc_len": 207,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "survival-analysis",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 0,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [],
+        "frontmatter": {
+          "name": "survival-analysis",
+          "description": "Estimate survival curves, evaluate right-censoring, fit Cox proportional hazards regression models, and diagnose Schoenfeld residuals with stratification. Do not use for non-time-to-event classification or generic regression."
+        },
+        "desc_len": 225,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "swarm-reflection-optimizer",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 1,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [],
+        "frontmatter": {
+          "name": "swarm-reflection-optimizer",
+          "description": "Introspect agent session execution logs, apply textual backpropagation to repair failing multi-agent DAGs, and resolve game-theoretic payoffs through adversarial reflection. Do not use for simple deterministic script debugging or linear tasks."
+        },
+        "desc_len": 243,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "uncertainty-aware-ai-architect",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 2,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [
+          "YAML frontmatter error: mapping values are not allowed here\n  in \"<unicode string>\", line 3, column 121:\n     ... 3-layer deterministic boundaries: semantic domain gating, retrie ... \n                                         ^"
+        ],
+        "warnings": [
+          "SKILL.md lacks explicit Mandatory Checkpoint gates"
+        ],
+        "frontmatter": {},
+        "desc_len": 0,
+        "has_neg_boundary": false,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      },
+      {
+        "name": "youtube-transcript-fetcher",
+        "has_skill_md": true,
+        "has_card_md": true,
+        "has_config_default": true,
+        "scripts_count": 0,
+        "validator_valid": true,
+        "validator_checks_passed": 6,
+        "validator_checks_failed": 0,
+        "errors": [],
+        "warnings": [],
+        "frontmatter": {
+          "name": "youtube-transcript-fetcher",
+          "description": "Extract full transcripts, timed captions, and spoken dialogue from YouTube videos by URL or ID via isolated subprocess JSON-RPC. Do not use for downloading raw video streams or modifying video media files."
+        },
+        "desc_len": 205,
+        "has_neg_boundary": true,
+        "stages_count": 0,
+        "anti_patterns_count": 0,
+        "invariants_count": 0
+      }
+    ],
+    "rule44_issues": [],
+    "validator_issues": [],
+    "card_issues": [
+      {
+        "name": "adversarial-agent-verifier",
+        "has_pipe": true,
+        "has_tag": true,
+        "has_checklist": false
+      },
+      {
+        "name": "agent-harness-architect",
+        "has_pipe": true,
+        "has_tag": false,
+        "has_checklist": false
+      },
+      {
+        "name": "agent-instruction-architect",
+        "has_pipe": true,
+        "has_tag": true,
+        "has_checklist": false
+      },
+      {
+        "name": "agent-skill-sdlc",
+        "has_pipe": true,
+        "has_tag": true,
+        "has_checklist": false
+      },
+      {
+        "name": "agent-skills-architect",
+        "has_pipe": true,
+        "has_tag": false,
+        "has_checklist": false
+      },
+      {
+        "name": "agentwikis-router",
+        "has_pipe": true,
+        "has_tag": false,
+        "has_checklist": true
+      },
+      {
+        "name": "ai-agent-engineer",
+        "has_pipe": true,
+        "has_tag": false,
+        "has_checklist": false
+      },
+      {
+        "name": "ai-file-analysis-agent",
+        "has_pipe": true,
+        "has_tag": false,
+        "has_checklist": true
+      },
+      {
+        "name": "ai-native-harness-engineer",
+        "has_pipe": true,
+        "has_tag": false,
+        "has_checklist": false
+      },
+      {
+        "name": "bigquery-augmented-analytics",
+        "has_pipe": true,
+        "has_tag": false,
+        "has_checklist": false
+      },
+      {
+        "name": "book-to-skill-forge",
+        "has_pipe": true,
+        "has_tag": false,
+        "has_checklist": false
+      },
+      {
+        "name": "cellcog-multimodal",
+        "has_pipe": true,
+        "has_tag": false,
+        "has_checklist": false
+      },
+      {
+        "name": "chatbotx",
+        "has_pipe": true,
+        "has_tag": true,
+        "has_checklist": false
+      },
+      {
+        "name": "coding-harness-calibrator",
+        "has_pipe": true,
+        "has_tag": false,
+        "has_checklist": false
+      },
+      {
+        "name": "compute-model-assessor",
+        "has_pipe": true,
+        "has_tag": false,
+        "has_checklist": false
+      },
+      {
+        "name": "crafting-skills",
+        "has_pipe": true,
+        "has_tag": false,
+        "has_checklist": false
+      },
+      {
+        "name": "data-management-architect",
+        "has_pipe": true,
+        "has_tag": false,
+        "has_checklist": false
+      },
+      {
+        "name": "data-topology-mapper",
+        "has_pipe": true,
+        "has_tag": false,
+        "has_checklist": false
+      },
+      {
+        "name": "deep-repo-auditor",
+        "has_pipe": true,
+        "has_tag": false,
+        "has_checklist": false
+      },
+      {
+        "name": "deepen-architecture",
+        "has_pipe": true,
+        "has_tag": false,
+        "has_checklist": false
+      },
+      {
+        "name": "deterministic-validation-loop",
+        "has_pipe": true,
+        "has_tag": true,
+        "has_checklist": false
+      },
+      {
+        "name": "developer-docs-architect",
+        "has_pipe": true,
+        "has_tag": false,
+        "has_checklist": true
+      },
+      {
+        "name": "discovery-index-scout",
+        "has_pipe": true,
+        "has_tag": true,
+        "has_checklist": false
+      },
+      {
+        "name": "dynamic-model-router",
+        "has_pipe": true,
+        "has_tag": false,
+        "has_checklist": false
+      },
+      {
+        "name": "epistemic-isnad-audit",
+        "has_pipe": true,
+        "has_tag": false,
+        "has_checklist": false
+      },
+      {
+        "name": "epistemic-memory-lifecycle",
+        "has_pipe": true,
+        "has_tag": false,
+        "has_checklist": true
+      },
+      {
+        "name": "ethical-hacker-networking",
+        "has_pipe": true,
+        "has_tag": false,
+        "has_checklist": true
+      },
+      {
+        "name": "game-theoretic-swarm-deliberator",
+        "has_pipe": true,
+        "has_tag": false,
+        "has_checklist": false
+      },
+      {
+        "name": "gemini-vercel-streaming-chatbot",
+        "has_pipe": true,
+        "has_tag": true,
+        "has_checklist": false
+      },
+      {
+        "name": "gradio-app-architect",
+        "has_pipe": true,
+        "has_tag": true,
+        "has_checklist": false
+      },
+      {
+        "name": "harness-compass",
+        "has_pipe": true,
+        "has_tag": false,
+        "has_checklist": false
+      },
+      {
+        "name": "harness-reflector",
+        "has_pipe": true,
+        "has_tag": false,
+        "has_checklist": true
+      },
+      {
+        "name": "legacy-refactoring-guardian",
+        "has_pipe": true,
+        "has_tag": true,
+        "has_checklist": false
+      },
+      {
+        "name": "media-mind-forge",
+        "has_pipe": true,
+        "has_tag": false,
+        "has_checklist": true
+      },
+      {
+        "name": "mind-reader",
+        "has_pipe": true,
+        "has_tag": false,
+        "has_checklist": false
+      },
+      {
+        "name": "neo4j-knowledge-graph-architect",
+        "has_pipe": true,
+        "has_tag": true,
+        "has_checklist": false
+      },
+      {
+        "name": "neural-network-from-scratch",
+        "has_pipe": true,
+        "has_tag": false,
+        "has_checklist": true
+      },
+      {
+        "name": "okf-memory-governor",
+        "has_pipe": true,
+        "has_tag": false,
+        "has_checklist": true
+      },
+      {
+        "name": "ontological-engineering-coach",
+        "has_pipe": true,
+        "has_tag": false,
+        "has_checklist": true
+      },
+      {
+        "name": "open-source-gis-architect",
+        "has_pipe": true,
+        "has_tag": false,
+        "has_checklist": false
+      },
+      {
+        "name": "orca-orchestrator",
+        "has_pipe": true,
+        "has_tag": false,
+        "has_checklist": false
+      },
+      {
+        "name": "paperless-document-pipeline",
+        "has_pipe": true,
+        "has_tag": false,
+        "has_checklist": false
+      },
+      {
+        "name": "pi-coding-harness",
+        "has_pipe": true,
+        "has_tag": false,
+        "has_checklist": false
+      },
+      {
+        "name": "pre-commit-security-guard",
+        "has_pipe": true,
+        "has_tag": false,
+        "has_checklist": false
+      },
+      {
+        "name": "python-dataclass-architect",
+        "has_pipe": true,
+        "has_tag": true,
+        "has_checklist": false
+      },
+      {
+        "name": "questio-reflection",
+        "has_pipe": true,
+        "has_tag": false,
+        "has_checklist": false
+      },
+      {
+        "name": "repo-doc-synchronizer",
+        "has_pipe": true,
+        "has_tag": false,
+        "has_checklist": true
+      },
+      {
+        "name": "repo-reader",
+        "has_pipe": true,
+        "has_tag": false,
+        "has_checklist": false
+      },
+      {
+        "name": "repo-to-plugin-forge",
+        "has_pipe": true,
+        "has_tag": false,
+        "has_checklist": false
+      },
+      {
+        "name": "responsible-ai-prototyping",
+        "has_pipe": true,
+        "has_tag": false,
+        "has_checklist": false
+      },
+      {
+        "name": "self-evaluating-ai-pipeline",
+        "has_pipe": true,
+        "has_tag": true,
+        "has_checklist": false
+      },
+      {
+        "name": "sme-ann-backprop",
+        "has_pipe": true,
+        "has_tag": false,
+        "has_checklist": false
+      },
+      {
+        "name": "sql-recursive-graph-traversal",
+        "has_pipe": true,
+        "has_tag": true,
+        "has_checklist": false
+      },
+      {
+        "name": "structured-data-scout",
+        "has_pipe": true,
+        "has_tag": false,
+        "has_checklist": false
+      },
+      {
+        "name": "survival-analysis",
+        "has_pipe": true,
+        "has_tag": false,
+        "has_checklist": false
+      },
+      {
+        "name": "uncertainty-aware-ai-architect",
+        "has_pipe": true,
+        "has_tag": false,
+        "has_checklist": false
+      },
+      {
+        "name": "youtube-transcript-fetcher",
+        "has_pipe": true,
+        "has_tag": false,
+        "has_checklist": true
+      }
+    ],
+    "config_default_missing": []
+  },
+  "graph_eval": {
+    "total_nodes": 109,
+    "total_edges": 1380,
+    "total_unique_edge_keys": 1380,
+    "edge_types": {
+      "BELONGS_TO": 109,
+      "MITIGATES": 405,
+      "REQUIRES": 855,
+      "PRECEDES": 11
+    },
+    "orphans": [],
+    "roots_count": 37,
+    "roots": [
+      "writing-beats",
+      "hf-doc-builder-architect",
+      "paperless-document-pipeline",
+      "coding-harness-calibrator",
+      "scaffold-exercises",
+      "pr-lens-visualizer",
+      "uncertainty-aware-ai-architect",
+      "ai-native-harness-engineer",
+      "migrate-to-shoehorn",
+      "tdd"
+    ],
+    "sinks_count": 0,
+    "sinks": [],
+    "top_central": [
+      [
+        "crafting-skills",
+        48
+      ],
+      [
+        "epistemic-isnad-audit",
+        43
+      ],
+      [
+        "data-topology-mapper",
+        36
+      ],
+      [
+        "repo-to-plugin-forge",
+        32
+      ],
+      [
+        "repo-reader",
+        31
+      ],
+      [
+        "agent-skill-sdlc",
+        30
+      ],
+      [
+        "codebase-context-architect",
+        29
+      ],
+      [
+        "ask-matt",
+        29
+      ],
+      [
+        "agent-instruction-architect",
+        29
+      ],
+      [
+        "discovery-index-scout",
+        27
+      ]
+    ],
+    "clusters_count": 16,
+    "clusters": [
+      {
+        "name": "Ask Matt & Domain Peers",
+        "domain": "general",
+        "size": 24,
+        "cohesion": 0.1,
+        "hub": "ask-matt",
+        "emergent_caps": 1
+      },
+      {
+        "name": "Crafting Skills & Domain Peers",
+        "domain": "Engineering / Meta-Skills",
+        "size": 15,
+        "cohesion": 0.105,
+        "hub": "crafting-skills",
+        "emergent_caps": 1
+      },
+      {
+        "name": "Gemini Vercel Streaming Chatbot & Domain Peers",
+        "domain": "Integration & I/O",
+        "size": 14,
+        "cohesion": 0.1,
+        "hub": "gemini-vercel-streaming-chatbot",
+        "emergent_caps": 1
+      },
+      {
+        "name": "Agent Harness Architect & Domain Peers",
+        "domain": "agent_orchestration",
+        "size": 9,
+        "cohesion": 0.139,
+        "hub": "agent-harness-architect",
+        "emergent_caps": 1
+      },
+      {
+        "name": "Developer Docs Architect & Domain Peers",
+        "domain": "developer_tooling / documentation",
+        "size": 8,
+        "cohesion": 0.1,
+        "hub": "developer-docs-architect",
+        "emergent_caps": 1
+      },
+      {
+        "name": "Swarm Reflection Optimizer & Domain Peers",
+        "domain": "agent_orchestration / coding-harness",
+        "size": 6,
+        "cohesion": 0.133,
+        "hub": "swarm-reflection-optimizer",
+        "emergent_caps": 1
+      },
+      {
+        "name": "Codebase Context Governor & Domain Peers",
+        "domain": "software_engineering / agent-skills",
+        "size": 5,
+        "cohesion": 0.1,
+        "hub": "codebase-context-governor",
+        "emergent_caps": 1
+      },
+      {
+        "name": "Bigquery Augmented Analytics & Domain Peers",
+        "domain": "data_engineering",
+        "size": 5,
+        "cohesion": 0.15,
+        "hub": "bigquery-augmented-analytics",
+        "emergent_caps": 1
+      },
+      {
+        "name": "Mind Reader & Domain Peers",
+        "domain": "epistemic-governance / memory",
+        "size": 5,
+        "cohesion": 0.35,
+        "hub": "mind-reader",
+        "emergent_caps": 1
+      },
+      {
+        "name": "Knowledge Graph Pipeline & Domain Peers",
+        "domain": "Data Engineering",
+        "size": 4,
+        "cohesion": 0.417,
+        "hub": "knowledge-graph-pipeline",
+        "emergent_caps": 1
+      },
+      {
+        "name": "Media Mind Forge & Domain Peers",
+        "domain": "knowledge_and_skills",
+        "size": 3,
+        "cohesion": 0.1,
+        "hub": "media-mind-forge",
+        "emergent_caps": 1
+      },
+      {
+        "name": "Writing Beats & Domain Peers",
+        "domain": "general",
+        "size": 3,
+        "cohesion": 0.1,
+        "hub": "writing-beats",
+        "emergent_caps": 1
+      },
+      {
+        "name": "Data Topology Mapper & Domain Peers",
+        "domain": "architecture / epistemic-governance",
+        "size": 2,
+        "cohesion": 0.1,
+        "hub": "data-topology-mapper",
+        "emergent_caps": 1
+      },
+      {
+        "name": "Codebase Design & Domain Peers",
+        "domain": "general",
+        "size": 2,
+        "cohesion": 0.5,
+        "hub": "codebase-design",
+        "emergent_caps": 1
+      },
+      {
+        "name": "Deepselect Topk Optimizer & Domain Peers",
+        "domain": "data_engineering / deep_learning",
+        "size": 2,
+        "cohesion": 0.5,
+        "hub": "deepselect-topk-optimizer",
+        "emergent_caps": 1
+      },
+      {
+        "name": "Ethical Hacker Networking & Domain Peers",
+        "domain": "general",
+        "size": 2,
+        "cohesion": 0.5,
+        "hub": "ethical-hacker-networking",
+        "emergent_caps": 1
+      }
+    ],
+    "capabilities_count": 18,
+    "sample_capabilities": [
+      {
+        "id": "cap_synth_cluster_01_ask_matt",
+        "title": "Composite Ask Matt & Domain Synthesis",
+        "skills": [
+          "ask-matt",
+          "code-review",
+          "diagnosing-bugs",
+          "domain-modeling",
+          "grill-me"
+        ],
+        "pipeline": [
+          "ask-matt",
+          "code-review",
+          "diagnosing-bugs",
+          "domain-modeling",
+          "grill-me"
+        ]
+      },
+      {
+        "id": "cap_foreign_repo_ingestion_deepening",
+        "title": "Zero-Shot Foreign Repository Ingestion, IoC Packaging & Architecture Deepening",
+        "skills": [
+          "repo-to-plugin-forge",
+          "deepen-architecture"
+        ],
+        "pipeline": [
+          "repo-reader",
+          "repo-to-plugin-forge",
+          "deepen-architecture",
+          "adversarial-agent-verifier"
+        ]
+      },
+      {
+        "id": "cap_synth_cluster_03_gemini_vercel_streaming_chatbot",
+        "title": "Composite Gemini Vercel Streaming Chatbot & Domain Synthesis",
+        "skills": [
+          "adversarial-agent-verifier",
+          "agent-instruction-architect",
+          "deterministic-validation-loop",
+          "gemini-vercel-streaming-chatbot",
+          "gradio-app-architect"
+        ],
+        "pipeline": [
+          "adversarial-agent-verifier",
+          "agent-instruction-architect",
+          "deterministic-validation-loop",
+          "gemini-vercel-streaming-chatbot",
+          "gradio-app-architect"
+        ]
+      },
+      {
+        "id": "cap_harness_calibration_evolution",
+        "title": "Self-Calibrating Multi-Tier Autonomous Agent Harness Architecture",
+        "skills": [
+          "agent-harness-architect",
+          "ai-native-harness-engineer",
+          "coding-harness-calibrator",
+          "harness-compass"
+        ],
+        "pipeline": [
+          "agent-harness-architect",
+          "coding-harness-calibrator",
+          "ai-native-harness-engineer",
+          "harness-compass"
+        ]
+      },
+      {
+        "id": "cap_docs_as_code_ast_pipeline",
+        "title": "Automated AST Docs-as-Code Auditing & Multi-Package Documentation Suites",
+        "skills": [
+          "developer-docs-architect",
+          "hf-doc-builder-architect"
+        ],
+        "pipeline": [
+          "repo-doc-synchronizer",
+          "developer-docs-architect",
+          "hf-doc-builder-architect"
+        ]
+      }
+    ]
+  }
+}
