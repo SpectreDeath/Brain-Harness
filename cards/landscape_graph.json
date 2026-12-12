@@ -3,6 +3,9 @@
   "subject": "spawned-harnesses:landscape",
   "harness_count": 26,
   "capability_count": 186,
+  "declared_capability_count": 151,
+  "unique_declared_capability_count": 150,
+  "ontology_capability_count": 186,
   "snap_edge_count": 57,
   "delegation_count": 53,
   "triple_count": 704,
@@ -627,6 +630,7 @@
         "ast-sync",
         "lint-diataxis",
         "validate-diagram",
+        "link-refs",
         "inspect-bundle",
         "kg-export",
         "run-pipeline"
@@ -12631,5 +12635,5 @@
       }
     }
   ],
-  "landscape_sha256": "423dd47e6d7bfe8e2c528f40bb4afb0d046ca7a3d41aaceafcdc48645e539698"
+  "landscape_sha256": "cd71d20be95e001268851f746b9e4216d555a77f2238560f2402ff6a49ccf5bf"
 }

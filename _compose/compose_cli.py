@@ -26,6 +26,7 @@ from _compose.catalog import build_catalog, route_task
 from _compose.dag_runner import inspect_receipt, run_recipe, validate_recipe
 from _compose.dashboard import create_dashboard_server
 from _compose.decision_engine import DecisionConfig, compare_strategies_on_query, decide_landscape
+from _compose.fts_catalog import build_fts_catalog, get_fts_meta, query_fts_catalog, verify_fts_catalog_parity
 from _compose.io_guard import Budgets, ComposeFailure, bounded_read_json, configure_utf8_streams, emit_json, guarded
 from _compose.landscape_kg import write_landscape_artifacts
 from _compose.microkernel import load_all_microkernels, load_microkernel
@@ -367,6 +368,52 @@ def cmd_refresh_recipes(recipe_ids: tuple[str, ...], dry_run: bool, record_memor
 def cmd_promote_episode(episode_id: str, recipe_id: str | None, tier: str, force: bool) -> None:
     """Promote a verified cards/snap_memory.json episode into a deduplicated recipe JSON."""
     emit_json(promote_episode(_REPO_ROOT, episode_id, recipe_id=recipe_id, tier=tier, force=force))
+
+
+@cli.command("build-fts-index")
+@click.option("--db", "db_path", type=click.Path(dir_okay=False, path_type=Path), default=None, help="Output SQLite path (defaults to .compose_state/catalog.sqlite).")
+@guarded
+def cmd_build_fts_index(db_path: Path | None) -> None:
+    """Compile canonical cards/*.md and microkernels into a SQLite FTS5 catalog."""
+    emit_json(build_fts_catalog(_REPO_ROOT, db_path=db_path))
+
+
+@cli.command("verify-fts-parity")
+@click.option("--db", "db_path", type=click.Path(dir_okay=False, path_type=Path), default=None, help="SQLite catalog path (defaults to .compose_state/catalog.sqlite).")
+@guarded
+def cmd_verify_fts_parity(db_path: Path | None) -> None:
+    """Verify the compiled SQLite FTS5 catalog exactly matches live cards/*.md and microkernels."""
+    emit_json(verify_fts_catalog_parity(_REPO_ROOT, db_path=db_path))
+
+
+@cli.command("search-fts")
+@click.argument("query", required=False, default="")
+@click.option("--db", "db_path", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@click.option("--domain", default=None)
+@click.option("--port", default=None)
+@click.option("--capability", default=None)
+@click.option("--match", "match_mode", type=click.Choice(["auto", "all", "any", "literal"]), default="auto", show_default=True)
+@click.option("--limit", type=int, default=10, show_default=True)
+@click.option("--meta-only", is_flag=True, default=False, help="Return context-lean facet metadata without full cards.")
+@guarded
+def cmd_search_fts(
+    query: str,
+    db_path: Path | None,
+    domain: str | None,
+    port: str | None,
+    capability: str | None,
+    match_mode: str,
+    limit: int,
+    meta_only: bool,
+) -> None:
+    """Search the SQLite FTS5 catalog or return context-lean facet metadata."""
+    target = db_path or (_REPO_ROOT / ".compose_state" / "catalog.sqlite")
+    if not target.is_file():
+        build_fts_catalog(_REPO_ROOT, db_path=target)
+    if meta_only:
+        emit_json(get_fts_meta(target, include_cards=False))
+    else:
+        emit_json(query_fts_catalog(target, query, domain=domain, port=port, capability=capability, match=match_mode, limit=limit))
 
 
 @cli.command("dashboard")

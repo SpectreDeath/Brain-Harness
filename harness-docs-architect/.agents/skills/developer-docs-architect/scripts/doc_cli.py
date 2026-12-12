@@ -27,6 +27,7 @@ from doc_core import (
     export_knowledge_graph_triples,
     guarded,
     inspect_doc_bundle,
+    link_markdown_references,
     lint_diataxis_docs,
     run_doc_pipeline,
     validate_architecture_diagram,
@@ -64,6 +65,28 @@ def cmd_validate_diagram(diagram_spec: Path) -> None:
     """Validate declarative diagram clusters, edges, acyclicity, and Mermaid output."""
     spec = bounded_read_json(diagram_spec, Budgets().max_bytes, operation="validate_diagram")
     emit_json(validate_architecture_diagram(spec, budgets=Budgets(), source_label=str(diagram_spec)))
+
+
+@cli.command("link-refs")
+@click.argument("markdown_file", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--refs", "refs_json", type=click.Path(exists=True, dir_okay=False, path_type=Path), required=True)
+@click.option("--write", is_flag=True, default=False, help="Write linked Markdown back in place.")
+@guarded
+def cmd_link_refs(markdown_file: Path, refs_json: Path, write: bool) -> None:
+    """Link unambiguous references in Markdown while skipping code blocks, existing links, and ambiguous IDs."""
+    b = Budgets()
+    raw_md = markdown_file.read_text(encoding="utf-8")
+    refs = bounded_read_json(refs_json, b.max_bytes, operation="link_refs")
+    env = link_markdown_references(
+        raw_md,
+        targets=refs.get("targets"),
+        related_ids=refs.get("related_ids"),
+        source_urls=refs.get("source_urls") or (),
+        source_label=str(markdown_file),
+    )
+    if write and env["facets"]["cross_link_audit"]["data"]["changed"]:
+        markdown_file.write_text(env["facets"]["cross_link_audit"]["data"]["linked_markdown"], encoding="utf-8")
+    emit_json(env)
 
 
 @cli.command("inspect-bundle")
