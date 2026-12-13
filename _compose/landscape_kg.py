@@ -349,11 +349,17 @@ def compile_landscape_graph(workspace_root: str | Path) -> dict[str, Any]:
                 "harnesses": [s["harness"] for s in (rdata.get("steps") or []) if isinstance(s, dict) and s.get("harness")],
             })
 
+    declared_caps_total = sum(len(h["capabilities"]) for h in harness_nodes.values())
+    declared_caps_unique = len({c for h in harness_nodes.values() for c in h["capabilities"]})
+
     body = {
         "schema": LANDSCAPE_GRAPH_SCHEMA,
         "subject": "spawned-harnesses:landscape",
         "harness_count": len(harness_nodes),
         "capability_count": len(cap_nodes),
+        "declared_capability_count": declared_caps_total,
+        "unique_declared_capability_count": declared_caps_unique,
+        "ontology_capability_count": len(cap_nodes),
         "snap_edge_count": len(snap_edges),
         "delegation_count": len(delegations),
         "triple_count": len(triples),

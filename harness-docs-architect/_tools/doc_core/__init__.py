@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from .ast_doc_sync import check_ast_doc_sync, extract_documented_symbols, extract_public_symbols
+from .cross_linker import link_markdown_references
 from .diagram_topo import validate_architecture_diagram
 from .diataxis_lint import classify_diataxis_quadrant, lint_diataxis_docs
 from .doc_bundle import (
@@ -40,6 +41,7 @@ __all__ = [
     "extract_public_symbols",
     "guarded",
     "inspect_doc_bundle",
+    "link_markdown_references",
     "lint_diataxis_docs",
     "make_envelope",
     "make_facet",

@@ -58,6 +58,7 @@ Entrypoint: `python .agents/skills/developer-docs-architect/scripts/doc_cli.py`
 | `ast-sync` | `python .agents/skills/developer-docs-architect/scripts/doc_cli.py ast-sync` | Compare public AST symbols against Markdown reference docs. |
 | `lint-diataxis` | `python .agents/skills/developer-docs-architect/scripts/doc_cli.py lint-diataxis` | Lint Markdown docs for Diataxis balance, heading hierarchy, links, and OpenAPI routes. |
 | `validate-diagram` | `python .agents/skills/developer-docs-architect/scripts/doc_cli.py validate-diagram` | Validate declarative diagram clusters, edges, acyclicity, and Mermaid output. |
+| `link-refs` | `python .agents/skills/developer-docs-architect/scripts/doc_cli.py link-refs` | Link unambiguous references in Markdown while skipping code blocks, existing links, and ambiguous IDs. |
 | `inspect-bundle` | `python .agents/skills/developer-docs-architect/scripts/doc_cli.py inspect-bundle` | Execute CLI step. |
 | `kg-export` | `python .agents/skills/developer-docs-architect/scripts/doc_cli.py kg-export` | Execute CLI step. |
 | `run-pipeline` | `python .agents/skills/developer-docs-architect/scripts/doc_cli.py run-pipeline` | Run the end-to-end documentation architecture pipeline. |

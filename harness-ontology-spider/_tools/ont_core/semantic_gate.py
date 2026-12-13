@@ -29,6 +29,182 @@ def _norm(text: str) -> str:
     return "_".join(text.strip().lower().replace("-", " ").replace("_", " ").split())
 
 
+_EVIDENCE_STATES = frozenset({"observed", "computed", "modeled", "predicted", "recommended", "committed"})
+_NUM_LIT_RX = re.compile(r"(?<![A-Za-z0-9_.])([+-]?\d+(?:,\d{3})*(?:\.\d+)?)(?![A-Za-z0-9_.])")
+_JOIN_AGG_RX = re.compile(r"\b(?:SUM|COUNT|AVG)\s*\(", re.IGNORECASE)
+_JOIN_KW_RX = re.compile(r"\bJOIN\b", re.IGNORECASE)
+_TRUNC_CLAIM_RX = re.compile(r"\b(?:all|complete list|every|total across all|entire population|full ranking|top \d+)\b", re.IGNORECASE)
+_COMMIT_CLAIM_RX = re.compile(r"\b(?:already executed|executed in production|committed|already approved|applied to production|completed mutation)\b", re.IGNORECASE)
+
+
+def _extract_numeric_literals(text: str) -> list[float]:
+    vals: list[float] = []
+    for raw in _NUM_LIT_RX.findall(text or ""):
+        try:
+            vals.append(float(raw.replace(",", "")))
+        except ValueError:
+            continue
+    return vals
+
+
+def _to_float(val: Any) -> float | None:
+    if isinstance(val, bool) or val is None:
+        return None
+    if isinstance(val, (int, float)):
+        return float(val)
+    if isinstance(val, str):
+        s = val.strip().replace(",", "")
+        try:
+            return float(s)
+        except ValueError:
+            return None
+    return None
+
+
+def _is_close(a: float, b: float) -> bool:
+    return abs(a - b) <= max(0.05, 0.015 * abs(b))
+
+
+def verify_grounded_answer(
+    answer_text: str,
+    rows: list[dict[str, Any]],
+    *,
+    sql: str | None = None,
+    truncated: bool = False,
+    join_key_stats: list[dict[str, Any]] | None = None,
+    evidence_state: str = "observed",
+    question: str = "",
+    source_label: str = "<verify_answer>",
+) -> dict[str, Any]:
+    """Post-execution grounding, join-fanout, truncation & epistemic-state verifier."""
+    if not isinstance(rows, list) or not all(isinstance(r, dict) for r in rows):
+        raise TargetFailure("malformed", "'rows' must be a list of JSON objects", operation="verify_grounded_answer")
+    state_norm = evidence_state.strip().lower()
+    if state_norm not in _EVIDENCE_STATES:
+        raise TargetFailure(
+            "malformed",
+            f"evidence_state must be one of {sorted(_EVIDENCE_STATES)}, got {evidence_state!r}",
+            operation="verify_grounded_answer",
+        )
+
+    # Build numeric values pool directly present in rows + deterministic aggregates/ratios
+    col_nums: dict[str, list[float]] = {}
+    row_nums: list[float] = []
+    for r in rows:
+        for k, v in r.items():
+            fv = _to_float(v)
+            if fv is not None:
+                col_nums.setdefault(str(k), []).append(fv)
+                row_nums.append(fv)
+
+    supported_pool: list[float] = [float(len(rows)), *row_nums]
+    for vals in col_nums.values():
+        s = sum(vals)
+        supported_pool.extend([s, s / len(vals), min(vals), max(vals)])
+        if len(vals) >= 2:
+            for i in range(len(vals)):
+                for j in range(i + 1, len(vals)):
+                    a, b = vals[i], vals[j]
+                    supported_pool.append(abs(a - b))
+                    if abs(b) > 1e-9:
+                        supported_pool.extend([a / b, (a / b) * 100.0])
+                    if abs(a) > 1e-9:
+                        supported_pool.extend([b / a, (b / a) * 100.0])
+        if abs(s) > 1e-9:
+            for a in vals:
+                supported_pool.extend([a / s, (a / s) * 100.0])
+
+    context_nums = _extract_numeric_literals(question) + _extract_numeric_literals(sql or "")
+    cited_nums = _extract_numeric_literals(answer_text)
+    ungrounded_numbers: list[float] = []
+    grounded_numbers: list[float] = []
+
+    if row_nums and cited_nums:
+        for cval in cited_nums:
+            is_small_int = abs(cval - round(cval)) < 1e-9 and 0 <= abs(cval) <= 10
+            is_year = abs(cval - round(cval)) < 1e-9 and 1900 <= cval <= 2100
+            in_context = any(_is_close(cval, ctx) for ctx in context_nums)
+            in_rows_or_deriv = any(_is_close(cval, sup) for sup in supported_pool)
+            if in_rows_or_deriv:
+                grounded_numbers.append(cval)
+            elif not (is_small_int or is_year or in_context):
+                ungrounded_numbers.append(cval)
+
+    fanout_risks: list[str] = []
+    if sql and _JOIN_KW_RX.search(sql) and _JOIN_AGG_RX.search(sql):
+        for stat in join_key_stats or []:
+            if not isinstance(stat, dict):
+                continue
+            ratio = _to_float(stat.get("distinct_ratio"))
+            if ratio is not None and ratio < 0.95:
+                tbl = str(stat.get("table") or "table")
+                col = str(stat.get("column") or "key")
+                fanout_risks.append(f"{tbl}.{col} (distinct_ratio={ratio:.4f} < 0.95 under aggregate join)")
+
+    truncation_overclaim = bool(truncated and _TRUNC_CLAIM_RX.search(answer_text or ""))
+    constant_fallback = bool(not rows and sql and re.search(r"\bSELECT\b", sql, re.IGNORECASE) and not re.search(r"\bFROM\b", sql, re.IGNORECASE))
+    epistemic_violation = bool(state_norm == "recommended" and _COMMIT_CLAIM_RX.search(answer_text or ""))
+
+    violations: list[str] = []
+    if ungrounded_numbers:
+        violations.append(f"Answer cites figures unsupported by returned rows or derivations: {ungrounded_numbers}")
+    if truncation_overclaim:
+        violations.append("Answer asserts full population/ranking despite truncated=True")
+    if constant_fallback:
+        violations.append("Empty result paired with constant-only SELECT projection lacking a FROM table")
+    if epistemic_violation:
+        violations.append("Answer frames a 'recommended' finding as already executed/committed")
+
+    if violations:
+        verdict = "NEEDS_REVISION"
+    elif fanout_risks:
+        verdict = "FANOUT_RISK"
+    else:
+        verdict = "GROUNDED"
+
+    det_summary: list[str] = []
+    if verdict != "GROUNDED" and rows:
+        for row in rows[:10]:
+            det_summary.append(", ".join(f"{k} = {v}" for k, v in row.items()))
+
+    data = {
+        "verdict": verdict,
+        "grounded": verdict == "GROUNDED",
+        "evidence_state": state_norm,
+        "row_count": len(rows),
+        "truncated": bool(truncated),
+        "grounded_numbers": grounded_numbers,
+        "ungrounded_numbers": ungrounded_numbers,
+        "fanout_risks": fanout_risks,
+        "truncation_overclaim": truncation_overclaim,
+        "constant_fallback_without_table": constant_fallback,
+        "epistemic_state_violation": epistemic_violation,
+        "violations": violations,
+        "deterministic_row_summary": det_summary,
+    }
+    facets = {
+        "answer_grounding": make_facet(
+            "answer_grounding",
+            data,
+            coverage=CoverageDeclaration.partial(scope="facts", truncated=True) if truncated else CoverageDeclaration.complete("facts"),
+            item_count=len(rows),
+        )
+    }
+    return make_envelope(
+        target_path=source_label,
+        detected_kind="answer_grounding_gate",
+        facets=facets,
+        signatures=[
+            make_signature(
+                "verify_answer",
+                verdict,
+                {"rows": len(rows), "ungrounded": len(ungrounded_numbers), "fanout": len(fanout_risks)},
+            )
+        ],
+        source_mode="formal_reasoning",
+    )
+
+
 def _split_field_ref(ref: str) -> tuple[str | None, str]:
     cleaned = ref.strip()
     if "." in cleaned:

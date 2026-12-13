@@ -376,3 +376,40 @@ def test_live_http_mcp_and_acp_transports(tmp_path: Path) -> None:
     )["facets"]["kinetic_action"]["data"]
     assert unans["decision"] == "DENY"
     assert "UNANSWERABLE_REFUSE" in unans["reasons"][0]
+
+
+def test_curated_semantic_mcp_surface_audit() -> None:
+    from portal_core import audit_mcp_server
+
+    curated_spec = {
+        "name": "semantic-ontology-mcp",
+        "transport": "stdio",
+        "semantic_layer_mode": True,
+        "tools": [
+            "check_readiness",
+            "search_terms",
+            "get_term",
+            "get_term_columns",
+            "get_term_sql_attributes",
+            "describe_table",
+            "check_answerable",
+        ],
+    }
+    good = audit_mcp_server(curated_spec)["facets"]["mcp_audit"]["data"]
+    assert good["valid"] is True
+    assert good["curation_score"] == 1.0
+    assert good["has_readiness_tool"] is True
+    assert good["curation_warnings"] == []
+
+    bloated_spec = {
+        "name": "raw-openapi-mirror",
+        "transport": "stdio",
+        "semantic_layer_mode": True,
+        "tools": [f"get_api_route_{i}_" for i in range(18)] + ["information_schema_query", "admin_sso_config"],
+    }
+    bad = audit_mcp_server(bloated_spec)["facets"]["mcp_audit"]["data"]
+    assert bad["valid"] is False
+    assert bad["curation_score"] < 0.5
+    assert bad["has_readiness_tool"] is False
+    assert len(bad["raw_openapi_names"]) == 18
+    assert sorted(bad["bypass_tools"]) == ["admin_sso_config", "information_schema_query"]

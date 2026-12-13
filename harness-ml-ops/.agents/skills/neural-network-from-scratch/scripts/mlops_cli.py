@@ -21,6 +21,7 @@ if str(_TOOLS_DIR) not in sys.path:
 
 from mlops_core.dataset_compute import assess_compute_budget, plan_dataset_splits  # noqa: E402
 from mlops_core.deepselect import assess_deepselect_topk  # noqa: E402
+from mlops_core.inference_serving import assess_kv_pool_and_moe_offload, evaluate_speculative_governor  # noqa: E402
 from mlops_core.io_guard import TargetFailure, bounded_read_json  # noqa: E402
 from mlops_core.neural_calc import evaluate_mlp_backprop  # noqa: E402
 from mlops_core.pipeline import export_kg_triples, run_pipeline, verify_bundle  # noqa: E402
@@ -88,6 +89,20 @@ def cmd_plan_dataset(spec: str) -> None:
 def cmd_assess_compute(spec: str) -> None:
     """Estimate weights, KV cache, and optimizer VRAM footprint and route thinking tier."""
     _guarded_run(lambda p: assess_compute_budget(bounded_read_json(p), target_path=p), spec)
+
+
+@cli.command("spec-governor")
+@click.argument("spec")
+def cmd_spec_governor(spec: str) -> None:
+    """Evaluate adaptive speculative decoding cost/acceptance governor and optimal verify length."""
+    _guarded_run(lambda p: evaluate_speculative_governor(bounded_read_json(p), target_path=p), spec)
+
+
+@cli.command("kv-offload")
+@click.argument("spec")
+def cmd_kv_offload(spec: str) -> None:
+    """Size worst-case per-rank pinned host KV pools and check MoE expert-union offload breakevens."""
+    _guarded_run(lambda p: assess_kv_pool_and_moe_offload(bounded_read_json(p), target_path=p), spec)
 
 
 @cli.command("inspect-bundle")

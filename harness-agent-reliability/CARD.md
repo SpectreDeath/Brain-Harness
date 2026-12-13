@@ -58,6 +58,8 @@ Entrypoint: `python .agents/skills/agentic-reliability-harness/scripts/rel_cli.p
 | `calibrate` | `python .agents/skills/agentic-reliability-harness/scripts/rel_cli.py calibrate` | Compute ECE, Brier decomposition & selectivity curve from probabilities and labels. |
 | `audit-uncertainty` | `python .agents/skills/agentic-reliability-harness/scripts/rel_cli.py audit-uncertainty` | Run 3-layer logit/semantic/hedge uncertainty interception. |
 | `paired-ttest` | `python .agents/skills/agentic-reliability-harness/scripts/rel_cli.py paired-ttest` | Run paired t-test regression gating between baseline and candidate golden scores. |
+| `aa-keep-gate` | `python .agents/skills/agentic-reliability-harness/scripts/rel_cli.py aa-keep-gate` | Gate candidate promotion using an A/A-calibrated noise floor, unanimity, and fresh confirmation. |
+| `audit-independence` | `python .agents/skills/agentic-reliability-harness/scripts/rel_cli.py audit-independence` | Audit verifier independence classes, provider correlation, artifact digests & result confirmation status. |
 | `inspect-bundle` | `python .agents/skills/agentic-reliability-harness/scripts/rel_cli.py inspect-bundle` | Execute CLI step. |
 | `kg-export` | `python .agents/skills/agentic-reliability-harness/scripts/rel_cli.py kg-export` | Execute CLI step. |
 | `run-pipeline` | `python .agents/skills/agentic-reliability-harness/scripts/rel_cli.py run-pipeline` | Run the end-to-end reliability, calibration & uncertainty pipeline. |

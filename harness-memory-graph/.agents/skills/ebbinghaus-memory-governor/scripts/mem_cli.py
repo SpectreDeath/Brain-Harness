@@ -21,6 +21,7 @@ import click
 from mem_core import (
     Budgets,
     configure_utf8_streams,
+    curate_dead_end_traps,
     deduplicate_entities_minhash,
     deliver_budgeted_result,
     emit_json,
@@ -69,6 +70,19 @@ def cmd_rank_okf(corpus_json: Path, query: str) -> None:
     data = bounded_read_json(corpus_json, Budgets().max_bytes, operation="rank_okf")
     docs = data["documents"] if isinstance(data, dict) else data
     emit_json(rank_okf_bm25(docs, query=query, source_label=str(corpus_json)))
+
+
+@cli.command("curate-traps")
+@click.argument("traps_json", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--max-entries", type=int, default=30, show_default=True)
+@guarded
+def cmd_curate_traps(traps_json: Path, max_entries: int) -> None:
+    """Consolidate killed levers into a capped mechanism-level dead-end traps ledger."""
+    data = bounded_read_json(traps_json, Budgets().max_bytes, operation="curate_traps")
+    existing = data.get("existing_traps") or () if isinstance(data, dict) else ()
+    outcomes = data.get("new_outcomes") or () if isinstance(data, dict) else data
+    cap = int(data.get("max_entries", max_entries)) if isinstance(data, dict) else max_entries
+    emit_json(curate_dead_end_traps(existing, outcomes, max_entries=cap, source_label=str(traps_json)))
 
 
 @cli.command("inspect-bundle")

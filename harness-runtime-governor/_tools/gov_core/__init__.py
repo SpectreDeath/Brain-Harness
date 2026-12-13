@@ -3,6 +3,7 @@
 from .antagonistic_review import CONTEXT_LAYERS_6, REVIEW_STAGES_5, evaluate_elephant_goldfish_review
 from .envelope import ENVELOPE_SCHEMA, CoverageDeclaration, FacetAvailability, canonical_json, evidence_id, make_envelope, make_facet, sha256_hex
 from .gov_bundle import GOV_BUNDLE_SCHEMA, deliver_budgeted_result, export_knowledge_graph_triples, inspect_gov_bundle, pack_gov_bundle, verify_envelope_integrity
+from .governance_separation import HUMAN_ONLY_PERMISSIONS, evaluate_separation_of_duties
 from .io_guard import Budgets, TargetFailure, configure_utf8_streams, emit_json, guarded, sanitize_path
 from .loop_guard import evaluate_loop_and_network_guards
 from .permission_sandbox import SKILL_PRECEDENCE, TIER_RANK, evaluate_4tier_permissions, resolve_4layer_skill_precedence
@@ -16,6 +17,7 @@ __all__ = [
     "ENVELOPE_SCHEMA",
     "FacetAvailability",
     "GOV_BUNDLE_SCHEMA",
+    "HUMAN_ONLY_PERMISSIONS",
     "REVIEW_STAGES_5",
     "SKILL_PRECEDENCE",
     "TIER_RANK",
@@ -29,6 +31,7 @@ __all__ = [
     "evaluate_4tier_permissions",
     "evaluate_elephant_goldfish_review",
     "evaluate_loop_and_network_guards",
+    "evaluate_separation_of_duties",
     "evidence_id",
     "export_knowledge_graph_triples",
     "guarded",

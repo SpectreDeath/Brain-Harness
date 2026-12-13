@@ -27,6 +27,7 @@ from gov_core import (
     evaluate_4tier_permissions,
     evaluate_elephant_goldfish_review,
     evaluate_loop_and_network_guards,
+    evaluate_separation_of_duties,
     export_knowledge_graph_triples,
     guarded,
     inspect_gov_bundle,
@@ -106,6 +107,23 @@ def cmd_guard_loop(
 def cmd_inspect_bundle(bundle_file: Path) -> None:
     bundle = bounded_read_json(bundle_file, Budgets().max_bytes, operation="inspect_bundle")
     emit_json(inspect_gov_bundle(bundle, verify=True))
+
+
+@cli.command("audit-separation")
+@click.argument("spec_json", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@guarded
+def cmd_audit_separation(spec_json: Path) -> None:
+    """Audit three-party consequential authorization, objection conflict-of-interest/dissent, and append-only logs."""
+    spec = bounded_read_json(spec_json, Budgets().max_bytes, operation="audit_separation")
+    env = evaluate_separation_of_duties(
+        spec.get("action_spec") or spec,
+        objections=spec.get("objections") or (),
+        append_only_diff=spec.get("append_only_diff") or (),
+        participants=spec.get("participants"),
+        authority_grants=spec.get("authority_grants") or (),
+        source_label=str(spec_json),
+    )
+    emit_json(env)
 
 
 @cli.command("kg-export")

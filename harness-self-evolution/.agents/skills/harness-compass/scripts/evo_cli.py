@@ -20,6 +20,7 @@ import click
 
 from evo_core import (
     Budgets,
+    check_dead_end_traps_gate,
     configure_utf8_streams,
     deliver_budgeted_result,
     diagnose_harness_directory,
@@ -30,6 +31,7 @@ from evo_core import (
     guarded,
     index_candidate_filesystem,
     inspect_evo_bundle,
+    plan_fork_round_and_diversity,
     reflect_file,
     repair_corrupted_toolcall_json,
     run_evo_pipeline,
@@ -135,6 +137,38 @@ def cmd_repair_toolcall(payload_file: Path) -> None:
 def cmd_index_history(archive_dir: Path, max_files: int) -> None:
     """Index candidate harness code, scores, and execution trace clues on disk."""
     emit_json(index_candidate_filesystem(archive_dir, max_files=max_files, budgets=Budgets()))
+
+
+@cli.command("fork-round")
+@click.argument("round_json", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@guarded
+def cmd_fork_round(round_json: Path) -> None:
+    """Plan a Fork-and-Flush diversity round from lane scores, misses, and dead-end traps."""
+    spec = bounded_read_json(round_json, Budgets().max_bytes, operation="fork_round")
+    env = plan_fork_round_and_diversity(
+        spec["lanes"],
+        traps=spec.get("traps") or (),
+        miss_escalation_steps=spec.get("miss_escalation_steps") or (2, 4, 6),
+        explore_ratio=float(spec.get("explore_ratio", 0.2)),
+        max_traps_carried=int(spec.get("max_traps_carried", 30)),
+        source_label=str(round_json),
+    )
+    emit_json(env)
+
+
+@cli.command("check-traps")
+@click.argument("gate_json", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@guarded
+def cmd_check_traps(gate_json: Path) -> None:
+    """Block retries of killed mechanisms unless why reason_died no longer holds is named."""
+    spec = bounded_read_json(gate_json, Budgets().max_bytes, operation="check_traps")
+    env = check_dead_end_traps_gate(
+        spec["candidate"],
+        spec.get("traps") or (),
+        max_traps=int(spec.get("max_traps", 30)),
+        source_label=str(gate_json),
+    )
+    emit_json(env)
 
 
 if __name__ == "__main__":

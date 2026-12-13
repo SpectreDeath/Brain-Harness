@@ -74,6 +74,9 @@ def _build_overview_payload(workspace_root: Path) -> dict[str, Any]:
         "harness_count": catalog["harness_count"],
         "connection_count": catalog["connection_count"],
         "capability_count": graph["capability_count"],
+        "declared_capability_count": graph["declared_capability_count"],
+        "unique_declared_capability_count": graph["unique_declared_capability_count"],
+        "ontology_capability_count": graph["ontology_capability_count"],
         "snap_edge_count": graph["snap_edge_count"],
         "triple_count": graph["triple_count"],
         "card_parity_count": parity["verified_count"],
@@ -747,7 +750,7 @@ async function loadOverview() {
   $('#top-pills').innerHTML = `
     <span class="pill">Harnesses: <strong>${OVERVIEW.harness_count}</strong></span>
     <span class="pill">Card Parity: <strong>${OVERVIEW.card_parity_count}/${OVERVIEW.harness_count}</strong></span>
-    <span class="pill">Capabilities: <strong>${OVERVIEW.capability_count}</strong></span>
+    <span class="pill">Capabilities: <strong>${OVERVIEW.declared_capability_count}</strong> declared (${OVERVIEW.ontology_capability_count} ontology)</span>
     <span class="pill">Snap Edges: <strong>${OVERVIEW.snap_edge_count}</strong></span>
     <span class="pill">KG Triples: <strong>${OVERVIEW.triple_count}</strong></span>
     <span class="pill">Episodes: <strong>${OVERVIEW.episode_count}</strong></span>`;

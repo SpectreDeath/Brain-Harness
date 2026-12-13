@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 from typing import Any
 
-from .io_guard import canonical_json, sha256_hex, utc_now_iso
+from .io_guard import ComposeFailure, canonical_json, sha256_hex, utc_now_iso
 
 APPROVAL_STORE_SCHEMA = "compose_core.approval_store/1"
 
@@ -88,14 +88,42 @@ class ApprovalStore:
         return entry
 
     def record_decision(self, call: dict[str, Any], decision_payload: dict[str, Any]) -> dict[str, Any]:
-        """Record an operator decision (ALLOW_APPROVED / DENY), resolve matching pending entries, and save."""
+        """Record an operator decision (ALLOW_APPROVED / DENY) with anti-self-approval, optional 3-party separation, and dissent retention."""
         fp = _call_fingerprint(call)
+        caller = str(call.get("caller") or "agent").strip()
+        reviewer = str(decision_payload.get("reviewer") or "operator").strip()
+        approved = bool(decision_payload.get("approved", False))
+        if approved and reviewer.lower() == caller.lower():
+            raise ComposeFailure(
+                "access",
+                f"Conflict of interest: caller {caller!r} cannot self-approve kinetic action",
+                operation="approval_store_record_decision",
+            )
+
+        risk_reviewer = str(decision_payload.get("risk_reviewer") or "").strip()
+        risk_rec = str(decision_payload.get("risk_recommendation") or "").strip().lower()
+        require_indep = bool(decision_payload.get("require_independent_review", False))
+        if require_indep and not risk_reviewer:
+            raise ComposeFailure("access", "Independent risk_reviewer is required when require_independent_review=True", operation="approval_store_record_decision")
+        if risk_reviewer:
+            if risk_reviewer.lower() in (caller.lower(), reviewer.lower()):
+                raise ComposeFailure(
+                    "access",
+                    f"Risk reviewer {risk_reviewer!r} must be distinct from caller {caller!r} and reviewer {reviewer!r}",
+                    operation="approval_store_record_decision",
+                )
+            if approved and risk_rec == "do-not-proceed":
+                raise ComposeFailure("access", "Cannot approve action when independent risk review recommends 'do-not-proceed'", operation="approval_store_record_decision")
+
         rec = {
             "fingerprint": fp,
             "action_id": str(call.get("action_id") or ""),
-            "caller": str(call.get("caller") or "agent"),
-            "approved": bool(decision_payload.get("approved", False)),
-            "reviewer": str(decision_payload.get("reviewer") or "operator"),
+            "caller": caller,
+            "approved": approved,
+            "reviewer": reviewer,
+            "risk_reviewer": risk_reviewer or None,
+            "risk_recommendation": risk_rec or None,
+            "dissent": str(decision_payload.get("dissent") or "").strip() or None,
             "decision": str(decision_payload.get("decision") or "DENY"),
             "action_audit_id": str(decision_payload.get("action_audit_id") or ""),
             "evidence_id": decision_payload.get("evidence_id"),

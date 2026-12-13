@@ -21,6 +21,7 @@ from doc_core import (  # noqa: E402
     check_ast_doc_sync,
     export_knowledge_graph_triples,
     inspect_doc_bundle,
+    link_markdown_references,
     lint_diataxis_docs,
     run_doc_pipeline,
     validate_architecture_diagram,
@@ -77,3 +78,43 @@ def test_doc_cli_roundtrip(tmp_path: Path) -> None:
     kg_res = runner.invoke(doc_cli.cli, ["kg-export", str(bundle_file)])
     assert kg_res.exit_code == 0, kg_res.output
     assert json.loads(kg_res.output)["triple_count"] == 3
+
+
+def test_unambiguous_markdown_cross_linker_and_cli(tmp_path: Path) -> None:
+    md = (
+        "See PR #42 and paper 2610.07447 and `aa-calibrated-keep-rule`.\n"
+        "Ambiguous #99 should stay plain.\n"
+        "Already linked [#42](https://github.com/org/repo/pull/42) stays untouched.\n"
+        "```python\n"
+        "# #42 and 2610.07447 inside code fence must stay untouched\n"
+        "```\n"
+    )
+    env = link_markdown_references(
+        md,
+        related_ids={"aa-calibrated-keep-rule": "./aa-calibrated-keep-rule.md"},
+        source_urls=[
+            "https://github.com/org/repo/pull/42",
+            "https://arxiv.org/abs/2610.07447",
+            "https://github.com/org/repo-a/pull/99",
+            "https://github.com/org/repo-b/issues/99",
+        ],
+    )
+    cdata = env["facets"]["cross_link_audit"]["data"]
+    assert cdata["changed"] is True
+    assert cdata["edit_count"] == 3
+    assert "#99" in cdata["ambiguous_skipped"]
+    linked = cdata["linked_markdown"]
+    assert "[#42](https://github.com/org/repo/pull/42)" in linked
+    assert "[2610.07447](https://arxiv.org/abs/2610.07447)" in linked
+    assert "[aa-calibrated-keep-rule](./aa-calibrated-keep-rule.md)" in linked
+    assert "Ambiguous #99 should stay plain." in linked
+    assert "# #42 and 2610.07447 inside code fence must stay untouched" in linked
+
+    md_file = tmp_path / "note.md"
+    md_file.write_text("Check #42.\n", encoding="utf-8")
+    refs_file = tmp_path / "refs.json"
+    refs_file.write_text(json.dumps({"source_urls": ["https://github.com/org/repo/pull/42"]}), encoding="utf-8")
+    runner = CliRunner()
+    res = runner.invoke(doc_cli.cli, ["link-refs", str(md_file), "--refs", str(refs_file)])
+    assert res.exit_code == 0, res.output
+    assert json.loads(res.output)["facets"]["cross_link_audit"]["data"]["edit_count"] == 1

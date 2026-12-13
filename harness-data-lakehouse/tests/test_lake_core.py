@@ -25,6 +25,9 @@ from lake_core import (  # noqa: E402
     run_lake_pipeline,
     validate_data_contract,
     verify_sql_dag,
+    discover_semantic_fks,
+    infer_dataset_schema,
+    merge_curated_contract,
 )
 
 
@@ -79,3 +82,99 @@ def test_lake_cli_roundtrip(tmp_path: Path) -> None:
     kg_res = runner.invoke(lake_cli.cli, ["kg-export", str(bundle_file)])
     assert kg_res.exit_code == 0, kg_res.output
     assert json.loads(kg_res.output)["triple_count"] == 3
+
+
+def test_semantic_fk_coincidence_null_date_and_curated_merge(tmp_path: Path) -> None:
+    # 1. Null/dead column, distinct_ratio & date format profiling
+    schema_env = infer_dataset_schema(
+        [
+            {"id": "c1", "joined_on": "2026-01-15", "legacy_empty": ""},
+            {"id": "c2", "joined_on": "2026-02-20", "legacy_empty": None},
+            {"id": "c3", "joined_on": "2026-03-10", "legacy_empty": ""},
+        ],
+        dataset="customers",
+        owner="revops",
+    )
+    cols_by_name = {c["name"]: c for c in schema_env["facets"]["inferred_schema"]["data"]["columns"]}
+    assert cols_by_name["id"]["distinct_ratio"] == 1.0
+    assert cols_by_name["id"]["is_unique_key_candidate"] is True
+    assert cols_by_name["joined_on"]["detected_date_format"] == "YYYY-MM-DD"
+    assert cols_by_name["legacy_empty"]["all_null"] is True
+
+    # 2. Value-confirmed FK discovery + dense-integer coincidence rejection + fanout risk
+    tables = {
+        "customers": [{"cust_id": i, "region": "us"} for i in range(1, 51)],
+        "orders": [
+            {"order_id": 100 + i, "cust_id": (i % 10) + 1, "dept_dup_id": "d1"}
+            for i in range(1, 21)
+        ],
+        "products": [
+            {"prod_id": 200 + i, "category_code": (i % 4) + 1}
+            for i in range(1, 9)
+        ],
+        "employees": [
+            {"id": 1, "manager_id": 1},
+            {"id": 2, "manager_id": 1},
+            {"id": 3, "manager_id": 2},
+        ],
+        "departments": [
+            {"dept_code": "d1", "dept_dup_id": "d1"},
+            {"dept_code": "d2", "dept_dup_id": "d1"},
+        ],
+    }
+    fk_data = discover_semantic_fks(tables)["facets"]["semantic_fks"]["data"]
+    confirmed = {(f["from_table"], f["from_column"], f["to_table"], f["to_column"]): f for f in fk_data["confirmed_fks"]}
+    assert ("orders", "cust_id", "customers", "cust_id") in confirmed
+    assert ("employees", "manager_id", "employees", "id") in confirmed
+    assert confirmed[("employees", "manager_id", "employees", "id")]["self_reference"] is True
+    assert ("orders", "dept_dup_id", "departments", "dept_dup_id") in confirmed
+    assert confirmed[("orders", "dept_dup_id", "departments", "dept_dup_id")]["fanout_risk"] is True
+
+    rejected_pairs = {(r["from_table"], r["from_column"], r["to_table"], r["to_column"]) for r in fk_data["rejected_coincidences"]}
+    assert ("products", "category_code", "customers", "cust_id") in rejected_pairs
+
+    # 3. Curation-preserving schema merge
+    existing = {
+        "dataset": "orders",
+        "owner": "finance-ops",
+        "certified": True,
+        "table_type": "view",
+        "columns": [
+            {"name": "order_id", "type": "integer", "required": True, "description": "Primary order key", "certified": True},
+            {"name": "amount", "type": "integer", "required": True, "description": "Net order total in USD"},
+            {"name": "retired_col", "type": "string", "required": False},
+        ],
+    }
+    refreshed = {
+        "dataset": "orders",
+        "table_type": "base_table",
+        "columns": [
+            {"name": "order_id", "type": "integer", "required": True},
+            {"name": "amount", "type": "float", "required": True},
+            {"name": "currency", "type": "string", "required": False},
+        ],
+    }
+    merged_data = merge_curated_contract(existing, refreshed)["facets"]["curated_merge"]["data"]
+    merged_cols = {c["name"]: c for c in merged_data["merged_contract"]["columns"]}
+    assert merged_cols["amount"]["type"] == "float"
+    assert merged_cols["amount"]["description"] == "Net order total in USD"
+    assert merged_cols["order_id"]["certified"] is True
+    assert merged_data["merged_contract"]["owner"] == "finance-ops"
+    assert merged_data["added_columns"] == ["currency"]
+    assert merged_data["removed_columns"] == ["retired_col"]
+
+    # 4. CLI smoke tests for discover-fks and merge-contract
+    runner = CliRunner()
+    tables_file = tmp_path / "tables.json"
+    tables_file.write_text(json.dumps(tables), encoding="utf-8")
+    fk_res = runner.invoke(lake_cli.cli, ["discover-fks", str(tables_file)])
+    assert fk_res.exit_code == 0, fk_res.output
+    assert json.loads(fk_res.output)["facets"]["semantic_fks"]["data"]["confirmed_fk_count"] >= 2
+
+    ex_file = tmp_path / "existing.json"
+    rf_file = tmp_path / "refreshed.json"
+    ex_file.write_text(json.dumps(existing), encoding="utf-8")
+    rf_file.write_text(json.dumps(refreshed), encoding="utf-8")
+    mg_res = runner.invoke(lake_cli.cli, ["merge-contract", str(ex_file), str(rf_file)])
+    assert mg_res.exit_code == 0, mg_res.output
+    assert json.loads(mg_res.output)["facets"]["curated_merge"]["data"]["preserved_curation_count"] >= 4

@@ -3,6 +3,9 @@
   "subject": "spawned-harnesses:landscape",
   "harness_count": 26,
   "capability_count": 186,
+  "declared_capability_count": 151,
+  "unique_declared_capability_count": 150,
+  "ontology_capability_count": 186,
   "snap_edge_count": 57,
   "delegation_count": 53,
   "triple_count": 704,
@@ -53,6 +56,8 @@
         "calibrate",
         "audit-uncertainty",
         "paired-ttest",
+        "aa-keep-gate",
+        "audit-independence",
         "inspect-bundle",
         "kg-export",
         "run-pipeline"
@@ -510,6 +515,8 @@
         "validate-contract",
         "infer-schema",
         "diff-contracts",
+        "discover-fks",
+        "merge-contract",
         "profile-dataset",
         "verify-dag",
         "inspect-bundle",
@@ -626,6 +633,7 @@
         "ast-sync",
         "lint-diataxis",
         "validate-diagram",
+        "link-refs",
         "inspect-bundle",
         "kg-export",
         "run-pipeline"
@@ -1492,6 +1500,7 @@
         "eval-decay",
         "dedup-entities",
         "rank-okf",
+        "curate-traps",
         "inspect-bundle",
         "kg-export",
         "run-pipeline"
@@ -1725,6 +1734,8 @@
         "eval-survival",
         "plan-dataset",
         "assess-compute",
+        "spec-governor",
+        "kv-offload",
         "inspect-bundle",
         "kg-export"
       ],
@@ -1855,6 +1866,7 @@
         "kg-export",
         "audit-ontology",
         "check-answerable",
+        "verify-answer",
         "run-pipeline"
       ],
       "domain_tags": [
@@ -2611,6 +2623,7 @@
         "audit-review",
         "guard-loop",
         "inspect-bundle",
+        "audit-separation",
         "kg-export",
         "run-pipeline"
       ],
@@ -2853,7 +2866,9 @@
         "run-pipeline",
         "meta-promote",
         "repair-toolcall",
-        "index-history"
+        "index-history",
+        "fork-round",
+        "check-traps"
       ],
       "domain_tags": [
         "evolution",
@@ -3075,6 +3090,7 @@
       "cli_commands": [
         "schedule-turns",
         "vote-consensus",
+        "vote-independent",
         "backprop-dag",
         "inspect-bundle",
         "kg-export",
@@ -12627,5 +12643,5 @@
       }
     }
   ],
-  "landscape_sha256": "bce47efc9196e71dd1dc2cd6530a440a3f79a1801fc2f01d59172cd9903128b2"
+  "landscape_sha256": "e4bcaee5c357abb54d35a52b154300a486fc246977ee5bfc9499dd62f46091ca"
 }

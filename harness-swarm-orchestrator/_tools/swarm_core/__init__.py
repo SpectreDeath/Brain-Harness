@@ -1,6 +1,6 @@
 """Pure-stdlib Orca turn scheduler, Borda/Condorcet voting & ANN backprop seam for ``harness-swarm-orchestrator``."""
 
-from .consensus_voting import evaluate_swarm_consensus
+from .consensus_voting import evaluate_independence_weighted_consensus, evaluate_swarm_consensus
 from .envelope import ENVELOPE_SCHEMA, CoverageDeclaration, FacetAvailability, canonical_json, evidence_id, make_envelope, make_facet, sha256_hex
 from .io_guard import Budgets, TargetFailure, configure_utf8_streams, emit_json, guarded, sanitize_path
 from .pipeline import run_swarm_pipeline
@@ -19,6 +19,7 @@ __all__ = [
     "configure_utf8_streams",
     "deliver_budgeted_result",
     "emit_json",
+    "evaluate_independence_weighted_consensus",
     "evaluate_swarm_consensus",
     "evidence_id",
     "export_knowledge_graph_triples",

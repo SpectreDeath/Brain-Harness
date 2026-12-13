@@ -57,6 +57,7 @@ Entrypoint: `python .agents/skills/orca-orchestrator/scripts/swarm_cli.py`
 | *default* | `run-pipeline fixtures/swarm_manifest.json --detail complete` | Emits `pipeline_report/1` |
 | `schedule-turns` | `python .agents/skills/orca-orchestrator/scripts/swarm_cli.py schedule-turns` | Verify multi-bot turn leases, hop-depth bounds & Orca FIFO thread settlement. |
 | `vote-consensus` | `python .agents/skills/orca-orchestrator/scripts/swarm_cli.py vote-consensus` | Compute Borda, Condorcet & Plurality winners from ranked swarm ballots. |
+| `vote-independent` | `python .agents/skills/orca-orchestrator/scripts/swarm_cli.py vote-independent` | Collapse correlated same-provider model voters into one effective voice before Borda/Condorcet voting. |
 | `backprop-dag` | `python .agents/skills/orca-orchestrator/scripts/swarm_cli.py backprop-dag` | Propagate textual failure gradients backwards across an agent DAG with momentum. |
 | `inspect-bundle` | `python .agents/skills/orca-orchestrator/scripts/swarm_cli.py inspect-bundle` | Execute CLI step. |
 | `kg-export` | `python .agents/skills/orca-orchestrator/scripts/swarm_cli.py kg-export` | Execute CLI step. |

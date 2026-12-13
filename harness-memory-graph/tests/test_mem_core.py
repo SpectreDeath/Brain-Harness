@@ -16,6 +16,7 @@ if str(TOOLS_DIR) not in sys.path:
 
 from mem_core import (
     TargetFailure,
+    curate_dead_end_traps,
     deduplicate_entities_minhash,
     evaluate_ebbinghaus_decay,
     inspect_mem_bundle,
@@ -135,3 +136,40 @@ def test_memory_subcommands_and_threshold_edges(tmp_path: Path) -> None:
     )
     assert okf_proc.returncode == 0, okf_proc.stderr
     assert json.loads(okf_proc.stdout)["facets"]["okf_bm25"]["data"]["top_doc_id"] == "d1"
+
+
+def test_dead_end_traps_ledger_cap_consolidation_and_cli(tmp_path: Path) -> None:
+    existing = [
+        {"mechanism_tag": "side_streams", "base_sha": "sha1", "measured_delta": -0.02, "kill_bar": 0.01, "reason_died": "launch overhead"},
+        {"mechanism_tag": "l2_prefetch", "base_sha": "sha1", "measured_delta": -0.01, "kill_bar": 0.01, "reason_died": "cache thrash"},
+    ]
+    new_outcomes = [
+        {"lever": "side_streams", "base_sha": "sha2", "measured_delta": -0.03, "kill_bar": 0.01, "reason_died": "stream sync penalty", "status": "KILLED"},
+        {"lever": "l2_prefetch", "status": "KEPT"},
+        {"lever": "router_fusion", "base_sha": "sha2", "measured_delta": -0.005, "kill_bar": 0.02, "reason_died": "register pressure"},
+    ]
+    env = curate_dead_end_traps(existing, new_outcomes, max_entries=2)
+    ldata = env["facets"]["dead_end_traps_ledger"]["data"]
+    assert ldata["active_count"] == 2
+    assert ldata["retired_kept"] == ["l2_prefetch"]
+    by_tag = {t["mechanism_tag"]: t for t in ldata["traps"]}
+    assert by_tag["side_streams"]["occurrences"] == 2
+    assert by_tag["side_streams"]["bases_tested"] == ["sha1", "sha2"]
+    assert "router_fusion" in by_tag
+
+    # Enforce hard cap eviction when > max_entries
+    cap_env = curate_dead_end_traps(
+        existing + [{"mechanism_tag": "extra_1", "reason_died": "slow"}, {"mechanism_tag": "extra_2", "reason_died": "slow"}],
+        [],
+        max_entries=2,
+    )
+    cdata = cap_env["facets"]["dead_end_traps_ledger"]["data"]
+    assert cdata["active_count"] == 2
+    assert cdata["evicted_count"] == 2
+
+    cli = HARNESS_ROOT / ".agents" / "skills" / "ebbinghaus-memory-governor" / "scripts" / "mem_cli.py"
+    traps_p = tmp_path / "traps.json"
+    traps_p.write_text(json.dumps({"existing_traps": existing, "new_outcomes": new_outcomes, "max_entries": 30}), encoding="utf-8")
+    proc = subprocess.run([sys.executable, str(cli), "curate-traps", str(traps_p)], cwd=str(HARNESS_ROOT), capture_output=True, text=True, timeout=30)
+    assert proc.returncode == 0, proc.stderr
+    assert json.loads(proc.stdout)["facets"]["dead_end_traps_ledger"]["data"]["active_count"] == 2

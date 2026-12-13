@@ -66,6 +66,7 @@ Entrypoint: `python .agents/skills/ontology-spider/scripts/ont_cli.py`
 | `kg-export` | `python .agents/skills/ontology-spider/scripts/ont_cli.py kg-export` | Export ont_core.kg_triples/1 triples for harness-knowledge-graph. |
 | `audit-ontology` | `python .agents/skills/ontology-spider/scripts/ont_cli.py audit-ontology` | Audit Minimum Viable Ontology owners, conflicting metric definitions & schema drift. |
 | `check-answerable` | `python .agents/skills/ontology-spider/scripts/ont_cli.py check-answerable` | Refuse queries whose business terms or columns lack certified ontology backing. |
+| `verify-answer` | `python .agents/skills/ontology-spider/scripts/ont_cli.py verify-answer` | Verify post-execution answer grounding, join fanout risk & truncation honesty. |
 | `run-pipeline` | `python .agents/skills/ontology-spider/scripts/ont_cli.py run-pipeline` | Run the end-to-end ontology-spider reasoning pipeline on a manifest. |
 
 ## Snap-Together Protocol
