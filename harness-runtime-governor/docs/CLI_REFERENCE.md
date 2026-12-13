@@ -13,4 +13,7 @@ Entrypoint script: `.agents/skills/shim-harness-governor/scripts/gov_cli.py`
 | `audit-review <REVIEW_JSON>` | Verify 5-stage Elephant-Goldfish review and 6-layer context stack budgets. |
 | `guard-loop <EVENTS_JSON>` | Enforce token/step/failure circuit breakers, branch divergence caps, and loopback/SSH-key containment. |
 | `inspect-bundle <BUNDLE>` / `kg-export <BUNDLE>` | Verify `gov_core.bundle/2` checksums and emit `gov_core.kg_triples/1`. |
+| `audit-hooks <HOOKS_JSON>` | Audit user-only lifecycle hooks (`on_session_start`, `pre_bash`, `post_bash`, `post_turn`) with tempfile stdio capture. |
+| `check-repo-trust <WORKSPACE>` | Enforce per-folder trust gating for repo instructions/skills and keep hooks/MCP user-only. |
+| `snapshot-checkpoint` / `snapshot-diff` / `snapshot-restore` | Manage zero-pollution per-turn git undo checkpoints in an external `alternates` store with concurrent-edit conflict detection. |
 | `run-pipeline <MANIFEST>` | Run end-to-end session, sandbox, skill precedence, and review pipeline. |

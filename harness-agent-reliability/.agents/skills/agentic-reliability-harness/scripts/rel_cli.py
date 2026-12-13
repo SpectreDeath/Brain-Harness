@@ -30,6 +30,8 @@ from rel_core import (
     guarded,
     inspect_rel_bundle,
     paired_t_test_regression,
+    classify_failure_retry,
+    audit_retry_trace,
     run_rel_pipeline,
     verify_independence_and_status,
 )
@@ -142,6 +144,27 @@ def cmd_run_pipeline(manifest: Path, detail: str, output: Path | None) -> None:
         emit_json({k: v for k, v in report.items() if k not in ("bundle", "kg_triples")}, output)
     else:
         emit_json(deliver_budgeted_result(report, detail=detail), output)
+
+
+@cli.command("classify-retry")
+@click.argument("spec_json", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@guarded
+def cmd_classify_retry(spec_json: Path) -> None:
+    """Classify error/refusal retry eligibility and enforce fail-closed safety refusal rules."""
+    data = bounded_read_json(spec_json, Budgets().max_bytes, operation="classify_retry")
+    if isinstance(data, dict) and "events" in data:
+        emit_json(audit_retry_trace(data["events"], max_retries=int(data.get("max_retries", 5)), source_label=str(spec_json)))
+    else:
+        emit_json(
+            classify_failure_retry(
+                data.get("error_code"),
+                http_status=data.get("http_status"),
+                is_safety_refusal=bool(data.get("is_safety_refusal", False)),
+                attempt=int(data.get("attempt", 1)),
+                max_retries=int(data.get("max_retries", 5)),
+                source_label=str(spec_json),
+            )
+        )
 
 
 if __name__ == "__main__":

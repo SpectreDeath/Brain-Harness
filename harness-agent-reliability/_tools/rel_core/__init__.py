@@ -7,6 +7,7 @@ from .io_guard import Budgets, TargetFailure, configure_utf8_streams, emit_json,
 from .pipeline import run_rel_pipeline
 from .rel_bundle import REL_BUNDLE_SCHEMA, deliver_budgeted_result, export_knowledge_graph_triples, inspect_rel_bundle, pack_rel_bundle, verify_envelope_integrity
 from .reliability_eval import evaluate_5level_reliability, evaluate_aa_keep_gate, paired_t_test_regression
+from .retry_policy import NON_RETRYABLE_CODES, TRANSIENT_HTTP_STATUSES, audit_retry_trace, classify_failure_retry
 from .uncertainty_guard import audit_uncertainty_3layer
 
 __all__ = [
@@ -14,11 +15,15 @@ __all__ = [
     "CoverageDeclaration",
     "ENVELOPE_SCHEMA",
     "FacetAvailability",
+    "NON_RETRYABLE_CODES",
     "REL_BUNDLE_SCHEMA",
+    "TRANSIENT_HTTP_STATUSES",
     "TargetFailure",
     "VALID_INDEPENDENCE_CLASSES",
+    "audit_retry_trace",
     "audit_uncertainty_3layer",
     "canonical_json",
+    "classify_failure_retry",
     "compute_calibration_report",
     "configure_utf8_streams",
     "deliver_budgeted_result",

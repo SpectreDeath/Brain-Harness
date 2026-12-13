@@ -302,3 +302,58 @@ def index_candidate_filesystem(
         source_mode="static_analysis",
         sha256=sha256_hex(json.dumps(entries, sort_keys=True)),
     )
+
+
+def audit_evolution_rollback_safety(
+    trial_spec: dict[str, Any],
+    *,
+    source_label: str = "<rollback_safety>",
+) -> dict[str, Any]:
+    """Verify autonomous self-evolution trials isolate undo snapshots outside target .git with fsmonitor=false."""
+    if not isinstance(trial_spec, dict):
+        raise TargetFailure("malformed", "trial_spec must be a JSON object", operation="audit_evolution_rollback_safety")
+
+    work_dir = Path(str(trial_spec.get("workdir") or ".")).resolve()
+    snap_dir_raw = trial_spec.get("snapshot_store_dir")
+    snap_dir = Path(str(snap_dir_raw)).resolve() if snap_dir_raw else None
+    core_fsmonitor_disabled = bool(trial_spec.get("core_fsmonitor_disabled", False))
+    uses_alternates = bool(trial_spec.get("uses_alternates", False))
+    touches_target_git = bool(trial_spec.get("writes_target_git", False))
+    conflict_guard_enabled = bool(trial_spec.get("conflict_guard_enabled", True))
+
+    violations: list[str] = []
+    if snap_dir is None:
+        violations.append("missing_external_snapshot_store_dir")
+    else:
+        try:
+            snap_dir.relative_to(work_dir)
+            violations.append("snapshot_store_inside_workdir")
+        except ValueError:
+            pass
+    if touches_target_git:
+        violations.append("trial_must_never_write_target_git_dir")
+    if not core_fsmonitor_disabled:
+        violations.append("core_fsmonitor_must_be_disabled")
+    if not uses_alternates:
+        violations.append("missing_git_alternates_object_sharing")
+    if not conflict_guard_enabled:
+        violations.append("missing_concurrent_edit_conflict_guard")
+
+    data = {
+        "workdir": sanitize_path(work_dir),
+        "snapshot_store_dir": sanitize_path(snap_dir) if snap_dir else None,
+        "core_fsmonitor_disabled": core_fsmonitor_disabled,
+        "uses_alternates": uses_alternates,
+        "writes_target_git": touches_target_git,
+        "conflict_guard_enabled": conflict_guard_enabled,
+        "valid": len(violations) == 0,
+        "violations": violations,
+    }
+    return make_envelope(
+        target_path=source_label,
+        detected_kind="evo_rollback_safety",
+        facets={"rollback_safety": make_facet("rollback_safety", data, coverage=CoverageDeclaration.complete("root"), item_count=1)},
+        signatures=[make_signature("evo_rollback_safety", str(data["valid"]), {"violations": len(violations)})],
+        source_mode="derived",
+        sha256=sha256_hex(json.dumps(data, sort_keys=True)),
+    )

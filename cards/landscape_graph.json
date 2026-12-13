@@ -2,13 +2,13 @@
   "schema": "compose_core.landscape_graph/1",
   "subject": "spawned-harnesses:landscape",
   "harness_count": 26,
-  "capability_count": 186,
-  "declared_capability_count": 151,
-  "unique_declared_capability_count": 150,
-  "ontology_capability_count": 186,
+  "capability_count": 198,
+  "declared_capability_count": 163,
+  "unique_declared_capability_count": 162,
+  "ontology_capability_count": 198,
   "snap_edge_count": 57,
   "delegation_count": 53,
-  "triple_count": 704,
+  "triple_count": 716,
   "harnesses": {
     "harness-agent-reliability": {
       "harness": "harness-agent-reliability",
@@ -21,7 +21,9 @@
         "uncertainty_auditing",
         "paired_ttest_eval",
         "ece_brier_scoring",
-        "agent_release_gates"
+        "agent_release_gates",
+        "strict_retry_error_taxonomy",
+        "fail_closed_safety_refusal"
       ],
       "requires_ports": [
         "json/any"
@@ -60,7 +62,8 @@
         "audit-independence",
         "inspect-bundle",
         "kg-export",
-        "run-pipeline"
+        "run-pipeline",
+        "classify-retry"
       ],
       "domain_tags": [
         "reliability",
@@ -368,7 +371,10 @@
         "token_compression",
         "bloat_detection",
         "link_collision_scan",
-        "smartcrusher_pruning"
+        "smartcrusher_pruning",
+        "content_addressed_prefix_calltrace",
+        "transactional_transcript_last_good",
+        "overflow_only_compaction"
       ],
       "requires_ports": [
         "json/any"
@@ -403,7 +409,11 @@
         "compress",
         "inspect-bundle",
         "kg-export",
-        "run-pipeline"
+        "run-pipeline",
+        "trace-record",
+        "trace-verify",
+        "transcript-edit",
+        "compaction-plan"
       ],
       "domain_tags": [
         "tokens",
@@ -2121,7 +2131,10 @@
         "acp_a2a_agent_handoff",
         "portal_registry_and_kg_projection",
         "kinetic_typed_action_gate",
-        "live_mcp_acp_http_transports"
+        "live_mcp_acp_http_transports",
+        "session_local_mcp_fail_closed",
+        "lazy_mcp_cli_manifest",
+        "subprocess_env_scrubbing"
       ],
       "requires_ports": [
         "action_proposal/1",
@@ -2171,7 +2184,10 @@
         "fetch-http",
         "mcp-call",
         "acp-dispatch",
-        "kg-export"
+        "kg-export",
+        "audit-env-policy",
+        "audit-session-mcp",
+        "lazy-mcp-manifest"
       ],
       "domain_tags": [
         "portal",
@@ -2587,7 +2603,10 @@
         "permission_tier_check",
         "symlink_sandbox_guard",
         "antagonistic_review_gate",
-        "shim_command_precedence"
+        "shim_command_precedence",
+        "tempfile_user_lifecycle_hooks",
+        "private_git_alternates_snapshots",
+        "repo_instruction_trust_gate"
       ],
       "requires_ports": [
         "json/any"
@@ -2625,7 +2644,12 @@
         "inspect-bundle",
         "audit-separation",
         "kg-export",
-        "run-pipeline"
+        "run-pipeline",
+        "audit-hooks",
+        "check-repo-trust",
+        "snapshot-checkpoint",
+        "snapshot-diff",
+        "snapshot-restore"
       ],
       "domain_tags": [
         "runtime",
@@ -2826,7 +2850,8 @@
         "compass_evolution",
         "five_part_diagnostics",
         "endogenous_reflection",
-        "pareto_candidate_scoring"
+        "pareto_candidate_scoring",
+        "external_alternates_rollback_safety"
       ],
       "requires_ports": [
         "eval_report/1",
@@ -2868,7 +2893,8 @@
         "repair-toolcall",
         "index-history",
         "fork-round",
-        "check-traps"
+        "check-traps",
+        "audit-rollback-safety"
       ],
       "domain_tags": [
         "evolution",
@@ -4941,6 +4967,90 @@
         "zero-fork",
         "zero fork",
         "bridge wrapper"
+      ]
+    },
+    "strict_retry_error_taxonomy": {
+      "id": "strict_retry_error_taxonomy",
+      "parent": "agent_orchestration",
+      "aliases": [
+        "strict retry error taxonomy"
+      ]
+    },
+    "fail_closed_safety_refusal": {
+      "id": "fail_closed_safety_refusal",
+      "parent": "agent_orchestration",
+      "aliases": [
+        "fail closed safety refusal"
+      ]
+    },
+    "content_addressed_prefix_calltrace": {
+      "id": "content_addressed_prefix_calltrace",
+      "parent": "context_engineering",
+      "aliases": [
+        "content addressed prefix calltrace"
+      ]
+    },
+    "transactional_transcript_last_good": {
+      "id": "transactional_transcript_last_good",
+      "parent": "context_engineering",
+      "aliases": [
+        "transactional transcript last good"
+      ]
+    },
+    "overflow_only_compaction": {
+      "id": "overflow_only_compaction",
+      "parent": "context_engineering",
+      "aliases": [
+        "overflow only compaction"
+      ]
+    },
+    "session_local_mcp_fail_closed": {
+      "id": "session_local_mcp_fail_closed",
+      "parent": "portal_and_connectors",
+      "aliases": [
+        "session local mcp fail closed"
+      ]
+    },
+    "lazy_mcp_cli_manifest": {
+      "id": "lazy_mcp_cli_manifest",
+      "parent": "portal_and_connectors",
+      "aliases": [
+        "lazy mcp cli manifest"
+      ]
+    },
+    "subprocess_env_scrubbing": {
+      "id": "subprocess_env_scrubbing",
+      "parent": "portal_and_connectors",
+      "aliases": [
+        "subprocess env scrubbing"
+      ]
+    },
+    "tempfile_user_lifecycle_hooks": {
+      "id": "tempfile_user_lifecycle_hooks",
+      "parent": "agent_orchestration",
+      "aliases": [
+        "tempfile user lifecycle hooks"
+      ]
+    },
+    "private_git_alternates_snapshots": {
+      "id": "private_git_alternates_snapshots",
+      "parent": "agent_orchestration",
+      "aliases": [
+        "private git alternates snapshots"
+      ]
+    },
+    "repo_instruction_trust_gate": {
+      "id": "repo_instruction_trust_gate",
+      "parent": "agent_orchestration",
+      "aliases": [
+        "repo instruction trust gate"
+      ]
+    },
+    "external_alternates_rollback_safety": {
+      "id": "external_alternates_rollback_safety",
+      "parent": "agent_orchestration",
+      "aliases": [
+        "external alternates rollback safety"
       ]
     }
   },
@@ -8667,6 +8777,20 @@
     },
     {
       "subject": "harness-agent-reliability",
+      "predicate": "ACTIVATES",
+      "object": "cap:strict_retry_error_taxonomy",
+      "provenance": "comp:microkernel:harness-agent-reliability",
+      "inferred": false
+    },
+    {
+      "subject": "harness-agent-reliability",
+      "predicate": "ACTIVATES",
+      "object": "cap:fail_closed_safety_refusal",
+      "provenance": "comp:microkernel:harness-agent-reliability",
+      "inferred": false
+    },
+    {
+      "subject": "harness-agent-reliability",
       "predicate": "REQUIRES",
       "object": "port:json/any",
       "provenance": "comp:microkernel:harness-agent-reliability",
@@ -9110,6 +9234,27 @@
       "subject": "harness-context-economizer",
       "predicate": "ACTIVATES",
       "object": "cap:smartcrusher_pruning",
+      "provenance": "comp:microkernel:harness-context-economizer",
+      "inferred": false
+    },
+    {
+      "subject": "harness-context-economizer",
+      "predicate": "ACTIVATES",
+      "object": "cap:content_addressed_prefix_calltrace",
+      "provenance": "comp:microkernel:harness-context-economizer",
+      "inferred": false
+    },
+    {
+      "subject": "harness-context-economizer",
+      "predicate": "ACTIVATES",
+      "object": "cap:transactional_transcript_last_good",
+      "provenance": "comp:microkernel:harness-context-economizer",
+      "inferred": false
+    },
+    {
+      "subject": "harness-context-economizer",
+      "predicate": "ACTIVATES",
+      "object": "cap:overflow_only_compaction",
       "provenance": "comp:microkernel:harness-context-economizer",
       "inferred": false
     },
@@ -11378,6 +11523,27 @@
     },
     {
       "subject": "harness-portal-hub",
+      "predicate": "ACTIVATES",
+      "object": "cap:session_local_mcp_fail_closed",
+      "provenance": "comp:microkernel:harness-portal-hub",
+      "inferred": false
+    },
+    {
+      "subject": "harness-portal-hub",
+      "predicate": "ACTIVATES",
+      "object": "cap:lazy_mcp_cli_manifest",
+      "provenance": "comp:microkernel:harness-portal-hub",
+      "inferred": false
+    },
+    {
+      "subject": "harness-portal-hub",
+      "predicate": "ACTIVATES",
+      "object": "cap:subprocess_env_scrubbing",
+      "provenance": "comp:microkernel:harness-portal-hub",
+      "inferred": false
+    },
+    {
+      "subject": "harness-portal-hub",
       "predicate": "REQUIRES",
       "object": "port:action_proposal/1",
       "provenance": "comp:microkernel:harness-portal-hub",
@@ -11978,6 +12144,27 @@
     },
     {
       "subject": "harness-runtime-governor",
+      "predicate": "ACTIVATES",
+      "object": "cap:tempfile_user_lifecycle_hooks",
+      "provenance": "comp:microkernel:harness-runtime-governor",
+      "inferred": false
+    },
+    {
+      "subject": "harness-runtime-governor",
+      "predicate": "ACTIVATES",
+      "object": "cap:private_git_alternates_snapshots",
+      "provenance": "comp:microkernel:harness-runtime-governor",
+      "inferred": false
+    },
+    {
+      "subject": "harness-runtime-governor",
+      "predicate": "ACTIVATES",
+      "object": "cap:repo_instruction_trust_gate",
+      "provenance": "comp:microkernel:harness-runtime-governor",
+      "inferred": false
+    },
+    {
+      "subject": "harness-runtime-governor",
       "predicate": "REQUIRES",
       "object": "port:json/any",
       "provenance": "comp:microkernel:harness-runtime-governor",
@@ -12260,6 +12447,13 @@
       "subject": "harness-self-evolution",
       "predicate": "ACTIVATES",
       "object": "cap:pareto_candidate_scoring",
+      "provenance": "comp:microkernel:harness-self-evolution",
+      "inferred": false
+    },
+    {
+      "subject": "harness-self-evolution",
+      "predicate": "ACTIVATES",
+      "object": "cap:external_alternates_rollback_safety",
       "provenance": "comp:microkernel:harness-self-evolution",
       "inferred": false
     },
@@ -12643,5 +12837,5 @@
       }
     }
   ],
-  "landscape_sha256": "e4bcaee5c357abb54d35a52b154300a486fc246977ee5bfc9499dd62f46091ca"
+  "landscape_sha256": "b1cc3a49bab5f3c6cd715ac9be3651d47769f0b7f18146b057f2c0e473827c52"
 }

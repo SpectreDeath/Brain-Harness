@@ -5,7 +5,7 @@ domain: "agent_orchestration"
 icm_form: "pipeline"
 version: "1.0.0"
 cli: ".agents/skills/agentic-reliability-harness/scripts/rel_cli.py"
-capabilities: ["reliability_calibration", "uncertainty_auditing", "paired_ttest_eval", "ece_brier_scoring", "agent_release_gates"]
+capabilities: ["reliability_calibration", "uncertainty_auditing", "paired_ttest_eval", "ece_brier_scoring", "agent_release_gates", "strict_retry_error_taxonomy", "fail_closed_safety_refusal"]
 requires_ports: ["json/any"]
 provides_ports: ["pipeline_report/1", "bundle/2", "kg_triples/1", "eval_report/1"]
 snap_targets: ["harness-knowledge-graph", "harness-ontology-spider"]
@@ -63,6 +63,7 @@ Entrypoint: `python .agents/skills/agentic-reliability-harness/scripts/rel_cli.p
 | `inspect-bundle` | `python .agents/skills/agentic-reliability-harness/scripts/rel_cli.py inspect-bundle` | Execute CLI step. |
 | `kg-export` | `python .agents/skills/agentic-reliability-harness/scripts/rel_cli.py kg-export` | Execute CLI step. |
 | `run-pipeline` | `python .agents/skills/agentic-reliability-harness/scripts/rel_cli.py run-pipeline` | Run the end-to-end reliability, calibration & uncertainty pipeline. |
+| `classify-retry` | `python .agents/skills/agentic-reliability-harness/scripts/rel_cli.py classify-retry` | Classify error/refusal retry eligibility and enforce fail-closed safety refusal rules. |
 
 ## Snap-Together Protocol
 

@@ -22,10 +22,15 @@ for _p in (_SCRIPT_DIR, _TOOLS_DIR):
         sys.path.insert(0, str(_p))
 
 from portal_core.acp_bridge import route_acp_handoff, validate_agent_card  # noqa: E402
-from portal_core.connectors import audit_connector_spec, fetch_local_source, query_sqlite_readonly  # noqa: E402
+from portal_core.connectors import audit_connector_spec, audit_env_policy, fetch_local_source, query_sqlite_readonly  # noqa: E402
 from portal_core.io_guard import TargetFailure, bounded_read_json  # noqa: E402
 from portal_core.kinetic_actions import audit_action_catalog, evaluate_kinetic_action  # noqa: E402
-from portal_core.mcp_bridge import audit_mcp_server, build_mcp_jsonrpc_frame  # noqa: E402
+from portal_core.mcp_bridge import (  # noqa: E402
+    audit_mcp_server,
+    audit_session_mcp_bindings,
+    build_lazy_mcp_manifest,
+    build_mcp_jsonrpc_frame,
+)
 from portal_core.pipeline import export_kg_triples, run_pipeline, verify_bundle  # noqa: E402
 from portal_core.registry import load_registry, register_portal  # noqa: E402
 from portal_transports import call_mcp_live, dispatch_acp_local, fetch_http_readonly  # noqa: E402
@@ -224,6 +229,27 @@ def cmd_acp_dispatch(handoff_file: str, args_json: str | None, harnesses_root: s
 def cmd_kg_export(bundle: str) -> None:
     """Project verified Portal-Hub bundle into portal_core.kg_triples/1."""
     _guarded_run(lambda p: export_kg_triples((lambda r: r.get("bundle", r))(bounded_read_json(p))), bundle)
+
+
+@cli.command("audit-env-policy")
+@click.argument("spec")
+def cmd_audit_env_policy(spec: str) -> None:
+    """Audit subprocess shell_environment_policy and preview dropped secret keys."""
+    _guarded_run(lambda p: audit_env_policy(bounded_read_json(p), target_path=p), spec)
+
+
+@cli.command("audit-session-mcp")
+@click.argument("spec")
+def cmd_audit_session_mcp(spec: str) -> None:
+    """Audit session-local ACP/MCP server bindings for fail-closed isolation and busy rejections."""
+    _guarded_run(lambda p: audit_session_mcp_bindings(bounded_read_json(p), target_path=p), spec)
+
+
+@cli.command("lazy-mcp-manifest")
+@click.argument("spec")
+def cmd_lazy_mcp_manifest(spec: str) -> None:
+    """Generate a compact CLI-mediated MCP stub manifest with zero upfront tool-schema bloat."""
+    _guarded_run(lambda p: build_lazy_mcp_manifest(bounded_read_json(p), target_path=p), spec)
 
 
 if __name__ == "__main__":

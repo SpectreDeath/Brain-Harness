@@ -11,15 +11,18 @@ from __future__ import annotations
 from pathlib import Path
 import sys
 
+_SCRIPT_DIR = Path(__file__).resolve().parent
 _HARNESS_ROOT = Path(__file__).resolve().parents[4]
 _TOOLS = _HARNESS_ROOT / "_tools"
-if _TOOLS.is_dir() and str(_TOOLS) not in sys.path:
-    sys.path.insert(0, str(_TOOLS))
+for _p in (_SCRIPT_DIR, _TOOLS):
+    if _p.is_dir() and str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
 
 import click
 
 from gov_core import (
     Budgets,
+    audit_hook_config,
     audit_session_jsonl_file,
     configure_utf8_streams,
     deliver_budgeted_result,
@@ -27,6 +30,7 @@ from gov_core import (
     evaluate_4tier_permissions,
     evaluate_elephant_goldfish_review,
     evaluate_loop_and_network_guards,
+    evaluate_repo_trust_gate,
     evaluate_separation_of_duties,
     export_knowledge_graph_triples,
     guarded,
@@ -34,6 +38,7 @@ from gov_core import (
     run_gov_pipeline,
 )
 from gov_core.io_guard import bounded_read_json
+from gov_runtime import PrivateGitSnapshots
 
 
 @click.group(help="Runtime governor: session DAG repair, 4-tier sandbox & Elephant-Goldfish review gates.")
@@ -146,6 +151,65 @@ def cmd_run_pipeline(manifest: Path, detail: str, output: Path | None) -> None:
         emit_json({k: v for k, v in report.items() if k not in ("bundle", "kg_triples")}, output)
     else:
         emit_json(deliver_budgeted_result(report, detail=detail), output)
+
+
+@cli.command("audit-hooks")
+@click.argument("hooks_json", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--origin", default="user_config", show_default=True)
+@guarded
+def cmd_audit_hooks(hooks_json: Path, origin: str) -> None:
+    """Audit user-only lifecycle hooks and tempfile stdio configuration."""
+    spec = bounded_read_json(hooks_json, Budgets().max_bytes, operation="audit_hooks")
+    emit_json(audit_hook_config(spec, source_origin=origin, target_path=str(hooks_json)))
+
+
+@cli.command("check-repo-trust")
+@click.argument("workspace", type=click.Path(file_okay=False, path_type=Path))
+@click.option("--trusted", multiple=True, help="Explicitly trusted workspace paths.")
+@guarded
+def cmd_check_repo_trust(workspace: Path, trusted: tuple[str, ...]) -> None:
+    """Enforce per-folder trust gating for repo instructions/skills and block repo hooks/MCP."""
+    emit_json(evaluate_repo_trust_gate(workspace, trusted_workspaces=trusted, source_label=str(workspace)))
+
+
+@cli.command("snapshot-checkpoint")
+@click.argument("workdir", type=click.Path(exists=True, file_okay=False, path_type=Path))
+@click.option("--store-root", type=click.Path(file_okay=False, path_type=Path), required=True)
+@click.option("--label", default="turn", show_default=True)
+@guarded
+def cmd_snapshot_checkpoint(workdir: Path, store_root: Path, label: str) -> None:
+    """Create a zero-pollution git snapshot checkpoint in an external alternates store."""
+    emit_json(PrivateGitSnapshots(workdir, store_root=store_root).checkpoint(label=label))
+
+
+@cli.command("snapshot-diff")
+@click.argument("workdir", type=click.Path(exists=True, file_okay=False, path_type=Path))
+@click.option("--store-root", type=click.Path(file_okay=False, path_type=Path), required=True)
+@click.option("--from-sha", required=True)
+@click.option("--to-sha", default=None)
+@guarded
+def cmd_snapshot_diff(workdir: Path, store_root: Path, from_sha: str, to_sha: str | None) -> None:
+    """List files modified between snapshot commits or against the working tree."""
+    files = PrivateGitSnapshots(workdir, store_root=store_root).changed_files_between(from_sha, to_sha)
+    emit_json({"from_sha": from_sha, "to_sha": to_sha, "changed_files": files})
+
+
+@cli.command("snapshot-restore")
+@click.argument("workdir", type=click.Path(exists=True, file_okay=False, path_type=Path))
+@click.option("--store-root", type=click.Path(file_okay=False, path_type=Path), required=True)
+@click.option("--before-sha", required=True)
+@click.option("--after-sha", default=None)
+@click.option("--force", is_flag=True, default=False)
+@guarded
+def cmd_snapshot_restore(
+    workdir: Path,
+    store_root: Path,
+    before_sha: str,
+    after_sha: str | None,
+    force: bool,
+) -> None:
+    """Restore working tree to BEFORE_SHA unless concurrent human edits conflict."""
+    emit_json(PrivateGitSnapshots(workdir, store_root=store_root).restore(before_sha, after_sha=after_sha, force=force))
 
 
 if __name__ == "__main__":

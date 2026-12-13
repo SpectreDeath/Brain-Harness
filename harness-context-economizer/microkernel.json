@@ -13,7 +13,10 @@
     "token_compression",
     "bloat_detection",
     "link_collision_scan",
-    "smartcrusher_pruning"
+    "smartcrusher_pruning",
+    "content_addressed_prefix_calltrace",
+    "transactional_transcript_last_good",
+    "overflow_only_compaction"
   ],
   "task_loop": {
     "stages": [

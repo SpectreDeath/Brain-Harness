@@ -11,5 +11,6 @@ Entrypoint script: `.agents/skills/agentic-reliability-harness/scripts/rel_cli.p
 | `calibrate <CAL_JSON>` | Compute ECE, Brier decomposition, selectivity curve & ASPEST confidence band. |
 | `audit-uncertainty <UNC_JSON>` | Run 3-layer logit margin, rollout agreement, and overconfidence claim interception. |
 | `paired-ttest <REG_JSON>` | Compute paired t-test statistic and `UPLIFT`/`NEUTRAL`/`REGRESSION` verdict. |
+| `classify-retry <SPEC_JSON>` | Classify failure retry eligibility (`RETRY_BACKOFF`, `HALT_NON_RETRYABLE`, `HALT_SAFETY_REFUSAL`) and audit fail-closed traces. |
 | `inspect-bundle <BUNDLE>` / `kg-export <BUNDLE>` | Verify `rel_core.bundle/2` checksums and emit `rel_core.kg_triples/1`. |
 | `run-pipeline <MANIFEST>` | Run end-to-end calibration, uncertainty, paired regression, and release-gate pipeline. |

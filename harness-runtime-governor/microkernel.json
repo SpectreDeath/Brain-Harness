@@ -13,7 +13,10 @@
     "permission_tier_check",
     "symlink_sandbox_guard",
     "antagonistic_review_gate",
-    "shim_command_precedence"
+    "shim_command_precedence",
+    "tempfile_user_lifecycle_hooks",
+    "private_git_alternates_snapshots",
+    "repo_instruction_trust_gate"
   ],
   "task_loop": {
     "stages": [

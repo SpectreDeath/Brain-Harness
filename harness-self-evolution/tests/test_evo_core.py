@@ -16,6 +16,7 @@ if str(TOOLS_DIR) not in sys.path:
 
 from evo_core import (
     TargetFailure,
+    audit_evolution_rollback_safety,
     diagnose_harness_directory,
     evaluate_compass_r3_candidates,
     inspect_evo_bundle,
@@ -69,3 +70,28 @@ def test_bundle_tamper_and_pipeline_cli() -> None:
     )
     assert proc.returncode == 0, proc.stderr
     assert json.loads(proc.stdout)["case_id"] == "EVO-DEMO-001"
+
+
+def test_evolution_rollback_safety_audit(tmp_path: Path) -> None:
+    workdir = tmp_path / "repo"
+    ext_snap = tmp_path / "snapshots"
+    ok = audit_evolution_rollback_safety({
+        "workdir": str(workdir),
+        "snapshot_store_dir": str(ext_snap),
+        "core_fsmonitor_disabled": True,
+        "uses_alternates": True,
+        "writes_target_git": False,
+        "conflict_guard_enabled": True,
+    })["facets"]["rollback_safety"]["data"]
+    assert ok["valid"] is True
+
+    bad = audit_evolution_rollback_safety({
+        "workdir": str(workdir),
+        "snapshot_store_dir": str(workdir / ".snapshots"),
+        "core_fsmonitor_disabled": False,
+        "uses_alternates": False,
+        "writes_target_git": True,
+        "conflict_guard_enabled": False,
+    })["facets"]["rollback_safety"]["data"]
+    assert bad["valid"] is False
+    assert len(bad["violations"]) == 5

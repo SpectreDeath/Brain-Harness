@@ -8,6 +8,7 @@ from typing import Any
 from .connectors import scrub_uri_credentials
 from .envelope import make_envelope
 from .io_guard import TargetFailure, canonical_json, sha256_hex
+from .mcp_bridge import audit_session_mcp_bindings
 
 VALID_AGENT_PROTOCOLS = frozenset({"acp/1", "a2a/1.0"})
 VALID_TASK_STATES = frozenset({"submitted", "working", "input_required", "completed", "failed", "canceled"})
@@ -96,6 +97,19 @@ def route_acp_handoff(handoff: dict[str, Any], *, target_path: str = "<acp_hando
         violations.append(f"Unsupported payload_port {payload_port!r}")
     if not _SAFE_ID_RX.match(correlation_id):
         violations.append(f"Unsafe correlation_id {correlation_id!r}")
+
+    if "session_mcp_servers" in handoff:
+        mcp_audit = audit_session_mcp_bindings(
+            {
+                "mcpServers": handoff.get("session_mcp_servers"),
+                "global_server_names": handoff.get("global_server_names") or (),
+                "disconnected_servers": handoff.get("disconnected_servers") or (),
+                "active_calls": handoff.get("active_calls") or (),
+                "requested_calls": handoff.get("requested_calls") or (),
+            },
+            target_path=target_path,
+        )["facets"]["session_mcp_audit"]["data"]
+        violations.extend(mcp_audit["violations"])
 
     core_msg = {
         "protocol": protocol,

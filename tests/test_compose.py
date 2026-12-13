@@ -672,3 +672,94 @@ def test_injected_executor_fast_error_paths(tmp_path: Path) -> None:
         raise AssertionError("Expected io failure for timeout")
     except ComposeFailure as exc:
         assert exc.failure_kind == "io"
+
+
+def test_compose_env_scrubbing_tempfile_hooks_and_external_call_trace(tmp_path: Path) -> None:
+    from _compose.call_trace import ComposeCallTrace
+    from _compose.shell_env import filter_env, run_lifecycle_hooks
+
+    # 1. Environment scrubbing drops *KEY*, *SECRET*, *TOKEN* when ignore_default_excludes=False
+    scrubbed = filter_env(
+        {"PATH": "/usr/bin", "OPENAI_API_KEY": "sk-secret", "MY_TOKEN": "tok", "SAFE_FLAG": "1"},
+        {"inherit": "all", "ignore_default_excludes": False, "set": {"COMPOSE_MODE": "strict"}},
+    )
+    assert "OPENAI_API_KEY" not in scrubbed
+    assert "MY_TOKEN" not in scrubbed
+    assert scrubbed["SAFE_FLAG"] == "1"
+    assert scrubbed["COMPOSE_MODE"] == "strict"
+
+    # 2. Untrusted repo-sourced hooks are refused; user-config pre_step hook blocks on non-zero exit
+    try:
+        run_lifecycle_hooks("pre_step", {"step_id": "s1"}, {"source": "repo", "pre_step": ["echo hi"]}, blocking=True)
+        raise AssertionError("Expected policy rejection for repo-origin hooks")
+    except ComposeFailure as exc:
+        assert exc.failure_kind == "selection"
+
+    catalog = build_catalog(REPO_ROOT)
+    recipe_file = tmp_path / "hooked.json"
+    recipe_file.write_text(
+        json.dumps({
+            "schema": "compose_core.recipe/1",
+            "recipe_id": "hooked_recipe",
+            "steps": [{"id": "s1", "harness": "harness-cloud-k8s", "args": [], "stdout_port": "json/any"}],
+        }),
+        encoding="utf-8",
+    )
+    seen_envs: list[dict[str, str]] = []
+
+    def _ok_exec(cli: Path, args: list[str], cwd: Path, env: dict[str, str], timeout: int) -> tuple[int, str, str]:
+        del cli, args, cwd, timeout
+        seen_envs.append(env)
+        return 0, json.dumps({"status": "ok"}), ""
+
+    # Trace dir nested inside work_dir must be refused
+    work_dir = tmp_path / "run_work"
+    bad_trace = work_dir / "nested_trace"
+    try:
+        run_recipe(
+            recipe_file,
+            workspace_root=REPO_ROOT,
+            run_dir=work_dir,
+            catalog=catalog,
+            executor=_ok_exec,
+            trace_dir=bad_trace,
+        )
+        raise AssertionError("Expected policy failure for trace inside work_dir")
+    except ComposeFailure as exc:
+        assert exc.failure_kind == "selection"
+
+    # External trace dir + env scrubbing succeed cleanly
+    ext_trace = tmp_path / "ext_trace"
+    receipt = run_recipe(
+        recipe_file,
+        workspace_root=REPO_ROOT,
+        run_dir=work_dir,
+        catalog=catalog,
+        executor=_ok_exec,
+        env_policy={"inherit": "core", "ignore_default_excludes": False, "set": {"TEST_SANDBOX": "yes"}},
+        hooks_config={"source": "user_config", "pre_step": [f'{sys.executable} -c "import sys; sys.exit(0)"']},
+        trace_dir=ext_trace,
+    )
+    assert receipt["step_count"] == 1
+    assert seen_envs and seen_envs[0].get("TEST_SANDBOX") == "yes"
+    assert (ext_trace / "blobs.jsonl").is_file()
+    assert (ext_trace / "requests.jsonl").is_file()
+    assert ComposeCallTrace(ext_trace, work_dir=work_dir).dir == ext_trace.resolve()
+
+    # Blocking hook non-zero exit halts execution before step runs
+    try:
+        run_recipe(
+            recipe_file,
+            workspace_root=REPO_ROOT,
+            run_dir=tmp_path / "run_blocked",
+            catalog=catalog,
+            executor=_ok_exec,
+            hooks_config={
+                "source": "user_config",
+                "pre_step": [f'{sys.executable} -c "import sys; sys.stderr.write(\'denied_by_hook\'); sys.exit(2)"'],
+            },
+        )
+        raise AssertionError("Expected blocking hook refusal")
+    except ComposeFailure as exc:
+        assert exc.failure_kind == "selection"
+        assert "denied_by_hook" in str(exc)

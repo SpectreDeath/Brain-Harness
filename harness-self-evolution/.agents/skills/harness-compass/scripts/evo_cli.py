@@ -20,6 +20,7 @@ import click
 
 from evo_core import (
     Budgets,
+    audit_evolution_rollback_safety,
     check_dead_end_traps_gate,
     configure_utf8_streams,
     deliver_budgeted_result,
@@ -169,6 +170,15 @@ def cmd_check_traps(gate_json: Path) -> None:
         source_label=str(gate_json),
     )
     emit_json(env)
+
+
+@cli.command("audit-rollback-safety")
+@click.argument("spec_json", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@guarded
+def cmd_audit_rollback_safety(spec_json: Path) -> None:
+    """Verify external git alternates snapshot isolation and fsmonitor safety for evolution trials."""
+    spec = bounded_read_json(spec_json, Budgets().max_bytes, operation="audit_rollback_safety")
+    emit_json(audit_evolution_rollback_safety(spec, source_label=str(spec_json)))
 
 
 if __name__ == "__main__":

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import fnmatch
 import hashlib
 import importlib.util
 import json
@@ -283,4 +284,79 @@ def audit_connector_spec(spec: dict[str, Any], *, target_path: str = "<connector
         target_path=target_path,
         detected_kind="portal_connector_audit",
         facets={"connector_audit": {"state": "available", "data": data}},
+    )
+
+
+_CORE_ENV_KEYS = frozenset({
+    "HOME", "LANG", "LC_ALL", "LC_CTYPE", "LOGNAME", "PATH", "SHELL",
+    "TERM", "TMPDIR", "TEMP", "TMP", "USER", "USERNAME", "TZ",
+    "SYSTEMROOT", "COMSPEC", "PYTHONIOENCODING",
+})
+_DEFAULT_SECRET_ENV_EXCLUDES = ("*KEY*", "*SECRET*", "*TOKEN*")
+
+
+def filter_subprocess_env(env: dict[str, str], env_policy: dict[str, Any] | None = None) -> dict[str, str]:
+    """Filter child-process environment variables under shell_environment_policy."""
+    if not isinstance(env_policy, dict) or not env_policy:
+        return dict(env)
+    inherit = str(env_policy.get("inherit") or "all").lower()
+    if inherit == "none":
+        out: dict[str, str] = {}
+    elif inherit == "core":
+        out = {k: v for k, v in env.items() if k.upper() in _CORE_ENV_KEYS or k in _CORE_ENV_KEYS}
+    elif inherit == "all":
+        out = dict(env)
+    else:
+        raise TargetFailure("malformed", f"Unsupported env_policy inherit={inherit!r}", operation="filter_subprocess_env")
+
+    ignore_defaults = env_policy.get("ignore_default_excludes", True)
+    excludes: list[str] = list(_DEFAULT_SECRET_ENV_EXCLUDES) if ignore_defaults is False else []
+    excludes.extend(str(p).strip() for p in (env_policy.get("exclude") or ()) if isinstance(p, str) and p.strip())
+    if excludes:
+        upper_pats = [p.upper() for p in excludes]
+        out = {k: v for k, v in out.items() if not any(fnmatch.fnmatchcase(k.upper(), p) for p in upper_pats)}
+
+    only = [str(p).upper() for p in (env_policy.get("include_only") or ()) if isinstance(p, str) and p.strip()]
+    if only:
+        out = {k: v for k, v in out.items() if any(fnmatch.fnmatchcase(k.upper(), p) for p in only)}
+
+    for k, v in (env_policy.get("set") or {}).items():
+        if isinstance(k, str) and k and v is not None:
+            out[k] = str(v)
+    return out
+
+
+def audit_env_policy(
+    spec: dict[str, Any],
+    *,
+    sample_env: dict[str, str] | None = None,
+    target_path: str = "<env_policy>",
+) -> dict[str, Any]:
+    """Audit a subprocess environment scrubbing policy and preview dropped secret keys."""
+    if not isinstance(spec, dict):
+        raise TargetFailure("malformed", "env_policy spec must be a JSON object", operation="audit_env_policy")
+    policy = spec.get("env_policy") if isinstance(spec.get("env_policy"), dict) else spec
+    env_in = dict(sample_env if sample_env is not None else (spec.get("sample_env") or {}))
+    violations: list[str] = []
+    if policy.get("inherit", "all") not in ("all", "core", "none"):
+        violations.append(f"Unsupported inherit mode {policy.get('inherit')!r}")
+    if bool(policy.get("ignore_default_excludes", False)) and str(policy.get("inherit", "all")).lower() == "all":
+        violations.append("ignore_default_excludes=true with inherit='all' may leak secret env vars to child tools")
+
+    filtered = filter_subprocess_env(env_in, {**policy, "inherit": policy.get("inherit", "all") if policy.get("inherit") in ("all", "core", "none") else "all"})
+    dropped = sorted(k for k in env_in if k not in filtered)
+    data = {
+        "inherit": str(policy.get("inherit") or "all").lower(),
+        "ignore_default_excludes": policy.get("ignore_default_excludes", True),
+        "input_key_count": len(env_in),
+        "retained_key_count": len(filtered),
+        "dropped_keys": dropped,
+        "retained_keys": sorted(filtered.keys()),
+        "valid": len(violations) == 0,
+        "violations": violations,
+    }
+    return make_envelope(
+        target_path=target_path,
+        detected_kind="portal_env_policy",
+        facets={"env_policy_audit": {"state": "available", "data": data}},
     )

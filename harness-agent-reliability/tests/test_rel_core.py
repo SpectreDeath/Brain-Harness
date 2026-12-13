@@ -16,7 +16,9 @@ if str(TOOLS_DIR) not in sys.path:
 
 from rel_core import (
     TargetFailure,
+    audit_retry_trace,
     audit_uncertainty_3layer,
+    classify_failure_retry,
     compute_calibration_report,
     evaluate_5level_reliability,
     evaluate_aa_keep_gate,
@@ -188,3 +190,26 @@ def test_verifier_independence_and_confirmation_gate(tmp_path: Path) -> None:
     cli = HARNESS_ROOT / ".agents" / "skills" / "agentic-reliability-harness" / "scripts" / "rel_cli.py"
     proc = subprocess.run([sys.executable, str(cli), "audit-independence", str(spec)], cwd=str(HARNESS_ROOT), capture_output=True, text=True, check=True)
     assert json.loads(proc.stdout)["facets"]["independence_audit"]["data"]["compliant"] is True
+
+
+def test_retry_taxonomy_and_fail_closed_safety_refusal() -> None:
+    non_ret = classify_failure_retry("quota_exceeded")["facets"]["retry_policy"]["data"]
+    assert non_ret["decision"] == "HALT_NON_RETRYABLE"
+    assert non_ret["retryable"] is False
+
+    transient = classify_failure_retry("timeout", http_status=503, attempt=1, max_retries=3)["facets"]["retry_policy"]["data"]
+    assert transient["decision"] == "RETRY_BACKOFF"
+    assert transient["retryable"] is True
+
+    refusal = classify_failure_retry("content_policy_violation", is_safety_refusal=True)["facets"]["retry_policy"]["data"]
+    assert refusal["decision"] == "HALT_SAFETY_REFUSAL"
+    assert refusal["keep_partial_output"] is False
+    assert refusal["execute_partial_tools"] is False
+    assert refusal["allow_cross_model_fallback"] is False
+
+    bad_trace = audit_retry_trace([
+        {"error_code": "content_policy_violation", "is_safety_refusal": True, "kept_partial_output": True, "retried_on_other_model": True},
+        {"error_code": "invalid_api_key", "was_retried": True},
+    ])["facets"]["retry_trace_audit"]["data"]
+    assert bad_trace["valid"] is False
+    assert len(bad_trace["violations"]) == 3

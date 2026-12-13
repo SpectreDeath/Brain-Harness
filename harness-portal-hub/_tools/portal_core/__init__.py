@@ -5,14 +5,22 @@ from .connectors import (
     OPTIONAL_DRIVER_MODULES,
     SUPPORTED_CONNECTOR_KINDS,
     audit_connector_spec,
+    audit_env_policy,
     fetch_local_source,
+    filter_subprocess_env,
     query_sqlite_readonly,
     scrub_uri_credentials,
 )
 from .envelope import make_envelope
 from .io_guard import Budgets, TargetFailure, bounded_read_json, canonical_json, sha256_hex
 from .kinetic_actions import VALID_RISK_TIERS, audit_action_catalog, evaluate_kinetic_action
-from .mcp_bridge import VALID_MCP_METHODS, audit_mcp_server, build_mcp_jsonrpc_frame
+from .mcp_bridge import (
+    VALID_MCP_METHODS,
+    audit_mcp_server,
+    audit_session_mcp_bindings,
+    build_lazy_mcp_manifest,
+    build_mcp_jsonrpc_frame,
+)
 from .pipeline import export_kg_triples, run_pipeline, verify_bundle
 from .registry import ALL_PORTAL_KINDS, load_registry, register_portal
 
@@ -28,13 +36,17 @@ __all__ = [
     "VALID_TASK_STATES",
     "audit_action_catalog",
     "audit_connector_spec",
+    "audit_env_policy",
     "audit_mcp_server",
+    "audit_session_mcp_bindings",
     "bounded_read_json",
+    "build_lazy_mcp_manifest",
     "build_mcp_jsonrpc_frame",
     "canonical_json",
     "evaluate_kinetic_action",
     "export_kg_triples",
     "fetch_local_source",
+    "filter_subprocess_env",
     "load_registry",
     "make_envelope",
     "query_sqlite_readonly",

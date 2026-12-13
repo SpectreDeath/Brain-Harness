@@ -20,7 +20,10 @@ import click
 
 from ctx_core import (
     Budgets,
+    ContentAddressedTrace,
+    adopt_transcript_edit,
     audit_context_budgets,
+    commit_transcript_accepted,
     compress_tool_observation,
     configure_utf8_streams,
     deliver_budgeted_result,
@@ -28,6 +31,9 @@ from ctx_core import (
     export_knowledge_graph_triples,
     guarded,
     inspect_ctx_bundle,
+    plan_overflow_compaction,
+    reconstruct_request,
+    rollback_transcript_to_last_good,
     run_ctx_pipeline,
 )
 from ctx_core.io_guard import bounded_read_json, bounded_read_text
@@ -84,6 +90,63 @@ def cmd_run_pipeline(manifest: Path, detail: str, output: Path | None) -> None:
         emit_json({k: v for k, v in report.items() if k not in ("bundle", "kg_triples")}, output)
     else:
         emit_json(deliver_budgeted_result(report, detail=detail), output)
+
+
+@cli.command("trace-record")
+@click.argument("request_json", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--trace-dir", type=click.Path(file_okay=False, path_type=Path), required=True)
+@click.option("--workspace-dir", type=click.Path(file_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_trace_record(request_json: Path, trace_dir: Path, workspace_dir: Path | None) -> None:
+    """Append a content-addressed prefix-delta request record outside the workspace."""
+    req = bounded_read_json(request_json, Budgets().max_bytes, operation="trace_record")
+    tracer = ContentAddressedTrace(trace_dir, workspace_dir=workspace_dir)
+    emit_json(tracer.record_request(req.get("body") or req, items_key=str(req.get("items_key") or "input"), turn=int(req.get("turn", 1)), cache_points=req.get("cache_points")))
+
+
+@cli.command("trace-verify")
+@click.argument("trace_dir", type=click.Path(exists=True, file_okay=False, path_type=Path))
+@click.argument("seq_num", type=int)
+@guarded
+def cmd_trace_verify(trace_dir: Path, seq_num: int) -> None:
+    """Rebuild recorded request SEQ_NUM from prefix deltas and verify byte SHA-256."""
+    emit_json(reconstruct_request(trace_dir, seq_num))
+
+
+@cli.command("transcript-edit")
+@click.argument("session_dir", type=click.Path(exists=True, file_okay=False, path_type=Path))
+@click.option("--action", type=click.Choice(["adopt", "commit", "rollback"]), default="adopt", show_default=True)
+@click.option("--spec-json", type=click.Path(exists=True, dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_transcript_edit(session_dir: Path, action: str, spec_json: Path | None) -> None:
+    """Manage transactional transcript self-edits and last_good rollback checkpoints."""
+    spec = bounded_read_json(spec_json, Budgets().max_bytes, operation="transcript_edit") if spec_json else {}
+    if action == "commit":
+        emit_json(commit_transcript_accepted(session_dir, spec.get("items") or []))
+    elif action == "rollback":
+        emit_json(rollback_transcript_to_last_good(session_dir))
+    else:
+        emit_json(adopt_transcript_edit(session_dir, in_memory_items=spec.get("in_memory_items") or [], saved_len=int(spec.get("saved_len", 0)), saved_sha=str(spec.get("saved_sha") or "")))
+
+
+@cli.command("compaction-plan")
+@click.argument("spec_json", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@guarded
+def cmd_compaction_plan(spec_json: Path) -> None:
+    """Plan overflow-only compaction (leaving model self-management intact below threshold)."""
+    spec = bounded_read_json(spec_json, Budgets().max_bytes, operation="compaction_plan")
+    emit_json(
+        plan_overflow_compaction(
+            spec.get("items") or [],
+            context_window=int(spec.get("context_window", 128000)),
+            reserve_tokens=int(spec.get("reserve_tokens", 16384)),
+            keep_recent_tokens=int(spec.get("keep_recent_tokens", 20000)),
+            auto_compact=bool(spec.get("auto_compact", False)),
+            threshold_tokens=spec.get("threshold_tokens"),
+            overflow_error=bool(spec.get("overflow_error", False)),
+            source_label=str(spec_json),
+        )
+    )
 
 
 if __name__ == "__main__":

@@ -15,4 +15,5 @@ Entrypoint script: `.agents/skills/harness-compass/scripts/evo_cli.py`
 | `meta-promote <SPEC_JSON>` | Compare candidate vs incumbent trials under the blended dense score, `min_delta`, and held-out leakage guard. |
 | `repair-toolcall <PAYLOAD_FILE>` | Deterministically salvage fenced, trailing-comma, or truncated tool-call JSON payloads. |
 | `index-history <ARCHIVE_DIR>` | Index prior candidate code, scores, and failure trace clues for Meta-Harness filesystem search. |
+| `audit-rollback-safety <SPEC_JSON>` | Verify external git `alternates` snapshot isolation, `core.fsmonitor=false`, and conflict guards for autonomous trials. |
 | `run-pipeline <MANIFEST>` | Run end-to-end diagnostics, Compass+R3, reflection, and bundle pipeline. |

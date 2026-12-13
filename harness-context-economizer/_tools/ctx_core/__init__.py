@@ -1,21 +1,34 @@
 """Pure-stdlib prompt budget audit, SmartCrusher & repomap seam for ``harness-context-economizer``."""
 
+from .call_trace import ContentAddressedTrace, assert_trace_outside_workspace, mark_cache_points, reconstruct_request
 from .ctx_bundle import CTX_BUNDLE_SCHEMA, deliver_budgeted_result, export_knowledge_graph_triples, inspect_ctx_bundle, pack_ctx_bundle, verify_envelope_integrity
 from .envelope import ENVELOPE_SCHEMA, CoverageDeclaration, FacetAvailability, canonical_json, evidence_id, make_envelope, make_facet, sha256_hex
 from .headroom_crusher import compress_tool_observation, rank_repomap_symbols
 from .io_guard import Budgets, TargetFailure, configure_utf8_streams, emit_json, guarded, sanitize_path
 from .pipeline import run_ctx_pipeline
 from .prompt_budget_audit import audit_context_budgets
+from .transcript_guard import (
+    DEFAULT_COMPACTION_SETTINGS,
+    adopt_transcript_edit,
+    commit_transcript_accepted,
+    plan_overflow_compaction,
+    rollback_transcript_to_last_good,
+)
 
 __all__ = [
     "Budgets",
     "CTX_BUNDLE_SCHEMA",
+    "ContentAddressedTrace",
     "CoverageDeclaration",
+    "DEFAULT_COMPACTION_SETTINGS",
     "ENVELOPE_SCHEMA",
     "FacetAvailability",
     "TargetFailure",
+    "adopt_transcript_edit",
+    "assert_trace_outside_workspace",
     "audit_context_budgets",
     "canonical_json",
+    "commit_transcript_accepted",
     "compress_tool_observation",
     "configure_utf8_streams",
     "deliver_budgeted_result",
@@ -26,8 +39,12 @@ __all__ = [
     "inspect_ctx_bundle",
     "make_envelope",
     "make_facet",
+    "mark_cache_points",
     "pack_ctx_bundle",
+    "plan_overflow_compaction",
     "rank_repomap_symbols",
+    "reconstruct_request",
+    "rollback_transcript_to_last_good",
     "run_ctx_pipeline",
     "sanitize_path",
     "sha256_hex",

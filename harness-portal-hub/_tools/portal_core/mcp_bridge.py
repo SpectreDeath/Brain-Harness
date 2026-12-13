@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 from typing import Any
+from urllib.parse import urlsplit
 
 from .envelope import make_envelope
 from .io_guard import TargetFailure
@@ -178,4 +179,190 @@ def build_mcp_jsonrpc_frame(
         target_path=f"mcp://{method}",
         detected_kind="portal_mcp_frame",
         facets={"mcp_frame": {"state": "available", "data": frame}},
+    )
+
+
+MAX_SESSION_MCP_SERVERS = 64
+_SESSION_MCP_NAME_RX = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$")
+_HTTP_HEADER_NAME_RX = re.compile(r"^[!#$%&'*+.^_`|~0-9A-Za-z-]+$")
+
+
+def audit_session_mcp_bindings(
+    spec: dict[str, Any],
+    *,
+    target_path: str = "<session_mcp_bindings>",
+) -> dict[str, Any]:
+    """Audit session-local ACP/MCP server bindings (no global fallback, busy-call guard, secret isolation)."""
+    if not isinstance(spec, dict):
+        raise TargetFailure("malformed", "Session MCP spec must be a JSON object", operation="audit_session_mcp_bindings")
+
+    raw_servers = spec.get("mcpServers") if "mcpServers" in spec else spec.get("session_mcp_servers")
+    if not isinstance(raw_servers, list):
+        raise TargetFailure("malformed", "mcpServers must be a list", operation="audit_session_mcp_bindings")
+
+    global_names = {str(g) for g in (spec.get("global_server_names") or ())}
+    disconnected = {str(d) for d in (spec.get("disconnected_servers") or ())}
+    active_calls = {str(a) for a in (spec.get("active_calls") or ())}
+    requested_calls = [str(c) for c in (spec.get("requested_calls") or ())]
+    persisted_metadata = json.dumps(spec.get("persisted_metadata") or {}, sort_keys=True)
+    cli_argv = [str(a) for a in (spec.get("cli_argv") or ())]
+
+    violations: list[str] = []
+    if len(raw_servers) > MAX_SESSION_MCP_SERVERS:
+        violations.append(f"Session MCP server count ({len(raw_servers)}) exceeds cap ({MAX_SESSION_MCP_SERVERS})")
+
+    bound_names: list[str] = []
+    seen_names: set[str] = set()
+    secret_values: list[str] = []
+
+    for idx, item in enumerate(raw_servers):
+        if not isinstance(item, dict):
+            violations.append(f"mcpServers[{idx}] must be a JSON object")
+            continue
+        name = str(item.get("name") or "")
+        if not _SESSION_MCP_NAME_RX.match(name):
+            violations.append(f"Invalid session MCP server name {name!r}")
+        if name in seen_names:
+            violations.append(f"Duplicate session MCP server name {name!r}")
+        if name and name in global_names:
+            violations.append(f"Session MCP server {name!r} shadows global server name")
+        seen_names.add(name)
+        bound_names.append(name)
+
+        kind = str(item.get("type") or "stdio").lower()
+        if kind not in ("stdio", "http"):
+            violations.append(f"Unsupported session MCP transport {kind!r} on {name!r} (only stdio and Streamable http allowed)")
+            continue
+
+        pair_field = "headers" if kind == "http" else "env"
+        pairs = item.get(pair_field, [])
+        if not isinstance(pairs, list):
+            violations.append(f"Session MCP {pair_field} on {name!r} must be a list of name/value pairs")
+            pairs = []
+        seen_keys: set[str] = set()
+        for pair in pairs:
+            if (
+                not isinstance(pair, dict)
+                or not isinstance(pair.get("name"), str)
+                or not pair["name"]
+                or not isinstance(pair.get("value"), str)
+                or "\x00" in pair["name"] + pair["value"]
+            ):
+                violations.append(f"Malformed {pair_field} pair on session MCP server {name!r}")
+                continue
+            k, v = pair["name"], pair["value"]
+            if k in seen_keys:
+                violations.append(f"Duplicate {pair_field} key {k!r} on {name!r}")
+            seen_keys.add(k)
+            if kind == "http" and (not _HTTP_HEADER_NAME_RX.match(k) or any(ch in v for ch in "\r\n")):
+                violations.append(f"Invalid HTTP header {k!r} on session MCP server {name!r}")
+            if kind == "stdio" and "=" in k:
+                violations.append(f"Invalid env var name {k!r} (contains '=') on {name!r}")
+            if v and (any(tok in k.upper() for tok in ("KEY", "TOKEN", "SECRET", "AUTH", "PASS")) or len(v) >= 12):
+                secret_values.append(v)
+
+        if kind == "http":
+            url = item.get("url")
+            if not isinstance(url, str) or not url:
+                violations.append(f"Session HTTP MCP server {name!r} requires a URL")
+            else:
+                try:
+                    parsed = urlsplit(url)
+                    ok_url = (
+                        parsed.scheme in ("http", "https")
+                        and bool(parsed.hostname)
+                        and not parsed.fragment
+                        and not parsed.username
+                        and not parsed.password
+                        and parsed.port != 0
+                    )
+                except ValueError:
+                    ok_url = False
+                if not ok_url:
+                    violations.append(f"Invalid HTTP MCP URL on {name!r} (no userinfo, fragments, or port 0)")
+                if url and len(url) >= 8:
+                    secret_values.append(url)
+        else:
+            cmd = item.get("command")
+            args = item.get("args", [])
+            if not isinstance(cmd, str) or not cmd or "\x00" in cmd:
+                violations.append(f"Session stdio MCP server {name!r} requires non-empty command")
+            if not isinstance(args, list) or any(not isinstance(a, str) or "\x00" in a for a in args):
+                violations.append(f"Session stdio MCP server {name!r} args must be clean strings")
+
+    for req in requested_calls:
+        if req in disconnected:
+            violations.append(f"Disconnected session MCP server {req!r} must fail closed (no global fallback)")
+        elif req not in seen_names and req in global_names:
+            violations.append(f"Global server {req!r} cannot satisfy unbound session-scoped server call")
+        elif req in active_calls:
+            violations.append(f"Overlapping call to busy session MCP server {req!r} rejected")
+
+    leaked_in_metadata = [s for s in secret_values if s in persisted_metadata]
+    if leaked_in_metadata:
+        violations.append(f"Session MCP credentials/URLs leaked into persisted metadata ({len(leaked_in_metadata)} item(s))")
+    leaked_in_argv = [s for s in secret_values if any(s in arg for arg in cli_argv)]
+    if leaked_in_argv:
+        violations.append(f"Session MCP credentials/URLs leaked into CLI argv ({len(leaked_in_argv)} item(s))")
+
+    data = {
+        "session_mcp_count": len(raw_servers),
+        "bound_servers": bound_names,
+        "disconnected_fail_closed": sorted(disconnected & set(requested_calls)),
+        "busy_rejected": sorted(active_calls & set(requested_calls)),
+        "fail_closed_no_global_fallback": True,
+        "valid": len(violations) == 0,
+        "violations": violations,
+    }
+    return make_envelope(
+        target_path=target_path,
+        detected_kind="portal_session_mcp_audit",
+        facets={"session_mcp_audit": {"state": "available", "data": data}},
+    )
+
+
+def build_lazy_mcp_manifest(
+    servers_spec: dict[str, Any],
+    *,
+    cli_prefix: str = "portal_cli.py",
+    target_path: str = "<lazy_mcp_manifest>",
+) -> dict[str, Any]:
+    """Emit name-only MCP server stubs + CLI commands instead of injecting upfront tool schemas."""
+    if not isinstance(servers_spec, dict):
+        raise TargetFailure("malformed", "servers_spec must be a JSON object", operation="build_lazy_mcp_manifest")
+
+    raw_servers = servers_spec.get("servers") if isinstance(servers_spec.get("servers"), list) else []
+    upfront_schema_chars = 0
+    stubs: list[dict[str, Any]] = []
+
+    for srv in raw_servers:
+        if not isinstance(srv, dict) or not srv.get("name"):
+            continue
+        name = str(srv["name"])
+        schemas = srv.get("tool_schemas") or srv.get("tools") or []
+        upfront_schema_chars += len(json.dumps(schemas, ensure_ascii=False))
+        stubs.append({
+            "server": name,
+            "list_tools_cmd": f"{cli_prefix} mcp tools {name}",
+            "call_tool_cmd": f"{cli_prefix} mcp call {name} <tool> --args '{{}}'",
+            "deferred_tool_count": len(schemas),
+        })
+
+    manifest_chars = len(json.dumps(stubs, ensure_ascii=False))
+    upfront_tokens = max(1, upfront_schema_chars // 4) if upfront_schema_chars else max(1, manifest_chars // 4)
+    lazy_tokens = max(1, manifest_chars // 4)
+    saved_tokens = max(0, upfront_tokens - lazy_tokens)
+
+    data = {
+        "server_count": len(stubs),
+        "upfront_schema_tokens_est": upfront_tokens,
+        "lazy_manifest_tokens_est": lazy_tokens,
+        "estimated_tokens_saved": saved_tokens,
+        "schema_injected_upfront": False,
+        "stubs": stubs,
+    }
+    return make_envelope(
+        target_path=target_path,
+        detected_kind="portal_lazy_mcp_manifest",
+        facets={"lazy_mcp_manifest": {"state": "available", "data": data}},
     )

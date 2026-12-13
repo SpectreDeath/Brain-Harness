@@ -13,6 +13,7 @@ import tempfile
 import time
 from typing import Any, Callable
 
+from .call_trace import ComposeCallTrace
 from .catalog import build_catalog
 from .io_guard import (
     Budgets,
@@ -24,6 +25,7 @@ from .io_guard import (
     utc_now_iso,
 )
 from .ports import extract_port_payload, ports_compatible, verify_artifact_schema
+from .shell_env import filter_env, run_lifecycle_hooks
 
 RECIPE_SCHEMA = "compose_core.recipe/1"
 RECEIPT_SCHEMA = "compose_core.receipt/1"
@@ -245,6 +247,9 @@ def run_recipe(
     budgets: Budgets | None = None,
     catalog: dict[str, Any] | None = None,
     executor: StepExecutor | None = None,
+    env_policy: dict[str, Any] | None = None,
+    hooks_config: dict[str, Any] | None = None,
+    trace_dir: str | Path | None = None,
 ) -> dict[str, Any]:
     """Validate and execute a multi-harness recipe via isolated subprocess or injected executor."""
     b = budgets or Budgets()
@@ -270,8 +275,13 @@ def run_recipe(
     materialized: dict[str, dict[str, Path]] = {}
     step_records: list[dict[str, Any]] = []
 
-    env = dict(os.environ)
-    env["PYTHONIOENCODING"] = "utf-8"
+    raw_env = dict(os.environ)
+    raw_env["PYTHONIOENCODING"] = "utf-8"
+    env = filter_env(raw_env, env_policy)
+    tracer = ComposeCallTrace(trace_dir, work_dir=work_dir) if trace_dir is not None else None
+    trace_history: list[dict[str, Any]] = []
+
+    run_lifecycle_hooks("on_recipe_start", {"recipe_id": plan["recipe_id"], "run_dir": str(work_dir)}, hooks_config, cwd=root, blocking=False)
 
     for sid in plan["execution_order"]:
         st = steps_by_id[sid]
@@ -280,9 +290,26 @@ def run_recipe(
         cli_path = hdir / hmeta["cli"]
         cmd_args = _resolve_args(list(st.get("args") or []), materialized, work_dir)
 
+        block_reason = run_lifecycle_hooks(
+            "pre_step",
+            {"recipe_id": plan["recipe_id"], "step_id": sid, "harness": hmeta["harness"], "args": cmd_args},
+            hooks_config,
+            cwd=hdir,
+            blocking=True,
+        )
+        if block_reason:
+            raise ComposeFailure("selection", f"Lifecycle hook blocked step {sid!r}: {block_reason}", operation="run_recipe")
+
         t0 = time.monotonic()
         returncode, stdout_raw, stderr_raw = run_step(cli_path, cmd_args, hdir, env, b.step_timeout_seconds)
         duration_ms = round((time.monotonic() - t0) * 1000, 2)
+        run_lifecycle_hooks(
+            "post_step",
+            {"recipe_id": plan["recipe_id"], "step_id": sid, "harness": hmeta["harness"], "returncode": returncode, "duration_ms": duration_ms},
+            hooks_config,
+            cwd=hdir,
+            blocking=False,
+        )
 
         if returncode != 0:
             err_tail = (stderr_raw or stdout_raw or "").strip()[-800:]
@@ -310,6 +337,15 @@ def run_recipe(
             encoding="utf-8",
         )
         materialized[sid] = paths
+        if tracer is not None:
+            trace_history.append({"step_id": sid, "harness": hmeta["harness"], "outputs": step_outputs_meta})
+            tracer.record_step_call(
+                step_id=sid,
+                harness=hmeta["harness"],
+                args=cmd_args,
+                outputs=stdout_payload,
+                history_items=trace_history,
+            )
         step_records.append({
             "id": sid,
             "harness": hmeta["harness"],
@@ -328,7 +364,15 @@ def run_recipe(
         "edges": plan["edges"],
         "steps": step_records,
     }
-    return {**core_body, "receipt_id": _receipt_checksum(core_body)}
+    receipt = {**core_body, "receipt_id": _receipt_checksum(core_body)}
+    run_lifecycle_hooks(
+        "post_recipe",
+        {"recipe_id": plan["recipe_id"], "receipt_id": receipt["receipt_id"], "step_count": len(step_records)},
+        hooks_config,
+        cwd=root,
+        blocking=False,
+    )
+    return receipt
 
 
 def inspect_receipt(receipt: dict[str, Any], *, verify: bool = True) -> dict[str, Any]:

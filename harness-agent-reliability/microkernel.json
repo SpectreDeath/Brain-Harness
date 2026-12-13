@@ -13,7 +13,9 @@
     "uncertainty_auditing",
     "paired_ttest_eval",
     "ece_brier_scoring",
-    "agent_release_gates"
+    "agent_release_gates",
+    "strict_retry_error_taxonomy",
+    "fail_closed_safety_refusal"
   ],
   "task_loop": {
     "stages": [

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 
@@ -11,20 +12,26 @@ import pytest
 
 HARNESS_ROOT = Path(__file__).resolve().parent.parent
 TOOLS_DIR = HARNESS_ROOT / "_tools"
-if str(TOOLS_DIR) not in sys.path:
-    sys.path.insert(0, str(TOOLS_DIR))
+SCRIPTS_DIR = HARNESS_ROOT / ".agents" / "skills" / "shim-harness-governor" / "scripts"
+for _p in (TOOLS_DIR, SCRIPTS_DIR):
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
 
 from gov_core import (
+    SnapshotConflict,
     TargetFailure,
     audit_and_repair_session_tree,
+    audit_hook_config,
     audit_session_jsonl_file,
     evaluate_4tier_permissions,
     evaluate_elephant_goldfish_review,
+    evaluate_repo_trust_gate,
     evaluate_separation_of_duties,
     inspect_gov_bundle,
     resolve_4layer_skill_precedence,
     run_gov_pipeline,
 )
+from gov_runtime import PrivateGitSnapshots, execute_lifecycle_hooks
 
 
 def test_session_dag_branch_and_tool_repair() -> None:
@@ -157,3 +164,64 @@ def test_separation_of_duties_objections_and_append_only(tmp_path: Path) -> None
     cli = HARNESS_ROOT / ".agents" / "skills" / "shim-harness-governor" / "scripts" / "gov_cli.py"
     proc = subprocess.run([sys.executable, str(cli), "audit-separation", str(spec_p)], cwd=str(HARNESS_ROOT), capture_output=True, text=True, check=True)
     assert json.loads(proc.stdout)["facets"]["governance_separation"]["data"]["verdict"] == "APPROVED"
+
+
+def test_hooks_repo_trust_and_private_git_snapshots(tmp_path: Path) -> None:
+    # 1. Repo-origin hooks rejected; user hooks with blocking exit refused; repo trust gate
+    bad_hooks = audit_hook_config({"pre_bash": ["echo hi"]}, source_origin="repo")["facets"]["lifecycle_hooks_audit"]["data"]
+    assert bad_hooks["valid"] is False
+
+    refused_repo = execute_lifecycle_hooks("pre_bash", {"cmd": "ls"}, {"origin": "repo", "pre_bash": ["exit 0"]}, blocking=True)
+    assert refused_repo["allowed"] is False
+
+    blocked_user = execute_lifecycle_hooks(
+        "pre_bash",
+        {"cmd": "rm -rf"},
+        {"origin": "user_config", "pre_bash": [f'{sys.executable} -c "import sys; sys.stderr.write(\'blocked_pre_bash\'); sys.exit(1)"']},
+        blocking=True,
+    )
+    assert blocked_user["allowed"] is False
+    assert "blocked_pre_bash" in str(blocked_user["reason"])
+
+    ws_untrusted = tmp_path / "untrusted_ws"
+    ws_untrusted.mkdir()
+    tr_no = evaluate_repo_trust_gate(ws_untrusted, trusted_workspaces=[])["facets"]["repo_trust_gate"]["data"]
+    assert tr_no["trusted"] is False
+    assert "AGENTS.md" in tr_no["denied_assets"]
+    assert "hooks" in tr_no["denied_assets"]
+
+    tr_yes = evaluate_repo_trust_gate(ws_untrusted, trusted_workspaces=[ws_untrusted])["facets"]["repo_trust_gate"]["data"]
+    assert tr_yes["trusted"] is True
+    assert "AGENTS.md" in tr_yes["allowed_assets"] and "skills" in tr_yes["allowed_assets"]
+    assert tr_yes["decisions"]["hooks"]["reason"] == "user_config_only"
+    assert tr_yes["decisions"]["mcp_servers"]["reason"] == "user_config_only"
+
+    # 2. Private git alternates snapshots (writes zero bytes to project .git)
+    if shutil.which("git") is None:
+        return
+    proj = tmp_path / "proj"
+    proj.mkdir()
+    subprocess.run(["git", "init"], cwd=str(proj), capture_output=True, check=True)
+    subprocess.run(["git", "config", "user.name", "t"], cwd=str(proj), capture_output=True, check=True)
+    subprocess.run(["git", "config", "user.email", "t@e"], cwd=str(proj), capture_output=True, check=True)
+    app_py = proj / "app.py"
+    app_py.write_text("v1\n", encoding="utf-8")
+    subprocess.run(["git", "add", "app.py"], cwd=str(proj), capture_output=True, check=True)
+    subprocess.run(["git", "commit", "-m", "init"], cwd=str(proj), capture_output=True, check=True)
+    proj_head_before = (proj / ".git" / "HEAD").read_text(encoding="utf-8")
+
+    snap = PrivateGitSnapshots(proj, store_root=tmp_path / "snap_store")
+    c_before = snap.checkpoint("before")
+    assert (snap.git_dir / "objects" / "info" / "alternates").is_file()
+    app_py.write_text("v2_agent\n", encoding="utf-8")
+    c_after = snap.checkpoint("after")
+
+    # Concurrent human edit after agent turn triggers SnapshotConflict unless force=True
+    app_py.write_text("v3_human\n", encoding="utf-8")
+    with pytest.raises(SnapshotConflict):
+        snap.restore(c_before["commit"], after_sha=c_after["commit"], force=False)
+
+    restored = snap.restore(c_before["commit"], after_sha=c_after["commit"], force=True)
+    assert restored["restored"] is True
+    assert app_py.read_text(encoding="utf-8") == "v1\n"
+    assert (proj / ".git" / "HEAD").read_text(encoding="utf-8") == proj_head_before

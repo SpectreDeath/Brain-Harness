@@ -5,7 +5,7 @@ domain: "agent_orchestration"
 icm_form: "context_map"
 version: "1.0.0"
 cli: ".agents/skills/shim-harness-governor/scripts/gov_cli.py"
-capabilities: ["session_tree_audit", "permission_tier_check", "symlink_sandbox_guard", "antagonistic_review_gate", "shim_command_precedence"]
+capabilities: ["session_tree_audit", "permission_tier_check", "symlink_sandbox_guard", "antagonistic_review_gate", "shim_command_precedence", "tempfile_user_lifecycle_hooks", "private_git_alternates_snapshots", "repo_instruction_trust_gate"]
 requires_ports: ["json/any"]
 provides_ports: ["pipeline_report/1", "bundle/2", "kg_triples/1"]
 snap_targets: ["harness-knowledge-graph", "harness-ontology-spider"]
@@ -63,6 +63,11 @@ Entrypoint: `python .agents/skills/shim-harness-governor/scripts/gov_cli.py`
 | `audit-separation` | `python .agents/skills/shim-harness-governor/scripts/gov_cli.py audit-separation` | Audit three-party consequential authorization, objection conflict-of-interest/dissent, and append-only logs. |
 | `kg-export` | `python .agents/skills/shim-harness-governor/scripts/gov_cli.py kg-export` | Execute CLI step. |
 | `run-pipeline` | `python .agents/skills/shim-harness-governor/scripts/gov_cli.py run-pipeline` | Run the end-to-end runtime governor pipeline. |
+| `audit-hooks` | `python .agents/skills/shim-harness-governor/scripts/gov_cli.py audit-hooks` | Audit user-only lifecycle hooks and tempfile stdio configuration. |
+| `check-repo-trust` | `python .agents/skills/shim-harness-governor/scripts/gov_cli.py check-repo-trust` | Enforce per-folder trust gating for repo instructions/skills and block repo hooks/MCP. |
+| `snapshot-checkpoint` | `python .agents/skills/shim-harness-governor/scripts/gov_cli.py snapshot-checkpoint` | Create a zero-pollution git snapshot checkpoint in an external alternates store. |
+| `snapshot-diff` | `python .agents/skills/shim-harness-governor/scripts/gov_cli.py snapshot-diff` | List files modified between snapshot commits or against the working tree. |
+| `snapshot-restore` | `python .agents/skills/shim-harness-governor/scripts/gov_cli.py snapshot-restore` | Restore working tree to BEFORE_SHA unless concurrent human edits conflict. |
 
 ## Snap-Together Protocol
 

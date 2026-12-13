@@ -5,7 +5,7 @@ domain: "agent_orchestration"
 icm_form: "pipeline"
 version: "1.0.0"
 cli: ".agents/skills/harness-compass/scripts/evo_cli.py"
-capabilities: ["compass_evolution", "five_part_diagnostics", "endogenous_reflection", "pareto_candidate_scoring"]
+capabilities: ["compass_evolution", "five_part_diagnostics", "endogenous_reflection", "pareto_candidate_scoring", "external_alternates_rollback_safety"]
 requires_ports: ["eval_report/1", "json/any"]
 provides_ports: ["pipeline_report/1", "bundle/2", "kg_triples/1"]
 snap_targets: ["harness-knowledge-graph", "harness-ontology-spider"]
@@ -66,6 +66,7 @@ Entrypoint: `python .agents/skills/harness-compass/scripts/evo_cli.py`
 | `index-history` | `python .agents/skills/harness-compass/scripts/evo_cli.py index-history` | Index candidate harness code, scores, and execution trace clues on disk. |
 | `fork-round` | `python .agents/skills/harness-compass/scripts/evo_cli.py fork-round` | Plan a Fork-and-Flush diversity round from lane scores, misses, and dead-end traps. |
 | `check-traps` | `python .agents/skills/harness-compass/scripts/evo_cli.py check-traps` | Block retries of killed mechanisms unless why reason_died no longer holds is named. |
+| `audit-rollback-safety` | `python .agents/skills/harness-compass/scripts/evo_cli.py audit-rollback-safety` | Verify external git alternates snapshot isolation and fsmonitor safety for evolution trials. |
 
 ## Snap-Together Protocol
 

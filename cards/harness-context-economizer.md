@@ -5,7 +5,7 @@ domain: "context_engineering"
 icm_form: "context_map"
 version: "1.0.0"
 cli: ".agents/skills/token-economizer/scripts/ctx_cli.py"
-capabilities: ["prompt_budget_audit", "token_compression", "bloat_detection", "link_collision_scan", "smartcrusher_pruning"]
+capabilities: ["prompt_budget_audit", "token_compression", "bloat_detection", "link_collision_scan", "smartcrusher_pruning", "content_addressed_prefix_calltrace", "transactional_transcript_last_good", "overflow_only_compaction"]
 requires_ports: ["json/any"]
 provides_ports: ["pipeline_report/1", "bundle/2", "kg_triples/1"]
 snap_targets: ["harness-knowledge-graph", "harness-ontology-spider"]
@@ -60,6 +60,10 @@ Entrypoint: `python .agents/skills/token-economizer/scripts/ctx_cli.py`
 | `inspect-bundle` | `python .agents/skills/token-economizer/scripts/ctx_cli.py inspect-bundle` | Execute CLI step. |
 | `kg-export` | `python .agents/skills/token-economizer/scripts/ctx_cli.py kg-export` | Execute CLI step. |
 | `run-pipeline` | `python .agents/skills/token-economizer/scripts/ctx_cli.py run-pipeline` | Run the end-to-end context-economizer pipeline. |
+| `trace-record` | `python .agents/skills/token-economizer/scripts/ctx_cli.py trace-record` | Append a content-addressed prefix-delta request record outside the workspace. |
+| `trace-verify` | `python .agents/skills/token-economizer/scripts/ctx_cli.py trace-verify` | Rebuild recorded request SEQ_NUM from prefix deltas and verify byte SHA-256. |
+| `transcript-edit` | `python .agents/skills/token-economizer/scripts/ctx_cli.py transcript-edit` | Manage transactional transcript self-edits and last_good rollback checkpoints. |
+| `compaction-plan` | `python .agents/skills/token-economizer/scripts/ctx_cli.py compaction-plan` | Plan overflow-only compaction (leaving model self-management intact below threshold). |
 
 ## Snap-Together Protocol
 

@@ -18,7 +18,10 @@
     "acp_a2a_agent_handoff",
     "portal_registry_and_kg_projection",
     "kinetic_typed_action_gate",
-    "live_mcp_acp_http_transports"
+    "live_mcp_acp_http_transports",
+    "session_local_mcp_fail_closed",
+    "lazy_mcp_cli_manifest",
+    "subprocess_env_scrubbing"
   ],
   "task_loop": {
     "stages": [

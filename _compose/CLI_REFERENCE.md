@@ -8,7 +8,7 @@ Entrypoint: `python _compose/compose_cli.py`
 - `route "<query>" [--top 5]` — rank matching harnesses using mission, tools, domain tags, and out-of-scope penalties, plus show direct snap-together edges.
 - `list-connections [--from HARNESS] [--to HARNESS] [--port PORT]` — list typed `from -> to (port)` snap-together edges.
 - `validate-recipe <recipe.json>` — verify step references, port compatibility, and Kahn topological ordering.
-- `run <recipe.json> [--run-dir DIR] [--dry-run] [--detail summary|complete] [--record-memory] [--memory-file PATH] [-o receipt.json]` — execute a recipe across isolated harness subprocesses (optionally recording the episode into `cards/snap_memory.json`).
+- `run <recipe.json> [--run-dir DIR] [--dry-run] [--scrub-secrets] [--detail summary|complete] [--record-memory] [--memory-file PATH] [-o receipt.json]` — execute a recipe across isolated harness subprocesses (with optional `*KEY*`/`*SECRET*`/`*TOKEN*` env scrubbing, and optional recording of the episode into `cards/snap_memory.json`).
 - `inspect-receipt <receipt.json>` — verify `compb:<sha256>` integrity checksum on a saved run receipt.
 - `microkernel-check [--harness NAME]` — validate `harness-*/microkernel.json` contracts, task loops, ports, and boundary delegations.
 - `build-cards [--verify]` — compile all 26 `Rule-37` `CARD.md` files + root `cards/harness-*.md` mirrors and `cards/_index.md` (or verify SHA-256 parity).

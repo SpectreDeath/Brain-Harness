@@ -7,6 +7,8 @@ activates(harness_agent_reliability, uncertainty_auditing).
 activates(harness_agent_reliability, paired_ttest_eval).
 activates(harness_agent_reliability, ece_brier_scoring).
 activates(harness_agent_reliability, agent_release_gates).
+activates(harness_agent_reliability, strict_retry_error_taxonomy).
+activates(harness_agent_reliability, fail_closed_safety_refusal).
 requires_port(harness_agent_reliability, json_any).
 provides_port(harness_agent_reliability, pipeline_report_1).
 provides_port(harness_agent_reliability, bundle_2).
@@ -39,6 +41,9 @@ activates(harness_context_economizer, token_compression).
 activates(harness_context_economizer, bloat_detection).
 activates(harness_context_economizer, link_collision_scan).
 activates(harness_context_economizer, smartcrusher_pruning).
+activates(harness_context_economizer, content_addressed_prefix_calltrace).
+activates(harness_context_economizer, transactional_transcript_last_good).
+activates(harness_context_economizer, overflow_only_compaction).
 requires_port(harness_context_economizer, json_any).
 provides_port(harness_context_economizer, pipeline_report_1).
 provides_port(harness_context_economizer, bundle_2).
@@ -213,6 +218,9 @@ activates(harness_portal_hub, acp_a2a_agent_handoff).
 activates(harness_portal_hub, portal_registry_and_kg_projection).
 activates(harness_portal_hub, kinetic_typed_action_gate).
 activates(harness_portal_hub, live_mcp_acp_http_transports).
+activates(harness_portal_hub, session_local_mcp_fail_closed).
+activates(harness_portal_hub, lazy_mcp_cli_manifest).
+activates(harness_portal_hub, subprocess_env_scrubbing).
 requires_port(harness_portal_hub, action_proposal_1).
 requires_port(harness_portal_hub, json_any).
 provides_port(harness_portal_hub, pipeline_report_1).
@@ -256,6 +264,9 @@ activates(harness_runtime_governor, permission_tier_check).
 activates(harness_runtime_governor, symlink_sandbox_guard).
 activates(harness_runtime_governor, antagonistic_review_gate).
 activates(harness_runtime_governor, shim_command_precedence).
+activates(harness_runtime_governor, tempfile_user_lifecycle_hooks).
+activates(harness_runtime_governor, private_git_alternates_snapshots).
+activates(harness_runtime_governor, repo_instruction_trust_gate).
 requires_port(harness_runtime_governor, json_any).
 provides_port(harness_runtime_governor, pipeline_report_1).
 provides_port(harness_runtime_governor, bundle_2).
@@ -279,6 +290,7 @@ activates(harness_self_evolution, compass_evolution).
 activates(harness_self_evolution, five_part_diagnostics).
 activates(harness_self_evolution, endogenous_reflection).
 activates(harness_self_evolution, pareto_candidate_scoring).
+activates(harness_self_evolution, external_alternates_rollback_safety).
 requires_port(harness_self_evolution, eval_report_1).
 requires_port(harness_self_evolution, json_any).
 provides_port(harness_self_evolution, pipeline_report_1).

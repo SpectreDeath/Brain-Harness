@@ -413,3 +413,63 @@ def test_curated_semantic_mcp_surface_audit() -> None:
     assert bad["has_readiness_tool"] is False
     assert len(bad["raw_openapi_names"]) == 18
     assert sorted(bad["bypass_tools"]) == ["admin_sso_config", "information_schema_query"]
+
+
+def test_session_mcp_fail_closed_lazy_manifest_and_env_policy() -> None:
+    from portal_core import (
+        audit_env_policy,
+        audit_session_mcp_bindings,
+        build_lazy_mcp_manifest,
+        filter_subprocess_env,
+    )
+
+    clean_env = filter_subprocess_env(
+        {"PATH": "/bin", "SECRET_TOKEN": "abc", "DB_KEY": "xyz", "PORTAL_MODE": "ro"},
+        {"inherit": "all", "ignore_default_excludes": False},
+    )
+    assert "SECRET_TOKEN" not in clean_env and "DB_KEY" not in clean_env
+    assert clean_env["PORTAL_MODE"] == "ro"
+
+    env_audit = audit_env_policy(
+        {"inherit": "all", "ignore_default_excludes": False},
+        sample_env={"PATH": "/bin", "API_KEY": "secret123"},
+    )["facets"]["env_policy_audit"]["data"]
+    assert env_audit["valid"] is True
+    assert env_audit["dropped_keys"] == ["API_KEY"]
+
+    # Session MCP: valid literal env/http binding with no secret leakage
+    ok_sess = audit_session_mcp_bindings({
+        "mcpServers": [
+            {"name": "local_db", "type": "stdio", "command": "python", "args": ["srv.py"], "env": [{"name": "DB_PASS", "value": "supersecret99"}]},
+            {"name": "docs_http", "type": "http", "url": "http://127.0.0.1:8787/mcp", "headers": [{"name": "Authorization", "value": "Bearer tok123456789"}]},
+        ],
+        "global_server_names": ["global_files"],
+        "persisted_metadata": {"names": ["local_db", "docs_http"]},
+        "cli_argv": ["portal", "--session", "s1"],
+    })["facets"]["session_mcp_audit"]["data"]
+    assert ok_sess["valid"] is True
+
+    # Disconnected session server must fail closed (never fall back to global) + shadow/busy/leak checks
+    bad_sess = audit_session_mcp_bindings({
+        "mcpServers": [
+            {"name": "global_files", "type": "http", "url": "https://user:pw@example.com/mcp#frag"},
+            {"name": "busy_srv", "type": "sse", "url": "http://127.0.0.1:9000/sse"},
+        ],
+        "global_server_names": ["global_files"],
+        "disconnected_servers": ["global_files"],
+        "requested_calls": ["global_files", "busy_srv"],
+        "active_calls": ["busy_srv"],
+    })["facets"]["session_mcp_audit"]["data"]
+    assert bad_sess["valid"] is False
+    assert "global_files" in bad_sess["disconnected_fail_closed"]
+    assert any("shadow" in v.lower() for v in bad_sess["violations"])
+
+    # Lazy CLI-mediated manifest shrinks context vs upfront schemas
+    lazy = build_lazy_mcp_manifest({
+        "servers": [
+            {"name": "github", "tool_schemas": [{"name": f"tool_{i}", "description": "long schema payload " * 10} for i in range(10)]}
+        ]
+    })["facets"]["lazy_mcp_manifest"]["data"]
+    assert lazy["schema_injected_upfront"] is False
+    assert lazy["estimated_tokens_saved"] > 0
+    assert lazy["stubs"][0]["list_tools_cmd"].endswith("mcp tools github")

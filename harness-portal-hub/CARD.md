@@ -5,7 +5,7 @@ domain: "portal_and_connectors"
 icm_form: "system_map"
 version: "1.0.0"
 cli: ".agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py"
-capabilities: ["local_and_cloud_storage_portal", "sqlite_readonly_sql_portal", "database_and_silo_connector_audit", "mcp_server_gateway_bridge", "acp_a2a_agent_handoff", "portal_registry_and_kg_projection", "kinetic_typed_action_gate", "live_mcp_acp_http_transports"]
+capabilities: ["local_and_cloud_storage_portal", "sqlite_readonly_sql_portal", "database_and_silo_connector_audit", "mcp_server_gateway_bridge", "acp_a2a_agent_handoff", "portal_registry_and_kg_projection", "kinetic_typed_action_gate", "live_mcp_acp_http_transports", "session_local_mcp_fail_closed", "lazy_mcp_cli_manifest", "subprocess_env_scrubbing"]
 requires_ports: ["action_proposal/1", "json/any"]
 provides_ports: ["pipeline_report/1", "envelope/1", "bundle/2", "kg_triples/1", "records/1"]
 snap_targets: ["harness-knowledge-graph", "harness-ontology-spider"]
@@ -72,6 +72,9 @@ Entrypoint: `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_
 | `mcp-call` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py mcp-call` | Dispatch a live JSON-RPC 2.0 MCP call over stdio or streamable_http. |
 | `acp-dispatch` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py acp-dispatch` | Validate an ACP/A2A handoff and execute it against a confined sibling harness CLI. |
 | `kg-export` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py kg-export` | Project verified Portal-Hub bundle into portal_core.kg_triples/1. |
+| `audit-env-policy` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py audit-env-policy` | Audit subprocess shell_environment_policy and preview dropped secret keys. |
+| `audit-session-mcp` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py audit-session-mcp` | Audit session-local ACP/MCP server bindings for fail-closed isolation and busy rejections. |
+| `lazy-mcp-manifest` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py lazy-mcp-manifest` | Generate a compact CLI-mediated MCP stub manifest with zero upfront tool-schema bloat. |
 
 ## Snap-Together Protocol
 

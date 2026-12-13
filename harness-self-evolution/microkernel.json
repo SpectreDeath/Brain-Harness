@@ -12,7 +12,8 @@
     "compass_evolution",
     "five_part_diagnostics",
     "endogenous_reflection",
-    "pareto_candidate_scoring"
+    "pareto_candidate_scoring",
+    "external_alternates_rollback_safety"
   ],
   "task_loop": {
     "stages": [

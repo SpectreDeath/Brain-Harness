@@ -89,6 +89,7 @@ def cmd_validate_recipe(recipe_file: Path) -> None:
 @click.argument("recipe_file", type=click.Path(exists=True, dir_okay=False, path_type=Path))
 @click.option("--run-dir", type=click.Path(file_okay=False, path_type=Path), default=None)
 @click.option("--dry-run", is_flag=True, default=False)
+@click.option("--scrub-secrets", is_flag=True, default=False, help="Drop *KEY*, *SECRET*, *TOKEN* env vars in child steps.")
 @click.option("--record-memory", is_flag=True, default=False, help="Record executed recipe chain into snap_memory JSON.")
 @click.option("--memory-file", type=click.Path(dir_okay=False, path_type=Path), default=None)
 @click.option("--detail", type=click.Choice(["summary", "complete"]), default="summary", show_default=True)
@@ -98,13 +99,22 @@ def cmd_run(
     recipe_file: Path,
     run_dir: Path | None,
     dry_run: bool,
+    scrub_secrets: bool,
     record_memory: bool,
     memory_file: Path | None,
     detail: str,
     output: Path | None,
 ) -> None:
     """Execute a multi-harness DAG recipe in isolated subprocesses and emit a signed receipt."""
-    receipt = run_recipe(recipe_file, workspace_root=_REPO_ROOT, run_dir=run_dir, dry_run=dry_run, budgets=Budgets())
+    env_policy = {"inherit": "all", "ignore_default_excludes": False} if scrub_secrets else None
+    receipt = run_recipe(
+        recipe_file,
+        workspace_root=_REPO_ROOT,
+        run_dir=run_dir,
+        dry_run=dry_run,
+        budgets=Budgets(),
+        env_policy=env_policy,
+    )
     if record_memory and not dry_run:
         recipe_doc = bounded_read_json(recipe_file, Budgets().max_bytes, operation="read_recipe_for_memory")
         chain = list(dict.fromkeys(str(s["harness"]) for s in (recipe_doc.get("steps") or []) if isinstance(s, dict) and s.get("harness")))

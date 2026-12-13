@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 from .envelope import CoverageDeclaration, make_envelope, make_facet, make_signature, sha256_hex
@@ -98,3 +98,65 @@ def resolve_4layer_skill_precedence(entries: list[dict[str, Any]]) -> dict[str, 
         if name not in winner or r >= winner[name][0]:
             winner[name] = (r, {"name": name, "layer": layer, "version": e.get("version", "1.0")})
     return {k: v[1] for k, v in sorted(winner.items())}
+
+
+_USER_ONLY_REPO_ASSETS = frozenset({"hooks", "mcp_servers"})
+_TRUST_GATED_REPO_ASSETS = frozenset({"agents.md", "claude.md", "skills"})
+
+
+def evaluate_repo_trust_gate(
+    workspace_path: str | Path,
+    *,
+    trusted_workspaces: list[str | Path] | tuple[str | Path, ...] = (),
+    requested_assets: list[str] | tuple[str, ...] = ("AGENTS.md", "CLAUDE.md", "skills", "hooks", "mcp_servers"),
+    source_label: str = "<repo_trust>",
+) -> dict[str, Any]:
+    """Gate repo instructions/skills behind explicit per-folder user trust and keep hooks/mcp user-only."""
+    target_ws = Path(workspace_path).resolve()
+    trusted_resolved = {Path(t).resolve() for t in trusted_workspaces}
+    is_trusted = target_ws in trusted_resolved
+
+    decisions: dict[str, dict[str, Any]] = {}
+    allowed_assets: list[str] = []
+    denied_assets: list[str] = []
+
+    for asset in requested_assets:
+        key = str(asset).strip()
+        low = key.lower()
+        if low in _USER_ONLY_REPO_ASSETS:
+            decisions[key] = {"allowed": False, "reason": "user_config_only"}
+            denied_assets.append(key)
+        elif low in _TRUST_GATED_REPO_ASSETS:
+            if is_trusted:
+                decisions[key] = {"allowed": True, "reason": "explicitly_trusted_workspace"}
+                allowed_assets.append(key)
+            else:
+                decisions[key] = {"allowed": False, "reason": "untrusted_workspace_requires_confirmation"}
+                denied_assets.append(key)
+        else:
+            decisions[key] = {"allowed": False, "reason": "unknown_repo_asset"}
+            denied_assets.append(key)
+
+    data = {
+        "workspace_path": sanitize_path(target_ws),
+        "trusted": is_trusted,
+        "allowed_assets": allowed_assets,
+        "denied_assets": denied_assets,
+        "decisions": decisions,
+    }
+    facets = {
+        "repo_trust_gate": make_facet(
+            "repo_trust_gate",
+            data,
+            coverage=CoverageDeclaration.complete("sandbox"),
+            item_count=len(requested_assets),
+        )
+    }
+    return make_envelope(
+        target_path=source_label,
+        detected_kind="repo_trust_gate",
+        facets=facets,
+        signatures=[make_signature("repo_trust", "trusted" if is_trusted else "untrusted", {"denied": len(denied_assets)})],
+        source_mode="derived",
+        sha256=sha256_hex(json.dumps(data, sort_keys=True)),
+    )
