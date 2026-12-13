@@ -14,6 +14,7 @@ from .dag_runner import inspect_receipt, run_recipe, validate_recipe
 from .decision_engine import synthesize_recipe
 from .io_guard import ComposeFailure, canonical_json, sha256_hex, utc_now_iso
 from .landscape_kg import compile_landscape_graph
+from .opinions import from_evidence, gate_opinion, vacuous_discount
 from .snap_memory import ebbinghaus_retention, load_snap_memory, record_episode
 
 RECIPE_AUDIT_SCHEMA = "compose_core.recipe_audit/1"
@@ -253,6 +254,27 @@ def audit_recipes(
                 freshness = "STALE"
 
         counts_freshness[freshness] += 1
+
+        # Build reliability opinion for this recipe and apply vacuous discounting by Ebbinghaus retention
+        r_rec = 0.0
+        s_rec = 0.0
+        sig_chain = tuple(sig["harnesses"])
+        for ep in mem_doc.get("episodes") or []:
+            ep_tags = {str(t).lower() for t in (ep.get("tags") or [])}
+            ep_chain = tuple(str(h) for h in (ep.get("harness_chain") or []) if h)
+            q_str = str(ep.get("query") or "")
+            if rid in ep_tags or q_str == f"studio:{rid}" or (sig_chain and ep_chain == sig_chain):
+                if ep.get("outcome") == "ok":
+                    r_rec += 1.0
+                else:
+                    s_rec += 1.0
+        if r_rec == 0.0 and isinstance(last_rec, str) and last_rec.startswith("compb:") and freshness != "BROKEN":
+            r_rec = 1.0
+        base_op = from_evidence(r_rec, s_rec, a=0.5, W=2.0, claim_type="recipe_reliability")
+        decayed_op = vacuous_discount(base_op, retention)
+        op_dict = decayed_op.to_dict()
+        rel_gate = gate_opinion(decayed_op, b_min=0.45, u_max=0.55, p_max=0.35)
+
         records.append({
             "recipe_id": rid,
             "filename": rpath.name,
@@ -260,6 +282,9 @@ def audit_recipes(
             "freshness": freshness,
             "age_days": age_days,
             "retention_weight": retention,
+            "opinion": op_dict,
+            "confidence_interval": op_dict["interval"],
+            "reliability_gate": rel_gate,
             "step_count": len(doc.get("steps") or []) if isinstance(doc, dict) else 0,
             "harnesses": sig["harnesses"],
             "exact_hash": sig["exact_hash"],
@@ -290,13 +315,20 @@ def audit_recipes(
                     "shared_harnesses": sorted(set(signatures[a]["harnesses"]) & set(signatures[b]["harnesses"])),
                 })
 
-    # Learning loop: surface unpromoted verified snap-memory episodes
+    # Learning loop: surface unpromoted verified snap-memory episodes with interval gating
     chain_groups: dict[tuple[str, ...], list[dict[str, Any]]] = {}
+    all_chain_outcomes: dict[tuple[str, ...], list[float]] = {}
     for ep in mem_doc.get("episodes") or []:
-        if ep.get("outcome") != "ok":
-            continue
         rec_id = str(ep.get("receipt_id") or "")
         chain = tuple(str(h) for h in (ep.get("harness_chain") or []) if h)
+        if not chain:
+            continue
+        cnts = all_chain_outcomes.setdefault(chain, [0.0, 0.0])
+        if ep.get("outcome") == "ok":
+            cnts[0] += 1.0
+        else:
+            cnts[1] += 1.0
+            continue
         if not rec_id.startswith("compb:") or len(chain) < 2:
             continue
         tags = {str(t).lower() for t in (ep.get("tags") or [])}
@@ -317,6 +349,10 @@ def audit_recipes(
         if max_h_jaccard >= dup_threshold:
             continue
         latest = eps[-1]
+        ok_cnt, fail_cnt = all_chain_outcomes.get(chain, [float(len(eps)), 0.0])
+        prom_op = from_evidence(ok_cnt, fail_cnt, a=0.5, W=2.0, claim_type="recipe_promotion")
+        prom_gate = gate_opinion(prom_op, b_min=0.50, u_max=0.50, p_max=0.35)
+        prom_op_dict = prom_op.to_dict()
         promotion_candidates.append({
             "episode_id": latest["episode_id"],
             "query": latest["query"],
@@ -324,6 +360,10 @@ def audit_recipes(
             "verified_run_count": len(eps),
             "receipt_id": latest["receipt_id"],
             "max_existing_harness_overlap": round(max_h_jaccard, 4),
+            "opinion": prom_op_dict,
+            "confidence_interval": prom_op_dict["interval"],
+            "promotion_gate": prom_gate,
+            "promotable": prom_gate["decision"] == "ALLOW",
         })
 
     recipe_count = len(records)

@@ -16,6 +16,7 @@ from .envelope import (
     sha256_hex,
 )
 from .io_guard import Budgets, sanitize_path
+from .opinions import averaging_fuse, cumulative_fuse, from_evidence, gate_opinion
 
 PLUGIN = "osint_entity_resolution"
 
@@ -223,6 +224,24 @@ def resolve_entities(
         )
         ev_ids = sorted({per_env[i]["evidence_id"] for i in idxs})
         targets = sorted({per_env[i]["target"] for i in idxs})
+
+        # Keep entity-identity Subjective Logic opinion strictly distinct from ACH hypothesis opinions
+        group_ops: dict[str, list[Any]] = {}
+        for rinfo in rules_used:
+            w = float(rinfo["weight"])
+            op_r = from_evidence(w * 4.0, (1.0 - w) * 4.0, a=0.5, W=2.0, claim_type="entity_identity")
+            for eid in rinfo["evidence_ids"]:
+                group_ops.setdefault(eid, []).append(op_r)
+        indep_ops = [averaging_fuse(ops, base_rate=0.5) for _, ops in sorted(group_ops.items())]
+        ent_op = cumulative_fuse(
+            indep_ops,
+            base_rate=0.5,
+            claim_type="entity_identity",
+            independence_mode="grouped_average_then_cumulative",
+        )
+        ent_op_dict = ent_op.to_dict()
+        id_gate = gate_opinion(ent_op, b_min=0.65, u_max=0.35, p_max=0.35)
+
         clusters.append({
             "cluster_id": f"ent:{sha256_hex(','.join(ev_ids))[:12]}",
             "canonical_name": norm_names[0] if norm_names else canonical_key,
@@ -233,6 +252,9 @@ def resolve_entities(
             "evidence_ids": ev_ids,
             "targets": targets,
             "confidence": confidence,
+            "entity_opinion": ent_op_dict,
+            "confidence_interval": ent_op_dict["interval"],
+            "identity_gate": id_gate,
             "inferred": True,
         })
 

@@ -13,6 +13,7 @@ from .connectors import (
 )
 from .envelope import make_envelope
 from .io_guard import Budgets, TargetFailure, bounded_read_json, canonical_json, sha256_hex
+from .opinions import Opinion, averaging_fuse, cumulative_fuse, discount, from_evidence, from_point_unknown_depth, gate_opinion, vacuous, vacuous_discount
 from .kinetic_actions import VALID_RISK_TIERS, audit_action_catalog, evaluate_kinetic_action
 from .mcp_bridge import (
     VALID_MCP_METHODS,
@@ -28,6 +29,7 @@ __all__ = [
     "ALL_PORTAL_KINDS",
     "Budgets",
     "OPTIONAL_DRIVER_MODULES",
+    "Opinion",
     "SUPPORTED_CONNECTOR_KINDS",
     "TargetFailure",
     "VALID_AGENT_PROTOCOLS",
@@ -39,14 +41,20 @@ __all__ = [
     "audit_env_policy",
     "audit_mcp_server",
     "audit_session_mcp_bindings",
+    "averaging_fuse",
     "bounded_read_json",
     "build_lazy_mcp_manifest",
     "build_mcp_jsonrpc_frame",
     "canonical_json",
+    "cumulative_fuse",
+    "discount",
     "evaluate_kinetic_action",
     "export_kg_triples",
     "fetch_local_source",
     "filter_subprocess_env",
+    "from_evidence",
+    "from_point_unknown_depth",
+    "gate_opinion",
     "load_registry",
     "make_envelope",
     "query_sqlite_readonly",
@@ -55,6 +63,8 @@ __all__ = [
     "run_pipeline",
     "scrub_uri_credentials",
     "sha256_hex",
+    "vacuous",
+    "vacuous_discount",
     "validate_agent_card",
     "verify_bundle",
 ]

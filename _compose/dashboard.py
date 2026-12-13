@@ -340,6 +340,12 @@ def _synthesize_and_run(
         "recipe": recipe,
         "dag": dag,
         "similar_recipes": similar_recipes,
+        "interpretation_opinion": dec.get("interpretation_opinion"),
+        "interpretation_gate": dec.get("interpretation_gate"),
+        "confirm_interpretation": dec.get("confirm_interpretation"),
+        "path_opinion": dec.get("path_opinion"),
+        "confidence_interval": dec.get("confidence_interval"),
+        "path_gate": dec.get("path_gate"),
         "executed": execution is not None,
         "execution": execution,
     }
@@ -371,7 +377,16 @@ def _load_approval_queue(workspace_root: Path, approval_store: ApprovalStore) ->
     for idx, call in enumerate(calls):
         env = _portal_eval_action(workspace_root, call, catalog_path)
         data = env["facets"]["kinetic_action"]["data"]
-        evaluated.append({"index": idx, "call": call, "decision": data["decision"], "action_audit_id": data["action_audit_id"], "evidence_id": env["evidence_id"], "envelope": env})
+        evaluated.append({
+            "index": idx,
+            "call": call,
+            "decision": data["decision"],
+            "action_audit_id": data["action_audit_id"],
+            "evidence_id": env["evidence_id"],
+            "opinion": data.get("opinion"),
+            "confidence_interval": data.get("confidence_interval"),
+            "envelope": env,
+        })
     return approval_store.list_state(evaluated)
 
 
@@ -489,6 +504,11 @@ def render_dashboard_html() -> str:
   svg#kg-svg { width: 100%; height: 470px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; }
   .muted { color: var(--muted); font-size: 12px; }
   .stat-num { font-size: 24px; font-weight: 700; }
+  .iv-wrap { display: inline-flex; align-items: center; gap: 8px; vertical-align: middle; }
+  .iv-bar { display: inline-flex; width: 110px; height: 8px; border-radius: 999px; overflow: hidden; background: var(--bg); border: 1px solid var(--border); }
+  .iv-b { background: var(--green); height: 100%; }
+  .iv-u { background: var(--amber); opacity: 0.65; height: 100%; }
+  .iv-d { background: var(--red); opacity: 0.55; height: 100%; }
 </style>
 </head>
 <body>
@@ -767,6 +787,19 @@ async function loadOverview() {
 }
 
 function pct(v) { return v == null ? 'n/a' : (v * 100).toFixed(1) + '%'; }
+function renderIntervalBar(op, labelPrefix = '') {
+  if (!op || op.b == null || op.u == null || op.d == null) return '';
+  const bPct = Math.max(0, Math.min(100, op.b * 100));
+  const uPct = Math.max(0, Math.min(100 - bPct, op.u * 100));
+  const dPct = Math.max(0, 100 - bPct - uPct);
+  const lo = (op.interval ? op.interval[0] : op.b).toFixed(2);
+  const hi = (op.interval ? op.interval[1] : Math.min(1, op.b + op.u)).toFixed(2);
+  return `<span class="iv-wrap" title="b=${op.b.toFixed(3)}, d=${op.d.toFixed(3)}, u=${op.u.toFixed(3)}">
+    ${labelPrefix ? `<span class="muted">${esc(labelPrefix)}</span>` : ''}
+    <span class="iv-bar"><span class="iv-b" style="width:${bPct.toFixed(1)}%"></span><span class="iv-u" style="width:${uPct.toFixed(1)}%"></span><span class="iv-d" style="width:${dPct.toFixed(1)}%"></span></span>
+    <span class="mono" style="font-size:11px;">[${lo}, ${hi}] (u=${op.u.toFixed(2)})</span>
+  </span>`;
+}
 
 async function runBenchmark() {
   $('#bench-status').textContent = 'Running scenarios...';
@@ -854,6 +887,8 @@ async function runExperiment(executeLive) {
           <span class="badge b-info">${r.metrics.estimated_tokens} tokens · ${r.metrics.latency_ms} ms</span>
         </div>
         <div><strong>Selected:</strong> <span class="mono">${esc((r.selected_harnesses||[]).join(' -> ') || 'none')}</span></div>
+        ${r.path_opinion ? `<div style="margin-top:6px;">${renderIntervalBar(r.path_opinion, 'Path [b,b+u]:')}</div>` : ''}
+        ${r.interpretation_opinion ? `<div style="margin-top:4px;">${renderIntervalBar(r.interpretation_opinion, 'Intent:')} ${r.confirm_interpretation ? '<span class="badge b-warn">Confirm Intent</span>' : '<span class="badge b-ok">Clear Intent</span>'}</div>` : ''}
         ${r.bridge_harnesses && r.bridge_harnesses.length ? `<div style="margin-top:4px;"><span class="badge b-purp">Bridges Discovered: ${esc(r.bridge_harnesses.join(', '))}</span></div>` : ''}
         ${pruned ? `<div style="margin-top:6px;"><strong style="color:var(--amber);">Inhibited / Delegated:</strong><ul style="margin:4px 0 0 18px;padding:0;font-size:12px;">${pruned}</ul></div>` : ''}
       </div>`;
@@ -1096,6 +1131,7 @@ async function runSynthesizeStudio(execute) {
     $('#studio-synth-meta').innerHTML = `<span class="badge b-info">${esc(res.triage.recommendation)}</span> `
       + `Selected: <span class="mono">${esc((res.selected_harnesses||[]).join(' -> '))}</span>`
       + (res.bridge_harnesses && res.bridge_harnesses.length ? ` · Bridges: <span class="mono">${esc(res.bridge_harnesses.join(', '))}</span>` : '')
+      + (res.path_opinion ? `<div style="margin-top:6px;">${renderIntervalBar(res.path_opinion, 'DAG Path:')} · ${renderIntervalBar(res.interpretation_opinion, 'Intent:')} ${res.confirm_interpretation ? '<span class="badge b-warn">Confirm Intent</span>' : '<span class="badge b-ok">Proceed</span>'}</div>` : '')
       + dupHtml;
     $('#recipe-out').textContent = JSON.stringify(res, null, 2);
     if (execute && $('#studio-rec-mem').checked) { await loadOverview(); await loadMemory(); }
@@ -1142,6 +1178,7 @@ async function loadApprovals() {
     <div class="card" style="margin:8px 0;">
       <div class="row" style="justify-content:space-between;">
         <div><strong>${esc(item.call.action_id)}</strong> <span class="badge b-warn">${esc(item.decision)}</span>
+        ${item.opinion ? `<div style="margin-top:4px;">${renderIntervalBar(item.opinion, 'Belief [b,b+u]:')}</div>` : ''}
         <div class="mono muted">${esc(JSON.stringify(item.call.params))}</div></div>
         <div class="row">
           <button onclick="decideApproval(${idx}, true)">Approve</button>

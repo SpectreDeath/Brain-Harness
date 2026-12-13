@@ -26,6 +26,7 @@ from .dag_runner import RECIPE_SCHEMA, validate_recipe
 from .io_guard import ComposeFailure, bounded_read_text
 from .landscape_kg import compile_landscape_graph
 from .microkernel import evaluate_action_gate, load_all_microkernels
+from .opinions import conjoin, from_evidence, gate_opinion
 from .snap_memory import load_snap_memory, score_chain_memory
 
 DECISION_SCHEMA = "compose_core.decision/1"
@@ -649,7 +650,12 @@ def _run_onto_graph(
 
     # 4. Optional episodic snap-memory priors (Ebbinghaus + RRF)
     ranked_candidates = [h for h, s in sorted(final_scores.items(), key=lambda kv: (-kv[1], kv[0])) if s > 0]
-    mem_result: dict[str, Any] = {"memory_score": 0.0, "matched_episodes": [], "chain_prior": {}}
+    mem_result: dict[str, Any] = {
+        "memory_score": 0.0,
+        "matched_episodes": [],
+        "chain_prior": {},
+        "harness_opinions": {},
+    }
     if config.use_memory:
         mem_result = score_chain_memory(
             mem_doc,
@@ -659,9 +665,13 @@ def _run_onto_graph(
             now_utc=now_utc,
         )
         chars_read += sum(len(json.dumps(ep)) for ep in mem_result["matched_episodes"])
+        h_ops = mem_result.get("harness_opinions") or {}
         for hname, prior in mem_result["chain_prior"].items():
             if final_scores.get(hname, 0.0) > 0:
-                final_scores[hname] = round(final_scores[hname] + (2.0 * prior), 4)
+                # Prefer narrow high-belief history (projected_p - 0.15*u) while keeping RRF ordering intact
+                op_info = h_ops.get(hname)
+                narrow_bonus = (float(op_info["projected_p"]) - 0.15 * float(op_info["u"])) if op_info else 0.0
+                final_scores[hname] = round(final_scores[hname] + (2.0 * prior) + (0.25 * narrow_bonus), 4)
 
     # Re-sort after memory prior
     positive_ranked = [
@@ -746,8 +756,35 @@ def _run_onto_graph(
             except ComposeFailure:
                 recipe_valid = False
 
-    matches = [
-        {
+    # Noisy-input interpretation opinion: grounded capability/harness tokens vs unrecognized tokens
+    grounded_toks: set[str] = set()
+    for cid, aliases in matched_aliases.items():
+        grounded_toks.update(cid.split("_"))
+        for al in aliases:
+            grounded_toks.update(_tokenize(al))
+    for h in selected_final:
+        grounded_toks.update(matched_terms_by_h.get(h, set()))
+    r_interp = float(len(pos_toks & grounded_toks)) + float(len(direct_cap_weights))
+    s_interp = float(len(boundary_hits)) + float(len(pos_toks - grounded_toks)) * 0.5
+    interp_op = from_evidence(r_interp, s_interp, a=0.5, W=2.0, claim_type="query_interpretation")
+    interp_gate = gate_opinion(interp_op, b_min=0.50, u_max=0.45, p_max=0.30)
+
+    # Conjoin per-harness opinions along selected DAG path for end-to-end reliability interval
+    h_ops_map = mem_result.get("harness_opinions") or {}
+    step_opinions = []
+    matches = []
+    for h in selected_final:
+        if h in h_ops_map:
+            raw_ho = h_ops_map[h]
+            step_op = from_evidence(float(raw_ho.get("r") or 0.0), float(raw_ho.get("s") or 0.0), a=0.5, W=2.0, claim_type="harness_step")
+        else:
+            # Grounded capability match without historical snap episode starts with weak prior support
+            r_step = min(3.0, 0.5 * len(matched_caps_by_h.get(h, [])) + 0.5)
+            s_step = 2.0 if gates[h]["is_blocked"] else 0.0
+            step_op = from_evidence(r_step, s_step, a=0.5, W=2.0, claim_type="harness_step")
+        step_opinions.append(step_op)
+        step_op_d = step_op.to_dict()
+        matches.append({
             "harness": h,
             "score": round(final_scores[h], 4),
             "matched_capabilities": matched_caps_by_h.get(h, []),
@@ -755,9 +792,14 @@ def _run_onto_graph(
             "is_bridge": h in bridges,
             "gate_blocked": gates[h]["is_blocked"],
             "cli": h_map[h]["cli"],
-        }
-        for h in selected_final
-    ]
+            "opinion": step_op_d,
+            "confidence_interval": step_op_d["interval"],
+        })
+
+    path_op = conjoin(step_opinions, claim_type="dag_path")
+    path_op_d = path_op.to_dict()
+    path_gate = gate_opinion(path_op, b_min=0.35, u_max=0.65, p_max=0.25)
+
     elapsed = round((time.perf_counter() - t0) * 1000.0, 2)
     return {
         "schema": DECISION_SCHEMA,
@@ -770,6 +812,12 @@ def _run_onto_graph(
         "snap_chain": snap_chain,
         "recipe": recipe,
         "recipe_valid": recipe_valid,
+        "interpretation_opinion": interp_op.to_dict(),
+        "interpretation_gate": interp_gate,
+        "confirm_interpretation": interp_gate["decision"] != "ALLOW",
+        "path_opinion": path_op_d,
+        "confidence_interval": path_op_d["interval"],
+        "path_gate": path_gate,
         "metrics": {
             "context_chars_read": chars_read,
             "estimated_tokens": chars_read // 4,

@@ -7,6 +7,7 @@ from typing import Any
 from .connectors import scrub_uri_credentials
 from .envelope import make_envelope
 from .io_guard import TargetFailure, canonical_json, sha256_hex
+from .opinions import Opinion, gate_opinion
 
 VALID_RISK_TIERS = frozenset({"read_only", "auto_with_undo", "human_approval_gate"})
 FORBIDDEN_RAW_VERBS = frozenset({"raw_sql", "exec_sql", "execute_sql", "drop_table", "shell_exec", "eval_code"})
@@ -88,6 +89,9 @@ def evaluate_kinetic_action(
     sanitized_params = _scrub_params(raw_params)
     evidence_refs = [str(r).strip() for r in (call.get("evidence_refs") or []) if str(r).strip()]
     human_approved = bool(call.get("human_approved", False))
+    raw_op = call.get("opinion") or call.get("answerability_opinion")
+    call_op = Opinion.from_dict(raw_op) if isinstance(raw_op, dict) and {"b", "d", "u"}.issubset(raw_op.keys()) else None
+    interval_gate = gate_opinion(call_op, b_min=0.65, u_max=0.35, p_max=0.35) if call_op is not None else None
 
     by_id = {str(a.get("action_id") or "").strip(): a for a in catalog if isinstance(a, dict)}
     spec = by_id.get(action_id)
@@ -101,6 +105,9 @@ def evaluate_kinetic_action(
     if str(call.get("answerable_verdict") or "") == "UNANSWERABLE_REFUSE":
         decision = "DENY"
         reasons.append("Refused by upstream semantic check-answerable gate (UNANSWERABLE_REFUSE)")
+    elif interval_gate is not None and interval_gate["decision"] == "REFUSE":
+        decision = "DENY"
+        reasons.append(f"Refused by Subjective Logic upper-bound gate {interval_gate['interval']} <= 0.35")
     elif spec is None or action_id.lower() in FORBIDDEN_RAW_VERBS or bool(spec.get("allows_raw_sql", False)):
         decision = "DENY"
         reasons.append("action_not_in_catalog" if spec is None else "forbidden_raw_verb")
@@ -130,6 +137,13 @@ def evaluate_kinetic_action(
             if not evidence_refs:
                 decision = "DENY"
                 reasons.append("auto_with_undo requires non-empty evidence_refs provenance")
+            elif interval_gate is not None and interval_gate["decision"] == "UNCERTAIN" and not human_approved:
+                decision = "REQUIRE_HUMAN_APPROVAL"
+                reasons.append(
+                    f"Uncertainty interval {interval_gate['interval']} too wide for auto_with_undo; routed to human approval"
+                )
+            elif interval_gate is not None and interval_gate["decision"] == "UNCERTAIN" and human_approved:
+                decision = "ALLOW_APPROVED"
             else:
                 decision = "ALLOW_WITH_UNDO"
         elif risk_tier == "read_only":
@@ -148,13 +162,18 @@ def evaluate_kinetic_action(
         "evidence_refs": evidence_refs,
     }
     action_audit_id = "act:" + sha256_hex(canonical_json(audit_core))
-    data = {
+    data: dict[str, Any] = {
         **audit_core,
         "action_audit_id": action_audit_id,
         "missing_permissions": missing_permissions,
         "missing_params": missing_params,
         "reasons": reasons,
     }
+    if call_op is not None and interval_gate is not None:
+        op_dict = call_op.to_dict()
+        data["opinion"] = op_dict
+        data["confidence_interval"] = op_dict["interval"]
+        data["interval_gate"] = interval_gate
     return make_envelope(
         target_path=target_path,
         detected_kind="portal_kinetic_action",

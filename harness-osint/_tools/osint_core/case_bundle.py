@@ -557,8 +557,10 @@ def render_case_record_markdown(
         for cl in ec_d.get("clusters") or []:
             rules = ", ".join(sorted({str(r.get("rule")) for r in (cl.get("linking_rules") or [])}))
             raw_s = ", ".join(str(n).replace("|", "\\|") for n in (cl.get("raw_names") or [])[:4]) or "-"
+            iv = cl.get("confidence_interval")
+            conf_s = f"`{cl.get('confidence')}` (`[{iv[0]:.2f}, {iv[1]:.2f}]`)" if isinstance(iv, list) and len(iv) == 2 else f"`{cl.get('confidence')}`"
             cluster_rows.append(
-                f"| `{cl.get('cluster_id')}` | `{cl.get('canonical_name')}` | {raw_s} | `{cl.get('confidence')}` | `{rules}` |"
+                f"| `{cl.get('cluster_id')}` | `{cl.get('canonical_name')}` | {raw_s} | {conf_s} | `{rules}` |"
             )
         si_d = (ef.get("source_independence") or {}).get("data") or {}
         if si_d:

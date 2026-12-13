@@ -8,6 +8,7 @@ from typing import Any
 
 from .envelope import CoverageDeclaration, make_envelope, make_facet, make_signature, sha256_hex
 from .io_guard import Budgets
+from .opinions import Opinion, averaging_fuse, cumulative_fuse, from_point_unknown_depth, gate_opinion
 
 
 def _clamp_bitemporal_edge(edge: dict[str, Any], as_of: str | None) -> tuple[dict[str, Any], list[str]]:
@@ -67,6 +68,15 @@ def _connected_communities(triples: list[dict[str, Any]]) -> list[dict[str, Any]
     return communities
 
 
+def _triple_opinion(t: dict[str, Any]) -> Opinion:
+    raw_op = t.get("opinion")
+    if isinstance(raw_op, dict) and {"b", "d", "u"}.issubset(raw_op.keys()):
+        return Opinion.from_dict(raw_op).with_meta(claim_type="kg_triple")
+    conf = float(t.get("confidence", 0.7 if t.get("inferred") else 1.0))
+    u_def = 0.50 if bool(t.get("inferred", False)) else 0.40
+    return from_point_unknown_depth(conf, a=0.5, u_default=u_def, W=2.0, claim_type="kg_triple")
+
+
 def fuse_triple_envelopes(
     triple_envelopes: list[dict[str, Any]],
     *,
@@ -77,6 +87,7 @@ def fuse_triple_envelopes(
     """Fuse multiple normalized triple envelopes while preserving observed vs. inferred provenance."""
     b = budgets or Budgets()
     merged: dict[tuple[str, str, str], dict[str, Any]] = {}
+    opinions_by_edge: dict[tuple[str, str, str], dict[str, list[Opinion]]] = {}
     temporal_notes: list[str] = []
     epistemic_conflicts: list[dict[str, Any]] = []
     source_schemas: set[str] = set()
@@ -89,10 +100,13 @@ def fuse_triple_envelopes(
             t, t_notes = _clamp_bitemporal_edge(raw_t, as_of)
             temporal_notes.extend(t_notes)
             key = (str(t["subject"]), str(t["predicate"]), str(t["object"]))
+            schema_grp = str(t.get("source_schema") or data.get("source_schema") or "unknown")
+            t_op = _triple_opinion(t)
             existing = merged.get(key)
             if existing is None:
                 if len(merged) >= b.max_triples:
                     continue
+                opinions_by_edge.setdefault(key, {}).setdefault(schema_grp, []).append(t_op)
                 merged[key] = {
                     "subject": key[0],
                     "predicate": key[1],
@@ -101,7 +115,7 @@ def fuse_triple_envelopes(
                     "boundary_layer": str(t.get("boundary_layer") or "PRIMARY_FACT"),
                     "confidence": float(t.get("confidence", 1.0)),
                     "provenances": sorted({str(t.get("provenance") or "ev:unknown")}),
-                    "source_schemas": sorted({str(t.get("source_schema") or "unknown")}),
+                    "source_schemas": sorted({schema_grp}),
                     "valid_from": t.get("valid_from"),
                     "valid_to": t.get("valid_to"),
                     "temporal_status": t.get("temporal_status", "open_or_unbounded"),
@@ -114,9 +128,25 @@ def fuse_triple_envelopes(
                     })
                     existing["inferred"] = False
                     existing["boundary_layer"] = "PRIMARY_FACT"
+                opinions_by_edge[key].setdefault(schema_grp, []).append(t_op)
                 existing["provenances"] = sorted(set(existing["provenances"]) | {str(t.get("provenance") or "ev:unknown")})
-                existing["source_schemas"] = sorted(set(existing["source_schemas"]) | {str(t.get("source_schema") or "unknown")})
-                existing["confidence"] = round(max(existing["confidence"], float(t.get("confidence", 1.0))), 4)
+                existing["source_schemas"] = sorted(set(existing["source_schemas"]) | {schema_grp})
+
+    for key, edge in merged.items():
+        by_schema = opinions_by_edge[key]
+        indep_ops = [averaging_fuse(ops, base_rate=0.5) for _, ops in sorted(by_schema.items())]
+        fused_op = cumulative_fuse(
+            indep_ops,
+            base_rate=0.5,
+            claim_type="kg_triple",
+            independence_mode="grouped_average_then_cumulative",
+        )
+        op_dict = fused_op.to_dict()
+        edge["opinion"] = op_dict
+        edge["confidence_interval"] = op_dict["interval"]
+        edge["independent_source_count"] = len(indep_ops)
+        edge["confidence"] = round(op_dict["projected_p"], 4)
+        edge["gate"] = gate_opinion(fused_op, b_min=0.55, u_max=0.45, p_max=0.35)
 
     fused_triples = sorted(merged.values(), key=lambda x: (x["subject"], x["predicate"], x["object"]))
     active_triples = [t for t in fused_triples if t["temporal_status"] != "inactive_at_as_of"]

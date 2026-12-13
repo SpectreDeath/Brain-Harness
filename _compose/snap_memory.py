@@ -15,6 +15,7 @@ import re
 from typing import Any, Sequence
 
 from .io_guard import Budgets, ComposeFailure, bounded_read_json, canonical_json, sha256_hex, utc_now_iso
+from .opinions import from_evidence, gate_opinion
 
 SNAP_MEMORY_SCHEMA = "compose_core.snap_memory/1"
 _TOKEN_RX = re.compile(r"[a-z0-9]+")
@@ -127,6 +128,7 @@ def score_chain_memory(
 
     scored_eps: list[tuple[float, dict[str, Any]]] = []
     chain_priors: dict[str, float] = {}
+    chain_counts: dict[str, list[float]] = {}
 
     for ep in memory_doc.get("episodes") or []:
         ep_toks = _tokens(str(ep.get("query") or "")) | set(str(t).lower() for t in (ep.get("tags") or []))
@@ -141,11 +143,17 @@ def score_chain_memory(
         except ValueError:
             age_days = 0.0
         ret = ebbinghaus_retention(age_days, stability_days=half_life_days)
-        polarity = 1.0 if ep.get("outcome") == "ok" else -0.85
+        is_ok = ep.get("outcome") == "ok"
+        polarity = 1.0 if is_ok else -0.85
         raw_w = round(jaccard * ret * polarity, 4)
 
         for h in ep_chain:
             chain_priors[h] = round(chain_priors.get(h, 0.0) + raw_w, 4)
+            counts = chain_counts.setdefault(h, [0.0, 0.0])
+            if is_ok:
+                counts[0] += ret
+            else:
+                counts[1] += ret
 
         if cand_set & set(ep_chain):
             exact_bonus = 1.5 if cand_tuple == ep_chain else (1.0 if set(ep_chain).issubset(cand_set) else 0.4)
@@ -157,10 +165,26 @@ def score_chain_memory(
     for rank, (w, _) in enumerate(scored_eps[:5], start=1):
         rrf += (1.0 / (60.0 + rank)) * (10.0 * w)
 
+    harness_opinions: dict[str, Any] = {}
+    cand_r = 0.0
+    cand_s = 0.0
+    for h, (r_val, s_val) in sorted(chain_counts.items()):
+        op = from_evidence(r_val, s_val, a=0.5, W=2.0, claim_type="harness_memory")
+        harness_opinions[h] = op.to_dict()
+        if h in cand_set:
+            cand_r += r_val
+            cand_s += s_val
+
+    cand_op = from_evidence(cand_r / max(1, len(cand_set)) if cand_set else 0.0, cand_s / max(1, len(cand_set)) if cand_set else 0.0, a=0.5, W=2.0, claim_type="chain_memory")
+    cand_op_dict = cand_op.to_dict()
+
     return {
         "memory_score": round(rrf, 4),
         "matched_episodes": [meta for _, meta in scored_eps[:5]],
         "chain_prior": chain_priors,
+        "chain_opinion": cand_op_dict,
+        "chain_gate": gate_opinion(cand_op, b_min=0.45, u_max=0.55, p_max=0.35),
+        "harness_opinions": harness_opinions,
     }
 
 
