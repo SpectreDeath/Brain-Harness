@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 import json
+from pathlib import Path
 from typing import Any
 
 from .ach_matrix import render_ach_markdown_table
@@ -46,6 +47,39 @@ def verify_envelope_integrity(envelope: dict[str, Any]) -> None:
 
 def _bundle_checksum(core_body: dict[str, Any]) -> str:
     return "case:" + sha256_hex(canonical_json(core_body))
+
+
+def load_verified_case_evidence(path: str | Path, *, expected_evidence_id: str | None = None) -> dict[str, Any]:
+    """Authenticate a retained OSInt envelope or case bundle file before reuse."""
+    p = Path(path)
+    if not p.is_file():
+        raise TargetFailure("selection", f"retained evidence file not found: {sanitize_path(p)}", path=p)
+    try:
+        doc = json.loads(p.read_text(encoding="utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise TargetFailure("malformed", f"invalid retained OSInt JSON: {exc}", format="envelope", path=p) from exc
+    if not isinstance(doc, dict):
+        raise TargetFailure("malformed", "retained OSInt document must be a JSON object", format="envelope", path=p)
+    if doc.get("evidence_format") == 2 and isinstance(doc.get("entries"), list):
+        for entry in doc["entries"]:
+            if not isinstance(entry, dict) or not isinstance(entry.get("envelope"), dict):
+                raise TargetFailure("malformed", "bundle entry missing envelope", format="case_bundle", path=p)
+            verify_envelope_integrity(entry["envelope"])
+            if expected_evidence_id and entry.get("evidence_id") == expected_evidence_id:
+                return entry["envelope"]
+        if expected_evidence_id:
+            raise TargetFailure("selection", f"evidence_id {expected_evidence_id!r} not in bundle", path=p)
+        return doc
+    verify_envelope_integrity(doc)
+    if expected_evidence_id and doc.get("evidence_id") != expected_evidence_id:
+        raise TargetFailure(
+            "integrity",
+            f"retained evidence_id {doc.get('evidence_id')!r} != expected {expected_evidence_id!r}",
+            format="envelope",
+            path=p,
+            integrity_check="evidence_id_sha256",
+        )
+    return doc
 
 
 def pack_case_bundle(

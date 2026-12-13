@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from ._bnd_bytecode import inspect_hermes_bytecode_bytes, inspect_lua_bytecode_bytes
 from ._bnd_electron import inspect_electron_fuses_bytes
 from ._bnd_games import (
     inspect_godot_pck_bytes,
@@ -89,3 +90,21 @@ def inspect_wxapkg(path: str | Path, *, budgets: Budgets | None = None) -> dict[
     raw = bounded_read_bytes(p, b.max_bytes, operation="wxapkg")
     kind, summary, facets, sigs = inspect_wxapkg_bytes(raw, max_records=b.max_records)
     return _wrap(p, raw, kind, summary, facets, sigs, "bundle_audit.wxapkg", b)
+
+
+def inspect_hermes_bytecode(path: str | Path, *, budgets: Budgets | None = None) -> dict[str, Any]:
+    """Recognize React Native Hermes bytecode headers with explicit partial coverage (#15135)."""
+    b = budgets or Budgets()
+    p = Path(path)
+    raw = bounded_read_bytes(p, b.max_bytes, operation="hermes_bytecode")
+    kind, summary, facets, sigs = inspect_hermes_bytecode_bytes(raw)
+    return _wrap(p, raw, kind, summary, facets, sigs, "bundle_audit.hermes_bytecode", b)
+
+
+def inspect_lua_bytecode(path: str | Path, *, budgets: Budgets | None = None) -> dict[str, Any]:
+    """Recognize precompiled Lua / LuaJIT bytecode headers (#18416)."""
+    b = budgets or Budgets()
+    p = Path(path)
+    raw = bounded_read_bytes(p, b.max_bytes, operation="lua_bytecode")
+    kind, summary, facets, sigs = inspect_lua_bytecode_bytes(raw)
+    return _wrap(p, raw, kind, summary, facets, sigs, "bundle_audit.lua_bytecode", b)

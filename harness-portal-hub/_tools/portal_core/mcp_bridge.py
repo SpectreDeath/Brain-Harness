@@ -7,6 +7,7 @@ import re
 from typing import Any
 from urllib.parse import urlsplit
 
+from .connectors import scrub_uri_credentials
 from .envelope import make_envelope
 from .io_guard import TargetFailure
 
@@ -117,7 +118,37 @@ def audit_mcp_server(spec: dict[str, Any], *, target_path: str = "<mcp_server>")
         curation_warnings.append(msg)
         violations.append(msg)
 
-    deductions = 0.25 * len(curation_warnings)
+    tool_meta = [m for m in (spec.get("tool_metadata") or []) if isinstance(m, dict)]
+    discovery_warnings: list[str] = []
+    for tm in tool_meta:
+        tname = str(tm.get("name") or "<unnamed>")
+        desc = str(tm.get("description") or "").strip()
+        if not desc:
+            msg = f"Tool {tname!r} missing description for progressive discovery"
+            discovery_warnings.append(msg)
+            if semantic_layer_mode:
+                violations.append(msg)
+            continue
+        lead_240 = desc[:240]
+        if len(desc) > 240 and "." not in lead_240 and ";" not in lead_240:
+            discovery_warnings.append(f"Tool {tname!r} opening 240 chars lack a concise boundary summary sentence")
+        prereqs = [str(p).strip() for p in (tm.get("prerequisites") or []) if str(p).strip()]
+        missing_prereq = [p for p in prereqs if p not in desc]
+        if missing_prereq:
+            msg = f"Tool {tname!r} omits prerequisite tool(s) {missing_prereq} from description"
+            discovery_warnings.append(msg)
+            if semantic_layer_mode:
+                violations.append(msg)
+
+    for sr in (spec.get("sample_refusals") or []):
+        sr_txt = str(sr).strip()
+        if len(sr_txt) < 20 or sr_txt.lower() in {"invalid input", "invalid value", "error", "bad request"}:
+            msg = f"Bare refusal {sr_txt!r} does not teach field path, rule, or accepted form"
+            discovery_warnings.append(msg)
+            if semantic_layer_mode:
+                violations.append(msg)
+
+    deductions = 0.25 * len(curation_warnings) + 0.1 * len(discovery_warnings)
     curation_score = round(max(0.0, 1.0 - deductions), 2)
 
     selected_worker: str | None = None
@@ -140,6 +171,7 @@ def audit_mcp_server(spec: dict[str, Any], *, target_path: str = "<mcp_server>")
         "semantic_layer_mode": semantic_layer_mode,
         "curation_score": curation_score,
         "curation_warnings": curation_warnings,
+        "discovery_warnings": discovery_warnings,
         "raw_openapi_names": raw_openapi_names,
         "bypass_tools": bypass_tools,
         "has_readiness_tool": has_readiness_tool,
@@ -366,3 +398,26 @@ def build_lazy_mcp_manifest(
         detected_kind="portal_lazy_mcp_manifest",
         facets={"lazy_mcp_manifest": {"state": "available", "data": data}},
     )
+
+
+def format_contract_refusal(
+    field_path: str,
+    rule: str,
+    accepted_form: str,
+    *,
+    rejected_preview: str | None = None,
+) -> dict[str, Any]:
+    """Emit a 1-sentence actionable validation refusal without echoing credentials/URLs (rea-main tool-design.md)."""
+    safe_rule = rule.strip().rstrip(".")
+    safe_form = accepted_form.strip().rstrip(".")
+    msg = f"Invalid {field_path}: {safe_rule}; expected {safe_form}."
+    out: dict[str, Any] = {
+        "field": field_path,
+        "rule": safe_rule,
+        "accepted_form": safe_form,
+        "message": scrub_uri_credentials(msg),
+    }
+    if rejected_preview:
+        scrubbed = scrub_uri_credentials(rejected_preview)
+        out["rejected_preview"] = scrubbed[:48] + ("..." if len(scrubbed) > 48 else "")
+    return out

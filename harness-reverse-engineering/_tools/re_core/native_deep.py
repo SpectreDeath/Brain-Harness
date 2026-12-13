@@ -7,6 +7,7 @@ from typing import Any
 
 from ._nat_core_match import inspect_elf_core_bytes, match_functions_bytes
 from ._nat_meta import extract_kernel_driver_deep, extract_native_initializers, extract_pe_load_config, extract_pe_rich_header
+from ._nat_uniffi import inspect_uniffi_bytes
 from ._nat_unwind import extract_elf_unwind, extract_macho_function_starts, extract_pe_unwind
 from .envelope import CoverageDeclaration, build_envelope, make_artifact, make_facet, make_signature
 from .io_guard import Budgets, TargetFailure, bounded_read_bytes, sanitize_path, sha256_file
@@ -100,3 +101,14 @@ def compare_native_functions(left_path: str | Path, right_path: str | Path, *, b
     res = match_functions_bytes(lraw, rraw, max_records=b.max_records)
     facets = {"function_matching": make_facet("function_matching", res)}
     return _wrap(lp, lraw, "native-function-match", f"Function match ({res['matched_count']}/{max(res['left_count'], res['right_count'])}, sim={res['similarity_ratio']})", facets, [make_signature("diff", "function_match", {"matched": res["matched_count"], "similarity": res["similarity_ratio"]})], "binary_forensics.match_functions", b)
+
+
+def inspect_uniffi_library(path: str | Path, *, budgets: Budgets | None = None) -> dict[str, Any]:
+    """Passively inspect UniFFI FFI exports, contract versions, checksums, and uniffi_meta records (#17215)."""
+    b = budgets or Budgets()
+    p = Path(path)
+    raw = bounded_read_bytes(p, b.max_bytes, operation="uniffi")
+    res = inspect_uniffi_bytes(raw, max_records=b.max_records)
+    fd = res["facet"].get("data") or {}
+    sigs = [make_signature("uniffi", res["kind"], {"namespaces": fd.get("namespaces", []), "exports": fd.get("export_count", 0)})]
+    return _wrap(p, raw, res["kind"], res["summary"], {"uniffi_library": res["facet"]}, sigs, "native_deep.uniffi", b)

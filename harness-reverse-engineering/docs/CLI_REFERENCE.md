@@ -45,6 +45,7 @@ Location: [binary_forensics.py](../.agents/skills/rea-reverse-engineering/script
 | `match-functions` | `LEFT_TARGET RIGHT_TARGET` | Compares stripped unwind/function starts & prologue SHA-256 fingerprints across two builds. |
 | `wasm` | `TARGET` | Passively parses WebAssembly sections (IDs 0–12), custom metadata (DWARF/`name`/`producers`/`.dep-v0`), imports, exports, memories, and SBOM. |
 | `evm` | `TARGET` | Scans raw or ASCII hex EVM bytecode skipping `PUSH` immediates for `PUSH4` candidate dispatcher selectors (`inferred: true`), security opcodes (`DELEGATECALL`/`SELFDESTRUCT`/`SSTORE`/`CREATE2`), and Solidity/Vyper CBOR metadata. |
+| `uniffi-inspect` | `TARGET` | Recovers UniFFI FFI namespaces, contract-version/checksum symbols, and `uniffi_meta` records passively from ELF/PE/Mach-O binaries. |
 
 ---
 
@@ -58,6 +59,7 @@ Location: [package_release_audit.py](../.agents/skills/rea-reverse-engineering/s
 | `dir-digest DIR` | Computes deterministic `rea-directory-tree` v1 canonical SHA-256 (non-following symlink target hashing, partial-walk digest suppression). |
 | `diff-dirs LEFT RIGHT` | Emits a 3-valued `DifferentialReport` comparing `added`, `removed`, `modified`, and `kind_changed` entries. |
 | `audit-exposure TARGET` | Scans directories, ZIPs, TARs, or files for `.map`, `.env*`, `.git/`, private keys, and tokens with automatic secret redaction. |
+| `cluster-artifacts TARGETS...` | Partitions multiple directories or retained Evidence JSONs by `root-sha256` into paged families while isolating incomplete/scope-mismatched inventories into `unplaced_members`. |
 
 ---
 
@@ -93,6 +95,7 @@ Location: [data_debug_forensics.py](../.agents/skills/rea-reverse-engineering/sc
 | `ips TARGET` | Parses Apple `.ips` crash JSON (line-1 metadata + body, duplicate-key check, Rosetta detection, UUID normalization, deterministic crash classification). |
 | `api-diff SPEC HAR_OR_SAZ` | Compares OpenAPI JSON or GraphQL SDL against offline `.har` or Fiddler `.saz` captures while redacting `Authorization`/`Cookie`/`X-API-Key` headers. |
 | `capture TARGET` | Summarizes offline web & QUIC captures: Fiddler `.saz`, Playwright trace ZIPs (`*.trace`/`*.network`), and QUIC `qlog`/`.sqlog` with Zip-Slip & credential redaction. |
+| `protobuf-scan TARGET` | Passively recovers embedded `FileDescriptorProto` schemas (raw or gzipped) from native, Go, or Python binaries. |
 | `asset TARGET` | Reads header-only metadata from DDS (`DX10`), glTF2 GLB, KTX1/KTX2, Ogg Opus, and Vulkan pipeline caches. |
 | `evtx TARGET` | Validates Windows `.evtx` header & chunk CRC32s and pages bounded secret-scrubbed BXml tokens (`--offset`, `--limit`) while keeping `coverage` strictly tied to parse/CRC loss. |
 | `pcap TARGET` | Passively summarizes PCAP/PCAPNG flows, DNS queries, scrubbed HTTP requests, and TLS ClientHello SNI + ALPN + JA3 fingerprints. |

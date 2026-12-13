@@ -166,7 +166,8 @@ def extract_binary_sbom(path: str | os.PathLike[str], *, budgets: Budgets | None
 
     go_info = _bin_sbom.extract_go_buildinfo(data, section_hint=go_hint)
     rust_info = _bin_sbom.parse_cargo_auditable(dep_v0, max_bytes=min(b.max_bytes, _bin_sbom.DEFAULT_DECOMPRESS_CAP)) if dep_v0 is not None else None
-    facet = _bin_sbom.sbom_facet(go_info=go_info, rust_info=rust_info, unavailable_reason=unavail_reason)
+    toolchains = _bin_sbom.detect_toolchain_markers(data)
+    facet = _bin_sbom.sbom_facet(go_info=go_info, rust_info=rust_info, toolchains=toolchains, unavailable_reason=None if toolchains else unavail_reason)
 
     sigs: list[dict[str, Any]] = []
     if go_info:
@@ -175,6 +176,8 @@ def extract_binary_sbom(path: str | os.PathLike[str], *, budgets: Budgets | None
     if rust_info:
         for pkg in rust_info.get("packages") or []:
             sigs.append(make_signature("cargo_pkg", pkg["name"], {"version": pkg.get("version", "")}))
+    for tc in toolchains:
+        sigs.append(make_signature("compiler_toolchain", tc["toolchain"], {"markers": tc["markers"]}))
 
     artifact = make_artifact(str(p), sha256_hex(data), len(data), fmt, f"{fmt.upper()} Binary")
     return build_envelope(artifact=artifact, facets={"sbom": facet}, signatures=sigs, tool="binary_sbom", plugin=PLUGIN, budgets=b)

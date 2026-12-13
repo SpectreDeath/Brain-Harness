@@ -22,6 +22,7 @@ if _TOOLS.is_dir() and str(_TOOLS) not in sys.path:
 
 import click
 
+from re_core.artifact_clustering import cluster_artifacts
 from re_core.io_guard import Budgets, configure_utf8_streams, emit_json, guarded
 from re_core.package_audit import inspect_package
 from re_core.release_diff import audit_release_exposure, diff_directories, dir_digest
@@ -128,6 +129,43 @@ def audit_exposure_cmd(
     """Scan a directory or archive for .map, .env, .git, keys, and tokens with mandatory secret redaction."""
     env = audit_release_exposure(target, budgets=_budgets(max_members, max_bytes), strict_budgets=strict_budgets)
     emit_json(_apply_path_policy(env, target, sanitize_paths), output)
+
+
+@cli.command("cluster-artifacts")
+@click.argument("targets", nargs=-1, required=True)
+@click.option("--offset", type=int, default=0, show_default=True)
+@click.option("--limit", type=int, default=64, show_default=True)
+@click.option("--shared-minimum", type=int, default=None, help="Minimum member count to classify content as shared")
+@_common_options
+@guarded
+def cluster_artifacts_cmd(
+    targets: tuple[str, ...],
+    offset: int,
+    limit: int,
+    shared_minimum: int | None,
+    max_members: int,
+    max_bytes: int,
+    strict_budgets: bool,
+    sanitize_paths: bool,
+    output: Path | None,
+) -> None:
+    """Cluster multiple directories or retained Evidence JSONs by root-sha256 (#4589)."""
+    del strict_budgets, sanitize_paths
+    members_in: list[Any] = []
+    for idx, t in enumerate(targets):
+        p = Path(t)
+        if p.is_file() and p.suffix.lower() == ".json":
+            members_in.append({"label": p.stem or f"member-{idx}", "evidence": p})
+        else:
+            members_in.append(p)
+    env = cluster_artifacts(
+        members_in,
+        shared_member_minimum=shared_minimum,
+        offset=offset,
+        limit=limit,
+        budgets=_budgets(max_members, max_bytes),
+    )
+    emit_json(env, output)
 
 
 if __name__ == "__main__":

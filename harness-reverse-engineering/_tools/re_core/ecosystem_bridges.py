@@ -4,10 +4,11 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 import json
+from pathlib import Path
 from typing import Any
 
 from .envelope import canonical_json, evidence_id as compute_evidence_id, sha256_hex
-from .io_guard import BudgetExceededError, TargetFailure, sanitize_path
+from .io_guard import BudgetExceededError, Budgets, TargetFailure, bounded_read_bytes, sanitize_path
 
 DEFAULT_AGENT_RESULT_BUDGET_BYTES = 32 * 1024
 MIN_AGENT_RESULT_BUDGET_BYTES = 4096
@@ -18,6 +19,18 @@ def _json_byte_size(payload: Any) -> int:
     return len(json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
 
 
+def _truncate_oversized_item(item: Any, source_index: int, needed_bytes: int, max_bytes: int) -> dict[str, Any]:
+    raw_txt = json.dumps(item, ensure_ascii=False, separators=(",", ":"))
+    keep_chars = max(64, (max_bytes - 512) // 4)
+    return {
+        "source_index": source_index,
+        "oversized": True,
+        "oversized_byte_size": needed_bytes,
+        "preview": raw_txt[:keep_chars],
+        "note": f"Single row ({needed_bytes}B) exceeds max_response_bytes ({max_bytes}B); raise --max-response-bytes or advance to next_offset.",
+    }
+
+
 def project_retained_view(
     envelope: dict[str, Any],
     *,
@@ -25,9 +38,12 @@ def project_retained_view(
     offset: int = 0,
     limit: int = 64,
     fields: list[str] | None = None,
+    filter_field: str | None = None,
+    filter_prefix: str | None = None,
     max_response_bytes: int | None = None,
+    allow_oversized_single: bool = True,
 ) -> dict[str, Any]:
-    """Deterministic offset/limit/field/byte-budget projection over an already-retained canonical envelope."""
+    """Deterministic offset/limit/field/byte-budget projection preserving source_index and oversized continuation."""
     if offset < 0 or limit <= 0:
         raise TargetFailure("selection", "offset must be >= 0 and limit > 0", format="retained-view")
     if max_response_bytes is not None and max_response_bytes < MIN_AGENT_RESULT_BUDGET_BYTES:
@@ -66,44 +82,62 @@ def project_retained_view(
         fdata = facet_entry.get("data")
         rows = fdata if isinstance(fdata, list) else (list(fdata.values()) if isinstance(fdata, dict) else [])
 
-    sliced = rows[offset : offset + limit]
+    indexed: list[tuple[int, Any]] = list(enumerate(rows))
+    if filter_prefix is not None:
+        pfx = str(filter_prefix).lower()
+        filtered: list[tuple[int, Any]] = []
+        for orig_idx, item in indexed:
+            if isinstance(item, dict):
+                val = item.get(filter_field or "name")
+                if val is not None and str(val).lower().startswith(pfx):
+                    filtered.append((orig_idx, item))
+            elif filter_field is None and str(item).lower().startswith(pfx):
+                filtered.append((orig_idx, item))
+        indexed = filtered
+
+    total_matched = len(indexed)
+    sliced = indexed[offset : offset + limit]
     if fields is not None:
         projected: list[Any] = []
-        for idx, item in enumerate(sliced, start=offset):
+        for src_idx, item in sliced:
             if isinstance(item, dict):
-                row: dict[str, Any] = {"source_index": idx}
+                row: dict[str, Any] = {"source_index": src_idx}
                 for f in fields:
                     if f in item:
                         row[f] = item[f]
                 projected.append(row)
             else:
-                projected.append({"source_index": idx, "value": item})
+                projected.append({"source_index": src_idx, "value": item})
     else:
-        projected = list(sliced)
+        projected = [dict(item, source_index=src_idx) if (filter_prefix is not None and isinstance(item, dict) and "source_index" not in item) else item for src_idx, item in sliced]
 
-    def _build_page(items: list[Any]) -> dict[str, Any]:
+    def _build_page(items: list[Any], *, oversized_row: bool = False) -> dict[str, Any]:
         returned = len(items)
-        next_off = (offset + returned) if (offset + returned) < len(rows) else None
-        return {
+        next_off = (offset + returned) if (offset + returned) < total_matched else None
+        out: dict[str, Any] = {
             "evidence_id": envelope.get("evidence_id"),
             "collection": collection,
             "status": "available",
-            "total": len(rows),
+            "total": total_matched,
             "offset": offset,
             "limit": limit,
             "page": {
                 "offset": offset,
                 "limit": limit,
                 "returned": returned,
-                "total": len(rows),
+                "total": total_matched,
                 "next_offset": next_off,
             },
             "items": items,
         }
+        if filter_prefix is not None:
+            out["unfiltered_total"] = len(rows)
+        if oversized_row:
+            out["oversized_continuation"] = True
+        return out
 
     result = _build_page(projected)
     if max_response_bytes is not None and _json_byte_size(result) > max_response_bytes:
-        # Shrink page proportionally/iteratively so the delivered view fits the effective byte budget (#15638)
         lo, hi = 0, len(projected)
         best = 0
         while lo <= hi:
@@ -116,7 +150,13 @@ def project_retained_view(
                 hi = mid - 1
         if best == 0 and projected:
             needed = _json_byte_size(_build_page(projected[:1]))
-            raise BudgetExceededError("max_response_bytes", max_response_bytes, needed, operation="retained-view")
+            if not allow_oversized_single:
+                raise BudgetExceededError("max_response_bytes", max_response_bytes, needed, operation="retained-view")
+            src_idx0 = sliced[0][0]
+            fallback_item = _truncate_oversized_item(projected[0], src_idx0, needed, max_response_bytes)
+            result = _build_page([fallback_item], oversized_row=True)
+            result["budget_trimmed"] = True
+            return result
         result = _build_page(projected[:best])
         result["budget_trimmed"] = True
     return result
@@ -221,6 +261,40 @@ def verify_envelope_integrity(envelope: dict[str, Any]) -> None:
             format="envelope",
             integrity_check="evidence_id_sha256",
         )
+
+
+def load_verified_retained_evidence(
+    path: str | Path,
+    *,
+    expected_evidence_id: str | None = None,
+    budgets: Budgets | None = None,
+) -> dict[str, Any]:
+    """Load and authenticate retained CLI/session Evidence before reusing it (#19323)."""
+    b = budgets or Budgets()
+    p = Path(path)
+    raw = bounded_read_bytes(p, b.max_bytes, operation="load_retained_evidence")
+    try:
+        doc = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise TargetFailure("malformed", f"invalid retained evidence JSON in {sanitize_path(p)}: {exc}", format="envelope", path=p) from exc
+    if not isinstance(doc, dict):
+        raise TargetFailure("malformed", "retained evidence must be a JSON object", format="envelope", path=p)
+    if doc.get("evidence_format") == 2 and isinstance(doc.get("entries"), list):
+        inspect_evidence_bundle(doc, verify_integrity=True)
+        if expected_evidence_id:
+            match = inspect_evidence_bundle(doc, evidence_id_filter=expected_evidence_id, verify_integrity=False)
+            return match["entries"][0]["envelope"]
+        return doc
+    verify_envelope_integrity(doc)
+    if expected_evidence_id and doc.get("evidence_id") != expected_evidence_id:
+        raise TargetFailure(
+            "integrity",
+            f"retained evidence_id {doc.get('evidence_id')!r} != expected {expected_evidence_id!r}; rerun analysis cleanly",
+            format="envelope",
+            path=p,
+            integrity_check="evidence_id_sha256",
+        )
+    return doc
 
 
 def _bundle_checksum(core_body: dict[str, Any]) -> str:

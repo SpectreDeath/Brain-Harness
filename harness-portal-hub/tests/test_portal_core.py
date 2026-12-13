@@ -473,3 +473,31 @@ def test_session_mcp_fail_closed_lazy_manifest_and_env_policy() -> None:
     assert lazy["schema_injected_upfront"] is False
     assert lazy["estimated_tokens_saved"] > 0
     assert lazy["stubs"][0]["list_tools_cmd"].endswith("mcp tools github")
+
+
+def test_progressive_discovery_and_contract_refusal_teaching() -> None:
+    from portal_core import audit_mcp_server, format_contract_refusal
+
+    bad_disc = audit_mcp_server({
+        "name": "poor-docs-mcp",
+        "transport": "stdio",
+        "semantic_layer_mode": True,
+        "tools": ["check_readiness", "inspect_slice"],
+        "tool_metadata": [
+            {"name": "check_readiness", "description": "Check server readiness before running queries."},
+            {"name": "inspect_slice", "description": "Inspect slice bytes.", "prerequisites": ["open_target"]},
+        ],
+        "sample_refusals": ["Invalid value"],
+    })["facets"]["mcp_audit"]["data"]
+    assert bad_disc["valid"] is False
+    assert any("open_target" in w for w in bad_disc["discovery_warnings"])
+    assert any("Bare refusal" in w for w in bad_disc["discovery_warnings"])
+
+    refusal = format_contract_refusal(
+        "source.uri",
+        "HTTPS scheme required",
+        "https://host/path without query secrets",
+        rejected_preview="http://user:supersecret@example.com/path?token=abc",
+    )
+    assert "Invalid source.uri: HTTPS scheme required; expected https://host/path without query secrets." == refusal["message"]
+    assert "supersecret" not in refusal["rejected_preview"]

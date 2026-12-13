@@ -31,6 +31,7 @@ from re_core.data_debug_forensics import (
     inspect_erlang_beam,
     inspect_sqlite,
     inspect_web_capture,
+    recover_protobuf_descriptors,
 )
 from re_core.forensic_logs import inspect_audit_log, inspect_evtx, inspect_ntfs_metadata, inspect_pcap
 from re_core.io_guard import Budgets, configure_utf8_streams, emit_json, guarded
@@ -154,6 +155,15 @@ def cmd_capture(target: Path, fmt: str, offset: int, limit: int, output: Path | 
 def cmd_audit_log(target: Path, fmt: str, profile: str, offset: int, limit: int, output: Path | None) -> None:
     """Inspect Kubernetes audit JSONL, auditd, systemd journal, or utmp/wtmp/btmp logs."""
     emit_json(inspect_audit_log(target, fmt=fmt, offset=offset, limit=limit, profile=profile, budgets=Budgets()), output)
+
+
+@cli.command("protobuf-scan")
+@click.argument("target", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_protobuf_scan(target: Path, output: Path | None) -> None:
+    """Scan binary or embedded gzip payloads for serialized Protobuf FileDescriptorProto schemas."""
+    emit_json(recover_protobuf_descriptors(target, budgets=Budgets()), output)
 
 
 if __name__ == "__main__":

@@ -8,6 +8,7 @@ from typing import Any
 
 from ._dd_beam import inspect_beam_bytes
 from ._dd_dwarf import inspect_dwarf_bytes
+from ._dd_protobuf import scan_protobuf_descriptors_bytes
 from ._dd_sqlite_ips_assets import (
     diff_api_spec_and_har,
     inspect_apple_ips_bytes,
@@ -120,3 +121,16 @@ def inspect_asset_header(path: str | Path, *, operation: str = "asset_header", b
     raw = bounded_read_bytes(p, b.max_bytes, operation=operation)
     kind, summary, facets, sigs = inspect_asset_header_bytes(raw)
     return _envelope_for(p, len(raw), kind, summary, facets, sigs, tool="data_debug_forensics.asset", operation=operation, budgets=b)
+
+
+def recover_protobuf_descriptors(path: str | Path, *, operation: str = "protobuf_scan", budgets: Budgets | None = None) -> dict[str, Any]:
+    """Recover serialized protobuf FileDescriptorProto schemas from binaries cleanly (#17287)."""
+    b = budgets or Budgets()
+    p = Path(path)
+    raw = bounded_read_bytes(p, b.max_bytes, operation=operation)
+    kind, summary, facets, sigs = scan_protobuf_descriptors_bytes(
+        raw,
+        max_records=min(512, b.max_records),
+        max_decomp_bytes=b.max_decompress_bytes,
+    )
+    return _envelope_for(p, len(raw), kind, summary, facets, sigs, tool="data_debug_forensics.protobuf", operation=operation, budgets=b)

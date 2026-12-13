@@ -187,23 +187,51 @@ def parse_cargo_auditable(compressed: bytes, *, max_bytes: int = DEFAULT_DECOMPR
     }
 
 
+_TOOLCHAIN_MARKERS: tuple[tuple[str, tuple[bytes, ...]], ...] = (
+    ("nim", (b"NimMain", b"nimFrame", b"nimZeroMem")),
+    ("zig", (b"__zig_probe_stack", b"std.builtin.StackTrace", b"zig_panic")),
+    ("ghc", (b"stg_ap_", b"ghczmprim_", b"base_GHCzi", b".note.ghc")),
+    ("ocaml", (b"caml_startup", b"camlPervasives", b"camlStdlib")),
+    ("dlang", (b"_Dmain", b"_d_throwdwarf", b"rt.dmain2", b"_D3std")),
+)
+
+
+def detect_toolchain_markers(data: bytes) -> list[dict[str, Any]]:
+    """Detect Nim, Zig, GHC (Haskell), OCaml, and D runtime/compiler fingerprints in bounded bytes (#16252)."""
+    window = data[: min(len(data), 16 * 1024 * 1024)]
+    hits: list[dict[str, Any]] = []
+    for name, markers in _TOOLCHAIN_MARKERS:
+        matched = [m.decode("ascii", errors="replace") for m in markers if m in window]
+        if matched:
+            hits.append({"toolchain": name, "markers": matched})
+    return hits
+
+
 def sbom_facet(
     *,
     go_info: dict[str, Any] | None = None,
     rust_info: dict[str, Any] | None = None,
+    toolchains: list[dict[str, Any]] | None = None,
     unavailable_reason: str | None = None,
 ) -> dict[str, Any]:
-    if go_info is None and rust_info is None:
+    tc_list = list(toolchains or [])
+    if go_info is None and rust_info is None and not tc_list:
         if unavailable_reason:
             return make_facet("sbom", availability=FacetAvailability(False, unavailable_reason))
-        return make_facet("sbom", {"ecosystems": [], "go": None, "cargo": None}, item_count=0)
+        return make_facet("sbom", {"ecosystems": [], "go": None, "cargo": None, "detected_toolchains": []}, item_count=0)
 
-    ecosystems = []
+    ecosystems: list[str] = []
     if go_info is not None:
         ecosystems.append("golang")
     if rust_info is not None:
         ecosystems.append("cargo")
-    return make_facet("sbom", {"ecosystems": ecosystems, "go": go_info, "cargo": rust_info}, item_count=len(ecosystems))
+    for tc in tc_list:
+        ecosystems.append(str(tc["toolchain"]))
+    return make_facet(
+        "sbom",
+        {"ecosystems": ecosystems, "go": go_info, "cargo": rust_info, "detected_toolchains": tc_list},
+        item_count=len(ecosystems),
+    )
 
 
 def to_cyclonedx(sbom_facet_or_envelope: dict[str, Any]) -> dict[str, Any]:

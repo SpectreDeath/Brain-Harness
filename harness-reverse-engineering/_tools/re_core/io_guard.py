@@ -164,11 +164,13 @@ class BudgetExceededError(Exception):
         required_value: int | float | None = None,
         *,
         operation: str = "",
+        control_kind: str = "parameter",
     ) -> None:
         self.parameter = parameter
         self.effective_value = effective_value
         self.required_value = required_value
         self.operation = operation
+        self.control_kind = control_kind
         if required_value is not None:
             msg = (
                 f"{parameter} is {effective_value} but {required_value} is required; "
@@ -187,6 +189,7 @@ class BudgetExceededError(Exception):
 
     def to_dict(self) -> dict[str, Any]:
         limit_obj: dict[str, Any] = {
+            "control_kind": self.control_kind,
             "parameter": self.parameter,
             "effective_value": self.effective_value,
             "refusal": "limit",

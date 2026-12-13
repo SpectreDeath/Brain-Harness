@@ -231,10 +231,22 @@ def audit_release_exposure(
             findings.extend(pa.scan_bytes_for_exposure(raw, sanitize_path(p), max_findings=b.max_records))
 
     findings = findings[: b.max_records]
+    no_exposure_observed: bool | None
+    if scanned == 0 or truncated:
+        # Strict absence guard (#15133): zero or incomplete checks keep no-exposure unknown (None)
+        no_exposure_observed = None
+    else:
+        no_exposure_observed = len(findings) == 0
+
     cov_out = CoverageDeclaration.partial(omitted, scope="container-entries", truncated=True) if truncated else CoverageDeclaration.complete("container-entries")
     facet = make_facet(
         "release_exposure",
-        {"scanned_files": scanned, "finding_count": len(findings), "findings": findings},
+        {
+            "scanned_files": scanned,
+            "finding_count": len(findings),
+            "no_exposure_observed_in_assessed_checks": no_exposure_observed,
+            "findings": findings,
+        },
         coverage=cov_out,
         item_count=len(findings),
     )

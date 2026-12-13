@@ -24,6 +24,7 @@ Public surface:
 from __future__ import annotations
 
 from . import (
+    artifact_clustering,
     binary_forensics,
     bundle_audit,
     capability_deobf,
@@ -50,6 +51,7 @@ __all__ = [
     "BudgetExceededError",
     "Budgets",
     "TargetFailure",
+    "artifact_clustering",
     "binary_forensics",
     "bundle_audit",
     "capability_deobf",

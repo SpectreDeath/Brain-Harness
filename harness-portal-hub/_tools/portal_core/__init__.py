@@ -21,6 +21,7 @@ from .mcp_bridge import (
     audit_session_mcp_bindings,
     build_lazy_mcp_manifest,
     build_mcp_jsonrpc_frame,
+    format_contract_refusal,
 )
 from .pipeline import export_kg_triples, run_pipeline, verify_bundle
 from .registry import ALL_PORTAL_KINDS, load_registry, register_portal
@@ -52,6 +53,7 @@ __all__ = [
     "export_kg_triples",
     "fetch_local_source",
     "filter_subprocess_env",
+    "format_contract_refusal",
     "from_evidence",
     "from_point_unknown_depth",
     "gate_opinion",

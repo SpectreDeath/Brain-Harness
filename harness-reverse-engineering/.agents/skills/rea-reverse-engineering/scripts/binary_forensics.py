@@ -41,6 +41,7 @@ from re_core.native_deep import (
     inspect_native_initializers,
     inspect_pe_load_config,
     inspect_pe_rich_header,
+    inspect_uniffi_library,
     inspect_unwind_ranges,
 )
 
@@ -227,6 +228,16 @@ def wasm_cmd(target: str, max_bytes: int, max_records: int, sanitize_paths: bool
 def evm_cmd(target: str, max_bytes: int, max_records: int, sanitize_paths: bool, output: Path | None) -> None:
     """Passively scan raw or hex EVM bytecode for PUSH4 selectors, security opcodes, and CBOR metadata."""
     env = analyze_evm_bytecode(target, budgets=_budgets(max_bytes, max_records))
+    emit_json(_apply_path_policy(env, target, sanitize_paths), output)
+
+
+@cli.command("uniffi-inspect")
+@click.argument("target")
+@_common_options
+@guarded
+def uniffi_cmd(target: str, max_bytes: int, max_records: int, sanitize_paths: bool, output: Path | None) -> None:
+    """Recover UniFFI FFI namespaces, contract versions, checksums, and uniffi_meta records cleanly."""
+    env = inspect_uniffi_library(target, budgets=_budgets(max_bytes, max_records))
     emit_json(_apply_path_policy(env, target, sanitize_paths), output)
 
 

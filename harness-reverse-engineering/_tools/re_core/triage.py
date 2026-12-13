@@ -10,6 +10,7 @@ import struct
 from typing import Any
 import zipfile
 
+from ._bnd_bytecode import is_hermes_bytecode, is_lua_bytecode
 from ._dd_web_captures import has_qlog_header
 from ._fw_boot import has_android_super_header, has_esp_nvs_header
 from ._fw_mcuboot import has_mcuboot_header
@@ -22,7 +23,9 @@ from ._pkg_iso9660 import has_iso9660_magic
 from .binary_forensics import inspect_binary
 from .bundle_audit import (
     inspect_godot_pck,
+    inspect_hermes_bytecode,
     inspect_il2cpp_metadata,
+    inspect_lua_bytecode,
     inspect_macos_pkg,
     inspect_unityfs,
     inspect_v8_cache,
@@ -288,6 +291,10 @@ def _route_specialist(path: Path, raw: bytes, budgets: Budgets) -> tuple[str | N
         return "bundle_audit.wxapkg", inspect_wxapkg(path, budgets=budgets)
     if ext == ".jsc" and len(head) >= 4 and (struct.unpack_from("<I", head, 0)[0] & 0xFFFF0000) == 0xC0DE0000:
         return "bundle_audit.v8_cache", inspect_v8_cache(path, budgets=budgets)
+    if is_hermes_bytecode(raw) or ext == ".hbc":
+        return "bundle_audit.hermes_bytecode", inspect_hermes_bytecode(path, budgets=budgets)
+    if is_lua_bytecode(raw) or ext == ".luac":
+        return "bundle_audit.lua_bytecode", inspect_lua_bytecode(path, budgets=budgets)
     # Wave 3 & Wave 4: Boot/flash, UBI, Android super & GPU shaders
     if has_ubi_magic(raw):
         return "firmware_carve.ubi", inspect_ubi_image(path, budgets=budgets)

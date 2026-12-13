@@ -52,6 +52,33 @@ def _read_zip_member(zf: zipfile.ZipFile, info: zipfile.ZipInfo, max_bytes: int,
     return data
 
 
+def _trailing_bytes_after_zip_eocd(path: Path) -> tuple[int, str | None]:
+    """Detect non-zero bytes appended after a ZIP End-Of-Central-Directory record."""
+    try:
+        size = path.stat().st_size
+        if size < 22:
+            return 0, None
+        window = min(size, 66_000)
+        with open(path, "rb") as handle:
+            handle.seek(size - window)
+            tail = handle.read(window)
+        idx = tail.rfind(b"PK\x05\x06")
+        if idx < 0 or idx + 22 > len(tail):
+            return 0, None
+        comment_len = struct.unpack_from("<H", tail, idx + 20)[0]
+        eocd_end = (size - window) + idx + 22 + comment_len
+        trailing = max(0, size - eocd_end)
+        if trailing > 0:
+            with open(path, "rb") as handle:
+                handle.seek(eocd_end)
+                extra = handle.read(min(trailing, 1024 * 1024))
+            if any(extra):
+                return trailing, sha256_hex(extra)
+    except OSError:
+        return 0, None
+    return 0, None
+
+
 def open_zip_inventory(
     path: Path,
     budgets: Budgets,
@@ -59,7 +86,7 @@ def open_zip_inventory(
     fmt: str,
     strict_budgets: bool = False,
 ) -> tuple[zipfile.ZipFile, list[dict[str, Any]], list[str], CoverageDeclaration | None]:
-    """Open a ZIP passively, catalog members under caps, and flag Zip-Slip entries."""
+    """Open a ZIP passively, catalog members under caps, flag Zip-Slip entries & non-zero trailing bytes."""
     try:
         zf = zipfile.ZipFile(path, "r")
     except zipfile.BadZipFile as exc:
@@ -87,7 +114,11 @@ def open_zip_inventory(
             "unsafe_path": unsafe,
         })
 
-    cov = CoverageDeclaration.partial(omitted, scope="container-entries", truncated=True) if truncated else None
+    trailing_count, _ = _trailing_bytes_after_zip_eocd(path)
+    if truncated or trailing_count > 0:
+        cov: CoverageDeclaration | None = CoverageDeclaration.partial(omitted, scope="container-entries", truncated=truncated)
+    else:
+        cov = None
     return zf, members, unsafe_paths, cov
 
 
@@ -356,13 +387,34 @@ def parse_ar(data: bytes, budgets: Budgets, *, strict_budgets: bool = False) -> 
     return members, cov
 
 
+def _gzip_trailing_bytes_info(raw: bytes, max_decomp: int) -> tuple[bytes, int, str | None]:
+    """Decompress a gzip stream while isolating any non-zero trailing bytes past gzip EOF (#19024)."""
+    dec = zlib.decompressobj(16 + zlib.MAX_WBITS)
+    try:
+        tar_bytes = dec.decompress(raw, max_decomp + 1)
+    except zlib.error as exc:
+        raise TargetFailure("malformed", f"corrupt gzip stream: {exc}", format="tar") from exc
+    if len(tar_bytes) > max_decomp:
+        raise BudgetExceededError("max_decompress_bytes", max_decomp, len(tar_bytes), operation="tar")
+    unused = dec.unused_data
+    nonzero_trailing = len(unused) if (unused and any(unused)) else 0
+    trailing_sha = sha256_hex(unused) if nonzero_trailing > 0 else None
+    return tar_bytes, nonzero_trailing, trailing_sha
+
+
 def _open_tar_bytes(raw: bytes, member_name: str, budgets: Budgets, *, strict_budgets: bool = False) -> tuple[list[dict[str, Any]], dict[str, bytes], CoverageDeclaration | None]:
     low = member_name.lower()
     if low.endswith(".zst"):
         raise TargetFailure("unsupported", "zstd tar compression (.tar.zst) is not supported in stdlib", format="deb")
-    mode = "r:gz" if low.endswith((".gz", ".tgz")) else ("r:xz" if low.endswith(".xz") else "r:")
+    trailing_bytes = 0
+    if low.endswith((".gz", ".tgz")):
+        tar_buf, trailing_bytes, _ = _gzip_trailing_bytes_info(raw, budgets.max_decompress_bytes)
+        mode = "r:"
+    else:
+        tar_buf = raw
+        mode = "r:xz" if low.endswith(".xz") else "r:"
     try:
-        tf = tarfile.open(fileobj=io.BytesIO(raw), mode=mode)
+        tf = tarfile.open(fileobj=io.BytesIO(tar_buf), mode=mode)
     except tarfile.TarError as exc:
         raise TargetFailure("malformed", f"corrupt tar member {member_name}: {exc}", format="deb") from exc
 
@@ -384,8 +436,36 @@ def _open_tar_bytes(raw: bytes, member_name: str, budgets: Budgets, *, strict_bu
                 f = tf.extractfile(ti)
                 if f is not None:
                     files_data[ti.name.lstrip("./")] = f.read(budgets.max_member_bytes + 1)[: budgets.max_member_bytes]
-    cov = CoverageDeclaration.partial(omitted, scope="container-entries", truncated=True) if truncated else None
+    cov = CoverageDeclaration.partial(omitted, scope="container-entries", truncated=truncated) if (truncated or trailing_bytes > 0) else None
     return entries, files_data, cov
+
+
+def inspect_tar_archive(path: Path, budgets: Budgets, *, strict_budgets: bool = False) -> dict[str, Any]:
+    """Inspect .tar / .tar.gz / .tgz preserving members even when trailing bytes follow gzip EOF (#19024)."""
+    raw = bounded_read_bytes(path, budgets.max_bytes, operation="tar")
+    low = path.name.lower()
+    trailing_count = 0
+    trailing_sha: str | None = None
+    if low.endswith((".gz", ".tgz")) or raw[:2] == b"\x1f\x8b":
+        tar_raw, trailing_count, trailing_sha = _gzip_trailing_bytes_info(raw, budgets.max_decompress_bytes)
+        stream_name = path.name[:-3] if low.endswith(".gz") else path.stem + ".tar"
+    else:
+        tar_raw = raw
+        stream_name = path.name
+    entries, _files, cov = _open_tar_bytes(tar_raw, stream_name, budgets, strict_budgets=strict_budgets)
+    if cov is None and trailing_count > 0:
+        cov = CoverageDeclaration.partial(0, scope="container-entries", truncated=False)
+    data = {
+        "member_count": len(entries),
+        "members": entries,
+        "trailing_bytes_after_eof": trailing_count,
+        "trailing_bytes_sha256": trailing_sha,
+    }
+    return {
+        "kind": "tar",
+        "summary": f"TAR Archive ({len(entries)} members, trailing_bytes={trailing_count})",
+        "facets": {"tar_archive": make_facet("tar_archive", data, coverage=cov)},
+    }
 
 
 def _parse_deb_control(text: str) -> dict[str, str]:

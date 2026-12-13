@@ -37,6 +37,8 @@ def _detect_package_kind(p: Path, max_bytes: int) -> str:
         return "deb" if suffix == ".deb" else "ar"
     if len(raw_head) >= 20 and raw_head[:4] == b"\x4c\x00\x00\x00" and raw_head[4:20] == pr.LNK_CLSID:
         return "lnk"
+    if suffix in (".tar", ".tgz") or p.name.lower().endswith(".tar.gz") or raw_head[:2] == b"\x1f\x8b":
+        return "tar"
     if suffix == ".vsix":
         return "vsix"
     if suffix == ".nupkg":
@@ -115,6 +117,8 @@ def inspect_package(
             res = pa.inspect_swf(p, b, strict_budgets=strict_budgets)
         elif kind == "iso9660":
             res = piso.inspect_iso9660(p, b, strict_budgets=strict_budgets)
+        elif kind == "tar":
+            res = pa.inspect_tar_archive(p, b, strict_budgets=strict_budgets)
         else:
             raise TargetFailure("unsupported", f"unsupported package kind {kind}", operation=operation, path=p)
 
