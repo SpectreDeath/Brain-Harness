@@ -29,7 +29,26 @@ from .shell_env import filter_env, run_lifecycle_hooks
 
 RECIPE_SCHEMA = "compose_core.recipe/1"
 RECEIPT_SCHEMA = "compose_core.receipt/1"
+MIN_STEP_TIMEOUT_SECONDS = 1
+MAX_STEP_TIMEOUT_SECONDS = 3600
 _REF_RE = re.compile(r"\$\{steps\.([A-Za-z0-9_-]+)\.outputs\.([A-Za-z0-9_-]+)\}")
+
+
+def validate_step_timeout(timeout_seconds: Any) -> int:
+    """Validate bounded step timeout before launching any subprocess."""
+    if isinstance(timeout_seconds, bool) or not isinstance(timeout_seconds, int):
+        raise ComposeFailure(
+            "selection",
+            f"Step timeout must be an integer in [{MIN_STEP_TIMEOUT_SECONDS}, {MAX_STEP_TIMEOUT_SECONDS}], got {timeout_seconds!r}",
+            operation="run_recipe",
+        )
+    if timeout_seconds < MIN_STEP_TIMEOUT_SECONDS or timeout_seconds > MAX_STEP_TIMEOUT_SECONDS:
+        raise ComposeFailure(
+            "selection",
+            f"Step timeout {timeout_seconds} outside safe bounds [{MIN_STEP_TIMEOUT_SECONDS}, {MAX_STEP_TIMEOUT_SECONDS}]",
+            operation="run_recipe",
+        )
+    return timeout_seconds
 
 StepExecutor = Callable[[Path, list[str], Path, dict[str, str], int], tuple[int, str, str]]
 
@@ -45,6 +64,7 @@ def _run_subprocess_step(
     env: dict[str, str],
     timeout_seconds: int,
 ) -> tuple[int, str, str]:
+    bounded_timeout = validate_step_timeout(timeout_seconds)
     try:
         proc = subprocess.run(
             [sys.executable, str(cli_path), *cmd_args],
@@ -53,7 +73,7 @@ def _run_subprocess_step(
             capture_output=True,
             text=True,
             encoding="utf-8",
-            timeout=timeout_seconds,
+            timeout=bounded_timeout,
         )
         return proc.returncode, proc.stdout, proc.stderr
     except subprocess.TimeoutExpired as exc:
@@ -300,8 +320,9 @@ def run_recipe(
         if block_reason:
             raise ComposeFailure("selection", f"Lifecycle hook blocked step {sid!r}: {block_reason}", operation="run_recipe")
 
+        bounded_timeout = validate_step_timeout(b.step_timeout_seconds)
         t0 = time.monotonic()
-        returncode, stdout_raw, stderr_raw = run_step(cli_path, cmd_args, hdir, env, b.step_timeout_seconds)
+        returncode, stdout_raw, stderr_raw = run_step(cli_path, cmd_args, hdir, env, bounded_timeout)
         duration_ms = round((time.monotonic() - t0) * 1000, 2)
         run_lifecycle_hooks(
             "post_step",

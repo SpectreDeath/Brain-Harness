@@ -18,11 +18,13 @@ for p in (TOOLS_DIR, CLI_DIR):
 import doc_cli  # noqa: E402
 from doc_core import (  # noqa: E402
     TargetFailure,
+    build_llms_bundle,
     check_ast_doc_sync,
     export_knowledge_graph_triples,
     inspect_doc_bundle,
     link_markdown_references,
     lint_diataxis_docs,
+    ranked_drift_findings,
     run_doc_pipeline,
     validate_architecture_diagram,
 )
@@ -118,3 +120,45 @@ def test_unambiguous_markdown_cross_linker_and_cli(tmp_path: Path) -> None:
     res = runner.invoke(doc_cli.cli, ["link-refs", str(md_file), "--refs", str(refs_file)])
     assert res.exit_code == 0, res.output
     assert json.loads(res.output)["facets"]["cross_link_audit"]["data"]["edit_count"] == 1
+
+
+def test_llms_bundle_generation_and_ranked_drift_findings(tmp_path: Path) -> None:
+    sections = [
+        {
+            "id": "intro",
+            "title": "Intro <v1> & $math$",
+            "path": "docs/intro.md",
+            "category": "Guides",
+            "summary": "<!-- license header -->\nUses `<Tag>` & `{var}` safely.",
+            "content": "<!-- stripped license -->\n# Heading\n\nBody text.\n```html\n<!-- kept inside code fence -->\n```",
+        },
+        {
+            "id": "large",
+            "title": "Large API",
+            "path": "docs/api.md",
+            "category": "Reference",
+            "content": "\n".join(f"Line {i}: documented detail payload here." for i in range(40)),
+        },
+    ]
+    env = build_llms_bundle(sections, title="Test Index", max_chunk_bytes=512)
+    bdata = env["facets"]["llms_bundle"]["data"]
+    assert "stripped license" not in bdata["chunks"][0]["content"]
+    assert "<!-- kept inside code fence -->" in "".join(c["content"] for c in bdata["chunks"])
+    assert "\\<Tag\\>" in bdata["llms_txt"]
+    assert "\\$math\\$" in bdata["llms_txt"]
+    assert bdata["chunk_count"] >= 2
+    assert all(c["byte_size"] <= 512 for c in bdata["chunks"])
+
+    py_mod = tmp_path / "mod.py"
+    py_mod.write_text(
+        "def documented_no_doc():\n    return 1\n\ndef missing_symbol_and_doc():\n    return 2\n",
+        encoding="utf-8",
+    )
+    doc_md = tmp_path / "api.md"
+    doc_md.write_text("# `documented_no_doc`\n\n# `old_removed_symbol`\n", encoding="utf-8")
+
+    drift = ranked_drift_findings([py_mod], [doc_md])["facets"]["ranked_drift"]["data"]
+    kinds = [f["finding_kind"] for f in drift["findings"]]
+    assert kinds == ["undocumented_public_symbol", "stale_doc_heading", "missing_docstring"]
+    assert drift["findings"][0]["symbol"] == "missing_symbol_and_doc"
+    assert drift["findings"][0]["evidence"]

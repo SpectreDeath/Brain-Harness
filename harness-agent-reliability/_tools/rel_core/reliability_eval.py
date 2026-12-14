@@ -239,3 +239,136 @@ def evaluate_aa_keep_gate(
         source_mode="derived",
         sha256=sha256_hex(json.dumps(data, sort_keys=True)),
     )
+
+
+def _as_numeric_score(value: Any) -> float:
+    if isinstance(value, bool):
+        return 1.0 if value else 0.0
+    return float(value)
+
+
+def evaluate_gate_comparability(
+    baseline_tasks: dict[str, float | bool],
+    candidate_tasks: dict[str, float | bool],
+    *,
+    baseline_meta: dict[str, Any] | None = None,
+    candidate_meta: dict[str, Any] | None = None,
+    golden_ids: Sequence[str] = (),
+    on_task_regression: str = "warn",
+    on_incomparable: str = "warn",
+    score_tolerance: float = 1e-6,
+    source_label: str = "<gate_comparability>",
+) -> dict[str, Any]:
+    """Compare baseline vs candidate per-task results for comparability, per-task regressions & golden gates."""
+    valid_policies = {"warn", "fail", "ignore"}
+    if on_task_regression not in valid_policies:
+        raise TargetFailure("selection", f"Invalid on_task_regression policy: {on_task_regression!r}", operation="evaluate_gate_comparability")
+    if on_incomparable not in valid_policies:
+        raise TargetFailure("selection", f"Invalid on_incomparable policy: {on_incomparable!r}", operation="evaluate_gate_comparability")
+    if not baseline_tasks or not candidate_tasks:
+        raise TargetFailure("selection", "baseline_tasks and candidate_tasks must be non-empty", operation="evaluate_gate_comparability")
+
+    warnings: list[str] = []
+    if baseline_meta is None or candidate_meta is None:
+        comparability = "unverified"
+        warnings.append("Missing baseline_meta or candidate_meta; comparability is unverified.")
+    else:
+        b_cmp = {k: v for k, v in baseline_meta.items() if k not in {"run_id", "timestamp", "completed_at"}}
+        c_cmp = {k: v for k, v in candidate_meta.items() if k not in {"run_id", "timestamp", "completed_at"}}
+        if b_cmp != c_cmp:
+            comparability = "incomparable"
+            warnings.append("Execution metadata mismatch between baseline_meta and candidate_meta.")
+        else:
+            comparability = "comparable"
+
+    common_keys = sorted(set(baseline_tasks) & set(candidate_tasks))
+    new_tasks = sorted(set(candidate_tasks) - set(baseline_tasks))
+    removed_tasks = sorted(set(baseline_tasks) - set(candidate_tasks))
+
+    if comparability == "comparable" and not common_keys:
+        comparability = "incomparable"
+        warnings.append("Zero common task IDs between baseline and candidate.")
+
+    task_regressions: list[dict[str, Any]] = []
+    base_scores: list[float] = []
+    cand_scores: list[float] = []
+    for tid in common_keys:
+        b_val = _as_numeric_score(baseline_tasks[tid])
+        c_val = _as_numeric_score(candidate_tasks[tid])
+        base_scores.append(b_val)
+        cand_scores.append(c_val)
+        if c_val < b_val - score_tolerance:
+            task_regressions.append(
+                {
+                    "task_id": tid,
+                    "baseline": round(b_val, 6),
+                    "candidate": round(c_val, 6),
+                    "delta": round(c_val - b_val, 6),
+                }
+            )
+
+    agg_base = round(sum(base_scores) / len(base_scores), 6) if base_scores else 0.0
+    agg_cand = round(sum(cand_scores) / len(cand_scores), 6) if cand_scores else 0.0
+    agg_delta = round(agg_cand - agg_base, 6)
+
+    golden_set = {str(g) for g in golden_ids if str(g).strip()}
+    regressed_set = {t["task_id"] for t in task_regressions}
+    golden_failures = sorted(golden_set & (regressed_set | set(removed_tasks)))
+
+    if golden_failures:
+        outcome = "golden_failure"
+    elif comparability == "incomparable":
+        outcome = "incomparable"
+    elif common_keys and agg_delta < -score_tolerance:
+        outcome = "regression"
+    elif task_regressions:
+        outcome = "task_regression"
+    else:
+        outcome = "pass"
+
+    if task_regressions and on_task_regression != "ignore":
+        warnings.append(f"Detected {len(task_regressions)} per-task regression(s).")
+
+    gate_passed = True
+    if outcome in {"golden_failure", "regression"}:
+        gate_passed = False
+    elif comparability in {"incomparable", "unverified"} and on_incomparable == "fail":
+        gate_passed = False
+    elif task_regressions and on_task_regression == "fail":
+        gate_passed = False
+
+    data = {
+        "comparability": comparability,
+        "outcome": outcome,
+        "gate_passed": gate_passed,
+        "aggregate_baseline": agg_base,
+        "aggregate_candidate": agg_cand,
+        "aggregate_delta": agg_delta,
+        "task_regressions": task_regressions,
+        "new_tasks": new_tasks,
+        "removed_tasks": removed_tasks,
+        "golden_failures": golden_failures,
+        "warnings": warnings,
+    }
+    facets = {
+        "gate_comparability": make_facet(
+            "gate_comparability",
+            data,
+            coverage=CoverageDeclaration.complete("regression"),
+            item_count=len(common_keys),
+        )
+    }
+    return make_envelope(
+        target_path=source_label,
+        detected_kind="gate_comparability",
+        facets=facets,
+        signatures=[
+            make_signature(
+                "gate_comparability",
+                outcome,
+                {"comparability": comparability, "delta": agg_delta, "task_regressions": len(task_regressions)},
+            )
+        ],
+        source_mode="derived",
+        sha256=sha256_hex(json.dumps(data, sort_keys=True)),
+    )

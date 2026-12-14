@@ -8,6 +8,7 @@ from typing import Any
 from ._fw_boot import inspect_boot_flash_bytes, inspect_fit_bytes
 from ._fw_carve import carve_firmware_bytes
 from ._fw_gpu import inspect_gpu_shader_bytes
+from ._fw_romfs import inspect_romfs_bytes
 from ._fw_ubi import inspect_ubi_bytes
 from .envelope import build_envelope, make_artifact, make_facet, make_signature
 from .io_guard import Budgets, bounded_read_bytes, sanitize_path, sha256_file
@@ -65,3 +66,12 @@ def inspect_ubi_image(path: str | Path, *, budgets: Budgets | None = None) -> di
     raw = bounded_read_bytes(p, b.max_bytes, operation="ubi")
     kind, summary, facets, sigs = inspect_ubi_bytes(raw, max_records=b.max_records)
     return _wrap(p, raw, kind, summary, facets, sigs, "firmware_forensics.ubi", b)
+
+
+def inspect_romfs_image(path: str | Path, *, budgets: Budgets | None = None) -> dict[str, Any]:
+    """Passively inspect a Linux -rom1fs- filesystem image without mounting or following symlinks."""
+    b = budgets or Budgets()
+    p = Path(path)
+    raw = bounded_read_bytes(p, b.max_bytes, operation="romfs")
+    kind, summary, facets, sigs = inspect_romfs_bytes(raw, max_records=b.max_records)
+    return _wrap(p, raw, kind, summary, facets, sigs, "firmware_forensics.romfs", b)

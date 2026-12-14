@@ -317,3 +317,38 @@ def verify_card_parity(workspace_root: str | Path) -> dict[str, Any]:
             raise ComposeFailure("integrity", f"Card mirror drift for {hname}: {s1} != {s2}", operation="verify_card_parity")
         checked.append({"harness": hname, "sha256": s1})
     return {"schema": "compose_core.card_parity/1", "verified_count": len(checked), "cards": checked}
+
+
+def _strip_comments_and_escape(text: str, *, escape_delimiters: bool) -> str:
+    cleaned = re.sub(r"<!--.*?-->", "", text, flags=re.DOTALL)
+    collapsed = " ".join(cleaned.split())
+    if not escape_delimiters:
+        return collapsed
+    return collapsed.translate(
+        str.maketrans({"\\": "\\\\", "<": "\\<", ">": "\\>", "$": "\\$", "`": "\\`", "{": "\\{", "}": "\\}"})
+    )
+
+
+def render_llms_index(workspace_root: str | Path, *, escape_delimiters: bool = True) -> str:
+    """Render a single-fetch ``llms.txt`` index across all discovered harness cards."""
+    root = Path(workspace_root).resolve()
+    microkernels = load_all_microkernels(root)
+    lines = [
+        "# Spawned Harnesses — Landscape Cards (`llms.txt`)",
+        "",
+        f"> Deterministic single-fetch index covering {len(microkernels)} isolated domain harnesses and typed JSON pipe contracts.",
+        "",
+        "## Harnesses",
+        "",
+    ]
+    for hname in sorted(microkernels):
+        mk = microkernels[hname]
+        charter = mk.get("charter") or {}
+        domain = _strip_comments_and_escape(str(charter.get("domain") or hname), escape_delimiters=escape_delimiters)
+        purpose = _strip_comments_and_escape(
+            str(charter.get("mission") or charter.get("summary") or charter.get("scope") or ""),
+            escape_delimiters=escape_delimiters,
+        )
+        summary = f" — {purpose}" if purpose else ""
+        lines.append(f"- [{hname}](cards/{hname}.md): `{domain}`{summary}")
+    return "\n".join(lines) + "\n"

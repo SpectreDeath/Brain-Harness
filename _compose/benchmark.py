@@ -16,6 +16,43 @@ BENCHMARK_SCHEMA = "compose_core.landscape_benchmark/1"
 DEFAULT_STRATEGIES = ("md_grep", "md_bm25", "onto_graph_decision", "onto_graph_memory")
 
 
+def _build_seeded_memory(
+    base_memory: dict[str, Any],
+    scenario_id: str,
+    query: str,
+    prior_events: list[dict[str, Any]] | None,
+) -> dict[str, Any]:
+    """Return an isolated in-memory snap_memory copy with scenario prior_events appended."""
+    if not prior_events:
+        return base_memory
+    base_episodes = list(base_memory.get("episodes") or [])
+    seeded: list[dict[str, Any]] = []
+    for idx, ev in enumerate(prior_events):
+        if not isinstance(ev, dict):
+            continue
+        ts = str(ev.get("observed_at_utc") or "2026-12-14T00:00:00Z")
+        seeded.append(
+            {
+                "episode_id": str(ev.get("episode_id") or f"seed:{scenario_id}:{idx}"),
+                "query": str(ev.get("query") or query),
+                "harness_chain": [str(h) for h in (ev.get("harness_chain") or [])],
+                "ports_used": [str(p) for p in (ev.get("ports_used") or [])],
+                "tags": sorted({str(t).lower() for t in (ev.get("tags") or []) if str(t).strip()}),
+                "outcome": str(ev.get("outcome") or "ok"),
+                "receipt_id": str(ev.get("receipt_id") or f"seed:{scenario_id}:{idx}"),
+                "latency_ms": round(float(ev.get("latency_ms", 0.0)), 2),
+                "observed_at_utc": ts,
+                "valid_at_utc": str(ev.get("valid_at_utc") or ts),
+            }
+        )
+    combined = [*base_episodes, *seeded]
+    return {
+        **base_memory,
+        "episodes": combined,
+        "episode_count": len(combined),
+    }
+
+
 def evaluate_scenario_pack(
     workspace_root: str | Path,
     scenarios_path: str | Path | None = None,
@@ -55,6 +92,14 @@ def evaluate_scenario_pack(
             require_recipe = bool(sc.get("require_recipe", False))
             top_k = int(sc.get("top_k", max(3, len(expected))))
 
+            prior_events = sc.get("prior_events")
+            scenario_mem = _build_seeded_memory(
+                mem,
+                sid,
+                query,
+                prior_events if isinstance(prior_events, list) else None,
+            )
+
             cfg = DecisionConfig(
                 strategy=strat,
                 top_k=top_k,
@@ -64,7 +109,7 @@ def evaluate_scenario_pack(
                 half_life_days=half_life_days,
                 emit_recipe=require_recipe,
             )
-            res = decide_landscape(root, query, config=cfg, graph=g, memory=mem, catalog=cat)
+            res = decide_landscape(root, query, config=cfg, graph=g, memory=scenario_mem, catalog=cat)
             sel = set(res["selected_harnesses"])
 
             tp = len(sel & expected)
@@ -199,3 +244,121 @@ def render_benchmark_html(report: dict[str, Any]) -> str:
 </body>
 </html>
 """
+
+
+def _scenario_key(row: dict[str, Any]) -> tuple[str, str]:
+    strat = str(row.get("strategy") or "default")
+    sid = str(row.get("scenario_id") or row.get("id") or "")
+    return (strat, sid)
+
+
+def compare_benchmark_runs(
+    baseline: dict[str, Any],
+    candidate: dict[str, Any],
+    *,
+    on_task_regression: str = "warn",
+    on_incomparable: str = "warn",
+    golden_ids: tuple[str, ...] | list[str] = (),
+    tolerance: float = 1e-6,
+) -> dict[str, Any]:
+    """Compare two benchmark reports for cross-run comparability and per-task regressions."""
+    valid_policies = {"warn", "fail", "ignore"}
+    if on_task_regression not in valid_policies:
+        raise ValueError(f"Invalid on_task_regression policy: {on_task_regression!r}")
+    if on_incomparable not in valid_policies:
+        raise ValueError(f"Invalid on_incomparable policy: {on_incomparable!r}")
+
+    base_abl = baseline.get("ablations")
+    cand_abl = candidate.get("ablations")
+    base_details = baseline.get("details")
+    cand_details = candidate.get("details")
+
+    warnings: list[str] = []
+    if not isinstance(base_abl, dict) or not isinstance(cand_abl, dict) or not isinstance(base_details, list) or not isinstance(cand_details, list):
+        comparability = "unverified"
+        warnings.append("Missing ablations or details metadata; comparability is unverified.")
+    elif baseline.get("schema") != candidate.get("schema") or base_abl != cand_abl:
+        comparability = "incomparable"
+        warnings.append("Benchmark schema or ablations differ between baseline and candidate.")
+    else:
+        comparability = "comparable"
+
+    base_map = {_scenario_key(r): r for r in (base_details or []) if isinstance(r, dict)}
+    cand_map = {_scenario_key(r): r for r in (cand_details or []) if isinstance(r, dict)}
+    common_keys = sorted(set(base_map) & set(cand_map))
+    new_keys = sorted(set(cand_map) - set(base_map))
+    removed_keys = sorted(set(base_map) - set(cand_map))
+
+    if comparability == "comparable" and not common_keys:
+        comparability = "incomparable"
+        warnings.append("Zero overlapping (strategy, scenario_id) tasks between baseline and candidate.")
+
+    task_regressions: list[dict[str, Any]] = []
+    base_f1s: list[float] = []
+    cand_f1s: list[float] = []
+    for key in common_keys:
+        b_row = base_map[key]
+        c_row = cand_map[key]
+        b_f1 = float(b_row.get("top_k_f1", b_row.get("f1", 0.0)))
+        c_f1 = float(c_row.get("top_k_f1", c_row.get("f1", 0.0)))
+        base_f1s.append(b_f1)
+        cand_f1s.append(c_f1)
+        delta = round(c_f1 - b_f1, 6)
+        b_oos = bool(b_row.get("oos_violation", False))
+        c_oos = bool(c_row.get("oos_violation", False))
+        if c_f1 < b_f1 - tolerance or (not b_oos and c_oos):
+            task_regressions.append(
+                {
+                    "strategy": key[0],
+                    "scenario_id": key[1],
+                    "baseline_f1": round(b_f1, 6),
+                    "candidate_f1": round(c_f1, 6),
+                    "delta_f1": delta,
+                    "oos_regression": (not b_oos and c_oos),
+                }
+            )
+
+    agg_base = round(sum(base_f1s) / len(base_f1s), 6) if base_f1s else 0.0
+    agg_cand = round(sum(cand_f1s) / len(cand_f1s), 6) if cand_f1s else 0.0
+    agg_delta = round(agg_cand - agg_base, 6)
+
+    golden_set = {str(g) for g in golden_ids if str(g).strip()}
+    regressed_ids = {t["scenario_id"] for t in task_regressions}
+    removed_ids = {k[1] for k in removed_keys}
+    golden_failures = sorted(golden_set & (regressed_ids | removed_ids))
+
+    if golden_failures:
+        outcome = "golden_failure"
+    elif comparability == "incomparable":
+        outcome = "incomparable"
+    elif common_keys and agg_delta < -tolerance:
+        outcome = "regression"
+    elif task_regressions:
+        outcome = "task_regression"
+    else:
+        outcome = "pass"
+
+    if task_regressions and on_task_regression != "ignore":
+        warnings.append(f"Detected {len(task_regressions)} per-task regression(s).")
+
+    gate_passed = True
+    if outcome in {"golden_failure", "regression"}:
+        gate_passed = False
+    elif comparability in {"incomparable", "unverified"} and on_incomparable == "fail":
+        gate_passed = False
+    elif task_regressions and on_task_regression == "fail":
+        gate_passed = False
+
+    return {
+        "comparability": comparability,
+        "outcome": outcome,
+        "gate_passed": gate_passed,
+        "aggregate_baseline_f1": agg_base,
+        "aggregate_candidate_f1": agg_cand,
+        "aggregate_delta_f1": agg_delta,
+        "task_regressions": task_regressions,
+        "new_tasks": [f"{k[0]}:{k[1]}" for k in new_keys],
+        "removed_tasks": [f"{k[0]}:{k[1]}" for k in removed_keys],
+        "golden_failures": golden_failures,
+        "warnings": warnings,
+    }

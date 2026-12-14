@@ -42,5 +42,6 @@ Entrypoint: `.agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py`
 - **Data & SQL Portals:** `fetch-source <PATH>`, `query-sqlite <DB> --sql "..."`, `audit-connector <SPEC>`, `fetch-http <URL> [--allow-host HOST] [--graphql QUERY]`
 - **MCP & ACP/A2A Bridges:** `audit-mcp <SPEC>` (with `semantic_layer_mode` anti-tool-bloat, raw OpenAPI & bypass guards), `mcp-frame <METHOD>`, `mcp-call --transport stdio|streamable_http --method ...`, `validate-agent-card <CARD>`, `route-acp <HANDOFF>`, `acp-dispatch <HANDOFF>`
 - **Typed Kinetic Action Gate & Bundles:** `audit-actions <CATALOG>`, `eval-action <CALL> --catalog <CATALOG>`, `register-portal <NAME> --kind ... --uri ...`, `list-portals`, `run-pipeline <MANIFEST>`, `inspect-bundle <BUNDLE>`, `kg-export <BUNDLE>`
+- **Profile-Scoped Secret Isolation (`portal_core`):** `ProfileSecretStore` (`allow_global_fallback = False`, `no_per_turn_memoization = True`, fail-closed profile resolution, scrubbed error messages) and `audit_profile_secret_scope` (detecting cross-profile fallback, per-turn memoization, missing required keys, and unscrubbed secrets in error logs).
 
 > **Guardrail:** Never silently auto-adopt child learnings and never raw `git merge` a trimmed domain harness branch into `Brain Harness` `main`.

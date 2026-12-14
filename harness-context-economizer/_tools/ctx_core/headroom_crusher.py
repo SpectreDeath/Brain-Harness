@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import ast
 import json
-from typing import Any
+from typing import Any, Sequence
 
 from .envelope import CoverageDeclaration, make_envelope, make_facet, make_signature, sha256_hex
+from .io_guard import TargetFailure
 
 
 def compress_tool_observation(
@@ -14,6 +15,8 @@ def compress_tool_observation(
     *,
     max_lines: int = 40,
     source_label: str = "<observation>",
+    offline_mode: bool = False,
+    reference_tokens: int | None = None,
 ) -> dict[str, Any]:
     """Deterministically deduplicate repeated lines & apply SmartCrusher head+tail budget."""
     raw_lines = text.splitlines()
@@ -43,7 +46,20 @@ def compress_tool_observation(
 
     out_text = "\n".join(crushed)
     out_chars = len(out_text)
+    comp_tokens = max(1, out_chars // 4)
     savings_pct = round((1.0 - (out_chars / max(1, raw_chars))) * 100.0, 2)
+
+    if reference_tokens is None:
+        reference_available = False
+        exact_matches: int | None = None
+        avg_error_percent: float | None = None
+        reference_status = "offline_unavailable" if offline_mode else "unavailable"
+    else:
+        ref_t = max(1, int(reference_tokens))
+        reference_available = True
+        exact_matches = 1 if comp_tokens == ref_t else 0
+        avg_error_percent = round((abs(comp_tokens - ref_t) / ref_t) * 100.0, 2)
+        reference_status = "verified"
 
     facets = {
         "headroom_compression": make_facet(
@@ -52,9 +68,14 @@ def compress_tool_observation(
                 "raw_lines": len(raw_lines),
                 "compressed_lines": len(crushed),
                 "raw_est_tokens": max(1, raw_chars // 4),
-                "compressed_est_tokens": max(1, out_chars // 4),
+                "compressed_est_tokens": comp_tokens,
                 "savings_percent": max(0.0, savings_pct),
                 "compressed_text": out_text,
+                "offline_mode": bool(offline_mode),
+                "reference_available": reference_available,
+                "reference_status": reference_status,
+                "exact_matches": exact_matches,
+                "avg_error_percent": avg_error_percent,
             },
             coverage=CoverageDeclaration.complete("crusher"),
             item_count=len(crushed),
@@ -131,3 +152,30 @@ def rank_repomap_symbols(
         source_mode="derived",
         sha256=sha256_hex(json.dumps(packed, sort_keys=True)),
     )
+
+
+def apply_continuation_update(
+    raw_batches: Sequence[dict[str, Any]],
+    step_index: int,
+    updates: dict[str, Any],
+) -> list[dict[str, Any]]:
+    """Replace only the targeted continuation batch entry without mutating history or deep-copying sibling steps."""
+    if step_index < 0 or step_index >= len(raw_batches):
+        raise TargetFailure(
+            "selection",
+            f"step_index {step_index} out of bounds for {len(raw_batches)} raw batch(es)",
+            operation="apply_continuation_update",
+        )
+    target = raw_batches[step_index]
+    if not isinstance(target, dict) or not isinstance(updates, dict):
+        raise TargetFailure("selection", "raw batch element and updates must be dicts", operation="apply_continuation_update")
+
+    out = list(raw_batches)
+    updated_entry = dict(target)
+    for k, v in updates.items():
+        if isinstance(v, dict) and isinstance(target.get(k), dict):
+            updated_entry[k] = {**target[k], **v}
+        else:
+            updated_entry[k] = v
+    out[step_index] = updated_entry
+    return out

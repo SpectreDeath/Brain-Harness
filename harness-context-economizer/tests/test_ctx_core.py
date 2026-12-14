@@ -18,10 +18,13 @@ from ctx_core import (
     ContentAddressedTrace,
     TargetFailure,
     adopt_transcript_edit,
+    apply_continuation_update,
     assert_trace_outside_workspace,
     audit_context_budgets,
+    build_snapshot_baseline,
     commit_transcript_accepted,
     compress_tool_observation,
+    diff_snapshot_since,
     inspect_ctx_bundle,
     plan_overflow_compaction,
     rank_repomap_symbols,
@@ -133,3 +136,78 @@ def test_calltrace_prefix_delta_transcript_rollback_and_compaction(tmp_path: Pat
     )["facets"]["overflow_compaction"]["data"]
     assert overflow["action"] == "OVERFLOW_FALLBACK_COMPACT"
     assert overflow["split_index"] >= 1
+
+
+def test_snapshot_delta_offline_crusher_and_continuation() -> None:
+    base = build_snapshot_baseline(
+        [
+            {"id": "n1", "label": "Submit", "api_key": "sk-secret", "secure": True, "value": "topsecret"},
+            {"id": "n2", "label": "Cancel"},
+            {"id": "n3", "label": "Help"},
+        ],
+        captured_at="2026-12-14T12:00:00Z",
+    )
+    bdata = base["facets"]["snapshot_baseline"]["data"]
+    assert "api_key" not in bdata["nodes"]["n1"]
+    assert "value" not in bdata["nodes"]["n1"]
+    assert bdata["nodes"]["n1"]["secure_omitted"] is True
+    assert bdata["stripped_secure_fields"] >= 2
+
+    # Partial current read suppresses 'removed' AND suppresses unchanged payloads
+    partial_delta = diff_snapshot_since(
+        base,
+        [{"id": "n1", "label": "Submit", "secure": True}, {"id": "n2", "label": "Reset"}],
+        current_captured_at="2026-12-14T12:00:30Z",
+        current_partial=True,
+        ttl_seconds=300.0,
+    )["facets"]["snapshot_delta"]["data"]
+    assert partial_delta["removed"] == []
+    assert partial_delta["unchanged"] == []
+    assert partial_delta["unchanged_omitted_count"] == 1
+    assert [c["id"] for c in partial_delta["changed"]] == ["n2"]
+    assert "removed_suppressed_partial_read" in partial_delta["suppression_reasons"]
+
+    # Complete read detects removed node
+    full_delta = diff_snapshot_since(
+        base,
+        [{"id": "n2", "label": "Cancel"}, {"id": "n4", "label": "Save"}],
+        current_captured_at="2026-12-14T12:00:30Z",
+        current_partial=False,
+    )["facets"]["snapshot_delta"]["data"]
+    assert {r["id"] for r in full_delta["removed"]} == {"n1", "n3"}
+    assert [a["id"] for a in full_delta["added"]] == ["n4"]
+
+    # Expired TTL forces full fallback
+    expired = diff_snapshot_since(
+        base,
+        [{"id": "n2", "label": "Cancel"}],
+        current_captured_at="2026-12-14T12:10:00Z",
+        ttl_seconds=60.0,
+    )["facets"]["snapshot_delta"]["data"]
+    assert expired["expired"] is True
+    assert expired["mode"] == "full_fallback_expired"
+
+    # 1 MiB cap refusal
+    with pytest.raises(TargetFailure) as exc:
+        build_snapshot_baseline([{"id": "big", "blob": "A" * (1_048_576 + 64)}])
+    assert exc.value.failure_kind == "selection"
+
+    # Offline crusher reports honest None metrics & recovers when reference_tokens supplied
+    off = compress_tool_observation("hello\nhello\nworld", offline_mode=True)["facets"]["headroom_compression"]["data"]
+    assert off["offline_mode"] is True
+    assert off["reference_available"] is False
+    assert off["exact_matches"] is None
+    assert off["avg_error_percent"] is None
+
+    rec = compress_tool_observation("hello\nhello\nworld", offline_mode=False, reference_tokens=off["compressed_est_tokens"])["facets"]["headroom_compression"]["data"]
+    assert rec["reference_available"] is True
+    assert rec["exact_matches"] == 1
+    assert rec["avg_error_percent"] == 0.0
+
+    # Continuation update preserves sibling references and does not mutate original
+    raw = [{"step": 0, "meta": {"a": 1}}, {"step": 1, "meta": {"b": 2}}]
+    updated = apply_continuation_update(raw, 1, {"meta": {"c": 3}})
+    assert updated[0] is raw[0]
+    assert updated[1] is not raw[1]
+    assert raw[1]["meta"] == {"b": 2}
+    assert updated[1]["meta"] == {"b": 2, "c": 3}

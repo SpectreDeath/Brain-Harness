@@ -360,3 +360,139 @@ def audit_env_policy(
         detected_kind="portal_env_policy",
         facets={"env_policy_audit": {"state": "available", "data": data}},
     )
+
+
+def _validate_profile_id(profile_id: str, *, operation: str) -> str:
+    clean = str(profile_id or "").strip()
+    if not clean or "/" in clean or "\\" in clean or ".." in clean or "*" in clean:
+        raise TargetFailure(
+            "selection",
+            f"Invalid profile_id {profile_id!r} for profile-scoped secrets",
+            operation=operation,
+        )
+    return clean
+
+
+def _scrub_known_secrets(text: str, known_values: list[str] | tuple[str, ...]) -> str:
+    out = scrub_uri_credentials(text)
+    for raw in known_values:
+        if raw and len(raw) >= 4 and raw in out:
+            out = out.replace(raw, "<REDACTED>")
+    return out
+
+
+class ProfileSecretStore:
+    """Strict profile-scoped secret store with zero global fallback and no per-turn memoization."""
+
+    no_per_turn_memoization: bool = True
+    allow_global_fallback: bool = False
+
+    def __init__(
+        self,
+        profile_secrets: dict[str, dict[str, str]] | None = None,
+        *,
+        global_secrets: dict[str, str] | None = None,
+    ) -> None:
+        self._profiles: dict[str, dict[str, str]] = {}
+        self._global_secrets: dict[str, str] = dict(global_secrets or {})
+        for pid, kvs in (profile_secrets or {}).items():
+            valid_pid = _validate_profile_id(pid, operation="ProfileSecretStore.__init__")
+            self._profiles[valid_pid] = {str(k): str(v) for k, v in dict(kvs).items()}
+
+    def _all_known_values(self) -> list[str]:
+        vals = [v for kvs in self._profiles.values() for v in kvs.values()]
+        vals.extend(self._global_secrets.values())
+        return vals
+
+    def set_secret(self, profile_id: str, key: str, value: str) -> None:
+        pid = _validate_profile_id(profile_id, operation="ProfileSecretStore.set_secret")
+        k = str(key or "").strip()
+        if not k:
+            raise TargetFailure("selection", "Secret key must be non-empty", operation="ProfileSecretStore.set_secret")
+        self._profiles.setdefault(pid, {})[k] = str(value)
+
+    def revoke_secret(self, profile_id: str, key: str) -> bool:
+        pid = _validate_profile_id(profile_id, operation="ProfileSecretStore.revoke_secret")
+        bucket = self._profiles.get(pid)
+        if not bucket or key not in bucket:
+            return False
+        del bucket[key]
+        return True
+
+    def list_keys(self, profile_id: str) -> tuple[str, ...]:
+        pid = _validate_profile_id(profile_id, operation="ProfileSecretStore.list_keys")
+        return tuple(sorted(self._profiles.get(pid, {})))
+
+    def resolve(self, profile_id: str, key: str) -> str:
+        """Resolve secret strictly from ``profile_id`` without falling back to global or other profiles."""
+        pid = _validate_profile_id(profile_id, operation="ProfileSecretStore.resolve")
+        k = str(key or "").strip()
+        if not k:
+            raise TargetFailure("selection", "Secret key must be non-empty", operation="ProfileSecretStore.resolve")
+        bucket = self._profiles.get(pid)
+        if bucket is None or k not in bucket:
+            msg = f"Secret key {k!r} not configured for profile {pid!r} (fail-closed; global fallback disabled)"
+            raise TargetFailure("access", _scrub_known_secrets(msg, self._all_known_values()), operation="ProfileSecretStore.resolve")
+        return bucket[k]
+
+    def format_safe_error(self, message: str) -> str:
+        return _scrub_known_secrets(str(message), self._all_known_values())
+
+
+def audit_profile_secret_scope(
+    spec: dict[str, Any],
+    *,
+    target_path: str = "<profile_secret_scope>",
+) -> dict[str, Any]:
+    """Audit profile secret configuration for zero cross-profile fallback, no memoization & scrubbed errors."""
+    if not isinstance(spec, dict):
+        raise TargetFailure("malformed", "profile secret audit spec must be a dict", operation="audit_profile_secret_scope")
+    active_profile = _validate_profile_id(str(spec.get("active_profile") or ""), operation="audit_profile_secret_scope")
+    raw_profiles = spec.get("profile_secrets") or {}
+    raw_global = spec.get("global_secrets") or {}
+    required_keys = [str(k) for k in (spec.get("required_keys") or [])]
+    error_logs = [str(e) for e in (spec.get("error_logs") or [])]
+
+    store = ProfileSecretStore(raw_profiles if isinstance(raw_profiles, dict) else {}, global_secrets=raw_global if isinstance(raw_global, dict) else {})
+    violations: list[str] = []
+    if bool(spec.get("fallback_to_global", False)):
+        violations.append("cross_profile_fallback_forbidden: fallback_to_global=True violates strict profile secret isolation")
+    if bool(spec.get("memoize_across_turns", False)):
+        violations.append("per_turn_secret_memoization_forbidden: memoize_across_turns=True risks stale/cross-profile credentials")
+
+    missing_keys: list[str] = []
+    for rk in required_keys:
+        try:
+            store.resolve(active_profile, rk)
+        except TargetFailure:
+            missing_keys.append(rk)
+    if missing_keys:
+        violations.append(f"missing_profile_secrets:{active_profile}:{','.join(sorted(missing_keys))}")
+
+    leaked_error_logs = 0
+    scrubbed_logs: list[str] = []
+    for entry in error_logs:
+        cleaned = store.format_safe_error(entry)
+        if cleaned != entry:
+            leaked_error_logs += 1
+        scrubbed_logs.append(cleaned)
+    if leaked_error_logs > 0:
+        violations.append(f"unscrubbed_secret_in_error_log:{leaked_error_logs}")
+
+    data = {
+        "active_profile": active_profile,
+        "profile_count": len(raw_profiles) if isinstance(raw_profiles, dict) else 0,
+        "profile_keys": list(store.list_keys(active_profile)),
+        "missing_required_keys": missing_keys,
+        "global_fallback_allowed": False,
+        "per_turn_memoization_allowed": False,
+        "leaked_error_logs_detected": leaked_error_logs,
+        "scrubbed_error_logs": scrubbed_logs,
+        "isolated": len(violations) == 0,
+        "violations": violations,
+    }
+    return make_envelope(
+        target_path=target_path,
+        detected_kind="portal_profile_secret_audit",
+        facets={"profile_secret_scope": {"state": "available", "data": data}},
+    )

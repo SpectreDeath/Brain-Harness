@@ -17,10 +17,12 @@ if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
 
 from portal_core import (  # noqa: E402
+    ProfileSecretStore,
     TargetFailure,
     audit_action_catalog,
     audit_connector_spec,
     audit_mcp_server,
+    audit_profile_secret_scope,
     build_mcp_jsonrpc_frame,
     evaluate_kinetic_action,
     fetch_local_source,
@@ -501,3 +503,42 @@ def test_progressive_discovery_and_contract_refusal_teaching() -> None:
     )
     assert "Invalid source.uri: HTTPS scheme required; expected https://host/path without query secrets." == refusal["message"]
     assert "supersecret" not in refusal["rejected_preview"]
+
+
+def test_profile_scoped_secret_isolation_and_audit() -> None:
+    store = ProfileSecretStore(
+        {"prod": {"db_token": "tok_prod_123456"}, "dev": {}},
+        global_secrets={"db_token": "tok_global_should_never_leak", "fallback_key": "glob_999"},
+    )
+    assert store.no_per_turn_memoization is True
+    assert store.allow_global_fallback is False
+    assert store.resolve("prod", "db_token") == "tok_prod_123456"
+
+    # Rotation is visible immediately (no per-turn memoization)
+    store.set_secret("prod", "db_token", "tok_prod_rotated_999")
+    assert store.resolve("prod", "db_token") == "tok_prod_rotated_999"
+
+    # Dev profile must NEVER fall back to global_secrets or prod
+    with pytest.raises(TargetFailure) as exc:
+        store.resolve("dev", "db_token")
+    assert exc.value.failure_kind == "access"
+    assert "tok_prod" not in exc.value.reason
+
+    safe_err = store.format_safe_error("Auth failed using tok_global_should_never_leak")
+    assert "tok_global_should_never_leak" not in safe_err
+    assert "<REDACTED>" in safe_err
+
+    bad_audit = audit_profile_secret_scope({
+        "active_profile": "dev",
+        "profile_secrets": {"dev": {"k1": "val_secret_111"}},
+        "global_secrets": {"db_pass": "val_secret_global_222"},
+        "required_keys": ["k1", "db_pass"],
+        "fallback_to_global": True,
+        "memoize_across_turns": True,
+        "error_logs": ["Connect error: val_secret_111"],
+    })["facets"]["profile_secret_scope"]["data"]
+    assert bad_audit["isolated"] is False
+    assert any("cross_profile_fallback_forbidden" in v for v in bad_audit["violations"])
+    assert any("per_turn_secret_memoization_forbidden" in v for v in bad_audit["violations"])
+    assert any("missing_profile_secrets:dev:db_pass" in v for v in bad_audit["violations"])
+    assert "val_secret_111" not in bad_audit["scrubbed_error_logs"][0]

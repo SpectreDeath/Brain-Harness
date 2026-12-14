@@ -9,6 +9,7 @@ Aligns with Brain Harness (`main`) contracts:
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from dataclasses import dataclass, field
 from pathlib import Path
 import re
@@ -72,10 +73,16 @@ class HarnessExecutionGuidance:
     required_invariants: tuple[str, ...] = field(default_factory=tuple)
     snap_targets: tuple[str, ...] = field(default_factory=tuple)
     confidence: float = 0.0
+    at_max_depth: bool = False
+    suppressed_guidance_reasons: tuple[str, ...] = field(default_factory=tuple)
 
     @property
     def should_inject(self) -> bool:
-        return self.confidence > 0.20 and len(self.selected_stages) > 0
+        return (
+            not self.at_max_depth
+            and self.confidence > 0.20
+            and len(self.selected_stages) > 0
+        )
 
     def format_system_prompt_block(self) -> str:
         if not self.should_inject:
@@ -257,23 +264,80 @@ def build_execution_guidance(
     intent: str,
     *,
     confidence: float = 0.85,
+    enabled_tools: Collection[str] | None = None,
+    disabled_harnesses: Collection[str] = (),
+    at_max_depth: bool = False,
 ) -> HarnessExecutionGuidance:
     """Construct compact Rule-43 guidance from a validated harness microkernel."""
-    stages = tuple(microkernel.get("task_loop", {}).get("stages") or [])
-    invs = tuple(f"{i['name']}: {i['rule']}" for i in (microkernel.get("invariants") or []))
-    snaps = tuple(
+    harness_name = str(microkernel["harness"])
+    disabled_set = {str(h) for h in disabled_harnesses}
+    enabled_set = {str(t) for t in enabled_tools} if enabled_tools is not None else None
+    suppressed: list[str] = []
+
+    raw_stages = list(microkernel.get("task_loop", {}).get("stages") or [])
+    raw_invs = tuple(f"{i['name']}: {i['rule']}" for i in (microkernel.get("invariants") or []))
+    raw_snaps = list(
         dict.fromkeys(
             str(edge.get("target_harness"))
             for edge in (microkernel.get("snap_protocol", {}).get("snap_rules") or [])
             if edge.get("target_harness")
         )
     )
+
+    if at_max_depth:
+        suppressed.append("at_max_depth")
+        return HarnessExecutionGuidance(
+            harness=harness_name,
+            intent=intent,
+            domain=str(microkernel["charter"]["domain"]),
+            selected_stages=(),
+            required_invariants=(),
+            snap_targets=(),
+            confidence=confidence,
+            at_max_depth=True,
+            suppressed_guidance_reasons=tuple(suppressed),
+        )
+
+    if harness_name in disabled_set:
+        suppressed.append(f"harness_disabled:{harness_name}")
+        return HarnessExecutionGuidance(
+            harness=harness_name,
+            intent=intent,
+            domain=str(microkernel["charter"]["domain"]),
+            selected_stages=(),
+            required_invariants=(),
+            snap_targets=(),
+            confidence=confidence,
+            at_max_depth=False,
+            suppressed_guidance_reasons=tuple(suppressed),
+        )
+
+    selected_stages: list[dict[str, Any]] = []
+    for idx, stage in enumerate(raw_stages):
+        req_tools = stage.get("required_tools") or stage.get("tools") or ()
+        if enabled_set is not None and req_tools:
+            missing = [str(t) for t in req_tools if str(t) not in enabled_set]
+            if missing:
+                stage_label = str(stage.get("name") or stage.get("stage") or idx)
+                suppressed.append(f"stage:{stage_label}:missing_tools:{','.join(sorted(missing))}")
+                continue
+        selected_stages.append(stage)
+
+    filtered_snaps: list[str] = []
+    for target in raw_snaps:
+        if target in disabled_set:
+            suppressed.append(f"snap_disabled:{target}")
+        else:
+            filtered_snaps.append(target)
+
     return HarnessExecutionGuidance(
-        harness=str(microkernel["harness"]),
+        harness=harness_name,
         intent=intent,
         domain=str(microkernel["charter"]["domain"]),
-        selected_stages=stages,
-        required_invariants=invs,
-        snap_targets=snaps,
+        selected_stages=tuple(selected_stages),
+        required_invariants=raw_invs,
+        snap_targets=tuple(filtered_snaps),
         confidence=confidence,
+        at_max_depth=False,
+        suppressed_guidance_reasons=tuple(suppressed),
     )

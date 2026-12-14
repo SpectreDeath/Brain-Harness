@@ -102,6 +102,7 @@ def check_ast_doc_sync(
 
     sync_ratio = round(len(documented) / len(public_names), 4) if public_names else 1.0
     compliant = len(undocumented) == 0 and len(stale_doc_symbols) == 0
+    findings = _build_ranked_drift_findings(all_symbols, doc_paths[: b.max_files], b, public_names)
 
     data = {
         "module_count": len(python_paths[: b.max_files]),
@@ -113,6 +114,7 @@ def check_ast_doc_sync(
         "missing_docstring_symbols": missing_docstrings,
         "sync_ratio": sync_ratio,
         "compliant": compliant,
+        "ranked_findings": findings,
     }
     truncated = len(python_paths) > b.max_files or len(doc_paths) > b.max_files
     cov = CoverageDeclaration(scope="ast_doc_sync", status="partial" if truncated else "complete", truncated=truncated, omitted_count=max(0, len(python_paths) - b.max_files))
@@ -123,4 +125,116 @@ def check_ast_doc_sync(
         facets={"ast_doc_sync": make_facet("ast_doc_sync", data, coverage=cov, item_count=len(public_names))},
         signatures=sigs,
         sha256=sha256_hex(f"{source_label}:{len(public_names)}:{sync_ratio}"),
+    )
+
+
+def _build_ranked_drift_findings(
+    all_symbols: list[dict[str, Any]],
+    doc_paths: list[str | Path],
+    budgets: Budgets,
+    public_names: set[str],
+) -> list[dict[str, Any]]:
+    doc_refs: set[str] = set()
+    heading_locations: dict[str, list[dict[str, Any]]] = {}
+    for dp in doc_paths:
+        doc_txt = bounded_read_text(dp, budgets.max_bytes, operation="doc_drift_read")
+        doc_refs |= extract_documented_symbols(doc_txt)
+        clean_dp = sanitize_path(dp)
+        for line_no, line in enumerate(doc_txt.splitlines(), start=1):
+            m = _HEADING_SYM_RE.match(line)
+            if m:
+                sym = m.group(1)
+                if sym not in public_names and not sym.isupper():
+                    heading_locations.setdefault(sym, []).append({"file": clean_dp, "line": line_no})
+
+    findings: list[dict[str, Any]] = []
+    for sym in all_symbols:
+        name = sym["name"]
+        if name not in doc_refs:
+            ev_count = 2 if not sym["has_docstring"] else 1
+            findings.append(
+                {
+                    "finding_kind": "undocumented_public_symbol",
+                    "severity": "high",
+                    "severity_rank": 0,
+                    "symbol": sym["qualname"],
+                    "file": sym["file"],
+                    "line": sym["lineno"],
+                    "evidence_count": ev_count,
+                    "evidence": [f"{sym['file']}:{sym['lineno']} ({sym['kind']} {sym['qualname']})"],
+                    "recommendation": f"Document public symbol {sym['qualname']!r} declared at {sym['file']}:{sym['lineno']}.",
+                }
+            )
+        elif not sym["has_docstring"]:
+            findings.append(
+                {
+                    "finding_kind": "missing_docstring",
+                    "severity": "low",
+                    "severity_rank": 2,
+                    "symbol": sym["qualname"],
+                    "file": sym["file"],
+                    "line": sym["lineno"],
+                    "evidence_count": 1,
+                    "evidence": [f"{sym['file']}:{sym['lineno']} lacks docstring"],
+                    "recommendation": f"Add concise docstring to {sym['qualname']!r} at {sym['file']}:{sym['lineno']}.",
+                }
+            )
+
+    for stale_sym, locs in heading_locations.items():
+        findings.append(
+            {
+                "finding_kind": "stale_doc_heading",
+                "severity": "medium",
+                "severity_rank": 1,
+                "symbol": stale_sym,
+                "file": locs[0]["file"],
+                "line": locs[0]["line"],
+                "evidence_count": len(locs),
+                "evidence": [f"{loc['file']}:{loc['line']}" for loc in locs],
+                "recommendation": f"Remove or update stale doc heading {stale_sym!r} absent from AST.",
+            }
+        )
+
+    findings.sort(key=lambda f: (f["severity_rank"], -f["evidence_count"], f["symbol"], f["file"], f["line"]))
+    return findings
+
+
+def ranked_drift_findings(
+    python_paths: list[str | Path],
+    doc_paths: list[str | Path],
+    *,
+    budgets: Budgets | None = None,
+    source_label: str = "<ranked_drift>",
+) -> dict[str, Any]:
+    """Return priority- & evidence-ranked AST-vs-doc drift findings without truncation caps."""
+    b = budgets or Budgets()
+    if not python_paths:
+        raise TargetFailure("selection", "At least one Python file is required", operation="ranked_drift_findings")
+    if not doc_paths:
+        raise TargetFailure("selection", "At least one doc file is required", operation="ranked_drift_findings")
+
+    all_symbols: list[dict[str, Any]] = []
+    for p in python_paths[: b.max_files]:
+        path_obj = Path(p)
+        src = bounded_read_text(path_obj, b.max_bytes, operation="ast_read")
+        for sym in extract_public_symbols(src, source_label=str(path_obj)):
+            all_symbols.append({**sym, "file": sanitize_path(path_obj)})
+
+    public_names = {s["name"] for s in all_symbols}
+    findings = _build_ranked_drift_findings(all_symbols, list(doc_paths[: b.max_files]), b, public_names)
+    data = {
+        "finding_count": len(findings),
+        "high_count": sum(1 for f in findings if f["severity"] == "high"),
+        "medium_count": sum(1 for f in findings if f["severity"] == "medium"),
+        "low_count": sum(1 for f in findings if f["severity"] == "low"),
+        "findings": findings,
+    }
+    truncated = len(python_paths) > b.max_files or len(doc_paths) > b.max_files
+    cov = CoverageDeclaration(scope="ast_doc_sync", status="partial" if truncated else "complete", truncated=truncated, omitted_count=max(0, len(python_paths) - b.max_files))
+    return make_envelope(
+        target_path=source_label,
+        detected_kind="ranked_drift_findings",
+        facets={"ranked_drift": make_facet("ranked_drift", data, coverage=cov, item_count=len(findings))},
+        signatures=[make_signature("ranked_drift", f"findings={len(findings)}", {"high": data["high_count"], "medium": data["medium_count"]})],
+        sha256=sha256_hex(f"{source_label}:{len(findings)}"),
     )

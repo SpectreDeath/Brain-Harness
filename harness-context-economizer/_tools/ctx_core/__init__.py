@@ -3,7 +3,13 @@
 from .call_trace import ContentAddressedTrace, assert_trace_outside_workspace, mark_cache_points, reconstruct_request
 from .ctx_bundle import CTX_BUNDLE_SCHEMA, deliver_budgeted_result, export_knowledge_graph_triples, inspect_ctx_bundle, pack_ctx_bundle, verify_envelope_integrity
 from .envelope import ENVELOPE_SCHEMA, CoverageDeclaration, FacetAvailability, canonical_json, evidence_id, make_envelope, make_facet, sha256_hex
-from .headroom_crusher import compress_tool_observation, rank_repomap_symbols
+from .headroom_crusher import apply_continuation_update, compress_tool_observation, rank_repomap_symbols
+from .snapshot_delta import (
+    DEFAULT_SNAPSHOT_MAX_BYTES,
+    DEFAULT_SNAPSHOT_TTL_SECONDS,
+    build_snapshot_baseline,
+    diff_snapshot_since,
+)
 from .io_guard import Budgets, TargetFailure, configure_utf8_streams, emit_json, guarded, sanitize_path
 from .pipeline import run_ctx_pipeline
 from .prompt_budget_audit import audit_context_budgets
@@ -21,17 +27,22 @@ __all__ = [
     "ContentAddressedTrace",
     "CoverageDeclaration",
     "DEFAULT_COMPACTION_SETTINGS",
+    "DEFAULT_SNAPSHOT_MAX_BYTES",
+    "DEFAULT_SNAPSHOT_TTL_SECONDS",
     "ENVELOPE_SCHEMA",
     "FacetAvailability",
     "TargetFailure",
     "adopt_transcript_edit",
+    "apply_continuation_update",
     "assert_trace_outside_workspace",
     "audit_context_budgets",
+    "build_snapshot_baseline",
     "canonical_json",
     "commit_transcript_accepted",
     "compress_tool_observation",
     "configure_utf8_streams",
     "deliver_budgeted_result",
+    "diff_snapshot_since",
     "emit_json",
     "evidence_id",
     "export_knowledge_graph_triples",

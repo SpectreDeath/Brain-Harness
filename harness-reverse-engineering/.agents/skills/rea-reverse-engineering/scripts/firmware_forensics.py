@@ -28,6 +28,7 @@ from re_core.firmware_carve import (
     inspect_boot_or_flash,
     inspect_fit_image,
     inspect_gpu_shader,
+    inspect_romfs_image,
     inspect_ubi_image,
 )
 from re_core.firmware_forensics import (
@@ -175,6 +176,15 @@ def cmd_ubi(target: Path, output: Path | None) -> None:
 def cmd_nvram(target: Path, output: Path | None) -> None:
     """Inspect TianoCore EDK2 variable stores and AMI NVAR variable chains."""
     emit_json(inspect_uefi_nvram(target, budgets=Budgets()), output)
+
+
+@cli.command("romfs")
+@click.argument("target", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_romfs(target: Path, output: Path | None) -> None:
+    """Inspect Linux -rom1fs- filesystem images without mounting or extraction."""
+    emit_json(inspect_romfs_image(target, budgets=Budgets()), output)
 
 
 if __name__ == "__main__":

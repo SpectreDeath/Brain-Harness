@@ -23,6 +23,7 @@ from rel_core import (
     evaluate_5level_reliability,
     evaluate_aa_keep_gate,
     evaluate_confidence_band,
+    evaluate_gate_comparability,
     inspect_rel_bundle,
     paired_t_test_regression,
     run_rel_pipeline,
@@ -213,3 +214,57 @@ def test_retry_taxonomy_and_fail_closed_safety_refusal() -> None:
     ])["facets"]["retry_trace_audit"]["data"]
     assert bad_trace["valid"] is False
     assert len(bad_trace["violations"]) == 3
+
+
+def test_gate_comparability_per_task_regression_and_golden_ids() -> None:
+    base = {"t1": 0.9, "t2": 0.6, "t3": True}
+    cand_improved_avg_with_task_drop = {"t1": 0.7, "t2": 1.0, "t3": True, "t4": 0.8}
+    meta = {"model": "m1", "eval_v": 2, "run_id": "r1"}
+
+    unverified = evaluate_gate_comparability(base, cand_improved_avg_with_task_drop)["facets"]["gate_comparability"]["data"]
+    assert unverified["comparability"] == "unverified"
+
+    incomparable = evaluate_gate_comparability(
+        base,
+        cand_improved_avg_with_task_drop,
+        baseline_meta=meta,
+        candidate_meta={"model": "m2", "eval_v": 2, "run_id": "r2"},
+        on_incomparable="fail",
+    )["facets"]["gate_comparability"]["data"]
+    assert incomparable["comparability"] == "incomparable"
+    assert incomparable["outcome"] == "incomparable"
+    assert incomparable["gate_passed"] is False
+
+    warned = evaluate_gate_comparability(
+        base,
+        cand_improved_avg_with_task_drop,
+        baseline_meta=meta,
+        candidate_meta={**meta, "run_id": "r2"},
+        on_task_regression="warn",
+    )["facets"]["gate_comparability"]["data"]
+    assert warned["comparability"] == "comparable"
+    assert warned["outcome"] == "task_regression"
+    assert warned["gate_passed"] is True
+    assert warned["new_tasks"] == ["t4"]
+    assert warned["task_regressions"][0]["task_id"] == "t1"
+
+    blocked = evaluate_gate_comparability(
+        base,
+        cand_improved_avg_with_task_drop,
+        baseline_meta=meta,
+        candidate_meta={**meta, "run_id": "r2"},
+        on_task_regression="fail",
+    )["facets"]["gate_comparability"]["data"]
+    assert blocked["gate_passed"] is False
+
+    golden = evaluate_gate_comparability(
+        base,
+        cand_improved_avg_with_task_drop,
+        baseline_meta=meta,
+        candidate_meta={**meta, "run_id": "r2"},
+        golden_ids=("t1",),
+        on_task_regression="warn",
+    )["facets"]["gate_comparability"]["data"]
+    assert golden["outcome"] == "golden_failure"
+    assert golden["gate_passed"] is False
+    assert golden["golden_failures"] == ["t1"]

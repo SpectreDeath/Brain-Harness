@@ -16,6 +16,7 @@ from ._fw_boot import has_android_super_header, has_esp_nvs_header
 from ._fw_mcuboot import has_mcuboot_header
 from ._fw_containers import UF2_MAGIC_START0, UF2_MAGIC_START1, has_uefi_nvram_store
 from ._fw_dtb import DTBO_MAGIC, FDT_MAGIC
+from ._fw_romfs import has_romfs_magic
 from ._fw_ubi import has_ubi_magic
 from ._log_audit_unix import has_auditd_header, has_k8s_audit_header, has_systemd_journal_magic
 from ._pkg_archives import _EXPOSURE_RULES, _redact, scan_bytes_for_exposure
@@ -33,7 +34,7 @@ from .bundle_audit import (
 )
 from .data_debug_forensics import inspect_apple_ips, inspect_asset_header, inspect_erlang_beam, inspect_sqlite, inspect_web_capture
 from .envelope import CoverageDeclaration, FacetAvailability, build_envelope, make_artifact, make_facet, make_signature
-from .firmware_carve import inspect_boot_or_flash, inspect_gpu_shader, inspect_ubi_image
+from .firmware_carve import inspect_boot_or_flash, inspect_gpu_shader, inspect_romfs_image, inspect_ubi_image
 from .firmware_forensics import inspect_firmware_image
 from .forensic_logs import inspect_audit_log, inspect_evtx, inspect_ntfs_metadata, inspect_pcap
 from .html_brief import bar_chart, esc, mermaid_block, mermaid_label, meta_grid, render_page, section, table
@@ -295,9 +296,11 @@ def _route_specialist(path: Path, raw: bytes, budgets: Budgets) -> tuple[str | N
         return "bundle_audit.hermes_bytecode", inspect_hermes_bytecode(path, budgets=budgets)
     if is_lua_bytecode(raw) or ext == ".luac":
         return "bundle_audit.lua_bytecode", inspect_lua_bytecode(path, budgets=budgets)
-    # Wave 3 & Wave 4: Boot/flash, UBI, Android super & GPU shaders
+    # Wave 3 & Wave 4: Boot/flash, UBI, romfs, Android super & GPU shaders
     if has_ubi_magic(raw):
         return "firmware_carve.ubi", inspect_ubi_image(path, budgets=budgets)
+    if has_romfs_magic(raw):
+        return "firmware_carve.romfs", inspect_romfs_image(path, budgets=budgets)
     if (
         head.startswith(b"ANDROID!")
         or head[:4] in (b"AVB0", b"CrAU", b"bFLT")

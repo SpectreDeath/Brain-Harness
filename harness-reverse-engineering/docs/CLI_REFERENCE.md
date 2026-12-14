@@ -78,6 +78,7 @@ Location: [firmware_forensics.py](../.agents/skills/rea-reverse-engineering/scri
 | `arch-candidates TARGET` | Heuristic CPU architecture, endianness, and Cortex-M load-base candidate scanner (`--max-scan-bytes`) combining uImage, embedded ELF, ESP header, Cortex-M vector table, and 9-profile instruction signature census. |
 | `fit TARGET` | U-Boot FIT `/images/*` and `/configurations/*` node summary layered on the FDT parser. |
 | `ubi TARGET` | Scans UBI flash images (`UBI#` EC/VID headers, UBI CRC-32, PEB grid, `vtbl` `0x7FFFEFFF`, `sqnum` resolution, in-memory volume SHA-256). |
+| `romfs TARGET` | Passively parses Linux `-rom1fs-` filesystem superblocks, big-endian word checksums, directory trees, file SHA-256 digests, and passive symlink/hardlink targets without extraction. |
 | `nvram TARGET` | Parses EDK2 UEFI NVRAM Variable Store headers (`plain`/`authenticated` variable GUIDs/attributes, state flags) and nested AMI `NVAR` entries. |
 | `gpu-shader TARGET` | Header-only inspection for SPIR-V (`0x07230203`), DirectX `DXBC`/`DXIL`, Apple Metal (`MTLB`), and CUDA/AMDGPU ELF code objects. |
 
