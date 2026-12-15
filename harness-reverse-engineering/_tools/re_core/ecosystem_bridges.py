@@ -5,9 +5,18 @@ from __future__ import annotations
 from collections.abc import Sequence
 import json
 from pathlib import Path
+import sys
 from typing import Any
 
-from .envelope import canonical_json, evidence_id as compute_evidence_id, sha256_hex
+_REPO_ROOT = Path(__file__).resolve().parents[3]
+if (_REPO_ROOT / "_compose" / "contracts.py").is_file() and str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+from _compose.contracts import (  # noqa: E402
+    UNSEALED_ENVELOPE_KEYS,
+    bundle_checksum,
+    verify_envelope_integrity as _verify_envelope_contract,
+)
 from .io_guard import BudgetExceededError, Budgets, TargetFailure, bounded_read_bytes, sanitize_path
 
 DEFAULT_AGENT_RESULT_BUDGET_BYTES = 32 * 1024
@@ -240,27 +249,16 @@ def _iter_envelopes(envelope_or_bundle: dict[str, Any]) -> tuple[list[dict[str, 
 
 def verify_envelope_integrity(envelope: dict[str, Any]) -> None:
     """Recompute and verify ``evidence_id`` over the canonical envelope body."""
-    if not isinstance(envelope, dict):
-        raise TargetFailure("malformed", "envelope must be a JSON object", format="envelope")
-    required = ("schema", "artifact", "facets", "signatures", "provider")
-    missing = [k for k in required if k not in envelope]
-    if missing:
-        raise TargetFailure(
-            "integrity",
-            f"envelope missing required body fields for integrity verification: {', '.join(missing)}",
-            format="envelope",
-            integrity_check="evidence_id_sha256",
-        )
-    recorded = envelope.get("evidence_id")
-    body = {k: envelope[k] for k in required}
-    expected = compute_evidence_id(body)
-    if recorded != expected:
-        raise TargetFailure(
-            "integrity",
-            f"envelope evidence_id mismatch (expected {expected}, got {recorded!r})",
-            format="envelope",
-            integrity_check="evidence_id_sha256",
-        )
+    _verify_envelope_contract(
+        envelope,
+        required_keys=("schema", "artifact", "facets", "signatures", "provider"),
+        unsealed_keys=UNSEALED_ENVELOPE_KEYS,
+        error_cls=TargetFailure,
+        operation="verify_envelope_integrity",
+        missing_kind="integrity",
+        format_name="envelope",
+        integrity_check="evidence_id_sha256",
+    )
 
 
 def load_verified_retained_evidence(
@@ -298,7 +296,7 @@ def load_verified_retained_evidence(
 
 
 def _bundle_checksum(core_body: dict[str, Any]) -> str:
-    return "bnd:" + sha256_hex(canonical_json(core_body))
+    return bundle_checksum("bnd", core_body)
 
 
 def pack_evidence_bundle(

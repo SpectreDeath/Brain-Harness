@@ -14,11 +14,14 @@ import ast
 import json
 from pathlib import Path
 import re
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from .catalog import _parse_dock_yaml_basic, _parse_readme_sections, build_catalog
+from .catalog import build_catalog
 from .io_guard import ComposeFailure, bounded_read_text, sha256_hex
 from .microkernel import load_all_microkernels
+
+if TYPE_CHECKING:
+    from .landscape_kg import WorkspaceSnapshot
 
 CARD_SCHEMA = "harness_card/1"
 
@@ -230,12 +233,16 @@ def render_harness_card(
     return "\n".join(lines)
 
 
-def write_all_cards(workspace_root: str | Path) -> dict[str, Any]:
+def write_all_cards(
+    workspace_root: str | Path,
+    *,
+    snapshot: WorkspaceSnapshot | None = None,
+) -> dict[str, Any]:
     """Compile local ``harness-*/CARD.md``, mirrored ``cards/harness-*.md``, and ``cards/_index.md``."""
-    root = Path(workspace_root).resolve()
-    catalog = build_catalog(root)
+    root = snapshot.root if snapshot is not None else Path(workspace_root).resolve()
+    catalog = snapshot.catalog if snapshot is not None else build_catalog(root)
     by_name = {h["harness"]: h for h in catalog["harnesses"]}
-    microkernels = load_all_microkernels(root)
+    microkernels = snapshot.microkernels if snapshot is not None else load_all_microkernels(root)
 
     incoming: dict[str, list[dict[str, str]]] = {h: [] for h in microkernels}
     for src_name, mk in microkernels.items():
@@ -259,9 +266,6 @@ def write_all_cards(workspace_root: str | Path) -> dict[str, Any]:
         cat_entry = by_name[hname]
         hdir = root / hname
         readme_text = bounded_read_text(hdir / "README.md", 512 * 1024, operation="read_readme")
-        dock_meta = _parse_dock_yaml_basic(bounded_read_text(hdir / "dock.yaml", 512 * 1024, operation="read_dock"))
-        _mission, _oos = _parse_readme_sections(readme_text)
-        del dock_meta
 
         cli_commands = extract_cli_commands(hdir / cat_entry["cli"])
         card_md = render_harness_card(mk, cat_entry, incoming, readme_text=readme_text, cli_commands=cli_commands)
@@ -300,13 +304,18 @@ def write_all_cards(workspace_root: str | Path) -> dict[str, Any]:
     }
 
 
-def verify_card_parity(workspace_root: str | Path) -> dict[str, Any]:
+def verify_card_parity(
+    workspace_root: str | Path,
+    *,
+    snapshot: WorkspaceSnapshot | None = None,
+    microkernels: dict[str, dict[str, Any]] | None = None,
+) -> dict[str, Any]:
     """Verify every local ``harness-*/CARD.md`` matches its ``cards/harness-*.md`` mirror byte-for-byte."""
-    root = Path(workspace_root).resolve()
+    root = snapshot.root if snapshot is not None else Path(workspace_root).resolve()
     cards_dir = root / "cards"
-    microkernels = load_all_microkernels(root)
+    mks = microkernels if microkernels is not None else (snapshot.microkernels if snapshot is not None else load_all_microkernels(root))
     checked: list[dict[str, str]] = []
-    for hname in sorted(microkernels):
+    for hname in sorted(mks):
         local_card = root / hname / "CARD.md"
         mirror_card = cards_dir / f"{hname}.md"
         if not local_card.is_file() or not mirror_card.is_file():
@@ -329,20 +338,26 @@ def _strip_comments_and_escape(text: str, *, escape_delimiters: bool) -> str:
     )
 
 
-def render_llms_index(workspace_root: str | Path, *, escape_delimiters: bool = True) -> str:
+def render_llms_index(
+    workspace_root: str | Path,
+    *,
+    escape_delimiters: bool = True,
+    snapshot: WorkspaceSnapshot | None = None,
+    microkernels: dict[str, dict[str, Any]] | None = None,
+) -> str:
     """Render a single-fetch ``llms.txt`` index across all discovered harness cards."""
-    root = Path(workspace_root).resolve()
-    microkernels = load_all_microkernels(root)
+    root = snapshot.root if snapshot is not None else Path(workspace_root).resolve()
+    mks = microkernels if microkernels is not None else (snapshot.microkernels if snapshot is not None else load_all_microkernels(root))
     lines = [
         "# Spawned Harnesses — Landscape Cards (`llms.txt`)",
         "",
-        f"> Deterministic single-fetch index covering {len(microkernels)} isolated domain harnesses and typed JSON pipe contracts.",
+        f"> Deterministic single-fetch index covering {len(mks)} isolated domain harnesses and typed JSON pipe contracts.",
         "",
         "## Harnesses",
         "",
     ]
-    for hname in sorted(microkernels):
-        mk = microkernels[hname]
+    for hname in sorted(mks):
+        mk = mks[hname]
         charter = mk.get("charter") or {}
         domain = _strip_comments_and_escape(str(charter.get("domain") or hname), escape_delimiters=escape_delimiters)
         purpose = _strip_comments_and_escape(

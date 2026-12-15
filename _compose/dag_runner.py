@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections import defaultdict, deque
+from collections.abc import Mapping, Sequence
 import json
 import os
 from pathlib import Path
@@ -21,11 +22,14 @@ from .io_guard import (
     assert_confined_path,
     bounded_read_json,
     canonical_json,
+    parse_json_stdout,
     sha256_hex,
     utc_now_iso,
 )
 from .ports import extract_port_payload, ports_compatible, verify_artifact_schema
+from .runtime_settings import SettingsRegistry
 from .shell_env import filter_env, run_lifecycle_hooks
+from .snap_memory import record_episode
 
 RECIPE_SCHEMA = "compose_core.recipe/1"
 RECEIPT_SCHEMA = "compose_core.receipt/1"
@@ -207,29 +211,12 @@ def _resolve_args(raw_args: list[Any], outputs: dict[str, dict[str, Path]], run_
     return resolved
 
 
-def _parse_step_stdout_json(stdout_raw: str, *, step_id: str) -> Any:
+def parse_step_stdout_json(stdout_raw: str, *, step_id: str) -> Any:
     """Parse canonical JSON stdout, salvaging leading log chatter or markdown fences deterministically."""
-    text = stdout_raw.strip()
-    if not text:
-        raise ComposeFailure("malformed", f"Step {step_id!r} emitted empty stdout", operation="run_recipe")
-    try:
-        return json.loads(text)
-    except Exception:
-        pass
-    fence = re.search(r"```(?:json)?\s*([\s\S]*?)```", text, re.IGNORECASE)
-    if fence:
-        candidate = fence.group(1).strip()
-        try:
-            return json.loads(candidate)
-        except Exception:
-            pass
-    for idx, ch in enumerate(text):
-        if ch in "{[":
-            try:
-                return json.loads(text[idx:])
-            except Exception:
-                continue
-    raise ComposeFailure("malformed", f"Step {step_id!r} did not emit valid JSON on stdout", operation="run_recipe")
+    return parse_json_stdout(stdout_raw, label=step_id, operation="run_recipe")
+
+
+_parse_step_stdout_json = parse_step_stdout_json
 
 
 def _materialize_step_outputs(
@@ -259,23 +246,27 @@ def _materialize_step_outputs(
 
 
 def run_recipe(
-    recipe_path: str | Path,
+    recipe_path: Mapping[str, Any] | str | Path,
     *,
     workspace_root: str | Path,
     run_dir: str | Path | None = None,
     dry_run: bool = False,
     budgets: Budgets | None = None,
+    settings: SettingsRegistry | None = None,
     catalog: dict[str, Any] | None = None,
     executor: StepExecutor | None = None,
     env_policy: dict[str, Any] | None = None,
     hooks_config: dict[str, Any] | None = None,
     trace_dir: str | Path | None = None,
 ) -> dict[str, Any]:
-    """Validate and execute a multi-harness recipe via isolated subprocess or injected executor."""
-    b = budgets or Budgets()
+    """Validate and execute a multi-harness recipe (mapping or JSON path) via isolated subprocess or injected executor."""
+    b = budgets or (settings.resolve_budgets() if settings is not None else Budgets())
     root = Path(workspace_root).resolve()
-    rpath = Path(recipe_path).resolve()
-    recipe = bounded_read_json(rpath, b.max_bytes, operation="run_recipe")
+    if isinstance(recipe_path, Mapping):
+        recipe = dict(recipe_path)
+    else:
+        rpath = Path(recipe_path).resolve()
+        recipe = bounded_read_json(rpath, b.max_bytes, operation="run_recipe")
     cat = catalog if catalog is not None else build_catalog(root)
     plan = validate_recipe(recipe, cat)
 
@@ -298,6 +289,9 @@ def run_recipe(
     raw_env = dict(os.environ)
     raw_env["PYTHONIOENCODING"] = "utf-8"
     env = filter_env(raw_env, env_policy)
+    existing_pp = env.get("PYTHONPATH", "")
+    pp_parts = [str(root), *(p for p in existing_pp.split(os.pathsep) if p and p != str(root))]
+    env["PYTHONPATH"] = os.pathsep.join(pp_parts)
     tracer = ComposeCallTrace(trace_dir, work_dir=work_dir) if trace_dir is not None else None
     trace_history: list[dict[str, Any]] = []
 
@@ -336,7 +330,7 @@ def run_recipe(
             err_tail = (stderr_raw or stdout_raw or "").strip()[-800:]
             raise ComposeFailure("io", f"Step {sid!r} ({hmeta['harness']}) exited {returncode}: {err_tail}", operation="run_recipe")
 
-        stdout_payload = _parse_step_stdout_json(stdout_raw, step_id=sid)
+        stdout_payload = parse_step_stdout_json(stdout_raw, step_id=sid)
 
         paths, step_outputs_meta = _materialize_step_outputs(sid, st, stdout_payload, work_dir)
         step_dir = work_dir / sid
@@ -413,3 +407,90 @@ def inspect_receipt(receipt: dict[str, Any], *, verify: bool = True) -> dict[str
         "edge_count": len(receipt.get("edges") or []),
         "verified": verify,
     }
+
+
+def _extract_receipt_ports(receipt: dict[str, Any]) -> list[str]:
+    ports: set[str] = set()
+    for step in receipt.get("steps") or []:
+        if not isinstance(step, dict):
+            continue
+        for out_meta in (step.get("outputs") or {}).values():
+            if isinstance(out_meta, dict) and out_meta.get("port"):
+                ports.add(str(out_meta["port"]))
+    return sorted(ports)
+
+
+def execute_and_record(
+    recipe_source: Mapping[str, Any] | str | Path,
+    *,
+    workspace_root: str | Path,
+    run_dir: str | Path | None = None,
+    dry_run: bool = False,
+    budgets: Budgets | None = None,
+    settings: SettingsRegistry | None = None,
+    catalog: dict[str, Any] | None = None,
+    executor: StepExecutor | None = None,
+    env_policy: dict[str, Any] | None = None,
+    hooks_config: dict[str, Any] | None = None,
+    trace_dir: str | Path | None = None,
+    record_memory: bool = False,
+    memory_file: str | Path | None = None,
+    memory_query: str | None = None,
+    memory_tags: Sequence[str] | None = None,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Execute a recipe (cleaning up ephemeral temp run dirs), verify its receipt, and optionally log to snap memory."""
+    root = Path(workspace_root).resolve()
+    b = budgets or (settings.resolve_budgets() if settings is not None else Budgets())
+    if dry_run or run_dir is not None:
+        receipt = run_recipe(
+            recipe_source,
+            workspace_root=root,
+            run_dir=run_dir,
+            dry_run=dry_run,
+            budgets=b,
+            catalog=catalog,
+            executor=executor,
+            env_policy=env_policy,
+            hooks_config=hooks_config,
+            trace_dir=trace_dir,
+        )
+    else:
+        with tempfile.TemporaryDirectory(prefix="compose_exec_") as tmpdir:
+            receipt = run_recipe(
+                recipe_source,
+                workspace_root=root,
+                run_dir=Path(tmpdir) / "run",
+                dry_run=False,
+                budgets=b,
+                catalog=catalog,
+                executor=executor,
+                env_policy=env_policy,
+                hooks_config=hooks_config,
+                trace_dir=trace_dir,
+            )
+
+    if dry_run:
+        return receipt, {"schema": RECEIPT_SCHEMA, "dry_run": True, "verified": False}
+
+    verified = inspect_receipt(receipt, verify=True)
+    if record_memory:
+        chain = list(dict.fromkeys(str(s["harness"]) for s in (receipt.get("steps") or []) if isinstance(s, dict) and s.get("harness")))
+        if chain:
+            mem_target = Path(memory_file) if memory_file is not None else (root / "cards" / "snap_memory.json")
+            query_text = memory_query
+            if not query_text:
+                if isinstance(recipe_source, Mapping):
+                    query_text = str(recipe_source.get("description") or recipe_source.get("recipe_id") or receipt.get("recipe_id") or "")
+                else:
+                    query_text = str(receipt.get("recipe_id") or Path(recipe_source).stem)
+            tags = list(memory_tags) if memory_tags is not None else [str(receipt.get("recipe_id") or "recipe")]
+            record_episode(
+                mem_target,
+                query=query_text,
+                harness_chain=chain,
+                ports_used=_extract_receipt_ports(receipt),
+                tags=tags,
+                outcome="ok",
+                receipt_id=receipt.get("receipt_id"),
+            )
+    return receipt, verified

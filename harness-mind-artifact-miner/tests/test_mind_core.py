@@ -21,6 +21,7 @@ from mind_core import (  # noqa: E402
     evaluate_questio_gate,
     export_knowledge_graph_triples,
     inspect_mind_bundle,
+    mine_conversations_store,
     run_mind_pipeline,
     salvage_temp_sandbox,
 )
@@ -68,3 +69,33 @@ def test_mind_cli_roundtrip(tmp_path: Path) -> None:
     kg_res = runner.invoke(mind_cli.cli, ["kg-export", str(bundle_file)])
     assert kg_res.exit_code == 0, kg_res.output
     assert json.loads(kg_res.output)["triple_count"] == 3
+
+
+def test_mine_conversations_store_readonly_and_secret_scrubbing(tmp_path: Path) -> None:
+    sample_dir = HARNESS_ROOT / "fixtures" / "conversations_sample"
+    stage_dir = tmp_path / "staged"
+    report = mine_conversations_store(sample_dir, stage_dir=stage_dir, case_id="MIND-TEST-CONV")
+
+    assert report["schema"] == "mind_core.pipeline_report/1"
+    inv = report["inventory_summary"]
+    assert inv["db_count"] == 2
+    assert inv["pb_count"] == 1
+    assert inv["total_steps"] == 9
+    assert inv["total_error_events"] == 3
+    assert inv["recovered_error_events"] == 3
+    assert inv["pb_entropy_summary"]["high_entropy_count"] == 1
+    assert inspect_mind_bundle(report["bundle"], verify=True)["envelope_count"] == 3
+    assert "ghp_1234567890abcdef123456" not in json.dumps(report)
+    assert (stage_dir / "conversation_facts.dialog").is_file()
+    assert (stage_dir / "tables" / "conversations.csv").is_file()
+
+    runner = CliRunner()
+    out_file = tmp_path / "conv_report.json"
+    cli_res = runner.invoke(
+        mind_cli.cli,
+        ["mine-conversations", str(sample_dir), "--detail", "complete", "-o", str(out_file)],
+    )
+    assert cli_res.exit_code == 0, cli_res.output
+    parsed = json.loads(out_file.read_text(encoding="utf-8"))
+    assert parsed["bundle"]["bundle_id"].startswith("mindb:")
+    assert parsed["kg_triples"]["triple_count"] >= 10

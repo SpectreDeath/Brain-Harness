@@ -5,10 +5,20 @@ from __future__ import annotations
 from collections.abc import Sequence
 import json
 from pathlib import Path
+import sys
 from typing import Any
 
+_REPO_ROOT = Path(__file__).resolve().parents[3]
+if (_REPO_ROOT / "_compose" / "contracts.py").is_file() and str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+from _compose.contracts import (  # noqa: E402
+    UNSEALED_ENVELOPE_KEYS,
+    bundle_checksum,
+    verify_bundle_checksum,
+    verify_envelope_integrity as _verify_envelope_contract,
+)
 from .ach_matrix import render_ach_markdown_table
-from .envelope import canonical_json, evidence_id as compute_evidence_id, sha256_hex
 from .io_guard import BudgetExceededError, TargetFailure, sanitize_path
 
 DEFAULT_AGENT_RESULT_BUDGET_BYTES = 32 * 1024
@@ -22,31 +32,20 @@ def _json_byte_size(payload: Any) -> int:
 
 def verify_envelope_integrity(envelope: dict[str, Any]) -> None:
     """Verify ``evidence_id`` over the canonical envelope body (including sealed source_provenance)."""
-    if not isinstance(envelope, dict):
-        raise TargetFailure("malformed", "envelope must be a JSON object", format="envelope")
-    required = ("schema", "artifact", "facets", "signatures", "provider", "source_provenance")
-    missing = [k for k in required if k not in envelope]
-    if missing:
-        raise TargetFailure(
-            "integrity",
-            f"envelope missing fields for integrity check: {', '.join(missing)}",
-            format="envelope",
-            integrity_check="evidence_id_sha256",
-        )
-    body = {k: envelope[k] for k in required}
-    expected = compute_evidence_id(body)
-    recorded = envelope.get("evidence_id")
-    if recorded != expected:
-        raise TargetFailure(
-            "integrity",
-            f"envelope evidence_id mismatch (expected {expected}, got {recorded!r})",
-            format="envelope",
-            integrity_check="evidence_id_sha256",
-        )
+    _verify_envelope_contract(
+        envelope,
+        required_keys=("schema", "artifact", "facets", "signatures", "provider", "source_provenance"),
+        unsealed_keys=UNSEALED_ENVELOPE_KEYS,
+        error_cls=TargetFailure,
+        operation="verify_envelope_integrity",
+        missing_kind="integrity",
+        format_name="envelope",
+        integrity_check="evidence_id_sha256",
+    )
 
 
 def _bundle_checksum(core_body: dict[str, Any]) -> str:
-    return "case:" + sha256_hex(canonical_json(core_body))
+    return bundle_checksum("case", core_body)
 
 
 def load_verified_case_evidence(path: str | Path, *, expected_evidence_id: str | None = None) -> dict[str, Any]:
@@ -129,16 +128,21 @@ def inspect_case_bundle(
 
     entries = bundle["entries"]
     if verify_integrity:
-        core_body = {
-            "schema": bundle.get("schema", CASE_BUNDLE_SCHEMA),
-            "evidence_format": 2,
-            "entry_count": bundle.get("entry_count", len(entries)),
-            "case_metadata": bundle.get("case_metadata") if isinstance(bundle.get("case_metadata"), dict) else {},
-            "entries": entries,
-        }
-        expected_id = _bundle_checksum(core_body)
-        if bundle.get("bundle_id") != expected_id:
-            raise TargetFailure("integrity", f"case bundle_id mismatch (expected {expected_id})", format="case_bundle", integrity_check="bundle_id_sha256")
+        verify_bundle_checksum(
+            {
+                "schema": bundle.get("schema", CASE_BUNDLE_SCHEMA),
+                "evidence_format": 2,
+                "entry_count": bundle.get("entry_count", len(entries)),
+                "case_metadata": bundle.get("case_metadata") if isinstance(bundle.get("case_metadata"), dict) else {},
+                "entries": entries,
+                "bundle_id": bundle.get("bundle_id"),
+            },
+            expected_prefix="case",
+            error_cls=TargetFailure,
+            operation="inspect_case_bundle",
+            format_name="case_bundle",
+            integrity_check="bundle_id_sha256",
+        )
         for idx, entry in enumerate(entries):
             if not isinstance(entry, dict) or not isinstance(entry.get("envelope"), dict):
                 raise TargetFailure("malformed", f"bundle entry {idx} missing envelope object", format="case_bundle")

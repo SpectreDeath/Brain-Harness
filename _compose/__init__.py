@@ -9,9 +9,18 @@ from .dag_runner import RECEIPT_SCHEMA, RECIPE_SCHEMA, StepExecutor, inspect_rec
 from .dashboard import DASHBOARD_SCHEMA, create_dashboard_server, render_dashboard_html
 from .decision_engine import DECISION_SCHEMA, DecisionConfig, compare_strategies_on_query, decide_landscape, synthesize_recipe
 from .io_guard import Budgets, ComposeFailure, assert_confined_path, bounded_read_json, canonical_json, configure_utf8_streams, emit_json, guarded, sha256_hex
-from .landscape_kg import LANDSCAPE_GRAPH_SCHEMA, compile_landscape_graph, render_landscape_cypher, render_landscape_dialog, write_landscape_artifacts
+from .landscape_kg import (
+    LANDSCAPE_GRAPH_SCHEMA,
+    WorkspaceSnapshot,
+    compile_landscape_graph,
+    load_workspace_snapshot,
+    render_landscape_cypher,
+    render_landscape_dialog,
+    write_landscape_artifacts,
+)
 from .microkernel import MICROKERNEL_SCHEMA, ActionGateResult, GateViolation, HarnessExecutionGuidance, build_execution_guidance, evaluate_action_gate, load_all_microkernels, load_microkernel, validate_microkernel
 from .ports import VALID_PORTS, extract_port_payload, ports_compatible, verify_artifact_schema, verify_envelope_checksum
+from .runtime_settings import DEFAULT_SETTING_SPECS, RUNTIME_SETTINGS_SCHEMA, SettingSpec, SettingsRegistry
 from .snap_memory import SNAP_MEMORY_SCHEMA, ebbinghaus_retention, load_snap_memory, record_episode, score_chain_memory, seed_default_snap_memory
 
 __all__ = [
@@ -22,6 +31,7 @@ __all__ = [
     "ComposeFailure",
     "DASHBOARD_SCHEMA",
     "DECISION_SCHEMA",
+    "DEFAULT_SETTING_SPECS",
     "DecisionConfig",
     "GateViolation",
     "HarnessExecutionGuidance",
@@ -29,9 +39,13 @@ __all__ = [
     "MICROKERNEL_SCHEMA",
     "RECEIPT_SCHEMA",
     "RECIPE_SCHEMA",
+    "RUNTIME_SETTINGS_SCHEMA",
     "SNAP_MEMORY_SCHEMA",
+    "SettingSpec",
+    "SettingsRegistry",
     "StepExecutor",
     "VALID_PORTS",
+    "WorkspaceSnapshot",
     "assert_confined_path",
     "bounded_read_json",
     "build_catalog",
@@ -52,6 +66,7 @@ __all__ = [
     "load_all_microkernels",
     "load_microkernel",
     "load_snap_memory",
+    "load_workspace_snapshot",
     "ports_compatible",
     "record_episode",
     "render_benchmark_html",

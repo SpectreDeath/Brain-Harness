@@ -3,22 +3,23 @@
 from __future__ import annotations
 
 from pathlib import Path
+import sys
 from typing import Any
 
+_REPO_ROOT = Path(__file__).resolve().parents[3]
+if (_REPO_ROOT / "_compose" / "contracts.py").is_file() and str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+from _compose.contracts import bundle_checksum, verify_bundle_checksum  # noqa: E402
 from .acp_bridge import route_acp_handoff, validate_agent_card
 from .connectors import audit_connector_spec, fetch_local_source, query_sqlite_readonly
-from .io_guard import TargetFailure, bounded_read_json, canonical_json, sha256_hex, utc_now_iso
+from .io_guard import TargetFailure, bounded_read_json, utc_now_iso
 from .kinetic_actions import audit_action_catalog, evaluate_kinetic_action
 from .mcp_bridge import audit_mcp_server
 
 
 def verify_bundle(payload: dict[str, Any]) -> dict[str, Any]:
-    expected = "portalb:" + sha256_hex(
-        canonical_json({k: v for k, v in payload.items() if k != "bundle_id"})
-    )
-    bid = payload.get("bundle_id", "")
-    if bid != expected:
-        raise TargetFailure("integrity", f"Bundle checksum mismatch: {bid} != {expected}", operation="inspect_bundle")
+    bid = verify_bundle_checksum(payload, expected_prefix="portalb", error_cls=TargetFailure, operation="inspect_bundle")
     return {"valid": True, "bundle_id": bid, "envelope_count": len(payload.get("envelopes") or [])}
 
 
@@ -139,7 +140,7 @@ def run_pipeline(manifest_path: str | Path, *, detail: str = "complete") -> dict
         "envelope_count": len(envelopes),
         "envelopes": envelopes,
     }
-    bundle_id = "portalb:" + sha256_hex(canonical_json(bundle_body))
+    bundle_id = bundle_checksum("portalb", bundle_body)
     bundle = {**bundle_body, "bundle_id": bundle_id}
     kg_triples = export_kg_triples(bundle)
     return {

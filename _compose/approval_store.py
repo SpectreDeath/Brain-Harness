@@ -3,13 +3,42 @@
 from __future__ import annotations
 
 import json
-import os
 from pathlib import Path
-from typing import Any
+import subprocess
+import sys
+import tempfile
+from typing import Any, Callable
 
-from .io_guard import ComposeFailure, canonical_json, sha256_hex, utc_now_iso
+from .io_guard import Budgets, ComposeFailure, atomic_write_json, bounded_read_json, canonical_json, parse_json_stdout, sha256_hex, utc_now_iso
 
 APPROVAL_STORE_SCHEMA = "compose_core.approval_store/1"
+ActionEvaluator = Callable[[Path, dict[str, Any], Path], dict[str, Any]]
+_DEFAULT_FIXTURE_RELDIR = Path("harness-portal-hub") / "fixtures" / "acme_silos"
+
+
+def eval_portal_action(
+    workspace_root: Path,
+    call: dict[str, Any],
+    catalog_path: Path,
+    *,
+    timeout_seconds: int = 30,
+) -> dict[str, Any]:
+    """Evaluate a kinetic action call via ``harness-portal-hub`` CLI seam."""
+    portal_cli = workspace_root / "harness-portal-hub" / ".agents" / "skills" / "agora-mcp-workbench-architect" / "scripts" / "portal_cli.py"
+    with tempfile.TemporaryDirectory(prefix="compose_eval_act_") as tmpdir:
+        call_file = Path(tmpdir) / "call.json"
+        call_file.write_text(json.dumps(call, ensure_ascii=False), encoding="utf-8")
+        proc = subprocess.run(
+            [sys.executable, str(portal_cli), "eval-action", str(call_file), "--catalog", str(catalog_path)],
+            cwd=str(workspace_root / "harness-portal-hub"),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            timeout=timeout_seconds,
+        )
+    if proc.returncode != 0:
+        raise ComposeFailure("io", f"portal_cli eval-action failed: {proc.stderr or proc.stdout}", operation="portal_eval_action")
+    return parse_json_stdout(proc.stdout, label="eval_portal_action", operation="portal_eval_action")
 
 
 def _call_fingerprint(call: dict[str, Any]) -> str:
@@ -21,19 +50,25 @@ def _call_fingerprint(call: dict[str, Any]) -> str:
     return sha256_hex(canonical_json(core))
 
 
-def _atomic_write_json(path: Path, payload: dict[str, Any]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp_path = path.with_suffix(path.suffix + ".tmp")
-    tmp_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    os.replace(tmp_path, path)
-
-
 class ApprovalStore:
     """Tracks submitted kinetic calls and persisted human approval/deny decisions."""
 
-    def __init__(self, workspace_root: Path, store_path: str | Path | None = None) -> None:
+    def __init__(
+        self,
+        workspace_root: Path,
+        store_path: str | Path | None = None,
+        *,
+        evaluator: ActionEvaluator | None = None,
+        catalog_path: str | Path | None = None,
+        calls_path: str | Path | None = None,
+    ) -> None:
         self.workspace_root = Path(workspace_root).resolve()
         self.store_path = Path(store_path).resolve() if store_path is not None else None
+        self._evaluator: ActionEvaluator = evaluator or eval_portal_action
+        default_silos = self.workspace_root / _DEFAULT_FIXTURE_RELDIR
+        self.catalog_path = Path(catalog_path).resolve() if catalog_path is not None else (default_silos / "acme_kinetic_catalog.json")
+        self.calls_path = Path(calls_path).resolve() if calls_path is not None else (default_silos / "acme_kinetic_calls.json")
+        self._fixture_evaluated: list[dict[str, Any]] | None = None
         self.submitted: list[dict[str, Any]] = []
         self.decisions: list[dict[str, Any]] = []
         self._load()
@@ -41,7 +76,7 @@ class ApprovalStore:
     def _load(self) -> None:
         if self.store_path is None or not self.store_path.is_file():
             return
-        doc = json.loads(self.store_path.read_text(encoding="utf-8"))
+        doc = bounded_read_json(self.store_path, Budgets().max_bytes, operation="approval_store_load")
         if isinstance(doc, dict):
             self.submitted = list(doc.get("submitted") or [])
             self.decisions = list(doc.get("decisions") or [])
@@ -49,7 +84,7 @@ class ApprovalStore:
     def _save(self) -> bool:
         if self.store_path is None:
             return False
-        _atomic_write_json(
+        atomic_write_json(
             self.store_path,
             {
                 "schema": APPROVAL_STORE_SCHEMA,
@@ -168,3 +203,81 @@ class ApprovalStore:
             "decision_count": len(self.decisions),
             "decisions": list(reversed(self.decisions)),
         }
+
+    def _evaluate_fixture_calls(self, *, force_refresh: bool = False) -> list[dict[str, Any]]:
+        if self._fixture_evaluated is not None and not force_refresh:
+            return self._fixture_evaluated
+        if not self.calls_path.is_file():
+            self._fixture_evaluated = []
+            return self._fixture_evaluated
+        calls = bounded_read_json(self.calls_path, Budgets().max_bytes, operation="approval_store_fixtures")
+        evaluated: list[dict[str, Any]] = []
+        for idx, call in enumerate(calls):
+            env = self._evaluator(self.workspace_root, call, self.catalog_path)
+            data = env["facets"]["kinetic_action"]["data"]
+            evaluated.append({
+                "index": idx,
+                "call": call,
+                "decision": data["decision"],
+                "action_audit_id": data["action_audit_id"],
+                "evidence_id": env["evidence_id"],
+                "opinion": data.get("opinion"),
+                "confidence_interval": data.get("confidence_interval"),
+                "envelope": env,
+            })
+        self._fixture_evaluated = evaluated
+        return evaluated
+
+    def load_queue(self, *, force_refresh: bool = False) -> dict[str, Any]:
+        """Evaluate default kinetic calls and return merged pending/resolved queue state."""
+        return self.list_state(self._evaluate_fixture_calls(force_refresh=force_refresh))
+
+    def submit_call(self, call: dict[str, Any]) -> dict[str, Any]:
+        """Evaluate and enqueue an incoming kinetic action call."""
+        env = self._evaluator(self.workspace_root, call, self.catalog_path)
+        entry = self.submit(call, env)
+        state = self.list_state(self._evaluate_fixture_calls())
+        return {
+            "schema": "compose_core.approval_submit/1",
+            "persisted": self.persisted,
+            "entry": entry,
+            "pending_count": state["pending_count"],
+        }
+
+    def decide_call(self, call: dict[str, Any], *, approved: bool, reviewer: str = "operator") -> dict[str, Any]:
+        """Record an operator approval/denial decision against a kinetic action call."""
+        if approved:
+            updated_call = {**call, "human_approved": True, "reviewer": reviewer}
+            env = self._evaluator(self.workspace_root, updated_call, self.catalog_path)
+            data = env["facets"]["kinetic_action"]["data"]
+            res = {
+                "schema": "compose_core.approval_decision/1",
+                "approved": True,
+                "reviewer": reviewer,
+                "decision": data["decision"],
+                "action_audit_id": data["action_audit_id"],
+                "evidence_id": env["evidence_id"],
+                "envelope": env,
+                "persisted": self.persisted,
+            }
+            self.record_decision(call, res)
+            return res
+        deny_core = {
+            "action_id": str(call.get("action_id") or ""),
+            "caller": str(call.get("caller") or "agent"),
+            "decision": "DENY",
+            "reviewer": reviewer,
+            "approved": False,
+            "reason": f"Rejected by human operator {reviewer!r}",
+        }
+        res = {
+            "schema": "compose_core.approval_decision/1",
+            "approved": False,
+            "reviewer": reviewer,
+            "decision": "DENY",
+            "action_audit_id": "act:" + sha256_hex(canonical_json(deny_core)),
+            "reason": deny_core["reason"],
+            "persisted": self.persisted,
+        }
+        self.record_decision(call, res)
+        return res

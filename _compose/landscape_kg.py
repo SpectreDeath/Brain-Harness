@@ -8,16 +8,43 @@ Produces:
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 import json
 from pathlib import Path
 from typing import Any
 
 from .cards import extract_cli_commands
 from .catalog import build_catalog
-from .io_guard import canonical_json, sha256_hex
+from .io_guard import Budgets, atomic_write_json, bounded_read_json, canonical_json, sha256_hex
 from .microkernel import load_all_microkernels
+from .snap_memory import SNAP_MEMORY_SCHEMA, load_snap_memory
 
 LANDSCAPE_GRAPH_SCHEMA = "compose_core.landscape_graph/1"
+
+
+def load_recipes_dir(recipes_dir: Path, *, max_bytes: int | None = None) -> dict[str, tuple[Path, dict[str, Any]]]:
+    """Load all ``recipes/*.json`` files once, indexed by ``recipe_id``."""
+    loaded: dict[str, tuple[Path, dict[str, Any]]] = {}
+    if not recipes_dir.is_dir():
+        return loaded
+    limit = max_bytes if max_bytes is not None else Budgets().max_bytes
+    for rf in sorted(recipes_dir.glob("*.json")):
+        doc = bounded_read_json(rf, limit, operation="load_recipes_dir")
+        rid = str(doc.get("recipe_id") or rf.stem) if isinstance(doc, dict) else rf.stem
+        loaded[rid] = (rf, doc)
+    return loaded
+
+
+@dataclass(frozen=True, slots=True)
+class WorkspaceSnapshot:
+    """Authoritative single-pass snapshot of microkernels, catalog, graph, memory & optional recipes."""
+
+    root: Path
+    microkernels: dict[str, dict[str, Any]]
+    catalog: dict[str, Any]
+    graph: dict[str, Any]
+    memory: dict[str, Any]
+    recipes: dict[str, tuple[Path, dict[str, Any]]] | None = None
 
 # Capability taxonomy: child_capability -> (parent_concept, aliases)
 CAPABILITY_ONTOLOGY: dict[str, tuple[str, tuple[str, ...]]] = {
@@ -211,11 +238,16 @@ def _dialog_atom(text: str) -> str:
     return text.lower().replace("-", "_").replace("/", "_").replace(":", "_").replace(".", "_")
 
 
-def compile_landscape_graph(workspace_root: str | Path) -> dict[str, Any]:
+def compile_landscape_graph(
+    workspace_root: str | Path,
+    *,
+    catalog: dict[str, Any] | None = None,
+    microkernels: dict[str, dict[str, Any]] | None = None,
+) -> dict[str, Any]:
     """Compile all microkernels, port contracts, taxonomy, and recipes into a typed graph."""
     root = Path(workspace_root).resolve()
-    catalog = build_catalog(root)
-    microkernels = load_all_microkernels(root)
+    catalog = catalog if catalog is not None else build_catalog(root)
+    microkernels = microkernels if microkernels is not None else load_all_microkernels(root)
     cat_by_name = {h["harness"]: h for h in catalog["harnesses"]}
 
     triples: list[dict[str, Any]] = []
@@ -338,12 +370,10 @@ def compile_landscape_graph(workspace_root: str | Path) -> dict[str, Any]:
 
     # 3. Catalog checked-in recipes as verified multi-hop archetypes
     recipes: list[dict[str, Any]] = []
-    recipes_dir = root / "recipes"
-    if recipes_dir.is_dir():
-        for rp in sorted(recipes_dir.glob("*.json")):
-            rdata = json.loads(rp.read_text(encoding="utf-8"))
+    for rid, (rp, rdata) in load_recipes_dir(root / "recipes").items():
+        if isinstance(rdata, dict):
             recipes.append({
-                "recipe_id": rdata.get("recipe_id", rp.stem),
+                "recipe_id": rdata.get("recipe_id", rid),
                 "path": f"recipes/{rp.name}",
                 "description": rdata.get("description", ""),
                 "harnesses": [s["harness"] for s in (rdata.get("steps") or []) if isinstance(s, dict) and s.get("harness")],
@@ -449,7 +479,40 @@ def write_landscape_artifacts(workspace_root: str | Path) -> dict[str, Any]:
     cards_dir = root / "cards"
     cards_dir.mkdir(parents=True, exist_ok=True)
     graph = compile_landscape_graph(root)
-    (cards_dir / "landscape_graph.json").write_text(json.dumps(graph, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    atomic_write_json(cards_dir / "landscape_graph.json", graph)
     (cards_dir / "landscape.dialog").write_text(render_landscape_dialog(graph), encoding="utf-8")
     (cards_dir / "landscape_graph.cypher").write_text(render_landscape_cypher(graph), encoding="utf-8")
     return graph
+
+
+def load_workspace_snapshot(
+    workspace_root: str | Path,
+    *,
+    include_memory: bool = True,
+    prefer_compiled_graph: bool = False,
+    include_recipes: bool = False,
+    budgets: Budgets | None = None,
+) -> WorkspaceSnapshot:
+    """Load microkernels, catalog, landscape graph, and snap memory in a single deterministic pass."""
+    root = Path(workspace_root).resolve()
+    b = budgets or Budgets()
+    microkernels = load_all_microkernels(root, budgets=b)
+    catalog = build_catalog(root)
+    graph_file = root / "cards" / "landscape_graph.json"
+    if prefer_compiled_graph and graph_file.is_file():
+        graph = bounded_read_json(graph_file, b.max_bytes, operation="load_landscape_graph")
+    else:
+        graph = compile_landscape_graph(root, catalog=catalog, microkernels=microkernels)
+    if include_memory:
+        memory = load_snap_memory(root / "cards" / "snap_memory.json", budgets=b)
+    else:
+        memory = {"schema": SNAP_MEMORY_SCHEMA, "episode_count": 0, "episodes": []}
+    recipes = load_recipes_dir(root / "recipes", max_bytes=b.max_bytes) if include_recipes else None
+    return WorkspaceSnapshot(
+        root=root,
+        microkernels=microkernels,
+        catalog=catalog,
+        graph=graph,
+        memory=memory,
+        recipes=recipes,
+    )

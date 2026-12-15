@@ -13,7 +13,7 @@ _STOPWORDS = frozenset({"and", "the", "for", "with", "into", "from", "then", "th
 _CONTRACTS_FILE = Path(__file__).resolve().parent / "port_contracts.json"
 
 
-def _parse_dock_yaml_basic(text: str) -> dict[str, Any]:
+def parse_dock_yaml_basic(text: str) -> dict[str, Any]:
     """Extract name, description, and tools list from dock.yaml using pure stdlib."""
     name = ""
     description_lines: list[str] = []
@@ -41,7 +41,7 @@ def _parse_dock_yaml_basic(text: str) -> dict[str, Any]:
     return {"name": name, "description": " ".join(description_lines).strip(), "tools": sorted(tools)}
 
 
-def _parse_readme_sections(text: str) -> tuple[str, list[str]]:
+def parse_readme_sections(text: str) -> tuple[str, list[str]]:
     mission_lines: list[str] = []
     out_of_scope: list[str] = []
     section = ""
@@ -55,6 +55,10 @@ def _parse_readme_sections(text: str) -> tuple[str, list[str]]:
         elif section == "out of scope" and stripped.startswith("- "):
             out_of_scope.append(stripped[2:].strip())
     return " ".join(mission_lines), out_of_scope
+
+
+_parse_dock_yaml_basic = parse_dock_yaml_basic
+_parse_readme_sections = parse_readme_sections
 
 
 def _infer_harness_defaults(hdir: Path) -> dict[str, Any]:
@@ -123,8 +127,8 @@ def build_catalog(workspace_root: str | Path, *, contracts_path: Path | None = N
         if default_manifest and not (hdir / str(default_manifest)).is_file():
             raise ComposeFailure("access", f"Declared fixture manifest missing for {hdir.name}: {default_manifest}", operation="build_catalog")
 
-        dock_meta = _parse_dock_yaml_basic(bounded_read_text(hdir / "dock.yaml", 512 * 1024, operation="read_dock"))
-        readme_mission, out_of_scope = _parse_readme_sections(bounded_read_text(hdir / "README.md", 512 * 1024, operation="read_readme"))
+        dock_meta = parse_dock_yaml_basic(bounded_read_text(hdir / "dock.yaml", 512 * 1024, operation="read_dock"))
+        readme_mission, out_of_scope = parse_readme_sections(bounded_read_text(hdir / "README.md", 512 * 1024, operation="read_readme"))
 
         entries.append({
             "harness": hdir.name,

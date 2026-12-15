@@ -7,28 +7,16 @@ port contracts or ``OUT_OF_SCOPE_FOR`` boundaries.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
-import json
 import math
 from pathlib import Path
 import re
 from typing import Any, Sequence
 
-from .io_guard import Budgets, ComposeFailure, bounded_read_json, canonical_json, sha256_hex, utc_now_iso
+from .io_guard import Budgets, ComposeFailure, atomic_write_json, bounded_read_json, canonical_json, parse_iso_utc as _parse_iso_utc, sha256_hex, utc_now_iso
 from .opinions import from_evidence, gate_opinion
 
 SNAP_MEMORY_SCHEMA = "compose_core.snap_memory/1"
 _TOKEN_RX = re.compile(r"[a-z0-9]+")
-
-
-def _parse_iso_utc(ts: str | None) -> datetime:
-    if not ts:
-        return datetime.now(timezone.utc)
-    clean = ts.strip()
-    if clean.endswith("Z"):
-        clean = clean[:-1] + "+00:00"
-    dt = datetime.fromisoformat(clean)
-    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
 
 
 def _tokens(text: str) -> set[str]:
@@ -58,9 +46,7 @@ def load_snap_memory(memory_path: str | Path, *, budgets: Budgets | None = None)
 
 
 def save_snap_memory(memory_path: str | Path, memory_doc: dict[str, Any]) -> None:
-    p = Path(memory_path)
-    p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(json.dumps(memory_doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    atomic_write_json(memory_path, memory_doc)
 
 
 def record_episode(

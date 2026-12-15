@@ -10,9 +10,10 @@ Precedence (highest to lowest):
 from __future__ import annotations
 
 from dataclasses import dataclass
+import os
 from typing import Any, Mapping, Sequence
 
-from .io_guard import ComposeFailure
+from .io_guard import Budgets, ComposeFailure
 
 RUNTIME_SETTINGS_SCHEMA = "compose_core.runtime_settings/1"
 
@@ -72,6 +73,7 @@ class SettingSpec:
 DEFAULT_SETTING_SPECS: tuple[SettingSpec, ...] = (
     SettingSpec("compose.max_bytes", 64 * 1024 * 1024, env_var="COMPOSE_MAX_BYTES", min_val=4096, max_val=512 * 1024 * 1024, value_type="int"),
     SettingSpec("compose.max_records", 10_000, env_var="COMPOSE_MAX_RECORDS", min_val=1, max_val=1_000_000, value_type="int"),
+    SettingSpec("compose.max_steps", 64, env_var="COMPOSE_MAX_STEPS", min_val=1, max_val=1024, value_type="int"),
     SettingSpec("compose.step_timeout_seconds", 60, env_var="COMPOSE_STEP_TIMEOUT_SECONDS", min_val=1, max_val=3600, allow_null=True, value_type="int"),
     SettingSpec("compose.half_life_days", 14.0, env_var="COMPOSE_MEMORY_HALF_LIFE_DAYS", min_val=0.5, max_val=365.0, value_type="float"),
 )
@@ -98,9 +100,41 @@ class SettingsRegistry:
                 # Fail closed on invalid launch seed rather than falling through to built-in default
                 self._launch_values[sid] = spec.validate(raw_env)
 
+    @classmethod
+    def from_env(cls, env: Mapping[str, str] | None = None) -> SettingsRegistry:
+        """Instantiate a registry seeded from ``os.environ`` (or an explicit env mapping)."""
+        return cls(env=os.environ if env is None else env)
+
     @property
     def revision(self) -> int:
         return self._revision
+
+    def resolve_budgets(
+        self,
+        *,
+        max_bytes: int | None = None,
+        max_steps: int | None = None,
+        step_timeout_seconds: int | None = None,
+    ) -> Budgets:
+        """Resolve an execution ``Budgets`` instance through the 4-tier settings precedence."""
+        res_bytes = self.resolve("compose.max_bytes", caller_arg=max_bytes, has_caller_arg=max_bytes is not None)["value"]
+        res_steps = self.resolve("compose.max_steps", caller_arg=max_steps, has_caller_arg=max_steps is not None)["value"]
+        res_timeout = self.resolve(
+            "compose.step_timeout_seconds",
+            caller_arg=step_timeout_seconds,
+            has_caller_arg=step_timeout_seconds is not None,
+        )["value"]
+        fallback_timeout = Budgets().step_timeout_seconds
+        return Budgets(
+            max_bytes=int(res_bytes),
+            max_steps=int(res_steps),
+            step_timeout_seconds=fallback_timeout if res_timeout is None else int(res_timeout),
+        )
+
+    def resolve_half_life_days(self, caller_arg: float | None = None) -> float:
+        """Resolve memory decay half-life days through the 4-tier settings precedence."""
+        res = self.resolve("compose.half_life_days", caller_arg=caller_arg, has_caller_arg=caller_arg is not None)
+        return float(res["value"])
 
     def resolve(self, setting_id: str, *, caller_arg: Any = None, has_caller_arg: bool = False) -> dict[str, Any]:
         """Resolve effective setting value + source across 4 strict precedence tiers."""

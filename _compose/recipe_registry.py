@@ -3,19 +3,17 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
-import json
-import os
 from pathlib import Path
 import tempfile
 from typing import Any, Sequence
 
 from .catalog import build_catalog
-from .dag_runner import inspect_receipt, run_recipe, validate_recipe
+from .dag_runner import execute_and_record, validate_recipe
 from .decision_engine import synthesize_recipe
-from .io_guard import ComposeFailure, canonical_json, sha256_hex, utc_now_iso
-from .landscape_kg import compile_landscape_graph
+from .io_guard import ComposeFailure, atomic_write_json as _atomic_write_json, canonical_json, parse_iso_utc as _parse_iso_utc, sha256_hex, utc_now_iso
+from .landscape_kg import WorkspaceSnapshot, compile_landscape_graph, load_recipes_dir
 from .opinions import from_evidence, gate_opinion, vacuous_discount
-from .snap_memory import ebbinghaus_retention, load_snap_memory, record_episode
+from .snap_memory import ebbinghaus_retention, load_snap_memory
 
 RECIPE_AUDIT_SCHEMA = "compose_core.recipe_audit/1"
 RECIPE_REFRESH_SCHEMA = "compose_core.recipe_refresh/1"
@@ -24,30 +22,12 @@ VALID_RECIPE_TIERS = frozenset({"canonical", "mission", "experimental", "depreca
 _FILE_ARG_EXTS = (".json", ".yaml", ".yml", ".csv", ".tsv", ".jsonl", ".sqlite", ".db", ".md")
 
 
-def _parse_iso_utc(ts: str) -> datetime:
-    clean = ts.strip()
-    if clean.endswith("Z"):
-        clean = clean[:-1] + "+00:00"
-    dt = datetime.fromisoformat(clean)
-    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+def load_recipes_map(recipes_dir: Path) -> dict[str, tuple[Path, dict[str, Any]]]:
+    """Load all ``recipes/*.json`` files indexed by ``recipe_id``."""
+    return load_recipes_dir(recipes_dir)
 
 
-def _atomic_write_json(path: Path, payload: dict[str, Any]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp_path = path.with_suffix(path.suffix + ".tmp")
-    tmp_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    os.replace(tmp_path, path)
-
-
-def _load_recipes_map(recipes_dir: Path) -> dict[str, tuple[Path, dict[str, Any]]]:
-    loaded: dict[str, tuple[Path, dict[str, Any]]] = {}
-    if not recipes_dir.is_dir():
-        return loaded
-    for rf in sorted(recipes_dir.glob("*.json")):
-        doc = json.loads(rf.read_text(encoding="utf-8"))
-        rid = str(doc.get("recipe_id") or rf.stem) if isinstance(doc, dict) else rf.stem
-        loaded[rid] = (rf, doc)
-    return loaded
+_load_recipes_map = load_recipes_map
 
 
 def validate_recipe_meta(meta: Any, *, recipe_id: str) -> list[str]:
@@ -194,15 +174,25 @@ def audit_recipes(
     now_utc: str | None = None,
     recipes_dir: Path | None = None,
     memory_path: Path | None = None,
+    snapshot: WorkspaceSnapshot | None = None,
+    loaded_recipes: dict[str, tuple[Path, dict[str, Any]]] | None = None,
 ) -> dict[str, Any]:
     """Audit all recipes for DAG validity, meta coverage, freshness, duplication & memory promotion candidates."""
-    root = Path(workspace_root).resolve()
+    root = snapshot.root if snapshot is not None else Path(workspace_root).resolve()
     rdir = recipes_dir or (root / "recipes")
     mpath = memory_path or (root / "cards" / "snap_memory.json")
     now_dt = _parse_iso_utc(now_utc) if now_utc else datetime.now(timezone.utc)
-    catalog = build_catalog(root)
-    loaded = _load_recipes_map(rdir)
-    mem_doc = load_snap_memory(mpath) if mpath.is_file() else {"episodes": []}
+    catalog = snapshot.catalog if snapshot is not None else build_catalog(root)
+    if loaded_recipes is not None:
+        loaded = loaded_recipes
+    elif snapshot is not None and snapshot.recipes is not None and recipes_dir is None:
+        loaded = snapshot.recipes
+    else:
+        loaded = _load_recipes_map(rdir)
+    if snapshot is not None and memory_path is None:
+        mem_doc = snapshot.memory
+    else:
+        mem_doc = load_snap_memory(mpath) if mpath.is_file() else {"episodes": []}
 
     counts_freshness = {"FRESH": 0, "AGING": 0, "STALE": 0, "BROKEN": 0}
     counts_tier: dict[str, int] = {}
@@ -434,8 +424,15 @@ def refresh_recipes(
         troot = Path(td)
         for rid in target_ids:
             rpath, doc = loaded[rid]
-            receipt = run_recipe(rpath, workspace_root=root, run_dir=troot / rid)
-            verified = inspect_receipt(receipt, verify=True)
+            receipt, verified = execute_and_record(
+                doc,
+                workspace_root=root,
+                run_dir=troot / rid,
+                record_memory=record_memory,
+                memory_file=mpath,
+                memory_query=f"refresh:{rid}",
+                memory_tags=["refresh", rid],
+            )
             verified_utc = utc_now_iso()
             meta_updated = False
             if write_meta:
@@ -457,17 +454,6 @@ def refresh_recipes(
                         ordered_doc[extra_k] = extra_v
                 _atomic_write_json(rpath, ordered_doc)
                 meta_updated = True
-
-            if record_memory:
-                record_episode(
-                    mpath,
-                    query=f"refresh:{rid}",
-                    harness_chain=list(dict.fromkeys(str(s["harness"]) for s in receipt.get("steps") or [])),
-                    ports_used=sorted({str(s.get("stdout_port") or "") for s in receipt.get("steps") or [] if s.get("stdout_port")}),
-                    tags=["refresh", rid],
-                    outcome="ok",
-                    receipt_id=str(receipt["receipt_id"]),
-                )
 
             results.append({
                 "recipe_id": rid,
@@ -496,22 +482,28 @@ def promote_episode(
     dup_threshold: float = 0.80,
     memory_path: Path | None = None,
     recipes_dir: Path | None = None,
+    snapshot: WorkspaceSnapshot | None = None,
 ) -> dict[str, Any]:
     """Promote a verified snap_memory episode into a deduplicated, schema-valid recipe JSON file."""
     if tier not in VALID_RECIPE_TIERS:
         raise ComposeFailure("selection", f"Invalid recipe tier {tier!r}", operation="promote_episode")
 
-    root = Path(workspace_root).resolve()
+    root = snapshot.root if snapshot is not None else Path(workspace_root).resolve()
     rdir = recipes_dir or (root / "recipes")
     mpath = memory_path or (root / "cards" / "snap_memory.json")
-    mem_doc = load_snap_memory(mpath)
+    mem_doc = snapshot.memory if (snapshot is not None and memory_path is None) else load_snap_memory(mpath)
     ep = next((item for item in (mem_doc.get("episodes") or []) if item.get("episode_id") == episode_id), None)
     if ep is None:
         raise ComposeFailure("selection", f"Episode {episode_id!r} not found in {mpath}", operation="promote_episode", path=mpath)
 
     chain = [str(h) for h in (ep.get("harness_chain") or []) if h]
     rid = (recipe_id or f"promoted_{episode_id.removeprefix('ep:')}").removesuffix(".json").strip()
-    graph = compile_landscape_graph(root)
+    catalog = snapshot.catalog if snapshot is not None else build_catalog(root)
+    graph = snapshot.graph if snapshot is not None else compile_landscape_graph(
+        root,
+        catalog=catalog,
+        microkernels=snapshot.microkernels if snapshot is not None else None,
+    )
     synthesized = synthesize_recipe(
         chain,
         graph,
@@ -521,7 +513,6 @@ def promote_episode(
     if synthesized is None:
         raise ComposeFailure("selection", f"Unable to synthesize recipe from episode {episode_id!r}", operation="promote_episode")
 
-    catalog = build_catalog(root)
     validate_recipe(synthesized, catalog)
 
     existing = {k: v[1] for k, v in _load_recipes_map(rdir).items()}

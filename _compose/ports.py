@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
+from .contracts import UNSEALED_ENVELOPE_KEYS, verify_bundle_checksum, verify_envelope_integrity
 from .io_guard import ComposeFailure, canonical_json, sha256_hex
 
 VALID_PORTS = frozenset({
@@ -19,9 +20,6 @@ VALID_PORTS = frozenset({
     "json/any",
 })
 
-_OSINT_CORE_KEYS = ("schema", "artifact", "facets", "signatures", "provider", "source_provenance")
-_RE_CORE_KEYS = ("schema", "artifact", "facets", "signatures", "provider")
-
 
 def ports_compatible(produced: str, consumed: str, *, has_extract: bool = False) -> bool:
     """Return True if an upstream output port can connect cleanly to a downstream consumer port."""
@@ -32,28 +30,16 @@ def ports_compatible(produced: str, consumed: str, *, has_extract: bool = False)
 
 
 def verify_envelope_checksum(payload: dict[str, Any], *, source_label: str = "<envelope>") -> None:
-    """Verify SHA-256 ``evidence_id`` according to the producer schema's canonical body rules."""
-    ev = payload.get("evidence_id")
-    if not isinstance(ev, str) or not ev.startswith("ev:"):
-        raise ComposeFailure("integrity", f"Envelope missing ev: digest in {source_label}", operation="verify_envelope_checksum", path=source_label, integrity_check="evidence_id")
-
-    schema = str(payload.get("schema") or "")
-    if schema.startswith("re_core."):
-        body = {k: payload[k] for k in _RE_CORE_KEYS if k in payload}
-    elif schema.startswith("osint_core."):
-        body = {k: payload[k] for k in _OSINT_CORE_KEYS if k in payload}
-    else:
-        body = {k: v for k, v in payload.items() if k != "evidence_id"}
-
-    expected = "ev:" + sha256_hex(canonical_json(body))
-    if ev != expected:
-        raise ComposeFailure(
-            "integrity",
-            f"Envelope evidence_id checksum mismatch in {source_label}: {ev} != {expected}",
-            operation="verify_envelope_checksum",
-            path=source_label,
-            integrity_check="evidence_id",
-        )
+    """Verify SHA-256 ``evidence_id`` across all sealed fields (excluding unsealed metadata)."""
+    verify_envelope_integrity(
+        payload,
+        required_keys=(),
+        unsealed_keys=UNSEALED_ENVELOPE_KEYS,
+        error_cls=ComposeFailure,
+        operation="verify_envelope_checksum",
+        source_label=source_label,
+        integrity_check="evidence_id",
+    )
 
 
 def _validate_json_any(payload: Any, source_label: str, *, deep_verify: bool) -> dict[str, Any]:
@@ -89,10 +75,18 @@ def _validate_bundle(payload: Any, source_label: str, *, deep_verify: bool) -> d
 
     if deep_verify and ":" in bid:
         prefix, digest = bid.split(":", 1)
-        if len(digest) == 64 and isinstance(envelopes, list) and prefix.endswith("b"):
-            expected_bid = f"{prefix}:{sha256_hex(canonical_json({k: v for k, v in obj.items() if k != 'bundle_id'}))}"
-            if bid != expected_bid:
-                raise ComposeFailure("integrity", f"Bundle checksum mismatch in {source_label}", operation="verify_artifact_schema", path=source_label, integrity_check="bundle_id")
+        if len(digest) == 64 and (
+            (isinstance(envelopes, list) and prefix.endswith("b"))
+            or (isinstance(entries, list) and prefix in ("case", "bnd"))
+        ):
+            verify_bundle_checksum(
+                obj,
+                expected_prefix=prefix,
+                error_cls=ComposeFailure,
+                operation="verify_artifact_schema",
+                source_label=source_label,
+                integrity_check="bundle_id",
+            )
         if isinstance(envelopes, list):
             for idx, env in enumerate(envelopes):
                 if isinstance(env, dict) and "schema" in env and "artifact" in env:

@@ -4,9 +4,16 @@ from __future__ import annotations
 
 import html
 import json
+from pathlib import Path
+import sys
 from typing import Any, Sequence
 
-from .io_guard import TargetFailure, canonical_json, sha256_hex, utc_now_iso
+_REPO_ROOT = Path(__file__).resolve().parents[3]
+if (_REPO_ROOT / "_compose" / "contracts.py").is_file() and str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+from _compose.contracts import bundle_checksum, verify_bundle_checksum, verify_envelope_integrity  # noqa: E402
+from .io_guard import TargetFailure, utc_now_iso
 
 BUNDLE_SCHEMA = "elec_core.bundle/2"
 KG_SCHEMA = "elec_core.kg_triples/1"
@@ -30,7 +37,7 @@ def pack_elec_bundle(envelopes: Sequence[dict[str, Any]], *, case_metadata: dict
         "envelope_count": len(envs),
         "envelopes": envs,
     }
-    return {**body, "bundle_id": "elecb:" + sha256_hex(canonical_json(body))}
+    return {**body, "bundle_id": bundle_checksum("elecb", body)}
 
 
 def inspect_elec_bundle(bundle: dict[str, Any], *, kind: str | None = None) -> dict[str, Any]:
@@ -38,19 +45,20 @@ def inspect_elec_bundle(bundle: dict[str, Any], *, kind: str | None = None) -> d
     if not isinstance(bundle, dict) or not str(bundle.get("bundle_id") or "").startswith("elecb:"):
         raise TargetFailure("malformed", "Invalid elec_core bundle (missing elecb: bundle_id)", operation="inspect_elec_bundle")
 
-    core_body = {k: v for k, v in bundle.items() if k != "bundle_id"}
-    expected_bid = "elecb:" + sha256_hex(canonical_json(core_body))
-    if bundle["bundle_id"] != expected_bid:
-        raise TargetFailure("integrity", f"Bundle checksum mismatch: {bundle['bundle_id']} != {expected_bid}", operation="inspect_elec_bundle", integrity_check="bundle_id")
+    verify_bundle_checksum(bundle, expected_prefix="elecb", error_cls=TargetFailure, operation="inspect_elec_bundle", integrity_check="bundle_id")
 
     envs = bundle.get("envelopes") or []
     matched: list[dict[str, Any]] = []
     for idx, env in enumerate(envs):
-        ev = env.get("evidence_id")
-        env_body = {k: v for k, v in env.items() if k != "evidence_id"}
-        expected_ev = "ev:" + sha256_hex(canonical_json(env_body))
-        if ev != expected_ev:
-            raise TargetFailure("integrity", f"Envelope #{idx} checksum mismatch: {ev} != {expected_ev}", operation="inspect_elec_bundle", integrity_check="evidence_id")
+        verify_envelope_integrity(
+            env,
+            required_keys=(),
+            unsealed_keys=("evidence_id",),
+            error_cls=TargetFailure,
+            operation="inspect_elec_bundle",
+            source_label=f"envelope#{idx}",
+            integrity_check="evidence_id",
+        )
         if not kind or env.get("artifact", {}).get("detected_kind") == kind:
             matched.append(env)
 

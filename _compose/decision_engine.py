@@ -19,14 +19,15 @@ import math
 from pathlib import Path
 import re
 import time
-from typing import Any, Sequence
+from typing import Any
 
-from .catalog import build_catalog
-from .dag_runner import RECIPE_SCHEMA, validate_recipe
-from .io_guard import ComposeFailure, bounded_read_text
-from .landscape_kg import compile_landscape_graph
+from .dag_runner import validate_recipe
+from .io_guard import Budgets, ComposeFailure, bounded_read_json, bounded_read_text
+from .landscape_kg import WorkspaceSnapshot, compile_landscape_graph, load_workspace_snapshot
 from .microkernel import evaluate_action_gate, load_all_microkernels
 from .opinions import conjoin, from_evidence, gate_opinion
+from .recipe_synth import synthesize_recipe
+from .runtime_settings import SettingsRegistry
 from .snap_memory import load_snap_memory, score_chain_memory
 
 DECISION_SCHEMA = "compose_core.decision/1"
@@ -61,7 +62,7 @@ def _load_or_compile_graph(workspace_root: Path, graph: dict[str, Any] | None = 
         return graph
     gfile = workspace_root / "cards" / "landscape_graph.json"
     if gfile.is_file():
-        return json.loads(gfile.read_text(encoding="utf-8"))
+        return bounded_read_json(gfile, Budgets().max_bytes, operation="load_landscape_graph")
     return compile_landscape_graph(workspace_root)
 
 
@@ -234,251 +235,32 @@ def _run_md_bm25(workspace_root: Path, query: str, *, top_k: int) -> dict[str, A
     }
 
 
-def synthesize_recipe(
-    harnesses_order: Sequence[str],
-    graph: dict[str, Any],
+def _resolve_onto_inputs(
+    workspace_root: Path,
     *,
-    recipe_id: str = "synthesized_landscape_plan",
-    description: str = "Synthesized by _compose/decision_engine.py",
-) -> dict[str, Any] | None:
-    """Synthesize a valid ``compose_core.recipe/1`` connecting an ordered list of harnesses."""
-    if not harnesses_order:
-        return None
-    h_map = graph.get("harnesses") or {}
-    snap_edges = graph.get("snap_edges") or []
-    ordered = list(dict.fromkeys(h for h in harnesses_order if h in h_map))
-    if not ordered:
-        return None
+    snapshot: WorkspaceSnapshot | None,
+    graph: dict[str, Any] | None,
+    catalog: dict[str, Any] | None,
+    memory: dict[str, Any] | None,
+) -> tuple[dict[str, Any], dict[str, Any], dict[str, dict[str, Any]], dict[str, Any]]:
+    if snapshot is not None:
+        return (
+            graph if graph is not None else snapshot.graph,
+            catalog if catalog is not None else snapshot.catalog,
+            snapshot.microkernels,
+            memory if memory is not None else snapshot.memory,
+        )
+    if graph is None and catalog is None:
+        snap = load_workspace_snapshot(workspace_root, include_memory=(memory is None), prefer_compiled_graph=True)
+        return snap.graph, snap.catalog, snap.microkernels, (memory if memory is not None else snap.memory)
+    from .catalog import build_catalog
 
-    steps: list[dict[str, Any]] = []
-    prod_step_by_harness: dict[str, str] = {}
-
-    for idx, hname in enumerate(ordered):
-        hmeta = h_map[hname]
-        ep = hmeta["default_entrypoint"]
-        sid = f"step_{idx + 1}_{hname.removeprefix('harness-').replace('-', '_')}"
-        step_obj: dict[str, Any] = {
-            "id": sid,
-            "harness": hname,
-            "args": list(ep.get("args") or []),
-            "stdout_port": str(ep.get("stdout_port") or "pipeline_report/1"),
-        }
-        if ep.get("extract"):
-            step_obj["extract"] = dict(ep["extract"])
-        steps.append(step_obj)
-        prod_step_by_harness[hname] = sid
-
-    # Wire pairwise consecutive or converging edges along verified snap_edges
-    edge_lookup = {(e["from"], e["to"]): e for e in snap_edges}
-    steps_by_id = {s["id"]: s for s in steps}
-
-    # Special convergence when harness-knowledge-graph fuses earlier harnesses
-    kg_sid = prod_step_by_harness.get("harness-knowledge-graph")
-    upstream_kg_refs: list[str] = []
-    kg_inputs: dict[str, Any] = {}
-
-    for i in range(len(ordered) - 1):
-        src_h = ordered[i]
-        dst_h = ordered[i + 1]
-        src_sid = prod_step_by_harness[src_h]
-        src_step = steps_by_id[src_sid]
-        dst_sid = prod_step_by_harness[dst_h]
-        edge = edge_lookup.get((src_h, dst_h))
-        if edge is None and len(ordered) >= 2:
-            # Check if src_h feeds any later step
-            for later_h in ordered[i + 1 :]:
-                if (src_h, later_h) in edge_lookup:
-                    edge = edge_lookup[(src_h, later_h)]
-                    dst_h = later_h
-                    dst_sid = prod_step_by_harness[later_h]
-                    break
-        if edge is None:
-            continue
-
-        port = str(edge["port"])
-        if port == "sarif/2.1.0" and dst_h == "harness-security-forensics":
-            if src_step["stdout_port"] == "envelope/1":
-                sarif_id = f"{src_sid}_sarif"
-                steps.append({
-                    "id": sarif_id,
-                    "harness": src_h,
-                    "args": ["sarif-export", f"${{steps.{src_sid}.outputs.stdout}}"],
-                    "inputs": {"env": {"from": f"{src_sid}.stdout", "port": "envelope/1"}},
-                    "stdout_port": "sarif/2.1.0",
-                })
-                src_ref = f"{sarif_id}.stdout"
-                arg_ref = f"${{steps.{sarif_id}.outputs.stdout}}"
-            else:
-                sarif_id = f"{src_sid}_sarif"
-                steps.append({
-                    "id": sarif_id,
-                    "harness": src_h,
-                    "args": ["sarif-export", f"${{steps.{src_sid}.outputs.bundle}}"],
-                    "inputs": {"bundle": {"from": f"{src_sid}.bundle", "port": "bundle/2"}},
-                    "stdout_port": "sarif/2.1.0",
-                })
-                src_ref = f"{sarif_id}.stdout"
-                arg_ref = f"${{steps.{sarif_id}.outputs.stdout}}"
-            steps_by_id[dst_sid] = {
-                "id": dst_sid,
-                "harness": dst_h,
-                "args": ["ingest-sarif", arg_ref],
-                "inputs": {"sarif": {"from": src_ref, "port": "sarif/2.1.0"}},
-                "stdout_port": "envelope/1",
-            }
-        elif port == "geojson/1" and src_h == "harness-osint" and dst_h == "harness-geospatial-gis":
-            geo_id = f"{src_sid}_geojson"
-            steps.append({
-                "id": geo_id,
-                "harness": src_h,
-                "args": ["geojson-export", f"${{steps.{src_sid}.outputs.bundle}}"],
-                "inputs": {"bundle": {"from": f"{src_sid}.bundle", "port": "bundle/2"}},
-                "stdout_port": "geojson/1",
-            })
-            steps_by_id[dst_sid] = {
-                "id": dst_sid,
-                "harness": dst_h,
-                "args": ["audit-geojson", f"${{steps.{geo_id}.outputs.stdout}}"],
-                "inputs": {"geojson": {"from": f"{geo_id}.stdout", "port": "geojson/1"}},
-                "stdout_port": "envelope/1",
-            }
-        elif port == "kg_triples/1":
-            # Obtain kg_triples output from src_step
-            if (src_step.get("extract") or {}).get("kg_triples"):
-                src_kg_ref = f"{src_sid}.kg_triples"
-                arg_kg_ref = f"${{steps.{src_sid}.outputs.kg_triples}}"
-            elif src_h == "harness-knowledge-graph":
-                exp_id = f"{src_sid}_export"
-                steps.append({
-                    "id": exp_id,
-                    "harness": src_h,
-                    "args": ["export-triples", f"${{steps.{src_sid}.outputs.stdout}}"],
-                    "inputs": {"fused": {"from": f"{src_sid}.stdout", "port": "envelope/1"}},
-                    "stdout_port": "kg_triples/1",
-                })
-                src_kg_ref = f"{exp_id}.stdout"
-                arg_kg_ref = f"${{steps.{exp_id}.outputs.stdout}}"
-            else:
-                kg_id = f"{src_sid}_kg"
-                src_out_name = "bundle" if (src_step.get("extract") or {}).get("bundle") else "stdout"
-                src_out_port = "bundle/2" if src_out_name == "bundle" else src_step["stdout_port"]
-                steps.append({
-                    "id": kg_id,
-                    "harness": src_h,
-                    "args": ["kg-export", f"${{steps.{src_sid}.outputs.{src_out_name}}}"],
-                    "inputs": {"source": {"from": f"{src_sid}.{src_out_name}", "port": src_out_port}},
-                    "stdout_port": "kg_triples/1",
-                })
-                src_kg_ref = f"{kg_id}.stdout"
-                arg_kg_ref = f"${{steps.{kg_id}.outputs.stdout}}"
-
-            if dst_h == "harness-knowledge-graph":
-                upstream_kg_refs.append(arg_kg_ref)
-                kg_inputs[f"in_{len(kg_inputs) + 1}"] = {"from": src_kg_ref, "port": "kg_triples/1"}
-                steps_by_id[dst_sid] = {
-                    "id": dst_sid,
-                    "harness": dst_h,
-                    "args": ["fuse", *upstream_kg_refs],
-                    "inputs": dict(kg_inputs),
-                    "stdout_port": "envelope/1",
-                }
-            elif dst_h == "harness-ontology-spider":
-                # If preceded by harness-knowledge-graph fuse step, export triples from fused envelope
-                if src_h == "harness-knowledge-graph":
-                    src_kg_step_out = steps_by_id[src_sid]
-                    if src_kg_step_out.get("stdout_port") == "envelope/1":
-                        exp_id = f"{src_sid}_triples"
-                        steps.append({
-                            "id": exp_id,
-                            "harness": "harness-knowledge-graph",
-                            "args": ["export-triples", f"${{steps.{src_sid}.outputs.stdout}}"],
-                            "inputs": {"fused": {"from": f"{src_sid}.stdout", "port": "envelope/1"}},
-                            "stdout_port": "kg_triples/1",
-                        })
-                        src_kg_ref = f"{exp_id}.stdout"
-                        arg_kg_ref = f"${{steps.{exp_id}.outputs.stdout}}"
-                steps_by_id[dst_sid] = {
-                    "id": dst_sid,
-                    "harness": dst_h,
-                    "args": ["query-dialog", arg_kg_ref],
-                    "inputs": {"facts": {"from": src_kg_ref, "port": "kg_triples/1"}},
-                    "stdout_port": "envelope/1",
-                }
-
-    # Reassemble steps cleanly preserving DAG topological declaration order
-    final_steps: list[dict[str, Any]] = []
-    seen_ids: set[str] = set()
-    base_map = {s["id"]: steps_by_id.get(s["id"], s) for s in steps}
-    for s in steps:
-        sid = s["id"]
-        if sid not in seen_ids:
-            seen_ids.add(sid)
-            final_steps.append(base_map[sid])
-
-    # Auto-wire isolated multi-harness kg_triples/1 producers into a converging knowledge-graph fusion sink
-    has_any_inputs = any(s.get("inputs") for s in final_steps)
-    if not has_any_inputs and len(final_steps) >= 2 and "harness-knowledge-graph" in h_map:
-        kg_eligible = [
-            s for s in final_steps
-            if "kg_triples/1" in (h_map[s["harness"]].get("provides_ports") or [])
-        ]
-        if len(kg_eligible) >= 2:
-            conv_refs: list[str] = []
-            conv_inputs: dict[str, Any] = {}
-            for s in kg_eligible:
-                sid = s["id"]
-                if (s.get("extract") or {}).get("kg_triples"):
-                    conv_refs.append(f"${{steps.{sid}.outputs.kg_triples}}")
-                    conv_inputs[f"in_{len(conv_inputs) + 1}"] = {"from": f"{sid}.kg_triples", "port": "kg_triples/1"}
-                else:
-                    exp_id = f"{sid}_kg"
-                    out_name = "bundle" if (s.get("extract") or {}).get("bundle") else "stdout"
-                    out_port = "bundle/2" if out_name == "bundle" else s["stdout_port"]
-                    final_steps.append({
-                        "id": exp_id,
-                        "harness": s["harness"],
-                        "args": ["kg-export", f"${{steps.{sid}.outputs.{out_name}}}"],
-                        "inputs": {"source": {"from": f"{sid}.{out_name}", "port": out_port}},
-                        "stdout_port": "kg_triples/1",
-                    })
-                    seen_ids.add(exp_id)
-                    conv_refs.append(f"${{steps.{exp_id}.outputs.stdout}}")
-                    conv_inputs[f"in_{len(conv_inputs) + 1}"] = {"from": f"{exp_id}.stdout", "port": "kg_triples/1"}
-            fuse_id = kg_sid or "step_fuse_knowledge_graph"
-            if fuse_id not in seen_ids:
-                final_steps.append({
-                    "id": fuse_id,
-                    "harness": "harness-knowledge-graph",
-                    "args": ["fuse", *conv_refs],
-                    "inputs": conv_inputs,
-                    "stdout_port": "envelope/1",
-                })
-                seen_ids.add(fuse_id)
-                kg_sid = fuse_id
-
-    # Move consumers after any newly appended adapter steps
-    id_pos = {s["id"]: idx for idx, s in enumerate(final_steps)}
-    changed = True
-    while changed:
-        changed = False
-        for idx, s in enumerate(final_steps):
-            deps = [str(v["from"]).split(".", 1)[0] for v in (s.get("inputs") or {}).values()]
-            max_dep = max((id_pos[d] for d in deps if d in id_pos), default=-1)
-            if max_dep > idx:
-                item = final_steps.pop(idx)
-                final_steps.insert(max_dep, item)
-                id_pos = {st["id"]: j for j, st in enumerate(final_steps)}
-                changed = True
-                break
-
-    if kg_sid and kg_sid not in seen_ids:
-        return None
-    return {
-        "schema": RECIPE_SCHEMA,
-        "recipe_id": recipe_id,
-        "description": description,
-        "steps": final_steps,
-    }
+    return (
+        _load_or_compile_graph(workspace_root, graph),
+        catalog if catalog is not None else build_catalog(workspace_root),
+        load_all_microkernels(workspace_root),
+        memory if memory is not None else load_snap_memory(workspace_root / "cards" / "snap_memory.json"),
+    )
 
 
 def _run_onto_graph(
@@ -486,16 +268,16 @@ def _run_onto_graph(
     query: str,
     *,
     config: DecisionConfig,
+    snapshot: WorkspaceSnapshot | None = None,
     graph: dict[str, Any] | None = None,
     memory: dict[str, Any] | None = None,
     catalog: dict[str, Any] | None = None,
     now_utc: str | None = None,
 ) -> dict[str, Any]:
     t0 = time.perf_counter()
-    g = _load_or_compile_graph(workspace_root, graph)
-    cat = catalog or build_catalog(workspace_root)
-    microkernels = load_all_microkernels(workspace_root)
-    mem_doc = memory if memory is not None else load_snap_memory(workspace_root / "cards" / "snap_memory.json")
+    g, cat, microkernels, mem_doc = _resolve_onto_inputs(
+        workspace_root, snapshot=snapshot, graph=graph, catalog=catalog, memory=memory
+    )
 
     q_lower = query.lower()
     q_toks = set(_tokenize(query))
@@ -840,13 +622,20 @@ def decide_landscape(
     query: str,
     *,
     config: DecisionConfig | None = None,
+    settings: SettingsRegistry | None = None,
+    snapshot: WorkspaceSnapshot | None = None,
     graph: dict[str, Any] | None = None,
     memory: dict[str, Any] | None = None,
     catalog: dict[str, Any] | None = None,
     now_utc: str | None = None,
 ) -> dict[str, Any]:
     """Run one of ``md_grep``, ``md_bm25``, ``onto_graph_decision``, or ``onto_graph_memory``."""
-    cfg = config or DecisionConfig()
+    if config is not None:
+        cfg = config
+    elif settings is not None:
+        cfg = DecisionConfig(half_life_days=settings.resolve_half_life_days())
+    else:
+        cfg = DecisionConfig()
     if not str(query or "").strip() or not _tokenize(query):
         raise ComposeFailure("selection", "Decision query must contain at least one meaningful search token", operation="decide_landscape")
 
@@ -866,9 +655,9 @@ def decide_landscape(
             half_life_days=cfg.half_life_days,
             emit_recipe=cfg.emit_recipe,
         )
-        return _run_onto_graph(root, query, config=eff_cfg, graph=graph, memory=memory, catalog=catalog, now_utc=now_utc)
+        return _run_onto_graph(root, query, config=eff_cfg, snapshot=snapshot, graph=graph, memory=memory, catalog=catalog, now_utc=now_utc)
     if cfg.strategy == "onto_graph_memory":
-        return _run_onto_graph(root, query, config=cfg, graph=graph, memory=memory, catalog=catalog, now_utc=now_utc)
+        return _run_onto_graph(root, query, config=cfg, snapshot=snapshot, graph=graph, memory=memory, catalog=catalog, now_utc=now_utc)
     raise ComposeFailure("selection", f"Unknown strategy {cfg.strategy!r}", operation="decide_landscape")
 
 
@@ -878,20 +667,17 @@ def compare_strategies_on_query(
     *,
     top_k: int = 4,
     emit_recipe: bool = True,
+    snapshot: WorkspaceSnapshot | None = None,
 ) -> dict[str, Any]:
     """Run all 4 strategies side-by-side on any ad-hoc query for live hypothesis testing."""
     root = Path(workspace_root).resolve()
-    g = _load_or_compile_graph(root)
-    mem = load_snap_memory(root / "cards" / "snap_memory.json")
-    cat = build_catalog(root)
+    snap = snapshot or load_workspace_snapshot(root, include_memory=True, prefer_compiled_graph=True)
     results = {
         strat: decide_landscape(
             root,
             query,
             config=DecisionConfig(strategy=strat, top_k=top_k, emit_recipe=emit_recipe),
-            graph=g,
-            memory=mem,
-            catalog=cat,
+            snapshot=snap,
         )
         for strat in ("md_grep", "md_bm25", "onto_graph_decision", "onto_graph_memory")
     }

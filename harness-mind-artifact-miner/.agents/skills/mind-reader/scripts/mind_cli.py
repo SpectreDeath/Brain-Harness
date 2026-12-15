@@ -28,6 +28,7 @@ from mind_core import (
     guarded,
     inspect_mind_bundle,
     mine_brain_timeline,
+    mine_conversations_store,
     run_mind_pipeline,
     salvage_temp_sandbox,
 )
@@ -79,6 +80,51 @@ def cmd_inspect_bundle(bundle_file: Path) -> None:
 def cmd_kg_export(bundle_file: Path) -> None:
     bundle = bounded_read_json(bundle_file, Budgets().max_bytes, operation="kg_export")
     emit_json(export_knowledge_graph_triples(bundle))
+
+
+@cli.command("mine-conversations")
+@click.argument("conversations_dir", type=click.Path(exists=True, file_okay=False, path_type=Path))
+@click.option("--max-files", type=int, default=2000, show_default=True)
+@click.option("--stage-dir", type=click.Path(file_okay=False, path_type=Path), default=None)
+@click.option("--case-id", default="MIND-CONV-001", show_default=True)
+@click.option("--detail", type=click.Choice(["auto", "summary", "complete"]), default="complete", show_default=True)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_mine_conversations(
+    conversations_dir: Path,
+    max_files: int,
+    stage_dir: Path | None,
+    case_id: str,
+    detail: str,
+    output: Path | None,
+) -> None:
+    """Reflect read-only on an Antigravity conversations directory (.db SQLite WAL + .pb)."""
+    report = mine_conversations_store(
+        conversations_dir,
+        max_files=max_files,
+        stage_dir=stage_dir,
+        case_id=case_id,
+    )
+    if detail == "summary":
+        emit_json(
+            {
+                k: v
+                for k, v in report.items()
+                if k
+                not in (
+                    "bundle",
+                    "kg_triples",
+                    "conversations_records",
+                    "workspaces_records",
+                    "errors_records",
+                    "trajectory_actions",
+                    "mem_manifest",
+                )
+            },
+            output,
+        )
+    else:
+        emit_json(deliver_budgeted_result(report, detail=detail), output)
 
 
 @cli.command("run-pipeline")

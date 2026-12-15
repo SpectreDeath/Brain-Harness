@@ -5,12 +5,18 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timezone
 import functools
-import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import sys
 from typing import Any, Callable, TypeVar
+
+from .contracts import (
+    canonical_json as canonical_json,
+    sha256_hex as sha256_hex,
+    utc_now_iso as utc_now_iso,
+)
 
 F = TypeVar("F", bound=Callable[..., Any])
 
@@ -27,8 +33,24 @@ FAILURE_KINDS: dict[str, tuple[str, str, bool, str]] = {
 }
 
 
-def utc_now_iso() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+def parse_iso_utc(ts: str | None) -> datetime:
+    """Parse an ISO-8601 timestamp cleanly into timezone-aware UTC datetime."""
+    if not ts:
+        return datetime.now(timezone.utc)
+    clean = ts.strip()
+    if clean.endswith("Z"):
+        clean = clean[:-1] + "+00:00"
+    dt = datetime.fromisoformat(clean)
+    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+
+
+def atomic_write_json(path: str | Path, payload: Any, *, indent: int = 2) -> None:
+    """Atomically write formatted JSON to disk via sibling temp file rename."""
+    p = Path(path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = p.with_suffix(p.suffix + ".tmp")
+    tmp_path.write_text(json.dumps(payload, indent=indent, ensure_ascii=False) + "\n", encoding="utf-8")
+    os.replace(tmp_path, p)
 
 
 def configure_utf8_streams() -> None:
@@ -40,15 +62,6 @@ def configure_utf8_streams() -> None:
                 stream.reconfigure(encoding="utf-8")
         except Exception:
             pass
-
-
-def canonical_json(data: Any) -> str:
-    return json.dumps(data, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
-
-
-def sha256_hex(data: bytes | str) -> str:
-    raw = data.encode("utf-8") if isinstance(data, str) else data
-    return hashlib.sha256(raw).hexdigest()
 
 
 def sanitize_path(path_value: str | os.PathLike[str], base_dir: Path | None = None) -> str:
@@ -155,6 +168,31 @@ def bounded_read_json(path: str | os.PathLike[str], max_bytes: int, *, operation
         return json.loads(text)
     except json.JSONDecodeError as exc:
         raise ComposeFailure("malformed", f"Invalid JSON in {sanitize_path(path)}: {exc}", operation=operation, path=path, format="json") from exc
+
+
+def parse_json_stdout(stdout_raw: str, *, label: str = "step", operation: str = "run_recipe") -> Any:
+    """Parse canonical JSON stdout, salvaging leading log chatter or markdown fences deterministically."""
+    text = stdout_raw.strip()
+    if not text:
+        raise ComposeFailure("malformed", f"Step {label!r} emitted empty stdout", operation=operation)
+    try:
+        return json.loads(text)
+    except Exception:
+        pass
+    fence = re.search(r"```(?:json)?\s*([\s\S]*?)```", text, re.IGNORECASE)
+    if fence:
+        candidate = fence.group(1).strip()
+        try:
+            return json.loads(candidate)
+        except Exception:
+            pass
+    for idx, ch in enumerate(text):
+        if ch in "{[":
+            try:
+                return json.loads(text[idx:])
+            except Exception:
+                continue
+    raise ComposeFailure("malformed", f"Step {label!r} did not emit valid JSON on stdout", operation=operation)
 
 
 def emit_json(payload: Any, output: Path | None = None) -> None:

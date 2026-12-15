@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import hashlib
+import importlib
 from pathlib import Path
 import sys
 
@@ -12,6 +12,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+import _compose.opinions as compose_opinions  # noqa: E402
 from _compose.opinions import (  # noqa: E402
     OPINION_SCHEMA,
     Opinion,
@@ -26,21 +27,23 @@ from _compose.opinions import (  # noqa: E402
     vacuous_discount,
 )
 
-MIRROR_PATHS = [
-    REPO_ROOT / "harness-osint" / "_tools" / "osint_core" / "opinions.py",
-    REPO_ROOT / "harness-knowledge-graph" / "_tools" / "kg_core" / "opinions.py",
-    REPO_ROOT / "harness-ontology-spider" / "_tools" / "ont_core" / "opinions.py",
-    REPO_ROOT / "harness-portal-hub" / "_tools" / "portal_core" / "opinions.py",
+MIRROR_SPECS = [
+    (REPO_ROOT / "harness-osint" / "_tools", "osint_core.opinions"),
+    (REPO_ROOT / "harness-knowledge-graph" / "_tools", "kg_core.opinions"),
+    (REPO_ROOT / "harness-ontology-spider" / "_tools", "ont_core.opinions"),
+    (REPO_ROOT / "harness-portal-hub" / "_tools", "portal_core.opinions"),
 ]
 
 
-def test_opinion_mirrors_are_byte_identical_to_canonical_compose() -> None:
-    canonical = REPO_ROOT / "_compose" / "opinions.py"
-    canon_sha = hashlib.sha256(canonical.read_bytes()).hexdigest()
-    for mirror in MIRROR_PATHS:
-        assert mirror.is_file(), f"Missing parity mirror: {mirror}"
-        mirror_sha = hashlib.sha256(mirror.read_bytes()).hexdigest()
-        assert mirror_sha == canon_sha, f"Parity drift in {mirror}"
+def test_opinion_shims_reexport_canonical_compose() -> None:
+    for tools_dir, mod_name in MIRROR_SPECS:
+        if str(tools_dir) not in sys.path:
+            sys.path.insert(0, str(tools_dir))
+        mod = importlib.import_module(mod_name)
+        assert mod.OPINION_SCHEMA == OPINION_SCHEMA
+        assert mod.Opinion is Opinion
+        for sym in compose_opinions.__all__:
+            assert getattr(mod, sym) is getattr(compose_opinions, sym), f"{mod_name}.{sym} diverged from _compose.opinions"
 
 
 def test_evidence_amendment_vectors_weighted_and_unweighted() -> None:

@@ -11,7 +11,6 @@ from __future__ import annotations
 import json
 from pathlib import Path
 import sys
-import tempfile
 import webbrowser
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -23,14 +22,15 @@ import click
 from _compose.benchmark import DEFAULT_STRATEGIES, evaluate_scenario_pack, render_benchmark_html
 from _compose.cards import verify_card_parity, write_all_cards
 from _compose.catalog import build_catalog, route_task
-from _compose.dag_runner import inspect_receipt, run_recipe, validate_recipe
+from _compose.dag_runner import execute_and_record, inspect_receipt, validate_recipe
 from _compose.dashboard import create_dashboard_server
 from _compose.decision_engine import DecisionConfig, compare_strategies_on_query, decide_landscape
 from _compose.fts_catalog import build_fts_catalog, get_fts_meta, query_fts_catalog, verify_fts_catalog_parity
-from _compose.io_guard import Budgets, ComposeFailure, bounded_read_json, configure_utf8_streams, emit_json, guarded
+from _compose.io_guard import ComposeFailure, bounded_read_json, configure_utf8_streams, emit_json, guarded
 from _compose.landscape_kg import write_landscape_artifacts
 from _compose.microkernel import load_all_microkernels, load_microkernel
 from _compose.recipe_registry import audit_recipes, promote_episode, refresh_recipes
+from _compose.runtime_settings import SettingsRegistry
 from _compose.snap_memory import record_episode, seed_default_snap_memory
 
 
@@ -80,8 +80,9 @@ def cmd_list_connections(from_harness: str | None, to_harness: str | None, port:
 @guarded
 def cmd_validate_recipe(recipe_file: Path) -> None:
     """Validate step references, port types, and DAG acyclicity for a recipe."""
+    budgets = SettingsRegistry.from_env().resolve_budgets()
     catalog = build_catalog(_REPO_ROOT)
-    recipe = bounded_read_json(recipe_file, Budgets().max_bytes, operation="validate_recipe")
+    recipe = bounded_read_json(recipe_file, budgets.max_bytes, operation="validate_recipe")
     emit_json(validate_recipe(recipe, catalog))
 
 
@@ -107,32 +108,22 @@ def cmd_run(
 ) -> None:
     """Execute a multi-harness DAG recipe in isolated subprocesses and emit a signed receipt."""
     env_policy = {"inherit": "all", "ignore_default_excludes": False} if scrub_secrets else None
-    receipt = run_recipe(
+    settings = SettingsRegistry.from_env()
+    receipt, verified = execute_and_record(
         recipe_file,
         workspace_root=_REPO_ROOT,
         run_dir=run_dir,
         dry_run=dry_run,
-        budgets=Budgets(),
+        settings=settings,
         env_policy=env_policy,
+        record_memory=record_memory,
+        memory_file=memory_file,
+        memory_tags=[recipe_file.stem],
     )
-    if record_memory and not dry_run:
-        recipe_doc = bounded_read_json(recipe_file, Budgets().max_bytes, operation="read_recipe_for_memory")
-        chain = list(dict.fromkeys(str(s["harness"]) for s in (recipe_doc.get("steps") or []) if isinstance(s, dict) and s.get("harness")))
-        if chain:
-            mem_target = memory_file or (_REPO_ROOT / "cards" / "snap_memory.json")
-            record_episode(
-                mem_target,
-                query=str(recipe_doc.get("description") or recipe_file.stem),
-                harness_chain=chain,
-                ports_used=sorted({str(s.get("stdout_port") or "") for s in (recipe_doc.get("steps") or []) if s.get("stdout_port")}),
-                tags=[recipe_file.stem],
-                outcome="ok",
-                receipt_id=receipt.get("receipt_id"),
-            )
     if dry_run or detail == "complete":
         emit_json(receipt, output)
     else:
-        emit_json(inspect_receipt(receipt, verify=True), output)
+        emit_json(verified, output)
 
 
 @cli.command("inspect-receipt")
@@ -140,7 +131,8 @@ def cmd_run(
 @guarded
 def cmd_inspect_receipt(receipt_file: Path) -> None:
     """Verify a compose_core.receipt/1 checksum."""
-    receipt = bounded_read_json(receipt_file, Budgets().max_bytes, operation="inspect_receipt")
+    budgets = SettingsRegistry.from_env().resolve_budgets()
+    receipt = bounded_read_json(receipt_file, budgets.max_bytes, operation="inspect_receipt")
     emit_json(inspect_receipt(receipt, verify=True))
 
 
@@ -194,7 +186,7 @@ def cmd_build_landscape(seed_memory: bool) -> None:
 @click.option("--disable-taxonomy", is_flag=True, default=False)
 @click.option("--disable-inhibitory", is_flag=True, default=False)
 @click.option("--disable-memory", is_flag=True, default=False)
-@click.option("--half-life", "half_life_days", type=float, default=14.0, show_default=True)
+@click.option("--half-life", "half_life_days", type=float, default=None, help="Memory decay half-life in days (defaults to compose.half_life_days / 14.0).")
 @click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
 @guarded
 def cmd_decide(
@@ -205,17 +197,18 @@ def cmd_decide(
     disable_taxonomy: bool,
     disable_inhibitory: bool,
     disable_memory: bool,
-    half_life_days: float,
+    half_life_days: float | None,
     output: Path | None,
 ) -> None:
     """Decide harnesses and synthesize snap plans via ontological KG + Rule-55 + snap memory."""
+    settings = SettingsRegistry.from_env()
     cfg = DecisionConfig(
         strategy=strategy,
         top_k=top_k,
         use_taxonomy=not disable_taxonomy,
         use_inhibitory=not disable_inhibitory,
         use_memory=not disable_memory,
-        half_life_days=half_life_days,
+        half_life_days=settings.resolve_half_life_days(half_life_days),
         emit_recipe=emit_recipe,
     )
     emit_json(decide_landscape(_REPO_ROOT, query, config=cfg), output)
@@ -240,28 +233,24 @@ def cmd_experiment(
     output: Path | None,
 ) -> None:
     """Side-by-side microscope comparing md_grep, md_bm25, onto_graph_decision, and onto_graph_memory on any prompt."""
+    settings = SettingsRegistry.from_env()
     res = compare_strategies_on_query(_REPO_ROOT, query, top_k=top_k, emit_recipe=True)
     if execute:
         best = res["full_results"]["onto_graph_memory"]
         recipe = best.get("recipe")
         if not recipe or not best.get("recipe_valid"):
             raise ComposeFailure("selection", "No valid multi-harness recipe synthesized for live execution", operation="experiment")
-        rdir = run_dir or Path(tempfile.mkdtemp(prefix="compose_exp_"))
-        rpath = rdir / "synthesized_recipe.json"
-        rpath.parent.mkdir(parents=True, exist_ok=True)
-        rpath.write_text(json.dumps(recipe, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-        receipt = run_recipe(rpath, workspace_root=_REPO_ROOT, run_dir=rdir / "run", budgets=Budgets())
-        res["execution_receipt"] = inspect_receipt(receipt, verify=True)
-        if record_memory:
-            mem_target = memory_file or (_REPO_ROOT / "cards" / "snap_memory.json")
-            record_episode(
-                mem_target,
-                query=query,
-                harness_chain=list(best.get("selected_harnesses") or []),
-                ports_used=["kg_triples/1"],
-                outcome="ok",
-                receipt_id=receipt.get("receipt_id"),
-            )
+        _receipt, verified = execute_and_record(
+            recipe,
+            workspace_root=_REPO_ROOT,
+            run_dir=(run_dir / "run") if run_dir is not None else None,
+            settings=settings,
+            record_memory=record_memory,
+            memory_file=memory_file,
+            memory_query=query,
+            memory_tags=["experiment"],
+        )
+        res["execution_receipt"] = verified
     out = {
         "schema": res["schema"],
         "query": res["query"],
@@ -303,7 +292,7 @@ def cmd_record_episode(query: str, chain: str, ports: str, tags: str, outcome: s
 @click.option("--disable-inhibitory", is_flag=True, default=False)
 @click.option("--disable-taxonomy", is_flag=True, default=False)
 @click.option("--disable-memory", is_flag=True, default=False)
-@click.option("--half-life", "half_life_days", type=float, default=14.0, show_default=True)
+@click.option("--half-life", "half_life_days", type=float, default=None, help="Memory decay half-life in days (defaults to compose.half_life_days / 14.0).")
 @click.option("--html", "html_out", type=click.Path(dir_okay=False, path_type=Path), default=None)
 @click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
 @guarded
@@ -313,11 +302,12 @@ def cmd_benchmark_landscape(
     disable_inhibitory: bool,
     disable_taxonomy: bool,
     disable_memory: bool,
-    half_life_days: float,
+    half_life_days: float | None,
     html_out: Path | None,
     output: Path | None,
 ) -> None:
     """Benchmark md_grep, md_bm25, onto_graph_decision, and onto_graph_memory with ablation toggles."""
+    settings = SettingsRegistry.from_env()
     strat_list = [s.strip() for s in strategies.split(",") if s.strip()]
     report = evaluate_scenario_pack(
         _REPO_ROOT,
@@ -326,7 +316,7 @@ def cmd_benchmark_landscape(
         disable_inhibitory=disable_inhibitory,
         disable_taxonomy=disable_taxonomy,
         disable_memory=disable_memory,
-        half_life_days=half_life_days,
+        half_life_days=settings.resolve_half_life_days(half_life_days),
     )
     if html_out is not None:
         html_out.parent.mkdir(parents=True, exist_ok=True)
@@ -424,6 +414,13 @@ def cmd_search_fts(
         emit_json(get_fts_meta(target, include_cards=False))
     else:
         emit_json(query_fts_catalog(target, query, domain=domain, port=port, capability=capability, match=match_mode, limit=limit))
+
+
+@cli.command("inspect-settings")
+@guarded
+def cmd_inspect_settings() -> None:
+    """Inspect effective runtime settings across 4-tier precedence (caller > runtime > env > default)."""
+    emit_json(SettingsRegistry.from_env().inspect_settings())
 
 
 @cli.command("dashboard")

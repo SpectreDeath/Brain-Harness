@@ -8,25 +8,18 @@ Modeled on Markdown-as-truth -> compiled read-only SQLite FTS5 index with strict
 from __future__ import annotations
 
 import contextlib
-import hashlib
 import json
 from pathlib import Path
 import re
 import sqlite3
 from typing import Any
 
-from .catalog import build_catalog
-from .io_guard import ComposeFailure
-from .landscape_kg import compile_landscape_graph
-from .microkernel import load_all_microkernels
+from .io_guard import ComposeFailure, sha256_hex
+from .landscape_kg import WorkspaceSnapshot, load_workspace_snapshot
 
 FTS_CATALOG_SCHEMA = "compose_core.fts_catalog/1"
 DEFAULT_FTS_RELPATH = Path(".compose_state") / "catalog.sqlite"
 _WORD_RX = re.compile(r"[A-Za-z0-9_/-]+")
-
-
-def _sha256_text(text: str) -> str:
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
 def _resolve_db_path(workspace_root: Path, db_path: str | Path | None) -> Path:
@@ -35,11 +28,16 @@ def _resolve_db_path(workspace_root: Path, db_path: str | Path | None) -> Path:
     return (Path(workspace_root).resolve() / DEFAULT_FTS_RELPATH).resolve()
 
 
-def _collect_canonical_records(workspace_root: str | Path) -> tuple[list[dict[str, Any]], dict[str, int]]:
-    root = Path(workspace_root).resolve()
-    graph = compile_landscape_graph(root)
-    microkernels = load_all_microkernels(root)
-    catalog = build_catalog(root)
+def _collect_canonical_records(
+    workspace_root: str | Path,
+    *,
+    snapshot: WorkspaceSnapshot | None = None,
+) -> tuple[list[dict[str, Any]], dict[str, int]]:
+    snap = snapshot or load_workspace_snapshot(workspace_root, include_memory=False)
+    root = snap.root
+    graph = snap.graph
+    microkernels = snap.microkernels
+    catalog = snap.catalog
     cat_by_name = {h["harness"]: h for h in catalog["harnesses"]}
     cards_dir = root / "cards"
 
@@ -52,7 +50,7 @@ def _collect_canonical_records(workspace_root: str | Path) -> tuple[list[dict[st
         if not card_path.is_file():
             raise ComposeFailure("integrity", f"Missing mirrored card: {card_path}", operation="build_fts_catalog", path=card_path)
         card_md = card_path.read_text(encoding="utf-8")
-        card_sha = _sha256_text(card_md)
+        card_sha = sha256_hex(card_md)
 
         metadata = {
             "harness": hname,
@@ -91,16 +89,17 @@ def build_fts_catalog(
     workspace_root: str | Path,
     *,
     db_path: str | Path | None = None,
+    snapshot: WorkspaceSnapshot | None = None,
 ) -> dict[str, Any]:
     """Compile canonical cards and microkernels into a read-only-ready SQLite FTS5 catalog."""
-    root = Path(workspace_root).resolve()
+    root = snapshot.root if snapshot is not None else Path(workspace_root).resolve()
     target = _resolve_db_path(root, db_path)
     target.parent.mkdir(parents=True, exist_ok=True)
     tmp_path = target.with_suffix(target.suffix + ".tmp")
     if tmp_path.exists():
         tmp_path.unlink()
 
-    records, counts = _collect_canonical_records(root)
+    records, counts = _collect_canonical_records(root, snapshot=snapshot)
 
     with contextlib.closing(sqlite3.connect(str(tmp_path))) as conn:
         conn.executescript(
@@ -196,11 +195,12 @@ def verify_fts_catalog_parity(
     workspace_root: str | Path,
     *,
     db_path: str | Path | None = None,
+    snapshot: WorkspaceSnapshot | None = None,
 ) -> dict[str, Any]:
     """Assert the compiled SQLite FTS5 catalog exactly matches live cards/*.md and microkernels."""
-    root = Path(workspace_root).resolve()
+    root = snapshot.root if snapshot is not None else Path(workspace_root).resolve()
     target = _resolve_db_path(root, db_path)
-    records, counts = _collect_canonical_records(root)
+    records, counts = _collect_canonical_records(root, snapshot=snapshot)
     expected_by_name = {r["harness"]: r for r in records}
 
     mismatches: list[str] = []

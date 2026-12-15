@@ -6,11 +6,9 @@ import html
 from pathlib import Path
 from typing import Any, Sequence
 
-from .catalog import build_catalog
 from .decision_engine import DecisionConfig, decide_landscape
 from .io_guard import ComposeFailure, bounded_read_json
-from .landscape_kg import compile_landscape_graph
-from .snap_memory import load_snap_memory
+from .landscape_kg import load_workspace_snapshot
 
 BENCHMARK_SCHEMA = "compose_core.landscape_benchmark/1"
 DEFAULT_STRATEGIES = ("md_grep", "md_bm25", "onto_graph_decision", "onto_graph_memory")
@@ -71,9 +69,10 @@ def evaluate_scenario_pack(
     if not isinstance(scenarios, list) or not scenarios:
         raise ComposeFailure("malformed", f"Scenario pack missing non-empty 'scenarios' list: {spath}", operation="evaluate_scenario_pack", path=spath)
 
-    g = compile_landscape_graph(root)
-    cat = build_catalog(root)
-    mem = load_snap_memory(root / "cards" / "snap_memory.json")
+    snap = load_workspace_snapshot(root, prefer_compiled_graph=False)
+    g = snap.graph
+    cat = snap.catalog
+    mem = snap.memory
 
     scorecard: dict[str, Any] = {}
     scenario_rows: list[dict[str, Any]] = []

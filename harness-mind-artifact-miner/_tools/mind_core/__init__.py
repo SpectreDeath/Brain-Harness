@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from .brain_timeline import mine_brain_timeline
+from .conversations_miner import mine_conversations_store, scrub_secrets
 from .envelope import ENVELOPE_SCHEMA, CoverageDeclaration, FacetAvailability, canonical_json, evidence_id, make_envelope, make_facet, make_signature
 from .io_guard import Budgets, TargetFailure, bounded_read_json, bounded_read_text, configure_utf8_streams, emit_json, guarded, sanitize_path
 from .mind_bundle import (
@@ -41,9 +42,11 @@ __all__ = [
     "make_facet",
     "make_signature",
     "mine_brain_timeline",
+    "mine_conversations_store",
     "pack_mind_bundle",
     "run_mind_pipeline",
     "salvage_temp_sandbox",
     "sanitize_path",
+    "scrub_secrets",
     "verify_envelope_integrity",
 ]

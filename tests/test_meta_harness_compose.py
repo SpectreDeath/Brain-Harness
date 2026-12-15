@@ -16,7 +16,7 @@ if str(REPO_ROOT) not in sys.path:
 
 from _compose import compose_cli  # noqa: E402
 from _compose.catalog import build_catalog  # noqa: E402
-from _compose.dag_runner import _parse_step_stdout_json, inspect_receipt, run_recipe, validate_recipe  # noqa: E402
+from _compose.dag_runner import _parse_step_stdout_json, inspect_receipt, parse_step_stdout_json, run_recipe, validate_recipe  # noqa: E402
 from _compose.decision_engine import DecisionConfig, decide_landscape  # noqa: E402
 from _compose.ports import verify_artifact_schema  # noqa: E402
 from _compose.snap_memory import load_snap_memory  # noqa: E402
@@ -24,10 +24,11 @@ from _compose.snap_memory import load_snap_memory  # noqa: E402
 
 def test_parse_step_stdout_json_salvages_chatter_and_fences() -> None:
     noisy = "WARNING: initializing engine...\n```json\n{\"ok\": true, \"count\": 3}\n```\n"
-    assert _parse_step_stdout_json(noisy, step_id="s1") == {"ok": True, "count": 3}
+    assert parse_step_stdout_json(noisy, step_id="s1") == {"ok": True, "count": 3}
+    assert _parse_step_stdout_json is parse_step_stdout_json
 
     prefixed = "Notice: loaded config\n{\"status\": \"ok\"}\n"
-    assert _parse_step_stdout_json(prefixed, step_id="s2") == {"status": "ok"}
+    assert parse_step_stdout_json(prefixed, step_id="s2") == {"status": "ok"}
 
 
 def test_run_recipe_archives_step_meta_and_stderr(tmp_path: Path) -> None:

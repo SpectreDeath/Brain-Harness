@@ -2,70 +2,42 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+import sys
 from typing import Any
 
-from .envelope import canonical_json, evidence_id, sha256_hex
-from .io_guard import TargetFailure, sanitize_path, utc_now_iso
+_REPO_ROOT = Path(__file__).resolve().parents[3]
+if (_REPO_ROOT / "_compose" / "contracts.py").is_file() and str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+from _compose.contracts import (  # noqa: E402
+    DEFAULT_AGENT_RESULT_BUDGET_BYTES,
+    bundle_checksum,
+    deliver_budgeted_result as _deliver_budgeted_contract,
+    inspect_standard_bundle,
+    pack_standard_bundle,
+    verify_envelope_integrity as _verify_envelope_contract,
+)
+from .io_guard import TargetFailure, sanitize_path
 
 K8S_BUNDLE_SCHEMA = "k8s_core.bundle/2"
-DEFAULT_AGENT_RESULT_BUDGET_BYTES = 16_384
 _SEV_TO_SARIF = {"critical": "error", "high": "error", "medium": "warning", "low": "note"}
 
 
 def verify_envelope_integrity(envelope: dict[str, Any]) -> None:
-    required = ("schema", "artifact", "facets", "signatures", "provider", "source_provenance")
-    missing = [k for k in required if k not in envelope]
-    if missing:
-        raise TargetFailure("malformed", f"Envelope missing required keys: {missing}", operation="verify_envelope_integrity")
-    ev = envelope.get("evidence_id")
-    if not ev:
-        raise TargetFailure("integrity", "Envelope missing evidence_id", operation="verify_envelope_integrity")
-    core = {k: v for k, v in envelope.items() if k != "evidence_id"}
-    expected = evidence_id(core)
-    if ev != expected:
-        raise TargetFailure("integrity", f"Envelope evidence_id mismatch: {ev} != {expected}", operation="verify_envelope_integrity", integrity_check="evidence_id")
+    _verify_envelope_contract(envelope, unsealed_keys=("evidence_id",), error_cls=TargetFailure)
 
 
 def _bundle_checksum(core_body: dict[str, Any]) -> str:
-    return "k8sb:" + sha256_hex(canonical_json(core_body))
+    return bundle_checksum("k8sb", core_body)
 
 
 def pack_k8s_bundle(envelopes: list[dict[str, Any]], *, case_id: str = "k8s-case", notes: str = "") -> dict[str, Any]:
-    verified: list[dict[str, Any]] = []
-    for env in envelopes:
-        verify_envelope_integrity(env)
-        verified.append(env)
-    core_body = {
-        "schema": K8S_BUNDLE_SCHEMA,
-        "case_id": case_id,
-        "created_at_utc": utc_now_iso(),
-        "notes": notes,
-        "envelope_count": len(verified),
-        "evidence_ids": [e["evidence_id"] for e in verified],
-        "envelopes": verified,
-    }
-    return {**core_body, "bundle_id": _bundle_checksum(core_body)}
+    return pack_standard_bundle(envelopes, schema=K8S_BUNDLE_SCHEMA, prefix="k8sb", case_id=case_id, notes=notes, error_cls=TargetFailure)
 
 
 def inspect_k8s_bundle(bundle: dict[str, Any], *, verify: bool = True) -> dict[str, Any]:
-    if not isinstance(bundle, dict) or bundle.get("schema") != K8S_BUNDLE_SCHEMA:
-        raise TargetFailure("malformed", "Not a k8s_core.bundle/2 payload", operation="inspect_k8s_bundle")
-    envelopes = bundle.get("envelopes") or []
-    if verify:
-        expected_bid = _bundle_checksum({k: v for k, v in bundle.items() if k != "bundle_id"})
-        if bundle.get("bundle_id") != expected_bid:
-            raise TargetFailure("integrity", "Bundle checksum mismatch", operation="inspect_k8s_bundle", integrity_check="bundle_id")
-        for env in envelopes:
-            verify_envelope_integrity(env)
-    return {
-        "schema": K8S_BUNDLE_SCHEMA,
-        "bundle_id": bundle.get("bundle_id"),
-        "case_id": bundle.get("case_id"),
-        "envelope_count": len(envelopes),
-        "kinds": [((e.get("artifact") or {}).get("detected_kind")) for e in envelopes],
-        "evidence_ids": [e.get("evidence_id") for e in envelopes],
-    }
-
+    return inspect_standard_bundle(bundle, expected_schema=K8S_BUNDLE_SCHEMA, prefix="k8sb", verify=verify, operation="inspect_k8s_bundle", error_cls=TargetFailure)
 
 def export_sarif_findings(bundle: dict[str, Any]) -> dict[str, Any]:
     """Emit SARIF 2.1.0 findings from RBAC and sandbox audits for ``harness-security-forensics``."""
@@ -138,9 +110,10 @@ def render_drift_record_markdown(report: dict[str, Any]) -> str:
 
 
 def deliver_budgeted_result(payload: dict[str, Any], *, detail: str = "auto", max_result_bytes: int = DEFAULT_AGENT_RESULT_BUDGET_BYTES) -> dict[str, Any]:
-    raw_bytes = len(canonical_json(payload).encode("utf-8"))
-    if detail == "complete" or (detail == "auto" and raw_bytes <= max_result_bytes):
-        return payload
-    if payload.get("schema") == K8S_BUNDLE_SCHEMA:
-        return {**inspect_k8s_bundle(payload, verify=False), "budget_truncated": True, "full_bytes": raw_bytes}
-    return payload
+    return _deliver_budgeted_contract(
+        payload,
+        bundle_schema=K8S_BUNDLE_SCHEMA,
+        inspect_fn=lambda p: inspect_k8s_bundle(p, verify=False),
+        detail=detail,
+        max_result_bytes=max_result_bytes,
+    )

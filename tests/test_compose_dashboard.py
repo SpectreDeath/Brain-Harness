@@ -271,3 +271,44 @@ def test_approval_store_separation_of_duties_and_dissent(tmp_path: Path) -> None
     assert ok_rec["risk_reviewer"] == "auditor"
     deny_rec = store.record_decision(call, {"approved": False, "reviewer": "lead", "decision": "DENY", "dissent": "Missing receipt"})
     assert deny_rec["dissent"] == "Missing receipt"
+
+
+def test_approval_store_injected_evaluator_avoids_subprocess_spawns(tmp_path: Path) -> None:
+    calls_seen: list[str] = []
+
+    def _fake_evaluator(ws_root: Path, action_call: dict, catalog_path: Path) -> dict:
+        del ws_root, catalog_path
+        calls_seen.append(str(action_call.get("action_id") or ""))
+        approved = bool(action_call.get("human_approved", False))
+        decision = "ALLOW_APPROVED" if approved else "REQUIRE_HUMAN_APPROVAL"
+        return {
+            "evidence_id": "ev:fake_eval",
+            "facets": {
+                "kinetic_action": {
+                    "data": {
+                        "decision": decision,
+                        "action_audit_id": "act:fake_audit",
+                    }
+                }
+            },
+        }
+
+    store = ApprovalStore(REPO_ROOT, tmp_path / "fake_eval_inbox.json", evaluator=_fake_evaluator)
+    q1 = store.load_queue()
+    fixture_eval_count = len(calls_seen)
+    assert fixture_eval_count >= 1
+    assert q1["pending_count"] >= 1
+
+    # Second load_queue uses cached fixture evaluations unless force_refresh=True
+    store.load_queue()
+    assert len(calls_seen) == fixture_eval_count
+
+    # submit_call only evaluates the submitted call once (no redundant fixture re-evaluation)
+    sub = store.submit_call({"action_id": "issue_refund", "caller": "agent-x", "params": {"amount": 500}})
+    assert len(calls_seen) == fixture_eval_count + 1
+    assert sub["entry"]["decision"] == "REQUIRE_HUMAN_APPROVAL"
+    assert sub["pending_count"] >= 2
+
+    dec = store.decide_call({"action_id": "issue_refund", "caller": "agent-x", "params": {"amount": 500}}, approved=True, reviewer="ops-lead")
+    assert dec["decision"] == "ALLOW_APPROVED"
+    assert len(calls_seen) == fixture_eval_count + 2
