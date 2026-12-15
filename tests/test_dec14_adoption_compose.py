@@ -174,4 +174,4 @@ def test_cards_render_llms_index_covers_all_harnesses() -> None:
     assert "# Spawned Harnesses" in index_txt
     assert "(cards/harness-reverse-engineering.md)" in index_txt
     assert "(cards/harness-portal-hub.md)" in index_txt
-    assert index_txt.count("](cards/harness-") == 26
+    assert index_txt.count("](cards/harness-") == 27

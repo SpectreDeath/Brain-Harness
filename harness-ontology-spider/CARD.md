@@ -98,6 +98,7 @@ Entrypoint: `python .agents/skills/ontology-spider/scripts/ont_cli.py`
 | `<-PRECEDES` (`kg_triples/1`) | `harness-security-forensics` | Evaluate security policy closures and PROV-O provenance |
 | `<-COMPLEMENTS` (`kg_triples/1`) | `harness-self-evolution` | Audit harness-self-evolution triples with SHACL-AF / PROV-O ontology policies |
 | `<-COMPLEMENTS` (`kg_triples/1`) | `harness-skill-factory` | Audit harness-skill-factory triples with SHACL-AF / PROV-O ontology policies |
+| `<-COMPLEMENTS` (`kg_triples/1`) | `harness-stylometry-forensics` | kg-export -> query-dialog: Audit stylometric provenance & epistemic hypotheses with SHACL-AF / PROV-O |
 | `<-COMPLEMENTS` (`kg_triples/1`) | `harness-swarm-orchestrator` | Audit harness-swarm-orchestrator triples with SHACL-AF / PROV-O ontology policies |
 
 ## Anti-Patterns

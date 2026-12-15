@@ -199,6 +199,14 @@
     "produces": ["pipeline_report/1", "bundle/2", "kg_triples/1"],
     "domain_tags": ["skills", "skill-md", "card-md", "wilson", "uplift", "assurance", "scaffold"]
   },
+  "harness-stylometry-forensics": {
+    "cli": ".agents/skills/stylometric-authorship-forensics/scripts/stylo_cli.py",
+    "core_package": "stylo_core",
+    "default_manifest": "fixtures/stylo_manifest.json",
+    "consumes": ["records/1", "json/any"],
+    "produces": ["pipeline_report/1", "envelope/1", "bundle/2", "kg_triples/1"],
+    "domain_tags": ["stylometry", "authorship", "forensics", "watermark", "rhetoric", "veracity", "linguistics", "contradiction", "delta", "impostors", "zeta", "fingerprint"]
+  },
   "harness-swarm-orchestrator": {
     "cli": ".agents/skills/orca-orchestrator/scripts/swarm_cli.py",
     "core_package": "swarm_core",

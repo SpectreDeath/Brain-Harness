@@ -63,7 +63,7 @@ def test_run_recipe_archives_step_meta_and_stderr(tmp_path: Path) -> None:
 def test_shared_icm_scripts_have_zero_drift() -> None:
     for script_name in ("icm_index.py", "icm_links.py", "icm_quotes.py", "icm_viz.py"):
         paths = sorted(REPO_ROOT.glob(f"harness-*/.agents/skills/*/scripts/{script_name}"))
-        assert len(paths) == 25, f"Expected 25 copies of {script_name}, got {len(paths)}"
+        assert len(paths) == 26, f"Expected 26 copies of {script_name}, got {len(paths)}"
         digests = {hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}
         assert len(digests) == 1, f"{script_name} drifted across harnesses: {len(digests)} distinct hashes"
 
@@ -98,6 +98,7 @@ def test_all_26_harnesses_covered_by_executable_recipes(tmp_path: Path) -> None:
             "dynamic_ontology_acme_loop.json",
             "peer_to_peer_typed_mesh.json",
             "fleet_self_audit_mission.json",
+            "osint_stylometry_kg_chain.json",
         ),
         start=1,
     ):
@@ -177,7 +178,7 @@ def test_all_pipeline_bundles_pass_deep_compose_verification() -> None:
         assert meta["port"] == "bundle/2"
         verified_count += 1
 
-    assert verified_count >= 25
+    assert verified_count >= 26
 
 
 def test_decide_emitted_portal_kg_ontology_recipe_executes_cleanly(tmp_path: Path) -> None:

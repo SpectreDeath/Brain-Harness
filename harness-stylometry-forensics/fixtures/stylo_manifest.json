@@ -1,0 +1,16 @@
+{
+  "case_id": "STYLO-DEMO-001",
+  "target_path": "sample_suspect.txt",
+  "watermark_target_path": "sample_watermarked.txt",
+  "candidates_path": "candidates.json",
+  "impostors_path": "impostors.json",
+  "suspect_author": "author_mercer",
+  "vault_path": "vault_samples.json",
+  "signatures_path": "signatures.json",
+  "rolling_window_size": 45,
+  "rolling_step": 20,
+  "impostor_iterations": 60,
+  "impostor_mfw_size": 35,
+  "impostor_seed": 42,
+  "notes": "Offline stylometric authorship, watermark, veracity & rhetorical-logic baseline triage."
+}

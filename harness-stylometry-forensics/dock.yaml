@@ -1,0 +1,54 @@
+name: harness-stylometry-forensics
+description: Execute pure-stdlib linguistic fingerprinting, probabilistic authorship
+  attribution (Chi-squared, Rolling Delta, Zeta, seeded Impostors), invisible Unicode
+  & statistical watermark decoding, NTS veracity scoring, and rhetorical claim-contradiction
+  audits tracked as tamper-evident stylo_core evidence bundles.
+version: '1.0'
+permissions:
+  read: true
+  run: true
+  write: false
+  push: false
+boundaries:
+  paths:
+  - .env
+  - .git-credentials
+  - .harness/docks.json
+  - .harness/spawn_tree_digest.json
+  - Brain Harness
+  operations:
+  - git push --force
+  - rm -rf
+tools:
+- icm-workspace-architect
+- rhetorical-contradiction-audit
+- stylometric-authorship-forensics
+- synthetic-watermark-veracity
+entrypoints:
+  validate:
+    description: Verify materialized harness always-on file exists.
+    write_path: false
+    steps:
+    - command: python -c "import os; assert os.path.isfile('AGENTS.md'); print('DOCK_HARNESS_OK')"
+      workdir: .
+      expected_output: DOCK_HARNESS_OK
+  audit-docs:
+    description: Verify documentation bundle, companion CARD.md files, and relative links.
+    write_path: false
+    steps:
+    - command: python _tools/audit_docs.py
+      workdir: .
+      expected_output: DOCS_AUDIT_OK
+  test:
+    description: Run harness smoke and behavioral pytest suite.
+    write_path: false
+    steps:
+    - command: python -m pytest -q tests
+      workdir: .
+  triage-fixtures:
+    description: Run offline stylometric, watermark, veracity & rhetoric pipeline against fixtures.
+    write_path: false
+    steps:
+    - command: python .agents/skills/stylometric-authorship-forensics/scripts/stylo_cli.py run-pipeline fixtures/stylo_manifest.json --detail summary
+      workdir: .
+      expected_output: STYLO-DEMO-001

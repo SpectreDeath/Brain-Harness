@@ -1,14 +1,14 @@
 {
   "schema": "compose_core.landscape_graph/1",
   "subject": "spawned-harnesses:landscape",
-  "harness_count": 26,
-  "capability_count": 198,
-  "declared_capability_count": 163,
-  "unique_declared_capability_count": 162,
-  "ontology_capability_count": 198,
-  "snap_edge_count": 57,
-  "delegation_count": 53,
-  "triple_count": 716,
+  "harness_count": 27,
+  "capability_count": 206,
+  "declared_capability_count": 170,
+  "unique_declared_capability_count": 169,
+  "ontology_capability_count": 206,
+  "snap_edge_count": 60,
+  "delegation_count": 56,
+  "triple_count": 750,
   "harnesses": {
     "harness-agent-reliability": {
       "harness": "harness-agent-reliability",
@@ -1626,6 +1626,7 @@
         "questio-gate",
         "inspect-bundle",
         "kg-export",
+        "mine-conversations",
         "run-pipeline"
       ],
       "domain_tags": [
@@ -3072,6 +3073,140 @@
         }
       ]
     },
+    "harness-stylometry-forensics": {
+      "harness": "harness-stylometry-forensics",
+      "domain": "linguistic_and_stylometric_forensics",
+      "icm_form": "record_library",
+      "purpose": "Execute pure-stdlib linguistic fingerprinting, probabilistic authorship attribution (Chi-squared, Rolling Delta, Zeta, seeded Impostors), invisible Unicode and Z-score watermark decoding, NTS epistemic veracity scoring, and rhetorical contradiction audits.",
+      "epistemic_stance": "Probabilistic linguistic forensics: report confidence margins, corpus sizes, and explicit coverage limits; never overclaim definitive authorship from short or uncalibrated samples.",
+      "capabilities": [
+        "linguistic_fingerprinting",
+        "authorship_attribution_stylometry",
+        "rolling_delta_shift_detection",
+        "impostors_authorship_verification",
+        "statistical_watermark_decoding",
+        "epistemic_veracity_scoring",
+        "rhetorical_contradiction_audit"
+      ],
+      "requires_ports": [
+        "records/1",
+        "json/any"
+      ],
+      "provides_ports": [
+        "pipeline_report/1",
+        "envelope/1",
+        "bundle/2",
+        "kg_triples/1"
+      ],
+      "default_entrypoint": {
+        "args": [
+          "run-pipeline",
+          "fixtures/stylo_manifest.json",
+          "--detail",
+          "complete"
+        ],
+        "stdout_port": "pipeline_report/1",
+        "extract": {
+          "bundle": {
+            "path": "bundle",
+            "port": "bundle/2"
+          },
+          "kg_triples": {
+            "path": "kg_triples",
+            "port": "kg_triples/1"
+          }
+        }
+      },
+      "cli": ".agents/skills/stylometric-authorship-forensics/scripts/stylo_cli.py",
+      "cli_commands": [
+        "fingerprint",
+        "compare-authors",
+        "rolling-delta",
+        "zeta-contrast",
+        "verify-impostors",
+        "scan-watermarks",
+        "audit-veracity",
+        "audit-rhetoric",
+        "ingest-records",
+        "inspect-bundle",
+        "kg-export",
+        "run-pipeline"
+      ],
+      "domain_tags": [
+        "stylometry",
+        "authorship",
+        "forensics",
+        "watermark",
+        "rhetoric",
+        "veracity",
+        "linguistics",
+        "contradiction",
+        "delta",
+        "impostors",
+        "zeta",
+        "fingerprint"
+      ],
+      "invariants": [
+        {
+          "name": "Probabilistic Attribution Only",
+          "rule": "Report Chi-squared distances, confidence margins, and sample token counts; never assert definitive authorship from short (<150 tokens) or uncalibrated samples.",
+          "is_blocking": true
+        },
+        {
+          "name": "Offline & Zero Side Effects",
+          "rule": "Execute 100% offline using pure Python stdlib without network downloads or side-effect CWD log files.",
+          "is_blocking": true
+        },
+        {
+          "name": "Real Reference Corpora",
+          "rule": "Require non-empty candidate and impostor corpora for attribution checks; never synthesize dummy placeholder vocabularies.",
+          "is_blocking": true
+        }
+      ],
+      "stages": [
+        {
+          "stage_num": 1,
+          "name": "Fingerprint & Ingest",
+          "objective": "Load bounded text or records/1 inputs and extract syntactic/Mendenhall linguistic fingerprints",
+          "primary_artifact": "fingerprint_envelope",
+          "consumes": [
+            "records/1",
+            "json/any"
+          ],
+          "completion_gate": "Bounded UTF-8 text tokenized and sealed with ev:<sha256>"
+        },
+        {
+          "stage_num": 2,
+          "name": "Stylometric Attribution",
+          "objective": "Run Chi-squared ranking, Craig Zeta contrast, Rolling Delta shift scan & seeded Impostors",
+          "primary_artifact": "stylometry_envelope",
+          "consumes": [
+            "fingerprint_envelope"
+          ],
+          "completion_gate": "Real reference corpora evaluated with explicit confidence margins"
+        },
+        {
+          "stage_num": 3,
+          "name": "Watermark, Veracity & Rhetoric",
+          "objective": "Scan invisible Unicode watermarks, compute NTS/SDA veracity, and audit claim contradictions",
+          "primary_artifact": "veracity_rhetoric_envelopes",
+          "consumes": [
+            "stylometry_envelope"
+          ],
+          "completion_gate": "Heuristic vs deterministic signals separated with bounded claim coverage"
+        },
+        {
+          "stage_num": 4,
+          "name": "Pack Bundle & Export KG",
+          "objective": "Seal stylo_core.bundle/2 and export stylo_core.kg_triples/1",
+          "primary_artifact": "kg_triples/1",
+          "consumes": [
+            "veracity_rhetoric_envelopes"
+          ],
+          "completion_gate": "stylob:<sha256> bundle and ev:<sha256>-provenanced triples verified"
+        }
+      ]
+    },
     "harness-swarm-orchestrator": {
       "harness": "harness-swarm-orchestrator",
       "domain": "agent_orchestration",
@@ -3354,6 +3489,17 @@
         "ontology engineering"
       ]
     },
+    "linguistic_forensics": {
+      "id": "linguistic_forensics",
+      "parent": "security_investigation",
+      "aliases": [
+        "stylometry",
+        "authorship attribution",
+        "linguistic forensics",
+        "watermark detection",
+        "rhetorical audit"
+      ]
+    },
     "memory_governance": {
       "id": "memory_governance",
       "parent": "knowledge_reasoning",
@@ -3577,6 +3723,18 @@
         "code injection",
         "sql injection",
         "xss"
+      ]
+    },
+    "authorship_attribution_stylometry": {
+      "id": "authorship_attribution_stylometry",
+      "parent": "linguistic_forensics",
+      "aliases": [
+        "stylometry",
+        "authorship attribution",
+        "kilgariff",
+        "chi-squared",
+        "craig zeta",
+        "zeta contrast"
       ]
     },
     "binary_disassembly": {
@@ -4019,6 +4177,18 @@
         "8-state lifecycle"
       ]
     },
+    "epistemic_veracity_scoring": {
+      "id": "epistemic_veracity_scoring",
+      "parent": "linguistic_forensics",
+      "aliases": [
+        "normalized trust score",
+        "nts",
+        "burstiness",
+        "shannon entropy",
+        "synthetic source",
+        "sda"
+      ]
+    },
     "five_part_diagnostics": {
       "id": "five_part_diagnostics",
       "parent": "agent_evolution",
@@ -4116,6 +4286,15 @@
         "motion graphics"
       ]
     },
+    "impostors_authorship_verification": {
+      "id": "impostors_authorship_verification",
+      "parent": "linguistic_forensics",
+      "aliases": [
+        "impostors method",
+        "authorship verification",
+        "mfw bootstrap"
+      ]
+    },
     "ioc_enrichment_planning": {
       "id": "ioc_enrichment_planning",
       "parent": "threat_intel",
@@ -4207,6 +4386,17 @@
       "aliases": [
         "laya",
         "attribute entropy"
+      ]
+    },
+    "linguistic_fingerprinting": {
+      "id": "linguistic_fingerprinting",
+      "parent": "linguistic_forensics",
+      "aliases": [
+        "linguistic fingerprint",
+        "mendenhall",
+        "punctuation profile",
+        "type-token ratio",
+        "syntactic cadence"
       ]
     },
     "link_collision_scan": {
@@ -4540,6 +4730,17 @@
         "t0-t4"
       ]
     },
+    "rhetorical_contradiction_audit": {
+      "id": "rhetorical_contradiction_audit",
+      "parent": "linguistic_forensics",
+      "aliases": [
+        "rhetorical anomaly",
+        "emphatic qualifiers",
+        "non-contracted denials",
+        "claim contradiction",
+        "logic auditor"
+      ]
+    },
     "rol_reconstruction_proofs": {
       "id": "rol_reconstruction_proofs",
       "parent": "reverse_engineering",
@@ -4547,6 +4748,16 @@
         "reconstruction obligation",
         "rol",
         "canonical evidence"
+      ]
+    },
+    "rolling_delta_shift_detection": {
+      "id": "rolling_delta_shift_detection",
+      "parent": "linguistic_forensics",
+      "aliases": [
+        "rolling delta",
+        "ghostwriting",
+        "authorship shift",
+        "stylistic volatility"
       ]
     },
     "rrf_mmr_reranking": {
@@ -4725,6 +4936,17 @@
         "readonly sql",
         "sql query",
         "database connector"
+      ]
+    },
+    "statistical_watermark_decoding": {
+      "id": "statistical_watermark_decoding",
+      "parent": "linguistic_forensics",
+      "aliases": [
+        "watermark",
+        "zero-width",
+        "invisible unicode",
+        "z-score watermark",
+        "stetho"
       ]
     },
     "streaming_sse_cors_audit": {
@@ -5112,6 +5334,10 @@
       "parent": "knowledge_reasoning"
     },
     {
+      "child": "linguistic_forensics",
+      "parent": "security_investigation"
+    },
+    {
       "child": "memory_governance",
       "parent": "knowledge_reasoning"
     },
@@ -5198,6 +5424,10 @@
     {
       "child": "ast_taint_scan",
       "parent": "security_forensics"
+    },
+    {
+      "child": "authorship_attribution_stylometry",
+      "parent": "linguistic_forensics"
     },
     {
       "child": "binary_disassembly",
@@ -5372,6 +5602,10 @@
       "parent": "memory_governance"
     },
     {
+      "child": "epistemic_veracity_scoring",
+      "parent": "linguistic_forensics"
+    },
+    {
       "child": "five_part_diagnostics",
       "parent": "agent_evolution"
     },
@@ -5412,6 +5646,10 @@
       "parent": "interface_engineering"
     },
     {
+      "child": "impostors_authorship_verification",
+      "parent": "linguistic_forensics"
+    },
+    {
       "child": "ioc_enrichment_planning",
       "parent": "threat_intel"
     },
@@ -5450,6 +5688,10 @@
     {
       "child": "laya_entropy_ranking",
       "parent": "ontology_reasoning"
+    },
+    {
+      "child": "linguistic_fingerprinting",
+      "parent": "linguistic_forensics"
     },
     {
       "child": "link_collision_scan",
@@ -5588,8 +5830,16 @@
       "parent": "agent_reliability"
     },
     {
+      "child": "rhetorical_contradiction_audit",
+      "parent": "linguistic_forensics"
+    },
+    {
       "child": "rol_reconstruction_proofs",
       "parent": "reverse_engineering"
+    },
+    {
+      "child": "rolling_delta_shift_detection",
+      "parent": "linguistic_forensics"
     },
     {
       "child": "rrf_mmr_reranking",
@@ -5666,6 +5916,10 @@
     {
       "child": "sqlite_readonly_sql_portal",
       "parent": "portal_connectors"
+    },
+    {
+      "child": "statistical_watermark_decoding",
+      "parent": "linguistic_forensics"
     },
     {
       "child": "streaming_sse_cors_audit",
@@ -6126,6 +6380,15 @@
       "condition": "Audit `harness-portal-hub` provenance triples with formal ontology rules"
     },
     {
+      "from": "harness-portal-hub",
+      "to": "harness-stylometry-forensics",
+      "port": "records/1",
+      "relation": "FEEDS",
+      "producer_cmd": "run-pipeline",
+      "consumer_cmd": "run-pipeline",
+      "condition": "Typed catalog edge over records/1"
+    },
+    {
       "from": "harness-repo-distiller",
       "to": "harness-knowledge-graph",
       "port": "kg_triples/1",
@@ -6259,6 +6522,24 @@
       "producer_cmd": "kg-export",
       "consumer_cmd": "query-dialog",
       "condition": "Audit harness-skill-factory triples with SHACL-AF / PROV-O ontology policies"
+    },
+    {
+      "from": "harness-stylometry-forensics",
+      "to": "harness-knowledge-graph",
+      "port": "kg_triples/1",
+      "relation": "FEEDS",
+      "producer_cmd": "kg-export",
+      "consumer_cmd": "fuse",
+      "condition": "kg-export -> fuse: Fuse authorship, watermark, veracity & contradiction triples into Knowledge Graph"
+    },
+    {
+      "from": "harness-stylometry-forensics",
+      "to": "harness-ontology-spider",
+      "port": "kg_triples/1",
+      "relation": "COMPLEMENTS",
+      "producer_cmd": "kg-export",
+      "consumer_cmd": "query-dialog",
+      "condition": "kg-export -> query-dialog: Audit stylometric provenance & epistemic hypotheses with SHACL-AF / PROV-O"
     },
     {
       "from": "harness-swarm-orchestrator",
@@ -6982,6 +7263,47 @@
       "reason": "Database schema and medallion pipelines belong to harness-data-lakehouse."
     },
     {
+      "harness": "harness-stylometry-forensics",
+      "capability": "binary_disassembly",
+      "keywords": [
+        "disassembly",
+        "disassemble",
+        "elf",
+        "firmware",
+        "yara",
+        "decompile"
+      ],
+      "target_harness": "harness-reverse-engineering",
+      "reason": "Native ELF/PE/APK/firmware binary dissection and YARA triage belong to harness-reverse-engineering."
+    },
+    {
+      "harness": "harness-stylometry-forensics",
+      "capability": "rdap_dns_ct_recon",
+      "keywords": [
+        "rdap",
+        "whois",
+        "crt.sh",
+        "exif",
+        "virustotal",
+        "case-create"
+      ],
+      "target_harness": "harness-osint",
+      "reason": "Passive DNS/RDAP/EXIF reconnaissance and VirusTotal OSINT case custody belong to harness-osint."
+    },
+    {
+      "harness": "harness-stylometry-forensics",
+      "capability": "formal_dialog_closure",
+      "keywords": [
+        "prolog",
+        "shacl",
+        "shacl-af",
+        "dialog",
+        "transitive closure"
+      ],
+      "target_harness": "harness-ontology-spider",
+      "reason": "Formal SWI-Prolog .dialog transitive closures and SHACL-AF policy checks belong to harness-ontology-spider."
+    },
+    {
       "harness": "harness-swarm-orchestrator",
       "capability": "reliability_calibration",
       "keywords": [
@@ -7315,6 +7637,24 @@
       "reason": "Database schema and medallion pipelines belong to harness-data-lakehouse."
     },
     {
+      "from": "harness-stylometry-forensics",
+      "to": "harness-reverse-engineering",
+      "for_capability": "binary_disassembly",
+      "reason": "Native ELF/PE/APK/firmware binary dissection and YARA triage belong to harness-reverse-engineering."
+    },
+    {
+      "from": "harness-stylometry-forensics",
+      "to": "harness-osint",
+      "for_capability": "rdap_dns_ct_recon",
+      "reason": "Passive DNS/RDAP/EXIF reconnaissance and VirusTotal OSINT case custody belong to harness-osint."
+    },
+    {
+      "from": "harness-stylometry-forensics",
+      "to": "harness-ontology-spider",
+      "for_capability": "formal_dialog_closure",
+      "reason": "Formal SWI-Prolog .dialog transitive closures and SHACL-AF policy checks belong to harness-ontology-spider."
+    },
+    {
       "from": "harness-swarm-orchestrator",
       "to": "harness-agent-reliability",
       "for_capability": "reliability_calibration",
@@ -7376,6 +7716,29 @@
         "harness-docs-architect",
         "harness-knowledge-graph",
         "harness-knowledge-graph",
+        "harness-ontology-spider"
+      ]
+    },
+    {
+      "recipe_id": "conversation_reflection_ontology_loop",
+      "path": "recipes/conversation_reflection_ontology_loop.json",
+      "description": "Snap together Mind Artifact Miner (read-only conversations .db/.pb miner + timeline + Questio gate), Portal-Hub, Data Lakehouse FK discovery, Repo Distiller trajectory/KI staging, Memory Graph Ebbinghaus/traps, Self-Evolution Compass R3, Knowledge Graph fusion, and Ontology Spider (.dialog + SHACL-AF + PROV-O + bi-temporal).",
+      "harnesses": [
+        "harness-mind-artifact-miner",
+        "harness-portal-hub",
+        "harness-mind-artifact-miner",
+        "harness-mind-artifact-miner",
+        "harness-data-lakehouse",
+        "harness-repo-distiller",
+        "harness-repo-distiller",
+        "harness-memory-graph",
+        "harness-memory-graph",
+        "harness-self-evolution",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph",
+        "harness-ontology-spider",
+        "harness-ontology-spider",
+        "harness-ontology-spider",
         "harness-ontology-spider"
       ]
     },
@@ -7450,6 +7813,19 @@
         "harness-osint",
         "harness-osint",
         "harness-geospatial-gis",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph",
+        "harness-ontology-spider"
+      ]
+    },
+    {
+      "recipe_id": "osint_stylometry_kg_chain",
+      "path": "recipes/osint_stylometry_kg_chain.json",
+      "description": "Passive OSINT + Stylometric Authorship, Watermark & Veracity Forensics -> Knowledge Graph fusion -> Ontology Spider reasoning.",
+      "harnesses": [
+        "harness-osint",
+        "harness-osint",
+        "harness-stylometry-forensics",
         "harness-knowledge-graph",
         "harness-knowledge-graph",
         "harness-ontology-spider"
@@ -7589,6 +7965,13 @@
       "subject": "cap:knowledge_engineering",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:knowledge_reasoning",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
+      "subject": "cap:linguistic_forensics",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:security_investigation",
       "provenance": "comp:capability_ontology",
       "inferred": false
     },
@@ -7743,6 +8126,13 @@
       "subject": "cap:ast_taint_scan",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:security_forensics",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
+      "subject": "cap:authorship_attribution_stylometry",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:linguistic_forensics",
       "provenance": "comp:capability_ontology",
       "inferred": false
     },
@@ -8048,6 +8438,13 @@
       "inferred": false
     },
     {
+      "subject": "cap:epistemic_veracity_scoring",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:linguistic_forensics",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
       "subject": "cap:five_part_diagnostics",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:agent_evolution",
@@ -8118,6 +8515,13 @@
       "inferred": false
     },
     {
+      "subject": "cap:impostors_authorship_verification",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:linguistic_forensics",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
       "subject": "cap:ioc_enrichment_planning",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:threat_intel",
@@ -8184,6 +8588,13 @@
       "subject": "cap:laya_entropy_ranking",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:ontology_reasoning",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
+      "subject": "cap:linguistic_fingerprinting",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:linguistic_forensics",
       "provenance": "comp:capability_ontology",
       "inferred": false
     },
@@ -8426,9 +8837,23 @@
       "inferred": false
     },
     {
+      "subject": "cap:rhetorical_contradiction_audit",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:linguistic_forensics",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
       "subject": "cap:rol_reconstruction_proofs",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:reverse_engineering",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
+      "subject": "cap:rolling_delta_shift_detection",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:linguistic_forensics",
       "provenance": "comp:capability_ontology",
       "inferred": false
     },
@@ -8562,6 +8987,13 @@
       "subject": "cap:sqlite_readonly_sql_portal",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:portal_connectors",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
+      "subject": "cap:statistical_watermark_decoding",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:linguistic_forensics",
       "provenance": "comp:capability_ontology",
       "inferred": false
     },
@@ -11646,6 +12078,16 @@
       }
     },
     {
+      "subject": "harness-portal-hub",
+      "predicate": "FEEDS",
+      "object": "harness-stylometry-forensics",
+      "provenance": "comp:catalog",
+      "inferred": false,
+      "metadata": {
+        "port": "records/1"
+      }
+    },
+    {
       "subject": "cap:binary_disassembly",
       "predicate": "OUT_OF_SCOPE_FOR",
       "object": "harness-portal-hub",
@@ -12699,6 +13141,196 @@
       }
     },
     {
+      "subject": "harness-stylometry-forensics",
+      "predicate": "BELONGS_TO",
+      "object": "domain:linguistic_and_stylometric_forensics",
+      "provenance": "comp:microkernel:harness-stylometry-forensics",
+      "inferred": false
+    },
+    {
+      "subject": "harness-stylometry-forensics",
+      "predicate": "ACTIVATES",
+      "object": "cap:linguistic_fingerprinting",
+      "provenance": "comp:microkernel:harness-stylometry-forensics",
+      "inferred": false
+    },
+    {
+      "subject": "harness-stylometry-forensics",
+      "predicate": "ACTIVATES",
+      "object": "cap:authorship_attribution_stylometry",
+      "provenance": "comp:microkernel:harness-stylometry-forensics",
+      "inferred": false
+    },
+    {
+      "subject": "harness-stylometry-forensics",
+      "predicate": "ACTIVATES",
+      "object": "cap:rolling_delta_shift_detection",
+      "provenance": "comp:microkernel:harness-stylometry-forensics",
+      "inferred": false
+    },
+    {
+      "subject": "harness-stylometry-forensics",
+      "predicate": "ACTIVATES",
+      "object": "cap:impostors_authorship_verification",
+      "provenance": "comp:microkernel:harness-stylometry-forensics",
+      "inferred": false
+    },
+    {
+      "subject": "harness-stylometry-forensics",
+      "predicate": "ACTIVATES",
+      "object": "cap:statistical_watermark_decoding",
+      "provenance": "comp:microkernel:harness-stylometry-forensics",
+      "inferred": false
+    },
+    {
+      "subject": "harness-stylometry-forensics",
+      "predicate": "ACTIVATES",
+      "object": "cap:epistemic_veracity_scoring",
+      "provenance": "comp:microkernel:harness-stylometry-forensics",
+      "inferred": false
+    },
+    {
+      "subject": "harness-stylometry-forensics",
+      "predicate": "ACTIVATES",
+      "object": "cap:rhetorical_contradiction_audit",
+      "provenance": "comp:microkernel:harness-stylometry-forensics",
+      "inferred": false
+    },
+    {
+      "subject": "harness-stylometry-forensics",
+      "predicate": "REQUIRES",
+      "object": "port:records/1",
+      "provenance": "comp:microkernel:harness-stylometry-forensics",
+      "inferred": false
+    },
+    {
+      "subject": "harness-stylometry-forensics",
+      "predicate": "REQUIRES",
+      "object": "port:json/any",
+      "provenance": "comp:microkernel:harness-stylometry-forensics",
+      "inferred": false
+    },
+    {
+      "subject": "harness-stylometry-forensics",
+      "predicate": "COMPLEMENTS",
+      "object": "port:pipeline_report/1",
+      "provenance": "comp:microkernel:harness-stylometry-forensics",
+      "inferred": false
+    },
+    {
+      "subject": "harness-stylometry-forensics",
+      "predicate": "COMPLEMENTS",
+      "object": "port:envelope/1",
+      "provenance": "comp:microkernel:harness-stylometry-forensics",
+      "inferred": false
+    },
+    {
+      "subject": "harness-stylometry-forensics",
+      "predicate": "COMPLEMENTS",
+      "object": "port:bundle/2",
+      "provenance": "comp:microkernel:harness-stylometry-forensics",
+      "inferred": false
+    },
+    {
+      "subject": "harness-stylometry-forensics",
+      "predicate": "COMPLEMENTS",
+      "object": "port:kg_triples/1",
+      "provenance": "comp:microkernel:harness-stylometry-forensics",
+      "inferred": false
+    },
+    {
+      "subject": "harness-stylometry-forensics",
+      "predicate": "MANDATES",
+      "object": "inv:Probabilistic Attribution Only",
+      "provenance": "comp:microkernel:harness-stylometry-forensics",
+      "inferred": false
+    },
+    {
+      "subject": "harness-stylometry-forensics",
+      "predicate": "MANDATES",
+      "object": "inv:Offline & Zero Side Effects",
+      "provenance": "comp:microkernel:harness-stylometry-forensics",
+      "inferred": false
+    },
+    {
+      "subject": "harness-stylometry-forensics",
+      "predicate": "MANDATES",
+      "object": "inv:Real Reference Corpora",
+      "provenance": "comp:microkernel:harness-stylometry-forensics",
+      "inferred": false
+    },
+    {
+      "subject": "harness-stylometry-forensics",
+      "predicate": "FEEDS",
+      "object": "harness-knowledge-graph",
+      "provenance": "comp:microkernel:harness-stylometry-forensics",
+      "inferred": false,
+      "metadata": {
+        "port": "kg_triples/1"
+      }
+    },
+    {
+      "subject": "harness-stylometry-forensics",
+      "predicate": "COMPLEMENTS",
+      "object": "harness-ontology-spider",
+      "provenance": "comp:microkernel:harness-stylometry-forensics",
+      "inferred": false,
+      "metadata": {
+        "port": "kg_triples/1"
+      }
+    },
+    {
+      "subject": "cap:binary_disassembly",
+      "predicate": "OUT_OF_SCOPE_FOR",
+      "object": "harness-stylometry-forensics",
+      "provenance": "comp:microkernel:harness-stylometry-forensics",
+      "inferred": false
+    },
+    {
+      "subject": "harness-stylometry-forensics",
+      "predicate": "DELEGATES_TO",
+      "object": "harness-reverse-engineering",
+      "provenance": "comp:microkernel:harness-stylometry-forensics",
+      "inferred": false,
+      "metadata": {
+        "capability": "binary_disassembly"
+      }
+    },
+    {
+      "subject": "cap:rdap_dns_ct_recon",
+      "predicate": "OUT_OF_SCOPE_FOR",
+      "object": "harness-stylometry-forensics",
+      "provenance": "comp:microkernel:harness-stylometry-forensics",
+      "inferred": false
+    },
+    {
+      "subject": "harness-stylometry-forensics",
+      "predicate": "DELEGATES_TO",
+      "object": "harness-osint",
+      "provenance": "comp:microkernel:harness-stylometry-forensics",
+      "inferred": false,
+      "metadata": {
+        "capability": "rdap_dns_ct_recon"
+      }
+    },
+    {
+      "subject": "cap:formal_dialog_closure",
+      "predicate": "OUT_OF_SCOPE_FOR",
+      "object": "harness-stylometry-forensics",
+      "provenance": "comp:microkernel:harness-stylometry-forensics",
+      "inferred": false
+    },
+    {
+      "subject": "harness-stylometry-forensics",
+      "predicate": "DELEGATES_TO",
+      "object": "harness-ontology-spider",
+      "provenance": "comp:microkernel:harness-stylometry-forensics",
+      "inferred": false,
+      "metadata": {
+        "capability": "formal_dialog_closure"
+      }
+    },
+    {
       "subject": "harness-swarm-orchestrator",
       "predicate": "BELONGS_TO",
       "object": "domain:agent_orchestration",
@@ -12837,5 +13469,5 @@
       }
     }
   ],
-  "landscape_sha256": "b1cc3a49bab5f3c6cd715ac9be3651d47769f0b7f18146b057f2c0e473827c52"
+  "landscape_sha256": "008b4567474ad03def088de75b5add20408fc98364072a55755f0d3aef0b5a81"
 }

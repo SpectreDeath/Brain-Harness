@@ -1,7 +1,7 @@
 {
   "schema": "compose_core.catalog/1",
-  "harness_count": 26,
-  "connection_count": 57,
+  "harness_count": 27,
+  "connection_count": 60,
   "harnesses": [
     {
       "harness": "harness-agent-reliability",
@@ -798,6 +798,43 @@
       ]
     },
     {
+      "harness": "harness-stylometry-forensics",
+      "core_package": "stylo_core",
+      "cli": ".agents/skills/stylometric-authorship-forensics/scripts/stylo_cli.py",
+      "default_manifest": "fixtures/stylo_manifest.json",
+      "mission": "Execute pure-stdlib linguistic fingerprinting, probabilistic authorship attribution (Kilgariff Chi-squared, Rolling Delta, Craig's Zeta, seeded Impostors), invisible Unicode & Z-score watermark decoding, Normalized Trust Score (NTS) veracity auditing, and rhetorical contradiction checks tracked as tamper-evident `stylo_core` evidence bundles.",
+      "tools": [],
+      "out_of_scope": [
+        "Do NOT use for Native ELF/PE/APK binary disassembly or YARA malware triage (use harness-reverse-engineering)",
+        "Do NOT use for Active DNS/RDAP/VirusTotal OSINT collection or managed case custody (use harness-osint)",
+        "Do NOT use for Formal SWI-Prolog `.dialog` transitive closures or SHACL-AF ontology policy filtering (use harness-ontology-spider)"
+      ],
+      "domain_tags": [
+        "stylometry",
+        "authorship",
+        "forensics",
+        "watermark",
+        "rhetoric",
+        "veracity",
+        "linguistics",
+        "contradiction",
+        "delta",
+        "impostors",
+        "zeta",
+        "fingerprint"
+      ],
+      "consumes": [
+        "records/1",
+        "json/any"
+      ],
+      "produces": [
+        "pipeline_report/1",
+        "envelope/1",
+        "bundle/2",
+        "kg_triples/1"
+      ]
+    },
+    {
       "harness": "harness-swarm-orchestrator",
       "core_package": "swarm_core",
       "cli": ".agents/skills/orca-orchestrator/scripts/swarm_cli.py",
@@ -1029,6 +1066,11 @@
       "port": "kg_triples/1"
     },
     {
+      "from": "harness-portal-hub",
+      "to": "harness-stylometry-forensics",
+      "port": "records/1"
+    },
+    {
       "from": "harness-repo-distiller",
       "to": "harness-knowledge-graph",
       "port": "kg_triples/1"
@@ -1104,6 +1146,16 @@
       "port": "kg_triples/1"
     },
     {
+      "from": "harness-stylometry-forensics",
+      "to": "harness-knowledge-graph",
+      "port": "kg_triples/1"
+    },
+    {
+      "from": "harness-stylometry-forensics",
+      "to": "harness-ontology-spider",
+      "port": "kg_triples/1"
+    },
+    {
       "from": "harness-swarm-orchestrator",
       "to": "harness-knowledge-graph",
       "port": "kg_triples/1"
@@ -1114,5 +1166,5 @@
       "port": "kg_triples/1"
     }
   ],
-  "catalog_sha256": "ef90de735464e77590293db57aa3eb877d42bb5e225b49741474fdc6ab174b7b"
+  "catalog_sha256": "4bf6d1cfa383dce8128bcd7df78e9d1e2991eeb51478a2fcec6d40c22b5c7791"
 }

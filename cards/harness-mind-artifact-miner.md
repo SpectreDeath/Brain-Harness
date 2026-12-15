@@ -60,6 +60,7 @@ Entrypoint: `python .agents/skills/mind-reader/scripts/mind_cli.py`
 | `questio-gate` | `python .agents/skills/mind-reader/scripts/mind_cli.py questio-gate` | Verify Objections, Sed Contra, Respondeo & Replies before irreversible mutations. |
 | `inspect-bundle` | `python .agents/skills/mind-reader/scripts/mind_cli.py inspect-bundle` | Execute CLI step. |
 | `kg-export` | `python .agents/skills/mind-reader/scripts/mind_cli.py kg-export` | Execute CLI step. |
+| `mine-conversations` | `python .agents/skills/mind-reader/scripts/mind_cli.py mine-conversations` | Reflect read-only on an Antigravity conversations directory (.db SQLite WAL + .pb). |
 | `run-pipeline` | `python .agents/skills/mind-reader/scripts/mind_cli.py run-pipeline` | Run the end-to-end mind artifact mining & Questio gate pipeline. |
 
 ## Snap-Together Protocol

@@ -61,9 +61,9 @@ def test_foundation_io_guard_and_public_catalog_parsers(tmp_path: Path) -> None:
 def test_workspace_snapshot_and_recipe_synth_parity() -> None:
     snap = load_workspace_snapshot(REPO_ROOT, include_memory=True, prefer_compiled_graph=False)
     assert isinstance(snap, WorkspaceSnapshot)
-    assert len(snap.microkernels) == 26
-    assert snap.catalog["harness_count"] == 26
-    assert snap.graph["harness_count"] == 26
+    assert len(snap.microkernels) == 27
+    assert snap.catalog["harness_count"] == 27
+    assert snap.graph["harness_count"] == 27
 
     # Table-driven synthesizer produces schema-valid DAGs across SARIF and KG convergence edges.
     sarif_recipe = synthesize_recipe(
@@ -252,7 +252,7 @@ def test_snapshot_reuse_approval_paths_and_data_driven_synth(tmp_path: Path) -> 
     assert snap.recipes is not None and len(snap.recipes) >= 1
 
     parity = verify_card_parity(REPO_ROOT, snapshot=snap)
-    assert parity["verified_count"] == 26
+    assert parity["verified_count"] == 27
     audit = audit_recipes(REPO_ROOT, snapshot=snap)
     assert audit["recipe_count"] == len(snap.recipes)
     listed = list_recipes(REPO_ROOT)
@@ -260,7 +260,7 @@ def test_snapshot_reuse_approval_paths_and_data_driven_synth(tmp_path: Path) -> 
 
     db_path = tmp_path / "snap_fts.sqlite"
     built = build_fts_catalog(REPO_ROOT, db_path=db_path, snapshot=snap)
-    assert built["harness_count"] == 26
+    assert built["harness_count"] == 27
     assert verify_fts_catalog_parity(REPO_ROOT, db_path=db_path, snapshot=snap)["verified"] is True
 
     # Unknown harness raises operation="dashboard_harness_detail" without scanning all 26 harnesses

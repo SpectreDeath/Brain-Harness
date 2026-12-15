@@ -14,7 +14,7 @@ Spawning isolates context windows and dependencies inside each `harness-*` works
    - Every run writes step artifacts cleanly under an isolated run directory and emits a `compb:<sha256>` receipt verified by `python _compose/compose_cli.py inspect-receipt <receipt.json>`.
    - Pass `--record-memory` (and optional `--memory-file`) to `run` or `experiment --execute` to log verified execution episodes into [snap_memory.json](cards/snap_memory.json).
 4. **Domain Microkernels, Landscape Cards & Interactive Decision Lab:**
-   - Each of the `26` harnesses carries a `microkernel.json` and `Rule-37` `CARD.md` mirrored under [cards/](cards/_index.md) alongside [landscape_graph.json](cards/landscape_graph.json), [landscape.dialog](cards/landscape.dialog), and [snap_memory.json](cards/snap_memory.json).
+   - Each of the `27` harnesses carries a `microkernel.json` and `Rule-37` `CARD.md` mirrored under [cards/](cards/_index.md) alongside [landscape_graph.json](cards/landscape_graph.json), [landscape.dialog](cards/landscape.dialog), and [snap_memory.json](cards/snap_memory.json).
    - Synthesize plans or test strategies interactively via `python _compose/compose_cli.py decide "<goal>" --emit-recipe`, `python _compose/compose_cli.py experiment "<goal>" --execute`, `python _compose/compose_cli.py benchmark-landscape`, or launch the 7-tab localhost UI (`python _compose/compose_cli.py dashboard`) with **Snap Studio & Triage** and the **Human Approval Inbox**.
 
 ## Supported Interchange Ports
@@ -24,6 +24,6 @@ Spawning isolates context windows and dependencies inside each `harness-*` works
 ## Boundaries
 
 - Never modify `dock.yaml` to break `DockManifest` loading, never import `harness.*` inside `_compose/` or `_tools/*_core/`, and never write into `Brain Harness`.
-- Never run bare `pytest` from the repo root (26 `harness-*/tests/` directories share basenames like `test_skills_smoke.py` and cause `import file mismatch` collection errors); run `pytest tests/` for `_compose` or scope to one `harness-<name>/tests/` directory, and run `ruff check _compose/ tests/` for lint.
+- Never run bare `pytest` from the repo root (27 `harness-*/tests/` directories share basenames like `test_skills_smoke.py` and cause `import file mismatch` collection errors); run `pytest tests/` for `_compose` or scope to one `harness-<name>/tests/` directory, and run `ruff check _compose/ tests/` for lint.
 
 Deep references: [Architecture](_compose/ARCHITECTURE.md), [CLI Reference](_compose/CLI_REFERENCE.md), [Catalog](catalog.json), [Recipes](recipes/).

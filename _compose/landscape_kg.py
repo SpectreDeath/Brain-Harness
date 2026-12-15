@@ -201,11 +201,19 @@ CAPABILITY_ONTOLOGY: dict[str, tuple[str, tuple[str, ...]]] = {
     "certified_metric_governance": ("ontology_reasoning", ("certified metric", "metric definition", "semantic owner", "schema drift", "minimum viable ontology")),
     "kinetic_typed_action_gate": ("portal_connectors", ("kinetic action", "typed action", "human approval gate", "undo gate", "no raw write sql")),
     "live_mcp_acp_http_transports": ("portal_connectors", ("live mcp call", "acp dispatch", "http fetch", "graphql portal", "agent dispatch")),
+    "linguistic_fingerprinting": ("linguistic_forensics", ("linguistic fingerprint", "mendenhall", "punctuation profile", "type-token ratio", "syntactic cadence")),
+    "authorship_attribution_stylometry": ("linguistic_forensics", ("stylometry", "authorship attribution", "kilgariff", "chi-squared", "craig zeta", "zeta contrast")),
+    "rolling_delta_shift_detection": ("linguistic_forensics", ("rolling delta", "ghostwriting", "authorship shift", "stylistic volatility")),
+    "impostors_authorship_verification": ("linguistic_forensics", ("impostors method", "authorship verification", "mfw bootstrap")),
+    "statistical_watermark_decoding": ("linguistic_forensics", ("watermark", "zero-width", "invisible unicode", "z-score watermark", "stetho")),
+    "epistemic_veracity_scoring": ("linguistic_forensics", ("normalized trust score", "nts", "burstiness", "shannon entropy", "synthetic source", "sda")),
+    "rhetorical_contradiction_audit": ("linguistic_forensics", ("rhetorical anomaly", "emphatic qualifiers", "non-contracted denials", "claim contradiction", "logic auditor")),
 }
 
 PARENT_DOMAINS: dict[str, tuple[str, ...]] = {
     "threat_intel": ("security_investigation", ("threat intelligence", "malware analysis", "ioc enrichment")),
     "osint_investigation": ("security_investigation", ("public records", "digital investigation", "attribution")),
+    "linguistic_forensics": ("security_investigation", ("stylometry", "authorship attribution", "linguistic forensics", "watermark detection", "rhetorical audit")),
     "reverse_engineering": ("security_investigation", ("static binary analysis", "malware reverse engineering")),
     "security_forensics": ("security_investigation", ("application security", "vulnerability triage", "forensics")),
     "infrastructure_security": ("security_investigation", ("cloud security", "cluster security", "container posture")),

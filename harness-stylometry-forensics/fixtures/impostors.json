@@ -1,0 +1,14 @@
+{
+  "impostor_kestrel": [
+    "Software builds pass quickly when unit tests stay isolated and deterministic. Small pure functions reduce debugging overhead across distributed teams and continuous integration pipelines.",
+    "Keep schemas explicit at module boundaries so downstream consumers never guess field semantics or silently drop validation errors."
+  ],
+  "impostor_hale": [
+    "Coastal weather shifts rapidly along rocky headlands after sunset. Fog banks roll inward over tidal flats while gulls circle above the breakwater.",
+    "Morning currents carry cold water past the lighthouse pier before low tide exposes kelp beds along the southern cove."
+  ],
+  "impostor_orin": [
+    "Budget forecasts depend on baseline headcount, seasonal energy demand, and quarterly vendor renewals across regional offices.",
+    "Procurement officers review invoice variance monthly to prevent unexpected cost overruns in capital maintenance accounts."
+  ]
+}

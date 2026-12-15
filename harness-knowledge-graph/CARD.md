@@ -94,6 +94,7 @@ Entrypoint: `python .agents/skills/knowledge-graph-pipeline/scripts/kg_cli.py`
 | `<-FEEDS` (`kg_triples/1`) | `harness-security-forensics` | Merge correlated SARIF and AST findings into fused KG |
 | `<-FEEDS` (`kg_triples/1`) | `harness-self-evolution` | Fuse harness-self-evolution triples into cross-domain Knowledge Graph |
 | `<-FEEDS` (`kg_triples/1`) | `harness-skill-factory` | Fuse harness-skill-factory triples into cross-domain Knowledge Graph |
+| `<-FEEDS` (`kg_triples/1`) | `harness-stylometry-forensics` | kg-export -> fuse: Fuse authorship, watermark, veracity & contradiction triples into Knowledge Graph |
 | `<-FEEDS` (`kg_triples/1`) | `harness-swarm-orchestrator` | Fuse harness-swarm-orchestrator triples into cross-domain Knowledge Graph |
 
 ## Anti-Patterns

@@ -1,0 +1,11 @@
+{
+  "features": ["whereas", "moreover", "nevertheless", "indeed", "however", "therefore", "consequently", "furthermore"],
+  "families": {
+    "ARCHIVAL_CLERK": {
+      "vector": [0.025, 0.015, 0.015, 0.015, 0.002, 0.002, 0.001, 0.012]
+    },
+    "SYNTHETIC_ASSISTANT": {
+      "vector": [0.001, 0.005, 0.005, 0.002, 0.030, 0.025, 0.020, 0.018]
+    }
+  }
+}

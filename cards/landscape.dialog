@@ -306,6 +306,20 @@ requires_port(harness_skill_factory, json_any).
 provides_port(harness_skill_factory, pipeline_report_1).
 provides_port(harness_skill_factory, bundle_2).
 provides_port(harness_skill_factory, kg_triples_1).
+belongs_to(harness_stylometry_forensics, linguistic_and_stylometric_forensics).
+activates(harness_stylometry_forensics, linguistic_fingerprinting).
+activates(harness_stylometry_forensics, authorship_attribution_stylometry).
+activates(harness_stylometry_forensics, rolling_delta_shift_detection).
+activates(harness_stylometry_forensics, impostors_authorship_verification).
+activates(harness_stylometry_forensics, statistical_watermark_decoding).
+activates(harness_stylometry_forensics, epistemic_veracity_scoring).
+activates(harness_stylometry_forensics, rhetorical_contradiction_audit).
+requires_port(harness_stylometry_forensics, records_1).
+requires_port(harness_stylometry_forensics, json_any).
+provides_port(harness_stylometry_forensics, pipeline_report_1).
+provides_port(harness_stylometry_forensics, envelope_1).
+provides_port(harness_stylometry_forensics, bundle_2).
+provides_port(harness_stylometry_forensics, kg_triples_1).
 belongs_to(harness_swarm_orchestrator, agent_orchestration).
 activates(harness_swarm_orchestrator, worktree_swarm_consensus).
 activates(harness_swarm_orchestrator, serial_turn_scheduling).
@@ -331,6 +345,7 @@ sub_capability(interface_engineering, ui_and_multimodal).
 sub_capability(kernel_engineering, software_engineering).
 sub_capability(knowledge_distillation, knowledge_reasoning).
 sub_capability(knowledge_engineering, knowledge_reasoning).
+sub_capability(linguistic_forensics, security_investigation).
 sub_capability(memory_governance, knowledge_reasoning).
 sub_capability(meta_skills, agent_governance).
 sub_capability(ml_engineering, machine_learning).
@@ -353,6 +368,7 @@ sub_capability(ast_doc_sync, documentation_engineering).
 sub_capability(ast_hotspot_scan, architecture_analysis).
 sub_capability(ast_mirror_parity, kernel_engineering).
 sub_capability(ast_taint_scan, security_forensics).
+sub_capability(authorship_attribution_stylometry, linguistic_forensics).
 sub_capability(binary_disassembly, reverse_engineering).
 sub_capability(bitemporal_as_of_query, ontology_reasoning).
 sub_capability(bitemporal_normalization, memory_governance).
@@ -396,6 +412,7 @@ sub_capability(em_physics_motor_sim, electronics_engineering).
 sub_capability(endogenous_reflection, agent_evolution).
 sub_capability(entropy_and_strings, reverse_engineering).
 sub_capability(epistemic_promotion, memory_governance).
+sub_capability(epistemic_veracity_scoring, linguistic_forensics).
 sub_capability(five_part_diagnostics, agent_evolution).
 sub_capability(formal_dialog_closure, ontology_reasoning).
 sub_capability(four_axis_repo_audit, plugin_engineering).
@@ -406,6 +423,7 @@ sub_capability(gradio_dag_validation, interface_engineering).
 sub_capability(gruber_ontology_validation, knowledge_engineering).
 sub_capability(hazard_simulation, spatial_intelligence).
 sub_capability(hyperframes_timeline_compiler, interface_engineering).
+sub_capability(impostors_authorship_verification, linguistic_forensics).
 sub_capability(ioc_enrichment_planning, threat_intel).
 sub_capability(isnad_lineage_export, epistemic_analysis).
 sub_capability(isnad_source_anchoring, epistemic_analysis).
@@ -416,6 +434,7 @@ sub_capability(kg_triple_fusion, knowledge_engineering).
 sub_capability(kinetic_typed_action_gate, portal_connectors).
 sub_capability(knowledge_item_staging, knowledge_distillation).
 sub_capability(laya_entropy_ranking, ontology_reasoning).
+sub_capability(linguistic_fingerprinting, linguistic_forensics).
 sub_capability(link_collision_scan, context_engineering).
 sub_capability(live_drift_diff, infrastructure_security).
 sub_capability(live_mcp_acp_http_transports, portal_connectors).
@@ -450,7 +469,9 @@ sub_capability(questio_dialectical_gate, epistemic_analysis).
 sub_capability(rdap_dns_ct_recon, osint_investigation).
 sub_capability(redteam_eval, security_forensics).
 sub_capability(reliability_calibration, agent_reliability).
+sub_capability(rhetorical_contradiction_audit, linguistic_forensics).
 sub_capability(rol_reconstruction_proofs, reverse_engineering).
+sub_capability(rolling_delta_shift_detection, linguistic_forensics).
 sub_capability(rrf_mmr_reranking, memory_governance).
 sub_capability(sarif_export, security_interchange).
 sub_capability(sarif_ingestion, security_forensics).
@@ -470,6 +491,7 @@ sub_capability(sparse_topk_optimization, ml_engineering).
 sub_capability(sql_cte_verification, knowledge_engineering).
 sub_capability(sql_dag_verification, data_engineering).
 sub_capability(sqlite_readonly_sql_portal, portal_connectors).
+sub_capability(statistical_watermark_decoding, linguistic_forensics).
 sub_capability(streaming_sse_cors_audit, interface_engineering).
 sub_capability(subnet_analysis, security_forensics).
 sub_capability(survival_censoring_analysis, ml_engineering).
@@ -535,6 +557,7 @@ feeds(harness_portal_hub, harness_data_lakehouse).
 feeds(harness_portal_hub, harness_knowledge_graph).
 feeds(harness_portal_hub, harness_ml_ops).
 complements(harness_portal_hub, harness_ontology_spider).
+feeds(harness_portal_hub, harness_stylometry_forensics).
 feeds(harness_repo_distiller, harness_knowledge_graph).
 complements(harness_repo_distiller, harness_ontology_spider).
 feeds(harness_repo_plugin_forge, harness_knowledge_graph).
@@ -550,6 +573,8 @@ feeds(harness_self_evolution, harness_knowledge_graph).
 complements(harness_self_evolution, harness_ontology_spider).
 feeds(harness_skill_factory, harness_knowledge_graph).
 complements(harness_skill_factory, harness_ontology_spider).
+feeds(harness_stylometry_forensics, harness_knowledge_graph).
+complements(harness_stylometry_forensics, harness_ontology_spider).
 feeds(harness_swarm_orchestrator, harness_knowledge_graph).
 complements(harness_swarm_orchestrator, harness_ontology_spider).
 
@@ -659,6 +684,12 @@ out_of_scope(harness_skill_factory, binary_disassembly).
 delegates_to(harness_skill_factory, harness_reverse_engineering).
 out_of_scope(harness_skill_factory, data_contract_validation).
 delegates_to(harness_skill_factory, harness_data_lakehouse).
+out_of_scope(harness_stylometry_forensics, binary_disassembly).
+delegates_to(harness_stylometry_forensics, harness_reverse_engineering).
+out_of_scope(harness_stylometry_forensics, rdap_dns_ct_recon).
+delegates_to(harness_stylometry_forensics, harness_osint).
+out_of_scope(harness_stylometry_forensics, formal_dialog_closure).
+delegates_to(harness_stylometry_forensics, harness_ontology_spider).
 out_of_scope(harness_swarm_orchestrator, reliability_calibration).
 delegates_to(harness_swarm_orchestrator, harness_agent_reliability).
 out_of_scope(harness_swarm_orchestrator, binary_disassembly).
