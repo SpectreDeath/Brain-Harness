@@ -54,6 +54,7 @@ def test_dashboard_loopback_enforcement_and_live_http_endpoints(tmp_path: Path) 
             assert "/api/benchmark" in html_body and "/api/experiment" in html_body
             assert "studio-dag-svg" in html_body and "/api/studio/synthesize-run" in html_body
             assert "recipe-health-summary" in html_body
+            assert "tab-stylometry" in html_body and "/api/stylometry/analyze" in html_body
 
         # GET /api/overview
         code, overview = _http_json(base + "/api/overview")
@@ -157,6 +158,30 @@ def test_dashboard_loopback_enforcement_and_live_http_endpoints(tmp_path: Path) 
         assert synth["execution"]["verification"]["verified"] is True
         assert synth["dag"]["nodes"] and all(n["status"] == "ok" for n in synth["dag"]["nodes"])
         assert isinstance(synth["similar_recipes"], list)
+
+        # POST /api/stylometry/analyze (fixtures + inline modes)
+        code, st_fix = _http_json(base + "/api/stylometry/analyze", method="POST", body={"mode": "fixtures"})
+        assert code == 200 and st_fix["schema"] == "compose_core.stylometry_lab/1"
+        assert st_fix["bundle_id"].startswith("stylob:")
+        assert st_fix["compare_authors"]["top_candidate"] == "author_mercer"
+        assert st_fix["watermarks"]["invisible_marker_count"] == 2
+        assert st_fix["rolling_delta"]["window_count"] >= 1
+
+        code, st_inl = _http_json(
+            base + "/api/stylometry/analyze",
+            method="POST",
+            body={
+                "mode": "inline",
+                "text": "To be perfectly honest, the audit was completed.\u200b Needless to say, the audit was not started yet.",
+                "candidates": {
+                    "author_a": "The municipal ledger had been inspected prior to the winter audit.",
+                    "author_b": "Quick update from the harbor desk today.",
+                },
+            },
+        )
+        assert code == 200 and st_inl["watermarks"]["invisible_marker_count"] == 1
+        assert st_inl["rhetoric_logic"]["contradiction_count"] >= 1
+        assert st_inl["compare_authors"]["top_candidate"] in {"author_a", "author_b"}
 
         # 404 on unknown route returns clean JSON
         try:

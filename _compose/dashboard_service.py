@@ -15,7 +15,7 @@ from .benchmark import DEFAULT_STRATEGIES, evaluate_scenario_pack
 from .cards import verify_card_parity
 from .dag_runner import execute_and_record
 from .decision_engine import DecisionConfig, compare_strategies_on_query, decide_landscape
-from .io_guard import Budgets, ComposeFailure, bounded_read_json, parse_iso_utc
+from .io_guard import Budgets, ComposeFailure, bounded_read_json, bounded_read_text, parse_iso_utc
 from .landscape_kg import WorkspaceSnapshot, compile_landscape_graph, load_workspace_snapshot
 from .microkernel import load_microkernel
 from .recipe_registry import audit_recipes, find_similar_recipes, load_recipes_map
@@ -32,6 +32,7 @@ _TEST_TARGETS: dict[str, tuple[str, list[str], str]] = {
     "mlops_core": ("ML Ops Core Suite", ["harness-ml-ops/tests/test_mlops_core.py"], "MLP backprop grad checks, DeepSelect TopK, survival KM, dataset & VRAM sizing"),
     "iface_core": ("Interface Studio Core Suite", ["harness-interface-studio/tests/test_iface_core.py"], "UI primitives, WebMCP guard, Gradio DAG, SSE/CORS, HyperFrames & desktop AX"),
     "portal_core": ("Portal-Hub Connector Core Suite", ["harness-portal-hub/tests/test_portal_core.py"], "Local/cloud storage, read-only SQLite/DB connectors, MCP bridges & ACP/A2A handoffs"),
+    "stylo_core": ("Stylometry, Watermark & Veracity Suite", ["harness-stylometry-forensics/tests/test_stylo_core.py"], "Linguistic fingerprinting, Chi-squared/Zeta/Rolling Delta/Impostors, watermarks, NTS & rhetoric"),
     "all_landscape": ("All Root Landscape Suites", ["tests/test_compose.py", "tests/test_landscape_microkernel.py", "tests/benchmark_landscape_decision.py"], "Full composition + microkernel + benchmark suite"),
 }
 
@@ -545,3 +546,130 @@ def update_runtime_settings(settings: SettingsRegistry, body: dict[str, Any]) ->
     raw_rev = body.get("expected_revision")
     expected_rev = int(raw_rev) if raw_rev is not None else None
     return settings.update_settings(changes, expected_revision=expected_rev)
+
+
+def _run_stylo_cli(stylo_root: Path, cli_path: Path, args: list[str], *, operation: str) -> dict[str, Any]:
+    proc = subprocess.run(
+        [sys.executable, str(cli_path), *args],
+        cwd=str(stylo_root),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=30,
+        check=False,
+    )
+    if proc.returncode != 0:
+        detail = (proc.stderr or proc.stdout or f"exit {proc.returncode}").strip()
+        raise ComposeFailure("io", f"stylo_cli failed ({operation}): {detail[:300]}", operation=operation)
+    try:
+        data = json.loads(proc.stdout)
+    except json.JSONDecodeError as exc:
+        raise ComposeFailure("malformed", f"Invalid JSON from stylo_cli ({operation}): {exc}", operation=operation) from exc
+    if not isinstance(data, dict):
+        raise ComposeFailure("malformed", f"Expected JSON object from stylo_cli ({operation})", operation=operation)
+    return data
+
+
+def run_stylometry_analysis(workspace_root: Path, body: dict[str, Any]) -> dict[str, Any]:
+    """Execute isolated ``harness-stylometry-forensics`` analysis for the dashboard Stylometry Lab."""
+    root = Path(workspace_root).resolve()
+    stylo_root = root / "harness-stylometry-forensics"
+    cli_path = stylo_root / ".agents" / "skills" / "stylometric-authorship-forensics" / "scripts" / "stylo_cli.py"
+    if not cli_path.is_file():
+        raise ComposeFailure("access", "harness-stylometry-forensics CLI entrypoint missing", operation="dashboard_stylometry")
+
+    mode = str(body.get("mode") or "inline").strip().lower()
+    if mode not in {"inline", "fixtures"}:
+        raise ComposeFailure("selection", f"Unsupported stylometry mode {mode!r}", operation="dashboard_stylometry")
+
+    if mode == "fixtures":
+        manifest_path = stylo_root / "fixtures" / "stylo_manifest.json"
+        report = _run_stylo_cli(stylo_root, cli_path, ["run-pipeline", str(manifest_path), "--detail", "complete"], operation="stylo_pipeline")
+        suspect_txt = bounded_read_text(stylo_root / "fixtures" / "sample_suspect.txt", 256 * 1024, operation="stylo_fixture_read")
+        wm_txt = bounded_read_text(stylo_root / "fixtures" / "sample_watermarked.txt", 256 * 1024, operation="stylo_fixture_read")
+        cands_path = stylo_root / "fixtures" / "candidates.json"
+        rd_env = _run_stylo_cli(
+            stylo_root,
+            cli_path,
+            ["rolling-delta", str(stylo_root / "fixtures" / "sample_suspect.txt"), "--candidates-json", str(cands_path), "--window-size", "45", "--step", "20"],
+            operation="stylo_rolling_delta",
+        )
+        envelopes = report.get("bundle", {}).get("envelopes") or []
+        by_kind = {str(((e.get("artifact") or {}).get("detected_kind")) or ""): e for e in envelopes if isinstance(e, dict)}
+        return {
+            "schema": "compose_core.stylometry_lab/1",
+            "mode": "fixtures",
+            "analyzed_text": suspect_txt,
+            "watermark_text": wm_txt,
+            "pipeline_report": {k: v for k, v in report.items() if k not in ("bundle", "kg_triples")},
+            "bundle_id": report.get("bundle_id"),
+            "kg_triples": report.get("kg_triples"),
+            "fingerprint": (by_kind.get("text_fingerprint") or {}).get("facets", {}).get("fingerprint", {}).get("data"),
+            "compare_authors": (by_kind.get("author_comparison") or {}).get("facets", {}).get("stylometry", {}).get("data"),
+            "rolling_delta": rd_env.get("facets", {}).get("stylometry", {}).get("data"),
+            "impostors": (by_kind.get("impostors_verification") or {}).get("facets", {}).get("stylometry", {}).get("data"),
+            "watermarks": (by_kind.get("watermark_scan") or {}).get("facets", {}).get("watermarks", {}).get("data"),
+            "veracity": (by_kind.get("veracity_audit") or {}).get("facets", {}).get("veracity", {}).get("data"),
+            "rhetoric_logic": (by_kind.get("rhetoric_logic_audit") or {}).get("facets", {}).get("rhetoric_logic", {}).get("data"),
+        }
+
+    text = str(body.get("text") or "")
+    if not text.strip():
+        raise ComposeFailure("selection", "Input text cannot be empty for stylometry analysis", operation="dashboard_stylometry")
+    if len(text.encode("utf-8")) > 512 * 1024:
+        raise ComposeFailure("truncated", "Inline stylometry text exceeds 512 KiB budget", operation="dashboard_stylometry")
+
+    candidates = body.get("candidates")
+    if candidates is not None and not isinstance(candidates, dict):
+        raise ComposeFailure("malformed", "Optional 'candidates' must be a JSON object mapping author -> texts", operation="dashboard_stylometry")
+
+    with tempfile.TemporaryDirectory(prefix="stylo_lab_") as tmpdir:
+        tdir = Path(tmpdir)
+        txt_file = tdir / "input.txt"
+        txt_file.write_text(text, encoding="utf-8")
+
+        fp_env = _run_stylo_cli(stylo_root, cli_path, ["fingerprint", str(txt_file)], operation="stylo_fingerprint")
+        wm_env = _run_stylo_cli(stylo_root, cli_path, ["scan-watermarks", str(txt_file)], operation="stylo_watermarks")
+
+        vault_arg: list[str] = []
+        sigs_arg: list[str] = []
+        if body.get("use_fixture_references", True):
+            vp = stylo_root / "fixtures" / "vault_samples.json"
+            sp = stylo_root / "fixtures" / "signatures.json"
+            if vp.is_file():
+                vault_arg = ["--vault-json", str(vp)]
+            if sp.is_file():
+                sigs_arg = ["--signatures-json", str(sp)]
+
+        ver_env = _run_stylo_cli(stylo_root, cli_path, ["audit-veracity", str(txt_file), *vault_arg, *sigs_arg], operation="stylo_veracity")
+        rl_env = _run_stylo_cli(stylo_root, cli_path, ["audit-rhetoric", str(txt_file)], operation="stylo_rhetoric")
+
+        cmp_data = None
+        rd_data = None
+        if candidates:
+            cands_file = tdir / "candidates.json"
+            cands_file.write_text(json.dumps(candidates, ensure_ascii=False), encoding="utf-8")
+            cmp_env = _run_stylo_cli(stylo_root, cli_path, ["compare-authors", str(txt_file), "--candidates-json", str(cands_file)], operation="stylo_compare")
+            cmp_data = cmp_env.get("facets", {}).get("stylometry", {}).get("data")
+            win_sz = max(15, int(body.get("window_size", 35)))
+            step_sz = max(5, int(body.get("step", 15)))
+            rd_env = _run_stylo_cli(
+                stylo_root,
+                cli_path,
+                ["rolling-delta", str(txt_file), "--candidates-json", str(cands_file), "--window-size", str(win_sz), "--step", str(step_sz)],
+                operation="stylo_rolling_delta",
+            )
+            rd_data = rd_env.get("facets", {}).get("stylometry", {}).get("data")
+
+    return {
+        "schema": "compose_core.stylometry_lab/1",
+        "mode": "inline",
+        "analyzed_text": text,
+        "watermark_text": text,
+        "fingerprint": fp_env.get("facets", {}).get("fingerprint", {}).get("data"),
+        "compare_authors": cmp_data,
+        "rolling_delta": rd_data,
+        "watermarks": wm_env.get("facets", {}).get("watermarks", {}).get("data"),
+        "veracity": ver_env.get("facets", {}).get("veracity", {}).get("data"),
+        "rhetoric_logic": rl_env.get("facets", {}).get("rhetoric_logic", {}).get("data"),
+    }

@@ -90,6 +90,7 @@ def render_dashboard_html() -> str:
     <button class="tab" data-tab="memory">5. Snap Memory Log</button>
     <button class="tab" data-tab="studio">6. Snap Studio &amp; Triage</button>
     <button class="tab" data-tab="approvals">7. Human Approval Inbox</button>
+    <button class="tab" data-tab="stylometry">8. Stylometry &amp; Veracity Lab</button>
   </div>
 
   <!-- TAB 1: BENCHMARK & ABLATIONS -->
@@ -97,7 +98,7 @@ def render_dashboard_html() -> str:
     <div class="card">
       <div class="row" style="justify-content: space-between;">
         <div class="row">
-          <button id="btn-run-bench">Run 26-Scenario A/B/C/D Benchmark</button>
+          <button id="btn-run-bench">Run A/B/C/D Scenario Benchmark</button>
           <label class="chk"><input type="checkbox" id="abl-inh" /> Disable Inhibitory (<code>OUT_OF_SCOPE_FOR</code>)</label>
           <label class="chk"><input type="checkbox" id="abl-tax" /> Disable Taxonomy (<code>SUB_CAPABILITY_OF</code>)</label>
           <label class="chk"><input type="checkbox" id="abl-mem" /> Disable Snap Memory</label>
@@ -159,6 +160,7 @@ def render_dashboard_html() -> str:
         <span class="preset" data-q="run osint recon exif gps geojson export into geospatial gis crs check">Multi-Hop: OSINT -&gt; GeoJSON -&gt; GIS</span>
         <span class="preset" data-q="threat intelligence and digital investigation for malware indicator triage">Taxonomy: threat intel &amp; malware IOC</span>
         <span class="preset" data-q="govern temporal memory knowledge vault shacl audit">Memory: temporal vault + SHACL</span>
+        <span class="preset" data-q="run stylometry authorship attribution, invisible watermark scan, and rhetorical contradiction audit into knowledge graph">Stylometry: authorship + watermark + KG</span>
       </div>
     </div>
 
@@ -293,6 +295,70 @@ def render_dashboard_html() -> str:
           <tbody></tbody>
         </table>
       </div>
+    </div>
+  </section>
+
+  <!-- TAB 8: STYLOMETRY & VERACITY LAB -->
+  <section id="tab-stylometry" class="panel">
+    <div class="card">
+      <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+        <div>
+          <h3 style="margin:0;">Stylometry, Watermark &amp; Epistemic Veracity Lab</h3>
+          <div class="muted">Pure-stdlib <code>harness-stylometry-forensics</code> inspector (Fingerprinting · Chi-Squared &amp; Zeta · Rolling Delta · Unicode Watermarks · NTS · Contradictions)</div>
+        </div>
+        <div class="row">
+          <button id="btn-stylo-fixtures" class="purple">Run Fixture Pipeline (<code>stylo_manifest.json</code>)</button>
+          <button id="btn-stylo-analyze" class="blue">Analyze Text</button>
+          <span class="muted" id="stylo-status">Ready</span>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div>
+          <label class="muted" for="stylo-input-text">Suspect / Target Text</label>
+          <textarea id="stylo-input-text" rows="6" style="margin-top:4px;">To be perfectly honest, the regional audit was completed on schedule.&#8203; However, I cannot confirm that the audit was not started yesterday, and the synthetic metrics remain identical.&#8203; Needless to say, the results will increase output while the results will decrease output.</textarea>
+          <div class="presets">
+            <span class="muted">Presets:</span>
+            <span class="preset stylo-preset" data-kind="wm">Watermarked &amp; Contradictory</span>
+            <span class="preset stylo-preset" data-kind="shift">Authorship Shift (Formal -&gt; Terse)</span>
+          </div>
+        </div>
+        <div>
+          <label class="muted" for="stylo-candidates-json">Optional Candidate Corpora JSON (<code>{"author": ["sample..."]}</code> for Chi-Squared, Zeta &amp; Rolling Delta)</label>
+          <textarea id="stylo-candidates-json" rows="6" style="margin-top:4px; font-family:ui-monospace,monospace; font-size:12px;">{"author_mercer": ["Whereas the municipal ledger had been inspected prior to the winter audit, our archival notes preserve measured semicolons and parallel subordinators throughout the register."], "author_vance": ["Quick update from the harbor desk. Ships arrived early today. Cargo manifests look clean and drivers cleared the gate fast."]}</textarea>
+        </div>
+      </div>
+    </div>
+
+    <div id="stylo-results" style="display:none;">
+      <div class="grid-4" id="stylo-kpi-cards" style="margin-bottom:16px;"></div>
+      <div class="grid-2">
+        <div class="card">
+          <h3 style="margin-top:0;">Invisible Unicode &amp; Marker Highlight View</h3>
+          <div id="stylo-marker-view" style="background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:12px; font-size:13px; line-height:1.6; white-space:pre-wrap;"></div>
+          <div id="stylo-wm-meta" class="muted" style="margin-top:8px;"></div>
+        </div>
+        <div class="card">
+          <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+            <h3 style="margin:0;">Rolling Delta Distance Chart</h3>
+            <span class="muted" id="stylo-rd-caption">Lower Chi-squared distance = closer match</span>
+          </div>
+          <svg id="stylo-rd-svg" viewBox="0 0 560 220" style="width:100%; height:220px; background:var(--bg); border:1px solid var(--border); border-radius:8px;"></svg>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3 style="margin-top:0;">Author Rankings &amp; Craig Zeta Contrast</h3>
+          <div id="stylo-authors-box" class="muted">No candidate corpora evaluated.</div>
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0;">Rhetorical Signals &amp; Claim Contradictions</h3>
+          <div id="stylo-rhetoric-box"></div>
+        </div>
+      </div>
+      <details class="card">
+        <summary class="muted" style="cursor:pointer;">Raw <code>stylo_core</code> JSON Payload</summary>
+        <pre id="stylo-raw-pre" style="margin-top:10px;"></pre>
+      </details>
     </div>
   </section>
 </div>
@@ -771,6 +837,139 @@ $('#recipe-select').onchange = () => {
 $('#btn-run-triage').onclick = runTriage;
 $('#btn-run-recipe').onclick = runSelectedRecipe;
 $('#btn-reload-approvals').onclick = loadApprovals;
+
+function renderHighlightedWatermarks(text) {
+  let out = '';
+  for (const ch of String(text || '')) {
+    const cp = ch.codePointAt(0);
+    if ((cp >= 0x200b && cp <= 0x200f) || (cp >= 0x202a && cp <= 0x202e) || (cp >= 0x2060 && cp <= 0x2063) || cp === 0xfeff || cp === 0x034f || cp === 0x061c || cp === 0x180e) {
+      const hex = 'U+' + cp.toString(16).toUpperCase().padStart(4, '0');
+      out += `<span class="badge b-err" title="Invisible Unicode Marker">${hex}</span>`;
+    } else {
+      out += esc(ch);
+    }
+  }
+  return out;
+}
+
+function renderRollingDeltaChart(rd) {
+  const svg = $('#stylo-rd-svg');
+  if (!rd || !rd.windows || !rd.windows.length || !rd.series) {
+    svg.innerHTML = '<text x="280" y="110" text-anchor="middle" fill="#8b949e" font-size="12">Supply candidate corpora and longer text for Rolling Delta windows.</text>';
+    return;
+  }
+  const palette = ['#58a6ff', '#3fb950', '#d29922', '#bc8cff', '#f85149'];
+  const authors = Object.keys(rd.series);
+  const allVals = authors.flatMap(a => rd.series[a] || []);
+  const maxVal = Math.max(0.1, ...allVals);
+  const w = 560, h = 220, padL = 44, padR = 16, padT = 24, padB = 34;
+  const plotW = w - padL - padR, plotH = h - padT - padB;
+  let out = `<line x1="${padL}" y1="${padT}" x2="${padL}" y2="${h - padB}" stroke="#30363d" />`
+    + `<line x1="${padL}" y1="${h - padB}" x2="${w - padR}" y2="${h - padB}" stroke="#30363d" />`
+    + `<text x="6" y="${padT + 8}" fill="#8b949e" font-size="10">${maxVal.toFixed(2)}</text>`
+    + `<text x="14" y="${h - padB}" fill="#8b949e" font-size="10">0.0</text>`;
+  const nWin = rd.windows.length;
+  authors.forEach((author, aIdx) => {
+    const color = palette[aIdx % palette.length];
+    const pts = (rd.series[author] || []).map((val, idx) => {
+      const x = nWin === 1 ? padL + plotW / 2 : padL + (idx / (nWin - 1)) * plotW;
+      const y = (h - padB) - (val / maxVal) * plotH;
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    });
+    if (pts.length > 1) {
+      out += `<polyline fill="none" stroke="${color}" stroke-width="2" points="${pts.join(' ')}" />`;
+    }
+    pts.forEach(pt => {
+      const [px, py] = pt.split(',');
+      out += `<circle cx="${px}" cy="${py}" r="3.5" fill="${color}" />`;
+    });
+    out += `<text x="${padL + aIdx * 125}" y="14" font-size="11" fill="${color}">● ${esc(author)}</text>`;
+  });
+  rd.windows.forEach((winStart, idx) => {
+    const x = nWin === 1 ? padL + plotW / 2 : padL + (idx / (nWin - 1)) * plotW;
+    out += `<text x="${x.toFixed(1)}" y="${h - 12}" text-anchor="middle" font-size="9.5" fill="#8b949e">w${winStart}</text>`;
+  });
+  svg.innerHTML = out;
+  $('#stylo-rd-caption').textContent = `${nWin} window(s) · shift_detected=${Boolean(rd.shift_detected)}`;
+}
+
+function renderStylometryReport(data) {
+  $('#stylo-results').style.display = 'block';
+  const fp = data.fingerprint || {};
+  const wm = data.watermarks || {};
+  const ver = data.veracity || {};
+  const ts = ver.trust_score || {};
+  const rl = data.rhetoric_logic || {};
+  const nts = Number(ts.nts ?? 0);
+  const ntsCls = nts >= 80 ? 'b-ok' : (nts >= 50 ? 'b-warn' : 'b-err');
+  const wmCls = wm.invisible_marker_count > 0 ? 'b-err' : (wm.provider_signature ? 'b-warn' : 'b-ok');
+  const rlCls = (rl.contradiction_count || 0) > 0 || rl.rhetorical_anomaly_detected ? 'b-err' : 'b-ok';
+  $('#stylo-kpi-cards').innerHTML = `
+    <div class="card" style="margin-bottom:0;"><div class="muted">Normalized Trust Score</div><div class="stat-num">${nts.toFixed(1)}</div><span class="badge ${ntsCls}">${esc(ts.label || 'Unknown')}</span></div>
+    <div class="card" style="margin-bottom:0;"><div class="muted">Watermark Signals</div><div class="stat-num">${wm.invisible_marker_count ?? 0}</div><span class="badge ${wmCls}">${esc(wm.status || 'n/a')}</span></div>
+    <div class="card" style="margin-bottom:0;"><div class="muted">Lexical Fingerprint</div><div class="stat-num">${fp.token_count ?? 0} tok</div><span class="badge b-info">TTR ${fp.type_token_ratio ?? 0} · Sent ${fp.avg_sentence_length ?? 0}w</span></div>
+    <div class="card" style="margin-bottom:0;"><div class="muted">Contradictions &amp; Rhetoric</div><div class="stat-num">${rl.contradiction_count ?? 0}</div><span class="badge ${rlCls}">${rl.rhetorical_anomaly_detected ? 'Anomaly Flagged' : 'Qualifiers: ' + (rl.emphatic_qualifiers_count ?? 0)}</span></div>`;
+
+  $('#stylo-marker-view').innerHTML = renderHighlightedWatermarks(data.watermark_text || data.analyzed_text || '');
+  $('#stylo-wm-meta').innerHTML = `Provider Heuristic: <strong>${esc(wm.provider_signature || 'None')}</strong> · Entropy: <strong>${(ts.components || {}).entropy ?? 'n/a'}</strong> · Burstiness: <strong>${(ts.components || {}).burstiness ?? 'n/a'}</strong>`;
+  renderRollingDeltaChart(data.rolling_delta);
+
+  const cmp = data.compare_authors;
+  if (cmp && cmp.rankings && cmp.rankings.length) {
+    const rows = cmp.rankings.map(r => `<tr><td><strong>${esc(r.author)}</strong></td><td class="mono">${r.chi_squared_distance}</td><td class="mono">${r.fingerprint_similarity}</td><td class="mono">${r.combined_score}</td></tr>`).join('');
+    const zeta = cmp.zeta_contrast || {};
+    const zA = (zeta.preferred_a || []).slice(0, 5).map(x => `<code>${esc(x.word)}</code> (+${x.zeta.toFixed(2)})`).join(' ');
+    const zB = (zeta.preferred_b || []).slice(0, 5).map(x => `<code>${esc(x.word)}</code> (${x.zeta.toFixed(2)})`).join(' ');
+    $('#stylo-authors-box').innerHTML = `<div>Top Match: <span class="badge b-ok">${esc(cmp.top_candidate)}</span> · Margin: <span class="mono">${cmp.confidence_margin}</span></div>
+      <table style="margin-top:8px;"><thead><tr><th>Author</th><th>Chi² Dist</th><th>FP Sim</th><th>Combined</th></tr></thead><tbody>${rows}</tbody></table>
+      ${zA || zB ? `<div style="margin-top:8px;font-size:12px;"><div><strong>${esc(zeta.author_a || 'A')} Zeta:</strong> ${zA || 'none'}</div><div><strong>${esc(zeta.author_b || 'B')} Zeta:</strong> ${zB || 'none'}</div></div>` : ''}`;
+  } else {
+    $('#stylo-authors-box').innerHTML = '<div class="muted">No candidate corpora evaluated.</div>';
+  }
+
+  const contras = (rl.contradictions || []).map(c => `<li><span class="badge b-err">${esc(c.contradiction_type)} (${c.confidence})</span> ${esc(c.claim_a)} <strong>vs</strong> ${esc(c.claim_b)}</li>`).join('');
+  $('#stylo-rhetoric-box').innerHTML = `
+    <div style="font-size:12px;margin-bottom:8px;">
+      Emphatic Qualifiers (${rl.emphatic_qualifiers_count ?? 0}): ${(rl.emphatic_qualifiers || []).map(q => `<code>${esc(q)}</code>`).join(' ') || '<span class="muted">none</span>'}<br/>
+      Non-Contracted Denials (${rl.non_contracted_denials_count ?? 0}): ${(rl.non_contracted_denials || []).map(d => `<code>${esc(d)}</code>`).join(' ') || '<span class="muted">none</span>'}
+    </div>
+    ${contras ? `<ul style="margin:6px 0 0 18px;font-size:12px;">${contras}</ul>` : '<div class="muted">No pairwise claim contradictions detected.</div>'}`;
+  $('#stylo-raw-pre').textContent = JSON.stringify(data, null, 2);
+}
+
+async function runStylometry(mode) {
+  $('#stylo-status').textContent = mode === 'fixtures' ? 'Running fixture pipeline...' : 'Analyzing text...';
+  $('#btn-stylo-analyze').disabled = true;
+  $('#btn-stylo-fixtures').disabled = true;
+  try {
+    let payload = { mode };
+    if (mode === 'inline') {
+      const rawCands = $('#stylo-candidates-json').value.trim();
+      payload.text = $('#stylo-input-text').value;
+      if (rawCands) payload.candidates = JSON.parse(rawCands);
+    }
+    const res = await api('/api/stylometry/analyze', 'POST', payload);
+    renderStylometryReport(res);
+    $('#stylo-status').textContent = res.bundle_id ? `Bundle ${res.bundle_id.slice(0, 18)}...` : 'Complete';
+  } catch (e) {
+    $('#stylo-status').textContent = 'Error: ' + e.message;
+  } finally {
+    $('#btn-stylo-analyze').disabled = false;
+    $('#btn-stylo-fixtures').disabled = false;
+  }
+}
+
+$('#btn-stylo-analyze').onclick = () => runStylometry('inline');
+$('#btn-stylo-fixtures').onclick = () => runStylometry('fixtures');
+document.querySelectorAll('.stylo-preset').forEach(el => {
+  el.onclick = () => {
+    if (el.dataset.kind === 'wm') {
+      $('#stylo-input-text').value = 'To be perfectly honest, the regional audit was completed on schedule.\u200b However, I cannot confirm that the audit was not started yesterday, and the synthetic metrics remain identical.\u200b Needless to say, the results will increase output while the results will decrease output.';
+    } else {
+      $('#stylo-input-text').value = 'Whereas the municipal ledger had been inspected prior to the winter audit, our archival notes preserve measured semicolons and parallel subordinators throughout the register. Moreover, every quarterly appendix retains tight procedural framing. Quick update from the harbor desk. Ships arrived early today. Cargo manifests look clean and drivers cleared the gate fast.';
+    }
+  };
+});
 
 loadOverview().then(() => Promise.all([loadMemory(), loadRecipes(), loadApprovals()]));
 </script>

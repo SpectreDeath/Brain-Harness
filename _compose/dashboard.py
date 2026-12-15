@@ -30,6 +30,7 @@ from .dashboard_service import (
     run_integrity_check,
     run_named_recipe,
     run_pytest_target,
+    run_stylometry_analysis,
     synthesize_and_run,
     triage_ontology_need,
     update_runtime_settings,
@@ -184,6 +185,10 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
 
             if path == "/api/settings":
                 self._send_json(update_runtime_settings(self.settings_registry, body))
+                return
+
+            if path == "/api/stylometry/analyze":
+                self._send_json(run_stylometry_analysis(self.workspace_root, body))
                 return
 
             if path == "/api/approvals/submit":
