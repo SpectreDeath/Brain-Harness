@@ -7,13 +7,13 @@ import json
 from pathlib import Path
 import sys
 from typing import Any, Sequence
+from .io_guard import TargetFailure, utc_now_iso
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 if (_REPO_ROOT / "_compose" / "contracts.py").is_file() and str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
 from _compose.contracts import bundle_checksum, verify_bundle_checksum, verify_envelope_integrity  # noqa: E402
-from .io_guard import TargetFailure, utc_now_iso
 
 BUNDLE_SCHEMA = "elec_core.bundle/2"
 KG_SCHEMA = "elec_core.kg_triples/1"

@@ -5,17 +5,17 @@ from __future__ import annotations
 from pathlib import Path
 import sys
 from typing import Any
+from .acp_bridge import route_acp_handoff, validate_agent_card
+from .connectors import audit_connector_spec, fetch_local_source, query_sqlite_readonly
+from .io_guard import TargetFailure, bounded_read_json, utc_now_iso
+from .kinetic_actions import audit_action_catalog, evaluate_kinetic_action
+from .mcp_bridge import audit_mcp_server
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 if (_REPO_ROOT / "_compose" / "contracts.py").is_file() and str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
 from _compose.contracts import bundle_checksum, verify_bundle_checksum  # noqa: E402
-from .acp_bridge import route_acp_handoff, validate_agent_card
-from .connectors import audit_connector_spec, fetch_local_source, query_sqlite_readonly
-from .io_guard import TargetFailure, bounded_read_json, utc_now_iso
-from .kinetic_actions import audit_action_catalog, evaluate_kinetic_action
-from .mcp_bridge import audit_mcp_server
 
 
 def verify_bundle(payload: dict[str, Any]) -> dict[str, Any]:

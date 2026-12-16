@@ -6,6 +6,8 @@ import html
 from pathlib import Path
 import sys
 from typing import Any
+from .envelope import canonical_json
+from .io_guard import TargetFailure, sanitize_path
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 if (_REPO_ROOT / "_compose" / "contracts.py").is_file() and str(_REPO_ROOT) not in sys.path:
@@ -18,8 +20,6 @@ from _compose.contracts import (  # noqa: E402
     pack_standard_bundle,
     verify_envelope_integrity as _verify_envelope_contract,
 )
-from .envelope import canonical_json
-from .io_guard import TargetFailure, sanitize_path
 
 KG_BUNDLE_SCHEMA = "kg_core.bundle/2"
 

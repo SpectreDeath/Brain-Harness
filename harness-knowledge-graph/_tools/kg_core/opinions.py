@@ -12,10 +12,6 @@ if (_REPO_ROOT / "_compose" / "opinions.py").is_file() and str(_REPO_ROOT) not i
 from _compose.opinions import (  # noqa: E402
     OPINION_SCHEMA,
     Opinion,
-    _EPS,
-    _clamp01,
-    _derive_counts,
-    _round_simplex,
     averaging_fuse,
     conjoin,
     cumulative_fuse,

@@ -96,6 +96,7 @@ def test_budget_exceeded_reports_parameter_effective_and_required() -> None:
     assert d["code"] == "resource_constraint"
     assert "retry" not in d and d["retry_class"] == "change_first"
     assert d["details"]["limit"] == {
+        "control_kind": "parameter",
         "parameter": "max_bytes", "effective_value": 10, "required_value": 99,
         "refusal": "limit", "control": "--max-bytes",
     }

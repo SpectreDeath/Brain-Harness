@@ -7,6 +7,8 @@ import json
 from pathlib import Path
 import sys
 from typing import Any
+from .ach_matrix import render_ach_markdown_table
+from .io_guard import BudgetExceededError, TargetFailure, sanitize_path
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 if (_REPO_ROOT / "_compose" / "contracts.py").is_file() and str(_REPO_ROOT) not in sys.path:
@@ -18,8 +20,6 @@ from _compose.contracts import (  # noqa: E402
     verify_bundle_checksum,
     verify_envelope_integrity as _verify_envelope_contract,
 )
-from .ach_matrix import render_ach_markdown_table
-from .io_guard import BudgetExceededError, TargetFailure, sanitize_path
 
 DEFAULT_AGENT_RESULT_BUDGET_BYTES = 32 * 1024
 MIN_AGENT_RESULT_BUDGET_BYTES = 4096
