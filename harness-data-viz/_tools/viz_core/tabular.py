@@ -129,16 +129,47 @@ def build_table(rows: list[dict[str, Any]], *, name: str, budgets: Budgets | Non
     return table
 
 
-def _rows_from_json(payload: Any, source_name: str) -> tuple[list[dict[str, Any]], str]:
+def _unwrap_singleton_collection(rows: list[Any], source_name: str) -> tuple[list[dict[str, Any]], str] | None:
+    if len(rows) == 1 and isinstance(rows[0], dict):
+        single = rows[0]
+        for nested_key in ("episodes", "harnesses"):
+            nested = single.get(nested_key)
+            if isinstance(nested, list) and nested and all(isinstance(r, dict) for r in nested):
+                return list(nested), nested_key
+    dicts = [r for r in rows if isinstance(r, dict)]
+    if dicts:
+        return dicts, source_name
+    return None
+
+
+def extract_json_rows(payload: Any, source_name: str) -> tuple[list[dict[str, Any]], str]:
+    """Extract row dicts from lists, ``records/1``, or ``envelope/1`` JSON payloads."""
+    if isinstance(payload, dict) and isinstance(payload.get("facets"), dict):
+        for facet in payload["facets"].values():
+            if isinstance(facet, dict) and isinstance(facet.get("data"), dict):
+                try:
+                    return extract_json_rows(facet["data"], str(facet["data"].get("source_path") or source_name))
+                except TargetFailure:
+                    continue
     if isinstance(payload, list):
-        return [r for r in payload if isinstance(r, dict)], source_name
+        unwrapped = _unwrap_singleton_collection(payload, source_name)
+        if unwrapped is not None:
+            return unwrapped
+        return [], source_name
     if isinstance(payload, dict):
-        for key in ("records", "rows", "data"):
+        for key in ("records", "rows", "data", "episodes", "harnesses"):
             items = payload.get(key)
             if isinstance(items, list):
                 label = str(payload.get("dataset") or payload.get("source") or source_name)
-                return [r for r in items if isinstance(r, dict)], label
+                unwrapped = _unwrap_singleton_collection(items, label)
+                if unwrapped is not None:
+                    return unwrapped
+                return [], label
     raise TargetFailure("malformed", "JSON dataset must be a list of objects or a records/1 object", operation="load_table")
+
+
+def _rows_from_json(payload: Any, source_name: str) -> tuple[list[dict[str, Any]], str]:
+    return extract_json_rows(payload, source_name)
 
 
 def load_table(path: str | Path, *, budgets: Budgets | None = None) -> Table:

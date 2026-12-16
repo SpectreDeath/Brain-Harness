@@ -1,22 +1,23 @@
 {
   "schema": "compose_core.recipe/1",
   "recipe_id": "fleet_self_audit_mission",
-  "description": "Real-world fleet self-audit mission: ingest live catalog & snap memory via Portal-Hub, run architecture/distiller/docs audits, fuse into Knowledge Graph, and verify with Ontology Spider.",
+  "description": "Real-world fleet self-audit mission: ingest live catalog & snap memory via Portal-Hub, run Data-Viz statistical profiling on snap memory plus architecture/distiller/docs audits, fuse into Knowledge Graph, and verify with Ontology Spider.",
   "meta": {
     "tier": "mission",
-    "version": "1.0.0",
-    "intent": "Real-world fleet self-audit mission: ingest live catalog & snap memory via Portal-Hub, run architecture/distiller/docs audits, fuse into Knowledge Graph, and verify with Ontology Spider.",
+    "version": "1.1.0",
+    "intent": "Real-world fleet self-audit mission: ingest live catalog & snap memory via Portal-Hub, run Data-Viz episode EDA plus architecture/distiller/docs audits, fuse into Knowledge Graph, and verify with Ontology Spider.",
     "tags": [
       "arch",
       "docs",
       "knowledge",
       "ontology",
       "portal",
-      "repo"
+      "repo",
+      "visualization"
     ],
     "owner": "compose-fleet",
-    "last_verified_utc": "2026-12-12T13:33:16Z",
-    "last_receipt_id": "compb:b034787c2c47d97f8ef67c953eb47a94d63e98da22904cd3115a6f9788127a7d",
+    "last_verified_utc": "2026-12-16T20:24:15Z",
+    "last_receipt_id": "compb:45b09b1fd7dfbb8f05851a15faacf6e74da6dde6464d734eb73418971f04c6e0",
     "supersedes": null
   },
   "steps": [
@@ -40,7 +41,36 @@
         "--max-rows",
         "50"
       ],
-      "stdout_port": "envelope/1"
+      "stdout_port": "envelope/1",
+      "extract": {
+        "records": {
+          "path": "facets.local_source.data",
+          "port": "records/1"
+        }
+      }
+    },
+    {
+      "id": "viz_memory",
+      "harness": "harness-data-viz",
+      "args": [
+        "run-pipeline",
+        "${steps.portal_memory.outputs.records}",
+        "--detail",
+        "complete"
+      ],
+      "inputs": {
+        "records": {
+          "from": "portal_memory.records",
+          "port": "records/1"
+        }
+      },
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
     },
     {
       "id": "distill_run",
@@ -100,7 +130,8 @@
         "fuse",
         "${steps.distill_run.outputs.kg_triples}",
         "${steps.arch_run.outputs.kg_triples}",
-        "${steps.docs_run.outputs.kg_triples}"
+        "${steps.docs_run.outputs.kg_triples}",
+        "${steps.viz_memory.outputs.kg_triples}"
       ],
       "inputs": {
         "distill": {
@@ -113,6 +144,10 @@
         },
         "docs": {
           "from": "docs_run.kg_triples",
+          "port": "kg_triples/1"
+        },
+        "viz_memory": {
+          "from": "viz_memory.kg_triples",
           "port": "kg_triples/1"
         }
       },

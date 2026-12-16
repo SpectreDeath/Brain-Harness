@@ -134,3 +134,33 @@ def test_viz_cli_roundtrip_on_records_and_manifest(tmp_path: Path) -> None:
     kg_doc = json.loads(kg_proc.stdout)
     assert kg_doc["schema"] == "viz_core.kg_triples/1"
     assert kg_doc["triple_count"] == export_kg_triples(payload["bundle"])["triple_count"]
+
+    env_file = tmp_path / "envelope_episodes.json"
+    env_file.write_text(
+        json.dumps(
+            {
+                "schema": "envelope/1",
+                "facets": {
+                    "local_source": {
+                        "data": {
+                            "source_path": "snap_memory.json",
+                            "records": [
+                                {
+                                    "episodes": [
+                                        {"episode_id": "ep:1", "steps": 4, "retention": 0.91, "outcome": "verified"},
+                                        {"episode_id": "ep:2", "steps": 7, "retention": 0.78, "outcome": "verified"},
+                                        {"episode_id": "ep:3", "steps": 9, "retention": 0.99, "outcome": "verified"},
+                                    ]
+                                }
+                            ],
+                        }
+                    }
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    env_tbl = load_table(env_file)
+    assert env_tbl.name == "episodes"
+    assert env_tbl.row_count == 3
+    assert env_tbl.types["steps"] == "numeric"

@@ -1,22 +1,23 @@
 {
   "schema": "compose_core.recipe/1",
   "recipe_id": "peer_to_peer_typed_mesh",
-  "description": "Direct peer-to-peer typed interchange across records/1 (Portal-Hub -> Lakehouse + ML-Ops), action_proposal/1 (Ontology-Spider -> Portal-Hub), and eval_report/1 (Agent-Reliability -> Self-Evolution).",
+  "description": "Direct peer-to-peer typed interchange across records/1 (Portal-Hub -> Lakehouse + ML-Ops + Data-Viz), action_proposal/1 (Ontology-Spider -> Portal-Hub), and eval_report/1 (Agent-Reliability -> Self-Evolution).",
   "meta": {
     "tier": "canonical",
-    "version": "1.0.0",
-    "intent": "Direct peer-to-peer typed interchange across records/1 (Portal-Hub -> Lakehouse + ML-Ops), action_proposal/1 (Ontology-Spider -> Portal-Hub), and eval_report/1 (Agent-Reliability -> Self-Evolution).",
+    "version": "1.1.0",
+    "intent": "Direct peer-to-peer typed interchange across records/1 (Portal-Hub -> Lakehouse + ML-Ops + Data-Viz), action_proposal/1 (Ontology-Spider -> Portal-Hub), and eval_report/1 (Agent-Reliability -> Self-Evolution).",
     "tags": [
       "agent",
       "data",
       "ml",
       "ontology",
       "portal",
-      "self"
+      "self",
+      "visualization"
     ],
     "owner": "compose-fleet",
-    "last_verified_utc": "2026-12-12T13:33:20Z",
-    "last_receipt_id": "compb:f42755c1755f3d5d93594c533bfb4c2a7c86cca3b6c07e8dc37ca66b16969c5f",
+    "last_verified_utc": "2026-12-16T20:24:06Z",
+    "last_receipt_id": "compb:062a8817a5d1a800c034bfe881f2a6f2699bf516379bbd0a5c8e919f72221de4",
     "supersedes": null
   },
   "steps": [
@@ -66,6 +67,23 @@
         }
       },
       "stdout_port": "envelope/1"
+    },
+    {
+      "id": "viz_profile",
+      "harness": "harness-data-viz",
+      "args": [
+        "run-pipeline",
+        "${steps.portal_ingest.outputs.records}",
+        "--detail",
+        "complete"
+      ],
+      "inputs": {
+        "rows": {
+          "from": "portal_ingest.records",
+          "port": "records/1"
+        }
+      },
+      "stdout_port": "pipeline_report/1"
     },
     {
       "id": "ont_propose",

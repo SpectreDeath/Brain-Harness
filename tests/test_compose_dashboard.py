@@ -132,7 +132,7 @@ def test_dashboard_loopback_enforcement_and_live_http_endpoints(tmp_path: Path) 
         assert tri["checks"]["consequential_agent_action"] is True
 
         code, studio = _http_json(base + "/api/recipes/run", method="POST", body={"recipe_id": "peer_to_peer_typed_mesh"})
-        assert code == 200 and studio["receipt_id"].startswith("compb:") and studio["step_count"] == 7
+        assert code == 200 and studio["receipt_id"].startswith("compb:") and studio["step_count"] == 8
 
         code, app_q = _http_json(base + "/api/approvals")
         assert code == 200 and app_q["pending_count"] >= 1

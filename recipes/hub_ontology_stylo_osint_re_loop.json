@@ -1,15 +1,16 @@
 {
   "schema": "compose_core.recipe/1",
   "recipe_id": "hub_ontology_stylo_osint_re_loop",
-  "description": "10-harness investigative & governance closed loop: Portal-Hub + Data-Lakehouse + Stylometry + OSINT -> GeoJSON -> Geospatial-GIS + Reverse-Engineering -> SARIF -> Security-Forensics + Memory-Graph -> Ontology-Spider alias bridge -> Knowledge-Graph consensus fusion -> strict SHACL-AF, PROV-O & .dialog closure -> typed action proposal gated by Portal-Hub.",
+  "description": "11-harness investigative & governance closed loop: Portal-Hub + Data-Lakehouse + Stylometry + Data-Viz + OSINT -> GeoJSON -> Geospatial-GIS + Reverse-Engineering -> SARIF -> Security-Forensics + Memory-Graph -> Ontology-Spider alias bridge -> Knowledge-Graph consensus fusion -> strict SHACL-AF, PROV-O & .dialog closure -> typed action proposal gated by Portal-Hub.",
   "meta": {
     "tier": "canonical",
-    "version": "2.0.0",
-    "intent": "Full 10-harness cross-domain investigative and kinetic governance loop bridging shared Acme Maritime entities, domains, actors, sites, SARIF findings, GeoJSON telemetry, and memory deduplication into a fused knowledge graph.",
+    "version": "2.1.0",
+    "intent": "Full 11-harness cross-domain investigative and kinetic governance loop bridging shared Acme Maritime entities, statistical EDA anomalies, domains, actors, sites, SARIF findings, GeoJSON telemetry, and memory deduplication into a fused knowledge graph.",
     "tags": [
       "portal",
       "lakehouse",
       "stylometry",
+      "visualization",
       "osint",
       "geospatial",
       "reverse-engineering",
@@ -19,8 +20,8 @@
       "ontology"
     ],
     "owner": "compose-fleet",
-    "last_verified_utc": "2026-12-16T18:04:01Z",
-    "last_receipt_id": "compb:58e988145306b59e14cbe0695010577ad7d789481ad738be5ef78e5d52e6e55f",
+    "last_verified_utc": "2026-12-16T20:24:12Z",
+    "last_receipt_id": "compb:8bb93b96248a4440e20b1cc868c1e41d17d26c87f5f84d2cda56b24d1b18105f",
     "supersedes": null
   },
   "steps": [
@@ -73,6 +74,29 @@
         "ingest-records",
         "${steps.portal_ingest.outputs.records}",
         "--full-report"
+      ],
+      "inputs": {
+        "rows": {
+          "from": "portal_ingest.records",
+          "port": "records/1"
+        }
+      },
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "viz_ingest",
+      "harness": "harness-data-viz",
+      "args": [
+        "run-pipeline",
+        "${steps.portal_ingest.outputs.records}",
+        "--detail",
+        "complete"
       ],
       "inputs": {
         "rows": {
@@ -260,6 +284,7 @@
         "bridge-aliases",
         "${steps.portal_ingest.outputs.kg_triples}",
         "${steps.stylo_ingest.outputs.kg_triples}",
+        "${steps.viz_ingest.outputs.kg_triples}",
         "${steps.osint_kg.outputs.stdout}",
         "${steps.re_kg.outputs.stdout}",
         "${steps.sec_kg.outputs.stdout}",
@@ -273,6 +298,10 @@
         },
         "stylo_kg": {
           "from": "stylo_ingest.kg_triples",
+          "port": "kg_triples/1"
+        },
+        "viz_kg": {
+          "from": "viz_ingest.kg_triples",
           "port": "kg_triples/1"
         },
         "osint_kg": {
@@ -305,6 +334,7 @@
         "fuse",
         "${steps.portal_ingest.outputs.kg_triples}",
         "${steps.stylo_ingest.outputs.kg_triples}",
+        "${steps.viz_ingest.outputs.kg_triples}",
         "${steps.osint_kg.outputs.stdout}",
         "${steps.re_kg.outputs.stdout}",
         "${steps.sec_kg.outputs.stdout}",
@@ -319,6 +349,10 @@
         },
         "stylo_kg": {
           "from": "stylo_ingest.kg_triples",
+          "port": "kg_triples/1"
+        },
+        "viz_kg": {
+          "from": "viz_ingest.kg_triples",
           "port": "kg_triples/1"
         },
         "osint_kg": {

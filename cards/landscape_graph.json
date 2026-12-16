@@ -8119,7 +8119,7 @@
     {
       "recipe_id": "conversation_reflection_ontology_loop",
       "path": "recipes/conversation_reflection_ontology_loop.json",
-      "description": "Snap together Mind Artifact Miner (read-only conversations .db/.pb miner + timeline + Questio gate), Portal-Hub, Data Lakehouse FK discovery, Repo Distiller trajectory/KI staging, Memory Graph Ebbinghaus/traps, Self-Evolution Compass R3, Knowledge Graph fusion, and Ontology Spider (.dialog + SHACL-AF + PROV-O + bi-temporal).",
+      "description": "Snap together Mind Artifact Miner (read-only conversations .db/.pb miner + timeline + Questio gate), Portal-Hub, Data Lakehouse FK discovery, Data-Viz conversation EDA & charts, Repo Distiller trajectory/KI staging, Memory Graph Ebbinghaus/traps, Self-Evolution Compass R3, Knowledge Graph fusion, and Ontology Spider (.dialog + SHACL-AF + PROV-O + bi-temporal).",
       "harnesses": [
         "harness-mind-artifact-miner",
         "harness-portal-hub",
@@ -8131,6 +8131,7 @@
         "harness-memory-graph",
         "harness-memory-graph",
         "harness-self-evolution",
+        "harness-data-viz",
         "harness-knowledge-graph",
         "harness-knowledge-graph",
         "harness-ontology-spider",
@@ -8142,9 +8143,10 @@
     {
       "recipe_id": "dynamic_ontology_acme_loop",
       "path": "recipes/dynamic_ontology_acme_loop.json",
-      "description": "Cross-silo Acme Limited Dynamic Ontology: Portal-Hub ingests billing+CRM+Drive contract & evaluates Kinetic Verbs + Ontology Spider runs check-answerable pre-flight gate -> Knowledge Graph fusion -> Ontology Spider strict SHACL validation.",
+      "description": "Cross-silo Acme Limited Dynamic Ontology: Portal-Hub ingests billing+CRM+Drive contract & evaluates Kinetic Verbs + Data-Viz EDA & charts + Ontology Spider runs check-answerable pre-flight gate -> Knowledge Graph fusion -> Ontology Spider strict SHACL validation.",
       "harnesses": [
         "harness-portal-hub",
+        "harness-data-viz",
         "harness-ontology-spider",
         "harness-knowledge-graph",
         "harness-knowledge-graph",
@@ -8165,10 +8167,11 @@
     {
       "recipe_id": "fleet_self_audit_mission",
       "path": "recipes/fleet_self_audit_mission.json",
-      "description": "Real-world fleet self-audit mission: ingest live catalog & snap memory via Portal-Hub, run architecture/distiller/docs audits, fuse into Knowledge Graph, and verify with Ontology Spider.",
+      "description": "Real-world fleet self-audit mission: ingest live catalog & snap memory via Portal-Hub, run Data-Viz statistical profiling on snap memory plus architecture/distiller/docs audits, fuse into Knowledge Graph, and verify with Ontology Spider.",
       "harnesses": [
         "harness-portal-hub",
         "harness-portal-hub",
+        "harness-data-viz",
         "harness-repo-distiller",
         "harness-arch-modernizer",
         "harness-docs-architect",
@@ -8180,11 +8183,12 @@
     {
       "recipe_id": "hub_ontology_stylo_osint_re_loop",
       "path": "recipes/hub_ontology_stylo_osint_re_loop.json",
-      "description": "10-harness investigative & governance closed loop: Portal-Hub + Data-Lakehouse + Stylometry + OSINT -> GeoJSON -> Geospatial-GIS + Reverse-Engineering -> SARIF -> Security-Forensics + Memory-Graph -> Ontology-Spider alias bridge -> Knowledge-Graph consensus fusion -> strict SHACL-AF, PROV-O & .dialog closure -> typed action proposal gated by Portal-Hub.",
+      "description": "11-harness investigative & governance closed loop: Portal-Hub + Data-Lakehouse + Stylometry + Data-Viz + OSINT -> GeoJSON -> Geospatial-GIS + Reverse-Engineering -> SARIF -> Security-Forensics + Memory-Graph -> Ontology-Spider alias bridge -> Knowledge-Graph consensus fusion -> strict SHACL-AF, PROV-O & .dialog closure -> typed action proposal gated by Portal-Hub.",
       "harnesses": [
         "harness-portal-hub",
         "harness-data-lakehouse",
         "harness-stylometry-forensics",
+        "harness-data-viz",
         "harness-osint",
         "harness-osint",
         "harness-osint",
@@ -8260,11 +8264,12 @@
     {
       "recipe_id": "peer_to_peer_typed_mesh",
       "path": "recipes/peer_to_peer_typed_mesh.json",
-      "description": "Direct peer-to-peer typed interchange across records/1 (Portal-Hub -> Lakehouse + ML-Ops), action_proposal/1 (Ontology-Spider -> Portal-Hub), and eval_report/1 (Agent-Reliability -> Self-Evolution).",
+      "description": "Direct peer-to-peer typed interchange across records/1 (Portal-Hub -> Lakehouse + ML-Ops + Data-Viz), action_proposal/1 (Ontology-Spider -> Portal-Hub), and eval_report/1 (Agent-Reliability -> Self-Evolution).",
       "harnesses": [
         "harness-portal-hub",
         "harness-data-lakehouse",
         "harness-ml-ops",
+        "harness-data-viz",
         "harness-ontology-spider",
         "harness-portal-hub",
         "harness-agent-reliability",
@@ -14153,5 +14158,5 @@
       }
     }
   ],
-  "landscape_sha256": "182d8d70531feb57ef88153b186a9d27ec3905548f6d3f553f08437f3d6f97ca"
+  "landscape_sha256": "a3b9670ec6760428b04666cd4c7417a0bf89cf51077f89d904e8bbe2894a58c8"
 }

@@ -8,7 +8,7 @@ from typing import Any
 
 from .eda import analyze_correlations, build_visual_artifacts, summarize_table, write_artifacts
 from .io_guard import Budgets, TargetFailure, bounded_read_json, canonical_json, sha256_hex
-from .tabular import load_table
+from .tabular import extract_json_rows, load_table
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 if (_REPO_ROOT / "_compose" / "contracts.py").is_file() and str(_REPO_ROOT) not in sys.path:
@@ -45,18 +45,15 @@ def _bundle_checksum(core_body: dict[str, Any]) -> str:
 
 
 def _load_source_records(path: Path, budgets: Budgets) -> list[dict[str, Any]]:
-    """Return raw object records if ``path`` is JSON list or ``records/1`` dict (for entity projection)."""
+    """Return raw object records if ``path`` is JSON list, ``records/1``, or ``envelope/1`` (for entity projection)."""
     if path.suffix.lower() != ".json":
         return []
     raw = bounded_read_json(path, budgets.max_bytes)
-    if isinstance(raw, list):
-        return [r for r in raw if isinstance(r, dict)]
-    if isinstance(raw, dict):
-        for key in ("records", "rows", "data"):
-            items = raw.get(key)
-            if isinstance(items, list):
-                return [r for r in items if isinstance(r, dict)]
-    return []
+    try:
+        rows, _label = extract_json_rows(raw, path.stem)
+    except TargetFailure:
+        return []
+    return rows
 
 
 def export_kg_triples(bundle: dict[str, Any], *, source_records: list[dict[str, Any]] | None = None) -> dict[str, Any]:

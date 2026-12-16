@@ -1,19 +1,20 @@
 {
   "schema": "compose_core.recipe/1",
   "recipe_id": "dynamic_ontology_acme_loop",
-  "description": "Cross-silo Acme Limited Dynamic Ontology: Portal-Hub ingests billing+CRM+Drive contract & evaluates Kinetic Verbs + Ontology Spider runs check-answerable pre-flight gate -> Knowledge Graph fusion -> Ontology Spider strict SHACL validation.",
+  "description": "Cross-silo Acme Limited Dynamic Ontology: Portal-Hub ingests billing+CRM+Drive contract & evaluates Kinetic Verbs + Data-Viz EDA & charts + Ontology Spider runs check-answerable pre-flight gate -> Knowledge Graph fusion -> Ontology Spider strict SHACL validation.",
   "meta": {
     "tier": "mission",
-    "version": "1.0.0",
-    "intent": "Cross-silo Acme Limited Dynamic Ontology: Portal-Hub ingests billing+CRM+Drive contract & evaluates Kinetic Verbs + Ontology Spider runs check-answerable pre-flight gate -> Knowledge Graph fusion -> Ontology Spider strict SHACL validation.",
+    "version": "1.1.0",
+    "intent": "Cross-silo Acme Limited Dynamic Ontology: Portal-Hub ingests billing+CRM+Drive contract & evaluates Kinetic Verbs + Data-Viz statistical EDA + Ontology Spider runs check-answerable pre-flight gate -> Knowledge Graph fusion -> Ontology Spider strict SHACL validation.",
     "tags": [
       "knowledge",
       "ontology",
-      "portal"
+      "portal",
+      "visualization"
     ],
     "owner": "compose-fleet",
-    "last_verified_utc": "2026-12-12T13:33:14Z",
-    "last_receipt_id": "compb:ff1d42b45f2381f123d4d89391ded463a60553a5f01cd48ade20daec16543c88",
+    "last_verified_utc": "2026-12-16T20:24:13Z",
+    "last_receipt_id": "compb:f85ba16e3bf588be47c9e3aa27ab8059d28dbb7843505c7e14529f5d7f642126",
     "supersedes": null
   },
   "steps": [
@@ -26,6 +27,33 @@
         "--detail",
         "complete"
       ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "records": {
+          "path": "records_bundle",
+          "port": "records/1"
+        },
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "viz_acme",
+      "harness": "harness-data-viz",
+      "args": [
+        "run-pipeline",
+        "${steps.acme_portal.outputs.records}",
+        "--detail",
+        "complete"
+      ],
+      "inputs": {
+        "records": {
+          "from": "acme_portal.records",
+          "port": "records/1"
+        }
+      },
       "stdout_port": "pipeline_report/1",
       "extract": {
         "kg_triples": {
@@ -50,11 +78,16 @@
       "harness": "harness-knowledge-graph",
       "args": [
         "fuse",
-        "${steps.acme_portal.outputs.kg_triples}"
+        "${steps.acme_portal.outputs.kg_triples}",
+        "${steps.viz_acme.outputs.kg_triples}"
       ],
       "inputs": {
         "acme_triples": {
           "from": "acme_portal.kg_triples",
+          "port": "kg_triples/1"
+        },
+        "viz_triples": {
+          "from": "viz_acme.kg_triples",
           "port": "kg_triples/1"
         }
       },

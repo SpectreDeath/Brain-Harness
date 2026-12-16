@@ -1,22 +1,23 @@
 {
   "schema": "compose_core.recipe/1",
   "recipe_id": "conversation_reflection_ontology_loop",
-  "description": "Snap together Mind Artifact Miner (read-only conversations .db/.pb miner + timeline + Questio gate), Portal-Hub, Data Lakehouse FK discovery, Repo Distiller trajectory/KI staging, Memory Graph Ebbinghaus/traps, Self-Evolution Compass R3, Knowledge Graph fusion, and Ontology Spider (.dialog + SHACL-AF + PROV-O + bi-temporal).",
+  "description": "Snap together Mind Artifact Miner (read-only conversations .db/.pb miner + timeline + Questio gate), Portal-Hub, Data Lakehouse FK discovery, Data-Viz conversation EDA & charts, Repo Distiller trajectory/KI staging, Memory Graph Ebbinghaus/traps, Self-Evolution Compass R3, Knowledge Graph fusion, and Ontology Spider (.dialog + SHACL-AF + PROV-O + bi-temporal).",
   "meta": {
     "tier": "mission",
-    "version": "1.0.0",
-    "intent": "Snap together Mind Artifact Miner, Portal-Hub, Data Lakehouse, Repo Distiller, Memory Graph, Self-Evolution, Knowledge Graph, and Ontology Spider to reflect on and learn from Antigravity conversations stores.",
+    "version": "1.1.0",
+    "intent": "Snap together Mind Artifact Miner, Portal-Hub, Data Lakehouse, Data-Viz, Repo Distiller, Memory Graph, Self-Evolution, Knowledge Graph, and Ontology Spider to reflect on and learn from Antigravity conversations stores.",
     "tags": [
       "conversations",
       "knowledge",
       "memory",
       "mind",
       "ontology",
-      "reflection"
+      "reflection",
+      "visualization"
     ],
     "owner": "compose-fleet",
-    "last_verified_utc": "2026-12-15T14:08:39Z",
-    "last_receipt_id": "compb:cd272b2b282914de5a85e3ddb23b370a4d1c8249a56b7ad9327bb2464602efa1",
+    "last_verified_utc": "2026-12-16T20:24:04Z",
+    "last_receipt_id": "compb:7d16a32084dca78d22d54af4055cc5af900820b3f2f88e3e0bc24662606fd1f3",
     "supersedes": null
   },
   "steps": [
@@ -230,12 +231,36 @@
       "stdout_port": "envelope/1"
     },
     {
+      "id": "viz_conversations",
+      "harness": "harness-data-viz",
+      "args": [
+        "run-pipeline",
+        "${steps.mind_conversations.outputs.conversations_records}",
+        "--detail",
+        "complete"
+      ],
+      "inputs": {
+        "conversations": {
+          "from": "mind_conversations.conversations_records",
+          "port": "records/1"
+        }
+      },
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
       "id": "kg_fuse",
       "harness": "harness-knowledge-graph",
       "args": [
         "fuse",
         "${steps.mind_conversations.outputs.kg_triples}",
-        "${steps.mem_run.outputs.kg_triples}"
+        "${steps.mem_run.outputs.kg_triples}",
+        "${steps.viz_conversations.outputs.kg_triples}"
       ],
       "inputs": {
         "mind_triples": {
@@ -244,6 +269,10 @@
         },
         "mem_triples": {
           "from": "mem_run.kg_triples",
+          "port": "kg_triples/1"
+        },
+        "viz_triples": {
+          "from": "viz_conversations.kg_triples",
           "port": "kg_triples/1"
         }
       },

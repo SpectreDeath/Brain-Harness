@@ -152,6 +152,7 @@ def fetch_local_source(
 
     columns = sorted({k for r in records if isinstance(r, dict) for k in r})
     data = {
+        "schema": "portal_core.records/1",
         "source_path": p.name,
         "source_kind": source_kind,
         "record_count": len(records),
