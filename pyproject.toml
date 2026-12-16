@@ -15,8 +15,8 @@ dependencies = [
     "httpx>=0.29.0",
     "click>=8.5.1",
     "watchdog>=7.1.1",
-    "fastapi>=0.165.2,<1.0.0",
-    "uvicorn>=0.55.0",
+    "fastapi>=0.168.0,<1.0.0",
+    "uvicorn>=0.56.0",
     "PyYAML>=6.0.4",
     "psutil>=5.9.0",
     "python-multipart>=0.0.34",
@@ -24,14 +24,14 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-llm = ["litellm>=1.112.2"]
+llm = ["litellm>=1.113.4"]
 docker = ["docker>=7.2.0"]
 dev = [
     "pytest",
     "pytest-asyncio",
     "pytest-cov",
     "pytest-timeout",
-    "ruff==0.17.6",
+    "ruff==0.17.7",
     "mypy==2.4.1",
     "types-PyYAML",
     "rich>=13.0.0",
