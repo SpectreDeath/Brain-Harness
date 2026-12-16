@@ -1,9 +1,10 @@
 """Pure-stdlib stylometric, watermark, veracity & rhetorical forensics package."""
 
+from .document import CorpusProfile, TextDocument, build_corpus_profiles, normalize_corpora, seal_text_envelope
 from .envelope import ENVELOPE_SCHEMA, CoverageDeclaration, FacetAvailability, make_envelope, make_facet, make_signature
 from .fingerprint import cosine_similarity, extract_fingerprint_metrics, extract_linguistic_fingerprint, mendenhall_word_length_distribution
 from .io_guard import Budgets, TargetFailure, configure_utf8_streams, emit_json, guarded
-from .pipeline import ingest_records_payload, run_stylo_pipeline
+from .pipeline import AnalysisRequest, ingest_records_payload, run_stylo_analysis, run_stylo_pipeline
 from .rhetoric_logic import audit_rhetoric_and_logic
 from .stylo_bundle import (
     STYLO_BUNDLE_SCHEMA,
@@ -27,14 +28,18 @@ from .watermarks import detect_invisible_markers, scan_watermarks
 __all__ = [
     "ENVELOPE_SCHEMA",
     "STYLO_BUNDLE_SCHEMA",
+    "AnalysisRequest",
     "Budgets",
+    "CorpusProfile",
     "CoverageDeclaration",
     "FacetAvailability",
     "TargetFailure",
+    "TextDocument",
     "analyze_model_origin",
     "analyze_rolling_delta",
     "audit_rhetoric_and_logic",
     "audit_veracity",
+    "build_corpus_profiles",
     "calculate_burstiness",
     "calculate_normalized_trust_score",
     "calculate_shannon_entropy",
@@ -57,9 +62,12 @@ __all__ = [
     "make_facet",
     "make_signature",
     "mendenhall_word_length_distribution",
+    "normalize_corpora",
     "pack_stylo_bundle",
+    "run_stylo_analysis",
     "run_stylo_pipeline",
     "scan_watermarks",
+    "seal_text_envelope",
     "verify_envelope_integrity",
     "verify_impostors",
 ]

@@ -18,11 +18,14 @@ for p in (TOOLS_DIR, CLI_DIR):
 
 import stylo_cli  # noqa: E402
 from stylo_core import (  # noqa: E402
+    AnalysisRequest,
     Budgets,
     TargetFailure,
+    TextDocument,
     analyze_rolling_delta,
     audit_rhetoric_and_logic,
     audit_veracity,
+    build_corpus_profiles,
     calculate_zeta_scores,
     compare_authors,
     export_knowledge_graph_triples,
@@ -30,6 +33,8 @@ from stylo_core import (  # noqa: E402
     ingest_records_payload,
     inspect_stylo_bundle,
     mendenhall_word_length_distribution,
+    normalize_corpora,
+    run_stylo_analysis,
     run_stylo_pipeline,
     scan_watermarks,
     verify_impostors,
@@ -168,3 +173,52 @@ def test_pipeline_bundle_tamper_and_cli_roundtrip(tmp_path: Path) -> None:
     rec_res = runner.invoke(stylo_cli.cli, ["ingest-records", str(HARNESS_ROOT / "fixtures" / "sample_records.json")])
     assert rec_res.exit_code == 0, rec_res.output
     assert json.loads(rec_res.output)["evidence_id"].startswith("ev:")
+
+    rec_full = runner.invoke(
+        stylo_cli.cli,
+        ["ingest-records", str(HARNESS_ROOT / "fixtures" / "sample_records.json"), "--full-report"],
+    )
+    assert rec_full.exit_code == 0, rec_full.output
+    rec_report = json.loads(rec_full.output)
+    assert rec_report["schema"] == "stylo_core.pipeline_report/1"
+    preds = {t["predicate"] for t in rec_report["kg_triples"]["triples"]}
+    assert "records_ingested_count" in preds
+
+
+def test_deep_seams_document_corpus_and_analyze_json() -> None:
+    fixtures = HARNESS_ROOT / "fixtures"
+    suspect = (fixtures / "sample_suspect.txt").read_text(encoding="utf-8")
+    candidates = json.loads((fixtures / "candidates.json").read_text(encoding="utf-8"))
+
+    doc = TextDocument.from_text(suspect)
+    assert doc.size_bytes == len(suspect.encode("utf-8"))
+    assert len(doc.tokens) > 80
+
+    norm = normalize_corpora({"a": "one two", "b": ["three", "four"]})
+    assert norm == {"a": ["one two"], "b": ["three", "four"]}
+    profiles = build_corpus_profiles(candidates)
+    assert profiles["author_mercer"].token_count > 50
+
+    req = AnalysisRequest(
+        target_text=suspect,
+        candidates=candidates,
+        rolling_window_size=45,
+        rolling_step=20,
+    )
+    rep = run_stylo_analysis(req)
+    assert rep["stylometry_summary"]["top_candidate"] == "author_mercer"
+    assert inspect_stylo_bundle(rep["bundle"], verify=True)["envelope_count"] == 6
+
+    runner = CliRunner()
+    stdin_res = runner.invoke(
+        stylo_cli.cli,
+        ["analyze-json", "-", "--detail", "complete"],
+        input=json.dumps({
+            "target_text": "To be perfectly honest, the audit was completed.\u200b Needless to say, the audit was not started yet.",
+            "candidates": candidates,
+        }),
+    )
+    assert stdin_res.exit_code == 0, stdin_res.output
+    stdin_rep = json.loads(stdin_res.output)
+    assert stdin_rep["watermark_summary"]["invisible_marker_count"] == 1
+    assert stdin_rep["rhetoric_summary"]["contradiction_count"] >= 1

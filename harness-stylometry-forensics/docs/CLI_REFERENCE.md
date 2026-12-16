@@ -16,7 +16,8 @@ Entrypoint script: `.agents/skills/stylometric-authorship-forensics/scripts/styl
 | `scan-watermarks <TEXT_FILE>` | Detect invisible Unicode markers and statistical token Z-score watermark signals. |
 | `audit-veracity <TEXT_FILE>` | Compute Normalized Trust Score (entropy/burstiness/vault) & SDA model-family match. |
 | `audit-rhetoric <TEXT_FILE>` | Audit emphatic qualifiers, non-contracted denials, risk lexicons & claim contradictions. |
-| `ingest-records <RECORDS_JSON>` | Ingest a typed `records/1` payload and run veracity auditing. |
+| `ingest-records <RECORDS_JSON>` | Ingest a typed `records/1` payload and audit veracity (or `--full-report` for full `pipeline_report/1`). |
+| `analyze-json <SPEC_JSON>` | Execute single-pass `AnalysisRequest` from a JSON file or `-` stdin. |
 | `inspect-bundle <BUNDLE_JSON>` | Verify `bundle_id` and per-envelope `evidence_id` integrity on `stylo_core.bundle/2`. |
 | `kg-export <BUNDLE_JSON>` | Export `stylo_core.kg_triples/1` triples for `harness-knowledge-graph`. |
 | `run-pipeline <MANIFEST_JSON>` | Execute full end-to-end stylometry, watermark, veracity & rhetoric pipeline. |

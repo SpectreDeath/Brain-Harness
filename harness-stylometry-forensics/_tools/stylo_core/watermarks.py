@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Sequence
 import statistics
 from typing import Any
 
-from .envelope import CoverageDeclaration, make_envelope, make_facet, make_signature, sha256_hex
-from .fingerprint import tokenize_words
-from .io_guard import TargetFailure
+from .document import TextDocument, seal_text_envelope
+from .envelope import make_signature
 
 INVISIBLE_MARKERS: dict[str, str] = {
     "\u200b": "ZERO WIDTH SPACE",
@@ -59,7 +59,7 @@ def detect_invisible_markers(text: str) -> list[dict[str, Any]]:
     return hits
 
 
-def calculate_token_z_scores(tokens: list[str]) -> dict[str, float]:
+def calculate_token_z_scores(tokens: Sequence[str]) -> dict[str, float]:
     """Compute relative frequency Z-scores across common English function words."""
     if not tokens:
         return {}
@@ -112,16 +112,13 @@ def _match_provider_signature(z_scores: dict[str, float]) -> str | None:
     return best_provider if best_diff < 5.0 else None
 
 
-def scan_watermarks(text: str, *, source_label: str = "inline:text") -> dict[str, Any]:
+def scan_watermarks(text_or_doc: str | TextDocument, *, source_label: str = "inline:text") -> dict[str, Any]:
     """Scan text for invisible Unicode markers and statistical token/letter anomalies."""
-    if not isinstance(text, str) or not text.strip():
-        raise TargetFailure("selection", "Input text must be non-empty for watermark scan", operation="scan_watermarks")
-
-    markers = detect_invisible_markers(text)
-    tokens = tokenize_words(text)
-    z_scores = calculate_token_z_scores(tokens)
+    doc = TextDocument.coerce(text_or_doc, operation="scan_watermarks")
+    markers = detect_invisible_markers(doc.text)
+    z_scores = calculate_token_z_scores(doc.tokens)
     provider = _match_provider_signature(z_scores)
-    char_devs = analyze_letter_deviations(text)
+    char_devs = analyze_letter_deviations(doc.text)
 
     score = 0.0
     if markers:
@@ -145,24 +142,20 @@ def scan_watermarks(text: str, *, source_label: str = "inline:text") -> dict[str
         "extreme_letter_deviations": {k: v for k, v in char_devs.items() if abs(v) > 5.0},
         "confidence_score": confidence,
     }
-    facet = make_facet(
-        "watermarks",
-        data,
-        coverage=CoverageDeclaration.complete("watermarks"),
-        item_count=len(markers) + (1 if provider else 0),
-    )
     sigs: list[dict[str, Any]] = []
     if markers:
         sigs.append(make_signature("watermark", "invisible_unicode_markers", {"count": len(markers)}))
     if provider:
         sigs.append(make_signature("watermark", f"statistical_profile:{provider}", {"confidence": confidence}))
 
-    return make_envelope(
-        target_path=source_label,
+    return seal_text_envelope(
+        doc,
+        source_label=source_label,
         detected_kind="watermark_scan",
-        facets={"watermarks": facet},
+        facet_name="watermarks",
+        facet_data=data,
+        scope="watermarks",
+        item_count=len(markers) + (1 if provider else 0),
         signatures=sigs,
         limitations=["Function-word Z-score provider matching is heuristic; invisible Unicode markers are deterministic."],
-        sha256=sha256_hex(text.encode("utf-8")),
-        size_bytes=len(text.encode("utf-8")),
     )

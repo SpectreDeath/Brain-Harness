@@ -8,12 +8,10 @@ import re
 import statistics
 from typing import Any
 
-from .envelope import CoverageDeclaration, make_envelope, make_facet, make_signature, sha256_hex
+from .document import TextDocument, seal_text_envelope, split_sentences, tokenize_words
+from .envelope import make_signature
 from .io_guard import TargetFailure
 
-_SENTENCE_SPLIT_RX = re.compile(r"[.!?]+")
-_WORD_RX = re.compile(r"\b[a-zA-Z]+\b")
-_ALL_TOKEN_RX = re.compile(r"\b\w+\b")
 _PASSIVE_VOICE_RX = re.compile(
     r"\b(was|were|is|are|be|been|being|has been|have been|had been)\s+\w+ed\b",
     re.IGNORECASE,
@@ -25,21 +23,9 @@ _CLAUSE_CONJUNCTION_RX = re.compile(
 _PUNCT_MARKS = (",", ";", ":", "!", "?", "(", ")", '"', "'")
 
 
-def tokenize_words(text: str) -> list[str]:
-    """Extract lowercase alphanumeric word tokens."""
-    if not text:
-        return []
-    return [w.lower() for w in _ALL_TOKEN_RX.findall(text)]
-
-
-def split_sentences(text: str) -> list[str]:
-    """Split text into non-empty stripped sentences."""
-    return [s.strip() for s in _SENTENCE_SPLIT_RX.split(text) if s.strip()]
-
-
-def mendenhall_word_length_distribution(text: str) -> dict[int, float]:
+def mendenhall_word_length_distribution(text_or_doc: str | TextDocument) -> dict[int, float]:
     """Compute Mendenhall's Breadth (normalized word-length distribution, lengths 1..20)."""
-    tokens = tokenize_words(text)
+    tokens = text_or_doc.tokens if isinstance(text_or_doc, TextDocument) else tokenize_words(text_or_doc)
     total = len(tokens)
     if total == 0:
         return {}
@@ -59,38 +45,31 @@ def cosine_similarity(vec_a: list[float], vec_b: list[float]) -> float:
     return max(0.0, min(1.0, dot / (norm_a * norm_b)))
 
 
-def extract_fingerprint_metrics(text: str, *, author_id: str | None = None) -> dict[str, Any]:
+def extract_fingerprint_metrics(text_or_doc: str | TextDocument, *, author_id: str | None = None) -> dict[str, Any]:
     """Extract deterministic syntactic, lexical, punctuation, and Mendenhall features."""
-    if not isinstance(text, str) or not text.strip():
-        raise TargetFailure("selection", "Input text must be a non-empty string", operation="extract_fingerprint")
-
-    sentences = split_sentences(text)
-    alpha_words = [w.lower() for w in _WORD_RX.findall(text)]
-    all_tokens = tokenize_words(text)
-    if not sentences or not all_tokens:
+    doc = TextDocument.coerce(text_or_doc, operation="extract_fingerprint")
+    if not doc.sentences or not doc.tokens:
         raise TargetFailure("selection", "Input text lacks extractable sentences or word tokens", operation="extract_fingerprint")
 
-    sent_lengths = [len(s.split()) for s in sentences]
+    sent_lengths = [len(s.split()) for s in doc.sentences]
     avg_sent_len = statistics.mean(sent_lengths)
     sent_len_std = statistics.pstdev(sent_lengths) if len(sent_lengths) > 1 else 0.0
-    word_lengths = [len(w) for w in (alpha_words or all_tokens)]
-    avg_word_len = statistics.mean(word_lengths)
-
-    vocab_basis = alpha_words or all_tokens
+    vocab_basis = doc.alpha_words or doc.tokens
+    avg_word_len = statistics.mean([len(w) for w in vocab_basis])
     ttr = len(set(vocab_basis)) / len(vocab_basis)
 
-    passive_hits = len(_PASSIVE_VOICE_RX.findall(text))
-    passive_ratio = min(1.0, passive_hits / max(1, len(sentences)))
+    passive_hits = len(_PASSIVE_VOICE_RX.findall(doc.text))
+    passive_ratio = min(1.0, passive_hits / max(1, len(doc.sentences)))
     active_ratio = max(0.0, 1.0 - passive_ratio)
 
-    clause_counts = [1 + len(_CLAUSE_CONJUNCTION_RX.findall(s)) for s in sentences]
+    clause_counts = [1 + len(_CLAUSE_CONJUNCTION_RX.findall(s)) for s in doc.sentences]
     avg_clause_count = statistics.mean(clause_counts)
 
-    char_scale = max(1, len(text)) / 1000.0
-    punct_profile = {mark: round(text.count(mark) / char_scale, 4) for mark in _PUNCT_MARKS}
-    punct_profile["em_dash"] = round((text.count("—") + text.count("--")) / char_scale, 4)
+    char_scale = max(1, len(doc.text)) / 1000.0
+    punct_profile = {mark: round(doc.text.count(mark) / char_scale, 4) for mark in _PUNCT_MARKS}
+    punct_profile["em_dash"] = round((doc.text.count("—") + doc.text.count("--")) / char_scale, 4)
 
-    breadth = mendenhall_word_length_distribution(text)
+    breadth = mendenhall_word_length_distribution(doc)
     breadth_vec = [breadth.get(i, 0.0) for i in range(1, 21)]
     feature_vector = [
         round(min(avg_sent_len / 50.0, 1.0), 6),
@@ -104,9 +83,9 @@ def extract_fingerprint_metrics(text: str, *, author_id: str | None = None) -> d
 
     return {
         "author_id": author_id,
-        "char_count": len(text),
-        "token_count": len(all_tokens),
-        "sentence_count": len(sentences),
+        "char_count": len(doc.text),
+        "token_count": len(doc.tokens),
+        "sentence_count": len(doc.sentences),
         "avg_sentence_length": round(avg_sent_len, 4),
         "sentence_length_std": round(sent_len_std, 4),
         "avg_word_length": round(avg_word_len, 4),
@@ -121,22 +100,17 @@ def extract_fingerprint_metrics(text: str, *, author_id: str | None = None) -> d
 
 
 def extract_linguistic_fingerprint(
-    text: str,
+    text_or_doc: str | TextDocument,
     *,
     author_id: str | None = None,
     source_label: str = "inline:text",
 ) -> dict[str, Any]:
     """Extract a linguistic fingerprint and seal it inside a ``stylo_core.envelope/1``."""
-    metrics = extract_fingerprint_metrics(text, author_id=author_id)
+    doc = TextDocument.coerce(text_or_doc, operation="extract_fingerprint")
+    metrics = extract_fingerprint_metrics(doc, author_id=author_id)
     limitations: list[str] = []
     if metrics["token_count"] < 150:
         limitations.append("Short sample (<150 tokens): stylometric stability is reduced.")
-    facet = make_facet(
-        "fingerprint",
-        metrics,
-        coverage=CoverageDeclaration.complete("fingerprint"),
-        item_count=metrics["token_count"],
-    )
     sigs = [
         make_signature(
             "stylometry",
@@ -144,12 +118,24 @@ def extract_linguistic_fingerprint(
             {"token_count": metrics["token_count"], "ttr": metrics["type_token_ratio"]},
         )
     ]
-    return make_envelope(
-        target_path=source_label,
+    return seal_text_envelope(
+        doc,
+        source_label=source_label,
         detected_kind="text_fingerprint",
-        facets={"fingerprint": facet},
+        facet_name="fingerprint",
+        facet_data=metrics,
+        scope="fingerprint",
+        item_count=metrics["token_count"],
         signatures=sigs,
         limitations=limitations,
-        sha256=sha256_hex(text.encode("utf-8")),
-        size_bytes=len(text.encode("utf-8")),
     )
+
+
+__all__ = [
+    "cosine_similarity",
+    "extract_fingerprint_metrics",
+    "extract_linguistic_fingerprint",
+    "mendenhall_word_length_distribution",
+    "split_sentences",
+    "tokenize_words",
+]

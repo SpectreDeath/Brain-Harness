@@ -3,31 +3,39 @@
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Mapping, Sequence
+import math
 import random
 import statistics
 from typing import Any
 
-from .envelope import CoverageDeclaration, make_envelope, make_facet, make_signature, sha256_hex
-from .fingerprint import cosine_similarity, extract_fingerprint_metrics, tokenize_words
+from .document import (
+    CorpusProfile,
+    TextDocument,
+    build_corpus_profiles,
+    seal_text_envelope,
+    tokenize_words,
+)
+from .envelope import CoverageDeclaration, make_signature
+from .fingerprint import cosine_similarity, extract_fingerprint_metrics
 from .io_guard import Budgets, TargetFailure
 
 
-def kilgariff_chi_squared(text_a: str, text_b: str, *, top_n: int = 100) -> float:
-    """Symmetric Kilgariff Chi-squared distance over the joint top-N most frequent words."""
-    tokens_a = tokenize_words(text_a)
-    tokens_b = tokenize_words(text_b)
-    if not tokens_a or not tokens_b:
+def _chi_squared_from_counts(
+    count_a: Counter[str],
+    len_a: int,
+    count_b: Counter[str],
+    len_b: int,
+    *,
+    top_n: int = 100,
+) -> float:
+    if len_a <= 0 or len_b <= 0:
         raise TargetFailure("selection", "Both texts must contain tokens for Chi-squared comparison", operation="kilgariff_chi_squared")
     if top_n <= 0:
         raise TargetFailure("selection", "top_n must be > 0", operation="kilgariff_chi_squared")
 
-    joint = Counter(tokens_a) + Counter(tokens_b)
+    joint = count_a + count_b
     vocab = [word for word, _ in joint.most_common(top_n)]
-    count_a = Counter(tokens_a)
-    count_b = Counter(tokens_b)
-    len_a = len(tokens_a)
-    len_b = len(tokens_b)
-
     distance = 0.0
     eps = 1e-10
     for word in vocab:
@@ -37,9 +45,16 @@ def kilgariff_chi_squared(text_a: str, text_b: str, *, top_n: int = 100) -> floa
     return round(distance, 6)
 
 
+def kilgariff_chi_squared(text_a: str, text_b: str, *, top_n: int = 100) -> float:
+    """Symmetric Kilgariff Chi-squared distance over the joint top-N most frequent words."""
+    tokens_a = tokenize_words(text_a)
+    tokens_b = tokenize_words(text_b)
+    return _chi_squared_from_counts(Counter(tokens_a), len(tokens_a), Counter(tokens_b), len(tokens_b), top_n=top_n)
+
+
 def calculate_zeta_scores(
-    texts_a: list[str],
-    texts_b: list[str],
+    texts_a: Sequence[str],
+    texts_b: Sequence[str],
     *,
     min_freq: int = 2,
     top_n: int = 10,
@@ -77,30 +92,29 @@ def calculate_zeta_scores(
 
 
 def compare_authors(
-    target_text: str,
-    candidates: dict[str, str | list[str]],
+    target_text: str | TextDocument,
+    candidates: Mapping[str, str | Sequence[str]] | Mapping[str, CorpusProfile],
     *,
     top_n: int = 100,
     source_label: str = "inline:target",
 ) -> dict[str, Any]:
     """Rank candidate authors against target text using Chi-squared, fingerprint cosine & Zeta."""
-    if not candidates:
+    doc = TextDocument.coerce(target_text, operation="compare_authors")
+    profiles = (
+        dict(candidates)  # type: ignore[arg-type]
+        if candidates and all(isinstance(v, CorpusProfile) for v in candidates.values())
+        else build_corpus_profiles(candidates, operation="compare_authors")  # type: ignore[arg-type]
+    )
+    if not profiles:
         raise TargetFailure("selection", "At least one candidate author corpus is required", operation="compare_authors")
 
-    target_fp = extract_fingerprint_metrics(target_text, author_id="unknown")
+    target_fp = extract_fingerprint_metrics(doc, author_id="unknown")
     rankings: list[dict[str, Any]] = []
-    corpus_lists: dict[str, list[str]] = {}
 
-    for author, raw in sorted(candidates.items()):
-        samples = [raw] if isinstance(raw, str) else [str(x) for x in raw if str(x).strip()]
-        if not samples:
-            raise TargetFailure("selection", f"Candidate author {author!r} has empty corpus", operation="compare_authors")
-        corpus_lists[author] = samples
-        joined = "\n\n".join(samples)
-        chi_sq = kilgariff_chi_squared(target_text, joined, top_n=top_n)
-        cand_fp = extract_fingerprint_metrics(joined, author_id=author)
+    for author, prof in sorted(profiles.items()):
+        chi_sq = _chi_squared_from_counts(doc.token_counts, len(doc.tokens), prof.token_counts, prof.token_count, top_n=top_n)
+        cand_fp = extract_fingerprint_metrics(prof.document, author_id=author)
         fp_sim = cosine_similarity(target_fp["feature_vector"], cand_fp["feature_vector"])
-        # Composite rank score: higher fingerprint similarity & lower chi-squared distance
         combined_score = round((fp_sim * 0.5) + (0.5 / (1.0 + chi_sq)), 6)
         rankings.append({
             "author": author,
@@ -120,7 +134,7 @@ def compare_authors(
         zeta_contrast = {
             "author_a": a1,
             "author_b": a2,
-            **calculate_zeta_scores(corpus_lists[a1], corpus_lists[a2], min_freq=1, top_n=8),
+            **calculate_zeta_scores(profiles[a1].samples, profiles[a2].samples, min_freq=1, top_n=8),
         }
 
     limitations = ["Probabilistic ranking only; authorship attribution requires calibrated reference corpora."]
@@ -133,22 +147,22 @@ def compare_authors(
         "rankings": rankings,
         "zeta_contrast": zeta_contrast,
     }
-    facet = make_facet("stylometry", data, coverage=CoverageDeclaration.complete("stylometry"), item_count=len(rankings))
-    sigs = [make_signature("attribution", "compare_authors", {"top_candidate": top_author, "margin": margin})]
-    return make_envelope(
-        target_path=source_label,
+    return seal_text_envelope(
+        doc,
+        source_label=source_label,
         detected_kind="author_comparison",
-        facets={"stylometry": facet},
-        signatures=sigs,
+        facet_name="stylometry",
+        facet_data=data,
+        scope="stylometry",
+        item_count=len(rankings),
+        signatures=[make_signature("attribution", "compare_authors", {"top_candidate": top_author, "margin": margin})],
         limitations=limitations,
-        sha256=sha256_hex(target_text.encode("utf-8")),
-        size_bytes=len(target_text.encode("utf-8")),
     )
 
 
 def analyze_rolling_delta(
-    target_text: str,
-    candidates: dict[str, str | list[str]],
+    target_text: str | TextDocument,
+    candidates: Mapping[str, str | Sequence[str]] | Mapping[str, CorpusProfile],
     *,
     window_size: int = 80,
     step: int = 40,
@@ -160,25 +174,23 @@ def analyze_rolling_delta(
     b = budgets or Budgets()
     if window_size <= 0 or step <= 0:
         raise TargetFailure("selection", "window_size and step must be > 0", operation="analyze_rolling_delta")
-    if not candidates:
-        raise TargetFailure("selection", "Candidates dict cannot be empty", operation="analyze_rolling_delta")
 
-    tokens = tokenize_words(target_text)
-    if not tokens:
+    doc = TextDocument.coerce(target_text, operation="analyze_rolling_delta")
+    if not doc.tokens:
         raise TargetFailure("selection", "Target text contains no tokens", operation="analyze_rolling_delta")
 
-    ref_texts: dict[str, str] = {}
-    for author, raw in sorted(candidates.items()):
-        joined = raw if isinstance(raw, str) else "\n\n".join(str(x) for x in raw)
-        if not tokenize_words(joined):
-            raise TargetFailure("selection", f"Candidate {author!r} has empty text", operation="analyze_rolling_delta")
-        ref_texts[author] = joined
+    profiles = (
+        dict(candidates)  # type: ignore[arg-type]
+        if candidates and all(isinstance(v, CorpusProfile) for v in candidates.values())
+        else build_corpus_profiles(candidates, operation="analyze_rolling_delta")  # type: ignore[arg-type]
+    )
 
-    windows: list[tuple[int, str]] = []
+    tokens = doc.tokens
+    windows: list[tuple[int, tuple[str, ...]]] = []
     truncated = False
     omitted = 0
     if len(tokens) <= window_size:
-        windows.append((0, " ".join(tokens)))
+        windows.append((0, tokens))
     else:
         idx = 0
         while idx + window_size <= len(tokens):
@@ -186,19 +198,21 @@ def analyze_rolling_delta(
                 truncated = True
                 omitted += 1
             else:
-                windows.append((idx, " ".join(tokens[idx : idx + window_size])))
+                windows.append((idx, tokens[idx : idx + window_size]))
             idx += step
 
-    series: dict[str, list[float]] = {author: [] for author in ref_texts}
+    series: dict[str, list[float]] = {author: [] for author in profiles}
     window_starts: list[int] = []
     winners: list[str] = []
 
-    for start_idx, win_text in windows:
+    for start_idx, win_tokens in windows:
         window_starts.append(start_idx)
+        win_counts = Counter(win_tokens)
+        win_len = len(win_tokens)
         best_author = ""
         best_dist = float("inf")
-        for author, ref_txt in ref_texts.items():
-            dist = kilgariff_chi_squared(win_text, ref_txt, top_n=top_n)
+        for author, prof in profiles.items():
+            dist = _chi_squared_from_counts(win_counts, win_len, prof.token_counts, prof.token_count, top_n=top_n)
             series[author].append(dist)
             if dist < best_dist:
                 best_dist = dist
@@ -236,16 +250,17 @@ def analyze_rolling_delta(
         "shift_events": shifts,
         "shift_detected": len(shifts) > 0,
     }
-    facet = make_facet("stylometry", data, coverage=cov, item_count=len(window_starts))
-    sigs = [make_signature("stylometry", "rolling_delta", {"window_count": len(window_starts), "shifts": len(shifts)})]
-    return make_envelope(
-        target_path=source_label,
+    return seal_text_envelope(
+        doc,
+        source_label=source_label,
         detected_kind="rolling_delta",
-        facets={"stylometry": facet},
-        signatures=sigs,
+        facet_name="stylometry",
+        facet_data=data,
+        scope="stylometry",
+        item_count=len(window_starts),
+        coverage=cov,
+        signatures=[make_signature("stylometry", "rolling_delta", {"window_count": len(window_starts), "shifts": len(shifts)})],
         limitations=limitations,
-        sha256=sha256_hex(target_text.encode("utf-8")),
-        size_bytes=len(target_text.encode("utf-8")),
     )
 
 
@@ -260,14 +275,11 @@ def _normalized_mfw_distance(vocab_a: Counter[str], vocab_b: Counter[str], mfws:
     return math.sqrt(sq_sum)
 
 
-import math  # noqa: E402
-
-
 def verify_impostors(
-    target_text: str,
+    target_text: str | TextDocument,
     suspect_author_id: str,
-    suspect_texts: list[str],
-    impostor_corpora: dict[str, list[str]],
+    suspect_texts: Sequence[str],
+    impostor_corpora: Mapping[str, str | Sequence[str]] | Mapping[str, CorpusProfile],
     *,
     iterations: int = 100,
     mfw_size: int = 50,
@@ -277,31 +289,31 @@ def verify_impostors(
     """Deterministic seeded Impostors Method verification against real suspect & impostor corpora."""
     if not suspect_texts:
         raise TargetFailure("selection", f"Suspect author {suspect_author_id!r} requires non-empty text samples", operation="verify_impostors")
-    if not impostor_corpora:
-        raise TargetFailure("selection", "Impostor corpus pool cannot be empty", operation="verify_impostors")
     if iterations <= 0 or mfw_size <= 0:
         raise TargetFailure("selection", "iterations and mfw_size must be > 0", operation="verify_impostors")
 
-    target_tokens = tokenize_words(target_text)
-    if not target_tokens:
+    doc = TextDocument.coerce(target_text, operation="verify_impostors")
+    if not doc.tokens:
         raise TargetFailure("selection", "Target text contains no tokens", operation="verify_impostors")
 
-    target_vocab = Counter(target_tokens)
-    suspect_vocab = Counter(tokenize_words("\n\n".join(suspect_texts)))
-    if not suspect_vocab:
+    suspect_doc = TextDocument.from_text("\n\n".join(str(t) for t in suspect_texts), operation="verify_impostors")
+    if not suspect_doc.token_counts:
         raise TargetFailure("selection", f"Suspect corpus {suspect_author_id!r} has no tokens", operation="verify_impostors")
 
-    impostor_vocabs: dict[str, Counter[str]] = {}
-    for imp_id, texts in sorted(impostor_corpora.items()):
-        if imp_id == suspect_author_id:
-            continue
-        vc = Counter(tokenize_words("\n\n".join(str(t) for t in texts)))
-        if vc:
-            impostor_vocabs[imp_id] = vc
+    imp_profiles = (
+        dict(impostor_corpora)  # type: ignore[arg-type]
+        if impostor_corpora and all(isinstance(v, CorpusProfile) for v in impostor_corpora.values())
+        else build_corpus_profiles(impostor_corpora, operation="verify_impostors")  # type: ignore[arg-type]
+    )
+    impostor_vocabs = {
+        imp_id: prof.token_counts
+        for imp_id, prof in sorted(imp_profiles.items())
+        if imp_id != suspect_author_id and prof.token_counts
+    }
     if not impostor_vocabs:
         raise TargetFailure("selection", "No valid impostor vocabularies remain after excluding suspect", operation="verify_impostors")
 
-    combined_freq = Counter(target_vocab) + Counter(suspect_vocab)
+    combined_freq = Counter(doc.token_counts) + Counter(suspect_doc.token_counts)
     for vc in impostor_vocabs.values():
         combined_freq += vc
     all_words = sorted(w for w, _ in combined_freq.most_common(max(mfw_size * 4, len(combined_freq))))
@@ -311,8 +323,8 @@ def verify_impostors(
     suspect_wins = 0
     for _ in range(iterations):
         selected = rng.sample(all_words, sample_k)
-        s_dist = _normalized_mfw_distance(target_vocab, suspect_vocab, selected)
-        imp_dists = [_normalized_mfw_distance(target_vocab, vc, selected) for vc in impostor_vocabs.values()]
+        s_dist = _normalized_mfw_distance(doc.token_counts, suspect_doc.token_counts, selected)
+        imp_dists = [_normalized_mfw_distance(doc.token_counts, vc, selected) for vc in impostor_vocabs.values()]
         if s_dist < min(imp_dists):
             suspect_wins += 1
 
@@ -328,14 +340,14 @@ def verify_impostors(
         "impostor_pool_size": len(impostor_vocabs),
         "seed": seed,
     }
-    facet = make_facet("stylometry", data, coverage=CoverageDeclaration.complete("stylometry"), item_count=iterations)
-    sigs = [make_signature("verification", "impostors_method", {"suspect": suspect_author_id, "confidence": confidence, "verified": verified})]
-    return make_envelope(
-        target_path=source_label,
+    return seal_text_envelope(
+        doc,
+        source_label=source_label,
         detected_kind="impostors_verification",
-        facets={"stylometry": facet},
-        signatures=sigs,
+        facet_name="stylometry",
+        facet_data=data,
+        scope="stylometry",
+        item_count=iterations,
+        signatures=[make_signature("verification", "impostors_method", {"suspect": suspect_author_id, "confidence": confidence, "verified": verified})],
         limitations=["Impostors score reflects bootstrap win-rate over supplied corpus only."],
-        sha256=sha256_hex(target_text.encode("utf-8")),
-        size_bytes=len(target_text.encode("utf-8")),
     )

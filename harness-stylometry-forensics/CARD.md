@@ -63,7 +63,8 @@ Entrypoint: `python .agents/skills/stylometric-authorship-forensics/scripts/styl
 | `scan-watermarks` | `python .agents/skills/stylometric-authorship-forensics/scripts/stylo_cli.py scan-watermarks` | Detect invisible Unicode markers and statistical token Z-score watermark signals. |
 | `audit-veracity` | `python .agents/skills/stylometric-authorship-forensics/scripts/stylo_cli.py audit-veracity` | Compute Normalized Trust Score (entropy/burstiness/vault) & SDA model-family match. |
 | `audit-rhetoric` | `python .agents/skills/stylometric-authorship-forensics/scripts/stylo_cli.py audit-rhetoric` | Audit emphatic qualifiers, non-contracted denials, risk lexicons & claim contradictions. |
-| `ingest-records` | `python .agents/skills/stylometric-authorship-forensics/scripts/stylo_cli.py ingest-records` | Ingest a typed records/1 payload and run full fingerprint + watermark + veracity + rhetoric audit. |
+| `ingest-records` | `python .agents/skills/stylometric-authorship-forensics/scripts/stylo_cli.py ingest-records` | Ingest a typed records/1 payload and run fingerprint, watermark, veracity & rhetoric audit. |
+| `analyze-json` | `python .agents/skills/stylometric-authorship-forensics/scripts/stylo_cli.py analyze-json` | Execute single-pass analysis from an AnalysisRequest JSON spec file or '-' stdin. |
 | `inspect-bundle` | `python .agents/skills/stylometric-authorship-forensics/scripts/stylo_cli.py inspect-bundle` | Inspect and cryptographically verify a stylo_core.bundle/2 file. |
 | `kg-export` | `python .agents/skills/stylometric-authorship-forensics/scripts/stylo_cli.py kg-export` | Export stylo_core.kg_triples/1 triples for harness-knowledge-graph. |
 | `run-pipeline` | `python .agents/skills/stylometric-authorship-forensics/scripts/stylo_cli.py run-pipeline` | Run the end-to-end stylometry, watermark, veracity & rhetorical forensics pipeline. |

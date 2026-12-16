@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Sequence
 import math
 import statistics
 from typing import Any
 
-from .envelope import CoverageDeclaration, make_envelope, make_facet, make_signature, sha256_hex
-from .fingerprint import cosine_similarity, split_sentences, tokenize_words
-from .io_guard import TargetFailure
+from .document import TextDocument, seal_text_envelope, split_sentences, tokenize_words
+from .envelope import make_signature
+from .fingerprint import cosine_similarity
 
 
 def calculate_shannon_entropy(text: str) -> float:
@@ -25,32 +26,32 @@ def calculate_shannon_entropy(text: str) -> float:
     return round(entropy, 6)
 
 
-def calculate_burstiness(text: str) -> float:
+def calculate_burstiness(text_or_doc: str | TextDocument) -> float:
     """Compute sentence-length burstiness (standard deviation in words across sentences)."""
-    sentences = split_sentences(text)
+    sentences = text_or_doc.sentences if isinstance(text_or_doc, TextDocument) else split_sentences(text_or_doc)
     if len(sentences) < 2:
         return 0.0
     lengths = [len(s.split()) for s in sentences]
     return round(statistics.stdev(lengths), 6) if len(lengths) >= 2 else 0.0
 
 
-def _trigrams(text: str) -> set[tuple[str, str, str]]:
-    words = tokenize_words(text)
-    if len(words) < 3:
+def _trigrams(tokens: Sequence[str]) -> set[tuple[str, str, str]]:
+    if len(tokens) < 3:
         return set()
-    return set(zip(words, words[1:], words[2:]))
+    return set(zip(tokens, tokens[1:], tokens[2:]))
 
 
-def calculate_vault_proximity(text: str, vault_texts: list[str] | None = None) -> float:
+def calculate_vault_proximity(text_or_doc: str | TextDocument, vault_texts: Sequence[str] | None = None) -> float:
     """Compute max trigram containment overlap against synthetic reference vault samples."""
-    if not text or not vault_texts:
+    if not vault_texts:
         return 0.0
-    text_grams = _trigrams(text)
+    tokens = text_or_doc.tokens if isinstance(text_or_doc, TextDocument) else tokenize_words(text_or_doc)
+    text_grams = _trigrams(tokens)
     if not text_grams:
         return 0.0
     max_sim = 0.0
     for sample in vault_texts:
-        v_grams = _trigrams(sample)
+        v_grams = _trigrams(tokenize_words(sample))
         if not v_grams:
             continue
         sim = len(text_grams & v_grams) / len(text_grams)
@@ -99,21 +100,25 @@ def calculate_normalized_trust_score(
     }
 
 
-def analyze_model_origin(text: str, signatures_doc: dict[str, Any] | None) -> dict[str, Any]:
+def analyze_model_origin(text_or_doc: str | TextDocument, signatures_doc: dict[str, Any] | None) -> dict[str, Any]:
     """Compare relative feature-word frequencies against model-family signature vectors (SDA)."""
     if not signatures_doc or "features" not in signatures_doc or "families" not in signatures_doc:
         return {"detected_family": "Unknown", "confidence": 0.0, "similarity_scores": {}, "signatures_loaded": False}
 
     features = [str(f).lower() for f in signatures_doc.get("features") or []]
     families = signatures_doc.get("families") or {}
-    words = tokenize_words(text)
-    if not words or not features:
+    if isinstance(text_or_doc, TextDocument):
+        counts = text_or_doc.token_counts
+        total = len(text_or_doc.tokens)
+    else:
+        words = tokenize_words(text_or_doc)
+        counts = Counter(words)
+        total = len(words)
+
+    if not total or not features:
         return {"detected_family": "Unknown", "confidence": 0.0, "similarity_scores": {}, "signatures_loaded": True}
 
-    counts = Counter(words)
-    total = len(words)
     vec_a = [counts.get(feat, 0) / total for feat in features]
-
     scores: dict[str, float] = {}
     best_family = "Unknown"
     max_sim = 0.0
@@ -139,21 +144,19 @@ def analyze_model_origin(text: str, signatures_doc: dict[str, Any] | None) -> di
 
 
 def audit_veracity(
-    text: str,
+    text_or_doc: str | TextDocument,
     *,
-    vault_texts: list[str] | None = None,
+    vault_texts: Sequence[str] | None = None,
     signatures_doc: dict[str, Any] | None = None,
     source_label: str = "inline:text",
 ) -> dict[str, Any]:
     """Run NTS epistemic veracity scoring + SDA model-origin check inside ``stylo_core.envelope/1``."""
-    if not isinstance(text, str) or not text.strip():
-        raise TargetFailure("selection", "Input text must be non-empty for veracity audit", operation="audit_veracity")
-
-    entropy = calculate_shannon_entropy(text)
-    burstiness = calculate_burstiness(text)
-    vault_prox = calculate_vault_proximity(text, vault_texts)
+    doc = TextDocument.coerce(text_or_doc, operation="audit_veracity")
+    entropy = calculate_shannon_entropy(doc.text)
+    burstiness = calculate_burstiness(doc)
+    vault_prox = calculate_vault_proximity(doc, vault_texts)
     nts_report = calculate_normalized_trust_score(entropy, burstiness, vault_prox)
-    sda_report = analyze_model_origin(text, signatures_doc)
+    sda_report = analyze_model_origin(doc, signatures_doc)
 
     data = {
         "trust_score": nts_report,
@@ -165,19 +168,18 @@ def audit_veracity(
     if not sda_report["signatures_loaded"]:
         limitations.append("No model-family signatures supplied; SDA origin attribution skipped.")
 
-    facet = make_facet("veracity", data, coverage=CoverageDeclaration.complete("veracity"), item_count=1)
-    sigs = [
-        make_signature("veracity", "normalized_trust_score", {"nts": nts_report["nts"], "label": nts_report["label"]}),
-    ]
+    sigs = [make_signature("veracity", "normalized_trust_score", {"nts": nts_report["nts"], "label": nts_report["label"]})]
     if sda_report["detected_family"] != "Unknown":
         sigs.append(make_signature("veracity", f"sda_family:{sda_report['detected_family']}", {"confidence": sda_report["confidence"]}))
 
-    return make_envelope(
-        target_path=source_label,
+    return seal_text_envelope(
+        doc,
+        source_label=source_label,
         detected_kind="veracity_audit",
-        facets={"veracity": facet},
+        facet_name="veracity",
+        facet_data=data,
+        scope="veracity",
+        item_count=1,
         signatures=sigs,
         limitations=limitations,
-        sha256=sha256_hex(text.encode("utf-8")),
-        size_bytes=len(text.encode("utf-8")),
     )

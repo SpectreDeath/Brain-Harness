@@ -3128,6 +3128,7 @@
         "audit-veracity",
         "audit-rhetoric",
         "ingest-records",
+        "analyze-json",
         "inspect-bundle",
         "kg-export",
         "run-pipeline"
@@ -13469,5 +13470,5 @@
       }
     }
   ],
-  "landscape_sha256": "008b4567474ad03def088de75b5add20408fc98364072a55755f0d3aef0b5a81"
+  "landscape_sha256": "b311dd9c8a18439ff7f2217f69c93bda3f5b98e26b6e0a2cd9fda4934e80a8dc"
 }
