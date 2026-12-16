@@ -42,6 +42,7 @@ def test_ebbinghaus_minhash_and_okf_bm25() -> None:
     dd = ded["facets"]["minhash_dedup"]["data"]
     assert dd["low_entropy_dropped"] == ["noise"]
     assert dd["duplicate_pair_count"] == 1
+    assert dd["duplicates"][0]["canonical_name"] == "Alpha Beta Gamma Corp"
 
     bm = rank_okf_bm25([
         {"doc_id": "d1", "title": "Bitemporal Graph", "text": "retention decay"},

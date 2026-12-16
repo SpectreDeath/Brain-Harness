@@ -8,10 +8,100 @@ import hashlib
 import inspect
 import json
 from typing import Any
+from urllib.parse import urlsplit
 
 UNSEALED_ENVELOPE_KEYS = frozenset({"evidence_id", "budgets_applied"})
 DEFAULT_ENVELOPE_REQUIRED_KEYS = ("schema", "artifact", "facets", "signatures", "provider", "source_provenance")
 DEFAULT_AGENT_RESULT_BUDGET_BYTES = 16_384
+
+BRIDGEABLE_ENTITY_PREFIXES: tuple[str, ...] = (
+    "person:",
+    "org:",
+    "other:",
+    "actor:",
+    "entity:",
+    "pivot:",
+    "ent:",
+    "domain:",
+    "site:",
+)
+DEFAULT_ENTITY_KEYS: tuple[str, ...] = ("entity", "legal_name", "account_alias", "organization", "company", "recipient_name")
+DEFAULT_ACTOR_KEYS: tuple[str, ...] = ("owner", "author", "suspect")
+DEFAULT_DOMAIN_KEYS: tuple[str, ...] = ("domain", "website", "url")
+DEFAULT_SITE_KEYS: tuple[str, ...] = ("site", "site_id", "zone")
+
+
+def extract_domain_host(raw: str) -> str:
+    """Normalize a bare domain or HTTP(S) URL into a lowercase hostname if valid."""
+    txt = str(raw or "").strip().lower()
+    if not txt:
+        return ""
+    host = (urlsplit(txt).hostname or "").strip().lower() if "://" in txt else txt.split("/")[0].split(":")[0].strip().lower()
+    return host if ("." in host and not host.startswith(".")) else ""
+
+
+def extract_record_entities(
+    records: Sequence[dict[str, Any]],
+    *,
+    max_items: int = 50,
+) -> dict[str, list[str]]:
+    """Extract deduplicated organizations, actors, domains, and sites from tabular records."""
+    entities: list[str] = []
+    authors: list[str] = []
+    domains: list[str] = []
+    sites: list[str] = []
+    seen_ent: set[str] = set()
+    seen_auth: set[str] = set()
+    seen_dom: set[str] = set()
+    seen_site: set[str] = set()
+
+    for rec in records[:max_items]:
+        if not isinstance(rec, dict):
+            continue
+        for key in DEFAULT_ENTITY_KEYS:
+            val = rec.get(key)
+            if isinstance(val, str) and val.strip() and val.strip() not in seen_ent and len(entities) < max_items:
+                seen_ent.add(val.strip())
+                entities.append(val.strip())
+        for key in DEFAULT_ACTOR_KEYS:
+            val = rec.get(key)
+            if isinstance(val, str) and val.strip() and val.strip().lower() != "unknown" and val.strip() not in seen_auth and len(authors) < max_items:
+                seen_auth.add(val.strip())
+                authors.append(val.strip())
+        for key in DEFAULT_DOMAIN_KEYS:
+            val = rec.get(key)
+            if isinstance(val, str):
+                host = extract_domain_host(val)
+                if host and host not in seen_dom and len(domains) < max_items:
+                    seen_dom.add(host)
+                    domains.append(host)
+        for key in DEFAULT_SITE_KEYS:
+            val = rec.get(key)
+            if isinstance(val, str) and val.strip() and val.strip() not in seen_site and len(sites) < max_items:
+                seen_site.add(val.strip())
+                sites.append(val.strip())
+    return {"entities": entities, "authors": authors, "domains": domains, "sites": sites}
+
+
+def project_record_entity_triples(
+    records: Sequence[dict[str, Any]],
+    *,
+    subject: str,
+    provenance: str,
+    max_items: int = 50,
+) -> list[dict[str, Any]]:
+    """Project standardized ``org:``, ``actor:``, ``pivot:domain:``, and ``site:`` triples from records."""
+    ext = extract_record_entities(records, max_items=max_items)
+    triples: list[dict[str, Any]] = []
+    for ent in ext["entities"]:
+        triples.append({"subject": subject, "predicate": "mentions_entity", "object": f"org:{ent}", "provenance": provenance, "inferred": False})
+    for auth in ext["authors"]:
+        triples.append({"subject": subject, "predicate": "has_actor", "object": f"actor:{auth}", "provenance": provenance, "inferred": False})
+    for host in ext["domains"]:
+        triples.append({"subject": subject, "predicate": "mentions_domain", "object": f"pivot:domain:{host}", "provenance": provenance, "inferred": False})
+    for site in ext["sites"]:
+        triples.append({"subject": subject, "predicate": "references_site", "object": f"site:{site}", "provenance": provenance, "inferred": False})
+    return triples
 
 
 def utc_now_iso() -> str:

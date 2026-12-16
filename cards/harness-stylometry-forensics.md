@@ -75,6 +75,7 @@ Entrypoint: `python .agents/skills/stylometric-authorship-forensics/scripts/styl
 |---|---|---|
 | `->FEEDS` (`kg_triples/1`) | `harness-knowledge-graph` | kg-export -> fuse: kg-export -> fuse: Fuse authorship, watermark, veracity & contradiction triples into Knowledge Graph |
 | `->COMPLEMENTS` (`kg_triples/1`) | `harness-ontology-spider` | kg-export -> query-dialog: kg-export -> query-dialog: Audit stylometric provenance & epistemic hypotheses with SHACL-AF / PROV-O |
+| `<-FEEDS` (`records/1`) | `harness-portal-hub` | Audit ingested records for linguistic, watermark & veracity anomalies |
 
 ## Anti-Patterns
 

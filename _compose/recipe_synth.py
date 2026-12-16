@@ -215,6 +215,79 @@ def _bridge_kg_triples_edge(
         }
 
 
+def _bridge_records_edge(
+    ctx: _BridgeContext,
+    _src_h: str,
+    src_sid: str,
+    src_step: dict[str, Any],
+    dst_h: str,
+    dst_sid: str,
+    edge: dict[str, Any],
+) -> None:
+    extract = dict(src_step.get("extract") or {})
+    if "records" not in extract:
+        extract["records"] = {"path": "records_bundle", "port": "records/1"}
+        src_step["extract"] = extract
+    cons_cmd = str(edge.get("consumer_cmd") or "ingest-records")
+    arg_ref = f"${{steps.{src_sid}.outputs.records}}"
+    step_obj: dict[str, Any] = {
+        "id": dst_sid,
+        "harness": dst_h,
+        "args": [cons_cmd, arg_ref, "--full-report"] if dst_h == "harness-stylometry-forensics" and cons_cmd == "ingest-records" else [cons_cmd, arg_ref],
+        "inputs": {"records": {"from": f"{src_sid}.records", "port": "records/1"}},
+        "stdout_port": "pipeline_report/1" if dst_h == "harness-stylometry-forensics" and cons_cmd == "ingest-records" else "envelope/1",
+    }
+    if dst_h == "harness-stylometry-forensics" and cons_cmd == "ingest-records":
+        step_obj["extract"] = {"kg_triples": {"path": "kg_triples", "port": "kg_triples/1"}}
+    ctx.steps_by_id[dst_sid] = step_obj
+
+
+def _bridge_action_proposal_edge(
+    ctx: _BridgeContext,
+    src_h: str,
+    src_sid: str,
+    _src_step: dict[str, Any],
+    dst_h: str,
+    dst_sid: str,
+    edge: dict[str, Any],
+) -> None:
+    prod_cmd = str(edge.get("producer_cmd") or "check-answerable")
+    cons_cmd = str(edge.get("consumer_cmd") or "eval-action")
+    prop_sid = f"{src_sid}_propose"
+    ctx.steps.append({
+        "id": prop_sid,
+        "harness": src_h,
+        "args": [
+            prod_cmd,
+            "fixtures/acme_mvo_ontology.json",
+            "--question",
+            "which enterprise accounts have failed_payment_count and renewal_notice_days",
+            "--propose-action",
+            "flag_failed_payment",
+            "--caller",
+            "ontology-agent",
+            "--caller-perm",
+            "billing:flag",
+            "--action-params-json",
+            '{"account_id":"acct_42","failed_payments":2}',
+        ],
+        "stdout_port": "envelope/1",
+        "extract": {"proposal": {"path": "facets.answerable_gate.data.action_proposal", "port": "action_proposal/1"}},
+    })
+    gate_sid = f"{dst_sid}_action_gate" if dst_sid in ctx.steps_by_id else dst_sid
+    gate_step = {
+        "id": gate_sid,
+        "harness": dst_h,
+        "args": [cons_cmd, f"${{steps.{prop_sid}.outputs.proposal}}", "--catalog", "fixtures/acme_silos/acme_kinetic_catalog.json"],
+        "inputs": {"proposal": {"from": f"{prop_sid}.proposal", "port": "action_proposal/1"}},
+        "stdout_port": "envelope/1",
+    }
+    if gate_sid == dst_sid:
+        ctx.steps_by_id[dst_sid] = gate_step
+    else:
+        ctx.steps.append(gate_step)
+
+
 _EdgeBridgeFn = Callable[
     [_BridgeContext, str, str, dict[str, Any], str, str, dict[str, Any]],
     None,
@@ -224,7 +297,52 @@ _PORT_BRIDGE_ADAPTERS: dict[str, _EdgeBridgeFn] = {
     "sarif/2.1.0": _bridge_sarif_edge,
     "geojson/1": _bridge_geojson_edge,
     "kg_triples/1": _bridge_kg_triples_edge,
+    "records/1": _bridge_records_edge,
+    "action_proposal/1": _bridge_action_proposal_edge,
 }
+
+
+def _append_ont_bridge_step(
+    steps: list[dict[str, Any]],
+    seen_ids: set[str],
+    kg_refs: Sequence[str],
+    kg_inputs: dict[str, Any],
+) -> tuple[str, str] | None:
+    """Append an ``ont_core`` ``bridge-aliases`` step over ``>= 2`` upstream ``kg_triples/1`` feeds."""
+    if len(kg_refs) < 2 or len(kg_inputs) < 2:
+        return None
+    bridge_id = "step_bridge_aliases"
+    if bridge_id in seen_ids:
+        return f"{bridge_id}.stdout", f"${{steps.{bridge_id}.outputs.stdout}}"
+    steps.append({
+        "id": bridge_id,
+        "harness": "harness-ontology-spider",
+        "args": ["bridge-aliases", *kg_refs],
+        "inputs": dict(kg_inputs),
+        "stdout_port": "kg_triples/1",
+    })
+    seen_ids.add(bridge_id)
+    return f"{bridge_id}.stdout", f"${{steps.{bridge_id}.outputs.stdout}}"
+
+
+def _maybe_splice_ont_bridge(
+    final_steps: list[dict[str, Any]],
+    seen_ids: set[str],
+    kg_refs: list[str],
+    kg_inputs: dict[str, Any],
+) -> None:
+    """Splice ``bridge-aliases`` ahead of KG fusion when ontology-spider participates with ``>= 2`` KG feeds."""
+    if len(kg_refs) < 2 or "harness-ontology-spider" not in {s["harness"] for s in final_steps}:
+        return
+    if any(
+        s["harness"] == "harness-ontology-spider" and (s.get("args") or [None])[0] == "bridge-aliases"
+        for s in final_steps
+    ):
+        return
+    bridged = _append_ont_bridge_step(final_steps, seen_ids, kg_refs, kg_inputs)
+    if bridged is not None:
+        kg_refs.append(bridged[1])
+        kg_inputs["bridge_in"] = {"from": bridged[0], "port": "kg_triples/1"}
 
 
 def _converge_knowledge_graph_sink(
@@ -248,6 +366,8 @@ def _converge_knowledge_graph_sink(
         src_kg_ref, arg_kg_ref = _append_kg_export_step(final_steps, s["id"], s, seen_ids=seen_ids)
         conv_refs.append(arg_kg_ref)
         conv_inputs[f"in_{len(conv_inputs) + 1}"] = {"from": src_kg_ref, "port": "kg_triples/1"}
+
+    _maybe_splice_ont_bridge(final_steps, seen_ids, conv_refs, conv_inputs)
 
     fuse_id = kg_sid or "step_fuse_knowledge_graph"
     if fuse_id not in seen_ids:
@@ -334,6 +454,15 @@ def synthesize_recipe(
             seen_ids.add(sid)
             final_steps.append(base_map[sid])
 
+    if kg_sid and kg_sid in seen_ids and len(ctx.upstream_kg_refs) >= 2:
+        fuse_step = steps_by_id.get(kg_sid)
+        if fuse_step is not None and (fuse_step.get("args") or [None])[0] == "fuse":
+            spliced_refs = list(ctx.upstream_kg_refs)
+            spliced_inputs = dict(ctx.kg_inputs)
+            _maybe_splice_ont_bridge(final_steps, seen_ids, spliced_refs, spliced_inputs)
+            if len(spliced_refs) > len(ctx.upstream_kg_refs):
+                fuse_step["args"] = ["fuse", *spliced_refs]
+                fuse_step["inputs"] = spliced_inputs
     kg_sid = _converge_knowledge_graph_sink(final_steps, seen_ids, h_map, kg_sid)
     _reorder_consumers_after_producers(final_steps)
 

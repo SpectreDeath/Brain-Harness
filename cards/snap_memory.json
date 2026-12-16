@@ -1,7 +1,7 @@
 {
   "schema": "compose_core.snap_memory/1",
-  "episode_count": 11,
-  "updated_at_utc": "2026-12-12T10:01:45Z",
+  "episode_count": 14,
+  "updated_at_utc": "2026-12-16T18:04:01Z",
   "episodes": [
     {
       "episode_id": "ep:79db4ca0ba33ecf0",
@@ -265,6 +265,111 @@
       "latency_ms": 0.0,
       "observed_at_utc": "2026-12-12T10:01:45Z",
       "valid_at_utc": "2026-12-12T10:01:45Z"
+    },
+    {
+      "episode_id": "ep:8ad0677b6c95bce0",
+      "query": "refresh:hub_ontology_stylo_osint_re_loop",
+      "harness_chain": [
+        "harness-portal-hub",
+        "harness-osint",
+        "harness-geospatial-gis",
+        "harness-reverse-engineering",
+        "harness-memory-graph",
+        "harness-ontology-spider",
+        "harness-data-lakehouse",
+        "harness-stylometry-forensics",
+        "harness-security-forensics",
+        "harness-knowledge-graph"
+      ],
+      "ports_used": [
+        "action_proposal/1",
+        "bundle/2",
+        "envelope/1",
+        "geojson/1",
+        "kg_triples/1",
+        "pipeline_report/1",
+        "records/1",
+        "sarif/2.1.0"
+      ],
+      "tags": [
+        "hub_ontology_stylo_osint_re_loop",
+        "refresh"
+      ],
+      "outcome": "ok",
+      "receipt_id": "compb:665b3a92b19da761edb22531faee90c714915ab33c1f21076e2850ad1bf26525",
+      "latency_ms": 0.0,
+      "observed_at_utc": "2026-12-16T16:51:22Z",
+      "valid_at_utc": "2026-12-16T16:51:22Z"
+    },
+    {
+      "episode_id": "ep:367a4c24df4414b7",
+      "query": "refresh:hub_ontology_stylo_osint_re_loop",
+      "harness_chain": [
+        "harness-portal-hub",
+        "harness-osint",
+        "harness-geospatial-gis",
+        "harness-reverse-engineering",
+        "harness-memory-graph",
+        "harness-ontology-spider",
+        "harness-data-lakehouse",
+        "harness-stylometry-forensics",
+        "harness-security-forensics",
+        "harness-knowledge-graph"
+      ],
+      "ports_used": [
+        "action_proposal/1",
+        "bundle/2",
+        "envelope/1",
+        "geojson/1",
+        "kg_triples/1",
+        "pipeline_report/1",
+        "records/1",
+        "sarif/2.1.0"
+      ],
+      "tags": [
+        "hub_ontology_stylo_osint_re_loop",
+        "refresh"
+      ],
+      "outcome": "ok",
+      "receipt_id": "compb:fa6631fd5f808e6e26262896d9066d61f26a21ec0815f18554e08efed44f238c",
+      "latency_ms": 0.0,
+      "observed_at_utc": "2026-12-16T16:52:43Z",
+      "valid_at_utc": "2026-12-16T16:52:43Z"
+    },
+    {
+      "episode_id": "ep:71bf01fdab9f70e4",
+      "query": "refresh:hub_ontology_stylo_osint_re_loop",
+      "harness_chain": [
+        "harness-portal-hub",
+        "harness-osint",
+        "harness-geospatial-gis",
+        "harness-reverse-engineering",
+        "harness-memory-graph",
+        "harness-ontology-spider",
+        "harness-data-lakehouse",
+        "harness-stylometry-forensics",
+        "harness-security-forensics",
+        "harness-knowledge-graph"
+      ],
+      "ports_used": [
+        "action_proposal/1",
+        "bundle/2",
+        "envelope/1",
+        "geojson/1",
+        "kg_triples/1",
+        "pipeline_report/1",
+        "records/1",
+        "sarif/2.1.0"
+      ],
+      "tags": [
+        "hub_ontology_stylo_osint_re_loop",
+        "refresh"
+      ],
+      "outcome": "ok",
+      "receipt_id": "compb:58e988145306b59e14cbe0695010577ad7d789481ad738be5ef78e5d52e6e55f",
+      "latency_ms": 0.0,
+      "observed_at_utc": "2026-12-16T18:04:01Z",
+      "valid_at_utc": "2026-12-16T18:04:01Z"
     }
   ]
 }

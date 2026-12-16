@@ -63,6 +63,8 @@ def export_knowledge_graph_triples(bundle_or_envelopes: dict[str, Any] | list[di
             props = feat.get("properties") or {}
             tgt = sanitize_path(str(props.get("target") or props.get("name") or "feature"))
             triples.append({"subject": root, "predicate": "locates_feature", "object": tgt, "provenance": ev_id, "inferred": False})
+            if props.get("name"):
+                triples.append({"subject": root, "predicate": "references_site", "object": f"site:{props['name']}", "provenance": ev_id, "inferred": False})
         prox = (facets.get("proximity_hypotheses") or {}).get("data") or {}
         for alert in (prox.get("alerts") or [])[:50]:
             triples.append({"subject": f"track:{alert['track_id']}", "predicate": "near_infrastructure", "object": f"site:{alert['site_id']}", "provenance": ev_id, "inferred": True})

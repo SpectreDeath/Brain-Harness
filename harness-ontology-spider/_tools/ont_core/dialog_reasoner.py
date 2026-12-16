@@ -6,10 +6,17 @@ from collections import defaultdict, deque
 import json
 from pathlib import Path
 import re
+import sys
 from typing import Any
 
 from .envelope import CoverageDeclaration, make_envelope, make_facet, make_signature, sha256_hex
 from .io_guard import Budgets, TargetFailure, bounded_read_json, bounded_read_text
+
+_REPO_ROOT = Path(__file__).resolve().parents[3]
+if (_REPO_ROOT / "_compose" / "contracts.py").is_file() and str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+from _compose.contracts import BRIDGEABLE_ENTITY_PREFIXES as _BRIDGEABLE_PREFIXES  # noqa: E402
 
 _DIALOG_FACT_RX = re.compile(r"^\s*([a-zA-Z_]\w*)\s*\(\s*([^,()]+?)\s*,\s*([^,()]+?)\s*(?:,\s*([^,()]+?)\s*)?\)\s*\.?\s*$")
 _DIALOG_ASSERT_RX = re.compile(
@@ -232,7 +239,6 @@ _ALIAS_STOPWORDS = frozenset({
     "other", "concept", "author", "chapter", "policy", "position", "subject",
     "analyst", "open", "closed", "founder", "leader",
 })
-_BRIDGEABLE_PREFIXES = ("person:", "org:", "other:", "actor:", "entity:", "pivot:")
 
 
 def _normalize_alias_key(raw: str) -> str:

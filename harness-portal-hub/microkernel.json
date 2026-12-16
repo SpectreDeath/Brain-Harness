@@ -114,6 +114,14 @@
         "condition": "Audit `harness-portal-hub` provenance triples with formal ontology rules",
         "producer_cmd": "kg-export",
         "consumer_cmd": "query-dialog"
+      },
+      {
+        "target_harness": "harness-stylometry-forensics",
+        "port": "records/1",
+        "relation": "FEEDS",
+        "condition": "Audit ingested records for linguistic, watermark & veracity anomalies",
+        "producer_cmd": "run-pipeline",
+        "consumer_cmd": "ingest-records"
       }
     ]
   },

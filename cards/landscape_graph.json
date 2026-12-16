@@ -6313,9 +6313,9 @@
       "to": "harness-portal-hub",
       "port": "action_proposal/1",
       "relation": "FEEDS",
-      "producer_cmd": "run-pipeline",
-      "consumer_cmd": "run-pipeline",
-      "condition": "Typed catalog edge over action_proposal/1"
+      "producer_cmd": "check-answerable",
+      "consumer_cmd": "eval-action",
+      "condition": "Gate ontology-verified typed action proposals through Portal-Hub approval policy"
     },
     {
       "from": "harness-osint",
@@ -6386,8 +6386,8 @@
       "port": "records/1",
       "relation": "FEEDS",
       "producer_cmd": "run-pipeline",
-      "consumer_cmd": "run-pipeline",
-      "condition": "Typed catalog edge over records/1"
+      "consumer_cmd": "ingest-records",
+      "condition": "Audit ingested records for linguistic, watermark & veracity anomalies"
     },
     {
       "from": "harness-repo-distiller",
@@ -7779,6 +7779,35 @@
         "harness-knowledge-graph",
         "harness-knowledge-graph",
         "harness-ontology-spider"
+      ]
+    },
+    {
+      "recipe_id": "hub_ontology_stylo_osint_re_loop",
+      "path": "recipes/hub_ontology_stylo_osint_re_loop.json",
+      "description": "10-harness investigative & governance closed loop: Portal-Hub + Data-Lakehouse + Stylometry + OSINT -> GeoJSON -> Geospatial-GIS + Reverse-Engineering -> SARIF -> Security-Forensics + Memory-Graph -> Ontology-Spider alias bridge -> Knowledge-Graph consensus fusion -> strict SHACL-AF, PROV-O & .dialog closure -> typed action proposal gated by Portal-Hub.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-data-lakehouse",
+        "harness-stylometry-forensics",
+        "harness-osint",
+        "harness-osint",
+        "harness-osint",
+        "harness-geospatial-gis",
+        "harness-geospatial-gis",
+        "harness-reverse-engineering",
+        "harness-reverse-engineering",
+        "harness-security-forensics",
+        "harness-security-forensics",
+        "harness-reverse-engineering",
+        "harness-memory-graph",
+        "harness-ontology-spider",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph",
+        "harness-ontology-spider",
+        "harness-ontology-spider",
+        "harness-ontology-spider",
+        "harness-ontology-spider",
+        "harness-portal-hub"
       ]
     },
     {
@@ -11626,7 +11655,7 @@
       "subject": "harness-ontology-spider",
       "predicate": "FEEDS",
       "object": "harness-portal-hub",
-      "provenance": "comp:catalog",
+      "provenance": "comp:microkernel:harness-ontology-spider",
       "inferred": false,
       "metadata": {
         "port": "action_proposal/1"
@@ -12061,6 +12090,16 @@
     {
       "subject": "harness-portal-hub",
       "predicate": "FEEDS",
+      "object": "harness-stylometry-forensics",
+      "provenance": "comp:microkernel:harness-portal-hub",
+      "inferred": false,
+      "metadata": {
+        "port": "records/1"
+      }
+    },
+    {
+      "subject": "harness-portal-hub",
+      "predicate": "FEEDS",
       "object": "harness-data-lakehouse",
       "provenance": "comp:catalog",
       "inferred": false,
@@ -12072,16 +12111,6 @@
       "subject": "harness-portal-hub",
       "predicate": "FEEDS",
       "object": "harness-ml-ops",
-      "provenance": "comp:catalog",
-      "inferred": false,
-      "metadata": {
-        "port": "records/1"
-      }
-    },
-    {
-      "subject": "harness-portal-hub",
-      "predicate": "FEEDS",
-      "object": "harness-stylometry-forensics",
       "provenance": "comp:catalog",
       "inferred": false,
       "metadata": {
@@ -13470,5 +13499,5 @@
       }
     }
   ],
-  "landscape_sha256": "b311dd9c8a18439ff7f2217f69c93bda3f5b98e26b6e0a2cd9fda4934e80a8dc"
+  "landscape_sha256": "15ccfa66a4d0ac0e90023b7255150ce59134ce2897ab2cd0bbc23bda2084d120"
 }

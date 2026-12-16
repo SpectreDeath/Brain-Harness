@@ -102,6 +102,14 @@
         "condition": "Persist reasoned/validated closure triples back to fused KG",
         "producer_cmd": "kg-export",
         "consumer_cmd": "fuse"
+      },
+      {
+        "target_harness": "harness-portal-hub",
+        "port": "action_proposal/1",
+        "relation": "FEEDS",
+        "condition": "Gate ontology-verified typed action proposals through Portal-Hub approval policy",
+        "producer_cmd": "check-answerable",
+        "consumer_cmd": "eval-action"
       }
     ]
   },

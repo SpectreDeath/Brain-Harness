@@ -58,7 +58,11 @@ def ingest_sarif_payload(
             line = 0
             if locs and isinstance(locs[0], dict):
                 phys = locs[0].get("physicalLocation") or {}
-                uri = sanitize_path(str(((phys.get("artifactLocation") or {}).get("uri")) or "unknown"))
+                raw_uri = str(((phys.get("artifactLocation") or {}).get("uri")) or "unknown").replace("\\", "/")
+                if raw_uri and not raw_uri.startswith(("/", "http://", "https://")) and ".." not in Path(raw_uri).parts and ":" not in raw_uri:
+                    uri = raw_uri
+                else:
+                    uri = sanitize_path(raw_uri)
                 line = int(((phys.get("region") or {}).get("startLine")) or 0)
 
             key = (rule_id, uri, line, msg)

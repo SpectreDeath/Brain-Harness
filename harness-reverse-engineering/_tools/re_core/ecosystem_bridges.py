@@ -16,6 +16,7 @@ if (_REPO_ROOT / "_compose" / "contracts.py").is_file() and str(_REPO_ROOT) not 
 from _compose.contracts import (  # noqa: E402
     UNSEALED_ENVELOPE_KEYS,
     bundle_checksum,
+    extract_domain_host,
     verify_envelope_integrity as _verify_envelope_contract,
 )
 
@@ -516,14 +517,29 @@ def export_knowledge_graph_triples(envelope_or_bundle: dict[str, Any]) -> dict[s
         if bundle_id:
             edges.append({"subject": bundle_id, "predicate": "contains_artifact", "object": subj, "provenance": ev_id})
         edges.append({"subject": subj, "predicate": "has_kind", "object": str(art.get("detected_kind") or "unknown"), "provenance": ev_id})
-        edges.append({"subject": subj, "predicate": "has_path", "object": sanitize_path(str(art.get("path") or "")), "provenance": ev_id})
+        clean_path = sanitize_path(str(art.get("path") or ""))
+        edges.append({"subject": subj, "predicate": "has_path", "object": clean_path, "provenance": ev_id})
+        if clean_path:
+            edges.append({"subject": subj, "predicate": "targets_artifact_path", "object": f"target:{clean_path}", "provenance": ev_id})
 
         facets = envelope.get("facets") or {}
         iocs = (facets.get("strings_iocs") or {}).get("data") or {}
+        seen_hosts: set[str] = set()
         for u in (iocs.get("urls") or [])[:50]:
-            edges.append({"subject": subj, "predicate": "references_url", "object": str(u), "provenance": ev_id})
+            u_str = str(u)
+            edges.append({"subject": subj, "predicate": "references_url", "object": u_str, "provenance": ev_id})
+            host = extract_domain_host(u_str)
+            if host and host not in seen_hosts:
+                seen_hosts.add(host)
+                edges.append({"subject": subj, "predicate": "references_domain", "object": f"domain:{host}", "provenance": ev_id})
+        for d in (iocs.get("domains") or [])[:50]:
+            host = extract_domain_host(str(d))
+            if host and host not in seen_hosts:
+                seen_hosts.add(host)
+                edges.append({"subject": subj, "predicate": "references_domain", "object": f"domain:{host}", "provenance": ev_id})
         for ip in (iocs.get("ipv4_addresses") or [])[:50]:
             edges.append({"subject": subj, "predicate": "references_ip", "object": str(ip), "provenance": ev_id})
+            edges.append({"subject": subj, "predicate": "references_ip_pivot", "object": f"pivot:ip:{ip}", "provenance": ev_id})
         for cap in (facets.get("capabilities") or {}).get("data") or []:
             edges.append({"subject": subj, "predicate": "exhibits_capability", "object": str(cap.get("id")), "provenance": ev_id})
             if cap.get("attack"):

@@ -39,7 +39,14 @@ from _compose.approval_store import ApprovalStore, eval_portal_action  # noqa: E
 from _compose.benchmark import evaluate_scenario_pack  # noqa: E402
 from _compose.cards import verify_card_parity  # noqa: E402
 from _compose.catalog import parse_dock_yaml_basic, parse_readme_sections  # noqa: E402
-from _compose.contracts import bundle_checksum, compute_evidence_id  # noqa: E402
+from _compose.contracts import (  # noqa: E402
+    BRIDGEABLE_ENTITY_PREFIXES,
+    bundle_checksum,
+    compute_evidence_id,
+    extract_domain_host,
+    extract_record_entities,
+    project_record_entity_triples,
+)
 from _compose.dag_runner import execute_and_record, run_recipe, validate_recipe  # noqa: E402
 from _compose.dashboard import create_dashboard_server  # noqa: E402
 from _compose.dashboard_service import (  # noqa: E402
@@ -621,3 +628,56 @@ def test_fts_atomic_build_benchmark_settings_500_boundary_and_fleet_runner(tmp_p
     runner = CliRunner()
     conflict = runner.invoke(compose_cli.cli, ["test-fleet", "--root-only", "--harnesses-only"])
     assert conflict.exit_code == 2
+
+
+def test_cycle5_contracts_entity_projection_and_recipe_synth_adapters() -> None:
+    assert {"ent:", "domain:", "site:", "pivot:"}.issubset(set(BRIDGEABLE_ENTITY_PREFIXES))
+    assert extract_domain_host("https://Maritime-Relay.example.org/v1/beacon") == "maritime-relay.example.org"
+    assert extract_domain_host("localhost") == ""
+
+    recs = [
+        {"entity": "Acme Maritime Holdings, Inc.", "owner": "author_mercer", "website": "https://maritime-relay.example.org", "site": "harbor-study-zone"},
+        {"legal_name": "Acme Maritime Holdings, Inc.", "author": "unknown"},
+    ]
+    extracted = extract_record_entities(recs)
+    assert extracted == {
+        "entities": ["Acme Maritime Holdings, Inc."],
+        "authors": ["author_mercer"],
+        "domains": ["maritime-relay.example.org"],
+        "sites": ["harbor-study-zone"],
+    }
+    triples = project_record_entity_triples(recs, subject="ev:test", provenance="ev:test")
+    assert {t["object"] for t in triples} == {
+        "org:Acme Maritime Holdings, Inc.",
+        "actor:author_mercer",
+        "pivot:domain:maritime-relay.example.org",
+        "site:harbor-study-zone",
+    }
+
+    snap = load_workspace_snapshot(REPO_ROOT, include_memory=True, prefer_compiled_graph=False)
+    rec_recipe = synthesize_recipe(["harness-portal-hub", "harness-stylometry-forensics"], snap.graph)
+    assert rec_recipe is not None
+    validate_recipe(rec_recipe, snap.catalog)
+    assert any(
+        any(inp.get("port") == "records/1" for inp in (st.get("inputs") or {}).values())
+        for st in rec_recipe["steps"]
+    )
+
+    conv_recipe = synthesize_recipe(
+        ["harness-portal-hub", "harness-osint", "harness-knowledge-graph", "harness-ontology-spider"],
+        snap.graph,
+    )
+    assert conv_recipe is not None
+    validate_recipe(conv_recipe, snap.catalog)
+    assert any(
+        st["harness"] == "harness-ontology-spider" and (st.get("args") or [None])[0] == "bridge-aliases"
+        for st in conv_recipe["steps"]
+    )
+
+    gate_recipe = synthesize_recipe(["harness-ontology-spider", "harness-portal-hub"], snap.graph)
+    assert gate_recipe is not None
+    validate_recipe(gate_recipe, snap.catalog)
+    assert any(
+        any(inp.get("port") == "action_proposal/1" for inp in (st.get("inputs") or {}).values())
+        for st in gate_recipe["steps"]
+    )

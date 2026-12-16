@@ -47,6 +47,10 @@ def export_knowledge_graph_triples(bundle: dict[str, Any]) -> dict[str, Any]:
         ded = (facets.get("minhash_dedup") or {}).get("data") or {}
         for dup in ded.get("duplicates") or []:
             triples.append({"subject": f"ent:{dup['duplicate']}", "predicate": "dedup_merged_into", "object": f"ent:{dup['canonical']}", "provenance": ev_id, "inferred": True})
+            cname = str(dup.get("canonical_name") or "").strip()
+            if cname:
+                triples.append({"subject": root, "predicate": "dedup_canonical_entity", "object": f"ent:{cname}", "provenance": ev_id, "inferred": False})
+                triples.append({"subject": f"ent:{dup['duplicate']}", "predicate": "resolves_to_name", "object": f"ent:{cname}", "provenance": ev_id, "inferred": True})
         ret = (facets.get("ebbinghaus_retention") or {}).get("data") or {}
         for it in (ret.get("items") or [])[:50]:
             triples.append({"subject": f"mem:{it['memory_id']}", "predicate": "has_epistemic_state", "object": it["next_state"], "provenance": ev_id, "inferred": False})

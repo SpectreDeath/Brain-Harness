@@ -163,6 +163,14 @@ def export_knowledge_graph_triples(bundle: dict[str, Any]) -> dict[str, Any]:
                 "inferred": True,
             })
 
+        rec_data = (facets.get("records_ingest") or {}).get("data") or {}
+        for ent in rec_data.get("entities") or []:
+            triples.append({"subject": root, "predicate": "analyzed_entity", "object": f"entity:{ent}", "provenance": ev_id, "inferred": False})
+        for auth in rec_data.get("authors") or []:
+            triples.append({"subject": root, "predicate": "analyzed_author", "object": f"person:{auth}", "provenance": ev_id, "inferred": False})
+        for dom in rec_data.get("domains") or []:
+            triples.append({"subject": root, "predicate": "analyzed_domain", "object": f"domain:{dom}", "provenance": ev_id, "inferred": False})
+
     return {"schema": "stylo_core.kg_triples/1", "subject": root, "triple_count": len(triples), "triples": triples}
 
 

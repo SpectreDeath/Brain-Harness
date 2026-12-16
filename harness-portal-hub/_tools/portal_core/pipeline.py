@@ -15,7 +15,7 @@ _REPO_ROOT = Path(__file__).resolve().parents[3]
 if (_REPO_ROOT / "_compose" / "contracts.py").is_file() and str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
-from _compose.contracts import bundle_checksum, verify_bundle_checksum  # noqa: E402
+from _compose.contracts import bundle_checksum, project_record_entity_triples, verify_bundle_checksum  # noqa: E402
 
 
 def verify_bundle(payload: dict[str, Any]) -> dict[str, Any]:
@@ -39,9 +39,11 @@ def export_kg_triples(bundle: dict[str, Any]) -> dict[str, Any]:
         if "local_source" in facets:
             d = facets["local_source"]["data"]
             triples.append({"subject": f"source:{d['source_path']}", "predicate": "record_count", "object": str(d["record_count"]), "provenance": ev, "inferred": False})
+            triples.extend(project_record_entity_triples(d.get("records") or [], subject=ev, provenance=ev))
         if "sqlite_query" in facets:
             d = facets["sqlite_query"]["data"]
             triples.append({"subject": f"db:{d['database']}", "predicate": "query_record_count", "object": str(d["record_count"]), "provenance": ev, "inferred": False})
+            triples.extend(project_record_entity_triples(d.get("records") or [], subject=ev, provenance=ev))
         if "connector_audit" in facets:
             d = facets["connector_audit"]["data"]
             triples.append({"subject": f"portal:{d['name']}", "predicate": "connector_kind", "object": d["kind"], "provenance": ev, "inferred": False})

@@ -99,6 +99,7 @@ def test_all_26_harnesses_covered_by_executable_recipes(tmp_path: Path) -> None:
             "peer_to_peer_typed_mesh.json",
             "fleet_self_audit_mission.json",
             "osint_stylometry_kg_chain.json",
+            "hub_ontology_stylo_osint_re_loop.json",
         ),
         start=1,
     ):
@@ -121,6 +122,13 @@ def test_all_26_harnesses_covered_by_executable_recipes(tmp_path: Path) -> None:
         receipt = json.loads(rec_out.read_text(encoding="utf-8"))
         assert receipt["receipt_id"].startswith("compb:")
         assert all(s["returncode"] == 0 for s in receipt["steps"])
+        if name == "hub_ontology_stylo_osint_re_loop.json":
+            ob = json.loads((run_dir / "ont_bridge" / "stdout.json").read_text(encoding="utf-8"))
+            assert ob["bridge_count"] >= 5
+            osh = json.loads((run_dir / "ont_shacl" / "stdout.json").read_text(encoding="utf-8"))["facets"]["shacl_af_filter"]["data"]
+            assert osh["allowed_count"] >= 80
+            sec_out = json.loads((run_dir / "sec_kg" / "stdout.json").read_text(encoding="utf-8"))
+            assert sec_out["triple_count"] >= 1
 
     mem_doc = load_snap_memory(mem_file)
     assert mem_doc["episode_count"] == 1

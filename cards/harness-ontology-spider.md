@@ -8,7 +8,7 @@ cli: ".agents/skills/ontology-spider/scripts/ont_cli.py"
 capabilities: ["formal_dialog_closure", "shacl_policy_filtering", "laya_entropy_ranking", "provo_explainability", "bitemporal_as_of_query", "cycle_safe_subclass_check", "semantic_answerability_gate", "certified_metric_governance"]
 requires_ports: ["kg_triples/1", "json/any"]
 provides_ports: ["pipeline_report/1", "envelope/1", "bundle/2", "kg_triples/1", "action_proposal/1"]
-snap_targets: ["harness-knowledge-graph"]
+snap_targets: ["harness-knowledge-graph", "harness-portal-hub"]
 delegates_to: ["harness-knowledge-graph", "harness-memory-graph"]
 invariants: ["Rule 55 Strict Reachability", "Acyclicity Guard"]
 ---
@@ -74,6 +74,7 @@ Entrypoint: `python .agents/skills/ontology-spider/scripts/ont_cli.py`
 | Edge & Port | Peer Harness | Condition & Handshake |
 |---|---|---|
 | `->FEEDS` (`kg_triples/1`) | `harness-knowledge-graph` | kg-export -> fuse: Persist reasoned/validated closure triples back to fused KG |
+| `->FEEDS` (`action_proposal/1`) | `harness-portal-hub` | check-answerable -> eval-action: Gate ontology-verified typed action proposals through Portal-Hub approval policy |
 | `<-COMPLEMENTS` (`kg_triples/1`) | `harness-agent-reliability` | Audit harness-agent-reliability triples with SHACL-AF / PROV-O ontology policies |
 | `<-COMPLEMENTS` (`kg_triples/1`) | `harness-arch-modernizer` | Audit harness-arch-modernizer triples with SHACL-AF / PROV-O ontology policies |
 | `<-PRECEDES` (`kg_triples/1`) | `harness-cloud-k8s` | Run formal .dialog policy queries over K8s posture triples |

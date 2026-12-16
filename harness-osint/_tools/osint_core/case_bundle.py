@@ -396,6 +396,13 @@ def export_knowledge_graph_triples(envelope_or_bundle: dict[str, Any]) -> dict[s
         for p in (piv.get("pivots") or [])[:100]:
             for peid in p.get("evidence_ids") or []:
                 _env_emit(f"pivot:{p['pivot_type']}:{p['value']}", "correlates_evidence", peid, ev_id, True, fetched_ts)
+        corp = (facets.get("corporate_filing") or {}).get("data") or {}
+        if corp.get("legal_name"):
+            _env_emit(subj, "registers_legal_entity", f"org:{corp['legal_name']}", ev_id, False, fetched_ts)
+        fed = (facets.get("federal_awards") or {}).get("data") or {}
+        for awd in (fed.get("awards") or [])[:50]:
+            if isinstance(awd, dict) and awd.get("recipient_name"):
+                _env_emit(subj, "awards_recipient_entity", f"org:{awd['recipient_name']}", ev_id, False, fetched_ts)
         if isinstance(case_rec, dict):
             _append_case_record_triples(case_rec, ev_id, triples)
         reasoning = (facets.get("cross_source_reasoning") or {}).get("data")

@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
+import sys
 from typing import Any
 
 from .document import TextDocument, build_corpus_profiles, seal_text_envelope
@@ -16,6 +17,12 @@ from .stylo_bundle import export_knowledge_graph_triples, pack_stylo_bundle
 from .stylometry import analyze_rolling_delta, compare_authors, verify_impostors
 from .veracity import audit_veracity
 from .watermarks import scan_watermarks
+
+_REPO_ROOT = Path(__file__).resolve().parents[3]
+if (_REPO_ROOT / "_compose" / "contracts.py").is_file() and str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+from _compose.contracts import extract_record_entities  # noqa: E402
 
 
 @dataclass(frozen=True, slots=True)
@@ -184,7 +191,11 @@ def ingest_records_payload(payload: dict[str, Any], *, source_label: str = "reco
         raise TargetFailure("selection", "No text fields found in records/1 payload", operation="ingest_records")
 
     doc = TextDocument.from_text(combined, operation="ingest_records")
-    data = {"record_count": len(payload["records"]), "extracted_chars": len(combined)}
+    data: dict[str, Any] = {"record_count": len(payload["records"]), "extracted_chars": len(combined)}
+    extracted = extract_record_entities(payload["records"], max_items=25)
+    for field_name in ("entities", "authors", "domains"):
+        if extracted[field_name]:
+            data[field_name] = extracted[field_name]
     env = seal_text_envelope(
         doc,
         source_label=source_label,

@@ -84,7 +84,13 @@ def deduplicate_entities_minhash(
     for u, v in sorted(candidate_pairs):
         sim = sum(1 for a, b in zip(sigs[u], sigs[v]) if a == b) / 32.0
         if sim >= jaccard_threshold:
-            duplicates.append({"canonical": kept[u]["id"], "duplicate": kept[v]["id"], "minhash_similarity": round(sim, 4)})
+            duplicates.append({
+                "canonical": kept[u]["id"],
+                "duplicate": kept[v]["id"],
+                "canonical_name": kept[u]["name"],
+                "duplicate_name": kept[v]["name"],
+                "minhash_similarity": round(sim, 4),
+            })
             merged_into[kept[v]["id"]] = kept[u]["id"]
 
     facets = {
