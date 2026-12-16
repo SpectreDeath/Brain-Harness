@@ -247,6 +247,7 @@ def render_dashboard_html() -> str:
         <h3 style="margin:0;">Live Typed Port DAG Visualizer</h3>
         <span class="muted" id="studio-dag-caption">Select a recipe or synthesize a goal to render the DAG.</span>
       </div>
+      <div id="studio-recipe-doc" class="muted" style="margin-bottom:8px;"></div>
       <svg id="studio-dag-svg" viewBox="0 0 920 260" style="min-height:240px; width:100%; background:#0a0e14; border:1px solid var(--border); border-radius:8px;"></svg>
     </div>
     <div class="card">
@@ -656,9 +657,21 @@ document.querySelectorAll('.preset').forEach(el => {
 });
 
 let RECIPES_CACHE = [];
+function showRecipeDoc(recipe) {
+  const el = $('#studio-recipe-doc');
+  if (!el) return;
+  const desc = (recipe && recipe.description) || '';
+  const intent = (recipe && recipe.meta && recipe.meta.intent) || '';
+  let html = desc ? esc(desc) : '';
+  if (intent && intent !== desc) {
+    html += (html ? '<br/>' : '') + '<span class="badge b-info">INTENT</span> ' + esc(intent);
+  }
+  el.innerHTML = html;
+}
 function renderStudioDag(dag, captionText = '') {
   const svg = $('#studio-dag-svg');
   if (!svg) return;
+  showRecipeDoc(null);
   if (captionText) $('#studio-dag-caption').textContent = captionText;
   const nodes = (dag && dag.nodes) || [];
   const edges = (dag && dag.edges) || [];
@@ -731,6 +744,7 @@ async function loadRecipes() {
   if (RECIPES_CACHE.length) {
     const first = RECIPES_CACHE[0];
     renderStudioDag(first.dag, first.recipe_id + ' (' + first.step_count + ' steps)');
+    showRecipeDoc(first);
   }
 }
 
@@ -786,6 +800,7 @@ async function runSelectedRecipe() {
     const res = await api('/api/recipes/run', 'POST', { recipe_id: rid, record_memory: $('#recipe-rec-mem').checked });
     $('#recipe-status').textContent = 'Receipt ' + res.receipt_id;
     renderStudioDag(res.dag, rid + ' — ' + res.receipt_id);
+    showRecipeDoc(RECIPES_CACHE.find(r => r.recipe_id === rid));
     $('#recipe-out').textContent = JSON.stringify(res, null, 2);
     if ($('#recipe-rec-mem').checked) { await loadOverview(); await loadMemory(); }
   } catch (e) {
@@ -832,7 +847,7 @@ $('#btn-synth-only').onclick = () => runSynthesizeStudio(false);
 $('#btn-synth-run').onclick = () => runSynthesizeStudio(true);
 $('#recipe-select').onchange = () => {
   const found = RECIPES_CACHE.find(r => r.recipe_id === $('#recipe-select').value);
-  if (found) renderStudioDag(found.dag, found.recipe_id + ' (' + found.step_count + ' steps)');
+  if (found) { renderStudioDag(found.dag, found.recipe_id + ' (' + found.step_count + ' steps)'); showRecipeDoc(found); }
 };
 $('#btn-run-triage').onclick = runTriage;
 $('#btn-run-recipe').onclick = runSelectedRecipe;
