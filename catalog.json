@@ -1,7 +1,7 @@
 {
   "schema": "compose_core.catalog/1",
-  "harness_count": 27,
-  "connection_count": 60,
+  "harness_count": 28,
+  "connection_count": 63,
   "harnesses": [
     {
       "harness": "harness-agent-reliability",
@@ -149,6 +149,42 @@
       ],
       "produces": [
         "pipeline_report/1",
+        "bundle/2",
+        "kg_triples/1"
+      ]
+    },
+    {
+      "harness": "harness-data-viz",
+      "core_package": "viz_core",
+      "cli": ".agents/skills/exploratory-data-viz/scripts/viz_cli.py",
+      "default_manifest": "fixtures/default_manifest.json",
+      "mission": "Execute bounded statistical EDA, Pearson/Spearman correlations, OLS linear trend fits, categorical chi-square independence tests, outlier detection, and deterministic SVG, Vega-Lite v5, and strict-CSP offline HTML charts cleanly over CSV, TSV, JSONL, and typed `records/1` payloads.",
+      "tools": [],
+      "out_of_scope": [
+        "Do NOT use for Medallion SQL DAGs, Open Data Contract drift, or PII schema contracts (use harness-data-lakehouse)",
+        "Do NOT use for MLP backpropagation, sparse TopK kernels, or GPU VRAM sizing (use harness-ml-ops)",
+        "Do NOT use for Headless WAI-ARIA UI primitives, Gradio reactive DAGs, or SSE/CORS endpoints (use harness-interface-studio)"
+      ],
+      "domain_tags": [
+        "eda",
+        "statistics",
+        "visualization",
+        "charts",
+        "svg",
+        "vega-lite",
+        "correlation",
+        "regression",
+        "outliers",
+        "histogram",
+        "scatter"
+      ],
+      "consumes": [
+        "records/1",
+        "json/any"
+      ],
+      "produces": [
+        "pipeline_report/1",
+        "envelope/1",
         "bundle/2",
         "kg_triples/1"
       ]
@@ -926,6 +962,16 @@
       "port": "kg_triples/1"
     },
     {
+      "from": "harness-data-viz",
+      "to": "harness-knowledge-graph",
+      "port": "kg_triples/1"
+    },
+    {
+      "from": "harness-data-viz",
+      "to": "harness-ontology-spider",
+      "port": "kg_triples/1"
+    },
+    {
       "from": "harness-docs-architect",
       "to": "harness-knowledge-graph",
       "port": "kg_triples/1"
@@ -1052,6 +1098,11 @@
     },
     {
       "from": "harness-portal-hub",
+      "to": "harness-data-viz",
+      "port": "records/1"
+    },
+    {
+      "from": "harness-portal-hub",
       "to": "harness-knowledge-graph",
       "port": "kg_triples/1"
     },
@@ -1166,5 +1217,5 @@
       "port": "kg_triples/1"
     }
   ],
-  "catalog_sha256": "4bf6d1cfa383dce8128bcd7df78e9d1e2991eeb51478a2fcec6d40c22b5c7791"
+  "catalog_sha256": "c2b2e7dca1c1488e26efa6430f16606723c94bccd92d8cceaff8c53f14878d74"
 }

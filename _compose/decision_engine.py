@@ -22,7 +22,7 @@ import time
 from typing import Any
 
 from .dag_runner import validate_recipe
-from .io_guard import Budgets, ComposeFailure, bounded_read_json, bounded_read_text, tokenize_terms
+from .io_guard import Budgets, ComposeFailure, bounded_read_json, bounded_read_text, discover_harness_dirs, tokenize_terms
 from .landscape_kg import WorkspaceSnapshot, compile_landscape_graph, load_workspace_snapshot
 from .microkernel import evaluate_action_gate, load_all_microkernels
 from .opinions import conjoin, from_evidence, gate_opinion
@@ -83,7 +83,7 @@ def load_lexical_corpus(workspace_root: str | Path, *, budgets: Budgets | None =
     bm25_df: dict[str, int] = {}
     bm25_chars = 0
 
-    for hdir in sorted(p for p in root.iterdir() if p.is_dir() and p.name.startswith("harness-")):
+    for hdir in discover_harness_dirs(root):
         doc_chunks: list[str] = []
         for fn in ("README.md", "AGENTS.md", "CONTEXT.md"):
             fp = hdir / fn

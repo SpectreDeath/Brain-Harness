@@ -16,7 +16,7 @@ from .cards import verify_card_parity
 from .catalog import resolve_harness_cli
 from .dag_runner import StepExecutor, execute_and_record, invoke_harness_cli, validate_step_timeout
 from .decision_engine import DecisionConfig, compare_strategies_on_query, decide_landscape
-from .io_guard import Budgets, ComposeFailure, bounded_read_json, bounded_read_text, parse_iso_utc
+from .io_guard import Budgets, ComposeFailure, bounded_read_json, bounded_read_text, discover_harness_dirs, parse_iso_utc
 from .landscape_kg import WorkspaceSnapshot, compile_landscape_graph, load_workspace_snapshot
 from .microkernel import load_microkernel
 from .recipe_registry import audit_recipes, find_similar_recipes, load_recipes_map
@@ -42,17 +42,21 @@ _TEST_TARGETS: dict[str, tuple[str, list[str], str]] = {
     "compose": ("Root Composition & Ports", ["tests/test_compose.py"], "10 tests covering catalog, ports, cryptographic tampering & live recipes"),
     "microkernel": ("Microkernels, Cards & Ontology Spider", ["tests/test_landscape_microkernel.py"], "Pure-stdlib AST, gates, Rule-37 parity, snap memory & .dialog closure"),
     "benchmark_gate": ("A/B/C/D Benchmark & Ablation Gate", ["tests/benchmark_landscape_decision.py"], "Asserts Onto-KG + Memory beats md_grep & md_bm25 and verifies ablations"),
-    "osint_core": ("OSINT Core, Case & VirusTotal Suite", ["harness-osint/tests/test_osint_core.py"], "AST purity, RDAP/DNS/EXIF/PDF, case custody, cloud & VirusTotal ingestion"),
-    "mlops_core": ("ML Ops Core Suite", ["harness-ml-ops/tests/test_mlops_core.py"], "MLP backprop grad checks, DeepSelect TopK, survival KM, dataset & VRAM sizing"),
-    "iface_core": ("Interface Studio Core Suite", ["harness-interface-studio/tests/test_iface_core.py"], "UI primitives, WebMCP guard, Gradio DAG, SSE/CORS, HyperFrames & desktop AX"),
-    "portal_core": ("Portal-Hub Connector Core Suite", ["harness-portal-hub/tests/test_portal_core.py"], "Local/cloud storage, read-only SQLite/DB connectors, MCP bridges & ACP/A2A handoffs"),
-    "stylo_core": ("Stylometry, Watermark & Veracity Suite", ["harness-stylometry-forensics/tests/test_stylo_core.py"], "Linguistic fingerprinting, Chi-squared/Zeta/Rolling Delta/Impostors, watermarks, NTS & rhetoric"),
     "all_landscape": ("All Root Landscape Suites", ["tests/test_compose.py", "tests/test_landscape_microkernel.py", "tests/benchmark_landscape_decision.py"], "Full composition + microkernel + benchmark suite"),
+}
+
+_CORE_SUITE_DESCRIPTIONS: dict[str, tuple[str, str]] = {
+    "osint_core": ("OSINT Core, Case & VirusTotal Suite", "AST purity, RDAP/DNS/EXIF/PDF, case custody, cloud & VirusTotal ingestion"),
+    "mlops_core": ("ML Ops Core Suite", "MLP backprop grad checks, DeepSelect TopK, survival KM, dataset & VRAM sizing"),
+    "iface_core": ("Interface Studio Core Suite", "UI primitives, WebMCP guard, Gradio DAG, SSE/CORS, HyperFrames & desktop AX"),
+    "portal_core": ("Portal-Hub Connector Core Suite", "Local/cloud storage, read-only SQLite/DB connectors, MCP bridges & ACP/A2A handoffs"),
+    "stylo_core": ("Stylometry, Watermark & Veracity Suite", "Linguistic fingerprinting, Chi-squared/Zeta/Rolling Delta/Impostors, watermarks, NTS & rhetoric"),
+    "viz_core": ("Data Analysis & Visualization Core Suite", "Descriptive EDA, Pearson/Spearman/OLS/chi-square tests & escaped SVG/Vega-Lite/HTML charts"),
 }
 
 
 def discover_test_targets(workspace_root: Path) -> dict[str, dict[str, Any]]:
-    """Return curated test targets merged with any additional root or harness pytest suites on disk."""
+    """Return curated root targets merged cleanly with dynamically discovered harness core and suite tests."""
     root = Path(workspace_root).resolve()
     targets: dict[str, dict[str, Any]] = {
         k: {"label": v[0], "paths": list(v[1]), "description": v[2]}
@@ -67,13 +71,28 @@ def discover_test_targets(workspace_root: Path) -> dict[str, dict[str, Any]]:
             if key not in targets:
                 targets[key] = {"label": f"Root Suite: {root_test.stem}", "paths": [rel], "description": f"Auto-discovered suite ({rel})"}
 
-    for htest in sorted(root.glob("harness-*/tests/test_*.py")):
-        rel = htest.relative_to(root).as_posix()
-        if rel not in known_paths:
-            hname = htest.parts[-3].removeprefix("harness-")
-            key = f"{hname}_{htest.stem}".replace("-", "_")
+    for hdir in discover_harness_dirs(root):
+        tests_dir = hdir / "tests"
+        if not tests_dir.is_dir():
+            continue
+        hslug = hdir.name.removeprefix("harness-")
+        for htest in sorted(tests_dir.glob("test_*.py")):
+            rel = htest.relative_to(root).as_posix()
+            if rel in known_paths:
+                continue
+            stem = htest.stem
+            if stem.endswith("_core") and stem.startswith("test_"):
+                core_key = stem.removeprefix("test_")
+                if core_key not in targets:
+                    label, desc = _CORE_SUITE_DESCRIPTIONS.get(
+                        core_key,
+                        (f"{hslug} Core Suite", f"Core unit & contract suite ({rel})"),
+                    )
+                    targets[core_key] = {"label": label, "paths": [rel], "description": desc}
+                continue
+            key = f"{hslug}_{stem}".replace("-", "_")
             if key not in targets:
-                targets[key] = {"label": f"{hname}: {htest.stem}", "paths": [rel], "description": f"Auto-discovered harness suite ({rel})"}
+                targets[key] = {"label": f"{hslug}: {stem}", "paths": [rel], "description": f"Auto-discovered harness suite ({rel})"}
     return targets
 
 

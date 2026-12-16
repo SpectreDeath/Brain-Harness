@@ -109,7 +109,22 @@
         "producer_cmd": "kg-export",
         "consumer_cmd": "query-dialog"
       }
-    ]
+    ],
+    "port_adapters": {
+      "records/1:consumer": {
+        "cmd": "ingest-records",
+        "extra_args": [
+          "--full-report"
+        ],
+        "stdout_port": "pipeline_report/1",
+        "extract": {
+          "kg_triples": {
+            "path": "kg_triples",
+            "port": "kg_triples/1"
+          }
+        }
+      }
+    }
   },
   "refuse_and_delegate": [
     {

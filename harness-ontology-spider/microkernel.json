@@ -111,7 +111,39 @@
         "producer_cmd": "check-answerable",
         "consumer_cmd": "eval-action"
       }
-    ]
+    ],
+    "port_adapters": {
+      "kg_triples/1:consumer": {
+        "cmd": "query-dialog"
+      },
+      "kg_triples/1:bridge": {
+        "cmd": "bridge-aliases"
+      },
+      "action_proposal/1:producer": {
+        "cmd": "check-answerable",
+        "args": [
+          "check-answerable",
+          "fixtures/acme_mvo_ontology.json",
+          "--question",
+          "which enterprise accounts have failed_payment_count and renewal_notice_days",
+          "--propose-action",
+          "flag_failed_payment",
+          "--caller",
+          "ontology-agent",
+          "--caller-perm",
+          "billing:flag",
+          "--action-params-json",
+          "{\"account_id\":\"acct_42\",\"failed_payments\":2}"
+        ],
+        "stdout_port": "envelope/1",
+        "extract": {
+          "proposal": {
+            "path": "facets.answerable_gate.data.action_proposal",
+            "port": "action_proposal/1"
+          }
+        }
+      }
+    }
   },
   "refuse_and_delegate": [
     {

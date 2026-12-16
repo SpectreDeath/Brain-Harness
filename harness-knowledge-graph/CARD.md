@@ -75,6 +75,7 @@ Entrypoint: `python .agents/skills/knowledge-graph-pipeline/scripts/kg_cli.py`
 | `<-FEEDS` (`kg_triples/1`) | `harness-cloud-k8s` | Ingest infrastructure audit triples into property graph |
 | `<-FEEDS` (`kg_triples/1`) | `harness-context-economizer` | Fuse harness-context-economizer triples into cross-domain Knowledge Graph |
 | `<-FEEDS` (`kg_triples/1`) | `harness-data-lakehouse` | Fuse harness-data-lakehouse triples into cross-domain Knowledge Graph |
+| `<-FEEDS` (`kg_triples/1`) | `harness-data-viz` | Fuse `harness-data-viz` statistical findings, correlations, outliers, and entities into Knowledge Graph |
 | `<-FEEDS` (`kg_triples/1`) | `harness-docs-architect` | Fuse harness-docs-architect triples into cross-domain Knowledge Graph |
 | `<-FEEDS` (`kg_triples/1`) | `harness-electronics-lab` | Fuse circuit/BOM/resource triples into cross-domain Knowledge Graph |
 | `<-FEEDS` (`kg_triples/1`) | `harness-geospatial-gis` | Fuse spatial GeoJSON entities with external triples |

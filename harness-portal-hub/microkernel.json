@@ -122,8 +122,25 @@
         "condition": "Audit ingested records for linguistic, watermark & veracity anomalies",
         "producer_cmd": "run-pipeline",
         "consumer_cmd": "ingest-records"
+      },
+      {
+        "target_harness": "harness-data-viz",
+        "port": "records/1",
+        "relation": "COMPLEMENTS",
+        "condition": "Profile distributions, correlations, and SVG/Vega-Lite charts over ingested records",
+        "producer_cmd": "run-pipeline",
+        "consumer_cmd": "run-pipeline"
       }
-    ]
+    ],
+    "port_adapters": {
+      "action_proposal/1:consumer": {
+        "cmd": "eval-action",
+        "extra_args": [
+          "--catalog",
+          "fixtures/acme_silos/acme_kinetic_catalog.json"
+        ]
+      }
+    }
   },
   "refuse_and_delegate": [
     {

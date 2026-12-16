@@ -18,8 +18,29 @@ class _BridgeContext:
 
     steps: list[dict[str, Any]]
     steps_by_id: dict[str, dict[str, Any]]
+    h_map: dict[str, dict[str, Any]] = field(default_factory=dict)
     upstream_kg_refs: list[str] = field(default_factory=list)
     kg_inputs: dict[str, Any] = field(default_factory=dict)
+
+
+def _get_port_adapter(h_map: dict[str, dict[str, Any]], harness: str, key: str) -> dict[str, Any]:
+    """Return declared microkernel ``port_adapters[key]`` mapping for ``harness``, if any."""
+    adapters = (h_map.get(harness) or {}).get("port_adapters") or {}
+    raw = adapters.get(key)
+    return dict(raw) if isinstance(raw, dict) else {}
+
+
+def _find_harness_by_adapter(
+    h_map: dict[str, dict[str, Any]],
+    harnesses: Sequence[str],
+    key: str,
+) -> tuple[str, dict[str, Any]] | tuple[None, None]:
+    """Find the first harness in ``harnesses`` declaring ``port_adapters[key]``."""
+    for hname in harnesses:
+        ad = _get_port_adapter(h_map, hname, key)
+        if ad:
+            return hname, ad
+    return None, None
 
 
 def _make_source_step(idx: int, harness: str, hmeta: dict[str, Any]) -> dict[str, Any]:
@@ -156,6 +177,25 @@ def _append_kg_export_step(
     return f"{kg_id}.stdout", f"${{steps.{kg_id}.outputs.stdout}}"
 
 
+def _append_envelope_kg_export(
+    ctx: _BridgeContext,
+    src_h: str,
+    src_sid: str,
+    prod_cmd: str,
+    suffix: str,
+) -> tuple[str, str]:
+    """Emit a producer step extracting deterministic ``kg_triples/1`` from an ``envelope/1`` step."""
+    exp_id = f"{src_sid}_{suffix}"
+    ctx.steps.append({
+        "id": exp_id,
+        "harness": src_h,
+        "args": [prod_cmd, f"${{steps.{src_sid}.outputs.stdout}}"],
+        "inputs": {"fused": {"from": f"{src_sid}.stdout", "port": "envelope/1"}},
+        "stdout_port": "kg_triples/1",
+    })
+    return f"{exp_id}.stdout", f"${{steps.{exp_id}.outputs.stdout}}"
+
+
 def _bridge_kg_triples_edge(
     ctx: _BridgeContext,
     src_h: str,
@@ -165,26 +205,19 @@ def _bridge_kg_triples_edge(
     dst_sid: str,
     edge: dict[str, Any],
 ) -> None:
-    prod_cmd = str(edge.get("producer_cmd") or ("export-triples" if src_h == "harness-knowledge-graph" else "kg-export"))
+    prod_ad = _get_port_adapter(ctx.h_map, src_h, "kg_triples/1:producer")
+    cons_ad = _get_port_adapter(ctx.h_map, dst_h, "kg_triples/1:consumer")
+    prod_cmd = str(edge.get("producer_cmd") or prod_ad.get("cmd") or "kg-export")
     if (src_step.get("extract") or {}).get("kg_triples"):
         src_kg_ref = f"{src_sid}.kg_triples"
         arg_kg_ref = f"${{steps.{src_sid}.outputs.kg_triples}}"
-    elif src_h == "harness-knowledge-graph":
-        exp_id = f"{src_sid}_export"
-        ctx.steps.append({
-            "id": exp_id,
-            "harness": src_h,
-            "args": [prod_cmd, f"${{steps.{src_sid}.outputs.stdout}}"],
-            "inputs": {"fused": {"from": f"{src_sid}.stdout", "port": "envelope/1"}},
-            "stdout_port": "kg_triples/1",
-        })
-        src_kg_ref = f"{exp_id}.stdout"
-        arg_kg_ref = f"${{steps.{exp_id}.outputs.stdout}}"
+    elif prod_ad.get("cmd") and src_step.get("stdout_port") == "envelope/1":
+        src_kg_ref, arg_kg_ref = _append_envelope_kg_export(ctx, src_h, src_sid, prod_cmd, "export")
     else:
         src_kg_ref, arg_kg_ref = _append_kg_export_step(ctx.steps, src_sid, src_step, prod_cmd=prod_cmd)
 
-    cons_cmd = str(edge.get("consumer_cmd") or ("query-dialog" if dst_h == "harness-ontology-spider" else "fuse"))
-    if dst_h == "harness-knowledge-graph" or cons_cmd == "fuse":
+    cons_cmd = str(edge.get("consumer_cmd") or cons_ad.get("cmd") or "fuse")
+    if bool(cons_ad.get("multi_feed")) or cons_cmd == "fuse":
         ctx.upstream_kg_refs.append(arg_kg_ref)
         ctx.kg_inputs[f"in_{len(ctx.kg_inputs) + 1}"] = {"from": src_kg_ref, "port": "kg_triples/1"}
         ctx.steps_by_id[dst_sid] = {
@@ -195,17 +228,8 @@ def _bridge_kg_triples_edge(
             "stdout_port": "envelope/1",
         }
     else:
-        if src_h == "harness-knowledge-graph" and ctx.steps_by_id[src_sid].get("stdout_port") == "envelope/1":
-            exp_id = f"{src_sid}_triples"
-            ctx.steps.append({
-                "id": exp_id,
-                "harness": "harness-knowledge-graph",
-                "args": ["export-triples", f"${{steps.{src_sid}.outputs.stdout}}"],
-                "inputs": {"fused": {"from": f"{src_sid}.stdout", "port": "envelope/1"}},
-                "stdout_port": "kg_triples/1",
-            })
-            src_kg_ref = f"{exp_id}.stdout"
-            arg_kg_ref = f"${{steps.{exp_id}.outputs.stdout}}"
+        if prod_ad.get("cmd") and ctx.steps_by_id[src_sid].get("stdout_port") == "envelope/1":
+            src_kg_ref, arg_kg_ref = _append_envelope_kg_export(ctx, src_h, src_sid, prod_cmd, "triples")
         ctx.steps_by_id[dst_sid] = {
             "id": dst_sid,
             "harness": dst_h,
@@ -228,17 +252,22 @@ def _bridge_records_edge(
     if "records" not in extract:
         extract["records"] = {"path": "records_bundle", "port": "records/1"}
         src_step["extract"] = extract
-    cons_cmd = str(edge.get("consumer_cmd") or "ingest-records")
+    cons_ad = _get_port_adapter(ctx.h_map, dst_h, "records/1:consumer")
+    cons_cmd = str(edge.get("consumer_cmd") or cons_ad.get("cmd") or "ingest-records")
     arg_ref = f"${{steps.{src_sid}.outputs.records}}"
+
+    adapter_matches = bool(cons_ad) and (not cons_ad.get("cmd") or str(cons_ad["cmd"]) == cons_cmd)
+    extra_args = [str(a) for a in (cons_ad.get("extra_args") or [])] if adapter_matches else []
+    out_port = str(cons_ad.get("stdout_port") or "envelope/1") if adapter_matches else "envelope/1"
     step_obj: dict[str, Any] = {
         "id": dst_sid,
         "harness": dst_h,
-        "args": [cons_cmd, arg_ref, "--full-report"] if dst_h == "harness-stylometry-forensics" and cons_cmd == "ingest-records" else [cons_cmd, arg_ref],
+        "args": [cons_cmd, arg_ref, *extra_args],
         "inputs": {"records": {"from": f"{src_sid}.records", "port": "records/1"}},
-        "stdout_port": "pipeline_report/1" if dst_h == "harness-stylometry-forensics" and cons_cmd == "ingest-records" else "envelope/1",
+        "stdout_port": out_port,
     }
-    if dst_h == "harness-stylometry-forensics" and cons_cmd == "ingest-records":
-        step_obj["extract"] = {"kg_triples": {"path": "kg_triples", "port": "kg_triples/1"}}
+    if adapter_matches and isinstance(cons_ad.get("extract"), dict):
+        step_obj["extract"] = dict(cons_ad["extract"])
     ctx.steps_by_id[dst_sid] = step_obj
 
 
@@ -251,36 +280,38 @@ def _bridge_action_proposal_edge(
     dst_sid: str,
     edge: dict[str, Any],
 ) -> None:
-    prod_cmd = str(edge.get("producer_cmd") or "check-answerable")
-    cons_cmd = str(edge.get("consumer_cmd") or "eval-action")
+    prod_ad = _get_port_adapter(ctx.h_map, src_h, "action_proposal/1:producer")
+    cons_ad = _get_port_adapter(ctx.h_map, dst_h, "action_proposal/1:consumer")
+    prod_cmd = str(edge.get("producer_cmd") or prod_ad.get("cmd") or "propose-action")
+    cons_cmd = str(edge.get("consumer_cmd") or cons_ad.get("cmd") or "eval-action")
+
+    raw_args = prod_ad.get("args")
+    if isinstance(raw_args, list) and raw_args:
+        prod_args = [prod_cmd, *(str(a) for a in raw_args[1:])]
+    else:
+        prod_args = [prod_cmd]
+    prod_extract = (
+        dict(prod_ad["extract"])
+        if isinstance(prod_ad.get("extract"), dict)
+        else {"proposal": {"path": "action_proposal", "port": "action_proposal/1"}}
+    )
+
     prop_sid = f"{src_sid}_propose"
     ctx.steps.append({
         "id": prop_sid,
         "harness": src_h,
-        "args": [
-            prod_cmd,
-            "fixtures/acme_mvo_ontology.json",
-            "--question",
-            "which enterprise accounts have failed_payment_count and renewal_notice_days",
-            "--propose-action",
-            "flag_failed_payment",
-            "--caller",
-            "ontology-agent",
-            "--caller-perm",
-            "billing:flag",
-            "--action-params-json",
-            '{"account_id":"acct_42","failed_payments":2}',
-        ],
-        "stdout_port": "envelope/1",
-        "extract": {"proposal": {"path": "facets.answerable_gate.data.action_proposal", "port": "action_proposal/1"}},
+        "args": prod_args,
+        "stdout_port": str(prod_ad.get("stdout_port") or "envelope/1"),
+        "extract": prod_extract,
     })
+    cons_extra = [str(a) for a in (cons_ad.get("extra_args") or [])]
     gate_sid = f"{dst_sid}_action_gate" if dst_sid in ctx.steps_by_id else dst_sid
     gate_step = {
         "id": gate_sid,
         "harness": dst_h,
-        "args": [cons_cmd, f"${{steps.{prop_sid}.outputs.proposal}}", "--catalog", "fixtures/acme_silos/acme_kinetic_catalog.json"],
+        "args": [cons_cmd, f"${{steps.{prop_sid}.outputs.proposal}}", *cons_extra],
         "inputs": {"proposal": {"from": f"{prop_sid}.proposal", "port": "action_proposal/1"}},
-        "stdout_port": "envelope/1",
+        "stdout_port": str(cons_ad.get("stdout_port") or "envelope/1"),
     }
     if gate_sid == dst_sid:
         ctx.steps_by_id[dst_sid] = gate_step
@@ -307,8 +338,11 @@ def _append_ont_bridge_step(
     seen_ids: set[str],
     kg_refs: Sequence[str],
     kg_inputs: dict[str, Any],
+    *,
+    bridge_harness: str,
+    bridge_cmd: str = "bridge-aliases",
 ) -> tuple[str, str] | None:
-    """Append an ``ont_core`` ``bridge-aliases`` step over ``>= 2`` upstream ``kg_triples/1`` feeds."""
+    """Append an alias-bridge step over ``>= 2`` upstream ``kg_triples/1`` feeds."""
     if len(kg_refs) < 2 or len(kg_inputs) < 2:
         return None
     bridge_id = "step_bridge_aliases"
@@ -316,8 +350,8 @@ def _append_ont_bridge_step(
         return f"{bridge_id}.stdout", f"${{steps.{bridge_id}.outputs.stdout}}"
     steps.append({
         "id": bridge_id,
-        "harness": "harness-ontology-spider",
-        "args": ["bridge-aliases", *kg_refs],
+        "harness": bridge_harness,
+        "args": [bridge_cmd, *kg_refs],
         "inputs": dict(kg_inputs),
         "stdout_port": "kg_triples/1",
     })
@@ -328,18 +362,31 @@ def _append_ont_bridge_step(
 def _maybe_splice_ont_bridge(
     final_steps: list[dict[str, Any]],
     seen_ids: set[str],
+    h_map: dict[str, dict[str, Any]],
     kg_refs: list[str],
     kg_inputs: dict[str, Any],
 ) -> None:
-    """Splice ``bridge-aliases`` ahead of KG fusion when ontology-spider participates with ``>= 2`` KG feeds."""
-    if len(kg_refs) < 2 or "harness-ontology-spider" not in {s["harness"] for s in final_steps}:
+    """Splice a declared ``kg_triples/1:bridge`` harness ahead of KG fusion when participating with ``>= 2`` feeds."""
+    if len(kg_refs) < 2:
         return
+    present = [s["harness"] for s in final_steps]
+    bridge_harness, bridge_ad = _find_harness_by_adapter(h_map, present, "kg_triples/1:bridge")
+    if not bridge_harness:
+        return
+    bridge_cmd = str((bridge_ad or {}).get("cmd") or "bridge-aliases")
     if any(
-        s["harness"] == "harness-ontology-spider" and (s.get("args") or [None])[0] == "bridge-aliases"
+        s["harness"] == bridge_harness and (s.get("args") or [None])[0] == bridge_cmd
         for s in final_steps
     ):
         return
-    bridged = _append_ont_bridge_step(final_steps, seen_ids, kg_refs, kg_inputs)
+    bridged = _append_ont_bridge_step(
+        final_steps,
+        seen_ids,
+        kg_refs,
+        kg_inputs,
+        bridge_harness=bridge_harness,
+        bridge_cmd=bridge_cmd,
+    )
     if bridged is not None:
         kg_refs.append(bridged[1])
         kg_inputs["bridge_in"] = {"from": bridged[0], "port": "kg_triples/1"}
@@ -349,9 +396,11 @@ def _converge_knowledge_graph_sink(
     final_steps: list[dict[str, Any]],
     seen_ids: set[str],
     h_map: dict[str, dict[str, Any]],
+    sink_harness: str | None,
+    sink_cmd: str,
     kg_sid: str | None,
 ) -> str | None:
-    if any(s.get("inputs") for s in final_steps) or len(final_steps) < 2 or "harness-knowledge-graph" not in h_map:
+    if any(s.get("inputs") for s in final_steps) or len(final_steps) < 2 or not sink_harness or sink_harness not in h_map:
         return kg_sid
     kg_eligible = [
         s for s in final_steps
@@ -367,14 +416,14 @@ def _converge_knowledge_graph_sink(
         conv_refs.append(arg_kg_ref)
         conv_inputs[f"in_{len(conv_inputs) + 1}"] = {"from": src_kg_ref, "port": "kg_triples/1"}
 
-    _maybe_splice_ont_bridge(final_steps, seen_ids, conv_refs, conv_inputs)
+    _maybe_splice_ont_bridge(final_steps, seen_ids, h_map, conv_refs, conv_inputs)
 
     fuse_id = kg_sid or "step_fuse_knowledge_graph"
     if fuse_id not in seen_ids:
         final_steps.append({
             "id": fuse_id,
-            "harness": "harness-knowledge-graph",
-            "args": ["fuse", *conv_refs],
+            "harness": sink_harness,
+            "args": [sink_cmd, *conv_refs],
             "inputs": conv_inputs,
             "stdout_port": "envelope/1",
         })
@@ -424,8 +473,10 @@ def synthesize_recipe(
 
     edge_lookup = {(e["from"], e["to"]): e for e in snap_edges}
     steps_by_id = {s["id"]: s for s in steps}
-    kg_sid = prod_step_by_harness.get("harness-knowledge-graph")
-    ctx = _BridgeContext(steps=steps, steps_by_id=steps_by_id)
+    sink_harness, sink_ad = _find_harness_by_adapter(h_map, sorted(h_map), "kg_triples/1:sink")
+    sink_cmd = str((sink_ad or {}).get("cmd") or "fuse")
+    kg_sid = prod_step_by_harness.get(sink_harness) if sink_harness else None
+    ctx = _BridgeContext(steps=steps, steps_by_id=steps_by_id, h_map=h_map)
 
     for i in range(len(ordered) - 1):
         src_h = ordered[i]
@@ -456,14 +507,14 @@ def synthesize_recipe(
 
     if kg_sid and kg_sid in seen_ids and len(ctx.upstream_kg_refs) >= 2:
         fuse_step = steps_by_id.get(kg_sid)
-        if fuse_step is not None and (fuse_step.get("args") or [None])[0] == "fuse":
+        if fuse_step is not None and (fuse_step.get("args") or [None])[0] == sink_cmd:
             spliced_refs = list(ctx.upstream_kg_refs)
             spliced_inputs = dict(ctx.kg_inputs)
-            _maybe_splice_ont_bridge(final_steps, seen_ids, spliced_refs, spliced_inputs)
+            _maybe_splice_ont_bridge(final_steps, seen_ids, h_map, spliced_refs, spliced_inputs)
             if len(spliced_refs) > len(ctx.upstream_kg_refs):
-                fuse_step["args"] = ["fuse", *spliced_refs]
+                fuse_step["args"] = [sink_cmd, *spliced_refs]
                 fuse_step["inputs"] = spliced_inputs
-    kg_sid = _converge_knowledge_graph_sink(final_steps, seen_ids, h_map, kg_sid)
+    kg_sid = _converge_knowledge_graph_sink(final_steps, seen_ids, h_map, sink_harness, sink_cmd, kg_sid)
     _reorder_consumers_after_producers(final_steps)
 
     if kg_sid and kg_sid not in seen_ids:

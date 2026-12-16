@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import ast
 import json
 import pathlib
@@ -116,8 +117,20 @@ def _check_core_purity(root: pathlib.Path) -> list[str]:
     return errs
 
 
-def main() -> int:
-    root = pathlib.Path(".").resolve()
+def _resolve_root(argv: list[str] | None = None) -> pathlib.Path:
+    parser = argparse.ArgumentParser(add_help=False)
+    parser.add_argument("--root", type=pathlib.Path, default=None)
+    ns, _ = parser.parse_known_args(argv)
+    if ns.root is not None:
+        return ns.root.resolve()
+    cwd = pathlib.Path(".").resolve()
+    if (cwd / "dock.yaml").is_file():
+        return cwd
+    return pathlib.Path(__file__).resolve().parent.parent
+
+
+def main(argv: list[str] | None = None) -> int:
+    root = _resolve_root(argv)
     missing = [r for r in REQUIRED_FILES if not (root / r).is_file() or not (root / r).read_text(encoding="utf-8").strip()]
     if missing:
         print(f"Missing or empty required docs: {missing}", file=sys.stderr)

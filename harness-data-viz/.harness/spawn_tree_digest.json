@@ -1,0 +1,14 @@
+{
+  "name": "harness-data-viz",
+  "icm_form": "pipeline",
+  "tracked_docs": [
+    "README.md",
+    "CONTEXT.md",
+    "CARD.md",
+    "microkernel.json",
+    "docs/USE_CASES.md",
+    "docs/PROVENANCE.md",
+    "docs/RUNBOOK.md"
+  ],
+  "surface": "brain"
+}

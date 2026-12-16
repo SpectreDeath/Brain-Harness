@@ -1,14 +1,14 @@
 {
   "schema": "compose_core.landscape_graph/1",
   "subject": "spawned-harnesses:landscape",
-  "harness_count": 27,
-  "capability_count": 206,
-  "declared_capability_count": 170,
-  "unique_declared_capability_count": 169,
-  "ontology_capability_count": 206,
-  "snap_edge_count": 60,
-  "delegation_count": 56,
-  "triple_count": 750,
+  "harness_count": 28,
+  "capability_count": 213,
+  "declared_capability_count": 176,
+  "unique_declared_capability_count": 175,
+  "ontology_capability_count": 213,
+  "snap_edge_count": 63,
+  "delegation_count": 59,
+  "triple_count": 782,
   "harnesses": {
     "harness-agent-reliability": {
       "harness": "harness-agent-reliability",
@@ -597,6 +597,148 @@
           "completion_gate": "Data lineage triples sealed"
         }
       ]
+    },
+    "harness-data-viz": {
+      "harness": "harness-data-viz",
+      "domain": "data_analysis_and_visualization",
+      "icm_form": "pipeline",
+      "purpose": "Execute bounded statistical EDA, Pearson/Spearman correlations, OLS linear trend fits, chi-square independence tests, IQR outlier detection, and deterministic SVG/Vega-Lite/HTML chart synthesis across CSV, TSV, JSONL, and typed records/1 datasets.",
+      "epistemic_stance": "Statistical honesty first: compute exact moments, confidence intervals, and outlier fences over bounded observed rows only, escape every HTML/SVG label, and seal outputs into ev:<sha256> and vizb:<sha256>.",
+      "capabilities": [
+        "statistical_eda_profiling",
+        "correlation_and_regression",
+        "categorical_chi_square_testing",
+        "svg_chart_rendering",
+        "vega_lite_spec_generation",
+        "offline_html_viz_reporting"
+      ],
+      "requires_ports": [
+        "records/1",
+        "json/any"
+      ],
+      "provides_ports": [
+        "pipeline_report/1",
+        "envelope/1",
+        "bundle/2",
+        "kg_triples/1"
+      ],
+      "default_entrypoint": {
+        "args": [
+          "run-pipeline",
+          "fixtures/default_manifest.json",
+          "--detail",
+          "complete"
+        ],
+        "stdout_port": "pipeline_report/1",
+        "extract": {
+          "bundle": {
+            "path": "bundle",
+            "port": "bundle/2"
+          },
+          "kg_triples": {
+            "path": "kg_triples",
+            "port": "kg_triples/1"
+          }
+        }
+      },
+      "cli": ".agents/skills/exploratory-data-viz/scripts/viz_cli.py",
+      "cli_commands": [
+        "run-pipeline",
+        "eda-profile",
+        "correlate",
+        "render-charts",
+        "inspect-bundle",
+        "kg-export"
+      ],
+      "domain_tags": [
+        "eda",
+        "statistics",
+        "visualization",
+        "charts",
+        "svg",
+        "vega-lite",
+        "correlation",
+        "regression",
+        "outliers",
+        "histogram",
+        "scatter"
+      ],
+      "invariants": [
+        {
+          "name": "Pure-Stdlib Core Seam",
+          "rule": "Keep _tools/viz_core purely Python stdlib with zero third-party or harness.* imports.",
+          "is_blocking": true
+        },
+        {
+          "name": "XSS-Safe Visual Rendering",
+          "rule": "Escape every dataset label, column name, and title via html.escape in SVG and strict-CSP HTML outputs.",
+          "is_blocking": true
+        },
+        {
+          "name": "Cryptographic Provenance",
+          "rule": "Seal every analytical output into ev:<sha256> and vizb:<sha256> digests before export.",
+          "is_blocking": true
+        }
+      ],
+      "stages": [
+        {
+          "stage_num": 1,
+          "name": "Ingest & Type Dataset",
+          "objective": "Load CSV/TSV/JSONL or typed records/1 payloads under strict byte/row/column budgets and infer logical column types",
+          "primary_artifact": "typed_table",
+          "consumes": [
+            "records/1",
+            "json/any"
+          ],
+          "completion_gate": "Row/column counts bounded and column types deterministically classified"
+        },
+        {
+          "stage_num": 2,
+          "name": "Statistical EDA & Tests",
+          "objective": "Compute descriptive moments, Freedman-Diaconis histograms, IQR/z-score outliers, Pearson/Spearman matrices, OLS fits, and chi-square tests",
+          "primary_artifact": "statistical_envelopes",
+          "consumes": [
+            "typed_table"
+          ],
+          "completion_gate": "All statistics computed over observed values without NaN or infinite values"
+        },
+        {
+          "stage_num": 3,
+          "name": "Render SVG, Vega-Lite & HTML",
+          "objective": "Synthesize XML-escaped SVG charts, Vega-Lite v5 specs, and CSP-safe offline HTML reports",
+          "primary_artifact": "viz_charts",
+          "consumes": [
+            "statistical_envelopes"
+          ],
+          "completion_gate": "Charts bounded by max_charts and max_scatter_points with escaped labels"
+        },
+        {
+          "stage_num": 4,
+          "name": "Bundle & KG Projection",
+          "objective": "Seal bundle/2 (vizb:<sha256>) and project statistical + entity triples into kg_triples/1",
+          "primary_artifact": "kg_triples/1",
+          "consumes": [
+            "viz_charts"
+          ],
+          "completion_gate": "Checksum verified and kg_triples/1 emitted with upstream provenance"
+        }
+      ],
+      "port_adapters": {
+        "records/1:consumer": {
+          "cmd": "run-pipeline",
+          "extra_args": [
+            "--detail",
+            "complete"
+          ],
+          "stdout_port": "pipeline_report/1",
+          "extract": {
+            "kg_triples": {
+              "path": "kg_triples",
+              "port": "kg_triples/1"
+            }
+          }
+        }
+      }
     },
     "harness-docs-architect": {
       "harness": "harness-docs-architect",
@@ -1348,7 +1490,20 @@
           ],
           "completion_gate": "Canonical evidence_id and fused triples verified"
         }
-      ]
+      ],
+      "port_adapters": {
+        "kg_triples/1:producer": {
+          "cmd": "export-triples"
+        },
+        "kg_triples/1:consumer": {
+          "cmd": "fuse",
+          "multi_feed": true
+        },
+        "kg_triples/1:sink": {
+          "cmd": "fuse",
+          "multi_feed": true
+        }
+      }
     },
     "harness-literature-media-forge": {
       "harness": "harness-literature-media-forge",
@@ -1944,7 +2099,39 @@
           ],
           "completion_gate": "Envelope checksum and PROV-O trace verified"
         }
-      ]
+      ],
+      "port_adapters": {
+        "kg_triples/1:consumer": {
+          "cmd": "query-dialog"
+        },
+        "kg_triples/1:bridge": {
+          "cmd": "bridge-aliases"
+        },
+        "action_proposal/1:producer": {
+          "cmd": "check-answerable",
+          "args": [
+            "check-answerable",
+            "fixtures/acme_mvo_ontology.json",
+            "--question",
+            "which enterprise accounts have failed_payment_count and renewal_notice_days",
+            "--propose-action",
+            "flag_failed_payment",
+            "--caller",
+            "ontology-agent",
+            "--caller-perm",
+            "billing:flag",
+            "--action-params-json",
+            "{\"account_id\":\"acct_42\",\"failed_payments\":2}"
+          ],
+          "stdout_port": "envelope/1",
+          "extract": {
+            "proposal": {
+              "path": "facets.answerable_gate.data.action_proposal",
+              "port": "action_proposal/1"
+            }
+          }
+        }
+      }
     },
     "harness-osint": {
       "harness": "harness-osint",
@@ -2260,7 +2447,16 @@
           ],
           "completion_gate": "Bundle digest and typed output ports verified"
         }
-      ]
+      ],
+      "port_adapters": {
+        "action_proposal/1:consumer": {
+          "cmd": "eval-action",
+          "extra_args": [
+            "--catalog",
+            "fixtures/acme_silos/acme_kinetic_catalog.json"
+          ]
+        }
+      }
     },
     "harness-repo-distiller": {
       "harness": "harness-repo-distiller",
@@ -3206,7 +3402,22 @@
           ],
           "completion_gate": "stylob:<sha256> bundle and ev:<sha256>-provenanced triples verified"
         }
-      ]
+      ],
+      "port_adapters": {
+        "records/1:consumer": {
+          "cmd": "ingest-records",
+          "extra_args": [
+            "--full-report"
+          ],
+          "stdout_port": "pipeline_report/1",
+          "extract": {
+            "kg_triples": {
+              "path": "kg_triples",
+              "port": "kg_triples/1"
+            }
+          }
+        }
+      }
     },
     "harness-swarm-orchestrator": {
       "harness": "harness-swarm-orchestrator",
@@ -3379,6 +3590,16 @@
       "aliases": [
         "token optimization",
         "prompt efficiency"
+      ]
+    },
+    "data_analysis_and_visualization": {
+      "id": "data_analysis_and_visualization",
+      "parent": "software_engineering",
+      "aliases": [
+        "data analysis",
+        "data visualization",
+        "exploratory statistics",
+        "charting"
       ]
     },
     "data_engineering": {
@@ -3864,6 +4085,16 @@
         "scaffold workspace"
       ]
     },
+    "categorical_chi_square_testing": {
+      "id": "categorical_chi_square_testing",
+      "parent": "data_analysis_and_visualization",
+      "aliases": [
+        "chi-square",
+        "cramers v",
+        "contingency table",
+        "hypothesis test"
+      ]
+    },
     "certified_metric_governance": {
       "id": "certified_metric_governance",
       "parent": "ontology_reasoning",
@@ -3939,6 +4170,17 @@
         "thinking budget",
         "bf16",
         "quantization"
+      ]
+    },
+    "correlation_and_regression": {
+      "id": "correlation_and_regression",
+      "parent": "data_analysis_and_visualization",
+      "aliases": [
+        "pearson correlation",
+        "spearman",
+        "linear regression",
+        "ols trendline",
+        "fisher ci"
       ]
     },
     "crs_projection_audit": {
@@ -4549,6 +4791,15 @@
         "neural network"
       ]
     },
+    "offline_html_viz_reporting": {
+      "id": "offline_html_viz_reporting",
+      "parent": "data_analysis_and_visualization",
+      "aliases": [
+        "html chart report",
+        "visual analytics",
+        "eda report"
+      ]
+    },
     "okf_bm25_scoping": {
       "id": "okf_bm25_scoping",
       "parent": "memory_governance",
@@ -4939,6 +5190,18 @@
         "database connector"
       ]
     },
+    "statistical_eda_profiling": {
+      "id": "statistical_eda_profiling",
+      "parent": "data_analysis_and_visualization",
+      "aliases": [
+        "eda",
+        "exploratory data analysis",
+        "descriptive statistics",
+        "quantiles",
+        "iqr outliers",
+        "histogram binning"
+      ]
+    },
     "statistical_watermark_decoding": {
       "id": "statistical_watermark_decoding",
       "parent": "linguistic_forensics",
@@ -4978,6 +5241,17 @@
         "log-rank",
         "right censored",
         "cox ph"
+      ]
+    },
+    "svg_chart_rendering": {
+      "id": "svg_chart_rendering",
+      "parent": "data_analysis_and_visualization",
+      "aliases": [
+        "svg chart",
+        "scatter plot",
+        "bar chart",
+        "correlation heatmap",
+        "line chart"
       ]
     },
     "symlink_sandbox_guard": {
@@ -5097,6 +5371,15 @@
         "uart",
         "rp2040",
         "pico"
+      ]
+    },
+    "vega_lite_spec_generation": {
+      "id": "vega_lite_spec_generation",
+      "parent": "data_analysis_and_visualization",
+      "aliases": [
+        "vega-lite",
+        "vega lite",
+        "declarative chart spec"
       ]
     },
     "verbatim_quote_verification": {
@@ -5299,6 +5582,10 @@
       "parent": "software_engineering"
     },
     {
+      "child": "data_analysis_and_visualization",
+      "parent": "software_engineering"
+    },
+    {
       "child": "data_engineering",
       "parent": "software_engineering"
     },
@@ -5483,6 +5770,10 @@
       "parent": "osint_investigation"
     },
     {
+      "child": "categorical_chi_square_testing",
+      "parent": "data_analysis_and_visualization"
+    },
+    {
       "child": "certified_metric_governance",
       "parent": "ontology_reasoning"
     },
@@ -5509,6 +5800,10 @@
     {
       "child": "compute_model_sizing",
       "parent": "ml_engineering"
+    },
+    {
+      "child": "correlation_and_regression",
+      "parent": "data_analysis_and_visualization"
     },
     {
       "child": "crs_projection_audit",
@@ -5751,6 +6046,10 @@
       "parent": "ml_engineering"
     },
     {
+      "child": "offline_html_viz_reporting",
+      "parent": "data_analysis_and_visualization"
+    },
+    {
       "child": "okf_bm25_scoping",
       "parent": "memory_governance"
     },
@@ -5919,6 +6218,10 @@
       "parent": "portal_connectors"
     },
     {
+      "child": "statistical_eda_profiling",
+      "parent": "data_analysis_and_visualization"
+    },
+    {
       "child": "statistical_watermark_decoding",
       "parent": "linguistic_forensics"
     },
@@ -5933,6 +6236,10 @@
     {
       "child": "survival_censoring_analysis",
       "parent": "ml_engineering"
+    },
+    {
+      "child": "svg_chart_rendering",
+      "parent": "data_analysis_and_visualization"
     },
     {
       "child": "symlink_sandbox_guard",
@@ -5981,6 +6288,10 @@
     {
       "child": "usb_serial_device_bridge",
       "parent": "electronics_engineering"
+    },
+    {
+      "child": "vega_lite_spec_generation",
+      "parent": "data_analysis_and_visualization"
     },
     {
       "child": "verbatim_quote_verification",
@@ -6127,6 +6438,24 @@
       "producer_cmd": "kg-export",
       "consumer_cmd": "query-dialog",
       "condition": "Audit harness-data-lakehouse triples with SHACL-AF / PROV-O ontology policies"
+    },
+    {
+      "from": "harness-data-viz",
+      "to": "harness-knowledge-graph",
+      "port": "kg_triples/1",
+      "relation": "FEEDS",
+      "producer_cmd": "kg-export",
+      "consumer_cmd": "fuse",
+      "condition": "Fuse `harness-data-viz` statistical findings, correlations, outliers, and entities into Knowledge Graph"
+    },
+    {
+      "from": "harness-data-viz",
+      "to": "harness-ontology-spider",
+      "port": "kg_triples/1",
+      "relation": "COMPLEMENTS",
+      "producer_cmd": "kg-export",
+      "consumer_cmd": "query-dialog",
+      "condition": "Reason over `harness-data-viz` metric correlations and entity triples via `.dialog` and SHACL"
     },
     {
       "from": "harness-docs-architect",
@@ -6352,6 +6681,15 @@
       "producer_cmd": "run-pipeline",
       "consumer_cmd": "run-pipeline",
       "condition": "Typed catalog edge over records/1"
+    },
+    {
+      "from": "harness-portal-hub",
+      "to": "harness-data-viz",
+      "port": "records/1",
+      "relation": "COMPLEMENTS",
+      "producer_cmd": "run-pipeline",
+      "consumer_cmd": "run-pipeline",
+      "condition": "Profile distributions, correlations, and SVG/Vega-Lite charts over ingested records"
     },
     {
       "from": "harness-portal-hub",
@@ -6688,6 +7026,46 @@
       ],
       "target_harness": "harness-cloud-k8s",
       "reason": "Kubernetes pod and RBAC hardening belong to harness-cloud-k8s."
+    },
+    {
+      "harness": "harness-data-viz",
+      "capability": "data_contract_sql_dag",
+      "keywords": [
+        "data contract",
+        "medallion",
+        "foreign key",
+        "sql dag",
+        "garf",
+        "bigquery"
+      ],
+      "target_harness": "harness-data-lakehouse",
+      "reason": "Open Data Contracts, foreign-key discovery, and Medallion SQL DAGs (use harness-data-lakehouse)"
+    },
+    {
+      "harness": "harness-data-viz",
+      "capability": "ml_backprop_survival",
+      "keywords": [
+        "neural",
+        "backpropagation",
+        "kaplan-meier",
+        "vram",
+        "topk"
+      ],
+      "target_harness": "harness-ml-ops",
+      "reason": "Neural calculus, censored survival estimation, or GPU VRAM budgeting (use harness-ml-ops)"
+    },
+    {
+      "harness": "harness-data-viz",
+      "capability": "ui_interface_primitives",
+      "keywords": [
+        "wai-aria",
+        "gradio",
+        "webmcp",
+        "sse",
+        "hyperframes"
+      ],
+      "target_harness": "harness-interface-studio",
+      "reason": "UI ARIA primitives, Gradio reactive DAGs, or streaming SSE/CORS specs (use harness-interface-studio)"
     },
     {
       "harness": "harness-docs-architect",
@@ -7392,6 +7770,24 @@
       "reason": "Kubernetes pod and RBAC hardening belong to harness-cloud-k8s."
     },
     {
+      "from": "harness-data-viz",
+      "to": "harness-data-lakehouse",
+      "for_capability": "data_contract_sql_dag",
+      "reason": "Open Data Contracts, foreign-key discovery, and Medallion SQL DAGs (use harness-data-lakehouse)"
+    },
+    {
+      "from": "harness-data-viz",
+      "to": "harness-ml-ops",
+      "for_capability": "ml_backprop_survival",
+      "reason": "Neural calculus, censored survival estimation, or GPU VRAM budgeting (use harness-ml-ops)"
+    },
+    {
+      "from": "harness-data-viz",
+      "to": "harness-interface-studio",
+      "for_capability": "ui_interface_primitives",
+      "reason": "UI ARIA primitives, Gradio reactive DAGs, or streaming SSE/CORS specs (use harness-interface-studio)"
+    },
+    {
       "from": "harness-docs-architect",
       "to": "harness-context-economizer",
       "for_capability": "token_budget_pruning",
@@ -7887,6 +8283,22 @@
       ]
     },
     {
+      "recipe_id": "portal_lakehouse_dataviz_kg_chain",
+      "path": "recipes/portal_lakehouse_dataviz_kg_chain.json",
+      "description": "Portal-Hub Acme records -> Data-Lakehouse schema inference + Data-Viz EDA & SVG/Vega-Lite charting -> Ontology-Spider alias bridge -> Knowledge-Graph fusion -> strict SHACL & .dialog verification.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-data-lakehouse",
+        "harness-data-viz",
+        "harness-data-viz",
+        "harness-ontology-spider",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph",
+        "harness-ontology-spider",
+        "harness-ontology-spider"
+      ]
+    },
+    {
       "recipe_id": "re_security_kg_chain",
       "path": "recipes/re_security_kg_chain.json",
       "description": "Passively triage minimal ELF binary -> export SARIF 2.1.0 to security-forensics -> export & fuse KG triples in knowledge-graph.",
@@ -7930,6 +8342,13 @@
     },
     {
       "subject": "cap:context_engineering",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:software_engineering",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
+      "subject": "cap:data_analysis_and_visualization",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:software_engineering",
       "provenance": "comp:capability_ontology",
@@ -8258,6 +8677,13 @@
       "inferred": false
     },
     {
+      "subject": "cap:categorical_chi_square_testing",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:data_analysis_and_visualization",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
       "subject": "cap:certified_metric_governance",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:ontology_reasoning",
@@ -8303,6 +8729,13 @@
       "subject": "cap:compute_model_sizing",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:ml_engineering",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
+      "subject": "cap:correlation_and_regression",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:data_analysis_and_visualization",
       "provenance": "comp:capability_ontology",
       "inferred": false
     },
@@ -8727,6 +9160,13 @@
       "inferred": false
     },
     {
+      "subject": "cap:offline_html_viz_reporting",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:data_analysis_and_visualization",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
       "subject": "cap:okf_bm25_scoping",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:memory_governance",
@@ -9021,6 +9461,13 @@
       "inferred": false
     },
     {
+      "subject": "cap:statistical_eda_profiling",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:data_analysis_and_visualization",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
       "subject": "cap:statistical_watermark_decoding",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:linguistic_forensics",
@@ -9045,6 +9492,13 @@
       "subject": "cap:survival_censoring_analysis",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:ml_engineering",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
+      "subject": "cap:svg_chart_rendering",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:data_analysis_and_visualization",
       "provenance": "comp:capability_ontology",
       "inferred": false
     },
@@ -9129,6 +9583,13 @@
       "subject": "cap:usb_serial_device_bridge",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:electronics_engineering",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
+      "subject": "cap:vega_lite_spec_generation",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:data_analysis_and_visualization",
       "provenance": "comp:capability_ontology",
       "inferred": false
     },
@@ -9959,6 +10420,189 @@
       "inferred": false,
       "metadata": {
         "capability": "k8s_rbac_audit"
+      }
+    },
+    {
+      "subject": "harness-data-viz",
+      "predicate": "BELONGS_TO",
+      "object": "domain:data_analysis_and_visualization",
+      "provenance": "comp:microkernel:harness-data-viz",
+      "inferred": false
+    },
+    {
+      "subject": "harness-data-viz",
+      "predicate": "ACTIVATES",
+      "object": "cap:statistical_eda_profiling",
+      "provenance": "comp:microkernel:harness-data-viz",
+      "inferred": false
+    },
+    {
+      "subject": "harness-data-viz",
+      "predicate": "ACTIVATES",
+      "object": "cap:correlation_and_regression",
+      "provenance": "comp:microkernel:harness-data-viz",
+      "inferred": false
+    },
+    {
+      "subject": "harness-data-viz",
+      "predicate": "ACTIVATES",
+      "object": "cap:categorical_chi_square_testing",
+      "provenance": "comp:microkernel:harness-data-viz",
+      "inferred": false
+    },
+    {
+      "subject": "harness-data-viz",
+      "predicate": "ACTIVATES",
+      "object": "cap:svg_chart_rendering",
+      "provenance": "comp:microkernel:harness-data-viz",
+      "inferred": false
+    },
+    {
+      "subject": "harness-data-viz",
+      "predicate": "ACTIVATES",
+      "object": "cap:vega_lite_spec_generation",
+      "provenance": "comp:microkernel:harness-data-viz",
+      "inferred": false
+    },
+    {
+      "subject": "harness-data-viz",
+      "predicate": "ACTIVATES",
+      "object": "cap:offline_html_viz_reporting",
+      "provenance": "comp:microkernel:harness-data-viz",
+      "inferred": false
+    },
+    {
+      "subject": "harness-data-viz",
+      "predicate": "REQUIRES",
+      "object": "port:records/1",
+      "provenance": "comp:microkernel:harness-data-viz",
+      "inferred": false
+    },
+    {
+      "subject": "harness-data-viz",
+      "predicate": "REQUIRES",
+      "object": "port:json/any",
+      "provenance": "comp:microkernel:harness-data-viz",
+      "inferred": false
+    },
+    {
+      "subject": "harness-data-viz",
+      "predicate": "COMPLEMENTS",
+      "object": "port:pipeline_report/1",
+      "provenance": "comp:microkernel:harness-data-viz",
+      "inferred": false
+    },
+    {
+      "subject": "harness-data-viz",
+      "predicate": "COMPLEMENTS",
+      "object": "port:envelope/1",
+      "provenance": "comp:microkernel:harness-data-viz",
+      "inferred": false
+    },
+    {
+      "subject": "harness-data-viz",
+      "predicate": "COMPLEMENTS",
+      "object": "port:bundle/2",
+      "provenance": "comp:microkernel:harness-data-viz",
+      "inferred": false
+    },
+    {
+      "subject": "harness-data-viz",
+      "predicate": "COMPLEMENTS",
+      "object": "port:kg_triples/1",
+      "provenance": "comp:microkernel:harness-data-viz",
+      "inferred": false
+    },
+    {
+      "subject": "harness-data-viz",
+      "predicate": "MANDATES",
+      "object": "inv:Pure-Stdlib Core Seam",
+      "provenance": "comp:microkernel:harness-data-viz",
+      "inferred": false
+    },
+    {
+      "subject": "harness-data-viz",
+      "predicate": "MANDATES",
+      "object": "inv:XSS-Safe Visual Rendering",
+      "provenance": "comp:microkernel:harness-data-viz",
+      "inferred": false
+    },
+    {
+      "subject": "harness-data-viz",
+      "predicate": "MANDATES",
+      "object": "inv:Cryptographic Provenance",
+      "provenance": "comp:microkernel:harness-data-viz",
+      "inferred": false
+    },
+    {
+      "subject": "harness-data-viz",
+      "predicate": "FEEDS",
+      "object": "harness-knowledge-graph",
+      "provenance": "comp:microkernel:harness-data-viz",
+      "inferred": false,
+      "metadata": {
+        "port": "kg_triples/1"
+      }
+    },
+    {
+      "subject": "harness-data-viz",
+      "predicate": "COMPLEMENTS",
+      "object": "harness-ontology-spider",
+      "provenance": "comp:microkernel:harness-data-viz",
+      "inferred": false,
+      "metadata": {
+        "port": "kg_triples/1"
+      }
+    },
+    {
+      "subject": "cap:data_contract_sql_dag",
+      "predicate": "OUT_OF_SCOPE_FOR",
+      "object": "harness-data-viz",
+      "provenance": "comp:microkernel:harness-data-viz",
+      "inferred": false
+    },
+    {
+      "subject": "harness-data-viz",
+      "predicate": "DELEGATES_TO",
+      "object": "harness-data-lakehouse",
+      "provenance": "comp:microkernel:harness-data-viz",
+      "inferred": false,
+      "metadata": {
+        "capability": "data_contract_sql_dag"
+      }
+    },
+    {
+      "subject": "cap:ml_backprop_survival",
+      "predicate": "OUT_OF_SCOPE_FOR",
+      "object": "harness-data-viz",
+      "provenance": "comp:microkernel:harness-data-viz",
+      "inferred": false
+    },
+    {
+      "subject": "harness-data-viz",
+      "predicate": "DELEGATES_TO",
+      "object": "harness-ml-ops",
+      "provenance": "comp:microkernel:harness-data-viz",
+      "inferred": false,
+      "metadata": {
+        "capability": "ml_backprop_survival"
+      }
+    },
+    {
+      "subject": "cap:ui_interface_primitives",
+      "predicate": "OUT_OF_SCOPE_FOR",
+      "object": "harness-data-viz",
+      "provenance": "comp:microkernel:harness-data-viz",
+      "inferred": false
+    },
+    {
+      "subject": "harness-data-viz",
+      "predicate": "DELEGATES_TO",
+      "object": "harness-interface-studio",
+      "provenance": "comp:microkernel:harness-data-viz",
+      "inferred": false,
+      "metadata": {
+        "capability": "ui_interface_primitives"
       }
     },
     {
@@ -12099,6 +12743,16 @@
     },
     {
       "subject": "harness-portal-hub",
+      "predicate": "COMPLEMENTS",
+      "object": "harness-data-viz",
+      "provenance": "comp:microkernel:harness-portal-hub",
+      "inferred": false,
+      "metadata": {
+        "port": "records/1"
+      }
+    },
+    {
+      "subject": "harness-portal-hub",
       "predicate": "FEEDS",
       "object": "harness-data-lakehouse",
       "provenance": "comp:catalog",
@@ -13499,5 +14153,5 @@
       }
     }
   ],
-  "landscape_sha256": "15ccfa66a4d0ac0e90023b7255150ce59134ce2897ab2cd0bbc23bda2084d120"
+  "landscape_sha256": "182d8d70531feb57ef88153b186a9d27ec3905548f6d3f553f08437f3d6f97ca"
 }

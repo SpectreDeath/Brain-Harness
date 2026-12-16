@@ -99,7 +99,20 @@
         "producer_cmd": "export-triples",
         "consumer_cmd": "query-dialog"
       }
-    ]
+    ],
+    "port_adapters": {
+      "kg_triples/1:producer": {
+        "cmd": "export-triples"
+      },
+      "kg_triples/1:consumer": {
+        "cmd": "fuse",
+        "multi_feed": true
+      },
+      "kg_triples/1:sink": {
+        "cmd": "fuse",
+        "multi_feed": true
+      }
+    }
   },
   "refuse_and_delegate": [
     {

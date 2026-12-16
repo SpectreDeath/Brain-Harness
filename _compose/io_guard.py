@@ -192,6 +192,24 @@ def assert_confined_path(candidate: Path, allowed_root: Path | None = None, *, o
     return resolved
 
 
+def discover_harness_dirs(
+    workspace_root: str | os.PathLike[str],
+    *,
+    require_non_empty: bool = False,
+    operation: str = "discover_harnesses",
+) -> list[Path]:
+    """Return sorted ``harness-*`` workspace directories under ``workspace_root``."""
+    root = Path(workspace_root).resolve()
+    if not root.is_dir():
+        if require_non_empty:
+            raise ComposeFailure("access", f"No harness-* directories found under {root}", operation=operation, path=root)
+        return []
+    dirs = sorted(p for p in root.iterdir() if p.is_dir() and p.name.startswith("harness-"))
+    if require_non_empty and not dirs:
+        raise ComposeFailure("access", f"No harness-* directories found under {root}", operation=operation, path=root)
+    return dirs
+
+
 def bounded_read_bytes(path: str | os.PathLike[str], max_bytes: int, *, operation: str = "read") -> bytes:
     p = Path(path)
     if not p.exists():

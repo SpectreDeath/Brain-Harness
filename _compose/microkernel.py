@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Sequence
 
-from .io_guard import Budgets, ComposeFailure, bounded_read_json, tokenize_term_set
+from .io_guard import Budgets, ComposeFailure, bounded_read_json, discover_harness_dirs, tokenize_term_set
 from .ports import VALID_PORTS
 
 MICROKERNEL_SCHEMA = "harness_microkernel/1"
@@ -151,6 +151,24 @@ def validate_microkernel(data: Any, *, expected_harness: str | None = None, path
     if not isinstance(entrypoint, dict) or not isinstance(entrypoint.get("args"), list):
         raise ComposeFailure("malformed", f"{label}: snap_protocol.default_entrypoint requires an 'args' list", operation="validate_microkernel", path=path)
 
+    port_adapters = snap_protocol.get("port_adapters")
+    if port_adapters is not None:
+        if not isinstance(port_adapters, dict):
+            raise ComposeFailure("malformed", f"{label}: snap_protocol.port_adapters must be an object", operation="validate_microkernel", path=path)
+        for ak, spec in port_adapters.items():
+            if not isinstance(ak, str) or not ak.strip() or not isinstance(spec, dict):
+                raise ComposeFailure("malformed", f"{label}: snap_protocol.port_adapters[{ak!r}] must be an object", operation="validate_microkernel", path=path)
+            sp = spec.get("stdout_port")
+            if sp is not None and sp not in VALID_PORTS:
+                raise ComposeFailure("malformed", f"{label}: unknown stdout_port {sp!r} in port_adapters[{ak!r}]", operation="validate_microkernel", path=path)
+            for list_key in ("args", "extra_args"):
+                lv = spec.get(list_key)
+                if lv is not None and not isinstance(lv, list):
+                    raise ComposeFailure("malformed", f"{label}: port_adapters[{ak!r}].{list_key} must be a list", operation="validate_microkernel", path=path)
+            ext = spec.get("extract")
+            if ext is not None and not isinstance(ext, dict):
+                raise ComposeFailure("malformed", f"{label}: port_adapters[{ak!r}].extract must be an object", operation="validate_microkernel", path=path)
+
     refuse_list = data.get("refuse_and_delegate")
     if not isinstance(refuse_list, list) or not refuse_list:
         raise ComposeFailure("malformed", f"{label}: 'refuse_and_delegate' must contain at least one boundary rule", operation="validate_microkernel", path=path)
@@ -181,9 +199,8 @@ def load_microkernel(harness_dir: str | Path, *, budgets: Budgets | None = None)
 
 def load_all_microkernels(workspace_root: str | Path, *, budgets: Budgets | None = None) -> dict[str, dict[str, Any]]:
     """Load and validate all ``harness-*/microkernel.json`` files keyed by harness name."""
-    root = Path(workspace_root).resolve()
     out: dict[str, dict[str, Any]] = {}
-    for hdir in sorted(p for p in root.iterdir() if p.is_dir() and p.name.startswith("harness-")):
+    for hdir in discover_harness_dirs(workspace_root):
         out[hdir.name] = load_microkernel(hdir, budgets=budgets)
     return out
 

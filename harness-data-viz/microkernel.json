@@ -1,0 +1,187 @@
+{
+  "schema": "harness_microkernel/1",
+  "harness": "harness-data-viz",
+  "version": "1.0.0",
+  "cli": ".agents/skills/exploratory-data-viz/scripts/viz_cli.py",
+  "core_package": "viz_core",
+  "charter": {
+    "domain": "data_analysis_and_visualization",
+    "icm_form": "pipeline",
+    "purpose": "Execute bounded statistical EDA, Pearson/Spearman correlations, OLS linear trend fits, chi-square independence tests, IQR outlier detection, and deterministic SVG/Vega-Lite/HTML chart synthesis across CSV, TSV, JSONL, and typed records/1 datasets.",
+    "epistemic_stance": "Statistical honesty first: compute exact moments, confidence intervals, and outlier fences over bounded observed rows only, escape every HTML/SVG label, and seal outputs into ev:<sha256> and vizb:<sha256>."
+  },
+  "capabilities": [
+    "statistical_eda_profiling",
+    "correlation_and_regression",
+    "categorical_chi_square_testing",
+    "svg_chart_rendering",
+    "vega_lite_spec_generation",
+    "offline_html_viz_reporting"
+  ],
+  "task_loop": {
+    "stages": [
+      {
+        "stage_num": 1,
+        "name": "Ingest & Type Dataset",
+        "objective": "Load CSV/TSV/JSONL or typed records/1 payloads under strict byte/row/column budgets and infer logical column types",
+        "primary_artifact": "typed_table",
+        "consumes": [
+          "records/1",
+          "json/any"
+        ],
+        "completion_gate": "Row/column counts bounded and column types deterministically classified"
+      },
+      {
+        "stage_num": 2,
+        "name": "Statistical EDA & Tests",
+        "objective": "Compute descriptive moments, Freedman-Diaconis histograms, IQR/z-score outliers, Pearson/Spearman matrices, OLS fits, and chi-square tests",
+        "primary_artifact": "statistical_envelopes",
+        "consumes": [
+          "typed_table"
+        ],
+        "completion_gate": "All statistics computed over observed values without NaN or infinite values"
+      },
+      {
+        "stage_num": 3,
+        "name": "Render SVG, Vega-Lite & HTML",
+        "objective": "Synthesize XML-escaped SVG charts, Vega-Lite v5 specs, and CSP-safe offline HTML reports",
+        "primary_artifact": "viz_charts",
+        "consumes": [
+          "statistical_envelopes"
+        ],
+        "completion_gate": "Charts bounded by max_charts and max_scatter_points with escaped labels"
+      },
+      {
+        "stage_num": 4,
+        "name": "Bundle & KG Projection",
+        "objective": "Seal bundle/2 (vizb:<sha256>) and project statistical + entity triples into kg_triples/1",
+        "primary_artifact": "kg_triples/1",
+        "consumes": [
+          "viz_charts"
+        ],
+        "completion_gate": "Checksum verified and kg_triples/1 emitted with upstream provenance"
+      }
+    ]
+  },
+  "snap_protocol": {
+    "requires": [
+      "records/1",
+      "json/any"
+    ],
+    "provides": [
+      "pipeline_report/1",
+      "envelope/1",
+      "bundle/2",
+      "kg_triples/1"
+    ],
+    "default_entrypoint": {
+      "args": [
+        "run-pipeline",
+        "fixtures/default_manifest.json",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "bundle": {
+          "path": "bundle",
+          "port": "bundle/2"
+        },
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    "snap_rules": [
+      {
+        "target_harness": "harness-knowledge-graph",
+        "port": "kg_triples/1",
+        "relation": "FEEDS",
+        "condition": "Fuse `harness-data-viz` statistical findings, correlations, outliers, and entities into Knowledge Graph",
+        "producer_cmd": "kg-export",
+        "consumer_cmd": "fuse"
+      },
+      {
+        "target_harness": "harness-ontology-spider",
+        "port": "kg_triples/1",
+        "relation": "COMPLEMENTS",
+        "condition": "Reason over `harness-data-viz` metric correlations and entity triples via `.dialog` and SHACL",
+        "producer_cmd": "kg-export",
+        "consumer_cmd": "query-dialog"
+      }
+    ],
+    "port_adapters": {
+      "records/1:consumer": {
+        "cmd": "run-pipeline",
+        "extra_args": [
+          "--detail",
+          "complete"
+        ],
+        "stdout_port": "pipeline_report/1",
+        "extract": {
+          "kg_triples": {
+            "path": "kg_triples",
+            "port": "kg_triples/1"
+          }
+        }
+      }
+    }
+  },
+  "refuse_and_delegate": [
+    {
+      "capability": "data_contract_sql_dag",
+      "keywords": [
+        "data contract",
+        "medallion",
+        "foreign key",
+        "sql dag",
+        "garf",
+        "bigquery"
+      ],
+      "target_harness": "harness-data-lakehouse",
+      "reason": "Open Data Contracts, foreign-key discovery, and Medallion SQL DAGs (use harness-data-lakehouse)"
+    },
+    {
+      "capability": "ml_backprop_survival",
+      "keywords": [
+        "neural",
+        "backpropagation",
+        "kaplan-meier",
+        "vram",
+        "topk"
+      ],
+      "target_harness": "harness-ml-ops",
+      "reason": "Neural calculus, censored survival estimation, or GPU VRAM budgeting (use harness-ml-ops)"
+    },
+    {
+      "capability": "ui_interface_primitives",
+      "keywords": [
+        "wai-aria",
+        "gradio",
+        "webmcp",
+        "sse",
+        "hyperframes"
+      ],
+      "target_harness": "harness-interface-studio",
+      "reason": "UI ARIA primitives, Gradio reactive DAGs, or streaming SSE/CORS specs (use harness-interface-studio)"
+    }
+  ],
+  "invariants": [
+    {
+      "name": "Pure-Stdlib Core Seam",
+      "rule": "Keep _tools/viz_core purely Python stdlib with zero third-party or harness.* imports.",
+      "is_blocking": true
+    },
+    {
+      "name": "XSS-Safe Visual Rendering",
+      "rule": "Escape every dataset label, column name, and title via html.escape in SVG and strict-CSP HTML outputs.",
+      "is_blocking": true
+    },
+    {
+      "name": "Cryptographic Provenance",
+      "rule": "Seal every analytical output into ev:<sha256> and vizb:<sha256> digests before export.",
+      "is_blocking": true
+    }
+  ]
+}

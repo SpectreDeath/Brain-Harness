@@ -208,9 +208,16 @@ CAPABILITY_ONTOLOGY: dict[str, tuple[str, tuple[str, ...]]] = {
     "statistical_watermark_decoding": ("linguistic_forensics", ("watermark", "zero-width", "invisible unicode", "z-score watermark", "stetho")),
     "epistemic_veracity_scoring": ("linguistic_forensics", ("normalized trust score", "nts", "burstiness", "shannon entropy", "synthetic source", "sda")),
     "rhetorical_contradiction_audit": ("linguistic_forensics", ("rhetorical anomaly", "emphatic qualifiers", "non-contracted denials", "claim contradiction", "logic auditor")),
+    "statistical_eda_profiling": ("data_analysis_and_visualization", ("eda", "exploratory data analysis", "descriptive statistics", "quantiles", "iqr outliers", "histogram binning")),
+    "correlation_and_regression": ("data_analysis_and_visualization", ("pearson correlation", "spearman", "linear regression", "ols trendline", "fisher ci")),
+    "categorical_chi_square_testing": ("data_analysis_and_visualization", ("chi-square", "cramers v", "contingency table", "hypothesis test")),
+    "svg_chart_rendering": ("data_analysis_and_visualization", ("svg chart", "scatter plot", "bar chart", "correlation heatmap", "line chart")),
+    "vega_lite_spec_generation": ("data_analysis_and_visualization", ("vega-lite", "vega lite", "declarative chart spec")),
+    "offline_html_viz_reporting": ("data_analysis_and_visualization", ("html chart report", "visual analytics", "eda report")),
 }
 
 PARENT_DOMAINS: dict[str, tuple[str, ...]] = {
+    "data_analysis_and_visualization": ("software_engineering", ("data analysis", "data visualization", "exploratory statistics", "charting")),
     "threat_intel": ("security_investigation", ("threat intelligence", "malware analysis", "ioc enrichment")),
     "osint_investigation": ("security_investigation", ("public records", "digital investigation", "attribution")),
     "linguistic_forensics": ("security_investigation", ("stylometry", "authorship attribution", "linguistic forensics", "watermark detection", "rhetorical audit")),
@@ -298,7 +305,7 @@ def compile_landscape_graph(
         prov = f"comp:microkernel:{hname}"
         cli_cmds = extract_cli_commands(root / hname / c_entry["cli"])
 
-        harness_nodes[hname] = {
+        node_obj: dict[str, Any] = {
             "harness": hname,
             "domain": mk["charter"]["domain"],
             "icm_form": mk["charter"]["icm_form"],
@@ -314,6 +321,10 @@ def compile_landscape_graph(
             "invariants": list(mk["invariants"]),
             "stages": list(mk["task_loop"]["stages"]),
         }
+        port_adapters = mk["snap_protocol"].get("port_adapters")
+        if port_adapters:
+            node_obj["port_adapters"] = dict(port_adapters)
+        harness_nodes[hname] = node_obj
 
         triples.append({"subject": hname, "predicate": "BELONGS_TO", "object": f"domain:{mk['charter']['domain']}", "provenance": prov, "inferred": False})
         for cap in mk["capabilities"]:

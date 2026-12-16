@@ -271,6 +271,14 @@
       "expected_harnesses": ["harness-portal-hub"],
       "require_recipe": true,
       "top_k": 2
+    },
+    {
+      "id": "dataviz_01_eda_charts",
+      "category": "executable_wiring",
+      "query": "run exploratory data analysis pearson correlation ols linear regression and svg vega-lite charts",
+      "expected_harnesses": ["harness-data-viz"],
+      "require_recipe": true,
+      "top_k": 2
     }
   ]
 }

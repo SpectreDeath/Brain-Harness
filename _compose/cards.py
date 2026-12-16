@@ -16,7 +16,7 @@ from pathlib import Path
 import re
 from typing import TYPE_CHECKING, Any
 
-from .catalog import build_catalog
+from .catalog import build_catalog, parse_readme_summary
 from .io_guard import Budgets, ComposeFailure, atomic_write_text, bounded_read_bytes, bounded_read_text, sha256_hex
 from .microkernel import load_all_microkernels
 
@@ -31,20 +31,8 @@ def _yaml_scalar(value: str) -> str:
 
 
 def _extract_readme_title_and_use_cases(readme_text: str) -> tuple[str, list[str]]:
-    title = ""
-    use_cases: list[str] = []
-    section = ""
-    for raw in readme_text.splitlines():
-        s = raw.strip()
-        if not title and s.startswith("# "):
-            title = s[2:].strip()
-            continue
-        if s.startswith("## "):
-            section = s[3:].strip().lower()
-            continue
-        if section == "use cases" and s.startswith("- "):
-            use_cases.append(s[2:].strip())
-    return title, use_cases
+    summary = parse_readme_summary(readme_text)
+    return str(summary["title"]), list(summary["use_cases"])
 
 
 def extract_cli_commands(cli_path: Path) -> list[dict[str, str]]:

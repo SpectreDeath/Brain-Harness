@@ -1,7 +1,7 @@
 {
   "schema": "compose_core.snap_memory/1",
-  "episode_count": 14,
-  "updated_at_utc": "2026-12-16T18:04:01Z",
+  "episode_count": 15,
+  "updated_at_utc": "2026-12-16T19:52:44Z",
   "episodes": [
     {
       "episode_id": "ep:79db4ca0ba33ecf0",
@@ -370,6 +370,33 @@
       "latency_ms": 0.0,
       "observed_at_utc": "2026-12-16T18:04:01Z",
       "valid_at_utc": "2026-12-16T18:04:01Z"
+    },
+    {
+      "episode_id": "ep:143572a00ef3d1c9",
+      "query": "refresh:portal_lakehouse_dataviz_kg_chain",
+      "harness_chain": [
+        "harness-portal-hub",
+        "harness-data-viz",
+        "harness-data-lakehouse",
+        "harness-ontology-spider",
+        "harness-knowledge-graph"
+      ],
+      "ports_used": [
+        "bundle/2",
+        "envelope/1",
+        "kg_triples/1",
+        "pipeline_report/1",
+        "records/1"
+      ],
+      "tags": [
+        "portal_lakehouse_dataviz_kg_chain",
+        "refresh"
+      ],
+      "outcome": "ok",
+      "receipt_id": "compb:9b56aa010607836cbea9144c575a93760a7e6e43332c5e637312dd2af8f98f9b",
+      "latency_ms": 0.0,
+      "observed_at_utc": "2026-12-16T19:52:44Z",
+      "valid_at_utc": "2026-12-16T19:52:44Z"
     }
   ]
 }

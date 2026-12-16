@@ -8,7 +8,7 @@ cli: ".agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py"
 capabilities: ["local_and_cloud_storage_portal", "sqlite_readonly_sql_portal", "database_and_silo_connector_audit", "mcp_server_gateway_bridge", "acp_a2a_agent_handoff", "portal_registry_and_kg_projection", "kinetic_typed_action_gate", "live_mcp_acp_http_transports", "session_local_mcp_fail_closed", "lazy_mcp_cli_manifest", "subprocess_env_scrubbing"]
 requires_ports: ["action_proposal/1", "json/any"]
 provides_ports: ["pipeline_report/1", "envelope/1", "bundle/2", "kg_triples/1", "records/1"]
-snap_targets: ["harness-knowledge-graph", "harness-ontology-spider", "harness-stylometry-forensics"]
+snap_targets: ["harness-data-viz", "harness-knowledge-graph", "harness-ontology-spider", "harness-stylometry-forensics"]
 delegates_to: ["harness-electronics-lab", "harness-reverse-engineering"]
 invariants: ["Pure-Stdlib Core Seam", "Cryptographic Provenance"]
 ---
@@ -83,6 +83,7 @@ Entrypoint: `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_
 | `->FEEDS` (`kg_triples/1`) | `harness-knowledge-graph` | kg-export -> fuse: Fuse `harness-portal-hub` findings into cross-domain Knowledge Graph |
 | `->COMPLEMENTS` (`kg_triples/1`) | `harness-ontology-spider` | kg-export -> query-dialog: Audit `harness-portal-hub` provenance triples with formal ontology rules |
 | `->FEEDS` (`records/1`) | `harness-stylometry-forensics` | run-pipeline -> ingest-records: Audit ingested records for linguistic, watermark & veracity anomalies |
+| `->COMPLEMENTS` (`records/1`) | `harness-data-viz` | run-pipeline -> run-pipeline: Profile distributions, correlations, and SVG/Vega-Lite charts over ingested records |
 | `<-FEEDS` (`action_proposal/1`) | `harness-ontology-spider` | Gate ontology-verified typed action proposals through Portal-Hub approval policy |
 
 ## Anti-Patterns

@@ -80,6 +80,7 @@ Entrypoint: `python .agents/skills/ontology-spider/scripts/ont_cli.py`
 | `<-PRECEDES` (`kg_triples/1`) | `harness-cloud-k8s` | Run formal .dialog policy queries over K8s posture triples |
 | `<-COMPLEMENTS` (`kg_triples/1`) | `harness-context-economizer` | Audit harness-context-economizer triples with SHACL-AF / PROV-O ontology policies |
 | `<-COMPLEMENTS` (`kg_triples/1`) | `harness-data-lakehouse` | Audit harness-data-lakehouse triples with SHACL-AF / PROV-O ontology policies |
+| `<-COMPLEMENTS` (`kg_triples/1`) | `harness-data-viz` | Reason over `harness-data-viz` metric correlations and entity triples via `.dialog` and SHACL |
 | `<-COMPLEMENTS` (`kg_triples/1`) | `harness-docs-architect` | Audit harness-docs-architect triples with SHACL-AF / PROV-O ontology policies |
 | `<-COMPLEMENTS` (`kg_triples/1`) | `harness-electronics-lab` | Run formal SHACL-AF / PROV-O policy audit over BOM & safety triples |
 | `<-PRECEDES` (`kg_triples/1`) | `harness-geospatial-gis` | Run formal topological/temporal spatial checks |

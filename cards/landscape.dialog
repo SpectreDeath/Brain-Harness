@@ -59,6 +59,19 @@ requires_port(harness_data_lakehouse, json_any).
 provides_port(harness_data_lakehouse, pipeline_report_1).
 provides_port(harness_data_lakehouse, bundle_2).
 provides_port(harness_data_lakehouse, kg_triples_1).
+belongs_to(harness_data_viz, data_analysis_and_visualization).
+activates(harness_data_viz, statistical_eda_profiling).
+activates(harness_data_viz, correlation_and_regression).
+activates(harness_data_viz, categorical_chi_square_testing).
+activates(harness_data_viz, svg_chart_rendering).
+activates(harness_data_viz, vega_lite_spec_generation).
+activates(harness_data_viz, offline_html_viz_reporting).
+requires_port(harness_data_viz, records_1).
+requires_port(harness_data_viz, json_any).
+provides_port(harness_data_viz, pipeline_report_1).
+provides_port(harness_data_viz, envelope_1).
+provides_port(harness_data_viz, bundle_2).
+provides_port(harness_data_viz, kg_triples_1).
 belongs_to(harness_docs_architect, developer_experience).
 activates(harness_docs_architect, ast_doc_sync).
 activates(harness_docs_architect, diataxis_lint).
@@ -336,6 +349,7 @@ sub_capability(agent_reliability, agent_governance).
 sub_capability(agent_runtime, agent_governance).
 sub_capability(architecture_analysis, software_engineering).
 sub_capability(context_engineering, software_engineering).
+sub_capability(data_analysis_and_visualization, software_engineering).
 sub_capability(data_engineering, software_engineering).
 sub_capability(documentation_engineering, software_engineering).
 sub_capability(electronics_engineering, engineering_simulation).
@@ -382,6 +396,7 @@ sub_capability(bridge_pruning, plugin_engineering).
 sub_capability(byzantine_fault_tolerance, swarm_orchestration).
 sub_capability(card_md_validation, meta_skills).
 sub_capability(case_custody_management, osint_investigation).
+sub_capability(categorical_chi_square_testing, data_analysis_and_visualization).
 sub_capability(certified_metric_governance, ontology_reasoning).
 sub_capability(circuit_mna_simulation, electronics_engineering).
 sub_capability(cloud_storage_linking, osint_investigation).
@@ -389,6 +404,7 @@ sub_capability(commit_diff_sast, security_forensics).
 sub_capability(compass_evolution, agent_evolution).
 sub_capability(component_cross_reference, electronics_engineering).
 sub_capability(compute_model_sizing, ml_engineering).
+sub_capability(correlation_and_regression, data_analysis_and_visualization).
 sub_capability(crs_projection_audit, spatial_intelligence).
 sub_capability(cycle_safe_subclass_check, ontology_reasoning).
 sub_capability(cypher_linting, knowledge_engineering).
@@ -449,6 +465,7 @@ sub_capability(monolith_split_planning, architecture_analysis).
 sub_capability(mosfet_gate_drive_check, electronics_engineering).
 sub_capability(multiview_eda_sync, electronics_engineering).
 sub_capability(neural_backprop_calculus, ml_engineering).
+sub_capability(offline_html_viz_reporting, data_analysis_and_visualization).
 sub_capability(okf_bm25_scoping, memory_governance).
 sub_capability(openapi_validation, documentation_engineering).
 sub_capability(osint_triage, osint_investigation).
@@ -491,10 +508,12 @@ sub_capability(sparse_topk_optimization, ml_engineering).
 sub_capability(sql_cte_verification, knowledge_engineering).
 sub_capability(sql_dag_verification, data_engineering).
 sub_capability(sqlite_readonly_sql_portal, portal_connectors).
+sub_capability(statistical_eda_profiling, data_analysis_and_visualization).
 sub_capability(statistical_watermark_decoding, linguistic_forensics).
 sub_capability(streaming_sse_cors_audit, interface_engineering).
 sub_capability(subnet_analysis, security_forensics).
 sub_capability(survival_censoring_analysis, ml_engineering).
+sub_capability(svg_chart_rendering, data_analysis_and_visualization).
 sub_capability(symlink_sandbox_guard, agent_runtime).
 sub_capability(tabular_profiling, data_engineering).
 sub_capability(telemetry_spatial_resolution, spatial_intelligence).
@@ -507,6 +526,7 @@ sub_capability(ui_primitive_aria_audit, interface_engineering).
 sub_capability(uncertainty_auditing, agent_reliability).
 sub_capability(uplift_evaluation, meta_skills).
 sub_capability(usb_serial_device_bridge, electronics_engineering).
+sub_capability(vega_lite_spec_generation, data_analysis_and_visualization).
 sub_capability(verbatim_quote_verification, knowledge_distillation).
 sub_capability(virustotal_enrichment, threat_intel).
 sub_capability(vtt_transcript_mining, knowledge_distillation).
@@ -529,6 +549,8 @@ feeds(harness_context_economizer, harness_knowledge_graph).
 complements(harness_context_economizer, harness_ontology_spider).
 feeds(harness_data_lakehouse, harness_knowledge_graph).
 complements(harness_data_lakehouse, harness_ontology_spider).
+feeds(harness_data_viz, harness_knowledge_graph).
+complements(harness_data_viz, harness_ontology_spider).
 feeds(harness_docs_architect, harness_knowledge_graph).
 complements(harness_docs_architect, harness_ontology_spider).
 feeds(harness_electronics_lab, harness_knowledge_graph).
@@ -554,6 +576,7 @@ feeds(harness_osint, harness_geospatial_gis).
 feeds(harness_osint, harness_knowledge_graph).
 feeds(harness_osint, harness_ontology_spider).
 feeds(harness_portal_hub, harness_data_lakehouse).
+complements(harness_portal_hub, harness_data_viz).
 feeds(harness_portal_hub, harness_knowledge_graph).
 feeds(harness_portal_hub, harness_ml_ops).
 complements(harness_portal_hub, harness_ontology_spider).
@@ -598,6 +621,12 @@ out_of_scope(harness_data_lakehouse, binary_disassembly).
 delegates_to(harness_data_lakehouse, harness_reverse_engineering).
 out_of_scope(harness_data_lakehouse, k8s_rbac_audit).
 delegates_to(harness_data_lakehouse, harness_cloud_k8s).
+out_of_scope(harness_data_viz, data_contract_sql_dag).
+delegates_to(harness_data_viz, harness_data_lakehouse).
+out_of_scope(harness_data_viz, ml_backprop_survival).
+delegates_to(harness_data_viz, harness_ml_ops).
+out_of_scope(harness_data_viz, ui_interface_primitives).
+delegates_to(harness_data_viz, harness_interface_studio).
 out_of_scope(harness_docs_architect, token_budget_pruning).
 delegates_to(harness_docs_architect, harness_context_economizer).
 out_of_scope(harness_docs_architect, monolith_split_planning).

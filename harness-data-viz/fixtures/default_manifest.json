@@ -1,0 +1,7 @@
+{
+  "case_id": "VIZ-DEMO-001",
+  "datasets": [
+    "acme_telemetry.csv",
+    "acme_experiments.json"
+  ]
+}

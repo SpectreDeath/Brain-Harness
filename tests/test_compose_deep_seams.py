@@ -38,7 +38,8 @@ from _compose import (  # noqa: E402
 from _compose.approval_store import ApprovalStore, eval_portal_action  # noqa: E402
 from _compose.benchmark import evaluate_scenario_pack  # noqa: E402
 from _compose.cards import verify_card_parity  # noqa: E402
-from _compose.catalog import parse_dock_yaml_basic, parse_readme_sections  # noqa: E402
+from _compose.catalog import parse_dock_yaml_basic, parse_readme_sections, parse_readme_summary  # noqa: E402
+from _compose.io_guard import discover_harness_dirs  # noqa: E402
 from _compose.contracts import (  # noqa: E402
     BRIDGEABLE_ENTITY_PREFIXES,
     bundle_checksum,
@@ -88,9 +89,9 @@ def test_foundation_io_guard_and_public_catalog_parsers(tmp_path: Path) -> None:
 def test_workspace_snapshot_and_recipe_synth_parity() -> None:
     snap = load_workspace_snapshot(REPO_ROOT, include_memory=True, prefer_compiled_graph=False)
     assert isinstance(snap, WorkspaceSnapshot)
-    assert len(snap.microkernels) == 27
-    assert snap.catalog["harness_count"] == 27
-    assert snap.graph["harness_count"] == 27
+    assert len(snap.microkernels) == 28
+    assert snap.catalog["harness_count"] == 28
+    assert snap.graph["harness_count"] == 28
 
     # Table-driven synthesizer produces schema-valid DAGs across SARIF and KG convergence edges.
     sarif_recipe = synthesize_recipe(
@@ -279,7 +280,7 @@ def test_snapshot_reuse_approval_paths_and_data_driven_synth(tmp_path: Path) -> 
     assert snap.recipes is not None and len(snap.recipes) >= 1
 
     parity = verify_card_parity(REPO_ROOT, snapshot=snap)
-    assert parity["verified_count"] == 27
+    assert parity["verified_count"] == 28
     audit = audit_recipes(REPO_ROOT, snapshot=snap)
     assert audit["recipe_count"] == len(snap.recipes)
     listed = list_recipes(REPO_ROOT)
@@ -287,7 +288,7 @@ def test_snapshot_reuse_approval_paths_and_data_driven_synth(tmp_path: Path) -> 
 
     db_path = tmp_path / "snap_fts.sqlite"
     built = build_fts_catalog(REPO_ROOT, db_path=db_path, snapshot=snap)
-    assert built["harness_count"] == 27
+    assert built["harness_count"] == 28
     assert verify_fts_catalog_parity(REPO_ROOT, db_path=db_path, snapshot=snap)["verified"] is True
 
     # Unknown harness raises operation="dashboard_harness_detail" without scanning all 26 harnesses
@@ -484,7 +485,7 @@ def test_shared_tokenization_and_cached_lexical_corpus_parity(monkeypatch) -> No
 
     corpus = load_lexical_corpus(REPO_ROOT)
     assert isinstance(corpus, LexicalCorpus)
-    assert len(corpus.grep_blobs) == 27 and len(corpus.bm25_docs) == 27
+    assert len(corpus.grep_blobs) == 28 and len(corpus.bm25_docs) == 28
 
     query = "audit kubernetes rbac sarif security forensics"
     uncached_grep = decide_landscape(REPO_ROOT, query, config=DecisionConfig(strategy="md_grep", top_k=3))
@@ -681,3 +682,73 @@ def test_cycle5_contracts_entity_projection_and_recipe_synth_adapters() -> None:
         any(inp.get("port") == "action_proposal/1" for inp in (st.get("inputs") or {}).values())
         for st in gate_recipe["steps"]
     )
+
+
+def test_cycle6_discovery_readme_summary_dynamic_targets_and_port_adapters(tmp_path: Path) -> None:
+    hdirs = discover_harness_dirs(REPO_ROOT)
+    assert len(hdirs) == 28
+    assert all(p.is_dir() and p.name.startswith("harness-") for p in hdirs)
+
+    readme = "# Demo Harness\n\n## Mission\nLine one.\nLine two.\n\n## Use Cases\n- Use A\n\n## Out of Scope\n- Never X\n"
+    summary = parse_readme_summary(readme)
+    mission, oos = parse_readme_sections(readme)
+    assert summary["title"] == "Demo Harness"
+    assert summary["use_cases"] == ["Use A"]
+    assert mission == "Line one. Line two."
+    assert oos == ["Never X"]
+
+    probe_test = tmp_path / "harness-probe" / "tests" / "test_probe_core.py"
+    probe_test.parent.mkdir(parents=True, exist_ok=True)
+    probe_test.write_text("def test_ok():\n    assert True\n", encoding="utf-8")
+    dyn_targets = discover_test_targets(tmp_path)
+    assert "probe_core" in dyn_targets
+    assert dyn_targets["probe_core"]["paths"] == ["harness-probe/tests/test_probe_core.py"]
+
+    custom_graph = {
+        "harnesses": {
+            "harness-src": {
+                "default_entrypoint": {"args": ["ingest"], "stdout_port": "pipeline_report/1", "extract": {"records": {"path": "records_bundle", "port": "records/1"}}},
+                "provides_ports": ["pipeline_report/1", "records/1", "kg_triples/1"],
+            },
+            "harness-consumer": {
+                "default_entrypoint": {"args": ["run"], "stdout_port": "pipeline_report/1"},
+                "provides_ports": ["pipeline_report/1", "kg_triples/1"],
+                "port_adapters": {
+                    "records/1:consumer": {
+                        "cmd": "profile",
+                        "extra_args": ["--strict-custom"],
+                        "stdout_port": "pipeline_report/1",
+                        "extract": {"kg_triples": {"path": "kg_triples", "port": "kg_triples/1"}},
+                    }
+                },
+            },
+            "harness-bridge": {
+                "default_entrypoint": {"args": ["check"], "stdout_port": "pipeline_report/1"},
+                "provides_ports": ["pipeline_report/1", "kg_triples/1"],
+                "port_adapters": {"kg_triples/1:bridge": {"cmd": "custom-bridge"}},
+            },
+            "harness-sink": {
+                "default_entrypoint": {"args": ["merge"], "stdout_port": "envelope/1"},
+                "provides_ports": ["envelope/1", "kg_triples/1"],
+                "port_adapters": {
+                    "kg_triples/1:consumer": {"cmd": "custom-fuse", "multi_feed": True},
+                    "kg_triples/1:sink": {"cmd": "custom-fuse", "multi_feed": True},
+                },
+            },
+        },
+        "snap_edges": [
+            {"from": "harness-src", "to": "harness-consumer", "port": "records/1", "consumer_cmd": "profile"},
+            {"from": "harness-consumer", "to": "harness-sink", "port": "kg_triples/1", "consumer_cmd": "custom-fuse"},
+            {"from": "harness-bridge", "to": "harness-sink", "port": "kg_triples/1", "consumer_cmd": "custom-fuse"},
+        ],
+    }
+    synth = synthesize_recipe(["harness-src", "harness-consumer", "harness-bridge", "harness-sink"], custom_graph)
+    assert synth is not None
+    by_h = {s["harness"]: s for s in synth["steps"]}
+    assert "--strict-custom" in by_h["harness-consumer"]["args"]
+    assert by_h["harness-consumer"]["stdout_port"] == "pipeline_report/1"
+    assert any(
+        s["harness"] == "harness-bridge" and (s.get("args") or [None])[0] == "custom-bridge"
+        for s in synth["steps"]
+    )
+    assert by_h["harness-sink"]["args"][0] == "custom-fuse"

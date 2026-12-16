@@ -63,9 +63,27 @@ def test_run_recipe_archives_step_meta_and_stderr(tmp_path: Path) -> None:
 def test_shared_icm_scripts_have_zero_drift() -> None:
     for script_name in ("icm_index.py", "icm_links.py", "icm_quotes.py", "icm_viz.py"):
         paths = sorted(REPO_ROOT.glob(f"harness-*/.agents/skills/*/scripts/{script_name}"))
-        assert len(paths) == 26, f"Expected 26 copies of {script_name}, got {len(paths)}"
+        assert len(paths) == 27, f"Expected 27 copies of {script_name}, got {len(paths)}"
         digests = {hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}
         assert len(digests) == 1, f"{script_name} drifted across harnesses: {len(digests)} distinct hashes"
+
+    audit_paths = sorted(REPO_ROOT.glob("harness-*/_tools/audit_docs.py"))
+    assert len(audit_paths) == 28, f"Expected 28 copies of audit_docs.py, got {len(audit_paths)}"
+    audit_digests = {hashlib.sha256(p.read_bytes()).hexdigest() for p in audit_paths}
+    assert len(audit_digests) == 1, f"audit_docs.py drifted across harnesses: {len(audit_digests)} distinct hashes"
+    canon_src = audit_paths[0].read_text(encoding="utf-8")
+    assert "_check_core_purity" in canon_src and "_resolve_root" in canon_src
+
+    root_proc = subprocess.run(
+        [sys.executable, str(REPO_ROOT / "harness-data-viz" / "_tools" / "audit_docs.py")],
+        cwd=str(REPO_ROOT),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=15,
+        check=False,
+    )
+    assert root_proc.returncode == 0, root_proc.stderr
 
 
 def test_all_26_harnesses_covered_by_executable_recipes(tmp_path: Path) -> None:
@@ -100,6 +118,7 @@ def test_all_26_harnesses_covered_by_executable_recipes(tmp_path: Path) -> None:
             "fleet_self_audit_mission.json",
             "osint_stylometry_kg_chain.json",
             "hub_ontology_stylo_osint_re_loop.json",
+            "portal_lakehouse_dataviz_kg_chain.json",
         ),
         start=1,
     ):
@@ -186,7 +205,7 @@ def test_all_pipeline_bundles_pass_deep_compose_verification() -> None:
         assert meta["port"] == "bundle/2"
         verified_count += 1
 
-    assert verified_count >= 26
+    assert verified_count >= 27
 
 
 def test_decide_emitted_portal_kg_ontology_recipe_executes_cleanly(tmp_path: Path) -> None:

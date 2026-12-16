@@ -39,6 +39,14 @@
     "produces": ["pipeline_report/1", "bundle/2", "kg_triples/1"],
     "domain_tags": ["data", "contracts", "medallion", "sql", "dag", "golden-record", "lakehouse", "pii"]
   },
+  "harness-data-viz": {
+    "cli": ".agents/skills/exploratory-data-viz/scripts/viz_cli.py",
+    "core_package": "viz_core",
+    "default_manifest": "fixtures/default_manifest.json",
+    "consumes": ["records/1", "json/any"],
+    "produces": ["pipeline_report/1", "envelope/1", "bundle/2", "kg_triples/1"],
+    "domain_tags": ["eda", "statistics", "visualization", "charts", "svg", "vega-lite", "correlation", "regression", "outliers", "histogram", "scatter"]
+  },
   "harness-docs-architect": {
     "cli": ".agents/skills/developer-docs-architect/scripts/doc_cli.py",
     "core_package": "doc_core",

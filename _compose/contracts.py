@@ -91,7 +91,20 @@ def project_record_entity_triples(
     max_items: int = 50,
 ) -> list[dict[str, Any]]:
     """Project standardized ``org:``, ``actor:``, ``pivot:domain:``, and ``site:`` triples from records."""
-    ext = extract_record_entities(records, max_items=max_items)
+    return project_extracted_entity_triples(
+        extract_record_entities(records, max_items=max_items),
+        subject=subject,
+        provenance=provenance,
+    )
+
+
+def project_extracted_entity_triples(
+    ext: dict[str, list[str]],
+    *,
+    subject: str,
+    provenance: str,
+) -> list[dict[str, Any]]:
+    """Project an ``extract_record_entities`` result into bridgeable ``kg_triples/1`` edges."""
     triples: list[dict[str, Any]] = []
     for ent in ext["entities"]:
         triples.append({"subject": subject, "predicate": "mentions_entity", "object": f"org:{ent}", "provenance": provenance, "inferred": False})

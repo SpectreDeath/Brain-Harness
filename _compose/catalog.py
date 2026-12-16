@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from .io_guard import ComposeFailure, bounded_read_json, bounded_read_text, canonical_json, sha256_hex, tokenize_term_set
+from .io_guard import ComposeFailure, bounded_read_json, bounded_read_text, canonical_json, discover_harness_dirs, sha256_hex, tokenize_term_set
 
 _STOPWORDS = frozenset({"and", "the", "for", "with", "into", "from", "then", "that", "this", "using", "across"})
 _CONTRACTS_FILE = Path(__file__).resolve().parent / "port_contracts.json"
@@ -39,12 +39,18 @@ def parse_dock_yaml_basic(text: str) -> dict[str, Any]:
     return {"name": name, "description": " ".join(description_lines).strip(), "tools": sorted(tools)}
 
 
-def parse_readme_sections(text: str) -> tuple[str, list[str]]:
+def parse_readme_summary(text: str) -> dict[str, Any]:
+    """Parse title, Mission paragraph, Out of Scope bullets, and Use Cases bullets in one pass."""
+    title = ""
     mission_lines: list[str] = []
     out_of_scope: list[str] = []
+    use_cases: list[str] = []
     section = ""
     for line in text.splitlines():
         stripped = line.strip()
+        if not title and stripped.startswith("# "):
+            title = stripped[2:].strip()
+            continue
         if stripped.startswith("## "):
             section = stripped[3:].strip().lower()
             continue
@@ -52,7 +58,20 @@ def parse_readme_sections(text: str) -> tuple[str, list[str]]:
             mission_lines.append(stripped)
         elif section == "out of scope" and stripped.startswith("- "):
             out_of_scope.append(stripped[2:].strip())
-    return " ".join(mission_lines), out_of_scope
+        elif section == "use cases" and stripped.startswith("- "):
+            use_cases.append(stripped[2:].strip())
+    return {
+        "title": title,
+        "mission": " ".join(mission_lines),
+        "out_of_scope": out_of_scope,
+        "use_cases": use_cases,
+    }
+
+
+def parse_readme_sections(text: str) -> tuple[str, list[str]]:
+    """Return ``(mission, out_of_scope)`` extracted cleanly via :func:`parse_readme_summary`."""
+    summary = parse_readme_summary(text)
+    return str(summary["mission"]), list(summary["out_of_scope"])
 
 
 _parse_dock_yaml_basic = parse_dock_yaml_basic
@@ -142,9 +161,7 @@ def build_catalog(workspace_root: str | Path, *, contracts_path: Path | None = N
     root = Path(workspace_root).resolve()
     contracts = _load_contracts(contracts_path)
 
-    harness_dirs = sorted(p for p in root.iterdir() if p.is_dir() and p.name.startswith("harness-"))
-    if not harness_dirs:
-        raise ComposeFailure("access", f"No harness-* directories found under {root}", operation="build_catalog", path=root)
+    harness_dirs = discover_harness_dirs(root, require_non_empty=True, operation="build_catalog")
 
     entries: list[dict[str, Any]] = []
     for hdir in harness_dirs:

@@ -1,7 +1,10 @@
-"""Standalone verification gate for spawned harness documentation contracts."""
+"""Standalone verification gate for spawned harness documentation, CARD.md, microkernel & pure-stdlib core contracts."""
 
 from __future__ import annotations
 
+import argparse
+import ast
+import json
 import pathlib
 import re
 import sys
@@ -12,10 +15,29 @@ REQUIRED_FILES = (
     "CLAUDE.md",
     "GEMINI.md",
     "CONTEXT.md",
+    "CARD.md",
+    "microkernel.json",
     "docs/USE_CASES.md",
     "docs/PROVENANCE.md",
     "docs/RUNBOOK.md",
     "dock.yaml",
+)
+VALID_PORTS = frozenset(
+    {
+        "kg_triples/1",
+        "bundle/2",
+        "envelope/1",
+        "sarif/2.1.0",
+        "geojson/1",
+        "records/1",
+        "action_proposal/1",
+        "eval_report/1",
+        "pipeline_report/1",
+        "json/any",
+    }
+)
+FORBIDDEN_CORE_IMPORTS = frozenset(
+    {"harness", "requests", "httpx", "aiohttp", "numpy", "scipy", "pandas", "yaml", "subprocess", "ctypes", "pickle"}
 )
 SKIP_PARTS = frozenset({".git", ".harness", "__pycache__", ".venv", "node_modules"})
 FENCE_RX = re.compile(r"```.*?```", re.DOTALL)
@@ -52,11 +74,81 @@ def _check_card_requires(skills_dir: pathlib.Path, installed: set[str]) -> list[
     return missing_deps
 
 
-def main() -> int:
-    root = pathlib.Path(".").resolve()
+def _check_microkernel(root: pathlib.Path) -> list[str]:
+    errs: list[str] = []
+    mk_path = root / "microkernel.json"
+    try:
+        mk = json.loads(mk_path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        return [f"Invalid microkernel.json: {exc}"]
+    if mk.get("schema") != "harness_microkernel/1":
+        errs.append("microkernel.json schema must equal 'harness_microkernel/1'")
+    if not isinstance(mk.get("harness"), str) or not mk["harness"].strip():
+        errs.append("microkernel.json missing non-empty 'harness'")
+    snap = mk.get("snap_protocol") or {}
+    for pk in ("requires", "provides"):
+        ports = snap.get(pk) or []
+        if not ports:
+            errs.append(f"microkernel.json snap_protocol.{pk} must be non-empty")
+        for p in ports:
+            if p not in VALID_PORTS:
+                errs.append(f"microkernel.json unknown port {p!r} in snap_protocol.{pk}")
+    return errs
+
+
+def _check_core_purity(root: pathlib.Path) -> list[str]:
+    errs: list[str] = []
+    tools_dir = root / "_tools"
+    if not tools_dir.is_dir():
+        return errs
+    for core_dir in sorted(p for p in tools_dir.iterdir() if p.is_dir() and p.name.endswith("_core")):
+        for py in sorted(core_dir.rglob("*.py")):
+            tree = ast.parse(py.read_text(encoding="utf-8"), filename=str(py))
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Import):
+                    for alias in node.names:
+                        top = alias.name.split(".")[0]
+                        if top in FORBIDDEN_CORE_IMPORTS:
+                            errs.append(f"{py.relative_to(root)} imports forbidden module {top!r}")
+                elif isinstance(node, ast.ImportFrom) and node.module:
+                    top = node.module.split(".")[0]
+                    if top in FORBIDDEN_CORE_IMPORTS:
+                        errs.append(f"{py.relative_to(root)} imports forbidden module {top!r}")
+    return errs
+
+
+def _resolve_root(argv: list[str] | None = None) -> pathlib.Path:
+    parser = argparse.ArgumentParser(add_help=False)
+    parser.add_argument("--root", type=pathlib.Path, default=None)
+    ns, _ = parser.parse_known_args(argv)
+    if ns.root is not None:
+        return ns.root.resolve()
+    cwd = pathlib.Path(".").resolve()
+    if (cwd / "dock.yaml").is_file():
+        return cwd
+    return pathlib.Path(__file__).resolve().parent.parent
+
+
+def main(argv: list[str] | None = None) -> int:
+    root = _resolve_root(argv)
     missing = [r for r in REQUIRED_FILES if not (root / r).is_file() or not (root / r).read_text(encoding="utf-8").strip()]
     if missing:
         print(f"Missing or empty required docs: {missing}", file=sys.stderr)
+        return 1
+
+    mk_errs = _check_microkernel(root)
+    if mk_errs:
+        print(f"Microkernel validation failed: {mk_errs}", file=sys.stderr)
+        return 1
+
+    core_errs = _check_core_purity(root)
+    if core_errs:
+        print(f"Pure-stdlib core boundary violations: {core_errs}", file=sys.stderr)
+        return 1
+
+    card_txt = (root / "CARD.md").read_text(encoding="utf-8", errors="replace")
+    if "harness_card/1" not in card_txt or "## Stage Progression Table" not in card_txt:
+        print("Root CARD.md missing harness_card/1 frontmatter or Stage Progression Table", file=sys.stderr)
         return 1
 
     skills_dir = root / ".agents" / "skills"
