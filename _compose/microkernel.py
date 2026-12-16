@@ -12,14 +12,12 @@ from __future__ import annotations
 from collections.abc import Collection
 from dataclasses import dataclass, field
 from pathlib import Path
-import re
 from typing import Any, Sequence
 
-from .io_guard import Budgets, ComposeFailure, bounded_read_json
+from .io_guard import Budgets, ComposeFailure, bounded_read_json, tokenize_term_set
 from .ports import VALID_PORTS
 
 MICROKERNEL_SCHEMA = "harness_microkernel/1"
-_TOKEN_RX = re.compile(r"[a-z0-9]+")
 
 
 @dataclass(slots=True, frozen=True)
@@ -191,7 +189,7 @@ def load_all_microkernels(workspace_root: str | Path, *, budgets: Budgets | None
 
 
 def _tokens(text: str) -> set[str]:
-    return {t for t in _TOKEN_RX.findall(text.lower()) if len(t) > 1}
+    return tokenize_term_set(text)
 
 
 def evaluate_action_gate(

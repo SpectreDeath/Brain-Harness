@@ -19,6 +19,14 @@ RUNTIME_SETTINGS_SCHEMA = "compose_core.runtime_settings/1"
 
 
 @dataclass(frozen=True, slots=True)
+class RuntimePolicy:
+    """Resolved execution budgets and memory decay policy."""
+
+    budgets: Budgets
+    half_life_days: float
+
+
+@dataclass(frozen=True, slots=True)
 class SettingSpec:
     """Bounded runtime setting contract."""
 
@@ -136,6 +144,41 @@ class SettingsRegistry:
         res = self.resolve("compose.half_life_days", caller_arg=caller_arg, has_caller_arg=caller_arg is not None)
         return float(res["value"])
 
+    def resolve_policy(
+        self,
+        *,
+        max_bytes: int | None = None,
+        max_steps: int | None = None,
+        step_timeout_seconds: int | None = None,
+        half_life_days: float | None = None,
+    ) -> RuntimePolicy:
+        """Resolve cohesive Budgets + half_life_days through 4-tier settings precedence."""
+        return RuntimePolicy(
+            budgets=self.resolve_budgets(
+                max_bytes=max_bytes,
+                max_steps=max_steps,
+                step_timeout_seconds=step_timeout_seconds,
+            ),
+            half_life_days=self.resolve_half_life_days(half_life_days),
+        )
+
+    @classmethod
+    def coerce_policy(
+        cls,
+        settings: SettingsRegistry | None = None,
+        *,
+        budgets: Budgets | None = None,
+        half_life_days: float | None = None,
+    ) -> RuntimePolicy:
+        """Resolve an authoritative RuntimePolicy from optional SettingsRegistry and caller overrides."""
+        if settings is not None:
+            eff_budgets = budgets if budgets is not None else settings.resolve_budgets()
+            eff_hl = settings.resolve_half_life_days(half_life_days)
+            return RuntimePolicy(budgets=eff_budgets, half_life_days=eff_hl)
+        eff_budgets = budgets if budgets is not None else Budgets()
+        eff_hl = float(14.0 if half_life_days is None else half_life_days)
+        return RuntimePolicy(budgets=eff_budgets, half_life_days=eff_hl)
+
     def resolve(self, setting_id: str, *, caller_arg: Any = None, has_caller_arg: bool = False) -> dict[str, Any]:
         """Resolve effective setting value + source across 4 strict precedence tiers."""
         spec = self._specs.get(setting_id)
@@ -226,4 +269,4 @@ class SettingsRegistry:
         return {"schema": RUNTIME_SETTINGS_SCHEMA, "revision": self._revision, "applied": len(staged_ops)}
 
 
-__all__ = ["DEFAULT_SETTING_SPECS", "RUNTIME_SETTINGS_SCHEMA", "SettingSpec", "SettingsRegistry"]
+__all__ = ["DEFAULT_SETTING_SPECS", "RUNTIME_SETTINGS_SCHEMA", "RuntimePolicy", "SettingSpec", "SettingsRegistry"]

@@ -42,11 +42,15 @@ def verify_envelope_checksum(payload: dict[str, Any], *, source_label: str = "<e
     )
 
 
+def _port_digest(payload: Any) -> str:
+    return sha256_hex(canonical_json(payload))
+
+
 def _validate_json_any(payload: Any, source_label: str, *, deep_verify: bool) -> dict[str, Any]:
     del deep_verify
     if not isinstance(payload, (dict, list)):
         raise ComposeFailure("malformed", f"Expected JSON dict/list for json/any in {source_label}", operation="verify_artifact_schema", path=source_label)
-    return {"port": "json/any", "sha256": sha256_hex(canonical_json(payload))}
+    return {"port": "json/any", "sha256": _port_digest(payload)}
 
 
 def _require_dict(payload: Any, port: str, source_label: str) -> dict[str, Any]:
@@ -55,14 +59,28 @@ def _require_dict(payload: Any, port: str, source_label: str) -> dict[str, Any]:
     return payload
 
 
+def _checked_schema_obj(
+    payload: Any,
+    port: str,
+    source_label: str,
+    *,
+    schema_suffix: str | None = None,
+) -> dict[str, Any]:
+    obj = _require_dict(payload, port, source_label)
+    if schema_suffix is not None:
+        schema = str(obj.get("schema") or "")
+        if schema and not schema.endswith(schema_suffix):
+            raise ComposeFailure("malformed", f"Invalid {port} payload in {source_label}", operation="verify_artifact_schema", path=source_label)
+    return obj
+
+
 def _validate_kg_triples(payload: Any, source_label: str, *, deep_verify: bool) -> dict[str, Any]:
     del deep_verify
-    obj = _require_dict(payload, "kg_triples/1", source_label)
-    schema = str(obj.get("schema") or "")
+    obj = _checked_schema_obj(payload, "kg_triples/1", source_label, schema_suffix="kg_triples/1")
     triples = obj.get("triples")
-    if not isinstance(triples, list) or (schema and not schema.endswith("kg_triples/1")):
+    if not isinstance(triples, list):
         raise ComposeFailure("malformed", f"Invalid kg_triples/1 payload in {source_label}", operation="verify_artifact_schema", path=source_label)
-    return {"port": "kg_triples/1", "sha256": sha256_hex(canonical_json(obj)), "triple_count": len(triples)}
+    return {"port": "kg_triples/1", "sha256": _port_digest(obj), "triple_count": len(triples)}
 
 
 def _validate_bundle(payload: Any, source_label: str, *, deep_verify: bool) -> dict[str, Any]:
@@ -97,7 +115,7 @@ def _validate_bundle(payload: Any, source_label: str, *, deep_verify: bool) -> d
                 if isinstance(inner, dict) and "schema" in inner and "artifact" in inner:
                     verify_envelope_checksum(inner, source_label=f"{source_label}.entries[{idx}]")
 
-    return {"port": "bundle/2", "sha256": sha256_hex(canonical_json(obj)), "bundle_id": bid}
+    return {"port": "bundle/2", "sha256": _port_digest(obj), "bundle_id": bid}
 
 
 def _validate_envelope(payload: Any, source_label: str, *, deep_verify: bool) -> dict[str, Any]:
@@ -108,7 +126,7 @@ def _validate_envelope(payload: Any, source_label: str, *, deep_verify: bool) ->
         raise ComposeFailure("malformed", f"Invalid envelope/1 payload in {source_label}", operation="verify_artifact_schema", path=source_label)
     if deep_verify and "schema" in obj and "artifact" in obj:
         verify_envelope_checksum(obj, source_label=source_label)
-    return {"port": "envelope/1", "sha256": sha256_hex(canonical_json(obj)), "evidence_id": ev}
+    return {"port": "envelope/1", "sha256": _port_digest(obj), "evidence_id": ev}
 
 
 def _validate_sarif(payload: Any, source_label: str, *, deep_verify: bool) -> dict[str, Any]:
@@ -119,7 +137,7 @@ def _validate_sarif(payload: Any, source_label: str, *, deep_verify: bool) -> di
         raise ComposeFailure("malformed", f"Invalid sarif/2.1.0 payload in {source_label}", operation="verify_artifact_schema", path=source_label)
     return {
         "port": "sarif/2.1.0",
-        "sha256": sha256_hex(canonical_json(obj)),
+        "sha256": _port_digest(obj),
         "sarif_result_count": sum(len(r.get("results") or []) for r in runs if isinstance(r, dict)),
     }
 
@@ -130,7 +148,7 @@ def _validate_geojson(payload: Any, source_label: str, *, deep_verify: bool) -> 
     features = obj.get("features")
     if obj.get("type") != "FeatureCollection" or not isinstance(features, list):
         raise ComposeFailure("malformed", f"Invalid geojson/1 payload in {source_label}", operation="verify_artifact_schema", path=source_label)
-    return {"port": "geojson/1", "sha256": sha256_hex(canonical_json(obj)), "feature_count": len(features)}
+    return {"port": "geojson/1", "sha256": _port_digest(obj), "feature_count": len(features)}
 
 
 def _validate_pipeline_report(payload: Any, source_label: str, *, deep_verify: bool) -> dict[str, Any]:
@@ -139,7 +157,7 @@ def _validate_pipeline_report(payload: Any, source_label: str, *, deep_verify: b
     schema = str(obj.get("schema") or "")
     if not (schema.endswith("pipeline_report/1") or ("case_id" in obj and "bundle" in obj)):
         raise ComposeFailure("malformed", f"Invalid pipeline_report/1 payload in {source_label}", operation="verify_artifact_schema", path=source_label)
-    meta: dict[str, Any] = {"port": "pipeline_report/1", "sha256": sha256_hex(canonical_json(obj))}
+    meta: dict[str, Any] = {"port": "pipeline_report/1", "sha256": _port_digest(obj)}
     if "bundle_id" in obj:
         meta["bundle_id"] = obj["bundle_id"]
     elif isinstance(obj.get("bundle"), dict) and obj["bundle"].get("bundle_id"):
@@ -149,39 +167,30 @@ def _validate_pipeline_report(payload: Any, source_label: str, *, deep_verify: b
 
 def _validate_records(payload: Any, source_label: str, *, deep_verify: bool) -> dict[str, Any]:
     del deep_verify
-    obj = _require_dict(payload, "records/1", source_label)
-    schema = str(obj.get("schema") or "")
+    obj = _checked_schema_obj(payload, "records/1", source_label, schema_suffix="records/1")
     records = obj.get("records")
-    if not isinstance(records, list) or any(not isinstance(r, dict) for r in records) or (schema and not schema.endswith("records/1")):
+    if not isinstance(records, list) or any(not isinstance(r, dict) for r in records):
         raise ComposeFailure("malformed", f"Invalid records/1 payload in {source_label}", operation="verify_artifact_schema", path=source_label)
-    return {"port": "records/1", "sha256": sha256_hex(canonical_json(obj)), "record_count": len(records)}
+    return {"port": "records/1", "sha256": _port_digest(obj), "record_count": len(records)}
 
 
 def _validate_action_proposal(payload: Any, source_label: str, *, deep_verify: bool) -> dict[str, Any]:
     del deep_verify
-    obj = _require_dict(payload, "action_proposal/1", source_label)
-    schema = str(obj.get("schema") or "")
+    obj = _checked_schema_obj(payload, "action_proposal/1", source_label, schema_suffix="action_proposal/1")
     action_id = obj.get("action_id")
     caller = obj.get("caller")
-    if (
-        not isinstance(action_id, str)
-        or not action_id.strip()
-        or not isinstance(caller, str)
-        or not caller.strip()
-        or (schema and not schema.endswith("action_proposal/1"))
-    ):
+    if not isinstance(action_id, str) or not action_id.strip() or not isinstance(caller, str) or not caller.strip():
         raise ComposeFailure("malformed", f"Invalid action_proposal/1 payload in {source_label}", operation="verify_artifact_schema", path=source_label)
-    return {"port": "action_proposal/1", "sha256": sha256_hex(canonical_json(obj)), "action_id": action_id}
+    return {"port": "action_proposal/1", "sha256": _port_digest(obj), "action_id": action_id}
 
 
 def _validate_eval_report(payload: Any, source_label: str, *, deep_verify: bool) -> dict[str, Any]:
     del deep_verify
-    obj = _require_dict(payload, "eval_report/1", source_label)
-    schema = str(obj.get("schema") or "")
+    obj = _checked_schema_obj(payload, "eval_report/1", source_label, schema_suffix="eval_report/1")
     cands = obj.get("candidates")
-    if not isinstance(cands, list) or not cands or (schema and not schema.endswith("eval_report/1")):
+    if not isinstance(cands, list) or not cands:
         raise ComposeFailure("malformed", f"Invalid eval_report/1 payload in {source_label}", operation="verify_artifact_schema", path=source_label)
-    return {"port": "eval_report/1", "sha256": sha256_hex(canonical_json(obj)), "candidate_count": len(cands)}
+    return {"port": "eval_report/1", "sha256": _port_digest(obj), "candidate_count": len(cands)}
 
 
 _PortValidator = Callable[..., dict[str, Any]]

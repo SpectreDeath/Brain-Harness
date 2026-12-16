@@ -24,6 +24,7 @@ from _compose.cards import verify_card_parity, write_all_cards
 from _compose.catalog import build_catalog, route_task
 from _compose.dag_runner import execute_and_record, inspect_receipt, validate_recipe
 from _compose.dashboard import create_dashboard_server
+from _compose.dashboard_service import run_fleet_tests
 from _compose.decision_engine import DecisionConfig, compare_strategies_on_query, decide_landscape
 from _compose.fts_catalog import build_fts_catalog, get_fts_meta, query_fts_catalog, verify_fts_catalog_parity
 from _compose.io_guard import ComposeFailure, bounded_read_json, configure_utf8_streams, emit_json, guarded
@@ -234,7 +235,7 @@ def cmd_experiment(
 ) -> None:
     """Side-by-side microscope comparing md_grep, md_bm25, onto_graph_decision, and onto_graph_memory on any prompt."""
     settings = SettingsRegistry.from_env()
-    res = compare_strategies_on_query(_REPO_ROOT, query, top_k=top_k, emit_recipe=True)
+    res = compare_strategies_on_query(_REPO_ROOT, query, top_k=top_k, emit_recipe=True, settings=settings)
     if execute:
         best = res["full_results"]["onto_graph_memory"]
         recipe = best.get("recipe")
@@ -332,7 +333,8 @@ def cmd_benchmark_landscape(
 @guarded
 def cmd_audit_recipes(stale_days: float, dup_threshold: float, fail_on_broken: bool) -> None:
     """Audit all recipes/*.json for validity, meta schema, staleness, duplication, and promotion candidates."""
-    report = audit_recipes(_REPO_ROOT, stale_days=stale_days, dup_threshold=dup_threshold)
+    settings = SettingsRegistry.from_env()
+    report = audit_recipes(_REPO_ROOT, stale_days=stale_days, dup_threshold=dup_threshold, settings=settings)
     if fail_on_broken and (report["counts_by_freshness"]["BROKEN"] > 0 or report["exact_duplicate_count"] > 0):
         raise ComposeFailure(
             "integrity",
@@ -349,12 +351,14 @@ def cmd_audit_recipes(stale_days: float, dup_threshold: float, fail_on_broken: b
 @guarded
 def cmd_refresh_recipes(recipe_ids: tuple[str, ...], dry_run: bool, record_memory: bool) -> None:
     """Execute recipes cleanly, verify receipts, and stamp fresh meta timestamps."""
+    settings = SettingsRegistry.from_env()
     emit_json(
         refresh_recipes(
             _REPO_ROOT,
             recipe_ids=list(recipe_ids) if recipe_ids else None,
             write_meta=not dry_run,
             record_memory=record_memory,
+            settings=settings,
         )
     )
 
@@ -421,6 +425,41 @@ def cmd_search_fts(
 def cmd_inspect_settings() -> None:
     """Inspect effective runtime settings across 4-tier precedence (caller > runtime > env > default)."""
     emit_json(SettingsRegistry.from_env().inspect_settings())
+
+
+@cli.command("test-fleet")
+@click.option("--target", "targets", multiple=True, help="Specific test target key(s) from discover_test_targets.")
+@click.option("--root-only", is_flag=True, default=False, help="Run only root tests/ targets.")
+@click.option("--harnesses-only", is_flag=True, default=False, help="Run only scoped harness-*/tests/ targets.")
+@click.option("--fail-fast", is_flag=True, default=False, help="Stop on first failing target.")
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_test_fleet(
+    targets: tuple[str, ...],
+    root_only: bool,
+    harnesses_only: bool,
+    fail_fast: bool,
+    output: Path | None,
+) -> None:
+    """Run scoped root and harness pytest suites sequentially without root import collisions."""
+    if root_only and harnesses_only:
+        raise ComposeFailure("conflict", "Cannot specify both --root-only and --harnesses-only", operation="test_fleet")
+    settings = SettingsRegistry.from_env()
+    report = run_fleet_tests(
+        _REPO_ROOT,
+        target_keys=list(targets) if targets else None,
+        include_root=not harnesses_only,
+        include_harnesses=not root_only,
+        fail_fast=fail_fast,
+        settings=settings,
+    )
+    emit_json(report, output)
+    if not report["passed"]:
+        raise ComposeFailure(
+            "io",
+            f"Fleet tests failed for target(s): {', '.join(report['failed_targets'])}",
+            operation="test_fleet",
+        )
 
 
 @cli.command("dashboard")

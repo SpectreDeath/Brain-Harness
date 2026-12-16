@@ -6,9 +6,10 @@ import html
 from pathlib import Path
 from typing import Any, Sequence
 
-from .decision_engine import DecisionConfig, decide_landscape
-from .io_guard import ComposeFailure, bounded_read_json
+from .decision_engine import DecisionConfig, decide_landscape, load_lexical_corpus
+from .io_guard import Budgets, ComposeFailure, bounded_read_json
 from .landscape_kg import load_workspace_snapshot
+from .runtime_settings import SettingsRegistry
 
 BENCHMARK_SCHEMA = "compose_core.landscape_benchmark/1"
 DEFAULT_STRATEGIES = ("md_grep", "md_bm25", "onto_graph_decision", "onto_graph_memory")
@@ -59,20 +60,24 @@ def evaluate_scenario_pack(
     disable_inhibitory: bool = False,
     disable_taxonomy: bool = False,
     disable_memory: bool = False,
-    half_life_days: float = 14.0,
+    half_life_days: float | None = None,
+    settings: SettingsRegistry | None = None,
+    budgets: Budgets | None = None,
 ) -> dict[str, Any]:
     """Run all benchmark scenarios across strategies and return precision/violation/bridge/token metrics."""
+    policy = SettingsRegistry.coerce_policy(settings, budgets=budgets, half_life_days=half_life_days)
     root = Path(workspace_root).resolve()
     spath = Path(scenarios_path) if scenarios_path else (root / "cards" / "benchmarks" / "landscape_scenarios.json")
-    pack = bounded_read_json(spath, 2 * 1024 * 1024, operation="load_scenarios")
+    pack = bounded_read_json(spath, min(2 * 1024 * 1024, policy.budgets.max_bytes), operation="load_scenarios")
     scenarios = pack.get("scenarios") if isinstance(pack, dict) else None
     if not isinstance(scenarios, list) or not scenarios:
         raise ComposeFailure("malformed", f"Scenario pack missing non-empty 'scenarios' list: {spath}", operation="evaluate_scenario_pack", path=spath)
 
-    snap = load_workspace_snapshot(root, prefer_compiled_graph=False)
+    snap = load_workspace_snapshot(root, prefer_compiled_graph=False, budgets=policy.budgets)
     g = snap.graph
     cat = snap.catalog
     mem = snap.memory
+    lexical_corpus = load_lexical_corpus(root, budgets=policy.budgets) if any(s in {"md_grep", "md_bm25"} for s in strategies) else None
 
     scorecard: dict[str, Any] = {}
     scenario_rows: list[dict[str, Any]] = []
@@ -105,10 +110,10 @@ def evaluate_scenario_pack(
                 use_taxonomy=not disable_taxonomy,
                 use_inhibitory=not disable_inhibitory,
                 use_memory=(not disable_memory) and (strat == "onto_graph_memory"),
-                half_life_days=half_life_days,
+                half_life_days=policy.half_life_days,
                 emit_recipe=require_recipe,
             )
-            res = decide_landscape(root, query, config=cfg, graph=g, memory=scenario_mem, catalog=cat)
+            res = decide_landscape(root, query, config=cfg, graph=g, memory=scenario_mem, catalog=cat, lexical_corpus=lexical_corpus)
             sel = set(res["selected_harnesses"])
 
             tp = len(sel & expected)
@@ -175,7 +180,7 @@ def evaluate_scenario_pack(
             "disable_inhibitory": disable_inhibitory,
             "disable_taxonomy": disable_taxonomy,
             "disable_memory": disable_memory,
-            "half_life_days": half_life_days,
+            "half_life_days": policy.half_life_days,
         },
         "scorecard": scorecard,
         "details": scenario_rows,

@@ -5,7 +5,6 @@ from __future__ import annotations
 from collections import defaultdict, deque
 from collections.abc import Mapping, Sequence
 import json
-import os
 from pathlib import Path
 import re
 import subprocess
@@ -15,7 +14,7 @@ import time
 from typing import Any, Callable
 
 from .call_trace import ComposeCallTrace
-from .catalog import build_catalog
+from .catalog import build_catalog, resolve_harness_cli
 from .io_guard import (
     Budgets,
     ComposeFailure,
@@ -28,7 +27,7 @@ from .io_guard import (
 )
 from .ports import extract_port_payload, ports_compatible, verify_artifact_schema
 from .runtime_settings import SettingsRegistry
-from .shell_env import filter_env, run_lifecycle_hooks
+from .shell_env import build_subprocess_env, run_lifecycle_hooks
 from .snap_memory import record_episode
 
 RECIPE_SCHEMA = "compose_core.recipe/1"
@@ -67,6 +66,8 @@ def _run_subprocess_step(
     workdir: Path,
     env: dict[str, str],
     timeout_seconds: int,
+    *,
+    stdin_text: str | None = None,
 ) -> tuple[int, str, str]:
     bounded_timeout = validate_step_timeout(timeout_seconds)
     try:
@@ -74,6 +75,7 @@ def _run_subprocess_step(
             [sys.executable, str(cli_path), *cmd_args],
             cwd=workdir,
             env=env,
+            input=stdin_text,
             capture_output=True,
             text=True,
             encoding="utf-8",
@@ -82,6 +84,47 @@ def _run_subprocess_step(
         return proc.returncode, proc.stdout, proc.stderr
     except subprocess.TimeoutExpired as exc:
         raise ComposeFailure("io", f"Step CLI {cli_path.name} timed out after {timeout_seconds}s", operation="run_recipe") from exc
+
+
+def invoke_harness_cli(
+    workspace_root: str | Path,
+    harness_name: str,
+    cmd_args: Sequence[str],
+    *,
+    cli_path: Path | None = None,
+    catalog: dict[str, Any] | None = None,
+    budgets: Budgets | None = None,
+    settings: SettingsRegistry | None = None,
+    env_policy: dict[str, Any] | None = None,
+    executor: StepExecutor | None = None,
+    stdin_text: str | None = None,
+    operation: str = "invoke_harness_cli",
+    label: str | None = None,
+) -> Any:
+    """Resolve one harness CLI, build sanitized env, enforce timeout bounds, and parse JSON stdout."""
+    root = Path(workspace_root).resolve()
+    b = SettingsRegistry.coerce_policy(settings, budgets=budgets).budgets
+    bounded_timeout = validate_step_timeout(b.step_timeout_seconds)
+    resolved_cli = Path(cli_path).resolve() if cli_path is not None else resolve_harness_cli(root, harness_name, catalog=catalog)
+    hdir = root / harness_name
+    workdir = hdir if hdir.is_dir() else resolved_cli.parent
+    env = build_subprocess_env(root, env_policy)
+    args_list = [str(a) for a in cmd_args]
+    if executor is not None:
+        returncode, stdout_raw, stderr_raw = executor(resolved_cli, args_list, workdir, env, bounded_timeout)
+    else:
+        returncode, stdout_raw, stderr_raw = _run_subprocess_step(
+            resolved_cli,
+            args_list,
+            workdir,
+            env,
+            bounded_timeout,
+            stdin_text=stdin_text,
+        )
+    if returncode != 0:
+        err_tail = (stderr_raw or stdout_raw or "").strip()[-800:]
+        raise ComposeFailure("io", f"{resolved_cli.name} exited {returncode}: {err_tail}", operation=operation)
+    return parse_json_stdout(stdout_raw, label=label or harness_name, operation=operation)
 
 
 def validate_recipe(recipe: dict[str, Any], catalog: dict[str, Any]) -> dict[str, Any]:
@@ -260,7 +303,7 @@ def run_recipe(
     trace_dir: str | Path | None = None,
 ) -> dict[str, Any]:
     """Validate and execute a multi-harness recipe (mapping or JSON path) via isolated subprocess or injected executor."""
-    b = budgets or (settings.resolve_budgets() if settings is not None else Budgets())
+    b = SettingsRegistry.coerce_policy(settings, budgets=budgets).budgets
     root = Path(workspace_root).resolve()
     if isinstance(recipe_path, Mapping):
         recipe = dict(recipe_path)
@@ -286,12 +329,7 @@ def run_recipe(
     materialized: dict[str, dict[str, Path]] = {}
     step_records: list[dict[str, Any]] = []
 
-    raw_env = dict(os.environ)
-    raw_env["PYTHONIOENCODING"] = "utf-8"
-    env = filter_env(raw_env, env_policy)
-    existing_pp = env.get("PYTHONPATH", "")
-    pp_parts = [str(root), *(p for p in existing_pp.split(os.pathsep) if p and p != str(root))]
-    env["PYTHONPATH"] = os.pathsep.join(pp_parts)
+    env = build_subprocess_env(root, env_policy)
     tracer = ComposeCallTrace(trace_dir, work_dir=work_dir) if trace_dir is not None else None
     trace_history: list[dict[str, Any]] = []
 
@@ -440,7 +478,7 @@ def execute_and_record(
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """Execute a recipe (cleaning up ephemeral temp run dirs), verify its receipt, and optionally log to snap memory."""
     root = Path(workspace_root).resolve()
-    b = budgets or (settings.resolve_budgets() if settings is not None else Budgets())
+    b = SettingsRegistry.coerce_policy(settings, budgets=budgets).budgets
     if dry_run or run_dir is not None:
         receipt = run_recipe(
             recipe_source,
@@ -492,5 +530,6 @@ def execute_and_record(
                 tags=tags,
                 outcome="ok",
                 receipt_id=receipt.get("receipt_id"),
+                budgets=b,
             )
     return receipt, verified

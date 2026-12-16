@@ -11,7 +11,7 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 from urllib.parse import urlparse
 
 from ._dashboard_ui import render_dashboard_html as render_dashboard_html
@@ -31,7 +31,7 @@ from .dashboard_service import (
     run_named_recipe,
     run_pytest_target,
     run_stylometry_analysis,
-    synthesize_and_run,
+    synthesize_and_run_request,
     triage_ontology_need,
     update_runtime_settings,
 )
@@ -98,122 +98,107 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
             raise ComposeFailure("malformed", "JSON request body must be an object", operation="dashboard_post")
         return obj
 
+    def _handle_approvals_submit(self, body: dict[str, Any]) -> dict[str, Any]:
+        call_obj = body.get("call")
+        if not isinstance(call_obj, dict):
+            raise ComposeFailure("malformed", "Expected 'call' object in approval submission", operation="dashboard_approval_submit")
+        return self.approval_store.submit_call(call_obj)
+
+    def _handle_approvals_decide(self, body: dict[str, Any]) -> dict[str, Any]:
+        call_obj = body.get("call")
+        if not isinstance(call_obj, dict):
+            raise ComposeFailure("malformed", "Expected 'call' object in approval request", operation="dashboard_approval")
+        return self.approval_store.decide_call(
+            call_obj,
+            approved=bool(body.get("approved", False)),
+            reviewer=str(body.get("reviewer") or "operator"),
+            risk_reviewer=body.get("risk_reviewer"),
+            risk_recommendation=body.get("risk_recommendation"),
+            require_independent_review=bool(body.get("require_independent_review", False)),
+            dissent=body.get("dissent"),
+        )
+
+    _GET_ROUTES: dict[str, Callable[[DashboardRequestHandler], Any]] = {
+        "/api/overview": lambda h: build_overview_payload(h.workspace_root, settings=h.settings_registry),
+        "/api/recipes": lambda h: list_recipes(h.workspace_root, settings=h.settings_registry),
+        "/api/recipes/audit": lambda h: get_recipe_audit(h.workspace_root, settings=h.settings_registry),
+        "/api/approvals": lambda h: h.approval_store.load_queue(),
+        "/api/memory": lambda h: enrich_memory_payload(h.workspace_root, settings=h.settings_registry),
+        "/api/settings": lambda h: inspect_runtime_settings(h.settings_registry),
+    }
+
+    _POST_ROUTES: dict[str, Callable[[DashboardRequestHandler, dict[str, Any]], Any]] = {
+        "/api/benchmark": lambda h, b: run_benchmark_query(h.workspace_root, b, settings=h.settings_registry),
+        "/api/experiment": lambda h, b: run_experiment_query(h.workspace_root, b, settings=h.settings_registry),
+        "/api/tests/run": lambda h, b: run_pytest_target(h.workspace_root, str(b.get("target") or "compose"), settings=h.settings_registry),
+        "/api/tests/integrity": lambda h, _b: run_integrity_check(h.workspace_root, settings=h.settings_registry),
+        "/api/memory/record": lambda h, b: record_memory_episode(h.workspace_root, b),
+        "/api/triage": lambda h, b: triage_ontology_need(str(b.get("query") or ""), h.workspace_root, settings=h.settings_registry),
+        "/api/studio/synthesize-run": lambda h, b: synthesize_and_run_request(h.workspace_root, b, settings=h.settings_registry),
+        "/api/recipes/run": lambda h, b: run_named_recipe(
+            h.workspace_root,
+            str(b.get("recipe_id") or ""),
+            record_memory=bool(b.get("record_memory", False)),
+            settings=h.settings_registry,
+        ),
+        "/api/settings": lambda h, b: update_runtime_settings(h.settings_registry, b),
+        "/api/stylometry/analyze": lambda h, b: run_stylometry_analysis(h.workspace_root, b, settings=h.settings_registry),
+        "/api/approvals/submit": lambda h, b: h._handle_approvals_submit(b),
+        "/api/approvals/decide": lambda h, b: h._handle_approvals_decide(b),
+    }
+
+    def _dispatch(self, fn: Callable[[], Any], *, not_found_op: str = "") -> None:
+        try:
+            self._send_json(fn())
+        except ComposeFailure as exc:
+            status = HTTPStatus.NOT_FOUND if (not_found_op and exc.operation == not_found_op) else HTTPStatus.BAD_REQUEST
+            self._send_json(exc.to_dict(), status=status)
+        except Exception as exc:
+            self._send_json(
+                {
+                    "status": "error",
+                    "failure_kind": "io",
+                    "code": "host_io_failed",
+                    "category": "execution_failure",
+                    "retryable": False,
+                    "retry_scope": "never",
+                    "reason": f"Internal dashboard error ({type(exc).__name__}): {exc}",
+                },
+                status=HTTPStatus.INTERNAL_SERVER_ERROR,
+            )
+
     def do_GET(self) -> None:  # noqa: N802
         path = urlparse(self.path).path
-        try:
-            if path in ("/", "/index.html"):
-                self._send_html(render_dashboard_html())
-                return
-            if path == "/api/overview":
-                self._send_json(build_overview_payload(self.workspace_root, settings=self.settings_registry))
-                return
-            if path == "/api/recipes":
-                self._send_json(list_recipes(self.workspace_root))
-                return
-            if path == "/api/recipes/audit":
-                self._send_json(get_recipe_audit(self.workspace_root))
-                return
-            if path == "/api/approvals":
-                self._send_json(self.approval_store.load_queue())
-                return
-            if path == "/api/memory":
-                self._send_json(enrich_memory_payload(self.workspace_root, settings=self.settings_registry))
-                return
-            if path == "/api/settings":
-                self._send_json(inspect_runtime_settings(self.settings_registry))
-                return
-            if path.startswith("/api/harness/"):
-                hname = path.removeprefix("/api/harness/").strip("/")
-                self._send_json(get_harness_detail(self.workspace_root, hname))
-                return
-            self._send_json({"status": "error", "reason": f"Unknown route {path!r}"}, status=HTTPStatus.NOT_FOUND)
-        except ComposeFailure as exc:
-            status = HTTPStatus.NOT_FOUND if exc.operation == "dashboard_harness_detail" else HTTPStatus.BAD_REQUEST
-            self._send_json(exc.to_dict(), status=status)
+        if path in ("/", "/index.html"):
+            self._send_html(render_dashboard_html())
+            return
+        route_fn = self._GET_ROUTES.get(path)
+        if route_fn is not None:
+            self._dispatch(lambda: route_fn(self))
+            return
+        if path.startswith("/api/harness/"):
+            hname = path.removeprefix("/api/harness/").strip("/")
+            self._dispatch(lambda: get_harness_detail(self.workspace_root, hname), not_found_op="dashboard_harness_detail")
+            return
+        self._send_json({"status": "error", "reason": f"Unknown route {path!r}"}, status=HTTPStatus.NOT_FOUND)
 
     def do_POST(self) -> None:  # noqa: N802
         path = urlparse(self.path).path
-        try:
-            body = self._read_json_body()
-            if path == "/api/benchmark":
-                self._send_json(run_benchmark_query(self.workspace_root, body, settings=self.settings_registry))
+        route_fn = self._POST_ROUTES.get(path)
+        if route_fn is None:
+            try:
+                self._read_json_body()
+            except ComposeFailure as exc:
+                self._send_json(exc.to_dict(), status=HTTPStatus.BAD_REQUEST)
                 return
-
-            if path == "/api/experiment":
-                self._send_json(run_experiment_query(self.workspace_root, body, settings=self.settings_registry))
-                return
-
-            if path == "/api/tests/run":
-                self._send_json(run_pytest_target(self.workspace_root, str(body.get("target") or "compose")))
-                return
-
-            if path == "/api/tests/integrity":
-                self._send_json(run_integrity_check(self.workspace_root))
-                return
-
-            if path == "/api/memory/record":
-                self._send_json(record_memory_episode(self.workspace_root, body))
-                return
-
-            if path == "/api/triage":
-                self._send_json(triage_ontology_need(str(body.get("query") or ""), self.workspace_root))
-                return
-
-            if path == "/api/studio/synthesize-run":
-                self._send_json(
-                    synthesize_and_run(
-                        self.workspace_root,
-                        str(body.get("query") or ""),
-                        top_k=int(body.get("top_k", 3)),
-                        execute=bool(body.get("execute", False)),
-                        record_memory=bool(body.get("record_memory", False)),
-                        settings=self.settings_registry,
-                    )
-                )
-                return
-
-            if path == "/api/recipes/run":
-                self._send_json(
-                    run_named_recipe(
-                        self.workspace_root,
-                        str(body.get("recipe_id") or ""),
-                        record_memory=bool(body.get("record_memory", False)),
-                        settings=self.settings_registry,
-                    )
-                )
-                return
-
-            if path == "/api/settings":
-                self._send_json(update_runtime_settings(self.settings_registry, body))
-                return
-
-            if path == "/api/stylometry/analyze":
-                self._send_json(run_stylometry_analysis(self.workspace_root, body))
-                return
-
-            if path == "/api/approvals/submit":
-                call_obj = body.get("call")
-                if not isinstance(call_obj, dict):
-                    raise ComposeFailure("malformed", "Expected 'call' object in approval submission", operation="dashboard_approval_submit")
-                self._send_json(self.approval_store.submit_call(call_obj))
-                return
-
-            if path == "/api/approvals/decide":
-                call_obj = body.get("call")
-                if not isinstance(call_obj, dict):
-                    raise ComposeFailure("malformed", "Expected 'call' object in approval request", operation="dashboard_approval")
-                self._send_json(
-                    self.approval_store.decide_call(
-                        call_obj,
-                        approved=bool(body.get("approved", False)),
-                        reviewer=str(body.get("reviewer") or "operator"),
-                    )
-                )
-                return
-
             self._send_json({"status": "error", "reason": f"Unknown route {path!r}"}, status=HTTPStatus.NOT_FOUND)
-        except ComposeFailure as exc:
-            self._send_json(exc.to_dict(), status=HTTPStatus.BAD_REQUEST)
+            return
+
+        def _run() -> Any:
+            body = self._read_json_body()
+            return route_fn(self, body)
+
+        self._dispatch(_run)
 
 
 def create_dashboard_server(
@@ -228,7 +213,7 @@ def create_dashboard_server(
     if host not in _LOOPBACK_HOSTS:
         raise ComposeFailure("access", f"Dashboard refuses non-loopback bind host {host!r}; use 127.0.0.1", operation="create_dashboard_server")
     root = Path(workspace_root).resolve()
-    store = ApprovalStore(root, store_path=approval_store_path)
     reg = settings or SettingsRegistry.from_env()
+    store = ApprovalStore(root, store_path=approval_store_path, settings=reg)
     handler_cls = partial(DashboardRequestHandler, workspace_root=root, approval_store=store, settings_registry=reg)
     return ThreadingHTTPServer((host, int(port)), handler_cls)

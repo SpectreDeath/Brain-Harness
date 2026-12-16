@@ -12,9 +12,10 @@ import json
 from pathlib import Path
 import re
 import sqlite3
+import tempfile
 from typing import Any
 
-from .io_guard import ComposeFailure, sha256_hex
+from .io_guard import Budgets, ComposeFailure, bounded_read_text, sha256_hex
 from .landscape_kg import WorkspaceSnapshot, load_workspace_snapshot
 
 FTS_CATALOG_SCHEMA = "compose_core.fts_catalog/1"
@@ -32,8 +33,10 @@ def _collect_canonical_records(
     workspace_root: str | Path,
     *,
     snapshot: WorkspaceSnapshot | None = None,
+    budgets: Budgets | None = None,
 ) -> tuple[list[dict[str, Any]], dict[str, int]]:
-    snap = snapshot or load_workspace_snapshot(workspace_root, include_memory=False)
+    b = budgets or Budgets()
+    snap = snapshot or load_workspace_snapshot(workspace_root, include_memory=False, budgets=b)
     root = snap.root
     graph = snap.graph
     microkernels = snap.microkernels
@@ -49,7 +52,7 @@ def _collect_canonical_records(
         card_path = cards_dir / f"{hname}.md"
         if not card_path.is_file():
             raise ComposeFailure("integrity", f"Missing mirrored card: {card_path}", operation="build_fts_catalog", path=card_path)
-        card_md = card_path.read_text(encoding="utf-8")
+        card_md = bounded_read_text(card_path, b.max_bytes, operation="build_fts_catalog")
         card_sha = sha256_hex(card_md)
 
         metadata = {
@@ -90,93 +93,104 @@ def build_fts_catalog(
     *,
     db_path: str | Path | None = None,
     snapshot: WorkspaceSnapshot | None = None,
+    budgets: Budgets | None = None,
 ) -> dict[str, Any]:
     """Compile canonical cards and microkernels into a read-only-ready SQLite FTS5 catalog."""
     root = snapshot.root if snapshot is not None else Path(workspace_root).resolve()
     target = _resolve_db_path(root, db_path)
     target.parent.mkdir(parents=True, exist_ok=True)
-    tmp_path = target.with_suffix(target.suffix + ".tmp")
-    if tmp_path.exists():
-        tmp_path.unlink()
+    records, counts = _collect_canonical_records(root, snapshot=snapshot, budgets=budgets)
 
-    records, counts = _collect_canonical_records(root, snapshot=snapshot)
+    tmp_path: Path | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            dir=target.parent,
+            prefix=f".{target.name}.",
+            suffix=".tmp",
+            delete=False,
+        ) as handle:
+            tmp_path = Path(handle.name)
 
-    with contextlib.closing(sqlite3.connect(str(tmp_path))) as conn:
-        conn.executescript(
-            """
-            PRAGMA foreign_keys = ON;
-            CREATE TABLE meta (
-                key TEXT PRIMARY KEY,
-                value TEXT NOT NULL
-            );
-            CREATE TABLE harnesses (
-                harness TEXT PRIMARY KEY,
-                domain TEXT NOT NULL,
-                icm_form TEXT NOT NULL,
-                purpose TEXT NOT NULL,
-                epistemic_stance TEXT NOT NULL,
-                card_sha256 TEXT NOT NULL,
-                metadata TEXT NOT NULL,
-                card_markdown TEXT NOT NULL
-            );
-            CREATE INDEX harnesses_domain ON harnesses(domain);
-            CREATE TABLE harness_facets (
-                harness TEXT NOT NULL REFERENCES harnesses(harness),
-                kind TEXT NOT NULL CHECK (kind IN ('capability', 'requires_port', 'provides_port', 'cli_command', 'domain_tag')),
-                value TEXT NOT NULL COLLATE NOCASE,
-                PRIMARY KEY (harness, kind, value)
-            );
-            CREATE INDEX harness_facets_lookup ON harness_facets(kind, value);
-            CREATE VIRTUAL TABLE harness_fts USING fts5(
-                harness UNINDEXED,
-                domain,
-                purpose,
-                facets,
-                body,
-                tokenize = 'porter unicode61 remove_diacritics 2'
-            );
-            """
-        )
-        with conn:
-            for k, v in counts.items():
-                conn.execute("INSERT INTO meta VALUES (?, ?)", (k, str(v)))
-            conn.execute("INSERT INTO meta VALUES (?, ?)", ("schema", FTS_CATALOG_SCHEMA))
+        with contextlib.closing(sqlite3.connect(str(tmp_path))) as conn:
+            conn.executescript(
+                """
+                PRAGMA foreign_keys = ON;
+                CREATE TABLE meta (
+                    key TEXT PRIMARY KEY,
+                    value TEXT NOT NULL
+                );
+                CREATE TABLE harnesses (
+                    harness TEXT PRIMARY KEY,
+                    domain TEXT NOT NULL,
+                    icm_form TEXT NOT NULL,
+                    purpose TEXT NOT NULL,
+                    epistemic_stance TEXT NOT NULL,
+                    card_sha256 TEXT NOT NULL,
+                    metadata TEXT NOT NULL,
+                    card_markdown TEXT NOT NULL
+                );
+                CREATE INDEX harnesses_domain ON harnesses(domain);
+                CREATE TABLE harness_facets (
+                    harness TEXT NOT NULL REFERENCES harnesses(harness),
+                    kind TEXT NOT NULL CHECK (kind IN ('capability', 'requires_port', 'provides_port', 'cli_command', 'domain_tag')),
+                    value TEXT NOT NULL COLLATE NOCASE,
+                    PRIMARY KEY (harness, kind, value)
+                );
+                CREATE INDEX harness_facets_lookup ON harness_facets(kind, value);
+                CREATE VIRTUAL TABLE harness_fts USING fts5(
+                    harness UNINDEXED,
+                    domain,
+                    purpose,
+                    facets,
+                    body,
+                    tokenize = 'porter unicode61 remove_diacritics 2'
+                );
+                """
+            )
+            with conn:
+                for k, v in counts.items():
+                    conn.execute("INSERT INTO meta VALUES (?, ?)", (k, str(v)))
+                conn.execute("INSERT INTO meta VALUES (?, ?)", ("schema", FTS_CATALOG_SCHEMA))
 
-            for rec in records:
-                meta = rec["metadata"]
-                conn.execute(
-                    "INSERT INTO harnesses VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                    (
-                        rec["harness"],
-                        rec["domain"],
-                        rec["icm_form"],
-                        rec["purpose"],
-                        rec["epistemic_stance"],
-                        rec["card_sha256"],
-                        json.dumps(meta, sort_keys=True, ensure_ascii=False),
-                        rec["card_markdown"],
-                    ),
-                )
-                facet_rows: list[tuple[str, str, str]] = []
-                for cap in meta["capabilities"]:
-                    facet_rows.append((rec["harness"], "capability", cap))
-                for rp in meta["requires_ports"]:
-                    facet_rows.append((rec["harness"], "requires_port", rp))
-                for pp in meta["provides_ports"]:
-                    facet_rows.append((rec["harness"], "provides_port", pp))
-                for cmd in meta["cli_commands"]:
-                    facet_rows.append((rec["harness"], "cli_command", cmd))
-                for tag in meta["domain_tags"]:
-                    facet_rows.append((rec["harness"], "domain_tag", tag))
-                conn.executemany("INSERT OR IGNORE INTO harness_facets VALUES (?, ?, ?)", facet_rows)
+                for rec in records:
+                    meta = rec["metadata"]
+                    conn.execute(
+                        "INSERT INTO harnesses VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                        (
+                            rec["harness"],
+                            rec["domain"],
+                            rec["icm_form"],
+                            rec["purpose"],
+                            rec["epistemic_stance"],
+                            rec["card_sha256"],
+                            json.dumps(meta, sort_keys=True, ensure_ascii=False),
+                            rec["card_markdown"],
+                        ),
+                    )
+                    facet_rows: list[tuple[str, str, str]] = []
+                    for cap in meta["capabilities"]:
+                        facet_rows.append((rec["harness"], "capability", cap))
+                    for rp in meta["requires_ports"]:
+                        facet_rows.append((rec["harness"], "requires_port", rp))
+                    for pp in meta["provides_ports"]:
+                        facet_rows.append((rec["harness"], "provides_port", pp))
+                    for cmd in meta["cli_commands"]:
+                        facet_rows.append((rec["harness"], "cli_command", cmd))
+                    for tag in meta["domain_tags"]:
+                        facet_rows.append((rec["harness"], "domain_tag", tag))
+                    conn.executemany("INSERT OR IGNORE INTO harness_facets VALUES (?, ?, ?)", facet_rows)
 
-                facets_text = " ".join(v for _, _, v in facet_rows)
-                conn.execute(
-                    "INSERT INTO harness_fts VALUES (?, ?, ?, ?, ?)",
-                    (rec["harness"], rec["domain"], rec["purpose"], facets_text, rec["card_markdown"]),
-                )
+                    facets_text = " ".join(v for _, _, v in facet_rows)
+                    conn.execute(
+                        "INSERT INTO harness_fts VALUES (?, ?, ?, ?, ?)",
+                        (rec["harness"], rec["domain"], rec["purpose"], facets_text, rec["card_markdown"]),
+                    )
 
-    tmp_path.replace(target)
+        tmp_path.replace(target)
+    except BaseException:
+        if tmp_path is not None and tmp_path.exists():
+            tmp_path.unlink(missing_ok=True)
+        raise
     return {
         "schema": FTS_CATALOG_SCHEMA,
         "db_path": str(target),
@@ -349,19 +363,20 @@ def query_fts_catalog(
 
         with contextlib.closing(_open_readonly(target)) as conn:
             rows = conn.execute(sql, params).fetchall()
-        return [
-            {
+        out_items: list[dict[str, Any]] = []
+        for r in rows:
+            meta = json.loads(r[4])
+            out_items.append({
                 "harness": r[0],
                 "domain": r[1],
                 "purpose": r[2],
                 "card_sha256": r[3],
                 "rank": round(float(r[5]), 6),
-                "capabilities": json.loads(r[4])["capabilities"],
-                "provides_ports": json.loads(r[4])["provides_ports"],
-                "requires_ports": json.loads(r[4])["requires_ports"],
-            }
-            for r in rows
-        ]
+                "capabilities": meta["capabilities"],
+                "provides_ports": meta["provides_ports"],
+                "requires_ports": meta["requires_ports"],
+            })
+        return out_items
 
     if match == "auto" and query.strip():
         items = _run_search("all")

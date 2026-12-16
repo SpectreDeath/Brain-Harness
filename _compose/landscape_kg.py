@@ -15,7 +15,7 @@ from typing import Any
 
 from .cards import extract_cli_commands
 from .catalog import build_catalog
-from .io_guard import Budgets, atomic_write_json, bounded_read_json, canonical_json, sha256_hex
+from .io_guard import Budgets, atomic_write_json, atomic_write_text, bounded_read_json, canonical_json, sha256_hex
 from .microkernel import load_all_microkernels
 from .snap_memory import SNAP_MEMORY_SCHEMA, load_snap_memory
 
@@ -488,8 +488,8 @@ def write_landscape_artifacts(workspace_root: str | Path) -> dict[str, Any]:
     cards_dir.mkdir(parents=True, exist_ok=True)
     graph = compile_landscape_graph(root)
     atomic_write_json(cards_dir / "landscape_graph.json", graph)
-    (cards_dir / "landscape.dialog").write_text(render_landscape_dialog(graph), encoding="utf-8")
-    (cards_dir / "landscape_graph.cypher").write_text(render_landscape_cypher(graph), encoding="utf-8")
+    atomic_write_text(cards_dir / "landscape.dialog", render_landscape_dialog(graph))
+    atomic_write_text(cards_dir / "landscape_graph.cypher", render_landscape_cypher(graph))
     return graph
 
 

@@ -6,9 +6,20 @@ port-bridge adapters and common-sink Knowledge Graph convergence.
 
 from __future__ import annotations
 
+from dataclasses import dataclass, field
 from typing import Any, Callable, Sequence
 
 RECIPE_SCHEMA = "compose_core.recipe/1"
+
+
+@dataclass(slots=True)
+class _BridgeContext:
+    """Mutable builder state passed across port-bridge adapters during recipe synthesis."""
+
+    steps: list[dict[str, Any]]
+    steps_by_id: dict[str, dict[str, Any]]
+    upstream_kg_refs: list[str] = field(default_factory=list)
+    kg_inputs: dict[str, Any] = field(default_factory=dict)
 
 
 def _make_source_step(idx: int, harness: str, hmeta: dict[str, Any]) -> dict[str, Any]:
@@ -25,79 +36,133 @@ def _make_source_step(idx: int, harness: str, hmeta: dict[str, Any]) -> dict[str
     return step_obj
 
 
+def _bridge_two_step_port(
+    ctx: _BridgeContext,
+    *,
+    src_h: str,
+    src_sid: str,
+    dst_h: str,
+    dst_sid: str,
+    port: str,
+    suffix: str,
+    in_key: str,
+    out_name: str,
+    in_port: str,
+    default_prod: str,
+    default_cons: str,
+    cons_in_key: str,
+    edge: dict[str, Any],
+) -> None:
+    bridge_id = f"{src_sid}_{suffix}"
+    prod_cmd = str(edge.get("producer_cmd") or default_prod)
+    cons_cmd = str(edge.get("consumer_cmd") or default_cons)
+    ctx.steps.append({
+        "id": bridge_id,
+        "harness": src_h,
+        "args": [prod_cmd, f"${{steps.{src_sid}.outputs.{out_name}}}"],
+        "inputs": {in_key: {"from": f"{src_sid}.{out_name}", "port": in_port}},
+        "stdout_port": port,
+    })
+    ctx.steps_by_id[dst_sid] = {
+        "id": dst_sid,
+        "harness": dst_h,
+        "args": [cons_cmd, f"${{steps.{bridge_id}.outputs.stdout}}"],
+        "inputs": {cons_in_key: {"from": f"{bridge_id}.stdout", "port": port}},
+        "stdout_port": "envelope/1",
+    }
+
+
 def _bridge_sarif_edge(
+    ctx: _BridgeContext,
     src_h: str,
     src_sid: str,
     src_step: dict[str, Any],
     dst_h: str,
     dst_sid: str,
-    _steps: list[dict[str, Any]],
-    steps_by_id: dict[str, dict[str, Any]],
-    _kg_state: dict[str, Any],
     edge: dict[str, Any],
 ) -> None:
-    sarif_id = f"{src_sid}_sarif"
     if src_step["stdout_port"] == "envelope/1":
         out_name, in_key, in_port = "stdout", "env", "envelope/1"
     else:
         out_name, in_key, in_port = "bundle", "bundle", "bundle/2"
-    prod_cmd = str(edge.get("producer_cmd") or "sarif-export")
-    cons_cmd = str(edge.get("consumer_cmd") or "ingest-sarif")
-    _steps.append({
-        "id": sarif_id,
-        "harness": src_h,
-        "args": [prod_cmd, f"${{steps.{src_sid}.outputs.{out_name}}}"],
-        "inputs": {in_key: {"from": f"{src_sid}.{out_name}", "port": in_port}},
-        "stdout_port": "sarif/2.1.0",
-    })
-    steps_by_id[dst_sid] = {
-        "id": dst_sid,
-        "harness": dst_h,
-        "args": [cons_cmd, f"${{steps.{sarif_id}.outputs.stdout}}"],
-        "inputs": {"sarif": {"from": f"{sarif_id}.stdout", "port": "sarif/2.1.0"}},
-        "stdout_port": "envelope/1",
-    }
+    _bridge_two_step_port(
+        ctx,
+        src_h=src_h,
+        src_sid=src_sid,
+        dst_h=dst_h,
+        dst_sid=dst_sid,
+        port="sarif/2.1.0",
+        suffix="sarif",
+        in_key=in_key,
+        out_name=out_name,
+        in_port=in_port,
+        default_prod="sarif-export",
+        default_cons="ingest-sarif",
+        cons_in_key="sarif",
+        edge=edge,
+    )
 
 
 def _bridge_geojson_edge(
+    ctx: _BridgeContext,
     src_h: str,
     src_sid: str,
     _src_step: dict[str, Any],
     dst_h: str,
     dst_sid: str,
-    _steps: list[dict[str, Any]],
-    steps_by_id: dict[str, dict[str, Any]],
-    _kg_state: dict[str, Any],
     edge: dict[str, Any],
 ) -> None:
-    geo_id = f"{src_sid}_geojson"
-    prod_cmd = str(edge.get("producer_cmd") or "geojson-export")
-    cons_cmd = str(edge.get("consumer_cmd") or "audit-geojson")
-    _steps.append({
-        "id": geo_id,
-        "harness": src_h,
-        "args": [prod_cmd, f"${{steps.{src_sid}.outputs.bundle}}"],
-        "inputs": {"bundle": {"from": f"{src_sid}.bundle", "port": "bundle/2"}},
-        "stdout_port": "geojson/1",
+    _bridge_two_step_port(
+        ctx,
+        src_h=src_h,
+        src_sid=src_sid,
+        dst_h=dst_h,
+        dst_sid=dst_sid,
+        port="geojson/1",
+        suffix="geojson",
+        in_key="bundle",
+        out_name="bundle",
+        in_port="bundle/2",
+        default_prod="geojson-export",
+        default_cons="audit-geojson",
+        cons_in_key="geojson",
+        edge=edge,
+    )
+
+
+def _append_kg_export_step(
+    steps: list[dict[str, Any]],
+    src_sid: str,
+    src_step: dict[str, Any],
+    *,
+    prod_cmd: str = "kg-export",
+    seen_ids: set[str] | None = None,
+) -> tuple[str, str]:
+    """Emit or reuse a ``kg_triples/1`` export reference from an upstream step."""
+    if (src_step.get("extract") or {}).get("kg_triples"):
+        return f"{src_sid}.kg_triples", f"${{steps.{src_sid}.outputs.kg_triples}}"
+    kg_id = f"{src_sid}_kg"
+    src_out_name = "bundle" if (src_step.get("extract") or {}).get("bundle") else "stdout"
+    src_out_port = "bundle/2" if src_out_name == "bundle" else src_step["stdout_port"]
+    steps.append({
+        "id": kg_id,
+        "harness": src_step["harness"],
+        "args": [prod_cmd, f"${{steps.{src_sid}.outputs.{src_out_name}}}"],
+        "inputs": {"source": {"from": f"{src_sid}.{src_out_name}", "port": src_out_port}},
+        "stdout_port": "kg_triples/1",
     })
-    steps_by_id[dst_sid] = {
-        "id": dst_sid,
-        "harness": dst_h,
-        "args": [cons_cmd, f"${{steps.{geo_id}.outputs.stdout}}"],
-        "inputs": {"geojson": {"from": f"{geo_id}.stdout", "port": "geojson/1"}},
-        "stdout_port": "envelope/1",
-    }
+    if seen_ids is not None:
+        seen_ids.add(kg_id)
+    return f"{kg_id}.stdout", f"${{steps.{kg_id}.outputs.stdout}}"
 
 
 def _bridge_kg_triples_edge(
+    ctx: _BridgeContext,
     src_h: str,
     src_sid: str,
     src_step: dict[str, Any],
     dst_h: str,
     dst_sid: str,
-    steps: list[dict[str, Any]],
-    steps_by_id: dict[str, dict[str, Any]],
-    kg_state: dict[str, Any],
     edge: dict[str, Any],
 ) -> None:
     prod_cmd = str(edge.get("producer_cmd") or ("export-triples" if src_h == "harness-knowledge-graph" else "kg-export"))
@@ -106,7 +171,7 @@ def _bridge_kg_triples_edge(
         arg_kg_ref = f"${{steps.{src_sid}.outputs.kg_triples}}"
     elif src_h == "harness-knowledge-graph":
         exp_id = f"{src_sid}_export"
-        steps.append({
+        ctx.steps.append({
             "id": exp_id,
             "harness": src_h,
             "args": [prod_cmd, f"${{steps.{src_sid}.outputs.stdout}}"],
@@ -116,36 +181,23 @@ def _bridge_kg_triples_edge(
         src_kg_ref = f"{exp_id}.stdout"
         arg_kg_ref = f"${{steps.{exp_id}.outputs.stdout}}"
     else:
-        kg_id = f"{src_sid}_kg"
-        src_out_name = "bundle" if (src_step.get("extract") or {}).get("bundle") else "stdout"
-        src_out_port = "bundle/2" if src_out_name == "bundle" else src_step["stdout_port"]
-        steps.append({
-            "id": kg_id,
-            "harness": src_h,
-            "args": [prod_cmd, f"${{steps.{src_sid}.outputs.{src_out_name}}}"],
-            "inputs": {"source": {"from": f"{src_sid}.{src_out_name}", "port": src_out_port}},
-            "stdout_port": "kg_triples/1",
-        })
-        src_kg_ref = f"{kg_id}.stdout"
-        arg_kg_ref = f"${{steps.{kg_id}.outputs.stdout}}"
+        src_kg_ref, arg_kg_ref = _append_kg_export_step(ctx.steps, src_sid, src_step, prod_cmd=prod_cmd)
 
     cons_cmd = str(edge.get("consumer_cmd") or ("query-dialog" if dst_h == "harness-ontology-spider" else "fuse"))
     if dst_h == "harness-knowledge-graph" or cons_cmd == "fuse":
-        upstream_refs: list[str] = kg_state["upstream_kg_refs"]
-        kg_inputs: dict[str, Any] = kg_state["kg_inputs"]
-        upstream_refs.append(arg_kg_ref)
-        kg_inputs[f"in_{len(kg_inputs) + 1}"] = {"from": src_kg_ref, "port": "kg_triples/1"}
-        steps_by_id[dst_sid] = {
+        ctx.upstream_kg_refs.append(arg_kg_ref)
+        ctx.kg_inputs[f"in_{len(ctx.kg_inputs) + 1}"] = {"from": src_kg_ref, "port": "kg_triples/1"}
+        ctx.steps_by_id[dst_sid] = {
             "id": dst_sid,
             "harness": dst_h,
-            "args": [cons_cmd, *upstream_refs],
-            "inputs": dict(kg_inputs),
+            "args": [cons_cmd, *ctx.upstream_kg_refs],
+            "inputs": dict(ctx.kg_inputs),
             "stdout_port": "envelope/1",
         }
     else:
-        if src_h == "harness-knowledge-graph" and steps_by_id[src_sid].get("stdout_port") == "envelope/1":
+        if src_h == "harness-knowledge-graph" and ctx.steps_by_id[src_sid].get("stdout_port") == "envelope/1":
             exp_id = f"{src_sid}_triples"
-            steps.append({
+            ctx.steps.append({
                 "id": exp_id,
                 "harness": "harness-knowledge-graph",
                 "args": ["export-triples", f"${{steps.{src_sid}.outputs.stdout}}"],
@@ -154,7 +206,7 @@ def _bridge_kg_triples_edge(
             })
             src_kg_ref = f"{exp_id}.stdout"
             arg_kg_ref = f"${{steps.{exp_id}.outputs.stdout}}"
-        steps_by_id[dst_sid] = {
+        ctx.steps_by_id[dst_sid] = {
             "id": dst_sid,
             "harness": dst_h,
             "args": [cons_cmd, arg_kg_ref],
@@ -164,7 +216,7 @@ def _bridge_kg_triples_edge(
 
 
 _EdgeBridgeFn = Callable[
-    [str, str, dict[str, Any], str, str, list[dict[str, Any]], dict[str, dict[str, Any]], dict[str, Any], dict[str, Any]],
+    [_BridgeContext, str, str, dict[str, Any], str, str, dict[str, Any]],
     None,
 ]
 
@@ -193,24 +245,9 @@ def _converge_knowledge_graph_sink(
     conv_refs: list[str] = []
     conv_inputs: dict[str, Any] = {}
     for s in kg_eligible:
-        sid = s["id"]
-        if (s.get("extract") or {}).get("kg_triples"):
-            conv_refs.append(f"${{steps.{sid}.outputs.kg_triples}}")
-            conv_inputs[f"in_{len(conv_inputs) + 1}"] = {"from": f"{sid}.kg_triples", "port": "kg_triples/1"}
-        else:
-            exp_id = f"{sid}_kg"
-            out_name = "bundle" if (s.get("extract") or {}).get("bundle") else "stdout"
-            out_port = "bundle/2" if out_name == "bundle" else s["stdout_port"]
-            final_steps.append({
-                "id": exp_id,
-                "harness": s["harness"],
-                "args": ["kg-export", f"${{steps.{sid}.outputs.{out_name}}}"],
-                "inputs": {"source": {"from": f"{sid}.{out_name}", "port": out_port}},
-                "stdout_port": "kg_triples/1",
-            })
-            seen_ids.add(exp_id)
-            conv_refs.append(f"${{steps.{exp_id}.outputs.stdout}}")
-            conv_inputs[f"in_{len(conv_inputs) + 1}"] = {"from": f"{exp_id}.stdout", "port": "kg_triples/1"}
+        src_kg_ref, arg_kg_ref = _append_kg_export_step(final_steps, s["id"], s, seen_ids=seen_ids)
+        conv_refs.append(arg_kg_ref)
+        conv_inputs[f"in_{len(conv_inputs) + 1}"] = {"from": src_kg_ref, "port": "kg_triples/1"}
 
     fuse_id = kg_sid or "step_fuse_knowledge_graph"
     if fuse_id not in seen_ids:
@@ -268,7 +305,7 @@ def synthesize_recipe(
     edge_lookup = {(e["from"], e["to"]): e for e in snap_edges}
     steps_by_id = {s["id"]: s for s in steps}
     kg_sid = prod_step_by_harness.get("harness-knowledge-graph")
-    kg_state: dict[str, Any] = {"upstream_kg_refs": [], "kg_inputs": {}}
+    ctx = _BridgeContext(steps=steps, steps_by_id=steps_by_id)
 
     for i in range(len(ordered) - 1):
         src_h = ordered[i]
@@ -286,7 +323,7 @@ def synthesize_recipe(
         if adapter is None:
             continue
         src_sid = prod_step_by_harness[src_h]
-        adapter(src_h, src_sid, steps_by_id[src_sid], dst_h, prod_step_by_harness[dst_h], steps, steps_by_id, kg_state, edge)
+        adapter(ctx, src_h, src_sid, steps_by_id[src_sid], dst_h, prod_step_by_harness[dst_h], edge)
 
     final_steps: list[dict[str, Any]] = []
     seen_ids: set[str] = set()

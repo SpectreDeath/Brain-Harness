@@ -9,18 +9,26 @@ from __future__ import annotations
 
 import math
 from pathlib import Path
-import re
 from typing import Any, Sequence
 
-from .io_guard import Budgets, ComposeFailure, atomic_write_json, bounded_read_json, canonical_json, parse_iso_utc as _parse_iso_utc, sha256_hex, utc_now_iso
+from .io_guard import (
+    Budgets,
+    ComposeFailure,
+    atomic_write_json,
+    bounded_read_json,
+    canonical_json,
+    parse_iso_utc as _parse_iso_utc,
+    sha256_hex,
+    tokenize_term_set,
+    utc_now_iso,
+)
 from .opinions import from_evidence, gate_opinion
 
 SNAP_MEMORY_SCHEMA = "compose_core.snap_memory/1"
-_TOKEN_RX = re.compile(r"[a-z0-9]+")
 
 
 def _tokens(text: str) -> set[str]:
-    return {t for t in _TOKEN_RX.findall(text.lower()) if len(t) > 1}
+    return tokenize_term_set(text)
 
 
 def ebbinghaus_retention(age_days: float, *, stability_days: float = 14.0) -> float:

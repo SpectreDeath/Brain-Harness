@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import datetime, timezone
 import functools
@@ -10,6 +11,7 @@ import os
 from pathlib import Path
 import re
 import sys
+import tempfile
 from typing import Any, Callable, TypeVar
 
 from .contracts import (
@@ -19,6 +21,30 @@ from .contracts import (
 )
 
 F = TypeVar("F", bound=Callable[..., Any])
+_TOKEN_RX = re.compile(r"[a-z0-9]+")
+
+
+def tokenize_terms(
+    text: str,
+    *,
+    stopwords: Collection[str] = (),
+    min_len: int = 2,
+) -> list[str]:
+    """Extract lowercase alphanumeric tokens preserving order with optional stopword filtering."""
+    if not stopwords:
+        return [t for t in _TOKEN_RX.findall(text.lower()) if len(t) >= min_len]
+    stop = stopwords if isinstance(stopwords, (frozenset, set)) else frozenset(stopwords)
+    return [t for t in _TOKEN_RX.findall(text.lower()) if len(t) >= min_len and t not in stop]
+
+
+def tokenize_term_set(
+    text: str,
+    *,
+    stopwords: Collection[str] = (),
+    min_len: int = 2,
+) -> set[str]:
+    """Extract unique lowercase alphanumeric tokens with optional stopword filtering."""
+    return set(tokenize_terms(text, stopwords=stopwords, min_len=min_len))
 
 FAILURE_KINDS: dict[str, tuple[str, str, bool, str]] = {
     "selection": ("invalid_request", "invalid_input", False, "change_first"),
@@ -44,13 +70,36 @@ def parse_iso_utc(ts: str | None) -> datetime:
     return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
 
 
-def atomic_write_json(path: str | Path, payload: Any, *, indent: int = 2) -> None:
-    """Atomically write formatted JSON to disk via sibling temp file rename."""
+def _atomic_write_str(path: str | Path, rendered: str) -> None:
     p = Path(path)
     p.parent.mkdir(parents=True, exist_ok=True)
-    tmp_path = p.with_suffix(p.suffix + ".tmp")
-    tmp_path.write_text(json.dumps(payload, indent=indent, ensure_ascii=False) + "\n", encoding="utf-8")
-    os.replace(tmp_path, p)
+    tmp_path: Path | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            dir=p.parent,
+            prefix=f".{p.name}.",
+            suffix=".tmp",
+            delete=False,
+        ) as handle:
+            tmp_path = Path(handle.name)
+            handle.write(rendered)
+        os.replace(tmp_path, p)
+    except BaseException:
+        if tmp_path is not None and tmp_path.exists():
+            tmp_path.unlink(missing_ok=True)
+        raise
+
+
+def atomic_write_text(path: str | Path, text: str) -> None:
+    """Atomically write UTF-8 text to disk via unique sibling temp file rename."""
+    _atomic_write_str(path, text)
+
+
+def atomic_write_json(path: str | Path, payload: Any, *, indent: int = 2) -> None:
+    """Atomically write formatted JSON to disk via unique sibling temp file rename."""
+    _atomic_write_str(path, json.dumps(payload, indent=indent, ensure_ascii=False) + "\n")
 
 
 def configure_utf8_streams() -> None:

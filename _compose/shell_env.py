@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import fnmatch
 import json
+import os
 from pathlib import Path
 import subprocess
 import tempfile
@@ -80,6 +81,23 @@ def filter_env(
             out[k] = str(v)
 
     return out
+
+
+def build_subprocess_env(
+    workspace_root: str | Path,
+    env_policy: dict[str, Any] | None = None,
+    *,
+    base_env: dict[str, str] | None = None,
+) -> dict[str, str]:
+    """Build scrubbed subprocess environment with UTF-8 stdio and workspace PYTHONPATH."""
+    root = Path(workspace_root).resolve()
+    raw_env = dict(os.environ if base_env is None else base_env)
+    raw_env["PYTHONIOENCODING"] = "utf-8"
+    env = filter_env(raw_env, env_policy)
+    existing_pp = env.get("PYTHONPATH", "")
+    pp_parts = [str(root), *(p for p in existing_pp.split(os.pathsep) if p and p != str(root))]
+    env["PYTHONPATH"] = os.pathsep.join(pp_parts)
+    return env
 
 
 def _read_bounded_stream(stream: Any, limit: int = 64 * 1024) -> str:

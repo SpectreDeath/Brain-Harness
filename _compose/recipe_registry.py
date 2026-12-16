@@ -13,6 +13,7 @@ from .decision_engine import synthesize_recipe
 from .io_guard import ComposeFailure, atomic_write_json as _atomic_write_json, canonical_json, parse_iso_utc as _parse_iso_utc, sha256_hex, utc_now_iso
 from .landscape_kg import WorkspaceSnapshot, compile_landscape_graph, load_recipes_dir
 from .opinions import from_evidence, gate_opinion, vacuous_discount
+from .runtime_settings import SettingsRegistry
 from .snap_memory import ebbinghaus_retention, load_snap_memory
 
 RECIPE_AUDIT_SCHEMA = "compose_core.recipe_audit/1"
@@ -22,9 +23,9 @@ VALID_RECIPE_TIERS = frozenset({"canonical", "mission", "experimental", "depreca
 _FILE_ARG_EXTS = (".json", ".yaml", ".yml", ".csv", ".tsv", ".jsonl", ".sqlite", ".db", ".md")
 
 
-def load_recipes_map(recipes_dir: Path) -> dict[str, tuple[Path, dict[str, Any]]]:
+def load_recipes_map(recipes_dir: Path, *, max_bytes: int | None = None) -> dict[str, tuple[Path, dict[str, Any]]]:
     """Load all ``recipes/*.json`` files indexed by ``recipe_id``."""
-    return load_recipes_dir(recipes_dir)
+    return load_recipes_dir(recipes_dir, max_bytes=max_bytes)
 
 
 _load_recipes_map = load_recipes_map
@@ -176,8 +177,11 @@ def audit_recipes(
     memory_path: Path | None = None,
     snapshot: WorkspaceSnapshot | None = None,
     loaded_recipes: dict[str, tuple[Path, dict[str, Any]]] | None = None,
+    settings: SettingsRegistry | None = None,
+    half_life_days: float | None = None,
 ) -> dict[str, Any]:
     """Audit all recipes for DAG validity, meta coverage, freshness, duplication & memory promotion candidates."""
+    policy = SettingsRegistry.coerce_policy(settings, half_life_days=half_life_days)
     root = snapshot.root if snapshot is not None else Path(workspace_root).resolve()
     rdir = recipes_dir or (root / "recipes")
     mpath = memory_path or (root / "cards" / "snap_memory.json")
@@ -188,11 +192,11 @@ def audit_recipes(
     elif snapshot is not None and snapshot.recipes is not None and recipes_dir is None:
         loaded = snapshot.recipes
     else:
-        loaded = _load_recipes_map(rdir)
+        loaded = load_recipes_dir(rdir, max_bytes=policy.budgets.max_bytes)
     if snapshot is not None and memory_path is None:
         mem_doc = snapshot.memory
     else:
-        mem_doc = load_snap_memory(mpath) if mpath.is_file() else {"episodes": []}
+        mem_doc = load_snap_memory(mpath, budgets=policy.budgets) if mpath.is_file() else {"episodes": []}
 
     counts_freshness = {"FRESH": 0, "AGING": 0, "STALE": 0, "BROKEN": 0}
     counts_tier: dict[str, int] = {}
@@ -235,7 +239,7 @@ def audit_recipes(
         else:
             ver_dt = _parse_iso_utc(last_ver)
             age_days = round(max(0.0, (now_dt - ver_dt).total_seconds() / 86400.0), 3)
-            retention = ebbinghaus_retention(age_days, stability_days=14.0)
+            retention = ebbinghaus_retention(age_days, stability_days=policy.half_life_days)
             if age_days <= aging_days:
                 freshness = "FRESH"
             elif age_days <= stale_days:
@@ -405,12 +409,14 @@ def refresh_recipes(
     record_memory: bool = False,
     memory_path: Path | None = None,
     recipes_dir: Path | None = None,
+    settings: SettingsRegistry | None = None,
 ) -> dict[str, Any]:
     """Execute recipes cleanly, verify ``compb:`` receipts, and optionally refresh standardized ``meta`` headers."""
+    policy = SettingsRegistry.coerce_policy(settings)
     root = Path(workspace_root).resolve()
     rdir = recipes_dir or (root / "recipes")
     mpath = memory_path or (root / "cards" / "snap_memory.json")
-    loaded = _load_recipes_map(rdir)
+    loaded = load_recipes_dir(rdir, max_bytes=policy.budgets.max_bytes)
     if recipe_ids:
         target_ids = [rid.removesuffix(".json") for rid in recipe_ids]
         unknown = [rid for rid in target_ids if rid not in loaded]
@@ -428,6 +434,7 @@ def refresh_recipes(
                 doc,
                 workspace_root=root,
                 run_dir=troot / rid,
+                budgets=policy.budgets,
                 record_memory=record_memory,
                 memory_file=mpath,
                 memory_query=f"refresh:{rid}",

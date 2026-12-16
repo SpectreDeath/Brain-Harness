@@ -3,12 +3,10 @@
 from __future__ import annotations
 
 from pathlib import Path
-import re
 from typing import Any
 
-from .io_guard import ComposeFailure, bounded_read_json, bounded_read_text, canonical_json, sha256_hex
+from .io_guard import ComposeFailure, bounded_read_json, bounded_read_text, canonical_json, sha256_hex, tokenize_term_set
 
-_TOKEN_RE = re.compile(r"[a-z0-9]+")
 _STOPWORDS = frozenset({"and", "the", "for", "with", "into", "from", "then", "that", "this", "using", "across"})
 _CONTRACTS_FILE = Path(__file__).resolve().parent / "port_contracts.json"
 
@@ -97,6 +95,48 @@ def _load_contracts(contracts_path: Path | None = None) -> dict[str, Any]:
     return data
 
 
+def resolve_harness_cli(
+    workspace_root: str | Path,
+    harness_name: str,
+    *,
+    catalog: dict[str, Any] | None = None,
+    contracts_path: Path | None = None,
+) -> Path:
+    """Resolve the authoritative CLI entrypoint for one spawned harness without scanning the whole fleet."""
+    root = Path(workspace_root).resolve()
+    clean = harness_name.strip()
+    if not clean or "/" in clean or "\\" in clean or ".." in clean:
+        raise ComposeFailure("selection", f"Invalid harness name {harness_name!r}", operation="resolve_harness_cli")
+
+    if catalog is not None:
+        entry = next((h for h in (catalog.get("harnesses") or []) if h.get("harness") == clean), None)
+        if entry is None:
+            raise ComposeFailure("selection", f"Unknown harness {clean!r}", operation="resolve_harness_cli")
+        cli_rel = str(entry.get("cli") or "")
+        cli_path = (root / clean / cli_rel).resolve()
+        if not cli_rel or not cli_path.is_file():
+            raise ComposeFailure("access", f"Declared CLI entrypoint missing for {clean}: {cli_rel}", operation="resolve_harness_cli", path=cli_path)
+        return cli_path
+
+    hdir = (root / clean).resolve()
+    if hdir.parent != root or not hdir.is_dir():
+        raise ComposeFailure("access", f"{clean} directory missing under {root}", operation="resolve_harness_cli", path=hdir)
+
+    inferred = _infer_harness_defaults(hdir)
+    contracts = _load_contracts(contracts_path)
+    override = contracts.get(clean)
+    if override is not None and not isinstance(override, dict):
+        raise ComposeFailure("malformed", f"Port contract override for {clean} must be an object", operation="resolve_harness_cli")
+    spec = {**inferred, **(override or {})}
+    cli_rel = str(spec.get("cli") or "")
+    if not cli_rel:
+        raise ComposeFailure("unsupported", f"Could not resolve CLI entrypoint for {clean}", operation="resolve_harness_cli")
+    cli_path = (hdir / cli_rel).resolve()
+    if not cli_path.is_file():
+        raise ComposeFailure("access", f"Declared CLI entrypoint missing for {clean}: {cli_rel}", operation="resolve_harness_cli", path=cli_path)
+    return cli_path
+
+
 def build_catalog(workspace_root: str | Path, *, contracts_path: Path | None = None) -> dict[str, Any]:
     """Discover spawned harnesses via conventions, merge optional port overrides, and compute edges."""
     root = Path(workspace_root).resolve()
@@ -163,7 +203,7 @@ def build_catalog(workspace_root: str | Path, *, contracts_path: Path | None = N
 
 
 def _tokenize(text: str) -> set[str]:
-    return {tok for tok in _TOKEN_RE.findall(text.lower()) if tok not in _STOPWORDS and len(tok) > 1}
+    return tokenize_term_set(text, stopwords=_STOPWORDS)
 
 
 def route_task(query: str, catalog: dict[str, Any], *, top_k: int = 5) -> dict[str, Any]:

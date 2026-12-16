@@ -17,7 +17,7 @@ import re
 from typing import TYPE_CHECKING, Any
 
 from .catalog import build_catalog
-from .io_guard import ComposeFailure, bounded_read_text, sha256_hex
+from .io_guard import Budgets, ComposeFailure, atomic_write_text, bounded_read_bytes, bounded_read_text, sha256_hex
 from .microkernel import load_all_microkernels
 
 if TYPE_CHECKING:
@@ -273,8 +273,8 @@ def write_all_cards(
 
         local_card = hdir / "CARD.md"
         mirror_card = cards_dir / f"{hname}.md"
-        local_card.write_text(card_md, encoding="utf-8")
-        mirror_card.write_text(card_md, encoding="utf-8")
+        atomic_write_text(local_card, card_md)
+        atomic_write_text(mirror_card, card_md)
         written.append({"harness": hname, "sha256": digest, "commands": str(len(cli_commands))})
 
         prov = ", ".join(f"`{p}`" for p in cat_entry["produces"])
@@ -294,7 +294,7 @@ def write_all_cards(
         *index_rows,
         "",
     ]
-    (cards_dir / "_index.md").write_text("\n".join(index_lines), encoding="utf-8")
+    atomic_write_text(cards_dir / "_index.md", "\n".join(index_lines))
 
     return {
         "schema": "compose_core.cards_build/1",
@@ -309,10 +309,12 @@ def verify_card_parity(
     *,
     snapshot: WorkspaceSnapshot | None = None,
     microkernels: dict[str, dict[str, Any]] | None = None,
+    budgets: Budgets | None = None,
 ) -> dict[str, Any]:
     """Verify every local ``harness-*/CARD.md`` matches its ``cards/harness-*.md`` mirror byte-for-byte."""
     root = snapshot.root if snapshot is not None else Path(workspace_root).resolve()
     cards_dir = root / "cards"
+    b = budgets or Budgets()
     mks = microkernels if microkernels is not None else (snapshot.microkernels if snapshot is not None else load_all_microkernels(root))
     checked: list[dict[str, str]] = []
     for hname in sorted(mks):
@@ -320,8 +322,8 @@ def verify_card_parity(
         mirror_card = cards_dir / f"{hname}.md"
         if not local_card.is_file() or not mirror_card.is_file():
             raise ComposeFailure("access", f"Missing CARD.md or cards/{hname}.md mirror for {hname}", operation="verify_card_parity")
-        s1 = sha256_hex(local_card.read_bytes())
-        s2 = sha256_hex(mirror_card.read_bytes())
+        s1 = sha256_hex(bounded_read_bytes(local_card, b.max_bytes, operation="verify_card_parity"))
+        s2 = sha256_hex(bounded_read_bytes(mirror_card, b.max_bytes, operation="verify_card_parity"))
         if s1 != s2:
             raise ComposeFailure("integrity", f"Card mirror drift for {hname}: {s1} != {s2}", operation="verify_card_parity")
         checked.append({"harness": hname, "sha256": s1})
@@ -361,7 +363,7 @@ def render_llms_index(
         charter = mk.get("charter") or {}
         domain = _strip_comments_and_escape(str(charter.get("domain") or hname), escape_delimiters=escape_delimiters)
         purpose = _strip_comments_and_escape(
-            str(charter.get("mission") or charter.get("summary") or charter.get("scope") or ""),
+            str(charter.get("purpose") or charter.get("mission") or charter.get("summary") or charter.get("scope") or ""),
             escape_delimiters=escape_delimiters,
         )
         summary = f" — {purpose}" if purpose else ""

@@ -22,7 +22,7 @@ import time
 from typing import Any
 
 from .dag_runner import validate_recipe
-from .io_guard import Budgets, ComposeFailure, bounded_read_json, bounded_read_text
+from .io_guard import Budgets, ComposeFailure, bounded_read_json, bounded_read_text, tokenize_terms
 from .landscape_kg import WorkspaceSnapshot, compile_landscape_graph, load_workspace_snapshot
 from .microkernel import evaluate_action_gate, load_all_microkernels
 from .opinions import conjoin, from_evidence, gate_opinion
@@ -31,7 +31,6 @@ from .runtime_settings import SettingsRegistry
 from .snap_memory import load_snap_memory, score_chain_memory
 
 DECISION_SCHEMA = "compose_core.decision/1"
-_TOKEN_RX = re.compile(r"[a-z0-9]+")
 _NEGATION_RX = re.compile(r"\b(?:without|not|avoid|exclude|excluding|never|no)\s+([a-z0-9 _-]{3,40})")
 _STOPWORDS = frozenset({
     "and", "the", "for", "with", "into", "from", "then", "that", "this", "using", "across",
@@ -54,7 +53,71 @@ class DecisionConfig:
 
 
 def _tokenize(text: str) -> list[str]:
-    return [t for t in _TOKEN_RX.findall(text.lower()) if len(t) > 1 and t not in _STOPWORDS]
+    return tokenize_terms(text, stopwords=_STOPWORDS)
+
+
+@dataclass(slots=True, frozen=True)
+class LexicalCorpus:
+    """Preloaded Markdown prose and BM25 index across all spawned harnesses."""
+
+    grep_blobs: dict[str, str]
+    grep_chars_read: int
+    bm25_docs: dict[str, list[str]]
+    bm25_tf: dict[str, dict[str, int]]
+    bm25_df: dict[str, int]
+    bm25_avg_dl: float
+    bm25_chars_read: int
+
+
+def load_lexical_corpus(workspace_root: str | Path, *, budgets: Budgets | None = None) -> LexicalCorpus:
+    """Scan ``harness-*`` Markdown prose and ``cards/*.md`` once for grep/BM25 baselines."""
+    root = Path(workspace_root).resolve()
+    cards_dir = root / "cards"
+    max_grep = min(256 * 1024, budgets.max_bytes) if budgets is not None else 256 * 1024
+    max_bm25 = min(512 * 1024, budgets.max_bytes) if budgets is not None else 512 * 1024
+
+    grep_blobs: dict[str, str] = {}
+    grep_chars = 0
+    bm25_docs: dict[str, list[str]] = {}
+    bm25_tf: dict[str, dict[str, int]] = {}
+    bm25_df: dict[str, int] = {}
+    bm25_chars = 0
+
+    for hdir in sorted(p for p in root.iterdir() if p.is_dir() and p.name.startswith("harness-")):
+        doc_chunks: list[str] = []
+        for fn in ("README.md", "AGENTS.md", "CONTEXT.md"):
+            fp = hdir / fn
+            if fp.is_file():
+                txt = bounded_read_text(fp, max_grep, operation="md_grep_read")
+                grep_chars += len(txt)
+                doc_chunks.append(txt.lower())
+        grep_blobs[hdir.name] = "\n".join(doc_chunks)
+
+        card_file = cards_dir / f"{hdir.name}.md"
+        if not card_file.is_file():
+            card_file = hdir / "README.md"
+        card_txt = bounded_read_text(card_file, max_bm25, operation="md_bm25_read")
+        bm25_chars += len(card_txt)
+        toks = _tokenize(card_txt)
+        bm25_docs[hdir.name] = toks
+        tf: dict[str, int] = {}
+        for t in toks:
+            tf[t] = tf.get(t, 0) + 1
+        bm25_tf[hdir.name] = tf
+        for t in set(toks):
+            bm25_df[t] = bm25_df.get(t, 0) + 1
+
+    n_docs = max(1, len(bm25_docs))
+    avg_dl = sum(len(v) for v in bm25_docs.values()) / n_docs
+    return LexicalCorpus(
+        grep_blobs=grep_blobs,
+        grep_chars_read=grep_chars,
+        bm25_docs=bm25_docs,
+        bm25_tf=bm25_tf,
+        bm25_df=bm25_df,
+        bm25_avg_dl=avg_dl,
+        bm25_chars_read=bm25_chars,
+    )
 
 
 def _load_or_compile_graph(workspace_root: Path, graph: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -125,26 +188,24 @@ def _bfs_snap_path(
     return None
 
 
-def _run_md_grep(workspace_root: Path, query: str, *, top_k: int) -> dict[str, Any]:
+def _run_md_grep(
+    workspace_root: Path,
+    query: str,
+    *,
+    top_k: int,
+    lexical_corpus: LexicalCorpus | None = None,
+) -> dict[str, Any]:
     t0 = time.perf_counter()
+    corpus = lexical_corpus if lexical_corpus is not None else load_lexical_corpus(workspace_root)
     q_toks = set(_tokenize(query))
-    chars_read = 0
     scored: list[tuple[float, str, list[str]]] = []
 
-    for hdir in sorted(p for p in workspace_root.iterdir() if p.is_dir() and p.name.startswith("harness-")):
-        doc_chunks: list[str] = []
-        for fn in ("README.md", "AGENTS.md", "CONTEXT.md"):
-            fp = hdir / fn
-            if fp.is_file():
-                txt = bounded_read_text(fp, 256 * 1024, operation="md_grep_read")
-                chars_read += len(txt)
-                doc_chunks.append(txt.lower())
-        blob = "\n".join(doc_chunks)
+    for hname, blob in corpus.grep_blobs.items():
         hits = [tok for tok in sorted(q_toks) if re.search(rf"\b{re.escape(tok)}\b", blob)]
         if hits:
             freq = sum(len(re.findall(rf"\b{re.escape(tok)}\b", blob)) for tok in hits)
             score = round(len(hits) * 3.0 + min(freq, 20) * 0.15, 3)
-            scored.append((score, hdir.name, hits))
+            scored.append((score, hname, hits))
 
     scored.sort(key=lambda r: (-r[0], r[1]))
     top = scored[:top_k]
@@ -161,8 +222,8 @@ def _run_md_grep(workspace_root: Path, query: str, *, top_k: int) -> dict[str, A
         "snap_chain": [],
         "recipe": None,
         "metrics": {
-            "context_chars_read": chars_read,
-            "estimated_tokens": chars_read // 4,
+            "context_chars_read": corpus.grep_chars_read,
+            "estimated_tokens": corpus.grep_chars_read // 4,
             "latency_ms": elapsed,
             "trace_complete": False,
         },
@@ -170,35 +231,25 @@ def _run_md_grep(workspace_root: Path, query: str, *, top_k: int) -> dict[str, A
     }
 
 
-def _run_md_bm25(workspace_root: Path, query: str, *, top_k: int) -> dict[str, Any]:
+def _run_md_bm25(
+    workspace_root: Path,
+    query: str,
+    *,
+    top_k: int,
+    lexical_corpus: LexicalCorpus | None = None,
+) -> dict[str, Any]:
     t0 = time.perf_counter()
+    corpus = lexical_corpus if lexical_corpus is not None else load_lexical_corpus(workspace_root)
     q_toks = _tokenize(query)
-    cards_dir = workspace_root / "cards"
-    docs: dict[str, list[str]] = {}
-    chars_read = 0
-
-    for hdir in sorted(p for p in workspace_root.iterdir() if p.is_dir() and p.name.startswith("harness-")):
-        card_file = cards_dir / f"{hdir.name}.md"
-        if not card_file.is_file():
-            card_file = hdir / "README.md"
-        txt = bounded_read_text(card_file, 512 * 1024, operation="md_bm25_read")
-        chars_read += len(txt)
-        docs[hdir.name] = _tokenize(txt)
-
-    n_docs = max(1, len(docs))
-    avg_dl = sum(len(v) for v in docs.values()) / n_docs
-    df: dict[str, int] = {}
-    for toks in docs.values():
-        for t in set(toks):
-            df[t] = df.get(t, 0) + 1
+    n_docs = max(1, len(corpus.bm25_docs))
+    avg_dl = corpus.bm25_avg_dl
+    df = corpus.bm25_df
 
     k1, b = 1.5, 0.75
     scored: list[tuple[float, str, list[str]]] = []
-    for hname, d_toks in docs.items():
+    for hname, d_toks in corpus.bm25_docs.items():
         dl = len(d_toks)
-        tf: dict[str, int] = {}
-        for t in d_toks:
-            tf[t] = tf.get(t, 0) + 1
+        tf = corpus.bm25_tf[hname]
         score = 0.0
         matched: list[str] = []
         for qt in set(q_toks):
@@ -226,8 +277,8 @@ def _run_md_bm25(workspace_root: Path, query: str, *, top_k: int) -> dict[str, A
         "snap_chain": [],
         "recipe": None,
         "metrics": {
-            "context_chars_read": chars_read,
-            "estimated_tokens": chars_read // 4,
+            "context_chars_read": corpus.bm25_chars_read,
+            "estimated_tokens": corpus.bm25_chars_read // 4,
             "latency_ms": elapsed,
             "trace_complete": False,
         },
@@ -263,35 +314,22 @@ def _resolve_onto_inputs(
     )
 
 
-def _run_onto_graph(
-    workspace_root: Path,
+def _ground_query_capabilities(
     query: str,
+    g: dict[str, Any],
     *,
-    config: DecisionConfig,
-    snapshot: WorkspaceSnapshot | None = None,
-    graph: dict[str, Any] | None = None,
-    memory: dict[str, Any] | None = None,
-    catalog: dict[str, Any] | None = None,
-    now_utc: str | None = None,
-) -> dict[str, Any]:
-    t0 = time.perf_counter()
-    g, cat, microkernels, mem_doc = _resolve_onto_inputs(
-        workspace_root, snapshot=snapshot, graph=graph, catalog=catalog, memory=memory
-    )
-
+    use_taxonomy: bool,
+) -> tuple[set[str], set[str], dict[str, float], dict[str, float], dict[str, list[str]], list[dict[str, str]], int]:
+    """Extract positive/negated tokens, ground capability aliases, and propagate taxonomy edges."""
     q_lower = query.lower()
     q_toks = set(_tokenize(query))
 
-    # Extract negated phrases so excluded concepts aren't positively rewarded
     negated_toks: set[str] = set()
     for m in _NEGATION_RX.finditer(q_lower):
         negated_toks.update(_tokenize(m.group(1)))
     pos_toks = q_toks - negated_toks
 
-    # 1. Concept grounding against Capabilities & Taxonomy
     caps_map: dict[str, dict[str, Any]] = g.get("capabilities") or {}
-    h_map: dict[str, dict[str, Any]] = g.get("harnesses") or {}
-
     direct_cap_weights: dict[str, float] = {}
     matched_aliases: dict[str, list[str]] = {}
     chars_read = 0
@@ -320,17 +358,15 @@ def _run_onto_graph(
             direct_cap_weights[cid] = round(weight, 3)
             matched_aliases[cid] = sorted(set(hit_terms))
 
-    # Propagate along SUB_CAPABILITY_OF (both parent->child and child->parent) when taxonomy enabled
     expanded_caps: dict[str, float] = dict(direct_cap_weights)
     taxonomy_hops: list[dict[str, str]] = []
-    if config.use_taxonomy:
+    if use_taxonomy:
         children_of: dict[str, list[str]] = {}
         parent_of: dict[str, str] = {}
         for edge in g.get("taxonomy") or []:
             children_of.setdefault(str(edge["parent"]), []).append(str(edge["child"]))
             parent_of[str(edge["child"])] = str(edge["parent"])
 
-        # Child -> Parent generalization, then Parent -> sibling children at gentle weight
         for cid, w in list(direct_cap_weights.items()):
             p = parent_of.get(cid)
             if p:
@@ -340,6 +376,7 @@ def _run_onto_graph(
                 if gp:
                     expanded_caps[gp] = max(expanded_caps.get(gp, 0.0), round(w * 0.4, 3))
                     taxonomy_hops.append({"from": p, "to": gp, "direction": "up"})
+
         # Propagate strictly down ONLY from directly matched abstract concepts (never bounce child -> parent -> cousin)
         for pid, pw in direct_cap_weights.items():
             for child in children_of.get(pid, []):
@@ -351,11 +388,23 @@ def _run_onto_graph(
                         expanded_caps[gchild] = max(expanded_caps.get(gchild, 0.0), round(pw * 0.55, 3))
                         taxonomy_hops.append({"from": child, "to": gchild, "direction": "down"})
 
-    # 2. Compute positive support & inhibitory boundary pressure per harness
+    return pos_toks, negated_toks, direct_cap_weights, expanded_caps, matched_aliases, taxonomy_hops, chars_read
+
+
+def _score_and_collect_boundaries(
+    pos_toks: set[str],
+    g: dict[str, Any],
+    expanded_caps: dict[str, float],
+    matched_aliases: dict[str, list[str]],
+    direct_cap_weights: dict[str, float],
+) -> tuple[dict[str, float], dict[str, list[str]], dict[str, set[str]], dict[str, list[dict[str, Any]]], int]:
+    """Compute positive capability/tag/command scores and OUT_OF_SCOPE_FOR boundary hits per harness."""
+    h_map: dict[str, dict[str, Any]] = g.get("harnesses") or {}
     pos_scores: dict[str, float] = {}
     matched_caps_by_h: dict[str, list[str]] = {}
     matched_terms_by_h: dict[str, set[str]] = {}
     boundary_hits: dict[str, list[dict[str, Any]]] = {}
+    chars_read = 0
 
     for hname, hmeta in h_map.items():
         chars_read += len(hname) + len(hmeta.get("purpose", "")) + sum(len(t) for t in (hmeta.get("domain_tags") or []))
@@ -383,7 +432,6 @@ def _run_onto_graph(
         matched_caps_by_h[hname] = sorted(h_cap_hits)
         matched_terms_by_h[hname] = h_terms
 
-    # Record OUT_OF_SCOPE_FOR hits
     for oos in g.get("out_of_scope") or []:
         hname = str(oos["harness"])
         chars_read += len(oos.get("reason", ""))
@@ -399,14 +447,27 @@ def _run_onto_graph(
                 "reason": oos.get("reason"),
             })
 
-    # 3. Inhibitory pruning & DELEGATES_TO boost
+    return pos_scores, matched_caps_by_h, matched_terms_by_h, boundary_hits, chars_read
+
+
+def _apply_inhibitory_and_memory(
+    query: str,
+    pos_scores: dict[str, float],
+    boundary_hits: dict[str, list[dict[str, Any]]],
+    h_map: dict[str, dict[str, Any]],
+    negated_toks: set[str],
+    mem_doc: dict[str, Any],
+    *,
+    config: DecisionConfig,
+    now_utc: str | None,
+) -> tuple[dict[str, float], list[dict[str, Any]], dict[str, float], dict[str, Any], list[str], int]:
+    """Apply inhibitory pruning, DELEGATES_TO boosts, Ebbinghaus/RRF memory priors, and signal-floor anchors."""
     pruned: list[dict[str, Any]] = []
     delegated_boosts: dict[str, float] = {}
     final_scores: dict[str, float] = dict(pos_scores)
 
     if config.use_inhibitory:
         for hname, bhits in boundary_hits.items():
-            # Prune harness if negated explicitly, or boundary hits carry a delegation target and no stronger core capabilities
             h_short_toks = set(hname.removeprefix("harness-").split("-"))
             negated_harness = bool(negated_toks & h_short_toks)
             has_cap_conflict = any(
@@ -430,7 +491,6 @@ def _run_onto_graph(
         for tgt, boost in delegated_boosts.items():
             final_scores[tgt] = round(final_scores.get(tgt, 0.0) + boost, 4)
 
-    # 4. Optional episodic snap-memory priors (Ebbinghaus + RRF)
     ranked_candidates = [h for h, s in sorted(final_scores.items(), key=lambda kv: (-kv[1], kv[0])) if s > 0]
     mem_result: dict[str, Any] = {
         "memory_score": 0.0,
@@ -438,6 +498,7 @@ def _run_onto_graph(
         "chain_prior": {},
         "harness_opinions": {},
     }
+    chars_read = 0
     if config.use_memory:
         mem_result = score_chain_memory(
             mem_doc,
@@ -450,95 +511,94 @@ def _run_onto_graph(
         h_ops = mem_result.get("harness_opinions") or {}
         for hname, prior in mem_result["chain_prior"].items():
             if final_scores.get(hname, 0.0) > 0:
-                # Prefer narrow high-belief history (projected_p - 0.15*u) while keeping RRF ordering intact
                 op_info = h_ops.get(hname)
                 narrow_bonus = (float(op_info["projected_p"]) - 0.15 * float(op_info["u"])) if op_info else 0.0
                 final_scores[hname] = round(final_scores[hname] + (2.0 * prior) + (0.25 * narrow_bonus), 4)
 
-    # Re-sort after memory prior
     positive_ranked = [
         (round(score, 4), hname)
         for hname, score in sorted(final_scores.items(), key=lambda kv: (-kv[1], kv[0]))
         if score > 0
     ]
-
-    # Pick coherent high-signal anchors (prune tail coincidences below relative signal floor)
     top_signal = positive_ranked[0][0] if positive_ranked else 0.0
     signal_floor = max(2.2, round(top_signal * 0.28, 4))
     anchors = [h for s, h in positive_ranked[: config.top_k] if s >= signal_floor]
     if not anchors and positive_ranked:
         anchors = [positive_ranked[0][1]]
 
-    # 5. Rule 55 Strict Reachability & Intermediate Bridge Discovery
-    snap_edges = g.get("snap_edges") or []
+    return final_scores, pruned, delegated_boosts, mem_result, anchors, chars_read
+
+
+def _discover_rule55_bridges(
+    anchors: list[str],
+    snap_edges: list[dict[str, Any]],
+    *,
+    top_k: int,
+) -> tuple[list[str], list[str], list[str], list[dict[str, Any]]]:
+    """Discover intermediate Rule-55 bridges or common-sink hubs and order for recipe synthesis."""
     snap_chain: list[dict[str, Any]] = []
     bridges: list[str] = []
 
-    if len(anchors) >= 2:
-        # Check typed shortest paths between anchor pairs to find unmentioned bridges
-        discovered_set: set[str] = set()
-        for i in range(len(anchors) - 1):
-            src, dst = anchors[i], anchors[i + 1]
-            # Try forward then reverse to align dataflow direction naturally
-            path = _bfs_snap_path(snap_edges, src, dst, max_hops=3)
-            if path is None:
-                path = _bfs_snap_path(snap_edges, dst, src, max_hops=3)
-            if path:
-                snap_chain.extend(path)
-                for edge in path:
-                    for node in (edge["from"], edge["to"]):
-                        if node not in anchors and node not in discovered_set:
-                            discovered_set.add(node)
-                            bridges.append(node)
-        if not snap_chain:
-            # Common-sink convergence bridging when peer anchors share a typed downstream hub
-            seen_conv_edges: set[tuple[str, str, str]] = set()
-            for i in range(len(anchors)):
-                for j in range(i + 1, len(anchors)):
-                    src, dst = anchors[i], anchors[j]
-                    src_outs = {e["to"]: e for e in snap_edges if e["from"] == src}
-                    dst_outs = {e["to"]: e for e in snap_edges if e["from"] == dst}
-                    common_hubs = sorted(
-                        set(src_outs) & set(dst_outs),
-                        key=lambda h: (0 if h == "harness-knowledge-graph" else 1, h),
-                    )
-                    if common_hubs:
-                        hub = common_hubs[0]
-                        for edge in (src_outs[hub], dst_outs[hub]):
-                            ekey = (str(edge["from"]), str(edge["to"]), str(edge["port"]))
-                            if ekey not in seen_conv_edges:
-                                seen_conv_edges.add(ekey)
-                                snap_chain.append(edge)
-                        if hub not in anchors and hub not in discovered_set:
-                            discovered_set.add(hub)
-                            bridges.append(hub)
-        # Ensure bridges appear immediately before sinks in selected list
-        selected_final = list(dict.fromkeys([*anchors, *bridges]))[: max(config.top_k, len(anchors) + len(bridges))]
-        # Order chain topologically by snap edges if harness-ontology-spider or harness-knowledge-graph present
-        sink_priority = {"harness-knowledge-graph": 80, "harness-ontology-spider": 90, "harness-security-forensics": 70, "harness-geospatial-gis": 60}
-        ordered_for_recipe = sorted(selected_final, key=lambda h: (sink_priority.get(h, 10), selected_final.index(h)))
-    else:
-        selected_final = list(anchors)
-        ordered_for_recipe = list(anchors)
+    if len(anchors) < 2:
+        return list(anchors), list(anchors), bridges, snap_chain
 
-    # 6. Action gate evaluation & optional validated recipe synthesis
-    gates: dict[str, Any] = {}
-    for h in selected_final:
-        gate = evaluate_action_gate(microkernels[h], requested_capabilities=list(direct_cap_weights), prompt_text=query)
-        gates[h] = gate.to_dict()
+    discovered_set: set[str] = set()
+    for i in range(len(anchors) - 1):
+        src, dst = anchors[i], anchors[i + 1]
+        path = _bfs_snap_path(snap_edges, src, dst, max_hops=3)
+        if path is None:
+            path = _bfs_snap_path(snap_edges, dst, src, max_hops=3)
+        if path:
+            snap_chain.extend(path)
+            for edge in path:
+                for node in (edge["from"], edge["to"]):
+                    if node not in anchors and node not in discovered_set:
+                        discovered_set.add(node)
+                        bridges.append(node)
 
-    recipe: dict[str, Any] | None = None
-    recipe_valid = False
-    if config.emit_recipe and ordered_for_recipe:
-        recipe = synthesize_recipe(ordered_for_recipe, g, description=f"Synthesized plan for: {query[:120]}")
-        if recipe is not None:
-            try:
-                validate_recipe(recipe, cat)
-                recipe_valid = True
-            except ComposeFailure:
-                recipe_valid = False
+    if not snap_chain:
+        seen_conv_edges: set[tuple[str, str, str]] = set()
+        for i in range(len(anchors)):
+            for j in range(i + 1, len(anchors)):
+                src, dst = anchors[i], anchors[j]
+                src_outs = {e["to"]: e for e in snap_edges if e["from"] == src}
+                dst_outs = {e["to"]: e for e in snap_edges if e["from"] == dst}
+                common_hubs = sorted(
+                    set(src_outs) & set(dst_outs),
+                    key=lambda h: (0 if h == "harness-knowledge-graph" else 1, h),
+                )
+                if common_hubs:
+                    hub = common_hubs[0]
+                    for edge in (src_outs[hub], dst_outs[hub]):
+                        ekey = (str(edge["from"]), str(edge["to"]), str(edge["port"]))
+                        if ekey not in seen_conv_edges:
+                            seen_conv_edges.add(ekey)
+                            snap_chain.append(edge)
+                    if hub not in anchors and hub not in discovered_set:
+                        discovered_set.add(hub)
+                        bridges.append(hub)
 
-    # Noisy-input interpretation opinion: grounded capability/harness tokens vs unrecognized tokens
+    selected_final = list(dict.fromkeys([*anchors, *bridges]))[: max(top_k, len(anchors) + len(bridges))]
+    sink_priority = {"harness-knowledge-graph": 80, "harness-ontology-spider": 90, "harness-security-forensics": 70, "harness-geospatial-gis": 60}
+    ordered_for_recipe = sorted(selected_final, key=lambda h: (sink_priority.get(h, 10), selected_final.index(h)))
+    return selected_final, ordered_for_recipe, bridges, snap_chain
+
+
+def _build_decision_opinions(
+    selected_final: list[str],
+    final_scores: dict[str, float],
+    pos_toks: set[str],
+    direct_cap_weights: dict[str, float],
+    matched_aliases: dict[str, list[str]],
+    matched_terms_by_h: dict[str, set[str]],
+    matched_caps_by_h: dict[str, list[str]],
+    boundary_hits: dict[str, list[dict[str, Any]]],
+    mem_result: dict[str, Any],
+    gates: dict[str, Any],
+    bridges: list[str],
+    h_map: dict[str, dict[str, Any]],
+) -> tuple[list[dict[str, Any]], Any, dict[str, Any], Any, dict[str, Any]]:
+    """Compute Subjective Logic interpretation, per-step, and conjoined DAG-path opinions."""
     grounded_toks: set[str] = set()
     for cid, aliases in matched_aliases.items():
         grounded_toks.update(cid.split("_"))
@@ -546,12 +606,12 @@ def _run_onto_graph(
             grounded_toks.update(_tokenize(al))
     for h in selected_final:
         grounded_toks.update(matched_terms_by_h.get(h, set()))
+
     r_interp = float(len(pos_toks & grounded_toks)) + float(len(direct_cap_weights))
     s_interp = float(len(boundary_hits)) + float(len(pos_toks - grounded_toks)) * 0.5
     interp_op = from_evidence(r_interp, s_interp, a=0.5, W=2.0, claim_type="query_interpretation")
     interp_gate = gate_opinion(interp_op, b_min=0.50, u_max=0.45, p_max=0.30)
 
-    # Conjoin per-harness opinions along selected DAG path for end-to-end reliability interval
     h_ops_map = mem_result.get("harness_opinions") or {}
     step_opinions = []
     matches = []
@@ -560,7 +620,6 @@ def _run_onto_graph(
             raw_ho = h_ops_map[h]
             step_op = from_evidence(float(raw_ho.get("r") or 0.0), float(raw_ho.get("s") or 0.0), a=0.5, W=2.0, claim_type="harness_step")
         else:
-            # Grounded capability match without historical snap episode starts with weak prior support
             r_step = min(3.0, 0.5 * len(matched_caps_by_h.get(h, [])) + 0.5)
             s_step = 2.0 if gates[h]["is_blocked"] else 0.0
             step_op = from_evidence(r_step, s_step, a=0.5, W=2.0, claim_type="harness_step")
@@ -579,9 +638,71 @@ def _run_onto_graph(
         })
 
     path_op = conjoin(step_opinions, claim_type="dag_path")
-    path_op_d = path_op.to_dict()
     path_gate = gate_opinion(path_op, b_min=0.35, u_max=0.65, p_max=0.25)
+    return matches, interp_op, interp_gate, path_op, path_gate
 
+
+def _run_onto_graph(
+    workspace_root: Path,
+    query: str,
+    *,
+    config: DecisionConfig,
+    snapshot: WorkspaceSnapshot | None = None,
+    graph: dict[str, Any] | None = None,
+    memory: dict[str, Any] | None = None,
+    catalog: dict[str, Any] | None = None,
+    now_utc: str | None = None,
+) -> dict[str, Any]:
+    t0 = time.perf_counter()
+    g, cat, microkernels, mem_doc = _resolve_onto_inputs(
+        workspace_root, snapshot=snapshot, graph=graph, catalog=catalog, memory=memory
+    )
+    h_map: dict[str, dict[str, Any]] = g.get("harnesses") or {}
+
+    pos_toks, negated_toks, direct_cap_weights, expanded_caps, matched_aliases, taxonomy_hops, c_ground = _ground_query_capabilities(
+        query, g, use_taxonomy=config.use_taxonomy
+    )
+    pos_scores, matched_caps_by_h, matched_terms_by_h, boundary_hits, c_score = _score_and_collect_boundaries(
+        pos_toks, g, expanded_caps, matched_aliases, direct_cap_weights
+    )
+    final_scores, pruned, delegated_boosts, mem_result, anchors, c_mem = _apply_inhibitory_and_memory(
+        query, pos_scores, boundary_hits, h_map, negated_toks, mem_doc, config=config, now_utc=now_utc
+    )
+    selected_final, ordered_for_recipe, bridges, snap_chain = _discover_rule55_bridges(
+        anchors, g.get("snap_edges") or [], top_k=config.top_k
+    )
+
+    gates: dict[str, Any] = {}
+    for h in selected_final:
+        gates[h] = evaluate_action_gate(microkernels[h], requested_capabilities=list(direct_cap_weights), prompt_text=query).to_dict()
+
+    recipe: dict[str, Any] | None = None
+    recipe_valid = False
+    if config.emit_recipe and ordered_for_recipe:
+        recipe = synthesize_recipe(ordered_for_recipe, g, description=f"Synthesized plan for: {query[:120]}")
+        if recipe is not None:
+            try:
+                validate_recipe(recipe, cat)
+                recipe_valid = True
+            except ComposeFailure:
+                recipe_valid = False
+
+    matches, interp_op, interp_gate, path_op, path_gate = _build_decision_opinions(
+        selected_final,
+        final_scores,
+        pos_toks,
+        direct_cap_weights,
+        matched_aliases,
+        matched_terms_by_h,
+        matched_caps_by_h,
+        boundary_hits,
+        mem_result,
+        gates,
+        bridges,
+        h_map,
+    )
+    path_op_d = path_op.to_dict()
+    chars_read = c_ground + c_score + c_mem
     elapsed = round((time.perf_counter() - t0) * 1000.0, 2)
     return {
         "schema": DECISION_SCHEMA,
@@ -628,6 +749,7 @@ def decide_landscape(
     memory: dict[str, Any] | None = None,
     catalog: dict[str, Any] | None = None,
     now_utc: str | None = None,
+    lexical_corpus: LexicalCorpus | None = None,
 ) -> dict[str, Any]:
     """Run one of ``md_grep``, ``md_bm25``, ``onto_graph_decision``, or ``onto_graph_memory``."""
     if config is not None:
@@ -641,9 +763,9 @@ def decide_landscape(
 
     root = Path(workspace_root).resolve()
     if cfg.strategy == "md_grep":
-        return _run_md_grep(root, query, top_k=cfg.top_k)
+        return _run_md_grep(root, query, top_k=cfg.top_k, lexical_corpus=lexical_corpus)
     if cfg.strategy == "md_bm25":
-        return _run_md_bm25(root, query, top_k=cfg.top_k)
+        return _run_md_bm25(root, query, top_k=cfg.top_k, lexical_corpus=lexical_corpus)
     if cfg.strategy == "onto_graph_decision":
         eff_cfg = DecisionConfig(
             strategy="onto_graph_decision",
@@ -668,16 +790,27 @@ def compare_strategies_on_query(
     top_k: int = 4,
     emit_recipe: bool = True,
     snapshot: WorkspaceSnapshot | None = None,
+    settings: SettingsRegistry | None = None,
+    half_life_days: float | None = None,
+    lexical_corpus: LexicalCorpus | None = None,
 ) -> dict[str, Any]:
     """Run all 4 strategies side-by-side on any ad-hoc query for live hypothesis testing."""
     root = Path(workspace_root).resolve()
-    snap = snapshot or load_workspace_snapshot(root, include_memory=True, prefer_compiled_graph=True)
+    policy = SettingsRegistry.coerce_policy(settings, half_life_days=half_life_days)
+    snap = snapshot or load_workspace_snapshot(root, include_memory=True, prefer_compiled_graph=True, budgets=policy.budgets)
+    corpus = lexical_corpus or load_lexical_corpus(root, budgets=policy.budgets)
     results = {
         strat: decide_landscape(
             root,
             query,
-            config=DecisionConfig(strategy=strat, top_k=top_k, emit_recipe=emit_recipe),
+            config=DecisionConfig(
+                strategy=strat,
+                top_k=top_k,
+                half_life_days=policy.half_life_days,
+                emit_recipe=emit_recipe,
+            ),
             snapshot=snap,
+            lexical_corpus=corpus,
         )
         for strat in ("md_grep", "md_bm25", "onto_graph_decision", "onto_graph_memory")
     }
