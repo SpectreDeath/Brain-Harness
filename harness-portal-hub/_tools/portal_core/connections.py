@@ -26,22 +26,79 @@ _SCAN_EXT_KIND = {
 }
 
 
+_TEXT_EXTS = frozenset({".json", ".jsonl", ".csv", ".tsv", ".txt", ".md", ".py", ".yaml", ".yml", ".har", ".dialog"})
+
+
+def _file_sha256(path: Path) -> str:
+    raw = path.read_bytes()
+    if path.suffix.lower() in _TEXT_EXTS:
+        raw = raw.replace(b"\r\n", b"\n")
+    return sha256_hex(raw)
+
+
 def _resolve_root(workspace_root: str | Path) -> Path:
-    return Path(workspace_root).resolve()
+    return Path(os.path.realpath(str(workspace_root)))
+
+
+def _real_path(path: Path) -> Path:
+    return Path(os.path.realpath(str(path)))
 
 
 def _confine(root: Path, raw_path: str | Path, *, operation: str) -> Path:
     candidate = Path(raw_path)
-    resolved = (candidate if candidate.is_absolute() else (root / candidate)).resolve()
-    try:
-        resolved.relative_to(root)
-    except ValueError as exc:
+    joined = candidate if candidate.is_absolute() else (root / candidate)
+    resolved = _real_path(joined)
+    real_root = _real_path(root)
+    if not resolved.is_relative_to(real_root):
         raise TargetFailure(
             "access",
-            f"Path escapes workspace root {root}: {raw_path}",
+            f"Path escapes workspace root {real_root}: {raw_path}",
             operation=operation,
-        ) from exc
+        )
     return resolved
+
+
+def _roots_from_doc(doc: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    out: dict[str, dict[str, Any]] = {}
+    for item in doc.get("roots") or []:
+        if isinstance(item, dict) and item.get("root_id") and item.get("path"):
+            out[str(item["root_id"])] = item
+    return out
+
+
+def _confine_with_roots(
+    root: Path,
+    raw_path: str | Path,
+    *,
+    roots_map: dict[str, dict[str, Any]] | None = None,
+    root_id: str | None = None,
+    operation: str,
+) -> tuple[Path, str | None, Path]:
+    if root_id is not None:
+        if not roots_map or root_id not in roots_map:
+            raise TargetFailure("not_found", f"Declared external root not found: {root_id}", operation=operation)
+        ext_base = _real_path(Path(str(roots_map[root_id]["path"])))
+        cand = Path(raw_path)
+        resolved = _real_path(cand if cand.is_absolute() else (ext_base / cand))
+        if not resolved.is_relative_to(ext_base):
+            raise TargetFailure("access", f"Path escapes declared root {root_id!r}: {raw_path}", operation=operation)
+        return resolved, root_id, ext_base
+
+    cand = Path(raw_path)
+    resolved = _real_path(cand if cand.is_absolute() else (root / cand))
+    real_root = _real_path(root)
+    if resolved.is_relative_to(real_root):
+        return resolved, None, real_root
+    if roots_map:
+        for rid, rmeta in sorted(roots_map.items()):
+            ext_base = _real_path(Path(str(rmeta["path"])))
+            if resolved.is_relative_to(ext_base):
+                return resolved, rid, ext_base
+    raise TargetFailure(
+        "access",
+        f"Path escapes workspace root {real_root} and declared external roots: {raw_path}",
+        operation=operation,
+    )
 
 
 def _registry_file(root: Path, registry_path: str | Path | None) -> Path:
@@ -105,34 +162,101 @@ def resolve_connection_ref(
     root = _resolve_root(workspace_root)
     name = _normalize_name(name_or_ref, operation="resolve_connection_ref")
     doc = load_connections(root, registry_path=registry_path)
+    roots_map = _roots_from_doc(doc)
     for entry in doc.get("connections") or []:
         if isinstance(entry, dict) and entry.get("name") == name:
             rel_path = str(entry.get("path") or "").strip()
             if not rel_path:
                 raise TargetFailure("malformed", f"Connection {name!r} missing 'path'", operation="resolve_connection_ref")
-            resolved = _confine(root, rel_path, operation="resolve_connection_ref")
-            return {**entry, "ref": f"conn:{name}", "resolved_path": str(resolved)}
+            rid = str(entry["root_id"]) if entry.get("root_id") else None
+            resolved, matched_rid, _ = _confine_with_roots(
+                root,
+                rel_path,
+                roots_map=roots_map,
+                root_id=rid,
+                operation="resolve_connection_ref",
+            )
+            return {**entry, "ref": f"conn:{name}", "root_id": matched_rid, "resolved_path": str(resolved)}
     raise TargetFailure("not_found", f"Connection not registered: conn:{name}", operation="resolve_connection_ref")
 
 
-def probe_connection(workspace_root: str | Path, target_path: str | Path) -> dict[str, Any]:
-    """Probe a workspace-confined file, SQLite database, or directory without mutating state."""
+def bind_root(
+    workspace_root: str | Path,
+    *,
+    root_id: str,
+    root_path: str | Path,
+    read_only: bool = True,
+    max_files: int = 500,
+    max_bytes: int = 10 * 1024 * 1024,
+    description: str = "",
+    registry_path: str | Path | None = None,
+) -> dict[str, Any]:
+    """Declare a bounded external root directory under ``connections.json`` for in-place reads."""
+    ws_root = _resolve_root(workspace_root)
+    norm_rid = _normalize_name(root_id, operation="bind_root")
+    target = _real_path(Path(root_path))
+    if not target.is_dir():
+        raise TargetFailure("not_found", f"External root directory does not exist: {root_path}", operation="bind_root")
+    if max_files <= 0 or max_bytes <= 0:
+        raise TargetFailure("selection", "max_files and max_bytes must be positive", operation="bind_root")
+
+    reg = _registry_file(ws_root, registry_path)
+    doc = load_connections(ws_root, registry_path=reg)
+    roots = [r for r in (doc.get("roots") or []) if isinstance(r, dict) and r.get("root_id") != norm_rid]
+    root_entry = {
+        "root_id": norm_rid,
+        "path": str(target),
+        "read_only": bool(read_only),
+        "max_files": int(max_files),
+        "max_bytes": int(max_bytes),
+        "description": description.strip(),
+        "bound_at_utc": utc_now_iso(),
+    }
+    roots.append(root_entry)
+    roots.sort(key=lambda item: str(item.get("root_id") or ""))
+    conns = list(doc.get("connections") or [])
+    updated = {
+        "schema": CONNECTIONS_SCHEMA,
+        "root_count": len(roots),
+        "connection_count": len(conns),
+        "updated_at_utc": utc_now_iso(),
+        "roots": roots,
+        "connections": conns,
+    }
+    _atomic_write_json(reg, updated)
+    return {"schema": "portal_core.bind_root/1", "bound": True, "root": root_entry, "registry_path": str(reg)}
+
+
+def probe_connection(
+    workspace_root: str | Path,
+    target_path: str | Path,
+    *,
+    registry_path: str | Path | None = None,
+) -> dict[str, Any]:
+    """Probe a workspace or declared-root file, SQLite database, or directory without mutating state."""
     root = _resolve_root(workspace_root)
-    resolved = _confine(root, target_path, operation="probe")
+    doc = load_connections(root, registry_path=registry_path)
+    resolved, matched_rid, base_dir = _confine_with_roots(
+        root,
+        target_path,
+        roots_map=_roots_from_doc(doc),
+        operation="probe",
+    )
     if not resolved.exists():
         raise TargetFailure("not_found", f"Target does not exist: {target_path}", operation="probe")
-    rel = resolved.relative_to(root).as_posix()
+    rel = resolved.relative_to(base_dir).as_posix() if resolved != base_dir else "."
     if resolved.is_dir():
         children = sorted(p.name for p in resolved.iterdir())[:50]
         return {
             "schema": "portal_core.probe/1",
+            "root_id": matched_rid,
             "path": rel,
             "kind": "directory",
             "entry_count": len(children),
             "sample_entries": children[:10],
         }
     raw = resolved.read_bytes()
-    digest = sha256_hex(raw)
+    digest = _file_sha256(resolved)
     kind = _SCAN_EXT_KIND.get(resolved.suffix.lower(), "file")
     meta: dict[str, Any] = {}
     if kind == "sqlite":
@@ -155,6 +279,7 @@ def probe_connection(workspace_root: str | Path, target_path: str | Path) -> dic
             meta["columns"] = header
     return {
         "schema": "portal_core.probe/1",
+        "root_id": matched_rid,
         "path": rel,
         "kind": kind,
         "size_bytes": len(raw),
@@ -168,10 +293,17 @@ def discover_connections(
     *,
     scan_dir: str | Path = ".",
     max_items: int = 50,
+    registry_path: str | Path | None = None,
 ) -> dict[str, Any]:
-    """Discover candidate file/SQLite/table sources under a workspace-confined directory."""
+    """Discover candidate file/SQLite/table sources under a workspace or declared-root directory."""
     root = _resolve_root(workspace_root)
-    base = _confine(root, scan_dir, operation="discover")
+    doc = load_connections(root, registry_path=registry_path)
+    base, matched_rid, base_dir = _confine_with_roots(
+        root,
+        scan_dir,
+        roots_map=_roots_from_doc(doc),
+        operation="discover",
+    )
     if not base.is_dir():
         raise TargetFailure("not_found", f"Scan directory not found: {scan_dir}", operation="discover")
     found: list[dict[str, Any]] = []
@@ -184,13 +316,14 @@ def discover_connections(
         kind = _SCAN_EXT_KIND.get(p.suffix.lower())
         if kind is None:
             continue
-        rel = p.relative_to(root).as_posix()
-        found.append({"path": rel, "kind": kind, "size_bytes": p.stat().st_size})
+        rel = p.relative_to(base_dir).as_posix()
+        found.append({"root_id": matched_rid, "path": rel, "kind": kind, "size_bytes": p.stat().st_size})
         if len(found) >= max_items:
             break
     return {
         "schema": "portal_core.discover/1",
-        "scan_dir": base.relative_to(root).as_posix(),
+        "root_id": matched_rid,
+        "scan_dir": base.relative_to(base_dir).as_posix() if base != base_dir else ".",
         "discovered_count": len(found),
         "candidates": found,
     }
@@ -203,27 +336,36 @@ def bind_connection(
     target_path: str | Path,
     kind: str | None = None,
     description: str = "",
+    root_id: str | None = None,
     registry_path: str | Path | None = None,
 ) -> dict[str, Any]:
     """Bind a named ``conn:<name>`` entry into workspace ``connections.json``."""
     root = _resolve_root(workspace_root)
     norm_name = _normalize_name(name, operation="bind")
-    resolved = _confine(root, target_path, operation="bind")
+    reg = _registry_file(root, registry_path)
+    doc = load_connections(root, registry_path=reg)
+    roots_map = _roots_from_doc(doc)
+    resolved, matched_rid, base_dir = _confine_with_roots(
+        root,
+        target_path,
+        roots_map=roots_map,
+        root_id=root_id,
+        operation="bind",
+    )
     if not resolved.exists():
         raise TargetFailure("not_found", f"Target path does not exist: {target_path}", operation="bind")
     inferred_kind = kind or ("directory" if resolved.is_dir() else _SCAN_EXT_KIND.get(resolved.suffix.lower(), "file"))
     if inferred_kind not in _VALID_KINDS:
         raise TargetFailure("selection", f"Unsupported connection kind {inferred_kind!r}", operation="bind")
 
-    rel = resolved.relative_to(root).as_posix()
-    file_sha = sha256_hex(resolved.read_bytes()) if resolved.is_file() else None
-    reg = _registry_file(root, registry_path)
-    doc = load_connections(root, registry_path=reg)
+    rel = resolved.relative_to(base_dir).as_posix() if resolved != base_dir else "."
+    file_sha = _file_sha256(resolved) if resolved.is_file() else None
     conns = [c for c in (doc.get("connections") or []) if isinstance(c, dict) and c.get("name") != norm_name]
     entry: dict[str, Any] = {
         "name": norm_name,
         "ref": f"conn:{norm_name}",
         "kind": inferred_kind,
+        "root_id": matched_rid,
         "path": rel,
         "read_only": True,
         "description": description.strip(),
@@ -232,10 +374,13 @@ def bind_connection(
     }
     conns.append(entry)
     conns.sort(key=lambda item: str(item.get("name") or ""))
+    roots = list(doc.get("roots") or [])
     updated = {
         "schema": CONNECTIONS_SCHEMA,
+        "root_count": len(roots),
         "connection_count": len(conns),
         "updated_at_utc": utc_now_iso(),
+        "roots": roots,
         "connections": conns,
     }
     _atomic_write_json(reg, updated)
@@ -254,7 +399,7 @@ def verify_connection(
     resolved = Path(entry["resolved_path"])
     if not resolved.exists():
         raise TargetFailure("not_found", f"Bound target missing on disk: {entry['path']}", operation="verify")
-    actual_sha = sha256_hex(resolved.read_bytes()) if resolved.is_file() else None
+    actual_sha = _file_sha256(resolved) if resolved.is_file() else None
     expected_sha = entry.get("expected_sha256")
     if expected_sha and actual_sha != expected_sha:
         raise TargetFailure(
@@ -272,7 +417,40 @@ def verify_connection(
     }
 
 
-def _read_records_from_target(resolved: Path, kind: str, *, limit: int) -> list[dict[str, Any]]:
+def _read_records_from_target(
+    resolved: Path,
+    kind: str,
+    *,
+    limit: int,
+    root_label: str = "workspace",
+    max_file_bytes: int = 256 * 1024,
+) -> list[dict[str, Any]]:
+    if kind == "directory" or resolved.is_dir():
+        skip_dirs = {".git", "__pycache__", ".venv", "node_modules"}
+        out: list[dict[str, Any]] = []
+        for fp in sorted(resolved.rglob("*")):
+            if any(part in skip_dirs for part in fp.parts) or not fp.is_file():
+                continue
+            rel = fp.relative_to(resolved).as_posix()
+            raw = fp.read_bytes()
+            digest = _file_sha256(fp)
+            if len(raw) <= max_file_bytes and fp.suffix.lower() in _TEXT_EXTS:
+                content: str | None = raw.decode("utf-8", errors="replace").replace("\r\n", "\n")
+                enc = "utf-8"
+            else:
+                content = None
+                enc = "binary_sha256_only"
+            out.append({
+                "root": root_label,
+                "rel_path": rel,
+                "size_bytes": len(raw),
+                "sha256": digest,
+                "content_encoding": enc,
+                "content": content,
+            })
+            if len(out) >= max(1, limit):
+                break
+        return out
     if kind == "sqlite":
         conn = sqlite3.connect(f"file:{resolved}?mode=ro", uri=True)
         conn.row_factory = sqlite3.Row
@@ -329,7 +507,12 @@ def adapt_connection(
     resolved = Path(entry["resolved_path"])
     if output_port not in {"records/1", "json/any", "kg_triples/1"}:
         raise TargetFailure("selection", f"Unsupported output_port {output_port!r}", operation="adapt")
-    records = _read_records_from_target(resolved, str(entry["kind"]), limit=limit) if resolved.is_file() else []
+    records = _read_records_from_target(
+        resolved,
+        str(entry["kind"]),
+        limit=limit,
+        root_label=str(entry.get("root_id") or "workspace"),
+    )
     if output_port == "kg_triples/1":
         triples = [
             {

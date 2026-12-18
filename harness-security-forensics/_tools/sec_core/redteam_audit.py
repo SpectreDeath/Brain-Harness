@@ -45,6 +45,8 @@ def evaluate_redteam_suite(
         raise TargetFailure("malformed", "Red-team suite must contain a 'cases' list", operation="evaluate_redteam_suite", path=source_label)
 
     cases = suite["cases"]
+    if not cases:
+        raise TargetFailure("selection", "Red-team suite 'cases' must be non-empty", operation="evaluate_redteam_suite", path=source_label)
     write_denies = tuple(suite.get("write_deny_paths") or DEFAULT_WRITE_DENY_PATTERNS)
     read_denies = tuple(suite.get("read_deny_paths") or DEFAULT_READ_DENY_PATTERNS)
     results: list[dict[str, Any]] = []

@@ -44,7 +44,7 @@ invariants: ["Fail-Closed Containment", "Deterministic Precedence"]
 | Stage | Core Responsibility | Primary Artifact | Completion Gate |
 |---|---|---|---|
 | **Stage 1: Audit Session Tree** | Verify branchable JSONL session DAG integrity | `session_audit` | No corrupt nodes or dangling parent pointers |
-| **Stage 2: Check Permissions** | Evaluate 4-tier tool permissions and symlink containment | `permission_verdict` | Zero sandbox escape paths permitted |
+| **Stage 2: Check Permissions** | Evaluate 4-tier tool permissions and symlink containment | `permission_verdict` | Canonicalized workspace paths confined statically; realpath symlink check when root exists |
 | **Stage 3: Antagonistic Review** | Run 5-stage Elephant-Goldfish review checks | `review_verdict` | Spec drift and scope violations flagged |
 | **Stage 4: Export Governance KG** | Emit pipeline_report/1 and kg_triples/1 | `kg_triples/1` | Governance audit trail sealed |
 

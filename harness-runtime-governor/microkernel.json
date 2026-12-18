@@ -38,7 +38,7 @@
         "consumes": [
           "session_audit"
         ],
-        "completion_gate": "Zero sandbox escape paths permitted"
+        "completion_gate": "Canonicalized workspace paths confined statically; realpath symlink check when root exists"
       },
       {
         "stage_num": 3,

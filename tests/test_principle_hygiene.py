@@ -93,3 +93,29 @@ def test_tracked_files_free_of_investigation_subjects_and_local_paths() -> None:
 
     assert subject_hits == [], f"Tracked investigation subject tokens found: {subject_hits[:20]}"
     assert path_hits == [], f"Tracked local user/repo path leaks found: {path_hits[:20]}"
+
+
+def test_no_demo_fallbacks_or_shell_true_in_runtime_code() -> None:
+    import ast
+
+    demo_rx = re.compile(r"\b[A-Z0-9]+-DEMO-001\b")
+    demo_hits: list[str] = []
+    shell_hits: list[str] = []
+
+    for py in sorted(REPO_ROOT.glob("_compose/*.py")) + sorted(REPO_ROOT.glob("harness-*/_tools/*_core/*.py")) + sorted(
+        REPO_ROOT.glob("harness-*/.agents/skills/*/scripts/*.py")
+    ):
+        txt = py.read_text(encoding="utf-8-sig", errors="ignore")
+        rel = py.relative_to(REPO_ROOT).as_posix()
+        for idx, line in enumerate(txt.splitlines(), 1):
+            if demo_rx.search(line):
+                demo_hits.append(f"{rel}:{idx}")
+        tree = ast.parse(txt, filename=str(py))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Call):
+                for kw in node.keywords:
+                    if kw.arg == "shell" and isinstance(kw.value, ast.Constant) and kw.value.value is True:
+                        shell_hits.append(f"{rel}:{node.lineno}")
+
+    assert demo_hits == [], f"Residual *-DEMO-001 fallbacks found: {demo_hits}"
+    assert shell_hits == [], f"Disallowed shell=True found: {shell_hits}"

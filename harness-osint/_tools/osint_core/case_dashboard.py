@@ -1316,12 +1316,40 @@ class CaseDashboardHandler(BaseHTTPRequestHandler):
             "storage_policy": "in_place_no_import",
         }
 
+    def _send_security_headers(self) -> None:
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("X-Content-Type-Options", "nosniff")
+
+    def _validate_request_security(self, *, require_json_ct: bool = False) -> tuple[int, TargetFailure] | None:
+        host_hdr = (self.headers.get("Host") or "").strip()
+        if not host_hdr:
+            return HTTPStatus.FORBIDDEN, TargetFailure("access", "Missing Host header", operation="case_dashboard_security")
+        parsed_host = urlparse(f"http://{host_hdr}").hostname or ""
+        if parsed_host not in _LOOPBACK_HOSTS:
+            return HTTPStatus.FORBIDDEN, TargetFailure("access", f"Refusing non-loopback Host header {host_hdr!r}", operation="case_dashboard_security")
+        if require_json_ct:
+            ct = (self.headers.get("Content-Type") or "").split(";", 1)[0].strip().lower()
+            if ct != "application/json":
+                return HTTPStatus.UNSUPPORTED_MEDIA_TYPE, TargetFailure("malformed", "POST requests require Content-Type: application/json", operation="case_dashboard_security")
+            srv_port = getattr(self.server, "server_address", ("", 0))[1]
+            for hdr_name in ("Origin", "Referer"):
+                hdr_val = (self.headers.get(hdr_name) or "").strip()
+                if not hdr_val:
+                    continue
+                parsed = urlparse(hdr_val)
+                if (parsed.hostname or "") not in _LOOPBACK_HOSTS:
+                    return HTTPStatus.FORBIDDEN, TargetFailure("access", f"Cross-origin {hdr_name} rejected: {hdr_val!r}", operation="case_dashboard_security")
+                if parsed.port is not None and srv_port and parsed.port != srv_port:
+                    return HTTPStatus.FORBIDDEN, TargetFailure("access", f"Cross-port {hdr_name} rejected: {hdr_val!r}", operation="case_dashboard_security")
+        return None
+
     def _send_json(self, payload: dict[str, Any], *, status: int = HTTPStatus.OK) -> None:
         raw = (json.dumps(payload, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(raw)))
-        self.send_header("Cache-Control", "no-store")
+        self._send_security_headers()
         self.end_headers()
         self.wfile.write(raw)
 
@@ -1330,7 +1358,7 @@ class CaseDashboardHandler(BaseHTTPRequestHandler):
         self.send_response(HTTPStatus.OK)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(raw)))
-        self.send_header("Cache-Control", "no-store")
+        self._send_security_headers()
         self.end_headers()
         self.wfile.write(raw)
 
@@ -1371,6 +1399,11 @@ class CaseDashboardHandler(BaseHTTPRequestHandler):
         return p
 
     def do_GET(self) -> None:  # noqa: N802
+        sec_err = self._validate_request_security(require_json_ct=False)
+        if sec_err is not None:
+            st, exc = sec_err
+            self._send_json(exc.to_dict(), status=st)
+            return
         parsed = urlparse(self.path)
         path = parsed.path
         qs = parse_qs(parsed.query)
@@ -1408,6 +1441,11 @@ class CaseDashboardHandler(BaseHTTPRequestHandler):
             self._send_json(exc.to_dict(), status=HTTPStatus.BAD_REQUEST)
 
     def do_POST(self) -> None:  # noqa: N802
+        sec_err = self._validate_request_security(require_json_ct=True)
+        if sec_err is not None:
+            st, exc = sec_err
+            self._send_json(exc.to_dict(), status=st)
+            return
         path = urlparse(self.path).path
         try:
             body = self._read_json_body()

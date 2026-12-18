@@ -25,6 +25,7 @@ from _compose.io_guard import ComposeFailure  # noqa: E402
 from portal_core.connections import (  # noqa: E402
     adapt_connection,
     bind_connection,
+    bind_root,
     connections_health,
     discover_connections,
     probe_connection,
@@ -196,3 +197,136 @@ def test_six_bundle_verifiers_reject_outer_and_inner_tampering(tmp_path: Path) -
             check=False,
         )
         assert inner_proc.returncode != 0, f"{hname} accepted tampered inner evidence_id"
+
+
+def test_governor_sandbox_and_dashboard_csrf_hardening(tmp_path: Path) -> None:
+    import threading
+    import urllib.error
+    import urllib.request
+
+    gov_tools = str(REPO_ROOT / "harness-runtime-governor" / "_tools")
+    if gov_tools not in sys.path:
+        sys.path.insert(0, gov_tools)
+    from gov_core.permission_sandbox import evaluate_4tier_permissions  # noqa: E402
+
+    ws = tmp_path / "ws"
+    ws.mkdir()
+    outside = tmp_path / "outside.txt"
+    outside.write_text("secret", encoding="utf-8")
+    link = ws / "escape_link.txt"
+    symlink_created = False
+    try:
+        link.symlink_to(outside)
+        symlink_created = True
+    except OSError:
+        symlink_created = False
+
+    reqs = [
+        {"tool": "t_win", "tier": "WORKSPACE_WRITE", "path": r"C:\Windows\System32\cmd.exe"},
+        {"tool": "t_unc", "tier": "WORKSPACE_WRITE", "path": r"\\server\share\secret.txt"},
+        {"tool": "t_rel", "tier": "WORKSPACE_WRITE", "path": "../../etc/passwd"},
+        {"tool": "t_pref", "tier": "WORKSPACE_WRITE", "path": "/workspace2/secret"},
+    ]
+    if symlink_created:
+        reqs.append({"tool": "t_sym", "tier": "WORKSPACE_WRITE", "path": "escape_link.txt"})
+
+    perm_env = evaluate_4tier_permissions(reqs, workspace_root=str(ws))
+    decisions = {d["tool"]: d for d in perm_env["facets"]["permission_sandbox"]["data"]["decisions"]}
+    assert all(not d["allowed"] for d in decisions.values()), decisions
+
+    # Electronics & OSInt dashboards reject cross-origin 403 and non-JSON Content-Type 415
+    elec_tools = str(REPO_ROOT / "harness-electronics-lab" / "_tools")
+    osint_tools = str(REPO_ROOT / "harness-osint" / "_tools")
+    for p in (elec_tools, osint_tools):
+        if p not in sys.path:
+            sys.path.insert(0, p)
+    from elec_core.dashboard import create_dashboard_server  # noqa: E402
+    from osint_core.case_dashboard import create_case_dashboard_server  # noqa: E402
+
+    elec_srv = create_dashboard_server(REPO_ROOT / "harness-electronics-lab", host="127.0.0.1", port=0)
+    osint_srv = create_case_dashboard_server(REPO_ROOT / "harness-osint", cases_dir=tmp_path / "cases", allow_in_repo=False, host="127.0.0.1", port=0)
+    for srv, route, body in (
+        (elec_srv, "/api/pipeline", b"{}"),
+        (osint_srv, "/api/sources", b"{}"),
+    ):
+        t = threading.Thread(target=srv.serve_forever, daemon=True)
+        t.start()
+        try:
+            port = srv.server_address[1]
+            req_csrf = urllib.request.Request(
+                f"http://127.0.0.1:{port}{route}",
+                data=body,
+                headers={"Content-Type": "application/json", "Origin": "http://evil.example"},
+                method="POST",
+            )
+            with pytest.raises(urllib.error.HTTPError) as exc_403:
+                urllib.request.urlopen(req_csrf, timeout=5)
+            assert exc_403.value.code == 403
+
+            req_ct = urllib.request.Request(
+                f"http://127.0.0.1:{port}{route}",
+                data=b"x=1",
+                headers={"Content-Type": "application/x-www-form-urlencoded"},
+                method="POST",
+            )
+            with pytest.raises(urllib.error.HTTPError) as exc_415:
+                urllib.request.urlopen(req_ct, timeout=5)
+            assert exc_415.value.code == 415
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
+
+def test_hub_external_root_directory_content_and_zero_copy_receipt(tmp_path: Path) -> None:
+    from _compose.dag_runner import run_recipe
+
+    ws = tmp_path / "ws"
+    ws.mkdir()
+    ext_root = tmp_path / "external_vault"
+    ext_root.mkdir()
+    case_dir = ext_root / "case_alpha"
+    case_dir.mkdir()
+    note_file = case_dir / "capture_note.txt"
+    note_file.write_text("domain maritime-relay.example.org\nip 198.51.100.42\n", encoding="utf-8")
+
+    # Undeclared external root fails closed
+    with pytest.raises(TargetFailure) as exc_undecl:
+        probe_connection(ws, str(case_dir))
+    assert exc_undecl.value.failure_kind == "access"
+
+    # Declare external root + bind directory -> adapt returns real content + sha256
+    bind_root(ws, root_id="vault", root_path=ext_root, read_only=True)
+    bound_dir = bind_connection(ws, name="ext-case-alpha", target_path="case_alpha", root_id="vault")
+    assert bound_dir["connection"]["kind"] == "directory"
+    assert bound_dir["connection"]["root_id"] == "vault"
+
+    adapted = adapt_connection(ws, "conn:ext-case-alpha", output_port="records/1")
+    assert adapted["record_count"] == 1
+    assert adapted["records"][0]["root"] == "vault"
+    assert "maritime-relay.example.org" in adapted["records"][0]["content"]
+    hash_before = adapted["records"][0]["sha256"]
+
+    # Recipe consumes conn:ext-case-alpha in place via real OSINT CLI & records root + file hash
+    recipe = {
+        "schema": "compose_core.recipe/1",
+        "recipe_id": "ext_inplace_test",
+        "steps": [
+            {
+                "id": "osint_ext",
+                "harness": "harness-osint",
+                "args": ["run-case", "conn:ext-case-alpha", "--case-id", "EXT-CASE-1", "--detail", "full"],
+                "stdout_port": "json/any",
+            }
+        ],
+    }
+    r1 = run_recipe(recipe, workspace_root=REPO_ROOT, connections_path=ws / "connections.json", run_dir=tmp_path / "run1")
+    assert r1["roots_used"] == ["vault"]
+    assert r1["connections_used"] == ["conn:ext-case-alpha"]
+    h1 = r1["steps"][0]["connections_used"][0]["file_hashes"]["capture_note.txt"]
+    assert h1 == hash_before
+
+    # Edit external source in place -> receipt hash updates without copying evidence into workspace
+    note_file.write_text("domain updated-relay.example.org\nip 198.51.100.43\n", encoding="utf-8")
+    r2 = run_recipe(recipe, workspace_root=REPO_ROOT, connections_path=ws / "connections.json", run_dir=tmp_path / "run2")
+    h2 = r2["steps"][0]["connections_used"][0]["file_hashes"]["capture_note.txt"]
+    assert h2 != h1

@@ -146,6 +146,7 @@ def generate_idempotent_cypher_plan(
         "  r.boundary_layer = row.boundary_layer,\n"
         "  r.confidence = row.confidence,\n"
         "  r.source_schema = row.source_schema,\n"
+        "  r.provenances = row.provenances,\n"
         "  r.valid_from = row.valid_from,\n"
         "  r.valid_to = row.valid_to,\n"
         "  r.created_at = datetime()\n"
@@ -153,6 +154,7 @@ def generate_idempotent_cypher_plan(
         "  r.inferred = row.inferred,\n"
         "  r.boundary_layer = row.boundary_layer,\n"
         "  r.confidence = row.confidence,\n"
+        "  r.provenances = row.provenances,\n"
         "  r.valid_from = row.valid_from,\n"
         "  r.valid_to = row.valid_to,\n"
         "  r.updated_at = datetime();"
@@ -163,11 +165,14 @@ def generate_idempotent_cypher_plan(
             "subject": str(t["subject"]),
             "predicate": str(t["predicate"]),
             "object": str(t["object"]),
-            "provenance": str(t.get("provenance") or "ev:unknown"),
+            "provenance": ", ".join(
+                str(p) for p in (t.get("provenances") or ([t["provenance"]] if t.get("provenance") else ["ev:unknown"]))
+            ),
+            "provenances": list(t.get("provenances") or ([str(t["provenance"])] if t.get("provenance") else ["ev:unknown"])),
             "inferred": bool(t.get("inferred", False)),
             "boundary_layer": str(t.get("boundary_layer") or ("DERIVED_HYPOTHESIS" if t.get("inferred") else "PRIMARY_FACT")),
             "confidence": float(t.get("confidence", 0.5)),
-            "source_schema": str(t.get("source_schema") or "kg_core.kg_triples/1"),
+            "source_schema": ", ".join(t.get("source_schemas") or [str(t.get("source_schema") or "kg_core.kg_triples/1")]),
             "valid_from": t.get("valid_from"),
             "valid_to": t.get("valid_to"),
         }

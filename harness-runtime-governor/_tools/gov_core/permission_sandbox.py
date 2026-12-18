@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path, PurePosixPath
+import posixpath
+import re
 from typing import Any
 
 from .envelope import CoverageDeclaration, make_envelope, make_facet, make_signature, sha256_hex
@@ -28,7 +31,6 @@ def evaluate_4tier_permissions(
 ) -> dict[str, Any]:
     """Audit tool/path requests against 4-tier permissions and lexical path-jail boundaries."""
     cap_rank = TIER_RANK.get(max_allowed_tier, 2)
-    root_norm = PurePosixPath(workspace_root)
     decisions: list[dict[str, Any]] = []
     denied_count = 0
 
@@ -42,11 +44,47 @@ def evaluate_4tier_permissions(
         if tier == "PRIVILEGED_DENY" or tier_val > cap_rank:
             reasons.append(f"tier_exceeded:{tier}>{max_allowed_tier}")
         if target_path:
-            posix = PurePosixPath(target_path.replace("\\", "/"))
+            raw_norm = target_path.replace("\\", "/")
+            posix = PurePosixPath(raw_norm)
+            has_win_drive = bool(re.match(r"^[A-Za-z]:", raw_norm))
+            is_unc = raw_norm.startswith("//")
             if ".." in posix.parts:
                 reasons.append("path_traversal_dotdot")
-            if posix.is_absolute() and not posix.is_relative_to(root_norm):
+            root_str = workspace_root.replace("\\", "/")
+            root_drive = root_str[:2].lower() if re.match(r"^[A-Za-z]:", root_str) else ""
+            if is_unc:
                 reasons.append("outside_workspace_jail")
+            elif has_win_drive:
+                if not root_drive or raw_norm[:2].lower() != root_drive:
+                    reasons.append("outside_workspace_jail")
+                else:
+                    norm_tail = posixpath.normpath(raw_norm[2:])
+                    root_tail = posixpath.normpath(root_str[2:])
+                    if norm_tail != root_tail and not norm_tail.startswith(root_tail.rstrip("/") + "/"):
+                        reasons.append("outside_workspace_jail")
+            elif raw_norm.startswith("/"):
+                norm_abs = posixpath.normpath(raw_norm)
+                norm_root = posixpath.normpath(root_str)
+                if norm_abs != norm_root and not norm_abs.startswith(norm_root.rstrip("/") + "/"):
+                    reasons.append("outside_workspace_jail")
+            else:
+                norm_rel = posixpath.normpath(raw_norm)
+                if norm_rel == ".." or norm_rel.startswith("../"):
+                    reasons.append("outside_workspace_jail")
+
+            # Live symlink escape check when workspace_root exists on disk
+            root_path = Path(workspace_root)
+            if root_path.exists() and "outside_workspace_jail" not in reasons and "path_traversal_dotdot" not in reasons:
+                try:
+                    real_root = Path(os.path.realpath(str(root_path)))
+                    cand = Path(target_path)
+                    full_cand = cand if cand.is_absolute() else (root_path / cand)
+                    real_cand = Path(os.path.realpath(str(full_cand)))
+                    if not real_cand.is_relative_to(real_root):
+                        reasons.append("outside_workspace_jail")
+                except (OSError, ValueError):
+                    reasons.append("outside_workspace_jail")
+
             if any(seg in posix.parts for seg in _DENIED_SEGMENTS):
                 reasons.append("protected_boundary_file")
 

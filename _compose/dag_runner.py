@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections import defaultdict, deque
 from collections.abc import Mapping, Sequence
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -272,19 +273,33 @@ def validate_recipe(recipe: dict[str, Any], catalog: dict[str, Any]) -> dict[str
     }
 
 
-def _load_connections_map(root: Path) -> dict[str, dict[str, Any]]:
-    conn_file = root / "connections.json"
+_TEXT_EXTS = frozenset({".json", ".jsonl", ".csv", ".tsv", ".txt", ".md", ".py", ".yaml", ".yml", ".har", ".dialog"})
+
+
+def _file_sha256(path: Path) -> str:
+    raw = path.read_bytes()
+    if path.suffix.lower() in _TEXT_EXTS:
+        raw = raw.replace(b"\r\n", b"\n")
+    return sha256_hex(raw)
+
+
+def _load_connections_map(root: Path, *, connections_path: str | Path | None = None) -> tuple[dict[str, dict[str, Any]], dict[str, Path]]:
+    conn_file = Path(connections_path) if connections_path is not None else (root / "connections.json")
     if not conn_file.is_file():
-        return {}
+        return {}, {}
     doc = bounded_read_json(conn_file, 2 * 1024 * 1024, operation="load_connections")
     if not isinstance(doc, dict) or doc.get("schema") != "portal_core.connections/1":
         raise ComposeFailure("malformed", f"Invalid connections.json schema in {conn_file}", operation="load_connections")
-    out: dict[str, dict[str, Any]] = {}
+    conns: dict[str, dict[str, Any]] = {}
     for entry in doc.get("connections") or []:
         if isinstance(entry, dict) and entry.get("name"):
             name = str(entry["name"])
-            out[f"conn:{name}"] = entry
-    return out
+            conns[f"conn:{name}"] = entry
+    roots_map: dict[str, Path] = {}
+    for ritem in doc.get("roots") or []:
+        if isinstance(ritem, dict) and ritem.get("root_id") and ritem.get("path"):
+            roots_map[str(ritem["root_id"])] = Path(os.path.realpath(str(ritem["path"])))
+    return conns, roots_map
 
 
 def _resolve_args(
@@ -295,7 +310,9 @@ def _resolve_args(
     root: Path | None = None,
     hdir: Path | None = None,
     conns_map: dict[str, dict[str, Any]] | None = None,
+    roots_map: dict[str, Path] | None = None,
     step_conns: list[dict[str, Any]] | None = None,
+    step_ext_roots: dict[str, Path] | None = None,
 ) -> list[str]:
     resolved: list[str] = []
     for item in raw_args:
@@ -311,20 +328,42 @@ def _resolve_args(
                 raise ComposeFailure("selection", f"Unbound connection reference: {text}", operation="run_recipe")
             entry = conns_map[text]
             rel_path = str(entry.get("path") or "").strip()
-            target = (root / rel_path).resolve()
-            assert_confined_path(target, allowed_root=root, operation="run_recipe")
+            rid = str(entry["root_id"]) if entry.get("root_id") else None
+            if rid is not None:
+                if roots_map is None or rid not in roots_map:
+                    raise ComposeFailure("selection", f"Declared external root {rid!r} missing for {text}", operation="run_recipe")
+                base_root = roots_map[rid]
+            else:
+                base_root = Path(os.path.realpath(str(root)))
+            cand_raw = Path(rel_path)
+            target = Path(os.path.realpath(str(cand_raw if cand_raw.is_absolute() else (base_root / cand_raw))))
+            assert_confined_path(target, allowed_root=base_root, operation="run_recipe")
             if not target.exists():
                 raise ComposeFailure("selection", f"Bound connection target missing: {text} -> {rel_path}", operation="run_recipe")
-            actual_sha = sha256_hex(target.read_bytes()) if target.is_file() else None
+            if target.is_file():
+                actual_sha: str | None = _file_sha256(target)
+                dir_hashes: dict[str, str] | None = None
+            else:
+                actual_sha = None
+                dir_hashes = {
+                    fp.relative_to(target).as_posix(): _file_sha256(fp)
+                    for fp in sorted(target.rglob("*"))
+                    if fp.is_file()
+                }
             expected_sha = entry.get("expected_sha256")
             if expected_sha and actual_sha != expected_sha:
                 raise ComposeFailure("integrity", f"SHA-256 mismatch for {text}", operation="run_recipe")
+            conn_rec: dict[str, Any] = {"ref": text, "root_id": rid, "path": rel_path, "sha256": actual_sha}
+            if dir_hashes is not None:
+                conn_rec["file_hashes"] = dir_hashes
             if step_conns is not None:
-                step_conns.append({"ref": text, "path": rel_path, "sha256": actual_sha})
+                step_conns.append(conn_rec)
             if hdir is not None and target.is_relative_to(hdir):
                 text = target.relative_to(hdir).as_posix()
             else:
                 text = str(target)
+            if rid is not None and step_ext_roots is not None:
+                step_ext_roots[text] = base_root
         resolved.append(text)
     return resolved
 
@@ -419,6 +458,7 @@ def run_recipe(
     hooks_trusted_origin: str | None = None,
     trace_dir: str | Path | None = None,
     approval_store: Any | None = None,
+    connections_path: str | Path | None = None,
 ) -> dict[str, Any]:
     """Validate and execute a multi-harness recipe (mapping or JSON path) via isolated subprocess or injected executor."""
     b = SettingsRegistry.coerce_policy(settings, budgets=budgets).budgets
@@ -461,13 +501,14 @@ def run_recipe(
         trusted_origin=hooks_trusted_origin,
     )
 
-    conns_map = _load_connections_map(root)
+    conns_map, roots_map = _load_connections_map(root, connections_path=connections_path)
     for sid in plan["execution_order"]:
         st = steps_by_id[sid]
         hmeta = harnesses[str(st["harness"])]
         hdir = root / hmeta["harness"]
         cli_path = hdir / hmeta["cli"]
         step_conns: list[dict[str, Any]] = []
+        step_ext_roots: dict[str, Path] = {}
         cmd_args = _resolve_args(
             list(st.get("args") or []),
             materialized,
@@ -475,17 +516,24 @@ def run_recipe(
             root=root,
             hdir=hdir,
             conns_map=conns_map,
+            roots_map=roots_map,
             step_conns=step_conns,
+            step_ext_roots=step_ext_roots,
         )
         step_input_sha256s: dict[str, str] = {}
         for arg in cmd_args:
             if not arg.startswith("-") and ("/" in arg or "\\" in arg) and "://" not in arg and not arg.lstrip().startswith(("{", "[")):
                 cand = Path(arg)
-                resolved_cand = (cand if cand.is_absolute() else (hdir / cand)).resolve()
-                allowed = None if cand.is_absolute() and resolved_cand.is_relative_to(work_dir) else root
+                resolved_cand = Path(os.path.realpath(str(cand if cand.is_absolute() else (hdir / cand))))
+                if arg in step_ext_roots:
+                    allowed: Path | None = step_ext_roots[arg]
+                elif cand.is_absolute() and resolved_cand.is_relative_to(work_dir):
+                    allowed = None
+                else:
+                    allowed = root
                 assert_confined_path(resolved_cand, allowed_root=allowed, operation="run_recipe")
                 if resolved_cand.is_file() and not resolved_cand.is_relative_to(work_dir):
-                    step_input_sha256s[arg] = sha256_hex(resolved_cand.read_bytes())
+                    step_input_sha256s[arg] = _file_sha256(resolved_cand)
 
         if approval_store is not None:
             requires_app = parse_strict_bool(st.get("requires_approval"), default=False, field="requires_approval")
@@ -587,12 +635,14 @@ def run_recipe(
         })
 
     all_conns_used = sorted({c["ref"] for sr in step_records for c in (sr.get("connections_used") or [])})
+    all_roots_used = sorted({str(c["root_id"]) for sr in step_records for c in (sr.get("connections_used") or []) if c.get("root_id")})
     core_body = {
         "schema": RECEIPT_SCHEMA,
         "recipe_id": plan["recipe_id"],
         "recipe_sha256": sha256_hex(canonical_json(recipe)),
         "catalog_sha256": cat["catalog_sha256"],
         "connections_used": all_conns_used,
+        "roots_used": all_roots_used,
         "created_at_utc": utc_now_iso(),
         "step_count": len(step_records),
         "edges": plan["edges"],

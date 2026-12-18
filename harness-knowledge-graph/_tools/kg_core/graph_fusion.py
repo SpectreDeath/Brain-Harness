@@ -77,6 +77,42 @@ def _triple_opinion(t: dict[str, Any]) -> Opinion:
     return from_point_unknown_depth(conf, a=0.5, u_default=u_def, W=2.0, claim_type="kg_triple")
 
 
+def _cluster_by_schema_or_provenance(items: list[tuple[str, str, Opinion]]) -> list[list[Opinion]]:
+    """Group opinions that share either a source_schema or a provenance into dependent clusters."""
+    n = len(items)
+    parent = list(range(n))
+
+    def _find(x: int) -> int:
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    def _union(a: int, b: int) -> None:
+        ra, rb = _find(a), _find(b)
+        if ra != rb:
+            parent[rb] = ra
+
+    by_schema: dict[str, int] = {}
+    by_prov: dict[str, int] = {}
+    for idx, (schema_grp, prov_str, _) in enumerate(items):
+        if schema_grp and schema_grp != "unknown":
+            if schema_grp in by_schema:
+                _union(idx, by_schema[schema_grp])
+            else:
+                by_schema[schema_grp] = idx
+        if prov_str and prov_str != "ev:unknown":
+            if prov_str in by_prov:
+                _union(idx, by_prov[prov_str])
+            else:
+                by_prov[prov_str] = idx
+
+    groups: dict[int, list[Opinion]] = {}
+    for idx, (_, _, op) in enumerate(items):
+        groups.setdefault(_find(idx), []).append(op)
+    return list(groups.values())
+
+
 def fuse_triple_envelopes(
     triple_envelopes: list[dict[str, Any]],
     *,
@@ -87,7 +123,7 @@ def fuse_triple_envelopes(
     """Fuse multiple normalized triple envelopes while preserving observed vs. inferred provenance."""
     b = budgets or Budgets()
     merged: dict[tuple[str, str, str], dict[str, Any]] = {}
-    opinions_by_edge: dict[tuple[str, str, str], dict[str, list[Opinion]]] = {}
+    opinions_by_edge: dict[tuple[str, str, str], list[tuple[str, str, Opinion]]] = {}
     temporal_notes: list[str] = []
     epistemic_conflicts: list[dict[str, Any]] = []
     source_schemas: set[str] = set()
@@ -101,12 +137,13 @@ def fuse_triple_envelopes(
             temporal_notes.extend(t_notes)
             key = (str(t["subject"]), str(t["predicate"]), str(t["object"]))
             schema_grp = str(t.get("source_schema") or data.get("source_schema") or "unknown")
+            prov_str = str(t.get("provenance") or "ev:unknown")
             t_op = _triple_opinion(t)
             existing = merged.get(key)
             if existing is None:
                 if len(merged) >= b.max_triples:
                     continue
-                opinions_by_edge.setdefault(key, {}).setdefault(schema_grp, []).append(t_op)
+                opinions_by_edge.setdefault(key, []).append((schema_grp, prov_str, t_op))
                 merged[key] = {
                     "subject": key[0],
                     "predicate": key[1],
@@ -128,18 +165,18 @@ def fuse_triple_envelopes(
                     })
                     existing["inferred"] = False
                     existing["boundary_layer"] = "PRIMARY_FACT"
-                opinions_by_edge[key].setdefault(schema_grp, []).append(t_op)
-                existing["provenances"] = sorted(set(existing["provenances"]) | {str(t.get("provenance") or "ev:unknown")})
+                opinions_by_edge.setdefault(key, []).append((schema_grp, prov_str, t_op))
+                existing["provenances"] = sorted(set(existing["provenances"]) | {prov_str})
                 existing["source_schemas"] = sorted(set(existing["source_schemas"]) | {schema_grp})
 
     for key, edge in merged.items():
-        by_schema = opinions_by_edge[key]
-        indep_ops = [averaging_fuse(ops, base_rate=0.5) for _, ops in sorted(by_schema.items())]
+        clusters = _cluster_by_schema_or_provenance(opinions_by_edge[key])
+        indep_ops = [averaging_fuse(ops, base_rate=0.5) for ops in clusters]
         fused_op = cumulative_fuse(
             indep_ops,
             base_rate=0.5,
             claim_type="kg_triple",
-            independence_mode="grouped_average_then_cumulative",
+            independence_mode="schema_and_provenance_cluster_then_cumulative",
         )
         op_dict = fused_op.to_dict()
         edge["opinion"] = op_dict

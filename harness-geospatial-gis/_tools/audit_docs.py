@@ -156,6 +156,23 @@ def _resolve_root(argv: list[str] | None = None) -> pathlib.Path:
     return pathlib.Path(__file__).resolve().parent.parent
 
 
+def _check_card_ports_and_cli(root: pathlib.Path, card_txt: str) -> list[str]:
+    errs: list[str] = []
+    mk_path = root / "microkernel.json"
+    mk = json.loads(mk_path.read_text(encoding="utf-8"))
+    snap = mk.get("snap_protocol") or {}
+    declared_ports = set(snap.get("provides") or []) | set(snap.get("requires") or [])
+    for p in declared_ports:
+        if f"`{p}`" not in card_txt and p not in card_txt:
+            errs.append(f"Root CARD.md missing declared snap_protocol port {p!r}")
+
+    for m in re.finditer(r"(\.agents/skills/[A-Za-z0-9_.-]+/scripts/[A-Za-z0-9_.-]+\.py)", card_txt):
+        script_rel = m.group(1)
+        if not (root / script_rel).is_file():
+            errs.append(f"Root CARD.md references missing script {script_rel!r}")
+    return errs
+
+
 def main(argv: list[str] | None = None) -> int:
     root = _resolve_root(argv)
     missing = [r for r in REQUIRED_FILES if not (root / r).is_file() or not (root / r).read_text(encoding="utf-8").strip()]
@@ -176,6 +193,11 @@ def main(argv: list[str] | None = None) -> int:
     card_txt = (root / "CARD.md").read_text(encoding="utf-8", errors="replace")
     if "harness_card/1" not in card_txt or "## Stage Progression Table" not in card_txt:
         print("Root CARD.md missing harness_card/1 frontmatter or Stage Progression Table", file=sys.stderr)
+        return 1
+
+    port_cli_errs = _check_card_ports_and_cli(root, card_txt)
+    if port_cli_errs:
+        print(f"CARD.md port/CLI cross-check failed: {port_cli_errs}", file=sys.stderr)
         return 1
 
     skills_dir = root / ".agents" / "skills"

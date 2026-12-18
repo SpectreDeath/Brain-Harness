@@ -2392,6 +2392,7 @@
         "audit-env-policy",
         "audit-session-mcp",
         "lazy-mcp-manifest",
+        "bind-root",
         "probe",
         "discover",
         "bind",
@@ -2912,7 +2913,7 @@
           "consumes": [
             "session_audit"
           ],
-          "completion_gate": "Zero sandbox escape paths permitted"
+          "completion_gate": "Canonicalized workspace paths confined statically; realpath symlink check when root exists"
         },
         {
           "stage_num": 3,
@@ -14368,5 +14369,5 @@
       }
     }
   ],
-  "landscape_sha256": "f54189f80833e4dbfa6e91bd7cd49dda40372064dbe9ac633347ce42340a5106"
+  "landscape_sha256": "08488328f243a961c314cea381e31ccf762d8f0b12e4f76d98ba4ae5a62dc0da"
 }

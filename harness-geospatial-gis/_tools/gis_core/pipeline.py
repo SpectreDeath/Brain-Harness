@@ -25,6 +25,8 @@ def run_gis_pipeline(manifest_path: str | Path, *, budgets: Budgets | None = Non
     case_id = str(manifest.get("case_id") or "").strip()
     if not case_id:
         raise TargetFailure("selection", "Manifest missing required case_id", operation="run_pipeline")
+    if not any(manifest.get(k) for k in ("geojson_source", "source_crs", "workload_profile", "hazard_spec", "telemetry_jsonl")):
+        raise TargetFailure("selection", "Manifest must declare at least one geospatial input or CRS transform", operation="run_gis_pipeline", path=mp)
     envelopes: list[dict[str, Any]] = []
 
     geojson_summary: dict[str, Any] = {}

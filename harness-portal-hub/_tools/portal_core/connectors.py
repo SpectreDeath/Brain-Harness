@@ -99,14 +99,28 @@ def fetch_local_source(
         if len(files) > max_rows:
             truncated = True
             files = files[:max_rows]
+        text_exts = {".json", ".jsonl", ".csv", ".tsv", ".txt", ".md", ".py", ".yaml", ".yml", ".har", ".log", ".conf"}
+        remaining_bytes = max_bytes
         for fp in files:
             st = fp.stat()
-            digest = hashlib.sha256(fp.read_bytes()[:min(st.st_size, 1024 * 1024)]).hexdigest()
+            raw_bytes = fp.read_bytes()[: min(st.st_size, 1024 * 1024)]
+            digest = hashlib.sha256(raw_bytes.replace(b"\r\n", b"\n") if fp.suffix.lower() in text_exts else raw_bytes).hexdigest()
+            if fp.suffix.lower() in text_exts and len(raw_bytes) <= remaining_bytes:
+                content_val: str | None = scrub_uri_credentials(raw_bytes.decode("utf-8", errors="replace").replace("\r\n", "\n"))
+                enc = "utf-8"
+                remaining_bytes -= len(raw_bytes)
+            else:
+                content_val = None
+                enc = "binary_sha256_only"
             records.append({
+                "root": p.name,
                 "path": fp.relative_to(p).as_posix(),
                 "size_bytes": st.st_size,
                 "extension": fp.suffix.lower(),
+                "sha256": digest,
                 "sha256_prefix": digest[:16],
+                "content_encoding": enc,
+                "content": content_val,
             })
     else:
         size = p.stat().st_size

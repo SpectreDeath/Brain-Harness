@@ -4,6 +4,9 @@
 **/.pytest_cache/
 **/.ruff_cache/
 *.pyc
+*.exe
+*.sqlite
+**/*.log
 .venv/
 **/.venv/
 venv/

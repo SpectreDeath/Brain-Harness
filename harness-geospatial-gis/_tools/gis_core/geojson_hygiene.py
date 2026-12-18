@@ -88,6 +88,8 @@ def audit_geojson_payload(
         raw_features = raw_features[: b.max_features]
 
     defects: list[dict[str, Any]] = []
+    if not raw_features:
+        defects.append({"feature_index": None, "kind": "empty_collection", "message": "GeoJSON contains zero features"})
     all_lons: list[float] = []
     all_lats: list[float] = []
     geom_counts: dict[str, int] = {}

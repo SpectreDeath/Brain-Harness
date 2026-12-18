@@ -36,7 +36,7 @@ def evaluate_ebbinghaus_decay(
         elif retention < retention_floor:
             next_state = "DECAYED"
             decayed_count += 1
-        elif m.get("verified_isnad"):
+        elif m.get("verified_isnad") and str(m.get("isnad_receipt") or m.get("receipt_id") or "").startswith(("compb:", "ev:", "memb:", "isnad:")):
             next_state = "VERIFIED"
             retained_count += 1
         elif retrievals >= 2 and cur_state in ("RAW", "INDEXED"):

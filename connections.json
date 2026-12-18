@@ -80,7 +80,7 @@
       "path": "harness-data-viz/fixtures/default_manifest.json",
       "read_only": true,
       "description": "Bound fixture harness-data-viz/fixtures/default_manifest.json",
-      "expected_sha256": "b9ddb63f835bb02c543433acdedebb44c00d6af57eada8bc0673bcdc8acc8d41",
+      "expected_sha256": "afb8cae2ecfdecc75bf8e5d80422ab73e68cc2a66082d57225e0aab847fe353c",
       "bound_at_utc": "2026-12-18T12:41:09Z"
     },
     {
@@ -110,7 +110,7 @@
       "path": "harness-geospatial-gis/fixtures/gis_manifest.json",
       "read_only": true,
       "description": "Bound fixture harness-geospatial-gis/fixtures/gis_manifest.json",
-      "expected_sha256": "c5c89008ade6ad5f9baa70c22ad664a878374e74b64a69e2f0bf1226f56dbc9f",
+      "expected_sha256": "fcf7a349d79012bb96b6ae3c8c8bf2b945338d4cc882ccc28fa1660e3719e963",
       "bound_at_utc": "2026-12-18T12:41:09Z"
     },
     {
@@ -300,7 +300,7 @@
       "path": "harness-security-forensics/fixtures/sec_manifest.json",
       "read_only": true,
       "description": "Bound fixture harness-security-forensics/fixtures/sec_manifest.json",
-      "expected_sha256": "b3a2d0a5970cf23d52d01abc83f7effa55b1a063ce84ad4d3dd58551edd4aea0",
+      "expected_sha256": "900baf6b93a0a3bdd7d6964972074ed3a53ff66b1aa9628e520e38436c4b7e1e",
       "bound_at_utc": "2026-12-18T12:41:09Z"
     },
     {

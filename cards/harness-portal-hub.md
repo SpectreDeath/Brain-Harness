@@ -75,6 +75,7 @@ Entrypoint: `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_
 | `audit-env-policy` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py audit-env-policy` | Audit subprocess shell_environment_policy and preview dropped secret keys. |
 | `audit-session-mcp` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py audit-session-mcp` | Audit session-local ACP/MCP server bindings for fail-closed isolation and busy rejections. |
 | `lazy-mcp-manifest` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py lazy-mcp-manifest` | Generate a compact CLI-mediated MCP stub manifest with zero upfront tool-schema bloat. |
+| `bind-root` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py bind-root` | Declare a bounded external root directory in connections.json for in-place reads. |
 | `probe` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py probe` | Probe a workspace-confined file, SQLite DB, or directory. |
 | `discover` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py discover` | Discover candidate data sources under a workspace directory. |
 | `bind` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py bind` | Bind a named conn:<name> entry into connections.json. |

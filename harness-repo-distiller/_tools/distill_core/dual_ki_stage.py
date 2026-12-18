@@ -11,7 +11,7 @@ from .io_guard import TargetFailure
 def stage_dual_ki_bundle(
     spec: dict[str, Any],
     *,
-    isnad_verified: bool = True,
+    isnad_verified: bool = False,
     source_label: str = "distill:ki_stage",
 ) -> dict[str, Any]:
     """Validate and render dual-file KI (.md + .meta.json) payloads staged for manual Prime review."""

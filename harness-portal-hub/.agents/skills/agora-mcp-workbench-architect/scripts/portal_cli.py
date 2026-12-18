@@ -25,6 +25,7 @@ from portal_core.acp_bridge import route_acp_handoff, validate_agent_card  # noq
 from portal_core.connections import (  # noqa: E402
     adapt_connection,
     bind_connection,
+    bind_root,
     connections_health,
     discover_connections,
     probe_connection,
@@ -261,21 +262,55 @@ def cmd_lazy_mcp_manifest(spec: str) -> None:
     _guarded_run(lambda p: build_lazy_mcp_manifest(bounded_read_json(p), target_path=p), spec)
 
 
+@cli.command("bind-root")
+@click.option("--root-id", required=True, help="External root slug.")
+@click.option("--root-path", required=True, help="External directory path to mount read-only.")
+@click.option("--max-files", default=500, type=int, show_default=True)
+@click.option("--max-bytes", default=10485760, type=int, show_default=True)
+@click.option("--description", default="", help="Optional description.")
+@click.option("--workspace", default=".", show_default=True, help="Workspace root directory.")
+@click.option("--registry", default=None, help="Optional path to connections.json.")
+def cmd_bind_root(
+    root_id: str,
+    root_path: str,
+    max_files: int,
+    max_bytes: int,
+    description: str,
+    workspace: str,
+    registry: str | None,
+) -> None:
+    """Declare a bounded external root directory in connections.json for in-place reads."""
+    _guarded_run(
+        lambda p: bind_root(
+            workspace,
+            root_id=root_id,
+            root_path=p,
+            max_files=max_files,
+            max_bytes=max_bytes,
+            description=description,
+            registry_path=registry,
+        ),
+        root_path,
+    )
+
+
 @cli.command("probe")
 @click.argument("target_path")
 @click.option("--workspace", default=".", show_default=True, help="Workspace root directory.")
-def cmd_probe(target_path: str, workspace: str) -> None:
+@click.option("--registry", default=None, help="Optional path to connections.json.")
+def cmd_probe(target_path: str, workspace: str, registry: str | None) -> None:
     """Probe a workspace-confined file, SQLite DB, or directory."""
-    _guarded_run(lambda p: probe_connection(workspace, p), target_path)
+    _guarded_run(lambda p: probe_connection(workspace, p, registry_path=registry), target_path)
 
 
 @cli.command("discover")
 @click.option("--scan-dir", default=".", show_default=True, help="Directory under workspace to scan.")
 @click.option("--workspace", default=".", show_default=True, help="Workspace root directory.")
 @click.option("--max-items", default=50, type=int, show_default=True)
-def cmd_discover(scan_dir: str, workspace: str, max_items: int) -> None:
+@click.option("--registry", default=None, help="Optional path to connections.json.")
+def cmd_discover(scan_dir: str, workspace: str, max_items: int, registry: str | None) -> None:
     """Discover candidate data sources under a workspace directory."""
-    _guarded_run(lambda p: discover_connections(workspace, scan_dir=p, max_items=max_items), scan_dir)
+    _guarded_run(lambda p: discover_connections(workspace, scan_dir=p, max_items=max_items, registry_path=registry), scan_dir)
 
 
 @cli.command("bind")
@@ -283,12 +318,13 @@ def cmd_discover(scan_dir: str, workspace: str, max_items: int) -> None:
 @click.option("--target", "target_path", required=True, help="Workspace-confined target path.")
 @click.option("--kind", default=None, help="Optional connection kind (sqlite, json, jsonl, csv, file, directory).")
 @click.option("--description", default="", help="Optional description.")
+@click.option("--root-id", default=None, help="Optional declared external root_id.")
 @click.option("--workspace", default=".", show_default=True, help="Workspace root directory.")
 @click.option("--registry", default=None, help="Optional path to connections.json.")
-def cmd_bind(name: str, target_path: str, kind: str | None, description: str, workspace: str, registry: str | None) -> None:
+def cmd_bind(name: str, target_path: str, kind: str | None, description: str, root_id: str | None, workspace: str, registry: str | None) -> None:
     """Bind a named conn:<name> entry into connections.json."""
     _guarded_run(
-        lambda p: bind_connection(workspace, name=name, target_path=p, kind=kind, description=description, registry_path=registry),
+        lambda p: bind_connection(workspace, name=name, target_path=p, kind=kind, description=description, root_id=root_id, registry_path=registry),
         target_path,
     )
 

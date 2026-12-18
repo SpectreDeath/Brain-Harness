@@ -4,6 +4,7 @@ from .acp_bridge import VALID_AGENT_PROTOCOLS, VALID_TASK_STATES, route_acp_hand
 from .connections import (
     adapt_connection,
     bind_connection,
+    bind_root,
     connections_health,
     discover_connections,
     load_connections,
@@ -60,6 +61,7 @@ __all__ = [
     "audit_session_mcp_bindings",
     "averaging_fuse",
     "bind_connection",
+    "bind_root",
     "bounded_read_json",
     "build_lazy_mcp_manifest",
     "build_mcp_jsonrpc_frame",

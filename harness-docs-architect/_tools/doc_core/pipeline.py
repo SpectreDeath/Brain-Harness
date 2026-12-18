@@ -47,6 +47,9 @@ def run_doc_pipeline(manifest_path: str | Path, *, budgets: Budgets | None = Non
         diagram_summary = g_env["facets"]["diagram_topo"]["data"]
         envelopes.append(g_env)
 
+    if not envelopes:
+        raise TargetFailure("selection", "Manifest must declare at least one documentation stage", operation="run_doc_pipeline", path=mp)
+
     bundle = pack_doc_bundle(envelopes, case_id=case_id, notes=str(manifest.get("notes") or ""))
     kg_triples = export_knowledge_graph_triples(bundle)
 

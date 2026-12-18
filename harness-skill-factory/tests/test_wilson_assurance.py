@@ -47,3 +47,14 @@ def test_evaluate_wilson_uplift_pass_and_fail() -> None:
         min_uplift=0.1,
     )
     assert env_fail["facets"]["wilson_assurance"]["data"]["pass_gate"] is False
+
+    # Overlapping CIs with large point uplift still have non_overlapping_improvement=False
+    env_overlap = evaluate_wilson_uplift(
+        skill_name="skill-c",
+        baseline_passed=5,
+        baseline_total=10,
+        candidate_passed=7,
+        candidate_total=10,
+        min_uplift=0.1,
+    )
+    assert env_overlap["facets"]["wilson_assurance"]["data"]["non_overlapping_ci"] is False

@@ -68,6 +68,9 @@ def run_rel_pipeline(manifest_path: str | Path, *, budgets: Budgets | None = Non
         gate_summary = g_env["facets"]["reliability_gate"]["data"]
         envelopes.append(g_env)
 
+    if not envelopes:
+        raise TargetFailure("selection", "Manifest must enable at least one evaluation stage", operation="run_rel_pipeline", path=mp)
+
     bundle = pack_rel_bundle(envelopes, case_id=case_id, notes=str(manifest.get("notes") or ""))
     kg_triples = export_knowledge_graph_triples(bundle)
 
@@ -90,11 +93,10 @@ def run_rel_pipeline(manifest_path: str | Path, *, budgets: Budgets | None = Non
             "candidates": [
                 {
                     "candidate_id": f"{case_id}-candidate",
-                    "reward_uplift": round(float(reg_summary.get("mean_delta", 0.0)), 6),
-                    "generalization_score": round(max(0.0, min(1.0, 1.0 - float(cal_summary.get("ece", 0.05)))), 6),
-                    "token_overhead_ratio": 0.05,
-                    "blast_radius_files": 2,
-                    "regression_detected": reg_summary.get("verdict") == "REGRESSION",
+                    "reward_uplift": round(float(reg_summary["mean_delta"]), 6) if "mean_delta" in reg_summary else None,
+                    "generalization_score": round(max(0.0, min(1.0, 1.0 - float(cal_summary["ece"]))), 6) if "ece" in cal_summary else None,
+                    "measured_envelope_count": len(envelopes),
+                    "regression_detected": reg_summary.get("verdict") == "REGRESSION" if reg_summary else None,
                 }
             ],
         },

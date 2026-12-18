@@ -74,3 +74,10 @@ def test_distill_cli_roundtrip(tmp_path: Path) -> None:
     kg_res = runner.invoke(distill_cli.cli, ["kg-export", str(bundle_file)])
     assert kg_res.exit_code == 0, kg_res.output
     assert json.loads(kg_res.output)["triple_count"] == 3
+
+
+def test_stage_dual_ki_bundle_defaults_unverified() -> None:
+    from distill_core.dual_ki_stage import stage_dual_ki_bundle
+
+    env = stage_dual_ki_bundle({"ki_id": "ki_test", "title": "Test KI", "summary": "Grounded note", "sources": ["bogus_src"]})
+    assert env["facets"]["dual_ki_stage"]["data"]["isnad_status"] == "PENDING_REVIEW"

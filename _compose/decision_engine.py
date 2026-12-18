@@ -88,7 +88,7 @@ def load_lexical_corpus(workspace_root: str | Path, *, budgets: Budgets | None =
         for fn in ("README.md", "AGENTS.md", "CONTEXT.md"):
             fp = hdir / fn
             if fp.is_file():
-                txt = bounded_read_text(fp, max_grep, operation="md_grep_read")
+                txt = bounded_read_text(fp, max_grep, operation="md_grep_read").replace("\r\n", "\n")
                 grep_chars += len(txt)
                 doc_chunks.append(txt.lower())
         grep_blobs[hdir.name] = "\n".join(doc_chunks)
@@ -96,7 +96,7 @@ def load_lexical_corpus(workspace_root: str | Path, *, budgets: Budgets | None =
         card_file = cards_dir / f"{hdir.name}.md"
         if not card_file.is_file():
             card_file = hdir / "README.md"
-        card_txt = bounded_read_text(card_file, max_bm25, operation="md_bm25_read")
+        card_txt = bounded_read_text(card_file, max_bm25, operation="md_bm25_read").replace("\r\n", "\n")
         bm25_chars += len(card_txt)
         toks = _tokenize(card_txt)
         bm25_docs[hdir.name] = toks
@@ -459,11 +459,12 @@ def _score_and_collect_boundaries(
     for oos in g.get("out_of_scope") or []:
         hname = str(oos["harness"])
         oos_kws = set(oos.get("keywords") or [])
-        chars_read += len(oos.get("reason", "")) + sum(len(k) for k in oos_kws)
         oos_cap = str(oos["capability"])
         cap_triggered = oos_cap in direct_cap_weights
         kw_hits = pos_toks & oos_kws
+        chars_read += len(oos_cap) + sum(len(k) for k in oos_kws)
         if cap_triggered or kw_hits:
+            chars_read += len(oos.get("reason", ""))
             boundary_hits.setdefault(hname, []).append({
                 "capability": oos_cap,
                 "matched_keywords": sorted(kw_hits),

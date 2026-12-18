@@ -161,3 +161,26 @@ def test_export_kg_triples_preserves_bitemporal_bounds() -> None:
     assert by_pred["has_tag"]["valid_from"] == "2026-12-09T00:00:00Z"
     assert by_pred["has_tag"]["valid_to"] == "2026-12-10T00:00:00Z"
     assert "valid_from" not in by_pred["has_status"]
+
+
+def test_fusion_independence_and_cypher_preserve_provenances() -> None:
+    from kg_core.cypher_etl import generate_idempotent_cypher_plan
+
+    env1 = parse_triples_payload({"schema": "osint_core.kg_triples/1", "triples": [{"subject": "e:1", "predicate": "rel", "object": "e:2", "provenance": "ev:same", "confidence": 0.7}]})
+    env2 = parse_triples_payload({"schema": "re_core.kg_triples/1", "triples": [{"subject": "e:1", "predicate": "rel", "object": "e:2", "provenance": "ev:same", "confidence": 0.7}]})
+    fused_same = fuse_triple_envelopes([env1, env2])
+    t_same = fused_same["facets"]["fused_graph"]["data"]["triples"][0]
+    assert t_same["independent_source_count"] == 1
+
+    env3 = parse_triples_payload({"schema": "re_core.kg_triples/1", "triples": [{"subject": "e:1", "predicate": "rel", "object": "e:2", "provenance": "ev:other", "confidence": 0.7}]})
+    fused_diff = fuse_triple_envelopes([env1, env3])
+    t_diff = fused_diff["facets"]["fused_graph"]["data"]["triples"][0]
+    assert t_diff["independent_source_count"] == 2
+    assert t_diff["provenances"] == ["ev:other", "ev:same"]
+
+    exported = export_kg_triples(fused_diff)
+    assert exported["triples"][0]["provenances"] == ["ev:other", "ev:same"]
+
+    cypher = generate_idempotent_cypher_plan(fused_diff["facets"]["fused_graph"]["data"]["triples"])
+    assert "row.provenances" in cypher["facets"]["cypher_etl_plan"]["data"]["ingest_cypher"]
+    assert cypher["facets"]["cypher_etl_plan"]["data"]["sample_batch"][0]["provenances"] == ["ev:other", "ev:same"]

@@ -46,6 +46,8 @@ def lint_diataxis_docs(
         raise TargetFailure("access", f"Docs directory not found: {sanitize_path(root)}", operation="lint_diataxis_docs", path=root)
 
     md_files = sorted(root.rglob("*.md"))
+    if not md_files:
+        raise TargetFailure("selection", f"No Markdown files found under {sanitize_path(root)}", operation="lint_diataxis_docs", path=root)
     omitted = max(0, len(md_files) - b.max_files)
     scanned = md_files[: b.max_files]
 

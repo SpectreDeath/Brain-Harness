@@ -20,7 +20,11 @@ def run_k8s_pipeline(manifest_path: str | Path, *, budgets: Budgets | None = Non
         raise TargetFailure("malformed", "Manifest must be a JSON object", operation="run_k8s_pipeline", path=mp)
 
     base = mp.parent
-    case_id = str(manifest.get("case_id") or "K8S-DEMO-001")
+    case_id = str(manifest.get("case_id") or "").strip()
+    if not case_id:
+        raise TargetFailure("selection", "Manifest missing required case_id", operation="run_k8s_pipeline", path=mp)
+    if not manifest.get("desired_manifests"):
+        raise TargetFailure("selection", "Manifest missing required desired_manifests", operation="run_k8s_pipeline", path=mp)
     desired = load_manifests_file(base / str(manifest["desired_manifests"]), budgets=b)
     posture_env = audit_k8s_resources(desired, source_label=str(manifest["desired_manifests"]))
     envelopes = [posture_env]

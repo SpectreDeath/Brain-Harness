@@ -108,11 +108,13 @@ def export_kg_triples(fused_envelope: dict[str, Any]) -> dict[str, Any]:
     )
     out = []
     for t in triples:
+        provs = list(t.get("provenances") or ([t["provenance"]] if t.get("provenance") else ["ev:unknown"]))
         item = {
             "subject": t["subject"],
             "predicate": t["predicate"],
             "object": t["object"],
-            "provenance": (t.get("provenances") or [t.get("provenance", "ev:unknown")])[0],
+            "provenance": ", ".join(provs),
+            "provenances": provs,
             "inferred": bool(t.get("inferred", False)),
         }
         if t.get("valid_from") is not None:

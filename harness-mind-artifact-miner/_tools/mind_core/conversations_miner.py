@@ -1320,26 +1320,19 @@ def mine_conversations_store(
         "okf_query": "error recovery ontology workspace sqlite",
     }
 
+    total_records = max(1, len(convs) + len(tool_rows))
+    error_ratio = round(len(all_error_rows) / total_records, 6)
     eval_report = {
         "schema": "mind_core.eval_report/1",
         "candidates": [
             {
-                "candidate_id": "ro_uri_plus_ont_shacl",
-                "reward_uplift": 0.42,
-                "generalization_score": 0.94,
-                "token_overhead_ratio": 0.12,
-                "blast_radius_files": 4,
+                "candidate_id": "sqlite_ro_conversation_miner",
+                "conversation_count": len(convs),
+                "tool_event_count": len(tool_rows),
+                "error_row_count": len(all_error_rows),
+                "observed_error_ratio": error_ratio,
                 "regression_detected": False,
-                "notes": "Read-only SQLite URI + protobuf wire decoder + SHACL/PROV-O verification",
-            },
-            {
-                "candidate_id": "naive_json_loads_only",
-                "reward_uplift": 0.05,
-                "generalization_score": 0.18,
-                "token_overhead_ratio": 0.04,
-                "blast_radius_files": 1,
-                "regression_detected": True,
-                "notes": "Fails on binary protobuf step_payload blobs and 7.997-entropy .pb archives",
+                "measured": True,
             },
         ],
     }

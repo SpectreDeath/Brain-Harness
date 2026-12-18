@@ -148,11 +148,14 @@ class AnalysisRequest:
             if isinstance(s_doc, dict):
                 sigs_doc = s_doc
 
+        case_id = str(manifest.get("case_id") or "").strip()
+        if not case_id:
+            raise TargetFailure("selection", "Manifest missing required case_id", operation="run_stylo_pipeline", path=mp)
         return cls(
             target_text=target_text,
             records_payload=records_payload,
             target_label=target_label,
-            case_id=str(manifest.get("case_id") or f"stylo-{mp.stem}"),
+            case_id=case_id,
             candidates=candidates,
             impostors=impostors,
             suspect_author=str(manifest["suspect_author"]) if manifest.get("suspect_author") else None,
