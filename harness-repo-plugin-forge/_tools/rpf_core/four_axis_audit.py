@@ -8,7 +8,8 @@ from typing import Any
 from .envelope import CoverageDeclaration, make_envelope, make_facet, make_signature, sha256_hex
 from .io_guard import Budgets, TargetFailure, sanitize_path
 
-PRUNED_PARTS = frozenset({"test_ingested_plugins", "external", "node_modules", "__pycache__", ".git"})
+PRUNED_PARTS = frozenset({"test_ingested_plugins", "external", "node_modules"})
+SILENT_SKIP_PARTS = frozenset({"__pycache__", ".pytest_cache", ".git"})
 
 
 def run_four_axis_audit(repo_dir: str | Path, *, budgets: Budgets | None = None) -> dict[str, Any]:
@@ -23,6 +24,8 @@ def run_four_axis_audit(repo_dir: str | Path, *, budgets: Budgets | None = None)
     pruned: list[str] = []
     for p in all_files:
         rel_parts = set(p.relative_to(root).parts[:-1])
+        if rel_parts & SILENT_SKIP_PARTS:
+            continue
         if rel_parts & PRUNED_PARTS:
             pruned.append(p.relative_to(root).as_posix())
         else:

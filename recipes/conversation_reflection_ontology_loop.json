@@ -16,8 +16,8 @@
       "visualization"
     ],
     "owner": "compose-fleet",
-    "last_verified_utc": "2026-12-16T20:24:04Z",
-    "last_receipt_id": "compb:7d16a32084dca78d22d54af4055cc5af900820b3f2f88e3e0bc24662606fd1f3",
+    "last_verified_utc": "2026-12-18T12:41:27Z",
+    "last_receipt_id": "compb:2e76d0774b763e6de8aa6a06adde64eff5cccd19d3a4be4940648656caa129d3",
     "supersedes": null
   },
   "steps": [
@@ -26,7 +26,7 @@
       "harness": "harness-mind-artifact-miner",
       "args": [
         "mine-conversations",
-        "fixtures/conversations_sample",
+        "conn:mind-artifact-miner-conversations-sample",
         "--detail",
         "complete"
       ],
@@ -83,7 +83,7 @@
       "harness": "harness-portal-hub",
       "args": [
         "fetch-source",
-        "../harness-mind-artifact-miner/fixtures/conversations_sample",
+        "conn:mind-artifact-miner-conversations-sample",
         "--max-rows",
         "500"
       ],

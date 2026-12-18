@@ -3,12 +3,18 @@
 from __future__ import annotations
 
 from pathlib import Path
+import sys
 from typing import Any
 
 from .ctx_bundle import export_knowledge_graph_triples, pack_ctx_bundle
 from .headroom_crusher import compress_tool_observation, rank_repomap_symbols
 from .io_guard import Budgets, TargetFailure, bounded_read_json, bounded_read_text
 from .prompt_budget_audit import audit_context_budgets
+
+_REPO_ROOT = Path(__file__).resolve().parents[3]
+if (_REPO_ROOT / "_compose" / "contracts.py").is_file() and str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+from _compose.contracts import confine_manifest_path  # noqa: E402
 
 
 def run_ctx_pipeline(manifest_path: str | Path, *, budgets: Budgets | None = None) -> dict[str, Any]:
@@ -18,19 +24,25 @@ def run_ctx_pipeline(manifest_path: str | Path, *, budgets: Budgets | None = Non
     if not isinstance(manifest, dict):
         raise TargetFailure("malformed", "Manifest must be a JSON object", operation="run_ctx_pipeline", path=mp)
 
-    base = mp.parent
-    case_id = str(manifest.get("case_id") or "CTX-DEMO-001")
+    base = mp.resolve().parent
+    harness_root = Path(__file__).resolve().parents[2]
+    allowed_root = harness_root if base.is_relative_to(harness_root) else base
+    case_id = str(manifest.get("case_id") or "").strip()
+    if not case_id:
+        raise TargetFailure("selection", "Manifest missing required case_id", operation="run_pipeline")
     envelopes: list[dict[str, Any]] = []
 
     budget_summary: dict[str, Any] = {}
     if manifest.get("target_harness"):
-        b_env = audit_context_budgets(base / str(manifest["target_harness"]), budgets=b)
+        tgt_path = confine_manifest_path(base, manifest["target_harness"], allowed_root=allowed_root, operation="run_ctx_pipeline", error_cls=TargetFailure)
+        b_env = audit_context_budgets(tgt_path, budgets=b)
         budget_summary = b_env["facets"]["context_budget_audit"]["data"]
         envelopes.append(b_env)
 
     crusher_summary: dict[str, Any] = {}
     if manifest.get("observation_log"):
-        obs_txt = bounded_read_text(base / str(manifest["observation_log"]), b.max_bytes, operation="obs_read")
+        obs_path = confine_manifest_path(base, manifest["observation_log"], allowed_root=allowed_root, operation="obs_read", error_cls=TargetFailure)
+        obs_txt = bounded_read_text(obs_path, b.max_bytes, operation="obs_read")
         c_env = compress_tool_observation(obs_txt, max_lines=int(manifest.get("max_lines", 12)), source_label=str(manifest["observation_log"]))
         crusher_summary = c_env["facets"]["headroom_compression"]["data"]
         envelopes.append(c_env)

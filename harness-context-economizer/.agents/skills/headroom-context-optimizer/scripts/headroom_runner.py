@@ -13,7 +13,6 @@ CCR turn deduplication, and cache drift detection.
 
 from __future__ import annotations
 
-import json
 import re
 import sys
 from pathlib import Path
@@ -72,38 +71,6 @@ def salvage_cmd(input_text: str) -> None:
     """Run 3-stage local string salvage on malformed model outputs."""
     repaired = local_string_salvage(input_text)
     click.echo(repaired)
-
-
-@cli.command("compress")
-@click.argument("content", type=str)
-@click.option("--type", "content_type", default=None, help="Content type hint (json, code, log, diff, search, text)")
-@click.option("--ratio", default=0.6, type=float, help="Target compression ratio")
-def compress_cmd(content: str, content_type: str | None, ratio: float) -> None:
-    """Compress arbitrary string payload."""
-    from plugins.memory_and_epistemics.headroom_context_optimizer.main import plugin
-    res = plugin.engine.compress_content(content, content_type=content_type, target_ratio=ratio)
-    click.echo(json.dumps({
-        "status": res.status,
-        "original_tokens": res.original_tokens,
-        "compressed_tokens": res.compressed_tokens,
-        "savings_ratio": res.savings_ratio,
-        "strategy": res.strategy,
-        "compressed_text": res.compressed_text,
-    }, indent=2))
-
-
-@cli.command("cache-check")
-@click.argument("system_prompt", type=str)
-def cache_check_cmd(system_prompt: str) -> None:
-    """Inspect system prompt for prompt cache prefix drift."""
-    from plugins.memory_and_epistemics.headroom_context_optimizer.main import plugin
-    res = plugin.engine.detect_cache_drift(system_prompt)
-    click.echo(json.dumps({
-        "status": res.status,
-        "is_cache_stable": res.is_cache_stable,
-        "volatile_items": res.volatile_items,
-        "recommendations": res.recommendations,
-    }, indent=2))
 
 
 if __name__ == "__main__":

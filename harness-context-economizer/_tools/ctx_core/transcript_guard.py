@@ -71,7 +71,7 @@ def adopt_transcript_edit(
         edited_items = parsed["items"] if isinstance(parsed, dict) else parsed
         if not isinstance(edited_items, list) or not all(isinstance(it, dict) for it in edited_items):
             raise ValueError('expected {"items": [{...}, ...]}')
-    except Exception as exc:
+    except (json.JSONDecodeError, UnicodeDecodeError, ValueError, TypeError) as exc:
         return {
             "changed": True,
             "valid": False,

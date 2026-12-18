@@ -26,19 +26,13 @@ Serve as the single universal connector hub for all spawned harnesses: read-only
 
 ## Quick Start
 
-Run from this harness directory (or via Prime's `.venv\Scripts\harness.exe` if not on PATH):
+Run standalone CLI, doc verification, and tests from this harness directory:
 
 ```powershell
-harness dock inspect .
-harness dock run harness-portal-hub validate
-harness dock run harness-portal-hub audit-docs
-harness dock run harness-portal-hub icm-audit
-harness dock run harness-portal-hub icm-links
-harness icm audit .
-harness icm links .
+python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py run-pipeline fixtures/default_manifest.json --detail complete
+python _tools/audit_docs.py
+python -m pytest -q tests
 ```
-
-Without an activated venv, standalone doc verification also runs directly via `python _tools/audit_docs.py`.
 
 Deep references: [CONTEXT.md](CONTEXT.md), [Worked Use Cases](docs/USE_CASES.md), [Graph Provenance](docs/PROVENANCE.md), [Operations Runbook](docs/RUNBOOK.md).
 
@@ -46,7 +40,6 @@ Deep references: [CONTEXT.md](CONTEXT.md), [Worked Use Cases](docs/USE_CASES.md)
 
 | Skill | Spec | Companion Card |
 |---|---|---|
-| `icm-workspace-architect` | [SKILL.md](.agents/skills/icm-workspace-architect/SKILL.md) | [CARD.md](.agents/skills/icm-workspace-architect/CARD.md) |
 | `agora-mcp-workbench-architect` | [SKILL.md](.agents/skills/agora-mcp-workbench-architect/SKILL.md) | [CARD.md](.agents/skills/agora-mcp-workbench-architect/CARD.md) |
 | `dynamic-model-router` | [SKILL.md](.agents/skills/dynamic-model-router/SKILL.md) | [CARD.md](.agents/skills/dynamic-model-router/CARD.md) |
 | `structured-data-scout` | [SKILL.md](.agents/skills/structured-data-scout/SKILL.md) | [CARD.md](.agents/skills/structured-data-scout/CARD.md) |
@@ -57,9 +50,9 @@ Deep references: [CONTEXT.md](CONTEXT.md), [Worked Use Cases](docs/USE_CASES.md)
 
 | KI ID | Title | Domain | Isnad |
 |---|---|---|---|
-| `ki-agora-workbench-connector-gateway-dispatcher` | Agora Workbench: Stateless MCP Gateway Policy Cascades & Dispatcher Pool Routing Strategies | `agent_orchestration` | `VERIFIED` |
-| `ki_20260830_django_04` | Transactional Atomic Savepoint Stacks & Multi-Database Router Isolation | `data_engineering` | `VERIFIED` |
-| `ki_audit_20260908_05` | OpenRouter KiloCode Header Coupling in Gateway Service | `security_and_forensics` | `VERIFIED` |
-| `ki-agora-workbench-unified-state-graph-router` | Agora Workbench: Unified Workflow State Graph, Cross-Server Synthetic Bridge Edges & Router Skill Disambiguation | `agent_orchestration` | `VERIFIED` |
-| `ki-shim-deterministic-first-allowlisted-command-router` | Shim: Deterministic-First Command Router, Closed Slash Allowlist & Mutating Classification | `agent_orchestration` | `VERIFIED` |
-| `ki_self_20260901_03` | Stateless MCP Scientific Bridge Isolation | `agent_orchestration` | `VERIFIED` |
+| `ki-agora-workbench-connector-gateway-dispatcher` | Agora Workbench: Stateless MCP Gateway Policy Cascades & Dispatcher Pool Routing Strategies | `agent_orchestration` | `IMPORTED_UNVERIFIED` |
+| `ki_20260830_django_04` | Transactional Atomic Savepoint Stacks & Multi-Database Router Isolation | `data_engineering` | `IMPORTED_UNVERIFIED` |
+| `ki_audit_20260908_05` | OpenRouter KiloCode Header Coupling in Gateway Service | `security_and_forensics` | `IMPORTED_UNVERIFIED` |
+| `ki-agora-workbench-unified-state-graph-router` | Agora Workbench: Unified Workflow State Graph, Cross-Server Synthetic Bridge Edges & Router Skill Disambiguation | `agent_orchestration` | `IMPORTED_UNVERIFIED` |
+| `ki-shim-deterministic-first-allowlisted-command-router` | Shim: Deterministic-First Command Router, Closed Slash Allowlist & Mutating Classification | `agent_orchestration` | `IMPORTED_UNVERIFIED` |
+| `ki_self_20260901_03` | Stateless MCP Scientific Bridge Isolation | `agent_orchestration` | `IMPORTED_UNVERIFIED` |

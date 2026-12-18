@@ -16,10 +16,13 @@ from _compose.runtime_settings import SettingsRegistry  # noqa: E402
 
 
 def test_runtime_settings_4tier_precedence_fail_closed_env_and_cas_updates() -> None:
-    # 1. Invalid launch env fails closed rather than falling through
+    # 1. Invalid launch env (including NaN/Inf) fails closed rather than falling through
     with pytest.raises(ComposeFailure) as bad_env:
         SettingsRegistry(env={"COMPOSE_MAX_RECORDS": "not_an_int"})
     assert bad_env.value.failure_kind == "malformed"
+    with pytest.raises(ComposeFailure) as nan_env:
+        SettingsRegistry(env={"COMPOSE_MEMORY_HALF_LIFE_DAYS": "nan"})
+    assert nan_env.value.failure_kind == "malformed"
 
     reg = SettingsRegistry(env={"COMPOSE_MAX_RECORDS": "2500"})
     assert reg.revision == 0

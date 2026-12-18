@@ -4,7 +4,7 @@ One job: Synthesis, Drafting & Validation for `plugin_engineering`.
 
 ## Scope
 Scaffold and validate sandboxed HarnessPlugin packages with typed ServiceKey contracts and Diataxis documentation.
-Allowed skills: `icm-workspace-architect`, `external-repo-bridge-forge`, `repo-to-plugin-forge`, `deep-repo-auditor`, `repo-reader`, `crafting-skills`.
+Allowed skills: `external-repo-bridge-forge`, `repo-to-plugin-forge`, `deep-repo-auditor`, `repo-reader`, `crafting-skills`.
 
 ## Inputs
 - Domain voice & boundaries: `../../_shared/voice.md`

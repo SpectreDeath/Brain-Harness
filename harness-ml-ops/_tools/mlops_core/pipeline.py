@@ -19,7 +19,18 @@ def verify_bundle(payload: dict[str, Any]) -> dict[str, Any]:
     bid = payload.get("bundle_id", "")
     if bid != expected:
         raise TargetFailure("integrity", f"Bundle checksum mismatch: {bid} != {expected}", operation="inspect_bundle")
-    return {"valid": True, "bundle_id": bid, "envelope_count": len(payload.get("envelopes") or [])}
+    envelopes = payload.get("envelopes")
+    if not isinstance(envelopes, list):
+        raise TargetFailure("malformed", "Bundle 'envelopes' must be a list", operation="inspect_bundle")
+    if "envelope_count" in payload and payload["envelope_count"] != len(envelopes):
+        raise TargetFailure("integrity", "Bundle envelope_count mismatch", operation="inspect_bundle")
+    for idx, env in enumerate(envelopes):
+        if not isinstance(env, dict) or not str(env.get("evidence_id") or "").startswith("ev:"):
+            raise TargetFailure("integrity", f"Envelope {idx} missing valid evidence_id", operation="inspect_bundle")
+        exp_ev = "ev:" + sha256_hex(canonical_json({k: v for k, v in env.items() if k != "evidence_id"}))
+        if env.get("evidence_id") != exp_ev:
+            raise TargetFailure("integrity", f"Envelope {idx} checksum mismatch", operation="inspect_bundle")
+    return {"valid": True, "bundle_id": bid, "envelope_count": len(envelopes)}
 
 
 def export_kg_triples(bundle: dict[str, Any]) -> dict[str, Any]:
@@ -67,8 +78,9 @@ def run_pipeline(manifest_path: str | Path, *, detail: str = "complete") -> dict
     if not isinstance(manifest, dict):
         raise TargetFailure("malformed", "ML Ops manifest must be a JSON object", operation="run_pipeline")
     base = mpath.parent
-    case_id = str(manifest.get("case_id") or "MLOPS-DEMO-001")
-
+    case_id = str(manifest.get("case_id") or "").strip()
+    if not case_id:
+        raise TargetFailure("selection", "Manifest missing required case_id", operation="run_pipeline")
     envelopes: list[dict[str, Any]] = []
     if manifest.get("mlp"):
         envelopes.append(evaluate_mlp_backprop(_load_or_inline(manifest["mlp"], base), target_path=str(manifest["mlp"])))

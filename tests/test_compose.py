@@ -113,8 +113,8 @@ def test_routing_port_contracts_and_io_guard(tmp_path: Path) -> None:
     # Port validators (positive & negative) for all 10 supported schemas
     assert VALID_PORTS == {"kg_triples/1", "bundle/2", "envelope/1", "sarif/2.1.0", "geojson/1", "records/1", "action_proposal/1", "eval_report/1", "pipeline_report/1", "json/any"}
     assert verify_artifact_schema({"schema": "x.kg_triples/1", "triples": [{"subject": "a"}]}, "kg_triples/1")["triple_count"] == 1
-    assert verify_artifact_schema({"bundle_id": "case:abc", "entries": []}, "bundle/2")["bundle_id"] == "case:abc"
-    assert verify_artifact_schema({"evidence_id": "ev:123", "facets": {}}, "envelope/1")["evidence_id"] == "ev:123"
+    assert verify_artifact_schema({"bundle_id": "case:abc", "entries": []}, "bundle/2", deep_verify=False)["bundle_id"] == "case:abc"
+    assert verify_artifact_schema({"evidence_id": "ev:123", "facets": {}}, "envelope/1", deep_verify=False)["evidence_id"] == "ev:123"
     assert verify_artifact_schema({"version": "2.1.0", "runs": [{"results": [{"ruleId": "R1"}]}]}, "sarif/2.1.0")["sarif_result_count"] == 1
     assert verify_artifact_schema({"type": "FeatureCollection", "features": [{"type": "Feature"}]}, "geojson/1")["feature_count"] == 1
     assert verify_artifact_schema({"schema": "portal_core.records/1", "records": [{"id": 1}]}, "records/1")["record_count"] == 1
@@ -142,6 +142,20 @@ def test_routing_port_contracts_and_io_guard(tmp_path: Path) -> None:
             raise AssertionError(f"Expected ComposeFailure for {port_name}")
         except ComposeFailure as exc:
             assert exc.failure_kind == expected_kind
+
+    # Tampered/unverified port payloads must fail closed under default deep_verify=True
+    for fail_payload, fail_port, fail_kind in (
+        ({"triples": [{"subject": "a"}]}, "kg_triples/1", "malformed"),
+        ({"schema": "x.kg_triples/1", "triples": ["not-a-dict"]}, "kg_triples/1", "malformed"),
+        ({"bundle_id": "osintb:fake", "envelopes": [{"tampered": True}]}, "bundle/2", "integrity"),
+        ({"evidence_id": "ev:TAMPERED", "facets": {}}, "envelope/1", "malformed"),
+        ({"case_id": None, "bundle": None}, "pipeline_report/1", "malformed"),
+    ):
+        try:
+            verify_artifact_schema(fail_payload, fail_port, deep_verify=True)
+            raise AssertionError(f"Expected deep_verify=True failure for {fail_port}")
+        except ComposeFailure as exc:
+            assert exc.failure_kind == fail_kind
 
     nested = {"facets": {"fused_graph": {"data": {"total_triples": 4}}}}
     assert extract_port_payload(nested, "facets.fused_graph.data.total_triples") == 4
@@ -212,6 +226,8 @@ def test_cross_harness_static_type_safety_and_validation_edges() -> None:
     malformed_recipes = [
         ({"schema": "wrong/1", "steps": []}, "malformed"),
         ({"schema": "compose_core.recipe/1", "steps": []}, "selection"),
+        ({"schema": "compose_core.recipe/1", "steps": [{"id": "../../escape", "harness": "harness-cloud-k8s"}]}, "access"),
+        ({"schema": "compose_core.recipe/1", "steps": [{"id": "s1", "harness": "harness-electronics-lab", "stdout_port": "sarif/2.1.0"}]}, "conflict"),
         ({"schema": "compose_core.recipe/1", "steps": [{"id": "s1"}]}, "malformed"),
         ({"schema": "compose_core.recipe/1", "steps": [{"id": "s1", "harness": "harness-nonexistent"}]}, "selection"),
         (
@@ -491,12 +507,14 @@ def test_runtime_failure_modes_and_cli_surface(tmp_path: Path) -> None:
     assert val_res.exit_code == 0
     assert json.loads(val_res.output)["valid"] is True
 
+    sum_receipt = tmp_path / "sum_receipt.json"
     sum_res = runner.invoke(
         compose_cli.cli,
-        ["run", str(REPO_ROOT / "recipes" / "re_security_kg_chain.json"), "--run-dir", str(tmp_path / "r_sum"), "--detail", "summary"],
+        ["run", str(REPO_ROOT / "recipes" / "re_security_kg_chain.json"), "--run-dir", str(tmp_path / "r_sum"), "--detail", "summary", "-o", str(sum_receipt)],
     )
     assert sum_res.exit_code == 0, sum_res.output
     assert json.loads(sum_res.output)["verified"] is True
+    assert runner.invoke(compose_cli.cli, ["inspect-receipt", str(sum_receipt), "--run-dir", str(tmp_path / "r_sum")]).exit_code == 0
 
     tampered_file = tmp_path / "tampered_receipt.json"
     tampered_file.write_text(json.dumps({"schema": "compose_core.receipt/1", "receipt_id": "compb:bad"}), encoding="utf-8")
@@ -534,15 +552,21 @@ def test_live_recipes_and_cli_receipt_roundtrip(tmp_path: Path) -> None:
         assert receipt["receipt_id"].startswith("compb:")
         assert all(step["returncode"] == 0 for step in receipt["steps"])
 
-        insp_res = runner.invoke(compose_cli.cli, ["inspect-receipt", str(receipt_file)])
+        insp_res = runner.invoke(compose_cli.cli, ["inspect-receipt", str(receipt_file), "--run-dir", str(run_dir)])
         assert insp_res.exit_code == 0, insp_res.output
+        insp_data = json.loads(insp_res.output)
+        assert insp_data["verification_scope"] == "full_artifacts"
+
+        # Fail closed when step artifacts are absent and --allow-receipt-only is omitted
+        fail_res = runner.invoke(compose_cli.cli, ["inspect-receipt", str(receipt_file)])
+        assert fail_res.exit_code != 0
         assert json.loads(insp_res.output)["verified"] is True
 
         # Verify fused KG triples materialized inside kg_fuse step
         kg_fused = json.loads((run_dir / "kg_fuse" / "stdout.json").read_text(encoding="utf-8"))
         assert kg_fused["facets"]["fused_graph"]["data"]["total_triples"] >= 1
 
-        # Tamper detection check
+        # Tamper detection check (both receipt body and on-disk step artifact)
         if idx == 1:
             tampered = json.loads(json.dumps(receipt))
             tampered["recipe_id"] = "TAMPERED"
@@ -551,6 +575,9 @@ def test_live_recipes_and_cli_receipt_roundtrip(tmp_path: Path) -> None:
                 raise AssertionError("Expected ComposeFailure on tampered receipt")
             except ComposeFailure as exc:
                 assert exc.failure_kind == "integrity"
+            (run_dir / "kg_fuse" / "stdout.json").write_text('{"tampered": true}\n', encoding="utf-8")
+            art_tamper_cli = runner.invoke(compose_cli.cli, ["inspect-receipt", str(receipt_file), "--run-dir", str(run_dir)])
+            assert art_tamper_cli.exit_code == 2
 
 
 def test_deep_cryptographic_port_verification_stops_tampering(tmp_path: Path) -> None:
@@ -691,9 +718,15 @@ def test_compose_env_scrubbing_tempfile_hooks_and_external_call_trace(tmp_path: 
     assert scrubbed["SAFE_FLAG"] == "1"
     assert scrubbed["COMPOSE_MODE"] == "strict"
 
-    # 2. Untrusted repo-sourced hooks are refused; user-config pre_step hook blocks on non-zero exit
+    # 2. Self-declared hook source without trusted_origin is refused, and repo-origin hooks are refused
     try:
-        run_lifecycle_hooks("pre_step", {"step_id": "s1"}, {"source": "repo", "pre_step": ["echo hi"]}, blocking=True)
+        run_lifecycle_hooks("pre_step", {"step_id": "s1"}, {"source": "user_config", "pre_step": ["echo hi"]}, blocking=True)
+        raise AssertionError("Expected policy rejection when trusted_origin is omitted")
+    except ComposeFailure as exc:
+        assert exc.failure_kind == "selection"
+
+    try:
+        run_lifecycle_hooks("pre_step", {"step_id": "s1"}, {"pre_step": ["echo hi"]}, blocking=True, trusted_origin="repo")
         raise AssertionError("Expected policy rejection for repo-origin hooks")
     except ComposeFailure as exc:
         assert exc.failure_kind == "selection"
@@ -740,7 +773,8 @@ def test_compose_env_scrubbing_tempfile_hooks_and_external_call_trace(tmp_path: 
         catalog=catalog,
         executor=_ok_exec,
         env_policy={"inherit": "core", "ignore_default_excludes": False, "set": {"TEST_SANDBOX": "yes"}},
-        hooks_config={"source": "user_config", "pre_step": [f'{sys.executable} -c "import sys; sys.exit(0)"']},
+        hooks_config={"pre_step": [f'{sys.executable} -c "import sys; sys.exit(0)"']},
+        hooks_trusted_origin="user_config",
         trace_dir=ext_trace,
     )
     assert receipt["step_count"] == 1
@@ -758,9 +792,9 @@ def test_compose_env_scrubbing_tempfile_hooks_and_external_call_trace(tmp_path: 
             catalog=catalog,
             executor=_ok_exec,
             hooks_config={
-                "source": "user_config",
                 "pre_step": [f'{sys.executable} -c "import sys; sys.stderr.write(\'denied_by_hook\'); sys.exit(2)"'],
             },
+            hooks_trusted_origin="user_config",
         )
         raise AssertionError("Expected blocking hook refusal")
     except ComposeFailure as exc:

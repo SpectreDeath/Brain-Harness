@@ -69,7 +69,6 @@ MERGE (c:Capability {id: "ast_taint_scan"}) MERGE (p:Capability {id: "security_f
 MERGE (c:Capability {id: "authorship_attribution_stylometry"}) MERGE (p:Capability {id: "linguistic_forensics"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "binary_disassembly"}) MERGE (p:Capability {id: "reverse_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "bitemporal_as_of_query"}) MERGE (p:Capability {id: "ontology_reasoning"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
-MERGE (c:Capability {id: "bitemporal_normalization"}) MERGE (p:Capability {id: "memory_governance"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "blast_radius_analysis"}) MERGE (p:Capability {id: "architecture_analysis"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "bloat_detection"}) MERGE (p:Capability {id: "context_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "bluetooth_ble_gatt_bridge"}) MERGE (p:Capability {id: "electronics_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
@@ -88,6 +87,7 @@ MERGE (c:Capability {id: "commit_diff_sast"}) MERGE (p:Capability {id: "security
 MERGE (c:Capability {id: "compass_evolution"}) MERGE (p:Capability {id: "agent_evolution"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "component_cross_reference"}) MERGE (p:Capability {id: "electronics_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "compute_model_sizing"}) MERGE (p:Capability {id: "ml_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
+MERGE (c:Capability {id: "content_addressed_prefix_calltrace"}) MERGE (p:Capability {id: "context_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "correlation_and_regression"}) MERGE (p:Capability {id: "data_analysis_and_visualization"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "crs_projection_audit"}) MERGE (p:Capability {id: "spatial_intelligence"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "cycle_safe_subclass_check"}) MERGE (p:Capability {id: "ontology_reasoning"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
@@ -113,6 +113,8 @@ MERGE (c:Capability {id: "endogenous_reflection"}) MERGE (p:Capability {id: "age
 MERGE (c:Capability {id: "entropy_and_strings"}) MERGE (p:Capability {id: "reverse_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "epistemic_promotion"}) MERGE (p:Capability {id: "memory_governance"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "epistemic_veracity_scoring"}) MERGE (p:Capability {id: "linguistic_forensics"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
+MERGE (c:Capability {id: "external_alternates_rollback_safety"}) MERGE (p:Capability {id: "agent_evolution"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
+MERGE (c:Capability {id: "fail_closed_safety_refusal"}) MERGE (p:Capability {id: "agent_reliability"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "five_part_diagnostics"}) MERGE (p:Capability {id: "agent_evolution"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "formal_dialog_closure"}) MERGE (p:Capability {id: "ontology_reasoning"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "four_axis_repo_audit"}) MERGE (p:Capability {id: "plugin_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
@@ -134,6 +136,7 @@ MERGE (c:Capability {id: "kg_triple_fusion"}) MERGE (p:Capability {id: "knowledg
 MERGE (c:Capability {id: "kinetic_typed_action_gate"}) MERGE (p:Capability {id: "portal_connectors"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "knowledge_item_staging"}) MERGE (p:Capability {id: "knowledge_distillation"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "laya_entropy_ranking"}) MERGE (p:Capability {id: "ontology_reasoning"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
+MERGE (c:Capability {id: "lazy_mcp_cli_manifest"}) MERGE (p:Capability {id: "portal_connectors"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "linguistic_fingerprinting"}) MERGE (p:Capability {id: "linguistic_forensics"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "link_collision_scan"}) MERGE (p:Capability {id: "context_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "live_drift_diff"}) MERGE (p:Capability {id: "infrastructure_security"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
@@ -153,6 +156,7 @@ MERGE (c:Capability {id: "offline_html_viz_reporting"}) MERGE (p:Capability {id:
 MERGE (c:Capability {id: "okf_bm25_scoping"}) MERGE (p:Capability {id: "memory_governance"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "openapi_validation"}) MERGE (p:Capability {id: "documentation_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "osint_triage"}) MERGE (p:Capability {id: "osint_investigation"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
+MERGE (c:Capability {id: "overflow_only_compaction"}) MERGE (p:Capability {id: "context_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "paired_ttest_eval"}) MERGE (p:Capability {id: "agent_reliability"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "pareto_candidate_scoring"}) MERGE (p:Capability {id: "agent_evolution"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "passive_network_diagnostics"}) MERGE (p:Capability {id: "security_forensics"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
@@ -162,6 +166,7 @@ MERGE (c:Capability {id: "pii_column_detection"}) MERGE (p:Capability {id: "data
 MERGE (c:Capability {id: "plugin_contract_verification"}) MERGE (p:Capability {id: "kernel_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "plugin_scaffolding_validation"}) MERGE (p:Capability {id: "plugin_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "portal_registry_and_kg_projection"}) MERGE (p:Capability {id: "portal_connectors"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
+MERGE (c:Capability {id: "private_git_alternates_snapshots"}) MERGE (p:Capability {id: "agent_runtime"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "prometheus_slo_check"}) MERGE (p:Capability {id: "infrastructure_security"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "prompt_budget_audit"}) MERGE (p:Capability {id: "context_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "property_graph_ingestion"}) MERGE (p:Capability {id: "knowledge_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
@@ -170,6 +175,7 @@ MERGE (c:Capability {id: "questio_dialectical_gate"}) MERGE (p:Capability {id: "
 MERGE (c:Capability {id: "rdap_dns_ct_recon"}) MERGE (p:Capability {id: "osint_investigation"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "redteam_eval"}) MERGE (p:Capability {id: "security_forensics"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "reliability_calibration"}) MERGE (p:Capability {id: "agent_reliability"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
+MERGE (c:Capability {id: "repo_instruction_trust_gate"}) MERGE (p:Capability {id: "agent_runtime"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "rhetorical_contradiction_audit"}) MERGE (p:Capability {id: "linguistic_forensics"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "rol_reconstruction_proofs"}) MERGE (p:Capability {id: "reverse_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "rolling_delta_shift_detection"}) MERGE (p:Capability {id: "linguistic_forensics"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
@@ -180,6 +186,7 @@ MERGE (c:Capability {id: "schematic_erc_check"}) MERGE (p:Capability {id: "elect
 MERGE (c:Capability {id: "semantic_answerability_gate"}) MERGE (p:Capability {id: "ontology_reasoning"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "serial_turn_scheduling"}) MERGE (p:Capability {id: "swarm_orchestration"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "servicekey_dag_audit"}) MERGE (p:Capability {id: "kernel_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
+MERGE (c:Capability {id: "session_local_mcp_fail_closed"}) MERGE (p:Capability {id: "portal_connectors"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "session_tree_audit"}) MERGE (p:Capability {id: "agent_runtime"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "shacl_policy_filtering"}) MERGE (p:Capability {id: "ontology_reasoning"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "shift_left_security_scan"}) MERGE (p:Capability {id: "kernel_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
@@ -195,17 +202,21 @@ MERGE (c:Capability {id: "sqlite_readonly_sql_portal"}) MERGE (p:Capability {id:
 MERGE (c:Capability {id: "statistical_eda_profiling"}) MERGE (p:Capability {id: "data_analysis_and_visualization"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "statistical_watermark_decoding"}) MERGE (p:Capability {id: "linguistic_forensics"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "streaming_sse_cors_audit"}) MERGE (p:Capability {id: "interface_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
+MERGE (c:Capability {id: "strict_retry_error_taxonomy"}) MERGE (p:Capability {id: "agent_reliability"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "subnet_analysis"}) MERGE (p:Capability {id: "security_forensics"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
+MERGE (c:Capability {id: "subprocess_env_scrubbing"}) MERGE (p:Capability {id: "portal_connectors"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "survival_censoring_analysis"}) MERGE (p:Capability {id: "ml_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "svg_chart_rendering"}) MERGE (p:Capability {id: "data_analysis_and_visualization"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "symlink_sandbox_guard"}) MERGE (p:Capability {id: "agent_runtime"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "tabular_profiling"}) MERGE (p:Capability {id: "data_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "telemetry_spatial_resolution"}) MERGE (p:Capability {id: "spatial_intelligence"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "temp_sandbox_salvage"}) MERGE (p:Capability {id: "memory_governance"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
+MERGE (c:Capability {id: "tempfile_user_lifecycle_hooks"}) MERGE (p:Capability {id: "agent_runtime"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "tfidf_concept_linking"}) MERGE (p:Capability {id: "knowledge_distillation"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "timeline_reconstruction"}) MERGE (p:Capability {id: "memory_governance"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "token_compression"}) MERGE (p:Capability {id: "context_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "trajectory_harvesting"}) MERGE (p:Capability {id: "knowledge_distillation"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
+MERGE (c:Capability {id: "transactional_transcript_last_good"}) MERGE (p:Capability {id: "context_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "ui_primitive_aria_audit"}) MERGE (p:Capability {id: "interface_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "uncertainty_auditing"}) MERGE (p:Capability {id: "agent_reliability"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "uplift_evaluation"}) MERGE (p:Capability {id: "meta_skills"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);

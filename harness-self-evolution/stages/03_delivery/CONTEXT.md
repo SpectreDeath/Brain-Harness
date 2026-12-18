@@ -4,7 +4,7 @@ One job: Delivery & Gate Verification for `agent_orchestration`.
 
 ## Scope
 Verify stage outputs, run dock gates, and deliver final agent_orchestration verdict.
-Allowed skills: `icm-workspace-architect`, `agent-harness-architect`, `ai-native-harness-engineer`, `harness-compass`, `harness-reflector`, `crafting-skills`.
+Allowed skills: `agent-harness-architect`, `ai-native-harness-engineer`, `harness-compass`, `harness-reflector`, `crafting-skills`.
 
 ## Inputs
 - Domain voice & boundaries: `../../_shared/voice.md`

@@ -21,7 +21,6 @@ tools:
 - bigquery-augmented-analytics
 - data-management-architect
 - garf-reporting-architect
-- icm-workspace-architect
 - paperless-document-pipeline
 entrypoints:
   validate:
@@ -39,22 +38,6 @@ entrypoints:
     - command: python _tools/audit_docs.py
       workdir: .
       expected_output: DOCS_AUDIT_OK
-  icm-audit:
-    description: Verify ICM workspace audit invariants (10/10, entry file < 80 lines).
-    write_path: false
-    steps:
-    - command: python -c "from harness.services.icm_architect import IcmAuditor; r
-        = IcmAuditor().audit_workspace('.'); assert r.valid, r.violations; print('ICM_AUDIT_OK')"
-      workdir: .
-      expected_output: ICM_AUDIT_OK
-  icm-links:
-    description: Verify all ICM relative links and contract inputs resolve cleanly.
-    write_path: false
-    steps:
-    - command: python -c "from harness.services.icm_architect import IcmVerifier;
-        r = IcmVerifier().verify_links('.'); assert r.valid, r.broken_links; print('ICM_LINKS_OK')"
-      workdir: .
-      expected_output: ICM_LINKS_OK
   test:
     description: Run harness smoke and behavioral pytest suite.
     write_path: false
@@ -62,17 +45,10 @@ entrypoints:
     - command: python -m pytest -q tests
       workdir: .
   triage-fixtures:
-    description: Run standalone lake_core contract validation, Medallion profiling, and SQL DAG verification pipeline against fixtures.
+    description: Run standalone lake_core contract validation, Medallion profiling,
+      and SQL DAG verification pipeline against fixtures.
     write_path: false
     steps:
-    - command: python .agents/skills/data-management-architect/scripts/lake_cli.py run-pipeline fixtures/lake_manifest.json --detail summary
+    - command: python .agents/skills/data-management-architect/scripts/lake_cli.py
+        run-pipeline fixtures/lake_manifest.json --detail summary
       workdir: .
-  icm-verdicts:
-    description: Verify all pipeline stages have pass verdicts and non-empty outputs.
-    write_path: false
-    steps:
-    - command: python -c "from harness.services.icm_architect import IcmAuditor; r
-        = IcmAuditor().audit_workspace('.', require_stage_verdicts=True); assert r.valid,
-        r.violations; print('ICM_VERDICTS_OK')"
-      workdir: .
-      expected_output: ICM_VERDICTS_OK

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import math
 from pathlib import Path
+import re
 from typing import Any, Sequence
 
 from .io_guard import (
@@ -25,6 +26,7 @@ from .io_guard import (
 from .opinions import from_evidence, gate_opinion
 
 SNAP_MEMORY_SCHEMA = "compose_core.snap_memory/1"
+_REAL_RECEIPT_RE = re.compile(r"^compb:[0-9a-f]{64}$")
 
 
 def _tokens(text: str) -> set[str]:
@@ -85,7 +87,8 @@ def record_episode(
         "ports_used": [str(p) for p in ports_used],
         "tags": sorted({str(t).lower() for t in tags if str(t).strip()}),
         "outcome": outcome,
-        "receipt_id": receipt_id or ("compb:" + sha256_hex(canonical_json({"q": query, "c": chain, "ts": now_iso}))),
+        "receipt_id": str(receipt_id) if receipt_id is not None else None,
+        "verified": bool(receipt_id is not None and _REAL_RECEIPT_RE.fullmatch(str(receipt_id))),
         "latency_ms": round(float(latency_ms), 2),
         "observed_at_utc": now_iso,
         "valid_at_utc": now_iso,
@@ -125,6 +128,8 @@ def score_chain_memory(
     chain_counts: dict[str, list[float]] = {}
 
     for ep in memory_doc.get("episodes") or []:
+        if not ep.get("verified") or str(ep.get("episode_id") or "").startswith("seed_"):
+            continue
         ep_toks = _tokens(str(ep.get("query") or "")) | set(str(t).lower() for t in (ep.get("tags") or []))
         overlap = len(q_toks & ep_toks)
         if overlap == 0:
@@ -135,19 +140,21 @@ def score_chain_memory(
             obs_dt = _parse_iso_utc(str(ep.get("observed_at_utc") or ""))
             age_days = max(0.0, (now_dt - obs_dt).total_seconds() / 86400.0)
         except ValueError:
-            age_days = 0.0
+            continue
         ret = ebbinghaus_retention(age_days, stability_days=half_life_days)
         is_ok = ep.get("outcome") == "ok"
         polarity = 1.0 if is_ok else -0.85
         raw_w = round(jaccard * ret * polarity, 4)
 
-        for h in ep_chain:
-            chain_priors[h] = round(chain_priors.get(h, 0.0) + raw_w, 4)
-            counts = chain_counts.setdefault(h, [0.0, 0.0])
-            if is_ok:
-                counts[0] += ret
-            else:
-                counts[1] += ret
+        if overlap >= 3 and jaccard >= 0.08:
+            for h in ep_chain:
+                chain_priors[h] = round(chain_priors.get(h, 0.0) + raw_w, 4)
+                counts = chain_counts.setdefault(h, [0.0, 0.0])
+                weighted_ret = ret * jaccard
+                if is_ok:
+                    counts[0] += weighted_ret
+                else:
+                    counts[1] += weighted_ret
 
         if cand_set & set(ep_chain):
             exact_bonus = 1.5 if cand_tuple == ep_chain else (1.0 if set(ep_chain).issubset(cand_set) else 0.4)

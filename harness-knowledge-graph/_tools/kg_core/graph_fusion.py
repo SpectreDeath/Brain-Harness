@@ -72,7 +72,7 @@ def _triple_opinion(t: dict[str, Any]) -> Opinion:
     raw_op = t.get("opinion")
     if isinstance(raw_op, dict) and {"b", "d", "u"}.issubset(raw_op.keys()):
         return Opinion.from_dict(raw_op).with_meta(claim_type="kg_triple")
-    conf = float(t.get("confidence", 0.7 if t.get("inferred") else 1.0))
+    conf = float(t.get("confidence", 0.5 if t.get("inferred") else 0.5))
     u_def = 0.50 if bool(t.get("inferred", False)) else 0.40
     return from_point_unknown_depth(conf, a=0.5, u_default=u_def, W=2.0, claim_type="kg_triple")
 
@@ -113,7 +113,7 @@ def fuse_triple_envelopes(
                     "object": key[2],
                     "inferred": bool(t.get("inferred", False)),
                     "boundary_layer": str(t.get("boundary_layer") or "PRIMARY_FACT"),
-                    "confidence": float(t.get("confidence", 1.0)),
+                    "confidence": float(t.get("confidence", 0.5)),
                     "provenances": sorted({str(t.get("provenance") or "ev:unknown")}),
                     "source_schemas": sorted({schema_grp}),
                     "valid_from": t.get("valid_from"),

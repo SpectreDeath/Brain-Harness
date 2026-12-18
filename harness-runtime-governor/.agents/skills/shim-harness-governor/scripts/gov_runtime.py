@@ -4,11 +4,17 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+import shlex
 import subprocess
+import sys
 import tempfile
 from typing import Any
 
-from gov_core.git_snapshots import (
+_TOOLS = Path(__file__).resolve().parents[4] / "_tools"
+if _TOOLS.is_dir() and str(_TOOLS) not in sys.path:
+    sys.path.insert(0, str(_TOOLS))
+
+from gov_core.git_snapshots import (  # noqa: E402
     GIT_IDENTITY,
     GIT_SAFE_PREFIX,
     MAX_SNAPSHOT_FILE_BYTES,
@@ -18,8 +24,8 @@ from gov_core.git_snapshots import (
     private_store_path,
     validate_snapshot_workdir,
 )
-from gov_core.io_guard import TargetFailure
-from gov_core.lifecycle_hooks import normalize_user_hooks, prepare_hook_payload
+from gov_core.io_guard import TargetFailure  # noqa: E402
+from gov_core.lifecycle_hooks import normalize_user_hooks, prepare_hook_payload  # noqa: E402
 
 
 def execute_lifecycle_hooks(
@@ -41,12 +47,22 @@ def execute_lifecycle_hooks(
     executed = 0
     for spec in entries:
         try:
+            raw_cmd = spec["command"]
+            if isinstance(raw_cmd, str):
+                argv = shlex.split(raw_cmd, posix=(os.name != "nt"))
+                if os.name == "nt":
+                    argv = [
+                        tok[1:-1] if len(tok) >= 2 and ((tok[0] == '"' and tok[-1] == '"') or (tok[0] == "'" and tok[-1] == "'")) else tok
+                        for tok in argv
+                    ]
+            else:
+                argv = list(raw_cmd)
             with tempfile.TemporaryFile() as stdin_f, tempfile.TemporaryFile() as stdout_f, tempfile.TemporaryFile() as stderr_f:
                 stdin_f.write(body)
                 stdin_f.seek(0)
                 done = subprocess.run(
-                    spec["command"],
-                    shell=True,
+                    argv,
+                    shell=False,
                     stdin=stdin_f,
                     stdout=stdout_f,
                     stderr=stderr_f,

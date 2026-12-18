@@ -28,7 +28,9 @@ def run_electronics_pipeline(
         raise TargetFailure("malformed", "Electronics manifest must be a JSON object", operation="run_electronics_pipeline", path=mpath)
 
     base = mpath.parent
-    case_id = str(manifest.get("case_id") or "ELEC-DEMO-001")
+    case_id = str(manifest.get("case_id") or "").strip()
+    if not case_id:
+        raise TargetFailure("selection", "Manifest missing required case_id", operation="run_pipeline")
     envelopes: list[dict[str, Any]] = []
 
     res_env = query_video_resources()

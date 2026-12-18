@@ -137,22 +137,11 @@ Maintain long-term system calibration through continuous telemetry aggregation a
 
 The capability is elevated into an authoritative micro-kernel service seam and slotted domain engine compliant with **Rule 49 (Skill-to-IoC Micro-Kernel Seam Elevation Invariant)**.
 
-### 1. In-Memory Micro-Kernel IoC Resolution
+### 1. Standalone Core Seam (`_tools/rel_core`)
 
 ```python
-from harness.kernel.context import ServiceContext
-from harness.services.uncertainty_guard import UNCERTAINTY_GUARD_SERVICE_KEY
-
-# Resolve UncertaintyGuardService from IoC container
-guard_svc = context.require(UNCERTAINTY_GUARD_SERVICE_KEY)
-
-# Execute unified 3-layer request interception
-result = guard_svc.intercept_request(
-    query="Configure corporate VPN",
-    retrieved_chunks=["Corporate VPN setup instructions..."],
-    token_logprobs=[-0.12, -0.08, -0.15],
-    draft_response="Follow the standard VPN profile setup."
-)
+from rel_core.pipeline import run_pipeline
+```
 
 if result.state == "PASSED_VERIFIED":
     print("Delivered response:", result.response_text)

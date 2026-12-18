@@ -20,7 +20,6 @@ boundaries:
   - git push --force
   - rm -rf
 tools:
-- icm-workspace-architect
 - rhetorical-contradiction-audit
 - stylometric-authorship-forensics
 - synthetic-watermark-veracity
@@ -33,7 +32,8 @@ entrypoints:
       workdir: .
       expected_output: DOCK_HARNESS_OK
   audit-docs:
-    description: Verify documentation bundle, companion CARD.md files, and relative links.
+    description: Verify documentation bundle, companion CARD.md files, and relative
+      links.
     write_path: false
     steps:
     - command: python _tools/audit_docs.py
@@ -46,9 +46,11 @@ entrypoints:
     - command: python -m pytest -q tests
       workdir: .
   triage-fixtures:
-    description: Run offline stylometric, watermark, veracity & rhetoric pipeline against fixtures.
+    description: Run offline stylometric, watermark, veracity & rhetoric pipeline
+      against fixtures.
     write_path: false
     steps:
-    - command: python .agents/skills/stylometric-authorship-forensics/scripts/stylo_cli.py run-pipeline fixtures/stylo_manifest.json --detail summary
+    - command: python .agents/skills/stylometric-authorship-forensics/scripts/stylo_cli.py
+        run-pipeline fixtures/stylo_manifest.json --detail summary
       workdir: .
       expected_output: STYLO-DEMO-001

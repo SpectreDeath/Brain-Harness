@@ -24,6 +24,22 @@ REVIEW_STAGES_5 = (
 )
 
 
+def _strict_bool(value: Any, *, default: bool = False, field: str = "") -> bool:
+    if value is None:
+        return default
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, int) and value in (0, 1):
+        return bool(value)
+    if isinstance(value, str):
+        low = value.strip().lower()
+        if low in ("true", "1", "yes", "on"):
+            return True
+        if low in ("false", "0", "no", "off"):
+            return False
+    raise ValueError(f"Expected boolean for {field or 'flag'}, got {value!r}")
+
+
 def evaluate_elephant_goldfish_review(
     spec: dict[str, Any],
     *,
@@ -36,8 +52,8 @@ def evaluate_elephant_goldfish_review(
 
     for st in REVIEW_STAGES_5:
         info = stages.get(st) or {}
-        elephant_ok = bool(info.get("elephant_pass", False))
-        goldfish_ok = bool(info.get("goldfish_pass", False))
+        elephant_ok = _strict_bool(info.get("elephant_pass"), default=False, field="elephant_pass")
+        goldfish_ok = _strict_bool(info.get("goldfish_pass"), default=False, field="goldfish_pass")
         passed = elephant_ok and goldfish_ok
         if not passed:
             blockers.append(f"{st}:elephant={elephant_ok},goldfish={goldfish_ok}")

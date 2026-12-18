@@ -10,8 +10,7 @@ Architecture Deepening & Monolith Decomposition Harness (`domain=architecture`, 
 - Operations Runbook: [docs/RUNBOOK.md](docs/RUNBOOK.md)
 - Factory Voice: [_shared/voice.md](_shared/voice.md)
 
-## Included Skills (6)
-- `icm-workspace-architect`: [.agents/skills/icm-workspace-architect/SKILL.md](.agents/skills/icm-workspace-architect/SKILL.md)
+## Included Skills (5)
 - `architecture-deepening-workflow`: [.agents/skills/architecture-deepening-workflow/SKILL.md](.agents/skills/architecture-deepening-workflow/SKILL.md)
 - `monolith-decomposition-engine`: [.agents/skills/monolith-decomposition-engine/SKILL.md](.agents/skills/monolith-decomposition-engine/SKILL.md)
 - `data-topology-mapper`: [.agents/skills/data-topology-mapper/SKILL.md](.agents/skills/data-topology-mapper/SKILL.md)

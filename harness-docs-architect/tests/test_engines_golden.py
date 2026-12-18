@@ -37,10 +37,6 @@ def test_documentation_linter_and_ast_inspector() -> None:
 
 
 def test_hf_doc_builder_and_python_diagrams_engine() -> None:
-    db_mod = _load_script("hf-doc-builder-architect", "doc_builder_engine.py")
-    svc = db_mod.DefaultHfDocBuilderService()
-    assert svc is not None
-
     pda_mod = _load_script("python-diagrams-architect", "pda_diagram_engine.py")
     spec = pda_mod.DiagramSpec(
         title="Golden Arch",

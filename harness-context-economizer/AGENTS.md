@@ -10,8 +10,7 @@ Context & Token Economy Auditor Harness (`domain=context_engineering`, ICM form:
 - Operations Runbook: [docs/RUNBOOK.md](docs/RUNBOOK.md)
 - Factory Voice: [_shared/voice.md](_shared/voice.md)
 
-## Included Skills (6)
-- `icm-workspace-architect`: [.agents/skills/icm-workspace-architect/SKILL.md](.agents/skills/icm-workspace-architect/SKILL.md)
+## Included Skills (5)
 - `headroom-context-optimizer`: [.agents/skills/headroom-context-optimizer/SKILL.md](.agents/skills/headroom-context-optimizer/SKILL.md)
 - `token-economizer`: [.agents/skills/token-economizer/SKILL.md](.agents/skills/token-economizer/SKILL.md)
 - `codebase-context-governor`: [.agents/skills/codebase-context-governor/SKILL.md](.agents/skills/codebase-context-governor/SKILL.md)

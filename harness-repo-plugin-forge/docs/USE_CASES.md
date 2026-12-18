@@ -7,14 +7,14 @@ Links: [README](../README.md) | [Operational Contract](../CONTEXT.md) | [Runbook
 - **Trigger / Input:** Execute 4-axis repository audits and extract architectural commit trajectories from foreign Git repositories.
 - **Command / Stage Sequence:** Inspect [../CONTEXT.md](../CONTEXT.md), execute step workflow under `pipeline`, and record structured outputs on disk.
 - **Expected Artifact:** Verified output artifact in the harness workspace folder matching ICM shelf/stage schema.
-- **Pass/Fail Check:** `harness icm audit .`, `harness icm links .`, and `harness dock run harness-repo-plugin-forge audit-docs` pass with zero errors.
+- **Pass/Fail Check:** `python _tools/audit_docs.py` and `python -m pytest -q tests` pass with zero errors.
 
 ## Scenario 2
 
 - **Trigger / Input:** Scaffold and validate sandboxed HarnessPlugin packages with typed ServiceKey contracts and Diataxis documentation.
 - **Command / Stage Sequence:** Inspect [../CONTEXT.md](../CONTEXT.md), execute step workflow under `pipeline`, and record structured outputs on disk.
 - **Expected Artifact:** Verified output artifact in the harness workspace folder matching ICM shelf/stage schema.
-- **Pass/Fail Check:** `harness icm audit .`, `harness icm links .`, and `harness dock run harness-repo-plugin-forge audit-docs` pass with zero errors.
+- **Pass/Fail Check:** `python _tools/audit_docs.py` and `python -m pytest -q tests` pass with zero errors.
 
 ## Scenario 3: Cold-Agent & Drift Verification
 

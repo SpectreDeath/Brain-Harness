@@ -32,7 +32,7 @@ class AnalysisRequest:
     target_text: str | None = None
     records_payload: dict[str, Any] | None = None
     target_label: str = "inline:target"
-    case_id: str = "STYLO-DEMO-001"
+    case_id: str = "inline-stylo"
     candidates: Mapping[str, str | Sequence[str]] | None = None
     impostors: Mapping[str, str | Sequence[str]] | None = None
     suspect_author: str | None = None
@@ -67,7 +67,7 @@ class AnalysisRequest:
             target_text=str(spec["target_text"]) if spec.get("target_text") is not None else None,
             records_payload=recs,
             target_label=str(spec.get("target_label") or "inline:target"),
-            case_id=str(spec.get("case_id") or "STYLO-DEMO-001"),
+            case_id=str(spec.get("case_id") or "inline-stylo"),
             candidates=cands,
             impostors=imps,
             suspect_author=str(spec["suspect_author"]) if spec.get("suspect_author") else None,
@@ -152,7 +152,7 @@ class AnalysisRequest:
             target_text=target_text,
             records_payload=records_payload,
             target_label=target_label,
-            case_id=str(manifest.get("case_id") or "STYLO-DEMO-001"),
+            case_id=str(manifest.get("case_id") or f"stylo-{mp.stem}"),
             candidates=candidates,
             impostors=impostors,
             suspect_author=str(manifest["suspect_author"]) if manifest.get("suspect_author") else None,

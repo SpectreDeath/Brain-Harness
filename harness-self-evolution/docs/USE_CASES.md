@@ -7,14 +7,14 @@ Links: [README](../README.md) | [Operational Contract](../CONTEXT.md) | [Runbook
 - **Trigger / Input:** Audit 5-part agent harness architectures and 4-gate behavioral pipelines with continuous drift telemetry.
 - **Command / Stage Sequence:** Inspect [../CONTEXT.md](../CONTEXT.md), execute step workflow under `pipeline`, and record structured outputs on disk.
 - **Expected Artifact:** Verified output artifact in the harness workspace folder matching ICM shelf/stage schema.
-- **Pass/Fail Check:** `harness icm audit .`, `harness icm links .`, and `harness dock run harness-self-evolution audit-docs` pass with zero errors.
+- **Pass/Fail Check:** `python _tools/audit_docs.py` and `python -m pytest -q tests` pass with zero errors.
 
 ## Scenario 2
 
 - **Trigger / Input:** Execute HarnessCompass + R3 constrained evolution and endogenous reflection over Harness reports and logs.
 - **Command / Stage Sequence:** Inspect [../CONTEXT.md](../CONTEXT.md), execute step workflow under `pipeline`, and record structured outputs on disk.
 - **Expected Artifact:** Verified output artifact in the harness workspace folder matching ICM shelf/stage schema.
-- **Pass/Fail Check:** `harness icm audit .`, `harness icm links .`, and `harness dock run harness-self-evolution audit-docs` pass with zero errors.
+- **Pass/Fail Check:** `python _tools/audit_docs.py` and `python -m pytest -q tests` pass with zero errors.
 
 ## Scenario 3: Cold-Agent & Drift Verification
 

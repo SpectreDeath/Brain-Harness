@@ -25,8 +25,9 @@ Every scratch neural network engagement enforces three architectural pillars:
 
 The skill provides deterministic, non-interactive execution engines in `scripts/`:
 
-- `python scripts/scratch_nn.py train [--epochs 10000] [--lr 0.1] [--seed 42] [--json]`: Trains the 2-layer network on the XOR dataset and outputs convergence metrics.
-- `python scripts/scratch_nn.py verify [--json]`: Executes deterministic convergence diagnostics asserting loss reduction and 100% classification accuracy.
+- `python scripts/scratch_nn.py check`: Verifies MLP forward/backprop and central finite-difference gradients.
+- `python scripts/mlops_cli.py eval-mlp`: Computes MLP analytical backprop and central finite-difference checks.
+- `python scripts/mlops_cli.py run-pipeline <manifest.json>`: Runs the end-to-end ML Ops pipeline and emits sealed `mlopsb:<sha256>` bundles.
 
 Consult co-located architectural reference guides in `references/`:
 - When deriving chain-rule partial derivatives or verifying analytical equations, consult [`backpropagation-calculus-guide.md`](references/backpropagation-calculus-guide.md) for full step-by-step calculus proofs, matrix dimensions, and the $\tanh'$ derivative identity.
@@ -114,10 +115,10 @@ Derive and compute analytical gradients across all parameters, updating weights 
 Verify end-to-end training convergence on XOR and translate verified NumPy logic into modular PyTorch architecture per `numpy-to-pytorch-translation-table.md`.
 
 #### Procedure
-1. Execute full training loop for 10,000 epochs via `python scripts/scratch_nn.py train --epochs 10000`.
+1. Execute gradient verification via `python scripts/scratch_nn.py check` (or `python scripts/mlops_cli.py eval-mlp`).
 2. Verify convergence: assert final loss is strictly less than initial loss, and assert predicted XOR truth table matches $\{0, 1, 1, 0\}$ with $100\%$ accuracy.
 3. Translate NumPy arrays and manual gradients into idiomatic `torch.nn.Module` subclasses implementing `nn.Linear`, `nn.Tanh`, `nn.Sigmoid`, and `torch.optim.SGD`.
-4. Run automated diagnostic verification via `python scripts/scratch_nn.py verify`.
+4. Run automated diagnostic verification via `python scripts/mlops_cli.py run-pipeline fixtures/mlops_manifest.json --detail complete`.
 
 > **Completion Gate**: `XOR training convergence verified with 100% accuracy and PyTorch equivalent translated`
 

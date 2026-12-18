@@ -26,19 +26,13 @@ Execute commit-history security triage, binary/bundle dissection, and multi-prov
 
 ## Quick Start
 
-Run from this harness directory (or via Prime's `.venv\Scripts\harness.exe` if not on PATH):
+Run standalone CLI, doc verification, and tests from this harness directory:
 
 ```powershell
-harness dock inspect .
-harness dock run harness-security-forensics validate
-harness dock run harness-security-forensics audit-docs
-harness dock run harness-security-forensics icm-audit
-harness dock run harness-security-forensics icm-links
-harness icm audit .
-harness icm links .
+python .agents/skills/mantis-security-review/scripts/sec_cli.py run-pipeline fixtures/sec_manifest.json --detail complete
+python _tools/audit_docs.py
+python -m pytest -q tests
 ```
-
-Without an activated venv, standalone doc verification also runs directly via `python _tools/audit_docs.py`.
 
 Deep references: [CONTEXT.md](CONTEXT.md), [Architecture](docs/ARCHITECTURE.md), [CLI Reference](docs/CLI_REFERENCE.md), [Worked Use Cases](docs/USE_CASES.md), [Graph Provenance](docs/PROVENANCE.md), [Operations Runbook](docs/RUNBOOK.md).
 
@@ -46,7 +40,6 @@ Deep references: [CONTEXT.md](CONTEXT.md), [Architecture](docs/ARCHITECTURE.md),
 
 | Skill | Spec | Companion Card |
 |---|---|---|
-| `icm-workspace-architect` | [SKILL.md](.agents/skills/icm-workspace-architect/SKILL.md) | [CARD.md](.agents/skills/icm-workspace-architect/CARD.md) |
 | `mantis-security-review` | [SKILL.md](.agents/skills/mantis-security-review/SKILL.md) | [CARD.md](.agents/skills/mantis-security-review/CARD.md) |
 | `rea-reverse-engineering` | [SKILL.md](.agents/skills/rea-reverse-engineering/SKILL.md) | [CARD.md](.agents/skills/rea-reverse-engineering/CARD.md) |
 | `differential-facet-verifier` | [SKILL.md](.agents/skills/differential-facet-verifier/SKILL.md) | [CARD.md](.agents/skills/differential-facet-verifier/CARD.md) |
@@ -57,9 +50,9 @@ Deep references: [CONTEXT.md](CONTEXT.md), [Architecture](docs/ARCHITECTURE.md),
 
 | KI ID | Title | Domain | Isnad |
 |---|---|---|---|
-| `ki_20260908_mantis_01` | Google Mantis Decoupled Security Review Pipeline & Sandboxed Crash Verification | `security_and_forensics` | `VERIFIED` |
-| `ki-rea-facet-availability-semantics` | Differential Facet Availability Semantics & Multi-Provider Comparison | `security_and_forensics/reverse_engineering` | `VERIFIED` |
-| `ki_20260830_grok_03` | Sandbox Hook Write-Deny Security Boundary | `security_and_forensics` | `VERIFIED` |
-| `ki_20260831_em3_01` | Pre-Execution AST Security Visitor for Dynamic Code Sandboxing | `security_and_forensics` | `VERIFIED` |
-| `ki_20260913_tool_approval_03` | Interactive Tool Approval Middleware & Security Sandboxing | `security_and_forensics` | `VERIFIED` |
-| `ki_mindreader_20260911_02` | External Ingestion Security Boundary Shell Pivot Pattern | `security_and_forensics` | `VERIFIED` |
+| `ki_20260908_mantis_01` | Google Mantis Decoupled Security Review Pipeline & Sandboxed Crash Verification | `security_and_forensics` | `IMPORTED_UNVERIFIED` |
+| `ki-rea-facet-availability-semantics` | Differential Facet Availability Semantics & Multi-Provider Comparison | `security_and_forensics/reverse_engineering` | `IMPORTED_UNVERIFIED` |
+| `ki_20260830_grok_03` | Sandbox Hook Write-Deny Security Boundary | `security_and_forensics` | `IMPORTED_UNVERIFIED` |
+| `ki_20260831_em3_01` | Pre-Execution AST Security Visitor for Dynamic Code Sandboxing | `security_and_forensics` | `IMPORTED_UNVERIFIED` |
+| `ki_20260913_tool_approval_03` | Interactive Tool Approval Middleware & Security Sandboxing | `security_and_forensics` | `IMPORTED_UNVERIFIED` |
+| `ki_mindreader_20260911_02` | External Ingestion Security Boundary Shell Pivot Pattern | `security_and_forensics` | `IMPORTED_UNVERIFIED` |

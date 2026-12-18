@@ -19,7 +19,9 @@ def run_mem_pipeline(manifest_path: str | Path, *, budgets: Budgets | None = Non
     if not isinstance(manifest, dict):
         raise TargetFailure("malformed", "Manifest must be a JSON object", operation="run_mem_pipeline", path=mp)
 
-    case_id = str(manifest.get("case_id") or "MEM-DEMO-001")
+    case_id = str(manifest.get("case_id") or "").strip()
+    if not case_id:
+        raise TargetFailure("selection", "Manifest missing required case_id", operation="run_pipeline")
     envelopes: list[dict[str, Any]] = []
 
     decay_summary: dict[str, Any] = {}

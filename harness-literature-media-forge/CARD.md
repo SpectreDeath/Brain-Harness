@@ -37,7 +37,7 @@ invariants: ["Source-Grounded Quotes", "No Auto-Publish"]
 ### Use Cases
 
 - **Use Case 1:** Transform books, research papers, and technical chapters into deep-module SKILL.md + CARD.md packages.
-- **Use Case 2:** Ingest video lectures and media transcripts into cryptographically verified Knowledge Vault items.
+- **Use Case 2:** Ingest video lectures and media transcripts into SHA-256 integrity-verified Knowledge Vault items.
 
 ## Stage Progression Table
 

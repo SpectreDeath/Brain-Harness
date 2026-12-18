@@ -4,7 +4,6 @@
 - **Mission:** Govern Medallion data contracts, BigQuery augmented analytics, and declarative SQL reporting DAGs cleanly across analytical pipelines.
 
 ## Bundled Capabilities
-- `icm-workspace-architect`
 - `bigquery-augmented-analytics`
 - `data-management-architect`
 - `garf-reporting-architect`

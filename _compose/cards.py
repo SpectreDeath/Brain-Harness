@@ -42,8 +42,8 @@ def extract_cli_commands(cli_path: Path) -> list[dict[str, str]]:
     src = bounded_read_text(cli_path, 512 * 1024, operation="extract_cli_commands")
     try:
         tree = ast.parse(src, filename=str(cli_path))
-    except SyntaxError:
-        return []
+    except SyntaxError as exc:
+        raise ComposeFailure("malformed", f"SyntaxError parsing {cli_path}: {exc}", operation="extract_cli_commands") from exc
 
     cmds: list[dict[str, str]] = []
     for node in tree.body:
@@ -310,10 +310,16 @@ def verify_card_parity(
         mirror_card = cards_dir / f"{hname}.md"
         if not local_card.is_file() or not mirror_card.is_file():
             raise ComposeFailure("access", f"Missing CARD.md or cards/{hname}.md mirror for {hname}", operation="verify_card_parity")
-        s1 = sha256_hex(bounded_read_bytes(local_card, b.max_bytes, operation="verify_card_parity"))
-        s2 = sha256_hex(bounded_read_bytes(mirror_card, b.max_bytes, operation="verify_card_parity"))
+        local_bytes = bounded_read_bytes(local_card, b.max_bytes, operation="verify_card_parity")
+        mirror_bytes = bounded_read_bytes(mirror_card, b.max_bytes, operation="verify_card_parity")
+        s1 = sha256_hex(local_bytes)
+        s2 = sha256_hex(mirror_bytes)
         if s1 != s2:
             raise ComposeFailure("integrity", f"Card mirror drift for {hname}: {s1} != {s2}", operation="verify_card_parity")
+        card_txt = local_bytes.decode("utf-8", errors="replace")
+        for marker in ("harness_card/1", f"SKILL: {hname}", "## Stage Progression Table", "## Snap-Together Protocol", "## Mandatory Invariants Checklist"):
+            if marker not in card_txt:
+                raise ComposeFailure("malformed", f"Card {hname} missing required Rule-37 section {marker!r}", operation="verify_card_parity", path=local_card)
         checked.append({"harness": hname, "sha256": s1})
     return {"schema": "compose_core.card_parity/1", "verified_count": len(checked), "cards": checked}
 

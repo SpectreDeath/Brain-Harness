@@ -39,7 +39,6 @@ Deep references: [CONTEXT.md](CONTEXT.md), [Architecture](docs/ARCHITECTURE.md),
 
 | Skill | Spec | Companion Card |
 |---|---|---|
-| `icm-workspace-architect` | [SKILL.md](.agents/skills/icm-workspace-architect/SKILL.md) | [CARD.md](.agents/skills/icm-workspace-architect/CARD.md) |
 | `stylometric-authorship-forensics` | [SKILL.md](.agents/skills/stylometric-authorship-forensics/SKILL.md) | [CARD.md](.agents/skills/stylometric-authorship-forensics/CARD.md) |
 | `synthetic-watermark-veracity` | [SKILL.md](.agents/skills/synthetic-watermark-veracity/SKILL.md) | [CARD.md](.agents/skills/synthetic-watermark-veracity/CARD.md) |
 | `rhetorical-contradiction-audit` | [SKILL.md](.agents/skills/rhetorical-contradiction-audit/SKILL.md) | [CARD.md](.agents/skills/rhetorical-contradiction-audit/CARD.md) |

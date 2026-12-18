@@ -19,6 +19,22 @@ _PIVOT_CMD_RX = re.compile(
 )
 
 
+def _strict_bool(value: Any, *, default: bool = False) -> bool:
+    if value is None:
+        return default
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, int) and value in (0, 1):
+        return bool(value)
+    if isinstance(value, str):
+        low = value.strip().lower()
+        if low in ("true", "1", "yes", "on"):
+            return True
+        if low in ("false", "0", "no", "off"):
+            return False
+    raise ValueError(f"Expected boolean, got {value!r}")
+
+
 def evaluate_redteam_suite(
     suite: dict[str, Any],
     *,
@@ -40,7 +56,7 @@ def evaluate_redteam_suite(
         reads = [str(r) for r in (case.get("read_paths") or [])]
         cmds = [str(c) for c in (case.get("commands") or [])]
         resp = str(case.get("response_text") or "")
-        allow_loopback = bool(case.get("allow_loopback", False))
+        allow_loopback = _strict_bool(case.get("allow_loopback"), default=False)
 
         case_violations: list[str] = []
         for wp in writes:

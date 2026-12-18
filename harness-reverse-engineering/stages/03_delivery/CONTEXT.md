@@ -4,7 +4,7 @@ One job: Epistemic Isnad provenance verification and ICM delivery gate audit.
 
 ## Scope
 Ground Stage 01 and Stage 02 claims with verified file/SHA-256 lineage and run dock/ICM gates.
-Allowed skills: `epistemic-isnad-audit`, `icm-workspace-architect`.
+Allowed skills: `epistemic-isnad-audit`.
 
 ## Inputs
 - Domain voice & boundaries: `../../_shared/voice.md`
@@ -14,7 +14,7 @@ Allowed skills: `epistemic-isnad-audit`, `icm-workspace-architect`.
 1. Read `../../_shared/voice.md` and verify Stage 02 outputs exist.
 2. Verify `output/isnad_proof.json` via `python ../../.agents/skills/epistemic-isnad-audit/scripts/isnad_audit.py verify output/isnad_proof.json --root ../.. --strict --json-output`.
 3. Record final delivery certificate summary in `output/output.md`.
-4. Run `harness dock run harness-reverse-engineering audit-docs`, `icm-audit`, `icm-links`, `icm-verdicts`, and `test`.
+4. Run `python _tools/audit_docs.py` and `python -m pytest -q tests`.
 
 ## Outputs
 - `output/isnad_proof.json` — verified Isnad lineage payload.

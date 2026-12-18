@@ -4,7 +4,6 @@
 - **Mission:** Distill non-fiction books, technical papers, lectures, and multimedia video transcripts into deep-module agent skills and isnad-verified Knowledge Vault items.
 
 ## Bundled Capabilities
-- `icm-workspace-architect`
 - `book-to-skill-forge`
 - `deep-skill-forge`
 - `multimedia-intelligence-forge`

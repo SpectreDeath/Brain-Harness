@@ -10,8 +10,7 @@ Foreign Repository Ingestion, 4-Axis Audit & Sandboxed Plugin Forge Harness (`do
 - Operations Runbook: [docs/RUNBOOK.md](docs/RUNBOOK.md)
 - Factory Voice: [_shared/voice.md](_shared/voice.md)
 
-## Included Skills (6)
-- `icm-workspace-architect`: [.agents/skills/icm-workspace-architect/SKILL.md](.agents/skills/icm-workspace-architect/SKILL.md)
+## Included Skills (5)
 - `external-repo-bridge-forge`: [.agents/skills/external-repo-bridge-forge/SKILL.md](.agents/skills/external-repo-bridge-forge/SKILL.md)
 - `repo-to-plugin-forge`: [.agents/skills/repo-to-plugin-forge/SKILL.md](.agents/skills/repo-to-plugin-forge/SKILL.md)
 - `deep-repo-auditor`: [.agents/skills/deep-repo-auditor/SKILL.md](.agents/skills/deep-repo-auditor/SKILL.md)

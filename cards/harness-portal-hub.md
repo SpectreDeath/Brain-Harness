@@ -10,7 +10,7 @@ requires_ports: ["action_proposal/1", "json/any"]
 provides_ports: ["pipeline_report/1", "envelope/1", "bundle/2", "kg_triples/1", "records/1"]
 snap_targets: ["harness-data-viz", "harness-knowledge-graph", "harness-ontology-spider", "harness-stylometry-forensics"]
 delegates_to: ["harness-electronics-lab", "harness-reverse-engineering"]
-invariants: ["Pure-Stdlib Core Seam", "Cryptographic Provenance"]
+invariants: ["Pure-Stdlib Core Seam", "SHA-256 Content-Digest Provenance"]
 ---
 
 ```ascii
@@ -75,6 +75,13 @@ Entrypoint: `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_
 | `audit-env-policy` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py audit-env-policy` | Audit subprocess shell_environment_policy and preview dropped secret keys. |
 | `audit-session-mcp` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py audit-session-mcp` | Audit session-local ACP/MCP server bindings for fail-closed isolation and busy rejections. |
 | `lazy-mcp-manifest` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py lazy-mcp-manifest` | Generate a compact CLI-mediated MCP stub manifest with zero upfront tool-schema bloat. |
+| `probe` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py probe` | Probe a workspace-confined file, SQLite DB, or directory. |
+| `discover` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py discover` | Discover candidate data sources under a workspace directory. |
+| `bind` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py bind` | Bind a named conn:<name> entry into connections.json. |
+| `adapt` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py adapt` | Adapt a verified conn:<name> into records/1, json/any, or kg_triples/1. |
+| `verify` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py verify` | Verify existence, confinement, and SHA-256 of a bound connection. |
+| `serve` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py serve` | Serve bounded read-only data from a verified workspace connection. |
+| `health` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py health` | Check health and integrity of all registered connections. |
 
 ## Snap-Together Protocol
 
@@ -95,4 +102,4 @@ Entrypoint: `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_
 ## Mandatory Invariants Checklist
 
 - [ ] **Pure-Stdlib Core Seam**: Keep _tools/portal_core purely Python stdlib with zero third-party or harness.* imports.
-- [ ] **Cryptographic Provenance**: Seal every analytical output into ev:<sha256> and bundle/2 digests before export.
+- [ ] **SHA-256 Content-Digest Provenance**: Seal every analytical output into ev:<sha256> and bundle/2 digests before export.

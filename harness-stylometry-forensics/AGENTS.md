@@ -11,8 +11,7 @@ Stylometric Authorship, Watermark & Rhetorical Veracity Forensics Harness (`doma
 - Operations Runbook: [docs/RUNBOOK.md](docs/RUNBOOK.md)
 - Factory Voice: [_shared/voice.md](_shared/voice.md)
 
-## Included Skills (4)
-- `icm-workspace-architect`: [.agents/skills/icm-workspace-architect/SKILL.md](.agents/skills/icm-workspace-architect/SKILL.md)
+## Included Skills (3)
 - `stylometric-authorship-forensics`: [.agents/skills/stylometric-authorship-forensics/SKILL.md](.agents/skills/stylometric-authorship-forensics/SKILL.md)
 - `synthetic-watermark-veracity`: [.agents/skills/synthetic-watermark-veracity/SKILL.md](.agents/skills/synthetic-watermark-veracity/SKILL.md)
 - `rhetorical-contradiction-audit`: [.agents/skills/rhetorical-contradiction-audit/SKILL.md](.agents/skills/rhetorical-contradiction-audit/SKILL.md)

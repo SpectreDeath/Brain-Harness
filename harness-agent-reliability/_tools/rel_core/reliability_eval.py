@@ -10,6 +10,70 @@ from .envelope import CoverageDeclaration, make_envelope, make_facet, make_signa
 from .io_guard import TargetFailure
 
 
+def _betacf(a: float, b: float, x: float) -> float:
+    """Evaluate Lentz's continued fraction for incomplete beta I_x(a, b)."""
+    max_iter = 200
+    eps = 3.0e-12
+    fpmin = 1.0e-300
+    qab = a + b
+    qap = a + 1.0
+    qam = a - 1.0
+    c = 1.0
+    d = 1.0 - qab * x / qap
+    if abs(d) < fpmin:
+        d = fpmin
+    d = 1.0 / d
+    h = d
+    for m in range(1, max_iter + 1):
+        m2 = 2 * m
+        aa = m * (b - m) * x / ((qam + m2) * (a + m2))
+        d = 1.0 + aa * d
+        if abs(d) < fpmin:
+            d = fpmin
+        c = 1.0 + aa / c
+        if abs(c) < fpmin:
+            c = fpmin
+        d = 1.0 / d
+        h *= d * c
+        aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2))
+        d = 1.0 + aa * d
+        if abs(d) < fpmin:
+            d = fpmin
+        c = 1.0 + aa / c
+        if abs(c) < fpmin:
+            c = fpmin
+        d = 1.0 / d
+        delta = d * c
+        h *= delta
+        if abs(delta - 1.0) < eps:
+            break
+    return h
+
+
+def _regularized_incomplete_beta(x: float, a: float, b: float) -> float:
+    """Exact pure-stdlib regularized incomplete beta I_x(a, b)."""
+    if x <= 0.0:
+        return 0.0
+    if x >= 1.0:
+        return 1.0
+    ln_bt = math.lgamma(a + b) - math.lgamma(a) - math.lgamma(b) + a * math.log(x) + b * math.log(1.0 - x)
+    bt = math.exp(ln_bt)
+    if x < (a + 1.0) / (a + b + 2.0):
+        return bt * _betacf(a, b, x) / a
+    return 1.0 - bt * _betacf(b, a, 1.0 - x) / b
+
+
+def _student_t_two_sided_p(t_stat: float, df: int) -> float:
+    """Exact two-sided Student's t p-value from regularized incomplete beta."""
+    if df <= 0 or not math.isfinite(t_stat):
+        return 1.0
+    if t_stat == 0.0:
+        return 1.0
+    t2 = t_stat * t_stat
+    x = df / (df + t2)
+    return max(0.0, min(1.0, _regularized_incomplete_beta(x, 0.5 * df, 0.5)))
+
+
 def paired_t_test_regression(
     baseline_scores: list[float],
     candidate_scores: list[float],
@@ -29,9 +93,12 @@ def paired_t_test_regression(
     else:
         var = sum((d - mean_diff) ** 2 for d in diffs) / (n - 1)
         se = math.sqrt(var / n) if var > 0.0 else 0.0
-        t_stat = (mean_diff / se) if se > 0.0 else (0.0 if mean_diff == 0.0 else math.copysign(999.0, mean_diff))
-        # Normal-tail approximation via math.erfc (conservative for n>=2)
-        p_approx = math.erfc(abs(t_stat) / math.sqrt(2.0))
+        if se > 0.0:
+            t_stat = mean_diff / se
+            p_approx = _student_t_two_sided_p(t_stat, n - 1)
+        else:
+            t_stat = 0.0 if mean_diff == 0.0 else math.copysign(999.0, mean_diff)
+            p_approx = 1.0 if mean_diff == 0.0 else 0.0
 
     significant_regression = mean_diff < 0.0 and p_approx < alpha
     significant_uplift = mean_diff > 0.0 and p_approx < alpha

@@ -1,8 +1,8 @@
 {
   "harness-portal-hub": {
     "dock_name": "harness-portal-hub",
-    "repo_source": "D:\\GitHub\\harnesses\\harness-portal-hub",
-    "repo_path": "D:\\GitHub\\harnesses\\harness-portal-hub",
+    "repo_source": "harness-portal-hub",
+    "repo_path": "harness-portal-hub",
     "transport": "local",
     "declared": true,
     "manifest_sha256": "c02fb09fbdfbda466b454dae7d76c6f494b8dbd4d36db6a73ee5dc47549ce364",

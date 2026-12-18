@@ -121,7 +121,7 @@ def cmd_eval_redteam(suite_json: Path, output: Path | None) -> None:
 @click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
 @guarded
 def cmd_inspect_bundle(bundle_file: Path, output: Path | None) -> None:
-    """Inspect and cryptographically verify a sec_core.bundle/2 file."""
+    """Inspect and verify SHA-256 integrity of a sec_core.bundle/2 file."""
     bundle = bounded_read_json(bundle_file, Budgets().max_bytes, operation="inspect_bundle")
     emit_json(inspect_sec_bundle(bundle, verify=True), output)
 

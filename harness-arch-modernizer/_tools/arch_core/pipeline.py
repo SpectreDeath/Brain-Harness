@@ -20,7 +20,9 @@ def run_arch_pipeline(manifest_path: str | Path, *, budgets: Budgets | None = No
         raise TargetFailure("malformed", "Manifest must be a JSON object", operation="run_arch_pipeline", path=mp)
 
     base = mp.parent
-    case_id = str(manifest.get("case_id") or "ARCH-DEMO-001")
+    case_id = str(manifest.get("case_id") or "").strip()
+    if not case_id:
+        raise TargetFailure("selection", "Manifest missing required case_id", operation="run_pipeline")
     target_dir = base / str(manifest.get("target_dir") or ".")
     line_thresh = int(manifest.get("line_threshold", 200))
 

@@ -4,7 +4,7 @@ One job: Delivery & Gate Verification for `meta_skills`.
 
 ## Scope
 Verify stage outputs, run dock gates, and deliver final meta_skills verdict.
-Allowed skills: `icm-workspace-architect`, `crafting-skills`, `agent-skills-architect`, `skill-eval-assurance-runner`.
+Allowed skills: `crafting-skills`, `agent-skills-architect`, `skill-eval-assurance-runner`.
 
 ## Inputs
 - Domain voice & boundaries: `../../_shared/voice.md`

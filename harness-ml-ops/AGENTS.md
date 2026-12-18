@@ -10,8 +10,7 @@ ML Ops, Neural Calculus, Sparse TopK, Survival & Model Sizing Harness (`domain=m
 - Operations Runbook: [docs/RUNBOOK.md](docs/RUNBOOK.md)
 - Factory Voice: [_shared/voice.md](_shared/voice.md)
 
-## Included Skills (6)
-- `icm-workspace-architect`: [.agents/skills/icm-workspace-architect/SKILL.md](.agents/skills/icm-workspace-architect/SKILL.md)
+## Included Skills (5)
 - `neural-network-from-scratch`: [.agents/skills/neural-network-from-scratch/SKILL.md](.agents/skills/neural-network-from-scratch/SKILL.md)
 - `deepselect-topk-optimizer`: [.agents/skills/deepselect-topk-optimizer/SKILL.md](.agents/skills/deepselect-topk-optimizer/SKILL.md)
 - `survival-analysis`: [.agents/skills/survival-analysis/SKILL.md](.agents/skills/survival-analysis/SKILL.md)

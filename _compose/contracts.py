@@ -346,3 +346,56 @@ def deliver_budgeted_result(
     if payload.get("schema") == bundle_schema:
         return {**inspect_fn(payload), "budget_truncated": True, "full_bytes": raw_bytes}
     return payload
+
+
+_TRUE_STRINGS = frozenset({"true", "1", "yes", "on"})
+_FALSE_STRINGS = frozenset({"false", "0", "no", "off"})
+
+
+def parse_strict_bool(value: Any, *, default: bool = False, field: str = "") -> bool:
+    """Parse boolean without truthy string traps (``'false'``/``'0'`` never return ``True``)."""
+    if value is None:
+        return default
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, int) and value in (0, 1):
+        return bool(value)
+    if isinstance(value, str):
+        low = value.strip().lower()
+        if low in _TRUE_STRINGS:
+            return True
+        if low in _FALSE_STRINGS:
+            return False
+    label = f" for {field!r}" if field else ""
+    raise ValueError(f"Expected boolean{label}, got {value!r}")
+
+
+def confine_manifest_path(
+    base_dir: Any,
+    raw_target: Any,
+    *,
+    allowed_root: Any = None,
+    operation: str = "manifest_path",
+    error_cls: type[Exception] = ValueError,
+) -> Any:
+    """Resolve a manifest-supplied path and ensure it stays within ``allowed_root`` (or ``base_dir``)."""
+    from pathlib import Path
+
+    raw_str = str(raw_target or "").strip()
+    if not raw_str:
+        raise _build_error(error_cls, "malformed", "Empty manifest path", operation=operation)
+    base_res = Path(base_dir).resolve()
+    root_res = Path(allowed_root).resolve() if allowed_root is not None else base_res
+    cand = Path(raw_str)
+    resolved = cand.resolve() if cand.is_absolute() else (base_res / cand).resolve()
+    low_parts = {part.lower() for part in resolved.parts}
+    if ".git" in low_parts or ".env" in low_parts or "brain harness" in low_parts:
+        raise _build_error(error_cls, "access", f"Refusing protected path {raw_str!r}", operation=operation)
+    if not resolved.is_relative_to(root_res):
+        raise _build_error(
+            error_cls,
+            "access",
+            f"Manifest path {raw_str!r} escapes allowed root {root_res}",
+            operation=operation,
+        )
+    return resolved

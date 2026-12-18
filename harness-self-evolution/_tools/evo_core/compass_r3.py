@@ -55,15 +55,39 @@ def evaluate_compass_r3_candidates(
             "vetoes": vetoes,
         })
 
-    admissible_list = sorted([e for e in evaluated if e["admissible"]], key=lambda x: (-x["compass_score"], x["candidate_id"]))
-    winner = admissible_list[0]["candidate_id"] if admissible_list else None
+    admissible_pool = [e for e in evaluated if e["admissible"]]
+    pareto_ids: set[str] = set()
+    for cand in admissible_pool:
+        c_vec = (cand["reward_uplift"], cand["generalization_score"], -cand["token_overhead_ratio"])
+        dominated = any(
+            other["candidate_id"] != cand["candidate_id"]
+            and (
+                (other["reward_uplift"], other["generalization_score"], -other["token_overhead_ratio"])[0] >= c_vec[0]
+                and (other["reward_uplift"], other["generalization_score"], -other["token_overhead_ratio"])[1] >= c_vec[1]
+                and (other["reward_uplift"], other["generalization_score"], -other["token_overhead_ratio"])[2] >= c_vec[2]
+                and (other["reward_uplift"], other["generalization_score"], -other["token_overhead_ratio"]) != c_vec
+            )
+            for other in admissible_pool
+        )
+        if not dominated:
+            pareto_ids.add(cand["candidate_id"])
+
+    for entry in evaluated:
+        entry["pareto_optimal"] = entry["candidate_id"] in pareto_ids
+
+    pareto_list = sorted(
+        [e for e in admissible_pool if e["pareto_optimal"]],
+        key=lambda x: (-x["compass_score"], x["candidate_id"]),
+    )
+    winner = pareto_list[0]["candidate_id"] if pareto_list else None
 
     facets = {
         "compass_r3": make_facet(
             "compass_r3",
             {
                 "candidate_count": len(evaluated),
-                "admissible_count": len(admissible_list),
+                "admissible_count": len(admissible_pool),
+                "pareto_front": [e["candidate_id"] for e in pareto_list],
                 "selected_candidate": winner,
                 "candidates": evaluated,
             },
@@ -75,7 +99,7 @@ def evaluate_compass_r3_candidates(
         target_path=source_label,
         detected_kind="compass_r3_eval",
         facets=facets,
-        signatures=[make_signature("compass_r3", winner or "none_admissible", {"admissible": len(admissible_list)})],
+        signatures=[make_signature("compass_r3", winner or "none_admissible", {"admissible": len(admissible_pool)})],
         source_mode="derived",
         sha256=sha256_hex(json.dumps(evaluated, sort_keys=True)),
     )

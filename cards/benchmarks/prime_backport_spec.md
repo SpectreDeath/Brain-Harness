@@ -1,8 +1,8 @@
 # Prime `Brain Harness` Backport Specification
 
-> **Boundary Notice:** Do **not** modify `D:\GitHub\projects\Brain Harness` from `d:\GitHub\harnesses`. Apply these patches inside a dedicated `Brain Harness` workspace session.
+> **Boundary Notice:** Do **not** modify `Brain Harness` from `harnesses`. Apply these patches inside a dedicated `Brain Harness` workspace session.
 
-This handoff captures the concrete reliability, verification, and safety improvements discovered and proven in `d:\GitHub\harnesses` across Rounds 1–3 so future spawned harnesses inherit them automatically from the Prime spawner.
+This handoff captures the concrete reliability, verification, and safety improvements discovered and proven in `harnesses` across Rounds 1–3 so future spawned harnesses inherit them automatically from the Prime spawner.
 
 ---
 
@@ -14,7 +14,7 @@ This handoff captures the concrete reliability, verification, and safety improve
 expected_bid = f"{prefix}:{sha256_hex(canonical_json({k: v for k, v in obj.items() if k != 'bundle_id'}))}"
 ```
 
-In `d:\GitHub\harnesses`, newly spawned templates (`portal_core/pipeline.py`, `mlops_core/pipeline.py`, `iface_core/pipeline.py`) originally hashed only `{"harness": ..., "envelopes": ...}`, which passed unit tests for `verify_bundle` cleanly but failed cross-harness composition whenever `_compose/dag_runner.py` extracted `bundle` on `bundle/2`.
+In `harnesses`, newly spawned templates (`portal_core/pipeline.py`, `mlops_core/pipeline.py`, `iface_core/pipeline.py`) originally hashed only `{"harness": ..., "envelopes": ...}`, which passed unit tests for `verify_bundle` cleanly but failed cross-harness composition whenever `_compose/dag_runner.py` extracted `bundle` on `bundle/2`.
 
 ### Required Spawner Template Fix
 
@@ -58,7 +58,7 @@ In `d:\GitHub\harnesses`, newly spawned templates (`portal_core/pipeline.py`, `m
 
 ## 3. Reusable Pre-Flight Semantic & Kinetic Action Gate Modules
 
-Bake these two proven pure-stdlib patterns from `d:\GitHub\harnesses` into Prime's harness scaffolding catalog:
+Bake these two proven pure-stdlib patterns from `harnesses` into Prime's harness scaffolding catalog:
 
 1. **Semantic Answerability & Certified Metric Drift Gate (`ont_core/semantic_gate.py`):**
    - `check_answerable(question, ontology_spec, *, required_terms=None, propose_action=None, caller_permissions=None)`
@@ -92,7 +92,7 @@ Source: `Reverse-engineering and OSInt harness gaps plan-2026-12-04-EST.md`. The
 
 ## 6. Reverse-engineering skill scripts need matching Prime services
 
-Measured 2026-12-12 against the Prime checkout at `D:\GitHub\projects\Brain Harness` (branch `spawned-harnesses`, commit `74b6126`):
+Measured 2026-12-12 against the Prime checkout (`Brain Harness`, branch `spawned-harnesses`, commit `74b6126`):
 
 - `rol_engine.py` imports `harness.services.reconstruction_obligation` and `facet_engine.py` imports `harness.services.differential_facet`. Neither module exists in that checkout's `src/harness/services/`, so both CLIs fail on import.
 - `rea_toolkit_engine.py inspect` fails with a `TypeError` (a `None` path).

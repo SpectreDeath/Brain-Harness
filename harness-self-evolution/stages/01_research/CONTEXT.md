@@ -4,7 +4,7 @@ One job: Research & Baseline Audit for `agent_orchestration`.
 
 ## Scope
 Audit 5-part agent harness architectures and 4-gate behavioral pipelines with continuous drift telemetry.
-Allowed skills: `icm-workspace-architect`, `agent-harness-architect`, `ai-native-harness-engineer`, `harness-compass`, `harness-reflector`, `crafting-skills`.
+Allowed skills: `agent-harness-architect`, `ai-native-harness-engineer`, `harness-compass`, `harness-reflector`, `crafting-skills`.
 
 ## Inputs
 - Domain voice & boundaries: `../../_shared/voice.md`

@@ -1,4 +1,4 @@
-"""Ontological Knowledge Graph compiler for the 22-harness landscape (pure stdlib).
+"""Ontological Knowledge Graph compiler for the spawned-harness landscape (pure stdlib).
 
 Produces:
 - ``cards/landscape_graph.json`` (compatible with ``kg_triples/1`` and ``decision_engine.py``)
@@ -93,7 +93,6 @@ CAPABILITY_ONTOLOGY: dict[str, tuple[str, tuple[str, ...]]] = {
     "bitemporal_as_of_query": ("ontology_reasoning", ("as_of", "bitemporal query", "temporal closure")),
     "cycle_safe_subclass_check": ("ontology_reasoning", ("subclassof", "cycle check", "dag closure")),
     "ebbinghaus_memory_decay": ("memory_governance", ("ebbinghaus", "decay", "forgetting curve", "retention", "temporal memory")),
-    "bitemporal_normalization": ("memory_governance", ("graphiti", "zep", "valid_at", "bitemporal", "temporal")),
     "minhash_lsh_dedup": ("memory_governance", ("minhash", "lsh", "entity dedup", "fuzzy dedup")),
     "rrf_mmr_reranking": ("memory_governance", ("rrf", "mmr", "reciprocal rank")),
     "okf_bm25_scoping": ("memory_governance", ("okf", "bm25", "working memory")),
@@ -214,6 +213,18 @@ CAPABILITY_ONTOLOGY: dict[str, tuple[str, tuple[str, ...]]] = {
     "svg_chart_rendering": ("data_analysis_and_visualization", ("svg chart", "scatter plot", "bar chart", "correlation heatmap", "line chart")),
     "vega_lite_spec_generation": ("data_analysis_and_visualization", ("vega-lite", "vega lite", "declarative chart spec")),
     "offline_html_viz_reporting": ("data_analysis_and_visualization", ("html chart report", "visual analytics", "eda report")),
+    "strict_retry_error_taxonomy": ("agent_reliability", ("retry taxonomy", "error classification", "strict retry", "transient error")),
+    "fail_closed_safety_refusal": ("agent_reliability", ("fail closed", "safety refusal", "refusal gate", "halt unsafe")),
+    "content_addressed_prefix_calltrace": ("context_engineering", ("prefix calltrace", "content addressed", "prompt cache", "calltrace")),
+    "transactional_transcript_last_good": ("context_engineering", ("transactional transcript", "last good", "rollback transcript")),
+    "overflow_only_compaction": ("context_engineering", ("overflow compaction", "context overflow", "token budget compaction")),
+    "session_local_mcp_fail_closed": ("portal_connectors", ("session local mcp", "fail closed mcp", "mcp session")),
+    "lazy_mcp_cli_manifest": ("portal_connectors", ("lazy mcp", "cli manifest", "mcp tool discovery")),
+    "subprocess_env_scrubbing": ("portal_connectors", ("env scrubbing", "scrub environment", "subprocess isolation")),
+    "tempfile_user_lifecycle_hooks": ("agent_runtime", ("lifecycle hooks", "tempfile hooks", "user hooks")),
+    "private_git_alternates_snapshots": ("agent_runtime", ("git alternates", "private snapshots", "isolated snapshot")),
+    "repo_instruction_trust_gate": ("agent_runtime", ("instruction trust", "trust gate", "repo instructions")),
+    "external_alternates_rollback_safety": ("agent_evolution", ("alternates rollback", "rollback safety", "external alternates")),
 }
 
 PARENT_DOMAINS: dict[str, tuple[str, ...]] = {
@@ -363,13 +374,22 @@ def compile_landscape_graph(
                 key = (hname, conn["to"], conn["port"])
                 if key not in seen_snap_keys:
                     seen_snap_keys.add(key)
+                    dst_mk = microkernels.get(conn["to"], {})
+                    dst_adapters = (dst_mk.get("snap_protocol") or {}).get("port_adapters") or {}
+                    cons_adapter = dst_adapters.get(f"{conn['port']}:consumer") or {}
+                    default_cons_cmd = (
+                        "fuse"
+                        if conn["to"] == "harness-knowledge-graph"
+                        else ("query-dialog" if conn["to"] == "harness-ontology-spider" else "run-pipeline")
+                    )
+                    cons_cmd = str(cons_adapter.get("cmd") or default_cons_cmd)
                     edge_obj = {
                         "from": hname,
                         "to": conn["to"],
                         "port": conn["port"],
                         "relation": "FEEDS",
                         "producer_cmd": "kg-export" if conn["port"] == "kg_triples/1" else "run-pipeline",
-                        "consumer_cmd": "fuse" if conn["to"] == "harness-knowledge-graph" else ("query-dialog" if conn["to"] == "harness-ontology-spider" else "run-pipeline"),
+                        "consumer_cmd": cons_cmd,
                         "condition": f"Typed catalog edge over {conn['port']}",
                     }
                     snap_edges.append(edge_obj)

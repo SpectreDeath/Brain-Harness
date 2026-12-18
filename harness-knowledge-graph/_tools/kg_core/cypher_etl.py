@@ -166,7 +166,7 @@ def generate_idempotent_cypher_plan(
             "provenance": str(t.get("provenance") or "ev:unknown"),
             "inferred": bool(t.get("inferred", False)),
             "boundary_layer": str(t.get("boundary_layer") or ("DERIVED_HYPOTHESIS" if t.get("inferred") else "PRIMARY_FACT")),
-            "confidence": float(t.get("confidence", 1.0)),
+            "confidence": float(t.get("confidence", 0.5)),
             "source_schema": str(t.get("source_schema") or "kg_core.kg_triples/1"),
             "valid_from": t.get("valid_from"),
             "valid_to": t.get("valid_to"),

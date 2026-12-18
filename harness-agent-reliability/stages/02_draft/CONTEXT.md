@@ -4,7 +4,7 @@ One job: Synthesis, Drafting & Validation for `agent_orchestration`.
 
 ## Scope
 Execute 3-layer LLM eval pipelines and semantic/logit-entropy interception checks before production deployment.
-Allowed skills: `icm-workspace-architect`, `agentic-reliability-harness`, `self-evaluating-ai-pipeline`, `coding-harness-calibrator`, `uncertainty-aware-ai-architect`, `epistemic-memory-lifecycle`.
+Allowed skills: `agentic-reliability-harness`, `self-evaluating-ai-pipeline`, `coding-harness-calibrator`, `uncertainty-aware-ai-architect`, `epistemic-memory-lifecycle`.
 
 ## Inputs
 - Domain voice & boundaries: `../../_shared/voice.md`

@@ -242,7 +242,7 @@ def cmd_analyze_json(spec_file: str, detail: str, output: Path | None) -> None:
 @click.argument("bundle_file", type=click.Path(exists=True, dir_okay=False, path_type=Path))
 @guarded
 def cmd_inspect_bundle(bundle_file: Path) -> None:
-    """Inspect and cryptographically verify a stylo_core.bundle/2 file."""
+    """Inspect and verify SHA-256 integrity of a stylo_core.bundle/2 file."""
     b = Budgets()
     bundle = _read_json_object(bundle_file, b, operation="inspect_bundle", label="bundle_file")
     emit_json(inspect_stylo_bundle(bundle, verify=True))

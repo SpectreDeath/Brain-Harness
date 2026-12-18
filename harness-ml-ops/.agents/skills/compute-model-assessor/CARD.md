@@ -64,19 +64,9 @@ harness assess-compute "Migrate schema" --html
 ```
 
 ```python
-# Programmatic usage (Static or IoC with Escalation)
-from harness.services.compute_assessor import (
-    ComputeRouter,
-    COMPUTE_ASSESSOR_SERVICE,
-    ComputeAssessorService,
-    DynamicTrajectoryEscalator,
-    TrajectoryState,
-)
-
-# Static direct access
-assessment = ComputeRouter.assess("Refactor database schema", files_count=3, is_architecture=True)
-payload = ComputeRouter.synthesize_payload(assessment)
-html_path = ComputeRouter.generate_visual_brief("Refactor database schema", files_count=3, is_architecture=True)
+# Programmatic usage via mlops_core
+from mlops_core.pipeline import run_pipeline
+```
 
 # IoC Container access with EventBus telemetry
 assessor = ctx.require(COMPUTE_ASSESSOR_SERVICE)

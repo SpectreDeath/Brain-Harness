@@ -10,8 +10,7 @@ Brain Harness Self-Evolution, Compass Benchmarking, 4-Gate Telemetry & Reflectio
 - Operations Runbook: [docs/RUNBOOK.md](docs/RUNBOOK.md)
 - Factory Voice: [_shared/voice.md](_shared/voice.md)
 
-## Included Skills (6)
-- `icm-workspace-architect`: [.agents/skills/icm-workspace-architect/SKILL.md](.agents/skills/icm-workspace-architect/SKILL.md)
+## Included Skills (5)
 - `agent-harness-architect`: [.agents/skills/agent-harness-architect/SKILL.md](.agents/skills/agent-harness-architect/SKILL.md)
 - `ai-native-harness-engineer`: [.agents/skills/ai-native-harness-engineer/SKILL.md](.agents/skills/ai-native-harness-engineer/SKILL.md)
 - `harness-compass`: [.agents/skills/harness-compass/SKILL.md](.agents/skills/harness-compass/SKILL.md)

@@ -39,11 +39,30 @@ def test_diagnostics_compass_r3_and_reflection() -> None:
 
     comp = evaluate_compass_r3_candidates([
         {"candidate_id": "good", "reward_uplift": 0.12, "generalization_score": 0.85, "token_overhead_ratio": 0.0, "blast_radius_files": 3},
+        {"candidate_id": "dominated", "reward_uplift": 0.10, "generalization_score": 0.80, "token_overhead_ratio": 0.05, "blast_radius_files": 3},
         {"candidate_id": "bad_reg", "reward_uplift": 0.30, "generalization_score": 0.90, "regression_detected": True},
     ])
     c = comp["facets"]["compass_r3"]["data"]
-    assert c["admissible_count"] == 1
+    assert c["admissible_count"] == 2
+    assert c["pareto_front"] == ["good"]
     assert c["selected_candidate"] == "good"
+    by_cid = {cand["candidate_id"]: cand for cand in c["candidates"]}
+    assert by_cid["good"]["pareto_optimal"] is True
+    assert by_cid["dominated"]["pareto_optimal"] is False
+
+
+def test_diagnostics_g1_secrets_and_g4_third_party_imports(tmp_path: Path) -> None:
+    fake = tmp_path / "fake-harness"
+    for d in ("_tools/foo_core", ".agents/skills", "tests", "docs", ".harness", "fixtures"):
+        (fake / d).mkdir(parents=True, exist_ok=True)
+    for f in ("AGENTS.md", "CONTEXT.md", "README.md", "docs/PROVENANCE.md", ".harness/spawn_tree_digest.json", "tests/test_smoke.py"):
+        (fake / f).write_text("ok\n", encoding="utf-8")
+    (fake / "dock.yaml").write_text("name: fake\napi_key: sk-secret1234567890abcd\n", encoding="utf-8")
+    (fake / "_tools/foo_core/m.py").write_text("import requests\n", encoding="utf-8")
+
+    bad_diag = diagnose_harness_directory(fake)["facets"]["harness_diagnostics"]["data"]
+    assert bad_diag["four_gates"]["G1_credential_free_dock"] is False
+    assert bad_diag["four_gates"]["G4_pure_stdlib_core"] is False
 
 
 def test_bundle_tamper_and_pipeline_cli() -> None:

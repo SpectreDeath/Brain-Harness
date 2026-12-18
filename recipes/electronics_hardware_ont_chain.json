@@ -12,8 +12,8 @@
       "ontology"
     ],
     "owner": "compose-fleet",
-    "last_verified_utc": "2026-12-12T13:33:15Z",
-    "last_receipt_id": "compb:2dac2b2eadceb9bcaab751a0bbf5423200951ad24f76e3d42181cefa4af44f42",
+    "last_verified_utc": "2026-12-18T12:41:30Z",
+    "last_receipt_id": "compb:fef34da6ace84432947292b1caabd7138812b274b5de69cc56baea4b96a1b5c8",
     "supersedes": null
   },
   "steps": [
@@ -22,7 +22,7 @@
       "harness": "harness-electronics-lab",
       "args": [
         "run-pipeline",
-        "fixtures/elec_manifest.json",
+        "conn:electronics-lab-elec-manifest-json",
         "--detail",
         "complete"
       ],

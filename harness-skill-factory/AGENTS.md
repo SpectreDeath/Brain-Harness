@@ -10,8 +10,7 @@ Skill Authoring & Statistical Assurance Harness (`domain=meta_skills`, ICM form:
 - Operations Runbook: [docs/RUNBOOK.md](docs/RUNBOOK.md)
 - Factory Voice: [_shared/voice.md](_shared/voice.md)
 
-## Included Skills (4)
-- `icm-workspace-architect`: [.agents/skills/icm-workspace-architect/SKILL.md](.agents/skills/icm-workspace-architect/SKILL.md)
+## Included Skills (3)
 - `crafting-skills`: [.agents/skills/crafting-skills/SKILL.md](.agents/skills/crafting-skills/SKILL.md)
 - `agent-skills-architect`: [.agents/skills/agent-skills-architect/SKILL.md](.agents/skills/agent-skills-architect/SKILL.md)
 - `skill-eval-assurance-runner`: [.agents/skills/skill-eval-assurance-runner/SKILL.md](.agents/skills/skill-eval-assurance-runner/SKILL.md)

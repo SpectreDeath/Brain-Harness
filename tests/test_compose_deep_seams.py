@@ -291,7 +291,7 @@ def test_snapshot_reuse_approval_paths_and_data_driven_synth(tmp_path: Path) -> 
     assert built["harness_count"] == 28
     assert verify_fts_catalog_parity(REPO_ROOT, db_path=db_path, snapshot=snap)["verified"] is True
 
-    # Unknown harness raises operation="dashboard_harness_detail" without scanning all 26 harnesses
+    # Unknown harness raises operation="dashboard_harness_detail" without scanning all harnesses
     try:
         get_harness_detail(REPO_ROOT, "harness-does-not-exist")
         raise AssertionError("Expected ComposeFailure for unknown harness")

@@ -14,8 +14,8 @@
       "ontology"
     ],
     "owner": "compose-fleet",
-    "last_verified_utc": "2026-12-12T13:33:13Z",
-    "last_receipt_id": "compb:a94c3e49c26b82ba719b14ec65b8b822b0f338655899a167fc3264a33a947c24",
+    "last_verified_utc": "2026-12-18T12:41:23Z",
+    "last_receipt_id": "compb:e91ff0cb09393130f7fb4021d76fc45a4e6c85755a38a727d0fb79c2eefdbd28",
     "supersedes": null
   },
   "steps": [
@@ -24,7 +24,7 @@
       "harness": "harness-arch-modernizer",
       "args": [
         "run-pipeline",
-        "fixtures/arch_manifest.json",
+        "conn:arch-modernizer-arch-manifest-json",
         "--detail",
         "complete"
       ],
@@ -41,7 +41,7 @@
       "harness": "harness-kernel-plugin-dev",
       "args": [
         "run-pipeline",
-        "fixtures/kpd_manifest.json",
+        "conn:kernel-plugin-dev-kpd-manifest-json",
         "--detail",
         "complete"
       ],
@@ -58,7 +58,7 @@
       "harness": "harness-docs-architect",
       "args": [
         "run-pipeline",
-        "fixtures/doc_manifest.json",
+        "conn:docs-architect-doc-manifest-json",
         "--detail",
         "complete"
       ],

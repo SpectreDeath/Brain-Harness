@@ -20,12 +20,12 @@ Links: [README](../README.md) | [Operational Contract](../CONTEXT.md)
 
 | KI ID | Title | Domain | Status | Isnad |
 |---|---|---|---|---|
-| `ki_20261028_headroom_context_optimization` | Headroom Context Optimization Layer: Content Routing, SmartCrusher, Cross-Context Retrieval (CCR), and Detector-Only Cache Alignment | `memory_and_epistemics` | `ACTIVE` | `VERIFIED` |
-| `ki_20260913_repomap_01` | PageRanked AST Context Prioritization & Token Budget Pruning | `context_engineering` | `ACTIVE` | `VERIFIED` |
-| `ki_20261024_icm_architect` | Interpretable Context Methodology (ICM): Folder Structure as Agent Architecture, Five-Layer Hierarchy, Three Primitives, and Verified Stage Checks | `context_engineering/architecture` | `ACTIVE` | `VERIFIED` |
-| `ki_self_20260829_01` | Unified 5-Stage Pre-LLM Context Pipeline Seam | `context_engineering` | `ACTIVE` | `VERIFIED` |
-| `ki_self_20260829_04` | Typed IoC Context Pipeline & Authoritative Swarm DAG Store | `agent_orchestration` | `ACTIVE` | `VERIFIED` |
-| `ki_20260913_context_types_04` | Context Item Typing & Evidence Boundary Invariants | `context_engineering` | `ACTIVE` | `VERIFIED` |
+| `ki_20261028_headroom_context_optimization` | Headroom Context Optimization Layer: Content Routing, SmartCrusher, Cross-Context Retrieval (CCR), and Detector-Only Cache Alignment | `memory_and_epistemics` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_20260913_repomap_01` | PageRanked AST Context Prioritization & Token Budget Pruning | `context_engineering` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_20261024_icm_architect` | Interpretable Context Methodology (ICM): Folder Structure as Agent Architecture, Five-Layer Hierarchy, Three Primitives, and Verified Stage Checks | `context_engineering/architecture` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_self_20260829_01` | Unified 5-Stage Pre-LLM Context Pipeline Seam | `context_engineering` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_self_20260829_04` | Typed IoC Context Pipeline & Authoritative Swarm DAG Store | `agent_orchestration` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_20260913_context_types_04` | Context Item Typing & Evidence Boundary Invariants | `context_engineering` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
 
 ## Excluded Unverified Candidates
 

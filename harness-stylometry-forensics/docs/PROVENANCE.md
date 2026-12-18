@@ -10,7 +10,7 @@ Ported and hardened to pure Python stdlib from `SME (Lawnmower Man v3.0.1)`:
 - `src/core/gatekeeper_logic.py`, `extensions/ext_synthetic_source_auditor/sda_engine.py` → `_tools/stylo_core/veracity.py`
 - `extensions/ext_behavior_audit/rhetorical_behavior_audit.py`, `src/analysis/rhetoric.py`, `extensions/ext_logic_auditor/plugin.py` → `_tools/stylo_core/rhetoric_logic.py`
 
-## Cryptographic Provenance
+## SHA-256 Content-Digest Provenance
 
 - Every analyzer emits a `stylo_core.envelope/1` sealed with `ev:<sha256>`.
 - Pipelines pack envelopes into a `stylo_core.bundle/2` sealed with `stylob:<sha256>`.

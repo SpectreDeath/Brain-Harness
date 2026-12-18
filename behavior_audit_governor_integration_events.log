@@ -1,7 +1,0 @@
-2026-11-15 15:06:38,513 - behavior_audit.governor_integration - WARNING - Governor system not available, assuming NORMAL status
-2026-11-15 15:06:38,513 - behavior_audit.governor_integration - INFO - Safe to analyze: Governor=NORMAL, GPU=LOW
-2026-11-15 15:06:38,513 - behavior_audit.governor_integration - ERROR - Failed to import analysis function: attempted relative import with no known parent package
-Traceback (most recent call last):
-  File "D:\GitHub\projects\SME\extensions\ext_behavior_audit\governor_integration.py", line 224, in safe_audit_rhetorical_behavior
-    from .rhetorical_behavior_audit import audit_rhetorical_behavior
-ImportError: attempted relative import with no known parent package

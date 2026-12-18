@@ -163,18 +163,10 @@ Prevent ungrounded or unchecked mutations to the production system:
 
 `ai-native-harness-engineer` is elevated into the Harness micro-kernel with typed IoC service keys, domain plugin entrypoints, and headless Click CLI commands:
 
-### 1. In-Memory Service Resolution (Rule 49)
+### 1. Standalone Core Seam (`_tools/evo_core`)
 ```python
-from harness.services import AI_NATIVE_HARNESS_SERVICE_KEY
-
-# Resolve authoritative service from IoC container
-harness_service = context.require(AI_NATIVE_HARNESS_SERVICE_KEY)
-
-# Run 4 behavioral verification gates
-gates = harness_service.evaluate_gates()
-
-# Calculate code-to-doc commit drift
-drift = harness_service.calculate_code_to_doc_drift()
+from evo_core.pipeline import run_pipeline
+```
 
 # Audit credential-free MCP security
 mcp_check = harness_service.audit_mcp_security()

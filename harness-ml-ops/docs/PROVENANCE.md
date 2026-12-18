@@ -20,12 +20,12 @@ Links: [README](../README.md) | [Operational Contract](../CONTEXT.md)
 
 | KI ID | Title | Domain | Status | Isnad |
 |---|---|---|---|---|
-| `ki_20260831_sme_02` | Agentic Neural Network (ANN) Textual Backpropagation & Momentum Smoothing | `agent_orchestration` | `ACTIVE` | `VERIFIED` |
-| `ki_deepselect_cluster_partitioning` | Threadblock Cluster Multi-SM Sequence Partitioning for Wave-Quantization Resilience | `scientific_computing` | `ACTIVE` | `VERIFIED` |
-| `ki_self_20260831_03` | 4-Stage Candidate Block Validation for Textual Backprop Loops | `developer_experience` | `ACTIVE` | `VERIFIED` |
-| `ki-hf-datasets-arrow-streaming` | PyArrow Memory-Mapped Zero-Copy Execution, Lazy Generator Streaming & xxhash Deterministic Caching in Hugging Face Datasets | `data_engineering` | `ACTIVE` | `VERIFIED` |
-| `ki_20261110_google_research_gnn_and_scientific_ml` | Graph-Native Program Representations & Differentiable Scientific ML | `machine_learning` | `ACTIVE` | `VERIFIED` |
-| `ki_google_research_scann_anisotropic_vq` | Google Research ScaNN: Three-Phase Vector Search, Anisotropic Quantization & SOAR Overretrieval | `data_engineering` | `ACTIVE` | `VERIFIED` |
+| `ki_20260831_sme_02` | Agentic Neural Network (ANN) Textual Backpropagation & Momentum Smoothing | `agent_orchestration` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_deepselect_cluster_partitioning` | Threadblock Cluster Multi-SM Sequence Partitioning for Wave-Quantization Resilience | `scientific_computing` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_self_20260831_03` | 4-Stage Candidate Block Validation for Textual Backprop Loops | `developer_experience` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki-hf-datasets-arrow-streaming` | PyArrow Memory-Mapped Zero-Copy Execution, Lazy Generator Streaming & xxhash Deterministic Caching in Hugging Face Datasets | `data_engineering` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_20261110_google_research_gnn_and_scientific_ml` | Graph-Native Program Representations & Differentiable Scientific ML | `machine_learning` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_google_research_scann_anisotropic_vq` | Google Research ScaNN: Three-Phase Vector Search, Anisotropic Quantization & SOAR Overretrieval | `data_engineering` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
 
 ## Excluded Unverified Candidates
 

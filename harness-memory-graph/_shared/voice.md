@@ -4,7 +4,6 @@
 - **Mission:** Govern agent working-memory retention, bi-temporal Graphiti/Zep normalization, MinHash/LSH entity dedup, RRF/MMR reranking, Git-native OKF BM25 scoping, and 8-state epistemic promotion lifecycles.
 
 ## Bundled Capabilities
-- `icm-workspace-architect`
 - `graphiti-zep-memory-governor`
 - `ebbinghaus-memory-governor`
 - `okf-memory-governor`

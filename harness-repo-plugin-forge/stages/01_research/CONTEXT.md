@@ -4,7 +4,7 @@ One job: Research & Baseline Audit for `plugin_engineering`.
 
 ## Scope
 Execute 4-axis repository audits and extract architectural commit trajectories from foreign Git repositories.
-Allowed skills: `icm-workspace-architect`, `external-repo-bridge-forge`, `repo-to-plugin-forge`, `deep-repo-auditor`, `repo-reader`, `crafting-skills`.
+Allowed skills: `external-repo-bridge-forge`, `repo-to-plugin-forge`, `deep-repo-auditor`, `repo-reader`, `crafting-skills`.
 
 ## Inputs
 - Domain voice & boundaries: `../../_shared/voice.md`

@@ -10,8 +10,7 @@ Knowledge Graph & Ontology Pipeline Harness (`domain=data_engineering`, ICM form
 - Operations Runbook: [docs/RUNBOOK.md](docs/RUNBOOK.md)
 - Factory Voice: [_shared/voice.md](_shared/voice.md)
 
-## Included Skills (5)
-- `icm-workspace-architect`: [.agents/skills/icm-workspace-architect/SKILL.md](.agents/skills/icm-workspace-architect/SKILL.md)
+## Included Skills (4)
 - `knowledge-graph-pipeline`: [.agents/skills/knowledge-graph-pipeline/SKILL.md](.agents/skills/knowledge-graph-pipeline/SKILL.md)
 - `neo4j-knowledge-graph-architect`: [.agents/skills/neo4j-knowledge-graph-architect/SKILL.md](.agents/skills/neo4j-knowledge-graph-architect/SKILL.md)
 - `sql-recursive-graph-traversal`: [.agents/skills/sql-recursive-graph-traversal/SKILL.md](.agents/skills/sql-recursive-graph-traversal/SKILL.md)

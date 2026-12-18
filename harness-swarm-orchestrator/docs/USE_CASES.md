@@ -7,14 +7,14 @@ Links: [README](../README.md) | [Operational Contract](../CONTEXT.md) | [Runbook
 - **Trigger / Input:** Coordinate multi-bot turn leases with hop-depth bounds and verify Orca threaded FIFO worker settlements.
 - **Command / Stage Sequence:** Inspect [../CONTEXT.md](../CONTEXT.md), execute step workflow under `context_map`, and record structured outputs on disk.
 - **Expected Artifact:** Verified output artifact in the harness workspace folder matching ICM shelf/stage schema.
-- **Pass/Fail Check:** `harness icm audit .`, `harness icm links .`, and `harness dock run harness-swarm-orchestrator audit-docs` pass with zero errors.
+- **Pass/Fail Check:** `python _tools/audit_docs.py` and `python -m pytest -q tests` pass with zero errors.
 
 ## Scenario 2
 
 - **Trigger / Input:** Resolve game-theoretic payoff matrices and textual backpropagation updates over team boundary contracts.
 - **Command / Stage Sequence:** Inspect [../CONTEXT.md](../CONTEXT.md), execute step workflow under `context_map`, and record structured outputs on disk.
 - **Expected Artifact:** Verified output artifact in the harness workspace folder matching ICM shelf/stage schema.
-- **Pass/Fail Check:** `harness icm audit .`, `harness icm links .`, and `harness dock run harness-swarm-orchestrator audit-docs` pass with zero errors.
+- **Pass/Fail Check:** `python _tools/audit_docs.py` and `python -m pytest -q tests` pass with zero errors.
 
 ## Scenario 3: Cold-Agent & Drift Verification
 

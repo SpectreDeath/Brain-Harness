@@ -20,6 +20,7 @@ def _discover_skill_scripts() -> list[Path]:
 
 def test_skill_scripts_parse_cleanly() -> None:
     scripts = _discover_skill_scripts()
+    assert scripts, "Expected skill scripts under SKILLS_DIR"
     for script in scripts:
         ast.parse(script.read_text(encoding="utf-8"), filename=str(script))
 

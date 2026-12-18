@@ -5,7 +5,7 @@ description: Assess task complexity and recommend optimal model tiers and thinki
 
 # Compute & Model Assessor Engine
 
-`compute-model-assessor` is the authoritative task classification, dimensional scoring, token economics, reasoning budget allocation, and dynamic trajectory escalation engine for Brain Harness. Backed by `harness.services.compute_assessor`, it evaluates incoming user prompts, architectural tasks, and multi-agent subtasks across 5 orthogonal dimensions (Ambiguity, Span, Depth, Rigor, Concurrency)—recommending the optimal model tier and thinking budget (`High`, `Medium`, `Low`, `Off`) to maximize solution quality while eliminating latency and token waste.
+`compute-model-assessor` is the authoritative task classification, dimensional scoring, token economics, reasoning budget allocation, and dynamic trajectory escalation engine. Backed by `_tools/mlops_core` and `mlops_cli.py`, it evaluates incoming user prompts, architectural tasks, and multi-agent subtasks across 5 orthogonal dimensions (Ambiguity, Span, Depth, Rigor, Concurrency)—recommending the optimal model tier and thinking budget (`High`, `Medium`, `Low`, `Off`) to maximize solution quality while eliminating latency and token waste.
 
 Every compute assessment follows a strict five-stage progression:
 
@@ -98,7 +98,7 @@ Synthesize complexity evaluation, model tiers, and cost/latency tradeoffs into a
 
 1. **Programmatic Generation**:
    ```python
-   from harness.services.compute_assessor import ComputeRouter
+   `python .agents/skills/neural-network-from-scratch/scripts/mlops_cli.py assess-compute`
 
    html_path = ComputeRouter.generate_visual_brief(
        "Refactor kernel service registry",
@@ -155,21 +155,9 @@ harness assess-compute "Migrate persistent database" --html
 
 Commit the assessed configuration directly to the agent runtime, handle reactive retry escalation, and emit immutable audit events to the kernel `EventBus`:
 
-### IoC Service & EventBus Audit:
+### Standalone Core Seam (`_tools/mlops_core`):
 ```python
-from harness.services.compute_assessor import (
-    COMPUTE_ASSESSOR_SERVICE,
-    ComputeAssessorService,
-    DynamicTrajectoryEscalator,
-    TrajectoryState,
-)
-
-# IoC Container resolution
-assessor_service = ctx.require(COMPUTE_ASSESSOR_SERVICE)
-
-# Asynchronous assessment with append-only EventBus telemetry
-assessment = await assessor_service.assess_and_publish("Refactor database schema", files_count=3, is_architecture=True)
-payload = assessor_service.synthesize_payload(assessment)
+from mlops_core.pipeline import run_pipeline
 ```
 
 ### Dynamic Trajectory Escalation on Error / Retry:

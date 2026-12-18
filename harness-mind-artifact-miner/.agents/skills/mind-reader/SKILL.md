@@ -133,7 +133,7 @@ Persist approved learnings into the host repository's knowledge directory:
    {
      "id": "ki_20260821_01",
      "title": "Subprocess Plugin Sandbox Boundary Guard",
-     "source_target": "C:/Users/.../brain",
+     "source_target": "<brain-dir>/brain",
      "detected_format": "antigravity_brain",
      "isnad": {
        "decision_id": "dec_20260821_01",

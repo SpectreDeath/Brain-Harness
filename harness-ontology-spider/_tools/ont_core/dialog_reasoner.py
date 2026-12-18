@@ -83,7 +83,7 @@ def parse_facts_payload(payload: Any, *, source_label: str = "<facts>", budgets:
                 "object": o,
                 "provenance": str(item.get("provenance") or "ev:unknown"),
                 "inferred": bool(item.get("inferred", False)),
-                "confidence": float(item.get("confidence", 1.0)),
+                "confidence": float(item.get("confidence", 0.5)),
                 "valid_at": item.get("valid_at") or item.get("valid_from"),
                 "invalid_at": item.get("invalid_at") or item.get("valid_to"),
             })
@@ -145,7 +145,7 @@ def run_dialog_queries(
         pred_counts_by_subj[s][p] += 1
         if observed_only and bool(f.get("inferred", False)):
             continue
-        if float(f.get("confidence", 1.0)) < min_confidence:
+        if float(f.get("confidence", 0.5)) < min_confidence:
             continue
         if p in excluded:
             continue

@@ -179,7 +179,7 @@
       "is_blocking": true
     },
     {
-      "name": "Cryptographic Provenance",
+      "name": "SHA-256 Content-Digest Provenance",
       "rule": "Seal every analytical output into ev:<sha256> and vizb:<sha256> digests before export.",
       "is_blocking": true
     }

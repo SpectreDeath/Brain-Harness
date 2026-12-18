@@ -4,7 +4,6 @@
 - **Mission:** Audit Brain Harness ServiceKey IoC DAG seams and AST documentation mirrors, enforce slotted/frozen dataclass architectures, and run adversarial and shift-left pre-commit security gates.
 
 ## Bundled Capabilities
-- `icm-workspace-architect`
 - `plugin-seam-and-mirror-auditor`
 - `adversarial-agent-verifier`
 - `python-dataclass-architect`

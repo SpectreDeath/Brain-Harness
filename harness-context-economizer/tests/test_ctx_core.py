@@ -43,7 +43,7 @@ def test_budget_audit_smart_crusher_and_repomap(tmp_path: Path) -> None:
     ba = audit_context_budgets(HARNESS_ROOT)
     d = ba["facets"]["context_budget_audit"]["data"]
     assert d["agents_lines"] <= 80
-    assert d["skill_count"] == 6
+    assert d["skill_count"] == 5
 
     raw = "\n".join(["repeat"] * 25 + ["tail"])
     comp = compress_tool_observation(raw, max_lines=6)

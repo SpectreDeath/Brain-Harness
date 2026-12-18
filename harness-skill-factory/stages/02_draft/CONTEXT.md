@@ -4,7 +4,7 @@ One job: Synthesis, Drafting & Validation for `meta_skills`.
 
 ## Scope
 Validate existing skill frontmatter budgets and negative boundaries prior to PR review.
-Allowed skills: `icm-workspace-architect`, `crafting-skills`, `agent-skills-architect`, `skill-eval-assurance-runner`.
+Allowed skills: `crafting-skills`, `agent-skills-architect`, `skill-eval-assurance-runner`.
 
 ## Inputs
 - Domain voice & boundaries: `../../_shared/voice.md`

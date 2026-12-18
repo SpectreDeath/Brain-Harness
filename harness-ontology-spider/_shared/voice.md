@@ -4,7 +4,6 @@
 - **Mission:** Query, traverse, and audit Knowledge Vaults and domain ontologies using SWI-Prolog/Python .dialog logic, Laya attribute-entropy ranking, SHACL-AF policies, PROV-O explainability, and bi-temporal as_of checks.
 
 ## Bundled Capabilities
-- `icm-workspace-architect`
 - `ontology-spider`
 - `trustgraph-ontology-governor`
 - `graphiti-zep-memory-governor`

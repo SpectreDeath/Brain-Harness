@@ -4,7 +4,6 @@
 - **Mission:** Mine foreign IDE brains, conversation artifacts, and ephemeral pytest/system temp sandboxes into reusable engineering rubrics gated by Aquinas-style dialectical reflection.
 
 ## Bundled Capabilities
-- `icm-workspace-architect`
 - `mind-reader`
 - `temp-artifact-miner`
 - `brain-artifact-miner`

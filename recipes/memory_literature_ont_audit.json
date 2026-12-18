@@ -14,8 +14,8 @@
       "ontology"
     ],
     "owner": "compose-fleet",
-    "last_verified_utc": "2026-12-12T13:33:17Z",
-    "last_receipt_id": "compb:e5cdf05aff0c337fd241350258f623fccbc94b3b3eba5ce0a386d00e94637c33",
+    "last_verified_utc": "2026-12-18T12:41:39Z",
+    "last_receipt_id": "compb:a9408c62ad6a862ab67947f32c5830930efdaa3c09a92f60de67e631f1d37239",
     "supersedes": null
   },
   "steps": [
@@ -24,7 +24,7 @@
       "harness": "harness-memory-graph",
       "args": [
         "run-pipeline",
-        "fixtures/mem_manifest.json",
+        "conn:memory-graph-mem-manifest-json",
         "--detail",
         "complete"
       ],
@@ -41,7 +41,7 @@
       "harness": "harness-mind-artifact-miner",
       "args": [
         "run-pipeline",
-        "fixtures/mind_manifest.json",
+        "conn:mind-artifact-miner-mind-manifest-json",
         "--detail",
         "complete"
       ],
@@ -58,7 +58,7 @@
       "harness": "harness-literature-media-forge",
       "args": [
         "run-pipeline",
-        "fixtures/lit_manifest.json",
+        "conn:literature-media-forge-lit-manifest-json",
         "--detail",
         "complete"
       ],

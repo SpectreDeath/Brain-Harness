@@ -7,7 +7,7 @@ version: "1.0.0"
 cli: ".agents/skills/mind-reader/scripts/mind_cli.py"
 capabilities: ["brain_artifact_mining", "temp_sandbox_salvage", "timeline_reconstruction", "questio_dialectical_gate"]
 requires_ports: ["json/any"]
-provides_ports: ["pipeline_report/1", "bundle/2", "kg_triples/1"]
+provides_ports: ["pipeline_report/1", "bundle/2", "kg_triples/1", "envelope/1"]
 snap_targets: ["harness-knowledge-graph", "harness-ontology-spider"]
 delegates_to: ["harness-memory-graph", "harness-repo-plugin-forge"]
 invariants: ["Non-Destructive Salvage", "Questio Gate Required"]
@@ -21,7 +21,7 @@ invariants: ["Non-Destructive Salvage", "Questio Gate Required"]
 │ Invocation: python .agents/skills/mind-reader/scripts/mind_cli.py                                                                                                                    │
 │ Triggers: "mind", "brain", "temp", "sandbox", "questio", "reflection", "timeline", "salvage"                                                                                         │
 │ Requires: "json/any"                                                                                                                                                                 │
-│ Provides: "pipeline_report/1", "bundle/2", "kg_triples/1"                                                                                                                            │
+│ Provides: "pipeline_report/1", "bundle/2", "kg_triples/1", "envelope/1"                                                                                                              │
 │ Target: Mine foreign IDE brains, conversation artifacts, and ephemeral pytest/system temp sandboxes into reusable engineering rubrics gated by Aquinas-style dialectical reflection. │
 └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```

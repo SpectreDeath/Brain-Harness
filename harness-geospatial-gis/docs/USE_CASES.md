@@ -7,14 +7,14 @@ Links: [README](../README.md) | [Operational Contract](../CONTEXT.md) | [Runbook
 - **Trigger / Input:** Route GIS workloads deterministically across open-source spatial engines and enforce CRS transformation safety gates.
 - **Command / Stage Sequence:** Inspect [../CONTEXT.md](../CONTEXT.md), execute step workflow under `system_map`, and record structured outputs on disk.
 - **Expected Artifact:** Verified output artifact in the harness workspace folder matching ICM shelf/stage schema.
-- **Pass/Fail Check:** `harness icm audit .`, `harness icm links .`, and `harness dock run harness-geospatial-gis audit-docs` pass with zero errors.
+- **Pass/Fail Check:** `python _tools/audit_docs.py` and `python -m pytest -q tests` pass with zero errors.
 
 ## Scenario 2
 
 - **Trigger / Input:** Audit geospatial disaster tile simulations and offline God's Eye View telemetry adapters cleanly.
 - **Command / Stage Sequence:** Inspect [../CONTEXT.md](../CONTEXT.md), execute step workflow under `system_map`, and record structured outputs on disk.
 - **Expected Artifact:** Verified output artifact in the harness workspace folder matching ICM shelf/stage schema.
-- **Pass/Fail Check:** `harness icm audit .`, `harness icm links .`, and `harness dock run harness-geospatial-gis audit-docs` pass with zero errors.
+- **Pass/Fail Check:** `python _tools/audit_docs.py` and `python -m pytest -q tests` pass with zero errors.
 
 ## Scenario 3: Cold-Agent & Drift Verification
 

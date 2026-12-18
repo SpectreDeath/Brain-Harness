@@ -20,12 +20,12 @@ Links: [README](../README.md) | [Operational Contract](../CONTEXT.md)
 
 | KI ID | Title | Domain | Status | Isnad |
 |---|---|---|---|---|
-| `ki-trustgraph-ontology-rag-subclass-validation` | TrustGraph: OntologyRAG Small-Schema Bypass & Cycle-Safe Subclass Domain/Range Validation | `memory_and_epistemics` | `ACTIVE` | `VERIFIED` |
-| `ki-trustgraph-shacl-af-policy-filter` | TrustGraph: SHACL-AF Subject-IRI Policy Filter, Bounded Query/Node Caches & Open-Mode Fallback | `memory_and_epistemics` | `ACTIVE` | `VERIFIED` |
-| `ki-getzep-community-clustering-and-typed-ontology` | GetZep: Weighted Label Propagation Communities, Per-Group Sequential Queues & Typed Ontology Builder | `memory_and_epistemics` | `ACTIVE` | `VERIFIED` |
-| `ki_ontological_engineering_gruber_criteria` | Gruber's 5 Criteria for Robust Knowledge Modeling | `data_engineering/modeling` | `ACTIVE` | `VERIFIED` |
-| `ki-getzep-graphiti-bitemporal-edge-normalization` | Graphiti: Bi-Temporal Edge Timelines, Future-Tense Clamping & Contradiction Invalidation | `memory_and_epistemics` | `ACTIVE` | `VERIFIED` |
-| `ki-trustgraph-laya-onnx-entropy-decision-scoring` | TrustGraph: Laya ONNX Decision Scoring, Temperature Clamping, Normalized Entropy Confidence & Head-Budgeting | `memory_and_epistemics` | `ACTIVE` | `VERIFIED` |
+| `ki-trustgraph-ontology-rag-subclass-validation` | TrustGraph: OntologyRAG Small-Schema Bypass & Cycle-Safe Subclass Domain/Range Validation | `memory_and_epistemics` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki-trustgraph-shacl-af-policy-filter` | TrustGraph: SHACL-AF Subject-IRI Policy Filter, Bounded Query/Node Caches & Open-Mode Fallback | `memory_and_epistemics` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki-getzep-community-clustering-and-typed-ontology` | GetZep: Weighted Label Propagation Communities, Per-Group Sequential Queues & Typed Ontology Builder | `memory_and_epistemics` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_ontological_engineering_gruber_criteria` | Gruber's 5 Criteria for Robust Knowledge Modeling | `data_engineering/modeling` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki-getzep-graphiti-bitemporal-edge-normalization` | Graphiti: Bi-Temporal Edge Timelines, Future-Tense Clamping & Contradiction Invalidation | `memory_and_epistemics` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki-trustgraph-laya-onnx-entropy-decision-scoring` | TrustGraph: Laya ONNX Decision Scoring, Temperature Clamping, Normalized Entropy Confidence & Head-Budgeting | `memory_and_epistemics` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
 
 ## Excluded Unverified Candidates
 

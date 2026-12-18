@@ -10,8 +10,7 @@ OSINT Investigations, Public Record Discovery & Multi-Channel Attribution Harnes
 - Operations Runbook: [docs/RUNBOOK.md](docs/RUNBOOK.md)
 - Factory Voice: [_shared/voice.md](_shared/voice.md)
 
-## Included Skills (6)
-- `icm-workspace-architect`: [.agents/skills/icm-workspace-architect/SKILL.md](.agents/skills/icm-workspace-architect/SKILL.md)
+## Included Skills (5)
 - `agent-reach-browser-bridge`: [.agents/skills/agent-reach-browser-bridge/SKILL.md](.agents/skills/agent-reach-browser-bridge/SKILL.md)
 - `discovery-index-scout`: [.agents/skills/discovery-index-scout/SKILL.md](.agents/skills/discovery-index-scout/SKILL.md)
 - `youtube-transcript-fetcher`: [.agents/skills/youtube-transcript-fetcher/SKILL.md](.agents/skills/youtube-transcript-fetcher/SKILL.md)

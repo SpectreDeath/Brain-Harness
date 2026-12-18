@@ -27,4 +27,4 @@
 - [ ] **Bounded Computation**: Respect `Budgets` limits (`max_bytes`, `max_rows`, `max_scatter_points`, `max_charts`).
 - [ ] **HTML/XML Escaping**: Escape all dataset column names and labels with `html.escape(..., quote=True)` inside SVG/HTML.
 - [ ] **Pure-Stdlib Core**: Keep `_tools/viz_core` free of `numpy`/`pandas`/`matplotlib`/`harness.*` imports.
-- [ ] **Cryptographic Provenance**: Seal all outputs into `ev:<sha256>` and `vizb:<sha256>`.
+- [ ] **SHA-256 Content-Digest Provenance**: Seal all outputs into `ev:<sha256>` and `vizb:<sha256>`.

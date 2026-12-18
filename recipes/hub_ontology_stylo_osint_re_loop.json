@@ -20,8 +20,8 @@
       "ontology"
     ],
     "owner": "compose-fleet",
-    "last_verified_utc": "2026-12-16T20:24:12Z",
-    "last_receipt_id": "compb:8bb93b96248a4440e20b1cc868c1e41d17d26c87f5f84d2cda56b24d1b18105f",
+    "last_verified_utc": "2026-12-18T12:41:38Z",
+    "last_receipt_id": "compb:00d3b8f862dd0e39fc2d759b36df376f66a6fb131bd818a473de2c32663daebc",
     "supersedes": null
   },
   "steps": [
@@ -30,7 +30,7 @@
       "harness": "harness-portal-hub",
       "args": [
         "run-pipeline",
-        "fixtures/acme_silos/acme_maritime_manifest.json",
+        "conn:portal-hub-acme-silos-acme-maritime-manifest-json",
         "--detail",
         "complete"
       ],
@@ -117,7 +117,7 @@
       "harness": "harness-osint",
       "args": [
         "run-case",
-        "fixtures/case_manifest.json",
+        "conn:osint-case-manifest-json",
         "--detail",
         "full"
       ],
@@ -179,7 +179,7 @@
       "harness": "harness-geospatial-gis",
       "args": [
         "run-pipeline",
-        "fixtures/gis_manifest.json",
+        "conn:geospatial-gis-gis-manifest-json",
         "--detail",
         "complete"
       ],
@@ -196,7 +196,7 @@
       "harness": "harness-reverse-engineering",
       "args": [
         "triage",
-        "fixtures/acme_beacon_capture.har"
+        "conn:reverse-engineering-acme-beacon-capture-har"
       ],
       "stdout_port": "envelope/1"
     },
@@ -265,7 +265,7 @@
       "harness": "harness-memory-graph",
       "args": [
         "run-pipeline",
-        "fixtures/mem_manifest.json",
+        "conn:memory-graph-mem-manifest-json",
         "--detail",
         "complete"
       ],
@@ -453,7 +453,7 @@
       "harness": "harness-ontology-spider",
       "args": [
         "check-answerable",
-        "fixtures/acme_mvo_ontology.json",
+        "conn:ontology-spider-acme-mvo-ontology-json",
         "--question",
         "which enterprise accounts have failed_payment_count and renewal_notice_days",
         "--propose-action",
@@ -480,7 +480,7 @@
         "eval-action",
         "${steps.ont_propose.outputs.proposal}",
         "--catalog",
-        "fixtures/acme_silos/acme_kinetic_catalog.json"
+        "conn:portal-hub-acme-silos-acme-kinetic-catalog-json"
       ],
       "inputs": {
         "proposal": {

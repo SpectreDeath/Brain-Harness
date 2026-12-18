@@ -107,7 +107,7 @@ Upon confirmation, commit the distilled learnings into the persistent Harness kn
    - Save via `storage.save_knowledge_item(item)`.
    - Export to dual-file on-disk directory `.harness/knowledge/<ki_id>/` (`metadata.json` + summary).
 3. **Update Knowledge Graph**:
-   - Re-index with `harness.services.skill_graph` or `index_skills_cmd` so that subsequent agent planning loops immediately leverage the new memories.
+   - Re-index with `compose_cli.py build-fts-index` so that subsequent agent planning loops immediately leverage the new memories.
 
 > **Completion criterion**: Knowledge Items persisted in vault, on-disk dual files written, and isnad chain verified.
 

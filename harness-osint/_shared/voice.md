@@ -4,7 +4,6 @@
 - **Mission:** Conduct passive open-source intelligence investigations across public DNS/RDAP/CT logs, web archives, multi-platform social channels, public record registries, and offline media metadata with Isnad chain-of-custody and 3-valued evidence bundles.
 
 ## Bundled Capabilities
-- `icm-workspace-architect`
 - `agent-reach-browser-bridge`
 - `discovery-index-scout`
 - `youtube-transcript-fetcher`

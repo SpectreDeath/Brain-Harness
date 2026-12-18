@@ -10,8 +10,7 @@ External IDE Brain, Temp Pytest Sandbox & Dialectical Reflection Miner Harness (
 - Operations Runbook: [docs/RUNBOOK.md](docs/RUNBOOK.md)
 - Factory Voice: [_shared/voice.md](_shared/voice.md)
 
-## Included Skills (6)
-- `icm-workspace-architect`: [.agents/skills/icm-workspace-architect/SKILL.md](.agents/skills/icm-workspace-architect/SKILL.md)
+## Included Skills (5)
 - `mind-reader`: [.agents/skills/mind-reader/SKILL.md](.agents/skills/mind-reader/SKILL.md)
 - `temp-artifact-miner`: [.agents/skills/temp-artifact-miner/SKILL.md](.agents/skills/temp-artifact-miner/SKILL.md)
 - `brain-artifact-miner`: [.agents/skills/brain-artifact-miner/SKILL.md](.agents/skills/brain-artifact-miner/SKILL.md)

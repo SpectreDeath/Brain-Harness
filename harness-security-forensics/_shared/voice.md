@@ -4,7 +4,6 @@
 - **Mission:** Execute commit-history security triage, binary/bundle dissection, and multi-provider evidence verification tracked as auditable ICM finding records.
 
 ## Bundled Capabilities
-- `icm-workspace-architect`
 - `mantis-security-review`
 - `rea-reverse-engineering`
 - `differential-facet-verifier`

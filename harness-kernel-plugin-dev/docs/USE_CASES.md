@@ -7,14 +7,14 @@ Links: [README](../README.md) | [Operational Contract](../CONTEXT.md) | [Runbook
 - **Trigger / Input:** Audit IoC ServiceKey DAG topology, adversarial entrypoint parameter fuzzing, and AST doc mirroring across plugins.
 - **Command / Stage Sequence:** Inspect [../CONTEXT.md](../CONTEXT.md), execute step workflow under `system_map`, and record structured outputs on disk.
 - **Expected Artifact:** Verified output artifact in the harness workspace folder matching ICM shelf/stage schema.
-- **Pass/Fail Check:** `harness icm audit .`, `harness icm links .`, and `harness dock run harness-kernel-plugin-dev audit-docs` pass with zero errors.
+- **Pass/Fail Check:** `python _tools/audit_docs.py` and `python -m pytest -q tests` pass with zero errors.
 
 ## Scenario 2
 
 - **Trigger / Input:** Enforce slotted frozen dataclasses and intercept secrets or SAST flaws via pre-commit security gates.
 - **Command / Stage Sequence:** Inspect [../CONTEXT.md](../CONTEXT.md), execute step workflow under `system_map`, and record structured outputs on disk.
 - **Expected Artifact:** Verified output artifact in the harness workspace folder matching ICM shelf/stage schema.
-- **Pass/Fail Check:** `harness icm audit .`, `harness icm links .`, and `harness dock run harness-kernel-plugin-dev audit-docs` pass with zero errors.
+- **Pass/Fail Check:** `python _tools/audit_docs.py` and `python -m pytest -q tests` pass with zero errors.
 
 ## Scenario 3: Cold-Agent & Drift Verification
 

@@ -10,7 +10,7 @@ requires_ports: ["records/1", "json/any"]
 provides_ports: ["pipeline_report/1", "envelope/1", "bundle/2", "kg_triples/1"]
 snap_targets: ["harness-knowledge-graph", "harness-ontology-spider"]
 delegates_to: ["harness-cloud-k8s", "harness-interface-studio", "harness-reverse-engineering"]
-invariants: ["Pure-Stdlib Core Seam", "Cryptographic Provenance"]
+invariants: ["Pure-Stdlib Core Seam", "SHA-256 Content-Digest Provenance"]
 ---
 
 ```ascii
@@ -82,4 +82,4 @@ Entrypoint: `python .agents/skills/neural-network-from-scratch/scripts/mlops_cli
 ## Mandatory Invariants Checklist
 
 - [ ] **Pure-Stdlib Core Seam**: Keep _tools/mlops_core purely Python stdlib with zero third-party or harness.* imports.
-- [ ] **Cryptographic Provenance**: Seal every analytical output into ev:<sha256> and bundle/2 digests before export.
+- [ ] **SHA-256 Content-Digest Provenance**: Seal every analytical output into ev:<sha256> and bundle/2 digests before export.

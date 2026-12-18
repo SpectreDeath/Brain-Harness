@@ -10,8 +10,7 @@ Books, Technical Literature & Multimedia-to-Skill / Knowledge Vault Forge Harnes
 - Operations Runbook: [docs/RUNBOOK.md](docs/RUNBOOK.md)
 - Factory Voice: [_shared/voice.md](_shared/voice.md)
 
-## Included Skills (6)
-- `icm-workspace-architect`: [.agents/skills/icm-workspace-architect/SKILL.md](.agents/skills/icm-workspace-architect/SKILL.md)
+## Included Skills (5)
 - `book-to-skill-forge`: [.agents/skills/book-to-skill-forge/SKILL.md](.agents/skills/book-to-skill-forge/SKILL.md)
 - `deep-skill-forge`: [.agents/skills/deep-skill-forge/SKILL.md](.agents/skills/deep-skill-forge/SKILL.md)
 - `multimedia-intelligence-forge`: [.agents/skills/multimedia-intelligence-forge/SKILL.md](.agents/skills/multimedia-intelligence-forge/SKILL.md)

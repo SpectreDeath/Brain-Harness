@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 from pathlib import Path
 import subprocess
 import sys
@@ -114,48 +113,6 @@ def cmd_verify(args: argparse.Namespace) -> int:
     return 1
 
 
-def cmd_push(args: argparse.Namespace) -> int:
-    """Stage cycle files and push with in-memory token redaction (Rule 15)."""
-    root = Path(args.root).resolve()
-    raw_token_file = args.token_file or os.environ.get("TOKENS_FILE", "")
-    if not raw_token_file:
-        print("Error: --token-file or TOKENS_FILE must be specified", file=sys.stderr)
-        return 1
-    token_path = Path(raw_token_file).resolve()
-    if not token_path.exists():
-        print(f"Error: Token file not found at {token_path}", file=sys.stderr)
-        return 1
-
-    token = token_path.read_text(encoding="utf-8", errors="ignore").strip()
-    if not token or not args.files:
-        print("Error: Empty token or no files specified", file=sys.stderr)
-        return 1
-
-    def redact(t: str | None) -> str:
-        return t.replace(token, "***REDACTED***") if t else ""
-    print(f"Staging {len(args.files)} cycle files...")
-    subprocess.run(["git", "add"] + args.files, cwd=root, check=True)
-    if args.deleted_file:
-        subprocess.run(["git", "rm", "--cached", args.deleted_file], cwd=root, check=False)
-
-    commit_msg = f"refactor(cycle-{args.cycle}): {args.message}"
-    print(f"Committing: {commit_msg}")
-    commit_res = subprocess.run(["git", "commit", "-m", commit_msg], cwd=root, capture_output=True, text=True)
-    print(commit_res.stdout.strip())
-
-    if args.dry_run:
-        print("✓ Dry run enabled: skipped remote git push.")
-        return 0
-
-    auth_url = f"https://{token}@github.com/SpectreDeath/Brain-Harness.git"
-    print("Pushing to remote origin main...")
-    push_res = subprocess.run(["git", "push", auth_url, "main"], cwd=root, capture_output=True, text=True)
-    for out in (push_res.stdout, push_res.stderr):
-        if out:
-            print(redact(out).strip())
-    return push_res.returncode
-
-
 def main() -> None:
     parser = argparse.ArgumentParser(description="Architecture Deepening Cycle Orchestrator")
     sub = parser.add_subparsers(dest="subcommand", required=True)
@@ -177,17 +134,8 @@ def main() -> None:
     p_ver.add_argument("--lint-target")
     p_ver.add_argument("--output")
 
-    p_push = sub.add_parser("push")
-    p_push.add_argument("--root", default=".")
-    p_push.add_argument("--cycle", type=int, required=True)
-    p_push.add_argument("--message", required=True)
-    p_push.add_argument("--files", nargs="+", required=True)
-    p_push.add_argument("--deleted-file")
-    p_push.add_argument("--token-file")
-    p_push.add_argument("--dry-run", action="store_true")
-
     args = parser.parse_args()
-    dispatch = {"scan": cmd_scan, "check-lines": cmd_check_lines, "verify": cmd_verify, "push": cmd_push}
+    dispatch = {"scan": cmd_scan, "check-lines": cmd_check_lines, "verify": cmd_verify}
     sys.exit(dispatch[args.subcommand](args))
 
 

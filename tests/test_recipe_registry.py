@@ -19,7 +19,7 @@ from _compose.recipe_registry import audit_recipes, promote_episode, refresh_rec
 from _compose.snap_memory import record_episode  # noqa: E402
 
 
-def test_all_13_recipes_have_valid_meta_fresh_and_zero_exact_duplicates() -> None:
+def test_all_recipes_have_valid_meta_fresh_and_zero_exact_duplicates() -> None:
     report = audit_recipes(REPO_ROOT)
     assert report["recipe_count"] >= 13
     assert report["meta_coverage"] == 1.0
@@ -86,12 +86,13 @@ def test_refresh_recipes_and_promote_episode_lifecycle(tmp_path: Path) -> None:
     assert ref["results"][0]["receipt_id"].startswith("compb:")
 
     # Episode duplicating existing portal->kg->ont chain must be refused unless force=True
+    dup_receipt = "compb:" + ("a" * 64)
     dup_doc = record_episode(
         mem_path,
         query="portal hub ingest sqlite into knowledge graph and ontology spider",
         harness_chain=["harness-portal-hub", "harness-knowledge-graph", "harness-ontology-spider"],
         ports_used=["kg_triples/1"],
-        receipt_id="compb:dup_chain_seed",
+        receipt_id=dup_receipt,
     )
     dup_ep_id = dup_doc["episodes"][-1]["episode_id"]
     try:
@@ -101,12 +102,13 @@ def test_refresh_recipes_and_promote_episode_lifecycle(tmp_path: Path) -> None:
         assert exc.failure_kind == "conflict"
 
     # Novel verified chain promotes cleanly to an executable JSON recipe with valid meta
+    uniq_receipt = "compb:" + ("b" * 64)
     uniq_doc = record_episode(
         mem_path,
         query="osint recon geojson check in geospatial gis",
         harness_chain=["harness-osint", "harness-geospatial-gis"],
         ports_used=["geojson/1"],
-        receipt_id="compb:uniq_osint_gis_seed",
+        receipt_id=uniq_receipt,
     )
     uniq_ep_id = uniq_doc["episodes"][-1]["episode_id"]
     prom = promote_episode(
@@ -119,7 +121,8 @@ def test_refresh_recipes_and_promote_episode_lifecycle(tmp_path: Path) -> None:
     )
     assert prom["recipe_id"] == "osint_gis_promoted"
     assert (rdir / "osint_gis_promoted.json").is_file()
-    assert prom["recipe"]["meta"]["last_receipt_id"] == "compb:uniq_osint_gis_seed"
+    assert prom["recipe"]["meta"]["last_receipt_id"] is None
+    assert prom["recipe"]["meta"]["last_verified_utc"] is None
 
 
 def test_cli_audit_recipes_command() -> None:

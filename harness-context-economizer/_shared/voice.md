@@ -4,7 +4,6 @@
 - **Mission:** Audit AGENTS.md, skills, and documentation surfaces for prompt bloat, link drift, and multi-layer rule collisions prior to spawning or release.
 
 ## Bundled Capabilities
-- `icm-workspace-architect`
 - `headroom-context-optimizer`
 - `token-economizer`
 - `codebase-context-governor`

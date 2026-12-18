@@ -4,7 +4,7 @@ One job: Research & Baseline Audit for `meta_skills`.
 
 ## Scope
 Author new SKILL.md and companion CARD.md artifacts through staged ICM contracts and Wilson CI checks.
-Allowed skills: `icm-workspace-architect`, `crafting-skills`, `agent-skills-architect`, `skill-eval-assurance-runner`.
+Allowed skills: `crafting-skills`, `agent-skills-architect`, `skill-eval-assurance-runner`.
 
 ## Inputs
 - Domain voice & boundaries: `../../_shared/voice.md`

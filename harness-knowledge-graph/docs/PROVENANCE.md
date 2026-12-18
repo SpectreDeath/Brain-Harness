@@ -20,12 +20,12 @@ Links: [README](../README.md) | [Operational Contract](../CONTEXT.md)
 
 | KI ID | Title | Domain | Status | Isnad |
 |---|---|---|---|---|
-| `ki_epistemic_graph_traversal_evidence_boundary` | Epistemic Graph Traversal and the Relation-vs-Inference Boundary | `data_engineering` | `ACTIVE` | `VERIFIED` |
-| `ki_ontological_engineering_gruber_criteria` | Gruber's 5 Criteria for Robust Knowledge Modeling | `data_engineering/modeling` | `ACTIVE` | `VERIFIED` |
-| `ki-getzep-community-clustering-and-typed-ontology` | GetZep: Weighted Label Propagation Communities, Per-Group Sequential Queues & Typed Ontology Builder | `memory_and_epistemics` | `ACTIVE` | `VERIFIED` |
-| `ki-trustgraph-ontology-rag-subclass-validation` | TrustGraph: OntologyRAG Small-Schema Bypass & Cycle-Safe Subclass Domain/Range Validation | `memory_and_epistemics` | `ACTIVE` | `VERIFIED` |
-| `ki_20260824_repo_01` | Bi-Temporal Edge Invalidation in Dynamic Knowledge Graphs | `memory_and_epistemics` | `ACTIVE` | `VERIFIED` |
-| `ki_self_20260903_02` | Skill Knowledge Graph Catalog Summary & Match Key Standardization | `agent_orchestration/skills` | `ACTIVE` | `VERIFIED` |
+| `ki_epistemic_graph_traversal_evidence_boundary` | Epistemic Graph Traversal and the Relation-vs-Inference Boundary | `data_engineering` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_ontological_engineering_gruber_criteria` | Gruber's 5 Criteria for Robust Knowledge Modeling | `data_engineering/modeling` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki-getzep-community-clustering-and-typed-ontology` | GetZep: Weighted Label Propagation Communities, Per-Group Sequential Queues & Typed Ontology Builder | `memory_and_epistemics` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki-trustgraph-ontology-rag-subclass-validation` | TrustGraph: OntologyRAG Small-Schema Bypass & Cycle-Safe Subclass Domain/Range Validation | `memory_and_epistemics` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_20260824_repo_01` | Bi-Temporal Edge Invalidation in Dynamic Knowledge Graphs | `memory_and_epistemics` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_self_20260903_02` | Skill Knowledge Graph Catalog Summary & Match Key Standardization | `agent_orchestration/skills` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
 
 ## Excluded Unverified Candidates
 

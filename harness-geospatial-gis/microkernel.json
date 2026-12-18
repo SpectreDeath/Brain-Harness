@@ -69,7 +69,8 @@
       "pipeline_report/1",
       "bundle/2",
       "kg_triples/1",
-      "geojson/1"
+      "geojson/1",
+      "envelope/1"
     ],
     "default_entrypoint": {
       "args": [

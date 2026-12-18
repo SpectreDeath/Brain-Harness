@@ -41,22 +41,10 @@ Queries follow the controlled `.dialog` language syntax:
 
 ## Micro-Kernel Service & Headless Runner Usage
 
-### In-Memory Micro-Kernel (`Rule 49`)
+### Standalone Core Seam (`_tools/ont_core`)
 
 ```python
-from pathlib import Path
-from harness.services.ontology_spider import OntologySpiderKernelService
-
-svc = OntologySpiderKernelService()
-vault = Path(".harness/knowledge")
-
-# 1. Execute transitive traversal with hop-distance reranking
-res = svc.query(vault, "query transitive references_code from ki_5d_complexity_baseline", rank_by_distance=True)
-
-# 2. Evaluate Gruber 5-criteria competency scorecard & federated epistemic audit
-scorecard = svc.evaluate_competency(vault, ["query not ki_5d_complexity_baseline depends_on unknown_node"])
-audit = svc.audit_vault_epistemics(vault, min_confidence=0.8)
-print(audit.status, len(audit.unverified_entity_ids), audit.top_discriminating_attributes[:3])
+from ont_core.pipeline import run_pipeline
 ```
 
 ### Headless CLI Runner (`Rule 57`)

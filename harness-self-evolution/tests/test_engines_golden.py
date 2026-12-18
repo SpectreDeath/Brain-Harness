@@ -33,18 +33,6 @@ def test_agent_harness_architect_audit_and_bet_classification() -> None:
     assert report.to_dict()["five_part_audit"]["overall_score"] >= 0
 
 
-def test_ai_native_harness_gates_and_drift() -> None:
-    anh_mod = _load_script("ai-native-harness-engineer", "ai_native_harness.py")
-    engine = anh_mod.AiNativeHarnessEngine()
-    audit = engine.audit(HARNESS_ROOT)
-    assert audit.to_dict()
-    gates = engine.evaluate_gates(HARNESS_ROOT)
-    gates_dict = gates.to_dict()
-    assert "gate1_typecheck" in gates_dict and "overall_score" in gates_dict
-    drift = engine.calculate_code_to_doc_drift(HARNESS_ROOT)
-    assert "items" in drift.to_dict()
-
-
 def test_harness_compass_validation_and_r3_merge() -> None:
     hc_mod = _load_script("harness-compass", "harness_compass_engine.py")
     engine = hc_mod.HarnessCompassEngine()

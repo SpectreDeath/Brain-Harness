@@ -83,7 +83,7 @@ harness rea learn target_binary --dry-run
 Or execute via the co-located runner script:
 
 ```bash
-python scripts/rea_toolkit_engine.py inspect target_binary
+python ../mantis-security-review/scripts/sec_cli.py scan-ast target_dir
 ```
 
 ---

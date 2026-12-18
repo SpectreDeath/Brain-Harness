@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import sys
 from typing import Any
 
 from .calibration import compute_calibration_report
@@ -10,6 +11,11 @@ from .io_guard import Budgets, TargetFailure, bounded_read_json
 from .rel_bundle import export_knowledge_graph_triples, pack_rel_bundle
 from .reliability_eval import evaluate_5level_reliability, paired_t_test_regression
 from .uncertainty_guard import audit_uncertainty_3layer
+
+_REPO_ROOT = Path(__file__).resolve().parents[3]
+if (_REPO_ROOT / "_compose" / "contracts.py").is_file() and str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+from _compose.contracts import confine_manifest_path  # noqa: E402
 
 
 def run_rel_pipeline(manifest_path: str | Path, *, budgets: Budgets | None = None) -> dict[str, Any]:
@@ -19,20 +25,26 @@ def run_rel_pipeline(manifest_path: str | Path, *, budgets: Budgets | None = Non
     if not isinstance(manifest, dict):
         raise TargetFailure("malformed", "Manifest must be a JSON object", operation="run_rel_pipeline", path=mp)
 
-    base = mp.parent
-    case_id = str(manifest.get("case_id") or "REL-DEMO-001")
+    base = mp.resolve().parent
+    harness_root = Path(__file__).resolve().parents[2]
+    allowed_root = harness_root if base.is_relative_to(harness_root) else base
+    case_id = str(manifest.get("case_id") or "").strip()
+    if not case_id:
+        raise TargetFailure("selection", "Manifest missing required case_id", operation="run_pipeline")
     envelopes: list[dict[str, Any]] = []
 
     cal_summary: dict[str, Any] = {}
     if manifest.get("calibration_file"):
-        cal = bounded_read_json(base / str(manifest["calibration_file"]), b.max_bytes, operation="rel_cal")
+        cal_path = confine_manifest_path(base, manifest["calibration_file"], allowed_root=allowed_root, operation="rel_cal", error_cls=TargetFailure)
+        cal = bounded_read_json(cal_path, b.max_bytes, operation="rel_cal")
         c_env = compute_calibration_report(cal["probabilities"], cal["labels"], source_label=str(manifest["calibration_file"]))
         cal_summary = c_env["facets"]["calibration_metrics"]["data"]
         envelopes.append(c_env)
 
     unc_summary: dict[str, Any] = {}
     if manifest.get("uncertainty_file"):
-        unc = bounded_read_json(base / str(manifest["uncertainty_file"]), b.max_bytes, operation="rel_unc")
+        unc_path = confine_manifest_path(base, manifest["uncertainty_file"], allowed_root=allowed_root, operation="rel_unc", error_cls=TargetFailure)
+        unc = bounded_read_json(unc_path, b.max_bytes, operation="rel_unc")
         u_env = audit_uncertainty_3layer(
             top_probs=unc["top_probs"],
             rollout_answers=unc["rollout_answers"],
@@ -44,7 +56,8 @@ def run_rel_pipeline(manifest_path: str | Path, *, budgets: Budgets | None = Non
 
     reg_summary: dict[str, Any] = {}
     if manifest.get("regression_file"):
-        reg = bounded_read_json(base / str(manifest["regression_file"]), b.max_bytes, operation="rel_reg")
+        reg_path = confine_manifest_path(base, manifest["regression_file"], allowed_root=allowed_root, operation="rel_reg", error_cls=TargetFailure)
+        reg = bounded_read_json(reg_path, b.max_bytes, operation="rel_reg")
         r_env = paired_t_test_regression(reg["baseline"], reg["candidate"], source_label=str(manifest["regression_file"]))
         reg_summary = r_env["facets"]["paired_regression"]["data"]
         envelopes.append(r_env)
@@ -77,11 +90,11 @@ def run_rel_pipeline(manifest_path: str | Path, *, budgets: Budgets | None = Non
             "candidates": [
                 {
                     "candidate_id": f"{case_id}-candidate",
-                    "reward_uplift": round(max(0.01, float(reg_summary.get("mean_delta", 0.08))), 6),
+                    "reward_uplift": round(float(reg_summary.get("mean_delta", 0.0)), 6),
                     "generalization_score": round(max(0.0, min(1.0, 1.0 - float(cal_summary.get("ece", 0.05)))), 6),
                     "token_overhead_ratio": 0.05,
                     "blast_radius_files": 2,
-                    "regression_detected": bool(reg_summary.get("regression_detected", False)),
+                    "regression_detected": reg_summary.get("verdict") == "REGRESSION",
                 }
             ],
         },

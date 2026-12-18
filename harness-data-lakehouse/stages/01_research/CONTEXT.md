@@ -4,7 +4,7 @@ One job: Research & Baseline Audit for `data_engineering`.
 
 ## Scope
 Draft Open Data Contracts and BigQuery anomaly/attribution TVF queries in staged verification pipelines.
-Allowed skills: `icm-workspace-architect`, `bigquery-augmented-analytics`, `data-management-architect`, `garf-reporting-architect`, `paperless-document-pipeline`.
+Allowed skills: `bigquery-augmented-analytics`, `data-management-architect`, `garf-reporting-architect`, `paperless-document-pipeline`.
 
 ## Inputs
 - Domain voice & boundaries: `../../_shared/voice.md`

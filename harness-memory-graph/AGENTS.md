@@ -10,8 +10,7 @@ Bi-Temporal Memory Graph, OKF & Epistemic Lifecycle Harness (`domain=memory_and_
 - Operations Runbook: [docs/RUNBOOK.md](docs/RUNBOOK.md)
 - Factory Voice: [_shared/voice.md](_shared/voice.md)
 
-## Included Skills (5)
-- `icm-workspace-architect`: [.agents/skills/icm-workspace-architect/SKILL.md](.agents/skills/icm-workspace-architect/SKILL.md)
+## Included Skills (4)
 - `graphiti-zep-memory-governor`: [.agents/skills/graphiti-zep-memory-governor/SKILL.md](.agents/skills/graphiti-zep-memory-governor/SKILL.md)
 - `ebbinghaus-memory-governor`: [.agents/skills/ebbinghaus-memory-governor/SKILL.md](.agents/skills/ebbinghaus-memory-governor/SKILL.md)
 - `okf-memory-governor`: [.agents/skills/okf-memory-governor/SKILL.md](.agents/skills/okf-memory-governor/SKILL.md)

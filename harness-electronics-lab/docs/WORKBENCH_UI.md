@@ -10,8 +10,8 @@ Links: [README](../README.md) | [USB & Wi-Fi Devices Guide](USB_AND_WIFI_DEVICES
 
 | Dashboard | Default URL | Launch Command | Working Directory | Purpose |
 |---|---|---|---|---|
-| **Electronics Workbench & Device UI** | `http://127.0.0.1:8766/` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py dashboard --open` | `D:\GitHub\harnesses\harness-electronics-lab` | Interactive MNA circuit simulator, oscilloscope/Bode plots, Circflow calculators, EM physics, DFM/enclosure audit, live **USB/Wi-Fi device interaction**, and the 11 video tools. |
-| **Root Fleet Testing & Decision Lab** | `http://127.0.0.1:8765/` | `python _compose/compose_cli.py dashboard --open` | `D:\GitHub\harnesses` | Runs the 26-scenario A/B/C/D benchmark & ablations, tests prompt routing across all 23 harnesses, runs root `pytest` suites, and inspects `Rule-37` `CARD.md` & `landscape_graph.json`. |
+| **Electronics Workbench & Device UI** | `http://127.0.0.1:8766/` | `python .agents/skills/electronics-bench-architect/scripts/elec_cli.py dashboard --open` | `harness-electronics-lab` | Interactive MNA circuit simulator, oscilloscope/Bode plots, Circflow calculators, EM physics, DFM/enclosure audit, live **USB/Wi-Fi device interaction**, and the 11 video tools. |
+| **Root Fleet Testing & Decision Lab** | `http://127.0.0.1:8765/` | `python _compose/compose_cli.py dashboard --open` | `<repo-root>` | Runs the A/B/C/D benchmark & ablations, tests prompt routing across harnesses, runs root `pytest` suites, and inspects `Rule-37` `CARD.md` & `landscape_graph.json`. |
 
 > [!TIP]
 > You can keep both servers running at the same time — they use separate default TCP ports (`8766` vs `8765`) or custom `--port` values.

@@ -13,8 +13,8 @@
       "visualization"
     ],
     "owner": "compose-fleet",
-    "last_verified_utc": "2026-12-16T20:24:13Z",
-    "last_receipt_id": "compb:f85ba16e3bf588be47c9e3aa27ab8059d28dbb7843505c7e14529f5d7f642126",
+    "last_verified_utc": "2026-12-18T12:41:29Z",
+    "last_receipt_id": "compb:e27ac1e02a439a2f4bfb758cd9c7fa68ef46335ade794365cfdb6dd6ef01f3cd",
     "supersedes": null
   },
   "steps": [
@@ -23,7 +23,7 @@
       "harness": "harness-portal-hub",
       "args": [
         "run-pipeline",
-        "fixtures/acme_silos/acme_manifest.json",
+        "conn:portal-hub-acme-silos-acme-manifest-json",
         "--detail",
         "complete"
       ],
@@ -67,7 +67,7 @@
       "harness": "harness-ontology-spider",
       "args": [
         "check-answerable",
-        "fixtures/acme_mvo_ontology.json",
+        "conn:ontology-spider-acme-mvo-ontology-json",
         "--question",
         "which enterprise accounts have failed_payment_count and renewal_notice_days"
       ],

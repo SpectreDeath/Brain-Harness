@@ -2,13 +2,13 @@
   "schema": "compose_core.landscape_graph/1",
   "subject": "spawned-harnesses:landscape",
   "harness_count": 28,
-  "capability_count": 213,
-  "declared_capability_count": 176,
-  "unique_declared_capability_count": 175,
-  "ontology_capability_count": 213,
+  "capability_count": 212,
+  "declared_capability_count": 175,
+  "unique_declared_capability_count": 174,
+  "ontology_capability_count": 212,
   "snap_edge_count": 63,
   "delegation_count": 59,
-  "triple_count": 782,
+  "triple_count": 799,
   "harnesses": {
     "harness-agent-reliability": {
       "harness": "harness-agent-reliability",
@@ -262,7 +262,8 @@
         "pipeline_report/1",
         "bundle/2",
         "kg_triples/1",
-        "sarif/2.1.0"
+        "sarif/2.1.0",
+        "envelope/1"
       ],
       "default_entrypoint": {
         "args": [
@@ -499,7 +500,8 @@
       "provides_ports": [
         "pipeline_report/1",
         "bundle/2",
-        "kg_triples/1"
+        "kg_triples/1",
+        "envelope/1"
       ],
       "default_entrypoint": {
         "args": [
@@ -596,7 +598,13 @@
           ],
           "completion_gate": "Data lineage triples sealed"
         }
-      ]
+      ],
+      "port_adapters": {
+        "records/1:consumer": {
+          "cmd": "infer-schema",
+          "stdout_port": "envelope/1"
+        }
+      }
     },
     "harness-data-viz": {
       "harness": "harness-data-viz",
@@ -675,7 +683,7 @@
           "is_blocking": true
         },
         {
-          "name": "Cryptographic Provenance",
+          "name": "SHA-256 Content-Digest Provenance",
           "rule": "Seal every analytical output into ev:<sha256> and vizb:<sha256> digests before export.",
           "is_blocking": true
         }
@@ -1038,7 +1046,8 @@
         "pipeline_report/1",
         "bundle/2",
         "kg_triples/1",
-        "geojson/1"
+        "geojson/1",
+        "envelope/1"
       ],
       "default_entrypoint": {
         "args": [
@@ -1209,7 +1218,7 @@
           "is_blocking": true
         },
         {
-          "name": "Cryptographic Provenance",
+          "name": "SHA-256 Content-Digest Provenance",
           "rule": "Seal every analytical output into ev:<sha256> and bundle/2 digests before export.",
           "is_blocking": true
         }
@@ -1627,7 +1636,6 @@
       "epistemic_stance": "Bi-temporal memory rigor: separate valid_at event time from observed_at transaction time and model exponential Ebbinghaus decay explicitly.",
       "capabilities": [
         "ebbinghaus_memory_decay",
-        "bitemporal_normalization",
         "minhash_lsh_dedup",
         "rrf_mmr_reranking",
         "okf_bm25_scoping",
@@ -1639,7 +1647,8 @@
       "provides_ports": [
         "pipeline_report/1",
         "bundle/2",
-        "kg_triples/1"
+        "kg_triples/1",
+        "envelope/1"
       ],
       "default_entrypoint": {
         "args": [
@@ -1753,7 +1762,8 @@
       "provides_ports": [
         "pipeline_report/1",
         "bundle/2",
-        "kg_triples/1"
+        "kg_triples/1",
+        "envelope/1"
       ],
       "default_entrypoint": {
         "args": [
@@ -1925,7 +1935,7 @@
           "is_blocking": true
         },
         {
-          "name": "Cryptographic Provenance",
+          "name": "SHA-256 Content-Digest Provenance",
           "rule": "Seal every analytical output into ev:<sha256> and bundle/2 digests before export.",
           "is_blocking": true
         }
@@ -1971,7 +1981,13 @@
           ],
           "completion_gate": "Bundle digest and typed output ports verified"
         }
-      ]
+      ],
+      "port_adapters": {
+        "records/1:consumer": {
+          "cmd": "plan-dataset",
+          "stdout_port": "envelope/1"
+        }
+      }
     },
     "harness-ontology-spider": {
       "harness": "harness-ontology-spider",
@@ -2375,7 +2391,14 @@
         "kg-export",
         "audit-env-policy",
         "audit-session-mcp",
-        "lazy-mcp-manifest"
+        "lazy-mcp-manifest",
+        "probe",
+        "discover",
+        "bind",
+        "adapt",
+        "verify",
+        "serve",
+        "health"
       ],
       "domain_tags": [
         "portal",
@@ -2401,7 +2424,7 @@
           "is_blocking": true
         },
         {
-          "name": "Cryptographic Provenance",
+          "name": "SHA-256 Content-Digest Provenance",
           "rule": "Seal every analytical output into ev:<sha256> and bundle/2 digests before export.",
           "is_blocking": true
         }
@@ -2476,7 +2499,8 @@
       "provides_ports": [
         "pipeline_report/1",
         "bundle/2",
-        "kg_triples/1"
+        "kg_triples/1",
+        "envelope/1"
       ],
       "default_entrypoint": {
         "args": [
@@ -3057,7 +3081,8 @@
       "provides_ports": [
         "pipeline_report/1",
         "bundle/2",
-        "kg_triples/1"
+        "kg_triples/1",
+        "envelope/1"
       ],
       "default_entrypoint": {
         "args": [
@@ -3154,7 +3179,13 @@
           ],
           "completion_gate": "Evolution lineage triples sealed"
         }
-      ]
+      ],
+      "port_adapters": {
+        "eval_report/1:consumer": {
+          "cmd": "eval-compass",
+          "stdout_port": "envelope/1"
+        }
+      }
     },
     "harness-skill-factory": {
       "harness": "harness-skill-factory",
@@ -3979,17 +4010,6 @@
         "temporal closure"
       ]
     },
-    "bitemporal_normalization": {
-      "id": "bitemporal_normalization",
-      "parent": "memory_governance",
-      "aliases": [
-        "graphiti",
-        "zep",
-        "valid_at",
-        "bitemporal",
-        "temporal"
-      ]
-    },
     "blast_radius_analysis": {
       "id": "blast_radius_analysis",
       "parent": "architecture_analysis",
@@ -4170,6 +4190,16 @@
         "thinking budget",
         "bf16",
         "quantization"
+      ]
+    },
+    "content_addressed_prefix_calltrace": {
+      "id": "content_addressed_prefix_calltrace",
+      "parent": "context_engineering",
+      "aliases": [
+        "prefix calltrace",
+        "content addressed",
+        "prompt cache",
+        "calltrace"
       ]
     },
     "correlation_and_regression": {
@@ -4432,6 +4462,25 @@
         "sda"
       ]
     },
+    "external_alternates_rollback_safety": {
+      "id": "external_alternates_rollback_safety",
+      "parent": "agent_evolution",
+      "aliases": [
+        "alternates rollback",
+        "rollback safety",
+        "external alternates"
+      ]
+    },
+    "fail_closed_safety_refusal": {
+      "id": "fail_closed_safety_refusal",
+      "parent": "agent_reliability",
+      "aliases": [
+        "fail closed",
+        "safety refusal",
+        "refusal gate",
+        "halt unsafe"
+      ]
+    },
     "five_part_diagnostics": {
       "id": "five_part_diagnostics",
       "parent": "agent_evolution",
@@ -4631,6 +4680,15 @@
         "attribute entropy"
       ]
     },
+    "lazy_mcp_cli_manifest": {
+      "id": "lazy_mcp_cli_manifest",
+      "parent": "portal_connectors",
+      "aliases": [
+        "lazy mcp",
+        "cli manifest",
+        "mcp tool discovery"
+      ]
+    },
     "linguistic_fingerprinting": {
       "id": "linguistic_fingerprinting",
       "parent": "linguistic_forensics",
@@ -4827,6 +4885,15 @@
         "passive recon"
       ]
     },
+    "overflow_only_compaction": {
+      "id": "overflow_only_compaction",
+      "parent": "context_engineering",
+      "aliases": [
+        "overflow compaction",
+        "context overflow",
+        "token budget compaction"
+      ]
+    },
     "paired_ttest_eval": {
       "id": "paired_ttest_eval",
       "parent": "agent_reliability",
@@ -4908,6 +4975,15 @@
         "universal connector"
       ]
     },
+    "private_git_alternates_snapshots": {
+      "id": "private_git_alternates_snapshots",
+      "parent": "agent_runtime",
+      "aliases": [
+        "git alternates",
+        "private snapshots",
+        "isolated snapshot"
+      ]
+    },
     "prometheus_slo_check": {
       "id": "prometheus_slo_check",
       "parent": "infrastructure_security",
@@ -4980,6 +5056,15 @@
         "reliability",
         "calibration",
         "t0-t4"
+      ]
+    },
+    "repo_instruction_trust_gate": {
+      "id": "repo_instruction_trust_gate",
+      "parent": "agent_runtime",
+      "aliases": [
+        "instruction trust",
+        "trust gate",
+        "repo instructions"
       ]
     },
     "rhetorical_contradiction_audit": {
@@ -5078,6 +5163,15 @@
         "ioc",
         "provides",
         "requires"
+      ]
+    },
+    "session_local_mcp_fail_closed": {
+      "id": "session_local_mcp_fail_closed",
+      "parent": "portal_connectors",
+      "aliases": [
+        "session local mcp",
+        "fail closed mcp",
+        "mcp session"
       ]
     },
     "session_tree_audit": {
@@ -5224,12 +5318,31 @@
         "abort controller"
       ]
     },
+    "strict_retry_error_taxonomy": {
+      "id": "strict_retry_error_taxonomy",
+      "parent": "agent_reliability",
+      "aliases": [
+        "retry taxonomy",
+        "error classification",
+        "strict retry",
+        "transient error"
+      ]
+    },
     "subnet_analysis": {
       "id": "subnet_analysis",
       "parent": "security_forensics",
       "aliases": [
         "subnet",
         "cidr"
+      ]
+    },
+    "subprocess_env_scrubbing": {
+      "id": "subprocess_env_scrubbing",
+      "parent": "portal_connectors",
+      "aliases": [
+        "env scrubbing",
+        "scrub environment",
+        "subprocess isolation"
       ]
     },
     "survival_censoring_analysis": {
@@ -5297,6 +5410,15 @@
         "ephemeral artifacts"
       ]
     },
+    "tempfile_user_lifecycle_hooks": {
+      "id": "tempfile_user_lifecycle_hooks",
+      "parent": "agent_runtime",
+      "aliases": [
+        "lifecycle hooks",
+        "tempfile hooks",
+        "user hooks"
+      ]
+    },
     "tfidf_concept_linking": {
       "id": "tfidf_concept_linking",
       "parent": "knowledge_distillation",
@@ -5328,6 +5450,15 @@
       "aliases": [
         "conversation trajectory",
         "harvest trajectory"
+      ]
+    },
+    "transactional_transcript_last_good": {
+      "id": "transactional_transcript_last_good",
+      "parent": "context_engineering",
+      "aliases": [
+        "transactional transcript",
+        "last good",
+        "rollback transcript"
       ]
     },
     "ui_primitive_aria_audit": {
@@ -5473,90 +5604,6 @@
         "zero-fork",
         "zero fork",
         "bridge wrapper"
-      ]
-    },
-    "strict_retry_error_taxonomy": {
-      "id": "strict_retry_error_taxonomy",
-      "parent": "agent_orchestration",
-      "aliases": [
-        "strict retry error taxonomy"
-      ]
-    },
-    "fail_closed_safety_refusal": {
-      "id": "fail_closed_safety_refusal",
-      "parent": "agent_orchestration",
-      "aliases": [
-        "fail closed safety refusal"
-      ]
-    },
-    "content_addressed_prefix_calltrace": {
-      "id": "content_addressed_prefix_calltrace",
-      "parent": "context_engineering",
-      "aliases": [
-        "content addressed prefix calltrace"
-      ]
-    },
-    "transactional_transcript_last_good": {
-      "id": "transactional_transcript_last_good",
-      "parent": "context_engineering",
-      "aliases": [
-        "transactional transcript last good"
-      ]
-    },
-    "overflow_only_compaction": {
-      "id": "overflow_only_compaction",
-      "parent": "context_engineering",
-      "aliases": [
-        "overflow only compaction"
-      ]
-    },
-    "session_local_mcp_fail_closed": {
-      "id": "session_local_mcp_fail_closed",
-      "parent": "portal_and_connectors",
-      "aliases": [
-        "session local mcp fail closed"
-      ]
-    },
-    "lazy_mcp_cli_manifest": {
-      "id": "lazy_mcp_cli_manifest",
-      "parent": "portal_and_connectors",
-      "aliases": [
-        "lazy mcp cli manifest"
-      ]
-    },
-    "subprocess_env_scrubbing": {
-      "id": "subprocess_env_scrubbing",
-      "parent": "portal_and_connectors",
-      "aliases": [
-        "subprocess env scrubbing"
-      ]
-    },
-    "tempfile_user_lifecycle_hooks": {
-      "id": "tempfile_user_lifecycle_hooks",
-      "parent": "agent_orchestration",
-      "aliases": [
-        "tempfile user lifecycle hooks"
-      ]
-    },
-    "private_git_alternates_snapshots": {
-      "id": "private_git_alternates_snapshots",
-      "parent": "agent_orchestration",
-      "aliases": [
-        "private git alternates snapshots"
-      ]
-    },
-    "repo_instruction_trust_gate": {
-      "id": "repo_instruction_trust_gate",
-      "parent": "agent_orchestration",
-      "aliases": [
-        "repo instruction trust gate"
-      ]
-    },
-    "external_alternates_rollback_safety": {
-      "id": "external_alternates_rollback_safety",
-      "parent": "agent_orchestration",
-      "aliases": [
-        "external alternates rollback safety"
       ]
     }
   },
@@ -5726,10 +5773,6 @@
       "parent": "ontology_reasoning"
     },
     {
-      "child": "bitemporal_normalization",
-      "parent": "memory_governance"
-    },
-    {
       "child": "blast_radius_analysis",
       "parent": "architecture_analysis"
     },
@@ -5800,6 +5843,10 @@
     {
       "child": "compute_model_sizing",
       "parent": "ml_engineering"
+    },
+    {
+      "child": "content_addressed_prefix_calltrace",
+      "parent": "context_engineering"
     },
     {
       "child": "correlation_and_regression",
@@ -5902,6 +5949,14 @@
       "parent": "linguistic_forensics"
     },
     {
+      "child": "external_alternates_rollback_safety",
+      "parent": "agent_evolution"
+    },
+    {
+      "child": "fail_closed_safety_refusal",
+      "parent": "agent_reliability"
+    },
+    {
       "child": "five_part_diagnostics",
       "parent": "agent_evolution"
     },
@@ -5986,6 +6041,10 @@
       "parent": "ontology_reasoning"
     },
     {
+      "child": "lazy_mcp_cli_manifest",
+      "parent": "portal_connectors"
+    },
+    {
       "child": "linguistic_fingerprinting",
       "parent": "linguistic_forensics"
     },
@@ -6062,6 +6121,10 @@
       "parent": "osint_investigation"
     },
     {
+      "child": "overflow_only_compaction",
+      "parent": "context_engineering"
+    },
+    {
       "child": "paired_ttest_eval",
       "parent": "agent_reliability"
     },
@@ -6098,6 +6161,10 @@
       "parent": "portal_connectors"
     },
     {
+      "child": "private_git_alternates_snapshots",
+      "parent": "agent_runtime"
+    },
+    {
       "child": "prometheus_slo_check",
       "parent": "infrastructure_security"
     },
@@ -6128,6 +6195,10 @@
     {
       "child": "reliability_calibration",
       "parent": "agent_reliability"
+    },
+    {
+      "child": "repo_instruction_trust_gate",
+      "parent": "agent_runtime"
     },
     {
       "child": "rhetorical_contradiction_audit",
@@ -6168,6 +6239,10 @@
     {
       "child": "servicekey_dag_audit",
       "parent": "kernel_engineering"
+    },
+    {
+      "child": "session_local_mcp_fail_closed",
+      "parent": "portal_connectors"
     },
     {
       "child": "session_tree_audit",
@@ -6230,8 +6305,16 @@
       "parent": "interface_engineering"
     },
     {
+      "child": "strict_retry_error_taxonomy",
+      "parent": "agent_reliability"
+    },
+    {
       "child": "subnet_analysis",
       "parent": "security_forensics"
+    },
+    {
+      "child": "subprocess_env_scrubbing",
+      "parent": "portal_connectors"
     },
     {
       "child": "survival_censoring_analysis",
@@ -6258,6 +6341,10 @@
       "parent": "memory_governance"
     },
     {
+      "child": "tempfile_user_lifecycle_hooks",
+      "parent": "agent_runtime"
+    },
+    {
       "child": "tfidf_concept_linking",
       "parent": "knowledge_distillation"
     },
@@ -6272,6 +6359,10 @@
     {
       "child": "trajectory_harvesting",
       "parent": "knowledge_distillation"
+    },
+    {
+      "child": "transactional_transcript_last_good",
+      "parent": "context_engineering"
     },
     {
       "child": "ui_primitive_aria_audit",
@@ -6355,7 +6446,7 @@
       "port": "eval_report/1",
       "relation": "FEEDS",
       "producer_cmd": "run-pipeline",
-      "consumer_cmd": "run-pipeline",
+      "consumer_cmd": "eval-compass",
       "condition": "Typed catalog edge over eval_report/1"
     },
     {
@@ -6679,7 +6770,7 @@
       "port": "records/1",
       "relation": "FEEDS",
       "producer_cmd": "run-pipeline",
-      "consumer_cmd": "run-pipeline",
+      "consumer_cmd": "infer-schema",
       "condition": "Typed catalog edge over records/1"
     },
     {
@@ -6706,7 +6797,7 @@
       "port": "records/1",
       "relation": "FEEDS",
       "producer_cmd": "run-pipeline",
-      "consumer_cmd": "run-pipeline",
+      "consumer_cmd": "plan-dataset",
       "condition": "Typed catalog edge over records/1"
     },
     {
@@ -8605,13 +8696,6 @@
       "inferred": false
     },
     {
-      "subject": "cap:bitemporal_normalization",
-      "predicate": "SUB_CAPABILITY_OF",
-      "object": "cap:memory_governance",
-      "provenance": "comp:capability_ontology",
-      "inferred": false
-    },
-    {
       "subject": "cap:blast_radius_analysis",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:architecture_analysis",
@@ -8734,6 +8818,13 @@
       "subject": "cap:compute_model_sizing",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:ml_engineering",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
+      "subject": "cap:content_addressed_prefix_calltrace",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:context_engineering",
       "provenance": "comp:capability_ontology",
       "inferred": false
     },
@@ -8913,6 +9004,20 @@
       "inferred": false
     },
     {
+      "subject": "cap:external_alternates_rollback_safety",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:agent_evolution",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
+      "subject": "cap:fail_closed_safety_refusal",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:agent_reliability",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
       "subject": "cap:five_part_diagnostics",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:agent_evolution",
@@ -9060,6 +9165,13 @@
       "inferred": false
     },
     {
+      "subject": "cap:lazy_mcp_cli_manifest",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:portal_connectors",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
       "subject": "cap:linguistic_fingerprinting",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:linguistic_forensics",
@@ -9193,6 +9305,13 @@
       "inferred": false
     },
     {
+      "subject": "cap:overflow_only_compaction",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:context_engineering",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
       "subject": "cap:paired_ttest_eval",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:agent_reliability",
@@ -9256,6 +9375,13 @@
       "inferred": false
     },
     {
+      "subject": "cap:private_git_alternates_snapshots",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:agent_runtime",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
       "subject": "cap:prometheus_slo_check",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:infrastructure_security",
@@ -9308,6 +9434,13 @@
       "subject": "cap:reliability_calibration",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:agent_reliability",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
+      "subject": "cap:repo_instruction_trust_gate",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:agent_runtime",
       "provenance": "comp:capability_ontology",
       "inferred": false
     },
@@ -9378,6 +9511,13 @@
       "subject": "cap:servicekey_dag_audit",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:kernel_engineering",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
+      "subject": "cap:session_local_mcp_fail_closed",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:portal_connectors",
       "provenance": "comp:capability_ontology",
       "inferred": false
     },
@@ -9487,9 +9627,23 @@
       "inferred": false
     },
     {
+      "subject": "cap:strict_retry_error_taxonomy",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:agent_reliability",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
       "subject": "cap:subnet_analysis",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:security_forensics",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
+      "subject": "cap:subprocess_env_scrubbing",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:portal_connectors",
       "provenance": "comp:capability_ontology",
       "inferred": false
     },
@@ -9536,6 +9690,13 @@
       "inferred": false
     },
     {
+      "subject": "cap:tempfile_user_lifecycle_hooks",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:agent_runtime",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
       "subject": "cap:tfidf_concept_linking",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:knowledge_distillation",
@@ -9560,6 +9721,13 @@
       "subject": "cap:trajectory_harvesting",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:knowledge_distillation",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
+      "subject": "cap:transactional_transcript_last_good",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:context_engineering",
       "provenance": "comp:capability_ontology",
       "inferred": false
     },
@@ -10047,6 +10215,13 @@
     },
     {
       "subject": "harness-cloud-k8s",
+      "predicate": "COMPLEMENTS",
+      "object": "port:envelope/1",
+      "provenance": "comp:microkernel:harness-cloud-k8s",
+      "inferred": false
+    },
+    {
+      "subject": "harness-cloud-k8s",
       "predicate": "MANDATES",
       "object": "inv:Read-Only Cluster Audit",
       "provenance": "comp:microkernel:harness-cloud-k8s",
@@ -10361,6 +10536,13 @@
     },
     {
       "subject": "harness-data-lakehouse",
+      "predicate": "COMPLEMENTS",
+      "object": "port:envelope/1",
+      "provenance": "comp:microkernel:harness-data-lakehouse",
+      "inferred": false
+    },
+    {
+      "subject": "harness-data-lakehouse",
       "predicate": "MANDATES",
       "object": "inv:No Live OLTP Mutation",
       "provenance": "comp:microkernel:harness-data-lakehouse",
@@ -10535,7 +10717,7 @@
     {
       "subject": "harness-data-viz",
       "predicate": "MANDATES",
-      "object": "inv:Cryptographic Provenance",
+      "object": "inv:SHA-256 Content-Digest Provenance",
       "provenance": "comp:microkernel:harness-data-viz",
       "inferred": false
     },
@@ -11059,6 +11241,13 @@
     },
     {
       "subject": "harness-geospatial-gis",
+      "predicate": "COMPLEMENTS",
+      "object": "port:envelope/1",
+      "provenance": "comp:microkernel:harness-geospatial-gis",
+      "inferred": false
+    },
+    {
+      "subject": "harness-geospatial-gis",
       "predicate": "MANDATES",
       "object": "inv:Open-Source Only & Passive",
       "provenance": "comp:microkernel:harness-geospatial-gis",
@@ -11219,7 +11408,7 @@
     {
       "subject": "harness-interface-studio",
       "predicate": "MANDATES",
-      "object": "inv:Cryptographic Provenance",
+      "object": "inv:SHA-256 Content-Digest Provenance",
       "provenance": "comp:microkernel:harness-interface-studio",
       "inferred": false
     },
@@ -11729,13 +11918,6 @@
     {
       "subject": "harness-memory-graph",
       "predicate": "ACTIVATES",
-      "object": "cap:bitemporal_normalization",
-      "provenance": "comp:microkernel:harness-memory-graph",
-      "inferred": false
-    },
-    {
-      "subject": "harness-memory-graph",
-      "predicate": "ACTIVATES",
       "object": "cap:minhash_lsh_dedup",
       "provenance": "comp:microkernel:harness-memory-graph",
       "inferred": false
@@ -11786,6 +11968,13 @@
       "subject": "harness-memory-graph",
       "predicate": "COMPLEMENTS",
       "object": "port:kg_triples/1",
+      "provenance": "comp:microkernel:harness-memory-graph",
+      "inferred": false
+    },
+    {
+      "subject": "harness-memory-graph",
+      "predicate": "COMPLEMENTS",
+      "object": "port:envelope/1",
       "provenance": "comp:microkernel:harness-memory-graph",
       "inferred": false
     },
@@ -11917,6 +12106,13 @@
       "subject": "harness-mind-artifact-miner",
       "predicate": "COMPLEMENTS",
       "object": "port:kg_triples/1",
+      "provenance": "comp:microkernel:harness-mind-artifact-miner",
+      "inferred": false
+    },
+    {
+      "subject": "harness-mind-artifact-miner",
+      "predicate": "COMPLEMENTS",
+      "object": "port:envelope/1",
       "provenance": "comp:microkernel:harness-mind-artifact-miner",
       "inferred": false
     },
@@ -12089,7 +12285,7 @@
     {
       "subject": "harness-ml-ops",
       "predicate": "MANDATES",
-      "object": "inv:Cryptographic Provenance",
+      "object": "inv:SHA-256 Content-Digest Provenance",
       "provenance": "comp:microkernel:harness-ml-ops",
       "inferred": false
     },
@@ -12712,7 +12908,7 @@
     {
       "subject": "harness-portal-hub",
       "predicate": "MANDATES",
-      "object": "inv:Cryptographic Provenance",
+      "object": "inv:SHA-256 Content-Digest Provenance",
       "provenance": "comp:microkernel:harness-portal-hub",
       "inferred": false
     },
@@ -12877,6 +13073,13 @@
       "subject": "harness-repo-distiller",
       "predicate": "COMPLEMENTS",
       "object": "port:kg_triples/1",
+      "provenance": "comp:microkernel:harness-repo-distiller",
+      "inferred": false
+    },
+    {
+      "subject": "harness-repo-distiller",
+      "predicate": "COMPLEMENTS",
+      "object": "port:envelope/1",
       "provenance": "comp:microkernel:harness-repo-distiller",
       "inferred": false
     },
@@ -13625,6 +13828,13 @@
     },
     {
       "subject": "harness-self-evolution",
+      "predicate": "COMPLEMENTS",
+      "object": "port:envelope/1",
+      "provenance": "comp:microkernel:harness-self-evolution",
+      "inferred": false
+    },
+    {
+      "subject": "harness-self-evolution",
       "predicate": "MANDATES",
       "object": "inv:Pareto Non-Regression",
       "provenance": "comp:microkernel:harness-self-evolution",
@@ -14158,5 +14368,5 @@
       }
     }
   ],
-  "landscape_sha256": "a3b9670ec6760428b04666cd4c7417a0bf89cf51077f89d904e8bbe2894a58c8"
+  "landscape_sha256": "f54189f80833e4dbfa6e91bd7cd49dda40372064dbe9ac633347ce42340a5106"
 }

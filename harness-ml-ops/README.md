@@ -26,19 +26,13 @@ Construct and verify matrix-calculus ML pipelines cleanly: dense MLP forward/bac
 
 ## Quick Start
 
-Run from this harness directory (or via Prime's `.venv\Scripts\harness.exe` if not on PATH):
+Run standalone CLI, doc verification, and tests from this harness directory:
 
 ```powershell
-harness dock inspect .
-harness dock run harness-ml-ops validate
-harness dock run harness-ml-ops audit-docs
-harness dock run harness-ml-ops icm-audit
-harness dock run harness-ml-ops icm-links
-harness icm audit .
-harness icm links .
+python .agents/skills/neural-network-from-scratch/scripts/mlops_cli.py run-pipeline fixtures/default_manifest.json --detail complete
+python _tools/audit_docs.py
+python -m pytest -q tests
 ```
-
-Without an activated venv, standalone doc verification also runs directly via `python _tools/audit_docs.py`.
 
 Deep references: [CONTEXT.md](CONTEXT.md), [Worked Use Cases](docs/USE_CASES.md), [Graph Provenance](docs/PROVENANCE.md), [Operations Runbook](docs/RUNBOOK.md).
 
@@ -46,7 +40,6 @@ Deep references: [CONTEXT.md](CONTEXT.md), [Worked Use Cases](docs/USE_CASES.md)
 
 | Skill | Spec | Companion Card |
 |---|---|---|
-| `icm-workspace-architect` | [SKILL.md](.agents/skills/icm-workspace-architect/SKILL.md) | [CARD.md](.agents/skills/icm-workspace-architect/CARD.md) |
 | `neural-network-from-scratch` | [SKILL.md](.agents/skills/neural-network-from-scratch/SKILL.md) | [CARD.md](.agents/skills/neural-network-from-scratch/CARD.md) |
 | `deepselect-topk-optimizer` | [SKILL.md](.agents/skills/deepselect-topk-optimizer/SKILL.md) | [CARD.md](.agents/skills/deepselect-topk-optimizer/CARD.md) |
 | `survival-analysis` | [SKILL.md](.agents/skills/survival-analysis/SKILL.md) | [CARD.md](.agents/skills/survival-analysis/CARD.md) |
@@ -57,9 +50,9 @@ Deep references: [CONTEXT.md](CONTEXT.md), [Worked Use Cases](docs/USE_CASES.md)
 
 | KI ID | Title | Domain | Isnad |
 |---|---|---|---|
-| `ki_20260831_sme_02` | Agentic Neural Network (ANN) Textual Backpropagation & Momentum Smoothing | `agent_orchestration` | `VERIFIED` |
-| `ki_deepselect_cluster_partitioning` | Threadblock Cluster Multi-SM Sequence Partitioning for Wave-Quantization Resilience | `scientific_computing` | `VERIFIED` |
-| `ki_self_20260831_03` | 4-Stage Candidate Block Validation for Textual Backprop Loops | `developer_experience` | `VERIFIED` |
-| `ki-hf-datasets-arrow-streaming` | PyArrow Memory-Mapped Zero-Copy Execution, Lazy Generator Streaming & xxhash Deterministic Caching in Hugging Face Datasets | `data_engineering` | `VERIFIED` |
-| `ki_20261110_google_research_gnn_and_scientific_ml` | Graph-Native Program Representations & Differentiable Scientific ML | `machine_learning` | `VERIFIED` |
-| `ki_google_research_scann_anisotropic_vq` | Google Research ScaNN: Three-Phase Vector Search, Anisotropic Quantization & SOAR Overretrieval | `data_engineering` | `VERIFIED` |
+| `ki_20260831_sme_02` | Agentic Neural Network (ANN) Textual Backpropagation & Momentum Smoothing | `agent_orchestration` | `IMPORTED_UNVERIFIED` |
+| `ki_deepselect_cluster_partitioning` | Threadblock Cluster Multi-SM Sequence Partitioning for Wave-Quantization Resilience | `scientific_computing` | `IMPORTED_UNVERIFIED` |
+| `ki_self_20260831_03` | 4-Stage Candidate Block Validation for Textual Backprop Loops | `developer_experience` | `IMPORTED_UNVERIFIED` |
+| `ki-hf-datasets-arrow-streaming` | PyArrow Memory-Mapped Zero-Copy Execution, Lazy Generator Streaming & xxhash Deterministic Caching in Hugging Face Datasets | `data_engineering` | `IMPORTED_UNVERIFIED` |
+| `ki_20261110_google_research_gnn_and_scientific_ml` | Graph-Native Program Representations & Differentiable Scientific ML | `machine_learning` | `IMPORTED_UNVERIFIED` |
+| `ki_google_research_scann_anisotropic_vq` | Google Research ScaNN: Three-Phase Vector Search, Anisotropic Quantization & SOAR Overretrieval | `data_engineering` | `IMPORTED_UNVERIFIED` |

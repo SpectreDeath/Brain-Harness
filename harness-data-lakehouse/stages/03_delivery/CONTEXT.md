@@ -4,7 +4,7 @@ One job: Delivery & Gate Verification for `data_engineering`.
 
 ## Scope
 Verify stage outputs, run dock gates, and deliver final data_engineering verdict.
-Allowed skills: `icm-workspace-architect`, `bigquery-augmented-analytics`, `data-management-architect`, `garf-reporting-architect`, `paperless-document-pipeline`.
+Allowed skills: `bigquery-augmented-analytics`, `data-management-architect`, `garf-reporting-architect`, `paperless-document-pipeline`.
 
 ## Inputs
 - Domain voice & boundaries: `../../_shared/voice.md`

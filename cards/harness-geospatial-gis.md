@@ -7,7 +7,7 @@ version: "1.0.0"
 cli: ".agents/skills/open-source-gis-architect/scripts/gis_cli.py"
 capabilities: ["geojson_validation", "crs_projection_audit", "gis_engine_routing", "hazard_simulation", "telemetry_spatial_resolution"]
 requires_ports: ["geojson/1", "json/any"]
-provides_ports: ["pipeline_report/1", "bundle/2", "kg_triples/1", "geojson/1"]
+provides_ports: ["pipeline_report/1", "bundle/2", "kg_triples/1", "geojson/1", "envelope/1"]
 snap_targets: ["harness-knowledge-graph", "harness-ontology-spider"]
 delegates_to: ["harness-cloud-k8s", "harness-reverse-engineering"]
 invariants: ["Open-Source Only & Passive", "Coordinate Sanity"]
@@ -21,7 +21,7 @@ invariants: ["Open-Source Only & Passive", "Coordinate Sanity"]
 │ Invocation: python .agents/skills/open-source-gis-architect/scripts/gis_cli.py                                                                                            │
 │ Triggers: "gis", "geojson", "geospatial", "crs", "epsg", "haversine", "coordinates", "spatial"                                                                            │
 │ Requires: "geojson/1", "json/any"                                                                                                                                         │
-│ Provides: "pipeline_report/1", "bundle/2", "kg_triples/1", "geojson/1"                                                                                                    │
+│ Provides: "pipeline_report/1", "bundle/2", "kg_triples/1", "geojson/1", "envelope/1"                                                                                      │
 │ Target: Route spatial workloads across 14 open-source GIS engines with CRS projection safety gates, Mercator hazard simulations, and God's Eye View telemetry resolution. │
 └───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```

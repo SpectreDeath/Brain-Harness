@@ -114,7 +114,7 @@ def test_benchmark_seeded_prior_events_and_comparability(tmp_path: Path) -> None
                 "id": "SC-BASE-02",
                 "category": "security",
                 "query": "audit kubernetes rbac security policy",
-                "expected_harnesses": ["harness-cloud-k8s-audit"],
+                "expected_harnesses": ["harness-cloud-k8s"],
             },
         ]
     }

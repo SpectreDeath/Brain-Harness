@@ -23,7 +23,9 @@ def run_kg_pipeline(manifest_path: str | Path, *, budgets: Budgets | None = None
         raise TargetFailure("malformed", "Manifest must be a JSON object", operation="run_kg_pipeline", path=mp)
 
     base = mp.parent
-    case_id = str(manifest.get("case_id") or "KG-DEMO-001")
+    case_id = str(manifest.get("case_id") or "").strip()
+    if not case_id:
+        raise TargetFailure("selection", "Manifest missing required case_id", operation="run_pipeline")
     as_of = manifest.get("as_of")
 
     triple_envs = [ingest_triples_file(base / rel, budgets=b) for rel in (manifest.get("triple_sources") or [])]

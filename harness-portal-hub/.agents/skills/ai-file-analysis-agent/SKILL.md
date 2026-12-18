@@ -25,10 +25,8 @@ Every document analysis engagement enforces three architectural pillars:
 
 The skill provides deterministic, non-interactive execution engines in `scripts/`:
 
-- `python scripts/file_agent_cli.py validate-file <path> [--json]`: Non-interactive file validation checking path existence, extension whitelist, and size thresholds.
-- `python scripts/file_agent_cli.py assemble-prompt [--role <role>] [--json]`: Assembles authoritative system instructions via `GroundingCatalog` with 10 grounding rules and specialized role addenda.
-- `python scripts/file_agent_cli.py dry-run --file <path> --question "<q>" [--role <role>]`: Prepares staged session payload via `FileAnalysisEngine.prepare_session` without external network calls.
-- `python scripts/file_agent_cli.py audit-response --text "<text>" [--file <path>] [--json]`: Audits model output against the 10 Negative Grounding Constraints via `GroundingAuditor`, scoring compliance and detecting inference tags.
+- `python scripts/file_agent_cli.py fetch <path>`: Safely fetches local or synced cloud storage sources with path-confinement and extension checks.
+- For end-to-end Portal-Hub pipeline execution, use `../agora-mcp-workbench-architect/scripts/portal_cli.py run-pipeline`.
 
 Consult co-located architectural reference guides in `references/`:
 - If choosing between full document streaming and vector retrieval, consult [`direct-api-vs-rag-guide.md`](references/direct-api-vs-rag-guide.md) for architectural trade-offs, latency budgets, and file size limits.
@@ -47,7 +45,7 @@ Verify and sanitize input file paths before touching external API endpoints or a
 2. Filter the file extension against the configured whitelist (`.pdf`, `.docx`, `.csv`, `.txt`). Reject unsupported formats immediately with clear guidance.
 3. Check file size against the direct upload threshold (`max_direct_file_bytes = 50 MB`).
 4. Sanitize path references to prevent directory traversal or terminal injection.
-5. Invoke `python scripts/file_agent_cli.py validate-file <path>` to confirm validation status.
+5. Invoke `python scripts/file_agent_cli.py fetch <path>` to confirm safe local file ingestion.
 
 > **Completion Gate**: `Input file existence, extension whitelist, and size bounds verified`
 
@@ -82,7 +80,7 @@ Assemble system instructions embedding the 10 Negative Grounding Constraints and
    - `legal`: Analyzes contractual terms, liabilities, and termination clauses.
    - `resume`: Extracts verified technical capabilities and career achievements.
    - `tabular`: Audits schemas, null distributions, and numeric metrics.
-3. Validate assembled prompt via `python scripts/file_agent_cli.py assemble-prompt --role <role>`.
+3. Validate assembled prompt and grounding constraints in the workspace review checklist.
 
 > **Completion Gate**: `Grounded system instructions assembled with negative constraints and role profile`
 
@@ -97,8 +95,8 @@ Implement the interaction engine with defensive exception shielding and session 
 2. Implement explicit termination triggers (`exit`, `quit`) that cleanly release held file handles.
 3. Shield API dispatch calls inside structured `try/except` blocks to intercept rate limits, timeout exceptions, and API transport errors.
 4. Render output streaming or clean markdown responses with formatted headings and bullet points.
-5. In automated environments, use `python scripts/file_agent_cli.py dry-run` to verify structured input formatting.
-6. Verify model response adherence against the 10 negative grounding constraints using `GroundingAuditor.audit` or `python scripts/file_agent_cli.py audit-response`.
+5. In automated environments, use `python scripts/file_agent_cli.py fetch <path>` to verify structured input ingestion.
+6. Verify model response adherence against the 10 negative grounding constraints during review.
 
 > **Completion Gate**: `Conversational turn loop implemented with defensive input and error shielding`
 

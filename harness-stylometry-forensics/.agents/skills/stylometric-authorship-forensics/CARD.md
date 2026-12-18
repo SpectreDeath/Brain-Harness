@@ -8,7 +8,6 @@
 │ Triggers:    "stylometry", "authorship", "rolling delta",            │
 │              "impostors", "zeta", "mendenhall", "fingerprint"        │
 │ Version:     1.0.0                                                   │
-│ Requires:    "icm-workspace-architect"                               │
 │ Provides:    "stylo_core.envelope/1", "stylo_core.bundle/2",         │
 │              "stylo_core.kg_triples/1"                               │
 ├──────────────────────────────────────────────────────────────────────┤

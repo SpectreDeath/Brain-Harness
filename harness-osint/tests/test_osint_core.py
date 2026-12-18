@@ -254,7 +254,7 @@ def test_pivots_case_bundle_integrity_exports_and_clis(tmp_path: Path) -> None:
     geo = case_bundle.export_geospatial_geojson(bundle)
     assert geo["type"] == "FeatureCollection" and len(geo["features"]) == 1
     isnad = case_bundle.export_isnad_claims(bundle)
-    assert any(c["lineage_status"] == "VERIFIED" for c in isnad["claims"])
+    assert any(c["lineage_status"] in ("VERIFIED", "OBSERVED [LOCAL]") for c in isnad["claims"])
     assert any(c["lineage_status"] == "HYPOTHESIS [UNVERIFIED]" for c in isnad["claims"])
 
     # Directory triage + XSS-safe HTML

@@ -7,7 +7,7 @@ version: "1.0.0"
 cli: ".agents/skills/repo-triad-forge/scripts/distill_cli.py"
 capabilities: ["verbatim_quote_verification", "trajectory_harvesting", "knowledge_item_staging", "isnad_source_anchoring"]
 requires_ports: ["json/any"]
-provides_ports: ["pipeline_report/1", "bundle/2", "kg_triples/1"]
+provides_ports: ["pipeline_report/1", "bundle/2", "kg_triples/1", "envelope/1"]
 snap_targets: ["harness-knowledge-graph", "harness-ontology-spider"]
 delegates_to: ["harness-cloud-k8s", "harness-security-forensics"]
 invariants: ["Zero Unverified Quotes", "Staged Adoption Only"]
@@ -21,7 +21,7 @@ invariants: ["Zero Unverified Quotes", "Staged Adoption Only"]
 │ Invocation: python .agents/skills/repo-triad-forge/scripts/distill_cli.py                                                                                                              │
 │ Triggers: "distill", "quotes", "verbatim", "trajectory", "knowledge-item", "staging", "isnad"                                                                                          │
 │ Requires: "json/any"                                                                                                                                                                   │
-│ Provides: "pipeline_report/1", "bundle/2", "kg_triples/1"                                                                                                                              │
+│ Provides: "pipeline_report/1", "bundle/2", "kg_triples/1", "envelope/1"                                                                                                                │
 │ Target: Ingest external repositories and session trajectories in isolation, verifying verbatim quotes against raw sources and staging dual-file Knowledge Items for reviewed adoption. │
 └────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```

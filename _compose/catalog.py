@@ -29,12 +29,12 @@ def parse_dock_yaml_basic(text: str) -> dict[str, Any]:
             mode = "description"
         elif line.startswith("tools:"):
             mode = "tools"
+        elif mode == "tools" and line.lstrip().startswith("- "):
+            tools.append(line.lstrip()[2:].strip().strip("'\""))
         elif line and not line[0].isspace():
             mode = ""
         elif mode == "description" and line.startswith("  "):
             description_lines.append(line.strip())
-        elif mode == "tools" and line.lstrip().startswith("- "):
-            tools.append(line.lstrip()[2:].strip().strip("'\""))
 
     return {"name": name, "description": " ".join(description_lines).strip(), "tools": sorted(tools)}
 

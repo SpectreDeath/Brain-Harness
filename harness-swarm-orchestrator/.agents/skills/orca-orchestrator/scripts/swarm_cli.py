@@ -60,6 +60,22 @@ def cmd_vote_consensus(ballots_json: Path) -> None:
     emit_json(evaluate_swarm_consensus(data["ballots"], weights=data.get("weights"), source_label=str(ballots_json)))
 
 
+def _strict_bool(value: object, *, default: bool = False) -> bool:
+    if value is None:
+        return default
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, int) and value in (0, 1):
+        return bool(value)
+    if isinstance(value, str):
+        low = value.strip().lower()
+        if low in ("true", "1", "yes", "on"):
+            return True
+        if low in ("false", "0", "no", "off"):
+            return False
+    raise ValueError(f"Expected boolean, got {value!r}")
+
+
 @cli.command("vote-independent")
 @click.argument("ballots_json", type=click.Path(exists=True, dir_okay=False, path_type=Path))
 @guarded
@@ -69,7 +85,7 @@ def cmd_vote_independent(ballots_json: Path) -> None:
     env = evaluate_independence_weighted_consensus(
         data["ballots"],
         data["voters"],
-        collapse_same_provider=bool(data.get("collapse_same_provider", True)),
+        collapse_same_provider=_strict_bool(data.get("collapse_same_provider"), default=True),
         source_label=str(ballots_json),
     )
     emit_json(env)

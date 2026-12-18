@@ -27,7 +27,7 @@ Links: [README](../README.md) | [Operational Contract](../CONTEXT.md) | [CLI Ref
   python .agents/skills/epistemic-isnad-audit/scripts/isnad_audit.py verify stages/03_delivery/output/isnad_proof.json --root . --strict --json-output
   ```
 - **Expected Artifact:** Sealed [rol_ledger.json](../stages/02_draft/output/rol_ledger.json), [differential_report.json](../stages/02_draft/output/differential_report.json), [release_diff.json](../stages/02_draft/output/release_diff.json), and [isnad_proof.json](../stages/03_delivery/output/isnad_proof.json).
-- **Pass/Fail Check:** All CLI verifiers and `harness dock run harness-reverse-engineering icm-verdicts` exit `0`.
+- **Pass/Fail Check:** All CLI verifiers exit `0`.
 
 ## Scenario 3: Firmware, Debug, Models, Bundles, CAPA/Deobf & Unified Triage
 

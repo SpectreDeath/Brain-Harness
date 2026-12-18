@@ -684,7 +684,7 @@ class PreCommitSecurityGuardEngine:
                         "driver": {
                             "name": "PreCommitSecurityGuard",
                             "version": "1.0.0",
-                            "informationUri": "https://github.com/SpectreDeath/Brain-Harness",
+                            "informationUri": "https://github.com/example-org/harnesses",
                             "rules": [
                                 {
                                     "id": f.rule_id,

@@ -8,13 +8,20 @@ import tempfile
 import threading
 from typing import Any, Callable
 
+from .contracts import parse_strict_bool
 from .dag_runner import StepExecutor, invoke_harness_cli
-from .io_guard import Budgets, ComposeFailure, atomic_write_json, bounded_read_json, canonical_json, sha256_hex, utc_now_iso
+from .io_guard import Budgets, ComposeFailure, assert_confined_path, atomic_write_json, bounded_read_json, canonical_json, sha256_hex, utc_now_iso
 from .runtime_settings import SettingsRegistry
 
 APPROVAL_STORE_SCHEMA = "compose_core.approval_store/1"
 ActionEvaluator = Callable[[Path, dict[str, Any], Path], dict[str, Any]]
 _DEFAULT_FIXTURE_RELDIR = Path("harness-portal-hub") / "fixtures" / "acme_silos"
+_RISK_VETO_DECISIONS = frozenset({"do-not-proceed", "do_not_proceed", "deny", "reject", "block"})
+
+
+def _sanitize_submitted_call(call: dict[str, Any]) -> dict[str, Any]:
+    """Strip self-declared approval fields from untrusted/submitted kinetic calls."""
+    return {k: v for k, v in call.items() if k not in ("human_approved", "reviewer")}
 
 
 def eval_portal_action(
@@ -22,14 +29,14 @@ def eval_portal_action(
     call: dict[str, Any],
     catalog_path: Path,
     *,
-    timeout_seconds: int = 30,
+    timeout_seconds: int | None = None,
     budgets: Budgets | None = None,
     settings: SettingsRegistry | None = None,
     executor: StepExecutor | None = None,
 ) -> dict[str, Any]:
     """Evaluate a kinetic action call via ``harness-portal-hub`` CLI seam."""
     policy = SettingsRegistry.coerce_policy(settings, budgets=budgets)
-    eff_timeout = timeout_seconds if (budgets is None and settings is None) else policy.budgets.step_timeout_seconds
+    eff_timeout = timeout_seconds if timeout_seconds is not None else policy.budgets.step_timeout_seconds
     eff_budgets = Budgets(
         max_bytes=policy.budgets.max_bytes,
         max_steps=policy.budgets.max_steps,
@@ -54,9 +61,16 @@ def _validate_governance_policy(
     decision_payload: dict[str, Any],
 ) -> tuple[str, str, bool, str, str, str | None]:
     """Validate anti-self-approval and optional 3-party separation rules before decision execution."""
-    caller = str(call.get("caller") or "agent").strip()
-    reviewer = str(decision_payload.get("reviewer") or "operator").strip()
-    approved = bool(decision_payload.get("approved", False))
+    caller = str(call.get("caller") or "").strip()
+    reviewer = str(decision_payload.get("reviewer") or "").strip()
+    if not caller:
+        raise ComposeFailure("access", "Action call must declare a non-empty caller", operation="approval_store_record_decision")
+    if not reviewer:
+        raise ComposeFailure("access", "Approval decision must declare a non-empty reviewer", operation="approval_store_record_decision")
+    try:
+        approved = parse_strict_bool(decision_payload.get("approved"), default=False, field="approved")
+    except ValueError as exc:
+        raise ComposeFailure("malformed", str(exc), operation="approval_store_record_decision") from exc
     if approved and reviewer.lower() == caller.lower():
         raise ComposeFailure(
             "access",
@@ -66,7 +80,14 @@ def _validate_governance_policy(
 
     risk_reviewer = str(decision_payload.get("risk_reviewer") or "").strip()
     risk_rec = str(decision_payload.get("risk_recommendation") or "").strip().lower()
-    require_indep = bool(decision_payload.get("require_independent_review", False))
+    try:
+        require_indep = parse_strict_bool(
+            decision_payload.get("require_independent_review"),
+            default=False,
+            field="require_independent_review",
+        )
+    except ValueError as exc:
+        raise ComposeFailure("malformed", str(exc), operation="approval_store_record_decision") from exc
     if require_indep and not risk_reviewer:
         raise ComposeFailure(
             "access",
@@ -80,10 +101,10 @@ def _validate_governance_policy(
                 f"Risk reviewer {risk_reviewer!r} must be distinct from caller {caller!r} and reviewer {reviewer!r}",
                 operation="approval_store_record_decision",
             )
-        if approved and risk_rec == "do-not-proceed":
+        if approved and risk_rec in _RISK_VETO_DECISIONS:
             raise ComposeFailure(
                 "access",
-                "Cannot approve action when independent risk review recommends 'do-not-proceed'",
+                f"Cannot approve action when independent risk review recommends {risk_rec!r}",
                 operation="approval_store_record_decision",
             )
     dissent = str(decision_payload.get("dissent") or "").strip() or None
@@ -115,7 +136,7 @@ class ApprovalStore:
         executor: StepExecutor | None = None,
     ) -> None:
         self.workspace_root = Path(workspace_root).resolve()
-        self.store_path = Path(store_path).resolve() if store_path is not None else None
+        self.store_path = assert_confined_path(Path(store_path), operation="approval_store_init") if store_path is not None else None
         self._budgets = SettingsRegistry.coerce_policy(settings, budgets=budgets).budgets
         self._executor = executor
         if evaluator is not None:
@@ -283,9 +304,10 @@ class ApprovalStore:
         return self.list_state(self._evaluate_fixture_calls(force_refresh=force_refresh))
 
     def submit_call(self, call: dict[str, Any]) -> dict[str, Any]:
-        """Evaluate and enqueue an incoming kinetic action call."""
-        env = self._evaluator(self.workspace_root, call, self.catalog_path)
-        entry = self.submit(call, env)
+        """Evaluate and enqueue an incoming kinetic action call (stripping any self-asserted approval)."""
+        sanitized = _sanitize_submitted_call(call)
+        env = self._evaluator(self.workspace_root, sanitized, self.catalog_path)
+        entry = self.submit(sanitized, env)
         state = self.list_state(self._evaluate_fixture_calls())
         return {
             "schema": "compose_core.approval_submit/1",
@@ -294,30 +316,87 @@ class ApprovalStore:
             "pending_count": state["pending_count"],
         }
 
+    def check_action_gate(self, call: dict[str, Any]) -> dict[str, Any]:
+        """Check whether a kinetic action call is permitted or blocked pending human approval."""
+        sanitized = _sanitize_submitted_call(call)
+        fp = _call_fingerprint(sanitized)
+        with self._lock:
+            existing = next((d for d in reversed(self.decisions) if d.get("fingerprint") == fp), None)
+        if existing is not None:
+            dec_name = str(existing.get("decision") or "DENY")
+            try:
+                is_approved = parse_strict_bool(existing.get("approved"), default=False, field="approved")
+            except ValueError:
+                is_approved = False
+            allowed = is_approved and dec_name == "ALLOW_APPROVED"
+            return {"allowed": allowed, "decision": dec_name, "fingerprint": fp, "from_decision": True}
+
+        env = self._evaluator(self.workspace_root, sanitized, self.catalog_path)
+        data = env["facets"]["kinetic_action"]["data"]
+        dec_name = str(data.get("decision") or "DENY")
+        if dec_name in ("ALLOW", "ALLOW_WITH_UNDO", "ALLOW_APPROVED"):
+            return {"allowed": True, "decision": dec_name, "fingerprint": fp, "envelope": env}
+        if dec_name == "REQUIRE_HUMAN_APPROVAL":
+            with self._lock:
+                already_pending = any(
+                    item.get("fingerprint") == fp and item.get("status") == "pending"
+                    for item in self.submitted
+                )
+            if not already_pending:
+                self.submit(sanitized, env)
+        return {"allowed": False, "decision": dec_name, "fingerprint": fp, "reasons": data.get("reasons") or [], "envelope": env}
+
     def decide_call(
         self,
         call: dict[str, Any],
         *,
         approved: bool,
-        reviewer: str = "operator",
+        reviewer: str = "",
         risk_reviewer: str | None = None,
         risk_recommendation: str | None = None,
         require_independent_review: bool = False,
         dissent: str | None = None,
+        require_known: bool = False,
     ) -> dict[str, Any]:
         """Validate governance separation, then record an operator approval/denial decision."""
+        sanitized = _sanitize_submitted_call(call)
+        fp = _call_fingerprint(sanitized)
+        with self._lock:
+            if any(d.get("fingerprint") == fp for d in self.decisions):
+                raise ComposeFailure(
+                    "conflict",
+                    f"Action call fingerprint {fp[:12]} has already been decided",
+                    operation="approval_store_decide",
+                )
+            if require_known:
+                known_submitted = any(s.get("fingerprint") == fp for s in self.submitted)
+            else:
+                known_submitted = True
+        if require_known and not known_submitted:
+            fixture_calls = self._evaluate_fixture_calls()
+            if not any(_call_fingerprint(item.get("call") or {}) == fp for item in fixture_calls):
+                raise ComposeFailure(
+                    "selection",
+                    f"Action call fingerprint {fp[:12]} was not submitted or pending in ApprovalStore",
+                    operation="approval_store_decide",
+                )
+        try:
+            strict_approved = parse_strict_bool(approved, default=False, field="approved")
+            strict_indep = parse_strict_bool(require_independent_review, default=False, field="require_independent_review")
+        except ValueError as exc:
+            raise ComposeFailure("malformed", str(exc), operation="approval_store_decide") from exc
         gov_payload = {
-            "approved": bool(approved),
+            "approved": strict_approved,
             "reviewer": reviewer,
             "risk_reviewer": risk_reviewer,
             "risk_recommendation": risk_recommendation,
-            "require_independent_review": require_independent_review,
+            "require_independent_review": strict_indep,
             "dissent": dissent,
         }
         # Enforce conflict-of-interest and 3-party policy BEFORE invoking external evaluator.
-        _validate_governance_policy(call, gov_payload)
-        if approved:
-            updated_call = {**call, "human_approved": True, "reviewer": reviewer}
+        _validate_governance_policy(sanitized, gov_payload)
+        if strict_approved:
+            updated_call = {**sanitized, "human_approved": True, "reviewer": reviewer}
             env = self._evaluator(self.workspace_root, updated_call, self.catalog_path)
             data = env["facets"]["kinetic_action"]["data"]
             res = {
@@ -326,7 +405,7 @@ class ApprovalStore:
                 "reviewer": reviewer,
                 "risk_reviewer": risk_reviewer,
                 "risk_recommendation": risk_recommendation,
-                "require_independent_review": require_independent_review,
+                "require_independent_review": strict_indep,
                 "dissent": dissent,
                 "decision": data["decision"],
                 "action_audit_id": data["action_audit_id"],
@@ -334,11 +413,11 @@ class ApprovalStore:
                 "envelope": env,
                 "persisted": self.persisted,
             }
-            self.record_decision(call, res)
+            self.record_decision(sanitized, res)
             return res
         deny_core = {
-            "action_id": str(call.get("action_id") or ""),
-            "caller": str(call.get("caller") or "agent"),
+            "action_id": str(sanitized.get("action_id") or ""),
+            "caller": str(sanitized.get("caller") or "agent"),
             "decision": "DENY",
             "reviewer": reviewer,
             "approved": False,
@@ -357,5 +436,5 @@ class ApprovalStore:
             "reason": deny_core["reason"],
             "persisted": self.persisted,
         }
-        self.record_decision(call, res)
+        self.record_decision(sanitized, res)
         return res

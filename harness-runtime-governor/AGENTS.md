@@ -10,8 +10,7 @@ Agent Loop Layering, 4-Tier Permission Sandboxes & Bifurcated Context Governor H
 - Operations Runbook: [docs/RUNBOOK.md](docs/RUNBOOK.md)
 - Factory Voice: [_shared/voice.md](_shared/voice.md)
 
-## Included Skills (6)
-- `icm-workspace-architect`: [.agents/skills/icm-workspace-architect/SKILL.md](.agents/skills/icm-workspace-architect/SKILL.md)
+## Included Skills (5)
 - `pi-coding-harness`: [.agents/skills/pi-coding-harness/SKILL.md](.agents/skills/pi-coding-harness/SKILL.md)
 - `shim-harness-governor`: [.agents/skills/shim-harness-governor/SKILL.md](.agents/skills/shim-harness-governor/SKILL.md)
 - `elephant-goldfish-governor`: [.agents/skills/elephant-goldfish-governor/SKILL.md](.agents/skills/elephant-goldfish-governor/SKILL.md)

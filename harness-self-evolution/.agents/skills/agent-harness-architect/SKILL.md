@@ -201,15 +201,9 @@ To prevent unreviewed harness migrations, insecure sandbox deployments, or runaw
 
 Per **AGENTS.md Rule 49**, `agent-harness-architect` is elevated from a passive prompt into an authoritative, slotted in-memory domain engine and typed IoC service:
 
-1. **Micro-Kernel IoC Resolution**:
+1. **Standalone Core Seam (`_tools/evo_core`)**:
    ```python
-   from harness.services.agent_harness import AGENT_HARNESS_ARCHITECT_SERVICE_KEY
-
-   service = context.require(AGENT_HARNESS_ARCHITECT_SERVICE_KEY)
-   report = service.audit(target_path=".")
-   gate = service.evaluate_reliability()
-   bet = service.classify_bet(bottleneck="vendor lock-in")
-   brief_path = service.visual_brief(target_path=".")
+   from evo_core.pipeline import run_pipeline
    ```
 2. **Headless Click CLI Commands**:
    - `harness architect audit [--target <dir>] [--json]` — 5-part architecture & 4-layer stack audit.

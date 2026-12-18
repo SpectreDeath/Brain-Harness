@@ -67,7 +67,8 @@
     "provides": [
       "pipeline_report/1",
       "bundle/2",
-      "kg_triples/1"
+      "kg_triples/1",
+      "envelope/1"
     ],
     "default_entrypoint": {
       "args": [
@@ -86,6 +87,12 @@
           "path": "kg_triples",
           "port": "kg_triples/1"
         }
+      }
+    },
+    "port_adapters": {
+      "records/1:consumer": {
+        "cmd": "infer-schema",
+        "stdout_port": "envelope/1"
       }
     },
     "snap_rules": [

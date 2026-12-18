@@ -27,7 +27,7 @@ from _compose.dashboard import create_dashboard_server
 from _compose.dashboard_service import run_fleet_tests
 from _compose.decision_engine import DecisionConfig, compare_strategies_on_query, decide_landscape
 from _compose.fts_catalog import build_fts_catalog, get_fts_meta, query_fts_catalog, verify_fts_catalog_parity
-from _compose.io_guard import ComposeFailure, bounded_read_json, configure_utf8_streams, emit_json, guarded
+from _compose.io_guard import ComposeFailure, atomic_write_text, bounded_read_json, configure_utf8_streams, emit_json, guarded
 from _compose.landscape_kg import write_landscape_artifacts
 from _compose.microkernel import load_all_microkernels, load_microkernel
 from _compose.recipe_registry import audit_recipes, promote_episode, refresh_recipes
@@ -91,7 +91,7 @@ def cmd_validate_recipe(recipe_file: Path) -> None:
 @click.argument("recipe_file", type=click.Path(exists=True, dir_okay=False, path_type=Path))
 @click.option("--run-dir", type=click.Path(file_okay=False, path_type=Path), default=None)
 @click.option("--dry-run", is_flag=True, default=False)
-@click.option("--scrub-secrets", is_flag=True, default=False, help="Drop *KEY*, *SECRET*, *TOKEN* env vars in child steps.")
+@click.option("--scrub-secrets/--no-scrub-secrets", default=True, show_default=True, help="Drop *KEY*, *SECRET*, *TOKEN*, *PASSWORD*, *CREDENTIAL*, *AUTH* env vars in child steps.")
 @click.option("--record-memory", is_flag=True, default=False, help="Record executed recipe chain into snap_memory JSON.")
 @click.option("--memory-file", type=click.Path(dir_okay=False, path_type=Path), default=None)
 @click.option("--detail", type=click.Choice(["summary", "complete"]), default="summary", show_default=True)
@@ -107,8 +107,8 @@ def cmd_run(
     detail: str,
     output: Path | None,
 ) -> None:
-    """Execute a multi-harness DAG recipe in isolated subprocesses and emit a signed receipt."""
-    env_policy = {"inherit": "all", "ignore_default_excludes": False} if scrub_secrets else None
+    """Execute a multi-harness DAG recipe in isolated subprocesses and emit a SHA-256 integrity receipt."""
+    env_policy = {"inherit": "all", "ignore_default_excludes": not scrub_secrets}
     settings = SettingsRegistry.from_env()
     receipt, verified = execute_and_record(
         recipe_file,
@@ -121,32 +121,60 @@ def cmd_run(
         memory_file=memory_file,
         memory_tags=[recipe_file.stem],
     )
-    if dry_run or detail == "complete":
+    if output is not None:
         emit_json(receipt, output)
+        if detail == "summary" and not dry_run:
+            emit_json(verified, None)
+    elif dry_run or detail == "complete":
+        emit_json(receipt, None)
     else:
-        emit_json(verified, output)
+        emit_json(verified, None)
 
 
 @cli.command("inspect-receipt")
 @click.argument("receipt_file", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--run-dir", type=click.Path(exists=True, file_okay=False, path_type=Path), default=None, help="Verify on-disk step artifacts under this run directory.")
+@click.option("--allow-receipt-only", is_flag=True, default=False, help="Allow verifying receipt checksum when on-disk step artifacts are absent.")
 @guarded
-def cmd_inspect_receipt(receipt_file: Path) -> None:
-    """Verify a compose_core.receipt/1 checksum."""
+def cmd_inspect_receipt(receipt_file: Path, run_dir: Path | None, allow_receipt_only: bool) -> None:
+    """Verify a compose_core.receipt/1 checksum and on-disk step artifacts."""
     budgets = SettingsRegistry.from_env().resolve_budgets()
     receipt = bounded_read_json(receipt_file, budgets.max_bytes, operation="inspect_receipt")
-    emit_json(inspect_receipt(receipt, verify=True))
+    eff_run_dir = run_dir
+    if eff_run_dir is None and isinstance(receipt, dict):
+        parent = receipt_file.resolve().parent
+        first_paths = [
+            out_meta.get("path")
+            for st in (receipt.get("steps") or [])
+            if isinstance(st, dict)
+            for out_meta in (st.get("outputs") or {}).values()
+            if isinstance(out_meta, dict) and out_meta.get("path")
+        ]
+        if first_paths and (receipt_file.name == "receipt.json" or (parent / str(first_paths[0])).exists()):
+            eff_run_dir = parent
+        elif first_paths and not allow_receipt_only:
+            raise ComposeFailure(
+                "selection",
+                "On-disk step artifacts are required; pass --run-dir or --allow-receipt-only",
+                operation="inspect_receipt",
+            )
+    emit_json(inspect_receipt(receipt, verify=True, run_dir=eff_run_dir))
 
 
 @cli.command("microkernel-check")
-@click.option("--harness", "harness_name", default=None, help="Inspect one harness microkernel instead of all 22.")
+@click.option("--harness", "harness_name", default=None, help="Inspect one harness microkernel instead of all discovered harnesses.")
+@click.option("--workspace", type=click.Path(exists=True, file_okay=False, path_type=Path), default=None, help="Workspace root directory.")
 @guarded
-def cmd_microkernel_check(harness_name: str | None) -> None:
+def cmd_microkernel_check(harness_name: str | None, workspace: Path | None) -> None:
     """Validate harness microkernel.json schemas, task loops, ports, and boundaries."""
+    root = workspace.resolve() if workspace is not None else _REPO_ROOT
     if harness_name:
-        mk = load_microkernel(_REPO_ROOT / harness_name)
+        mk = load_microkernel(root / harness_name)
         emit_json({"schema": "compose_core.microkernel_check/1", "count": 1, "harnesses": [mk]})
         return
-    mks = load_all_microkernels(_REPO_ROOT)
+    mks = load_all_microkernels(root)
+    if not mks:
+        raise ComposeFailure("selection", f"No harness-* microkernels discovered under {root}", operation="microkernel_check")
     emit_json({"schema": "compose_core.microkernel_check/1", "count": len(mks), "harnesses": sorted(mks.keys())})
 
 
@@ -294,6 +322,7 @@ def cmd_record_episode(query: str, chain: str, ports: str, tags: str, outcome: s
 @click.option("--disable-taxonomy", is_flag=True, default=False)
 @click.option("--disable-memory", is_flag=True, default=False)
 @click.option("--half-life", "half_life_days", type=float, default=None, help="Memory decay half-life in days (defaults to compose.half_life_days / 14.0).")
+@click.option("--execute-recipes", is_flag=True, default=False, help="Actually execute synthesized recipes via dag_runner to measure live_recipe_execution_rate.")
 @click.option("--html", "html_out", type=click.Path(dir_okay=False, path_type=Path), default=None)
 @click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
 @guarded
@@ -304,6 +333,7 @@ def cmd_benchmark_landscape(
     disable_taxonomy: bool,
     disable_memory: bool,
     half_life_days: float | None,
+    execute_recipes: bool,
     html_out: Path | None,
     output: Path | None,
 ) -> None:
@@ -318,10 +348,10 @@ def cmd_benchmark_landscape(
         disable_taxonomy=disable_taxonomy,
         disable_memory=disable_memory,
         half_life_days=settings.resolve_half_life_days(half_life_days),
+        execute_recipes=execute_recipes,
     )
     if html_out is not None:
-        html_out.parent.mkdir(parents=True, exist_ok=True)
-        html_out.write_text(render_benchmark_html(report), encoding="utf-8")
+        atomic_write_text(html_out, render_benchmark_html(report))
     summary = {"schema": report["schema"], "scenario_count": report["scenario_count"], "ablations": report["ablations"], "scorecard": report["scorecard"]}
     emit_json(report if output is not None else summary, output)
 

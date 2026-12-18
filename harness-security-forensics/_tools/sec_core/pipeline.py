@@ -22,7 +22,9 @@ def run_sec_pipeline(manifest_path: str | Path, *, budgets: Budgets | None = Non
         raise TargetFailure("malformed", "Manifest must be a JSON object", operation="run_sec_pipeline", path=mp)
 
     base = mp.parent
-    case_id = str(manifest.get("case_id") or "SEC-DEMO-001")
+    case_id = str(manifest.get("case_id") or "").strip()
+    if not case_id:
+        raise TargetFailure("selection", "Manifest missing required case_id", operation="run_pipeline")
     envelopes: list[dict[str, Any]] = []
 
     sarif_cnt = 0

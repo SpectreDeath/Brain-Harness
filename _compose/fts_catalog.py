@@ -350,7 +350,7 @@ def query_fts_catalog(
         if join_fts:
             sql = (
                 "SELECT h.harness, h.domain, h.purpose, h.card_sha256, h.metadata, "
-                "bm25(harness_fts, 2.0, 4.0, 3.0, 1.0) AS rank "
+                "bm25(harness_fts, 0.0, 2.0, 4.0, 3.0, 1.0) AS rank "
                 f"FROM harness_fts JOIN harnesses h ON h.harness = harness_fts.harness {where_sql} "
                 "ORDER BY rank ASC, h.harness ASC LIMIT ?"
             )

@@ -20,12 +20,12 @@ Links: [README](../README.md) | [Operational Contract](../CONTEXT.md)
 
 | KI ID | Title | Domain | Status | Isnad |
 |---|---|---|---|---|
-| `ki_oliinyk_geospatial_disaster_simulation` | Geospatial Disaster Simulation on Real Maps: Tile-Aligned Canvas Draping, Elevation Inundation, Three.js Shared WebGL Context, and Feature-State Building Collapse Physics | `scientific_computing/geospatial` | `ACTIVE` | `VERIFIED` |
-| `ki_20260908_earthengine_01` | Google Earth Engine Planetary Geospatial Processing & Domain Partitioning Architecture | `infrastructure_and_runtime` | `ACTIVE` | `VERIFIED` |
-| `ki_20260922_gis_geography_open_source` | Open-Source GIS Architecture & Multicriteria Software Benchmarking | `data_engineering` | `ACTIVE` | `VERIFIED` |
-| `ki_20261010_gev_offline_spatial_infrastructure_ingestion` | Offline Critical Infrastructure Multi-Source Spatial Indexing Engine | `scientific_computing/geospatial` | `ACTIVE` | `VERIFIED` |
-| `ki_20261010_gev_inverse_pinhole_reprojection` | Equirectangular Inverse-Sampling Pinhole Camera Reprojection Engine | `scientific_computing/geospatial` | `ACTIVE` | `VERIFIED` |
-| `ki_20261010_gev_downward_dependency_architecture` | Downward-Only Tool Boundary Architecture & Package Isolation Invariant | `scientific_computing/geospatial` | `ACTIVE` | `VERIFIED` |
+| `ki_oliinyk_geospatial_disaster_simulation` | Geospatial Disaster Simulation on Real Maps: Tile-Aligned Canvas Draping, Elevation Inundation, Three.js Shared WebGL Context, and Feature-State Building Collapse Physics | `scientific_computing/geospatial` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_20260908_earthengine_01` | Google Earth Engine Planetary Geospatial Processing & Domain Partitioning Architecture | `infrastructure_and_runtime` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_20260922_gis_geography_open_source` | Open-Source GIS Architecture & Multicriteria Software Benchmarking | `data_engineering` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_20261010_gev_offline_spatial_infrastructure_ingestion` | Offline Critical Infrastructure Multi-Source Spatial Indexing Engine | `scientific_computing/geospatial` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_20261010_gev_inverse_pinhole_reprojection` | Equirectangular Inverse-Sampling Pinhole Camera Reprojection Engine | `scientific_computing/geospatial` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_20261010_gev_downward_dependency_architecture` | Downward-Only Tool Boundary Architecture & Package Isolation Invariant | `scientific_computing/geospatial` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
 
 ## Excluded Unverified Candidates
 

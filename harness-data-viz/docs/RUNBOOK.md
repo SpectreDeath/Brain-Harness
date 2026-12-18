@@ -1,18 +1,19 @@
-# Operations Runbook: `harness-data-viz`
+# Operations Runbook: harness-data-viz
 
 Links: [README](../README.md) | [Operational Contract](../CONTEXT.md) | [Provenance](PROVENANCE.md)
 
-## Verification
+## Standalone Verification
 
-Run directly inside `harness-data-viz/`:
+Run directly inside harness-data-viz/:
 
-```powershell
+powershell
 python _tools/audit_docs.py
 python -m pytest -q tests
-python .agents/skills/exploratory-data-viz/scripts/viz_cli.py run-pipeline fixtures/default_manifest.json --detail summary
-```
 
-## Merge-Back & Adoption
+## Composition & Landscape Verification
 
-1. Stage empirical insights only via `harness spawn propose`.
-2. Never silently auto-adopt child learnings into `Brain Harness` `main`.
+Run from the repository root:
+
+powershell
+python _compose/compose_cli.py microkernel-check
+python _compose/compose_cli.py list-connections

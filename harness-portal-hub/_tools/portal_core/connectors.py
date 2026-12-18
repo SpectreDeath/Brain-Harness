@@ -224,6 +224,22 @@ def query_sqlite_readonly(
     )
 
 
+def _strict_bool(value: Any, *, default: bool = False, field: str = "") -> bool:
+    if value is None:
+        return default
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, int) and value in (0, 1):
+        return bool(value)
+    if isinstance(value, str):
+        low = value.strip().lower()
+        if low in ("true", "1", "yes", "on"):
+            return True
+        if low in ("false", "0", "no", "off"):
+            return False
+    raise TargetFailure("malformed", f"Expected boolean for {field or 'flag'}, got {value!r}", operation="audit_connector_spec")
+
+
 def audit_connector_spec(spec: dict[str, Any], *, target_path: str = "<connector>") -> dict[str, Any]:
     """Audit DB/cloud-silo/API connector spec, scrub credentials, check driver, and enforce Agora policy bounds."""
     if not isinstance(spec, dict):
@@ -233,7 +249,7 @@ def audit_connector_spec(spec: dict[str, Any], *, target_path: str = "<connector
     kind = str(spec.get("kind") or "").lower()
     raw_uri = str(spec.get("uri") or "")
     sanitized_uri = scrub_uri_credentials(raw_uri)
-    read_only = bool(spec.get("read_only", True))
+    read_only = _strict_bool(spec.get("read_only"), default=True, field="read_only")
     policy_mode = str(spec.get("policy_mode") or "per_artifact")
     allowed_sources = set(spec.get("allowed_source_ids") or [])
     requested_sources = set(spec.get("requested_source_ids") or [])

@@ -10,8 +10,7 @@ Formal Ontology Reasoning, SHACL-AF Governance & Vault Audit Harness (`domain=on
 - Operations Runbook: [docs/RUNBOOK.md](docs/RUNBOOK.md)
 - Factory Voice: [_shared/voice.md](_shared/voice.md)
 
-## Included Skills (6)
-- `icm-workspace-architect`: [.agents/skills/icm-workspace-architect/SKILL.md](.agents/skills/icm-workspace-architect/SKILL.md)
+## Included Skills (5)
 - `ontology-spider`: [.agents/skills/ontology-spider/SKILL.md](.agents/skills/ontology-spider/SKILL.md)
 - `trustgraph-ontology-governor`: [.agents/skills/trustgraph-ontology-governor/SKILL.md](.agents/skills/trustgraph-ontology-governor/SKILL.md)
 - `graphiti-zep-memory-governor`: [.agents/skills/graphiti-zep-memory-governor/SKILL.md](.agents/skills/graphiti-zep-memory-governor/SKILL.md)

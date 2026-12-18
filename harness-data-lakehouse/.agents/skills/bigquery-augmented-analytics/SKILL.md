@@ -237,27 +237,13 @@ To prevent excessive BigQuery slot consumption, unintended partition scans, or m
 
 ---
 
-## Programmatic IoC Service Seam (Rule 49)
+## Standalone Core Seam (`_tools/lake_core`)
 
-Autonomous ReAct agent step loops and swarm workers dynamically resolve the BigQuery Augmented Analytics engine directly in-memory via the typed micro-kernel key:
+Use `lake_cli.py` or `_tools/lake_core` directly without Prime kernel imports:
 
 ```python
-from harness.kernel.context import ServiceContext
-from harness.services.bigquery_augmented_analytics import (
-    BIGQUERY_AUGMENTED_ANALYTICS_SERVICE_KEY,
-    BigQueryAugmentedAnalyticsService,
-)
-
-async def run_investigation(context: ServiceContext) -> None:
-    bq_service: BigQueryAugmentedAnalyticsService = context.require(
-        BIGQUERY_AUGMENTED_ANALYTICS_SERVICE_KEY
-    )
-    result = bq_service.run_investigation(
-        target_table="bigquery-public-data.austin_bikeshare.bikeshare_trips",
-        metric_col="trip_id",
-        timestamp_col="start_time",
-        dimension_cols=["subscriber_type", "bike_type"],
-    )
+from lake_core.pipeline import run_pipeline
+```
     print("When:", result.narrative.when)
     print("Impact:", result.narrative.impact)
 ```

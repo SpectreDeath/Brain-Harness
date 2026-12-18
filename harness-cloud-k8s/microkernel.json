@@ -67,7 +67,8 @@
       "pipeline_report/1",
       "bundle/2",
       "kg_triples/1",
-      "sarif/2.1.0"
+      "sarif/2.1.0",
+      "envelope/1"
     ],
     "default_entrypoint": {
       "args": [

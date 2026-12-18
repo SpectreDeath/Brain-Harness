@@ -10,8 +10,7 @@ Cloud Infrastructure & Kubernetes Drift Guardian Harness (`domain=infra_and_clou
 - Operations Runbook: [docs/RUNBOOK.md](docs/RUNBOOK.md)
 - Factory Voice: [_shared/voice.md](_shared/voice.md)
 
-## Included Skills (3)
-- `icm-workspace-architect`: [.agents/skills/icm-workspace-architect/SKILL.md](.agents/skills/icm-workspace-architect/SKILL.md)
+## Included Skills (2)
 - `cloud-infrastructure-architect`: [.agents/skills/cloud-infrastructure-architect/SKILL.md](.agents/skills/cloud-infrastructure-architect/SKILL.md)
 - `kubernetes-drift-guardian`: [.agents/skills/kubernetes-drift-guardian/SKILL.md](.agents/skills/kubernetes-drift-guardian/SKILL.md)
 

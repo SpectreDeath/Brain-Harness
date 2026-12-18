@@ -4,7 +4,6 @@
 - **Mission:** Introspect external GitHub repositories via 4-axis architectural audits and commit trajectories, and scaffold/validate sandboxed HarnessPlugin packages with zero-fork config bounds.
 
 ## Bundled Capabilities
-- `icm-workspace-architect`
 - `external-repo-bridge-forge`
 - `repo-to-plugin-forge`
 - `deep-repo-auditor`

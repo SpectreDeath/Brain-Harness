@@ -129,18 +129,33 @@ def _load_or_compile_graph(workspace_root: Path, graph: dict[str, Any] | None = 
     return compile_landscape_graph(workspace_root)
 
 
-def _snap_edge_cost(edge: dict[str, Any]) -> float:
+def _analyze_snap_topology(snap_edges: list[dict[str, Any]]) -> tuple[set[str], set[str]]:
+    """Derive SARIF-emitting sources and high-fan-in KG fusion hubs dynamically from graph edges."""
+    sarif_producers = {str(e.get("from") or "") for e in snap_edges if e.get("port") == "sarif/2.1.0"}
+    kg_feeds_in_degree: dict[str, int] = {}
+    for e in snap_edges:
+        if e.get("port") == "kg_triples/1" and e.get("relation") == "FEEDS":
+            dst = str(e.get("to") or "")
+            kg_feeds_in_degree[dst] = kg_feeds_in_degree.get(dst, 0) + 1
+    kg_hubs = {h for h, deg in kg_feeds_in_degree.items() if deg >= 10}
+    return sarif_producers, kg_hubs
+
+
+def _snap_edge_cost(
+    edge: dict[str, Any],
+    *,
+    sarif_producers: set[str] | None = None,
+    kg_hubs: set[str] | None = None,
+) -> float:
     port = str(edge.get("port") or "")
     rel = str(edge.get("relation") or "FEEDS")
     src = str(edge.get("from") or "")
     dst = str(edge.get("to") or "")
-    if port in {"sarif/2.1.0", "geojson/1"}:
+    if port in {"sarif/2.1.0", "geojson/1", "records/1", "action_proposal/1", "eval_report/1"}:
         return 0.35
-    if src == "harness-security-forensics" and dst == "harness-knowledge-graph":
-        return 0.45
-    if src in {"harness-cloud-k8s", "harness-reverse-engineering"} and dst == "harness-knowledge-graph":
+    if sarif_producers and kg_hubs and port == "kg_triples/1" and src in sarif_producers and dst in kg_hubs:
         return 1.25
-    if rel == "FEEDS" and (src == "harness-knowledge-graph" or dst == "harness-knowledge-graph"):
+    if rel == "FEEDS" and kg_hubs and (src in kg_hubs or dst in kg_hubs):
         return 0.55
     if rel == "FEEDS":
         return 1.60
@@ -153,10 +168,14 @@ def _bfs_snap_path(
     target: str,
     *,
     max_hops: int = 4,
+    sarif_producers: set[str] | None = None,
+    kg_hubs: set[str] | None = None,
 ) -> list[dict[str, Any]] | None:
     """Rule 55 minimum-cost verified directed path over typed snap_edges (never invents edges)."""
     if start == target:
         return []
+    if sarif_producers is None or kg_hubs is None:
+        sarif_producers, kg_hubs = _analyze_snap_topology(snap_edges)
     by_src: dict[str, list[dict[str, Any]]] = {}
     for e in snap_edges:
         by_src.setdefault(str(e["from"]), []).append(e)
@@ -166,7 +185,7 @@ def _bfs_snap_path(
     counter = 0
     for e in sorted(by_src.get(start, []), key=lambda x: (x["to"], x["port"])):
         counter += 1
-        heapq.heappush(heap, (_snap_edge_cost(e), counter, str(e["to"]), [e]))
+        heapq.heappush(heap, (_snap_edge_cost(e, sarif_producers=sarif_producers, kg_hubs=kg_hubs), counter, str(e["to"]), [e]))
     best_cost: dict[str, float] = {start: 0.0}
 
     while heap:
@@ -181,7 +200,7 @@ def _bfs_snap_path(
             nxt_node = str(nxt["to"])
             if nxt_node in in_path:
                 continue
-            new_cost = cost + _snap_edge_cost(nxt)
+            new_cost = cost + _snap_edge_cost(nxt, sarif_producers=sarif_producers, kg_hubs=kg_hubs)
             if new_cost < best_cost.get(nxt_node, float("inf")):
                 counter += 1
                 heapq.heappush(heap, (new_cost, counter, nxt_node, [*path, nxt]))
@@ -407,7 +426,12 @@ def _score_and_collect_boundaries(
     chars_read = 0
 
     for hname, hmeta in h_map.items():
-        chars_read += len(hname) + len(hmeta.get("purpose", "")) + sum(len(t) for t in (hmeta.get("domain_tags") or []))
+        chars_read += (
+            len(hname)
+            + len(hmeta.get("purpose", ""))
+            + sum(len(t) for t in (hmeta.get("domain_tags") or []))
+            + sum(len(str(c)) for c in (hmeta.get("cli_commands") or []))
+        )
         h_caps = [str(c) for c in (hmeta.get("capabilities") or [])]
         cap_score = 0.0
         h_cap_hits: list[str] = []
@@ -434,9 +458,9 @@ def _score_and_collect_boundaries(
 
     for oos in g.get("out_of_scope") or []:
         hname = str(oos["harness"])
-        chars_read += len(oos.get("reason", ""))
-        oos_cap = str(oos["capability"])
         oos_kws = set(oos.get("keywords") or [])
+        chars_read += len(oos.get("reason", "")) + sum(len(k) for k in oos_kws)
+        oos_cap = str(oos["capability"])
         cap_triggered = oos_cap in direct_cap_weights
         kw_hits = pos_toks & oos_kws
         if cap_triggered or kw_hits:
@@ -463,33 +487,45 @@ def _apply_inhibitory_and_memory(
 ) -> tuple[dict[str, float], list[dict[str, Any]], dict[str, float], dict[str, Any], list[str], int]:
     """Apply inhibitory pruning, DELEGATES_TO boosts, Ebbinghaus/RRF memory priors, and signal-floor anchors."""
     pruned: list[dict[str, Any]] = []
+    pruned_set: set[str] = set()
     delegated_boosts: dict[str, float] = {}
     final_scores: dict[str, float] = dict(pos_scores)
 
     if config.use_inhibitory:
-        for hname, bhits in boundary_hits.items():
+        for hname in sorted(h_map):
             h_short_toks = set(hname.removeprefix("harness-").split("-"))
             negated_harness = bool(negated_toks & h_short_toks)
-            has_cap_conflict = any(
+            bhits = boundary_hits.get(hname) or []
+            has_cap_conflict = bool(bhits) and any(
                 not any(c == b["capability"] for c in (h_map[hname]["capabilities"] or []))
                 for b in bhits
             )
             weak_core = pos_scores.get(hname, 0.0) <= (3.5 * len(bhits) + 2.0 * sum(len(b["matched_keywords"]) for b in bhits))
             if negated_harness or (has_cap_conflict and weak_core):
                 final_scores[hname] = -10.0
-                for b in bhits:
-                    tgt = b.get("target_harness")
+                pruned_set.add(hname)
+                if bhits:
+                    for b in bhits:
+                        tgt = b.get("target_harness")
+                        pruned.append({
+                            "harness": hname,
+                            "capability": b["capability"],
+                            "delegate_to": tgt,
+                            "reason": b["reason"],
+                        })
+                        if tgt and tgt in final_scores:
+                            delegated_boosts[tgt] = delegated_boosts.get(tgt, 0.0) + 2.5
+                else:
                     pruned.append({
                         "harness": hname,
-                        "capability": b["capability"],
-                        "delegate_to": tgt,
-                        "reason": b["reason"],
+                        "capability": "explicit_negation",
+                        "delegate_to": None,
+                        "reason": f"Explicitly excluded by query negation tokens {sorted(negated_toks & h_short_toks)}.",
                     })
-                    if tgt and tgt in final_scores:
-                        delegated_boosts[tgt] = delegated_boosts.get(tgt, 0.0) + 2.5
 
         for tgt, boost in delegated_boosts.items():
-            final_scores[tgt] = round(final_scores.get(tgt, 0.0) + boost, 4)
+            if tgt not in pruned_set:
+                final_scores[tgt] = round(final_scores.get(tgt, 0.0) + boost, 4)
 
     ranked_candidates = [h for h, s in sorted(final_scores.items(), key=lambda kv: (-kv[1], kv[0])) if s > 0]
     mem_result: dict[str, Any] = {
@@ -499,6 +535,7 @@ def _apply_inhibitory_and_memory(
         "harness_opinions": {},
     }
     chars_read = 0
+    strong_ep_chain: set[str] = set()
     if config.use_memory:
         mem_result = score_chain_memory(
             mem_doc,
@@ -509,11 +546,25 @@ def _apply_inhibitory_and_memory(
         )
         chars_read += sum(len(json.dumps(ep)) for ep in mem_result["matched_episodes"])
         h_ops = mem_result.get("harness_opinions") or {}
+        top_ep = (mem_result.get("matched_episodes") or [None])[0]
+        strong_ep_chain = (
+            set(top_ep.get("chain") or ())
+            if isinstance(top_ep, dict)
+            and top_ep.get("outcome") == "ok"
+            and float(top_ep.get("weight") or 0.0) >= 0.08
+            and len(set(top_ep.get("chain") or ()) & set(ranked_candidates)) >= 2
+            else set()
+        )
         for hname, prior in mem_result["chain_prior"].items():
-            if final_scores.get(hname, 0.0) > 0:
+            if hname in pruned_set:
+                continue
+            cur_score = final_scores.get(hname, 0.0)
+            if cur_score > 0 or (prior > 0 and hname in strong_ep_chain):
                 op_info = h_ops.get(hname)
                 narrow_bonus = (float(op_info["projected_p"]) - 0.15 * float(op_info["u"])) if op_info else 0.0
-                final_scores[hname] = round(final_scores[hname] + (2.0 * prior) + (0.25 * narrow_bonus), 4)
+                mem_scale = 4.0 if prior > 0 else 2.0
+                base = cur_score if cur_score > 0 else 1.8
+                final_scores[hname] = round(base + (mem_scale * prior) + (0.25 * narrow_bonus), 4)
 
     positive_ranked = [
         (round(score, 4), hname)
@@ -522,9 +573,10 @@ def _apply_inhibitory_and_memory(
     ]
     top_signal = positive_ranked[0][0] if positive_ranked else 0.0
     signal_floor = max(2.2, round(top_signal * 0.28, 4))
-    anchors = [h for s, h in positive_ranked[: config.top_k] if s >= signal_floor]
-    if not anchors and positive_ranked:
-        anchors = [positive_ranked[0][1]]
+    anchors = [
+        h for s, h in positive_ranked[: config.top_k]
+        if s >= signal_floor or h in strong_ep_chain
+    ]
 
     return final_scores, pruned, delegated_boosts, mem_result, anchors, chars_read
 
@@ -534,6 +586,7 @@ def _discover_rule55_bridges(
     snap_edges: list[dict[str, Any]],
     *,
     top_k: int,
+    h_map: dict[str, dict[str, Any]] | None = None,
 ) -> tuple[list[str], list[str], list[str], list[dict[str, Any]]]:
     """Discover intermediate Rule-55 bridges or common-sink hubs and order for recipe synthesis."""
     snap_chain: list[dict[str, Any]] = []
@@ -542,12 +595,13 @@ def _discover_rule55_bridges(
     if len(anchors) < 2:
         return list(anchors), list(anchors), bridges, snap_chain
 
+    sarif_producers, kg_hubs = _analyze_snap_topology(snap_edges)
     discovered_set: set[str] = set()
     for i in range(len(anchors) - 1):
         src, dst = anchors[i], anchors[i + 1]
-        path = _bfs_snap_path(snap_edges, src, dst, max_hops=3)
+        path = _bfs_snap_path(snap_edges, src, dst, max_hops=3, sarif_producers=sarif_producers, kg_hubs=kg_hubs)
         if path is None:
-            path = _bfs_snap_path(snap_edges, dst, src, max_hops=3)
+            path = _bfs_snap_path(snap_edges, dst, src, max_hops=3, sarif_producers=sarif_producers, kg_hubs=kg_hubs)
         if path:
             snap_chain.extend(path)
             for edge in path:
@@ -565,7 +619,7 @@ def _discover_rule55_bridges(
                 dst_outs = {e["to"]: e for e in snap_edges if e["from"] == dst}
                 common_hubs = sorted(
                     set(src_outs) & set(dst_outs),
-                    key=lambda h: (0 if h == "harness-knowledge-graph" else 1, h),
+                    key=lambda h: (0 if h in kg_hubs else 1, h),
                 )
                 if common_hubs:
                     hub = common_hubs[0]
@@ -579,8 +633,22 @@ def _discover_rule55_bridges(
                         bridges.append(hub)
 
     selected_final = list(dict.fromkeys([*anchors, *bridges]))[: max(top_k, len(anchors) + len(bridges))]
-    sink_priority = {"harness-knowledge-graph": 80, "harness-ontology-spider": 90, "harness-security-forensics": 70, "harness-geospatial-gis": 60}
-    ordered_for_recipe = sorted(selected_final, key=lambda h: (sink_priority.get(h, 10), selected_final.index(h)))
+
+    def _topo_priority(h: str) -> int:
+        meta = (h_map or {}).get(h) or {}
+        req = set(meta.get("requires_ports") or ())
+        prov = set(meta.get("provides_ports") or ())
+        if h in kg_hubs:
+            return 80
+        if "kg_triples/1" in req and "action_proposal/1" in prov:
+            return 90
+        if "kg_triples/1" in req:
+            return 85
+        if req & {"sarif/2.1.0", "geojson/1"}:
+            return 65
+        return 10
+
+    ordered_for_recipe = sorted(selected_final, key=lambda h: (_topo_priority(h), selected_final.index(h)))
     return selected_final, ordered_for_recipe, bridges, snap_chain
 
 
@@ -620,7 +688,7 @@ def _build_decision_opinions(
             raw_ho = h_ops_map[h]
             step_op = from_evidence(float(raw_ho.get("r") or 0.0), float(raw_ho.get("s") or 0.0), a=0.5, W=2.0, claim_type="harness_step")
         else:
-            r_step = min(3.0, 0.5 * len(matched_caps_by_h.get(h, [])) + 0.5)
+            r_step = min(3.0, 0.5 * len(matched_caps_by_h.get(h, [])))
             s_step = 2.0 if gates[h]["is_blocked"] else 0.0
             step_op = from_evidence(r_step, s_step, a=0.5, W=2.0, claim_type="harness_step")
         step_opinions.append(step_op)
@@ -628,6 +696,7 @@ def _build_decision_opinions(
         matches.append({
             "harness": h,
             "score": round(final_scores[h], 4),
+            "heuristic": True,
             "matched_capabilities": matched_caps_by_h.get(h, []),
             "matched_terms": sorted(matched_terms_by_h.get(h, set())),
             "is_bridge": h in bridges,
@@ -669,7 +738,7 @@ def _run_onto_graph(
         query, pos_scores, boundary_hits, h_map, negated_toks, mem_doc, config=config, now_utc=now_utc
     )
     selected_final, ordered_for_recipe, bridges, snap_chain = _discover_rule55_bridges(
-        anchors, g.get("snap_edges") or [], top_k=config.top_k
+        anchors, g.get("snap_edges") or [], top_k=config.top_k, h_map=h_map
     )
 
     gates: dict[str, Any] = {}
@@ -703,6 +772,7 @@ def _run_onto_graph(
     )
     path_op_d = path_op.to_dict()
     chars_read = c_ground + c_score + c_mem
+    loaded_graph_bytes = len(json.dumps(g, separators=(",", ":"), ensure_ascii=False).encode("utf-8"))
     elapsed = round((time.perf_counter() - t0) * 1000.0, 2)
     return {
         "schema": DECISION_SCHEMA,
@@ -724,6 +794,7 @@ def _run_onto_graph(
         "metrics": {
             "context_chars_read": chars_read,
             "estimated_tokens": chars_read // 4,
+            "loaded_graph_bytes": loaded_graph_bytes,
             "latency_ms": elapsed,
             "trace_complete": True,
         },

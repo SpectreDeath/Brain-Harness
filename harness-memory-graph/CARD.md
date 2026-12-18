@@ -5,9 +5,9 @@ domain: "memory_and_epistemics"
 icm_form: "context_map"
 version: "1.0.0"
 cli: ".agents/skills/ebbinghaus-memory-governor/scripts/mem_cli.py"
-capabilities: ["ebbinghaus_memory_decay", "bitemporal_normalization", "minhash_lsh_dedup", "rrf_mmr_reranking", "okf_bm25_scoping", "epistemic_promotion"]
+capabilities: ["ebbinghaus_memory_decay", "minhash_lsh_dedup", "rrf_mmr_reranking", "okf_bm25_scoping", "epistemic_promotion"]
 requires_ports: ["json/any"]
-provides_ports: ["pipeline_report/1", "bundle/2", "kg_triples/1"]
+provides_ports: ["pipeline_report/1", "bundle/2", "kg_triples/1", "envelope/1"]
 snap_targets: ["harness-knowledge-graph", "harness-ontology-spider"]
 delegates_to: ["harness-ontology-spider", "harness-reverse-engineering"]
 invariants: ["Bi-Temporal Consistency", "Zero Brain DB Writes"]
@@ -21,7 +21,7 @@ invariants: ["Bi-Temporal Consistency", "Zero Brain DB Writes"]
 │ Invocation: python .agents/skills/ebbinghaus-memory-governor/scripts/mem_cli.py                                                                                                                              │
 │ Triggers: "memory", "ebbinghaus", "decay", "minhash", "lsh", "bm25", "retrieval", "dedup"                                                                                                                    │
 │ Requires: "json/any"                                                                                                                                                                                         │
-│ Provides: "pipeline_report/1", "bundle/2", "kg_triples/1"                                                                                                                                                    │
+│ Provides: "pipeline_report/1", "bundle/2", "kg_triples/1", "envelope/1"                                                                                                                                      │
 │ Target: Govern agent working-memory retention, bi-temporal Graphiti/Zep normalization, MinHash/LSH entity dedup, RRF/MMR reranking, Git-native OKF BM25 scoping, and 8-state epistemic promotion lifecycles. │
 └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```

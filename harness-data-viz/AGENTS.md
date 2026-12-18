@@ -10,8 +10,7 @@ Exploratory Data Analysis, Statistical Testing & Multi-Format Visualization Harn
 - Operations Runbook: [docs/RUNBOOK.md](docs/RUNBOOK.md)
 - Factory Voice: [_shared/voice.md](_shared/voice.md)
 
-## Included Skills (4)
-- `icm-workspace-architect`: [.agents/skills/icm-workspace-architect/SKILL.md](.agents/skills/icm-workspace-architect/SKILL.md)
+## Included Skills (3)
 - `exploratory-data-viz`: [.agents/skills/exploratory-data-viz/SKILL.md](.agents/skills/exploratory-data-viz/SKILL.md)
 - `pr-lens-visualizer`: [.agents/skills/pr-lens-visualizer/SKILL.md](.agents/skills/pr-lens-visualizer/SKILL.md)
 - `r-language-server-toolkit`: [.agents/skills/r-language-server-toolkit/SKILL.md](.agents/skills/r-language-server-toolkit/SKILL.md)

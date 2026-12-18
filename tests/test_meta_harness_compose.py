@@ -61,11 +61,23 @@ def test_run_recipe_archives_step_meta_and_stderr(tmp_path: Path) -> None:
 
 
 def test_shared_icm_scripts_have_zero_drift() -> None:
-    for script_name in ("icm_index.py", "icm_links.py", "icm_quotes.py", "icm_viz.py"):
-        paths = sorted(REPO_ROOT.glob(f"harness-*/.agents/skills/*/scripts/{script_name}"))
-        assert len(paths) == 27, f"Expected 27 copies of {script_name}, got {len(paths)}"
-        digests = {hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}
-        assert len(digests) == 1, f"{script_name} drifted across harnesses: {len(digests)} distinct hashes"
+    import ast
+
+    icm_dirs = sorted(REPO_ROOT.glob("harness-*/.agents/skills/icm-workspace-architect"))
+    assert icm_dirs == [], f"Cloned icm-workspace-architect dirs still present: {icm_dirs}"
+
+    harness_imports: list[str] = []
+    for script in sorted(REPO_ROOT.glob("harness-*/.agents/skills/*/scripts/*.py")):
+        tree = ast.parse(script.read_text(encoding="utf-8-sig"), filename=str(script))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                for alias in node.names:
+                    if alias.name == "harness" or alias.name.startswith("harness."):
+                        harness_imports.append(f"{script.relative_to(REPO_ROOT)}:{alias.name}")
+            elif isinstance(node, ast.ImportFrom) and node.module:
+                if node.module == "harness" or node.module.startswith("harness."):
+                    harness_imports.append(f"{script.relative_to(REPO_ROOT)}:{node.module}")
+    assert harness_imports == [], f"Unexpected harness.* imports in skill scripts: {harness_imports}"
 
     audit_paths = sorted(REPO_ROOT.glob("harness-*/_tools/audit_docs.py"))
     assert len(audit_paths) == 28, f"Expected 28 copies of audit_docs.py, got {len(audit_paths)}"
@@ -161,6 +173,12 @@ def test_all_pipeline_bundles_pass_deep_compose_verification() -> None:
         for rf in sorted((REPO_ROOT / "recipes").glob("*.json"))
     ]
 
+    conns_doc = json.loads((REPO_ROOT / "connections.json").read_text(encoding="utf-8"))
+    conns_map = {
+        f"conn:{e['name']}": (REPO_ROOT / e["path"]).resolve()
+        for e in (conns_doc.get("connections") or [])
+        if isinstance(e, dict) and e.get("name")
+    }
     verified_count = 0
     for entry in sorted(cat["harnesses"], key=lambda item: item["harness"]):
         hname = entry["harness"]
@@ -169,6 +187,7 @@ def test_all_pipeline_bundles_pass_deep_compose_verification() -> None:
         if not cli_rel:
             continue
 
+        hdir = REPO_ROOT / hname
         args: list[str] | None = None
         port = "pipeline_report/1"
         for rec in recipe_docs:
@@ -176,7 +195,12 @@ def test_all_pipeline_bundles_pass_deep_compose_verification() -> None:
                 if step.get("harness") == hname and step.get("stdout_port") in ("pipeline_report/1", "bundle/2"):
                     candidate_args = [str(a) for a in (step.get("args") or [])]
                     if not any("${steps." in a for a in candidate_args):
-                        args = candidate_args
+                        args = [
+                            (conns_map[a].relative_to(hdir).as_posix() if conns_map[a].is_relative_to(hdir) else str(conns_map[a]))
+                            if a in conns_map
+                            else a
+                            for a in candidate_args
+                        ]
                         port = str(step.get("stdout_port"))
                         break
             if args:
@@ -186,8 +210,6 @@ def test_all_pipeline_bundles_pass_deep_compose_verification() -> None:
             args = ["run-pipeline", str(default_manifest), "--detail", "complete"]
         if not args:
             continue
-
-        hdir = REPO_ROOT / hname
         proc = subprocess.run(
             [sys.executable, str(hdir / cli_rel), *args],
             cwd=str(hdir),
@@ -227,3 +249,27 @@ def test_decide_emitted_portal_kg_ontology_recipe_executes_cleanly(tmp_path: Pat
     assert verified["verified"] is True
     assert receipt["receipt_id"].startswith("compb:")
     assert all(step["returncode"] == 0 for step in receipt["steps"])
+
+
+def test_docs_match_live_fleet_counts() -> None:
+    cat = build_catalog(REPO_ROOT)
+    n_harnesses = len(cat["harnesses"])
+    n_conns = len(cat["connections"])
+    n_recipes = len(list((REPO_ROOT / "recipes").glob("*.json")))
+    scenarios_doc = json.loads(
+        (REPO_ROOT / "cards" / "benchmarks" / "landscape_scenarios.json").read_text(encoding="utf-8")
+    )
+    n_scenarios = len(scenarios_doc.get("scenarios") or [])
+
+    agents_txt = (REPO_ROOT / "AGENTS.md").read_text(encoding="utf-8")
+    arch_txt = (REPO_ROOT / "_compose" / "ARCHITECTURE.md").read_text(encoding="utf-8")
+    cli_txt = (REPO_ROOT / "_compose" / "CLI_REFERENCE.md").read_text(encoding="utf-8")
+
+    assert f"`{n_harnesses}`" in agents_txt
+    assert f"{n_harnesses} `harness-*`" in arch_txt
+    assert f"`{n_conns}` typed snap connections" in arch_txt
+    assert f"`{n_recipes}` multi-harness recipes" in arch_txt
+    assert f"{n_scenarios}-scenario" in arch_txt
+    assert f"{n_scenarios}-scenario" in cli_txt
+    for cmd_name in sorted(compose_cli.cli.commands):
+        assert f"`{cmd_name}" in cli_txt, f"CLI_REFERENCE.md missing command `{cmd_name}`"

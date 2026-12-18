@@ -25,19 +25,13 @@ Mine foreign IDE brains, conversation artifacts, and ephemeral pytest/system tem
 
 ## Quick Start
 
-Run from this harness directory (or via Prime's `.venv\Scripts\harness.exe` if not on PATH):
+Run standalone CLI, doc verification, and tests from this harness directory:
 
 ```powershell
-harness dock inspect .
-harness dock run harness-mind-artifact-miner validate
-harness dock run harness-mind-artifact-miner audit-docs
-harness dock run harness-mind-artifact-miner icm-audit
-harness dock run harness-mind-artifact-miner icm-links
-harness icm audit .
-harness icm links .
+python .agents/skills/mind-reader/scripts/mind_cli.py run-pipeline fixtures/mind_manifest.json --detail complete
+python _tools/audit_docs.py
+python -m pytest -q tests
 ```
-
-Without an activated venv, standalone doc verification also runs directly via `python _tools/audit_docs.py`.
 
 Deep references: [CONTEXT.md](CONTEXT.md), [Architecture](docs/ARCHITECTURE.md), [CLI Reference](docs/CLI_REFERENCE.md), [Worked Use Cases](docs/USE_CASES.md), [Graph Provenance](docs/PROVENANCE.md), [Operations Runbook](docs/RUNBOOK.md).
 
@@ -45,7 +39,6 @@ Deep references: [CONTEXT.md](CONTEXT.md), [Architecture](docs/ARCHITECTURE.md),
 
 | Skill | Spec | Companion Card |
 |---|---|---|
-| `icm-workspace-architect` | [SKILL.md](.agents/skills/icm-workspace-architect/SKILL.md) | [CARD.md](.agents/skills/icm-workspace-architect/CARD.md) |
 | `mind-reader` | [SKILL.md](.agents/skills/mind-reader/SKILL.md) | [CARD.md](.agents/skills/mind-reader/CARD.md) |
 | `temp-artifact-miner` | [SKILL.md](.agents/skills/temp-artifact-miner/SKILL.md) | [CARD.md](.agents/skills/temp-artifact-miner/CARD.md) |
 | `brain-artifact-miner` | [SKILL.md](.agents/skills/brain-artifact-miner/SKILL.md) | [CARD.md](.agents/skills/brain-artifact-miner/CARD.md) |
@@ -56,9 +49,9 @@ Deep references: [CONTEXT.md](CONTEXT.md), [Architecture](docs/ARCHITECTURE.md),
 
 | KI ID | Title | Domain | Isnad |
 |---|---|---|---|
-| `ki-mind-artifact-temp-salvage-and-questio-gate` | Spawn Learning: memory_and_epistemics (mind-artifact-miner-1) | `memory_and_epistemics` | `VERIFIED` |
-| `ki_brain_20261003_01` | Antigravity IDE Brain Workspace Epistemic Topology and Scratch Salvage Invariants | `memory_and_epistemics` | `VERIFIED` |
-| `ki_20260824_repo_01` | Bi-Temporal Edge Invalidation in Dynamic Knowledge Graphs | `memory_and_epistemics` | `VERIFIED` |
-| `ki_conversations_20261003_01` | Multi-Store Autobiographical Trajectory Mining with Proactor-Safe Read-Only Handshake | `memory_and_epistemics` | `VERIFIED` |
-| `ki-getzep-graphiti-bitemporal-edge-normalization` | Graphiti: Bi-Temporal Edge Timelines, Future-Tense Clamping & Contradiction Invalidation | `memory_and_epistemics` | `VERIFIED` |
-| `ki_20260913_memgraph_rag_05` | Multi-Agent Memory Graph RAG with Temporal Decay | `memory_and_epistemics` | `VERIFIED` |
+| `ki-mind-artifact-temp-salvage-and-questio-gate` | Spawn Learning: memory_and_epistemics (mind-artifact-miner-1) | `memory_and_epistemics` | `IMPORTED_UNVERIFIED` |
+| `ki_brain_20261003_01` | Antigravity IDE Brain Workspace Epistemic Topology and Scratch Salvage Invariants | `memory_and_epistemics` | `IMPORTED_UNVERIFIED` |
+| `ki_20260824_repo_01` | Bi-Temporal Edge Invalidation in Dynamic Knowledge Graphs | `memory_and_epistemics` | `IMPORTED_UNVERIFIED` |
+| `ki_conversations_20261003_01` | Multi-Store Autobiographical Trajectory Mining with Proactor-Safe Read-Only Handshake | `memory_and_epistemics` | `IMPORTED_UNVERIFIED` |
+| `ki-getzep-graphiti-bitemporal-edge-normalization` | Graphiti: Bi-Temporal Edge Timelines, Future-Tense Clamping & Contradiction Invalidation | `memory_and_epistemics` | `IMPORTED_UNVERIFIED` |
+| `ki_20260913_memgraph_rag_05` | Multi-Agent Memory Graph RAG with Temporal Decay | `memory_and_epistemics` | `IMPORTED_UNVERIFIED` |

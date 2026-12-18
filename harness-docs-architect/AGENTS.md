@@ -10,8 +10,7 @@ AST Docs-as-Code, Diataxis & Architecture Diagrams Harness (`domain=developer_ex
 - Operations Runbook: [docs/RUNBOOK.md](docs/RUNBOOK.md)
 - Factory Voice: [_shared/voice.md](_shared/voice.md)
 
-## Included Skills (6)
-- `icm-workspace-architect`: [.agents/skills/icm-workspace-architect/SKILL.md](.agents/skills/icm-workspace-architect/SKILL.md)
+## Included Skills (5)
 - `developer-docs-architect`: [.agents/skills/developer-docs-architect/SKILL.md](.agents/skills/developer-docs-architect/SKILL.md)
 - `repo-doc-synchronizer`: [.agents/skills/repo-doc-synchronizer/SKILL.md](.agents/skills/repo-doc-synchronizer/SKILL.md)
 - `hf-doc-builder-architect`: [.agents/skills/hf-doc-builder-architect/SKILL.md](.agents/skills/hf-doc-builder-architect/SKILL.md)

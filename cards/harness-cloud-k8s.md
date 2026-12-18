@@ -7,7 +7,7 @@ version: "1.0.0"
 cli: ".agents/skills/kubernetes-drift-guardian/scripts/k8s_cli.py"
 capabilities: ["k8s_manifest_audit", "k8s_rbac_audit", "live_drift_diff", "prometheus_slo_check", "sarif_export"]
 requires_ports: ["json/any"]
-provides_ports: ["pipeline_report/1", "bundle/2", "kg_triples/1", "sarif/2.1.0"]
+provides_ports: ["pipeline_report/1", "bundle/2", "kg_triples/1", "sarif/2.1.0", "envelope/1"]
 snap_targets: ["harness-knowledge-graph", "harness-ontology-spider", "harness-security-forensics"]
 delegates_to: ["harness-data-lakehouse", "harness-security-forensics"]
 invariants: ["Read-Only Cluster Audit", "SARIF 2.1.0 Handshake"]
@@ -21,7 +21,7 @@ invariants: ["Read-Only Cluster Audit", "SARIF 2.1.0 Handshake"]
 │ Invocation: python .agents/skills/kubernetes-drift-guardian/scripts/k8s_cli.py                                                                       │
 │ Triggers: "kubernetes", "k8s", "rbac", "drift", "prometheus", "containers", "cloud", "sarif"                                                         │
 │ Requires: "json/any"                                                                                                                                 │
-│ Provides: "pipeline_report/1", "bundle/2", "kg_triples/1", "sarif/2.1.0"                                                                             │
+│ Provides: "pipeline_report/1", "bundle/2", "kg_triples/1", "sarif/2.1.0", "envelope/1"                                                               │
 │ Target: Detect Kubernetes manifest drift, audit RBAC least-privilege posture, and verify container sandboxing controls using tracked record shelves. │
 └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```

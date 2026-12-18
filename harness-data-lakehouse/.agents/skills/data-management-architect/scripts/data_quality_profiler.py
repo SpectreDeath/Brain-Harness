@@ -257,7 +257,7 @@ class DataQualityProfiler:
         req_fields = self.required_fields or list(profiles.keys())
         total_cells = len(req_fields) * len(records)
         if total_cells == 0:
-            return DimensionScore("completeness", 100.0, True, 95.0, 0, 0)
+            return DimensionScore("completeness", 0.0, False, 95.0, 0, 0, ["No records or fields to evaluate"])
 
         missing_cells = 0
         details: list[str] = []
@@ -274,7 +274,7 @@ class DataQualityProfiler:
     def _eval_uniqueness(self, records: list[dict[str, Any]]) -> DimensionScore:
         total = len(records)
         if total == 0:
-            return DimensionScore("uniqueness", 100.0, True, 100.0, 0, 0)
+            return DimensionScore("uniqueness", 0.0, False, 100.0, 0, 0, ["No records to evaluate"])
 
         seen_keys: set[str] = set()
         duplicates = 0
@@ -316,8 +316,8 @@ class DataQualityProfiler:
                     if len(details) < 5:
                         details.append(f"Row {idx}: '{f}'='{val}' not in allowed set")
 
-        score = max(0.0, ((total_checks - failed_checks) / total_checks) * 100.0) if total_checks > 0 else 100.0
-        return DimensionScore("validity", score, score >= 95.0, 95.0, total_checks, failed_checks, details)
+        score = max(0.0, ((total_checks - failed_checks) / total_checks) * 100.0) if total_checks > 0 else 0.0
+        return DimensionScore("validity", score, score >= 95.0 and total_checks > 0, 95.0, total_checks, failed_checks, details)
 
     def _eval_accuracy(self, records: list[dict[str, Any]]) -> DimensionScore:
         if not self.accuracy_ranges:
@@ -336,8 +336,8 @@ class DataQualityProfiler:
                         if len(details) < 5:
                             details.append(f"Row {idx}: '{f}'={val} out of realistic bounds [{min_v}, {max_v}]")
 
-        score = max(0.0, ((total_checks - failed_checks) / total_checks) * 100.0) if total_checks > 0 else 100.0
-        return DimensionScore("accuracy", score, score >= 95.0, 95.0, total_checks, failed_checks, details)
+        score = max(0.0, ((total_checks - failed_checks) / total_checks) * 100.0) if total_checks > 0 else 0.0
+        return DimensionScore("accuracy", score, score >= 95.0 and total_checks > 0, 95.0, total_checks, failed_checks, details)
 
     def _eval_consistency(self, records: list[dict[str, Any]]) -> DimensionScore:
         if not self.consistency_rules:
@@ -361,8 +361,8 @@ class DataQualityProfiler:
                         if len(details) < 5:
                             details.append(f"Row {idx}: '{if_field}'='{if_val}' requires non-null '{then_field}'")
 
-        score = max(0.0, ((total_checks - failed_checks) / total_checks) * 100.0) if total_checks > 0 else 100.0
-        return DimensionScore("consistency", score, score >= 95.0, 95.0, total_checks, failed_checks, details)
+        score = max(0.0, ((total_checks - failed_checks) / total_checks) * 100.0) if total_checks > 0 else 0.0
+        return DimensionScore("consistency", score, score >= 95.0 and total_checks > 0, 95.0, total_checks, failed_checks, details)
 
     def _eval_timeliness(
         self,
@@ -387,11 +387,11 @@ class DataQualityProfiler:
                         stale_count += 1
                         if len(details) < 5:
                             details.append(f"Row {idx}: timestamp {val} is {age_hours:.1f}h old (> {self.max_latency_hours}h)")
-                except Exception:
+                except (ValueError, TypeError):
                     stale_count += 1
 
-        score = max(0.0, ((total - stale_count) / total) * 100.0) if total > 0 else 100.0
-        return DimensionScore("timeliness", score, score >= 95.0, 95.0, total, stale_count, details)
+        score = max(0.0, ((total - stale_count) / total) * 100.0) if total > 0 else 0.0
+        return DimensionScore("timeliness", score, score >= 95.0 and total > 0, 95.0, total, stale_count, details)
 
 
 def main() -> None:

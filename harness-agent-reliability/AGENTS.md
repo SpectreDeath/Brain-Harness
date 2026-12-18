@@ -10,8 +10,7 @@ Agent Harness Reliability, Calibration & Uncertainty Harness (`domain=agent_orch
 - Operations Runbook: [docs/RUNBOOK.md](docs/RUNBOOK.md)
 - Factory Voice: [_shared/voice.md](_shared/voice.md)
 
-## Included Skills (6)
-- `icm-workspace-architect`: [.agents/skills/icm-workspace-architect/SKILL.md](.agents/skills/icm-workspace-architect/SKILL.md)
+## Included Skills (5)
 - `agentic-reliability-harness`: [.agents/skills/agentic-reliability-harness/SKILL.md](.agents/skills/agentic-reliability-harness/SKILL.md)
 - `self-evaluating-ai-pipeline`: [.agents/skills/self-evaluating-ai-pipeline/SKILL.md](.agents/skills/self-evaluating-ai-pipeline/SKILL.md)
 - `coding-harness-calibrator`: [.agents/skills/coding-harness-calibrator/SKILL.md](.agents/skills/coding-harness-calibrator/SKILL.md)

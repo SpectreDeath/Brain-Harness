@@ -4,7 +4,6 @@
 - **Mission:** Evaluate, calibrate, and harden autonomous coding harnesses using 5-part reliability scoring, 3-layer LLM eval gates, T0-T4 staging calibration, and entropy uncertainty bounds.
 
 ## Bundled Capabilities
-- `icm-workspace-architect`
 - `agentic-reliability-harness`
 - `self-evaluating-ai-pipeline`
 - `coding-harness-calibrator`

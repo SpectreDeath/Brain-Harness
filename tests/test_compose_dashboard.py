@@ -138,11 +138,42 @@ def test_dashboard_loopback_enforcement_and_live_http_endpoints(tmp_path: Path) 
         assert code == 200 and app_q["pending_count"] >= 1
         pending_call = app_q["pending"][0]["call"]
 
-        code, approved = _http_json(base + "/api/approvals/decide", method="POST", body={"call": pending_call, "approved": True})
+        code, approved = _http_json(base + "/api/approvals/decide", method="POST", body={"call": pending_call, "approved": True, "reviewer": "ops-lead"})
         assert code == 200 and approved["decision"] == "ALLOW_APPROVED" and approved["action_audit_id"].startswith("act:")
 
-        code, denied = _http_json(base + "/api/approvals/decide", method="POST", body={"call": pending_call, "approved": False})
+        # Re-deciding an already-resolved call must fail closed (400 conflict)
+        try:
+            _http_json(base + "/api/approvals/decide", method="POST", body={"call": pending_call, "approved": False, "reviewer": "ops-lead"})
+            raise AssertionError("Expected HTTP 400 rejecting duplicate/conflicting decision")
+        except urllib.error.HTTPError as exc:
+            assert exc.code == 400
+
+        # Submit a second distinct call (even with spoofed human_approved=True) -> stripped to REQUIRE_HUMAN_APPROVAL, then deny
+        second_call = {
+            "action_id": "issue_refund",
+            "params": {"stripe_sub_id": "sub_acme_100", "amount_usd": 750},
+            "caller": "renewal-triage-agent",
+            "caller_permissions": ["billing:refund"],
+            "human_approved": True,
+            "evidence_refs": ["ev:acme_billing"],
+        }
+        code, sub2 = _http_json(base + "/api/approvals/submit", method="POST", body={"call": second_call})
+        assert code == 200 and sub2["entry"]["decision"] == "REQUIRE_HUMAN_APPROVAL"
+        code, denied = _http_json(base + "/api/approvals/decide", method="POST", body={"call": second_call, "approved": False, "reviewer": "ops-lead"})
         assert code == 200 and denied["decision"] == "DENY" and denied["action_audit_id"].startswith("act:")
+
+        # CSRF guard rejects text/plain POSTs without application/json
+        csrf_req = urllib.request.Request(
+            base + "/api/memory/record",
+            data=json.dumps({"query": "csrf", "harness_chain": ["harness-osint"]}).encode("utf-8"),
+            method="POST",
+            headers={"Content-Type": "text/plain"},
+        )
+        try:
+            urllib.request.urlopen(csrf_req, timeout=10)
+            raise AssertionError("Expected HTTP 415 rejecting non-JSON Content-Type")
+        except urllib.error.HTTPError as exc:
+            assert exc.code in (400, 415)
 
         # POST /api/studio/synthesize-run with live execution & SVG DAG payload
         code, synth = _http_json(
@@ -337,3 +368,69 @@ def test_approval_store_injected_evaluator_avoids_subprocess_spawns(tmp_path: Pa
     dec = store.decide_call({"action_id": "issue_refund", "caller": "agent-x", "params": {"amount": 500}}, approved=True, reviewer="ops-lead")
     assert dec["decision"] == "ALLOW_APPROVED"
     assert len(calls_seen) == fixture_eval_count + 2
+
+    # End-to-end dag_runner pre-step gate blocks REQUIRE_HUMAN_APPROVAL until approved in ApprovalStore
+    from _compose.dag_runner import run_recipe
+    from _compose.catalog import build_catalog
+
+    gated_recipe = {
+        "schema": "compose_core.recipe/1",
+        "recipe_id": "gated_refund_test",
+        "steps": [
+            {
+                "id": "execute_refund",
+                "harness": "harness-portal-hub",
+                "args": ["eval-action", "fixtures/acme_silos/acme_kinetic_calls.json"],
+                "stdout_port": "json/any",
+                "requires_approval": True,
+                "action_call": {"action_id": "issue_refund", "caller": "agent-y", "params": {"amount": 900}},
+            }
+        ],
+    }
+    cat = build_catalog(REPO_ROOT)
+    executed_steps: list[str] = []
+
+    def _gate_exec(*_a, **_k):
+        executed_steps.append("ran")
+        return 0, json.dumps({"evidence_id": "ev:ok", "facets": {}}), ""
+
+    try:
+        run_recipe(gated_recipe, workspace_root=REPO_ROOT, run_dir=tmp_path / "r_blocked", catalog=cat, executor=_gate_exec, approval_store=store)
+        raise AssertionError("Expected ApprovalStore pre-step block")
+    except ComposeFailure as exc:
+        assert exc.failure_kind == "access"
+    assert executed_steps == []
+
+    store.decide_call({"action_id": "issue_refund", "caller": "agent-y", "params": {"amount": 900}}, approved=True, reviewer="ops-lead")
+    gate_rcpt = run_recipe(gated_recipe, workspace_root=REPO_ROOT, run_dir=tmp_path / "r_ok", catalog=cat, executor=_gate_exec, approval_store=store)
+    assert gate_rcpt["step_count"] == 1
+    assert executed_steps == ["ran"]
+
+
+def test_strict_bool_and_explicit_reviewer_enforcement(tmp_path: Path) -> None:
+    from _compose.approval_store import ApprovalStore
+    from _compose.contracts import parse_strict_bool
+
+    assert parse_strict_bool("false", field="approved") is False
+    assert parse_strict_bool("0", field="approved") is False
+    assert parse_strict_bool("true", field="approved") is True
+    try:
+        parse_strict_bool("maybe", field="approved")
+        raise AssertionError("Expected ValueError for non-boolean string")
+    except ValueError:
+        pass
+
+    store = ApprovalStore(REPO_ROOT, store_path=tmp_path / "strict_approvals.json")
+    call = {"action_id": "issue_refund", "caller": "agent-z", "params": {"amount": 400}}
+
+    # String "false" must record DENY, never truthy ALLOW_APPROVED
+    deny_rec = store.decide_call(call, approved="false", reviewer="ops-lead")  # type: ignore[arg-type]
+    assert deny_rec["approved"] is False
+    assert deny_rec["decision"] == "DENY"
+
+    # Missing reviewer must fail closed
+    try:
+        store.decide_call({"action_id": "issue_refund", "caller": "agent-z", "params": {"amount": 401}}, approved=True, reviewer="")
+        raise AssertionError("Expected ComposeFailure for empty reviewer")
+    except ComposeFailure as exc:
+        assert exc.failure_kind == "access"

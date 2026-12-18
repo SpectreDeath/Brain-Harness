@@ -10,8 +10,7 @@ Lakehouse & Analytical SQL Reporting Harness (`domain=data_engineering`, ICM for
 - Operations Runbook: [docs/RUNBOOK.md](docs/RUNBOOK.md)
 - Factory Voice: [_shared/voice.md](_shared/voice.md)
 
-## Included Skills (5)
-- `icm-workspace-architect`: [.agents/skills/icm-workspace-architect/SKILL.md](.agents/skills/icm-workspace-architect/SKILL.md)
+## Included Skills (4)
 - `bigquery-augmented-analytics`: [.agents/skills/bigquery-augmented-analytics/SKILL.md](.agents/skills/bigquery-augmented-analytics/SKILL.md)
 - `data-management-architect`: [.agents/skills/data-management-architect/SKILL.md](.agents/skills/data-management-architect/SKILL.md)
 - `garf-reporting-architect`: [.agents/skills/garf-reporting-architect/SKILL.md](.agents/skills/garf-reporting-architect/SKILL.md)

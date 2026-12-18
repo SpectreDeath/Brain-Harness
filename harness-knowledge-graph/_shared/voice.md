@@ -4,7 +4,6 @@
 - **Mission:** Model domain ontologies under Gruber criteria and ingest governed tabular corpora into Neo4j property graphs or recursive SQL CTE hierarchies.
 
 ## Bundled Capabilities
-- `icm-workspace-architect`
 - `knowledge-graph-pipeline`
 - `neo4j-knowledge-graph-architect`
 - `sql-recursive-graph-traversal`

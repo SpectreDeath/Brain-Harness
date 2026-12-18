@@ -35,6 +35,7 @@ provides_port(harness_cloud_k8s, pipeline_report_1).
 provides_port(harness_cloud_k8s, bundle_2).
 provides_port(harness_cloud_k8s, kg_triples_1).
 provides_port(harness_cloud_k8s, sarif_2_1_0).
+provides_port(harness_cloud_k8s, envelope_1).
 belongs_to(harness_context_economizer, context_engineering).
 activates(harness_context_economizer, prompt_budget_audit).
 activates(harness_context_economizer, token_compression).
@@ -59,6 +60,7 @@ requires_port(harness_data_lakehouse, json_any).
 provides_port(harness_data_lakehouse, pipeline_report_1).
 provides_port(harness_data_lakehouse, bundle_2).
 provides_port(harness_data_lakehouse, kg_triples_1).
+provides_port(harness_data_lakehouse, envelope_1).
 belongs_to(harness_data_viz, data_analysis_and_visualization).
 activates(harness_data_viz, statistical_eda_profiling).
 activates(harness_data_viz, correlation_and_regression).
@@ -113,6 +115,7 @@ provides_port(harness_geospatial_gis, pipeline_report_1).
 provides_port(harness_geospatial_gis, bundle_2).
 provides_port(harness_geospatial_gis, kg_triples_1).
 provides_port(harness_geospatial_gis, geojson_1).
+provides_port(harness_geospatial_gis, envelope_1).
 belongs_to(harness_interface_studio, interface_engineering).
 activates(harness_interface_studio, ui_primitive_aria_audit).
 activates(harness_interface_studio, webmcp_bridge_guard).
@@ -159,7 +162,6 @@ provides_port(harness_literature_media_forge, bundle_2).
 provides_port(harness_literature_media_forge, kg_triples_1).
 belongs_to(harness_memory_graph, memory_and_epistemics).
 activates(harness_memory_graph, ebbinghaus_memory_decay).
-activates(harness_memory_graph, bitemporal_normalization).
 activates(harness_memory_graph, minhash_lsh_dedup).
 activates(harness_memory_graph, rrf_mmr_reranking).
 activates(harness_memory_graph, okf_bm25_scoping).
@@ -168,6 +170,7 @@ requires_port(harness_memory_graph, json_any).
 provides_port(harness_memory_graph, pipeline_report_1).
 provides_port(harness_memory_graph, bundle_2).
 provides_port(harness_memory_graph, kg_triples_1).
+provides_port(harness_memory_graph, envelope_1).
 belongs_to(harness_mind_artifact_miner, memory_and_epistemics).
 activates(harness_mind_artifact_miner, brain_artifact_mining).
 activates(harness_mind_artifact_miner, temp_sandbox_salvage).
@@ -177,6 +180,7 @@ requires_port(harness_mind_artifact_miner, json_any).
 provides_port(harness_mind_artifact_miner, pipeline_report_1).
 provides_port(harness_mind_artifact_miner, bundle_2).
 provides_port(harness_mind_artifact_miner, kg_triples_1).
+provides_port(harness_mind_artifact_miner, envelope_1).
 belongs_to(harness_ml_ops, machine_learning).
 activates(harness_ml_ops, neural_backprop_calculus).
 activates(harness_ml_ops, sparse_topk_optimization).
@@ -250,6 +254,7 @@ requires_port(harness_repo_distiller, json_any).
 provides_port(harness_repo_distiller, pipeline_report_1).
 provides_port(harness_repo_distiller, bundle_2).
 provides_port(harness_repo_distiller, kg_triples_1).
+provides_port(harness_repo_distiller, envelope_1).
 belongs_to(harness_repo_plugin_forge, plugin_engineering).
 activates(harness_repo_plugin_forge, four_axis_repo_audit).
 activates(harness_repo_plugin_forge, plugin_scaffolding_validation).
@@ -309,6 +314,7 @@ requires_port(harness_self_evolution, json_any).
 provides_port(harness_self_evolution, pipeline_report_1).
 provides_port(harness_self_evolution, bundle_2).
 provides_port(harness_self_evolution, kg_triples_1).
+provides_port(harness_self_evolution, envelope_1).
 belongs_to(harness_skill_factory, meta_skills).
 activates(harness_skill_factory, wilson_skill_assurance).
 activates(harness_skill_factory, skill_md_linting).
@@ -385,7 +391,6 @@ sub_capability(ast_taint_scan, security_forensics).
 sub_capability(authorship_attribution_stylometry, linguistic_forensics).
 sub_capability(binary_disassembly, reverse_engineering).
 sub_capability(bitemporal_as_of_query, ontology_reasoning).
-sub_capability(bitemporal_normalization, memory_governance).
 sub_capability(blast_radius_analysis, architecture_analysis).
 sub_capability(bloat_detection, context_engineering).
 sub_capability(bluetooth_ble_gatt_bridge, electronics_engineering).
@@ -404,6 +409,7 @@ sub_capability(commit_diff_sast, security_forensics).
 sub_capability(compass_evolution, agent_evolution).
 sub_capability(component_cross_reference, electronics_engineering).
 sub_capability(compute_model_sizing, ml_engineering).
+sub_capability(content_addressed_prefix_calltrace, context_engineering).
 sub_capability(correlation_and_regression, data_analysis_and_visualization).
 sub_capability(crs_projection_audit, spatial_intelligence).
 sub_capability(cycle_safe_subclass_check, ontology_reasoning).
@@ -429,6 +435,8 @@ sub_capability(endogenous_reflection, agent_evolution).
 sub_capability(entropy_and_strings, reverse_engineering).
 sub_capability(epistemic_promotion, memory_governance).
 sub_capability(epistemic_veracity_scoring, linguistic_forensics).
+sub_capability(external_alternates_rollback_safety, agent_evolution).
+sub_capability(fail_closed_safety_refusal, agent_reliability).
 sub_capability(five_part_diagnostics, agent_evolution).
 sub_capability(formal_dialog_closure, ontology_reasoning).
 sub_capability(four_axis_repo_audit, plugin_engineering).
@@ -450,6 +458,7 @@ sub_capability(kg_triple_fusion, knowledge_engineering).
 sub_capability(kinetic_typed_action_gate, portal_connectors).
 sub_capability(knowledge_item_staging, knowledge_distillation).
 sub_capability(laya_entropy_ranking, ontology_reasoning).
+sub_capability(lazy_mcp_cli_manifest, portal_connectors).
 sub_capability(linguistic_fingerprinting, linguistic_forensics).
 sub_capability(link_collision_scan, context_engineering).
 sub_capability(live_drift_diff, infrastructure_security).
@@ -469,6 +478,7 @@ sub_capability(offline_html_viz_reporting, data_analysis_and_visualization).
 sub_capability(okf_bm25_scoping, memory_governance).
 sub_capability(openapi_validation, documentation_engineering).
 sub_capability(osint_triage, osint_investigation).
+sub_capability(overflow_only_compaction, context_engineering).
 sub_capability(paired_ttest_eval, agent_reliability).
 sub_capability(pareto_candidate_scoring, agent_evolution).
 sub_capability(passive_network_diagnostics, security_forensics).
@@ -478,6 +488,7 @@ sub_capability(pii_column_detection, data_engineering).
 sub_capability(plugin_contract_verification, kernel_engineering).
 sub_capability(plugin_scaffolding_validation, plugin_engineering).
 sub_capability(portal_registry_and_kg_projection, portal_connectors).
+sub_capability(private_git_alternates_snapshots, agent_runtime).
 sub_capability(prometheus_slo_check, infrastructure_security).
 sub_capability(prompt_budget_audit, context_engineering).
 sub_capability(property_graph_ingestion, knowledge_engineering).
@@ -486,6 +497,7 @@ sub_capability(questio_dialectical_gate, epistemic_analysis).
 sub_capability(rdap_dns_ct_recon, osint_investigation).
 sub_capability(redteam_eval, security_forensics).
 sub_capability(reliability_calibration, agent_reliability).
+sub_capability(repo_instruction_trust_gate, agent_runtime).
 sub_capability(rhetorical_contradiction_audit, linguistic_forensics).
 sub_capability(rol_reconstruction_proofs, reverse_engineering).
 sub_capability(rolling_delta_shift_detection, linguistic_forensics).
@@ -496,6 +508,7 @@ sub_capability(schematic_erc_check, electronics_engineering).
 sub_capability(semantic_answerability_gate, ontology_reasoning).
 sub_capability(serial_turn_scheduling, swarm_orchestration).
 sub_capability(servicekey_dag_audit, kernel_engineering).
+sub_capability(session_local_mcp_fail_closed, portal_connectors).
 sub_capability(session_tree_audit, agent_runtime).
 sub_capability(shacl_policy_filtering, ontology_reasoning).
 sub_capability(shift_left_security_scan, kernel_engineering).
@@ -511,17 +524,21 @@ sub_capability(sqlite_readonly_sql_portal, portal_connectors).
 sub_capability(statistical_eda_profiling, data_analysis_and_visualization).
 sub_capability(statistical_watermark_decoding, linguistic_forensics).
 sub_capability(streaming_sse_cors_audit, interface_engineering).
+sub_capability(strict_retry_error_taxonomy, agent_reliability).
 sub_capability(subnet_analysis, security_forensics).
+sub_capability(subprocess_env_scrubbing, portal_connectors).
 sub_capability(survival_censoring_analysis, ml_engineering).
 sub_capability(svg_chart_rendering, data_analysis_and_visualization).
 sub_capability(symlink_sandbox_guard, agent_runtime).
 sub_capability(tabular_profiling, data_engineering).
 sub_capability(telemetry_spatial_resolution, spatial_intelligence).
 sub_capability(temp_sandbox_salvage, memory_governance).
+sub_capability(tempfile_user_lifecycle_hooks, agent_runtime).
 sub_capability(tfidf_concept_linking, knowledge_distillation).
 sub_capability(timeline_reconstruction, memory_governance).
 sub_capability(token_compression, context_engineering).
 sub_capability(trajectory_harvesting, knowledge_distillation).
+sub_capability(transactional_transcript_last_good, context_engineering).
 sub_capability(ui_primitive_aria_audit, interface_engineering).
 sub_capability(uncertainty_auditing, agent_reliability).
 sub_capability(uplift_evaluation, meta_skills).

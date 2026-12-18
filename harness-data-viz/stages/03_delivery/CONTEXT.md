@@ -4,7 +4,7 @@ One job: Verify `vizb:<sha256>` bundle integrity, export `kg_triples/1`, and pas
 
 ## Scope
 Seal deliverables, project statistical & entity triples, and verify doc/pure-stdlib contracts.
-Allowed skills: `icm-workspace-architect`, `exploratory-data-viz`, `pr-lens-visualizer`, `r-language-server-toolkit`.
+Allowed skills: `exploratory-data-viz`, `pr-lens-visualizer`, `r-language-server-toolkit`.
 
 ## Inputs
 - Domain voice & boundaries: `../../_shared/voice.md`

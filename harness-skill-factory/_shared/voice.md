@@ -4,7 +4,6 @@
 - **Mission:** Design, scaffold, and statistically assure new deep-module agent skills before proposing admission into Prime.
 
 ## Bundled Capabilities
-- `icm-workspace-architect`
 - `crafting-skills`
 - `agent-skills-architect`
 - `skill-eval-assurance-runner`

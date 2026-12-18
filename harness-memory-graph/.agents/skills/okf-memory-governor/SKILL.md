@@ -24,7 +24,7 @@ See [CARD.md](CARD.md) for companion card and stage checklist.
 Before proposing or executing any code modification in the workspace, query the knowledge bundle for concepts that explicitly govern the target path.
 
 ```bash
-python .agents/skills/okf-memory-governor/scripts/okf_engine.py scope --target "src/api/auth.py"
+python .agents/skills/ebbinghaus-memory-governor/scripts/mem_cli.py rank-okf --query "auth" --limit 3
 ```
 
 Evaluate any attached `governance` constraints. If a governing concept establishes negative boundaries or architectural invariants, incorporate them into the step plan before proceeding.
@@ -38,7 +38,7 @@ Evaluate any attached `governance` constraints. If a governing concept establish
 When querying repository knowledge, use sub-millisecond BM25 lexical search with progressive disclosure (default `limit=3`).
 
 ```bash
-python .agents/skills/okf-memory-governor/scripts/okf_engine.py search "jwt token expiration revocation" --limit 3
+python .agents/skills/ebbinghaus-memory-governor/scripts/mem_cli.py rank-okf --query "jwt token expiration revocation" --limit 3
 ```
 
 Never perform blanket directory scans (`list_dir`) or full-text greps on the `knowledge/` directory. Evaluate the 1-2 sentence descriptions of the top 3 candidates before loading full bodies.
@@ -52,13 +52,7 @@ Never perform blanket directory scans (`list_dir`) or full-text greps on the `kn
 When creating or modifying concepts, sanitize scalar fields (no unescaped newlines), preserve provenance, and automatically sync parent indexes and audit logs.
 
 ```bash
-python .agents/skills/okf-memory-governor/scripts/okf_engine.py create \
-  --id "auth-jwt-revocation" \
-  --title "JWT Token Revocation Strategy" \
-  --type "architecture" \
-  --description "Implements Redis-backed token denylist for instant session invalidation." \
-  --governance "Never store raw JWT in denylist; use jti claim hash" \
-  --code-refs "src/api/auth.py,src/core/security.py"
+python .agents/skills/ebbinghaus-memory-governor/scripts/mem_cli.py dedup-entities --input fixtures/entities.json
 ```
 
 Agents must never self-attest as human actors in `verified.by`. All automated additions must record `generated.by: "agent:brain-harness"`.
@@ -72,10 +66,7 @@ Agents must never self-attest as human actors in `verified.by`. All automated ad
 Maintain explicit semantic relationships between concepts in YAML frontmatter rather than relying on unstructured prose links.
 
 ```bash
-python .agents/skills/okf-memory-governor/scripts/okf_engine.py relate \
-  --source "auth-jwt-revocation" \
-  --target "redis-connection-pool" \
-  --description "Denylist checks execute against shared Redis pool"
+python .agents/skills/ebbinghaus-memory-governor/scripts/mem_cli.py eval-decay --input fixtures/memory_items.json
 ```
 
 All relationship targets must resolve to existing concept identifiers within the bundle.
@@ -89,7 +80,7 @@ All relationship targets must resolve to existing concept identifiers within the
 Execute bundle validation before concluding any cognitive distillation or memory mutation session.
 
 ```bash
-python .agents/skills/okf-memory-governor/scripts/okf_engine.py validate --strict
+python .agents/skills/ebbinghaus-memory-governor/scripts/mem_cli.py run-pipeline fixtures/mem_manifest.json --detail complete
 ```
 
 Verify that all concepts possess mandatory fields (`id`, `title`, `type`, `description`), valid concept types, unbroken relation links, and satisfy actor trust ordering invariants.

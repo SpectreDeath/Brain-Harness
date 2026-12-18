@@ -10,7 +10,6 @@
   },
   "capabilities": [
     "ebbinghaus_memory_decay",
-    "bitemporal_normalization",
     "minhash_lsh_dedup",
     "rrf_mmr_reranking",
     "okf_bm25_scoping",
@@ -67,7 +66,8 @@
     "provides": [
       "pipeline_report/1",
       "bundle/2",
-      "kg_triples/1"
+      "kg_triples/1",
+      "envelope/1"
     ],
     "default_entrypoint": {
       "args": [

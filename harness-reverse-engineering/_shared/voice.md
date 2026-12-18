@@ -4,7 +4,6 @@
 - **Mission:** Passively dissect native binaries, managed assemblies, APKs, JS/WASM/EVM bundles, and firmware via REA and govern behavioral reconstruction obligations through immutable CanonicalEvidence and ROL proofs.
 
 ## Bundled Capabilities
-- `icm-workspace-architect`
 - `rea-reverse-engineering`
 - `reconstruction-obligation-ledger`
 - `differential-facet-verifier`

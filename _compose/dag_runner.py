@@ -1,4 +1,4 @@
-"""Declarative DAG validator, dependency-injected executor, and receipt signer for ``_compose``."""
+"""Declarative DAG validator, dependency-injected executor, and SHA-256 integrity receipt builder for ``_compose``."""
 
 from __future__ import annotations
 
@@ -15,10 +15,12 @@ from typing import Any, Callable
 
 from .call_trace import ComposeCallTrace
 from .catalog import build_catalog, resolve_harness_cli
+from .contracts import parse_strict_bool
 from .io_guard import (
     Budgets,
     ComposeFailure,
     assert_confined_path,
+    atomic_write_json,
     bounded_read_json,
     canonical_json,
     parse_json_stdout,
@@ -35,6 +37,7 @@ RECEIPT_SCHEMA = "compose_core.receipt/1"
 MIN_STEP_TIMEOUT_SECONDS = 1
 MAX_STEP_TIMEOUT_SECONDS = 3600
 _REF_RE = re.compile(r"\$\{steps\.([A-Za-z0-9_-]+)\.outputs\.([A-Za-z0-9_-]+)\}")
+_SAFE_IDENT_RE = re.compile(r"^[A-Za-z0-9_-]+$")
 
 
 def validate_step_timeout(timeout_seconds: Any) -> int:
@@ -142,11 +145,27 @@ def validate_recipe(recipe: dict[str, Any], catalog: dict[str, Any]) -> dict[str
         if not isinstance(st, dict) or not st.get("id") or not st.get("harness"):
             raise ComposeFailure("malformed", "Every step requires 'id' and 'harness'", operation="validate_recipe")
         sid = str(st["id"])
+        if not _SAFE_IDENT_RE.match(sid):
+            raise ComposeFailure("access", f"Unsafe step id {sid!r}; only [A-Za-z0-9_-]+ allowed", operation="validate_recipe")
         if sid in by_id:
             raise ComposeFailure("conflict", f"Duplicate step id {sid!r}", operation="validate_recipe")
         hname = str(st["harness"])
         if hname not in harnesses:
             raise ComposeFailure("selection", f"Unknown harness {hname!r} in step {sid!r}", operation="validate_recipe")
+        extract_map = st.get("extract")
+        if extract_map is not None:
+            if not isinstance(extract_map, dict):
+                raise ComposeFailure("malformed", f"Step {sid!r} 'extract' must be an object", operation="validate_recipe")
+            for ext_key in extract_map:
+                if not _SAFE_IDENT_RE.match(str(ext_key)):
+                    raise ComposeFailure("access", f"Unsafe extract key {ext_key!r} in step {sid!r}", operation="validate_recipe")
+        stdout_port = str(st.get("stdout_port") or "json/any")
+        if stdout_port != "json/any" and stdout_port not in harnesses[hname]["produces"]:
+            raise ComposeFailure(
+                "conflict",
+                f"Harness {hname!r} does not declare stdout_port {stdout_port!r} in produces",
+                operation="validate_recipe",
+            )
         by_id[sid] = st
 
     adj: dict[str, list[str]] = defaultdict(list)
@@ -206,6 +225,18 @@ def validate_recipe(recipe: dict[str, Any], catalog: dict[str, Any]) -> dict[str
             src_port = str(src_step.get("stdout_port") or "json/any") if out_name == "stdout" else str((src_extract.get(out_name) or {}).get("port") or "")
             if not src_port or not ports_compatible(src_port, req_port):
                 raise ComposeFailure("conflict", f"Port mismatch on input {alias!r}: {src_port!r} != {req_port!r}", operation="validate_recipe")
+            typed_consumes = [p for p in dst_harness["consumes"] if p != "json/any"]
+            candidate_ports = (
+                dst_harness["consumes"]
+                if src_step["harness"] == st["harness"] or not typed_consumes
+                else typed_consumes
+            )
+            if not any(ports_compatible(req_port, dst_port) for dst_port in candidate_ports):
+                raise ComposeFailure(
+                    "conflict",
+                    f"Input {alias!r} port {req_port!r} incompatible with {dst_harness['harness']} consumes",
+                    operation="validate_recipe",
+                )
             if src_id not in deps:
                 deps.add(src_id)
                 edges.append({"from_step": src_id, "output": out_name, "to_step": sid, "port": src_port})
@@ -241,7 +272,31 @@ def validate_recipe(recipe: dict[str, Any], catalog: dict[str, Any]) -> dict[str
     }
 
 
-def _resolve_args(raw_args: list[Any], outputs: dict[str, dict[str, Path]], run_dir: Path) -> list[str]:
+def _load_connections_map(root: Path) -> dict[str, dict[str, Any]]:
+    conn_file = root / "connections.json"
+    if not conn_file.is_file():
+        return {}
+    doc = bounded_read_json(conn_file, 2 * 1024 * 1024, operation="load_connections")
+    if not isinstance(doc, dict) or doc.get("schema") != "portal_core.connections/1":
+        raise ComposeFailure("malformed", f"Invalid connections.json schema in {conn_file}", operation="load_connections")
+    out: dict[str, dict[str, Any]] = {}
+    for entry in doc.get("connections") or []:
+        if isinstance(entry, dict) and entry.get("name"):
+            name = str(entry["name"])
+            out[f"conn:{name}"] = entry
+    return out
+
+
+def _resolve_args(
+    raw_args: list[Any],
+    outputs: dict[str, dict[str, Path]],
+    run_dir: Path,
+    *,
+    root: Path | None = None,
+    hdir: Path | None = None,
+    conns_map: dict[str, dict[str, Any]] | None = None,
+    step_conns: list[dict[str, Any]] | None = None,
+) -> list[str]:
     resolved: list[str] = []
     for item in raw_args:
         text = str(item).replace("${run_dir}", str(run_dir))
@@ -250,7 +305,27 @@ def _resolve_args(raw_args: list[Any], outputs: dict[str, dict[str, Path]], run_
             src_id, out_name = match.group(1), match.group(2)
             return str(outputs[src_id][out_name])
 
-        resolved.append(_REF_RE.sub(_sub, text))
+        text = _REF_RE.sub(_sub, text)
+        if text.startswith("conn:"):
+            if conns_map is None or text not in conns_map or root is None:
+                raise ComposeFailure("selection", f"Unbound connection reference: {text}", operation="run_recipe")
+            entry = conns_map[text]
+            rel_path = str(entry.get("path") or "").strip()
+            target = (root / rel_path).resolve()
+            assert_confined_path(target, allowed_root=root, operation="run_recipe")
+            if not target.exists():
+                raise ComposeFailure("selection", f"Bound connection target missing: {text} -> {rel_path}", operation="run_recipe")
+            actual_sha = sha256_hex(target.read_bytes()) if target.is_file() else None
+            expected_sha = entry.get("expected_sha256")
+            if expected_sha and actual_sha != expected_sha:
+                raise ComposeFailure("integrity", f"SHA-256 mismatch for {text}", operation="run_recipe")
+            if step_conns is not None:
+                step_conns.append({"ref": text, "path": rel_path, "sha256": actual_sha})
+            if hdir is not None and target.is_relative_to(hdir):
+                text = target.relative_to(hdir).as_posix()
+            else:
+                text = str(target)
+        resolved.append(text)
     return resolved
 
 
@@ -274,7 +349,9 @@ def _materialize_step_outputs(
     stdout_file.write_text(json.dumps(stdout_payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
     stdout_port = str(step.get("stdout_port") or "json/any")
-    outputs_meta: dict[str, Any] = {"stdout": verify_artifact_schema(stdout_payload, stdout_port, source_label=f"{sid}:stdout")}
+    stdout_meta = verify_artifact_schema(stdout_payload, stdout_port, source_label=f"{sid}:stdout")
+    stdout_meta["path"] = f"{sid}/stdout.json"
+    outputs_meta: dict[str, Any] = {"stdout": stdout_meta}
     paths: dict[str, Path] = {"stdout": stdout_file}
 
     for ext_name, ext_spec in (step.get("extract") or {}).items():
@@ -283,9 +360,48 @@ def _materialize_step_outputs(
         ext_file = step_out_dir / f"{ext_name}.json"
         ext_file.write_text(json.dumps(ext_val, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         paths[ext_name] = ext_file
-        outputs_meta[ext_name] = verify_artifact_schema(ext_val, ext_port, source_label=f"{sid}:{ext_name}")
+        ext_meta = verify_artifact_schema(ext_val, ext_port, source_label=f"{sid}:{ext_name}")
+        ext_meta["path"] = f"{sid}/{ext_name}.json"
+        outputs_meta[ext_name] = ext_meta
 
     return paths, outputs_meta
+
+
+def _collect_action_proposals_for_step(
+    st: dict[str, Any],
+    steps_by_id: dict[str, dict[str, Any]],
+    materialized: dict[str, dict[str, Path]],
+    max_bytes: int,
+) -> list[dict[str, Any]]:
+    proposals: list[dict[str, Any]] = []
+    seen_paths: set[Path] = set()
+    for _alias, spec in (st.get("inputs") or {}).items():
+        if isinstance(spec, dict) and spec.get("port") == "action_proposal/1" and "." in str(spec.get("from") or ""):
+            src_id, out_name = str(spec["from"]).split(".", 1)
+            art_path = (materialized.get(src_id) or {}).get(out_name)
+            if art_path is not None and art_path not in seen_paths:
+                seen_paths.add(art_path)
+                val = bounded_read_json(art_path, max_bytes, operation="approval_gate_read")
+                if isinstance(val, dict):
+                    proposals.append(val)
+    for arg in st.get("args") or ():
+        for src_id, out_name in _REF_RE.findall(str(arg)):
+            src_step = steps_by_id.get(src_id) or {}
+            port = (
+                str(src_step.get("stdout_port") or "json/any")
+                if out_name == "stdout"
+                else str(((src_step.get("extract") or {}).get(out_name) or {}).get("port") or "json/any")
+            )
+            if port == "action_proposal/1":
+                art_path = (materialized.get(src_id) or {}).get(out_name)
+                if art_path is not None and art_path not in seen_paths:
+                    seen_paths.add(art_path)
+                    val = bounded_read_json(art_path, max_bytes, operation="approval_gate_read")
+                    if isinstance(val, dict):
+                        proposals.append(val)
+    if isinstance(st.get("action_call"), dict):
+        proposals.append(dict(st["action_call"]))
+    return proposals
 
 
 def run_recipe(
@@ -300,7 +416,9 @@ def run_recipe(
     executor: StepExecutor | None = None,
     env_policy: dict[str, Any] | None = None,
     hooks_config: dict[str, Any] | None = None,
+    hooks_trusted_origin: str | None = None,
     trace_dir: str | Path | None = None,
+    approval_store: Any | None = None,
 ) -> dict[str, Any]:
     """Validate and execute a multi-harness recipe (mapping or JSON path) via isolated subprocess or injected executor."""
     b = SettingsRegistry.coerce_policy(settings, budgets=budgets).budgets
@@ -308,7 +426,7 @@ def run_recipe(
     if isinstance(recipe_path, Mapping):
         recipe = dict(recipe_path)
     else:
-        rpath = Path(recipe_path).resolve()
+        rpath = assert_confined_path(Path(recipe_path).resolve(), operation="run_recipe")
         recipe = bounded_read_json(rpath, b.max_bytes, operation="run_recipe")
     cat = catalog if catalog is not None else build_catalog(root)
     plan = validate_recipe(recipe, cat)
@@ -333,14 +451,67 @@ def run_recipe(
     tracer = ComposeCallTrace(trace_dir, work_dir=work_dir) if trace_dir is not None else None
     trace_history: list[dict[str, Any]] = []
 
-    run_lifecycle_hooks("on_recipe_start", {"recipe_id": plan["recipe_id"], "run_dir": str(work_dir)}, hooks_config, cwd=root, blocking=False)
+    run_lifecycle_hooks(
+        "on_recipe_start",
+        {"recipe_id": plan["recipe_id"], "run_dir": str(work_dir)},
+        hooks_config,
+        cwd=root,
+        blocking=False,
+        env=env,
+        trusted_origin=hooks_trusted_origin,
+    )
 
+    conns_map = _load_connections_map(root)
     for sid in plan["execution_order"]:
         st = steps_by_id[sid]
         hmeta = harnesses[str(st["harness"])]
         hdir = root / hmeta["harness"]
         cli_path = hdir / hmeta["cli"]
-        cmd_args = _resolve_args(list(st.get("args") or []), materialized, work_dir)
+        step_conns: list[dict[str, Any]] = []
+        cmd_args = _resolve_args(
+            list(st.get("args") or []),
+            materialized,
+            work_dir,
+            root=root,
+            hdir=hdir,
+            conns_map=conns_map,
+            step_conns=step_conns,
+        )
+        step_input_sha256s: dict[str, str] = {}
+        for arg in cmd_args:
+            if not arg.startswith("-") and ("/" in arg or "\\" in arg) and "://" not in arg and not arg.lstrip().startswith(("{", "[")):
+                cand = Path(arg)
+                resolved_cand = (cand if cand.is_absolute() else (hdir / cand)).resolve()
+                allowed = None if cand.is_absolute() and resolved_cand.is_relative_to(work_dir) else root
+                assert_confined_path(resolved_cand, allowed_root=allowed, operation="run_recipe")
+                if resolved_cand.is_file() and not resolved_cand.is_relative_to(work_dir):
+                    step_input_sha256s[arg] = sha256_hex(resolved_cand.read_bytes())
+
+        if approval_store is not None:
+            requires_app = parse_strict_bool(st.get("requires_approval"), default=False, field="requires_approval")
+            is_policy_eval_only = (
+                hmeta["harness"] == "harness-portal-hub"
+                and bool(cmd_args)
+                and cmd_args[0] == "eval-action"
+                and not requires_app
+            )
+            proposals = _collect_action_proposals_for_step(st, steps_by_id, materialized, b.max_bytes)
+            if requires_app and not proposals:
+                raise ComposeFailure(
+                    "access",
+                    f"Step {sid!r} requires human approval but provides no action_proposal/1 or action_call",
+                    operation="run_recipe",
+                )
+            if not is_policy_eval_only:
+                for prop in proposals:
+                    gate = approval_store.check_action_gate(prop)
+                    if not gate.get("allowed"):
+                        reasons = "; ".join(str(r) for r in (gate.get("reasons") or ())) or "human approval required"
+                        raise ComposeFailure(
+                            "access",
+                            f"Step {sid!r} blocked by ApprovalStore ({gate.get('decision')}): {reasons}",
+                            operation="run_recipe",
+                        )
 
         block_reason = run_lifecycle_hooks(
             "pre_step",
@@ -348,6 +519,8 @@ def run_recipe(
             hooks_config,
             cwd=hdir,
             blocking=True,
+            env=env,
+            trusted_origin=hooks_trusted_origin,
         )
         if block_reason:
             raise ComposeFailure("selection", f"Lifecycle hook blocked step {sid!r}: {block_reason}", operation="run_recipe")
@@ -362,6 +535,8 @@ def run_recipe(
             hooks_config,
             cwd=hdir,
             blocking=False,
+            env=env,
+            trusted_origin=hooks_trusted_origin,
         )
 
         if returncode != 0:
@@ -403,39 +578,97 @@ def run_recipe(
             "id": sid,
             "harness": hmeta["harness"],
             "cli": hmeta["cli"],
+            "args": cmd_args,
+            "input_sha256s": step_input_sha256s,
+            "connections_used": step_conns,
             "returncode": returncode,
             "duration_ms": duration_ms,
             "outputs": step_outputs_meta,
         })
 
+    all_conns_used = sorted({c["ref"] for sr in step_records for c in (sr.get("connections_used") or [])})
     core_body = {
         "schema": RECEIPT_SCHEMA,
         "recipe_id": plan["recipe_id"],
+        "recipe_sha256": sha256_hex(canonical_json(recipe)),
         "catalog_sha256": cat["catalog_sha256"],
+        "connections_used": all_conns_used,
         "created_at_utc": utc_now_iso(),
         "step_count": len(step_records),
         "edges": plan["edges"],
         "steps": step_records,
     }
     receipt = {**core_body, "receipt_id": _receipt_checksum(core_body)}
+    if run_dir is not None:
+        atomic_write_json(work_dir / "receipt.json", receipt)
     run_lifecycle_hooks(
         "post_recipe",
         {"recipe_id": plan["recipe_id"], "receipt_id": receipt["receipt_id"], "step_count": len(step_records)},
         hooks_config,
         cwd=root,
         blocking=False,
+        env=env,
+        trusted_origin=hooks_trusted_origin,
     )
     return receipt
 
 
-def inspect_receipt(receipt: dict[str, Any], *, verify: bool = True) -> dict[str, Any]:
-    """Verify receipt checksum integrity and return concise execution summary."""
+def inspect_receipt(
+    receipt: dict[str, Any],
+    *,
+    verify: bool = True,
+    run_dir: str | Path | None = None,
+) -> dict[str, Any]:
+    """Verify receipt checksum integrity, structure, and optional on-disk step artifacts."""
     if not isinstance(receipt, dict) or receipt.get("schema") != RECEIPT_SCHEMA:
         raise ComposeFailure("malformed", f"Not a {RECEIPT_SCHEMA} payload", operation="inspect_receipt")
     if verify:
+        for req_str in ("recipe_id", "catalog_sha256"):
+            val = receipt.get(req_str)
+            if not isinstance(val, str) or not val.strip():
+                raise ComposeFailure("malformed", f"Receipt missing required field {req_str!r}", operation="inspect_receipt")
+        steps = receipt.get("steps")
+        edges = receipt.get("edges")
+        step_count = receipt.get("step_count")
+        if not isinstance(steps, list) or not isinstance(edges, list) or isinstance(step_count, bool) or not isinstance(step_count, int):
+            raise ComposeFailure("malformed", "Receipt missing valid steps/edges/step_count", operation="inspect_receipt")
+        if step_count != len(steps):
+            raise ComposeFailure("integrity", f"Receipt step_count={step_count} != len(steps)={len(steps)}", operation="inspect_receipt", integrity_check="step_count")
+        for st in steps:
+            if not isinstance(st, dict) or st.get("returncode") != 0:
+                raise ComposeFailure("integrity", "Receipt contains non-zero or malformed step execution", operation="inspect_receipt", integrity_check="returncode")
         expected = _receipt_checksum({k: v for k, v in receipt.items() if k != "receipt_id"})
         if receipt.get("receipt_id") != expected:
             raise ComposeFailure("integrity", "Composition receipt checksum mismatch", operation="inspect_receipt", integrity_check="receipt_id")
+
+    artifacts_verified = False
+    if verify and run_dir is not None:
+        base_dir = Path(run_dir).resolve()
+        max_bytes = Budgets().max_bytes
+        for st in receipt.get("steps") or []:
+            outputs = st.get("outputs") if isinstance(st, dict) else None
+            if not isinstance(outputs, dict):
+                continue
+            for out_name, out_meta in outputs.items():
+                if not isinstance(out_meta, dict):
+                    continue
+                rel_path = out_meta.get("path")
+                exp_sha = out_meta.get("sha256")
+                if not rel_path or not exp_sha:
+                    continue
+                art_path = assert_confined_path(base_dir / str(rel_path), allowed_root=base_dir, operation="inspect_receipt")
+                payload = bounded_read_json(art_path, max_bytes, operation="inspect_receipt")
+                actual_sha = sha256_hex(canonical_json(payload))
+                if actual_sha != exp_sha:
+                    raise ComposeFailure(
+                        "integrity",
+                        f"Step artifact checksum mismatch for {st.get('id')}.{out_name} ({rel_path})",
+                        operation="inspect_receipt",
+                        path=art_path,
+                        integrity_check="artifact_sha256",
+                    )
+        artifacts_verified = True
+
     return {
         "schema": RECEIPT_SCHEMA,
         "receipt_id": receipt.get("receipt_id"),
@@ -444,6 +677,10 @@ def inspect_receipt(receipt: dict[str, Any], *, verify: bool = True) -> dict[str
         "harnesses": [s.get("harness") for s in (receipt.get("steps") or [])],
         "edge_count": len(receipt.get("edges") or []),
         "verified": verify,
+        "artifacts_verified": artifacts_verified,
+        "verification_scope": "full_artifacts" if artifacts_verified else "receipt_only",
+        "recipe_sha256": receipt.get("recipe_sha256"),
+        "connections_used": receipt.get("connections_used") or [],
     }
 
 
@@ -475,29 +712,49 @@ def execute_and_record(
     memory_file: str | Path | None = None,
     memory_query: str | None = None,
     memory_tags: Sequence[str] | None = None,
+    approval_store: Any | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """Execute a recipe (cleaning up ephemeral temp run dirs), verify its receipt, and optionally log to snap memory."""
     root = Path(workspace_root).resolve()
     b = SettingsRegistry.coerce_policy(settings, budgets=budgets).budgets
-    if dry_run or run_dir is not None:
+    if dry_run:
         receipt = run_recipe(
             recipe_source,
             workspace_root=root,
             run_dir=run_dir,
-            dry_run=dry_run,
+            dry_run=True,
             budgets=b,
             catalog=catalog,
             executor=executor,
             env_policy=env_policy,
             hooks_config=hooks_config,
             trace_dir=trace_dir,
+            approval_store=approval_store,
         )
+        return receipt, {"schema": RECEIPT_SCHEMA, "dry_run": True, "verified": False}
+
+    if run_dir is not None:
+        receipt = run_recipe(
+            recipe_source,
+            workspace_root=root,
+            run_dir=run_dir,
+            dry_run=False,
+            budgets=b,
+            catalog=catalog,
+            executor=executor,
+            env_policy=env_policy,
+            hooks_config=hooks_config,
+            trace_dir=trace_dir,
+            approval_store=approval_store,
+        )
+        verified = inspect_receipt(receipt, verify=True, run_dir=run_dir)
     else:
         with tempfile.TemporaryDirectory(prefix="compose_exec_") as tmpdir:
+            temp_run = Path(tmpdir) / "run"
             receipt = run_recipe(
                 recipe_source,
                 workspace_root=root,
-                run_dir=Path(tmpdir) / "run",
+                run_dir=temp_run,
                 dry_run=False,
                 budgets=b,
                 catalog=catalog,
@@ -505,12 +762,9 @@ def execute_and_record(
                 env_policy=env_policy,
                 hooks_config=hooks_config,
                 trace_dir=trace_dir,
+                approval_store=approval_store,
             )
-
-    if dry_run:
-        return receipt, {"schema": RECEIPT_SCHEMA, "dry_run": True, "verified": False}
-
-    verified = inspect_receipt(receipt, verify=True)
+            verified = inspect_receipt(receipt, verify=True, run_dir=temp_run)
     if record_memory:
         chain = list(dict.fromkeys(str(s["harness"]) for s in (receipt.get("steps") or []) if isinstance(s, dict) and s.get("harness")))
         if chain:
@@ -520,7 +774,8 @@ def execute_and_record(
                 if isinstance(recipe_source, Mapping):
                     query_text = str(recipe_source.get("description") or recipe_source.get("recipe_id") or receipt.get("recipe_id") or "")
                 else:
-                    query_text = str(receipt.get("recipe_id") or Path(recipe_source).stem)
+                    loaded_rec = bounded_read_json(Path(recipe_source), b.max_bytes, operation="execute_and_record")
+                    query_text = str(loaded_rec.get("description") or loaded_rec.get("recipe_id") or receipt.get("recipe_id") or Path(recipe_source).stem)
             tags = list(memory_tags) if memory_tags is not None else [str(receipt.get("recipe_id") or "recipe")]
             record_episode(
                 mem_target,

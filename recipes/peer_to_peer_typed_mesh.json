@@ -16,8 +16,8 @@
       "visualization"
     ],
     "owner": "compose-fleet",
-    "last_verified_utc": "2026-12-16T20:24:06Z",
-    "last_receipt_id": "compb:062a8817a5d1a800c034bfe881f2a6f2699bf516379bbd0a5c8e919f72221de4",
+    "last_verified_utc": "2026-12-18T12:41:45Z",
+    "last_receipt_id": "compb:869fe5b625a1e0b72b6da1e6fa5dd1607a0d69e45f57f067876720898c07d265",
     "supersedes": null
   },
   "steps": [
@@ -26,7 +26,7 @@
       "harness": "harness-portal-hub",
       "args": [
         "run-pipeline",
-        "fixtures/acme_silos/acme_manifest.json",
+        "conn:portal-hub-acme-silos-acme-manifest-json",
         "--detail",
         "complete"
       ],
@@ -90,7 +90,7 @@
       "harness": "harness-ontology-spider",
       "args": [
         "check-answerable",
-        "fixtures/acme_mvo_ontology.json",
+        "conn:ontology-spider-acme-mvo-ontology-json",
         "--question",
         "which enterprise accounts have failed_payment_count and renewal_notice_days",
         "--propose-action",
@@ -117,7 +117,7 @@
         "eval-action",
         "${steps.ont_propose.outputs.proposal}",
         "--catalog",
-        "fixtures/acme_silos/acme_kinetic_catalog.json"
+        "conn:portal-hub-acme-silos-acme-kinetic-catalog-json"
       ],
       "inputs": {
         "proposal": {
@@ -132,7 +132,7 @@
       "harness": "harness-agent-reliability",
       "args": [
         "run-pipeline",
-        "fixtures/rel_manifest.json",
+        "conn:agent-reliability-rel-manifest-json",
         "--detail",
         "complete"
       ],

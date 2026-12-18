@@ -47,10 +47,7 @@ Before submitting documents to Paperless-NGX, validate file readiness and metada
 Submit the validated document to the Paperless-NGX consumption pipeline:
 
 1. **Invoke Ingestion Seam**:
-   - Call the `paperless_post_document` tool or execute `scripts/paperless_client.py post`:
-     ```bash
-     python scripts/paperless_client.py post /path/to/invoice.pdf --title "Invoice #104" --tags "finance" "receipts" --correspondent "Acme Corp"
-     ```
+   - Call the `paperless_post_document` tool or validate the contract with `lake_cli.py validate-contract`.
 2. **Capture Asynchronous Task UUID**:
    - Record the returned Celery task UUID (`task_id`).
    - Instantiate a slotted `ConsumeTaskStatus` object (`scripts/domain_models.py`).
@@ -64,7 +61,7 @@ Submit the validated document to the Paperless-NGX consumption pipeline:
 Monitor the background processing pipeline through asynchronous status checks:
 
 1. **Poll Task Queue State**:
-   - Query `/api/tasks/` via `paperless_get_task_status` or `scripts/paperless_client.py task <task_id>`.
+   - Query `/api/tasks/` via `paperless_get_task_status`.
    - Adhere to polling budgets: query every 2 seconds up to a maximum of 15 attempts (30s timeout).
 2. **Inspect Consumption Stages**:
    - Verify that the consumer executes duplicate checking, OCR parsing (`ocrmypdf`), ML classification, and storage writing.
@@ -81,10 +78,7 @@ Monitor the background processing pipeline through asynchronous status checks:
 Query the document repository combining Tantivy lexical tokenization with metadata filters:
 
 1. **Execute Search Query**:
-   - Call `paperless_search_documents` or run:
-     ```bash
-     python scripts/paperless_client.py search "tax return 2025" --tags "finance" --limit 5
-     ```
+   - Call `paperless_search_documents` or profile datasets via `lake_cli.py profile-dataset`.
 2. **Hydrate Slotted Document Records**:
    - Instantiate immutable `PaperlessDocument` entities (`scripts/domain_models.py`) with title, correspondent, tags, and OCR snippets.
 3. **Retrieve Full Metadata & Content**:
@@ -99,12 +93,9 @@ Query the document repository combining Tantivy lexical tokenization with metada
 Query the `paperless_ai` vector RAG engine to answer complex domain questions grounded in the archived corpus:
 
 1. **Submit Semantic Query**:
-   - Call `paperless_ask_rag` or run:
-     ```bash
-     python scripts/paperless_client.py ask "What was the total expenditure for Q3?" --doc-ids 12 15
-     ```
+   - Call `paperless_ask_rag` or inspect lineage with `lake_cli.py verify-dag`.
 2. **Execute Local String Salvage (Rule 42)**:
-   - On unformatted model or API output, run `salvage_json` in `scripts/paperless_client.py` to strip markdown fences and extract structured fields.
+   - Strip markdown fences and extract structured JSON fields before persisting outputs.
 3. **Verify Grounded Citations**:
    - Assert that `RAGQueryResponse` contains at least one primary source document citation ID.
    - Link final agent recommendations directly to cited document IDs.

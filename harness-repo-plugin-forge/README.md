@@ -25,19 +25,13 @@ Introspect external GitHub repositories via 4-axis architectural audits and comm
 
 ## Quick Start
 
-Run from this harness directory (or via Prime's `.venv\Scripts\harness.exe` if not on PATH):
+Run standalone CLI, doc verification, and tests from this harness directory:
 
 ```powershell
-harness dock inspect .
-harness dock run harness-repo-plugin-forge validate
-harness dock run harness-repo-plugin-forge audit-docs
-harness dock run harness-repo-plugin-forge icm-audit
-harness dock run harness-repo-plugin-forge icm-links
-harness icm audit .
-harness icm links .
+python .agents/skills/external-repo-bridge-forge/scripts/rpf_cli.py run-pipeline fixtures/rpf_manifest.json --detail complete
+python _tools/audit_docs.py
+python -m pytest -q tests
 ```
-
-Without an activated venv, standalone doc verification also runs directly via `python _tools/audit_docs.py`.
 
 Deep references: [CONTEXT.md](CONTEXT.md), [Architecture](docs/ARCHITECTURE.md), [CLI Reference](docs/CLI_REFERENCE.md), [Worked Use Cases](docs/USE_CASES.md), [Graph Provenance](docs/PROVENANCE.md), [Operations Runbook](docs/RUNBOOK.md).
 
@@ -45,7 +39,6 @@ Deep references: [CONTEXT.md](CONTEXT.md), [Architecture](docs/ARCHITECTURE.md),
 
 | Skill | Spec | Companion Card |
 |---|---|---|
-| `icm-workspace-architect` | [SKILL.md](.agents/skills/icm-workspace-architect/SKILL.md) | [CARD.md](.agents/skills/icm-workspace-architect/CARD.md) |
 | `external-repo-bridge-forge` | [SKILL.md](.agents/skills/external-repo-bridge-forge/SKILL.md) | [CARD.md](.agents/skills/external-repo-bridge-forge/CARD.md) |
 | `repo-to-plugin-forge` | [SKILL.md](.agents/skills/repo-to-plugin-forge/SKILL.md) | [CARD.md](.agents/skills/repo-to-plugin-forge/CARD.md) |
 | `deep-repo-auditor` | [SKILL.md](.agents/skills/deep-repo-auditor/SKILL.md) | [CARD.md](.agents/skills/deep-repo-auditor/CARD.md) |
@@ -56,9 +49,9 @@ Deep references: [CONTEXT.md](CONTEXT.md), [Architecture](docs/ARCHITECTURE.md),
 
 | KI ID | Title | Domain | Isnad |
 |---|---|---|---|
-| `ki-repo-plugin-forge-4axis-and-sandbox-validator` | Spawn Learning: plugin_engineering (repo-plugin-forge-1) | `plugin_engineering` | `VERIFIED` |
-| `ki_google_repos_bridge` | Google Multi-Repository Architectural Bridge & Plugin Suite | `developer_experience` | `VERIFIED` |
-| `ki-omarchy-quattro-bridge` | Omarchy Quattro Operating System Bridge & Domain-Partitioned Plugin Synthesis | `developer_experience` | `VERIFIED` |
-| `ki_self_20261114_04_brainbridge_external_plugin_pruning` | BrainBridge Indexer Pruning of test_ingested_plugins and external Directories | `software_engineering` | `VERIFIED` |
-| `ki_20260831_cellcog_04` | Monorepo Golden-Copy Multi-Channel Distribution & ClawHub Slug Optimization | `developer_experience` | `VERIFIED` |
-| `ki_self_20260901_03` | Stateless MCP Scientific Bridge Isolation | `agent_orchestration` | `VERIFIED` |
+| `ki-repo-plugin-forge-4axis-and-sandbox-validator` | Spawn Learning: plugin_engineering (repo-plugin-forge-1) | `plugin_engineering` | `IMPORTED_UNVERIFIED` |
+| `ki_google_repos_bridge` | Google Multi-Repository Architectural Bridge & Plugin Suite | `developer_experience` | `IMPORTED_UNVERIFIED` |
+| `ki-omarchy-quattro-bridge` | Omarchy Quattro Operating System Bridge & Domain-Partitioned Plugin Synthesis | `developer_experience` | `IMPORTED_UNVERIFIED` |
+| `ki_self_20261114_04_brainbridge_external_plugin_pruning` | BrainBridge Indexer Pruning of test_ingested_plugins and external Directories | `software_engineering` | `IMPORTED_UNVERIFIED` |
+| `ki_20260831_cellcog_04` | Monorepo Golden-Copy Multi-Channel Distribution & ClawHub Slug Optimization | `developer_experience` | `IMPORTED_UNVERIFIED` |
+| `ki_self_20260901_03` | Stateless MCP Scientific Bridge Isolation | `agent_orchestration` | `IMPORTED_UNVERIFIED` |

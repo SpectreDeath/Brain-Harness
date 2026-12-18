@@ -34,19 +34,13 @@ This harness and `harness-osint` hand work to each other by hand; there is no ty
 
 ## Quick Start
 
-Run from this harness directory (or via Prime's `.venv\Scripts\harness.exe` if not on PATH):
+Run standalone CLI, doc verification, and tests from this harness directory:
 
 ```powershell
-harness dock inspect .
-harness dock run harness-reverse-engineering validate
-harness dock run harness-reverse-engineering audit-docs
-harness dock run harness-reverse-engineering icm-audit
-harness dock run harness-reverse-engineering icm-links
-harness icm audit .
-harness icm links .
+python .agents/skills/rea-reverse-engineering/scripts/re_triage.py triage fixtures/sample_minimal.elf
+python _tools/audit_docs.py
+python -m pytest -q tests
 ```
-
-Without an activated venv, standalone doc verification also runs directly via `python _tools/audit_docs.py`.
 
 Deep references: [CONTEXT.md](CONTEXT.md), [CLI Reference](docs/CLI_REFERENCE.md), [Architecture & Invariants](docs/ARCHITECTURE.md), [Worked Use Cases](docs/USE_CASES.md), [Graph Provenance](docs/PROVENANCE.md), [Operations Runbook](docs/RUNBOOK.md).
 
@@ -54,7 +48,6 @@ Deep references: [CONTEXT.md](CONTEXT.md), [CLI Reference](docs/CLI_REFERENCE.md
 
 | Skill | Spec | Companion Card |
 |---|---|---|
-| `icm-workspace-architect` | [SKILL.md](.agents/skills/icm-workspace-architect/SKILL.md) | [CARD.md](.agents/skills/icm-workspace-architect/CARD.md) |
 | `rea-reverse-engineering` | [SKILL.md](.agents/skills/rea-reverse-engineering/SKILL.md) | [CARD.md](.agents/skills/rea-reverse-engineering/CARD.md) |
 | `reconstruction-obligation-ledger` | [SKILL.md](.agents/skills/reconstruction-obligation-ledger/SKILL.md) | [CARD.md](.agents/skills/reconstruction-obligation-ledger/CARD.md) |
 | `differential-facet-verifier` | [SKILL.md](.agents/skills/differential-facet-verifier/SKILL.md) | [CARD.md](.agents/skills/differential-facet-verifier/CARD.md) |
@@ -67,9 +60,9 @@ Core reverse-engineering and bounded-IPC items are seeded alongside cross-cluste
 
 | KI ID | Title | Domain | Role | Isnad |
 |---|---|---|---|---|
-| `ki-rea-reconstruction-obligations` | Reconstruction Obligation Ledgers & Canonical Evidence Records | `security_and_forensics/reverse_engineering` | Core Domain KI | `VERIFIED` |
-| `ki-rea-facet-availability-semantics` | Differential Facet Availability Semantics & Multi-Provider Comparison | `security_and_forensics/reverse_engineering` | Core Domain KI | `VERIFIED` |
-| `ki_20261023_rea_04` | Static Native Boundary Mapping for Managed CLI/PE Runtimes | `security_and_forensics` | Core Domain KI | `VERIFIED` |
-| `ki_20261023_rea_03` | Bounded Worker Control Framing and NUL-Delimited IPC Streams | `infrastructure_and_runtime` | Core IPC KI | `VERIFIED` |
-| `ki_solla_contract_first_medallion_lakehouse` | Open Data Contracts and Contract-First Medallion Lakehouse Engineering | `data_engineering` | Graph Bridge | `VERIFIED` |
-| `ki_self_20260924_02` | Dual-Silo CLI Consolidation, Slotted Domain Engine Architecture, and IoC Service Elevation (discovery-index-scout) | `data_engineering` | Graph Bridge | `VERIFIED` |
+| `ki-rea-reconstruction-obligations` | Reconstruction Obligation Ledgers & Canonical Evidence Records | `security_and_forensics/reverse_engineering` | Core Domain KI | `IMPORTED_UNVERIFIED` |
+| `ki-rea-facet-availability-semantics` | Differential Facet Availability Semantics & Multi-Provider Comparison | `security_and_forensics/reverse_engineering` | Core Domain KI | `IMPORTED_UNVERIFIED` |
+| `ki_20261023_rea_04` | Static Native Boundary Mapping for Managed CLI/PE Runtimes | `security_and_forensics` | Core Domain KI | `IMPORTED_UNVERIFIED` |
+| `ki_20261023_rea_03` | Bounded Worker Control Framing and NUL-Delimited IPC Streams | `infrastructure_and_runtime` | Core IPC KI | `IMPORTED_UNVERIFIED` |
+| `ki_solla_contract_first_medallion_lakehouse` | Open Data Contracts and Contract-First Medallion Lakehouse Engineering | `data_engineering` | Graph Bridge | `IMPORTED_UNVERIFIED` |
+| `ki_self_20260924_02` | Dual-Silo CLI Consolidation, Slotted Domain Engine Architecture, and IoC Service Elevation (discovery-index-scout) | `data_engineering` | Graph Bridge | `IMPORTED_UNVERIFIED` |

@@ -55,10 +55,23 @@ def test_uncertainty_3layer_and_overconfidence_interception() -> None:
     assert d["intercepted"] is True
     assert d["band_decision"]["action"] == "ABSTAIN"
 
+    empty_rollouts = audit_uncertainty_3layer(
+        top_probs=[0.95, 0.05],
+        rollout_answers=[],
+        response_text="Checking.",
+    )["facets"]["uncertainty_interception"]["data"]
+    assert empty_rollouts["layer2_rollout_agreement"] == 0.0
+    assert empty_rollouts["band_decision"]["action"] != "ACCEPT"
+
 
 def test_paired_ttest_and_5level_gate() -> None:
     reg = paired_t_test_regression([0.85, 0.87, 0.86, 0.88], [0.60, 0.61, 0.59, 0.62])
     assert reg["facets"]["paired_regression"]["data"]["verdict"] == "REGRESSION"
+
+    small_df = paired_t_test_regression([0.0, 0.0], [0.6, 1.4])["facets"]["paired_regression"]["data"]
+    assert small_df["t_statistic"] == pytest.approx(2.5, abs=1e-6)
+    assert abs(small_df["p_value_approx"] - 0.2422) < 0.002
+    assert small_df["verdict"] == "NEUTRAL"
 
     blk = evaluate_5level_reliability({"levels": {"L1_structural": 0.9, "L2_contract": 0.4}})
     assert blk["facets"]["reliability_gate"]["data"]["release_gate"] == "BLOCK"

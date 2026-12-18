@@ -10,7 +10,6 @@ Links: [README](../README.md) | [Operational Contract](../CONTEXT.md)
 
 ## Bundled Skills & Capabilities
 
-- `icm-workspace-architect`: ICM index, link, quote, and visualization hygiene
 - `exploratory-data-viz`: Bounded statistical EDA, Pearson/Spearman matrices, OLS fits, chi-square tests, SVG/Vega-Lite/HTML chart rendering
 - `pr-lens-visualizer`: Zero-dependency animated SVG architecture/diff flow diagrams
 - `r-language-server-toolkit`: R LSP 3.17 and `jgd` graphics device plot streaming contracts

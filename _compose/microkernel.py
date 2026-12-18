@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Sequence
 
+from .contracts import parse_strict_bool
 from .io_guard import Budgets, ComposeFailure, bounded_read_json, discover_harness_dirs, tokenize_term_set
 from .ports import VALID_PORTS
 
@@ -116,6 +117,9 @@ def validate_microkernel(data: Any, *, expected_harness: str | None = None, path
     hname = _require_non_empty_str(data, "harness", label=label)
     if expected_harness and hname != expected_harness:
         raise ComposeFailure("conflict", f"{label}: harness {hname!r} != directory {expected_harness!r}", operation="validate_microkernel", path=path)
+    version = data.get("version")
+    if version is not None and (not isinstance(version, str) or not version.strip()):
+        raise ComposeFailure("malformed", f"{label}: 'version' must be a non-empty string", operation="validate_microkernel", path=path)
 
     charter = data.get("charter")
     if not isinstance(charter, dict):
@@ -135,6 +139,9 @@ def validate_microkernel(data: Any, *, expected_harness: str | None = None, path
             raise ComposeFailure("malformed", f"{label}: stage #{idx} must be an object", operation="validate_microkernel", path=path)
         _require_non_empty_str(st, "name", label=f"{label}.stage[{idx}]")
         _require_non_empty_str(st, "completion_gate", label=f"{label}.stage[{idx}]")
+        snum = st.get("stage_num")
+        if snum is not None and (isinstance(snum, bool) or not isinstance(snum, int) or snum < 1):
+            raise ComposeFailure("malformed", f"{label}.stage[{idx}]: stage_num must be a positive int", operation="validate_microkernel", path=path)
 
     snap_protocol = data.get("snap_protocol")
     if not isinstance(snap_protocol, dict):
@@ -146,6 +153,14 @@ def validate_microkernel(data: Any, *, expected_harness: str | None = None, path
         for p in ports:
             if p not in VALID_PORTS:
                 raise ComposeFailure("malformed", f"{label}: unknown port {p!r} in snap_protocol.{port_key}", operation="validate_microkernel", path=path)
+
+    snap_rules = snap_protocol.get("snap_rules")
+    if snap_rules is not None:
+        if not isinstance(snap_rules, list):
+            raise ComposeFailure("malformed", f"{label}: snap_protocol.snap_rules must be a list", operation="validate_microkernel", path=path)
+        for ridx, sr in enumerate(snap_rules, start=1):
+            if not isinstance(sr, dict) or not isinstance(sr.get("target_harness"), str) or sr.get("port") not in VALID_PORTS:
+                raise ComposeFailure("malformed", f"{label}: invalid snap_protocol.snap_rules[{ridx}]", operation="validate_microkernel", path=path)
 
     entrypoint = snap_protocol.get("default_entrypoint")
     if not isinstance(entrypoint, dict) or not isinstance(entrypoint.get("args"), list):
@@ -258,11 +273,57 @@ def evaluate_action_gate(
             if target and str(target) not in delegates:
                 delegates.append(str(target))
 
+    # Evaluate declared microkernel invariants (blocking rules)
+    invariants_checked: list[str] = []
+    act_low = action_name.strip().lower()
+    for inv in microkernel.get("invariants") or []:
+        if not isinstance(inv, dict):
+            continue
+        inv_name = str(inv.get("name") or "").strip()
+        if not inv_name:
+            continue
+        invariants_checked.append(inv_name)
+        if not parse_strict_bool(inv.get("is_blocking"), default=False, field="is_blocking"):
+            continue
+        inv_kws = {str(k).lower() for k in (inv.get("forbidden_keywords") or ()) if str(k).strip()}
+        if inv_kws and (inv_kws & prompt_toks):
+            violations.append(
+                GateViolation(
+                    rule=f"invariant:{inv_name}",
+                    reason=str(inv.get("rule") or f"Blocked by invariant {inv_name}"),
+                    delegate_to=None,
+                    is_blocking=True,
+                )
+            )
+        inv_paths = [str(p).replace("\\", "/").lower() for p in (inv.get("forbidden_paths") or ()) if str(p).strip()]
+        if target_path and inv_paths:
+            norm_tp = target_path.replace("\\", "/").lower()
+            if any(fp in norm_tp for fp in inv_paths):
+                violations.append(
+                    GateViolation(
+                        rule=f"invariant:{inv_name}",
+                        reason=str(inv.get("rule") or f"Target path violates invariant {inv_name}"),
+                        delegate_to=None,
+                        is_blocking=True,
+                    )
+                )
+        rule_low = str(inv.get("rule") or "").lower()
+        if act_low in {"write", "mutate", "push", "delete"} and ("read-only" in rule_low or "never mutate" in rule_low):
+            violations.append(
+                GateViolation(
+                    rule=f"invariant:{inv_name}",
+                    reason=str(inv.get("rule") or f"Mutating action {action_name!r} violates read-only invariant {inv_name}"),
+                    delegate_to=None,
+                    is_blocking=True,
+                )
+            )
+
     blocked = any(v.is_blocking for v in violations)
     obs = {
         "status": "blocked" if blocked else "ok",
         "harness": hname,
         "delegates": delegates,
+        "invariants_checked": invariants_checked,
     }
     return ActionGateResult(
         harness=hname,

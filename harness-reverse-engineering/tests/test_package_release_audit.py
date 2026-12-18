@@ -263,8 +263,22 @@ def test_pyinstaller_lnk_and_apk_flutter(tmp_path: Path) -> None:
     assert fl["abi_digests"]["arm64-v8a"]["libflutter.so"] == hashlib.sha256(b"FLUTTER_ENGINE").hexdigest()
 
 
+def _verify_report_invariants(rep: dict) -> list[str]:
+    errs: list[str] = []
+    if rep.get("overall_status") not in {"unchanged", "changed", "unknown"}:
+        errs.append("invalid overall_status")
+    dims = rep.get("dimensions") or []
+    if not dims:
+        errs.append("empty dimensions")
+    for dim in dims:
+        if dim.get("status") == "unknown" and (
+            dim.get("left_digest") is not None or dim.get("right_digest") is not None
+        ):
+            errs.append(f"unknown dimension {dim.get('dimension')} has non-null digest")
+    return errs
+
+
 def test_dir_digest_diff_dirs_and_facet_verifier_invariants(tmp_path: Path) -> None:
-    facet_mod = _load_cli("differential-facet-verifier", "facet_engine.py")
     left = tmp_path / "left"
     right = tmp_path / "right"
     (left / "sub").mkdir(parents=True)
@@ -275,7 +289,7 @@ def test_dir_digest_diff_dirs_and_facet_verifier_invariants(tmp_path: Path) -> N
     # Identical trees -> unchanged
     rep_same = rd_mod.diff_directories(left, right)
     assert rep_same["overall_status"] == "unchanged"
-    assert facet_mod._verify_report_invariants(rep_same) == []
+    assert _verify_report_invariants(rep_same) == []
 
     # Mutate right: add, remove, modify, kind change
     (right / "sub" / "a.txt").write_text("v2", encoding="utf-8")
@@ -285,7 +299,7 @@ def test_dir_digest_diff_dirs_and_facet_verifier_invariants(tmp_path: Path) -> N
 
     rep_diff = rd_mod.diff_directories(left, right)
     assert rep_diff["overall_status"] == "changed"
-    assert facet_mod._verify_report_invariants(rep_diff) == []
+    assert _verify_report_invariants(rep_diff) == []
     assert rep_diff["member_changes"]["added"] == ["added.txt"]
     assert rep_diff["member_changes"]["modified"] == ["sub/a.txt"]
     assert rep_diff["member_changes"]["kind_changed"] == [{"path": "keep.txt", "left_kind": "file", "right_kind": "directory"}]
@@ -297,7 +311,7 @@ def test_dir_digest_diff_dirs_and_facet_verifier_invariants(tmp_path: Path) -> N
     assert res.exit_code == 0, res.output
     partial_rep = json.loads(res.output)
     assert partial_rep["overall_status"] == "unknown"
-    assert facet_mod._verify_report_invariants(partial_rep) == []
+    assert _verify_report_invariants(partial_rep) == []
     assert all(d["left_digest"] is None and d["right_digest"] is None for d in partial_rep["dimensions"])
 
 

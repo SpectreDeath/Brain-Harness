@@ -4,7 +4,7 @@ One job: Synthesis, Drafting & Validation for `data_engineering`.
 
 ## Scope
 Execute declarative reporting DAG checks over structured tabular feeds.
-Allowed skills: `icm-workspace-architect`, `bigquery-augmented-analytics`, `data-management-architect`, `garf-reporting-architect`, `paperless-document-pipeline`.
+Allowed skills: `bigquery-augmented-analytics`, `data-management-architect`, `garf-reporting-architect`, `paperless-document-pipeline`.
 
 ## Inputs
 - Domain voice & boundaries: `../../_shared/voice.md`

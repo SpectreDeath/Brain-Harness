@@ -25,19 +25,13 @@ Govern portable 3-tier terminal coding agent loops, 4-tier tool permissions with
 
 ## Quick Start
 
-Run from this harness directory (or via Prime's `.venv\Scripts\harness.exe` if not on PATH):
+Run standalone CLI, doc verification, and tests from this harness directory:
 
 ```powershell
-harness dock inspect .
-harness dock run harness-runtime-governor validate
-harness dock run harness-runtime-governor audit-docs
-harness dock run harness-runtime-governor icm-audit
-harness dock run harness-runtime-governor icm-links
-harness icm audit .
-harness icm links .
+python .agents/skills/shim-harness-governor/scripts/gov_cli.py run-pipeline fixtures/gov_manifest.json --detail complete
+python _tools/audit_docs.py
+python -m pytest -q tests
 ```
-
-Without an activated venv, standalone doc verification also runs directly via `python _tools/audit_docs.py`.
 
 Deep references: [CONTEXT.md](CONTEXT.md), [Architecture](docs/ARCHITECTURE.md), [CLI Reference](docs/CLI_REFERENCE.md), [Worked Use Cases](docs/USE_CASES.md), [Graph Provenance](docs/PROVENANCE.md), [Operations Runbook](docs/RUNBOOK.md).
 
@@ -45,7 +39,6 @@ Deep references: [CONTEXT.md](CONTEXT.md), [Architecture](docs/ARCHITECTURE.md),
 
 | Skill | Spec | Companion Card |
 |---|---|---|
-| `icm-workspace-architect` | [SKILL.md](.agents/skills/icm-workspace-architect/SKILL.md) | [CARD.md](.agents/skills/icm-workspace-architect/CARD.md) |
 | `pi-coding-harness` | [SKILL.md](.agents/skills/pi-coding-harness/SKILL.md) | [CARD.md](.agents/skills/pi-coding-harness/CARD.md) |
 | `shim-harness-governor` | [SKILL.md](.agents/skills/shim-harness-governor/SKILL.md) | [CARD.md](.agents/skills/shim-harness-governor/CARD.md) |
 | `elephant-goldfish-governor` | [SKILL.md](.agents/skills/elephant-goldfish-governor/SKILL.md) | [CARD.md](.agents/skills/elephant-goldfish-governor/CARD.md) |
@@ -56,9 +49,9 @@ Deep references: [CONTEXT.md](CONTEXT.md), [Architecture](docs/ARCHITECTURE.md),
 
 | KI ID | Title | Domain | Isnad |
 |---|---|---|---|
-| `ki-shim-bounded-session-and-layered-skill-loader` | Shim: Cryptographic JSONL Session Store, Bounded Agent Loop & 4-Layer Precedence Skill Loader | `agent_orchestration` | `VERIFIED` |
-| `ki-shim-tiered-permission-and-symlink-sandbox` | Shim: 4-Tier Capability Permission Gating, Ancestor Symlink Sandbox & Bounded File/Shell Execution | `agent_orchestration` | `VERIFIED` |
-| `ki-runtime-governor-tiered-permissions-and-bifurcated-review` | Spawn Learning: agent_orchestration (runtime-governor-1) | `agent_orchestration` | `VERIFIED` |
-| `ki-empirical-harness-calibration` | An Empirical Study of Harness Design for Coding Agents | `agent_orchestration` | `VERIFIED` |
-| `ki_koos_typescript_harness_from_scratch` | Zero-Dependency AI Agent Harness Construction in TypeScript: Provider-Agnostic Loops, Workspace Jailing, Atomic Batch Budgets, and Seeded Failure Testing | `agent_orchestration` | `VERIFIED` |
-| `ki_self_20260917_01` | Five-Part Agent Harness Architecture and Four-Mechanism Reliability Invariant | `agent_orchestration` | `VERIFIED` |
+| `ki-shim-bounded-session-and-layered-skill-loader` | Shim: SHA-256 Content-Digest JSONL Session Store, Bounded Agent Loop & 4-Layer Precedence Skill Loader | `agent_orchestration` | `IMPORTED_UNVERIFIED` |
+| `ki-shim-tiered-permission-and-symlink-sandbox` | Shim: 4-Tier Capability Permission Gating, Ancestor Symlink Sandbox & Bounded File/Shell Execution | `agent_orchestration` | `IMPORTED_UNVERIFIED` |
+| `ki-runtime-governor-tiered-permissions-and-bifurcated-review` | Spawn Learning: agent_orchestration (runtime-governor-1) | `agent_orchestration` | `IMPORTED_UNVERIFIED` |
+| `ki-empirical-harness-calibration` | An Empirical Study of Harness Design for Coding Agents | `agent_orchestration` | `IMPORTED_UNVERIFIED` |
+| `ki_koos_typescript_harness_from_scratch` | Zero-Dependency AI Agent Harness Construction in TypeScript: Provider-Agnostic Loops, Workspace Jailing, Atomic Batch Budgets, and Seeded Failure Testing | `agent_orchestration` | `IMPORTED_UNVERIFIED` |
+| `ki_self_20260917_01` | Five-Part Agent Harness Architecture and Four-Mechanism Reliability Invariant | `agent_orchestration` | `IMPORTED_UNVERIFIED` |

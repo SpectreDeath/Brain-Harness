@@ -38,7 +38,7 @@ def _normalize_triple(
     prov = str(raw.get("provenance") or raw.get("source") or default_provenance).strip()
     inferred = bool(raw.get("inferred", False))
     conf_raw = raw.get("confidence")
-    confidence = float(conf_raw) if conf_raw is not None else (0.7 if inferred else 1.0)
+    confidence = float(conf_raw) if conf_raw is not None else 0.5
     confidence = max(0.0, min(1.0, confidence))
     boundary_layer = str(
         raw.get("boundary_layer")

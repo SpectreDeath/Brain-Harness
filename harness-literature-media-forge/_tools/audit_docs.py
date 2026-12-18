@@ -1,4 +1,4 @@
-"""Standalone verification gate for spawned harness documentation, CARD.md, microkernel & pure-stdlib core contracts."""
+"""Standalone verification gate for spawned harness documentation, CARD.md, microkernel & pure-stdlib + shared `_compose` core contracts."""
 
 from __future__ import annotations
 
@@ -36,9 +36,9 @@ VALID_PORTS = frozenset(
         "json/any",
     }
 )
-FORBIDDEN_CORE_IMPORTS = frozenset(
-    {"harness", "requests", "httpx", "aiohttp", "numpy", "scipy", "pandas", "yaml", "subprocess", "ctypes", "pickle"}
-)
+ALLOWED_NON_STDLIB_CORE_IMPORTS = frozenset({"_compose"})
+ALLOWED_OPTIONAL_CORE_IMPORTS = frozenset({"yara", "winreg"})
+FORBIDDEN_CORE_IMPORTS = frozenset({"harness"})
 SKIP_PARTS = frozenset({".git", ".harness", "__pycache__", ".venv", "node_modules"})
 FENCE_RX = re.compile(r"```.*?```", re.DOTALL)
 LINK_RX = re.compile(r"\[[^\]]*\]\((<[^>]+>|[^)\s]+)\)")
@@ -96,23 +96,50 @@ def _check_microkernel(root: pathlib.Path) -> list[str]:
     return errs
 
 
+def _collect_try_guarded_imports(tree: ast.AST) -> set[int]:
+    """Return AST node ids of Import/ImportFrom nodes guarded inside an exception-catching Try block."""
+    guarded: set[int] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Try) and node.handlers:
+            for stmt in node.body:
+                for sub in ast.walk(stmt):
+                    if isinstance(sub, (ast.Import, ast.ImportFrom)):
+                        guarded.add(id(sub))
+    return guarded
+
+
 def _check_core_purity(root: pathlib.Path) -> list[str]:
     errs: list[str] = []
     tools_dir = root / "_tools"
     if not tools_dir.is_dir():
         return errs
-    for core_dir in sorted(p for p in tools_dir.iterdir() if p.is_dir() and p.name.endswith("_core")):
+    core_dirs = sorted(p for p in tools_dir.iterdir() if p.is_dir() and p.name.endswith("_core"))
+    core_pkg_names = {d.name for d in core_dirs}
+    stdlib = sys.stdlib_module_names
+    for core_dir in core_dirs:
         for py in sorted(core_dir.rglob("*.py")):
             tree = ast.parse(py.read_text(encoding="utf-8"), filename=str(py))
+            try_guarded = _collect_try_guarded_imports(tree)
             for node in ast.walk(tree):
                 if isinstance(node, ast.Import):
                     for alias in node.names:
                         top = alias.name.split(".")[0]
-                        if top in FORBIDDEN_CORE_IMPORTS:
+                        if top in FORBIDDEN_CORE_IMPORTS or (
+                            not (id(node) in try_guarded and top in ALLOWED_OPTIONAL_CORE_IMPORTS)
+                            and top not in stdlib
+                            and top not in core_pkg_names
+                            and top not in ALLOWED_NON_STDLIB_CORE_IMPORTS
+                        ):
                             errs.append(f"{py.relative_to(root)} imports forbidden module {top!r}")
-                elif isinstance(node, ast.ImportFrom) and node.module:
+                elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
                     top = node.module.split(".")[0]
-                    if top in FORBIDDEN_CORE_IMPORTS:
+                    if top in FORBIDDEN_CORE_IMPORTS or (
+                        not (id(node) in try_guarded and top in ALLOWED_OPTIONAL_CORE_IMPORTS)
+                        and top not in stdlib
+                        and top not in core_pkg_names
+                        and top not in ALLOWED_NON_STDLIB_CORE_IMPORTS
+                        and top != "__future__"
+                    ):
                         errs.append(f"{py.relative_to(root)} imports forbidden module {top!r}")
     return errs
 

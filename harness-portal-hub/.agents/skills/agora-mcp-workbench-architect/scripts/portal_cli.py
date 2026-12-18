@@ -22,6 +22,15 @@ for _p in (_SCRIPT_DIR, _TOOLS_DIR):
         sys.path.insert(0, str(_p))
 
 from portal_core.acp_bridge import route_acp_handoff, validate_agent_card  # noqa: E402
+from portal_core.connections import (  # noqa: E402
+    adapt_connection,
+    bind_connection,
+    connections_health,
+    discover_connections,
+    probe_connection,
+    serve_connection,
+    verify_connection,
+)
 from portal_core.connectors import audit_connector_spec, audit_env_policy, fetch_local_source, query_sqlite_readonly  # noqa: E402
 from portal_core.io_guard import TargetFailure, bounded_read_json  # noqa: E402
 from portal_core.kinetic_actions import audit_action_catalog, evaluate_kinetic_action  # noqa: E402
@@ -250,6 +259,77 @@ def cmd_audit_session_mcp(spec: str) -> None:
 def cmd_lazy_mcp_manifest(spec: str) -> None:
     """Generate a compact CLI-mediated MCP stub manifest with zero upfront tool-schema bloat."""
     _guarded_run(lambda p: build_lazy_mcp_manifest(bounded_read_json(p), target_path=p), spec)
+
+
+@cli.command("probe")
+@click.argument("target_path")
+@click.option("--workspace", default=".", show_default=True, help="Workspace root directory.")
+def cmd_probe(target_path: str, workspace: str) -> None:
+    """Probe a workspace-confined file, SQLite DB, or directory."""
+    _guarded_run(lambda p: probe_connection(workspace, p), target_path)
+
+
+@cli.command("discover")
+@click.option("--scan-dir", default=".", show_default=True, help="Directory under workspace to scan.")
+@click.option("--workspace", default=".", show_default=True, help="Workspace root directory.")
+@click.option("--max-items", default=50, type=int, show_default=True)
+def cmd_discover(scan_dir: str, workspace: str, max_items: int) -> None:
+    """Discover candidate data sources under a workspace directory."""
+    _guarded_run(lambda p: discover_connections(workspace, scan_dir=p, max_items=max_items), scan_dir)
+
+
+@cli.command("bind")
+@click.option("--name", required=True, help="Connection slug (without or with conn: prefix).")
+@click.option("--target", "target_path", required=True, help="Workspace-confined target path.")
+@click.option("--kind", default=None, help="Optional connection kind (sqlite, json, jsonl, csv, file, directory).")
+@click.option("--description", default="", help="Optional description.")
+@click.option("--workspace", default=".", show_default=True, help="Workspace root directory.")
+@click.option("--registry", default=None, help="Optional path to connections.json.")
+def cmd_bind(name: str, target_path: str, kind: str | None, description: str, workspace: str, registry: str | None) -> None:
+    """Bind a named conn:<name> entry into connections.json."""
+    _guarded_run(
+        lambda p: bind_connection(workspace, name=name, target_path=p, kind=kind, description=description, registry_path=registry),
+        target_path,
+    )
+
+
+@cli.command("adapt")
+@click.argument("ref")
+@click.option("--output-port", default="records/1", show_default=True, type=click.Choice(["records/1", "json/any", "kg_triples/1"]))
+@click.option("--limit", default=50, type=int, show_default=True)
+@click.option("--workspace", default=".", show_default=True, help="Workspace root directory.")
+@click.option("--registry", default=None, help="Optional path to connections.json.")
+def cmd_adapt(ref: str, output_port: str, limit: int, workspace: str, registry: str | None) -> None:
+    """Adapt a verified conn:<name> into records/1, json/any, or kg_triples/1."""
+    _guarded_run(lambda r: adapt_connection(workspace, r, output_port=output_port, registry_path=registry, limit=limit), ref)
+
+
+@cli.command("verify")
+@click.argument("ref")
+@click.option("--workspace", default=".", show_default=True, help="Workspace root directory.")
+@click.option("--registry", default=None, help="Optional path to connections.json.")
+def cmd_verify(ref: str, workspace: str, registry: str | None) -> None:
+    """Verify existence, confinement, and SHA-256 of a bound connection."""
+    _guarded_run(lambda r: verify_connection(workspace, r, registry_path=registry), ref)
+
+
+@cli.command("serve")
+@click.argument("ref")
+@click.option("--query", default=None, help="Optional read-only SQLite SELECT/WITH/PRAGMA query.")
+@click.option("--limit", default=50, type=int, show_default=True)
+@click.option("--workspace", default=".", show_default=True, help="Workspace root directory.")
+@click.option("--registry", default=None, help="Optional path to connections.json.")
+def cmd_serve(ref: str, query: str | None, limit: int, workspace: str, registry: str | None) -> None:
+    """Serve bounded read-only data from a verified workspace connection."""
+    _guarded_run(lambda r: serve_connection(workspace, r, query=query, registry_path=registry, limit=limit), ref)
+
+
+@cli.command("health")
+@click.option("--workspace", default=".", show_default=True, help="Workspace root directory.")
+@click.option("--registry", default=None, help="Optional path to connections.json.")
+def cmd_health(workspace: str, registry: str | None) -> None:
+    """Check health and integrity of all registered connections."""
+    _guarded_run(lambda w: connections_health(w, registry_path=registry), workspace)
 
 
 if __name__ == "__main__":

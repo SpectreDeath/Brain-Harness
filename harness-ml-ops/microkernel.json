@@ -92,6 +92,12 @@
         }
       }
     },
+    "port_adapters": {
+      "records/1:consumer": {
+        "cmd": "plan-dataset",
+        "stdout_port": "envelope/1"
+      }
+    },
     "snap_rules": [
       {
         "target_harness": "harness-knowledge-graph",
@@ -158,7 +164,7 @@
       "is_blocking": true
     },
     {
-      "name": "Cryptographic Provenance",
+      "name": "SHA-256 Content-Digest Provenance",
       "rule": "Seal every analytical output into ev:<sha256> and bundle/2 digests before export.",
       "is_blocking": true
     }

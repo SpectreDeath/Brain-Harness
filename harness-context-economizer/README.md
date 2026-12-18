@@ -25,19 +25,13 @@ Audit AGENTS.md, skills, and documentation surfaces for prompt bloat, link drift
 
 ## Quick Start
 
-Run from this harness directory (or via Prime's `.venv\Scripts\harness.exe` if not on PATH):
+Run standalone CLI, doc verification, and tests from this harness directory:
 
 ```powershell
-harness dock inspect .
-harness dock run harness-context-economizer validate
-harness dock run harness-context-economizer audit-docs
-harness dock run harness-context-economizer icm-audit
-harness dock run harness-context-economizer icm-links
-harness icm audit .
-harness icm links .
+python .agents/skills/token-economizer/scripts/ctx_cli.py run-pipeline fixtures/ctx_manifest.json --detail complete
+python _tools/audit_docs.py
+python -m pytest -q tests
 ```
-
-Without an activated venv, standalone doc verification also runs directly via `python _tools/audit_docs.py`.
 
 Deep references: [CONTEXT.md](CONTEXT.md), [Architecture](docs/ARCHITECTURE.md), [CLI Reference](docs/CLI_REFERENCE.md), [Worked Use Cases](docs/USE_CASES.md), [Graph Provenance](docs/PROVENANCE.md), [Operations Runbook](docs/RUNBOOK.md).
 
@@ -45,7 +39,6 @@ Deep references: [CONTEXT.md](CONTEXT.md), [Architecture](docs/ARCHITECTURE.md),
 
 | Skill | Spec | Companion Card |
 |---|---|---|
-| `icm-workspace-architect` | [SKILL.md](.agents/skills/icm-workspace-architect/SKILL.md) | [CARD.md](.agents/skills/icm-workspace-architect/CARD.md) |
 | `headroom-context-optimizer` | [SKILL.md](.agents/skills/headroom-context-optimizer/SKILL.md) | [CARD.md](.agents/skills/headroom-context-optimizer/CARD.md) |
 | `token-economizer` | [SKILL.md](.agents/skills/token-economizer/SKILL.md) | [CARD.md](.agents/skills/token-economizer/CARD.md) |
 | `codebase-context-governor` | [SKILL.md](.agents/skills/codebase-context-governor/SKILL.md) | [CARD.md](.agents/skills/codebase-context-governor/CARD.md) |
@@ -56,9 +49,9 @@ Deep references: [CONTEXT.md](CONTEXT.md), [Architecture](docs/ARCHITECTURE.md),
 
 | KI ID | Title | Domain | Isnad |
 |---|---|---|---|
-| `ki_20261028_headroom_context_optimization` | Headroom Context Optimization Layer: Content Routing, SmartCrusher, Cross-Context Retrieval (CCR), and Detector-Only Cache Alignment | `memory_and_epistemics` | `VERIFIED` |
-| `ki_20260913_repomap_01` | PageRanked AST Context Prioritization & Token Budget Pruning | `context_engineering` | `VERIFIED` |
-| `ki_20261024_icm_architect` | Interpretable Context Methodology (ICM): Folder Structure as Agent Architecture, Five-Layer Hierarchy, Three Primitives, and Verified Stage Checks | `context_engineering/architecture` | `VERIFIED` |
-| `ki_self_20260829_01` | Unified 5-Stage Pre-LLM Context Pipeline Seam | `context_engineering` | `VERIFIED` |
-| `ki_self_20260829_04` | Typed IoC Context Pipeline & Authoritative Swarm DAG Store | `agent_orchestration` | `VERIFIED` |
-| `ki_20260913_context_types_04` | Context Item Typing & Evidence Boundary Invariants | `context_engineering` | `VERIFIED` |
+| `ki_20261028_headroom_context_optimization` | Headroom Context Optimization Layer: Content Routing, SmartCrusher, Cross-Context Retrieval (CCR), and Detector-Only Cache Alignment | `memory_and_epistemics` | `IMPORTED_UNVERIFIED` |
+| `ki_20260913_repomap_01` | PageRanked AST Context Prioritization & Token Budget Pruning | `context_engineering` | `IMPORTED_UNVERIFIED` |
+| `ki_20261024_icm_architect` | Interpretable Context Methodology (ICM): Folder Structure as Agent Architecture, Five-Layer Hierarchy, Three Primitives, and Verified Stage Checks | `context_engineering/architecture` | `IMPORTED_UNVERIFIED` |
+| `ki_self_20260829_01` | Unified 5-Stage Pre-LLM Context Pipeline Seam | `context_engineering` | `IMPORTED_UNVERIFIED` |
+| `ki_self_20260829_04` | Typed IoC Context Pipeline & Authoritative Swarm DAG Store | `agent_orchestration` | `IMPORTED_UNVERIFIED` |
+| `ki_20260913_context_types_04` | Context Item Typing & Evidence Boundary Invariants | `context_engineering` | `IMPORTED_UNVERIFIED` |

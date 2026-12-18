@@ -32,23 +32,11 @@ The skill provides a multi-command CLI helper under `scripts/deepen_cycle.py`:
 # 1. Scan for monolithic candidates > 200 lines
 python scripts/deepen_cycle.py scan --threshold 200 --output scan_results.json
 
-# 2. Plan submodule breakdown for a specific target
-python scripts/deepen_cycle.py plan --target src/harness/commands/plugins.py --output plan.json
+# 2. Check line count limits across submodules in a directory
+python scripts/deepen_cycle.py check-lines --dir _tools/arch_core --max-lines 200
 
-# 3. Check line count limits across submodules in a directory
-python scripts/deepen_cycle.py check-lines --dir src/harness/commands/plugins/ --max-lines 200
-
-# 4. Run contract verification and lint checks
-python scripts/deepen_cycle.py verify --test tests/test_plugins_decomposition.py --lint-target src/harness/commands/plugins/
-
-# 5. Synthesize interactive HTML visual review brief
-python scripts/deepen_cycle.py brief --cycle 71 --title "Plugin Commands Decomposition" --output-html %TEMP%\review.html
-
-# 6. Execute full multi-cycle regression gate
-python scripts/deepen_cycle.py regression --script scratch/run_full_cycle_regression.py
-
-# 7. Securely commit and push with token redaction
-python scripts/deepen_cycle.py push --cycle 71 --message "refactor(cycle-71): decompose plugin commands" --files src/harness/commands/plugins/ tests/test_plugins_decomposition.py
+# 3. Run contract verification and lint checks
+python scripts/deepen_cycle.py verify --test tests/test_arch_cli.py --lint-target _tools/arch_core
 ```
 
 ---

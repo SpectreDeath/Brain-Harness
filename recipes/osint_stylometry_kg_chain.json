@@ -14,8 +14,8 @@
       "ontology"
     ],
     "owner": "compose-fleet",
-    "last_verified_utc": "2026-12-15T16:40:34Z",
-    "last_receipt_id": "compb:436c74ee921e57dd7332117caa9c35dbed9e5f186061853a0af87700e9c0a94a",
+    "last_verified_utc": "2026-12-18T12:41:44Z",
+    "last_receipt_id": "compb:9540d43031b00435d5c53d9169ce93c69bed1f962d4d219154d5ffb7bfcbb781",
     "supersedes": null
   },
   "steps": [
@@ -24,7 +24,7 @@
       "harness": "harness-osint",
       "args": [
         "run-case",
-        "fixtures/case_manifest.json",
+        "conn:osint-case-manifest-json",
         "--detail",
         "full"
       ],
@@ -56,7 +56,7 @@
       "harness": "harness-stylometry-forensics",
       "args": [
         "run-pipeline",
-        "fixtures/stylo_manifest.json",
+        "conn:stylometry-forensics-stylo-manifest-json",
         "--detail",
         "complete"
       ],

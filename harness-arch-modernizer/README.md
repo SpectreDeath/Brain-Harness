@@ -25,19 +25,13 @@ Map causal DAG seams, isolate legacy blast radii, and decompose monolithic modul
 
 ## Quick Start
 
-Run from this harness directory (or via Prime's `.venv\Scripts\harness.exe` if not on PATH):
+Run standalone CLI, doc verification, and tests from this harness directory:
 
 ```powershell
-harness dock inspect .
-harness dock run harness-arch-modernizer validate
-harness dock run harness-arch-modernizer audit-docs
-harness dock run harness-arch-modernizer icm-audit
-harness dock run harness-arch-modernizer icm-links
-harness icm audit .
-harness icm links .
+python .agents/skills/architecture-deepening-workflow/scripts/arch_cli.py run-pipeline fixtures/arch_manifest.json --detail complete
+python _tools/audit_docs.py
+python -m pytest -q tests
 ```
-
-Without an activated venv, standalone doc verification also runs directly via `python _tools/audit_docs.py`.
 
 Deep references: [CONTEXT.md](CONTEXT.md), [Architecture](docs/ARCHITECTURE.md), [CLI Reference](docs/CLI_REFERENCE.md), [Worked Use Cases](docs/USE_CASES.md), [Graph Provenance](docs/PROVENANCE.md), [Operations Runbook](docs/RUNBOOK.md).
 
@@ -45,7 +39,6 @@ Deep references: [CONTEXT.md](CONTEXT.md), [Architecture](docs/ARCHITECTURE.md),
 
 | Skill | Spec | Companion Card |
 |---|---|---|
-| `icm-workspace-architect` | [SKILL.md](.agents/skills/icm-workspace-architect/SKILL.md) | [CARD.md](.agents/skills/icm-workspace-architect/CARD.md) |
 | `architecture-deepening-workflow` | [SKILL.md](.agents/skills/architecture-deepening-workflow/SKILL.md) | [CARD.md](.agents/skills/architecture-deepening-workflow/CARD.md) |
 | `monolith-decomposition-engine` | [SKILL.md](.agents/skills/monolith-decomposition-engine/SKILL.md) | [CARD.md](.agents/skills/monolith-decomposition-engine/CARD.md) |
 | `data-topology-mapper` | [SKILL.md](.agents/skills/data-topology-mapper/SKILL.md) | [CARD.md](.agents/skills/data-topology-mapper/CARD.md) |
@@ -56,9 +49,9 @@ Deep references: [CONTEXT.md](CONTEXT.md), [Architecture](docs/ARCHITECTURE.md),
 
 | KI ID | Title | Domain | Isnad |
 |---|---|---|---|
-| `ki_20261014_70_cycle_deepening_corpus` | Empirical 70-Cycle Architecture Deepening and Monolith Decomposition Corpus | `developer_experience/architecture` | `VERIFIED` |
-| `ki-deepening-cycle-history` | Architecture Deepening Cycle History — Cycle 2026-09-01 | `developer_experience` | `VERIFIED` |
-| `ki_self_20261003_04` | Dual-Store Autobiographical Memory Federation Architecture | `developer_experience/architecture` | `VERIFIED` |
-| `ki_self_20260907_04` | Architecture Deepening Loop Convergence & Verification Metrics | `developer_experience/velocity` | `VERIFIED` |
-| `ki_20261024_icm_architect` | Interpretable Context Methodology (ICM): Folder Structure as Agent Architecture, Five-Layer Hierarchy, Three Primitives, and Verified Stage Checks | `context_engineering/architecture` | `VERIFIED` |
-| `ki_self_20260907_01` | Deep-Module 3-Layer Architecture Graduation Pattern | `developer_experience/architecture` | `VERIFIED` |
+| `ki_20261014_70_cycle_deepening_corpus` | Empirical 70-Cycle Architecture Deepening and Monolith Decomposition Corpus | `developer_experience/architecture` | `IMPORTED_UNVERIFIED` |
+| `ki-deepening-cycle-history` | Architecture Deepening Cycle History — Cycle 2026-09-01 | `developer_experience` | `IMPORTED_UNVERIFIED` |
+| `ki_self_20261003_04` | Dual-Store Autobiographical Memory Federation Architecture | `developer_experience/architecture` | `IMPORTED_UNVERIFIED` |
+| `ki_self_20260907_04` | Architecture Deepening Loop Convergence & Verification Metrics | `developer_experience/velocity` | `IMPORTED_UNVERIFIED` |
+| `ki_20261024_icm_architect` | Interpretable Context Methodology (ICM): Folder Structure as Agent Architecture, Five-Layer Hierarchy, Three Primitives, and Verified Stage Checks | `context_engineering/architecture` | `IMPORTED_UNVERIFIED` |
+| `ki_self_20260907_01` | Deep-Module 3-Layer Architecture Graduation Pattern | `developer_experience/architecture` | `IMPORTED_UNVERIFIED` |

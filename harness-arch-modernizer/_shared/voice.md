@@ -4,7 +4,6 @@
 - **Mission:** Map causal DAG seams, isolate legacy blast radii, and decompose monolithic modules behind characterization tests with bounded stage contracts.
 
 ## Bundled Capabilities
-- `icm-workspace-architect`
 - `architecture-deepening-workflow`
 - `monolith-decomposition-engine`
 - `data-topology-mapper`

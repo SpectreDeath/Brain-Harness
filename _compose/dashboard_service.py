@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -14,6 +15,7 @@ from typing import Any, Callable, Sequence
 from .benchmark import DEFAULT_STRATEGIES, evaluate_scenario_pack
 from .cards import verify_card_parity
 from .catalog import resolve_harness_cli
+from .contracts import parse_strict_bool
 from .dag_runner import StepExecutor, execute_and_record, invoke_harness_cli, validate_step_timeout
 from .decision_engine import DecisionConfig, compare_strategies_on_query, decide_landscape
 from .io_guard import Budgets, ComposeFailure, bounded_read_json, bounded_read_text, discover_harness_dirs, parse_iso_utc
@@ -28,6 +30,13 @@ DASHBOARD_SCHEMA = "compose_core.dashboard/1"
 PytestRunner = Callable[[list[str], Path, dict[str, str], int], tuple[int, str, str]]
 
 
+def _coerce_bool(raw: Any, default: bool, *, field: str, operation: str) -> bool:
+    try:
+        return parse_strict_bool(raw, default=default, field=field)
+    except ValueError as exc:
+        raise ComposeFailure("malformed", str(exc), operation=operation) from exc
+
+
 def _coerce_int(raw: Any, default: int, *, field: str, operation: str) -> int:
     if raw is None:
         return default
@@ -39,10 +48,10 @@ def _coerce_int(raw: Any, default: int, *, field: str, operation: str) -> int:
         raise ComposeFailure("malformed", f"Invalid integer for {field!r}: {raw!r}", operation=operation) from exc
 
 _TEST_TARGETS: dict[str, tuple[str, list[str], str]] = {
-    "compose": ("Root Composition & Ports", ["tests/test_compose.py"], "10 tests covering catalog, ports, cryptographic tampering & live recipes"),
+    "compose": ("Root Composition & Ports", ["tests/test_compose.py"], "Tests covering catalog, ports, cryptographic tampering & live recipes"),
     "microkernel": ("Microkernels, Cards & Ontology Spider", ["tests/test_landscape_microkernel.py"], "Pure-stdlib AST, gates, Rule-37 parity, snap memory & .dialog closure"),
-    "benchmark_gate": ("A/B/C/D Benchmark & Ablation Gate", ["tests/benchmark_landscape_decision.py"], "Asserts Onto-KG + Memory beats md_grep & md_bm25 and verifies ablations"),
-    "all_landscape": ("All Root Landscape Suites", ["tests/test_compose.py", "tests/test_landscape_microkernel.py", "tests/benchmark_landscape_decision.py"], "Full composition + microkernel + benchmark suite"),
+    "benchmark_gate": ("A/B/C/D Benchmark & Ablation Gate", ["tests/test_benchmark_landscape_decision.py"], "Asserts Onto-KG + Memory beats md_grep & md_bm25 and verifies ablations"),
+    "all_landscape": ("All Root Landscape Suites", ["tests/test_compose.py", "tests/test_landscape_microkernel.py", "tests/test_benchmark_landscape_decision.py"], "Full composition + microkernel + benchmark suite"),
 }
 
 _CORE_SUITE_DESCRIPTIONS: dict[str, tuple[str, str]] = {
@@ -458,9 +467,9 @@ def run_benchmark_query(
     """Run A/B/C/D landscape evaluation with optional ephemeral custom scenario pack."""
     strats = body.get("strategies") or list(DEFAULT_STRATEGIES)
     custom_pack = body.get("custom_scenarios")
-    disable_inhibitory = bool(body.get("disable_inhibitory", False))
-    disable_taxonomy = bool(body.get("disable_taxonomy", False))
-    disable_memory = bool(body.get("disable_memory", False))
+    disable_inhibitory = _coerce_bool(body.get("disable_inhibitory"), False, field="disable_inhibitory", operation="dashboard_benchmark")
+    disable_taxonomy = _coerce_bool(body.get("disable_taxonomy"), False, field="disable_taxonomy", operation="dashboard_benchmark")
+    disable_memory = _coerce_bool(body.get("disable_memory"), False, field="disable_memory", operation="dashboard_benchmark")
     raw_hl = body.get("half_life_days")
     parsed_hl: float | None = None
     if raw_hl is not None:
@@ -501,14 +510,28 @@ def run_benchmark_query(
 
 def record_memory_episode(workspace_root: Path, body: dict[str, Any]) -> dict[str, Any]:
     """Record an execution episode into ``cards/snap_memory.json`` and return summary."""
+    raw_chain = body.get("harness_chain")
+    if not isinstance(raw_chain, list) or not raw_chain or any(not isinstance(h, str) or not h.startswith("harness-") for h in raw_chain):
+        raise ComposeFailure("malformed", "Expected non-empty 'harness_chain' list of harness-* names", operation="dashboard_memory_record")
+    discovered = {p.name for p in discover_harness_dirs(workspace_root)}
+    if discovered and any(h not in discovered for h in raw_chain):
+        unknown = [h for h in raw_chain if h not in discovered]
+        raise ComposeFailure("selection", f"Unknown harness name(s) in harness_chain: {unknown}", operation="dashboard_memory_record")
+    raw_receipt = body.get("receipt_id")
+    if raw_receipt is not None and not re.fullmatch(r"compb:[0-9a-f]{64}", str(raw_receipt)):
+        raise ComposeFailure("malformed", "Invalid receipt_id format; expected compb:<64-hex>", operation="dashboard_memory_record")
+    raw_ports = body.get("ports_used") or []
+    raw_tags = body.get("tags") or []
+    if not isinstance(raw_ports, list) or not isinstance(raw_tags, list):
+        raise ComposeFailure("malformed", "ports_used and tags must be lists", operation="dashboard_memory_record")
     doc = record_episode(
         workspace_root / "cards" / "snap_memory.json",
         query=str(body.get("query") or ""),
-        harness_chain=list(body.get("harness_chain") or []),
-        ports_used=list(body.get("ports_used") or []),
-        tags=list(body.get("tags") or []),
+        harness_chain=[str(h) for h in raw_chain],
+        ports_used=[str(p) for p in raw_ports],
+        tags=[str(t) for t in raw_tags],
         outcome=str(body.get("outcome") or "ok"),
-        receipt_id=body.get("receipt_id"),
+        receipt_id=str(raw_receipt) if raw_receipt is not None else None,
     )
     return {"schema": doc["schema"], "episode_count": doc["episode_count"], "latest": doc["episodes"][-1]}
 
@@ -519,6 +542,7 @@ def run_named_recipe(
     *,
     record_memory: bool = False,
     settings: SettingsRegistry | None = None,
+    approval_store: Any | None = None,
 ) -> dict[str, Any]:
     """Execute an existing recipe under ``recipes/`` safely inside an isolated temp run dir."""
     recipes_dir = (workspace_root / "recipes").resolve()
@@ -537,6 +561,7 @@ def run_named_recipe(
         record_memory=record_memory,
         memory_query=f"studio:{clean_id}",
         memory_tags=["studio", clean_id],
+        approval_store=approval_store,
     )
     step_statuses = {s["id"]: ("ok" if s["returncode"] == 0 else "error") for s in receipt["steps"]}
     return {
@@ -558,6 +583,7 @@ def synthesize_and_run(
     execute: bool = False,
     record_memory: bool = False,
     settings: SettingsRegistry | None = None,
+    approval_store: Any | None = None,
 ) -> dict[str, Any]:
     """Triage, synthesize a Rule-55 recipe, check near-duplicates, and optionally execute cleanly."""
     clean_q = query.strip()
@@ -593,6 +619,7 @@ def synthesize_and_run(
             record_memory=record_memory,
             memory_query=clean_q,
             memory_tags=["studio", "synthesized"],
+            approval_store=approval_store,
         )
         step_statuses = {s["id"]: ("ok" if s["returncode"] == 0 else "error") for s in receipt["steps"]}
         dag = build_recipe_dag(recipe, step_statuses=step_statuses)
@@ -629,15 +656,17 @@ def synthesize_and_run_request(
     body: dict[str, Any],
     *,
     settings: SettingsRegistry | None = None,
+    approval_store: Any | None = None,
 ) -> dict[str, Any]:
     """Coerce HTTP request parameters and delegate to ``synthesize_and_run``."""
     return synthesize_and_run(
         workspace_root,
         str(body.get("query") or ""),
         top_k=_coerce_int(body.get("top_k"), 3, field="top_k", operation="studio_synthesize_run"),
-        execute=bool(body.get("execute", False)),
-        record_memory=bool(body.get("record_memory", False)),
+        execute=_coerce_bool(body.get("execute"), False, field="execute", operation="studio_synthesize_run"),
+        record_memory=_coerce_bool(body.get("record_memory"), False, field="record_memory", operation="studio_synthesize_run"),
         settings=settings,
+        approval_store=approval_store,
     )
 
 
@@ -667,11 +696,12 @@ def run_experiment_query(
     body: dict[str, Any],
     *,
     settings: SettingsRegistry | None = None,
+    approval_store: Any | None = None,
 ) -> dict[str, Any]:
     """Execute 4-strategy comparison on a prompt with optional live recipe execution."""
     query = str(body.get("query") or "")
     top_k = _coerce_int(body.get("top_k"), 3, field="top_k", operation="dashboard_experiment")
-    execute = bool(body.get("execute", False))
+    execute = _coerce_bool(body.get("execute"), False, field="execute", operation="dashboard_experiment")
     policy = SettingsRegistry.coerce_policy(settings)
     budgets = policy.budgets
     half_life = policy.half_life_days
@@ -686,13 +716,16 @@ def run_experiment_query(
         settings=settings,
         half_life_days=half_life,
     )
-    if any(body.get(k) for k in ("disable_inhibitory", "disable_taxonomy", "disable_memory")):
+    disable_inhibitory = _coerce_bool(body.get("disable_inhibitory"), False, field="disable_inhibitory", operation="dashboard_experiment")
+    disable_taxonomy = _coerce_bool(body.get("disable_taxonomy"), False, field="disable_taxonomy", operation="dashboard_experiment")
+    disable_memory = _coerce_bool(body.get("disable_memory"), False, field="disable_memory", operation="dashboard_experiment")
+    if disable_inhibitory or disable_taxonomy or disable_memory:
         cfg = DecisionConfig(
             strategy="onto_graph_memory",
             top_k=top_k,
-            use_taxonomy=not bool(body.get("disable_taxonomy", False)),
-            use_inhibitory=not bool(body.get("disable_inhibitory", False)),
-            use_memory=not bool(body.get("disable_memory", False)),
+            use_taxonomy=not disable_taxonomy,
+            use_inhibitory=not disable_inhibitory,
+            use_memory=not disable_memory,
             half_life_days=half_life,
             emit_recipe=True,
         )
@@ -708,6 +741,7 @@ def run_experiment_query(
             workspace_root=workspace_root,
             budgets=budgets,
             catalog=snap.catalog,
+            approval_store=approval_store,
         )
         res["execution_receipt"] = verified
     return res
@@ -724,7 +758,7 @@ def update_runtime_settings(settings: SettingsRegistry, body: dict[str, Any]) ->
     if not isinstance(changes, list):
         raise ComposeFailure("malformed", "Expected 'changes' list in settings update", operation="update_settings")
     raw_rev = body.get("expected_revision")
-    expected_rev = int(raw_rev) if raw_rev is not None else None
+    expected_rev = _coerce_int(raw_rev, 0, field="expected_revision", operation="update_settings") if raw_rev is not None else None
     return settings.update_settings(changes, expected_revision=expected_rev)
 
 
@@ -810,7 +844,7 @@ def run_stylometry_analysis(
     }
     if candidates:
         spec["candidates"] = candidates
-    if body.get("use_fixture_references", True):
+    if _coerce_bool(body.get("use_fixture_references"), True, field="use_fixture_references", operation="dashboard_stylometry"):
         vp = stylo_root / "fixtures" / "vault_samples.json"
         sp = stylo_root / "fixtures" / "signatures.json"
         if vp.is_file():

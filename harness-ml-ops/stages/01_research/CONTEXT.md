@@ -4,7 +4,7 @@ One job: Research & Baseline Audit for `machine_learning`.
 
 ## Scope
 Compute analytical and numerical gradients for MLP blocks, validate Xavier/He initializations, and seal loss/grad norms into ev:<sha256>.
-Allowed skills: `icm-workspace-architect`, `neural-network-from-scratch`, `deepselect-topk-optimizer`, `survival-analysis`, `hf-datasets-engineer`, `compute-model-assessor`.
+Allowed skills: `neural-network-from-scratch`, `deepselect-topk-optimizer`, `survival-analysis`, `hf-datasets-engineer`, `compute-model-assessor`.
 
 ## Inputs
 - Domain voice & boundaries: `../../_shared/voice.md`

@@ -17,6 +17,7 @@ if (_REPO_ROOT / "_compose" / "contracts.py").is_file() and str(_REPO_ROOT) not 
 from _compose.contracts import (  # noqa: E402
     DEFAULT_AGENT_RESULT_BUDGET_BYTES,
     bundle_checksum,
+    confine_manifest_path,
     deliver_budgeted_result as _deliver_budgeted_contract,
     extract_record_entities,
     inspect_standard_bundle,
@@ -139,17 +140,24 @@ def run_pipeline(
         raise TargetFailure("selection", f"Input target not found: {tpath.name}", operation="run_pipeline")
 
     dataset_paths: list[Path] = []
-    case_id = "VIZ-DEMO-001"
+    case_id = f"viz-{tpath.stem}"
 
     if tpath.suffix.lower() == ".json":
         raw = bounded_read_json(tpath, b.max_bytes)
         if isinstance(raw, dict) and ("datasets" in raw or "dataset" in raw) and "records" not in raw:
-            case_id = str(raw.get("case_id") or case_id)
+            case_id = str(raw.get("case_id") or "").strip()
+            if not case_id:
+                raise TargetFailure("selection", "Manifest missing required case_id", operation="run_pipeline")
             raw_list = raw.get("datasets") if raw.get("datasets") is not None else [raw["dataset"]]
             if not isinstance(raw_list, list) or not raw_list:
                 raise TargetFailure("malformed", "Manifest 'datasets' must be a non-empty list", operation="run_pipeline")
+            base = tpath.parent
+            harness_root = Path(__file__).resolve().parents[2]
+            allowed_root = harness_root if base.is_relative_to(harness_root) else base
             for rel in raw_list:
-                dataset_paths.append((tpath.parent / str(rel)).resolve())
+                dataset_paths.append(
+                    confine_manifest_path(base, rel, allowed_root=allowed_root, operation="run_pipeline", error_cls=TargetFailure)
+                )
         else:
             dataset_paths = [tpath]
     else:

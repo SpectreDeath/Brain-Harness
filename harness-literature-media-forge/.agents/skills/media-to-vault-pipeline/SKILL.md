@@ -20,36 +20,30 @@ This workflow coordinates and reuses the following core skills:
 ## Quick Start
 
 ```bash
-# Option A: One-Shot Composite Pipeline Execution (Recommended)
-python .agents/skills/media-to-vault-pipeline/scripts/media_pipeline_cli.py run --source "https://www.youtube.com/watch?v=EXAMPLE" --ki-id "ki_video_distill_01" --skill-name "sample-domain-skill" --output %TEMP%/pipeline_report.json
+# Run the end-to-end literature and media distillation pipeline
+python .agents/skills/book-to-skill-forge/scripts/lit_cli.py run-pipeline fixtures/lit_manifest.json --detail summary
 
-# Option B: Granular Multi-Step Execution
-# 1. Fetch transcript from YouTube video URL or local file
-python .agents/skills/media-to-vault-pipeline/scripts/media_pipeline_cli.py fetch-transcript --source "https://www.youtube.com/watch?v=EXAMPLE" --output %TEMP%/raw_transcript.json
+# Distill a chapter or transcript into dual-lens seams
+python .agents/skills/book-to-skill-forge/scripts/lit_cli.py dual-lens --source-text fixtures/sample_chapter.md --output %TEMP%/distilled_seams.json
 
-# 2. Distill into dual-lens seams (epistemic claims vs procedural steps)
-python .agents/skills/media-to-vault-pipeline/scripts/media_pipeline_cli.py distill-seams --transcript %TEMP%/raw_transcript.json --output %TEMP%/distilled_seams.json
+# Verify verbatim claim quotes against transcript cues
+python .agents/skills/book-to-skill-forge/scripts/lit_cli.py verify-vault --transcript fixtures/sample_transcript.vtt --claims %TEMP%/distilled_seams.json --output %TEMP%/verified_vault.json
 
-# 3. Verify isnad chain-of-custody for extracted claims
-python .agents/skills/media-to-vault-pipeline/scripts/media_pipeline_cli.py verify-isnad --distilled %TEMP%/distilled_seams.json --output %TEMP%/isnad_ledger.json
-
-# 4. Commit to canonical Knowledge Vault (.harness/knowledge/<ki_id>/)
-python .agents/skills/media-to-vault-pipeline/scripts/media_pipeline_cli.py commit-vault --ki-id "ki_video_distill_01" --distilled %TEMP%/distilled_seams.json --output %TEMP%/vault_commit.json
-
-# 5. Scaffold production agent skill
-python .agents/skills/media-to-vault-pipeline/scripts/media_pipeline_cli.py scaffold-skill --skill-name "sample-domain-skill" --distilled %TEMP%/distilled_seams.json --output %TEMP%/skill_scaffold.json
+# Export knowledge graph triples and inspect bundle
+python .agents/skills/book-to-skill-forge/scripts/lit_cli.py kg-export --manifest fixtures/lit_manifest.json --output %TEMP%/kg_triples.json
+python .agents/skills/book-to-skill-forge/scripts/lit_cli.py inspect-bundle %TEMP%/bundle.json
 ```
 
 ## Utility Scripts
 
-The companion CLI script `scripts/media_pipeline_cli.py` delegates to `media_pipeline_engine.py` and implements both composite and modular subcommands:
+This workflow delegates to `../book-to-skill-forge/scripts/lit_cli.py` (backed by `_tools/lit_core`):
 
-- `run`: Executes the complete media-to-vault pipeline in a single atomic call with isnad validation and canonical dual-file vault commitment.
-- `fetch-transcript`: Connects to `youtube-transcript-fetcher` or reads local transcripts, outputting timed segments and dialogue to `--output <file.json>`.
-- `distill-seams`: Partitions unstructured media into Seam 1 (Epistemic Ground Truth) and Seam 2 (Procedural Agent Capabilities) per Rule 41.
-- `verify-isnad`: Validates claim citations against video timestamp anchors, computing confidence scores.
-- `commit-vault`: Persists canonical dual-file Knowledge Items (`metadata.json` + `summary.md`) under `.harness/knowledge/<ki_id>/` per Rule 40.
-- `scaffold-skill`: Generates slotted, frozen skill models (`SKILL.md`, `CARD.md`, `config.default.yaml`) adhering to Rule 37 & 44.
+- `run-pipeline`: Executes the end-to-end literature and media distillation pipeline from a manifest JSON.
+- `dual-lens`: Partitions unstructured text/transcripts into epistemic and procedural seams per Rule 41.
+- `verify-vault`: Validates claim quotes against transcript cues and timestamps.
+- `tfidf-links`: Computes TF-IDF cosine links across literature and transcript items.
+- `kg-export`: Exports distilled claims and links as `kg_triples/1`.
+- `inspect-bundle`: Verifies bundle integrity and receipts.
 
 ## Workflow Stages
 

@@ -392,24 +392,32 @@ document.querySelectorAll('.tab').forEach(btn => {
 });
 
 async function loadOverview() {
-  OVERVIEW = await api('/api/overview');
-  $('#top-pills').innerHTML = `
-    <span class="pill">Harnesses: <strong>${OVERVIEW.harness_count}</strong></span>
-    <span class="pill">Card Parity: <strong>${OVERVIEW.card_parity_count}/${OVERVIEW.harness_count}</strong></span>
-    <span class="pill">Capabilities: <strong>${OVERVIEW.declared_capability_count}</strong> declared (${OVERVIEW.ontology_capability_count} ontology)</span>
-    <span class="pill">Snap Edges: <strong>${OVERVIEW.snap_edge_count}</strong></span>
-    <span class="pill">KG Triples: <strong>${OVERVIEW.triple_count}</strong></span>
-    <span class="pill">Episodes: <strong>${OVERVIEW.episode_count}</strong></span>`;
-  const sel = $('#harness-select');
-  sel.innerHTML = OVERVIEW.harnesses.map(h => `<option value="${esc(h.harness)}">${esc(h.harness)} (${esc(h.domain)})</option>`).join('');
-  sel.onchange = () => inspectHarness(sel.value);
+  try {
+    OVERVIEW = await api('/api/overview');
+    $('#top-pills').innerHTML = `
+      <span class="pill">Harnesses: <strong>${OVERVIEW.harness_count}</strong></span>
+      <span class="pill">Card Parity: <strong>${OVERVIEW.card_parity_count}/${OVERVIEW.harness_count}</strong></span>
+      <span class="pill">Capabilities: <strong>${OVERVIEW.declared_capability_count}</strong> declared (${OVERVIEW.ontology_capability_count} ontology)</span>
+      <span class="pill">Snap Edges: <strong>${OVERVIEW.snap_edge_count}</strong></span>
+      <span class="pill">KG Triples: <strong>${OVERVIEW.triple_count}</strong></span>
+      <span class="pill">Episodes: <strong>${OVERVIEW.episode_count}</strong></span>`;
+    const sel = $('#harness-select');
+    sel.innerHTML = OVERVIEW.harnesses.map(h => `<option value="${esc(h.harness)}">${esc(h.harness)} (${esc(h.domain)})</option>`).join('');
+    sel.onchange = () => inspectHarness(sel.value);
 
-  const tb = $('#test-buttons');
-  tb.innerHTML = Object.entries(OVERVIEW.test_targets).map(([k, v]) =>
-    `<button class="${k==='all_landscape'?'':'secondary'}" onclick="runTestTarget('${esc(k)}')" title="${esc(v.description)}">${esc(v.label)}</button>`
-  ).join('');
-  renderGraphSVG('harness-osint');
-  inspectHarness('harness-osint');
+    const tb = $('#test-buttons');
+    tb.innerHTML = Object.entries(OVERVIEW.test_targets).map(([k, v]) =>
+      `<button class="${k==='all_landscape'?'':'secondary'}" data-target="${esc(k)}" title="${esc(v.description)}">${esc(v.label)}</button>`
+    ).join('');
+    tb.onclick = (e) => {
+      const btn = e.target.closest('button[data-target]');
+      if (btn) runTestTarget(btn.dataset.target);
+    };
+    renderGraphSVG('harness-osint');
+    inspectHarness('harness-osint');
+  } catch (e) {
+    $('#top-pills').innerHTML = `<span class="badge b-err">Error loading overview: ${esc(e.message)}</span>`;
+  }
 }
 
 function pct(v) { return v == null ? 'n/a' : (v * 100).toFixed(1) + '%'; }
@@ -454,7 +462,7 @@ async function runBenchmark() {
         <td>${pct(m.precision)} / ${pct(m.recall)}</td>
         <td><span class="badge ${oosCls}">${pct(m.out_of_scope_violation_rate)}</span></td>
         <td>${pct(m.bridge_discovery_recall)}</td>
-        <td>${pct(m.executable_recipe_validity_rate)}</td>
+        <td>${pct(m.static_recipe_validity_rate)}</td>
         <td><strong>${m.mean_estimated_tokens}</strong> tok</td>
         <td>${m.mean_latency_ms} ms</td>
       </tr>`;
@@ -559,14 +567,18 @@ async function runTestTarget(targetKey) {
 async function runIntegrity() {
   const card = $('#test-output-card');
   card.style.display = 'block';
-  const res = await api('/api/tests/integrity', 'POST', {});
-  const expectedCount = OVERVIEW ? OVERVIEW.harness_count : res.microkernel_count;
-  $('#test-badge').innerHTML = res.landscape_fresh && res.microkernel_count === expectedCount && res.card_parity_count === expectedCount
-    ? `<span class="badge b-ok">${res.microkernel_count}/${expectedCount} Microkernels, ${res.card_parity_count}/${expectedCount} Card Parity &amp; KG Fresh</span>`
-    : `<span class="badge b-err">Drift Detected</span>`;
-  $('#test-duration').textContent = `${res.duration_ms} ms`;
-  $('#test-cases-list').innerHTML = '';
-  $('#test-raw-log').textContent = JSON.stringify(res, null, 2);
+  try {
+    const res = await api('/api/tests/integrity', 'POST', {});
+    const expectedCount = OVERVIEW ? OVERVIEW.harness_count : res.microkernel_count;
+    $('#test-badge').innerHTML = res.landscape_fresh && res.microkernel_count === expectedCount && res.card_parity_count === expectedCount
+      ? `<span class="badge b-ok">${res.microkernel_count}/${expectedCount} Microkernels, ${res.card_parity_count}/${expectedCount} Card Parity &amp; KG Fresh</span>`
+      : `<span class="badge b-err">Drift Detected</span>`;
+    $('#test-duration').textContent = `${res.duration_ms} ms`;
+    $('#test-cases-list').innerHTML = '';
+    $('#test-raw-log').textContent = JSON.stringify(res, null, 2);
+  } catch (e) {
+    $('#test-badge').innerHTML = `<span class="badge b-err">Error: ${esc(e.message)}</span>`;
+  }
 }
 
 function renderGraphSVG(selectedHarness) {
@@ -591,12 +603,16 @@ function renderGraphSVG(selectedHarness) {
     const p = pos[h.harness];
     const isSel = h.harness === selectedHarness;
     const label = h.harness.replace('harness-', '');
-    out += `<g style="cursor:pointer;" onclick="selectGraphHarness('${esc(h.harness)}')">
+    out += `<g style="cursor:pointer;" data-harness="${esc(h.harness)}">
       <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${isSel?10:6.5}" fill="${isSel?'#58a6ff':'#161b22'}" stroke="${isSel?'#fff':'#58a6ff'}" stroke-width="1.5" />
       <text x="${p.x.toFixed(1)}" y="${(p.y + (p.y < cy ? -12 : 16)).toFixed(1)}" text-anchor="middle" font-size="10" fill="${isSel?'#ffffff':'#8b949e'}">${esc(label)}</text>
     </g>`;
   }
   svg.innerHTML = out;
+  svg.onclick = (e) => {
+    const g = e.target.closest('g[data-harness]');
+    if (g) selectGraphHarness(g.dataset.harness);
+  };
 }
 
 window.selectGraphHarness = (hname) => {
@@ -641,16 +657,20 @@ $('#btn-integrity').onclick = runIntegrity;
 $('#btn-reload-mem').onclick = loadMemory;
 $('#btn-save-ep').onclick = async () => {
   if (!LAST_EXP) return;
-  const best = LAST_EXP.full_results.onto_graph_memory;
-  await api('/api/memory/record', 'POST', {
-    query: LAST_EXP.query,
-    harness_chain: best.selected_harnesses,
-    outcome: 'ok',
-    receipt_id: (LAST_EXP.execution_receipt || {}).receipt_id || null,
-  });
-  await loadOverview();
-  await loadMemory();
-  alert('Episode recorded into cards/snap_memory.json');
+  try {
+    const best = LAST_EXP.full_results.onto_graph_memory;
+    await api('/api/memory/record', 'POST', {
+      query: LAST_EXP.query,
+      harness_chain: best.selected_harnesses,
+      outcome: 'ok',
+      receipt_id: (LAST_EXP.execution_receipt || {}).receipt_id || null,
+    });
+    await loadOverview();
+    await loadMemory();
+    alert('Episode recorded into cards/snap_memory.json');
+  } catch (e) {
+    alert('Error recording episode: ' + e.message);
+  }
 };
 document.querySelectorAll('.preset').forEach(el => {
   el.onclick = () => { $('#exp-query').value = el.dataset.q; runExperiment(false); };
@@ -785,10 +805,14 @@ async function runSynthesizeStudio(execute) {
 async function runTriage() {
   const q = $('#triage-query').value.trim();
   if (!q) return;
-  const d = await api('/api/triage', 'POST', { query: q });
-  $('#triage-out').innerHTML = `<span class="badge b-info">${esc(d.recommendation)}</span> `
-    + `Triggers: <strong>${d.ontology_triggers}/4</strong> · Top Harnesses: <span class="mono">${esc((d.top_harnesses||[]).join(' -> '))}</span>`
-    + `<pre style="margin-top:8px;">${esc(JSON.stringify(d.checks, null, 2))}</pre>`;
+  try {
+    const d = await api('/api/triage', 'POST', { query: q });
+    $('#triage-out').innerHTML = `<span class="badge b-info">${esc(d.recommendation)}</span> `
+      + `Triggers: <strong>${d.ontology_triggers}/4</strong> · Top Harnesses: <span class="mono">${esc((d.top_harnesses||[]).join(' -> '))}</span>`
+      + `<pre style="margin-top:8px;">${esc(JSON.stringify(d.checks, null, 2))}</pre>`;
+  } catch (e) {
+    $('#triage-out').innerHTML = `<span class="badge b-err">Error: ${esc(e.message)}</span>`;
+  }
 }
 
 async function runSelectedRecipe() {
@@ -812,35 +836,47 @@ async function runSelectedRecipe() {
 
 let APPROVAL_CACHE = [];
 async function loadApprovals() {
-  const q = await api('/api/approvals');
-  APPROVAL_CACHE = q.pending || [];
-  $('#approvals-list').innerHTML = APPROVAL_CACHE.length ? APPROVAL_CACHE.map((item, idx) => `
-    <div class="card" style="margin:8px 0;">
-      <div class="row" style="justify-content:space-between;">
-        <div><strong>${esc(item.call.action_id)}</strong> <span class="badge b-warn">${esc(item.decision)}</span>
-        ${item.opinion ? `<div style="margin-top:4px;">${renderIntervalBar(item.opinion, 'Belief [b,b+u]:')}</div>` : ''}
-        <div class="mono muted">${esc(JSON.stringify(item.call.params))}</div></div>
-        <div class="row">
-          <button onclick="decideApproval(${idx}, true)">Approve</button>
-          <button class="secondary" onclick="decideApproval(${idx}, false)">Deny</button>
+  try {
+    const q = await api('/api/approvals');
+    APPROVAL_CACHE = q.pending || [];
+    $('#approvals-list').innerHTML = APPROVAL_CACHE.length ? APPROVAL_CACHE.map((item, idx) => `
+      <div class="card" style="margin:8px 0;">
+        <div class="row" style="justify-content:space-between;">
+          <div><strong>${esc(item.call.action_id)}</strong> <span class="badge b-warn">${esc(item.decision)}</span>
+          ${item.opinion ? `<div style="margin-top:4px;">${renderIntervalBar(item.opinion, 'Belief [b,b+u]:')}</div>` : ''}
+          <div class="mono muted">${esc(JSON.stringify(item.call.params))}</div></div>
+          <div class="row">
+            <button data-app-idx="${idx}" data-approved="true">Approve</button>
+            <button class="secondary" data-app-idx="${idx}" data-approved="false">Deny</button>
+          </div>
         </div>
-      </div>
-    </div>`).join('') : '<div class="muted">No pending human_approval_gate calls.</div>';
-  $('#approvals-history-table tbody').innerHTML = (q.decisions || []).map(d => `<tr>
-    <td><strong>${esc(d.action_id)}</strong></td>
-    <td><span class="badge ${d.decision==='ALLOW_APPROVED'?'b-ok':'b-err'}">${esc(d.decision)}</span></td>
-    <td>${esc(d.reviewer)}</td>
-    <td class="mono" style="font-size:11px;">${esc(d.action_audit_id)}</td>
-    <td class="mono" style="font-size:11px;">${esc(d.decided_at_utc)}</td>
-  </tr>`).join('') || '<tr><td colspan="5" class="muted">No persisted operator decisions yet.</td></tr>';
+      </div>`).join('') : '<div class="muted">No pending human_approval_gate calls.</div>';
+    $('#approvals-list').onclick = (e) => {
+      const btn = e.target.closest('button[data-app-idx]');
+      if (btn) decideApproval(Number(btn.dataset.appIdx), btn.dataset.approved === 'true');
+    };
+    $('#approvals-history-table tbody').innerHTML = (q.decisions || []).map(d => `<tr>
+      <td><strong>${esc(d.action_id)}</strong></td>
+      <td><span class="badge ${d.decision==='ALLOW_APPROVED'?'b-ok':'b-err'}">${esc(d.decision)}</span></td>
+      <td>${esc(d.reviewer)}</td>
+      <td class="mono" style="font-size:11px;">${esc(d.action_audit_id)}</td>
+      <td class="mono" style="font-size:11px;">${esc(d.decided_at_utc)}</td>
+    </tr>`).join('') || '<tr><td colspan="5" class="muted">No persisted operator decisions yet.</td></tr>';
+  } catch (e) {
+    $('#approvals-list').innerHTML = `<span class="badge b-err">Error: ${esc(e.message)}</span>`;
+  }
 }
 
 async function decideApproval(idx, approved) {
   const item = APPROVAL_CACHE[idx];
   if (!item) return;
-  const res = await api('/api/approvals/decide', 'POST', { call: item.call, approved });
-  $('#approval-receipt').textContent = JSON.stringify(res, null, 2);
-  await loadApprovals();
+  try {
+    const res = await api('/api/approvals/decide', 'POST', { call: item.call, approved });
+    $('#approval-receipt').textContent = JSON.stringify(res, null, 2);
+    await loadApprovals();
+  } catch (e) {
+    $('#approval-receipt').textContent = 'Error: ' + e.message;
+  }
 }
 
 $('#btn-synth-only').onclick = () => runSynthesizeStudio(false);

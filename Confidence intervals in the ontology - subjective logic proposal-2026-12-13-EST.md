@@ -1,6 +1,6 @@
 # Confidence intervals in the ontology — subjective-logic proposal
 
-Drafted 2026-12-13. Status: proposal, nothing applied. Origin: a noisy input
+Drafted 2026-12-13. Status: implemented (canonical `_compose/opinions.py`, mirrored in `osint_core`/`kg_core`/`ont_core`/`portal_core`, wired across `_compose/decision_engine.py`, `_compose/snap_memory.py`, `_compose/recipe_registry.py`, and `_compose/dashboard.py`). Origin: a noisy input
 channel (autocorrect substituting words) made the general problem visible —
 the system constantly interprets, matches, and concludes under uncertainty,
 but records only point scores. A point score hides how much evidence stands
@@ -10,9 +10,9 @@ so it replicates instead of being reinvented per harness.
 
 ## The problem with point scores
 
-Case entities carry confidences like 0.95 and 0.50. Subject-2 at 0.95 rests on
+Case entities carry confidences like 0.95 and 0.50. Subject-1 at 0.95 rests on
 five independent institutional matches plus co-authorship. A hypothetical
-0.95 from a single strong match would display identically. Subject-3's ICIJ
+0.95 from a single strong match would display identically. Subject-3's Registry-1
 link at 0.50 rests on a company name and an address; the number cannot say
 "wide open, dig here." Everywhere the fleet scores — ACH hypotheses, entity
 resolution, answerability, recipe promotion, snap episodes — the same
@@ -41,7 +41,7 @@ That is the second problem, not the first.
 ## Why it fits this system
 
 - **ACH already produces the inputs.** Consistent captures are r,
-  inconsistent captures are s. Subject-2 H1 (5 consistent, 1 inconsistent) becomes
+  inconsistent captures are s. Subject-1 H1 (5 consistent, 1 inconsistent) becomes
   b = 5/8, d = 1/8, u = 2/8 — interval [0.625, 0.875]. Thin-evidence
   hypotheses stay visibly wide instead of scoring a misleading midpoint.
 - **3-valued epistemics already declared.** OSInt's invariant separates

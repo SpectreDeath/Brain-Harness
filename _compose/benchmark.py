@@ -6,6 +6,8 @@ import html
 from pathlib import Path
 from typing import Any, Sequence
 
+from .contracts import parse_strict_bool
+from .dag_runner import execute_and_record
 from .decision_engine import DecisionConfig, decide_landscape, load_lexical_corpus
 from .io_guard import Budgets, ComposeFailure, bounded_read_json
 from .landscape_kg import load_workspace_snapshot
@@ -61,6 +63,7 @@ def evaluate_scenario_pack(
     disable_taxonomy: bool = False,
     disable_memory: bool = False,
     half_life_days: float | None = None,
+    execute_recipes: bool = False,
     settings: SettingsRegistry | None = None,
     budgets: Budgets | None = None,
 ) -> dict[str, Any]:
@@ -93,7 +96,7 @@ def evaluate_scenario_pack(
             expected = set(sc.get("expected_harnesses") or [])
             forbidden = set(sc.get("forbidden_harnesses") or [])
             req_bridges = set(sc.get("required_bridges") or [])
-            require_recipe = bool(sc.get("require_recipe", False))
+            require_recipe = parse_strict_bool(sc.get("require_recipe"), default=False, field="require_recipe")
             top_k = int(sc.get("top_k", max(3, len(expected))))
 
             prior_events = sc.get("prior_events")
@@ -123,6 +126,20 @@ def evaluate_scenario_pack(
             oos_viol = 1.0 if (sel & forbidden) else 0.0
             bridge_rec = (len(sel & req_bridges) / len(req_bridges)) if req_bridges else None
             rec_ok = (1.0 if res.get("recipe_valid") else 0.0) if require_recipe else None
+            live_ok: float | None = None
+            if execute_recipes and require_recipe and res.get("recipe_valid") and isinstance(res.get("recipe"), dict):
+                try:
+                    _rcpt, verified = execute_and_record(
+                        res["recipe"],
+                        workspace_root=root,
+                        budgets=policy.budgets,
+                        catalog=cat,
+                    )
+                    live_ok = 1.0 if verified.get("verified") else 0.0
+                except ComposeFailure:
+                    live_ok = 0.0
+            elif execute_recipes and require_recipe:
+                live_ok = 0.0
 
             row = {
                 "scenario_id": sid,
@@ -137,6 +154,7 @@ def evaluate_scenario_pack(
                 "oos_violation": oos_viol,
                 "bridge_recall": bridge_rec,
                 "recipe_valid": rec_ok,
+                "live_recipe_ok": live_ok,
                 "estimated_tokens": res["metrics"]["estimated_tokens"],
                 "latency_ms": res["metrics"]["latency_ms"],
                 "trace_complete": 1.0 if res["metrics"]["trace_complete"] else 0.0,
@@ -150,6 +168,7 @@ def evaluate_scenario_pack(
 
         bridge_vals = [float(r["bridge_recall"]) for r in all_rows if r["bridge_recall"] is not None]
         recipe_vals = [float(r["recipe_valid"]) for r in all_rows if r["recipe_valid"] is not None]
+        live_vals = [float(r["live_recipe_ok"]) for r in all_rows if r["live_recipe_ok"] is not None]
 
         scorecard[strat] = {
             "scenario_count": len(all_rows),
@@ -158,7 +177,8 @@ def evaluate_scenario_pack(
             "f1": _mean([r["f1"] for r in all_rows]),
             "out_of_scope_violation_rate": _mean([r["oos_violation"] for r in all_rows]),
             "bridge_discovery_recall": _mean(bridge_vals) if bridge_vals else None,
-            "executable_recipe_validity_rate": _mean(recipe_vals) if recipe_vals else None,
+            "static_recipe_validity_rate": _mean(recipe_vals) if recipe_vals else None,
+            "live_recipe_execution_rate": (_mean(live_vals) if live_vals else None) if execute_recipes else None,
             "mean_estimated_tokens": round(sum(r["estimated_tokens"] for r in all_rows) / len(all_rows), 1),
             "mean_latency_ms": round(sum(r["latency_ms"] for r in all_rows) / len(all_rows), 2),
             "trace_completeness": _mean([r["trace_complete"] for r in all_rows]),
@@ -194,7 +214,7 @@ def render_benchmark_html(report: dict[str, Any]) -> str:
     rows_html: list[str] = []
     for strat, m in sc.items():
         br = f"{round((m['bridge_discovery_recall'] or 0) * 100, 1)}%" if m["bridge_discovery_recall"] is not None else "n/a"
-        rv = f"{round((m['executable_recipe_validity_rate'] or 0) * 100, 1)}%" if m["executable_recipe_validity_rate"] is not None else "n/a"
+        rv = f"{round((m['static_recipe_validity_rate'] or 0) * 100, 1)}%" if m["static_recipe_validity_rate"] is not None else "n/a"
         rows_html.append(
             f"<tr class='border-t border-[#30363d]'>"
             f"<td class='py-3 px-4 font-mono text-blue-300'>{html.escape(strat)}</td>"
@@ -308,8 +328,10 @@ def compare_benchmark_runs(
         base_f1s.append(b_f1)
         cand_f1s.append(c_f1)
         delta = round(c_f1 - b_f1, 6)
-        b_oos = bool(b_row.get("oos_violation", False))
-        c_oos = bool(c_row.get("oos_violation", False))
+        b_raw_oos = b_row.get("oos_violation")
+        c_raw_oos = c_row.get("oos_violation")
+        b_oos = float(b_raw_oos) > 0.0 if isinstance(b_raw_oos, float) else parse_strict_bool(b_raw_oos, default=False, field="oos_violation")
+        c_oos = float(c_raw_oos) > 0.0 if isinstance(c_raw_oos, float) else parse_strict_bool(c_raw_oos, default=False, field="oos_violation")
         if c_f1 < b_f1 - tolerance or (not b_oos and c_oos):
             task_regressions.append(
                 {

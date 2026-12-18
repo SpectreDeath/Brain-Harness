@@ -104,8 +104,8 @@ def test_memory_subcommands_and_threshold_edges(tmp_path: Path) -> None:
     ents_p = tmp_path / "entities.json"
     ents_p.write_text(
         json.dumps([
-            {"id": "e1", "name": "Palantir Technologies Inc"},
-            {"id": "e2", "name": "Palantir Technologies Inc."},
+            {"id": "e1", "name": "Acme Analytics Inc"},
+            {"id": "e2", "name": "Acme Analytics Inc."},
             {"id": "low", "name": "zzzz"},
         ]),
         encoding="utf-8",

@@ -4,7 +4,6 @@
 - **Mission:** Govern portable 3-tier terminal coding agent loops, 4-tier tool permissions with symlink sandboxes, Elephant-Goldfish 5-stage antagonistic review gates, and 6-layer context stacks.
 
 ## Bundled Capabilities
-- `icm-workspace-architect`
 - `pi-coding-harness`
 - `shim-harness-governor`
 - `elephant-goldfish-governor`

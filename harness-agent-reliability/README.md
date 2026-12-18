@@ -25,19 +25,13 @@ Evaluate, calibrate, and harden autonomous coding harnesses using 5-part reliabi
 
 ## Quick Start
 
-Run from this harness directory (or via Prime's `.venv\Scripts\harness.exe` if not on PATH):
+Run standalone CLI, doc verification, and tests from this harness directory:
 
 ```powershell
-harness dock inspect .
-harness dock run harness-agent-reliability validate
-harness dock run harness-agent-reliability audit-docs
-harness dock run harness-agent-reliability icm-audit
-harness dock run harness-agent-reliability icm-links
-harness icm audit .
-harness icm links .
+python .agents/skills/agentic-reliability-harness/scripts/rel_cli.py run-pipeline fixtures/rel_manifest.json --detail complete
+python _tools/audit_docs.py
+python -m pytest -q tests
 ```
-
-Without an activated venv, standalone doc verification also runs directly via `python _tools/audit_docs.py`.
 
 Deep references: [CONTEXT.md](CONTEXT.md), [Architecture](docs/ARCHITECTURE.md), [CLI Reference](docs/CLI_REFERENCE.md), [Worked Use Cases](docs/USE_CASES.md), [Graph Provenance](docs/PROVENANCE.md), [Operations Runbook](docs/RUNBOOK.md).
 
@@ -45,7 +39,6 @@ Deep references: [CONTEXT.md](CONTEXT.md), [Architecture](docs/ARCHITECTURE.md),
 
 | Skill | Spec | Companion Card |
 |---|---|---|
-| `icm-workspace-architect` | [SKILL.md](.agents/skills/icm-workspace-architect/SKILL.md) | [CARD.md](.agents/skills/icm-workspace-architect/CARD.md) |
 | `agentic-reliability-harness` | [SKILL.md](.agents/skills/agentic-reliability-harness/SKILL.md) | [CARD.md](.agents/skills/agentic-reliability-harness/CARD.md) |
 | `self-evaluating-ai-pipeline` | [SKILL.md](.agents/skills/self-evaluating-ai-pipeline/SKILL.md) | [CARD.md](.agents/skills/self-evaluating-ai-pipeline/CARD.md) |
 | `coding-harness-calibrator` | [SKILL.md](.agents/skills/coding-harness-calibrator/SKILL.md) | [CARD.md](.agents/skills/coding-harness-calibrator/CARD.md) |
@@ -56,9 +49,9 @@ Deep references: [CONTEXT.md](CONTEXT.md), [Architecture](docs/ARCHITECTURE.md),
 
 | KI ID | Title | Domain | Isnad |
 |---|---|---|---|
-| `ki_vudathala_agentic_reliability_harness` | Agentic AI Reliability Testing Harness: Asymmetric Trust Boundaries, Five Structural Evaluation Levels, PEP Gateways, Behavioral Invariants, and Three-State Release Gates | `developer_experience/architecture` | `VERIFIED` |
-| `ki_google_research_uq_benchmark_2019_calibration_shift` | Google Research UQ Benchmark 2019: Predictive Uncertainty Under Dataset Shift, Brier Decomposition & Confidence-Threshold Coverage | `agent_orchestration` | `VERIFIED` |
-| `ki-harnesscompass-evolution` | HarnessCompass: Guiding Automatic Harness Evolution toward Generalizable and Effective Agent Harnesses | `agent_orchestration` | `VERIFIED` |
-| `ki_njoku_uncertainty_aware_systems` | Deterministic 3-Layer Uncertainty Interception & Overconfidence Mitigation | `agent_orchestration` | `VERIFIED` |
-| `ki_self_20260917_01` | Five-Part Agent Harness Architecture and Four-Mechanism Reliability Invariant | `agent_orchestration` | `VERIFIED` |
-| `ki_self_20260917_02` | Three-Layer LLM Evaluation Architecture, Golden Regression Suites, and Paired T-Test Significance Gating | `agent_orchestration` | `VERIFIED` |
+| `ki_vudathala_agentic_reliability_harness` | Agentic AI Reliability Testing Harness: Asymmetric Trust Boundaries, Five Structural Evaluation Levels, PEP Gateways, Behavioral Invariants, and Three-State Release Gates | `developer_experience/architecture` | `IMPORTED_UNVERIFIED` |
+| `ki_google_research_uq_benchmark_2019_calibration_shift` | Google Research UQ Benchmark 2019: Predictive Uncertainty Under Dataset Shift, Brier Decomposition & Confidence-Threshold Coverage | `agent_orchestration` | `IMPORTED_UNVERIFIED` |
+| `ki-harnesscompass-evolution` | HarnessCompass: Guiding Automatic Harness Evolution toward Generalizable and Effective Agent Harnesses | `agent_orchestration` | `IMPORTED_UNVERIFIED` |
+| `ki_njoku_uncertainty_aware_systems` | Deterministic 3-Layer Uncertainty Interception & Overconfidence Mitigation | `agent_orchestration` | `IMPORTED_UNVERIFIED` |
+| `ki_self_20260917_01` | Five-Part Agent Harness Architecture and Four-Mechanism Reliability Invariant | `agent_orchestration` | `IMPORTED_UNVERIFIED` |
+| `ki_self_20260917_02` | Three-Layer LLM Evaluation Architecture, Golden Regression Suites, and Paired T-Test Significance Gating | `agent_orchestration` | `IMPORTED_UNVERIFIED` |

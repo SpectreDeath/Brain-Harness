@@ -83,7 +83,6 @@ harness rea learn target_binary --dry-run
 Or execute via the co-located runner scripts (standalone stdlib forensics + unified REA gateway):
 
 ```bash
-python scripts/rea_toolkit_engine.py inspect target_binary --sanitize-paths
 python scripts/re_triage.py triage target_or_dir --html triage_brief.html
 python scripts/re_triage.py entropy target_binary
 python scripts/re_triage.py strings target_binary

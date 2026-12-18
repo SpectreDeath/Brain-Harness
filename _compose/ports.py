@@ -68,8 +68,8 @@ def _checked_schema_obj(
 ) -> dict[str, Any]:
     obj = _require_dict(payload, port, source_label)
     if schema_suffix is not None:
-        schema = str(obj.get("schema") or "")
-        if schema and not schema.endswith(schema_suffix):
+        schema = obj.get("schema")
+        if not isinstance(schema, str) or not schema.strip() or not schema.endswith(schema_suffix):
             raise ComposeFailure("malformed", f"Invalid {port} payload in {source_label}", operation="verify_artifact_schema", path=source_label)
     return obj
 
@@ -78,7 +78,7 @@ def _validate_kg_triples(payload: Any, source_label: str, *, deep_verify: bool) 
     del deep_verify
     obj = _checked_schema_obj(payload, "kg_triples/1", source_label, schema_suffix="kg_triples/1")
     triples = obj.get("triples")
-    if not isinstance(triples, list):
+    if not isinstance(triples, list) or any(not isinstance(t, dict) for t in triples):
         raise ComposeFailure("malformed", f"Invalid kg_triples/1 payload in {source_label}", operation="verify_artifact_schema", path=source_label)
     return {"port": "kg_triples/1", "sha256": _port_digest(obj), "triple_count": len(triples)}
 
@@ -91,29 +91,36 @@ def _validate_bundle(payload: Any, source_label: str, *, deep_verify: bool) -> d
     if not isinstance(bid, str) or not bid or not (isinstance(envelopes, list) or isinstance(entries, list)):
         raise ComposeFailure("malformed", f"Invalid bundle/2 payload in {source_label}", operation="verify_artifact_schema", path=source_label)
 
-    if deep_verify and ":" in bid:
+    if deep_verify:
+        if ":" not in bid:
+            raise ComposeFailure("integrity", f"Bundle missing prefix:digest bundle_id in {source_label}", operation="verify_artifact_schema", path=source_label, integrity_check="bundle_id")
         prefix, digest = bid.split(":", 1)
-        if len(digest) == 64 and (
-            (isinstance(envelopes, list) and prefix.endswith("b"))
-            or (isinstance(entries, list) and prefix in ("case", "bnd"))
-        ):
-            verify_bundle_checksum(
-                obj,
-                expected_prefix=prefix,
-                error_cls=ComposeFailure,
-                operation="verify_artifact_schema",
-                source_label=source_label,
-                integrity_check="bundle_id",
-            )
+        is_known_hex = len(digest) == 64 and all(c in "0123456789abcdef" for c in digest.lower())
+        valid_env_bundle = isinstance(envelopes, list) and prefix.endswith("b")
+        valid_case_bundle = isinstance(entries, list) and prefix in ("case", "bnd")
+        if not is_known_hex or not (valid_env_bundle or valid_case_bundle):
+            raise ComposeFailure("integrity", f"Invalid bundle_id checksum format {bid!r} in {source_label}", operation="verify_artifact_schema", path=source_label, integrity_check="bundle_id")
+        verify_bundle_checksum(
+            obj,
+            expected_prefix=prefix,
+            error_cls=ComposeFailure,
+            operation="verify_artifact_schema",
+            source_label=source_label,
+            integrity_check="bundle_id",
+        )
         if isinstance(envelopes, list):
             for idx, env in enumerate(envelopes):
-                if isinstance(env, dict) and "schema" in env and "artifact" in env:
-                    verify_envelope_checksum(env, source_label=f"{source_label}[{idx}]")
+                if not isinstance(env, dict) or "schema" not in env or "artifact" not in env:
+                    raise ComposeFailure("malformed", f"Invalid inner envelope in {source_label}[{idx}]", operation="verify_artifact_schema", path=source_label)
+                verify_envelope_checksum(env, source_label=f"{source_label}[{idx}]")
         if isinstance(entries, list):
             for idx, entry in enumerate(entries):
-                inner = entry.get("envelope") if isinstance(entry, dict) else None
-                if isinstance(inner, dict) and "schema" in inner and "artifact" in inner:
-                    verify_envelope_checksum(inner, source_label=f"{source_label}.entries[{idx}]")
+                if not isinstance(entry, dict) or not isinstance(entry.get("envelope"), dict):
+                    raise ComposeFailure("malformed", f"Invalid bundle entry in {source_label}.entries[{idx}]", operation="verify_artifact_schema", path=source_label)
+                inner = entry["envelope"]
+                if "schema" not in inner or "artifact" not in inner:
+                    raise ComposeFailure("malformed", f"Invalid inner envelope in {source_label}.entries[{idx}]", operation="verify_artifact_schema", path=source_label)
+                verify_envelope_checksum(inner, source_label=f"{source_label}.entries[{idx}]")
 
     return {"port": "bundle/2", "sha256": _port_digest(obj), "bundle_id": bid}
 
@@ -124,7 +131,9 @@ def _validate_envelope(payload: Any, source_label: str, *, deep_verify: bool) ->
     facets = obj.get("facets")
     if not isinstance(ev, str) or not ev.startswith("ev:") or not isinstance(facets, dict):
         raise ComposeFailure("malformed", f"Invalid envelope/1 payload in {source_label}", operation="verify_artifact_schema", path=source_label)
-    if deep_verify and "schema" in obj and "artifact" in obj:
+    if deep_verify:
+        if "schema" not in obj or "artifact" not in obj:
+            raise ComposeFailure("malformed", f"Envelope missing required schema/artifact in {source_label}", operation="verify_artifact_schema", path=source_label)
         verify_envelope_checksum(obj, source_label=source_label)
     return {"port": "envelope/1", "sha256": _port_digest(obj), "evidence_id": ev}
 
@@ -152,11 +161,13 @@ def _validate_geojson(payload: Any, source_label: str, *, deep_verify: bool) -> 
 
 
 def _validate_pipeline_report(payload: Any, source_label: str, *, deep_verify: bool) -> dict[str, Any]:
-    del deep_verify
     obj = _require_dict(payload, "pipeline_report/1", source_label)
     schema = str(obj.get("schema") or "")
-    if not (schema.endswith("pipeline_report/1") or ("case_id" in obj and "bundle" in obj)):
+    has_case_bundle = bool(obj.get("case_id")) and isinstance(obj.get("bundle"), dict)
+    if not (schema.endswith("pipeline_report/1") or has_case_bundle):
         raise ComposeFailure("malformed", f"Invalid pipeline_report/1 payload in {source_label}", operation="verify_artifact_schema", path=source_label)
+    if deep_verify and isinstance(obj.get("bundle"), dict):
+        _validate_bundle(obj["bundle"], f"{source_label}.bundle", deep_verify=True)
     meta: dict[str, Any] = {"port": "pipeline_report/1", "sha256": _port_digest(obj)}
     if "bundle_id" in obj:
         meta["bundle_id"] = obj["bundle_id"]
@@ -188,7 +199,7 @@ def _validate_eval_report(payload: Any, source_label: str, *, deep_verify: bool)
     del deep_verify
     obj = _checked_schema_obj(payload, "eval_report/1", source_label, schema_suffix="eval_report/1")
     cands = obj.get("candidates")
-    if not isinstance(cands, list) or not cands:
+    if not isinstance(cands, list) or not cands or any(not isinstance(c, dict) for c in cands):
         raise ComposeFailure("malformed", f"Invalid eval_report/1 payload in {source_label}", operation="verify_artifact_schema", path=source_label)
     return {"port": "eval_report/1", "sha256": _port_digest(obj), "candidate_count": len(cands)}
 

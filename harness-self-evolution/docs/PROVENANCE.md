@@ -20,12 +20,12 @@ Links: [README](../README.md) | [Operational Contract](../CONTEXT.md)
 
 | KI ID | Title | Domain | Status | Isnad |
 |---|---|---|---|---|
-| `ki-harnesscompass-evolution` | HarnessCompass: Guiding Automatic Harness Evolution toward Generalizable and Effective Agent Harnesses | `agent_orchestration` | `ACTIVE` | `VERIFIED` |
-| `ki-self-evolution-compass-r3-and-4gate-pipeline` | Spawn Learning: agent_orchestration (self-evolution-1) | `agent_orchestration` | `ACTIVE` | `VERIFIED` |
-| `ki_techwithrj_harness_engineering` | Harness Engineering for AI-Native Organizations: Four Behavioral Gates, Credential-Free MCP, and Continuous Drift Telemetry | `agent_orchestration` | `ACTIVE` | `VERIFIED` |
-| `ki_koos_typescript_harness_from_scratch` | Zero-Dependency AI Agent Harness Construction in TypeScript: Provider-Agnostic Loops, Workspace Jailing, Atomic Batch Budgets, and Seeded Failure Testing | `agent_orchestration` | `ACTIVE` | `VERIFIED` |
-| `ki-empirical-harness-calibration` | An Empirical Study of Harness Design for Coding Agents | `agent_orchestration` | `ACTIVE` | `VERIFIED` |
-| `ki-harness2-recursive-harnessing` | Recursive Agent Harnessing & Propose-Probe-Compose Architecture | `agent_orchestration/recursive_refinement` | `ACTIVE` | `VERIFIED` |
+| `ki-harnesscompass-evolution` | HarnessCompass: Guiding Automatic Harness Evolution toward Generalizable and Effective Agent Harnesses | `agent_orchestration` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki-self-evolution-compass-r3-and-4gate-pipeline` | Spawn Learning: agent_orchestration (self-evolution-1) | `agent_orchestration` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_techwithrj_harness_engineering` | Harness Engineering for AI-Native Organizations: Four Behavioral Gates, Credential-Free MCP, and Continuous Drift Telemetry | `agent_orchestration` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_koos_typescript_harness_from_scratch` | Zero-Dependency AI Agent Harness Construction in TypeScript: Provider-Agnostic Loops, Workspace Jailing, Atomic Batch Budgets, and Seeded Failure Testing | `agent_orchestration` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki-empirical-harness-calibration` | An Empirical Study of Harness Design for Coding Agents | `agent_orchestration` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki-harness2-recursive-harnessing` | Recursive Agent Harnessing & Propose-Probe-Compose Architecture | `agent_orchestration/recursive_refinement` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
 
 ## Excluded Unverified Candidates
 

@@ -69,7 +69,7 @@ harness facet export differential_report.json
 Or execute via the co-located runner script:
 
 ```bash
-python scripts/facet_engine.py compare left.json right.json
+python ../rea-reverse-engineering/scripts/re_triage.py triage target_binary
 ```
 
 ---

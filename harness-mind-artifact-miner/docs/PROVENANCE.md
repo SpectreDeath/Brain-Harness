@@ -20,12 +20,12 @@ Links: [README](../README.md) | [Operational Contract](../CONTEXT.md)
 
 | KI ID | Title | Domain | Status | Isnad |
 |---|---|---|---|---|
-| `ki-mind-artifact-temp-salvage-and-questio-gate` | Spawn Learning: memory_and_epistemics (mind-artifact-miner-1) | `memory_and_epistemics` | `ACTIVE` | `VERIFIED` |
-| `ki_brain_20261003_01` | Antigravity IDE Brain Workspace Epistemic Topology and Scratch Salvage Invariants | `memory_and_epistemics` | `ACTIVE` | `VERIFIED` |
-| `ki_20260824_repo_01` | Bi-Temporal Edge Invalidation in Dynamic Knowledge Graphs | `memory_and_epistemics` | `ACTIVE` | `VERIFIED` |
-| `ki_conversations_20261003_01` | Multi-Store Autobiographical Trajectory Mining with Proactor-Safe Read-Only Handshake | `memory_and_epistemics` | `ACTIVE` | `VERIFIED` |
-| `ki-getzep-graphiti-bitemporal-edge-normalization` | Graphiti: Bi-Temporal Edge Timelines, Future-Tense Clamping & Contradiction Invalidation | `memory_and_epistemics` | `ACTIVE` | `VERIFIED` |
-| `ki_20260913_memgraph_rag_05` | Multi-Agent Memory Graph RAG with Temporal Decay | `memory_and_epistemics` | `ACTIVE` | `VERIFIED` |
+| `ki-mind-artifact-temp-salvage-and-questio-gate` | Spawn Learning: memory_and_epistemics (mind-artifact-miner-1) | `memory_and_epistemics` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_brain_20261003_01` | Antigravity IDE Brain Workspace Epistemic Topology and Scratch Salvage Invariants | `memory_and_epistemics` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_20260824_repo_01` | Bi-Temporal Edge Invalidation in Dynamic Knowledge Graphs | `memory_and_epistemics` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_conversations_20261003_01` | Multi-Store Autobiographical Trajectory Mining with Proactor-Safe Read-Only Handshake | `memory_and_epistemics` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki-getzep-graphiti-bitemporal-edge-normalization` | Graphiti: Bi-Temporal Edge Timelines, Future-Tense Clamping & Contradiction Invalidation | `memory_and_epistemics` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_20260913_memgraph_rag_05` | Multi-Agent Memory Graph RAG with Temporal Decay | `memory_and_epistemics` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
 
 ## Excluded Unverified Candidates
 

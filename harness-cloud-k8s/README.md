@@ -25,19 +25,13 @@ Detect Kubernetes manifest drift, audit RBAC least-privilege posture, and verify
 
 ## Quick Start
 
-Run from this harness directory (or via Prime's `.venv\Scripts\harness.exe` if not on PATH):
+Run standalone CLI, doc verification, and tests from this harness directory:
 
 ```powershell
-harness dock inspect .
-harness dock run harness-cloud-k8s validate
-harness dock run harness-cloud-k8s audit-docs
-harness dock run harness-cloud-k8s icm-audit
-harness dock run harness-cloud-k8s icm-links
-harness icm audit .
-harness icm links .
+python .agents/skills/kubernetes-drift-guardian/scripts/k8s_cli.py run-pipeline fixtures/k8s_manifest.json --detail complete
+python _tools/audit_docs.py
+python -m pytest -q tests
 ```
-
-Without an activated venv, standalone doc verification also runs directly via `python _tools/audit_docs.py`.
 
 Deep references: [CONTEXT.md](CONTEXT.md), [Architecture](docs/ARCHITECTURE.md), [CLI Reference](docs/CLI_REFERENCE.md), [Worked Use Cases](docs/USE_CASES.md), [Graph Provenance](docs/PROVENANCE.md), [Operations Runbook](docs/RUNBOOK.md).
 
@@ -45,7 +39,6 @@ Deep references: [CONTEXT.md](CONTEXT.md), [Architecture](docs/ARCHITECTURE.md),
 
 | Skill | Spec | Companion Card |
 |---|---|---|
-| `icm-workspace-architect` | [SKILL.md](.agents/skills/icm-workspace-architect/SKILL.md) | [CARD.md](.agents/skills/icm-workspace-architect/CARD.md) |
 | `cloud-infrastructure-architect` | [SKILL.md](.agents/skills/cloud-infrastructure-architect/SKILL.md) | [CARD.md](.agents/skills/cloud-infrastructure-architect/CARD.md) |
 | `kubernetes-drift-guardian` | [SKILL.md](.agents/skills/kubernetes-drift-guardian/SKILL.md) | [CARD.md](.agents/skills/kubernetes-drift-guardian/CARD.md) |
 
@@ -53,9 +46,9 @@ Deep references: [CONTEXT.md](CONTEXT.md), [Architecture](docs/ARCHITECTURE.md),
 
 | KI ID | Title | Domain | Isnad |
 |---|---|---|---|
-| `ki_self_20261019_prometheus_exporter_01` | Zero-Dependency Prometheus Text Exposition Architecture and Observability Seams | `infrastructure_and_runtime/cloud` | `VERIFIED` |
-| `ki_hira_python_system_design_diagrams` | Diagram-as-Code for Cloud Architecture: Provider Node Hierarchies, Context Canvases, Fan-Out Grouping, Nested Clusters, and Typed Edge Protocols | `developer_experience/architecture` | `VERIFIED` |
-| `ki_self_20260922_01` | Subprocess Stderr Drainage, Ring Buffers, and Crash Visibility in Sandboxed Transports | `security_and_forensics/sandboxing` | `VERIFIED` |
-| `ki-shim-tiered-permission-and-symlink-sandbox` | Shim: 4-Tier Capability Permission Gating, Ancestor Symlink Sandbox & Bounded File/Shell Execution | `agent_orchestration` | `VERIFIED` |
-| `ki_20260821_06` | Verification Standard — Isolated Plugin Sandboxing | `security_and_forensics` | `VERIFIED` |
-| `ki_20260823_01` | Subprocess Sandbox Boundary & Dynamic Plugin Isolation | `security_and_forensics` | `VERIFIED` |
+| `ki_self_20261019_prometheus_exporter_01` | Zero-Dependency Prometheus Text Exposition Architecture and Observability Seams | `infrastructure_and_runtime/cloud` | `IMPORTED_UNVERIFIED` |
+| `ki_hira_python_system_design_diagrams` | Diagram-as-Code for Cloud Architecture: Provider Node Hierarchies, Context Canvases, Fan-Out Grouping, Nested Clusters, and Typed Edge Protocols | `developer_experience/architecture` | `IMPORTED_UNVERIFIED` |
+| `ki_self_20260922_01` | Subprocess Stderr Drainage, Ring Buffers, and Crash Visibility in Sandboxed Transports | `security_and_forensics/sandboxing` | `IMPORTED_UNVERIFIED` |
+| `ki-shim-tiered-permission-and-symlink-sandbox` | Shim: 4-Tier Capability Permission Gating, Ancestor Symlink Sandbox & Bounded File/Shell Execution | `agent_orchestration` | `IMPORTED_UNVERIFIED` |
+| `ki_20260821_06` | Verification Standard — Isolated Plugin Sandboxing | `security_and_forensics` | `IMPORTED_UNVERIFIED` |
+| `ki_20260823_01` | Subprocess Sandbox Boundary & Dynamic Plugin Isolation | `security_and_forensics` | `IMPORTED_UNVERIFIED` |

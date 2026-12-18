@@ -137,7 +137,7 @@ def cmd_pack_bundle(envelope_files: tuple[Path, ...], case_id: str, output: Path
 @click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
 @guarded
 def cmd_inspect_bundle(bundle_file: Path, no_verify: bool, output: Path | None) -> None:
-    """Inspect and cryptographically verify a kg_core.bundle/2 file."""
+    """Inspect and verify SHA-256 integrity of a kg_core.bundle/2 file."""
     bundle = bounded_read_json(bundle_file, Budgets().max_bytes, operation="inspect_bundle")
     emit_json(inspect_kg_bundle(bundle, verify=not no_verify), output)
 

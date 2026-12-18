@@ -43,6 +43,6 @@
 
 - [ ] **Dual-Lens Seam Bifurcation**: Strictly partition media extraction into epistemic claims and procedural actions (Rule 41).
 - [ ] **Canonical Dual-File Directory Format**: Knowledge items must persist as `metadata.json` + `summary.md` under `.harness/knowledge/<ki_id>/` (Rule 40).
-- [ ] **Cryptographic Isnad Provenance**: Every extracted claim must reference a timestamped segment or verifiable isnad link.
+- [ ] **SHA-256 Content-Digest Isnad Provenance**: Every extracted claim must reference a timestamped segment or verifiable isnad link.
 - [ ] **Deterministic File-Based JSON Output**: All CLI inspection subcommands must write structured JSON to `--output` (Rule 4).
 - [ ] **Zero-Fork Operational Config**: Operational budgets must resolve from `config.default.yaml` without repo forks (Rule 44).

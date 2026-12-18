@@ -21,7 +21,6 @@ tools:
 - crafting-skills
 - developer-docs-architect
 - hf-doc-builder-architect
-- icm-workspace-architect
 - python-diagrams-architect
 - repo-doc-synchronizer
 entrypoints:
@@ -40,22 +39,6 @@ entrypoints:
     - command: python _tools/audit_docs.py
       workdir: .
       expected_output: DOCS_AUDIT_OK
-  icm-audit:
-    description: Verify ICM workspace audit invariants (10/10, entry file < 80 lines).
-    write_path: false
-    steps:
-    - command: python -c "from harness.services.icm_architect import IcmAuditor; r
-        = IcmAuditor().audit_workspace('.'); assert r.valid, r.violations; print('ICM_AUDIT_OK')"
-      workdir: .
-      expected_output: ICM_AUDIT_OK
-  icm-links:
-    description: Verify all ICM relative links and contract inputs resolve cleanly.
-    write_path: false
-    steps:
-    - command: python -c "from harness.services.icm_architect import IcmVerifier;
-        r = IcmVerifier().verify_links('.'); assert r.valid, r.broken_links; print('ICM_LINKS_OK')"
-      workdir: .
-      expected_output: ICM_LINKS_OK
   test:
     description: Run harness smoke and behavioral pytest suite.
     write_path: false
@@ -63,8 +46,10 @@ entrypoints:
     - command: python -m pytest -q tests
       workdir: .
   triage-fixtures:
-    description: Run standalone doc_core AST sync, Diataxis lint, and diagram topology pipeline against fixtures.
+    description: Run standalone doc_core AST sync, Diataxis lint, and diagram topology
+      pipeline against fixtures.
     write_path: false
     steps:
-    - command: python .agents/skills/developer-docs-architect/scripts/doc_cli.py run-pipeline fixtures/doc_manifest.json --detail summary
+    - command: python .agents/skills/developer-docs-architect/scripts/doc_cli.py run-pipeline
+        fixtures/doc_manifest.json --detail summary
       workdir: .

@@ -18,14 +18,13 @@ from __future__ import annotations
 import datetime
 from dataclasses import dataclass, field
 from enum import Enum
+import json
+import logging
 from pathlib import Path
 import re
 import sys
 import tempfile
 from typing import Any
-
-import structlog
-import yaml
 
 # Rule 23: Windows UTF-8 Stream Codec Entrypoint Invariant
 if sys.platform == "win32":
@@ -34,7 +33,7 @@ if sys.platform == "win32":
     if hasattr(sys.stderr, "reconfigure"):
         sys.stderr.reconfigure(encoding="utf-8")
 
-logger = structlog.get_logger(__name__)
+logger = logging.getLogger(__name__)
 
 
 class ComponentSurface(str, Enum):
@@ -397,10 +396,20 @@ class HarnessCompassEngine:
             p = Path(config_path)
             if p.exists():
                 try:
-                    with open(p, encoding="utf-8") as f:
-                        self.config = yaml.safe_load(f) or {}
+                    raw_text = p.read_text(encoding="utf-8")
+                    if raw_text.lstrip().startswith("{"):
+                        self.config = json.loads(raw_text) or {}
+                    else:
+                        parsed: dict[str, Any] = {}
+                        for ln in raw_text.splitlines():
+                            s = ln.strip()
+                            if not s or s.startswith("#") or ":" not in s:
+                                continue
+                            k, v = s.split(":", 1)
+                            parsed[k.strip()] = v.strip().strip("'\"")
+                        self.config = parsed
                 except Exception as ex:
-                    logger.warning("failed_loading_compass_config", error=str(ex))
+                    logger.warning("failed_loading_compass_config: %s", ex)
 
         self.gate = GeneralizationGate()
         self.grounder = ProactiveFeedbackGrounder()

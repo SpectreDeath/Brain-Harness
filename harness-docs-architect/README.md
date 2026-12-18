@@ -25,19 +25,13 @@ Synchronize live code AST symbols with developer docs, enforce Diataxis and Open
 
 ## Quick Start
 
-Run from this harness directory (or via Prime's `.venv\Scripts\harness.exe` if not on PATH):
+Run standalone CLI, doc verification, and tests from this harness directory:
 
 ```powershell
-harness dock inspect .
-harness dock run harness-docs-architect validate
-harness dock run harness-docs-architect audit-docs
-harness dock run harness-docs-architect icm-audit
-harness dock run harness-docs-architect icm-links
-harness icm audit .
-harness icm links .
+python .agents/skills/developer-docs-architect/scripts/doc_cli.py run-pipeline fixtures/doc_manifest.json --detail complete
+python _tools/audit_docs.py
+python -m pytest -q tests
 ```
-
-Without an activated venv, standalone doc verification also runs directly via `python _tools/audit_docs.py`.
 
 Deep references: [CONTEXT.md](CONTEXT.md), [Architecture](docs/ARCHITECTURE.md), [CLI Reference](docs/CLI_REFERENCE.md), [Worked Use Cases](docs/USE_CASES.md), [Graph Provenance](docs/PROVENANCE.md), [Operations Runbook](docs/RUNBOOK.md).
 
@@ -45,7 +39,6 @@ Deep references: [CONTEXT.md](CONTEXT.md), [Architecture](docs/ARCHITECTURE.md),
 
 | Skill | Spec | Companion Card |
 |---|---|---|
-| `icm-workspace-architect` | [SKILL.md](.agents/skills/icm-workspace-architect/SKILL.md) | [CARD.md](.agents/skills/icm-workspace-architect/CARD.md) |
 | `developer-docs-architect` | [SKILL.md](.agents/skills/developer-docs-architect/SKILL.md) | [CARD.md](.agents/skills/developer-docs-architect/CARD.md) |
 | `repo-doc-synchronizer` | [SKILL.md](.agents/skills/repo-doc-synchronizer/SKILL.md) | [CARD.md](.agents/skills/repo-doc-synchronizer/CARD.md) |
 | `hf-doc-builder-architect` | [SKILL.md](.agents/skills/hf-doc-builder-architect/SKILL.md) | [CARD.md](.agents/skills/hf-doc-builder-architect/CARD.md) |
@@ -56,9 +49,9 @@ Deep references: [CONTEXT.md](CONTEXT.md), [Architecture](docs/ARCHITECTURE.md),
 
 | KI ID | Title | Domain | Isnad |
 |---|---|---|---|
-| `ki_20260913_pr_lens_eli5_pedagogy` | Progressive Disclosure Diagram Generation Pedagogy (ELI5) | `agent_orchestration` | `VERIFIED` |
-| `ki_self_20260914_02` | Diátaxis 4-Quadrant Docs-as-Code Synchronization Pipeline | `developer_experience/documentation` | `VERIFIED` |
-| `ki_hira_python_system_design_diagrams` | Diagram-as-Code for Cloud Architecture: Provider Node Hierarchies, Context Canvases, Fan-Out Grouping, Nested Clusters, and Typed Edge Protocols | `developer_experience/architecture` | `VERIFIED` |
-| `ki_hf_doc_anchor_graph_integrity` | Deterministic Markdown Anchor Graph & Cross-Reference Link Verification | `developer_experience` | `VERIFIED` |
-| `ki_20260821_04` | Epistemic Habit — Skill SKILL.md as Design Contract | `developer_experience` | `VERIFIED` |
-| `ki_self_20261014_02` | Markdown Document Structural Formatting and Unified Unordered List Hygiene | `developer_experience/documentation` | `VERIFIED` |
+| `ki_20260913_pr_lens_eli5_pedagogy` | Progressive Disclosure Diagram Generation Pedagogy (ELI5) | `agent_orchestration` | `IMPORTED_UNVERIFIED` |
+| `ki_self_20260914_02` | Diátaxis 4-Quadrant Docs-as-Code Synchronization Pipeline | `developer_experience/documentation` | `IMPORTED_UNVERIFIED` |
+| `ki_hira_python_system_design_diagrams` | Diagram-as-Code for Cloud Architecture: Provider Node Hierarchies, Context Canvases, Fan-Out Grouping, Nested Clusters, and Typed Edge Protocols | `developer_experience/architecture` | `IMPORTED_UNVERIFIED` |
+| `ki_hf_doc_anchor_graph_integrity` | Deterministic Markdown Anchor Graph & Cross-Reference Link Verification | `developer_experience` | `IMPORTED_UNVERIFIED` |
+| `ki_20260821_04` | Epistemic Habit — Skill SKILL.md as Design Contract | `developer_experience` | `IMPORTED_UNVERIFIED` |
+| `ki_self_20261014_02` | Markdown Document Structural Formatting and Unified Unordered List Hygiene | `developer_experience/documentation` | `IMPORTED_UNVERIFIED` |

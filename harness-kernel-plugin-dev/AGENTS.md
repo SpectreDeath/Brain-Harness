@@ -10,8 +10,7 @@ Brain Harness Kernel, IoC Seam Auditor, Slotted Models & Shift-Left Security Har
 - Operations Runbook: [docs/RUNBOOK.md](docs/RUNBOOK.md)
 - Factory Voice: [_shared/voice.md](_shared/voice.md)
 
-## Included Skills (6)
-- `icm-workspace-architect`: [.agents/skills/icm-workspace-architect/SKILL.md](.agents/skills/icm-workspace-architect/SKILL.md)
+## Included Skills (5)
 - `plugin-seam-and-mirror-auditor`: [.agents/skills/plugin-seam-and-mirror-auditor/SKILL.md](.agents/skills/plugin-seam-and-mirror-auditor/SKILL.md)
 - `adversarial-agent-verifier`: [.agents/skills/adversarial-agent-verifier/SKILL.md](.agents/skills/adversarial-agent-verifier/SKILL.md)
 - `python-dataclass-architect`: [.agents/skills/python-dataclass-architect/SKILL.md](.agents/skills/python-dataclass-architect/SKILL.md)

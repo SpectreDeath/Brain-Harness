@@ -12,8 +12,8 @@
       "security"
     ],
     "owner": "compose-fleet",
-    "last_verified_utc": "2026-12-12T13:33:11Z",
-    "last_receipt_id": "compb:301dd7c9f939eb0bbd7e102724e087aad3dc97bad2d3f04c0b4594fcae550855",
+    "last_verified_utc": "2026-12-18T12:41:20Z",
+    "last_receipt_id": "compb:23ec436409ed184f3d9c51dc55dd888a396c44124421fa1b8d95778836444ad3",
     "supersedes": null
   },
   "steps": [
@@ -22,7 +22,7 @@
       "harness": "harness-cloud-k8s",
       "args": [
         "run-pipeline",
-        "fixtures/k8s_manifest.json",
+        "conn:cloud-k8s-k8s-manifest-json",
         "--detail",
         "complete"
       ],
@@ -73,7 +73,7 @@
       "harness": "harness-security-forensics",
       "args": [
         "run-pipeline",
-        "fixtures/sec_manifest.json",
+        "conn:security-forensics-sec-manifest-json",
         "--detail",
         "complete"
       ],

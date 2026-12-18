@@ -3,14 +3,14 @@
 Links: [README](../README.md) | [Workbench UI Guide](WORKBENCH_UI.md) | [USB & Wi-Fi Devices Guide](USB_AND_WIFI_DEVICES.md) | [Architecture](ARCHITECTURE.md) | [CLI Reference](CLI_REFERENCE.md)
 
 ## 1. Routine Verification Commands
-Run from `D:\GitHub\harnesses\harness-electronics-lab`:
+Run from `harness-electronics-lab`:
 ```powershell
 python _tools/audit_docs.py
 python -m pytest -vv tests
 python .agents/skills/electronics-bench-architect/scripts/elec_cli.py run-pipeline fixtures/elec_manifest.json --html workbench.html --detail summary
 ```
 
-To verify fleet integration, card parity, and landscape routing from repo root `D:\GitHub\harnesses`:
+To verify fleet integration, card parity, and landscape routing from repo root:
 ```powershell
 python _compose/compose_cli.py build-cards --verify
 python _compose/compose_cli.py microkernel-check
@@ -23,7 +23,7 @@ python -m pytest -vv tests/test_compose.py tests/test_landscape_microkernel.py t
   python .agents/skills/electronics-bench-architect/scripts/elec_cli.py dashboard --open
   ```
   Listens on `http://127.0.0.1:8766/` (`--host` strictly refuses non-loopback addresses for safety; pass `--port` to override `8766`).
-- **Root Fleet Testing & Ontological Decision Lab Dashboard (from `D:\GitHub\harnesses`):**
+- **Root Fleet Testing & Ontological Decision Lab Dashboard (from repo root):**
   ```powershell
   python _compose/compose_cli.py dashboard --open
   ```

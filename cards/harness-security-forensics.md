@@ -63,7 +63,7 @@ Entrypoint: `python .agents/skills/mantis-security-review/scripts/sec_cli.py`
 | `decode-flags` | `python .agents/skills/mantis-security-review/scripts/sec_cli.py decode-flags` | Decode hexadecimal or integer TCP flags offline. |
 | `subnet-info` | `python .agents/skills/mantis-security-review/scripts/sec_cli.py subnet-info` | Describe IPv4 CIDR subnet geometry offline. |
 | `eval-redteam` | `python .agents/skills/mantis-security-review/scripts/sec_cli.py eval-redteam` | Evaluate offline AI red-teaming containment transcripts. |
-| `inspect-bundle` | `python .agents/skills/mantis-security-review/scripts/sec_cli.py inspect-bundle` | Inspect and cryptographically verify a sec_core.bundle/2 file. |
+| `inspect-bundle` | `python .agents/skills/mantis-security-review/scripts/sec_cli.py inspect-bundle` | Inspect and verify SHA-256 integrity of a sec_core.bundle/2 file. |
 | `sarif-export` | `python .agents/skills/mantis-security-review/scripts/sec_cli.py sarif-export` | Export merged SARIF 2.1.0 JSON from a sec_core bundle or envelope. |
 | `kg-export` | `python .agents/skills/mantis-security-review/scripts/sec_cli.py kg-export` | Export sec_core.kg_triples/1 triples for harness-knowledge-graph. |
 | `run-pipeline` | `python .agents/skills/mantis-security-review/scripts/sec_cli.py run-pipeline` | Run the end-to-end passive security forensics pipeline on a manifest. |

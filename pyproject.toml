@@ -1,0 +1,14 @@
+[project]
+name = "spawned-harnesses"
+version = "1.0.0"
+description = "Composition router and 28 isolated domain harnesses connected via typed JSON artifact pipes."
+requires-python = ">=3.11"
+dependencies = [
+  "click==8.4.2",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest==9.1.1",
+  "ruff==0.16.0",
+]

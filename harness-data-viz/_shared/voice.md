@@ -4,7 +4,6 @@
 - **Mission:** Execute deterministic statistical EDA, correlation/regression testing, outlier detection, and escaped SVG/Vega-Lite/HTML chart synthesis without fabricating ungrounded observations.
 
 ## Bundled Capabilities
-- `icm-workspace-architect`
 - `exploratory-data-viz`
 - `pr-lens-visualizer`
 - `r-language-server-toolkit`

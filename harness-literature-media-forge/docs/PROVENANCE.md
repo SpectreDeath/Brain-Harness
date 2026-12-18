@@ -20,12 +20,12 @@ Links: [README](../README.md) | [Operational Contract](../CONTEXT.md)
 
 | KI ID | Title | Domain | Status | Isnad |
 |---|---|---|---|---|
-| `ki-literature-media-dual-lens-isnad-distillation` | Spawn Learning: knowledge_distillation (lit-media-forge-1) | `knowledge_distillation` | `ACTIVE` | `VERIFIED` |
-| `ki_self_20260905_04` | Dual-Lens Cognitive Partitioning & Multimedia Transcript Distillation | `developer_experience/architecture` | `ACTIVE` | `VERIFIED` |
-| `ki_self_20260905_03` | Skill Knowledge Graph Parser & ASCII Single-Pipe Card Formatting | `developer_experience/skills` | `ACTIVE` | `VERIFIED` |
-| `ki_20260821_05` | Cross-Brain Knowledge Distillation via TF-IDF | `memory_and_epistemics` | `ACTIVE` | `VERIFIED` |
-| `ki_self_20260903_02` | Skill Knowledge Graph Catalog Summary & Match Key Standardization | `agent_orchestration/skills` | `ACTIVE` | `VERIFIED` |
-| `ki_self_20260922_03` | Strict Directed Graph Reachability & YAML Frontmatter Precedence in Skill Knowledge Graphs | `agent_orchestration/skills` | `ACTIVE` | `VERIFIED` |
+| `ki-literature-media-dual-lens-isnad-distillation` | Spawn Learning: knowledge_distillation (lit-media-forge-1) | `knowledge_distillation` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_self_20260905_04` | Dual-Lens Cognitive Partitioning & Multimedia Transcript Distillation | `developer_experience/architecture` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_self_20260905_03` | Skill Knowledge Graph Parser & ASCII Single-Pipe Card Formatting | `developer_experience/skills` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_20260821_05` | Cross-Brain Knowledge Distillation via TF-IDF | `memory_and_epistemics` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_self_20260903_02` | Skill Knowledge Graph Catalog Summary & Match Key Standardization | `agent_orchestration/skills` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_self_20260922_03` | Strict Directed Graph Reachability & YAML Frontmatter Precedence in Skill Knowledge Graphs | `agent_orchestration/skills` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
 
 ## Excluded Unverified Candidates
 

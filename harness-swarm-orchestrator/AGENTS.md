@@ -10,8 +10,7 @@ Multi-Agent Swarm, Orca & Consensus Deliberation Harness (`domain=agent_orchestr
 - Operations Runbook: [docs/RUNBOOK.md](docs/RUNBOOK.md)
 - Factory Voice: [_shared/voice.md](_shared/voice.md)
 
-## Included Skills (5)
-- `icm-workspace-architect`: [.agents/skills/icm-workspace-architect/SKILL.md](.agents/skills/icm-workspace-architect/SKILL.md)
+## Included Skills (4)
 - `orca-orchestrator`: [.agents/skills/orca-orchestrator/SKILL.md](.agents/skills/orca-orchestrator/SKILL.md)
 - `swarm-reflection-optimizer`: [.agents/skills/swarm-reflection-optimizer/SKILL.md](.agents/skills/swarm-reflection-optimizer/SKILL.md)
 - `game-theoretic-swarm-deliberator`: [.agents/skills/game-theoretic-swarm-deliberator/SKILL.md](.agents/skills/game-theoretic-swarm-deliberator/SKILL.md)

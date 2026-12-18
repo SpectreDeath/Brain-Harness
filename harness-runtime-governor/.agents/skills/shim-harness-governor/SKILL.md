@@ -8,7 +8,7 @@ description: Govern universal CLI agent loops, 4-tier tool permissions, ancestor
 `shim-harness-governor` distills the bounded CLI agent runtime from `Balanov/shim` (`3b5acfdf`) into the Brain Harness IoC micro-kernel via `ShimHarnessGovernorProtocol` (`external(Prime): ..`).
 
 See [CARD.md](CARD.md) for the companion summary card, pipeline stages, and mandatory invariants checklist.
-Consult [config.default.yaml](config.default.yaml) for baseline operational limits and [scripts/shim_governor_engine.py](scripts/shim_governor_engine.py) for CLI execution.
+Consult [config.default.yaml](config.default.yaml) for baseline operational limits and [scripts/gov_cli.py](scripts/gov_cli.py) for CLI execution.
 
 ---
 

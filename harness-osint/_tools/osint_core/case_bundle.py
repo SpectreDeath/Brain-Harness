@@ -128,6 +128,8 @@ def inspect_case_bundle(
 
     entries = bundle["entries"]
     if verify_integrity:
+        if "entry_count" in bundle and bundle["entry_count"] != len(entries):
+            raise TargetFailure("integrity", "bundle entry_count disagrees with entries length", format="case_bundle", integrity_check="bundle_id_sha256")
         verify_bundle_checksum(
             {
                 "schema": bundle.get("schema", CASE_BUNDLE_SCHEMA),
@@ -447,7 +449,7 @@ def export_isnad_claims(envelope_or_bundle: dict[str, Any]) -> dict[str, Any]:
             "claim_id": f"OSINT-{idx:03d}",
             "proposition": f"Observed {art.get('detected_kind')}: {art.get('summary')} ({sanitize_path(str(art.get('path') or ''))})",
             "primary_source": f"{ev_id} ({prov.get('source_mode', 'offline_capture')})",
-            "lineage_status": "VERIFIED",
+            "lineage_status": "VERIFIED" if prov.get("verified") is True else "OBSERVED [LOCAL]",
         })
         idx += 1
         ws = ((env.get("facets") or {}).get("web_surface") or {}).get("data") or {}

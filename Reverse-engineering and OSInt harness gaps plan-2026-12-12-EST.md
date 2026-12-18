@@ -4,7 +4,7 @@ Supersedes [Reverse-engineering and OSInt harness gaps plan-2026-12-04-EST.md](R
 which is left unchanged. That plan was written against the Prime staging trees (21 trees, Wave 1
 not yet pushed). This repo now holds 26 harnesses on `spawned-harnesses`, so most items have moved.
 
-How this was checked: files in `d:\GitHub\harnesses` were read directly and the strict doc audit was
+How this was checked: files in the `harnesses` repo were read directly and the strict doc audit was
 run per tree. Claims about Prime (`Brain Harness`) come from the 2026-12-04 plan and are **not**
 verifiable from this workspace; they are marked as such.
 

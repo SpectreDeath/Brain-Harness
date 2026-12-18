@@ -20,12 +20,12 @@ Links: [README](../README.md) | [Operational Contract](../CONTEXT.md)
 
 | KI ID | Title | Domain | Status | Isnad |
 |---|---|---|---|---|
-| `ki_20261014_70_cycle_deepening_corpus` | Empirical 70-Cycle Architecture Deepening and Monolith Decomposition Corpus | `developer_experience/architecture` | `ACTIVE` | `VERIFIED` |
-| `ki-deepening-cycle-history` | Architecture Deepening Cycle History — Cycle 2026-09-01 | `developer_experience` | `ACTIVE` | `VERIFIED` |
-| `ki_self_20261003_04` | Dual-Store Autobiographical Memory Federation Architecture | `developer_experience/architecture` | `ACTIVE` | `VERIFIED` |
-| `ki_self_20260907_04` | Architecture Deepening Loop Convergence & Verification Metrics | `developer_experience/velocity` | `ACTIVE` | `VERIFIED` |
-| `ki_20261024_icm_architect` | Interpretable Context Methodology (ICM): Folder Structure as Agent Architecture, Five-Layer Hierarchy, Three Primitives, and Verified Stage Checks | `context_engineering/architecture` | `ACTIVE` | `VERIFIED` |
-| `ki_self_20260907_01` | Deep-Module 3-Layer Architecture Graduation Pattern | `developer_experience/architecture` | `ACTIVE` | `VERIFIED` |
+| `ki_20261014_70_cycle_deepening_corpus` | Empirical 70-Cycle Architecture Deepening and Monolith Decomposition Corpus | `developer_experience/architecture` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki-deepening-cycle-history` | Architecture Deepening Cycle History — Cycle 2026-09-01 | `developer_experience` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_self_20261003_04` | Dual-Store Autobiographical Memory Federation Architecture | `developer_experience/architecture` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_self_20260907_04` | Architecture Deepening Loop Convergence & Verification Metrics | `developer_experience/velocity` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_20261024_icm_architect` | Interpretable Context Methodology (ICM): Folder Structure as Agent Architecture, Five-Layer Hierarchy, Three Primitives, and Verified Stage Checks | `context_engineering/architecture` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_self_20260907_01` | Deep-Module 3-Layer Architecture Graduation Pattern | `developer_experience/architecture` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
 
 ## Excluded Unverified Candidates
 

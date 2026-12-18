@@ -4,7 +4,6 @@
 - **Mission:** Serve as the single universal connector hub for all spawned harnesses: read-only ingestion across local storage, synced cloud drives, SQLite and external database/cloud-silo connectors, MCP JSON-RPC 2.0 server/sidecar/gateway bridges, and ACP/A2A agent-to-agent task handoffs sealed into ev:<sha256> and portalb:<sha256>.
 
 ## Bundled Capabilities
-- `icm-workspace-architect`
 - `agora-mcp-workbench-architect`
 - `dynamic-model-router`
 - `structured-data-scout`

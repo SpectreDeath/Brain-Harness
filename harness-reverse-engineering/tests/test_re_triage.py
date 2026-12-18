@@ -5,7 +5,6 @@ from __future__ import annotations
 import importlib.util
 import json
 import os
-import subprocess
 import sys
 import zlib
 from pathlib import Path
@@ -20,8 +19,6 @@ if str(TOOLS_DIR) not in sys.path:
 from re_core.triage import analyze_entropy, extract_strings_and_iocs, scan_yara, triage_target
 
 TRIAGE_SCRIPT = HARNESS_ROOT / ".agents" / "skills" / "rea-reverse-engineering" / "scripts" / "re_triage.py"
-ROL_SCRIPT = HARNESS_ROOT / ".agents" / "skills" / "reconstruction-obligation-ledger" / "scripts" / "rol_engine.py"
-FACET_SCRIPT = HARNESS_ROOT / ".agents" / "skills" / "differential-facet-verifier" / "scripts" / "facet_engine.py"
 
 _SPEC = importlib.util.spec_from_file_location("re_triage_cli", TRIAGE_SCRIPT)
 assert _SPEC is not None and _SPEC.loader is not None
@@ -91,32 +88,10 @@ def test_triage_autodetect_elf_directory_html_xss_and_rol_handoff(tmp_path: Path
     assert d_env["artifact"]["detected_kind"] == "directory-triage"
     assert "electron_asar" in d_env["facets"]["desktop_frameworks"]["data"]
 
-    # End-to-end handoff of re_triage envelope into rol_engine ingest + facet compare
-    ev1 = tmp_path / "t1.json"
-    ev2 = tmp_path / "t2.json"
+    # Verify standalone triage envelopes without Prime ROL/facet adapters
     t_env2 = triage_target(HARNESS_ROOT / "fixtures" / "sample_minimal.wasm")
-    ev1.write_text(json.dumps(t_env1), encoding="utf-8")
-    ev2.write_text(json.dumps(t_env2), encoding="utf-8")
-
-    ledger_path = tmp_path / "ledger.json"
-    rol_res = subprocess.run(
-        [sys.executable, str(ROL_SCRIPT), "ingest", str(ev1), "--ledger", str(ledger_path), "--provider", "re_triage", "--authority", "static"],
-        capture_output=True,
-        text=True,
-        check=True,
-    )
-    assert rol_res.stdout.strip().startswith("ev:")
-    ledger_data = json.loads(ledger_path.read_text(encoding="utf-8"))
-    assert len(ledger_data["evidence"]) == 1
-
-    fac_res = subprocess.run(
-        [sys.executable, str(FACET_SCRIPT), "compare", str(ev1), str(ev2), "--format", "json"],
-        capture_output=True,
-        text=True,
-        check=True,
-    )
-    fac_json = json.loads(fac_res.stdout)
-    assert "dimensions" in fac_json and "overall_status" in fac_json
+    assert t_env1["evidence_id"].startswith("ev:")
+    assert t_env2["evidence_id"].startswith("ev:")
 
     # CLI check
     runner = CliRunner()

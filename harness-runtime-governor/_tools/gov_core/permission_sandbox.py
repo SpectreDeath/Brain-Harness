@@ -45,7 +45,7 @@ def evaluate_4tier_permissions(
             posix = PurePosixPath(target_path.replace("\\", "/"))
             if ".." in posix.parts:
                 reasons.append("path_traversal_dotdot")
-            if posix.is_absolute() and not str(posix).startswith(str(root_norm)):
+            if posix.is_absolute() and not posix.is_relative_to(root_norm):
                 reasons.append("outside_workspace_jail")
             if any(seg in posix.parts for seg in _DENIED_SEGMENTS):
                 reasons.append("protected_boundary_file")

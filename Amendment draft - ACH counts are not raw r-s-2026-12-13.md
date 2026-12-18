@@ -1,14 +1,14 @@
 # Amendment draft — ACH counts are not raw r/s
 
 Independent check of the subjective-logic proposal (b1e37e3), run against
-the six Drive-mirror case bundles on 2026-12-13. Headline: the mechanism
+the six mirrored case bundles on 2026-12-13. Headline: the mechanism
 holds, but "consistent captures are r, inconsistent captures are s" is too
 raw to implement as written. Three corrections before any A1 build:
 
 ## 1. The ACH score already weights inconsistency double
 
 Weighted score = consistent − 2 × inconsistent in all six bundles
-(Subject-2 5/1 → +3, Subject-1 4/1 → +2, Subject-3 and Subject-4 3/1 → +1,
+(Subject-1 5/1 → +3, Subject-2 4/1 → +2, Subject-3 and Subject-4 3/1 → +1,
 Subject-5 3/0 → +3, Subject-6 2/1 → 0). Feeding raw counts into
 b = r/(r+s+W) silently drops that weighting, so the opinion would not
 reproduce the judgment the ACH matrix already encodes. Decide explicitly:
@@ -18,8 +18,8 @@ a scoring change, not a format change.
 
 ## 2. ACH rows are keyword captures, not independent observations
 
-Subject-2's five "consistent" rows are capture files scored by keyword
-rationale (support_keyword:dennis subject_2, etc.), and his one "inconsistent"
+Subject-1's five "consistent" rows are capture files scored by keyword
+rationale (support_keyword:subject-1, etc.), and his one "inconsistent"
 row is the identity-caveat file itself (contradict_keyword:unconfirmed) —
 a meta-artifact that is stale since the Dec 10 corroboration. The five
 institutional matches behind the 0.95 entity confidence are a different
@@ -34,10 +34,10 @@ hypothesis opinions. They are different claims with different evidence.
 W = 2, projected probability at base rate a = 0.5 (the proposal does not
 name a base rate; A1 must, per claim type):
 
-| Case | H1 r/s | Interval | Projected | Entity confidence (Drive mirror) |
+| Case | H1 r/s | Interval | Projected | Entity confidence (mirrored) |
 |---|---|---|---|---|
-| Subject-2 | 5/1 | [0.625, 0.875] | 0.750 | 0.95 |
-| Subject-1 | 4/1 | [0.571, 0.857] | 0.714 | 0.95 |
+| Subject-1 | 5/1 | [0.625, 0.875] | 0.750 | 0.95 |
+| Subject-2 | 4/1 | [0.571, 0.857] | 0.714 | 0.95 |
 | Subject-3 | 3/1 | [0.500, 0.833] | 0.667 | 0.50 (pre-merge, stale) |
 | Subject-4 | 3/1 | [0.500, 0.833] | 0.667 | 0.50 (pre-merge, stale) |
 | Subject-5 | 3/0 | [0.600, 1.000] | 0.800 | 0.90 |
@@ -46,14 +46,14 @@ name a base rate; A1 must, per claim type):
 Read the table before picking A1:
 
 - Subject-3 and Subject-4 come out identical, though their unproven links
-  differ in kind (ICIJ officership vs applicant row). Identical counts,
+  differ in kind (registry officership vs applicant row). Identical counts,
   identical interval — the width does not distinguish them until the
   evidence rows themselves are typed.
 - Subject-5's ceiling is 1.000 because s = 0 makes b + u = 1 by construction,
   on only three captures. A gate on the upper bound would never refuse
   a zero-disconfirmation claim, however thin. Gate design must handle
   s = 0 explicitly (e.g. require a minimum r, or gate on u as well).
-- Subject-2 projects to 0.750 against a 0.95 entity confidence. Both can be
+- Subject-1 projects to 0.750 against a 0.95 entity confidence. Both can be
   right — different claims — but the dashboard must not display them as
   the same number revised.
 

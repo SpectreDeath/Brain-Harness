@@ -4,7 +4,6 @@
 - **Mission:** Ingest external repositories and session trajectories in isolation, verifying verbatim quotes against raw sources and staging dual-file Knowledge Items for reviewed adoption.
 
 ## Bundled Capabilities
-- `icm-workspace-architect`
 - `repo-triad-forge`
 - `epistemic-isnad-audit`
 - `brain-artifact-miner`

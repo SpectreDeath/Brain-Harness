@@ -56,12 +56,27 @@ class Opinion:
             raise ValueError("Opinion parameters must be finite numbers")
         if self.b < -1e-9 or self.d < -1e-9 or self.u < -1e-9:
             raise ValueError(f"Negative simplex mass in {(self.b, self.d, self.u)}")
-        if abs((self.b + self.d + self.u) - 1.0) > 1e-6:
-            raise ValueError(f"Opinion simplex b+d+u must equal 1.0, got {self.b + self.d + self.u}")
+        b_val = 0.0 if self.b < 0.0 else float(self.b)
+        d_val = 0.0 if self.d < 0.0 else float(self.d)
+        u_val = 0.0 if self.u < 0.0 else float(self.u)
+        total = b_val + d_val + u_val
+        if abs(total - 1.0) > 1e-6:
+            raise ValueError(f"Opinion simplex b+d+u must equal 1.0, got {total}")
+        if b_val != self.b or d_val != self.d or u_val != self.u:
+            if total > 0.0:
+                b_val, d_val, u_val = b_val / total, d_val / total, u_val / total
+            object.__setattr__(self, "b", b_val)
+            object.__setattr__(self, "d", d_val)
+            object.__setattr__(self, "u", u_val)
         if not (0.0 <= self.a <= 1.0):
             raise ValueError(f"Base rate a must be in [0, 1], got {self.a}")
         if self.W <= 0.0:
             raise ValueError(f"Prior weight W must be > 0, got {self.W}")
+        for name, val in (("r", self.r), ("s", self.s)):
+            if val is not None:
+                vf = float(val)
+                if not math.isfinite(vf) or vf < 0.0:
+                    raise ValueError(f"Evidence count {name} must be finite and >= 0, got {val!r}")
 
     @property
     def projected_p(self) -> float:
@@ -123,11 +138,19 @@ class Opinion:
 
     @classmethod
     def from_dict(cls, raw: Mapping[str, Any]) -> Opinion:
-        b = _clamp01(float(raw["b"]))
-        d = _clamp01(float(raw["d"]))
-        u = _clamp01(float(raw["u"]))
+        raw_vals: list[float] = []
+        for key in ("b", "d", "u"):
+            val = float(raw[key])
+            if not math.isfinite(val):
+                raise ValueError(f"Opinion {key} must be finite, got {val!r}")
+            if val < -1e-9 or val > 1.0 + 1e-9:
+                raise ValueError(f"Opinion {key} out of [0, 1] simplex range: {val!r}")
+            raw_vals.append(max(0.0, min(1.0, val)))
+        b, d, u = raw_vals
         total = b + d + u
-        if abs(total - 1.0) > 1e-6 and total > 0:
+        if total <= 0.0 or abs(total - 1.0) > 1e-3:
+            raise ValueError(f"Opinion simplex b+d+u must sum to 1.0, got {total}")
+        if abs(total - 1.0) > 1e-6:
             b, d, u = b / total, d / total, u / total
         r_raw = raw.get("r")
         s_raw = raw.get("s")
@@ -211,11 +234,12 @@ def from_point_unknown_depth(
     wf = float(W)
     if wf <= 0.0:
         raise ValueError(f"Prior weight W must be > 0, got {wf}")
-    uf = _clamp01(float(u_default))
+    uf = float(u_default)
+    if not math.isfinite(uf) or uf <= 0.0 or uf > 1.0:
+        raise ValueError(f"u_default must be in (0, 1], got {u_default!r}")
     if uf >= 1.0 - _EPS:
         return vacuous(a=af, W=wf, claim_type=claim_type, independence_mode=independence_mode)
-    u_clamped = max(1e-6, uf)
-    n_equiv = wf * (1.0 - u_clamped) / u_clamped
+    n_equiv = wf * (1.0 - uf) / uf
     r = pf * n_equiv
     s = (1.0 - pf) * n_equiv
     return from_evidence(r, s, a=af, W=wf, claim_type=claim_type, independence_mode=independence_mode)
@@ -279,7 +303,7 @@ def _merge_base_rate(opinions: list[Opinion], override: float | None) -> float:
     if all(abs(op.a - first) <= 1e-9 for op in opinions):
         return first
     weights = [max(1e-6, 1.0 - op.u) for op in opinions]
-    return _clamp01(sum(op.a * w for op, w in zip(opinions, weights)) / sum(weights))
+    return _clamp01(sum(op.a * w for op, w in zip(opinions, weights, strict=True)) / sum(weights))
 
 
 def cumulative_fuse(
@@ -296,8 +320,31 @@ def cumulative_fuse(
     if len(items) == 1:
         return items[0].with_meta(claim_type=claim_type, independence_mode=independence_mode)
 
+    ctype = claim_type if claim_type is not None else items[0].claim_type
+    dogmatic = [op for op in items if op.u <= _EPS]
+    if dogmatic:
+        k = float(len(dogmatic))
+        b = max(0.0, sum(op.b for op in dogmatic) / k)
+        d = max(0.0, sum(op.d for op in dogmatic) / k)
+        bd = b + d
+        if bd > 0.0:
+            b, d = b / bd, d / bd
+        else:
+            b, d = 0.5, 0.5
+        a_out = _merge_base_rate(dogmatic, base_rate)
+        return Opinion(
+            b=b,
+            d=d,
+            u=0.0,
+            a=a_out,
+            W=items[0].W,
+            r=None,
+            s=None,
+            claim_type=ctype,
+            independence_mode=independence_mode,
+        )
+
     acc = items[0]
-    ctype = claim_type if claim_type is not None else acc.claim_type
     for nxt in items[1:]:
         a_out = _merge_base_rate([acc, nxt], base_rate)
         if acc.u <= _EPS and nxt.u <= _EPS:

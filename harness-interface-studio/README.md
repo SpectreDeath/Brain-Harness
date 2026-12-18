@@ -26,19 +26,13 @@ Design and audit zero-dependency headless UI behavior primitives, WAI-ARIA/SSR/R
 
 ## Quick Start
 
-Run from this harness directory (or via Prime's `.venv\Scripts\harness.exe` if not on PATH):
+Run standalone CLI, doc verification, and tests from this harness directory:
 
 ```powershell
-harness dock inspect .
-harness dock run harness-interface-studio validate
-harness dock run harness-interface-studio audit-docs
-harness dock run harness-interface-studio icm-audit
-harness dock run harness-interface-studio icm-links
-harness icm audit .
-harness icm links .
+python .agents/skills/ui-behavior-primitive-architect/scripts/iface_cli.py run-pipeline fixtures/default_manifest.json --detail complete
+python _tools/audit_docs.py
+python -m pytest -q tests
 ```
-
-Without an activated venv, standalone doc verification also runs directly via `python _tools/audit_docs.py`.
 
 Deep references: [CONTEXT.md](CONTEXT.md), [Worked Use Cases](docs/USE_CASES.md), [Graph Provenance](docs/PROVENANCE.md), [Operations Runbook](docs/RUNBOOK.md).
 
@@ -46,7 +40,6 @@ Deep references: [CONTEXT.md](CONTEXT.md), [Worked Use Cases](docs/USE_CASES.md)
 
 | Skill | Spec | Companion Card |
 |---|---|---|
-| `icm-workspace-architect` | [SKILL.md](.agents/skills/icm-workspace-architect/SKILL.md) | [CARD.md](.agents/skills/icm-workspace-architect/CARD.md) |
 | `ui-behavior-primitive-architect` | [SKILL.md](.agents/skills/ui-behavior-primitive-architect/SKILL.md) | [CARD.md](.agents/skills/ui-behavior-primitive-architect/CARD.md) |
 | `gradio-app-architect` | [SKILL.md](.agents/skills/gradio-app-architect/SKILL.md) | [CARD.md](.agents/skills/gradio-app-architect/CARD.md) |
 | `gemini-vercel-streaming-chatbot` | [SKILL.md](.agents/skills/gemini-vercel-streaming-chatbot/SKILL.md) | [CARD.md](.agents/skills/gemini-vercel-streaming-chatbot/CARD.md) |
@@ -57,9 +50,9 @@ Deep references: [CONTEXT.md](CONTEXT.md), [Worked Use Cases](docs/USE_CASES.md)
 
 | KI ID | Title | Domain | Isnad |
 |---|---|---|---|
-| `ki-gradio-app-architect` | Gradio Production AI Interface Engineering (Eva J Patel / freeCodeCamp 2026) | `developer_experience` | `VERIFIED` |
-| `ki-vercel-ui-sdk-aria-ssr-rtl-verification` | Vercel UI SDK: Tri-Modal UI Verification — WAI-ARIA APG Key Checks, Clock/DOM-Isolated SSR & Mirrored RTL Parity | `software_engineering` | `VERIFIED` |
-| `ki_self_20260917_04` | Gradio Production Architecture: Decoupled Logic, Session State Isolation, Multimodal Pipelines, and Hugging Face Deployment | `developer_experience/ui` | `VERIFIED` |
-| `ki_20260830_kimi_02` | 4-Layer Isomorphic Transcript Data Engine with Granularity Subscriptions | `developer_experience` | `VERIFIED` |
-| `ki-agora-workbench-datalake-policy-object-transfer` | Agora Workbench: Data Lake Authorization Scope Enforcement & Bounded v2 Streaming Object Transfer | `agent_orchestration` | `VERIFIED` |
-| `ki-vercel-ui-sdk-agent-webmcp-bridge` | Vercel UI SDK: Agent Bridge (snapshot/act/query), Retired-Ref Hysteresis, Guarded DOM Marks & WebMCP Tools | `agent_orchestration` | `VERIFIED` |
+| `ki-gradio-app-architect` | Gradio Production AI Interface Engineering (Eva J Patel / freeCodeCamp 2026) | `developer_experience` | `IMPORTED_UNVERIFIED` |
+| `ki-vercel-ui-sdk-aria-ssr-rtl-verification` | Vercel UI SDK: Tri-Modal UI Verification — WAI-ARIA APG Key Checks, Clock/DOM-Isolated SSR & Mirrored RTL Parity | `software_engineering` | `IMPORTED_UNVERIFIED` |
+| `ki_self_20260917_04` | Gradio Production Architecture: Decoupled Logic, Session State Isolation, Multimodal Pipelines, and Hugging Face Deployment | `developer_experience/ui` | `IMPORTED_UNVERIFIED` |
+| `ki_20260830_kimi_02` | 4-Layer Isomorphic Transcript Data Engine with Granularity Subscriptions | `developer_experience` | `IMPORTED_UNVERIFIED` |
+| `ki-agora-workbench-datalake-policy-object-transfer` | Agora Workbench: Data Lake Authorization Scope Enforcement & Bounded v2 Streaming Object Transfer | `agent_orchestration` | `IMPORTED_UNVERIFIED` |
+| `ki-vercel-ui-sdk-agent-webmcp-bridge` | Vercel UI SDK: Agent Bridge (snapshot/act/query), Retired-Ref Hysteresis, Guarded DOM Marks & WebMCP Tools | `agent_orchestration` | `IMPORTED_UNVERIFIED` |

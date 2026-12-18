@@ -7,7 +7,7 @@ import sys
 from typing import Any
 from .acp_bridge import route_acp_handoff, validate_agent_card
 from .connectors import audit_connector_spec, fetch_local_source, query_sqlite_readonly
-from .io_guard import TargetFailure, bounded_read_json, utc_now_iso
+from .io_guard import TargetFailure, bounded_read_json, canonical_json, sha256_hex, utc_now_iso
 from .kinetic_actions import audit_action_catalog, evaluate_kinetic_action
 from .mcp_bridge import audit_mcp_server
 
@@ -15,12 +15,23 @@ _REPO_ROOT = Path(__file__).resolve().parents[3]
 if (_REPO_ROOT / "_compose" / "contracts.py").is_file() and str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
-from _compose.contracts import bundle_checksum, project_record_entity_triples, verify_bundle_checksum  # noqa: E402
+from _compose.contracts import bundle_checksum, confine_manifest_path, project_record_entity_triples, verify_bundle_checksum  # noqa: E402
 
 
 def verify_bundle(payload: dict[str, Any]) -> dict[str, Any]:
     bid = verify_bundle_checksum(payload, expected_prefix="portalb", error_cls=TargetFailure, operation="inspect_bundle")
-    return {"valid": True, "bundle_id": bid, "envelope_count": len(payload.get("envelopes") or [])}
+    envelopes = payload.get("envelopes")
+    if not isinstance(envelopes, list):
+        raise TargetFailure("malformed", "Bundle 'envelopes' must be a list", operation="inspect_bundle")
+    if "envelope_count" in payload and payload["envelope_count"] != len(envelopes):
+        raise TargetFailure("integrity", "Bundle envelope_count mismatch", operation="inspect_bundle")
+    for idx, env in enumerate(envelopes):
+        if not isinstance(env, dict) or not str(env.get("evidence_id") or "").startswith("ev:"):
+            raise TargetFailure("integrity", f"Envelope {idx} missing valid evidence_id", operation="inspect_bundle")
+        exp_ev = "ev:" + sha256_hex(canonical_json({k: v for k, v in env.items() if k != "evidence_id"}))
+        if env.get("evidence_id") != exp_ev:
+            raise TargetFailure("integrity", f"Envelope {idx} checksum mismatch", operation="inspect_bundle")
+    return {"valid": True, "bundle_id": bid, "envelope_count": len(envelopes)}
 
 
 def export_kg_triples(bundle: dict[str, Any]) -> dict[str, Any]:
@@ -67,8 +78,14 @@ def export_kg_triples(bundle: dict[str, Any]) -> dict[str, Any]:
     return {"schema": "portal_core.kg_triples/1", "harness": hname, "triples": triples, "triple_count": len(triples)}
 
 
-def _load_list_or_obj(val: Any, base: Path) -> list[dict[str, Any]]:
-    raw = bounded_read_json(base / val) if isinstance(val, str) else val
+def _load_list_or_obj(val: Any, base: Path, *, allowed_root: Path | None = None) -> list[dict[str, Any]]:
+    raw = (
+        bounded_read_json(
+            confine_manifest_path(base, val, allowed_root=allowed_root or base, operation="run_pipeline", error_cls=TargetFailure)
+        )
+        if isinstance(val, str)
+        else val
+    )
     if isinstance(raw, list):
         return [x for x in raw if isinstance(x, dict)]
     if isinstance(raw, dict):
@@ -82,18 +99,23 @@ def run_pipeline(manifest_path: str | Path, *, detail: str = "complete") -> dict
     if not isinstance(manifest, dict):
         raise TargetFailure("malformed", "Portal-Hub manifest must be a JSON object", operation="run_pipeline")
     base = mpath.parent
-    case_id = str(manifest.get("case_id") or "PORTAL-DEMO-001")
-
+    harness_root = Path(__file__).resolve().parents[2]
+    allowed_root = harness_root if base.is_relative_to(harness_root) else base
+    case_id = str(manifest.get("case_id") or "").strip()
+    if not case_id:
+        raise TargetFailure("selection", "Manifest missing required case_id", operation="run_pipeline")
     envelopes: list[dict[str, Any]] = []
     normalized_records: list[dict[str, Any]] = []
 
     if manifest.get("local_source"):
-        env = fetch_local_source(base / str(manifest["local_source"]), max_rows=int(manifest.get("max_rows", 200)))
+        src_path = confine_manifest_path(base, manifest["local_source"], allowed_root=allowed_root, operation="run_pipeline", error_cls=TargetFailure)
+        env = fetch_local_source(src_path, max_rows=int(manifest.get("max_rows", 200)))
         envelopes.append(env)
         normalized_records.extend(env["facets"]["local_source"]["data"]["records"])
 
     for rel_src in (manifest.get("local_sources") or []):
-        env = fetch_local_source(base / str(rel_src), max_rows=int(manifest.get("max_rows", 200)))
+        src_path = confine_manifest_path(base, rel_src, allowed_root=allowed_root, operation="run_pipeline", error_cls=TargetFailure)
+        env = fetch_local_source(src_path, max_rows=int(manifest.get("max_rows", 200)))
         envelopes.append(env)
         normalized_records.extend(env["facets"]["local_source"]["data"]["records"])
 
@@ -101,16 +123,17 @@ def run_pipeline(manifest_path: str | Path, *, detail: str = "complete") -> dict
         sq = manifest["sqlite_query"]
         if not isinstance(sq, dict) or not sq.get("database") or not sq.get("sql"):
             raise TargetFailure("malformed", "sqlite_query requires 'database' and 'sql'", operation="run_pipeline")
-        env = query_sqlite_readonly(base / str(sq["database"]), str(sq["sql"]), max_rows=int(manifest.get("max_rows", 200)))
+        db_path = confine_manifest_path(base, sq["database"], allowed_root=allowed_root, operation="run_pipeline", error_cls=TargetFailure)
+        env = query_sqlite_readonly(db_path, str(sq["sql"]), max_rows=int(manifest.get("max_rows", 200)))
         envelopes.append(env)
         normalized_records.extend(env["facets"]["sqlite_query"]["data"]["records"])
 
     if manifest.get("connectors"):
-        for idx, spec in enumerate(_load_list_or_obj(manifest["connectors"], base)):
+        for idx, spec in enumerate(_load_list_or_obj(manifest["connectors"], base, allowed_root=allowed_root)):
             envelopes.append(audit_connector_spec(spec, target_path=f"connector[{idx}]"))
 
     if manifest.get("mcp_servers"):
-        for idx, spec in enumerate(_load_list_or_obj(manifest["mcp_servers"], base)):
+        for idx, spec in enumerate(_load_list_or_obj(manifest["mcp_servers"], base, allowed_root=allowed_root)):
             envelopes.append(audit_mcp_server(spec, target_path=f"mcp[{idx}]"))
 
     if manifest.get("acp_cards"):

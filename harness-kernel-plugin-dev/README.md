@@ -25,19 +25,13 @@ Audit Brain Harness ServiceKey IoC DAG seams and AST documentation mirrors, enfo
 
 ## Quick Start
 
-Run from this harness directory (or via Prime's `.venv\Scripts\harness.exe` if not on PATH):
+Run standalone CLI, doc verification, and tests from this harness directory:
 
 ```powershell
-harness dock inspect .
-harness dock run harness-kernel-plugin-dev validate
-harness dock run harness-kernel-plugin-dev audit-docs
-harness dock run harness-kernel-plugin-dev icm-audit
-harness dock run harness-kernel-plugin-dev icm-links
-harness icm audit .
-harness icm links .
+python .agents/skills/plugin-seam-and-mirror-auditor/scripts/kpd_cli.py run-pipeline fixtures/kpd_manifest.json --detail complete
+python _tools/audit_docs.py
+python -m pytest -q tests
 ```
-
-Without an activated venv, standalone doc verification also runs directly via `python _tools/audit_docs.py`.
 
 Deep references: [CONTEXT.md](CONTEXT.md), [Architecture](docs/ARCHITECTURE.md), [CLI Reference](docs/CLI_REFERENCE.md), [Worked Use Cases](docs/USE_CASES.md), [Graph Provenance](docs/PROVENANCE.md), [Operations Runbook](docs/RUNBOOK.md).
 
@@ -45,7 +39,6 @@ Deep references: [CONTEXT.md](CONTEXT.md), [Architecture](docs/ARCHITECTURE.md),
 
 | Skill | Spec | Companion Card |
 |---|---|---|
-| `icm-workspace-architect` | [SKILL.md](.agents/skills/icm-workspace-architect/SKILL.md) | [CARD.md](.agents/skills/icm-workspace-architect/CARD.md) |
 | `plugin-seam-and-mirror-auditor` | [SKILL.md](.agents/skills/plugin-seam-and-mirror-auditor/SKILL.md) | [CARD.md](.agents/skills/plugin-seam-and-mirror-auditor/CARD.md) |
 | `adversarial-agent-verifier` | [SKILL.md](.agents/skills/adversarial-agent-verifier/SKILL.md) | [CARD.md](.agents/skills/adversarial-agent-verifier/CARD.md) |
 | `python-dataclass-architect` | [SKILL.md](.agents/skills/python-dataclass-architect/SKILL.md) | [CARD.md](.agents/skills/python-dataclass-architect/CARD.md) |
@@ -56,9 +49,9 @@ Deep references: [CONTEXT.md](CONTEXT.md), [Architecture](docs/ARCHITECTURE.md),
 
 | KI ID | Title | Domain | Isnad |
 |---|---|---|---|
-| `ki-kernel-plugin-ioc-seam-and-shift-left-gate` | Spawn Learning: software_engineering (kernel-plugin-dev-1) | `software_engineering` | `VERIFIED` |
-| `ki_self_20260914_01` | Skill-to-IoC Micro-Kernel Seam Elevation Lifecycle | `developer_experience/architecture` | `VERIFIED` |
-| `ki_audit_20260915_01` | Micro-Kernel IoC Topo-Sort & Domain-Partitioned Plugin Synthesis | `security_and_forensics` | `VERIFIED` |
-| `ki_self_20260909_03` | Plugin Module Singleton & IoC Container Dynamic Loader Invariant | `agent_orchestration` | `VERIFIED` |
-| `ki_self_20260924_02` | Dual-Silo CLI Consolidation, Slotted Domain Engine Architecture, and IoC Service Elevation (discovery-index-scout) | `data_engineering` | `VERIFIED` |
-| `ki_self_20260828_03` | Inspect-Before-Edit Seam QA & Adversarial Diff Verification | `agent_orchestration` | `VERIFIED` |
+| `ki-kernel-plugin-ioc-seam-and-shift-left-gate` | Spawn Learning: software_engineering (kernel-plugin-dev-1) | `software_engineering` | `IMPORTED_UNVERIFIED` |
+| `ki_self_20260914_01` | Skill-to-IoC Micro-Kernel Seam Elevation Lifecycle | `developer_experience/architecture` | `IMPORTED_UNVERIFIED` |
+| `ki_audit_20260915_01` | Micro-Kernel IoC Topo-Sort & Domain-Partitioned Plugin Synthesis | `security_and_forensics` | `IMPORTED_UNVERIFIED` |
+| `ki_self_20260909_03` | Plugin Module Singleton & IoC Container Dynamic Loader Invariant | `agent_orchestration` | `IMPORTED_UNVERIFIED` |
+| `ki_self_20260924_02` | Dual-Silo CLI Consolidation, Slotted Domain Engine Architecture, and IoC Service Elevation (discovery-index-scout) | `data_engineering` | `IMPORTED_UNVERIFIED` |
+| `ki_self_20260828_03` | Inspect-Before-Edit Seam QA & Adversarial Diff Verification | `agent_orchestration` | `IMPORTED_UNVERIFIED` |

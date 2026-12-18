@@ -14,8 +14,8 @@
       "skill"
     ],
     "owner": "compose-fleet",
-    "last_verified_utc": "2026-12-12T13:33:12Z",
-    "last_receipt_id": "compb:e62eba3cde40c653d703c6eb90a95866a775627f7ef195a05fba081981553e74",
+    "last_verified_utc": "2026-12-18T12:41:22Z",
+    "last_receipt_id": "compb:5a759ff162cda6767a2fca3060d9adcb4c7a46b9a62cfc4d54b7480c4a1546eb",
     "supersedes": null
   },
   "steps": [
@@ -24,7 +24,7 @@
       "harness": "harness-docs-architect",
       "args": [
         "run-pipeline",
-        "fixtures/doc_manifest.json",
+        "conn:docs-architect-doc-manifest-json",
         "--detail",
         "complete"
       ],
@@ -41,7 +41,7 @@
       "harness": "harness-data-lakehouse",
       "args": [
         "run-pipeline",
-        "fixtures/lake_manifest.json",
+        "conn:data-lakehouse-lake-manifest-json",
         "--detail",
         "complete"
       ],
@@ -58,7 +58,7 @@
       "harness": "harness-skill-factory",
       "args": [
         "run-pipeline",
-        "fixtures/skf_manifest.json",
+        "conn:skill-factory-skf-manifest-json",
         "--detail",
         "complete"
       ],
@@ -75,7 +75,7 @@
       "harness": "harness-repo-distiller",
       "args": [
         "run-pipeline",
-        "fixtures/distill_manifest.json",
+        "conn:repo-distiller-distill-manifest-json",
         "--detail",
         "complete"
       ],
@@ -92,7 +92,7 @@
       "harness": "harness-repo-plugin-forge",
       "args": [
         "run-pipeline",
-        "fixtures/rpf_manifest.json",
+        "conn:repo-plugin-forge-rpf-manifest-json",
         "--detail",
         "complete"
       ],

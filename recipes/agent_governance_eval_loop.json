@@ -15,8 +15,8 @@
       "swarm"
     ],
     "owner": "compose-fleet",
-    "last_verified_utc": "2026-12-12T13:33:10Z",
-    "last_receipt_id": "compb:ac15a8840235e4c4cfb125ab865332ce7addfd25304a45d998580317f32acbe0",
+    "last_verified_utc": "2026-12-18T12:41:19Z",
+    "last_receipt_id": "compb:8ff5c1ee8131bdc5569f2ed9756239c2730be05719fae29a151810f81574a4c9",
     "supersedes": null
   },
   "steps": [
@@ -25,7 +25,7 @@
       "harness": "harness-agent-reliability",
       "args": [
         "run-pipeline",
-        "fixtures/rel_manifest.json",
+        "conn:agent-reliability-rel-manifest-json",
         "--detail",
         "complete"
       ],
@@ -42,7 +42,7 @@
       "harness": "harness-runtime-governor",
       "args": [
         "run-pipeline",
-        "fixtures/gov_manifest.json",
+        "conn:runtime-governor-gov-manifest-json",
         "--detail",
         "complete"
       ],
@@ -59,7 +59,7 @@
       "harness": "harness-context-economizer",
       "args": [
         "run-pipeline",
-        "fixtures/ctx_manifest.json",
+        "conn:context-economizer-ctx-manifest-json",
         "--detail",
         "complete"
       ],
@@ -76,7 +76,7 @@
       "harness": "harness-self-evolution",
       "args": [
         "run-pipeline",
-        "fixtures/evo_manifest.json",
+        "conn:self-evolution-evo-manifest-json",
         "--detail",
         "complete"
       ],
@@ -93,7 +93,7 @@
       "harness": "harness-swarm-orchestrator",
       "args": [
         "run-pipeline",
-        "fixtures/swarm_manifest.json",
+        "conn:swarm-orchestrator-swarm-manifest-json",
         "--detail",
         "complete"
       ],

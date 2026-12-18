@@ -4,7 +4,7 @@ One job: Delivery & Gate Verification for `plugin_engineering`.
 
 ## Scope
 Verify stage outputs, run dock gates, and deliver final plugin_engineering verdict.
-Allowed skills: `icm-workspace-architect`, `external-repo-bridge-forge`, `repo-to-plugin-forge`, `deep-repo-auditor`, `repo-reader`, `crafting-skills`.
+Allowed skills: `external-repo-bridge-forge`, `repo-to-plugin-forge`, `deep-repo-auditor`, `repo-reader`, `crafting-skills`.
 
 ## Inputs
 - Domain voice & boundaries: `../../_shared/voice.md`

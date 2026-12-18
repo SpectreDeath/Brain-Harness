@@ -61,7 +61,7 @@ Entrypoint: `python .agents/skills/knowledge-graph-pipeline/scripts/kg_cli.py`
 | `verify-sql-cte` | `python .agents/skills/knowledge-graph-pipeline/scripts/kg_cli.py verify-sql-cte` | Audit recursive SQL CTE termination bounds and optionally verify traversal in SQLite :memory:. |
 | `fuse` | `python .agents/skills/knowledge-graph-pipeline/scripts/kg_cli.py fuse` | Fuse multiple cross-harness triple feeds while preserving observed vs. inferred provenance. |
 | `pack-bundle` | `python .agents/skills/knowledge-graph-pipeline/scripts/kg_cli.py pack-bundle` | Pack verified kg_core.envelope/1 files into a tamper-evident kg_core.bundle/2. |
-| `inspect-bundle` | `python .agents/skills/knowledge-graph-pipeline/scripts/kg_cli.py inspect-bundle` | Inspect and cryptographically verify a kg_core.bundle/2 file. |
+| `inspect-bundle` | `python .agents/skills/knowledge-graph-pipeline/scripts/kg_cli.py inspect-bundle` | Inspect and verify SHA-256 integrity of a kg_core.bundle/2 file. |
 | `export-triples` | `python .agents/skills/knowledge-graph-pipeline/scripts/kg_cli.py export-triples` | Export standardized kg_core.kg_triples/1 JSON from a fused or normalized envelope. |
 | `run-pipeline` | `python .agents/skills/knowledge-graph-pipeline/scripts/kg_cli.py run-pipeline` | Run the end-to-end Knowledge Graph pipeline on a manifest. |
 

@@ -20,12 +20,12 @@ Links: [README](../README.md) | [Operational Contract](../CONTEXT.md)
 
 | KI ID | Title | Domain | Status | Isnad |
 |---|---|---|---|---|
-| `ki_20260913_pr_lens_eli5_pedagogy` | Progressive Disclosure Diagram Generation Pedagogy (ELI5) | `agent_orchestration` | `ACTIVE` | `VERIFIED` |
-| `ki_self_20260914_02` | Diátaxis 4-Quadrant Docs-as-Code Synchronization Pipeline | `developer_experience/documentation` | `ACTIVE` | `VERIFIED` |
-| `ki_hira_python_system_design_diagrams` | Diagram-as-Code for Cloud Architecture: Provider Node Hierarchies, Context Canvases, Fan-Out Grouping, Nested Clusters, and Typed Edge Protocols | `developer_experience/architecture` | `ACTIVE` | `VERIFIED` |
-| `ki_hf_doc_anchor_graph_integrity` | Deterministic Markdown Anchor Graph & Cross-Reference Link Verification | `developer_experience` | `ACTIVE` | `VERIFIED` |
-| `ki_20260821_04` | Epistemic Habit — Skill SKILL.md as Design Contract | `developer_experience` | `ACTIVE` | `VERIFIED` |
-| `ki_self_20261014_02` | Markdown Document Structural Formatting and Unified Unordered List Hygiene | `developer_experience/documentation` | `ACTIVE` | `VERIFIED` |
+| `ki_20260913_pr_lens_eli5_pedagogy` | Progressive Disclosure Diagram Generation Pedagogy (ELI5) | `agent_orchestration` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_self_20260914_02` | Diátaxis 4-Quadrant Docs-as-Code Synchronization Pipeline | `developer_experience/documentation` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_hira_python_system_design_diagrams` | Diagram-as-Code for Cloud Architecture: Provider Node Hierarchies, Context Canvases, Fan-Out Grouping, Nested Clusters, and Typed Edge Protocols | `developer_experience/architecture` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_hf_doc_anchor_graph_integrity` | Deterministic Markdown Anchor Graph & Cross-Reference Link Verification | `developer_experience` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_20260821_04` | Epistemic Habit — Skill SKILL.md as Design Contract | `developer_experience` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_self_20261014_02` | Markdown Document Structural Formatting and Unified Unordered List Hygiene | `developer_experience/documentation` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
 
 ## Excluded Unverified Candidates
 

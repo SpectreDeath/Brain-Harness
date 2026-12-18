@@ -204,23 +204,8 @@ print(report.generate_summary_markdown())
 
 In addition to standalone utility scripts, `data-management-architect` provides a unified kernel engine (`DataManagementEngine` registered via `DATA_MANAGEMENT_SERVICE_KEY`) and a headless Click CLI interface (`harness data ...`).
 
-### 1. Unified Engine Facade (`harness.services.data_management`)
-Orchestrate end-to-end Medallion pipelines across Bronze, Silver, and Gold tiers with automated contract gating, 6-dimension quality scoring, and golden record resolution:
-```python
-from harness.services.data_management import DataManagementEngine, MedallionPipelineConfig
-
-engine = DataManagementEngine()
-result = engine.execute_medallion_pipeline(
-    records=raw_records,
-    config=MedallionPipelineConfig(
-        contract_path="contracts/mobility_trips_contract.yaml",
-        quality_config_path="config.default.yaml",
-        source_system="admissions_crm",
-        min_quality_score=75.0,
-    ),
-)
-print(f"Pipeline Succeeded: {result.success}, Processed: {result.records_gold_count} Gold records")
-```
+### 1. Standalone Engine Seam (`_tools/lake_core`)
+Orchestrate end-to-end Medallion pipelines across Bronze, Silver, and Gold tiers with automated contract gating, 6-dimension quality scoring, and golden record resolution via `lake_cli.py` and `lake_core.pipeline`.
 
 ### 2. Headless CLI Seam (`harness data ...`)
 Execute governance and data management workflows directly from shell scripts or CI pipelines:

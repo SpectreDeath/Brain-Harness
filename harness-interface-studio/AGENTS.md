@@ -10,8 +10,7 @@ UI Behavior Primitives, Reactive AI Interfaces, Streaming & Desktop Accessibilit
 - Operations Runbook: [docs/RUNBOOK.md](docs/RUNBOOK.md)
 - Factory Voice: [_shared/voice.md](_shared/voice.md)
 
-## Included Skills (6)
-- `icm-workspace-architect`: [.agents/skills/icm-workspace-architect/SKILL.md](.agents/skills/icm-workspace-architect/SKILL.md)
+## Included Skills (5)
 - `ui-behavior-primitive-architect`: [.agents/skills/ui-behavior-primitive-architect/SKILL.md](.agents/skills/ui-behavior-primitive-architect/SKILL.md)
 - `gradio-app-architect`: [.agents/skills/gradio-app-architect/SKILL.md](.agents/skills/gradio-app-architect/SKILL.md)
 - `gemini-vercel-streaming-chatbot`: [.agents/skills/gemini-vercel-streaming-chatbot/SKILL.md](.agents/skills/gemini-vercel-streaming-chatbot/SKILL.md)

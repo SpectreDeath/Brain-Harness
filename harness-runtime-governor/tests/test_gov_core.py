@@ -49,11 +49,14 @@ def test_session_dag_branch_and_tool_repair() -> None:
 def test_4tier_permissions_and_skill_precedence() -> None:
     res = evaluate_4tier_permissions([
         {"tool": "read", "tier": "READ_ONLY", "path": "/workspace/a.py"},
+        {"tool": "read_root", "tier": "READ_ONLY", "path": "/workspace"},
         {"tool": "write", "tier": "WORKSPACE_WRITE", "path": "/workspace/../etc/passwd"},
+        {"tool": "evil_prefix", "tier": "READ_ONLY", "path": "/workspace_evil/secret"},
     ])
     d = res["facets"]["permission_sandbox"]["data"]
-    assert d["allowed_count"] == 1
-    assert d["denied_count"] == 1
+    assert d["allowed_count"] == 2
+    assert d["denied_count"] == 2
+    assert "outside_workspace_jail" in d["decisions"][3]["reasons"]
 
     resolved = resolve_4layer_skill_precedence([
         {"name": "s1", "layer": "builtin", "version": "1.0"},

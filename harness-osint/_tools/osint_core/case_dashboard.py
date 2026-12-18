@@ -1036,7 +1036,7 @@ async function addEntity() {
         entity_type: document.getElementById("ent-type").value,
         value: document.getElementById("ent-value").value.trim(),
         role: document.getElementById("ent-role").value.trim() || "subject",
-        confidence: parseFloat(document.getElementById("ent-conf").value || "1.0"),
+        confidence: parseFloat(document.getElementById("ent-conf").value || "0.5"),
         notes: document.getElementById("ent-notes").value.trim()
       })
     });
@@ -1584,7 +1584,7 @@ class CaseDashboardHandler(BaseHTTPRequestHandler):
                             entity_type=str(body.get("entity_type") or ""),
                             value=str(body.get("value") or ""),
                             role=str(body.get("role") or "subject"),
-                            confidence=float(body.get("confidence", 1.0)),
+                            confidence=float(body.get("confidence", 0.5)),
                             notes=str(body.get("notes") or ""),
                             budgets=b,
                         )

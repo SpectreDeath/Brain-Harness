@@ -26,19 +26,13 @@ Ingest external repositories and session trajectories in isolation, verifying ve
 
 ## Quick Start
 
-Run from this harness directory (or via Prime's `.venv\Scripts\harness.exe` if not on PATH):
+Run standalone CLI, doc verification, and tests from this harness directory:
 
 ```powershell
-harness dock inspect .
-harness dock run harness-repo-distiller validate
-harness dock run harness-repo-distiller audit-docs
-harness dock run harness-repo-distiller icm-audit
-harness dock run harness-repo-distiller icm-links
-harness icm audit .
-harness icm links .
+python .agents/skills/repo-triad-forge/scripts/distill_cli.py run-pipeline fixtures/distill_manifest.json --detail complete
+python _tools/audit_docs.py
+python -m pytest -q tests
 ```
-
-Without an activated venv, standalone doc verification also runs directly via `python _tools/audit_docs.py`.
 
 Deep references: [CONTEXT.md](CONTEXT.md), [Architecture](docs/ARCHITECTURE.md), [CLI Reference](docs/CLI_REFERENCE.md), [Worked Use Cases](docs/USE_CASES.md), [Graph Provenance](docs/PROVENANCE.md), [Operations Runbook](docs/RUNBOOK.md).
 
@@ -46,7 +40,6 @@ Deep references: [CONTEXT.md](CONTEXT.md), [Architecture](docs/ARCHITECTURE.md),
 
 | Skill | Spec | Companion Card |
 |---|---|---|
-| `icm-workspace-architect` | [SKILL.md](.agents/skills/icm-workspace-architect/SKILL.md) | [CARD.md](.agents/skills/icm-workspace-architect/CARD.md) |
 | `repo-triad-forge` | [SKILL.md](.agents/skills/repo-triad-forge/SKILL.md) | [CARD.md](.agents/skills/repo-triad-forge/CARD.md) |
 | `epistemic-isnad-audit` | [SKILL.md](.agents/skills/epistemic-isnad-audit/SKILL.md) | [CARD.md](.agents/skills/epistemic-isnad-audit/CARD.md) |
 | `brain-artifact-miner` | [SKILL.md](.agents/skills/brain-artifact-miner/SKILL.md) | [CARD.md](.agents/skills/brain-artifact-miner/CARD.md) |
@@ -57,9 +50,9 @@ Deep references: [CONTEXT.md](CONTEXT.md), [Architecture](docs/ARCHITECTURE.md),
 
 | KI ID | Title | Domain | Isnad |
 |---|---|---|---|
-| `ki_self_20261002_04` | Continuous Reflection Daemon, JUnit Test Trajectory Harvesting & CI Distillation | `memory_and_epistemics/reflection` | `VERIFIED` |
-| `ki_conversations_20261003_01` | Multi-Store Autobiographical Trajectory Mining with Proactor-Safe Read-Only Handshake | `memory_and_epistemics` | `VERIFIED` |
-| `ki_20260821_05` | Cross-Brain Knowledge Distillation via TF-IDF | `memory_and_epistemics` | `VERIFIED` |
-| `ki-literature-media-dual-lens-isnad-distillation` | Spawn Learning: knowledge_distillation (lit-media-forge-1) | `knowledge_distillation` | `VERIFIED` |
-| `ki-mind-artifact-temp-salvage-and-questio-gate` | Spawn Learning: memory_and_epistemics (mind-artifact-miner-1) | `memory_and_epistemics` | `VERIFIED` |
-| `ki_20260823_02` | High-Scale Trajectory Ingestion & Overlapping Token Indexing | `agent_orchestration` | `VERIFIED` |
+| `ki_self_20261002_04` | Continuous Reflection Daemon, JUnit Test Trajectory Harvesting & CI Distillation | `memory_and_epistemics/reflection` | `IMPORTED_UNVERIFIED` |
+| `ki_conversations_20261003_01` | Multi-Store Autobiographical Trajectory Mining with Proactor-Safe Read-Only Handshake | `memory_and_epistemics` | `IMPORTED_UNVERIFIED` |
+| `ki_20260821_05` | Cross-Brain Knowledge Distillation via TF-IDF | `memory_and_epistemics` | `IMPORTED_UNVERIFIED` |
+| `ki-literature-media-dual-lens-isnad-distillation` | Spawn Learning: knowledge_distillation (lit-media-forge-1) | `knowledge_distillation` | `IMPORTED_UNVERIFIED` |
+| `ki-mind-artifact-temp-salvage-and-questio-gate` | Spawn Learning: memory_and_epistemics (mind-artifact-miner-1) | `memory_and_epistemics` | `IMPORTED_UNVERIFIED` |
+| `ki_20260823_02` | High-Scale Trajectory Ingestion & Overlapping Token Indexing | `agent_orchestration` | `IMPORTED_UNVERIFIED` |

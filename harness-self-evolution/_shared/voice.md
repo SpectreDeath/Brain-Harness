@@ -4,7 +4,6 @@
 - **Mission:** Evaluate and evolve Brain Harness architecture via 5-part harness diagnostics, 4-gate behavioral pipelines, HarnessCompass + R3 evolutionary loops, and endogenous report/trajectory reflection.
 
 ## Bundled Capabilities
-- `icm-workspace-architect`
 - `agent-harness-architect`
 - `ai-native-harness-engineer`
 - `harness-compass`

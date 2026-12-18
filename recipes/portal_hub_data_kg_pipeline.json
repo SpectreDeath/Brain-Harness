@@ -12,8 +12,8 @@
       "portal"
     ],
     "owner": "compose-fleet",
-    "last_verified_utc": "2026-12-12T13:33:21Z",
-    "last_receipt_id": "compb:cbc6bc85bd29a993ef01411eabc02b641861837b10ad22323f27cc16f7ea5e30",
+    "last_verified_utc": "2026-12-18T12:41:46Z",
+    "last_receipt_id": "compb:796e01da2ff93b2497c9258d004bd0168c7427faee5cbd5fcbe3a40d5ec61e88",
     "supersedes": null
   },
   "steps": [
@@ -22,7 +22,7 @@
       "harness": "harness-portal-hub",
       "args": [
         "run-pipeline",
-        "fixtures/default_manifest.json",
+        "conn:portal-hub-default-manifest-json",
         "--detail",
         "complete"
       ],

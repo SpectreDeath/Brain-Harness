@@ -20,12 +20,12 @@ Links: [README](../README.md) | [Operational Contract](../CONTEXT.md)
 
 | KI ID | Title | Domain | Status | Isnad |
 |---|---|---|---|---|
-| `ki-getzep-graphiti-bitemporal-edge-normalization` | Graphiti: Bi-Temporal Edge Timelines, Future-Tense Clamping & Contradiction Invalidation | `memory_and_epistemics` | `ACTIVE` | `VERIFIED` |
-| `ki-getzep-graphiti-hybrid-rrf-mmr-reranking` | Graphiti: Hybrid BM25/Vector RRF Fusion, Maximal Marginal Relevance & Shortest-Hop Node Distance Reranking | `memory_and_epistemics` | `ACTIVE` | `VERIFIED` |
-| `ki-getzep-graphiti-minhash-lsh-entity-dedup` | Graphiti: Shannon Entropy Gate, 32-Perm MinHash/LSH Entity Deduplication & Dangling Endpoint Pruning | `memory_and_epistemics` | `ACTIVE` | `VERIFIED` |
-| `ki_self_20261019_memory_decay_01` | Ebbinghaus Forgetting Curves and Cognitive Working Memory Retention | `memory_and_epistemics` | `ACTIVE` | `VERIFIED` |
-| `ki_20260824_repo_01` | Bi-Temporal Edge Invalidation in Dynamic Knowledge Graphs | `memory_and_epistemics` | `ACTIVE` | `VERIFIED` |
-| `ki-getzep-community-clustering-and-typed-ontology` | GetZep: Weighted Label Propagation Communities, Per-Group Sequential Queues & Typed Ontology Builder | `memory_and_epistemics` | `ACTIVE` | `VERIFIED` |
+| `ki-getzep-graphiti-bitemporal-edge-normalization` | Graphiti: Bi-Temporal Edge Timelines, Future-Tense Clamping & Contradiction Invalidation | `memory_and_epistemics` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki-getzep-graphiti-hybrid-rrf-mmr-reranking` | Graphiti: Hybrid BM25/Vector RRF Fusion, Maximal Marginal Relevance & Shortest-Hop Node Distance Reranking | `memory_and_epistemics` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki-getzep-graphiti-minhash-lsh-entity-dedup` | Graphiti: Shannon Entropy Gate, 32-Perm MinHash/LSH Entity Deduplication & Dangling Endpoint Pruning | `memory_and_epistemics` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_self_20261019_memory_decay_01` | Ebbinghaus Forgetting Curves and Cognitive Working Memory Retention | `memory_and_epistemics` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_20260824_repo_01` | Bi-Temporal Edge Invalidation in Dynamic Knowledge Graphs | `memory_and_epistemics` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki-getzep-community-clustering-and-typed-ontology` | GetZep: Weighted Label Propagation Communities, Per-Group Sequential Queues & Typed Ontology Builder | `memory_and_epistemics` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
 
 ## Excluded Unverified Candidates
 

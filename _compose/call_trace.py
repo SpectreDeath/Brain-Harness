@@ -6,11 +6,11 @@ import json
 from pathlib import Path
 from typing import Any
 
-from .io_guard import ComposeFailure, sha256_hex, utc_now_iso
+from .io_guard import Budgets, ComposeFailure, assert_confined_path, bounded_read_text, sha256_hex, utc_now_iso
 
 
 def _compact(value: Any) -> str:
-    return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
 
 
 def assert_trace_outside_workdir(trace_dir: str | Path, work_dir: str | Path) -> Path:
@@ -31,19 +31,24 @@ def assert_trace_outside_workdir(trace_dir: str | Path, work_dir: str | Path) ->
 class ComposeCallTrace:
     """Content-addressed prefix-delta recorder stored alongside (never inside) a recipe run directory."""
 
-    def __init__(self, trace_dir: str | Path, *, work_dir: str | Path | None = None) -> None:
-        self.dir = assert_trace_outside_workdir(trace_dir, work_dir) if work_dir is not None else Path(trace_dir).resolve()
+    def __init__(self, trace_dir: str | Path, *, work_dir: str | Path | None = None, max_bytes: int | None = None) -> None:
+        raw_dir = Path(trace_dir)
+        confined = assert_confined_path(raw_dir, operation="call_trace_init")
+        self.dir = assert_trace_outside_workdir(confined, work_dir) if work_dir is not None else confined
         self.dir.mkdir(parents=True, exist_ok=True)
         self.blobs = self.dir / "blobs.jsonl"
         self.requests = self.dir / "requests.jsonl"
         self.seen: set[str] = set()
         self.seq = 0
         self.last_hashes: list[str] = []
+        limit = max_bytes if max_bytes is not None else Budgets().max_bytes
 
         if self.blobs.is_file():
-            for ln in self.blobs.read_text(encoding="utf-8").splitlines():
+            for ln in bounded_read_text(self.blobs, limit, operation="call_trace_load").splitlines():
                 if ln.startswith('{"h":"') and len(ln) >= 70:
                     self.seen.add(ln[6:70])
+        if self.requests.is_file():
+            self.seq = sum(1 for ln in bounded_read_text(self.requests, limit, operation="call_trace_load").splitlines() if ln.strip())
 
     def put_blob(self, value: Any) -> str:
         raw = _compact(value)

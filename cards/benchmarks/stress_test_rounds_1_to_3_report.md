@@ -1,6 +1,6 @@
 # Spawned Harnesses — Multi-Round Combination & Stress-Test Report (Rounds 1–3)
 
-**Repository:** `d:\GitHub\harnesses` (`spawned-harnesses` branch)  
+**Repository:** `harnesses` (`spawned-harnesses` branch)  
 **Scope:** 12 live multi-harness combination & adversarial stress experiments (Rounds 1–3), live 34-scenario routing benchmark, transport/safety gate testing, fleet-wide `bundle/2` deep-verification audit, and post-Round-3 regression fixes.
 
 ---

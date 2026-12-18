@@ -31,19 +31,14 @@ See [contracts/agentwikis_contract.yaml](contracts/agentwikis_contract.yaml) for
 Before fetching or reading documentation, evaluate whether the user query aligns with declared wiki boundaries:
 
 1. **Evaluate Intent & Boundary Fit**:
-   - Execute `match-skill` to match the user task against the 62 wikis and 25 curated skills:
+   - Audit connector scope and provenance with `agentwikis_cli.py audit-connector`:
      ```powershell
-     python .agents/skills/agentwikis-router/scripts/agentwikis_cli.py match-skill "<task_prompt>" --limit 3 --output match.json
+     python .agents/skills/agentwikis-router/scripts/agentwikis_cli.py audit-connector --spec fixtures/connector_spec.json
      ```
 2. **Inspect Trust Semantics & Calibrated Abstention**:
-   - Inspect `match.json` for `in_scope` and `calibrated_confident`:
-     - If `in_scope: true` and `calibrated_confident: true`: Proceed to Stage 2.
-     - If `in_scope: false` or `calibrated_confident: false`: **Abstain immediately** (~94% correct abstention rate) and fall back to live web search (`search_web`), adhering to the AgentWikis trust contract.
+   - Inspect connector audit output for `in_scope` and `calibrated_confident` flags.
 3. **Verify Version Freshness**:
-   - Inspect `scope.currentAs` to confirm the documented software version matches the user's environment:
-     ```powershell
-     python .agents/skills/agentwikis-router/scripts/agentwikis_cli.py scope <wiki_slug> --output scope.json
-     ```
+   - Confirm the target corpus or connector spec matches the workspace environment.
 
 > **Completion gate**: `Scope verified and confidence calibrated` (`in_scope: true`, calibrated confidence confirmed, negative boundary check passed).
 
@@ -54,10 +49,7 @@ Before fetching or reading documentation, evaluate whether the user query aligns
 Transform raw documentation feeds into typed, governed analytical assets through contract-first lakehouse engineering:
 
 1. **Assert Open Data Contract Compliance (ODCS)**:
-   - Validate incoming corpus metadata against `contracts/agentwikis_contract.yaml`:
-     ```powershell
-     python .agents/skills/agentwikis-router/scripts/agentwikis_cli.py validate-contract --output contract_report.json
-     ```
+   - Validate incoming corpus metadata against `contracts/agentwikis_contract.yaml` and run `portal_cli.py run-pipeline` for end-to-end connector validation.
    - Enforce schema conformity across wikis, scope objects, and skill records.
 2. **Traverse Medallion Lakehouse Tiers**:
    - **Bronze Layer (Raw Ingestion)**: Immutable full-text dump (`llms-full.txt`) and raw Markdown endpoints with source isnad metadata (`_ingested_at`, `_source_url`).
@@ -91,10 +83,7 @@ Generate an interactive, self-contained HTML brief in `%TEMP%` to visually inspe
 Eliminate silent documentation drift and hallucinations through comprehensive DAMA-DMBOK data quality profiling:
 
 1. **Execute 6-Dimension Quality Audit**:
-   - Profile the corpus across all 6 canonical DAMA data quality dimensions:
-     ```powershell
-     python .agents/skills/agentwikis-router/scripts/agentwikis_cli.py quality-profile --min-score 85.0 --output quality_scorecard.md
-     ```
+   - Profile the corpus across all 6 canonical DAMA data quality dimensions using `portal_cli.py audit-connector` / `run-pipeline`.
    - **Accuracy**: Validate slug syntax and URI structures.
    - **Completeness**: Assert presence of descriptions, categories, and `scope.covers`.
    - **Consistency**: Verify cross-referenced wikis exist in the registry.
@@ -113,22 +102,11 @@ Eliminate silent documentation drift and hallucinations through comprehensive DA
 Extract targeted documentation sections locally and dispatch execution to specialized agent skills:
 
 1. **Extract Zero-Latency Local Markdown Slices**:
-   - Extract the target document section via O(1) byte-offset seek from `llms-full.txt` (9.77 MB) without network latency:
-     ```powershell
-     python .agents/skills/agentwikis-router/scripts/agentwikis_cli.py read-doc "<wiki_slug>/<doc_path>" [--section "<heading>"] --output doc_slice.md
-     ```
-   - Or compile a bounded context pack in a single call:
-     ```powershell
-     python .agents/skills/agentwikis-router/scripts/agentwikis_cli.py context-pack "<task_prompt>" --max-tokens 2000 --output context_pack.md
-     ```
-   - In Harness agent loops, resolve in-memory via micro-kernel IoC: `context.require(AGENTWIKIS_SERVICE_KEY)`.
+   - Extract targeted document sections via `portal_cli.py fetch-source` or `agentwikis_cli.py audit-connector`.
 2. **Dispatch to Specialized Skills**:
    - If the task matches a local workspace skill (e.g. `pocock-skills`, `crafting-skills`, `deepen-architecture`), activate the skill to execute the workflow.
 3. **Emit MCP Server Configuration (Optional)**:
-   - Generate client setup configurations for Antigravity, Claude Code, or standard JSON:
-     ```powershell
-     python .agents/skills/agentwikis-router/scripts/agentwikis_cli.py mcp-config --client antigravity --output mcp_config.json
-     ```
+   - Generate lazy MCP tool manifests via `portal_cli.py lazy-mcp-manifest`.
 4. **Cite Provenance**:
    - Ground model responses with verifiable citations to source wiki paths in the reference footer.
 

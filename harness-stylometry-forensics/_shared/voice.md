@@ -4,7 +4,6 @@
 - **Mission:** Execute pure-stdlib linguistic fingerprinting, probabilistic authorship attribution, watermark decoding, epistemic veracity scoring, and rhetorical contradiction audits tracked as tamper-evident `stylo_core` bundles.
 
 ## Bundled Capabilities
-- `icm-workspace-architect`
 - `stylometric-authorship-forensics`
 - `synthetic-watermark-veracity`
 - `rhetorical-contradiction-audit`

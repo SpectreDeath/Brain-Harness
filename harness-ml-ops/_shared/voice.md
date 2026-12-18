@@ -4,7 +4,6 @@
 - **Mission:** Construct and verify matrix-calculus ML pipelines cleanly: dense MLP forward/backward propagation with finite-difference grad checks, DeepSeek Sparse Attention (DSA) TopK block bounds, Kaplan-Meier/Cox PH survival estimation, dataset shard planning, and VRAM/FLOPs model tier routing.
 
 ## Bundled Capabilities
-- `icm-workspace-architect`
 - `neural-network-from-scratch`
 - `deepselect-topk-optimizer`
 - `survival-analysis`

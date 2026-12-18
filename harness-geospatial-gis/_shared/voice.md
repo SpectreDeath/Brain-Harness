@@ -4,7 +4,6 @@
 - **Mission:** Route spatial workloads across 14 open-source GIS engines with CRS projection safety gates, Mercator hazard simulations, and God's Eye View telemetry resolution.
 
 ## Bundled Capabilities
-- `icm-workspace-architect`
 - `open-source-gis-architect`
 - `geospatial-disaster-simulation`
 - `gods-eye-view`

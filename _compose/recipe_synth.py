@@ -9,6 +9,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Callable, Sequence
 
+from .contracts import parse_strict_bool
+
 RECIPE_SCHEMA = "compose_core.recipe/1"
 
 
@@ -217,7 +219,7 @@ def _bridge_kg_triples_edge(
         src_kg_ref, arg_kg_ref = _append_kg_export_step(ctx.steps, src_sid, src_step, prod_cmd=prod_cmd)
 
     cons_cmd = str(edge.get("consumer_cmd") or cons_ad.get("cmd") or "fuse")
-    if bool(cons_ad.get("multi_feed")) or cons_cmd == "fuse":
+    if parse_strict_bool(cons_ad.get("multi_feed"), default=False, field="multi_feed") or cons_cmd == "fuse":
         ctx.upstream_kg_refs.append(arg_kg_ref)
         ctx.kg_inputs[f"in_{len(ctx.kg_inputs) + 1}"] = {"from": src_kg_ref, "port": "kg_triples/1"}
         ctx.steps_by_id[dst_sid] = {
@@ -228,8 +230,6 @@ def _bridge_kg_triples_edge(
             "stdout_port": "envelope/1",
         }
     else:
-        if prod_ad.get("cmd") and ctx.steps_by_id[src_sid].get("stdout_port") == "envelope/1":
-            src_kg_ref, arg_kg_ref = _append_envelope_kg_export(ctx, src_h, src_sid, prod_cmd, "triples")
         ctx.steps_by_id[dst_sid] = {
             "id": dst_sid,
             "harness": dst_h,
@@ -319,6 +319,36 @@ def _bridge_action_proposal_edge(
         ctx.steps.append(gate_step)
 
 
+def _bridge_eval_report_edge(
+    ctx: _BridgeContext,
+    _src_h: str,
+    src_sid: str,
+    src_step: dict[str, Any],
+    dst_h: str,
+    dst_sid: str,
+    edge: dict[str, Any],
+) -> None:
+    extract = dict(src_step.get("extract") or {})
+    if "eval_report" not in extract:
+        extract["eval_report"] = {"path": "eval_report", "port": "eval_report/1"}
+        src_step["extract"] = extract
+    cons_ad = _get_port_adapter(ctx.h_map, dst_h, "eval_report/1:consumer")
+    cons_cmd = str(edge.get("consumer_cmd") or cons_ad.get("cmd") or "eval-compass")
+    arg_ref = f"${{steps.{src_sid}.outputs.eval_report}}"
+    extra_args = [str(a) for a in (cons_ad.get("extra_args") or [])]
+    out_port = str(cons_ad.get("stdout_port") or "envelope/1")
+    step_obj: dict[str, Any] = {
+        "id": dst_sid,
+        "harness": dst_h,
+        "args": [cons_cmd, arg_ref, *extra_args],
+        "inputs": {"eval_report": {"from": f"{src_sid}.eval_report", "port": "eval_report/1"}},
+        "stdout_port": out_port,
+    }
+    if isinstance(cons_ad.get("extract"), dict):
+        step_obj["extract"] = dict(cons_ad["extract"])
+    ctx.steps_by_id[dst_sid] = step_obj
+
+
 _EdgeBridgeFn = Callable[
     [_BridgeContext, str, str, dict[str, Any], str, str, dict[str, Any]],
     None,
@@ -330,6 +360,7 @@ _PORT_BRIDGE_ADAPTERS: dict[str, _EdgeBridgeFn] = {
     "kg_triples/1": _bridge_kg_triples_edge,
     "records/1": _bridge_records_edge,
     "action_proposal/1": _bridge_action_proposal_edge,
+    "eval_report/1": _bridge_eval_report_edge,
 }
 
 

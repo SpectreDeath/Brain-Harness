@@ -10,8 +10,7 @@ Repository & Trajectory Distiller Harness (`domain=knowledge_distillation`, ICM 
 - Operations Runbook: [docs/RUNBOOK.md](docs/RUNBOOK.md)
 - Factory Voice: [_shared/voice.md](_shared/voice.md)
 
-## Included Skills (6)
-- `icm-workspace-architect`: [.agents/skills/icm-workspace-architect/SKILL.md](.agents/skills/icm-workspace-architect/SKILL.md)
+## Included Skills (5)
 - `repo-triad-forge`: [.agents/skills/repo-triad-forge/SKILL.md](.agents/skills/repo-triad-forge/SKILL.md)
 - `epistemic-isnad-audit`: [.agents/skills/epistemic-isnad-audit/SKILL.md](.agents/skills/epistemic-isnad-audit/SKILL.md)
 - `brain-artifact-miner`: [.agents/skills/brain-artifact-miner/SKILL.md](.agents/skills/brain-artifact-miner/SKILL.md)

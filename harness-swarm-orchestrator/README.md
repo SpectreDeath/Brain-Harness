@@ -25,19 +25,13 @@ Coordinate supervised parallel agent worktrees, serial multi-bot turn queues, ga
 
 ## Quick Start
 
-Run from this harness directory (or via Prime's `.venv\Scripts\harness.exe` if not on PATH):
+Run standalone CLI, doc verification, and tests from this harness directory:
 
 ```powershell
-harness dock inspect .
-harness dock run harness-swarm-orchestrator validate
-harness dock run harness-swarm-orchestrator audit-docs
-harness dock run harness-swarm-orchestrator icm-audit
-harness dock run harness-swarm-orchestrator icm-links
-harness icm audit .
-harness icm links .
+python .agents/skills/orca-orchestrator/scripts/swarm_cli.py run-pipeline fixtures/swarm_manifest.json --detail complete
+python _tools/audit_docs.py
+python -m pytest -q tests
 ```
-
-Without an activated venv, standalone doc verification also runs directly via `python _tools/audit_docs.py`.
 
 Deep references: [CONTEXT.md](CONTEXT.md), [Architecture](docs/ARCHITECTURE.md), [CLI Reference](docs/CLI_REFERENCE.md), [Worked Use Cases](docs/USE_CASES.md), [Graph Provenance](docs/PROVENANCE.md), [Operations Runbook](docs/RUNBOOK.md).
 
@@ -45,7 +39,6 @@ Deep references: [CONTEXT.md](CONTEXT.md), [Architecture](docs/ARCHITECTURE.md),
 
 | Skill | Spec | Companion Card |
 |---|---|---|
-| `icm-workspace-architect` | [SKILL.md](.agents/skills/icm-workspace-architect/SKILL.md) | [CARD.md](.agents/skills/icm-workspace-architect/CARD.md) |
 | `orca-orchestrator` | [SKILL.md](.agents/skills/orca-orchestrator/SKILL.md) | [CARD.md](.agents/skills/orca-orchestrator/CARD.md) |
 | `swarm-reflection-optimizer` | [SKILL.md](.agents/skills/swarm-reflection-optimizer/SKILL.md) | [CARD.md](.agents/skills/swarm-reflection-optimizer/CARD.md) |
 | `game-theoretic-swarm-deliberator` | [SKILL.md](.agents/skills/game-theoretic-swarm-deliberator/SKILL.md) | [CARD.md](.agents/skills/game-theoretic-swarm-deliberator/CARD.md) |
@@ -55,9 +48,9 @@ Deep references: [CONTEXT.md](CONTEXT.md), [Architecture](docs/ARCHITECTURE.md),
 
 | KI ID | Title | Domain | Isnad |
 |---|---|---|---|
-| `ki_20260831_strategify_04` | Multi-Persona LLM Swarm Orchestration with Game-Theoretic Voting | `agent_orchestration` | `VERIFIED` |
-| `ki_self_20260831_01` | Formal Social Choice Aggregation for Multi-Persona Agent Swarms | `agent_orchestration` | `VERIFIED` |
-| `ki_20260831_sme_02` | Agentic Neural Network (ANN) Textual Backpropagation & Momentum Smoothing | `agent_orchestration` | `VERIFIED` |
-| `ki_20260830_claude_02` | Aspect-Oriented Multi-Agent Review Swarm | `agent_orchestration` | `VERIFIED` |
-| `ki_20260831_openclaw_03` | A2A (Agent-to-Agent) Multi-Agent Swarm Federation Protocol | `agent_orchestration` | `VERIFIED` |
-| `ki_self_20260904_scratch_02` | Swarm Execution Composite Thread Keying & Session Manager Interface Contracts | `agent_orchestration` | `VERIFIED` |
+| `ki_20260831_strategify_04` | Multi-Persona LLM Swarm Orchestration with Game-Theoretic Voting | `agent_orchestration` | `IMPORTED_UNVERIFIED` |
+| `ki_self_20260831_01` | Formal Social Choice Aggregation for Multi-Persona Agent Swarms | `agent_orchestration` | `IMPORTED_UNVERIFIED` |
+| `ki_20260831_sme_02` | Agentic Neural Network (ANN) Textual Backpropagation & Momentum Smoothing | `agent_orchestration` | `IMPORTED_UNVERIFIED` |
+| `ki_20260830_claude_02` | Aspect-Oriented Multi-Agent Review Swarm | `agent_orchestration` | `IMPORTED_UNVERIFIED` |
+| `ki_20260831_openclaw_03` | A2A (Agent-to-Agent) Multi-Agent Swarm Federation Protocol | `agent_orchestration` | `IMPORTED_UNVERIFIED` |
+| `ki_self_20260904_scratch_02` | Swarm Execution Composite Thread Keying & Session Manager Interface Contracts | `agent_orchestration` | `IMPORTED_UNVERIFIED` |

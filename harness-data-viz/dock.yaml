@@ -1,5 +1,6 @@
 name: harness-data-viz
-description: Exploratory Data Analysis, Statistical Testing & Multi-Format Visualization Harness
+description: Exploratory Data Analysis, Statistical Testing & Multi-Format Visualization
+  Harness
 version: '1.0'
 permissions:
   read: true
@@ -18,7 +19,6 @@ boundaries:
   - rm -rf
 tools:
 - exploratory-data-viz
-- icm-workspace-architect
 - pr-lens-visualizer
 - r-language-server-toolkit
 entrypoints:
@@ -30,7 +30,8 @@ entrypoints:
       workdir: .
       expected_output: DOCK_HARNESS_OK
   audit-docs:
-    description: Verify 7-part documentation bundle, companion CARD.md files, and relative links.
+    description: Verify 7-part documentation bundle, companion CARD.md files, and
+      relative links.
     write_path: false
     steps:
     - command: python _tools/audit_docs.py
@@ -43,7 +44,8 @@ entrypoints:
     - command: python -m pytest -q tests
       workdir: .
   microkernel-check:
-    description: Verify microkernel.json, Rule-37 CARD.md, and pure-stdlib _tools/viz_core seam.
+    description: Verify microkernel.json, Rule-37 CARD.md, and pure-stdlib _tools/viz_core
+      seam.
     write_path: false
     steps:
     - command: python _tools/audit_docs.py

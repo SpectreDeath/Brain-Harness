@@ -10,7 +10,7 @@ requires_ports: ["records/1", "json/any"]
 provides_ports: ["pipeline_report/1", "envelope/1", "bundle/2", "kg_triples/1"]
 snap_targets: ["harness-knowledge-graph", "harness-ontology-spider"]
 delegates_to: ["harness-data-lakehouse", "harness-interface-studio", "harness-ml-ops"]
-invariants: ["Pure-Stdlib Core Seam", "XSS-Safe Visual Rendering", "Cryptographic Provenance"]
+invariants: ["Pure-Stdlib Core Seam", "XSS-Safe Visual Rendering", "SHA-256 Content-Digest Provenance"]
 ---
 
 ```ascii
@@ -80,4 +80,4 @@ Entrypoint: `python .agents/skills/exploratory-data-viz/scripts/viz_cli.py`
 
 - [ ] **Pure-Stdlib Core Seam**: Keep _tools/viz_core purely Python stdlib with zero third-party or harness.* imports.
 - [ ] **XSS-Safe Visual Rendering**: Escape every dataset label, column name, and title via html.escape in SVG and strict-CSP HTML outputs.
-- [ ] **Cryptographic Provenance**: Seal every analytical output into ev:<sha256> and vizb:<sha256> digests before export.
+- [ ] **SHA-256 Content-Digest Provenance**: Seal every analytical output into ev:<sha256> and vizb:<sha256> digests before export.

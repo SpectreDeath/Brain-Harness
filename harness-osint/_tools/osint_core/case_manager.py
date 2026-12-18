@@ -470,7 +470,7 @@ def add_case_entity(
     entity_type: str,
     value: str,
     role: str = "subject",
-    confidence: float = 1.0,
+    confidence: float = 0.5,
     notes: str = "",
     budgets: Budgets | None = None,
 ) -> dict[str, Any]:

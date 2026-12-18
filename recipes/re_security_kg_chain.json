@@ -12,8 +12,8 @@
       "security"
     ],
     "owner": "compose-fleet",
-    "last_verified_utc": "2026-12-12T13:33:22Z",
-    "last_receipt_id": "compb:6af4559314014574773056d4ac1f86c68b488133c67c5feb33c15434ef70089e",
+    "last_verified_utc": "2026-12-18T12:41:50Z",
+    "last_receipt_id": "compb:ed7bb3779d1751fe86425bca7e68c0259cf2c4b4131c97cffe11cb764f0073c4",
     "supersedes": null
   },
   "steps": [
@@ -22,7 +22,7 @@
       "harness": "harness-reverse-engineering",
       "args": [
         "triage",
-        "fixtures/sample_minimal.elf"
+        "conn:reverse-engineering-sample-minimal-elf"
       ],
       "stdout_port": "envelope/1"
     },

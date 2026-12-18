@@ -10,8 +10,7 @@ Portal-Hub Universal Data, MCP & ACP/A2A Connector Harness (`domain=portal_and_c
 - Operations Runbook: [docs/RUNBOOK.md](docs/RUNBOOK.md)
 - Factory Voice: [_shared/voice.md](_shared/voice.md)
 
-## Included Skills (6)
-- `icm-workspace-architect`: [.agents/skills/icm-workspace-architect/SKILL.md](.agents/skills/icm-workspace-architect/SKILL.md)
+## Included Skills (5)
 - `agora-mcp-workbench-architect`: [.agents/skills/agora-mcp-workbench-architect/SKILL.md](.agents/skills/agora-mcp-workbench-architect/SKILL.md)
 - `dynamic-model-router`: [.agents/skills/dynamic-model-router/SKILL.md](.agents/skills/dynamic-model-router/SKILL.md)
 - `structured-data-scout`: [.agents/skills/structured-data-scout/SKILL.md](.agents/skills/structured-data-scout/SKILL.md)

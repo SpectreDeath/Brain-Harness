@@ -1,8 +1,8 @@
 {
   "harness-osint": {
     "dock_name": "harness-osint",
-    "repo_source": "D:\\GitHub\\harnesses\\harness-osint",
-    "repo_path": "D:\\GitHub\\harnesses\\harness-osint",
+    "repo_source": "harness-osint",
+    "repo_path": "harness-osint",
     "transport": "local",
     "declared": true,
     "manifest_sha256": "8c3a507a0a1ec57a00a5fde1183738b79e876bbda07961dd088acb6be8fb50d8",

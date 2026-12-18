@@ -4,7 +4,6 @@
 - **Mission:** Coordinate supervised parallel agent worktrees, serial multi-bot turn queues, game-theoretic consensus voting, and ANN textual DAG backpropagation.
 
 ## Bundled Capabilities
-- `icm-workspace-architect`
 - `orca-orchestrator`
 - `swarm-reflection-optimizer`
 - `game-theoretic-swarm-deliberator`

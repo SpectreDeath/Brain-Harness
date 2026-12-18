@@ -58,30 +58,30 @@ def test_dialog_assert_dsl_syntax_and_source_provenance(tmp_path: Path) -> None:
         "assert person subclass_of actor\n"
         'entity stk_alpha [label="Alpha Org", node_type="company"]\n'
         "assert stk_alpha instance_of company\n"
-        'assert stk_peter employed stk_michael [description="Staff", source="https://example.org/bio", edge_type="role"]\n'
-        "assert stk_michael appointed_to stk_ostp\n"
+        'assert stk_actor_a employed stk_actor_b [description="Staff", source="https://example.org/bio", edge_type="role"]\n'
+        "assert stk_actor_b appointed_to stk_agency_1\n"
     )
     dlg_file = tmp_path / "sample.dialog"
     dlg_file.write_text(dsl, encoding="utf-8")
     facts = load_facts_file(dlg_file)
     assert len(facts) == 4
-    emp = next(f for f in facts if f["subject"] == "stk_peter")
+    emp = next(f for f in facts if f["subject"] == "stk_actor_a")
     assert emp["predicate"] == "employed"
-    assert emp["object"] == "stk_michael"
+    assert emp["object"] == "stk_actor_b"
     assert emp["provenance"] == "https://example.org/bio"
 
-    res = run_dialog_queries(facts, start_node="stk_peter", target_node="stk_ostp", max_depth=4)
+    res = run_dialog_queries(facts, start_node="stk_actor_a", target_node="stk_agency_1", max_depth=4)
     path = res["facets"]["dialog_reasoning"]["data"]["shortest_path"]
     assert path is not None and len(path) == 2
-    assert [step["to"] for step in path] == ["stk_michael", "stk_ostp"]
+    assert [step["to"] for step in path] == ["stk_actor_b", "stk_agency_1"]
 
 
 def test_undirected_query_and_bridge_aliases_cli(tmp_path: Path) -> None:
     osint_kg = {
         "schema": "osint_core.kg_triples/1",
         "triples": [
-            {"subject": "case:C1", "predicate": "tracks_entity", "object": "person:Peter Thiel", "provenance": "ev:1", "inferred": False},
-            {"subject": "case:C2", "predicate": "tracks_entity", "object": "person:Peter Thiel", "provenance": "ev:2", "inferred": False},
+            {"subject": "case:C1", "predicate": "tracks_entity", "object": "person:Subject-1", "provenance": "ev:1", "inferred": False},
+            {"subject": "case:C2", "predicate": "tracks_entity", "object": "person:Subject-1", "provenance": "ev:2", "inferred": False},
         ],
     }
     osint_p = tmp_path / "osint.json"
@@ -89,22 +89,22 @@ def test_undirected_query_and_bridge_aliases_cli(tmp_path: Path) -> None:
 
     dlg_p = tmp_path / "stack.dialog"
     dlg_p.write_text(
-        'entity stk_peter_thiel [label="Peter Thiel"]\n'
-        "assert stk_peter_thiel founded stk_palantir\n",
+        'entity stk_subject_1 [label="Subject-1"]\n'
+        "assert stk_subject_1 founded stk_acme_labs\n",
         encoding="utf-8",
     )
 
-    # Directed query cannot cross case:C1 -> person:Peter Thiel -> ^tracks_entity -> case:C2
+    # Directed query cannot cross case:C1 -> person:Subject-1 -> ^tracks_entity -> case:C2
     osint_facts = load_facts_file(osint_p)
     assert run_dialog_queries(osint_facts, start_node="case:C1", target_node="case:C2")["facets"]["dialog_reasoning"]["data"]["shortest_path"] is None
     undir = run_dialog_queries(osint_facts, start_node="case:C1", target_node="case:C2", undirected=True)["facets"]["dialog_reasoning"]["data"]
     assert undir["undirected"] is True
     assert undir["shortest_path"] == [
-        {"from": "case:C1", "predicate": "tracks_entity", "to": "person:Peter Thiel"},
-        {"from": "person:Peter Thiel", "predicate": "^tracks_entity", "to": "case:C2"},
+        {"from": "case:C1", "predicate": "tracks_entity", "to": "person:Subject-1"},
+        {"from": "person:Subject-1", "predicate": "^tracks_entity", "to": "case:C2"},
     ]
 
-    # CLI bridge-aliases connects person:Peter Thiel <-> stk_peter_thiel across files, enabling C1 -> stk_palantir
+    # CLI bridge-aliases connects person:Subject-1 <-> stk_subject_1 across files, enabling C1 -> stk_acme_labs
     cli = HARNESS_ROOT / ".agents" / "skills" / "ontology-spider" / "scripts" / "ont_cli.py"
     bridged_p = tmp_path / "bridged.json"
     proc_b = subprocess.run(
@@ -119,7 +119,7 @@ def test_undirected_query_and_bridge_aliases_cli(tmp_path: Path) -> None:
     assert any(t["predicate"] == "same_as" and t["inferred"] is True for t in bridged["triples"])
 
     proc_q = subprocess.run(
-        [sys.executable, str(cli), "query-dialog", str(bridged_p), "--undirected", "--start", "case:C1", "--target", "stk_palantir"],
+        [sys.executable, str(cli), "query-dialog", str(bridged_p), "--undirected", "--start", "case:C1", "--target", "stk_acme_labs"],
         cwd=str(HARNESS_ROOT),
         capture_output=True,
         text=True,
@@ -128,7 +128,7 @@ def test_undirected_query_and_bridge_aliases_cli(tmp_path: Path) -> None:
     assert proc_q.returncode == 0, proc_q.stderr
     q_data = json.loads(proc_q.stdout)["facets"]["dialog_reasoning"]["data"]
     assert q_data["shortest_path"] is not None
-    assert q_data["shortest_path"][-1]["to"] == "stk_palantir"
+    assert q_data["shortest_path"][-1]["to"] == "stk_acme_labs"
 
     # --fact-only excludes schema taxonomy shortcuts (instance_of) and --observed-only excludes inferred bridges
     schema_shortcut = tmp_path / "schema_vs_fact.dialog"
@@ -156,7 +156,7 @@ def test_undirected_query_and_bridge_aliases_cli(tmp_path: Path) -> None:
     assert [s["to"] for s in fo_data["shortest_path"]] == ["mid1", "mid2", "b"]
 
     proc_obs = subprocess.run(
-        [sys.executable, str(cli), "query-dialog", str(bridged_p), "--undirected", "--observed-only", "--start", "case:C1", "--target", "stk_palantir"],
+        [sys.executable, str(cli), "query-dialog", str(bridged_p), "--undirected", "--observed-only", "--start", "case:C1", "--target", "stk_acme_labs"],
         cwd=str(HARNESS_ROOT),
         capture_output=True,
         text=True,

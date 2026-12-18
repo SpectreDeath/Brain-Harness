@@ -132,6 +132,7 @@ def test_snap_memory_ebbinghaus_decay_and_cli_surface(tmp_path: Path) -> None:
         ports_used=["kg_triples/1"],
         tags=["virustotal", "osint"],
         outcome="ok",
+        receipt_id="compb:" + "1" * 64,
         timestamp_utc="2026-12-05T00:00:00Z",
     )
     mem = load_snap_memory(mem_path)

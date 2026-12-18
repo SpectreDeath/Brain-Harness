@@ -4,7 +4,6 @@
 - **Mission:** Synchronize live code AST symbols with developer docs, enforce Diataxis and OpenAPI/MDX link integrity, and generate validated Python Diagrams-as-Code topologies.
 
 ## Bundled Capabilities
-- `icm-workspace-architect`
 - `developer-docs-architect`
 - `repo-doc-synchronizer`
 - `hf-doc-builder-architect`

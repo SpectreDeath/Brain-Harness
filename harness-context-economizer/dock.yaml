@@ -21,7 +21,6 @@ tools:
 - codebase-context-governor
 - crafting-skills
 - headroom-context-optimizer
-- icm-workspace-architect
 - repo-doc-synchronizer
 - token-economizer
 entrypoints:
@@ -40,22 +39,6 @@ entrypoints:
     - command: python _tools/audit_docs.py
       workdir: .
       expected_output: DOCS_AUDIT_OK
-  icm-audit:
-    description: Verify ICM workspace audit invariants (10/10, entry file < 80 lines).
-    write_path: false
-    steps:
-    - command: python -c "from harness.services.icm_architect import IcmAuditor; r
-        = IcmAuditor().audit_workspace('.'); assert r.valid, r.violations; print('ICM_AUDIT_OK')"
-      workdir: .
-      expected_output: ICM_AUDIT_OK
-  icm-links:
-    description: Verify all ICM relative links and contract inputs resolve cleanly.
-    write_path: false
-    steps:
-    - command: python -c "from harness.services.icm_architect import IcmVerifier;
-        r = IcmVerifier().verify_links('.'); assert r.valid, r.broken_links; print('ICM_LINKS_OK')"
-      workdir: .
-      expected_output: ICM_LINKS_OK
   test:
     description: Run harness smoke and behavioral pytest suite.
     write_path: false
@@ -63,9 +46,11 @@ entrypoints:
     - command: python -m pytest -q tests
       workdir: .
   triage-fixtures:
-    description: Run passive end-to-end context-economizer pipeline against synthetic fixtures.
+    description: Run passive end-to-end context-economizer pipeline against synthetic
+      fixtures.
     write_path: false
     steps:
-    - command: python .agents/skills/token-economizer/scripts/ctx_cli.py run-pipeline fixtures/ctx_manifest.json --detail summary
+    - command: python .agents/skills/token-economizer/scripts/ctx_cli.py run-pipeline
+        fixtures/ctx_manifest.json --detail summary
       workdir: .
       expected_output: CTX-DEMO-001

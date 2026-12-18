@@ -172,7 +172,7 @@ def reason_across_sources(
             for ent in record.get("entities") or []:
                 etype = str(ent.get("entity_type") or "other")
                 eval_str = str(ent.get("value") or "")
-                conf = float(ent.get("confidence", 1.0))
+                conf = float(ent.get("confidence", 0.5))
                 searchable_blob_parts.extend([eval_str, str(ent.get("notes") or "")])
                 if etype == "org":
                     norm_org = normalize_org_name(eval_str)

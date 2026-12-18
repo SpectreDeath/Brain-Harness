@@ -20,12 +20,12 @@ Links: [README](../README.md) | [Operational Contract](../CONTEXT.md)
 
 | KI ID | Title | Domain | Status | Isnad |
 |---|---|---|---|---|
-| `ki-kernel-plugin-ioc-seam-and-shift-left-gate` | Spawn Learning: software_engineering (kernel-plugin-dev-1) | `software_engineering` | `ACTIVE` | `VERIFIED` |
-| `ki_self_20260914_01` | Skill-to-IoC Micro-Kernel Seam Elevation Lifecycle | `developer_experience/architecture` | `ACTIVE` | `VERIFIED` |
-| `ki_audit_20260915_01` | Micro-Kernel IoC Topo-Sort & Domain-Partitioned Plugin Synthesis | `security_and_forensics` | `ACTIVE` | `VERIFIED` |
-| `ki_self_20260909_03` | Plugin Module Singleton & IoC Container Dynamic Loader Invariant | `agent_orchestration` | `ACTIVE` | `VERIFIED` |
-| `ki_self_20260924_02` | Dual-Silo CLI Consolidation, Slotted Domain Engine Architecture, and IoC Service Elevation (discovery-index-scout) | `data_engineering` | `ACTIVE` | `VERIFIED` |
-| `ki_self_20260828_03` | Inspect-Before-Edit Seam QA & Adversarial Diff Verification | `agent_orchestration` | `ACTIVE` | `VERIFIED` |
+| `ki-kernel-plugin-ioc-seam-and-shift-left-gate` | Spawn Learning: software_engineering (kernel-plugin-dev-1) | `software_engineering` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_self_20260914_01` | Skill-to-IoC Micro-Kernel Seam Elevation Lifecycle | `developer_experience/architecture` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_audit_20260915_01` | Micro-Kernel IoC Topo-Sort & Domain-Partitioned Plugin Synthesis | `security_and_forensics` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_self_20260909_03` | Plugin Module Singleton & IoC Container Dynamic Loader Invariant | `agent_orchestration` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_self_20260924_02` | Dual-Silo CLI Consolidation, Slotted Domain Engine Architecture, and IoC Service Elevation (discovery-index-scout) | `data_engineering` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_self_20260828_03` | Inspect-Before-Edit Seam QA & Adversarial Diff Verification | `agent_orchestration` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
 
 ## Excluded Unverified Candidates
 

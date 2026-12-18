@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+import shutil
 import sys
 
 from click.testing import CliRunner
@@ -27,7 +28,18 @@ from rpf_core import (  # noqa: E402
 
 
 def test_four_axis_plugin_validator_and_bridge_pruning(tmp_path: Path) -> None:
-    report = run_rpf_pipeline(HARNESS_ROOT / "fixtures" / "rpf_manifest.json")
+    manifest_src = HARNESS_ROOT / "fixtures" / "rpf_manifest.json"
+    work_dir = tmp_path / "rpf_ws"
+    work_dir.mkdir(parents=True, exist_ok=True)
+    shutil.copytree(
+        HARNESS_ROOT / "fixtures" / "sample_repo",
+        work_dir / "sample_repo",
+        ignore=shutil.ignore_patterns("__pycache__", "*.pyc", ".pytest_cache"),
+    )
+    manifest_copy = work_dir / "rpf_manifest.json"
+    manifest_copy.write_text(manifest_src.read_text(encoding="utf-8"), encoding="utf-8")
+
+    report = run_rpf_pipeline(manifest_copy)
     assert report["schema"] == "rpf_core.pipeline_report/1"
     assert report["audit_summary"]["composite_score"] == 1.0
     assert report["audit_summary"]["pruned_count"] == 1

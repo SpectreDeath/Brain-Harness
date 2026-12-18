@@ -11,7 +11,7 @@
 │              "query paperless rag", "document ocr"     │
 │ Version:     1.0.0                                     │
 │ Requires: none (self-contained)                        │
-│ External: "harness.services.paperless_ngx"             │
+│ External: "paperless_ngx"                              │
 │ Provides:    "paperless_document_lifecycle"            │
 ├────────────────────────────────────────────────────────┤
 │ Target:      Ingest, parse, classify, and query        │

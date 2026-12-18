@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import json
 from pathlib import Path
+import re
 import tempfile
 from typing import Any, Sequence
 
@@ -21,6 +23,7 @@ RECIPE_REFRESH_SCHEMA = "compose_core.recipe_refresh/1"
 RECIPE_PROMOTE_SCHEMA = "compose_core.recipe_promote/1"
 VALID_RECIPE_TIERS = frozenset({"canonical", "mission", "experimental", "deprecated"})
 _FILE_ARG_EXTS = (".json", ".yaml", ".yml", ".csv", ".tsv", ".jsonl", ".sqlite", ".db", ".md")
+_REAL_RECEIPT_RE = re.compile(r"^compb:[0-9a-f]{64}$")
 
 
 def load_recipes_map(recipes_dir: Path, *, max_bytes: int | None = None) -> dict[str, tuple[Path, dict[str, Any]]]:
@@ -152,6 +155,19 @@ def find_similar_recipes(
 
 def _find_missing_step_files(workspace_root: Path, recipe: dict[str, Any]) -> list[str]:
     missing: list[str] = []
+    conns_map: dict[str, dict[str, Any]] | None = None
+    conn_file = workspace_root / "connections.json"
+    if conn_file.is_file():
+        try:
+            cdoc = json.loads(conn_file.read_text(encoding="utf-8"))
+            conns_map = {
+                f"conn:{e['name']}": e
+                for e in (cdoc.get("connections") or [])
+                if isinstance(e, dict) and e.get("name")
+            }
+        except (OSError, json.JSONDecodeError):
+            conns_map = {}
+
     for st in recipe.get("steps") or []:
         if not isinstance(st, dict):
             continue
@@ -159,6 +175,14 @@ def _find_missing_step_files(workspace_root: Path, recipe: dict[str, Any]) -> li
         for raw_arg in st.get("args") or []:
             arg = str(raw_arg)
             if "${steps." in arg or arg.startswith("-"):
+                continue
+            if arg.startswith("conn:"):
+                if conns_map is None or arg not in conns_map:
+                    missing.append(f"{st.get('id')}:{arg}")
+                else:
+                    target = (workspace_root / str(conns_map[arg].get("path") or "")).resolve()
+                    if not target.exists():
+                        missing.append(f"{st.get('id')}:{arg}")
                 continue
             if arg.lower().endswith(_FILE_ARG_EXTS) and not (hdir / arg).resolve().exists():
                 missing.append(f"{st.get('id')}:{arg}")
@@ -262,7 +286,7 @@ def audit_recipes(
                     r_rec += 1.0
                 else:
                     s_rec += 1.0
-        if r_rec == 0.0 and isinstance(last_rec, str) and last_rec.startswith("compb:") and freshness != "BROKEN":
+        if r_rec == 0.0 and isinstance(last_rec, str) and _REAL_RECEIPT_RE.fullmatch(last_rec) and freshness != "BROKEN":
             r_rec = 1.0
         base_op = from_evidence(r_rec, s_rec, a=0.5, W=2.0, claim_type="recipe_reliability")
         decayed_op = vacuous_discount(base_op, retention)
@@ -323,7 +347,7 @@ def audit_recipes(
         else:
             cnts[1] += 1.0
             continue
-        if not rec_id.startswith("compb:") or len(chain) < 2:
+        if not _REAL_RECEIPT_RE.fullmatch(rec_id) or len(chain) < 2:
             continue
         tags = {str(t).lower() for t in (ep.get("tags") or [])}
         if tags & set(rids) or str(ep.get("query") or "").removeprefix("studio:") in rids:
@@ -440,6 +464,8 @@ def refresh_recipes(
                 memory_query=f"refresh:{rid}",
                 memory_tags=["refresh", rid],
             )
+            if not verified.get("verified") or not verified.get("artifacts_verified"):
+                raise ComposeFailure("integrity", f"Recipe {rid!r} failed full artifact verification during refresh", operation="refresh_recipes")
             verified_utc = utc_now_iso()
             meta_updated = False
             if write_meta:
@@ -538,8 +564,8 @@ def promote_episode(
         "intent": str(ep.get("query") or f"Promoted from {episode_id}"),
         "tags": sorted({*(str(t) for t in (ep.get("tags") or [])), "promoted"}),
         "owner": "compose-fleet",
-        "last_verified_utc": str(ep.get("observed_at_utc") or utc_now_iso()),
-        "last_receipt_id": str(ep.get("receipt_id") or "") if str(ep.get("receipt_id") or "").startswith("compb:") else None,
+        "last_verified_utc": None,
+        "last_receipt_id": None,
         "supersedes": None,
     }
     full_doc = {

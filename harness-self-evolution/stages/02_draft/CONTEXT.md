@@ -4,7 +4,7 @@ One job: Synthesis, Drafting & Validation for `agent_orchestration`.
 
 ## Scope
 Execute HarnessCompass + R3 constrained evolution and endogenous reflection over Harness reports and logs.
-Allowed skills: `icm-workspace-architect`, `agent-harness-architect`, `ai-native-harness-engineer`, `harness-compass`, `harness-reflector`, `crafting-skills`.
+Allowed skills: `agent-harness-architect`, `ai-native-harness-engineer`, `harness-compass`, `harness-reflector`, `crafting-skills`.
 
 ## Inputs
 - Domain voice & boundaries: `../../_shared/voice.md`

@@ -73,6 +73,22 @@ def cmd_paired_ttest(regression_json: Path, output: Path | None) -> None:
     emit_json(paired_t_test_regression(data["baseline"], data["candidate"], source_label=str(regression_json)), output)
 
 
+def _strict_bool(value: object, *, default: bool = False) -> bool:
+    if value is None:
+        return default
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, int) and value in (0, 1):
+        return bool(value)
+    if isinstance(value, str):
+        low = value.strip().lower()
+        if low in ("true", "1", "yes", "on"):
+            return True
+        if low in ("false", "0", "no", "off"):
+            return False
+    raise ValueError(f"Expected boolean, got {value!r}")
+
+
 @cli.command("aa-keep-gate")
 @click.argument("keep_json", type=click.Path(exists=True, dir_okay=False, path_type=Path))
 @click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
@@ -91,7 +107,7 @@ def cmd_aa_keep_gate(keep_json: Path, output: Path | None) -> None:
         max_cold_compile_seconds=data.get("max_cold_compile_seconds"),
         min_floor=float(data.get("min_floor", 0.0)),
         min_runs=int(data.get("min_runs", 3)),
-        require_unanimous=bool(data.get("require_unanimous", True)),
+        require_unanimous=_strict_bool(data.get("require_unanimous"), default=True),
         stability_limit=data.get("stability_limit"),
         source_label=str(keep_json),
     )
@@ -159,7 +175,7 @@ def cmd_classify_retry(spec_json: Path) -> None:
             classify_failure_retry(
                 data.get("error_code"),
                 http_status=data.get("http_status"),
-                is_safety_refusal=bool(data.get("is_safety_refusal", False)),
+                is_safety_refusal=_strict_bool(data.get("is_safety_refusal"), default=False),
                 attempt=int(data.get("attempt", 1)),
                 max_retries=int(data.get("max_retries", 5)),
                 source_label=str(spec_json),

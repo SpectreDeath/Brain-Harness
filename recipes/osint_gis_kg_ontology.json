@@ -13,8 +13,8 @@
       "osint"
     ],
     "owner": "compose-fleet",
-    "last_verified_utc": "2026-12-12T13:33:19Z",
-    "last_receipt_id": "compb:f7ffec88d2f32c9c1a4b863ccff32bcf349e3cff6e6014b8772e76a307c4d57a",
+    "last_verified_utc": "2026-12-18T12:41:42Z",
+    "last_receipt_id": "compb:73c4610e074aea32bf0ae11cded009fb5da6301e6f2fdba9b162d4597574f03a",
     "supersedes": null
   },
   "steps": [
@@ -23,7 +23,7 @@
       "harness": "harness-osint",
       "args": [
         "run-case",
-        "fixtures/case_manifest.json",
+        "conn:osint-case-manifest-json",
         "--detail",
         "full"
       ],
@@ -55,7 +55,7 @@
       "harness": "harness-geospatial-gis",
       "args": [
         "run-pipeline",
-        "fixtures/gis_manifest.json",
+        "conn:geospatial-gis-gis-manifest-json",
         "--detail",
         "complete"
       ],

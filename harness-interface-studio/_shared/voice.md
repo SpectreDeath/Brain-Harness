@@ -4,7 +4,6 @@
 - **Mission:** Design and audit zero-dependency headless UI behavior primitives, WAI-ARIA/SSR/RTL tri-modal contracts, Gradio Blocks reactive DAG topologies, Vercel/Gemini streaming endpoints & CORS guards, HyperFrames motion timelines, and cross-platform desktop accessibility trees.
 
 ## Bundled Capabilities
-- `icm-workspace-architect`
 - `ui-behavior-primitive-architect`
 - `gradio-app-architect`
 - `gemini-vercel-streaming-chatbot`

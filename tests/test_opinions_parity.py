@@ -47,35 +47,35 @@ def test_opinion_shims_reexport_canonical_compose() -> None:
 
 
 def test_evidence_amendment_vectors_weighted_and_unweighted() -> None:
-    # From Brain Harness amendment: Subject-2 5/1, Subject-1 4/1, Subject-5 3/0, Subject-6 2/1
+    # From the ACH amendment: Subject-1 5/1, Subject-2 4/1, Subject-3 3/0, Subject-4 2/1
     # Weighted 2x mode (matching ach_matrix -2 disconfirmation): s = 2 * s_raw
-    subject_2_w = from_evidence(5, 2 * 1, a=0.5, W=2.0)
-    assert subject_2_w.b == pytest.approx(5 / 9, abs=1e-9)
-    assert subject_2_w.d == pytest.approx(2 / 9, abs=1e-9)
-    assert subject_2_w.u == pytest.approx(2 / 9, abs=1e-9)
-    assert subject_2_w.projected_p == pytest.approx(6 / 9, abs=1e-9)
+    subj1_w = from_evidence(5, 2 * 1, a=0.5, W=2.0)
+    assert subj1_w.b == pytest.approx(5 / 9, abs=1e-9)
+    assert subj1_w.d == pytest.approx(2 / 9, abs=1e-9)
+    assert subj1_w.u == pytest.approx(2 / 9, abs=1e-9)
+    assert subj1_w.projected_p == pytest.approx(6 / 9, abs=1e-9)
 
-    subject_1_w = from_evidence(4, 2 * 1, a=0.5, W=2.0)
-    assert subject_1_w.b == pytest.approx(0.5, abs=1e-9)
-    assert subject_1_w.u == pytest.approx(0.25, abs=1e-9)
+    subj2_w = from_evidence(4, 2 * 1, a=0.5, W=2.0)
+    assert subj2_w.b == pytest.approx(0.5, abs=1e-9)
+    assert subj2_w.u == pytest.approx(0.25, abs=1e-9)
 
-    subject_5 = from_evidence(3, 0, a=0.5, W=2.0)
-    assert subject_5.b == pytest.approx(0.6, abs=1e-9)
-    assert subject_5.d == 0.0
-    assert subject_5.u == pytest.approx(0.4, abs=1e-9)
-    assert subject_5.upper == pytest.approx(1.0, abs=1e-9)  # s=0 always hits ceiling 1.0
+    subj3 = from_evidence(3, 0, a=0.5, W=2.0)
+    assert subj3.b == pytest.approx(0.6, abs=1e-9)
+    assert subj3.d == 0.0
+    assert subj3.u == pytest.approx(0.4, abs=1e-9)
+    assert subj3.upper == pytest.approx(1.0, abs=1e-9)  # s=0 always hits ceiling 1.0
 
     # Three-part gate routes s=0 thin claim [0.6, 1.0] to UNCERTAIN (fails b_min=0.65 & u_max=0.35)
-    subject_5_gate = gate_opinion(subject_5, b_min=0.65, u_max=0.35, p_max=0.35)
-    assert subject_5_gate["decision"] == "UNCERTAIN"
+    subj3_gate = gate_opinion(subj3, b_min=0.65, u_max=0.35, p_max=0.35)
+    assert subj3_gate["decision"] == "UNCERTAIN"
 
     # Unweighted mode (r=5, s=1)
-    subject_2_u = from_evidence(5, 1, a=0.5, W=2.0)
-    assert subject_2_u.b == pytest.approx(0.625, abs=1e-9)
-    assert subject_2_u.d == pytest.approx(0.125, abs=1e-9)
-    assert subject_2_u.u == pytest.approx(0.25, abs=1e-9)
-    assert subject_2_u.projected_p == pytest.approx(0.75, abs=1e-9)
-    assert gate_opinion(subject_2_u, b_min=0.60, u_max=0.30)["decision"] == "ALLOW"
+    subj1_u = from_evidence(5, 1, a=0.5, W=2.0)
+    assert subj1_u.b == pytest.approx(0.625, abs=1e-9)
+    assert subj1_u.d == pytest.approx(0.125, abs=1e-9)
+    assert subj1_u.u == pytest.approx(0.25, abs=1e-9)
+    assert subj1_u.projected_p == pytest.approx(0.75, abs=1e-9)
+    assert gate_opinion(subj1_u, b_min=0.60, u_max=0.30)["decision"] == "ALLOW"
 
     # Disconfirmed upper bound <= p_max routes to REFUSE
     disconfirmed = from_evidence(0, 6, a=0.5, W=2.0)
@@ -255,7 +255,7 @@ def test_kg_fusion_ontology_gate_recipe_decay_portal_and_dashboard(tmp_path: Pat
 
     # B2 Recipe vacuous decay + 1/1 promotion interval guard
     mem_p = tmp_path / "mem.json"
-    record_episode(mem_p, query="novel chain", harness_chain=["harness-osint", "harness-geospatial-gis"], receipt_id="compb:one_run", timestamp_utc="2026-12-10T00:00:00Z")
+    record_episode(mem_p, query="novel chain", harness_chain=["harness-osint", "harness-geospatial-gis"], receipt_id="compb:" + "1" * 64, timestamp_utc="2026-12-10T00:00:00Z")
     audit = audit_recipes(REPO_ROOT, memory_path=mem_p, min_promote_runs=1, now_utc="2026-12-12T00:00:00Z")
     assert audit["promotion_candidates"]
     assert audit["promotion_candidates"][0]["promotable"] is False  # single 1/1 run too uncertain to auto-promote
@@ -284,4 +284,39 @@ def test_kg_fusion_ontology_gate_recipe_decay_portal_and_dashboard(tmp_path: Pat
     # A3 Dashboard HTML renders stacked belief/uncertainty/disbelief interval bars
     html = render_dashboard_html()
     assert "renderIntervalBar" in html and "iv-bar" in html
+
+
+def test_opinion_edge_case_validations_and_multi_dogmatic_permutation_invariance() -> None:
+    # Negative / non-finite evidence counts r, s rejected
+    with pytest.raises(ValueError):
+        Opinion(b=0.5, d=0.25, u=0.25, r=-1.0, s=1.0)
+    with pytest.raises(ValueError):
+        Opinion(b=0.5, d=0.25, u=0.25, r=1.0, s=float("nan"))
+
+    # Tiny negative float noise in [-1e-9, 0) clamped cleanly to >= 0.0
+    tiny = Opinion(b=-1e-10, d=0.5, u=0.5 + 1e-10)
+    assert tiny.b == 0.0 and tiny.d + tiny.u == pytest.approx(1.0, abs=1e-9)
+
+    # Invalid simplex rejected by Opinion.from_dict
+    with pytest.raises(ValueError):
+        Opinion.from_dict({"b": 0.9, "d": 0.9, "u": 0.9})
+    with pytest.raises(ValueError):
+        Opinion.from_dict({"b": -0.5, "d": 0.5, "u": 1.0})
+
+    # u_default <= 0 rejected by from_point_unknown_depth
+    with pytest.raises(ValueError):
+        from_point_unknown_depth(0.8, u_default=0.0)
+    with pytest.raises(ValueError):
+        from_point_unknown_depth(0.8, u_default=-0.1)
+
+    # 3+ dogmatic fusion is permutation-invariant (equal weights for all dogmatic sources)
+    d1 = Opinion(b=0.9, d=0.1, u=0.0, a=0.5)
+    d2 = Opinion(b=0.6, d=0.4, u=0.0, a=0.5)
+    d3 = Opinion(b=0.3, d=0.7, u=0.0, a=0.5)
+    f_123 = cumulative_fuse([d1, d2, d3])
+    f_321 = cumulative_fuse([d3, d2, d1])
+    assert f_123.b == pytest.approx(0.6, abs=1e-9)
+    assert f_123.b == pytest.approx(f_321.b, abs=1e-9)
+    assert f_123.d == pytest.approx(f_321.d, abs=1e-9)
+    assert f_123.u == 0.0
 

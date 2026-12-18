@@ -4,7 +4,7 @@ One job: Delivery & Gate Verification for `machine_learning`.
 
 ## Scope
 Verify stage outputs, run dock gates, and deliver final machine_learning verdict.
-Allowed skills: `icm-workspace-architect`, `neural-network-from-scratch`, `deepselect-topk-optimizer`, `survival-analysis`, `hf-datasets-engineer`, `compute-model-assessor`.
+Allowed skills: `neural-network-from-scratch`, `deepselect-topk-optimizer`, `survival-analysis`, `hf-datasets-engineer`, `compute-model-assessor`.
 
 ## Inputs
 - Domain voice & boundaries: `../../_shared/voice.md`

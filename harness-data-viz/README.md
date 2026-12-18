@@ -40,7 +40,6 @@ Deep references: [CONTEXT.md](CONTEXT.md), [Worked Use Cases](docs/USE_CASES.md)
 
 | Skill | Spec | Companion Card |
 |---|---|---|
-| `icm-workspace-architect` | [SKILL.md](.agents/skills/icm-workspace-architect/SKILL.md) | [CARD.md](.agents/skills/icm-workspace-architect/CARD.md) |
 | `exploratory-data-viz` | [SKILL.md](.agents/skills/exploratory-data-viz/SKILL.md) | [CARD.md](.agents/skills/exploratory-data-viz/CARD.md) |
 | `pr-lens-visualizer` | [SKILL.md](.agents/skills/pr-lens-visualizer/SKILL.md) | [CARD.md](.agents/skills/pr-lens-visualizer/CARD.md) |
 | `r-language-server-toolkit` | [SKILL.md](.agents/skills/r-language-server-toolkit/SKILL.md) | [CARD.md](.agents/skills/r-language-server-toolkit/CARD.md) |

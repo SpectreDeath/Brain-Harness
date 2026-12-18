@@ -17,6 +17,7 @@ import ast
 import datetime
 import json
 import math
+import logging
 import re
 import statistics
 import sys
@@ -29,8 +30,6 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
-import structlog
-
 # Rule 23: Windows UTF-8 Stream Codec Entrypoint Invariant
 if sys.platform == "win32":
     if hasattr(sys.stdout, "reconfigure"):
@@ -38,7 +37,7 @@ if sys.platform == "win32":
     if hasattr(sys.stderr, "reconfigure"):
         sys.stderr.reconfigure(encoding="utf-8")
 
-logger = structlog.get_logger(__name__)
+logger = logging.getLogger(__name__)
 
 # Common refusal substrings per Otine (2026)
 CANONICAL_REFUSAL_PHRASES: tuple[str, ...] = (
@@ -260,11 +259,20 @@ class SelfEvaluatingPipelineEngine:
             p = Path(config_path)
             if p.exists():
                 try:
-                    import yaml
-
-                    self._config = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+                    raw_text = p.read_text(encoding="utf-8")
+                    if raw_text.lstrip().startswith("{"):
+                        self._config = json.loads(raw_text) or {}
+                    else:
+                        parsed: dict[str, Any] = {}
+                        for ln in raw_text.splitlines():
+                            s = ln.strip()
+                            if not s or s.startswith("#") or ":" not in s:
+                                continue
+                            k, v = s.split(":", 1)
+                            parsed[k.strip()] = v.strip().strip("'\"")
+                        self._config = parsed
                 except Exception as exc:
-                    logger.warning("failed_loading_config", path=str(p), error=str(exc))
+                    logger.warning("failed_loading_config (%s): %s", p, exc)
 
     @property
     def rubric_anchors(self) -> tuple[RubricAnchor, ...]:

@@ -20,12 +20,12 @@ Links: [README](../README.md) | [Operational Contract](../CONTEXT.md)
 
 | KI ID | Title | Domain | Status | Isnad |
 |---|---|---|---|---|
-| `ki_20260923_ethical_hacker_networking` | Practical Networking for Ethical Hacking: Protocol Encapsulation, Tri-State Recon, and 7-Layer Fault Isolation | `security_and_forensics` | `ACTIVE` | `VERIFIED` |
-| `ki_self_20260922_03` | Strict Directed Graph Reachability & YAML Frontmatter Precedence in Skill Knowledge Graphs | `agent_orchestration/skills` | `ACTIVE` | `VERIFIED` |
-| `ki-shim-mcp-client-namespacing-and-local-discovery` | Shim: Collision-Checked MCP Client Namespacing, Parallel Local Endpoint Discovery & Env-Ref Config | `agent_orchestration` | `ACTIVE` | `VERIFIED` |
-| `ki_self_20261109_01_bounded_bfs_explanation_provenance` | Bounded BFS Explanation Provenance | `data_structures` | `ACTIVE` | `VERIFIED` |
-| `ki_agent_reach_unified_envelope_taxonomy` | Schema v1 Result Envelope & Granular Error Classification for Agent Loops | `integration_and_io` | `ACTIVE` | `VERIFIED` |
-| `ki_agent_reach_layered_backend_fallback` | Deterministic Multi-Tier Backend Fallback Cascades | `integration_and_io` | `ACTIVE` | `VERIFIED` |
+| `ki_20260923_ethical_hacker_networking` | Practical Networking for Ethical Hacking: Protocol Encapsulation, Tri-State Recon, and 7-Layer Fault Isolation | `security_and_forensics` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_self_20260922_03` | Strict Directed Graph Reachability & YAML Frontmatter Precedence in Skill Knowledge Graphs | `agent_orchestration/skills` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki-shim-mcp-client-namespacing-and-local-discovery` | Shim: Collision-Checked MCP Client Namespacing, Parallel Local Endpoint Discovery & Env-Ref Config | `agent_orchestration` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_self_20261109_01_bounded_bfs_explanation_provenance` | Bounded BFS Explanation Provenance | `data_structures` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_agent_reach_unified_envelope_taxonomy` | Schema v1 Result Envelope & Granular Error Classification for Agent Loops | `integration_and_io` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_agent_reach_layered_backend_fallback` | Deterministic Multi-Tier Backend Fallback Cascades | `integration_and_io` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
 
 ## Excluded Unverified Candidates
 

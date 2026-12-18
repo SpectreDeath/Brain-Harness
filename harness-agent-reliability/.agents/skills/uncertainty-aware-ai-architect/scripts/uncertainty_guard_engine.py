@@ -12,6 +12,7 @@ from __future__ import annotations
 import collections
 import datetime
 import math
+import logging
 import re
 import tempfile
 import time
@@ -20,10 +21,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-import numpy as np
-import structlog
-
-logger = structlog.get_logger(__name__)
+logger = logging.getLogger(__name__)
 
 
 # ---------------------------------------------------------------------------
@@ -437,41 +435,42 @@ class ZeroDepSemanticMatcher:
     def __init__(self, vocab_dim: int = 4096) -> None:
         self._vocab_dim = vocab_dim
 
-    def encode(self, texts: list[str]) -> np.ndarray:
+    def encode(self, texts: list[str]) -> list[list[float]]:
         """Encode a batch of text strings into normalized L2 dense feature vectors."""
         if not texts:
-            return np.zeros((0, self._vocab_dim), dtype=np.float32)
+            return []
 
-        matrix = np.zeros((len(texts), self._vocab_dim), dtype=np.float32)
+        matrix: list[list[float]] = [[0.0] * self._vocab_dim for _ in texts]
         for idx, text in enumerate(texts):
             tokens = _get_tokens(text)
             if not tokens:
                 continue
+            row = matrix[idx]
             for tok in tokens:
                 bucket = (hash(tok) ^ (hash(tok) >> 16)) % self._vocab_dim
-                matrix[idx, bucket] += 1.0
+                row[bucket] += 1.0
             if len(tokens) >= 2:
                 for i in range(len(tokens) - 1):
                     bg = f"{tokens[i]}_{tokens[i + 1]}"
                     bucket_bg = (hash(bg) ^ (hash(bg) >> 16)) % self._vocab_dim
-                    matrix[idx, bucket_bg] += 1.5
+                    row[bucket_bg] += 1.5
 
-            norm = np.linalg.norm(matrix[idx])
+            norm = math.sqrt(sum(v * v for v in row))
             if norm > 1e-9:
-                matrix[idx] /= norm
+                matrix[idx] = [v / norm for v in row]
         return matrix
 
-    def compute_similarities(self, q_text: str, d_texts: list[str]) -> np.ndarray:
+    def compute_similarities(self, q_text: str, d_texts: list[str]) -> list[float]:
         """Compute cosine similarity and semantic intent coverage."""
         if not d_texts:
-            return np.array([], dtype=np.float32)
+            return []
         q_tokens = _get_tokens(q_text)
         if not q_tokens:
-            return np.zeros(len(d_texts), dtype=np.float32)
+            return [0.0] * len(d_texts)
 
         q_vec = self.encode([q_text])[0]
         d_vecs = self.encode(d_texts)
-        cos_scores = np.dot(d_vecs, q_vec)
+        cos_scores = [sum(a * b for a, b in zip(d_vec, q_vec)) for d_vec in d_vecs]
 
         scores: list[float] = []
         q_set = set(q_tokens)
@@ -491,7 +490,7 @@ class ZeroDepSemanticMatcher:
                 blended = max(blended, 0.45 * coverage + 0.3 * cos)
             scores.append(round(float(min(1.0, blended)), 4))
 
-        return np.array(scores, dtype=np.float32)
+        return scores
 
 
 # ---------------------------------------------------------------------------
@@ -560,7 +559,7 @@ class UncertaintyGuardEngine:
             best_score = 0.0
             matched_domain = ""
         else:
-            best_idx = int(np.argmax(similarities))
+            best_idx = max(range(len(similarities)), key=lambda i: similarities[i])
             best_score = float(similarities[best_idx])
             matched_domain = domains[best_idx]
 
@@ -1115,16 +1114,17 @@ graph LR
                 answer_weights=(),
             )
 
-        raw_confs = np.array([c for _, c in valid_pairs], dtype=float)
+        raw_confs = [float(c) for _, c in valid_pairs]
         if normalization == "softmax":
-            scaled = (raw_confs - float(np.max(raw_confs))) * float(temperature)
-            exp_w = np.exp(scaled)
-            weights = exp_w / float(np.sum(exp_w))
+            max_c = max(raw_confs)
+            exp_w = [math.exp((c - max_c) * float(temperature)) for c in raw_confs]
+            sum_exp = sum(exp_w) or 1.0
+            weights = [w / sum_exp for w in exp_w]
         elif normalization == "linear":
-            min_c = float(np.min(raw_confs))
-            weights = float(temperature) * (raw_confs - min_c) + 1.0
+            min_c = min(raw_confs)
+            weights = [float(temperature) * (c - min_c) + 1.0 for c in raw_confs]
         else:
-            weights = np.maximum(raw_confs, 0.0)
+            weights = [max(0.0, c) for c in raw_confs]
 
         weighted_totals: dict[str, float] = {}
         unweighted_counts: collections.Counter[str] = collections.Counter()
@@ -1173,71 +1173,76 @@ graph LR
         Grounded in uq_benchmark_2019/metrics_lib.py: guards exact 0.0 probabilities before
         binning, decomposes Brier error across predicted-class strata, and sweeps thresholds.
         """
-        probs_arr = np.asarray(probabilities, dtype=float)
-        labels_arr = np.asarray(labels, dtype=np.int64)
-        if probs_arr.ndim == 1:
-            if probs_arr.shape[0] != labels_arr.shape[0]:
+        if not probabilities:
+            raise ValueError("Need at least 1 sample and 2 classes for calibration evaluation")
+        if isinstance(probabilities[0], (int, float)):
+            if len(probabilities) != len(labels):
                 raise ValueError("probabilities and labels must have matching length")
-            probs_2d = np.stack([1.0 - probs_arr, probs_arr], axis=-1)
-        elif probs_arr.ndim == 2:
-            if probs_arr.shape[0] != labels_arr.shape[0]:
+            probs_2d = [[1.0 - float(p), float(p)] for p in probabilities]  # type: ignore[arg-type]
+        elif isinstance(probabilities[0], (list, tuple)):
+            if len(probabilities) != len(labels):
                 raise ValueError("probabilities and labels must have matching length")
-            probs_2d = probs_arr
+            probs_2d = [[float(x) for x in row] for row in probabilities]  # type: ignore[union-attr]
         else:
             raise ValueError("probabilities must be 1D binary or 2D multiclass array")
 
-        n_samples, n_classes = probs_2d.shape
+        n_samples = len(probs_2d)
+        n_classes = len(probs_2d[0]) if n_samples else 0
         if n_samples == 0 or n_classes < 2:
             raise ValueError("Need at least 1 sample and 2 classes for calibration evaluation")
-        if float(np.min(probs_2d)) < 0.0 or float(np.max(probs_2d)) > 1.0:
+        if any(len(row) != n_classes for row in probs_2d):
+            raise ValueError("probabilities rows must have uniform class count")
+        min_p = min(v for row in probs_2d for v in row)
+        max_p = max(v for row in probs_2d for v in row)
+        if min_p < 0.0 or max_p > 1.0:
             raise ValueError("All probabilities must lie in [0.0, 1.0]")
 
-        pred_class = np.argmax(probs_2d, axis=-1)
-        top_conf = np.max(probs_2d, axis=-1)
-        correct = (pred_class == labels_arr).astype(float)
+        pred_class = [max(range(n_classes), key=lambda c: row[c]) for row in probs_2d]
+        top_conf = [max(row) for row in probs_2d]
+        correct = [1.0 if pc == int(yt) else 0.0 for pc, yt in zip(pred_class, labels)]
 
-        # Expected Calibration Error with metrics_lib.py 0 -> 1e-8 guard for np.digitize
-        safe_conf = np.where(top_conf == 0.0, 1e-8, top_conf)
-        counts, bin_edges = np.histogram(safe_conf, bins=max(1, int(bins)), range=(0.0, 1.0))
-        bin_idx = np.digitize(safe_conf, bin_edges, right=True)
+        n_bins = max(1, int(bins))
+        safe_conf = [1e-8 if tc == 0.0 else tc for tc in top_conf]
+        bin_idx = [min(n_bins, max(1, math.ceil(sc * n_bins))) for sc in safe_conf]
         ece_val = 0.0
-        for b_i in range(1, len(bin_edges)):
-            cnt = int(counts[b_i - 1])
-            if cnt > 0:
-                mask = bin_idx == b_i
-                bin_acc = float(np.mean(correct[mask]))
-                bin_conf = float(np.mean(safe_conf[mask]))
-                ece_val += (cnt / float(n_samples)) * abs(bin_conf - bin_acc)
+        for b_i in range(1, n_bins + 1):
+            idxs = [i for i, bi in enumerate(bin_idx) if bi == b_i]
+            if idxs:
+                bin_acc = sum(correct[i] for i in idxs) / len(idxs)
+                bin_conf = sum(safe_conf[i] for i in idxs) / len(idxs)
+                ece_val += (len(idxs) / float(n_samples)) * abs(bin_conf - bin_acc)
 
-        y_onehot = np.zeros_like(probs_2d)
-        y_onehot[np.arange(n_samples), labels_arr] = 1.0
-        brier = float(np.mean(np.sum((probs_2d - y_onehot) ** 2, axis=-1)))
+        brier = sum(
+            sum((row[c] - (1.0 if c == int(yt) else 0.0)) ** 2 for c in range(n_classes))
+            for row, yt in zip(probs_2d, labels)
+        ) / float(n_samples)
 
-        # Brier decomposition across predicted class strata (uq_benchmark_2019/metrics_lib.py#L326-L353)
-        conf_mat = np.zeros((n_classes, n_classes), dtype=float)
-        for pc, yt in zip(pred_class, labels_arr):
-            conf_mat[int(pc), int(yt)] += 1.0
-        class_counts = np.sum(conf_mat, axis=1)
-        dist_weights = class_counts / float(n_samples)
-        pbar = np.sum(conf_mat, axis=0) / float(n_samples)
-        dist_mean = np.divide(
-            conf_mat,
-            np.where(class_counts[:, None] > 0.0, class_counts[:, None], 1.0),
+        conf_mat = [[0.0] * n_classes for _ in range(n_classes)]
+        for pc, yt in zip(pred_class, labels):
+            conf_mat[pc][int(yt)] += 1.0
+        class_counts = [sum(row) for row in conf_mat]
+        dist_weights = [cnt / float(n_samples) for cnt in class_counts]
+        pbar = [sum(conf_mat[r][c] for r in range(n_classes)) / float(n_samples) for c in range(n_classes)]
+        dist_mean = [
+            [conf_mat[r][c] / class_counts[r] if class_counts[r] > 0.0 else conf_mat[r][c] for c in range(n_classes)]
+            for r in range(n_classes)
+        ]
+        b_uncertainty = max(0.0, 1.0 - sum(p * p for p in pbar))
+        b_resolution = sum(
+            dist_weights[r] * sum((pbar[c] - dist_mean[r][c]) ** 2 for c in range(n_classes))
+            for r in range(n_classes)
         )
-        b_uncertainty = max(0.0, 1.0 - float(np.sum(pbar ** 2)))
-        b_resolution = float(
-            np.sum(dist_weights * np.sum((pbar[None, :] - dist_mean) ** 2, axis=1))
-        )
-        b_reliability = float(
-            np.mean(np.sum((dist_mean[pred_class] - probs_2d) ** 2, axis=1))
-        )
+        b_reliability = sum(
+            sum((dist_mean[pred_class[i]][c] - probs_2d[i][c]) ** 2 for c in range(n_classes))
+            for i in range(n_samples)
+        ) / float(n_samples)
 
         curve: list[CalibrationSelectivityPoint] = []
         for thresh in thresholds:
             t_val = float(thresh)
-            mask = top_conf >= t_val
-            cov_count = int(np.sum(mask))
-            acc = float(np.mean(correct[mask])) if cov_count > 0 else 0.0
+            idxs = [i for i, tc in enumerate(top_conf) if tc >= t_val]
+            cov_count = len(idxs)
+            acc = (sum(correct[i] for i in idxs) / cov_count) if cov_count > 0 else 0.0
             curve.append(
                 CalibrationSelectivityPoint(
                     threshold=t_val,

@@ -16,6 +16,7 @@ from urllib.parse import urlparse
 
 from ._dashboard_ui import render_dashboard_html as render_dashboard_html
 from .approval_store import ApprovalStore
+from .contracts import parse_strict_bool
 from .dashboard_service import (
     DASHBOARD_SCHEMA as DASHBOARD_SCHEMA,
     build_overview_payload,
@@ -61,12 +62,40 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
     def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
         del format, args
 
+    def _send_security_headers(self) -> None:
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Content-Security-Policy", "default-src 'self' 'unsafe-inline'")
+
+    def _validate_request_security(self, *, require_json_ct: bool = False) -> None:
+        host_hdr = (self.headers.get("Host") or "").strip()
+        if not host_hdr:
+            raise ComposeFailure("access", "Missing Host header", operation="dashboard_security")
+        parsed_host = urlparse(f"http://{host_hdr}").hostname or ""
+        if parsed_host not in _LOOPBACK_HOSTS:
+            raise ComposeFailure("access", f"Refusing non-loopback Host header {host_hdr!r}", operation="dashboard_security")
+        if require_json_ct:
+            ct = (self.headers.get("Content-Type") or "").split(";", 1)[0].strip().lower()
+            if ct != "application/json":
+                raise ComposeFailure("malformed", "POST requests require Content-Type: application/json", operation="dashboard_security")
+            srv_port = getattr(self.server, "server_address", ("", 0))[1]
+            for hdr_name in ("Origin", "Referer"):
+                hdr_val = (self.headers.get(hdr_name) or "").strip()
+                if not hdr_val:
+                    continue
+                parsed = urlparse(hdr_val)
+                if (parsed.hostname or "") not in _LOOPBACK_HOSTS:
+                    raise ComposeFailure("access", f"Cross-origin {hdr_name} rejected: {hdr_val!r}", operation="dashboard_security")
+                if parsed.port is not None and srv_port and parsed.port != srv_port:
+                    raise ComposeFailure("access", f"Cross-port {hdr_name} rejected: {hdr_val!r}", operation="dashboard_security")
+
     def _send_json(self, payload: Any, status: int = HTTPStatus.OK) -> None:
         raw = json.dumps(payload, indent=2, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(raw)))
-        self.send_header("Cache-Control", "no-store")
+        self._send_security_headers()
         self.end_headers()
         self.wfile.write(raw)
 
@@ -75,7 +104,7 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
         self.send_response(HTTPStatus.OK)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(raw)))
-        self.send_header("Cache-Control", "no-store")
+        self._send_security_headers()
         self.end_headers()
         self.wfile.write(raw)
 
@@ -104,18 +133,26 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
             raise ComposeFailure("malformed", "Expected 'call' object in approval submission", operation="dashboard_approval_submit")
         return self.approval_store.submit_call(call_obj)
 
+    @staticmethod
+    def _strict_bool(body: dict[str, Any], key: str, *, default: bool = False, operation: str = "dashboard_post") -> bool:
+        try:
+            return parse_strict_bool(body.get(key), default=default, field=key)
+        except ValueError as exc:
+            raise ComposeFailure("malformed", str(exc), operation=operation) from exc
+
     def _handle_approvals_decide(self, body: dict[str, Any]) -> dict[str, Any]:
         call_obj = body.get("call")
         if not isinstance(call_obj, dict):
             raise ComposeFailure("malformed", "Expected 'call' object in approval request", operation="dashboard_approval")
         return self.approval_store.decide_call(
             call_obj,
-            approved=bool(body.get("approved", False)),
-            reviewer=str(body.get("reviewer") or "operator"),
+            approved=self._strict_bool(body, "approved", default=False, operation="dashboard_approval"),
+            reviewer=str(body.get("reviewer") or "").strip(),
             risk_reviewer=body.get("risk_reviewer"),
             risk_recommendation=body.get("risk_recommendation"),
-            require_independent_review=bool(body.get("require_independent_review", False)),
+            require_independent_review=self._strict_bool(body, "require_independent_review", default=False, operation="dashboard_approval"),
             dissent=body.get("dissent"),
+            require_known=True,
         )
 
     _GET_ROUTES: dict[str, Callable[[DashboardRequestHandler], Any]] = {
@@ -129,17 +166,18 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
 
     _POST_ROUTES: dict[str, Callable[[DashboardRequestHandler, dict[str, Any]], Any]] = {
         "/api/benchmark": lambda h, b: run_benchmark_query(h.workspace_root, b, settings=h.settings_registry),
-        "/api/experiment": lambda h, b: run_experiment_query(h.workspace_root, b, settings=h.settings_registry),
+        "/api/experiment": lambda h, b: run_experiment_query(h.workspace_root, b, settings=h.settings_registry, approval_store=h.approval_store),
         "/api/tests/run": lambda h, b: run_pytest_target(h.workspace_root, str(b.get("target") or "compose"), settings=h.settings_registry),
         "/api/tests/integrity": lambda h, _b: run_integrity_check(h.workspace_root, settings=h.settings_registry),
         "/api/memory/record": lambda h, b: record_memory_episode(h.workspace_root, b),
         "/api/triage": lambda h, b: triage_ontology_need(str(b.get("query") or ""), h.workspace_root, settings=h.settings_registry),
-        "/api/studio/synthesize-run": lambda h, b: synthesize_and_run_request(h.workspace_root, b, settings=h.settings_registry),
+        "/api/studio/synthesize-run": lambda h, b: synthesize_and_run_request(h.workspace_root, b, settings=h.settings_registry, approval_store=h.approval_store),
         "/api/recipes/run": lambda h, b: run_named_recipe(
             h.workspace_root,
             str(b.get("recipe_id") or ""),
-            record_memory=bool(b.get("record_memory", False)),
+            record_memory=h._strict_bool(b, "record_memory", default=False, operation="dashboard_recipes_run"),
             settings=h.settings_registry,
+            approval_store=h.approval_store,
         ),
         "/api/settings": lambda h, b: update_runtime_settings(h.settings_registry, b),
         "/api/stylometry/analyze": lambda h, b: run_stylometry_analysis(h.workspace_root, b, settings=h.settings_registry),
@@ -151,7 +189,10 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
         try:
             self._send_json(fn())
         except ComposeFailure as exc:
-            status = HTTPStatus.NOT_FOUND if (not_found_op and exc.operation == not_found_op) else HTTPStatus.BAD_REQUEST
+            if exc.operation == "dashboard_security":
+                status = HTTPStatus.FORBIDDEN if exc.failure_kind == "access" else HTTPStatus.UNSUPPORTED_MEDIA_TYPE
+            else:
+                status = HTTPStatus.NOT_FOUND if (not_found_op and exc.operation == not_found_op) else HTTPStatus.BAD_REQUEST
             self._send_json(exc.to_dict(), status=status)
         except Exception as exc:
             self._send_json(
@@ -162,12 +203,17 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
                     "category": "execution_failure",
                     "retryable": False,
                     "retry_scope": "never",
-                    "reason": f"Internal dashboard error ({type(exc).__name__}): {exc}",
+                    "reason": f"Internal dashboard error ({type(exc).__name__})",
                 },
                 status=HTTPStatus.INTERNAL_SERVER_ERROR,
             )
 
     def do_GET(self) -> None:  # noqa: N802
+        try:
+            self._validate_request_security(require_json_ct=False)
+        except ComposeFailure as exc:
+            self._send_json(exc.to_dict(), status=HTTPStatus.FORBIDDEN)
+            return
         path = urlparse(self.path).path
         if path in ("/", "/index.html"):
             self._send_html(render_dashboard_html())
@@ -187,14 +233,17 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
         route_fn = self._POST_ROUTES.get(path)
         if route_fn is None:
             try:
+                self._validate_request_security(require_json_ct=True)
                 self._read_json_body()
             except ComposeFailure as exc:
-                self._send_json(exc.to_dict(), status=HTTPStatus.BAD_REQUEST)
+                st = HTTPStatus.FORBIDDEN if exc.failure_kind == "access" else HTTPStatus.BAD_REQUEST
+                self._send_json(exc.to_dict(), status=st)
                 return
             self._send_json({"status": "error", "reason": f"Unknown route {path!r}"}, status=HTTPStatus.NOT_FOUND)
             return
 
         def _run() -> Any:
+            self._validate_request_security(require_json_ct=True)
             body = self._read_json_body()
             return route_fn(self, body)
 

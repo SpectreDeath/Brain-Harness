@@ -4,7 +4,6 @@
 - **Mission:** Detect Kubernetes manifest drift, audit RBAC least-privilege posture, and verify container sandboxing controls using tracked record shelves.
 
 ## Bundled Capabilities
-- `icm-workspace-architect`
 - `cloud-infrastructure-architect`
 - `kubernetes-drift-guardian`
 

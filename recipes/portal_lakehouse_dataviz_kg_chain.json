@@ -16,8 +16,8 @@
       "ontology"
     ],
     "owner": "compose-fleet",
-    "last_verified_utc": "2026-12-16T19:52:44Z",
-    "last_receipt_id": "compb:9b56aa010607836cbea9144c575a93760a7e6e43332c5e637312dd2af8f98f9b",
+    "last_verified_utc": "2026-12-18T12:41:48Z",
+    "last_receipt_id": "compb:b45126447fd2a699d8b84b5d2b49897e4ce94d04a1241b58196c34a7ca69ce46",
     "supersedes": null
   },
   "steps": [
@@ -26,7 +26,7 @@
       "harness": "harness-portal-hub",
       "args": [
         "run-pipeline",
-        "fixtures/acme_silos/acme_maritime_manifest.json",
+        "conn:portal-hub-acme-silos-acme-maritime-manifest-json",
         "--detail",
         "complete"
       ],
@@ -95,7 +95,7 @@
       "harness": "harness-data-viz",
       "args": [
         "run-pipeline",
-        "fixtures/default_manifest.json",
+        "conn:data-viz-default-manifest-json",
         "--detail",
         "complete"
       ],

@@ -20,12 +20,12 @@ Links: [README](../README.md) | [Operational Contract](../CONTEXT.md)
 
 | KI ID | Title | Domain | Status | Isnad |
 |---|---|---|---|---|
-| `ki_20260831_strategify_04` | Multi-Persona LLM Swarm Orchestration with Game-Theoretic Voting | `agent_orchestration` | `ACTIVE` | `VERIFIED` |
-| `ki_self_20260831_01` | Formal Social Choice Aggregation for Multi-Persona Agent Swarms | `agent_orchestration` | `ACTIVE` | `VERIFIED` |
-| `ki_20260831_sme_02` | Agentic Neural Network (ANN) Textual Backpropagation & Momentum Smoothing | `agent_orchestration` | `ACTIVE` | `VERIFIED` |
-| `ki_20260830_claude_02` | Aspect-Oriented Multi-Agent Review Swarm | `agent_orchestration` | `ACTIVE` | `VERIFIED` |
-| `ki_20260831_openclaw_03` | A2A (Agent-to-Agent) Multi-Agent Swarm Federation Protocol | `agent_orchestration` | `ACTIVE` | `VERIFIED` |
-| `ki_self_20260904_scratch_02` | Swarm Execution Composite Thread Keying & Session Manager Interface Contracts | `agent_orchestration` | `ACTIVE` | `VERIFIED` |
+| `ki_20260831_strategify_04` | Multi-Persona LLM Swarm Orchestration with Game-Theoretic Voting | `agent_orchestration` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_self_20260831_01` | Formal Social Choice Aggregation for Multi-Persona Agent Swarms | `agent_orchestration` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_20260831_sme_02` | Agentic Neural Network (ANN) Textual Backpropagation & Momentum Smoothing | `agent_orchestration` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_20260830_claude_02` | Aspect-Oriented Multi-Agent Review Swarm | `agent_orchestration` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_20260831_openclaw_03` | A2A (Agent-to-Agent) Multi-Agent Swarm Federation Protocol | `agent_orchestration` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_self_20260904_scratch_02` | Swarm Execution Composite Thread Keying & Session Manager Interface Contracts | `agent_orchestration` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
 
 ## Excluded Unverified Candidates
 

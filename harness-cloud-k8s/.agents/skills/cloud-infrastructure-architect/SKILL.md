@@ -22,4 +22,4 @@ The Cloud Infrastructure Architect governs infrastructure design, container sand
 
 ## Diagnostic Verification
 
-Verify telemetry generation using `harness.services.prometheus.DefaultPrometheusExporterService` or the plugin tools `prometheus_record_metric` and `prometheus_get_text_metrics`.
+Verify telemetry and infrastructure compliance using the standalone `k8s_cli.py` pipeline or `pytest -q tests`.

@@ -13,8 +13,8 @@
       "ontology"
     ],
     "owner": "compose-fleet",
-    "last_verified_utc": "2026-12-12T13:33:18Z",
-    "last_receipt_id": "compb:69be2c4fe400c57e84ba757f3ca5249c6d8b9c470c07d2df5051e6a2a0f299a4",
+    "last_verified_utc": "2026-12-18T12:41:40Z",
+    "last_receipt_id": "compb:5a02fba73d4081c9c6861514f5235e2333d8a3bc038e1cd33dd50cf7338268b9",
     "supersedes": null
   },
   "steps": [
@@ -23,7 +23,7 @@
       "harness": "harness-ml-ops",
       "args": [
         "run-pipeline",
-        "fixtures/default_manifest.json",
+        "conn:ml-ops-default-manifest-json",
         "--detail",
         "complete"
       ],
@@ -40,7 +40,7 @@
       "harness": "harness-interface-studio",
       "args": [
         "run-pipeline",
-        "fixtures/default_manifest.json",
+        "conn:interface-studio-default-manifest-json",
         "--detail",
         "complete"
       ],

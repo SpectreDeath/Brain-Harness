@@ -1,6 +1,6 @@
 {
   "schema": "compose_core.benchmark_scenarios/1",
-  "description": "24 ground-truth multi-harness routing, boundary-trap, multi-hop bridge, recipe-synthesis, taxonomy & memory scenarios.",
+  "description": "35 ground-truth multi-harness routing, boundary-trap, multi-hop bridge, recipe-synthesis, taxonomy & memory scenarios.",
   "scenarios": [
     {
       "id": "trap_01_re_not_osint",
@@ -183,32 +183,32 @@
       "top_k": 2
     },
     {
-      "id": "mem_01_repo_sec_bridge",
+      "id": "mem_01_code_kpd_docs_chain",
       "category": "memory_disambiguation",
-      "query": "verify security posture across external github repository before plugin bridge",
-      "expected_harnesses": ["harness-repo-plugin-forge", "harness-kernel-plugin-dev", "harness-security-forensics"],
-      "top_k": 3
+      "query": "coupling DAG scan with plugin servicekey mirror check and openapi docs parity",
+      "expected_harnesses": ["harness-arch-modernizer", "harness-kernel-plugin-dev", "harness-docs-architect", "harness-knowledge-graph"],
+      "top_k": 4
     },
     {
-      "id": "mem_02_arch_docs_parity",
+      "id": "mem_02_memory_lit_ont_audit",
       "category": "memory_disambiguation",
-      "query": "audit software architecture and verify docs symbol parity before refactor",
-      "expected_harnesses": ["harness-arch-modernizer", "harness-docs-architect", "harness-knowledge-graph"],
-      "top_k": 3
+      "query": "distill book transcripts, salvage brain workspace artifacts, and govern forgetting decay",
+      "expected_harnesses": ["harness-memory-graph", "harness-mind-artifact-miner", "harness-literature-media-forge", "harness-knowledge-graph"],
+      "top_k": 4
     },
     {
-      "id": "mem_03_temporal_vault",
+      "id": "mem_03_osint_stylo_kg",
       "category": "memory_disambiguation",
-      "query": "govern temporal memory knowledge vault shacl audit",
-      "expected_harnesses": ["harness-memory-graph", "harness-knowledge-graph", "harness-ontology-spider"],
-      "top_k": 3
+      "query": "authorship watermark veracity investigation paired with passive threat intel fusion",
+      "expected_harnesses": ["harness-osint", "harness-stylometry-forensics", "harness-knowledge-graph", "harness-ontology-spider"],
+      "top_k": 4
     },
     {
-      "id": "mem_04_osint_vt_case",
+      "id": "mem_04_ml_interface_kg",
       "category": "memory_disambiguation",
-      "query": "audit osint case indicators and fuse into ontology spider reasoner",
-      "expected_harnesses": ["harness-osint", "harness-knowledge-graph", "harness-ontology-spider"],
-      "top_k": 3
+      "query": "survival curve gradient audit alongside accessibility SSE interface check and triple fusion",
+      "expected_harnesses": ["harness-ml-ops", "harness-interface-studio", "harness-knowledge-graph", "harness-ontology-spider"],
+      "top_k": 4
     },
     {
       "id": "typing_01_lakehouse_contract_drift",

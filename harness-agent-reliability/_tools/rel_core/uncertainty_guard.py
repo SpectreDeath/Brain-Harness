@@ -40,7 +40,7 @@ def audit_uncertainty_3layer(
             counts[a] = counts.get(a, 0) + 1
         agreement = round(max(counts.values()) / len(clean_ans), 6)
     else:
-        agreement = 1.0
+        agreement = 0.0
 
     combined_conf = round(0.5 * top1 + 0.5 * agreement, 6)
     band = evaluate_confidence_band(combined_conf, lower_threshold=lower_threshold, upper_threshold=upper_threshold)

@@ -20,12 +20,12 @@ Links: [README](../README.md) | [Operational Contract](../CONTEXT.md)
 
 | KI ID | Title | Domain | Status | Isnad |
 |---|---|---|---|---|
-| `ki-repo-plugin-forge-4axis-and-sandbox-validator` | Spawn Learning: plugin_engineering (repo-plugin-forge-1) | `plugin_engineering` | `ACTIVE` | `VERIFIED` |
-| `ki_google_repos_bridge` | Google Multi-Repository Architectural Bridge & Plugin Suite | `developer_experience` | `ACTIVE` | `VERIFIED` |
-| `ki-omarchy-quattro-bridge` | Omarchy Quattro Operating System Bridge & Domain-Partitioned Plugin Synthesis | `developer_experience` | `ACTIVE` | `VERIFIED` |
-| `ki_self_20261114_04_brainbridge_external_plugin_pruning` | BrainBridge Indexer Pruning of test_ingested_plugins and external Directories | `software_engineering` | `ACTIVE` | `VERIFIED` |
-| `ki_20260831_cellcog_04` | Monorepo Golden-Copy Multi-Channel Distribution & ClawHub Slug Optimization | `developer_experience` | `ACTIVE` | `VERIFIED` |
-| `ki_self_20260901_03` | Stateless MCP Scientific Bridge Isolation | `agent_orchestration` | `ACTIVE` | `VERIFIED` |
+| `ki-repo-plugin-forge-4axis-and-sandbox-validator` | Spawn Learning: plugin_engineering (repo-plugin-forge-1) | `plugin_engineering` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_google_repos_bridge` | Google Multi-Repository Architectural Bridge & Plugin Suite | `developer_experience` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki-omarchy-quattro-bridge` | Omarchy Quattro Operating System Bridge & Domain-Partitioned Plugin Synthesis | `developer_experience` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_self_20261114_04_brainbridge_external_plugin_pruning` | BrainBridge Indexer Pruning of test_ingested_plugins and external Directories | `software_engineering` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_20260831_cellcog_04` | Monorepo Golden-Copy Multi-Channel Distribution & ClawHub Slug Optimization | `developer_experience` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_self_20260901_03` | Stateless MCP Scientific Bridge Isolation | `agent_orchestration` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
 
 ## Excluded Unverified Candidates
 

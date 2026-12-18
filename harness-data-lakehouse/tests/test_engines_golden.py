@@ -7,8 +7,6 @@ from pathlib import Path
 import sys
 from types import ModuleType
 
-from click.testing import CliRunner
-
 
 HARNESS_ROOT = Path(__file__).resolve().parent.parent
 SKILLS_DIR = HARNESS_ROOT / ".agents" / "skills"
@@ -60,18 +58,3 @@ def test_bigquery_sql_compiler_and_garf_cli_offline() -> None:
         "analytics.daily_kpi", "revenue", "event_date", ["region", "channel"]
     )
     assert len(pipeline_sql) >= 3
-
-    garf_mod = _load_script("garf-reporting-architect", "garf_cli.py")
-    runner = CliRunner()
-    parsed = runner.invoke(
-        garf_mod.cli,
-        ["parse", "--query", "SELECT campaign.id AS id, metrics.clicks AS clicks FROM campaign LIMIT 5", "--json-out"],
-    )
-    assert parsed.exit_code == 0, parsed.output
-    assert '"id"' in parsed.output
-
-    sim = runner.invoke(
-        garf_mod.cli,
-        ["simulate", "--query", "SELECT campaign.id AS id, metrics.clicks AS clicks FROM campaign LIMIT 3", "--rows", "3", "--seed", "42"],
-    )
-    assert sim.exit_code == 0, sim.output

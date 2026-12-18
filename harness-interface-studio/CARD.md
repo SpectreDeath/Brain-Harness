@@ -10,7 +10,7 @@ requires_ports: ["json/any"]
 provides_ports: ["pipeline_report/1", "envelope/1", "bundle/2", "kg_triples/1"]
 snap_targets: ["harness-knowledge-graph", "harness-ontology-spider"]
 delegates_to: ["harness-cloud-k8s", "harness-electronics-lab", "harness-ml-ops"]
-invariants: ["Pure-Stdlib Core Seam", "Cryptographic Provenance"]
+invariants: ["Pure-Stdlib Core Seam", "SHA-256 Content-Digest Provenance"]
 ---
 
 ```ascii
@@ -80,4 +80,4 @@ Entrypoint: `python .agents/skills/ui-behavior-primitive-architect/scripts/iface
 ## Mandatory Invariants Checklist
 
 - [ ] **Pure-Stdlib Core Seam**: Keep _tools/iface_core purely Python stdlib with zero third-party or harness.* imports.
-- [ ] **Cryptographic Provenance**: Seal every analytical output into ev:<sha256> and bundle/2 digests before export.
+- [ ] **SHA-256 Content-Digest Provenance**: Seal every analytical output into ev:<sha256> and bundle/2 digests before export.

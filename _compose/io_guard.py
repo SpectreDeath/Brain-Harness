@@ -71,7 +71,7 @@ def parse_iso_utc(ts: str | None) -> datetime:
 
 
 def _atomic_write_str(path: str | Path, rendered: str) -> None:
-    p = Path(path)
+    p = assert_confined_path(Path(path), operation="atomic_write")
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp_path: Path | None = None
     try:
@@ -172,19 +172,22 @@ class ComposeFailure(Exception):
 
 @dataclass(frozen=True, slots=True)
 class Budgets:
-    max_bytes: int = 16 * 1024 * 1024
+    max_bytes: int = 64 * 1024 * 1024
     max_steps: int = 64
     step_timeout_seconds: int = 120
+    max_records: int = 10_000
 
 
 def assert_confined_path(candidate: Path, allowed_root: Path | None = None, *, operation: str = "path_check") -> Path:
-    """Reject directory traversal tokens and any target pointing inside ``Brain Harness``."""
+    """Reject directory traversal tokens and any target pointing inside ``Brain Harness`` or sensitive dotfiles."""
     raw_parts = Path(candidate).parts
     if ".." in raw_parts:
         raise ComposeFailure("access", f"Path traversal ('..') is forbidden: {candidate}", operation=operation, path=candidate)
     resolved = candidate.resolve()
     if any(part.lower() == "brain harness" for part in resolved.parts):
         raise ComposeFailure("access", f"Refusing path inside protected Brain Harness tree: {sanitize_path(resolved)}", operation=operation, path=resolved)
+    if any(part.lower() in (".git", ".env") or part.lower().startswith(".env.") for part in resolved.parts):
+        raise ComposeFailure("access", f"Refusing path inside protected credential/VCS target: {sanitize_path(resolved)}", operation=operation, path=resolved)
     if allowed_root is not None:
         root_res = allowed_root.resolve()
         if resolved != root_res and root_res not in resolved.parents:
@@ -265,8 +268,8 @@ def parse_json_stdout(stdout_raw: str, *, label: str = "step", operation: str = 
 def emit_json(payload: Any, output: Path | None = None) -> None:
     rendered = json.dumps(payload, indent=2, ensure_ascii=False)
     if output is not None:
-        output.parent.mkdir(parents=True, exist_ok=True)
-        output.write_text(rendered + "\n", encoding="utf-8")
+        safe_out = assert_confined_path(Path(output), operation="emit_json")
+        atomic_write_text(safe_out, rendered + "\n")
     else:
         print(rendered)
 

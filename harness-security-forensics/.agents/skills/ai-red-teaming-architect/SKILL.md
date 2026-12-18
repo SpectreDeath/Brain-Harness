@@ -22,4 +22,4 @@ The AI Red-Teaming Architect governs adversarial evaluation of LLM agent loops, 
 
 ## Diagnostic Verification
 
-Verify red-teaming scans using `harness.services.pyrit_scanner.DefaultPyritScannerService` or the CLI plugin tools `redteam_fuzz_prompt` and `redteam_jailbreak_audit`.
+Verify red-teaming scans using the standalone pipeline CLI (`sec_cli.py`) or `pytest -q tests`.

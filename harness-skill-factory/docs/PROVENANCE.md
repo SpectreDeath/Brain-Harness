@@ -20,12 +20,12 @@ Links: [README](../README.md) | [Operational Contract](../CONTEXT.md)
 
 | KI ID | Title | Domain | Status | Isnad |
 |---|---|---|---|---|
-| `ki_google_agent_skills_enterprise_evals` | Google Enterprise Agent Skills: Continuous Evals & Product Governance | `agent_orchestration` | `ACTIVE` | `VERIFIED` |
-| `ki_self_20260910_02` | Dual-Tier Skill Prompt Budgeting & Zero-Fork Configuration Governance | `context_engineering` | `ACTIVE` | `VERIFIED` |
-| `ki_self_20260903_02` | Skill Knowledge Graph Catalog Summary & Match Key Standardization | `agent_orchestration/skills` | `ACTIVE` | `VERIFIED` |
-| `ki_self_20260905_03` | Skill Knowledge Graph Parser & ASCII Single-Pipe Card Formatting | `developer_experience/skills` | `ACTIVE` | `VERIFIED` |
-| `ki_self_20260922_03` | Strict Directed Graph Reachability & YAML Frontmatter Precedence in Skill Knowledge Graphs | `agent_orchestration/skills` | `ACTIVE` | `VERIFIED` |
-| `ki_self_20260917_02` | Three-Layer LLM Evaluation Architecture, Golden Regression Suites, and Paired T-Test Significance Gating | `agent_orchestration` | `PROMOTED` | `VERIFIED` |
+| `ki_google_agent_skills_enterprise_evals` | Google Enterprise Agent Skills: Continuous Evals & Product Governance | `agent_orchestration` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_self_20260910_02` | Dual-Tier Skill Prompt Budgeting & Zero-Fork Configuration Governance | `context_engineering` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_self_20260903_02` | Skill Knowledge Graph Catalog Summary & Match Key Standardization | `agent_orchestration/skills` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_self_20260905_03` | Skill Knowledge Graph Parser & ASCII Single-Pipe Card Formatting | `developer_experience/skills` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_self_20260922_03` | Strict Directed Graph Reachability & YAML Frontmatter Precedence in Skill Knowledge Graphs | `agent_orchestration/skills` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_self_20260917_02` | Three-Layer LLM Evaluation Architecture, Golden Regression Suites, and Paired T-Test Significance Gating | `agent_orchestration` | `PROMOTED` | `IMPORTED_UNVERIFIED` |
 
 ## Excluded Unverified Candidates
 

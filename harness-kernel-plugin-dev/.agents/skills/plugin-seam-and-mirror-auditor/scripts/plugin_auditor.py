@@ -563,10 +563,9 @@ def auto_fix_target(target: PluginTarget) -> dict[str, Any]:
 ## Quickstart & Usage
 
 ```python
-from harness.kernel.context import ServiceContext
+# Initialize local plugin context and load plugin
 from {target.path.name}.main import plugin
 
-context = ServiceContext()
 plugin.on_load(context)
 ```
 

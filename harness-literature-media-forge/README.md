@@ -7,7 +7,7 @@ Distill non-fiction books, technical papers, lectures, and multimedia video tran
 ## Use Cases
 
 - **Use Case 1:** Transform books, research papers, and technical chapters into deep-module SKILL.md + CARD.md packages.
-- **Use Case 2:** Ingest video lectures and media transcripts into cryptographically verified Knowledge Vault items.
+- **Use Case 2:** Ingest video lectures and media transcripts into SHA-256 integrity-verified Knowledge Vault items.
 
 ## Out of Scope
 
@@ -25,19 +25,13 @@ Distill non-fiction books, technical papers, lectures, and multimedia video tran
 
 ## Quick Start
 
-Run from this harness directory (or via Prime's `.venv\Scripts\harness.exe` if not on PATH):
+Run standalone CLI, doc verification, and tests from this harness directory:
 
 ```powershell
-harness dock inspect .
-harness dock run harness-literature-media-forge validate
-harness dock run harness-literature-media-forge audit-docs
-harness dock run harness-literature-media-forge icm-audit
-harness dock run harness-literature-media-forge icm-links
-harness icm audit .
-harness icm links .
+python .agents/skills/book-to-skill-forge/scripts/lit_cli.py run-pipeline fixtures/lit_manifest.json --detail complete
+python _tools/audit_docs.py
+python -m pytest -q tests
 ```
-
-Without an activated venv, standalone doc verification also runs directly via `python _tools/audit_docs.py`.
 
 Deep references: [CONTEXT.md](CONTEXT.md), [Architecture](docs/ARCHITECTURE.md), [CLI Reference](docs/CLI_REFERENCE.md), [Worked Use Cases](docs/USE_CASES.md), [Graph Provenance](docs/PROVENANCE.md), [Operations Runbook](docs/RUNBOOK.md).
 
@@ -45,7 +39,6 @@ Deep references: [CONTEXT.md](CONTEXT.md), [Architecture](docs/ARCHITECTURE.md),
 
 | Skill | Spec | Companion Card |
 |---|---|---|
-| `icm-workspace-architect` | [SKILL.md](.agents/skills/icm-workspace-architect/SKILL.md) | [CARD.md](.agents/skills/icm-workspace-architect/CARD.md) |
 | `book-to-skill-forge` | [SKILL.md](.agents/skills/book-to-skill-forge/SKILL.md) | [CARD.md](.agents/skills/book-to-skill-forge/CARD.md) |
 | `deep-skill-forge` | [SKILL.md](.agents/skills/deep-skill-forge/SKILL.md) | [CARD.md](.agents/skills/deep-skill-forge/CARD.md) |
 | `multimedia-intelligence-forge` | [SKILL.md](.agents/skills/multimedia-intelligence-forge/SKILL.md) | [CARD.md](.agents/skills/multimedia-intelligence-forge/CARD.md) |
@@ -56,9 +49,9 @@ Deep references: [CONTEXT.md](CONTEXT.md), [Architecture](docs/ARCHITECTURE.md),
 
 | KI ID | Title | Domain | Isnad |
 |---|---|---|---|
-| `ki-literature-media-dual-lens-isnad-distillation` | Spawn Learning: knowledge_distillation (lit-media-forge-1) | `knowledge_distillation` | `VERIFIED` |
-| `ki_self_20260905_04` | Dual-Lens Cognitive Partitioning & Multimedia Transcript Distillation | `developer_experience/architecture` | `VERIFIED` |
-| `ki_self_20260905_03` | Skill Knowledge Graph Parser & ASCII Single-Pipe Card Formatting | `developer_experience/skills` | `VERIFIED` |
-| `ki_20260821_05` | Cross-Brain Knowledge Distillation via TF-IDF | `memory_and_epistemics` | `VERIFIED` |
-| `ki_self_20260903_02` | Skill Knowledge Graph Catalog Summary & Match Key Standardization | `agent_orchestration/skills` | `VERIFIED` |
-| `ki_self_20260922_03` | Strict Directed Graph Reachability & YAML Frontmatter Precedence in Skill Knowledge Graphs | `agent_orchestration/skills` | `VERIFIED` |
+| `ki-literature-media-dual-lens-isnad-distillation` | Spawn Learning: knowledge_distillation (lit-media-forge-1) | `knowledge_distillation` | `IMPORTED_UNVERIFIED` |
+| `ki_self_20260905_04` | Dual-Lens Cognitive Partitioning & Multimedia Transcript Distillation | `developer_experience/architecture` | `IMPORTED_UNVERIFIED` |
+| `ki_self_20260905_03` | Skill Knowledge Graph Parser & ASCII Single-Pipe Card Formatting | `developer_experience/skills` | `IMPORTED_UNVERIFIED` |
+| `ki_20260821_05` | Cross-Brain Knowledge Distillation via TF-IDF | `memory_and_epistemics` | `IMPORTED_UNVERIFIED` |
+| `ki_self_20260903_02` | Skill Knowledge Graph Catalog Summary & Match Key Standardization | `agent_orchestration/skills` | `IMPORTED_UNVERIFIED` |
+| `ki_self_20260922_03` | Strict Directed Graph Reachability & YAML Frontmatter Precedence in Skill Knowledge Graphs | `agent_orchestration/skills` | `IMPORTED_UNVERIFIED` |

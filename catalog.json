@@ -9,7 +9,13 @@
       "cli": ".agents/skills/agentic-reliability-harness/scripts/rel_cli.py",
       "default_manifest": "fixtures/rel_manifest.json",
       "mission": "Evaluate, calibrate, and harden autonomous coding harnesses using 5-part reliability scoring, 3-layer LLM eval gates, T0-T4 staging calibration, and entropy uncertainty bounds.",
-      "tools": [],
+      "tools": [
+        "agentic-reliability-harness",
+        "coding-harness-calibrator",
+        "epistemic-memory-lifecycle",
+        "self-evaluating-ai-pipeline",
+        "uncertainty-aware-ai-architect"
+      ],
       "out_of_scope": [
         "Do NOT use for AGENTS.md line-count or Skill Catalog token trimming (use harness-context-economizer)",
         "Do NOT use for Parallel multi-agent worktree orchestration or payoff consensus voting (use harness-swarm-orchestrator)"
@@ -39,7 +45,12 @@
       "cli": ".agents/skills/architecture-deepening-workflow/scripts/arch_cli.py",
       "default_manifest": "fixtures/arch_manifest.json",
       "mission": "Map causal DAG seams, isolate legacy blast radii, and decompose monolithic modules behind characterization tests with bounded stage contracts.",
-      "tools": [],
+      "tools": [
+        "architecture-deepening-workflow",
+        "data-topology-mapper",
+        "legacy-modernization-pipeline",
+        "monolith-decomposition-engine"
+      ],
       "out_of_scope": [
         "Do NOT use for Ad-hoc binary disassembly or network forensic packet captures",
         "Do NOT use for Greenfield visual design or unstructured prose editing"
@@ -68,7 +79,10 @@
       "cli": ".agents/skills/kubernetes-drift-guardian/scripts/k8s_cli.py",
       "default_manifest": "fixtures/k8s_manifest.json",
       "mission": "Detect Kubernetes manifest drift, audit RBAC least-privilege posture, and verify container sandboxing controls using tracked record shelves.",
-      "tools": [],
+      "tools": [
+        "cloud-infrastructure-architect",
+        "kubernetes-drift-guardian"
+      ],
       "out_of_scope": [
         "Do NOT use for Unauthenticated external cluster mutation or active network exploitation",
         "Do NOT use for Text stylometry or BigQuery marketing attribution workflows"
@@ -88,6 +102,7 @@
       ],
       "produces": [
         "pipeline_report/1",
+        "envelope/1",
         "bundle/2",
         "kg_triples/1",
         "sarif/2.1.0"
@@ -99,7 +114,13 @@
       "cli": ".agents/skills/token-economizer/scripts/ctx_cli.py",
       "default_manifest": "fixtures/ctx_manifest.json",
       "mission": "Audit AGENTS.md, skills, and documentation surfaces for prompt bloat, link drift, and multi-layer rule collisions prior to spawning or release.",
-      "tools": [],
+      "tools": [
+        "codebase-context-governor",
+        "crafting-skills",
+        "headroom-context-optimizer",
+        "repo-doc-synchronizer",
+        "token-economizer"
+      ],
       "out_of_scope": [
         "Do NOT use for GPU kernel sparse-attention tuning or BigQuery data warehouse ETL",
         "Do NOT use for Binary reverse engineering or security exploit triage"
@@ -128,7 +149,12 @@
       "cli": ".agents/skills/data-management-architect/scripts/lake_cli.py",
       "default_manifest": "fixtures/lake_manifest.json",
       "mission": "Govern Medallion data contracts, BigQuery augmented analytics, and declarative SQL reporting DAGs cleanly across analytical pipelines.",
-      "tools": [],
+      "tools": [
+        "bigquery-augmented-analytics",
+        "data-management-architect",
+        "garf-reporting-architect",
+        "paperless-document-pipeline"
+      ],
       "out_of_scope": [
         "Do NOT use for Live production OLTP mutations without dry-run gates",
         "Do NOT use for Low-level binary disassembly or K8s pod RBAC hardening"
@@ -149,6 +175,7 @@
       ],
       "produces": [
         "pipeline_report/1",
+        "envelope/1",
         "bundle/2",
         "kg_triples/1"
       ]
@@ -159,7 +186,11 @@
       "cli": ".agents/skills/exploratory-data-viz/scripts/viz_cli.py",
       "default_manifest": "fixtures/default_manifest.json",
       "mission": "Execute bounded statistical EDA, Pearson/Spearman correlations, OLS linear trend fits, categorical chi-square independence tests, outlier detection, and deterministic SVG, Vega-Lite v5, and strict-CSP offline HTML charts cleanly over CSV, TSV, JSONL, and typed `records/1` payloads.",
-      "tools": [],
+      "tools": [
+        "exploratory-data-viz",
+        "pr-lens-visualizer",
+        "r-language-server-toolkit"
+      ],
       "out_of_scope": [
         "Do NOT use for Medallion SQL DAGs, Open Data Contract drift, or PII schema contracts (use harness-data-lakehouse)",
         "Do NOT use for MLP backpropagation, sparse TopK kernels, or GPU VRAM sizing (use harness-ml-ops)",
@@ -195,7 +226,13 @@
       "cli": ".agents/skills/developer-docs-architect/scripts/doc_cli.py",
       "default_manifest": "fixtures/doc_manifest.json",
       "mission": "Synchronize live code AST symbols with developer docs, enforce Diataxis and OpenAPI/MDX link integrity, and generate validated Python Diagrams-as-Code topologies.",
-      "tools": [],
+      "tools": [
+        "crafting-skills",
+        "developer-docs-architect",
+        "hf-doc-builder-architect",
+        "python-diagrams-architect",
+        "repo-doc-synchronizer"
+      ],
       "out_of_scope": [
         "Do NOT use for Rule 11 AGENTS.md prompt token trimming (use harness-context-economizer)",
         "Do NOT use for Monolith code refactoring or characterization test extraction (use harness-arch-modernizer)"
@@ -224,7 +261,13 @@
       "cli": ".agents/skills/electronics-bench-architect/scripts/elec_cli.py",
       "default_manifest": "fixtures/elec_manifest.json",
       "mission": "Provide a pure-stdlib local workbench and curated resource router inspired by *\"These Websites are Goldmines for Electronics Engineers\"* ([ToP Projects Compilation](https://youtu.be/f_xyAkqJ1gE)), combining passive schematic ERC, DC/AC Bode/Backward-Euler Transient MNA simulation, Circflow hardware utilities (SMD/EIA-96 decoder, logic-level shifter check, MOSFET gate-drive check, IC cross-references), EM/motor physics, synchronized multi-view checking, and PCB/BOM/enclosure DFM auditing into tamper-evident `elecb:<sha256>` bundles.",
-      "tools": [],
+      "tools": [
+        "circflow-hardware-toolbox",
+        "circuit-simulation-erc",
+        "electronics-bench-architect",
+        "pcb-bom-enclosure-bridge",
+        "usb-wifi-device-bridge"
+      ],
       "out_of_scope": [
         "Do NOT use for Native ELF/PE binary disassembly or YARA reverse engineering (use `harness-reverse-engineering`)",
         "Do NOT use for Kubernetes manifest auditing or network port intrusion scanning (use `harness-cloud-k8s` or `harness-security-forensics`)",
@@ -259,7 +302,12 @@
       "cli": ".agents/skills/open-source-gis-architect/scripts/gis_cli.py",
       "default_manifest": "fixtures/gis_manifest.json",
       "mission": "Route spatial workloads across 14 open-source GIS engines with CRS projection safety gates, Mercator hazard simulations, and God's Eye View telemetry resolution.",
-      "tools": [],
+      "tools": [
+        "crafting-skills",
+        "geospatial-disaster-simulation",
+        "gods-eye-view",
+        "open-source-gis-architect"
+      ],
       "out_of_scope": [
         "Do NOT use for Commercial Esri licensing procurement or kinetic/unauthorized target tracking",
         "Do NOT use for Binary reverse engineering or Kubernetes manifest auditing"
@@ -280,6 +328,7 @@
       ],
       "produces": [
         "pipeline_report/1",
+        "envelope/1",
         "bundle/2",
         "kg_triples/1",
         "geojson/1"
@@ -291,7 +340,13 @@
       "cli": ".agents/skills/ui-behavior-primitive-architect/scripts/iface_cli.py",
       "default_manifest": "fixtures/default_manifest.json",
       "mission": "Design and audit zero-dependency headless UI behavior primitives, WAI-ARIA/SSR/RTL tri-modal contracts, Gradio Blocks reactive DAG topologies, Vercel/Gemini streaming endpoints & CORS guards, HyperFrames motion timelines, and cross-platform desktop accessibility trees.",
-      "tools": [],
+      "tools": [
+        "agent-desktop-operator",
+        "gemini-vercel-streaming-chatbot",
+        "gradio-app-architect",
+        "hyperframes-video-architect",
+        "ui-behavior-primitive-architect"
+      ],
       "out_of_scope": [
         "Do NOT use for Neural backpropagation calculus, Cox survival models, or DeepSelect TopK kernels (use harness-ml-ops)",
         "Do NOT use for Electronics circuit MNA simulation or PCB DFM auditing (use harness-electronics-lab)",
@@ -326,7 +381,13 @@
       "cli": ".agents/skills/plugin-seam-and-mirror-auditor/scripts/kpd_cli.py",
       "default_manifest": "fixtures/kpd_manifest.json",
       "mission": "Audit Brain Harness ServiceKey IoC DAG seams and AST documentation mirrors, enforce slotted/frozen dataclass architectures, and run adversarial and shift-left pre-commit security gates.",
-      "tools": [],
+      "tools": [
+        "adversarial-agent-verifier",
+        "crafting-skills",
+        "plugin-seam-and-mirror-auditor",
+        "pre-commit-security-guard",
+        "python-dataclass-architect"
+      ],
       "out_of_scope": [
         "Do NOT use for Legacy monolith decomposition <= 200 lines (use harness-arch-modernizer)",
         "Do NOT use for Evolutionary benchmark calibration across harness rollouts (use harness-self-evolution)"
@@ -355,7 +416,12 @@
       "cli": ".agents/skills/knowledge-graph-pipeline/scripts/kg_cli.py",
       "default_manifest": "fixtures/kg_manifest.json",
       "mission": "Model domain ontologies under Gruber criteria and ingest governed tabular corpora into Neo4j property graphs or recursive SQL CTE hierarchies.",
-      "tools": [],
+      "tools": [
+        "knowledge-graph-pipeline",
+        "neo4j-knowledge-graph-architect",
+        "ontological-engineering-coach",
+        "sql-recursive-graph-traversal"
+      ],
       "out_of_scope": [
         "Do NOT use for Kubernetes cluster security auditing or UI primitive styling",
         "Do NOT use for Unverified free-form text clustering without source lineage"
@@ -386,7 +452,13 @@
       "cli": ".agents/skills/book-to-skill-forge/scripts/lit_cli.py",
       "default_manifest": "fixtures/lit_manifest.json",
       "mission": "Distill non-fiction books, technical papers, lectures, and multimedia video transcripts into deep-module agent skills and isnad-verified Knowledge Vault items.",
-      "tools": [],
+      "tools": [
+        "book-to-skill-forge",
+        "deep-skill-forge",
+        "epistemic-memory-lifecycle",
+        "media-to-vault-pipeline",
+        "multimedia-intelligence-forge"
+      ],
       "out_of_scope": [
         "Do NOT use for External GitHub repository plugin wrapping (use harness-repo-plugin-forge)",
         "Do NOT use for Small-N Wilson confidence interval skill assurance grading (use harness-skill-factory)"
@@ -416,7 +488,12 @@
       "cli": ".agents/skills/ebbinghaus-memory-governor/scripts/mem_cli.py",
       "default_manifest": "fixtures/mem_manifest.json",
       "mission": "Govern agent working-memory retention, bi-temporal Graphiti/Zep normalization, MinHash/LSH entity dedup, RRF/MMR reranking, Git-native OKF BM25 scoping, and 8-state epistemic promotion lifecycles.",
-      "tools": [],
+      "tools": [
+        "ebbinghaus-memory-governor",
+        "epistemic-memory-lifecycle",
+        "graphiti-zep-memory-governor",
+        "okf-memory-governor"
+      ],
       "out_of_scope": [
         "Do NOT use for Formal SWI-Prolog .dialog closures or SHACL-AF triple policy filtering (use harness-ontology-spider)",
         "Do NOT use for Static binary reverse engineering or Kubernetes manifest auditing"
@@ -436,6 +513,7 @@
       ],
       "produces": [
         "pipeline_report/1",
+        "envelope/1",
         "bundle/2",
         "kg_triples/1"
       ]
@@ -446,7 +524,13 @@
       "cli": ".agents/skills/mind-reader/scripts/mind_cli.py",
       "default_manifest": "fixtures/mind_manifest.json",
       "mission": "Mine foreign IDE brains, conversation artifacts, and ephemeral pytest/system temp sandboxes into reusable engineering rubrics gated by Aquinas-style dialectical reflection.",
-      "tools": [],
+      "tools": [
+        "brain-artifact-miner",
+        "epistemic-memory-lifecycle",
+        "mind-reader",
+        "questio-reflection",
+        "temp-artifact-miner"
+      ],
       "out_of_scope": [
         "Do NOT use for Bi-temporal Graphiti/OKF working-memory decay governance (use harness-memory-graph)",
         "Do NOT use for External GitHub repository plugin scaffolding (use harness-repo-plugin-forge)"
@@ -466,6 +550,7 @@
       ],
       "produces": [
         "pipeline_report/1",
+        "envelope/1",
         "bundle/2",
         "kg_triples/1"
       ]
@@ -476,7 +561,13 @@
       "cli": ".agents/skills/neural-network-from-scratch/scripts/mlops_cli.py",
       "default_manifest": "fixtures/default_manifest.json",
       "mission": "Construct and verify matrix-calculus ML pipelines cleanly: dense MLP forward/backward propagation with finite-difference grad checks, DeepSeek Sparse Attention (DSA) TopK block bounds, Kaplan-Meier/Cox PH survival estimation, dataset shard planning, and VRAM/FLOPs model tier routing.",
-      "tools": [],
+      "tools": [
+        "compute-model-assessor",
+        "deepselect-topk-optimizer",
+        "hf-datasets-engineer",
+        "neural-network-from-scratch",
+        "survival-analysis"
+      ],
       "out_of_scope": [
         "Do NOT use for UI React/Gradio component trees or headless DOM primitives (use harness-interface-studio)",
         "Do NOT use for ELF/PE binary disassembly or YARA malware analysis (use harness-reverse-engineering)",
@@ -512,7 +603,13 @@
       "cli": ".agents/skills/ontology-spider/scripts/ont_cli.py",
       "default_manifest": "fixtures/ont_manifest.json",
       "mission": "Query, traverse, and audit Knowledge Vaults and domain ontologies using SWI-Prolog/Python .dialog logic, Laya attribute-entropy ranking, SHACL-AF policies, PROV-O explainability, and bi-temporal as_of checks.",
-      "tools": [],
+      "tools": [
+        "epistemic-memory-lifecycle",
+        "graphiti-zep-memory-governor",
+        "ontological-engineering-coach",
+        "ontology-spider",
+        "trustgraph-ontology-governor"
+      ],
       "out_of_scope": [
         "Do NOT use for Neo4j Cypher UNWIND batch ETL or relational recursive SQL CTE pipelines (use harness-knowledge-graph)",
         "Do NOT use for Fuzzy embedding similarity searches where exact logical closures are required",
@@ -546,7 +643,13 @@
       "cli": ".agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py",
       "default_manifest": "fixtures/case_manifest.json",
       "mission": "Conduct passive open-source intelligence investigations across public DNS/RDAP/CT logs, web archives, multi-platform social channels, public record registries, and offline media metadata with Isnad chain-of-custody and 3-valued evidence bundles.",
-      "tools": [],
+      "tools": [
+        "agent-reach-browser-bridge",
+        "discovery-index-scout",
+        "epistemic-isnad-audit",
+        "structured-data-scout",
+        "youtube-transcript-fetcher"
+      ],
       "out_of_scope": [
         "Do NOT use for Credential stuffing, private-account intrusion, CAPTCHA bypass, or active vulnerability exploitation",
         "Do NOT use for Live ADS-B/AIS planetary globe telemetry rendering (use harness-geospatial-gis)",
@@ -587,7 +690,13 @@
       "cli": ".agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py",
       "default_manifest": "fixtures/default_manifest.json",
       "mission": "Serve as the single universal connector hub for all spawned harnesses: read-only ingestion across local storage, synced cloud drives, SQLite and external database/cloud-silo connectors, MCP JSON-RPC 2.0 server/sidecar/gateway bridges, and ACP/A2A agent-to-agent task handoffs sealed into ev:<sha256> and portalb:<sha256>.",
-      "tools": [],
+      "tools": [
+        "agentwikis-router",
+        "agora-mcp-workbench-architect",
+        "ai-file-analysis-agent",
+        "dynamic-model-router",
+        "structured-data-scout"
+      ],
       "out_of_scope": [
         "Do NOT use for Native ELF/PE binary disassembly or YARA malware analysis (use harness-reverse-engineering)",
         "Do NOT use for Electrical circuit MNA simulation or PCB DFM checks (use harness-electronics-lab)",
@@ -628,7 +737,13 @@
       "cli": ".agents/skills/repo-triad-forge/scripts/distill_cli.py",
       "default_manifest": "fixtures/distill_manifest.json",
       "mission": "Ingest external repositories and session trajectories in isolation, verifying verbatim quotes against raw sources and staging dual-file Knowledge Items for reviewed adoption.",
-      "tools": [],
+      "tools": [
+        "brain-artifact-miner",
+        "conversation-trajectory-miner",
+        "epistemic-isnad-audit",
+        "epistemic-memory-lifecycle",
+        "repo-triad-forge"
+      ],
       "out_of_scope": [
         "Do NOT use for Production Kubernetes deployment or runtime cluster remediation",
         "Do NOT use for Live network packet capture or exploit validation against remote targets",
@@ -648,6 +763,7 @@
       ],
       "produces": [
         "pipeline_report/1",
+        "envelope/1",
         "bundle/2",
         "kg_triples/1"
       ]
@@ -658,7 +774,13 @@
       "cli": ".agents/skills/external-repo-bridge-forge/scripts/rpf_cli.py",
       "default_manifest": "fixtures/rpf_manifest.json",
       "mission": "Introspect external GitHub repositories via 4-axis architectural audits and commit trajectories, and scaffold/validate sandboxed HarnessPlugin packages with zero-fork config bounds.",
-      "tools": [],
+      "tools": [
+        "crafting-skills",
+        "deep-repo-auditor",
+        "external-repo-bridge-forge",
+        "repo-reader",
+        "repo-to-plugin-forge"
+      ],
       "out_of_scope": [
         "Do NOT use for IDE session trajectory or temp sandbox mining (use harness-repo-distiller or harness-mind-artifact-miner)",
         "Do NOT use for Book, paper, or video multimedia transcript distillation (use harness-literature-media-forge)"
@@ -686,7 +808,13 @@
       "cli": ".agents/skills/rea-reverse-engineering/scripts/re_triage.py",
       "default_manifest": null,
       "mission": "Passively dissect native binaries, managed assemblies, APKs, JS/WASM/EVM bundles, and firmware via REA and govern behavioral reconstruction obligations through immutable CanonicalEvidence and ROL proofs.",
-      "tools": [],
+      "tools": [
+        "crafting-skills",
+        "differential-facet-verifier",
+        "epistemic-isnad-audit",
+        "rea-reverse-engineering",
+        "reconstruction-obligation-ledger"
+      ],
       "out_of_scope": [
         "Do NOT use for Mantis commit-history SAST triage or active network port scanning (use harness-security-forensics)",
         "Do NOT use for Executing untrusted target binaries or live exploit payloads in-process",
@@ -718,7 +846,13 @@
       "cli": ".agents/skills/shim-harness-governor/scripts/gov_cli.py",
       "default_manifest": "fixtures/gov_manifest.json",
       "mission": "Govern portable 3-tier terminal coding agent loops, 4-tier tool permissions with symlink sandboxes, Elephant-Goldfish 5-stage antagonistic review gates, and 6-layer context stacks.",
-      "tools": [],
+      "tools": [
+        "context-engineering-architect",
+        "crafting-skills",
+        "elephant-goldfish-governor",
+        "pi-coding-harness",
+        "shim-harness-governor"
+      ],
       "out_of_scope": [
         "Do NOT use for HarnessCompass evolutionary benchmark loops (use harness-self-evolution)",
         "Do NOT use for Headroom tool output compression or compiler-style prompt pruning (use harness-context-economizer)"
@@ -747,7 +881,12 @@
       "cli": ".agents/skills/mantis-security-review/scripts/sec_cli.py",
       "default_manifest": "fixtures/sec_manifest.json",
       "mission": "Execute commit-history security triage, binary/bundle dissection, and multi-provider evidence verification tracked as auditable ICM finding records.",
-      "tools": [],
+      "tools": [
+        "differential-facet-verifier",
+        "ethical-hacker-networking",
+        "mantis-security-review",
+        "rea-reverse-engineering"
+      ],
       "out_of_scope": [
         "Do NOT use for Unauthorized offensive testing, active exploitation, or credential harvesting on external networks",
         "Do NOT use for Generic frontend CSS styling or full-stack web UI prototyping",
@@ -781,7 +920,13 @@
       "cli": ".agents/skills/harness-compass/scripts/evo_cli.py",
       "default_manifest": "fixtures/evo_manifest.json",
       "mission": "Evaluate and evolve Brain Harness architecture via 5-part harness diagnostics, 4-gate behavioral pipelines, HarnessCompass + R3 evolutionary loops, and endogenous report/trajectory reflection.",
-      "tools": [],
+      "tools": [
+        "agent-harness-architect",
+        "ai-native-harness-engineer",
+        "crafting-skills",
+        "harness-compass",
+        "harness-reflector"
+      ],
       "out_of_scope": [
         "Do NOT use for Multi-bot desk turn queues and Borda swarm deliberation (use harness-swarm-orchestrator)",
         "Do NOT use for Prompt token pruning and AGENTS.md line-budget linting (use harness-context-economizer)"
@@ -800,6 +945,7 @@
       ],
       "produces": [
         "pipeline_report/1",
+        "envelope/1",
         "bundle/2",
         "kg_triples/1"
       ]
@@ -810,7 +956,11 @@
       "cli": ".agents/skills/skill-eval-assurance-runner/scripts/skf_cli.py",
       "default_manifest": "fixtures/skf_manifest.json",
       "mission": "Design, scaffold, and statistically assure new deep-module agent skills before proposing admission into Prime.",
-      "tools": [],
+      "tools": [
+        "agent-skills-architect",
+        "crafting-skills",
+        "skill-eval-assurance-runner"
+      ],
       "out_of_scope": [
         "Do NOT use for External repository reverse engineering or database schema migrations",
         "Do NOT use for Unreviewed silent edits to Prime .agents/skills/"
@@ -839,7 +989,11 @@
       "cli": ".agents/skills/stylometric-authorship-forensics/scripts/stylo_cli.py",
       "default_manifest": "fixtures/stylo_manifest.json",
       "mission": "Execute pure-stdlib linguistic fingerprinting, probabilistic authorship attribution (Kilgariff Chi-squared, Rolling Delta, Craig's Zeta, seeded Impostors), invisible Unicode & Z-score watermark decoding, Normalized Trust Score (NTS) veracity auditing, and rhetorical contradiction checks tracked as tamper-evident `stylo_core` evidence bundles.",
-      "tools": [],
+      "tools": [
+        "rhetorical-contradiction-audit",
+        "stylometric-authorship-forensics",
+        "synthetic-watermark-veracity"
+      ],
       "out_of_scope": [
         "Do NOT use for Native ELF/PE/APK binary disassembly or YARA malware triage (use harness-reverse-engineering)",
         "Do NOT use for Active DNS/RDAP/VirusTotal OSINT collection or managed case custody (use harness-osint)",
@@ -876,7 +1030,12 @@
       "cli": ".agents/skills/orca-orchestrator/scripts/swarm_cli.py",
       "default_manifest": "fixtures/swarm_manifest.json",
       "mission": "Coordinate supervised parallel agent worktrees, serial multi-bot turn queues, game-theoretic consensus voting, and ANN textual DAG backpropagation.",
-      "tools": [],
+      "tools": [
+        "game-theoretic-swarm-deliberator",
+        "multi-bot-desk-orchestrator",
+        "orca-orchestrator",
+        "swarm-reflection-optimizer"
+      ],
       "out_of_scope": [
         "Do NOT use for Single-agent calibration or 3-layer uncertainty logprobs evaluation (use harness-agent-reliability)",
         "Do NOT use for Static binary disassembly or Kubernetes RBAC manifest remediation"
@@ -1217,5 +1376,5 @@
       "port": "kg_triples/1"
     }
   ],
-  "catalog_sha256": "c2b2e7dca1c1488e26efa6430f16606723c94bccd92d8cceaff8c53f14878d74"
+  "catalog_sha256": "883defcc279eac8d4b7ae2314ca51b1ae526aae1f94aadc0af4c379cb337c3ca"
 }

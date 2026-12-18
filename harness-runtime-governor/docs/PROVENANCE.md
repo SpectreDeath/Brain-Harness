@@ -20,12 +20,12 @@ Links: [README](../README.md) | [Operational Contract](../CONTEXT.md)
 
 | KI ID | Title | Domain | Status | Isnad |
 |---|---|---|---|---|
-| `ki-shim-bounded-session-and-layered-skill-loader` | Shim: Cryptographic JSONL Session Store, Bounded Agent Loop & 4-Layer Precedence Skill Loader | `agent_orchestration` | `ACTIVE` | `VERIFIED` |
-| `ki-shim-tiered-permission-and-symlink-sandbox` | Shim: 4-Tier Capability Permission Gating, Ancestor Symlink Sandbox & Bounded File/Shell Execution | `agent_orchestration` | `ACTIVE` | `VERIFIED` |
-| `ki-runtime-governor-tiered-permissions-and-bifurcated-review` | Spawn Learning: agent_orchestration (runtime-governor-1) | `agent_orchestration` | `ACTIVE` | `VERIFIED` |
-| `ki-empirical-harness-calibration` | An Empirical Study of Harness Design for Coding Agents | `agent_orchestration` | `ACTIVE` | `VERIFIED` |
-| `ki_koos_typescript_harness_from_scratch` | Zero-Dependency AI Agent Harness Construction in TypeScript: Provider-Agnostic Loops, Workspace Jailing, Atomic Batch Budgets, and Seeded Failure Testing | `agent_orchestration` | `ACTIVE` | `VERIFIED` |
-| `ki_self_20260917_01` | Five-Part Agent Harness Architecture and Four-Mechanism Reliability Invariant | `agent_orchestration` | `ACTIVE` | `VERIFIED` |
+| `ki-shim-bounded-session-and-layered-skill-loader` | Shim: SHA-256 Content-Digest JSONL Session Store, Bounded Agent Loop & 4-Layer Precedence Skill Loader | `agent_orchestration` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki-shim-tiered-permission-and-symlink-sandbox` | Shim: 4-Tier Capability Permission Gating, Ancestor Symlink Sandbox & Bounded File/Shell Execution | `agent_orchestration` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki-runtime-governor-tiered-permissions-and-bifurcated-review` | Spawn Learning: agent_orchestration (runtime-governor-1) | `agent_orchestration` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki-empirical-harness-calibration` | An Empirical Study of Harness Design for Coding Agents | `agent_orchestration` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_koos_typescript_harness_from_scratch` | Zero-Dependency AI Agent Harness Construction in TypeScript: Provider-Agnostic Loops, Workspace Jailing, Atomic Batch Budgets, and Seeded Failure Testing | `agent_orchestration` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
+| `ki_self_20260917_01` | Five-Part Agent Harness Architecture and Four-Mechanism Reliability Invariant | `agent_orchestration` | `ACTIVE` | `IMPORTED_UNVERIFIED` |
 
 ## Excluded Unverified Candidates
 
