@@ -198,13 +198,28 @@ def test_fusion_independence_and_cypher_preserve_provenances() -> None:
     assert fused_same["facets"]["fused_graph"]["data"]["cross_harness_corroborated_count"] == 0
     assert fused_diff["facets"]["fused_graph"]["data"]["cross_harness_corroborated_count"] == 1
 
-    # Export -> re-ingest -> re-fuse preserves provenances list, confidence, and opinion
+    # Export -> re-ingest -> re-fuse preserves provenances list, confidence, opinion, and corroborated_count
+    assert exported["corroborated_count"] == 1
+    assert exported["triples"][0]["corroborated"] is True
+    assert exported["triples"][0]["independent_source_count"] == 2
     reingested = parse_triples_payload(exported)
     re_t = reingested["facets"]["normalized_triples"]["data"]["triples"][0]
     assert re_t["provenances"] == ["ev:other", "ev:same"]
     assert re_t["confidence"] == t_diff["confidence"]
+    assert re_t["independent_source_count"] == 2
+    assert re_t["corroborated"] is True
     assert "opinion" in re_t
     refused = fuse_triple_envelopes([reingested])
-    ref_t = refused["facets"]["fused_graph"]["data"]["triples"][0]
+    ref_data = refused["facets"]["fused_graph"]["data"]
+    ref_t = ref_data["triples"][0]
     assert ref_t["provenances"] == ["ev:other", "ev:same"]
     assert ref_t["confidence"] == t_diff["confidence"]
+    assert ref_t["independent_source_count"] == 2
+    assert ref_t["corroborated"] is True
+    assert ref_data["corroborated_count"] == 1
+
+    # Spoofed independent_source_count > attributed provenance count must be bounded
+    spoof_env = parse_triples_payload({"triples": [{"subject": "x", "predicate": "rel", "object": "y", "provenances": ["ev:only1"], "independent_source_count": 99}]})
+    spoof_fused = fuse_triple_envelopes([spoof_env])["facets"]["fused_graph"]["data"]
+    assert spoof_fused["triples"][0]["independent_source_count"] == 1
+    assert spoof_fused["corroborated_count"] == 0

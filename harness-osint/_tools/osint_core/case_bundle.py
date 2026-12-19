@@ -316,8 +316,6 @@ def _append_case_record_triples(record: dict[str, Any], prov: str, triples: list
             _emit(case_subj, "tracks_entity", ent_node, valid_from=ent_ts, confidence=ent_conf)
             if ent.get("role"):
                 _emit(ent_node, "has_role", str(ent["role"]).strip(), valid_from=ent_ts, confidence=ent_conf)
-            if ent.get("external_id"):
-                _emit(ent_node, "has_external_id", str(ent["external_id"]).strip(), valid_from=ent_ts, confidence=ent_conf)
     return case_subj
 
 

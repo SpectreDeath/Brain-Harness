@@ -651,12 +651,16 @@ def connections_health(
 _SECRET_KEY_SUBSTRINGS = ("token", "secret", "password", "api_key", "apikey", "credential", "authorization")
 
 
-def _strip_secret_fields(obj: dict[str, Any]) -> dict[str, Any]:
-    return {
-        k: v
-        for k, v in obj.items()
-        if not any(s in k.lower() for s in _SECRET_KEY_SUBSTRINGS)
-    }
+def _strip_secret_fields(obj: Any) -> Any:
+    if isinstance(obj, dict):
+        return {
+            k: _strip_secret_fields(v)
+            for k, v in obj.items()
+            if not any(s in str(k).lower() for s in _SECRET_KEY_SUBSTRINGS)
+        }
+    if isinstance(obj, list):
+        return [_strip_secret_fields(item) for item in obj]
+    return obj
 
 
 def list_connections(

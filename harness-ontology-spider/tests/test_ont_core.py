@@ -404,3 +404,66 @@ def test_verify_grounded_answer_and_fanout_gate(tmp_path: Path) -> None:
     assert p_va.returncode == 0, p_va.stderr
     assert json.loads(p_va.stdout)["facets"]["answer_grounding"]["data"]["verdict"] == "GROUNDED"
 
+
+def test_alias_bridge_ambiguity_type_generic_and_suffix_guards(tmp_path: Path) -> None:
+    from ont_core.dialog_reasoner import build_alias_bridge
+
+    f1 = tmp_path / "source_a.json"
+    f2 = tmp_path / "source_b.json"
+
+    # 1. Ambiguous shared surname -> NO same_as
+    f1.write_text(json.dumps({"triples": [{"subject": "case:A", "predicate": "mentions", "object": "person:Mercer"}]}), encoding="utf-8")
+    f2.write_text(json.dumps({"triples": [
+        {"subject": "case:B", "predicate": "mentions", "object": "person:Elena Mercer"},
+        {"subject": "case:B", "predicate": "mentions", "object": "person:David Mercer"},
+    ]}), encoding="utf-8")
+    res_ambig = build_alias_bridge([f1, f2])
+    assert res_ambig["bridge_count"] == 0
+
+    # 2. Ambiguous shared org token & generic tokens -> NO same_as
+    f1.write_text(json.dumps({"triples": [
+        {"subject": "case:A", "predicate": "mentions", "object": "org:Meridian"},
+        {"subject": "case:A", "predicate": "mentions", "object": "org:National Foundation"},
+    ]}), encoding="utf-8")
+    f2.write_text(json.dumps({"triples": [
+        {"subject": "case:B", "predicate": "mentions", "object": "org:Meridian Foundation"},
+        {"subject": "case:B", "predicate": "mentions", "object": "org:Meridian Action"},
+        {"subject": "case:B", "predicate": "mentions", "object": "org:Washington National Institute"},
+    ]}), encoding="utf-8")
+    res_org = build_alias_bridge([f1, f2])
+    assert res_org["bridge_count"] == 0
+
+    # 3. Entity type incompatibility (even exact label) -> NO same_as
+    f1.write_text(json.dumps({"triples": [{"subject": "case:A", "predicate": "mentions", "object": "person:Atlas Group"}]}), encoding="utf-8")
+    f2.write_text(json.dumps({"triples": [{"subject": "case:B", "predicate": "mentions", "object": "org:Atlas Group"}]}), encoding="utf-8")
+    res_type = build_alias_bridge([f1, f2])
+    assert res_type["bridge_count"] == 0
+
+    # 4. Generational suffixes distinguish individuals -> NO same_as
+    f1.write_text(json.dumps({"triples": [{"subject": "case:A", "predicate": "mentions", "object": "person:Arthur Vance Jr"}]}), encoding="utf-8")
+    f2.write_text(json.dumps({"triples": [
+        {"subject": "case:B", "predicate": "mentions", "object": "person:Arthur Vance Sr"},
+        {"subject": "case:B", "predicate": "mentions", "object": "person:Arthur Vance"},
+    ]}), encoding="utf-8")
+    res_suf = build_alias_bridge([f1, f2])
+    assert res_suf["bridge_count"] == 0
+
+    # 5. Unambiguous multi-token short-form / full-form pair -> bridges cleanly
+    f1.write_text(json.dumps({"triples": [{"subject": "case:A", "predicate": "mentions", "object": "person:Elena Mercer"}]}), encoding="utf-8")
+    f2.write_text(json.dumps({"triples": [{"subject": "case:B", "predicate": "mentions", "object": "person:Elena Marie Mercer"}]}), encoding="utf-8")
+    res_ok = build_alias_bridge([f1, f2])
+    assert res_ok["bridge_count"] == 1
+    assert res_ok["triples"][0]["match_kind"] == "token_containment"
+    assert res_ok["triples"][0]["confidence"] == 0.65
+
+    # 6. Ambiguous multi-token containment (1 short -> 2 long candidates) -> NO same_as, recorded in ambiguous_aliases
+    f1.write_text(json.dumps({"triples": [{"subject": "case:A", "predicate": "mentions", "object": "person:Elena Mercer"}]}), encoding="utf-8")
+    f2.write_text(json.dumps({"triples": [
+        {"subject": "case:B", "predicate": "mentions", "object": "person:Elena Marie Mercer"},
+        {"subject": "case:B", "predicate": "mentions", "object": "person:Elena Rose Mercer"},
+    ]}), encoding="utf-8")
+    res_multi = build_alias_bridge([f1, f2])
+    assert res_multi["bridge_count"] == 0
+    assert res_multi["ambiguous_count"] == 1
+    assert res_multi["ambiguous_aliases"][0]["reason"] == "ambiguous_token_containment"
+

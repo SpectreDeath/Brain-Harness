@@ -13,6 +13,7 @@ Stdlib + click + the harness-local `_tools/re_core` seam (no Prime dependency).
 
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -120,7 +121,7 @@ def _check_node(node: dict[str, Any], root_resolved: Path, n_idx: int) -> tuple[
 
         expected_sha = node.get("sha256")
         if expected_sha is not None:
-            actual_sha = sha256_file(target_path, _BUDGET.max_bytes, operation="isnad-sha256")
+            actual_sha = _lineage_sha256(target_path)
             if str(expected_sha).lower() != actual_sha:
                 errors.append(f"SHA-256 mismatch for {rel_path}: expected {expected_sha}, got {actual_sha}")
     except (TargetFailure, BudgetExceededError) as exc:
@@ -128,6 +129,16 @@ def _check_node(node: dict[str, Any], root_resolved: Path, n_idx: int) -> tuple[
 
     record = {"path": rel_path, "valid": not errors, "line_range": list(line_bounds) if line_bounds else None}
     return record, errors
+
+
+_TEXT_HASH_EXTS = frozenset({".json", ".jsonl", ".py", ".md", ".txt", ".yaml", ".yml", ".csv", ".tsv"})
+
+
+def _lineage_sha256(target_path: Path) -> str:
+    if target_path.suffix.lower() in _TEXT_HASH_EXTS:
+        raw = bounded_read_bytes(target_path, _BUDGET.max_bytes, operation="isnad-sha256")
+        return hashlib.sha256(raw.replace(b"\r\n", b"\n")).hexdigest()
+    return sha256_file(target_path, _BUDGET.max_bytes, operation="isnad-sha256")
 
 
 def _verify_claims(payload: dict[str, Any], root: Path) -> dict[str, Any]:

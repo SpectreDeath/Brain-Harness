@@ -222,3 +222,13 @@ def test_deep_seams_document_corpus_and_analyze_json() -> None:
     stdin_rep = json.loads(stdin_res.output)
     assert stdin_rep["watermark_summary"]["invisible_marker_count"] == 1
     assert stdin_rep["rhetoric_summary"]["contradiction_count"] >= 1
+
+
+def test_ingest_records_surfaces_50_doc_truncation() -> None:
+    payload = {"records": [{"doc_id": f"d-{i:03d}", "author": "author_a", "text": f"Sample paragraph number {i}."} for i in range(55)]}
+    _combined, env = ingest_records_payload(payload, source_label="test:55docs")
+    data = env["facets"]["records_ingest"]["data"]
+    assert data["document_count"] == 55
+    assert data["documents_returned"] == 50
+    assert data["documents_truncated"] is True
+    assert len(data["documents"]) == 50

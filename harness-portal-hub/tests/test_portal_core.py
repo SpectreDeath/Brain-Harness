@@ -586,15 +586,31 @@ def test_connection_lifecycle_manage_and_wiring_map(tmp_path: Path) -> None:
     assert wmap_bad["healthy"] is False
     assert wmap_bad["degraded_refs"] == ["conn:ext-recs"]
 
-    # Export / import strips secret-shaped fields
+    # Export / import strips secret-shaped fields recursively at any depth
     exported = export_connections(ws)
     exported["connections"][0]["api_token"] = "should_be_stripped"
+    exported["connections"][0]["meta"] = {
+        "label": "keep-me",
+        "auth": {"api_key": "nested_secret_key", "nested_list": [{"db_token": "deep_tok", "safe": 1}]},
+    }
     ws2 = tmp_path / "ws2"
     ws2.mkdir()
     imp = import_connections(ws2, exported)
     assert imp["imported"] is True and imp["connection_count"] == 1
     shown2 = show_connection(ws2, "conn:ext-recs")
     assert "api_token" not in shown2["connection"]
+    assert shown2["connection"]["meta"]["label"] == "keep-me"
+    assert "api_key" not in shown2["connection"]["meta"]["auth"]
+    assert "db_token" not in shown2["connection"]["meta"]["auth"]["nested_list"][0]
+    assert shown2["connection"]["meta"]["auth"]["nested_list"][0]["safe"] == 1
+
+    # export_connections also strips nested secrets already present on disk
+    reg_file = ws2 / "connections.json"
+    on_disk = json.loads(reg_file.read_text(encoding="utf-8"))
+    on_disk["connections"][0]["meta"]["secret_nested"] = "leak_on_export"
+    reg_file.write_text(json.dumps(on_disk), encoding="utf-8")
+    re_exported = export_connections(ws2)
+    assert "secret_nested" not in re_exported["connections"][0]["meta"]
 
     # Remove binding leaves underlying file untouched
     rem = remove_connection(ws, "conn:ext-recs")

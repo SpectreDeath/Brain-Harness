@@ -125,6 +125,10 @@ def export_kg_triples(fused_envelope: dict[str, Any]) -> dict[str, Any]:
             item["boundary_layer"] = str(t["boundary_layer"])
         if t.get("source_schemas"):
             item["source_schemas"] = list(t["source_schemas"])
+        if t.get("independent_source_count") is not None:
+            item["independent_source_count"] = int(t["independent_source_count"])
+        if "corroborated" in t:
+            item["corroborated"] = bool(t["corroborated"])
         if t.get("valid_from") is not None:
             item["valid_from"] = t["valid_from"]
         if t.get("valid_to") is not None:
@@ -134,6 +138,7 @@ def export_kg_triples(fused_envelope: dict[str, Any]) -> dict[str, Any]:
         "schema": "kg_core.kg_triples/1",
         "subject": fused_envelope.get("evidence_id") or "kg:unknown",
         "triple_count": len(out),
+        "corroborated_count": sum(1 for item in out if item.get("corroborated")),
         "triples": out,
     }
 

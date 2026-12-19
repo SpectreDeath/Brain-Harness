@@ -172,6 +172,7 @@ def fuse_triple_envelopes(
                     "confidence": float(t.get("confidence", 0.5)),
                     "provenances": sorted(set(prov_list)),
                     "source_schemas": sorted(schema_set),
+                    "prior_independent_source_count": int(t.get("independent_source_count") or 1),
                     "valid_from": t.get("valid_from"),
                     "valid_to": t.get("valid_to"),
                     "temporal_status": t.get("temporal_status", "open_or_unbounded"),
@@ -187,6 +188,10 @@ def fuse_triple_envelopes(
                 opinions_by_edge.setdefault(key, []).append((schema_grp, prov_tuple, t_op))
                 existing["provenances"] = sorted(set(existing["provenances"]) | set(prov_list))
                 existing["source_schemas"] = sorted(set(existing["source_schemas"]) | schema_set)
+                existing["prior_independent_source_count"] = max(
+                    existing["prior_independent_source_count"],
+                    int(t.get("independent_source_count") or 1),
+                )
 
     for key, edge in merged.items():
         clusters = _cluster_by_provenance(opinions_by_edge[key])
@@ -198,9 +203,14 @@ def fuse_triple_envelopes(
             independence_mode="provenance_cluster_then_cumulative",
         )
         op_dict = fused_op.to_dict()
+        # Preserve corroborated status across export->re-ingest->re-fuse, bounded by attributed provenances
+        attributed_count = len({p for p in edge["provenances"] if p and p != "ev:unknown"})
+        prior_indep = edge.pop("prior_independent_source_count", 1)
+        effective_indep = max(len(indep_ops), min(prior_indep, attributed_count))
         edge["opinion"] = op_dict
         edge["confidence_interval"] = op_dict["interval"]
-        edge["independent_source_count"] = len(indep_ops)
+        edge["independent_source_count"] = effective_indep
+        edge["corroborated"] = effective_indep > 1
         edge["confidence"] = round(op_dict["projected_p"], 4)
         edge["gate"] = gate_opinion(fused_op, b_min=0.55, u_max=0.45, p_max=0.35)
 

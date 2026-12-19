@@ -13,7 +13,7 @@
         {
           "node": "stage_output",
           "path": "stages/01_research/output/rea_inspect.json",
-          "sha256": "964388fabe1b26469cd8623eb1eb6786c2976ae866da917f0771dc29096fcb74"
+          "sha256": "9f01fccc573d73bc2ebc3fc6fb3e498e4cc145f6d8b38752774534089d689aca"
         }
       ]
     },
@@ -29,7 +29,7 @@
         {
           "node": "stage_output",
           "path": "stages/01_research/output/elf_forensics.json",
-          "sha256": "23b0e41aa814d87cb671c7ec362484544c2a05ef9267ac4a7a496468dbb43145"
+          "sha256": "b0661dc49603a39464e52a73e5bc9814d8484a543919be8e5c523e38cd4f0e34"
         }
       ]
     },
@@ -46,7 +46,7 @@
         {
           "node": "ledger_certificate",
           "path": "stages/02_draft/output/rol_ledger.json",
-          "sha256": "95ad2c618a1f4e329efd1f65c0b8708577248d39422e4fa99905d70d2e25ef34"
+          "sha256": "f99f05cb998a241d13535d9fd61f1c440d10792f23a4157c836a881dbd2482d6"
         }
       ]
     },
@@ -57,7 +57,7 @@
         {
           "node": "differential_report",
           "path": "stages/02_draft/output/differential_report.json",
-          "sha256": "1b44e60a23f391ed55e26920d4a9c88c1be36bef1fed59852475440f85f98d80"
+          "sha256": "54ef3ea966dd99a6a3cf1b622cef59b3f64d5cbcb30f9ba88e4265d50e61ddf1"
         }
       ]
     },
@@ -68,7 +68,7 @@
         {
           "node": "release_diff",
           "path": "stages/02_draft/output/release_diff.json",
-          "sha256": "9fdc69465e40e4fda6e2489ea10c73ba375b185ca82435edfb56b40164f94483"
+          "sha256": "4b01a089de8db3255edafea85f4dc23aa8539d822f3fa2aaab11c2067be4491a"
         }
       ]
     }

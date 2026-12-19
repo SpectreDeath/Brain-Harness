@@ -81,6 +81,10 @@ def _normalize_triple(
     }
     if isinstance(raw_op, dict) and {"b", "d", "u"}.issubset(raw_op.keys()):
         norm["opinion"] = dict(raw_op)
+    if raw.get("independent_source_count") is not None:
+        norm["independent_source_count"] = max(1, int(raw["independent_source_count"]))
+    if "corroborated" in raw:
+        norm["corroborated"] = bool(raw["corroborated"])
     return norm
 
 

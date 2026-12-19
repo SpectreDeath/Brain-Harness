@@ -203,12 +203,15 @@ def ingest_records_payload(payload: dict[str, Any], *, source_label: str = "reco
     if not combined:
         raise TargetFailure("selection", "No text fields found in records/1 payload", operation="ingest_records")
 
+    max_doc_meta = 50
     doc = TextDocument.from_text(combined, operation="ingest_records")
     data: dict[str, Any] = {
         "record_count": len(payload["records"]),
         "extracted_chars": len(combined),
         "document_count": len(documents),
-        "documents": documents[:50],
+        "documents_returned": min(len(documents), max_doc_meta),
+        "documents_truncated": len(documents) > max_doc_meta,
+        "documents": documents[:max_doc_meta],
         "per_document_boundaries_preserved": True,
     }
     extracted = extract_record_entities(payload["records"], max_items=25)

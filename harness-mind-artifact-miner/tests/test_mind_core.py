@@ -99,3 +99,20 @@ def test_mine_conversations_store_readonly_and_secret_scrubbing(tmp_path: Path) 
     parsed = json.loads(out_file.read_text(encoding="utf-8"))
     assert parsed["bundle"]["bundle_id"].startswith("mindb:")
     assert parsed["kg_triples"]["triple_count"] >= 10
+
+
+def test_mine_conversations_store_empty_dir_honest(tmp_path: Path) -> None:
+    empty_dir = tmp_path / "empty_store"
+    empty_dir.mkdir()
+    report = mine_conversations_store(empty_dir, case_id="MIND-EMPTY-TEST")
+    ev = report["eval_report"]
+    assert ev["measured"] is False
+    assert ev["candidates"] == []
+    assert ev["reason"] == "no_conversation_records_found"
+
+    # Non-empty store must not hard-code regression_detected=False without a baseline
+    non_empty = mine_conversations_store(HARNESS_ROOT / "fixtures" / "conversations_sample", case_id="MIND-NONEMPTY-TEST")
+    ev_ne = non_empty["eval_report"]
+    assert ev_ne["measured"] is True
+    assert ev_ne["baseline_compared"] is False
+    assert ev_ne["candidates"][0]["regression_detected"] is None

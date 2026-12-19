@@ -234,28 +234,115 @@ def run_dialog_queries(
 _DIALOG_ENTITY_DECL_RX = re.compile(r"^\s*entity\s+([^\s\[]+)\s+\[(.*)\]\s*$")
 _DIALOG_ATTR_LABEL_RX = re.compile(r'(?:^|,\s*)label\s*=\s*"([^"]+)"')
 _DIALOG_ATTR_ALIAS_RX = re.compile(r'(?:^|,\s*)alias\s*=\s*"([^"]+)"')
+_DIALOG_ATTR_TYPE_RX = re.compile(r'(?:^|,\s*)type\s*=\s*"([^"]+)"')
 _ALIAS_STOPWORDS = frozenset({
     "person", "actor", "company", "organization", "government", "unknown",
     "other", "concept", "author", "chapter", "policy", "position", "subject",
     "analyst", "open", "closed", "founder", "leader",
+    # Generic org/geo tokens that must not drive token-containment bridging
+    "foundation", "action", "national", "institute", "center", "centre",
+    "council", "committee", "project", "group", "global", "american",
+    "united", "states", "federal", "department", "office", "bureau",
+    "agency", "association", "society", "university", "college", "school",
+    "hospital", "network", "media", "news", "press", "report", "washington",
+    "york", "london", "labs", "corp", "corporation", "inc", "llc", "ltd",
+    "international", "research", "holdings", "partners", "alliance", "union",
 })
+_GENERATIONAL_SUFFIXES = frozenset({"jr", "sr", "ii", "iii", "iv", "v", "junior", "senior"})
+_SUFFIX_CANON = {"junior": "jr", "senior": "sr"}
+_PERSON_PREFIXES = ("person:", "actor:", "author:")
+_ORG_PREFIXES = ("org:", "company:", "organization:", "agency:")
+
+
+def _infer_entity_type(node_id: str, declared_type: str | None = None) -> str | None:
+    if declared_type:
+        dt = declared_type.strip().lower()
+        if dt in ("person", "individual", "human", "author", "actor"):
+            return "person"
+        if dt in ("org", "organization", "company", "agency", "foundation", "institution"):
+            return "org"
+        return dt
+    low = node_id.lower()
+    if low.startswith(_PERSON_PREFIXES):
+        return "person"
+    if low.startswith(_ORG_PREFIXES):
+        return "org"
+    if low.startswith("pivot:"):
+        parts = low.split(":", 2)
+        if len(parts) == 3:
+            subkind = parts[1].removeprefix("shared_")
+            if subkind in ("person", "actor", "author"):
+                return "person"
+            if subkind in ("org", "company", "organization", "agency"):
+                return "org"
+            return subkind
+    elif ":" in low:
+        return low.split(":", 1)[0]
+    return None
+
+
+def _extract_gen_suffix(raw: str) -> str | None:
+    cleaned = re.sub(r"\[[^\]]*\]|\([^)]*\)", " ", raw)
+    cleaned = re.sub(r"(?i)^\s*(?:subject|author|from|to|re|fwd)\s*:\s*", "", cleaned)
+    tokens = re.sub(r"[^a-z0-9]+", " ", cleaned.lower()).split()
+    for tok in reversed(tokens[-2:]):
+        if tok in _GENERATIONAL_SUFFIXES:
+            return _SUFFIX_CANON.get(tok, tok)
+    return None
 
 
 def _normalize_alias_key(raw: str) -> str:
     cleaned = re.sub(r"\[[^\]]*\]|\([^)]*\)", " ", raw)
     cleaned = re.sub(r"(?i)^\s*(?:subject|author|from|to|re|fwd)\s*:\s*", "", cleaned)
-    norm = " ".join(re.sub(r"[^a-z0-9]+", " ", cleaned.lower()).split())
+    tokens = [t for t in re.sub(r"[^a-z0-9]+", " ", cleaned.lower()).split() if t not in _GENERATIONAL_SUFFIXES]
+    norm = " ".join(tokens)
     if len(norm) < 4 or norm in _ALIAS_STOPWORDS:
         return ""
     return norm
 
 
-def extract_entity_labels_from_file(path: str | Path, *, budgets: Budgets | None = None) -> tuple[list[dict[str, Any]], dict[str, set[str]]]:
+def _distinguishing_tokens(norm_label: str) -> frozenset[str]:
+    return frozenset(
+        t for t in norm_label.split()
+        if len(t) >= 3 and t not in _ALIAS_STOPWORDS and t not in _GENERATIONAL_SUFFIXES
+    )
+
+
+def _types_compatible(t_left: str | None, t_right: str | None) -> bool:
+    if t_left is None or t_right is None:
+        return True
+    return t_left == t_right
+
+
+def extract_entity_labels_from_file(
+    path: str | Path,
+    *,
+    budgets: Budgets | None = None,
+) -> tuple[list[dict[str, Any]], dict[str, set[str]]]:
     """Load facts from ``path`` and index normalized entity alias keys -> graph node IDs."""
+    facts, label_to_nodes, _meta = _extract_entity_labels_and_meta(path, budgets=budgets)
+    return facts, label_to_nodes
+
+
+def _extract_entity_labels_and_meta(
+    path: str | Path,
+    *,
+    budgets: Budgets | None = None,
+) -> tuple[list[dict[str, Any]], dict[str, set[str]], dict[str, dict[str, Any]]]:
     b = budgets or Budgets()
     p = Path(path)
     facts = load_facts_file(p, budgets=b)
     label_to_nodes: dict[str, set[str]] = defaultdict(set)
+    node_meta: dict[str, dict[str, Any]] = {}
+
+    def _record_meta(nid: str, raw_text: str, declared_type: str | None = None) -> None:
+        meta = node_meta.setdefault(nid, {"entity_type": None, "gen_suffixes": set()})
+        etype = _infer_entity_type(nid, declared_type)
+        if etype and meta["entity_type"] is None:
+            meta["entity_type"] = etype
+        suf = _extract_gen_suffix(raw_text)
+        if suf:
+            meta["gen_suffixes"].add(suf)
 
     if p.suffix.lower() in (".dialog", ".pl", ".pro"):
         text = bounded_read_text(p, b.max_bytes, operation="extract_entity_labels")
@@ -264,17 +351,22 @@ def extract_entity_labels_from_file(path: str | Path, *, budgets: Budgets | None
             if not em:
                 continue
             node_id, attrs = em.groups()
+            tm = _DIALOG_ATTR_TYPE_RX.search(attrs)
+            declared_type = tm.group(1) if tm else None
+            _record_meta(node_id, node_id, declared_type)
             k_id = _normalize_alias_key(node_id)
             if k_id:
                 label_to_nodes[k_id].add(node_id)
             lm = _DIALOG_ATTR_LABEL_RX.search(attrs)
             if lm:
+                _record_meta(node_id, lm.group(1), declared_type)
                 k_lbl = _normalize_alias_key(lm.group(1))
                 if k_lbl:
                     label_to_nodes[k_lbl].add(node_id)
             am = _DIALOG_ATTR_ALIAS_RX.search(attrs)
             if am:
                 for part in am.group(1).split(";"):
+                    _record_meta(node_id, part, declared_type)
                     k_al = _normalize_alias_key(part)
                     if k_al:
                         label_to_nodes[k_al].add(node_id)
@@ -289,11 +381,12 @@ def extract_entity_labels_from_file(path: str | Path, *, budgets: Budgets | None
                 raw_val = node_id.split(":", 1)[1]
             else:
                 continue
+            _record_meta(node_id, raw_val)
             k_raw = _normalize_alias_key(raw_val)
             if k_raw:
                 label_to_nodes[k_raw].add(node_id)
 
-    return facts, label_to_nodes
+    return facts, label_to_nodes, node_meta
 
 
 def build_alias_bridge(
@@ -302,25 +395,49 @@ def build_alias_bridge(
     include_facts: bool = False,
     budgets: Budgets | None = None,
 ) -> dict[str, Any]:
-    """Infer ``same_as`` bridge triples linking shared entity labels across multiple KG/.dialog files."""
+    """Infer ``same_as`` bridge triples linking shared entity labels across multiple KG/.dialog files.
+
+    Guards:
+    - Incompatible entity types never bridge (e.g., ``person`` never bridges ``org``).
+    - Generational suffixes (Jr/Sr/II/III/IV/V) are distinguishing and block conflation.
+    - Token-containment requires >= 2 non-generic distinguishing tokens on the shorter side
+      AND a strictly unique matching candidate node across the other file(s); ambiguous
+      matches emit no ``same_as`` edge and are surfaced under ``ambiguous_aliases``.
+    """
     b = budgets or Budgets()
     if not facts_files:
         raise TargetFailure("selection", "At least one facts file is required", operation="build_alias_bridge")
 
     node_sources: dict[str, set[int]] = defaultdict(set)
     label_nodes: dict[str, set[str]] = defaultdict(set)
+    all_meta: dict[str, dict[str, Any]] = {}
     all_facts: list[dict[str, Any]] = []
 
     for idx, fp in enumerate(facts_files):
-        facts, labels = extract_entity_labels_from_file(fp, budgets=b)
+        facts, labels, meta_map = _extract_entity_labels_and_meta(fp, budgets=b)
         if include_facts:
             all_facts.extend(facts)
+        for nid, meta in meta_map.items():
+            dst = all_meta.setdefault(nid, {"entity_type": None, "gen_suffixes": set()})
+            if meta.get("entity_type") and dst["entity_type"] is None:
+                dst["entity_type"] = meta["entity_type"]
+            dst["gen_suffixes"] |= set(meta.get("gen_suffixes") or ())
         for lbl, nodes in labels.items():
             for nid in nodes:
                 label_nodes[lbl].add(nid)
                 node_sources[nid].add(idx)
 
+    def _pair_allowed(left: str, right: str) -> bool:
+        if node_sources[left] & node_sources[right]:
+            return False
+        ml = all_meta.get(left) or {"entity_type": None, "gen_suffixes": set()}
+        mr = all_meta.get(right) or {"entity_type": None, "gen_suffixes": set()}
+        if not _types_compatible(ml["entity_type"], mr["entity_type"]):
+            return False
+        return ml["gen_suffixes"] == mr["gen_suffixes"]
+
     bridges: list[dict[str, Any]] = []
+    ambiguous_aliases: list[dict[str, Any]] = []
     seen_pairs: set[tuple[str, str]] = set()
     for lbl in sorted(label_nodes):
         cands = sorted(label_nodes[lbl])
@@ -328,16 +445,16 @@ def build_alias_bridge(
             continue
         for i, left in enumerate(cands):
             for right in cands[i + 1 :]:
-                if node_sources[left] & node_sources[right]:
+                if not _pair_allowed(left, right):
                     continue
-                pair = (left, right)
+                pair = tuple(sorted((left, right)))
                 if pair in seen_pairs:
                     continue
                 seen_pairs.add(pair)
                 bridges.append({
-                    "subject": left,
+                    "subject": pair[0],
                     "predicate": "same_as",
-                    "object": right,
+                    "object": pair[1],
                     "provenance": f"ont_core:alias_bridge#{lbl}",
                     "match_kind": "exact_label",
                     "inferred": True,
@@ -345,35 +462,72 @@ def build_alias_bridge(
                     "opinion": {"b": 0.68, "d": 0.12, "u": 0.20, "a": 0.5, "projected_p": 0.78},
                 })
 
-    # Token-containment pass for short/long name variants across distinct files
+    # Uniqueness-guarded token-containment pass for unambiguous short/long variants
     all_labels = sorted(label_nodes)
-    label_tokens = {lbl: frozenset(t for t in lbl.split() if len(t) >= 3 and t not in _ALIAS_STOPWORDS) for lbl in all_labels}
-    for i, short_lbl in enumerate(all_labels):
-        st = label_tokens[short_lbl]
-        if not st or not any(len(tok) >= 4 for tok in st):
+    label_tokens = {lbl: _distinguishing_tokens(lbl) for lbl in all_labels}
+    token_candidates: dict[tuple[str, str], set[tuple[str, str]]] = defaultdict(set)
+    for i, lbl_a in enumerate(all_labels):
+        ta = label_tokens[lbl_a]
+        for lbl_b in all_labels[i + 1 :]:
+            tb = label_tokens[lbl_b]
+            if not (ta < tb or tb < ta):
+                continue
+            small_l, big_l = (lbl_a, lbl_b) if ta < tb else (lbl_b, lbl_a)
+            st = label_tokens[small_l]
+            if len(st) < 2:
+                continue
+            for short_nid in sorted(label_nodes[small_l]):
+                for long_nid in sorted(label_nodes[big_l]):
+                    if not _pair_allowed(short_nid, long_nid):
+                        continue
+                    token_candidates[(short_nid, small_l)].add((long_nid, big_l))
+
+    seen_ambig: set[tuple[str, tuple[str, ...]]] = set()
+    # Also ensure reverse uniqueness (two distinct short nodes must not collapse onto one long node)
+    long_backlinks: dict[str, set[str]] = defaultdict(set)
+    for (short_nid, _small_l), matches in token_candidates.items():
+        for long_nid, _big_l in matches:
+            long_backlinks[long_nid].add(short_nid)
+
+    for (short_nid, small_l), matches in sorted(token_candidates.items()):
+        target_nodes = sorted({m[0] for m in matches})
+        if len(target_nodes) != 1:
+            akey = (short_nid, tuple(target_nodes))
+            if akey not in seen_ambig:
+                seen_ambig.add(akey)
+                ambiguous_aliases.append({
+                    "node": short_nid,
+                    "label": small_l,
+                    "candidates": target_nodes,
+                    "reason": "ambiguous_token_containment",
+                })
             continue
-        for long_lbl in all_labels[i + 1 :]:
-            lt = label_tokens[long_lbl]
-            if st < lt or lt < st:
-                small_l, big_l = (short_lbl, long_lbl) if st < lt else (long_lbl, short_lbl)
-                for left in sorted(label_nodes[small_l]):
-                    for right in sorted(label_nodes[big_l]):
-                        if node_sources[left] & node_sources[right]:
-                            continue
-                        pair = tuple(sorted((left, right)))
-                        if pair in seen_pairs:
-                            continue
-                        seen_pairs.add(pair)
-                        bridges.append({
-                            "subject": pair[0],
-                            "predicate": "same_as",
-                            "object": pair[1],
-                            "provenance": f"ont_core:alias_bridge_token#{small_l}->{big_l}",
-                            "match_kind": "token_containment",
-                            "inferred": True,
-                            "confidence": 0.65,
-                            "opinion": {"b": 0.455, "d": 0.245, "u": 0.30, "a": 0.5, "projected_p": 0.605},
-                        })
+        long_nid, big_l = sorted(matches)[0]
+        if len(long_backlinks[long_nid]) != 1:
+            akey = (long_nid, tuple(sorted(long_backlinks[long_nid])))
+            if akey not in seen_ambig:
+                seen_ambig.add(akey)
+                ambiguous_aliases.append({
+                    "node": long_nid,
+                    "label": big_l,
+                    "candidates": sorted(long_backlinks[long_nid]),
+                    "reason": "ambiguous_reverse_token_containment",
+                })
+            continue
+        pair = tuple(sorted((short_nid, long_nid)))
+        if pair in seen_pairs:
+            continue
+        seen_pairs.add(pair)
+        bridges.append({
+            "subject": pair[0],
+            "predicate": "same_as",
+            "object": pair[1],
+            "provenance": f"ont_core:alias_bridge_token#{small_l}->{big_l}",
+            "match_kind": "token_containment",
+            "inferred": True,
+            "confidence": 0.65,
+            "opinion": {"b": 0.455, "d": 0.245, "u": 0.30, "a": 0.5, "projected_p": 0.605},
+        })
 
     combined = all_facts + bridges if include_facts else bridges
     return {
@@ -381,6 +535,8 @@ def build_alias_bridge(
         "subject": "ont:alias_bridge",
         "source_file_count": len(facts_files),
         "bridge_count": len(bridges),
+        "ambiguous_count": len(ambiguous_aliases),
+        "ambiguous_aliases": ambiguous_aliases,
         "triple_count": len(combined),
         "triples": combined,
     }
