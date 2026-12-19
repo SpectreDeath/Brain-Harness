@@ -1320,22 +1320,32 @@ def mine_conversations_store(
         "okf_query": "error recovery ontology workspace sqlite",
     }
 
-    total_records = max(1, len(convs) + len(tool_rows))
-    error_ratio = round(len(all_error_rows) / total_records, 6)
-    eval_report = {
-        "schema": "mind_core.eval_report/1",
-        "candidates": [
-            {
-                "candidate_id": "sqlite_ro_conversation_miner",
-                "conversation_count": len(convs),
-                "tool_event_count": len(tool_rows),
-                "error_row_count": len(all_error_rows),
-                "observed_error_ratio": error_ratio,
-                "regression_detected": False,
-                "measured": True,
-            },
-        ],
-    }
+    total_records = len(convs) + len(tool_rows)
+    if total_records == 0:
+        eval_report: dict[str, Any] = {
+            "schema": "mind_core.eval_report/1",
+            "measured": False,
+            "reason": "no_conversation_records_found",
+            "candidates": [],
+        }
+    else:
+        error_ratio = round(len(all_error_rows) / total_records, 6)
+        eval_report = {
+            "schema": "mind_core.eval_report/1",
+            "measured": True,
+            "baseline_compared": False,
+            "candidates": [
+                {
+                    "candidate_id": "sqlite_ro_conversation_miner",
+                    "conversation_count": len(convs),
+                    "tool_event_count": len(tool_rows),
+                    "error_row_count": len(all_error_rows),
+                    "observed_error_ratio": error_ratio,
+                    "regression_detected": None,
+                    "measured": True,
+                },
+            ],
+        }
 
     trajectories_payload = {"runs": trajectories_runs}
 

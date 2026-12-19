@@ -35,10 +35,29 @@ def _normalize_triple(
     obj = str(raw.get("object") or raw.get("o") or "").strip()
     if not subj or not pred or not obj:
         return None
-    prov = str(raw.get("provenance") or raw.get("source") or default_provenance).strip()
+    raw_provs = raw.get("provenances")
+    if isinstance(raw_provs, list) and raw_provs:
+        provs = sorted({str(p).strip() for p in raw_provs if str(p).strip()})
+    else:
+        provs = []
+    if not provs:
+        single_prov = str(raw.get("provenance") or raw.get("source") or default_provenance).strip()
+        provs = [single_prov or default_provenance]
+    prov = ", ".join(provs)
+    raw_schemas = raw.get("source_schemas")
+    if isinstance(raw_schemas, list) and raw_schemas:
+        source_schemas = sorted({str(s).strip() for s in raw_schemas if str(s).strip()})
+    else:
+        source_schemas = [str(raw.get("source_schema") or source_schema)]
     inferred = bool(raw.get("inferred", False))
+    raw_op = raw.get("opinion")
     conf_raw = raw.get("confidence")
-    confidence = float(conf_raw) if conf_raw is not None else 0.5
+    if conf_raw is not None:
+        confidence = float(conf_raw)
+    elif isinstance(raw_op, dict) and "projected_p" in raw_op:
+        confidence = float(raw_op["projected_p"])
+    else:
+        confidence = 0.5
     confidence = max(0.0, min(1.0, confidence))
     boundary_layer = str(
         raw.get("boundary_layer")
@@ -46,18 +65,23 @@ def _normalize_triple(
     )
     if inferred and boundary_layer == "PRIMARY_FACT":
         boundary_layer = "DERIVED_HYPOTHESIS"
-    return {
+    norm: dict[str, Any] = {
         "subject": subj,
         "predicate": pred,
         "object": obj,
         "provenance": prov,
+        "provenances": provs,
         "inferred": inferred,
         "boundary_layer": boundary_layer,
         "confidence": round(confidence, 4),
-        "source_schema": source_schema,
+        "source_schema": source_schemas[0],
+        "source_schemas": source_schemas,
         "valid_from": raw.get("valid_from") or raw.get("valid_at"),
         "valid_to": raw.get("valid_to") or raw.get("invalid_at"),
     }
+    if isinstance(raw_op, dict) and {"b", "d", "u"}.issubset(raw_op.keys()):
+        norm["opinion"] = dict(raw_op)
+    return norm
 
 
 def parse_triples_payload(

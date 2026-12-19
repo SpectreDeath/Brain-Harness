@@ -40,7 +40,7 @@ def evaluate_wilson_uplift(
     cand_rate, cand_lo, cand_hi = wilson_ci_95(candidate_passed, candidate_total)
     uplift = round(cand_rate - base_rate, 4)
     non_overlapping_improvement = cand_lo > base_hi
-    pass_gate = uplift >= min_uplift and cand_rate >= 0.7
+    pass_gate = uplift >= min_uplift and cand_rate >= 0.7 and non_overlapping_improvement
 
     data = {
         "skill_name": skill_name,

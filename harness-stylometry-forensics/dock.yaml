@@ -25,10 +25,10 @@ tools:
 - synthetic-watermark-veracity
 entrypoints:
   validate:
-    description: Verify materialized harness always-on file exists.
+    description: Verify required harness files, microkernel schema/ports, CARD frontmatter, and skill cards.
     write_path: false
     steps:
-    - command: python -c "import os; assert os.path.isfile('AGENTS.md'); print('DOCK_HARNESS_OK')"
+    - command: python -c "import json, pathlib; r=pathlib.Path('.'); assert all((r/f).is_file() and (r/f).read_text(encoding='utf-8').strip() for f in ('AGENTS.md','dock.yaml','CARD.md','microkernel.json')); mk=json.loads((r/'microkernel.json').read_text(encoding='utf-8')); assert mk.get('schema')=='harness_microkernel/1' and mk['snap_protocol']['requires'] and mk['snap_protocol']['provides']; assert 'harness_card/1' in (r/'CARD.md').read_text(encoding='utf-8'); sk=[d for d in (r/'.agents'/'skills').iterdir() if d.is_dir() and (d/'SKILL.md').is_file()]; assert sk and all((d/'CARD.md').is_file() for d in sk); print('DOCK_HARNESS_OK')"
       workdir: .
       expected_output: DOCK_HARNESS_OK
   audit-docs:

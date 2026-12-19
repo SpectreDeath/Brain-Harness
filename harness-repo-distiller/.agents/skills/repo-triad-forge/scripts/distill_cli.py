@@ -62,12 +62,12 @@ def cmd_harvest_trajectory(trajectory_json: Path) -> None:
 
 @cli.command("stage-ki")
 @click.argument("ki_spec_json", type=click.Path(exists=True, dir_okay=False, path_type=Path))
-@click.option("--unverified", is_flag=True, help="Mark staged KI as pending review rather than verified.")
+@click.option("--verified", is_flag=True, default=False, help="Explicitly assert that cited sources have been verified (defaults to PENDING_REVIEW).")
 @guarded
-def cmd_stage_ki(ki_spec_json: Path, unverified: bool) -> None:
+def cmd_stage_ki(ki_spec_json: Path, verified: bool) -> None:
     """Stage dual-file KI (.md narrative + .meta.json) payload in memory for human review."""
     spec = bounded_read_json(ki_spec_json, Budgets().max_bytes, operation="stage_ki")
-    emit_json(stage_dual_ki_bundle(spec, isnad_verified=not unverified, source_label=str(ki_spec_json)))
+    emit_json(stage_dual_ki_bundle(spec, isnad_verified=verified, source_label=str(ki_spec_json)))
 
 
 @cli.command("inspect-bundle")

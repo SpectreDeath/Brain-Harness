@@ -178,23 +178,39 @@ def ingest_records_payload(payload: dict[str, Any], *, source_label: str = "reco
         raise TargetFailure("malformed", "Expected records/1 object with a 'records' list", operation="ingest_records")
 
     texts: list[str] = []
+    documents: list[dict[str, Any]] = []
     for idx, rec in enumerate(payload["records"]):
         if not isinstance(rec, dict):
             raise TargetFailure("malformed", f"Record #{idx} must be an object", operation="ingest_records")
+        rec_text = ""
         for key in ("text", "body", "content", "summary", "description", "title"):
             val = rec.get(key)
             if isinstance(val, str) and val.strip():
-                texts.append(val.strip())
+                rec_text = val.strip()
                 break
-        else:
-            texts.append(" ".join(f"{k}={v}" for k, v in sorted(rec.items()) if v is not None))
+        if not rec_text:
+            rec_text = " ".join(f"{k}={v}" for k, v in sorted(rec.items()) if v is not None)
+        texts.append(rec_text)
+        documents.append({
+            "doc_id": str(rec.get("doc_id") or rec.get("id") or f"doc-{idx + 1:03d}"),
+            "author": str(rec.get("author") or "").strip() or None,
+            "title": str(rec.get("title") or "").strip() or None,
+            "char_count": len(rec_text),
+            "word_count": len(rec_text.split()),
+        })
 
     combined = "\n\n".join(texts).strip()
     if not combined:
         raise TargetFailure("selection", "No text fields found in records/1 payload", operation="ingest_records")
 
     doc = TextDocument.from_text(combined, operation="ingest_records")
-    data: dict[str, Any] = {"record_count": len(payload["records"]), "extracted_chars": len(combined)}
+    data: dict[str, Any] = {
+        "record_count": len(payload["records"]),
+        "extracted_chars": len(combined),
+        "document_count": len(documents),
+        "documents": documents[:50],
+        "per_document_boundaries_preserved": True,
+    }
     extracted = extract_record_entities(payload["records"], max_items=25)
     for field_name in ("entities", "authors", "domains"):
         if extracted[field_name]:

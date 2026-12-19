@@ -542,3 +542,67 @@ def test_profile_scoped_secret_isolation_and_audit() -> None:
     assert any("per_turn_secret_memoization_forbidden" in v for v in bad_audit["violations"])
     assert any("missing_profile_secrets:dev:db_pass" in v for v in bad_audit["violations"])
     assert "val_secret_111" not in bad_audit["scrubbed_error_logs"][0]
+
+
+def test_connection_lifecycle_manage_and_wiring_map(tmp_path: Path) -> None:
+    from portal_core.connections import (
+        bind_connection,
+        bind_root,
+        build_wiring_map,
+        export_connections,
+        import_connections,
+        list_connections,
+        remove_connection,
+        show_connection,
+    )
+
+    ws = tmp_path / "ws"
+    ws.mkdir()
+    ext = tmp_path / "ext"
+    ext.mkdir()
+    f = ext / "records.json"
+    f.write_text(json.dumps([{"id": 1}]), encoding="utf-8")
+
+    bind_root(ws, root_id="vault", root_path=ext, max_files=10, max_bytes=4096)
+    bind_connection(ws, name="ext-recs", target_path="records.json", root_id="vault")
+
+    listed = list_connections(ws)
+    assert listed["root_count"] == 1 and listed["connection_count"] == 1
+    assert listed["roots"] == ["vault"]
+
+    shown = show_connection(ws, "conn:ext-recs")
+    assert shown["health_status"] == "healthy"
+    assert shown["connection"]["root_id"] == "vault"
+
+    wmap = build_wiring_map(ws)
+    assert wmap["schema"] == "portal_core.kg_triples/1"
+    assert wmap["healthy"] is True
+    assert wmap["degraded_count"] == 0
+    assert any(t["predicate"] == "mounted_in_root" and t["object"] == "root:vault" for t in wmap["triples"])
+
+    # Modify file in place -> wiring map automatically reports degraded status
+    f.write_text(json.dumps([{"id": 2}]), encoding="utf-8")
+    wmap_bad = build_wiring_map(ws)
+    assert wmap_bad["healthy"] is False
+    assert wmap_bad["degraded_refs"] == ["conn:ext-recs"]
+
+    # Export / import strips secret-shaped fields
+    exported = export_connections(ws)
+    exported["connections"][0]["api_token"] = "should_be_stripped"
+    ws2 = tmp_path / "ws2"
+    ws2.mkdir()
+    imp = import_connections(ws2, exported)
+    assert imp["imported"] is True and imp["connection_count"] == 1
+    shown2 = show_connection(ws2, "conn:ext-recs")
+    assert "api_token" not in shown2["connection"]
+
+    # Remove binding leaves underlying file untouched
+    rem = remove_connection(ws, "conn:ext-recs")
+    assert rem["removed"] is True and rem["connection_count"] == 0
+    assert f.is_file()
+
+    # CLI wiring map smoke
+    cli = HARNESS_ROOT / ".agents" / "skills" / "agora-mcp-workbench-architect" / "scripts" / "portal_cli.py"
+    p_map = subprocess.run([sys.executable, str(cli), "connections-map", "--workspace", str(ws2)], capture_output=True, text=True, timeout=15)
+    assert p_map.returncode == 0, p_map.stderr
+    assert json.loads(p_map.stdout)["map_schema"] == "portal_core.wiring_map/1"

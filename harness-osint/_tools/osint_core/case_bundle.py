@@ -257,10 +257,32 @@ def _append_case_record_triples(record: dict[str, Any], prov: str, triples: list
     created_ts = str(record.get("created_at_utc") or record.get("updated_at_utc") or "").strip() or None
     updated_ts = str(record.get("updated_at_utc") or created_ts or "").strip() or None
 
-    def _emit(subj: str, pred: str, obj: str, *, valid_from: str | None = None) -> None:
+    def _emit(
+        subj: str,
+        pred: str,
+        obj: str,
+        *,
+        valid_from: str | None = None,
+        confidence: float | None = None,
+    ) -> None:
         item: dict[str, Any] = {"subject": subj, "predicate": pred, "object": obj, "provenance": prov, "inferred": False}
         if valid_from:
             item["valid_from"] = valid_from
+        if confidence is not None:
+            conf = max(0.0, min(1.0, float(confidence)))
+            item["confidence"] = round(conf, 4)
+            u = 0.40
+            scale = 1.0 - u
+            b = round(conf * scale, 4)
+            d = round((1.0 - conf) * scale, 4)
+            item["opinion"] = {
+                "b": b,
+                "d": d,
+                "u": u,
+                "a": 0.5,
+                "projected_p": round(b + 0.5 * u, 4),
+                "claim_type": "case_entity",
+            }
         triples.append(item)
 
     if record.get("status"):
@@ -284,9 +306,18 @@ def _append_case_record_triples(record: dict[str, Any], prov: str, triples: list
             etype = str(ent.get("entity_type") or "other").strip()
             ent_node = f"{etype}:{str(ent['value']).strip()}"
             ent_ts = str(ent.get("added_at_utc") or updated_ts or "").strip() or None
-            _emit(case_subj, "tracks_entity", ent_node, valid_from=ent_ts)
+            ent_conf: float | None = None
+            raw_conf = ent.get("confidence")
+            if raw_conf is not None:
+                try:
+                    ent_conf = float(raw_conf)
+                except (TypeError, ValueError):
+                    ent_conf = None
+            _emit(case_subj, "tracks_entity", ent_node, valid_from=ent_ts, confidence=ent_conf)
             if ent.get("role"):
-                _emit(ent_node, "has_role", str(ent["role"]).strip(), valid_from=ent_ts)
+                _emit(ent_node, "has_role", str(ent["role"]).strip(), valid_from=ent_ts, confidence=ent_conf)
+            if ent.get("external_id"):
+                _emit(ent_node, "has_external_id", str(ent["external_id"]).strip(), valid_from=ent_ts, confidence=ent_conf)
     return case_subj
 
 

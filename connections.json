@@ -1,7 +1,9 @@
 {
   "schema": "portal_core.connections/1",
+  "root_count": 0,
   "connection_count": 34,
-  "updated_at_utc": "2026-12-18T12:41:09Z",
+  "updated_at_utc": "2026-12-19T15:52:13Z",
+  "roots": [],
   "connections": [
     {
       "name": "agent-reliability-rel-manifest-json",
@@ -317,11 +319,12 @@
       "name": "skill-factory-skf-manifest-json",
       "ref": "conn:skill-factory-skf-manifest-json",
       "kind": "json",
+      "root_id": null,
       "path": "harness-skill-factory/fixtures/skf_manifest.json",
       "read_only": true,
       "description": "Bound fixture harness-skill-factory/fixtures/skf_manifest.json",
-      "expected_sha256": "1d0fdb4419533ee1035bd5dc349b496d2bb5a9d55eeab0344587701fa8aeeeed",
-      "bound_at_utc": "2026-12-18T12:41:09Z"
+      "expected_sha256": "d34f05c7b77d1449ea6630f3c634d4382f6016e2d8b3b9c1a9b7573cf3cac592",
+      "bound_at_utc": "2026-12-19T15:52:13Z"
     },
     {
       "name": "stylometry-forensics-stylo-manifest-json",

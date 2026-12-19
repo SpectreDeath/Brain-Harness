@@ -330,3 +330,69 @@ def test_hub_external_root_directory_content_and_zero_copy_receipt(tmp_path: Pat
     r2 = run_recipe(recipe, workspace_root=REPO_ROOT, connections_path=ws / "connections.json", run_dir=tmp_path / "run2")
     h2 = r2["steps"][0]["connections_used"][0]["file_hashes"]["capture_note.txt"]
     assert h2 != h1
+
+
+def test_hub_root_bounds_max_files_and_max_bytes_enforced(tmp_path: Path) -> None:
+    ws = tmp_path / "ws"
+    ws.mkdir()
+    ext = tmp_path / "bounded_root"
+    ext.mkdir()
+    (ext / "a.txt").write_text("alpha", encoding="utf-8")
+    (ext / "b.txt").write_text("bravo", encoding="utf-8")
+
+    bind_root(ws, root_id="tiny_files", root_path=ext, max_files=1, max_bytes=1024)
+    bind_connection(ws, name="tiny-dir", target_path=".", root_id="tiny_files")
+    ad = adapt_connection(ws, "conn:tiny-dir", output_port="records/1", limit=10)
+    assert ad["record_count"] == 1
+    assert ad["root_bounds"]["truncated"] is True
+
+    big = ext / "big.txt"
+    big.write_text("x" * 200, encoding="utf-8")
+    bind_root(ws, root_id="tiny_bytes", root_path=ext, max_files=10, max_bytes=50)
+    bind_connection(ws, name="big-file", target_path="big.txt", root_id="tiny_bytes")
+    with pytest.raises(TargetFailure) as exc_bytes:
+        adapt_connection(ws, "conn:big-file", output_port="records/1")
+    assert exc_bytes.value.failure_kind == "selection"
+
+
+def test_audit_docs_rejects_invented_port_and_cli_command(tmp_path: Path) -> None:
+    import shutil
+    import subprocess
+
+    src_h = REPO_ROOT / "harness-knowledge-graph"
+    dst_h = tmp_path / "fake-harness"
+    shutil.copytree(src_h, dst_h, ignore=shutil.ignore_patterns("__pycache__", ".pytest_cache"))
+
+    # Overclaim an invented port in provides_ports
+    card_path = dst_h / "CARD.md"
+    orig_card = card_path.read_text(encoding="utf-8")
+    card_path.write_text(
+        orig_card.replace('provides_ports: ["pipeline_report/1",', 'provides_ports: ["sarif/2.1.0", "pipeline_report/1",'),
+        encoding="utf-8",
+    )
+    p1 = subprocess.run([sys.executable, str(dst_h / "_tools" / "audit_docs.py")], capture_output=True, text=True)
+    assert p1.returncode != 0
+    assert "undeclared port" in p1.stderr
+
+    # Overclaim an invented CLI subcommand in Agent CLI table
+    card_path.write_text(
+        orig_card.replace("| `ingest-triples` |", "| `totally-fake-cmd` |"),
+        encoding="utf-8",
+    )
+    p2 = subprocess.run([sys.executable, str(dst_h / "_tools" / "audit_docs.py")], capture_output=True, text=True)
+    assert p2.returncode != 0
+    assert "unknown command" in p2.stderr
+
+
+def test_mind_artifact_miner_empty_dir_no_fake_candidate(tmp_path: Path) -> None:
+    mind_tools = str(REPO_ROOT / "harness-mind-artifact-miner" / "_tools")
+    if mind_tools not in sys.path:
+        sys.path.insert(0, mind_tools)
+    from mind_core.conversations_miner import mine_conversations_store  # noqa: E402
+
+    empty = tmp_path / "empty_convs"
+    empty.mkdir()
+    report = mine_conversations_store(empty)
+    ev = report["eval_report"]
+    assert ev["measured"] is False
+    assert ev["candidates"] == []

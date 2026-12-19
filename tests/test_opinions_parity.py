@@ -226,15 +226,20 @@ def test_kg_fusion_ontology_gate_recipe_decay_portal_and_dashboard(tmp_path: Pat
     from _compose.recipe_registry import audit_recipes  # noqa: E402
     from _compose.snap_memory import load_snap_memory, record_episode, score_chain_memory  # noqa: E402
 
-    # B1 KG fusion: cross-schema independent sighting narrows u more than duplicate same-schema sighting
+    # B1 KG fusion: independent attributed provenances narrow u more than duplicate same-provenance sighting
     e_osint_1 = parse_triples_payload({"schema": "osint_core.kg_triples/1", "triples": [{"subject": "A", "predicate": "owns", "object": "B", "confidence": 0.85, "provenance": "ev:1"}]})
+    e_osint_dup = parse_triples_payload({"schema": "osint_core.kg_triples/1", "triples": [{"subject": "A", "predicate": "owns", "object": "B", "confidence": 0.85, "provenance": "ev:1"}]})
     e_osint_2 = parse_triples_payload({"schema": "osint_core.kg_triples/1", "triples": [{"subject": "A", "predicate": "owns", "object": "B", "confidence": 0.85, "provenance": "ev:2"}]})
     e_re = parse_triples_payload({"schema": "re_core.kg_triples/1", "triples": [{"subject": "A", "predicate": "owns", "object": "B", "confidence": 0.85, "provenance": "ev:3"}]})
-    same_fused = fuse_triple_envelopes([e_osint_1, e_osint_2])["facets"]["fused_graph"]["data"]["triples"][0]
-    cross_fused = fuse_triple_envelopes([e_osint_1, e_re])["facets"]["fused_graph"]["data"]["triples"][0]
-    assert cross_fused["independent_source_count"] == 2
-    assert same_fused["independent_source_count"] == 1
-    assert cross_fused["opinion"]["u"] < same_fused["opinion"]["u"]
+    dup_fused = fuse_triple_envelopes([e_osint_1, e_osint_dup])["facets"]["fused_graph"]["data"]["triples"][0]
+    same_schema_diff_prov = fuse_triple_envelopes([e_osint_1, e_osint_2])["facets"]["fused_graph"]["data"]
+    cross_fused = fuse_triple_envelopes([e_osint_1, e_re])["facets"]["fused_graph"]["data"]
+    assert cross_fused["triples"][0]["independent_source_count"] == 2
+    assert cross_fused["cross_harness_corroborated_count"] == 1
+    assert same_schema_diff_prov["triples"][0]["independent_source_count"] == 2
+    assert same_schema_diff_prov["cross_harness_corroborated_count"] == 0
+    assert dup_fused["independent_source_count"] == 1
+    assert cross_fused["triples"][0]["opinion"]["u"] < dup_fused["opinion"]["u"]
 
     # A2 Ontology check_answerable three_way mode: thin 1-term match -> UNCERTAIN_REVIEW, unmapped -> UNANSWERABLE_REFUSE
     mvo = {

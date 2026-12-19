@@ -242,7 +242,9 @@ _ALIAS_STOPWORDS = frozenset({
 
 
 def _normalize_alias_key(raw: str) -> str:
-    norm = " ".join(re.sub(r"[^a-z0-9]+", " ", raw.lower()).split())
+    cleaned = re.sub(r"\[[^\]]*\]|\([^)]*\)", " ", raw)
+    cleaned = re.sub(r"(?i)^\s*(?:subject|author|from|to|re|fwd)\s*:\s*", "", cleaned)
+    norm = " ".join(re.sub(r"[^a-z0-9]+", " ", cleaned.lower()).split())
     if len(norm) < 4 or norm in _ALIAS_STOPWORDS:
         return ""
     return norm
@@ -337,9 +339,41 @@ def build_alias_bridge(
                     "predicate": "same_as",
                     "object": right,
                     "provenance": f"ont_core:alias_bridge#{lbl}",
+                    "match_kind": "exact_label",
                     "inferred": True,
                     "confidence": 0.85,
+                    "opinion": {"b": 0.68, "d": 0.12, "u": 0.20, "a": 0.5, "projected_p": 0.78},
                 })
+
+    # Token-containment pass for short/long name variants across distinct files
+    all_labels = sorted(label_nodes)
+    label_tokens = {lbl: frozenset(t for t in lbl.split() if len(t) >= 3 and t not in _ALIAS_STOPWORDS) for lbl in all_labels}
+    for i, short_lbl in enumerate(all_labels):
+        st = label_tokens[short_lbl]
+        if not st or not any(len(tok) >= 4 for tok in st):
+            continue
+        for long_lbl in all_labels[i + 1 :]:
+            lt = label_tokens[long_lbl]
+            if st < lt or lt < st:
+                small_l, big_l = (short_lbl, long_lbl) if st < lt else (long_lbl, short_lbl)
+                for left in sorted(label_nodes[small_l]):
+                    for right in sorted(label_nodes[big_l]):
+                        if node_sources[left] & node_sources[right]:
+                            continue
+                        pair = tuple(sorted((left, right)))
+                        if pair in seen_pairs:
+                            continue
+                        seen_pairs.add(pair)
+                        bridges.append({
+                            "subject": pair[0],
+                            "predicate": "same_as",
+                            "object": pair[1],
+                            "provenance": f"ont_core:alias_bridge_token#{small_l}->{big_l}",
+                            "match_kind": "token_containment",
+                            "inferred": True,
+                            "confidence": 0.65,
+                            "opinion": {"b": 0.455, "d": 0.245, "u": 0.30, "a": 0.5, "projected_p": 0.605},
+                        })
 
     combined = all_facts + bridges if include_facts else bridges
     return {

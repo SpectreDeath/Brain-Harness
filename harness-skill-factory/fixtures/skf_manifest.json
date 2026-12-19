@@ -4,10 +4,10 @@
   "target_skill_dir": "sample_skill",
   "assurance": {
     "skill_name": "sample-guardrail-skill",
-    "baseline_passed": 10,
-    "baseline_total": 20,
-    "candidate_passed": 18,
-    "candidate_total": 20,
+    "baseline_passed": 15,
+    "baseline_total": 30,
+    "candidate_passed": 27,
+    "candidate_total": 30,
     "min_uplift": 0.15
   },
   "scaffold_spec": {

@@ -161,10 +161,56 @@ def _check_card_ports_and_cli(root: pathlib.Path, card_txt: str) -> list[str]:
     mk_path = root / "microkernel.json"
     mk = json.loads(mk_path.read_text(encoding="utf-8"))
     snap = mk.get("snap_protocol") or {}
-    declared_ports = set(snap.get("provides") or []) | set(snap.get("requires") or [])
+    req_mk = set(snap.get("requires") or [])
+    prov_mk = set(snap.get("provides") or [])
+    declared_ports = req_mk | prov_mk
     for p in declared_ports:
         if f"`{p}`" not in card_txt and p not in card_txt:
             errs.append(f"Root CARD.md missing declared snap_protocol port {p!r}")
+
+    fm_match = re.match(r"^---\s*\n(.*?)\n---", card_txt, re.DOTALL)
+    if fm_match:
+        fm = fm_match.group(1)
+        for key, expected in (("requires_ports", req_mk), ("provides_ports", prov_mk)):
+            m = re.search(rf"^{key}:\s*\[(.*?)\]", fm, re.MULTILINE)
+            if not m:
+                errs.append(f"Root CARD.md frontmatter missing {key}")
+                continue
+            claimed = {a or b for a, b in re.findall(r'"([^"]+)"|\'([^\']+)\'', m.group(1))}
+            extra = sorted(claimed - expected)
+            missing = sorted(expected - claimed)
+            if extra:
+                errs.append(f"Root CARD.md {key} claims undeclared port(s): {extra}")
+            if missing:
+                errs.append(f"Root CARD.md {key} omits declared port(s): {missing}")
+
+        cli_m = re.search(r'^cli:\s*["\']([^"\']+)["\']', fm, re.MULTILINE)
+        if cli_m:
+            cli_rel = cli_m.group(1)
+            cli_path = root / cli_rel
+            if not cli_path.is_file():
+                errs.append(f"Root CARD.md frontmatter cli not found: {cli_rel!r}")
+            else:
+                src = cli_path.read_text(encoding="utf-8", errors="replace")
+                cmds = set(re.findall(r'\.command\(\s*["\']([^"\']+)["\']', src))
+                cmds |= set(re.findall(r'add_parser\(\s*["\']([^"\']+)["\']', src))
+                sec = re.search(r"## Agent CLI & Tool Surface(.*?)(?:\n## |\Z)", card_txt, re.DOTALL)
+                if sec and cmds:
+                    for line in sec.group(1).splitlines():
+                        rm = re.match(r"^\|\s*`([a-z0-9][a-z0-9_-]*)`\s*\|", line.strip())
+                        if rm and rm.group(1) not in cmds:
+                            errs.append(f"Root CARD.md Agent CLI table claims unknown command {rm.group(1)!r} not found in {cli_rel}")
+
+    ascii_match = re.search(r"```ascii\s*\n(.*?)```", card_txt, re.DOTALL)
+    if ascii_match:
+        block = ascii_match.group(1)
+        for label, expected in (("Requires", req_mk), ("Provides", prov_mk)):
+            lm = re.search(rf"{label}:\s*([^\n│]+)", block)
+            if lm:
+                claimed = {a or b for a, b in re.findall(r'"([^"]+)"|\'([^\']+)\'', lm.group(1))}
+                extra = sorted(claimed - expected)
+                if extra:
+                    errs.append(f"Root CARD.md ASCII block {label} claims undeclared port(s): {extra}")
 
     for m in re.finditer(r"(\.agents/skills/[A-Za-z0-9_.-]+/scripts/[A-Za-z0-9_.-]+\.py)", card_txt):
         script_rel = m.group(1)

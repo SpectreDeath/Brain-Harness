@@ -424,15 +424,34 @@ def _read_records_from_target(
     limit: int,
     root_label: str = "workspace",
     max_file_bytes: int = 256 * 1024,
-) -> list[dict[str, Any]]:
+    max_files: int | None = None,
+    max_total_bytes: int | None = None,
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    bounds_meta: dict[str, Any] = {
+        "max_files": max_files,
+        "max_bytes": max_total_bytes,
+        "truncated": False,
+        "bytes_read": 0,
+    }
     if kind == "directory" or resolved.is_dir():
         skip_dirs = {".git", "__pycache__", ".venv", "node_modules"}
+        effective_limit = max(1, limit)
+        if max_files is not None:
+            effective_limit = min(effective_limit, max(1, int(max_files)))
         out: list[dict[str, Any]] = []
+        total_bytes = 0
         for fp in sorted(resolved.rglob("*")):
             if any(part in skip_dirs for part in fp.parts) or not fp.is_file():
                 continue
+            if len(out) >= effective_limit:
+                bounds_meta["truncated"] = True
+                break
             rel = fp.relative_to(resolved).as_posix()
             raw = fp.read_bytes()
+            if max_total_bytes is not None and total_bytes + len(raw) > int(max_total_bytes):
+                bounds_meta["truncated"] = True
+                break
+            total_bytes += len(raw)
             digest = _file_sha256(fp)
             if len(raw) <= max_file_bytes and fp.suffix.lower() in _TEXT_EXTS:
                 content: str | None = raw.decode("utf-8", errors="replace").replace("\r\n", "\n")
@@ -448,48 +467,60 @@ def _read_records_from_target(
                 "content_encoding": enc,
                 "content": content,
             })
-            if len(out) >= max(1, limit):
-                break
-        return out
+        bounds_meta["bytes_read"] = total_bytes
+        return out, bounds_meta
+
+    if max_total_bytes is not None and resolved.is_file():
+        fsize = resolved.stat().st_size
+        if fsize > int(max_total_bytes):
+            raise TargetFailure(
+                "selection",
+                f"Source file exceeds declared root max_bytes ({fsize} > {int(max_total_bytes)})",
+                operation="adapt",
+            )
+        bounds_meta["bytes_read"] = fsize
+
     if kind == "sqlite":
         conn = sqlite3.connect(f"file:{resolved}?mode=ro", uri=True)
         conn.row_factory = sqlite3.Row
         try:
             tables = [r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name").fetchall()]
             if not tables:
-                return []
+                return [], bounds_meta
             tbl = tables[0]
             rows = conn.execute(f'SELECT * FROM "{tbl}" LIMIT ?', (max(1, limit),)).fetchall()
-            return [dict(r) for r in rows]
+            return [dict(r) for r in rows], bounds_meta
         finally:
             conn.close()
     if kind == "csv":
         with resolved.open("r", encoding="utf-8", newline="") as fh:
             reader = csv.DictReader(fh)
-            out: list[dict[str, Any]] = []
+            out = []
             for idx, row in enumerate(reader):
                 if idx >= limit:
+                    bounds_meta["truncated"] = True
                     break
                 out.append(dict(row))
-            return out
+            return out, bounds_meta
     if kind == "jsonl":
         out = []
         for idx, line in enumerate(resolved.read_text(encoding="utf-8").splitlines()):
             if idx >= limit:
+                bounds_meta["truncated"] = True
                 break
             if line.strip():
                 obj = json.loads(line)
                 out.append(obj if isinstance(obj, dict) else {"value": obj})
-        return out
+        return out, bounds_meta
     if kind == "json":
         parsed = bounded_read_json(resolved)
         if isinstance(parsed, list):
-            return [x if isinstance(x, dict) else {"value": x} for x in parsed[:limit]]
+            return [x if isinstance(x, dict) else {"value": x} for x in parsed[:limit]], bounds_meta
         if isinstance(parsed, dict):
             if isinstance(parsed.get("records"), list):
-                return [x if isinstance(x, dict) else {"value": x} for x in parsed["records"][:limit]]
-            return [parsed]
-    return [{"path": resolved.name, "size_bytes": resolved.stat().st_size if resolved.is_file() else 0}]
+                return [x if isinstance(x, dict) else {"value": x} for x in parsed["records"][:limit]], bounds_meta
+            return [parsed], bounds_meta
+    return [{"path": resolved.name, "size_bytes": resolved.stat().st_size if resolved.is_file() else 0}], bounds_meta
 
 
 def adapt_connection(
@@ -502,16 +533,24 @@ def adapt_connection(
 ) -> dict[str, Any]:
     """Adapt a verified bound connection into ``records/1``, ``json/any``, or ``kg_triples/1``."""
     root = _resolve_root(workspace_root)
+    doc = load_connections(root, registry_path=registry_path)
+    roots_map = _roots_from_doc(doc)
     ver = verify_connection(root, name_or_ref, registry_path=registry_path)
     entry = resolve_connection_ref(root, name_or_ref, registry_path=registry_path)
     resolved = Path(entry["resolved_path"])
     if output_port not in {"records/1", "json/any", "kg_triples/1"}:
         raise TargetFailure("selection", f"Unsupported output_port {output_port!r}", operation="adapt")
-    records = _read_records_from_target(
+    rid = entry.get("root_id")
+    rmeta = roots_map.get(str(rid)) if rid else None
+    max_files = int(rmeta["max_files"]) if (rmeta and rmeta.get("max_files") is not None) else None
+    max_total_bytes = int(rmeta["max_bytes"]) if (rmeta and rmeta.get("max_bytes") is not None) else None
+    records, bounds_meta = _read_records_from_target(
         resolved,
         str(entry["kind"]),
         limit=limit,
-        root_label=str(entry.get("root_id") or "workspace"),
+        root_label=str(rid or "workspace"),
+        max_files=max_files,
+        max_total_bytes=max_total_bytes,
     )
     if output_port == "kg_triples/1":
         triples = [
@@ -536,6 +575,7 @@ def adapt_connection(
         "path": entry["path"],
         "sha256": ver["sha256"],
         "record_count": len(records),
+        "root_bounds": bounds_meta,
         "records": records,
     }
 
@@ -605,4 +645,275 @@ def connections_health(
         "connection_count": len(results),
         "digest": sha256_hex(canonical_json(results)),
         "results": results,
+    }
+
+
+_SECRET_KEY_SUBSTRINGS = ("token", "secret", "password", "api_key", "apikey", "credential", "authorization")
+
+
+def _strip_secret_fields(obj: dict[str, Any]) -> dict[str, Any]:
+    return {
+        k: v
+        for k, v in obj.items()
+        if not any(s in k.lower() for s in _SECRET_KEY_SUBSTRINGS)
+    }
+
+
+def list_connections(
+    workspace_root: str | Path,
+    *,
+    registry_path: str | Path | None = None,
+) -> dict[str, Any]:
+    """List declared external roots and bound connections from ``connections.json``."""
+    root = _resolve_root(workspace_root)
+    doc = load_connections(root, registry_path=registry_path)
+    roots = list(doc.get("roots") or [])
+    conns = list(doc.get("connections") or [])
+    return {
+        "schema": "portal_core.connections_list/1",
+        "root_count": len(roots),
+        "connection_count": len(conns),
+        "roots": [r.get("root_id") for r in roots if isinstance(r, dict)],
+        "connections": [
+            {
+                "ref": c.get("ref") or f"conn:{c.get('name')}",
+                "kind": c.get("kind"),
+                "root_id": c.get("root_id"),
+                "path": c.get("path"),
+                "read_only": bool(c.get("read_only", True)),
+            }
+            for c in conns
+            if isinstance(c, dict)
+        ],
+    }
+
+
+def show_connection(
+    workspace_root: str | Path,
+    name_or_ref: str,
+    *,
+    registry_path: str | Path | None = None,
+) -> dict[str, Any]:
+    """Return full metadata for a bound connection plus live verification status."""
+    root = _resolve_root(workspace_root)
+    entry = resolve_connection_ref(root, name_or_ref, registry_path=registry_path)
+    try:
+        ver = verify_connection(root, name_or_ref, registry_path=registry_path)
+        health_status = "healthy"
+        verify_error = None
+        actual_sha = ver.get("sha256")
+    except TargetFailure as exc:
+        health_status = "degraded"
+        verify_error = str(exc)
+        actual_sha = None
+    return {
+        "schema": "portal_core.connections_show/1",
+        "connection": _strip_secret_fields(entry),
+        "health_status": health_status,
+        "actual_sha256": actual_sha,
+        "error": verify_error,
+    }
+
+
+def remove_connection(
+    workspace_root: str | Path,
+    name_or_ref: str,
+    *,
+    registry_path: str | Path | None = None,
+) -> dict[str, Any]:
+    """Remove a bound connection entry from ``connections.json`` without modifying underlying data."""
+    root = _resolve_root(workspace_root)
+    norm_name = _normalize_name(name_or_ref, operation="remove")
+    reg = _registry_file(root, registry_path)
+    doc = load_connections(root, registry_path=reg)
+    conns = list(doc.get("connections") or [])
+    kept = [c for c in conns if not (isinstance(c, dict) and c.get("name") == norm_name)]
+    if len(kept) == len(conns):
+        raise TargetFailure("not_found", f"Connection not registered: conn:{norm_name}", operation="remove")
+    roots = list(doc.get("roots") or [])
+    updated = {
+        "schema": CONNECTIONS_SCHEMA,
+        "root_count": len(roots),
+        "connection_count": len(kept),
+        "updated_at_utc": utc_now_iso(),
+        "roots": roots,
+        "connections": kept,
+    }
+    _atomic_write_json(reg, updated)
+    return {"schema": "portal_core.connections_remove/1", "removed": True, "ref": f"conn:{norm_name}", "connection_count": len(kept)}
+
+
+def export_connections(
+    workspace_root: str | Path,
+    *,
+    registry_path: str | Path | None = None,
+) -> dict[str, Any]:
+    """Export declared roots and bindings as pure data with secret-shaped keys stripped."""
+    root = _resolve_root(workspace_root)
+    doc = load_connections(root, registry_path=registry_path)
+    roots = [_strip_secret_fields(r) for r in (doc.get("roots") or []) if isinstance(r, dict)]
+    conns = [_strip_secret_fields(c) for c in (doc.get("connections") or []) if isinstance(c, dict)]
+    return {
+        "schema": CONNECTIONS_SCHEMA,
+        "exported_at_utc": utc_now_iso(),
+        "root_count": len(roots),
+        "connection_count": len(conns),
+        "roots": roots,
+        "connections": conns,
+    }
+
+
+def import_connections(
+    workspace_root: str | Path,
+    payload: dict[str, Any],
+    *,
+    registry_path: str | Path | None = None,
+    merge: bool = True,
+) -> dict[str, Any]:
+    """Import connection bindings as data (secret-shaped keys stripped, schemas validated)."""
+    if not isinstance(payload, dict) or payload.get("schema") != CONNECTIONS_SCHEMA:
+        raise TargetFailure("malformed", f"Expected schema {CONNECTIONS_SCHEMA}", operation="import")
+    in_roots = payload.get("roots") or []
+    in_conns = payload.get("connections") or []
+    if not isinstance(in_roots, list) or not isinstance(in_conns, list):
+        raise TargetFailure("malformed", "roots and connections must be lists", operation="import")
+
+    root = _resolve_root(workspace_root)
+    reg = _registry_file(root, registry_path)
+    cur = load_connections(root, registry_path=reg) if merge else {"roots": [], "connections": []}
+    roots_by_id = {str(r["root_id"]): _strip_secret_fields(r) for r in (cur.get("roots") or []) if isinstance(r, dict) and r.get("root_id")}
+    conns_by_name = {str(c["name"]): _strip_secret_fields(c) for c in (cur.get("connections") or []) if isinstance(c, dict) and c.get("name")}
+
+    for r in in_roots:
+        if not isinstance(r, dict) or not r.get("root_id") or not r.get("path"):
+            raise TargetFailure("malformed", "Each imported root must include root_id and path", operation="import")
+        rid = _normalize_name(str(r["root_id"]), operation="import")
+        cleaned = _strip_secret_fields(r)
+        cleaned["root_id"] = rid
+        cleaned["read_only"] = bool(cleaned.get("read_only", True))
+        roots_by_id[rid] = cleaned
+
+    for c in in_conns:
+        if not isinstance(c, dict) or not c.get("name") or not c.get("path"):
+            raise TargetFailure("malformed", "Each imported connection must include name and path", operation="import")
+        cname = _normalize_name(str(c["name"]), operation="import")
+        cleaned = _strip_secret_fields(c)
+        cleaned["name"] = cname
+        cleaned["ref"] = f"conn:{cname}"
+        cleaned["read_only"] = bool(cleaned.get("read_only", True))
+        conns_by_name[cname] = cleaned
+
+    roots = sorted(roots_by_id.values(), key=lambda x: str(x["root_id"]))
+    conns = sorted(conns_by_name.values(), key=lambda x: str(x["name"]))
+    updated = {
+        "schema": CONNECTIONS_SCHEMA,
+        "root_count": len(roots),
+        "connection_count": len(conns),
+        "updated_at_utc": utc_now_iso(),
+        "roots": roots,
+        "connections": conns,
+    }
+    _atomic_write_json(reg, updated)
+    return {"schema": "portal_core.connections_import/1", "imported": True, "root_count": len(roots), "connection_count": len(conns), "registry_path": str(reg)}
+
+
+def build_wiring_map(
+    workspace_root: str | Path,
+    *,
+    registry_path: str | Path | None = None,
+) -> dict[str, Any]:
+    """Derive a live ``portal_core.kg_triples/1`` wiring map from the registry and health checks."""
+    root = _resolve_root(workspace_root)
+    doc = load_connections(root, registry_path=registry_path)
+    health = connections_health(root, registry_path=registry_path)
+    health_by_ref = {r["ref"]: r for r in health.get("results") or []}
+
+    triples: list[dict[str, Any]] = []
+    nodes: dict[str, dict[str, Any]] = {}
+    degraded_refs: list[str] = []
+
+    for r in doc.get("roots") or []:
+        if not isinstance(r, dict) or not r.get("root_id"):
+            continue
+        rid = str(r["root_id"])
+        node_id = f"root:{rid}"
+        nodes[node_id] = {
+            "id": node_id,
+            "layer": "physical",
+            "node_type": "declared_root",
+            "read_only": bool(r.get("read_only", True)),
+            "max_files": r.get("max_files"),
+            "max_bytes": r.get("max_bytes"),
+        }
+        triples.append({
+            "subject": node_id,
+            "predicate": "root_policy",
+            "object": "read_only" if r.get("read_only", True) else "read_write",
+            "provenance": f"registry:{CONNECTIONS_SCHEMA}",
+            "confidence": 1.0,
+            "inferred": False,
+        })
+
+    for c in doc.get("connections") or []:
+        if not isinstance(c, dict) or not c.get("name"):
+            continue
+        ref = f"conn:{c['name']}"
+        h = health_by_ref.get(ref) or {"healthy": False}
+        status = "healthy" if h.get("healthy") else "degraded"
+        if status == "degraded":
+            degraded_refs.append(ref)
+        nodes[ref] = {
+            "id": ref,
+            "layer": "digital",
+            "node_type": "connection",
+            "kind": str(c.get("kind") or "file"),
+            "root_id": c.get("root_id"),
+            "status": status,
+        }
+        prov = f"sha256:{h.get('sha256') or c.get('expected_sha256') or 'dir'}"
+        triples.append({
+            "subject": ref,
+            "predicate": "bound_to_path",
+            "object": str(c.get("path") or ""),
+            "provenance": prov,
+            "confidence": 1.0,
+            "inferred": False,
+        })
+        triples.append({
+            "subject": ref,
+            "predicate": "connection_kind",
+            "object": str(c.get("kind") or "file"),
+            "provenance": prov,
+            "confidence": 1.0,
+            "inferred": False,
+        })
+        triples.append({
+            "subject": ref,
+            "predicate": "health_status",
+            "object": status,
+            "provenance": f"health:{health['digest'][:16]}",
+            "confidence": 1.0,
+            "inferred": False,
+        })
+        if c.get("root_id"):
+            root_node = f"root:{c['root_id']}"
+            triples.append({
+                "subject": ref,
+                "predicate": "mounted_in_root",
+                "object": root_node,
+                "provenance": prov,
+                "confidence": 1.0,
+                "inferred": False,
+            })
+
+    return {
+        "schema": "portal_core.kg_triples/1",
+        "map_schema": "portal_core.wiring_map/1",
+        "healthy": health["healthy"],
+        "node_count": len(nodes),
+        "degraded_count": len(degraded_refs),
+        "degraded_refs": degraded_refs,
+        "triple_count": len(triples),
+        "nodes": sorted(nodes.values(), key=lambda x: x["id"]),
+        "triples": triples,
     }

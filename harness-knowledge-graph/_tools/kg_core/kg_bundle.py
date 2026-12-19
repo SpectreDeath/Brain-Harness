@@ -117,6 +117,14 @@ def export_kg_triples(fused_envelope: dict[str, Any]) -> dict[str, Any]:
             "provenances": provs,
             "inferred": bool(t.get("inferred", False)),
         }
+        if t.get("confidence") is not None:
+            item["confidence"] = round(float(t["confidence"]), 4)
+        if isinstance(t.get("opinion"), dict):
+            item["opinion"] = dict(t["opinion"])
+        if t.get("boundary_layer"):
+            item["boundary_layer"] = str(t["boundary_layer"])
+        if t.get("source_schemas"):
+            item["source_schemas"] = list(t["source_schemas"])
         if t.get("valid_from") is not None:
             item["valid_from"] = t["valid_from"]
         if t.get("valid_to") is not None:

@@ -172,7 +172,7 @@ def bounded_read_json(path: str | os.PathLike[str], max_bytes: int, *, operation
 
 
 def emit_json(payload: Any, output: Path | None = None) -> None:
-    rendered = json.dumps(payload, indent=2, ensure_ascii=False)
+    rendered = json.dumps(payload, indent=2, ensure_ascii=True)
     if output is not None:
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_text(rendered + "\n", encoding="utf-8")

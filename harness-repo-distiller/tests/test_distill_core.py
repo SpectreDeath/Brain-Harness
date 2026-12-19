@@ -81,3 +81,19 @@ def test_stage_dual_ki_bundle_defaults_unverified() -> None:
 
     env = stage_dual_ki_bundle({"ki_id": "ki_test", "title": "Test KI", "summary": "Grounded note", "sources": ["bogus_src"]})
     assert env["facets"]["dual_ki_stage"]["data"]["isnad_status"] == "PENDING_REVIEW"
+
+
+def test_stage_ki_cli_defaults_pending_and_verified_opt_in(tmp_path: Path) -> None:
+    ki_file = tmp_path / "ki.json"
+    ki_file.write_text(
+        json.dumps({"ki_id": "ki_cli_test", "title": "Draft", "summary": "Grounded summary", "sources": ["bogus_src"]}),
+        encoding="utf-8",
+    )
+    runner = CliRunner()
+    default_res = runner.invoke(distill_cli.cli, ["stage-ki", str(ki_file)])
+    assert default_res.exit_code == 0, default_res.output
+    assert json.loads(default_res.output)["facets"]["dual_ki_stage"]["data"]["isnad_status"] == "PENDING_REVIEW"
+
+    verified_res = runner.invoke(distill_cli.cli, ["stage-ki", str(ki_file), "--verified"])
+    assert verified_res.exit_code == 0, verified_res.output
+    assert json.loads(verified_res.output)["facets"]["dual_ki_stage"]["data"]["isnad_status"] == "VERIFIED"

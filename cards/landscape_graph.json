@@ -2399,7 +2399,13 @@
         "adapt",
         "verify",
         "serve",
-        "health"
+        "health",
+        "connections-list",
+        "connections-show",
+        "connections-remove",
+        "connections-export",
+        "connections-import",
+        "connections-map"
       ],
       "domain_tags": [
         "portal",
@@ -14369,5 +14375,5 @@
       }
     }
   ],
-  "landscape_sha256": "08488328f243a961c314cea381e31ccf762d8f0b12e4f76d98ba4ae5a62dc0da"
+  "landscape_sha256": "4d3251d16e3a323fafdd6e9985a59ac0d9c4468d7753a8760ab541b8da36579e"
 }

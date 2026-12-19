@@ -58,3 +58,4 @@ def test_evaluate_wilson_uplift_pass_and_fail() -> None:
         min_uplift=0.1,
     )
     assert env_overlap["facets"]["wilson_assurance"]["data"]["non_overlapping_ci"] is False
+    assert env_overlap["facets"]["wilson_assurance"]["data"]["pass_gate"] is False

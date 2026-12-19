@@ -184,3 +184,27 @@ def test_fusion_independence_and_cypher_preserve_provenances() -> None:
     cypher = generate_idempotent_cypher_plan(fused_diff["facets"]["fused_graph"]["data"]["triples"])
     assert "row.provenances" in cypher["facets"]["cypher_etl_plan"]["data"]["ingest_cypher"]
     assert cypher["facets"]["cypher_etl_plan"]["data"]["sample_batch"][0]["provenances"] == ["ev:other", "ev:same"]
+
+    # Same-schema + distinct provenances remain independent (not schema-unioned)
+    env_s1 = parse_triples_payload({"schema": "osint_core.kg_triples/1", "triples": [{"subject": "e:1", "predicate": "rel", "object": "e:2", "provenance": "ev:a", "confidence": 0.8}]})
+    env_s2 = parse_triples_payload({"schema": "osint_core.kg_triples/1", "triples": [{"subject": "e:1", "predicate": "rel", "object": "e:2", "provenance": "ev:b", "confidence": 0.8}]})
+    fused_same_schema = fuse_triple_envelopes([env_s1, env_s2])
+    ts_data = fused_same_schema["facets"]["fused_graph"]["data"]
+    assert ts_data["triples"][0]["independent_source_count"] == 2
+    assert ts_data["corroborated_count"] == 1
+    assert ts_data["cross_harness_corroborated_count"] == 0
+
+    # Same provenance across different schemas must NOT count as cross-harness corroborated
+    assert fused_same["facets"]["fused_graph"]["data"]["cross_harness_corroborated_count"] == 0
+    assert fused_diff["facets"]["fused_graph"]["data"]["cross_harness_corroborated_count"] == 1
+
+    # Export -> re-ingest -> re-fuse preserves provenances list, confidence, and opinion
+    reingested = parse_triples_payload(exported)
+    re_t = reingested["facets"]["normalized_triples"]["data"]["triples"][0]
+    assert re_t["provenances"] == ["ev:other", "ev:same"]
+    assert re_t["confidence"] == t_diff["confidence"]
+    assert "opinion" in re_t
+    refused = fuse_triple_envelopes([reingested])
+    ref_t = refused["facets"]["fused_graph"]["data"]["triples"][0]
+    assert ref_t["provenances"] == ["ev:other", "ev:same"]
+    assert ref_t["confidence"] == t_diff["confidence"]

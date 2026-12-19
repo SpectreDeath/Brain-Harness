@@ -77,8 +77,13 @@ def _triple_opinion(t: dict[str, Any]) -> Opinion:
     return from_point_unknown_depth(conf, a=0.5, u_default=u_def, W=2.0, claim_type="kg_triple")
 
 
-def _cluster_by_schema_or_provenance(items: list[tuple[str, str, Opinion]]) -> list[list[Opinion]]:
-    """Group opinions that share either a source_schema or a provenance into dependent clusters."""
+def _cluster_by_provenance(items: list[tuple[str, tuple[str, ...], Opinion]]) -> list[list[Opinion]]:
+    """Group opinions that share any attributed provenance into dependent clusters.
+
+    Distinct attributed provenances remain independent even when emitted under the same
+    ``source_schema``. Unattributed assertions (``ev:unknown`` / empty) are grouped by
+    ``source_schema`` so missing attribution cannot inflate corroboration counts.
+    """
     n = len(items)
     parent = list(range(n))
 
@@ -93,19 +98,22 @@ def _cluster_by_schema_or_provenance(items: list[tuple[str, str, Opinion]]) -> l
         if ra != rb:
             parent[rb] = ra
 
-    by_schema: dict[str, int] = {}
     by_prov: dict[str, int] = {}
-    for idx, (schema_grp, prov_str, _) in enumerate(items):
-        if schema_grp and schema_grp != "unknown":
-            if schema_grp in by_schema:
-                _union(idx, by_schema[schema_grp])
+    by_unknown_schema: dict[str, int] = {}
+    for idx, (schema_grp, provs, _) in enumerate(items):
+        attributed = [p for p in provs if p and p != "ev:unknown"]
+        if attributed:
+            for prov_str in attributed:
+                if prov_str in by_prov:
+                    _union(idx, by_prov[prov_str])
+                else:
+                    by_prov[prov_str] = idx
+        else:
+            skey = schema_grp or "unknown"
+            if skey in by_unknown_schema:
+                _union(idx, by_unknown_schema[skey])
             else:
-                by_schema[schema_grp] = idx
-        if prov_str and prov_str != "ev:unknown":
-            if prov_str in by_prov:
-                _union(idx, by_prov[prov_str])
-            else:
-                by_prov[prov_str] = idx
+                by_unknown_schema[skey] = idx
 
     groups: dict[int, list[Opinion]] = {}
     for idx, (_, _, op) in enumerate(items):
@@ -123,7 +131,7 @@ def fuse_triple_envelopes(
     """Fuse multiple normalized triple envelopes while preserving observed vs. inferred provenance."""
     b = budgets or Budgets()
     merged: dict[tuple[str, str, str], dict[str, Any]] = {}
-    opinions_by_edge: dict[tuple[str, str, str], list[tuple[str, str, Opinion]]] = {}
+    opinions_by_edge: dict[tuple[str, str, str], list[tuple[str, tuple[str, ...], Opinion]]] = {}
     temporal_notes: list[str] = []
     epistemic_conflicts: list[dict[str, Any]] = []
     source_schemas: set[str] = set()
@@ -137,13 +145,24 @@ def fuse_triple_envelopes(
             temporal_notes.extend(t_notes)
             key = (str(t["subject"]), str(t["predicate"]), str(t["object"]))
             schema_grp = str(t.get("source_schema") or data.get("source_schema") or "unknown")
-            prov_str = str(t.get("provenance") or "ev:unknown")
+            raw_provs = t.get("provenances")
+            if isinstance(raw_provs, list) and raw_provs:
+                prov_list = sorted({str(p).strip() for p in raw_provs if str(p).strip()}) or ["ev:unknown"]
+            else:
+                prov_list = [str(t.get("provenance") or "ev:unknown")]
+            prov_tuple = tuple(prov_list)
+            raw_schemas = t.get("source_schemas")
+            schema_set = (
+                {str(s).strip() for s in raw_schemas if str(s).strip()}
+                if isinstance(raw_schemas, list) and raw_schemas
+                else {schema_grp}
+            )
             t_op = _triple_opinion(t)
             existing = merged.get(key)
             if existing is None:
                 if len(merged) >= b.max_triples:
                     continue
-                opinions_by_edge.setdefault(key, []).append((schema_grp, prov_str, t_op))
+                opinions_by_edge.setdefault(key, []).append((schema_grp, prov_tuple, t_op))
                 merged[key] = {
                     "subject": key[0],
                     "predicate": key[1],
@@ -151,8 +170,8 @@ def fuse_triple_envelopes(
                     "inferred": bool(t.get("inferred", False)),
                     "boundary_layer": str(t.get("boundary_layer") or "PRIMARY_FACT"),
                     "confidence": float(t.get("confidence", 0.5)),
-                    "provenances": sorted({str(t.get("provenance") or "ev:unknown")}),
-                    "source_schemas": sorted({schema_grp}),
+                    "provenances": sorted(set(prov_list)),
+                    "source_schemas": sorted(schema_set),
                     "valid_from": t.get("valid_from"),
                     "valid_to": t.get("valid_to"),
                     "temporal_status": t.get("temporal_status", "open_or_unbounded"),
@@ -165,18 +184,18 @@ def fuse_triple_envelopes(
                     })
                     existing["inferred"] = False
                     existing["boundary_layer"] = "PRIMARY_FACT"
-                opinions_by_edge.setdefault(key, []).append((schema_grp, prov_str, t_op))
-                existing["provenances"] = sorted(set(existing["provenances"]) | {prov_str})
-                existing["source_schemas"] = sorted(set(existing["source_schemas"]) | {schema_grp})
+                opinions_by_edge.setdefault(key, []).append((schema_grp, prov_tuple, t_op))
+                existing["provenances"] = sorted(set(existing["provenances"]) | set(prov_list))
+                existing["source_schemas"] = sorted(set(existing["source_schemas"]) | schema_set)
 
     for key, edge in merged.items():
-        clusters = _cluster_by_schema_or_provenance(opinions_by_edge[key])
+        clusters = _cluster_by_provenance(opinions_by_edge[key])
         indep_ops = [averaging_fuse(ops, base_rate=0.5) for ops in clusters]
         fused_op = cumulative_fuse(
             indep_ops,
             base_rate=0.5,
             claim_type="kg_triple",
-            independence_mode="schema_and_provenance_cluster_then_cumulative",
+            independence_mode="provenance_cluster_then_cumulative",
         )
         op_dict = fused_op.to_dict()
         edge["opinion"] = op_dict
@@ -188,7 +207,11 @@ def fuse_triple_envelopes(
     fused_triples = sorted(merged.values(), key=lambda x: (x["subject"], x["predicate"], x["object"]))
     active_triples = [t for t in fused_triples if t["temporal_status"] != "inactive_at_as_of"]
     communities = _connected_communities(active_triples)
-    cross_source = [t for t in fused_triples if len(t["source_schemas"]) > 1]
+    cross_source = [
+        t for t in fused_triples
+        if len(t["source_schemas"]) > 1 and t["independent_source_count"] > 1
+    ]
+    corroborated = [t for t in fused_triples if t["independent_source_count"] > 1]
 
     cov = CoverageDeclaration.complete("fusion")
     facets = {
@@ -199,6 +222,7 @@ def fuse_triple_envelopes(
                 "active_triples": len(active_triples),
                 "observed_count": sum(1 for t in fused_triples if not t["inferred"]),
                 "inferred_count": sum(1 for t in fused_triples if t["inferred"]),
+                "corroborated_count": len(corroborated),
                 "cross_harness_corroborated_count": len(cross_source),
                 "as_of": as_of,
                 "source_schemas": sorted(source_schemas),

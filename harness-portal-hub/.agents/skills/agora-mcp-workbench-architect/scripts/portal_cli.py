@@ -26,10 +26,16 @@ from portal_core.connections import (  # noqa: E402
     adapt_connection,
     bind_connection,
     bind_root,
+    build_wiring_map,
     connections_health,
     discover_connections,
+    export_connections,
+    import_connections,
+    list_connections,
     probe_connection,
+    remove_connection,
     serve_connection,
+    show_connection,
     verify_connection,
 )
 from portal_core.connectors import audit_connector_spec, audit_env_policy, fetch_local_source, query_sqlite_readonly  # noqa: E402
@@ -366,6 +372,58 @@ def cmd_serve(ref: str, query: str | None, limit: int, workspace: str, registry:
 def cmd_health(workspace: str, registry: str | None) -> None:
     """Check health and integrity of all registered connections."""
     _guarded_run(lambda w: connections_health(w, registry_path=registry), workspace)
+
+
+@cli.command("connections-list")
+@click.option("--workspace", default=".", show_default=True, help="Workspace root directory.")
+@click.option("--registry", default=None, help="Optional path to connections.json.")
+def cmd_connections_list(workspace: str, registry: str | None) -> None:
+    """List declared external roots and bound connections."""
+    _guarded_run(lambda w: list_connections(w, registry_path=registry), workspace)
+
+
+@cli.command("connections-show")
+@click.argument("ref")
+@click.option("--workspace", default=".", show_default=True, help="Workspace root directory.")
+@click.option("--registry", default=None, help="Optional path to connections.json.")
+def cmd_connections_show(ref: str, workspace: str, registry: str | None) -> None:
+    """Show metadata and live health status for a bound connection."""
+    _guarded_run(lambda r: show_connection(workspace, r, registry_path=registry), ref)
+
+
+@cli.command("connections-remove")
+@click.argument("ref")
+@click.option("--workspace", default=".", show_default=True, help="Workspace root directory.")
+@click.option("--registry", default=None, help="Optional path to connections.json.")
+def cmd_connections_remove(ref: str, workspace: str, registry: str | None) -> None:
+    """Remove a binding from connections.json without deleting underlying data."""
+    _guarded_run(lambda r: remove_connection(workspace, r, registry_path=registry), ref)
+
+
+@cli.command("connections-export")
+@click.option("--workspace", default=".", show_default=True, help="Workspace root directory.")
+@click.option("--registry", default=None, help="Optional path to connections.json.")
+def cmd_connections_export(workspace: str, registry: str | None) -> None:
+    """Export roots and bindings as pure data with secret-shaped fields stripped."""
+    _guarded_run(lambda w: export_connections(w, registry_path=registry), workspace)
+
+
+@cli.command("connections-import")
+@click.argument("bundle_file")
+@click.option("--replace", is_flag=True, default=False, help="Replace registry instead of merging.")
+@click.option("--workspace", default=".", show_default=True, help="Workspace root directory.")
+@click.option("--registry", default=None, help="Optional path to connections.json.")
+def cmd_connections_import(bundle_file: str, replace: bool, workspace: str, registry: str | None) -> None:
+    """Import connection bindings as data without secrets."""
+    _guarded_run(lambda p: import_connections(workspace, bounded_read_json(p), registry_path=registry, merge=not replace), bundle_file)
+
+
+@cli.command("connections-map")
+@click.option("--workspace", default=".", show_default=True, help="Workspace root directory.")
+@click.option("--registry", default=None, help="Optional path to connections.json.")
+def cmd_connections_map(workspace: str, registry: str | None) -> None:
+    """Derive a live kg_triples/1 wiring map from the registry and health checks."""
+    _guarded_run(lambda w: build_wiring_map(w, registry_path=registry), workspace)
 
 
 if __name__ == "__main__":

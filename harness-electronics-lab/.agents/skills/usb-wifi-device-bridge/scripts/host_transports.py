@@ -753,8 +753,6 @@ def ble_char_io(
     confirm: bool = False,
 ) -> dict[str, Any]:
     """Read or confirm-gated write a single BLE GATT characteristic via bleak."""
-    if BleakClient is None:
-        raise TargetFailure("access", "bleak package is not installed; install bleak for BLE GATT read/write.", operation="ble_char_io")
     mac = _normalize_bt_mac(address)
     cuuid = str(char_uuid or "").strip().lower()
     if not mac or not cuuid:
@@ -789,6 +787,9 @@ def ble_char_io(
             )
     else:
         payload = b""
+
+    if BleakClient is None:
+        raise TargetFailure("access", "bleak package is not installed; install bleak for BLE GATT read/write.", operation="ble_char_io")
 
     async def _char_op() -> dict[str, Any]:
         async with BleakClient(mac, timeout=max(2.0, min(float(timeout_s), 20.0))) as client:
