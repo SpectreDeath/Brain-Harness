@@ -156,11 +156,27 @@ def _resolve_root(argv: list[str] | None = None) -> pathlib.Path:
     return pathlib.Path(__file__).resolve().parent.parent
 
 
-def _extract_script_commands(script_path: pathlib.Path) -> set[str]:
+def _extract_script_commands(script_path: pathlib.Path) -> tuple[set[str], bool]:
     src = script_path.read_text(encoding="utf-8", errors="replace")
     cmds = set(re.findall(r'\.command\(\s*["\']([^"\']+)["\']', src))
     cmds |= set(re.findall(r'add_parser\(\s*["\']([^"\']+)["\']', src))
-    return cmds
+    is_dynamic = False
+    try:
+        tree = ast.parse(src, filename=str(script_path))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+                attr = node.func.attr
+                if attr == "add_command":
+                    is_dynamic = True
+                    break
+                if attr in ("command", "add_parser") and node.args:
+                    arg0 = node.args[0]
+                    if not (isinstance(arg0, ast.Constant) and isinstance(arg0.value, str)):
+                        is_dynamic = True
+                        break
+    except SyntaxError:
+        is_dynamic = "add_command(" in src
+    return cmds, is_dynamic
 
 
 def _extract_doc_commands(text: str) -> set[str]:
@@ -199,12 +215,11 @@ def _extract_doc_commands(text: str) -> set[str]:
     return doc_cmds
 
 
-def _check_cli_reference(root: pathlib.Path, cli_cmds: set[str]) -> tuple[list[str], str]:
+def _check_cli_reference(root: pathlib.Path, cli_cmds: set[str], *, cli_dynamic: bool = False) -> tuple[list[str], str]:
     cr_path = root / "docs" / "CLI_REFERENCE.md"
     if not cr_path.is_file():
         return [], "unchecked:missing_file"
     cr_txt = cr_path.read_text(encoding="utf-8", errors="replace")
-    # Split into ## sections to detect multi-script references (e.g. osint, reverse-engineering)
     sections = list(re.finditer(r"^##\s+([^\n]+)\n(.*?)(?=\n##\s|\Z)", cr_txt, re.MULTILINE | re.DOTALL))
     script_sections: list[tuple[str, str, str]] = []
     for m in sections:
@@ -220,14 +235,28 @@ def _check_cli_reference(root: pathlib.Path, cli_cmds: set[str]) -> tuple[list[s
         if skills_dir.is_dir():
             for sp in skills_dir.glob("*/scripts/*.py"):
                 script_map[sp.name] = sp
+        # Also include _tools/*.py / _tools/*_core/*.py so helper modules like io_guard.py resolve
+        tools_dir = root / "_tools"
+        helper_names: set[str] = set()
+        if tools_dir.is_dir():
+            for tp in tools_dir.rglob("*.py"):
+                helper_names.add(tp.name)
         checked_scripts: dict[str, set[str]] = {}
         total_cmds = 0
+        dynamic_hits: list[str] = []
         for hdr, sname, body in script_sections:
             sp = script_map.get(sname)
             if sp is None:
+                if sname in helper_names:
+                    continue
+                errs.append(f"docs/CLI_REFERENCE.md section references unknown script {sname!r}")
                 continue
-            actual = _extract_script_commands(sp)
+            actual, is_dyn = _extract_script_commands(sp)
+            if is_dyn:
+                dynamic_hits.append(sname)
+                continue
             if not actual:
+                errs.append(f"docs/CLI_REFERENCE.md section script {sname!r} has zero enumerable CLI commands")
                 continue
             checked_scripts.setdefault(sname, set()).update(_extract_doc_commands(body))
             checked_scripts[sname + "::actual"] = actual
@@ -241,8 +270,12 @@ def _check_cli_reference(root: pathlib.Path, cli_cmds: set[str]) -> tuple[list[s
                 errs.append(f"docs/CLI_REFERENCE.md omits command(s) for {sname}: {missing}")
             if extra:
                 errs.append(f"docs/CLI_REFERENCE.md claims unknown command(s) for {sname}: {extra}")
+        if dynamic_hits:
+            return errs, f"unchecked:dynamic_registration:{','.join(sorted(set(dynamic_hits)))}"
         return errs, f"checked:{total_cmds}_cmds" if total_cmds else "unchecked:no_enumerable_cmds"
 
+    if cli_dynamic:
+        return [], "unchecked:dynamic_registration"
     if not cli_cmds:
         return [], "unchecked:no_enumerable_cmds"
     documented = _extract_doc_commands(cr_txt)
@@ -297,9 +330,11 @@ def _check_card_ports_and_cli(root: pathlib.Path, card_txt: str) -> tuple[list[s
                 completeness_status = "skipped:missing_cli_file"
                 cli_ref_status = "unchecked:missing_cli_file"
             else:
-                cli_cmds = _extract_script_commands(cli_path)
+                cli_cmds, cli_dynamic = _extract_script_commands(cli_path)
                 sec = re.search(r"## Agent CLI & Tool Surface(.*?)(?:\n## |\Z)", card_txt, re.DOTALL)
-                if not sec:
+                if cli_dynamic:
+                    completeness_status = "unchecked:dynamic_registration"
+                elif not sec:
                     completeness_status = "skipped:no_card_cli_section"
                 elif not cli_cmds:
                     completeness_status = "skipped:no_enumerable_cmds"
@@ -315,7 +350,7 @@ def _check_card_ports_and_cli(root: pathlib.Path, card_txt: str) -> tuple[list[s
                     unlisted = sorted(cli_cmds - listed)
                     if unlisted:
                         errs.append(f"Root CARD.md Agent CLI table omits CLI command(s) from {cli_rel}: {unlisted}")
-                cr_errs, cli_ref_status = _check_cli_reference(root, cli_cmds)
+                cr_errs, cli_ref_status = _check_cli_reference(root, cli_cmds, cli_dynamic=cli_dynamic)
                 errs.extend(cr_errs)
 
     ascii_match = re.search(r"```ascii\s*\n(.*?)```", card_txt, re.DOTALL)

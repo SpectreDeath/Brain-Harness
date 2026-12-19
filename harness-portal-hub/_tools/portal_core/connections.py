@@ -11,6 +11,7 @@ import sqlite3
 import tempfile
 from typing import Any
 
+from .connectors import scrub_uri_credentials
 from .io_guard import TargetFailure, bounded_read_json, canonical_json, sha256_hex, utc_now_iso
 
 CONNECTIONS_SCHEMA = "portal_core.connections/1"
@@ -480,7 +481,8 @@ def _read_records_from_target(
             raw = fp.read_bytes()
             if max_total_bytes is not None and total_bytes + len(raw) > int(max_total_bytes):
                 bounds_meta["truncated"] = True
-                break
+                bounds_meta.setdefault("skipped_oversize_files", []).append(rel)
+                continue
             total_bytes += len(raw)
             digest = _file_sha256(fp)
             if len(raw) <= max_file_bytes and fp.suffix.lower() in _TEXT_EXTS:
@@ -518,7 +520,10 @@ def _read_records_from_target(
             if not tables:
                 return [], bounds_meta
             tbl = tables[0]
-            rows = conn.execute(f'SELECT * FROM "{tbl}" LIMIT ?', (max(1, limit),)).fetchall()
+            rows = conn.execute(f'SELECT * FROM "{tbl}" LIMIT ?', (max(1, limit) + 1,)).fetchall()
+            if len(rows) > max(1, limit):
+                bounds_meta["truncated"] = True
+                rows = rows[: max(1, limit)]
             return [dict(r) for r in rows], bounds_meta
         finally:
             conn.close()
@@ -545,10 +550,17 @@ def _read_records_from_target(
     if kind == "json":
         parsed = bounded_read_json(resolved)
         if isinstance(parsed, list):
+            if len(parsed) > limit:
+                bounds_meta["truncated"] = True
+                bounds_meta["total_available"] = len(parsed)
             return [x if isinstance(x, dict) else {"value": x} for x in parsed[:limit]], bounds_meta
         if isinstance(parsed, dict):
             if isinstance(parsed.get("records"), list):
-                return [x if isinstance(x, dict) else {"value": x} for x in parsed["records"][:limit]], bounds_meta
+                recs = parsed["records"]
+                if len(recs) > limit:
+                    bounds_meta["truncated"] = True
+                    bounds_meta["total_available"] = len(recs)
+                return [x if isinstance(x, dict) else {"value": x} for x in recs[:limit]], bounds_meta
             return [parsed], bounds_meta
     return [{"path": resolved.name, "size_bytes": resolved.stat().st_size if resolved.is_file() else 0}], bounds_meta
 
@@ -596,6 +608,7 @@ def adapt_connection(
             "schema": "portal_core.kg_triples/1",
             "ref": entry["ref"],
             "triple_count": len(triples),
+            "root_bounds": bounds_meta,
             "triples": triples,
         }
     return {
@@ -631,14 +644,18 @@ def serve_connection(
         conn = sqlite3.connect(f"file:{resolved}?mode=ro", uri=True)
         conn.row_factory = sqlite3.Row
         try:
-            rows = [dict(r) for r in conn.execute(sql).fetchmany(max(1, limit))]
+            lim = max(1, limit)
+            rows = [dict(r) for r in conn.execute(sql).fetchmany(lim + 1)]
         finally:
             conn.close()
+        truncated = len(rows) > lim
+        rows = rows[:lim]
         return {
             "schema": "portal_core.serve/1",
             "ref": entry["ref"],
             "sha256": ver["sha256"],
             "row_count": len(rows),
+            "truncated": truncated,
             "rows": rows,
         }
     adapted = adapt_connection(root, name_or_ref, output_port="records/1", registry_path=registry_path, limit=limit)
@@ -647,6 +664,8 @@ def serve_connection(
         "ref": entry["ref"],
         "sha256": ver["sha256"],
         "row_count": adapted["record_count"],
+        "truncated": bool((adapted.get("root_bounds") or {}).get("truncated", False)),
+        "root_bounds": adapted.get("root_bounds"),
         "rows": adapted["records"],
     }
 
@@ -742,21 +761,33 @@ _SECRET_KEY_SUBSTRINGS = (
     "secret",
     "password",
     "passwd",
+    "passphrase",
     "pwd",
     "api_key",
     "apikey",
     "private_key",
     "privatekey",
+    "signing_key",
+    "encryption_key",
+    "ssh_key",
+    "master_key",
     "authkey",
     "auth_key",
     "xauth",
     "x_auth",
+    "session_id",
+    "cookie",
+    "otp",
+    "dsn",
+    "connection_string",
+    "database_url",
+    "cert_pem",
     "credential",
     "authorization",
     "access_key",
     "bearer",
 )
-_BARE_AUTH_KEY_RE = re.compile(r"(?:^|[_-])auth(?:$|[_-])")
+_BARE_AUTH_KEY_RE = re.compile(r"(?:^|[_-])(?:auth|session|jwt)(?:$|[_-])")
 
 
 def _is_secret_key(key: Any) -> bool:
@@ -777,6 +808,8 @@ def _strip_secret_fields(obj: Any) -> Any:
         return [_strip_secret_fields(item) for item in obj]
     if isinstance(obj, tuple):
         return tuple(_strip_secret_fields(item) for item in obj)
+    if isinstance(obj, str):
+        return scrub_uri_credentials(obj)
     return obj
 
 

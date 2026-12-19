@@ -894,20 +894,50 @@ def mqtt_interact(
     )
 
 
-def _http_json(url: str, *, method: str = "GET", body: Any = None, headers: dict[str, str] | None = None, timeout_s: float = 4.0) -> tuple[int, Any]:
+_METADATA_HOSTS = frozenset({"169.254.169.254", "metadata.google.internal", "metadata.goog"})
+
+
+def _check_smart_device_target(url: str) -> urllib.parse.ParseResult:
     parsed = urllib.parse.urlparse(url)
-    if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+    if parsed.scheme not in {"http", "https"} or not parsed.netloc or not parsed.hostname:
         raise TargetFailure("selection", f"Invalid smart-device URL {url!r}; expected http(s)://host...", operation="smart_device_call")
+    host = parsed.hostname.strip().rstrip(".").lower()
+    if host in _METADATA_HOSTS:
+        raise TargetFailure("access", f"Refused cloud metadata target {host!r} for smart-device call", operation="smart_device_call")
+    return parsed
+
+
+class _SafeSmartDeviceRedirect(urllib.request.HTTPRedirectHandler):
+    """Block redirects to cloud metadata endpoints or cross-host redirects carrying auth."""
+
+    def __init__(self, initial_host: str, has_auth: bool) -> None:
+        self._initial_host = initial_host
+        self._has_auth = has_auth
+
+    def redirect_request(self, req: Any, fp: Any, code: int, msg: str, headers: Any, newurl: str) -> Any:
+        abs_url = urllib.parse.urljoin(req.full_url, newurl)
+        rp = _check_smart_device_target(abs_url)
+        target_host = (rp.hostname or "").strip().rstrip(".").lower()
+        if self._has_auth and target_host != self._initial_host:
+            raise TargetFailure("access", f"Refused cross-host redirect ({self._initial_host} -> {target_host}) with Authorization header", operation="smart_device_call")
+        return super().redirect_request(req, fp, code, msg, headers, abs_url)
+
+
+def _http_json(url: str, *, method: str = "GET", body: Any = None, headers: dict[str, str] | None = None, timeout_s: float = 4.0) -> tuple[int, Any]:
+    parsed = _check_smart_device_target(url)
+    initial_host = (parsed.hostname or "").strip().rstrip(".").lower()
     raw = None
     req_hdrs = {"Accept": "application/json"}
     if headers:
         req_hdrs.update(headers)
+    has_auth = any(k.lower() == "authorization" for k in req_hdrs)
     if body is not None:
         raw = json.dumps(body).encode("utf-8") if not isinstance(body, (bytes, str)) else (body.encode("utf-8") if isinstance(body, str) else body)
         req_hdrs.setdefault("Content-Type", "application/json")
     req = urllib.request.Request(url, data=raw, method=method.upper(), headers=req_hdrs)
+    opener = urllib.request.build_opener(_SafeSmartDeviceRedirect(initial_host, has_auth))
     try:
-        with urllib.request.urlopen(req, timeout=timeout_s) as resp:
+        with opener.open(req, timeout=timeout_s) as resp:
             text = resp.read().decode("utf-8", errors="replace")
             try:
                 return resp.status, json.loads(text)

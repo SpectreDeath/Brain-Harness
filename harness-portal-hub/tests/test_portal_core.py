@@ -755,3 +755,85 @@ def test_declared_external_root_full_lifecycle(tmp_path: Path) -> None:
     assert any(t["predicate"] == "mounted_in_root" and t["object"] == "root:ext_scratch" for t in wmap["triples"])
     assert any(t["predicate"] == "integrity_level" and t["object"] == "hash-verified" for t in wmap["triples"])
     assert any(t["predicate"] == "integrity_level" and t["object"] == "existence-only" for t in wmap["triples"])
+
+
+def test_chunk5_hub_ssrf_value_scrub_caps_and_starvation(tmp_path: Path) -> None:
+    from unittest.mock import patch
+    import urllib.request
+    from portal_core.connections import (
+        _strip_secret_fields,
+        adapt_connection,
+        bind_connection,
+        bind_root,
+        serve_connection,
+    )
+
+    script_dir = str(HARNESS_ROOT / ".agents" / "skills" / "agora-mcp-workbench-architect" / "scripts")
+    if script_dir not in sys.path:
+        sys.path.insert(0, script_dir)
+    from portal_transports import _SafeRedirectHandler, fetch_http_readonly  # noqa: E402
+
+    # 1. SSRF: hostname resolving to private IP blocked
+    with patch("socket.getaddrinfo", return_value=[(2, 1, 6, "", ("10.0.0.9", 443))]):
+        with pytest.raises(TargetFailure) as exc_priv:
+            fetch_http_readonly("https://rebind.example.com/data")
+        assert exc_priv.value.failure_kind == "policy"
+
+    # 2. SSRF: 302 redirect to 127.0.0.1 refused
+    rh = _SafeRedirectHandler(allow_hosts=None, operation="fetch_http_readonly")
+    req = urllib.request.Request("https://example.com/start")
+    with pytest.raises(TargetFailure) as exc_redir:
+        rh.redirect_request(req, None, 302, "Found", {}, "http://127.0.0.1/secret")
+    assert exc_redir.value.failure_kind == "policy"
+
+    # 3. Secret-strip tail 2 + value scrubbing (DSN in description)
+    dirty = {
+        "author": "keep-author",
+        "passphrase": "p",
+        "session_id": "s",
+        "session": "s2",
+        "cookie": "c",
+        "signing_key": "sk",
+        "encryption_key": "ek",
+        "ssh_key": "ssh",
+        "master_key": "mk",
+        "jwt": "j",
+        "otp": "123456",
+        "dsn": "postgres://u:p@h/d",
+        "connection_string": "x",
+        "database_url": "y",
+        "cert_pem": "pem",
+        "description": "connect via postgres://admin:supersecret@db.internal/app",
+    }
+    cleaned = _strip_secret_fields(dirty)
+    assert cleaned["author"] == "keep-author"
+    assert set(cleaned.keys()) == {"author", "description"}
+    assert "supersecret" not in cleaned["description"]
+
+    # 4. Adapt/serve JSON truncation flag + kg_triples root_bounds
+    ws = tmp_path / "ws_c5"
+    ws.mkdir()
+    big_json = ws / "big.json"
+    big_json.write_text(json.dumps([{"i": i} for i in range(10)]), encoding="utf-8")
+    bind_connection(ws, name="big-json", target_path="big.json")
+    ad_j = adapt_connection(ws, "conn:big-json", output_port="records/1", limit=3)
+    assert ad_j["record_count"] == 3
+    assert ad_j["root_bounds"]["truncated"] is True
+    assert ad_j["root_bounds"]["total_available"] == 10
+    sv_j = serve_connection(ws, "conn:big-json", limit=3)
+    assert sv_j["truncated"] is True
+    ad_kg = adapt_connection(ws, "conn:big-json", output_port="kg_triples/1", limit=3)
+    assert "root_bounds" in ad_kg
+
+    # 5. Directory bounds starvation fix: big first file skipped, later small file still read
+    ext = tmp_path / "ext_starve"
+    ext.mkdir()
+    (ext / "a_huge.txt").write_text("X" * 500, encoding="utf-8")
+    (ext / "b_small.txt").write_text("ok", encoding="utf-8")
+    bind_root(ws, root_id="starve_root", root_path=ext, max_files=10, max_bytes=100)
+    bind_connection(ws, name="starve-dir", target_path=".", root_id="starve_root")
+    ad_s = adapt_connection(ws, "conn:starve-dir", output_port="records/1", limit=10)
+    assert ad_s["record_count"] == 1
+    assert ad_s["records"][0]["rel_path"] == "b_small.txt"
+    assert ad_s["root_bounds"]["truncated"] is True
+    assert ad_s["root_bounds"]["skipped_oversize_files"] == ["a_huge.txt"]

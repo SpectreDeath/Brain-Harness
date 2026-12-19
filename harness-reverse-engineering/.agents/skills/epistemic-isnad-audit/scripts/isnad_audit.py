@@ -137,7 +137,7 @@ _TEXT_HASH_EXTS = frozenset({".json", ".jsonl", ".py", ".md", ".txt", ".yaml", "
 def _lineage_sha256(target_path: Path) -> str:
     if target_path.suffix.lower() in _TEXT_HASH_EXTS:
         raw = bounded_read_bytes(target_path, _BUDGET.max_bytes, operation="isnad-sha256")
-        return hashlib.sha256(raw.replace(b"\r\n", b"\n")).hexdigest()
+        return hashlib.sha256(raw.replace(b"\r\n", b"\n").replace(b"\r", b"\n")).hexdigest()
     return sha256_file(target_path, _BUDGET.max_bytes, operation="isnad-sha256")
 
 

@@ -6,6 +6,7 @@ import ipaddress
 import json
 from pathlib import Path
 import re
+import socket
 import subprocess
 import sys
 from typing import Any
@@ -26,23 +27,80 @@ from portal_core.mcp_bridge import LOOPBACK_HOSTS, build_mcp_jsonrpc_frame  # no
 _GRAPHQL_MUTATION_RX = re.compile(r"\bmutation\b", re.IGNORECASE)
 
 
-def _enforce_host_policy(hostname: str | None, *, allow_hosts: list[str] | None, operation: str) -> str:
-    host = (hostname or "").strip().lower()
+def _is_public_ip(ip_str: str) -> bool:
+    try:
+        ip = ipaddress.ip_address(ip_str.split("%", 1)[0])
+    except ValueError:
+        return False
+    if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
+        ip = ip.ipv4_mapped
+    return not (
+        ip.is_private
+        or ip.is_loopback
+        or ip.is_link_local
+        or ip.is_multicast
+        or ip.is_reserved
+        or ip.is_unspecified
+        or not ip.is_global
+    )
+
+
+def _enforce_host_policy(
+    hostname: str | None,
+    *,
+    port: int = 80,
+    allow_hosts: list[str] | None,
+    operation: str,
+) -> str:
+    host = (hostname or "").strip().rstrip(".").lower()
     if not host:
         raise TargetFailure("malformed", "Target URL is missing a valid hostname", operation=operation)
     if allow_hosts is not None:
-        normalized_allow = {h.strip().lower() for h in allow_hosts if h.strip()}
+        normalized_allow = {h.strip().rstrip(".").lower() for h in allow_hosts if h.strip()}
         if host not in normalized_allow:
             raise TargetFailure("policy", f"Host {host!r} not in explicit allow_hosts", operation=operation)
         return host
+    if host in LOOPBACK_HOSTS or host.endswith((".localhost", ".local", ".internal")):
+        raise TargetFailure("policy", f"SSRF guard blocked local host {host!r} without allow_hosts", operation=operation)
     try:
-        ip_obj = ipaddress.ip_address(host)
-        if ip_obj.is_private or ip_obj.is_loopback or ip_obj.is_link_local or ip_obj.is_reserved or ip_obj.is_multicast:
-            raise TargetFailure("policy", f"SSRF guard blocked non-public IP {host!r}", operation=operation)
+        ipaddress.ip_address(host)
     except ValueError:
-        if host in LOOPBACK_HOSTS or host.endswith(".local"):
-            raise TargetFailure("policy", f"SSRF guard blocked local host {host!r} without allow_hosts", operation=operation)
+        try:
+            infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+        except OSError as exc:
+            raise TargetFailure("io", f"DNS resolution failed for {host!r}: {exc}", operation=operation) from exc
+        resolved = [info[4][0] for info in infos if info and len(info) >= 5 and info[4]]
+        if not resolved:
+            raise TargetFailure("io", f"No addresses resolved for {host!r}", operation=operation)
+        for ip_str in resolved:
+            if not _is_public_ip(ip_str):
+                raise TargetFailure("policy", f"SSRF guard blocked non-public IP {ip_str!r} for host {host!r}", operation=operation)
+    else:
+        if not _is_public_ip(host):
+            raise TargetFailure("policy", f"SSRF guard blocked non-public IP {host!r}", operation=operation)
     return host
+
+
+class _SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Re-run host/SSRF policy on every redirect hop and enforce a hop cap."""
+
+    def __init__(self, *, allow_hosts: list[str] | None, max_redirects: int = 5, operation: str) -> None:
+        self.allow_hosts = allow_hosts
+        self.max_redirects = max_redirects
+        self.operation = operation
+        self.redirects_seen = 0
+
+    def redirect_request(self, req: Any, fp: Any, code: int, msg: str, headers: Any, newurl: str) -> Any:
+        self.redirects_seen += 1
+        if self.redirects_seen > self.max_redirects:
+            raise TargetFailure("policy", f"Exceeded max_redirects={self.max_redirects}", operation=self.operation)
+        abs_url = urllib.parse.urljoin(req.full_url, newurl)
+        rp = urllib.parse.urlparse(abs_url)
+        if rp.scheme.lower() not in ("http", "https"):
+            raise TargetFailure("policy", f"Redirect to unsupported scheme {rp.scheme!r}", operation=self.operation)
+        rport = rp.port or (443 if rp.scheme.lower() == "https" else 80)
+        _enforce_host_policy(rp.hostname, port=rport, allow_hosts=self.allow_hosts, operation=self.operation)
+        return super().redirect_request(req, fp, code, msg, headers, abs_url)
 
 
 def _salvage_json(stdout_text: str) -> Any:
@@ -83,7 +141,8 @@ def fetch_http_readonly(
     parsed = urllib.parse.urlparse(url)
     if parsed.scheme.lower() not in ("http", "https"):
         raise TargetFailure("policy", f"Unsupported URL scheme {parsed.scheme!r}", operation="fetch_http_readonly")
-    host = _enforce_host_policy(parsed.hostname, allow_hosts=allow_hosts, operation="fetch_http_readonly")
+    port = parsed.port or (443 if parsed.scheme.lower() == "https" else 80)
+    host = _enforce_host_policy(parsed.hostname, port=port, allow_hosts=allow_hosts, operation="fetch_http_readonly")
 
     method = "GET"
     req_body: bytes | None = None
@@ -96,8 +155,11 @@ def fetch_http_readonly(
         headers["Content-Type"] = "application/json"
 
     req = urllib.request.Request(url, data=req_body, headers=headers, method=method)
+    opener = urllib.request.build_opener(
+        _SafeRedirectHandler(allow_hosts=allow_hosts, operation="fetch_http_readonly")
+    )
     try:
-        with urllib.request.urlopen(req, timeout=timeout_s) as resp:
+        with opener.open(req, timeout=timeout_s) as resp:
             status_code = int(getattr(resp, "status", 200))
             raw = resp.read(max_bytes + 1)
     except urllib.error.HTTPError as exc:

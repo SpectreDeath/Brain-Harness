@@ -21,7 +21,7 @@ Serve as the single universal connector hub for all spawned harnesses: read-only
 |---|---|
 | Prime Commit | `26aaa8f` |
 | Spawn ID | `spawn-harness-portal-hub-1` |
-| Graph Source | `brain-harness-portal-hub (skills=6)` |
+| Graph Source | `brain-harness-portal-hub (skills=5)` |
 | ICM Form | `system_map` |
 
 ## Quick Start

@@ -17,7 +17,7 @@ Conduct passive open-source intelligence investigations across public DNS/RDAP/C
 
 ## Scope Notes
 
-"Passive" here means read-only collection of public material. Tier 1 (public web APIs) and the offline parsers are the default. The Tier 2 CloakBrowser backend in `agent-reach-browser-bridge` is an explicit opt-in, used only to render public pages that need JavaScript. It stays read-only: no logins, no CAPTCHA solving, and no use to get around an access control. Anything that needs those belongs under the Out of Scope list above. To turn Tier 2 off entirely, remove it from the bridge's backend cascade.
+"Passive" here means read-only collection of public material. Tier 1 (public web APIs) and the offline parsers are the default. No CloakBrowser/CDP browser backend is implemented in this repo (`reach_bridge_engine.py` operates strictly on offline/API inputs); any future Tier 2 JS-rendering backend remains strictly read-only (no logins, no CAPTCHA solving, no access-control bypass).
 
 ## Reverse-Engineering Handoff
 

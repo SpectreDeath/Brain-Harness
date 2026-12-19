@@ -401,6 +401,20 @@ def test_audit_docs_rejects_invented_port_and_cli_command(tmp_path: Path) -> Non
     assert p4.returncode != 0
     assert "CLI_REFERENCE.md" in p4.stderr
 
+    # Unknown script section in multi-script CLI_REFERENCE.md -> MUST fail
+    cr_path.write_text(orig_cr + "\n## 9. Fake (`nonexistent_cli.py`)\n\n| Command | Purpose |\n|---|---|\n| `bogus` | nope |\n", encoding="utf-8")
+    p5 = subprocess.run([sys.executable, str(dst_h / "_tools" / "audit_docs.py")], capture_output=True, text=True)
+    assert p5.returncode != 0
+    assert "unknown script" in p5.stderr
+
+    # Dynamic command registration -> MUST report unchecked:dynamic_registration, never silent checked
+    cr_path.write_text(orig_cr, encoding="utf-8")
+    cli_path = dst_h / ".agents" / "skills" / "knowledge-graph-pipeline" / "scripts" / "kg_cli.py"
+    cli_path.write_text(cli_path.read_text(encoding="utf-8") + "\n# dynamic\ncli.add_command(object())\n", encoding="utf-8")
+    p6 = subprocess.run([sys.executable, str(dst_h / "_tools" / "audit_docs.py")], capture_output=True, text=True)
+    assert p6.returncode == 0
+    assert "unchecked:dynamic_registration" in p6.stdout
+
 
 def test_mind_artifact_miner_empty_dir_no_fake_candidate(tmp_path: Path) -> None:
     mind_tools = str(REPO_ROOT / "harness-mind-artifact-miner" / "_tools")
