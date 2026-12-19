@@ -3,12 +3,9 @@
 from __future__ import annotations
 
 import asyncio
-import ipaddress
 import json
 import re
-import socket
 import urllib.error
-import urllib.parse
 import urllib.request
 from typing import Any
 import structlog
@@ -17,89 +14,18 @@ from harness.kernel.context import ServiceContext, ServiceKey
 from harness.plugins.base import HarnessPlugin
 from harness.services.web_fetcher import (
     WEB_FETCHER_KEY,
+    SafeRedirectHandler as _SafeRedirectHandler,
     WebFetcherService,
     WebFetchResult,
     WebHttpResponse,
     WebMarkdownResult,
+    is_blocked_ip as _is_blocked_ip,
+    validate_public_http_url as _validate_fetch_url,
 )
 
 logger = structlog.get_logger(__name__)
 
 _MAX_RESPONSE_BYTES: int = 8 * 1024 * 1024  # 8 MiB
-_BLOCKED_HOSTNAMES: frozenset[str] = frozenset({
-    "localhost",
-    "localhost.localdomain",
-    "metadata.google.internal",
-})
-
-
-def _is_blocked_ip(ip_obj: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
-    if isinstance(ip_obj, ipaddress.IPv6Address) and ip_obj.ipv4_mapped is not None:
-        ip_obj = ip_obj.ipv4_mapped
-    return (
-        ip_obj.is_private
-        or ip_obj.is_loopback
-        or ip_obj.is_link_local
-        or ip_obj.is_reserved
-        or ip_obj.is_multicast
-        or ip_obj.is_unspecified
-    )
-
-
-def _validate_fetch_url(url: str) -> str:
-    """Reject non-HTTP(S) schemes, loopback/private/link-local IPs, and DNS resolutions to them."""
-    parsed = urllib.parse.urlsplit(str(url or "").strip())
-    scheme = parsed.scheme.lower()
-    if scheme not in ("http", "https"):
-        raise ValueError(f"Unsupported URL scheme {scheme!r}; only http/https allowed")
-    host = (parsed.hostname or "").strip().rstrip(".").lower()
-    if not host:
-        raise ValueError("URL must include a hostname")
-    if host in _BLOCKED_HOSTNAMES or host.endswith((".localhost", ".local", ".internal")):
-        raise ValueError(f"Blocked internal/local hostname: {host!r}")
-    # Literal IP check (covers IPv4, IPv6, and IPv4-mapped IPv6)
-    try:
-        ip_obj = ipaddress.ip_address(host)
-    except ValueError:
-        ip_obj = None
-    if ip_obj is not None:
-        if _is_blocked_ip(ip_obj):
-            raise ValueError(f"Blocked non-public IP address: {host!r}")
-        return parsed.geturl()
-    # Hostname DNS resolution check (fail closed)
-    port = parsed.port or (443 if scheme == "https" else 80)
-    try:
-        infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
-    except socket.gaierror as exc:
-        raise ValueError(f"DNS resolution failed for {host!r}: {exc}") from exc
-    if not infos:
-        raise ValueError(f"DNS resolution returned no addresses for {host!r}")
-    for info in infos:
-        addr_str = str(info[4][0]).split("%", 1)[0]
-        try:
-            resolved_ip = ipaddress.ip_address(addr_str)
-        except ValueError as exc:
-            raise ValueError(f"Unparseable resolved IP {addr_str!r} for {host!r}") from exc
-        if _is_blocked_ip(resolved_ip):
-            raise ValueError(f"Hostname {host!r} resolved to blocked non-public IP {addr_str!r}")
-    return parsed.geturl()
-
-
-class _SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
-    """Re-validate every redirect target URL against SSRF policy before following."""
-
-    def redirect_request(  # type: ignore[override]
-        self,
-        req: urllib.request.Request,
-        fp: Any,
-        code: int,
-        msg: str,
-        headers: Any,
-        newurl: str,
-    ) -> urllib.request.Request | None:
-        abs_url = urllib.parse.urljoin(req.full_url, newurl)
-        _validate_fetch_url(abs_url)
-        return super().redirect_request(req, fp, code, msg, headers, abs_url)
 
 
 def _read_bounded(response: Any, max_bytes: int = _MAX_RESPONSE_BYTES) -> bytes:

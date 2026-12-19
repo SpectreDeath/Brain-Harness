@@ -191,6 +191,8 @@ async def test_github_token_never_sent_to_lookalike_or_other_provider_hosts(tmp_
     assert _is_github_host("https://github.com/owner/repo/archive/main.zip") is True
     assert _is_github_host("https://api.github.com/repos/owner/repo") is True
     assert _is_github_host("https://codeload.github.com/owner/repo/zip/main") is True
+    assert _is_github_host("https://github.com/owner/repo/archive/main.zip", require_https=True) is True
+    assert _is_github_host("http://github.com/owner/repo/archive/main.zip", require_https=True) is False
     for bad in (
         "https://github.com.evil.example/a.zip",
         "https://evil-github.com/a.zip",
@@ -200,6 +202,22 @@ async def test_github_token_never_sent_to_lookalike_or_other_provider_hosts(tmp_
     ):
         assert _is_github_host(bad) is False, f"Should reject {bad}"
 
+    from harness.ingestion.fetcher import _strip_auth_on_untrusted_host
+    import httpx
+
+    req_lookalike = httpx.Request("GET", "https://github.com.evil.example/hop2.zip", headers={"Authorization": "Bearer secret", "PRIVATE-TOKEN": "pt"})
+    await _strip_auth_on_untrusted_host(req_lookalike)
+    assert "authorization" not in req_lookalike.headers
+    assert "private-token" not in req_lookalike.headers
+
+    req_http = httpx.Request("GET", "http://github.com/hop2.zip", headers={"Authorization": "Bearer secret"})
+    await _strip_auth_on_untrusted_host(req_http)
+    assert "authorization" not in req_http.headers
+
+    req_ok = httpx.Request("GET", "https://codeload.github.com/owner/repo/zip/main", headers={"Authorization": "Bearer secret"})
+    await _strip_auth_on_untrusted_host(req_ok)
+    assert req_ok.headers.get("authorization") == "Bearer secret"
+
     fetcher = RepoFetcher(plugin_dir=tmp_path, github_token="ghp_test_token_value")
     captured_headers: list[dict[str, str]] = []
 
@@ -208,6 +226,10 @@ async def test_github_token_never_sent_to_lookalike_or_other_provider_hosts(tmp_
         raise RuntimeError("stop_after_capture")
 
     with patch.object(RepoFetcher, "_download_zip_streaming", _fake_download):
+        with pytest.raises(Exception):
+            await fetcher._fetch_remote_zip("http://github.com/owner/repo/plugin.zip")
+        assert "Authorization" not in captured_headers[-1]
+
         with pytest.raises(Exception):
             await fetcher._fetch_remote_zip("https://github.com.evil.example/plugin.zip")
         assert "Authorization" not in captured_headers[-1]

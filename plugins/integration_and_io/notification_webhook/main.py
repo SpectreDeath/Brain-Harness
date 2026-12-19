@@ -18,6 +18,7 @@ from harness.services.notification import (
     TaskEventResult,
     WebhookDeliveryResult,
 )
+from harness.services.web_fetcher import SafeRedirectHandler, validate_public_http_url
 
 logger = structlog.get_logger(__name__)
 
@@ -41,11 +42,12 @@ def notify_webhook(
     payload: dict[str, Any],
     timeout: float = 10.0,
 ) -> dict[str, Any]:
-    """Send JSON payload to a target webhook URL."""
+    """Send JSON payload to a target webhook URL (SSRF-guarded)."""
     try:
+        safe_url = validate_public_http_url(url)
         data_bytes = json.dumps(payload).encode("utf-8")
         req = urllib.request.Request(
-            url,
+            safe_url,
             data=data_bytes,
             headers={
                 "Content-Type": "application/json",
@@ -54,7 +56,8 @@ def notify_webhook(
             method="POST",
         )
 
-        with urllib.request.urlopen(req, timeout=timeout) as response:
+        opener = urllib.request.build_opener(SafeRedirectHandler)
+        with opener.open(req, timeout=timeout) as response:
             status_code = response.getcode()
             raw_body = response.read().decode("utf-8", errors="replace")
             return {

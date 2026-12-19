@@ -63,16 +63,24 @@ _ALLOWED_GITHUB_HOSTS: frozenset[str] = frozenset({
 })
 
 
-def _is_github_host(url: str) -> bool:
+def _is_github_host(url: str, *, require_https: bool = False) -> bool:
     """Return True only if ``url`` targets an exact allowlisted GitHub host."""
     try:
         parsed = urlsplit(url)
     except ValueError:
         return False
-    if parsed.scheme.lower() not in ("http", "https"):
+    allowed_schemes = ("https",) if require_https else ("http", "https")
+    if parsed.scheme.lower() not in allowed_schemes:
         return False
     host = (parsed.hostname or "").strip().rstrip(".").lower()
     return host in _ALLOWED_GITHUB_HOSTS
+
+
+async def _strip_auth_on_untrusted_host(request: httpx.Request) -> None:
+    """Strip auth headers on any request/redirect hop not targeting HTTPS allowlisted GitHub hosts."""
+    if not _is_github_host(str(request.url), require_https=True):
+        request.headers.pop("authorization", None)
+        request.headers.pop("private-token", None)
 
 
 class FetchError(Exception):
@@ -356,12 +364,16 @@ class RepoFetcher:
 
         zip_path = self._plugin_dir / f"{dir_name}.zip"
         headers: dict[str, str] = {}
-        if self._token and _is_github_host(url):
+        if self._token and _is_github_host(url, require_https=True):
             headers["Authorization"] = f"Bearer {self._token}"
 
         logger.info("Downloading remote ZIP archive", url=url)
         try:
-            async with httpx.AsyncClient(follow_redirects=True, timeout=120.0) as client:
+            async with httpx.AsyncClient(
+                follow_redirects=True,
+                timeout=120.0,
+                event_hooks={"request": [_strip_auth_on_untrusted_host]},
+            ) as client:
                 await self._download_zip_streaming(client, url, headers, zip_path)
         except Exception as e:
             zip_path.unlink(missing_ok=True)
@@ -428,7 +440,7 @@ class RepoFetcher:
         headers: dict[str, str] = {}
         if provider == "github":
             headers["Accept"] = "application/vnd.github+json"
-            if self._token and _is_github_host(zip_url):
+            if self._token and _is_github_host(zip_url, require_https=True):
                 headers["Authorization"] = f"Bearer {self._token}"
 
         logger.info(
@@ -441,7 +453,11 @@ class RepoFetcher:
         )
 
         try:
-            async with httpx.AsyncClient(follow_redirects=True, timeout=120.0) as client:
+            async with httpx.AsyncClient(
+                follow_redirects=True,
+                timeout=120.0,
+                event_hooks={"request": [_strip_auth_on_untrusted_host]},
+            ) as client:
                 await self._download_zip_streaming(client, zip_url, headers, zip_path)
 
         except httpx.HTTPStatusError as e:
@@ -456,7 +472,11 @@ class RepoFetcher:
             if provider == "github" and e.response.status_code == 404:
                 tag_url = f"https://github.com/{owner}/{repo}/archive/refs/tags/{ref}.zip"
                 try:
-                    async with httpx.AsyncClient(follow_redirects=True, timeout=120.0) as client:
+                    async with httpx.AsyncClient(
+                        follow_redirects=True,
+                        timeout=120.0,
+                        event_hooks={"request": [_strip_auth_on_untrusted_host]},
+                    ) as client:
                         await self._download_zip_streaming(client, tag_url, headers, zip_path)
                     return self._extract_zip(
                         zip_path,

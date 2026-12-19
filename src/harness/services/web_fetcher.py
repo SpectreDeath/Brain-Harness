@@ -2,10 +2,89 @@
 
 from __future__ import annotations
 
+import ipaddress
+import socket
 from typing import Any, Protocol, runtime_checkable
+import urllib.parse
+import urllib.request
 from pydantic import BaseModel, Field
 
 from harness.kernel.context import ServiceKey
+
+_BLOCKED_HOSTNAMES: frozenset[str] = frozenset({
+    "localhost",
+    "localhost.localdomain",
+    "metadata.google.internal",
+})
+
+
+def is_blocked_ip(ip_obj: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
+    """Return True for any non-global IP (loopback, RFC1918, CGNAT 100.64/10, link-local, reserved, etc.)."""
+    if isinstance(ip_obj, ipaddress.IPv6Address) and ip_obj.ipv4_mapped is not None:
+        ip_obj = ip_obj.ipv4_mapped
+    return (
+        ip_obj.is_private
+        or ip_obj.is_loopback
+        or ip_obj.is_link_local
+        or ip_obj.is_reserved
+        or ip_obj.is_multicast
+        or ip_obj.is_unspecified
+        or not ip_obj.is_global
+    )
+
+
+def validate_public_http_url(url: str) -> str:
+    """Reject non-HTTP(S) schemes, internal hostnames, non-global IPs (incl. CGNAT), and DNS resolutions to them."""
+    parsed = urllib.parse.urlsplit(str(url or "").strip())
+    scheme = parsed.scheme.lower()
+    if scheme not in ("http", "https"):
+        raise ValueError(f"Unsupported URL scheme {scheme!r}; only http/https allowed")
+    host = (parsed.hostname or "").strip().rstrip(".").lower()
+    if not host:
+        raise ValueError("URL must include a hostname")
+    if host in _BLOCKED_HOSTNAMES or host.endswith((".localhost", ".local", ".internal")):
+        raise ValueError(f"Blocked internal/local hostname: {host!r}")
+    try:
+        ip_obj = ipaddress.ip_address(host)
+    except ValueError:
+        ip_obj = None
+    if ip_obj is not None:
+        if is_blocked_ip(ip_obj):
+            raise ValueError(f"Blocked non-public IP address: {host!r}")
+        return parsed.geturl()
+    port = parsed.port or (443 if scheme == "https" else 80)
+    try:
+        infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    except socket.gaierror as exc:
+        raise ValueError(f"DNS resolution failed for {host!r}: {exc}") from exc
+    if not infos:
+        raise ValueError(f"DNS resolution returned no addresses for {host!r}")
+    for info in infos:
+        addr_str = str(info[4][0]).split("%", 1)[0]
+        try:
+            resolved_ip = ipaddress.ip_address(addr_str)
+        except ValueError as exc:
+            raise ValueError(f"Unparseable resolved IP {addr_str!r} for {host!r}") from exc
+        if is_blocked_ip(resolved_ip):
+            raise ValueError(f"Hostname {host!r} resolved to blocked non-public IP {addr_str!r}")
+    return parsed.geturl()
+
+
+class SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Re-validate every redirect target URL against SSRF policy before following."""
+
+    def redirect_request(  # type: ignore[override]
+        self,
+        req: urllib.request.Request,
+        fp: Any,
+        code: int,
+        msg: str,
+        headers: Any,
+        newurl: str,
+    ) -> urllib.request.Request | None:
+        abs_url = urllib.parse.urljoin(req.full_url, newurl)
+        validate_public_http_url(abs_url)
+        return super().redirect_request(req, fp, code, msg, headers, abs_url)
 
 
 class WebFetchResult(BaseModel):

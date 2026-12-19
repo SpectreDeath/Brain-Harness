@@ -121,9 +121,19 @@ class OpenAPISourceResolver(SourceResolver):
 
         if raw_source.startswith(("http://", "https://")):
             import httpx
+            from harness.services.web_fetcher import validate_public_http_url
 
-            async with httpx.AsyncClient(timeout=30.0, follow_redirects=True) as client:
-                resp = await client.get(raw_source)
+            safe_url = validate_public_http_url(raw_source)
+
+            async def _check_redirect_ssrf(request: httpx.Request) -> None:
+                validate_public_http_url(str(request.url))
+
+            async with httpx.AsyncClient(
+                timeout=30.0,
+                follow_redirects=True,
+                event_hooks={"request": [_check_redirect_ssrf]},
+            ) as client:
+                resp = await client.get(safe_url)
                 resp.raise_for_status()
                 spec_content = resp.text
         elif Path(raw_source).exists():
