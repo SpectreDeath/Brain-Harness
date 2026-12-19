@@ -156,9 +156,112 @@ def _resolve_root(argv: list[str] | None = None) -> pathlib.Path:
     return pathlib.Path(__file__).resolve().parent.parent
 
 
-def _check_card_ports_and_cli(root: pathlib.Path, card_txt: str) -> tuple[list[str], str]:
+def _extract_script_commands(script_path: pathlib.Path) -> set[str]:
+    src = script_path.read_text(encoding="utf-8", errors="replace")
+    cmds = set(re.findall(r'\.command\(\s*["\']([^"\']+)["\']', src))
+    cmds |= set(re.findall(r'add_parser\(\s*["\']([^"\']+)["\']', src))
+    return cmds
+
+
+def _extract_doc_commands(text: str) -> set[str]:
+    doc_cmds: set[str] = set()
+    in_cmds_block = False
+    in_cmd_table = False
+    for line in text.splitlines():
+        stripped = line.strip()
+        if re.match(r"^Commands:\s*$", stripped):
+            in_cmds_block = True
+            continue
+        if in_cmds_block:
+            if not stripped or stripped.startswith(("#", "```")):
+                in_cmds_block = False
+            else:
+                cm = re.match(r"^\s+([a-z0-9][a-z0-9_-]*)\s{2,}", line)
+                if cm:
+                    doc_cmds.add(cm.group(1))
+                continue
+        if re.match(r"^\|\s*Command\s*\|", stripped, re.IGNORECASE):
+            in_cmd_table = True
+            continue
+        if in_cmd_table:
+            if not stripped.startswith("|"):
+                in_cmd_table = False
+            elif re.match(r"^\|\s*[-:]+", stripped):
+                continue
+            else:
+                first_cell = stripped.split("|")[1]
+                for tok in re.findall(r"`([a-z0-9][a-z0-9_-]*)(?:\s|`|$)", first_cell):
+                    doc_cmds.add(tok)
+                continue
+        bm = re.match(r"^[-*]\s*`([a-z0-9][a-z0-9_-]*)(?:\s|`|$)", stripped)
+        if bm:
+            doc_cmds.add(bm.group(1))
+    return doc_cmds
+
+
+def _check_cli_reference(root: pathlib.Path, cli_cmds: set[str]) -> tuple[list[str], str]:
+    cr_path = root / "docs" / "CLI_REFERENCE.md"
+    if not cr_path.is_file():
+        return [], "unchecked:missing_file"
+    cr_txt = cr_path.read_text(encoding="utf-8", errors="replace")
+    # Split into ## sections to detect multi-script references (e.g. osint, reverse-engineering)
+    sections = list(re.finditer(r"^##\s+([^\n]+)\n(.*?)(?=\n##\s|\Z)", cr_txt, re.MULTILINE | re.DOTALL))
+    script_sections: list[tuple[str, str, str]] = []
+    for m in sections:
+        hdr, body = m.group(1), m.group(2)
+        sm = re.search(r"\(`?([A-Za-z0-9_.-]+\.py)`?\)", hdr)
+        if sm:
+            script_sections.append((hdr.strip(), sm.group(1), body))
+
+    errs: list[str] = []
+    if script_sections:
+        skills_dir = root / ".agents" / "skills"
+        script_map: dict[str, pathlib.Path] = {}
+        if skills_dir.is_dir():
+            for sp in skills_dir.glob("*/scripts/*.py"):
+                script_map[sp.name] = sp
+        checked_scripts: dict[str, set[str]] = {}
+        total_cmds = 0
+        for hdr, sname, body in script_sections:
+            sp = script_map.get(sname)
+            if sp is None:
+                continue
+            actual = _extract_script_commands(sp)
+            if not actual:
+                continue
+            checked_scripts.setdefault(sname, set()).update(_extract_doc_commands(body))
+            checked_scripts[sname + "::actual"] = actual
+        for sname in sorted(k for k in checked_scripts if not k.endswith("::actual")):
+            actual = checked_scripts[sname + "::actual"]
+            documented = checked_scripts[sname]
+            total_cmds += len(actual)
+            missing = sorted(actual - documented)
+            extra = sorted(documented - actual)
+            if missing:
+                errs.append(f"docs/CLI_REFERENCE.md omits command(s) for {sname}: {missing}")
+            if extra:
+                errs.append(f"docs/CLI_REFERENCE.md claims unknown command(s) for {sname}: {extra}")
+        return errs, f"checked:{total_cmds}_cmds" if total_cmds else "unchecked:no_enumerable_cmds"
+
+    if not cli_cmds:
+        return [], "unchecked:no_enumerable_cmds"
+    documented = _extract_doc_commands(cr_txt)
+    if not documented:
+        return [f"docs/CLI_REFERENCE.md contains no parseable commands (expected {sorted(cli_cmds)})"], "checked:0_cmds"
+    missing = sorted(cli_cmds - documented)
+    extra = sorted(documented - cli_cmds)
+    if missing:
+        errs.append(f"docs/CLI_REFERENCE.md omits CLI command(s): {missing}")
+    if extra:
+        errs.append(f"docs/CLI_REFERENCE.md claims unknown CLI command(s): {extra}")
+    return errs, f"checked:{len(cli_cmds)}_cmds"
+
+
+def _check_card_ports_and_cli(root: pathlib.Path, card_txt: str) -> tuple[list[str], str, str]:
     errs: list[str] = []
     completeness_status = "skipped:no_cli_frontmatter"
+    cli_ref_status = "unchecked:no_cli_frontmatter"
+    cli_cmds: set[str] = set()
     mk_path = root / "microkernel.json"
     mk = json.loads(mk_path.read_text(encoding="utf-8"))
     snap = mk.get("snap_protocol") or {}
@@ -192,27 +295,28 @@ def _check_card_ports_and_cli(root: pathlib.Path, card_txt: str) -> tuple[list[s
             if not cli_path.is_file():
                 errs.append(f"Root CARD.md frontmatter cli not found: {cli_rel!r}")
                 completeness_status = "skipped:missing_cli_file"
+                cli_ref_status = "unchecked:missing_cli_file"
             else:
-                src = cli_path.read_text(encoding="utf-8", errors="replace")
-                cmds = set(re.findall(r'\.command\(\s*["\']([^"\']+)["\']', src))
-                cmds |= set(re.findall(r'add_parser\(\s*["\']([^"\']+)["\']', src))
+                cli_cmds = _extract_script_commands(cli_path)
                 sec = re.search(r"## Agent CLI & Tool Surface(.*?)(?:\n## |\Z)", card_txt, re.DOTALL)
                 if not sec:
                     completeness_status = "skipped:no_card_cli_section"
-                elif not cmds:
+                elif not cli_cmds:
                     completeness_status = "skipped:no_enumerable_cmds"
                 else:
-                    completeness_status = f"checked:{len(cmds)}_cmds"
+                    completeness_status = f"checked:{len(cli_cmds)}_cmds"
                     listed: set[str] = set()
                     for line in sec.group(1).splitlines():
                         rm = re.match(r"^\|\s*`([a-z0-9][a-z0-9_-]*)`\s*\|", line.strip())
                         if rm:
                             listed.add(rm.group(1))
-                            if rm.group(1) not in cmds:
+                            if rm.group(1) not in cli_cmds:
                                 errs.append(f"Root CARD.md Agent CLI table claims unknown command {rm.group(1)!r} not found in {cli_rel}")
-                    unlisted = sorted(cmds - listed)
+                    unlisted = sorted(cli_cmds - listed)
                     if unlisted:
                         errs.append(f"Root CARD.md Agent CLI table omits CLI command(s) from {cli_rel}: {unlisted}")
+                cr_errs, cli_ref_status = _check_cli_reference(root, cli_cmds)
+                errs.extend(cr_errs)
 
     ascii_match = re.search(r"```ascii\s*\n(.*?)```", card_txt, re.DOTALL)
     if ascii_match:
@@ -229,7 +333,7 @@ def _check_card_ports_and_cli(root: pathlib.Path, card_txt: str) -> tuple[list[s
         script_rel = m.group(1)
         if not (root / script_rel).is_file():
             errs.append(f"Root CARD.md references missing script {script_rel!r}")
-    return errs, completeness_status
+    return errs, completeness_status, cli_ref_status
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -254,7 +358,7 @@ def main(argv: list[str] | None = None) -> int:
         print("Root CARD.md missing harness_card/1 frontmatter or Stage Progression Table", file=sys.stderr)
         return 1
 
-    port_cli_errs, completeness_status = _check_card_ports_and_cli(root, card_txt)
+    port_cli_errs, completeness_status, cli_ref_status = _check_card_ports_and_cli(root, card_txt)
     if port_cli_errs:
         print(f"CARD.md port/CLI cross-check failed: {port_cli_errs}", file=sys.stderr)
         return 1
@@ -287,7 +391,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Broken relative documentation links: {broken}", file=sys.stderr)
         return 1
 
-    print(f"DOCS_AUDIT_OK (cli_completeness={completeness_status})")
+    print(f"DOCS_AUDIT_OK (cli_completeness={completeness_status}, cli_reference={cli_ref_status})")
     return 0
 
 

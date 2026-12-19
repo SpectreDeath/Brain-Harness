@@ -66,10 +66,10 @@ All OSINT CLI tools live under `.agents/skills/agent-reach-browser-bridge/script
 | Command | Arguments / Options | Behavior |
 |---|---|---|
 | `usaspending` | `TARGET` (`--live`, `--cache-dir`, `--cache-ttl`, `--timeout`) | Parses USAspending federal contract/grant awards, amounts, UEIs, and awarding agencies. |
-| `nonprofit-990` | `TARGET` (`--live`, `--cache-dir`, `--cache-ttl`, `--timeout`) | Parses ProPublica Nonprofit Explorer IRS 990 organization & filing revenues/assets/expenses. |
-| `courts` | `TARGET` (`--live`, `--cache-dir`, `--cache-ttl`, `--timeout`) | Parses CourtListener dockets, parties, judges, dates filed, and RECAP case citations. |
-| `lobbying` | `TARGET` (`--live`, `--cache-dir`, `--cache-ttl`, `--timeout`) | Parses FEC campaign finance committee disclosures and Senate LDA lobbying filings. |
-| `tabular` | `TARGET` (`--keyword STR`, `--delimiter CHAR`, `-o/--output`) | Streaming bounded CSV/TSV/JSONL corpus profiler with column types, domains/emails, and keyword hits. |
+| `nonprofit990` | `TARGET` (`--live`, `--cache-dir`, `--cache-ttl`, `--timeout`) | Inspect ProPublica Nonprofit Explorer IRS Form 990 JSON. |
+| `court-docket` | `TARGET` (`--live`, `--cache-dir`, `--cache-ttl`, `--timeout`) | Inspect CourtListener / RECAP federal docket JSON. |
+| `lobbying` | `TARGET` (`--live`, `--cache-dir`, `--cache-ttl`, `--timeout`) | Inspect FEC campaign finance or Senate LDA lobbying JSON. |
+| `tabular-ingest` | `TARGET` (`--keyword STR`, `--delimiter CHAR`, `-o/--output`) | Stream-profile a CSV, TSV, or JSONL OSINT corpus with column types, domains/emails, and keyword hits. |
 
 ## 6. Timed Transcripts & Comms Forensics (`osint_comms.py`)
 

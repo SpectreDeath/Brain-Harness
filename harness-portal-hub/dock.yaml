@@ -22,12 +22,22 @@ tools:
 - ai-file-analysis-agent
 - dynamic-model-router
 - structured-data-scout
+ports:
+  requires:
+  - action_proposal/1
+  - json/any
+  provides:
+  - pipeline_report/1
+  - envelope/1
+  - bundle/2
+  - kg_triples/1
+  - records/1
 entrypoints:
   validate:
-    description: Verify required harness files, microkernel schema/ports, CARD frontmatter, and skill cards.
+    description: Verify required harness files, microkernel/CARD/dock port parity, and skill cards.
     write_path: false
     steps:
-    - command: python -c "import json, pathlib; r=pathlib.Path('.'); assert all((r/f).is_file() and (r/f).read_text(encoding='utf-8').strip() for f in ('AGENTS.md','dock.yaml','CARD.md','microkernel.json')); mk=json.loads((r/'microkernel.json').read_text(encoding='utf-8')); assert mk.get('schema')=='harness_microkernel/1' and mk['snap_protocol']['requires'] and mk['snap_protocol']['provides']; assert 'harness_card/1' in (r/'CARD.md').read_text(encoding='utf-8'); sk=[d for d in (r/'.agents'/'skills').iterdir() if d.is_dir() and (d/'SKILL.md').is_file()]; assert sk and all((d/'CARD.md').is_file() for d in sk); print('DOCK_HARNESS_OK')"
+    - command: python -c "import json,pathlib; r=pathlib.Path('.'); assert all((r/f).is_file() and (r/f).read_text(encoding='utf-8').strip() for f in ('AGENTS.md','dock.yaml','CARD.md','microkernel.json')); mk=json.loads((r/'microkernel.json').read_text(encoding='utf-8')); req=set(mk['snap_protocol']['requires']); prov=set(mk['snap_protocol']['provides']); assert mk.get('schema')=='harness_microkernel/1' and req and prov; assert 'harness_card/1' in (r/'CARD.md').read_text(encoding='utf-8'); ln=(r/'dock.yaml').read_text(encoding='utf-8').splitlines(); i=ln.index('ports'+chr(58)); j=next(k for k in range(i+1,len(ln)) if ln[k] and not ln[k][0].isspace()); pb=ln[i+1:j]; ri=pb.index('  requires'+chr(58)); pi=pb.index('  provides'+chr(58)); dr={x[4:].strip() for x in pb[ri+1:pi] if x.startswith('  - ')}; dp={x[4:].strip() for x in pb[pi+1:] if x.startswith('  - ')}; assert dr==req and dp==prov; sk=[d for d in (r/'.agents'/'skills').iterdir() if d.is_dir() and (d/'SKILL.md').is_file()]; assert sk and all((d/'CARD.md').is_file() for d in sk); print('DOCK_HARNESS_OK')"
       workdir: .
       expected_output: DOCK_HARNESS_OK
   audit-docs:

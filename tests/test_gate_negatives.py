@@ -390,6 +390,17 @@ def test_audit_docs_rejects_invented_port_and_cli_command(tmp_path: Path) -> Non
     assert p3.returncode != 0
     assert "omits CLI command" in p3.stderr
 
+    # Rename a documented command in docs/CLI_REFERENCE.md -> fails bidirectional CLI_REFERENCE check
+    card_path.write_text(orig_card, encoding="utf-8")
+    cr_path = dst_h / "docs" / "CLI_REFERENCE.md"
+    orig_cr = cr_path.read_text(encoding="utf-8")
+    mutated_cr = orig_cr.replace("`ingest-triples ", "`renamed-bogus-cmd ")
+    assert mutated_cr != orig_cr
+    cr_path.write_text(mutated_cr, encoding="utf-8")
+    p4 = subprocess.run([sys.executable, str(dst_h / "_tools" / "audit_docs.py")], capture_output=True, text=True)
+    assert p4.returncode != 0
+    assert "CLI_REFERENCE.md" in p4.stderr
+
 
 def test_mind_artifact_miner_empty_dir_no_fake_candidate(tmp_path: Path) -> None:
     mind_tools = str(REPO_ROOT / "harness-mind-artifact-miner" / "_tools")

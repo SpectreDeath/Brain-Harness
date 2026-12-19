@@ -12,6 +12,7 @@ Entrypoint script: `.agents/skills/shim-harness-governor/scripts/gov_cli.py`
 | `check-permissions <REQUESTS_JSON>` | Audit tool/path requests against 4-tier permissions and path-jail rules. |
 | `audit-review <REVIEW_JSON>` | Verify 5-stage Elephant-Goldfish review and 6-layer context stack budgets. |
 | `guard-loop <EVENTS_JSON>` | Enforce token/step/failure circuit breakers, branch divergence caps, and loopback/SSH-key containment. |
+| `audit-separation <SPEC_JSON>` | Audit three-party consequential authorization, objection conflict-of-interest/dissent, and append-only logs. |
 | `inspect-bundle <BUNDLE>` / `kg-export <BUNDLE>` | Verify `gov_core.bundle/2` checksums and emit `gov_core.kg_triples/1`. |
 | `audit-hooks <HOOKS_JSON>` | Audit user-only lifecycle hooks (`on_session_start`, `pre_bash`, `post_bash`, `post_turn`) with tempfile stdio capture. |
 | `check-repo-trust <WORKSPACE>` | Enforce per-folder trust gating for repo instructions/skills and keep hooks/MCP user-only. |

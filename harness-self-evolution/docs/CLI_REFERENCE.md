@@ -11,6 +11,8 @@ Entrypoint script: `.agents/skills/harness-compass/scripts/evo_cli.py`
 | `diagnose-harness <DIR>` | Audit a harness workspace against the 5-part architecture and 4 behavioral gates. |
 | `eval-compass <CANDIDATES_JSON>` | Rank evolutionary mutations under Compass generalization and R3 regression vetoes. |
 | `reflect <TRAJECTORIES_JSON>` | Mine recurring error motifs and stage non-auto-adopted proposal drafts. |
+| `check-traps <GATE_JSON>` | Block retries of killed mechanisms unless why `reason_died` no longer holds is named. |
+| `fork-round <ROUND_JSON>` | Plan a Fork-and-Flush diversity round from lane scores, misses, and dead-end traps. |
 | `inspect-bundle <BUNDLE>` / `kg-export <BUNDLE>` | Verify `evo_core.bundle/2` checksums and emit `evo_core.kg_triples/1`. |
 | `meta-promote <SPEC_JSON>` | Compare candidate vs incumbent trials under the blended dense score, `min_delta`, and held-out leakage guard. |
 | `repair-toolcall <PAYLOAD_FILE>` | Deterministically salvage fenced, trailing-comma, or truncated tool-call JSON payloads. |
