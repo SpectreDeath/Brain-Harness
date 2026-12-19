@@ -156,8 +156,9 @@ def _resolve_root(argv: list[str] | None = None) -> pathlib.Path:
     return pathlib.Path(__file__).resolve().parent.parent
 
 
-def _check_card_ports_and_cli(root: pathlib.Path, card_txt: str) -> list[str]:
+def _check_card_ports_and_cli(root: pathlib.Path, card_txt: str) -> tuple[list[str], str]:
     errs: list[str] = []
+    completeness_status = "skipped:no_cli_frontmatter"
     mk_path = root / "microkernel.json"
     mk = json.loads(mk_path.read_text(encoding="utf-8"))
     snap = mk.get("snap_protocol") or {}
@@ -190,12 +191,18 @@ def _check_card_ports_and_cli(root: pathlib.Path, card_txt: str) -> list[str]:
             cli_path = root / cli_rel
             if not cli_path.is_file():
                 errs.append(f"Root CARD.md frontmatter cli not found: {cli_rel!r}")
+                completeness_status = "skipped:missing_cli_file"
             else:
                 src = cli_path.read_text(encoding="utf-8", errors="replace")
                 cmds = set(re.findall(r'\.command\(\s*["\']([^"\']+)["\']', src))
                 cmds |= set(re.findall(r'add_parser\(\s*["\']([^"\']+)["\']', src))
                 sec = re.search(r"## Agent CLI & Tool Surface(.*?)(?:\n## |\Z)", card_txt, re.DOTALL)
-                if sec and cmds:
+                if not sec:
+                    completeness_status = "skipped:no_card_cli_section"
+                elif not cmds:
+                    completeness_status = "skipped:no_enumerable_cmds"
+                else:
+                    completeness_status = f"checked:{len(cmds)}_cmds"
                     listed: set[str] = set()
                     for line in sec.group(1).splitlines():
                         rm = re.match(r"^\|\s*`([a-z0-9][a-z0-9_-]*)`\s*\|", line.strip())
@@ -222,7 +229,7 @@ def _check_card_ports_and_cli(root: pathlib.Path, card_txt: str) -> list[str]:
         script_rel = m.group(1)
         if not (root / script_rel).is_file():
             errs.append(f"Root CARD.md references missing script {script_rel!r}")
-    return errs
+    return errs, completeness_status
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -247,7 +254,7 @@ def main(argv: list[str] | None = None) -> int:
         print("Root CARD.md missing harness_card/1 frontmatter or Stage Progression Table", file=sys.stderr)
         return 1
 
-    port_cli_errs = _check_card_ports_and_cli(root, card_txt)
+    port_cli_errs, completeness_status = _check_card_ports_and_cli(root, card_txt)
     if port_cli_errs:
         print(f"CARD.md port/CLI cross-check failed: {port_cli_errs}", file=sys.stderr)
         return 1
@@ -280,7 +287,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Broken relative documentation links: {broken}", file=sys.stderr)
         return 1
 
-    print("DOCS_AUDIT_OK")
+    print(f"DOCS_AUDIT_OK (cli_completeness={completeness_status})")
     return 0
 
 

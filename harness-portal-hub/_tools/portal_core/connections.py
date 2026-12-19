@@ -661,7 +661,6 @@ def connections_health(
     doc = load_connections(root, registry_path=registry_path)
     roots_map = _roots_from_doc(doc)
     results: list[dict[str, Any]] = []
-    all_ok = True
     hash_verified_count = 0
     existence_only_count = 0
     quarantined_count = 0
@@ -670,7 +669,6 @@ def connections_health(
         name = str(entry.get("name") or "")
         rid = str(entry["root_id"]) if entry.get("root_id") else None
         if entry.get("quarantined") or (rid and rid in roots_map and roots_map[rid].get("quarantined")):
-            all_ok = False
             quarantined_count += 1
             reason = str(entry.get("quarantine_reason") or "imported_root_requires_local_bind_root")
             results.append({
@@ -685,41 +683,55 @@ def connections_health(
         try:
             res = verify_connection(root, name, registry_path=registry_path)
             il = str(res.get("integrity_level") or ("hash-verified" if entry.get("expected_sha256") else "existence-only"))
-            if il == "hash-verified":
+            is_hashed = il == "hash-verified"
+            if is_hashed:
                 hash_verified_count += 1
             else:
                 existence_only_count += 1
             results.append({
                 "ref": res["ref"],
                 "healthy": True,
-                "status": "healthy",
+                "verified_by_hash": is_hashed,
+                "status": "hash-verified" if is_hashed else "existence-only",
                 "integrity_level": il,
                 "path": res["path"],
                 "sha256": res["sha256"],
             })
         except TargetFailure as exc:
-            all_ok = False
             failed_count += 1
             results.append({
                 "ref": f"conn:{name}",
                 "healthy": False,
+                "verified_by_hash": False,
                 "status": "degraded",
                 "integrity_level": "failed",
                 "error": str(exc),
                 "failure_kind": exc.failure_kind,
             })
     is_empty = len(results) == 0
-    overall_healthy = (not is_empty) and all_ok
-    overall_status = "empty" if is_empty else ("healthy" if all_ok else "degraded")
+    degraded_count = quarantined_count + failed_count
+    overall_healthy = (not is_empty) and degraded_count == 0
+    all_hash_verified = (not is_empty) and hash_verified_count == len(results)
+    if is_empty:
+        overall_status = "empty"
+    elif degraded_count > 0:
+        overall_status = "degraded"
+    elif existence_only_count > 0:
+        overall_status = "healthy_with_existence_only"
+    else:
+        overall_status = "healthy"
     return {
         "schema": "portal_core.connections_health/1",
         "healthy": overall_healthy,
+        "all_hash_verified": all_hash_verified,
         "status": overall_status,
         "connection_count": len(results),
+        "healthy_verified_count": hash_verified_count,
         "hash_verified_count": hash_verified_count,
         "existence_only_count": existence_only_count,
         "quarantined_count": quarantined_count,
         "failed_count": failed_count,
+        "degraded_count": degraded_count,
         "digest": sha256_hex(canonical_json(results)),
         "results": results,
     }
@@ -735,6 +747,10 @@ _SECRET_KEY_SUBSTRINGS = (
     "apikey",
     "private_key",
     "privatekey",
+    "authkey",
+    "auth_key",
+    "xauth",
+    "x_auth",
     "credential",
     "authorization",
     "access_key",
@@ -823,8 +839,8 @@ def show_connection(
     entry = resolve_connection_ref(root, name_or_ref, registry_path=registry_path)
     try:
         ver = verify_connection(root, name_or_ref, registry_path=registry_path)
-        health_status = "healthy"
         integrity_level = str(ver.get("integrity_level") or ("hash-verified" if entry.get("expected_sha256") else "existence-only"))
+        health_status = "hash-verified" if integrity_level == "hash-verified" else "existence-only"
         verify_error = None
         actual_sha = ver.get("sha256")
     except TargetFailure as exc:
@@ -932,11 +948,21 @@ def import_connections(
 
     quarantined_roots: list[str] = []
     quarantined_conns: list[str] = []
+    skipped_roots: list[dict[str, str]] = []
+    skipped_conns: list[dict[str, str]] = []
 
     for r in in_roots:
         if not isinstance(r, dict) or not r.get("root_id") or not r.get("path"):
             raise TargetFailure("malformed", "Each imported root must include root_id and path", operation="import")
         rid = _normalize_name(str(r["root_id"]), operation="import")
+        if merge and rid in roots_by_id:
+            existing_real = _real_path(Path(str(roots_by_id[rid]["path"])))
+            incoming_real = _real_path(Path(str(r["path"])))
+            skipped_roots.append({
+                "root_id": rid,
+                "reason": "local_root_matches" if existing_real == incoming_real else "local_root_exists_collision",
+            })
+            continue
         cleaned = _strip_secret_fields(r)
         cleaned["root_id"] = rid
         cleaned["read_only"] = True
@@ -956,6 +982,12 @@ def import_connections(
         if not isinstance(c, dict) or not c.get("name") or not c.get("path"):
             raise TargetFailure("malformed", "Each imported connection must include name and path", operation="import")
         cname = _normalize_name(str(c["name"]), operation="import")
+        if merge and cname in conns_by_name:
+            skipped_conns.append({
+                "ref": f"conn:{cname}",
+                "reason": "local_connection_exists_collision",
+            })
+            continue
         cleaned = _strip_secret_fields(c)
         cleaned["name"] = cname
         cleaned["ref"] = f"conn:{cname}"
@@ -1006,6 +1038,8 @@ def import_connections(
         "connection_count": len(conns),
         "quarantined_roots": sorted(set(quarantined_roots)),
         "quarantined_connections": sorted(set(quarantined_conns)),
+        "skipped_roots": skipped_roots,
+        "skipped_connections": skipped_conns,
         "registry_path": str(reg),
     }
 
@@ -1024,6 +1058,7 @@ def build_wiring_map(
     triples: list[dict[str, Any]] = []
     nodes: dict[str, dict[str, Any]] = {}
     degraded_refs: list[str] = []
+    existence_only_refs: list[str] = []
 
     for r in doc.get("roots") or []:
         if not isinstance(r, dict) or not r.get("root_id"):
@@ -1053,10 +1088,12 @@ def build_wiring_map(
             continue
         ref = f"conn:{c['name']}"
         h = health_by_ref.get(ref) or {"healthy": False, "status": "degraded", "integrity_level": "failed"}
-        status = str(h.get("status") or ("healthy" if h.get("healthy") else "degraded"))
+        status = str(h.get("status") or ("hash-verified" if h.get("healthy") else "degraded"))
         integrity_level = str(h.get("integrity_level") or ("hash-verified" if c.get("expected_sha256") else "existence-only"))
-        if status != "healthy":
+        if not h.get("healthy"):
             degraded_refs.append(ref)
+        elif integrity_level == "existence-only":
+            existence_only_refs.append(ref)
         nodes[ref] = {
             "id": ref,
             "layer": "digital",
@@ -1114,10 +1151,13 @@ def build_wiring_map(
         "schema": "portal_core.kg_triples/1",
         "map_schema": "portal_core.wiring_map/1",
         "healthy": health["healthy"],
+        "all_hash_verified": health["all_hash_verified"],
         "status": health["status"],
         "node_count": len(nodes),
         "degraded_count": len(degraded_refs),
         "degraded_refs": degraded_refs,
+        "existence_only_refs": existence_only_refs,
+        "healthy_verified_count": health["healthy_verified_count"],
         "hash_verified_count": health["hash_verified_count"],
         "existence_only_count": health["existence_only_count"],
         "quarantined_count": health["quarantined_count"],

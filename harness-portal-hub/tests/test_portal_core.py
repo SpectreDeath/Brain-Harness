@@ -575,7 +575,8 @@ def test_connection_lifecycle_manage_and_wiring_map(tmp_path: Path) -> None:
     assert listed["roots"] == ["vault"]
 
     shown = show_connection(ws, "conn:ext-recs")
-    assert shown["health_status"] == "healthy"
+    assert shown["health_status"] == "hash-verified"
+    assert shown["integrity_level"] == "hash-verified"
     assert shown["connection"]["root_id"] == "vault"
 
     wmap = build_wiring_map(ws)
@@ -600,6 +601,11 @@ def test_connection_lifecycle_manage_and_wiring_map(tmp_path: Path) -> None:
         "auth": {"api_key": "nested_secret_key"},
         "private_key": "pem_secret",
         "passwd": "pw_secret",
+        "authkey": "ak_secret",
+        "xauth": "xa_secret",
+        "apikey": "apk_secret",
+        "client_secret": "cs_secret",
+        "authorship": "keep-authorship",
         "nested_meta": {"db_auth": "db_a", "nested_list": [{"db_token": "deep_tok", "authors": ["a"], "safe": 1}]},
     }
     ws2 = tmp_path / "ws2"
@@ -625,11 +631,16 @@ def test_connection_lifecycle_manage_and_wiring_map(tmp_path: Path) -> None:
     assert "auth" not in shown_q["connection"]["meta"]
     assert "private_key" not in shown_q["connection"]["meta"]
     assert "passwd" not in shown_q["connection"]["meta"]
+    assert "authkey" not in shown_q["connection"]["meta"]
+    assert "xauth" not in shown_q["connection"]["meta"]
+    assert "apikey" not in shown_q["connection"]["meta"]
+    assert "client_secret" not in shown_q["connection"]["meta"]
     assert "db_auth" not in shown_q["connection"]["meta"]["nested_meta"]
     assert "db_token" not in shown_q["connection"]["meta"]["nested_meta"]["nested_list"][0]
     assert shown_q["connection"]["meta"]["label"] == "keep-me"
     assert shown_q["connection"]["meta"]["author"] == "keep-author"
     assert shown_q["connection"]["meta"]["authority"] == "keep-authority"
+    assert shown_q["connection"]["meta"]["authorship"] == "keep-authorship"
     assert shown_q["connection"]["meta"]["nested_meta"]["nested_list"][0]["authors"] == ["a"]
     assert shown_q["connection"]["meta"]["nested_meta"]["nested_list"][0]["safe"] == 1
 
@@ -651,6 +662,24 @@ def test_connection_lifecycle_manage_and_wiring_map(tmp_path: Path) -> None:
     bind_root(ws2, root_id="vault", root_path=ext, max_files=10, max_bytes=4096)
     adapted_ok = adapt_connection(ws2, "conn:ext-recs", output_port="records/1")
     assert adapted_ok["record_count"] == 1
+
+    # Import overwrite guard: colliding root_id & connection name MUST NOT replace local state
+    alt_ext = tmp_path / "alt_ext"
+    alt_ext.mkdir()
+    (alt_ext / "records.json").write_text(json.dumps([{"id": 999}]), encoding="utf-8")
+    collision_payload = {
+        "schema": "portal_core.connections/1",
+        "roots": [{"root_id": "vault", "path": str(alt_ext), "read_only": True}],
+        "connections": [{"name": "ext-recs", "path": "other.json", "root_id": "vault", "kind": "json"}],
+    }
+    imp_col = import_connections(ws2, collision_payload, merge=True)
+    assert any(r["root_id"] == "vault" and r["reason"] == "local_root_exists_collision" for r in imp_col["skipped_roots"])
+    assert any(c["ref"] == "conn:ext-recs" and c["reason"] == "local_connection_exists_collision" for c in imp_col["skipped_connections"])
+    # Local binding & root remain intact and readable
+    after_col = adapt_connection(ws2, "conn:ext-recs", output_port="records/1")
+    assert after_col["records"] == [{"id": 1}]
+    shown_after = show_connection(ws2, "conn:ext-recs")
+    assert shown_after["health_status"] == "hash-verified"
 
     # Remove binding leaves underlying file untouched
     rem = remove_connection(ws, "conn:ext-recs")
@@ -708,14 +737,21 @@ def test_declared_external_root_full_lifecycle(tmp_path: Path) -> None:
 
     hlth = connections_health(ws)
     assert hlth["healthy"] is True
-    assert hlth["status"] == "healthy"
+    assert hlth["all_hash_verified"] is False
+    assert hlth["status"] == "healthy_with_existence_only"
+    assert hlth["healthy_verified_count"] == 1
     assert hlth["hash_verified_count"] == 1
     assert hlth["existence_only_count"] == 1
+    assert hlth["degraded_count"] == 0
 
     wmap = build_wiring_map(ws)
     assert wmap["healthy"] is True
+    assert wmap["all_hash_verified"] is False
+    assert wmap["status"] == "healthy_with_existence_only"
+    assert wmap["healthy_verified_count"] == 1
     assert wmap["hash_verified_count"] == 1
     assert wmap["existence_only_count"] == 1
+    assert wmap["existence_only_refs"] == ["conn:ext-dir"]
     assert any(t["predicate"] == "mounted_in_root" and t["object"] == "root:ext_scratch" for t in wmap["triples"])
     assert any(t["predicate"] == "integrity_level" and t["object"] == "hash-verified" for t in wmap["triples"])
     assert any(t["predicate"] == "integrity_level" and t["object"] == "existence-only" for t in wmap["triples"])
