@@ -52,10 +52,11 @@ class TestWebFetcherPlugin:
         mock_response.info.return_value.get_content_charset.return_value = "utf-8"
         mock_response.info.return_value.__iter__.return_value = [("content-type", "text/html")]
         mock_response.read.return_value = b"<h1>Example Domain</h1>"
+        mock_opener = MagicMock()
+        mock_opener.open.return_value.__enter__.return_value = mock_response
+        fake_dns = [(2, 1, 6, "", ("93.184.216.34", 443))]
 
-        with patch("urllib.request.urlopen") as mock_open:
-            mock_open.return_value.__enter__.return_value = mock_response
-
+        with patch("socket.getaddrinfo", return_value=fake_dns), patch("urllib.request.build_opener", return_value=mock_opener):
             res = web_fetch_url("https://example.com")
             assert res["status"] == "ok"
             assert res["status_code"] == 200
@@ -70,10 +71,11 @@ class TestWebFetcherPlugin:
         mock_response.getcode.return_value = 201
         mock_response.info.return_value = {"Content-Type": "application/json"}
         mock_response.read.return_value = b'{"created": true, "id": 123}'
+        mock_opener = MagicMock()
+        mock_opener.open.return_value.__enter__.return_value = mock_response
+        fake_dns = [(2, 1, 6, "", ("93.184.216.34", 443))]
 
-        with patch("urllib.request.urlopen") as mock_open:
-            mock_open.return_value.__enter__.return_value = mock_response
-
+        with patch("socket.getaddrinfo", return_value=fake_dns), patch("urllib.request.build_opener", return_value=mock_opener):
             res = web_http_request(
                 "https://api.example.com/items",
                 method="POST",
@@ -101,10 +103,11 @@ class TestWebFetcherPlugin:
         mock_response.info.return_value.get_content_charset.return_value = "utf-8"
         mock_response.info.return_value.__iter__.return_value = [("content-type", "text/html")]
         mock_response.read.return_value = b"<h2>Async Title</h2>"
+        mock_opener = MagicMock()
+        mock_opener.open.return_value.__enter__.return_value = mock_response
+        fake_dns = [(2, 1, 6, "", ("93.184.216.34", 443))]
 
-        with patch("urllib.request.urlopen") as mock_open:
-            mock_open.return_value.__enter__.return_value = mock_response
-
+        with patch("socket.getaddrinfo", return_value=fake_dns), patch("urllib.request.build_opener", return_value=mock_opener):
             async_fetch_res = await service.fetch_url_async("https://async.example.com")
             assert isinstance(async_fetch_res, WebFetchResult)
             assert async_fetch_res.status == "ok"
@@ -118,10 +121,10 @@ class TestWebFetcherPlugin:
         mock_json_resp.getcode.return_value = 200
         mock_json_resp.info.return_value = {"Content-Type": "application/json"}
         mock_json_resp.read.return_value = b'{"success": true}'
+        mock_opener2 = MagicMock()
+        mock_opener2.open.return_value.__enter__.return_value = mock_json_resp
 
-        with patch("urllib.request.urlopen") as mock_open:
-            mock_open.return_value.__enter__.return_value = mock_json_resp
-
+        with patch("socket.getaddrinfo", return_value=fake_dns), patch("urllib.request.build_opener", return_value=mock_opener2):
             http_res = await service.http_request_async(
                 "https://api.async.com", method="GET"
             )
@@ -130,3 +133,39 @@ class TestWebFetcherPlugin:
 
         await plugin.on_disable()
         await plugin.on_unload()
+
+    def test_ssrf_guards_schemes_literal_ips_dns_and_redirects(self) -> None:
+        import urllib.request
+        from plugins.integration_and_io.web_fetcher.main import _SafeRedirectHandler, _read_bounded
+
+        for bad_url in (
+            "file:///etc/passwd",
+            "ftp://example.com/a",
+            "http://127.0.0.1:8080/secret",
+            "http://169.254.169.254/latest/meta-data/",
+            "http://10.0.0.5/",
+            "http://[::ffff:127.0.0.1]/",
+            "http://localhost/admin",
+            "http://metadata.google.internal/",
+        ):
+            r = web_fetch_url(bad_url)
+            assert r["status"] == "error", f"Should block {bad_url}"
+            r2 = web_http_request(bad_url)
+            assert r2["status"] == "error", f"Should block http_request to {bad_url}"
+
+        # DNS resolving to private IP must be blocked
+        with patch("socket.getaddrinfo", return_value=[(2, 1, 6, "", ("10.1.2.3", 443))]):
+            r_dns = web_fetch_url("https://rebind.example.com/")
+            assert r_dns["status"] == "error" and "blocked" in (r_dns.get("error") or "").lower()
+
+        # Redirect handler must re-validate redirect target
+        handler = _SafeRedirectHandler()
+        req = urllib.request.Request("https://example.com/start")
+        with pytest.raises(ValueError, match="Blocked"):
+            handler.redirect_request(req, None, 302, "Found", {}, "http://127.0.0.1/secret")
+
+        # Bounded read rejects oversize payload
+        huge = MagicMock()
+        huge.read.return_value = b"x" * 20
+        with pytest.raises(ValueError, match="maximum allowed size"):
+            _read_bounded(huge, max_bytes=10)

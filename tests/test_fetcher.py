@@ -180,3 +180,43 @@ class TestRepoFetcher:
         dir_v2 = await fetcher.fetch(str(zip_path))
         m2 = json.loads((dir_v2 / "plugin.json").read_text(encoding="utf-8"))
         assert m2["name"] == "v2_updated"
+
+
+@pytest.mark.unit
+@pytest.mark.asyncio
+async def test_github_token_never_sent_to_lookalike_or_other_provider_hosts(tmp_path: Path) -> None:
+    from unittest.mock import patch
+    from harness.ingestion.fetcher import RepoFetcher, _is_github_host
+
+    assert _is_github_host("https://github.com/owner/repo/archive/main.zip") is True
+    assert _is_github_host("https://api.github.com/repos/owner/repo") is True
+    assert _is_github_host("https://codeload.github.com/owner/repo/zip/main") is True
+    for bad in (
+        "https://github.com.evil.example/a.zip",
+        "https://evil-github.com/a.zip",
+        "https://evil.example/?next=github.com/a.zip",
+        "https://gitlab.com/owner/repo.zip",
+        "ftp://github.com/a.zip",
+    ):
+        assert _is_github_host(bad) is False, f"Should reject {bad}"
+
+    fetcher = RepoFetcher(plugin_dir=tmp_path, github_token="ghp_test_token_value")
+    captured_headers: list[dict[str, str]] = []
+
+    async def _fake_download(_self, _client, _url, headers, _zip_path):
+        captured_headers.append(dict(headers))
+        raise RuntimeError("stop_after_capture")
+
+    with patch.object(RepoFetcher, "_download_zip_streaming", _fake_download):
+        with pytest.raises(Exception):
+            await fetcher._fetch_remote_zip("https://github.com.evil.example/plugin.zip")
+        assert "Authorization" not in captured_headers[-1]
+
+        with pytest.raises(Exception):
+            await fetcher._fetch_remote_repo_archive("gitlab", "owner", "repo", ref="main")
+        assert "Authorization" not in captured_headers[-1]
+        assert "PRIVATE-TOKEN" not in captured_headers[-1]
+
+        with pytest.raises(Exception):
+            await fetcher._fetch_remote_zip("https://github.com/owner/repo/plugin.zip")
+        assert captured_headers[-1].get("Authorization") == "Bearer ghp_test_token_value"

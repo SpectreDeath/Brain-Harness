@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import asyncio
+import ipaddress
 import json
 import re
+import socket
 import urllib.error
+import urllib.parse
 import urllib.request
 from typing import Any
 import structlog
@@ -21,6 +24,89 @@ from harness.services.web_fetcher import (
 )
 
 logger = structlog.get_logger(__name__)
+
+_MAX_RESPONSE_BYTES: int = 8 * 1024 * 1024  # 8 MiB
+_BLOCKED_HOSTNAMES: frozenset[str] = frozenset({
+    "localhost",
+    "localhost.localdomain",
+    "metadata.google.internal",
+})
+
+
+def _is_blocked_ip(ip_obj: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
+    if isinstance(ip_obj, ipaddress.IPv6Address) and ip_obj.ipv4_mapped is not None:
+        ip_obj = ip_obj.ipv4_mapped
+    return (
+        ip_obj.is_private
+        or ip_obj.is_loopback
+        or ip_obj.is_link_local
+        or ip_obj.is_reserved
+        or ip_obj.is_multicast
+        or ip_obj.is_unspecified
+    )
+
+
+def _validate_fetch_url(url: str) -> str:
+    """Reject non-HTTP(S) schemes, loopback/private/link-local IPs, and DNS resolutions to them."""
+    parsed = urllib.parse.urlsplit(str(url or "").strip())
+    scheme = parsed.scheme.lower()
+    if scheme not in ("http", "https"):
+        raise ValueError(f"Unsupported URL scheme {scheme!r}; only http/https allowed")
+    host = (parsed.hostname or "").strip().rstrip(".").lower()
+    if not host:
+        raise ValueError("URL must include a hostname")
+    if host in _BLOCKED_HOSTNAMES or host.endswith((".localhost", ".local", ".internal")):
+        raise ValueError(f"Blocked internal/local hostname: {host!r}")
+    # Literal IP check (covers IPv4, IPv6, and IPv4-mapped IPv6)
+    try:
+        ip_obj = ipaddress.ip_address(host)
+    except ValueError:
+        ip_obj = None
+    if ip_obj is not None:
+        if _is_blocked_ip(ip_obj):
+            raise ValueError(f"Blocked non-public IP address: {host!r}")
+        return parsed.geturl()
+    # Hostname DNS resolution check (fail closed)
+    port = parsed.port or (443 if scheme == "https" else 80)
+    try:
+        infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    except socket.gaierror as exc:
+        raise ValueError(f"DNS resolution failed for {host!r}: {exc}") from exc
+    if not infos:
+        raise ValueError(f"DNS resolution returned no addresses for {host!r}")
+    for info in infos:
+        addr_str = str(info[4][0]).split("%", 1)[0]
+        try:
+            resolved_ip = ipaddress.ip_address(addr_str)
+        except ValueError as exc:
+            raise ValueError(f"Unparseable resolved IP {addr_str!r} for {host!r}") from exc
+        if _is_blocked_ip(resolved_ip):
+            raise ValueError(f"Hostname {host!r} resolved to blocked non-public IP {addr_str!r}")
+    return parsed.geturl()
+
+
+class _SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Re-validate every redirect target URL against SSRF policy before following."""
+
+    def redirect_request(  # type: ignore[override]
+        self,
+        req: urllib.request.Request,
+        fp: Any,
+        code: int,
+        msg: str,
+        headers: Any,
+        newurl: str,
+    ) -> urllib.request.Request | None:
+        abs_url = urllib.parse.urljoin(req.full_url, newurl)
+        _validate_fetch_url(abs_url)
+        return super().redirect_request(req, fp, code, msg, headers, abs_url)
+
+
+def _read_bounded(response: Any, max_bytes: int = _MAX_RESPONSE_BYTES) -> bytes:
+    raw = response.read(max_bytes + 1)
+    if len(raw) > max_bytes:
+        raise ValueError(f"Response body exceeded maximum allowed size ({max_bytes} bytes)")
+    return raw
 
 
 def _html_to_markdown(html_content: str) -> str:
@@ -83,25 +169,27 @@ def _html_to_markdown(html_content: str) -> str:
 
 
 def web_fetch_url(url: str, timeout: float = 15.0) -> dict[str, Any]:
-    """Fetch URL and return status, headers, and text body."""
+    """Fetch URL and return status, headers, and text body (SSRF-guarded, bounded)."""
     try:
+        safe_url = _validate_fetch_url(url)
         req = urllib.request.Request(
-            url,
+            safe_url,
             headers={"User-Agent": "BrainHarness/1.0 (Autonomous Agent Assistant)"},
         )
-        with urllib.request.urlopen(req, timeout=timeout) as response:
+        opener = urllib.request.build_opener(_SafeRedirectHandler)
+        with opener.open(req, timeout=timeout) as response:
             status_code = response.getcode()
             headers = dict(response.info()) if hasattr(response.info(), "items") else {}
             info_obj = response.info()
             charset = info_obj.get_content_charset() if hasattr(info_obj, "get_content_charset") else "utf-8"
             charset = charset or "utf-8"
-            raw_data = response.read()
+            raw_data = _read_bounded(response)
             body_text = raw_data.decode(charset, errors="replace")
 
             return {
                 "status": "ok",
                 "status_code": status_code,
-                "url": url,
+                "url": safe_url,
                 "headers": headers,
                 "body": body_text,
             }
@@ -139,9 +227,10 @@ def web_http_request(
     json_data: dict[str, Any] | None = None,
     timeout: float = 15.0,
 ) -> dict[str, Any]:
-    """Perform a custom HTTP request."""
+    """Perform a custom HTTP request (SSRF-guarded, bounded)."""
     try:
-        req_headers = headers or {}
+        safe_url = _validate_fetch_url(url)
+        req_headers = dict(headers) if headers else {}
         req_headers.setdefault("User-Agent", "BrainHarness/1.0 (Autonomous Agent Assistant)")
 
         data_bytes = None
@@ -150,19 +239,20 @@ def web_http_request(
             req_headers["Content-Type"] = "application/json"
 
         req = urllib.request.Request(
-            url,
+            safe_url,
             data=data_bytes,
             headers=req_headers,
             method=method.upper(),
         )
 
-        with urllib.request.urlopen(req, timeout=timeout) as response:
+        opener = urllib.request.build_opener(_SafeRedirectHandler)
+        with opener.open(req, timeout=timeout) as response:
             status_code = response.getcode()
             resp_headers = dict(response.info()) if hasattr(response.info(), "items") else {}
             info_obj = response.info()
             charset = info_obj.get_content_charset() if hasattr(info_obj, "get_content_charset") else "utf-8"
             charset = charset or "utf-8"
-            raw_body = response.read().decode(charset, errors="replace")
+            raw_body = _read_bounded(response).decode(charset, errors="replace")
 
             parsed_json = None
             if "application/json" in resp_headers.get("Content-Type", ""):
@@ -174,7 +264,7 @@ def web_http_request(
             return {
                 "status": "ok",
                 "status_code": status_code,
-                "url": url,
+                "url": safe_url,
                 "headers": resp_headers,
                 "json": parsed_json,
                 "body": raw_body if parsed_json is None else None,

@@ -18,6 +18,7 @@ import shutil
 import zipfile
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 import httpx
 import structlog
@@ -54,6 +55,24 @@ DEFAULT_PLUGIN_DIR = Path.home() / ".harness" / "plugins"
 DEFAULT_MAX_DOWNLOAD_BYTES: int = 100 * 1024 * 1024  # 100 MB
 DEFAULT_MAX_EXTRACT_FILES: int = DEFAULT_MAX_ZIP_FILES  # 10_000
 DEFAULT_MAX_EXTRACT_BYTES: int = DEFAULT_MAX_ZIP_TOTAL_BYTES  # 250 MB
+
+_ALLOWED_GITHUB_HOSTS: frozenset[str] = frozenset({
+    "github.com",
+    "api.github.com",
+    "codeload.github.com",
+})
+
+
+def _is_github_host(url: str) -> bool:
+    """Return True only if ``url`` targets an exact allowlisted GitHub host."""
+    try:
+        parsed = urlsplit(url)
+    except ValueError:
+        return False
+    if parsed.scheme.lower() not in ("http", "https"):
+        return False
+    host = (parsed.hostname or "").strip().rstrip(".").lower()
+    return host in _ALLOWED_GITHUB_HOSTS
 
 
 class FetchError(Exception):
@@ -337,7 +356,7 @@ class RepoFetcher:
 
         zip_path = self._plugin_dir / f"{dir_name}.zip"
         headers: dict[str, str] = {}
-        if self._token and "github.com" in url:
+        if self._token and _is_github_host(url):
             headers["Authorization"] = f"Bearer {self._token}"
 
         logger.info("Downloading remote ZIP archive", url=url)
@@ -409,12 +428,8 @@ class RepoFetcher:
         headers: dict[str, str] = {}
         if provider == "github":
             headers["Accept"] = "application/vnd.github+json"
-            if self._token:
+            if self._token and _is_github_host(zip_url):
                 headers["Authorization"] = f"Bearer {self._token}"
-        elif provider == "gitlab" and self._token:
-            headers["PRIVATE-TOKEN"] = self._token
-        elif self._token:
-            headers["Authorization"] = f"Bearer {self._token}"
 
         logger.info(
             "Downloading repository archive",
