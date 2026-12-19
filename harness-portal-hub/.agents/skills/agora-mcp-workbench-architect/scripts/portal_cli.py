@@ -404,7 +404,7 @@ def cmd_connections_remove(ref: str, workspace: str, registry: str | None) -> No
 @click.option("--workspace", default=".", show_default=True, help="Workspace root directory.")
 @click.option("--registry", default=None, help="Optional path to connections.json.")
 def cmd_connections_export(workspace: str, registry: str | None) -> None:
-    """Export roots and bindings as pure data with secret-shaped fields stripped."""
+    """Export roots and bindings with secret-shaped keys stripped recursively (note: root paths grant read access when trusted locally)."""
     _guarded_run(lambda w: export_connections(w, registry_path=registry), workspace)
 
 
@@ -414,7 +414,7 @@ def cmd_connections_export(workspace: str, registry: str | None) -> None:
 @click.option("--workspace", default=".", show_default=True, help="Workspace root directory.")
 @click.option("--registry", default=None, help="Optional path to connections.json.")
 def cmd_connections_import(bundle_file: str, replace: bool, workspace: str, registry: str | None) -> None:
-    """Import connection bindings as data without secrets."""
+    """Import connection bindings fail-closed: external roots and out-of-workspace targets are quarantined until locally bound via bind-root or bind."""
     _guarded_run(lambda p: import_connections(workspace, bounded_read_json(p), registry_path=registry, merge=not replace), bundle_file)
 
 

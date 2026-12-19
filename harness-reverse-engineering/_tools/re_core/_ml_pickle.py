@@ -160,7 +160,7 @@ def inspect_pickle_or_pt_bytes(raw: bytes, *, budgets: Budgets) -> tuple[str, st
                 extra_meta["data_blob_count"] = sum(1 for info in infos if "/data/" in info.filename.replace("\\", "/"))
                 for info in infos:
                     if is_unsafe_archive_path(info.filename):
-                        unsafe_paths.append(info.filename)
+                        unsafe_paths.append(info.filename.replace("\\", "/"))
                         continue
                     low = info.filename.lower()
                     if low.endswith((".pkl", ".pickle")) or low == "version" or low.endswith("/version"):

@@ -383,6 +383,13 @@ def test_audit_docs_rejects_invented_port_and_cli_command(tmp_path: Path) -> Non
     assert p2.returncode != 0
     assert "unknown command" in p2.stderr
 
+    # Omit a real CLI subcommand from Agent CLI table -> fails completeness check
+    lines = [ln for ln in orig_card.splitlines() if not ln.strip().startswith("| `ingest-triples` |")]
+    card_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    p3 = subprocess.run([sys.executable, str(dst_h / "_tools" / "audit_docs.py")], capture_output=True, text=True)
+    assert p3.returncode != 0
+    assert "omits CLI command" in p3.stderr
+
 
 def test_mind_artifact_miner_empty_dir_no_fake_candidate(tmp_path: Path) -> None:
     mind_tools = str(REPO_ROOT / "harness-mind-artifact-miner" / "_tools")

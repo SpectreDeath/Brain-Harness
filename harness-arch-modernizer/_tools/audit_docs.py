@@ -196,10 +196,16 @@ def _check_card_ports_and_cli(root: pathlib.Path, card_txt: str) -> list[str]:
                 cmds |= set(re.findall(r'add_parser\(\s*["\']([^"\']+)["\']', src))
                 sec = re.search(r"## Agent CLI & Tool Surface(.*?)(?:\n## |\Z)", card_txt, re.DOTALL)
                 if sec and cmds:
+                    listed: set[str] = set()
                     for line in sec.group(1).splitlines():
                         rm = re.match(r"^\|\s*`([a-z0-9][a-z0-9_-]*)`\s*\|", line.strip())
-                        if rm and rm.group(1) not in cmds:
-                            errs.append(f"Root CARD.md Agent CLI table claims unknown command {rm.group(1)!r} not found in {cli_rel}")
+                        if rm:
+                            listed.add(rm.group(1))
+                            if rm.group(1) not in cmds:
+                                errs.append(f"Root CARD.md Agent CLI table claims unknown command {rm.group(1)!r} not found in {cli_rel}")
+                    unlisted = sorted(cmds - listed)
+                    if unlisted:
+                        errs.append(f"Root CARD.md Agent CLI table omits CLI command(s) from {cli_rel}: {unlisted}")
 
     ascii_match = re.search(r"```ascii\s*\n(.*?)```", card_txt, re.DOTALL)
     if ascii_match:

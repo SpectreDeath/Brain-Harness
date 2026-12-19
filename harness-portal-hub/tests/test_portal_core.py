@@ -546,13 +546,17 @@ def test_profile_scoped_secret_isolation_and_audit() -> None:
 
 def test_connection_lifecycle_manage_and_wiring_map(tmp_path: Path) -> None:
     from portal_core.connections import (
+        _strip_secret_fields,
+        adapt_connection,
         bind_connection,
         bind_root,
         build_wiring_map,
+        connections_health,
         export_connections,
         import_connections,
         list_connections,
         remove_connection,
+        serve_connection,
         show_connection,
     )
 
@@ -591,18 +595,48 @@ def test_connection_lifecycle_manage_and_wiring_map(tmp_path: Path) -> None:
     exported["connections"][0]["api_token"] = "should_be_stripped"
     exported["connections"][0]["meta"] = {
         "label": "keep-me",
-        "auth": {"api_key": "nested_secret_key", "nested_list": [{"db_token": "deep_tok", "safe": 1}]},
+        "author": "keep-author",
+        "authority": "keep-authority",
+        "auth": {"api_key": "nested_secret_key"},
+        "private_key": "pem_secret",
+        "passwd": "pw_secret",
+        "nested_meta": {"db_auth": "db_a", "nested_list": [{"db_token": "deep_tok", "authors": ["a"], "safe": 1}]},
     }
     ws2 = tmp_path / "ws2"
     ws2.mkdir()
     imp = import_connections(ws2, exported)
     assert imp["imported"] is True and imp["connection_count"] == 1
-    shown2 = show_connection(ws2, "conn:ext-recs")
-    assert "api_token" not in shown2["connection"]
-    assert shown2["connection"]["meta"]["label"] == "keep-me"
-    assert "api_key" not in shown2["connection"]["meta"]["auth"]
-    assert "db_token" not in shown2["connection"]["meta"]["auth"]["nested_list"][0]
-    assert shown2["connection"]["meta"]["auth"]["nested_list"][0]["safe"] == 1
+    assert imp["quarantined_roots"] == ["vault"]
+    assert imp["quarantined_connections"] == ["conn:ext-recs"]
+
+    # Item 1: imported untrusted external root is quarantined -> adapt/serve refuse fail-closed
+    with pytest.raises(TargetFailure) as exc_q_adapt:
+        adapt_connection(ws2, "conn:ext-recs")
+    assert exc_q_adapt.value.failure_kind == "access"
+    with pytest.raises(TargetFailure) as exc_q_serve:
+        serve_connection(ws2, "conn:ext-recs")
+    assert exc_q_serve.value.failure_kind == "access"
+    h_q = connections_health(ws2)
+    assert h_q["healthy"] is False and h_q["quarantined_count"] == 1
+    shown_q = show_connection(ws2, "conn:ext-recs")
+    assert shown_q["health_status"] == "quarantined"
+    assert shown_q["integrity_level"] == "quarantined"
+    assert "api_token" not in shown_q["connection"]
+    assert "auth" not in shown_q["connection"]["meta"]
+    assert "private_key" not in shown_q["connection"]["meta"]
+    assert "passwd" not in shown_q["connection"]["meta"]
+    assert "db_auth" not in shown_q["connection"]["meta"]["nested_meta"]
+    assert "db_token" not in shown_q["connection"]["meta"]["nested_meta"]["nested_list"][0]
+    assert shown_q["connection"]["meta"]["label"] == "keep-me"
+    assert shown_q["connection"]["meta"]["author"] == "keep-author"
+    assert shown_q["connection"]["meta"]["authority"] == "keep-authority"
+    assert shown_q["connection"]["meta"]["nested_meta"]["nested_list"][0]["authors"] == ["a"]
+    assert shown_q["connection"]["meta"]["nested_meta"]["nested_list"][0]["safe"] == 1
+
+    # Tuple-nested secret stripping for in-process callers
+    stripped_tuple = _strip_secret_fields(({"private_key": "x", "author": "ok", "db_token": "t"}, {"authority": "yes"}))
+    assert isinstance(stripped_tuple, tuple)
+    assert stripped_tuple == ({"author": "ok"}, {"authority": "yes"})
 
     # export_connections also strips nested secrets already present on disk
     reg_file = ws2 / "connections.json"
@@ -612,13 +646,76 @@ def test_connection_lifecycle_manage_and_wiring_map(tmp_path: Path) -> None:
     re_exported = export_connections(ws2)
     assert "secret_nested" not in re_exported["connections"][0]["meta"]
 
+    # After explicitly binding the external root locally (and restoring original file bytes), adapt works
+    f.write_text(json.dumps([{"id": 1}]), encoding="utf-8")
+    bind_root(ws2, root_id="vault", root_path=ext, max_files=10, max_bytes=4096)
+    adapted_ok = adapt_connection(ws2, "conn:ext-recs", output_port="records/1")
+    assert adapted_ok["record_count"] == 1
+
     # Remove binding leaves underlying file untouched
     rem = remove_connection(ws, "conn:ext-recs")
     assert rem["removed"] is True and rem["connection_count"] == 0
     assert f.is_file()
 
+    # Empty registry health is NOT healthy:true
+    ws_empty = tmp_path / "ws_empty"
+    ws_empty.mkdir()
+    h_empty = connections_health(ws_empty)
+    assert h_empty["healthy"] is False
+    assert h_empty["status"] == "empty"
+    assert h_empty["connection_count"] == 0
+
     # CLI wiring map smoke
     cli = HARNESS_ROOT / ".agents" / "skills" / "agora-mcp-workbench-architect" / "scripts" / "portal_cli.py"
     p_map = subprocess.run([sys.executable, str(cli), "connections-map", "--workspace", str(ws2)], capture_output=True, text=True, timeout=15)
     assert p_map.returncode == 0, p_map.stderr
-    assert json.loads(p_map.stdout)["map_schema"] == "portal_core.wiring_map/1"
+    map_doc = json.loads(p_map.stdout)
+    assert map_doc["map_schema"] == "portal_core.wiring_map/1"
+    assert map_doc["hash_verified_count"] == 1 or map_doc["existence_only_count"] == 1
+
+
+def test_declared_external_root_full_lifecycle(tmp_path: Path) -> None:
+    from portal_core.connections import (
+        adapt_connection,
+        bind_connection,
+        bind_root,
+        build_wiring_map,
+        connections_health,
+        verify_connection,
+    )
+
+    ws = tmp_path / "ws_ext_e2e"
+    ws.mkdir()
+    ext = tmp_path / "external_data_root"
+    ext.mkdir()
+    f1 = ext / "alpha.json"
+    f1.write_text(json.dumps([{"id": 1}]), encoding="utf-8")
+    (ext / "bravo.txt").write_text("second file content", encoding="utf-8")
+
+    # bind-root -> bind (file + dir) -> verify -> adapt with bounds -> health -> map
+    bind_root(ws, root_id="ext_scratch", root_path=ext, max_files=1, max_bytes=4096)
+    bind_connection(ws, name="ext-file", target_path="alpha.json", root_id="ext_scratch")
+    bind_connection(ws, name="ext-dir", target_path=".", root_id="ext_scratch")
+
+    v_file = verify_connection(ws, "conn:ext-file")
+    assert v_file["verified"] is True and v_file["integrity_level"] == "hash-verified"
+    v_dir = verify_connection(ws, "conn:ext-dir")
+    assert v_dir["verified"] is True and v_dir["integrity_level"] == "existence-only"
+
+    ad_dir = adapt_connection(ws, "conn:ext-dir", output_port="records/1", limit=10)
+    assert ad_dir["record_count"] == 1
+    assert ad_dir["root_bounds"]["truncated"] is True
+
+    hlth = connections_health(ws)
+    assert hlth["healthy"] is True
+    assert hlth["status"] == "healthy"
+    assert hlth["hash_verified_count"] == 1
+    assert hlth["existence_only_count"] == 1
+
+    wmap = build_wiring_map(ws)
+    assert wmap["healthy"] is True
+    assert wmap["hash_verified_count"] == 1
+    assert wmap["existence_only_count"] == 1
+    assert any(t["predicate"] == "mounted_in_root" and t["object"] == "root:ext_scratch" for t in wmap["triples"])
+    assert any(t["predicate"] == "integrity_level" and t["object"] == "hash-verified" for t in wmap["triples"])
+    assert any(t["predicate"] == "integrity_level" and t["object"] == "existence-only" for t in wmap["triples"])

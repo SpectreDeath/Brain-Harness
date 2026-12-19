@@ -105,7 +105,7 @@ def open_zip_inventory(
     for info in infos[: budgets.max_members]:
         unsafe = is_unsafe_archive_path(info.filename)
         if unsafe:
-            unsafe_paths.append(info.filename)
+            unsafe_paths.append(info.filename.replace("\\", "/"))
         members.append({
             "name": info.filename,
             "file_size": info.file_size,

@@ -165,10 +165,23 @@ def resolve_connection_ref(
     roots_map = _roots_from_doc(doc)
     for entry in doc.get("connections") or []:
         if isinstance(entry, dict) and entry.get("name") == name:
+            if entry.get("quarantined"):
+                reason = str(entry.get("quarantine_reason") or "imported_untrusted")
+                raise TargetFailure(
+                    "access",
+                    f"Connection conn:{name} is quarantined ({reason}); re-bind locally or call bind-root to trust.",
+                    operation="resolve_connection_ref",
+                )
             rel_path = str(entry.get("path") or "").strip()
             if not rel_path:
                 raise TargetFailure("malformed", f"Connection {name!r} missing 'path'", operation="resolve_connection_ref")
             rid = str(entry["root_id"]) if entry.get("root_id") else None
+            if rid and rid in roots_map and roots_map[rid].get("quarantined"):
+                raise TargetFailure(
+                    "access",
+                    f"Declared root {rid!r} for conn:{name} is quarantined; call bind-root locally to trust it.",
+                    operation="resolve_connection_ref",
+                )
             resolved, matched_rid, _ = _confine_with_roots(
                 root,
                 rel_path,
@@ -210,11 +223,26 @@ def bind_root(
         "max_files": int(max_files),
         "max_bytes": int(max_bytes),
         "description": description.strip(),
+        "trust_state": "local_trusted",
+        "quarantined": False,
         "bound_at_utc": utc_now_iso(),
     }
     roots.append(root_entry)
     roots.sort(key=lambda item: str(item.get("root_id") or ""))
-    conns = list(doc.get("connections") or [])
+    # Un-quarantine imported connections bound to this root ONLY if they confine inside target
+    conns: list[dict[str, Any]] = []
+    for c in doc.get("connections") or []:
+        if isinstance(c, dict) and c.get("root_id") == norm_rid and c.get("quarantined"):
+            rel_p = str(c.get("path") or "").strip()
+            cand = Path(rel_p)
+            try:
+                resolved = _real_path(cand if cand.is_absolute() else (target / cand))
+                if resolved.is_relative_to(target):
+                    c = {k: v for k, v in c.items() if k not in ("quarantined", "quarantine_reason")}
+                    c["trust_state"] = "local_trusted"
+            except OSError:
+                pass
+        conns.append(c)
     updated = {
         "schema": CONNECTIONS_SCHEMA,
         "root_count": len(roots),
@@ -407,9 +435,11 @@ def verify_connection(
             f"SHA-256 mismatch for {entry['ref']}: expected {expected_sha}, got {actual_sha}",
             operation="verify",
         )
+    integrity_level = "hash-verified" if expected_sha else "existence-only"
     return {
         "schema": "portal_core.verify/1",
         "verified": True,
+        "integrity_level": integrity_level,
         "ref": entry["ref"],
         "kind": entry["kind"],
         "path": entry["path"],
@@ -629,26 +659,95 @@ def connections_health(
     """Verify every registered connection in ``connections.json`` and report aggregate health."""
     root = _resolve_root(workspace_root)
     doc = load_connections(root, registry_path=registry_path)
+    roots_map = _roots_from_doc(doc)
     results: list[dict[str, Any]] = []
     all_ok = True
+    hash_verified_count = 0
+    existence_only_count = 0
+    quarantined_count = 0
+    failed_count = 0
     for entry in doc.get("connections") or []:
         name = str(entry.get("name") or "")
+        rid = str(entry["root_id"]) if entry.get("root_id") else None
+        if entry.get("quarantined") or (rid and rid in roots_map and roots_map[rid].get("quarantined")):
+            all_ok = False
+            quarantined_count += 1
+            reason = str(entry.get("quarantine_reason") or "imported_root_requires_local_bind_root")
+            results.append({
+                "ref": f"conn:{name}",
+                "healthy": False,
+                "status": "quarantined",
+                "integrity_level": "quarantined",
+                "error": f"Quarantined ({reason})",
+                "failure_kind": "access",
+            })
+            continue
         try:
             res = verify_connection(root, name, registry_path=registry_path)
-            results.append({"ref": res["ref"], "healthy": True, "path": res["path"], "sha256": res["sha256"]})
+            il = str(res.get("integrity_level") or ("hash-verified" if entry.get("expected_sha256") else "existence-only"))
+            if il == "hash-verified":
+                hash_verified_count += 1
+            else:
+                existence_only_count += 1
+            results.append({
+                "ref": res["ref"],
+                "healthy": True,
+                "status": "healthy",
+                "integrity_level": il,
+                "path": res["path"],
+                "sha256": res["sha256"],
+            })
         except TargetFailure as exc:
             all_ok = False
-            results.append({"ref": f"conn:{name}", "healthy": False, "error": str(exc), "failure_kind": exc.failure_kind})
+            failed_count += 1
+            results.append({
+                "ref": f"conn:{name}",
+                "healthy": False,
+                "status": "degraded",
+                "integrity_level": "failed",
+                "error": str(exc),
+                "failure_kind": exc.failure_kind,
+            })
+    is_empty = len(results) == 0
+    overall_healthy = (not is_empty) and all_ok
+    overall_status = "empty" if is_empty else ("healthy" if all_ok else "degraded")
     return {
         "schema": "portal_core.connections_health/1",
-        "healthy": all_ok,
+        "healthy": overall_healthy,
+        "status": overall_status,
         "connection_count": len(results),
+        "hash_verified_count": hash_verified_count,
+        "existence_only_count": existence_only_count,
+        "quarantined_count": quarantined_count,
+        "failed_count": failed_count,
         "digest": sha256_hex(canonical_json(results)),
         "results": results,
     }
 
 
-_SECRET_KEY_SUBSTRINGS = ("token", "secret", "password", "api_key", "apikey", "credential", "authorization")
+_SECRET_KEY_SUBSTRINGS = (
+    "token",
+    "secret",
+    "password",
+    "passwd",
+    "pwd",
+    "api_key",
+    "apikey",
+    "private_key",
+    "privatekey",
+    "credential",
+    "authorization",
+    "access_key",
+    "bearer",
+)
+_BARE_AUTH_KEY_RE = re.compile(r"(?:^|[_-])auth(?:$|[_-])")
+
+
+def _is_secret_key(key: Any) -> bool:
+    low = str(key).lower()
+    if any(s in low for s in _SECRET_KEY_SUBSTRINGS):
+        return True
+    return bool(_BARE_AUTH_KEY_RE.search(low))
 
 
 def _strip_secret_fields(obj: Any) -> Any:
@@ -656,10 +755,12 @@ def _strip_secret_fields(obj: Any) -> Any:
         return {
             k: _strip_secret_fields(v)
             for k, v in obj.items()
-            if not any(s in str(k).lower() for s in _SECRET_KEY_SUBSTRINGS)
+            if not _is_secret_key(k)
         }
     if isinstance(obj, list):
         return [_strip_secret_fields(item) for item in obj]
+    if isinstance(obj, tuple):
+        return tuple(_strip_secret_fields(item) for item in obj)
     return obj
 
 
@@ -698,22 +799,44 @@ def show_connection(
     *,
     registry_path: str | Path | None = None,
 ) -> dict[str, Any]:
-    """Return full metadata for a bound connection plus live verification status."""
+    """Return full metadata for a bound connection plus live verification status and integrity level."""
     root = _resolve_root(workspace_root)
+    norm_name = _normalize_name(name_or_ref, operation="show")
+    doc = load_connections(root, registry_path=registry_path)
+    roots_map = _roots_from_doc(doc)
+    raw_entry = next(
+        (c for c in (doc.get("connections") or []) if isinstance(c, dict) and c.get("name") == norm_name),
+        None,
+    )
+    if raw_entry is None:
+        raise TargetFailure("not_found", f"Connection not registered: conn:{norm_name}", operation="show")
+    rid = str(raw_entry["root_id"]) if raw_entry.get("root_id") else None
+    if raw_entry.get("quarantined") or (rid and rid in roots_map and roots_map[rid].get("quarantined")):
+        return {
+            "schema": "portal_core.connections_show/1",
+            "connection": _strip_secret_fields({**raw_entry, "ref": f"conn:{norm_name}"}),
+            "health_status": "quarantined",
+            "integrity_level": "quarantined",
+            "actual_sha256": None,
+            "error": str(raw_entry.get("quarantine_reason") or "imported_root_requires_local_bind_root"),
+        }
     entry = resolve_connection_ref(root, name_or_ref, registry_path=registry_path)
     try:
         ver = verify_connection(root, name_or_ref, registry_path=registry_path)
         health_status = "healthy"
+        integrity_level = str(ver.get("integrity_level") or ("hash-verified" if entry.get("expected_sha256") else "existence-only"))
         verify_error = None
         actual_sha = ver.get("sha256")
     except TargetFailure as exc:
         health_status = "degraded"
+        integrity_level = "failed"
         verify_error = str(exc)
         actual_sha = None
     return {
         "schema": "portal_core.connections_show/1",
         "connection": _strip_secret_fields(entry),
         "health_status": health_status,
+        "integrity_level": integrity_level,
         "actual_sha256": actual_sha,
         "error": verify_error,
     }
@@ -774,7 +897,12 @@ def import_connections(
     registry_path: str | Path | None = None,
     merge: bool = True,
 ) -> dict[str, Any]:
-    """Import connection bindings as data (secret-shaped keys stripped, schemas validated)."""
+    """Import connection bindings fail-closed (secret-shaped keys stripped recursively).
+
+    Imported external roots and out-of-workspace targets are quarantined and cannot be
+    read via ``adapt``/``serve``/``verify`` until explicitly trusted locally via
+    ``bind_root`` or re-bound via ``bind_connection``. ``read_only`` is forced ``True``.
+    """
     if not isinstance(payload, dict) or payload.get("schema") != CONNECTIONS_SCHEMA:
         raise TargetFailure("malformed", f"Expected schema {CONNECTIONS_SCHEMA}", operation="import")
     in_roots = payload.get("roots") or []
@@ -783,10 +911,27 @@ def import_connections(
         raise TargetFailure("malformed", "roots and connections must be lists", operation="import")
 
     root = _resolve_root(workspace_root)
+    real_ws = _real_path(root)
     reg = _registry_file(root, registry_path)
     cur = load_connections(root, registry_path=reg) if merge else {"roots": [], "connections": []}
-    roots_by_id = {str(r["root_id"]): _strip_secret_fields(r) for r in (cur.get("roots") or []) if isinstance(r, dict) and r.get("root_id")}
-    conns_by_name = {str(c["name"]): _strip_secret_fields(c) for c in (cur.get("connections") or []) if isinstance(c, dict) and c.get("name")}
+    existing_local_roots = {
+        str(r["root_id"]): _strip_secret_fields(r)
+        for r in (cur.get("roots") or [])
+        if isinstance(r, dict) and r.get("root_id") and not r.get("quarantined")
+    }
+    roots_by_id = {
+        str(r["root_id"]): _strip_secret_fields(r)
+        for r in (cur.get("roots") or [])
+        if isinstance(r, dict) and r.get("root_id")
+    }
+    conns_by_name = {
+        str(c["name"]): _strip_secret_fields(c)
+        for c in (cur.get("connections") or [])
+        if isinstance(c, dict) and c.get("name")
+    }
+
+    quarantined_roots: list[str] = []
+    quarantined_conns: list[str] = []
 
     for r in in_roots:
         if not isinstance(r, dict) or not r.get("root_id") or not r.get("path"):
@@ -794,7 +939,17 @@ def import_connections(
         rid = _normalize_name(str(r["root_id"]), operation="import")
         cleaned = _strip_secret_fields(r)
         cleaned["root_id"] = rid
-        cleaned["read_only"] = bool(cleaned.get("read_only", True))
+        cleaned["read_only"] = True
+        in_real = _real_path(Path(str(cleaned["path"])))
+        local_match = existing_local_roots.get(rid)
+        if local_match and _real_path(Path(str(local_match["path"]))) == in_real:
+            cleaned["trust_state"] = "local_trusted"
+            cleaned["quarantined"] = False
+        else:
+            cleaned["trust_state"] = "quarantined_external_root"
+            cleaned["quarantined"] = True
+            cleaned["quarantine_reason"] = "imported_root_requires_local_bind_root"
+            quarantined_roots.append(rid)
         roots_by_id[rid] = cleaned
 
     for c in in_conns:
@@ -804,7 +959,33 @@ def import_connections(
         cleaned = _strip_secret_fields(c)
         cleaned["name"] = cname
         cleaned["ref"] = f"conn:{cname}"
-        cleaned["read_only"] = bool(cleaned.get("read_only", True))
+        cleaned["read_only"] = True
+        rid = str(cleaned["root_id"]) if cleaned.get("root_id") else None
+        rel_p = str(cleaned["path"]).strip()
+        is_trusted = False
+        reason = "imported_target_outside_trusted_roots"
+        if rid is not None:
+            rmeta = roots_by_id.get(rid)
+            if rmeta and not rmeta.get("quarantined"):
+                base = _real_path(Path(str(rmeta["path"])))
+                cand = Path(rel_p)
+                resolved = _real_path(cand if cand.is_absolute() else (base / cand))
+                is_trusted = resolved.is_relative_to(base)
+            else:
+                reason = "imported_root_requires_local_bind_root"
+        else:
+            cand = Path(rel_p)
+            resolved = _real_path(cand if cand.is_absolute() else (real_ws / cand))
+            is_trusted = resolved.is_relative_to(real_ws)
+        if is_trusted:
+            cleaned.pop("quarantined", None)
+            cleaned.pop("quarantine_reason", None)
+            cleaned["trust_state"] = "workspace_or_trusted_root"
+        else:
+            cleaned["quarantined"] = True
+            cleaned["trust_state"] = "quarantined_untrusted_target"
+            cleaned["quarantine_reason"] = reason
+            quarantined_conns.append(f"conn:{cname}")
         conns_by_name[cname] = cleaned
 
     roots = sorted(roots_by_id.values(), key=lambda x: str(x["root_id"]))
@@ -818,7 +999,15 @@ def import_connections(
         "connections": conns,
     }
     _atomic_write_json(reg, updated)
-    return {"schema": "portal_core.connections_import/1", "imported": True, "root_count": len(roots), "connection_count": len(conns), "registry_path": str(reg)}
+    return {
+        "schema": "portal_core.connections_import/1",
+        "imported": True,
+        "root_count": len(roots),
+        "connection_count": len(conns),
+        "quarantined_roots": sorted(set(quarantined_roots)),
+        "quarantined_connections": sorted(set(quarantined_conns)),
+        "registry_path": str(reg),
+    }
 
 
 def build_wiring_map(
@@ -846,13 +1035,14 @@ def build_wiring_map(
             "layer": "physical",
             "node_type": "declared_root",
             "read_only": bool(r.get("read_only", True)),
+            "quarantined": bool(r.get("quarantined", False)),
             "max_files": r.get("max_files"),
             "max_bytes": r.get("max_bytes"),
         }
         triples.append({
             "subject": node_id,
             "predicate": "root_policy",
-            "object": "read_only" if r.get("read_only", True) else "read_write",
+            "object": "quarantined" if r.get("quarantined") else ("read_only" if r.get("read_only", True) else "read_write"),
             "provenance": f"registry:{CONNECTIONS_SCHEMA}",
             "confidence": 1.0,
             "inferred": False,
@@ -862,9 +1052,10 @@ def build_wiring_map(
         if not isinstance(c, dict) or not c.get("name"):
             continue
         ref = f"conn:{c['name']}"
-        h = health_by_ref.get(ref) or {"healthy": False}
-        status = "healthy" if h.get("healthy") else "degraded"
-        if status == "degraded":
+        h = health_by_ref.get(ref) or {"healthy": False, "status": "degraded", "integrity_level": "failed"}
+        status = str(h.get("status") or ("healthy" if h.get("healthy") else "degraded"))
+        integrity_level = str(h.get("integrity_level") or ("hash-verified" if c.get("expected_sha256") else "existence-only"))
+        if status != "healthy":
             degraded_refs.append(ref)
         nodes[ref] = {
             "id": ref,
@@ -873,6 +1064,7 @@ def build_wiring_map(
             "kind": str(c.get("kind") or "file"),
             "root_id": c.get("root_id"),
             "status": status,
+            "integrity_level": integrity_level,
         }
         prov = f"sha256:{h.get('sha256') or c.get('expected_sha256') or 'dir'}"
         triples.append({
@@ -899,6 +1091,14 @@ def build_wiring_map(
             "confidence": 1.0,
             "inferred": False,
         })
+        triples.append({
+            "subject": ref,
+            "predicate": "integrity_level",
+            "object": integrity_level,
+            "provenance": f"health:{health['digest'][:16]}",
+            "confidence": 1.0,
+            "inferred": False,
+        })
         if c.get("root_id"):
             root_node = f"root:{c['root_id']}"
             triples.append({
@@ -914,9 +1114,13 @@ def build_wiring_map(
         "schema": "portal_core.kg_triples/1",
         "map_schema": "portal_core.wiring_map/1",
         "healthy": health["healthy"],
+        "status": health["status"],
         "node_count": len(nodes),
         "degraded_count": len(degraded_refs),
         "degraded_refs": degraded_refs,
+        "hash_verified_count": health["hash_verified_count"],
+        "existence_only_count": health["existence_only_count"],
+        "quarantined_count": health["quarantined_count"],
         "triple_count": len(triples),
         "nodes": sorted(nodes.values(), key=lambda x: x["id"]),
         "triples": triples,

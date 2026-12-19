@@ -83,6 +83,12 @@ Entrypoint: `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_
 | `verify` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py verify` | Verify existence, confinement, and SHA-256 of a bound connection. |
 | `serve` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py serve` | Serve bounded read-only data from a verified workspace connection. |
 | `health` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py health` | Check health and integrity of all registered connections. |
+| `connections-list` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py connections-list` | List declared external roots and bound connections. |
+| `connections-show` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py connections-show` | Show metadata and live health status for a bound connection. |
+| `connections-remove` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py connections-remove` | Remove a binding from connections.json without deleting underlying data. |
+| `connections-export` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py connections-export` | Export roots and bindings with secret-shaped keys stripped recursively (note: root paths grant read access when trusted locally). |
+| `connections-import` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py connections-import` | Import connection bindings fail-closed: external roots and out-of-workspace targets are quarantined until locally bound via bind-root or bind. |
+| `connections-map` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py connections-map` | Derive a live kg_triples/1 wiring map from the registry and health checks. |
 
 ## Snap-Together Protocol
 
