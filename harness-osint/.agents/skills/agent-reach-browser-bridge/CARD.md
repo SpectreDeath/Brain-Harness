@@ -4,11 +4,11 @@
 │ Category: integration_and_io / web-scraping                          │
 │ Version: 1.0.0                                                       │
 │ Invocation: /agent-reach-browser-bridge                              │
-│ Triggers: "agent reach", "reach read", "cloak browser", "cdp web",    │
-│           "walled garden scraping", "web extraction", "opencli"      │
-│ Requires: none (self-contained)                                      │
-│ External: "agent_reach",  "integration_and_io"                       │
-│ Target: Multi-channel web extraction, CDP browser & session bridge   │
+│ Triggers: "agent reach", "reach read", "reach envelope",                │
+│           "channel routing", "web extraction", "opencli"                │
+│ Requires: none (self-contained)                                         │
+│ External: "agent_reach",  "integration_and_io"                          │
+│ Target: Multi-channel routing, credential scrubbing & Schema v1 bridge  │
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -29,7 +29,7 @@
 
 - **Schema v1 Envelope**: Standardized `{schema_version, ok, channel, action, backend, items, meta, error}` return format.
 - **`FINAL_CODES`**: Immutable set of non-retryable errors (`NEED_LOGIN`, `RATE_LIMITED`, `PLATFORM_BLOCKED`, `NOT_FOUND`, `BAD_INPUT`).
-- **CloakBrowser**: Anti-fingerprinting browser engine running over localhost CDP (`127.0.0.1`) with 600s idle auto-reclamation.
+- **Backend Cascade (Scope Note)**: Envelope schema models ordered fallback tiers, but **no CloakBrowser/CDP browser backend is implemented in this repo** (`reach_bridge_engine.py` operates strictly on offline/API inputs).
 - **Private Session Sandbox**: Tool-specific `$HOME` redirection (`~/.agent-reach/sessions/<tool>/`) with symlink boundary enforcement.
 - **Slotted/Frozen Dataclasses (Rule 12)**: High-efficiency immutable structures for query, action, and envelope entities.
 
@@ -39,7 +39,7 @@
 
 - [ ] **Unified JSON Envelope**: Every extraction call must emit a Schema v1 envelope; never return bare HTML or unstructured stdout.
 - [ ] **Strict Final Error Honor**: Never attempt backend fallbacks or retry loops on `FINAL_CODES` errors.
-- [ ] **Loopback Only CDP**: Browser automation must strictly bind to `127.0.0.1` and never route DevTools traffic through external proxies.
+- [ ] **No Unimplemented Browser Automation**: Do not claim live CloakBrowser/CDP rendering; any future browser backend must remain loopback-only (`127.0.0.1`) and strictly read-only.
 - [ ] **Private Session HOME**: Third-party CLI tools must execute with `$HOME` redirected to private session directories.
 - [ ] **Subprocess Pipe Drainage**: All asynchronous subprocess transports must explicitly close standard pipes in `finally` blocks (Rule 14).
 

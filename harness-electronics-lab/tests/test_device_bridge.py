@@ -399,3 +399,36 @@ def test_bluetooth_discovery_rfcomm_and_3bus_network_map(tmp_path: Path) -> None
     assert cli_ch_guard.exit_code == 0 and json.loads(cli_ch_guard.output)["facets"]["ble_char_io"]["data"]["confirm_required"] is True
     cli_dm = runner.invoke(cli_mod.cli, ["device-map", "--demo"])
     assert cli_dm.exit_code == 0 and json.loads(cli_dm.output)["facets"]["network_map"]["data"]["bt_count"] == 2
+
+
+def test_smart_device_blocks_metadata_dns_and_cross_host_auth_redirect() -> None:
+    from unittest.mock import patch
+    import urllib.request
+
+    # 1. Literal link-local / cloud metadata IPs and hostnames refused
+    for bad in (
+        "http://169.254.169.254/latest/meta-data/",
+        "http://169.254.10.20/",
+        "http://metadata.google.internal/",
+        "http://0.0.0.0/",
+    ):
+        with pytest.raises(device_bridge.TargetFailure) as exc:
+            device_bridge._check_smart_device_target(bad)
+        assert exc.value.failure_kind == "access"
+
+    # 2. Hostname resolving to link-local/metadata IP refused
+    with patch("socket.getaddrinfo", return_value=[(2, 1, 6, "", ("169.254.169.254", 80))]):
+        with pytest.raises(device_bridge.TargetFailure) as exc_dns:
+            device_bridge._check_smart_device_target("http://smart-bulb.local/")
+        assert exc_dns.value.failure_kind == "access"
+
+    # 3. Cross-host redirect carrying Authorization refused
+    handler = device_bridge._SafeSmartDeviceRedirect("192.168.1.50", True)
+    req = urllib.request.Request("http://192.168.1.50/api/status", headers={"Authorization": "Bearer tok"})
+    with pytest.raises(device_bridge.TargetFailure) as exc_redir:
+        handler.redirect_request(req, None, 302, "Found", {}, "http://evil.example/steal")
+    assert exc_redir.value.failure_kind == "access"
+
+    # 4. RFC1918 LAN target allowed (LAN-by-design trust boundary)
+    parsed_lan = device_bridge._check_smart_device_target("http://192.168.1.50:8123/api/")
+    assert parsed_lan.hostname == "192.168.1.50"

@@ -6,6 +6,7 @@ import base64
 import glob
 import hashlib
 import html
+import ipaddress
 import json
 import math
 import os
@@ -897,13 +898,49 @@ def mqtt_interact(
 _METADATA_HOSTS = frozenset({"169.254.169.254", "metadata.google.internal", "metadata.goog"})
 
 
+def _is_forbidden_device_ip(ip_obj: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
+    """Reject link-local/metadata (169.254.0.0/16, fe80::/10), unspecified, and multicast IPs.
+
+    Trust boundary (LAN-by-design): RFC1918 private and loopback addresses remain
+    allowed because smart-home/IoT bench devices (Home Assistant, WLED, Shelly,
+    Moonraker, local mock servers) normally sit on the operator's LAN or host.
+    """
+    if isinstance(ip_obj, ipaddress.IPv6Address) and ip_obj.ipv4_mapped is not None:
+        ip_obj = ip_obj.ipv4_mapped
+    return ip_obj.is_link_local or ip_obj.is_unspecified or ip_obj.is_multicast
+
+
 def _check_smart_device_target(url: str) -> urllib.parse.ParseResult:
+    """Validate smart-device HTTP(S) target URL (LAN allowed; metadata/link-local/unspecified/multicast blocked)."""
     parsed = urllib.parse.urlparse(url)
     if parsed.scheme not in {"http", "https"} or not parsed.netloc or not parsed.hostname:
         raise TargetFailure("selection", f"Invalid smart-device URL {url!r}; expected http(s)://host...", operation="smart_device_call")
     host = parsed.hostname.strip().rstrip(".").lower()
     if host in _METADATA_HOSTS:
         raise TargetFailure("access", f"Refused cloud metadata target {host!r} for smart-device call", operation="smart_device_call")
+    try:
+        ip_obj = ipaddress.ip_address(host)
+    except ValueError:
+        ip_obj = None
+    if ip_obj is not None:
+        if _is_forbidden_device_ip(ip_obj):
+            raise TargetFailure("access", f"Refused link-local/unspecified/multicast IP {host!r} for smart-device call", operation="smart_device_call")
+        return parsed
+    # Resolve hostname and block any link-local/metadata/unspecified/multicast address
+    port = parsed.port or (443 if parsed.scheme == "https" else 80)
+    try:
+        infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    except OSError:
+        # Offline/unresolvable hostnames fall through to the connect error path on request
+        return parsed
+    for info in infos:
+        addr_str = str(info[4][0]).split("%", 1)[0]
+        try:
+            rip = ipaddress.ip_address(addr_str)
+        except ValueError:
+            continue
+        if _is_forbidden_device_ip(rip):
+            raise TargetFailure("access", f"Refused hostname {host!r} resolving to forbidden IP {addr_str!r}", operation="smart_device_call")
     return parsed
 
 

@@ -5,7 +5,7 @@ description: Scaffold, configure, and format multi-platform channel routing, cre
 
 # Agent Reach Browser Bridge: Architecture & Integration
 
-The `agent-reach-browser-bridge` skill provides structured domain capabilities for orchestrating multi-platform web extraction, walled-garden content retrieval (YouTube, GitHub, Reddit, Twitter, Bilibili, Xiaohongshu, Boss直聘, V2EX), dedicated anti-fingerprint CloakBrowser sessions over Chrome DevTools Protocol (CDP), and normalized Schema v1 result envelopes for autonomous AI coding agents.
+The `agent-reach-browser-bridge` skill provides structured domain capabilities for routing multi-platform channel descriptors (YouTube, GitHub, Reddit, Twitter, Bilibili, Xiaohongshu, Boss直聘, V2EX), credential scrubbing, and normalized Schema v1 result envelopes for autonomous AI coding agents. **Note:** no CloakBrowser/CDP browser backend is implemented in this repo; `reach_bridge_engine.py` handles offline/API routing and envelope formatting only.
 
 See [CARD.md](CARD.md) for the companion summary card, stage progression table, and invariants checklist.
 Consult [config.default.yaml](config.default.yaml) for baseline operational budgets and timeout thresholds.
@@ -20,7 +20,7 @@ Standardizing all scraping and extraction outputs into an immutable `{schema_ver
 ### 2. Deterministic Multi-Tier Backend Fallback Cascades
 Decoupling user actions from fragile single-scraper implementations through ordered backend cascades:
 - **Tier 1 (Public Web API)**: Zero-credential low-latency JSON endpoints.
-- **Tier 2 (Stealth Browser)**: Local CloakBrowser automation over loopback CDP (`127.0.0.1`).
+- **Tier 2 (Browser — Not Implemented in This Repo)**: Conceptual placeholder only; no CloakBrowser/CDP backend is bundled.
 - **Tier 3 (Native Tool / CLI)**: Authenticated third-party command-line utilities.
 Applies adaptive circuit breaking (`BACKEND_PAUSE_SECONDS`) to pause failing backends and prevent agent compute thrashing.
 
@@ -38,8 +38,8 @@ Enforcing strict filesystem isolation by redirecting third-party CLI `HOME` and 
                    [Layered Backend Fallback Cascade]
                  ┌─────────────────┼─────────────────┐
                  ▼                 ▼                 ▼
-          [1. Public API]   [2. CloakBrowser]  [3. Native CLI]
-          (Zero-Auth REST)   (CDP 127.0.0.1)   (Private $HOME)
+          [1. Public API]   [2. Browser*]      [3. Native CLI]
+          (Zero-Auth REST)  (Not Implemented)  (Private $HOME)
                  └─────────────────┬─────────────────┘
                                    │
                                    ▼
