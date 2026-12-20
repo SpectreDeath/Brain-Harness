@@ -74,7 +74,7 @@ def test_yara_compiles_and_matches_when_installed(tmp_path: Path) -> None:
     y_env = scan_yara(sample, rules_path=rules)
     ym = y_env["facets"]["yara_matches"]
     assert ym["availability"]["available"] is True
-    assert ym["item_count"] == 1
+    assert len(ym["data"]) == 1
     assert any(m["rule"] == "demo_marker" for m in ym["data"])
 
 
