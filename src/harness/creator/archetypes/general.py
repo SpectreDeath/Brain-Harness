@@ -80,6 +80,8 @@ class GeneralArchetype(PluginArchetype):
     def generate_entrypoint_code(self, options: ScaffoldOptions) -> str:
         lang = options.language.lower()
         tools = [validate_identifier(t, label="tool name", lang=lang) for t in (options.tools or ["execute"])]
+        if len(set(tools)) != len(tools):
+            raise ValueError(f"Duplicate tool names are not allowed: {tools!r}")
 
         if lang == "python":
             tool_fns = []
@@ -121,6 +123,8 @@ class GeneralArchetype(PluginArchetype):
     def generate_test_code(self, options: ScaffoldOptions) -> str:
         lang = options.language.lower()
         tools = [validate_identifier(t, label="tool name", lang=lang) for t in (options.tools or ["execute"])]
+        if len(set(tools)) != len(tools):
+            raise ValueError(f"Duplicate tool names are not allowed: {tools!r}")
         first_tool = tools[0]
 
         if lang == "python":

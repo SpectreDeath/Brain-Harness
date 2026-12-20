@@ -255,6 +255,15 @@ def test_archetype_rejects_js_reserved_tool_names(preset: str, reserved: str) ->
 
 
 @pytest.mark.unit
+@pytest.mark.parametrize("preset", ["general", "api_wrapper", "container"])
+def test_archetype_rejects_duplicate_tool_names(preset: str) -> None:
+    arch = ArchetypeRegistry.get(preset)
+    opts = ScaffoldOptions(name="safe-plugin", language="javascript", preset=preset, tools=["dup_tool", "dup_tool"])
+    with pytest.raises(ValueError, match="Duplicate tool names"):
+        arch.generate_entrypoint_code(opts)
+
+
+@pytest.mark.unit
 def test_auto_enable_defaults_to_false_everywhere() -> None:
     assert inspect.signature(PluginCreator.scaffold_and_mount).parameters["auto_enable"].default is False
     assert inspect.signature(ingest_plugin_from_source).parameters["auto_enable"].default is False

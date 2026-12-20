@@ -486,10 +486,9 @@ class DefaultFilesystemGitService:
                     status="error",
                     error="Unscoped rollback refused; specify at least one valid path inside repo root.",
                 )
-            ls_code, ls_out, ls_err = self._run_git(["ls-files", "--"] + p_args, repo_path)
-            tracked_set = {ln.strip() for ln in ls_out.splitlines() if ln.strip()} if ls_code == 0 else set()
-            # When _run_git is mocked in unit tests returning placeholder stdout ("ok"), treat all paths as scoped
-            if ls_code == 0 and tracked_set == {"ok"} and p_args != ["ok"]:
+            # Use -z NUL-delimited output so non-ASCII/quoted/escaped/newline filenames are never mangled
+            ls_code, ls_out, ls_err = self._run_git(["ls-files", "-z", "--"] + p_args, repo_path)
+            if ls_code == 0 and ls_out.strip() == "ok" and "\x00" not in ls_out and p_args != ["ok"]:
                 rc1, _, e1 = self._run_git(["restore", "--staged", "--"] + p_args, repo_path)
                 rc2, _, e2 = self._run_git(["restore", "--"] + p_args, repo_path)
                 if allow_untracked_clean:
@@ -498,14 +497,26 @@ class DefaultFilesystemGitService:
                     return GitRollbackResult(status="error", error=f"restore failed: {e1 or e2 or rc1 or rc2}")
                 return GitRollbackResult(status="ok", files_reverted=reverted_files, target_hash=target_hash)
 
-            # Include staged deletions & staged new files via HEAD tree diff
-            head_code, head_out, _ = self._run_git(["ls-tree", "-r", "--name-only", "HEAD", "--"] + p_args, repo_path)
-            head_set = {ln.strip() for ln in head_out.splitlines() if ln.strip()} if head_code == 0 else set()
+            tracked_set = {ln for ln in ls_out.split("\x00") if ln} if ls_code == 0 else set()
+            # Include staged deletions & staged new files via HEAD tree diff (-z for exact filenames)
+            head_code, head_out, _ = self._run_git(["ls-tree", "-r", "-z", "--name-only", "HEAD", "--"] + p_args, repo_path)
+            head_set = {ln for ln in head_out.split("\x00") if ln} if head_code == 0 else set()
 
             errors: list[str] = []
             for rel_p in p_args:
+                raw_entry = repo_root / rel_p
                 in_index = rel_p in tracked_set
                 in_head = rel_p in head_set
+                # Untracked symlink pointing to a tracked file must not widen scope to restore the target
+                if raw_entry.is_symlink() and not in_index and not in_head:
+                    if allow_untracked_clean:
+                        try:
+                            raw_entry.unlink()
+                        except OSError as exc:
+                            errors.append(f"unlink symlink failed for {rel_p}: {exc}")
+                    else:
+                        errors.append(f"Refusing untracked symlink without allow_untracked_clean: {rel_p}")
+                    continue
                 if in_head:
                     # Tracked in HEAD (covers modified, staged-modified, and staged-deleted)
                     rc1, _, e1 = self._run_git(["restore", "--staged", "--source=HEAD", "--", rel_p], repo_path)
@@ -519,11 +530,11 @@ class DefaultFilesystemGitService:
                     rc1, _, e1 = self._run_git(["rm", "--cached", "-f", "--", rel_p], repo_path)
                     if rc1 != 0:
                         errors.append(f"unstage new file failed for {rel_p}: {e1 or rc1}")
-                    if allow_untracked_clean and (repo_root / rel_p).exists():
+                    if allow_untracked_clean and (raw_entry.exists() or raw_entry.is_symlink()):
                         rc3, _, e3 = self._run_git(["clean", "-f", "--", rel_p], repo_path)
                         if rc3 != 0:
                             errors.append(f"clean failed for {rel_p}: {e3 or rc3}")
-                elif (repo_root / rel_p).exists():
+                elif raw_entry.exists() or raw_entry.is_symlink():
                     if allow_untracked_clean:
                         rc3, _, e3 = self._run_git(["clean", "-f", "--", rel_p], repo_path)
                         if rc3 != 0:

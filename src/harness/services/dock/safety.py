@@ -82,10 +82,11 @@ def _resolve_prime_pythonpath() -> Path:
 
 def _build_scrubbed_env(repo_path: Path) -> dict[str, str]:
     """Prepare credential-scrubbed subprocess environment with absolute PYTHONPATH/venv (Rules 15, 23, 50)."""
+    from harness.plugins.sandbox.subprocess import _is_secret_env_key
+
     env = dict(os.environ)
     for k in list(env.keys()):
-        ku = k.upper()
-        if "TOKEN" in ku or "SECRET" in ku or "PASSWORD" in ku or ("KEY" in ku and "PATH" not in ku):
+        if _is_secret_env_key(k):
             env.pop(k, None)
     env["PYTHONIOENCODING"] = "utf-8"
 

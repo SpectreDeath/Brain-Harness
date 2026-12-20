@@ -135,6 +135,9 @@ def test_subprocess_env_scrubs_secrets_by_default_and_supports_allowlist() -> No
         "GITHUB_TOKEN": "ghp_test_token",
         "GITHUB_PAT": "pat_123",
         "GH_PAT": "pat_456",
+        "PAT": "raw_pat",
+        "PASS": "raw_pass",
+        "CRED": "raw_cred",
         "BEARER_VAL": "abc",
         "DB_PASS": "pw",
         "MY_PRIVATE": "priv",
@@ -143,8 +146,14 @@ def test_subprocess_env_scrubs_secrets_by_default_and_supports_allowlist() -> No
         "MNEMONIC_WORDS": "word",
         "SEED_PHRASE": "seed",
         "WEBHOOK_URL": "https://hooks.example/abc",
+        "SLACK_WEBHOOK": "https://hooks.slack.example/x",
+        "MONGO_URI": "mongodb://u:p@h/db",
+        "MYSQL_URL": "mysql://u:p@h/db",
+        "POSTGRES_URL": "postgres://u:p@h/db",
+        "RABBITMQ_URL": "amqp://u:p@h/",
         "REDIS_URL": "redis://secret@host",
         "AMQP_URL": "amqp://secret@host",
+        "CREDIT_CARD": "4111",
         "CONNECTIONSTRING": "cs",
         "DB_PASSWORD": "pw",
         "AWS_SECRET_ACCESS_KEY": "aws_sec",
@@ -160,6 +169,9 @@ def test_subprocess_env_scrubs_secrets_by_default_and_supports_allowlist() -> No
         "GITHUB_TOKEN",
         "GITHUB_PAT",
         "GH_PAT",
+        "PAT",
+        "PASS",
+        "CRED",
         "BEARER_VAL",
         "DB_PASS",
         "MY_PRIVATE",
@@ -168,8 +180,14 @@ def test_subprocess_env_scrubs_secrets_by_default_and_supports_allowlist() -> No
         "MNEMONIC_WORDS",
         "SEED_PHRASE",
         "WEBHOOK_URL",
+        "SLACK_WEBHOOK",
+        "MONGO_URI",
+        "MYSQL_URL",
+        "POSTGRES_URL",
+        "RABBITMQ_URL",
         "REDIS_URL",
         "AMQP_URL",
+        "CREDIT_CARD",
         "CONNECTIONSTRING",
         "DB_PASSWORD",
         "AWS_SECRET_ACCESS_KEY",
@@ -178,6 +196,15 @@ def test_subprocess_env_scrubs_secrets_by_default_and_supports_allowlist() -> No
         "OTHER_HOST_VAR",
     ):
         assert secret_key not in scrubbed, f"{secret_key} leaked in default plugin env"
+
+    # Dock scrub seam shares exact parity with _is_secret_env_key
+    from harness.services.dock.safety import _build_scrubbed_env as dock_scrub
+
+    with patch.dict("os.environ", {"GH_PAT": "x", "SLACK_WEBHOOK": "y", "MONGO_URI": "z"}, clear=False):
+        dock_env = dock_scrub(Path("."))
+        assert "GH_PAT" not in dock_env
+        assert "SLACK_WEBHOOK" not in dock_env
+        assert "MONGO_URI" not in dock_env
 
     # Non-secret words containing PASS/CRED do not false-positive when allowlisted
     with_compass = _build_scrubbed_plugin_env(env_allowlist=["COMPASS_MODE"], source_env=fake_env)
@@ -308,6 +335,33 @@ def test_mixed_tracked_and_untracked_rollback_restores_both(tmp_path: Path) -> N
     assert rb_del.status == "ok", rb_del.error
     assert tracked.exists() and tracked.read_text(encoding="utf-8") == "orig\n"
 
+    # Non-ASCII filename ('café.txt') and space filename restored cleanly via -z
+    cafe = tmp_path / "café.txt"
+    cafe.write_text("cafe-orig\n", encoding="utf-8")
+    spaced = tmp_path / "two words.txt"
+    spaced.write_text("space-orig\n", encoding="utf-8")
+    subprocess.run(["git", "add", "café.txt", "two words.txt"], cwd=tmp_path, capture_output=True, check=True)
+    subprocess.run(["git", "commit", "-m", "unicode"], cwd=tmp_path, capture_output=True, check=True)
+    cafe.write_text("cafe-dirty\n", encoding="utf-8")
+    spaced.write_text("space-dirty\n", encoding="utf-8")
+    rb_uni = svc.rollback_transaction(".", paths=["café.txt", "two words.txt"])
+    assert rb_uni.status == "ok", rb_uni.error
+    assert cafe.read_text(encoding="utf-8") == "cafe-orig\n"
+    assert spaced.read_text(encoding="utf-8") == "space-orig\n"
+
+    # Untracked symlink pointing to a tracked file must not widen scope to restore the target
+    tracked.write_text("keep-dirty\n", encoding="utf-8")
+    sym_to_tracked = tmp_path / "sym_tracked"
+    try:
+        sym_to_tracked.symlink_to(tracked)
+    except OSError:
+        pass
+    else:
+        rb_sym = svc.rollback_transaction(".", paths=["sym_tracked"], allow_untracked_clean=True)
+        assert rb_sym.status == "ok", rb_sym.error
+        assert not sym_to_tracked.exists()
+        assert tracked.read_text(encoding="utf-8") == "keep-dirty\n"
+
     # Staged-new file unstaged and removed cleanly when allow_untracked_clean=True
     staged_new = tmp_path / "newfile.txt"
     staged_new.write_text("new\n", encoding="utf-8")
@@ -340,8 +394,15 @@ def test_plugin_git_diff_parity_for_ranges_and_nonexistent(tmp_path: Path, monke
 
 @pytest.mark.unit
 def test_all_sync_subprocess_calls_in_src_harness_and_plugins_have_timeout() -> None:
+    """Static AST check for missing/None/inf timeout= on sync subprocess calls and os.system/os.popen.
+
+    Honest limits: this syntactic gate does not resolve dynamic variable values,
+    ``getattr()`` indirection, star-imports, or ``Popen`` lifecycle across functions.
+    """
     repo_root = Path(__file__).resolve().parent.parent
     sync_names = {"run", "check_output", "check_call", "call"}
+    banned_sp_names = {"getoutput", "getstatusoutput"}
+    banned_os_names = {"system", "popen"}
     missing: list[str] = []
     for base in (repo_root / "src" / "harness", repo_root / "plugins"):
         for p in sorted(base.rglob("*.py")):
@@ -349,16 +410,27 @@ def test_all_sync_subprocess_calls_in_src_harness_and_plugins_have_timeout() -> 
                 continue
             tree = ast.parse(p.read_text(encoding="utf-8", errors="ignore"), filename=str(p))
             sp_aliases: set[str] = set()
-            direct_imports: set[str] = set()
+            os_aliases: set[str] = set()
+            direct_sp: set[str] = set()
+            direct_banned_sp: set[str] = set()
+            direct_banned_os: set[str] = set()
             for node in ast.walk(tree):
                 if isinstance(node, ast.Import):
                     for alias in node.names:
                         if alias.name == "subprocess":
                             sp_aliases.add(alias.asname or "subprocess")
+                        elif alias.name == "os":
+                            os_aliases.add(alias.asname or "os")
                 elif isinstance(node, ast.ImportFrom) and node.module == "subprocess":
                     for alias in node.names:
                         if alias.name in sync_names:
-                            direct_imports.add(alias.asname or alias.name)
+                            direct_sp.add(alias.asname or alias.name)
+                        elif alias.name in banned_sp_names:
+                            direct_banned_sp.add(alias.asname or alias.name)
+                elif isinstance(node, ast.ImportFrom) and node.module == "os":
+                    for alias in node.names:
+                        if alias.name in banned_os_names:
+                            direct_banned_os.add(alias.asname or alias.name)
             for node in ast.walk(tree):
                 if not isinstance(node, ast.Call):
                     continue
@@ -367,16 +439,35 @@ def test_all_sync_subprocess_calls_in_src_harness_and_plugins_have_timeout() -> 
                     and node.func.attr in sync_names
                     and isinstance(node.func.value, ast.Name)
                     and node.func.value.id in sp_aliases
-                ) or (isinstance(node.func, ast.Name) and node.func.id in direct_imports)
+                ) or (isinstance(node.func, ast.Name) and node.func.id in direct_sp)
                 if is_sp_call:
                     to_kw = next((kw for kw in node.keywords if kw.arg == "timeout"), None)
-                    if to_kw is None or (isinstance(to_kw.value, ast.Constant) and to_kw.value.value is None):
+                    bad_val = (
+                        to_kw is None
+                        or (isinstance(to_kw.value, ast.Constant) and to_kw.value.value is None)
+                        or (
+                            isinstance(to_kw.value, ast.Call)
+                            and isinstance(to_kw.value.func, ast.Name)
+                            and to_kw.value.func.id == "float"
+                            and to_kw.value.args
+                            and isinstance(to_kw.value.args[0], ast.Constant)
+                            and str(to_kw.value.args[0].value).lower() == "inf"
+                        )
+                    )
+                    if bad_val:
                         missing.append(f"{p.relative_to(repo_root).as_posix()}:{node.lineno}")
-                if (
+                is_banned_sp = (
                     isinstance(node.func, ast.Attribute)
-                    and node.func.attr == "system"
+                    and node.func.attr in banned_sp_names
                     and isinstance(node.func.value, ast.Name)
-                    and node.func.value.id == "os"
-                ):
-                    missing.append(f"os.system {p.relative_to(repo_root).as_posix()}:{node.lineno}")
-    assert not missing, f"Unbounded subprocess/os.system calls: {missing}"
+                    and node.func.value.id in sp_aliases
+                ) or (isinstance(node.func, ast.Name) and node.func.id in direct_banned_sp)
+                is_banned_os = (
+                    isinstance(node.func, ast.Attribute)
+                    and node.func.attr in banned_os_names
+                    and isinstance(node.func.value, ast.Name)
+                    and node.func.value.id in os_aliases
+                ) or (isinstance(node.func, ast.Name) and node.func.id in direct_banned_os)
+                if is_banned_sp or is_banned_os:
+                    missing.append(f"banned_shell_exec {p.relative_to(repo_root).as_posix()}:{node.lineno}")
+    assert not missing, f"Unbounded subprocess/os.system/os.popen calls: {missing}"

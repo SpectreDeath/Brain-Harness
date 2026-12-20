@@ -177,7 +177,10 @@ class REditorBridgeService(RRuntimeProtocol):
                 proc.kill()
             except ProcessLookupError:
                 pass
-            await drain_task
+            try:
+                await asyncio.wait_for(drain_task, timeout=5.0)
+            except asyncio.TimeoutError:
+                drain_task.cancel()
             stderr_str = "".join(stderr_ring)
             raise TimeoutError(
                 f"R subprocess timed out after {timeout_seconds}s. Stderr trace:\n{stderr_str}"

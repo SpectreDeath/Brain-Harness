@@ -96,7 +96,7 @@ class MantisSandboxEngine:
             logger.warning("sandbox_exec_timeout", command=command, timeout=timeout_seconds)
             try:
                 proc.kill()
-                await proc.wait()
+                await asyncio.wait_for(proc.wait(), timeout=5.0)
             except Exception:
                 pass
             exit_code = -9
@@ -111,7 +111,7 @@ class MantisSandboxEngine:
             if proc.returncode is None:
                 try:
                     proc.kill()
-                    await proc.wait()
+                    await asyncio.wait_for(proc.wait(), timeout=5.0)
                 except Exception:
                     pass
 

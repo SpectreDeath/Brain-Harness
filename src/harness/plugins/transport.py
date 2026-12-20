@@ -245,8 +245,8 @@ class StdioJsonRpcTransport:
             except (asyncio.TimeoutError, ProcessLookupError):
                 try:
                     proc.kill()
-                    await proc.wait()
-                except ProcessLookupError:
+                    await asyncio.wait_for(proc.wait(), timeout=5.0)
+                except (ProcessLookupError, asyncio.TimeoutError):
                     pass
 
         # Explicit stream and subprocess transport disposal to eliminate unclosed transport ResourceWarnings

@@ -72,14 +72,28 @@ _SECRET_ENV_SUBSTRINGS: tuple[str, ...] = (
     "CONNECTION_STRING",
     "CONNECTIONSTRING",
     "WEBHOOK_URL",
+    "SLACK_WEBHOOK",
+    "MONGO_URI",
+    "MONGODB_URI",
+    "MYSQL_URL",
+    "POSTGRES_URL",
+    "RABBITMQ_URL",
     "REDIS_URL",
     "AMQP_URL",
+    "CREDIT_CARD",
 )
+
+
+import re
+
+_SECRET_ENV_WORD_RE = re.compile(r"(?:^|_)(?:PASS|CRED|PAT)(?:_|$)", re.IGNORECASE)
 
 
 def _is_secret_env_key(key: str) -> bool:
     ku = key.upper()
     if any(tok in ku for tok in _SECRET_ENV_SUBSTRINGS):
+        return True
+    if _SECRET_ENV_WORD_RE.search(ku):
         return True
     if "KEY" in ku and "PATH" not in ku and "KEYMAP" not in ku:
         return True

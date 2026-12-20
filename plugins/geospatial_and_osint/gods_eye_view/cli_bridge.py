@@ -154,7 +154,7 @@ class NodeCliBridge:
             if proc and proc.returncode is None:
                 try:
                     proc.kill()
-                    await proc.wait()
+                    await asyncio.wait_for(proc.wait(), timeout=5.0)
                 except Exception:
                     pass
             if proc and proc.stdin:
