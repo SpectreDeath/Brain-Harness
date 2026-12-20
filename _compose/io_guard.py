@@ -217,6 +217,22 @@ def discover_harness_dirs(
     return dirs
 
 
+def recipe_content_sha256(recipe: Any) -> str:
+    """Compute canonical SHA-256 of a recipe excluding mutable receipt-tracking meta fields.
+
+    Stripping ``meta.last_receipt_id`` and ``meta.last_verified_utc`` prevents circular
+    hashing when ``refresh_recipes`` writes back verified metadata.
+    """
+    if isinstance(recipe, dict):
+        body = dict(recipe)
+        meta = body.get("meta")
+        if isinstance(meta, dict):
+            clean_meta = {k: v for k, v in meta.items() if k not in {"last_receipt_id", "last_verified_utc"}}
+            body["meta"] = clean_meta
+        return sha256_hex(canonical_json(body))
+    return sha256_hex(canonical_json(recipe))
+
+
 def bounded_read_bytes(path: str | os.PathLike[str], max_bytes: int, *, operation: str = "read") -> bytes:
     p = Path(path)
     if not p.exists():

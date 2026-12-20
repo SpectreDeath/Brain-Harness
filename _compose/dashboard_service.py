@@ -177,6 +177,8 @@ def run_pytest_target(
     entry = targets[target_key]
     label = str(entry["label"])
     rel_paths = list(entry["paths"])
+    # Check workspace root and every test directory along rel_paths for symlinked conftest.py / __init__.py
+    checked_dirs: set[Path] = {root}
     for rel_p in rel_paths:
         cand = root / rel_p
         if cand.is_symlink() or any(parent.is_symlink() for parent in cand.parents if parent != root and parent.is_relative_to(root)):
@@ -184,6 +186,18 @@ def run_pytest_target(
         resolved_p = cand.resolve()
         if not resolved_p.is_relative_to(root) or not resolved_p.is_file():
             raise ComposeFailure("access", f"Test target path escapes workspace root or is missing: {rel_p!r}", operation="run_tests")
+        for parent in cand.parents:
+            if parent.is_relative_to(root):
+                checked_dirs.add(parent)
+            if parent == root:
+                break
+    for d in sorted(checked_dirs):
+        for hook_name in ("conftest.py", "__init__.py"):
+            hook_path = d / hook_name
+            if hook_path.is_symlink():
+                raise ComposeFailure("access", f"Refusing symlinked pytest hook {hook_path.relative_to(root).as_posix()!r}", operation="run_tests")
+            if hook_path.exists() and not hook_path.resolve().is_relative_to(root):
+                raise ComposeFailure("access", f"Pytest hook escapes workspace root: {hook_name}", operation="run_tests")
     cmd = [sys.executable, "-m", "pytest", "-vv", *rel_paths]
     raw_timeout = (
         budgets.step_timeout_seconds

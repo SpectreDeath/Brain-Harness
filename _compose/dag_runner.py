@@ -25,6 +25,7 @@ from .io_guard import (
     bounded_read_json,
     canonical_json,
     parse_json_stdout,
+    recipe_content_sha256,
     sha256_hex,
     utc_now_iso,
 )
@@ -111,7 +112,16 @@ def invoke_harness_cli(
     bounded_timeout = validate_step_timeout(b.step_timeout_seconds)
     resolved_cli = Path(cli_path).resolve() if cli_path is not None else resolve_harness_cli(root, harness_name, catalog=catalog)
     clean_hname = harness_name.strip()
-    if not clean_hname or clean_hname in {".", ".."} or "/" in clean_hname or "\\" in clean_hname or ".." in clean_hname or "\x00" in clean_hname or Path(clean_hname).is_absolute():
+    if (
+        not clean_hname
+        or not clean_hname.startswith("harness-")
+        or clean_hname in {".", ".."}
+        or "/" in clean_hname
+        or "\\" in clean_hname
+        or ".." in clean_hname
+        or "\x00" in clean_hname
+        or Path(clean_hname).is_absolute()
+    ):
         raise ComposeFailure("access", f"Invalid harness name {harness_name!r}", operation=operation)
     raw_hdir = root / clean_hname
     if raw_hdir.is_symlink():
@@ -520,7 +530,16 @@ def run_recipe(
         st = steps_by_id[sid]
         hmeta = harnesses[str(st["harness"])]
         hname = str(hmeta["harness"]).strip()
-        if not hname or hname in {".", ".."} or "/" in hname or "\\" in hname or ".." in hname or "\x00" in hname or Path(hname).is_absolute():
+        if (
+            not hname
+            or not hname.startswith("harness-")
+            or hname in {".", ".."}
+            or "/" in hname
+            or "\\" in hname
+            or ".." in hname
+            or "\x00" in hname
+            or Path(hname).is_absolute()
+        ):
             raise ComposeFailure("access", f"Unsafe harness name {hname!r} in catalog", operation="run_recipe")
         raw_hdir = root / hname
         if raw_hdir.is_symlink():
@@ -661,7 +680,7 @@ def run_recipe(
     core_body = {
         "schema": RECEIPT_SCHEMA,
         "recipe_id": plan["recipe_id"],
-        "recipe_sha256": sha256_hex(canonical_json(recipe)),
+        "recipe_sha256": recipe_content_sha256(recipe),
         "catalog_sha256": cat["catalog_sha256"],
         "connections_used": all_conns_used,
         "roots_used": all_roots_used,

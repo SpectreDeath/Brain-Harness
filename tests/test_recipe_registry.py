@@ -62,7 +62,7 @@ def test_duplicate_and_staleness_detection_in_isolated_workspace(tmp_path: Path)
         encoding="utf-8",
     )
 
-    from _compose.io_guard import canonical_json, sha256_hex
+    from _compose.io_guard import recipe_content_sha256
 
     fresh_doc = {**base_recipe, "recipe_id": "a_fresh"}
     stale_doc = {**base_recipe, "recipe_id": "c_stale", "meta": stale_meta}
@@ -80,7 +80,7 @@ def test_duplicate_and_staleness_detection_in_isolated_workspace(tmp_path: Path)
                     "outcome": "ok",
                     "receipt_id": fresh_rid,
                     "recipe_id": "a_fresh",
-                    "recipe_sha256": sha256_hex(canonical_json(fresh_doc)),
+                    "recipe_sha256": recipe_content_sha256(fresh_doc),
                     "observed_at_utc": "2026-12-18T12:00:00Z",
                 },
                 {
@@ -92,7 +92,7 @@ def test_duplicate_and_staleness_detection_in_isolated_workspace(tmp_path: Path)
                     "outcome": "ok",
                     "receipt_id": old_rid,
                     "recipe_id": "c_stale",
-                    "recipe_sha256": sha256_hex(canonical_json(stale_doc)),
+                    "recipe_sha256": recipe_content_sha256(stale_doc),
                     "observed_at_utc": "2026-01-01T00:00:00Z",
                 },
             ],

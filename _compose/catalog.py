@@ -131,6 +131,20 @@ def _resolve_contained_cli(harness_dir: Path, cli_rel: str, *, operation: str, l
     return cli_path
 
 
+def _assert_contained_non_symlink_file(base_dir: Path, rel_path: str | Path, *, operation: str, label: str) -> Path:
+    base_resolved = base_dir.resolve()
+    cand = base_resolved / rel_path
+    cur = cand
+    while cur != base_resolved and cur.is_relative_to(base_resolved):
+        if cur.is_symlink():
+            raise ComposeFailure("access", f"Refusing symlinked file for {label}: {rel_path}", operation=operation, path=cur)
+        cur = cur.parent
+    resolved = cand.resolve()
+    if not resolved.is_relative_to(base_resolved):
+        raise ComposeFailure("access", f"Path escapes harness root for {label}: {rel_path}", operation=operation, path=resolved)
+    return resolved
+
+
 def resolve_harness_cli(
     workspace_root: str | Path,
     harness_name: str,
@@ -141,7 +155,16 @@ def resolve_harness_cli(
     """Resolve the authoritative CLI entrypoint for one spawned harness without scanning the whole fleet."""
     root = Path(workspace_root).resolve()
     clean = harness_name.strip()
-    if not clean or clean in {".", ".."} or "/" in clean or "\\" in clean or ".." in clean or "\x00" in clean or Path(clean).is_absolute():
+    if (
+        not clean
+        or not clean.startswith("harness-")
+        or clean in {".", ".."}
+        or "/" in clean
+        or "\\" in clean
+        or ".." in clean
+        or "\x00" in clean
+        or Path(clean).is_absolute()
+    ):
         raise ComposeFailure("selection", f"Invalid harness name {harness_name!r}", operation="resolve_harness_cli")
 
     raw_hdir = root / clean
@@ -196,11 +219,19 @@ def build_catalog(workspace_root: str | Path, *, contracts_path: Path | None = N
         _resolve_contained_cli(hdir, cli_rel, operation="build_catalog", label=hdir.name)
 
         default_manifest = spec.get("default_manifest")
-        if default_manifest and not (hdir / str(default_manifest)).is_file():
-            raise ComposeFailure("access", f"Declared fixture manifest missing for {hdir.name}: {default_manifest}", operation="build_catalog")
+        if default_manifest:
+            dm_path = _assert_contained_non_symlink_file(hdir, str(default_manifest), operation="build_catalog", label=f"{hdir.name}:{default_manifest}")
+            if not dm_path.is_file():
+                raise ComposeFailure("access", f"Declared fixture manifest missing for {hdir.name}: {default_manifest}", operation="build_catalog")
 
-        dock_meta = parse_dock_yaml_basic(bounded_read_text(hdir / "dock.yaml", 512 * 1024, operation="read_dock"))
-        readme_mission, out_of_scope = parse_readme_sections(bounded_read_text(hdir / "README.md", 512 * 1024, operation="read_readme"))
+        dock_path = _assert_contained_non_symlink_file(hdir, "dock.yaml", operation="build_catalog", label=f"{hdir.name}:dock.yaml")
+        readme_path = _assert_contained_non_symlink_file(hdir, "README.md", operation="build_catalog", label=f"{hdir.name}:README.md")
+        mk_candidate = hdir / "microkernel.json"
+        if mk_candidate.exists() or mk_candidate.is_symlink():
+            _assert_contained_non_symlink_file(hdir, "microkernel.json", operation="build_catalog", label=f"{hdir.name}:microkernel.json")
+
+        dock_meta = parse_dock_yaml_basic(bounded_read_text(dock_path, 512 * 1024, operation="read_dock"))
+        readme_mission, out_of_scope = parse_readme_sections(bounded_read_text(readme_path, 512 * 1024, operation="read_readme"))
 
         entries.append({
             "harness": hdir.name,

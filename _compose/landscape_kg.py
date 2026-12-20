@@ -25,10 +25,13 @@ LANDSCAPE_GRAPH_SCHEMA = "compose_core.landscape_graph/1"
 def load_recipes_dir(recipes_dir: Path, *, max_bytes: int | None = None) -> dict[str, tuple[Path, dict[str, Any]]]:
     """Load all ``recipes/*.json`` files once, indexed by ``recipe_id``."""
     loaded: dict[str, tuple[Path, dict[str, Any]]] = {}
-    if not recipes_dir.is_dir():
+    if recipes_dir.is_symlink() or not recipes_dir.is_dir():
         return loaded
+    rdir_resolved = recipes_dir.resolve()
     limit = max_bytes if max_bytes is not None else Budgets().max_bytes
     for rf in sorted(recipes_dir.glob("*.json")):
+        if rf.is_symlink() or not rf.resolve().is_relative_to(rdir_resolved):
+            continue
         doc = bounded_read_json(rf, limit, operation="load_recipes_dir")
         rid = str(doc.get("recipe_id") or rf.stem) if isinstance(doc, dict) else rf.stem
         loaded[rid] = (rf, doc)

@@ -208,6 +208,96 @@ def test_invoke_harness_cli_refuses_nonexistent_harness_with_explicit_cli(tmp_pa
     with pytest.raises(ComposeFailure):
         invoke_harness_cli(ws, "harness-ghost", ["--help"], cli_path=stray)
 
+    # Non-harness in-root dir refused across resolve, invoke, and run_recipe
+    non_h = ws / "plain_dir"
+    non_h.mkdir()
+    (non_h / "cli.py").write_text("print('{}')", encoding="utf-8")
+    with pytest.raises(ComposeFailure):
+        resolve_harness_cli(ws, "plain_dir")
+    with pytest.raises(ComposeFailure):
+        invoke_harness_cli(ws, "plain_dir", ["--help"], cli_path=non_h / "cli.py")
+    bad_rec = {
+        "schema": "compose_core.recipe/1",
+        "recipe_id": "non_h",
+        "description": "non-harness dir",
+        "steps": [{"id": "s1", "harness": "plain_dir", "args": ["--help"], "stdout_port": "json/any"}],
+    }
+    bad_cat = {
+        "catalog_sha256": "0" * 64,
+        "harnesses": [{"harness": "plain_dir", "cli": "cli.py", "consumes": ["json/any"], "produces": ["json/any"]}],
+        "edges": [],
+    }
+    with pytest.raises(ComposeFailure):
+        run_recipe(bad_rec, catalog=bad_cat, workspace_root=ws, run_dir=tmp_path / "run_nh")
+
+
+def test_build_catalog_dashboard_conftest_and_recipes_reject_symlinks(tmp_path: Path) -> None:
+    from _compose.dashboard_service import run_pytest_target
+    from _compose.landscape_kg import load_recipes_dir
+
+    ws = tmp_path / "ws"
+    outside = tmp_path / "outside"
+    ws.mkdir()
+    outside.mkdir()
+    ext_file = outside / "secret.txt"
+    ext_file.write_text("name: ext\ndescription: ext\ntools: []\n", encoding="utf-8")
+    ext_py = outside / "conftest.py"
+    ext_py.write_text("raise RuntimeError('EXTERNAL_CONFTEST_RAN')\n", encoding="utf-8")
+
+    # 1. Nested symlinked dock.yaml rejected by build_catalog
+    hdir = ws / "harness-demo"
+    (hdir / "_tools" / "demo_core").mkdir(parents=True)
+    (hdir / "_tools" / "demo_cli.py").write_text("print('{}')", encoding="utf-8")
+    (hdir / "README.md").write_text("# Demo\n\n## Mission\ndemo\n", encoding="utf-8")
+    try:
+        (hdir / "dock.yaml").symlink_to(ext_file)
+    except OSError:
+        return
+    with pytest.raises(ComposeFailure):
+        build_catalog(ws)
+
+    # 2. Symlinked conftest.py rejected by run_pytest_target
+    tdir = ws / "tests"
+    tdir.mkdir()
+    (tdir / "test_ok.py").write_text("def test_pass(): assert True\n", encoding="utf-8")
+    (tdir / "conftest.py").symlink_to(ext_py)
+    with pytest.raises(ComposeFailure, match="symlinked pytest hook"):
+        run_pytest_target(ws, "test_ok")
+
+    # 3. Symlinked recipes/*.json skipped by load_recipes_dir
+    rdir = ws / "recipes"
+    rdir.mkdir()
+    ext_rec = outside / "evil.json"
+    ext_rec.write_text('{"schema":"compose_core.recipe/1","recipe_id":"evil","steps":[]}', encoding="utf-8")
+    (rdir / "evil.json").symlink_to(ext_rec)
+    assert load_recipes_dir(rdir) == {}
+
+
+def test_refresh_then_audit_reaches_honest_fresh_e2e(tmp_path: Path) -> None:
+    import shutil
+    from _compose.recipe_registry import refresh_recipes
+
+    rdir = tmp_path / "recipes"
+    rdir.mkdir()
+    shutil.copy2(_ROOT / "recipes" / "portal_hub_data_kg_pipeline.json", rdir / "portal_hub_data_kg_pipeline.json")
+    mem_path = tmp_path / "snap_memory.json"
+
+    ref = refresh_recipes(
+        _ROOT,
+        recipe_ids=["portal_hub_data_kg_pipeline"],
+        write_meta=True,
+        record_memory=True,
+        recipes_dir=rdir,
+        memory_path=mem_path,
+    )
+    assert ref["refreshed_count"] == 1
+    assert ref["results"][0]["verified"] is True
+
+    rep = audit_recipes(_ROOT, recipes_dir=rdir, memory_path=mem_path)
+    rec = rep["recipes"][0]
+    assert rec["freshness"] == "FRESH", f"Honest refresh->audit failed: {rec}"
+    assert rec["freshness_basis"] == "backed_by_snap_memory_episode"
+
 
 def test_portal_transport_refuses_prefix_bypass_cli(tmp_path: Path) -> None:
     import sys
@@ -364,12 +454,12 @@ def test_receipt_reports_unkeyed_checksum_and_freshness_rejects_bogus_receipt_id
     assert forged_rec["freshness_basis"] == "unbacked_self_declared_receipt"
 
     # Backed episode with future observed_at_utc rejected; generic tag / case-variant / edited content all rejected
-    from _compose.io_guard import canonical_json, sha256_hex
+    from _compose.io_guard import recipe_content_sha256
 
     mem_path = tmp_path / "snap_memory.json"
     future_rid = "compb:" + ("e" * 64)
     future_doc = {**forged_doc, "recipe_id": "future_fresh", "meta": {**forged_doc["meta"], "last_receipt_id": future_rid}}
-    future_sha = sha256_hex(canonical_json(future_doc))
+    future_sha = recipe_content_sha256(future_doc)
     mem_path.write_text(
         '{"schema":"compose_core.snap_memory/1","episodes":['
         f'{{"episode_id":"ep:fut","query":"q","harness_chain":["harness-osint"],"ports_used":[],"tags":["refresh"],"outcome":"ok","receipt_id":"{future_rid}","recipe_id":"future_fresh","recipe_sha256":"{future_sha}","observed_at_utc":"2099-01-01T00:00:00Z"}}'
@@ -389,7 +479,7 @@ def test_receipt_reports_unkeyed_checksum_and_freshness_rejects_bogus_receipt_id
     # Generic tag collision ('refresh'), case-variant id ('FUTURE_FRESH'), and edited args must ALL be STALE
     good_rid = "compb:" + ("a" * 64)
     good_doc = {**doc, "recipe_id": "exact_recipe", "meta": {**doc["meta"], "last_receipt_id": good_rid}}
-    good_sha = sha256_hex(canonical_json(good_doc))
+    good_sha = recipe_content_sha256(good_doc)
     mem_path.write_text(
         '{"schema":"compose_core.snap_memory/1","episodes":['
         f'{{"episode_id":"ep:good","query":"studio:exact_recipe","harness_chain":["harness-osint"],"ports_used":[],"tags":["refresh","studio"],"outcome":"ok","receipt_id":"{good_rid}","recipe_id":"exact_recipe","recipe_sha256":"{good_sha}","observed_at_utc":"2026-12-20T00:30:00Z"}}'

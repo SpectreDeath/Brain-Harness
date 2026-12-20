@@ -12,7 +12,7 @@ from typing import Any, Sequence
 from .catalog import build_catalog
 from .dag_runner import execute_and_record, validate_recipe
 from .decision_engine import synthesize_recipe
-from .io_guard import ComposeFailure, atomic_write_json as _atomic_write_json, canonical_json, parse_iso_utc as _parse_iso_utc, sha256_hex, utc_now_iso
+from .io_guard import ComposeFailure, atomic_write_json as _atomic_write_json, canonical_json, parse_iso_utc as _parse_iso_utc, recipe_content_sha256, sha256_hex, utc_now_iso
 from .landscape_kg import WorkspaceSnapshot, compile_landscape_graph, load_recipes_dir
 from .opinions import from_evidence, gate_opinion, vacuous_discount
 from .runtime_settings import SettingsRegistry
@@ -285,7 +285,7 @@ def audit_recipes(
             ep_rsha = ep.get("recipe_sha256")
             q_str = str(ep.get("query") or "")
             recipe_chain = [str(s.get("harness") or "") for s in (doc.get("steps") or []) if isinstance(s, dict) and s.get("harness")]
-            current_rsha = sha256_hex(canonical_json(doc)) if isinstance(doc, dict) else ""
+            current_rsha = recipe_content_sha256(doc) if isinstance(doc, dict) else ""
             # Exact case-sensitive recipe binding (no generic tag collision)
             id_bound = (ep_rid == rid) or (ep_rid is None and q_str == f"studio:{rid}")
             # Exact ordered harness chain (deduplicated preserving order) matches recipe steps
