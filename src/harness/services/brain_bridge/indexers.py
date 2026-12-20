@@ -195,6 +195,7 @@ def parse_git_commits(
             ["git", "-C", str(root), "rev-parse", "--abbrev-ref", "HEAD"],
             capture_output=True,
             text=True,
+            timeout=15,
             check=False,
         )
         if branch_proc.returncode == 0:
@@ -213,6 +214,7 @@ def parse_git_commits(
             ],
             capture_output=True,
             text=True,
+            timeout=30,
             check=False,
         )
         if log_proc.returncode != 0 or not log_proc.stdout:

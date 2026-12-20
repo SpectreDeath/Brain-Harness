@@ -1,0 +1,209 @@
+"""Security regression tests for chunk 6 main §A items #6, #7, #9, #12, #16."""
+
+from __future__ import annotations
+
+import ast
+import sqlite3
+import subprocess
+import sys
+from pathlib import Path
+from unittest.mock import patch
+
+import pytest
+
+from harness.plugins.sandbox.subprocess import _build_scrubbed_plugin_env
+from harness.services.dock.execution_mixin import _DockExecutionMixin
+from harness.services.dock.models import DockBoundaries, DockManifest, DockPermissions, DockProcedure, DockStep
+from harness.services.filesystem_git import DefaultFilesystemGitService
+
+# Load database_sql plugin directly
+_DB_SQL_MAIN = Path(__file__).resolve().parent.parent / "plugins" / "data_engineering" / "database_sql" / "main.py"
+
+
+def _load_db_sql() -> object:
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("database_sql_main_test", _DB_SQL_MAIN)
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+# --- #6: SQL plugin PRAGMA write bypass ---
+
+
+@pytest.mark.unit
+def test_sql_read_only_blocks_write_pragmas_and_allows_reads(tmp_path: Path) -> None:
+    db = tmp_path / "test.db"
+    conn = sqlite3.connect(str(db))
+    conn.execute("CREATE TABLE items (id INTEGER PRIMARY KEY, name TEXT)")
+    conn.execute("INSERT INTO items (name) VALUES ('alpha')")
+    conn.commit()
+    conn.close()
+
+    mod = _load_db_sql()
+    exec_fn = getattr(mod, "sql_execute_query")
+
+    for bad_sql in (
+        "PRAGMA writable_schema = ON",
+        "PRAGMA user_version = 99",
+        "PRAGMA journal_mode = DELETE",
+        "PRAGMA query_only = OFF",
+        "PRAGMA unknown_custom_pragma",
+        "SELECT 1; DROP TABLE items",
+        "ATTACH DATABASE ':memory:' AS other",
+    ):
+        res = exec_fn(bad_sql, db_path=str(db), read_only=True)
+        assert res["status"] == "error", f"Expected read-only block for: {bad_sql}"
+
+    # Read queries and allowlisted read-only PRAGMAs still succeed
+    ok_select = exec_fn("SELECT name FROM items", db_path=str(db), read_only=True)
+    assert ok_select["status"] == "ok"
+    assert ok_select["rows"] == [{"name": "alpha"}]
+
+    ok_pragma = exec_fn("PRAGMA table_info(items)", db_path=str(db), read_only=True)
+    assert ok_pragma["status"] == "ok"
+    assert ok_pragma["rows_count"] == 2
+
+    # Confirm user_version was untouched
+    conn2 = sqlite3.connect(str(db))
+    assert conn2.execute("PRAGMA user_version").fetchone()[0] == 0
+    conn2.close()
+
+
+# --- #7: Filesystem/git containment, flag injection, unscoped rollback ---
+
+
+@pytest.mark.unit
+def test_filesystem_git_blocks_escape_flag_and_unscoped_rollback(tmp_path: Path) -> None:
+    ws = tmp_path / "ws"
+    outside = tmp_path / "outside"
+    ws.mkdir()
+    outside.mkdir()
+    secret = outside / "secret.txt"
+    secret.write_text("top secret", encoding="utf-8")
+
+    svc = DefaultFilesystemGitService(workspace_root=ws)
+
+    # Path escapes
+    assert svc.read_file(str(secret)).status == "error"
+    assert svc.read_file("../outside/secret.txt").status == "error"
+    assert svc.write_file("../outside/pwn.txt", "x", overwrite=True).status == "error"
+    assert not (outside / "pwn.txt").exists()
+    assert svc.list_dir("../outside").status == "error"
+    assert svc.search_text("secret", "../outside").status == "error"
+
+    # Git flag injection
+    assert svc.git_diff(repo_path=".", target="--ext-diff").status == "error"
+    assert svc.rollback_transaction(repo_path=".", target_hash="--hard").status == "error"
+    assert svc.rollback_transaction(repo_path=".", paths=["--force"]).status == "error"
+    assert svc.commit_transaction("msg", repo_path=".", paths=["../outside/secret.txt"]).status == "error"
+
+    # Unscoped rollback refused by default
+    unscoped = svc.rollback_transaction(repo_path=".")
+    assert unscoped.status == "error"
+    assert "Unscoped rollback refused" in (unscoped.error or "")
+
+
+# --- #9: Env scrubbing by default ---
+
+
+@pytest.mark.unit
+def test_subprocess_env_scrubs_secrets_by_default_and_supports_allowlist() -> None:
+    fake_env = {
+        "PATH": "/usr/bin",
+        "HOME": "/home/user",
+        "OPENAI_API_KEY": "sk-test-secret",
+        "GITHUB_TOKEN": "ghp_test_token",
+        "DB_PASSWORD": "pw",
+        "AWS_SECRET_ACCESS_KEY": "aws_sec",
+        "SESSION_COOKIE": "sess=123",
+        "CUSTOM_APP_FLAG": "allowed_only_if_listed",
+        "OTHER_HOST_VAR": "hidden_by_default",
+    }
+    scrubbed = _build_scrubbed_plugin_env(source_env=fake_env)
+    assert scrubbed["PATH"] == "/usr/bin"
+    assert scrubbed["HOME"] == "/home/user"
+    for secret_key in (
+        "OPENAI_API_KEY",
+        "GITHUB_TOKEN",
+        "DB_PASSWORD",
+        "AWS_SECRET_ACCESS_KEY",
+        "SESSION_COOKIE",
+        "CUSTOM_APP_FLAG",
+        "OTHER_HOST_VAR",
+    ):
+        assert secret_key not in scrubbed, f"{secret_key} leaked in default plugin env"
+
+    with_allow = _build_scrubbed_plugin_env(env_allowlist=["CUSTOM_APP_FLAG"], source_env=fake_env)
+    assert with_allow["CUSTOM_APP_FLAG"] == "allowed_only_if_listed"
+    assert "GITHUB_TOKEN" not in with_allow
+
+
+# --- #12: Dock hook shell=False blocks metacharacter injection ---
+
+
+@pytest.mark.unit
+def test_dock_exec_uses_shell_false_and_blocks_metacharacter_injection(tmp_path: Path) -> None:
+    sentinel = tmp_path / "injected.txt"
+    exe = Path(sys.executable).as_posix()
+    cmd = f'{exe} -c "import sys; print(sys.argv[1])" "ok;touch {sentinel.as_posix()}"'
+    step = DockStep(command=cmd, workdir=".", shell=True)
+    manifest = DockManifest(
+        name="test-dock",
+        description="test",
+        declared=True,
+        manifest_path=tmp_path / "dock.yaml",
+        sha256="abc123",
+        permissions=DockPermissions(run=True),
+        tools={},
+        boundaries=DockBoundaries(),
+        entrypoints={"check": DockProcedure(name="check", steps=[step])},
+    )
+
+    class _Runner(_DockExecutionMixin):
+        def _load_records(self) -> dict[str, dict[str, object]]:
+            return {
+                "test-dock": {
+                    "repo_path": str(tmp_path),
+                    "approved": True,
+                    "approved_sha256": "abc123",
+                }
+            }
+
+        def _resolve_stored_repo_path(self, raw_repo_path: str) -> Path:
+            return Path(raw_repo_path)
+
+        def inspect(self, repo_or_path: str | Path) -> DockManifest:
+            return manifest
+
+    with patch("harness.services.dock.execution_mixin.subprocess.run", wraps=subprocess.run) as spy:
+        res = _Runner()._run_procedure("test-dock", "check")
+        assert spy.called
+        assert spy.call_args.kwargs.get("shell") is False
+        assert spy.call_args.kwargs.get("timeout") is not None
+    assert not sentinel.exists()
+    assert res.steps[0].success is True
+
+
+# --- #16: Zero unbounded sync subprocess calls in src/harness ---
+
+
+@pytest.mark.unit
+def test_all_sync_subprocess_calls_in_src_harness_have_timeout() -> None:
+    src_root = Path(__file__).resolve().parent.parent / "src" / "harness"
+    missing: list[str] = []
+    for p in sorted(src_root.rglob("*.py")):
+        tree = ast.parse(p.read_text(encoding="utf-8", errors="ignore"), filename=str(p))
+        for node in ast.walk(tree):
+            if (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Attribute)
+                and node.func.attr in {"run", "check_output", "check_call", "call"}
+                and isinstance(node.func.value, ast.Name)
+                and node.func.value.id == "subprocess"
+            ):
+                if not any(kw.arg == "timeout" for kw in node.keywords):
+                    missing.append(f"{p.relative_to(src_root.parent.parent).as_posix()}:{node.lineno}")
+    assert not missing, f"Sync subprocess calls missing timeout=: {missing}"

@@ -23,10 +23,9 @@ def test_filesystem_git_service_key() -> None:
 @pytest.mark.unit
 def test_git_transaction_commit_and_rollback() -> None:
     """Test git commit and rollback workflows in isolated temp repo."""
-    svc = DefaultFilesystemGitService()
-
     with tempfile.TemporaryDirectory() as tmpdir:
         root = Path(tmpdir)
+        svc = DefaultFilesystemGitService(workspace_root=root)
 
         # Initialize git repo
         subprocess.run(["git", "init"], cwd=str(root), capture_output=True, check=True)
@@ -61,7 +60,7 @@ def test_git_transaction_commit_and_rollback() -> None:
         svc.write_file(str(root / "broken.py"), "bad syntax!!!\n")
         assert svc.git_status(str(root)).dirty is True
 
-        rollback_res = svc.rollback_transaction(repo_path=str(root))
+        rollback_res = svc.rollback_transaction(repo_path=str(root), paths=["broken.py"])
         assert rollback_res.status == "ok"
         assert (root / "broken.py").exists() is False
         assert svc.git_status(str(root)).dirty is False

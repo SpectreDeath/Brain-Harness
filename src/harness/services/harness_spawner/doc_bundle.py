@@ -116,6 +116,7 @@ def _resolve_prime_commit(skills_root: Path) -> str:
                     cwd=str(cand),
                     stderr=subprocess.DEVNULL,
                     text=True,
+                    timeout=10,
                 ).strip()
                 if out:
                     return out

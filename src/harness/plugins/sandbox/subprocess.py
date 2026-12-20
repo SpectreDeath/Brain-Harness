@@ -6,6 +6,7 @@ import asyncio
 import os
 from pathlib import Path
 import sys
+from collections.abc import Iterable
 from typing import Any
 
 import structlog
@@ -20,6 +21,74 @@ from harness.plugins.transport import StdioJsonRpcTransport
 logger = structlog.get_logger()
 
 
+_DEFAULT_SAFE_ENV_KEYS: frozenset[str] = frozenset({
+    "PATH",
+    "SYSTEMROOT",
+    "WINDIR",
+    "COMSPEC",
+    "PATHEXT",
+    "TEMP",
+    "TMP",
+    "TMPDIR",
+    "HOME",
+    "USERPROFILE",
+    "APPDATA",
+    "LOCALAPPDATA",
+    "LANG",
+    "LC_ALL",
+    "LC_CTYPE",
+    "PYTHONIOENCODING",
+    "PYTHONUTF8",
+    "VIRTUAL_ENV",
+    "TERM",
+    "TZ",
+    "PYTHONPATH",
+})
+
+_SECRET_ENV_SUBSTRINGS: tuple[str, ...] = (
+    "TOKEN",
+    "SECRET",
+    "PASSWORD",
+    "PASSWD",
+    "CREDENTIAL",
+    "API_KEY",
+    "AUTH",
+    "COOKIE",
+    "SESSION",
+    "JWT",
+    "PRIVATE_KEY",
+    "DSN",
+    "DATABASE_URL",
+    "CONNECTION_STRING",
+)
+
+
+def _is_secret_env_key(key: str) -> bool:
+    ku = key.upper()
+    if any(tok in ku for tok in _SECRET_ENV_SUBSTRINGS):
+        return True
+    if "KEY" in ku and "PATH" not in ku and "KEYMAP" not in ku:
+        return True
+    return False
+
+
+def _build_scrubbed_plugin_env(
+    *,
+    env_allowlist: Iterable[str] | None = None,
+    source_env: dict[str, str] | None = None,
+) -> dict[str, str]:
+    """Build a scrubbed plugin environment containing only safe base keys and explicit allowlist entries."""
+    base = source_env if source_env is not None else os.environ
+    explicit = {k for k in (env_allowlist or ()) if k}
+    result: dict[str, str] = {}
+    for k, v in base.items():
+        if k in explicit:
+            result[k] = v
+        elif k.upper() in _DEFAULT_SAFE_ENV_KEYS and not _is_secret_env_key(k):
+            result[k] = v
+    return result
+
+
 class SubprocessExecutor(SandboxExecutor):
     """Execute plugin code in a separate Python subprocess via JSON-RPC over stdin/stdout."""
 
@@ -29,6 +98,7 @@ class SubprocessExecutor(SandboxExecutor):
         *,
         python: str | None = None,
         env: dict[str, str] | None = None,
+        env_allowlist: Iterable[str] | None = None,
         memory_limit_mb: float | None = 512.0,
         watchdog_interval: float = 2.0,
         network_disabled: bool = False,
@@ -36,6 +106,7 @@ class SubprocessExecutor(SandboxExecutor):
         self._script_path = script_path
         self._python: str = str(python or getattr(sys, "_base_executable", sys.executable))
         self._env = env
+        self._env_allowlist = tuple(env_allowlist or ())
         self._memory_limit_mb = memory_limit_mb
         self._watchdog_interval = watchdog_interval
         self._network_disabled = network_disabled
@@ -234,21 +305,11 @@ class SubprocessExecutor(SandboxExecutor):
 
     async def start(self) -> None:
         runner_path = self._resolve_runner_path()
-        if self._env:
+        if self._env is not None:
             child_env = dict(self._env)
         else:
-            child_env = os.environ.copy()
-            # If network is disabled or sandbox is untrusted, scrub host environment secrets (Rule 15)
-            if self._network_disabled:
-                for k in list(child_env.keys()):
-                    ku = k.upper()
-                    if (
-                        "TOKEN" in ku
-                        or "SECRET" in ku
-                        or "PASSWORD" in ku
-                        or ("KEY" in ku and "PATH" not in ku)
-                    ):
-                        child_env.pop(k, None)
+            # Scrub host environment by default; only safe base keys + explicit env_allowlist pass through (#9)
+            child_env = _build_scrubbed_plugin_env(env_allowlist=self._env_allowlist)
         if hasattr(sys, "prefix") and hasattr(sys, "base_prefix") and sys.prefix != sys.base_prefix:
             child_env.setdefault("VIRTUAL_ENV", sys.prefix)
         if self._network_disabled:

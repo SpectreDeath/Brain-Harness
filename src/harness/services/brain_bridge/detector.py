@@ -69,6 +69,7 @@ def clone_remote_repo(url: str, alias: str) -> tuple[Path | None, str | None]:
                 ["git", "-C", str(cache_dir), "pull"],
                 capture_output=True,
                 text=True,
+                timeout=60,
                 check=False,
             )
             if pull_res.returncode == 0:
@@ -87,6 +88,7 @@ def clone_remote_repo(url: str, alias: str) -> tuple[Path | None, str | None]:
             ["git", "clone", "--depth", "50", url, str(cache_dir)],
             capture_output=True,
             text=True,
+            timeout=120,
             check=False,
         )
         if clone_proc.returncode != 0:

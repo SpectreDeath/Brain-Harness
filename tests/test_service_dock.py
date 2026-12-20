@@ -390,11 +390,12 @@ def test_dock_default_shell_false_blocks_shell_chaining(tmp_path: Path) -> None:
 
 
 def test_dock_explicit_shell_true_opt_in(tmp_path: Path) -> None:
-    """Steps explicitly declaring shell: true execute under the OS shell when approved."""
+    """Chunk 6 #12 interim: shell=True is ignored in favor of shell=False argv execution."""
+    marker = tmp_path / "injected.txt"
     dock_yaml = tmp_path / "dock.yaml"
     dock_yaml.write_text(
-        "name: opt-shell\ndescription: Explicit shell opt-in\nentrypoints:\n  chain:\n    steps:\n"
-        "      - command: echo first && echo second\n"
+        "name: opt-shell\ndescription: Shell disabled interim\nentrypoints:\n  chain:\n    steps:\n"
+        f"      - command: python -c \"import sys; print('|'.join(sys.argv[1:]))\" first && echo {marker.name}\n"
         "        shell: true\n",
         encoding="utf-8",
     )
@@ -403,5 +404,5 @@ def test_dock_explicit_shell_true_opt_in(tmp_path: Path) -> None:
 
     res = service.run("opt-shell", "chain")
     assert res.success is True
-    assert "first" in res.steps[0].stdout
-    assert "second" in res.steps[0].stdout
+    assert f"first|&&|echo|{marker.name}" in res.steps[0].stdout
+    assert not marker.exists()

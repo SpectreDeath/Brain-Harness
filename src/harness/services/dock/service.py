@@ -87,6 +87,7 @@ class DefaultDockService(_DockExecutionMixin, _DockStoreMixin):
                 [git_bin, "clone", "--depth", "1", clone_url, str(target_dir)],
                 capture_output=True,
                 text=True,
+                timeout=120,
                 check=False,
             )
             if res.returncode != 0:

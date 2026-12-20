@@ -184,35 +184,26 @@ class _DockExecutionMixin:
 
             env = _build_scrubbed_env(repo_path)
 
-            # Execute subprocess with Rule 14 & Rule 53 guarantees
+            # Execute subprocess with shell=False argv tokenization and explicit timeout (#12, #16)
             stderr_ring: deque[str] = deque(maxlen=50)
             try:
-                if step.shell:
-                    sub_res = subprocess.run(
-                        step.command,
-                        shell=True,
-                        cwd=str(step_workdir),
-                        capture_output=True,
-                        text=True,
-                        env=env,
-                        check=False,
-                    )
-                else:
-                    argv = shlex.split(step.command, posix=True)
-                    if not argv:
-                        raise ValueError("Empty command after tokenization")
-                    resolved_exe = shutil.which(argv[0], path=env.get("PATH"))
-                    if resolved_exe:
-                        argv[0] = resolved_exe
-                    sub_res = subprocess.run(
-                        argv,
-                        shell=False,
-                        cwd=str(step_workdir),
-                        capture_output=True,
-                        text=True,
-                        env=env,
-                        check=False,
-                    )
+                step_timeout = getattr(step, "timeout", None) or 60
+                argv = shlex.split(step.command, posix=True)
+                if not argv:
+                    raise ValueError("Empty command after tokenization")
+                resolved_exe = shutil.which(argv[0], path=env.get("PATH"))
+                if resolved_exe:
+                    argv[0] = resolved_exe
+                sub_res = subprocess.run(
+                    argv,
+                    shell=False,
+                    cwd=str(step_workdir),
+                    capture_output=True,
+                    text=True,
+                    env=env,
+                    timeout=step_timeout,
+                    check=False,
+                )
                 code = sub_res.returncode
                 stdout_str = sub_res.stdout
                 stderr_str = sub_res.stderr

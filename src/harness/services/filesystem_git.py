@@ -183,8 +183,46 @@ class FilesystemGitService(Protocol):
 FILESYSTEM_GIT_KEY: ServiceKey[FilesystemGitService] = ServiceKey("service.filesystem_git")
 
 
+_SAFE_GIT_REF_RE = re.compile(r"^[A-Za-z0-9_./^~@{}-]+$")
+
+
 class DefaultFilesystemGitService:
-    """Default standard implementation of FilesystemGitService."""
+    """Default standard implementation of FilesystemGitService.
+
+    All filesystem and git paths are confined to ``workspace_root`` (defaults to cwd).
+    Git arguments reject leading dashes (flag injection) and separate pathspecs via ``--``.
+    Rollbacks refuse unscoped calls unless ``paths`` or ``target_hash`` is explicitly provided.
+    """
+
+    def __init__(self, workspace_root: Path | str | None = None) -> None:
+        self._workspace_root: Path = Path(workspace_root).resolve() if workspace_root is not None else Path.cwd().resolve()
+
+    def _resolve_contained(self, raw_path: str | Path) -> Path:
+        p = Path(raw_path)
+        candidate = p if p.is_absolute() else (self._workspace_root / p)
+        resolved = candidate.resolve()
+        if resolved != self._workspace_root and not resolved.is_relative_to(self._workspace_root):
+            raise ValueError(f"Path escapes workspace root ({self._workspace_root}): {raw_path!r}")
+        return resolved
+
+    @staticmethod
+    def _reject_git_flag(value: str, *, label: str) -> str:
+        if not value or "\x00" in value or value.startswith("-"):
+            raise ValueError(f"Unsafe git {label} (leading dash or empty): {value!r}")
+        return value
+
+    def _validate_git_paths(self, paths: list[str], repo_root: Path) -> list[str]:
+        safe: list[str] = []
+        for raw in paths:
+            if not raw:
+                continue
+            self._reject_git_flag(raw, label="path")
+            p = Path(raw)
+            resolved = (p if p.is_absolute() else (repo_root / p)).resolve()
+            if resolved != repo_root and not resolved.is_relative_to(repo_root):
+                raise ValueError(f"Git path escapes repository root: {raw!r}")
+            safe.append(raw)
+        return safe
 
     def read_file(
         self,
@@ -192,7 +230,10 @@ class DefaultFilesystemGitService:
         start_line: int | None = None,
         end_line: int | None = None,
     ) -> FileReadResult:
-        p = Path(path)
+        try:
+            p = self._resolve_contained(path)
+        except ValueError as err:
+            return FileReadResult(status="error", path=path, error=str(err))
         if not p.exists() or not p.is_file():
             return FileReadResult(status="error", path=path, error=f"File not found: {path}")
         try:
@@ -211,7 +252,10 @@ class DefaultFilesystemGitService:
         content: str,
         overwrite: bool = False,
     ) -> FileWriteResult:
-        p = Path(path)
+        try:
+            p = self._resolve_contained(path)
+        except ValueError as err:
+            return FileWriteResult(status="error", path=path, error=str(err))
         if p.exists() and not overwrite:
             return FileWriteResult(status="error", path=path, error="File exists and overwrite is False")
         try:
@@ -222,13 +266,16 @@ class DefaultFilesystemGitService:
             return FileWriteResult(status="error", path=path, error=str(err))
 
     def list_dir(self, path: str = ".", max_depth: int = 2) -> DirListResult:
-        p = Path(path)
+        try:
+            p = self._resolve_contained(path)
+        except ValueError as err:
+            return DirListResult(status="error", root=path, error=str(err))
         if not p.exists() or not p.is_dir():
             return DirListResult(status="error", root=path, error=f"Directory not found: {path}")
         try:
             entries: list[dict[str, Any]] = []
-            for root, dirs, files in os.walk(path):
-                rel = os.path.relpath(root, path)
+            for root, dirs, files in os.walk(p):
+                rel = os.path.relpath(root, p)
                 depth = 0 if rel == "." else rel.count(os.sep) + 1
                 if depth > max_depth:
                     dirs.clear()
@@ -242,11 +289,15 @@ class DefaultFilesystemGitService:
             return DirListResult(status="error", root=path, error=str(err))
 
     def search_text(self, pattern: str, search_path: str = ".", case_sensitive: bool = False) -> SearchResult:
+        try:
+            p = self._resolve_contained(search_path)
+        except ValueError as err:
+            return SearchResult(status="error", pattern=pattern, error=str(err))
         flags = 0 if case_sensitive else re.IGNORECASE
         try:
             compiled = re.compile(pattern, flags)
             matches: list[dict[str, Any]] = []
-            for root, _, files in os.walk(search_path):
+            for root, _, files in os.walk(p):
                 for f in files:
                     full = os.path.join(root, f)
                     try:
@@ -261,11 +312,22 @@ class DefaultFilesystemGitService:
             return SearchResult(status="error", pattern=pattern, error=str(err))
 
     def _run_git(self, args: list[str], repo_path: str = ".") -> tuple[int, str, str]:
-        res = subprocess.run(["git", *args], cwd=repo_path, capture_output=True, text=True, check=False)
+        repo_root = self._resolve_contained(repo_path)
+        res = subprocess.run(
+            ["git", *args],
+            cwd=str(repo_root),
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        )
         return res.returncode, res.stdout, res.stderr
 
     def git_status(self, repo_path: str = ".") -> GitStatusResult:
-        code, out, err = self._run_git(["status", "--porcelain", "-b"], repo_path)
+        try:
+            code, out, err = self._run_git(["status", "--porcelain", "-b"], repo_path)
+        except ValueError as exc:
+            return GitStatusResult(status="error", error=str(exc))
         if code != 0:
             return GitStatusResult(status="error", error=err or "git status failed")
         lines = out.strip().splitlines()
@@ -276,14 +338,25 @@ class DefaultFilesystemGitService:
     def git_diff(self, repo_path: str = ".", target: str | None = None) -> GitDiffResult:
         args = ["diff"]
         if target:
-            args.append(target)
-        code, out, err = self._run_git(args, repo_path)
+            try:
+                self._reject_git_flag(target, label="diff target")
+            except ValueError as exc:
+                return GitDiffResult(status="error", error=str(exc))
+            args.extend(["--", target])
+        try:
+            code, out, err = self._run_git(args, repo_path)
+        except ValueError as exc:
+            return GitDiffResult(status="error", error=str(exc))
         if code != 0:
             return GitDiffResult(status="error", error=err or "git diff failed")
         return GitDiffResult(status="ok", diff=out)
 
     def git_log(self, repo_path: str = ".", max_commits: int = 10) -> GitLogResult:
-        code, out, err = self._run_git(["log", f"-n{max_commits}", "--pretty=format:%H|%an|%ad|%s"], repo_path)
+        limit = max(1, min(int(max_commits), 500))
+        try:
+            code, out, err = self._run_git(["log", f"-n{limit}", "--pretty=format:%H|%an|%ad|%s"], repo_path)
+        except ValueError as exc:
+            return GitLogResult(status="error", error=str(exc))
         if code != 0:
             return GitLogResult(status="error", error=err or "git log failed")
         commits: list[dict[str, str]] = []
@@ -300,6 +373,11 @@ class DefaultFilesystemGitService:
         author: str = "Harness Agent <agent@harness.local>",
         paths: list[str] | None = None,
     ) -> GitCommitResult:
+        try:
+            repo_root = self._resolve_contained(repo_path)
+        except ValueError as exc:
+            return GitCommitResult(status="error", error=str(exc))
+
         # Check if dirty
         status = self.git_status(repo_path)
         if status.status != "ok":
@@ -309,7 +387,11 @@ class DefaultFilesystemGitService:
 
         # Stage and commit scoped paths or workspace files (Rule 8)
         if paths:
-            add_args = ["add", "--"] + [p for p in paths if p]
+            try:
+                safe_paths = self._validate_git_paths(paths, repo_root)
+            except ValueError as exc:
+                return GitCommitResult(status="error", error=str(exc))
+            add_args = ["add", "--"] + safe_paths
         else:
             add_args = ["add", "-A"]
         add_code, _, add_err = self._run_git(add_args, repo_path)
@@ -339,29 +421,37 @@ class DefaultFilesystemGitService:
         repo_path: str = ".",
         target_hash: str | None = None,
         paths: list[str] | None = None,
-        allow_untracked_clean: bool = True,
+        allow_untracked_clean: bool = False,
     ) -> GitRollbackResult:
-        # Revert uncommitted changes
+        try:
+            repo_root = self._resolve_contained(repo_path)
+        except ValueError as exc:
+            return GitRollbackResult(status="error", error=str(exc))
+
+        if not target_hash and not paths:
+            return GitRollbackResult(
+                status="error",
+                error="Unscoped rollback refused; specify recorded paths or an explicit target_hash.",
+            )
+
         status = self.git_status(repo_path)
         reverted_files = status.changes if status.status == "ok" else []
 
         if target_hash:
+            if target_hash.startswith("-") or not _SAFE_GIT_REF_RE.fullmatch(target_hash):
+                return GitRollbackResult(status="error", error=f"Unsafe git target_hash: {target_hash!r}")
             code, _, err = self._run_git(["reset", "--hard", target_hash], repo_path)
             if code != 0:
                 return GitRollbackResult(status="error", error=f"git reset failed: {err}")
         elif paths:
-            # Scoped rollback to tool's own modified paths (never deletes unrelated files)
-            p_args = [p for p in paths if p]
+            try:
+                p_args = self._validate_git_paths(paths, repo_root)
+            except ValueError as exc:
+                return GitRollbackResult(status="error", error=str(exc))
             if p_args:
                 self._run_git(["restore", "--staged", "--"] + p_args, repo_path)
                 self._run_git(["restore", "--"] + p_args, repo_path)
                 self._run_git(["clean", "-f", "--"] + p_args, repo_path)
-        else:
-            # Unscoped rollback
-            self._run_git(["restore", "--staged", "."], repo_path)
-            self._run_git(["restore", "."], repo_path)
-            if allow_untracked_clean:
-                self._run_git(["clean", "-fd"], repo_path)
 
         return GitRollbackResult(status="ok", files_reverted=reverted_files, target_hash=target_hash)
 

@@ -8,20 +8,78 @@ from pathlib import Path
 from typing import Any
 
 
-def _get_connection(db_path: str) -> sqlite3.Connection:
+from urllib.parse import quote
+
+
+_READ_ONLY_PRAGMAS: frozenset[str] = frozenset({
+    "application_id",
+    "collation_list",
+    "compile_options",
+    "data_version",
+    "database_list",
+    "encoding",
+    "foreign_key_check",
+    "foreign_key_list",
+    "freelist_count",
+    "function_list",
+    "index_info",
+    "index_list",
+    "index_xinfo",
+    "integrity_check",
+    "module_list",
+    "page_count",
+    "page_size",
+    "pragma_list",
+    "quick_check",
+    "schema_version",
+    "table_info",
+    "table_xinfo",
+    "user_version",
+})
+
+_WRITE_KEYWORD_RE = re.compile(
+    r"\b(INSERT|UPDATE|DELETE|DROP|ALTER|TRUNCATE|VACUUM|ATTACH|DETACH|REPLACE|CREATE|REINDEX|BEGIN|COMMIT|ROLLBACK)\b",
+    re.IGNORECASE,
+)
+
+
+def _get_connection(db_path: str, *, read_only: bool = False) -> sqlite3.Connection:
     """Open a SQLite database connection with row factory."""
     p = Path(db_path).resolve()
     if not p.exists():
         raise FileNotFoundError(f"Database file not found: {db_path}")
-    conn = sqlite3.connect(str(p))
+    if read_only:
+        uri = f"file:{quote(p.as_posix(), safe='/:')}?mode=ro"
+        conn = sqlite3.connect(uri, uri=True)
+        conn.execute("PRAGMA query_only = ON;")
+    else:
+        conn = sqlite3.connect(str(p))
     conn.row_factory = sqlite3.Row
     return conn
+
+
+def _validate_read_only_pragma(cleaned_query: str) -> str | None:
+    """Return an error string if a PRAGMA query could mutate state or is not allowlisted."""
+    if "=" in cleaned_query:
+        return "PRAGMA assignment is blocked in read-only mode."
+    match = re.match(r"^PRAGMA\s+(?:[A-Za-z_][A-Za-z0-9_]*\.)?([A-Za-z_][A-Za-z0-9_]*)\b", cleaned_query, re.IGNORECASE)
+    if not match:
+        return "Unrecognized PRAGMA syntax rejected in read-only mode."
+    pragma_name = match.group(1).lower()
+    if pragma_name not in _READ_ONLY_PRAGMAS:
+        return f"PRAGMA '{pragma_name}' is not in the read-only allowlist."
+    return None
+
+
+def _has_multiple_statements(cleaned_query: str) -> bool:
+    stripped = cleaned_query.rstrip().rstrip(";").strip()
+    return ";" in stripped
 
 
 def sql_inspect_schema(db_path: str = ".harness/storage.db") -> dict[str, Any]:
     """Inspect all tables, column schemas, types, and counts in a SQLite database."""
     try:
-        conn = _get_connection(db_path)
+        conn = _get_connection(db_path, read_only=True)
         cursor = conn.cursor()
 
         # Fetch all user tables
@@ -80,19 +138,28 @@ def sql_execute_query(
 
         # Read-only guard
         if read_only:
+            if _has_multiple_statements(cleaned_query):
+                return {
+                    "status": "error",
+                    "error": "Multiple SQL statements are blocked in read-only mode.",
+                }
             first_word = cleaned_query.split()[0].upper()
             if first_word not in ("SELECT", "PRAGMA", "EXPLAIN", "WITH"):
                 return {
                     "status": "error",
                     "error": f"Write query '{first_word}' rejected. Set read_only=false to execute write queries.",
                 }
-            if re.search(r"\b(INSERT|UPDATE|DELETE|DROP|ALTER|TRUNCATE|VACUUM)\b", cleaned_query, re.IGNORECASE):
+            if first_word == "PRAGMA":
+                pragma_err = _validate_read_only_pragma(cleaned_query)
+                if pragma_err:
+                    return {"status": "error", "error": pragma_err}
+            if _WRITE_KEYWORD_RE.search(cleaned_query):
                 return {
                     "status": "error",
                     "error": "Destructive or write SQL statements are blocked in read-only mode.",
                 }
 
-        conn = _get_connection(db_path)
+        conn = _get_connection(db_path, read_only=read_only)
         cursor = conn.cursor()
         cursor.execute(cleaned_query)
 
@@ -129,7 +196,10 @@ def sql_explain_query(
 ) -> dict[str, Any]:
     """Explain execution plan for a SQL query."""
     try:
-        conn = _get_connection(db_path)
+        cleaned = query.strip()
+        if _has_multiple_statements(cleaned) or _WRITE_KEYWORD_RE.search(cleaned):
+            return {"status": "error", "error": "Write or multi-statement SQL is blocked in EXPLAIN."}
+        conn = _get_connection(db_path, read_only=True)
         cursor = conn.cursor()
         cursor.execute(f"EXPLAIN QUERY PLAN {query}")
 

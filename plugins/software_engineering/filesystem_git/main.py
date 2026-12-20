@@ -26,10 +26,20 @@ from harness.services.filesystem_git import (
 logger = structlog.get_logger(__name__)
 
 
+def _resolve_contained(raw_path: str | Path, root: Path | None = None) -> Path:
+    base = (root or Path.cwd()).resolve()
+    p = Path(raw_path)
+    candidate = p if p.is_absolute() else (base / p)
+    resolved = candidate.resolve()
+    if resolved != base and not resolved.is_relative_to(base):
+        raise ValueError(f"Path escapes workspace root ({base}): {raw_path!r}")
+    return resolved
+
+
 def fs_read_file(path: str, start_line: int | None = None, end_line: int | None = None) -> dict[str, Any]:
     """Read file content with optional line-slice."""
     try:
-        p = Path(path).resolve()
+        p = _resolve_contained(path)
         if not p.exists():
             return {"status": "error", "error": f"File not found: {path}"}
         if not p.is_file():
@@ -57,7 +67,7 @@ def fs_read_file(path: str, start_line: int | None = None, end_line: int | None 
 def fs_write_file(path: str, content: str, overwrite: bool = False) -> dict[str, Any]:
     """Write or overwrite text content to a file."""
     try:
-        p = Path(path).resolve()
+        p = _resolve_contained(path)
         if p.exists() and not overwrite:
             return {
                 "status": "error",
@@ -78,7 +88,7 @@ def fs_write_file(path: str, content: str, overwrite: bool = False) -> dict[str,
 def fs_list_dir(path: str = ".", max_depth: int = 2) -> dict[str, Any]:
     """List directory contents recursively up to max_depth."""
     try:
-        root = Path(path).resolve()
+        root = _resolve_contained(path)
         if not root.exists():
             return {"status": "error", "error": f"Directory not found: {path}"}
         if not root.is_dir():
@@ -121,7 +131,7 @@ def fs_list_dir(path: str = ".", max_depth: int = 2) -> dict[str, Any]:
 def fs_search_text(pattern: str, search_path: str = ".", case_sensitive: bool = False) -> dict[str, Any]:
     """Search for pattern across text files."""
     try:
-        root = Path(search_path).resolve()
+        root = _resolve_contained(search_path)
         if not root.exists():
             return {"status": "error", "error": f"Search path not found: {search_path}"}
 
@@ -159,11 +169,13 @@ def fs_search_text(pattern: str, search_path: str = ".", case_sensitive: bool = 
 def git_status(repo_path: str = ".") -> dict[str, Any]:
     """Get status of the git repository."""
     try:
+        cwd = _resolve_contained(repo_path)
         res = subprocess.run(
             ["git", "status", "--porcelain=v1", "-b"],
-            cwd=repo_path,
+            cwd=str(cwd),
             capture_output=True,
             text=True,
+            timeout=30,
             check=False,
         )
         if res.returncode != 0:
@@ -187,15 +199,19 @@ def git_status(repo_path: str = ".") -> dict[str, Any]:
 def git_diff(repo_path: str = ".", target: str | None = None) -> dict[str, Any]:
     """Get git diff."""
     try:
+        cwd = _resolve_contained(repo_path)
         cmd = ["git", "diff"]
         if target:
-            cmd.append(target)
+            if "\x00" in target or target.startswith("-"):
+                return {"status": "error", "error": f"Unsafe git diff target: {target!r}"}
+            cmd.extend(["--", target])
 
         res = subprocess.run(
             cmd,
-            cwd=repo_path,
+            cwd=str(cwd),
             capture_output=True,
             text=True,
+            timeout=30,
             check=False,
         )
         if res.returncode != 0:
@@ -209,11 +225,14 @@ def git_diff(repo_path: str = ".", target: str | None = None) -> dict[str, Any]:
 def git_log(repo_path: str = ".", max_commits: int = 10) -> dict[str, Any]:
     """Get git commit history."""
     try:
+        cwd = _resolve_contained(repo_path)
+        limit = max(1, min(int(max_commits), 500))
         res = subprocess.run(
-            ["git", "log", f"-n{max_commits}", "--pretty=format:%H|%an|%ad|%s", "--date=short"],
-            cwd=repo_path,
+            ["git", "log", f"-n{limit}", "--pretty=format:%H|%an|%ad|%s", "--date=short"],
+            cwd=str(cwd),
             capture_output=True,
             text=True,
+            timeout=30,
             check=False,
         )
         if res.returncode != 0:
