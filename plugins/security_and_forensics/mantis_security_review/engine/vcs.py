@@ -34,7 +34,7 @@ def history_scan(
             "--pretty=format:%H|%an|%ad|%s", "--date=short",
         ]
         res = subprocess.run(
-            cmd, capture_output=True, text=True, encoding="utf-8", errors="replace"
+            cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30
         )
         if res.returncode == 0:
             for line in res.stdout.strip().splitlines():

@@ -217,10 +217,12 @@ class DefaultFilesystemGitService:
             if not raw:
                 continue
             self._reject_git_flag(raw, label="path")
+            if any(ch in raw for ch in ("*", "?", "[")):
+                raise ValueError(f"Glob pathspec refused for scoped git operation: {raw!r}")
             p = Path(raw)
             resolved = (p if p.is_absolute() else (repo_root / p)).resolve()
-            if resolved != repo_root and not resolved.is_relative_to(repo_root):
-                raise ValueError(f"Git path escapes repository root: {raw!r}")
+            if resolved == repo_root or not resolved.is_relative_to(repo_root):
+                raise ValueError(f"Git path must stay strictly inside repository root (not root itself): {raw!r}")
             safe.append(raw)
         return safe
 
@@ -297,11 +299,16 @@ class DefaultFilesystemGitService:
         try:
             compiled = re.compile(pattern, flags)
             matches: list[dict[str, Any]] = []
-            for root, _, files in os.walk(p):
+            for root, _, files in os.walk(p, followlinks=False):
                 for f in files:
                     full = os.path.join(root, f)
+                    if os.path.islink(full):
+                        continue
                     try:
-                        with open(full, "r", encoding="utf-8", errors="ignore") as fp:
+                        resolved_file = Path(full).resolve()
+                        if not resolved_file.is_relative_to(p):
+                            continue
+                        with open(resolved_file, "r", encoding="utf-8", errors="ignore") as fp:
                             for idx, line in enumerate(fp, start=1):
                                 if compiled.search(line):
                                     matches.append({"file": full, "line": idx, "content": line.strip()})
@@ -340,9 +347,13 @@ class DefaultFilesystemGitService:
         if target:
             try:
                 self._reject_git_flag(target, label="diff target")
+                rev_code, _, _ = self._run_git(["rev-parse", "--verify", "--quiet", target], repo_path)
             except ValueError as exc:
                 return GitDiffResult(status="error", error=str(exc))
-            args.extend(["--", target])
+            if rev_code == 0:
+                args.append(target)
+            else:
+                args.extend(["--", target])
         try:
             code, out, err = self._run_git(args, repo_path)
         except ValueError as exc:
@@ -448,9 +459,14 @@ class DefaultFilesystemGitService:
                 p_args = self._validate_git_paths(paths, repo_root)
             except ValueError as exc:
                 return GitRollbackResult(status="error", error=str(exc))
-            if p_args:
-                self._run_git(["restore", "--staged", "--"] + p_args, repo_path)
-                self._run_git(["restore", "--"] + p_args, repo_path)
+            if not p_args:
+                return GitRollbackResult(
+                    status="error",
+                    error="Unscoped rollback refused; specify at least one valid path inside repo root.",
+                )
+            self._run_git(["restore", "--staged", "--"] + p_args, repo_path)
+            self._run_git(["restore", "--"] + p_args, repo_path)
+            if allow_untracked_clean:
                 self._run_git(["clean", "-f", "--"] + p_args, repo_path)
 
         return GitRollbackResult(status="ok", files_reverted=reverted_files, target_hash=target_hash)

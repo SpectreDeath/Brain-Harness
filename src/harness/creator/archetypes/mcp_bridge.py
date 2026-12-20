@@ -85,7 +85,7 @@ class McpBridgeArchetype(PluginArchetype):
         lang = options.language.lower()
         if lang == "python":
             return (
-                f'"""Unit tests for {options.name} MCP Bridge."""\n\n'
+                f'{f"Unit tests for {options.name} MCP Bridge."!r}\n\n'
                 f'from main import mcp_call\n\n\n'
                 f'def test_mcp_call():\n'
                 f'    res = mcp_call("tools/list")\n'
@@ -94,7 +94,7 @@ class McpBridgeArchetype(PluginArchetype):
             )
 
         return (
-            f'// Unit tests for {options.name}\n'
+            f'// Unit tests for {js_comment_text(options.name)}\n'
             f'import {{ mcp_call }} from "./index.js";\n\n'
             f'test("mcp_call returns ok", async () => {{\n'
             f'  const res = await mcp_call("tools/list");\n'

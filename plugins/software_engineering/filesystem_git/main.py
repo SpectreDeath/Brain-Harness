@@ -139,13 +139,18 @@ def fs_search_text(pattern: str, search_path: str = ".", case_sensitive: bool = 
         regex = re.compile(pattern, flags)
         matches: list[dict[str, Any]] = []
 
-        for current_root, dirs, files in os.walk(root):
+        for current_root, dirs, files in os.walk(root, followlinks=False):
             dirs[:] = [d for d in dirs if not d.startswith(".") and d not in ("__pycache__", "node_modules", "venv", ".venv")]
 
             for file_name in files:
                 file_path = Path(current_root) / file_name
+                if file_path.is_symlink():
+                    continue
                 try:
-                    text = file_path.read_text(encoding="utf-8", errors="ignore")
+                    resolved_file = file_path.resolve()
+                    if not resolved_file.is_relative_to(root):
+                        continue
+                    text = resolved_file.read_text(encoding="utf-8", errors="ignore")
                 except (OSError, UnicodeDecodeError):
                     continue
 
@@ -204,7 +209,18 @@ def git_diff(repo_path: str = ".", target: str | None = None) -> dict[str, Any]:
         if target:
             if "\x00" in target or target.startswith("-"):
                 return {"status": "error", "error": f"Unsafe git diff target: {target!r}"}
-            cmd.extend(["--", target])
+            rev_res = subprocess.run(
+                ["git", "rev-parse", "--verify", "--quiet", target],
+                cwd=str(cwd),
+                capture_output=True,
+                text=True,
+                timeout=10,
+                check=False,
+            )
+            if rev_res.returncode == 0:
+                cmd.append(target)
+            else:
+                cmd.extend(["--", target])
 
         res = subprocess.run(
             cmd,

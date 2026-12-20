@@ -239,10 +239,21 @@ class _DockExecutionMixin:
             step_results.append(step_res)
 
             if not success:
-                # Rule 8: Rollback transaction if write_path step failed on clean repo
+                # Rule 8: Rollback only paths dirtied by this failed step on an initially clean repo
                 if initial_clean and _is_inside_git_repo(repo_path):
-                    logger.warning("Rolling back workspace changes after failed step", step_index=idx)
-                    self._git_service.rollback_transaction(str(repo_path))
+                    dirty_status = self._git_service.git_status(str(repo_path))
+                    dirty_paths = [
+                        c.split(" -> ")[-1].strip()
+                        for c in (dirty_status.changes if dirty_status.status == "ok" else [])
+                        if c and c.strip()
+                    ]
+                    if dirty_paths:
+                        logger.warning("Rolling back step-modified paths after failed step", step_index=idx, count=len(dirty_paths))
+                        self._git_service.rollback_transaction(
+                            str(repo_path),
+                            paths=dirty_paths,
+                            allow_untracked_clean=True,
+                        )
 
                 total_dur = time.monotonic() - start_time
                 return DockRunResult(

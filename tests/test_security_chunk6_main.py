@@ -105,6 +105,21 @@ def test_filesystem_git_blocks_escape_flag_and_unscoped_rollback(tmp_path: Path)
     assert unscoped.status == "error"
     assert "Unscoped rollback refused" in (unscoped.error or "")
 
+    # Scope-widening rollback paths refused ('.', glob)
+    assert svc.rollback_transaction(repo_path=".", paths=["."]).status == "error"
+    assert svc.rollback_transaction(repo_path=".", paths=["*.py"]).status == "error"
+
+    # Symlink search leak blocked (service)
+    link_file = ws / "leak.txt"
+    try:
+        link_file.symlink_to(secret)
+    except OSError:
+        pass
+    else:
+        s_res = svc.search_text("top secret", search_path=".")
+        assert s_res.status == "ok"
+        assert s_res.match_count == 0
+
 
 # --- #9: Env scrubbing by default ---
 
@@ -191,19 +206,41 @@ def test_dock_exec_uses_shell_false_and_blocks_metacharacter_injection(tmp_path:
 
 
 @pytest.mark.unit
-def test_all_sync_subprocess_calls_in_src_harness_have_timeout() -> None:
-    src_root = Path(__file__).resolve().parent.parent / "src" / "harness"
+def test_git_diff_preserves_revision_semantics(tmp_path: Path) -> None:
+    subprocess.run(["git", "init"], cwd=tmp_path, capture_output=True, check=True)
+    subprocess.run(["git", "config", "user.name", "Tester"], cwd=tmp_path, capture_output=True, check=True)
+    subprocess.run(["git", "config", "user.email", "t@example.com"], cwd=tmp_path, capture_output=True, check=True)
+    (tmp_path / "f.txt").write_text("v1\n", encoding="utf-8")
+    subprocess.run(["git", "add", "f.txt"], cwd=tmp_path, capture_output=True, check=True)
+    subprocess.run(["git", "commit", "-m", "c1"], cwd=tmp_path, capture_output=True, check=True)
+    (tmp_path / "f.txt").write_text("v2\n", encoding="utf-8")
+    subprocess.run(["git", "add", "f.txt"], cwd=tmp_path, capture_output=True, check=True)
+    subprocess.run(["git", "commit", "-m", "c2"], cwd=tmp_path, capture_output=True, check=True)
+
+    svc = DefaultFilesystemGitService(workspace_root=tmp_path)
+    diff_res = svc.git_diff(repo_path=".", target="HEAD~1")
+    assert diff_res.status == "ok"
+    assert "-v1" in diff_res.diff
+    assert "+v2" in diff_res.diff
+
+
+@pytest.mark.unit
+def test_all_sync_subprocess_calls_in_src_harness_and_plugins_have_timeout() -> None:
+    repo_root = Path(__file__).resolve().parent.parent
     missing: list[str] = []
-    for p in sorted(src_root.rglob("*.py")):
-        tree = ast.parse(p.read_text(encoding="utf-8", errors="ignore"), filename=str(p))
-        for node in ast.walk(tree):
-            if (
-                isinstance(node, ast.Call)
-                and isinstance(node.func, ast.Attribute)
-                and node.func.attr in {"run", "check_output", "check_call", "call"}
-                and isinstance(node.func.value, ast.Name)
-                and node.func.value.id == "subprocess"
-            ):
-                if not any(kw.arg == "timeout" for kw in node.keywords):
-                    missing.append(f"{p.relative_to(src_root.parent.parent).as_posix()}:{node.lineno}")
+    for base in (repo_root / "src" / "harness", repo_root / "plugins"):
+        for p in sorted(base.rglob("*.py")):
+            if "external" in p.parts:
+                continue
+            tree = ast.parse(p.read_text(encoding="utf-8", errors="ignore"), filename=str(p))
+            for node in ast.walk(tree):
+                if (
+                    isinstance(node, ast.Call)
+                    and isinstance(node.func, ast.Attribute)
+                    and node.func.attr in {"run", "check_output", "check_call", "call"}
+                    and isinstance(node.func.value, ast.Name)
+                    and node.func.value.id == "subprocess"
+                ):
+                    if not any(kw.arg == "timeout" for kw in node.keywords):
+                        missing.append(f"{p.relative_to(repo_root).as_posix()}:{node.lineno}")
     assert not missing, f"Sync subprocess calls missing timeout=: {missing}"

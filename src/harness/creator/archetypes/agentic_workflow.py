@@ -133,7 +133,7 @@ class AgenticWorkflowArchetype(PluginArchetype):
         lang = options.language.lower()
         if lang == "python":
             return (
-                f'"""Unit tests for {options.name} agentic workflow."""\n\n'
+                f'{f"Unit tests for {options.name} agentic workflow."!r}\n\n'
                 f'from main import plan, execute_step, evaluate\n\n\n'
                 f'def test_workflow_lifecycle():\n'
                 f'    plan_res = plan("Test Goal")\n'
@@ -148,7 +148,7 @@ class AgenticWorkflowArchetype(PluginArchetype):
             )
 
         return (
-            f'// Unit tests for {options.name}\n'
+            f'// Unit tests for {js_comment_text(options.name)}\n'
             f'import {{ plan, execute_step, evaluate }} from "./index.js";\n\n'
             f'test("workflow lifecycle", async () => {{\n'
             f'  const planRes = await plan("Test Goal");\n'

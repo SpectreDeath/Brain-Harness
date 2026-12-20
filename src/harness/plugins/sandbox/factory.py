@@ -154,6 +154,7 @@ class SandboxExecutorFactory:
 
         network_disabled = not trusted
 
+        env_allowlist = tuple(getattr(manifest, "env_allowlist", None) or ())
         if isolation == IsolationMode.DOCKER:
             runtime_bin = ContainerExecutor._detect_runtime()
             if runtime_bin:
@@ -170,6 +171,7 @@ class SandboxExecutorFactory:
             if entrypoint and entrypoint.exists():
                 return SubprocessExecutor(
                     entrypoint,
+                    env_allowlist=env_allowlist,
                     memory_limit_mb=mem_limit,
                     network_disabled=network_disabled,
                 )
@@ -179,6 +181,7 @@ class SandboxExecutorFactory:
             return VenvExecutor(
                 plugin_dir=root_path,
                 dependencies=deps,
+                env_allowlist=env_allowlist,
                 memory_limit_mb=mem_limit,
                 network_disabled=network_disabled,
                 artifact_cache=artifact_cache if artifact_cache is not None else cls.get_default_artifact_cache(),
@@ -214,6 +217,7 @@ class SandboxExecutorFactory:
             if entrypoint and entrypoint.exists():
                 return SubprocessExecutor(
                     entrypoint,
+                    env_allowlist=env_allowlist,
                     memory_limit_mb=mem_limit,
                     network_disabled=(not trusted),
                 )
@@ -222,6 +226,7 @@ class SandboxExecutorFactory:
         if entrypoint and entrypoint.exists():
             return SubprocessExecutor(
                 entrypoint,
+                env_allowlist=env_allowlist,
                 memory_limit_mb=mem_limit,
                 network_disabled=(not trusted),
             )

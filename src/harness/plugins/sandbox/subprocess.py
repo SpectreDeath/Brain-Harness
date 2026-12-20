@@ -306,7 +306,11 @@ class SubprocessExecutor(SandboxExecutor):
     async def start(self) -> None:
         runner_path = self._resolve_runner_path()
         if self._env is not None:
-            child_env = dict(self._env)
+            # Explicit caller env still drops secret-shaped keys unless explicitly allowlisted (#9)
+            allowed = set(self._env_allowlist)
+            child_env = {
+                k: v for k, v in self._env.items() if k in allowed or not _is_secret_env_key(k)
+            }
         else:
             # Scrub host environment by default; only safe base keys + explicit env_allowlist pass through (#9)
             child_env = _build_scrubbed_plugin_env(env_allowlist=self._env_allowlist)

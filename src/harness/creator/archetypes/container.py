@@ -103,11 +103,11 @@ class ContainerArchetype(PluginArchetype):
 
     def generate_test_code(self, options: ScaffoldOptions) -> str:
         lang = options.language.lower()
-        tools = options.tools or ["execute"]
+        tools = [validate_identifier(t, label="tool name") for t in (options.tools or ["execute"])]
         first_tool = tools[0]
         if lang == "python":
             return (
-                f'"""Unit tests for containerized {options.name}."""\n\n'
+                f'{f"Unit tests for containerized {options.name}."!r}\n\n'
                 f'from main import {first_tool}\n\n\n'
                 f'def test_{first_tool}_container():\n'
                 f'    res = {first_tool}("test-command")\n'
@@ -116,9 +116,9 @@ class ContainerArchetype(PluginArchetype):
             )
 
         return (
-            f'// Unit tests for {options.name}\n'
+            f'// Unit tests for {js_comment_text(options.name)}\n'
             f'import {{ {first_tool} }} from "./index.js";\n\n'
-            f'test("{first_tool} container execution", async () => {{\n'
+            f'test({json.dumps(f"{first_tool} container execution")}, async () => {{\n'
             f'  const res = await {first_tool}("test-command");\n'
             f'  expect(res.status).toBe("ok");\n'
             f'  expect(res.container).toBe(true);\n'

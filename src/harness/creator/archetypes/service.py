@@ -129,7 +129,7 @@ class ServiceArchetype(PluginArchetype):
             )
 
         return (
-            f'// Unit tests for {options.name}\n'
+            f'// Unit tests for {js_comment_text(options.name)}\n'
             f'import {{ get_status }} from "./index.js";\n\n'
             f'test("get_status returns healthy", async () => {{\n'
             f'  const res = await get_status();\n'

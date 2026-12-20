@@ -590,7 +590,11 @@ class RepoFetcher:
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
             )
-            _, stderr = await proc.communicate()
+            try:
+                _, stderr = await asyncio.wait_for(proc.communicate(), timeout=120.0)
+            except asyncio.TimeoutError as exc:
+                proc.kill()
+                raise FetchError(clone_url, "git clone timed out after 120s") from exc
             if proc.returncode != 0:
                 shutil.rmtree(target_dir, ignore_errors=True)
                 cmd = [git_bin, "clone", "--depth", "1", clone_url, str(target_dir)]
@@ -599,7 +603,11 @@ class RepoFetcher:
                     stdout=asyncio.subprocess.PIPE,
                     stderr=asyncio.subprocess.PIPE,
                 )
-                _, stderr = await proc.communicate()
+                try:
+                    _, stderr = await asyncio.wait_for(proc.communicate(), timeout=120.0)
+                except asyncio.TimeoutError as exc:
+                    proc.kill()
+                    raise FetchError(clone_url, "git clone fallback timed out after 120s") from exc
                 if proc.returncode != 0:
                     raise FetchError(clone_url, f"git clone failed: {stderr.decode('utf-8', errors='ignore')[:200]}")
         except Exception as e:

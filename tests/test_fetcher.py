@@ -106,7 +106,13 @@ class TestRepoFetcher:
         mock_resp.content = b"x" * 200
         mock_resp.raise_for_status = lambda: None
 
-        with patch("httpx.AsyncClient.get", return_value=mock_resp):
+        with (
+            patch(
+                "harness.services.web_fetcher.socket.getaddrinfo",
+                return_value=[(2, 1, 6, "", ("93.184.216.34", 443))],
+            ),
+            patch("httpx.AsyncClient.get", return_value=mock_resp),
+        ):
             with pytest.raises(FetchError, match="Download size exceeded"):
                 await fetcher.fetch("https://example.com/downloads/big_tool.zip")
 
@@ -231,7 +237,13 @@ async def test_github_token_never_sent_to_lookalike_or_other_provider_hosts(tmp_
         captured_headers.append(dict(headers))
         raise RuntimeError("stop_after_capture")
 
-    with patch.object(RepoFetcher, "_download_zip_streaming", _fake_download):
+    with (
+        patch(
+            "harness.services.web_fetcher.socket.getaddrinfo",
+            return_value=[(2, 1, 6, "", ("93.184.216.34", 443))],
+        ),
+        patch.object(RepoFetcher, "_download_zip_streaming", _fake_download),
+    ):
         with pytest.raises(Exception):
             await fetcher._fetch_remote_zip("http://github.com/owner/repo/plugin.zip")
         assert "Authorization" not in captured_headers[-1]

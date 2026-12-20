@@ -32,7 +32,8 @@ from plugins.software_engineering.filesystem_git.main import (
 
 @pytest.mark.unit
 class TestFilesystemGitPlugin:
-    def test_fs_write_and_read(self, tmp_path: Path) -> None:
+    def test_fs_write_and_read(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.chdir(tmp_path)
         target = tmp_path / "hello.txt"
         res_write = fs_write_file(str(target), "line 1\nline 2\nline 3\nline 4")
         assert res_write["status"] == "ok"
@@ -52,7 +53,8 @@ class TestFilesystemGitPlugin:
         assert res_read["total_lines"] == 4
         assert res_read["content"] == "line 2\nline 3"
 
-    def test_fs_list_dir(self, tmp_path: Path) -> None:
+    def test_fs_list_dir(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.chdir(tmp_path)
         (tmp_path / "a.txt").write_text("a")
         sub = tmp_path / "subdir"
         sub.mkdir()
@@ -62,7 +64,8 @@ class TestFilesystemGitPlugin:
         assert res["status"] == "ok"
         assert res["count"] >= 2
 
-    def test_fs_search_text(self, tmp_path: Path) -> None:
+    def test_fs_search_text(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.chdir(tmp_path)
         (tmp_path / "file1.py").write_text("def my_secret_function(): pass\n")
         (tmp_path / "file2.py").write_text("other code\n")
 
@@ -71,7 +74,8 @@ class TestFilesystemGitPlugin:
         assert res["match_count"] == 1
         assert "my_secret_function" in res["matches"][0]["line_content"]
 
-    def test_git_operations(self, tmp_path: Path) -> None:
+    def test_git_operations(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.chdir(tmp_path)
         # Initialize isolated git repo
         subprocess.run(["git", "init"], cwd=tmp_path, capture_output=True, check=True)
         subprocess.run(["git", "config", "user.email", "test@example.com"], cwd=tmp_path, capture_output=True, check=True)
@@ -98,7 +102,8 @@ class TestFilesystemGitPlugin:
         assert len(log["commits"]) >= 1
 
     @pytest.mark.asyncio
-    async def test_filesystem_git_plugin_ioc_lifecycle(self, tmp_path: Path) -> None:
+    async def test_filesystem_git_plugin_ioc_lifecycle(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.chdir(tmp_path)
         plugin = FilesystemGitPlugin()
         assert plugin.name == "plugin.filesystem_git"
         assert FILESYSTEM_GIT_KEY in plugin.provides

@@ -33,7 +33,7 @@ class TestFilesystemGitScopedTransactions:
 
                 # Rollback with scoped path
                 mock_git.reset_mock()
-                res_rollback = svc.rollback_transaction(paths=["src/file.py"])
+                res_rollback = svc.rollback_transaction(paths=["src/file.py"], allow_untracked_clean=True)
                 assert res_rollback.status == "ok"
                 calls = [c[0][0] for c in mock_git.call_args_list]
                 assert ["restore", "--staged", "--", "src/file.py"] in calls

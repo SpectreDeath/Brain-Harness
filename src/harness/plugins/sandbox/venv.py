@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 from pathlib import Path
 import sys
+from collections.abc import Iterable
 from typing import Any
 
 import structlog
@@ -30,6 +31,7 @@ class VenvExecutor(SandboxExecutor):
         plugin_dir: Path,
         venv_dir: Path | None = None,
         dependencies: list[str] | None = None,
+        env_allowlist: Iterable[str] | None = None,
         memory_limit_mb: float | None = None,
         network_disabled: bool = False,
         artifact_cache: PluginArtifactCache | None = None,
@@ -49,6 +51,7 @@ class VenvExecutor(SandboxExecutor):
         self._plugin_dir = plugin_dir
         self._venv_dir = venv_dir if venv_dir is not None else Path(".harness") / "venvs" / plugin_dir.name
         self._dependencies = dependencies or []
+        self._env_allowlist = tuple(env_allowlist or ())
         self._memory_limit_mb = memory_limit_mb
         self._network_disabled = network_disabled
         self._artifact_cache = artifact_cache
@@ -96,6 +99,7 @@ class VenvExecutor(SandboxExecutor):
         self._subprocess = SubprocessExecutor(
             entrypoint,
             python=str(venv_python),
+            env_allowlist=self._env_allowlist,
             memory_limit_mb=self._memory_limit_mb,
             network_disabled=self._network_disabled,
         )
@@ -139,7 +143,10 @@ class VenvExecutor(SandboxExecutor):
                 stderr=asyncio.subprocess.PIPE,
             )
             try:
-                _, stderr = await proc.communicate()
+                _, stderr = await asyncio.wait_for(proc.communicate(), timeout=120.0)
+            except asyncio.TimeoutError as exc:
+                proc.kill()
+                raise SandboxError("venv", "pip install timed out after 120s") from exc
             finally:
                 if proc.stdin:
                     try:

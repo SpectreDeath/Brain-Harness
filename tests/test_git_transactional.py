@@ -60,7 +60,7 @@ def test_git_transaction_commit_and_rollback() -> None:
         svc.write_file(str(root / "broken.py"), "bad syntax!!!\n")
         assert svc.git_status(str(root)).dirty is True
 
-        rollback_res = svc.rollback_transaction(repo_path=str(root), paths=["broken.py"])
+        rollback_res = svc.rollback_transaction(repo_path=str(root), paths=["broken.py"], allow_untracked_clean=True)
         assert rollback_res.status == "ok"
         assert (root / "broken.py").exists() is False
         assert svc.git_status(str(root)).dirty is False

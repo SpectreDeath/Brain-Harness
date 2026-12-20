@@ -225,6 +225,23 @@ def test_archetype_prevents_name_and_description_docstring_injection(preset: str
         if isinstance(node, ast.Import):
             assert all(alias.name != "os" for alias in node.names), f"{preset} injected import os"
 
+    test_code = arch.generate_test_code(opts)
+    test_tree = ast.parse(test_code)
+    for node in ast.walk(test_tree):
+        assert not isinstance(node, ast.Raise), f"{preset} test code injected raise statement"
+        if isinstance(node, ast.Import):
+            assert all(alias.name != "os" for alias in node.names), f"{preset} test code injected import os"
+
+    js_opts = ScaffoldOptions(
+        name="evil\nprocess.exit(1)//",
+        description=hostile_desc,
+        language="javascript",
+        preset=preset,
+        tools=["execute"],
+    )
+    js_test = arch.generate_test_code(js_opts)
+    assert "\nprocess.exit(1)" not in js_test, f"{preset} JS test code injected newline payload"
+
 
 @pytest.mark.unit
 def test_auto_enable_defaults_to_false_everywhere() -> None:
