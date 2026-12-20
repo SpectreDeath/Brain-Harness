@@ -220,7 +220,19 @@ class DefaultFilesystemGitService:
             if any(ch in raw for ch in ("*", "?", "[")):
                 raise ValueError(f"Glob pathspec refused for scoped git operation: {raw!r}")
             p = Path(raw)
-            resolved = (p if p.is_absolute() else (repo_root / p)).resolve()
+            candidate = p if p.is_absolute() else (repo_root / p)
+            # Check symlink on the literal entry before .resolve() so symlinks pointing at
+            # tracked targets keep their own repo-relative path instead of rewriting to the target.
+            parent_resolved = candidate.parent.resolve()
+            if parent_resolved != repo_root and not parent_resolved.is_relative_to(repo_root):
+                raise ValueError(f"Git path must stay strictly inside repository root (not root itself): {raw!r}")
+            lexical_entry = parent_resolved / candidate.name
+            if candidate.is_symlink() or lexical_entry.is_symlink():
+                if lexical_entry == repo_root or not lexical_entry.is_relative_to(repo_root):
+                    raise ValueError(f"Git path must stay strictly inside repository root (not root itself): {raw!r}")
+                safe.append(lexical_entry.relative_to(repo_root).as_posix())
+                continue
+            resolved = candidate.resolve()
             if resolved == repo_root or not resolved.is_relative_to(repo_root):
                 raise ValueError(f"Git path must stay strictly inside repository root (not root itself): {raw!r}")
             if resolved.is_dir():
