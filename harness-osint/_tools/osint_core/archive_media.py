@@ -9,6 +9,7 @@ import struct
 from typing import Any
 from urllib.parse import quote, urlparse
 import xml.etree.ElementTree as ET
+from xml.parsers import expat
 import zipfile
 import zlib
 
@@ -34,13 +35,35 @@ PLUGIN = "osint_core.archive_media"
 _UNSAFE_XML_RX = re.compile(r"<!(?:DOCTYPE|ENTITY)\b", re.IGNORECASE)
 
 
+def _has_forbidden_xml_decl(raw: bytes) -> bool:
+    for enc in ("utf-8", "utf-16", "utf-16-le", "utf-16-be", "utf-32", "utf-32-le", "utf-32-be", "latin-1"):
+        try:
+            decoded = raw.decode(enc, errors="ignore")
+        except LookupError:
+            continue
+        if _UNSAFE_XML_RX.search(decoded) or _UNSAFE_XML_RX.search(decoded.replace("\x00", "")):
+            return True
+    return False
+
+
 def _safe_parse_xml(raw: bytes, *, operation: str) -> ET.Element:
-    text = raw.decode("utf-8", errors="replace")
-    if _UNSAFE_XML_RX.search(text):
+    if _has_forbidden_xml_decl(raw):
         raise TargetFailure("malformed", "rejected XML containing <!DOCTYPE or <!ENTITY (XXE guard)", operation=operation, format="xml")
+
+    def _forbid(*_args: Any, **_kwargs: Any) -> None:
+        raise TargetFailure("malformed", "rejected XML containing <!DOCTYPE or <!ENTITY (XXE guard)", operation=operation, format="xml")
+
+    parser = expat.ParserCreate()
+    parser.StartDoctypeDeclHandler = _forbid
+    parser.EntityDeclHandler = _forbid
+    parser.UnparsedEntityDeclHandler = _forbid
+    parser.NotationDeclHandler = _forbid
     try:
-        return ET.fromstring(text)
-    except ET.ParseError as exc:
+        parser.Parse(raw, True)
+        return ET.fromstring(raw)
+    except TargetFailure:
+        raise
+    except (expat.ExpatError, ET.ParseError) as exc:
         raise TargetFailure("malformed", f"invalid XML feed: {exc}", operation=operation, format="xml") from exc
 
 

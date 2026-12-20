@@ -299,8 +299,11 @@ def dispatch_acp_local(
     if not cli_rel:
         raise TargetFailure("not_found", f"Unable to resolve CLI path for recipient {recipient!r}", operation="dispatch_acp_local")
 
-    cli_path = (recipient_dir / str(cli_rel)).resolve()
-    if not str(cli_path).startswith(str(recipient_dir)) or not cli_path.is_file():
+    rel_cli = Path(str(cli_rel))
+    if not str(cli_rel).strip() or "\x00" in str(cli_rel) or rel_cli.is_absolute() or ".." in rel_cli.parts:
+        raise TargetFailure("policy", f"Invalid or unconfined recipient CLI: {cli_rel}", operation="dispatch_acp_local")
+    cli_path = (recipient_dir / rel_cli).resolve()
+    if cli_path == recipient_dir or not cli_path.is_relative_to(recipient_dir) or not cli_path.is_file():
         raise TargetFailure("policy", f"Invalid or unconfined recipient CLI: {cli_rel}", operation="dispatch_acp_local")
 
     if target_args is None:

@@ -24,6 +24,7 @@ RECIPE_PROMOTE_SCHEMA = "compose_core.recipe_promote/1"
 VALID_RECIPE_TIERS = frozenset({"canonical", "mission", "experimental", "deprecated"})
 _FILE_ARG_EXTS = (".json", ".yaml", ".yml", ".csv", ".tsv", ".jsonl", ".sqlite", ".db", ".md")
 _REAL_RECEIPT_RE = re.compile(r"^compb:[0-9a-f]{64}$")
+_SAFE_RECIPE_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$")
 
 
 def load_recipes_map(recipes_dir: Path, *, max_bytes: int | None = None) -> dict[str, tuple[Path, dict[str, Any]]]:
@@ -256,14 +257,22 @@ def audit_recipes(
             freshness = "BROKEN"
             age_days: float | None = None
             retention = 0.0
-        elif not isinstance(last_ver, str) or not last_ver.strip() or not isinstance(last_rec, str):
+            freshness_basis = "validation_or_missing_files"
+        elif (
+            not isinstance(last_ver, str)
+            or not last_ver.strip()
+            or not isinstance(last_rec, str)
+            or not _REAL_RECEIPT_RE.fullmatch(last_rec)
+        ):
             freshness = "STALE"
             age_days = None
             retention = 0.0
+            freshness_basis = "missing_or_invalid_receipt_checksum"
         else:
             ver_dt = _parse_iso_utc(last_ver)
             age_days = round(max(0.0, (now_dt - ver_dt).total_seconds() / 86400.0), 3)
             retention = ebbinghaus_retention(age_days, stability_days=policy.half_life_days)
+            freshness_basis = "meta_timestamp_unkeyed_checksum"
             if age_days <= aging_days:
                 freshness = "FRESH"
             elif age_days <= stale_days:
@@ -298,6 +307,7 @@ def audit_recipes(
             "filename": rpath.name,
             "tier": tier,
             "freshness": freshness,
+            "freshness_basis": freshness_basis,
             "age_days": age_days,
             "retention_weight": retention,
             "opinion": op_dict,
@@ -530,7 +540,14 @@ def promote_episode(
         raise ComposeFailure("selection", f"Episode {episode_id!r} not found in {mpath}", operation="promote_episode", path=mpath)
 
     chain = [str(h) for h in (ep.get("harness_chain") or []) if h]
-    rid = (recipe_id or f"promoted_{episode_id.removeprefix('ep:')}").removesuffix(".json").strip()
+    raw_rid = recipe_id if recipe_id is not None else f"promoted_{episode_id.removeprefix('ep:')}"
+    rid = raw_rid.removesuffix(".json").strip()
+    if not _SAFE_RECIPE_ID_RE.fullmatch(rid):
+        raise ComposeFailure(
+            "access",
+            f"Unsafe recipe_id {rid!r}; only [A-Za-z0-9][A-Za-z0-9_-]{{0,127}} allowed",
+            operation="promote_episode",
+        )
     catalog = snapshot.catalog if snapshot is not None else build_catalog(root)
     graph = snapshot.graph if snapshot is not None else compile_landscape_graph(
         root,
@@ -575,7 +592,10 @@ def promote_episode(
         "meta": meta,
         "steps": synthesized["steps"],
     }
-    out_path = rdir / f"{rid}.json"
+    rdir_resolved = rdir.resolve()
+    out_path = (rdir_resolved / f"{rid}.json").resolve()
+    if out_path.parent != rdir_resolved:
+        raise ComposeFailure("access", f"Recipe output path escapes recipes dir: {rid!r}", operation="promote_episode")
     _atomic_write_json(out_path, full_doc)
     return {
         "schema": RECIPE_PROMOTE_SCHEMA,

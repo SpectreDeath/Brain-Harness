@@ -110,7 +110,11 @@ def invoke_harness_cli(
     b = SettingsRegistry.coerce_policy(settings, budgets=budgets).budgets
     bounded_timeout = validate_step_timeout(b.step_timeout_seconds)
     resolved_cli = Path(cli_path).resolve() if cli_path is not None else resolve_harness_cli(root, harness_name, catalog=catalog)
-    hdir = root / harness_name
+    hdir = (root / harness_name).resolve()
+    if hdir.is_dir() and not resolved_cli.is_relative_to(hdir):
+        raise ComposeFailure("access", f"CLI entrypoint {resolved_cli} escapes harness root {hdir}", operation=operation, path=resolved_cli)
+    if not resolved_cli.is_relative_to(root):
+        raise ComposeFailure("access", f"CLI entrypoint {resolved_cli} escapes workspace root {root}", operation=operation, path=resolved_cli)
     workdir = hdir if hdir.is_dir() else resolved_cli.parent
     env = build_subprocess_env(root, env_policy)
     args_list = [str(a) for a in cmd_args]
@@ -727,6 +731,7 @@ def inspect_receipt(
         "harnesses": [s.get("harness") for s in (receipt.get("steps") or [])],
         "edge_count": len(receipt.get("edges") or []),
         "verified": verify,
+        "integrity_kind": "unkeyed_sha256_checksum",
         "artifacts_verified": artifacts_verified,
         "verification_scope": "full_artifacts" if artifacts_verified else "receipt_only",
         "recipe_sha256": receipt.get("recipe_sha256"),

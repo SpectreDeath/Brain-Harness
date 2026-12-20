@@ -24,6 +24,7 @@ Spawning isolates context windows and dependencies inside each `harness-*` works
 ## Boundaries
 
 - Never modify `dock.yaml` to break `DockManifest` loading, never import `harness.*` inside `_compose/` or `_tools/*_core/` (core seams permit Python stdlib + shared `_compose` contracts), and never write into `Brain Harness`.
+- Security note: `dock.yaml` `boundaries.paths`/`operations` are an **advisory denylist only** (evadable via alternate flags or scripting — not a hard security sandbox), and `compb:<sha256>` composition receipts are **unkeyed SHA-256 checksums** (tamper-evident against accidental edits, not keyed cryptographic signatures).
 - Never run bare `pytest` from the repo root (28 `harness-*/tests/` directories share basenames like `test_skills_smoke.py` and cause `import file mismatch` collection errors); run `pytest tests/` for `_compose` or scope to one `harness-<name>/tests/` directory, and run `ruff check _compose/ tests/` for lint.
 
 Deep references: [Architecture](_compose/ARCHITECTURE.md), [CLI Reference](_compose/CLI_REFERENCE.md), [Catalog](catalog.json), [Recipes](recipes/).

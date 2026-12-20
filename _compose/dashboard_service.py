@@ -48,7 +48,7 @@ def _coerce_int(raw: Any, default: int, *, field: str, operation: str) -> int:
         raise ComposeFailure("malformed", f"Invalid integer for {field!r}: {raw!r}", operation=operation) from exc
 
 _TEST_TARGETS: dict[str, tuple[str, list[str], str]] = {
-    "compose": ("Root Composition & Ports", ["tests/test_compose.py"], "Tests covering catalog, ports, cryptographic tampering & live recipes"),
+    "compose": ("Root Composition & Ports", ["tests/test_compose.py"], "Tests covering catalog, ports, unkeyed SHA-256 checksum tampering & live recipes"),
     "microkernel": ("Microkernels, Cards & Ontology Spider", ["tests/test_landscape_microkernel.py"], "Pure-stdlib AST, gates, Rule-37 parity, snap memory & .dialog closure"),
     "benchmark_gate": ("A/B/C/D Benchmark & Ablation Gate", ["tests/test_benchmark_landscape_decision.py"], "Asserts Onto-KG + Memory beats md_grep & md_bm25 and verifies ablations"),
     "all_landscape": ("All Root Landscape Suites", ["tests/test_compose.py", "tests/test_landscape_microkernel.py", "tests/test_benchmark_landscape_decision.py"], "Full composition + microkernel + benchmark suite"),

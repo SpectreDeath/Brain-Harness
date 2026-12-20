@@ -114,6 +114,23 @@ def _load_contracts(contracts_path: Path | None = None) -> dict[str, Any]:
     return data
 
 
+def _resolve_contained_cli(harness_dir: Path, cli_rel: str, *, operation: str, label: str) -> Path:
+    """Resolve a declared CLI path and refuse traversal/symlinks escaping ``harness_dir``."""
+    raw = str(cli_rel or "").strip()
+    if not raw or "\x00" in raw:
+        raise ComposeFailure("access", f"Empty or invalid CLI entrypoint for {label}: {cli_rel!r}", operation=operation)
+    rel_path = Path(raw)
+    if rel_path.is_absolute() or ".." in rel_path.parts:
+        raise ComposeFailure("access", f"CLI entrypoint escapes harness root for {label}: {cli_rel!r}", operation=operation)
+    hdir_resolved = harness_dir.resolve()
+    cli_path = (hdir_resolved / rel_path).resolve()
+    if cli_path == hdir_resolved or not cli_path.is_relative_to(hdir_resolved):
+        raise ComposeFailure("access", f"CLI entrypoint escapes harness root for {label}: {cli_rel!r}", operation=operation, path=cli_path)
+    if not cli_path.is_file():
+        raise ComposeFailure("access", f"Declared CLI entrypoint missing for {label}: {cli_rel}", operation=operation, path=cli_path)
+    return cli_path
+
+
 def resolve_harness_cli(
     workspace_root: str | Path,
     harness_name: str,
@@ -132,10 +149,7 @@ def resolve_harness_cli(
         if entry is None:
             raise ComposeFailure("selection", f"Unknown harness {clean!r}", operation="resolve_harness_cli")
         cli_rel = str(entry.get("cli") or "")
-        cli_path = (root / clean / cli_rel).resolve()
-        if not cli_rel or not cli_path.is_file():
-            raise ComposeFailure("access", f"Declared CLI entrypoint missing for {clean}: {cli_rel}", operation="resolve_harness_cli", path=cli_path)
-        return cli_path
+        return _resolve_contained_cli(root / clean, cli_rel, operation="resolve_harness_cli", label=clean)
 
     hdir = (root / clean).resolve()
     if hdir.parent != root or not hdir.is_dir():
@@ -150,10 +164,7 @@ def resolve_harness_cli(
     cli_rel = str(spec.get("cli") or "")
     if not cli_rel:
         raise ComposeFailure("unsupported", f"Could not resolve CLI entrypoint for {clean}", operation="resolve_harness_cli")
-    cli_path = (hdir / cli_rel).resolve()
-    if not cli_path.is_file():
-        raise ComposeFailure("access", f"Declared CLI entrypoint missing for {clean}: {cli_rel}", operation="resolve_harness_cli", path=cli_path)
-    return cli_path
+    return _resolve_contained_cli(hdir, cli_rel, operation="resolve_harness_cli", label=clean)
 
 
 def build_catalog(workspace_root: str | Path, *, contracts_path: Path | None = None) -> dict[str, Any]:
@@ -176,9 +187,7 @@ def build_catalog(workspace_root: str | Path, *, contracts_path: Path | None = N
         if not core_pkg or not cli_rel:
             raise ComposeFailure("unsupported", f"Could not resolve core package or CLI for {hdir.name}", operation="build_catalog")
 
-        cli_path = (hdir / cli_rel).resolve()
-        if not cli_path.is_file():
-            raise ComposeFailure("access", f"Declared CLI entrypoint missing for {hdir.name}: {cli_rel}", operation="build_catalog", path=cli_path)
+        _resolve_contained_cli(hdir, cli_rel, operation="build_catalog", label=hdir.name)
 
         default_manifest = spec.get("default_manifest")
         if default_manifest and not (hdir / str(default_manifest)).is_file():

@@ -16,7 +16,16 @@ from .envelope import make_envelope
 from .io_guard import TargetFailure
 
 _SECRET_URI_RX = re.compile(r"([a-zA-Z0-9+.-]+://[^:/@\s]+:)([^@\s]+)(@)")
-_SECRET_QUERY_RX = re.compile(r"((?:api[_-]?key|token|secret|password|sig|sas)=)([^&\s]+)", re.IGNORECASE)
+_SECRET_QUERY_RX = re.compile(
+    r"((?:^|[?&;\s])(?:api[_-]?key|x-api-key|access[_-]?token|id[_-]?token|refresh[_-]?token|token|secret|client[_-]?secret|password|passwd|pwd|auth|authorization|session(?:[_-]?id)?|cookie|jwt|sig|sas)=)([^&\s'\"]+)",
+    re.IGNORECASE,
+)
+_SECRET_BEARER_RX = re.compile(r"(\bBearer\s+)([A-Za-z0-9._~+/=-]{6,})", re.IGNORECASE)
+_SECRET_JWT_RX = re.compile(r"\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{6,}\b")
+_SECRET_JSON_RX = re.compile(
+    r'("(?:password|passwd|pwd|secret|client[_-]?secret|token|access[_-]?token|api[_-]?key|access[_-]?key|auth|authorization|cookie|session[_-]?id|private[_-]?key|jwt)"\s*:\s*")([^"]+)(")',
+    re.IGNORECASE,
+)
 _SECRET_TOKEN_RX = re.compile(r"(?:sk-[A-Za-z0-9_-]{12,}|ghp_[A-Za-z0-9]{16,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16})")
 _SAFE_CORR_RX = re.compile(r"^[A-Za-z0-9._:/-]{1,128}$")
 
@@ -71,9 +80,12 @@ OPTIONAL_DRIVER_MODULES: dict[str, str | None] = {
 
 
 def scrub_uri_credentials(text: str) -> str:
-    """Redact credentials in DSNs, query strings, and inline bearer/API tokens."""
+    """Redact credentials in DSNs, query strings (?auth=), Bearer headers, JSON secrets, JWTs, and API tokens."""
     out = _SECRET_URI_RX.sub(r"\1[redacted]\3", text)
     out = _SECRET_QUERY_RX.sub(r"\1[redacted]", out)
+    out = _SECRET_JSON_RX.sub(r"\1[redacted]\3", out)
+    out = _SECRET_BEARER_RX.sub(r"\1[redacted_token]", out)
+    out = _SECRET_JWT_RX.sub("[redacted_jwt]", out)
     out = _SECRET_TOKEN_RX.sub("[redacted_token]", out)
     return out
 

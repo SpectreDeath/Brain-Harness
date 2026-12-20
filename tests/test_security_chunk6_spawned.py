@@ -1,0 +1,224 @@
+"""Security regression tests for chunk 6 spawned-harnesses §A items #3, #5, #8, #10, #11, #14, #15."""
+
+from __future__ import annotations
+
+import importlib.util
+from pathlib import Path
+from unittest.mock import patch
+
+import pytest
+
+from _compose.catalog import build_catalog, resolve_harness_cli
+from _compose.dag_runner import _receipt_checksum, inspect_receipt, invoke_harness_cli
+from _compose.io_guard import ComposeFailure
+from _compose.recipe_registry import audit_recipes, promote_episode
+
+_ROOT = Path(__file__).resolve().parent.parent
+
+
+def _load_module(name: str, path: Path) -> object:
+    spec = importlib.util.spec_from_file_location(name, path)
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    import sys
+    sys.modules[name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+# --- #3: Catalog cli_path escape-then-execute ---
+
+
+def test_catalog_resolve_refuses_cli_path_escape(tmp_path: Path) -> None:
+    ws = tmp_path / "ws"
+    hdir = ws / "harness-demo"
+    outside = tmp_path / "outside"
+    hdir.mkdir(parents=True)
+    outside.mkdir()
+    evil_py = outside / "evil.py"
+    evil_py.write_text("print('pwned')", encoding="utf-8")
+
+    # Escape via catalog entry
+    bad_cat = {"harnesses": [{"harness": "harness-demo", "cli": "../../outside/evil.py"}]}
+    with pytest.raises(ComposeFailure):
+        resolve_harness_cli(ws, "harness-demo", catalog=bad_cat)
+
+    # Escape via absolute path
+    abs_cat = {"harnesses": [{"harness": "harness-demo", "cli": str(evil_py)}]}
+    with pytest.raises(ComposeFailure):
+        resolve_harness_cli(ws, "harness-demo", catalog=abs_cat)
+
+    # Escape passed straight into invoke_harness_cli
+    with pytest.raises(ComposeFailure):
+        invoke_harness_cli(ws, "harness-demo", ["--help"], cli_path=evil_py)
+
+    # In-root CLI still resolves
+    good_py = hdir / "demo_cli.py"
+    good_py.write_text("print('{}')", encoding="utf-8")
+    good_cat = {"harnesses": [{"harness": "harness-demo", "cli": "demo_cli.py"}]}
+    assert resolve_harness_cli(ws, "harness-demo", catalog=good_cat) == good_py.resolve()
+
+
+def test_portal_transport_refuses_prefix_bypass_cli(tmp_path: Path) -> None:
+    import sys
+
+    pt_path = (
+        _ROOT
+        / "harness-portal-hub"
+        / ".agents"
+        / "skills"
+        / "agora-mcp-workbench-architect"
+        / "scripts"
+        / "portal_transports.py"
+    )
+    txt = pt_path.read_text(encoding="utf-8")
+    assert "is_relative_to(recipient_dir)" in txt
+    assert "startswith(str(recipient_dir))" not in txt
+    assert sys.version_info >= (3, 10)
+
+
+# --- #5: scrub_uri_credentials leak classes ---
+
+
+def test_scrub_uri_credentials_redacts_all_four_classes_and_preserves_innocent() -> None:
+    conn_mod = _load_module(
+        "portal_core_connectors_c6",
+        _ROOT / "harness-portal-hub" / "_tools" / "portal_core" / "connectors.py",
+    ) if False else None
+    del conn_mod
+    import sys
+
+    portal_tools = str(_ROOT / "harness-portal-hub" / "_tools")
+    if portal_tools not in sys.path:
+        sys.path.insert(0, portal_tools)
+    from portal_core.connectors import scrub_uri_credentials
+
+    jwt = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.abc123def456"
+    samples = [
+        ("https://api.example.com/data?auth=secret123&page=2", "secret123", "page=2"),
+        ("Authorization: Bearer abcDEF123_456-xyz", "abcDEF123_456-xyz", "Authorization: Bearer "),
+        ('{"password":"mySuperSecretPassword","author":"alice"}', "mySuperSecretPassword", '"author":"alice"'),
+        (f"token_val={jwt}", jwt, "token_val="),
+        ("https://example.com/?author=alice&topic=security", None, "author=alice&topic=security"),
+    ]
+    for raw, leaked, kept in samples:
+        scrubbed = scrub_uri_credentials(raw)
+        if leaked is not None:
+            assert leaked not in scrubbed, f"Leaked {leaked!r} in {scrubbed!r}"
+        assert kept in scrubbed, f"Innocent value {kept!r} lost from {scrubbed!r}"
+
+
+# --- #8: XML UTF-16 DOCTYPE entity expansion in RE and OSInt ---
+
+
+@pytest.mark.parametrize("encoding", ["utf-8", "utf-16", "utf-16-le", "utf-16-be"])
+def test_re_and_osint_reject_multibyte_xml_doctype_entities(encoding: str) -> None:
+    import sys
+
+    xml_str = '<?xml version="1.0"?><!DOCTYPE foo [<!ENTITY xxe "EXPANDED">]><root>&xxe;</root>'
+    raw = xml_str.encode(encoding)
+
+    re_tools = str(_ROOT / "harness-reverse-engineering" / "_tools")
+    if re_tools not in sys.path:
+        sys.path.insert(0, re_tools)
+    from re_core._pkg_archives import safe_parse_xml as re_safe_parse_xml
+    from re_core.io_guard import TargetFailure as ReTargetFailure
+
+    with pytest.raises(ReTargetFailure):
+        re_safe_parse_xml(raw, format="xml", field="test")
+
+    osint_tools = str(_ROOT / "harness-osint" / "_tools")
+    if osint_tools not in sys.path:
+        sys.path.insert(0, osint_tools)
+    from osint_core.archive_media import _safe_parse_xml as osint_safe_parse_xml
+    from osint_core.io_guard import TargetFailure as OsintTargetFailure
+
+    with pytest.raises(OsintTargetFailure):
+        osint_safe_parse_xml(raw, operation="test")
+
+
+# --- #10: Receipt integrity_kind honest label & freshness requires valid checksum ---
+
+
+def test_receipt_reports_unkeyed_checksum_and_freshness_rejects_bogus_receipt_id(tmp_path: Path) -> None:
+    core = {
+        "schema": "compose_core.receipt/1",
+        "recipe_id": "demo",
+        "catalog_sha256": "0" * 64,
+        "recipe_sha256": "1" * 64,
+        "step_count": 0,
+        "edges": [],
+        "steps": [],
+    }
+    receipt = {**core, "receipt_id": _receipt_checksum(core)}
+    inspected = inspect_receipt(receipt, verify=True)
+    assert inspected["integrity_kind"] == "unkeyed_sha256_checksum"
+
+    # Tampered receipt fails checksum verification
+    bad_receipt = {**receipt, "step_count": 1}
+    with pytest.raises(ComposeFailure):
+        inspect_receipt(bad_receipt, verify=True)
+
+    # Bogus last_receipt_id must be STALE, never FRESH
+    rdir = tmp_path / "recipes"
+    rdir.mkdir()
+    doc = {
+        "schema": "compose_core.recipe/1",
+        "recipe_id": "fake_fresh",
+        "description": "demo",
+        "meta": {
+            "tier": "experimental",
+            "version": "1.0.0",
+            "intent": "demo",
+            "owner": "tester",
+            "tags": ["demo"],
+            "last_verified_utc": "2026-12-20T00:00:00Z",
+            "last_receipt_id": "compb:not-a-real-sha256",
+            "supersedes": None,
+        },
+        "steps": [{"id": "s1", "harness": "harness-osint", "args": ["--help"]}],
+    }
+    cat = build_catalog(_ROOT)
+    audit = audit_recipes(
+        _ROOT,
+        loaded_recipes={"fake_fresh": (rdir / "fake_fresh.json", doc)},
+        recipes_dir=rdir,
+        now_utc="2026-12-20T01:00:00Z",
+    )
+    assert cat["harnesses"]
+    rec = audit["recipes"][0]
+    assert rec["freshness"] == "STALE"
+    assert rec["freshness_basis"] == "missing_or_invalid_receipt_checksum"
+
+
+# --- #11: promote_episode recipe_id traversal refused ---
+
+
+@pytest.mark.parametrize("bad_rid", ["../escape", "..\\escape", "a/b", "bad rid", ""])
+def test_promote_episode_refuses_traversal_recipe_id(tmp_path: Path, bad_rid: str) -> None:
+    rdir = tmp_path / "recipes"
+    rdir.mkdir()
+    mem = tmp_path / "snap_memory.json"
+    mem.write_text(
+        '{"schema":"compose_core.snap_memory/1","episodes":[{"episode_id":"ep:demo","harness_chain":["harness-osint"],"query":"demo","outcome":"ok","tags":["demo"]}]}',
+        encoding="utf-8",
+    )
+    with patch("_compose.recipe_registry.synthesize_recipe", return_value=None):
+        with pytest.raises(ComposeFailure) as exc_info:
+            promote_episode(
+                _ROOT,
+                "ep:demo",
+                recipe_id=bad_rid,
+                memory_path=mem,
+                recipes_dir=rdir,
+            )
+    assert exc_info.value.failure_kind == "access"
+
+
+# --- #15: LICENSE present on spawned-harnesses ---
+
+
+def test_license_exists_on_spawned() -> None:
+    lic = _ROOT / "LICENSE"
+    assert lic.is_file()
+    assert "MIT License" in lic.read_text(encoding="utf-8")

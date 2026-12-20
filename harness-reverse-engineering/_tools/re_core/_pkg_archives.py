@@ -11,6 +11,7 @@ import struct
 import tarfile
 from typing import Any
 import xml.etree.ElementTree as ET
+from xml.parsers import expat
 import zipfile
 import zlib
 
@@ -18,6 +19,7 @@ from .envelope import CoverageDeclaration, FacetAvailability, make_facet, sha256
 from .io_guard import BudgetExceededError, Budgets, TargetFailure, bounded_read_bytes, sha256_file
 
 _DOCTYPE_ENTITY_RX = re.compile(rb"<!(?:DOCTYPE|ENTITY)\b", re.IGNORECASE)
+_DOCTYPE_ENTITY_STR_RX = re.compile(r"<!(?:DOCTYPE|ENTITY)\b", re.IGNORECASE)
 _NATIVE_OR_WASM_EXTS = (".node", ".wasm", ".dll", ".so", ".dylib", ".exe")
 _DEB_SCRIPTS = frozenset({"preinst", "postinst", "prerm", "postrm", "config"})
 
@@ -32,13 +34,38 @@ def is_unsafe_archive_path(member_name: str) -> bool:
     return any(seg == ".." for seg in norm.split("/"))
 
 
-def safe_parse_xml(raw: bytes, *, format: str = "xml", field: str = "xml") -> ET.Element:  # noqa: A002
-    """Parse XML strictly after rejecting DOCTYPE/ENTITY declarations (XXE/billion-laughs defense)."""
+def _has_forbidden_xml_decl(raw: bytes) -> bool:
     if _DOCTYPE_ENTITY_RX.search(raw):
+        return True
+    for enc in ("utf-8", "utf-16", "utf-16-le", "utf-16-be", "utf-32", "utf-32-le", "utf-32-be", "latin-1"):
+        try:
+            decoded = raw.decode(enc, errors="ignore")
+        except LookupError:
+            continue
+        if _DOCTYPE_ENTITY_STR_RX.search(decoded) or _DOCTYPE_ENTITY_STR_RX.search(decoded.replace("\x00", "")):
+            return True
+    return False
+
+
+def safe_parse_xml(raw: bytes, *, format: str = "xml", field: str = "xml") -> ET.Element:  # noqa: A002
+    """Parse XML strictly after rejecting DOCTYPE/ENTITY declarations across encodings (XXE/billion-laughs defense)."""
+    if _has_forbidden_xml_decl(raw):
         raise TargetFailure("malformed", "XML contains forbidden DOCTYPE or ENTITY declaration", format=format, field=field)
+
+    def _forbid(*_args: Any, **_kwargs: Any) -> None:
+        raise TargetFailure("malformed", "XML contains forbidden DOCTYPE or ENTITY declaration", format=format, field=field)
+
+    parser = expat.ParserCreate()
+    parser.StartDoctypeDeclHandler = _forbid
+    parser.EntityDeclHandler = _forbid
+    parser.UnparsedEntityDeclHandler = _forbid
+    parser.NotationDeclHandler = _forbid
     try:
+        parser.Parse(raw, True)
         return ET.fromstring(raw)
-    except ET.ParseError as exc:
+    except TargetFailure:
+        raise
+    except (expat.ExpatError, ET.ParseError) as exc:
         raise TargetFailure("malformed", f"invalid XML in {field}: {exc}", format=format, field=field) from exc
 
 
