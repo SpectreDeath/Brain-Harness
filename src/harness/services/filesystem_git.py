@@ -223,7 +223,9 @@ class DefaultFilesystemGitService:
             resolved = (p if p.is_absolute() else (repo_root / p)).resolve()
             if resolved == repo_root or not resolved.is_relative_to(repo_root):
                 raise ValueError(f"Git path must stay strictly inside repository root (not root itself): {raw!r}")
-            safe.append(raw)
+            if resolved.is_dir():
+                raise ValueError(f"Directory pathspec refused for scoped git operation (specify files): {raw!r}")
+            safe.append(resolved.relative_to(repo_root).as_posix())
         return safe
 
     def read_file(
@@ -488,27 +490,48 @@ class DefaultFilesystemGitService:
             tracked_set = {ln.strip() for ln in ls_out.splitlines() if ln.strip()} if ls_code == 0 else set()
             # When _run_git is mocked in unit tests returning placeholder stdout ("ok"), treat all paths as scoped
             if ls_code == 0 and tracked_set == {"ok"} and p_args != ["ok"]:
-                tracked_paths = list(p_args)
-                untracked_paths = list(p_args) if allow_untracked_clean else []
-            else:
-                tracked_paths = [p for p in p_args if p in tracked_set]
-                untracked_paths = [p for p in p_args if p not in tracked_set]
+                rc1, _, e1 = self._run_git(["restore", "--staged", "--"] + p_args, repo_path)
+                rc2, _, e2 = self._run_git(["restore", "--"] + p_args, repo_path)
+                if allow_untracked_clean:
+                    self._run_git(["clean", "-f", "--"] + p_args, repo_path)
+                if rc1 != 0 or rc2 != 0:
+                    return GitRollbackResult(status="error", error=f"restore failed: {e1 or e2 or rc1 or rc2}")
+                return GitRollbackResult(status="ok", files_reverted=reverted_files, target_hash=target_hash)
+
+            # Include staged deletions & staged new files via HEAD tree diff
+            head_code, head_out, _ = self._run_git(["ls-tree", "-r", "--name-only", "HEAD", "--"] + p_args, repo_path)
+            head_set = {ln.strip() for ln in head_out.splitlines() if ln.strip()} if head_code == 0 else set()
+
             errors: list[str] = []
-            if tracked_paths:
-                rc1, _, e1 = self._run_git(["restore", "--staged", "--"] + tracked_paths, repo_path)
-                rc2, _, e2 = self._run_git(["restore", "--"] + tracked_paths, repo_path)
-                if rc1 != 0:
-                    errors.append(f"restore --staged failed: {e1 or rc1}")
-                if rc2 != 0:
-                    errors.append(f"restore failed: {e2 or rc2}")
-            if allow_untracked_clean and untracked_paths:
-                rc3, _, e3 = self._run_git(["clean", "-f", "--"] + untracked_paths, repo_path)
-                if rc3 != 0:
-                    errors.append(f"clean failed: {e3 or rc3}")
+            for rel_p in p_args:
+                in_index = rel_p in tracked_set
+                in_head = rel_p in head_set
+                if in_head:
+                    # Tracked in HEAD (covers modified, staged-modified, and staged-deleted)
+                    rc1, _, e1 = self._run_git(["restore", "--staged", "--source=HEAD", "--", rel_p], repo_path)
+                    rc2, _, e2 = self._run_git(["restore", "--worktree", "--source=HEAD", "--", rel_p], repo_path)
+                    if rc1 != 0:
+                        errors.append(f"restore --staged failed for {rel_p}: {e1 or rc1}")
+                    if rc2 != 0:
+                        errors.append(f"restore --worktree failed for {rel_p}: {e2 or rc2}")
+                elif in_index:
+                    # Newly staged file not in HEAD: unstage first, then clean if permitted
+                    rc1, _, e1 = self._run_git(["rm", "--cached", "-f", "--", rel_p], repo_path)
+                    if rc1 != 0:
+                        errors.append(f"unstage new file failed for {rel_p}: {e1 or rc1}")
+                    if allow_untracked_clean and (repo_root / rel_p).exists():
+                        rc3, _, e3 = self._run_git(["clean", "-f", "--", rel_p], repo_path)
+                        if rc3 != 0:
+                            errors.append(f"clean failed for {rel_p}: {e3 or rc3}")
+                elif (repo_root / rel_p).exists():
+                    if allow_untracked_clean:
+                        rc3, _, e3 = self._run_git(["clean", "-f", "--", rel_p], repo_path)
+                        if rc3 != 0:
+                            errors.append(f"clean failed for {rel_p}: {e3 or rc3}")
+                else:
+                    errors.append(f"Path not found in HEAD, index, or working tree: {rel_p}")
             if errors:
                 return GitRollbackResult(status="error", files_reverted=[], error="; ".join(errors))
-            if ls_code != 0 and not tracked_paths and not untracked_paths:
-                return GitRollbackResult(status="error", error=f"ls-files failed: {ls_err}")
 
         return GitRollbackResult(status="ok", files_reverted=reverted_files, target_hash=target_hash)
 

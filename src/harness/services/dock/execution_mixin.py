@@ -242,18 +242,48 @@ class _DockExecutionMixin:
 
             if not success:
                 # Rule 8: Rollback only paths dirtied by this failed step on an initially clean repo
+                rollback_note = ""
                 if initial_clean and _is_inside_git_repo(repo_path):
                     from harness.services.filesystem_git import DefaultFilesystemGitService
 
-                    scoped_git = DefaultFilesystemGitService(workspace_root=repo_path)
-                    dirty_status = scoped_git.git_status(".")
-                    dirty_paths = [
-                        c.split(" -> ")[-1].strip()
-                        for c in (dirty_status.changes if dirty_status.status == "ok" else [])
-                        if c and c.strip()
-                    ]
+                    top_proc = subprocess.run(
+                        ["git", "rev-parse", "--show-toplevel"],
+                        cwd=str(repo_path),
+                        capture_output=True,
+                        text=True,
+                        timeout=10,
+                        check=False,
+                    )
+                    git_root = Path(top_proc.stdout.strip()).resolve() if top_proc.returncode == 0 and top_proc.stdout.strip() else repo_path
+                    st_proc = subprocess.run(
+                        ["git", "status", "--porcelain", "-z"],
+                        cwd=str(git_root),
+                        capture_output=True,
+                        text=True,
+                        timeout=10,
+                        check=False,
+                    )
+                    dirty_paths: list[str] = []
+                    if st_proc.returncode == 0 and st_proc.stdout:
+                        tokens = st_proc.stdout.split("\x00")
+                        i = 0
+                        while i < len(tokens):
+                            tok = tokens[i]
+                            if len(tok) >= 4:
+                                xy = tok[:2]
+                                p1 = tok[3:]
+                                if p1:
+                                    dirty_paths.append(p1)
+                                if ("R" in xy or "C" in xy) and i + 1 < len(tokens):
+                                    p2 = tokens[i + 1]
+                                    if p2:
+                                        dirty_paths.append(p2)
+                                    i += 1
+                            i += 1
+                    dirty_paths = list(dict.fromkeys(dirty_paths))
                     if dirty_paths:
                         logger.warning("Rolling back step-modified paths after failed step", step_index=idx, count=len(dirty_paths))
+                        scoped_git = DefaultFilesystemGitService(workspace_root=git_root)
                         rb_res = scoped_git.rollback_transaction(
                             ".",
                             paths=dirty_paths,
@@ -261,6 +291,7 @@ class _DockExecutionMixin:
                         )
                         if rb_res.status != "ok":
                             logger.error("Auto-rollback failed after step failure", step_index=idx, error=rb_res.error)
+                            rollback_note = f" (auto-rollback failed: {rb_res.error})"
 
                 total_dur = time.monotonic() - start_time
                 return DockRunResult(
@@ -268,7 +299,7 @@ class _DockExecutionMixin:
                     procedure_name=procedure_name,
                     success=False,
                     steps=tuple(step_results),
-                    error=f"Step {idx} ('{step.command}') failed with code {code}: {stderr_str.strip()[:200]}",
+                    error=f"Step {idx} ('{step.command}') failed with code {code}: {stderr_str.strip()[:200]}{rollback_note}",
                     failed_step_index=idx,
                     failed_step_command=step.command,
                     dry_run=dry_run,

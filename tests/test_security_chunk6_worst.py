@@ -246,7 +246,7 @@ def test_archetype_prevents_name_and_description_docstring_injection(preset: str
 
 @pytest.mark.unit
 @pytest.mark.parametrize("preset", ["general", "api_wrapper", "container"])
-@pytest.mark.parametrize("reserved", ["function", "default", "new", "delete"])
+@pytest.mark.parametrize("reserved", ["function", "default", "new", "delete", "eval", "arguments"])
 def test_archetype_rejects_js_reserved_tool_names(preset: str, reserved: str) -> None:
     arch = ArchetypeRegistry.get(preset)
     opts = ScaffoldOptions(name="safe-plugin", language="javascript", preset=preset, tools=[reserved])

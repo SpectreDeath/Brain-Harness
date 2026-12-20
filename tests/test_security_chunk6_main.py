@@ -130,12 +130,21 @@ def test_subprocess_env_scrubs_secrets_by_default_and_supports_allowlist() -> No
     fake_env = {
         "PATH": "/usr/bin",
         "HOME": "/home/user",
+        "COMPASS_MODE": "strict",
         "OPENAI_API_KEY": "sk-test-secret",
         "GITHUB_TOKEN": "ghp_test_token",
         "GITHUB_PAT": "pat_123",
+        "GH_PAT": "pat_456",
         "BEARER_VAL": "abc",
         "DB_PASS": "pw",
         "MY_PRIVATE": "priv",
+        "CERT_BUNDLE": "pem",
+        "OTP_SECRET": "123456",
+        "MNEMONIC_WORDS": "word",
+        "SEED_PHRASE": "seed",
+        "WEBHOOK_URL": "https://hooks.example/abc",
+        "REDIS_URL": "redis://secret@host",
+        "AMQP_URL": "amqp://secret@host",
         "CONNECTIONSTRING": "cs",
         "DB_PASSWORD": "pw",
         "AWS_SECRET_ACCESS_KEY": "aws_sec",
@@ -150,9 +159,17 @@ def test_subprocess_env_scrubs_secrets_by_default_and_supports_allowlist() -> No
         "OPENAI_API_KEY",
         "GITHUB_TOKEN",
         "GITHUB_PAT",
+        "GH_PAT",
         "BEARER_VAL",
         "DB_PASS",
         "MY_PRIVATE",
+        "CERT_BUNDLE",
+        "OTP_SECRET",
+        "MNEMONIC_WORDS",
+        "SEED_PHRASE",
+        "WEBHOOK_URL",
+        "REDIS_URL",
+        "AMQP_URL",
         "CONNECTIONSTRING",
         "DB_PASSWORD",
         "AWS_SECRET_ACCESS_KEY",
@@ -161,6 +178,16 @@ def test_subprocess_env_scrubs_secrets_by_default_and_supports_allowlist() -> No
         "OTHER_HOST_VAR",
     ):
         assert secret_key not in scrubbed, f"{secret_key} leaked in default plugin env"
+
+    # Non-secret words containing PASS/CRED do not false-positive when allowlisted
+    with_compass = _build_scrubbed_plugin_env(env_allowlist=["COMPASS_MODE"], source_env=fake_env)
+    assert with_compass["COMPASS_MODE"] == "strict"
+
+    # VenvExecutor & SandboxExecutorFactory normalize string env_allowlist without char-splitting
+    from harness.plugins.sandbox.venv import VenvExecutor
+
+    ve = VenvExecutor(plugin_dir=Path("."), env_allowlist="CUSTOM_APP_FLAG")
+    assert ve._env_allowlist == ("CUSTOM_APP_FLAG",)
 
     with_allow = _build_scrubbed_plugin_env(env_allowlist=["CUSTOM_APP_FLAG"], source_env=fake_env)
     assert with_allow["CUSTOM_APP_FLAG"] == "allowed_only_if_listed"
@@ -262,25 +289,94 @@ def test_mixed_tracked_and_untracked_rollback_restores_both(tmp_path: Path) -> N
     assert not untracked.exists()
     assert svc.git_diff(repo_path=".", target="nonexistent_ref_xyz").status == "error"
 
+    # Non-canonical paths (./tracked.txt, sub/../tracked.txt, absolute in-repo) restore cleanly
+    sub = tmp_path / "sub"
+    sub.mkdir()
+    for form in ("./tracked.txt", "sub/../tracked.txt", str(tracked)):
+        tracked.write_text("dirty2\n", encoding="utf-8")
+        res = svc.rollback_transaction(".", paths=[form], allow_untracked_clean=True)
+        assert res.status == "ok", f"{form}: {res.error}"
+        assert tracked.read_text(encoding="utf-8") == "orig\n", f"{form} left tracked dirty"
+
+    # Directory pathspec refused
+    assert svc.rollback_transaction(".", paths=["sub"]).status == "error"
+
+    # Staged deletion restored
+    subprocess.run(["git", "rm", "tracked.txt"], cwd=tmp_path, capture_output=True, check=True)
+    assert not tracked.exists()
+    rb_del = svc.rollback_transaction(".", paths=["tracked.txt"])
+    assert rb_del.status == "ok", rb_del.error
+    assert tracked.exists() and tracked.read_text(encoding="utf-8") == "orig\n"
+
+    # Staged-new file unstaged and removed cleanly when allow_untracked_clean=True
+    staged_new = tmp_path / "newfile.txt"
+    staged_new.write_text("new\n", encoding="utf-8")
+    subprocess.run(["git", "add", "newfile.txt"], cwd=tmp_path, capture_output=True, check=True)
+    rb_new = svc.rollback_transaction(".", paths=["newfile.txt"], allow_untracked_clean=True)
+    assert rb_new.status == "ok", rb_new.error
+    assert not staged_new.exists()
+
+
+@pytest.mark.unit
+def test_plugin_git_diff_parity_for_ranges_and_nonexistent(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from plugins.software_engineering.filesystem_git.main import git_diff as plugin_git_diff
+
+    monkeypatch.chdir(tmp_path)
+    subprocess.run(["git", "init"], cwd=tmp_path, capture_output=True, check=True)
+    subprocess.run(["git", "config", "user.name", "Tester"], cwd=tmp_path, capture_output=True, check=True)
+    subprocess.run(["git", "config", "user.email", "t@example.com"], cwd=tmp_path, capture_output=True, check=True)
+    (tmp_path / "f.txt").write_text("v1\n", encoding="utf-8")
+    subprocess.run(["git", "add", "f.txt"], cwd=tmp_path, capture_output=True, check=True)
+    subprocess.run(["git", "commit", "-m", "c1"], cwd=tmp_path, capture_output=True, check=True)
+    (tmp_path / "f.txt").write_text("v2\n", encoding="utf-8")
+    subprocess.run(["git", "add", "f.txt"], cwd=tmp_path, capture_output=True, check=True)
+    subprocess.run(["git", "commit", "-m", "c2"], cwd=tmp_path, capture_output=True, check=True)
+
+    r_ok = plugin_git_diff(".", target="HEAD~1..HEAD")
+    assert r_ok["status"] == "ok" and "-v1" in r_ok["diff"] and "+v2" in r_ok["diff"]
+    assert plugin_git_diff(".", target="nonexistent_ref_xyz")["status"] == "error"
+    assert plugin_git_diff(".", target=":/")["status"] == "error"
+
 
 @pytest.mark.unit
 def test_all_sync_subprocess_calls_in_src_harness_and_plugins_have_timeout() -> None:
     repo_root = Path(__file__).resolve().parent.parent
+    sync_names = {"run", "check_output", "check_call", "call"}
     missing: list[str] = []
     for base in (repo_root / "src" / "harness", repo_root / "plugins"):
         for p in sorted(base.rglob("*.py")):
             if "external" in p.parts:
                 continue
             tree = ast.parse(p.read_text(encoding="utf-8", errors="ignore"), filename=str(p))
+            sp_aliases: set[str] = set()
+            direct_imports: set[str] = set()
             for node in ast.walk(tree):
-                if (
-                    isinstance(node, ast.Call)
-                    and isinstance(node.func, ast.Attribute)
-                    and node.func.attr in {"run", "check_output", "check_call", "call"}
+                if isinstance(node, ast.Import):
+                    for alias in node.names:
+                        if alias.name == "subprocess":
+                            sp_aliases.add(alias.asname or "subprocess")
+                elif isinstance(node, ast.ImportFrom) and node.module == "subprocess":
+                    for alias in node.names:
+                        if alias.name in sync_names:
+                            direct_imports.add(alias.asname or alias.name)
+            for node in ast.walk(tree):
+                if not isinstance(node, ast.Call):
+                    continue
+                is_sp_call = (
+                    isinstance(node.func, ast.Attribute)
+                    and node.func.attr in sync_names
                     and isinstance(node.func.value, ast.Name)
-                    and node.func.value.id == "subprocess"
-                ):
+                    and node.func.value.id in sp_aliases
+                ) or (isinstance(node.func, ast.Name) and node.func.id in direct_imports)
+                if is_sp_call:
                     to_kw = next((kw for kw in node.keywords if kw.arg == "timeout"), None)
                     if to_kw is None or (isinstance(to_kw.value, ast.Constant) and to_kw.value.value is None):
                         missing.append(f"{p.relative_to(repo_root).as_posix()}:{node.lineno}")
-    assert not missing, f"Sync subprocess calls missing non-None timeout=: {missing}"
+                if (
+                    isinstance(node.func, ast.Attribute)
+                    and node.func.attr == "system"
+                    and isinstance(node.func.value, ast.Name)
+                    and node.func.value.id == "os"
+                ):
+                    missing.append(f"os.system {p.relative_to(repo_root).as_posix()}:{node.lineno}")
+    assert not missing, f"Unbounded subprocess/os.system calls: {missing}"

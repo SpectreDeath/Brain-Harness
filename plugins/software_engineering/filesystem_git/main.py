@@ -209,17 +209,48 @@ def git_diff(repo_path: str = ".", target: str | None = None) -> dict[str, Any]:
         if target:
             if "\x00" in target or target.startswith("-") or target.startswith(":"):
                 return {"status": "error", "error": f"Unsafe git diff target: {target!r}"}
-            rev_res = subprocess.run(
-                ["git", "rev-parse", "--verify", "--quiet", target],
-                cwd=str(cwd),
-                capture_output=True,
-                text=True,
-                timeout=10,
-                check=False,
-            )
-            if rev_res.returncode == 0:
+            if ".." in target:
+                parts = [pt for pt in re.split(r"\.{2,3}", target) if pt]
+                rev_ok = bool(parts) and all(
+                    subprocess.run(
+                        ["git", "rev-parse", "--verify", "--quiet", pt],
+                        cwd=str(cwd),
+                        capture_output=True,
+                        text=True,
+                        timeout=10,
+                        check=False,
+                    ).returncode == 0
+                    for pt in parts
+                )
+            else:
+                rev_ok = (
+                    subprocess.run(
+                        ["git", "rev-parse", "--verify", "--quiet", target],
+                        cwd=str(cwd),
+                        capture_output=True,
+                        text=True,
+                        timeout=10,
+                        check=False,
+                    ).returncode == 0
+                )
+            if rev_ok:
                 cmd.append(target)
             else:
+                t_path = Path(target)
+                resolved_t = (t_path if t_path.is_absolute() else (cwd / t_path)).resolve()
+                if resolved_t != cwd and not resolved_t.is_relative_to(cwd):
+                    return {"status": "error", "error": f"Diff target escapes repository root: {target!r}"}
+                if not resolved_t.exists():
+                    ls_res = subprocess.run(
+                        ["git", "ls-files", "--", target],
+                        cwd=str(cwd),
+                        capture_output=True,
+                        text=True,
+                        timeout=10,
+                        check=False,
+                    )
+                    if ls_res.returncode != 0 or not ls_res.stdout.strip():
+                        return {"status": "error", "error": f"Unknown diff revision or path: {target!r}"}
                 cmd.extend(["--", target])
 
         res = subprocess.run(

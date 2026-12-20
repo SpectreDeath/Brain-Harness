@@ -14,7 +14,7 @@ from harness.plugins.artifact_cache import (
     PluginArtifactCache, estimate_dir_bytes, is_venv_healthy, venv_python_path,
 )
 from harness.plugins.sandbox.base import SandboxError, SandboxExecutor
-from harness.plugins.sandbox.subprocess import SubprocessExecutor
+from harness.plugins.sandbox.subprocess import SubprocessExecutor, _normalize_allowlist
 
 logger = structlog.get_logger()
 
@@ -51,7 +51,7 @@ class VenvExecutor(SandboxExecutor):
         self._plugin_dir = plugin_dir
         self._venv_dir = venv_dir if venv_dir is not None else Path(".harness") / "venvs" / plugin_dir.name
         self._dependencies = dependencies or []
-        self._env_allowlist = tuple(env_allowlist or ())
+        self._env_allowlist = _normalize_allowlist(env_allowlist)
         self._memory_limit_mb = memory_limit_mb
         self._network_disabled = network_disabled
         self._artifact_cache = artifact_cache

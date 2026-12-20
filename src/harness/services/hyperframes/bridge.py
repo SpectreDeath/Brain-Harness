@@ -166,5 +166,6 @@ class HyperFramesSubprocessBridge:
                 if proc.returncode is None:
                     try:
                         proc.kill()
+                        await asyncio.wait_for(proc.wait(), timeout=5.0)
                     except Exception:
                         pass

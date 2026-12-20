@@ -154,7 +154,9 @@ class SandboxExecutorFactory:
 
         network_disabled = not trusted
 
-        env_allowlist = tuple(getattr(manifest, "env_allowlist", None) or ())
+        from harness.plugins.sandbox.subprocess import _normalize_allowlist
+
+        env_allowlist = _normalize_allowlist(getattr(manifest, "env_allowlist", None))
         if isolation == IsolationMode.DOCKER:
             runtime_bin = ContainerExecutor._detect_runtime()
             if runtime_bin:

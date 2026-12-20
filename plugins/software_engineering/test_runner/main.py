@@ -107,6 +107,10 @@ async def run_tests(
             exit_code = proc.returncode or 0
         except asyncio.TimeoutError:
             proc.kill()
+            try:
+                await asyncio.wait_for(proc.wait(), timeout=5.0)
+            except asyncio.TimeoutError:
+                pass
             return {
                 "status": "timeout",
                 "passed": 0,
