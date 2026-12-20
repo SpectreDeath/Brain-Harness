@@ -65,6 +65,18 @@ def _parse_ports_and_entrypoints(dock_text: str) -> tuple[set[str], set[str], li
             continue
 
         if section == "ports":
+            if indent > section_indent and stripped.startswith("{") and stripped.endswith("}"):
+                for pair in stripped[1:-1].split(","):
+                    if ":" not in pair:
+                        continue
+                    k, v = pair.split(":", 1)
+                    sub = _strip_yaml_quotes(k)
+                    if sub in {"requires", "provides"} and v.strip().startswith("[") and v.strip().endswith("]"):
+                        for item in v.strip()[1:-1].split(","):
+                            tok = _strip_yaml_quotes(item)
+                            if tok:
+                                (requires if sub == "requires" else provides).add(tok)
+                continue
             if subsection is not None and indent <= subsection_indent and not stripped.startswith("- "):
                 subsection = None
             if stripped.startswith(("requires:", "provides:", "'requires':", '"requires":', "'provides':", '"provides":')):
@@ -117,6 +129,8 @@ def validate_harness_dock(harness_dir: str | Path, *, check_entrypoints: bool = 
         errors.append(f"provides mismatch: dock={sorted(dock_prov)} != mk={sorted(mk_prov)}")
     missing_scripts: list[str] = []
     if check_entrypoints:
+        if not scripts:
+            errors.append("no entrypoint script commands found in dock.yaml")
         for rel in scripts:
             cand = (hdir / rel).resolve()
             if not cand.is_relative_to(hdir) or not cand.is_file():

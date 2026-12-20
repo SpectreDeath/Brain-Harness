@@ -156,6 +156,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Python 3.11
         uses: actions/setup-python@v5
@@ -170,18 +172,21 @@ jobs:
       - name: Run Hygiene, Parity & Negative Gate Suites
         run: pytest -q tests/test_principle_hygiene.py tests/test_capability_and_cli_parity.py tests/test_gate_negatives.py
 
-      - name: Check Eval Fixture Disclosure Trailer
+      - name: Check Eval Fixture Disclosure Trailer (push)
         if: github.event_name == 'push'
         run: python scripts/check_fixture_disclosure.py --base ${{ github.event.before }} --head ${{ github.sha }}
+
+      - name: Check Eval Fixture Disclosure Trailer (pull_request)
+        if: github.event_name == 'pull_request'
+        run: python scripts/check_fixture_disclosure.py --base ${{ github.event.pull_request.base.sha }} --head ${{ github.event.pull_request.head.sha }}
 
       - name: Verify Portal-Hub Workspace Connections Health
         run: python harness-portal-hub/.agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py health --workspace .
 
-  # Optional manual lanes (#18 yara, #19 ontology-spider interop, #20 _compose mypy ratchet)
-  optional-quality-lanes:
-    name: Optional Quality Lanes (yara / _compose mypy)
+  compose-mypy-ratchet:
+    name: _compose Mypy Ratchet
     runs-on: ubuntu-latest
-    if: github.event_name == 'workflow_dispatch'
+    needs: [lint]
     timeout-minutes: 10
     steps:
       - name: Checkout repository
@@ -199,3 +204,26 @@ jobs:
 
       - name: Run _compose Mypy Ratchet
         run: python scripts/compose_mypy_ratchet.py
+
+  # Optional manual lane (#18) installing yara-python to exercise available scan branch
+  yara-optional:
+    name: Optional YARA Scan Lane
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch'
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Locked CI Dependencies + yara-python
+        run: |
+          pip install --require-hashes -r requirements-ci.lock
+          pip install yara-python
+
+      - name: Exercise RE YARA Tests
+        run: pytest -q harness-reverse-engineering/tests/ -k yara

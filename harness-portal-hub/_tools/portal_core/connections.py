@@ -37,6 +37,22 @@ def _file_sha256(path: Path) -> str:
     return sha256_hex(raw)
 
 
+_SKIP_TREE_DIRS = frozenset({".git", "__pycache__", ".venv", "node_modules"})
+
+
+def _dir_tree_sha256(dir_path: Path) -> str:
+    """Deterministic SHA-256 over sorted relative POSIX paths and per-file SHA-256 digests."""
+    entries: list[list[str]] = []
+    for fp in sorted(dir_path.rglob("*")):
+        if any(part in _SKIP_TREE_DIRS for part in fp.relative_to(dir_path).parts):
+            continue
+        if not fp.is_file():
+            continue
+        entries.append([fp.relative_to(dir_path).as_posix(), _file_sha256(fp)])
+    entries.sort(key=lambda pair: pair[0])
+    return sha256_hex(canonical_json(entries))
+
+
 def _resolve_root(workspace_root: str | Path) -> Path:
     return Path(os.path.realpath(str(workspace_root)))
 
@@ -428,7 +444,11 @@ def verify_connection(
     resolved = Path(entry["resolved_path"])
     if not resolved.exists():
         raise TargetFailure("not_found", f"Bound target missing on disk: {entry['path']}", operation="verify")
-    actual_sha = _file_sha256(resolved) if resolved.is_file() else None
+    actual_sha = (
+        _file_sha256(resolved)
+        if resolved.is_file()
+        else (_dir_tree_sha256(resolved) if resolved.is_dir() else None)
+    )
     expected_sha = entry.get("expected_sha256")
     if expected_sha and actual_sha != expected_sha:
         raise TargetFailure(

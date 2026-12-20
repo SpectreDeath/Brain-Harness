@@ -74,12 +74,32 @@ def test_kg_fusion_labels_corroboration_basis_honestly() -> None:
     _add_path("harness-knowledge-graph/_tools")
     from kg_core.graph_fusion import fuse_triple_envelopes
 
-    triples = [
-        {"subject": "a", "predicate": "rel", "object": "b", "provenance": "ev:invented-1", "source_schema": "s1"},
-        {"subject": "a", "predicate": "rel", "object": "b", "provenance": "ev:invented-2", "source_schema": "s2"},
-    ]
-    env = fuse_triple_envelopes([{"schema": "kg_triples/1", "triples": triples}], source_label="fusion_probe")
+    env1 = {
+        "schema": "kg_triples/1",
+        "facets": {
+            "normalized_triples": {
+                "data": {
+                    "source_schema": "schema_a",
+                    "triples": [{"subject": "a", "predicate": "rel", "object": "b", "provenance": "ev:invented-1"}],
+                }
+            }
+        },
+    }
+    env2 = {
+        "schema": "kg_triples/1",
+        "facets": {
+            "normalized_triples": {
+                "data": {
+                    "source_schema": "schema_b",
+                    "triples": [{"subject": "a", "predicate": "rel", "object": "b", "provenance": "ev:invented-2"}],
+                }
+            }
+        },
+    }
+    env = fuse_triple_envelopes([env1, env2], source_label="fusion_probe")
     fdata = env["facets"]["fused_graph"]["data"]
+    assert fdata["total_triples"] == 1
+    assert fdata["corroborated_count"] == 1
     assert fdata["corroboration_basis"] == "asserted_provenance_consistency_only"
 
 
@@ -106,15 +126,30 @@ def test_no_placeholder_execute_cli_step_rows_in_cards() -> None:
     assert not leftovers, f"Placeholder 'Execute CLI step.' rows remain: {leftovers}"
 
 
-def test_thin_harnesses_fixtures_and_core_packages_valid() -> None:
-    for hname, core_pkg, fixture_rel in (
-        ("harness-literature-media-forge", "lit_core", "fixtures/lit_manifest.json"),
-        ("harness-repo-plugin-forge", "rpf_core", "fixtures/rpf_manifest.json"),
+def test_thin_harnesses_cli_pipeline_behaviour() -> None:
+    import subprocess
+
+    for hname, cli_rel, manifest_rel in (
+        (
+            "harness-literature-media-forge",
+            ".agents/skills/book-to-skill-forge/scripts/lit_cli.py",
+            "fixtures/lit_manifest.json",
+        ),
+        (
+            "harness-repo-plugin-forge",
+            ".agents/skills/external-repo-bridge-forge/scripts/rpf_cli.py",
+            "fixtures/rpf_manifest.json",
+        ),
     ):
         hdir = _ROOT / hname
-        _add_path(f"{hname}/_tools")
-        f_path = hdir / fixture_rel
-        assert f_path.is_file(), f"Missing fixture {f_path}"
-        manifest = json.loads(f_path.read_text(encoding="utf-8"))
-        assert isinstance(manifest, dict) and manifest
-        assert (hdir / "_tools" / core_pkg / "__init__.py").is_file()
+        proc = subprocess.run(
+            [sys.executable, str(hdir / cli_rel), "run-pipeline", str(hdir / manifest_rel)],
+            cwd=hdir,
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        )
+        assert proc.returncode == 0, f"{hname} run-pipeline failed: {proc.stderr}"
+        payload = json.loads(proc.stdout)
+        assert isinstance(payload, dict) and payload.get("schema")

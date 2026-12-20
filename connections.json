@@ -162,7 +162,7 @@
       "path": "harness-mind-artifact-miner/fixtures/conversations_sample",
       "read_only": true,
       "description": "Bound fixture harness-mind-artifact-miner/fixtures/conversations_sample",
-      "expected_sha256": null,
+      "expected_sha256": "8eae02765a4d7ced5d074f601a10382bb0c0318c2d41641bdf6eb406161bba65",
       "bound_at_utc": "2026-12-18T12:41:09Z"
     },
     {

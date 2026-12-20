@@ -252,7 +252,7 @@ def run_stylo_analysis(request: AnalysisRequest, *, budgets: Budgets | None = No
     fp_env = extract_linguistic_fingerprint(target_doc, source_label=request.target_label)
     envelopes.append(fp_env)
 
-    stylo_summary: dict[str, Any] = {}
+    stylo_summary: dict[str, Any] = {"limitations": list(fp_env.get("limitations") or [])}
     if request.candidates:
         cand_profiles = build_corpus_profiles(request.candidates, operation="run_stylo_analysis")
         cmp_env = compare_authors(target_doc, cand_profiles, source_label=request.target_label)

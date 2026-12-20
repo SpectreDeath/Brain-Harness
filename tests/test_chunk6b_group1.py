@@ -68,6 +68,13 @@ def test_fixture_disclosure_guard_rejects_undisclosed_eval_fixture_edit() -> Non
     assert ok_bad is False
     assert "Fixture-Change:" in detail
 
+    # Empty trailer must fail closed
+    ok_empty, _ = check_disclosure(
+        ["harness-skill-factory/fixtures/eval_case.json"],
+        "chore: bump sample\n\nFixture-Change:   ",
+    )
+    assert ok_empty is False
+
     ok_good, _ = check_disclosure(
         ["harness-skill-factory/fixtures/eval_case.json"],
         "chore: adjust eval sample\n\nFixture-Change: increased n=20 -> n=30",
@@ -75,7 +82,10 @@ def test_fixture_disclosure_guard_rejects_undisclosed_eval_fixture_edit() -> Non
     assert ok_good is True
 
 
-def test_compose_mypy_ratchet_fails_on_new_error(tmp_path: Path) -> None:
+def test_compose_mypy_ratchet_fails_on_new_error_and_tool_error(tmp_path: Path) -> None:
+    import pytest
+    from scripts.compose_mypy_ratchet import parse_mypy_output
+
     bp = tmp_path / "mypy_compose.json"
     bp.write_text(json.dumps({"_compose/a.py::arg-type": 1}), encoding="utf-8")
     assert run_ratchet({"_compose/a.py::arg-type": 1}, bp) == 0
@@ -83,3 +93,61 @@ def test_compose_mypy_ratchet_fails_on_new_error(tmp_path: Path) -> None:
     assert run_ratchet({"_compose/a.py::arg-type": 1, "_compose/b.py::misc": 1}, bp) == 1
     reg, imp = compare_counts({"_compose/a.py::arg-type": 0}, {"_compose/a.py::arg-type": 1})
     assert reg == [] and len(imp) == 1
+
+    # Fail-closed on unexpected return code or empty error output
+    with pytest.raises(RuntimeError):
+        parse_mypy_output("", 2)
+    with pytest.raises(RuntimeError):
+        parse_mypy_output("", 1)
+
+
+def test_directory_connection_integrity_detects_tamper(tmp_path: Path) -> None:
+    import shutil
+    import sys
+    import pytest
+
+    portal_tools = str(_ROOT / "harness-portal-hub" / "_tools")
+    if portal_tools not in sys.path:
+        sys.path.insert(0, portal_tools)
+    from portal_core.connections import _dir_tree_sha256, connections_health, verify_connection
+    from portal_core.io_guard import TargetFailure
+
+    ws = tmp_path / "ws"
+    ws.mkdir()
+    sample = ws / "sample_dir"
+    shutil.copytree(_ROOT / "harness-mind-artifact-miner" / "fixtures" / "conversations_sample", sample)
+    digest = _dir_tree_sha256(sample)
+    reg = {
+        "schema": "portal_core.connections/1",
+        "root_count": 0,
+        "connection_count": 1,
+        "updated_at_utc": "2026-12-20T00:00:00Z",
+        "roots": [],
+        "connections": [
+            {
+                "name": "sample-dir",
+                "ref": "conn:sample-dir",
+                "kind": "directory",
+                "path": "sample_dir",
+                "read_only": True,
+                "expected_sha256": digest,
+            }
+        ],
+    }
+    (ws / "connections.json").write_text(json.dumps(reg), encoding="utf-8")
+
+    ok = verify_connection(ws, "conn:sample-dir")
+    assert ok["verified"] is True and ok["integrity_level"] == "hash-verified"
+    assert connections_health(ws)["healthy"] is True
+
+    # Tamper with one file inside the bound directory -> integrity failure & degraded health
+    files = sorted(p for p in sample.rglob("*") if p.is_file())
+    assert files
+    files[0].write_bytes(files[0].read_bytes() + b"\n# tamper\n")
+    with pytest.raises(TargetFailure) as exc_info:
+        verify_connection(ws, "conn:sample-dir")
+    assert exc_info.value.failure_kind == "integrity"
+    health = connections_health(ws)
+    assert health["healthy"] is False
+    assert health["status"] == "degraded"
+    assert health["failed_count"] == 1
