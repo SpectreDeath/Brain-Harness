@@ -25,9 +25,10 @@ async def profile_quality_cmd(
         raise ValueError("data_path or dataset_path must be provided")
     d_p = Path(d_path)
 
-    raw_data = yaml.safe_load(d_p.read_text(encoding="utf-8")) or []
-    if isinstance(raw_data, dict) and "records" in raw_data:
-        raw_data = raw_data["records"]
+    loaded_data = yaml.safe_load(d_p.read_text(encoding="utf-8")) or []
+    if isinstance(loaded_data, dict) and "records" in loaded_data:
+        loaded_data = loaded_data["records"]
+    raw_data: list[dict[str, Any]] = loaded_data if isinstance(loaded_data, list) else []
 
     req_fields = None
     keys = [key_field] if key_field != "id" else None
@@ -35,16 +36,38 @@ async def profile_quality_cmd(
     if rules_path:
         r_p = Path(rules_path)
         if r_p.exists():
-            cfg = yaml.safe_load(r_p.read_text(encoding="utf-8")) or {}
-            rules_block = cfg.get("rules", cfg)
-            req_fields = rules_block.get("completeness", {}).get("required_fields")
-            acc_dict = rules_block.get("accuracy", {}).get("numeric_ranges")
-            if acc_dict:
+            cfg_raw = yaml.safe_load(r_p.read_text(encoding="utf-8"))
+            cfg: dict[str, Any] = cfg_raw if isinstance(cfg_raw, dict) else {}
+            rules_raw = cfg.get("rules", cfg)
+            rules_block: dict[str, Any] = rules_raw if isinstance(rules_raw, dict) else {}
+            completeness_block = rules_block.get("completeness")
+            req_fields = (
+                completeness_block.get("required_fields")
+                if isinstance(completeness_block, dict)
+                else None
+            )
+            accuracy_block = rules_block.get("accuracy")
+            acc_dict = (
+                accuracy_block.get("numeric_ranges")
+                if isinstance(accuracy_block, dict)
+                else None
+            )
+            if isinstance(acc_dict, dict):
                 acc_ranges = {k: (float(v[0]), float(v[1])) for k, v in acc_dict.items()}
-            thresh = cfg.get("thresholds", {}).get("overall_min_score")
+            thresholds_block = cfg.get("thresholds")
+            thresh = (
+                thresholds_block.get("overall_min_score")
+                if isinstance(thresholds_block, dict)
+                else None
+            )
             if thresh is not None:
                 pass_threshold = float(thresh)
-            uniq_keys = rules_block.get("uniqueness", {}).get("primary_keys")
+            uniqueness_block = rules_block.get("uniqueness")
+            uniq_keys = (
+                uniqueness_block.get("primary_keys")
+                if isinstance(uniqueness_block, dict)
+                else None
+            )
             if uniq_keys and not keys:
                 keys = list(uniq_keys)
     if not keys:

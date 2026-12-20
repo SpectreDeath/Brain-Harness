@@ -45,7 +45,6 @@
   "src/harness/commands/data/contracts.py::arg-type": 1,
   "src/harness/commands/data/pipeline.py::arg-type": 1,
   "src/harness/commands/data/pipeline.py::var-annotated": 2,
-  "src/harness/commands/data/quality.py::arg-type": 1,
   "src/harness/commands/doc.py::no-any-return": 3,
   "src/harness/commands/facet.py::no-any-return": 1,
   "src/harness/commands/gate.py::no-any-return": 1,
