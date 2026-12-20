@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from typing import TYPE_CHECKING
 
-from harness.creator.archetypes.base import PluginArchetype
+from harness.creator.archetypes.base import PluginArchetype, js_comment_text, validate_identifier
 from harness.plugins.manifest import (
     EntrypointSpec,
     ParameterSpec,
@@ -70,23 +70,22 @@ class ApiWrapperArchetype(PluginArchetype):
 
     def generate_entrypoint_code(self, options: ScaffoldOptions) -> str:
         lang = options.language.lower()
-        tools = options.tools or ["request", "status"]
+        tools = [validate_identifier(t, label="tool name") for t in (options.tools or ["request", "status"])]
 
         if lang == "python":
             tool_fns = []
             for t in tools:
                 tool_fns.append(
                     f'async def {t}(endpoint: str = "", query: str = "", **kwargs: Any) -> dict[str, Any]:\n'
-                    f'    """API wrapper handler for {t}."""\n'
+                    f'    {f"API wrapper handler for {t}."!r}\n'
                     f'    async with httpx.AsyncClient(timeout=30.0) as client:\n'
                     f'        # Dispatch upstream API call\n'
-                    f'        return {{"status": "ok", "action": "{t}", "endpoint": endpoint, "query": query, "extra": kwargs}}\n'
+                    f'        return {{"status": "ok", "action": {t!r}, "endpoint": endpoint, "query": query, "extra": kwargs}}\n'
                 )
             tools_block = "\n".join(tool_fns)
+            module_doc = f"API Wrapper entrypoint for {options.name} plugin.\n\n{options.description or f'Provides {options.name} API capabilities.'}"
             return (
-                f'"""API Wrapper entrypoint for {options.name} plugin.\n\n'
-                f'{options.description or f"Provides {options.name} API capabilities."}\n'
-                f'"""\n\n'
+                f'{module_doc!r}\n\n'
                 f'from __future__ import annotations\n'
                 f'from typing import Any\n'
                 f'import httpx\n\n\n'
@@ -101,11 +100,11 @@ class ApiWrapperArchetype(PluginArchetype):
             tool_exports.append(
                 f"export async function {t}(endpoint = '', query = '', kwargs = {{}}) {{\n"
                 f"  // Dispatch upstream HTTP request\n"
-                f"  return {{ status: 'ok', action: '{t}', endpoint, query, extra: kwargs }};\n"
+                f"  return {{ status: 'ok', action: {json.dumps(t)}, endpoint, query, extra: kwargs }};\n"
                 f"}}"
             )
         exports_block = "\n\n".join(tool_exports)
-        return f"/**\n * API Wrapper entrypoint for {options.name}\n */\n\n{exports_block}\n"
+        return f"/**\n * API Wrapper entrypoint for {js_comment_text(options.name)}\n */\n\n{exports_block}\n"
 
     def generate_test_code(self, options: ScaffoldOptions) -> str:
         lang = options.language.lower()

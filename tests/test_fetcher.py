@@ -131,10 +131,16 @@ class TestRepoFetcher:
         mock_resp2.content = make_zip_bytes("service_b")
         mock_resp2.raise_for_status = lambda: None
 
-        url1 = "https://server-one.internal/plugins/tools.zip"
-        url2 = "https://server-two.internal/plugins/tools.zip"
+        url1 = "https://server-one.example/plugins/tools.zip"
+        url2 = "https://server-two.example/plugins/tools.zip"
 
-        with patch("httpx.AsyncClient.get", side_effect=[mock_resp1, mock_resp2]):
+        with (
+            patch(
+                "harness.services.web_fetcher.socket.getaddrinfo",
+                return_value=[(2, 1, 6, "", ("93.184.216.34", 443))],
+            ),
+            patch("httpx.AsyncClient.get", side_effect=[mock_resp1, mock_resp2]),
+        ):
             dir1 = await fetcher.fetch(url1)
             dir2 = await fetcher.fetch(url2)
 

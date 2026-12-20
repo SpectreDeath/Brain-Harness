@@ -136,7 +136,7 @@ class PluginCreator:
         target_dir: Path | str,
         options: ScaffoldOptions | None = None,
         *,
-        auto_enable: bool = True,
+        auto_enable: bool = False,
         **kwargs: Any,
     ) -> tuple[ScaffoldResult, HarnessPlugin]:
         """Scaffold a plugin project and immediately mount/load it into a live HarnessRuntime."""

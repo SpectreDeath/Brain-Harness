@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from typing import TYPE_CHECKING
 
-from harness.creator.archetypes.base import PluginArchetype
+from harness.creator.archetypes.base import PluginArchetype, js_comment_text
 from harness.plugins.manifest import (
     EntrypointSpec,
     ParameterSpec,
@@ -58,8 +58,9 @@ class McpBridgeArchetype(PluginArchetype):
     def generate_entrypoint_code(self, options: ScaffoldOptions) -> str:
         lang = options.language.lower()
         if lang == "python":
+            module_doc = f"MCP Bridge entrypoint for {options.name}."
             return (
-                f'"""MCP Bridge entrypoint for {options.name}.\n"""\n\n'
+                f'{module_doc!r}\n\n'
                 f'from __future__ import annotations\n'
                 f'from typing import Any\n\n\n'
                 f'def mcp_call(method: str = "tools/list", params: dict[str, Any] | None = None, **kwargs: Any) -> dict[str, Any]:\n'
@@ -73,7 +74,7 @@ class McpBridgeArchetype(PluginArchetype):
         param_sig = "(method = 'tools/list', params = {}, kwargs = {})" if lang != "typescript" else "(method: string = 'tools/list', params: Record<string, any> = {}, kwargs: Record<string, any> = {})"
         return (
             f"/**\n"
-            f" * MCP Bridge entrypoint for {options.name}\n"
+            f" * MCP Bridge entrypoint for {js_comment_text(options.name)}\n"
             f" */\n\n"
             f"export async function mcp_call{param_sig} {{\n"
             f"  return {{ status: 'ok', action: 'mcp_call', method, params, extra: kwargs }};\n"

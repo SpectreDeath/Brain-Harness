@@ -7,6 +7,7 @@ synthesizes ready-to-run sandboxed plugins with typed tool entrypoints.
 from __future__ import annotations
 
 import json
+import keyword
 import re
 import textwrap
 from pathlib import Path
@@ -43,10 +44,10 @@ class OpenAPIConverter:
             return cast(dict[str, Any], json.loads(text))
 
     def _sanitize_identifier(self, name: str) -> str:
-        """Convert any string to a valid Python identifier."""
-        clean = re.sub(r"[^a-zA-Z0-9_]", "_", name)
+        """Convert any string to a valid, non-keyword Python identifier."""
+        clean = re.sub(r"[^a-zA-Z0-9_]", "_", str(name))
         clean = re.sub(r"^_+|\b_+", "", clean)
-        if not clean or clean[0].isdigit():
+        if not clean or clean[0].isdigit() or keyword.iskeyword(clean.lower()):
             clean = f"op_{clean}"
         return clean.lower()
 
@@ -138,7 +139,7 @@ class OpenAPIConverter:
                 params_signature = ", ".join(func_params)
                 code_snippet = textwrap.dedent(f"""
                 def {func_name}({params_signature}) -> dict[str, Any]:
-                    \"\"\"{op_summary}\"\"\"
+                    {op_summary!r}
                     import urllib.parse
                     import urllib.request
                     import json
@@ -178,8 +179,9 @@ class OpenAPIConverter:
         # Write files
         (target_dir / "plugin.json").write_text(manifest.model_dump_json(indent=2), encoding="utf-8")
 
+        module_doc = f"Auto-generated OpenAPI client for {raw_title}."
         main_py_content = textwrap.dedent(f"""\
-            \"\"\"Auto-generated OpenAPI client for {raw_title}.\"\"\"
+            {module_doc!r}
             from __future__ import annotations
             from typing import Any
 

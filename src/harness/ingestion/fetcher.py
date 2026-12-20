@@ -83,6 +83,17 @@ async def _strip_auth_on_untrusted_host(request: httpx.Request) -> None:
         request.headers.pop("private-token", None)
 
 
+async def _validate_public_redirect_url(request: httpx.Request) -> None:
+    """Reject non-public/SSRF targets on the initial request and every redirect hop."""
+    from harness.services.web_fetcher import validate_public_http_url
+
+    url_str = str(request.url)
+    try:
+        validate_public_http_url(url_str)
+    except ValueError as exc:
+        raise FetchError(url_str, f"Blocked unsafe URL: {exc}") from exc
+
+
 class FetchError(Exception):
     """Raised when fetching a repository fails."""
 
@@ -367,12 +378,19 @@ class RepoFetcher:
         if self._token and _is_github_host(url, require_https=True):
             headers["Authorization"] = f"Bearer {self._token}"
 
+        from harness.services.web_fetcher import validate_public_http_url
+
+        try:
+            validate_public_http_url(url)
+        except ValueError as exc:
+            raise FetchError(url, f"Blocked unsafe URL: {exc}") from exc
+
         logger.info("Downloading remote ZIP archive", url=url)
         try:
             async with httpx.AsyncClient(
                 follow_redirects=True,
                 timeout=120.0,
-                event_hooks={"request": [_strip_auth_on_untrusted_host]},
+                event_hooks={"request": [_validate_public_redirect_url, _strip_auth_on_untrusted_host]},
             ) as client:
                 await self._download_zip_streaming(client, url, headers, zip_path)
         except Exception as e:
@@ -443,6 +461,13 @@ class RepoFetcher:
             if self._token and _is_github_host(zip_url, require_https=True):
                 headers["Authorization"] = f"Bearer {self._token}"
 
+        from harness.services.web_fetcher import validate_public_http_url
+
+        try:
+            validate_public_http_url(zip_url)
+        except ValueError as exc:
+            raise FetchError(zip_url, f"Blocked unsafe URL: {exc}") from exc
+
         logger.info(
             "Downloading repository archive",
             provider=provider,
@@ -456,7 +481,7 @@ class RepoFetcher:
             async with httpx.AsyncClient(
                 follow_redirects=True,
                 timeout=120.0,
-                event_hooks={"request": [_strip_auth_on_untrusted_host]},
+                event_hooks={"request": [_validate_public_redirect_url, _strip_auth_on_untrusted_host]},
             ) as client:
                 await self._download_zip_streaming(client, zip_url, headers, zip_path)
 
@@ -472,10 +497,11 @@ class RepoFetcher:
             if provider == "github" and e.response.status_code == 404:
                 tag_url = f"https://github.com/{owner}/{repo}/archive/refs/tags/{ref}.zip"
                 try:
+                    validate_public_http_url(tag_url)
                     async with httpx.AsyncClient(
                         follow_redirects=True,
                         timeout=120.0,
-                        event_hooks={"request": [_strip_auth_on_untrusted_host]},
+                        event_hooks={"request": [_validate_public_redirect_url, _strip_auth_on_untrusted_host]},
                     ) as client:
                         await self._download_zip_streaming(client, tag_url, headers, zip_path)
                     return self._extract_zip(
@@ -737,13 +763,28 @@ class RepoFetcher:
     def remove_cached(self, name: str) -> bool:
         """Remove a cached plugin directory by exact name or stem.
 
+        Refuses traversal segments, absolute paths, separators, and symlinks
+        escaping the plugin cache root.
+
         Args:
             name: Plugin directory name or stem without hash.
 
         Returns:
             True if any matching directory was found and removed.
         """
-        target = self._plugin_dir / name
+        if not name or name in {".", ".."} or "\x00" in name:
+            raise ValueError(f"Invalid cached plugin name: {name!r}")
+        if "/" in name or "\\" in name or Path(name).is_absolute() or Path(name).name != name:
+            raise ValueError(f"Path traversal refused for cached plugin name: {name!r}")
+
+        cache_root = self._plugin_dir.resolve()
+        candidate = self._plugin_dir / name
+        if candidate.is_symlink():
+            raise ValueError(f"Refusing to remove symlink escaping cache root: {name!r}")
+        target = candidate.resolve()
+        if target == cache_root or not target.is_relative_to(cache_root):
+            raise ValueError(f"Cached plugin path escapes cache root: {name!r}")
+
         removed = False
         if target.exists() and target.is_dir():
             shutil.rmtree(target)
@@ -752,8 +793,14 @@ class RepoFetcher:
 
         if not removed and self._plugin_dir.exists():
             for child in self._plugin_dir.iterdir():
-                if child.is_dir() and child.name.startswith(f"{name}__"):
-                    shutil.rmtree(child)
-                    logger.info("Removed cached plugin by stem", stem=name, name=child.name)
-                    removed = True
+                if not child.is_dir() or not child.name.startswith(f"{name}__"):
+                    continue
+                if child.is_symlink():
+                    raise ValueError(f"Refusing to remove symlink cached entry: {child.name!r}")
+                child_resolved = child.resolve()
+                if child_resolved == cache_root or not child_resolved.is_relative_to(cache_root):
+                    raise ValueError(f"Cached plugin entry escapes cache root: {child.name!r}")
+                shutil.rmtree(child_resolved)
+                logger.info("Removed cached plugin by stem", stem=name, name=child.name)
+                removed = True
         return removed

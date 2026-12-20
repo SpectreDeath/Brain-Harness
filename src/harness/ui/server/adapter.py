@@ -74,7 +74,7 @@ class RuntimeAdapter:
         *,
         ref: str = "main",
         force: bool = False,
-        auto_enable: bool = True,
+        auto_enable: bool = False,
     ) -> HarnessPlugin:
         """Ingest and register a plugin from source."""
         if self._runtime is not None:

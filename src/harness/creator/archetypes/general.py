@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from typing import TYPE_CHECKING
 
-from harness.creator.archetypes.base import PluginArchetype
+from harness.creator.archetypes.base import PluginArchetype, js_comment_text, validate_identifier
 from harness.plugins.manifest import (
     EntrypointSpec,
     ParameterSpec,
@@ -79,21 +79,20 @@ class GeneralArchetype(PluginArchetype):
 
     def generate_entrypoint_code(self, options: ScaffoldOptions) -> str:
         lang = options.language.lower()
-        tools = options.tools or ["execute"]
+        tools = [validate_identifier(t, label="tool name") for t in (options.tools or ["execute"])]
 
         if lang == "python":
             tool_fns = []
             for t in tools:
                 tool_fns.append(
                     f'def {t}(task: str = "", **kwargs: Any) -> dict[str, Any]:\n'
-                    f'    """Tool handler for {t}."""\n'
-                    f'    return {{"status": "ok", "action": "{t}", "result": f"Executed {t} with {{task}}", "extra": kwargs}}\n'
+                    f'    {f"Tool handler for {t}."!r}\n'
+                    f'    return {{"status": "ok", "action": {t!r}, "result": f"Executed {t} with {{task}}", "extra": kwargs}}\n'
                 )
             tools_block = "\n".join(tool_fns)
+            module_doc = f"Main entrypoint for {options.name} plugin.\n\n{options.description or f'Provides {options.name} capabilities.'}"
             return (
-                f'"""Main entrypoint for {options.name} plugin.\n\n'
-                f'{options.description or f"Provides {options.name} capabilities."}\n'
-                f'"""\n\n'
+                f'{module_doc!r}\n\n'
                 f'from __future__ import annotations\n'
                 f'from typing import Any\n\n\n'
                 f'{tools_block}\n'
@@ -108,38 +107,38 @@ class GeneralArchetype(PluginArchetype):
             return_sig = "" if lang != "typescript" else ": Promise<{ status: string; action: string; result: string; extra: Record<string, any> }>"
             tool_exports.append(
                 f"export async function {t}{param_sig}{return_sig} {{\n"
-                f"  return {{ status: 'ok', action: '{t}', result: `Executed {t} with ${{task}}`, extra: kwargs }};\n"
+                f"  return {{ status: 'ok', action: {json.dumps(t)}, result: `Executed {t} with ${{task}}`, extra: kwargs }};\n"
                 f"}}"
             )
         exports_block = "\n\n".join(tool_exports)
         return (
             f"/**\n"
-            f" * Main entrypoint for {options.name} plugin.\n"
+            f" * Main entrypoint for {js_comment_text(options.name)} plugin.\n"
             f" */\n\n"
             f"{exports_block}\n"
         )
 
     def generate_test_code(self, options: ScaffoldOptions) -> str:
         lang = options.language.lower()
-        tools = options.tools or ["execute"]
+        tools = [validate_identifier(t, label="tool name") for t in (options.tools or ["execute"])]
         first_tool = tools[0]
 
         if lang == "python":
             return (
-                f'"""Unit tests for {options.name} plugin."""\n\n'
+                f'{f"Unit tests for {options.name} plugin."!r}\n\n'
                 f'import pytest\n'
                 f'from main import {first_tool}\n\n\n'
                 f'def test_{first_tool}_success():\n'
                 f'    res = {first_tool}("test-run")\n'
                 f'    assert res["status"] == "ok"\n'
-                f'    assert res["action"] == "{first_tool}"\n'
+                f'    assert res["action"] == {first_tool!r}\n'
                 f'    assert "test-run" in res["result"]\n'
             )
 
         return (
-            f'// Unit tests for {options.name}\n'
+            f'// Unit tests for {js_comment_text(options.name)}\n'
             f'import {{ {first_tool} }} from "./index.js";\n\n'
-            f'test("{first_tool} returns ok", async () => {{\n'
+            f'test({json.dumps(f"{first_tool} returns ok")}, async () => {{\n'
             f'  const res = await {first_tool}("test-run");\n'
             f'  expect(res.status).toBe("ok");\n'
             f'}});\n'

@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from typing import TYPE_CHECKING
 
-from harness.creator.archetypes.base import PluginArchetype
+from harness.creator.archetypes.base import PluginArchetype, js_comment_text
 from harness.plugins.manifest import (
     EntrypointSpec,
     ParameterSpec,
@@ -80,10 +80,9 @@ class AgenticWorkflowArchetype(PluginArchetype):
     def generate_entrypoint_code(self, options: ScaffoldOptions) -> str:
         lang = options.language.lower()
         if lang == "python":
+            module_doc = f"Agentic Workflow engine for {options.name}.\n\n{options.description or f'Implements autonomous agent workflow logic for {options.name}.'}"
             return (
-                f'"""Agentic Workflow engine for {options.name}.\n\n'
-                f'{options.description or f"Implements autonomous agent workflow logic for {options.name}."}\n'
-                f'"""\n\n'
+                f'{module_doc!r}\n\n'
                 f'from __future__ import annotations\n'
                 f'from typing import Any\n\n\n'
                 f'def plan(goal: str = "", **kwargs: Any) -> dict[str, Any]:\n'
@@ -111,7 +110,7 @@ class AgenticWorkflowArchetype(PluginArchetype):
 
         return (
             f"/**\n"
-            f" * Agentic Workflow engine for {options.name}\n"
+            f" * Agentic Workflow engine for {js_comment_text(options.name)}\n"
             f" */\n\n"
             f"export async function plan(goal = '', kwargs = {{}}) {{\n"
             f"  const steps = [\n"

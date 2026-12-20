@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from typing import TYPE_CHECKING
 
-from harness.creator.archetypes.base import PluginArchetype
+from harness.creator.archetypes.base import PluginArchetype, js_comment_text, safe_class_stem
 from harness.plugins.manifest import (
     EntrypointSpec,
     IsolationMode,
@@ -52,34 +52,37 @@ class ServiceArchetype(PluginArchetype):
     def generate_entrypoint_code(self, options: ScaffoldOptions) -> str:
         lang = options.language.lower()
         if lang == "python":
-            service_class = "".join(part.capitalize() for part in options.name.replace("-", "_").split("_")) + "Service"
+            service_class = safe_class_stem(options.name) + "Service"
             plugin_class = service_class + "Plugin"
             service_key_name = f"service.{options.name}"
+            module_doc = f"Service provider implementation for {options.name}."
+            svc_doc = f"Service instance for {options.name}."
+            plug_doc = f"Plugin wrapper providing {service_key_name}."
 
             return (
-                f'"""Service provider implementation for {options.name}.\n"""\n\n'
+                f'{module_doc!r}\n\n'
                 f'from __future__ import annotations\n'
                 f'from typing import Any\n'
                 f'from harness.kernel.context import ServiceContext, ServiceKey\n'
                 f'from harness.plugins.base import HarnessPlugin\n\n\n'
-                f'SERVICE_KEY: ServiceKey[{service_class}] = ServiceKey("{service_key_name}")\n\n\n'
+                f'SERVICE_KEY: ServiceKey[{service_class}] = ServiceKey({service_key_name!r})\n\n\n'
                 f'def get_status(**kwargs: Any) -> dict[str, Any]:\n'
                 f'    """Query service health status."""\n'
-                f'    return {{"status": "healthy", "service": "{options.name}", "extra": kwargs}}\n\n\n'
+                f'    return {{"status": "healthy", "service": {options.name!r}, "extra": kwargs}}\n\n\n'
                 f'class {service_class}:\n'
-                f'    """Service instance for {options.name}."""\n\n'
+                f'    {svc_doc!r}\n\n'
                 f'    def __init__(self) -> None:\n'
                 f'        self.initialized = True\n\n'
                 f'    def get_status(self) -> dict[str, Any]:\n'
-                f'        return {{"status": "healthy", "service": "{options.name}"}}\n\n\n'
+                f'        return {{"status": "healthy", "service": {options.name!r}}}\n\n\n'
                 f'class {plugin_class}(HarnessPlugin):\n'
-                f'    """Plugin wrapper providing {service_key_name}."""\n\n'
+                f'    {plug_doc!r}\n\n'
                 f'    def __init__(self) -> None:\n'
                 f'        self._service = {service_class}()\n'
                 f'        self._ctx: ServiceContext | None = None\n\n'
                 f'    @property\n'
                 f'    def name(self) -> str:\n'
-                f'        return "{options.name}"\n\n'
+                f'        return {options.name!r}\n\n'
                 f'    @property\n'
                 f'    def provides(self) -> list[ServiceKey[Any]]:\n'
                 f'        return [SERVICE_KEY]\n\n'
@@ -97,17 +100,17 @@ class ServiceArchetype(PluginArchetype):
         return_sig = "" if lang != "typescript" else ": Promise<{ status: string; service: string; extra: Record<string, any> }>"
         return (
             f"/**\n"
-            f" * Service provider for {options.name}\n"
+            f" * Service provider for {js_comment_text(options.name)}\n"
             f" */\n\n"
             f"export async function get_status{param_sig}{return_sig} {{\n"
-            f"  return {{ status: 'healthy', service: '{options.name}', extra: kwargs }};\n"
+            f"  return {{ status: 'healthy', service: {json.dumps(options.name)}, extra: kwargs }};\n"
             f"}}\n"
         )
 
     def generate_test_code(self, options: ScaffoldOptions) -> str:
         lang = options.language.lower()
         if lang == "python":
-            service_class = "".join(part.capitalize() for part in options.name.replace("-", "_").split("_")) + "Service"
+            service_class = safe_class_stem(options.name) + "Service"
             plugin_class = service_class + "Plugin"
 
             return (

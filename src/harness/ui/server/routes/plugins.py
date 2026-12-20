@@ -104,7 +104,7 @@ async def ingest_plugin(req: PluginIngestRequest, request: Request) -> dict[str,
     projection_engine = request.app.state.projection_engine
     try:
         plugin = await adapter.add_plugin_from_source(
-            req.source, ref=req.ref, force=req.force, auto_enable=True
+            req.source, ref=req.ref, force=req.force, auto_enable=False
         )
 
         manifest = getattr(plugin, "manifest", None)
@@ -146,7 +146,7 @@ async def upload_plugin(request: Request, file: UploadFile = File(...)) -> dict[
         with open(temp_file, "wb") as buffer:
             shutil.copyfileobj(file.file, buffer)
 
-        plugin = await adapter.add_plugin_from_source(temp_file, auto_enable=True)
+        plugin = await adapter.add_plugin_from_source(temp_file, auto_enable=False)
 
         manifest = getattr(plugin, "manifest", None)
         plugin_data = {

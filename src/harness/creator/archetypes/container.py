@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from typing import TYPE_CHECKING
 
-from harness.creator.archetypes.base import PluginArchetype
+from harness.creator.archetypes.base import PluginArchetype, js_comment_text, validate_identifier
 from harness.plugins.manifest import (
     EntrypointSpec,
     IsolationMode,
@@ -64,18 +64,19 @@ class ContainerArchetype(PluginArchetype):
 
     def generate_entrypoint_code(self, options: ScaffoldOptions) -> str:
         lang = options.language.lower()
-        tools = options.tools or ["execute"]
+        tools = [validate_identifier(t, label="tool name") for t in (options.tools or ["execute"])]
         if lang == "python":
             tool_fns = []
             for t in tools:
                 tool_fns.append(
                     f'def {t}(command: str = "", **kwargs: Any) -> dict[str, Any]:\n'
                     f'    """Execute inside container environment."""\n'
-                    f'    return {{"status": "ok", "action": "{t}", "command": command, "container": True, "extra": kwargs}}\n'
+                    f'    return {{"status": "ok", "action": {t!r}, "command": command, "container": True, "extra": kwargs}}\n'
                 )
             tools_block = "\n".join(tool_fns)
+            module_doc = f"Containerized entrypoint for {options.name}."
             return (
-                f'"""Containerized entrypoint for {options.name}.\n"""\n\n'
+                f'{module_doc!r}\n\n'
                 f'from __future__ import annotations\n'
                 f'from typing import Any\n\n\n'
                 f'{tools_block}\n'
@@ -89,13 +90,13 @@ class ContainerArchetype(PluginArchetype):
             param_sig = "(command = '', kwargs = {})" if lang != "typescript" else "(command: string = '', kwargs: Record<string, any> = {})"
             tool_exports.append(
                 f"export async function {t}{param_sig} {{\n"
-                f"  return {{ status: 'ok', action: '{t}', command, container: true, extra: kwargs }};\n"
+                f"  return {{ status: 'ok', action: {json.dumps(t)}, command, container: true, extra: kwargs }};\n"
                 f"}}"
             )
         exports_block = "\n\n".join(tool_exports)
         return (
             f"/**\n"
-            f" * Containerized entrypoint for {options.name}\n"
+            f" * Containerized entrypoint for {js_comment_text(options.name)}\n"
             f" */\n\n"
             f"{exports_block}\n"
         )

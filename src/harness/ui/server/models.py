@@ -37,7 +37,7 @@ class CreatorScaffoldRequest(BaseModel):
     preset: str = "general"
     isolation: str = "subprocess"
     target_dir: str | None = None
-    auto_enable: bool = True
+    auto_enable: bool = False
 
 
 class CreatorValidateRequest(BaseModel):

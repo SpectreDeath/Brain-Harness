@@ -3,12 +3,37 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+import keyword
+import re
 from typing import TYPE_CHECKING
 
 from harness.plugins.manifest import PluginManifest
 
 if TYPE_CHECKING:
     from harness.creator.scaffold import ScaffoldOptions
+
+_IDENT_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+
+
+def validate_identifier(name: str, *, label: str = "identifier") -> str:
+    """Reject tool/symbol names that are not safe, non-keyword identifiers."""
+    if not isinstance(name, str) or not _IDENT_RE.fullmatch(name) or keyword.iskeyword(name):
+        raise ValueError(f"Unsafe {label}: {name!r}")
+    return name
+
+
+def safe_class_stem(name: str) -> str:
+    """Build a valid PascalCase Python identifier stem from a plugin name."""
+    parts = [p for p in re.split(r"[^A-Za-z0-9]+", str(name)) if p]
+    stem = "".join(p[:1].upper() + p[1:] for p in parts)
+    if not stem or stem[0].isdigit():
+        stem = f"Plugin{stem}"
+    return validate_identifier(stem, label="class stem")
+
+
+def js_comment_text(value: str) -> str:
+    """Neutralize block-comment termination and newlines in JS/TS comments."""
+    return str(value).replace("*/", "* /").replace("\r", " ").replace("\n", " ")
 
 
 class PluginArchetype(ABC):
@@ -47,4 +72,7 @@ class PluginArchetype(ABC):
 
 __all__ = [
     "PluginArchetype",
+    "js_comment_text",
+    "safe_class_stem",
+    "validate_identifier",
 ]

@@ -42,7 +42,7 @@ async def scaffold_plugin_api(req: CreatorScaffoldRequest, request: Request) -> 
 
         if req.auto_enable:
             scaffold_res, plugin = await PluginCreator.scaffold_and_mount(
-                adapter, out_dir, options=options, auto_enable=True
+                adapter, out_dir, options=options, auto_enable=req.auto_enable
             )
             plugin_state = adapter.lifecycle.get_state(plugin.name).value
         else:

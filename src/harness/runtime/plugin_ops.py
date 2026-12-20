@@ -47,7 +47,7 @@ class RuntimePluginOpsMixin:
         ref: str = "main",
         force: bool = False,
         token: str | None = None,
-        auto_enable: bool = True,
+        auto_enable: bool = False,
     ) -> HarnessPlugin:
         """Ingest a plugin from GitHub URL, ZIP archive, or local path and register it."""
         return await ingest_plugin_from_source(
