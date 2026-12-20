@@ -32,6 +32,16 @@ def _strip_inline_comment(line: str) -> str:
     return line.rstrip()
 
 
+def _parse_flow_ports(flow_text: str, requires: set[str], provides: set[str]) -> None:
+    """Parse inline YAML flow mapping entries like ``{requires: [a, b], provides: [c]}``."""
+    for match in re.finditer(r"['\"]?(requires|provides)['\"]?\s*:\s*\[([^\]]*)\]", flow_text):
+        target = requires if match.group(1) == "requires" else provides
+        for item in match.group(2).split(","):
+            tok = _strip_yaml_quotes(item)
+            if tok:
+                target.add(tok)
+
+
 def _parse_ports_and_entrypoints(dock_text: str) -> tuple[set[str], set[str], list[str]]:
     """Extract ``ports.requires``, ``ports.provides``, and referenced ``python <script>`` paths."""
     requires: set[str] = set()
@@ -57,25 +67,21 @@ def _parse_ports_and_entrypoints(dock_text: str) -> tuple[set[str], set[str], li
                 subsection = None
                 subsection_indent = -1
             else:
-                key_part = stripped.split(":", 1)[0].strip()
+                if ":" in stripped:
+                    key_part, rest = stripped.split(":", 1)
+                else:
+                    key_part, rest = stripped, ""
                 section = _strip_yaml_quotes(key_part)
                 section_indent = indent
                 subsection = None
                 subsection_indent = -1
+                if section == "ports" and rest.strip().startswith("{") and rest.strip().endswith("}"):
+                    _parse_flow_ports(rest.strip()[1:-1], requires, provides)
             continue
 
         if section == "ports":
             if indent > section_indent and stripped.startswith("{") and stripped.endswith("}"):
-                for pair in stripped[1:-1].split(","):
-                    if ":" not in pair:
-                        continue
-                    k, v = pair.split(":", 1)
-                    sub = _strip_yaml_quotes(k)
-                    if sub in {"requires", "provides"} and v.strip().startswith("[") and v.strip().endswith("]"):
-                        for item in v.strip()[1:-1].split(","):
-                            tok = _strip_yaml_quotes(item)
-                            if tok:
-                                (requires if sub == "requires" else provides).add(tok)
+                _parse_flow_ports(stripped[1:-1], requires, provides)
                 continue
             if subsection is not None and indent <= subsection_indent and not stripped.startswith("- "):
                 subsection = None

@@ -223,7 +223,9 @@ jobs:
       - name: Install Locked CI Dependencies + yara-python
         run: |
           pip install --require-hashes -r requirements-ci.lock
-          pip install yara-python
+          pip install yara-python==4.5.4
 
-      - name: Exercise RE YARA Tests
-        run: pytest -q harness-reverse-engineering/tests/ -k yara
+      - name: Exercise RE YARA Compile & Match Tests
+        run: |
+          python -c "import yara; print('yara', getattr(yara, '__version__', 'installed'))"
+          pytest -q harness-reverse-engineering/tests/test_re_triage.py -k "yara_compiles_and_matches"

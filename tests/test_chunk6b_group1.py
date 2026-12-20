@@ -68,12 +68,17 @@ def test_fixture_disclosure_guard_rejects_undisclosed_eval_fixture_edit() -> Non
     assert ok_bad is False
     assert "Fixture-Change:" in detail
 
-    # Empty trailer must fail closed
+    # Empty trailer must fail closed (including when followed by another commit message line)
     ok_empty, _ = check_disclosure(
         ["harness-skill-factory/fixtures/eval_case.json"],
         "chore: bump sample\n\nFixture-Change:   ",
     )
     assert ok_empty is False
+    ok_concat, _ = check_disclosure(
+        ["harness-skill-factory/fixtures/eval_case.json"],
+        "chore: bump sample\n\nFixture-Change:   \nnext commit subject",
+    )
+    assert ok_concat is False
 
     ok_good, _ = check_disclosure(
         ["harness-skill-factory/fixtures/eval_case.json"],
@@ -151,3 +156,44 @@ def test_directory_connection_integrity_detects_tamper(tmp_path: Path) -> None:
     assert health["healthy"] is False
     assert health["status"] == "degraded"
     assert health["failed_count"] == 1
+
+
+def test_dock_validator_flow_style_ports_on_line_and_multi_item(tmp_path: Path) -> None:
+    hdir = tmp_path / "harness-flow"
+    (hdir / "_tools").mkdir(parents=True)
+    (hdir / "_tools" / "cli.py").write_text("print('ok')\n", encoding="utf-8")
+    (hdir / "microkernel.json").write_text(
+        json.dumps({"snap_protocol": {"requires": ["json/any", "records/1"], "provides": ["bundle/2", "kg_triples/1"]}}),
+        encoding="utf-8",
+    )
+    (hdir / "dock.yaml").write_text(
+        "ports: {requires: ['json/any', 'records/1'], provides: [\"bundle/2\", \"kg_triples/1\"]}\n"
+        "entrypoints:\n  run:\n    steps:\n      - command: python _tools/cli.py\n",
+        encoding="utf-8",
+    )
+    res = validate_harness_dock(hdir, check_entrypoints=True)
+    assert res["valid"] is True, res
+
+
+def test_dag_runner_executes_conversation_reflection_recipe_with_dir_conn(tmp_path: Path) -> None:
+    from _compose.dag_runner import _load_connections_map, _resolve_args, run_recipe
+
+    conns, roots = _load_connections_map(_ROOT)
+    step_conns: list[dict] = []
+    args = _resolve_args(
+        ["conn:mind-artifact-miner-conversations-sample"],
+        {},
+        tmp_path,
+        root=_ROOT,
+        conns_map=conns,
+        roots_map=roots,
+        step_conns=step_conns,
+    )
+    assert args
+    assert step_conns[0]["sha256"] == conns["conn:mind-artifact-miner-conversations-sample"]["expected_sha256"]
+
+    recipe = json.loads((_ROOT / "recipes" / "conversation_reflection_ontology_loop.json").read_text(encoding="utf-8"))
+    run_dir = tmp_path / "recipe_run"
+    receipt = run_recipe(recipe, workspace_root=_ROOT, run_dir=run_dir)
+    assert receipt["receipt_id"].startswith("compb:")
+    assert receipt["step_count"] == len(recipe["steps"])

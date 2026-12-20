@@ -57,10 +57,25 @@ def test_yara_optional_unavailable_when_missing(tmp_path: Path) -> None:
     sample.write_bytes(b"hello world")
     y_env = scan_yara(sample)
     ym = y_env["facets"]["yara_matches"]
-    # If yara happens to be missing, availability MUST be explicit False with reason
+    # If yara happens to be missing (or no rules given), availability MUST be explicit False with reason
     if not ym["availability"]["available"]:
         assert ym["state"] == "unknown"
         assert ym["availability"]["reason"]
+
+
+def test_yara_compiles_and_matches_when_installed(tmp_path: Path) -> None:
+    import pytest
+
+    pytest.importorskip("yara")
+    sample = tmp_path / "sample.bin"
+    sample.write_bytes(b"HEADER_DEMO_MARKER_12345 trailing bytes")
+    rules = tmp_path / "demo.yar"
+    rules.write_text('rule demo_marker { strings: $s = "DEMO_MARKER_12345" condition: $s }\n', encoding="utf-8")
+    y_env = scan_yara(sample, rules_path=rules)
+    ym = y_env["facets"]["yara_matches"]
+    assert ym["availability"]["available"] is True
+    assert ym["item_count"] == 1
+    assert any(m["rule"] == "demo_marker" for m in ym["data"])
 
 
 def test_triage_autodetect_elf_directory_html_xss_and_rol_handoff(tmp_path: Path) -> None:

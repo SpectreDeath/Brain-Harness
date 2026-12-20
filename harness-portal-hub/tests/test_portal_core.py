@@ -724,7 +724,17 @@ def test_declared_external_root_full_lifecycle(tmp_path: Path) -> None:
     # bind-root -> bind (file + dir) -> verify -> adapt with bounds -> health -> map
     bind_root(ws, root_id="ext_scratch", root_path=ext, max_files=1, max_bytes=4096)
     bind_connection(ws, name="ext-file", target_path="alpha.json", root_id="ext_scratch")
-    bind_connection(ws, name="ext-dir", target_path=".", root_id="ext_scratch")
+    bound_dir = bind_connection(ws, name="ext-dir", target_path=".", root_id="ext_scratch")
+    assert isinstance(bound_dir["connection"]["expected_sha256"], str) and len(bound_dir["connection"]["expected_sha256"]) == 64
+    assert verify_connection(ws, "conn:ext-dir")["integrity_level"] == "hash-verified"
+
+    # Explicitly null out ext-dir's expected_sha256 to exercise existence-only reporting
+    reg_path = ws / "connections.json"
+    reg_doc = json.loads(reg_path.read_text(encoding="utf-8"))
+    for c in reg_doc["connections"]:
+        if c["name"] == "ext-dir":
+            c["expected_sha256"] = None
+    reg_path.write_text(json.dumps(reg_doc), encoding="utf-8")
 
     v_file = verify_connection(ws, "conn:ext-file")
     assert v_file["verified"] is True and v_file["integrity_level"] == "hash-verified"

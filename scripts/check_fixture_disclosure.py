@@ -9,7 +9,7 @@ import sys
 
 _WATCHED_PREFIXES = ("harness-skill-factory/fixtures/",)
 _ZERO_SHA = "0" * 40
-_DISCLOSURE_RE = re.compile(r"(?im)^(?:fixture-change|fixture disclosure|fixture update):\s*\S")
+_DISCLOSURE_RE = re.compile(r"(?im)^(?:fixture-change|fixture disclosure|fixture update):[^\S\n]*\S")
 
 
 def check_disclosure(changed_files: list[str], commit_messages: str) -> tuple[bool, str]:

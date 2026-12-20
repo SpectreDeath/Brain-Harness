@@ -298,6 +298,7 @@ def validate_recipe(recipe: dict[str, Any], catalog: dict[str, Any]) -> dict[str
 
 
 _TEXT_EXTS = frozenset({".json", ".jsonl", ".csv", ".tsv", ".txt", ".md", ".py", ".yaml", ".yml", ".har", ".dialog"})
+_SKIP_TREE_DIRS = frozenset({".git", "__pycache__", ".venv", "node_modules"})
 
 
 def _file_sha256(path: Path) -> str:
@@ -305,6 +306,22 @@ def _file_sha256(path: Path) -> str:
     if path.suffix.lower() in _TEXT_EXTS:
         raw = raw.replace(b"\r\n", b"\n")
     return sha256_hex(raw)
+
+
+def _dir_tree_sha256(dir_path: Path) -> str:
+    """Deterministic SHA-256 over sorted relative POSIX file paths and per-file digests.
+
+    Empty subdirectories are excluded (file-content tree digest only).
+    """
+    entries: list[list[str]] = []
+    for fp in sorted(dir_path.rglob("*")):
+        if any(part in _SKIP_TREE_DIRS for part in fp.relative_to(dir_path).parts):
+            continue
+        if not fp.is_file():
+            continue
+        entries.append([fp.relative_to(dir_path).as_posix(), _file_sha256(fp)])
+    entries.sort(key=lambda pair: pair[0])
+    return sha256_hex(canonical_json(entries))
 
 
 def _load_connections_map(root: Path, *, connections_path: str | Path | None = None) -> tuple[dict[str, dict[str, Any]], dict[str, Path]]:
@@ -368,11 +385,11 @@ def _resolve_args(
                 actual_sha: str | None = _file_sha256(target)
                 dir_hashes: dict[str, str] | None = None
             else:
-                actual_sha = None
+                actual_sha = _dir_tree_sha256(target)
                 dir_hashes = {
                     fp.relative_to(target).as_posix(): _file_sha256(fp)
                     for fp in sorted(target.rglob("*"))
-                    if fp.is_file()
+                    if fp.is_file() and not any(part in _SKIP_TREE_DIRS for part in fp.relative_to(target).parts)
                 }
             expected_sha = entry.get("expected_sha256")
             if expected_sha and actual_sha != expected_sha:

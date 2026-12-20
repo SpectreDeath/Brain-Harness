@@ -212,7 +212,8 @@ def ingest_records_payload(payload: dict[str, Any], *, source_label: str = "reco
         "documents_returned": min(len(documents), max_doc_meta),
         "documents_truncated": len(documents) > max_doc_meta,
         "documents": documents[:max_doc_meta],
-        "per_document_boundaries_preserved": True,
+        "per_document_boundaries_preserved": False,
+        "document_join_separator": "\\n\\n",
     }
     extracted = extract_record_entities(payload["records"], max_items=25)
     for field_name in ("entities", "authors", "domains"):
@@ -268,12 +269,13 @@ def run_stylo_analysis(request: AnalysisRequest, *, budgets: Budgets | None = No
         envelopes.append(rd_env)
         cmp_lims = list(cmp_env.get("limitations") or [])
         rd_lims = list(rd_env.get("limitations") or [])
+        fp_lims = list(fp_env.get("limitations") or [])
         stylo_summary = {
             "top_candidate": cmp_env["facets"]["stylometry"]["data"]["top_candidate"],
             "confidence_margin": cmp_env["facets"]["stylometry"]["data"]["confidence_margin"],
             "rolling_windows": rd_env["facets"]["stylometry"]["data"]["window_count"],
             "shift_detected": rd_env["facets"]["stylometry"]["data"]["shift_detected"],
-            "limitations": list(dict.fromkeys(cmp_lims + rd_lims)),
+            "limitations": list(dict.fromkeys(fp_lims + cmp_lims + rd_lims)),
         }
 
         if request.impostors and request.suspect_author:

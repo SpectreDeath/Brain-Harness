@@ -404,7 +404,11 @@ def bind_connection(
         raise TargetFailure("selection", f"Unsupported connection kind {inferred_kind!r}", operation="bind")
 
     rel = resolved.relative_to(base_dir).as_posix() if resolved != base_dir else "."
-    file_sha = _file_sha256(resolved) if resolved.is_file() else None
+    file_sha = (
+        _file_sha256(resolved)
+        if resolved.is_file()
+        else (_dir_tree_sha256(resolved) if resolved.is_dir() else None)
+    )
     conns = [c for c in (doc.get("connections") or []) if isinstance(c, dict) and c.get("name") != norm_name]
     entry: dict[str, Any] = {
         "name": norm_name,

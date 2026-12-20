@@ -325,8 +325,13 @@ def test_hub_external_root_directory_content_and_zero_copy_receipt(tmp_path: Pat
     h1 = r1["steps"][0]["connections_used"][0]["file_hashes"]["capture_note.txt"]
     assert h1 == hash_before
 
-    # Edit external source in place -> receipt hash updates without copying evidence into workspace
+    # Edit external source in place -> fails integrity check until re-bound; re-binding updates receipt hash
     note_file.write_text("domain updated-relay.example.org\nip 198.51.100.43\n", encoding="utf-8")
+    from _compose.io_guard import ComposeFailure
+    with pytest.raises(ComposeFailure) as exc_tamper:
+        run_recipe(recipe, workspace_root=REPO_ROOT, connections_path=ws / "connections.json", run_dir=tmp_path / "run_tamper")
+    assert exc_tamper.value.failure_kind == "integrity"
+    bind_connection(ws, name="ext-case-alpha", target_path="case_alpha", root_id="vault")
     r2 = run_recipe(recipe, workspace_root=REPO_ROOT, connections_path=ws / "connections.json", run_dir=tmp_path / "run2")
     h2 = r2["steps"][0]["connections_used"][0]["file_hashes"]["capture_note.txt"]
     assert h2 != h1
