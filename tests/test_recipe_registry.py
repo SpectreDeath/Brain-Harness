@@ -24,11 +24,16 @@ def test_all_recipes_have_valid_meta_fresh_and_zero_exact_duplicates() -> None:
     assert report["recipe_count"] >= 13
     assert report["meta_coverage"] == 1.0
     assert report["counts_by_freshness"]["BROKEN"] == 0
-    assert report["counts_by_freshness"]["STALE"] == 0
     assert report["exact_duplicate_count"] == 0
     for rec in report["recipes"]:
         assert rec["meta_issues"] == [], f"{rec['recipe_id']} meta issues: {rec['meta_issues']}"
         assert rec["last_receipt_id"] and rec["last_receipt_id"].startswith("compb:")
+        assert rec["freshness_basis"] in {
+            "backed_by_snap_memory_episode",
+            "unbacked_self_declared_receipt",
+        }
+        if rec["freshness_basis"] == "unbacked_self_declared_receipt":
+            assert rec["freshness"] == "STALE"
 
 
 def test_duplicate_and_staleness_detection_in_isolated_workspace(tmp_path: Path) -> None:
@@ -37,12 +42,14 @@ def test_duplicate_and_staleness_detection_in_isolated_workspace(tmp_path: Path)
     mem_path = tmp_path / "snap_memory.json"
 
     base_recipe = json.loads((REPO_ROOT / "recipes" / "portal_hub_data_kg_pipeline.json").read_text(encoding="utf-8"))
-    # Copy 1: fresh canonical
+    # Copy 1: fresh canonical (backed by matching snap_memory episode)
+    fresh_rid = base_recipe["meta"]["last_receipt_id"]
     (rdir / "a_fresh.json").write_text(json.dumps({**base_recipe, "recipe_id": "a_fresh"}), encoding="utf-8")
     # Copy 2: exact duplicate structure -> must flag exact_duplicate_count == 1
     (rdir / "b_dup.json").write_text(json.dumps({**base_recipe, "recipe_id": "b_dup"}), encoding="utf-8")
-    # Copy 3: stale timestamp (> 30 days)
-    stale_meta = {**base_recipe["meta"], "last_verified_utc": "2026-01-01T00:00:00Z"}
+    # Copy 3: stale timestamp (> 30 days) with its own backed old episode
+    old_rid = "compb:" + ("c" * 64)
+    stale_meta = {**base_recipe["meta"], "last_verified_utc": "2026-01-01T00:00:00Z", "last_receipt_id": old_rid}
     (rdir / "c_stale.json").write_text(
         json.dumps({**base_recipe, "recipe_id": "c_stale", "meta": stale_meta}),
         encoding="utf-8",
@@ -55,7 +62,36 @@ def test_duplicate_and_staleness_detection_in_isolated_workspace(tmp_path: Path)
         encoding="utf-8",
     )
 
-    rep = audit_recipes(REPO_ROOT, recipes_dir=rdir, memory_path=mem_path, now_utc="2026-12-12T12:00:00Z")
+    mem_path.write_text(
+        json.dumps({
+            "schema": "compose_core.snap_memory/1",
+            "episodes": [
+                {
+                    "episode_id": "ep:fresh_demo",
+                    "query": "fresh",
+                    "harness_chain": ["harness-portal-hub"],
+                    "ports_used": ["kg_triples/1"],
+                    "tags": ["a_fresh"],
+                    "outcome": "ok",
+                    "receipt_id": fresh_rid,
+                    "observed_at_utc": "2026-12-18T12:00:00Z",
+                },
+                {
+                    "episode_id": "ep:stale_demo",
+                    "query": "stale",
+                    "harness_chain": ["harness-portal-hub"],
+                    "ports_used": ["kg_triples/1"],
+                    "tags": ["c_stale"],
+                    "outcome": "ok",
+                    "receipt_id": old_rid,
+                    "observed_at_utc": "2026-01-01T00:00:00Z",
+                },
+            ],
+        }),
+        encoding="utf-8",
+    )
+
+    rep = audit_recipes(REPO_ROOT, recipes_dir=rdir, memory_path=mem_path, now_utc="2026-12-20T12:00:00Z")
     assert rep["recipe_count"] == 4
     assert rep["exact_duplicate_count"] >= 1
     by_id = {r["recipe_id"]: r for r in rep["recipes"]}

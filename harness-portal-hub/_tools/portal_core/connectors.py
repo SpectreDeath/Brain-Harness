@@ -17,7 +17,7 @@ from .io_guard import TargetFailure
 
 _SECRET_URI_RX = re.compile(r"([a-zA-Z0-9+.-]+://[^:/@\s]+:)([^@\s]+)(@)")
 _SECRET_QUERY_RX = re.compile(
-    r"((?:^|[?&;\s])(?:api[_-]?key|x-api-key|access[_-]?token|id[_-]?token|refresh[_-]?token|token|secret|client[_-]?secret|password|passwd|pwd|auth|authorization|session(?:[_-]?id)?|cookie|jwt|sig|sas)=)([^&\s'\"]+)",
+    r"((?:^|[?&#;\s])(?:api[_-]?key|x-api-key|access[_-]?token|id[_-]?token|refresh[_-]?token|token|secret|client[_-]?secret|password|passwd|pwd|auth|authorization|session(?:[_-]?id)?|cookie|jwt|sig|sas)=)([^&#\s'\"]+)",
     re.IGNORECASE,
 )
 _SECRET_BEARER_RX = re.compile(r"(\bBearer\s+)([A-Za-z0-9._~+/=-]{6,})", re.IGNORECASE)

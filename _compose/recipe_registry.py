@@ -229,6 +229,11 @@ def audit_recipes(
     docs_only: dict[str, dict[str, Any]] = {}
     records: list[dict[str, Any]] = []
     meta_valid_count = 0
+    mem_by_receipt: dict[str, dict[str, Any]] = {
+        str(ep["receipt_id"]): ep
+        for ep in (mem_doc.get("episodes") or [])
+        if isinstance(ep, dict) and ep.get("receipt_id") and ep.get("outcome") == "ok"
+    }
 
     for rid, (rpath, doc) in loaded.items():
         docs_only[rid] = doc
@@ -268,17 +273,35 @@ def audit_recipes(
             age_days = None
             retention = 0.0
             freshness_basis = "missing_or_invalid_receipt_checksum"
+        elif last_rec not in mem_by_receipt:
+            freshness = "STALE"
+            age_days = None
+            retention = 0.0
+            freshness_basis = "unbacked_self_declared_receipt"
         else:
-            ver_dt = _parse_iso_utc(last_ver)
-            age_days = round(max(0.0, (now_dt - ver_dt).total_seconds() / 86400.0), 3)
-            retention = ebbinghaus_retention(age_days, stability_days=policy.half_life_days)
-            freshness_basis = "meta_timestamp_unkeyed_checksum"
-            if age_days <= aging_days:
-                freshness = "FRESH"
-            elif age_days <= stale_days:
-                freshness = "AGING"
-            else:
+            ep_obs = str(mem_by_receipt[last_rec].get("observed_at_utc") or "").strip()
+            if not ep_obs:
                 freshness = "STALE"
+                age_days = None
+                retention = 0.0
+                freshness_basis = "backed_episode_missing_timestamp"
+            else:
+                ver_dt = _parse_iso_utc(ep_obs)
+                if (ver_dt - now_dt).total_seconds() > 300:
+                    freshness = "STALE"
+                    age_days = None
+                    retention = 0.0
+                    freshness_basis = "future_timestamp_rejected"
+                else:
+                    age_days = round(max(0.0, (now_dt - ver_dt).total_seconds() / 86400.0), 3)
+                    retention = ebbinghaus_retention(age_days, stability_days=policy.half_life_days)
+                    freshness_basis = "backed_by_snap_memory_episode"
+                    if age_days <= aging_days:
+                        freshness = "FRESH"
+                    elif age_days <= stale_days:
+                        freshness = "AGING"
+                    else:
+                        freshness = "STALE"
 
         counts_freshness[freshness] += 1
 

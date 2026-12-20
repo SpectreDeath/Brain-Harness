@@ -9,7 +9,7 @@ from unittest.mock import patch
 import pytest
 
 from _compose.catalog import build_catalog, resolve_harness_cli
-from _compose.dag_runner import _receipt_checksum, inspect_receipt, invoke_harness_cli
+from _compose.dag_runner import _receipt_checksum, inspect_receipt, invoke_harness_cli, run_recipe
 from _compose.io_guard import ComposeFailure
 from _compose.recipe_registry import audit_recipes, promote_episode
 
@@ -59,6 +59,71 @@ def test_catalog_resolve_refuses_cli_path_escape(tmp_path: Path) -> None:
     assert resolve_harness_cli(ws, "harness-demo", catalog=good_cat) == good_py.resolve()
 
 
+def test_run_recipe_refuses_escaped_catalog_cli_path(tmp_path: Path) -> None:
+    ws = tmp_path / "ws"
+    hdir = ws / "harness-demo"
+    outside = tmp_path / "outside"
+    run_dir = tmp_path / "run"
+    hdir.mkdir(parents=True)
+    outside.mkdir()
+    marker = outside / "executed.txt"
+    evil_py = outside / "evil.py"
+    evil_py.write_text(f"open({str(marker)!r}, 'w').write('pwned')\nprint('{{}}')", encoding="utf-8")
+
+    recipe = {
+        "schema": "compose_core.recipe/1",
+        "recipe_id": "esc_test",
+        "description": "escape probe",
+        "steps": [
+            {
+                "id": "s1",
+                "harness": "harness-demo",
+                "args": ["--help"],
+                "stdout_port": "json/any",
+            }
+        ],
+    }
+
+    for bad_cli in ("../../outside/evil.py", str(evil_py)):
+        bad_cat = {
+            "catalog_sha256": "0" * 64,
+            "harnesses": [
+                {
+                    "harness": "harness-demo",
+                    "cli": bad_cli,
+                    "consumes": ["json/any"],
+                    "produces": ["json/any"],
+                }
+            ],
+            "edges": [],
+        }
+        with pytest.raises(ComposeFailure):
+            run_recipe(recipe, catalog=bad_cat, workspace_root=ws, run_dir=run_dir)
+        assert not marker.exists(), f"Escaped CLI executed for {bad_cli!r}"
+
+    # Symlink swap inside harness dir pointing to outside evil script
+    sym_cli = hdir / "sym_cli.py"
+    try:
+        sym_cli.symlink_to(evil_py)
+    except OSError:
+        return
+    sym_cat = {
+        "catalog_sha256": "0" * 64,
+        "harnesses": [
+            {
+                "harness": "harness-demo",
+                "cli": "sym_cli.py",
+                "consumes": ["json/any"],
+                "produces": ["json/any"],
+            }
+        ],
+        "edges": [],
+    }
+    with pytest.raises(ComposeFailure):
+        run_recipe(recipe, catalog=sym_cat, workspace_root=ws, run_dir=run_dir)
+    assert not marker.exists(), "Symlink-swapped CLI executed"
+
+
 def test_portal_transport_refuses_prefix_bypass_cli(tmp_path: Path) -> None:
     import sys
 
@@ -96,7 +161,9 @@ def test_scrub_uri_credentials_redacts_all_four_classes_and_preserves_innocent()
     jwt = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.abc123def456"
     samples = [
         ("https://api.example.com/data?auth=secret123&page=2", "secret123", "page=2"),
-        ("Authorization: Bearer abcDEF123_456-xyz", "abcDEF123_456-xyz", "Authorization: Bearer "),
+        ("https://api.example.com/app#auth=fragSecret9&tab=main", "fragSecret9", "tab=main"),
+        ("https://api.example.com/cb#access_token=tokFragXYZ&state=ok", "tokFragXYZ", "state=ok"),
+        ("Authorization: Bearer abcDEF123_456-xyz", "abcDEF123_456-xyz", "Bearer [redacted_token]"),
         ('{"password":"mySuperSecretPassword","author":"alice"}', "mySuperSecretPassword", '"author":"alice"'),
         (f"token_val={jwt}", jwt, "token_val="),
         ("https://example.com/?author=alice&topic=security", None, "author=alice&topic=security"),
@@ -189,6 +256,47 @@ def test_receipt_reports_unkeyed_checksum_and_freshness_rejects_bogus_receipt_id
     rec = audit["recipes"][0]
     assert rec["freshness"] == "STALE"
     assert rec["freshness_basis"] == "missing_or_invalid_receipt_checksum"
+
+    # Invented valid-format compb:<64-hex> with future timestamp MUST NOT be FRESH
+    invented_rid = "compb:" + ("f" * 64)
+    forged_doc = {
+        **doc,
+        "recipe_id": "forged_fresh",
+        "meta": {
+            **doc["meta"],
+            "last_verified_utc": "2099-01-01T00:00:00Z",
+            "last_receipt_id": invented_rid,
+        },
+    }
+    forged_audit = audit_recipes(
+        _ROOT,
+        loaded_recipes={"forged_fresh": (rdir / "forged_fresh.json", forged_doc)},
+        recipes_dir=rdir,
+        now_utc="2026-12-20T01:00:00Z",
+    )
+    forged_rec = forged_audit["recipes"][0]
+    assert forged_rec["freshness"] == "STALE"
+    assert forged_rec["freshness_basis"] == "unbacked_self_declared_receipt"
+
+    # Backed episode with future observed_at_utc rejected; old observed_at_utc overrides forged meta timestamp
+    mem_path = tmp_path / "snap_memory.json"
+    future_rid = "compb:" + ("e" * 64)
+    mem_path.write_text(
+        '{"schema":"compose_core.snap_memory/1","episodes":['
+        f'{{"episode_id":"ep:fut","query":"q","harness_chain":["harness-osint"],"ports_used":[],"tags":[],"outcome":"ok","receipt_id":"{future_rid}","observed_at_utc":"2099-01-01T00:00:00Z"}}'
+        ']}',
+        encoding="utf-8",
+    )
+    future_doc = {**forged_doc, "meta": {**forged_doc["meta"], "last_receipt_id": future_rid}}
+    future_audit = audit_recipes(
+        _ROOT,
+        loaded_recipes={"future_fresh": (rdir / "future_fresh.json", future_doc)},
+        recipes_dir=rdir,
+        memory_path=mem_path,
+        now_utc="2026-12-20T01:00:00Z",
+    )
+    assert future_audit["recipes"][0]["freshness"] == "STALE"
+    assert future_audit["recipes"][0]["freshness_basis"] == "future_timestamp_rejected"
 
 
 # --- #11: promote_episode recipe_id traversal refused ---

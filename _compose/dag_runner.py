@@ -15,7 +15,7 @@ import time
 from typing import Any, Callable
 
 from .call_trace import ComposeCallTrace
-from .catalog import build_catalog, resolve_harness_cli
+from .catalog import _resolve_contained_cli, build_catalog, resolve_harness_cli
 from .contracts import parse_strict_bool
 from .io_guard import (
     Budgets,
@@ -509,8 +509,8 @@ def run_recipe(
     for sid in plan["execution_order"]:
         st = steps_by_id[sid]
         hmeta = harnesses[str(st["harness"])]
-        hdir = root / hmeta["harness"]
-        cli_path = hdir / hmeta["cli"]
+        hdir = (root / hmeta["harness"]).resolve()
+        cli_path = _resolve_contained_cli(hdir, str(hmeta["cli"]), operation="run_recipe", label=str(hmeta["harness"]))
         step_conns: list[dict[str, Any]] = []
         step_ext_roots: dict[str, Path] = {}
         cmd_args = _resolve_args(
