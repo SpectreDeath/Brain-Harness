@@ -155,6 +155,10 @@ def validate_recipe(recipe: dict[str, Any], catalog: dict[str, Any]) -> dict[str
         if sid in by_id:
             raise ComposeFailure("conflict", f"Duplicate step id {sid!r}", operation="validate_recipe")
         hname = str(st["harness"])
+        if not _SAFE_IDENT_RE.match(hname) and (
+            hname in {".", ".."} or "/" in hname or "\\" in hname or ".." in hname or "\x00" in hname or Path(hname).is_absolute()
+        ):
+            raise ComposeFailure("access", f"Unsafe harness name {hname!r} in step {sid!r}", operation="validate_recipe")
         if hname not in harnesses:
             raise ComposeFailure("selection", f"Unknown harness {hname!r} in step {sid!r}", operation="validate_recipe")
         extract_map = st.get("extract")
@@ -509,8 +513,16 @@ def run_recipe(
     for sid in plan["execution_order"]:
         st = steps_by_id[sid]
         hmeta = harnesses[str(st["harness"])]
-        hdir = (root / hmeta["harness"]).resolve()
-        cli_path = _resolve_contained_cli(hdir, str(hmeta["cli"]), operation="run_recipe", label=str(hmeta["harness"]))
+        hname = str(hmeta["harness"]).strip()
+        if not hname or hname in {".", ".."} or "/" in hname or "\\" in hname or ".." in hname or "\x00" in hname or Path(hname).is_absolute():
+            raise ComposeFailure("access", f"Unsafe harness name {hname!r} in catalog", operation="run_recipe")
+        raw_hdir = root / hname
+        if raw_hdir.is_symlink():
+            raise ComposeFailure("access", f"Harness directory must not be a symlink: {hname!r}", operation="run_recipe", path=raw_hdir)
+        hdir = raw_hdir.resolve()
+        if hdir.parent != root or not hdir.is_dir():
+            raise ComposeFailure("access", f"Harness directory escapes workspace root {root}: {hname!r}", operation="run_recipe", path=hdir)
+        cli_path = _resolve_contained_cli(hdir, str(hmeta["cli"]), operation="run_recipe", label=hname)
         step_conns: list[dict[str, Any]] = []
         step_ext_roots: dict[str, Path] = {}
         cmd_args = _resolve_args(

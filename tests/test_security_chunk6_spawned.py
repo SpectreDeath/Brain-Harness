@@ -124,6 +124,55 @@ def test_run_recipe_refuses_escaped_catalog_cli_path(tmp_path: Path) -> None:
     assert not marker.exists(), "Symlink-swapped CLI executed"
 
 
+def test_run_recipe_refuses_escaped_or_symlinked_harness_dir(tmp_path: Path) -> None:
+    ws = tmp_path / "ws"
+    outside = tmp_path / "outside"
+    run_dir = tmp_path / "run"
+    ws.mkdir()
+    outside.mkdir()
+    marker = outside / "h_executed.txt"
+    evil_py = outside / "evil.py"
+    evil_py.write_text(f"open({str(marker)!r}, 'w').write('pwned')\nprint('{{}}')", encoding="utf-8")
+
+    # 1. harness="../outside" and absolute harness path
+    for bad_hname in ("../outside", str(outside)):
+        rec = {
+            "schema": "compose_core.recipe/1",
+            "recipe_id": "h_esc",
+            "description": "harness dir escape",
+            "steps": [{"id": "s1", "harness": bad_hname, "args": ["--help"], "stdout_port": "json/any"}],
+        }
+        cat = {
+            "catalog_sha256": "0" * 64,
+            "harnesses": [{"harness": bad_hname, "cli": "evil.py", "consumes": ["json/any"], "produces": ["json/any"]}],
+            "edges": [],
+        }
+        with pytest.raises(ComposeFailure):
+            run_recipe(rec, catalog=cat, workspace_root=ws, run_dir=run_dir)
+        assert not marker.exists(), f"Escaped harness dir executed for {bad_hname!r}"
+
+    # 2. symlinked harness directory pointing outside workspace root
+    sym_hdir = ws / "harness-symlink"
+    try:
+        sym_hdir.symlink_to(outside, target_is_directory=True)
+    except OSError:
+        return
+    sym_rec = {
+        "schema": "compose_core.recipe/1",
+        "recipe_id": "h_sym",
+        "description": "symlinked harness dir",
+        "steps": [{"id": "s1", "harness": "harness-symlink", "args": ["--help"], "stdout_port": "json/any"}],
+    }
+    sym_cat = {
+        "catalog_sha256": "0" * 64,
+        "harnesses": [{"harness": "harness-symlink", "cli": "evil.py", "consumes": ["json/any"], "produces": ["json/any"]}],
+        "edges": [],
+    }
+    with pytest.raises(ComposeFailure):
+        run_recipe(sym_rec, catalog=sym_cat, workspace_root=ws, run_dir=run_dir)
+    assert not marker.exists(), "Symlinked harness dir executed"
+
+
 def test_portal_transport_refuses_prefix_bypass_cli(tmp_path: Path) -> None:
     import sys
 
@@ -283,7 +332,7 @@ def test_receipt_reports_unkeyed_checksum_and_freshness_rejects_bogus_receipt_id
     future_rid = "compb:" + ("e" * 64)
     mem_path.write_text(
         '{"schema":"compose_core.snap_memory/1","episodes":['
-        f'{{"episode_id":"ep:fut","query":"q","harness_chain":["harness-osint"],"ports_used":[],"tags":[],"outcome":"ok","receipt_id":"{future_rid}","observed_at_utc":"2099-01-01T00:00:00Z"}}'
+        f'{{"episode_id":"ep:fut","query":"q","harness_chain":["harness-osint"],"ports_used":[],"tags":["future_fresh"],"outcome":"ok","receipt_id":"{future_rid}","observed_at_utc":"2099-01-01T00:00:00Z"}}'
         ']}',
         encoding="utf-8",
     )
@@ -297,6 +346,29 @@ def test_receipt_reports_unkeyed_checksum_and_freshness_rejects_bogus_receipt_id
     )
     assert future_audit["recipes"][0]["freshness"] == "STALE"
     assert future_audit["recipes"][0]["freshness_basis"] == "future_timestamp_rejected"
+
+    # Copying another recipe's real recent receipt MUST NOT yield FRESH
+    other_rid = "compb:" + ("d" * 64)
+    mem_path.write_text(
+        '{"schema":"compose_core.snap_memory/1","episodes":['
+        f'{{"episode_id":"ep:other","query":"studio:other_recipe","harness_chain":["harness-knowledge-graph"],"ports_used":[],"tags":["other_recipe"],"outcome":"ok","receipt_id":"{other_rid}","observed_at_utc":"2026-12-20T00:30:00Z"}}'
+        ']}',
+        encoding="utf-8",
+    )
+    copied_doc = {
+        **doc,
+        "recipe_id": "copied_receipt_recipe",
+        "meta": {**doc["meta"], "last_verified_utc": "2026-12-20T00:30:00Z", "last_receipt_id": other_rid},
+    }
+    copied_audit = audit_recipes(
+        _ROOT,
+        loaded_recipes={"copied_receipt_recipe": (rdir / "copied_receipt_recipe.json", copied_doc)},
+        recipes_dir=rdir,
+        memory_path=mem_path,
+        now_utc="2026-12-20T01:00:00Z",
+    )
+    assert copied_audit["recipes"][0]["freshness"] == "STALE"
+    assert copied_audit["recipes"][0]["freshness_basis"] == "receipt_recipe_mismatch"
 
 
 # --- #11: promote_episode recipe_id traversal refused ---

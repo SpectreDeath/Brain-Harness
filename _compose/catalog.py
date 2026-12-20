@@ -141,18 +141,24 @@ def resolve_harness_cli(
     """Resolve the authoritative CLI entrypoint for one spawned harness without scanning the whole fleet."""
     root = Path(workspace_root).resolve()
     clean = harness_name.strip()
-    if not clean or "/" in clean or "\\" in clean or ".." in clean:
+    if not clean or clean in {".", ".."} or "/" in clean or "\\" in clean or ".." in clean or "\x00" in clean or Path(clean).is_absolute():
         raise ComposeFailure("selection", f"Invalid harness name {harness_name!r}", operation="resolve_harness_cli")
+
+    raw_hdir = root / clean
+    if raw_hdir.is_symlink():
+        raise ComposeFailure("access", f"Harness directory must not be a symlink: {clean!r}", operation="resolve_harness_cli", path=raw_hdir)
+    hdir = raw_hdir.resolve()
+    if hdir.parent != root:
+        raise ComposeFailure("access", f"Harness directory escapes workspace root {root}: {clean!r}", operation="resolve_harness_cli", path=hdir)
 
     if catalog is not None:
         entry = next((h for h in (catalog.get("harnesses") or []) if h.get("harness") == clean), None)
         if entry is None:
             raise ComposeFailure("selection", f"Unknown harness {clean!r}", operation="resolve_harness_cli")
         cli_rel = str(entry.get("cli") or "")
-        return _resolve_contained_cli(root / clean, cli_rel, operation="resolve_harness_cli", label=clean)
+        return _resolve_contained_cli(hdir, cli_rel, operation="resolve_harness_cli", label=clean)
 
-    hdir = (root / clean).resolve()
-    if hdir.parent != root or not hdir.is_dir():
+    if not hdir.is_dir():
         raise ComposeFailure("access", f"{clean} directory missing under {root}", operation="resolve_harness_cli", path=hdir)
 
     inferred = _infer_harness_defaults(hdir)

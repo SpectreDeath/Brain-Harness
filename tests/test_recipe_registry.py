@@ -62,6 +62,7 @@ def test_duplicate_and_staleness_detection_in_isolated_workspace(tmp_path: Path)
         encoding="utf-8",
     )
 
+    base_chain = [str(s.get("harness") or "") for s in (base_recipe.get("steps") or []) if s.get("harness")]
     mem_path.write_text(
         json.dumps({
             "schema": "compose_core.snap_memory/1",
@@ -69,7 +70,7 @@ def test_duplicate_and_staleness_detection_in_isolated_workspace(tmp_path: Path)
                 {
                     "episode_id": "ep:fresh_demo",
                     "query": "fresh",
-                    "harness_chain": ["harness-portal-hub"],
+                    "harness_chain": base_chain,
                     "ports_used": ["kg_triples/1"],
                     "tags": ["a_fresh"],
                     "outcome": "ok",
@@ -79,7 +80,7 @@ def test_duplicate_and_staleness_detection_in_isolated_workspace(tmp_path: Path)
                 {
                     "episode_id": "ep:stale_demo",
                     "query": "stale",
-                    "harness_chain": ["harness-portal-hub"],
+                    "harness_chain": base_chain,
                     "ports_used": ["kg_triples/1"],
                     "tags": ["c_stale"],
                     "outcome": "ok",
