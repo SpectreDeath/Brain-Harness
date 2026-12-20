@@ -163,6 +163,7 @@ class SandboxExecutorFactory:
                     entrypoint=entrypoint,
                     config=container_cfg,
                     runtime=runtime_bin,
+                    env_allowlist=env_allowlist,
                 )
             logger.warning(
                 "Container runtime (docker/podman) not available in PATH; falling back to SubprocessExecutor",

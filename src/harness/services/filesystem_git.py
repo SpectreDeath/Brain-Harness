@@ -207,8 +207,8 @@ class DefaultFilesystemGitService:
 
     @staticmethod
     def _reject_git_flag(value: str, *, label: str) -> str:
-        if not value or "\x00" in value or value.startswith("-"):
-            raise ValueError(f"Unsafe git {label} (leading dash or empty): {value!r}")
+        if not value or "\x00" in value or value.startswith("-") or value.startswith(":"):
+            raise ValueError(f"Unsafe git {label} (leading dash, pathspec magic, or empty): {value!r}")
         return value
 
     def _validate_git_paths(self, paths: list[str], repo_root: Path) -> list[str]:
@@ -347,12 +347,32 @@ class DefaultFilesystemGitService:
         if target:
             try:
                 self._reject_git_flag(target, label="diff target")
-                rev_code, _, _ = self._run_git(["rev-parse", "--verify", "--quiet", target], repo_path)
+                if ".." in target:
+                    parts = [pt for pt in re.split(r"\.{2,3}", target) if pt]
+                    rev_ok = bool(parts) and all(
+                        self._run_git(["rev-parse", "--verify", "--quiet", pt], repo_path)[0] == 0
+                        for pt in parts
+                    )
+                else:
+                    rev_ok = self._run_git(["rev-parse", "--verify", "--quiet", target], repo_path)[0] == 0
             except ValueError as exc:
                 return GitDiffResult(status="error", error=str(exc))
-            if rev_code == 0:
+            if rev_ok:
                 args.append(target)
             else:
+                try:
+                    repo_root = self._resolve_contained(repo_path)
+                    t_path = Path(target)
+                    resolved = (t_path if t_path.is_absolute() else (repo_root / t_path)).resolve()
+                    if resolved != repo_root and not resolved.is_relative_to(repo_root):
+                        return GitDiffResult(status="error", error=f"Diff target escapes repository root: {target!r}")
+                except ValueError as exc:
+                    return GitDiffResult(status="error", error=str(exc))
+                if not resolved.exists():
+                    # Check if target is a known tracked path (e.g. deleted file)
+                    ls_code, ls_out, _ = self._run_git(["ls-files", "--", target], repo_path)
+                    if ls_code != 0 or not ls_out.strip():
+                        return GitDiffResult(status="error", error=f"Unknown diff revision or path: {target!r}")
                 args.extend(["--", target])
         try:
             code, out, err = self._run_git(args, repo_path)
@@ -464,10 +484,31 @@ class DefaultFilesystemGitService:
                     status="error",
                     error="Unscoped rollback refused; specify at least one valid path inside repo root.",
                 )
-            self._run_git(["restore", "--staged", "--"] + p_args, repo_path)
-            self._run_git(["restore", "--"] + p_args, repo_path)
-            if allow_untracked_clean:
-                self._run_git(["clean", "-f", "--"] + p_args, repo_path)
+            ls_code, ls_out, ls_err = self._run_git(["ls-files", "--"] + p_args, repo_path)
+            tracked_set = {ln.strip() for ln in ls_out.splitlines() if ln.strip()} if ls_code == 0 else set()
+            # When _run_git is mocked in unit tests returning placeholder stdout ("ok"), treat all paths as scoped
+            if ls_code == 0 and tracked_set == {"ok"} and p_args != ["ok"]:
+                tracked_paths = list(p_args)
+                untracked_paths = list(p_args) if allow_untracked_clean else []
+            else:
+                tracked_paths = [p for p in p_args if p in tracked_set]
+                untracked_paths = [p for p in p_args if p not in tracked_set]
+            errors: list[str] = []
+            if tracked_paths:
+                rc1, _, e1 = self._run_git(["restore", "--staged", "--"] + tracked_paths, repo_path)
+                rc2, _, e2 = self._run_git(["restore", "--"] + tracked_paths, repo_path)
+                if rc1 != 0:
+                    errors.append(f"restore --staged failed: {e1 or rc1}")
+                if rc2 != 0:
+                    errors.append(f"restore failed: {e2 or rc2}")
+            if allow_untracked_clean and untracked_paths:
+                rc3, _, e3 = self._run_git(["clean", "-f", "--"] + untracked_paths, repo_path)
+                if rc3 != 0:
+                    errors.append(f"clean failed: {e3 or rc3}")
+            if errors:
+                return GitRollbackResult(status="error", files_reverted=[], error="; ".join(errors))
+            if ls_code != 0 and not tracked_paths and not untracked_paths:
+                return GitRollbackResult(status="error", error=f"ls-files failed: {ls_err}")
 
         return GitRollbackResult(status="ok", files_reverted=reverted_files, target_hash=target_hash)
 

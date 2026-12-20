@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Any
 import structlog
 
 from harness.plugins.sandbox.base import SandboxError, SandboxExecutor
+from harness.plugins.sandbox.subprocess import _is_secret_env_key, _normalize_allowlist
 
 if TYPE_CHECKING:
     from harness.plugins.transport import StdioJsonRpcTransport
@@ -31,12 +32,14 @@ class ContainerExecutor(SandboxExecutor):
         config: Any | None = None,
         runtime: str | None = None,
         env: dict[str, str] | None = None,
+        env_allowlist: Any = None,
     ) -> None:
         self._plugin_dir = Path(plugin_dir).resolve()
         self._entrypoint = Path(entrypoint).resolve() if entrypoint else None
         self._config = config
         self._runtime_binary = runtime or self._detect_runtime()
         self._env = env or {}
+        self._env_allowlist = _normalize_allowlist(env_allowlist)
         self._transport: StdioJsonRpcTransport | None = None
         self._container_name: str | None = None
 
@@ -163,7 +166,12 @@ class ContainerExecutor(SandboxExecutor):
             args.extend(["--read-only", "--tmpfs", "/tmp"])
 
         cfg_env = getattr(self._config, "environment", {}) if self._config else {}
-        merged_env = {**cfg_env, **self._env}
+        allowed = set(self._env_allowlist)
+        merged_env = {
+            k: v
+            for k, v in {**cfg_env, **self._env}.items()
+            if k in allowed or not _is_secret_env_key(k)
+        }
         for k, v in merged_env.items():
             args.extend(["-e", f"{k}={v}"])
 

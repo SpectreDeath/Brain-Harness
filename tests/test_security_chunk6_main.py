@@ -105,9 +105,10 @@ def test_filesystem_git_blocks_escape_flag_and_unscoped_rollback(tmp_path: Path)
     assert unscoped.status == "error"
     assert "Unscoped rollback refused" in (unscoped.error or "")
 
-    # Scope-widening rollback paths refused ('.', glob)
-    assert svc.rollback_transaction(repo_path=".", paths=["."]).status == "error"
-    assert svc.rollback_transaction(repo_path=".", paths=["*.py"]).status == "error"
+    # Scope-widening rollback paths refused ('.', glob, pathspec magic)
+    for bad_path in (".", "*.py", ":/", ":.", ":!tracked.txt"):
+        assert svc.rollback_transaction(repo_path=".", paths=[bad_path]).status == "error", f"Failed to reject {bad_path!r}"
+        assert svc.commit_transaction("msg", repo_path=".", paths=[bad_path]).status == "error", f"Commit failed to reject {bad_path!r}"
 
     # Symlink search leak blocked (service)
     link_file = ws / "leak.txt"
@@ -131,6 +132,11 @@ def test_subprocess_env_scrubs_secrets_by_default_and_supports_allowlist() -> No
         "HOME": "/home/user",
         "OPENAI_API_KEY": "sk-test-secret",
         "GITHUB_TOKEN": "ghp_test_token",
+        "GITHUB_PAT": "pat_123",
+        "BEARER_VAL": "abc",
+        "DB_PASS": "pw",
+        "MY_PRIVATE": "priv",
+        "CONNECTIONSTRING": "cs",
         "DB_PASSWORD": "pw",
         "AWS_SECRET_ACCESS_KEY": "aws_sec",
         "SESSION_COOKIE": "sess=123",
@@ -143,6 +149,11 @@ def test_subprocess_env_scrubs_secrets_by_default_and_supports_allowlist() -> No
     for secret_key in (
         "OPENAI_API_KEY",
         "GITHUB_TOKEN",
+        "GITHUB_PAT",
+        "BEARER_VAL",
+        "DB_PASS",
+        "MY_PRIVATE",
+        "CONNECTIONSTRING",
         "DB_PASSWORD",
         "AWS_SECRET_ACCESS_KEY",
         "SESSION_COOKIE",
@@ -154,6 +165,12 @@ def test_subprocess_env_scrubs_secrets_by_default_and_supports_allowlist() -> No
     with_allow = _build_scrubbed_plugin_env(env_allowlist=["CUSTOM_APP_FLAG"], source_env=fake_env)
     assert with_allow["CUSTOM_APP_FLAG"] == "allowed_only_if_listed"
     assert "GITHUB_TOKEN" not in with_allow
+
+    # String allowlist must not split into single characters
+    with_str_allow = _build_scrubbed_plugin_env(env_allowlist="CUSTOM_APP_FLAG", source_env=fake_env)
+    assert with_str_allow["CUSTOM_APP_FLAG"] == "allowed_only_if_listed"
+    assert "PATH" in with_str_allow
+    assert "GITHUB_TOKEN" not in with_str_allow
 
 
 # --- #12: Dock hook shell=False blocks metacharacter injection ---
@@ -225,6 +242,28 @@ def test_git_diff_preserves_revision_semantics(tmp_path: Path) -> None:
 
 
 @pytest.mark.unit
+def test_mixed_tracked_and_untracked_rollback_restores_both(tmp_path: Path) -> None:
+    subprocess.run(["git", "init"], cwd=tmp_path, capture_output=True, check=True)
+    subprocess.run(["git", "config", "user.name", "Tester"], cwd=tmp_path, capture_output=True, check=True)
+    subprocess.run(["git", "config", "user.email", "t@example.com"], cwd=tmp_path, capture_output=True, check=True)
+    tracked = tmp_path / "tracked.txt"
+    tracked.write_text("orig\n", encoding="utf-8")
+    subprocess.run(["git", "add", "tracked.txt"], cwd=tmp_path, capture_output=True, check=True)
+    subprocess.run(["git", "commit", "-m", "init"], cwd=tmp_path, capture_output=True, check=True)
+
+    tracked.write_text("dirty\n", encoding="utf-8")
+    untracked = tmp_path / "untracked.txt"
+    untracked.write_text("temp\n", encoding="utf-8")
+
+    svc = DefaultFilesystemGitService(workspace_root=tmp_path)
+    rb = svc.rollback_transaction(".", paths=["tracked.txt", "untracked.txt"], allow_untracked_clean=True)
+    assert rb.status == "ok", rb.error
+    assert tracked.read_text(encoding="utf-8") == "orig\n"
+    assert not untracked.exists()
+    assert svc.git_diff(repo_path=".", target="nonexistent_ref_xyz").status == "error"
+
+
+@pytest.mark.unit
 def test_all_sync_subprocess_calls_in_src_harness_and_plugins_have_timeout() -> None:
     repo_root = Path(__file__).resolve().parent.parent
     missing: list[str] = []
@@ -241,6 +280,7 @@ def test_all_sync_subprocess_calls_in_src_harness_and_plugins_have_timeout() -> 
                     and isinstance(node.func.value, ast.Name)
                     and node.func.value.id == "subprocess"
                 ):
-                    if not any(kw.arg == "timeout" for kw in node.keywords):
+                    to_kw = next((kw for kw in node.keywords if kw.arg == "timeout"), None)
+                    if to_kw is None or (isinstance(to_kw.value, ast.Constant) and to_kw.value.value is None):
                         missing.append(f"{p.relative_to(repo_root).as_posix()}:{node.lineno}")
-    assert not missing, f"Sync subprocess calls missing timeout=: {missing}"
+    assert not missing, f"Sync subprocess calls missing non-None timeout=: {missing}"

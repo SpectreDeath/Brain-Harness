@@ -50,16 +50,21 @@ _SECRET_ENV_SUBSTRINGS: tuple[str, ...] = (
     "SECRET",
     "PASSWORD",
     "PASSWD",
+    "PASS",
     "CREDENTIAL",
+    "CRED",
     "API_KEY",
+    "BEARER",
+    "GITHUB_PAT",
     "AUTH",
     "COOKIE",
     "SESSION",
     "JWT",
-    "PRIVATE_KEY",
+    "PRIVATE",
     "DSN",
     "DATABASE_URL",
     "CONNECTION_STRING",
+    "CONNECTIONSTRING",
 )
 
 
@@ -72,14 +77,22 @@ def _is_secret_env_key(key: str) -> bool:
     return False
 
 
+def _normalize_allowlist(env_allowlist: Iterable[str] | str | None) -> tuple[str, ...]:
+    if env_allowlist is None:
+        return ()
+    if isinstance(env_allowlist, str):
+        return (env_allowlist,) if env_allowlist else ()
+    return tuple(k for k in env_allowlist if isinstance(k, str) and k)
+
+
 def _build_scrubbed_plugin_env(
     *,
-    env_allowlist: Iterable[str] | None = None,
+    env_allowlist: Iterable[str] | str | None = None,
     source_env: dict[str, str] | None = None,
 ) -> dict[str, str]:
     """Build a scrubbed plugin environment containing only safe base keys and explicit allowlist entries."""
     base = source_env if source_env is not None else os.environ
-    explicit = {k for k in (env_allowlist or ()) if k}
+    explicit = set(_normalize_allowlist(env_allowlist))
     result: dict[str, str] = {}
     for k, v in base.items():
         if k in explicit:
@@ -106,7 +119,7 @@ class SubprocessExecutor(SandboxExecutor):
         self._script_path = script_path
         self._python: str = str(python or getattr(sys, "_base_executable", sys.executable))
         self._env = env
-        self._env_allowlist = tuple(env_allowlist or ())
+        self._env_allowlist = _normalize_allowlist(env_allowlist)
         self._memory_limit_mb = memory_limit_mb
         self._watchdog_interval = watchdog_interval
         self._network_disabled = network_disabled

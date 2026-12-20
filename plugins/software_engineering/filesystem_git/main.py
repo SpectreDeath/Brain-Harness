@@ -207,7 +207,7 @@ def git_diff(repo_path: str = ".", target: str | None = None) -> dict[str, Any]:
         cwd = _resolve_contained(repo_path)
         cmd = ["git", "diff"]
         if target:
-            if "\x00" in target or target.startswith("-"):
+            if "\x00" in target or target.startswith("-") or target.startswith(":"):
                 return {"status": "error", "error": f"Unsafe git diff target: {target!r}"}
             rev_res = subprocess.run(
                 ["git", "rev-parse", "--verify", "--quiet", target],

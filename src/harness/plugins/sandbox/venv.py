@@ -146,6 +146,10 @@ class VenvExecutor(SandboxExecutor):
                 _, stderr = await asyncio.wait_for(proc.communicate(), timeout=120.0)
             except asyncio.TimeoutError as exc:
                 proc.kill()
+                try:
+                    await asyncio.wait_for(proc.wait(), timeout=5.0)
+                except asyncio.TimeoutError:
+                    pass
                 raise SandboxError("venv", "pip install timed out after 120s") from exc
             finally:
                 if proc.stdin:

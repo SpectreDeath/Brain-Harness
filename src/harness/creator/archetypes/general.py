@@ -79,7 +79,7 @@ class GeneralArchetype(PluginArchetype):
 
     def generate_entrypoint_code(self, options: ScaffoldOptions) -> str:
         lang = options.language.lower()
-        tools = [validate_identifier(t, label="tool name") for t in (options.tools or ["execute"])]
+        tools = [validate_identifier(t, label="tool name", lang=lang) for t in (options.tools or ["execute"])]
 
         if lang == "python":
             tool_fns = []
@@ -120,7 +120,7 @@ class GeneralArchetype(PluginArchetype):
 
     def generate_test_code(self, options: ScaffoldOptions) -> str:
         lang = options.language.lower()
-        tools = [validate_identifier(t, label="tool name") for t in (options.tools or ["execute"])]
+        tools = [validate_identifier(t, label="tool name", lang=lang) for t in (options.tools or ["execute"])]
         first_tool = tools[0]
 
         if lang == "python":

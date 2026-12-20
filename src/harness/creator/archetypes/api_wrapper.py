@@ -70,7 +70,7 @@ class ApiWrapperArchetype(PluginArchetype):
 
     def generate_entrypoint_code(self, options: ScaffoldOptions) -> str:
         lang = options.language.lower()
-        tools = [validate_identifier(t, label="tool name") for t in (options.tools or ["request", "status"])]
+        tools = [validate_identifier(t, label="tool name", lang=lang) for t in (options.tools or ["request", "status"])]
 
         if lang == "python":
             tool_fns = []
@@ -108,7 +108,7 @@ class ApiWrapperArchetype(PluginArchetype):
 
     def generate_test_code(self, options: ScaffoldOptions) -> str:
         lang = options.language.lower()
-        tools = [validate_identifier(t, label="tool name") for t in (options.tools or ["request", "status"])]
+        tools = [validate_identifier(t, label="tool name", lang=lang) for t in (options.tools or ["request", "status"])]
         first_tool = tools[0]
 
         if lang == "python":

@@ -106,7 +106,9 @@ class _DockExecutionMixin:
         # Check git clean state before starting write_path procedure (Rule 8)
         initial_clean = False
         if target_proc.write_path and _is_inside_git_repo(repo_path):
-            status_res = self._git_service.git_status(str(repo_path))
+            from harness.services.filesystem_git import DefaultFilesystemGitService
+
+            status_res = DefaultFilesystemGitService(workspace_root=repo_path).git_status(".")
             if status_res.status == "ok" and not status_res.dirty:
                 initial_clean = True
 
@@ -241,7 +243,10 @@ class _DockExecutionMixin:
             if not success:
                 # Rule 8: Rollback only paths dirtied by this failed step on an initially clean repo
                 if initial_clean and _is_inside_git_repo(repo_path):
-                    dirty_status = self._git_service.git_status(str(repo_path))
+                    from harness.services.filesystem_git import DefaultFilesystemGitService
+
+                    scoped_git = DefaultFilesystemGitService(workspace_root=repo_path)
+                    dirty_status = scoped_git.git_status(".")
                     dirty_paths = [
                         c.split(" -> ")[-1].strip()
                         for c in (dirty_status.changes if dirty_status.status == "ok" else [])
@@ -249,11 +254,13 @@ class _DockExecutionMixin:
                     ]
                     if dirty_paths:
                         logger.warning("Rolling back step-modified paths after failed step", step_index=idx, count=len(dirty_paths))
-                        self._git_service.rollback_transaction(
-                            str(repo_path),
+                        rb_res = scoped_git.rollback_transaction(
+                            ".",
                             paths=dirty_paths,
                             allow_untracked_clean=True,
                         )
+                        if rb_res.status != "ok":
+                            logger.error("Auto-rollback failed after step failure", step_index=idx, error=rb_res.error)
 
                 total_dur = time.monotonic() - start_time
                 return DockRunResult(

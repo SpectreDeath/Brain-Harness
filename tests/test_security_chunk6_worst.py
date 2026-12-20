@@ -233,7 +233,7 @@ def test_archetype_prevents_name_and_description_docstring_injection(preset: str
             assert all(alias.name != "os" for alias in node.names), f"{preset} test code injected import os"
 
     js_opts = ScaffoldOptions(
-        name="evil\nprocess.exit(1)//",
+        name="evil\n\u2028\u2029process.exit(1)//",
         description=hostile_desc,
         language="javascript",
         preset=preset,
@@ -241,6 +241,17 @@ def test_archetype_prevents_name_and_description_docstring_injection(preset: str
     )
     js_test = arch.generate_test_code(js_opts)
     assert "\nprocess.exit(1)" not in js_test, f"{preset} JS test code injected newline payload"
+    assert "\u2028" not in js_test and "\u2029" not in js_test, f"{preset} JS test code leaked Unicode line terminator"
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("preset", ["general", "api_wrapper", "container"])
+@pytest.mark.parametrize("reserved", ["function", "default", "new", "delete"])
+def test_archetype_rejects_js_reserved_tool_names(preset: str, reserved: str) -> None:
+    arch = ArchetypeRegistry.get(preset)
+    opts = ScaffoldOptions(name="safe-plugin", language="javascript", preset=preset, tools=[reserved])
+    with pytest.raises(ValueError, match="reserved keyword"):
+        arch.generate_entrypoint_code(opts)
 
 
 @pytest.mark.unit

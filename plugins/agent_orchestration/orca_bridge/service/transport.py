@@ -57,7 +57,10 @@ class OrcaTransportMixin:
             stdout, stderr = proc.communicate(timeout=60)
         except subprocess.TimeoutExpired:
             proc.kill()
-            stdout, stderr = proc.communicate()
+            try:
+                stdout, stderr = proc.communicate(timeout=5)
+            except subprocess.TimeoutExpired:
+                stdout, stderr = "", ""
             raise TimeoutError(f"Orca command timed out after 60s: {' '.join(cmd)}")
         finally:
             if proc.stdin:
