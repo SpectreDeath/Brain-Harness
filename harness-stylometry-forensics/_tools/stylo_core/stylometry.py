@@ -204,6 +204,7 @@ def analyze_rolling_delta(
     series: dict[str, list[float]] = {author: [] for author in profiles}
     window_starts: list[int] = []
     winners: list[str] = []
+    best_dists: list[float] = []
 
     for start_idx, win_tokens in windows:
         window_starts.append(start_idx)
@@ -218,16 +219,31 @@ def analyze_rolling_delta(
                 best_dist = dist
                 best_author = author
         winners.append(best_author)
+        best_dists.append(best_dist)
 
     volatility = {
         author: round(statistics.pstdev(dists), 6) if len(dists) > 1 else 0.0
         for author, dists in series.items()
     }
-    shifts = [
-        {"window_start": window_starts[i], "from_author": winners[i - 1], "to_author": winners[i]}
-        for i in range(1, len(winners))
-        if winners[i] != winners[i - 1]
-    ]
+    shifts: list[dict[str, Any]] = []
+    for i in range(1, len(winners)):
+        prev_d, cur_d = best_dists[i - 1], best_dists[i]
+        author_changed = winners[i] != winners[i - 1]
+        dist_spike = (prev_d > 0 and cur_d >= prev_d * 5.0 and (cur_d - prev_d) >= 0.5) or (
+            cur_d > 0 and prev_d >= cur_d * 5.0 and (prev_d - cur_d) >= 0.5
+        )
+        if author_changed or dist_spike:
+            reason = "author_switch_and_distance_spike" if (author_changed and dist_spike) else (
+                "author_switch" if author_changed else "distance_spike"
+            )
+            shifts.append({
+                "window_start": window_starts[i],
+                "from_author": winners[i - 1],
+                "to_author": winners[i],
+                "prev_best_distance": round(prev_d, 6),
+                "curr_best_distance": round(cur_d, 6),
+                "reason": reason,
+            })
 
     cov = CoverageDeclaration(
         scope="stylometry",

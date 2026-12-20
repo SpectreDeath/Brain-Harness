@@ -59,8 +59,8 @@ Entrypoint: `python .agents/skills/orca-orchestrator/scripts/swarm_cli.py`
 | `vote-consensus` | `python .agents/skills/orca-orchestrator/scripts/swarm_cli.py vote-consensus` | Compute Borda, Condorcet & Plurality winners from ranked swarm ballots. |
 | `vote-independent` | `python .agents/skills/orca-orchestrator/scripts/swarm_cli.py vote-independent` | Collapse correlated same-provider model voters into one effective voice before Borda/Condorcet voting. |
 | `backprop-dag` | `python .agents/skills/orca-orchestrator/scripts/swarm_cli.py backprop-dag` | Propagate textual failure gradients backwards across an agent DAG with momentum. |
-| `inspect-bundle` | `python .agents/skills/orca-orchestrator/scripts/swarm_cli.py inspect-bundle` | Execute CLI step. |
-| `kg-export` | `python .agents/skills/orca-orchestrator/scripts/swarm_cli.py kg-export` | Execute CLI step. |
+| `inspect-bundle` | `python .agents/skills/orca-orchestrator/scripts/swarm_cli.py inspect-bundle` | Verify bundle/2 schema, digest, and facet integrity. |
+| `kg-export` | `python .agents/skills/orca-orchestrator/scripts/swarm_cli.py kg-export` | Export bundle/2 facts as typed kg_triples/1 records. |
 | `run-pipeline` | `python .agents/skills/orca-orchestrator/scripts/swarm_cli.py run-pipeline` | Run the end-to-end swarm orchestration pipeline. |
 
 ## Snap-Together Protocol

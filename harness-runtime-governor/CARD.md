@@ -59,9 +59,9 @@ Entrypoint: `python .agents/skills/shim-harness-governor/scripts/gov_cli.py`
 | `check-permissions` | `python .agents/skills/shim-harness-governor/scripts/gov_cli.py check-permissions` | Evaluate tool/path requests against 4-tier permissions and path-jail boundaries. |
 | `audit-review` | `python .agents/skills/shim-harness-governor/scripts/gov_cli.py audit-review` | Verify 5-stage Elephant-Goldfish review and 6-layer context stack. |
 | `guard-loop` | `python .agents/skills/shim-harness-governor/scripts/gov_cli.py guard-loop` | Check session events for token runaway, retry loops, branch divergence, and loopback/SSH pivots. |
-| `inspect-bundle` | `python .agents/skills/shim-harness-governor/scripts/gov_cli.py inspect-bundle` | Execute CLI step. |
+| `inspect-bundle` | `python .agents/skills/shim-harness-governor/scripts/gov_cli.py inspect-bundle` | Verify bundle/2 schema, digest, and facet integrity. |
 | `audit-separation` | `python .agents/skills/shim-harness-governor/scripts/gov_cli.py audit-separation` | Audit three-party consequential authorization, objection conflict-of-interest/dissent, and append-only logs. |
-| `kg-export` | `python .agents/skills/shim-harness-governor/scripts/gov_cli.py kg-export` | Execute CLI step. |
+| `kg-export` | `python .agents/skills/shim-harness-governor/scripts/gov_cli.py kg-export` | Export bundle/2 facts as typed kg_triples/1 records. |
 | `run-pipeline` | `python .agents/skills/shim-harness-governor/scripts/gov_cli.py run-pipeline` | Run the end-to-end runtime governor pipeline. |
 | `audit-hooks` | `python .agents/skills/shim-harness-governor/scripts/gov_cli.py audit-hooks` | Audit user-only lifecycle hooks and tempfile stdio configuration. |
 | `check-repo-trust` | `python .agents/skills/shim-harness-governor/scripts/gov_cli.py check-repo-trust` | Enforce per-folder trust gating for repo instructions/skills and block repo hooks/MCP. |

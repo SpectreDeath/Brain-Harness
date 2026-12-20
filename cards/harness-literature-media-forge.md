@@ -58,8 +58,8 @@ Entrypoint: `python .agents/skills/book-to-skill-forge/scripts/lit_cli.py`
 | `dual-lens` | `python .agents/skills/book-to-skill-forge/scripts/lit_cli.py dual-lens` | Distill a technical chapter/paper into a dual-lens SKILL.md + CARD.md draft. |
 | `verify-vault` | `python .agents/skills/book-to-skill-forge/scripts/lit_cli.py verify-vault` | Verify verbatim claim quotes against transcript cues and mint an isnad vault item. |
 | `tfidf-links` | `python .agents/skills/book-to-skill-forge/scripts/lit_cli.py tfidf-links` | Compute TF-IDF cosine links across literature and transcript notes. |
-| `inspect-bundle` | `python .agents/skills/book-to-skill-forge/scripts/lit_cli.py inspect-bundle` | Execute CLI step. |
-| `kg-export` | `python .agents/skills/book-to-skill-forge/scripts/lit_cli.py kg-export` | Execute CLI step. |
+| `inspect-bundle` | `python .agents/skills/book-to-skill-forge/scripts/lit_cli.py inspect-bundle` | Verify bundle/2 schema, digest, and facet integrity. |
+| `kg-export` | `python .agents/skills/book-to-skill-forge/scripts/lit_cli.py kg-export` | Export bundle/2 facts as typed kg_triples/1 records. |
 | `run-pipeline` | `python .agents/skills/book-to-skill-forge/scripts/lit_cli.py run-pipeline` | Run the end-to-end literature and media distillation pipeline. |
 
 ## Snap-Together Protocol

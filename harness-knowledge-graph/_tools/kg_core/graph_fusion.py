@@ -234,6 +234,7 @@ def fuse_triple_envelopes(
                 "inferred_count": sum(1 for t in fused_triples if t["inferred"]),
                 "corroborated_count": len(corroborated),
                 "cross_harness_corroborated_count": len(cross_source),
+                "corroboration_basis": "asserted_provenance_consistency_only",
                 "as_of": as_of,
                 "source_schemas": sorted(source_schemas),
                 "triples": fused_triples,

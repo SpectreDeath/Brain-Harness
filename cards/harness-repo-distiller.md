@@ -58,8 +58,8 @@ Entrypoint: `python .agents/skills/repo-triad-forge/scripts/distill_cli.py`
 | `verify-quotes` | `python .agents/skills/repo-triad-forge/scripts/distill_cli.py verify-quotes` | Verify exact character offsets for cited repo quotes under raw_dir. |
 | `harvest-trajectory` | `python .agents/skills/repo-triad-forge/scripts/distill_cli.py harvest-trajectory` | Extract failing->recovered motifs via overlapping k-step trajectory indexing. |
 | `stage-ki` | `python .agents/skills/repo-triad-forge/scripts/distill_cli.py stage-ki` | Stage dual-file KI (.md narrative + .meta.json) payload in memory for human review. |
-| `inspect-bundle` | `python .agents/skills/repo-triad-forge/scripts/distill_cli.py inspect-bundle` | Execute CLI step. |
-| `kg-export` | `python .agents/skills/repo-triad-forge/scripts/distill_cli.py kg-export` | Execute CLI step. |
+| `inspect-bundle` | `python .agents/skills/repo-triad-forge/scripts/distill_cli.py inspect-bundle` | Verify bundle/2 schema, digest, and facet integrity. |
+| `kg-export` | `python .agents/skills/repo-triad-forge/scripts/distill_cli.py kg-export` | Export bundle/2 facts as typed kg_triples/1 records. |
 | `run-pipeline` | `python .agents/skills/repo-triad-forge/scripts/distill_cli.py run-pipeline` | Run the end-to-end repository and trajectory distillation pipeline. |
 
 ## Snap-Together Protocol

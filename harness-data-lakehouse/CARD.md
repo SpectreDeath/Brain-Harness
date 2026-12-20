@@ -62,8 +62,8 @@ Entrypoint: `python .agents/skills/data-management-architect/scripts/lake_cli.py
 | `merge-contract` | `python .agents/skills/data-management-architect/scripts/lake_cli.py merge-contract` | Refresh physical schema fields while preserving human-curated metadata fields. |
 | `profile-dataset` | `python .agents/skills/data-management-architect/scripts/lake_cli.py profile-dataset` | Profile CSV/JSONL Medallion completeness and golden-record deduplication. |
 | `verify-dag` | `python .agents/skills/data-management-architect/scripts/lake_cli.py verify-dag` | Verify declarative SQL reporting DAG lineage, acyclicity, and DDL safety. |
-| `inspect-bundle` | `python .agents/skills/data-management-architect/scripts/lake_cli.py inspect-bundle` | Execute CLI step. |
-| `kg-export` | `python .agents/skills/data-management-architect/scripts/lake_cli.py kg-export` | Execute CLI step. |
+| `inspect-bundle` | `python .agents/skills/data-management-architect/scripts/lake_cli.py inspect-bundle` | Verify bundle/2 schema, digest, and facet integrity. |
+| `kg-export` | `python .agents/skills/data-management-architect/scripts/lake_cli.py kg-export` | Export bundle/2 facts as typed kg_triples/1 records. |
 | `run-pipeline` | `python .agents/skills/data-management-architect/scripts/lake_cli.py run-pipeline` | Run the end-to-end data lakehouse verification pipeline. |
 
 ## Snap-Together Protocol

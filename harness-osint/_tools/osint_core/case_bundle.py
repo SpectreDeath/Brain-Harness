@@ -279,6 +279,7 @@ def _append_case_record_triples(record: dict[str, Any], prov: str, triples: list
                 "b": b,
                 "d": d,
                 "u": u,
+                "u_basis": "assumed_fixed",
                 "a": 0.5,
                 "projected_p": round(b + 0.5 * u, 4),
                 "claim_type": "case_entity",

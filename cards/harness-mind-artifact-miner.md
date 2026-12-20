@@ -58,8 +58,8 @@ Entrypoint: `python .agents/skills/mind-reader/scripts/mind_cli.py`
 | `salvage-sandbox` | `python .agents/skills/mind-reader/scripts/mind_cli.py salvage-sandbox` | Scan a sandbox directory read-only, indexing reusable scripts while quarantining secrets. |
 | `mine-timeline` | `python .agents/skills/mind-reader/scripts/mind_cli.py mine-timeline` | Order IDE brain plan-revision events deterministically. |
 | `questio-gate` | `python .agents/skills/mind-reader/scripts/mind_cli.py questio-gate` | Verify Objections, Sed Contra, Respondeo & Replies before irreversible mutations. |
-| `inspect-bundle` | `python .agents/skills/mind-reader/scripts/mind_cli.py inspect-bundle` | Execute CLI step. |
-| `kg-export` | `python .agents/skills/mind-reader/scripts/mind_cli.py kg-export` | Execute CLI step. |
+| `inspect-bundle` | `python .agents/skills/mind-reader/scripts/mind_cli.py inspect-bundle` | Verify bundle/2 schema, digest, and facet integrity. |
+| `kg-export` | `python .agents/skills/mind-reader/scripts/mind_cli.py kg-export` | Export bundle/2 facts as typed kg_triples/1 records. |
 | `mine-conversations` | `python .agents/skills/mind-reader/scripts/mind_cli.py mine-conversations` | Reflect read-only on an Antigravity conversations directory (.db SQLite WAL + .pb). |
 | `run-pipeline` | `python .agents/skills/mind-reader/scripts/mind_cli.py run-pipeline` | Run the end-to-end mind artifact mining & Questio gate pipeline. |
 

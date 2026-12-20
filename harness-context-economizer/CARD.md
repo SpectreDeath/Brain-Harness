@@ -57,8 +57,8 @@ Entrypoint: `python .agents/skills/token-economizer/scripts/ctx_cli.py`
 | *default* | `run-pipeline fixtures/ctx_manifest.json --detail complete` | Emits `pipeline_report/1` |
 | `audit-budgets` | `python .agents/skills/token-economizer/scripts/ctx_cli.py audit-budgets` | Audit AGENTS.md line cap, Rule 44 skill description budgets & markdown links. |
 | `compress` | `python .agents/skills/token-economizer/scripts/ctx_cli.py compress` | Compress a verbose tool log deterministically using SmartCrusher. |
-| `inspect-bundle` | `python .agents/skills/token-economizer/scripts/ctx_cli.py inspect-bundle` | Execute CLI step. |
-| `kg-export` | `python .agents/skills/token-economizer/scripts/ctx_cli.py kg-export` | Execute CLI step. |
+| `inspect-bundle` | `python .agents/skills/token-economizer/scripts/ctx_cli.py inspect-bundle` | Verify bundle/2 schema, digest, and facet integrity. |
+| `kg-export` | `python .agents/skills/token-economizer/scripts/ctx_cli.py kg-export` | Export bundle/2 facts as typed kg_triples/1 records. |
 | `run-pipeline` | `python .agents/skills/token-economizer/scripts/ctx_cli.py run-pipeline` | Run the end-to-end context-economizer pipeline. |
 | `trace-record` | `python .agents/skills/token-economizer/scripts/ctx_cli.py trace-record` | Append a content-addressed prefix-delta request record outside the workspace. |
 | `trace-verify` | `python .agents/skills/token-economizer/scripts/ctx_cli.py trace-verify` | Rebuild recorded request SEQ_NUM from prefix deltas and verify byte SHA-256. |

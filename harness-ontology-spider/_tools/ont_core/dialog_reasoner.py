@@ -158,6 +158,35 @@ def run_dialog_queries(
     for s in adj:
         adj[s].sort()
 
+    if start_node is not None and start_node not in entities and start_node not in adj:
+        facets = {
+            "dialog_reasoning": make_facet(
+                "dialog_reasoning",
+                {
+                    "status": "error",
+                    "error": "unknown_start_node",
+                    "fact_count": len(facts),
+                    "entity_count": len(entities),
+                    "start_node": start_node,
+                    "target_node": target_node,
+                    "reachable_count": 0,
+                    "reachable": [],
+                    "shortest_path": None,
+                    "cycles_detected": 0,
+                },
+                coverage=CoverageDeclaration.partial(1, scope="dialog"),
+                item_count=len(facts),
+            )
+        }
+        return make_envelope(
+            target_path=source_label,
+            detected_kind="dialog_reasoning",
+            facets=facets,
+            signatures=[make_signature("dialog_reasoner", "cycle_safe_bfs", {"error": "unknown_start_node"})],
+            source_mode="formal_reasoning",
+            sha256=sha256_hex(json.dumps(facts, sort_keys=True)),
+        )
+
     root = start_node or (sorted(adj)[0] if adj else None)
     reachable: list[dict[str, Any]] = []
     shortest_path: list[dict[str, str]] | None = None

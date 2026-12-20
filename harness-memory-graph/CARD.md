@@ -59,8 +59,8 @@ Entrypoint: `python .agents/skills/ebbinghaus-memory-governor/scripts/mem_cli.py
 | `dedup-entities` | `python .agents/skills/ebbinghaus-memory-governor/scripts/mem_cli.py dedup-entities` | Gate low-entropy noise and cluster duplicates via 32-perm MinHash/LSH. |
 | `rank-okf` | `python .agents/skills/ebbinghaus-memory-governor/scripts/mem_cli.py rank-okf` | Rank OKF knowledge chunks via Okapi BM25. |
 | `curate-traps` | `python .agents/skills/ebbinghaus-memory-governor/scripts/mem_cli.py curate-traps` | Consolidate killed levers into a capped mechanism-level dead-end traps ledger. |
-| `inspect-bundle` | `python .agents/skills/ebbinghaus-memory-governor/scripts/mem_cli.py inspect-bundle` | Execute CLI step. |
-| `kg-export` | `python .agents/skills/ebbinghaus-memory-governor/scripts/mem_cli.py kg-export` | Execute CLI step. |
+| `inspect-bundle` | `python .agents/skills/ebbinghaus-memory-governor/scripts/mem_cli.py inspect-bundle` | Verify bundle/2 schema, digest, and facet integrity. |
+| `kg-export` | `python .agents/skills/ebbinghaus-memory-governor/scripts/mem_cli.py kg-export` | Export bundle/2 facts as typed kg_triples/1 records. |
 | `run-pipeline` | `python .agents/skills/ebbinghaus-memory-governor/scripts/mem_cli.py run-pipeline` | Run the end-to-end memory-graph pipeline. |
 
 ## Snap-Together Protocol

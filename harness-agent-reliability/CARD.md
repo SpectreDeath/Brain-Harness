@@ -60,8 +60,8 @@ Entrypoint: `python .agents/skills/agentic-reliability-harness/scripts/rel_cli.p
 | `paired-ttest` | `python .agents/skills/agentic-reliability-harness/scripts/rel_cli.py paired-ttest` | Run paired t-test regression gating between baseline and candidate golden scores. |
 | `aa-keep-gate` | `python .agents/skills/agentic-reliability-harness/scripts/rel_cli.py aa-keep-gate` | Gate candidate promotion using an A/A-calibrated noise floor, unanimity, and fresh confirmation. |
 | `audit-independence` | `python .agents/skills/agentic-reliability-harness/scripts/rel_cli.py audit-independence` | Audit verifier independence classes, provider correlation, artifact digests & result confirmation status. |
-| `inspect-bundle` | `python .agents/skills/agentic-reliability-harness/scripts/rel_cli.py inspect-bundle` | Execute CLI step. |
-| `kg-export` | `python .agents/skills/agentic-reliability-harness/scripts/rel_cli.py kg-export` | Execute CLI step. |
+| `inspect-bundle` | `python .agents/skills/agentic-reliability-harness/scripts/rel_cli.py inspect-bundle` | Verify bundle/2 schema, digest, and facet integrity. |
+| `kg-export` | `python .agents/skills/agentic-reliability-harness/scripts/rel_cli.py kg-export` | Export bundle/2 facts as typed kg_triples/1 records. |
 | `run-pipeline` | `python .agents/skills/agentic-reliability-harness/scripts/rel_cli.py run-pipeline` | Run the end-to-end reliability, calibration & uncertainty pipeline. |
 | `classify-retry` | `python .agents/skills/agentic-reliability-harness/scripts/rel_cli.py classify-retry` | Classify error/refusal retry eligibility and enforce fail-closed safety refusal rules. |
 

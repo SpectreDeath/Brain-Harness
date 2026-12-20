@@ -58,8 +58,8 @@ Entrypoint: `python .agents/skills/skill-eval-assurance-runner/scripts/skf_cli.p
 | `lint-skill` | `python .agents/skills/skill-eval-assurance-runner/scripts/skf_cli.py lint-skill` | Lint SKILL.md frontmatter, negative boundaries, line/char budgets, and CARD.md pipes. |
 | `wilson-eval` | `python .agents/skills/skill-eval-assurance-runner/scripts/skf_cli.py wilson-eval` | Compute exact 95% Wilson CIs and uplift assurance gate between baseline & candidate trials. |
 | `scaffold-dryrun` | `python .agents/skills/skill-eval-assurance-runner/scripts/skf_cli.py scaffold-dryrun` | Render deterministic SKILL.md and CARD.md drafts from a JSON spec without writing files. |
-| `inspect-bundle` | `python .agents/skills/skill-eval-assurance-runner/scripts/skf_cli.py inspect-bundle` | Execute CLI step. |
-| `kg-export` | `python .agents/skills/skill-eval-assurance-runner/scripts/skf_cli.py kg-export` | Execute CLI step. |
+| `inspect-bundle` | `python .agents/skills/skill-eval-assurance-runner/scripts/skf_cli.py inspect-bundle` | Verify bundle/2 schema, digest, and facet integrity. |
+| `kg-export` | `python .agents/skills/skill-eval-assurance-runner/scripts/skf_cli.py kg-export` | Export bundle/2 facts as typed kg_triples/1 records. |
 | `run-pipeline` | `python .agents/skills/skill-eval-assurance-runner/scripts/skf_cli.py run-pipeline` | Run the end-to-end skill-factory assurance pipeline. |
 
 ## Snap-Together Protocol

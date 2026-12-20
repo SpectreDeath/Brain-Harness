@@ -266,11 +266,14 @@ def run_stylo_analysis(request: AnalysisRequest, *, budgets: Budgets | None = No
             source_label=request.target_label,
         )
         envelopes.append(rd_env)
+        cmp_lims = list(cmp_env.get("limitations") or [])
+        rd_lims = list(rd_env.get("limitations") or [])
         stylo_summary = {
             "top_candidate": cmp_env["facets"]["stylometry"]["data"]["top_candidate"],
             "confidence_margin": cmp_env["facets"]["stylometry"]["data"]["confidence_margin"],
             "rolling_windows": rd_env["facets"]["stylometry"]["data"]["window_count"],
             "shift_detected": rd_env["facets"]["stylometry"]["data"]["shift_detected"],
+            "limitations": list(dict.fromkeys(cmp_lims + rd_lims)),
         }
 
         if request.impostors and request.suspect_author:

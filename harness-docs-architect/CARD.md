@@ -59,8 +59,8 @@ Entrypoint: `python .agents/skills/developer-docs-architect/scripts/doc_cli.py`
 | `lint-diataxis` | `python .agents/skills/developer-docs-architect/scripts/doc_cli.py lint-diataxis` | Lint Markdown docs for Diataxis balance, heading hierarchy, links, and OpenAPI routes. |
 | `validate-diagram` | `python .agents/skills/developer-docs-architect/scripts/doc_cli.py validate-diagram` | Validate declarative diagram clusters, edges, acyclicity, and Mermaid output. |
 | `link-refs` | `python .agents/skills/developer-docs-architect/scripts/doc_cli.py link-refs` | Link unambiguous references in Markdown while skipping code blocks, existing links, and ambiguous IDs. |
-| `inspect-bundle` | `python .agents/skills/developer-docs-architect/scripts/doc_cli.py inspect-bundle` | Execute CLI step. |
-| `kg-export` | `python .agents/skills/developer-docs-architect/scripts/doc_cli.py kg-export` | Execute CLI step. |
+| `inspect-bundle` | `python .agents/skills/developer-docs-architect/scripts/doc_cli.py inspect-bundle` | Verify bundle/2 schema, digest, and facet integrity. |
+| `kg-export` | `python .agents/skills/developer-docs-architect/scripts/doc_cli.py kg-export` | Export bundle/2 facts as typed kg_triples/1 records. |
 | `run-pipeline` | `python .agents/skills/developer-docs-architect/scripts/doc_cli.py run-pipeline` | Run the end-to-end documentation architecture pipeline. |
 
 ## Snap-Together Protocol

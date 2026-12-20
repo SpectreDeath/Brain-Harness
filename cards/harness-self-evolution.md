@@ -58,8 +58,8 @@ Entrypoint: `python .agents/skills/harness-compass/scripts/evo_cli.py`
 | `diagnose-harness` | `python .agents/skills/harness-compass/scripts/evo_cli.py diagnose-harness` | Audit a materialized harness directory against 5-part & 4-gate invariants. |
 | `eval-compass` | `python .agents/skills/harness-compass/scripts/evo_cli.py eval-compass` | Evaluate evolutionary mutations under HarnessCompass & R3 veto gates. |
 | `reflect` | `python .agents/skills/harness-compass/scripts/evo_cli.py reflect` | Extract recurring failure motifs and stage non-auto-adopted proposal drafts. |
-| `inspect-bundle` | `python .agents/skills/harness-compass/scripts/evo_cli.py inspect-bundle` | Execute CLI step. |
-| `kg-export` | `python .agents/skills/harness-compass/scripts/evo_cli.py kg-export` | Execute CLI step. |
+| `inspect-bundle` | `python .agents/skills/harness-compass/scripts/evo_cli.py inspect-bundle` | Verify bundle/2 schema, digest, and facet integrity. |
+| `kg-export` | `python .agents/skills/harness-compass/scripts/evo_cli.py kg-export` | Export bundle/2 facts as typed kg_triples/1 records. |
 | `run-pipeline` | `python .agents/skills/harness-compass/scripts/evo_cli.py run-pipeline` | Run the end-to-end self-evolution pipeline. |
 | `meta-promote` | `python .agents/skills/harness-compass/scripts/evo_cli.py meta-promote` | Evaluate a candidate vs incumbent harness under the Meta-Harness blended score and leakage guard. |
 | `repair-toolcall` | `python .agents/skills/harness-compass/scripts/evo_cli.py repair-toolcall` | Deterministically repair markdown-fenced, trailing-comma, or truncated tool-call JSON. |

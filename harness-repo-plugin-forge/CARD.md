@@ -58,8 +58,8 @@ Entrypoint: `python .agents/skills/external-repo-bridge-forge/scripts/rpf_cli.py
 | `audit-repo` | `python .agents/skills/external-repo-bridge-forge/scripts/rpf_cli.py audit-repo` | Run a 4-axis architectural repo audit while pruning external/test fixture subtrees. |
 | `validate-plugin` | `python .agents/skills/external-repo-bridge-forge/scripts/rpf_cli.py validate-plugin` | Validate HarnessPlugin ServiceKey contracts and zero-fork boundary config. |
 | `prune-bridge` | `python .agents/skills/external-repo-bridge-forge/scripts/rpf_cli.py prune-bridge` | Prune BrainBridge noise paths and extract architectural commits. |
-| `inspect-bundle` | `python .agents/skills/external-repo-bridge-forge/scripts/rpf_cli.py inspect-bundle` | Execute CLI step. |
-| `kg-export` | `python .agents/skills/external-repo-bridge-forge/scripts/rpf_cli.py kg-export` | Execute CLI step. |
+| `inspect-bundle` | `python .agents/skills/external-repo-bridge-forge/scripts/rpf_cli.py inspect-bundle` | Verify bundle/2 schema, digest, and facet integrity. |
+| `kg-export` | `python .agents/skills/external-repo-bridge-forge/scripts/rpf_cli.py kg-export` | Export bundle/2 facts as typed kg_triples/1 records. |
 | `run-pipeline` | `python .agents/skills/external-repo-bridge-forge/scripts/rpf_cli.py run-pipeline` | Run the end-to-end 4-axis audit, plugin validation & bridge pruning pipeline. |
 
 ## Snap-Together Protocol

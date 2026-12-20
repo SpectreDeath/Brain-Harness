@@ -60,7 +60,12 @@ def extract_cli_commands(cli_path: Path) -> list[dict[str, str]]:
                 else:
                     cmd_name = node.name.removeprefix("cmd_").replace("_", "-")
         if cmd_name:
-            doc = (ast.get_docstring(node) or "Execute CLI step.").splitlines()[0].strip()
+            _fallback_docs = {
+                "inspect-bundle": "Verify bundle/2 schema, digest, and facet integrity.",
+                "kg-export": "Export bundle/2 facts as typed kg_triples/1 records.",
+            }
+            fallback = _fallback_docs.get(cmd_name, f"Run '{cmd_name}' CLI command.")
+            doc = (ast.get_docstring(node) or fallback).splitlines()[0].strip()
             cmds.append({"command": cmd_name, "doc": doc.replace("|", "/")})
     return cmds
 
