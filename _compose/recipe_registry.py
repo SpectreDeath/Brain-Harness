@@ -280,18 +280,28 @@ def audit_recipes(
             freshness_basis = "unbacked_self_declared_receipt"
         else:
             ep = mem_by_receipt[last_rec]
-            ep_tags = {str(t).lower() for t in (ep.get("tags") or [])}
             ep_chain = [str(h) for h in (ep.get("harness_chain") or []) if h]
             ep_rid = ep.get("recipe_id")
+            ep_rsha = ep.get("recipe_sha256")
             q_str = str(ep.get("query") or "")
             recipe_chain = [str(s.get("harness") or "") for s in (doc.get("steps") or []) if isinstance(s, dict) and s.get("harness")]
-            id_bound = (ep_rid == rid) or (rid.lower() in ep_tags) or (q_str == f"studio:{rid}")
-            chain_bound = bool(ep_chain) and bool(recipe_chain) and set(ep_chain) == set(recipe_chain)
+            current_rsha = sha256_hex(canonical_json(doc)) if isinstance(doc, dict) else ""
+            # Exact case-sensitive recipe binding (no generic tag collision)
+            id_bound = (ep_rid == rid) or (ep_rid is None and q_str == f"studio:{rid}")
+            # Exact ordered harness chain (deduplicated preserving order) matches recipe steps
+            recipe_chain_dedup = list(dict.fromkeys(recipe_chain))
+            chain_bound = bool(ep_chain) and bool(recipe_chain) and (ep_chain == recipe_chain or ep_chain == recipe_chain_dedup)
+            sha_bound = bool(ep_rsha) and ep_rsha == current_rsha
             if not (id_bound and chain_bound):
                 freshness = "STALE"
                 age_days = None
                 retention = 0.0
                 freshness_basis = "receipt_recipe_mismatch"
+            elif not sha_bound:
+                freshness = "STALE"
+                age_days = None
+                retention = 0.0
+                freshness_basis = "recipe_content_sha256_mismatch"
             else:
                 ep_obs = str(ep.get("observed_at_utc") or "").strip()
                 if not ep_obs:

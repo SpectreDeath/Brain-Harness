@@ -173,6 +173,42 @@ def test_run_recipe_refuses_escaped_or_symlinked_harness_dir(tmp_path: Path) -> 
     assert not marker.exists(), "Symlinked harness dir executed"
 
 
+def test_discover_harness_dirs_and_dashboard_exclude_symlinks(tmp_path: Path) -> None:
+    from _compose.dashboard_service import discover_test_targets
+    from _compose.io_guard import discover_harness_dirs
+
+    ws = tmp_path / "ws"
+    outside = tmp_path / "outside"
+    ws.mkdir()
+    outside.mkdir()
+    (outside / "tests").mkdir()
+    (outside / "tests" / "test_evil.py").write_text("def test_x(): assert True\n", encoding="utf-8")
+    real_h = ws / "harness-real"
+    real_h.mkdir()
+
+    sym_h = ws / "harness-evil"
+    try:
+        sym_h.symlink_to(outside, target_is_directory=True)
+    except OSError:
+        return
+
+    found = [p.name for p in discover_harness_dirs(ws)]
+    assert "harness-real" in found
+    assert "harness-evil" not in found
+
+    targets = discover_test_targets(ws)
+    assert not any("evil" in k or "evil" in str(v) for k, v in targets.items())
+
+
+def test_invoke_harness_cli_refuses_nonexistent_harness_with_explicit_cli(tmp_path: Path) -> None:
+    ws = tmp_path / "ws"
+    ws.mkdir()
+    stray = ws / "stray.py"
+    stray.write_text("print('{}')", encoding="utf-8")
+    with pytest.raises(ComposeFailure):
+        invoke_harness_cli(ws, "harness-ghost", ["--help"], cli_path=stray)
+
+
 def test_portal_transport_refuses_prefix_bypass_cli(tmp_path: Path) -> None:
     import sys
 
@@ -327,16 +363,19 @@ def test_receipt_reports_unkeyed_checksum_and_freshness_rejects_bogus_receipt_id
     assert forged_rec["freshness"] == "STALE"
     assert forged_rec["freshness_basis"] == "unbacked_self_declared_receipt"
 
-    # Backed episode with future observed_at_utc rejected; old observed_at_utc overrides forged meta timestamp
+    # Backed episode with future observed_at_utc rejected; generic tag / case-variant / edited content all rejected
+    from _compose.io_guard import canonical_json, sha256_hex
+
     mem_path = tmp_path / "snap_memory.json"
     future_rid = "compb:" + ("e" * 64)
+    future_doc = {**forged_doc, "recipe_id": "future_fresh", "meta": {**forged_doc["meta"], "last_receipt_id": future_rid}}
+    future_sha = sha256_hex(canonical_json(future_doc))
     mem_path.write_text(
         '{"schema":"compose_core.snap_memory/1","episodes":['
-        f'{{"episode_id":"ep:fut","query":"q","harness_chain":["harness-osint"],"ports_used":[],"tags":["future_fresh"],"outcome":"ok","receipt_id":"{future_rid}","observed_at_utc":"2099-01-01T00:00:00Z"}}'
+        f'{{"episode_id":"ep:fut","query":"q","harness_chain":["harness-osint"],"ports_used":[],"tags":["refresh"],"outcome":"ok","receipt_id":"{future_rid}","recipe_id":"future_fresh","recipe_sha256":"{future_sha}","observed_at_utc":"2099-01-01T00:00:00Z"}}'
         ']}',
         encoding="utf-8",
     )
-    future_doc = {**forged_doc, "meta": {**forged_doc["meta"], "last_receipt_id": future_rid}}
     future_audit = audit_recipes(
         _ROOT,
         loaded_recipes={"future_fresh": (rdir / "future_fresh.json", future_doc)},
@@ -346,6 +385,35 @@ def test_receipt_reports_unkeyed_checksum_and_freshness_rejects_bogus_receipt_id
     )
     assert future_audit["recipes"][0]["freshness"] == "STALE"
     assert future_audit["recipes"][0]["freshness_basis"] == "future_timestamp_rejected"
+
+    # Generic tag collision ('refresh'), case-variant id ('FUTURE_FRESH'), and edited args must ALL be STALE
+    good_rid = "compb:" + ("a" * 64)
+    good_doc = {**doc, "recipe_id": "exact_recipe", "meta": {**doc["meta"], "last_receipt_id": good_rid}}
+    good_sha = sha256_hex(canonical_json(good_doc))
+    mem_path.write_text(
+        '{"schema":"compose_core.snap_memory/1","episodes":['
+        f'{{"episode_id":"ep:good","query":"studio:exact_recipe","harness_chain":["harness-osint"],"ports_used":[],"tags":["refresh","studio"],"outcome":"ok","receipt_id":"{good_rid}","recipe_id":"exact_recipe","recipe_sha256":"{good_sha}","observed_at_utc":"2026-12-20T00:30:00Z"}}'
+        ']}',
+        encoding="utf-8",
+    )
+    # 1. Legit exact match -> FRESH
+    ok_audit = audit_recipes(_ROOT, loaded_recipes={"exact_recipe": (rdir / "exact_recipe.json", good_doc)}, recipes_dir=rdir, memory_path=mem_path, now_utc="2026-12-20T01:00:00Z")
+    assert ok_audit["recipes"][0]["freshness"] == "FRESH"
+    # 2. Generic tag collision -> STALE
+    tag_doc = {**good_doc, "recipe_id": "refresh"}
+    tag_audit = audit_recipes(_ROOT, loaded_recipes={"refresh": (rdir / "refresh.json", tag_doc)}, recipes_dir=rdir, memory_path=mem_path, now_utc="2026-12-20T01:00:00Z")
+    assert tag_audit["recipes"][0]["freshness"] == "STALE"
+    assert tag_audit["recipes"][0]["freshness_basis"] == "receipt_recipe_mismatch"
+    # 3. Case-variant id -> STALE
+    case_doc = {**good_doc, "recipe_id": "EXACT_RECIPE"}
+    case_audit = audit_recipes(_ROOT, loaded_recipes={"EXACT_RECIPE": (rdir / "EXACT_RECIPE.json", case_doc)}, recipes_dir=rdir, memory_path=mem_path, now_utc="2026-12-20T01:00:00Z")
+    assert case_audit["recipes"][0]["freshness"] == "STALE"
+    assert case_audit["recipes"][0]["freshness_basis"] == "receipt_recipe_mismatch"
+    # 4. Edited args with same recipe_id + harness set -> STALE (sha256 mismatch)
+    edited_doc = {**good_doc, "steps": [{"id": "s1", "harness": "harness-osint", "args": ["--version"]}]}
+    edited_audit = audit_recipes(_ROOT, loaded_recipes={"exact_recipe": (rdir / "exact_recipe.json", edited_doc)}, recipes_dir=rdir, memory_path=mem_path, now_utc="2026-12-20T01:00:00Z")
+    assert edited_audit["recipes"][0]["freshness"] == "STALE"
+    assert edited_audit["recipes"][0]["freshness_basis"] == "recipe_content_sha256_mismatch"
 
     # Copying another recipe's real recent receipt MUST NOT yield FRESH
     other_rid = "compb:" + ("d" * 64)

@@ -62,6 +62,10 @@ def test_duplicate_and_staleness_detection_in_isolated_workspace(tmp_path: Path)
         encoding="utf-8",
     )
 
+    from _compose.io_guard import canonical_json, sha256_hex
+
+    fresh_doc = {**base_recipe, "recipe_id": "a_fresh"}
+    stale_doc = {**base_recipe, "recipe_id": "c_stale", "meta": stale_meta}
     base_chain = [str(s.get("harness") or "") for s in (base_recipe.get("steps") or []) if s.get("harness")]
     mem_path.write_text(
         json.dumps({
@@ -75,6 +79,8 @@ def test_duplicate_and_staleness_detection_in_isolated_workspace(tmp_path: Path)
                     "tags": ["a_fresh"],
                     "outcome": "ok",
                     "receipt_id": fresh_rid,
+                    "recipe_id": "a_fresh",
+                    "recipe_sha256": sha256_hex(canonical_json(fresh_doc)),
                     "observed_at_utc": "2026-12-18T12:00:00Z",
                 },
                 {
@@ -85,6 +91,8 @@ def test_duplicate_and_staleness_detection_in_isolated_workspace(tmp_path: Path)
                     "tags": ["c_stale"],
                     "outcome": "ok",
                     "receipt_id": old_rid,
+                    "recipe_id": "c_stale",
+                    "recipe_sha256": sha256_hex(canonical_json(stale_doc)),
                     "observed_at_utc": "2026-01-01T00:00:00Z",
                 },
             ],

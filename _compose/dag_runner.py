@@ -110,12 +110,18 @@ def invoke_harness_cli(
     b = SettingsRegistry.coerce_policy(settings, budgets=budgets).budgets
     bounded_timeout = validate_step_timeout(b.step_timeout_seconds)
     resolved_cli = Path(cli_path).resolve() if cli_path is not None else resolve_harness_cli(root, harness_name, catalog=catalog)
-    hdir = (root / harness_name).resolve()
-    if hdir.is_dir() and not resolved_cli.is_relative_to(hdir):
+    clean_hname = harness_name.strip()
+    if not clean_hname or clean_hname in {".", ".."} or "/" in clean_hname or "\\" in clean_hname or ".." in clean_hname or "\x00" in clean_hname or Path(clean_hname).is_absolute():
+        raise ComposeFailure("access", f"Invalid harness name {harness_name!r}", operation=operation)
+    raw_hdir = root / clean_hname
+    if raw_hdir.is_symlink():
+        raise ComposeFailure("access", f"Harness directory must not be a symlink: {clean_hname!r}", operation=operation, path=raw_hdir)
+    hdir = raw_hdir.resolve()
+    if hdir.parent != root or not hdir.is_dir():
+        raise ComposeFailure("access", f"Harness directory missing or outside workspace root: {clean_hname!r}", operation=operation, path=hdir)
+    if not resolved_cli.is_relative_to(hdir):
         raise ComposeFailure("access", f"CLI entrypoint {resolved_cli} escapes harness root {hdir}", operation=operation, path=resolved_cli)
-    if not resolved_cli.is_relative_to(root):
-        raise ComposeFailure("access", f"CLI entrypoint {resolved_cli} escapes workspace root {root}", operation=operation, path=resolved_cli)
-    workdir = hdir if hdir.is_dir() else resolved_cli.parent
+    workdir = hdir
     env = build_subprocess_env(root, env_policy)
     args_list = [str(a) for a in cmd_args]
     if executor is not None:
@@ -852,6 +858,8 @@ def execute_and_record(
                 tags=tags,
                 outcome="ok",
                 receipt_id=receipt.get("receipt_id"),
+                recipe_id=receipt.get("recipe_id"),
+                recipe_sha256=receipt.get("recipe_sha256"),
                 budgets=b,
             )
     return receipt, verified

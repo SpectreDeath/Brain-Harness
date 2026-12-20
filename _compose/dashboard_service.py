@@ -73,8 +73,13 @@ def discover_test_targets(workspace_root: Path) -> dict[str, dict[str, Any]]:
     }
     known_paths = {p for spec in _TEST_TARGETS.values() for p in spec[1]}
 
-    for root_test in sorted((root / "tests").glob("test_*.py")) if (root / "tests").is_dir() else []:
-        rel = root_test.relative_to(root).as_posix()
+    for root_test in sorted((root / "tests").glob("test_*.py")) if (root / "tests").is_dir() and not (root / "tests").is_symlink() else []:
+        if root_test.is_symlink():
+            continue
+        resolved_rt = root_test.resolve()
+        if not resolved_rt.is_relative_to(root):
+            continue
+        rel = resolved_rt.relative_to(root).as_posix()
         if rel not in known_paths:
             key = root_test.stem
             if key not in targets:
@@ -82,11 +87,16 @@ def discover_test_targets(workspace_root: Path) -> dict[str, dict[str, Any]]:
 
     for hdir in discover_harness_dirs(root):
         tests_dir = hdir / "tests"
-        if not tests_dir.is_dir():
+        if tests_dir.is_symlink() or not tests_dir.is_dir():
             continue
         hslug = hdir.name.removeprefix("harness-")
         for htest in sorted(tests_dir.glob("test_*.py")):
-            rel = htest.relative_to(root).as_posix()
+            if htest.is_symlink():
+                continue
+            resolved_ht = htest.resolve()
+            if not resolved_ht.is_relative_to(hdir):
+                continue
+            rel = resolved_ht.relative_to(root).as_posix()
             if rel in known_paths:
                 continue
             stem = htest.stem
@@ -167,6 +177,13 @@ def run_pytest_target(
     entry = targets[target_key]
     label = str(entry["label"])
     rel_paths = list(entry["paths"])
+    for rel_p in rel_paths:
+        cand = root / rel_p
+        if cand.is_symlink() or any(parent.is_symlink() for parent in cand.parents if parent != root and parent.is_relative_to(root)):
+            raise ComposeFailure("access", f"Refusing symlinked test target path: {rel_p!r}", operation="run_tests")
+        resolved_p = cand.resolve()
+        if not resolved_p.is_relative_to(root) or not resolved_p.is_file():
+            raise ComposeFailure("access", f"Test target path escapes workspace root or is missing: {rel_p!r}", operation="run_tests")
     cmd = [sys.executable, "-m", "pytest", "-vv", *rel_paths]
     raw_timeout = (
         budgets.step_timeout_seconds

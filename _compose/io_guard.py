@@ -207,7 +207,11 @@ def discover_harness_dirs(
         if require_non_empty:
             raise ComposeFailure("access", f"No harness-* directories found under {root}", operation=operation, path=root)
         return []
-    dirs = sorted(p for p in root.iterdir() if p.is_dir() and p.name.startswith("harness-"))
+    dirs = sorted(
+        p
+        for p in root.iterdir()
+        if not p.is_symlink() and p.is_dir() and p.name.startswith("harness-") and p.resolve().parent == root
+    )
     if require_non_empty and not dirs:
         raise ComposeFailure("access", f"No harness-* directories found under {root}", operation=operation, path=root)
     return dirs
