@@ -1,0 +1,13 @@
+{
+  "_compose/approval_store.py::arg-type": 1,
+  "_compose/approval_store.py::var-annotated": 1,
+  "_compose/benchmark.py::arg-type": 2,
+  "_compose/cards.py::arg-type": 1,
+  "_compose/compose_cli.py::str-bytes-safe": 1,
+  "_compose/dashboard_service.py::union-attr": 1,
+  "_compose/landscape_kg.py::assignment": 1,
+  "_compose/landscape_kg.py::dict-item": 29,
+  "_compose/ports.py::arg-type": 1,
+  "_compose/recipe_registry.py::assignment": 1,
+  "_compose/recipe_registry.py::union-attr": 8
+}
