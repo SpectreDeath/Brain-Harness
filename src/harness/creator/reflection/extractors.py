@@ -76,7 +76,7 @@ class ArchitectureSeamPatternExtractor(BaseMemoryPatternExtractor):
                             "to eliminate cold-start timeouts."
                         ),
                         anti_pattern="Eagerly provisioning virtualenvs for all user plugins in HarnessRuntime.start().",
-                        confidence=0.98,
+                        confidence=0.0,
                         source_artifacts=[str(rep.file_path)],
                         isnad_claims=[
                             {
@@ -100,7 +100,7 @@ class ArchitectureSeamPatternExtractor(BaseMemoryPatternExtractor):
                             "co-located block to prevent later definitions from shadowing subcommands and breaking CLI test assertions."
                         ),
                         anti_pattern="Redefining CLI command groups at the bottom of cli.py.",
-                        confidence=0.99,
+                        confidence=0.0,
                         source_artifacts=[str(rep.file_path)],
                         isnad_claims=[
                             {
@@ -146,7 +146,7 @@ class TransactionalStepPatternExtractor(BaseMemoryPatternExtractor):
                             "with automatic rollback ('await tx.dispose()') whenever the tool returns an error payload or raises an exception."
                         ),
                         anti_pattern="Mutating shared ServiceContext during tool execution without an ACID boundary.",
-                        confidence=0.96,
+                        confidence=0.0,
                         source_artifacts=[str(rep.file_path)],
                         isnad_claims=[
                             {
@@ -192,7 +192,7 @@ class ComputeCalibrationPatternExtractor(BaseMemoryPatternExtractor):
                             "to fast non-thinking tiers."
                         ),
                         anti_pattern="Using one-size-fits-all model tiers across heterogeneous task surfaces.",
-                        confidence=0.95,
+                        confidence=0.0,
                         source_artifacts=[str(rep.file_path)],
                         isnad_claims=[
                             {
@@ -242,7 +242,7 @@ class ErrorRecoveryPatternExtractor(BaseMemoryPatternExtractor):
                                 "with thread-safe cancellation to prevent blocking the main asyncio loop."
                             ),
                             anti_pattern="Unbounded await calls on external subprocesses.",
-                            confidence=0.92,
+                            confidence=0.0,
                             source_artifacts=[str(tr.log_path)],
                             isnad_claims=[
                                 {
@@ -300,7 +300,7 @@ class TestExecutionPatternExtractor(BaseMemoryPatternExtractor):
                         category="error_recovery",
                         heuristic=heuristic_text,
                         anti_pattern=f"Allowing {test_name} assertion failure to persist across CI cycles.",
-                        confidence=0.97,
+                        confidence=0.0,
                         source_artifacts=[str(rep.file_path)],
                         isnad_claims=[
                             {
