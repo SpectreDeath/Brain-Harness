@@ -36,3 +36,4 @@
 
 - **Plan archive disposition (§C `#39`):** Existing historical docs and `.harness/knowledge/` records are **retained in place (kept)** rather than deleted, because no verified external Drive backup covers all historical files.
 - **Macro listing (§D `#43`):** Macro discovery/clustering surfaces (`services/skills.py`, `commands/garf.py`) are **plan/listing-only** — they do not execute multi-step macro pipelines directly; no constant synergy score is claimed as live execution evidence.
+- **Reflection epistemic status (§D `#47`):** Heuristic/keyword reflection outputs without attached primary evidence are **unverified**; no canned confidence score may be treated as verified fact (aligns with `#48` defaults).
