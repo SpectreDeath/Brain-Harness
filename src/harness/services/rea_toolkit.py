@@ -1858,7 +1858,7 @@ class StandardReaToolkitService:
             "created_at": "2026-10-31T18:49:00Z",
             "updated_at": "2026-10-31T18:49:00Z",
             "isnad": {
-                "status": "VERIFIED",
+                "status": "EXTRACTED_UNVERIFIED",
                 "source_type": "rea_dissection",
                 "source_path": envelope.artifact.path,
                 "evidence_id": evidence_record.evidence_id,

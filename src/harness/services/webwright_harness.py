@@ -77,7 +77,7 @@ class WebwrightSelfReflectionResult(BaseModel):
 
     status: str = Field(default="ok", description="Status indicator (ok, error)")
     verdict: str = Field(..., description="Verdict: success, failure, or partial")
-    confidence: float = Field(default=1.0, description="Confidence assessment (0.0 - 1.0)")
+    confidence: float = Field(default=0.0, description="Confidence assessment (0.0 - 1.0); defaults unassessed")
     reason: str = Field(default="", description="Detailed rationale")
     critique: list[str] = Field(default_factory=list, description="Actionable observations & critique items")
     error: str | None = Field(default=None, description="Error explanation if failed")
