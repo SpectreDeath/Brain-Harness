@@ -33,7 +33,7 @@ class TestUIServer:
         app = create_app(ctx, lifecycle, bus)
         transport = ASGITransport(app=app)
 
-        async with AsyncClient(transport=transport, base_url="http://test") as client:
+        async with AsyncClient(transport=transport, base_url="http://127.0.0.1") as client:
             # 1. Root dashboard HTML
             root_res = await client.get("/")
             assert root_res.status_code == 200
@@ -86,7 +86,7 @@ class TestUIServer:
         app = create_app(ctx, lifecycle, event_bus=None)
         transport = ASGITransport(app=app)
 
-        async with AsyncClient(transport=transport, base_url="http://test") as client:
+        async with AsyncClient(transport=transport, base_url="http://127.0.0.1") as client:
             events_res = await client.get("/api/events")
             assert events_res.status_code == 200
             assert events_res.json() == []
@@ -116,7 +116,7 @@ class TestUIServer:
             app = create_app(runtime)
             transport = ASGITransport(app=app)
 
-            async with AsyncClient(transport=transport, base_url="http://test") as client:
+            async with AsyncClient(transport=transport, base_url="http://127.0.0.1") as client:
                 # 1. Test POST /api/plugins/upload
                 upload_res = await client.post(
                     "/api/plugins/upload",

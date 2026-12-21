@@ -135,13 +135,20 @@ async def upload_plugin(request: Request, file: UploadFile = File(...)) -> dict[
     adapter = request.app.state.adapter
     projection_engine = request.app.state.projection_engine
 
-    if not file.filename or not file.filename.lower().endswith(".zip"):
+    if not file.filename:
+        return {"status": "error", "error": "Only .zip archive uploads are supported"}
+    if "/" in file.filename or "\\" in file.filename or ".." in file.filename:
+        return {"status": "error", "error": "Invalid upload filename"}
+    safe_name = Path(file.filename).name
+    if not safe_name or safe_name in {".", ".."} or not safe_name.lower().endswith(".zip"):
         return {"status": "error", "error": "Only .zip archive uploads are supported"}
 
     try:
-        temp_dir = Path(tempfile.gettempdir()) / "harness_uploads"
+        temp_dir = (Path(tempfile.gettempdir()) / "harness_uploads").resolve()
         temp_dir.mkdir(parents=True, exist_ok=True)
-        temp_file = temp_dir / file.filename
+        temp_file = (temp_dir / safe_name).resolve()
+        if not temp_file.is_relative_to(temp_dir):
+            return {"status": "error", "error": "Invalid upload filename"}
 
         with open(temp_file, "wb") as buffer:
             shutil.copyfileobj(file.file, buffer)
