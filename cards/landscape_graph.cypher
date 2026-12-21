@@ -140,9 +140,9 @@ MERGE (c:Capability {id: "lazy_mcp_cli_manifest"}) MERGE (p:Capability {id: "por
 MERGE (c:Capability {id: "linguistic_fingerprinting"}) MERGE (p:Capability {id: "linguistic_forensics"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "link_collision_scan"}) MERGE (p:Capability {id: "context_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "live_drift_diff"}) MERGE (p:Capability {id: "infrastructure_security"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
-MERGE (c:Capability {id: "live_mcp_acp_http_transports"}) MERGE (p:Capability {id: "portal_connectors"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "local_and_cloud_storage_portal"}) MERGE (p:Capability {id: "portal_connectors"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "logic_level_shifter_check"}) MERGE (p:Capability {id: "electronics_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
+MERGE (c:Capability {id: "mcp_acp_transport_audit"}) MERGE (p:Capability {id: "portal_connectors"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "mcp_server_gateway_bridge"}) MERGE (p:Capability {id: "portal_connectors"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "medallion_pipeline"}) MERGE (p:Capability {id: "data_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "media_exif_metadata"}) MERGE (p:Capability {id: "osint_investigation"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
