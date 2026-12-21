@@ -263,11 +263,11 @@ class TestConversationTrajectoryMinerDeepening:
         meta_json = json.loads(meta_file.read_text(encoding="utf-8"))
         assert "claims" in meta_json
         assert len(meta_json["claims"]) >= 1
-        assert meta_json["provenance"]["isnad_verified"] is True
+        assert meta_json["provenance"]["isnad_verified"] is False
 
         # Verify summary.md includes isnad citations
         summary_text = summary_file.read_text(encoding="utf-8")
-        assert "Verified Isnad Claims" in summary_text
+        assert "Unverified Isnad Claims" in summary_text
 
         # Verify skill CARD.md generated
         assert report.skill_scaffold_path != ""

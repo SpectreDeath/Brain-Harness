@@ -219,7 +219,7 @@ class TestBrainArtifactMinerDeepening:
 
         data = json.loads(meta_file.read_text(encoding="utf-8"))
         assert data["id"] == "ki_test_mining_01"
-        assert data["isnad"]["status"] == "VERIFIED"
+        assert data["isnad"]["status"] == "UNVERIFIED"
         assert len(data["isnad"]["claims"]) == 1
 
         summary_text = summary_file.read_text(encoding="utf-8")

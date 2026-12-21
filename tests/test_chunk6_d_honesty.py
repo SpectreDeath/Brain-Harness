@@ -215,3 +215,99 @@ def test_adjacent_miners_and_joint_query_default_unverified(tmp_path: Path) -> N
     kis = res.get("knowledge_items") or []
     assert len(kis) == 1
     assert kis[0]["isnad_status"] == "UNVERIFIED"
+
+    # 4. joint_query explicit null isnad.status -> UNVERIFIED (not "NONE")
+    ki_null = tmp_path / "vault_q" / "ki_null_status"
+    ki_null.mkdir(parents=True)
+    (ki_null / "metadata.json").write_text(
+        json.dumps({"id": "ki_null_status", "title": "NullProbe", "summary": "null status", "isnad": {"status": None}}),
+        encoding="utf-8",
+    )
+    res_null = query_knowledge_and_skills("NullProbe", vault_dir=str(tmp_path / "vault_q"), root_path=str(tmp_path))
+    assert res_null["knowledge_items"][0]["isnad_status"] == "UNVERIFIED"
+
+
+@pytest.mark.unit
+def test_round5_no_manufactured_verification_surfaces(tmp_path: Path) -> None:
+    import sys
+
+    repo_root = Path(__file__).resolve().parents[1]
+    if str(repo_root) not in sys.path:
+        sys.path.insert(0, str(repo_root))
+
+    from harness.agent.swarm.consensus import BinaryThresholdStrategy
+    from harness.creator.reflection.extractors import ArchitectureSeamPatternExtractor, MemoryPatternPipeline
+    from harness.creator.reflection.models import ReportArtifact
+    from harness.services.ontology_spider import OntologySpiderKernelService
+    from harness.services.storage.isnad_hash import verify_claim_entry
+    from harness.services.storage.models import KnowledgeEdge, KnowledgeItemRecord
+    from harness.services.storage.vault_contradiction import ContradictionDetector, ContradictionReviewItem
+    from plugins.integration_and_io.webwright_harness.engine.reflection import ReflectionMixin
+    from plugins.memory_and_epistemics.media_mind_forge.engine.distillation import distill_knowledge_items
+    from plugins.memory_and_epistemics.media_mind_forge.engine.models import IsnadClaimNode
+    from plugins.security_and_forensics.rea_mobile_firmware.engine.firmware import FirmwareCarvingEngine
+
+    # 1. media_mind_forge: default UNVERIFIED + empty input returns []
+    assert IsnadClaimNode(claim="c").status == "UNVERIFIED"
+    assert distill_knowledge_items() == []
+
+    # 2. webwright reflection: unavailable image_qa, unverified self_reflect
+    img = tmp_path / "shot.png"
+    img.write_bytes(b"\x89PNG\r\n\x1a\n")
+    rm = ReflectionMixin()
+    rm.base_dir = tmp_path
+    qa = rm.image_qa(str(img), "is button visible?")
+    assert qa["status"] == "unavailable" and qa["confidence"] == 0.0
+    sr = rm.self_reflect("login", str(tmp_path), ["click btn"])
+    assert sr["verdict"] == "unverified" and sr["confidence"] == 0.0
+
+    # 3. rea_mobile_firmware: missing binwalk on linux -> no fabricated u-boot/Squashfs regions
+    from unittest.mock import patch
+
+    fw = tmp_path / "sample.bin"
+    fw.write_bytes(b"\x00" * 16)
+    fe = FirmwareCarvingEngine(binwalk_path=None)
+    fe.binwalk_path = None
+    with patch("plugins.security_and_forensics.rea_mobile_firmware.engine.firmware.sys.platform", "linux"):
+        scan = fe.inspect_regions(str(fw))
+    assert scan["status"] == "unavailable" and scan["regions"] == []
+
+    # 4. ontology_spider empty vault -> unverified / 0.0
+    empty_dir = tmp_path / "empty_vault"
+    empty_dir.mkdir()
+    empty_audit = OntologySpiderKernelService().audit_vault_epistemics(empty_dir)
+    assert empty_audit.isnad_verification_rate == 0.0
+    assert empty_audit.epistemic_status == "unverified"
+    assert empty_audit.status == "unverified"
+
+    # 5. isnad_hash: external 64-hex hash is UNVERIFIED_EXTERNAL_HASH (verified=False)
+    chk = verify_claim_entry({"source": "https://example.org/doc", "sha256": "a" * 64}, ki_id="ki_ext", repo_root=tmp_path)
+    assert chk is not None and chk.verified is False and chk.status == "UNVERIFIED_EXTERNAL_HASH"
+
+    # 6. KnowledgeEdge & ContradictionDetector defaults -> 0.0
+    assert KnowledgeEdge(type="references_code", target="x").confidence == 0.0
+    assert ContradictionReviewItem(
+        ki_a="a", ki_b="b", title_a="a", title_b="b", assertion_a="a", assertion_b="b", conflict_type="supersession_candidate", reason="r"
+    ).confidence == 0.0
+    cd = ContradictionDetector()
+    found = cd.detect_contradictions([
+        KnowledgeItemRecord(id="k1", title="Old", superseded_by="k2"),
+        KnowledgeItemRecord(id="k2", title="New"),
+    ])
+    assert found and found[0].confidence == 0.0
+
+    # 7. swarm consensus missing-confidence votes do NOT default to 1.0
+    strat = BinaryThresholdStrategy()
+    res = strat.evaluate([{"agent": "a1", "vote": "approve"}])
+    assert res["avg_confidence"] == 0.0
+
+    # 8. MemoryPatternPipeline.distill(..., scope=None) is fail-closed (returns [])
+    rep = ReportArtifact(
+        file_path=tmp_path / "b.html",
+        title="B",
+        created_at="2026-10-06T12:00:00Z",
+        report_type="architecture_review",
+        content_text="lazy subprocess cold-start in venv isolation",
+        friction_points=["cold-start"],
+    )
+    assert MemoryPatternPipeline([ArchitectureSeamPatternExtractor()]).distill([rep], [], scope=None) == []

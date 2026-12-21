@@ -122,7 +122,7 @@ class TestReflectionHarvesterAndExtractor:
         assert any("test_token_expiry" in p.title for p in patterns)
         assert any("test_db_lock_timeout" in p.title for p in patterns)
         for p in patterns:
-            assert p.confidence >= 0.85
+            assert p.confidence == 0.0
             assert len(p.source_artifacts) >= 1
             assert p.anti_pattern is not None
 
@@ -152,8 +152,19 @@ class TestReflectionDaemonAndEngine:
                 vault_dir=vault_dir,
             )
 
-            assert len(report.heuristics) >= 2
-            assert len(report.knowledge_items) >= 2
+            # Default fail-closed min_confidence=0.80 emits 0 unverified (0.0) heuristics (Chunk 6 #47)
+            assert report.heuristics == []
+            assert report.knowledge_items == []
+            # Lowering scope explicitly to 0.0 emits draft UNVERIFIED items
+            report_draft = await engine.reflect(
+                scope=ReflectionScope(min_confidence=0.0),
+                test_report_path=report_file,
+                commit_to_vault=True,
+                generate_html_brief=False,
+                vault_dir=vault_dir,
+            )
+            assert len(report_draft.heuristics) >= 2
+            assert len(report_draft.knowledge_items) >= 2
 
             # Check that knowledge items were committed to disk in canonical format
             ki_dirs = list(vault_dir.iterdir())
@@ -184,11 +195,11 @@ class TestReflectionDaemonAndEngine:
         assert worker.cycle_count == 0
         assert worker.last_report is None
 
-        # Execute single step
+        # Execute single step under fail-closed min_confidence=0.80 -> 0 unverified items emitted (Chunk 6 #47)
         report = await worker.step()
         assert worker.cycle_count == 1
         assert worker.last_report is report
-        assert len(report.knowledge_items) >= 2
+        assert report.knowledge_items == []
 
         # Verify start/stop lifecycle
         worker.start()

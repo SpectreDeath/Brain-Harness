@@ -206,7 +206,10 @@ def test_pattern_pipeline_deduplication_and_provenance() -> None:
     )
 
     pipeline = MemoryPatternPipeline([ArchitectureSeamPatternExtractor()])
-    scope = ReflectionScope(min_confidence=0.80)
+    # Default fail-closed scope (min_confidence=0.80) filters unverified 0.0 heuristics
+    assert pipeline.distill([rep1, rep2], [], scope=ReflectionScope(min_confidence=0.80)) == []
+    # Deduplication mechanics verified explicitly at min_confidence=0.0
+    scope = ReflectionScope(min_confidence=0.0)
     heuristics = pipeline.distill([rep1, rep2], [], scope=scope)
 
     # Should deduplicate by title and merge source_artifacts
