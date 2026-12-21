@@ -228,7 +228,11 @@ def test_factory_strategy_creation(tmp_path: Path) -> None:
         isolation=IsolationMode.IN_PROCESS,
         trusted=True,
     )
-    inproc = SandboxExecutorFactory.create(trusted_manifest, tmp_path)
+    inproc = SandboxExecutorFactory.create(
+        trusted_manifest,
+        tmp_path,
+        trusted_plugins={"trusted_plugin"},
+    )
     assert isinstance(inproc, InProcessExecutor)
 
     # InProcess requested but untrusted -> Subprocess sandbox forced (Rule 5)

@@ -70,10 +70,9 @@ def test_plugin_catalog_filtering(catalog: PluginCatalog) -> None:
     assert len(in_proc_plugins) > 0
     assert all(e.isolation == "in_process" for e in in_proc_plugins)
 
-    # Filter by trusted flag
+    # Filter by trusted flag: manifest-declared trusted=True is never surfaced as host-verified (Chunk 6 #46)
     trusted_plugins = catalog.filter(trusted_only=True)
-    assert len(trusted_plugins) > 0
-    assert all(e.trusted is True for e in trusted_plugins)
+    assert trusted_plugins == []
 
     # Filter with non-matching criteria returns empty list
     non_existent = catalog.filter(domain="non_existent_domain_xyz")

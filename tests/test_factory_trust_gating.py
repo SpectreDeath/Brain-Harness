@@ -71,7 +71,14 @@ class TestFactoryTrustGatingContracts:
             trusted=True,
         )
 
-        executor = SandboxExecutorFactory.create(manifest, tmp_path)
+        # Manifest trusted=True alone is ignored; host allowlist is required (Chunk 6 #46)
+        unallowlisted = SandboxExecutorFactory.create(manifest, tmp_path)
+        assert not isinstance(unallowlisted, InProcessExecutor)
+        executor = SandboxExecutorFactory.create(
+            manifest,
+            tmp_path,
+            trusted_plugins={"test.trusted_proc"},
+        )
         assert isinstance(executor, InProcessExecutor)
 
     def test_untrusted_with_dependencies_uses_venv_executor(self, tmp_path: Path) -> None:

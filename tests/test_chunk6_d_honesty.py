@@ -144,3 +144,49 @@ def test_bridges_fail_closed_and_disclose_stubs() -> None:
     specs = asyncio.run(bridge.get_tool_specs())
     with pytest.raises(NotImplementedError):
         asyncio.run(specs[0].executor())
+
+
+@pytest.mark.unit
+def test_cypher_exporter_defaults_missing_claim_fields_unverified(tmp_path: Path) -> None:
+    from harness.services.storage.models import KnowledgeItemRecord
+    from harness.services.storage.vault_cypher_exporter import export_cypher
+    from harness.services.storage.vault_graph_models import DerivedKnowledgeGraph, KnowledgeGraphSummary
+
+    ki = KnowledgeItemRecord(
+        id="ki_test_unverified",
+        title="Test Unverified Claim",
+        isnad={"claims": [{"assertion": "missing status and confidence"}]},
+    )
+    graph = DerivedKnowledgeGraph(
+        nodes=(),
+        edges=(),
+        summary=KnowledgeGraphSummary(
+            total_nodes=0,
+            ki_nodes=0,
+            non_ki_nodes_by_kind={},
+            total_edges=0,
+            edges_by_type={},
+            derived_edge_count=0,
+            asserted_edge_count=0,
+            component_count=0,
+            largest_component_size=0,
+            isolated_ki_count=0,
+            untagged_ki_count=0,
+            uncategorized_ki_count=0,
+        ),
+    )
+    out_file = export_cypher(graph, tmp_path / "vault.cypher", items=[ki])
+    cypher = out_file.read_text(encoding="utf-8")
+    assert 'c.status = "UNVERIFIED"' in cypher
+    assert "c.confidence = 0.00" in cypher
+    assert "c.verified = false" in cypher
+    assert 'c.status = "VERIFIED"' not in cypher
+
+
+@pytest.mark.unit
+def test_reflection_extractors_have_no_canned_high_confidence() -> None:
+    src = Path(__file__).resolve().parents[1] / "src" / "harness" / "creator" / "reflection" / "extractors.py"
+    text = src.read_text(encoding="utf-8")
+    assert '"status": "VERIFIED"' not in text
+    for canned in ("confidence=0.92", "confidence=0.95", "confidence=0.96", "confidence=0.97", "confidence=0.98", "confidence=0.99"):
+        assert canned not in text
