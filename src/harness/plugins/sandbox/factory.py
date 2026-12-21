@@ -89,16 +89,13 @@ class SandboxExecutorFactory:
         *,
         force_isolation: Any = None,
         artifact_cache: PluginArtifactCache | None = None,
+        trusted_plugins: frozenset[str] | set[str] | None = None,
     ) -> SandboxExecutor | None:
         """Construct the appropriate SandboxExecutor for a manifest and filesystem root.
 
-        Args:
-            manifest: PluginManifest instance.
-            root: Root path of the plugin.
-            force_isolation: Optional override for isolation mode.
-
-        Returns:
-            Configured SandboxExecutor or None if no valid strategy/entrypoint found.
+        Manifest-declared ``trusted: true`` is ignored; in-process execution and
+        relaxed network policy require the plugin name to appear in the explicit
+        host-side ``trusted_plugins`` allowlist.
         """
         import importlib.util
 
@@ -111,9 +108,9 @@ class SandboxExecutorFactory:
             if force_isolation is not None
             else getattr(manifest, "isolation", IsolationMode.SUBPROCESS)
         )
-        trusted = getattr(manifest, "trusted", False)
         deps = getattr(manifest, "dependencies", []) or []
         name = getattr(manifest, "name", root_path.name)
+        trusted = name in frozenset(trusted_plugins or ())
         container_cfg = getattr(manifest, "container", None)
 
         if isolation == IsolationMode.IN_PROCESS:

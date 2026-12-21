@@ -114,7 +114,7 @@ class SandboxedPlugin(ToolMountMixin, HarnessPlugin):
 
     @property
     def trusted(self) -> bool:
-        return self._manifest.trusted
+        return bool(getattr(self, "_host_trusted", False))
 
     @property
     def trust_justification(self) -> str:
@@ -153,7 +153,7 @@ class SandboxedPlugin(ToolMountMixin, HarnessPlugin):
             "version": self.version,
             "status": "healthy" if is_running else "stopped",
             "isolation": self._manifest.isolation.value,
-            "trusted": self._manifest.trusted,
+            "trusted": self.trusted,
             "executor": exec_name,
             "pid": pid,
             "last_error": self._last_error,

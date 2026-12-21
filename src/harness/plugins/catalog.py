@@ -249,7 +249,8 @@ class PluginCatalog:
         version = manifest.version if manifest else "0.0.0"
         description = manifest.description if manifest else ""
         isolation = manifest.isolation.value if manifest else IsolationMode.SUBPROCESS.value
-        trusted = manifest.trusted if manifest else False
+        # Manifest-declared trusted=True is untrusted input; never surface as host-verified trust.
+        trusted = False
         language = manifest.language if manifest else "python"
         entrypoint = manifest.entrypoint if manifest else ""
         entrypoints = [ep.name for ep in manifest.entrypoints] if manifest else []
