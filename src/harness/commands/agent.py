@@ -10,17 +10,26 @@ from harness.services.llm import LiteLLMService, LLMResponse
 class FallbackLLM(LiteLLMService):
     """Stub LLM returned when no real provider is configured.
 
-    Gives the agent a coherent response so the harness is immediately
-    runnable without an API key for demos and smoke tests.
+    Gives the agent a deterministic placeholder response so the harness is
+    immediately runnable without an API key for demos and smoke tests.
+    Always discloses stub status in output.
     """
+
+    is_stub: bool = True
 
     async def complete(self, messages: Any, **kwargs: Any) -> LLMResponse:
         return LLMResponse(
-            content="FINAL ANSWER: Task completed successfully via Harness fallback agent."
+            content=(
+                "FINAL ANSWER: [STUB — FallbackLLM] No real LLM provider is configured; "
+                "this is a placeholder response, not model output."
+            )
         )
 
     async def stream(self, messages: Any, **kwargs: Any) -> Any:  # type: ignore[override]
-        yield "FINAL ANSWER: Task completed successfully via Harness fallback agent."
+        yield (
+            "FINAL ANSWER: [STUB — FallbackLLM] No real LLM provider is configured; "
+            "this is a placeholder response, not model output."
+        )
 
 
 async def run_agent(
@@ -43,6 +52,11 @@ async def run_agent(
 
     llm = fallback_llm or FallbackLLM()
 
+    if getattr(llm, "is_stub", False):
+        click.echo(
+            "[WARN] No real LLM provider configured; running with FallbackLLM stub.",
+            err=True,
+        )
     async with HarnessRuntime.create(db_path=":memory:", fallback_llm=llm) as runtime:
         return await runtime.run_task(task, max_steps=max_steps)
 
