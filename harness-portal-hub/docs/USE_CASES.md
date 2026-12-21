@@ -4,7 +4,7 @@ Links: [README](../README.md) | [Operational Contract](../CONTEXT.md) | [Runbook
 
 ## Scenario 1
 
-- **Trigger / Input:** Connect local files, synced cloud drives (Google Drive/OneDrive/Dropbox), SQLite databases, and external DB/S3/GCS/REST silos into normalized, credential-redacted JSON envelopes consumable by any spawned harness.
+- **Trigger / Input:** Connect local files (incl. synced local cloud-drive paths) and SQLite databases live read-only into normalized, credential-redacted JSON envelopes consumable by any spawned harness (external DB, S3/GCS, REST, GraphQL, and MCP are **audit/spec-only**).
 - **Command / Stage Sequence:** Inspect [../CONTEXT.md](../CONTEXT.md), execute step workflow under `system_map`, and record structured outputs on disk.
 - **Expected Artifact:** Verified output artifact in the harness workspace folder matching ICM shelf/stage schema.
 - **Pass/Fail Check:** `python _tools/audit_docs.py` and `python -m pytest -q tests` pass with zero errors.

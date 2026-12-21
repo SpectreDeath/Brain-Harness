@@ -636,7 +636,10 @@ def adapt_connection(
                 break
             if not isinstance(rec, dict):
                 continue
-            rec_id = str(rec.get("id") or rec.get("record_id") or rec.get("doc_id") or f"{idx + 1:04d}").strip()
+            safe_rec = _strip_secret_fields(rec)
+            rec_id = scrub_uri_credentials(
+                str(safe_rec.get("id") or safe_rec.get("record_id") or safe_rec.get("doc_id") or f"{idx + 1:04d}").strip()
+            )
             rec_subj = f"record:{entry['name']}:{rec_id}"
             triples.append(
                 {
@@ -648,12 +651,12 @@ def adapt_connection(
                     "confidence": 0.9,
                 }
             )
-            for key, val in sorted(rec.items()):
+            for key, val in sorted(safe_rec.items()):
                 if len(triples) >= max_triples:
                     break
                 if val is None or isinstance(val, (dict, list)):
                     continue
-                val_s = str(val).strip()
+                val_s = scrub_uri_credentials(str(val).strip())
                 if not val_s:
                     continue
                 pred = re.sub(r"[^a-z0-9_]+", "_", str(key).lower()).strip("_") or "field"

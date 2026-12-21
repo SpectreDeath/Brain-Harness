@@ -22,7 +22,7 @@ invariants: ["Pure-Stdlib Core Seam", "SHA-256 Content-Digest Provenance"]
 │ Triggers: "portal", "connector", "database", "sqlite", "postgres", "cloud-storage", "s3", "gcs"                                                                                                                                                                                                                                           │
 │ Requires: "action_proposal/1", "json/any"                                                                                                                                                                                                                                                                                                 │
 │ Provides: "pipeline_report/1", "envelope/1", "bundle/2", "kg_triples/1", "records/1"                                                                                                                                                                                                                                                      │
-│ Target: Serve as the single universal connector hub for all spawned harnesses: read-only ingestion across local storage, synced cloud drives, SQLite and external database/cloud-silo connectors, MCP JSON-RPC 2.0 server/sidecar/gateway bridges, and ACP/A2A agent-to-agent task handoffs sealed into ev:<sha256> and portalb:<sha256>. │
+│ Target: Serve as the single universal connector hub for all spawned harnesses: live read-only ingestion for local files (incl. synced local cloud-drive paths) and SQLite; audit/spec-only evaluators for external DB (PostgreSQL/MySQL), object-store (S3/GCS), REST/GraphQL, MCP, and ACP/A2A handoffs sealed into ev:<sha256> and portalb:<sha256>. │
 └───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -30,13 +30,13 @@ invariants: ["Pure-Stdlib Core Seam", "SHA-256 Content-Digest Provenance"]
 
 ## Mission & Epistemic Stance
 
-- **Purpose:** Serve as the single universal connector hub for all spawned harnesses: read-only ingestion across local storage, synced cloud drives, SQLite and external database/cloud-silo connectors, MCP JSON-RPC 2.0 server/sidecar/gateway bridges, and ACP/A2A agent-to-agent task handoffs sealed into ev:<sha256> and portalb:<sha256>.
+- **Purpose:** Serve as the single universal connector hub for all spawned harnesses: live read-only ingestion for local files (incl. synced local cloud-drive paths) and SQLite; audit/spec-only evaluators for external DB (PostgreSQL/MySQL), object-store (S3/GCS), REST/GraphQL, MCP JSON-RPC 2.0, and ACP/A2A handoffs sealed into ev:<sha256> and portalb:<sha256>.
 - **Epistemic Stance:** Read-only, credential-redacted, and schema-sealed first: never leak DSN passwords, API keys, or allow mutating SQL; seal every fetched record, MCP bridge verdict, and ACP handoff into ev:<sha256> and portalb:<sha256>.
 - **ICM Form:** `system_map` | **Core Package:** `portal_core`
 
 ### Use Cases
 
-- **Use Case 1:** Connect local files, synced cloud drives (Google Drive/OneDrive/Dropbox), SQLite databases, and live REST/GraphQL/MCP endpoints into normalized, credential-redacted JSON envelopes consumable by any spawned harness. External DB (PostgreSQL/MySQL) and object-store (S3/GCS) connector families are **audit/spec-only** (not live connectors).
+- **Use Case 1:** Connect local files (incl. synced local cloud-drive paths) and SQLite databases live read-only into normalized, credential-redacted JSON envelopes consumable by any spawned harness. External DB (PostgreSQL/MySQL), object-store (S3/GCS), REST, GraphQL, and MCP connector families are **audit/spec-only** (not live connectors).
 - **Use Case 2:** Audit and route MCP JSON-RPC 2.0 servers/sidecars/gateways and ACP/A2A v1.0 agent-to-agent handoffs with hop-cycle guards, pre-pagination policy auth, and kg_triples/1 provenance.
 
 ## Stage Progression Table

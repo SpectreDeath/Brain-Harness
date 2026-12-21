@@ -872,3 +872,31 @@ def test_adapt_kg_triples_emits_per_record_triples_with_provenance(tmp_path: Pat
     assert any(t["subject"] == "record:entities-json:r1" and t["predicate"] == "label" and t["object"] == "Entity-Alpha" for t in triples)
     assert any(t["subject"] == "record:entities-json:r2" and t["predicate"] == "role" and t["object"] == "carrier" for t in triples)
     assert all("#row=" in t["provenance"] for t in triples if t["subject"].startswith("record:"))
+
+
+def test_adapt_kg_triples_strips_secret_fields_and_credentials(tmp_path: Path) -> None:
+    from portal_core.connections import adapt_connection, bind_connection
+
+    ws = tmp_path / "ws_adapt_secrets"
+    ws.mkdir()
+    src = ws / "creds.json"
+    src.write_text(
+        json.dumps([
+            {
+                "id": "r1",
+                "label": "Entity-Gamma",
+                "password": "my-secret-password-999",
+                "api_key": "sk-secret-key-12345",
+                "token": "tok-secret-value-777",
+                "auth": "Bearer supersecret.jwt.token",
+                "endpoint": "https://admin:hunter2@db.example.org/api",
+            }
+        ]),
+        encoding="utf-8",
+    )
+    bind_connection(ws, name="creds-json", target_path="creds.json")
+    out = adapt_connection(ws, "conn:creds-json", output_port="kg_triples/1", limit=10)
+    serialized = json.dumps(out["triples"])
+    for leak in ("my-secret-password-999", "sk-secret-key-12345", "tok-secret-value-777", "supersecret.jwt.token", "hunter2"):
+        assert leak not in serialized
+    assert any(t["subject"] == "record:creds-json:r1" and t["predicate"] == "label" and t["object"] == "Entity-Gamma" for t in out["triples"])
