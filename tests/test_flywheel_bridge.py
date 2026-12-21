@@ -41,10 +41,10 @@ class TestFlywheelBridge:
 
         assert "skill.code_reviewer" in tool_reg
 
-        # Invoke
+        # Invoke: catalog-only stub must fail closed instead of faking {"status": "ok"}
         res = await tool_reg.invoke("skill.code_reviewer", {"params": {"file": "main.py"}})
-        assert res["status"] == "ok"
-        assert res["result"]["skill"] == "code_reviewer"
+        assert res["status"] == "error"
+        assert "stub" in str(res.get("error", "")).lower() or "notimplemented" in str(res.get("error", "")).lower()
 
         await bridge.on_disable()
         assert "skill.code_reviewer" not in tool_reg
