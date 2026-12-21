@@ -202,7 +202,7 @@ CAPABILITY_ONTOLOGY: dict[str, tuple[str, tuple[str, ...]]] = {
     "semantic_answerability_gate": ("ontology_reasoning", ("check answerable", "answerable", "unanswerable", "hallucinated sql guard")),
     "certified_metric_governance": ("ontology_reasoning", ("certified metric", "metric definition", "semantic owner", "schema drift", "minimum viable ontology")),
     "kinetic_typed_action_gate": ("portal_connectors", ("kinetic action", "typed action", "human approval gate", "undo gate", "no raw write sql")),
-    "live_mcp_acp_http_transports": ("portal_connectors", ("live mcp call", "acp dispatch", "http fetch", "graphql portal", "agent dispatch")),
+    "mcp_acp_transport_audit": ("portal_connectors", ("mcp audit", "acp audit", "http fetch audit", "graphql audit", "transport spec")),
     "linguistic_fingerprinting": ("linguistic_forensics", ("linguistic fingerprint", "mendenhall", "punctuation profile", "type-token ratio", "syntactic cadence")),
     "authorship_attribution_stylometry": ("linguistic_forensics", ("stylometry", "authorship attribution", "kilgariff", "chi-squared", "craig zeta", "zeta contrast")),
     "rolling_delta_shift_detection": ("linguistic_forensics", ("rolling delta", "ghostwriting", "authorship shift", "stylistic volatility")),

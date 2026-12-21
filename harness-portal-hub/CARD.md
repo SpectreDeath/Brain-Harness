@@ -5,7 +5,7 @@ domain: "portal_and_connectors"
 icm_form: "system_map"
 version: "1.0.0"
 cli: ".agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py"
-capabilities: ["local_and_cloud_storage_portal", "sqlite_readonly_sql_portal", "database_and_silo_connector_audit", "mcp_server_gateway_bridge", "acp_a2a_agent_handoff", "portal_registry_and_kg_projection", "kinetic_typed_action_gate", "live_mcp_acp_http_transports", "session_local_mcp_fail_closed", "lazy_mcp_cli_manifest", "subprocess_env_scrubbing"]
+capabilities: ["local_and_cloud_storage_portal", "sqlite_readonly_sql_portal", "database_and_silo_connector_audit", "mcp_server_gateway_bridge", "acp_a2a_agent_handoff", "portal_registry_and_kg_projection", "kinetic_typed_action_gate", "mcp_acp_transport_audit", "session_local_mcp_fail_closed", "lazy_mcp_cli_manifest", "subprocess_env_scrubbing"]
 requires_ports: ["action_proposal/1", "json/any"]
 provides_ports: ["pipeline_report/1", "envelope/1", "bundle/2", "kg_triples/1", "records/1"]
 snap_targets: ["harness-data-viz", "harness-knowledge-graph", "harness-ontology-spider", "harness-stylometry-forensics"]

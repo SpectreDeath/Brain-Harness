@@ -234,7 +234,7 @@ activates(harness_portal_hub, mcp_server_gateway_bridge).
 activates(harness_portal_hub, acp_a2a_agent_handoff).
 activates(harness_portal_hub, portal_registry_and_kg_projection).
 activates(harness_portal_hub, kinetic_typed_action_gate).
-activates(harness_portal_hub, live_mcp_acp_http_transports).
+activates(harness_portal_hub, mcp_acp_transport_audit).
 activates(harness_portal_hub, session_local_mcp_fail_closed).
 activates(harness_portal_hub, lazy_mcp_cli_manifest).
 activates(harness_portal_hub, subprocess_env_scrubbing).
@@ -462,9 +462,9 @@ sub_capability(lazy_mcp_cli_manifest, portal_connectors).
 sub_capability(linguistic_fingerprinting, linguistic_forensics).
 sub_capability(link_collision_scan, context_engineering).
 sub_capability(live_drift_diff, infrastructure_security).
-sub_capability(live_mcp_acp_http_transports, portal_connectors).
 sub_capability(local_and_cloud_storage_portal, portal_connectors).
 sub_capability(logic_level_shifter_check, electronics_engineering).
+sub_capability(mcp_acp_transport_audit, portal_connectors).
 sub_capability(mcp_server_gateway_bridge, portal_connectors).
 sub_capability(medallion_pipeline, data_engineering).
 sub_capability(media_exif_metadata, osint_investigation).

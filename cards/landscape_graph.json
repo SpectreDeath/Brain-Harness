@@ -2,10 +2,10 @@
   "schema": "compose_core.landscape_graph/1",
   "subject": "spawned-harnesses:landscape",
   "harness_count": 28,
-  "capability_count": 213,
+  "capability_count": 212,
   "declared_capability_count": 175,
   "unique_declared_capability_count": 174,
-  "ontology_capability_count": 213,
+  "ontology_capability_count": 212,
   "snap_edge_count": 63,
   "delegation_count": 59,
   "triple_count": 799,
@@ -4723,17 +4723,6 @@
         "cluster drift"
       ]
     },
-    "live_mcp_acp_http_transports": {
-      "id": "live_mcp_acp_http_transports",
-      "parent": "portal_connectors",
-      "aliases": [
-        "live mcp call",
-        "acp dispatch",
-        "http fetch",
-        "graphql portal",
-        "agent dispatch"
-      ]
-    },
     "local_and_cloud_storage_portal": {
       "id": "local_and_cloud_storage_portal",
       "parent": "portal_connectors",
@@ -4759,6 +4748,17 @@
         "5v",
         "level shifter",
         "cmos margin"
+      ]
+    },
+    "mcp_acp_transport_audit": {
+      "id": "mcp_acp_transport_audit",
+      "parent": "portal_connectors",
+      "aliases": [
+        "mcp audit",
+        "acp audit",
+        "http fetch audit",
+        "graphql audit",
+        "transport spec"
       ]
     },
     "mcp_server_gateway_bridge": {
@@ -5612,13 +5612,6 @@
         "zero fork",
         "bridge wrapper"
       ]
-    },
-    "mcp_acp_transport_audit": {
-      "id": "mcp_acp_transport_audit",
-      "parent": "portal_and_connectors",
-      "aliases": [
-        "mcp acp transport audit"
-      ]
     }
   },
   "taxonomy": [
@@ -6071,16 +6064,16 @@
       "parent": "infrastructure_security"
     },
     {
-      "child": "live_mcp_acp_http_transports",
-      "parent": "portal_connectors"
-    },
-    {
       "child": "local_and_cloud_storage_portal",
       "parent": "portal_connectors"
     },
     {
       "child": "logic_level_shifter_check",
       "parent": "electronics_engineering"
+    },
+    {
+      "child": "mcp_acp_transport_audit",
+      "parent": "portal_connectors"
     },
     {
       "child": "mcp_server_gateway_bridge",
@@ -9207,13 +9200,6 @@
       "inferred": false
     },
     {
-      "subject": "cap:live_mcp_acp_http_transports",
-      "predicate": "SUB_CAPABILITY_OF",
-      "object": "cap:portal_connectors",
-      "provenance": "comp:capability_ontology",
-      "inferred": false
-    },
-    {
       "subject": "cap:local_and_cloud_storage_portal",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:portal_connectors",
@@ -9224,6 +9210,13 @@
       "subject": "cap:logic_level_shifter_check",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:electronics_engineering",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
+      "subject": "cap:mcp_acp_transport_audit",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:portal_connectors",
       "provenance": "comp:capability_ontology",
       "inferred": false
     },
@@ -14382,5 +14375,5 @@
       }
     }
   ],
-  "landscape_sha256": "b69f49a7db40bb5059c8e78804fec475df478376d6a190cceb0aa8e6b53a148b"
+  "landscape_sha256": "d8405c9cc61fd97d4124b609a16a8d8dbb88379c53be3e2fceee6bc425f75898"
 }
