@@ -36,5 +36,5 @@
 
 - **Plan archive disposition (§C `#39`):** Existing historical docs and `.harness/knowledge/` records are **retained in place (kept)** rather than deleted, because no verified external Drive backup covers all historical files.
 - **Macro listing (§D `#43`):** Macro discovery/clustering surfaces (`services/skills.py`, `commands/garf.py`) are **plan/listing-only** — they do not execute multi-step macro pipelines directly; no constant synergy score is claimed as live execution evidence.
-- **Reflection epistemic status (§D `#47`):** Heuristic/keyword reflection outputs without attached primary evidence are **unverified**; no canned confidence score may be treated as verified fact (aligns with `#48` defaults).
+- **Reflection epistemic status (§D `#47`):** Heuristic/keyword reflection outputs without attached primary evidence are **unverified** (`confidence=0.0`); `ReflectionScope.min_confidence` remains **`0.80` (fail-closed)** rather than lowered, so default-scope distillation intentionally yields `0` heuristics until real evidence-grounded confidence scoring is implemented (de-scoped).
 - **Prime spawner scope (§D `#50`):** `harness spawn` scaffolds from a closed template catalog; generated child harnesses are **scaffolds** requiring domain-specific implementation and behavioral testing before claiming production readiness.

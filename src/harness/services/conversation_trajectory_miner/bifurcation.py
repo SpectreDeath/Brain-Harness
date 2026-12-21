@@ -34,19 +34,19 @@ def export_knowledge_item(
         "id": ki_id, "title": title, "category": category,
         "created_at": datetime.now(timezone.utc).isoformat(),
         "claims": claims,
-        "provenance": {"source_engine": "ConversationTrajectoryMinerService", "isnad_verified": True},
+        "provenance": {"source_engine": "ConversationTrajectoryMinerService", "isnad_verified": False},
     }
     meta_path.write_text(json.dumps(metadata, indent=2), encoding="utf-8")
 
     claims_md = "\n".join(
         f"- **{c.get('claim_id', 'claim')}**: {c.get('assertion', '')} "
-        f"*(isnad: `{c.get('isnad_source', '')}`, test: `{c.get('test_anchor', '')}`, conf: {c.get('confidence', 1.0)})*"
+        f"*(isnad: `{c.get('isnad_source', '')}`, test: `{c.get('test_anchor', '')}`, conf: {c.get('confidence', 0.0)})*"
         for c in claims
     )
 
     summary_content = (
         f"# {title}\n\n**ID**: `{ki_id}` | **Category**: `{category}`\n\n"
-        f"## Summary\n\n{summary}\n\n## Verified Isnad Claims (Rule 41)\n\n{claims_md}\n"
+        f"## Summary\n\n{summary}\n\n## Unverified Isnad Claims (Draft)\n\n{claims_md}\n"
     )
     summary_path.write_text(summary_content, encoding="utf-8")
 
@@ -95,7 +95,7 @@ def bifurcate_distillation(
                     "assertion": inv,
                     "isnad_source": f"conversations/{cid}.db (step {idx})",
                     "test_anchor": f"test_regression_{cid[:8]}_step_{idx}",
-                    "confidence": 0.95 if next_status == 3 else 0.80,
+                    "confidence": 0.0,
                 })
     except (NameError, TypeError, AttributeError):
         raise
@@ -110,10 +110,10 @@ def bifurcate_distillation(
         procedural_rules.append(f"Preserve standard execution patterns observed in session {cid}.")
         claims.append({
             "claim_id": f"claim-{cid[:8]}-0",
-            "assertion": f"Nominal baseline execution verified for session {cid}.",
+            "assertion": f"Nominal baseline execution observed for session {cid}.",
             "isnad_source": f"conversations/{cid}.db",
             "test_anchor": "test_nominal_baseline",
-            "confidence": 1.0,
+            "confidence": 0.0,
         })
 
     # Epistemic Introspection Seam (Knowledge Vault, Rule 40, Rule 41)

@@ -116,7 +116,7 @@ def export_knowledge_item(
         "distilled_learning": summary,
         "isnad": {
             "decision_id": f"dec_{ki_id}",
-            "status": "VERIFIED",
+            "status": "UNVERIFIED",
             "claims": claims,
         },
     }

@@ -190,3 +190,28 @@ def test_reflection_extractors_have_no_canned_high_confidence() -> None:
     assert '"status": "VERIFIED"' not in text
     for canned in ("confidence=0.92", "confidence=0.95", "confidence=0.96", "confidence=0.97", "confidence=0.98", "confidence=0.99"):
         assert canned not in text
+
+
+@pytest.mark.unit
+def test_adjacent_miners_and_joint_query_default_unverified(tmp_path: Path) -> None:
+    from harness.services.brain_artifact_miner.export import export_knowledge_item as export_brain_ki
+    from harness.services.conversation_trajectory_miner.bifurcation import export_knowledge_item as export_traj_ki
+    from harness.services.skill_graph.joint_query import query_knowledge_and_skills
+
+    # 1. brain_artifact_miner/export stamps UNVERIFIED
+    meta_b, _ = export_brain_ki(tmp_path / "vault_b", "ki_b1", "Title", "cat", "sum", [])
+    assert json.loads(meta_b.read_text(encoding="utf-8"))["isnad"]["status"] == "UNVERIFIED"
+
+    # 2. conversation_trajectory_miner/bifurcation sets isnad_verified=False and default conf 0.0
+    meta_t, sum_t = export_traj_ki(tmp_path / "vault_t", "ki_t1", "Title", "cat", "sum", [{"claim_id": "c1", "assertion": "a"}])
+    assert json.loads(meta_t.read_text(encoding="utf-8"))["provenance"]["isnad_verified"] is False
+    assert "conf: 0.0" in sum_t.read_text(encoding="utf-8")
+
+    # 3. joint_query missing isnad defaults UNVERIFIED
+    ki_dir = tmp_path / "vault_q" / "ki_no_isnad"
+    ki_dir.mkdir(parents=True)
+    (ki_dir / "metadata.json").write_text(json.dumps({"id": "ki_no_isnad", "title": "Probe", "summary": "missing isnad"}), encoding="utf-8")
+    res = query_knowledge_and_skills("Probe", vault_dir=str(tmp_path / "vault_q"), root_path=str(tmp_path))
+    kis = res.get("knowledge_items") or []
+    assert len(kis) == 1
+    assert kis[0]["isnad_status"] == "UNVERIFIED"
