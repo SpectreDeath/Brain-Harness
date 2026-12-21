@@ -83,7 +83,7 @@ class ArchitectureSeamPatternExtractor(BaseMemoryPatternExtractor):
                                 "source": rep.file_path.name,
                                 "timestamp": rep.created_at,
                                 "assertion": "Eager venv creation on Windows causes 60s pytest timeout; lazy staging resolves startup in <10ms.",
-                                "status": "VERIFIED",
+                                "status": "UNVERIFIED",
                             }
                         ],
                     )
@@ -107,7 +107,7 @@ class ArchitectureSeamPatternExtractor(BaseMemoryPatternExtractor):
                                 "source": rep.file_path.name,
                                 "timestamp": rep.created_at,
                                 "assertion": "Duplicate Click group declarations shadow earlier subcommands.",
-                                "status": "VERIFIED",
+                                "status": "UNVERIFIED",
                             }
                         ],
                     )
@@ -153,7 +153,7 @@ class TransactionalStepPatternExtractor(BaseMemoryPatternExtractor):
                                 "source": rep.file_path.name,
                                 "timestamp": rep.created_at,
                                 "assertion": "Step-level transactional boundaries guarantee clean state rollback on tool failures.",
-                                "status": "VERIFIED",
+                                "status": "UNVERIFIED",
                             }
                         ],
                     )
@@ -199,7 +199,7 @@ class ComputeCalibrationPatternExtractor(BaseMemoryPatternExtractor):
                                 "source": rep.file_path.name,
                                 "timestamp": rep.created_at,
                                 "assertion": "5-dimensional scoring vectors optimize reasoning token spend and latency.",
-                                "status": "VERIFIED",
+                                "status": "UNVERIFIED",
                             }
                         ],
                     )
@@ -249,7 +249,7 @@ class ErrorRecoveryPatternExtractor(BaseMemoryPatternExtractor):
                                     "source": f"transcript:{tr.conversation_id}",
                                     "timestamp": datetime.now(timezone.utc).isoformat(),
                                     "assertion": "Transcript records timeout failure recovery.",
-                                    "status": "VERIFIED",
+                                    "status": "UNVERIFIED",
                                 }
                             ],
                         )
@@ -307,7 +307,7 @@ class TestExecutionPatternExtractor(BaseMemoryPatternExtractor):
                                 "source": test_file,
                                 "timestamp": rep.created_at,
                                 "assertion": f"Test failure observed: {message[:120]}",
-                                "status": "VERIFIED",
+                                "status": "UNVERIFIED",
                             }
                         ],
                     )

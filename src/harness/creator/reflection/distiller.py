@@ -44,7 +44,7 @@ class EpisodicMemoryReflector:
             decision_id=f"decision_{ki_id}",
             timestamp=datetime.now(timezone.utc).isoformat(),
             claims=heuristic.isnad_claims,
-            status="VERIFIED",
+            status="UNVERIFIED",
         )
 
         tags = [heuristic.category, "endogenous_memory", "self_reflection"]

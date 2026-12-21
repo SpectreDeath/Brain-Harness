@@ -82,7 +82,7 @@ class DistilledHeuristic:
     category: str  # "architecture", "error_recovery", "performance", "platform_quirk"
     heuristic: str
     anti_pattern: str | None = None
-    confidence: float = 0.95
+    confidence: float = 0.0
     source_artifacts: list[str] = field(default_factory=list)
     isnad_claims: list[dict[str, Any]] = field(default_factory=list)
 
