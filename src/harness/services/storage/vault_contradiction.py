@@ -20,7 +20,7 @@ class ContradictionReviewItem(BaseModel):
     assertion_a: str = Field(..., description="Assertion from KI A")
     assertion_b: str = Field(..., description="Assertion from KI B")
     conflict_type: str = Field(..., description="direct_antinomy, supersession_candidate, polarity_mismatch, anchor_conflict")
-    confidence: float = Field(default=0.85, ge=0.0, le=1.0)
+    confidence: float = Field(default=0.0, ge=0.0, le=1.0)
     suggested_edge: str = Field(default="contradicts", description="Suggested typed edge: contradicts, supersedes")
     reason: str = Field(..., description="Diagnostic explanation of conflicting assertions")
 
@@ -74,7 +74,7 @@ class ContradictionDetector:
                             assertion_a=claims_a[0].assertion if claims_a else a.title,
                             assertion_b=claims_b[0].assertion if claims_b else b.title,
                             conflict_type="supersession_candidate",
-                            confidence=0.95,
+                            confidence=0.0,
                             suggested_edge="supersedes",
                             reason=f"Explicit supersession record between {a.id} and {b.id}",
                         )

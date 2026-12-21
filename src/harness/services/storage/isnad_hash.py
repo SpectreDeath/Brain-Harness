@@ -123,7 +123,7 @@ def _verify_hash_pair(
             return ClaimHashCheck(ki_id, rel_path, lower_hash, expected, ok, st, det)
         if is_local_repo_path(rel_path):
             return ClaimHashCheck(ki_id, rel_path, lower_hash, None, False, "LOCAL_FILE_MISSING", "File missing")
-    return ClaimHashCheck(ki_id, rel_path, lower_hash, None, True, "VERIFIED_EXTERNAL_HASH")
+    return ClaimHashCheck(ki_id, rel_path, lower_hash, None, False, "UNVERIFIED_EXTERNAL_HASH")
 
 
 def verify_claim_entry(

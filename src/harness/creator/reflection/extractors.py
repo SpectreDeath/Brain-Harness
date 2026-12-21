@@ -355,12 +355,13 @@ class MemoryPatternPipeline:
             except Exception as e:
                 logger.warning("Pattern extractor failed", extractor=ext.name, error=str(e))
 
+        scope = scope if scope is not None else ReflectionScope()
         # Deduplicate heuristics by title while aggregating provenance claims and sources
         deduped: dict[str, DistilledHeuristic] = {}
         for h in raw_heuristics:
-            if scope and not scope.matches_category(h.category):
+            if not scope.matches_category(h.category):
                 continue
-            if scope and h.confidence < scope.min_confidence:
+            if h.confidence < scope.min_confidence:
                 continue
 
             if h.title not in deduped:

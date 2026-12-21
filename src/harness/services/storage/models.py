@@ -45,7 +45,7 @@ class KnowledgeEdge(BaseModel):
     target: str = Field(..., description="Target node identifier, path, URI, or skill name")
     target_kind: str = Field(default="ki", description="Entity kind: ki, skill, plugin, source, path")
     derived: bool = Field(default=False, description="Whether edge was automatically inferred")
-    confidence: float = Field(default=1.0, ge=0.0, le=1.0, description="Edge confidence score")
+    confidence: float = Field(default=0.0, ge=0.0, le=1.0, description="Edge confidence score")
     description: str | None = Field(default=None, description="Optional relationship context")
 
 

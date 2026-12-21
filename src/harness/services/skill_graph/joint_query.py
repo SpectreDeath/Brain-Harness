@@ -58,7 +58,7 @@ def query_knowledge_and_skills(
 
                 lifecycle_status = str(meta.get("status") or "ACTIVE").upper()
                 isnad_status = str(
-                    isnad.get("status", "UNVERIFIED") if isinstance(isnad, dict) else getattr(isnad, "status", "UNVERIFIED")
+                    (isnad.get("status") if isinstance(isnad, dict) else getattr(isnad, "status", None)) or "UNVERIFIED"
                 ).upper()
 
                 if not include_inactive and lifecycle_status in {"DEMOTED", "ARCHIVED", "SUPERSEDED", "REJECTED"}:

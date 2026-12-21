@@ -82,7 +82,7 @@ class BinaryThresholdStrategy:
 
         for v in votes:
             vote_val = str(v.get("vote", "")).lower().strip()
-            conf = float(v.get("confidence", 1.0))
+            conf = float(v.get("confidence", 0.0))
             weighted_conf += conf
 
             if vote_val in ("approve", "yes", "accept", "1", "true", "pass"):
@@ -131,7 +131,7 @@ class BordaConsensusStrategy:
             ranking = v.get("ranking") or v.get("ranked_choices") or v.get("vote") or []
             if isinstance(ranking, str):
                 ranking = [ranking]
-            weight = float(v.get("weight", 1.0)) * float(v.get("confidence", 1.0))
+            weight = float(v.get("weight", 1.0)) * float(v.get("confidence", 0.0))
             n = len(ranking)
             for idx, candidate in enumerate(ranking):
                 points = (n - 1 - idx) * weight
@@ -216,7 +216,7 @@ class WeightedMajorityStrategy:
             choice = str(v.get("choice") or v.get("vote") or "").strip()
             if not choice:
                 continue
-            weight = float(v.get("weight", 1.0)) * float(v.get("confidence", 1.0))
+            weight = float(v.get("weight", 1.0)) * float(v.get("confidence", 0.0))
             if validated_mults is not None and ki_verification_map is not None:
                 weight *= _resolve_ki_multiplier(v, ki_verification_map, validated_mults)
             scores[choice] += weight
@@ -277,7 +277,7 @@ class WeightedMajorityStrategy:
             if not choice:
                 continue
             try:
-                c_val = float(v.get("weight", 1.0)) * float(v.get("confidence", 1.0))
+                c_val = float(v.get("weight", 1.0)) * float(v.get("confidence", 0.0))
             except (TypeError, ValueError):
                 continue
             if not math.isfinite(c_val):

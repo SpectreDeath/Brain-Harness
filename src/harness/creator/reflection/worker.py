@@ -1,8 +1,9 @@
 """Scheduled Daemon Worker for Continuous Autobiographical Reflection & Knowledge Distillation.
 
-Wires the endogenous reflection loop into a background daemon worker that continuously
-or periodically distills test run trajectories, visual briefs, and execution traces into
-verified, Isnad-grounded Knowledge Items.
+Wires the endogenous reflection loop into a background daemon worker that periodically
+distills test run trajectories, visual briefs, and execution traces into UNVERIFIED draft
+Knowledge Items. Under the default fail-closed ReflectionScope (min_confidence=0.80), the
+daemon intentionally emits 0 heuristics until evidence-grounded confidence scoring lands.
 """
 
 from __future__ import annotations
