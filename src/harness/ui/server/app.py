@@ -42,21 +42,25 @@ def create_app(
     from fastapi.responses import JSONResponse
     from urllib.parse import urlparse
 
+    allowed_hosts = frozenset({"127.0.0.1", "localhost", "::1", "[::1]", "testserver"})
+
+    def _host_only(raw_host: str) -> str:
+        val = (raw_host or "").strip().lower()
+        if val.startswith("["):
+            return val.split("]", 1)[0] + "]"
+        return val.split(":", 1)[0]
+
     @app.middleware("http")
     async def _same_origin_csrf_guard(request: Request, call_next):  # type: ignore[no-untyped-def]
-        """Reject cross-origin mutating HTTP requests (CSRF / DNS-rebinding baseline guard)."""
+        """Reject Host-rebinding and cross-origin mutating HTTP requests."""
+        host_only = _host_only(request.headers.get("host", ""))
+        if host_only and host_only not in allowed_hosts:
+            return JSONResponse(status_code=403, content={"detail": "Disallowed Host header"})
         if request.method in {"POST", "PUT", "PATCH", "DELETE"}:
             origin = request.headers.get("origin")
-            host = request.headers.get("host", "")
-            host_only = host.split(":", 1)[0].lower()
-            allowed_hosts = {"127.0.0.1", "localhost", "::1", "[::1]", "testserver"}
-            if host_only and host_only not in allowed_hosts and origin:
+            if origin:
                 orig_host = (urlparse(origin).hostname or "").lower()
-                if orig_host != host_only:
-                    return JSONResponse(status_code=403, content={"detail": "Cross-origin mutating request rejected"})
-            elif origin:
-                orig_host = (urlparse(origin).hostname or "").lower()
-                if orig_host not in allowed_hosts and orig_host != host_only:
+                if orig_host not in allowed_hosts:
                     return JSONResponse(status_code=403, content={"detail": "Cross-origin mutating request rejected"})
         return await call_next(request)
 
@@ -78,6 +82,16 @@ def create_app(
     # Real-time WebSocket event streaming
     @app.websocket("/ws/events")
     async def websocket_events(websocket: WebSocket) -> None:
+        ws_host = _host_only(websocket.headers.get("host", ""))
+        ws_origin = websocket.headers.get("origin")
+        if ws_host and ws_host not in allowed_hosts:
+            await websocket.close(code=1008)
+            return
+        if ws_origin:
+            orig_host = (urlparse(ws_origin).hostname or "").lower()
+            if orig_host not in allowed_hosts:
+                await websocket.close(code=1008)
+                return
         await projection_engine.connect_client(websocket)
         try:
             while True:
