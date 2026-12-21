@@ -108,11 +108,30 @@ def cmd_query_dialog(
 @cli.command("bridge-aliases")
 @click.argument("facts_files", nargs=-1, required=True, type=click.Path(exists=True, dir_okay=False, path_type=Path))
 @click.option("--include-facts", is_flag=True, default=False, help="Include input facts alongside inferred same_as bridge triples.")
+@click.option(
+    "--nickname-table",
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    default=None,
+    help="Optional user-editable JSON nickname table enabling uniqueness + second-predicate gated single-token bridging.",
+)
 @click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
 @guarded
-def cmd_bridge_aliases(facts_files: tuple[Path, ...], include_facts: bool, output: Path | None) -> None:
+def cmd_bridge_aliases(
+    facts_files: tuple[Path, ...],
+    include_facts: bool,
+    nickname_table: Path | None,
+    output: Path | None,
+) -> None:
     """Infer same_as triples linking shared entity labels across multiple .dialog or kg_triples/1 files."""
-    emit_json(build_alias_bridge(list(facts_files), include_facts=include_facts, budgets=Budgets()), output)
+    emit_json(
+        build_alias_bridge(
+            list(facts_files),
+            include_facts=include_facts,
+            nickname_table_path=nickname_table,
+            budgets=Budgets(),
+        ),
+        output,
+    )
 
 
 @cli.command("rank-entropy")

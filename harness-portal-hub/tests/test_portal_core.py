@@ -847,3 +847,28 @@ def test_chunk5_hub_ssrf_value_scrub_caps_and_starvation(tmp_path: Path) -> None
     assert ad_s["records"][0]["rel_path"] == "b_small.txt"
     assert ad_s["root_bounds"]["truncated"] is True
     assert ad_s["root_bounds"]["skipped_oversize_files"] == ["a_huge.txt"]
+
+
+def test_adapt_kg_triples_emits_per_record_triples_with_provenance(tmp_path: Path) -> None:
+    from portal_core.connections import adapt_connection, bind_connection
+
+    ws = tmp_path / "ws_adapt_kg"
+    ws.mkdir()
+    src = ws / "entities.json"
+    src.write_text(
+        json.dumps([
+            {"id": "r1", "label": "Entity-Alpha", "role": "supplier"},
+            {"id": "r2", "label": "Entity-Beta", "role": "carrier"},
+        ]),
+        encoding="utf-8",
+    )
+    bind_connection(ws, name="entities-json", target_path="entities.json")
+    out = adapt_connection(ws, "conn:entities-json", output_port="kg_triples/1", limit=10)
+    assert out["schema"] == "portal_core.kg_triples/1"
+    assert out["record_count"] == 2
+    assert out["triple_count"] > 1
+    triples = out["triples"]
+    assert any(t["predicate"] == "bound_to_path" and t["provenance"].startswith("sha256:") for t in triples)
+    assert any(t["subject"] == "record:entities-json:r1" and t["predicate"] == "label" and t["object"] == "Entity-Alpha" for t in triples)
+    assert any(t["subject"] == "record:entities-json:r2" and t["predicate"] == "role" and t["object"] == "carrier" for t in triples)
+    assert all("#row=" in t["provenance"] for t in triples if t["subject"].startswith("record:"))

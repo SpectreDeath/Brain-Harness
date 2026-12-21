@@ -28,7 +28,12 @@ Spawning isolates context windows and dependencies inside each `harness-*` works
 - Operational honesty notes:
   - `connections.json` leaves 2/34 bindings existence-only (`expected_sha256: null`): `cards/snap_memory.json` (mutable episodic log) and `catalog.json` (regenerated index). Directory binding `harness-mind-artifact-miner/fixtures/conversations_sample` is tree-hash verified via `_dir_tree_sha256`.
   - `harness-reverse-engineering` `yara` scanning runs the unavailable-only branch unless `yara-python` is installed; `ontology-spider` interop tests are manual-only outside `requirements-ci.lock`.
-  - Portal-Hub `connections-map` and `adapt` emit **terminal artifacts** (no downstream recipe consumer until pick `#34` lands).
+  - Portal-Hub `adapt --port kg_triples/1` now emits per-record triples with `sha256:...#row=N` provenance (§C `#34`, unblocking `#22`); `connections-map` remains a terminal artifact until wired into a recipe.
+  - Declared external roots (§C `#36`): portable repo `connections.json` keeps `root_count: 0` so machine-local paths are never committed to GitHub; in-place root binding, mission execution, and tamper rejection are verified via [test_declared_root_mission.py](tests/test_declared_root_mission.py).
+  - Typed-port edge distribution (§C `#35`): `catalog.json` exposes `63` cross-harness edges (`54` `kg_triples/1`, `4` `records/1`, `2` `sarif/2.1.0`, `1` `eval_report/1`, `1` `action_proposal/1`, `1` `geojson/1`); `bundle/2`, `pipeline_report/1`, and `envelope/1` are consumed as intra-recipe step inputs rather than cross-harness `dock.yaml` `requires` edges.
+  - OSInt→RE handoff (§C `#38`): remains a manual/recipe-bridged handoff until a dedicated `envelope/1` triage-ingest edge is specified; each side emits its own sealed receipt.
+  - Skill `CARD.md` `Requires:` semantics (§C `#33`): `55/126` skill `CARD.md` files omit a `Requires:` line (de-scoped from bulk rewrite to avoid churning all skill tree digests); omitting `Requires:` does **not** imply zero dependencies.
+  - Portal-Hub connector families (§C `#40`): local files, SQLite, REST/GraphQL, and MCP are live read-only; external DB (PostgreSQL/MySQL) and object-store (S3/GCS) families are de-claimed to **audit/spec-only**.
 - Never run bare `pytest` from the repo root (28 `harness-*/tests/` directories share basenames like `test_skills_smoke.py` and cause `import file mismatch` collection errors); run `pytest tests/` for `_compose` or scope to one `harness-<name>/tests/` directory, and run `ruff check _compose/ tests/` for lint.
 
 Deep references: [Architecture](_compose/ARCHITECTURE.md), [CLI Reference](_compose/CLI_REFERENCE.md), [Catalog](catalog.json), [Recipes](recipes/).

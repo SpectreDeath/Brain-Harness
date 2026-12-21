@@ -467,3 +467,57 @@ def test_alias_bridge_ambiguity_type_generic_and_suffix_guards(tmp_path: Path) -
     assert res_multi["ambiguous_count"] == 1
     assert res_multi["ambiguous_aliases"][0]["reason"] == "ambiguous_token_containment"
 
+
+def test_nickname_table_single_token_gates(tmp_path: Path) -> None:
+    from ont_core.dialog_reasoner import build_alias_bridge
+
+    f1 = tmp_path / "src1.json"
+    f2 = tmp_path / "src2.json"
+    nick_file = tmp_path / "nicks.json"
+    nick_file.write_text(
+        json.dumps({"schema": "ont_core.nickname_table/1", "mappings": {"alexander": ["alex"]}}),
+        encoding="utf-8",
+    )
+
+    # 1. Default shipped table is empty (no guessed entries)
+    shipped = Path(__file__).resolve().parents[1] / "_tools" / "ont_core" / "nickname_table.json"
+    shipped_data = json.loads(shipped.read_text(encoding="utf-8"))
+    assert shipped_data["mappings"] == {}
+
+    # 2. Without second-predicate overlap -> refused
+    f1.write_text(json.dumps({"triples": [{"subject": "case:A", "predicate": "tracks_entity", "object": "person:Alex"}]}), encoding="utf-8")
+    f2.write_text(json.dumps({"triples": [{"subject": "case:B", "predicate": "tracks_entity", "object": "person:Alexander Mercer"}]}), encoding="utf-8")
+    res_no_ctx = build_alias_bridge([f1, f2], nickname_table_path=nick_file)
+    assert res_no_ctx["bridge_count"] == 0
+
+    # 3. With shared second predicate + strict uniqueness + compatible type -> bridges at confidence < 0.65
+    f1.write_text(json.dumps({"triples": [
+        {"subject": "person:Alex", "predicate": "has_role", "object": "analyst"},
+    ]}), encoding="utf-8")
+    f2.write_text(json.dumps({"triples": [
+        {"subject": "person:Alexander Mercer", "predicate": "has_role", "object": "analyst"},
+    ]}), encoding="utf-8")
+    res_ok = build_alias_bridge([f1, f2], nickname_table_path=nick_file)
+    assert res_ok["bridge_count"] == 1
+    tr = res_ok["triples"][0]
+    assert tr["match_kind"] == "nickname_table"
+    assert tr["confidence"] < 0.65
+
+    # 4. Ambiguous nickname (2 candidates share the second predicate) -> NOT bridged, recorded in ambiguous_aliases
+    f2.write_text(json.dumps({"triples": [
+        {"subject": "person:Alexander Mercer", "predicate": "has_role", "object": "analyst"},
+        {"subject": "person:Alexander Stone", "predicate": "has_role", "object": "analyst"},
+    ]}), encoding="utf-8")
+    res_ambig = build_alias_bridge([f1, f2], nickname_table_path=nick_file)
+    assert res_ambig["bridge_count"] == 0
+    assert res_ambig["ambiguous_count"] == 1
+    assert res_ambig["ambiguous_aliases"][0]["reason"] == "ambiguous_nickname_match"
+
+    # 5. Incompatible type (person vs org) -> refused
+    f2.write_text(json.dumps({"triples": [
+        {"subject": "org:Alexander Mercer", "predicate": "has_role", "object": "analyst"},
+    ]}), encoding="utf-8")
+    res_type = build_alias_bridge([f1, f2], nickname_table_path=nick_file)
+    assert res_type["bridge_count"] == 0
+
+

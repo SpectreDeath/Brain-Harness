@@ -418,10 +418,45 @@ def _extract_entity_labels_and_meta(
     return facts, label_to_nodes, node_meta
 
 
+def _load_nickname_table(nickname_table_path: str | Path | None) -> dict[str, set[str]]:
+    """Load user-editable nickname mappings (token -> set of canonical equivalent tokens).
+
+    Accepts ``{"schema": "ont_core.nickname_table/1", "mappings": {"canonical": ["nick1", ...]}}``
+    or a flat ``{"canonical": ["nick1", ...]}`` dict. Ships empty by default so nothing is guessed.
+    """
+    if nickname_table_path is None:
+        return {}
+    p = Path(nickname_table_path)
+    if not p.is_file():
+        raise TargetFailure("not_found", f"Nickname table not found: {p}", operation="build_alias_bridge")
+    raw = json.loads(bounded_read_text(p, 262_144, operation="build_alias_bridge"))
+    if not isinstance(raw, dict):
+        raise TargetFailure("malformed", "Nickname table must be a JSON object", operation="build_alias_bridge")
+    mappings = raw.get("mappings") if isinstance(raw.get("mappings"), dict) else raw
+    equiv: dict[str, set[str]] = defaultdict(set)
+    for k, vals in mappings.items():
+        if k in {"schema", "description", "mappings"}:
+            continue
+        ck = re.sub(r"[^a-z0-9]+", "", str(k).lower())
+        if len(ck) < 2 or not isinstance(vals, list):
+            continue
+        group = {ck}
+        for v in vals:
+            nv = re.sub(r"[^a-z0-9]+", "", str(v).lower())
+            if len(nv) >= 2:
+                group.add(nv)
+        if len(group) < 2:
+            continue
+        for tok in group:
+            equiv[tok] |= (group - {tok})
+    return dict(equiv)
+
+
 def build_alias_bridge(
     facts_files: list[str | Path],
     *,
     include_facts: bool = False,
+    nickname_table_path: str | Path | None = None,
     budgets: Budgets | None = None,
 ) -> dict[str, Any]:
     """Infer ``same_as`` bridge triples linking shared entity labels across multiple KG/.dialog files.
@@ -432,20 +467,33 @@ def build_alias_bridge(
     - Token-containment requires >= 2 non-generic distinguishing tokens on the shorter side
       AND a strictly unique matching candidate node across the other file(s); ambiguous
       matches emit no ``same_as`` edge and are surfaced under ``ambiguous_aliases``.
+    - Single-token nickname matches require an explicit user-editable ``nickname_table_path``
+      entry, strict uniqueness, type/suffix compatibility, AND a second-predicate overlap
+      (shared non-generic context predicate/object OR shared second distinguishing token).
+      Emitted confidence is strictly < 0.65 (0.58).
     """
     b = budgets or Budgets()
     if not facts_files:
         raise TargetFailure("selection", "At least one facts file is required", operation="build_alias_bridge")
 
+    nickname_equiv = _load_nickname_table(nickname_table_path)
     node_sources: dict[str, set[int]] = defaultdict(set)
     label_nodes: dict[str, set[str]] = defaultdict(set)
     all_meta: dict[str, dict[str, Any]] = {}
     all_facts: list[dict[str, Any]] = []
+    node_context: dict[str, set[tuple[str, str]]] = defaultdict(set)
 
     for idx, fp in enumerate(facts_files):
         facts, labels, meta_map = _extract_entity_labels_and_meta(fp, budgets=b)
         if include_facts:
             all_facts.extend(facts)
+        for f in facts:
+            s = str(f.get("subject") or "")
+            p = str(f.get("predicate") or "").lower()
+            o = str(f.get("object") or "")
+            if s and p and o and p not in {"same_as", "tracks_entity", "has_kind", "label"}:
+                node_context[s].add((p, o.lower()))
+                node_context[o].add((p, s.lower()))
         for nid, meta in meta_map.items():
             dst = all_meta.setdefault(nid, {"entity_type": None, "gen_suffixes": set()})
             if meta.get("entity_type") and dst["entity_type"] is None:
@@ -557,6 +605,78 @@ def build_alias_bridge(
             "confidence": 0.65,
             "opinion": {"b": 0.455, "d": 0.245, "u": 0.30, "a": 0.5, "projected_p": 0.605},
         })
+
+    # Data-driven single-token nickname pass: requires user-editable nickname table,
+    # strict uniqueness (forward + reverse), type/suffix compatibility, AND a second-predicate
+    # overlap (shared context (predicate, object) OR shared second distinguishing token).
+    if nickname_equiv:
+        nick_candidates: dict[tuple[str, str], set[tuple[str, str]]] = defaultdict(set)
+        for lbl_a in all_labels:
+            toks_a = list(label_tokens[lbl_a])
+            if len(toks_a) != 1:
+                continue
+            nick_tok = toks_a[0]
+            equivs = nickname_equiv.get(nick_tok)
+            if not equivs:
+                continue
+            for lbl_b in all_labels:
+                if lbl_b == lbl_a:
+                    continue
+                tb = label_tokens[lbl_b]
+                if not (tb & equivs):
+                    continue
+                for n_nid in sorted(label_nodes[lbl_a]):
+                    for c_nid in sorted(label_nodes[lbl_b]):
+                        if not _pair_allowed(n_nid, c_nid):
+                            continue
+                        if not (node_context[n_nid] & node_context[c_nid]):
+                            continue
+                        nick_candidates[(n_nid, lbl_a)].add((c_nid, lbl_b))
+
+        nick_backlinks: dict[str, set[str]] = defaultdict(set)
+        for (n_nid, _la), matches in nick_candidates.items():
+            for c_nid, _lb in matches:
+                nick_backlinks[c_nid].add(n_nid)
+
+        for (n_nid, la), matches in sorted(nick_candidates.items()):
+            target_nodes = sorted({m[0] for m in matches})
+            if len(target_nodes) != 1:
+                akey = (n_nid, tuple(target_nodes))
+                if akey not in seen_ambig:
+                    seen_ambig.add(akey)
+                    ambiguous_aliases.append({
+                        "node": n_nid,
+                        "label": la,
+                        "candidates": target_nodes,
+                        "reason": "ambiguous_nickname_match",
+                    })
+                continue
+            c_nid, lb = sorted(matches)[0]
+            if len(nick_backlinks[c_nid]) != 1:
+                akey = (c_nid, tuple(sorted(nick_backlinks[c_nid])))
+                if akey not in seen_ambig:
+                    seen_ambig.add(akey)
+                    ambiguous_aliases.append({
+                        "node": c_nid,
+                        "label": lb,
+                        "candidates": sorted(nick_backlinks[c_nid]),
+                        "reason": "ambiguous_reverse_nickname_match",
+                    })
+                continue
+            pair = tuple(sorted((n_nid, c_nid)))
+            if pair in seen_pairs:
+                continue
+            seen_pairs.add(pair)
+            bridges.append({
+                "subject": pair[0],
+                "predicate": "same_as",
+                "object": pair[1],
+                "provenance": f"ont_core:alias_bridge_nickname#{la}->{lb}",
+                "match_kind": "nickname_table",
+                "inferred": True,
+                "confidence": 0.58,
+                "opinion": {"b": 0.406, "d": 0.294, "u": 0.30, "a": 0.5, "projected_p": 0.556},
+            })
 
     combined = all_facts + bridges if include_facts else bridges
     return {

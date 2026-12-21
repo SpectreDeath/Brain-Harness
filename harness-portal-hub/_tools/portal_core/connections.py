@@ -619,19 +619,61 @@ def adapt_connection(
         max_total_bytes=max_total_bytes,
     )
     if output_port == "kg_triples/1":
-        triples = [
+        prov_sha = f"sha256:{ver['sha256'] or 'dir'}"
+        triples: list[dict[str, Any]] = [
             {
                 "subject": entry["ref"],
                 "predicate": "bound_to_path",
                 "object": entry["path"],
-                "provenance": f"sha256:{ver['sha256'] or 'dir'}",
+                "provenance": prov_sha,
+                "inferred": False,
                 "confidence": 0.9,
             }
         ]
+        max_triples = max(1, min(int(limit) * 20, 2000))
+        for idx, rec in enumerate(records):
+            if len(triples) >= max_triples:
+                break
+            if not isinstance(rec, dict):
+                continue
+            rec_id = str(rec.get("id") or rec.get("record_id") or rec.get("doc_id") or f"{idx + 1:04d}").strip()
+            rec_subj = f"record:{entry['name']}:{rec_id}"
+            triples.append(
+                {
+                    "subject": entry["ref"],
+                    "predicate": "has_record",
+                    "object": rec_subj,
+                    "provenance": f"{prov_sha}#row={idx}",
+                    "inferred": False,
+                    "confidence": 0.9,
+                }
+            )
+            for key, val in sorted(rec.items()):
+                if len(triples) >= max_triples:
+                    break
+                if val is None or isinstance(val, (dict, list)):
+                    continue
+                val_s = str(val).strip()
+                if not val_s:
+                    continue
+                pred = re.sub(r"[^a-z0-9_]+", "_", str(key).lower()).strip("_") or "field"
+                if len(val_s) > 256:
+                    val_s = val_s[:256]
+                triples.append(
+                    {
+                        "subject": rec_subj,
+                        "predicate": pred,
+                        "object": val_s,
+                        "provenance": f"{prov_sha}#row={idx}",
+                        "inferred": False,
+                        "confidence": 0.85,
+                    }
+                )
         return {
             "schema": "portal_core.kg_triples/1",
             "ref": entry["ref"],
             "triple_count": len(triples),
+            "record_count": len(records),
             "root_bounds": bounds_meta,
             "triples": triples,
         }
