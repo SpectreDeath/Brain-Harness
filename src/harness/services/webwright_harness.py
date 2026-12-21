@@ -67,7 +67,7 @@ class WebwrightImageQAResult(BaseModel):
     image_path: str = Field(..., description="Input image path")
     question: str = Field(..., description="Question evaluated")
     answer: str = Field(..., description="VLM answer")
-    confidence: float = Field(default=1.0, description="Confidence score (0.0 - 1.0)")
+    confidence: float = Field(default=0.0, description="Confidence score (0.0 - 1.0); defaults unassessed")
     metadata: dict[str, Any] = Field(default_factory=dict, description="Model metadata")
     error: str | None = Field(default=None, description="Error explanation if failed")
 

@@ -92,7 +92,7 @@ class EpistemicVaultAuditReport:
     verified_entities_count: int = 0
     unverified_entities_count: int = 0
     isnad_verification_rate: float = 1.0
-    epistemic_status: str = "verified"
+    epistemic_status: str = "unverified"
 
     def __post_init__(self) -> None:
         if (

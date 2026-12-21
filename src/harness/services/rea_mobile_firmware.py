@@ -181,7 +181,7 @@ class FirmwareRegion(ReaReportBase):
     offset: int
     length: int = 0
     description: str
-    confidence: float = 1.0
+    confidence: float = 0.0
 
 
 class FirmwareRegionsReport(ReaReportBase):
