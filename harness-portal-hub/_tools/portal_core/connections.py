@@ -680,15 +680,16 @@ def adapt_connection(
             "root_bounds": bounds_meta,
             "triples": triples,
         }
+    safe_records = [_strip_secret_fields(r) for r in records]
     return {
         "schema": "portal_core.records/1" if output_port == "records/1" else "portal_core.json/1",
         "ref": entry["ref"],
         "kind": entry["kind"],
         "path": entry["path"],
         "sha256": ver["sha256"],
-        "record_count": len(records),
+        "record_count": len(safe_records),
         "root_bounds": bounds_meta,
-        "records": records,
+        "records": safe_records,
     }
 
 
@@ -859,9 +860,17 @@ _SECRET_KEY_SUBSTRINGS = (
 _BARE_AUTH_KEY_RE = re.compile(r"(?:^|[_-])(?:auth|session|jwt)(?:$|[_-])")
 
 
+_SECRET_KEY_COMPACT = tuple(
+    dict.fromkeys(re.sub(r"[^a-z0-9]+", "", s.lower()) for s in _SECRET_KEY_SUBSTRINGS)
+)
+
+
 def _is_secret_key(key: Any) -> bool:
     low = str(key).lower()
     if any(s in low for s in _SECRET_KEY_SUBSTRINGS):
+        return True
+    compact = re.sub(r"[^a-z0-9]+", "", low)
+    if any(s in compact for s in _SECRET_KEY_COMPACT):
         return True
     return bool(_BARE_AUTH_KEY_RE.search(low))
 

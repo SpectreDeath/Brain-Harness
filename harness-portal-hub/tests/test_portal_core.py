@@ -885,8 +885,16 @@ def test_adapt_kg_triples_strips_secret_fields_and_credentials(tmp_path: Path) -
             {
                 "id": "r1",
                 "label": "Entity-Gamma",
+                "author": "safe-author",
+                "authority": "public-registry",
                 "password": "my-secret-password-999",
                 "api_key": "sk-secret-key-12345",
+                "api-key": "sk-hyphen-api-key-111",
+                "x-api-key": "sk-x-api-key-222",
+                "access-key": "ak-access-key-333",
+                "private-key": "pk-private-key-444",
+                "accessKey": "ak-camel-access-555",
+                "sessionId": "sid-camel-session-666",
                 "token": "tok-secret-value-777",
                 "auth": "Bearer supersecret.jwt.token",
                 "endpoint": "https://admin:hunter2@db.example.org/api",
@@ -895,8 +903,25 @@ def test_adapt_kg_triples_strips_secret_fields_and_credentials(tmp_path: Path) -
         encoding="utf-8",
     )
     bind_connection(ws, name="creds-json", target_path="creds.json")
-    out = adapt_connection(ws, "conn:creds-json", output_port="kg_triples/1", limit=10)
-    serialized = json.dumps(out["triples"])
-    for leak in ("my-secret-password-999", "sk-secret-key-12345", "tok-secret-value-777", "supersecret.jwt.token", "hunter2"):
-        assert leak not in serialized
-    assert any(t["subject"] == "record:creds-json:r1" and t["predicate"] == "label" and t["object"] == "Entity-Gamma" for t in out["triples"])
+    leaks = (
+        "my-secret-password-999",
+        "sk-secret-key-12345",
+        "sk-hyphen-api-key-111",
+        "sk-x-api-key-222",
+        "ak-access-key-333",
+        "pk-private-key-444",
+        "ak-camel-access-555",
+        "sid-camel-session-666",
+        "tok-secret-value-777",
+        "supersecret.jwt.token",
+        "hunter2",
+    )
+    for port in ("kg_triples/1", "records/1", "json/any"):
+        out = adapt_connection(ws, "conn:creds-json", output_port=port, limit=10)
+        serialized = json.dumps(out)
+        for leak in leaks:
+            assert leak not in serialized, f"{leak} leaked on port {port}"
+        assert "safe-author" in serialized
+        assert "public-registry" in serialized
+    out_kg = adapt_connection(ws, "conn:creds-json", output_port="kg_triples/1", limit=10)
+    assert any(t["subject"] == "record:creds-json:r1" and t["predicate"] == "label" and t["object"] == "Entity-Gamma" for t in out_kg["triples"])

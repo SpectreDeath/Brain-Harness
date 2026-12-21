@@ -1,7 +1,7 @@
 # Factory Voice & Domain Guidelines: `harness-portal-hub`
 
 - **Domain:** `portal_and_connectors` (`system_map`)
-- **Mission:** Serve as the single universal connector hub for all spawned harnesses: read-only ingestion across local storage, synced cloud drives, SQLite and external database/cloud-silo connectors, MCP JSON-RPC 2.0 server/sidecar/gateway bridges, and ACP/A2A agent-to-agent task handoffs sealed into ev:<sha256> and portalb:<sha256>.
+- **Mission:** Serve as the single universal connector hub for all spawned harnesses: live read-only ingestion for local files (incl. synced local cloud-drive paths) and SQLite; audit/spec-only evaluators for external DB (PostgreSQL/MySQL), object-store (S3/GCS), REST/GraphQL, MCP JSON-RPC 2.0, and ACP/A2A handoffs sealed into ev:<sha256> and portalb:<sha256>.
 
 ## Bundled Capabilities
 - `agora-mcp-workbench-architect`
