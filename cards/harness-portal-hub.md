@@ -36,7 +36,7 @@ invariants: ["Pure-Stdlib Core Seam", "SHA-256 Content-Digest Provenance"]
 
 ### Use Cases
 
-- **Use Case 1:** Connect local files, synced cloud drives (Google Drive/OneDrive/Dropbox), SQLite databases, and external DB/S3/GCS/REST silos into normalized, credential-redacted JSON envelopes consumable by any spawned harness.
+- **Use Case 1:** Connect local files, synced cloud drives (Google Drive/OneDrive/Dropbox), SQLite databases, and live REST/GraphQL/MCP endpoints into normalized, credential-redacted JSON envelopes consumable by any spawned harness. External DB (PostgreSQL/MySQL) and object-store (S3/GCS) connector families are **audit/spec-only** (not live connectors).
 - **Use Case 2:** Audit and route MCP JSON-RPC 2.0 servers/sidecars/gateways and ACP/A2A v1.0 agent-to-agent handoffs with hop-cycle guards, pre-pagination policy auth, and kg_triples/1 provenance.
 
 ## Stage Progression Table
