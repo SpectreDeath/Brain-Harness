@@ -48,11 +48,11 @@ def bifurcate_brief(
         "sha256": item.sha256,
         "created_at": datetime.now(timezone.utc).isoformat(),
         "isnad": {
-            "status": "VERIFIED",
+            "status": "UNVERIFIED",
             "claims": [
                 {
-                    "assertion": f"Visual architecture review validated for {item.category}",
-                    "confidence": 1.0,
+                    "assertion": f"Visual architecture review draft for {item.category}",
+                    "confidence": 0.0,
                     "lineage": [
                         {
                             "source": item.name,

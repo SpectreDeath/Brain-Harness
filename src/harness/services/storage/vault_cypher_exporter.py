@@ -65,8 +65,8 @@ def export_cypher(
                 assertion = getattr(c, "assertion", "") if hasattr(c, "assertion") else (c.get("assertion", "") if isinstance(c, dict) else "")
                 if not assertion and isinstance(c, dict):
                     assertion = c.get("claim", "")
-                status = getattr(c, "status", "VERIFIED") if hasattr(c, "status") else (c.get("status", "VERIFIED") if isinstance(c, dict) else "VERIFIED")
-                raw_conf = getattr(c, "confidence", 1.0) if hasattr(c, "confidence") else (c.get("confidence", 1.0) if isinstance(c, dict) else 1.0)
+                status = getattr(c, "status", "UNVERIFIED") if hasattr(c, "status") else (c.get("status", "UNVERIFIED") if isinstance(c, dict) else "UNVERIFIED")
+                raw_conf = getattr(c, "confidence", 0.0) if hasattr(c, "confidence") else (c.get("confidence", 0.0) if isinstance(c, dict) else 0.0)
                 try:
                     conf = float(raw_conf)
                 except (ValueError, TypeError):
@@ -75,10 +75,10 @@ def export_cypher(
                     elif isinstance(raw_conf, str) and raw_conf.upper() in ("CHALLENGED", "LOW"):
                         conf = 0.5
                     else:
-                        conf = 1.0
+                        conf = 0.0
                 etype = getattr(c, "evidence_type", "") or (c.get("evidence_type", "") if isinstance(c, dict) else "") or ""
                 src = getattr(c, "source", "") or (c.get("source", "") or c.get("source_file", "") if isinstance(c, dict) else "") or ""
-                ver = "true" if (getattr(c, "verified", True) if hasattr(c, "verified") else (c.get("verified", True) if isinstance(c, dict) else True)) else "false"
+                ver = "true" if (getattr(c, "verified", False) if hasattr(c, "verified") else (c.get("verified", False) if isinstance(c, dict) else False)) else "false"
                 vby = getattr(c, "verified_by", "") or (c.get("verified_by", "") if isinstance(c, dict) else "") or ""
                 claims_data.append((item.id, cid, assertion, status, conf, etype, src, ver, vby))
 
