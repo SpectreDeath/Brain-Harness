@@ -91,7 +91,7 @@ class EpistemicVaultAuditReport:
     status: str
     verified_entities_count: int = 0
     unverified_entities_count: int = 0
-    isnad_verification_rate: float = 1.0
+    isnad_verification_rate: float = 0.0
     epistemic_status: str = "unverified"
 
     def __post_init__(self) -> None:
@@ -103,9 +103,9 @@ class EpistemicVaultAuditReport:
             or not (0.0 <= self.isnad_verification_rate <= 1.0)
         ):
             raise ValueError("EpistemicVaultAuditReport counts/rates out of bounds")
-        if self.status not in ("verified", "violations_detected"):
-            raise ValueError("EpistemicVaultAuditReport.status must be 'verified' or 'violations_detected'")
-        if self.epistemic_status not in ("verified", "partial_unverified", "violations_detected"):
+        if self.status not in ("verified", "unverified", "violations_detected"):
+            raise ValueError("EpistemicVaultAuditReport.status must be 'verified', 'unverified', or 'violations_detected'")
+        if self.epistemic_status not in ("verified", "unverified", "partial_unverified", "violations_detected"):
             raise ValueError("EpistemicVaultAuditReport.epistemic_status invalid")
 
 
@@ -449,11 +449,13 @@ class OntologySpiderKernelService(OntologySpiderProtocol):
         verified_count = len(verified_ids)
         unverified_count = len(unverified)
         denom = verified_count + unverified_count
-        ver_rate = round(verified_count / denom, 4) if denom > 0 else 1.0
+        ver_rate = round(verified_count / denom, 4) if denom > 0 else 0.0
         ranked = _to_entropy_ranks(rank_discriminating_attributes(model)[:5])
         coherence = 1.0 if not violations else round(max(0.0, 1.0 - 0.25 * len(violations)), 4)
         if violations:
             ep_status = "violations_detected"
+        elif denom == 0:
+            ep_status = "unverified"
         elif unverified:
             ep_status = "partial_unverified"
         else:
@@ -466,7 +468,7 @@ class OntologySpiderKernelService(OntologySpiderProtocol):
             unverified_entity_ids=unverified,
             top_discriminating_attributes=ranked,
             gruber_coherence=coherence,
-            status="violations_detected" if violations else "verified",
+            status="violations_detected" if violations else ("unverified" if denom == 0 else "verified"),
             verified_entities_count=verified_count,
             unverified_entities_count=unverified_count,
             isnad_verification_rate=ver_rate,

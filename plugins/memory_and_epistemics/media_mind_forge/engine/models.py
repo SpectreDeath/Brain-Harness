@@ -36,7 +36,7 @@ class IsnadClaimNode:
     speaker: str = "Subject Matter Expert"
     source: str = ""
     timestamp_s: float = 0.0
-    status: str = "VERIFIED"
+    status: str = "UNVERIFIED"
 
 
 @dataclass(slots=True, frozen=True)

@@ -113,11 +113,16 @@ def distill_epistemic_models(
 
 def distill_knowledge_items(
     video_id: str = "",
-    speaker: str = "Subject Matter Expert",
+    speaker: str = "Unknown Speaker",
     source_url: str = "",
 ) -> list[DistilledKnowledgeItem]:
-    """Synthesize Knowledge Items (KIs) with cryptographically grounded epistemic Isnād."""
-    resolved_source = source_url or (f"https://www.youtube.com/watch?v={video_id}" if video_id else "media_mind_forge_analysis")
+    """Synthesize draft Knowledge Items (UNVERIFIED) when an input video_id or source_url is supplied.
+
+    Returns an empty list when no input source is provided (never fabricates KIs from empty input).
+    """
+    if not str(video_id or "").strip() and not str(source_url or "").strip():
+        return []
+    resolved_source = source_url or f"https://www.youtube.com/watch?v={video_id}"
 
     return [
         DistilledKnowledgeItem(
@@ -133,7 +138,7 @@ def distill_knowledge_items(
                     "speaker": speaker,
                     "timestamp_s": 180.0,
                     "video_id": video_id,
-                    "status": "VERIFIED",
+                    "status": "UNVERIFIED",
                 }
             ],
         ),
@@ -150,7 +155,7 @@ def distill_knowledge_items(
                     "speaker": speaker,
                     "timestamp_s": 600.0,
                     "video_id": video_id,
-                    "status": "VERIFIED",
+                    "status": "UNVERIFIED",
                 }
             ],
         ),

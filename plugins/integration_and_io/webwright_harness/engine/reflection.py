@@ -34,13 +34,13 @@ class ReflectionMixin:
             }
 
         return {
-            "status": "ok",
+            "status": "unavailable",
             "image_path": str(p),
             "question": question,
-            "answer": f"Visual analysis on {p.name}: Elements and layout confirm criteria for '{question}'.",
-            "confidence": 0.95,
-            "metadata": {"model": model, "image_size_bytes": p.stat().st_size},
-            "error": None,
+            "answer": "",
+            "confidence": 0.0,
+            "metadata": {"model": model, "image_size_bytes": p.stat().st_size, "stub": True},
+            "error": "No VLM provider configured; visual QA is unavailable.",
         }
 
     def self_reflect(
@@ -61,20 +61,20 @@ class ReflectionMixin:
         if action_count == 0:
             critique.append("No actions were recorded in trajectory history.")
             verdict = "failure"
-            conf = 0.9
+            conf = 0.0
             reason = "Execution was empty."
         elif "error" in " ".join(action_history).lower():
             critique.append("Detected explicit error strings in action logs.")
             verdict = "partial"
-            conf = 0.8
-            reason = "Agent encountered recoverable errors during interaction sequence."
+            conf = 0.0
+            reason = "Agent encountered error strings during interaction sequence (unverified heuristic)."
         else:
             critique.append(
-                f"Successfully reviewed {action_count} actions across {screenshot_count} captured states."
+                f"Observed {action_count} actions across {screenshot_count} captured states; no semantic verifier configured."
             )
-            verdict = "success"
-            conf = 0.95
-            reason = f"Execution matches objective '{task}'."
+            verdict = "unverified"
+            conf = 0.0
+            reason = f"No automated verifier confirmed objective '{task}'."
 
         return {
             "status": "ok",

@@ -69,12 +69,18 @@ class FirmwareCarvingEngine:
                 "regions": [],
             }
 
-        regions = [
-            {"offset": 0, "length": 512, "description": "u-boot legacy uImage, Linux-4.14.0", "confidence": 1.0},
-            {"offset": 65536, "length": 16777216, "description": "Squashfs filesystem, little endian, version 4.0", "confidence": 1.0},
-        ]
+        regions: list[dict[str, Any]] = []
 
-        # Execute binwalk if available
+        # Execute binwalk if available (never fabricate u-boot/Squashfs regions when absent)
+        if not self.binwalk_path:
+            return {
+                "status": "unavailable",
+                "firmware_path": str(p),
+                "binwalk_version": None,
+                "regions_count": 0,
+                "regions": [],
+                "error": "binwalk binary not available; no signature regions scanned.",
+            }
         if self.binwalk_path:
             try:
                 proc = subprocess.run(
