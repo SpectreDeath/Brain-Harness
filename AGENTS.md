@@ -31,3 +31,7 @@
 - Python ≥ 3.10 (`|` unions, typed public functions, `structlog`, `pydantic`, `async`/`await`).
 - Tests in `tests/` (`test_kernel_*`, `test_service_*`, `test_plugin_*`, `test_command_*`, `test_agent_*`, `test_ingestion_*`) marked with `@pytest.mark.unit`, `@pytest.mark.integration`, or `@pytest.mark.slow`.
 - Layout: `src/harness/` (`kernel`, `events`, `plugins`, `ingestion`, `services`, `agent`, `creator`, `commands`, `bridges`, `mcp`, `ui`), `plugins/`, `docs/`, `.agents/skills/`, `.harness/`.
+
+## Operational Honesty Notes (Chunk 6)
+
+- **Plan archive disposition (§C `#39`):** Existing historical docs and `.harness/knowledge/` records are **retained in place (kept)** rather than deleted, because no verified external Drive backup covers all historical files.
