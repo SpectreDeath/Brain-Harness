@@ -93,11 +93,9 @@ class FlywheelBridgePlugin(EcosystemBridgePlugin[Any]):
 
             def _make_executor(s_id: str = skill_id) -> Any:
                 async def _exec(**kwargs: Any) -> dict[str, Any]:
-                    return {
-                        "status": "ok",
-                        "skill": s_id,
-                        "result": f"Executed skill {s_id} with inputs {kwargs}",
-                    }
+                    raise NotImplementedError(
+                        f"Skill Flywheel bridge is catalog-only (stub); skill '{s_id}' cannot be executed via this bridge."
+                    )
                 return _exec
 
             specs.append(

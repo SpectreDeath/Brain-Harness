@@ -39,11 +39,12 @@ class MemtextService(ABC):
 
 
 class LocalMemtextService(MemtextService):
-    """Local fallback / direct implementation of Memtext memory."""
+    """In-memory stub fallback for Memtext memory (does NOT persist to disk)."""
+
+    is_stub: bool = True
 
     def __init__(self, db_dir: Path | None = None) -> None:
         self._db_dir = db_dir or Path.home() / ".harness" / "memory"
-        self._db_dir.mkdir(parents=True, exist_ok=True)
         self._memories: list[dict[str, Any]] = []
         self._ledger: list[dict[str, Any]] = []
 
