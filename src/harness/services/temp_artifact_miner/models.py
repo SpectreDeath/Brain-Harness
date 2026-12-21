@@ -127,7 +127,7 @@ class IsnadAttributionRecord:
     mtime: float
     primary_source: str
     test_anchor: str
-    confidence: float = 1.0
+    confidence: float = 0.0
 
 
 @dataclass(slots=True, frozen=True)

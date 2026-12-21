@@ -184,7 +184,7 @@ def normalize_isnad(meta: dict[str, Any]) -> dict[str, Any]:
     """Normalize raw isnad strings and merge top-level claims arrays into isnad block."""
     isnad_raw = meta.get("isnad")
     if isinstance(isnad_raw, str):
-        isnad_block: dict[str, Any] = {"status": "VERIFIED", "notes": isnad_raw, "claims": []}
+        isnad_block: dict[str, Any] = {"status": "UNVERIFIED", "notes": isnad_raw, "claims": []}
     elif isinstance(isnad_raw, dict):
         isnad_block = dict(isnad_raw)
     else:

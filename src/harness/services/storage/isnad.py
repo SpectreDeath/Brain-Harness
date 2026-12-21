@@ -76,7 +76,7 @@ class IsnadAuditMixin:
             "status": "ok" if all_valid else "warning",
             "ki_id": ki_id,
             "title": ki.title,
-            "isnad_status": isnad_data.get("status", "VERIFIED"),
+            "isnad_status": isnad_data.get("status", "UNVERIFIED"),
             "integrity_verified": all_valid,
             "claims_audited": claims_checked,
         }

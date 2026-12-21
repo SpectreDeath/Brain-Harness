@@ -26,12 +26,12 @@ class IsnadClaim(BaseModel):
 
     claim_id: str | None = Field(default=None, description="Unique claim identifier")
     assertion: str = Field(..., description="Actionable architectural or empirical statement")
-    status: str = Field(default=IsnadClaimStatus.VERIFIED.value, description="Lifecycle status")
-    confidence: float = Field(default=1.0, ge=0.0, le=1.0, description="Confidence score [0.0, 1.0]")
+    status: str = Field(default=IsnadClaimStatus.UNVERIFIED.value if hasattr(IsnadClaimStatus, "UNVERIFIED") else "unverified", description="Lifecycle status")
+    confidence: float = Field(default=0.0, ge=0.0, le=1.0, description="Confidence score [0.0, 1.0]")
     evidence: str | None = Field(default=None, description="Empirical evidence or test receipt")
     evidence_type: str | None = Field(default=None, description="Category of evidence")
     source: str | None = Field(default=None, description="Primary source citation")
-    verified: bool = Field(default=True, description="Boolean verification flag")
+    verified: bool = Field(default=False, description="Boolean verification flag")
     verified_by: str | None = Field(default=None, description="Test signature or verifying command")
     superseded_by: str | None = Field(default=None, description="Target claim or KI ID that supersedes this")
     challenged_reason: str | None = Field(default=None, description="Critique or contradiction notes")
@@ -64,7 +64,7 @@ class IsnadLineageBlock(BaseModel):
     decision_id: str = Field(..., description="Unique decision or learning identifier")
     timestamp: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat(), description="ISO timestamp")
     claims: list[dict[str, Any] | IsnadClaim] = Field(default_factory=list, description="Audited assertions and provenance nodes")
-    status: str = Field(default="VERIFIED", description="Lineage status: VERIFIED, HYPOTHESIS, REJECTED, CHALLENGED")
+    status: str = Field(default="UNVERIFIED", description="Lineage status: VERIFIED, UNVERIFIED, HYPOTHESIS, REJECTED, CHALLENGED")
 
 
 class KnowledgeItemRecord(BaseModel):
