@@ -152,6 +152,8 @@ def gate_audit_cli(
 
     if as_json:
         click.echo(_json.dumps(report.model_dump(), indent=2))
+        if not report.gates_evaluation.all_passed or not report.mcp_security_check.passed:
+            sys.exit(1)
         return
 
     ge = report.gates_evaluation
@@ -180,6 +182,8 @@ def gate_audit_cli(
         f"Negative Backlog:    {nb.total_clusters} clusters from {nb.total_unanswered_queries} queries"
     )
     click.echo(f"\nSummary:\n  {report.summary}")
+    if not ge.all_passed or not mc.passed:
+        sys.exit(1)
 
 
 @gate_group.command("evaluate")
@@ -205,6 +209,8 @@ def gate_evaluate_cli(
 
     if as_json:
         click.echo(_json.dumps(eval_res.model_dump(), indent=2))
+        if not eval_res.all_passed:
+            sys.exit(1)
         return
 
     click.echo(click.style("=== 4 Behavioral Verification Gates ===", fg="cyan", bold=True))
@@ -217,6 +223,8 @@ def gate_evaluate_cli(
     click.echo(f"Gate 3 [Simulation]: {'PASS' if eval_res.gate3_e2e_simulation.passed else 'FAIL'} - {eval_res.gate3_e2e_simulation.details}")
     click.echo(f"Gate 4 [Live Demo]:  {'PASS' if eval_res.gate4_live_demo.passed else 'FAIL'} - {eval_res.gate4_live_demo.details}")
     click.echo(f"Payload Omission:    {'PASS' if eval_res.payload_omission_audit.passed else 'FAIL'}")
+    if not eval_res.all_passed:
+        sys.exit(1)
 
 
 @gate_group.command("mcp")
