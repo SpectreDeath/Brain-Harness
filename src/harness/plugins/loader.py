@@ -109,6 +109,7 @@ class PluginLoader:
         plugin_dirs: list[Path] | None = None,
         *,
         event_bus: Any | None = None,
+        trusted_plugins: frozenset[str] | set[str] | None = None,
     ) -> None:
         """Initialize the loader.
 
@@ -116,9 +117,13 @@ class PluginLoader:
             plugin_dirs: Directories to scan for plugins. Defaults to
                 ``["plugins"]`` relative to the current working directory.
             event_bus: Optional EventBus for cache telemetry and invalidation.
+            trusted_plugins: Explicit host-side allowlist of plugin names
+                permitted to execute in-process. Manifest-declared
+                ``trusted: true`` is ignored unless the name is listed here.
         """
         self._plugin_dirs = plugin_dirs or [Path("plugins")]
         self._event_bus = event_bus
+        self._trusted_plugins: frozenset[str] = frozenset(trusted_plugins or ())
         self._loaded_modules: dict[str, Any] = {}
         self._catalog: PluginCatalog | None = None
 
@@ -345,16 +350,18 @@ class PluginLoader:
         if manifest.entrypoints:
             return ManifestPlugin(manifest, directory)
 
-        # Enforce sandbox isolation policy: only load in-process if trusted and isolation is in_process
+        # Enforce sandbox isolation policy: manifest.trusted alone NEVER grants in-process execution.
+        # Only plugins explicitly listed in the host-side allowlist may run in-process.
+        host_trusted = manifest.name in self._trusted_plugins
         if (
-            manifest.trusted
+            host_trusted
             and str(manifest.isolation.value).lower() == "in_process"
             and manifest.entrypoint
             and manifest.language == "python"
         ):
             entrypoint_path = directory / manifest.entrypoint
             if entrypoint_path.exists():
-                found = self._load_python_module(entrypoint_path, trusted=manifest.trusted)
+                found = self._load_python_module(entrypoint_path, trusted=True)
                 if found:
                     return found[0]
 
