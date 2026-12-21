@@ -38,6 +38,28 @@ def create_app(
 
     app = FastAPI(title="Harness Control Dashboard", version="0.1.0")
 
+    from fastapi import Request
+    from fastapi.responses import JSONResponse
+    from urllib.parse import urlparse
+
+    @app.middleware("http")
+    async def _same_origin_csrf_guard(request: Request, call_next):  # type: ignore[no-untyped-def]
+        """Reject cross-origin mutating HTTP requests (CSRF / DNS-rebinding baseline guard)."""
+        if request.method in {"POST", "PUT", "PATCH", "DELETE"}:
+            origin = request.headers.get("origin")
+            host = request.headers.get("host", "")
+            host_only = host.split(":", 1)[0].lower()
+            allowed_hosts = {"127.0.0.1", "localhost", "::1", "[::1]", "testserver"}
+            if host_only and host_only not in allowed_hosts and origin:
+                orig_host = (urlparse(origin).hostname or "").lower()
+                if orig_host != host_only:
+                    return JSONResponse(status_code=403, content={"detail": "Cross-origin mutating request rejected"})
+            elif origin:
+                orig_host = (urlparse(origin).hostname or "").lower()
+                if orig_host not in allowed_hosts and orig_host != host_only:
+                    return JSONResponse(status_code=403, content={"detail": "Cross-origin mutating request rejected"})
+        return await call_next(request)
+
     from harness.ui.projection import UIProjectionEngine
 
     projection_engine = UIProjectionEngine(adapter=adapter, event_bus=adapter.event_bus)

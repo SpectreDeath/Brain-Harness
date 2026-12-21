@@ -265,6 +265,12 @@ def ui_cli(host: str, port: int, db_path: str) -> None:
 
     app = create_app(runtime)
 
+    if host not in {"127.0.0.1", "localhost", "::1"}:
+        click.echo(
+            f"[WARN] Binding dashboard to non-loopback interface '{host}' without authentication; "
+            "expose only behind an authenticated reverse proxy.",
+            err=True,
+        )
     click.echo(f"🚀 Harness Web Dashboard launching at http://{host}:{port} (db: {db_path})")
     uvicorn.run(app, host=host, port=port, log_level="warning")
 
