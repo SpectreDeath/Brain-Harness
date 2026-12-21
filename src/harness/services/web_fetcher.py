@@ -11,6 +11,8 @@ from pydantic import BaseModel, Field
 
 from harness.kernel.context import ServiceKey
 
+RESIDUAL_DNS_REBINDING_TOCTOU: bool = True
+
 _BLOCKED_HOSTNAMES: frozenset[str] = frozenset({
     "localhost",
     "localhost.localdomain",
@@ -34,7 +36,12 @@ def is_blocked_ip(ip_obj: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool
 
 
 def validate_public_http_url(url: str) -> str:
-    """Reject non-HTTP(S) schemes, internal hostnames, non-global IPs (incl. CGNAT), and DNS resolutions to them."""
+    """Reject non-HTTP(S) schemes, internal hostnames, non-global IPs (incl. CGNAT), and DNS resolutions to them.
+
+    Residual limitation (DNS-rebinding TOCTOU): this validates DNS resolution
+    at check time only; callers using stdlib HTTP clients re-resolve at connect
+    time without IP pinning. See ``RESIDUAL_DNS_REBINDING_TOCTOU``.
+    """
     parsed = urllib.parse.urlsplit(str(url or "").strip())
     scheme = parsed.scheme.lower()
     if scheme not in ("http", "https"):
