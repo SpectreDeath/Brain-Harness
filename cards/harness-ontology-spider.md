@@ -75,33 +75,9 @@ Entrypoint: `python .agents/skills/ontology-spider/scripts/ont_cli.py`
 |---|---|---|
 | `->FEEDS` (`kg_triples/1`) | `harness-knowledge-graph` | kg-export -> fuse: Persist reasoned/validated closure triples back to fused KG |
 | `->FEEDS` (`action_proposal/1`) | `harness-portal-hub` | check-answerable -> eval-action: Gate ontology-verified typed action proposals through Portal-Hub approval policy |
-| `<-COMPLEMENTS` (`kg_triples/1`) | `harness-agent-reliability` | Audit harness-agent-reliability triples with SHACL-AF / PROV-O ontology policies |
-| `<-COMPLEMENTS` (`kg_triples/1`) | `harness-arch-modernizer` | Audit harness-arch-modernizer triples with SHACL-AF / PROV-O ontology policies |
-| `<-PRECEDES` (`kg_triples/1`) | `harness-cloud-k8s` | Run formal .dialog policy queries over K8s posture triples |
-| `<-COMPLEMENTS` (`kg_triples/1`) | `harness-context-economizer` | Audit harness-context-economizer triples with SHACL-AF / PROV-O ontology policies |
-| `<-COMPLEMENTS` (`kg_triples/1`) | `harness-data-lakehouse` | Audit harness-data-lakehouse triples with SHACL-AF / PROV-O ontology policies |
-| `<-COMPLEMENTS` (`kg_triples/1`) | `harness-data-viz` | Reason over `harness-data-viz` metric correlations and entity triples via `.dialog` and SHACL |
-| `<-COMPLEMENTS` (`kg_triples/1`) | `harness-docs-architect` | Audit harness-docs-architect triples with SHACL-AF / PROV-O ontology policies |
-| `<-COMPLEMENTS` (`kg_triples/1`) | `harness-electronics-lab` | Run formal SHACL-AF / PROV-O policy audit over BOM & safety triples |
-| `<-PRECEDES` (`kg_triples/1`) | `harness-geospatial-gis` | Run formal topological/temporal spatial checks |
-| `<-COMPLEMENTS` (`kg_triples/1`) | `harness-interface-studio` | Audit `harness-interface-studio` provenance triples with formal ontology rules |
-| `<-COMPLEMENTS` (`kg_triples/1`) | `harness-kernel-plugin-dev` | Audit harness-kernel-plugin-dev triples with SHACL-AF / PROV-O ontology policies |
 | `<-FEEDS` (`kg_triples/1`) | `harness-knowledge-graph` | Execute formal .dialog, SHACL-AF & Laya entropy reasoning over fused triples |
-| `<-COMPLEMENTS` (`kg_triples/1`) | `harness-literature-media-forge` | Audit harness-literature-media-forge triples with SHACL-AF / PROV-O ontology policies |
-| `<-COMPLEMENTS` (`kg_triples/1`) | `harness-memory-graph` | Audit harness-memory-graph triples with SHACL-AF / PROV-O ontology policies |
-| `<-COMPLEMENTS` (`kg_triples/1`) | `harness-mind-artifact-miner` | Audit harness-mind-artifact-miner triples with SHACL-AF / PROV-O ontology policies |
-| `<-COMPLEMENTS` (`kg_triples/1`) | `harness-ml-ops` | Audit `harness-ml-ops` provenance triples with formal ontology rules |
 | `<-FEEDS` (`kg_triples/1`) | `harness-osint` | Audit Isnad lineage and SHACL rules over OSINT triples |
-| `<-COMPLEMENTS` (`kg_triples/1`) | `harness-portal-hub` | Audit `harness-portal-hub` provenance triples with formal ontology rules |
-| `<-COMPLEMENTS` (`kg_triples/1`) | `harness-repo-distiller` | Audit harness-repo-distiller triples with SHACL-AF / PROV-O ontology policies |
-| `<-COMPLEMENTS` (`kg_triples/1`) | `harness-repo-plugin-forge` | Audit harness-repo-plugin-forge triples with SHACL-AF / PROV-O ontology policies |
-| `<-PRECEDES` (`kg_triples/1`) | `harness-reverse-engineering` | Verify ROL obligations formally via ontology spider |
-| `<-COMPLEMENTS` (`kg_triples/1`) | `harness-runtime-governor` | Audit harness-runtime-governor triples with SHACL-AF / PROV-O ontology policies |
-| `<-PRECEDES` (`kg_triples/1`) | `harness-security-forensics` | Evaluate security policy closures and PROV-O provenance |
-| `<-COMPLEMENTS` (`kg_triples/1`) | `harness-self-evolution` | Audit harness-self-evolution triples with SHACL-AF / PROV-O ontology policies |
-| `<-COMPLEMENTS` (`kg_triples/1`) | `harness-skill-factory` | Audit harness-skill-factory triples with SHACL-AF / PROV-O ontology policies |
 | `<-COMPLEMENTS` (`kg_triples/1`) | `harness-stylometry-forensics` | kg-export -> query-dialog: Audit stylometric provenance & epistemic hypotheses with SHACL-AF / PROV-O |
-| `<-COMPLEMENTS` (`kg_triples/1`) | `harness-swarm-orchestrator` | Audit harness-swarm-orchestrator triples with SHACL-AF / PROV-O ontology policies |
 
 ## Anti-Patterns
 

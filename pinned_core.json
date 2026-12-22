@@ -1,0 +1,16 @@
+{
+  "schema": "compose_core.pinned_core/1",
+  "branch": "recipe/osint-stylometry",
+  "recipe": "recipes/osint_stylometry_kg_chain.json",
+  "core_source_branch": "spawned-harnesses",
+  "pinned_core_commit": "8d1b26588753999a7e3f68d7412735717f2ab9e9",
+  "recipe_specific_harnesses": [
+    "harness-osint",
+    "harness-stylometry-forensics"
+  ],
+  "pinned_shared_core": [
+    "harness-knowledge-graph",
+    "harness-ontology-spider"
+  ],
+  "policy": "Shared core stays authoritative on spawned-harnesses and is pinned here, never forked. Core fixes land on spawned-harnesses first and are cherry-picked or re-pinned onto this branch."
+}
