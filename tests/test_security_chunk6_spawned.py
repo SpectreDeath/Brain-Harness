@@ -274,17 +274,49 @@ def test_build_catalog_dashboard_conftest_and_recipes_reject_symlinks(tmp_path: 
 
 
 def test_refresh_then_audit_reaches_honest_fresh_e2e(tmp_path: Path) -> None:
-    import shutil
+    import json
     from _compose.recipe_registry import refresh_recipes
+
+    linear_recipe = {
+        "schema": "compose_core.recipe/1",
+        "recipe_id": "elec_kg_linear",
+        "description": "Branch-scoped linear E2E freshness check: electronics-lab -> KG.",
+        "meta": {
+            "tier": "canonical",
+            "version": "1.0.0",
+            "intent": "Branch-scoped linear E2E freshness check: electronics-lab -> KG.",
+            "tags": ["cloud", "knowledge"],
+            "owner": "compose-fleet",
+            "last_verified_utc": None,
+            "last_receipt_id": None,
+            "supersedes": None,
+        },
+        "steps": [
+            {
+                "id": "elec_run",
+                "harness": "harness-arch-modernizer",
+                "args": ["run-pipeline", "conn:electronics-lab-elec-manifest-json", "--detail", "complete"],
+                "stdout_port": "pipeline_report/1",
+                "extract": {"kg_triples": {"path": "kg_triples", "port": "kg_triples/1"}},
+            },
+            {
+                "id": "kg_fuse",
+                "harness": "harness-knowledge-graph",
+                "args": ["fuse", "${steps.elec_run.outputs.kg_triples}"],
+                "inputs": {"elec_triples": {"from": "elec_run.kg_triples", "port": "kg_triples/1"}},
+                "stdout_port": "envelope/1",
+            },
+        ],
+    }
 
     rdir = tmp_path / "recipes"
     rdir.mkdir()
-    shutil.copy2(_ROOT / "recipes" / "portal_hub_data_kg_pipeline.json", rdir / "portal_hub_data_kg_pipeline.json")
+    (rdir / "elec_kg_linear.json").write_text(json.dumps(linear_recipe), encoding="utf-8")
     mem_path = tmp_path / "snap_memory.json"
 
     ref = refresh_recipes(
         _ROOT,
-        recipe_ids=["portal_hub_data_kg_pipeline"],
+        recipe_ids=["elec_kg_linear"],
         write_meta=True,
         record_memory=True,
         recipes_dir=rdir,
@@ -297,86 +329,6 @@ def test_refresh_then_audit_reaches_honest_fresh_e2e(tmp_path: Path) -> None:
     rec = rep["recipes"][0]
     assert rec["freshness"] == "FRESH", f"Honest refresh->audit failed: {rec}"
     assert rec["freshness_basis"] == "backed_by_snap_memory_episode"
-
-
-def test_portal_transport_refuses_prefix_bypass_cli(tmp_path: Path) -> None:
-    import sys
-
-    pt_path = (
-        _ROOT
-        / "harness-portal-hub"
-        / ".agents"
-        / "skills"
-        / "agora-mcp-workbench-architect"
-        / "scripts"
-        / "portal_transports.py"
-    )
-    txt = pt_path.read_text(encoding="utf-8")
-    assert "is_relative_to(recipient_dir)" in txt
-    assert "startswith(str(recipient_dir))" not in txt
-    assert sys.version_info >= (3, 10)
-
-
-# --- #5: scrub_uri_credentials leak classes ---
-
-
-def test_scrub_uri_credentials_redacts_all_four_classes_and_preserves_innocent() -> None:
-    conn_mod = _load_module(
-        "portal_core_connectors_c6",
-        _ROOT / "harness-portal-hub" / "_tools" / "portal_core" / "connectors.py",
-    ) if False else None
-    del conn_mod
-    import sys
-
-    portal_tools = str(_ROOT / "harness-portal-hub" / "_tools")
-    if portal_tools not in sys.path:
-        sys.path.insert(0, portal_tools)
-    from portal_core.connectors import scrub_uri_credentials
-
-    jwt = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.abc123def456"
-    samples = [
-        ("https://api.example.com/data?auth=secret123&page=2", "secret123", "page=2"),
-        ("https://api.example.com/app#auth=fragSecret9&tab=main", "fragSecret9", "tab=main"),
-        ("https://api.example.com/cb#access_token=tokFragXYZ&state=ok", "tokFragXYZ", "state=ok"),
-        ("Authorization: Bearer abcDEF123_456-xyz", "abcDEF123_456-xyz", "Bearer [redacted_token]"),
-        ('{"password":"mySuperSecretPassword","author":"alice"}', "mySuperSecretPassword", '"author":"alice"'),
-        (f"token_val={jwt}", jwt, "token_val="),
-        ("https://example.com/?author=alice&topic=security", None, "author=alice&topic=security"),
-    ]
-    for raw, leaked, kept in samples:
-        scrubbed = scrub_uri_credentials(raw)
-        if leaked is not None:
-            assert leaked not in scrubbed, f"Leaked {leaked!r} in {scrubbed!r}"
-        assert kept in scrubbed, f"Innocent value {kept!r} lost from {scrubbed!r}"
-
-
-# --- #8: XML UTF-16 DOCTYPE entity expansion in RE and OSInt ---
-
-
-@pytest.mark.parametrize("encoding", ["utf-8", "utf-16", "utf-16-le", "utf-16-be"])
-def test_re_and_osint_reject_multibyte_xml_doctype_entities(encoding: str) -> None:
-    import sys
-
-    xml_str = '<?xml version="1.0"?><!DOCTYPE foo [<!ENTITY xxe "EXPANDED">]><root>&xxe;</root>'
-    raw = xml_str.encode(encoding)
-
-    re_tools = str(_ROOT / "harness-reverse-engineering" / "_tools")
-    if re_tools not in sys.path:
-        sys.path.insert(0, re_tools)
-    from re_core._pkg_archives import safe_parse_xml as re_safe_parse_xml
-    from re_core.io_guard import TargetFailure as ReTargetFailure
-
-    with pytest.raises(ReTargetFailure):
-        re_safe_parse_xml(raw, format="xml", field="test")
-
-    osint_tools = str(_ROOT / "harness-osint" / "_tools")
-    if osint_tools not in sys.path:
-        sys.path.insert(0, osint_tools)
-    from osint_core.archive_media import _safe_parse_xml as osint_safe_parse_xml
-    from osint_core.io_guard import TargetFailure as OsintTargetFailure
-
-    with pytest.raises(OsintTargetFailure):
-        osint_safe_parse_xml(raw, operation="test")
 
 
 # --- #10: Receipt integrity_kind honest label & freshness requires valid checksum ---
@@ -418,7 +370,7 @@ def test_receipt_reports_unkeyed_checksum_and_freshness_rejects_bogus_receipt_id
             "last_receipt_id": "compb:not-a-real-sha256",
             "supersedes": None,
         },
-        "steps": [{"id": "s1", "harness": "harness-osint", "args": ["--help"]}],
+        "steps": [{"id": "s1", "harness": "harness-arch-modernizer", "args": ["--help"]}],
     }
     cat = build_catalog(_ROOT)
     audit = audit_recipes(
@@ -462,7 +414,7 @@ def test_receipt_reports_unkeyed_checksum_and_freshness_rejects_bogus_receipt_id
     future_sha = recipe_content_sha256(future_doc)
     mem_path.write_text(
         '{"schema":"compose_core.snap_memory/1","episodes":['
-        f'{{"episode_id":"ep:fut","query":"q","harness_chain":["harness-osint"],"ports_used":[],"tags":["refresh"],"outcome":"ok","receipt_id":"{future_rid}","recipe_id":"future_fresh","recipe_sha256":"{future_sha}","observed_at_utc":"2099-01-01T00:00:00Z"}}'
+        f'{{"episode_id":"ep:fut","query":"q","harness_chain":["harness-arch-modernizer"],"ports_used":[],"tags":["refresh"],"outcome":"ok","receipt_id":"{future_rid}","recipe_id":"future_fresh","recipe_sha256":"{future_sha}","observed_at_utc":"2099-01-01T00:00:00Z"}}'
         ']}',
         encoding="utf-8",
     )
@@ -482,7 +434,7 @@ def test_receipt_reports_unkeyed_checksum_and_freshness_rejects_bogus_receipt_id
     good_sha = recipe_content_sha256(good_doc)
     mem_path.write_text(
         '{"schema":"compose_core.snap_memory/1","episodes":['
-        f'{{"episode_id":"ep:good","query":"studio:exact_recipe","harness_chain":["harness-osint"],"ports_used":[],"tags":["refresh","studio"],"outcome":"ok","receipt_id":"{good_rid}","recipe_id":"exact_recipe","recipe_sha256":"{good_sha}","observed_at_utc":"2026-12-20T00:30:00Z"}}'
+        f'{{"episode_id":"ep:good","query":"studio:exact_recipe","harness_chain":["harness-arch-modernizer"],"ports_used":[],"tags":["refresh","studio"],"outcome":"ok","receipt_id":"{good_rid}","recipe_id":"exact_recipe","recipe_sha256":"{good_sha}","observed_at_utc":"2026-12-20T00:30:00Z"}}'
         ']}',
         encoding="utf-8",
     )
@@ -500,7 +452,7 @@ def test_receipt_reports_unkeyed_checksum_and_freshness_rejects_bogus_receipt_id
     assert case_audit["recipes"][0]["freshness"] == "STALE"
     assert case_audit["recipes"][0]["freshness_basis"] == "receipt_recipe_mismatch"
     # 4. Edited args with same recipe_id + harness set -> STALE (sha256 mismatch)
-    edited_doc = {**good_doc, "steps": [{"id": "s1", "harness": "harness-osint", "args": ["--version"]}]}
+    edited_doc = {**good_doc, "steps": [{"id": "s1", "harness": "harness-arch-modernizer", "args": ["--version"]}]}
     edited_audit = audit_recipes(_ROOT, loaded_recipes={"exact_recipe": (rdir / "exact_recipe.json", edited_doc)}, recipes_dir=rdir, memory_path=mem_path, now_utc="2026-12-20T01:00:00Z")
     assert edited_audit["recipes"][0]["freshness"] == "STALE"
     assert edited_audit["recipes"][0]["freshness_basis"] == "recipe_content_sha256_mismatch"
@@ -538,7 +490,7 @@ def test_promote_episode_refuses_traversal_recipe_id(tmp_path: Path, bad_rid: st
     rdir.mkdir()
     mem = tmp_path / "snap_memory.json"
     mem.write_text(
-        '{"schema":"compose_core.snap_memory/1","episodes":[{"episode_id":"ep:demo","harness_chain":["harness-osint"],"query":"demo","outcome":"ok","tags":["demo"]}]}',
+        '{"schema":"compose_core.snap_memory/1","episodes":[{"episode_id":"ep:demo","harness_chain":["harness-arch-modernizer"],"query":"demo","outcome":"ok","tags":["demo"]}]}',
         encoding="utf-8",
     )
     with patch("_compose.recipe_registry.synthesize_recipe", return_value=None):
