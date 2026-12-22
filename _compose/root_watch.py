@@ -93,9 +93,9 @@ def load_roots_metadata(connections_path: str | Path) -> dict[str, dict[str, Any
             f"Unsupported or missing connections registry schema {doc.get('schema')!r} in {p}; expected {CONNECTIONS_SCHEMA!r}",
             operation="load_roots_map",
         )
-    roots_raw = doc.get("roots", [])
-    if not isinstance(roots_raw, list):
-        raise ComposeFailure("malformed", f"Registry 'roots' must be a list in {p}", operation="load_roots_map")
+    if "roots" not in doc or not isinstance(doc["roots"], list):
+        raise ComposeFailure("malformed", f"Registry 'roots' key must be present and a list in {p}", operation="load_roots_map")
+    roots_raw = doc["roots"]
 
     out: dict[str, dict[str, Any]] = {}
     for idx, item in enumerate(roots_raw):

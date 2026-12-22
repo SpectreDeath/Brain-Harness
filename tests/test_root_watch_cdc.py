@@ -410,6 +410,12 @@ def test_load_roots_metadata_honors_quarantine_bounds_schema_and_relative_paths(
     with pytest.raises(ComposeFailure, match="schema"):
         load_roots_metadata(no_schema)
 
+    # Missing 'roots' key fails closed (truncated registry must not silently remove all roots)
+    no_roots = tmp_path / "no_roots.json"
+    no_roots.write_text(json.dumps({"schema": "portal_core.connections/1", "connections": []}), encoding="utf-8")
+    with pytest.raises(ComposeFailure, match="roots"):
+        load_roots_metadata(no_roots)
+
     # Bad schema fails closed
     bad_schema = tmp_path / "bad_schema.json"
     bad_schema.write_text(json.dumps({"schema": "wrong/1", "roots": []}), encoding="utf-8")
