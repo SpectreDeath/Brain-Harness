@@ -27,6 +27,7 @@ from ctx_core import (
     adopt_transcript_edit,
     apply_output_filter_bytes,
     audit_context_budgets,
+    classify_command_kind,
     commit_transcript_accepted,
     compress_tool_observation,
     configure_utf8_streams,
@@ -217,18 +218,32 @@ def cmd_filter_output(
 
     out_dir = raw_dir or Path(tempfile.gettempdir())
     raw_file = out_dir / f"ctxflt_{sha256_hex(raw_bytes)[:12]}.raw.txt"
+    wrote_raw = False
+    fallback_override: str | None = None
+    saved_log_arg: str | None = None
+    if not bypass and raw_bytes and classify_command_kind(cmd_spec) != "passthrough":
+        try:
+            out_dir.mkdir(parents=True, exist_ok=True)
+            raw_file.write_bytes(raw_bytes)
+            wrote_raw = True
+            saved_log_arg = str(raw_file)
+        except OSError as exc:
+            sys.stderr.write(f"[filter-output] warning: failed to save raw output to {raw_file}: {exc}; emitting unfiltered\n")
+            sys.stderr.flush()
+            fallback_override = "raw_write_failed"
+
     emitted_bytes, receipt_env = apply_output_filter_bytes(
         raw_bytes,
         cmd_spec,
         bypass=bypass,
-        raw_log_path=str(raw_file),
+        raw_log_path=saved_log_arg,
         rerun_cmd=rerun_cmd,
         exit_code=rc,
+        fallback_override=fallback_override,
     )
-    if emitted_bytes != raw_bytes:
+    if wrote_raw and emitted_bytes == raw_bytes:
         try:
-            out_dir.mkdir(parents=True, exist_ok=True)
-            raw_file.write_bytes(raw_bytes)
+            raw_file.unlink(missing_ok=True)
         except OSError:
             pass
     if receipt_path is not None:

@@ -359,3 +359,40 @@ def test_cli_signal_termination_maps_to_128_plus_sig(tmp_path: Path, monkeypatch
     res = CliRunner().invoke(mod.cli, ["filter-output", "--receipt", str(receipt_path), "--", "pytest", "-v"])
     assert res.exit_code == 143
     assert _facet(json.loads(receipt_path.read_text(encoding="utf-8")))["exit_code"] == 143
+
+
+def test_cli_raw_write_failure_emits_unfiltered_without_dead_path(tmp_path: Path) -> None:
+    # Passing a regular file as --raw-dir makes raw_file write fail deterministically on every OS.
+    blocker = tmp_path / "not_a_dir"
+    blocker.write_text("blocker", encoding="utf-8")
+    test_file = tmp_path / "test_many.py"
+    test_file.write_text("".join(f"def test_ok_{i}(): assert True\n" for i in range(30)), encoding="utf-8")
+    receipt_path = tmp_path / "rawwrite_receipt.json"
+
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(CLI_SCRIPT),
+            "filter-output",
+            "--receipt",
+            str(receipt_path),
+            "--raw-dir",
+            str(blocker),
+            "--",
+            sys.executable,
+            "-m",
+            "pytest",
+            str(test_file),
+            "-v",
+        ],
+        capture_output=True,
+        timeout=30,
+    )
+    assert proc.returncode == 0
+    assert b"[filtered " not in proc.stdout
+    assert b"test_ok_0 PASSED" in proc.stdout
+    assert b"emitting unfiltered" in proc.stderr
+    data = _facet(json.loads(receipt_path.read_text(encoding="utf-8")))
+    assert data["fallback_reason"] == "raw_write_failed"
+    assert data["raw_log_path"] is None
+    assert data["saved_bytes"] == 0

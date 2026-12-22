@@ -472,6 +472,7 @@ def apply_output_filter_bytes(
     raw_log_path: str | None = None,
     rerun_cmd: str | None = None,
     exit_code: int | None = None,
+    fallback_override: str | None = None,
     filter_fn: Callable[[str], tuple[str, dict[str, int], dict[str, int]]] | None = None,
 ) -> tuple[bytes, dict[str, Any]]:
     """Filter command stdout bytes semantically and emit ``(emitted_bytes, receipt_envelope)``.
@@ -502,6 +503,8 @@ def apply_output_filter_bytes(
 
     if bypass:
         return _passthrough("bypass")
+    if fallback_override is not None:
+        return _passthrough(fallback_override)
     if not raw_bytes:
         return _passthrough("empty_input")
     if b"\x00" in raw_bytes:
