@@ -102,7 +102,13 @@ def test_borda_consensus_strategy() -> None:
         {"voter": "v3", "ranked_choices": ["option_B", "option_A", "option_C"]},  # B:2, A:1, C:0
     ]
     # Total scores: A = 2+2+1 = 5, B = 1+0+2 = 3, C = 0+1+0 = 1
-    res = strategy.evaluate(votes)
+    # Votes without explicit confidence default to 0.0 -> fail-closed (no consensus fabricated)
+    no_conf_res = strategy.evaluate(votes)
+    assert no_conf_res["consensus_reached"] is False
+    assert no_conf_res.get("top_score", 0.0) == 0.0
+    # With explicit confidence weights, Borda elects option_A with score 5.0
+    weighted_votes = [dict(v, confidence=1.0) for v in votes]
+    res = strategy.evaluate(weighted_votes)
     assert res["status"] == "ok"
     assert res["consensus_reached"] is True
     assert res["winner"] == "option_A"

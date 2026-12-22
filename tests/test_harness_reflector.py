@@ -98,7 +98,10 @@ class TestHarnessReflectorCore:
             errors_encountered=["Timed out after 60s"],
         )
 
-        heuristics = EpisodicMemoryReflector.distill([rep], [tr])
+        # Default fail-closed scope (min_confidence=0.80) filters unverified 0.0 heuristics
+        assert EpisodicMemoryReflector.distill([rep], [tr]) == []
+        # Explicit min_confidence=0.0 exercises draft KI conversion mechanics
+        heuristics = EpisodicMemoryReflector.distill([rep], [tr], scope=ReflectionScope(min_confidence=0.0))
         assert len(heuristics) >= 1
 
         ki = EpisodicMemoryReflector.to_knowledge_item(heuristics[0], index=1)
@@ -176,21 +179,30 @@ async def test_reflector_engine_end_to_end_with_scope(tmp_path: Path) -> None:
         app_data_dir=tmp_path / "app_data",
     )
 
+    # Default high threshold (0.85) yields 0 unverified 0.0 heuristics (fail-closed)
     scope = ReflectionScope(categories=["architecture"], min_confidence=0.85)
-
     report = await engine.reflect(
         scope=scope,
         commit_to_vault=True,
         generate_html_brief=True,
         vault_dir=vault_dir,
     )
-
     assert report.harvested_reports_count == 1
-    assert len(report.heuristics) >= 1
-    assert all(h.category == "architecture" for h in report.heuristics)
-    assert len(report.knowledge_items) >= 1
-    assert report.html_brief_path is not None
-    assert report.html_brief_path.exists()
+    assert report.heuristics == []
+    assert report.knowledge_items == []
+
+    # Explicit min_confidence=0.0 produces draft UNVERIFIED items end-to-end
+    draft_report = await engine.reflect(
+        scope=ReflectionScope(categories=["architecture"], min_confidence=0.0),
+        commit_to_vault=True,
+        generate_html_brief=True,
+        vault_dir=vault_dir,
+    )
+    assert len(draft_report.heuristics) >= 1
+    assert all(h.category == "architecture" for h in draft_report.heuristics)
+    assert len(draft_report.knowledge_items) >= 1
+    assert draft_report.html_brief_path is not None
+    assert draft_report.html_brief_path.exists()
 
     # Verify saved in SQLite storage
     saved_items = await storage.list_knowledge_items()

@@ -186,12 +186,12 @@ class TestReaMobileFirmwarePlugin:
             assert extract_res["status"] == "platform_unsupported"
             assert "Unblob 26.6.4" in extract_res["error"]
 
-        # Now mock sys.platform to linux to test Linux execution path (Rule 28 mock isolation)
+        # Now mock sys.platform to linux to test Linux execution path without binwalk (fail-closed)
         monkeypatch.setattr(sys, "platform", "linux")
         linux_inspect = rea_firmware_regions_inspect(str(fw_file))
-        assert linux_inspect["status"] == "ok"
-        assert linux_inspect["binwalk_version"] == "3.1.0"
-        assert linux_inspect["regions_count"] == 2
+        assert linux_inspect["status"] == "unavailable"
+        assert linux_inspect["regions_count"] == 0
+        assert linux_inspect["regions"] == []
 
         out_dir = tmp_path / "extracted"
         linux_extract = rea_firmware_extract(str(fw_file), str(out_dir))

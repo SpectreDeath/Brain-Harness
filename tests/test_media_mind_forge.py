@@ -259,13 +259,13 @@ class TestPluginLifecycleAndTools:
         assert "mental_models" in res
         assert "procedural_stages" in res
 
-        # Distill KIs tool
+        # Distill KIs tool without grounding video_id/source_url fails closed (returns 0 KIs)
         ki_res = media_mind_forge_distill_kis(
             transcript_source=SAMPLE_RAW_TRANSCRIPT,
             video_title="Ontology Lecture",
         )
         assert ki_res["status"] == "ok"
-        assert ki_res["ki_count"] >= 2
+        assert ki_res["ki_count"] == 0
 
         # Visual brief tool
         brief_res = media_mind_forge_visual_brief(

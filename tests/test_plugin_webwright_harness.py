@@ -148,23 +148,23 @@ def test_webwright_image_qa_and_self_reflection(temp_workspace: Path):
     shot_file = shot_dir / "step_1.png"
     shot_file.write_bytes(b"mock_png_bytes_data")
 
-    # Image QA
+    # Image QA (no VLM configured -> unavailable/0.0, not fabricated ok/0.95)
     qa_res = engine.image_qa(
         image_path=str(shot_file),
         question="Is the search results table visible?",
     )
-    assert qa_res["status"] == "ok"
-    assert qa_res["confidence"] > 0.8
+    assert qa_res["status"] == "unavailable"
+    assert qa_res["confidence"] == 0.0
 
-    # Self Reflection
+    # Self Reflection (no semantic verifier configured -> unverified/0.0)
     refl_res = engine.self_reflect(
         task="Find flight from SFO to BOS",
         screenshots_dir=str(shot_dir),
         action_history=["navigated to flights", "typed SFO", "typed BOS", "selected flight UA101"],
     )
     assert refl_res["status"] == "ok"
-    assert refl_res["verdict"] == "success"
-    assert refl_res["confidence"] >= 0.9
+    assert refl_res["verdict"] == "unverified"
+    assert refl_res["confidence"] == 0.0
 
 
 @pytest.mark.asyncio

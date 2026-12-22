@@ -272,13 +272,16 @@ def test_round5_no_manufactured_verification_surfaces(tmp_path: Path) -> None:
         scan = fe.inspect_regions(str(fw))
     assert scan["status"] == "unavailable" and scan["regions"] == []
 
-    # 4. ontology_spider empty vault -> unverified / 0.0
-    empty_dir = tmp_path / "empty_vault"
-    empty_dir.mkdir()
-    empty_audit = OntologySpiderKernelService().audit_vault_epistemics(empty_dir)
-    assert empty_audit.isnad_verification_rate == 0.0
-    assert empty_audit.epistemic_status == "unverified"
-    assert empty_audit.status == "unverified"
+    # 4. ontology_spider empty vault -> unverified / 0.0 (guarded when external engine is absent)
+    import importlib.util
+
+    if importlib.util.find_spec("ontology_spider") is not None:
+        empty_dir = tmp_path / "empty_vault"
+        empty_dir.mkdir()
+        empty_audit = OntologySpiderKernelService().audit_vault_epistemics(empty_dir)
+        assert empty_audit.isnad_verification_rate == 0.0
+        assert empty_audit.epistemic_status == "unverified"
+        assert empty_audit.status == "unverified"
 
     # 5. isnad_hash: external 64-hex hash is UNVERIFIED_EXTERNAL_HASH (verified=False)
     chk = verify_claim_entry({"source": "https://example.org/doc", "sha256": "a" * 64}, ki_id="ki_ext", repo_root=tmp_path)
