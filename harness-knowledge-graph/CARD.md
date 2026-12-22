@@ -70,33 +70,12 @@ Entrypoint: `python .agents/skills/knowledge-graph-pipeline/scripts/kg_cli.py`
 | Edge & Port | Peer Harness | Condition & Handshake |
 |---|---|---|
 | `->FEEDS` (`kg_triples/1`) | `harness-ontology-spider` | export-triples -> query-dialog: Execute formal .dialog, SHACL-AF & Laya entropy reasoning over fused triples |
-| `<-FEEDS` (`kg_triples/1`) | `harness-agent-reliability` | Fuse harness-agent-reliability triples into cross-domain Knowledge Graph |
 | `<-FEEDS` (`kg_triples/1`) | `harness-arch-modernizer` | Fuse harness-arch-modernizer triples into cross-domain Knowledge Graph |
-| `<-FEEDS` (`kg_triples/1`) | `harness-cloud-k8s` | Ingest infrastructure audit triples into property graph |
-| `<-FEEDS` (`kg_triples/1`) | `harness-context-economizer` | Fuse harness-context-economizer triples into cross-domain Knowledge Graph |
-| `<-FEEDS` (`kg_triples/1`) | `harness-data-lakehouse` | Fuse harness-data-lakehouse triples into cross-domain Knowledge Graph |
 | `<-FEEDS` (`kg_triples/1`) | `harness-data-viz` | Fuse `harness-data-viz` statistical findings, correlations, outliers, and entities into Knowledge Graph |
 | `<-FEEDS` (`kg_triples/1`) | `harness-docs-architect` | Fuse harness-docs-architect triples into cross-domain Knowledge Graph |
-| `<-FEEDS` (`kg_triples/1`) | `harness-electronics-lab` | Fuse circuit/BOM/resource triples into cross-domain Knowledge Graph |
-| `<-FEEDS` (`kg_triples/1`) | `harness-geospatial-gis` | Fuse spatial GeoJSON entities with external triples |
-| `<-FEEDS` (`kg_triples/1`) | `harness-interface-studio` | Fuse `harness-interface-studio` findings into cross-domain Knowledge Graph |
-| `<-FEEDS` (`kg_triples/1`) | `harness-kernel-plugin-dev` | Fuse harness-kernel-plugin-dev triples into cross-domain Knowledge Graph |
-| `<-FEEDS` (`kg_triples/1`) | `harness-literature-media-forge` | Fuse harness-literature-media-forge triples into cross-domain Knowledge Graph |
-| `<-FEEDS` (`kg_triples/1`) | `harness-memory-graph` | Fuse harness-memory-graph triples into cross-domain Knowledge Graph |
-| `<-FEEDS` (`kg_triples/1`) | `harness-mind-artifact-miner` | Fuse harness-mind-artifact-miner triples into cross-domain Knowledge Graph |
-| `<-FEEDS` (`kg_triples/1`) | `harness-ml-ops` | Fuse `harness-ml-ops` findings into cross-domain Knowledge Graph |
 | `<-FEEDS` (`kg_triples/1`) | `harness-ontology-spider` | Persist reasoned/validated closure triples back to fused KG |
-| `<-FEEDS` (`kg_triples/1`) | `harness-osint` | Fuse OSINT entity pivots with cross-domain triples |
 | `<-FEEDS` (`kg_triples/1`) | `harness-portal-hub` | Fuse `harness-portal-hub` findings into cross-domain Knowledge Graph |
 | `<-FEEDS` (`kg_triples/1`) | `harness-repo-distiller` | Fuse harness-repo-distiller triples into cross-domain Knowledge Graph |
-| `<-FEEDS` (`kg_triples/1`) | `harness-repo-plugin-forge` | Fuse harness-repo-plugin-forge triples into cross-domain Knowledge Graph |
-| `<-FEEDS` (`kg_triples/1`) | `harness-reverse-engineering` | Fuse reconstructed binary call/string triples into KG |
-| `<-FEEDS` (`kg_triples/1`) | `harness-runtime-governor` | Fuse harness-runtime-governor triples into cross-domain Knowledge Graph |
-| `<-FEEDS` (`kg_triples/1`) | `harness-security-forensics` | Merge correlated SARIF and AST findings into fused KG |
-| `<-FEEDS` (`kg_triples/1`) | `harness-self-evolution` | Fuse harness-self-evolution triples into cross-domain Knowledge Graph |
-| `<-FEEDS` (`kg_triples/1`) | `harness-skill-factory` | Fuse harness-skill-factory triples into cross-domain Knowledge Graph |
-| `<-FEEDS` (`kg_triples/1`) | `harness-stylometry-forensics` | kg-export -> fuse: Fuse authorship, watermark, veracity & contradiction triples into Knowledge Graph |
-| `<-FEEDS` (`kg_triples/1`) | `harness-swarm-orchestrator` | Fuse harness-swarm-orchestrator triples into cross-domain Knowledge Graph |
 
 ## Anti-Patterns
 

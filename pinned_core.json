@@ -1,0 +1,19 @@
+{
+  "schema": "compose_core.pinned_core/1",
+  "branch": "recipe/fleet-self-audit",
+  "recipe": "recipes/fleet_self_audit_mission.json",
+  "core_source_branch": "spawned-harnesses",
+  "pinned_core_commit": "6fb1bf8ba63d666bddd8c67daf982b264feeb8e8",
+  "recipe_specific_harnesses": [
+    "harness-portal-hub",
+    "harness-data-viz",
+    "harness-repo-distiller",
+    "harness-arch-modernizer",
+    "harness-docs-architect"
+  ],
+  "pinned_shared_core": [
+    "harness-knowledge-graph",
+    "harness-ontology-spider"
+  ],
+  "policy": "Shared core stays authoritative on spawned-harnesses and is pinned here, never forked. Core fixes land on spawned-harnesses first and are cherry-picked or re-pinned onto this branch."
+}

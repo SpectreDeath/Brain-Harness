@@ -1,11 +1,11 @@
 {
   "schema": "compose_core.recipe/1",
   "recipe_id": "fleet_self_audit_mission",
-  "description": "Real-world fleet self-audit mission: ingest live catalog & snap memory via Portal-Hub, run Data-Viz statistical profiling on snap memory plus architecture/distiller/docs audits, fuse into Knowledge Graph, and verify with Ontology Spider.",
+  "description": "Branch-scoped 7-harness self-audit mission (NOT fleet-wide): ingest slice catalog & trimmed snap memory via Portal-Hub, run Data-Viz statistical profiling on trimmed snap memory plus architecture/distiller/docs audits, fuse into Knowledge Graph, and verify with Ontology Spider.",
   "meta": {
     "tier": "mission",
     "version": "1.1.0",
-    "intent": "Real-world fleet self-audit mission: ingest live catalog & snap memory via Portal-Hub, run Data-Viz episode EDA plus architecture/distiller/docs audits, fuse into Knowledge Graph, and verify with Ontology Spider.",
+    "intent": "Branch-scoped 7-harness self-audit mission (NOT fleet-wide): ingest slice catalog & trimmed snap memory via Portal-Hub, run Data-Viz episode EDA plus architecture/distiller/docs audits, fuse into Knowledge Graph, and verify with Ontology Spider.",
     "tags": [
       "arch",
       "docs",
