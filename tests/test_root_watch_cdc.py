@@ -518,6 +518,7 @@ def test_snapshot_root_empty_dir_and_unreadable_subdir(tmp_path: Path, monkeypat
     assert skip_snap["tree_sha256"] != base_sha
     assert skip_snap["files"]["__pycache__/"]["kind"] == "skipped_dir"
     assert "__pycache__/" in skip_snap["skipped_dirs"]
+    assert skip_snap["skipped_dir_scope"] == "sentinel_mtime_and_mode_only_interior_not_walked"
     skip_sub.rmdir()
 
     # Unreadable subdirectory surfaced via os.walk onerror
@@ -614,6 +615,21 @@ def test_snapshot_root_symlinks_portable_and_real(tmp_path: Path, monkeypatch: p
 
     # 3) Escaping symlink -> raises ComposeFailure(path_escape)
     monkeypatch.setattr(os.path, "realpath", lambda p, *a, **kw: str(outside.resolve()) if Path(p).name == fake_dir_name else real_realpath(p, *a, **kw))
+    with pytest.raises(ComposeFailure, match="path_escape"):
+        snapshot_root(ext_root, root_id="ext_s")
+
+    # 4) Escaping symlink named like a skipped dir (.git) -> still raises ComposeFailure(path_escape)
+    fake_skip_name = ".git"
+    def _walk_with_skip_symlink(top, topdown=True, onerror=None, followlinks=False):
+        for dp, dnames, fnames in real_walk(top, topdown=topdown, onerror=onerror, followlinks=followlinks):
+            if Path(dp) == ext_root.resolve():
+                dnames = sorted([*dnames, fake_skip_name])
+            yield dp, dnames, fnames
+
+    monkeypatch.setattr(os, "walk", _walk_with_skip_symlink)
+    monkeypatch.setattr(Path, "lstat", lambda self, *a, **kw: _FakeStat(stat_mod.S_IFLNK) if self.name == fake_skip_name else real_lstat(self, *a, **kw))
+    monkeypatch.setattr(os, "readlink", lambda p: str(outside) if Path(p).name == fake_skip_name else real_readlink(p))
+    monkeypatch.setattr(os.path, "realpath", lambda p, *a, **kw: str(outside.resolve()) if Path(p).name == fake_skip_name else real_realpath(p, *a, **kw))
     with pytest.raises(ComposeFailure, match="path_escape"):
         snapshot_root(ext_root, root_id="ext_s")
 

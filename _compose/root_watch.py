@@ -226,6 +226,17 @@ def snapshot_root(
                     sst = dpath.lstat()
                 except OSError as exc:
                     raise ComposeFailure("access", f"Unreadable skipped dir under declared root {root_id!r}: {dpath}: {exc}", operation="snapshot_root") from exc
+                if stat.S_ISLNK(sst.st_mode):
+                    # Symlinks named like skipped dirs (e.g. .git, __pycache__) MUST still pass containment check.
+                    raw_target = _check_symlink_contained(dpath, real_root, root_id, rel)
+                    if not dpath.exists():
+                        if not _add_sentinel(rel, "broken_symlink", raw_target):
+                            truncated = True
+                            break
+                    elif not _add_sentinel(rel, "symlink_dir", raw_target):
+                        truncated = True
+                        break
+                    continue
                 rel_skip = f"{rel}/"
                 skipped_dirs.append(rel_skip)
                 if not _add_sentinel(rel_skip, "skipped_dir", f"{dname}:{sst.st_mtime_ns}:{sst.st_mode}"):
@@ -326,6 +337,7 @@ def snapshot_root(
         "total_bytes": total_bytes,
         "truncated": truncated,
         "skipped_dirs": sorted(skipped_dirs),
+        "skipped_dir_scope": "sentinel_mtime_and_mode_only_interior_not_walked",
         "files": files,
     }
 
