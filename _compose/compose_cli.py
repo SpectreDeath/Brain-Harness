@@ -543,16 +543,24 @@ def cmd_dashboard(host: str, port: int, approval_store: Path | None, no_open: bo
 @guarded
 def cmd_watch_roots(connections: Path | None, state_file: Path | None, receipt_files: tuple[Path, ...]) -> None:
     """Poll declared external roots once (CDC-lite) and flag affected receipts STALE."""
-    from _compose.root_watch import load_roots_map, poll_root_changes
+    from _compose.root_watch import load_roots_metadata, poll_root_changes
 
     conn_path = connections or (_REPO_ROOT / "connections.json")
     st_path = state_file or (_REPO_ROOT / ".compose_state" / "root_watch.json")
-    roots_map = load_roots_map(conn_path)
+    root_policies = load_roots_metadata(conn_path)
+    roots_map = {rid: entry["path"] for rid, entry in root_policies.items()}
     receipts = [bounded_read_json(p, Budgets().max_bytes, operation="watch_roots") for p in receipt_files]
-    report = poll_root_changes(roots_map, st_path, receipts=receipts)
+    report = poll_root_changes(roots_map, st_path, receipts=receipts, root_policies=root_policies)
     emit_json(report, None)
     if report["root_errors"]:
         sys.exit(2)
+    if (
+        report["truncated_roots"]
+        or report["changed_roots"]
+        or report["stale_receipts"]
+        or any(r.get("freshness") != "FRESH" for r in report["receipt_freshness"])
+    ):
+        sys.exit(1)
 
 
 @cli.command("check-root-freshness")
@@ -566,12 +574,13 @@ def cmd_watch_roots(connections: Path | None, state_file: Path | None, receipt_f
 @guarded
 def cmd_check_root_freshness(receipt_file: Path, connections: Path | None) -> None:
     """Check whether a composition receipt is FRESH or STALE against live declared roots."""
-    from _compose.root_watch import check_receipt_freshness_against_roots, load_roots_map
+    from _compose.root_watch import check_receipt_freshness_against_roots, load_roots_metadata
 
     conn_path = connections or (_REPO_ROOT / "connections.json")
-    roots_map = load_roots_map(conn_path)
+    root_policies = load_roots_metadata(conn_path)
+    roots_map = {rid: entry["path"] for rid, entry in root_policies.items()}
     receipt = bounded_read_json(receipt_file, Budgets().max_bytes, operation="check_root_freshness")
-    verdict = check_receipt_freshness_against_roots(receipt, roots_map)
+    verdict = check_receipt_freshness_against_roots(receipt, roots_map, root_policies=root_policies)
     emit_json(verdict, None)
     if verdict["freshness"] != "FRESH":
         sys.exit(1)
