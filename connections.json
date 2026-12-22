@@ -1,30 +1,10 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 34,
+  "connection_count": 14,
   "updated_at_utc": "2026-12-19T15:52:13Z",
   "roots": [],
   "connections": [
-    {
-      "name": "agent-reliability-rel-manifest-json",
-      "ref": "conn:agent-reliability-rel-manifest-json",
-      "kind": "json",
-      "path": "harness-agent-reliability/fixtures/rel_manifest.json",
-      "read_only": true,
-      "description": "Bound fixture harness-agent-reliability/fixtures/rel_manifest.json",
-      "expected_sha256": "605bc7b65fe6ba48a2f8ce7b46f58e3a119da86c8be2a21fd4663fb553d16acc",
-      "bound_at_utc": "2026-12-18T12:41:09Z"
-    },
-    {
-      "name": "arch-modernizer-arch-manifest-json",
-      "ref": "conn:arch-modernizer-arch-manifest-json",
-      "kind": "json",
-      "path": "harness-arch-modernizer/fixtures/arch_manifest.json",
-      "read_only": true,
-      "description": "Bound fixture harness-arch-modernizer/fixtures/arch_manifest.json",
-      "expected_sha256": "0115646c507d4fa1e6bda79cae95c19997353e5aade448790aa90181f0535e39",
-      "bound_at_utc": "2026-12-18T12:41:09Z"
-    },
     {
       "name": "cards-snap-memory-json",
       "ref": "conn:cards-snap-memory-json",
@@ -46,26 +26,6 @@
       "bound_at_utc": "2026-12-18T12:41:09Z"
     },
     {
-      "name": "cloud-k8s-k8s-manifest-json",
-      "ref": "conn:cloud-k8s-k8s-manifest-json",
-      "kind": "json",
-      "path": "harness-cloud-k8s/fixtures/k8s_manifest.json",
-      "read_only": true,
-      "description": "Bound fixture harness-cloud-k8s/fixtures/k8s_manifest.json",
-      "expected_sha256": "506a73fc7b025bb3fe9e910a7cb5d2011d7c386b5a38ae8343a093f18438b420",
-      "bound_at_utc": "2026-12-18T12:41:09Z"
-    },
-    {
-      "name": "context-economizer-ctx-manifest-json",
-      "ref": "conn:context-economizer-ctx-manifest-json",
-      "kind": "json",
-      "path": "harness-context-economizer/fixtures/ctx_manifest.json",
-      "read_only": true,
-      "description": "Bound fixture harness-context-economizer/fixtures/ctx_manifest.json",
-      "expected_sha256": "8674d43be78f8662c158eb0e3acb292a7f59790793a568dfcab593609eeba2b2",
-      "bound_at_utc": "2026-12-18T12:41:09Z"
-    },
-    {
       "name": "data-lakehouse-lake-manifest-json",
       "ref": "conn:data-lakehouse-lake-manifest-json",
       "kind": "json",
@@ -83,66 +43,6 @@
       "read_only": true,
       "description": "Bound fixture harness-data-viz/fixtures/default_manifest.json",
       "expected_sha256": "afb8cae2ecfdecc75bf8e5d80422ab73e68cc2a66082d57225e0aab847fe353c",
-      "bound_at_utc": "2026-12-18T12:41:09Z"
-    },
-    {
-      "name": "docs-architect-doc-manifest-json",
-      "ref": "conn:docs-architect-doc-manifest-json",
-      "kind": "json",
-      "path": "harness-docs-architect/fixtures/doc_manifest.json",
-      "read_only": true,
-      "description": "Bound fixture harness-docs-architect/fixtures/doc_manifest.json",
-      "expected_sha256": "87ba2ad5d57e1f34ff76875fc2b8807291f1c3cd44c81f627e68f585b4d5901f",
-      "bound_at_utc": "2026-12-18T12:41:09Z"
-    },
-    {
-      "name": "electronics-lab-elec-manifest-json",
-      "ref": "conn:electronics-lab-elec-manifest-json",
-      "kind": "json",
-      "path": "harness-electronics-lab/fixtures/elec_manifest.json",
-      "read_only": true,
-      "description": "Bound fixture harness-electronics-lab/fixtures/elec_manifest.json",
-      "expected_sha256": "0e7ae85dd4f0cfd40efbc5c6b7f344f48e29caf027408f1ae9ea794d359199ee",
-      "bound_at_utc": "2026-12-18T12:41:09Z"
-    },
-    {
-      "name": "geospatial-gis-gis-manifest-json",
-      "ref": "conn:geospatial-gis-gis-manifest-json",
-      "kind": "json",
-      "path": "harness-geospatial-gis/fixtures/gis_manifest.json",
-      "read_only": true,
-      "description": "Bound fixture harness-geospatial-gis/fixtures/gis_manifest.json",
-      "expected_sha256": "fcf7a349d79012bb96b6ae3c8c8bf2b945338d4cc882ccc28fa1660e3719e963",
-      "bound_at_utc": "2026-12-18T12:41:09Z"
-    },
-    {
-      "name": "interface-studio-default-manifest-json",
-      "ref": "conn:interface-studio-default-manifest-json",
-      "kind": "json",
-      "path": "harness-interface-studio/fixtures/default_manifest.json",
-      "read_only": true,
-      "description": "Bound fixture harness-interface-studio/fixtures/default_manifest.json",
-      "expected_sha256": "34420516b92cd8c3645b2c16825056c513fc5166c7eaf4610ad484d24cd949a1",
-      "bound_at_utc": "2026-12-18T12:41:09Z"
-    },
-    {
-      "name": "kernel-plugin-dev-kpd-manifest-json",
-      "ref": "conn:kernel-plugin-dev-kpd-manifest-json",
-      "kind": "json",
-      "path": "harness-kernel-plugin-dev/fixtures/kpd_manifest.json",
-      "read_only": true,
-      "description": "Bound fixture harness-kernel-plugin-dev/fixtures/kpd_manifest.json",
-      "expected_sha256": "1b79eb261bbf793a3ca32daa32e9154d396bb85a76dd2cf324916982826fd823",
-      "bound_at_utc": "2026-12-18T12:41:09Z"
-    },
-    {
-      "name": "literature-media-forge-lit-manifest-json",
-      "ref": "conn:literature-media-forge-lit-manifest-json",
-      "kind": "json",
-      "path": "harness-literature-media-forge/fixtures/lit_manifest.json",
-      "read_only": true,
-      "description": "Bound fixture harness-literature-media-forge/fixtures/lit_manifest.json",
-      "expected_sha256": "760eb1d950cbd283801ea5d00fbb85eeb1002749cfc82ed4ccf3bbde01c88611",
       "bound_at_utc": "2026-12-18T12:41:09Z"
     },
     {
@@ -176,16 +76,6 @@
       "bound_at_utc": "2026-12-18T12:41:09Z"
     },
     {
-      "name": "ml-ops-default-manifest-json",
-      "ref": "conn:ml-ops-default-manifest-json",
-      "kind": "json",
-      "path": "harness-ml-ops/fixtures/default_manifest.json",
-      "read_only": true,
-      "description": "Bound fixture harness-ml-ops/fixtures/default_manifest.json",
-      "expected_sha256": "3a5f092e04e5e46349ec2fe3754fc8d6f8a71c9d78e1ba942cd081bd6bdbdf4e",
-      "bound_at_utc": "2026-12-18T12:41:09Z"
-    },
-    {
       "name": "ontology-spider-acme-mvo-ontology-json",
       "ref": "conn:ontology-spider-acme-mvo-ontology-json",
       "kind": "json",
@@ -193,16 +83,6 @@
       "read_only": true,
       "description": "Bound fixture harness-ontology-spider/fixtures/acme_mvo_ontology.json",
       "expected_sha256": "b104a2096ee394d78e09f5b64f0127175aabef6b3440d0aed1e906cfe0292acf",
-      "bound_at_utc": "2026-12-18T12:41:09Z"
-    },
-    {
-      "name": "osint-case-manifest-json",
-      "ref": "conn:osint-case-manifest-json",
-      "kind": "json",
-      "path": "harness-osint/fixtures/case_manifest.json",
-      "read_only": true,
-      "description": "Bound fixture harness-osint/fixtures/case_manifest.json",
-      "expected_sha256": "d5aba86f39c2aea0ff275b4093a7f863f213626e829af6c2634f66084b539598",
       "bound_at_utc": "2026-12-18T12:41:09Z"
     },
     {
@@ -256,56 +136,6 @@
       "bound_at_utc": "2026-12-18T12:41:09Z"
     },
     {
-      "name": "repo-plugin-forge-rpf-manifest-json",
-      "ref": "conn:repo-plugin-forge-rpf-manifest-json",
-      "kind": "json",
-      "path": "harness-repo-plugin-forge/fixtures/rpf_manifest.json",
-      "read_only": true,
-      "description": "Bound fixture harness-repo-plugin-forge/fixtures/rpf_manifest.json",
-      "expected_sha256": "9a2e39d346e4b0dcdf57c0d381c1cecb3c93e3013573212cfe6d3d9da6970124",
-      "bound_at_utc": "2026-12-18T12:41:09Z"
-    },
-    {
-      "name": "reverse-engineering-acme-beacon-capture-har",
-      "ref": "conn:reverse-engineering-acme-beacon-capture-har",
-      "kind": "file",
-      "path": "harness-reverse-engineering/fixtures/acme_beacon_capture.har",
-      "read_only": true,
-      "description": "Bound fixture harness-reverse-engineering/fixtures/acme_beacon_capture.har",
-      "expected_sha256": "66078ea441c0887f50320eef685db4e14b6a4b8cb698c1f507a9cbc58d8a0e88",
-      "bound_at_utc": "2026-12-18T12:41:09Z"
-    },
-    {
-      "name": "reverse-engineering-sample-minimal-elf",
-      "ref": "conn:reverse-engineering-sample-minimal-elf",
-      "kind": "file",
-      "path": "harness-reverse-engineering/fixtures/sample_minimal.elf",
-      "read_only": true,
-      "description": "Bound fixture harness-reverse-engineering/fixtures/sample_minimal.elf",
-      "expected_sha256": "80e4caf30362ae707b312734faf8ea172abd72eab7a8b291eb883e910f0bd06f",
-      "bound_at_utc": "2026-12-18T12:41:09Z"
-    },
-    {
-      "name": "runtime-governor-gov-manifest-json",
-      "ref": "conn:runtime-governor-gov-manifest-json",
-      "kind": "json",
-      "path": "harness-runtime-governor/fixtures/gov_manifest.json",
-      "read_only": true,
-      "description": "Bound fixture harness-runtime-governor/fixtures/gov_manifest.json",
-      "expected_sha256": "4479e7dfdf2878c3567bcdd0daf0bc2d91b153a2e21e39b17074ba6393f1848b",
-      "bound_at_utc": "2026-12-18T12:41:09Z"
-    },
-    {
-      "name": "security-forensics-sec-manifest-json",
-      "ref": "conn:security-forensics-sec-manifest-json",
-      "kind": "json",
-      "path": "harness-security-forensics/fixtures/sec_manifest.json",
-      "read_only": true,
-      "description": "Bound fixture harness-security-forensics/fixtures/sec_manifest.json",
-      "expected_sha256": "900baf6b93a0a3bdd7d6964972074ed3a53ff66b1aa9628e520e38436c4b7e1e",
-      "bound_at_utc": "2026-12-18T12:41:09Z"
-    },
-    {
       "name": "self-evolution-evo-manifest-json",
       "ref": "conn:self-evolution-evo-manifest-json",
       "kind": "json",
@@ -313,37 +143,6 @@
       "read_only": true,
       "description": "Bound fixture harness-self-evolution/fixtures/evo_manifest.json",
       "expected_sha256": "bb210fcfa872d569b9724804e995065b17184b7bbf82b26c44de7f480843097f",
-      "bound_at_utc": "2026-12-18T12:41:09Z"
-    },
-    {
-      "name": "skill-factory-skf-manifest-json",
-      "ref": "conn:skill-factory-skf-manifest-json",
-      "kind": "json",
-      "root_id": null,
-      "path": "harness-skill-factory/fixtures/skf_manifest.json",
-      "read_only": true,
-      "description": "Bound fixture harness-skill-factory/fixtures/skf_manifest.json",
-      "expected_sha256": "d34f05c7b77d1449ea6630f3c634d4382f6016e2d8b3b9c1a9b7573cf3cac592",
-      "bound_at_utc": "2026-12-19T15:52:13Z"
-    },
-    {
-      "name": "stylometry-forensics-stylo-manifest-json",
-      "ref": "conn:stylometry-forensics-stylo-manifest-json",
-      "kind": "json",
-      "path": "harness-stylometry-forensics/fixtures/stylo_manifest.json",
-      "read_only": true,
-      "description": "Bound fixture harness-stylometry-forensics/fixtures/stylo_manifest.json",
-      "expected_sha256": "bf9ebd7e44bd358e51cc18ac5764419cef60179167cd561dd447a8fa28cdecf9",
-      "bound_at_utc": "2026-12-18T12:41:09Z"
-    },
-    {
-      "name": "swarm-orchestrator-swarm-manifest-json",
-      "ref": "conn:swarm-orchestrator-swarm-manifest-json",
-      "kind": "json",
-      "path": "harness-swarm-orchestrator/fixtures/swarm_manifest.json",
-      "read_only": true,
-      "description": "Bound fixture harness-swarm-orchestrator/fixtures/swarm_manifest.json",
-      "expected_sha256": "76f0bc1d71feaa2c29acd2f8bfb5bfc76475c01d6f7b4fdafce5bf48bcd0ee17",
       "bound_at_utc": "2026-12-18T12:41:09Z"
     }
   ]
