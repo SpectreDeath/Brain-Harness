@@ -87,10 +87,10 @@ def load_roots_metadata(connections_path: str | Path) -> dict[str, dict[str, Any
         raise ComposeFailure("malformed", f"Invalid connections registry {p}: {exc}", operation="load_roots_map") from exc
     if not isinstance(doc, dict):
         raise ComposeFailure("malformed", f"Connections registry must be a JSON object: {p}", operation="load_roots_map")
-    if "schema" in doc and doc["schema"] != CONNECTIONS_SCHEMA:
+    if doc.get("schema") != CONNECTIONS_SCHEMA:
         raise ComposeFailure(
             "malformed",
-            f"Unsupported connections registry schema {doc['schema']!r} in {p}; expected {CONNECTIONS_SCHEMA!r}",
+            f"Unsupported or missing connections registry schema {doc.get('schema')!r} in {p}; expected {CONNECTIONS_SCHEMA!r}",
             operation="load_roots_map",
         )
     roots_raw = doc.get("roots", [])

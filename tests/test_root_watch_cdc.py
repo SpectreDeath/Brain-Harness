@@ -382,10 +382,16 @@ def test_load_roots_metadata_honors_quarantine_bounds_schema_and_relative_paths(
     ext_rel.mkdir()
     (ext_rel / "a.json").write_text('{"v":1}', encoding="utf-8")
 
+    # Missing schema fails closed
+    no_schema = tmp_path / "no_schema.json"
+    no_schema.write_text(json.dumps({"roots": []}), encoding="utf-8")
+    with pytest.raises(ComposeFailure, match="schema"):
+        load_roots_metadata(no_schema)
+
     # Bad schema fails closed
     bad_schema = tmp_path / "bad_schema.json"
     bad_schema.write_text(json.dumps({"schema": "wrong/1", "roots": []}), encoding="utf-8")
-    with pytest.raises(ComposeFailure, match="Unsupported connections registry schema"):
+    with pytest.raises(ComposeFailure, match="schema"):
         load_roots_metadata(bad_schema)
 
     # Invalid bounds fail closed
