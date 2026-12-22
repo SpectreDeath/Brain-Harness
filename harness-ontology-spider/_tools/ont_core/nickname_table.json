@@ -1,5 +1,0 @@
-{
-  "schema": "ont_core.nickname_table/1",
-  "description": "User-editable canonical-name to single-token nickname map. Intentionally shipped empty so no names are guessed; populate with generic or case-specific mappings as needed.",
-  "mappings": {}
-}

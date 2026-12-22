@@ -1,1 +1,0 @@
-# One forbidden phrase per line; checked by harness icm quotes.
