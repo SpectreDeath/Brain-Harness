@@ -1,3 +1,0 @@
-# Records Index
-
-Generated index.
