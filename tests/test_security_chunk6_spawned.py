@@ -274,12 +274,62 @@ def test_build_catalog_dashboard_conftest_and_recipes_reject_symlinks(tmp_path: 
 
 
 def test_refresh_then_audit_reaches_honest_fresh_e2e(tmp_path: Path) -> None:
-    import shutil
+    import json
     from _compose.recipe_registry import refresh_recipes
+
+    # Linear 4-step slice recipe (same shape as spawned-harnesses portal_hub_data_kg_pipeline):
+    # uses only harnesses & connections present in this 7-harness branch.
+    # Note: multi-root DAGs like fleet_self_audit_mission trigger a pre-existing core bug in
+    # pinned _compose/recipe_registry.py (topological ep_chain vs declaration-order recipe_chain).
+    linear_recipe = {
+        "schema": "compose_core.recipe/1",
+        "recipe_id": "portal_hub_data_kg_pipeline",
+        "description": "Branch-scoped linear E2E freshness check: Portal-Hub -> KG -> Ontology Spider.",
+        "meta": {
+            "tier": "canonical",
+            "version": "1.0.0",
+            "intent": "Branch-scoped linear E2E freshness check: Portal-Hub -> KG -> Ontology Spider.",
+            "tags": ["knowledge", "ontology", "portal"],
+            "owner": "compose-fleet",
+            "last_verified_utc": None,
+            "last_receipt_id": None,
+            "supersedes": None,
+        },
+        "steps": [
+            {
+                "id": "portal_run",
+                "harness": "harness-portal-hub",
+                "args": ["run-pipeline", "conn:portal-hub-default-manifest-json", "--detail", "complete"],
+                "stdout_port": "pipeline_report/1",
+                "extract": {"kg_triples": {"path": "kg_triples", "port": "kg_triples/1"}},
+            },
+            {
+                "id": "kg_fuse",
+                "harness": "harness-knowledge-graph",
+                "args": ["fuse", "${steps.portal_run.outputs.kg_triples}"],
+                "inputs": {"portal_triples": {"from": "portal_run.kg_triples", "port": "kg_triples/1"}},
+                "stdout_port": "envelope/1",
+            },
+            {
+                "id": "kg_export",
+                "harness": "harness-knowledge-graph",
+                "args": ["export-triples", "${steps.kg_fuse.outputs.stdout}"],
+                "inputs": {"fused_envelope": {"from": "kg_fuse.stdout", "port": "envelope/1"}},
+                "stdout_port": "kg_triples/1",
+            },
+            {
+                "id": "ont_shacl",
+                "harness": "harness-ontology-spider",
+                "args": ["filter-shacl", "${steps.kg_export.outputs.stdout}", "--strict"],
+                "inputs": {"facts": {"from": "kg_export.stdout", "port": "kg_triples/1"}},
+                "stdout_port": "envelope/1",
+            },
+        ],
+    }
 
     rdir = tmp_path / "recipes"
     rdir.mkdir()
-    shutil.copy2(_ROOT / "recipes" / "portal_hub_data_kg_pipeline.json", rdir / "portal_hub_data_kg_pipeline.json")
+    (rdir / "portal_hub_data_kg_pipeline.json").write_text(json.dumps(linear_recipe), encoding="utf-8")
     mem_path = tmp_path / "snap_memory.json"
 
     ref = refresh_recipes(
@@ -350,33 +400,7 @@ def test_scrub_uri_credentials_redacts_all_four_classes_and_preserves_innocent()
         assert kept in scrubbed, f"Innocent value {kept!r} lost from {scrubbed!r}"
 
 
-# --- #8: XML UTF-16 DOCTYPE entity expansion in RE and OSInt ---
-
-
-@pytest.mark.parametrize("encoding", ["utf-8", "utf-16", "utf-16-le", "utf-16-be"])
-def test_re_and_osint_reject_multibyte_xml_doctype_entities(encoding: str) -> None:
-    import sys
-
-    xml_str = '<?xml version="1.0"?><!DOCTYPE foo [<!ENTITY xxe "EXPANDED">]><root>&xxe;</root>'
-    raw = xml_str.encode(encoding)
-
-    re_tools = str(_ROOT / "harness-reverse-engineering" / "_tools")
-    if re_tools not in sys.path:
-        sys.path.insert(0, re_tools)
-    from re_core._pkg_archives import safe_parse_xml as re_safe_parse_xml
-    from re_core.io_guard import TargetFailure as ReTargetFailure
-
-    with pytest.raises(ReTargetFailure):
-        re_safe_parse_xml(raw, format="xml", field="test")
-
-    osint_tools = str(_ROOT / "harness-osint" / "_tools")
-    if osint_tools not in sys.path:
-        sys.path.insert(0, osint_tools)
-    from osint_core.archive_media import _safe_parse_xml as osint_safe_parse_xml
-    from osint_core.io_guard import TargetFailure as OsintTargetFailure
-
-    with pytest.raises(OsintTargetFailure):
-        osint_safe_parse_xml(raw, operation="test")
+# --- #8: XML UTF-16 DOCTYPE test omitted here (harness-reverse-engineering and harness-osint dropped on this branch) ---
 
 
 # --- #10: Receipt integrity_kind honest label & freshness requires valid checksum ---
@@ -418,7 +442,7 @@ def test_receipt_reports_unkeyed_checksum_and_freshness_rejects_bogus_receipt_id
             "last_receipt_id": "compb:not-a-real-sha256",
             "supersedes": None,
         },
-        "steps": [{"id": "s1", "harness": "harness-osint", "args": ["--help"]}],
+        "steps": [{"id": "s1", "harness": "harness-portal-hub", "args": ["--help"]}],
     }
     cat = build_catalog(_ROOT)
     audit = audit_recipes(
@@ -462,7 +486,7 @@ def test_receipt_reports_unkeyed_checksum_and_freshness_rejects_bogus_receipt_id
     future_sha = recipe_content_sha256(future_doc)
     mem_path.write_text(
         '{"schema":"compose_core.snap_memory/1","episodes":['
-        f'{{"episode_id":"ep:fut","query":"q","harness_chain":["harness-osint"],"ports_used":[],"tags":["refresh"],"outcome":"ok","receipt_id":"{future_rid}","recipe_id":"future_fresh","recipe_sha256":"{future_sha}","observed_at_utc":"2099-01-01T00:00:00Z"}}'
+        f'{{"episode_id":"ep:fut","query":"q","harness_chain":["harness-portal-hub"],"ports_used":[],"tags":["refresh"],"outcome":"ok","receipt_id":"{future_rid}","recipe_id":"future_fresh","recipe_sha256":"{future_sha}","observed_at_utc":"2099-01-01T00:00:00Z"}}'
         ']}',
         encoding="utf-8",
     )
@@ -482,7 +506,7 @@ def test_receipt_reports_unkeyed_checksum_and_freshness_rejects_bogus_receipt_id
     good_sha = recipe_content_sha256(good_doc)
     mem_path.write_text(
         '{"schema":"compose_core.snap_memory/1","episodes":['
-        f'{{"episode_id":"ep:good","query":"studio:exact_recipe","harness_chain":["harness-osint"],"ports_used":[],"tags":["refresh","studio"],"outcome":"ok","receipt_id":"{good_rid}","recipe_id":"exact_recipe","recipe_sha256":"{good_sha}","observed_at_utc":"2026-12-20T00:30:00Z"}}'
+        f'{{"episode_id":"ep:good","query":"studio:exact_recipe","harness_chain":["harness-portal-hub"],"ports_used":[],"tags":["refresh","studio"],"outcome":"ok","receipt_id":"{good_rid}","recipe_id":"exact_recipe","recipe_sha256":"{good_sha}","observed_at_utc":"2026-12-20T00:30:00Z"}}'
         ']}',
         encoding="utf-8",
     )
@@ -500,7 +524,7 @@ def test_receipt_reports_unkeyed_checksum_and_freshness_rejects_bogus_receipt_id
     assert case_audit["recipes"][0]["freshness"] == "STALE"
     assert case_audit["recipes"][0]["freshness_basis"] == "receipt_recipe_mismatch"
     # 4. Edited args with same recipe_id + harness set -> STALE (sha256 mismatch)
-    edited_doc = {**good_doc, "steps": [{"id": "s1", "harness": "harness-osint", "args": ["--version"]}]}
+    edited_doc = {**good_doc, "steps": [{"id": "s1", "harness": "harness-portal-hub", "args": ["--version"]}]}
     edited_audit = audit_recipes(_ROOT, loaded_recipes={"exact_recipe": (rdir / "exact_recipe.json", edited_doc)}, recipes_dir=rdir, memory_path=mem_path, now_utc="2026-12-20T01:00:00Z")
     assert edited_audit["recipes"][0]["freshness"] == "STALE"
     assert edited_audit["recipes"][0]["freshness_basis"] == "recipe_content_sha256_mismatch"
@@ -538,7 +562,7 @@ def test_promote_episode_refuses_traversal_recipe_id(tmp_path: Path, bad_rid: st
     rdir.mkdir()
     mem = tmp_path / "snap_memory.json"
     mem.write_text(
-        '{"schema":"compose_core.snap_memory/1","episodes":[{"episode_id":"ep:demo","harness_chain":["harness-osint"],"query":"demo","outcome":"ok","tags":["demo"]}]}',
+        '{"schema":"compose_core.snap_memory/1","episodes":[{"episode_id":"ep:demo","harness_chain":["harness-portal-hub"],"query":"demo","outcome":"ok","tags":["demo"]}]}',
         encoding="utf-8",
     )
     with patch("_compose.recipe_registry.synthesize_recipe", return_value=None):
