@@ -292,3 +292,28 @@ def test_classify_command_kind() -> None:
     assert classify_command_kind(["git", "log", "-n", "5"]) == "git_log"
     assert classify_command_kind(["rg", "foo"]) == "grep"
     assert classify_command_kind(["echo", "hi"]) == "passthrough"
+
+
+def test_cli_unwritable_receipt_preserves_stdout_and_exit_code(tmp_path: Path) -> None:
+    # Point --receipt at a directory (unwritable as a file); child prints stdout and exits 3
+    receipt_dir = tmp_path / "is_a_dir"
+    receipt_dir.mkdir()
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(CLI_SCRIPT),
+            "filter-output",
+            "--receipt",
+            str(receipt_dir),
+            "--",
+            sys.executable,
+            "-c",
+            "import sys; print('hello_stdout'); sys.exit(3)",
+        ],
+        capture_output=True,
+        timeout=30,
+    )
+    assert proc.returncode == 3
+    assert b"hello_stdout" in proc.stdout
+    assert b"Traceback" not in proc.stderr
+    assert b"failed to write receipt" in proc.stderr

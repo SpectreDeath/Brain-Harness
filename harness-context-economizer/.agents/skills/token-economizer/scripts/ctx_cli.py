@@ -205,7 +205,11 @@ def cmd_filter_output(
         except OSError:
             pass
     if receipt_path is not None:
-        emit_json(receipt_env, receipt_path)
+        try:
+            emit_json(receipt_env, receipt_path)
+        except Exception as exc:
+            sys.stderr.write(f"[filter-output] warning: failed to write receipt {receipt_path}: {exc}\n")
+            sys.stderr.flush()
 
     sys.stdout.buffer.write(emitted_bytes)
     sys.stdout.buffer.flush()
