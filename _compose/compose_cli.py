@@ -540,8 +540,19 @@ def cmd_dashboard(host: str, port: int, approval_store: Path | None, no_open: bo
     type=click.Path(exists=True, dir_okay=False, path_type=Path),
     help="Recipe receipt JSON files to evaluate for freshness against declared roots.",
 )
+@click.option(
+    "--purge-removed",
+    is_flag=True,
+    default=False,
+    help="Explicitly purge watcher baselines for roots removed from connections.json.",
+)
 @guarded
-def cmd_watch_roots(connections: Path | None, state_file: Path | None, receipt_files: tuple[Path, ...]) -> None:
+def cmd_watch_roots(
+    connections: Path | None,
+    state_file: Path | None,
+    receipt_files: tuple[Path, ...],
+    purge_removed: bool,
+) -> None:
     """Poll declared external roots once (CDC-lite) and flag affected receipts STALE."""
     from _compose.root_watch import load_roots_metadata, poll_root_changes
 
@@ -550,13 +561,20 @@ def cmd_watch_roots(connections: Path | None, state_file: Path | None, receipt_f
     root_policies = load_roots_metadata(conn_path)
     roots_map = {rid: entry["path"] for rid, entry in root_policies.items()}
     receipts = [bounded_read_json(p, Budgets().max_bytes, operation="watch_roots") for p in receipt_files]
-    report = poll_root_changes(roots_map, st_path, receipts=receipts, root_policies=root_policies)
+    report = poll_root_changes(
+        roots_map,
+        st_path,
+        receipts=receipts,
+        root_policies=root_policies,
+        purge_removed=purge_removed,
+    )
     emit_json(report, None)
     if report["root_errors"]:
         sys.exit(2)
     if (
         report["truncated_roots"]
         or report["changed_roots"]
+        or (report["removed_from_registry"] and not purge_removed)
         or report["stale_receipts"]
         or any(r.get("freshness") != "FRESH" for r in report["receipt_freshness"])
     ):

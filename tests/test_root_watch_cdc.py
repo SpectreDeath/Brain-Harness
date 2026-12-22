@@ -343,6 +343,23 @@ def test_registry_removal_preserves_baseline_and_detects_drift_on_readd(tmp_path
     assert "ext_rem" in poll_readded["changed_roots"]
     assert poll_readded["roots"]["ext_rem"]["modified"] == ["case_a.json"]
 
+    # CLI exits nonzero (1) when a root is removed without --purge-removed; exits 0 when purged explicitly
+    from click.testing import CliRunner
+
+    from _compose import compose_cli
+
+    empty_reg = tmp_path / "empty_connections.json"
+    empty_reg.write_text(json.dumps({"schema": "portal_core.connections/1", "roots": [], "connections": []}), encoding="utf-8")
+    res_unpurged = CliRunner().invoke(compose_cli.cli, ["watch-roots", "--connections", str(empty_reg), "--state-file", str(state)])
+    assert res_unpurged.exit_code == 1
+    assert json.loads(res_unpurged.output)["removed_from_registry"] == ["ext_rem"]
+    assert "ext_rem" in json.loads(state.read_text(encoding="utf-8"))["roots"]
+
+    res_purged = CliRunner().invoke(compose_cli.cli, ["watch-roots", "--connections", str(empty_reg), "--state-file", str(state), "--purge-removed"])
+    assert res_purged.exit_code == 0
+    assert json.loads(res_purged.output)["purged_roots"] == ["ext_rem"]
+    assert "ext_rem" not in json.loads(state.read_text(encoding="utf-8"))["roots"]
+
 
 def test_watch_roots_cli_exits_nonzero_on_stale_unknown_truncated_changed_missing(tmp_path: Path) -> None:
     from click.testing import CliRunner
