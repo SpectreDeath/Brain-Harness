@@ -279,13 +279,13 @@ def test_refresh_then_audit_reaches_honest_fresh_e2e(tmp_path: Path) -> None:
 
     linear_recipe = {
         "schema": "compose_core.recipe/1",
-        "recipe_id": "elec_kg_linear",
-        "description": "Branch-scoped linear E2E freshness check: electronics-lab -> KG.",
+        "recipe_id": "arch_kg_linear",
+        "description": "Branch-scoped linear E2E freshness check: arch-modernizer -> KG.",
         "meta": {
             "tier": "canonical",
             "version": "1.0.0",
-            "intent": "Branch-scoped linear E2E freshness check: electronics-lab -> KG.",
-            "tags": ["cloud", "knowledge"],
+            "intent": "Branch-scoped linear E2E freshness check: arch-modernizer -> KG.",
+            "tags": ["arch", "knowledge"],
             "owner": "compose-fleet",
             "last_verified_utc": None,
             "last_receipt_id": None,
@@ -293,17 +293,17 @@ def test_refresh_then_audit_reaches_honest_fresh_e2e(tmp_path: Path) -> None:
         },
         "steps": [
             {
-                "id": "elec_run",
+                "id": "arch_run",
                 "harness": "harness-arch-modernizer",
-                "args": ["run-pipeline", "conn:electronics-lab-elec-manifest-json", "--detail", "complete"],
+                "args": ["run-pipeline", "conn:arch-modernizer-arch-manifest-json", "--detail", "complete"],
                 "stdout_port": "pipeline_report/1",
                 "extract": {"kg_triples": {"path": "kg_triples", "port": "kg_triples/1"}},
             },
             {
                 "id": "kg_fuse",
                 "harness": "harness-knowledge-graph",
-                "args": ["fuse", "${steps.elec_run.outputs.kg_triples}"],
-                "inputs": {"elec_triples": {"from": "elec_run.kg_triples", "port": "kg_triples/1"}},
+                "args": ["fuse", "${steps.arch_run.outputs.kg_triples}"],
+                "inputs": {"arch_triples": {"from": "arch_run.kg_triples", "port": "kg_triples/1"}},
                 "stdout_port": "envelope/1",
             },
         ],
@@ -311,12 +311,12 @@ def test_refresh_then_audit_reaches_honest_fresh_e2e(tmp_path: Path) -> None:
 
     rdir = tmp_path / "recipes"
     rdir.mkdir()
-    (rdir / "elec_kg_linear.json").write_text(json.dumps(linear_recipe), encoding="utf-8")
+    (rdir / "arch_kg_linear.json").write_text(json.dumps(linear_recipe), encoding="utf-8")
     mem_path = tmp_path / "snap_memory.json"
 
     ref = refresh_recipes(
         _ROOT,
-        recipe_ids=["elec_kg_linear"],
+        recipe_ids=["arch_kg_linear"],
         write_meta=True,
         record_memory=True,
         recipes_dir=rdir,
