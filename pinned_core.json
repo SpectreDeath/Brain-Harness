@@ -1,0 +1,18 @@
+{
+  "schema": "recipe_branch.pinned_core/1",
+  "branch": "recipe/agent-governance",
+  "recipe": "recipes/agent_governance_eval_loop.json",
+  "pinned_core_branch": "spawned-harnesses",
+  "pinned_core_commit": "6fb1bf8ba63d666bddd8c67daf982b264feeb8e8",
+  "owned_harnesses": [
+    "harness-agent-reliability",
+    "harness-runtime-governor",
+    "harness-context-economizer",
+    "harness-self-evolution",
+    "harness-swarm-orchestrator"
+  ],
+  "pinned_harnesses": [
+    "harness-knowledge-graph"
+  ],
+  "note": "Shared core harness-knowledge-graph and _compose/ are never forked here. harness-self-evolution is also used by recipe/conversation-reflection; do not diverge it — land shared fixes on spawned-harnesses first. harness-ontology-spider is dropped (no step in agent_governance_eval_loop calls it)."
+}
