@@ -16,6 +16,7 @@ CONNECTIONS_SCHEMA = "portal_core.connections/1"
 DEFAULT_MAX_FILES = 2000
 DEFAULT_MAX_BYTES = 64 * 1024 * 1024
 _SKIP_DIRS = frozenset({".git", "__pycache__", ".venv", "node_modules"})
+_TRUSTED_STATES = frozenset({"local_trusted", "workspace_or_trusted_root", "trusted"})
 _TEXT_EXTS = frozenset({".json", ".jsonl", ".csv", ".tsv", ".txt", ".md", ".py", ".yaml", ".yml", ".har", ".dialog"})
 
 
@@ -116,9 +117,11 @@ def load_roots_metadata(connections_path: str | Path) -> dict[str, dict[str, Any
         trust_state = item.get("trust_state")
         if trust_state is not None and not isinstance(trust_state, str):
             raise ComposeFailure("malformed", f"Invalid trust_state for root {rid!r} in {p}", operation="load_roots_map")
-        if isinstance(trust_state, str) and trust_state.lower().startswith("quarantined"):
-            quarantined = True
-        q_reason = str(item.get("quarantine_reason") or trust_state or "quarantined") if quarantined else None
+        if isinstance(trust_state, str):
+            ts_norm = trust_state.strip().lower()
+            if ts_norm not in _TRUSTED_STATES:
+                quarantined = True
+        q_reason = str(item.get("quarantine_reason") or (trust_state.strip() if isinstance(trust_state, str) and trust_state.strip() else "quarantined")) if quarantined else None
 
         raw_max_files = item.get("max_files")
         if raw_max_files is not None and not _is_pos_int(raw_max_files):

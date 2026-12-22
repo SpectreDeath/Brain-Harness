@@ -425,6 +425,21 @@ def test_load_roots_metadata_honors_quarantine_bounds_schema_and_relative_paths(
     assert "root_quarantined:ext_q" in verdict["reason"]
 
 
+@pytest.mark.parametrize("ts_val", ["  quarantined", "quarantine", "untrusted", "revoked", "imported_untrusted", ""])
+def test_load_roots_metadata_trust_state_fail_closed(tmp_path: Path, ts_val: str) -> None:
+    ext_dir = tmp_path / "ts_dir"
+    ext_dir.mkdir()
+    reg = tmp_path / "connections.json"
+    reg.write_text(
+        json.dumps({"schema": "portal_core.connections/1", "roots": [{"root_id": "ext_ts", "path": "ts_dir", "trust_state": ts_val}]}),
+        encoding="utf-8",
+    )
+    meta = load_roots_metadata(reg)
+    assert meta["ext_ts"]["quarantined"] is True
+    rec = _make_receipt("ext_ts", "a.json", "0" * 64, "compb:ts")
+    assert "root_quarantined:ext_ts" in check_receipt_freshness_against_roots(rec, {"ext_ts": ext_dir}, root_policies=meta)["reason"]
+
+
 def test_snapshot_root_empty_dir_and_unreadable_subdir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     import os
 
