@@ -27,7 +27,7 @@ from _compose.dashboard import create_dashboard_server
 from _compose.dashboard_service import run_fleet_tests
 from _compose.decision_engine import DecisionConfig, compare_strategies_on_query, decide_landscape
 from _compose.fts_catalog import build_fts_catalog, get_fts_meta, query_fts_catalog, verify_fts_catalog_parity
-from _compose.io_guard import ComposeFailure, atomic_write_text, bounded_read_json, configure_utf8_streams, emit_json, guarded
+from _compose.io_guard import Budgets, ComposeFailure, atomic_write_text, bounded_read_json, configure_utf8_streams, emit_json, guarded
 from _compose.landscape_kg import write_landscape_artifacts
 from _compose.microkernel import load_all_microkernels, load_microkernel
 from _compose.recipe_registry import audit_recipes, promote_episode, refresh_recipes
@@ -518,6 +518,63 @@ def cmd_dashboard(host: str, port: int, approval_store: Path | None, no_open: bo
         pass
     finally:
         server.server_close()
+
+
+@cli.command("watch-roots")
+@click.option(
+    "--connections",
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    default=None,
+    help="Path to connections.json (defaults to repo connections.json).",
+)
+@click.option(
+    "--state-file",
+    type=click.Path(dir_okay=False, path_type=Path),
+    default=None,
+    help="CDC-lite watcher state file (defaults to .compose_state/root_watch.json).",
+)
+@click.option(
+    "--receipt",
+    "receipt_files",
+    multiple=True,
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    help="Recipe receipt JSON files to evaluate for freshness against declared roots.",
+)
+@guarded
+def cmd_watch_roots(connections: Path | None, state_file: Path | None, receipt_files: tuple[Path, ...]) -> None:
+    """Poll declared external roots once (CDC-lite) and flag affected receipts STALE."""
+    from _compose.root_watch import load_roots_map, poll_root_changes
+
+    conn_path = connections or (_REPO_ROOT / "connections.json")
+    st_path = state_file or (_REPO_ROOT / ".compose_state" / "root_watch.json")
+    roots_map = load_roots_map(conn_path)
+    receipts = [bounded_read_json(p, Budgets().max_bytes, operation="watch_roots") for p in receipt_files]
+    report = poll_root_changes(roots_map, st_path, receipts=receipts)
+    emit_json(report, None)
+    if report["root_errors"]:
+        sys.exit(2)
+
+
+@cli.command("check-root-freshness")
+@click.argument("receipt_file", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option(
+    "--connections",
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    default=None,
+    help="Path to connections.json (defaults to repo connections.json).",
+)
+@guarded
+def cmd_check_root_freshness(receipt_file: Path, connections: Path | None) -> None:
+    """Check whether a composition receipt is FRESH or STALE against live declared roots."""
+    from _compose.root_watch import check_receipt_freshness_against_roots, load_roots_map
+
+    conn_path = connections or (_REPO_ROOT / "connections.json")
+    roots_map = load_roots_map(conn_path)
+    receipt = bounded_read_json(receipt_file, Budgets().max_bytes, operation="check_root_freshness")
+    verdict = check_receipt_freshness_against_roots(receipt, roots_map)
+    emit_json(verdict, None)
+    if verdict["freshness"] == "STALE":
+        sys.exit(1)
 
 
 if __name__ == "__main__":
