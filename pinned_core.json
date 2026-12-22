@@ -1,0 +1,21 @@
+{
+  "schema": "recipe_branch.pinned_core/1",
+  "branch": "recipe/conversation-reflection",
+  "recipe": "recipes/conversation_reflection_ontology_loop.json",
+  "pinned_core_branch": "spawned-harnesses",
+  "pinned_core_commit": "6fb1bf8ba63d666bddd8c67daf982b264feeb8e8",
+  "owned_harnesses": [
+    "harness-mind-artifact-miner",
+    "harness-portal-hub",
+    "harness-data-lakehouse",
+    "harness-repo-distiller",
+    "harness-memory-graph",
+    "harness-self-evolution",
+    "harness-data-viz"
+  ],
+  "pinned_harnesses": [
+    "harness-knowledge-graph",
+    "harness-ontology-spider"
+  ],
+  "note": "Shared core harnesses and _compose/ are never forked on this branch. Fix core issues on spawned-harnesses first, then cherry-pick or re-pin."
+}
