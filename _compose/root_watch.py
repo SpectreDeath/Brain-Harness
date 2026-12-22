@@ -369,7 +369,7 @@ def _extract_receipt_root_bindings(receipt: Mapping[str, Any]) -> tuple[list[dic
                     f"Malformed connection entry at step {s_idx}[{c_idx}]: expected object",
                     operation="check_receipt_freshness_against_roots",
                 )
-            if "root_id" in conn and conn["root_id"] is not None:
+            if "root_id" in conn:
                 if not _is_nonempty_str(conn["root_id"]):
                     raise ComposeFailure(
                         "malformed",

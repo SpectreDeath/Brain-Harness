@@ -555,6 +555,7 @@ def test_malformed_receipt_errors_and_roots_used_cross_checked(tmp_path: Path) -
         {"receipt_id": "compb:b3", "steps": [{"connections_used": "not-a-list"}]},
         {"receipt_id": "compb:b4", "steps": [{"connections_used": ["junk"]}]},
         {"receipt_id": "compb:b5", "steps": [{"connections_used": [{"root_id": "", "path": "a.json"}]}]},
+        {"receipt_id": "compb:b5n", "steps": [{"connections_used": [{"root_id": None, "path": "a.json"}]}]},
         {"receipt_id": "compb:b6", "roots_used": "not-a-list", "steps": []},
     ]
     for bad in bad_receipts:
