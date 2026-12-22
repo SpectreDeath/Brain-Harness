@@ -1,0 +1,25 @@
+{
+  "schema": "recipe_branch.pinned_core/1",
+  "branch": "recipe/code-arch",
+  "recipe": "recipes/code_arch_kpd_docs_chain.json",
+  "pinned_core_branch": "spawned-harnesses",
+  "pinned_core_commit": "6fb1bf8ba63d666bddd8c67daf982b264feeb8e8",
+  "owned_harnesses": [
+    "harness-arch-modernizer",
+    "harness-kernel-plugin-dev",
+    "harness-docs-architect"
+  ],
+  "shared_owned_harnesses": {
+    "harness-arch-modernizer": [
+      "recipe/fleet-self-audit@e42470f5"
+    ],
+    "harness-docs-architect": [
+      "recipe/fleet-self-audit@e42470f5"
+    ]
+  },
+  "pinned_harnesses": [
+    "harness-knowledge-graph",
+    "harness-ontology-spider"
+  ],
+  "note": "Shared core harnesses and _compose/ are never forked on this branch. harness-arch-modernizer and harness-docs-architect are shared with recipe/fleet-self-audit (closed e42470f5) and must not diverge here; land fixes on spawned-harnesses first, then cherry-pick or re-pin."
+}
