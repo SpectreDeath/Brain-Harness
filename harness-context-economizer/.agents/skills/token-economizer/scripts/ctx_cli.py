@@ -173,8 +173,14 @@ def cmd_filter_output(
     Do NOT pipe machine JSON artifact streams (e.g., dag_runner step stdout) through this command.
     % of command output reduced is NOT % of total session/billing cost.
     """
-    rec_path = Path(receipt_path) if receipt_path else None
-    raw_dir_path = Path(raw_dir) if raw_dir else None
+    rec_path = Path(receipt_path) if (receipt_path and receipt_path.strip()) else None
+    raw_dir_path = Path(raw_dir) if (raw_dir and raw_dir.strip()) else None
+    filter_stderr_bytes = 0
+    if receipt_path is not None and not (receipt_path and receipt_path.strip()):
+        warn_bytes = b"[filter-output] warning: empty --receipt path ignored\n"
+        sys.stderr.buffer.write(warn_bytes)
+        sys.stderr.buffer.flush()
+        filter_stderr_bytes += len(warn_bytes)
     if wrapped_args:
         cmd_argv = list(wrapped_args)
         cmd_spec: str | list[str] = cmd_argv
@@ -185,9 +191,18 @@ def cmd_filter_output(
             err_msg = f"[filter-output] command not found: {cmd_argv[0]}\n".encode("utf-8")
             sys.stderr.buffer.write(err_msg)
             sys.stderr.buffer.flush()
+            filter_stderr_bytes += len(err_msg)
             if rec_path is not None:
                 try:
-                    _, err_rec = apply_output_filter_bytes(b"", cmd_spec, bypass=bypass, rerun_cmd=rerun_cmd, exit_code=127)
+                    _, err_rec = apply_output_filter_bytes(
+                        b"",
+                        cmd_spec,
+                        bypass=bypass,
+                        rerun_cmd=rerun_cmd,
+                        exit_code=127,
+                        stderr_bytes=filter_stderr_bytes,
+                        fallback_override="command_not_found",
+                    )
                     emit_json(err_rec, rec_path)
                 except Exception as exc:
                     sys.stderr.write(f"[filter-output] warning: failed to write receipt {rec_path}: {exc}\n")
@@ -252,8 +267,10 @@ def cmd_filter_output(
             wrote_raw = True
             saved_log_arg = str(raw_file)
         except OSError as exc:
-            sys.stderr.write(f"[filter-output] warning: failed to save raw output to {raw_file}: {exc}; emitting unfiltered\n")
-            sys.stderr.flush()
+            err_msg = f"[filter-output] warning: failed to save raw output to {raw_file}: {exc}; emitting unfiltered\n".encode("utf-8")
+            sys.stderr.buffer.write(err_msg)
+            sys.stderr.buffer.flush()
+            filter_stderr_bytes += len(err_msg)
             fallback_override = "raw_write_failed"
 
     emitted_bytes, receipt_env = apply_output_filter_bytes(
@@ -263,7 +280,7 @@ def cmd_filter_output(
         raw_log_path=saved_log_arg,
         rerun_cmd=rerun_cmd,
         exit_code=rc,
-        stderr_bytes=stderr_bytes,
+        stderr_bytes=stderr_bytes + filter_stderr_bytes,
         fallback_override=fallback_override,
     )
     if wrote_raw and emitted_bytes == raw_bytes:

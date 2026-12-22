@@ -337,7 +337,21 @@ def test_cli_missing_command_exits_127_with_receipt(tmp_path: Path) -> None:
     assert proc.returncode == 127
     assert b"Traceback" not in proc.stderr
     assert b"command not found" in proc.stderr
-    assert _facet(json.loads(receipt_path.read_text(encoding="utf-8")))["exit_code"] == 127
+    mdata = _facet(json.loads(receipt_path.read_text(encoding="utf-8")))
+    assert mdata["exit_code"] == 127
+    assert mdata["fallback_reason"] == "command_not_found"
+    assert mdata["stderr_bytes"] == len(proc.stderr)
+
+
+def test_cli_empty_receipt_flag_warns_on_stderr() -> None:
+    proc = subprocess.run(
+        [sys.executable, str(CLI_SCRIPT), "filter-output", "--receipt", "", "--", sys.executable, "-c", "print('ok')"],
+        capture_output=True,
+        timeout=30,
+    )
+    assert proc.returncode == 0
+    assert b"ok" in proc.stdout
+    assert b"empty --receipt path ignored" in proc.stderr
 
 
 def test_cli_signal_termination_maps_to_128_plus_sig(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -396,6 +410,8 @@ def test_cli_raw_write_failure_emits_unfiltered_without_dead_path(tmp_path: Path
     assert data["fallback_reason"] == "raw_write_failed"
     assert data["raw_log_path"] is None
     assert data["saved_bytes"] == 0
+    assert data["stderr_bytes"] == len(proc.stderr)
+    assert data["stderr_bytes"] > 0
 
 
 def test_cli_measures_stderr_bytes_in_receipt(tmp_path: Path) -> None:
