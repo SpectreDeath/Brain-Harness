@@ -23,7 +23,10 @@ def _file_sha256(path: Path) -> str:
 
 
 def load_roots_map(connections_path: str | Path) -> dict[str, Path]:
-    """Load ``{root_id: Path}`` from a ``connections.json`` registry."""
+    """Load ``{root_id: Path}`` from a ``connections.json`` registry.
+
+    Fails closed on non-list ``roots``, malformed entries, or duplicate ``root_id`` values.
+    """
     p = Path(connections_path)
     if not p.is_file():
         raise ComposeFailure("access", f"Connections registry not found: {p}", operation="load_roots_map")
@@ -33,10 +36,23 @@ def load_roots_map(connections_path: str | Path) -> dict[str, Path]:
         raise ComposeFailure("malformed", f"Invalid connections registry {p}: {exc}", operation="load_roots_map") from exc
     if not isinstance(doc, dict):
         raise ComposeFailure("malformed", f"Connections registry must be a JSON object: {p}", operation="load_roots_map")
+    roots_raw = doc.get("roots", [])
+    if not isinstance(roots_raw, list):
+        raise ComposeFailure("malformed", f"Registry 'roots' must be a list in {p}", operation="load_roots_map")
     out: dict[str, Path] = {}
-    for item in doc.get("roots") or []:
-        if isinstance(item, dict) and item.get("root_id") and item.get("path"):
-            out[str(item["root_id"])] = Path(os.path.realpath(str(item["path"])))
+    for idx, item in enumerate(roots_raw):
+        if not isinstance(item, dict):
+            raise ComposeFailure("malformed", f"Malformed root entry at index {idx} in {p}", operation="load_roots_map")
+        raw_id = item.get("root_id")
+        raw_path = item.get("path")
+        if not isinstance(raw_id, str) or not raw_id.strip():
+            raise ComposeFailure("malformed", f"Missing or invalid root_id at index {idx} in {p}", operation="load_roots_map")
+        if not isinstance(raw_path, str) or not raw_path.strip():
+            raise ComposeFailure("malformed", f"Missing or invalid path for root {raw_id!r} in {p}", operation="load_roots_map")
+        rid = raw_id.strip()
+        if rid in out:
+            raise ComposeFailure("malformed", f"Duplicate root_id {rid!r} in {p}", operation="load_roots_map")
+        out[rid] = Path(os.path.realpath(raw_path))
     return out
 
 
@@ -202,16 +218,25 @@ def check_receipt_freshness_against_roots(
                 reasons.append(f"target_missing:{rid}:{rel}")
                 changed_paths.append(f"{rid}:{rel}")
                 continue
-            expected_sha = conn.get("sha256")
+            raw_sha = conn.get("sha256")
+            expected_sha = raw_sha.strip() if isinstance(raw_sha, str) else ""
             if target.is_file():
+                if not expected_sha:
+                    reasons.append(f"missing_expected_sha256:{rid}:{rel}")
+                    changed_paths.append(f"{rid}:{rel}")
+                    continue
                 actual_sha = _file_sha256(target)
-                if expected_sha and actual_sha != expected_sha:
+                if actual_sha != expected_sha:
                     reasons.append(f"content_changed:{rid}:{rel}")
                     changed_paths.append(f"{rid}:{rel}")
             else:
                 snap = snapshot_root(target, root_id=rid)
                 actual_sha = snap["tree_sha256"]
                 exp_files = conn.get("file_hashes")
+                if snap.get("truncated"):
+                    reasons.append(f"snapshot_truncated:{rid}:{rel}")
+                    changed_paths.append(f"{rid}:{rel}")
+                    continue
                 if isinstance(exp_files, Mapping):
                     act_files = {k: v["sha256"] for k, v in snap["files"].items()}
                     diffs = sorted(
@@ -221,7 +246,10 @@ def check_receipt_freshness_against_roots(
                     if diffs:
                         reasons.append(f"dir_changed:{rid}:{rel}")
                         changed_paths.extend(f"{rid}:{d}" for d in diffs)
-                elif expected_sha and actual_sha != expected_sha:
+                elif not expected_sha:
+                    reasons.append(f"missing_expected_sha256:{rid}:{rel}")
+                    changed_paths.append(f"{rid}:{rel}")
+                elif actual_sha != expected_sha:
                     reasons.append(f"dir_changed:{rid}:{rel}")
                     changed_paths.append(f"{rid}:{rel}")
         except (ComposeFailure, OSError):
@@ -261,15 +289,29 @@ def poll_root_changes(
     if sp.is_file():
         try:
             loaded = json.loads(sp.read_text(encoding="utf-8"))
-            if isinstance(loaded, dict) and isinstance(loaded.get("roots"), dict):
-                prev_roots = loaded["roots"]
-        except (OSError, ValueError):
-            prev_roots = {}
+        except (OSError, ValueError) as exc:
+            raise ComposeFailure(
+                "malformed",
+                f"Corrupt root watcher state file {sp}: {exc}",
+                operation="poll_root_changes",
+            ) from exc
+        if (
+            not isinstance(loaded, dict)
+            or loaded.get("schema") != ROOT_WATCH_SCHEMA
+            or not isinstance(loaded.get("roots"), dict)
+        ):
+            raise ComposeFailure(
+                "malformed",
+                f"Invalid root watcher state schema in {sp}",
+                operation="poll_root_changes",
+            )
+        prev_roots = loaded["roots"]
 
     cur_roots: dict[str, dict[str, Any]] = {}
     root_reports: dict[str, dict[str, Any]] = {}
     root_errors: dict[str, str] = {}
     changed_root_ids: set[str] = set()
+    truncated_root_ids: set[str] = set()
 
     for rid in sorted(roots_map):
         rp = roots_map[rid]
@@ -277,12 +319,21 @@ def poll_root_changes(
             snap = snapshot_root(rp, root_id=rid, max_files=max_files, max_bytes=max_bytes)
             diff = diff_root_snapshots(prev_roots.get(rid), snap)
             cur_roots[rid] = snap
-            root_reports[rid] = {"status": "ok", **diff}
+            is_trunc = bool(snap.get("truncated"))
+            if is_trunc:
+                truncated_root_ids.add(rid)
+            root_reports[rid] = {
+                "status": "truncated" if is_trunc else "ok",
+                "truncated": is_trunc,
+                "file_count": snap["file_count"],
+                "total_bytes": snap["total_bytes"],
+                **diff,
+            }
             if diff["changed"]:
                 changed_root_ids.add(rid)
         except ComposeFailure as exc:
             root_errors[rid] = str(exc)
-            root_reports[rid] = {"status": "error", "changed": True, "error": str(exc)}
+            root_reports[rid] = {"status": "error", "truncated": False, "changed": True, "error": str(exc)}
             changed_root_ids.add(rid)
 
     receipt_results: list[dict[str, Any]] = []
@@ -291,8 +342,12 @@ def poll_root_changes(
         res = check_receipt_freshness_against_roots(rec, roots_map, root_errors=root_errors)
         if res["freshness"] == "FRESH":
             used = {str(c.get("root_id")) for c in _iter_receipt_root_bindings(rec) if c.get("root_id")}
+            hit_trunc = sorted(used & truncated_root_ids)
             hit_roots = sorted(used & changed_root_ids)
-            if hit_roots:
+            if hit_trunc:
+                res["freshness"] = "STALE"
+                res["reason"] = f"root_snapshot_truncated:{','.join(hit_trunc)}"
+            elif hit_roots:
                 res["freshness"] = "STALE"
                 res["reason"] = f"root_changed_since_last_poll:{','.join(hit_roots)}"
         receipt_results.append(res)
@@ -310,6 +365,7 @@ def poll_root_changes(
         "polled_at_utc": payload["polled_at_utc"],
         "root_count": len(roots_map),
         "changed_roots": sorted(changed_root_ids),
+        "truncated_roots": sorted(truncated_root_ids),
         "root_errors": root_errors,
         "roots": root_reports,
         "stale_receipts": stale_receipts,

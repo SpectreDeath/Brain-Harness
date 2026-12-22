@@ -100,3 +100,73 @@ def test_cdc_lite_fails_closed_when_root_missing(tmp_path: Path) -> None:
     assert "ext_missing" in poll["root_errors"]
     assert "compb:missing" in poll["stale_receipts"]
     assert poll["receipt_freshness"][0]["freshness"] == "STALE"
+
+
+@pytest.mark.parametrize("bad_sha", [None, "", "   "])
+def test_cdc_lite_missing_sha256_is_never_fresh(tmp_path: Path, bad_sha: str | None) -> None:
+    ext_root = tmp_path / "ext_root"
+    ext_root.mkdir()
+    (ext_root / "case_a.json").write_text('{"ok":true}', encoding="utf-8")
+    rec = _make_receipt("ext_a", "case_a.json", bad_sha, receipt_id="compb:nosha")  # type: ignore[arg-type]
+    verdict = check_receipt_freshness_against_roots(rec, {"ext_a": ext_root})
+    assert verdict["freshness"] == "STALE"
+    assert "missing_expected_sha256" in verdict["reason"]
+
+
+def test_cdc_lite_unknown_exits_nonzero_on_cli(tmp_path: Path) -> None:
+    from click.testing import CliRunner
+
+    from _compose import compose_cli
+
+    conns = tmp_path / "connections.json"
+    conns.write_text(json.dumps({"schema": "portal_core.connections/1", "roots": [], "connections": []}), encoding="utf-8")
+    rec = tmp_path / "receipt.json"
+    rec.write_text(json.dumps({"schema": "compose_core.receipt/1", "receipt_id": "compb:nobind", "recipe_id": "demo", "steps": []}), encoding="utf-8")
+    res = CliRunner().invoke(compose_cli.cli, ["check-root-freshness", str(rec), "--connections", str(conns)])
+    assert res.exit_code == 1
+    assert json.loads(res.output)["freshness"] == "UNKNOWN"
+
+
+def test_cdc_lite_truncated_snapshot_surfaced_and_marks_stale(tmp_path: Path) -> None:
+    ext_root = tmp_path / "ext_big"
+    ext_root.mkdir()
+    (ext_root / "a.json").write_text("x" * 100, encoding="utf-8")
+    (ext_root / "b.json").write_text("y" * 100, encoding="utf-8")
+    sha_a = snapshot_root(ext_root, root_id="ext_big")["files"]["a.json"]["sha256"]
+    rec = _make_receipt("ext_big", "a.json", sha_a, receipt_id="compb:trunc")
+    poll = poll_root_changes({"ext_big": ext_root}, tmp_path / "watch.json", receipts=[rec], max_files=1)
+    assert poll["truncated_roots"] == ["ext_big"]
+    assert poll["roots"]["ext_big"]["truncated"] is True
+    assert poll["roots"]["ext_big"]["status"] == "truncated"
+    assert "compb:trunc" in poll["stale_receipts"]
+    assert poll["receipt_freshness"][0]["freshness"] == "STALE"
+
+
+@pytest.mark.parametrize("bad_state", ["{not-json", '{"schema":"wrong/1","roots":{}}', '{"schema":"compose_core.root_watch/1","roots":[]}'])
+def test_cdc_lite_corrupt_state_fails_closed(tmp_path: Path, bad_state: str) -> None:
+    ext_root = tmp_path / "ext_root"
+    ext_root.mkdir()
+    (ext_root / "f.json").write_text("{}", encoding="utf-8")
+    state = tmp_path / "root_watch.json"
+    state.write_text(bad_state, encoding="utf-8")
+    with pytest.raises(ComposeFailure):
+        poll_root_changes({"ext_a": ext_root}, state)
+
+
+@pytest.mark.parametrize(
+    "bad_doc",
+    [
+        {"roots": "not-a-list"},
+        {"roots": ["not-a-dict"]},
+        {"roots": [{"root_id": "", "path": "/tmp"}]},
+        {"roots": [{"root_id": "dup", "path": "/tmp"}]},
+        {"roots": [{"root_id": "dup", "path": "/tmp"}, {"root_id": "dup", "path": "/tmp"}]},
+    ],
+)
+def test_load_roots_map_rejects_malformed_and_duplicate_roots(tmp_path: Path, bad_doc: dict) -> None:
+    if bad_doc == {"roots": [{"root_id": "dup", "path": "/tmp"}]}:
+        bad_doc = {"roots": [{"root_id": "r1"}]}  # missing path
+    p = tmp_path / "connections.json"
+    p.write_text(json.dumps(bad_doc), encoding="utf-8")
+    with pytest.raises(ComposeFailure):
+        load_roots_map(p)

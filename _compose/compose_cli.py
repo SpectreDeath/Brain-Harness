@@ -573,7 +573,7 @@ def cmd_check_root_freshness(receipt_file: Path, connections: Path | None) -> No
     receipt = bounded_read_json(receipt_file, Budgets().max_bytes, operation="check_root_freshness")
     verdict = check_receipt_freshness_against_roots(receipt, roots_map)
     emit_json(verdict, None)
-    if verdict["freshness"] == "STALE":
+    if verdict["freshness"] != "FRESH":
         sys.exit(1)
 
 
