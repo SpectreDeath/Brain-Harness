@@ -1,4 +1,0 @@
-{
-  "plugin": "seam_auditor",
-  "entrypoints": ["run_audit", "emit_report"]
-}
