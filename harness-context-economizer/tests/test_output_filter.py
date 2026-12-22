@@ -422,3 +422,30 @@ def test_cli_measures_stderr_bytes_in_receipt(tmp_path: Path) -> None:
     assert data["stderr_est_tokens"] == data["stderr_bytes"] // 4
     assert data["total_emitted_bytes"] == data["emitted_bytes"] + data["stderr_bytes"]
     assert data["savings_scope"] == "stdout_only_stderr_forwarded_unfiltered"
+
+
+@pytest.mark.parametrize("err_name", ["ENOEXEC", "ELOOP", "ENAMETOOLONG"])
+def test_cli_spawn_oserror_exits_126_with_receipt(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, err_name: str) -> None:
+    import errno
+    import importlib.util
+    from click.testing import CliRunner
+
+    spec = importlib.util.spec_from_file_location("ctx_cli_oserr_mod", CLI_SCRIPT)
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    err_no = getattr(errno, err_name, errno.EIO)
+
+    def _raise(*_a, **_kw):
+        raise OSError(err_no, f"simulated {err_name}")
+
+    monkeypatch.setattr(mod.subprocess, "run", _raise)
+    receipt_path = tmp_path / f"{err_name.lower()}_receipt.json"
+    res = CliRunner().invoke(mod.cli, ["filter-output", "--receipt", str(receipt_path), "--", "bad_bin"])
+    assert res.exit_code == 126
+    assert "Traceback" not in res.output
+    data = _facet(json.loads(receipt_path.read_text(encoding="utf-8")))
+    assert data["exit_code"] == 126
+    assert data["fallback_reason"] == "spawn_oserror"
+    assert data["stderr_bytes"] > 0

@@ -199,10 +199,30 @@ def cmd_filter_output(
             sys.stderr.buffer.flush()
             if rec_path is not None:
                 try:
-                    _, err_rec = apply_output_filter_bytes(b"", cmd_spec, bypass=bypass, rerun_cmd=rerun_cmd, exit_code=126)
+                    _, err_rec = apply_output_filter_bytes(b"", cmd_spec, bypass=bypass, rerun_cmd=rerun_cmd, exit_code=126, stderr_bytes=len(err_msg))
                     emit_json(err_rec, rec_path)
                 except Exception as exc:
                     sys.stderr.write(f"[filter-output] warning: failed to write receipt {rec_path}: {exc}\n")
+                    sys.stderr.flush()
+            sys.exit(126)
+        except OSError as exc:
+            err_msg = f"[filter-output] failed to execute {cmd_argv[0]}: {exc}\n".encode("utf-8")
+            sys.stderr.buffer.write(err_msg)
+            sys.stderr.buffer.flush()
+            if rec_path is not None:
+                try:
+                    _, err_rec = apply_output_filter_bytes(
+                        b"",
+                        cmd_spec,
+                        bypass=bypass,
+                        rerun_cmd=rerun_cmd,
+                        exit_code=126,
+                        stderr_bytes=len(err_msg),
+                        fallback_override="spawn_oserror",
+                    )
+                    emit_json(err_rec, rec_path)
+                except Exception as rec_exc:
+                    sys.stderr.write(f"[filter-output] warning: failed to write receipt {rec_path}: {rec_exc}\n")
                     sys.stderr.flush()
             sys.exit(126)
         raw_bytes = proc.stdout or b""
