@@ -1,0 +1,15 @@
+{
+  "schema": "recipe_branch.pinned_core/1",
+  "branch": "recipe/cloud-security",
+  "recipe": "recipes/cloud_security_kg_chain.json",
+  "pinned_core_branch": "spawned-harnesses",
+  "pinned_core_commit": "6fb1bf8ba63d666bddd8c67daf982b264feeb8e8",
+  "owned_harnesses": [
+    "harness-cloud-k8s",
+    "harness-security-forensics"
+  ],
+  "pinned_harnesses": [
+    "harness-knowledge-graph"
+  ],
+  "note": "Shared core harness-knowledge-graph and _compose/ are never forked here. harness-security-forensics is also used by recipe/re-security; do not diverge it on this branch — land shared fixes on spawned-harnesses first. harness-ontology-spider is dropped by user decision (no cloud step calls it)."
+}
