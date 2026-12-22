@@ -158,14 +158,14 @@ def cmd_compaction_plan(spec_json: Path) -> None:
 @cli.command("filter-output", context_settings={"ignore_unknown_options": True})
 @click.option("--cmd", "cmd_label", type=str, default="", help="Command label when filtering stdin in pipe mode.")
 @click.option("--bypass", is_flag=True, default=False, help="Emit raw unfiltered output while still recording a context receipt.")
-@click.option("--receipt", "receipt_path", type=click.Path(dir_okay=False, path_type=Path), default=None, help="Write JSON context receipt envelope to this file.")
-@click.option("--raw-dir", type=click.Path(file_okay=False, path_type=Path), default=None, help="Directory for saved full raw output files when elided (defaults to OS temp dir).")
+@click.option("--receipt", "receipt_path", type=str, default=None, help="Write JSON context receipt envelope to this file.")
+@click.option("--raw-dir", "raw_dir", type=str, default=None, help="Directory for saved full raw output files when elided (defaults to OS temp dir).")
 @click.argument("wrapped_args", nargs=-1, type=click.UNPROCESSED)
 def cmd_filter_output(
     cmd_label: str,
     bypass: bool,
-    receipt_path: Path | None,
-    raw_dir: Path | None,
+    receipt_path: str | None,
+    raw_dir: str | None,
     wrapped_args: tuple[str, ...],
 ) -> None:
     """Semantically filter terminal stdout (wrap or pipe mode) with exit-code passthrough and byte-measured receipt.
@@ -173,6 +173,8 @@ def cmd_filter_output(
     Do NOT pipe machine JSON artifact streams (e.g., dag_runner step stdout) through this command.
     % of command output reduced is NOT % of total session/billing cost.
     """
+    rec_path = Path(receipt_path) if receipt_path else None
+    raw_dir_path = Path(raw_dir) if raw_dir else None
     if wrapped_args:
         cmd_argv = list(wrapped_args)
         cmd_spec: str | list[str] = cmd_argv
@@ -183,24 +185,24 @@ def cmd_filter_output(
             err_msg = f"[filter-output] command not found: {cmd_argv[0]}\n".encode("utf-8")
             sys.stderr.buffer.write(err_msg)
             sys.stderr.buffer.flush()
-            if receipt_path is not None:
+            if rec_path is not None:
                 try:
                     _, err_rec = apply_output_filter_bytes(b"", cmd_spec, bypass=bypass, rerun_cmd=rerun_cmd, exit_code=127)
-                    emit_json(err_rec, receipt_path)
+                    emit_json(err_rec, rec_path)
                 except Exception as exc:
-                    sys.stderr.write(f"[filter-output] warning: failed to write receipt {receipt_path}: {exc}\n")
+                    sys.stderr.write(f"[filter-output] warning: failed to write receipt {rec_path}: {exc}\n")
                     sys.stderr.flush()
             sys.exit(127)
         except PermissionError:
             err_msg = f"[filter-output] permission denied: {cmd_argv[0]}\n".encode("utf-8")
             sys.stderr.buffer.write(err_msg)
             sys.stderr.buffer.flush()
-            if receipt_path is not None:
+            if rec_path is not None:
                 try:
                     _, err_rec = apply_output_filter_bytes(b"", cmd_spec, bypass=bypass, rerun_cmd=rerun_cmd, exit_code=126)
-                    emit_json(err_rec, receipt_path)
+                    emit_json(err_rec, rec_path)
                 except Exception as exc:
-                    sys.stderr.write(f"[filter-output] warning: failed to write receipt {receipt_path}: {exc}\n")
+                    sys.stderr.write(f"[filter-output] warning: failed to write receipt {rec_path}: {exc}\n")
                     sys.stderr.flush()
             sys.exit(126)
         raw_bytes = proc.stdout or b""
@@ -218,7 +220,7 @@ def cmd_filter_output(
         stderr_bytes = 0
         rc = 0
 
-    out_dir = raw_dir or Path(tempfile.gettempdir())
+    out_dir = raw_dir_path or Path(tempfile.gettempdir())
     raw_file = out_dir / f"ctxflt_{sha256_hex(raw_bytes)[:12]}.raw.txt"
     wrote_raw = False
     fallback_override: str | None = None
@@ -249,11 +251,11 @@ def cmd_filter_output(
             raw_file.unlink(missing_ok=True)
         except OSError:
             pass
-    if receipt_path is not None:
+    if rec_path is not None:
         try:
-            emit_json(receipt_env, receipt_path)
+            emit_json(receipt_env, rec_path)
         except Exception as exc:
-            sys.stderr.write(f"[filter-output] warning: failed to write receipt {receipt_path}: {exc}\n")
+            sys.stderr.write(f"[filter-output] warning: failed to write receipt {rec_path}: {exc}\n")
             sys.stderr.flush()
 
     sys.stdout.buffer.write(emitted_bytes)
