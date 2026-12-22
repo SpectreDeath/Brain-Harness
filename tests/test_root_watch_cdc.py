@@ -322,6 +322,28 @@ def test_error_poll_preserves_baseline_and_detects_drift_after_restore(tmp_path:
     assert poll_restored["roots"]["ext_r"]["modified"] == ["case_a.json"]
 
 
+def test_registry_removal_preserves_baseline_and_detects_drift_on_readd(tmp_path: Path) -> None:
+    ext_root = tmp_path / "ext_rem"
+    ext_root.mkdir()
+    (ext_root / "case_a.json").write_text('{"v":1}', encoding="utf-8")
+    state = tmp_path / "root_watch.json"
+
+    poll_1 = poll_root_changes({"ext_rem": ext_root}, state)
+    assert poll_1["removed_from_registry"] == []
+
+    # Remove root from registry -> baseline MUST stay in state file and be surfaced
+    poll_removed = poll_root_changes({}, state)
+    assert poll_removed["removed_from_registry"] == ["ext_rem"]
+    saved = json.loads(state.read_text(encoding="utf-8"))
+    assert "ext_rem" in saved["roots"]
+
+    # Re-add mutated root -> drift detected against preserved baseline
+    (ext_root / "case_a.json").write_text('{"v":2}', encoding="utf-8")
+    poll_readded = poll_root_changes({"ext_rem": ext_root}, state)
+    assert "ext_rem" in poll_readded["changed_roots"]
+    assert poll_readded["roots"]["ext_rem"]["modified"] == ["case_a.json"]
+
+
 def test_watch_roots_cli_exits_nonzero_on_stale_unknown_truncated_changed_missing(tmp_path: Path) -> None:
     from click.testing import CliRunner
 

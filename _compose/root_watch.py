@@ -659,6 +659,11 @@ def poll_root_changes(
         elif res["freshness"] == "UNKNOWN" and res.get("receipt_id"):
             unknown_receipts.append(str(res["receipt_id"]))
 
+    removed_from_registry = sorted(set(prev_roots) - set(roots_map))
+    for removed_rid in removed_from_registry:
+        # Preserve prior baseline snapshot so re-adding a mutated root still detects drift.
+        cur_roots[removed_rid] = prev_roots[removed_rid]
+
     payload = {
         "schema": ROOT_WATCH_SCHEMA,
         "polled_at_utc": utc_now_iso(),
@@ -671,6 +676,7 @@ def poll_root_changes(
         "root_count": len(roots_map),
         "changed_roots": sorted(changed_root_ids),
         "truncated_roots": sorted(truncated_root_ids),
+        "removed_from_registry": removed_from_registry,
         "root_errors": root_errors,
         "roots": root_reports,
         "stale_receipts": stale_receipts,
