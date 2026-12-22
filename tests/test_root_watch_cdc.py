@@ -488,6 +488,15 @@ def test_snapshot_root_empty_dir_and_unreadable_subdir(tmp_path: Path, monkeypat
     assert empty_snap["files"]["empty_sub/"]["kind"] == "empty_dir"
     empty_sub.rmdir()
 
+    # Adding a skipped dir (.git / __pycache__) MUST change tree_sha256 and be surfaced
+    skip_sub = ext_root / "__pycache__"
+    skip_sub.mkdir()
+    skip_snap = snapshot_root(ext_root, root_id="ext_s")
+    assert skip_snap["tree_sha256"] != base_sha
+    assert skip_snap["files"]["__pycache__/"]["kind"] == "skipped_dir"
+    assert "__pycache__/" in skip_snap["skipped_dirs"]
+    skip_sub.rmdir()
+
     # Unreadable subdirectory surfaced via os.walk onerror
     def _fake_walk(top, topdown=True, onerror=None, followlinks=False):
         if onerror is not None:

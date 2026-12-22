@@ -192,6 +192,7 @@ def snapshot_root(
 
     files: dict[str, dict[str, Any]] = {}
     digest_pairs: list[list[str]] = []
+    skipped_dirs: list[str] = []
     total_bytes = 0
     truncated = False
 
@@ -218,11 +219,20 @@ def snapshot_root(
         non_skipped_children = 0
 
         for dname in sorted(dirnames):
-            if dname in _SKIP_DIRS:
-                continue
-            non_skipped_children += 1
             dpath = dp / dname
             rel = dpath.relative_to(real_root).as_posix()
+            if dname in _SKIP_DIRS:
+                try:
+                    sst = dpath.lstat()
+                except OSError as exc:
+                    raise ComposeFailure("access", f"Unreadable skipped dir under declared root {root_id!r}: {dpath}: {exc}", operation="snapshot_root") from exc
+                rel_skip = f"{rel}/"
+                skipped_dirs.append(rel_skip)
+                if not _add_sentinel(rel_skip, "skipped_dir", f"{dname}:{sst.st_mtime_ns}:{sst.st_mode}"):
+                    truncated = True
+                    break
+                continue
+            non_skipped_children += 1
             try:
                 lst = dpath.lstat()
             except OSError as exc:
@@ -315,6 +325,7 @@ def snapshot_root(
         "file_count": len(files),
         "total_bytes": total_bytes,
         "truncated": truncated,
+        "skipped_dirs": sorted(skipped_dirs),
         "files": files,
     }
 
