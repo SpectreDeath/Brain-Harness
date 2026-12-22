@@ -36,4 +36,8 @@ Spawning isolates context windows and dependencies inside each `harness-*` works
   - Portal-Hub connector families (§C `#40`): only **local files** (incl. synced local cloud-drive paths) and **SQLite** are live read-only connectors; external DB (PostgreSQL/MySQL), object-store (S3/GCS), REST, GraphQL, and MCP connector families are **audit/spec-only**.
 - Never run bare `pytest` from the repo root (28 `harness-*/tests/` directories share basenames like `test_skills_smoke.py` and cause `import file mismatch` collection errors); run `pytest tests/` for `_compose` or scope to one `harness-<name>/tests/` directory, and run `ruff check _compose/ tests/` for lint.
 
+## Commit Discipline (Standing Rule, 2026-12-22)
+
+- **One commit per brief item, push once at the end, subject names the item.** Executor commits per item so verification runs commit-by-commit and a bad item reverts cleanly on its own. Single-item briefs are unchanged.
+
 Deep references: [Architecture](_compose/ARCHITECTURE.md), [CLI Reference](_compose/CLI_REFERENCE.md), [Catalog](catalog.json), [Recipes](recipes/).
