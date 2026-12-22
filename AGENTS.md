@@ -55,3 +55,6 @@
 ## Commit Discipline (Standing Rule, 2026-12-22)
 
 - **One commit per brief item, push once at the end, subject names the item.** Executor commits per item so verification runs commit-by-commit and a bad item reverts cleanly on its own. Single-item briefs are unchanged.
+- **Chunk 6 de-scope tests intentionally NOT restored (re-verified 2026-12-22 in `tests/test_ontology_spider_service.py`):**
+  - `len(rec_res["answers"]) >= 30` stays `>= 1` because strict local-hash verification (`#48`) rejects bare flags and `UNVERIFIED_EXTERNAL_HASH` entries; live vault query returns **`7`** verified answers.
+  - `PluginValidator.validate_sync(..., dry_run=True)` stays `dry_run=False` because under deny-by-default host allowlisting (`#46`), `VenvExecutor` tries to `pip install ontology-spider>=0.2.0` from PyPI and fails (`No matching distribution found`; local-only package).
