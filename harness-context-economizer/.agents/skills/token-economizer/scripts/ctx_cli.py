@@ -206,7 +206,9 @@ def cmd_filter_output(
         if proc.stderr:
             sys.stderr.buffer.write(proc.stderr)
             sys.stderr.buffer.flush()
-        rc = proc.returncode
+        raw_rc = proc.returncode
+        # Normalize negative POSIX signal return codes (-N) to standard shell exit codes (128 + N), e.g., SIGTERM -15 -> 143.
+        rc = (128 + (-raw_rc)) if raw_rc < 0 else raw_rc
     else:
         cmd_spec = cmd_label
         rerun_cmd = f"{cmd_label} (unfiltered)" if cmd_label else "rerun command with --bypass"

@@ -338,3 +338,24 @@ def test_cli_missing_command_exits_127_with_receipt(tmp_path: Path) -> None:
     assert b"Traceback" not in proc.stderr
     assert b"command not found" in proc.stderr
     assert _facet(json.loads(receipt_path.read_text(encoding="utf-8")))["exit_code"] == 127
+
+
+def test_cli_signal_termination_maps_to_128_plus_sig(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import importlib.util
+    from click.testing import CliRunner
+
+    spec = importlib.util.spec_from_file_location("ctx_cli_sig_mod", CLI_SCRIPT)
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    class _FakeProc:
+        returncode = -15  # SIGTERM
+        stdout = b"partial\n"
+        stderr = b""
+
+    monkeypatch.setattr(mod.subprocess, "run", lambda *a, **kw: _FakeProc())
+    receipt_path = tmp_path / "sigterm_receipt.json"
+    res = CliRunner().invoke(mod.cli, ["filter-output", "--receipt", str(receipt_path), "--", "pytest", "-v"])
+    assert res.exit_code == 143
+    assert _facet(json.loads(receipt_path.read_text(encoding="utf-8")))["exit_code"] == 143
