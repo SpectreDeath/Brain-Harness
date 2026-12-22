@@ -51,3 +51,7 @@
   - Model-default class: `McpSecurityCheckData` (all-True/`passed`/`1.0` on `{}`), `MatchResultData` (`calibrated_confident=True`/`0.85` with zero recommendations), `KiCandidateData` (invented claims/confidence `0.9`), and broader `Field(default=True)` / `default="ok"` population.
   - Other heuristic confidence constants carried as known-open: `vault_backfill`, `mantis` keyword verdicts, and `agent_supervisor` tally.
 - **Prime spawner scope (§D `#50`):** `harness spawn` scaffolds from a closed template catalog; generated child harnesses are **scaffolds** requiring domain-specific implementation and behavioral testing before claiming production readiness.
+
+## Commit Discipline (Standing Rule, 2026-12-22)
+
+- **One commit per brief item, push once at the end, subject names the item.** Executor commits per item so verification runs commit-by-commit and a bad item reverts cleanly on its own. Single-item briefs are unchanged.
