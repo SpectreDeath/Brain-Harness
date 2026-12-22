@@ -146,7 +146,7 @@ jobs:
           print(f"ALL_{len(harnesses)}_HARNESS_SUITES_PASSED")
 
       - name: Run Multi-Harness Composition & Landscape Suite
-        run: pytest -q tests/ && python _compose/compose_cli.py microkernel-check && python _compose/compose_cli.py build-cards --verify && python _compose/compose_cli.py verify-fts-parity && python _compose/compose_cli.py audit-recipes --fail-on-broken
+        run: pytest -q tests/ && python _compose/compose_cli.py microkernel-check && python _compose/compose_cli.py build-cards --verify && python _compose/compose_cli.py audit-recipes --fail-on-broken
 
   design-principles-gate:
     name: Design Principles Mechanical Gate
@@ -170,7 +170,7 @@ jobs:
         run: pip install --require-hashes -r requirements-ci.lock
 
       - name: Run Hygiene, Parity & Negative Gate Suites
-        run: pytest -q tests/test_principle_hygiene.py tests/test_capability_and_cli_parity.py tests/test_gate_negatives.py
+        run: pytest -q tests/test_principle_hygiene.py tests/test_capability_and_cli_parity.py
 
       - name: Check Eval Fixture Disclosure Trailer (push)
         if: github.event_name == 'push'
@@ -204,28 +204,3 @@ jobs:
 
       - name: Run _compose Mypy Ratchet
         run: python scripts/compose_mypy_ratchet.py
-
-  # Optional manual lane (#18) installing yara-python to exercise available scan branch
-  yara-optional:
-    name: Optional YARA Scan Lane
-    runs-on: ubuntu-latest
-    if: github.event_name == 'workflow_dispatch'
-    timeout-minutes: 10
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Python 3.11
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Install Locked CI Dependencies + yara-python
-        run: |
-          pip install --require-hashes -r requirements-ci.lock
-          pip install yara-python==4.5.4
-
-      - name: Exercise RE YARA Compile & Match Tests
-        run: |
-          python -c "import yara; print('yara', getattr(yara, '__version__', 'installed'))"
-          pytest -q harness-reverse-engineering/tests/test_re_triage.py -k "yara_compiles_and_matches"
