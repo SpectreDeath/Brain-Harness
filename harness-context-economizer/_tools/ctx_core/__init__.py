@@ -4,6 +4,12 @@ from .call_trace import ContentAddressedTrace, assert_trace_outside_workspace, m
 from .ctx_bundle import CTX_BUNDLE_SCHEMA, deliver_budgeted_result, export_knowledge_graph_triples, inspect_ctx_bundle, pack_ctx_bundle, verify_envelope_integrity
 from .envelope import ENVELOPE_SCHEMA, CoverageDeclaration, FacetAvailability, canonical_json, evidence_id, make_envelope, make_facet, sha256_hex
 from .headroom_crusher import apply_continuation_update, compress_tool_observation, rank_repomap_symbols
+from .output_filter import (
+    CLAIM_DISCIPLINE_NOTE,
+    CONTEXT_FILTER_RECEIPT_SCHEMA,
+    apply_output_filter_bytes,
+    classify_command_kind,
+)
 from .snapshot_delta import (
     DEFAULT_SNAPSHOT_MAX_BYTES,
     DEFAULT_SNAPSHOT_TTL_SECONDS,
@@ -23,6 +29,8 @@ from .transcript_guard import (
 
 __all__ = [
     "Budgets",
+    "CLAIM_DISCIPLINE_NOTE",
+    "CONTEXT_FILTER_RECEIPT_SCHEMA",
     "CTX_BUNDLE_SCHEMA",
     "ContentAddressedTrace",
     "CoverageDeclaration",
@@ -34,10 +42,12 @@ __all__ = [
     "TargetFailure",
     "adopt_transcript_edit",
     "apply_continuation_update",
+    "apply_output_filter_bytes",
     "assert_trace_outside_workspace",
     "audit_context_budgets",
     "build_snapshot_baseline",
     "canonical_json",
+    "classify_command_kind",
     "commit_transcript_accepted",
     "compress_tool_observation",
     "configure_utf8_streams",

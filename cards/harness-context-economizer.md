@@ -64,6 +64,7 @@ Entrypoint: `python .agents/skills/token-economizer/scripts/ctx_cli.py`
 | `trace-verify` | `python .agents/skills/token-economizer/scripts/ctx_cli.py trace-verify` | Rebuild recorded request SEQ_NUM from prefix deltas and verify byte SHA-256. |
 | `transcript-edit` | `python .agents/skills/token-economizer/scripts/ctx_cli.py transcript-edit` | Manage transactional transcript self-edits and last_good rollback checkpoints. |
 | `compaction-plan` | `python .agents/skills/token-economizer/scripts/ctx_cli.py compaction-plan` | Plan overflow-only compaction (leaving model self-management intact below threshold). |
+| `filter-output` | `python .agents/skills/token-economizer/scripts/ctx_cli.py filter-output` | Semantically filter terminal stdout (wrap or pipe) with exit-code passthrough & byte-measured receipt. |
 
 ## Snap-Together Protocol
 

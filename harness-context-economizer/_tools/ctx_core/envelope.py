@@ -11,7 +11,7 @@ from .io_guard import sanitize_path, utc_now_iso
 
 ENVELOPE_SCHEMA = "ctx_core.envelope/1"
 VALID_COVERAGE_STATUSES = frozenset({"complete", "partial", "unknown"})
-VALID_COVERAGE_SCOPES = frozenset({"root", "prompt_budget", "crusher", "repomap"})
+VALID_COVERAGE_SCOPES = frozenset({"root", "prompt_budget", "crusher", "repomap", "output_filter"})
 VALID_SOURCE_MODES = frozenset({"static_analysis", "derived"})
 
 

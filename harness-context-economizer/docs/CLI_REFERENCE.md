@@ -14,4 +14,10 @@ Entrypoint script: `.agents/skills/token-economizer/scripts/ctx_cli.py`
 | `trace-record <REQ_JSON> --trace-dir <DIR>` / `trace-verify <DIR> <N>` | Log content-addressed prefix-delta call traces outside workspace and verify rebuilt request SHA-256. |
 | `transcript-edit <SESSION_DIR> --action adopt\|commit\|rollback` | Transactional self-editing of `transcript.json` with `.state/transcript.last_good.json` rollback. |
 | `compaction-plan <SPEC_JSON>` | Compute overflow-only compaction boundaries while preserving model self-management below threshold. |
+| `filter-output [--cmd LABEL] [--bypass] [--receipt PATH] [--raw-dir DIR] [-- <CMD>...]` | Semantically filter terminal stdout (`pytest`, `ruff`, `git status`/`diff`/`log`, `grep`/`rg`; unknown commands pass through unchanged) with exit-code passthrough and byte-measured `ctx_core.output_filter_receipt/1` receipt. Never pipe machine JSON artifact streams (`dag_runner` step stdout) through this command. |
 | `run-pipeline <MANIFEST>` | Run end-to-end budget audit, SmartCrusher compression & repomap packing. |
+
+## Context Output Filter Notes
+
+- **Three invariants:** (1) *Never blocks* — exceptions, binary/non-UTF8 bytes, empty input, or huge single lines emit raw bytes unchanged and preserve exit code; (2) *Never worse* — if filtered output (including footer) is not strictly shorter than raw, emit raw bytes unchanged; (3) *Nothing hidden* — every elision reports category counts plus the temp file path holding full raw output (or exact bypass command); `--bypass` emits unfiltered bytes while still writing the receipt.
+- **Claim discipline:** `% of command output` reduced (measured from actual bytes; estimated tokens explicitly labelled `estimate_bytes_div_4`) is **not** `% of total session or billing cost`. No hardcoded savings percentages are asserted.

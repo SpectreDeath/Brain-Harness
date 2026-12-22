@@ -9,7 +9,10 @@
 from __future__ import annotations
 
 from pathlib import Path
+import shlex
+import subprocess
 import sys
+import tempfile
 
 _HARNESS_ROOT = Path(__file__).resolve().parents[4]
 _TOOLS = _HARNESS_ROOT / "_tools"
@@ -22,6 +25,7 @@ from ctx_core import (
     Budgets,
     ContentAddressedTrace,
     adopt_transcript_edit,
+    apply_output_filter_bytes,
     audit_context_budgets,
     commit_transcript_accepted,
     compress_tool_observation,
@@ -35,6 +39,7 @@ from ctx_core import (
     reconstruct_request,
     rollback_transcript_to_last_good,
     run_ctx_pipeline,
+    sha256_hex,
 )
 from ctx_core.io_guard import bounded_read_json, bounded_read_text
 
@@ -147,6 +152,65 @@ def cmd_compaction_plan(spec_json: Path) -> None:
             source_label=str(spec_json),
         )
     )
+
+
+@cli.command("filter-output", context_settings={"ignore_unknown_options": True})
+@click.option("--cmd", "cmd_label", type=str, default="", help="Command label when filtering stdin in pipe mode.")
+@click.option("--bypass", is_flag=True, default=False, help="Emit raw unfiltered output while still recording a context receipt.")
+@click.option("--receipt", "receipt_path", type=click.Path(dir_okay=False, path_type=Path), default=None, help="Write JSON context receipt envelope to this file.")
+@click.option("--raw-dir", type=click.Path(file_okay=False, path_type=Path), default=None, help="Directory for saved full raw output files when elided (defaults to OS temp dir).")
+@click.argument("wrapped_args", nargs=-1, type=click.UNPROCESSED)
+def cmd_filter_output(
+    cmd_label: str,
+    bypass: bool,
+    receipt_path: Path | None,
+    raw_dir: Path | None,
+    wrapped_args: tuple[str, ...],
+) -> None:
+    """Semantically filter terminal stdout (wrap or pipe mode) with exit-code passthrough and byte-measured receipt.
+
+    Do NOT pipe machine JSON artifact streams (e.g., dag_runner step stdout) through this command.
+    % of command output reduced is NOT % of total session/billing cost.
+    """
+    if wrapped_args:
+        cmd_argv = list(wrapped_args)
+        cmd_spec: str | list[str] = cmd_argv
+        rerun_cmd = " ".join(shlex.quote(a) for a in cmd_argv)
+        proc = subprocess.run(cmd_argv, capture_output=True, shell=False)
+        raw_bytes = proc.stdout or b""
+        if proc.stderr:
+            sys.stderr.buffer.write(proc.stderr)
+            sys.stderr.buffer.flush()
+        rc = proc.returncode
+    else:
+        cmd_spec = cmd_label
+        rerun_cmd = f"{cmd_label} (unfiltered)" if cmd_label else "rerun command with --bypass"
+        raw_bytes = sys.stdin.buffer.read()
+        rc = 0
+
+    out_dir = raw_dir or Path(tempfile.gettempdir())
+    raw_file = out_dir / f"ctxflt_{sha256_hex(raw_bytes)[:12]}.raw.txt"
+    emitted_bytes, receipt_env = apply_output_filter_bytes(
+        raw_bytes,
+        cmd_spec,
+        bypass=bypass,
+        raw_log_path=str(raw_file),
+        rerun_cmd=rerun_cmd,
+        exit_code=rc,
+    )
+    if emitted_bytes != raw_bytes:
+        try:
+            out_dir.mkdir(parents=True, exist_ok=True)
+            raw_file.write_bytes(raw_bytes)
+        except OSError:
+            pass
+    if receipt_path is not None:
+        emit_json(receipt_env, receipt_path)
+
+    sys.stdout.buffer.write(emitted_bytes)
+    sys.stdout.buffer.flush()
+    if rc != 0:
+        sys.exit(rc)
 
 
 if __name__ == "__main__":
