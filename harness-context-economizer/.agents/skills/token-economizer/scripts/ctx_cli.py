@@ -176,7 +176,32 @@ def cmd_filter_output(
         cmd_argv = list(wrapped_args)
         cmd_spec: str | list[str] = cmd_argv
         rerun_cmd = " ".join(shlex.quote(a) for a in cmd_argv)
-        proc = subprocess.run(cmd_argv, capture_output=True, shell=False)
+        try:
+            proc = subprocess.run(cmd_argv, capture_output=True, shell=False)
+        except FileNotFoundError:
+            err_msg = f"[filter-output] command not found: {cmd_argv[0]}\n".encode("utf-8")
+            sys.stderr.buffer.write(err_msg)
+            sys.stderr.buffer.flush()
+            if receipt_path is not None:
+                try:
+                    _, err_rec = apply_output_filter_bytes(b"", cmd_spec, bypass=bypass, rerun_cmd=rerun_cmd, exit_code=127)
+                    emit_json(err_rec, receipt_path)
+                except Exception as exc:
+                    sys.stderr.write(f"[filter-output] warning: failed to write receipt {receipt_path}: {exc}\n")
+                    sys.stderr.flush()
+            sys.exit(127)
+        except PermissionError:
+            err_msg = f"[filter-output] permission denied: {cmd_argv[0]}\n".encode("utf-8")
+            sys.stderr.buffer.write(err_msg)
+            sys.stderr.buffer.flush()
+            if receipt_path is not None:
+                try:
+                    _, err_rec = apply_output_filter_bytes(b"", cmd_spec, bypass=bypass, rerun_cmd=rerun_cmd, exit_code=126)
+                    emit_json(err_rec, receipt_path)
+                except Exception as exc:
+                    sys.stderr.write(f"[filter-output] warning: failed to write receipt {receipt_path}: {exc}\n")
+                    sys.stderr.flush()
+            sys.exit(126)
         raw_bytes = proc.stdout or b""
         if proc.stderr:
             sys.stderr.buffer.write(proc.stderr)

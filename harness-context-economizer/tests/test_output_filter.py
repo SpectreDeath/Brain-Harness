@@ -317,3 +317,24 @@ def test_cli_unwritable_receipt_preserves_stdout_and_exit_code(tmp_path: Path) -
     assert b"hello_stdout" in proc.stdout
     assert b"Traceback" not in proc.stderr
     assert b"failed to write receipt" in proc.stderr
+
+
+def test_cli_missing_command_exits_127_with_receipt(tmp_path: Path) -> None:
+    receipt_path = tmp_path / "missing_cmd_receipt.json"
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(CLI_SCRIPT),
+            "filter-output",
+            "--receipt",
+            str(receipt_path),
+            "--",
+            "__nonexistent_cmd_xyz_12345__",
+        ],
+        capture_output=True,
+        timeout=30,
+    )
+    assert proc.returncode == 127
+    assert b"Traceback" not in proc.stderr
+    assert b"command not found" in proc.stderr
+    assert _facet(json.loads(receipt_path.read_text(encoding="utf-8")))["exit_code"] == 127
