@@ -204,6 +204,7 @@ def cmd_filter_output(
                     sys.stderr.flush()
             sys.exit(126)
         raw_bytes = proc.stdout or b""
+        stderr_bytes = len(proc.stderr or b"")
         if proc.stderr:
             sys.stderr.buffer.write(proc.stderr)
             sys.stderr.buffer.flush()
@@ -214,6 +215,7 @@ def cmd_filter_output(
         cmd_spec = cmd_label
         rerun_cmd = f"{cmd_label} (unfiltered)" if cmd_label else "rerun command with --bypass"
         raw_bytes = sys.stdin.buffer.read()
+        stderr_bytes = 0
         rc = 0
 
     out_dir = raw_dir or Path(tempfile.gettempdir())
@@ -239,6 +241,7 @@ def cmd_filter_output(
         raw_log_path=saved_log_arg,
         rerun_cmd=rerun_cmd,
         exit_code=rc,
+        stderr_bytes=stderr_bytes,
         fallback_override=fallback_override,
     )
     if wrote_raw and emitted_bytes == raw_bytes:

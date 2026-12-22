@@ -396,3 +396,29 @@ def test_cli_raw_write_failure_emits_unfiltered_without_dead_path(tmp_path: Path
     assert data["fallback_reason"] == "raw_write_failed"
     assert data["raw_log_path"] is None
     assert data["saved_bytes"] == 0
+
+
+def test_cli_measures_stderr_bytes_in_receipt(tmp_path: Path) -> None:
+    receipt_path = tmp_path / "stderr_receipt.json"
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(CLI_SCRIPT),
+            "filter-output",
+            "--receipt",
+            str(receipt_path),
+            "--",
+            sys.executable,
+            "-c",
+            "import sys; sys.stdout.write('out123\\n'); sys.stderr.write('err_payload_12345\\n')",
+        ],
+        capture_output=True,
+        timeout=30,
+    )
+    assert proc.returncode == 0
+    data = _facet(json.loads(receipt_path.read_text(encoding="utf-8")))
+    assert data["stderr_bytes"] == len(proc.stderr)
+    assert data["stderr_bytes"] >= len(b"err_payload_12345")
+    assert data["stderr_est_tokens"] == data["stderr_bytes"] // 4
+    assert data["total_emitted_bytes"] == data["emitted_bytes"] + data["stderr_bytes"]
+    assert data["savings_scope"] == "stdout_only_stderr_forwarded_unfiltered"

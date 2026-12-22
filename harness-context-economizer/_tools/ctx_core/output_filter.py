@@ -414,9 +414,11 @@ def _build_filter_receipt(
     raw_log_path: str | None,
     rerun_cmd: str | None,
     exit_code: int | None,
+    stderr_bytes: int = 0,
 ) -> dict[str, Any]:
     raw_len = len(raw_bytes)
     emitted_len = len(emitted_bytes)
+    stderr_len = max(0, int(stderr_bytes))
     saved_bytes = max(0, raw_len - emitted_len)
     savings_pct = round((saved_bytes / raw_len) * 100.0, 2) if raw_len > 0 else 0.0
     raw_sha = sha256_hex(raw_bytes)
@@ -430,8 +432,12 @@ def _build_filter_receipt(
         "fallback_reason": fallback_reason,
         "raw_bytes": raw_len,
         "emitted_bytes": emitted_len,
+        "stderr_bytes": stderr_len,
+        "stderr_est_tokens": stderr_len // 4,
+        "total_emitted_bytes": emitted_len + stderr_len,
         "saved_bytes": saved_bytes,
         "savings_percent": savings_pct,
+        "savings_scope": "stdout_only_stderr_forwarded_unfiltered",
         "est_tokens_in": raw_len // 4,
         "est_tokens_out": emitted_len // 4,
         "est_tokens_label": "estimate_bytes_div_4",
@@ -472,6 +478,7 @@ def apply_output_filter_bytes(
     raw_log_path: str | None = None,
     rerun_cmd: str | None = None,
     exit_code: int | None = None,
+    stderr_bytes: int = 0,
     fallback_override: str | None = None,
     filter_fn: Callable[[str], tuple[str, dict[str, int], dict[str, int]]] | None = None,
 ) -> tuple[bytes, dict[str, Any]]:
@@ -498,6 +505,7 @@ def apply_output_filter_bytes(
             raw_log_path=None,
             rerun_cmd=rerun_cmd,
             exit_code=exit_code,
+            stderr_bytes=stderr_bytes,
         )
         return raw_bytes, rec
 
@@ -547,5 +555,6 @@ def apply_output_filter_bytes(
         raw_log_path=raw_log_path,
         rerun_cmd=rerun_cmd,
         exit_code=exit_code,
+        stderr_bytes=stderr_bytes,
     )
     return filtered_bytes, rec
