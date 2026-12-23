@@ -20,6 +20,7 @@ import click
 
 from lit_core import (
     Budgets,
+    WebxtractBudgets,
     build_isnad_vault_item,
     compute_isnad_tfidf_links,
     configure_utf8_streams,
@@ -27,9 +28,11 @@ from lit_core import (
     distill_dual_lens_skill,
     emit_json,
     export_knowledge_graph_triples,
+    extract_html_file,
     guarded,
     inspect_lit_bundle,
     run_lit_pipeline,
+    run_webxtract_pipeline,
 )
 from lit_core.io_guard import bounded_read_json, bounded_read_text
 
@@ -86,6 +89,39 @@ def cmd_inspect_bundle(bundle_file: Path) -> None:
 def cmd_kg_export(bundle_file: Path) -> None:
     bundle = bounded_read_json(bundle_file, Budgets().max_bytes, operation="kg_export")
     emit_json(export_knowledge_graph_triples(bundle))
+
+
+@cli.command("extract-html")
+@click.argument("html_file", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--max-bytes", type=int, default=WebxtractBudgets.max_bytes, show_default=True)
+@click.option("--max-tags", type=int, default=WebxtractBudgets.max_tags, show_default=True)
+@click.option("--max-text-chars", type=int, default=WebxtractBudgets.max_text_chars, show_default=True)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_extract_html(
+    html_file: Path,
+    max_bytes: int,
+    max_tags: int,
+    max_text_chars: int,
+    output: Path | None,
+) -> None:
+    """Extract title, authors, date, and clean text from offline HTML via streaming html.parser."""
+    budgets = WebxtractBudgets(max_bytes=max_bytes, max_tags=max_tags, max_text_chars=max_text_chars)
+    emit_json(extract_html_file(html_file, budgets=budgets), output)
+
+
+@cli.command("webxtract-pipeline")
+@click.argument("manifest", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--detail", type=click.Choice(["auto", "summary", "complete"]), default="summary", show_default=True)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_webxtract_pipeline(manifest: Path, detail: str, output: Path | None) -> None:
+    """Run bounded offline webxtract HTML extraction pipeline and emit KG-ready bundle."""
+    report = run_webxtract_pipeline(manifest)
+    if detail == "summary":
+        emit_json({k: v for k, v in report.items() if k not in ("bundle", "kg_triples")}, output)
+    else:
+        emit_json(deliver_budgeted_result(report, detail=detail), output)
 
 
 @cli.command("run-pipeline")

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Sample Article Title</title>
+  <meta property="og:title" content="Sample Article Title">
+  <meta name="author" content="Author One, Author Two">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "headline": "Sample Article Title",
+    "author": [
+      {"@type": "Person", "name": "Author One"},
+      {"@type": "Person", "name": "Author Two"}
+    ],
+    "datePublished": "2026-01-15T10:30:00Z"
+  }
+  </script>
+  <style>
+    body { font-family: sans-serif; }
+  </style>
+  <script>
+    window.shouldNeverRun = true;
+    console.log("synthetic-script-marker-ignored");
+  </script>
+</head>
+<body>
+  <nav>
+    <a href="https://example.invalid/home">Home</a>
+    <a href="javascript:void(0)" onclick="doNothing()">Action</a>
+  </nav>
+  <main>
+    <article>
+      <h1>Sample Article Title</h1>
+      <p>First synthetic paragraph describing deterministic offline HTML extraction.</p>
+      <p>Second synthetic paragraph confirming boilerplate, styles, and scripts are excluded.</p>
+      <time datetime="2026-01-15T10:30:00Z">January 15, 2026</time>
+    </article>
+  </main>
+  <footer>
+    <p>Synthetic footer text excluded from clean article extraction.</p>
+  </footer>
+</body>
+</html>
