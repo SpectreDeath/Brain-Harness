@@ -17,7 +17,10 @@ FMT = "elf"
 ET_REL, ET_EXEC, ET_DYN, ET_CORE = 1, 2, 3, 4
 PT_LOAD, PT_DYNAMIC, PT_INTERP, PT_NOTE = 1, 2, 3, 4
 PT_GNU_PROPERTY, PT_GNU_STACK, PT_GNU_RELRO = 0x6474E553, 0x6474E551, 0x6474E552
-SHT_SYMTAB, SHT_STRTAB, SHT_NOTE, SHT_NOBITS, SHT_DYNSYM = 2, 3, 7, 8, 11
+SHT_SYMTAB, SHT_STRTAB, SHT_RELA, SHT_NOTE, SHT_NOBITS, SHT_REL, SHT_DYNSYM = 2, 3, 4, 7, 8, 9, 11
+_SYM_BIND = {0: "LOCAL", 1: "GLOBAL", 2: "WEAK", 10: "GNU_UNIQUE"}
+_SYM_TYPE = {0: "NOTYPE", 1: "OBJECT", 2: "FUNC", 3: "SECTION", 4: "FILE", 5: "COMMON", 6: "TLS", 10: "GNU_IFUNC"}
+_SYM_VIS = {0: "DEFAULT", 1: "INTERNAL", 2: "HIDDEN", 3: "PROTECTED"}
 PF_X = 1
 DT_NEEDED, DT_STRTAB, DT_STRSZ, DT_SONAME, DT_RPATH = 1, 5, 10, 14, 15
 DT_BIND_NOW, DT_RUNPATH, DT_FLAGS, DT_FLAGS_1 = 24, 29, 30, 0x6FFFFFFB
@@ -527,3 +530,181 @@ def kernel_module_facet(img: ElfImage) -> dict[str, Any]:
         "limitations": ["compressed modules (.ko.xz/.zst/.gz) must be decompressed first; signature is never verified"],
     }
     return make_facet("kernel_module", data, item_count=1)
+
+
+# --------------------------------------------------------------------------- symbols & relocations
+
+
+def _read_sym_entries(img: ElfImage, sec: dict[str, Any]) -> tuple[list[dict[str, Any]], int, int]:
+    """Parse one SHT_SYMTAB or SHT_DYNSYM section. Returns (entries, omitted, unresolved)."""
+    min_ent = 24 if img.bits == 64 else 16
+    entsize = sec["entsize"] or min_ent
+    if entsize < min_ent:
+        raise TargetFailure("malformed", f"ELF symbol table entsize {entsize} < {min_ent}", format=FMT, field="sh_entsize")
+    blob = section_blob(img, sec)
+    count = len(blob) // entsize
+    strtab: bytes | None = None
+    if 0 < sec["link"] < len(img.sections) and img.sections[sec["link"]]["type"] == SHT_STRTAB:
+        strtab = section_blob(img, img.sections[sec["link"]])
+    table_name = sec.get("name") or ("dynsym" if sec["type"] == SHT_DYNSYM else "symtab")
+    sym_fmt = img.endian + ("IBBHQQ" if img.bits == 64 else "IIIBBH")
+    entries: list[dict[str, Any]] = []
+    omitted = 0
+    unresolved = 0
+    for i in range(count):
+        off = i * entsize
+        if img.bits == 64:
+            st_name, st_info, st_other, st_shndx, st_val, st_sz = unpack_at(sym_fmt, blob, off, format=FMT, field="Elf64_Sym")
+        else:
+            st_name, st_val, st_sz, st_info, st_other, st_shndx = unpack_at(sym_fmt, blob, off, format=FMT, field="Elf32_Sym")
+        if i == 0 and st_name == 0 and st_val == 0 and st_shndx == 0:
+            continue  # STN_UNDEF
+        if len(entries) >= img.max_records:
+            omitted += 1
+            continue
+        if strtab is None:
+            name = ""
+            if st_name:
+                unresolved += 1
+        elif st_name >= len(strtab):
+            name = ""
+            unresolved += 1
+        else:
+            end = strtab.find(b"\x00", st_name)
+            name = strtab[st_name : end if end >= 0 else len(strtab)].decode("utf-8", errors="replace")
+        entries.append({
+            "index": i,
+            "table": table_name,
+            "name": name,
+            "bind": _SYM_BIND.get(st_info >> 4, str(st_info >> 4)),
+            "type": _SYM_TYPE.get(st_info & 0x0F, str(st_info & 0x0F)),
+            "visibility": _SYM_VIS.get(st_other & 0x03, str(st_other & 0x03)),
+            "shndx": st_shndx,
+            "value": st_val,
+            "size": st_sz,
+        })
+    return entries, omitted, unresolved
+
+
+def symbols_facet(img: ElfImage) -> dict[str, Any]:
+    """Extract SHT_SYMTAB and SHT_DYNSYM symbol records with honest coverage tracking."""
+    if not img.has_shdrs:
+        return make_facet("elf_symbols", availability=FacetAvailability(False, "ELF has no section header table, so SHT_SYMTAB/SHT_DYNSYM cannot be located"))
+    sym_secs = [s for s in img.sections if s["type"] in (SHT_SYMTAB, SHT_DYNSYM)]
+    if not sym_secs:
+        return make_facet("elf_symbols", {"tables": [], "symbol_count": 0, "symbols": []}, coverage=CoverageDeclaration.complete(), item_count=0)
+    all_syms: list[dict[str, Any]] = []
+    tables: list[str] = []
+    omitted_total = 0
+    unresolved_total = 0
+    for sec in sym_secs:
+        tables.append(sec.get("name") or f"type_{sec['type']}")
+        entries, omitted, unresolved = _read_sym_entries(img, sec)
+        remaining = max(0, img.max_records - len(all_syms))
+        if len(entries) > remaining:
+            omitted_total += (len(entries) - remaining) + omitted
+            entries = entries[:remaining]
+        else:
+            omitted_total += omitted
+        unresolved_total += unresolved
+        all_syms.extend(entries)
+    if omitted_total > 0 or unresolved_total > 0:
+        cov = CoverageDeclaration.partial(omitted_total + unresolved_total, truncated=omitted_total > 0)
+    else:
+        cov = CoverageDeclaration.complete()
+    return make_facet(
+        "elf_symbols",
+        {
+            "tables": tables,
+            "symbol_count": len(all_syms),
+            "omitted_count": omitted_total,
+            "unresolved_count": unresolved_total,
+            "symbols": all_syms,
+        },
+        coverage=cov,
+        item_count=len(all_syms),
+    )
+
+
+def _sym_names_for_section(img: ElfImage, sym_sec_idx: int) -> dict[int, str]:
+    if sym_sec_idx <= 0 or sym_sec_idx >= len(img.sections):
+        return {}
+    sec = img.sections[sym_sec_idx]
+    if sec["type"] not in (SHT_SYMTAB, SHT_DYNSYM):
+        return {}
+    entries, _omitted, _unres = _read_sym_entries(img, sec)
+    return {e["index"]: e["name"] for e in entries}
+
+
+def relocations_facet(img: ElfImage) -> dict[str, Any]:
+    """Extract SHT_RELA and SHT_REL relocation records with linked symbol resolution."""
+    if not img.has_shdrs:
+        return make_facet("elf_relocations", availability=FacetAvailability(False, "ELF has no section header table, so SHT_RELA/SHT_REL cannot be located"))
+    rel_secs = [s for s in img.sections if s["type"] in (SHT_RELA, SHT_REL)]
+    if not rel_secs:
+        return make_facet("elf_relocations", {"sections": [], "relocation_count": 0, "relocations": []}, coverage=CoverageDeclaration.complete(), item_count=0)
+    sym_cache: dict[int, dict[int, str]] = {}
+    relocs: list[dict[str, Any]] = []
+    sec_names: list[str] = []
+    omitted_total = 0
+    unresolved_total = 0
+    for sec in rel_secs:
+        is_rela = sec["type"] == SHT_RELA
+        if img.bits == 64:
+            min_ent = 24 if is_rela else 16
+            fmt = img.endian + ("QQq" if is_rela else "QQ")
+        else:
+            min_ent = 12 if is_rela else 8
+            fmt = img.endian + ("IIi" if is_rela else "II")
+        entsize = sec["entsize"] or min_ent
+        if entsize < min_ent:
+            raise TargetFailure("malformed", f"ELF relocation entsize {entsize} < {min_ent}", format=FMT, field="sh_entsize")
+        sec_name = sec.get("name") or ("rela" if is_rela else "rel")
+        sec_names.append(sec_name)
+        link_idx = sec["link"]
+        if link_idx not in sym_cache:
+            sym_cache[link_idx] = _sym_names_for_section(img, link_idx)
+        sym_map = sym_cache[link_idx]
+        blob = section_blob(img, sec)
+        count = len(blob) // entsize
+        for i in range(count):
+            if len(relocs) >= img.max_records:
+                omitted_total += 1
+                continue
+            vals = unpack_at(fmt, blob, i * entsize, format=FMT, field="Elf_Rel")
+            r_offset, r_info = vals[0], vals[1]
+            r_addend = vals[2] if is_rela else None
+            if img.bits == 64:
+                sym_idx = r_info >> 32
+                rel_type = r_info & 0xFFFFFFFF
+            else:
+                sym_idx = r_info >> 8
+                rel_type = r_info & 0xFF
+            sym_name = sym_map.get(sym_idx) if sym_idx else ""
+            if sym_idx and sym_name is None:
+                unresolved_total += 1
+            relocs.append({
+                "section": sec_name,
+                "kind": "RELA" if is_rela else "REL",
+                "offset": r_offset,
+                "type": rel_type,
+                "sym_index": sym_idx,
+                "symbol": sym_name or "",
+                "addend": r_addend,
+            })
+    if omitted_total > 0 or unresolved_total > 0:
+        cov = CoverageDeclaration.partial(omitted_total + unresolved_total, truncated=omitted_total > 0)
+    else:
+        cov = CoverageDeclaration.complete()
+    return make_facet(
+        "elf_relocations",
+        {
+            "sections": sec_names,
+            "relocation_count": len(relocs),
+            "omitted_count": omitted_total,
+            "unresolved_count": unresolved_total,
+            "relocations": relocs,
+        },
+        coverage=cov,
+        item_count=len(relocs),
+    )

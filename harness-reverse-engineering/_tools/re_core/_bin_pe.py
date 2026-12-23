@@ -350,6 +350,102 @@ def imports_facet(img: PeImage) -> dict[str, Any]:
     return make_facet("pe_imports", data, coverage=cov, item_count=len(all_for_hash))
 
 
+def exports_facet(img: PeImage) -> dict[str, Any]:
+    """Parse IMAGE_EXPORT_DIRECTORY including named, ordinal-only, and forwarded exports."""
+    exp_rva, exp_sz = _dir(img, DIR_EXPORT)
+    if not exp_rva or not exp_sz:
+        return make_facet(
+            "pe_exports",
+            {"dll_name": None, "ordinal_base": None, "export_count": 0, "forwarded_count": 0, "exports": []},
+            coverage=CoverageDeclaration.complete(),
+            item_count=0,
+        )
+    off = rva_to_offset(img, exp_rva)
+    if off is None:
+        return make_facet("pe_exports", availability=FacetAvailability(False, "Export Directory RVA does not map into any PE section"))
+
+    _chars, _ts, _maj, _min, name_rva, ord_base, num_funcs, num_names, funcs_rva, names_rva, ords_rva = unpack_at(
+        "<IIHHIIIIIII", img.data, off, format=FMT, field="IMAGE_EXPORT_DIRECTORY"
+    )
+    if num_funcs > img.max_records:
+        raise BudgetExceededError("max_records", img.max_records, num_funcs)
+    if num_names > img.max_records:
+        raise BudgetExceededError("max_records", img.max_records, num_names)
+
+    unresolved = 0
+    dll_name: str | None = None
+    if name_rva:
+        name_off = rva_to_offset(img, name_rva)
+        if name_off is None:
+            unresolved += 1
+        else:
+            dll_name = _cstr(img.data, name_off, "export DLL name")
+
+    # Map function index -> list of exported names
+    names_by_idx: dict[int, list[str]] = {}
+    if num_names and names_rva and ords_rva:
+        n_off = rva_to_offset(img, names_rva)
+        o_off = rva_to_offset(img, ords_rva)
+        if n_off is None or o_off is None:
+            unresolved += num_names
+        else:
+            for i in range(num_names):
+                (nrva,) = unpack_at("<I", img.data, n_off + i * 4, format=FMT, field="AddressOfNames")
+                (ord_idx,) = unpack_at("<H", img.data, o_off + i * 2, format=FMT, field="AddressOfNameOrdinals")
+                no = rva_to_offset(img, nrva)
+                if no is None or ord_idx >= num_funcs:
+                    unresolved += 1
+                    continue
+                names_by_idx.setdefault(ord_idx, []).append(_cstr(img.data, no, "export name"))
+    elif num_names:
+        unresolved += num_names
+
+    exports: list[dict[str, Any]] = []
+    forwarded_count = 0
+    if num_funcs and funcs_rva:
+        f_off = rva_to_offset(img, funcs_rva)
+        if f_off is None:
+            unresolved += num_funcs
+        else:
+            exp_end = exp_rva + exp_sz
+            for idx in range(num_funcs):
+                (fn_rva,) = unpack_at("<I", img.data, f_off + idx * 4, format=FMT, field="AddressOfFunctions")
+                if fn_rva == 0:
+                    continue
+                forwarder: str | None = None
+                if exp_rva <= fn_rva < exp_end:
+                    fwd_off = rva_to_offset(img, fn_rva)
+                    if fwd_off is not None:
+                        forwarder = _cstr(img.data, fwd_off, "export forwarder")
+                        forwarded_count += 1
+                    else:
+                        unresolved += 1
+                bound_names = names_by_idx.get(idx)
+                if bound_names:
+                    for nm in bound_names:
+                        exports.append({"ordinal": ord_base + idx, "name": nm, "rva": f"0x{fn_rva:x}", "forwarder": forwarder})
+                else:
+                    exports.append({"ordinal": ord_base + idx, "name": None, "rva": f"0x{fn_rva:x}", "forwarder": forwarder})
+    elif num_funcs:
+        unresolved += num_funcs
+
+    cov = CoverageDeclaration.partial(unresolved, truncated=False) if unresolved else CoverageDeclaration.complete()
+    return make_facet(
+        "pe_exports",
+        {
+            "dll_name": dll_name,
+            "ordinal_base": ord_base,
+            "declared_functions": num_funcs,
+            "declared_names": num_names,
+            "export_count": len(exports),
+            "forwarded_count": forwarded_count,
+            "exports": exports,
+        },
+        coverage=cov,
+        item_count=len(exports),
+    )
+
+
 def overlay_and_certs_facet(img: PeImage) -> tuple[dict[str, Any], dict[str, Any]]:
     sec_off, sec_sz = _dir(img, DIR_SECURITY)
     max_sec_end = max((s["raw_offset"] + s["raw_size"] for s in img.sections if s["raw_size"]), default=img.size_of_headers)

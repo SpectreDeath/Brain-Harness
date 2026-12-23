@@ -11,12 +11,15 @@ Small public interface:
 
 from __future__ import annotations
 
+from collections import Counter
+import math
 import os
 from pathlib import Path
 from typing import Any
 
 from . import _bin_elf, _bin_evm, _bin_macho, _bin_pe, _bin_sbom, _bin_wasm
 from .envelope import (
+    CoverageDeclaration,
     FacetAvailability,
     build_envelope,
     make_artifact,
@@ -27,6 +30,68 @@ from .envelope import (
 from .io_guard import Budgets, TargetFailure, bounded_read_bytes
 
 PLUGIN = "re_core.binary_forensics"
+
+
+def _shannon_entropy(data: bytes | memoryview) -> float:
+    n = len(data)
+    if n == 0:
+        return 0.0
+    counts = Counter(data)
+    return round(-sum((c / n) * math.log2(c / n) for c in counts.values()), 4)
+
+
+def _section_entropy_facet(entries: list[dict[str, Any]], *, max_records: int, unavailable_reason: str | None = None) -> dict[str, Any]:
+    """Compute per-section Shannon entropy [0.0, 8.0] with honest coverage for unbacked/omitted sections."""
+    if unavailable_reason:
+        return make_facet("section_entropy", availability=FacetAvailability(False, unavailable_reason))
+    rows: list[dict[str, Any]] = []
+    omitted = 0
+    high_count = 0
+    max_ent = 0.0
+    for idx, sec in enumerate(entries):
+        if idx >= max_records:
+            omitted += 1
+            continue
+        blob = sec.get("data")
+        sz = int(sec.get("size") or 0)
+        if blob is None:
+            omitted += 1
+            rows.append({
+                "name": sec.get("name") or f"sec_{idx}",
+                "offset": int(sec.get("offset") or 0),
+                "size": sz,
+                "entropy": None,
+                "packed_suspect": None,
+                "reason": sec.get("reason") or "section bytes unavailable",
+            })
+            continue
+        ent = _shannon_entropy(blob)
+        packed = len(blob) >= 64 and ent >= 7.2
+        if packed:
+            high_count += 1
+        if ent > max_ent:
+            max_ent = ent
+        rows.append({
+            "name": sec.get("name") or f"sec_{idx}",
+            "offset": int(sec.get("offset") or 0),
+            "size": len(blob),
+            "entropy": ent,
+            "packed_suspect": packed,
+        })
+    truncated = len(entries) > max_records
+    cov = CoverageDeclaration.partial(omitted, truncated=truncated) if (omitted or truncated) else CoverageDeclaration.complete()
+    return make_facet(
+        "section_entropy",
+        {
+            "section_count": len(rows),
+            "max_entropy": max_ent,
+            "high_entropy_section_count": high_count,
+            "packed_suspect": high_count > 0,
+            "sections": rows,
+        },
+        coverage=cov,
+        item_count=len(rows),
+    )
 
 
 def _detect_format(data: bytes) -> str:
@@ -94,21 +159,75 @@ def analyze_pe_forensics(path: str | os.PathLike[str], *, budgets: Budgets | Non
     img = _bin_pe.parse_pe(data, b.max_records)
     h = _bin_pe.hardening_facet(img)
     imp = _bin_pe.imports_facet(img)
+    exp = _bin_pe.exports_facet(img)
     certs, overlay = _bin_pe.overlay_and_certs_facet(img)
+    pe_sec_entries = [
+        {
+            "name": s["name"],
+            "offset": s["raw_offset"],
+            "size": s["raw_size"],
+            "data": img.data[s["raw_offset"] : s["raw_offset"] + s["raw_size"]] if s["raw_size"] else b"",
+        }
+        for s in img.sections
+    ]
+    ent = _section_entropy_facet(pe_sec_entries, max_records=b.max_records)
 
     sigs: list[dict[str, Any]] = []
     if imp.get("data") and imp["data"].get("imphash"):
         sigs.append(make_signature("pe_imphash", imp["data"]["imphash"], {"dll_count": imp["data"]["import_dll_count"]}))
     for entry in (imp.get("data") or {}).get("imports") or []:
         sigs.append(make_signature("pe_import_dll", entry["dll"], {"count": len(entry["functions"])}))
+    for ex in ((exp.get("data") or {}).get("exports") or [])[:64]:
+        if ex.get("name"):
+            sigs.append(make_signature("pe_export", ex["name"], {"ordinal": ex["ordinal"]}))
 
     kind = "pe_managed" if h["data"]["is_managed_clr"] else "pe_native"
     artifact = make_artifact(str(p), sha256_hex(data), len(data), kind, "Windows PE32/PE32+ Binary", mime_type="application/x-msdownload")
     return build_envelope(
         artifact=artifact,
-        facets={"hardening": h, "pe_imports": imp, "pe_certificates": certs, "pe_overlay": overlay},
+        facets={
+            "hardening": h,
+            "pe_imports": imp,
+            "pe_exports": exp,
+            "pe_certificates": certs,
+            "pe_overlay": overlay,
+            "section_entropy": ent,
+        },
         signatures=sigs,
         tool="pe_forensics",
+        plugin=PLUGIN,
+        budgets=b,
+    )
+
+
+def analyze_macho_forensics(path: str | os.PathLike[str], *, budgets: Budgets | None = None) -> dict[str, Any]:
+    """Inspect Mach-O hardening, dylibs, rpaths, UUID, LC_MAIN, code-signature bounds, LC_SYMTAB, and section entropy."""
+    p, data, fmt, b = _read_and_detect(path, "macho-forensics", budgets)
+    if fmt != "macho":
+        raise TargetFailure("unrecognized", f"expected Mach-O binary, got {fmt}", operation="macho-forensics", path=p, format="macho")
+    parsed = _bin_macho.parse_macho(data, b.max_records)
+    h = _bin_macho.hardening_facet(parsed)
+    lc = _bin_macho.load_commands_facet(parsed)
+    sec_entries: list[dict[str, Any]] = []
+    for idx, sl in enumerate(parsed.get("slices") or []):
+        for s in sl.get("_section_meta") or []:
+            label = f"slice{idx}:{s['name']}" if parsed.get("universal") else s["name"]
+            sec_entries.append({**s, "name": label})
+    ent = _section_entropy_facet(sec_entries, max_records=b.max_records)
+
+    sigs: list[dict[str, Any]] = []
+    for sl in (lc.get("data") or {}).get("slices") or []:
+        if sl.get("uuid"):
+            sigs.append(make_signature("macho_uuid", sl["uuid"], {"cpu_type": sl.get("cpu_type")}))
+        for d in sl.get("dylibs") or []:
+            sigs.append(make_signature("macho_dylib", d["name"], {"kind": d["kind"]}))
+
+    artifact = make_artifact(str(p), sha256_hex(data), len(data), "macho", "Mach-O Binary", mime_type="application/x-mach-binary")
+    return build_envelope(
+        artifact=artifact,
+        facets={"hardening": h, "macho_load_commands": lc, "section_entropy": ent},
+        signatures=sigs,
+        tool="macho_forensics",
         plugin=PLUGIN,
         budgets=b,
     )
@@ -124,6 +243,23 @@ def analyze_elf_forensics(path: str | os.PathLike[str], *, budgets: Budgets | No
     dyn = _bin_elf.dynamic_facet(img)
     notes = _bin_elf.notes_facet(img)
     ko = _bin_elf.kernel_module_facet(img)
+    syms = _bin_elf.symbols_facet(img)
+    relocs = _bin_elf.relocations_facet(img)
+    elf_sec_entries = [
+        {
+            "name": s["name"] or f"sh_{idx}",
+            "offset": s["offset"],
+            "size": s["size"],
+            "data": _bin_elf.section_blob(img, s) if s["type"] != _bin_elf.SHT_NOBITS else b"",
+        }
+        for idx, s in enumerate(img.sections)
+        if s["type"] != 0
+    ]
+    ent = _section_entropy_facet(
+        elf_sec_entries,
+        max_records=b.max_records,
+        unavailable_reason=None if img.has_shdrs else "ELF has no section header table, so per-section entropy cannot be computed",
+    )
 
     sigs: list[dict[str, Any]] = []
     for lib in (dyn.get("data") or {}).get("needed") or []:
@@ -134,7 +270,15 @@ def analyze_elf_forensics(path: str | os.PathLike[str], *, budgets: Budgets | No
     artifact = make_artifact(str(p), sha256_hex(data), len(data), "elf", "ELF Binary", mime_type="application/x-executable")
     return build_envelope(
         artifact=artifact,
-        facets={"hardening": h, "elf_dynamic": dyn, "elf_notes": notes, "kernel_module": ko},
+        facets={
+            "hardening": h,
+            "elf_dynamic": dyn,
+            "elf_notes": notes,
+            "kernel_module": ko,
+            "elf_symbols": syms,
+            "elf_relocations": relocs,
+            "section_entropy": ent,
+        },
         signatures=sigs,
         tool="elf_forensics",
         plugin=PLUGIN,
@@ -259,8 +403,9 @@ def inspect_binary(path: str | os.PathLike[str], *, operation: str = "inspect", 
         summary = "Windows PE32/PE32+ Binary"
         mime = "application/x-msdownload"
     elif fmt == "macho":
-        parsed = _bin_macho.parse_macho(data, b.max_records)
-        facets["hardening"] = _bin_macho.hardening_facet(parsed)
+        env_macho = analyze_macho_forensics(p, budgets=b)
+        facets.update(env_macho["facets"])
+        sigs.extend(env_macho["signatures"])
         kind, summary, mime = "macho", "Mach-O Binary", "application/x-mach-binary"
     else:
         facets["hardening"] = make_facet("hardening", availability=FacetAvailability(False, "ELF/PE/Mach-O hardening flags do not apply to WASM"))

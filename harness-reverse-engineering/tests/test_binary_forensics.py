@@ -544,3 +544,265 @@ def test_single_byte_mutation_fuzz_never_raises_unhandled_exceptions(tmp_path: P
                 assert env["evidence_id"].startswith("ev:")
             except (TargetFailure, BudgetExceededError):
                 pass
+
+
+def test_macho_depth_load_commands_symtab_and_negatives(tmp_path: Path) -> None:
+    def pad4(b: bytes) -> bytes:
+        return b + b"\x00" * ((4 - (len(b) % 4)) % 4)
+
+    flags = 0x00200000 | 0x01000000
+    # Build LC_UUID, LC_LOAD_DYLIB, LC_RPATH, LC_MAIN, LC_CODE_SIGNATURE, LC_SEGMENT_64 (1 packed sec), LC_SYMTAB
+    lc_uuid = struct.pack("<II", 0x1B, 24) + bytes.fromhex("00112233445566778899aabbccddeeff")
+    dylib_name = pad4(b"/usr/lib/libSystem.B.dylib\x00")
+    lc_dylib = struct.pack("<IIIIII", 0xC, 24 + len(dylib_name), 24, 0, 0x05120304, 0x00010000) + dylib_name
+    rpath_str = pad4(b"@executable_path/../Frameworks\x00")
+    lc_rpath = struct.pack("<III", 0x8000001C, 12 + len(rpath_str), 12) + rpath_str
+    lc_main = struct.pack("<IIQQ", 0x80000028, 24, 0x4000, 0)
+    lc_codesig = struct.pack("<IIII", 0x1D, 16, 16, 32)
+    packed_blob = bytes((i * 73 + 19) & 0xFF for i in range(256))
+    # Segment + 1 section header (72 + 80 = 152 bytes)
+    lc_symtab_len = 24
+    seg_cmd_len = 72 + 80
+    hdr_end = 32
+    total_cmds = len(lc_uuid) + len(lc_dylib) + len(lc_rpath) + len(lc_main) + len(lc_codesig) + seg_cmd_len + lc_symtab_len
+    sec_file_off = hdr_end + total_cmds
+    sym_off = sec_file_off + len(packed_blob)
+    strtab = b"\x00_main\x00_helper\x00"
+    str_off = sym_off + 2 * 16
+    syms_blob = struct.pack("<IBBHQ", 1, 0x0F, 1, 0, 0x1000) + struct.pack("<IBBHQ", 7, 0x0E, 1, 0, 0x1020)
+    lc_symtab = struct.pack("<IIIIII", 0x2, 24, sym_off, 2, str_off, len(strtab))
+    sec_hdr = (
+        b"__text".ljust(16, b"\x00")
+        + b"__TEXT".ljust(16, b"\x00")
+        + struct.pack("<QQIIIIIIII", 0x1000, len(packed_blob), sec_file_off, 2, 0, 0, 0x80000400, 0, 0, 0)
+    )
+    seg_hdr = struct.pack("<II", 0x19, seg_cmd_len) + b"__TEXT".ljust(16, b"\x00") + struct.pack("<QQQQIIII", 0, 0x1000, 0, len(packed_blob), 5, 5, 1, 0)
+    cmds = lc_uuid + lc_dylib + lc_rpath + lc_main + lc_codesig + seg_hdr + sec_hdr + lc_symtab
+    hdr = struct.pack("<IIIIIIII", 0xFEEDFACF, 0x0100000C, 0, 2, 7, len(cmds), flags, 0)
+    macho_path = tmp_path / "deep.macho"
+    macho_path.write_bytes(hdr + cmds + packed_blob + syms_blob + strtab)
+
+    env = bf.analyze_macho_forensics(macho_path)
+    lc = env["facets"]["macho_load_commands"]["data"]
+    sl = lc["slices"][0]
+    assert sl["uuid"] == "00112233-4455-6677-8899-aabbccddeeff"
+    assert sl["dylibs"][0]["name"] == "/usr/lib/libSystem.B.dylib"
+    assert sl["dylibs"][0]["current_version"] == "1298.3.4"
+    assert sl["rpaths"] == ["@executable_path/../Frameworks"]
+    assert sl["entry_point"] == {"entryoff": 0x4000, "stacksize": 0}
+    assert sl["code_signature"]["present"] is True and sl["code_signature"]["verified"] is None
+    assert [s["name"] for s in sl["symbols"]] == ["_main", "_helper"]
+    assert sl["symbols"][0]["external"] is True and sl["symbols"][1]["external"] is False
+
+    ent = env["facets"]["section_entropy"]["data"]
+    assert ent["section_count"] == 1
+    assert ent["sections"][0]["entropy"] >= 7.2
+    assert ent["packed_suspect"] is True
+
+    # Negative 1: truncated LC_SYMTAB reports error & partial coverage instead of crashing
+    bad_sym = struct.pack("<IIIIII", 0x2, 24, 99999, 5, 99999, 100)
+    bad_hdr = struct.pack("<IIIIIIII", 0xFEEDFACF, 0x0100000C, 0, 2, 1, len(bad_sym), flags, 0)
+    bad_p = tmp_path / "bad_sym.macho"
+    bad_p.write_bytes(bad_hdr + bad_sym)
+    bad_env = bf.analyze_macho_forensics(bad_p)
+    assert bad_env["facets"]["macho_load_commands"]["coverage"]["status"] == "partial"
+    assert bad_env["facets"]["macho_load_commands"]["data"]["slices"][0]["symbols_error"]
+
+    # Negative 2: malformed LC_UUID cmdsize raises TargetFailure("malformed")
+    bad_uuid = struct.pack("<II", 0x1B, 12) + b"\x00" * 4
+    bad_uuid_p = tmp_path / "bad_uuid.macho"
+    bad_uuid_p.write_bytes(struct.pack("<IIIIIIII", 0xFEEDFACF, 0x0100000C, 0, 2, 1, len(bad_uuid), flags, 0) + bad_uuid)
+    with pytest.raises(TargetFailure) as exc_u:
+        bf.analyze_macho_forensics(bad_uuid_p)
+    assert exc_u.value.failure_kind == "malformed"
+
+    # Negative 3: out-of-bounds dylib string offset raises TargetFailure("malformed")
+    bad_dyl = struct.pack("<IIIIII", 0xC, 24, 999, 0, 0, 0)
+    bad_dyl_p = tmp_path / "bad_dyl.macho"
+    bad_dyl_p.write_bytes(struct.pack("<IIIIIIII", 0xFEEDFACF, 0x0100000C, 0, 2, 1, len(bad_dyl), flags, 0) + bad_dyl)
+    with pytest.raises(TargetFailure) as exc_d:
+        bf.analyze_macho_forensics(bad_dyl_p)
+    assert exc_d.value.failure_kind == "malformed"
+
+    # Negative 4: out-of-bounds Mach-O section reports entropy=None and partial coverage
+    oob_sec = (
+        b"__data".ljust(16, b"\x00")
+        + b"__DATA".ljust(16, b"\x00")
+        + struct.pack("<QQIIIIIIII", 0x2000, 128, 99999, 0, 0, 0, 0, 0, 0, 0)
+    )
+    oob_seg = struct.pack("<II", 0x19, 152) + b"__DATA".ljust(16, b"\x00") + struct.pack("<QQQQIIII", 0, 128, 0, 128, 3, 3, 1, 0)
+    oob_p = tmp_path / "oob_sec.macho"
+    oob_p.write_bytes(struct.pack("<IIIIIIII", 0xFEEDFACF, 0x0100000C, 0, 2, 1, 152, flags, 0) + oob_seg + oob_sec)
+    oob_env = bf.analyze_macho_forensics(oob_p)
+    assert oob_env["facets"]["section_entropy"]["data"]["sections"][0]["entropy"] is None
+    assert oob_env["facets"]["section_entropy"]["coverage"]["status"] == "partial"
+
+
+def test_pe_exports_named_ordinal_forwarded_and_negatives(tmp_path: Path) -> None:
+    def build_pe_with_exports(*, exp_dir_rva: int | None = None, num_funcs: int = 3) -> bytes:
+        sec_rva = 0x1000
+        # Layout inside .rdata at RVA 0x1000:
+        # 0x00: IMAGE_EXPORT_DIRECTORY (40B)
+        # 0x28: funcs[num_funcs] (4B each)
+        # names/ords/strings after
+        funcs_off = 0x28
+        names_off = funcs_off + max(num_funcs, 3) * 4
+        ords_off = names_off + 2 * 4
+        str_off = ords_off + 2 * 2
+        dll_nm = b"demo.dll\x00"
+        nm1 = b"AlphaFunc\x00"
+        nm2 = b"ForwardedFunc\x00"
+        fwd_str = b"NTDLL.RtlAllocateHeap\x00"
+        s_dll = str_off
+        s_nm1 = s_dll + len(dll_nm)
+        s_nm2 = s_nm1 + len(nm1)
+        s_fwd = s_nm2 + len(nm2)
+        exp_sz = s_fwd + len(fwd_str)
+
+        blob = bytearray(max(512, exp_sz + 32))
+        struct.pack_into(
+            "<IIHHIIIIIII", blob, 0,
+            0, 0, 0, 0, sec_rva + s_dll, 10, num_funcs, 2,
+            sec_rva + funcs_off, sec_rva + names_off, sec_rva + ords_off,
+        )
+        # func 0 -> named RVA 0x2000; func 1 -> ordinal-only RVA 0x2040; func 2 -> forwarded inside export dir
+        struct.pack_into("<III", blob, funcs_off, 0x2000, 0x2040, sec_rva + s_fwd)
+        struct.pack_into("<II", blob, names_off, sec_rva + s_nm1, sec_rva + s_nm2)
+        struct.pack_into("<HH", blob, ords_off, 0, 2)
+        blob[s_dll : s_dll + len(dll_nm)] = dll_nm
+        blob[s_nm1 : s_nm1 + len(nm1)] = nm1
+        blob[s_nm2 : s_nm2 + len(nm2)] = nm2
+        blob[s_fwd : s_fwd + len(fwd_str)] = fwd_str
+
+        # Minimal PE32+ with 1 section (.rdata)
+        buf = bytearray(0x200 + len(blob))
+        buf[0:2] = b"MZ"
+        struct.pack_into("<I", buf, 0x3C, 0x80)
+        buf[0x80:0x84] = b"PE\x00\x00"
+        coff = 0x84
+        opt_size = 240
+        struct.pack_into("<HHIIIHH", buf, coff, 0x8664, 1, 0, 0, 0, opt_size, 0x2000)
+        opt = coff + 20
+        struct.pack_into("<H", buf, opt, 0x020B)
+        struct.pack_into("<I", buf, opt + 16, 0x1000)
+        struct.pack_into("<Q", buf, opt + 24, 0x140000000)
+        struct.pack_into("<I", buf, opt + 60, 0x200)
+        struct.pack_into("<H", buf, opt + 70, 0x0160)
+        struct.pack_into("<I", buf, opt + 108, 16)
+        dd_off = opt + 112
+        struct.pack_into("<II", buf, dd_off + 0, sec_rva if exp_dir_rva is None else exp_dir_rva, exp_sz)
+        sec_tbl = opt + opt_size
+        buf[sec_tbl : sec_tbl + 8] = b".rdata\x00\x00"
+        struct.pack_into("<IIIIIIHHI", buf, sec_tbl + 8, len(blob), sec_rva, len(blob), 0x200, 0, 0, 0, 0, 0x40000040)
+        buf[0x200 : 0x200 + len(blob)] = blob
+        return bytes(buf)
+
+    pe_path = tmp_path / "exports.dll"
+    pe_path.write_bytes(build_pe_with_exports())
+    env = bf.analyze_pe_forensics(pe_path)
+    ex = env["facets"]["pe_exports"]["data"]
+    assert ex["dll_name"] == "demo.dll"
+    assert ex["ordinal_base"] == 10
+    assert ex["export_count"] == 3
+    assert ex["forwarded_count"] == 1
+    by_ord = {e["ordinal"]: e for e in ex["exports"]}
+    assert by_ord[10]["name"] == "AlphaFunc" and by_ord[10]["forwarder"] is None
+    assert by_ord[11]["name"] is None
+    assert by_ord[12]["name"] == "ForwardedFunc" and by_ord[12]["forwarder"] == "NTDLL.RtlAllocateHeap"
+
+    # Negative 1: unmapped export directory RVA returns unknown facet
+    unmapped_p = tmp_path / "unmapped_exp.dll"
+    unmapped_p.write_bytes(build_pe_with_exports(exp_dir_rva=0x90000))
+    u_env = bf.analyze_pe_forensics(unmapped_p)
+    assert u_env["facets"]["pe_exports"]["state"] == "unknown"
+
+    # Negative 2: num_funcs > max_records raises BudgetExceededError
+    huge_p = tmp_path / "huge_exp.dll"
+    huge_p.write_bytes(build_pe_with_exports(num_funcs=50))
+    with pytest.raises(BudgetExceededError):
+        bf.analyze_pe_forensics(huge_p, budgets=Budgets(max_records=10))
+
+
+def test_elf_symbols_relocations_section_entropy_and_negatives(tmp_path: Path) -> None:
+    def build_elf64_sym_rel(*, bad_entsize: int = 0, sym_idx_in_rel: int = 1, high_ent_sec: bool = True) -> bytes:
+        strtab = b"\x00hello_fn\x00ext_sym\x00"
+        # STN_UNDEF + hello_fn (GLOBAL FUNC) + ext_sym (WEAK OBJECT)
+        symtab = (
+            struct.pack("<IBBHQQ", 0, 0, 0, 0, 0, 0)
+            + struct.pack("<IBBHQQ", 1, (1 << 4) | 2, 0, 1, 0x1040, 32)
+            + struct.pack("<IBBHQQ", 10, (2 << 4) | 1, 2, 2, 0x2000, 8)
+        )
+        rela = struct.pack("<QQq", 0x1050, (sym_idx_in_rel << 32) | 2, -4)
+        blob_sec = bytes((i * 131 + 7) & 0xFF for i in range(256)) if high_ent_sec else (b"\x00" * 256)
+        names = ["", ".shstrtab", ".strtab", ".symtab", ".rela.text", ".blob"]
+        shstrtab = bytearray(b"\x00")
+        name_offs: dict[str, int] = {"": 0}
+        for nm in names[1:]:
+            name_offs[nm] = len(shstrtab)
+            shstrtab += nm.encode("ascii") + b"\x00"
+        secs = [
+            (".shstrtab", 3, bytes(shstrtab), 0, 0, 0),
+            (".strtab", 3, strtab, 0, 0, 0),
+            (".symtab", 2, symtab, 2, 1, bad_entsize or 24),
+            (".rela.text", 4, rela, 3, 0, 24),
+            (".blob", 1, blob_sec, 0, 0, 0),
+        ]
+        ehsize, shentsize = 64, 64
+        cur = ehsize
+        recs = []
+        blobs = []
+        for nm, stype, data, link, info, entsz in secs:
+            recs.append((nm, stype, cur, len(data), link, info, entsz))
+            blobs.append(data)
+            cur += len(data)
+        shoff = (cur + 7) & ~7
+        shnum = 1 + len(recs)
+        buf = bytearray(shoff + shnum * shentsize)
+        buf[0:16] = bytes([0x7F, 0x45, 0x4C, 0x46, 2, 1, 1, 0]) + b"\x00" * 8
+        struct.pack_into("<HHIQQQIHHHHHH", buf, 16, 1, 62, 1, 0, 0, shoff, 0, ehsize, 0, 0, shentsize, shnum, 1)
+        for (_nm, _st, off, sz, _ln, _inf, _es), data in zip(recs, blobs):
+            buf[off : off + sz] = data
+        for i, (nm, stype, off, sz, link, info, entsz) in enumerate(recs, start=1):
+            struct.pack_into("<IIQQQQIIQQ", buf, shoff + i * shentsize, name_offs[nm], stype, 0, 0, off, sz, link, info, 1, entsz)
+        return bytes(buf)
+
+    elf_p = tmp_path / "sym_rel.o"
+    elf_p.write_bytes(build_elf64_sym_rel())
+    env = bf.analyze_elf_forensics(elf_p)
+
+    syms = env["facets"]["elf_symbols"]["data"]
+    assert syms["symbol_count"] == 2
+    assert syms["symbols"][0]["name"] == "hello_fn" and syms["symbols"][0]["bind"] == "GLOBAL" and syms["symbols"][0]["type"] == "FUNC"
+    assert syms["symbols"][1]["name"] == "ext_sym" and syms["symbols"][1]["bind"] == "WEAK" and syms["symbols"][1]["visibility"] == "HIDDEN"
+
+    rels = env["facets"]["elf_relocations"]["data"]
+    assert rels["relocation_count"] == 1
+    assert rels["relocations"][0]["symbol"] == "hello_fn"
+    assert rels["relocations"][0]["type"] == 2
+    assert rels["relocations"][0]["addend"] == -4
+
+    ent = env["facets"]["section_entropy"]["data"]
+    by_name = {s["name"]: s for s in ent["sections"]}
+    assert by_name[".blob"]["entropy"] >= 7.2 and by_name[".blob"]["packed_suspect"] is True
+
+    # Negative 1: low-entropy zeroed section is NOT flagged packed_suspect
+    zero_p = tmp_path / "zero.o"
+    zero_p.write_bytes(build_elf64_sym_rel(high_ent_sec=False))
+    z_ent = bf.analyze_elf_forensics(zero_p)["facets"]["section_entropy"]["data"]
+    assert {s["name"]: s for s in z_ent["sections"]}[".blob"]["entropy"] == 0.0
+    assert z_ent["packed_suspect"] is False
+
+    # Negative 2: unresolved relocation symbol index yields partial coverage (absence_claimable=False)
+    unres_p = tmp_path / "unres.o"
+    unres_p.write_bytes(build_elf64_sym_rel(sym_idx_in_rel=99))
+    u_rel = bf.analyze_elf_forensics(unres_p)["facets"]["elf_relocations"]
+    assert u_rel["coverage"]["status"] == "partial"
+    assert u_rel["coverage"]["absence_claimable"] is False
+    assert u_rel["data"]["unresolved_count"] == 1
+
+    # Negative 3: malformed symbol table entsize raises TargetFailure("malformed")
+    bad_ent_p = tmp_path / "bad_ent.o"
+    bad_ent_p.write_bytes(build_elf64_sym_rel(bad_entsize=8))
+    with pytest.raises(TargetFailure) as exc_e:
+        bf.analyze_elf_forensics(bad_ent_p)
+    assert exc_e.value.failure_kind == "malformed"
