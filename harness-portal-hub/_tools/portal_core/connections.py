@@ -7,9 +7,12 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
+import socket
 import sqlite3
 import tempfile
 from typing import Any
+from urllib.parse import urlsplit
 
 from .connectors import scrub_uri_credentials
 from .io_guard import TargetFailure, bounded_read_json, canonical_json, sha256_hex, utc_now_iso
@@ -530,15 +533,74 @@ def bind_external_mcp(
     return {"schema": "portal_core.bind_external_mcp/1", "bound": True, "connection": entry, "registry_path": str(reg)}
 
 
+def _probe_mcp_gateway(entry: dict[str, Any], *, timeout_s: float | None = None) -> dict[str, Any]:
+    """Perform a non-mutating reachability check for an external ``mcp_gateway`` entry."""
+    transport = str(entry.get("transport") or "streamable_http").strip().lower()
+    bounds = entry.get("bounds") if isinstance(entry.get("bounds"), dict) else {}
+    raw_timeout = timeout_s if timeout_s is not None else bounds.get("timeout_s", 2.0)
+    try:
+        t_val = float(raw_timeout)
+    except (TypeError, ValueError):
+        t_val = 2.0
+    probe_timeout = max(0.1, min(t_val, 5.0))
+
+    if transport == "stdio":
+        cmd = entry.get("stdio_command")
+        if not isinstance(cmd, list) or not cmd or not isinstance(cmd[0], str) or not cmd[0].strip():
+            return {"reachable": False, "probe_kind": "stdio_which", "error": "missing stdio_command executable"}
+        exe = cmd[0].strip()
+        resolved_exe = shutil.which(exe)
+        if resolved_exe:
+            return {"reachable": True, "probe_kind": "stdio_which", "executable": exe}
+        return {"reachable": False, "probe_kind": "stdio_which", "executable": exe, "error": f"executable not found on PATH: {exe}"}
+
+    endpoint = str(entry.get("endpoint") or "").strip()
+    if not endpoint:
+        return {"reachable": False, "probe_kind": "tcp_connect", "error": "missing endpoint URL"}
+    try:
+        parsed = urlsplit(endpoint)
+        scheme = parsed.scheme.lower()
+        host = parsed.hostname
+        port = parsed.port or (443 if scheme == "https" else 80)
+    except ValueError as exc:
+        raise TargetFailure("malformed", f"Invalid MCP gateway endpoint {endpoint!r}: {exc}", operation="verify") from exc
+    if scheme not in ("http", "https") or not host or port <= 0 or port > 65535:
+        raise TargetFailure("malformed", f"Invalid MCP gateway endpoint {endpoint!r}", operation="verify")
+    try:
+        with socket.create_connection((host, port), timeout=probe_timeout):
+            return {"reachable": True, "probe_kind": "tcp_connect", "host": host, "port": port}
+    except OSError as exc:
+        return {"reachable": False, "probe_kind": "tcp_connect", "host": host, "port": port, "error": str(exc)}
+
+
 def verify_connection(
     workspace_root: str | Path,
     name_or_ref: str,
     *,
     registry_path: str | Path | None = None,
 ) -> dict[str, Any]:
-    """Verify existence, workspace confinement, and SHA-256 digest of a bound connection."""
+    """Verify existence, workspace confinement, and SHA-256 digest (or live reachability) of a bound connection."""
     root = _resolve_root(workspace_root)
     entry = resolve_connection_ref(root, name_or_ref, registry_path=registry_path)
+    if entry.get("kind") == "mcp_gateway":
+        probe = _probe_mcp_gateway(entry)
+        if not probe.get("reachable"):
+            raise TargetFailure(
+                "io",
+                f"External MCP gateway {entry['ref']} unreachable: {probe.get('error')}",
+                operation="verify",
+            )
+        return {
+            "schema": "portal_core.verify/1",
+            "verified": True,
+            "integrity_level": "external_reachable",
+            "ref": entry["ref"],
+            "kind": "mcp_gateway",
+            "transport": entry.get("transport"),
+            "endpoint": entry.get("endpoint"),
+            "probe": probe,
+            "sha256": None,
+        }
     resolved = Path(entry["resolved_path"])
     if not resolved.exists():
         raise TargetFailure("not_found", f"Bound target missing on disk: {entry['path']}", operation="verify")
@@ -846,10 +908,13 @@ def connections_health(
     results: list[dict[str, Any]] = []
     hash_verified_count = 0
     existence_only_count = 0
+    reachable_count = 0
+    unreachable_count = 0
     quarantined_count = 0
     failed_count = 0
     for entry in doc.get("connections") or []:
         name = str(entry.get("name") or "")
+        kind = str(entry.get("kind") or "")
         rid = str(entry["root_id"]) if entry.get("root_id") else None
         if entry.get("quarantined") or (rid and rid in roots_map and roots_map[rid].get("quarantined")):
             quarantined_count += 1
@@ -867,32 +932,46 @@ def connections_health(
             res = verify_connection(root, name, registry_path=registry_path)
             il = str(res.get("integrity_level") or ("hash-verified" if entry.get("expected_sha256") else "existence-only"))
             is_hashed = il == "hash-verified"
-            if is_hashed:
+            if il == "external_reachable":
+                reachable_count += 1
+                row_status = "reachable"
+            elif is_hashed:
                 hash_verified_count += 1
+                row_status = "hash-verified"
             else:
                 existence_only_count += 1
+                row_status = "existence-only"
             results.append({
                 "ref": res["ref"],
                 "healthy": True,
                 "verified_by_hash": is_hashed,
-                "status": "hash-verified" if is_hashed else "existence-only",
+                "status": row_status,
                 "integrity_level": il,
-                "path": res["path"],
-                "sha256": res["sha256"],
+                "path": res.get("path"),
+                "endpoint": res.get("endpoint"),
+                "sha256": res.get("sha256"),
             })
         except TargetFailure as exc:
-            failed_count += 1
+            is_ext_unreachable = kind == "mcp_gateway" and exc.failure_kind == "io"
+            if is_ext_unreachable:
+                unreachable_count += 1
+                row_status = "unreachable"
+                row_il = "external_unreachable"
+            else:
+                failed_count += 1
+                row_status = "degraded"
+                row_il = "failed"
             results.append({
                 "ref": f"conn:{name}",
                 "healthy": False,
                 "verified_by_hash": False,
-                "status": "degraded",
-                "integrity_level": "failed",
+                "status": row_status,
+                "integrity_level": row_il,
                 "error": str(exc),
                 "failure_kind": exc.failure_kind,
             })
     is_empty = len(results) == 0
-    degraded_count = quarantined_count + failed_count
+    degraded_count = quarantined_count + failed_count + unreachable_count
     overall_healthy = (not is_empty) and degraded_count == 0
     all_hash_verified = (not is_empty) and hash_verified_count == len(results)
     if is_empty:
@@ -901,6 +980,8 @@ def connections_health(
         overall_status = "degraded"
     elif existence_only_count > 0:
         overall_status = "healthy_with_existence_only"
+    elif reachable_count > 0:
+        overall_status = "healthy_with_external"
     else:
         overall_status = "healthy"
     return {
@@ -912,6 +993,8 @@ def connections_health(
         "healthy_verified_count": hash_verified_count,
         "hash_verified_count": hash_verified_count,
         "existence_only_count": existence_only_count,
+        "reachable_count": reachable_count,
+        "unreachable_count": unreachable_count,
         "quarantined_count": quarantined_count,
         "failed_count": failed_count,
         "degraded_count": degraded_count,
@@ -1048,12 +1131,21 @@ def show_connection(
     try:
         ver = verify_connection(root, name_or_ref, registry_path=registry_path)
         integrity_level = str(ver.get("integrity_level") or ("hash-verified" if entry.get("expected_sha256") else "existence-only"))
-        health_status = "hash-verified" if integrity_level == "hash-verified" else "existence-only"
+        if integrity_level == "external_reachable":
+            health_status = "reachable"
+        elif integrity_level == "hash-verified":
+            health_status = "hash-verified"
+        else:
+            health_status = "existence-only"
         verify_error = None
         actual_sha = ver.get("sha256")
     except TargetFailure as exc:
-        health_status = "degraded"
-        integrity_level = "failed"
+        if entry.get("kind") == "mcp_gateway" and exc.failure_kind == "io":
+            health_status = "unreachable"
+            integrity_level = "external_unreachable"
+        else:
+            health_status = "degraded"
+            integrity_level = "failed"
         verify_error = str(exc)
         actual_sha = None
     return {
@@ -1305,21 +1397,34 @@ def build_wiring_map(
         nodes[ref] = {
             "id": ref,
             "layer": "digital",
-            "node_type": "connection",
+            "node_type": "external_mcp_gateway" if c.get("kind") == "mcp_gateway" else "connection",
             "kind": str(c.get("kind") or "file"),
             "root_id": c.get("root_id"),
+            "endpoint": c.get("endpoint"),
+            "external": bool(c.get("external", False)),
             "status": status,
             "integrity_level": integrity_level,
         }
-        prov = f"sha256:{h.get('sha256') or c.get('expected_sha256') or 'dir'}"
-        triples.append({
-            "subject": ref,
-            "predicate": "bound_to_path",
-            "object": str(c.get("path") or ""),
-            "provenance": prov,
-            "confidence": 1.0,
-            "inferred": False,
-        })
+        if c.get("kind") == "mcp_gateway":
+            prov = f"external:{c.get('name')}"
+            triples.append({
+                "subject": ref,
+                "predicate": "bound_to_endpoint",
+                "object": str(c.get("endpoint") or c.get("transport") or ""),
+                "provenance": prov,
+                "confidence": 1.0,
+                "inferred": False,
+            })
+        else:
+            prov = f"sha256:{h.get('sha256') or c.get('expected_sha256') or 'dir'}"
+            triples.append({
+                "subject": ref,
+                "predicate": "bound_to_path",
+                "object": str(c.get("path") or ""),
+                "provenance": prov,
+                "confidence": 1.0,
+                "inferred": False,
+            })
         triples.append({
             "subject": ref,
             "predicate": "connection_kind",
@@ -1368,6 +1473,8 @@ def build_wiring_map(
         "healthy_verified_count": health["healthy_verified_count"],
         "hash_verified_count": health["hash_verified_count"],
         "existence_only_count": health["existence_only_count"],
+        "reachable_count": health["reachable_count"],
+        "unreachable_count": health["unreachable_count"],
         "quarantined_count": health["quarantined_count"],
         "triple_count": len(triples),
         "nodes": sorted(nodes.values(), key=lambda x: x["id"]),

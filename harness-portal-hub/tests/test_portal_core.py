@@ -963,3 +963,97 @@ def test_declare_external_mcp_gateway_in_place(tmp_path: Path) -> None:
     assert repo_conn["kind"] == "mcp_gateway"
     assert repo_conn["external"] is True and repo_conn["in_place"] is True and repo_conn["vendored"] is False
     assert repo_conn["endpoint"] == "http://127.0.0.1:17581"
+
+
+def test_external_mcp_gateway_health_check_honest_states(tmp_path: Path) -> None:
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    import socket
+    import threading
+    from portal_core.connections import (
+        bind_external_mcp,
+        build_wiring_map,
+        connections_health,
+        show_connection,
+        verify_connection,
+    )
+
+    class _NoopHandler(BaseHTTPRequestHandler):
+        def log_message(self, format: str, *args: object) -> None:  # noqa: A002
+            return
+
+        def do_GET(self) -> None:
+            self.send_response(200)
+            self.end_headers()
+
+    ws = tmp_path / "ws_mcp_health"
+    ws.mkdir()
+
+    # 1. Reachable loopback HTTP gateway
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), _NoopHandler)
+    live_port = srv.server_address[1]
+    t = threading.Thread(target=srv.serve_forever, daemon=True)
+    t.start()
+    try:
+        bind_external_mcp(ws, name="gw-live", transport="streamable_http", endpoint=f"http://127.0.0.1:{live_port}")
+        ver = verify_connection(ws, "conn:gw-live")
+        assert ver["verified"] is True
+        assert ver["integrity_level"] == "external_reachable"
+        assert ver["probe"]["reachable"] is True
+
+        h_live = connections_health(ws)
+        assert h_live["healthy"] is True
+        assert h_live["all_hash_verified"] is False
+        assert h_live["status"] == "healthy_with_external"
+        assert h_live["reachable_count"] == 1
+        assert h_live["unreachable_count"] == 0
+
+        shown_live = show_connection(ws, "conn:gw-live")
+        assert shown_live["health_status"] == "reachable"
+        assert shown_live["integrity_level"] == "external_reachable"
+
+        wmap = build_wiring_map(ws)
+        assert wmap["healthy"] is True
+        assert wmap["reachable_count"] == 1
+        assert any(tr["predicate"] == "bound_to_endpoint" and tr["subject"] == "conn:gw-live" for tr in wmap["triples"])
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+    # 2. Unreachable closed loopback port fails closed (never reports healthy)
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.bind(("127.0.0.1", 0))
+        closed_port = s.getsockname()[1]
+
+    bind_external_mcp(
+        ws,
+        name="gw-down",
+        transport="streamable_http",
+        endpoint=f"http://127.0.0.1:{closed_port}",
+        bounds={"timeout_s": 0.5},
+    )
+    with pytest.raises(TargetFailure) as exc_down:
+        verify_connection(ws, "conn:gw-down")
+    assert exc_down.value.failure_kind == "io"
+
+    h_mix = connections_health(ws)
+    assert h_mix["healthy"] is False
+    assert h_mix["status"] == "degraded"
+    assert h_mix["unreachable_count"] >= 1
+    down_row = next(r for r in h_mix["results"] if r["ref"] == "conn:gw-down")
+    assert down_row["status"] == "unreachable"
+    assert down_row["integrity_level"] == "external_unreachable"
+
+    shown_down = show_connection(ws, "conn:gw-down")
+    assert shown_down["health_status"] == "unreachable"
+    assert shown_down["integrity_level"] == "external_unreachable"
+
+    # 3. Missing stdio executable reports unreachable honestly
+    bind_external_mcp(
+        ws,
+        name="gw-stdio-missing",
+        transport="stdio",
+        stdio_command=["nonexistent-kuku-bin-xyz-999", "mcp", "stdio"],
+    )
+    with pytest.raises(TargetFailure) as exc_stdio:
+        verify_connection(ws, "conn:gw-stdio-missing")
+    assert exc_stdio.value.failure_kind == "io"
