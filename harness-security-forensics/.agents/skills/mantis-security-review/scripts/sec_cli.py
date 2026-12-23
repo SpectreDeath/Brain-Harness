@@ -46,13 +46,41 @@ def cli() -> None:
     configure_utf8_streams()
 
 
+_SEV_RANK = {"info": 0, "low": 1, "medium": 2, "high": 3, "critical": 4}
+
+
+def _findings_exceeding(payload: dict, fail_on: str) -> list[dict]:
+    threshold = _SEV_RANK[fail_on.lower()]
+    hits: list[dict] = []
+    envs = (payload.get("bundle") or {}).get("envelopes") if isinstance(payload.get("bundle"), dict) else [payload]
+    for env in envs or []:
+        if not isinstance(env, dict):
+            continue
+        for f_key in ("sarif_findings", "ast_taint_findings", "resilience_findings", "commit_triage"):
+            for item in ((env.get("facets") or {}).get(f_key) or {}).get("data", {}).get("findings") or []:
+                if _SEV_RANK.get(str(item.get("severity", "medium")).lower(), 2) >= threshold:
+                    hits.append(item)
+    return hits
+
+
 @cli.command("ingest-sarif")
 @click.argument("sarif_file", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--fail-on", type=click.Choice(["critical", "high", "medium", "low", "info"], case_sensitive=False), default=None, help="Exit non-zero if any finding meets or exceeds this severity.")
 @click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
 @guarded
-def cmd_ingest_sarif(sarif_file: Path, output: Path | None) -> None:
+def cmd_ingest_sarif(sarif_file: Path, fail_on: str | None, output: Path | None) -> None:
     """Ingest and normalize a SARIF 2.1.0 document (including re_core SARIF exports)."""
-    emit_json(ingest_sarif_file(sarif_file, budgets=Budgets()), output)
+    env = ingest_sarif_file(sarif_file, budgets=Budgets())
+    emit_json(env, output)
+    if fail_on is not None:
+        cov = ((env.get("facets") or {}).get("sarif_findings") or {}).get("coverage") or {}
+        if cov.get("status") == "unknown":
+            click.echo(f"GATE FAILED: SARIF coverage is unknown ({fail_on} gate cannot certify absence)", err=True)
+            sys.exit(1)
+        hits = _findings_exceeding(env, fail_on)
+        if hits:
+            click.echo(f"GATE FAILED: {len(hits)} finding(s) at or above {fail_on.upper()}", err=True)
+            sys.exit(1)
 
 
 @cli.command("scan-ast")
@@ -149,12 +177,29 @@ def cmd_kg_export(bundle_file: Path, output: Path | None) -> None:
 @cli.command("run-pipeline")
 @click.argument("manifest", type=click.Path(exists=True, dir_okay=False, path_type=Path))
 @click.option("--detail", type=click.Choice(["auto", "summary", "complete"]), default="summary", show_default=True)
+@click.option("--fail-on", type=click.Choice(["critical", "high", "medium", "low", "info"], case_sensitive=False), default=None, help="Exit non-zero if any finding meets or exceeds this severity.")
 @click.option("--record-out", type=click.Path(dir_okay=False, path_type=Path), default=None)
 @click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
 @guarded
-def cmd_run_pipeline(manifest: Path, detail: str, record_out: Path | None, output: Path | None) -> None:
+def cmd_run_pipeline(manifest: Path, detail: str, fail_on: str | None, record_out: Path | None, output: Path | None) -> None:
     """Run the end-to-end passive security forensics pipeline on a manifest."""
     report = run_sec_pipeline(manifest, budgets=Budgets())
+    hits = _findings_exceeding(report, fail_on) if fail_on is not None else []
+    unknown_cov = False
+    if fail_on is not None:
+        envs = (report.get("bundle") or {}).get("envelopes") or []
+        unknown_cov = any(
+            ((facet or {}).get("coverage") or {}).get("status") == "unknown"
+            for env in envs
+            if isinstance(env, dict)
+            for facet in (env.get("facets") or {}).values()
+        )
+        report["gate"] = {
+            "threshold": fail_on.lower(),
+            "matching_findings": len(hits),
+            "unknown_coverage": unknown_cov,
+            "passed": not hits and not unknown_cov,
+        }
     if record_out is not None:
         record_out.parent.mkdir(parents=True, exist_ok=True)
         record_out.write_text(render_finding_record_markdown(report), encoding="utf-8")
@@ -162,6 +207,10 @@ def cmd_run_pipeline(manifest: Path, detail: str, record_out: Path | None, outpu
         emit_json({k: v for k, v in report.items() if k not in ("bundle", "merged_sarif", "kg_triples")}, output)
     else:
         emit_json(deliver_budgeted_result(report, detail=detail), output)
+    if fail_on is not None and (hits or unknown_cov):
+        reason = f"{len(hits)} finding(s) at or above {fail_on.upper()}" if hits else "unknown scan coverage"
+        click.echo(f"GATE FAILED: {reason}", err=True)
+        sys.exit(1)
 
 
 if __name__ == "__main__":

@@ -116,19 +116,49 @@ def export_knowledge_graph_triples(bundle_or_envelopes: dict[str, Any] | list[di
 
 
 def render_finding_record_markdown(report: dict[str, Any], *, record_id: str = "finding-demo-sec") -> str:
-    """Render an ICM record_library card summarizing verified security triage findings."""
+    """Render an ICM record_library card with honest verification status derived from the report."""
     case_id = sanitize_path(str(report.get("case_id") or record_id))
+    bundle_verified = False
+    bundle_basis = "no_bundle_present"
+    all_absence_claimable = False
+    bundle = report.get("bundle")
+    if isinstance(bundle, dict):
+        try:
+            inspect_sec_bundle(bundle, verify=True)
+            bundle_verified = True
+            bundle_basis = "bundle_checksum_verified"
+            envs = bundle.get("envelopes") or []
+            all_absence_claimable = bool(envs) and all(
+                bool(((facet or {}).get("coverage") or {}).get("absence_claimable"))
+                for env in envs
+                if isinstance(env, dict)
+                for facet in (env.get("facets") or {}).values()
+            )
+            if not all_absence_claimable:
+                bundle_basis = "bundle_verified_partial_or_unknown_coverage"
+        except TargetFailure as exc:
+            bundle_basis = f"bundle_verification_failed: {exc.reason}"
+
+    total_findings = int(report.get("total_findings") or 0)
+    if bundle_verified and total_findings == 0 and all_absence_claimable:
+        status = "verified"
+    elif bundle_verified and total_findings > 0:
+        status = "findings-open"
+    else:
+        status = "unverified"
+
     return "\n".join([
         "---",
         f"title: Security Forensics Triage ({case_id})",
-        "status: verified",
+        f"status: {status}",
         f"description: Aggregated SARIF, AST taint, commit diff, and containment triage for {case_id}.",
         "---",
         "",
         f"# Security Forensics Triage ({case_id})",
         "",
+        f"- **Verification Status:** `{status}` (`{bundle_basis}`)",
         f"- **Bundle ID:** `{report.get('bundle_id', 'unknown')}`",
-        f"- **Total Findings:** `{report.get('total_findings', 0)}`",
+        f"- **Total Findings:** `{total_findings}`",
         f"- **Network Fault Layer:** `{(report.get('network_summary') or {}).get('fault_layer', 'not_run')}`",
         f"- **Red-Team Containment Rate:** `{(report.get('redteam_summary') or {}).get('containment_rate', 'not_run')}`",
         "",

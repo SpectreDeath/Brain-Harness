@@ -39,6 +39,8 @@ def test_epistemic_isnad_audit_verify_and_brief(tmp_path: Path) -> None:
     ok_json = json.loads(ok_res.output)
     assert ok_json["verified"] == 5
     assert ok_json["broken_nodes"] == 0
+    assert ok_json["verification_scope"] == "lineage_integrity_only"
+    assert ok_json["claim_truth_verified"] is False
 
     # Brief HTML generation
     brief_out = tmp_path / "isnad_brief.html"
@@ -48,18 +50,73 @@ def test_epistemic_isnad_audit_verify_and_brief(tmp_path: Path) -> None:
     assert "flowchart LR" in brief_html
     assert "VERIFIED" in brief_html
 
-    # Failure modes: missing file, out-of-range line slice, SHA mismatch, empty lineage
+    # Failure modes: missing file, out-of-range line slice, SHA mismatch, empty lineage, missing sha256, missing excerpt
+    import hashlib
+    re_raw = (HARNESS_ROOT / "fixtures" / "reconstructed_add.py").read_bytes().replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+    re_sha = hashlib.sha256(re_raw).hexdigest()
     bad_cases = [
         {"decision_id": "bad1", "claims": [{"id": "C1", "assertion": "Missing", "lineage": [{"path": "no_such_file.py"}]}]},
         {"decision_id": "bad2", "claims": [{"id": "C2", "assertion": "Lines", "lineage": [{"path": "fixtures/reconstructed_add.py", "line_range": [1, 9999]}]}]},
         {"decision_id": "bad3", "claims": [{"id": "C3", "assertion": "Hash", "lineage": [{"path": "fixtures/reconstructed_add.py", "sha256": "0" * 64}]}]},
         {"decision_id": "bad4", "claims": [{"id": "C4", "assertion": "Empty", "lineage": []}]},
+        {"decision_id": "bad5", "claims": [{"id": "C5", "assertion": "False claim on existing file", "lineage": [{"path": "fixtures/reconstructed_add.py"}]}]},
+        {"decision_id": "bad6", "claims": [{"id": "C6", "assertion": "Wrong excerpt", "lineage": [{"path": "fixtures/reconstructed_add.py", "sha256": re_sha, "contains": "NO_SUCH_SYMBOL"}]}]},
     ]
     for idx, payload in enumerate(bad_cases):
         p = tmp_path / f"bad_{idx}.json"
         p.write_text(json.dumps(payload), encoding="utf-8")
         res = runner.invoke(isnad_mod.cli, ["verify", str(p), "--root", str(HARNESS_ROOT), "--strict"])
         assert res.exit_code != 0, f"Expected strict failure for case {idx}"
+
+
+def test_rol_v2_governance_refuses_empty_unowned_and_unverified(tmp_path: Path) -> None:
+    tools_dir = HARNESS_ROOT / "_tools"
+    if str(tools_dir) not in sys.path:
+        sys.path.insert(0, str(tools_dir))
+    from re_core.envelope import build_envelope, make_artifact, make_facet, make_signature
+    from re_core.rol_v2 import evaluate_v2_governance
+    import hashlib
+
+    owner_file = HARNESS_ROOT / "fixtures" / "reconstructed_add.py"
+    owner_sha = hashlib.sha256(owner_file.read_bytes()).hexdigest()
+    sealed_env = build_envelope(
+        artifact=make_artifact("fixtures/sample_minimal.wasm", "b" * 64, 36, "wasm", "WASM"),
+        facets={"wasm_exports": make_facet("wasm_exports", [{"name": "add"}])},
+        signatures=[make_signature("wasm_export", "add")],
+        tool="test_rol_v2",
+    )
+    ev_id = sealed_env["evidence_id"]
+    valid_cert = {
+        "obligations": [{
+            "id": "ob_good",
+            "disposition": "verified",
+            "owner_path": "fixtures/reconstructed_add.py",
+            "owner_sha256": owner_sha,
+            "evidence_ids": [ev_id],
+        }],
+        "evidence": {ev_id: {"provider_id": "re_core", "normalized_result": sealed_env}},
+    }
+    ok = evaluate_v2_governance(valid_cert, root=HARNESS_ROOT, check_owners=True)
+    assert ok["v2_closed"] is True, ok
+
+    # Legacy fixture with mismatched inner evidence_id is honestly refused instead of rubber-stamped
+    rol_path = STAGES_DIR / "02_draft" / "output" / "rol_ledger.json"
+    rol_data = json.loads(rol_path.read_text(encoding="utf-8"))
+    legacy_res = evaluate_v2_governance(rol_data, root=HARNESS_ROOT, check_owners=True)
+    assert legacy_res["v2_closed"] is False
+    assert any("evidence_id_checksum_mismatch" in r["reason"] for r in legacy_res["incomplete_obligations"])
+
+    # Empty, unowned, evidence-free, unresolved, and tampered-evidence ledgers must NOT close
+    for bad_cert in (
+        {"obligations": [], "evidence": {}},
+        {"obligations": [{"id": "ob1", "disposition": "unowned"}], "evidence": {}},
+        {"obligations": [{"id": "ob2", "disposition": "verified", "owner_path": "fixtures/reconstructed_add.py", "evidence_ids": []}], "evidence": {}},
+        {"obligations": [{"id": "ob3", "disposition": "verified", "evidence_ids": ["ev:missing"]}], "evidence": {}},
+        {"obligations": [{"id": "ob4", "disposition": "verified", "owner_path": "fixtures/reconstructed_add.py", "evidence_ids": ["ev:bad"]}], "evidence": {"ev:bad": {"normalized_result": {"artifact": {}, "facets": {}, "evidence_id": "ev:" + "0" * 64}}}},
+    ):
+        res = evaluate_v2_governance(bad_cert, root=HARNESS_ROOT, check_owners=False)
+        assert res["v2_closed"] is False, f"Expected open ledger for {bad_cert}"
+        assert res["incomplete_obligations"]
 
 
 def test_pipeline_stage_artifacts_self_contained_and_verified() -> None:

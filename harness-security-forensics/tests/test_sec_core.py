@@ -162,3 +162,52 @@ def test_sarif_ingest_fails_closed_on_empty_failed_garbage_and_malformed() -> No
         export_sarif_merged(tampered)
     with pytest.raises(TargetFailure):
         export_knowledge_graph_triples(tampered)
+
+
+def test_record_card_honest_status_and_fail_on_gate(tmp_path: Path) -> None:
+    from sec_core.finding_bundle import pack_sec_bundle
+    from sec_core.sarif_ingest import ingest_sarif_payload
+
+    # Record card reflects open findings (never stamps verified unconditionally)
+    report = run_sec_pipeline(HARNESS_ROOT / "fixtures" / "sec_manifest.json")
+    open_card = render_finding_record_markdown(report)
+    assert "status: findings-open" in open_card
+    assert "status: verified" not in open_card
+
+    # Tampered bundle -> unverified
+    bad_report = json.loads(json.dumps(report))
+    bad_report["bundle"]["envelopes"][0]["artifact"]["path"] = "tampered"
+    assert "status: unverified" in render_finding_record_markdown(bad_report)
+
+    # Verified clean bundle with complete coverage -> verified
+    clean_env = ingest_sarif_payload({
+        "version": "2.1.0",
+        "runs": [{"tool": {"driver": {"name": "demo"}}, "results": []}],
+    })
+    clean_bundle = pack_sec_bundle([clean_env], case_id="CLEAN-1")
+    clean_card = render_finding_record_markdown({"case_id": "CLEAN-1", "bundle_id": clean_bundle["bundle_id"], "total_findings": 0, "bundle": clean_bundle})
+    assert "status: verified" in clean_card
+
+    # CLI --fail-on gate exits non-zero when findings meet threshold
+    cli = HARNESS_ROOT / ".agents" / "skills" / "mantis-security-review" / "scripts" / "sec_cli.py"
+    gate_proc = subprocess.run(
+        [sys.executable, str(cli), "run-pipeline", str(HARNESS_ROOT / "fixtures" / "sec_manifest.json"), "--detail", "summary", "--fail-on", "high"],
+        cwd=str(HARNESS_ROOT),
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert gate_proc.returncode == 1
+    assert json.loads(gate_proc.stdout)["gate"]["passed"] is False
+
+    # Empty-runs SARIF under --fail-on fails closed due to unknown coverage
+    empty_sarif = tmp_path / "empty.sarif.json"
+    empty_sarif.write_text(json.dumps({"version": "2.1.0", "runs": []}), encoding="utf-8")
+    empty_proc = subprocess.run(
+        [sys.executable, str(cli), "ingest-sarif", str(empty_sarif), "--fail-on", "low"],
+        cwd=str(HARNESS_ROOT),
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert empty_proc.returncode == 1

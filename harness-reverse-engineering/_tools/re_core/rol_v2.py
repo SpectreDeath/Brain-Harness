@@ -6,10 +6,40 @@ import json
 from pathlib import Path
 from typing import Any
 
+from .envelope import canonical_json, sha256_hex
 from .io_guard import Budgets, TargetFailure, sha256_file
 
 VALID_AUTHORITIES = frozenset({"static", "process", "protocol", "external"})
 AUTHORITY_RANK = {"static": 1, "protocol": 2, "process": 3, "external": 3}
+_UNSEALED_EV_KEYS = frozenset({"evidence_id", "budgets_applied"})
+
+
+def _verify_evidence_entry_envelope(ev_entry: Any) -> str | None:
+    """Return an error reason if an evidence entry does not resolve to a checksum-verified envelope."""
+    if not isinstance(ev_entry, dict):
+        return "evidence_entry_not_object"
+    norm_raw = ev_entry.get("normalized_result")
+    if isinstance(norm_raw, str):
+        try:
+            norm = json.loads(norm_raw)
+        except json.JSONDecodeError:
+            return "evidence_normalized_result_invalid_json"
+    elif isinstance(norm_raw, dict):
+        norm = norm_raw
+    else:
+        return "evidence_missing_normalized_result"
+
+    if not isinstance(norm, dict) or not isinstance(norm.get("facets"), dict) or not isinstance(norm.get("artifact"), dict):
+        return "evidence_not_envelope_shape"
+
+    claimed_id = norm.get("evidence_id")
+    if not isinstance(claimed_id, str) or not claimed_id.startswith("ev:"):
+        return "evidence_missing_evidence_id"
+    core = {k: v for k, v in norm.items() if k not in _UNSEALED_EV_KEYS}
+    expected_id = "ev:" + sha256_hex(canonical_json(core))
+    if claimed_id != expected_id:
+        return "evidence_id_checksum_mismatch"
+    return None
 
 
 def classify_evidence_authority(ev_entry: dict[str, Any], explicit_authority: str | None = None) -> str:
@@ -100,12 +130,36 @@ def evaluate_v2_governance(
     blocked_dependencies: list[dict[str, str]] = []
     residual_unknowns: list[dict[str, Any]] = []
     authority_violations: list[dict[str, str]] = []
+    incomplete_obligations: list[dict[str, str]] = []
 
-    for ob in obligations:
+    if not isinstance(obligations, list) or not obligations:
+        incomplete_obligations.append({"obligation_id": "<ledger>", "reason": "no_obligations_declared"})
+
+    for ob in obligations if isinstance(obligations, list) else []:
+        if not isinstance(ob, dict):
+            incomplete_obligations.append({"obligation_id": "<invalid>", "reason": "obligation_not_object"})
+            continue
         oid = str(ob.get("id", ""))
         disp = str(ob.get("disposition", "unowned"))
         meta = obs_v2.get(oid) if isinstance(obs_v2.get(oid), dict) else {}
         ob_ver = int(meta.get("obligation_version", ob.get("obligation_version", 1)))
+
+        if disp != "verified":
+            incomplete_obligations.append({"obligation_id": oid, "reason": f"disposition_not_verified ({disp})"})
+        else:
+            if not str(ob.get("owner_path") or "").strip():
+                incomplete_obligations.append({"obligation_id": oid, "reason": "missing_owner_path"})
+            ev_ids_check = [str(eid) for eid in (ob.get("evidence_ids") or []) if str(eid).strip()]
+            if not ev_ids_check:
+                incomplete_obligations.append({"obligation_id": oid, "reason": "missing_evidence_ids"})
+            else:
+                for eid in ev_ids_check:
+                    if eid not in evidence:
+                        incomplete_obligations.append({"obligation_id": oid, "reason": f"unresolved_evidence_id ({eid})"})
+                    else:
+                        ev_err = _verify_evidence_entry_envelope(evidence[eid])
+                        if ev_err:
+                            incomplete_obligations.append({"obligation_id": oid, "reason": f"{ev_err} ({eid})"})
 
         # 1. Dependency obligations must exist and be verified
         deps = list(meta.get("dependency_obligation_ids") or ob.get("dependency_obligation_ids") or [])
@@ -172,11 +226,18 @@ def evaluate_v2_governance(
                             "detail": f"recorded {str(recorded_sha)[:12]} != live {live_sha[:12]}",
                         })
 
-    v2_closed = not (owner_drifts or blocked_dependencies or residual_unknowns or authority_violations)
+    v2_closed = not (
+        owner_drifts
+        or blocked_dependencies
+        or residual_unknowns
+        or authority_violations
+        or incomplete_obligations
+    )
     return {
         "v2_closed": v2_closed,
         "owner_drifts": owner_drifts,
         "blocked_dependencies": blocked_dependencies,
         "residual_unknowns": residual_unknowns,
         "authority_violations": authority_violations,
+        "incomplete_obligations": incomplete_obligations,
     }

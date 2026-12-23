@@ -112,18 +112,35 @@ def _check_node(node: dict[str, Any], root_resolved: Path, n_idx: int) -> tuple[
 
     errors: list[str] = []
     try:
-        if line_bounds is not None:
-            start, end = line_bounds
+        slice_text: str | None = None
+        if line_bounds is not None or node.get("contains") is not None:
             data = bounded_read_bytes(target_path, _BUDGET.max_bytes, operation="isnad-lines")
-            total_lines = len(data.decode("utf-8", errors="replace").splitlines())
-            if start < 1 or end < start or end > total_lines:
-                errors.append(f"Out-of-range lines {start}-{end} for {rel_path} (total {total_lines})")
+            decoded = data.decode("utf-8", errors="replace")
+            if line_bounds is not None:
+                start, end = line_bounds
+                lines = decoded.splitlines()
+                total_lines = len(lines)
+                if start < 1 or end < start or end > total_lines:
+                    errors.append(f"Out-of-range lines {start}-{end} for {rel_path} (total {total_lines})")
+                else:
+                    slice_text = "\n".join(lines[start - 1 : end])
+            else:
+                slice_text = decoded
 
         expected_sha = node.get("sha256")
-        if expected_sha is not None:
+        if expected_sha is None or not str(expected_sha).strip():
+            errors.append(f"Missing required sha256 digest binding for {rel_path} (file existence alone cannot verify a claim)")
+        else:
             actual_sha = _lineage_sha256(target_path)
             if str(expected_sha).lower() != actual_sha:
                 errors.append(f"SHA-256 mismatch for {rel_path}: expected {expected_sha}, got {actual_sha}")
+
+        expected_contains = node.get("contains")
+        if expected_contains is not None:
+            if not isinstance(expected_contains, str) or not expected_contains:
+                errors.append(f"Invalid 'contains' excerpt for {rel_path}")
+            elif slice_text is None or expected_contains not in slice_text:
+                errors.append(f"Expected excerpt not found in {rel_path}: {expected_contains!r}")
     except (TargetFailure, BudgetExceededError) as exc:
         errors.append(f"Cannot verify {rel_path}: {exc}")
 
@@ -185,6 +202,8 @@ def _verify_claims(payload: dict[str, Any], root: Path) -> dict[str, Any]:
 
     return {
         "decision_id": payload.get("decision_id", "unknown"),
+        "verification_scope": "lineage_integrity_only",
+        "claim_truth_verified": False,
         "total_claims": len(claims),
         "verified": verified_count,
         "unverified": unverified_count,
