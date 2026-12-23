@@ -1115,10 +1115,24 @@ def test_external_mcp_gateway_bounds_fail_closed_and_quarantine(tmp_path: Path) 
     )
     entry = resolve_connection_ref(ws, "conn:kuku-safe")
     assert check_mcp_gateway_tool_allowed(entry, "kuku_screen_view", mode="view")["allowed"] is True
+    assert check_mcp_gateway_tool_allowed(entry, "getScreenInfo", mode="view")["allowed"] is True
+    assert check_mcp_gateway_tool_allowed(entry, "listDevices", mode="view")["allowed"] is True
     for bad_tool, bad_mode in (
         ("kuku_secret_dump", "view"),
+        ("KukuSecretDump", "view"),
+        ("kuku-secret-dump", "view"),
         ("kuku_click_mouse", "view"),
         ("kuku_run_shell", "view"),
+        ("clickAt", "view"),
+        ("typeText", "view"),
+        ("kuku_clickAt", "view"),
+        ("kuku.typeText", "view"),
+        ("kuku-sendKeys", "view"),
+        ("mouseClick", "view"),
+        ("dragAndDrop", "view"),
+        ("HTTPPost", "view"),
+        ("runCommand", "view"),
+        ("kuku_writeFile", "view"),
         ("kuku_screen_view", "operate"),
     ):
         with pytest.raises(TargetFailure) as exc_tool:

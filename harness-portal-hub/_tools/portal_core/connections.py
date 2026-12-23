@@ -296,6 +296,14 @@ def _validate_mcp_gateway_bounds(bounds: Any, *, read_only: bool, operation: str
     }
 
 
+def _normalize_mcp_tool_name(name: str) -> str:
+    """Normalize camelCase, PascalCase, acronyms, and separators to lowercase snake_case."""
+    s = re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", name)
+    s = re.sub(r"([A-Z]+)([A-Z][a-z])", r"\1_\2", s)
+    s = re.sub(r"[^a-zA-Z0-9]+", "_", s)
+    return s.strip("_").lower()
+
+
 def check_mcp_gateway_tool_allowed(
     entry: dict[str, Any],
     tool_name: str,
@@ -312,15 +320,17 @@ def check_mcp_gateway_tool_allowed(
     tname = str(tool_name or "").strip()
     if not tname or "\x00" in tname:
         raise TargetFailure("malformed", "Tool name must be a non-empty clean string", operation="check_mcp_gateway_tool_allowed")
+    norm_tname = _normalize_mcp_tool_name(tname)
     m = str(mode or "view").strip().lower()
     if m not in bounds["allowed_modes"]:
         raise TargetFailure("policy", f"MCP gateway mode {m!r} not in allowed_modes {bounds['allowed_modes']}", operation="check_mcp_gateway_tool_allowed")
-    if tname in bounds["blocked_tools"]:
+    blocked_norm = {_normalize_mcp_tool_name(b) for b in bounds["blocked_tools"]}
+    if tname in bounds["blocked_tools"] or (norm_tname and norm_tname in blocked_norm):
         raise TargetFailure("policy", f"MCP gateway tool {tname!r} is explicitly blocked", operation="check_mcp_gateway_tool_allowed")
     if bounds["allowed_tools"]:
         if tname not in bounds["allowed_tools"]:
             raise TargetFailure("policy", f"MCP gateway tool {tname!r} is not in allowed_tools", operation="check_mcp_gateway_tool_allowed")
-    elif read_only and _MUTATING_MCP_TOOL_RX.search(tname):
+    elif read_only and _MUTATING_MCP_TOOL_RX.search(norm_tname):
         raise TargetFailure("policy", f"Mutating/operate tool {tname!r} refused under read_only MCP gateway bounds", operation="check_mcp_gateway_tool_allowed")
     return {"allowed": True, "tool": tname, "mode": m, "read_only": read_only}
 
