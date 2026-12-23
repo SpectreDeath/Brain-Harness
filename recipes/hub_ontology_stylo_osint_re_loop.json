@@ -65,7 +65,9 @@
           "port": "records/1"
         }
       },
-      "stdout_port": "envelope/1"
+      "stdout_port": "envelope/1",
+      "terminal": true,
+      "terminal_reason": "Terminal Lakehouse schema inference report over Acme Maritime records."
     },
     {
       "id": "stylo_ingest",
@@ -172,7 +174,9 @@
           "port": "geojson/1"
         }
       },
-      "stdout_port": "envelope/1"
+      "stdout_port": "envelope/1",
+      "terminal": true,
+      "terminal_reason": "Terminal GeoJSON CRS/geometry audit report over OSINT export."
     },
     {
       "id": "gis_run",
@@ -411,7 +415,9 @@
           "port": "kg_triples/1"
         }
       },
-      "stdout_port": "envelope/1"
+      "stdout_port": "envelope/1",
+      "terminal": true,
+      "terminal_reason": "Terminal strict SHACL-AF validation gate report over fused KG."
     },
     {
       "id": "ont_prov",
@@ -428,7 +434,9 @@
           "port": "kg_triples/1"
         }
       },
-      "stdout_port": "envelope/1"
+      "stdout_port": "envelope/1",
+      "terminal": true,
+      "terminal_reason": "Terminal PROV-O lineage trace report over fused KG."
     },
     {
       "id": "ont_query",
@@ -446,7 +454,9 @@
           "port": "kg_triples/1"
         }
       },
-      "stdout_port": "envelope/1"
+      "stdout_port": "envelope/1",
+      "terminal": true,
+      "terminal_reason": "Terminal .dialog pivot query report over fused KG."
     },
     {
       "id": "ont_propose",
@@ -488,7 +498,9 @@
           "port": "action_proposal/1"
         }
       },
-      "stdout_port": "envelope/1"
+      "stdout_port": "envelope/1",
+      "terminal": true,
+      "terminal_reason": "Terminal Portal-Hub kinetic action approval gate decision."
     }
   ]
 }
