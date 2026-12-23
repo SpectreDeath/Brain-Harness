@@ -1,0 +1,16 @@
+{
+  "schema": "compose_core.pinned_core/1",
+  "branch": "recipe/re-security",
+  "recipe": "recipes/re_security_kg_chain.json",
+  "core_source_branch": "spawned-harnesses",
+  "pinned_core_commit": "05c03c34a54e1a4534c33b55718768779a59e054",
+  "recipe_specific_harnesses": [
+    "harness-reverse-engineering",
+    "harness-security-forensics"
+  ],
+  "pinned_shared_core": [
+    "harness-knowledge-graph",
+    "harness-ontology-spider"
+  ],
+  "policy": "Shared core stays authoritative on spawned-harnesses and is pinned here, never forked. Core fixes land on spawned-harnesses first and are cherry-picked or re-pinned onto this branch."
+}

@@ -74,7 +74,6 @@ Entrypoint: `python .agents/skills/mantis-security-review/scripts/sec_cli.py`
 |---|---|---|
 | `->FEEDS` (`kg_triples/1`) | `harness-knowledge-graph` | kg-export -> fuse: Merge correlated SARIF and AST findings into fused KG |
 | `->PRECEDES` (`kg_triples/1`) | `harness-ontology-spider` | kg-export -> query-dialog: Evaluate security policy closures and PROV-O provenance |
-| `<-FEEDS` (`sarif/2.1.0`) | `harness-cloud-k8s` | Forward Kubernetes RBAC/drift findings as SARIF 2.1.0 |
 | `<-FEEDS` (`sarif/2.1.0`) | `harness-reverse-engineering` | Correlate static binary YARA/entropy findings via SARIF 2.1.0 |
 
 ## Anti-Patterns
