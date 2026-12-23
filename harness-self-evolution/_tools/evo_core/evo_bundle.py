@@ -50,6 +50,30 @@ def export_knowledge_graph_triples(bundle: dict[str, Any]) -> dict[str, Any]:
         refl = (facets.get("endogenous_reflection") or {}).get("data") or {}
         for p in refl.get("staged_proposals") or []:
             triples.append({"subject": root, "predicate": "stages_proposal", "object": p["proposal_id"], "provenance": ev_id, "inferred": True})
+        lessons = (facets.get("grove_lessons") or {}).get("data") or {}
+        for lesson in lessons.get("lessons") or []:
+            lid = str(lesson["lesson_id"])
+            triples.append({"subject": root, "predicate": "records_lesson", "object": lid, "provenance": ev_id, "inferred": False})
+            triples.append({"subject": lid, "predicate": "targets_tool", "object": str(lesson["tool_name"]), "provenance": ev_id, "inferred": False})
+        prop = (facets.get("grove_revision_proposal") or {}).get("data") or {}
+        if prop.get("proposal_id"):
+            pid = str(prop["proposal_id"])
+            triples.append({"subject": root, "predicate": "proposes_tool_revision", "object": pid, "provenance": ev_id, "inferred": True})
+            triples.append({"subject": pid, "predicate": "revises_tool", "object": str(prop["tool_name"]), "provenance": ev_id, "inferred": True})
+            triples.append({"subject": pid, "predicate": "supersedes_revision", "object": str(prop["base_revision_id"]), "provenance": ev_id, "inferred": True})
+            for lid in prop.get("lesson_ids") or []:
+                triples.append({"subject": pid, "predicate": "derived_from_lesson", "object": str(lid), "provenance": ev_id, "inferred": True})
+        gate = (facets.get("grove_ab_gate") or {}).get("data") or {}
+        if gate.get("proposal_id"):
+            pid = str(gate["proposal_id"])
+            triples.append({"subject": pid, "predicate": "ab_gate_decision", "object": str(gate["decision"]), "provenance": ev_id, "inferred": True})
+            if gate.get("ship"):
+                triples.append({"subject": root, "predicate": "ships_revision", "object": str(gate["candidate_revision_id"]), "provenance": ev_id, "inferred": True})
+            if gate.get("rollback") and gate.get("restored_revision_id"):
+                triples.append({"subject": root, "predicate": "rolls_back_to_revision", "object": str(gate["restored_revision_id"]), "provenance": ev_id, "inferred": True})
+        rb = (facets.get("grove_rollback") or {}).get("data") or {}
+        if rb.get("rollback_applied"):
+            triples.append({"subject": str(rb["rolled_back_from"]), "predicate": "rolled_back_to", "object": str(rb["restored_revision_id"]), "provenance": ev_id, "inferred": False})
     return {"schema": "evo_core.kg_triples/1", "subject": root, "triple_count": len(triples), "triples": triples}
 
 
