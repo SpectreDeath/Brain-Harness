@@ -33,9 +33,11 @@ from gov_core import (
     evaluate_repo_trust_gate,
     evaluate_separation_of_duties,
     export_knowledge_graph_triples,
+    export_patchbay_replay_file,
     guarded,
     inspect_gov_bundle,
     run_gov_pipeline,
+    run_patchbay_manifest,
 )
 from gov_core.io_guard import bounded_read_json
 from gov_runtime import PrivateGitSnapshots
@@ -210,6 +212,29 @@ def cmd_snapshot_restore(
 ) -> None:
     """Restore working tree to BEFORE_SHA unless concurrent human edits conflict."""
     emit_json(PrivateGitSnapshots(workdir, store_root=store_root).restore(before_sha, after_sha=after_sha, force=force))
+
+
+@cli.command("patchbay-graph")
+@click.argument("manifest", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--detail", type=click.Choice(["auto", "summary", "complete"]), default="summary", show_default=True)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_patchbay_graph(manifest: Path, detail: str, output: Path | None) -> None:
+    """Build a fail-closed Patchbay session graph from receipts, detect repeated work & emit KG triples."""
+    report = run_patchbay_manifest(manifest, budgets=Budgets())
+    if detail == "summary":
+        emit_json({k: v for k, v in report.items() if k not in ("bundle", "kg_triples", "replay_export")}, output)
+    else:
+        emit_json(deliver_budgeted_result(report, detail=detail), output)
+
+
+@cli.command("patchbay-replay")
+@click.argument("manifest", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_patchbay_replay(manifest: Path, output: Path | None) -> None:
+    """Export deterministic, data-only Patchbay replay/scrub frames for dashboard rendering."""
+    emit_json(export_patchbay_replay_file(manifest, budgets=Budgets()), output)
 
 
 if __name__ == "__main__":

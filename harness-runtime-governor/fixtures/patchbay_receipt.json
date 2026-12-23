@@ -1,0 +1,32 @@
+{
+  "schema": "compose_core.receipt/1",
+  "recipe_id": "patchbay-sample-run",
+  "step_count": 3,
+  "steps": [
+    {
+      "step_id": "step-ingest",
+      "harness": "agent-coordinator",
+      "args": [
+        "ingest",
+        "batch-1"
+      ]
+    },
+    {
+      "step_id": "step-analyze-1",
+      "harness": "agent-worker",
+      "args": [
+        "analyze",
+        "batch-1"
+      ]
+    },
+    {
+      "step_id": "step-analyze-2",
+      "harness": "agent-worker",
+      "args": [
+        "analyze",
+        "batch-1"
+      ]
+    }
+  ],
+  "receipt_id": "compb:b5a6745db5712ccc5dd44bbfb408e1c61747790e0ce15b959ad3aab136623c85"
+}

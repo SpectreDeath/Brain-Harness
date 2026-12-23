@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+import subprocess
 import sys
 
 import pytest
@@ -342,3 +343,89 @@ def test_patchbay_negative_schema_validation_fails_closed() -> None:
             "edges": [],
         })
     assert exc4.value.failure_kind == "malformed"
+
+
+def test_patchbay_cli_fixture_and_fail_closed_exits(tmp_path: Path) -> None:
+    cli = HARNESS_ROOT / ".agents" / "skills" / "shim-harness-governor" / "scripts" / "gov_cli.py"
+    manifest = HARNESS_ROOT / "fixtures" / "patchbay_manifest.json"
+
+    p_sum = subprocess.run(
+        [sys.executable, str(cli), "patchbay-graph", str(manifest), "--detail", "summary"],
+        cwd=str(HARNESS_ROOT),
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert p_sum.returncode == 0, p_sum.stderr
+    summary = json.loads(p_sum.stdout)
+    assert summary["session_id"] == "session-patchbay-01"
+    assert summary["repeated_work"]["group_count"] == 1
+    assert summary["data_only"] is True
+    assert summary["executable"] is False
+    assert summary["kg_triples_count"] > 0
+
+    p_rep = subprocess.run(
+        [sys.executable, str(cli), "patchbay-replay", str(manifest)],
+        cwd=str(HARNESS_ROOT),
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert p_rep.returncode == 0, p_rep.stderr
+    replay = json.loads(p_rep.stdout)
+    assert replay["schema"] == PATCHBAY_REPLAY_SCHEMA
+    assert replay["scrub_index"]["total_frames"] == len(replay["frames"])
+    assert replay["executable"] is False
+
+    # Cycle fails closed with exit code 2
+    cyc_manifest = tmp_path / "cycle.json"
+    rec = _sealed_compose_receipt([{"step_id": "a", "harness": "agent-x", "args": []}])
+    cyc_manifest.write_text(
+        json.dumps({
+            "session_id": "cli-cycle-01",
+            "receipts": [rec],
+            "nodes": [
+                {"id": "a", "type": "step", "label": "A", "receipt_id": rec["receipt_id"]},
+                {"id": "b", "type": "step", "label": "B", "receipt_id": rec["receipt_id"]},
+            ],
+            "edges": [
+                {"id": "e1", "source": "a", "target": "b", "type": "command"},
+                {"id": "e2", "source": "b", "target": "a", "type": "command"},
+            ],
+        }),
+        encoding="utf-8",
+    )
+    p_cyc = subprocess.run(
+        [sys.executable, str(cli), "patchbay-graph", str(cyc_manifest)],
+        cwd=str(HARNESS_ROOT),
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert p_cyc.returncode == 2
+    err_cyc = json.loads(p_cyc.stderr)
+    assert err_cyc["failure_kind"] == "integrity"
+    assert err_cyc["integrity_check"] == "acyclic_dag"
+
+    # Missing receipt fails closed with exit code 2
+    miss_manifest = tmp_path / "missing_receipt.json"
+    miss_manifest.write_text(
+        json.dumps({
+            "session_id": "cli-missing-01",
+            "receipt_files": ["nonexistent_receipt.json"],
+            "nodes": [{"id": "s1", "type": "step", "label": "S1", "receipt_ref": "nonexistent_receipt.json"}],
+            "edges": [],
+        }),
+        encoding="utf-8",
+    )
+    p_miss = subprocess.run(
+        [sys.executable, str(cli), "patchbay-graph", str(miss_manifest)],
+        cwd=str(HARNESS_ROOT),
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert p_miss.returncode == 2
+    err_miss = json.loads(p_miss.stderr)
+    assert err_miss["failure_kind"] == "integrity"
+

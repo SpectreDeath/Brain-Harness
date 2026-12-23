@@ -1,0 +1,125 @@
+{
+  "session_id": "session-patchbay-01",
+  "label": "Generic multi-agent session trace",
+  "require_receipts": true,
+  "receipt_files": [
+    "patchbay_receipt.json"
+  ],
+  "nodes": [
+    {
+      "id": "agent-coordinator",
+      "type": "agent",
+      "label": "Coordinator agent",
+      "role": "coordinator"
+    },
+    {
+      "id": "agent-worker",
+      "type": "agent",
+      "label": "Worker agent",
+      "role": "worker"
+    },
+    {
+      "id": "step-ingest",
+      "type": "step",
+      "label": "Ingest batch",
+      "step_key": "ingest",
+      "inputs": {
+        "batch": "batch-1"
+      },
+      "duration_ms": 95.0,
+      "receipt_ref": "patchbay_receipt.json"
+    },
+    {
+      "id": "step-analyze-1",
+      "type": "step",
+      "label": "Analyze batch",
+      "step_key": "analyze",
+      "inputs": {
+        "batch": "batch-1",
+        "mode": "strict"
+      },
+      "duration_ms": 140.0,
+      "receipt_ref": "patchbay_receipt.json"
+    },
+    {
+      "id": "step-analyze-2",
+      "type": "step",
+      "label": "Analyze batch retry",
+      "step_key": "analyze",
+      "inputs": {
+        "mode": "strict",
+        "batch": "batch-1"
+      },
+      "duration_ms": 135.0,
+      "receipt_ref": "patchbay_receipt.json"
+    },
+    {
+      "id": "step-export",
+      "type": "step",
+      "label": "Export summary",
+      "step_key": "export",
+      "inputs": {
+        "format": "json"
+      },
+      "duration_ms": 40.0,
+      "receipt_ref": "patchbay_receipt.json"
+    },
+    {
+      "id": "approval-gate-1",
+      "type": "approval",
+      "label": "Operator approval gate",
+      "status": "pending"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e-del-01",
+      "source": "agent-coordinator",
+      "target": "agent-worker",
+      "type": "delegation",
+      "label": "delegate analyze"
+    },
+    {
+      "id": "e-cmd-01",
+      "source": "agent-coordinator",
+      "target": "step-ingest",
+      "type": "command",
+      "label": "dispatch ingest"
+    },
+    {
+      "id": "e-cmd-02",
+      "source": "step-ingest",
+      "target": "step-analyze-1",
+      "type": "command",
+      "label": "forward batch"
+    },
+    {
+      "id": "e-del-02",
+      "source": "agent-worker",
+      "target": "step-analyze-1",
+      "type": "delegation",
+      "label": "execute analyze"
+    },
+    {
+      "id": "e-cmd-03",
+      "source": "step-analyze-1",
+      "target": "step-analyze-2",
+      "type": "command",
+      "label": "retry same inputs"
+    },
+    {
+      "id": "e-wait-01",
+      "source": "step-analyze-2",
+      "target": "approval-gate-1",
+      "type": "approval-wait",
+      "label": "await operator review"
+    },
+    {
+      "id": "e-cmd-04",
+      "source": "approval-gate-1",
+      "target": "step-export",
+      "type": "command",
+      "label": "proceed to export"
+    }
+  ]
+}
