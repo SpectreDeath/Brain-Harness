@@ -32,6 +32,7 @@ VALID_PORTS = frozenset(
         "records/1",
         "action_proposal/1",
         "eval_report/1",
+        "mcp_gateway/1",
         "pipeline_report/1",
         "json/any",
     }
