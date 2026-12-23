@@ -1070,7 +1070,7 @@
       "out_of_scope": [
         "Do NOT use for Gradio DAG validation, streaming SSE/CORS audits, HyperFrames timelines, or desktop AX trees (use harness-interface-studio)",
         "Do NOT use for Kubernetes RBAC or cluster drift auditing (use harness-cloud-k8s)",
-        "Do NOT use for Binary or firmware reverse engineering (use harness-reverse-engineering)"
+        "Do NOT use for Electronics circuit MNA simulation or PCB DFM auditing (use harness-electronics-lab)"
       ],
       "domain_tags": [
         "ui",
@@ -1422,5 +1422,5 @@
       "port": "kg_triples/1"
     }
   ],
-  "catalog_sha256": "81cfac729aacefdaaaa2e238fbcfdb65bc368c3e6c14b037cd3a86b84e8e7d50"
+  "catalog_sha256": "d8185ef97473feb8a21c8badbe17b873ef009e423576f0ab6d1b3c4510328f30"
 }
