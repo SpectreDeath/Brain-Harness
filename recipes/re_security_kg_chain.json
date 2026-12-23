@@ -1,11 +1,11 @@
 {
   "schema": "compose_core.recipe/1",
   "recipe_id": "re_security_kg_chain",
-  "description": "Passively triage minimal ELF binary -> export SARIF 2.1.0 to security-forensics -> export & fuse KG triples in knowledge-graph.",
+  "description": "Passively triage minimal ELF binary -> export SARIF 2.1.0 to security-forensics -> export RE & security KG triples -> fuse both in knowledge-graph.",
   "meta": {
     "tier": "canonical",
     "version": "1.0.0",
-    "intent": "Passively triage minimal ELF binary -> export SARIF 2.1.0 to security-forensics -> export & fuse KG triples in knowledge-graph.",
+    "intent": "Passively triage minimal ELF binary -> export SARIF 2.1.0 to security-forensics -> export RE & security KG triples -> fuse both in knowledge-graph.",
     "tags": [
       "knowledge",
       "reverse",
@@ -57,6 +57,21 @@
       "stdout_port": "envelope/1"
     },
     {
+      "id": "sec_kg",
+      "harness": "harness-security-forensics",
+      "args": [
+        "kg-export",
+        "${steps.sec_ingest_re.outputs.stdout}"
+      ],
+      "inputs": {
+        "envelope": {
+          "from": "sec_ingest_re.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1"
+    },
+    {
       "id": "re_kg",
       "harness": "harness-reverse-engineering",
       "args": [
@@ -76,11 +91,16 @@
       "harness": "harness-knowledge-graph",
       "args": [
         "fuse",
-        "${steps.re_kg.outputs.stdout}"
+        "${steps.re_kg.outputs.stdout}",
+        "${steps.sec_kg.outputs.stdout}"
       ],
       "inputs": {
         "re_triples": {
           "from": "re_kg.stdout",
+          "port": "kg_triples/1"
+        },
+        "sec_triples": {
+          "from": "sec_kg.stdout",
           "port": "kg_triples/1"
         }
       },

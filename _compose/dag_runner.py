@@ -288,12 +288,33 @@ def validate_recipe(recipe: dict[str, Any], catalog: dict[str, Any]) -> dict[str
     if len(order) != len(by_id):
         raise ComposeFailure("conflict", "Cycle detected in composition recipe steps", operation="validate_recipe")
 
+    # Every non-terminal step must have at least one downstream consumer.
+    # A multi-step DAG with >1 sink is rejected unless the extra sink(s) opt in with "terminal": true.
+    sinks = [sid for sid in order if not adj[sid]]
+    if len(sinks) > 1:
+        unmarked_sinks = []
+        for sid in sinks:
+            raw_term = by_id[sid].get("terminal")
+            if raw_term is not None:
+                is_term = parse_strict_bool(raw_term, default=False, field="terminal")
+            else:
+                is_term = False
+            if not is_term:
+                unmarked_sinks.append(sid)
+        if unmarked_sinks:
+            raise ComposeFailure(
+                "conflict",
+                f"Unconsumed dead-end step(s) in recipe DAG: {', '.join(unmarked_sinks)} (connect to a downstream step or set 'terminal': true)",
+                operation="validate_recipe",
+            )
+
     return {
         "valid": True,
         "recipe_id": str(recipe.get("recipe_id") or "recipe-unnamed"),
         "step_count": len(order),
         "execution_order": order,
         "edges": edges,
+        "terminal_steps": sinks,
     }
 
 
