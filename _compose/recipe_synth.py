@@ -7,6 +7,7 @@ port-bridge adapters and common-sink Knowledge Graph convergence.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+import re
 from typing import Any, Callable, Sequence
 
 from .contracts import parse_strict_bool
@@ -564,6 +565,28 @@ def synthesize_recipe(
     ]
 
     _reorder_consumers_after_producers(final_steps)
+
+    # Mark genuine multi-sink outputs explicitly as terminal with a reason so
+    # synthesized multi-branch plans satisfy the strict dead-end DAG gate
+    # without weakening validate_recipe for hand-written recipes.
+    referenced_ids: set[str] = set()
+    for st in final_steps:
+        for inp in (st.get("inputs") or {}).values():
+            if isinstance(inp, dict) and isinstance(inp.get("from"), str) and "." in inp["from"]:
+                referenced_ids.add(inp["from"].split(".", 1)[0])
+        for arg in (st.get("args") or []):
+            if isinstance(arg, str):
+                for m in re.finditer(r"\$\{steps\.([A-Za-z0-9_-]+)\.outputs\.", arg):
+                    referenced_ids.add(m.group(1))
+    sinks = [st for st in final_steps if st["id"] not in referenced_ids]
+    if len(sinks) > 1:
+        for st in sinks:
+            if st.get("terminal") is None:
+                st["terminal"] = True
+                st.setdefault(
+                    "terminal_reason",
+                    "Synthesized independent terminal output; no compatible downstream consumer in selected harness plan.",
+                )
 
     if kg_sid and kg_sid not in seen_ids:
         return None

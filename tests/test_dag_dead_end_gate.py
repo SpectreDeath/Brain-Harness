@@ -81,3 +81,33 @@ def test_validate_recipe_rejects_unconsumed_dead_end_step() -> None:
     ok = validate_recipe(dead_end_recipe, catalog_dict)
     assert ok["valid"] is True
     assert set(ok["terminal_steps"]) == {"sec_orphan", "kg_fuse"}
+
+
+def test_synthesized_multi_sink_recipe_marks_terminal_with_reason() -> None:
+    from _compose.landscape_kg import load_workspace_snapshot
+    from _compose.recipe_synth import synthesize_recipe
+
+    snap = load_workspace_snapshot(REPO_ROOT, prefer_compiled_graph=False)
+    rec = synthesize_recipe(
+        ["harness-data-lakehouse", "harness-cloud-k8s", "harness-ontology-spider", "harness-portal-hub"],
+        snap.graph,
+    )
+    assert rec is not None
+    validation = validate_recipe(rec, snap.catalog)
+    assert validation["valid"] is True
+    assert len(validation["terminal_steps"]) > 1
+    by_id = {st["id"]: st for st in rec["steps"]}
+    for sid in validation["terminal_steps"]:
+        assert by_id[sid].get("terminal") is True
+        assert isinstance(by_id[sid].get("terminal_reason"), str) and by_id[sid]["terminal_reason"].strip()
+
+    # Hand-written unmarked multi-sink recipe derived from the same steps must still be rejected
+    unmarked = {
+        **rec,
+        "steps": [
+            {k: v for k, v in st.items() if k not in {"terminal", "terminal_reason"}}
+            for st in rec["steps"]
+        ],
+    }
+    with pytest.raises(ComposeFailure, match="Unconsumed dead-end"):
+        validate_recipe(unmarked, snap.catalog)
