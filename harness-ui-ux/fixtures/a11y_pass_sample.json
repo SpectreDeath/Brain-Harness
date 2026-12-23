@@ -1,0 +1,24 @@
+{
+  "name": "sample-dashboard-shell",
+  "touch_targets": {
+    "targets": [
+      { "id": "primary-save", "width_px": 48, "height_px": 44, "spacing_px": 12 },
+      { "id": "close-dialog", "width_px": 44, "height_px": 44, "spacing_px": 8 },
+      { "id": "inline-help", "width_px": 28, "height_px": 28, "spacing_px": 8 }
+    ]
+  },
+  "keyboard": {
+    "controls": [
+      { "id": "save-btn", "tag": "button", "role": "button", "focus_visible": true, "keys": ["Enter", "Space"] },
+      { "id": "settings-dialog", "tag": "div", "role": "dialog", "tabindex": -1, "focusable": true, "traps_focus": true, "has_escape_exit": true, "keys": ["Escape", "Tab"] },
+      { "id": "view-tabs", "tag": "div", "role": "tablist", "tabindex": 0, "focus_visible": true, "keys": ["ArrowLeft", "ArrowRight", "Home", "End", "Enter", "Space"] }
+    ]
+  },
+  "reduced_motion": {
+    "prefers_reduced_motion_media_query": true,
+    "animations": [
+      { "id": "dialog-fade", "duration_ms": 180, "respects_reduced_motion": true, "flash_hz": 0 },
+      { "id": "toast-slide", "duration_ms": 220, "reduced_motion_fallback": "instant", "infinite": false }
+    ]
+  }
+}
