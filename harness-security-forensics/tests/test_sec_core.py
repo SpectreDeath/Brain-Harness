@@ -97,3 +97,68 @@ def test_bundle_tamper_export_and_pipeline_cli() -> None:
     )
     assert proc.returncode == 0, proc.stderr
     assert json.loads(proc.stdout)["case_id"] == "SEC-DEMO-001"
+
+
+def test_sarif_ingest_fails_closed_on_empty_failed_garbage_and_malformed() -> None:
+    from sec_core.finding_bundle import export_knowledge_graph_triples, export_sarif_merged
+    from sec_core.sarif_ingest import ingest_sarif_payload
+
+    # 1. Empty runs -> absence NOT claimable
+    empty_env = ingest_sarif_payload({"version": "2.1.0", "runs": []})
+    empty_facet = empty_env["facets"]["sarif_findings"]
+    assert empty_facet["state"] == "unknown"
+    assert empty_facet["coverage"]["absence_claimable"] is False
+
+    # 2. Failed invocation -> absence NOT claimable
+    failed_env = ingest_sarif_payload({
+        "version": "2.1.0",
+        "runs": [{
+            "tool": {"driver": {"name": "demo-scanner"}},
+            "invocations": [{"executionSuccessful": False}],
+            "results": [],
+        }],
+    })
+    failed_facet = failed_env["facets"]["sarif_findings"]
+    assert failed_facet["state"] == "unknown"
+    assert failed_facet["coverage"]["absence_claimable"] is False
+    assert failed_facet["data"]["invocation_failed"] is True
+
+    # 3. Garbage results rejected into partial coverage, never normalized as fake findings
+    garbage_env = ingest_sarif_payload({
+        "version": "2.1.0",
+        "runs": [{
+            "tool": {"driver": {"name": "demo-scanner"}},
+            "results": [
+                "not-a-dict",
+                {},
+                {"ruleId": "SEC-1", "level": 999, "message": {"text": "bad level"}},
+                {"ruleId": "SEC-2", "level": "warning", "message": {"text": "ok"}, "locations": [{"physicalLocation": {"artifactLocation": {"uri": "a.py"}, "region": {"startLine": True}}}]},
+                {"ruleId": "SEC-OK", "level": "error", "message": {"text": "real finding"}, "locations": [{"physicalLocation": {"artifactLocation": {"uri": "a.py"}, "region": {"startLine": 3}}}]},
+            ],
+        }],
+    })
+    g_facet = garbage_env["facets"]["sarif_findings"]
+    assert g_facet["data"]["finding_count"] == 1
+    assert g_facet["data"]["rejected_count"] == 4
+    assert g_facet["coverage"]["status"] == "partial"
+    assert g_facet["coverage"]["absence_claimable"] is False
+
+    # 4. Malformed shapes raise structured TargetFailure (no AttributeError/TypeError)
+    for bad_payload in (
+        {"version": 2.1, "runs": []},
+        {"version": "2.1.0", "runs": ["not-a-dict"]},
+        {"version": "2.1.0", "runs": [{"tool": "bad"}]},
+        {"version": "2.1.0", "runs": [{"tool": {"driver": {"name": "d"}}, "results": "bad"}]},
+        {"version": "2.1.0", "runs": [{"tool": {"driver": {"name": "d"}}, "invocations": [{"executionSuccessful": "yes"}]}]},
+    ):
+        with pytest.raises(TargetFailure) as exc_info:
+            ingest_sarif_payload(bad_payload)
+        assert exc_info.value.failure_kind == "malformed"
+
+    # 5. Exporters refuse tampered/forged envelopes
+    tampered = json.loads(json.dumps(garbage_env))
+    tampered["artifact"]["path"] = "forged.json"
+    with pytest.raises(TargetFailure):
+        export_sarif_merged(tampered)
+    with pytest.raises(TargetFailure):
+        export_knowledge_graph_triples(tampered)

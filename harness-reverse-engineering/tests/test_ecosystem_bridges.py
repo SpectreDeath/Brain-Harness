@@ -144,3 +144,18 @@ def test_evidence_bundle_pack_inspect_integrity_and_bridges(tmp_path: Path) -> N
 
     assert runner.invoke(cli, ["sarif-export", str(bundle_p)]).exit_code == 0
     assert runner.invoke(cli, ["kg-export", str(bundle_p)]).exit_code == 0
+
+    # Forged/tampered envelopes and bundles must be rejected by both exporters
+    forged_env = json.loads(json.dumps(cap_env))
+    forged_env["artifact"]["path"] = "forged.bin"
+    with pytest.raises(TargetFailure):
+        export_sarif_security_findings(forged_env)
+    with pytest.raises(TargetFailure):
+        export_knowledge_graph_triples(forged_env)
+
+    forged_bundle = json.loads(json.dumps(bundle))
+    forged_bundle["entries"][0]["target"] = "forged.bin"
+    with pytest.raises(TargetFailure):
+        export_sarif_security_findings(forged_bundle)
+    with pytest.raises(TargetFailure):
+        export_knowledge_graph_triples(forged_bundle)

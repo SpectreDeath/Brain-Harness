@@ -40,19 +40,25 @@ def pack_sec_bundle(envelopes: list[dict[str, Any]], *, case_id: str = "sec-case
 def inspect_sec_bundle(bundle: dict[str, Any], *, verify: bool = True) -> dict[str, Any]:
     return inspect_standard_bundle(bundle, expected_schema=SEC_BUNDLE_SCHEMA, prefix="secb", verify=verify, operation="inspect_sec_bundle", error_cls=TargetFailure)
 
-def _collect_findings(bundle_or_envelopes: dict[str, Any] | list[dict[str, Any]]) -> tuple[list[dict[str, Any]], str]:
+def _collect_findings(bundle_or_envelopes: dict[str, Any] | list[dict[str, Any]], *, verify: bool = True) -> tuple[list[dict[str, Any]], str]:
     if isinstance(bundle_or_envelopes, dict) and bundle_or_envelopes.get("schema") == SEC_BUNDLE_SCHEMA:
+        if verify:
+            inspect_sec_bundle(bundle_or_envelopes, verify=True)
         envs = bundle_or_envelopes.get("envelopes") or []
         root = str(bundle_or_envelopes.get("bundle_id") or "sec:bundle")
     elif isinstance(bundle_or_envelopes, list):
         envs = bundle_or_envelopes
         root = "sec:collection"
-    else:
+    elif isinstance(bundle_or_envelopes, dict):
         envs = [bundle_or_envelopes]
         root = str(bundle_or_envelopes.get("evidence_id") or "sec:env")
+    else:
+        raise TargetFailure("malformed", "Expected sec_core bundle, envelope, or list of envelopes", operation="collect_findings", format="envelope")
 
     all_findings: list[dict[str, Any]] = []
     for env in envs:
+        if verify:
+            verify_envelope_integrity(env)
         ev_id = str(env.get("evidence_id") or "ev:unknown")
         facets = env.get("facets") or {}
         for f_key in ("sarif_findings", "ast_taint_findings", "resilience_findings", "commit_triage"):

@@ -82,6 +82,10 @@ def test_triage_autodetect_elf_directory_html_xss_and_rol_handoff(tmp_path: Path
     elf_fixture = HARNESS_ROOT / "fixtures" / "sample_minimal.elf"
     html_out = tmp_path / "brief.html"
     t_env1 = triage_target(elf_fixture, render_html=html_out)
+    from re_core.ecosystem_bridges import verify_envelope_integrity
+
+    verify_envelope_integrity(t_env1)
+    assert "html_brief" in t_env1["facets"]
     assert t_env1["facets"]["routed_inspector"]["data"] == "binary_forensics"
     assert t_env1["artifact"]["detected_kind"] in ("elf", "elf-binary", "binary-elf") or "elf" in t_env1["artifact"]["detected_kind"]
     html_text = html_out.read_text(encoding="utf-8")

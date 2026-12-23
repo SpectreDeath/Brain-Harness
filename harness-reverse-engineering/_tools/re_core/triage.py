@@ -513,6 +513,15 @@ def triage_target(
         html_out = Path(render_html)
         html_out.parent.mkdir(parents=True, exist_ok=True)
         html_out.write_text(render_triage_brief(env), encoding="utf-8")
-        env["facets"]["html_brief"] = make_facet("html_brief", {"rendered_path": sanitize_path(html_out)})
+        # Re-seal envelope so adding html_brief never invalidates evidence_id.
+        sealed_facets = {**env["facets"], "html_brief": make_facet("html_brief", {"rendered_path": sanitize_path(html_out)})}
+        env = build_envelope(
+            artifact=env["artifact"],
+            facets=sealed_facets,
+            signatures=env["signatures"],
+            tool=env["provider"]["tool"],
+            plugin=env["provider"]["plugin"],
+            budgets=b,
+        )
 
     return env

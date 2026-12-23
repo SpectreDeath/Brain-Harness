@@ -236,15 +236,21 @@ def deliver_budgeted_envelope(
     return answer
 
 
-def _iter_envelopes(envelope_or_bundle: dict[str, Any]) -> tuple[list[dict[str, Any]], str | None]:
+def _iter_envelopes(envelope_or_bundle: dict[str, Any], *, verify_integrity: bool = True) -> tuple[list[dict[str, Any]], str | None]:
     """Return ``(envelopes, bundle_id)`` from either a single envelope or an evidence_format=2 bundle."""
+    if not isinstance(envelope_or_bundle, dict):
+        raise TargetFailure("malformed", "Expected envelope or evidence_format=2 bundle object", format="envelope")
     if envelope_or_bundle.get("evidence_format") == 2 and isinstance(envelope_or_bundle.get("entries"), list):
+        if verify_integrity:
+            inspect_evidence_bundle(envelope_or_bundle, verify_integrity=True)
         envs: list[dict[str, Any]] = []
         for idx, entry in enumerate(envelope_or_bundle["entries"]):
             if not isinstance(entry, dict) or not isinstance(entry.get("envelope"), dict):
                 raise TargetFailure("malformed", f"bundle entry {idx} missing envelope object", format="evidence_bundle")
             envs.append(entry["envelope"])
         return envs, str(envelope_or_bundle.get("bundle_id") or "")
+    if verify_integrity:
+        verify_envelope_integrity(envelope_or_bundle)
     return [envelope_or_bundle], None
 
 
