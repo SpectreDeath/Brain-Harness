@@ -807,7 +807,7 @@
       "core_package": "re_core",
       "cli": ".agents/skills/rea-reverse-engineering/scripts/re_triage.py",
       "default_manifest": null,
-      "mission": "Passively dissect native binaries, managed assemblies, APKs, JS/WASM/EVM bundles, and firmware via REA and govern behavioral reconstruction obligations through immutable CanonicalEvidence and ROL proofs.",
+      "mission": "Passively inspect headers, symbols, entropy, strings, packages, and firmware via pure-stdlib `_tools/re_core` (no native disassembler or decompiler is bundled), evaluate pre-built ROL v2 certificates, and export SARIF 2.1.0 / KG triples.",
       "tools": [
         "crafting-skills",
         "differential-facet-verifier",
@@ -1422,5 +1422,5 @@
       "port": "kg_triples/1"
     }
   ],
-  "catalog_sha256": "d8185ef97473feb8a21c8badbe17b873ef009e423576f0ab6d1b3c4510328f30"
+  "catalog_sha256": "89e8f9f8d7939114a4bcdca3a311900d814f7fdf2c0d6c9e8849f644c262e7ed"
 }

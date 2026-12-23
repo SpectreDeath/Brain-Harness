@@ -265,11 +265,9 @@ provides_port(harness_repo_plugin_forge, pipeline_report_1).
 provides_port(harness_repo_plugin_forge, bundle_2).
 provides_port(harness_repo_plugin_forge, kg_triples_1).
 belongs_to(harness_reverse_engineering, reverse_engineering).
-activates(harness_reverse_engineering, binary_disassembly).
 activates(harness_reverse_engineering, elf_pe_wasm_triage).
 activates(harness_reverse_engineering, entropy_and_strings).
 activates(harness_reverse_engineering, yara_scan).
-activates(harness_reverse_engineering, rol_reconstruction_proofs).
 activates(harness_reverse_engineering, sarif_export).
 requires_port(harness_reverse_engineering, json_any).
 provides_port(harness_reverse_engineering, envelope_1).
