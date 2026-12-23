@@ -231,17 +231,17 @@ def _require_verified_receipt(norm: dict[str, Any], *, require_receipts: bool, o
 
 
 def _compute_inputs_hash(node: dict[str, Any]) -> str | None:
-    """Compute a deterministic canonical inputs hash, or None when inputs are missing/unknown."""
+    """Compute a deterministic canonical inputs hash, or None when inputs are missing/malformed/unknown."""
     raw_hash = node.get("inputs_hash")
     if raw_hash is not None:
-        raw = str(raw_hash).strip().lower()
-        if not raw:
+        if not isinstance(raw_hash, str):
             return None
+        raw = _strip_control_chars(raw_hash).strip().lower()
         if _HEX64_RX.match(raw):
             return raw
         if _PREFIXED_DIGEST_RX.match(raw):
             return raw.split(":", 1)[1]
-        return sha256_hex(canonical_json({"inputs_hash_raw": _strip_control_chars(raw)}))
+        return None
     if "inputs" in node and node["inputs"] is not None:
         return sha256_hex(canonical_json(node["inputs"]))
     return None

@@ -567,3 +567,68 @@ def test_patchbay_missing_inputs_unknown_and_not_grouped_as_repeated_work() -> N
     assert fb_data["repeated_work"]["unknown_inputs_step_count"] == 2
     assert env_fb["facets"]["patchbay_session_graph"]["coverage"]["absence_claimable"] is False
 
+
+def test_patchbay_malformed_inputs_hash_treated_unknown_no_grouping() -> None:
+    rec = _sealed_compose_receipt([{"step_id": "s1", "harness": "agent-a", "args": ["ok"]}])
+    rid = rec["receipt_id"]
+    malformed_values: list[object] = [
+        "unknown",
+        "not-a-digest",
+        "sha256:short",
+        True,
+        False,
+        123,
+        0,
+        3.14,
+        ["abc"],
+        {"h": "abc"},
+    ]
+    nodes = [
+        {
+            "id": f"m-{idx:02d}",
+            "type": "step",
+            "label": f"Malformed {idx}",
+            "step_key": "analyze",
+            "inputs_hash": val,
+            "receipt_id": rid,
+        }
+        for idx, val in enumerate(malformed_values)
+    ]
+    # Include a duplicate non-digest string and bool AND an identical inputs dict to verify
+    # malformed inputs_hash never collides and never silently falls back to inputs.
+    nodes.append({"id": "m-dup-str", "type": "step", "label": "Dup str", "step_key": "analyze", "inputs_hash": "unknown", "receipt_id": rid})
+    nodes.append({"id": "m-dup-bool", "type": "step", "label": "Dup bool", "step_key": "analyze", "inputs_hash": True, "receipt_id": rid})
+    nodes.append({"id": "m-fallback-a", "type": "step", "label": "No fallback A", "step_key": "analyze", "inputs_hash": "n/a", "inputs": {"k": 1}, "receipt_id": rid})
+    nodes.append({"id": "m-fallback-b", "type": "step", "label": "No fallback B", "step_key": "analyze", "inputs_hash": 42, "inputs": {"k": 1}, "receipt_id": rid})
+
+    env = build_patchbay_session_graph({"session_id": "malformed-hash-01", "receipts": [rec], "nodes": nodes, "edges": []})
+    facet = env["facets"]["patchbay_session_graph"]
+    data = facet["data"]
+    assert data["repeated_work"]["detected"] is False
+    assert data["repeated_work"]["group_count"] == 0
+    assert data["repeated_work"]["unknown_inputs_step_count"] == len(nodes)
+    assert facet["coverage"]["status"] == "partial"
+    assert facet["coverage"]["absence_claimable"] is False
+    assert data["absence_claimable"] is False
+    for n in data["graph"]["nodes"]:
+        assert n["inputs_state"] == "unknown"
+        assert n["inputs_hash"] is None
+        assert n["work_key"] is None
+
+    # Valid 64-hex and prefixed sha256:<64hex> digests still normalize and detect repeated work.
+    valid_hex = "a" * 64
+    env_ok = build_patchbay_session_graph({
+        "session_id": "valid-hash-01",
+        "receipts": [rec],
+        "nodes": [
+            {"id": "v1", "type": "step", "label": "Valid 1", "step_key": "analyze", "inputs_hash": valid_hex.upper(), "receipt_id": rid},
+            {"id": "v2", "type": "step", "label": "Valid 2", "step_key": "analyze", "inputs_hash": f"sha256:{valid_hex}", "receipt_id": rid},
+        ],
+        "edges": [],
+    })
+    ok_data = env_ok["facets"]["patchbay_session_graph"]["data"]
+    assert ok_data["repeated_work"]["detected"] is True
+    assert ok_data["repeated_work"]["group_count"] == 1
+    assert ok_data["repeated_work"]["unknown_inputs_step_count"] == 0
+    assert ok_data["absence_claimable"] is True
+
