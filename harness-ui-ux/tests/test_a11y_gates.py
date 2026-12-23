@@ -93,3 +93,46 @@ def test_reduced_motion_negative_cases() -> None:
         "motion_infinite_unguarded",
         "motion_seizure_flash_rate",
     }.issubset(codes)
+
+
+def test_empty_and_missing_sections_fail_closed() -> None:
+    # Completely empty spec must never pass
+    empty = run_a11y_gates({})["facets"]["a11y_gates"]["data"]
+    assert empty["gate_passed"] is False
+    assert empty["total_violations"] == 3
+    assert empty["touch_targets"]["violations"][0]["code"] == "touch_missing_section"
+    assert empty["keyboard"]["violations"][0]["code"] == "kb_missing_section"
+    assert empty["reduced_motion"]["violations"][0]["code"] == "motion_missing_section"
+
+    # Empty section dicts must fail closed
+    empty_dicts = run_a11y_gates({"touch_targets": {}, "keyboard": {}, "reduced_motion": {}})["facets"]["a11y_gates"]["data"]
+    assert empty_dicts["gate_passed"] is False
+    assert empty_dicts["total_violations"] == 3
+
+    # Empty lists with no opt-in must fail closed
+    empty_lists = run_a11y_gates({
+        "touch_targets": {"targets": []},
+        "keyboard": {"controls": []},
+        "reduced_motion": {"animations": []},
+    })["facets"]["a11y_gates"]["data"]
+    assert empty_lists["gate_passed"] is False
+    assert empty_lists["touch_targets"]["violations"][0]["code"] == "touch_empty_targets"
+    assert empty_lists["keyboard"]["violations"][0]["code"] == "kb_empty_controls"
+    assert empty_lists["reduced_motion"]["violations"][0]["code"] == "motion_empty_section"
+
+    # Partial spec missing a single section (or null section) must fail closed
+    sample = json.loads((HARNESS_ROOT / "fixtures" / "a11y_pass_sample.json").read_text(encoding="utf-8"))
+    missing_motion = dict(sample)
+    missing_motion.pop("reduced_motion")
+    mm_data = run_a11y_gates(missing_motion)["facets"]["a11y_gates"]["data"]
+    assert mm_data["gate_passed"] is False
+    assert mm_data["reduced_motion"]["violations"][0]["code"] == "motion_missing_section"
+
+    null_kb = dict(sample, keyboard=None)
+    nk_data = run_a11y_gates(null_kb)["facets"]["a11y_gates"]["data"]
+    assert nk_data["gate_passed"] is False
+    assert nk_data["keyboard"]["violations"][0]["code"] == "kb_missing_section"
+
+    # Zero animations IS allowed when prefers_reduced_motion_media_query is explicitly true
+    static_ok = dict(sample, reduced_motion={"animations": [], "prefers_reduced_motion_media_query": True})
+    assert run_a11y_gates(static_ok)["facets"]["a11y_gates"]["data"]["gate_passed"] is True

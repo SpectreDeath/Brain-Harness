@@ -32,6 +32,12 @@ def check_touch_targets(spec: dict[str, Any], *, strict: bool = False) -> dict[s
     violations: list[dict[str, Any]] = []
     warnings: list[dict[str, Any]] = []
 
+    if not targets:
+        violations.append({
+            "code": "touch_empty_targets",
+            "message": "touch_targets.targets is empty; cannot pass gate with zero checked targets",
+        })
+
     for idx, tgt in enumerate(targets):
         if not isinstance(tgt, dict):
             violations.append({"code": "touch_malformed_target", "index": idx, "message": "Target entry must be an object"})
@@ -113,6 +119,12 @@ def check_keyboard(spec: dict[str, Any]) -> dict[str, Any]:
 
     violations: list[dict[str, Any]] = []
     warnings: list[dict[str, Any]] = []
+
+    if not controls:
+        violations.append({
+            "code": "kb_empty_controls",
+            "message": "keyboard.controls is empty; cannot pass gate with zero checked controls",
+        })
 
     for idx, ctrl in enumerate(controls):
         if not isinstance(ctrl, dict):
@@ -218,6 +230,12 @@ def check_reduced_motion(spec: dict[str, Any]) -> dict[str, Any]:
     violations: list[dict[str, Any]] = []
     warnings: list[dict[str, Any]] = []
 
+    if not animations and not global_opt_in:
+        violations.append({
+            "code": "motion_empty_section",
+            "message": "reduced_motion declares zero animations and no prefers_reduced_motion_media_query opt-in",
+        })
+
     for idx, anim in enumerate(animations):
         if not isinstance(anim, dict):
             violations.append({"code": "motion_malformed_entry", "index": idx, "message": "Animation entry must be an object"})
@@ -291,18 +309,65 @@ def check_reduced_motion(spec: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _missing_section_result(gate: str, code: str, message: str, *, strict: bool | None = None) -> dict[str, Any]:
+    res: dict[str, Any] = {
+        "gate": gate,
+        "checked_count": 0,
+        "gate_passed": False,
+        "violation_count": 1,
+        "warning_count": 0,
+        "violations": [{"code": code, "message": message}],
+        "warnings": [],
+    }
+    if strict is not None:
+        res["strict"] = strict
+        res["required_min_px"] = MIN_TOUCH_STRICT_PX if strict else MIN_TOUCH_AA_PX
+    return res
+
+
 def run_a11y_gates(
     spec: dict[str, Any],
     *,
     strict: bool = False,
     target_path: str = "<inline>",
 ) -> dict[str, Any]:
-    """Run touch-target, keyboard, and reduced-motion gates and seal into ev:<sha256> envelope."""
+    """Run touch-target, keyboard, and reduced-motion gates and seal into ev:<sha256> envelope.
+
+    Fails closed when any required section is missing, null, non-dict, or empty.
+    """
     if not isinstance(spec, dict):
         raise TargetFailure("malformed", "a11y spec must be a JSON object", operation="run_a11y_gates")
-    touch = check_touch_targets(spec.get("touch_targets") or {"targets": []}, strict=strict)
-    keyboard = check_keyboard(spec.get("keyboard") or {"controls": []})
-    motion = check_reduced_motion(spec.get("reduced_motion") or {"animations": [], "prefers_reduced_motion_media_query": False})
+
+    raw_touch = spec.get("touch_targets")
+    if not isinstance(raw_touch, dict) or not raw_touch or "targets" not in raw_touch:
+        touch = _missing_section_result(
+            "touch_targets",
+            "touch_missing_section",
+            "Missing or empty 'touch_targets' section with 'targets' list",
+            strict=strict,
+        )
+    else:
+        touch = check_touch_targets(raw_touch, strict=strict)
+
+    raw_kb = spec.get("keyboard")
+    if not isinstance(raw_kb, dict) or not raw_kb or "controls" not in raw_kb:
+        keyboard = _missing_section_result(
+            "keyboard",
+            "kb_missing_section",
+            "Missing or empty 'keyboard' section with 'controls' list",
+        )
+    else:
+        keyboard = check_keyboard(raw_kb)
+
+    raw_motion = spec.get("reduced_motion")
+    if not isinstance(raw_motion, dict) or not raw_motion or "animations" not in raw_motion:
+        motion = _missing_section_result(
+            "reduced_motion",
+            "motion_missing_section",
+            "Missing or empty 'reduced_motion' section with 'animations' list",
+        )
+    else:
+        motion = check_reduced_motion(raw_motion)
     gates = [touch, keyboard, motion]
     total_violations = sum(g["violation_count"] for g in gates)
     total_warnings = sum(g["warning_count"] for g in gates)

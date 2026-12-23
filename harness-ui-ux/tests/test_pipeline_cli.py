@@ -105,3 +105,14 @@ def test_cli_commands_and_failing_a11y_gate(tmp_path: Path) -> None:
     empty_file.write_text("{}", encoding="utf-8")
     p_empty = subprocess.run([sys.executable, str(CLI), "run-pipeline", str(empty_file)], cwd=str(HARNESS_ROOT), capture_output=True, text=True, check=False)
     assert p_empty.returncode == 2
+
+    # Empty a11y spec must fail closed under --gate (exit 1, gate_passed=False)
+    p_a11y_empty = subprocess.run(
+        [sys.executable, str(CLI), "check-a11y", str(empty_file), "--gate"],
+        cwd=str(HARNESS_ROOT),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert p_a11y_empty.returncode == 1
+    assert json.loads(p_a11y_empty.stdout)["facets"]["a11y_gates"]["data"]["gate_passed"] is False
