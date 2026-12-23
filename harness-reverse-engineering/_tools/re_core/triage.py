@@ -100,21 +100,38 @@ def detect_polyglots_bytes(data: bytes) -> list[dict[str, Any]]:
     return findings
 
 
+_MAX_ENTROPY_WINDOWS = 512
+_MAX_PACKER_SCAN_BYTES = 2 * 1024 * 1024
+_MAX_ASCII_SCAN_BYTES = 4 * 1024 * 1024
+_MAX_UTF16_SCAN_BYTES = 2 * 1024 * 1024
+_MAX_IOC_JOIN_STRINGS = 2000
+_MAX_IOC_SAMPLE_STRINGS = 200
+_MAX_IOC_LIST_ITEMS = 100
+_MAX_EXPOSURE_FINDINGS = 100
+
+
 def _analyze_entropy_bytes(data: bytes, *, window_size: int = 256) -> dict[str, Any]:
     overall = shannon_entropy(data)
     win_ents: list[float] = []
+    step = max(64, window_size)
+    window_limit = step * _MAX_ENTROPY_WINDOWS
+    bytes_not_windowed = max(0, len(data) - window_limit)
     if len(data) > 0:
-        step = max(64, window_size)
-        for off in range(0, min(len(data), step * 512), step):
+        for off in range(0, min(len(data), window_limit), step):
             win_ents.append(shannon_entropy(data[off : off + step]))
     high_wins = sum(1 for e in win_ents if e >= 7.2)
     high_ratio = round(high_wins / len(win_ents), 4) if win_ents else 0.0
-    packer_hits = [m.decode("latin-1", errors="replace") for m in _PACKER_MARKERS if m in data[: 2 * 1024 * 1024]]
+    packer_bytes_unscanned = max(0, len(data) - _MAX_PACKER_SCAN_BYTES)
+    packer_hits = [m.decode("latin-1", errors="replace") for m in _PACKER_MARKERS if m in data[:_MAX_PACKER_SCAN_BYTES]]
     packed_suspect = overall >= 7.2 or high_ratio >= 0.65 or bool(packer_hits)
     return {
         "overall_entropy": overall,
         "window_size": window_size,
         "windows_sampled": len(win_ents),
+        "windows_truncated": bytes_not_windowed > 0,
+        "bytes_not_windowed": bytes_not_windowed,
+        "packer_scan_truncated": packer_bytes_unscanned > 0,
+        "bytes_not_packer_scanned": packer_bytes_unscanned,
         "max_window_entropy": max(win_ents) if win_ents else overall,
         "min_window_entropy": min(win_ents) if win_ents else overall,
         "high_entropy_windows": high_wins,
@@ -122,6 +139,13 @@ def _analyze_entropy_bytes(data: bytes, *, window_size: int = 256) -> dict[str, 
         "packer_markers": packer_hits,
         "packed_suspect": packed_suspect,
     }
+
+
+def _entropy_coverage(ent: dict[str, Any]) -> CoverageDeclaration:
+    if ent["windows_truncated"] or ent["packer_scan_truncated"]:
+        omitted_bytes = max(int(ent["bytes_not_windowed"]), int(ent["bytes_not_packer_scanned"]))
+        return CoverageDeclaration.partial(omitted_count=omitted_bytes, scope="root", truncated=True)
+    return CoverageDeclaration.complete("root")
 
 
 def analyze_entropy(path: str | Path, *, window_size: int = 256, budgets: Budgets | None = None) -> dict[str, Any]:
@@ -134,8 +158,8 @@ def analyze_entropy(path: str | Path, *, window_size: int = 256, budgets: Budget
     polys = detect_polyglots_bytes(raw)
     art = make_artifact(sanitize_path(p), digest, len(raw), "entropy-analysis", f"entropy={ent['overall_entropy']:.2f} packed={ent['packed_suspect']}")
     facets = {
-        "entropy": make_facet("entropy", ent),
-        "polyglots": make_facet("polyglots", polys, item_count=len(polys)),
+        "entropy": make_facet("entropy", ent, coverage=_entropy_coverage(ent)),
+        "polyglots": make_facet("polyglots", polys, coverage=CoverageDeclaration.complete("root"), item_count=len(polys)),
     }
     sigs = [make_signature("heuristic", "entropy_profile", {"overall": ent["overall_entropy"], "packed_suspect": ent["packed_suspect"]})]
     return build_envelope(artifact=art, facets=facets, signatures=sigs, tool="re_triage.entropy", budgets=b)
@@ -151,42 +175,74 @@ def _scrub_secret_spans(raw_text: bytes) -> str:
 
 def _extract_iocs_bytes(data: bytes, *, min_len: int = 4, max_records: int = 10_000) -> dict[str, Any]:
     # Scrub raw bytes first for secrets before returning strings
-    exposures = scan_bytes_for_exposure(data[: 4 * 1024 * 1024], "target", max_findings=100)
+    ascii_truncated = len(data) > _MAX_ASCII_SCAN_BYTES
+    utf16_truncated = len(data) > _MAX_UTF16_SCAN_BYTES
+    exposures = scan_bytes_for_exposure(data[:_MAX_ASCII_SCAN_BYTES], "target", max_findings=_MAX_EXPOSURE_FINDINGS)
+    exposures_truncated = ascii_truncated or len(exposures) >= _MAX_EXPOSURE_FINDINGS
     raw_strings: list[str] = []
     seen: set[str] = set()
-    for m in _ASCII_RE.finditer(data[: 4 * 1024 * 1024]):
+    omitted_strings = 0
+    for m in _ASCII_RE.finditer(data[:_MAX_ASCII_SCAN_BYTES]):
         s_raw = m.group(0)
         if len(s_raw) >= min_len:
             scrubbed = _scrub_secret_spans(s_raw)
             if scrubbed not in seen:
                 seen.add(scrubbed)
-                raw_strings.append(scrubbed)
                 if len(raw_strings) >= max_records:
-                    break
-    if len(raw_strings) < max_records:
-        for m in _UTF16LE_RE.finditer(data[: 2 * 1024 * 1024]):
-            s_txt = m.group(0).decode("utf-16-le", errors="ignore")
-            if len(s_txt) >= min_len:
-                scrubbed = _scrub_secret_spans(s_txt.encode("utf-8", errors="replace"))
-                if scrubbed not in seen:
-                    seen.add(scrubbed)
+                    omitted_strings += 1
+                else:
                     raw_strings.append(scrubbed)
-                    if len(raw_strings) >= max_records:
-                        break
+    for m in _UTF16LE_RE.finditer(data[:_MAX_UTF16_SCAN_BYTES]):
+        s_txt = m.group(0).decode("utf-16-le", errors="ignore")
+        if len(s_txt) >= min_len:
+            scrubbed = _scrub_secret_spans(s_txt.encode("utf-8", errors="replace"))
+            if scrubbed not in seen:
+                seen.add(scrubbed)
+                if len(raw_strings) >= max_records:
+                    omitted_strings += 1
+                else:
+                    raw_strings.append(scrubbed)
 
-    joined = "\n".join(raw_strings[:2000])
-    urls = sorted(set(_URL_RE.findall(joined)))[:100]
-    ipv4s = sorted(set(_IPV4_RE.findall(joined)))[:100]
-    domains = sorted(set(_DOMAIN_RE.findall(joined)))[:100]
+    joined_truncated = len(raw_strings) > _MAX_IOC_JOIN_STRINGS
+    joined = "\n".join(raw_strings[:_MAX_IOC_JOIN_STRINGS])
+    all_urls = sorted(set(_URL_RE.findall(joined)))
+    all_ipv4s = sorted(set(_IPV4_RE.findall(joined)))
+    all_domains = sorted(set(_DOMAIN_RE.findall(joined)))
+    urls = all_urls[:_MAX_IOC_LIST_ITEMS]
+    ipv4s = all_ipv4s[:_MAX_IOC_LIST_ITEMS]
+    domains = all_domains[:_MAX_IOC_LIST_ITEMS]
 
     return {
         "string_count": len(raw_strings),
-        "sample_strings": raw_strings[:200],
+        "sample_strings": raw_strings[:_MAX_IOC_SAMPLE_STRINGS],
+        "sample_strings_omitted": max(0, len(raw_strings) - _MAX_IOC_SAMPLE_STRINGS),
+        "strings_truncated": omitted_strings > 0,
+        "omitted_strings": omitted_strings,
+        "scan_truncated": ascii_truncated or utf16_truncated or joined_truncated,
+        "bytes_not_ascii_scanned": max(0, len(data) - _MAX_ASCII_SCAN_BYTES),
+        "bytes_not_utf16_scanned": max(0, len(data) - _MAX_UTF16_SCAN_BYTES),
         "urls": urls,
+        "omitted_urls": max(0, len(all_urls) - len(urls)),
         "ipv4_addresses": ipv4s,
+        "omitted_ipv4s": max(0, len(all_ipv4s) - len(ipv4s)),
         "domains": domains,
+        "omitted_domains": max(0, len(all_domains) - len(domains)),
         "secret_exposure_hits": exposures,
+        "exposures_truncated": exposures_truncated,
     }
+
+
+def _iocs_coverage(iocs: dict[str, Any]) -> CoverageDeclaration:
+    omitted_items = (
+        int(iocs["omitted_strings"])
+        + int(iocs["omitted_urls"])
+        + int(iocs["omitted_ipv4s"])
+        + int(iocs["omitted_domains"])
+        + int(iocs["sample_strings_omitted"])
+    )
+    if iocs["strings_truncated"] or iocs["scan_truncated"] or iocs["exposures_truncated"] or omitted_items > 0:
+        return CoverageDeclaration.partial(omitted_count=omitted_items, scope="container-entries", truncated=True)
+    return CoverageDeclaration.complete("container-entries")
 
 
 def extract_strings_and_iocs(path: str | Path, *, min_len: int = 4, budgets: Budgets | None = None) -> dict[str, Any]:
@@ -196,7 +252,7 @@ def extract_strings_and_iocs(path: str | Path, *, min_len: int = 4, budgets: Bud
     raw = bounded_read_bytes(p, b.max_bytes, operation="strings")
     digest = sha256_file(p, max_bytes=b.max_bytes, operation="strings_hash")
     iocs = _extract_iocs_bytes(raw, min_len=min_len, max_records=b.max_records)
-    cov = CoverageDeclaration.partial(scope="container-entries") if iocs["string_count"] >= b.max_records else CoverageDeclaration.complete(scope="container-entries")
+    cov = _iocs_coverage(iocs)
     art = make_artifact(sanitize_path(p), digest, len(raw), "strings-iocs", f"{iocs['string_count']} strings")
     facets = {"strings_iocs": make_facet("strings_iocs", iocs, coverage=cov, item_count=iocs["string_count"])}
     sigs = [make_signature("ioc_summary", "strings_and_iocs", {"urls": len(iocs["urls"]), "secrets": len(iocs["secret_exposure_hits"])})]
@@ -476,14 +532,15 @@ def triage_target(
         yara_env = scan_yara(p, rules_path=rules_path, budgets=b)
 
         facets: dict[str, dict[str, Any]] = {
-            "entropy": make_facet("entropy", ent),
-            "polyglots": make_facet("polyglots", polys, item_count=len(polys)),
-            "strings_iocs": make_facet("strings_iocs", iocs, item_count=iocs["string_count"]),
+            "entropy": make_facet("entropy", ent, coverage=_entropy_coverage(ent)),
+            "polyglots": make_facet("polyglots", polys, coverage=CoverageDeclaration.complete("root"), item_count=len(polys)),
+            "strings_iocs": make_facet("strings_iocs", iocs, coverage=_iocs_coverage(iocs), item_count=iocs["string_count"]),
             "yara_matches": yara_env["facets"]["yara_matches"],
             "routed_inspector": make_facet(
                 "routed_inspector",
                 routed_name,
                 availability=FacetAvailability(True) if routed_name else FacetAvailability(False, "No deeper container inspector matched magic/extension; generic triage facets available."),
+                coverage=CoverageDeclaration.complete("root") if routed_name else CoverageDeclaration(status="unknown"),
             ),
         }
         sigs = [

@@ -106,7 +106,9 @@ def make_facet(
             "data": None,
             "error": error,
         }
-    cov = coverage or CoverageDeclaration.complete()
+    if coverage is None:
+        raise ValueError(f"Facet {name!r} marked available must declare explicit coverage.")
+    cov = coverage
     return {
         "name": name,
         "state": classify_facet(avail, cov, item_count),

@@ -10,7 +10,7 @@ from ._fw_carve import carve_firmware_bytes
 from ._fw_gpu import inspect_gpu_shader_bytes
 from ._fw_romfs import inspect_romfs_bytes
 from ._fw_ubi import inspect_ubi_bytes
-from .envelope import build_envelope, make_artifact, make_facet, make_signature
+from .envelope import CoverageDeclaration, build_envelope, make_artifact, make_facet, make_signature
 from .io_guard import Budgets, bounded_read_bytes, sanitize_path, sha256_file
 
 
@@ -26,10 +26,15 @@ def carve_firmware_regions(path: str | Path, *, window_size: int = 1024, budgets
     p = Path(path)
     raw = bounded_read_bytes(p, b.max_bytes, operation="carve")
     res = carve_firmware_bytes(raw, window_size=window_size, max_records=b.max_records)
+    omitted_total = int(res["omitted_windows"]) + int(res["omitted_changepoints"]) + int(res["omitted_regions"])
+    sum_cov = CoverageDeclaration.partial(omitted_count=omitted_total, scope="root", truncated=True) if omitted_total else CoverageDeclaration.complete("root")
+    cp_omitted = int(res["omitted_windows"]) + int(res["omitted_changepoints"])
+    cp_cov = CoverageDeclaration.partial(omitted_count=cp_omitted, scope="root", truncated=True) if cp_omitted else CoverageDeclaration.complete("root")
+    reg_cov = CoverageDeclaration.partial(omitted_count=int(res["omitted_regions"]), scope="container-entries", truncated=True) if res["regions_truncated"] else CoverageDeclaration.complete("container-entries")
     facets = [
-        make_facet("carve_summary", {k: v for k, v in res.items() if k not in ("changepoints", "carved_regions")}),
-        make_facet("entropy_changepoints", res["changepoints"], item_count=len(res["changepoints"])),
-        make_facet("carved_regions", res["carved_regions"], item_count=len(res["carved_regions"])),
+        make_facet("carve_summary", {k: v for k, v in res.items() if k not in ("changepoints", "carved_regions")}, coverage=sum_cov),
+        make_facet("entropy_changepoints", res["changepoints"], coverage=cp_cov, item_count=len(res["changepoints"])),
+        make_facet("carved_regions", res["carved_regions"], coverage=reg_cov, item_count=len(res["carved_regions"])),
     ]
     sigs = [make_signature("carve", "firmware_carve", {"regions": res["carved_region_count"], "changepoints": res["changepoint_count"]})]
     return _wrap(p, raw, "firmware-carve", f"Firmware carve ({res['carved_region_count']} regions, {res['changepoint_count']} changepoints)", facets, sigs, "firmware_forensics.carve", b)

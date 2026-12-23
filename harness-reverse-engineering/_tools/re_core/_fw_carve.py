@@ -51,15 +51,20 @@ def _decode_squashfs_meta(data: bytes, off: int, endian: str) -> dict[str, Any] 
     }
 
 
+_MAX_CARVE_WINDOWS = 1024
+_MAX_CHANGEPOINTS = 200
+
+
 def carve_firmware_bytes(data: bytes, *, window_size: int = 1024, max_records: int = 10_000) -> dict[str, Any]:
     """Compute entropy changepoints and scan embedded filesystem/compression signatures passively."""
     step = max(128, window_size)
     win_ents: list[dict[str, Any]] = []
-    for off in range(0, len(data), step):
-        if len(win_ents) >= 1024:
-            break
+    window_limit = step * _MAX_CARVE_WINDOWS
+    windows_total = (len(data) + step - 1) // step if data else 0
+    for off in range(0, min(len(data), window_limit), step):
         ent = _shannon_entropy(data[off : off + step])
         win_ents.append({"offset": off, "entropy": ent})
+    omitted_windows = max(0, windows_total - len(win_ents))
 
     changepoints: list[dict[str, Any]] = []
     for i in range(1, len(win_ents)):
@@ -71,11 +76,13 @@ def carve_firmware_bytes(data: bytes, *, window_size: int = 1024, max_records: i
                 "new_entropy": win_ents[i]["entropy"],
                 "delta": round(delta, 4),
             })
+    omitted_changepoints = max(0, len(changepoints) - _MAX_CHANGEPOINTS)
 
     regions: list[dict[str, Any]] = []
+    omitted_regions = 0
     for magic, label in _CARVE_MAGICS:
         pos = 0
-        while len(regions) < max_records:
+        while True:
             hit = data.find(magic, pos)
             if hit < 0:
                 break
@@ -98,7 +105,10 @@ def carve_firmware_bytes(data: bytes, *, window_size: int = 1024, max_records: i
             elif label == "uboot_uimage" and hit + 64 <= len(data):
                 ih_size = struct.unpack_from(">I", data, hit + 12)[0]
                 meta["details"] = {"payload_size": ih_size}
-            regions.append(meta)
+            if len(regions) >= max_records:
+                omitted_regions += 1
+            else:
+                regions.append(meta)
             pos = hit + len(magic)
 
     regions.sort(key=lambda r: r["offset"])
@@ -106,8 +116,13 @@ def carve_firmware_bytes(data: bytes, *, window_size: int = 1024, max_records: i
         "total_size": len(data),
         "window_size": step,
         "windows_sampled": len(win_ents),
+        "windows_truncated": omitted_windows > 0,
+        "omitted_windows": omitted_windows,
         "changepoint_count": len(changepoints),
-        "changepoints": changepoints[:200],
+        "changepoints": changepoints[:_MAX_CHANGEPOINTS],
+        "omitted_changepoints": omitted_changepoints,
         "carved_region_count": len(regions),
-        "carved_regions": regions[:max_records],
+        "carved_regions": regions,
+        "regions_truncated": omitted_regions > 0,
+        "omitted_regions": omitted_regions,
     }

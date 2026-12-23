@@ -116,3 +116,29 @@ def test_triage_autodetect_elf_directory_html_xss_and_rol_handoff(tmp_path: Path
     runner = CliRunner()
     cli_res = runner.invoke(cli, ["triage", str(elf_fixture)])
     assert cli_res.exit_code == 0, cli_res.output
+
+
+def test_entropy_and_strings_caps_emit_partial_coverage_with_omitted_counts(tmp_path: Path) -> None:
+    from re_core.io_guard import Budgets
+    from re_core.triage import analyze_entropy, extract_strings_and_iocs
+
+    # Entropy window cap: window_size=64 -> limit=64*512=32768 bytes
+    big_p = tmp_path / "big.bin"
+    big_p.write_bytes(b"A" * 40_000)
+    ent_env = analyze_entropy(big_p, window_size=64)
+    ent_f = ent_env["facets"]["entropy"]
+    assert ent_f["data"]["windows_truncated"] is True
+    assert ent_f["data"]["bytes_not_windowed"] == 40_000 - (64 * 512)
+    assert ent_f["coverage"]["status"] == "partial"
+    assert ent_f["coverage"]["absence_claimable"] is False
+
+    # Strings cap: 20 unique strings with max_records=5 -> partial + omitted_strings == 15
+    str_p = tmp_path / "many_strings.bin"
+    str_p.write_bytes(b"\x00".join(f"STR_TOKEN_{i:04d}".encode("ascii") for i in range(20)))
+    s_env = extract_strings_and_iocs(str_p, budgets=Budgets(max_records=5))
+    s_f = s_env["facets"]["strings_iocs"]
+    assert s_f["data"]["strings_truncated"] is True
+    assert s_f["data"]["omitted_strings"] == 15
+    assert s_f["coverage"]["status"] == "partial"
+    assert s_f["coverage"]["omitted_count"] >= 15
+    assert s_f["coverage"]["absence_claimable"] is False

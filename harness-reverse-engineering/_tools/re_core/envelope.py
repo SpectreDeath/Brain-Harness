@@ -112,7 +112,8 @@ def make_facet(
             "name": name, "state": "unknown", "availability": avail.to_dict(),
             "coverage": cov.to_dict(), "data": None, "error": error,
         }
-    cov = coverage or CoverageDeclaration.complete()
+    # Fail closed: omitted coverage never silently claims complete / absence_claimable.
+    cov = coverage or CoverageDeclaration(status="unknown")
     count = item_count if item_count is not None else (len(data) if isinstance(data, (list, dict, tuple)) else None)
     return {
         "name": name, "state": classify_facet(avail, cov, count), "availability": avail.to_dict(),

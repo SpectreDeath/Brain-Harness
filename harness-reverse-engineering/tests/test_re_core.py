@@ -230,7 +230,10 @@ def test_make_facet_unavailable_is_unknown_with_no_data() -> None:
 def test_build_envelope_is_deterministic_rea_shaped_and_normalizes_to_dossier() -> None:
     def build() -> dict:
         artifact = env.make_artifact(str(HARNESS_ROOT / "fixtures" / "sample_minimal.wasm"), "ab" * 32, 36, "wasm", "WASM")
-        facets = {"exports": env.make_facet("exports", [{"name": "add"}]), "cfg": env.make_facet("cfg", None, availability=env.FacetAvailability(False, "skipped"))}
+        facets = {
+            "exports": env.make_facet("exports", [{"name": "add"}], coverage=env.CoverageDeclaration.complete("root")),
+            "cfg": env.make_facet("cfg", None, availability=env.FacetAvailability(False, "skipped")),
+        }
         sigs = [env.make_signature("wasm_export", "add", {"index": 0})]
         return env.build_envelope(artifact=artifact, facets=facets, signatures=sigs, tool="unit")
 
@@ -246,6 +249,13 @@ def test_build_envelope_is_deterministic_rea_shaped_and_normalizes_to_dossier() 
     clean = build()
     clean["facets"].pop("cfg")
     assert env.normalize_to_dossier(clean)["coverage"]["status"] == "complete"
+
+
+    # Omitted coverage defaults to unknown (never silently claims complete/absence_claimable)
+    unscoped = env.make_facet("empty_unscoped", [], item_count=0)
+    assert unscoped["coverage"]["status"] == "unknown"
+    assert unscoped["coverage"]["absence_claimable"] is False
+    assert unscoped["state"] == "unknown"
 
 
 def test_normalize_to_dossier_passes_plain_dossiers_through_untouched() -> None:

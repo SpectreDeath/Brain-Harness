@@ -211,3 +211,32 @@ def test_record_card_honest_status_and_fail_on_gate(tmp_path: Path) -> None:
         timeout=30,
     )
     assert empty_proc.returncode == 1
+
+
+def test_sec_core_coverage_required_and_kg_export_cap_is_honest() -> None:
+    from sec_core.envelope import make_facet
+    from sec_core.finding_bundle import export_knowledge_graph_triples
+    from sec_core.sarif_ingest import ingest_sarif_payload
+
+    # make_facet refuses omitted coverage on available facets
+    with pytest.raises(ValueError, match="explicit coverage"):
+        make_facet("demo", {"items": []}, item_count=0)
+
+    # 250 findings capped at 200 reports truncated=True, omitted_count=50, partial coverage
+    results = [
+        {
+            "ruleId": f"SEC-{i:03d}",
+            "level": "warning",
+            "message": {"text": f"issue {i}"},
+            "locations": [{"physicalLocation": {"artifactLocation": {"uri": "app.py"}, "region": {"startLine": i + 1}}}],
+        }
+        for i in range(250)
+    ]
+    env = ingest_sarif_payload({"version": "2.1.0", "runs": [{"tool": {"driver": {"name": "demo"}}, "results": results}]})
+    kg = export_knowledge_graph_triples(env)
+    assert kg["triple_count"] == 200
+    assert kg["total_findings"] == 250
+    assert kg["truncated"] is True
+    assert kg["omitted_count"] == 50
+    assert kg["coverage"]["status"] == "partial"
+    assert kg["coverage"]["absence_claimable"] is False

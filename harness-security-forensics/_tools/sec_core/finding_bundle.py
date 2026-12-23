@@ -97,11 +97,19 @@ def export_sarif_merged(bundle_or_envelopes: dict[str, Any] | list[dict[str, Any
     }
 
 
-def export_knowledge_graph_triples(bundle_or_envelopes: dict[str, Any] | list[dict[str, Any]]) -> dict[str, Any]:
-    """Emit ``sec_core.kg_triples/1`` triples for ``harness-knowledge-graph``."""
+def export_knowledge_graph_triples(
+    bundle_or_envelopes: dict[str, Any] | list[dict[str, Any]],
+    *,
+    max_triples: int = 200,
+) -> dict[str, Any]:
+    """Emit ``sec_core.kg_triples/1`` triples for ``harness-knowledge-graph`` with explicit cap coverage."""
+    from .envelope import CoverageDeclaration
+
+    if isinstance(max_triples, bool) or not isinstance(max_triples, int) or max_triples < 1:
+        raise TargetFailure("selection", f"max_triples must be a positive integer, got {max_triples!r}", operation="kg_export", format="kg_triples")
     findings, root = _collect_findings(bundle_or_envelopes)
     triples: list[dict[str, Any]] = []
-    for f in findings[:200]:
+    for f in findings[:max_triples]:
         ev_id = str(f.get("evidence_id") or "ev:unknown")
         loc = sanitize_path(str(f.get("location") or "unknown"))
         rid = str(f.get("rule_id") or "SEC-000")
@@ -112,7 +120,18 @@ def export_knowledge_graph_triples(bundle_or_envelopes: dict[str, Any] | list[di
             "provenance": ev_id,
             "inferred": False,
         })
-    return {"schema": "sec_core.kg_triples/1", "subject": root, "triple_count": len(triples), "triples": triples}
+    omitted = max(0, len(findings) - len(triples))
+    cov = CoverageDeclaration.partial(omitted_count=omitted, scope="findings", truncated=True) if omitted else CoverageDeclaration.complete("findings")
+    return {
+        "schema": "sec_core.kg_triples/1",
+        "subject": root,
+        "triple_count": len(triples),
+        "total_findings": len(findings),
+        "truncated": omitted > 0,
+        "omitted_count": omitted,
+        "coverage": cov.to_dict(),
+        "triples": triples,
+    }
 
 
 def render_finding_record_markdown(report: dict[str, Any], *, record_id: str = "finding-demo-sec") -> str:

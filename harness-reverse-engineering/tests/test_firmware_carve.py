@@ -125,3 +125,20 @@ def test_gpu_shaders_and_cli(tmp_path: Path) -> None:
     res = runner.invoke(cli, ["gpu-shader", str(spv_p)])
     assert res.exit_code == 0, res.output
     assert json.loads(res.output)["artifact"]["detected_kind"] == "gpu-spirv"
+
+
+def test_firmware_carve_caps_emit_partial_coverage(tmp_path: Path) -> None:
+    from re_core.io_guard import Budgets
+
+    # 6 gzip magic markers with max_records=2 -> 4 omitted regions
+    blob = b"".join(b"\x1f\x8b\x08\x00" + (b"\x00" * 16) for _ in range(6))
+    p = tmp_path / "many_gz.bin"
+    p.write_bytes(blob)
+    env = carve_firmware_regions(p, window_size=128, budgets=Budgets(max_records=2))
+    reg_f = env["facets"]["carved_regions"]
+    assert len(reg_f["data"]) == 2
+    assert env["facets"]["carve_summary"]["data"]["regions_truncated"] is True
+    assert env["facets"]["carve_summary"]["data"]["omitted_regions"] == 4
+    assert reg_f["coverage"]["status"] == "partial"
+    assert reg_f["coverage"]["omitted_count"] == 4
+    assert reg_f["coverage"]["absence_claimable"] is False

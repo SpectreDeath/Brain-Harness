@@ -8,7 +8,7 @@ import uuid
 import zlib
 from typing import Any
 
-from .envelope import FacetAvailability, make_facet, sha256_hex
+from .envelope import CoverageDeclaration, FacetAvailability, make_facet, sha256_hex
 from .io_guard import BudgetExceededError, TargetFailure
 
 GO_MAGIC = b"\xff Go buildinf:"
@@ -218,7 +218,12 @@ def sbom_facet(
     if go_info is None and rust_info is None and not tc_list:
         if unavailable_reason:
             return make_facet("sbom", availability=FacetAvailability(False, unavailable_reason))
-        return make_facet("sbom", {"ecosystems": [], "go": None, "cargo": None, "detected_toolchains": []}, item_count=0)
+        return make_facet(
+            "sbom",
+            {"ecosystems": [], "go": None, "cargo": None, "detected_toolchains": []},
+            coverage=CoverageDeclaration.complete("root"),
+            item_count=0,
+        )
 
     ecosystems: list[str] = []
     if go_info is not None:
@@ -230,6 +235,7 @@ def sbom_facet(
     return make_facet(
         "sbom",
         {"ecosystems": ecosystems, "go": go_info, "cargo": rust_info, "detected_toolchains": tc_list},
+        coverage=CoverageDeclaration.complete("root"),
         item_count=len(ecosystems),
     )
 
