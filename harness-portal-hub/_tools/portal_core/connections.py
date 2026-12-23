@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -21,6 +22,19 @@ CONNECTIONS_SCHEMA = "portal_core.connections/1"
 _CONN_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
 _VALID_KINDS = frozenset({"sqlite", "json", "jsonl", "csv", "file", "directory", "mcp_gateway"})
 _VALID_MCP_TRANSPORTS = frozenset({"stdio", "streamable_http", "sse"})
+_LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
+_VALID_MCP_MODES = frozenset({"view", "background", "operate"})
+_MAX_MCP_TIMEOUT_S = 30.0
+_MAX_MCP_BYTES = 16 * 1024 * 1024
+_MAX_MCP_TOOLS = 128
+_SHELL_WRAPPER_BINS = frozenset({
+    "sh", "bash", "zsh", "dash", "cmd", "cmd.exe",
+    "powershell", "powershell.exe", "pwsh", "pwsh.exe",
+})
+_MUTATING_MCP_TOOL_RX = re.compile(
+    r"(?:^|_)(?:click|type|drag|press|hotkey|write|upload|delete|remove|drop|exec|run|shell|pty|launch|kill|install|uninstall|operate|send|patch|put|post)(?:$|_)",
+    re.IGNORECASE,
+)
 _DEFAULT_MCP_BOUNDS: dict[str, Any] = {
     "loopback_only": True,
     "allow_remote_tls": False,
@@ -183,6 +197,133 @@ def load_connections(
     return data
 
 
+def _validate_mcp_endpoint(
+    endpoint: str,
+    *,
+    loopback_only: bool,
+    allow_remote_tls: bool,
+    operation: str,
+) -> str:
+    clean = str(endpoint or "").strip()
+    if not clean or "\x00" in clean:
+        raise TargetFailure("malformed", "MCP gateway endpoint must be a non-empty URL", operation=operation)
+    try:
+        parsed = urlsplit(clean)
+        scheme = parsed.scheme.lower()
+        host = (parsed.hostname or "").strip().lower()
+        port = parsed.port if parsed.port is not None else (443 if scheme == "https" else 80)
+    except ValueError as exc:
+        raise TargetFailure("malformed", f"Invalid MCP gateway endpoint {clean!r}: {exc}", operation=operation) from exc
+    if scheme not in ("http", "https"):
+        raise TargetFailure("policy", f"Unsupported MCP gateway scheme {scheme!r}", operation=operation)
+    if not host or port <= 0 or port > 65535:
+        raise TargetFailure("malformed", f"Invalid MCP gateway host/port in {clean!r}", operation=operation)
+    if parsed.username is not None or parsed.password is not None:
+        raise TargetFailure("policy", "MCP gateway endpoint must not embed credentials/userinfo", operation=operation)
+    if parsed.fragment:
+        raise TargetFailure("policy", "MCP gateway endpoint must not include a URL fragment", operation=operation)
+    if loopback_only and host not in _LOOPBACK_HOSTS:
+        raise TargetFailure("policy", f"Non-loopback MCP gateway host {host!r} rejected (loopback_only=true)", operation=operation)
+    if host not in _LOOPBACK_HOSTS and not (allow_remote_tls and scheme == "https"):
+        raise TargetFailure(
+            "policy",
+            f"Non-loopback MCP gateway host {host!r} rejected without allow_remote_tls=true and https",
+            operation=operation,
+        )
+    return scrub_uri_credentials(clean)
+
+
+def _validate_mcp_stdio_command(stdio_cmd: Any, *, operation: str) -> list[str]:
+    if not isinstance(stdio_cmd, list) or not stdio_cmd:
+        raise TargetFailure("malformed", "MCP gateway stdio_command must be a non-empty list", operation=operation)
+    cleaned: list[str] = []
+    for tok in stdio_cmd:
+        if not isinstance(tok, str) or not tok.strip() or "\x00" in tok:
+            raise TargetFailure("malformed", "MCP gateway stdio_command entries must be clean non-empty strings", operation=operation)
+        cleaned.append(tok)
+    exe_name = Path(cleaned[0]).name.lower()
+    if exe_name in _SHELL_WRAPPER_BINS:
+        raise TargetFailure("policy", f"Shell wrapper {exe_name!r} forbidden in MCP gateway stdio_command", operation=operation)
+    return cleaned
+
+
+def _validate_mcp_gateway_bounds(bounds: Any, *, read_only: bool, operation: str) -> dict[str, Any]:
+    if not isinstance(bounds, dict):
+        raise TargetFailure("malformed", "MCP gateway bounds must be a JSON object", operation=operation)
+    merged = dict(_DEFAULT_MCP_BOUNDS)
+    merged.update(bounds)
+
+    for bkey in ("loopback_only", "allow_remote_tls"):
+        if not isinstance(merged[bkey], bool):
+            raise TargetFailure("malformed", f"MCP gateway bounds.{bkey} must be a boolean", operation=operation)
+
+    raw_timeout = merged["timeout_s"]
+    if isinstance(raw_timeout, bool) or not isinstance(raw_timeout, (int, float)) or not math.isfinite(float(raw_timeout)):
+        raise TargetFailure("malformed", "MCP gateway bounds.timeout_s must be a finite number", operation=operation)
+    timeout_s = float(raw_timeout)
+    if timeout_s <= 0.0 or timeout_s > _MAX_MCP_TIMEOUT_S:
+        raise TargetFailure("policy", f"MCP gateway bounds.timeout_s ({timeout_s}) must be in (0, {_MAX_MCP_TIMEOUT_S}]", operation=operation)
+
+    raw_max_bytes = merged["max_bytes"]
+    if isinstance(raw_max_bytes, bool) or not isinstance(raw_max_bytes, int) or raw_max_bytes <= 0 or raw_max_bytes > _MAX_MCP_BYTES:
+        raise TargetFailure("policy", f"MCP gateway bounds.max_bytes ({raw_max_bytes!r}) must be an int in [1, {_MAX_MCP_BYTES}]", operation=operation)
+
+    raw_max_tools = merged["max_tools"]
+    if isinstance(raw_max_tools, bool) or not isinstance(raw_max_tools, int) or raw_max_tools <= 0 or raw_max_tools > _MAX_MCP_TOOLS:
+        raise TargetFailure("policy", f"MCP gateway bounds.max_tools ({raw_max_tools!r}) must be an int in [1, {_MAX_MCP_TOOLS}]", operation=operation)
+
+    raw_modes = merged["allowed_modes"]
+    if not isinstance(raw_modes, list) or not raw_modes or any(not isinstance(m, str) or m not in _VALID_MCP_MODES for m in raw_modes):
+        raise TargetFailure("malformed", f"MCP gateway bounds.allowed_modes must be a non-empty subset of {sorted(_VALID_MCP_MODES)}", operation=operation)
+    if read_only and any(m != "view" for m in raw_modes):
+        raise TargetFailure("policy", "Read-only MCP gateway allows only 'view' mode (refusing background/operate)", operation=operation)
+
+    for lkey in ("allowed_tools", "blocked_tools"):
+        raw_list = merged[lkey]
+        if not isinstance(raw_list, list) or any(not isinstance(t, str) or not t.strip() or "\x00" in t for t in raw_list):
+            raise TargetFailure("malformed", f"MCP gateway bounds.{lkey} must be a list of clean strings", operation=operation)
+
+    return {
+        "loopback_only": merged["loopback_only"],
+        "allow_remote_tls": merged["allow_remote_tls"],
+        "timeout_s": timeout_s,
+        "max_bytes": raw_max_bytes,
+        "max_tools": raw_max_tools,
+        "allowed_modes": list(dict.fromkeys(raw_modes)),
+        "allowed_tools": [t.strip() for t in merged["allowed_tools"]],
+        "blocked_tools": [t.strip() for t in merged["blocked_tools"]],
+    }
+
+
+def check_mcp_gateway_tool_allowed(
+    entry: dict[str, Any],
+    tool_name: str,
+    *,
+    mode: str = "view",
+) -> dict[str, Any]:
+    """Check fail-closed whether ``tool_name`` under ``mode`` is permitted by an MCP gateway's bounds."""
+    if not isinstance(entry, dict) or entry.get("kind") != "mcp_gateway":
+        raise TargetFailure("selection", "Expected an mcp_gateway connection entry", operation="check_mcp_gateway_tool_allowed")
+    if entry.get("quarantined"):
+        raise TargetFailure("access", f"MCP gateway {entry.get('ref') or entry.get('name')} is quarantined", operation="check_mcp_gateway_tool_allowed")
+    read_only = bool(entry.get("read_only", True))
+    bounds = _validate_mcp_gateway_bounds(entry.get("bounds") or {}, read_only=read_only, operation="check_mcp_gateway_tool_allowed")
+    tname = str(tool_name or "").strip()
+    if not tname or "\x00" in tname:
+        raise TargetFailure("malformed", "Tool name must be a non-empty clean string", operation="check_mcp_gateway_tool_allowed")
+    m = str(mode or "view").strip().lower()
+    if m not in bounds["allowed_modes"]:
+        raise TargetFailure("policy", f"MCP gateway mode {m!r} not in allowed_modes {bounds['allowed_modes']}", operation="check_mcp_gateway_tool_allowed")
+    if tname in bounds["blocked_tools"]:
+        raise TargetFailure("policy", f"MCP gateway tool {tname!r} is explicitly blocked", operation="check_mcp_gateway_tool_allowed")
+    if bounds["allowed_tools"]:
+        if tname not in bounds["allowed_tools"]:
+            raise TargetFailure("policy", f"MCP gateway tool {tname!r} is not in allowed_tools", operation="check_mcp_gateway_tool_allowed")
+    elif read_only and _MUTATING_MCP_TOOL_RX.search(tname):
+        raise TargetFailure("policy", f"Mutating/operate tool {tname!r} refused under read_only MCP gateway bounds", operation="check_mcp_gateway_tool_allowed")
+    return {"allowed": True, "tool": tname, "mode": m, "read_only": read_only}
+
+
 def resolve_connection_ref(
     workspace_root: str | Path,
     name_or_ref: str,
@@ -211,15 +352,43 @@ def resolve_connection_ref(
                         f"MCP gateway connection {name!r} has unsupported transport {transport!r}",
                         operation="resolve_connection_ref",
                     )
-                endpoint = str(entry.get("endpoint") or "").strip() or None
+                read_only = bool(entry.get("read_only", True))
+                validated_bounds = _validate_mcp_gateway_bounds(
+                    entry.get("bounds") if "bounds" in entry else {},
+                    read_only=read_only,
+                    operation="resolve_connection_ref",
+                )
+                endpoint_raw = str(entry.get("endpoint") or "").strip() or None
+                clean_endpoint = (
+                    _validate_mcp_endpoint(
+                        endpoint_raw,
+                        loopback_only=validated_bounds["loopback_only"],
+                        allow_remote_tls=validated_bounds["allow_remote_tls"],
+                        operation="resolve_connection_ref",
+                    )
+                    if endpoint_raw
+                    else None
+                )
                 stdio_cmd = entry.get("stdio_command")
-                if not endpoint and not (isinstance(stdio_cmd, list) and stdio_cmd):
+                clean_cmd = (
+                    _validate_mcp_stdio_command(stdio_cmd, operation="resolve_connection_ref")
+                    if stdio_cmd is not None
+                    else None
+                )
+                if not clean_endpoint and not clean_cmd:
                     raise TargetFailure(
                         "malformed",
                         f"MCP gateway connection {name!r} requires endpoint or stdio_command",
                         operation="resolve_connection_ref",
                     )
-                return {**entry, "ref": f"conn:{name}", "transport": transport, "resolved_endpoint": endpoint}
+                return {
+                    **entry,
+                    "ref": f"conn:{name}",
+                    "transport": transport,
+                    "bounds": validated_bounds,
+                    "stdio_command": clean_cmd,
+                    "resolved_endpoint": clean_endpoint,
+                }
             rel_path = str(entry.get("path") or "").strip()
             if not rel_path:
                 raise TargetFailure("malformed", f"Connection {name!r} missing 'path'", operation="resolve_connection_ref")
@@ -486,17 +655,34 @@ def bind_external_mcp(
     tr = str(transport or "streamable_http").strip().lower()
     if tr not in _VALID_MCP_TRANSPORTS:
         raise TargetFailure("selection", f"Unsupported MCP transport {transport!r}", operation="bind_external_mcp")
-    clean_endpoint = scrub_uri_credentials(str(endpoint).strip()) if endpoint else None
-    clean_cmd = [str(tok) for tok in stdio_command] if stdio_command else None
+    if not isinstance(read_only, bool):
+        raise TargetFailure("malformed", "read_only must be a boolean", operation="bind_external_mcp")
+    merged_bounds = _validate_mcp_gateway_bounds(
+        bounds if bounds is not None else {},
+        read_only=read_only,
+        operation="bind_external_mcp",
+    )
+    clean_endpoint = (
+        _validate_mcp_endpoint(
+            endpoint,
+            loopback_only=merged_bounds["loopback_only"],
+            allow_remote_tls=merged_bounds["allow_remote_tls"],
+            operation="bind_external_mcp",
+        )
+        if endpoint
+        else None
+    )
+    clean_cmd = (
+        _validate_mcp_stdio_command(stdio_command, operation="bind_external_mcp")
+        if stdio_command is not None
+        else None
+    )
     if not clean_endpoint and not clean_cmd:
         raise TargetFailure(
             "selection",
             "External MCP gateway requires endpoint or stdio_command",
             operation="bind_external_mcp",
         )
-    merged_bounds = dict(_DEFAULT_MCP_BOUNDS)
-    if isinstance(bounds, dict):
-        merged_bounds.update(bounds)
     reg = _registry_file(root, registry_path)
     doc = load_connections(root, registry_path=reg)
     conns = [c for c in (doc.get("connections") or []) if isinstance(c, dict) and c.get("name") != norm_name]
@@ -757,8 +943,14 @@ def adapt_connection(
     root = _resolve_root(workspace_root)
     doc = load_connections(root, registry_path=registry_path)
     roots_map = _roots_from_doc(doc)
-    ver = verify_connection(root, name_or_ref, registry_path=registry_path)
     entry = resolve_connection_ref(root, name_or_ref, registry_path=registry_path)
+    if entry.get("kind") == "mcp_gateway":
+        raise TargetFailure(
+            "policy",
+            f"External MCP gateway {entry['ref']} cannot be adapted as {output_port!r}; use typed MCP gateway port",
+            operation="adapt",
+        )
+    ver = verify_connection(root, name_or_ref, registry_path=registry_path)
     resolved = Path(entry["resolved_path"])
     if output_port not in {"records/1", "json/any", "kg_triples/1"}:
         raise TargetFailure("selection", f"Unsupported output_port {output_port!r}", operation="adapt")
@@ -859,8 +1051,14 @@ def serve_connection(
 ) -> dict[str, Any]:
     """Serve bounded read-only data from a verified workspace connection."""
     root = _resolve_root(workspace_root)
-    ver = verify_connection(root, name_or_ref, registry_path=registry_path)
     entry = resolve_connection_ref(root, name_or_ref, registry_path=registry_path)
+    if entry.get("kind") == "mcp_gateway":
+        raise TargetFailure(
+            "policy",
+            f"External MCP gateway {entry['ref']} cannot be served via file/SQLite serve",
+            operation="serve",
+        )
+    ver = verify_connection(root, name_or_ref, registry_path=registry_path)
     resolved = Path(entry["resolved_path"])
     if query and entry["kind"] == "sqlite":
         sql = query.strip()
@@ -1279,8 +1477,8 @@ def import_connections(
         roots_by_id[rid] = cleaned
 
     for c in in_conns:
-        if not isinstance(c, dict) or not c.get("name") or not c.get("path"):
-            raise TargetFailure("malformed", "Each imported connection must include name and path", operation="import")
+        if not isinstance(c, dict) or not c.get("name"):
+            raise TargetFailure("malformed", "Each imported connection must include name", operation="import")
         cname = _normalize_name(str(c["name"]), operation="import")
         if merge and cname in conns_by_name:
             skipped_conns.append({
@@ -1288,6 +1486,19 @@ def import_connections(
                 "reason": "local_connection_exists_collision",
             })
             continue
+        if c.get("kind") == "mcp_gateway":
+            cleaned = _strip_secret_fields(c)
+            cleaned["name"] = cname
+            cleaned["ref"] = f"conn:{cname}"
+            cleaned["read_only"] = True
+            cleaned["quarantined"] = True
+            cleaned["trust_state"] = "quarantined_external_mcp"
+            cleaned["quarantine_reason"] = "imported_external_mcp_requires_local_bind"
+            quarantined_conns.append(f"conn:{cname}")
+            conns_by_name[cname] = cleaned
+            continue
+        if not c.get("path"):
+            raise TargetFailure("malformed", "Each imported connection must include name and path", operation="import")
         cleaned = _strip_secret_fields(c)
         cleaned["name"] = cname
         cleaned["ref"] = f"conn:{cname}"

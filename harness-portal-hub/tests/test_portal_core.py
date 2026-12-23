@@ -1057,3 +1057,91 @@ def test_external_mcp_gateway_health_check_honest_states(tmp_path: Path) -> None
     with pytest.raises(TargetFailure) as exc_stdio:
         verify_connection(ws, "conn:gw-stdio-missing")
     assert exc_stdio.value.failure_kind == "io"
+
+
+def test_external_mcp_gateway_bounds_fail_closed_and_quarantine(tmp_path: Path) -> None:
+    from portal_core.connections import (
+        adapt_connection,
+        bind_external_mcp,
+        check_mcp_gateway_tool_allowed,
+        connections_health,
+        export_connections,
+        import_connections,
+        resolve_connection_ref,
+        serve_connection,
+        verify_connection,
+    )
+
+    ws = tmp_path / "ws_mcp_bounds"
+    ws.mkdir()
+
+    # Non-loopback rejected when loopback_only=true (default)
+    with pytest.raises(TargetFailure) as exc_ext:
+        bind_external_mcp(ws, name="bad-ext", endpoint="https://example.com/mcp")
+    assert exc_ext.value.failure_kind == "policy"
+
+    # Embedded userinfo & fragment rejected
+    for bad_url in ("http://user:pw@127.0.0.1:17581/mcp", "http://127.0.0.1:17581/mcp#frag", "file:///etc/passwd"):
+        with pytest.raises(TargetFailure):
+            bind_external_mcp(ws, name="bad-url", endpoint=bad_url)
+
+    # Numeric bounds fail closed (zero, negative, bool, oversize, NaN)
+    for bad_bounds in (
+        {"timeout_s": 0},
+        {"timeout_s": 31.0},
+        {"timeout_s": True},
+        {"timeout_s": float("nan")},
+        {"max_bytes": 0},
+        {"max_bytes": 20 * 1024 * 1024},
+        {"max_tools": 0},
+        {"max_tools": 999},
+        {"allowed_modes": ["operate"]},
+    ):
+        with pytest.raises(TargetFailure):
+            bind_external_mcp(ws, name="bad-bounds", endpoint="http://127.0.0.1:17581", bounds=bad_bounds)
+
+    # Shell wrapper stdio command rejected
+    for wrapper in (["sh", "-c", "echo hi"], ["cmd.exe", "/c", "dir"], ["powershell", "-Command", "ls"]):
+        with pytest.raises(TargetFailure) as exc_sh:
+            bind_external_mcp(ws, name="bad-shell", transport="stdio", stdio_command=wrapper)
+        assert exc_sh.value.failure_kind == "policy"
+
+    # Valid read-only view gateway enforces tool allow/denylist & mode checks
+    bind_external_mcp(
+        ws,
+        name="kuku-safe",
+        endpoint="http://127.0.0.1:17581",
+        bounds={"allowed_modes": ["view"], "allowed_tools": [], "blocked_tools": ["kuku_secret_dump"]},
+    )
+    entry = resolve_connection_ref(ws, "conn:kuku-safe")
+    assert check_mcp_gateway_tool_allowed(entry, "kuku_screen_view", mode="view")["allowed"] is True
+    for bad_tool, bad_mode in (
+        ("kuku_secret_dump", "view"),
+        ("kuku_click_mouse", "view"),
+        ("kuku_run_shell", "view"),
+        ("kuku_screen_view", "operate"),
+    ):
+        with pytest.raises(TargetFailure) as exc_tool:
+            check_mcp_gateway_tool_allowed(entry, bad_tool, mode=bad_mode)
+        assert exc_tool.value.failure_kind == "policy"
+
+    # Generic file/SQLite adapt/serve refused fail-closed on mcp_gateway
+    with pytest.raises(TargetFailure) as exc_adapt:
+        adapt_connection(ws, "conn:kuku-safe", output_port="records/1")
+    assert exc_adapt.value.failure_kind == "policy"
+    with pytest.raises(TargetFailure) as exc_serve:
+        serve_connection(ws, "conn:kuku-safe")
+    assert exc_serve.value.failure_kind == "policy"
+
+    # Import quarantine: imported mcp_gateway cannot be resolved/probed until locally bound
+    exported = export_connections(ws)
+    exported["connections"][0]["api_token"] = "must_be_stripped"
+    ws2 = tmp_path / "ws_mcp_imp"
+    ws2.mkdir()
+    imp = import_connections(ws2, exported)
+    assert imp["quarantined_connections"] == ["conn:kuku-safe"]
+    with pytest.raises(TargetFailure) as exc_q:
+        verify_connection(ws2, "conn:kuku-safe")
+    assert exc_q.value.failure_kind == "access"
+    h_q = connections_health(ws2)
+    assert h_q["healthy"] is False and h_q["quarantined_count"] == 1
