@@ -8622,6 +8622,16 @@
       ]
     },
     {
+      "recipe_id": "grove_revision_kg_chain",
+      "path": "recipes/grove_revision_kg_chain.json",
+      "description": "Grove correction-to-lesson (data only), tool-instruction revision proposal, CI-lower-bound A/B gate on unseen held-out examples, and rollback/ship verdict -> fused Knowledge Graph triples.",
+      "harnesses": [
+        "harness-self-evolution",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
       "recipe_id": "hub_ontology_stylo_osint_re_loop",
       "path": "recipes/hub_ontology_stylo_osint_re_loop.json",
       "description": "11-harness investigative & governance closed loop: Portal-Hub + Data-Lakehouse + Stylometry + Data-Viz + OSINT -> GeoJSON -> Geospatial-GIS + Reverse-Engineering -> SARIF -> Security-Forensics + Memory-Graph -> Ontology-Spider alias bridge -> Knowledge-Graph consensus fusion -> strict SHACL-AF, PROV-O & .dialog closure -> typed action proposal gated by Portal-Hub.",
@@ -14982,5 +14992,5 @@
       }
     }
   ],
-  "landscape_sha256": "ac8cb84f44efb56f560c9ebad3149ad6936d35e56324b66aff6ff411c3748801"
+  "landscape_sha256": "07c4626c74c57a92336df1c4671f615ff42289983382b83bafa786186e58e70b"
 }
