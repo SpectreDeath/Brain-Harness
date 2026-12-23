@@ -1,0 +1,73 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "grove_revision_kg_chain",
+  "description": "Grove correction-to-lesson (data only), tool-instruction revision proposal, CI-lower-bound A/B gate on unseen held-out examples, and rollback/ship verdict -> fused Knowledge Graph triples.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Run a Grove reflection cycle and fuse lesson, proposal, gate decision, and ship/rollback lineage into the Knowledge Graph.",
+    "tags": [
+      "grove",
+      "reflection",
+      "knowledge",
+      "confidence-interval",
+      "rollback",
+      "self-evolution"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-23T19:51:17Z",
+    "last_receipt_id": "compb:637c5f4030c0a682b7c437c845593230fa0da6833e568df35a6eadc0ac21e11f",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "grove_cycle",
+      "harness": "harness-self-evolution",
+      "args": [
+        "grove-cycle",
+        "conn:self-evolution-grove-manifest-json",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "args": [
+        "fuse",
+        "${steps.grove_cycle.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "grove_triples": {
+          "from": "grove_cycle.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused Grove lesson, proposal, CI gate, and ship/rollback KG triples."
+    }
+  ]
+}

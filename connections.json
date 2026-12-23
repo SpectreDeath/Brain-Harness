@@ -1,8 +1,8 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 35,
-  "updated_at_utc": "2026-12-23T19:10:00Z",
+  "connection_count": 36,
+  "updated_at_utc": "2026-12-23T19:55:00Z",
   "roots": [],
   "connections": [
     {
@@ -347,6 +347,16 @@
       "description": "Bound fixture harness-self-evolution/fixtures/evo_manifest.json",
       "expected_sha256": "bb210fcfa872d569b9724804e995065b17184b7bbf82b26c44de7f480843097f",
       "bound_at_utc": "2026-12-18T12:41:09Z"
+    },
+    {
+      "name": "self-evolution-grove-manifest-json",
+      "ref": "conn:self-evolution-grove-manifest-json",
+      "kind": "json",
+      "path": "harness-self-evolution/fixtures/grove_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-self-evolution/fixtures/grove_manifest.json",
+      "expected_sha256": "c21d9359546ee9927aef041d5c0d17584cde6087f9125812676567c3a3dd2bbe",
+      "bound_at_utc": "2026-12-23T19:55:00Z"
     },
     {
       "name": "skill-factory-skf-manifest-json",
