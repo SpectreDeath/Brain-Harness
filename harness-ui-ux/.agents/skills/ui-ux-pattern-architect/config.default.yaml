@@ -1,0 +1,7 @@
+version: 1
+mode: read_only
+touch_target_aa_px: 24
+touch_target_strict_px: 44
+max_flash_hz: 3.0
+max_files_per_root: 500
+max_bytes_per_file: 4194304
