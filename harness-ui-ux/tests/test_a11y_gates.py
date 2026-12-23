@@ -136,3 +136,61 @@ def test_empty_and_missing_sections_fail_closed() -> None:
     # Zero animations IS allowed when prefers_reduced_motion_media_query is explicitly true
     static_ok = dict(sample, reduced_motion={"animations": [], "prefers_reduced_motion_media_query": True})
     assert run_a11y_gates(static_ok)["facets"]["a11y_gates"]["data"]["gate_passed"] is True
+
+
+def test_non_finite_numbers_fail_closed() -> None:
+    touch_nan = check_touch_targets({"targets": [{"id": "nan-w", "width_px": float("nan"), "height_px": 44}]})
+    assert touch_nan["gate_passed"] is False
+    assert touch_nan["violations"][0]["code"] == "touch_invalid_dimensions"
+
+    touch_inf = check_touch_targets({"targets": [{"id": "inf-h", "width_px": 44, "height_px": float("inf"), "spacing_px": float("nan")}]})
+    assert touch_inf["gate_passed"] is False
+    assert touch_inf["violations"][0]["code"] == "touch_invalid_dimensions"
+
+    touch_inf_space = check_touch_targets({"targets": [{"id": "inf-s", "width_px": 44, "height_px": 44, "spacing_px": float("inf")}]})
+    assert touch_inf_space["gate_passed"] is False
+    assert touch_inf_space["violations"][0]["code"] == "touch_invalid_spacing"
+
+    motion_nan_dur = check_reduced_motion({"animations": [{"id": "d-nan", "duration_ms": float("nan"), "respects_reduced_motion": True}]})
+    assert motion_nan_dur["gate_passed"] is False
+    assert motion_nan_dur["violations"][0]["code"] == "motion_invalid_duration"
+
+    motion_inf_flash = check_reduced_motion({"animations": [{"id": "f-inf", "duration_ms": 200, "flash_hz": float("inf"), "respects_reduced_motion": True}]})
+    assert motion_inf_flash["gate_passed"] is False
+    assert motion_inf_flash["violations"][0]["code"] == "motion_invalid_flash_hz"
+
+    motion_nan_flash = check_reduced_motion({"animations": [{"id": "f-nan", "duration_ms": 200, "flash_hz": float("nan"), "respects_reduced_motion": True}]})
+    assert motion_nan_flash["gate_passed"] is False
+    assert motion_nan_flash["violations"][0]["code"] == "motion_invalid_flash_hz"
+
+
+def test_string_booleans_never_coerce_truthy_and_missing_focus_visible_fails() -> None:
+    # String "false" for disabled must NOT skip keyboard checks (and fails kb_invalid_bool)
+    kb_str_disabled = check_keyboard({"controls": [{"id": "b1", "tag": "div", "disabled": "false"}]})
+    assert kb_str_disabled["gate_passed"] is False
+    codes = {v["code"] for v in kb_str_disabled["violations"]}
+    assert {"kb_invalid_bool", "kb_not_focusable", "kb_missing_focus_visible"}.issubset(codes)
+
+    # Missing focus_visible on enabled native button must fail closed
+    kb_missing_fv = check_keyboard({"controls": [{"id": "b2", "tag": "button", "keys": ["Enter", "Space"]}]})
+    assert kb_missing_fv["gate_passed"] is False
+    assert kb_missing_fv["violations"][0]["code"] == "kb_missing_focus_visible"
+
+    # String "false" for essential / prefers_reduced_motion_media_query / fallback must fail closed
+    motion_str_bools = check_reduced_motion({
+        "prefers_reduced_motion_media_query": "false",
+        "animations": [
+            {"id": "a1", "duration_ms": 300, "essential": "false", "respects_reduced_motion": "false", "reduced_motion_fallback": "false"},
+        ],
+    })
+    assert motion_str_bools["gate_passed"] is False
+    mcodes = {v["code"] for v in motion_str_bools["violations"]}
+    assert {"motion_invalid_bool", "motion_unguarded_animation"}.issubset(mcodes)
+
+    # String "true" is also rejected as non-boolean
+    motion_str_true = check_reduced_motion({
+        "prefers_reduced_motion_media_query": "true",
+        "animations": [],
+    })
+    assert motion_str_true["gate_passed"] is False
+    assert {"motion_invalid_bool", "motion_empty_section"}.issubset({v["code"] for v in motion_str_true["violations"]})

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from typing import Any
 
 from .envelope import make_envelope
@@ -17,7 +18,23 @@ _COMPOSITE_ROLES = frozenset({"tablist", "listbox", "menu", "combobox"})
 
 
 def _is_number(val: Any) -> bool:
-    return not isinstance(val, bool) and isinstance(val, (int, float))
+    return not isinstance(val, bool) and isinstance(val, (int, float)) and math.isfinite(val)
+
+
+def _require_bool(obj: dict[str, Any], key: str, *, default: bool = False) -> tuple[bool, bool]:
+    """Return (value, is_valid); reject strings or non-bool values instead of truthy coercion."""
+    if key not in obj:
+        return default, True
+    val = obj[key]
+    if isinstance(val, bool):
+        return val, True
+    return False, False
+
+
+def _valid_reduced_motion_fallback(val: Any) -> bool:
+    if not isinstance(val, str):
+        return False
+    return val.strip().lower() not in {"", "false", "none", "null", "0"}
 
 
 def check_touch_targets(spec: dict[str, Any], *, strict: bool = False) -> dict[str, Any]:
@@ -46,10 +63,11 @@ def check_touch_targets(spec: dict[str, Any], *, strict: bool = False) -> dict[s
         w = tgt.get("width_px")
         h = tgt.get("height_px")
         if not _is_number(w) or not _is_number(h):
+            code = "touch_invalid_dimensions" if (isinstance(w, (int, float)) or isinstance(h, (int, float))) and not (isinstance(w, bool) or isinstance(h, bool)) else "touch_missing_dimensions"
             violations.append({
-                "code": "touch_missing_dimensions",
+                "code": code,
                 "target_id": tid,
-                "message": f"Target {tid!r} missing numeric width_px/height_px",
+                "message": f"Target {tid!r} missing finite numeric width_px/height_px",
             })
             continue
         if w <= 0 or h <= 0:
@@ -85,8 +103,8 @@ def check_touch_targets(spec: dict[str, Any], *, strict: bool = False) -> dict[s
                 violations.append({
                     "code": "touch_invalid_spacing",
                     "target_id": tid,
-                    "spacing_px": spacing,
-                    "message": f"Target {tid!r} spacing_px must be a non-negative number",
+                    "spacing_px": spacing if _is_number(spacing) else str(spacing),
+                    "message": f"Target {tid!r} spacing_px must be a finite non-negative number",
                 })
             elif spacing < 8:
                 warnings.append({
@@ -135,7 +153,46 @@ def check_keyboard(spec: dict[str, Any]) -> dict[str, Any]:
         role = str(ctrl.get("role") or "").lower()
         native = tag in _NATIVE_INTERACTIVE_TAGS
         tabindex = ctrl.get("tabindex")
-        disabled = bool(ctrl.get("disabled", False))
+        disabled, ok = _require_bool(ctrl, "disabled", default=False)
+        if not ok:
+            violations.append({
+                "code": "kb_invalid_bool",
+                "control_id": cid,
+                "field": "disabled",
+                "message": f"Control {cid!r} field 'disabled' must be a JSON boolean",
+            })
+        focusable_flag, ok = _require_bool(ctrl, "focusable", default=False)
+        if not ok:
+            violations.append({
+                "code": "kb_invalid_bool",
+                "control_id": cid,
+                "field": "focusable",
+                "message": f"Control {cid!r} field 'focusable' must be a JSON boolean",
+            })
+        has_click, ok = _require_bool(ctrl, "has_click_handler", default=False)
+        if not ok:
+            violations.append({
+                "code": "kb_invalid_bool",
+                "control_id": cid,
+                "field": "has_click_handler",
+                "message": f"Control {cid!r} field 'has_click_handler' must be a JSON boolean",
+            })
+        traps_focus, ok = _require_bool(ctrl, "traps_focus", default=False)
+        if not ok:
+            violations.append({
+                "code": "kb_invalid_bool",
+                "control_id": cid,
+                "field": "traps_focus",
+                "message": f"Control {cid!r} field 'traps_focus' must be a JSON boolean",
+            })
+        has_escape_exit, ok = _require_bool(ctrl, "has_escape_exit", default=False)
+        if not ok:
+            violations.append({
+                "code": "kb_invalid_bool",
+                "control_id": cid,
+                "field": "has_escape_exit",
+                "message": f"Control {cid!r} field 'has_escape_exit' must be a JSON boolean",
+            })
         keys = {str(k) for k in (ctrl.get("keys") or [])}
 
         if tabindex is not None:
@@ -154,35 +211,43 @@ def check_keyboard(spec: dict[str, Any]) -> dict[str, Any]:
                 })
 
         if not disabled:
-            focusable = native or (isinstance(tabindex, int) and not isinstance(tabindex, bool) and tabindex >= 0) or bool(ctrl.get("focusable", False))
+            focusable = native or (isinstance(tabindex, int) and not isinstance(tabindex, bool) and tabindex >= 0) or focusable_flag
             if not focusable:
                 violations.append({
                     "code": "kb_not_focusable",
                     "control_id": cid,
                     "message": f"Interactive control {cid!r} ({tag or role or 'unknown'}) is not keyboard focusable",
                 })
-            if not native and ctrl.get("has_click_handler", False) and not ({"Enter", "Space"} & keys):
+            if not native and has_click and not ({"Enter", "Space"} & keys):
                 violations.append({
                     "code": "kb_missing_activation_key",
                     "control_id": cid,
                     "message": f"Non-native clickable control {cid!r} missing Enter/Space keyboard activation",
                 })
-            if ctrl.get("focus_visible") is False:
+            focus_visible_val, fv_ok = _require_bool(ctrl, "focus_visible", default=False)
+            if not fv_ok:
+                violations.append({
+                    "code": "kb_invalid_bool",
+                    "control_id": cid,
+                    "field": "focus_visible",
+                    "message": f"Control {cid!r} field 'focus_visible' must be a JSON boolean",
+                })
+            if not focus_visible_val:
                 violations.append({
                     "code": "kb_missing_focus_visible",
                     "control_id": cid,
-                    "message": f"Control {cid!r} suppresses visible focus indicator",
+                    "message": f"Control {cid!r} must explicitly declare focus_visible: true",
                 })
 
         if role in _OVERLAY_ROLES:
-            if ctrl.get("traps_focus") and not ctrl.get("has_escape_exit", False):
+            if traps_focus and not has_escape_exit:
                 violations.append({
                     "code": "kb_keyboard_trap",
                     "control_id": cid,
                     "role": role,
                     "message": f"Overlay {cid!r} ({role}) traps focus without an Escape/exit path",
                 })
-            if role in {"dialog", "alertdialog"} and "Escape" not in keys and not ctrl.get("has_escape_exit", False):
+            if role in {"dialog", "alertdialog"} and "Escape" not in keys and not has_escape_exit:
                 violations.append({
                     "code": "kb_missing_escape",
                     "control_id": cid,
@@ -225,10 +290,17 @@ def check_reduced_motion(spec: dict[str, Any]) -> dict[str, Any]:
     animations = spec.get("animations")
     if not isinstance(animations, list):
         raise TargetFailure("malformed", "reduced_motion.animations must be a list", operation="check_reduced_motion")
-    global_opt_in = bool(spec.get("prefers_reduced_motion_media_query", False))
+    global_opt_in, opt_in_ok = _require_bool(spec, "prefers_reduced_motion_media_query", default=False)
 
     violations: list[dict[str, Any]] = []
     warnings: list[dict[str, Any]] = []
+
+    if not opt_in_ok:
+        violations.append({
+            "code": "motion_invalid_bool",
+            "field": "prefers_reduced_motion_media_query",
+            "message": "prefers_reduced_motion_media_query must be a JSON boolean",
+        })
 
     if not animations and not global_opt_in:
         violations.append({
@@ -246,7 +318,7 @@ def check_reduced_motion(spec: dict[str, Any]) -> dict[str, Any]:
             violations.append({
                 "code": "motion_invalid_duration",
                 "animation_id": aid,
-                "message": f"Animation {aid!r} duration_ms must be a non-negative number",
+                "message": f"Animation {aid!r} duration_ms must be a finite non-negative number",
             })
             continue
         flash_hz = anim.get("flash_hz")
@@ -255,7 +327,7 @@ def check_reduced_motion(spec: dict[str, Any]) -> dict[str, Any]:
                 violations.append({
                     "code": "motion_invalid_flash_hz",
                     "animation_id": aid,
-                    "message": f"Animation {aid!r} flash_hz must be a non-negative number",
+                    "message": f"Animation {aid!r} flash_hz must be a finite non-negative number",
                 })
             elif flash_hz > MAX_FLASH_HZ:
                 violations.append({
@@ -266,9 +338,39 @@ def check_reduced_motion(spec: dict[str, Any]) -> dict[str, Any]:
                     "message": f"Animation {aid!r} flashes at {flash_hz}Hz, exceeding {MAX_FLASH_HZ}Hz limit",
                 })
 
-        essential = bool(anim.get("essential", False))
-        respects = bool(anim.get("respects_reduced_motion", False)) or bool(anim.get("reduced_motion_fallback"))
-        is_infinite = bool(anim.get("infinite", False))
+        essential, ok = _require_bool(anim, "essential", default=False)
+        if not ok:
+            violations.append({
+                "code": "motion_invalid_bool",
+                "animation_id": aid,
+                "field": "essential",
+                "message": f"Animation {aid!r} field 'essential' must be a JSON boolean",
+            })
+        respects_flag, ok = _require_bool(anim, "respects_reduced_motion", default=False)
+        if not ok:
+            violations.append({
+                "code": "motion_invalid_bool",
+                "animation_id": aid,
+                "field": "respects_reduced_motion",
+                "message": f"Animation {aid!r} field 'respects_reduced_motion' must be a JSON boolean",
+            })
+        is_infinite, ok = _require_bool(anim, "infinite", default=False)
+        if not ok:
+            violations.append({
+                "code": "motion_invalid_bool",
+                "animation_id": aid,
+                "field": "infinite",
+                "message": f"Animation {aid!r} field 'infinite' must be a JSON boolean",
+            })
+        pausable, ok = _require_bool(anim, "pausable", default=False)
+        if not ok:
+            violations.append({
+                "code": "motion_invalid_bool",
+                "animation_id": aid,
+                "field": "pausable",
+                "message": f"Animation {aid!r} field 'pausable' must be a JSON boolean",
+            })
+        respects = respects_flag or _valid_reduced_motion_fallback(anim.get("reduced_motion_fallback"))
 
         if duration_ms > 0 and not essential and not respects and not global_opt_in:
             violations.append({
@@ -277,7 +379,7 @@ def check_reduced_motion(spec: dict[str, Any]) -> dict[str, Any]:
                 "duration_ms": duration_ms,
                 "message": f"Non-essential animation {aid!r} ({duration_ms}ms) lacks prefers-reduced-motion handling",
             })
-        if is_infinite and not essential and not respects and not bool(anim.get("pausable", False)):
+        if is_infinite and not essential and not respects and not pausable:
             violations.append({
                 "code": "motion_infinite_unguarded",
                 "animation_id": aid,

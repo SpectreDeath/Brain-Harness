@@ -10,7 +10,7 @@
   "keyboard": {
     "controls": [
       { "id": "save-btn", "tag": "button", "role": "button", "focus_visible": true, "keys": ["Enter", "Space"] },
-      { "id": "settings-dialog", "tag": "div", "role": "dialog", "tabindex": -1, "focusable": true, "traps_focus": true, "has_escape_exit": true, "keys": ["Escape", "Tab"] },
+      { "id": "settings-dialog", "tag": "div", "role": "dialog", "tabindex": -1, "focusable": true, "focus_visible": true, "traps_focus": true, "has_escape_exit": true, "keys": ["Escape", "Tab"] },
       { "id": "view-tabs", "tag": "div", "role": "tablist", "tabindex": 0, "focus_visible": true, "keys": ["ArrowLeft", "ArrowRight", "Home", "End", "Enter", "Space"] }
     ]
   },
