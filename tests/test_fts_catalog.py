@@ -23,14 +23,14 @@ from _compose.landscape_kg import compile_landscape_graph  # noqa: E402
 def test_capability_count_reconciliation_and_fts_parity(tmp_path: Path) -> None:
     graph = compile_landscape_graph(REPO_ROOT)
     assert graph["harness_count"] == 29
-    assert graph["declared_capability_count"] == 181
-    assert graph["unique_declared_capability_count"] == 180
-    assert graph["ontology_capability_count"] == graph["capability_count"] == 221
+    assert graph["declared_capability_count"] == 182
+    assert graph["unique_declared_capability_count"] == 181
+    assert graph["ontology_capability_count"] == graph["capability_count"] == 222
 
     db_path = tmp_path / "catalog.sqlite"
     built = build_fts_catalog(REPO_ROOT, db_path=db_path)
     assert built["harness_count"] == 29
-    assert built["declared_capability_count"] == 181
+    assert built["declared_capability_count"] == 182
     assert db_path.is_file()
 
     parity = verify_fts_catalog_parity(REPO_ROOT, db_path=db_path)
@@ -56,7 +56,7 @@ def test_fts_search_match_modes_facets_meta_and_cli(tmp_path: Path) -> None:
 
     meta = get_fts_meta(db_path, include_cards=False)
     assert meta["harness_count"] == 29
-    assert meta["declared_capability_count"] == 181
+    assert meta["declared_capability_count"] == 182
     assert "harnesses" not in meta
     assert "sarif/2.1.0" in meta["ports"]
 
@@ -88,4 +88,4 @@ def test_fts_search_match_modes_facets_meta_and_cli(tmp_path: Path) -> None:
 
     r3 = runner.invoke(compose_cli.cli, ["search-fts", "--db", str(db_path), "--meta-only"])
     assert r3.exit_code == 0, r3.output
-    assert json.loads(r3.output)["declared_capability_count"] == 181
+    assert json.loads(r3.output)["declared_capability_count"] == 182

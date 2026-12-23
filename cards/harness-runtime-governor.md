@@ -5,7 +5,7 @@ domain: "agent_orchestration"
 icm_form: "context_map"
 version: "1.0.0"
 cli: ".agents/skills/shim-harness-governor/scripts/gov_cli.py"
-capabilities: ["session_tree_audit", "permission_tier_check", "symlink_sandbox_guard", "antagonistic_review_gate", "shim_command_precedence", "tempfile_user_lifecycle_hooks", "private_git_alternates_snapshots", "repo_instruction_trust_gate"]
+capabilities: ["session_tree_audit", "permission_tier_check", "symlink_sandbox_guard", "antagonistic_review_gate", "shim_command_precedence", "tempfile_user_lifecycle_hooks", "private_git_alternates_snapshots", "repo_instruction_trust_gate", "patchbay_session_graph"]
 requires_ports: ["json/any"]
 provides_ports: ["pipeline_report/1", "bundle/2", "kg_triples/1"]
 snap_targets: ["harness-knowledge-graph", "harness-ontology-spider"]
@@ -68,6 +68,8 @@ Entrypoint: `python .agents/skills/shim-harness-governor/scripts/gov_cli.py`
 | `snapshot-checkpoint` | `python .agents/skills/shim-harness-governor/scripts/gov_cli.py snapshot-checkpoint` | Create a zero-pollution git snapshot checkpoint in an external alternates store. |
 | `snapshot-diff` | `python .agents/skills/shim-harness-governor/scripts/gov_cli.py snapshot-diff` | List files modified between snapshot commits or against the working tree. |
 | `snapshot-restore` | `python .agents/skills/shim-harness-governor/scripts/gov_cli.py snapshot-restore` | Restore working tree to BEFORE_SHA unless concurrent human edits conflict. |
+| `patchbay-graph` | `python .agents/skills/shim-harness-governor/scripts/gov_cli.py patchbay-graph` | Build a fail-closed Patchbay session graph from receipts, detect repeated work & emit KG triples. |
+| `patchbay-replay` | `python .agents/skills/shim-harness-governor/scripts/gov_cli.py patchbay-replay` | Export deterministic, data-only Patchbay replay/scrub frames for dashboard rendering. |
 
 ## Snap-Together Protocol
 

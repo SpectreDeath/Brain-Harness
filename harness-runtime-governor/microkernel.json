@@ -16,7 +16,8 @@
     "shim_command_precedence",
     "tempfile_user_lifecycle_hooks",
     "private_git_alternates_snapshots",
-    "repo_instruction_trust_gate"
+    "repo_instruction_trust_gate",
+    "patchbay_session_graph"
   ],
   "task_loop": {
     "stages": [

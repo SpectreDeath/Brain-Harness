@@ -285,6 +285,7 @@ activates(harness_runtime_governor, shim_command_precedence).
 activates(harness_runtime_governor, tempfile_user_lifecycle_hooks).
 activates(harness_runtime_governor, private_git_alternates_snapshots).
 activates(harness_runtime_governor, repo_instruction_trust_gate).
+activates(harness_runtime_governor, patchbay_session_graph).
 requires_port(harness_runtime_governor, json_any).
 provides_port(harness_runtime_governor, pipeline_report_1).
 provides_port(harness_runtime_governor, bundle_2).
@@ -503,6 +504,7 @@ sub_capability(overflow_only_compaction, context_engineering).
 sub_capability(paired_ttest_eval, agent_reliability).
 sub_capability(pareto_candidate_scoring, agent_evolution).
 sub_capability(passive_network_diagnostics, security_forensics).
+sub_capability(patchbay_session_graph, agent_runtime).
 sub_capability(pcb_dfm_bom_audit, electronics_engineering).
 sub_capability(permission_tier_check, agent_runtime).
 sub_capability(pii_column_detection, data_engineering).

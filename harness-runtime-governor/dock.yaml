@@ -62,3 +62,12 @@ entrypoints:
         fixtures/gov_manifest.json --detail summary
       workdir: .
       expected_output: GOV-DEMO-001
+  patchbay-fixtures:
+    description: Build Patchbay session graph from synthetic receipt fixture and detect
+      repeated work (fail closed on cycles or missing receipts).
+    write_path: false
+    steps:
+    - command: python .agents/skills/shim-harness-governor/scripts/gov_cli.py patchbay-graph
+        fixtures/patchbay_manifest.json --detail summary
+      workdir: .
+      expected_output: session-patchbay-01

@@ -17,4 +17,6 @@ Entrypoint script: `.agents/skills/shim-harness-governor/scripts/gov_cli.py`
 | `audit-hooks <HOOKS_JSON>` | Audit user-only lifecycle hooks (`on_session_start`, `pre_bash`, `post_bash`, `post_turn`) with tempfile stdio capture. |
 | `check-repo-trust <WORKSPACE>` | Enforce per-folder trust gating for repo instructions/skills and keep hooks/MCP user-only. |
 | `snapshot-checkpoint` / `snapshot-diff` / `snapshot-restore` | Manage zero-pollution per-turn git undo checkpoints in an external `alternates` store with concurrent-edit conflict detection. |
+| `patchbay-graph <MANIFEST>` | Build fail-closed Patchbay session DAG from receipts, detect repeated work (step+inputs hash), pack `gov_core.bundle/2`, and export `gov_core.kg_triples/1`. |
+| `patchbay-replay <MANIFEST>` | Export deterministic, data-only Patchbay replay/scrub frames (`gov_core.patchbay_replay/1`) for dashboard rendering. |
 | `run-pipeline <MANIFEST>` | Run end-to-end session, sandbox, skill precedence, and review pipeline. |

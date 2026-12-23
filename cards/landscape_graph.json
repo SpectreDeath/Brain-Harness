@@ -2,13 +2,13 @@
   "schema": "compose_core.landscape_graph/1",
   "subject": "spawned-harnesses:landscape",
   "harness_count": 29,
-  "capability_count": 221,
-  "declared_capability_count": 181,
-  "unique_declared_capability_count": 180,
-  "ontology_capability_count": 221,
+  "capability_count": 222,
+  "declared_capability_count": 182,
+  "unique_declared_capability_count": 181,
+  "ontology_capability_count": 222,
   "snap_edge_count": 65,
   "delegation_count": 62,
-  "triple_count": 833,
+  "triple_count": 835,
   "harnesses": {
     "harness-agent-reliability": {
       "harness": "harness-agent-reliability",
@@ -2836,7 +2836,8 @@
         "shim_command_precedence",
         "tempfile_user_lifecycle_hooks",
         "private_git_alternates_snapshots",
-        "repo_instruction_trust_gate"
+        "repo_instruction_trust_gate",
+        "patchbay_session_graph"
       ],
       "requires_ports": [
         "json/any"
@@ -2879,7 +2880,9 @@
         "check-repo-trust",
         "snapshot-checkpoint",
         "snapshot-diff",
-        "snapshot-restore"
+        "snapshot-restore",
+        "patchbay-graph",
+        "patchbay-replay"
       ],
       "domain_tags": [
         "runtime",
@@ -5146,6 +5149,17 @@
         "net diagnose"
       ]
     },
+    "patchbay_session_graph": {
+      "id": "patchbay_session_graph",
+      "parent": "agent_runtime",
+      "aliases": [
+        "patchbay",
+        "session graph",
+        "repeated work",
+        "replay scrub",
+        "approval-wait"
+      ]
+    },
     "pcb_dfm_bom_audit": {
       "id": "pcb_dfm_bom_audit",
       "parent": "electronics_engineering",
@@ -6405,6 +6419,10 @@
     {
       "child": "passive_network_diagnostics",
       "parent": "security_forensics"
+    },
+    {
+      "child": "patchbay_session_graph",
+      "parent": "agent_runtime"
     },
     {
       "child": "pcb_dfm_bom_audit",
@@ -9756,6 +9774,13 @@
       "subject": "cap:passive_network_diagnostics",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:security_forensics",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
+      "subject": "cap:patchbay_session_graph",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:agent_runtime",
       "provenance": "comp:capability_ontology",
       "inferred": false
     },
@@ -13933,6 +13958,13 @@
     },
     {
       "subject": "harness-runtime-governor",
+      "predicate": "ACTIVATES",
+      "object": "cap:patchbay_session_graph",
+      "provenance": "comp:microkernel:harness-runtime-governor",
+      "inferred": false
+    },
+    {
+      "subject": "harness-runtime-governor",
       "predicate": "REQUIRES",
       "object": "port:json/any",
       "provenance": "comp:microkernel:harness-runtime-governor",
@@ -14992,5 +15024,5 @@
       }
     }
   ],
-  "landscape_sha256": "07c4626c74c57a92336df1c4671f615ff42289983382b83bafa786186e58e70b"
+  "landscape_sha256": "83f4ca5d340f0248b315022941176bf10e1cf50d6ffc5b2bd8dd13f998c2722c"
 }
