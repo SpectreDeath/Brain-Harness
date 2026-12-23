@@ -28,14 +28,19 @@ from evo_core import (
     emit_json,
     evaluate_compass_r3_candidates,
     evaluate_frontier_promotion,
+    evaluate_grove_ab_test,
     export_knowledge_graph_triples,
     guarded,
     index_candidate_filesystem,
+    ingest_corrections_to_lessons,
     inspect_evo_bundle,
     plan_fork_round_and_diversity,
+    propose_tool_instruction_revision,
     reflect_file,
     repair_corrupted_toolcall_json,
+    rollback_grove_revision,
     run_evo_pipeline,
+    run_grove_cycle,
 )
 from evo_core.io_guard import bounded_read_json, bounded_read_text
 
@@ -179,6 +184,109 @@ def cmd_audit_rollback_safety(spec_json: Path) -> None:
     """Verify external git alternates snapshot isolation and fsmonitor safety for evolution trials."""
     spec = bounded_read_json(spec_json, Budgets().max_bytes, operation="audit_rollback_safety")
     emit_json(audit_evolution_rollback_safety(spec, source_label=str(spec_json)))
+
+
+@cli.command("grove-lesson")
+@click.argument("correction_json", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@guarded
+def cmd_grove_lesson(correction_json: Path) -> None:
+    """Parse correction record(s) into inert, non-executable Grove lesson records (data only)."""
+    data = bounded_read_json(correction_json, Budgets().max_bytes, operation="grove_lesson")
+    if isinstance(data, dict) and isinstance(data.get("corrections"), list):
+        items = data["corrections"]
+        touched = data.get("touched_paths") or ()
+    elif isinstance(data, list):
+        items = data
+        touched = ()
+    else:
+        items = [data]
+        touched = ()
+    emit_json(ingest_corrections_to_lessons(items, touched_paths=touched, source_label=str(correction_json)))
+
+
+@cli.command("grove-propose")
+@click.argument("spec_json", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--allow-flagged", is_flag=True, default=False)
+@guarded
+def cmd_grove_propose(spec_json: Path, allow_flagged: bool) -> None:
+    """Propose a tool-instruction revision from a prior revision snapshot and Grove lesson records."""
+    spec = bounded_read_json(spec_json, Budgets().max_bytes, operation="grove_propose")
+    lessons = spec.get("lessons")
+    if lessons is None and spec.get("corrections") is not None:
+        l_env = ingest_corrections_to_lessons(spec["corrections"], source_label=str(spec_json))
+        lessons = l_env["facets"]["grove_lessons"]["data"]["lessons"]
+    emit_json(
+        propose_tool_instruction_revision(
+            spec["prior_revision"],
+            lessons or [],
+            candidate_revision_id=spec.get("candidate_revision_id"),
+            allow_flagged_lessons=allow_flagged or bool(spec.get("allow_flagged_lessons", False)),
+            source_label=str(spec_json),
+        )
+    )
+
+
+@cli.command("grove-ab-test")
+@click.argument("spec_json", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--confidence-level", type=float, default=None)
+@click.option("--min-lower-bound", type=float, default=None)
+@click.option("--min-samples", type=int, default=None)
+@guarded
+def cmd_grove_ab_test(
+    spec_json: Path,
+    confidence_level: float | None,
+    min_lower_bound: float | None,
+    min_samples: int | None,
+) -> None:
+    """Evaluate a Grove revision proposal on unseen held-out examples gated on CI lower bound."""
+    spec = bounded_read_json(spec_json, Budgets().max_bytes, operation="grove_ab_test")
+    proposal = spec["proposal"]
+    if isinstance(proposal, dict) and "facets" in proposal:
+        proposal = proposal["facets"]["grove_revision_proposal"]["data"]
+    emit_json(
+        evaluate_grove_ab_test(
+            proposal,
+            spec.get("held_out_examples") or [],
+            training_example_ids=spec.get("training_example_ids") or (),
+            touched_paths=spec.get("touched_paths") or (),
+            confidence_level=confidence_level if confidence_level is not None else float(spec.get("confidence_level", 0.95)),
+            min_lower_bound=min_lower_bound if min_lower_bound is not None else float(spec.get("min_lower_bound", 0.0)),
+            min_samples=min_samples if min_samples is not None else int(spec.get("min_samples", 2)),
+            active_is_candidate=bool(spec.get("active_is_candidate", False)),
+            source_label=str(spec_json),
+        )
+    )
+
+
+@cli.command("grove-rollback")
+@click.argument("state_json", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--reason", type=str, default=None)
+@guarded
+def cmd_grove_rollback(state_json: Path, reason: str | None) -> None:
+    """Roll back an active Grove tool-instruction revision to its prior snapshot."""
+    spec = bounded_read_json(state_json, Budgets().max_bytes, operation="grove_rollback")
+    emit_json(
+        rollback_grove_revision(
+            spec,
+            reason=reason or str(spec.get("reason") or "regression_on_held_out"),
+            evidence_ref=spec.get("evidence_ref"),
+            source_label=str(state_json),
+        )
+    )
+
+
+@cli.command("grove-cycle")
+@click.argument("manifest", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--detail", type=click.Choice(["auto", "summary", "complete"]), default="summary", show_default=True)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_grove_cycle(manifest: Path, detail: str, output: Path | None) -> None:
+    """Run an end-to-end Grove cycle (lesson -> proposal -> CI A/B gate -> rollback/ship -> KG triples)."""
+    report = run_grove_cycle(manifest, budgets=Budgets())
+    if detail == "summary":
+        emit_json({k: v for k, v in report.items() if k not in ("bundle", "kg_triples")}, output)
+    else:
+        emit_json(deliver_budgeted_result(report, detail=detail), output)
 
 
 if __name__ == "__main__":

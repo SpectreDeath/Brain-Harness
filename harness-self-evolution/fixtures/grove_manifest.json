@@ -1,0 +1,31 @@
+{
+  "case_id": "GROVE-DEMO-001",
+  "notes": "Synthetic Grove demo fixture: inert correction lesson -> tool-instruction revision proposal -> unseen held-out CI A/B gate -> KG triples.",
+  "prior_revision": {
+    "revision_id": "search_tool@r1",
+    "tool_name": "search_tool",
+    "version": 1,
+    "instructions": "Return JSON with keys: tool, status, summary."
+  },
+  "corrections": [
+    {
+      "correction_id": "corr-demo-001",
+      "tool_name": "search_tool",
+      "observed_error": "Summary omitted source provenance identifiers",
+      "corrected_guidance": "Always cite verified source_id values inside the summary field.",
+      "source_run_id": "demo-run-01",
+      "example_id": "train-demo-01"
+    }
+  ],
+  "training_example_ids": ["train-demo-01"],
+  "confidence_level": 0.95,
+  "min_lower_bound": 0.0,
+  "min_samples": 2,
+  "held_out_examples": [
+    {"example_id": "ho-demo-01", "baseline_score": 0.40, "candidate_score": 0.85},
+    {"example_id": "ho-demo-02", "baseline_score": 0.50, "candidate_score": 0.88},
+    {"example_id": "ho-demo-03", "baseline_score": 0.35, "candidate_score": 0.80},
+    {"example_id": "ho-demo-04", "baseline_score": 0.45, "candidate_score": 0.82},
+    {"example_id": "ho-demo-05", "baseline_score": 0.42, "candidate_score": 0.79}
+  ]
+}

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+import subprocess
 import sys
 
 import pytest
@@ -336,3 +337,105 @@ def test_grove_cycle_bundle_integrity_and_kg_export() -> None:
     assert pre_report["grove_summary"]["rollback"] is True
     assert pre_report["grove_summary"]["rollback_detail"] is None
     assert pre_report["envelope_count"] == 3
+
+
+def test_grove_cli_commands_and_demo_fixture(tmp_path: Path) -> None:
+    cli = HARNESS_ROOT / ".agents" / "skills" / "harness-compass" / "scripts" / "evo_cli.py"
+    demo = HARNESS_ROOT / "fixtures" / "grove_manifest.json"
+
+    # grove-cycle summary & complete
+    p_cycle = subprocess.run(
+        [sys.executable, str(cli), "grove-cycle", str(demo), "--detail", "complete"],
+        cwd=str(HARNESS_ROOT),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=True,
+    )
+    cycle_out = json.loads(p_cycle.stdout)
+    assert cycle_out["case_id"] == "GROVE-DEMO-001"
+    assert cycle_out["grove_summary"]["decision"] == "ship"
+    assert cycle_out["kg_triples"]["schema"] == "evo_core.kg_triples/1"
+    assert cycle_out["kg_triples_count"] >= 7
+
+    # grove-lesson
+    corr_file = tmp_path / "corr.json"
+    corr_file.write_text(
+        json.dumps({"tool_name": "search_tool", "corrected_guidance": "Quote source_id.", "example_id": "t1"}),
+        encoding="utf-8",
+    )
+    p_lesson = subprocess.run(
+        [sys.executable, str(cli), "grove-lesson", str(corr_file)],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=True,
+    )
+    lessons = json.loads(p_lesson.stdout)["facets"]["grove_lessons"]["data"]["lessons"]
+    assert len(lessons) == 1 and lessons[0]["executable"] is False
+
+    # grove-propose
+    prop_file = tmp_path / "prop.json"
+    prop_file.write_text(json.dumps({"prior_revision": _prior_rev(), "lessons": lessons}), encoding="utf-8")
+    p_prop = subprocess.run(
+        [sys.executable, str(cli), "grove-propose", str(prop_file)],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=True,
+    )
+    prop_env = json.loads(p_prop.stdout)
+    assert prop_env["facets"]["grove_revision_proposal"]["data"]["auto_adopted"] is False
+
+    # grove-ab-test (regression negative test via CLI)
+    ab_file = tmp_path / "ab.json"
+    ab_file.write_text(
+        json.dumps(
+            {
+                "proposal": prop_env,
+                "held_out_examples": [
+                    {"example_id": "h1", "baseline_score": 0.9, "candidate_score": 0.5},
+                    {"example_id": "h2", "baseline_score": 0.8, "candidate_score": 0.4},
+                ],
+                "active_is_candidate": True,
+            }
+        ),
+        encoding="utf-8",
+    )
+    p_ab = subprocess.run(
+        [sys.executable, str(cli), "grove-ab-test", str(ab_file)],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=True,
+    )
+    ab_data = json.loads(p_ab.stdout)["facets"]["grove_ab_gate"]["data"]
+    assert ab_data["decision"] == "rollback_regression"
+    assert ab_data["rollback"] is True
+
+    # grove-rollback
+    prop_data = prop_env["facets"]["grove_revision_proposal"]["data"]
+    rb_file = tmp_path / "rb.json"
+    rb_file.write_text(
+        json.dumps(
+            {
+                "active_revision": {
+                    "revision_id": prop_data["candidate_revision_id"],
+                    "tool_name": prop_data["tool_name"],
+                    "version": prop_data["candidate_version"],
+                    "instructions": prop_data["proposed_instructions"],
+                    "sha256": prop_data["candidate_sha256"],
+                },
+                "history": [_prior_rev()],
+            }
+        ),
+        encoding="utf-8",
+    )
+    p_rb = subprocess.run(
+        [sys.executable, str(cli), "grove-rollback", str(rb_file), "--reason", "cli_regression"],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=True,
+    )
+    assert json.loads(p_rb.stdout)["facets"]["grove_rollback"]["data"]["restored_revision_id"] == "search_tool@r1"
