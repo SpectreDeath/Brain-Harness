@@ -2,13 +2,13 @@
   "schema": "compose_core.landscape_graph/1",
   "subject": "spawned-harnesses:landscape",
   "harness_count": 29,
-  "capability_count": 219,
-  "declared_capability_count": 179,
-  "unique_declared_capability_count": 178,
-  "ontology_capability_count": 219,
+  "capability_count": 220,
+  "declared_capability_count": 180,
+  "unique_declared_capability_count": 179,
+  "ontology_capability_count": 220,
   "snap_edge_count": 65,
   "delegation_count": 62,
-  "triple_count": 828,
+  "triple_count": 831,
   "harnesses": {
     "harness-agent-reliability": {
       "harness": "harness-agent-reliability",
@@ -2339,7 +2339,8 @@
         "mcp_acp_transport_audit",
         "session_local_mcp_fail_closed",
         "lazy_mcp_cli_manifest",
-        "subprocess_env_scrubbing"
+        "subprocess_env_scrubbing",
+        "external_mcp_gateway_port"
       ],
       "requires_ports": [
         "action_proposal/1",
@@ -2350,7 +2351,8 @@
         "envelope/1",
         "bundle/2",
         "kg_triples/1",
-        "records/1"
+        "records/1",
+        "mcp_gateway/1"
       ],
       "default_entrypoint": {
         "args": [
@@ -2397,6 +2399,7 @@
         "probe",
         "discover",
         "bind",
+        "bind-mcp",
         "adapt",
         "verify",
         "serve",
@@ -4668,6 +4671,16 @@
         "external alternates"
       ]
     },
+    "external_mcp_gateway_port": {
+      "id": "external_mcp_gateway_port",
+      "parent": "portal_connectors",
+      "aliases": [
+        "mcp_gateway/1",
+        "external mcp gateway",
+        "bind-mcp",
+        "kuku-remote"
+      ]
+    },
     "fail_closed_safety_refusal": {
       "id": "fail_closed_safety_refusal",
       "parent": "agent_reliability",
@@ -6183,6 +6196,10 @@
     {
       "child": "external_alternates_rollback_safety",
       "parent": "agent_evolution"
+    },
+    {
+      "child": "external_mcp_gateway_port",
+      "parent": "portal_connectors"
     },
     {
       "child": "fail_closed_safety_refusal",
@@ -9372,6 +9389,13 @@
       "subject": "cap:external_alternates_rollback_safety",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:agent_evolution",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
+      "subject": "cap:external_mcp_gateway_port",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:portal_connectors",
       "provenance": "comp:capability_ontology",
       "inferred": false
     },
@@ -13223,6 +13247,13 @@
     },
     {
       "subject": "harness-portal-hub",
+      "predicate": "ACTIVATES",
+      "object": "cap:external_mcp_gateway_port",
+      "provenance": "comp:microkernel:harness-portal-hub",
+      "inferred": false
+    },
+    {
+      "subject": "harness-portal-hub",
       "predicate": "REQUIRES",
       "object": "port:action_proposal/1",
       "provenance": "comp:microkernel:harness-portal-hub",
@@ -13267,6 +13298,13 @@
       "subject": "harness-portal-hub",
       "predicate": "COMPLEMENTS",
       "object": "port:records/1",
+      "provenance": "comp:microkernel:harness-portal-hub",
+      "inferred": false
+    },
+    {
+      "subject": "harness-portal-hub",
+      "predicate": "COMPLEMENTS",
+      "object": "port:mcp_gateway/1",
       "provenance": "comp:microkernel:harness-portal-hub",
       "inferred": false
     },
@@ -14909,5 +14947,5 @@
       }
     }
   ],
-  "landscape_sha256": "046939d07882243ed71b89deb5d69470d2ef9da3aa65b0007f9537070da4cdf4"
+  "landscape_sha256": "5bba21e3f1324b15e266bd59a243b7ab36aee0921ef6e3d13c36ba2179bb8025"
 }

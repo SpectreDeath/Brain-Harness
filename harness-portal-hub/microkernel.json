@@ -21,7 +21,8 @@
     "mcp_acp_transport_audit",
     "session_local_mcp_fail_closed",
     "lazy_mcp_cli_manifest",
-    "subprocess_env_scrubbing"
+    "subprocess_env_scrubbing",
+    "external_mcp_gateway_port"
   ],
   "task_loop": {
     "stages": [
@@ -77,7 +78,8 @@
       "envelope/1",
       "bundle/2",
       "kg_triples/1",
-      "records/1"
+      "records/1",
+      "mcp_gateway/1"
     ],
     "default_entrypoint": {
       "args": [

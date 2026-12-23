@@ -121,6 +121,7 @@ MERGE (c:Capability {id: "entropy_and_strings"}) MERGE (p:Capability {id: "rever
 MERGE (c:Capability {id: "epistemic_promotion"}) MERGE (p:Capability {id: "memory_governance"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "epistemic_veracity_scoring"}) MERGE (p:Capability {id: "linguistic_forensics"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "external_alternates_rollback_safety"}) MERGE (p:Capability {id: "agent_evolution"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
+MERGE (c:Capability {id: "external_mcp_gateway_port"}) MERGE (p:Capability {id: "portal_connectors"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "fail_closed_safety_refusal"}) MERGE (p:Capability {id: "agent_reliability"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "five_part_diagnostics"}) MERGE (p:Capability {id: "agent_evolution"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "formal_dialog_closure"}) MERGE (p:Capability {id: "ontology_reasoning"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);

@@ -8,6 +8,7 @@ Serve as the single universal connector hub for all spawned harnesses: live read
 
 - **Use Case 1:** Connect local files (incl. synced local cloud-drive paths) and SQLite databases live read-only into normalized, credential-redacted JSON envelopes consumable by any spawned harness. External DB (PostgreSQL/MySQL), object-store (S3/GCS), REST, GraphQL, and MCP connector families are **audit/spec-only** (not live connectors).
 - **Use Case 2:** Audit and route MCP JSON-RPC 2.0 servers/sidecars/gateways and ACP/A2A v1.0 agent-to-agent handoffs with hop-cycle guards, pre-pagination policy auth, and kg_triples/1 provenance.
+- **External MCP Gateway (Connect in Place):** `connections.json` declares `conn:kuku-remote` (`kind: "mcp_gateway"`, `in_place: true`, `vendored: false`, upstream `https://github.com/kukuvm/kuku-remote`) with fail-closed loopback/bounds/quarantine checks and typed `mcp_gateway/1` port emission (`bind-mcp` / `adapt --output-port mcp_gateway/1`). Health checks are non-mutating and honestly report `unreachable` when no local gateway is listening on `127.0.0.1:17581`.
 
 ## Out of Scope
 

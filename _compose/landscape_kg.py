@@ -228,6 +228,7 @@ CAPABILITY_ONTOLOGY: dict[str, tuple[str, tuple[str, ...]]] = {
     "transactional_transcript_last_good": ("context_engineering", ("transactional transcript", "last good", "rollback transcript")),
     "overflow_only_compaction": ("context_engineering", ("overflow compaction", "context overflow", "token budget compaction")),
     "session_local_mcp_fail_closed": ("portal_connectors", ("session local mcp", "fail closed mcp", "mcp session")),
+    "external_mcp_gateway_port": ("portal_connectors", ("mcp_gateway/1", "external mcp gateway", "bind-mcp", "kuku-remote")),
     "lazy_mcp_cli_manifest": ("portal_connectors", ("lazy mcp", "cli manifest", "mcp tool discovery")),
     "subprocess_env_scrubbing": ("portal_connectors", ("env scrubbing", "scrub environment", "subprocess isolation")),
     "tempfile_user_lifecycle_hooks": ("agent_runtime", ("lifecycle hooks", "tempfile hooks", "user hooks")),

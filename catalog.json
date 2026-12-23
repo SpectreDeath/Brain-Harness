@@ -728,7 +728,8 @@
         "envelope/1",
         "bundle/2",
         "kg_triples/1",
-        "records/1"
+        "records/1",
+        "mcp_gateway/1"
       ]
     },
     {
@@ -1422,5 +1423,5 @@
       "port": "kg_triples/1"
     }
   ],
-  "catalog_sha256": "89e8f9f8d7939114a4bcdca3a311900d814f7fdf2c0d6c9e8849f644c262e7ed"
+  "catalog_sha256": "d06905b09d2f8827818c5e3fa38be1eac8b7ab0e97b7afe836d36d7d078fc358"
 }

@@ -32,6 +32,7 @@ ports:
   - bundle/2
   - kg_triples/1
   - records/1
+  - mcp_gateway/1
 entrypoints:
   validate:
     description: Verify required harness files, microkernel/CARD/dock port parity, and skill cards.

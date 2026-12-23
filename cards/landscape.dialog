@@ -238,6 +238,7 @@ activates(harness_portal_hub, mcp_acp_transport_audit).
 activates(harness_portal_hub, session_local_mcp_fail_closed).
 activates(harness_portal_hub, lazy_mcp_cli_manifest).
 activates(harness_portal_hub, subprocess_env_scrubbing).
+activates(harness_portal_hub, external_mcp_gateway_port).
 requires_port(harness_portal_hub, action_proposal_1).
 requires_port(harness_portal_hub, json_any).
 provides_port(harness_portal_hub, pipeline_report_1).
@@ -245,6 +246,7 @@ provides_port(harness_portal_hub, envelope_1).
 provides_port(harness_portal_hub, bundle_2).
 provides_port(harness_portal_hub, kg_triples_1).
 provides_port(harness_portal_hub, records_1).
+provides_port(harness_portal_hub, mcp_gateway_1).
 belongs_to(harness_repo_distiller, knowledge_distillation).
 activates(harness_repo_distiller, verbatim_quote_verification).
 activates(harness_repo_distiller, trajectory_harvesting).
@@ -452,6 +454,7 @@ sub_capability(entropy_and_strings, reverse_engineering).
 sub_capability(epistemic_promotion, memory_governance).
 sub_capability(epistemic_veracity_scoring, linguistic_forensics).
 sub_capability(external_alternates_rollback_safety, agent_evolution).
+sub_capability(external_mcp_gateway_port, portal_connectors).
 sub_capability(fail_closed_safety_refusal, agent_reliability).
 sub_capability(five_part_diagnostics, agent_evolution).
 sub_capability(formal_dialog_closure, ontology_reasoning).

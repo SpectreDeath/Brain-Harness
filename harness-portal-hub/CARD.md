@@ -5,9 +5,9 @@ domain: "portal_and_connectors"
 icm_form: "system_map"
 version: "1.0.0"
 cli: ".agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py"
-capabilities: ["local_and_cloud_storage_portal", "sqlite_readonly_sql_portal", "database_and_silo_connector_audit", "mcp_server_gateway_bridge", "acp_a2a_agent_handoff", "portal_registry_and_kg_projection", "kinetic_typed_action_gate", "mcp_acp_transport_audit", "session_local_mcp_fail_closed", "lazy_mcp_cli_manifest", "subprocess_env_scrubbing"]
+capabilities: ["local_and_cloud_storage_portal", "sqlite_readonly_sql_portal", "database_and_silo_connector_audit", "mcp_server_gateway_bridge", "acp_a2a_agent_handoff", "portal_registry_and_kg_projection", "kinetic_typed_action_gate", "mcp_acp_transport_audit", "session_local_mcp_fail_closed", "lazy_mcp_cli_manifest", "subprocess_env_scrubbing", "external_mcp_gateway_port"]
 requires_ports: ["action_proposal/1", "json/any"]
-provides_ports: ["pipeline_report/1", "envelope/1", "bundle/2", "kg_triples/1", "records/1"]
+provides_ports: ["pipeline_report/1", "envelope/1", "bundle/2", "kg_triples/1", "records/1", "mcp_gateway/1"]
 snap_targets: ["harness-data-viz", "harness-knowledge-graph", "harness-ontology-spider", "harness-stylometry-forensics"]
 delegates_to: ["harness-electronics-lab", "harness-reverse-engineering"]
 invariants: ["Pure-Stdlib Core Seam", "SHA-256 Content-Digest Provenance"]
@@ -21,7 +21,7 @@ invariants: ["Pure-Stdlib Core Seam", "SHA-256 Content-Digest Provenance"]
 │ Invocation: python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py                                                                                                                                                                                                                                                                               │
 │ Triggers: "portal", "connector", "database", "sqlite", "postgres", "cloud-storage", "s3", "gcs"                                                                                                                                                                                                                                                                     │
 │ Requires: "action_proposal/1", "json/any"                                                                                                                                                                                                                                                                                                                           │
-│ Provides: "pipeline_report/1", "envelope/1", "bundle/2", "kg_triples/1", "records/1"                                                                                                                                                                                                                                                                                │
+│ Provides: "pipeline_report/1", "envelope/1", "bundle/2", "kg_triples/1", "records/1", "mcp_gateway/1"                                                                                                                                                                                                                                                               │
 │ Target: Serve as the single universal connector hub for all spawned harnesses: live read-only ingestion for local files (incl. synced local cloud-drive paths) and SQLite; audit/spec-only evaluators for external DB (PostgreSQL/MySQL), object-store (S3/GCS), REST/GraphQL, MCP JSON-RPC 2.0, and ACP/A2A handoffs sealed into ev:<sha256> and portalb:<sha256>. │
 └─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
@@ -38,6 +38,7 @@ invariants: ["Pure-Stdlib Core Seam", "SHA-256 Content-Digest Provenance"]
 
 - **Use Case 1:** Connect local files (incl. synced local cloud-drive paths) and SQLite databases live read-only into normalized, credential-redacted JSON envelopes consumable by any spawned harness. External DB (PostgreSQL/MySQL), object-store (S3/GCS), REST, GraphQL, and MCP connector families are **audit/spec-only** (not live connectors).
 - **Use Case 2:** Audit and route MCP JSON-RPC 2.0 servers/sidecars/gateways and ACP/A2A v1.0 agent-to-agent handoffs with hop-cycle guards, pre-pagination policy auth, and kg_triples/1 provenance.
+- **External MCP Gateway (Connect in Place):** `connections.json` declares `conn:kuku-remote` (`kind: "mcp_gateway"`, `in_place: true`, `vendored: false`, upstream `https://github.com/kukuvm/kuku-remote`) with fail-closed loopback/bounds/quarantine checks and typed `mcp_gateway/1` port emission (`bind-mcp` / `adapt --output-port mcp_gateway/1`). Health checks are non-mutating and honestly report `unreachable` when no local gateway is listening on `127.0.0.1:17581`.
 
 ## Stage Progression Table
 
@@ -79,6 +80,7 @@ Entrypoint: `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_
 | `probe` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py probe` | Probe a workspace-confined file, SQLite DB, or directory. |
 | `discover` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py discover` | Discover candidate data sources under a workspace directory. |
 | `bind` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py bind` | Bind a named conn:<name> entry into connections.json. |
+| `bind-mcp` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py bind-mcp` | Declare an external MCP gateway connection in place (fail-closed bounds). |
 | `adapt` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py adapt` | Adapt a verified conn:<name> into records/1, json/any, or kg_triples/1. |
 | `verify` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py verify` | Verify existence, confinement, and SHA-256 of a bound connection. |
 | `serve` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py serve` | Serve bounded read-only data from a verified workspace connection. |
