@@ -7,18 +7,73 @@ import json
 from pathlib import Path
 import sys
 from typing import Any
+from urllib.parse import urlsplit
+from .envelope import canonical_json, sha256_hex
 from .io_guard import BudgetExceededError, Budgets, TargetFailure, bounded_read_bytes, sanitize_path
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
-if (_REPO_ROOT / "_compose" / "contracts.py").is_file() and str(_REPO_ROOT) not in sys.path:
+_HAS_COMPOSE = (_REPO_ROOT / "_compose" / "contracts.py").is_file()
+if _HAS_COMPOSE and str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
-from _compose.contracts import (  # noqa: E402
-    UNSEALED_ENVELOPE_KEYS,
-    bundle_checksum,
-    extract_domain_host,
-    verify_envelope_integrity as _verify_envelope_contract,
-)
+try:
+    if not _HAS_COMPOSE:
+        raise ImportError("_compose/contracts.py not found in standalone copy")
+    from _compose.contracts import (  # noqa: E402
+        UNSEALED_ENVELOPE_KEYS,
+        bundle_checksum,
+        extract_domain_host,
+        verify_envelope_integrity as _verify_envelope_contract,
+    )
+except ImportError:
+    UNSEALED_ENVELOPE_KEYS = frozenset({"evidence_id", "budgets_applied"})
+
+    def extract_domain_host(raw: str) -> str:
+        txt = str(raw or "").strip().lower()
+        if not txt:
+            return ""
+        host = (urlsplit(txt).hostname or "").strip().lower() if "://" in txt else txt.split("/")[0].split(":")[0].strip().lower()
+        return host if ("." in host and not host.startswith(".")) else ""
+
+    def bundle_checksum(prefix: str, core_body: dict[str, Any]) -> str:
+        return f"{prefix.rstrip(':')}:{sha256_hex(canonical_json(core_body))}"
+
+    def _verify_envelope_contract(
+        envelope: dict[str, Any],
+        *,
+        required_keys: Sequence[str] = ("schema", "artifact", "facets", "signatures", "provider", "source_provenance"),
+        unsealed_keys: Sequence[str] = tuple(UNSEALED_ENVELOPE_KEYS),
+        error_cls: type[Exception] = ValueError,
+        operation: str = "verify_envelope_integrity",
+        source_label: str = "<envelope>",
+        missing_kind: str = "malformed",
+        format_name: str | None = None,
+        integrity_check: str = "evidence_id",
+    ) -> None:
+        if not isinstance(envelope, dict):
+            raise error_cls("malformed", f"Envelope must be a JSON object in {source_label}", operation=operation, format=format_name)  # type: ignore[call-arg]
+        missing = [k for k in required_keys if k not in envelope]
+        if missing:
+            raise error_cls(  # type: ignore[call-arg]
+                missing_kind,
+                f"Envelope missing required keys in {source_label}: {', '.join(missing)}",
+                operation=operation,
+                integrity_check=integrity_check if missing_kind == "integrity" else None,
+                format=format_name,
+            )
+        ev = envelope.get("evidence_id")
+        if not isinstance(ev, str) or not ev.startswith("ev:"):
+            raise error_cls("integrity", f"Envelope missing ev: digest in {source_label}", operation=operation, integrity_check=integrity_check, format=format_name)  # type: ignore[call-arg]
+        unsealed = set(unsealed_keys)
+        expected = "ev:" + sha256_hex(canonical_json({k: v for k, v in envelope.items() if k not in unsealed}))
+        if ev != expected:
+            raise error_cls(  # type: ignore[call-arg]
+                "integrity",
+                f"Envelope evidence_id checksum mismatch in {source_label}: {ev} != {expected}",
+                operation=operation,
+                integrity_check=integrity_check,
+                format=format_name,
+            )
 
 DEFAULT_AGENT_RESULT_BUDGET_BYTES = 32 * 1024
 MIN_AGENT_RESULT_BUDGET_BYTES = 4096

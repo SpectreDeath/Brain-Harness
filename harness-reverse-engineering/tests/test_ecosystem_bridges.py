@@ -159,3 +159,52 @@ def test_evidence_bundle_pack_inspect_integrity_and_bridges(tmp_path: Path) -> N
         export_sarif_security_findings(forged_bundle)
     with pytest.raises(TargetFailure):
         export_knowledge_graph_triples(forged_bundle)
+
+
+def test_standalone_copy_out_works_without_compose(tmp_path: Path) -> None:
+    import os
+    import shutil
+    import subprocess
+
+    dest = tmp_path / "isolated_re"
+    shutil.copytree(
+        HARNESS_ROOT,
+        dest,
+        ignore=shutil.ignore_patterns("__pycache__", ".pytest_cache", "*.pyc"),
+    )
+    script = (
+        "import json, sys\n"
+        "from pathlib import Path\n"
+        "root = Path.cwd()\n"
+        "sys.path.insert(0, str(root / '_tools'))\n"
+        "import re_core.ecosystem_bridges as eb\n"
+        "from re_core.io_guard import TargetFailure\n"
+        "from re_core.triage import triage_target\n"
+        "assert '_compose' not in sys.modules, sys.modules.keys()\n"
+        "assert eb._HAS_COMPOSE is False\n"
+        "env = triage_target(root / 'fixtures' / 'sample_minimal.elf')\n"
+        "eb.verify_envelope_integrity(env)\n"
+        "bnd = eb.pack_evidence_bundle([env])\n"
+        "assert eb.inspect_evidence_bundle(bnd)['matched_count'] == 1\n"
+        "assert eb.export_sarif_security_findings(bnd)['version'] == '2.1.0'\n"
+        "assert eb.export_knowledge_graph_triples(bnd)['schema'] == 're_core.kg_triples/1'\n"
+        "tampered = json.loads(json.dumps(env))\n"
+        "tampered['artifact']['detected_kind'] = 'tampered'\n"
+        "try:\n"
+        "    eb.verify_envelope_integrity(tampered)\n"
+        "    raise AssertionError('tampered envelope must fail')\n"
+        "except TargetFailure as exc:\n"
+        "    assert exc.failure_kind == 'integrity'\n"
+        "print('STANDALONE_RE_OK')\n"
+    )
+    clean_env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
+    proc = subprocess.run(
+        [sys.executable, "-c", script],
+        cwd=str(dest),
+        env=clean_env,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert proc.returncode == 0, f"stdout={proc.stdout}\nstderr={proc.stderr}"
+    assert "STANDALONE_RE_OK" in proc.stdout

@@ -240,3 +240,49 @@ def test_sec_core_coverage_required_and_kg_export_cap_is_honest() -> None:
     assert kg["omitted_count"] == 50
     assert kg["coverage"]["status"] == "partial"
     assert kg["coverage"]["absence_claimable"] is False
+
+
+def test_standalone_copy_out_works_without_compose(tmp_path: Path) -> None:
+    import os
+    import shutil
+
+    dest = tmp_path / "isolated_sec"
+    shutil.copytree(
+        HARNESS_ROOT,
+        dest,
+        ignore=shutil.ignore_patterns("__pycache__", ".pytest_cache", "*.pyc"),
+    )
+    script = (
+        "import json, sys\n"
+        "from pathlib import Path\n"
+        "root = Path.cwd()\n"
+        "sys.path.insert(0, str(root / '_tools'))\n"
+        "import sec_core.finding_bundle as fb\n"
+        "from sec_core.io_guard import TargetFailure\n"
+        "from sec_core.pipeline import run_sec_pipeline\n"
+        "assert '_compose' not in sys.modules\n"
+        "assert fb._HAS_COMPOSE is False\n"
+        "report = run_sec_pipeline(root / 'fixtures' / 'sec_manifest.json')\n"
+        "assert fb.inspect_sec_bundle(report['bundle'], verify=True)['envelope_count'] == 5\n"
+        "assert fb.export_sarif_merged(report['bundle'])['version'] == '2.1.0'\n"
+        "assert fb.export_knowledge_graph_triples(report['bundle'])['schema'] == 'sec_core.kg_triples/1'\n"
+        "tampered = json.loads(json.dumps(report['bundle']))\n"
+        "tampered['envelopes'][0]['artifact']['path'] = 'tampered'\n"
+        "try:\n"
+        "    fb.inspect_sec_bundle(tampered, verify=True)\n"
+        "    raise AssertionError('tampered bundle must fail')\n"
+        "except TargetFailure as exc:\n"
+        "    assert exc.failure_kind == 'integrity'\n"
+        "print('STANDALONE_SEC_OK')\n"
+    )
+    clean_env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
+    proc = subprocess.run(
+        [sys.executable, "-c", script],
+        cwd=str(dest),
+        env=clean_env,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert proc.returncode == 0, f"stdout={proc.stdout}\nstderr={proc.stderr}"
+    assert "STANDALONE_SEC_OK" in proc.stdout

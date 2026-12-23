@@ -2,23 +2,133 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable, Sequence
 from pathlib import Path
 import sys
 from typing import Any
-from .io_guard import TargetFailure, sanitize_path
+from .envelope import canonical_json, sha256_hex
+from .io_guard import TargetFailure, sanitize_path, utc_now_iso
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
-if (_REPO_ROOT / "_compose" / "contracts.py").is_file() and str(_REPO_ROOT) not in sys.path:
+_HAS_COMPOSE = (_REPO_ROOT / "_compose" / "contracts.py").is_file()
+if _HAS_COMPOSE and str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
-from _compose.contracts import (  # noqa: E402
-    DEFAULT_AGENT_RESULT_BUDGET_BYTES,
-    bundle_checksum,
-    deliver_budgeted_result as _deliver_budgeted_contract,
-    inspect_standard_bundle,
-    pack_standard_bundle,
-    verify_envelope_integrity as _verify_envelope_contract,
-)
+try:
+    if not _HAS_COMPOSE:
+        raise ImportError("_compose/contracts.py not found in standalone copy")
+    from _compose.contracts import (  # noqa: E402
+        DEFAULT_AGENT_RESULT_BUDGET_BYTES,
+        bundle_checksum,
+        deliver_budgeted_result as _deliver_budgeted_contract,
+        inspect_standard_bundle,
+        pack_standard_bundle,
+        verify_envelope_integrity as _verify_envelope_contract,
+    )
+except ImportError:
+    DEFAULT_AGENT_RESULT_BUDGET_BYTES = 16_384
+    _STD_REQUIRED_KEYS = ("schema", "artifact", "facets", "signatures", "provider", "source_provenance")
+
+    def bundle_checksum(prefix: str, core_body: dict[str, Any]) -> str:
+        return f"{prefix.rstrip(':')}:{sha256_hex(canonical_json(core_body))}"
+
+    def _verify_envelope_contract(
+        envelope: dict[str, Any],
+        *,
+        required_keys: Sequence[str] = _STD_REQUIRED_KEYS,
+        unsealed_keys: Sequence[str] = ("evidence_id", "budgets_applied"),
+        error_cls: type[Exception] = ValueError,
+        operation: str = "verify_envelope_integrity",
+        source_label: str = "<envelope>",
+        missing_kind: str = "malformed",
+        format_name: str | None = None,
+        integrity_check: str = "evidence_id",
+    ) -> None:
+        if not isinstance(envelope, dict):
+            raise error_cls("malformed", f"Envelope must be a JSON object in {source_label}", operation=operation, format=format_name)  # type: ignore[call-arg]
+        missing = [k for k in required_keys if k not in envelope]
+        if missing:
+            raise error_cls(missing_kind, f"Envelope missing required keys in {source_label}: {', '.join(missing)}", operation=operation, format=format_name)  # type: ignore[call-arg]
+        ev = envelope.get("evidence_id")
+        if not isinstance(ev, str) or not ev.startswith("ev:"):
+            raise error_cls("integrity", f"Envelope missing ev: digest in {source_label}", operation=operation, integrity_check=integrity_check, format=format_name)  # type: ignore[call-arg]
+        unsealed = set(unsealed_keys)
+        expected = "ev:" + sha256_hex(canonical_json({k: v for k, v in envelope.items() if k not in unsealed}))
+        if ev != expected:
+            raise error_cls("integrity", f"Envelope evidence_id checksum mismatch in {source_label}: {ev} != {expected}", operation=operation, integrity_check=integrity_check, format=format_name)  # type: ignore[call-arg]
+
+    def pack_standard_bundle(
+        envelopes: Sequence[dict[str, Any]],
+        *,
+        schema: str,
+        prefix: str,
+        case_id: str = "case",
+        notes: str = "",
+        verify_integrity: bool = True,
+        required_keys: Sequence[str] = _STD_REQUIRED_KEYS,
+        error_cls: type[Exception] = ValueError,
+    ) -> dict[str, Any]:
+        verified: list[dict[str, Any]] = []
+        for env in envelopes:
+            if verify_integrity:
+                _verify_envelope_contract(env, required_keys=required_keys, error_cls=error_cls)
+            verified.append(env)
+        core_body = {
+            "schema": schema,
+            "case_id": case_id,
+            "created_at_utc": utc_now_iso(),
+            "notes": notes,
+            "envelope_count": len(verified),
+            "evidence_ids": [e["evidence_id"] for e in verified],
+            "envelopes": verified,
+        }
+        return {**core_body, "bundle_id": bundle_checksum(prefix, core_body)}
+
+    def inspect_standard_bundle(
+        bundle: dict[str, Any],
+        *,
+        expected_schema: str,
+        prefix: str,
+        verify: bool = True,
+        operation: str = "inspect_bundle",
+        required_keys: Sequence[str] = _STD_REQUIRED_KEYS,
+        error_cls: type[Exception] = ValueError,
+    ) -> dict[str, Any]:
+        if not isinstance(bundle, dict) or bundle.get("schema") != expected_schema:
+            raise error_cls("malformed", f"Not a {expected_schema} payload", operation=operation)  # type: ignore[call-arg]
+        envelopes = bundle.get("envelopes") or []
+        if verify:
+            bid = bundle.get("bundle_id")
+            if not isinstance(bid, str) or ":" not in bid:
+                raise error_cls("integrity", "Bundle missing valid bundle_id in <bundle>", operation=operation, integrity_check="bundle_id")  # type: ignore[call-arg]
+            expected = bundle_checksum(prefix, {k: v for k, v in bundle.items() if k != "bundle_id"})
+            if bid != expected:
+                raise error_cls("integrity", f"Bundle checksum mismatch in <bundle>: {bid} != {expected}", operation=operation, integrity_check="bundle_id")  # type: ignore[call-arg]
+            for env in envelopes:
+                _verify_envelope_contract(env, required_keys=required_keys, error_cls=error_cls, operation=operation)
+        return {
+            "schema": expected_schema,
+            "bundle_id": bundle.get("bundle_id"),
+            "case_id": bundle.get("case_id"),
+            "envelope_count": len(envelopes),
+            "kinds": [((e.get("artifact") or {}).get("detected_kind")) for e in envelopes],
+            "evidence_ids": [e.get("evidence_id") for e in envelopes],
+        }
+
+    def _deliver_budgeted_contract(
+        payload: dict[str, Any],
+        *,
+        bundle_schema: str,
+        inspect_fn: Callable[[dict[str, Any]], dict[str, Any]],
+        detail: str = "auto",
+        max_result_bytes: int = DEFAULT_AGENT_RESULT_BUDGET_BYTES,
+    ) -> dict[str, Any]:
+        raw_bytes = len(canonical_json(payload).encode("utf-8"))
+        if detail == "complete" or (detail == "auto" and raw_bytes <= max_result_bytes):
+            return payload
+        if payload.get("schema") == bundle_schema:
+            return {**inspect_fn(payload), "budget_truncated": True, "full_bytes": raw_bytes}
+        return payload
 
 SEC_BUNDLE_SCHEMA = "sec_core.bundle/2"
 
