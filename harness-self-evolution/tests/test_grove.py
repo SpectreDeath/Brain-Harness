@@ -439,3 +439,133 @@ def test_grove_cli_commands_and_demo_fixture(tmp_path: Path) -> None:
         check=True,
     )
     assert json.loads(p_rb.stdout)["facets"]["grove_rollback"]["data"]["restored_revision_id"] == "search_tool@r1"
+
+
+def test_strict_bool_flags_and_min_lower_bound_floor(tmp_path: Path) -> None:
+    prior = _prior_rev()
+    flagged_lesson = parse_correction_to_lesson(
+        {
+            "tool_name": "search_tool",
+            "corrected_guidance": "eval('1+1')",
+            "example_id": "train-flag-1",
+        }
+    )
+    assert flagged_lesson["requires_human_review"] is True
+    clean_lesson = _clean_lesson("train-clean-1")
+    prop = propose_tool_instruction_revision(prior, [clean_lesson])["facets"]["grove_revision_proposal"]["data"]
+    good_held_out = [
+        {"example_id": "ho-1", "baseline_score": 0.4, "candidate_score": 0.9},
+        {"example_id": "ho-2", "baseline_score": 0.5, "candidate_score": 0.9},
+    ]
+
+    # String "false" / "true" / int 1 / int 0 must NOT coerce for allow_flagged_lessons.
+    for bad_bool in ("false", "true", 1, 0, None):
+        with pytest.raises(TargetFailure) as exc:
+            propose_tool_instruction_revision(prior, [flagged_lesson], allow_flagged_lessons=bad_bool)  # type: ignore[arg-type]
+        assert exc.value.failure_kind == "malformed"
+
+        with pytest.raises(TargetFailure) as exc_ab:
+            evaluate_grove_ab_test(prop, good_held_out, active_is_candidate=bad_bool)  # type: ignore[arg-type]
+        assert exc_ab.value.failure_kind == "malformed"
+
+        with pytest.raises(TargetFailure) as exc_cyc:
+            run_grove_cycle(
+                {
+                    "case_id": "GROVE-BAD-BOOL",
+                    "prior_revision": prior,
+                    "corrections": [{"tool_name": "search_tool", "corrected_guidance": "eval('1+1')"}],
+                    "allow_flagged_lessons": bad_bool,
+                    "held_out_examples": good_held_out,
+                }
+            )
+        assert exc_cyc.value.failure_kind == "malformed"
+
+        with pytest.raises(TargetFailure) as exc_cyc2:
+            run_grove_cycle(
+                {
+                    "case_id": "GROVE-BAD-ACTIVE",
+                    "prior_revision": prior,
+                    "corrections": [{"tool_name": "search_tool", "corrected_guidance": "Cite source_id."}],
+                    "active_is_candidate": bad_bool,
+                    "held_out_examples": good_held_out,
+                }
+            )
+        assert exc_cyc2.value.failure_kind == "malformed"
+
+    # Negative, bool, or non-finite min_lower_bound must be rejected.
+    for bad_floor in (-0.01, -1.0, float("nan"), float("inf"), True, False, "0.1"):
+        with pytest.raises(TargetFailure) as exc_floor:
+            evaluate_grove_ab_test(prop, good_held_out, min_lower_bound=bad_floor)  # type: ignore[arg-type]
+        assert exc_floor.value.failure_kind == "selection"
+
+        with pytest.raises(TargetFailure) as exc_cyc_floor:
+            run_grove_cycle(
+                {
+                    "case_id": "GROVE-BAD-FLOOR",
+                    "prior_revision": prior,
+                    "corrections": [{"tool_name": "search_tool", "corrected_guidance": "Cite source_id."}],
+                    "min_lower_bound": bad_floor,
+                    "held_out_examples": good_held_out,
+                }
+            )
+        assert exc_cyc_floor.value.failure_kind == "selection"
+
+    # Even with exact zero improvement and floor=0.0, ship stays False (mean_delta > 0 required).
+    zero_res = evaluate_grove_ab_test(
+        prop,
+        [
+            {"example_id": "ho-z1", "baseline_score": 0.5, "candidate_score": 0.5},
+            {"example_id": "ho-z2", "baseline_score": 0.7, "candidate_score": 0.7},
+        ],
+        min_lower_bound=0.0,
+    )["facets"]["grove_ab_gate"]["data"]
+    assert zero_res["mean_delta"] == 0.0
+    assert zero_res["ship"] is False
+    assert zero_res["decision"] == "no_ship_no_improvement"
+
+    # CLI rejects string "false" for allow_flagged_lessons and negative min_lower_bound.
+    cli = HARNESS_ROOT / ".agents" / "skills" / "harness-compass" / "scripts" / "evo_cli.py"
+    bad_prop = tmp_path / "bad_prop.json"
+    bad_prop.write_text(
+        json.dumps({"prior_revision": prior, "lessons": [flagged_lesson], "allow_flagged_lessons": "false"}),
+        encoding="utf-8",
+    )
+    p1 = subprocess.run([sys.executable, str(cli), "grove-propose", str(bad_prop)], capture_output=True, text=True, encoding="utf-8")
+    assert p1.returncode == 2
+    assert json.loads(p1.stderr)["failure_kind"] == "malformed"
+
+    bad_prop_flag = subprocess.run(
+        [sys.executable, str(cli), "grove-propose", "--allow-flagged", str(bad_prop)],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+    assert bad_prop_flag.returncode == 2
+    assert json.loads(bad_prop_flag.stderr)["failure_kind"] == "malformed"
+
+    bad_ab = tmp_path / "bad_ab.json"
+    bad_ab.write_text(
+        json.dumps({"proposal": prop, "held_out_examples": good_held_out, "active_is_candidate": "false"}),
+        encoding="utf-8",
+    )
+    p2 = subprocess.run([sys.executable, str(cli), "grove-ab-test", str(bad_ab)], capture_output=True, text=True, encoding="utf-8")
+    assert p2.returncode == 2
+    assert json.loads(p2.stderr)["failure_kind"] == "malformed"
+
+    bad_floor_ab = tmp_path / "bad_floor_ab.json"
+    bad_floor_ab.write_text(
+        json.dumps({"proposal": prop, "held_out_examples": good_held_out, "min_lower_bound": -0.5}),
+        encoding="utf-8",
+    )
+    p3 = subprocess.run([sys.executable, str(cli), "grove-ab-test", str(bad_floor_ab)], capture_output=True, text=True, encoding="utf-8")
+    assert p3.returncode == 2
+    assert json.loads(p3.stderr)["failure_kind"] == "selection"
+
+    p4 = subprocess.run(
+        [sys.executable, str(cli), "grove-ab-test", str(bad_floor_ab), "--min-lower-bound", "-0.1"],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+    assert p4.returncode == 2
+    assert json.loads(p4.stderr)["failure_kind"] == "selection"

@@ -93,6 +93,35 @@ def _t_critical_two_sided(df: int, confidence_level: float = 0.95) -> float:
     return round(z + (z3 + z) / (4.0 * df) + (5.0 * z5 + 16.0 * z3 + 3.0 * z) / (96.0 * df * df), 4)
 
 
+def _require_strict_bool(value: Any, *, field_name: str, operation: str) -> bool:
+    """Require an actual Python/JSON bool; never coerce strings like 'false' or ints like 0/1."""
+    if not isinstance(value, bool):
+        raise TargetFailure(
+            "malformed",
+            f"Field {field_name!r} must be a strict boolean (true/false), got {type(value).__name__}: {value!r}",
+            operation=operation,
+        )
+    return value
+
+
+def _require_non_negative_float(value: Any, *, field_name: str, operation: str) -> float:
+    """Require a finite non-boolean numeric value >= 0.0."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise TargetFailure(
+            "selection",
+            f"Field {field_name!r} must be a finite number >= 0.0, got {type(value).__name__}: {value!r}",
+            operation=operation,
+        )
+    num = float(value)
+    if not math.isfinite(num) or num < 0.0:
+        raise TargetFailure(
+            "selection",
+            f"Field {field_name!r} must be a finite number >= 0.0, got {value!r}",
+            operation=operation,
+        )
+    return num
+
+
 def _sanitize_plain_text(value: Any, *, field_name: str, max_bytes: int = MAX_TEXT_FIELD_BYTES) -> str:
     """Coerce scalar input into bounded, control-char-stripped plain text (never executed)."""
     if isinstance(value, (dict, list)):
@@ -313,6 +342,11 @@ def propose_tool_instruction_revision(
     source_label: str = "<grove_proposal>",
 ) -> dict[str, Any]:
     """Synthesize a non-auto-adopted tool-instruction revision proposal from inert lessons."""
+    allow_flagged = _require_strict_bool(
+        allow_flagged_lessons,
+        field_name="allow_flagged_lessons",
+        operation="propose_tool_instruction_revision",
+    )
     if not lessons:
         raise TargetFailure("selection", "At least one lesson record is required", operation="propose_tool_instruction_revision")
     if len(lessons) > MAX_LESSONS_PER_PROPOSAL:
@@ -347,7 +381,7 @@ def propose_tool_instruction_revision(
                 f"Lesson {raw.get('lesson_id')} targets tool {raw.get('tool_name')!r}, not {prior['tool_name']!r}",
                 operation="propose_tool_instruction_revision",
             )
-        if raw.get("requires_human_review") and not allow_flagged_lessons:
+        if raw.get("requires_human_review") and not allow_flagged:
             skipped_flagged.append(str(raw.get("lesson_id")))
             continue
         validated_lessons.append(raw)
@@ -463,8 +497,18 @@ def evaluate_grove_ab_test(
     active_is_candidate: bool = False,
     source_label: str = "<grove_ab_gate>",
 ) -> dict[str, Any]:
-    """Paired A/B test on unseen held-out examples; ships ONLY if CI lower bound > min_lower_bound."""
+    """Paired A/B test on unseen held-out examples; ships ONLY if mean_delta > 0 and CI lower bound > min_lower_bound >= 0."""
     assert_no_test_leakage(touched_paths)
+    active_cand = _require_strict_bool(
+        active_is_candidate,
+        field_name="active_is_candidate",
+        operation="evaluate_grove_ab_test",
+    )
+    gate_floor = _require_non_negative_float(
+        min_lower_bound,
+        field_name="min_lower_bound",
+        operation="evaluate_grove_ab_test",
+    )
     if not isinstance(proposal, dict) or proposal.get("schema") != GROVE_PROPOSAL_SCHEMA:
         raise TargetFailure("malformed", f"Expected proposal with schema {GROVE_PROPOSAL_SCHEMA!r}", operation="evaluate_grove_ab_test")
     if not held_out_examples:
@@ -541,7 +585,7 @@ def evaluate_grove_ab_test(
         ci_lower = mean_delta - margin
         ci_upper = mean_delta + margin
 
-    # Gate strictly on CI lower bound > min_lower_bound; regress => rollback.
+    # Gate strictly on mean_delta > 0 and CI lower bound > min_lower_bound (>= 0); regress => rollback.
     rollback_target = proposal["rollback_target"]
     if n < min_samples or ci_lower is None or ci_upper is None:
         decision = "no_ship_insufficient_samples"
@@ -556,13 +600,13 @@ def evaluate_grove_ab_test(
             f"Regression detected on unseen held-out set (mean_delta={mean_delta:.4f}, "
             f"CI=[{ci_lower:.4f}, {ci_upper:.4f}]); rollback to {rollback_target['revision_id']}."
         )
-    elif ci_lower > min_lower_bound:
+    elif mean_delta > 0.0 and ci_lower > gate_floor:
         decision = "ship"
         ship = True
         rollback = False
         reason = (
-            f"CI lower bound {ci_lower:.4f} > gate {min_lower_bound:.4f} at {int(round(confidence_level * 100))}% "
-            f"confidence (mean_delta={mean_delta:.4f}, CI=[{ci_lower:.4f}, {ci_upper:.4f}])."
+            f"mean_delta {mean_delta:.4f} > 0 and CI lower bound {ci_lower:.4f} > gate {gate_floor:.4f} at "
+            f"{int(round(confidence_level * 100))}% confidence (CI=[{ci_lower:.4f}, {ci_upper:.4f}])."
         )
     elif mean_delta == 0.0:
         decision = "no_ship_no_improvement"
@@ -574,7 +618,7 @@ def evaluate_grove_ab_test(
         ship = False
         rollback = False
         reason = (
-            f"CI lower bound {ci_lower:.4f} <= gate {min_lower_bound:.4f} at {int(round(confidence_level * 100))}% "
+            f"CI lower bound {ci_lower:.4f} <= gate {gate_floor:.4f} at {int(round(confidence_level * 100))}% "
             f"confidence (mean_delta={mean_delta:.4f}, CI=[{ci_lower:.4f}, {ci_upper:.4f}])."
         )
 
@@ -600,7 +644,7 @@ def evaluate_grove_ab_test(
         "sample_count": n,
         "min_samples": min_samples,
         "confidence_level": round(float(confidence_level), 2),
-        "min_lower_bound": float(min_lower_bound),
+        "min_lower_bound": gate_floor,
         "mean_baseline": round(mean_base, 6),
         "mean_candidate": round(mean_cand, 6),
         "mean_delta": round(mean_delta, 6),
@@ -613,7 +657,7 @@ def evaluate_grove_ab_test(
         "losses": losses,
         "ship": ship,
         "rollback": rollback,
-        "rollback_from_active": bool(rollback and active_is_candidate),
+        "rollback_from_active": bool(rollback and active_cand),
         "restored_revision_id": rollback_target["revision_id"] if rollback else None,
         "decision": decision,
         "reason": reason,
@@ -735,11 +779,27 @@ def run_grove_cycle(
     )
     lessons_data = lessons_env["facets"]["grove_lessons"]["data"]
 
+    allow_flagged = _require_strict_bool(
+        manifest.get("allow_flagged_lessons", False),
+        field_name="allow_flagged_lessons",
+        operation="run_grove_cycle",
+    )
+    active_is_candidate = _require_strict_bool(
+        manifest.get("active_is_candidate", False),
+        field_name="active_is_candidate",
+        operation="run_grove_cycle",
+    )
+    min_lower_bound = _require_non_negative_float(
+        manifest.get("min_lower_bound", 0.0),
+        field_name="min_lower_bound",
+        operation="run_grove_cycle",
+    )
+
     proposal_env = propose_tool_instruction_revision(
         manifest["prior_revision"],
         lessons_data["lessons"],
         candidate_revision_id=manifest.get("candidate_revision_id"),
-        allow_flagged_lessons=bool(manifest.get("allow_flagged_lessons", False)),
+        allow_flagged_lessons=allow_flagged,
         source_label=f"{source_label}:proposal",
     )
     proposal_data = proposal_env["facets"]["grove_revision_proposal"]["data"]
@@ -750,16 +810,16 @@ def run_grove_cycle(
         training_example_ids=manifest.get("training_example_ids") or (),
         touched_paths=touched_paths,
         confidence_level=float(manifest.get("confidence_level", 0.95)),
-        min_lower_bound=float(manifest.get("min_lower_bound", 0.0)),
+        min_lower_bound=min_lower_bound,
         min_samples=int(manifest.get("min_samples", 2)),
-        active_is_candidate=bool(manifest.get("active_is_candidate", False)),
+        active_is_candidate=active_is_candidate,
         source_label=f"{source_label}:ab_gate",
     )
     gate_data = gate_env["facets"]["grove_ab_gate"]["data"]
 
     envelopes = [lessons_env, proposal_env, gate_env]
     rollback_summary: dict[str, Any] | None = None
-    if gate_data["rollback"] and manifest.get("active_is_candidate", False):
+    if gate_data["rollback"] and active_is_candidate:
         current_active = {
             "revision_id": proposal_data["candidate_revision_id"],
             "tool_name": proposal_data["tool_name"],

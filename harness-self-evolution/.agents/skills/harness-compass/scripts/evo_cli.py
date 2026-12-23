@@ -42,6 +42,7 @@ from evo_core import (
     run_evo_pipeline,
     run_grove_cycle,
 )
+from evo_core.grove import _require_non_negative_float, _require_strict_bool
 from evo_core.io_guard import bounded_read_json, bounded_read_text
 
 
@@ -215,12 +216,17 @@ def cmd_grove_propose(spec_json: Path, allow_flagged: bool) -> None:
     if lessons is None and spec.get("corrections") is not None:
         l_env = ingest_corrections_to_lessons(spec["corrections"], source_label=str(spec_json))
         lessons = l_env["facets"]["grove_lessons"]["data"]["lessons"]
+    spec_allow_flagged = _require_strict_bool(
+        spec.get("allow_flagged_lessons", False),
+        field_name="allow_flagged_lessons",
+        operation="grove_propose",
+    )
     emit_json(
         propose_tool_instruction_revision(
             spec["prior_revision"],
             lessons or [],
             candidate_revision_id=spec.get("candidate_revision_id"),
-            allow_flagged_lessons=allow_flagged or bool(spec.get("allow_flagged_lessons", False)),
+            allow_flagged_lessons=allow_flagged or spec_allow_flagged,
             source_label=str(spec_json),
         )
     )
@@ -243,6 +249,16 @@ def cmd_grove_ab_test(
     proposal = spec["proposal"]
     if isinstance(proposal, dict) and "facets" in proposal:
         proposal = proposal["facets"]["grove_revision_proposal"]["data"]
+    eff_min_lower = _require_non_negative_float(
+        min_lower_bound if min_lower_bound is not None else spec.get("min_lower_bound", 0.0),
+        field_name="min_lower_bound",
+        operation="grove_ab_test",
+    )
+    eff_active_is_cand = _require_strict_bool(
+        spec.get("active_is_candidate", False),
+        field_name="active_is_candidate",
+        operation="grove_ab_test",
+    )
     emit_json(
         evaluate_grove_ab_test(
             proposal,
@@ -250,9 +266,9 @@ def cmd_grove_ab_test(
             training_example_ids=spec.get("training_example_ids") or (),
             touched_paths=spec.get("touched_paths") or (),
             confidence_level=confidence_level if confidence_level is not None else float(spec.get("confidence_level", 0.95)),
-            min_lower_bound=min_lower_bound if min_lower_bound is not None else float(spec.get("min_lower_bound", 0.0)),
+            min_lower_bound=eff_min_lower,
             min_samples=min_samples if min_samples is not None else int(spec.get("min_samples", 2)),
-            active_is_candidate=bool(spec.get("active_is_candidate", False)),
+            active_is_candidate=eff_active_is_cand,
             source_label=str(spec_json),
         )
     )
