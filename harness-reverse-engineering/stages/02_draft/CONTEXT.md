@@ -13,12 +13,12 @@ Allowed skills: `reconstruction-obligation-ledger`, `differential-facet-verifier
 
 ## Process
 1. Read `../../_shared/voice.md` and verify upstream Stage 01 outputs exist.
-2. Ingest `../01_research/output/rea_inspect.json` and `../01_research/output/elf_forensics.json` via `rol_engine.py ingest`, close `ob_wasm_0001` (`reconstructed_add.py`), and run `rol_engine.py verify output/rol_ledger.json --check-owners --root ../.. --strict`.
-3. Run `facet_engine.py compare` on Ghidra vs Rizin dossiers (`output/differential_report.json`) and `package_release_audit.py diff-dirs` on `release_v1` vs `release_v2` (`output/release_diff.json`), verifying both via `facet_engine.py verify`.
-4. Run `facet_engine.py claim-absence` on `output/cov_complete.json` and `output/cov_truncated.json`, then write `output/output.md`.
+2. Run `package_release_audit.py diff-dirs` on `release_v1` vs `release_v2` (`output/release_diff.json`).
+3. Note: standalone `rol_engine.py` and `facet_engine.py` CLIs are not bundled in this harness; pre-built ROL v2 certificate checks use library module `re_core.rol_v2.evaluate_v2_governance`.
+4. Write `output/output.md`.
 
 ## Outputs
 - `output/rol_ledger.json`, `output/differential_report.json`, `output/release_diff.json`, `output/cov_complete.json`, `output/cov_truncated.json`, `output/output.md`.
 
 ## Check
-Verify `rol_engine.py verify --check-owners --strict` and `facet_engine.py verify` pass; write `check.md` starting with `pass: <reason>` or `fail: <reason>`.
+Verify `output/release_diff.json` and `output/output.md` exist; write `check.md` starting with `pass: <reason>` or `fail: <reason>`.

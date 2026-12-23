@@ -95,7 +95,7 @@ Entrypoint: `python .agents/skills/ontology-spider/scripts/ont_cli.py`
 | `<-COMPLEMENTS` (`kg_triples/1`) | `harness-portal-hub` | Audit `harness-portal-hub` provenance triples with formal ontology rules |
 | `<-COMPLEMENTS` (`kg_triples/1`) | `harness-repo-distiller` | Audit harness-repo-distiller triples with SHACL-AF / PROV-O ontology policies |
 | `<-COMPLEMENTS` (`kg_triples/1`) | `harness-repo-plugin-forge` | Audit harness-repo-plugin-forge triples with SHACL-AF / PROV-O ontology policies |
-| `<-PRECEDES` (`kg_triples/1`) | `harness-reverse-engineering` | Verify ROL obligations formally via ontology spider |
+| `<-PRECEDES` (`kg_triples/1`) | `harness-reverse-engineering` | Query exported binary artifact and capability triples via ontology spider |
 | `<-COMPLEMENTS` (`kg_triples/1`) | `harness-runtime-governor` | Audit harness-runtime-governor triples with SHACL-AF / PROV-O ontology policies |
 | `<-PRECEDES` (`kg_triples/1`) | `harness-security-forensics` | Evaluate security policy closures and PROV-O provenance |
 | `<-COMPLEMENTS` (`kg_triples/1`) | `harness-self-evolution` | Audit harness-self-evolution triples with SHACL-AF / PROV-O ontology policies |

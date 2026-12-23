@@ -2,12 +2,12 @@
 
 ## Mission
 
-Passively dissect native binaries, managed assemblies, APKs, JS/WASM/EVM bundles, and firmware via REA and govern behavioral reconstruction obligations through immutable CanonicalEvidence and ROL proofs.
+Passively inspect headers, symbols, entropy, strings, packages, and firmware via pure-stdlib `_tools/re_core` (no native disassembler or decompiler is bundled), evaluate pre-built ROL v2 certificates, and export SARIF 2.1.0 / KG triples.
 
 ## Use Cases
 
 - **Use Case 1:** Passively dissect native/managed binaries (unwind ranges, Rich/LoadConfig, core dumps, drivers), packages, firmware/boot/GPU containers (DTB/DTBO, vector tables, Image4, UEFI `_FVH`, UF2, iHex/SREC, SquashFS carving, Android boot/vbmeta/sparse, MCUboot, uImage/FIT, CPU/load-base candidates, SPIR-V/DXIL), debug/crash/log/asset artifacts (DWARF, BEAM, SQLite RO, `.ips`, API-HAR diff, EVTX, PCAP/JA3, NTFS `$MFT`), AI models & standalone bundles (GGUF, safetensors, pickle AST, Electron fuses, `.NET`/Node SEA/Deno/Bun/Godot/IL2CPP), plus CAPA-lite/XOR deobf/recursive structural diff via `re_triage.py`, `binary_forensics.py`, `package_release_audit.py`, `firmware_forensics.py`, `data_debug_forensics.py`, `bundle_model_audit.py`, and `deobf_capa_audit.py`.
-- **Use Case 2:** Ingest multi-provider dissection dossiers and `rea-directory-tree` v1 release diffs into ROL v2 with strict 3-valued facet availability, `--check-owners` applicability, and `ReconstructionProof` verification.
+- **Use Case 2:** Evaluate pre-built ROL v2 certificates via library module `re_core.rol_v2` (no standalone `rol_engine.py` or `facet_engine.py` CLI ships here) and diff `rea-directory-tree` v1 release trees via `package_release_audit.py diff-dirs`.
 
 ## Out of Scope
 

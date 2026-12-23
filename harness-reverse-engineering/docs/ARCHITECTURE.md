@@ -8,7 +8,7 @@ Links: [README](../README.md) | [CLI Reference](CLI_REFERENCE.md) | [Worked Use 
 
 1. **Skill CLI Adapters (`.agents/skills/*/scripts/`)** — Thin `click` wrappers handling CLI flags, stream setup (`configure_utf8_streams`), `@guarded` exception serialization, and path sanitization.
 2. **Core Forensic Seam (`_tools/re_core/`)** — Pure Python 3.11+ standard library modules with **zero `harness.*` imports** and **zero third-party runtime dependencies**, allowing every parser and core unit suite to execute identically inside Prime's `.venv` or standalone Python 3.13.
-3. **Stage Pipeline & ICM Governance (`stages/01..03/`, `rol_engine.py`, `facet_engine.py`, `isnad_audit.py`)** — Ingests canonical `re_core.envelope/1` JSON records into immutable `ev:<sha256>` evidence, 3-valued `DifferentialReport`s (`rep:<sha256>`), ROL v2 owner-bound obligations, and `Isnad` proofs.
+3. **Library Governance & Lineage Verification (`re_core/rol_v2.py`, `isnad_audit.py`)** — Pure-stdlib `re_core/rol_v2.py` evaluates pre-built ROL v2 certificate dicts (no standalone `rol_engine.py` or `facet_engine.py` CLI ships in this harness), `re_core/envelope.py` normalizes dossiers, and `isnad_audit.py` verifies lineage integrity (`lineage_integrity_only`, `claim_truth_verified: false`).
 
 ### Acyclic Module Dependency Rules inside `_tools/re_core/`
 

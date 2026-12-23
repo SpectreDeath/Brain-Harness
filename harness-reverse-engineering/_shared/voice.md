@@ -1,7 +1,7 @@
 # Factory Voice & Domain Guidelines: `harness-reverse-engineering`
 
 - **Domain:** `reverse_engineering` (`pipeline`)
-- **Mission:** Passively dissect native binaries, managed assemblies, APKs, JS/WASM/EVM bundles, and firmware via REA and govern behavioral reconstruction obligations through immutable CanonicalEvidence and ROL proofs.
+- **Mission:** Passively inspect headers, symbols, entropy, strings, packages, and firmware via pure-stdlib `_tools/re_core` (no native disassembler or decompiler is bundled), evaluate pre-built ROL v2 certificates, and export SARIF 2.1.0 / KG triples.
 
 ## Bundled Capabilities
 - `rea-reverse-engineering`

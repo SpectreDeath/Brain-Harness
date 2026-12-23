@@ -5,7 +5,7 @@ description: Dissect, route, and extract semantic signatures from native binarie
 
 # REA Reverse-Engineering Toolkit
 
-The **rea-reverse-engineering** skill provides a unified architectural gateway for software reverse engineering, binary layout inspection, decompiler orchestration, and semantic signature extraction across 14 artifact categories. It enforces strict 3-valued facet availability semantics and bridges observations directly into the Reconstruction Obligation Ledger and Knowledge Vault.
+The **rea-reverse-engineering** skill provides passive static binary header/section/symbol inspection, package/firmware parsing, entropy and string extraction, and semantic signature extraction using pure-stdlib `_tools/re_core`. No native disassembler or decompiler is bundled in this standalone harness. It enforces strict 3-valued facet availability semantics and exports SARIF 2.1.0 and Knowledge Graph triples.
 
 See [CARD.md](CARD.md) for the companion summary card, operational stages, and mandatory invariants checklist.
 Consult [references/routing-matrix.md](references/routing-matrix.md) for the deterministic artifact-type routing rules and [references/facet-semantics.md](references/facet-semantics.md) for the 3-valued availability and absence claimability gates.
@@ -19,7 +19,7 @@ Consult [references/routing-matrix.md](references/routing-matrix.md) for the det
 - Dissecting managed .NET PE/CLI assemblies, Unity IL2CPP binaries, or CPython `.pyc` bytecode.
 - Inspecting Android APK containers, Dalvik DEX classes, HarmonyOS `.hap`/`.hsp`/`.app` packages, or connected ADB devices.
 - Unpacking Electron ASAR archives, ISO 9660 images, or deobfuscating JavaScript bundles.
-- Disassembling WebAssembly (`.wasm`) or Ethereum Virtual Machine (`.evm`) bytecode.
+- Static section, import/export, and opcode-pattern inspection of WebAssembly (`.wasm`) or Ethereum Virtual Machine (`.evm`) bytecode (no native disassembly/decompilation).
 - Carving embedded firmware images, UBI flash, UEFI NVRAM, and Android `super` partitions.
 - Extracting semantic signatures for endogenous Knowledge Vault learning.
 
@@ -58,29 +58,7 @@ Consult [references/routing-matrix.md](references/routing-matrix.md) for the det
 
 ## 4. CLI Execution Seam
 
-Execute via the unified `harness` CLI:
-
-```bash
-# Auto-detect artifact and print unified dissection envelope
-harness rea inspect target_binary
-
-# List all REA tools grouped by artifact category
-harness rea list
-
-# Probe external reverse-engineering binary availability
-harness rea providers
-
-# Extract semantic signatures layer only
-harness rea signatures target_binary --json
-
-# Multi-provider differential comparison
-harness rea diff target_binary --providers ghidra,hopper
-
-# Endogenous learning into Knowledge Vault and ROL ledger
-harness rea learn target_binary --dry-run
-```
-
-Or execute via the co-located runner scripts (standalone stdlib forensics + unified REA gateway):
+Execute via the co-located pure-stdlib runner scripts (no external `harness rea` CLI, disassembler, or decompiler is bundled in this standalone harness):
 
 ```bash
 python scripts/re_triage.py triage target_or_dir --html triage_brief.html

@@ -7,27 +7,24 @@ Links: [README](../README.md) | [Operational Contract](../CONTEXT.md) | [CLI Ref
 - **Trigger / Input:** Passively inspect [sample_minimal.wasm](../fixtures/sample_minimal.wasm) and [sample_minimal.elf](../fixtures/sample_minimal.elf) without executing target code.
 - **Command / Stage Sequence:** Follow [Stage 01 Research](../stages/01_research/CONTEXT.md):
   ```powershell
-  python .agents/skills/rea-reverse-engineering/scripts/rea_toolkit_engine.py inspect fixtures/sample_minimal.wasm --sanitize-paths --output stages/01_research/output/rea_inspect.json
+  python .agents/skills/rea-reverse-engineering/scripts/re_triage.py triage fixtures/sample_minimal.wasm --output stages/01_research/output/rea_inspect.json
   python .agents/skills/rea-reverse-engineering/scripts/binary_forensics.py inspect fixtures/sample_minimal.elf --output stages/01_research/output/elf_forensics.json
   python .agents/skills/rea-reverse-engineering/scripts/binary_forensics.py sbom fixtures/sample_minimal.elf --format cyclonedx
   ```
 - **Expected Artifact:** Sanitized [rea_inspect.json](../stages/01_research/output/rea_inspect.json), [elf_forensics.json](../stages/01_research/output/elf_forensics.json) (`pie`, `nx`, `relro=full`, `build_id`), and [Stage 01 output](../stages/01_research/output/output.md).
 - **Pass/Fail Check:** Zero machine-local paths (`C:\`, `D:\`) and `stages/01_research/check.md` starts with `pass:`.
 
-## Scenario 2: ROL v2 Closure, Release-Tree Diff & Isnad Proof
+## Scenario 2: Release-Tree Diff, Pre-Built ROL v2 Cert Evaluation & Isnad Proof
 
-- **Trigger / Input:** Ingest Stage 01 envelopes into ROL, verify live owner hash against [reconstructed_add.py](../fixtures/reconstructed_add.py), compare [dossier_ghidra.json](../fixtures/dossier_ghidra.json) vs [dossier_rizin.json](../fixtures/dossier_rizin.json), diff [release_v1](../fixtures/release_v1/manifest.json) vs [release_v2](../fixtures/release_v2/manifest.json), and verify Isnad lineage.
+- **Trigger / Input:** Diff [release_v1](../fixtures/release_v1/manifest.json) vs [release_v2](../fixtures/release_v2/manifest.json), inspect exposure findings, and verify Isnad lineage integrity. Note: standalone `rol_engine.py` and `facet_engine.py` CLIs are **not** bundled in this branch harness; ROL v2 certificate checks run via Python library module `re_core.rol_v2.evaluate_v2_governance`.
 - **Command / Stage Sequence:** Follow [Stage 02 Draft](../stages/02_draft/CONTEXT.md) and [Stage 03 Delivery](../stages/03_delivery/CONTEXT.md):
   ```powershell
-  python .agents/skills/reconstruction-obligation-ledger/scripts/rol_engine.py verify stages/02_draft/output/rol_ledger.json --check-owners --root . --strict --json-output
-  python .agents/skills/differential-facet-verifier/scripts/facet_engine.py verify stages/02_draft/output/differential_report.json --json-output
   python .agents/skills/rea-reverse-engineering/scripts/package_release_audit.py diff-dirs fixtures/release_v1 fixtures/release_v2 --output stages/02_draft/output/release_diff.json
-  python .agents/skills/differential-facet-verifier/scripts/facet_engine.py verify stages/02_draft/output/release_diff.json --json-output
   python .agents/skills/rea-reverse-engineering/scripts/package_release_audit.py audit-exposure fixtures/release_v2
   python .agents/skills/epistemic-isnad-audit/scripts/isnad_audit.py verify stages/03_delivery/output/isnad_proof.json --root . --strict --json-output
   ```
-- **Expected Artifact:** Sealed [rol_ledger.json](../stages/02_draft/output/rol_ledger.json), [differential_report.json](../stages/02_draft/output/differential_report.json), [release_diff.json](../stages/02_draft/output/release_diff.json), and [isnad_proof.json](../stages/03_delivery/output/isnad_proof.json).
-- **Pass/Fail Check:** All CLI verifiers exit `0`.
+- **Expected Artifact:** [release_diff.json](../stages/02_draft/output/release_diff.json) and [isnad_proof.json](../stages/03_delivery/output/isnad_proof.json) (`lineage_integrity_only`). Legacy [rol_ledger.json](../stages/02_draft/output/rol_ledger.json) is retained as a historical fixture.
+- **Pass/Fail Check:** Bundled CLI verifiers exit `0`.
 
 ## Scenario 3: Firmware, Debug, Models, Bundles, CAPA/Deobf & Unified Triage
 
@@ -41,7 +38,7 @@ Links: [README](../README.md) | [Operational Contract](../CONTEXT.md) | [CLI Ref
   python .agents/skills/rea-reverse-engineering/scripts/deobf_capa_audit.py struct-diff fixtures/sample_minimal.elf fixtures/sample_minimal.wasm --html stages/01_research/output/struct_diff.html
   python .agents/skills/rea-reverse-engineering/scripts/re_triage.py sarif-export stages/01_research/output/elf_forensics.json
   ```
-- **Expected Artifact:** Canonical `re_core.envelope/1` JSON output compatible with `rol_engine.py ingest` and `facet_engine.py compare`, plus optional XSS-safe dark-mode HTML brief.
+- **Expected Artifact:** Canonical `re_core.envelope/1` JSON output plus optional XSS-safe dark-mode HTML brief.
 - **Pass/Fail Check:** Secrets and keybags/IM4R values redacted, SQLite opened strictly `?mode=ro&immutable=1`, and missing optional providers (`yara`) reported with explicit unavailable reason.
 
 ## Scenario 4: Cold-Agent & Drift Verification

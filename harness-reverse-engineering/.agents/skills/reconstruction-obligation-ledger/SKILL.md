@@ -34,16 +34,16 @@ When auditing reconstruction progress across complex binaries or monorepos, agen
 
 ## 1. Evidence Ingestion & Canonicalization
 
-Ingest raw or normalized observations from reverse-engineering tools (Ghidra, Rizin, Wakaru, Hopper):
+> **Scope note:** No standalone ROL CLI ships in this standalone branch harness. Pre-built ROL v2 certificate dicts are evaluated via the pure-stdlib library module `re_core.rol_v2.evaluate_v2_governance`.
+
+Ingest raw or normalized observations into a canonical dictionary representation:
 
 1. Format observation into normalized dictionary representation.
 2. Declare explicit facet availability map (`available: bool`, `reason: str | None`).
 3. Compute deterministic SHA-256 digest using canonical JSON sorting.
 4. Record frozen `CanonicalEvidence` in the ledger.
 
-```sh
-harness rol ingest <observation.json> --provider ghidra --format elf
-```
+*(Concept schema — no `harness rol` CLI is bundled here.)*
 
 > **Completion criterion**: Unique `ev:<sha256>` evidence ID generated and reproducible from identical payload.
 Primary artifact: `CanonicalEvidence` record
@@ -58,9 +58,7 @@ Deconstruct target application surfaces into discrete behavioral contracts acros
 2. Register an `ObligationItem` for each discrete surface with initial `unowned` disposition.
 3. Specify `case_kind` as `positive` (expected behavior) or `negative` (error handling / boundary rejection).
 
-```sh
-harness rol obligation add "CLI rejects --timeout with non-numeric value" --layer cli --kind negative
-```
+*(Concept schema — no `harness rol` CLI is bundled here.)*
 
 > **Completion criterion**: All observed behavioral surfaces registered with `unowned` disposition and unique IDs.
 Primary artifact: `ObligationItem` record
@@ -75,9 +73,7 @@ Ground declared obligations against empirical observations:
 2. Detect potential contradictions between static analysis and dynamic runtime traces.
 3. Transition disposition from `unowned` to `characterized`.
 
-```sh
-harness rol obligation transition ob_cli_0001 --to characterized --evidence ev:a8f9c...
-```
+*(Concept schema — no `harness rol` CLI is bundled here.)*
 
 > **Completion criterion**: Every characterized obligation is linked to $\ge 1$ evidence record with zero unquarantined contradictions.
 Primary artifact: Characterized `ObligationItem`
@@ -93,10 +89,7 @@ Track reconstructed code artifacts against characterized obligations:
 3. Execute parity test contracts against reference fixtures.
 4. Transition disposition to `verified` upon passing test execution.
 
-```sh
-harness rol obligation transition ob_cli_0001 --to implemented --owner-path src/cli/args.py
-harness rol obligation transition ob_cli_0001 --to verified
-```
+*(Concept schema — no `harness rol` CLI is bundled here.)*
 
 > **Completion criterion**: Implementation mapped to verified owner path and confirmed by passing test execution.
 Primary artifact: Verified `ObligationItem`

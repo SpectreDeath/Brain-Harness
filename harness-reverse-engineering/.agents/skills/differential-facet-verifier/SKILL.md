@@ -50,23 +50,7 @@ The **differential-facet-verifier** skill enforces rigorous epistemic comparison
 
 ## 4. CLI Execution Seam
 
-Execute via the unified `harness` CLI:
-
-```bash
-# Compare two multi-provider observation dossiers
-harness facet compare left_ghidra.json right_rizin.json --provider-differ --format rich
-
-# Validate formal absence claimability
-harness facet claim-absence coverage_dossier.json
-
-# Audit differential report integrity
-harness facet verify differential_report.json --strict
-
-# Export machine-parseable JSON certificate
-harness facet export differential_report.json
-```
-
-Or execute via the co-located runner script:
+No standalone facet verifier CLI ships in this branch harness; dossier normalization lives in `re_core/envelope.py`. Use the co-located runner script for passive triage:
 
 ```bash
 python ../rea-reverse-engineering/scripts/re_triage.py triage target_binary

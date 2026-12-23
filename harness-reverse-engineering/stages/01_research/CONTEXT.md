@@ -13,7 +13,7 @@ Allowed skills: `rea-reverse-engineering`.
 ## Process
 1. Read `../../_shared/voice.md` and verify stage fixtures exist.
 2. Run passive REA inspection and static ELF hardening/metadata forensics:
-   - `python ../../.agents/skills/rea-reverse-engineering/scripts/rea_toolkit_engine.py inspect ../../fixtures/sample_minimal.wasm --sanitize-paths --output output/rea_inspect.json`
+   - `python ../../.agents/skills/rea-reverse-engineering/scripts/re_triage.py triage ../../fixtures/sample_minimal.wasm --output output/rea_inspect.json`
    - `python ../../.agents/skills/rea-reverse-engineering/scripts/binary_forensics.py inspect ../../fixtures/sample_minimal.elf --output output/elf_forensics.json`
 3. Summarize SHA-256 identities, hardening, facet availability, and signatures in `output/output.md`.
 

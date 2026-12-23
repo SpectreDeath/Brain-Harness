@@ -1,7 +1,7 @@
 name: harness-reverse-engineering
-description: Passively dissect native binaries, managed assemblies, APKs, JS/WASM/EVM
-  bundles, and firmware via REA and govern behavioral reconstruction obligations through
-  immutable CanonicalEvidence and ROL proofs.
+description: Passively inspect headers, symbols, entropy, strings, packages, and
+  firmware via pure-stdlib _tools/re_core (no disassembler/decompiler bundled);
+  evaluate pre-built ROL v2 certs and export SARIF/KG.
 version: '1.0'
 permissions:
   read: true
