@@ -2,13 +2,13 @@
   "schema": "compose_core.landscape_graph/1",
   "subject": "spawned-harnesses:landscape",
   "harness_count": 29,
-  "capability_count": 222,
-  "declared_capability_count": 182,
-  "unique_declared_capability_count": 181,
-  "ontology_capability_count": 222,
+  "capability_count": 223,
+  "declared_capability_count": 183,
+  "unique_declared_capability_count": 182,
+  "ontology_capability_count": 223,
   "snap_edge_count": 65,
   "delegation_count": 62,
-  "triple_count": 835,
+  "triple_count": 837,
   "harnesses": {
     "harness-agent-reliability": {
       "harness": "harness-agent-reliability",
@@ -1526,7 +1526,8 @@
         "vtt_transcript_mining",
         "dual_lens_analysis",
         "tfidf_concept_linking",
-        "isnad_vault_verification"
+        "isnad_vault_verification",
+        "webxtract_html_extraction"
       ],
       "requires_ports": [
         "json/any"
@@ -1562,6 +1563,8 @@
         "tfidf-links",
         "inspect-bundle",
         "kg-export",
+        "extract-html",
+        "webxtract-pipeline",
         "run-pipeline"
       ],
       "domain_tags": [
@@ -5805,6 +5808,17 @@
         "data-agent-confirm"
       ]
     },
+    "webxtract_html_extraction": {
+      "id": "webxtract_html_extraction",
+      "parent": "knowledge_distillation",
+      "aliases": [
+        "webxtract",
+        "html extraction",
+        "offline html",
+        "clean text",
+        "html.parser"
+      ]
+    },
     "wifi_iot_mqtt_rpi_bridge": {
       "id": "wifi_iot_mqtt_rpi_bridge",
       "parent": "electronics_engineering",
@@ -6691,6 +6705,10 @@
     {
       "child": "webmcp_bridge_guard",
       "parent": "interface_engineering"
+    },
+    {
+      "child": "webxtract_html_extraction",
+      "parent": "knowledge_distillation"
     },
     {
       "child": "wifi_iot_mqtt_rpi_bridge",
@@ -10264,6 +10282,13 @@
       "inferred": false
     },
     {
+      "subject": "cap:webxtract_html_extraction",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:knowledge_distillation",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
       "subject": "cap:wifi_iot_mqtt_rpi_bridge",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:electronics_engineering",
@@ -12271,6 +12296,13 @@
       "subject": "harness-literature-media-forge",
       "predicate": "ACTIVATES",
       "object": "cap:isnad_vault_verification",
+      "provenance": "comp:microkernel:harness-literature-media-forge",
+      "inferred": false
+    },
+    {
+      "subject": "harness-literature-media-forge",
+      "predicate": "ACTIVATES",
+      "object": "cap:webxtract_html_extraction",
       "provenance": "comp:microkernel:harness-literature-media-forge",
       "inferred": false
     },
@@ -15034,5 +15066,5 @@
       }
     }
   ],
-  "landscape_sha256": "2a7358d6ac983a4885fe6a9e4cc480aed7655bbd0e4f31595b59e3ecfbefcf8a"
+  "landscape_sha256": "d875cbc5c1d5292c410d5d6994be8588a1955195be92e1226b432b5a451620dd"
 }

@@ -5,7 +5,7 @@ domain: "knowledge_distillation"
 icm_form: "knowledge_bundle"
 version: "1.0.0"
 cli: ".agents/skills/book-to-skill-forge/scripts/lit_cli.py"
-capabilities: ["book_chapter_distillation", "vtt_transcript_mining", "dual_lens_analysis", "tfidf_concept_linking", "isnad_vault_verification"]
+capabilities: ["book_chapter_distillation", "vtt_transcript_mining", "dual_lens_analysis", "tfidf_concept_linking", "isnad_vault_verification", "webxtract_html_extraction"]
 requires_ports: ["json/any"]
 provides_ports: ["pipeline_report/1", "bundle/2", "kg_triples/1"]
 snap_targets: ["harness-knowledge-graph", "harness-ontology-spider"]
@@ -60,6 +60,8 @@ Entrypoint: `python .agents/skills/book-to-skill-forge/scripts/lit_cli.py`
 | `tfidf-links` | `python .agents/skills/book-to-skill-forge/scripts/lit_cli.py tfidf-links` | Compute TF-IDF cosine links across literature and transcript notes. |
 | `inspect-bundle` | `python .agents/skills/book-to-skill-forge/scripts/lit_cli.py inspect-bundle` | Verify bundle/2 schema, digest, and facet integrity. |
 | `kg-export` | `python .agents/skills/book-to-skill-forge/scripts/lit_cli.py kg-export` | Export bundle/2 facts as typed kg_triples/1 records. |
+| `extract-html` | `python .agents/skills/book-to-skill-forge/scripts/lit_cli.py extract-html` | Extract title, authors, date, and clean text from offline HTML via streaming html.parser. |
+| `webxtract-pipeline` | `python .agents/skills/book-to-skill-forge/scripts/lit_cli.py webxtract-pipeline` | Run bounded offline webxtract HTML extraction pipeline and emit KG-ready bundle. |
 | `run-pipeline` | `python .agents/skills/book-to-skill-forge/scripts/lit_cli.py run-pipeline` | Run the end-to-end literature and media distillation pipeline. |
 
 ## Snap-Together Protocol

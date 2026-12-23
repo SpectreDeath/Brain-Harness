@@ -10,3 +10,5 @@ Entrypoint: `.agents/skills/book-to-skill-forge/scripts/lit_cli.py`
 - `tfidf-links <docs_json> [--threshold 0.15]` — compute cross-document TF-IDF cosine links.
 - `inspect-bundle <bundle_file>` — verify `lit_core.bundle/2` and nested `ev:<sha256>` checksums.
 - `kg-export <bundle_file>` — emit `lit_core.kg_triples/1` triples for downstream KG fusion.
+- `extract-html <html_file> [--max-bytes N] [--max-tags N] [--max-text-chars N] [-o FILE]` — offline streaming bounded HTML extraction via stdlib `html.parser` (no script execution, missing fields `unknown`, `absence_claimable=false`).
+- `webxtract-pipeline <manifest> [--detail auto|summary|complete] [-o FILE]` — run offline streaming HTML extraction over manifest pages, pack `lit_core.bundle/2`, and emit `lit_core.kg_triples/1`.

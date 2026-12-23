@@ -61,3 +61,12 @@ entrypoints:
     - command: python .agents/skills/book-to-skill-forge/scripts/lit_cli.py run-pipeline
         fixtures/lit_manifest.json --detail summary
       workdir: .
+  webxtract-fixtures:
+    description: Run offline streaming stdlib webxtract HTML extraction (no script
+      execution, missing fields unknown) against synthetic fixtures.
+    write_path: false
+    steps:
+    - command: python .agents/skills/book-to-skill-forge/scripts/lit_cli.py webxtract-pipeline
+        fixtures/webxtract_manifest.json --detail summary
+      workdir: .
+      expected_output: WEBXTRACT-DEMO-001

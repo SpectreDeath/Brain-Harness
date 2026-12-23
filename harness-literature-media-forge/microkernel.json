@@ -13,7 +13,8 @@
     "vtt_transcript_mining",
     "dual_lens_analysis",
     "tfidf_concept_linking",
-    "isnad_vault_verification"
+    "isnad_vault_verification",
+    "webxtract_html_extraction"
   ],
   "task_loop": {
     "stages": [

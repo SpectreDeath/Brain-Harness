@@ -156,6 +156,7 @@ activates(harness_literature_media_forge, vtt_transcript_mining).
 activates(harness_literature_media_forge, dual_lens_analysis).
 activates(harness_literature_media_forge, tfidf_concept_linking).
 activates(harness_literature_media_forge, isnad_vault_verification).
+activates(harness_literature_media_forge, webxtract_html_extraction).
 requires_port(harness_literature_media_forge, json_any).
 provides_port(harness_literature_media_forge, pipeline_report_1).
 provides_port(harness_literature_media_forge, bundle_2).
@@ -572,6 +573,7 @@ sub_capability(verbatim_quote_verification, knowledge_distillation).
 sub_capability(virustotal_enrichment, threat_intel).
 sub_capability(vtt_transcript_mining, knowledge_distillation).
 sub_capability(webmcp_bridge_guard, interface_engineering).
+sub_capability(webxtract_html_extraction, knowledge_distillation).
 sub_capability(wifi_iot_mqtt_rpi_bridge, electronics_engineering).
 sub_capability(wilson_skill_assurance, meta_skills).
 sub_capability(worktree_swarm_consensus, swarm_orchestration).
