@@ -10,6 +10,7 @@ from .io_guard import Budgets, TargetFailure, bounded_read_json, bounded_read_te
 from .isnad_tfidf import compute_isnad_tfidf_links
 from .lit_bundle import export_knowledge_graph_triples, pack_lit_bundle
 from .transcript_vault import build_isnad_vault_item
+from .webxtract import WebxtractBudgets, extract_html_file
 
 
 def run_lit_pipeline(manifest_path: str | Path, *, budgets: Budgets | None = None) -> dict[str, Any]:
@@ -64,6 +65,108 @@ def run_lit_pipeline(manifest_path: str | Path, *, budgets: Budgets | None = Non
         "dual_lens_summary": {k: v for k, v in dual_summary.items() if k not in ("skill_md", "card_md")},
         "vault_summary": {k: v for k, v in vault_summary.items() if k != "claims"},
         "tfidf_summary": tfidf_summary,
+        "kg_triples_count": kg_triples["triple_count"],
+        "kg_triples": kg_triples,
+        "bundle": bundle,
+    }
+
+
+def _summarize_webxtract_envelope(env: dict[str, Any]) -> dict[str, Any]:
+    data = env["facets"]["webxtract"]["data"]
+    cov = env["facets"]["webxtract"]["coverage"]
+    return {
+        "source_label": data["source_label"],
+        "evidence_id": env["evidence_id"],
+        "sha256": data["sha256"],
+        "bytes_read": data["bytes_read"],
+        "title": data["title"],
+        "authors": data["authors"],
+        "date": data["date"],
+        "clean_text_sha256": data["clean_text_sha256"],
+        "clean_text_char_count": data["fields"]["clean_text"]["char_count"],
+        "field_states": data["field_states"],
+        "present_fields": data["present_fields"],
+        "missing_fields": data["missing_fields"],
+        "coverage_ratio": data["coverage_ratio"],
+        "coverage": cov,
+        "absence_claimable": data["absence_claimable"],
+        "safety": data["safety"],
+        "warnings": data["warnings"],
+    }
+
+
+def run_webxtract_pipeline(
+    manifest_path: str | Path,
+    *,
+    budgets: WebxtractBudgets | None = None,
+) -> dict[str, Any]:
+    """Run offline streaming HTML extraction for all pages in a manifest and pack a KG-ready bundle."""
+    mp = Path(manifest_path)
+    io_budgets = Budgets()
+    manifest = bounded_read_json(mp, io_budgets.max_bytes, operation="run_webxtract_pipeline")
+    if not isinstance(manifest, dict):
+        raise TargetFailure("malformed", "Manifest must be a JSON object", operation="run_webxtract_pipeline", path=mp)
+
+    case_id = str(manifest.get("case_id") or "").strip()
+    if not case_id:
+        raise TargetFailure("selection", "Manifest missing required case_id", operation="run_webxtract_pipeline", path=mp)
+
+    pages = manifest.get("pages")
+    if not isinstance(pages, list) or not pages:
+        raise TargetFailure("selection", "Manifest must include non-empty 'pages' list", operation="run_webxtract_pipeline", path=mp)
+
+    raw_limits = manifest.get("limits") if isinstance(manifest.get("limits"), dict) else {}
+    if budgets is not None:
+        wx_budgets = budgets
+    else:
+        try:
+            wx_budgets = WebxtractBudgets(
+                max_bytes=int(raw_limits.get("max_bytes", WebxtractBudgets.max_bytes)),
+                max_tags=int(raw_limits.get("max_tags", WebxtractBudgets.max_tags)),
+                max_depth=int(raw_limits.get("max_depth", WebxtractBudgets.max_depth)),
+                max_text_chars=int(raw_limits.get("max_text_chars", WebxtractBudgets.max_text_chars)),
+                max_authors=int(raw_limits.get("max_authors", WebxtractBudgets.max_authors)),
+            )
+        except (TypeError, ValueError) as exc:
+            raise TargetFailure("malformed", f"Invalid webxtract limits: {exc}", operation="run_webxtract_pipeline", path=mp) from exc
+
+    base = mp.parent.resolve()
+    envelopes: list[dict[str, Any]] = []
+    summaries: list[dict[str, Any]] = []
+    for entry in pages:
+        if isinstance(entry, str):
+            rel = entry
+        elif isinstance(entry, dict) and isinstance(entry.get("html_path"), str):
+            rel = entry["html_path"]
+        else:
+            raise TargetFailure("malformed", "Each page entry must be a path string or object with 'html_path'", operation="run_webxtract_pipeline", path=mp)
+        rel_path = Path(rel)
+        if rel_path.is_absolute():
+            raise TargetFailure("access", f"Absolute html_path not allowed in manifest: {rel}", operation="run_webxtract_pipeline", path=mp)
+        target = (base / rel_path).resolve()
+        try:
+            target.relative_to(base)
+        except ValueError as exc:
+            raise TargetFailure("access", f"html_path escapes manifest directory: {rel}", operation="run_webxtract_pipeline", path=mp) from exc
+        env = extract_html_file(target, budgets=wx_budgets)
+        envelopes.append(env)
+        summaries.append(_summarize_webxtract_envelope(env))
+
+    bundle = pack_lit_bundle(envelopes, case_id=case_id, notes=str(manifest.get("notes") or ""))
+    kg_triples = export_knowledge_graph_triples(bundle)
+
+    return {
+        "schema": "lit_core.pipeline_report/1",
+        "case_id": case_id,
+        "bundle_id": bundle["bundle_id"],
+        "envelope_count": bundle["envelope_count"],
+        "webxtract_summary": {
+            "page_count": len(summaries),
+            "absence_claimable": False,
+            "script_execution": False,
+            "network_access": False,
+            "pages": summaries,
+        },
         "kg_triples_count": kg_triples["triple_count"],
         "kg_triples": kg_triples,
         "bundle": bundle,

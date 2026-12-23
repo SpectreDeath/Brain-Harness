@@ -15,8 +15,16 @@ from .lit_bundle import (
     pack_lit_bundle,
     verify_envelope_integrity,
 )
-from .pipeline import run_lit_pipeline
+from .pipeline import run_lit_pipeline, run_webxtract_pipeline
 from .transcript_vault import build_isnad_vault_item, parse_transcript_segments
+from .webxtract import (
+    WEBXTRACT_FIELDS,
+    WEBXTRACT_SCHEMA,
+    WebxtractBudgets,
+    extract_html_file,
+    extract_html_stream,
+    extract_html_text,
+)
 
 __all__ = [
     "Budgets",
@@ -26,6 +34,9 @@ __all__ = [
     "FacetAvailability",
     "LIT_BUNDLE_SCHEMA",
     "TargetFailure",
+    "WEBXTRACT_FIELDS",
+    "WEBXTRACT_SCHEMA",
+    "WebxtractBudgets",
     "bounded_read_json",
     "bounded_read_text",
     "build_isnad_vault_item",
@@ -37,6 +48,9 @@ __all__ = [
     "emit_json",
     "evidence_id",
     "export_knowledge_graph_triples",
+    "extract_html_file",
+    "extract_html_stream",
+    "extract_html_text",
     "guarded",
     "inspect_lit_bundle",
     "make_envelope",
@@ -45,6 +59,7 @@ __all__ = [
     "pack_lit_bundle",
     "parse_transcript_segments",
     "run_lit_pipeline",
+    "run_webxtract_pipeline",
     "sanitize_path",
     "verify_envelope_integrity",
 ]

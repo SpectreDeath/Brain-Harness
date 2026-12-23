@@ -11,7 +11,7 @@ from .io_guard import sanitize_path, utc_now_iso
 
 ENVELOPE_SCHEMA = "lit_core.envelope/1"
 VALID_COVERAGE_STATUSES = frozenset({"complete", "partial", "unknown"})
-VALID_COVERAGE_SCOPES = frozenset({"root", "dual_lens", "transcript_vault", "isnad_tfidf"})
+VALID_COVERAGE_SCOPES = frozenset({"root", "dual_lens", "transcript_vault", "isnad_tfidf", "webxtract"})
 VALID_SOURCE_MODES = frozenset({"static_analysis", "derived"})
 
 
@@ -117,6 +117,7 @@ def make_envelope(
     provider: str = "lit_core",
     source_mode: str = "static_analysis",
     sha256: str | None = None,
+    size_bytes: int = 0,
 ) -> dict[str, Any]:
     if source_mode not in VALID_SOURCE_MODES:
         raise ValueError(f"Invalid source_mode {source_mode!r}")
@@ -126,7 +127,7 @@ def make_envelope(
             "path": sanitize_path(target_path),
             "detected_kind": detected_kind,
             "sha256": sha256 or sha256_hex(f"{detected_kind}:{sanitize_path(target_path)}"),
-            "size_bytes": 0,
+            "size_bytes": size_bytes,
         },
         "facets": facets,
         "signatures": signatures or [],

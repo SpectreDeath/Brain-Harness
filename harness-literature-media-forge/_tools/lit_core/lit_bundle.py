@@ -53,6 +53,27 @@ def export_knowledge_graph_triples(bundle: dict[str, Any]) -> dict[str, Any]:
         tf = (facets.get("isnad_tfidf") or {}).get("data") or {}
         if "link_count" in tf:
             triples.append({"subject": root, "predicate": "cross_brain_tfidf_links", "object": str(tf["link_count"]), "provenance": ev_id, "inferred": True})
+        wx_facet = facets.get("webxtract") or {}
+        wx = wx_facet.get("data") or {}
+        if wx.get("schema") == "lit_core.webxtract/1":
+            doc_sha = str(wx.get("sha256") or "")
+            doc_node = f"webxtract:{doc_sha[:16]}" if doc_sha else f"webxtract:{wx.get('source_label', 'unknown')}"
+            triples.append({"subject": root, "predicate": "webxtract_document", "object": doc_node, "provenance": ev_id, "inferred": False})
+            if wx.get("title"):
+                triples.append({"subject": doc_node, "predicate": "webxtract_source_title", "object": str(wx["title"]), "provenance": ev_id, "inferred": False})
+            for author in wx.get("authors") or []:
+                triples.append({"subject": doc_node, "predicate": "webxtract_author", "object": str(author), "provenance": ev_id, "inferred": False})
+            if wx.get("date"):
+                triples.append({"subject": doc_node, "predicate": "webxtract_published_date", "object": str(wx["date"]), "provenance": ev_id, "inferred": False})
+            if wx.get("clean_text_sha256"):
+                triples.append({"subject": doc_node, "predicate": "webxtract_text_sha256", "object": str(wx["clean_text_sha256"]), "provenance": ev_id, "inferred": False})
+            cov_status = str(((wx_facet.get("coverage") or {}).get("status")) or "partial")
+            triples.append({"subject": doc_node, "predicate": "webxtract_coverage_status", "object": cov_status, "provenance": ev_id, "inferred": False})
+            triples.append({"subject": doc_node, "predicate": "webxtract_absence_claimable", "object": str(bool(wx.get("absence_claimable"))).lower(), "provenance": ev_id, "inferred": False})
+            for missing_field in wx.get("missing_fields") or []:
+                triples.append({"subject": doc_node, "predicate": "webxtract_missing_field", "object": str(missing_field), "provenance": ev_id, "inferred": False})
+            safety = wx.get("safety") or {}
+            triples.append({"subject": doc_node, "predicate": "webxtract_script_tags_skipped", "object": str(int(safety.get("script_tags_skipped", 0))), "provenance": ev_id, "inferred": False})
     return {"schema": "lit_core.kg_triples/1", "subject": root, "triple_count": len(triples), "triples": triples}
 
 
