@@ -89,7 +89,12 @@ def test_synthesized_multi_sink_recipe_marks_terminal_with_reason() -> None:
 
     snap = load_workspace_snapshot(REPO_ROOT, prefer_compiled_graph=False)
     rec = synthesize_recipe(
-        ["harness-data-lakehouse", "harness-cloud-k8s", "harness-ontology-spider", "harness-portal-hub"],
+        [
+            "harness-knowledge-graph",
+            "harness-ontology-spider",
+            "harness-reverse-engineering",
+            "harness-security-forensics",
+        ],
         snap.graph,
     )
     assert rec is not None
