@@ -115,7 +115,13 @@ def run_webxtract_pipeline(
     if not isinstance(pages, list) or not pages:
         raise TargetFailure("selection", "Manifest must include non-empty 'pages' list", operation="run_webxtract_pipeline", path=mp)
 
-    raw_limits = manifest.get("limits") if isinstance(manifest.get("limits"), dict) else {}
+    raw_limits_val = manifest.get("limits")
+    if raw_limits_val is None:
+        raw_limits: dict[str, Any] = {}
+    elif isinstance(raw_limits_val, dict):
+        raw_limits = raw_limits_val
+    else:
+        raise TargetFailure("malformed", "Manifest 'limits' must be a JSON object", operation="run_webxtract_pipeline", path=mp)
     if budgets is not None:
         wx_budgets = budgets
     else:
@@ -123,17 +129,22 @@ def run_webxtract_pipeline(
 
         def _limit_int(key: str, default_val: int) -> int:
             raw = raw_limits.get(key, default_val)
-            if isinstance(raw, bool) or not isinstance(raw, int):
-                raise ValueError(f"limit {key!r} must be an integer")
+            if isinstance(raw, bool) or not isinstance(raw, int) or raw <= 0:
+                raise ValueError(f"limit {key!r} must be a positive int (not bool/float/NaN/Infinity)")
             return raw
 
         try:
             wx_budgets = WebxtractBudgets(
                 max_bytes=_limit_int("max_bytes", defaults.max_bytes),
+                chunk_size=_limit_int("chunk_size", defaults.chunk_size),
                 max_tags=_limit_int("max_tags", defaults.max_tags),
                 max_depth=_limit_int("max_depth", defaults.max_depth),
                 max_text_chars=_limit_int("max_text_chars", defaults.max_text_chars),
                 max_authors=_limit_int("max_authors", defaults.max_authors),
+                max_json_ld_bytes=_limit_int("max_json_ld_bytes", defaults.max_json_ld_bytes),
+                max_json_ld_blocks=_limit_int("max_json_ld_blocks", defaults.max_json_ld_blocks),
+                max_field_chars=_limit_int("max_field_chars", defaults.max_field_chars),
+                max_warnings=_limit_int("max_warnings", defaults.max_warnings),
             )
         except (TypeError, ValueError) as exc:
             raise TargetFailure("malformed", f"Invalid webxtract limits: {exc}", operation="run_webxtract_pipeline", path=mp) from exc

@@ -388,3 +388,132 @@ def test_webxtract_cli_roundtrip_and_negative_exit_codes(tmp_path: Path) -> None
     r3 = runner.invoke(lit_cli.cli, ["kg-export", str(bundle_file)])
     assert r3.exit_code == 0, r3.output
     assert json.loads(r3.output)["triple_count"] == payload["kg_triples_count"]
+
+
+_ALL_BUDGET_FIELDS = (
+    "max_bytes",
+    "chunk_size",
+    "max_tags",
+    "max_depth",
+    "max_text_chars",
+    "max_authors",
+    "max_json_ld_bytes",
+    "max_json_ld_blocks",
+    "max_field_chars",
+    "max_warnings",
+)
+
+
+@pytest.mark.parametrize("field_name", _ALL_BUDGET_FIELDS)
+@pytest.mark.parametrize(
+    "bad_value",
+    [
+        0,
+        -1,
+        -100,
+        True,
+        False,
+        1.5,
+        1.0,
+        float("nan"),
+        float("inf"),
+        float("-inf"),
+        "10",
+        None,
+    ],
+)
+def test_budgets_strict_int_validation_all_fields(field_name: str, bad_value: object) -> None:
+    with pytest.raises(ValueError, match=field_name):
+        WebxtractBudgets(**{field_name: bad_value})  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(
+    "bad_raw_limits",
+    [
+        '{"max_json_ld_bytes": true}',
+        '{"max_warnings": 1.5}',
+        '{"max_field_chars": NaN}',
+        '{"chunk_size": Infinity}',
+        '{"max_json_ld_blocks": -Infinity}',
+        '{"max_bytes": 0}',
+        '{"max_depth": -5}',
+        "[]",
+    ],
+)
+def test_pipeline_rejects_invalid_manifest_limits(tmp_path: Path, bad_raw_limits: str) -> None:
+    page = tmp_path / "p.html"
+    page.write_text("<html><body><p>ok</p></body></html>", encoding="utf-8")
+    manifest = tmp_path / "bad_limits.json"
+    manifest.write_text(f'{{"case_id": "BAD-LIM", "pages": ["p.html"], "limits": {bad_raw_limits}}}', encoding="utf-8")
+    with pytest.raises(TargetFailure) as exc:
+        run_webxtract_pipeline(manifest)
+    assert exc.value.failure_kind == "malformed"
+
+
+@pytest.mark.parametrize(
+    "bad_date",
+    [
+        "2026-02-30",
+        "2025-02-29",
+        "2026-13-01",
+        "2026-00-10",
+        "2026-04-31",
+        "2026-01-00",
+        "0000-01-01",
+        "2026-01-15T25:00:00Z",
+        "2026-01-15T24:00:00Z",
+        "2026-01-15T12:60:00Z",
+        "2026-01-15T12:00:60Z",
+        "2026-01-15T12:00:00+25:00",
+        "2026-01-15T12:00:00+05:60",
+        "not-a-date",
+        "February 30, 2026",
+    ],
+)
+def test_invalid_calendar_date_is_unknown_not_available(bad_date: str) -> None:
+    html = (
+        "<html><head><title>Date Test</title>"
+        f'<meta property="article:published_time" content="{bad_date}">'
+        "</head><body><p>Body text.</p></body></html>"
+    )
+    env = extract_html_text(html, source_label="bad_date.html")
+    verify_envelope_integrity(env)
+    data = env["facets"]["webxtract"]["data"]
+
+    assert data["date"] is None
+    assert data["field_states"]["date"] == "unknown"
+    assert data["fields"]["date"]["state"] == "unknown"
+    assert data["fields"]["date"]["value"] is None
+    assert data["fields"]["date"]["source"] is None
+    assert data["fields"]["date"]["iso_like"] is False
+    assert data["fields"]["date"]["absence_claimable"] is False
+    assert "date" in data["missing_fields"]
+    assert data["absence_claimable"] is False
+    assert "invalid_date_ignored" in data["warnings"]
+
+    kg = export_knowledge_graph_triples({"bundle_id": "litb:date-test", "envelopes": [env]})
+    assert not any(t["predicate"] == "webxtract_published_date" for t in kg["triples"])
+    assert any(t["predicate"] == "webxtract_missing_field" and t["object"] == "date" for t in kg["triples"])
+
+
+def test_valid_leap_year_date_and_fallback_past_invalid_candidate() -> None:
+    # Real leap day accepted
+    leap_env = extract_html_text(
+        '<html><head><meta property="article:published_time" content="2024-02-29"></head><body><p>Ok</p></body></html>'
+    )
+    leap_data = leap_env["facets"]["webxtract"]["data"]
+    assert leap_data["date"] == "2024-02-29"
+    assert leap_data["field_states"]["date"] == "available"
+    assert leap_data["fields"]["date"]["iso_like"] is True
+
+    # Invalid high-priority meta skipped in favor of valid calendar date candidate
+    fallback_env = extract_html_text(
+        '<html><head><meta property="article:published_time" content="2026-02-30"></head>'
+        '<body><p>Ok <time datetime="2026-01-15">Jan 15</time></p></body></html>'
+    )
+    fb_data = fallback_env["facets"]["webxtract"]["data"]
+    assert fb_data["date"] == "2026-01-15"
+    assert fb_data["field_states"]["date"] == "available"
+    assert fb_data["fields"]["date"]["source"] == "tag:time[datetime]"
+    assert "invalid_date_ignored" in fb_data["warnings"]
+

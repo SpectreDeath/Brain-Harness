@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import codecs
 from dataclasses import dataclass
+from datetime import date as dt_date
 import hashlib
 from html.parser import HTMLParser
 import io
@@ -184,8 +185,39 @@ _WS_RE = re.compile(r"[ \t\r\f\v]+")
 _MULTI_NL_RE = re.compile(r"\n{3,}")
 _CTRL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 _ISO_DATE_RE = re.compile(
-    r"^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$"
+    r"^(?P<year>\d{4})-(?P<month>\d{2})-(?P<day>\d{2})"
+    r"(?:[T ](?P<hour>\d{2}):(?P<minute>\d{2})(?::(?P<second>\d{2})(?:\.\d+)?)?"
+    r"(?P<tz>Z|[+-](?P<tz_hour>\d{2}):?(?P<tz_minute>\d{2}))?)?$"
 )
+
+
+def _is_valid_iso_calendar_date(raw: str) -> bool:
+    """Return True only when ``raw`` is ISO-like and represents a valid calendar date/time."""
+    match = _ISO_DATE_RE.match(raw)
+    if not match:
+        return False
+    year = int(match.group("year"))
+    month = int(match.group("month"))
+    day = int(match.group("day"))
+    try:
+        dt_date(year, month, day)
+    except ValueError:
+        return False
+    hour_s = match.group("hour")
+    if hour_s is not None:
+        hour = int(hour_s)
+        minute = int(match.group("minute"))
+        second_s = match.group("second")
+        second = int(second_s) if second_s is not None else 0
+        if not (0 <= hour <= 23 and 0 <= minute <= 59 and 0 <= second <= 59):
+            return False
+    tz_hour_s = match.group("tz_hour")
+    if tz_hour_s is not None:
+        tz_hour = int(tz_hour_s)
+        tz_minute = int(match.group("tz_minute"))
+        if not (0 <= tz_hour <= 23 and 0 <= tz_minute <= 59):
+            return False
+    return True
 _JSON_LD_TYPE_RE = re.compile(r"^application/ld\+json(?:\s*;.*)?$", re.IGNORECASE)
 _JS_SCHEME_RE = re.compile(r"^\s*(?:javascript|vbscript|data)\s*:", re.IGNORECASE)
 _AUTHOR_SPLIT_RE = re.compile(r"\s*(?:;|,(?!\s*(?:jr|sr|phd|md|iii|ii)\b)|\band\b)\s*", re.IGNORECASE)
@@ -207,18 +239,21 @@ class WebxtractBudgets:
     max_warnings: int = _DEFAULT_MAX_WARNINGS
 
     def __post_init__(self) -> None:
-        if self.max_bytes <= 0:
-            raise ValueError("max_bytes must be > 0")
-        if self.chunk_size <= 0:
-            raise ValueError("chunk_size must be > 0")
-        if self.max_tags <= 0:
-            raise ValueError("max_tags must be > 0")
-        if self.max_depth <= 0:
-            raise ValueError("max_depth must be > 0")
-        if self.max_text_chars <= 0:
-            raise ValueError("max_text_chars must be > 0")
-        if self.max_authors <= 0:
-            raise ValueError("max_authors must be > 0")
+        for field_name in (
+            "max_bytes",
+            "chunk_size",
+            "max_tags",
+            "max_depth",
+            "max_text_chars",
+            "max_authors",
+            "max_json_ld_bytes",
+            "max_json_ld_blocks",
+            "max_field_chars",
+            "max_warnings",
+        ):
+            val = getattr(self, field_name)
+            if isinstance(val, bool) or not isinstance(val, int) or val <= 0:
+                raise ValueError(f"{field_name} must be a positive int (not bool/float/NaN/Infinity)")
 
 
 def _clean_inline_text(value: str, *, max_chars: int = _DEFAULT_MAX_FIELD_CHARS) -> str:
@@ -783,16 +818,26 @@ class _WebxtractParser(HTMLParser):
                 key=lambda item: (item[1][0], item[0]),
             )[1]
 
-        # Pick best date candidate by priority
+        # Pick best valid calendar date candidate by priority (preserving earliest on tie).
+        # Invalid calendar dates and non-ISO strings are never promoted to "available".
         date_val: str | None = None
         date_src: str | None = None
         date_format_valid: bool | None = None
+        saw_invalid_date = False
         if self.date_candidates:
-            _, date_val, date_src = min(
+            for _, (_, cand_val, cand_src) in sorted(
                 enumerate(self.date_candidates),
                 key=lambda item: (item[1][0], item[0]),
-            )[1]
-            date_format_valid = bool(_ISO_DATE_RE.match(date_val))
+            ):
+                if _is_valid_iso_calendar_date(cand_val):
+                    date_val = cand_val
+                    date_src = cand_src
+                    date_format_valid = True
+                    break
+                saw_invalid_date = True
+                self._warn("invalid_date_ignored")
+            if date_val is None and saw_invalid_date:
+                date_format_valid = False
 
         # Prefer <article> > <main> > <body> > fallback
         article_txt = _clean_block_text(self._article_chunks, max_chars=self.budgets.max_text_chars)
@@ -835,7 +880,15 @@ class _WebxtractParser(HTMLParser):
                 "source": date_src,
                 "iso_like": date_format_valid,
                 "absence_claimable": False,
-                "reason": None if date_val else "Not found in parsed static HTML; absence not claimable.",
+                "reason": (
+                    None
+                    if date_val
+                    else (
+                        "Observed date candidate(s) were not valid calendar dates; absence not claimable."
+                        if saw_invalid_date
+                        else "Not found in parsed static HTML; absence not claimable."
+                    )
+                ),
             },
             "clean_text": {
                 "state": "available" if clean_text else "unknown",
