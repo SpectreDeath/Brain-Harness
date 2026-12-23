@@ -2,13 +2,13 @@
   "schema": "compose_core.landscape_graph/1",
   "subject": "spawned-harnesses:landscape",
   "harness_count": 29,
-  "capability_count": 220,
-  "declared_capability_count": 180,
-  "unique_declared_capability_count": 179,
-  "ontology_capability_count": 220,
+  "capability_count": 221,
+  "declared_capability_count": 181,
+  "unique_declared_capability_count": 180,
+  "ontology_capability_count": 221,
   "snap_edge_count": 65,
   "delegation_count": 62,
-  "triple_count": 831,
+  "triple_count": 833,
   "harnesses": {
     "harness-agent-reliability": {
       "harness": "harness-agent-reliability",
@@ -3081,7 +3081,8 @@
         "five_part_diagnostics",
         "endogenous_reflection",
         "pareto_candidate_scoring",
-        "external_alternates_rollback_safety"
+        "external_alternates_rollback_safety",
+        "grove_revision_gate"
       ],
       "requires_ports": [
         "eval_report/1",
@@ -3125,7 +3126,12 @@
         "index-history",
         "fork-round",
         "check-traps",
-        "audit-rollback-safety"
+        "audit-rollback-safety",
+        "grove-lesson",
+        "grove-propose",
+        "grove-ab-test",
+        "grove-rollback",
+        "grove-cycle"
       ],
       "domain_tags": [
         "evolution",
@@ -4758,6 +4764,17 @@
         "concurrency queue"
       ]
     },
+    "grove_revision_gate": {
+      "id": "grove_revision_gate",
+      "parent": "agent_evolution",
+      "aliases": [
+        "grove",
+        "lesson record",
+        "tool instruction revision",
+        "confidence interval gate",
+        "rollback revision"
+      ]
+    },
     "gruber_ontology_validation": {
       "id": "gruber_ontology_validation",
       "parent": "knowledge_engineering",
@@ -6232,6 +6249,10 @@
     {
       "child": "gradio_dag_validation",
       "parent": "interface_engineering"
+    },
+    {
+      "child": "grove_revision_gate",
+      "parent": "agent_evolution"
     },
     {
       "child": "gruber_ontology_validation",
@@ -9452,6 +9473,13 @@
       "subject": "cap:gradio_dag_validation",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:interface_engineering",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
+      "subject": "cap:grove_revision_gate",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:agent_evolution",
       "provenance": "comp:capability_ontology",
       "inferred": false
     },
@@ -14189,6 +14217,13 @@
     },
     {
       "subject": "harness-self-evolution",
+      "predicate": "ACTIVATES",
+      "object": "cap:grove_revision_gate",
+      "provenance": "comp:microkernel:harness-self-evolution",
+      "inferred": false
+    },
+    {
+      "subject": "harness-self-evolution",
       "predicate": "REQUIRES",
       "object": "port:eval_report/1",
       "provenance": "comp:microkernel:harness-self-evolution",
@@ -14947,5 +14982,5 @@
       }
     }
   ],
-  "landscape_sha256": "5bba21e3f1324b15e266bd59a243b7ab36aee0921ef6e3d13c36ba2179bb8025"
+  "landscape_sha256": "ac8cb84f44efb56f560c9ebad3149ad6936d35e56324b66aff6ff411c3748801"
 }

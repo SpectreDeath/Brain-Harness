@@ -5,7 +5,7 @@ domain: "agent_orchestration"
 icm_form: "pipeline"
 version: "1.0.0"
 cli: ".agents/skills/harness-compass/scripts/evo_cli.py"
-capabilities: ["compass_evolution", "five_part_diagnostics", "endogenous_reflection", "pareto_candidate_scoring", "external_alternates_rollback_safety"]
+capabilities: ["compass_evolution", "five_part_diagnostics", "endogenous_reflection", "pareto_candidate_scoring", "external_alternates_rollback_safety", "grove_revision_gate"]
 requires_ports: ["eval_report/1", "json/any"]
 provides_ports: ["pipeline_report/1", "bundle/2", "kg_triples/1", "envelope/1"]
 snap_targets: ["harness-knowledge-graph", "harness-ontology-spider"]
@@ -67,6 +67,11 @@ Entrypoint: `python .agents/skills/harness-compass/scripts/evo_cli.py`
 | `fork-round` | `python .agents/skills/harness-compass/scripts/evo_cli.py fork-round` | Plan a Fork-and-Flush diversity round from lane scores, misses, and dead-end traps. |
 | `check-traps` | `python .agents/skills/harness-compass/scripts/evo_cli.py check-traps` | Block retries of killed mechanisms unless why reason_died no longer holds is named. |
 | `audit-rollback-safety` | `python .agents/skills/harness-compass/scripts/evo_cli.py audit-rollback-safety` | Verify external git alternates snapshot isolation and fsmonitor safety for evolution trials. |
+| `grove-lesson` | `python .agents/skills/harness-compass/scripts/evo_cli.py grove-lesson` | Parse correction record(s) into inert, non-executable Grove lesson records (data only). |
+| `grove-propose` | `python .agents/skills/harness-compass/scripts/evo_cli.py grove-propose` | Propose a tool-instruction revision from a prior revision snapshot and Grove lesson records. |
+| `grove-ab-test` | `python .agents/skills/harness-compass/scripts/evo_cli.py grove-ab-test` | Evaluate a Grove revision proposal on unseen held-out examples gated on CI lower bound. |
+| `grove-rollback` | `python .agents/skills/harness-compass/scripts/evo_cli.py grove-rollback` | Roll back an active Grove tool-instruction revision to its prior snapshot. |
+| `grove-cycle` | `python .agents/skills/harness-compass/scripts/evo_cli.py grove-cycle` | Run an end-to-end Grove cycle (lesson -> proposal -> CI A/B gate -> rollback/ship -> KG triples). |
 
 ## Snap-Together Protocol
 

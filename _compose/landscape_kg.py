@@ -235,6 +235,7 @@ CAPABILITY_ONTOLOGY: dict[str, tuple[str, tuple[str, ...]]] = {
     "private_git_alternates_snapshots": ("agent_runtime", ("git alternates", "private snapshots", "isolated snapshot")),
     "repo_instruction_trust_gate": ("agent_runtime", ("instruction trust", "trust gate", "repo instructions")),
     "external_alternates_rollback_safety": ("agent_evolution", ("alternates rollback", "rollback safety", "external alternates")),
+    "grove_revision_gate": ("agent_evolution", ("grove", "lesson record", "tool instruction revision", "confidence interval gate", "rollback revision")),
 }
 
 PARENT_DOMAINS: dict[str, tuple[str, ...]] = {

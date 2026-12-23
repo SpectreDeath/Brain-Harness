@@ -64,3 +64,12 @@ entrypoints:
         fixtures/evo_manifest.json --detail summary
       workdir: .
       expected_output: EVO-DEMO-001
+  grove-fixtures:
+    description: Run passive Grove reflection cycle (data-only lesson, proposal, CI-gated
+      A/B test, KG triples) against synthetic fixtures.
+    write_path: false
+    steps:
+    - command: python .agents/skills/harness-compass/scripts/evo_cli.py grove-cycle
+        fixtures/grove_manifest.json --detail summary
+      workdir: .
+      expected_output: GROVE-DEMO-001

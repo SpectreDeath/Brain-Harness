@@ -13,7 +13,8 @@
     "five_part_diagnostics",
     "endogenous_reflection",
     "pareto_candidate_scoring",
-    "external_alternates_rollback_safety"
+    "external_alternates_rollback_safety",
+    "grove_revision_gate"
   ],
   "task_loop": {
     "stages": [

@@ -18,4 +18,9 @@ Entrypoint script: `.agents/skills/harness-compass/scripts/evo_cli.py`
 | `repair-toolcall <PAYLOAD_FILE>` | Deterministically salvage fenced, trailing-comma, or truncated tool-call JSON payloads. |
 | `index-history <ARCHIVE_DIR>` | Index prior candidate code, scores, and failure trace clues for Meta-Harness filesystem search. |
 | `audit-rollback-safety <SPEC_JSON>` | Verify external git `alternates` snapshot isolation, `core.fsmonitor=false`, and conflict guards for autonomous trials. |
+| `grove-lesson <CORRECTION_JSON>` | Parse correction record(s) into inert, non-executable Grove lesson records (data only). |
+| `grove-propose <SPEC_JSON>` | Propose a tool-instruction revision from a prior revision snapshot and Grove lesson records. |
+| `grove-ab-test <SPEC_JSON>` | Evaluate a Grove revision proposal on unseen held-out examples gated on Student-t CI lower bound. |
+| `grove-rollback <STATE_JSON>` | Roll back an active Grove tool-instruction revision to its prior snapshot with provenance reason. |
+| `grove-cycle <MANIFEST>` | Run an end-to-end Grove cycle emitting `evo_core.pipeline_report/1`, `bundle/2`, and `kg_triples/1`. |
 | `run-pipeline <MANIFEST>` | Run end-to-end diagnostics, Compass+R3, reflection, and bundle pipeline. |
