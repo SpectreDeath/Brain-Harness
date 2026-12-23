@@ -27,7 +27,7 @@ from .io_guard import Budgets, TargetFailure, bounded_read_json
 
 PATCHBAY_GRAPH_SCHEMA = "gov_core.patchbay_graph/1"
 PATCHBAY_REPLAY_SCHEMA = "gov_core.patchbay_replay/1"
-PATCHBAY_REPORT_SCHEMA = "gov_core.patchbay_report/1"
+PATCHBAY_REPORT_SCHEMA = "gov_core.patchbay_pipeline_report/1"
 
 VALID_NODE_TYPES = frozenset({"step", "agent", "approval"})
 VALID_EDGE_TYPES = frozenset({"delegation", "command", "approval-wait"})
@@ -754,6 +754,7 @@ def run_patchbay_manifest(manifest_path: str | Path, *, budgets: Budgets | None 
     kg_triples = export_knowledge_graph_triples(bundle)
     return {
         "schema": PATCHBAY_REPORT_SCHEMA,
+        "case_id": graph_data["session_id"],
         "session_id": graph_data["session_id"],
         "bundle_id": bundle["bundle_id"],
         "envelope_count": bundle["envelope_count"],
