@@ -519,6 +519,11 @@ class _WebxtractParser(HTMLParser):
             return
 
         t = tag.lower().strip()
+        if "<" in t:
+            self._warn("malformed_tag_name")
+            inner = t.rsplit("<", 1)[-1].strip()
+            if inner in _SKIP_RAW_TAGS:
+                t = inner
         self._record_attr_safety(attrs)
         amap = _attr_map(attrs)
 
@@ -528,7 +533,9 @@ class _WebxtractParser(HTMLParser):
             return
 
         if t in _VOID_TAGS:
-            if t == "br" and not self._skip_stack:
+            if t == "embed":
+                self.active_embed_tags_skipped += 1
+            elif t == "br" and not self._skip_stack:
                 self._emit_block_break()
             return
 
@@ -615,6 +622,11 @@ class _WebxtractParser(HTMLParser):
             self._warn("tag_limit_exceeded")
             return
         t = tag.lower().strip()
+        if "<" in t:
+            self._warn("malformed_tag_name")
+            inner = t.rsplit("<", 1)[-1].strip()
+            if inner in _SKIP_RAW_TAGS:
+                t = inner
         self._record_attr_safety(attrs)
         amap = _attr_map(attrs)
         if t == "meta":
