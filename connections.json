@@ -1,8 +1,8 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 37,
-  "updated_at_utc": "2026-12-23T20:24:21Z",
+  "connection_count": 38,
+  "updated_at_utc": "2026-12-23T22:06:02Z",
   "roots": [],
   "connections": [
     {
@@ -177,6 +177,17 @@
       "description": "Bound fixture harness-literature-media-forge/fixtures/lit_manifest.json",
       "expected_sha256": "760eb1d950cbd283801ea5d00fbb85eeb1002749cfc82ed4ccf3bbde01c88611",
       "bound_at_utc": "2026-12-18T12:41:09Z"
+    },
+    {
+      "name": "literature-media-forge-webxtract-manifest-json",
+      "ref": "conn:literature-media-forge-webxtract-manifest-json",
+      "kind": "json",
+      "root_id": null,
+      "path": "harness-literature-media-forge/fixtures/webxtract_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-literature-media-forge/fixtures/webxtract_manifest.json",
+      "expected_sha256": "3ccdbe468cf58584295b69404cf0f0defe83ce26388a7c506328f8ecaeeb4461",
+      "bound_at_utc": "2026-12-23T22:06:02Z"
     },
     {
       "name": "memory-graph-mem-manifest-json",

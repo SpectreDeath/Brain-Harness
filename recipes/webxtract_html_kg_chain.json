@@ -1,0 +1,73 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "webxtract_html_kg_chain",
+  "description": "Extract title, authors, date, and clean text from offline raw HTML using streaming stdlib html.parser (no script execution, missing fields unknown, absence not claimable), pack a sealed lit_core.bundle/2, and fuse typed extraction and coverage triples into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Extract structured metadata and clean text from raw HTML offline under strict bounds and fuse coverage-honest triples into the Knowledge Graph.",
+    "tags": [
+      "webxtract",
+      "html",
+      "offline-extraction",
+      "coverage-honesty",
+      "knowledge",
+      "literature-media-forge"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-23T22:06:06Z",
+    "last_receipt_id": "compb:8eeba79897fc72d1fc3b2521ba0c1e73db9dd30331478639e00cd517985061c9",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "webxtract_extract",
+      "harness": "harness-literature-media-forge",
+      "args": [
+        "webxtract-pipeline",
+        "conn:literature-media-forge-webxtract-manifest-json",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "args": [
+        "fuse",
+        "${steps.webxtract_extract.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "webxtract_triples": {
+          "from": "webxtract_extract.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused webxtract HTML metadata, clean-text hash, safety-skip count, and coverage-honesty KG triples."
+    }
+  ]
+}

@@ -8822,6 +8822,16 @@
         "harness-knowledge-graph",
         "harness-knowledge-graph"
       ]
+    },
+    {
+      "recipe_id": "webxtract_html_kg_chain",
+      "path": "recipes/webxtract_html_kg_chain.json",
+      "description": "Extract title, authors, date, and clean text from offline raw HTML using streaming stdlib html.parser (no script execution, missing fields unknown, absence not claimable), pack a sealed lit_core.bundle/2, and fuse typed extraction and coverage triples into the Knowledge Graph.",
+      "harnesses": [
+        "harness-literature-media-forge",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
     }
   ],
   "triples": [
@@ -15066,5 +15076,5 @@
       }
     }
   ],
-  "landscape_sha256": "d875cbc5c1d5292c410d5d6994be8588a1955195be92e1226b432b5a451620dd"
+  "landscape_sha256": "5a4b3adc5fc748a2a6dc2a59d462e7556922f621d60db0de3882263ce6ed36f2"
 }
