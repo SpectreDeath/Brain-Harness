@@ -546,6 +546,23 @@ def synthesize_recipe(
                 fuse_step["args"] = [sink_cmd, *spliced_refs]
                 fuse_step["inputs"] = spliced_inputs
     kg_sid = _converge_knowledge_graph_sink(final_steps, seen_ids, h_map, sink_harness, sink_cmd, kg_sid)
+
+    # Prune default placeholder source steps superseded by action_proposal propose/gate steps
+    consumed_ids: set[str] = set()
+    for st in final_steps:
+        for inp in (st.get("inputs") or {}).values():
+            if isinstance(inp, dict) and isinstance(inp.get("from"), str) and "." in inp["from"]:
+                consumed_ids.add(inp["from"].split(".", 1)[0])
+    present_ids = {s["id"] for s in final_steps}
+    final_steps = [
+        s for s in final_steps
+        if not (
+            not s.get("inputs")
+            and s["id"] not in consumed_ids
+            and (f"{s['id']}_propose" in present_ids or f"{s['id']}_action_gate" in present_ids)
+        )
+    ]
+
     _reorder_consumers_after_producers(final_steps)
 
     if kg_sid and kg_sid not in seen_ids:
