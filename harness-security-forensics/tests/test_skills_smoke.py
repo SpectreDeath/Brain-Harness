@@ -54,3 +54,34 @@ def test_skill_scripts_cli_or_import_smoke() -> None:
             )
             proc = subprocess.run([sys.executable, "-c", code], cwd=str(script.parent), capture_output=True, text=True, timeout=30)
             assert proc.returncode == 0, f"{script.relative_to(HARNESS_ROOT)} import failed: {proc.stderr}"
+
+
+def test_no_nonexistent_mantis_cli_and_prose_only_skills_marked() -> None:
+    """Negative test: block nonexistent mantis/rea/facet CLI claims and require prose-only disclosure."""
+    forbidden_mantis = (
+        "10-Stage Autonomous Review Lifecycle",
+        "10-Stage Mantis Review Pipeline",
+        "harness mantis",
+        "history-scan",
+        "dir-summary",
+        "plan-review",
+        "critic-filter",
+        "chain-exploits",
+        "calibrate-risk",
+        "mantis-review-<report_id>.html",
+    )
+    for rel in ("mantis-security-review/SKILL.md", "mantis-security-review/CARD.md"):
+        text = (SKILLS_DIR / rel).read_text(encoding="utf-8")
+        for token in forbidden_mantis:
+            assert token not in text, f"{rel} still claims nonexistent {token!r}"
+
+    forbidden_cli = ("harness mantis", "harness facet", "harness rea")
+    for skill_dir in sorted(p for p in SKILLS_DIR.iterdir() if p.is_dir() and (p / "SKILL.md").is_file()):
+        skill_text = (skill_dir / "SKILL.md").read_text(encoding="utf-8")
+        for token in forbidden_cli:
+            assert token not in skill_text, f"{skill_dir.name}/SKILL.md still claims nonexistent {token!r}"
+        scripts = list((skill_dir / "scripts").glob("*.py")) if (skill_dir / "scripts").is_dir() else []
+        if not scripts:
+            assert "prose-only" in skill_text.lower(), (
+                f"Prose-only skill {skill_dir.name}/SKILL.md must explicitly declare prose-only status"
+            )

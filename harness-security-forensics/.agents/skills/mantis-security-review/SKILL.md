@@ -1,61 +1,50 @@
 ---
 name: mantis-security-review
-description: "Execute Google Mantis autonomous security reviews across VCS commit history, AST taint analysis, finding deduplication ladders, critic filters, and multi-stage exploit chaining. Do not use for unauthorized external penetration testing or live exploit delivery."
+description: "Run passive static security forensics using the bundled sec_cli.py tool: SARIF 2.1.0 ingestion/export, Python AST taint and resilience scanning, unified diff triage, offline network diagnostics, and AI red-team containment checks. Do not use for unauthorized external penetration testing or live exploit delivery."
 category: security_and_forensics
 version: "1.0.0"
 ---
 
-# Google Mantis Autonomous Security Review & Triage Skill
+# Passive Security Forensics & Triage (`mantis-security-review`)
 
-Provides operational procedures, staged triage protocols, and invariant verification rules for the Google Mantis (`plugin.mantis_security_review`, `harness mantis`) security review pipeline.
+Provides operational procedures and invariants for the bundled pure-stdlib CLI at `scripts/sec_cli.py`. No external mantis CLI, `plugin.mantis_security_review` runtime, exploit-chaining engine, or automated critic filter is bundled in this harness.
 
-## The 10-Stage Autonomous Review Lifecycle
+## Bundled CLI Commands (`scripts/sec_cli.py`)
 
-1. **VCS History & Churn Scanning** (`harness mantis history-scan`):
-   - Mines git history for bug-fix commits, vulnerability advisories, and high-churn code hotspots.
-2. **Directory Attack Surface Mapping** (`harness mantis dir-summary`):
-   - Maps total entrypoints, API endpoints, and configuration interfaces.
-3. **Plan Feasibility & Threat Review** (`harness mantis plan-review`):
-   - Binds threat model assumptions against target source paths and focus CWEs.
-4. **AST Taint & Static Analysis** (`harness mantis audit`):
-   - Analyzes source ASTs for SQL injection, command execution, path traversal, and memory unsafety.
-5. **Deduplication Ladder** (`harness mantis dedupe`):
-   - Collapses identical findings across syntactic hashing, AST normalization, and call-site clustering.
-6. **Critic Filter & False Positive Screening** (`harness mantis critic-filter`):
-   - Evaluates reachability, input sanitization, and release assertions to eliminate false positives.
-7. **Security Gate Enforcement** (`harness mantis gate`):
-   - Evaluates findings against enterprise policy (e.g. fail on `HIGH` or `CRITICAL`); exits non-zero on breach.
-8. **Exploit Chaining & Tactic Synthesis** (`harness mantis chain-exploits`):
-   - Composes individual primitives (e.g., SSRF + weak auth + deserialization) into end-to-end exploit graphs.
-9. **Risk Calibration & Blast Radius** (`harness mantis calibrate-risk`):
-   - Adjusts scores based on asset criticality, internet exposure, and defense-in-depth mitigations.
-10. **Executive Report & Remediation Dossier** (`harness mantis report`):
-    - Synthesizes structured markdown and JSON audit reports.
+Run from `harness-security-forensics/`:
 
-## Visual Brief
-
-When executing full repository reviews or presenting exploit chains, Mantis can render self-contained HTML reports:
-- **Brief Delivery**: Exported to `%TEMP%/mantis-review-<report_id>.html` containing interactive exploit chain DAGs and severity breakdown charts.
-- **Visual Verification**: Inspect candidate exploit paths and risk calibration bands before committing remediation tickets.
+```bash
+python .agents/skills/mantis-security-review/scripts/sec_cli.py ingest-sarif fixtures/re_sarif.json --fail-on high
+python .agents/skills/mantis-security-review/scripts/sec_cli.py scan-ast fixtures/sample_vuln.py
+python .agents/skills/mantis-security-review/scripts/sec_cli.py scan-resilience fixtures/sample_vuln.py
+python .agents/skills/mantis-security-review/scripts/sec_cli.py triage-diff fixtures/sample_patch.diff
+python .agents/skills/mantis-security-review/scripts/sec_cli.py net-diagnose fixtures/net_snapshot.json
+python .agents/skills/mantis-security-review/scripts/sec_cli.py decode-flags 0x29
+python .agents/skills/mantis-security-review/scripts/sec_cli.py subnet-info 10.24.0.0/24
+python .agents/skills/mantis-security-review/scripts/sec_cli.py eval-redteam fixtures/redteam_suite.json
+python .agents/skills/mantis-security-review/scripts/sec_cli.py run-pipeline fixtures/sec_manifest.json --detail summary --fail-on high
+python .agents/skills/mantis-security-review/scripts/sec_cli.py inspect-bundle <bundle.json>
+python .agents/skills/mantis-security-review/scripts/sec_cli.py sarif-export <bundle_or_env.json>
+python .agents/skills/mantis-security-review/scripts/sec_cli.py kg-export <bundle_or_env.json>
+```
 
 ## Mandatory Checkpoints
 
-- **RequestFeedback**: Before finalizing exploit chaining or reporting findings with severity `CRITICAL`, pause and request feedback with discovered evidence paths.
-- **Gate Enforcement Check**: Verify that `harness mantis gate` runs in non-interactive CI/CD pipelines with `--fail-on HIGH` to shift vulnerability blocking left.
+- **Zero Target Execution**: All analysis is strictly passive and offline; target binaries and scripts are never executed.
+- **Gate Enforcement Check**: Use `--fail-on <low|medium|high>` on `sec_cli.py ingest-sarif` or `sec_cli.py run-pipeline` to exit non-zero on findings meeting threshold or on `unknown`/unclaimable coverage.
+- **Human Review for Critical Findings**: Pause and request human review before closing or remediating `high`-severity findings.
 
 ## Anti-Patterns
 
-- **Isolated Static Analysis** — Auditing files without mining commit histories or surveying directory entrypoint topologies.
-- **Unfiltered Raw Finding Dumps** — Passing raw AST matches directly to developers without running deduplication ladders and critic filters.
-- **False Absence Assumptions** — Treating a passing security review gate as formal proof that zero vulnerabilities exist.
-- **Uncalibrated Severity Inflation** — Rating findings as Critical without considering network exposure or asset criticality.
-- **Uncoordinated Chaining** — Generating disconnected exploit step lists without establishing verifiable data flow between stages.
+- **Unverified Absence Claims** — Treating an empty run or passing gate with `unknown`/partial coverage as proof that zero vulnerabilities exist.
+- **Silent Suppression Loss** — Dropping suppressed SARIF results without preserving suppression status and justification metadata.
+- **Overstating Bundled Scope** — Documenting unavailable exploit-chaining, VCS churn mining, or automated false-positive critic screening pipelines as executable features.
 
 ## Related Resources
 
 - [Summary Card](CARD.md) — Quick reference card and invariants checklist.
-- [REA Reverse Engineering](../rea-reverse-engineering/SKILL.md) — Binary and managed runtime artifact dissection.
-- Pre-Commit Security Guard (`external(Prime): pre-commit-security-guard`) — Left-shifted pre-commit security interception.
-- [Differential Facet Verifier](../differential-facet-verifier/SKILL.md) — Multi-provider observation comparison.
-- Reconstruction Obligation Ledger (`external(Prime): reconstruction-obligation-ledger`) — Cryptographic evidence sealing.
+- [REA Reverse Engineering](../rea-reverse-engineering/SKILL.md) — Prose-only reference (executable parsers live in `harness-reverse-engineering`).
+- [Differential Facet Verifier](../differential-facet-verifier/SKILL.md) — Prose-only multi-provider comparison guidance.
+- [Ethical Hacker Networking](../ethical-hacker-networking/SKILL.md) — Prose-only networking guidance (offline helpers live in `sec_cli.py`).
+- [AI Red-Teaming Architect](../ai-red-teaming-architect/SKILL.md) — Prose-only red-teaming guidance (transcript check lives in `sec_cli.py eval-redteam`).
 

@@ -7,6 +7,8 @@ category: security_and_forensics
 
 # Ethical Hacker Networking
 
+> **Status: Prose-only skill.** No active network scanner, packet sniffer, or HTML visual-brief generator is bundled in this skill directory. For offline helpers (`net-diagnose`, `decode-flags`, `subnet-info`), use `../mantis-security-review/scripts/sec_cli.py`.
+
 A production-grade agent skill for protocol-level network reconnaissance, packet capture inspection, tri-state port evaluation, TCP flag state machine analysis, and systematic 7-layer fault isolation.
 
 ---

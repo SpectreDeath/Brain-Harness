@@ -5,7 +5,9 @@ description: Dissect, route, and extract semantic signatures from native binarie
 
 # REA Reverse-Engineering Toolkit
 
-The **rea-reverse-engineering** skill provides a unified architectural gateway for software reverse engineering, binary layout inspection, decompiler orchestration, and semantic signature extraction across 13 artifact categories. It enforces strict 3-valued facet availability semantics and bridges observations directly into the Reconstruction Obligation Ledger and Knowledge Vault.
+> **Status: Prose-only skill.** No binary parser, disassembler, or decompiler is bundled in this skill directory; executable pure-stdlib parsers live in `harness-reverse-engineering`.
+
+The **rea-reverse-engineering** skill provides prose-only conceptual guidance for software reverse engineering, binary layout inspection, and semantic signature extraction with 3-valued facet availability semantics. Executable pure-stdlib parsers live in `harness-reverse-engineering`.
 
 See [CARD.md](CARD.md) for the companion summary card, operational stages, and mandatory invariants checklist.
 Consult [references/routing-matrix.md](references/routing-matrix.md) for the deterministic artifact-type routing rules and [references/facet-semantics.md](references/facet-semantics.md) for the 3-valued availability and absence claimability gates.
@@ -58,29 +60,7 @@ Consult [references/routing-matrix.md](references/routing-matrix.md) for the det
 
 ## 4. CLI Execution Seam
 
-Execute via the unified `harness` CLI:
-
-```bash
-# Auto-detect artifact and print unified dissection envelope
-harness rea inspect target_binary
-
-# List all REA tools grouped by artifact category
-harness rea list
-
-# Probe external reverse-engineering binary availability
-harness rea providers
-
-# Extract semantic signatures layer only
-harness rea signatures target_binary --json
-
-# Multi-provider differential comparison
-harness rea diff target_binary --providers ghidra,hopper
-
-# Endogenous learning into Knowledge Vault and ROL ledger
-harness rea learn target_binary --dry-run
-```
-
-Or execute via the co-located runner script:
+No external REA CLI, disassembler, or decompiler is bundled here. For source AST scanning in this harness, use the co-located runner script:
 
 ```bash
 python ../mantis-security-review/scripts/sec_cli.py scan-ast target_dir

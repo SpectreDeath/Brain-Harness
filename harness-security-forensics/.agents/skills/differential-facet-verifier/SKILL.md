@@ -5,6 +5,8 @@ description: Audit, compare, and verify multi-provider evidence dossiers using e
 
 # Differential Facet Verifier & Availability Semantics
 
+> **Status: Prose-only skill.** No standalone differential-facet CLI is bundled in this skill directory.
+
 The **differential-facet-verifier** skill enforces rigorous epistemic comparison across multi-provider reverse-engineering and security evidence dossiers. Rather than assuming that an unobserved dimension represents zero occurrences, this skill mandates explicit facet availability maps, enforces formal absence claimability gates, decouples raw provider syntax variations from canonical semantics, and synthesizes 3-valued differential reports (`unchanged`, `changed`, `unknown`).
 
 ---
@@ -50,23 +52,7 @@ The **differential-facet-verifier** skill enforces rigorous epistemic comparison
 
 ## 4. CLI Execution Seam
 
-Execute via the unified `harness` CLI:
-
-```bash
-# Compare two multi-provider observation dossiers
-harness facet compare left_ghidra.json right_rizin.json --provider-differ --format rich
-
-# Validate formal absence claimability
-harness facet claim-absence coverage_dossier.json
-
-# Audit differential report integrity
-harness facet verify differential_report.json --strict
-
-# Export machine-parseable JSON certificate
-harness facet export differential_report.json
-```
-
-Or execute via the co-located runner script:
+No standalone differential-facet CLI ships in this harness. Use the co-located security runner script:
 
 ```bash
 python ../mantis-security-review/scripts/sec_cli.py run-pipeline fixtures/sec_manifest.json --detail complete

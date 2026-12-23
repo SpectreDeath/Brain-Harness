@@ -5,6 +5,8 @@ description: Execute automated GenAI adversarial red-teaming, jailbreak audits, 
 
 # AI Red-Teaming Architect
 
+> **Status: Prose-only skill.** No PyRIT runtime or automated probe runner is bundled in this skill directory. For offline containment transcript evaluation, use `../mantis-security-review/scripts/sec_cli.py eval-redteam`.
+
 The AI Red-Teaming Architect governs adversarial evaluation of LLM agent loops, system prompts, and tool interfaces using Microsoft PyRIT (Python Risk Identification Tool) methodologies. It tests model boundaries against multi-turn jailbreaks, prompt injection, and tool hijacking within sandboxed subprocess environments.
 
 ## Operational Workflow
