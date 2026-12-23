@@ -91,11 +91,14 @@ def cmd_kg_export(bundle_file: Path) -> None:
     emit_json(export_knowledge_graph_triples(bundle))
 
 
+_WX_DEFAULTS = WebxtractBudgets()
+
+
 @cli.command("extract-html")
 @click.argument("html_file", type=click.Path(exists=True, dir_okay=False, path_type=Path))
-@click.option("--max-bytes", type=int, default=WebxtractBudgets.max_bytes, show_default=True)
-@click.option("--max-tags", type=int, default=WebxtractBudgets.max_tags, show_default=True)
-@click.option("--max-text-chars", type=int, default=WebxtractBudgets.max_text_chars, show_default=True)
+@click.option("--max-bytes", type=int, default=_WX_DEFAULTS.max_bytes, show_default=True)
+@click.option("--max-tags", type=int, default=_WX_DEFAULTS.max_tags, show_default=True)
+@click.option("--max-text-chars", type=int, default=_WX_DEFAULTS.max_text_chars, show_default=True)
 @click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
 @guarded
 def cmd_extract_html(

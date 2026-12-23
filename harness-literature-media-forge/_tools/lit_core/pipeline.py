@@ -119,13 +119,21 @@ def run_webxtract_pipeline(
     if budgets is not None:
         wx_budgets = budgets
     else:
+        defaults = WebxtractBudgets()
+
+        def _limit_int(key: str, default_val: int) -> int:
+            raw = raw_limits.get(key, default_val)
+            if isinstance(raw, bool) or not isinstance(raw, int):
+                raise ValueError(f"limit {key!r} must be an integer")
+            return raw
+
         try:
             wx_budgets = WebxtractBudgets(
-                max_bytes=int(raw_limits.get("max_bytes", WebxtractBudgets.max_bytes)),
-                max_tags=int(raw_limits.get("max_tags", WebxtractBudgets.max_tags)),
-                max_depth=int(raw_limits.get("max_depth", WebxtractBudgets.max_depth)),
-                max_text_chars=int(raw_limits.get("max_text_chars", WebxtractBudgets.max_text_chars)),
-                max_authors=int(raw_limits.get("max_authors", WebxtractBudgets.max_authors)),
+                max_bytes=_limit_int("max_bytes", defaults.max_bytes),
+                max_tags=_limit_int("max_tags", defaults.max_tags),
+                max_depth=_limit_int("max_depth", defaults.max_depth),
+                max_text_chars=_limit_int("max_text_chars", defaults.max_text_chars),
+                max_authors=_limit_int("max_authors", defaults.max_authors),
             )
         except (TypeError, ValueError) as exc:
             raise TargetFailure("malformed", f"Invalid webxtract limits: {exc}", operation="run_webxtract_pipeline", path=mp) from exc
