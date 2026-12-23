@@ -8489,6 +8489,7 @@
         "harness-cloud-k8s",
         "harness-security-forensics",
         "harness-security-forensics",
+        "harness-security-forensics",
         "harness-knowledge-graph"
       ]
     },
@@ -8708,10 +8709,11 @@
     {
       "recipe_id": "re_security_kg_chain",
       "path": "recipes/re_security_kg_chain.json",
-      "description": "Passively triage minimal ELF binary -> export SARIF 2.1.0 to security-forensics -> export & fuse KG triples in knowledge-graph.",
+      "description": "Passively triage minimal ELF binary -> export SARIF 2.1.0 to security-forensics -> export RE & security KG triples -> fuse both in knowledge-graph.",
       "harnesses": [
         "harness-reverse-engineering",
         "harness-reverse-engineering",
+        "harness-security-forensics",
         "harness-security-forensics",
         "harness-reverse-engineering",
         "harness-knowledge-graph"
@@ -14907,5 +14909,5 @@
       }
     }
   ],
-  "landscape_sha256": "3f10916714c7c59a73ff72013ce84a9034f1d130eb0f1bf81a24dc2d618f3f3d"
+  "landscape_sha256": "046939d07882243ed71b89deb5d69470d2ef9da3aa65b0007f9537070da4cdf4"
 }

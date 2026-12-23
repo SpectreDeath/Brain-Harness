@@ -308,8 +308,8 @@ def test_cross_harness_static_type_safety_and_validation_edges() -> None:
     dry = runner.invoke(compose_cli.cli, ["run", str(REPO_ROOT / "recipes" / "cloud_security_kg_chain.json"), "--dry-run"])
     assert dry.exit_code == 0, dry.output
     order = json.loads(dry.output)["plan"]["execution_order"]
-    assert set(order) == {"k8s_audit", "k8s_sarif", "sec_ingest_k8s", "sec_pipeline", "kg_fuse"}
-    assert order.index("k8s_audit") < order.index("k8s_sarif") < order.index("sec_ingest_k8s")
+    assert set(order) == {"k8s_audit", "k8s_sarif", "sec_ingest_k8s", "sec_k8s_kg", "sec_pipeline", "kg_fuse"}
+    assert order.index("k8s_audit") < order.index("k8s_sarif") < order.index("sec_ingest_k8s") < order.index("sec_k8s_kg") < order.index("kg_fuse")
     assert order.index("k8s_audit") < order.index("kg_fuse")
     assert order.index("sec_pipeline") < order.index("kg_fuse")
 
