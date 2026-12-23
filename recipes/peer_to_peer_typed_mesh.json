@@ -51,7 +51,9 @@
           "port": "records/1"
         }
       },
-      "stdout_port": "envelope/1"
+      "stdout_port": "envelope/1",
+      "terminal": true,
+      "terminal_reason": "Peer-to-peer fan-out showcase output: records/1 -> Lakehouse schema inference."
     },
     {
       "id": "ml_dataset",
@@ -66,7 +68,9 @@
           "port": "records/1"
         }
       },
-      "stdout_port": "envelope/1"
+      "stdout_port": "envelope/1",
+      "terminal": true,
+      "terminal_reason": "Peer-to-peer fan-out showcase output: records/1 -> ML-Ops dataset plan."
     },
     {
       "id": "viz_profile",
@@ -83,7 +87,9 @@
           "port": "records/1"
         }
       },
-      "stdout_port": "pipeline_report/1"
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Peer-to-peer fan-out showcase output: records/1 -> Data-Viz EDA profile."
     },
     {
       "id": "ont_propose",
@@ -125,7 +131,9 @@
           "port": "action_proposal/1"
         }
       },
-      "stdout_port": "envelope/1"
+      "stdout_port": "envelope/1",
+      "terminal": true,
+      "terminal_reason": "Peer-to-peer fan-out showcase output: action_proposal/1 -> Portal-Hub approval gate."
     },
     {
       "id": "rel_eval",
@@ -157,7 +165,9 @@
           "port": "eval_report/1"
         }
       },
-      "stdout_port": "envelope/1"
+      "stdout_port": "envelope/1",
+      "terminal": true,
+      "terminal_reason": "Peer-to-peer fan-out showcase output: eval_report/1 -> Self-Evolution Compass."
     }
   ]
 }
