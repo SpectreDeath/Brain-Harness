@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 import sys
@@ -11,9 +12,6 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
-PORTAL_TOOLS = REPO_ROOT / "harness-portal-hub" / "_tools"
-if str(PORTAL_TOOLS) not in sys.path:
-    sys.path.insert(0, str(PORTAL_TOOLS))
 
 from _compose.io_guard import ComposeFailure  # noqa: E402
 from _compose.root_watch import (  # noqa: E402
@@ -24,7 +22,41 @@ from _compose.root_watch import (  # noqa: E402
     poll_root_changes,
     snapshot_root,
 )
-from portal_core.connections import bind_connection, bind_root, list_connections, verify_connection  # noqa: E402
+
+
+def _file_sha256_lf(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+
+
+def _write_root_registry(reg_path: Path, root_id: str, root_path: Path, *, conn_name: str, rel_path: str) -> str:
+    digest = _file_sha256_lf(root_path / rel_path)
+    reg_path.write_text(
+        json.dumps(
+            {
+                "schema": "portal_core.connections/1",
+                "roots": [
+                    {
+                        "root_id": root_id,
+                        "path": str(root_path.resolve()),
+                        "trust_state": "trusted",
+                        "max_files": 10,
+                        "max_bytes": 65536,
+                    }
+                ],
+                "connections": [
+                    {
+                        "name": conn_name,
+                        "root_id": root_id,
+                        "path": rel_path,
+                        "expected_sha256": digest,
+                    }
+                ],
+            },
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
+    return digest
 
 
 def _make_receipt(root_id: str, rel_path: str, sha256: str, receipt_id: str = "compb:abc") -> dict:
@@ -56,16 +88,14 @@ def test_cdc_lite_mutate_flips_stale_and_rerun_restores_fresh(tmp_path: Path) ->
     ws = tmp_path / "workspace"
     ws.mkdir()
     reg_path = ws / "connections.json"
-    bind_root(ws, root_id="ext_case_a", root_path=ext_root, registry_path=reg_path, max_files=10, max_bytes=65536)
-    bind_connection(ws, name="case-a", target_path="case_a.json", root_id="ext_case_a", registry_path=reg_path)
-    assert list_connections(ws, registry_path=reg_path)["root_count"] == 1
+    sha1 = _write_root_registry(reg_path, "ext_case_a", ext_root, conn_name="case-a", rel_path="case_a.json")
 
     roots_map = load_roots_map(reg_path)
+    assert list(roots_map.keys()) == ["ext_case_a"]
     state_file = ws / ".compose_state" / "root_watch.json"
 
     # Initial verified run -> receipt is FRESH
-    ver1 = verify_connection(ws, "conn:case-a", registry_path=reg_path)
-    receipt_1 = _make_receipt("ext_case_a", "case_a.json", ver1["sha256"], receipt_id="compb:run1")
+    receipt_1 = _make_receipt("ext_case_a", "case_a.json", sha1, receipt_id="compb:run1")
     poll_1 = poll_root_changes(roots_map, state_file, receipts=[receipt_1])
     assert poll_1["root_count"] == 1
     assert poll_1["stale_receipts"] == []
@@ -81,9 +111,8 @@ def test_cdc_lite_mutate_flips_stale_and_rerun_restores_fresh(tmp_path: Path) ->
     assert "ext_case_a:case_a.json" in poll_2["receipt_freshness"][0]["changed_paths"]
 
     # Re-bind / re-run receipt against updated bytes -> restores FRESH
-    bind_connection(ws, name="case-a", target_path="case_a.json", root_id="ext_case_a", registry_path=reg_path)
-    ver2 = verify_connection(ws, "conn:case-a", registry_path=reg_path)
-    receipt_2 = _make_receipt("ext_case_a", "case_a.json", ver2["sha256"], receipt_id="compb:run2")
+    sha2 = _write_root_registry(reg_path, "ext_case_a", ext_root, conn_name="case-a", rel_path="case_a.json")
+    receipt_2 = _make_receipt("ext_case_a", "case_a.json", sha2, receipt_id="compb:run2")
     poll_3 = poll_root_changes(roots_map, state_file, receipts=[receipt_2])
     assert poll_3["stale_receipts"] == []
     assert poll_3["receipt_freshness"][0]["freshness"] == "FRESH"
