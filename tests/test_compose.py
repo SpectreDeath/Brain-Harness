@@ -110,8 +110,8 @@ def test_routing_port_contracts_and_io_guard(tmp_path: Path) -> None:
     assert ports_compatible("unknown/1", "json/any") is False
     assert ports_compatible("sarif/2.1.0", "json/any") is True
 
-    # Port validators (positive & negative) for all 10 supported schemas
-    assert VALID_PORTS == {"kg_triples/1", "bundle/2", "envelope/1", "sarif/2.1.0", "geojson/1", "records/1", "action_proposal/1", "eval_report/1", "pipeline_report/1", "json/any"}
+    # Port validators (positive & negative) for all 11 supported schemas
+    assert VALID_PORTS == {"kg_triples/1", "bundle/2", "envelope/1", "sarif/2.1.0", "geojson/1", "records/1", "action_proposal/1", "eval_report/1", "mcp_gateway/1", "pipeline_report/1", "json/any"}
     assert verify_artifact_schema({"schema": "x.kg_triples/1", "triples": [{"subject": "a"}]}, "kg_triples/1")["triple_count"] == 1
     assert verify_artifact_schema({"bundle_id": "case:abc", "entries": []}, "bundle/2", deep_verify=False)["bundle_id"] == "case:abc"
     assert verify_artifact_schema({"evidence_id": "ev:123", "facets": {}}, "envelope/1", deep_verify=False)["evidence_id"] == "ev:123"
@@ -120,6 +120,18 @@ def test_routing_port_contracts_and_io_guard(tmp_path: Path) -> None:
     assert verify_artifact_schema({"schema": "portal_core.records/1", "records": [{"id": 1}]}, "records/1")["record_count"] == 1
     assert verify_artifact_schema({"schema": "ont_core.action_proposal/1", "action_id": "flag_failed_payment", "caller": "ont"}, "action_proposal/1")["action_id"] == "flag_failed_payment"
     assert verify_artifact_schema({"schema": "rel_core.eval_report/1", "candidates": [{"candidate_id": "c1"}]}, "eval_report/1")["candidate_count"] == 1
+    assert verify_artifact_schema(
+        {
+            "schema": "portal_core.mcp_gateway/1",
+            "connection_ref": "conn:kuku-remote",
+            "transport": "streamable_http",
+            "read_only": True,
+            "status": "unreachable",
+            "bounds": {"timeout_s": 5.0, "max_bytes": 1048576, "max_tools": 64},
+            "tools": [],
+        },
+        "mcp_gateway/1",
+    )["connection_ref"] == "conn:kuku-remote"
     assert verify_artifact_schema({"schema": "demo_core.pipeline_report/1", "bundle_id": "demob:1"}, "pipeline_report/1")["bundle_id"] == "demob:1"
     assert verify_artifact_schema([1, 2, 3], "json/any")["port"] == "json/any"
 
@@ -132,6 +144,8 @@ def test_routing_port_contracts_and_io_guard(tmp_path: Path) -> None:
         ({"schema": "portal_core.records/1", "records": "not-list"}, "records/1", "malformed"),
         ({"schema": "ont_core.action_proposal/1", "caller": "ont"}, "action_proposal/1", "malformed"),
         ({"schema": "rel_core.eval_report/1", "candidates": []}, "eval_report/1", "malformed"),
+        ({"schema": "portal_core.mcp_gateway/1", "connection_ref": "bad", "transport": "stdio", "read_only": True, "status": "ok", "bounds": {"timeout_s": 1, "max_bytes": 10, "max_tools": 1}}, "mcp_gateway/1", "malformed"),
+        ({"schema": "portal_core.mcp_gateway/1", "connection_ref": "conn:x", "transport": "stdio", "read_only": True, "status": "ok", "bounds": {"timeout_s": 1, "max_bytes": 10, "max_tools": 1}, "tools": ["a", "b"]}, "mcp_gateway/1", "malformed"),
         ({"schema": "not_a_report"}, "pipeline_report/1", "malformed"),
         ("scalar-string", "json/any", "malformed"),
         ({}, "bogus_port/9", "unsupported"),

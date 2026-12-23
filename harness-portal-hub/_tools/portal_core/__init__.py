@@ -4,7 +4,9 @@ from .acp_bridge import VALID_AGENT_PROTOCOLS, VALID_TASK_STATES, route_acp_hand
 from .connections import (
     adapt_connection,
     bind_connection,
+    bind_external_mcp,
     bind_root,
+    check_mcp_gateway_tool_allowed,
     connections_health,
     discover_connections,
     load_connections,
@@ -30,10 +32,12 @@ from .io_guard import Budgets, TargetFailure, bounded_read_json, canonical_json,
 from .opinions import Opinion, averaging_fuse, cumulative_fuse, discount, from_evidence, from_point_unknown_depth, gate_opinion, vacuous, vacuous_discount
 from .kinetic_actions import VALID_RISK_TIERS, audit_action_catalog, evaluate_kinetic_action
 from .mcp_bridge import (
+    MCP_GATEWAY_PORT_SCHEMA,
     VALID_MCP_METHODS,
     audit_mcp_server,
     audit_session_mcp_bindings,
     build_lazy_mcp_manifest,
+    build_mcp_gateway_port,
     build_mcp_jsonrpc_frame,
     format_contract_refusal,
 )
@@ -43,6 +47,7 @@ from .registry import ALL_PORTAL_KINDS, load_registry, register_portal
 __all__ = [
     "ALL_PORTAL_KINDS",
     "Budgets",
+    "MCP_GATEWAY_PORT_SCHEMA",
     "OPTIONAL_DRIVER_MODULES",
     "Opinion",
     "ProfileSecretStore",
@@ -61,11 +66,14 @@ __all__ = [
     "audit_session_mcp_bindings",
     "averaging_fuse",
     "bind_connection",
+    "bind_external_mcp",
     "bind_root",
     "bounded_read_json",
     "build_lazy_mcp_manifest",
+    "build_mcp_gateway_port",
     "build_mcp_jsonrpc_frame",
     "canonical_json",
+    "check_mcp_gateway_tool_allowed",
     "connections_health",
     "cumulative_fuse",
     "discount",

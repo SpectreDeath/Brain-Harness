@@ -17,6 +17,7 @@ from urllib.parse import urlsplit
 
 from .connectors import scrub_uri_credentials
 from .io_guard import TargetFailure, bounded_read_json, canonical_json, sha256_hex, utc_now_iso
+from .mcp_bridge import build_mcp_gateway_port
 
 CONNECTIONS_SCHEMA = "portal_core.connections/1"
 _CONN_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
@@ -945,10 +946,19 @@ def adapt_connection(
     roots_map = _roots_from_doc(doc)
     entry = resolve_connection_ref(root, name_or_ref, registry_path=registry_path)
     if entry.get("kind") == "mcp_gateway":
-        raise TargetFailure(
-            "policy",
-            f"External MCP gateway {entry['ref']} cannot be adapted as {output_port!r}; use typed MCP gateway port",
-            operation="adapt",
+        if output_port != "mcp_gateway/1":
+            raise TargetFailure(
+                "policy",
+                f"External MCP gateway {entry['ref']} cannot be adapted as {output_port!r}; use output_port='mcp_gateway/1'",
+                operation="adapt",
+            )
+        probe = _probe_mcp_gateway(entry)
+        gw_status = "reachable" if probe.get("reachable") else "unreachable"
+        return build_mcp_gateway_port(
+            entry,
+            status=gw_status,
+            probe=probe,
+            error=probe.get("error") if not probe.get("reachable") else None,
         )
     ver = verify_connection(root, name_or_ref, registry_path=registry_path)
     resolved = Path(entry["resolved_path"])

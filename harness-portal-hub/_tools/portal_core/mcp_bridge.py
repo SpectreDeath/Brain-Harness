@@ -421,3 +421,75 @@ def format_contract_refusal(
         scrubbed = scrub_uri_credentials(rejected_preview)
         out["rejected_preview"] = scrubbed[:48] + ("..." if len(scrubbed) > 48 else "")
     return out
+
+
+MCP_GATEWAY_PORT_SCHEMA = "portal_core.mcp_gateway/1"
+_VALID_GATEWAY_STATUSES = frozenset({"reachable", "unreachable", "quarantined", "bound", "ok", "error"})
+
+
+def build_mcp_gateway_port(
+    connection_entry: dict[str, Any],
+    *,
+    status: str = "bound",
+    tools: list[str] | None = None,
+    response: dict[str, Any] | None = None,
+    error: str | None = None,
+    probe: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Emit a typed ``mcp_gateway/1`` payload (with credential scrubbing and tool-cap check)."""
+    if not isinstance(connection_entry, dict) or connection_entry.get("kind") != "mcp_gateway":
+        raise TargetFailure("selection", "Expected an mcp_gateway connection entry", operation="build_mcp_gateway_port")
+    conn_ref = str(connection_entry.get("ref") or f"conn:{connection_entry.get('name') or ''}").strip()
+    if not conn_ref.startswith("conn:") or len(conn_ref) <= 5:
+        raise TargetFailure("malformed", f"Invalid MCP gateway connection ref {conn_ref!r}", operation="build_mcp_gateway_port")
+    transport = str(connection_entry.get("transport") or "streamable_http").strip().lower()
+    if transport not in VALID_TRANSPORTS:
+        raise TargetFailure("malformed", f"Unsupported MCP gateway transport {transport!r}", operation="build_mcp_gateway_port")
+    st = str(status or "bound").strip().lower()
+    if st not in _VALID_GATEWAY_STATUSES:
+        raise TargetFailure("malformed", f"Invalid MCP gateway status {st!r}", operation="build_mcp_gateway_port")
+    bounds = connection_entry.get("bounds")
+    if not isinstance(bounds, dict):
+        raise TargetFailure("malformed", "MCP gateway entry missing bounds object", operation="build_mcp_gateway_port")
+    max_tools = int(bounds.get("max_tools", 64))
+    clean_tools: list[str] = []
+    if tools is not None:
+        if len(tools) > max_tools:
+            raise TargetFailure(
+                "policy",
+                f"MCP gateway tool count ({len(tools)}) exceeds bounds.max_tools ({max_tools})",
+                operation="build_mcp_gateway_port",
+            )
+        clean_tools = [scrub_uri_credentials(str(t)) for t in tools]
+    endpoint_raw = connection_entry.get("endpoint") or connection_entry.get("resolved_endpoint")
+    clean_endpoint = scrub_uri_credentials(str(endpoint_raw)) if endpoint_raw else None
+    source_url_raw = connection_entry.get("source_url")
+    clean_source_url = scrub_uri_credentials(str(source_url_raw)) if source_url_raw else None
+    safe_error = scrub_uri_credentials(str(error)) if error else None
+
+    payload: dict[str, Any] = {
+        "schema": MCP_GATEWAY_PORT_SCHEMA,
+        "connection_ref": conn_ref,
+        "external": bool(connection_entry.get("external", True)),
+        "in_place": bool(connection_entry.get("in_place", True)),
+        "vendored": bool(connection_entry.get("vendored", False)),
+        "source_url": clean_source_url,
+        "transport": transport,
+        "endpoint": clean_endpoint,
+        "read_only": bool(connection_entry.get("read_only", True)),
+        "bounds": dict(bounds),
+        "status": st,
+        "probe": probe,
+        "tools": clean_tools if tools is not None else None,
+        "response": response,
+        "error": safe_error,
+    }
+    encoded = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+    max_bytes = int(bounds.get("max_bytes", 1024 * 1024))
+    if len(encoded) > max_bytes:
+        raise TargetFailure(
+            "policy",
+            f"MCP gateway payload ({len(encoded)} bytes) exceeds bounds.max_bytes ({max_bytes})",
+            operation="build_mcp_gateway_port",
+        )
+    return payload

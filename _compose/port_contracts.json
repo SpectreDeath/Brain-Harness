@@ -148,7 +148,7 @@
     "core_package": "portal_core",
     "default_manifest": "fixtures/default_manifest.json",
     "consumes": ["action_proposal/1", "json/any"],
-    "produces": ["pipeline_report/1", "envelope/1", "bundle/2", "kg_triples/1", "records/1"],
+    "produces": ["pipeline_report/1", "envelope/1", "bundle/2", "kg_triples/1", "records/1", "mcp_gateway/1"],
     "domain_tags": ["portal", "connector", "database", "sqlite", "postgres", "cloud-storage", "s3", "gcs", "gdrive", "silo", "mcp", "acp", "a2a", "gateway", "sidecar"]
   },
   "harness-repo-distiller": {

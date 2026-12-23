@@ -1145,3 +1145,82 @@ def test_external_mcp_gateway_bounds_fail_closed_and_quarantine(tmp_path: Path) 
     assert exc_q.value.failure_kind == "access"
     h_q = connections_health(ws2)
     assert h_q["healthy"] is False and h_q["quarantined_count"] == 1
+
+
+def test_mcp_gateway_typed_port_and_cli_bind_mcp(tmp_path: Path) -> None:
+    from portal_core.connections import adapt_connection
+    from portal_core.mcp_bridge import MCP_GATEWAY_PORT_SCHEMA, build_mcp_gateway_port
+
+    repo_root = HARNESS_ROOT.parent
+    if str(repo_root) not in sys.path:
+        sys.path.insert(0, str(repo_root))
+    from _compose.ports import verify_artifact_schema
+
+    # Repo kuku-remote adapts cleanly to typed mcp_gateway/1 port (honest unreachable when offline)
+    port_payload = adapt_connection(repo_root, "conn:kuku-remote", output_port="mcp_gateway/1")
+    assert port_payload["schema"] == MCP_GATEWAY_PORT_SCHEMA
+    assert port_payload["connection_ref"] == "conn:kuku-remote"
+    assert port_payload["vendored"] is False and port_payload["in_place"] is True
+    assert port_payload["status"] in {"unreachable", "reachable"}
+    checked = verify_artifact_schema(port_payload, "mcp_gateway/1")
+    assert checked["port"] == "mcp_gateway/1"
+
+    # Tool-count cap enforced fail-closed
+    with pytest.raises(TargetFailure) as exc_cap:
+        build_mcp_gateway_port(
+            {
+                "name": "tiny-gw",
+                "ref": "conn:tiny-gw",
+                "kind": "mcp_gateway",
+                "transport": "stdio",
+                "read_only": True,
+                "bounds": {"timeout_s": 5.0, "max_bytes": 4096, "max_tools": 1},
+            },
+            tools=["t1", "t2"],
+        )
+    assert exc_cap.value.failure_kind == "policy"
+
+    # CLI bind-mcp + adapt --output-port mcp_gateway/1
+    ws = tmp_path / "ws_cli_mcp"
+    ws.mkdir()
+    cli = HARNESS_ROOT / ".agents" / "skills" / "agora-mcp-workbench-architect" / "scripts" / "portal_cli.py"
+    p_bind = subprocess.run(
+        [
+            sys.executable,
+            str(cli),
+            "bind-mcp",
+            "--name",
+            "ext-cli-gw",
+            "--endpoint",
+            "http://127.0.0.1:17582",
+            "--source-url",
+            "https://github.com/kukuvm/kuku-remote",
+            "--workspace",
+            str(ws),
+        ],
+        capture_output=True,
+        text=True,
+        timeout=15,
+    )
+    assert p_bind.returncode == 0, p_bind.stderr
+    assert json.loads(p_bind.stdout)["connection"]["vendored"] is False
+
+    p_ad = subprocess.run(
+        [
+            sys.executable,
+            str(cli),
+            "adapt",
+            "conn:ext-cli-gw",
+            "--output-port",
+            "mcp_gateway/1",
+            "--workspace",
+            str(ws),
+        ],
+        capture_output=True,
+        text=True,
+        timeout=15,
+    )
+    assert p_ad.returncode == 0, p_ad.stderr
+    ad_doc = json.loads(p_ad.stdout)
+    assert ad_doc["schema"] == "portal_core.mcp_gateway/1"
+    assert ad_doc["status"] == "unreachable"

@@ -25,6 +25,7 @@ from portal_core.acp_bridge import route_acp_handoff, validate_agent_card  # noq
 from portal_core.connections import (  # noqa: E402
     adapt_connection,
     bind_connection,
+    bind_external_mcp,
     bind_root,
     build_wiring_map,
     connections_health,
@@ -335,9 +336,66 @@ def cmd_bind(name: str, target_path: str, kind: str | None, description: str, ro
     )
 
 
+@cli.command("bind-mcp")
+@click.option("--name", required=True, help="External MCP gateway slug (without or with conn: prefix).")
+@click.option("--transport", default="streamable_http", show_default=True, type=click.Choice(["stdio", "streamable_http", "sse"]))
+@click.option("--endpoint", default=None, help="Loopback MCP gateway URL (e.g. http://127.0.0.1:17581).")
+@click.option("--stdio-cmd", default=None, help="JSON list of argv tokens for stdio MCP launcher.")
+@click.option("--source-url", default="", help="Upstream repository URL (connect in place; not vendored).")
+@click.option("--timeout-s", default=5.0, type=float, show_default=True)
+@click.option("--max-bytes", default=1048576, type=int, show_default=True)
+@click.option("--max-tools", default=64, type=int, show_default=True)
+@click.option("--allowed-tool", multiple=True, help="Explicit allowlisted tool name(s).")
+@click.option("--blocked-tool", multiple=True, help="Explicit blocked tool name(s).")
+@click.option("--description", default="", help="Optional description.")
+@click.option("--workspace", default=".", show_default=True, help="Workspace root directory.")
+@click.option("--registry", default=None, help="Optional path to connections.json.")
+def cmd_bind_mcp(
+    name: str,
+    transport: str,
+    endpoint: str | None,
+    stdio_cmd: str | None,
+    source_url: str,
+    timeout_s: float,
+    max_bytes: int,
+    max_tools: int,
+    allowed_tool: tuple[str, ...],
+    blocked_tool: tuple[str, ...],
+    description: str,
+    workspace: str,
+    registry: str | None,
+) -> None:
+    """Declare an external MCP gateway connection in place (fail-closed bounds)."""
+    cmd_list = json.loads(stdio_cmd) if stdio_cmd else None
+    bounds = {
+        "loopback_only": True,
+        "allow_remote_tls": False,
+        "timeout_s": timeout_s,
+        "max_bytes": max_bytes,
+        "max_tools": max_tools,
+        "allowed_modes": ["view"],
+        "allowed_tools": list(allowed_tool),
+        "blocked_tools": list(blocked_tool),
+    }
+    _guarded_run(
+        lambda: bind_external_mcp(
+            workspace,
+            name=name,
+            transport=transport,
+            endpoint=endpoint,
+            stdio_command=cmd_list,
+            source_url=source_url,
+            read_only=True,
+            bounds=bounds,
+            description=description,
+            registry_path=registry,
+        )
+    )
+
+
 @cli.command("adapt")
 @click.argument("ref")
-@click.option("--output-port", default="records/1", show_default=True, type=click.Choice(["records/1", "json/any", "kg_triples/1"]))
+@click.option("--output-port", default="records/1", show_default=True, type=click.Choice(["records/1", "json/any", "kg_triples/1", "mcp_gateway/1"]))
 @click.option("--limit", default=50, type=int, show_default=True)
 @click.option("--workspace", default=".", show_default=True, help="Workspace root directory.")
 @click.option("--registry", default=None, help="Optional path to connections.json.")

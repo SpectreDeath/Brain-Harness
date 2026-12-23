@@ -16,6 +16,7 @@ VALID_PORTS = frozenset({
     "records/1",
     "action_proposal/1",
     "eval_report/1",
+    "mcp_gateway/1",
     "pipeline_report/1",
     "json/any",
 })
@@ -204,6 +205,58 @@ def _validate_eval_report(payload: Any, source_label: str, *, deep_verify: bool)
     return {"port": "eval_report/1", "sha256": _port_digest(obj), "candidate_count": len(cands)}
 
 
+_VALID_MCP_GW_TRANSPORTS = frozenset({"stdio", "streamable_http", "sse"})
+_VALID_MCP_GW_STATUSES = frozenset({"reachable", "unreachable", "quarantined", "bound", "ok", "error"})
+
+
+def _validate_mcp_gateway(payload: Any, source_label: str, *, deep_verify: bool) -> dict[str, Any]:
+    del deep_verify
+    obj = _checked_schema_obj(payload, "mcp_gateway/1", source_label, schema_suffix="mcp_gateway/1")
+    conn_ref = obj.get("connection_ref")
+    transport = obj.get("transport")
+    status = obj.get("status")
+    read_only = obj.get("read_only")
+    bounds = obj.get("bounds")
+    if (
+        not isinstance(conn_ref, str)
+        or not conn_ref.startswith("conn:")
+        or len(conn_ref) <= 5
+        or transport not in _VALID_MCP_GW_TRANSPORTS
+        or status not in _VALID_MCP_GW_STATUSES
+        or not isinstance(read_only, bool)
+        or not isinstance(bounds, dict)
+    ):
+        raise ComposeFailure("malformed", f"Invalid mcp_gateway/1 payload in {source_label}", operation="verify_artifact_schema", path=source_label)
+    timeout_s = bounds.get("timeout_s")
+    max_bytes = bounds.get("max_bytes")
+    max_tools = bounds.get("max_tools")
+    if (
+        isinstance(timeout_s, bool)
+        or not isinstance(timeout_s, (int, float))
+        or timeout_s <= 0
+        or isinstance(max_bytes, bool)
+        or not isinstance(max_bytes, int)
+        or max_bytes <= 0
+        or isinstance(max_tools, bool)
+        or not isinstance(max_tools, int)
+        or max_tools <= 0
+    ):
+        raise ComposeFailure("malformed", f"Invalid mcp_gateway/1 bounds in {source_label}", operation="verify_artifact_schema", path=source_label)
+    tools = obj.get("tools")
+    if tools is not None:
+        if not isinstance(tools, list) or any(not isinstance(t, str) for t in tools) or len(tools) > max_tools:
+            raise ComposeFailure("malformed", f"Invalid mcp_gateway/1 tools list in {source_label}", operation="verify_artifact_schema", path=source_label)
+    response = obj.get("response")
+    if response is not None and not isinstance(response, dict):
+        raise ComposeFailure("malformed", f"Invalid mcp_gateway/1 response in {source_label}", operation="verify_artifact_schema", path=source_label)
+    return {
+        "port": "mcp_gateway/1",
+        "sha256": _port_digest(obj),
+        "connection_ref": conn_ref,
+        "status": status,
+    }
+
+
 _PortValidator = Callable[..., dict[str, Any]]
 _PORT_VALIDATORS: dict[str, _PortValidator] = {
     "json/any": _validate_json_any,
@@ -215,6 +268,7 @@ _PORT_VALIDATORS: dict[str, _PortValidator] = {
     "records/1": _validate_records,
     "action_proposal/1": _validate_action_proposal,
     "eval_report/1": _validate_eval_report,
+    "mcp_gateway/1": _validate_mcp_gateway,
     "pipeline_report/1": _validate_pipeline_report,
 }
 
