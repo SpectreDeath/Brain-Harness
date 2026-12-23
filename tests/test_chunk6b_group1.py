@@ -15,7 +15,7 @@ _ROOT = Path(__file__).resolve().parent.parent
 
 def test_shared_dock_validator_passes_all_28_harnesses() -> None:
     harnesses = discover_harness_dirs(_ROOT, require_non_empty=True)
-    assert len(harnesses) == 28
+    assert len(harnesses) == 29
     failures = []
     for hdir in harnesses:
         res = validate_harness_dock(hdir, check_entrypoints=True)

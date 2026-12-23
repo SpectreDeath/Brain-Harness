@@ -130,7 +130,7 @@ def test_all_28_pipelines_reject_empty_manifest(tmp_path: Path) -> None:
         )
         checked += 1
         assert proc.returncode != 0, f"{hname} accepted empty manifest {{}}"
-    assert checked == 28
+    assert checked == 29
 
 
 def test_six_bundle_verifiers_reject_outer_and_inner_tampering(tmp_path: Path) -> None:
@@ -140,6 +140,7 @@ def test_six_bundle_verifiers_reject_outer_and_inner_tampering(tmp_path: Path) -
     cli_by_h = {h["harness"]: h["cli"] for h in cat["harnesses"]}
     specs = [
         ("harness-interface-studio", "fixtures/default_manifest.json"),
+        ("harness-ui-ux", "fixtures/default_manifest.json"),
         ("harness-ml-ops", "fixtures/default_manifest.json"),
         ("harness-portal-hub", "fixtures/default_manifest.json"),
         ("harness-data-viz", "fixtures/default_manifest.json"),

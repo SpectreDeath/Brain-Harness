@@ -89,9 +89,9 @@ def test_foundation_io_guard_and_public_catalog_parsers(tmp_path: Path) -> None:
 def test_workspace_snapshot_and_recipe_synth_parity() -> None:
     snap = load_workspace_snapshot(REPO_ROOT, include_memory=True, prefer_compiled_graph=False)
     assert isinstance(snap, WorkspaceSnapshot)
-    assert len(snap.microkernels) == 28
-    assert snap.catalog["harness_count"] == 28
-    assert snap.graph["harness_count"] == 28
+    assert len(snap.microkernels) == 29
+    assert snap.catalog["harness_count"] == 29
+    assert snap.graph["harness_count"] == 29
 
     # Table-driven synthesizer produces schema-valid DAGs across SARIF and KG convergence edges.
     sarif_recipe = synthesize_recipe(
@@ -280,7 +280,7 @@ def test_snapshot_reuse_approval_paths_and_data_driven_synth(tmp_path: Path) -> 
     assert snap.recipes is not None and len(snap.recipes) >= 1
 
     parity = verify_card_parity(REPO_ROOT, snapshot=snap)
-    assert parity["verified_count"] == 28
+    assert parity["verified_count"] == 29
     audit = audit_recipes(REPO_ROOT, snapshot=snap)
     assert audit["recipe_count"] == len(snap.recipes)
     listed = list_recipes(REPO_ROOT)
@@ -288,7 +288,7 @@ def test_snapshot_reuse_approval_paths_and_data_driven_synth(tmp_path: Path) -> 
 
     db_path = tmp_path / "snap_fts.sqlite"
     built = build_fts_catalog(REPO_ROOT, db_path=db_path, snapshot=snap)
-    assert built["harness_count"] == 28
+    assert built["harness_count"] == 29
     assert verify_fts_catalog_parity(REPO_ROOT, db_path=db_path, snapshot=snap)["verified"] is True
 
     # Unknown harness raises operation="dashboard_harness_detail" without scanning all harnesses
@@ -485,7 +485,7 @@ def test_shared_tokenization_and_cached_lexical_corpus_parity(monkeypatch) -> No
 
     corpus = load_lexical_corpus(REPO_ROOT)
     assert isinstance(corpus, LexicalCorpus)
-    assert len(corpus.grep_blobs) == 28 and len(corpus.bm25_docs) == 28
+    assert len(corpus.grep_blobs) == 29 and len(corpus.bm25_docs) == 29
 
     query = "audit kubernetes rbac sarif security forensics"
     uncached_grep = decide_landscape(REPO_ROOT, query, config=DecisionConfig(strategy="md_grep", top_k=3))
@@ -686,7 +686,7 @@ def test_cycle5_contracts_entity_projection_and_recipe_synth_adapters() -> None:
 
 def test_cycle6_discovery_readme_summary_dynamic_targets_and_port_adapters(tmp_path: Path) -> None:
     hdirs = discover_harness_dirs(REPO_ROOT)
-    assert len(hdirs) == 28
+    assert len(hdirs) == 29
     assert all(p.is_dir() and p.name.startswith("harness-") for p in hdirs)
 
     readme = "# Demo Harness\n\n## Mission\nLine one.\nLine two.\n\n## Use Cases\n- Use A\n\n## Out of Scope\n- Never X\n"

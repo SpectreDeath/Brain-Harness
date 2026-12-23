@@ -1,7 +1,7 @@
 {
   "schema": "compose_core.catalog/1",
-  "harness_count": 28,
-  "connection_count": 63,
+  "harness_count": 29,
+  "connection_count": 65,
   "harnesses": [
     {
       "harness": "harness-agent-reliability",
@@ -1057,6 +1057,42 @@
         "bundle/2",
         "kg_triples/1"
       ]
+    },
+    {
+      "harness": "harness-ui-ux",
+      "core_package": "uiux_core",
+      "cli": ".agents/skills/ui-ux-pattern-architect/scripts/ui_ux_cli.py",
+      "default_manifest": "fixtures/default_manifest.json",
+      "mission": "Provide a pure-stdlib UI/UX interaction pattern reference library (data parsed, never executed), failing accessibility gates (touch targets, keyboard, reduced motion), and read-only in-place design-token/component inventory from declared roots.",
+      "tools": [
+        "ui-ux-pattern-architect"
+      ],
+      "out_of_scope": [
+        "Do NOT use for Gradio DAG validation, streaming SSE/CORS audits, HyperFrames timelines, or desktop AX trees (use harness-interface-studio)",
+        "Do NOT use for Kubernetes RBAC or cluster drift auditing (use harness-cloud-k8s)",
+        "Do NOT use for Binary or firmware reverse engineering (use harness-reverse-engineering)"
+      ],
+      "domain_tags": [
+        "ui",
+        "ux",
+        "patterns",
+        "accessibility",
+        "a11y",
+        "touch-target",
+        "keyboard",
+        "reduced-motion",
+        "design-tokens",
+        "components"
+      ],
+      "consumes": [
+        "json/any"
+      ],
+      "produces": [
+        "pipeline_report/1",
+        "envelope/1",
+        "bundle/2",
+        "kg_triples/1"
+      ]
     }
   ],
   "connections": [
@@ -1374,7 +1410,17 @@
       "from": "harness-swarm-orchestrator",
       "to": "harness-ontology-spider",
       "port": "kg_triples/1"
+    },
+    {
+      "from": "harness-ui-ux",
+      "to": "harness-knowledge-graph",
+      "port": "kg_triples/1"
+    },
+    {
+      "from": "harness-ui-ux",
+      "to": "harness-ontology-spider",
+      "port": "kg_triples/1"
     }
   ],
-  "catalog_sha256": "2d5a8fd006ad3ed921ecfda555087acc29e8febb4d2b7399f635cfce2bf5a912"
+  "catalog_sha256": "81cfac729aacefdaaaa2e238fbcfdb65bc368c3e6c14b037cd3a86b84e8e7d50"
 }

@@ -67,6 +67,27 @@ def extract_cli_commands(cli_path: Path) -> list[dict[str, str]]:
             fallback = _fallback_docs.get(cmd_name, f"Run '{cmd_name}' CLI command.")
             doc = (ast.get_docstring(node) or fallback).splitlines()[0].strip()
             cmds.append({"command": cmd_name, "doc": doc.replace("|", "/")})
+    if cmds:
+        return cmds
+    seen: set[str] = set()
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        func = node.func
+        if not (isinstance(func, ast.Attribute) and func.attr == "add_parser"):
+            continue
+        if not (node.args and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str)):
+            continue
+        cmd_name = node.args[0].value
+        if cmd_name in seen:
+            continue
+        seen.add(cmd_name)
+        doc = f"Run '{cmd_name}' CLI command."
+        for kw in node.keywords:
+            if kw.arg == "help" and isinstance(kw.value, ast.Constant) and isinstance(kw.value.value, str):
+                doc = kw.value.value.splitlines()[0].strip()
+                break
+        cmds.append({"command": cmd_name, "doc": doc.replace("|", "/")})
     return cmds
 
 

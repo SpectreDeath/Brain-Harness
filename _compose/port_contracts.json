@@ -222,5 +222,13 @@
     "consumes": ["json/any"],
     "produces": ["pipeline_report/1", "bundle/2", "kg_triples/1"],
     "domain_tags": ["swarm", "orchestration", "orca", "consensus", "byzantine", "scheduling", "dag"]
+  },
+  "harness-ui-ux": {
+    "cli": ".agents/skills/ui-ux-pattern-architect/scripts/ui_ux_cli.py",
+    "core_package": "uiux_core",
+    "default_manifest": "fixtures/default_manifest.json",
+    "consumes": ["json/any"],
+    "produces": ["pipeline_report/1", "envelope/1", "bundle/2", "kg_triples/1"],
+    "domain_tags": ["ui", "ux", "patterns", "accessibility", "a11y", "touch-target", "keyboard", "reduced-motion", "design-tokens", "components"]
   }
 }

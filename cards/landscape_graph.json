@@ -1,14 +1,14 @@
 {
   "schema": "compose_core.landscape_graph/1",
   "subject": "spawned-harnesses:landscape",
-  "harness_count": 28,
-  "capability_count": 212,
-  "declared_capability_count": 175,
-  "unique_declared_capability_count": 174,
-  "ontology_capability_count": 212,
-  "snap_edge_count": 63,
-  "delegation_count": 59,
-  "triple_count": 799,
+  "harness_count": 29,
+  "capability_count": 219,
+  "declared_capability_count": 181,
+  "unique_declared_capability_count": 180,
+  "ontology_capability_count": 219,
+  "snap_edge_count": 65,
+  "delegation_count": 62,
+  "triple_count": 830,
   "harnesses": {
     "harness-agent-reliability": {
       "harness": "harness-agent-reliability",
@@ -414,7 +414,8 @@
         "trace-record",
         "trace-verify",
         "transcript-edit",
-        "compaction-plan"
+        "compaction-plan",
+        "filter-output"
       ],
       "domain_tags": [
         "tokens",
@@ -3570,6 +3571,135 @@
           "completion_gate": "Swarm coordination DAG sealed"
         }
       ]
+    },
+    "harness-ui-ux": {
+      "harness": "harness-ui-ux",
+      "domain": "ui_ux_design_systems",
+      "icm_form": "reference_and_gate",
+      "purpose": "Provide a pure-stdlib UI/UX interaction pattern reference library (data parsed, never executed), failing accessibility gates (touch targets, keyboard, reduced motion), and read-only in-place design-token/component inventory from declared roots.",
+      "epistemic_stance": "Deterministic UI/UX verification first: treat pattern indexes as inert JSON data, fail gates explicitly on accessibility violations, read declared roots in place without mutation, and seal outputs into ev:<sha256> and uiuxb:<sha256>.",
+      "capabilities": [
+        "ui_pattern_reference_lookup",
+        "a11y_touch_target_gate",
+        "a11y_keyboard_gate",
+        "a11y_reduced_motion_gate",
+        "design_token_inventory",
+        "component_inventory_in_place"
+      ],
+      "requires_ports": [
+        "json/any"
+      ],
+      "provides_ports": [
+        "pipeline_report/1",
+        "envelope/1",
+        "bundle/2",
+        "kg_triples/1"
+      ],
+      "default_entrypoint": {
+        "args": [
+          "run-pipeline",
+          "fixtures/default_manifest.json",
+          "--detail",
+          "complete"
+        ],
+        "stdout_port": "pipeline_report/1",
+        "extract": {
+          "bundle": {
+            "path": "bundle",
+            "port": "bundle/2"
+          },
+          "kg_triples": {
+            "path": "kg_triples",
+            "port": "kg_triples/1"
+          }
+        }
+      },
+      "cli": ".agents/skills/ui-ux-pattern-architect/scripts/ui_ux_cli.py",
+      "cli_commands": [
+        "run-pipeline",
+        "list-patterns",
+        "lookup-pattern",
+        "check-a11y",
+        "inventory-roots",
+        "inspect-bundle",
+        "kg-export"
+      ],
+      "domain_tags": [
+        "ui",
+        "ux",
+        "patterns",
+        "accessibility",
+        "a11y",
+        "touch-target",
+        "keyboard",
+        "reduced-motion",
+        "design-tokens",
+        "components"
+      ],
+      "invariants": [
+        {
+          "name": "Pure-Stdlib Core Seam",
+          "rule": "Keep _tools/uiux_core and ui_ux_cli.py strictly Python stdlib with zero third-party or harness.* imports.",
+          "is_blocking": true
+        },
+        {
+          "name": "Pattern Index Data Only",
+          "rule": "Parse patterns/index.json strictly with json.loads and reject disallowed executable keys or path escapes.",
+          "is_blocking": true
+        },
+        {
+          "name": "Failing Accessibility Gates",
+          "rule": "check-a11y --gate must exit non-zero when touch-target, keyboard, or reduced-motion checks fail.",
+          "is_blocking": true
+        },
+        {
+          "name": "Read-Only Declared Roots",
+          "rule": "Inventory only declared roots in place without writes, copies, or escaping symlinks.",
+          "is_blocking": true
+        }
+      ],
+      "stages": [
+        {
+          "stage_num": 1,
+          "name": "Pattern Reference Lookup",
+          "objective": "Load and validate patterns/index.json strictly as inert JSON data and resolve guidance markdown",
+          "primary_artifact": "pattern_library",
+          "consumes": [
+            "json/any"
+          ],
+          "completion_gate": "Schema validated, zero disallowed keys, guidance paths confined"
+        },
+        {
+          "stage_num": 2,
+          "name": "Accessibility Gates",
+          "objective": "Evaluate touch-target, keyboard, and reduced-motion checks as failing gates",
+          "primary_artifact": "a11y_gate_report",
+          "consumes": [
+            "pattern_library"
+          ],
+          "completion_gate": "Every violation reported with structured code and gate_passed verdict"
+        },
+        {
+          "stage_num": 3,
+          "name": "Declared-Root Inventory",
+          "objective": "Scan declared roots read-only in place for design tokens and components under budgets",
+          "primary_artifact": "design_inventory",
+          "consumes": [
+            "a11y_gate_report"
+          ],
+          "completion_gate": "No escaping symlinks, secret-like token values redacted, SHA-256 digests attached"
+        },
+        {
+          "stage_num": 4,
+          "name": "Bundle & KG Handoff",
+          "objective": "Seal uiuxb:<sha256> bundle and export uiux_core.kg_triples/1 for fleet composition",
+          "primary_artifact": "kg_triples/1",
+          "consumes": [
+            "design_inventory"
+          ],
+          "completion_gate": "Bundle digest and typed kg_triples/1 output verified"
+        }
+      ]
     }
   },
   "capabilities": {
@@ -3899,6 +4029,49 @@
         "ioc enrichment"
       ]
     },
+    "ui_ux_design_systems": {
+      "id": "ui_ux_design_systems",
+      "parent": "ui_and_multimodal",
+      "aliases": [
+        "ui patterns",
+        "design systems",
+        "design tokens",
+        "touch targets",
+        "reduced motion"
+      ]
+    },
+    "a11y_keyboard_gate": {
+      "id": "a11y_keyboard_gate",
+      "parent": "ui_ux_design_systems",
+      "aliases": [
+        "keyboard navigation",
+        "focus trap",
+        "positive tabindex",
+        "focus-visible",
+        "escape exit"
+      ]
+    },
+    "a11y_reduced_motion_gate": {
+      "id": "a11y_reduced_motion_gate",
+      "parent": "ui_ux_design_systems",
+      "aliases": [
+        "reduced motion",
+        "prefers-reduced-motion",
+        "flash rate",
+        "motion gate"
+      ]
+    },
+    "a11y_touch_target_gate": {
+      "id": "a11y_touch_target_gate",
+      "parent": "ui_ux_design_systems",
+      "aliases": [
+        "touch target",
+        "hit area",
+        "24px",
+        "44px",
+        "wcag 2.5.8"
+      ]
+    },
     "ach_hypothesis_matrix": {
       "id": "ach_hypothesis_matrix",
       "parent": "epistemic_analysis",
@@ -4187,6 +4360,15 @@
         "timer ic"
       ]
     },
+    "component_inventory_in_place": {
+      "id": "component_inventory_in_place",
+      "parent": "ui_ux_design_systems",
+      "aliases": [
+        "component inventory",
+        "declared root",
+        "ui inventory"
+      ]
+    },
     "compute_model_sizing": {
       "id": "compute_model_sizing",
       "parent": "ml_engineering",
@@ -4319,6 +4501,16 @@
         "dependency dag",
         "import cycle",
         "coupling"
+      ]
+    },
+    "design_token_inventory": {
+      "id": "design_token_inventory",
+      "parent": "ui_ux_design_systems",
+      "aliases": [
+        "design token",
+        "css custom property",
+        "dtcg",
+        "token inventory"
       ]
     },
     "desktop_ax_tree_routing": {
@@ -5468,6 +5660,17 @@
         "rollback transcript"
       ]
     },
+    "ui_pattern_reference_lookup": {
+      "id": "ui_pattern_reference_lookup",
+      "parent": "ui_ux_design_systems",
+      "aliases": [
+        "ui pattern",
+        "interaction pattern",
+        "pattern library",
+        "pattern guidance",
+        "open-ui"
+      ]
+    },
     "ui_primitive_aria_audit": {
       "id": "ui_primitive_aria_audit",
       "parent": "interface_engineering",
@@ -5732,6 +5935,22 @@
       "parent": "security_investigation"
     },
     {
+      "child": "ui_ux_design_systems",
+      "parent": "ui_and_multimodal"
+    },
+    {
+      "child": "a11y_keyboard_gate",
+      "parent": "ui_ux_design_systems"
+    },
+    {
+      "child": "a11y_reduced_motion_gate",
+      "parent": "ui_ux_design_systems"
+    },
+    {
+      "child": "a11y_touch_target_gate",
+      "parent": "ui_ux_design_systems"
+    },
+    {
       "child": "ach_hypothesis_matrix",
       "parent": "epistemic_analysis"
     },
@@ -5848,6 +6067,10 @@
       "parent": "electronics_engineering"
     },
     {
+      "child": "component_inventory_in_place",
+      "parent": "ui_ux_design_systems"
+    },
+    {
       "child": "compute_model_sizing",
       "parent": "ml_engineering"
     },
@@ -5894,6 +6117,10 @@
     {
       "child": "dependency_dag_mapping",
       "parent": "architecture_analysis"
+    },
+    {
+      "child": "design_token_inventory",
+      "parent": "ui_ux_design_systems"
     },
     {
       "child": "desktop_ax_tree_routing",
@@ -6370,6 +6597,10 @@
     {
       "child": "transactional_transcript_last_good",
       "parent": "context_engineering"
+    },
+    {
+      "child": "ui_pattern_reference_lookup",
+      "parent": "ui_ux_design_systems"
     },
     {
       "child": "ui_primitive_aria_audit",
@@ -6995,6 +7226,24 @@
       "producer_cmd": "kg-export",
       "consumer_cmd": "query-dialog",
       "condition": "Audit harness-swarm-orchestrator triples with SHACL-AF / PROV-O ontology policies"
+    },
+    {
+      "from": "harness-ui-ux",
+      "to": "harness-knowledge-graph",
+      "port": "kg_triples/1",
+      "relation": "FEEDS",
+      "producer_cmd": "kg-export",
+      "consumer_cmd": "fuse",
+      "condition": "Fuse `harness-ui-ux` pattern, accessibility gate, and design-token findings into Knowledge Graph"
+    },
+    {
+      "from": "harness-ui-ux",
+      "to": "harness-ontology-spider",
+      "port": "kg_triples/1",
+      "relation": "COMPLEMENTS",
+      "producer_cmd": "kg-export",
+      "consumer_cmd": "query-dialog",
+      "condition": "Validate `harness-ui-ux` provenance triples with formal ontology rules"
     }
   ],
   "out_of_scope": [
@@ -7804,6 +8053,45 @@
       ],
       "target_harness": "harness-reverse-engineering",
       "reason": "Static binary disassembly and K8s RBAC belong to specialized harnesses."
+    },
+    {
+      "harness": "harness-ui-ux",
+      "capability": "gradio_streaming_desktop_ax",
+      "keywords": [
+        "gradio blocks",
+        "sse streaming",
+        "cors preflight",
+        "hyperframes timeline",
+        "webmcp bridge",
+        "desktop ax tree"
+      ],
+      "target_harness": "harness-interface-studio",
+      "reason": "Gradio DAG validation, streaming SSE/CORS audits, HyperFrames timelines, or desktop AX trees (use harness-interface-studio)"
+    },
+    {
+      "harness": "harness-ui-ux",
+      "capability": "k8s_rbac_drift",
+      "keywords": [
+        "kubernetes",
+        "rbac",
+        "helm",
+        "cluster"
+      ],
+      "target_harness": "harness-cloud-k8s",
+      "reason": "Kubernetes RBAC or cluster drift auditing (use harness-cloud-k8s)"
+    },
+    {
+      "harness": "harness-ui-ux",
+      "capability": "electronics_mna_pcb",
+      "keywords": [
+        "circuit",
+        "mna",
+        "pcb",
+        "dfm",
+        "spice"
+      ],
+      "target_harness": "harness-electronics-lab",
+      "reason": "Electronics circuit MNA simulation or PCB DFM auditing (use harness-electronics-lab)"
     }
   ],
   "delegations": [
@@ -8160,6 +8448,24 @@
       "to": "harness-reverse-engineering",
       "for_capability": "binary_disassembly",
       "reason": "Static binary disassembly and K8s RBAC belong to specialized harnesses."
+    },
+    {
+      "from": "harness-ui-ux",
+      "to": "harness-interface-studio",
+      "for_capability": "gradio_streaming_desktop_ax",
+      "reason": "Gradio DAG validation, streaming SSE/CORS audits, HyperFrames timelines, or desktop AX trees (use harness-interface-studio)"
+    },
+    {
+      "from": "harness-ui-ux",
+      "to": "harness-cloud-k8s",
+      "for_capability": "k8s_rbac_drift",
+      "reason": "Kubernetes RBAC or cluster drift auditing (use harness-cloud-k8s)"
+    },
+    {
+      "from": "harness-ui-ux",
+      "to": "harness-electronics-lab",
+      "for_capability": "electronics_mna_pcb",
+      "reason": "Electronics circuit MNA simulation or PCB DFM auditing (use harness-electronics-lab)"
     }
   ],
   "recipes": [
@@ -8412,6 +8718,16 @@
         "harness-reverse-engineering",
         "harness-knowledge-graph"
       ]
+    },
+    {
+      "recipe_id": "ui_ux_kg_chain",
+      "path": "recipes/ui_ux_kg_chain.json",
+      "description": "UI/UX pattern library, failing accessibility gates, and declared-root design-token/component inventory -> Knowledge Graph fusion and exported triples.",
+      "harnesses": [
+        "harness-ui-ux",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
     }
   ],
   "triples": [
@@ -8619,6 +8935,34 @@
       "inferred": false
     },
     {
+      "subject": "cap:ui_ux_design_systems",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:ui_and_multimodal",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
+      "subject": "cap:a11y_keyboard_gate",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:ui_ux_design_systems",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
+      "subject": "cap:a11y_reduced_motion_gate",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:ui_ux_design_systems",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
+      "subject": "cap:a11y_touch_target_gate",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:ui_ux_design_systems",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
       "subject": "cap:ach_hypothesis_matrix",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:epistemic_analysis",
@@ -8822,6 +9166,13 @@
       "inferred": false
     },
     {
+      "subject": "cap:component_inventory_in_place",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:ui_ux_design_systems",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
       "subject": "cap:compute_model_sizing",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:ml_engineering",
@@ -8902,6 +9253,13 @@
       "subject": "cap:dependency_dag_mapping",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:architecture_analysis",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
+      "subject": "cap:design_token_inventory",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:ui_ux_design_systems",
       "provenance": "comp:capability_ontology",
       "inferred": false
     },
@@ -9735,6 +10093,13 @@
       "subject": "cap:transactional_transcript_last_good",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:context_engineering",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
+      "subject": "cap:ui_pattern_reference_lookup",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:ui_ux_design_systems",
       "provenance": "comp:capability_ontology",
       "inferred": false
     },
@@ -14373,7 +14738,190 @@
       "metadata": {
         "capability": "binary_disassembly"
       }
+    },
+    {
+      "subject": "harness-ui-ux",
+      "predicate": "BELONGS_TO",
+      "object": "domain:ui_ux_design_systems",
+      "provenance": "comp:microkernel:harness-ui-ux",
+      "inferred": false
+    },
+    {
+      "subject": "harness-ui-ux",
+      "predicate": "ACTIVATES",
+      "object": "cap:ui_pattern_reference_lookup",
+      "provenance": "comp:microkernel:harness-ui-ux",
+      "inferred": false
+    },
+    {
+      "subject": "harness-ui-ux",
+      "predicate": "ACTIVATES",
+      "object": "cap:a11y_touch_target_gate",
+      "provenance": "comp:microkernel:harness-ui-ux",
+      "inferred": false
+    },
+    {
+      "subject": "harness-ui-ux",
+      "predicate": "ACTIVATES",
+      "object": "cap:a11y_keyboard_gate",
+      "provenance": "comp:microkernel:harness-ui-ux",
+      "inferred": false
+    },
+    {
+      "subject": "harness-ui-ux",
+      "predicate": "ACTIVATES",
+      "object": "cap:a11y_reduced_motion_gate",
+      "provenance": "comp:microkernel:harness-ui-ux",
+      "inferred": false
+    },
+    {
+      "subject": "harness-ui-ux",
+      "predicate": "ACTIVATES",
+      "object": "cap:design_token_inventory",
+      "provenance": "comp:microkernel:harness-ui-ux",
+      "inferred": false
+    },
+    {
+      "subject": "harness-ui-ux",
+      "predicate": "ACTIVATES",
+      "object": "cap:component_inventory_in_place",
+      "provenance": "comp:microkernel:harness-ui-ux",
+      "inferred": false
+    },
+    {
+      "subject": "harness-ui-ux",
+      "predicate": "REQUIRES",
+      "object": "port:json/any",
+      "provenance": "comp:microkernel:harness-ui-ux",
+      "inferred": false
+    },
+    {
+      "subject": "harness-ui-ux",
+      "predicate": "COMPLEMENTS",
+      "object": "port:pipeline_report/1",
+      "provenance": "comp:microkernel:harness-ui-ux",
+      "inferred": false
+    },
+    {
+      "subject": "harness-ui-ux",
+      "predicate": "COMPLEMENTS",
+      "object": "port:envelope/1",
+      "provenance": "comp:microkernel:harness-ui-ux",
+      "inferred": false
+    },
+    {
+      "subject": "harness-ui-ux",
+      "predicate": "COMPLEMENTS",
+      "object": "port:bundle/2",
+      "provenance": "comp:microkernel:harness-ui-ux",
+      "inferred": false
+    },
+    {
+      "subject": "harness-ui-ux",
+      "predicate": "COMPLEMENTS",
+      "object": "port:kg_triples/1",
+      "provenance": "comp:microkernel:harness-ui-ux",
+      "inferred": false
+    },
+    {
+      "subject": "harness-ui-ux",
+      "predicate": "MANDATES",
+      "object": "inv:Pure-Stdlib Core Seam",
+      "provenance": "comp:microkernel:harness-ui-ux",
+      "inferred": false
+    },
+    {
+      "subject": "harness-ui-ux",
+      "predicate": "MANDATES",
+      "object": "inv:Pattern Index Data Only",
+      "provenance": "comp:microkernel:harness-ui-ux",
+      "inferred": false
+    },
+    {
+      "subject": "harness-ui-ux",
+      "predicate": "MANDATES",
+      "object": "inv:Failing Accessibility Gates",
+      "provenance": "comp:microkernel:harness-ui-ux",
+      "inferred": false
+    },
+    {
+      "subject": "harness-ui-ux",
+      "predicate": "MANDATES",
+      "object": "inv:Read-Only Declared Roots",
+      "provenance": "comp:microkernel:harness-ui-ux",
+      "inferred": false
+    },
+    {
+      "subject": "harness-ui-ux",
+      "predicate": "FEEDS",
+      "object": "harness-knowledge-graph",
+      "provenance": "comp:microkernel:harness-ui-ux",
+      "inferred": false,
+      "metadata": {
+        "port": "kg_triples/1"
+      }
+    },
+    {
+      "subject": "harness-ui-ux",
+      "predicate": "COMPLEMENTS",
+      "object": "harness-ontology-spider",
+      "provenance": "comp:microkernel:harness-ui-ux",
+      "inferred": false,
+      "metadata": {
+        "port": "kg_triples/1"
+      }
+    },
+    {
+      "subject": "cap:gradio_streaming_desktop_ax",
+      "predicate": "OUT_OF_SCOPE_FOR",
+      "object": "harness-ui-ux",
+      "provenance": "comp:microkernel:harness-ui-ux",
+      "inferred": false
+    },
+    {
+      "subject": "harness-ui-ux",
+      "predicate": "DELEGATES_TO",
+      "object": "harness-interface-studio",
+      "provenance": "comp:microkernel:harness-ui-ux",
+      "inferred": false,
+      "metadata": {
+        "capability": "gradio_streaming_desktop_ax"
+      }
+    },
+    {
+      "subject": "cap:k8s_rbac_drift",
+      "predicate": "OUT_OF_SCOPE_FOR",
+      "object": "harness-ui-ux",
+      "provenance": "comp:microkernel:harness-ui-ux",
+      "inferred": false
+    },
+    {
+      "subject": "harness-ui-ux",
+      "predicate": "DELEGATES_TO",
+      "object": "harness-cloud-k8s",
+      "provenance": "comp:microkernel:harness-ui-ux",
+      "inferred": false,
+      "metadata": {
+        "capability": "k8s_rbac_drift"
+      }
+    },
+    {
+      "subject": "cap:electronics_mna_pcb",
+      "predicate": "OUT_OF_SCOPE_FOR",
+      "object": "harness-ui-ux",
+      "provenance": "comp:microkernel:harness-ui-ux",
+      "inferred": false
+    },
+    {
+      "subject": "harness-ui-ux",
+      "predicate": "DELEGATES_TO",
+      "object": "harness-electronics-lab",
+      "provenance": "comp:microkernel:harness-ui-ux",
+      "inferred": false,
+      "metadata": {
+        "capability": "electronics_mna_pcb"
+      }
     }
   ],
-  "landscape_sha256": "d8405c9cc61fd97d4124b609a16a8d8dbb88379c53be3e2fceee6bc425f75898"
+  "landscape_sha256": "bef4ecbe4f3ec3250e359b09c82645a42dfa3a27d74bf8f28ac9b34b787af93e"
 }

@@ -349,6 +349,18 @@ requires_port(harness_swarm_orchestrator, json_any).
 provides_port(harness_swarm_orchestrator, pipeline_report_1).
 provides_port(harness_swarm_orchestrator, bundle_2).
 provides_port(harness_swarm_orchestrator, kg_triples_1).
+belongs_to(harness_ui_ux, ui_ux_design_systems).
+activates(harness_ui_ux, ui_pattern_reference_lookup).
+activates(harness_ui_ux, a11y_touch_target_gate).
+activates(harness_ui_ux, a11y_keyboard_gate).
+activates(harness_ui_ux, a11y_reduced_motion_gate).
+activates(harness_ui_ux, design_token_inventory).
+activates(harness_ui_ux, component_inventory_in_place).
+requires_port(harness_ui_ux, json_any).
+provides_port(harness_ui_ux, pipeline_report_1).
+provides_port(harness_ui_ux, envelope_1).
+provides_port(harness_ui_ux, bundle_2).
+provides_port(harness_ui_ux, kg_triples_1).
 
 sub_capability(agent_evolution, agent_governance).
 sub_capability(agent_reliability, agent_governance).
@@ -379,6 +391,10 @@ sub_capability(security_interchange, security_investigation).
 sub_capability(spatial_intelligence, geospatial_reasoning).
 sub_capability(swarm_orchestration, agent_governance).
 sub_capability(threat_intel, security_investigation).
+sub_capability(ui_ux_design_systems, ui_and_multimodal).
+sub_capability(a11y_keyboard_gate, ui_ux_design_systems).
+sub_capability(a11y_reduced_motion_gate, ui_ux_design_systems).
+sub_capability(a11y_touch_target_gate, ui_ux_design_systems).
 sub_capability(ach_hypothesis_matrix, epistemic_analysis).
 sub_capability(acp_a2a_agent_handoff, portal_connectors).
 sub_capability(agent_release_gates, agent_reliability).
@@ -408,6 +424,7 @@ sub_capability(cloud_storage_linking, osint_investigation).
 sub_capability(commit_diff_sast, security_forensics).
 sub_capability(compass_evolution, agent_evolution).
 sub_capability(component_cross_reference, electronics_engineering).
+sub_capability(component_inventory_in_place, ui_ux_design_systems).
 sub_capability(compute_model_sizing, ml_engineering).
 sub_capability(content_addressed_prefix_calltrace, context_engineering).
 sub_capability(correlation_and_regression, data_analysis_and_visualization).
@@ -420,6 +437,7 @@ sub_capability(dataclass_rule12_audit, kernel_engineering).
 sub_capability(dataset_shard_planning, ml_engineering).
 sub_capability(deep_module_seams, architecture_analysis).
 sub_capability(dependency_dag_mapping, architecture_analysis).
+sub_capability(design_token_inventory, ui_ux_design_systems).
 sub_capability(desktop_ax_tree_routing, interface_engineering).
 sub_capability(device_snapshot_extraction, electronics_engineering).
 sub_capability(diagram_topology_check, documentation_engineering).
@@ -539,6 +557,7 @@ sub_capability(timeline_reconstruction, memory_governance).
 sub_capability(token_compression, context_engineering).
 sub_capability(trajectory_harvesting, knowledge_distillation).
 sub_capability(transactional_transcript_last_good, context_engineering).
+sub_capability(ui_pattern_reference_lookup, ui_ux_design_systems).
 sub_capability(ui_primitive_aria_audit, interface_engineering).
 sub_capability(uncertainty_auditing, agent_reliability).
 sub_capability(uplift_evaluation, meta_skills).
@@ -617,6 +636,8 @@ feeds(harness_stylometry_forensics, harness_knowledge_graph).
 complements(harness_stylometry_forensics, harness_ontology_spider).
 feeds(harness_swarm_orchestrator, harness_knowledge_graph).
 complements(harness_swarm_orchestrator, harness_ontology_spider).
+feeds(harness_ui_ux, harness_knowledge_graph).
+complements(harness_ui_ux, harness_ontology_spider).
 
 out_of_scope(harness_agent_reliability, token_budget_pruning).
 delegates_to(harness_agent_reliability, harness_context_economizer).
@@ -740,3 +761,9 @@ out_of_scope(harness_swarm_orchestrator, reliability_calibration).
 delegates_to(harness_swarm_orchestrator, harness_agent_reliability).
 out_of_scope(harness_swarm_orchestrator, binary_disassembly).
 delegates_to(harness_swarm_orchestrator, harness_reverse_engineering).
+out_of_scope(harness_ui_ux, gradio_streaming_desktop_ax).
+delegates_to(harness_ui_ux, harness_interface_studio).
+out_of_scope(harness_ui_ux, k8s_rbac_drift).
+delegates_to(harness_ui_ux, harness_cloud_k8s).
+out_of_scope(harness_ui_ux, electronics_mna_pcb).
+delegates_to(harness_ui_ux, harness_electronics_lab).

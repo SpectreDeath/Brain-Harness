@@ -114,12 +114,12 @@
     {
       "capability": "gradio_streaming_desktop_ax",
       "keywords": [
-        "gradio",
-        "sse",
-        "cors",
-        "hyperframes",
-        "webmcp",
-        "desktop ax"
+        "gradio blocks",
+        "sse streaming",
+        "cors preflight",
+        "hyperframes timeline",
+        "webmcp bridge",
+        "desktop ax tree"
       ],
       "target_harness": "harness-interface-studio",
       "reason": "Gradio DAG validation, streaming SSE/CORS audits, HyperFrames timelines, or desktop AX trees (use harness-interface-studio)"
@@ -136,15 +136,16 @@
       "reason": "Kubernetes RBAC or cluster drift auditing (use harness-cloud-k8s)"
     },
     {
-      "capability": "binary_re_yara",
+      "capability": "electronics_mna_pcb",
       "keywords": [
-        "disassemble",
-        "elf",
-        "firmware",
-        "yara"
+        "circuit",
+        "mna",
+        "pcb",
+        "dfm",
+        "spice"
       ],
-      "target_harness": "harness-reverse-engineering",
-      "reason": "Binary or firmware reverse engineering (use harness-reverse-engineering)"
+      "target_harness": "harness-electronics-lab",
+      "reason": "Electronics circuit MNA simulation or PCB DFM auditing (use harness-electronics-lab)"
     }
   ],
   "invariants": [

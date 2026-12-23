@@ -32,3 +32,4 @@ Links: [Landscape Graph JSON](landscape_graph.json) | [Dialog Facts](landscape.d
 | [harness-skill-factory](harness-skill-factory.md) | `meta_skills` | `json/any` | `pipeline_report/1`, `bundle/2`, `kg_triples/1` | `harness-knowledge-graph`, `harness-ontology-spider` |
 | [harness-stylometry-forensics](harness-stylometry-forensics.md) | `linguistic_and_stylometric_forensics` | `records/1`, `json/any` | `pipeline_report/1`, `envelope/1`, `bundle/2`, `kg_triples/1` | `harness-knowledge-graph`, `harness-ontology-spider` |
 | [harness-swarm-orchestrator](harness-swarm-orchestrator.md) | `agent_orchestration` | `json/any` | `pipeline_report/1`, `bundle/2`, `kg_triples/1` | `harness-knowledge-graph`, `harness-ontology-spider` |
+| [harness-ui-ux](harness-ui-ux.md) | `ui_ux_design_systems` | `json/any` | `pipeline_report/1`, `envelope/1`, `bundle/2`, `kg_triples/1` | `harness-knowledge-graph`, `harness-ontology-spider` |

@@ -97,6 +97,7 @@ Entrypoint: `python .agents/skills/knowledge-graph-pipeline/scripts/kg_cli.py`
 | `<-FEEDS` (`kg_triples/1`) | `harness-skill-factory` | Fuse harness-skill-factory triples into cross-domain Knowledge Graph |
 | `<-FEEDS` (`kg_triples/1`) | `harness-stylometry-forensics` | kg-export -> fuse: Fuse authorship, watermark, veracity & contradiction triples into Knowledge Graph |
 | `<-FEEDS` (`kg_triples/1`) | `harness-swarm-orchestrator` | Fuse harness-swarm-orchestrator triples into cross-domain Knowledge Graph |
+| `<-FEEDS` (`kg_triples/1`) | `harness-ui-ux` | Fuse `harness-ui-ux` pattern, accessibility gate, and design-token findings into Knowledge Graph |
 
 ## Anti-Patterns
 

@@ -13,7 +13,7 @@ Provide a pure-stdlib UI/UX interaction pattern reference library (data parsed, 
 
 - Do NOT use for Gradio DAG validation, streaming SSE/CORS audits, HyperFrames timelines, or desktop AX trees (use harness-interface-studio)
 - Do NOT use for Kubernetes RBAC or cluster drift auditing (use harness-cloud-k8s)
-- Do NOT use for Binary or firmware reverse engineering (use harness-reverse-engineering)
+- Do NOT use for Electronics circuit MNA simulation or PCB DFM auditing (use harness-electronics-lab)
 
 ## Lineage
 

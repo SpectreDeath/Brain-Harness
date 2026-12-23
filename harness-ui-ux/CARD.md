@@ -9,24 +9,24 @@ capabilities: ["ui_pattern_reference_lookup", "a11y_touch_target_gate", "a11y_ke
 requires_ports: ["json/any"]
 provides_ports: ["pipeline_report/1", "envelope/1", "bundle/2", "kg_triples/1"]
 snap_targets: ["harness-knowledge-graph", "harness-ontology-spider"]
-delegates_to: ["harness-cloud-k8s", "harness-interface-studio", "harness-reverse-engineering"]
+delegates_to: ["harness-cloud-k8s", "harness-electronics-lab", "harness-interface-studio"]
 invariants: ["Pure-Stdlib Core Seam", "Pattern Index Data Only", "Failing Accessibility Gates", "Read-Only Declared Roots"]
 ---
 
 ```ascii
-┌───────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
-│ SKILL: harness-ui-ux                                                                                          │
-│ Category: ui_ux_design_systems                                                                                │
-│ Version: 1.0.0                                                                                                │
-│ Invocation: python .agents/skills/ui-ux-pattern-architect/scripts/ui_ux_cli.py                                │
-│ Triggers: "ui", "ux", "pattern", "touch-target", "keyboard", "reduced-motion", "design-tokens", "components"  │
-│ Requires: "json/any"                                                                                          │
-│ Provides: "pipeline_report/1", "envelope/1", "bundle/2", "kg_triples/1"                                       │
-│ Target: UI/UX pattern reference library, failing accessibility gates & declared-root token/component inventory│
-└───────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│ SKILL: harness-ui-ux                                                                                                                                                                                                                                         │
+│ Category: ui_ux_design_systems                                                                                                                                                                                                                               │
+│ Version: 1.0.0                                                                                                                                                                                                                                               │
+│ Invocation: python .agents/skills/ui-ux-pattern-architect/scripts/ui_ux_cli.py                                                                                                                                                                               │
+│ Triggers: "ui", "ux", "patterns", "accessibility", "a11y", "touch-target", "keyboard", "reduced-motion"                                                                                                                                                      │
+│ Requires: "json/any"                                                                                                                                                                                                                                         │
+│ Provides: "pipeline_report/1", "envelope/1", "bundle/2", "kg_triples/1"                                                                                                                                                                                      │
+│ Target: Provide a pure-stdlib UI/UX interaction pattern reference library (data parsed, never executed), failing accessibility gates (touch targets, keyboard, reduced motion), and read-only in-place design-token/component inventory from declared roots. │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-# UI/UX Pattern Reference Library, Failing Accessibility Gates & Declared-Root Design-Token/Component Inventory Harness (`harness-ui-ux`) — Landscape Card
+# UI/UX Pattern Library, Accessibility Gates & Design-Token Inventory Harness (`harness-ui-ux`) — Landscape Card
 
 ## Mission & Epistemic Stance
 
@@ -74,7 +74,7 @@ Entrypoint: `python .agents/skills/ui-ux-pattern-architect/scripts/ui_ux_cli.py`
 
 - **Do NOT use for `gradio_streaming_desktop_ax`** — Gradio DAG validation, streaming SSE/CORS audits, HyperFrames timelines, or desktop AX trees (use harness-interface-studio) (Delegate to `harness-interface-studio`)
 - **Do NOT use for `k8s_rbac_drift`** — Kubernetes RBAC or cluster drift auditing (use harness-cloud-k8s) (Delegate to `harness-cloud-k8s`)
-- **Do NOT use for `binary_re_yara`** — Binary or firmware reverse engineering (use harness-reverse-engineering) (Delegate to `harness-reverse-engineering`)
+- **Do NOT use for `electronics_mna_pcb`** — Electronics circuit MNA simulation or PCB DFM auditing (use harness-electronics-lab) (Delegate to `harness-electronics-lab`)
 
 ## Mandatory Invariants Checklist
 

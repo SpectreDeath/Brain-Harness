@@ -174,6 +174,6 @@ def test_cards_render_llms_index_covers_all_harnesses() -> None:
     assert "# Spawned Harnesses" in index_txt
     assert "(cards/harness-reverse-engineering.md)" in index_txt
     assert "(cards/harness-portal-hub.md)" in index_txt
-    assert index_txt.count("](cards/harness-") == 28
+    assert index_txt.count("](cards/harness-") == 29
     # Every harness line includes its charter purpose summary
     assert "Conduct passive open-source intelligence investigations" in index_txt

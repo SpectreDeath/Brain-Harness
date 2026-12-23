@@ -193,6 +193,12 @@ CAPABILITY_ONTOLOGY: dict[str, tuple[str, tuple[str, ...]]] = {
     "streaming_sse_cors_audit": ("interface_engineering", ("sse stream", "cors preflight", "vercel edge", "gemini streaming", "abort controller")),
     "hyperframes_timeline_compiler": ("interface_engineering", ("hyperframes", "gsap", "video timeline", "16:9 storyboard", "motion graphics")),
     "desktop_ax_tree_routing": ("interface_engineering", ("desktop accessibility", "ax tree", "qualified ref", "agent-desktop")),
+    "ui_pattern_reference_lookup": ("ui_ux_design_systems", ("ui pattern", "interaction pattern", "pattern library", "pattern guidance", "open-ui")),
+    "a11y_touch_target_gate": ("ui_ux_design_systems", ("touch target", "hit area", "24px", "44px", "wcag 2.5.8")),
+    "a11y_keyboard_gate": ("ui_ux_design_systems", ("keyboard navigation", "focus trap", "positive tabindex", "focus-visible", "escape exit")),
+    "a11y_reduced_motion_gate": ("ui_ux_design_systems", ("reduced motion", "prefers-reduced-motion", "flash rate", "motion gate")),
+    "design_token_inventory": ("ui_ux_design_systems", ("design token", "css custom property", "dtcg", "token inventory")),
+    "component_inventory_in_place": ("ui_ux_design_systems", ("component inventory", "declared root", "ui inventory")),
     "local_and_cloud_storage_portal": ("portal_connectors", ("local storage", "cloud storage", "s3", "gcs", "azure blob", "google drive", "sharepoint", "dropbox", "data silo")),
     "sqlite_readonly_sql_portal": ("portal_connectors", ("sqlite", "readonly sql", "sql query", "database connector")),
     "database_and_silo_connector_audit": ("portal_connectors", ("postgres", "mysql", "snowflake", "bigquery", "duckdb", "mongodb", "data source connector", "portal hub")),
@@ -259,6 +265,7 @@ PARENT_DOMAINS: dict[str, tuple[str, ...]] = {
     "electronics_engineering": ("engineering_simulation", ("electronics engineering", "circuit simulation", "pcb dfm", "hardware design")),
     "ml_engineering": ("machine_learning", ("machine learning", "neural calculus", "survival modeling", "model sizing")),
     "interface_engineering": ("ui_and_multimodal", ("ui primitives", "interactive interfaces", "streaming ui", "accessibility")),
+    "ui_ux_design_systems": ("ui_and_multimodal", ("ui patterns", "design systems", "design tokens", "touch targets", "reduced motion")),
     "portal_connectors": ("integration_and_io", ("portal hub", "data connectors", "mcp", "acp", "a2a", "databases", "cloud storage", "data silos")),
 }
 

@@ -22,15 +22,15 @@ from _compose.landscape_kg import compile_landscape_graph  # noqa: E402
 
 def test_capability_count_reconciliation_and_fts_parity(tmp_path: Path) -> None:
     graph = compile_landscape_graph(REPO_ROOT)
-    assert graph["harness_count"] == 28
-    assert graph["declared_capability_count"] == 175
-    assert graph["unique_declared_capability_count"] == 174
-    assert graph["ontology_capability_count"] == graph["capability_count"] == 212
+    assert graph["harness_count"] == 29
+    assert graph["declared_capability_count"] == 181
+    assert graph["unique_declared_capability_count"] == 180
+    assert graph["ontology_capability_count"] == graph["capability_count"] == 219
 
     db_path = tmp_path / "catalog.sqlite"
     built = build_fts_catalog(REPO_ROOT, db_path=db_path)
-    assert built["harness_count"] == 28
-    assert built["declared_capability_count"] == 175
+    assert built["harness_count"] == 29
+    assert built["declared_capability_count"] == 181
     assert db_path.is_file()
 
     parity = verify_fts_catalog_parity(REPO_ROOT, db_path=db_path)
@@ -55,8 +55,8 @@ def test_fts_search_match_modes_facets_meta_and_cli(tmp_path: Path) -> None:
     build_fts_catalog(REPO_ROOT, db_path=db_path)
 
     meta = get_fts_meta(db_path, include_cards=False)
-    assert meta["harness_count"] == 28
-    assert meta["declared_capability_count"] == 175
+    assert meta["harness_count"] == 29
+    assert meta["declared_capability_count"] == 181
     assert "harnesses" not in meta
     assert "sarif/2.1.0" in meta["ports"]
 
@@ -80,7 +80,7 @@ def test_fts_search_match_modes_facets_meta_and_cli(tmp_path: Path) -> None:
     runner = CliRunner()
     r1 = runner.invoke(compose_cli.cli, ["build-fts-index", "--db", str(db_path)])
     assert r1.exit_code == 0, r1.output
-    assert json.loads(r1.output)["harness_count"] == 28
+    assert json.loads(r1.output)["harness_count"] == 29
 
     r2 = runner.invoke(compose_cli.cli, ["verify-fts-parity", "--db", str(db_path)])
     assert r2.exit_code == 0, r2.output
@@ -88,4 +88,4 @@ def test_fts_search_match_modes_facets_meta_and_cli(tmp_path: Path) -> None:
 
     r3 = runner.invoke(compose_cli.cli, ["search-fts", "--db", str(db_path), "--meta-only"])
     assert r3.exit_code == 0, r3.output
-    assert json.loads(r3.output)["declared_capability_count"] == 175
+    assert json.loads(r3.output)["declared_capability_count"] == 181

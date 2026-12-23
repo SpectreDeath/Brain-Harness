@@ -102,6 +102,7 @@ Entrypoint: `python .agents/skills/ontology-spider/scripts/ont_cli.py`
 | `<-COMPLEMENTS` (`kg_triples/1`) | `harness-skill-factory` | Audit harness-skill-factory triples with SHACL-AF / PROV-O ontology policies |
 | `<-COMPLEMENTS` (`kg_triples/1`) | `harness-stylometry-forensics` | kg-export -> query-dialog: Audit stylometric provenance & epistemic hypotheses with SHACL-AF / PROV-O |
 | `<-COMPLEMENTS` (`kg_triples/1`) | `harness-swarm-orchestrator` | Audit harness-swarm-orchestrator triples with SHACL-AF / PROV-O ontology policies |
+| `<-COMPLEMENTS` (`kg_triples/1`) | `harness-ui-ux` | Validate `harness-ui-ux` provenance triples with formal ontology rules |
 
 ## Anti-Patterns
 

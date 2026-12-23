@@ -28,6 +28,7 @@ MERGE (h:Harness {name: "harness-self-evolution", domain: "agent_orchestration",
 MERGE (h:Harness {name: "harness-skill-factory", domain: "meta_skills", icm_form: "pipeline"});
 MERGE (h:Harness {name: "harness-stylometry-forensics", domain: "linguistic_and_stylometric_forensics", icm_form: "record_library"});
 MERGE (h:Harness {name: "harness-swarm-orchestrator", domain: "agent_orchestration", icm_form: "context_map"});
+MERGE (h:Harness {name: "harness-ui-ux", domain: "ui_ux_design_systems", icm_form: "reference_and_gate"});
 MERGE (c:Capability {id: "agent_evolution"}) MERGE (p:Capability {id: "agent_governance"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "agent_reliability"}) MERGE (p:Capability {id: "agent_governance"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "agent_runtime"}) MERGE (p:Capability {id: "agent_governance"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
@@ -57,6 +58,10 @@ MERGE (c:Capability {id: "security_interchange"}) MERGE (p:Capability {id: "secu
 MERGE (c:Capability {id: "spatial_intelligence"}) MERGE (p:Capability {id: "geospatial_reasoning"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "swarm_orchestration"}) MERGE (p:Capability {id: "agent_governance"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "threat_intel"}) MERGE (p:Capability {id: "security_investigation"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
+MERGE (c:Capability {id: "ui_ux_design_systems"}) MERGE (p:Capability {id: "ui_and_multimodal"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
+MERGE (c:Capability {id: "a11y_keyboard_gate"}) MERGE (p:Capability {id: "ui_ux_design_systems"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
+MERGE (c:Capability {id: "a11y_reduced_motion_gate"}) MERGE (p:Capability {id: "ui_ux_design_systems"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
+MERGE (c:Capability {id: "a11y_touch_target_gate"}) MERGE (p:Capability {id: "ui_ux_design_systems"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "ach_hypothesis_matrix"}) MERGE (p:Capability {id: "epistemic_analysis"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "acp_a2a_agent_handoff"}) MERGE (p:Capability {id: "portal_connectors"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "agent_release_gates"}) MERGE (p:Capability {id: "agent_reliability"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
@@ -86,6 +91,7 @@ MERGE (c:Capability {id: "cloud_storage_linking"}) MERGE (p:Capability {id: "osi
 MERGE (c:Capability {id: "commit_diff_sast"}) MERGE (p:Capability {id: "security_forensics"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "compass_evolution"}) MERGE (p:Capability {id: "agent_evolution"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "component_cross_reference"}) MERGE (p:Capability {id: "electronics_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
+MERGE (c:Capability {id: "component_inventory_in_place"}) MERGE (p:Capability {id: "ui_ux_design_systems"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "compute_model_sizing"}) MERGE (p:Capability {id: "ml_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "content_addressed_prefix_calltrace"}) MERGE (p:Capability {id: "context_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "correlation_and_regression"}) MERGE (p:Capability {id: "data_analysis_and_visualization"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
@@ -98,6 +104,7 @@ MERGE (c:Capability {id: "dataclass_rule12_audit"}) MERGE (p:Capability {id: "ke
 MERGE (c:Capability {id: "dataset_shard_planning"}) MERGE (p:Capability {id: "ml_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "deep_module_seams"}) MERGE (p:Capability {id: "architecture_analysis"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "dependency_dag_mapping"}) MERGE (p:Capability {id: "architecture_analysis"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
+MERGE (c:Capability {id: "design_token_inventory"}) MERGE (p:Capability {id: "ui_ux_design_systems"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "desktop_ax_tree_routing"}) MERGE (p:Capability {id: "interface_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "device_snapshot_extraction"}) MERGE (p:Capability {id: "electronics_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "diagram_topology_check"}) MERGE (p:Capability {id: "documentation_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
@@ -217,6 +224,7 @@ MERGE (c:Capability {id: "timeline_reconstruction"}) MERGE (p:Capability {id: "m
 MERGE (c:Capability {id: "token_compression"}) MERGE (p:Capability {id: "context_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "trajectory_harvesting"}) MERGE (p:Capability {id: "knowledge_distillation"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "transactional_transcript_last_good"}) MERGE (p:Capability {id: "context_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
+MERGE (c:Capability {id: "ui_pattern_reference_lookup"}) MERGE (p:Capability {id: "ui_ux_design_systems"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "ui_primitive_aria_audit"}) MERGE (p:Capability {id: "interface_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "uncertainty_auditing"}) MERGE (p:Capability {id: "agent_reliability"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "uplift_evaluation"}) MERGE (p:Capability {id: "meta_skills"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
@@ -294,6 +302,8 @@ MATCH (a:Harness {name: "harness-stylometry-forensics"}), (b:Harness {name: "har
 MATCH (a:Harness {name: "harness-stylometry-forensics"}), (b:Harness {name: "harness-ontology-spider"}) MERGE (a)-[:COMPLEMENTS {port: "kg_triples/1"}]->(b);
 MATCH (a:Harness {name: "harness-swarm-orchestrator"}), (b:Harness {name: "harness-knowledge-graph"}) MERGE (a)-[:FEEDS {port: "kg_triples/1"}]->(b);
 MATCH (a:Harness {name: "harness-swarm-orchestrator"}), (b:Harness {name: "harness-ontology-spider"}) MERGE (a)-[:COMPLEMENTS {port: "kg_triples/1"}]->(b);
+MATCH (a:Harness {name: "harness-ui-ux"}), (b:Harness {name: "harness-knowledge-graph"}) MERGE (a)-[:FEEDS {port: "kg_triples/1"}]->(b);
+MATCH (a:Harness {name: "harness-ui-ux"}), (b:Harness {name: "harness-ontology-spider"}) MERGE (a)-[:COMPLEMENTS {port: "kg_triples/1"}]->(b);
 MATCH (h:Harness {name: "harness-agent-reliability"}) MERGE (c:Capability {id: "token_budget_pruning"}) MERGE (c)-[:OUT_OF_SCOPE_FOR]->(h);
 MATCH (a:Harness {name: "harness-agent-reliability"}), (b:Harness {name: "harness-context-economizer"}) MERGE (a)-[:DELEGATES_TO {capability: "token_budget_pruning"}]->(b);
 MATCH (h:Harness {name: "harness-agent-reliability"}) MERGE (c:Capability {id: "worktree_swarm_consensus"}) MERGE (c)-[:OUT_OF_SCOPE_FOR]->(h);
@@ -416,3 +426,9 @@ MATCH (h:Harness {name: "harness-swarm-orchestrator"}) MERGE (c:Capability {id: 
 MATCH (a:Harness {name: "harness-swarm-orchestrator"}), (b:Harness {name: "harness-agent-reliability"}) MERGE (a)-[:DELEGATES_TO {capability: "reliability_calibration"}]->(b);
 MATCH (h:Harness {name: "harness-swarm-orchestrator"}) MERGE (c:Capability {id: "binary_disassembly"}) MERGE (c)-[:OUT_OF_SCOPE_FOR]->(h);
 MATCH (a:Harness {name: "harness-swarm-orchestrator"}), (b:Harness {name: "harness-reverse-engineering"}) MERGE (a)-[:DELEGATES_TO {capability: "binary_disassembly"}]->(b);
+MATCH (h:Harness {name: "harness-ui-ux"}) MERGE (c:Capability {id: "gradio_streaming_desktop_ax"}) MERGE (c)-[:OUT_OF_SCOPE_FOR]->(h);
+MATCH (a:Harness {name: "harness-ui-ux"}), (b:Harness {name: "harness-interface-studio"}) MERGE (a)-[:DELEGATES_TO {capability: "gradio_streaming_desktop_ax"}]->(b);
+MATCH (h:Harness {name: "harness-ui-ux"}) MERGE (c:Capability {id: "k8s_rbac_drift"}) MERGE (c)-[:OUT_OF_SCOPE_FOR]->(h);
+MATCH (a:Harness {name: "harness-ui-ux"}), (b:Harness {name: "harness-cloud-k8s"}) MERGE (a)-[:DELEGATES_TO {capability: "k8s_rbac_drift"}]->(b);
+MATCH (h:Harness {name: "harness-ui-ux"}) MERGE (c:Capability {id: "electronics_mna_pcb"}) MERGE (c)-[:OUT_OF_SCOPE_FOR]->(h);
+MATCH (a:Harness {name: "harness-ui-ux"}), (b:Harness {name: "harness-electronics-lab"}) MERGE (a)-[:DELEGATES_TO {capability: "electronics_mna_pcb"}]->(b);

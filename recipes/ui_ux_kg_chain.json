@@ -1,0 +1,69 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "ui_ux_kg_chain",
+  "description": "UI/UX pattern library, failing accessibility gates, and declared-root design-token/component inventory -> Knowledge Graph fusion and exported triples.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "UI/UX pattern library, failing accessibility gates, and declared-root design-token/component inventory -> Knowledge Graph fusion and exported triples.",
+    "tags": [
+      "ui",
+      "ux",
+      "accessibility",
+      "knowledge"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-23T15:49:43Z",
+    "last_receipt_id": "compb:b4fba9c915466f4bbef964b28c49091fa3d7e68c66110960908dd1efcdab2634",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "uiux_run",
+      "harness": "harness-ui-ux",
+      "args": [
+        "run-pipeline",
+        "fixtures/default_manifest.json",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "args": [
+        "fuse",
+        "${steps.uiux_run.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "uiux_triples": {
+          "from": "uiux_run.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1"
+    }
+  ]
+}

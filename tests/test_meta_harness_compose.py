@@ -80,7 +80,7 @@ def test_shared_icm_scripts_have_zero_drift() -> None:
     assert harness_imports == [], f"Unexpected harness.* imports in skill scripts: {harness_imports}"
 
     audit_paths = sorted(REPO_ROOT.glob("harness-*/_tools/audit_docs.py"))
-    assert len(audit_paths) == 28, f"Expected 28 copies of audit_docs.py, got {len(audit_paths)}"
+    assert len(audit_paths) == 29, f"Expected 29 copies of audit_docs.py, got {len(audit_paths)}"
     audit_digests = {hashlib.sha256(p.read_bytes()).hexdigest() for p in audit_paths}
     assert len(audit_digests) == 1, f"audit_docs.py drifted across harnesses: {len(audit_digests)} distinct hashes"
     canon_src = audit_paths[0].read_text(encoding="utf-8")
