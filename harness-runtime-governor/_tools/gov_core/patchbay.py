@@ -169,6 +169,7 @@ def _verify_and_normalize_receipt(
         raise TargetFailure("integrity", f"Receipt ID mismatch for {expected_ref!r}", operation=operation, format="receipt")
 
     declared_sha = receipt_obj.get("sha256")
+    payload_verified = False
     if declared_sha is not None:
         dsha = str(declared_sha).strip().lower()
         if not _HEX64_RX.match(dsha):
@@ -183,29 +184,30 @@ def _verify_and_normalize_receipt(
                     format="receipt",
                     integrity_check="payload_sha256",
                 )
-            checksum_verified = True
-        else:
-            checksum_verified = False
-    else:
-        checksum_verified = False
-
-    # Verify compb:<sha256> receipt IDs strictly when schema is compose_core.receipt/1.
-    if _COMPB_RX.match(receipt_id) and str(receipt_obj.get("schema") or "") == "compose_core.receipt/1" and isinstance(receipt_obj.get("steps"), list):
-        core_body = {k: v for k, v in receipt_obj.items() if k != "receipt_id"}
-        expected_id = "compb:" + sha256_hex(canonical_json(core_body))
-        if expected_id != receipt_id:
-            raise TargetFailure(
-                "integrity",
-                f"Composition receipt checksum mismatch: declared {receipt_id[:18]} != expected {expected_id[:18]}",
-                operation=operation,
-                format="receipt",
-                integrity_check="receipt_id",
-            )
-        checksum_verified = True
+            payload_verified = True
 
     steps = receipt_obj.get("steps")
     if steps is not None and not isinstance(steps, list):
         raise TargetFailure("malformed", f"Receipt {receipt_id!r} field 'steps' must be a list", operation=operation, format="receipt")
+
+    # Verify compb:<sha256> receipt IDs strictly; unverified compb IDs never pass as verified.
+    if _COMPB_RX.match(receipt_id):
+        if str(receipt_obj.get("schema") or "") == "compose_core.receipt/1" and isinstance(steps, list):
+            core_body = {k: v for k, v in receipt_obj.items() if k != "receipt_id"}
+            expected_id = "compb:" + sha256_hex(canonical_json(core_body))
+            if expected_id != receipt_id:
+                raise TargetFailure(
+                    "integrity",
+                    f"Composition receipt checksum mismatch: declared {receipt_id[:18]} != expected {expected_id[:18]}",
+                    operation=operation,
+                    format="receipt",
+                    integrity_check="receipt_id",
+                )
+            checksum_verified = True
+        else:
+            checksum_verified = False
+    else:
+        checksum_verified = payload_verified
 
     return {
         "receipt_id": receipt_id,
@@ -216,18 +218,33 @@ def _verify_and_normalize_receipt(
     }
 
 
-def _compute_inputs_hash(node: dict[str, Any]) -> str:
-    """Compute a deterministic canonical inputs hash for repeated-work detection."""
-    if node.get("inputs_hash") is not None:
-        raw = str(node["inputs_hash"]).strip().lower()
+def _require_verified_receipt(norm: dict[str, Any], *, require_receipts: bool, operation: str) -> None:
+    """Reject unverified compb/sha256 receipts when receipts are required (fail closed)."""
+    if require_receipts and not norm["checksum_verified"]:
+        raise TargetFailure(
+            "integrity",
+            f"Unverified receipt {norm['receipt_id']!r} rejected when require_receipts=True (fail closed: no verifiable compb/payload sha256)",
+            operation=operation,
+            format="receipt",
+            integrity_check="receipt_checksum_verified",
+        )
+
+
+def _compute_inputs_hash(node: dict[str, Any]) -> str | None:
+    """Compute a deterministic canonical inputs hash, or None when inputs are missing/unknown."""
+    raw_hash = node.get("inputs_hash")
+    if raw_hash is not None:
+        raw = str(raw_hash).strip().lower()
+        if not raw:
+            return None
         if _HEX64_RX.match(raw):
             return raw
         if _PREFIXED_DIGEST_RX.match(raw):
             return raw.split(":", 1)[1]
         return sha256_hex(canonical_json({"inputs_hash_raw": _strip_control_chars(raw)}))
-    if "inputs" in node:
+    if "inputs" in node and node["inputs"] is not None:
         return sha256_hex(canonical_json(node["inputs"]))
-    return sha256_hex(canonical_json({}))
+    return None
 
 
 def _find_cycle_and_topo(node_ids: list[str], edges: list[dict[str, Any]]) -> list[str]:
@@ -319,16 +336,20 @@ def _ingest_compose_receipt_fallback(
             if aid not in seen_agents:
                 seen_agents.add(aid)
                 nodes.append({"id": aid, "type": "agent", "label": harness})
-            nodes.append({
+            step_node: dict[str, Any] = {
                 "id": sid,
                 "type": "step",
                 "label": raw_sid,
                 "step_key": str(st.get("step_key") or raw_sid),
-                "inputs": st.get("inputs") if "inputs" in st else {"args": st.get("args") or []},
                 "inputs_hash": st.get("inputs_hash"),
                 "duration_ms": st.get("duration_ms"),
                 "receipt_id": rid,
-            })
+            }
+            if "inputs" in st and st["inputs"] is not None:
+                step_node["inputs"] = st["inputs"]
+            elif st.get("args"):
+                step_node["inputs"] = {"args": st["args"]}
+            nodes.append(step_node)
             edge_seq += 1
             edges.append({"id": f"e-del-{edge_seq:04d}", "source": aid, "target": sid, "type": "delegation", "label": "dispatches"})
             if prev_step_id is not None:
@@ -375,6 +396,7 @@ def build_patchbay_session_graph(
         resolved = _resolve_receipt_path(base_dir, rf.strip(), operation=op)
         rec_obj = bounded_read_json(resolved, b.max_bytes, operation=op)
         norm = _verify_and_normalize_receipt(rec_obj, expected_ref=rf.strip(), operation=op)
+        _require_verified_receipt(norm, require_receipts=require_receipts, operation=op)
         receipts_by_id[norm["receipt_id"]] = norm
         receipt_aliases[rf.strip()] = norm["receipt_id"]
 
@@ -384,6 +406,7 @@ def build_patchbay_session_graph(
             raise TargetFailure("truncated", f"receipts exceeds limit {MAX_RECEIPTS}", operation=op)
         for alias, rec_obj in raw_receipts.items():
             norm = _verify_and_normalize_receipt(rec_obj, expected_ref=str(alias), operation=op)
+            _require_verified_receipt(norm, require_receipts=require_receipts, operation=op)
             receipts_by_id[norm["receipt_id"]] = norm
             receipt_aliases[str(alias)] = norm["receipt_id"]
     elif isinstance(raw_receipts, list):
@@ -391,6 +414,7 @@ def build_patchbay_session_graph(
             raise TargetFailure("truncated", f"receipts exceeds limit {MAX_RECEIPTS}", operation=op)
         for rec_obj in raw_receipts:
             norm = _verify_and_normalize_receipt(rec_obj, operation=op)
+            _require_verified_receipt(norm, require_receipts=require_receipts, operation=op)
             receipts_by_id[norm["receipt_id"]] = norm
     else:
         raise TargetFailure("malformed", "Field 'receipts' must be a list or object", operation=op)
@@ -455,6 +479,7 @@ def build_patchbay_session_graph(
                 resolved_p = _resolve_receipt_path(base_dir, ref_str, operation=op)
                 rec_obj = bounded_read_json(resolved_p, b.max_bytes, operation=op)
                 norm = _verify_and_normalize_receipt(rec_obj, expected_ref=ref_str, operation=op)
+                _require_verified_receipt(norm, require_receipts=require_receipts, operation=op)
                 receipts_by_id[norm["receipt_id"]] = norm
                 receipt_aliases[ref_str] = norm["receipt_id"]
                 resolved_rec_id = norm["receipt_id"]
@@ -487,10 +512,17 @@ def build_patchbay_session_graph(
         if ntype == "step":
             step_key = _sanitize_label(item.get("step_key") or label, fallback=nid, flags=flags, node_or_edge_id=f"{nid}:step_key")
             inputs_hash = _compute_inputs_hash(item)
-            work_key = sha256_hex(canonical_json({"step": step_key, "inputs_hash": inputs_hash}))
-            node_out["step_key"] = step_key
-            node_out["inputs_hash"] = inputs_hash
-            node_out["work_key"] = work_key
+            if inputs_hash is None:
+                node_out["step_key"] = step_key
+                node_out["inputs_hash"] = None
+                node_out["inputs_state"] = "unknown"
+                node_out["work_key"] = None
+            else:
+                work_key = sha256_hex(canonical_json({"step": step_key, "inputs_hash": inputs_hash}))
+                node_out["step_key"] = step_key
+                node_out["inputs_hash"] = inputs_hash
+                node_out["inputs_state"] = "known"
+                node_out["work_key"] = work_key
         elif ntype == "approval":
             status = str(item.get("status") or "pending").strip().lower()
             if status not in VALID_APPROVAL_STATUSES:
@@ -539,12 +571,16 @@ def build_patchbay_session_graph(
     # 3. Enforce DAG acyclicity (fail closed on self-loops or multi-node cycles).
     topo_order = _find_cycle_and_topo(list(node_map.keys()), edges)
 
-    # 4. Repeated-work detection (same step_key + canonical inputs_hash).
+    # 4. Repeated-work detection (same step_key + known canonical inputs_hash only).
     work_groups_raw: dict[str, list[dict[str, Any]]] = {}
+    unknown_inputs_node_ids: list[str] = []
     for nid in topo_order:
         n = node_map[nid]
         if n["type"] == "step":
-            work_groups_raw.setdefault(n["work_key"], []).append(n)
+            if n["work_key"] is None:
+                unknown_inputs_node_ids.append(nid)
+            else:
+                work_groups_raw.setdefault(n["work_key"], []).append(n)
 
     repeated_groups: list[dict[str, Any]] = []
     total_duplicate_steps = 0
@@ -575,6 +611,8 @@ def build_patchbay_session_graph(
         "group_count": len(repeated_groups),
         "duplicate_step_count": total_duplicate_steps,
         "wasted_duration_ms": round(total_wasted_ms, 3),
+        "unknown_inputs_step_count": len(unknown_inputs_node_ids),
+        "unknown_inputs_node_ids": unknown_inputs_node_ids,
         "groups": repeated_groups,
     }
 
@@ -658,6 +696,13 @@ def build_patchbay_session_graph(
         }
         for r in sorted(receipts_by_id.values(), key=lambda x: x["receipt_id"])
     ]
+    unverified_receipt_count = sum(1 for r in receipt_refs_summary if not r["checksum_verified"])
+    has_uncertainty = unverified_receipt_count > 0 or bool(unknown_inputs_node_ids)
+    patchbay_coverage = (
+        CoverageDeclaration(scope="patchbay", status="partial", omitted_count=unverified_receipt_count + len(unknown_inputs_node_ids))
+        if has_uncertainty
+        else CoverageDeclaration.complete("patchbay")
+    )
     replay_export = {
         "schema": PATCHBAY_REPLAY_SCHEMA,
         "data_only": True,
@@ -668,6 +713,8 @@ def build_patchbay_session_graph(
         "repeated_work": repeated_work,
         "approvals_summary": approvals_summary,
         "receipts": receipt_refs_summary,
+        "unverified_receipt_count": unverified_receipt_count,
+        "absence_claimable": patchbay_coverage.absence_claimable,
         "frames": frames,
         "scrub_index": {
             "total_frames": len(frames),
@@ -683,24 +730,26 @@ def build_patchbay_session_graph(
         "data_only": True,
         "executable": False,
         "receipt_count": len(receipt_refs_summary),
+        "unverified_receipt_count": unverified_receipt_count,
         "receipts": receipt_refs_summary,
         "graph": graph_payload,
         "repeated_work": repeated_work,
         "approvals_summary": approvals_summary,
         "replay_frame_count": len(frames),
+        "absence_claimable": patchbay_coverage.absence_claimable,
         "flagged_inert_patterns": flags,
     }
     facets = {
         "patchbay_session_graph": make_facet(
             "patchbay_session_graph",
             facet_data,
-            coverage=CoverageDeclaration.complete("patchbay"),
+            coverage=patchbay_coverage,
             item_count=len(nodes),
         ),
         "patchbay_replay_export": make_facet(
             "patchbay_replay_export",
             replay_export,
-            coverage=CoverageDeclaration.complete("patchbay"),
+            coverage=patchbay_coverage,
             item_count=len(frames),
         ),
     }
@@ -759,6 +808,8 @@ def run_patchbay_manifest(manifest_path: str | Path, *, budgets: Budgets | None 
         "bundle_id": bundle["bundle_id"],
         "envelope_count": bundle["envelope_count"],
         "receipt_count": graph_data["receipt_count"],
+        "unverified_receipt_count": graph_data["unverified_receipt_count"],
+        "absence_claimable": graph_data["absence_claimable"],
         "node_counts": graph_data["graph"]["node_counts"],
         "edge_counts": graph_data["graph"]["edge_counts"],
         "repeated_work": graph_data["repeated_work"],

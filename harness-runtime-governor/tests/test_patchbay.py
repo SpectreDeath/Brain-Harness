@@ -429,3 +429,141 @@ def test_patchbay_cli_fixture_and_fail_closed_exits(tmp_path: Path) -> None:
     err_miss = json.loads(p_miss.stderr)
     assert err_miss["failure_kind"] == "integrity"
 
+    # Unverified compb receipt fails closed with exit code 2 when require_receipts=True
+    unv_manifest = tmp_path / "unverified_receipt.json"
+    fake_compb = "compb:" + "a" * 64
+    unv_manifest.write_text(
+        json.dumps({
+            "session_id": "cli-unverified-01",
+            "require_receipts": True,
+            "receipts": [{"receipt_id": fake_compb, "schema": "generic_receipt/1"}],
+            "nodes": [{"id": "s1", "type": "step", "label": "S1", "inputs": {"k": 1}, "receipt_id": fake_compb}],
+            "edges": [],
+        }),
+        encoding="utf-8",
+    )
+    p_unv = subprocess.run(
+        [sys.executable, str(cli), "patchbay-graph", str(unv_manifest)],
+        cwd=str(HARNESS_ROOT),
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert p_unv.returncode == 2
+    err_unv = json.loads(p_unv.stderr)
+    assert err_unv["failure_kind"] == "integrity"
+    assert err_unv["integrity_check"] == "receipt_checksum_verified"
+
+
+def test_patchbay_unverified_receipt_rejected_and_absence_not_claimable(tmp_path: Path) -> None:
+    fake_compb = "compb:" + "b" * 64
+    unrelated_payload = {"note": "unrelated"}
+    unrelated_sha = sha256_hex(canonical_json(unrelated_payload))
+
+    # 1. Unverified compb receipt (even with an unrelated verified payload sha256) rejected when require_receipts=True.
+    with pytest.raises(TargetFailure) as exc1:
+        build_patchbay_session_graph({
+            "session_id": "unv-compb-01",
+            "require_receipts": True,
+            "receipts": [{
+                "receipt_id": fake_compb,
+                "schema": "generic_receipt/1",
+                "sha256": unrelated_sha,
+                "payload": unrelated_payload,
+            }],
+            "nodes": [{"id": "s1", "type": "step", "label": "S1", "inputs": {"x": 1}, "receipt_id": fake_compb}],
+            "edges": [],
+        })
+    assert exc1.value.failure_kind == "integrity"
+    assert exc1.value.integrity_check == "receipt_checksum_verified"
+
+    # 2. Unverified bare sha256 receipt (no payload to hash) rejected when require_receipts=True.
+    bare_sha = "c" * 64
+    with pytest.raises(TargetFailure) as exc2:
+        build_patchbay_session_graph({
+            "session_id": "unv-sha-01",
+            "require_receipts": True,
+            "receipts": [{"receipt_id": bare_sha, "sha256": bare_sha}],
+            "nodes": [{"id": "s1", "type": "step", "label": "S1", "inputs": {"x": 1}, "receipt_id": bare_sha}],
+            "edges": [],
+        })
+    assert exc2.value.failure_kind == "integrity"
+    assert exc2.value.integrity_check == "receipt_checksum_verified"
+
+    # 3. Lazy node receipt_ref pointing to an unverified receipt file is allowed ONLY when require_receipts=False,
+    #    with partial coverage and absence_claimable=False.
+    lazy_file = tmp_path / "unverified.json"
+    lazy_file.write_text(json.dumps({"receipt_id": fake_compb, "schema": "generic_receipt/1"}), encoding="utf-8")
+    env_unv = build_patchbay_session_graph(
+        {
+            "session_id": "unv-lazy-01",
+            "require_receipts": False,
+            "nodes": [{"id": "s1", "type": "step", "label": "S1", "inputs": {"x": 1}, "receipt_ref": "unverified.json"}],
+            "edges": [],
+        },
+        base_dir=tmp_path,
+    )
+    facet = env_unv["facets"]["patchbay_session_graph"]
+    assert facet["coverage"]["status"] == "partial"
+    assert facet["coverage"]["absence_claimable"] is False
+    assert facet["data"]["unverified_receipt_count"] == 1
+    assert facet["data"]["absence_claimable"] is False
+    assert env_unv["facets"]["patchbay_replay_export"]["coverage"]["absence_claimable"] is False
+
+    # Same lazy unverified file with require_receipts=True fails closed.
+    valid_rec = _sealed_compose_receipt([{"step_id": "s0", "harness": "agent-a", "args": ["ok"]}])
+    with pytest.raises(TargetFailure) as exc4:
+        build_patchbay_session_graph(
+            {
+                "session_id": "unv-lazy-strict-01",
+                "require_receipts": True,
+                "receipts": [valid_rec],
+                "nodes": [{"id": "s1", "type": "step", "label": "S1", "inputs": {"x": 1}, "receipt_ref": "unverified.json"}],
+                "edges": [],
+            },
+            base_dir=tmp_path,
+        )
+    assert exc4.value.failure_kind == "integrity"
+    assert exc4.value.integrity_check == "receipt_checksum_verified"
+
+
+def test_patchbay_missing_inputs_unknown_and_not_grouped_as_repeated_work() -> None:
+    rec = _sealed_compose_receipt([
+        {"step_id": "s1", "harness": "agent-a"},
+        {"step_id": "s2", "harness": "agent-a"},
+    ])
+    rid = rec["receipt_id"]
+
+    # Explicit graph: two steps share step_key="analyze" but omit/null/blank inputs -> unknown, NOT grouped!
+    env = build_patchbay_session_graph({
+        "session_id": "missing-inputs-01",
+        "receipts": [rec],
+        "nodes": [
+            {"id": "s1", "type": "step", "label": "Analyze 1", "step_key": "analyze", "receipt_id": rid},
+            {"id": "s2", "type": "step", "label": "Analyze 2", "step_key": "analyze", "inputs": None, "receipt_id": rid},
+            {"id": "s3", "type": "step", "label": "Analyze 3", "step_key": "analyze", "inputs_hash": "  ", "receipt_id": rid},
+        ],
+        "edges": [],
+    })
+    facet = env["facets"]["patchbay_session_graph"]
+    data = facet["data"]
+    assert data["repeated_work"]["detected"] is False
+    assert data["repeated_work"]["group_count"] == 0
+    assert data["repeated_work"]["unknown_inputs_step_count"] == 3
+    assert set(data["repeated_work"]["unknown_inputs_node_ids"]) == {"s1", "s2", "s3"}
+    for n in data["graph"]["nodes"]:
+        assert n["inputs_state"] == "unknown"
+        assert n["inputs_hash"] is None
+        assert n["work_key"] is None
+    assert facet["coverage"]["status"] == "partial"
+    assert facet["coverage"]["absence_claimable"] is False
+    assert data["absence_claimable"] is False
+    assert env["facets"]["patchbay_replay_export"]["coverage"]["absence_claimable"] is False
+
+    # Receipt-only fallback with missing inputs & empty args also marks unknown and does not group.
+    env_fb = build_patchbay_session_graph({"session_id": "missing-inputs-fb-01", "receipts": [rec]})
+    fb_data = env_fb["facets"]["patchbay_session_graph"]["data"]
+    assert fb_data["repeated_work"]["detected"] is False
+    assert fb_data["repeated_work"]["unknown_inputs_step_count"] == 2
+    assert env_fb["facets"]["patchbay_session_graph"]["coverage"]["absence_claimable"] is False
+
