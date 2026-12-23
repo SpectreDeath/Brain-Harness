@@ -286,3 +286,145 @@ def test_standalone_copy_out_works_without_compose(tmp_path: Path) -> None:
     )
     assert proc.returncode == 0, f"stdout={proc.stdout}\nstderr={proc.stderr}"
     assert "STANDALONE_SEC_OK" in proc.stdout
+
+
+def test_sarif_semantics_suppressions_fingerprints_severity_corroboration_and_determinism(monkeypatch: pytest.MonkeyPatch) -> None:
+    from sec_core import io_guard
+    from sec_core.finding_bundle import export_sarif_merged, verify_envelope_integrity
+    from sec_core.sarif_ingest import ingest_sarif_payload
+
+    payload = {
+        "version": "2.1.0",
+        "runs": [
+            {
+                "tool": {
+                    "driver": {
+                        "name": "scanner-b",
+                        "rules": [
+                            {"id": "R-DEF", "defaultConfiguration": {"level": "error"}},
+                            {"id": "R-SCORE", "properties": {"security-severity": "8.1"}},
+                            {"id": "R-BAD-DEF", "defaultConfiguration": {"level": "critical"}},
+                        ],
+                    }
+                },
+                "results": [
+                    # 1. Accepted suppression (excluded from active findings, kept in suppressed_findings)
+                    {
+                        "ruleId": "R-SUP",
+                        "level": "error",
+                        "message": {"text": "known fp"},
+                        "locations": [{"physicalLocation": {"artifactLocation": {"uri": "a.py"}, "region": {"startLine": 1}}}],
+                        "suppressions": [{"kind": "inSource", "status": "accepted", "justification": "reviewed"}],
+                    },
+                    # 2. Omitted status defaults to accepted suppression
+                    {
+                        "ruleId": "R-SUP-DEF",
+                        "level": "warning",
+                        "message": {"text": "implicit accepted"},
+                        "locations": [{"physicalLocation": {"artifactLocation": {"uri": "a.py"}, "region": {"startLine": 2}}}],
+                        "suppressions": [{"kind": "external", "justification": "waived"}],
+                    },
+                    # 3. underReview & rejected suppressions must STAY active
+                    {
+                        "ruleId": "R-REV",
+                        "level": "warning",
+                        "message": {"text": "still open"},
+                        "locations": [{"physicalLocation": {"artifactLocation": {"uri": "b.py"}, "region": {"startLine": 3}}}],
+                        "suppressions": [{"kind": "external", "status": "underReview"}],
+                    },
+                    {
+                        "ruleId": "R-REJ",
+                        "level": "warning",
+                        "message": {"text": "rejected waiver"},
+                        "locations": [{"physicalLocation": {"artifactLocation": {"uri": "b.py"}, "region": {"startLine": 4}}}],
+                        "suppressions": [{"kind": "external", "status": "rejected"}],
+                    },
+                    # 4. Severity fallback from rule.defaultConfiguration.level
+                    {
+                        "ruleId": "R-DEF",
+                        "message": {"text": "from rule default"},
+                        "locations": [{"physicalLocation": {"artifactLocation": {"uri": "c.py"}, "region": {"startLine": 5}}}],
+                        "fingerprints": {"primary": "fp-1"},
+                        "partialFingerprints": {"lineHash": "lh-1"},
+                    },
+                    # 5. Severity fallback from properties.security-severity
+                    {
+                        "ruleId": "R-SCORE",
+                        "message": {"text": "from cvss"},
+                        "locations": [{"physicalLocation": {"artifactLocation": {"uri": "d.py"}, "region": {"startLine": 6}}}],
+                    },
+                    # 6. First occurrence of corroborated finding (lower level: note)
+                    {
+                        "ruleId": "R-CORR",
+                        "level": "note",
+                        "message": {"text": "shared finding"},
+                        "locations": [{"physicalLocation": {"artifactLocation": {"uri": "e.py"}, "region": {"startLine": 7}}}],
+                        "fingerprints": {"b_fp": "val-b"},
+                    },
+                    # 7. Negatives: malformed suppressions, malformed fingerprints, invalid rule defaultConfiguration.level
+                    {"ruleId": "R-BAD-SUP1", "level": "warning", "message": {"text": "x"}, "suppressions": "not-a-list"},
+                    {"ruleId": "R-BAD-SUP2", "level": "warning", "message": {"text": "x"}, "suppressions": [{"status": "bogus"}]},
+                    {"ruleId": "R-BAD-FP", "level": "warning", "message": {"text": "x"}, "fingerprints": {"k": 123}},
+                    {"ruleId": "R-BAD-DEF", "message": {"text": "x"}},
+                ],
+            },
+            {
+                "tool": {"driver": {"name": "scanner-a"}},
+                "results": [
+                    # Corroborates R-CORR at higher severity (error) with extra fingerprint
+                    {
+                        "ruleId": "R-CORR",
+                        "level": "error",
+                        "message": {"text": "shared finding"},
+                        "locations": [{"physicalLocation": {"artifactLocation": {"uri": "e.py"}, "region": {"startLine": 7}}}],
+                        "fingerprints": {"a_fp": "val-a"},
+                        "properties": {"security-severity": "9.0"},
+                    },
+                ],
+            },
+        ],
+    }
+
+    # Determinism across advancing wall clock
+    monkeypatch.setattr(io_guard, "utc_now_iso", lambda: "2026-01-01T00:00:00Z")
+    env1 = ingest_sarif_payload(payload)
+    monkeypatch.setattr(io_guard, "utc_now_iso", lambda: "2027-12-31T23:59:59Z")
+    env2 = ingest_sarif_payload(payload)
+    assert env1["evidence_id"] == env2["evidence_id"]
+    verify_envelope_integrity(env1)
+
+    # Negative: mutating source_provenance breaks envelope seal
+    bad_prov = json.loads(json.dumps(env1))
+    bad_prov["source_provenance"]["source_mode"] = "derived"
+    with pytest.raises(TargetFailure) as exc_p:
+        verify_envelope_integrity(bad_prov)
+    assert exc_p.value.failure_kind == "integrity"
+
+    data = env1["facets"]["sarif_findings"]["data"]
+    assert data["suppressed_count"] == 2
+    assert {f["rule_id"] for f in data["suppressed_findings"]} == {"R-SUP", "R-SUP-DEF"}
+    assert data["rejected_count"] == 4
+    assert env1["facets"]["sarif_findings"]["coverage"]["status"] == "partial"
+    assert env1["facets"]["sarif_findings"]["coverage"]["absence_claimable"] is False
+
+    by_rule = {f["rule_id"]: f for f in data["findings"]}
+    assert set(by_rule) == {"R-REV", "R-REJ", "R-DEF", "R-SCORE", "R-CORR"}
+    assert by_rule["R-DEF"]["severity"] == "high"
+    assert by_rule["R-DEF"]["fingerprints"] == {"primary": "fp-1"}
+    assert by_rule["R-DEF"]["partial_fingerprints"] == {"lineHash": "lh-1"}
+    assert by_rule["R-SCORE"]["severity"] == "high" and by_rule["R-SCORE"]["security_severity"] == 8.1
+
+    corr = by_rule["R-CORR"]
+    assert corr["corroborated"] is True
+    assert corr["corroboration_count"] == 2
+    assert corr["drivers"] == ["scanner-a", "scanner-b"]
+    assert corr["severity"] == "high" and corr["level"] == "error"
+    assert corr["fingerprints"] == {"a_fp": "val-a", "b_fp": "val-b"}
+    assert corr["security_severity"] == 9.0
+    assert data["severity_counts"] == {"high": 3, "medium": 2, "low": 0, "info": 0}
+
+    merged = export_sarif_merged(env1)
+    merged_by_rule = {r["ruleId"]: r for r in merged["runs"][0]["results"]}
+    assert merged_by_rule["R-DEF"]["fingerprints"] == {"primary": "fp-1"}
+    assert merged_by_rule["R-DEF"]["partialFingerprints"] == {"lineHash": "lh-1"}
+    assert merged_by_rule["R-CORR"]["properties"]["security-severity"] == "9.0"

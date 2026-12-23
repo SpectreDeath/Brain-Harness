@@ -7,7 +7,7 @@ import hashlib
 import json
 from typing import Any
 
-from .io_guard import sanitize_path, utc_now_iso
+from .io_guard import sanitize_path
 
 ENVELOPE_SCHEMA = "sec_core.envelope/1"
 VALID_COVERAGE_STATUSES = frozenset({"complete", "partial", "unknown"})
@@ -151,7 +151,6 @@ def make_envelope(
         "provider": provider,
         "source_provenance": {
             "source_mode": source_mode,
-            "fetched_at_utc": utc_now_iso(),
         },
     }
     core["evidence_id"] = evidence_id(core)

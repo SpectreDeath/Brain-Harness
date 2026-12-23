@@ -186,7 +186,7 @@ def export_sarif_merged(bundle_or_envelopes: dict[str, Any] | list[dict[str, Any
         rid = str(f.get("rule_id") or "SEC-000")
         if rid not in rules:
             rules[rid] = {"id": rid, "shortDescription": {"text": f.get("source", "sec_core")}}
-        results.append({
+        entry: dict[str, Any] = {
             "ruleId": rid,
             "level": _SEV_TO_SARIF_LEVEL.get(str(f.get("severity", "medium")), "warning"),
             "message": {"text": str(f.get("message") or "")},
@@ -196,7 +196,16 @@ def export_sarif_merged(bundle_or_envelopes: dict[str, Any] | list[dict[str, Any
                     "region": {"startLine": max(1, int(f.get("line") or 1))},
                 }
             }],
-        })
+        }
+        if f.get("fingerprints"):
+            entry["fingerprints"] = f["fingerprints"]
+        if f.get("partial_fingerprints"):
+            entry["partialFingerprints"] = f["partial_fingerprints"]
+        if f.get("suppressions"):
+            entry["suppressions"] = f["suppressions"]
+        if f.get("security_severity") is not None:
+            entry["properties"] = {"security-severity": str(f["security_severity"])}
+        results.append(entry)
     return {
         "$schema": "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/master/Schemata/sarif-schema-2.1.0.json",
         "version": "2.1.0",

@@ -15,10 +15,77 @@ _LEVEL_TO_SEVERITY = {
     "note": "low",
     "none": "info",
 }
+_SEVERITY_RANK = {"info": 0, "low": 1, "medium": 2, "high": 3}
+_VALID_SUPPRESSION_STATUSES = frozenset({"accepted", "underReview", "rejected"})
+_MAX_OCCURRENCES_PER_FINDING = 32
 
 
 def _fail_malformed(reason: str, source_label: str) -> TargetFailure:
     return TargetFailure("malformed", reason, operation="ingest_sarif_payload", path=source_label, format="sarif")
+
+
+def _parse_fingerprints(raw: Any, label: str) -> tuple[dict[str, str] | None, str | None]:
+    if raw is None:
+        return {}, None
+    if not isinstance(raw, dict):
+        return None, f"{label} must be an object"
+    out: dict[str, str] = {}
+    for k, v in sorted(raw.items()):
+        if not isinstance(k, str) or not k.strip() or not isinstance(v, str):
+            return None, f"{label}[{k!r}] must map non-empty string key to string value"
+        out[k] = v
+    return out, None
+
+
+def _parse_suppressions(raw: Any, label: str) -> tuple[list[dict[str, Any]] | None, str | None]:
+    if raw is None:
+        return [], None
+    if not isinstance(raw, list):
+        return None, f"{label} must be a list"
+    out: list[dict[str, Any]] = []
+    for idx, entry in enumerate(raw):
+        if not isinstance(entry, dict):
+            return None, f"{label}[{idx}] must be an object"
+        raw_status = entry.get("status")
+        if raw_status is None:
+            status = "accepted"
+        elif isinstance(raw_status, str) and raw_status in _VALID_SUPPRESSION_STATUSES:
+            status = raw_status
+        else:
+            return None, f"{label}[{idx}].status invalid value {raw_status!r}"
+        raw_kind = entry.get("kind")
+        kind = raw_kind if isinstance(raw_kind, str) and raw_kind.strip() else "inSource"
+        raw_just = entry.get("justification")
+        if raw_just is not None and not isinstance(raw_just, str):
+            return None, f"{label}[{idx}].justification must be a string"
+        justification, _ = redact_sensitive_text(raw_just or "")
+        out.append({"kind": kind, "status": status, "justification": justification})
+    return out, None
+
+
+def _parse_security_severity(props: Any) -> float | None:
+    if not isinstance(props, dict) or "security-severity" not in props:
+        return None
+    raw = props["security-severity"]
+    if isinstance(raw, bool):
+        return None
+    try:
+        val = float(raw)
+    except (TypeError, ValueError):
+        return None
+    if not (0.0 <= val <= 10.0):
+        return None
+    return round(val, 2)
+
+
+def _severity_score_to_level(score: float) -> str:
+    if score >= 7.0:
+        return "error"
+    if score >= 4.0:
+        return "warning"
+    if score > 0.0:
+        return "note"
+    return "none"
 
 
 def ingest_sarif_payload(
@@ -39,9 +106,12 @@ def ingest_sarif_payload(
 
     runs = payload["runs"]
     findings: list[dict[str, Any]] = []
-    seen: set[tuple[str, str, int, str]] = set()
+    suppressed_findings: list[dict[str, Any]] = []
+    seen_active: dict[tuple[str, str, int, str], dict[str, Any]] = {}
+    seen_suppressed: dict[tuple[str, str, int, str], dict[str, Any]] = {}
     drivers: list[str] = []
     sev_counts: dict[str, int] = {"high": 0, "medium": 0, "low": 0, "info": 0}
+    suppressed_sev_counts: dict[str, int] = {"high": 0, "medium": 0, "low": 0, "info": 0}
     limitations: list[str] = []
     omitted = 0
     rejected_count = 0
@@ -117,15 +187,47 @@ def ingest_sarif_payload(
                 continue
             rule_id = raw_rule_id.strip()
 
+            rule_obj = rule_meta.get(rule_id, {})
+            sec_sev = _parse_security_severity(res.get("properties"))
+            if sec_sev is None:
+                sec_sev = _parse_security_severity(rule_obj.get("properties"))
+
             raw_level = res.get("level")
-            if raw_level is None:
-                level = "warning"
-            elif isinstance(raw_level, str) and raw_level.strip().lower() in _LEVEL_TO_SEVERITY:
-                level = raw_level.strip().lower()
+            if raw_level is not None:
+                if isinstance(raw_level, str) and raw_level.strip().lower() in _LEVEL_TO_SEVERITY:
+                    level = raw_level.strip().lower()
+                else:
+                    _reject(f"runs[{run_idx}].results[{res_idx}] invalid level {raw_level!r}")
+                    continue
             else:
-                _reject(f"runs[{run_idx}].results[{res_idx}] invalid level {raw_level!r}")
-                continue
+                def_cfg = rule_obj.get("defaultConfiguration")
+                def_lvl = def_cfg.get("level") if isinstance(def_cfg, dict) else None
+                if def_lvl is not None:
+                    if isinstance(def_lvl, str) and def_lvl.strip().lower() in _LEVEL_TO_SEVERITY:
+                        level = def_lvl.strip().lower()
+                    else:
+                        _reject(f"runs[{run_idx}].results[{res_idx}] rule defaultConfiguration.level invalid {def_lvl!r}")
+                        continue
+                elif sec_sev is not None:
+                    level = _severity_score_to_level(sec_sev)
+                else:
+                    level = "warning"
             severity = _LEVEL_TO_SEVERITY[level]
+
+            suppressions, sup_err = _parse_suppressions(res.get("suppressions"), f"runs[{run_idx}].results[{res_idx}].suppressions")
+            if sup_err is not None or suppressions is None:
+                _reject(sup_err or "invalid suppressions")
+                continue
+            is_suppressed = any(s["status"] == "accepted" for s in suppressions)
+
+            fingerprints, fp_err = _parse_fingerprints(res.get("fingerprints"), f"runs[{run_idx}].results[{res_idx}].fingerprints")
+            if fp_err is not None or fingerprints is None:
+                _reject(fp_err or "invalid fingerprints")
+                continue
+            partial_fps, pfp_err = _parse_fingerprints(res.get("partialFingerprints"), f"runs[{run_idx}].results[{res_idx}].partialFingerprints")
+            if pfp_err is not None or partial_fps is None:
+                _reject(pfp_err or "invalid partialFingerprints")
+                continue
 
             raw_msg_obj = res.get("message")
             if raw_msg_obj is not None and not isinstance(raw_msg_obj, dict):
@@ -136,7 +238,7 @@ def ingest_sarif_payload(
                 _reject(f"runs[{run_idx}].results[{res_idx}].message.text is not a string")
                 continue
             if not isinstance(msg_text, str):
-                short_desc = rule_meta.get(rule_id, {}).get("shortDescription")
+                short_desc = rule_obj.get("shortDescription")
                 msg_text = short_desc.get("text") if isinstance(short_desc, dict) and isinstance(short_desc.get("text"), str) else ""
             msg, _ = redact_sensitive_text(msg_text)
 
@@ -181,23 +283,59 @@ def ingest_sarif_payload(
                     line = raw_line
 
             key = (rule_id, uri, line, msg)
-            if key in seen:
+            bucket_map = seen_suppressed if is_suppressed else seen_active
+            bucket_list = suppressed_findings if is_suppressed else findings
+            bucket_sev = suppressed_sev_counts if is_suppressed else sev_counts
+
+            if key in bucket_map:
+                existing = bucket_map[key]
+                if driver_name not in existing["drivers"]:
+                    existing["drivers"].append(driver_name)
+                    existing["drivers"].sort()
+                existing["corroboration_count"] += 1
+                existing["corroborated"] = len(existing["drivers"]) > 1
+                if len(existing["occurrences"]) < _MAX_OCCURRENCES_PER_FINDING:
+                    existing["occurrences"].append({"driver": driver_name, "run_index": run_idx})
+                for fk, fv in fingerprints.items():
+                    existing["fingerprints"].setdefault(fk, fv)
+                for pfk, pfv in partial_fps.items():
+                    existing["partial_fingerprints"].setdefault(pfk, pfv)
+                if sec_sev is not None and (existing["security_severity"] is None or sec_sev > existing["security_severity"]):
+                    existing["security_severity"] = sec_sev
+                if _SEVERITY_RANK[severity] > _SEVERITY_RANK[existing["severity"]]:
+                    old_sev = existing["severity"]
+                    bucket_sev[old_sev] = max(0, bucket_sev.get(old_sev, 0) - 1)
+                    bucket_sev[severity] = bucket_sev.get(severity, 0) + 1
+                    existing["severity"] = severity
+                    existing["level"] = level
                 continue
-            if len(findings) >= b.max_findings:
+
+            if len(findings) + len(suppressed_findings) >= b.max_findings:
                 omitted += 1
                 continue
-            seen.add(key)
-            sev_counts[severity] = sev_counts.get(severity, 0) + 1
-            findings.append({
+
+            record: dict[str, Any] = {
                 "rule_id": rule_id,
                 "severity": severity,
                 "level": level,
                 "driver": driver_name,
+                "drivers": [driver_name],
+                "corroboration_count": 1,
+                "corroborated": False,
+                "occurrences": [{"driver": driver_name, "run_index": run_idx}],
                 "location": uri,
                 "line": line,
                 "message": msg,
                 "source": "sarif_2.1.0",
-            })
+                "suppressed": is_suppressed,
+                "suppressions": suppressions,
+                "fingerprints": dict(sorted(fingerprints.items())),
+                "partial_fingerprints": dict(sorted(partial_fps.items())),
+                "security_severity": sec_sev,
+            }
+            bucket_map[key] = record
+            bucket_list.append(record)
+            bucket_sev[severity] = bucket_sev.get(severity, 0) + 1
 
     if valid_runs == 0:
         limitations.append("SARIF document contains zero runs; absence cannot be claimed.")
@@ -217,11 +355,14 @@ def ingest_sarif_payload(
             {
                 "drivers": drivers,
                 "finding_count": len(findings),
+                "suppressed_count": len(suppressed_findings),
                 "rejected_count": rejected_count,
                 "rejection_reasons": rejection_reasons,
                 "invocation_failed": invocation_failed,
                 "severity_counts": sev_counts,
+                "suppressed_severity_counts": suppressed_sev_counts,
                 "findings": findings,
+                "suppressed_findings": suppressed_findings,
             },
             coverage=cov,
             item_count=len(findings),
@@ -231,7 +372,7 @@ def ingest_sarif_payload(
         target_path=source_label,
         detected_kind="sarif",
         facets=facets,
-        signatures=[make_signature("sarif_2.1.0", ",".join(drivers) or "unknown", {"findings": len(findings)})],
+        signatures=[make_signature("sarif_2.1.0", ",".join(drivers) or "unknown", {"findings": len(findings), "suppressed": len(suppressed_findings)})],
         limitations=limitations,
         source_mode="offline_capture",
         sha256=sha256_hex(json.dumps(payload, sort_keys=True, default=str)),
