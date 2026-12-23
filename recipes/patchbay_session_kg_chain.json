@@ -1,0 +1,74 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "patchbay_session_kg_chain",
+  "description": "Build a fail-closed Patchbay session DAG from receipts (step/agent/approval nodes, delegation/command/approval-wait edges), detect repeated work by step+inputs hash, export data-only dashboard replay/scrub frames, and fuse typed session triples into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Analyze session receipts as an acyclic Patchbay graph, flag repeated work and approval waits, and fuse session lineage triples into the Knowledge Graph.",
+    "tags": [
+      "patchbay",
+      "session-graph",
+      "receipts",
+      "repeated-work",
+      "replay",
+      "knowledge",
+      "runtime-governor"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-23T20:24:59Z",
+    "last_receipt_id": "compb:b6866897f3549236dd84f48ab411d989b5497f0f60d9b58f6806d4bb518ca490",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "patchbay_graph",
+      "harness": "harness-runtime-governor",
+      "args": [
+        "patchbay-graph",
+        "conn:runtime-governor-patchbay-manifest-json",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "args": [
+        "fuse",
+        "${steps.patchbay_graph.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "patchbay_triples": {
+          "from": "patchbay_graph.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused Patchbay session graph, repeated-work, approval-wait, and receipt lineage KG triples."
+    }
+  ]
+}

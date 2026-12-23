@@ -8731,6 +8731,16 @@
       ]
     },
     {
+      "recipe_id": "patchbay_session_kg_chain",
+      "path": "recipes/patchbay_session_kg_chain.json",
+      "description": "Build a fail-closed Patchbay session DAG from receipts (step/agent/approval nodes, delegation/command/approval-wait edges), detect repeated work by step+inputs hash, export data-only dashboard replay/scrub frames, and fuse typed session triples into the Knowledge Graph.",
+      "harnesses": [
+        "harness-runtime-governor",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
       "recipe_id": "peer_to_peer_typed_mesh",
       "path": "recipes/peer_to_peer_typed_mesh.json",
       "description": "Direct peer-to-peer typed interchange across records/1 (Portal-Hub -> Lakehouse + ML-Ops + Data-Viz), action_proposal/1 (Ontology-Spider -> Portal-Hub), and eval_report/1 (Agent-Reliability -> Self-Evolution).",
@@ -15024,5 +15034,5 @@
       }
     }
   ],
-  "landscape_sha256": "83f4ca5d340f0248b315022941176bf10e1cf50d6ffc5b2bd8dd13f998c2722c"
+  "landscape_sha256": "2a7358d6ac983a4885fe6a9e4cc480aed7655bbd0e4f31595b59e3ecfbefcf8a"
 }

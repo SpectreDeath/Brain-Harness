@@ -1,8 +1,8 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 36,
-  "updated_at_utc": "2026-12-23T19:55:00Z",
+  "connection_count": 37,
+  "updated_at_utc": "2026-12-23T20:24:21Z",
   "roots": [],
   "connections": [
     {
@@ -327,6 +327,16 @@
       "description": "Bound fixture harness-runtime-governor/fixtures/gov_manifest.json",
       "expected_sha256": "4479e7dfdf2878c3567bcdd0daf0bc2d91b153a2e21e39b17074ba6393f1848b",
       "bound_at_utc": "2026-12-18T12:41:09Z"
+    },
+    {
+      "name": "runtime-governor-patchbay-manifest-json",
+      "ref": "conn:runtime-governor-patchbay-manifest-json",
+      "kind": "json",
+      "path": "harness-runtime-governor/fixtures/patchbay_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-runtime-governor/fixtures/patchbay_manifest.json",
+      "expected_sha256": "f725940e8a7cb7c1f6d3334a274fea36c6c40499b850c73993bf5659c91fb346",
+      "bound_at_utc": "2026-12-23T20:24:21Z"
     },
     {
       "name": "security-forensics-sec-manifest-json",
