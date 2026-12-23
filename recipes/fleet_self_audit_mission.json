@@ -30,7 +30,9 @@
         "--max-rows",
         "50"
       ],
-      "stdout_port": "envelope/1"
+      "stdout_port": "envelope/1",
+      "terminal": true,
+      "terminal_reason": "Read-only catalog.json snapshot audit artifact retained in receipt outputs."
     },
     {
       "id": "portal_memory",
@@ -181,7 +183,9 @@
           "port": "kg_triples/1"
         }
       },
-      "stdout_port": "envelope/1"
+      "stdout_port": "envelope/1",
+      "terminal": true,
+      "terminal_reason": "Final ontology .dialog reasoning report for fused fleet self-audit KG."
     }
   ]
 }
