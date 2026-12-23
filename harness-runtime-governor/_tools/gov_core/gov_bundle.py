@@ -52,6 +52,29 @@ def export_knowledge_graph_triples(bundle: dict[str, Any]) -> dict[str, Any]:
         for d in (sbx.get("decisions") or [])[:50]:
             if not d["allowed"]:
                 triples.append({"subject": f"tool:{d['tool']}", "predicate": "denied_by_sandbox", "object": ",".join(d["reasons"]), "provenance": ev_id, "inferred": False})
+        pb = (facets.get("patchbay_session_graph") or {}).get("data") or {}
+        if pb:
+            sid = str(pb.get("session_id") or root)
+            sess_subj = f"session:{sid}"
+            triples.append({"subject": root, "predicate": "has_patchbay_session", "object": sess_subj, "provenance": ev_id, "inferred": False})
+            graph = pb.get("graph") or {}
+            counts = graph.get("node_counts") or {}
+            ecounts = graph.get("edge_counts") or {}
+            triples.append({"subject": sess_subj, "predicate": "has_patchbay_node_count", "object": str(sum(counts.values())), "provenance": ev_id, "inferred": False})
+            triples.append({"subject": sess_subj, "predicate": "has_patchbay_edge_count", "object": str(sum(ecounts.values())), "provenance": ev_id, "inferred": False})
+            for node in (graph.get("nodes") or [])[:200]:
+                nid = f"node:{node['id']}"
+                triples.append({"subject": nid, "predicate": "has_node_type", "object": str(node["type"]), "provenance": ev_id, "inferred": False})
+                if node.get("receipt_id"):
+                    triples.append({"subject": nid, "predicate": "has_receipt_ref", "object": str(node["receipt_id"]), "provenance": ev_id, "inferred": False})
+            for edge in (graph.get("edges") or [])[:400]:
+                triples.append({"subject": f"node:{edge['source']}", "predicate": str(edge["type"]).replace("-", "_"), "object": f"node:{edge['target']}", "provenance": ev_id, "inferred": False})
+            rep = pb.get("repeated_work") or {}
+            for grp in (rep.get("groups") or [])[:100]:
+                wk = str(grp["work_key"])
+                triples.append({"subject": sess_subj, "predicate": "has_repeated_work_group", "object": f"work:{wk[:16]}", "provenance": ev_id, "inferred": False})
+                for nid in grp.get("node_ids") or []:
+                    triples.append({"subject": f"node:{nid}", "predicate": "repeats_work_key", "object": f"work:{wk[:16]}", "provenance": ev_id, "inferred": False})
     return {"schema": "gov_core.kg_triples/1", "subject": root, "triple_count": len(triples), "triples": triples}
 
 
