@@ -1,0 +1,14 @@
+{
+  "color": {
+    "accent": {
+      "$value": "#2563eb",
+      "$type": "color"
+    }
+  },
+  "spacing": {
+    "control": {
+      "$value": "44px",
+      "$type": "spacing"
+    }
+  }
+}

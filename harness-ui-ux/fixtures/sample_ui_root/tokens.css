@@ -1,0 +1,8 @@
+:root {
+  --color-surface-primary: #ffffff;
+  --color-text-primary: #111827;
+  --space-md: 16px;
+  --radius-dialog: 8px;
+  --motion-duration-fast: 150ms;
+  --z-modal: 1000;
+}
