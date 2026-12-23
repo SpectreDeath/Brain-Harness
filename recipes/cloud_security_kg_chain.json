@@ -69,6 +69,21 @@
       "stdout_port": "envelope/1"
     },
     {
+      "id": "sec_k8s_kg",
+      "harness": "harness-security-forensics",
+      "args": [
+        "kg-export",
+        "${steps.sec_ingest_k8s.outputs.stdout}"
+      ],
+      "inputs": {
+        "envelope": {
+          "from": "sec_ingest_k8s.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1"
+    },
+    {
       "id": "sec_pipeline",
       "harness": "harness-security-forensics",
       "args": [
@@ -91,7 +106,8 @@
       "args": [
         "fuse",
         "${steps.k8s_audit.outputs.kg_triples}",
-        "${steps.sec_pipeline.outputs.kg_triples}"
+        "${steps.sec_pipeline.outputs.kg_triples}",
+        "${steps.sec_k8s_kg.outputs.stdout}"
       ],
       "inputs": {
         "k8s_triples": {
@@ -100,6 +116,10 @@
         },
         "sec_triples": {
           "from": "sec_pipeline.kg_triples",
+          "port": "kg_triples/1"
+        },
+        "sec_k8s_triples": {
+          "from": "sec_k8s_kg.stdout",
           "port": "kg_triples/1"
         }
       },
