@@ -61,7 +61,9 @@
           "port": "records/1"
         }
       },
-      "stdout_port": "envelope/1"
+      "stdout_port": "envelope/1",
+      "terminal": true,
+      "terminal_reason": "Standalone Lakehouse schema inference artifact over portal_ingest records."
     },
     {
       "id": "viz_portal_records",
@@ -191,7 +193,9 @@
           "port": "kg_triples/1"
         }
       },
-      "stdout_port": "envelope/1"
+      "stdout_port": "envelope/1",
+      "terminal": true,
+      "terminal_reason": "Terminal strict SHACL compliance gate report over fused KG."
     },
     {
       "id": "ont_query",
@@ -207,7 +211,9 @@
           "port": "kg_triples/1"
         }
       },
-      "stdout_port": "envelope/1"
+      "stdout_port": "envelope/1",
+      "terminal": true,
+      "terminal_reason": "Terminal .dialog undirected reasoning query report over fused KG."
     }
   ]
 }
