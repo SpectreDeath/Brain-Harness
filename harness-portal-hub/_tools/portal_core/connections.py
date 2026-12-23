@@ -16,7 +16,18 @@ from .io_guard import TargetFailure, bounded_read_json, canonical_json, sha256_h
 
 CONNECTIONS_SCHEMA = "portal_core.connections/1"
 _CONN_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
-_VALID_KINDS = frozenset({"sqlite", "json", "jsonl", "csv", "file", "directory"})
+_VALID_KINDS = frozenset({"sqlite", "json", "jsonl", "csv", "file", "directory", "mcp_gateway"})
+_VALID_MCP_TRANSPORTS = frozenset({"stdio", "streamable_http", "sse"})
+_DEFAULT_MCP_BOUNDS: dict[str, Any] = {
+    "loopback_only": True,
+    "allow_remote_tls": False,
+    "timeout_s": 5.0,
+    "max_bytes": 1024 * 1024,
+    "max_tools": 64,
+    "allowed_modes": ["view"],
+    "allowed_tools": [],
+    "blocked_tools": [],
+}
 _SCAN_EXT_KIND = {
     ".db": "sqlite",
     ".sqlite": "sqlite",
@@ -189,6 +200,23 @@ def resolve_connection_ref(
                     f"Connection conn:{name} is quarantined ({reason}); re-bind locally or call bind-root to trust.",
                     operation="resolve_connection_ref",
                 )
+            if entry.get("kind") == "mcp_gateway":
+                transport = str(entry.get("transport") or "streamable_http").strip().lower()
+                if transport not in _VALID_MCP_TRANSPORTS:
+                    raise TargetFailure(
+                        "malformed",
+                        f"MCP gateway connection {name!r} has unsupported transport {transport!r}",
+                        operation="resolve_connection_ref",
+                    )
+                endpoint = str(entry.get("endpoint") or "").strip() or None
+                stdio_cmd = entry.get("stdio_command")
+                if not endpoint and not (isinstance(stdio_cmd, list) and stdio_cmd):
+                    raise TargetFailure(
+                        "malformed",
+                        f"MCP gateway connection {name!r} requires endpoint or stdio_command",
+                        operation="resolve_connection_ref",
+                    )
+                return {**entry, "ref": f"conn:{name}", "transport": transport, "resolved_endpoint": endpoint}
             rel_path = str(entry.get("path") or "").strip()
             if not rel_path:
                 raise TargetFailure("malformed", f"Connection {name!r} missing 'path'", operation="resolve_connection_ref")
@@ -434,6 +462,72 @@ def bind_connection(
     }
     _atomic_write_json(reg, updated)
     return {"schema": "portal_core.bind/1", "bound": True, "connection": entry, "registry_path": str(reg)}
+
+
+def bind_external_mcp(
+    workspace_root: str | Path,
+    *,
+    name: str,
+    transport: str = "streamable_http",
+    endpoint: str | None = None,
+    stdio_command: list[str] | None = None,
+    source_url: str = "",
+    read_only: bool = True,
+    bounds: dict[str, Any] | None = None,
+    description: str = "",
+    registry_path: str | Path | None = None,
+) -> dict[str, Any]:
+    """Declare an external MCP gateway connection in place (never forked or vendored)."""
+    root = _resolve_root(workspace_root)
+    norm_name = _normalize_name(name, operation="bind_external_mcp")
+    tr = str(transport or "streamable_http").strip().lower()
+    if tr not in _VALID_MCP_TRANSPORTS:
+        raise TargetFailure("selection", f"Unsupported MCP transport {transport!r}", operation="bind_external_mcp")
+    clean_endpoint = scrub_uri_credentials(str(endpoint).strip()) if endpoint else None
+    clean_cmd = [str(tok) for tok in stdio_command] if stdio_command else None
+    if not clean_endpoint and not clean_cmd:
+        raise TargetFailure(
+            "selection",
+            "External MCP gateway requires endpoint or stdio_command",
+            operation="bind_external_mcp",
+        )
+    merged_bounds = dict(_DEFAULT_MCP_BOUNDS)
+    if isinstance(bounds, dict):
+        merged_bounds.update(bounds)
+    reg = _registry_file(root, registry_path)
+    doc = load_connections(root, registry_path=reg)
+    conns = [c for c in (doc.get("connections") or []) if isinstance(c, dict) and c.get("name") != norm_name]
+    entry: dict[str, Any] = {
+        "name": norm_name,
+        "ref": f"conn:{norm_name}",
+        "kind": "mcp_gateway",
+        "external": True,
+        "in_place": True,
+        "vendored": False,
+        "source_url": scrub_uri_credentials(source_url.strip()) if source_url else None,
+        "transport": tr,
+        "endpoint": clean_endpoint,
+        "stdio_command": clean_cmd,
+        "read_only": bool(read_only),
+        "trust_state": "local_declared",
+        "bounds": merged_bounds,
+        "expected_sha256": None,
+        "description": scrub_uri_credentials(description.strip()),
+        "bound_at_utc": utc_now_iso(),
+    }
+    conns.append(entry)
+    conns.sort(key=lambda item: str(item.get("name") or ""))
+    roots = list(doc.get("roots") or [])
+    updated = {
+        "schema": CONNECTIONS_SCHEMA,
+        "root_count": len(roots),
+        "connection_count": len(conns),
+        "updated_at_utc": utc_now_iso(),
+        "roots": roots,
+        "connections": conns,
+    }
+    _atomic_write_json(reg, updated)
+    return {"schema": "portal_core.bind_external_mcp/1", "bound": True, "connection": entry, "registry_path": str(reg)}
 
 
 def verify_connection(
@@ -912,6 +1006,9 @@ def list_connections(
                 "kind": c.get("kind"),
                 "root_id": c.get("root_id"),
                 "path": c.get("path"),
+                "endpoint": c.get("endpoint"),
+                "external": bool(c.get("external", False)),
+                "in_place": bool(c.get("in_place", False)),
                 "read_only": bool(c.get("read_only", True)),
             }
             for c in conns

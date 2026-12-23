@@ -1,8 +1,8 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 34,
-  "updated_at_utc": "2026-12-19T15:52:13Z",
+  "connection_count": 35,
+  "updated_at_utc": "2026-12-23T19:10:00Z",
   "roots": [],
   "connections": [
     {
@@ -134,6 +134,39 @@
       "description": "Bound fixture harness-kernel-plugin-dev/fixtures/kpd_manifest.json",
       "expected_sha256": "1b79eb261bbf793a3ca32daa32e9154d396bb85a76dd2cf324916982826fd823",
       "bound_at_utc": "2026-12-18T12:41:09Z"
+    },
+    {
+      "name": "kuku-remote",
+      "ref": "conn:kuku-remote",
+      "kind": "mcp_gateway",
+      "external": true,
+      "in_place": true,
+      "vendored": false,
+      "source_url": "https://github.com/kukuvm/kuku-remote",
+      "transport": "streamable_http",
+      "endpoint": "http://127.0.0.1:17581",
+      "stdio_command": [
+        "kuku",
+        "mcp",
+        "stdio"
+      ],
+      "read_only": true,
+      "trust_state": "local_declared",
+      "bounds": {
+        "loopback_only": true,
+        "allow_remote_tls": false,
+        "timeout_s": 5.0,
+        "max_bytes": 1048576,
+        "max_tools": 64,
+        "allowed_modes": [
+          "view"
+        ],
+        "allowed_tools": [],
+        "blocked_tools": []
+      },
+      "description": "External kuku-remote MCP gateway (connected in place; not forked or vendored). Offline/unreachable until local gateway is running.",
+      "expected_sha256": null,
+      "bound_at_utc": "2026-12-23T19:10:00Z"
     },
     {
       "name": "literature-media-forge-lit-manifest-json",

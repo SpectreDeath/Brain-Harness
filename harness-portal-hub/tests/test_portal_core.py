@@ -925,3 +925,41 @@ def test_adapt_kg_triples_strips_secret_fields_and_credentials(tmp_path: Path) -
         assert "public-registry" in serialized
     out_kg = adapt_connection(ws, "conn:creds-json", output_port="kg_triples/1", limit=10)
     assert any(t["subject"] == "record:creds-json:r1" and t["predicate"] == "label" and t["object"] == "Entity-Gamma" for t in out_kg["triples"])
+
+
+def test_declare_external_mcp_gateway_in_place(tmp_path: Path) -> None:
+    from portal_core.connections import bind_external_mcp, list_connections, resolve_connection_ref
+
+    ws = tmp_path / "ws_mcp_decl"
+    ws.mkdir()
+    res = bind_external_mcp(
+        ws,
+        name="kuku-remote",
+        transport="streamable_http",
+        endpoint="http://127.0.0.1:17581",
+        stdio_command=["kuku", "mcp", "stdio"],
+        source_url="https://github.com/kukuvm/kuku-remote",
+        description="External MCP gateway connected in place.",
+    )
+    assert res["bound"] is True
+    conn = res["connection"]
+    assert conn["kind"] == "mcp_gateway"
+    assert conn["external"] is True and conn["in_place"] is True and conn["vendored"] is False
+    assert conn["read_only"] is True
+    assert conn["expected_sha256"] is None
+
+    listed = list_connections(ws)
+    assert listed["connection_count"] == 1
+    assert listed["connections"][0]["ref"] == "conn:kuku-remote"
+    assert listed["connections"][0]["external"] is True
+    assert listed["connections"][0]["in_place"] is True
+
+    resolved = resolve_connection_ref(ws, "conn:kuku-remote")
+    assert resolved["resolved_endpoint"] == "http://127.0.0.1:17581"
+
+    # Repo root connections.json declares kuku-remote in place without vendoring
+    repo_root = HARNESS_ROOT.parent
+    repo_conn = resolve_connection_ref(repo_root, "conn:kuku-remote")
+    assert repo_conn["kind"] == "mcp_gateway"
+    assert repo_conn["external"] is True and repo_conn["in_place"] is True and repo_conn["vendored"] is False
+    assert repo_conn["endpoint"] == "http://127.0.0.1:17581"

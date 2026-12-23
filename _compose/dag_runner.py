@@ -389,6 +389,12 @@ def _resolve_args(
             if conns_map is None or text not in conns_map or root is None:
                 raise ComposeFailure("selection", f"Unbound connection reference: {text}", operation="run_recipe")
             entry = conns_map[text]
+            if entry.get("kind") == "mcp_gateway":
+                raise ComposeFailure(
+                    "selection",
+                    f"External MCP gateway connection {text} is not a local file path; access it via portal-hub MCP tools",
+                    operation="run_recipe",
+                )
             rel_path = str(entry.get("path") or "").strip()
             rid = str(entry["root_id"]) if entry.get("root_id") else None
             if rid is not None:

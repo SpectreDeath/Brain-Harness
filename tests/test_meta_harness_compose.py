@@ -177,7 +177,7 @@ def test_all_pipeline_bundles_pass_deep_compose_verification() -> None:
     conns_map = {
         f"conn:{e['name']}": (REPO_ROOT / e["path"]).resolve()
         for e in (conns_doc.get("connections") or [])
-        if isinstance(e, dict) and e.get("name")
+        if isinstance(e, dict) and e.get("name") and e.get("path")
     }
     verified_count = 0
     for entry in sorted(cat["harnesses"], key=lambda item: item["harness"]):
