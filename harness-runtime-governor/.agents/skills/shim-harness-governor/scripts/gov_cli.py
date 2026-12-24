@@ -36,6 +36,7 @@ from gov_core import (
     export_patchbay_replay_file,
     guarded,
     inspect_gov_bundle,
+    run_budget_ledger_manifest,
     run_gov_pipeline,
     run_patchbay_manifest,
 )
@@ -235,6 +236,20 @@ def cmd_patchbay_graph(manifest: Path, detail: str, output: Path | None) -> None
 def cmd_patchbay_replay(manifest: Path, output: Path | None) -> None:
     """Export deterministic, data-only Patchbay replay/scrub frames for dashboard rendering."""
     emit_json(export_patchbay_replay_file(manifest, budgets=Budgets()), output)
+
+
+@cli.command("budget-ledger")
+@click.argument("manifest", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--detail", type=click.Choice(["auto", "summary", "complete"]), default="summary", show_default=True)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_budget_ledger(manifest: Path, detail: str, output: Path | None) -> None:
+    """Evaluate fleet budgets against receipt-bound debits with honest balance & coverage reporting."""
+    report = run_budget_ledger_manifest(manifest, budgets=Budgets())
+    if detail == "summary":
+        emit_json({k: v for k, v in report.items() if k not in ("bundle", "kg_triples")}, output)
+    else:
+        emit_json(deliver_budgeted_result(report, detail=detail), output)
 
 
 if __name__ == "__main__":

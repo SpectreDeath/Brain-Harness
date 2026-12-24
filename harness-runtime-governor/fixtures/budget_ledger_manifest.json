@@ -1,0 +1,85 @@
+{
+  "ledger_id": "fleet-budget-01",
+  "label": "Generic fleet budget ledger fixture",
+  "require_debit_binding": true,
+  "fail_on_over_budget": true,
+  "receipt_files": [
+    "budget_ledger_receipt.json"
+  ],
+  "budgets": [
+    {
+      "scope_type": "harness",
+      "scope_id": "harness-alpha",
+      "label": "Alpha worker harness budget",
+      "cap_pct": 40.0,
+      "max_tokens": 10000,
+      "max_loops": 6
+    },
+    {
+      "scope_type": "harness",
+      "scope_id": "harness-beta",
+      "label": "Beta worker harness budget",
+      "cap_pct": 30.0,
+      "max_tokens": 8000,
+      "max_loops": 4
+    },
+    {
+      "scope_type": "run",
+      "scope_id": "run-001",
+      "label": "Sample fleet run budget",
+      "cap_pct": 100.0,
+      "max_tokens": 20000,
+      "max_loops": 10
+    }
+  ],
+  "debits": [
+    {
+      "debit_id": "debit-alpha-01",
+      "scope_type": "harness",
+      "scope_id": "harness-alpha",
+      "label": "Alpha analyze step",
+      "receipt_ref": "budget_ledger_receipt.json",
+      "step_id": "step-alpha-01",
+      "spend_pct": 12.5,
+      "tokens": 2400,
+      "loops": 2,
+      "debit_digest": "d4da2f4aa6faaff05f543ed2283f20ea3cfa8e393a74239f82c3c7f782f1b4ad"
+    },
+    {
+      "debit_id": "debit-beta-01",
+      "scope_type": "harness",
+      "scope_id": "harness-beta",
+      "label": "Beta summarize step (unknown tokens)",
+      "receipt_ref": "budget_ledger_receipt.json",
+      "step_id": "step-beta-01",
+      "spend_pct": 5.0,
+      "tokens": null,
+      "loops": 1,
+      "debit_digest": "ddf31781f84f91d71b4cadfcfe82a8e05d8f807a2c15c0e91ba6726593183abf"
+    },
+    {
+      "debit_id": "debit-run-01",
+      "scope_type": "run",
+      "scope_id": "run-001",
+      "label": "Run aggregate for alpha step",
+      "receipt_ref": "budget_ledger_receipt.json",
+      "step_id": "step-alpha-01",
+      "spend_pct": 12.5,
+      "tokens": 2400,
+      "loops": 2,
+      "debit_digest": "1088579e8c3b62edd794ccf1c3f9a2d960648ecbb6b652bf9baa386d08b4f0c0"
+    },
+    {
+      "debit_id": "debit-run-02",
+      "scope_type": "run",
+      "scope_id": "run-001",
+      "label": "Run aggregate for beta step (unknown tokens)",
+      "receipt_ref": "budget_ledger_receipt.json",
+      "step_id": "step-beta-01",
+      "spend_pct": 5.0,
+      "tokens": null,
+      "loops": 1,
+      "debit_digest": "ba6ad5945e2162259702b9f4c29312c15835cd20fbfb9a2b09413368779c8d57"
+    }
+  ]
+}

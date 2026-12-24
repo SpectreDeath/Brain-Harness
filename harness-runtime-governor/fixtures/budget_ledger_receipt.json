@@ -1,0 +1,24 @@
+{
+  "schema": "compose_core.receipt/1",
+  "recipe_id": "fleet-budget-sample-run",
+  "step_count": 2,
+  "steps": [
+    {
+      "step_id": "step-alpha-01",
+      "harness": "harness-alpha",
+      "args": [
+        "analyze",
+        "batch-1"
+      ]
+    },
+    {
+      "step_id": "step-beta-01",
+      "harness": "harness-beta",
+      "args": [
+        "summarize",
+        "batch-1"
+      ]
+    }
+  ],
+  "receipt_id": "compb:d8849a9f61108be933693a7cc087b24efd81338ddb8bde0760fd3e6e0e62bc67"
+}
