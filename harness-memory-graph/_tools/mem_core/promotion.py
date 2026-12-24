@@ -14,6 +14,7 @@ Original stdlib implementation (zero new dependencies, zero code execution):
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import hmac
 import math
 import re
 from typing import Any, Sequence
@@ -89,16 +90,77 @@ _T_TABLE_TWO_SIDED: dict[float, dict[int, float]] = {
 _Z_TWO_SIDED: dict[float, float] = {0.90: 1.6449, 0.95: 1.9600, 0.99: 2.5758}
 
 
+def _validate_confidence_level(confidence_level: Any, *, operation: str) -> float:
+    """Require an exact non-bool finite confidence level in {0.90, 0.95, 0.99}."""
+    if isinstance(confidence_level, bool) or not isinstance(confidence_level, (int, float)):
+        raise TargetFailure(
+            "selection",
+            f"confidence_level must be a numeric value in {sorted(_T_TABLE_TWO_SIDED)}, got {type(confidence_level).__name__}: {confidence_level!r}",
+            operation=operation,
+        )
+    level = float(confidence_level)
+    if not math.isfinite(level):
+        raise TargetFailure(
+            "selection",
+            f"confidence_level must be finite and in {sorted(_T_TABLE_TWO_SIDED)}, got {confidence_level!r}",
+            operation=operation,
+        )
+    for allowed in _T_TABLE_TWO_SIDED:
+        if math.isclose(level, allowed, rel_tol=0.0, abs_tol=1e-9):
+            return allowed
+    raise TargetFailure(
+        "selection",
+        f"Unsupported confidence_level {confidence_level!r}; expected exact value in {sorted(_T_TABLE_TWO_SIDED)}",
+        operation=operation,
+    )
+
+
+def _compute_record_seal(body: dict[str, Any], *, seal_key: str) -> str:
+    payload = {k: v for k, v in body.items() if k != seal_key}
+    return sha256_hex(canonical_json(payload))
+
+
+def _verify_record_seal(body: dict[str, Any], *, seal_key: str, operation: str, label: str) -> None:
+    seal = body.get(seal_key)
+    if not isinstance(seal, str) or not seal:
+        raise TargetFailure(
+            "integrity",
+            f"{label} missing required {seal_key}",
+            operation=operation,
+            integrity_check=seal_key,
+        )
+    expected = _compute_record_seal(body, seal_key=seal_key)
+    if not hmac.compare_digest(seal, expected):
+        raise TargetFailure(
+            "integrity",
+            f"{label} failed {seal_key} integrity verification",
+            operation=operation,
+            integrity_check=seal_key,
+        )
+
+
+def _verify_asset_sha(asset: Any, *, expected_sha: Any, field_name: str, operation: str) -> dict[str, Any]:
+    if not isinstance(asset, dict):
+        raise TargetFailure("integrity", f"Missing {field_name} snapshot", operation=operation, integrity_check=f"{field_name}_sha256")
+    content = asset.get("content")
+    claimed = asset.get("sha256")
+    if not isinstance(content, str) or not isinstance(claimed, str) or not isinstance(expected_sha, str):
+        raise TargetFailure("integrity", f"Malformed {field_name} content/sha256", operation=operation, integrity_check=f"{field_name}_sha256")
+    actual = sha256_hex(content)
+    if not (hmac.compare_digest(actual, claimed) and hmac.compare_digest(actual, expected_sha)):
+        raise TargetFailure(
+            "integrity",
+            f"{field_name} content SHA-256 mismatch against bound hash",
+            operation=operation,
+            integrity_check=f"{field_name}_sha256",
+        )
+    return asset
+
+
 def _t_critical_two_sided(df: int, confidence_level: float = 0.95) -> float:
     if df < 1:
         raise TargetFailure("selection", f"Degrees of freedom must be >= 1, got {df}", operation="_t_critical_two_sided")
-    level = round(float(confidence_level), 2)
-    if level not in _T_TABLE_TWO_SIDED:
-        raise TargetFailure(
-            "selection",
-            f"Unsupported confidence_level {confidence_level!r}; expected one of {sorted(_T_TABLE_TWO_SIDED)}",
-            operation="_t_critical_two_sided",
-        )
+    level = _validate_confidence_level(confidence_level, operation="_t_critical_two_sided")
     if df <= 30:
         return _T_TABLE_TWO_SIDED[level][df]
     z = _Z_TWO_SIDED[level]
@@ -416,7 +478,9 @@ def create_promotion_proposal(
         "status": "proposed",
         "auto_adopted": False,
         "executable": False,
+        "absence_claimable": False,
     }
+    proposal["proposal_seal"] = _compute_record_seal(proposal, seal_key="proposal_seal")
     return make_envelope(
         target_path=source_label,
         detected_kind="memory_promotion_proposal",
@@ -424,13 +488,13 @@ def create_promotion_proposal(
             "memory_promotion_proposal": make_facet(
                 "memory_promotion_proposal",
                 proposal,
-                coverage=CoverageDeclaration.complete("promotion"),
+                coverage=CoverageDeclaration.complete("promotion", allow_absence_claim=False),
                 item_count=1,
             )
         },
         signatures=[make_signature("memory_promotion_proposal", proposal_id, {"target_kind": kind, "memory_id": memory_id})],
         source_mode="derived",
-        sha256=sha256_hex(canonical_json(proposal)),
+        sha256=proposal["proposal_seal"],
     )
 
 
@@ -467,10 +531,18 @@ def evaluate_promotion_gate(
     confidence_level: float = 0.95,
     min_lower_bound: float = 0.0,
     active_is_candidate: bool = False,
+    as_of_utc: str | None = None,
+    allow_flagged: bool = False,
     source_label: str = "<promotion_gate>",
 ) -> dict[str, Any]:
-    """Gate promotion of a validated memory proposal using a paired grove A/B Student-t CI lower bound."""
+    """Gate promotion of a validated, sealed memory proposal using a paired grove A/B Student-t CI lower bound."""
     op = "evaluate_promotion_gate"
+    level = _validate_confidence_level(confidence_level, operation=op)
+    _require_strict_bool(allow_flagged, field_name="allow_flagged", operation=op)
+    if isinstance(proposal_or_env, dict) and "evidence_id" in proposal_or_env and "facets" in proposal_or_env:
+        from .mem_bundle import verify_envelope_integrity
+
+        verify_envelope_integrity(proposal_or_env)
     proposal = _extract_proposal_data(proposal_or_env, operation=op)
     if not _require_strict_bool(proposal.get("eligible_for_gate"), field_name="eligible_for_gate", operation=op):
         raise TargetFailure(
@@ -478,6 +550,54 @@ def evaluate_promotion_gate(
             f"Proposal {proposal.get('proposal_id')!r} is not eligible for promotion gate",
             operation=op,
             integrity_check="proposal_eligible",
+        )
+    # Verify cryptographic-style unkeyed SHA-256 record seal bound to base_sha256 + candidate_sha256.
+    _verify_record_seal(proposal, seal_key="proposal_seal", operation=op, label="Proposal")
+    _verify_asset_sha(proposal.get("rollback_target"), expected_sha=proposal.get("base_sha256"), field_name="rollback_target", operation=op)
+    _verify_asset_sha(proposal.get("candidate_asset"), expected_sha=proposal.get("candidate_sha256"), field_name="candidate_asset", operation=op)
+
+    # Re-run provenance, expiry, contradiction, and suspicious-pattern checks (fail closed on forged dicts).
+    _normalize_provenance(proposal, operation=op)
+    ref_now = _parse_utc_timestamp(as_of_utc, field_name="as_of_utc", operation=op) if as_of_utc is not None else datetime.now(timezone.utc)
+    expires_raw = proposal.get("expires_at_utc") or proposal.get("valid_until_utc")
+    if expires_raw is not None:
+        exp_dt = _parse_utc_timestamp(expires_raw, field_name="expires_at_utc", operation=op)
+        if exp_dt <= ref_now:
+            raise TargetFailure(
+                "integrity",
+                f"Proposal {proposal.get('proposal_id')!r} expired at {exp_dt.strftime('%Y-%m-%dT%H:%M:%SZ')}",
+                operation=op,
+                integrity_check="not_expired",
+            )
+    if proposal.get("invalid_at_utc") is not None:
+        inv_dt = _parse_utc_timestamp(proposal["invalid_at_utc"], field_name="invalid_at_utc", operation=op)
+        if inv_dt <= ref_now:
+            raise TargetFailure(
+                "integrity",
+                f"Proposal {proposal.get('proposal_id')!r} invalidated at {inv_dt.strftime('%Y-%m-%dT%H:%M:%SZ')}",
+                operation=op,
+                integrity_check="not_expired",
+            )
+    if proposal.get("contradictions") or proposal.get("contradicted") is True:
+        raise TargetFailure(
+            "integrity",
+            f"Proposal {proposal.get('proposal_id')!r} carries unresolved contradiction(s)",
+            operation=op,
+            integrity_check="no_contradiction",
+        )
+    stmt_text = proposal.get("statement")
+    cand_content = (proposal.get("candidate_asset") or {}).get("content", "")
+    rerun_flags = sorted(
+        set(_scan_suspicious_patterns(str(stmt_text or "")))
+        | set(_scan_suspicious_patterns(str(cand_content or "")))
+        | {str(x) for x in (proposal.get("flagged_patterns") or []) if str(x).strip()}
+    )
+    if (rerun_flags or proposal.get("requires_human_review") is True) and not allow_flagged:
+        raise TargetFailure(
+            "integrity",
+            f"Proposal {proposal.get('proposal_id')!r} flagged suspicious pattern(s) requiring human review: {rerun_flags}",
+            operation=op,
+            integrity_check="flagged_content_blocked",
         )
     if isinstance(min_samples, bool) or not isinstance(min_samples, int) or min_samples < 2:
         raise TargetFailure("selection", f"min_samples must be an integer >= 2, got {min_samples!r}", operation=op)
@@ -606,8 +726,9 @@ def evaluate_promotion_gate(
         "candidate_sha256": proposal["candidate_sha256"],
         "sample_count": n,
         "min_samples": min_samples,
-        "confidence_level": round(float(confidence_level), 2),
+        "confidence_level": level,
         "min_lower_bound": gate_floor,
+        "proposal_seal": proposal["proposal_seal"],
         "mean_baseline": round(mean_base, 6),
         "mean_candidate": round(mean_cand, 6),
         "mean_delta": round(mean_delta, 6),
@@ -629,7 +750,9 @@ def evaluate_promotion_gate(
         "history": [history_entry],
         "executable": False,
         "auto_adopted": False,
+        "absence_claimable": False,
     }
+    gate_data["gate_seal"] = _compute_record_seal(gate_data, seal_key="gate_seal")
     return make_envelope(
         target_path=source_label,
         detected_kind="memory_promotion_gate",
@@ -637,13 +760,13 @@ def evaluate_promotion_gate(
             "memory_promotion_gate": make_facet(
                 "memory_promotion_gate",
                 gate_data,
-                coverage=CoverageDeclaration.complete("promotion"),
+                coverage=CoverageDeclaration.complete("promotion", allow_absence_claim=False),
                 item_count=n,
             )
         },
         signatures=[make_signature("memory_promotion_gate", decision, {"promoted": promoted, "rollback": rollback, "n": n})],
         source_mode="derived",
-        sha256=sha256_hex(canonical_json(gate_data)),
+        sha256=gate_data["gate_seal"],
     )
 
 
@@ -670,6 +793,15 @@ def demote_or_rollback_promotion(
     if raw_data.get("schema") not in (PROMOTION_GATE_SCHEMA, PROMOTION_STATE_SCHEMA):
         raise TargetFailure("malformed", "Expected memory_promotion_gate/1 or memory_promotion_state/1 payload", operation=op)
 
+    if "evidence_id" in gate_or_state and "facets" in gate_or_state:
+        from .mem_bundle import verify_envelope_integrity
+
+        verify_envelope_integrity(gate_or_state)
+    if raw_data["schema"] == PROMOTION_GATE_SCHEMA:
+        _verify_record_seal(raw_data, seal_key="gate_seal", operation=op, label="Gate verdict")
+    else:
+        _verify_record_seal(raw_data, seal_key="state_sha256", operation=op, label="Promotion state")
+
     act = str(action).strip().lower()
     if act not in ("demote", "rollback"):
         raise TargetFailure("selection", f"action must be 'demote' or 'rollback', got {action!r}", operation=op)
@@ -686,6 +818,7 @@ def demote_or_rollback_promotion(
     active_before = raw_data.get("active_asset")
     if not isinstance(rollback_target, dict) or not isinstance(active_before, dict):
         raise TargetFailure("integrity", "Missing immutable rollback_target or active_asset snapshot", operation=op, integrity_check="rollback_target_present")
+    _verify_asset_sha(rollback_target, expected_sha=rollback_target.get("sha256"), field_name="rollback_target", operation=op)
 
     at_iso = _parse_utc_timestamp(as_of_utc, field_name="as_of_utc", operation=op).strftime("%Y-%m-%dT%H:%M:%SZ") if as_of_utc is not None else utc_now_iso()
     to_state = "ROLLED_BACK" if act == "rollback" else "DEMOTED"
@@ -721,8 +854,9 @@ def demote_or_rollback_promotion(
         "rollback_target": dict(rollback_target),
         "history": history,
         "executable": False,
+        "absence_claimable": False,
     }
-    state_body["state_sha256"] = sha256_hex(canonical_json(state_body))
+    state_body["state_sha256"] = _compute_record_seal(state_body, seal_key="state_sha256")
     return make_envelope(
         target_path=source_label,
         detected_kind="memory_promotion_state",
@@ -730,7 +864,7 @@ def demote_or_rollback_promotion(
             "memory_promotion_state": make_facet(
                 "memory_promotion_state",
                 state_body,
-                coverage=CoverageDeclaration.complete("promotion"),
+                coverage=CoverageDeclaration.complete("promotion", allow_absence_claim=False),
                 item_count=len(history),
             )
         },
