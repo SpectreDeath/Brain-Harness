@@ -1,0 +1,74 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "spannercg_codegraph_kg_chain",
+  "description": "Index Python symbols, imports, and call edges from a declared root using pure-stdlib ast (data parsed never executed, coverage-honest unknown unparsed files, absence not claimable), pack a sealed arch_core.bundle/2, and fuse typed code-graph triples into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Build a shared indexed code graph with static AST under strict bounds and fuse coverage-honest symbol, import, and call triples into the Knowledge Graph.",
+    "tags": [
+      "spannercg",
+      "code-graph",
+      "ast",
+      "cdc-lite",
+      "coverage-honesty",
+      "knowledge",
+      "arch-modernizer"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-24T12:21:13Z",
+    "last_receipt_id": "compb:2afcf6064bdb2973cccb696a72c84ff68b914fb4385e90b081dfeb9797ea6a55",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "spannercg_index",
+      "harness": "harness-arch-modernizer",
+      "args": [
+        "codegraph-pipeline",
+        "conn:arch-modernizer-spannercg-manifest-json",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "args": [
+        "fuse",
+        "${steps.spannercg_index.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "spannercg_triples": {
+          "from": "spannercg_index.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused spannercg symbols, imports, calls, execution_performed=false, and coverage-honesty KG triples."
+    }
+  ]
+}

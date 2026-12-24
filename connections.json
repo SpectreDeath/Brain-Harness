@@ -1,8 +1,8 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 38,
-  "updated_at_utc": "2026-12-23T22:06:02Z",
+  "connection_count": 39,
+  "updated_at_utc": "2026-12-24T12:21:09Z",
   "roots": [],
   "connections": [
     {
@@ -24,6 +24,17 @@
       "description": "Bound fixture harness-arch-modernizer/fixtures/arch_manifest.json",
       "expected_sha256": "0115646c507d4fa1e6bda79cae95c19997353e5aade448790aa90181f0535e39",
       "bound_at_utc": "2026-12-18T12:41:09Z"
+    },
+    {
+      "name": "arch-modernizer-spannercg-manifest-json",
+      "ref": "conn:arch-modernizer-spannercg-manifest-json",
+      "kind": "json",
+      "root_id": null,
+      "path": "harness-arch-modernizer/fixtures/spannercg_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-arch-modernizer/fixtures/spannercg_manifest.json",
+      "expected_sha256": "4d31a0e113bd40d4523d7669b76572733f8e1386f6e786c563de771532bc252c",
+      "bound_at_utc": "2026-12-24T12:21:09Z"
     },
     {
       "name": "cards-snap-memory-json",

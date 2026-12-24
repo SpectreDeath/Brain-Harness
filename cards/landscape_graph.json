@@ -8834,6 +8834,16 @@
       ]
     },
     {
+      "recipe_id": "spannercg_codegraph_kg_chain",
+      "path": "recipes/spannercg_codegraph_kg_chain.json",
+      "description": "Index Python symbols, imports, and call edges from a declared root using pure-stdlib ast (data parsed never executed, coverage-honest unknown unparsed files, absence not claimable), pack a sealed arch_core.bundle/2, and fuse typed code-graph triples into the Knowledge Graph.",
+      "harnesses": [
+        "harness-arch-modernizer",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
       "recipe_id": "ui_ux_kg_chain",
       "path": "recipes/ui_ux_kg_chain.json",
       "description": "UI/UX pattern library, failing accessibility gates, and declared-root design-token/component inventory -> Knowledge Graph fusion and exported triples.",
@@ -15110,5 +15120,5 @@
       }
     }
   ],
-  "landscape_sha256": "60ee39e806f27cfe0c461bc89e79f923e4b6405ecc5a822c2f2b75df97441497"
+  "landscape_sha256": "c76b062d3a0ad9e6a648cc3d7721157b8423c7e93d45ea63eb9f9e80c4923b02"
 }
