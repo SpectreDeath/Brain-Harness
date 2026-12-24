@@ -1,0 +1,66 @@
+{
+  "packet_id": "change-packet-01",
+  "label": "Generic evidence-carrying change packet fixture",
+  "declared_status": null,
+  "fail_on_overclaim": true,
+  "require_packet_seal": true,
+  "files_root": "change_packet",
+  "diff_file": "change_packet/sample_diff.txt",
+  "diff_sha256": "ad9bfc4d1d8476c69f452f2b1b35ee49af499a94e36f7028f2a2f3122fa46ab5",
+  "receipt_files": [
+    "change_packet/sample_receipt.json"
+  ],
+  "files": [
+    {
+      "path": "alpha.txt",
+      "change": "modified",
+      "sha256": "b76b08e074143b424a51915549ce7a4ada10b90e569995d23a9fa4dedead091b",
+      "before_sha256": null
+    },
+    {
+      "path": "beta.txt",
+      "change": "added",
+      "sha256": "0d78b37ef124e43229e65621350855dd04c2bfcc207173ab5a8d6f8973d0eff6",
+      "before_sha256": null
+    }
+  ],
+  "tests": [
+    {
+      "test_id": "test-unit-01",
+      "label": "Sample unit suite",
+      "outcome": "passed",
+      "receipt_ref": "change_packet/sample_receipt.json",
+      "step_id": "step-test-01",
+      "test_digest": "74e522b028407cc5b881acafb314dbc3380275431303b19d94ffe6f749358233"
+    },
+    {
+      "test_id": "test-perf-01",
+      "label": "Sample performance suite (not run)",
+      "outcome": "not_run"
+    }
+  ],
+  "claims": [
+    {
+      "claim_id": "claim-behavior",
+      "text": "Behavior change is covered by the unit suite",
+      "files": [
+        "alpha.txt",
+        "beta.txt"
+      ],
+      "tests": [
+        "test-unit-01"
+      ],
+      "receipts": []
+    },
+    {
+      "claim_id": "claim-performance",
+      "text": "Performance is unchanged",
+      "files": [],
+      "tests": [
+        "test-perf-01"
+      ],
+      "receipts": []
+    }
+  ],
+  "packet_seal": "pktb:770398ca7695edbdee74eac01242d7a88f0e5ff039d65a62a20ee2d95827f9b8"
+}

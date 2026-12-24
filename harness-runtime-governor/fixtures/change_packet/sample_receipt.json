@@ -1,0 +1,16 @@
+{
+  "schema": "compose_core.receipt/1",
+  "recipe_id": "change-packet-sample-run",
+  "step_count": 1,
+  "steps": [
+    {
+      "step_id": "step-test-01",
+      "harness": "harness-alpha",
+      "args": [
+        "run-tests",
+        "batch-1"
+      ]
+    }
+  ],
+  "receipt_id": "compb:8e1d2ea6930c1ebee078f313ade498b8dcea70e74899dc1fbb54b0c6b5290b0c"
+}

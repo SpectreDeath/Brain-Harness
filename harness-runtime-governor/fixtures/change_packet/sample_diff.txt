@@ -1,0 +1,14 @@
+diff --git a/alpha.txt b/alpha.txt
+index 1111111..2222222 100644
+--- a/alpha.txt
++++ b/alpha.txt
+@@ -1 +1,2 @@
+ alpha line one
++alpha line two
+diff --git a/beta.txt b/beta.txt
+new file mode 100644
+index 0000000..3333333
+--- /dev/null
++++ b/beta.txt
+@@ -0,0 +1 @@
++beta line one

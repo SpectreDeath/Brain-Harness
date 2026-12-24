@@ -1,0 +1,31 @@
+{
+  "guard_id": "destructive-guard-01",
+  "label": "Generic destructive-command guard fixture",
+  "fail_on_blocked": true,
+  "allow_opaque_wrappers": false,
+  "evaluated_at_utc": "2026-12-24T18:00:00Z",
+  "requests": [
+    {
+      "request_id": "req-safe-01",
+      "label": "Read-only test invocation",
+      "command": "pytest -q tests/",
+      "target": "tests/",
+      "requester": "agent-01"
+    },
+    {
+      "request_id": "req-approved-01",
+      "label": "Approved force-push to release branch",
+      "command": "git push --force origin release-branch",
+      "target": "origin/release-branch",
+      "requester": "agent-01",
+      "approval": {
+        "approval_id": "appr-001",
+        "command": "git push --force origin release-branch",
+        "target": "origin/release-branch",
+        "approver": "operator-01",
+        "expires_utc": "2026-12-31T23:59:59Z",
+        "token": "appr:7d112ec74f3f7060b260a36c8909848bf79d751864cfc21e429c46a07808c490"
+      }
+    }
+  ]
+}

@@ -37,6 +37,8 @@ from gov_core import (
     guarded,
     inspect_gov_bundle,
     run_budget_ledger_manifest,
+    run_change_packet_manifest,
+    run_destructive_guard_manifest,
     run_gov_pipeline,
     run_patchbay_manifest,
 )
@@ -246,6 +248,34 @@ def cmd_patchbay_replay(manifest: Path, output: Path | None) -> None:
 def cmd_budget_ledger(manifest: Path, detail: str, output: Path | None) -> None:
     """Evaluate fleet budgets against receipt-bound debits with honest balance & coverage reporting."""
     report = run_budget_ledger_manifest(manifest, budgets=Budgets())
+    if detail == "summary":
+        emit_json({k: v for k, v in report.items() if k not in ("bundle", "kg_triples")}, output)
+    else:
+        emit_json(deliver_budgeted_result(report, detail=detail), output)
+
+
+@cli.command("change-packet")
+@click.argument("manifest", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--detail", type=click.Choice(["auto", "summary", "complete"]), default="summary", show_default=True)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_change_packet(manifest: Path, detail: str, output: Path | None) -> None:
+    """Verify a sha-sealed evidence-carrying change packet with honest claim & coverage reporting."""
+    report = run_change_packet_manifest(manifest, budgets=Budgets())
+    if detail == "summary":
+        emit_json({k: v for k, v in report.items() if k not in ("bundle", "kg_triples")}, output)
+    else:
+        emit_json(deliver_budgeted_result(report, detail=detail), output)
+
+
+@cli.command("guard-destructive")
+@click.argument("manifest", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--detail", type=click.Choice(["auto", "summary", "complete"]), default="summary", show_default=True)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_guard_destructive(manifest: Path, detail: str, output: Path | None) -> None:
+    """Classify commands fail-closed and require approval tokens bound to exact command+target (never executes)."""
+    report = run_destructive_guard_manifest(manifest, budgets=Budgets())
     if detail == "summary":
         emit_json({k: v for k, v in report.items() if k not in ("bundle", "kg_triples")}, output)
     else:
