@@ -1106,12 +1106,58 @@ def test_external_mcp_gateway_bounds_fail_closed_and_quarantine(tmp_path: Path) 
             bind_external_mcp(ws, name="bad-shell", transport="stdio", stdio_command=wrapper)
         assert exc_sh.value.failure_kind == "policy"
 
-    # Valid read-only view gateway enforces tool allow/denylist & mode checks
+    # Empty allowed_tools denies ALL tools by default in view/read_only (even non-matching names)
+    ws_empty = tmp_path / "ws_mcp_empty"
+    ws_empty.mkdir()
+    bind_external_mcp(
+        ws_empty,
+        name="kuku-empty-allow",
+        endpoint="http://127.0.0.1:17581",
+        bounds={"allowed_modes": ["view"], "allowed_tools": [], "blocked_tools": ["kuku_secret_dump"]},
+    )
+    empty_entry = resolve_connection_ref(ws_empty, "conn:kuku-empty-allow")
+    for denied_tool in (
+        "kuku_screen_view",
+        "getScreenInfo",
+        "listDevices",
+        "editFile",
+        "setValue",
+        "frobnicate",
+        "kuku_secret_dump",
+        "kuku_click_mouse",
+        "kuku_run_shell",
+    ):
+        with pytest.raises(TargetFailure) as exc_empty:
+            check_mcp_gateway_tool_allowed(empty_entry, denied_tool, mode="view")
+        assert exc_empty.value.failure_kind == "policy"
+
+    # Empty allowed_tools also denies in view mode even when read_only=False
+    empty_rw_entry = {
+        **empty_entry,
+        "read_only": False,
+        "bounds": {**empty_entry["bounds"], "allowed_modes": ["view", "operate"]},
+    }
+    for denied_tool in ("kuku_screen_view", "editFile", "setValue", "frobnicate"):
+        with pytest.raises(TargetFailure) as exc_empty_rw:
+            check_mcp_gateway_tool_allowed(empty_rw_entry, denied_tool, mode="view")
+        assert exc_empty_rw.value.failure_kind == "policy"
+
+    # Explicit allowlist permits listed read-only tools, but still enforces denylist, allowlist, mode, and mutating checks
     bind_external_mcp(
         ws,
         name="kuku-safe",
         endpoint="http://127.0.0.1:17581",
-        bounds={"allowed_modes": ["view"], "allowed_tools": [], "blocked_tools": ["kuku_secret_dump"]},
+        bounds={
+            "allowed_modes": ["view"],
+            "allowed_tools": [
+                "kuku_screen_view",
+                "getScreenInfo",
+                "listDevices",
+                "write_file",
+                "kuku_writeFile",
+            ],
+            "blocked_tools": ["kuku_secret_dump"],
+        },
     )
     entry = resolve_connection_ref(ws, "conn:kuku-safe")
     assert check_mcp_gateway_tool_allowed(entry, "kuku_screen_view", mode="view")["allowed"] is True
@@ -1132,12 +1178,26 @@ def test_external_mcp_gateway_bounds_fail_closed_and_quarantine(tmp_path: Path) 
         ("dragAndDrop", "view"),
         ("HTTPPost", "view"),
         ("runCommand", "view"),
+        ("write_file", "view"),
         ("kuku_writeFile", "view"),
+        ("editFile", "view"),
+        ("setValue", "view"),
+        ("frobnicate", "view"),
         ("kuku_screen_view", "operate"),
     ):
         with pytest.raises(TargetFailure) as exc_tool:
             check_mcp_gateway_tool_allowed(entry, bad_tool, mode=bad_mode)
         assert exc_tool.value.failure_kind == "policy"
+
+    # Explicit allowlist with write_file still denied in view mode even when read_only=False
+    explicit_rw_entry = {
+        **entry,
+        "read_only": False,
+        "bounds": {**entry["bounds"], "allowed_modes": ["view", "operate"]},
+    }
+    with pytest.raises(TargetFailure) as exc_wf_view:
+        check_mcp_gateway_tool_allowed(explicit_rw_entry, "write_file", mode="view")
+    assert exc_wf_view.value.failure_kind == "policy"
 
     # Generic file/SQLite adapt/serve refused fail-closed on mcp_gateway
     with pytest.raises(TargetFailure) as exc_adapt:

@@ -327,11 +327,16 @@ def check_mcp_gateway_tool_allowed(
     blocked_norm = {_normalize_mcp_tool_name(b) for b in bounds["blocked_tools"]}
     if tname in bounds["blocked_tools"] or (norm_tname and norm_tname in blocked_norm):
         raise TargetFailure("policy", f"MCP gateway tool {tname!r} is explicitly blocked", operation="check_mcp_gateway_tool_allowed")
-    if bounds["allowed_tools"]:
-        if tname not in bounds["allowed_tools"]:
-            raise TargetFailure("policy", f"MCP gateway tool {tname!r} is not in allowed_tools", operation="check_mcp_gateway_tool_allowed")
-    elif read_only and _MUTATING_MCP_TOOL_RX.search(norm_tname):
-        raise TargetFailure("policy", f"Mutating/operate tool {tname!r} refused under read_only MCP gateway bounds", operation="check_mcp_gateway_tool_allowed")
+    if (read_only or m == "view") and not bounds["allowed_tools"]:
+        raise TargetFailure(
+            "policy",
+            f"MCP gateway tool {tname!r} denied by default (empty allowed_tools under read_only/{m!r} bounds)",
+            operation="check_mcp_gateway_tool_allowed",
+        )
+    if bounds["allowed_tools"] and tname not in bounds["allowed_tools"]:
+        raise TargetFailure("policy", f"MCP gateway tool {tname!r} is not in allowed_tools", operation="check_mcp_gateway_tool_allowed")
+    if (read_only or m == "view") and _MUTATING_MCP_TOOL_RX.search(norm_tname):
+        raise TargetFailure("policy", f"Mutating/operate tool {tname!r} refused under read_only/{m!r} MCP gateway bounds", operation="check_mcp_gateway_tool_allowed")
     return {"allowed": True, "tool": tname, "mode": m, "read_only": read_only}
 
 
