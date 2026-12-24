@@ -382,6 +382,26 @@
       "bound_at_utc": "2026-12-24T17:47:25Z"
     },
     {
+      "name": "runtime-governor-change-packet-manifest-json",
+      "ref": "conn:runtime-governor-change-packet-manifest-json",
+      "kind": "json",
+      "path": "harness-runtime-governor/fixtures/change_packet_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-runtime-governor/fixtures/change_packet_manifest.json",
+      "expected_sha256": "f037123a892ca3efbcdfb471b8f85cf1fbbf013a8fc1ea66e5724cabb43eb6b2",
+      "bound_at_utc": "2026-12-24T18:28:28Z"
+    },
+    {
+      "name": "runtime-governor-destructive-guard-manifest-json",
+      "ref": "conn:runtime-governor-destructive-guard-manifest-json",
+      "kind": "json",
+      "path": "harness-runtime-governor/fixtures/destructive_guard_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-runtime-governor/fixtures/destructive_guard_manifest.json",
+      "expected_sha256": "f838718ab2338e0e0581c4017f512c286f5cf6c876d6fc88b253e380a8aa1042",
+      "bound_at_utc": "2026-12-24T18:28:28Z"
+    },
+    {
       "name": "security-forensics-sec-manifest-json",
       "ref": "conn:security-forensics-sec-manifest-json",
       "kind": "json",

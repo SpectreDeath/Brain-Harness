@@ -1,0 +1,97 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "change_packet_guard_kg_chain",
+  "description": "Verify a sha-sealed evidence-carrying change packet (diff, files, tests, receipts with coverage honesty) and evaluate the fail-closed destructive-command guard (exact command+target approval binding, data parsed never executed), then fuse both sets of typed triples into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify evidence-carrying change packets with coverage honesty and classify destructive commands fail-closed with exact command+target approval tokens, fusing both audit trails into the Knowledge Graph.",
+    "tags": [
+      "change-packet",
+      "evidence-packet",
+      "destructive-guard",
+      "approval-token",
+      "coverage-honesty",
+      "fail-closed",
+      "knowledge",
+      "runtime-governor"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-24T18:29:00Z",
+    "last_receipt_id": "compb:cdb12bddec938e9071ccfc27752174c9165ae9dcafdbf03400b8e1a23d3f7742",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "change_packet",
+      "harness": "harness-runtime-governor",
+      "args": [
+        "change-packet",
+        "conn:runtime-governor-change-packet-manifest-json",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "guard_destructive",
+      "harness": "harness-runtime-governor",
+      "args": [
+        "guard-destructive",
+        "conn:runtime-governor-destructive-guard-manifest-json",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "args": [
+        "fuse",
+        "${steps.change_packet.outputs.kg_triples}",
+        "${steps.guard_destructive.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "change_packet_triples": {
+          "from": "change_packet.kg_triples",
+          "port": "kg_triples/1"
+        },
+        "destructive_guard_triples": {
+          "from": "guard_destructive.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused evidence-carrying change packet and destructive-command guard KG triples."
+    }
+  ]
+}

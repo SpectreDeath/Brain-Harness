@@ -8658,6 +8658,17 @@
       ]
     },
     {
+      "recipe_id": "change_packet_guard_kg_chain",
+      "path": "recipes/change_packet_guard_kg_chain.json",
+      "description": "Verify a sha-sealed evidence-carrying change packet (diff, files, tests, receipts with coverage honesty) and evaluate the fail-closed destructive-command guard (exact command+target approval binding, data parsed never executed), then fuse both sets of typed triples into the Knowledge Graph.",
+      "harnesses": [
+        "harness-runtime-governor",
+        "harness-runtime-governor",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
       "recipe_id": "cloud_security_kg_chain",
       "path": "recipes/cloud_security_kg_chain.json",
       "description": "Audit Kubernetes manifests -> export SARIF 2.1.0 into security-forensics -> fuse K8s + security triples in knowledge-graph.",
@@ -15269,5 +15280,5 @@
       }
     }
   ],
-  "landscape_sha256": "536a2a4909f947f8756276ab3237fcc85935b7282d9fd33eb3d62282b2b050d3"
+  "landscape_sha256": "ad9a236971f19adaa2011efba4fd0cdc1917be7f29d444f3d04b96fe22f49c71"
 }
