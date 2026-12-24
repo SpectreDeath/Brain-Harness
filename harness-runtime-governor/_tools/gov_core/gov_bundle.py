@@ -75,6 +75,28 @@ def export_knowledge_graph_triples(bundle: dict[str, Any]) -> dict[str, Any]:
                 triples.append({"subject": sess_subj, "predicate": "has_repeated_work_group", "object": f"work:{wk[:16]}", "provenance": ev_id, "inferred": False})
                 for nid in grp.get("node_ids") or []:
                     triples.append({"subject": f"node:{nid}", "predicate": "repeats_work_key", "object": f"work:{wk[:16]}", "provenance": ev_id, "inferred": False})
+        bl = (facets.get("budget_ledger") or {}).get("data") or {}
+        if bl:
+            lid = str(bl.get("ledger_id") or root)
+            ledger_subj = f"budget_ledger:{lid}"
+            triples.append({"subject": root, "predicate": "has_budget_ledger", "object": ledger_subj, "provenance": ev_id, "inferred": False})
+            triples.append({"subject": ledger_subj, "predicate": "has_ledger_status", "object": str(bl.get("status") or "unknown"), "provenance": ev_id, "inferred": False})
+            triples.append({"subject": ledger_subj, "predicate": "has_spend_complete", "object": str(bool(bl.get("spend_complete", False))).lower(), "provenance": ev_id, "inferred": False})
+            for bal in (bl.get("balances") or [])[:200]:
+                bsubj = f"budget:{bal['scope_type']}:{bal['scope_id']}"
+                triples.append({"subject": ledger_subj, "predicate": "has_budget_scope", "object": bsubj, "provenance": ev_id, "inferred": False})
+                triples.append({"subject": bsubj, "predicate": "has_coverage_status", "object": str(bal.get("coverage_status") or "unknown"), "provenance": ev_id, "inferred": False})
+                triples.append({"subject": bsubj, "predicate": "has_balance_known", "object": str(bool(bal.get("balance_known", False))).lower(), "provenance": ev_id, "inferred": False})
+                for dim_name, dim_val in (bal.get("dimensions") or {}).items():
+                    triples.append({"subject": bsubj, "predicate": f"has_{dim_name}_limit", "object": str(dim_val["limit"]), "provenance": ev_id, "inferred": False})
+                    if dim_val.get("known_spend") is not None:
+                        triples.append({"subject": bsubj, "predicate": f"has_{dim_name}_known_spend", "object": str(dim_val["known_spend"]), "provenance": ev_id, "inferred": False})
+            for dbt in (bl.get("debits") or [])[:400]:
+                dsubj = f"debit:{dbt['debit_id']}"
+                bsubj = f"budget:{dbt['scope_type']}:{dbt['scope_id']}"
+                triples.append({"subject": bsubj, "predicate": "has_debit", "object": dsubj, "provenance": ev_id, "inferred": False})
+                triples.append({"subject": dsubj, "predicate": "debit_bound_to_receipt", "object": str(dbt["receipt_id"]), "provenance": ev_id, "inferred": False})
+                triples.append({"subject": dsubj, "predicate": "has_binding_verified", "object": str(bool(dbt.get("binding_verified", False))).lower(), "provenance": ev_id, "inferred": False})
     return {"schema": "gov_core.kg_triples/1", "subject": root, "triple_count": len(triples), "triples": triples}
 
 

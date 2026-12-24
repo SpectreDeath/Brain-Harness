@@ -1,6 +1,18 @@
 """Pure-stdlib runtime governor seam for ``harness-runtime-governor``."""
 
 from .antagonistic_review import CONTEXT_LAYERS_6, REVIEW_STAGES_5, evaluate_elephant_goldfish_review
+from .budget_ledger import (
+    BUDGET_LEDGER_SCHEMA,
+    BUDGET_REPORT_SCHEMA,
+    DIMENSION_SPECS,
+    VALID_SCOPE_TYPES,
+    compute_debit_digest,
+    debit_binding_payload,
+    evaluate_budget_ledger,
+    receipt_canonical_digest,
+    run_budget_ledger_manifest,
+    strict_read_json,
+)
 from .envelope import ENVELOPE_SCHEMA, CoverageDeclaration, FacetAvailability, canonical_json, evidence_id, make_envelope, make_facet, sha256_hex
 from .gov_bundle import GOV_BUNDLE_SCHEMA, deliver_budgeted_result, export_knowledge_graph_triples, inspect_gov_bundle, pack_gov_bundle, verify_envelope_integrity
 from .git_snapshots import (
@@ -42,9 +54,12 @@ from .session_dag import audit_and_repair_session_tree, audit_session_jsonl_file
 
 __all__ = [
     "ALWAYS_EXCLUDED",
+    "BUDGET_LEDGER_SCHEMA",
+    "BUDGET_REPORT_SCHEMA",
     "Budgets",
     "CONTEXT_LAYERS_6",
     "CoverageDeclaration",
+    "DIMENSION_SPECS",
     "ENVELOPE_SCHEMA",
     "FacetAvailability",
     "GIT_IDENTITY",
@@ -63,6 +78,7 @@ __all__ = [
     "VALID_EDGE_TYPES",
     "VALID_HOOK_EVENTS",
     "VALID_NODE_TYPES",
+    "VALID_SCOPE_TYPES",
     "audit_and_repair_session_tree",
     "audit_hook_config",
     "audit_session_jsonl_file",
@@ -71,10 +87,13 @@ __all__ = [
     "build_snapshot_exclude_lines",
     "build_snapshot_git_argv",
     "canonical_json",
+    "compute_debit_digest",
     "configure_utf8_streams",
+    "debit_binding_payload",
     "deliver_budgeted_result",
     "emit_json",
     "evaluate_4tier_permissions",
+    "evaluate_budget_ledger",
     "evaluate_elephant_goldfish_review",
     "evaluate_loop_and_network_guards",
     "evaluate_repo_trust_gate",
@@ -91,11 +110,14 @@ __all__ = [
     "patchbay_replay_digest",
     "prepare_hook_payload",
     "private_store_path",
+    "receipt_canonical_digest",
     "resolve_4layer_skill_precedence",
+    "run_budget_ledger_manifest",
     "run_gov_pipeline",
     "run_patchbay_manifest",
     "sanitize_path",
     "sha256_hex",
+    "strict_read_json",
     "validate_snapshot_workdir",
     "verify_envelope_integrity",
 ]
