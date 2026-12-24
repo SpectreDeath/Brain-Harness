@@ -14,6 +14,14 @@ from .budget_ledger import (
     run_budget_ledger_manifest,
     strict_read_json,
 )
+from .change_packet import (
+    CHANGE_PACKET_REPORT_SCHEMA,
+    CHANGE_PACKET_SCHEMA,
+    compute_packet_seal,
+    compute_test_digest,
+    evaluate_change_packet,
+    run_change_packet_manifest,
+)
 from .envelope import ENVELOPE_SCHEMA, CoverageDeclaration, FacetAvailability, canonical_json, evidence_id, make_envelope, make_facet, sha256_hex
 from .gov_bundle import GOV_BUNDLE_SCHEMA, deliver_budgeted_result, export_knowledge_graph_triples, inspect_gov_bundle, pack_gov_bundle, verify_envelope_integrity
 from .git_snapshots import (
@@ -58,6 +66,8 @@ __all__ = [
     "BUDGET_LEDGER_SCHEMA",
     "BUDGET_REPORT_SCHEMA",
     "Budgets",
+    "CHANGE_PACKET_REPORT_SCHEMA",
+    "CHANGE_PACKET_SCHEMA",
     "CONTEXT_LAYERS_6",
     "CoverageDeclaration",
     "DIMENSION_SPECS",
@@ -89,12 +99,15 @@ __all__ = [
     "build_snapshot_git_argv",
     "canonical_json",
     "compute_debit_digest",
+    "compute_packet_seal",
+    "compute_test_digest",
     "configure_utf8_streams",
     "debit_binding_payload",
     "deliver_budgeted_result",
     "emit_json",
     "evaluate_4tier_permissions",
     "evaluate_budget_ledger",
+    "evaluate_change_packet",
     "evaluate_elephant_goldfish_review",
     "evaluate_loop_and_network_guards",
     "evaluate_repo_trust_gate",
@@ -115,6 +128,7 @@ __all__ = [
     "receipt_canonical_digest",
     "resolve_4layer_skill_precedence",
     "run_budget_ledger_manifest",
+    "run_change_packet_manifest",
     "run_gov_pipeline",
     "run_patchbay_manifest",
     "sanitize_path",

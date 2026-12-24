@@ -97,6 +97,33 @@ def export_knowledge_graph_triples(bundle: dict[str, Any]) -> dict[str, Any]:
                 triples.append({"subject": bsubj, "predicate": "has_debit", "object": dsubj, "provenance": ev_id, "inferred": False})
                 triples.append({"subject": dsubj, "predicate": "debit_bound_to_receipt", "object": str(dbt["receipt_id"]), "provenance": ev_id, "inferred": False})
                 triples.append({"subject": dsubj, "predicate": "has_binding_verified", "object": str(bool(dbt.get("binding_verified", False))).lower(), "provenance": ev_id, "inferred": False})
+        cp = (facets.get("change_packet") or {}).get("data") or {}
+        if cp:
+            pid = str(cp.get("packet_id") or root)
+            packet_subj = f"change_packet:{pid}"
+            triples.append({"subject": root, "predicate": "has_change_packet", "object": packet_subj, "provenance": ev_id, "inferred": False})
+            triples.append({"subject": packet_subj, "predicate": "has_packet_status", "object": str(cp.get("status") or "unknown"), "provenance": ev_id, "inferred": False})
+            triples.append({"subject": packet_subj, "predicate": "has_packet_complete", "object": str(bool(cp.get("complete", False))).lower(), "provenance": ev_id, "inferred": False})
+            triples.append({"subject": packet_subj, "predicate": "has_packet_seal", "object": str(cp.get("packet_seal") or ""), "provenance": ev_id, "inferred": False})
+            for fil in (cp.get("files") or [])[:400]:
+                fsubj = f"packet_file:{pid}:{fil['path']}"
+                triples.append({"subject": packet_subj, "predicate": "has_file_change", "object": fsubj, "provenance": ev_id, "inferred": False})
+                triples.append({"subject": fsubj, "predicate": "has_change_kind", "object": str(fil["change"]), "provenance": ev_id, "inferred": False})
+                triples.append({"subject": fsubj, "predicate": "has_content_verified", "object": str(bool(fil.get("content_verified", False))).lower(), "provenance": ev_id, "inferred": False})
+            for tst in (cp.get("tests") or [])[:400]:
+                tsubj = f"packet_test:{pid}:{tst['test_id']}"
+                triples.append({"subject": packet_subj, "predicate": "has_test", "object": tsubj, "provenance": ev_id, "inferred": False})
+                triples.append({"subject": tsubj, "predicate": "has_test_outcome", "object": str(tst["outcome"]), "provenance": ev_id, "inferred": False})
+                if tst.get("receipt_id"):
+                    triples.append({"subject": tsubj, "predicate": "test_bound_to_receipt", "object": str(tst["receipt_id"]), "provenance": ev_id, "inferred": False})
+            for clm in (cp.get("claims") or [])[:400]:
+                csubj = f"packet_claim:{pid}:{clm['claim_id']}"
+                triples.append({"subject": packet_subj, "predicate": "has_claim", "object": csubj, "provenance": ev_id, "inferred": False})
+                triples.append({"subject": csubj, "predicate": "has_claim_status", "object": str(clm["status"]), "provenance": ev_id, "inferred": False})
+                for ref in clm.get("files") or []:
+                    triples.append({"subject": csubj, "predicate": "cites_file", "object": f"packet_file:{pid}:{ref}", "provenance": ev_id, "inferred": False})
+                for ref in clm.get("tests") or []:
+                    triples.append({"subject": csubj, "predicate": "cites_test", "object": f"packet_test:{pid}:{ref}", "provenance": ev_id, "inferred": False})
     return {"schema": "gov_core.kg_triples/1", "subject": root, "triple_count": len(triples), "triples": triples}
 
 
