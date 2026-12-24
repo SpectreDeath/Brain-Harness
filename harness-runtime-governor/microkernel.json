@@ -18,7 +18,9 @@
     "private_git_alternates_snapshots",
     "repo_instruction_trust_gate",
     "patchbay_session_graph",
-    "fleet_budget_ledger"
+    "fleet_budget_ledger",
+    "evidence_change_packet",
+    "destructive_command_guard"
   ],
   "task_loop": {
     "stages": [

@@ -2,13 +2,13 @@
   "schema": "compose_core.landscape_graph/1",
   "subject": "spawned-harnesses:landscape",
   "harness_count": 29,
-  "capability_count": 226,
-  "declared_capability_count": 186,
-  "unique_declared_capability_count": 185,
-  "ontology_capability_count": 226,
+  "capability_count": 228,
+  "declared_capability_count": 188,
+  "unique_declared_capability_count": 187,
+  "ontology_capability_count": 228,
   "snap_edge_count": 65,
   "delegation_count": 62,
-  "triple_count": 843,
+  "triple_count": 847,
   "harnesses": {
     "harness-agent-reliability": {
       "harness": "harness-agent-reliability",
@@ -2850,7 +2850,9 @@
         "private_git_alternates_snapshots",
         "repo_instruction_trust_gate",
         "patchbay_session_graph",
-        "fleet_budget_ledger"
+        "fleet_budget_ledger",
+        "evidence_change_packet",
+        "destructive_command_guard"
       ],
       "requires_ports": [
         "json/any"
@@ -2896,7 +2898,9 @@
         "snapshot-restore",
         "patchbay-graph",
         "patchbay-replay",
-        "budget-ledger"
+        "budget-ledger",
+        "change-packet",
+        "guard-destructive"
       ],
       "domain_tags": [
         "runtime",
@@ -4547,6 +4551,18 @@
         "agent-desktop"
       ]
     },
+    "destructive_command_guard": {
+      "id": "destructive_command_guard",
+      "parent": "agent_runtime",
+      "aliases": [
+        "destructive command",
+        "command guard",
+        "force-push",
+        "reset --hard",
+        "approval token",
+        "obfuscated destructive"
+      ]
+    },
     "device_snapshot_extraction": {
       "id": "device_snapshot_extraction",
       "parent": "electronics_engineering",
@@ -4683,6 +4699,17 @@
         "shannon entropy",
         "synthetic source",
         "sda"
+      ]
+    },
+    "evidence_change_packet": {
+      "id": "evidence_change_packet",
+      "parent": "agent_runtime",
+      "aliases": [
+        "change packet",
+        "evidence packet",
+        "packet seal",
+        "coverage honesty",
+        "overclaim"
       ]
     },
     "external_alternates_rollback_safety": {
@@ -6229,6 +6256,10 @@
       "parent": "interface_engineering"
     },
     {
+      "child": "destructive_command_guard",
+      "parent": "agent_runtime"
+    },
+    {
       "child": "device_snapshot_extraction",
       "parent": "electronics_engineering"
     },
@@ -6283,6 +6314,10 @@
     {
       "child": "epistemic_veracity_scoring",
       "parent": "linguistic_forensics"
+    },
+    {
+      "child": "evidence_change_packet",
+      "parent": "agent_runtime"
     },
     {
       "child": "external_alternates_rollback_safety",
@@ -9463,6 +9498,13 @@
       "inferred": false
     },
     {
+      "subject": "cap:destructive_command_guard",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:agent_runtime",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
       "subject": "cap:device_snapshot_extraction",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:electronics_engineering",
@@ -9557,6 +9599,13 @@
       "subject": "cap:epistemic_veracity_scoring",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:linguistic_forensics",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
+      "subject": "cap:evidence_change_packet",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:agent_runtime",
       "provenance": "comp:capability_ontology",
       "inferred": false
     },
@@ -14147,6 +14196,20 @@
     },
     {
       "subject": "harness-runtime-governor",
+      "predicate": "ACTIVATES",
+      "object": "cap:evidence_change_packet",
+      "provenance": "comp:microkernel:harness-runtime-governor",
+      "inferred": false
+    },
+    {
+      "subject": "harness-runtime-governor",
+      "predicate": "ACTIVATES",
+      "object": "cap:destructive_command_guard",
+      "provenance": "comp:microkernel:harness-runtime-governor",
+      "inferred": false
+    },
+    {
+      "subject": "harness-runtime-governor",
       "predicate": "REQUIRES",
       "object": "port:json/any",
       "provenance": "comp:microkernel:harness-runtime-governor",
@@ -15206,5 +15269,5 @@
       }
     }
   ],
-  "landscape_sha256": "3321ec8f03b31a4c1773b40985433c71fd353350e638c8c50b9d6a65d0eff443"
+  "landscape_sha256": "536a2a4909f947f8756276ab3237fcc85935b7282d9fd33eb3d62282b2b050d3"
 }

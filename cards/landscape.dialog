@@ -290,6 +290,8 @@ activates(harness_runtime_governor, private_git_alternates_snapshots).
 activates(harness_runtime_governor, repo_instruction_trust_gate).
 activates(harness_runtime_governor, patchbay_session_graph).
 activates(harness_runtime_governor, fleet_budget_ledger).
+activates(harness_runtime_governor, evidence_change_packet).
+activates(harness_runtime_governor, destructive_command_guard).
 requires_port(harness_runtime_governor, json_any).
 provides_port(harness_runtime_governor, pipeline_report_1).
 provides_port(harness_runtime_governor, bundle_2).
@@ -445,6 +447,7 @@ sub_capability(deep_module_seams, architecture_analysis).
 sub_capability(dependency_dag_mapping, architecture_analysis).
 sub_capability(design_token_inventory, ui_ux_design_systems).
 sub_capability(desktop_ax_tree_routing, interface_engineering).
+sub_capability(destructive_command_guard, agent_runtime).
 sub_capability(device_snapshot_extraction, electronics_engineering).
 sub_capability(diagram_topology_check, documentation_engineering).
 sub_capability(diataxis_lint, documentation_engineering).
@@ -459,6 +462,7 @@ sub_capability(endogenous_reflection, agent_evolution).
 sub_capability(entropy_and_strings, reverse_engineering).
 sub_capability(epistemic_promotion, memory_governance).
 sub_capability(epistemic_veracity_scoring, linguistic_forensics).
+sub_capability(evidence_change_packet, agent_runtime).
 sub_capability(external_alternates_rollback_safety, agent_evolution).
 sub_capability(external_mcp_gateway_port, portal_connectors).
 sub_capability(fail_closed_safety_refusal, agent_reliability).

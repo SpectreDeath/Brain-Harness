@@ -81,3 +81,22 @@ entrypoints:
         fixtures/budget_ledger_manifest.json --detail summary
       workdir: .
       expected_output: fleet-budget-01
+  change-packet-fixtures:
+    description: Verify a sha-sealed evidence-carrying change packet binding diff,
+      files, tests, and receipts with honest claim and coverage reporting (fail closed
+      on forged seals or overclaims).
+    write_path: false
+    steps:
+    - command: python .agents/skills/shim-harness-governor/scripts/gov_cli.py change-packet
+        fixtures/change_packet_manifest.json --detail summary
+      workdir: .
+      expected_output: change-packet-01
+  guard-destructive-fixtures:
+    description: Classify destructive commands fail-closed and require explicit approval
+      tokens bound to exact command and target (data parsed, never executed).
+    write_path: false
+    steps:
+    - command: python .agents/skills/shim-harness-governor/scripts/gov_cli.py guard-destructive
+        fixtures/destructive_guard_manifest.json --detail summary
+      workdir: .
+      expected_output: destructive-guard-01
