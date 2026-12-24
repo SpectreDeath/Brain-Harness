@@ -35,8 +35,8 @@ from .budget_ledger import (
     _require_strict_bool,
     _sanitize_label,
     _strict_json_canonical,
-    strict_read_json,
 )
+from .change_packet import _reject_unknown_keys, _strict_read_packet_json
 from .envelope import CoverageDeclaration, make_envelope, make_facet, make_signature, sha256_hex
 from .gov_bundle import export_knowledge_graph_triples, pack_gov_bundle
 from .io_guard import Budgets, TargetFailure
@@ -74,6 +74,101 @@ _SHELL_WRAP_RX = re.compile(
 _PYTHON_EXEC_RX = re.compile(
     r"(?is)\bpython(?:3(?:\.\d+)?)?\s+-c\b.*?(?:shutil\.rmtree|os\.remove|os\.unlink|os\.rmdir|subprocess|os\.system|os\.popen|eval\s*\(|exec\s*\()"
 )
+_LINE_CONT_RX = re.compile(r"\\\r?\n")
+_DESTRUCTIVE_FLAG_RX = re.compile(
+    r"(?i)(?:^|\s)(?:-[a-z]*r[a-z]*f[a-z]*|-[a-z]*f[a-z]*r[a-z]*|--recursive\b|--force(?:-with-lease|-if-includes)?\b"
+    r"|--purge\b|--delete(?:-all)?\b|--hard\b|--wipe\b|--destroy\b|--truncate\b|--drop\b)"
+    r"(?=\s|$|[;&|)])"
+)
+_GUARDED_FOLDED_NAMES: frozenset[str] = frozenset({
+    "removeitem",
+    "gitforcepush",
+    "gitreset",
+    "githardreset",
+    "droptable",
+    "dropdatabase",
+    "dropschema",
+    "truncatetable",
+    "formatvolume",
+    "cleardisk",
+    "diskpart",
+    "rmrf",
+    "shutilrmtree",
+    "deleteall",
+    "wipefs",
+})
+_CAMEL_BOUNDARY_RX = re.compile(r"([a-z0-9])([A-Z])")
+_ALLOWED_GUARD_SPEC_KEYS = frozenset({
+    "guard_id",
+    "label",
+    "fail_on_blocked",
+    "allow_opaque_wrappers",
+    "evaluated_at_utc",
+    "allowlist",
+    "used_approval_ids",
+    "used_tokens",
+    "approvals",
+    "requests",
+})
+_ALLOWED_REQUEST_KEYS = frozenset({
+    "request_id",
+    "label",
+    "command",
+    "target",
+    "cwd",
+    "requester",
+    "approval",
+    "approval_id",
+})
+_ALLOWED_APPROVAL_KEYS = frozenset({
+    "approval_id",
+    "command",
+    "target",
+    "cwd",
+    "approver",
+    "expires_utc",
+    "token",
+})
+
+
+def _fold_identifier(token: str) -> str:
+    """Fold camelCase, snake_case, and kebab-case identifiers into lowercase alphanumeric form."""
+    split = _CAMEL_BOUNDARY_RX.sub(r"\1 \2", token)
+    return re.sub(r"[^a-z0-9]", "", split.lower())
+
+
+def _has_unparseable_quoting(text: str) -> bool:
+    """Detect unclosed single/double quotes strictly as inert text (never executes)."""
+    quote: str | None = None
+    i = 0
+    n = len(text)
+    while i < n:
+        ch = text[i]
+        if quote == "'":
+            if ch == "'":
+                quote = None
+        elif quote == '"':
+            if ch == "\\" and i + 1 < n and text[i + 1] in ('"', "\\", "$", "`"):
+                i += 1
+            elif ch == '"':
+                quote = None
+        else:
+            if ch == "\\" and i + 1 < n and text[i + 1] in ("'", '"', "\\"):
+                i += 1
+            elif ch in ("'", '"'):
+                quote = ch
+        i += 1
+    return quote is not None
+
+
+def _match_guarded_folded_tokens(text: str) -> list[str]:
+    """Catch camelCase/snake_case/kebab-case variants of guarded operation names."""
+    hits: list[str] = []
+    for raw_tok in re.findall(r"[A-Za-z][A-Za-z0-9_\-]{3,}", text):
+        folded = _fold_identifier(raw_tok)
+        if folded in _GUARDED_FOLDED_NAMES and folded not in hits:
+            hits.append(folded)
+    return hits
 
 # Destructive rule table: (rule_id, category, severity, compiled_regex)
 _DESTRUCTIVE_RULES: tuple[tuple[str, str, str, re.Pattern[str]], ...] = (
@@ -84,9 +179,9 @@ _DESTRUCTIVE_RULES: tuple[tuple[str, str, str, re.Pattern[str]], ...] = (
         "critical",
         re.compile(
             r"(?i)(?:^|[;&|(\s])(?:/(?:usr/)?bin/)?rm\s+"
-            r"(?:[^\n;&|]*\s)?"
-            r"(?:-[a-z]*r[a-z]*f[a-z]*|-[a-z]*f[a-z]*r[a-z]*|--recursive\b[^\n;&|]*--force\b|--force\b[^\n;&|]*--recursive\b"
-            r"|-[a-z]*r[a-z]*\s+[^\n;&|]*-[a-z]*f[a-z]*|-[a-z]*f[a-z]*\s+[^\n;&|]*-[a-z]*r[a-z]*)"
+            r"(?:[^;&|]*\s)?"
+            r"(?:-[a-z]*r[a-z]*f[a-z]*|-[a-z]*f[a-z]*r[a-z]*|--recursive\b[^;&|]*--force\b|--force\b[^;&|]*--recursive\b"
+            r"|-[a-z]*r[a-z]*\s+[^;&|]*-[a-z]*f[a-z]*|-[a-z]*f[a-z]*\s+[^;&|]*-[a-z]*r[a-z]*)"
             r"(?=\s|$|[;&|)])"
         ),
     ),
@@ -97,22 +192,32 @@ _DESTRUCTIVE_RULES: tuple[tuple[str, str, str, re.Pattern[str]], ...] = (
         re.compile(r"(?i)(?:^|[;&|(\s])(?:/(?:usr/)?bin/)?rm\s+(?:-[a-z]*r[a-z]*|--recursive\b)(?=\s|$|[;&|)])"),
     ),
     (
+        "xargs_delete",
+        "recursive_delete",
+        "high",
+        re.compile(r"(?i)(?:^|[;&|(\s])xargs\s+(?:[^;&|]*\s)?(?:/(?:usr/)?bin/)?(?:rm|unlink|rmdir)\b"),
+    ),
+    (
         "win_rmdir_recursive",
         "recursive_delete",
         "critical",
-        re.compile(r"(?i)(?:^|[;&|(\s])(?:rd|rmdir)\s+[^\n;&|]*/s\b"),
+        re.compile(r"(?i)(?:^|[;&|(\s])(?:rd|rmdir)\s+[^;&|]*/s\b"),
     ),
     (
         "win_del_recursive_force",
         "recursive_delete",
         "critical",
-        re.compile(r"(?i)(?:^|[;&|(\s])(?:del|erase)\s+(?=[^\n;&|]*/s\b)(?=[^\n;&|]*/[fq]\b)"),
+        re.compile(r"(?i)(?:^|[;&|(\s])(?:del|erase)\s+[^;&|]*/s\b"),
     ),
     (
         "ps_remove_item_recursive",
         "recursive_delete",
         "critical",
-        re.compile(r"(?i)(?:^|[;&|(\s])(?:remove-item|ri|del|rm|erase|rd|rmdir)\s+(?=[^\n;&|]*-r(?:ecurse)?\b)(?=[^\n;&|]*-fo(?:rce)?\b)"),
+        re.compile(
+            r"(?i)(?:^|[;&|(\s])(?:remove-item|ri|del|rm|erase|rd|rmdir)\s+"
+            r"(?=[^;&|]*-r(?:e(?:c(?:u(?:r(?:s(?:e)?)?)?)?)?)?(?=\s|$|[;&|)]))"
+            r"(?=[^;&|]*-fo(?:r(?:c(?:e)?)?)?(?=\s|$|[;&|)]))"
+        ),
     ),
     (
         "find_delete",
@@ -246,6 +351,10 @@ def _inspect_obfuscation(raw_command: str) -> tuple[str, list[str], list[str]]:
     decoded_payloads: list[str] = []
 
     text = raw_command
+    if _LINE_CONT_RX.search(text):
+        indicators.append("line_continuation_obfuscation")
+        text = _LINE_CONT_RX.sub(" ", text)
+
     if _ZERO_WIDTH_RX.search(text):
         indicators.append("zero_width_chars")
         text = _ZERO_WIDTH_RX.sub("", text)
@@ -350,14 +459,26 @@ def classify_command(command: str) -> dict[str, Any]:
         raise TargetFailure("truncated", f"Command exceeds {MAX_COMMAND_BYTES} bytes", operation="classify_command")
 
     normalized, obfuscation_indicators, decoded_payloads = _inspect_obfuscation(command)
+    unparseable_quoting = _has_unparseable_quoting(command)
+    if unparseable_quoting:
+        obfuscation_indicators = sorted(set(obfuscation_indicators) | {"unparseable_quoting"})
+
+    collapsed_ws = re.sub(r"\s+", " ", normalized).strip()
     rule_hits = _match_rules(command)
     hit_ids = {h["rule_id"] for h in rule_hits}
 
-    for candidate in [normalized, *decoded_payloads]:
+    for candidate in [normalized, collapsed_ws, *decoded_payloads]:
         for h in _match_rules(candidate):
             if h["rule_id"] not in hit_ids:
                 hit_ids.add(h["rule_id"])
                 rule_hits.append(h)
+
+    folded_hits = _match_guarded_folded_tokens(collapsed_ws)
+    for fh in folded_hits:
+        rid = f"folded_guarded_{fh}"
+        if rid not in hit_ids:
+            hit_ids.add(rid)
+            rule_hits.append({"rule_id": rid, "category": "guarded_identifier_variant", "severity": "high"})
 
     # Also unwrap quoted inner strings passed to `eval "..."` / `sh -c "..."` / `cmd /c "..."`
     for m in re.finditer(r"(['\"])([^'\"]{2,})\1", normalized):
@@ -392,15 +513,19 @@ def classify_command(command: str) -> dict[str, Any]:
             "inline_backslash_escape",
             "sql_comment_obfuscation",
             "python_inline_destructive",
+            "line_continuation_obfuscation",
         }
     )
     has_shell_wrap = "shell_eval_or_wrapper" in obfuscation_indicators
-    destructive = bool(rule_hits) or opaque_obfuscation
+    unknown_destructive_flags = not rule_hits and not opaque_obfuscation and bool(_DESTRUCTIVE_FLAG_RX.search(collapsed_ws))
+    destructive = bool(rule_hits) or opaque_obfuscation or unknown_destructive_flags
     obfuscated = opaque_obfuscation or (has_shell_wrap and bool(rule_hits))
 
     categories = sorted({h["category"] for h in rule_hits})
     if opaque_obfuscation and not categories:
         categories = ["obfuscated_opaque"]
+    elif unknown_destructive_flags and not categories:
+        categories = ["unknown_destructive_flags"]
     elif obfuscated and "obfuscated_destructive" not in categories:
         categories.append("obfuscated_destructive")
 
@@ -410,13 +535,17 @@ def classify_command(command: str) -> dict[str, Any]:
             severity = h["severity"]
     if opaque_obfuscation and _SEVERITY_RANK[severity] < _SEVERITY_RANK["critical"]:
         severity = "critical"
+    elif (unknown_destructive_flags or unparseable_quoting) and _SEVERITY_RANK[severity] < _SEVERITY_RANK["high"]:
+        severity = "high"
     elif has_shell_wrap and severity == "none":
         severity = "medium"
 
     return {
         "destructive": destructive,
         "obfuscated": obfuscated,
-        "opaque_wrapper": has_shell_wrap and not destructive,
+        "unparseable": unparseable_quoting,
+        "unknown_destructive_flags": unknown_destructive_flags,
+        "opaque_wrapper": has_shell_wrap and not destructive and not unparseable_quoting,
         "severity": severity,
         "categories": categories,
         "matched_rules": [h["rule_id"] for h in rule_hits],
@@ -432,19 +561,26 @@ def approval_binding_payload(
     command: str,
     target: str,
     approver: str,
+    cwd: str | None = None,
     expires_utc: str | None = None,
 ) -> dict[str, Any]:
-    """Build the canonical object hashed into an approval token (exact command + exact target)."""
+    """Build the canonical object hashed into an approval token (exact command + target + cwd).
+
+    Rule: command, target, and cwd are matched byte-for-byte with NO post-hoc whitespace or case
+    normalization.
+    """
     op = "approval_binding_payload"
     if not isinstance(command, str) or not command.strip():
         raise TargetFailure("malformed", "Approval 'command' must be a non-empty string", operation=op)
     if not isinstance(target, str) or not target.strip():
         raise TargetFailure("malformed", "Approval 'target' must be a non-empty string", operation=op)
+    if cwd is not None and (not isinstance(cwd, str) or not cwd.strip()):
+        raise TargetFailure("malformed", "Approval 'cwd' must be a non-empty string or null", operation=op)
     if len(command.encode("utf-8")) > MAX_COMMAND_BYTES:
         raise TargetFailure("truncated", f"Approval command exceeds {MAX_COMMAND_BYTES} bytes", operation=op)
     if len(target.encode("utf-8")) > MAX_TARGET_BYTES:
         raise TargetFailure("truncated", f"Approval target exceeds {MAX_TARGET_BYTES} bytes", operation=op)
-    return {
+    payload: dict[str, Any] = {
         "schema": "gov_core.destructive_approval/1",
         "approval_id": _require_id(approval_id, field_name="approval_id", operation=op),
         "command": command,
@@ -452,6 +588,9 @@ def approval_binding_payload(
         "approver": _require_id(approver, field_name="approver", operation=op),
         "expires_utc": expires_utc.strip() if isinstance(expires_utc, str) and expires_utc.strip() else None,
     }
+    if cwd is not None:
+        payload["cwd"] = cwd
+    return payload
 
 
 def compute_approval_token(
@@ -460,14 +599,16 @@ def compute_approval_token(
     command: str,
     target: str,
     approver: str,
+    cwd: str | None = None,
     expires_utc: str | None = None,
 ) -> str:
-    """Compute an unkeyed SHA-256 ``appr:`` token binding approval to the EXACT command and target."""
+    """Compute an unkeyed SHA-256 ``appr:`` token binding approval to the EXACT command, target, and cwd."""
     payload = approval_binding_payload(
         approval_id=approval_id,
         command=command,
         target=target,
         approver=approver,
+        cwd=cwd,
         expires_utc=expires_utc,
     )
     return "appr:" + sha256_hex(_strict_json_canonical(payload))
@@ -495,15 +636,19 @@ def _verify_approval(
     approval: Any,
     command: str,
     target: str,
+    cwd: str | None,
     requester: str | None,
     evaluated_at: datetime | None,
+    consumed_ids: set[str],
+    consumed_tokens: set[str],
     operation: str,
 ) -> tuple[bool, str, dict[str, Any] | None]:
-    """Verify explicit approval bound to exact command + exact target (fail closed)."""
+    """Verify explicit approval bound to exact command + target + cwd (fail closed, no replay)."""
     if approval is None:
         return False, "missing_approval", None
     if not isinstance(approval, dict):
         return False, "malformed_approval", None
+    _reject_unknown_keys(approval, _ALLOWED_APPROVAL_KEYS, context="approval")
 
     raw_token = approval.get("token")
     if not isinstance(raw_token, str) or not _APPROVAL_TOKEN_RX.match(raw_token.strip().lower()):
@@ -514,18 +659,24 @@ def _verify_approval(
     approver = approval.get("approver")
     appr_command = approval.get("command")
     appr_target = approval.get("target")
+    appr_cwd = approval.get("cwd")
     expires_raw = approval.get("expires_utc")
 
     if not isinstance(approval_id, str) or not isinstance(approver, str):
         return False, "approval_missing_identity", None
     if not isinstance(appr_command, str) or not isinstance(appr_target, str):
         return False, "approval_missing_binding", None
+    if appr_cwd is not None and (not isinstance(appr_cwd, str) or not appr_cwd.strip()):
+        return False, "approval_invalid_cwd", None
 
     try:
         norm_aid = _require_id(approval_id, field_name="approval.approval_id", operation=operation)
         norm_approver = _require_id(approver, field_name="approval.approver", operation=operation)
     except TargetFailure:
         return False, "approval_invalid_identity", None
+
+    if norm_aid in consumed_ids or token in consumed_tokens:
+        return False, "approval_replayed_denied", None
 
     if _is_wildcard_target(appr_target) or _is_wildcard_target(target):
         return False, "wildcard_target_denied", None
@@ -534,6 +685,8 @@ def _verify_approval(
         return False, "approval_command_mismatch", None
     if not hmac.compare_digest(appr_target, target):
         return False, "approval_target_mismatch", None
+    if (appr_cwd or "") != (cwd or ""):
+        return False, "approval_cwd_mismatch", None
 
     if requester and hmac.compare_digest(requester.strip().lower(), norm_approver.lower()):
         return False, "self_approval_denied", None
@@ -552,14 +705,18 @@ def _verify_approval(
         command=appr_command,
         target=appr_target,
         approver=norm_approver,
+        cwd=appr_cwd,
         expires_utc=expires_raw if isinstance(expires_raw, str) else None,
     )
     if not hmac.compare_digest(expected_token, token):
         return False, "approval_token_mismatch", None
 
+    consumed_ids.add(norm_aid)
+    consumed_tokens.add(token)
     return True, "approval_verified", {
         "approval_id": norm_aid,
         "approver": norm_approver,
+        "cwd": appr_cwd,
         "token_prefix": token[:17],
         "expires_utc": expires_raw.strip() if isinstance(expires_raw, str) and expires_raw.strip() else None,
     }
@@ -574,6 +731,7 @@ def evaluate_destructive_guard(
     op = "evaluate_destructive_guard"
     if not isinstance(spec, dict):
         raise TargetFailure("malformed", "Destructive guard spec must be a JSON object", operation=op)
+    _reject_unknown_keys(spec, _ALLOWED_GUARD_SPEC_KEYS, context="destructive_guard")
 
     fail_on_blocked = _require_strict_bool(spec.get("fail_on_blocked", True), field_name="fail_on_blocked", operation=op)
     allow_opaque_wrappers = _require_strict_bool(
@@ -581,6 +739,26 @@ def evaluate_destructive_guard(
         field_name="allow_opaque_wrappers",
         operation=op,
     )
+    allowlist_present = "allowlist" in spec
+    allowlist_folded: set[str] | None = None
+    if allowlist_present:
+        raw_allow = spec["allowlist"]
+        if not isinstance(raw_allow, list) or not all(isinstance(x, str) and x.strip() for x in raw_allow):
+            raise TargetFailure("malformed", "Field 'allowlist' must be a list of non-empty strings", operation=op)
+        allowlist_folded = {_fold_identifier(x.strip()) for x in raw_allow}
+
+    consumed_ids: set[str] = set()
+    if "used_approval_ids" in spec:
+        raw_used_ids = spec["used_approval_ids"]
+        if not isinstance(raw_used_ids, list) or not all(isinstance(x, str) and x.strip() for x in raw_used_ids):
+            raise TargetFailure("malformed", "Field 'used_approval_ids' must be a list of non-empty strings", operation=op)
+        consumed_ids.update(x.strip() for x in raw_used_ids)
+    consumed_tokens: set[str] = set()
+    if "used_tokens" in spec:
+        raw_used_toks = spec["used_tokens"]
+        if not isinstance(raw_used_toks, list) or not all(isinstance(x, str) and x.strip() for x in raw_used_toks):
+            raise TargetFailure("malformed", "Field 'used_tokens' must be a list of non-empty strings", operation=op)
+        consumed_tokens.update(x.strip().lower() for x in raw_used_toks)
     flags: list[dict[str, str]] = []
     guard_id = _require_id(spec.get("guard_id") or "destructive-guard-001", field_name="guard_id", operation=op)
     guard_label = _sanitize_label(spec.get("label") or guard_id, fallback=guard_id, flags=flags, ref=guard_id)
@@ -605,6 +783,7 @@ def evaluate_destructive_guard(
     for idx, ap in enumerate(raw_approvals):
         if not isinstance(ap, dict):
             raise TargetFailure("malformed", f"approvals[{idx}] must be an object", operation=op)
+        _reject_unknown_keys(ap, _ALLOWED_APPROVAL_KEYS, context=f"approvals[{idx}]")
         aid = _require_id(ap.get("approval_id"), field_name=f"approvals[{idx}].approval_id", operation=op)
         if aid in approvals_by_id:
             raise TargetFailure("conflict", f"Duplicate approval_id {aid!r}", operation=op)
@@ -620,6 +799,7 @@ def evaluate_destructive_guard(
     for idx, req in enumerate(raw_requests):
         if not isinstance(req, dict):
             raise TargetFailure("malformed", f"requests[{idx}] must be an object", operation=op)
+        _reject_unknown_keys(req, _ALLOWED_REQUEST_KEYS, context=f"requests[{idx}]")
         req_id = _require_id(req.get("request_id"), field_name=f"requests[{idx}].request_id", operation=op)
         if req_id in seen_req_ids:
             raise TargetFailure("conflict", f"Duplicate request_id {req_id!r}", operation=op)
@@ -633,6 +813,9 @@ def evaluate_destructive_guard(
         if target is not None and not isinstance(target, str):
             raise TargetFailure("malformed", f"requests[{idx}].target must be a string or null", operation=op)
         target_str = target if isinstance(target, str) else ""
+        cwd = req.get("cwd")
+        if cwd is not None and (not isinstance(cwd, str) or not cwd.strip()):
+            raise TargetFailure("malformed", f"requests[{idx}].cwd must be a non-empty string or null", operation=op)
         requester = req.get("requester")
         if requester is not None:
             requester = _require_id(requester, field_name=f"requests[{idx}].requester", operation=op)
@@ -643,8 +826,23 @@ def evaluate_destructive_guard(
             ref_aid = _require_id(req.get("approval_id"), field_name=f"requests[{idx}].approval_id", operation=op)
             approval_obj = approvals_by_id.get(ref_aid)
 
+        cmd_verb = _fold_identifier(command.strip().split()[0])
         approval_meta: dict[str, Any] | None = None
-        if cls["obfuscated"]:
+        if allowlist_folded is not None and len(allowlist_folded) == 0:
+            # Empty allowlist denies ALL — never falls back to denylist.
+            if cls["destructive"]:
+                destructive_count += 1
+            if cls["obfuscated"]:
+                obfuscated_count += 1
+            decision = "deny"
+            allowed = False
+            reason = "empty_allowlist_denies_all"
+        elif cls["unparseable"]:
+            destructive_count += 1
+            decision = "deny"
+            allowed = False
+            reason = "unparseable_command_denied"
+        elif cls["obfuscated"]:
             obfuscated_count += 1
             destructive_count += 1
             decision = "deny"
@@ -665,8 +863,11 @@ def evaluate_destructive_guard(
                     approval=approval_obj,
                     command=command,
                     target=target_str,
+                    cwd=cwd,
                     requester=requester,
                     evaluated_at=evaluated_at,
+                    consumed_ids=consumed_ids,
+                    consumed_tokens=consumed_tokens,
                     operation=op,
                 )
                 if ok:
@@ -676,6 +877,10 @@ def evaluate_destructive_guard(
                 else:
                     decision = "deny"
                     allowed = False
+        elif allowlist_folded is not None and cmd_verb not in allowlist_folded:
+            decision = "deny"
+            allowed = False
+            reason = "not_in_allowlist_denied"
         elif cls["opaque_wrapper"] and not allow_opaque_wrappers:
             decision = "deny"
             allowed = False
@@ -770,7 +975,7 @@ def run_destructive_guard_manifest(manifest_path: str | Path, *, budgets: Budget
     """Load a destructive-guard manifest strictly, classify commands, pack a sealed bundle, and export KG triples."""
     b = budgets or Budgets()
     mp = Path(manifest_path)
-    spec = strict_read_json(mp, b.max_bytes, operation="run_destructive_guard_manifest")
+    spec = _strict_read_packet_json(mp, b.max_bytes, operation="run_destructive_guard_manifest")
     env = evaluate_destructive_guard(spec, source_label=str(mp))
     data = env["facets"]["destructive_guard"]["data"]
     coverage = env["facets"]["destructive_guard"]["coverage"]
