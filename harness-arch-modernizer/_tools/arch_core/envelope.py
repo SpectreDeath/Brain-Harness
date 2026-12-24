@@ -47,6 +47,7 @@ class CoverageDeclaration:
     status: str = "complete"
     truncated: bool = False
     omitted_count: int = 0
+    allow_absence_claim: bool = True
 
     def __post_init__(self) -> None:
         if self.scope not in VALID_COVERAGE_SCOPES:
@@ -58,7 +59,12 @@ class CoverageDeclaration:
 
     @property
     def absence_claimable(self) -> bool:
-        return self.status == "complete" and not self.truncated and self.omitted_count == 0
+        return (
+            self.allow_absence_claim
+            and self.status == "complete"
+            and not self.truncated
+            and self.omitted_count == 0
+        )
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -70,12 +76,25 @@ class CoverageDeclaration:
         }
 
     @classmethod
-    def complete(cls, scope: str = "root") -> "CoverageDeclaration":
-        return cls(scope=scope)
+    def complete(cls, scope: str = "root", *, allow_absence_claim: bool = True) -> "CoverageDeclaration":
+        return cls(scope=scope, allow_absence_claim=allow_absence_claim)
 
     @classmethod
-    def partial(cls, omitted_count: int = 0, scope: str = "root", truncated: bool = True) -> "CoverageDeclaration":
-        return cls(scope=scope, status="partial", truncated=truncated, omitted_count=omitted_count)
+    def partial(
+        cls,
+        omitted_count: int = 0,
+        scope: str = "root",
+        truncated: bool = True,
+        *,
+        allow_absence_claim: bool = True,
+    ) -> "CoverageDeclaration":
+        return cls(
+            scope=scope,
+            status="partial",
+            truncated=truncated,
+            omitted_count=omitted_count,
+            allow_absence_claim=allow_absence_claim,
+        )
 
 
 def classify_facet(availability: FacetAvailability, coverage: CoverageDeclaration, item_count: int | None) -> str:

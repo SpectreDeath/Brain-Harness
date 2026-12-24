@@ -441,3 +441,46 @@ def test_empty_root_absence_claimable_false(tmp_path: Path) -> None:
     assert q_raw["coverage_status"] == "unknown"
     assert q_raw["answer_state"] == "unknown"
     assert q_raw["absence_claimable"] is False
+
+
+def test_negative_absence_claimable_false_across_all_surfaces(tmp_path: Path) -> None:
+    # 1. Fully-parsed clean root: coverage is complete, but facet/data/query/KG all report absence_claimable=False.
+    clean_root = tmp_path / "clean_root"
+    _write_py(clean_root / "alpha.py", "def compute(x: int) -> int:\n    return x + 1\n")
+    clean_env = index_code_graph(clean_root, root_label="clean_root")
+    clean_facet = clean_env["facets"]["spannercg"]
+    assert clean_facet["coverage"]["status"] == "complete"
+    assert clean_facet["coverage"]["omitted_count"] == 0
+    assert clean_facet["coverage"]["absence_claimable"] is False
+    assert clean_facet["state"] == "available"
+    assert clean_facet["data"]["absence_claimable"] is False
+    q_clean = query_who_calls(clean_env, "missing_symbol")
+    assert q_clean["absence_claimable"] is False
+    assert q_clean["answer_state"] == "unknown"
+    clean_bundle = pack_arch_bundle([clean_env], case_id="CLEAN-ABSENCE-1")
+    clean_triples = export_knowledge_graph_triples(clean_bundle)["triples"]
+    abs_triples = [t for t in clean_triples if t["predicate"] == "spannercg_absence_claimable"]
+    assert abs_triples and all(t["object"] == "false" for t in abs_triples)
+
+    # 2. Partial / truncated root (max_files=1 over 2 files): facet/data/query all report absence_claimable=False.
+    part_root = tmp_path / "part_root"
+    _write_py(part_root / "a.py", "def fa() -> int:\n    return 1\n")
+    _write_py(part_root / "b.py", "def fb() -> int:\n    return 2\n")
+    part_env = index_code_graph(part_root, budgets=SpannercgBudgets(max_files=1), root_label="part_root")
+    part_facet = part_env["facets"]["spannercg"]
+    assert part_facet["coverage"]["status"] == "partial"
+    assert part_facet["coverage"]["truncated"] is True
+    assert part_facet["coverage"]["omitted_count"] == 1
+    assert part_facet["coverage"]["absence_claimable"] is False
+    assert part_facet["data"]["absence_claimable"] is False
+    assert query_who_calls(part_env, "fb")["absence_claimable"] is False
+
+    # 3. Empty root: facet/data/query all remain absence_claimable=False.
+    empty_root = tmp_path / "empty_root_check"
+    empty_root.mkdir()
+    empty_env = index_code_graph(empty_root, root_label="empty_root_check")
+    empty_facet = empty_env["facets"]["spannercg"]
+    assert empty_facet["coverage"]["status"] == "unknown"
+    assert empty_facet["coverage"]["absence_claimable"] is False
+    assert empty_facet["data"]["absence_claimable"] is False
+    assert query_who_calls(empty_env, "anything")["absence_claimable"] is False

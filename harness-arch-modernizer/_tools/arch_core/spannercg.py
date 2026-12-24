@@ -916,6 +916,7 @@ def index_code_graph(
             status="unknown",
             truncated=budget_truncated,
             omitted_count=omitted_files + len(unparsed_files),
+            allow_absence_claim=False,
         )
     elif has_unparsed or budget_truncated or dynamic_call_count > 0 or dynamic_import_count > 0:
         cov = CoverageDeclaration(
@@ -923,9 +924,10 @@ def index_code_graph(
             status="partial",
             truncated=budget_truncated,
             omitted_count=omitted_files + len(unparsed_files),
+            allow_absence_claim=False,
         )
     else:
-        cov = CoverageDeclaration.complete("spannercg")
+        cov = CoverageDeclaration.complete("spannercg", allow_absence_claim=False)
 
     if state_path is not None:
         state_doc: dict[str, Any] = {
