@@ -96,6 +96,9 @@ _GUARDED_FOLDED_NAMES: frozenset[str] = frozenset({
     "shutilrmtree",
     "deleteall",
     "wipefs",
+    "terraformdestroy",
+    "dockervolumerm",
+    "kubectldelete",
 })
 _CAMEL_BOUNDARY_RX = re.compile(r"([a-z0-9])([A-Z])")
 _ALLOWED_GUARD_SPEC_KEYS = frozenset({
@@ -238,7 +241,7 @@ _DESTRUCTIVE_RULES: tuple[tuple[str, str, str, re.Pattern[str]], ...] = (
         "critical",
         re.compile(
             r"(?i)(?:^|[;&|(\s])git\s+(?:-[a-z]\s+\S+\s+)*push\s+"
-            r"(?:[^\n;&|]*\s)?(?:--force(?:-with-lease|-if-includes)?\b|-[a-z]*f[a-z]*\b|\+[A-Za-z0-9._/\-]+)"
+            r"(?:[^;&|]*\s)?(?:--force(?:-with-lease|-if-includes)?\b|--mirror\b|-[a-z]*f[a-z]*\b|\+[A-Za-z0-9._/\-]+)"
         ),
     ),
     (
@@ -305,7 +308,48 @@ _DESTRUCTIVE_RULES: tuple[tuple[str, str, str, re.Pattern[str]], ...] = (
         "chmod_chown_recursive_root",
         "system_destructive",
         "critical",
-        re.compile(r"(?i)(?:^|[;&|(\s])(?:chmod|chown)\s+[^\n;&|]*(?:-R\b|--recursive\b)[^\n;&|]*\s/(?:\s|$|[;&|)])"),
+        re.compile(r"(?i)(?:^|[;&|(\s])(?:chmod|chown)\s+[^;&|]*(?:-R\b|--recursive\b)[^;&|]*\s/(?:\s|$|[;&|)])"),
+    ),
+    (
+        "chmod_recursive_777",
+        "system_destructive",
+        "critical",
+        re.compile(r"(?i)(?:^|[;&|(\s])chmod\s+[^;&|]*(?:-[a-z]*R[a-z]*|--recursive\b)[^;&|]*\b0?777\b"),
+    ),
+    # File truncation operations
+    (
+        "file_truncate_zero",
+        "file_truncation",
+        "high",
+        re.compile(r"(?i)(?:^|[;&|(\s])truncate\s+[^;&|]*(?:-s\s*0(?:[A-Za-z]*)?\b|--size(?:=|\s+)0(?:[A-Za-z]*)?\b)"),
+    ),
+    (
+        "shell_redirect_truncate",
+        "file_truncation",
+        "high",
+        re.compile(
+            r"(?i)(?:^|[;&|(\s:])(?:1)?>(?:\|)?\s*(?!&|/dev/null\b|nul\b|=)(?:[\"'][^\"']+[\"']|[A-Za-z0-9_./~:\\-]+)"
+            r"|(?:^|[;&|(\s])cp\s+/dev/null\s+\S+"
+        ),
+    ),
+    # Infrastructure / container destructive operations
+    (
+        "terraform_destroy",
+        "infra_destructive",
+        "critical",
+        re.compile(r"(?i)(?:^|[;&|(\s])(?:terraform|tofu)\s+(?:destroy\b|apply\s+[^;&|]*-destroy\b)"),
+    ),
+    (
+        "docker_volume_rm",
+        "infra_destructive",
+        "critical",
+        re.compile(r"(?i)(?:^|[;&|(\s])docker\s+(?:volume\s+(?:rm|remove|prune)\b|system\s+prune\b)"),
+    ),
+    (
+        "kubectl_delete",
+        "infra_destructive",
+        "critical",
+        re.compile(r"(?i)(?:^|[;&|(\s])kubectl\s+(?:-[A-Za-z0-9\-]+(?:\s+|=)\S+\s+)*delete\b"),
     ),
     (
         "system_power_or_kill_all",

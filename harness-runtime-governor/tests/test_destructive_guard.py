@@ -519,3 +519,76 @@ def test_matrix_guard_unknown_keys_and_duplicate_json_keys_rejected(tmp_path: Pa
         run_destructive_guard_manifest(dup)
     assert exc_dup.value.failure_kind == "conflict"
 
+
+# --- Fix2 additional destructive families ---
+
+
+@pytest.mark.parametrize(
+    ("command", "expected_category"),
+    [
+        ("git push --mirror origin", "git_force_push"),
+        ("git push origin --mirror", "git_force_push"),
+        ("chmod -R 777 ./app", "system_destructive"),
+        ("chmod --recursive 0777 /var/www", "system_destructive"),
+        ("chmod -Rf 777 .", "system_destructive"),
+        ("truncate -s 0 app.log", "file_truncation"),
+        ("truncate -s0 app.log", "file_truncation"),
+        ("truncate --size=0 app.log", "file_truncation"),
+        ("truncate --size 0 app.log", "file_truncation"),
+        ("> config.json", "file_truncation"),
+        (">| config.json", "file_truncation"),
+        (": > config.json", "file_truncation"),
+        (":> config.json", "file_truncation"),
+        ("echo -n > config.json", "file_truncation"),
+        ("cat /dev/null > config.json", "file_truncation"),
+        ("cp /dev/null config.json", "file_truncation"),
+        ("1> config.json", "file_truncation"),
+        ('> "my file.log"', "file_truncation"),
+        ("terraform destroy", "infra_destructive"),
+        ("terraform destroy -auto-approve", "infra_destructive"),
+        ("terraform apply -destroy", "infra_destructive"),
+        ("tofu destroy", "infra_destructive"),
+        ("docker volume rm db_data", "infra_destructive"),
+        ("docker volume remove db_data", "infra_destructive"),
+        ("docker volume prune -f", "infra_destructive"),
+        ("docker system prune -a", "infra_destructive"),
+        ("kubectl delete deployment web", "infra_destructive"),
+        ("kubectl -n prod delete pod api-0", "infra_destructive"),
+        ("kubectl --context=prod delete ns staging", "infra_destructive"),
+        ("terraformDestroy", "guarded_identifier_variant"),
+        ("docker_volume_rm db_data", "guarded_identifier_variant"),
+        ("kubectl-delete pod api-0", "guarded_identifier_variant"),
+    ],
+)
+def test_fix2_additional_destructive_families_blocked(command: str, expected_category: str) -> None:
+    cls = classify_command(command)
+    assert cls["destructive"] is True, (command, cls)
+    assert expected_category in cls["categories"], (command, cls)
+    assert cls["executed"] is False
+    env = evaluate_destructive_guard(
+        {"guard_id": "g-fix2", "fail_on_blocked": False, "requests": [{"request_id": "r1", "command": command, "target": "t"}]}
+    )
+    dec = env["facets"]["destructive_guard"]["data"]["decisions"][0]
+    assert dec["decision"] == "deny"
+    assert dec["allowed"] is False
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "chmod 644 app.py",
+        "echo hi >> app.log",
+        "ls 2>/dev/null",
+        "ls >/dev/null",
+        "ls 2>&1",
+        "terraform plan",
+        "docker volume ls",
+        "kubectl get pods -n prod",
+    ],
+)
+def test_fix2_benign_lookalikes_still_allowed(command: str) -> None:
+    cls = classify_command(command)
+    assert cls["destructive"] is False, (command, cls)
+    assert cls["obfuscated"] is False
+
+
