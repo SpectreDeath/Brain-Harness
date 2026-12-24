@@ -306,3 +306,211 @@ def test_cli_change_packet_valid_and_forged(tmp_path: Path) -> None:
     )
     assert bad.returncode == 2
     assert json.loads(bad.stderr)["integrity_check"] == "packet_seal"
+
+
+# --- Addendum negative-test matrix (2026-12-24) ---
+
+
+def test_matrix_missing_vs_empty_fields(tmp_path: Path) -> None:
+    # Missing tests or empty tests[] is NEVER "tests passed" or complete/absence-claimable.
+    for idx, mutate in enumerate([
+        lambda s: s.pop("tests", None),
+        lambda s: s.__setitem__("tests", []),
+    ]):
+        spec, root = _build_workspace(tmp_path / f"empty_tests_{idx}")
+        mutate(spec)
+        spec["claims"][0]["tests"] = []
+        spec["packet_seal"] = compute_packet_seal(spec, base_dir=root)
+        env = evaluate_change_packet(spec, base_dir=root)
+        data = env["facets"]["change_packet"]["data"]
+        assert data["complete"] is False
+        assert data["absence_claimable"] is False
+        assert data["status"] == "incomplete"
+
+    # Missing diff_file -> never complete / absence_claimable=false.
+    spec_nodiff, root_nodiff = _build_workspace(tmp_path / "nodiff")
+    spec_nodiff.pop("diff_file", None)
+    spec_nodiff.pop("diff_sha256", None)
+    spec_nodiff["packet_seal"] = compute_packet_seal(spec_nodiff, base_dir=root_nodiff)
+    data_nd = evaluate_change_packet(spec_nodiff, base_dir=root_nodiff)["facets"]["change_packet"]["data"]
+    assert data_nd["complete"] is False
+    assert data_nd["absence_claimable"] is False
+
+    # Missing / empty receipts -> test cannot bind -> never complete.
+    spec_norec, root_norec = _build_workspace(tmp_path / "norec")
+    spec_norec["receipt_files"] = []
+    spec_norec["receipts"] = {}
+    spec_norec["tests"][0].pop("receipt_ref", None)
+    spec_norec["tests"][0].pop("step_id", None)
+    spec_norec["tests"][0].pop("test_digest", None)
+    spec_norec["packet_seal"] = compute_packet_seal(spec_norec, base_dir=root_norec)
+    data_nr = evaluate_change_packet(spec_norec, base_dir=root_norec)["facets"]["change_packet"]["data"]
+    assert data_nr["complete"] is False
+    assert data_nr["absence_claimable"] is False
+
+    # Explicit empty / wrong-type required containers and strings rejected.
+    bad_mutations = [
+        lambda s: s.__setitem__("diff_file", ""),
+        lambda s: s.__setitem__("files_root", ""),
+        lambda s: s.__setitem__("files", []),
+        lambda s: s.pop("files", None),
+        lambda s: s.__setitem__("files", {}),
+        lambda s: s.__setitem__("tests", {}),
+        lambda s: s.__setitem__("claims", []),
+        lambda s: s.pop("claims", None),
+        lambda s: s.__setitem__("receipt_files", None),
+        lambda s: s.__setitem__("receipts", None),
+        lambda s: s["tests"][0].__setitem__("receipt_ref", ""),
+    ]
+    for idx, mut in enumerate(bad_mutations):
+        sp, rt = _build_workspace(tmp_path / f"bad_empty_{idx}")
+        mut(sp)
+        with pytest.raises(TargetFailure):
+            evaluate_change_packet(sp, base_dir=rt)
+
+
+@pytest.mark.parametrize("bad_count", [True, False, 1.0, 1.5, float("nan"), float("inf"), float("-inf"), -1, "1", None])
+def test_matrix_bad_numeric_counts_rejected(tmp_path: Path, bad_count: object) -> None:
+    spec, root = _build_workspace(tmp_path)
+    spec["test_count"] = bad_count
+    with pytest.raises(TargetFailure) as exc:
+        evaluate_change_packet(spec, base_dir=root)
+    assert exc.value.failure_kind == "malformed"
+
+
+@pytest.mark.parametrize("bad_bool", ["true", "false", 0, 1, None])
+def test_matrix_bad_boolean_flags_rejected(tmp_path: Path, bad_bool: object) -> None:
+    spec, root = _build_workspace(tmp_path)
+    spec["fail_on_overclaim"] = bad_bool
+    with pytest.raises(TargetFailure) as exc:
+        evaluate_change_packet(spec, base_dir=root)
+    assert exc.value.failure_kind == "malformed"
+
+    spec2, root2 = _build_workspace(tmp_path / "passed_flag")
+    spec2["tests"][0]["passed"] = bad_bool
+    with pytest.raises(TargetFailure) as exc2:
+        evaluate_change_packet(spec2, base_dir=root2)
+    assert exc2.value.failure_kind == "malformed"
+
+    spec3, root3 = _build_workspace(tmp_path / "complete_flag")
+    spec3["complete"] = bad_bool
+    with pytest.raises(TargetFailure) as exc3:
+        evaluate_change_packet(spec3, base_dir=root3)
+    assert exc3.value.failure_kind == "malformed"
+
+
+def test_matrix_passed_and_complete_flag_contradictions_rejected(tmp_path: Path) -> None:
+    spec, root = _build_workspace(tmp_path, test_outcome="failed")
+    spec["tests"][0]["passed"] = True
+    with pytest.raises(TargetFailure) as exc:
+        evaluate_change_packet(spec, base_dir=root)
+    assert exc.value.integrity_check == "test_passed_flag_mismatch"
+
+    spec2, root2 = _build_workspace(tmp_path / "overclaim_bool", second_test_outcome="not_run")
+    spec2["complete"] = True
+    with pytest.raises(TargetFailure) as exc2:
+        evaluate_change_packet(spec2, base_dir=root2)
+    assert exc2.value.integrity_check == "overclaim"
+
+
+def test_matrix_internal_inconsistency_even_when_resealed(tmp_path: Path) -> None:
+    # File declared in packet but absent from diff -> never complete, overclaim rejected.
+    spec, root = _build_workspace(tmp_path / "extra_file")
+    extra = root / "files" / "extra.py"
+    extra.write_text("# extra\n", encoding="utf-8")
+    spec["files"].append({"path": "extra.py", "change": "added", "sha256": sha256_hex(extra.read_bytes()), "before_sha256": None})
+    spec["packet_seal"] = compute_packet_seal(spec, base_dir=root)
+    data = evaluate_change_packet(spec, base_dir=root)["facets"]["change_packet"]["data"]
+    assert data["complete"] is False
+    assert data["files_not_in_diff"] == ["extra.py"]
+
+    # Test count mismatch rejected even if seal recomputed.
+    spec2, root2 = _build_workspace(tmp_path / "count_mismatch")
+    spec2["test_count"] = 2
+    with pytest.raises(TargetFailure) as exc2:
+        evaluate_change_packet(spec2, base_dir=root2)
+    assert exc2.value.integrity_check == "count_mismatch"
+
+    # Step named without receipt reference rejected.
+    spec3, root3 = _build_workspace(tmp_path / "step_no_rec")
+    spec3["tests"][0].pop("receipt_ref", None)
+    with pytest.raises(TargetFailure) as exc3:
+        evaluate_change_packet(spec3, base_dir=root3)
+    assert exc3.value.integrity_check == "step_without_receipt"
+
+    # Receipt cited outside packet -> unverified -> never complete.
+    spec4, root4 = _build_workspace(tmp_path / "ext_rec")
+    spec4["claims"][0]["receipts"].append("compb:" + "1" * 64)
+    spec4["packet_seal"] = compute_packet_seal(spec4, base_dir=root4)
+    d4 = evaluate_change_packet(spec4, base_dir=root4)["facets"]["change_packet"]["data"]
+    assert d4["complete"] is False
+    assert d4["unverified_claims"] == ["claim-alpha"]
+
+    # Duplicate file paths (exact and case-collision) with different digests rejected.
+    for idx, dup_path in enumerate(["alpha.py", "ALPHA.py"]):
+        sp, rt = _build_workspace(tmp_path / f"dup_{idx}")
+        sp["files"].append({"path": dup_path, "change": "modified", "sha256": "a" * 64, "before_sha256": None})
+        with pytest.raises(TargetFailure) as exc_d:
+            evaluate_change_packet(sp, base_dir=rt)
+        assert exc_d.value.failure_kind == "conflict"
+
+
+@pytest.mark.parametrize("bad_digest", ["", "garbage", "abcd", "sha256:" + "a" * 64, "z" * 64])
+def test_matrix_bad_digests_rejected(tmp_path: Path, bad_digest: str) -> None:
+    spec, root = _build_workspace(tmp_path)
+    spec["diff_sha256"] = bad_digest
+    with pytest.raises(TargetFailure) as exc:
+        evaluate_change_packet(spec, base_dir=root)
+    assert exc.value.failure_kind == "malformed"
+
+    spec2, root2 = _build_workspace(tmp_path / "bad_seal")
+    spec2["packet_seal"] = bad_digest
+    with pytest.raises(TargetFailure) as exc2:
+        evaluate_change_packet(spec2, base_dir=root2)
+    assert exc2.value.failure_kind == "malformed"
+
+
+@pytest.mark.parametrize("bad_date", ["", "2026-02-30T00:00:00Z", "2026-13-01T00:00:00Z", "2026-01-01T25:00:00Z", "not-a-date", 20261224])
+def test_matrix_invalid_calendar_dates_rejected(tmp_path: Path, bad_date: object) -> None:
+    spec, root = _build_workspace(tmp_path)
+    spec["sealed_at_utc"] = bad_date
+    with pytest.raises(TargetFailure) as exc:
+        evaluate_change_packet(spec, base_dir=root)
+    assert exc.value.failure_kind == "malformed"
+
+
+def test_matrix_unknown_keys_non_objects_and_duplicate_json_keys_rejected(tmp_path: Path) -> None:
+    spec, root = _build_workspace(tmp_path)
+    for idx, mut in enumerate([
+        lambda s: s.__setitem__("pakcet_seal", "x"),
+        lambda s: s["files"][0].__setitem__("sha257", "0" * 64),
+        lambda s: s["tests"][0].__setitem__("outcm", "passed"),
+        lambda s: s["claims"][0].__setitem__("extra_typo", True),
+        lambda s: s.__setitem__("files", ["not-an-object"]),
+        lambda s: s.__setitem__("tests", ["not-an-object"]),
+        lambda s: s.__setitem__("claims", ["not-an-object"]),
+    ]):
+        sp, rt = _build_workspace(tmp_path / f"unknown_{idx}")
+        mut(sp)
+        with pytest.raises(TargetFailure) as exc:
+            evaluate_change_packet(sp, base_dir=rt)
+        assert exc.value.failure_kind == "malformed"
+
+    with pytest.raises(TargetFailure):
+        evaluate_change_packet(["not-a-dict"], base_dir=root)  # type: ignore[arg-type]
+
+    dup_json = tmp_path / "dup_keys.json"
+    dup_json.write_text('{"packet_id": "a", "packet_id": "b"}\n', encoding="utf-8")
+    with pytest.raises(TargetFailure) as exc_dup:
+        run_change_packet_manifest(dup_json)
+    assert exc_dup.value.failure_kind == "conflict"
+
+
+@pytest.mark.parametrize("bad_path", ["/etc/passwd", "C:/tmp/alpha.py", "C:\\tmp\\alpha.py", "../alpha.py", "./alpha.py", "dir//alpha.py"])  # hygiene: allow-synthetic-path
+def test_matrix_bad_paths_rejected(tmp_path: Path, bad_path: str) -> None:
+    spec, root = _build_workspace(tmp_path)
+    spec["files"][0]["path"] = bad_path
+    with pytest.raises(TargetFailure) as exc:
+        evaluate_change_packet(spec, base_dir=root)
+    assert exc.value.failure_kind == "access"
+

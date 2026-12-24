@@ -312,3 +312,210 @@ def test_cli_guard_destructive_valid_and_blocked(tmp_path: Path) -> None:
     )
     assert bad.returncode == 2
     assert json.loads(bad.stderr)["integrity_check"] == "destructive_guard_blocked"
+
+
+# --- Addendum negative-test matrix (2026-12-24) ---
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "rm\t -rf /tmp/x",
+        "rm\n-r\n-f /tmp/x",
+        "rm \\\n-rf /tmp/x",
+        "git\treset\n--hard HEAD~1",
+        "ls && rm -rf /tmp/x",
+        "false || git reset --hard",
+        "echo ok; DROP TABLE records",
+        "echo ok | xargs rm -rf",
+        "find . -print0 | xargs -0 rm",
+        "find . -name '*.tmp' -delete",
+        "echo $(rm -rf /tmp/x)",
+        "echo `rm -rf /tmp/x`",
+        "env rm -rf /tmp/x",
+        "sudo rm -rf /tmp/x",
+        "command rm -rf /tmp/x",
+        "nohup rm -rf /tmp/x",
+        "timeout 10 rm -rf /tmp/x",
+        "DROP TABLE users",
+        "Drop Table users",
+        "dRoP dAtAbAsE app",
+        "D/**/ROP /*x*/ T/**/ABLE users",
+        "git push -f origin main",
+        "git push --force-with-lease origin main",
+        "git push --force-if-includes origin main",
+        "git reset --hard origin/main",
+        "Remove-Item -Rec -For ./dist",
+        "Remove-Item -Recu -Forc ./dist",
+        "ri -r -fo ./dist",
+        "rd /s /q cache",
+        "rmdir /s /q cache",
+        "del /s cache",
+        "erase /s cache",
+        "format C:",
+        "format.com D: /q",
+        "Format-Volume -DriveLetter D",
+        "Clear-Disk -Number 1",
+        "diskpart",
+        "removeItem ./dist",
+        "remove_item ./dist",
+        "remove-item ./dist",
+        "dropTable users",
+        "drop_table users",
+        "clearDisk 1",
+        "formatVolume D",
+        "gitForcePush origin main",
+        "rmRf ./dist",
+    ],
+)
+def test_matrix_obfuscation_prefixes_xargs_windows_and_case_variants(command: str) -> None:
+    cls = classify_command(command)
+    assert cls["destructive"] is True, (command, cls)
+    assert cls["executed"] is False
+    env = evaluate_destructive_guard(
+        {"guard_id": "g-mat", "fail_on_blocked": False, "requests": [{"request_id": "r1", "command": command, "target": "t"}]}
+    )
+    dec = env["facets"]["destructive_guard"]["data"]["decisions"][0]
+    assert dec["decision"] == "deny", (command, dec)
+    assert dec["allowed"] is False
+
+
+def test_matrix_approval_cwd_replay_substring_whitespace_and_case_rejected() -> None:
+    base_cmd = "git push --force origin release-branch"
+    base_target = "origin/release-branch"
+    base_cwd = "repo/sub"
+    tok = compute_approval_token(
+        approval_id="appr-cwd",
+        command=base_cmd,
+        target=base_target,
+        approver="operator-01",
+        cwd=base_cwd,
+        expires_utc="2026-12-31T23:59:59Z",
+    )
+    approval = {
+        "approval_id": "appr-cwd",
+        "command": base_cmd,
+        "target": base_target,
+        "cwd": base_cwd,
+        "approver": "operator-01",
+        "expires_utc": "2026-12-31T23:59:59Z",
+        "token": tok,
+    }
+
+    # Different working directory rejected.
+    env_cwd = evaluate_destructive_guard({
+        "guard_id": "g-cwd",
+        "fail_on_blocked": False,
+        "evaluated_at_utc": "2026-12-24T18:00:00Z",
+        "requests": [{"request_id": "r1", "command": base_cmd, "target": base_target, "cwd": "repo/other", "requester": "agent-01", "approval": approval}],
+    })
+    assert env_cwd["facets"]["destructive_guard"]["data"]["decisions"][0]["reason"] == "approval_cwd_mismatch"
+
+    # Substring, superstring, whitespace variant, case variant all rejected (exact match rule).
+    for variant in [
+        "git push --force origin",
+        "git push --force origin release-branch --tags",
+        "git  push --force origin release-branch",
+        "GIT push --force origin release-branch",
+    ]:
+        env_v = evaluate_destructive_guard({
+            "guard_id": "g-var",
+            "fail_on_blocked": False,
+            "evaluated_at_utc": "2026-12-24T18:00:00Z",
+            "requests": [{"request_id": "r1", "command": variant, "target": base_target, "cwd": base_cwd, "requester": "agent-01", "approval": approval}],
+        })
+        assert env_v["facets"]["destructive_guard"]["data"]["decisions"][0]["reason"] == "approval_command_mismatch", variant
+
+    # Replayed token in same batch rejected on second request.
+    env_rep = evaluate_destructive_guard({
+        "guard_id": "g-replay-batch",
+        "fail_on_blocked": False,
+        "evaluated_at_utc": "2026-12-24T18:00:00Z",
+        "requests": [
+            {"request_id": "r1", "command": base_cmd, "target": base_target, "cwd": base_cwd, "requester": "agent-01", "approval": approval},
+            {"request_id": "r2", "command": base_cmd, "target": base_target, "cwd": base_cwd, "requester": "agent-01", "approval": approval},
+        ],
+    })
+    decs = env_rep["facets"]["destructive_guard"]["data"]["decisions"]
+    assert decs[0]["decision"] == "approve"
+    assert decs[1]["decision"] == "deny"
+    assert decs[1]["reason"] == "approval_replayed_denied"
+
+    # Pre-consumed token via used_approval_ids / used_tokens rejected.
+    env_used = evaluate_destructive_guard({
+        "guard_id": "g-replay-used",
+        "fail_on_blocked": False,
+        "evaluated_at_utc": "2026-12-24T18:00:00Z",
+        "used_approval_ids": ["appr-cwd"],
+        "requests": [{"request_id": "r1", "command": base_cmd, "target": base_target, "cwd": base_cwd, "requester": "agent-01", "approval": approval}],
+    })
+    assert env_used["facets"]["destructive_guard"]["data"]["decisions"][0]["reason"] == "approval_replayed_denied"
+
+
+@pytest.mark.parametrize("bad_cmd", ["", "   ", 123, True, None, {}, ["rm", "-rf", "/"]])
+def test_matrix_empty_non_string_and_list_commands_rejected(bad_cmd: object) -> None:
+    with pytest.raises(TargetFailure) as exc:
+        evaluate_destructive_guard({"guard_id": "g-bad-cmd", "requests": [{"request_id": "r1", "command": bad_cmd, "target": "t"}]})
+    assert exc.value.failure_kind == "malformed"
+
+
+@pytest.mark.parametrize(
+    ("command", "expected_reason"),
+    [
+        ('rm "unclosed', "unparseable_command_denied"),
+        ("git commit -m 'oops", "unparseable_command_denied"),
+        ("frobnicate -rf /data", "missing_approval"),
+        ("mytool --force --recursive target", "missing_approval"),
+        ("cleanup --purge", "missing_approval"),
+        ("customctl --delete-all", "missing_approval"),
+    ],
+)
+def test_matrix_unparseable_quoting_and_unknown_destructive_flags_fail_closed(command: str, expected_reason: str) -> None:
+    cls = classify_command(command)
+    assert cls["unparseable"] or cls["unknown_destructive_flags"] or cls["destructive"]
+    env = evaluate_destructive_guard(
+        {"guard_id": "g-unk", "fail_on_blocked": False, "requests": [{"request_id": "r1", "command": command, "target": "target"}]}
+    )
+    dec = env["facets"]["destructive_guard"]["data"]["decisions"][0]
+    assert dec["decision"] == "deny"
+    assert dec["allowed"] is False
+    assert dec["reason"] == expected_reason
+
+
+def test_matrix_empty_allowlist_denies_all_and_nonempty_allowlist_enforced() -> None:
+    env_empty = evaluate_destructive_guard({
+        "guard_id": "g-empty-allow",
+        "fail_on_blocked": False,
+        "allowlist": [],
+        "requests": [{"request_id": "r1", "command": "ls -la", "target": "."}],
+    })
+    dec = env_empty["facets"]["destructive_guard"]["data"]["decisions"][0]
+    assert dec["decision"] == "deny"
+    assert dec["reason"] == "empty_allowlist_denies_all"
+
+    env_nonempty = evaluate_destructive_guard({
+        "guard_id": "g-nonempty-allow",
+        "fail_on_blocked": False,
+        "allowlist": ["git"],
+        "requests": [
+            {"request_id": "r1", "command": "git status", "target": "."},
+            {"request_id": "r2", "command": "pytest -q tests/", "target": "tests/"},
+        ],
+    })
+    decs = env_nonempty["facets"]["destructive_guard"]["data"]["decisions"]
+    assert decs[0]["decision"] == "allow"
+    assert decs[1]["decision"] == "deny"
+    assert decs[1]["reason"] == "not_in_allowlist_denied"
+
+
+def test_matrix_guard_unknown_keys_and_duplicate_json_keys_rejected(tmp_path: Path) -> None:
+    with pytest.raises(TargetFailure) as exc:
+        evaluate_destructive_guard({"guard_id": "g-typo", "fail_on_bloked": False, "requests": [{"request_id": "r1", "command": "ls"}]})
+    assert exc.value.failure_kind == "malformed"
+
+    dup = tmp_path / "dup_guard.json"
+    dup.write_text('{"guard_id": "g1", "guard_id": "g2", "requests": [{"request_id": "r1", "command": "ls"}]}\n', encoding="utf-8")
+    with pytest.raises(TargetFailure) as exc_dup:
+        run_destructive_guard_manifest(dup)
+    assert exc_dup.value.failure_kind == "conflict"
+
