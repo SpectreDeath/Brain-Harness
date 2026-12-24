@@ -571,3 +571,46 @@ def test_fix2_declared_quoted_space_creation_diff_accepted(tmp_path: Path) -> No
     assert "dir/my file.py" in data["diff"]["touched"]
 
 
+# --- Fix3 unparseable diff header-like lines never skipped ---
+
+
+@pytest.mark.parametrize(
+    "bad_diff",
+    [
+        'diff --git "a/unclosed b/foo.py\n',
+        "diff --git onlyone\n",
+        "diff --git a/my file.py b/my file.py\n",
+        "diff -u a/foo.py b/foo.py\n",
+        '+++ "b/unclosed.py\n',
+        "+++   \n",
+        "---   \n",
+        '--- a/foo.py\n+++ "b/foo.py" trailing\n',
+        "rename from \n",
+        "copy to \n",
+    ],
+)
+def test_fix3_unparseable_diff_header_like_line_rejected(tmp_path: Path, bad_diff: str) -> None:
+    spec, root = _build_workspace(tmp_path)
+    diff_path = root / "change.diff"
+    diff_path.write_text(diff_path.read_text(encoding="utf-8") + bad_diff, encoding="utf-8")
+    spec["diff_sha256"] = sha256_hex(diff_path.read_bytes())
+    with pytest.raises(TargetFailure) as exc:
+        evaluate_change_packet(spec, base_dir=root)
+    assert exc.value.integrity_check == "diff_header_unparseable"
+
+
+def test_fix3_rename_to_undeclared_file_rejected(tmp_path: Path) -> None:
+    spec, root = _build_workspace(tmp_path)
+    diff_path = root / "change.diff"
+    diff_path.write_text(
+        diff_path.read_text(encoding="utf-8") + "rename from alpha.py\nrename to hidden_target.py\n",
+        encoding="utf-8",
+    )
+    spec["diff_sha256"] = sha256_hex(diff_path.read_bytes())
+    with pytest.raises(TargetFailure) as exc:
+        evaluate_change_packet(spec, base_dir=root)
+    assert exc.value.integrity_check == "diff_undeclared_files"
+    assert "hidden_target.py" in str(exc.value)
+
+
+

@@ -18,6 +18,10 @@ Original stdlib implementation (no new dependencies):
   inert plain-text labels.
 - Limitations: static pattern/token classification cannot guarantee semantic equivalence
   across arbitrary interpreters; unknown opaque wrappers fail closed by design.
+  Cloud-provider delete CLIs (`aws`, `az`, `gcloud`, etc.) are explicitly de-scoped from
+  static rule coverage in this pure-stdlib guard (enforce via cloud IAM/SCP policies);
+  `terraform`/`tofu destroy`, `docker volume rm/prune`, `docker system prune`, and
+  `kubectl delete` remain covered.
 """
 
 from __future__ import annotations
@@ -248,25 +252,25 @@ _DESTRUCTIVE_RULES: tuple[tuple[str, str, str, re.Pattern[str]], ...] = (
         "git_hard_reset",
         "git_hard_reset",
         "critical",
-        re.compile(r"(?i)(?:^|[;&|(\s])git\s+(?:-[a-z]\s+\S+\s+)*reset\s+[^\n;&|]*--hard\b"),
+        re.compile(r"(?i)(?:^|[;&|(\s])git\s+(?:-[a-z]\s+\S+\s+)*reset\s+[^;&|]*--hard\b"),
     ),
     (
         "git_clean_force",
         "git_hard_reset",
         "high",
-        re.compile(r"(?i)(?:^|[;&|(\s])git\s+(?:-[a-z]\s+\S+\s+)*clean\s+[^\n;&|]*(?:-[a-z]*f[a-z]*|--force\b)"),
+        re.compile(r"(?i)(?:^|[;&|(\s])git\s+(?:-[a-z]\s+\S+\s+)*clean\s+[^;&|]*(?:-[a-z]*f[a-z]*|--force\b)"),
     ),
     (
         "git_branch_force_delete",
         "git_hard_reset",
         "high",
-        re.compile(r"(?i)(?:^|[;&|(\s])git\s+(?:-[a-z]\s+\S+\s+)*branch\s+[^\n;&|]*(?:-D\b|--delete\s+--force\b)"),
+        re.compile(r"(?i)(?:^|[;&|(\s])git\s+(?:-[a-z]\s+\S+\s+)*branch\s+[^;&|]*(?:-D\b|--delete\s+--force\b)"),
     ),
     (
         "git_checkout_discard_all",
         "git_hard_reset",
         "high",
-        re.compile(r"(?i)(?:^|[;&|(\s])git\s+(?:-[a-z]\s+\S+\s+)*(?:checkout|restore)\s+[^\n;&|]*(?:--\s+\.(?:\s|$)|--worktree\s+\.(?:\s|$))"),
+        re.compile(r"(?i)(?:^|[;&|(\s])git\s+(?:-[a-z]\s+\S+\s+)*(?:checkout|restore)\s+[^;&|]*(?:--\s+\.(?:\s|$)|--worktree\s+\.(?:\s|$))"),
     ),
     # SQL destructive operations
     (
@@ -308,27 +312,39 @@ _DESTRUCTIVE_RULES: tuple[tuple[str, str, str, re.Pattern[str]], ...] = (
         "chmod_chown_recursive_root",
         "system_destructive",
         "critical",
-        re.compile(r"(?i)(?:^|[;&|(\s])(?:chmod|chown)\s+[^;&|]*(?:-R\b|--recursive\b)[^;&|]*\s/(?:\s|$|[;&|)])"),
+        re.compile(
+            r"(?i)(?:^|[;&|(\s])(?:chmod|chown)\s+"
+            r"(?=[^;&|]*(?:-[a-z]*R[a-z]*|--recursive\b))"
+            r"(?=[^;&|]*\s/(?:\s|$|[;&|)]))"
+        ),
     ),
     (
         "chmod_recursive_777",
         "system_destructive",
         "critical",
-        re.compile(r"(?i)(?:^|[;&|(\s])chmod\s+[^;&|]*(?:-[a-z]*R[a-z]*|--recursive\b)[^;&|]*\b0?777\b"),
+        re.compile(
+            r"(?i)(?:^|[;&|(\s])chmod\s+"
+            r"(?=[^;&|]*(?:-[a-z]*R[a-z]*|--recursive\b))"
+            r"(?=[^;&|]*(?:\b0?777\b|a\+rwx\b|ugo\+rwx\b))"
+        ),
     ),
     # File truncation operations
     (
         "file_truncate_zero",
         "file_truncation",
         "high",
-        re.compile(r"(?i)(?:^|[;&|(\s])truncate\s+[^;&|]*(?:-s\s*0(?:[A-Za-z]*)?\b|--size(?:=|\s+)0(?:[A-Za-z]*)?\b)"),
+        re.compile(
+            r"(?i)(?:^|[;&|(\s])truncate\s+[^;&|]*(?:-s\s*(?:0(?:[A-Za-z]*)?|\$)|--size(?:=|\s+)(?:0(?:[A-Za-z]*)?|\$))"
+        ),
     ),
     (
         "shell_redirect_truncate",
         "file_truncation",
         "high",
         re.compile(
-            r"(?i)(?:^|[;&|(\s:])(?:1)?>(?:\|)?\s*(?!&|/dev/null\b|nul\b|=)(?:[\"'][^\"']+[\"']|[A-Za-z0-9_./~:\\-]+)"
+            r"(?i)(?:^|[;&|(\s:])(?:&|[0-9]+)?(?:<>|>\|?)\s*(?!&|/dev/null\b|nul\b|=)"
+            r"(?:[\"'][^\"']+[\"']|[A-Za-z0-9_./~:\\-]+)"
+            r"|(?:^|[;&|(\s:])(?:&|[0-9]+)?(?:<>|>\|?)\s*$"
             r"|(?:^|[;&|(\s])cp\s+/dev/null\s+\S+"
         ),
     ),
@@ -1007,8 +1023,9 @@ def evaluate_destructive_guard(
         ],
         limitations=[
             "Commands and approvals are parsed strictly as inert JSON data and never executed.",
-            "Approval tokens are unkeyed SHA-256 digests bound to exact command and target (tamper-evident, not keyed signatures).",
+            "Approval tokens are unkeyed SHA-256 digests bound to exact command, target, and cwd (tamper-evident, not keyed signatures).",
             "Obfuscated destructive commands fail closed even when an approval token is supplied.",
+            "Cloud-provider delete CLIs (aws, az, gcloud, etc.) are de-scoped from static rule coverage (enforce via cloud IAM/SCP policies).",
         ],
         source_mode="offline_capture",
         sha256=digest,

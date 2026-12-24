@@ -592,3 +592,55 @@ def test_fix2_benign_lookalikes_still_allowed(command: str) -> None:
     assert cls["obfuscated"] is False
 
 
+# --- Fix3 invariant close: chmod arg-order & fd truncation forms ---
+
+
+@pytest.mark.parametrize(
+    ("command", "expected_category"),
+    [
+        ("chmod 777 -R ./app", "system_destructive"),
+        ("chmod 777 ./app -R", "system_destructive"),
+        ("chmod 0777 --recursive /var/www", "system_destructive"),
+        ("chmod a+rwx -R ./app", "system_destructive"),
+        ("chmod -R a+rwx ./app", "system_destructive"),
+        ("chmod 777 -R /", "system_destructive"),
+        ("chown root:root -R /", "system_destructive"),
+        ("truncate -s $SIZE app.log", "file_truncation"),
+        ("2> error.log", "file_truncation"),
+        ("3> data.db", "file_truncation"),
+        ("3>| data.db", "file_truncation"),
+        ("&> out.log", "file_truncation"),
+        ("&>| out.log", "file_truncation"),
+        ("exec 3> data.db", "file_truncation"),
+        ("exec 3<> data.db", "file_truncation"),
+        (">config.json", "file_truncation"),
+        ("3>", "file_truncation"),
+    ],
+)
+def test_fix3_chmod_arg_order_and_fd_truncation_blocked(command: str, expected_category: str) -> None:
+    cls = classify_command(command)
+    assert cls["destructive"] is True, (command, cls)
+    assert expected_category in cls["categories"], (command, cls)
+    env = evaluate_destructive_guard(
+        {"guard_id": "g-fix3", "fail_on_blocked": False, "requests": [{"request_id": "r1", "command": command, "target": "t"}]}
+    )
+    dec = env["facets"]["destructive_guard"]["data"]["decisions"][0]
+    assert dec["decision"] == "deny"
+    assert dec["allowed"] is False
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "ls &> /dev/null",
+        "echo hi 1>> app.log",
+        "echo hi 2>> err.log",
+        "exec 3>&-",
+    ],
+)
+def test_fix3_benign_fd_forms_allowed(command: str) -> None:
+    cls = classify_command(command)
+    assert cls["destructive"] is False, (command, cls)
+
+
+

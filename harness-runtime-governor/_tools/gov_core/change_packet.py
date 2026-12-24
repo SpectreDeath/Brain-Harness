@@ -61,6 +61,11 @@ _DIFF_GIT_QUOTED_RX = re.compile(r'^diff --git "(?P<a>(?:\\.|[^"\\])+)" "(?P<b>(
 _DIFF_GIT_PLAIN_RX = re.compile(r"^diff --git (?P<a>a/\S+) (?P<b>b/\S+)\s*$")
 _DIFF_GIT_MIXED_RX = re.compile(r'^diff --git (?P<a>"(?:\\.|[^"\\])+"|\S+) (?P<b>"(?:\\.|[^"\\])+"|\S+)\s*$')
 _UNIFIED_HDR_RX = re.compile(r"^(?:---|\+\+\+)\s+(?P<rest>.+?)\s*$")
+_RENAME_COPY_HDR_RX = re.compile(r"^(?:rename|copy)\s+(?:from|to)\s+(?P<rest>.+?)\s*$")
+_QUOTED_HDR_TOKEN_RX = re.compile(r'^("(?:\\.|[^"\\])+")(?:\t.*)?$')
+_HEADER_LIKE_DIFF_RX = re.compile(r"^diff\s+(?:--git\b|-[a-zA-Z])")
+_HEADER_LIKE_UNIFIED_RX = re.compile(r"^(?:---|\+\+\+)(?:\s|$)")
+_HEADER_LIKE_RENAME_RX = re.compile(r"^(?:rename|copy)\s+(?:from|to)(?:\s|$)")
 
 _ALLOWED_SPEC_KEYS = frozenset({
     "packet_id",
@@ -260,29 +265,40 @@ def _unescape_git_quoted(raw: str) -> str:
     return "".join(out)
 
 
-def _normalize_diff_token(token: str, *, strip_prefix: str | None = None) -> str | None:
-    """Normalize a single diff header path token; return ``None`` for ``/dev/null``."""
+def _normalize_diff_token(token: str, *, strip_prefix: str | None = None, line_no: int = 0) -> str | None:
+    """Normalize a single diff header path token; fail closed on unparseable tokens, return ``None`` for ``/dev/null``."""
     raw = token.strip()
+    if not raw or "\x00" in raw:
+        raise _fail("integrity", f"Unparseable diff header token at line {line_no}", check="diff_header_unparseable")
     if raw.startswith('"'):
-        m = re.match(r'^("(?:\\.|[^"\\])+")', raw)
-        path = _unescape_git_quoted(m.group(1)) if m else _unescape_git_quoted(raw)
+        m = _QUOTED_HDR_TOKEN_RX.match(raw)
+        if not m:
+            raise _fail(
+                "integrity",
+                f"Unparseable quoted diff header path at line {line_no}: {raw[:80]!r}",
+                check="diff_header_unparseable",
+            )
+        path = _unescape_git_quoted(m.group(1))
     else:
         # Strip optional unified-diff timestamp separated by tab.
         path = raw.split("\t", 1)[0].strip()
-    if path == "/dev/null" or not path:
+    if "\x00" in path or not path:
+        raise _fail("integrity", f"Unparseable diff header path at line {line_no}", check="diff_header_unparseable")
+    if path == "/dev/null":
         return None
     if strip_prefix and path.startswith(strip_prefix):
         path = path[len(strip_prefix) :]
     elif path.startswith(("a/", "b/")):
         path = path[2:]
-    return path if path and path != "/dev/null" else None
+    if not path:
+        raise _fail("integrity", f"Empty diff header path after prefix strip at line {line_no}", check="diff_header_unparseable")
+    return None if path == "/dev/null" else path
 
 
 def _parse_diff_files(diff_text: str) -> list[str]:
-    """List touched file paths from ``diff --git`` and ``---``/``+++`` headers (inert text).
+    """List touched file paths from ``diff --git``, ``---``/``+++``, and ``rename``/``copy`` headers (inert text).
 
-    Handles quoted paths with spaces, ``/dev/null`` creations/deletions, timestamped headers,
-    and stripped-prefix ``---``/``+++`` headers.
+    Fails closed (never silently skips) on any unparseable diff header-like line.
     """
     touched: list[str] = []
 
@@ -290,26 +306,49 @@ def _parse_diff_files(diff_text: str) -> list[str]:
         if path and path not in touched:
             touched.append(path)
 
-    for line in diff_text.splitlines():
+    for line_no, line in enumerate(diff_text.splitlines(), 1):
         m_q = _DIFF_GIT_QUOTED_RX.match(line)
         if m_q:
-            _add(_normalize_diff_token(f'"{m_q.group("b")}"', strip_prefix="b/"))
-            _add(_normalize_diff_token(f'"{m_q.group("a")}"', strip_prefix="a/"))
+            _add(_normalize_diff_token(f'"{m_q.group("b")}"', strip_prefix="b/", line_no=line_no))
+            _add(_normalize_diff_token(f'"{m_q.group("a")}"', strip_prefix="a/", line_no=line_no))
             continue
         m_p = _DIFF_GIT_PLAIN_RX.match(line)
         if m_p:
-            _add(_normalize_diff_token(m_p.group("b"), strip_prefix="b/"))
-            _add(_normalize_diff_token(m_p.group("a"), strip_prefix="a/"))
+            _add(_normalize_diff_token(m_p.group("b"), strip_prefix="b/", line_no=line_no))
+            _add(_normalize_diff_token(m_p.group("a"), strip_prefix="a/", line_no=line_no))
             continue
         m_m = _DIFF_GIT_MIXED_RX.match(line)
         if m_m:
-            _add(_normalize_diff_token(m_m.group("b"), strip_prefix="b/"))
-            _add(_normalize_diff_token(m_m.group("a"), strip_prefix="a/"))
+            _add(_normalize_diff_token(m_m.group("b"), strip_prefix="b/", line_no=line_no))
+            _add(_normalize_diff_token(m_m.group("a"), strip_prefix="a/", line_no=line_no))
             continue
+        if _HEADER_LIKE_DIFF_RX.match(line):
+            raise _fail(
+                "integrity",
+                f"Unparseable diff header line at line {line_no}: {line[:80]!r}",
+                check="diff_header_unparseable",
+            )
         m_u = _UNIFIED_HDR_RX.match(line)
         if m_u:
             expected_prefix = "a/" if line.startswith("---") else "b/"
-            _add(_normalize_diff_token(m_u.group("rest"), strip_prefix=expected_prefix))
+            _add(_normalize_diff_token(m_u.group("rest"), strip_prefix=expected_prefix, line_no=line_no))
+            continue
+        if _HEADER_LIKE_UNIFIED_RX.match(line):
+            raise _fail(
+                "integrity",
+                f"Unparseable unified diff header line at line {line_no}: {line[:80]!r}",
+                check="diff_header_unparseable",
+            )
+        m_r = _RENAME_COPY_HDR_RX.match(line)
+        if m_r:
+            _add(_normalize_diff_token(m_r.group("rest"), strip_prefix=None, line_no=line_no))
+            continue
+        if _HEADER_LIKE_RENAME_RX.match(line):
+            raise _fail(
+                "integrity",
+                f"Unparseable rename/copy header line at line {line_no}: {line[:80]!r}",
+                check="diff_header_unparseable",
+            )
     return touched
 
 
