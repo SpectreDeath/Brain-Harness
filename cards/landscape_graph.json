@@ -2,13 +2,13 @@
   "schema": "compose_core.landscape_graph/1",
   "subject": "spawned-harnesses:landscape",
   "harness_count": 4,
-  "capability_count": 220,
+  "capability_count": 224,
   "declared_capability_count": 23,
   "unique_declared_capability_count": 23,
-  "ontology_capability_count": 220,
+  "ontology_capability_count": 224,
   "snap_edge_count": 8,
   "delegation_count": 6,
-  "triple_count": 293,
+  "triple_count": 297,
   "harnesses": {
     "harness-knowledge-graph": {
       "harness": "harness-knowledge-graph",
@@ -1589,6 +1589,17 @@
         "concurrency queue"
       ]
     },
+    "grove_revision_gate": {
+      "id": "grove_revision_gate",
+      "parent": "agent_evolution",
+      "aliases": [
+        "grove",
+        "lesson record",
+        "tool instruction revision",
+        "confidence interval gate",
+        "rollback revision"
+      ]
+    },
     "gruber_ontology_validation": {
       "id": "gruber_ontology_validation",
       "parent": "knowledge_engineering",
@@ -1960,6 +1971,17 @@
         "net diagnose"
       ]
     },
+    "patchbay_session_graph": {
+      "id": "patchbay_session_graph",
+      "parent": "agent_runtime",
+      "aliases": [
+        "patchbay",
+        "session graph",
+        "repeated work",
+        "replay scrub",
+        "approval-wait"
+      ]
+    },
     "pcb_dfm_bom_audit": {
       "id": "pcb_dfm_bom_audit",
       "parent": "electronics_engineering",
@@ -2286,6 +2308,18 @@
         "capacitor code"
       ]
     },
+    "spannercg_code_graph": {
+      "id": "spannercg_code_graph",
+      "parent": "architecture",
+      "aliases": [
+        "spannercg",
+        "code graph",
+        "who calls",
+        "what imports",
+        "incremental re-index",
+        "cdc-lite"
+      ]
+    },
     "sparse_topk_optimization": {
       "id": "sparse_topk_optimization",
       "parent": "ml_engineering",
@@ -2603,6 +2637,17 @@
         "data-agent-secret",
         "data-agent-hidden",
         "data-agent-confirm"
+      ]
+    },
+    "webxtract_html_extraction": {
+      "id": "webxtract_html_extraction",
+      "parent": "knowledge_distillation",
+      "aliases": [
+        "webxtract",
+        "html extraction",
+        "offline html",
+        "clean text",
+        "html.parser"
       ]
     },
     "wifi_iot_mqtt_rpi_bridge": {
@@ -3065,6 +3110,10 @@
       "parent": "interface_engineering"
     },
     {
+      "child": "grove_revision_gate",
+      "parent": "agent_evolution"
+    },
+    {
       "child": "gruber_ontology_validation",
       "parent": "knowledge_engineering"
     },
@@ -3217,6 +3266,10 @@
       "parent": "security_forensics"
     },
     {
+      "child": "patchbay_session_graph",
+      "parent": "agent_runtime"
+    },
+    {
       "child": "pcb_dfm_bom_audit",
       "parent": "electronics_engineering"
     },
@@ -3357,6 +3410,10 @@
       "parent": "electronics_engineering"
     },
     {
+      "child": "spannercg_code_graph",
+      "parent": "architecture"
+    },
+    {
       "child": "sparse_topk_optimization",
       "parent": "ml_engineering"
     },
@@ -3483,6 +3540,10 @@
     {
       "child": "webmcp_bridge_guard",
       "parent": "interface_engineering"
+    },
+    {
+      "child": "webxtract_html_extraction",
+      "parent": "knowledge_distillation"
     },
     {
       "child": "wifi_iot_mqtt_rpi_bridge",
@@ -4444,6 +4505,13 @@
       "inferred": false
     },
     {
+      "subject": "cap:grove_revision_gate",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:agent_evolution",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
       "subject": "cap:gruber_ontology_validation",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:knowledge_engineering",
@@ -4710,6 +4778,13 @@
       "inferred": false
     },
     {
+      "subject": "cap:patchbay_session_graph",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:agent_runtime",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
       "subject": "cap:pcb_dfm_bom_audit",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:electronics_engineering",
@@ -4955,6 +5030,13 @@
       "inferred": false
     },
     {
+      "subject": "cap:spannercg_code_graph",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:architecture",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
       "subject": "cap:sparse_topk_optimization",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:ml_engineering",
@@ -5175,6 +5257,13 @@
       "subject": "cap:webmcp_bridge_guard",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:interface_engineering",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
+      "subject": "cap:webxtract_html_extraction",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:knowledge_distillation",
       "provenance": "comp:capability_ontology",
       "inferred": false
     },
@@ -5830,5 +5919,5 @@
       }
     }
   ],
-  "landscape_sha256": "524917eafd4cd9187c68e605a4423ec80d3d1f869a05d9dbb860c955553fffa2"
+  "landscape_sha256": "a607700c3205a081bc949d5b97c44aa9fed3a4856491d1c27d677476a39df104"
 }

@@ -3,7 +3,7 @@
   "branch": "recipe/re-security",
   "recipe": "recipes/re_security_kg_chain.json",
   "core_source_branch": "spawned-harnesses",
-  "pinned_core_commit": "05c03c34a54e1a4534c33b55718768779a59e054",
+  "pinned_core_commit": "e757fb59f531fcc9f632da3ff5fc897ca483d89d",
   "recipe_specific_harnesses": [
     "harness-reverse-engineering",
     "harness-security-forensics"

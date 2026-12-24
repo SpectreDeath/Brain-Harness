@@ -235,6 +235,10 @@ CAPABILITY_ONTOLOGY: dict[str, tuple[str, tuple[str, ...]]] = {
     "private_git_alternates_snapshots": ("agent_runtime", ("git alternates", "private snapshots", "isolated snapshot")),
     "repo_instruction_trust_gate": ("agent_runtime", ("instruction trust", "trust gate", "repo instructions")),
     "external_alternates_rollback_safety": ("agent_evolution", ("alternates rollback", "rollback safety", "external alternates")),
+    "grove_revision_gate": ("agent_evolution", ("grove", "lesson record", "tool instruction revision", "confidence interval gate", "rollback revision")),
+    "patchbay_session_graph": ("agent_runtime", ("patchbay", "session graph", "repeated work", "replay scrub", "approval-wait")),
+    "webxtract_html_extraction": ("knowledge_distillation", ("webxtract", "html extraction", "offline html", "clean text", "html.parser")),
+    "spannercg_code_graph": ("architecture", ("spannercg", "code graph", "who calls", "what imports", "incremental re-index", "cdc-lite")),
 }
 
 PARENT_DOMAINS: dict[str, tuple[str, ...]] = {

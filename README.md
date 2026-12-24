@@ -11,7 +11,7 @@ Lean branch harness built from [`recipes/re_security_kg_chain.json`](recipes/re_
 - **Pinned shared core (never forked here):**
   - `harness-knowledge-graph`
   - `harness-ontology-spider`
-- **Pinned shared core commit:** `spawned-harnesses` @ `05c03c34a54e1a4534c33b55718768779a59e054` (machine-readable record in [`pinned_core.json`](pinned_core.json)).
+- **Pinned shared core commit:** `spawned-harnesses` @ `e757fb59f531fcc9f632da3ff5fc897ca483d89d` (machine-readable record in [`pinned_core.json`](pinned_core.json)).
 
 ## Adjacent Surfaces Disposition
 

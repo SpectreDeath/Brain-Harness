@@ -10,7 +10,7 @@ Lean branch harness built from [re_security_kg_chain.json](recipes/re_security_k
 - **Pinned shared core (never forked here):**
   - `harness-knowledge-graph`
   - `harness-ontology-spider`
-  - Pinned to `spawned-harnesses` @ `05c03c34a54e1a4534c33b55718768779a59e054` (see [pinned_core.json](pinned_core.json) and [README.md](README.md)).
+  - Pinned to `spawned-harnesses` @ `e757fb59f531fcc9f632da3ff5fc897ca483d89d` (see [pinned_core.json](pinned_core.json) and [README.md](README.md)).
 - **Flow-back rule:** Fix shared-core or `_compose/` issues on `spawned-harnesses` first, then cherry-pick or re-pin here. Promote verified generic fixes in `harness-reverse-engineering` / `harness-security-forensics` back to `spawned-harnesses`.
 
 ## Quick Workflow

@@ -155,6 +155,7 @@ sub_capability(geojson_export, spatial_intelligence).
 sub_capability(geojson_validation, spatial_intelligence).
 sub_capability(gis_engine_routing, spatial_intelligence).
 sub_capability(gradio_dag_validation, interface_engineering).
+sub_capability(grove_revision_gate, agent_evolution).
 sub_capability(gruber_ontology_validation, knowledge_engineering).
 sub_capability(hazard_simulation, spatial_intelligence).
 sub_capability(hyperframes_timeline_compiler, interface_engineering).
@@ -193,6 +194,7 @@ sub_capability(overflow_only_compaction, context_engineering).
 sub_capability(paired_ttest_eval, agent_reliability).
 sub_capability(pareto_candidate_scoring, agent_evolution).
 sub_capability(passive_network_diagnostics, security_forensics).
+sub_capability(patchbay_session_graph, agent_runtime).
 sub_capability(pcb_dfm_bom_audit, electronics_engineering).
 sub_capability(permission_tier_check, agent_runtime).
 sub_capability(pii_column_detection, data_engineering).
@@ -228,6 +230,7 @@ sub_capability(skill_md_linting, meta_skills).
 sub_capability(skill_scaffolding_dryrun, meta_skills).
 sub_capability(smartcrusher_pruning, context_engineering).
 sub_capability(smd_eia96_decoding, electronics_engineering).
+sub_capability(spannercg_code_graph, architecture).
 sub_capability(sparse_topk_optimization, ml_engineering).
 sub_capability(sql_cte_verification, knowledge_engineering).
 sub_capability(sql_dag_verification, data_engineering).
@@ -260,6 +263,7 @@ sub_capability(verbatim_quote_verification, knowledge_distillation).
 sub_capability(virustotal_enrichment, threat_intel).
 sub_capability(vtt_transcript_mining, knowledge_distillation).
 sub_capability(webmcp_bridge_guard, interface_engineering).
+sub_capability(webxtract_html_extraction, knowledge_distillation).
 sub_capability(wifi_iot_mqtt_rpi_bridge, electronics_engineering).
 sub_capability(wilson_skill_assurance, meta_skills).
 sub_capability(worktree_swarm_consensus, swarm_orchestration).
