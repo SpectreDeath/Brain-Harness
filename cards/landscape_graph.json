@@ -8751,6 +8751,16 @@
       ]
     },
     {
+      "recipe_id": "memory_promotion_kg_chain",
+      "path": "recipes/memory_promotion_kg_chain.json",
+      "description": "Validate a captured memory for provenance, expiry, and contradictions (data parsed never executed, fail closed), gate promotion to a skill/wiki/kg asset through paired grove A/B Student-t CI lower bound evaluation, pack a sealed mem_core.bundle/2, and fuse typed promotion triples into the Knowledge Graph.",
+      "harnesses": [
+        "harness-memory-graph",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
       "recipe_id": "ml_interface_kg_audit",
       "path": "recipes/ml_interface_kg_audit.json",
       "description": "ML Ops calculus/TopK/survival/VRAM audit + Interface Studio primitive/Gradio/SSE/timeline/AX audit -> Knowledge Graph fusion -> Ontology Spider strict SHACL validation.",
@@ -15154,5 +15164,5 @@
       }
     }
   ],
-  "landscape_sha256": "722f586e097e99c2660ede14969691e6e24d73834957da36748b860bf85a0024"
+  "landscape_sha256": "609c3985067d308144c1e1f2edd0fc75d758dd3ec5b10228b258b8d9b4202abb"
 }

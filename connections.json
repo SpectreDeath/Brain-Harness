@@ -1,8 +1,8 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 39,
-  "updated_at_utc": "2026-12-24T12:21:09Z",
+  "connection_count": 40,
+  "updated_at_utc": "2026-12-24T14:15:38Z",
   "roots": [],
   "connections": [
     {
@@ -209,6 +209,17 @@
       "description": "Bound fixture harness-memory-graph/fixtures/mem_manifest.json",
       "expected_sha256": "c68710a4dd151a289a9055efb46208f4459cd3cce2bf0fdeecd5b13a25d105f5",
       "bound_at_utc": "2026-12-18T12:41:09Z"
+    },
+    {
+      "name": "memory-graph-promotion-manifest-json",
+      "ref": "conn:memory-graph-promotion-manifest-json",
+      "kind": "json",
+      "root_id": null,
+      "path": "harness-memory-graph/fixtures/promotion_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-memory-graph/fixtures/promotion_manifest.json",
+      "expected_sha256": "12939871ceb7efb2f7f5e9edba76263a9be760bcb0735ea76ce98c8a0f5eaf4a",
+      "bound_at_utc": "2026-12-24T14:15:38Z"
     },
     {
       "name": "mind-artifact-miner-conversations-sample",
