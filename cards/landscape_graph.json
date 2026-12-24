@@ -8613,6 +8613,16 @@
       ]
     },
     {
+      "recipe_id": "budget_ledger_kg_chain",
+      "path": "recipes/budget_ledger_kg_chain.json",
+      "description": "Evaluate declared fleet budgets per harness/run (cap_pct, max_tokens, max_loops) against checksum-verified receipt-bound debits with honest balance and coverage reporting, fail closed on over-budget or forged debits, and fuse typed budget ledger triples into the Knowledge Graph.",
+      "harnesses": [
+        "harness-runtime-governor",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
       "recipe_id": "cloud_security_kg_chain",
       "path": "recipes/cloud_security_kg_chain.json",
       "description": "Audit Kubernetes manifests -> export SARIF 2.1.0 into security-forensics -> fuse K8s + security triples in knowledge-graph.",
@@ -15196,5 +15206,5 @@
       }
     }
   ],
-  "landscape_sha256": "6ab5b40f947802bf2f1fca189fe4677974f6972df7834e481303efed62510fd6"
+  "landscape_sha256": "3321ec8f03b31a4c1773b40985433c71fd353350e638c8c50b9d6a65d0eff443"
 }

@@ -372,6 +372,16 @@
       "bound_at_utc": "2026-12-23T20:24:21Z"
     },
     {
+      "name": "runtime-governor-budget-ledger-manifest-json",
+      "ref": "conn:runtime-governor-budget-ledger-manifest-json",
+      "kind": "json",
+      "path": "harness-runtime-governor/fixtures/budget_ledger_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-runtime-governor/fixtures/budget_ledger_manifest.json",
+      "expected_sha256": "b2312f427e533db3147e35f5542ccb5577ee824055609cfd5ed8585fc3ae60be",
+      "bound_at_utc": "2026-12-24T15:19:26Z"
+    },
+    {
       "name": "security-forensics-sec-manifest-json",
       "ref": "conn:security-forensics-sec-manifest-json",
       "kind": "json",

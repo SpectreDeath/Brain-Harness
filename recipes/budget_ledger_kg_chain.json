@@ -1,0 +1,74 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "budget_ledger_kg_chain",
+  "description": "Evaluate declared fleet budgets per harness/run (cap_pct, max_tokens, max_loops) against checksum-verified receipt-bound debits with honest balance and coverage reporting, fail closed on over-budget or forged debits, and fuse typed budget ledger triples into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Evaluate declared fleet budgets against receipt-bound debits with balance/coverage honesty (unknown spend not zero) and fuse budget lineage triples into the Knowledge Graph.",
+    "tags": [
+      "budget-ledger",
+      "fleet-budget",
+      "receipts",
+      "coverage-honesty",
+      "fail-closed",
+      "knowledge",
+      "runtime-governor"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-24T15:19:26Z",
+    "last_receipt_id": "compb:0df7e012e2e5676d94f286636d9c75c4fffcfd309b0cf99fcc4d39478a17861c",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "budget_ledger",
+      "harness": "harness-runtime-governor",
+      "args": [
+        "budget-ledger",
+        "conn:runtime-governor-budget-ledger-manifest-json",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "args": [
+        "fuse",
+        "${steps.budget_ledger.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "budget_ledger_triples": {
+          "from": "budget_ledger.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused fleet budget ledger, scope coverage, balance honesty, and receipt-bound debit KG triples."
+    }
+  ]
+}
