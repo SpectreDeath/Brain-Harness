@@ -20,11 +20,9 @@ REPO_ROOT = HARNESS_ROOT.parent
 TOOLS_DIR = HARNESS_ROOT / "_tools"
 OSINT_TOOLS = REPO_ROOT / "harness-osint" / "_tools"
 for p in (TOOLS_DIR, OSINT_TOOLS):
-    if str(p) not in sys.path:
+    if p.is_dir() and str(p) not in sys.path:
         sys.path.insert(0, str(p))
 
-from osint_core.case_bundle import load_verified_case_evidence  # noqa: E402
-from osint_core.envelope import build_envelope as osint_build_envelope, make_artifact as osint_make_artifact, make_source_provenance  # noqa: E402
 from re_core._bin_sbom import detect_toolchain_markers  # noqa: E402
 from re_core._nat_uniffi import decode_uniffi_constant_return, decode_uniffi_metadata_buffer  # noqa: E402
 from re_core.artifact_clustering import cluster_artifacts  # noqa: E402
@@ -122,18 +120,20 @@ def test_tier1_oversized_paging_verified_reuse_and_typed_limit(tmp_path: Path) -
         load_verified_retained_evidence(ev_bad)
     assert texc.value.failure_kind == "integrity"
 
-    # OSInt case_bundle verified loader parity
-    osint_env = osint_build_envelope(
-        artifact=osint_make_artifact("note.txt", "b" * 64, 10, "txt", "Note"),
+    # OSInt case_bundle verified loader parity (skipped when harness-osint is absent from a trimmed branch)
+    osint_case_bundle = pytest.importorskip("osint_core.case_bundle")
+    osint_envelope = pytest.importorskip("osint_core.envelope")
+    osint_env = osint_envelope.build_envelope(
+        artifact=osint_envelope.make_artifact("note.txt", "b" * 64, 10, "txt", "Note"),
         facets={},
         signatures=[],
         tool="test",
         plugin="osint_test",
-        source_provenance=make_source_provenance(),
+        source_provenance=osint_envelope.make_source_provenance(),
     )
     osint_p = tmp_path / "osint_env.json"
     osint_p.write_text(json.dumps(osint_env), encoding="utf-8")
-    assert load_verified_case_evidence(osint_p)["evidence_id"] == osint_env["evidence_id"]
+    assert osint_case_bundle.load_verified_case_evidence(osint_p)["evidence_id"] == osint_env["evidence_id"]
 
 
 def test_tier1_cluster_artifacts_archive_trailing_and_nullable_exposure(tmp_path: Path) -> None:
