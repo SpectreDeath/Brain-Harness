@@ -602,20 +602,65 @@ def _atomic_write_json(path: Path, payload: dict[str, Any]) -> None:
     os.replace(tmp_path, path)
 
 
-def _discover_python_files(root_dir: Path, real_root: Path, budgets: SpannercgBudgets) -> tuple[list[tuple[str, Path, os.stat_result]], int]:
-    """Walk declared root without following symlinks; fail closed on symlink escapes."""
+def _discover_python_files(
+    root_dir: Path,
+    real_root: Path,
+    budgets: SpannercgBudgets,
+) -> tuple[list[tuple[str, Path, os.stat_result]], int, list[dict[str, Any]], int]:
+    """Walk declared root without following symlinks; count skipped .py files and fail closed on symlink escapes."""
     entries: list[tuple[str, Path, os.stat_result]] = []
+    skipped_entries: list[dict[str, Any]] = []
+    skipped_total = 0
+
+    def _record_skip(entry: dict[str, Any]) -> None:
+        nonlocal skipped_total
+        skipped_total += 1
+        if len(skipped_entries) < budgets.max_files:
+            skipped_entries.append(entry)
+
+    def _count_ignored_dir_py(ignored_dir: Path, dir_label: str) -> None:
+        for icur, isubdirs, ifiles in os.walk(ignored_dir, followlinks=False):
+            icur_path = Path(icur)
+            # Never recurse through symlinked subdirectories inside ignored dirs.
+            isubdirs[:] = [d for d in sorted(isubdirs) if not os.path.islink(icur_path / d)]
+            for ifname in sorted(ifiles):
+                if not ifname.endswith(".py"):
+                    continue
+                ifpath = icur_path / ifname
+                rel_if = ifpath.relative_to(real_root).as_posix()
+                _record_skip(
+                    {
+                        "path": rel_if,
+                        "module": _module_name_for_rel(rel_if),
+                        "state": "unknown",
+                        "reason": "ignored_dir",
+                        "size_bytes": 0,
+                        "error": f"Skipped .py file inside ignored directory '{dir_label}'",
+                    }
+                )
+
     for cur_dir, dirnames, filenames in os.walk(real_root, followlinks=False):
         cur_path = Path(cur_dir)
         kept_dirs: list[str] = []
         for dname in sorted(dirnames):
-            if dname in _IGNORE_DIRS:
-                continue
             dpath = cur_path / dname
             rel_d = dpath.relative_to(real_root).as_posix()
             if os.path.islink(dpath):
                 _check_contained_real_path(dpath, real_root, rel_label=rel_d)
                 # Never recurse through directory symlinks (avoids cycles and double-indexing).
+                _record_skip(
+                    {
+                        "path": rel_d,
+                        "module": None,
+                        "state": "unknown",
+                        "reason": "symlink_dir",
+                        "size_bytes": 0,
+                        "error": "Contained directory symlink was not traversed",
+                    }
+                )
+                continue
+            if dname in _IGNORE_DIRS:
+                _count_ignored_dir_py(dpath, dname)
                 continue
             kept_dirs.append(dname)
         dirnames[:] = kept_dirs
@@ -627,20 +672,40 @@ def _discover_python_files(root_dir: Path, real_root: Path, budgets: SpannercgBu
             rel_f = fpath.relative_to(real_root).as_posix()
             if os.path.islink(fpath):
                 _check_contained_real_path(fpath, real_root, rel_label=rel_f)
-                # Even contained file symlinks are checked above; use lstat and skip following links
-                # to avoid double-indexing or symlink confusion.
+                # Even contained file symlinks are checked above; count honestly without following.
+                _record_skip(
+                    {
+                        "path": rel_f,
+                        "module": _module_name_for_rel(rel_f),
+                        "state": "unknown",
+                        "reason": "symlink",
+                        "size_bytes": 0,
+                        "error": "Contained symlinked .py file was not followed",
+                    }
+                )
                 continue
             try:
                 st = os.lstat(fpath)
             except OSError as exc:
                 raise TargetFailure("io", f"Unable to stat {rel_f}: {exc}", operation="spannercg_index", path=rel_f) from exc
             if not stat.S_ISREG(st.st_mode):
+                _record_skip(
+                    {
+                        "path": rel_f,
+                        "module": _module_name_for_rel(rel_f),
+                        "state": "unknown",
+                        "reason": "non_regular_file",
+                        "size_bytes": 0,
+                        "error": "Non-regular .py entry was not read",
+                    }
+                )
                 continue
             entries.append((rel_f, fpath, st))
 
     entries.sort(key=lambda item: item[0])
+    skipped_entries.sort(key=lambda item: item["path"])
     omitted = max(0, len(entries) - budgets.max_files)
-    return entries[: budgets.max_files], omitted
+    return entries[: budgets.max_files], omitted, skipped_entries, skipped_total
 
 
 def _compute_tree_sha256(file_records: dict[str, dict[str, Any]]) -> str:
@@ -700,10 +765,13 @@ def index_code_graph(
     prev_files: dict[str, dict[str, Any]] = prev_doc["files"] if prev_doc is not None else {}
     prev_tree_sha = prev_doc.get("tree_sha256") if prev_doc is not None else None
 
-    discovered, omitted_files = _discover_python_files(raw_root, real_root, b)
+    discovered, omitted_files, skipped_entries, skipped_total = _discover_python_files(raw_root, real_root, b)
 
     file_records: dict[str, dict[str, Any]] = {}
     warnings: list[str] = []
+    for sk in skipped_entries:
+        if len(warnings) < b.max_warnings:
+            warnings.append(f"skipped:{sk['reason']}:{sk['path']}")
     added_files: list[str] = []
     modified_files: list[str] = []
     reused_files: list[str] = []
@@ -854,6 +922,11 @@ def index_code_graph(
                 }
             )
 
+    unparsed_files.extend(skipped_entries)
+    unparsed_files.sort(key=lambda u: u["path"])
+    skipped_overflow = max(0, skipped_total - len(skipped_entries))
+    unparsed_file_count = len(unparsed_files) + skipped_overflow
+
     all_symbols.sort(key=lambda s: (s["file"], s["lineno"], s["qname"]))
     all_imports.sort(key=lambda e: (e["file"], e["lineno"], e["to_target"]))
     all_calls.sort(key=lambda e: (e["file"], e["lineno"], e["caller"], e["callee"]))
@@ -897,10 +970,13 @@ def index_code_graph(
         "seal_invalidated_files": sorted(seal_invalidated_files),
     }
 
-    has_unparsed = bool(unparsed_files)
+    has_unparsed = unparsed_file_count > 0
+    has_skipped = skipped_total > 0
     absence_reasons: list[str] = [_STATIC_ABSENCE_REASON]
     if has_unparsed:
         absence_reasons.append("unparsed_files_present")
+    if has_skipped:
+        absence_reasons.append("skipped_files_present")
     if budget_truncated:
         absence_reasons.append("budget_truncated")
     if dynamic_call_count > 0:
@@ -915,15 +991,15 @@ def index_code_graph(
             scope="spannercg",
             status="unknown",
             truncated=budget_truncated,
-            omitted_count=omitted_files + len(unparsed_files),
+            omitted_count=omitted_files + unparsed_file_count,
             allow_absence_claim=False,
         )
-    elif has_unparsed or budget_truncated or dynamic_call_count > 0 or dynamic_import_count > 0:
+    elif has_unparsed or has_skipped or budget_truncated or dynamic_call_count > 0 or dynamic_import_count > 0:
         cov = CoverageDeclaration(
             scope="spannercg",
             status="partial",
             truncated=budget_truncated,
-            omitted_count=omitted_files + len(unparsed_files),
+            omitted_count=omitted_files + unparsed_file_count,
             allow_absence_claim=False,
         )
     else:
@@ -947,7 +1023,8 @@ def index_code_graph(
         "network_access": False,
         "module_count": len(known_modules),
         "parsed_file_count": parsed_count,
-        "unparsed_file_count": len(unparsed_files),
+        "unparsed_file_count": unparsed_file_count,
+        "skipped_file_count": skipped_total,
         "omitted_file_count": omitted_files,
         "symbol_count": len(all_symbols),
         "import_edge_count": len(all_imports),
@@ -1005,7 +1082,12 @@ def _extract_graph_data(index_or_env: dict[str, Any]) -> tuple[dict[str, Any], d
     if index_or_env.get("schema") == SPANNERCG_SCHEMA:
         if index_or_env.get("parsed_file_count", 0) == 0:
             raw_status = "unknown"
-        elif index_or_env.get("unparsed_file_count", 0) > 0 or index_or_env.get("truncated"):
+        elif (
+            index_or_env.get("unparsed_file_count", 0) > 0
+            or index_or_env.get("skipped_file_count", 0) > 0
+            or index_or_env.get("omitted_file_count", 0) > 0
+            or index_or_env.get("truncated")
+        ):
             raw_status = "partial"
         else:
             raw_status = "complete"

@@ -484,3 +484,82 @@ def test_negative_absence_claimable_false_across_all_surfaces(tmp_path: Path) ->
     assert empty_facet["coverage"]["absence_claimable"] is False
     assert empty_facet["data"]["absence_claimable"] is False
     assert query_who_calls(empty_env, "anything")["absence_claimable"] is False
+
+
+def test_negative_skipped_symlink_and_ignored_dir_count_against_coverage(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # 1. Contained symlinked .py file: counted as skipped/unparsed, coverage NOT complete, absence_claimable False.
+    sym_root = tmp_path / "sym_contained_root"
+    target = _write_py(sym_root / "target_mod.py", "def target_fn() -> int:\n    return 1\n")
+    link = sym_root / "alias_mod.py"
+    try:
+        os.symlink(target, link)
+    except OSError:
+        _write_py(link, "# placeholder\n")
+        orig_islink = os.path.islink
+        orig_realpath = os.path.realpath
+        link_abs = os.path.normcase(os.path.abspath(link))
+
+        def _fake_islink(p: os.PathLike[str] | str) -> bool:
+            if os.path.normcase(os.path.abspath(p)) == link_abs:
+                return True
+            return orig_islink(p)
+
+        def _fake_realpath(p: os.PathLike[str] | str, *, strict: bool = False) -> str:
+            if os.path.normcase(os.path.abspath(p)) == link_abs:
+                return str(target.resolve())
+            return orig_realpath(p, strict=strict)
+
+        monkeypatch.setattr(os.path, "islink", _fake_islink)
+        monkeypatch.setattr(os.path, "realpath", _fake_realpath)
+
+    sym_env = index_code_graph(sym_root, root_label="sym_contained_root")
+    sym_facet = sym_env["facets"]["spannercg"]
+    sym_cg = sym_facet["data"]
+    assert sym_cg["parsed_file_count"] == 1
+    assert sym_cg["skipped_file_count"] == 1
+    assert sym_cg["unparsed_file_count"] == 1
+    assert sym_facet["coverage"]["status"] == "partial"
+    assert sym_facet["coverage"]["omitted_count"] == 1
+    assert sym_facet["coverage"]["absence_claimable"] is False
+    assert sym_cg["absence_claimable"] is False
+    assert "skipped_files_present" in sym_cg["absence_reasons"]
+    assert sym_cg["unparsed_files"][0]["reason"] == "symlink"
+    assert sym_cg["unparsed_files"][0]["path"] == "alias_mod.py"
+    assert sym_cg["unparsed_files"][0]["state"] == "unknown"
+    assert query_who_calls(sym_cg, "missing")["coverage_status"] == "partial"
+
+    # 2. Ignored dir containing .py file: counted as skipped/unparsed, coverage NOT complete.
+    ign_root = tmp_path / "ign_root"
+    _write_py(ign_root / "app_mod.py", "def app_fn() -> int:\n    return 2\n")
+    _write_py(ign_root / ".venv" / "pkg" / "hidden_mod.py", "def hidden_fn() -> int:\n    return 3\n")
+    _write_py(ign_root / "node_modules" / "dep" / "extra.py", "def extra_fn() -> int:\n    return 4\n")
+    ign_env = index_code_graph(ign_root, root_label="ign_root")
+    ign_facet = ign_env["facets"]["spannercg"]
+    ign_cg = ign_facet["data"]
+    assert ign_cg["parsed_file_count"] == 1
+    assert ign_cg["skipped_file_count"] == 2
+    assert ign_cg["unparsed_file_count"] == 2
+    assert ign_facet["coverage"]["status"] == "partial"
+    assert ign_facet["coverage"]["omitted_count"] == 2
+    assert ign_facet["coverage"]["absence_claimable"] is False
+    assert ign_cg["absence_claimable"] is False
+    reasons = {(u["path"], u["reason"]) for u in ign_cg["unparsed_files"]}
+    assert (".venv/pkg/hidden_mod.py", "ignored_dir") in reasons
+    assert ("node_modules/dep/extra.py", "ignored_dir") in reasons
+
+    # 3. Clean root with neither symlinks nor ignored-dir .py files: coverage complete, absence still False.
+    clean_root = tmp_path / "pure_clean_root"
+    _write_py(clean_root / "main_mod.py", "def main_fn() -> int:\n    return 5\n")
+    clean_env = index_code_graph(clean_root, root_label="pure_clean_root")
+    clean_facet = clean_env["facets"]["spannercg"]
+    clean_cg = clean_facet["data"]
+    assert clean_cg["parsed_file_count"] == 1
+    assert clean_cg["skipped_file_count"] == 0
+    assert clean_cg["unparsed_file_count"] == 0
+    assert clean_facet["coverage"]["status"] == "complete"
+    assert clean_facet["coverage"]["omitted_count"] == 0
+    assert clean_facet["coverage"]["absence_claimable"] is False
+    assert clean_cg["absence_claimable"] is False
