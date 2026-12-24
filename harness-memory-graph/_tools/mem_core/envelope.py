@@ -11,7 +11,7 @@ from .io_guard import sanitize_path, utc_now_iso
 
 ENVELOPE_SCHEMA = "mem_core.envelope/1"
 VALID_COVERAGE_STATUSES = frozenset({"complete", "partial", "unknown"})
-VALID_COVERAGE_SCOPES = frozenset({"root", "decay", "dedup", "okf_bm25", "lifecycle"})
+VALID_COVERAGE_SCOPES = frozenset({"root", "decay", "dedup", "okf_bm25", "lifecycle", "promotion"})
 VALID_SOURCE_MODES = frozenset({"offline_capture", "derived"})
 
 

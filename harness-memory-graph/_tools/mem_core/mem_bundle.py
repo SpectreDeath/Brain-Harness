@@ -54,6 +54,33 @@ def export_knowledge_graph_triples(bundle: dict[str, Any]) -> dict[str, Any]:
         ret = (facets.get("ebbinghaus_retention") or {}).get("data") or {}
         for it in (ret.get("items") or [])[:50]:
             triples.append({"subject": f"mem:{it['memory_id']}", "predicate": "has_epistemic_state", "object": it["next_state"], "provenance": ev_id, "inferred": False})
+        prop = (facets.get("memory_promotion_proposal") or {}).get("data") or {}
+        if prop.get("schema") == "mem_core.memory_promotion_proposal/1":
+            pnode = f"promo:{prop['proposal_id']}"
+            triples.append({"subject": root, "predicate": "mem_promo_proposal", "object": pnode, "provenance": ev_id, "inferred": False})
+            triples.append({"subject": pnode, "predicate": "mem_promo_target_kind", "object": str(prop["target_kind"]), "provenance": ev_id, "inferred": False})
+            triples.append({"subject": pnode, "predicate": "mem_promo_status", "object": str(prop["status"]), "provenance": ev_id, "inferred": False})
+            triples.append({"subject": pnode, "predicate": "mem_promo_provenance_ref", "object": str((prop.get("provenance") or {}).get("source_ref") or ""), "provenance": ev_id, "inferred": False})
+            triples.append({"subject": pnode, "predicate": "mem_promo_executable", "object": str(bool(prop.get("executable"))).lower(), "provenance": ev_id, "inferred": False})
+        gate = (facets.get("memory_promotion_gate") or {}).get("data") or {}
+        if gate.get("schema") == "mem_core.memory_promotion_gate/1":
+            pnode = f"promo:{gate['proposal_id']}"
+            triples.append({"subject": root, "predicate": "mem_promo_gate", "object": pnode, "provenance": ev_id, "inferred": False})
+            triples.append({"subject": pnode, "predicate": "mem_promo_gate_decision", "object": str(gate["decision"]), "provenance": ev_id, "inferred": False})
+            triples.append({"subject": pnode, "predicate": "mem_promo_promoted", "object": str(bool(gate["promoted"])).lower(), "provenance": ev_id, "inferred": False})
+            triples.append({"subject": pnode, "predicate": "mem_promo_rollback", "object": str(bool(gate["rollback"])).lower(), "provenance": ev_id, "inferred": False})
+            triples.append({"subject": pnode, "predicate": "mem_promo_mean_delta", "object": str(gate["mean_delta"]), "provenance": ev_id, "inferred": False})
+            if gate.get("ci_lower") is not None:
+                triples.append({"subject": pnode, "predicate": "mem_promo_ci_lower", "object": str(gate["ci_lower"]), "provenance": ev_id, "inferred": False})
+            if gate.get("ci_upper") is not None:
+                triples.append({"subject": pnode, "predicate": "mem_promo_ci_upper", "object": str(gate["ci_upper"]), "provenance": ev_id, "inferred": False})
+            triples.append({"subject": pnode, "predicate": "mem_promo_next_state", "object": str(gate["next_state"]), "provenance": ev_id, "inferred": False})
+        pstate = (facets.get("memory_promotion_state") or {}).get("data") or {}
+        if pstate.get("schema") == "mem_core.memory_promotion_state/1":
+            pnode = f"promo:{pstate['proposal_id']}"
+            triples.append({"subject": pnode, "predicate": "mem_promo_final_state", "object": str(pstate["state"]), "provenance": ev_id, "inferred": False})
+            triples.append({"subject": pnode, "predicate": "mem_promo_demotion_reason", "object": str(pstate["demotion_reason"]), "provenance": ev_id, "inferred": False})
+            triples.append({"subject": pnode, "predicate": "mem_promo_restored_revision", "object": str(pstate["restored_revision_id"]), "provenance": ev_id, "inferred": False})
     return {"schema": "mem_core.kg_triples/1", "subject": root, "triple_count": len(triples), "triples": triples}
 
 
