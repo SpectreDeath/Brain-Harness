@@ -5,7 +5,7 @@ domain: "architecture"
 icm_form: "system_map"
 version: "1.0.0"
 cli: ".agents/skills/architecture-deepening-workflow/scripts/arch_cli.py"
-capabilities: ["ast_hotspot_scan", "dependency_dag_mapping", "monolith_split_planning", "deep_module_seams", "blast_radius_analysis"]
+capabilities: ["ast_hotspot_scan", "dependency_dag_mapping", "monolith_split_planning", "deep_module_seams", "blast_radius_analysis", "spannercg_code_graph"]
 requires_ports: ["json/any"]
 provides_ports: ["pipeline_report/1", "bundle/2", "kg_triples/1"]
 snap_targets: ["harness-knowledge-graph", "harness-ontology-spider"]
@@ -60,6 +60,9 @@ Entrypoint: `python .agents/skills/architecture-deepening-workflow/scripts/arch_
 | `plan-split` | `python .agents/skills/architecture-deepening-workflow/scripts/arch_cli.py plan-split` | Propose cohesive symbol clusters for decomposing a Python monolith. |
 | `inspect-bundle` | `python .agents/skills/architecture-deepening-workflow/scripts/arch_cli.py inspect-bundle` | Inspect and verify an arch_core.bundle/2 file. |
 | `kg-export` | `python .agents/skills/architecture-deepening-workflow/scripts/arch_cli.py kg-export` | Export arch_core.kg_triples/1 triples for harness-knowledge-graph. |
+| `codegraph-index` | `python .agents/skills/architecture-deepening-workflow/scripts/arch_cli.py codegraph-index` | Index Python symbols, imports, and call edges from a declared root using static AST. |
+| `codegraph-query` | `python .agents/skills/architecture-deepening-workflow/scripts/arch_cli.py codegraph-query` | Query a spannercg index envelope JSON file or declared directory root. |
+| `codegraph-pipeline` | `python .agents/skills/architecture-deepening-workflow/scripts/arch_cli.py codegraph-pipeline` | Run bounded static AST spannercg indexing and query pipeline emitting a KG-ready bundle. |
 | `run-pipeline` | `python .agents/skills/architecture-deepening-workflow/scripts/arch_cli.py run-pipeline` | Run the end-to-end architecture modernization pipeline on a manifest. |
 
 ## Snap-Together Protocol

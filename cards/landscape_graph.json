@@ -2,13 +2,13 @@
   "schema": "compose_core.landscape_graph/1",
   "subject": "spawned-harnesses:landscape",
   "harness_count": 29,
-  "capability_count": 223,
-  "declared_capability_count": 183,
-  "unique_declared_capability_count": 182,
-  "ontology_capability_count": 223,
+  "capability_count": 224,
+  "declared_capability_count": 184,
+  "unique_declared_capability_count": 183,
+  "ontology_capability_count": 224,
   "snap_edge_count": 65,
   "delegation_count": 62,
-  "triple_count": 837,
+  "triple_count": 839,
   "harnesses": {
     "harness-agent-reliability": {
       "harness": "harness-agent-reliability",
@@ -140,7 +140,8 @@
         "dependency_dag_mapping",
         "monolith_split_planning",
         "deep_module_seams",
-        "blast_radius_analysis"
+        "blast_radius_analysis",
+        "spannercg_code_graph"
       ],
       "requires_ports": [
         "json/any"
@@ -176,6 +177,9 @@
         "plan-split",
         "inspect-bundle",
         "kg-export",
+        "codegraph-index",
+        "codegraph-query",
+        "codegraph-pipeline",
         "run-pipeline"
       ],
       "domain_tags": [
@@ -5489,6 +5493,18 @@
         "capacitor code"
       ]
     },
+    "spannercg_code_graph": {
+      "id": "spannercg_code_graph",
+      "parent": "architecture",
+      "aliases": [
+        "spannercg",
+        "code graph",
+        "who calls",
+        "what imports",
+        "incremental re-index",
+        "cdc-lite"
+      ]
+    },
     "sparse_topk_optimization": {
       "id": "sparse_topk_optimization",
       "parent": "ml_engineering",
@@ -6577,6 +6593,10 @@
     {
       "child": "smd_eia96_decoding",
       "parent": "electronics_engineering"
+    },
+    {
+      "child": "spannercg_code_graph",
+      "parent": "architecture"
     },
     {
       "child": "sparse_topk_optimization",
@@ -10068,6 +10088,13 @@
       "inferred": false
     },
     {
+      "subject": "cap:spannercg_code_graph",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:architecture",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
       "subject": "cap:sparse_topk_optimization",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:ml_engineering",
@@ -10541,6 +10568,13 @@
       "subject": "harness-arch-modernizer",
       "predicate": "ACTIVATES",
       "object": "cap:blast_radius_analysis",
+      "provenance": "comp:microkernel:harness-arch-modernizer",
+      "inferred": false
+    },
+    {
+      "subject": "harness-arch-modernizer",
+      "predicate": "ACTIVATES",
+      "object": "cap:spannercg_code_graph",
       "provenance": "comp:microkernel:harness-arch-modernizer",
       "inferred": false
     },
@@ -15076,5 +15110,5 @@
       }
     }
   ],
-  "landscape_sha256": "5a4b3adc5fc748a2a6dc2a59d462e7556922f621d60db0de3882263ce6ed36f2"
+  "landscape_sha256": "60ee39e806f27cfe0c461bc89e79f923e4b6405ecc5a822c2f2b75df97441497"
 }

@@ -13,7 +13,8 @@
     "dependency_dag_mapping",
     "monolith_split_planning",
     "deep_module_seams",
-    "blast_radius_analysis"
+    "blast_radius_analysis",
+    "spannercg_code_graph"
   ],
   "task_loop": {
     "stages": [

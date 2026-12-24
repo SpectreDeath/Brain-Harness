@@ -205,6 +205,7 @@ MERGE (c:Capability {id: "skill_md_linting"}) MERGE (p:Capability {id: "meta_ski
 MERGE (c:Capability {id: "skill_scaffolding_dryrun"}) MERGE (p:Capability {id: "meta_skills"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "smartcrusher_pruning"}) MERGE (p:Capability {id: "context_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "smd_eia96_decoding"}) MERGE (p:Capability {id: "electronics_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
+MERGE (c:Capability {id: "spannercg_code_graph"}) MERGE (p:Capability {id: "architecture"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "sparse_topk_optimization"}) MERGE (p:Capability {id: "ml_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "sql_cte_verification"}) MERGE (p:Capability {id: "knowledge_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "sql_dag_verification"}) MERGE (p:Capability {id: "data_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);

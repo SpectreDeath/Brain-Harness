@@ -20,6 +20,7 @@ activates(harness_arch_modernizer, dependency_dag_mapping).
 activates(harness_arch_modernizer, monolith_split_planning).
 activates(harness_arch_modernizer, deep_module_seams).
 activates(harness_arch_modernizer, blast_radius_analysis).
+activates(harness_arch_modernizer, spannercg_code_graph).
 requires_port(harness_arch_modernizer, json_any).
 provides_port(harness_arch_modernizer, pipeline_report_1).
 provides_port(harness_arch_modernizer, bundle_2).
@@ -541,6 +542,7 @@ sub_capability(skill_md_linting, meta_skills).
 sub_capability(skill_scaffolding_dryrun, meta_skills).
 sub_capability(smartcrusher_pruning, context_engineering).
 sub_capability(smd_eia96_decoding, electronics_engineering).
+sub_capability(spannercg_code_graph, architecture).
 sub_capability(sparse_topk_optimization, ml_engineering).
 sub_capability(sql_cte_verification, knowledge_engineering).
 sub_capability(sql_dag_verification, data_engineering).

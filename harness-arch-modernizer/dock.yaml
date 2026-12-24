@@ -60,3 +60,12 @@ entrypoints:
         run-pipeline fixtures/arch_manifest.json --detail summary
       workdir: .
       expected_output: ARCH-DEMO-001
+  spannercg-fixtures:
+    description: Run passive static AST spannercg code-graph indexing, CDC-lite
+      state, query API, and coverage honesty pipeline against generic fixtures.
+    write_path: false
+    steps:
+    - command: python .agents/skills/architecture-deepening-workflow/scripts/arch_cli.py
+        codegraph-pipeline fixtures/spannercg_manifest.json --detail summary
+      workdir: .
+      expected_output: SPANNERCG-DEMO-001
