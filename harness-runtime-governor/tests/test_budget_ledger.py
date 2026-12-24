@@ -205,6 +205,7 @@ def test_balance_and_coverage_honesty_unknown_spend_not_zero() -> None:
     rec = _sealed_compose_receipt([
         {"step_id": "step-1", "harness": "harness-alpha"},
         {"step_id": "step-2", "harness": "harness-beta"},
+        {"step_id": "step-3", "harness": "harness-beta"},
     ])
     spec = {
         "ledger_id": "ledger-honesty",
@@ -216,7 +217,7 @@ def test_balance_and_coverage_honesty_unknown_spend_not_zero() -> None:
         "debits": [
             _bound_debit(debit_id="h1", scope_type="harness", scope_id="harness-alpha", receipt=rec, step_id="step-1", tokens=None, loops=1),
             _bound_debit(debit_id="h2", scope_type="harness", scope_id="harness-beta", receipt=rec, step_id="step-2", tokens=200, loops=1),
-            _bound_debit(debit_id="h3", scope_type="harness", scope_id="harness-beta", receipt=rec, step_id="step-2", tokens=None, loops=1),
+            _bound_debit(debit_id="h3", scope_type="harness", scope_id="harness-beta", receipt=rec, step_id="step-3", tokens=None, loops=1),
         ],
     }
     env = evaluate_budget_ledger(spec)
@@ -224,6 +225,11 @@ def test_balance_and_coverage_honesty_unknown_spend_not_zero() -> None:
     assert data["spend_complete"] is False
     assert data["absence_claimable"] is False
     assert env["facets"]["budget_ledger"]["coverage"]["status"] == "partial"
+    alpha_bal = _bal(data, "harness", "harness-alpha")
+    assert alpha_bal["balance_known"] is False
+    assert alpha_bal["coverage_status"] == "partial"
+    assert alpha_bal["dimensions"]["max_tokens"]["remaining"] is None
+    assert alpha_bal["dimensions"]["max_tokens"]["utilization_pct"] is None
 
     alpha_tok = _bal(data, "harness", "harness-alpha")["dimensions"]["max_tokens"]
     assert alpha_tok["known_spend"] is None  # NEVER 0!
@@ -259,6 +265,11 @@ def test_uncovered_receipt_step_marks_partial_and_not_absence_claimable() -> Non
     assert data["spend_complete"] is False
     assert data["absence_claimable"] is False
     assert env["facets"]["budget_ledger"]["coverage"]["status"] == "partial"
+    alpha_bal = _bal(data, "harness", "harness-alpha")
+    assert alpha_bal["balance_known"] is False
+    assert alpha_bal["coverage_status"] == "partial"
+    assert alpha_bal["dimensions"]["max_tokens"]["remaining"] is None
+    assert alpha_bal["dimensions"]["max_tokens"]["utilization_pct"] is None
 
 
 def test_expected_debit_count_unmet_marks_balance_unknown() -> None:
@@ -329,14 +340,17 @@ def test_over_budget_fails_closed(dim_kwargs: dict, limit_kwargs: dict, expected
 
 
 def test_over_budget_fails_closed_even_when_other_debit_unknown() -> None:
-    rec = _sealed_compose_receipt([{"step_id": "step-1", "harness": "harness-alpha"}])
+    rec = _sealed_compose_receipt([
+        {"step_id": "step-1", "harness": "harness-alpha"},
+        {"step_id": "step-2", "harness": "harness-alpha"},
+    ])
     spec = {
         "ledger_id": "ledger-over-partial",
         "receipts": [rec],
         "budgets": [{"scope_type": "harness", "scope_id": "harness-alpha", "max_tokens": 500}],
         "debits": [
             _bound_debit(debit_id="op1", scope_type="harness", scope_id="harness-alpha", receipt=rec, step_id="step-1", tokens=600),
-            _bound_debit(debit_id="op2", scope_type="harness", scope_id="harness-alpha", receipt=rec, step_id="step-1", tokens=None),
+            _bound_debit(debit_id="op2", scope_type="harness", scope_id="harness-alpha", receipt=rec, step_id="step-2", tokens=None),
         ],
     }
     with pytest.raises(TargetFailure) as exc:
@@ -649,3 +663,229 @@ def test_cli_exits_nonzero_on_over_budget_and_forged_debit(tmp_path: Path) -> No
     )
     assert p_forged.returncode == 2
     assert json.loads(p_forged.stderr)["integrity_check"] == "debit_binding"
+
+
+def test_spend_status_partial_never_complete_or_absence_claimable() -> None:
+    rec = _sealed_compose_receipt([{"step_id": "step-1", "harness": "harness-alpha"}])
+    spec = {
+        "ledger_id": "ledger-partial-status",
+        "receipts": [rec],
+        "budgets": [
+            {"scope_type": "harness", "scope_id": "harness-alpha", "cap_pct": 50.0, "max_tokens": 1000, "max_loops": 5},
+        ],
+        "debits": [
+            _bound_debit(
+                debit_id="ps-1",
+                scope_type="harness",
+                scope_id="harness-alpha",
+                receipt=rec,
+                step_id="step-1",
+                spend_pct=10.0,
+                tokens=200,
+                loops=1,
+                spend_status="partial",
+            ),
+        ],
+    }
+    env = evaluate_budget_ledger(spec)
+    data = env["facets"]["budget_ledger"]["data"]
+    assert data["partial_debit_count"] == 1
+    assert data["spend_complete"] is False
+    assert data["absence_claimable"] is False
+    assert env["facets"]["budget_ledger"]["coverage"]["status"] == "partial"
+
+    alpha = _bal(data, "harness", "harness-alpha")
+    assert alpha["balance_known"] is False
+    assert alpha["coverage_status"] == "partial"
+    assert alpha["partial_debit_count"] == 1
+    for dim in ("cap_pct", "max_tokens", "max_loops"):
+        d = alpha["dimensions"][dim]
+        assert d["balance_known"] is False
+        assert d["spend_status"] == "partial"
+        assert d["remaining"] is None
+        assert d["utilization_pct"] is None
+
+
+@pytest.mark.parametrize("anon_step", [{"harness": "harness-alpha"}, {"step_id": "   ", "harness": "harness-alpha"}])
+def test_anonymous_receipt_step_forces_partial_and_unknown_balance(anon_step: dict) -> None:
+    rec = _sealed_compose_receipt([
+        {"step_id": "step-1", "harness": "harness-alpha"},
+        anon_step,
+    ])
+    spec = {
+        "ledger_id": "ledger-anon-step",
+        "receipts": [rec],
+        "budgets": [{"scope_type": "harness", "scope_id": "harness-alpha", "max_tokens": 1000}],
+        "debits": [
+            _bound_debit(debit_id="an-1", scope_type="harness", scope_id="harness-alpha", receipt=rec, step_id="step-1", tokens=100),
+        ],
+    }
+    env = evaluate_budget_ledger(spec)
+    data = env["facets"]["budget_ledger"]["data"]
+    assert len(data["anonymous_receipt_steps"]) == 1
+    assert data["anonymous_receipt_steps"][0]["step_index"] == 1
+    assert data["spend_complete"] is False
+    assert data["absence_claimable"] is False
+    assert env["facets"]["budget_ledger"]["coverage"]["status"] == "partial"
+
+    alpha = _bal(data, "harness", "harness-alpha")
+    assert alpha["balance_known"] is False
+    assert alpha["coverage_status"] == "partial"
+    assert alpha["dimensions"]["max_tokens"]["remaining"] is None
+    assert alpha["dimensions"]["max_tokens"]["utilization_pct"] is None
+
+
+def test_duplicate_receipt_step_forces_partial_and_unknown_balance() -> None:
+    rec = _sealed_compose_receipt([
+        {"step_id": "step-1", "harness": "harness-alpha"},
+        {"step_id": "step-1", "harness": "harness-alpha"},
+    ])
+    spec = {
+        "ledger_id": "ledger-dup-step",
+        "receipts": [rec],
+        "budgets": [{"scope_type": "harness", "scope_id": "harness-alpha", "max_tokens": 1000}],
+        "debits": [
+            _bound_debit(debit_id="ds-1", scope_type="harness", scope_id="harness-alpha", receipt=rec, step_id="step-1", tokens=100),
+        ],
+    }
+    env = evaluate_budget_ledger(spec)
+    data = env["facets"]["budget_ledger"]["data"]
+    assert data["duplicate_receipt_steps"] == [{"receipt_id": rec["receipt_id"], "step_id": "step-1", "extra_count": 1}]
+    assert data["receipts"][0]["step_count"] == 2
+    assert data["receipts"][0]["duplicate_step_count"] == 1
+    assert data["spend_complete"] is False
+    assert data["absence_claimable"] is False
+    assert env["facets"]["budget_ledger"]["coverage"]["status"] == "partial"
+
+    alpha = _bal(data, "harness", "harness-alpha")
+    assert alpha["balance_known"] is False
+    assert alpha["coverage_status"] == "partial"
+    assert alpha["dimensions"]["max_tokens"]["remaining"] is None
+    assert alpha["dimensions"]["max_tokens"]["utilization_pct"] is None
+
+
+def test_payload_receipt_rejects_empty_payload_arbitrary_hex_and_unsealed_steps() -> None:
+    # 1. Empty payload dict rejected
+    empty_sha = sha256_hex(canonical_json({}))
+    empty_rec = {"schema": "generic_receipt/1", "receipt_id": f"recb:{empty_sha}", "sha256": empty_sha, "payload": {}}
+    with pytest.raises(TargetFailure) as exc_empty:
+        evaluate_budget_ledger({
+            "ledger_id": "l-empty-payload",
+            "receipts": [empty_rec],
+            "budgets": [{"scope_type": "run", "scope_id": "r1", "max_tokens": 100}],
+            "debits": [],
+        })
+    assert exc_empty.value.integrity_check == "payload_empty_or_invalid"
+
+    # 2. Arbitrary hex receipt_id not matching payload sha256 rejected
+    payload = {"run": "r1", "steps": [{"step_id": "s1", "harness": "harness-alpha"}]}
+    good_sha = sha256_hex(canonical_json(payload))
+    arb_rec = {"schema": "generic_receipt/1", "receipt_id": "recb:" + "a" * 64, "sha256": good_sha, "payload": payload}
+    with pytest.raises(TargetFailure) as exc_arb:
+        evaluate_budget_ledger({
+            "ledger_id": "l-arb-hex",
+            "receipts": [arb_rec],
+            "budgets": [{"scope_type": "run", "scope_id": "r1", "max_tokens": 100}],
+            "debits": [],
+        })
+    assert exc_arb.value.integrity_check == "receipt_id_payload_mismatch"
+
+    # 3. Outer unsealed steps rejected when absent from payload
+    payload_no_steps = {"run": "r1", "note": "synthetic"}
+    ns_sha = sha256_hex(canonical_json(payload_no_steps))
+    unsealed_rec = {
+        "schema": "generic_receipt/1",
+        "receipt_id": f"recb:{ns_sha}",
+        "sha256": ns_sha,
+        "payload": payload_no_steps,
+        "steps": [{"step_id": "forged-step", "harness": "harness-alpha"}],
+    }
+    with pytest.raises(TargetFailure) as exc_unsealed:
+        evaluate_budget_ledger({
+            "ledger_id": "l-unsealed-steps",
+            "receipts": [unsealed_rec],
+            "budgets": [{"scope_type": "run", "scope_id": "r1", "max_tokens": 100}],
+            "debits": [],
+        })
+    assert exc_unsealed.value.integrity_check == "payload_steps_unsealed"
+
+    # 4. Outer steps differing from sealed payload steps rejected
+    mismatched_rec = {
+        "schema": "generic_receipt/1",
+        "receipt_id": f"recb:{good_sha}",
+        "sha256": good_sha,
+        "payload": payload,
+        "steps": [{"step_id": "s1-tampered", "harness": "harness-alpha"}],
+    }
+    with pytest.raises(TargetFailure) as exc_mismatch:
+        evaluate_budget_ledger({
+            "ledger_id": "l-mismatch-steps",
+            "receipts": [mismatched_rec],
+            "budgets": [{"scope_type": "run", "scope_id": "r1", "max_tokens": 100}],
+            "debits": [],
+        })
+    assert exc_mismatch.value.integrity_check == "payload_steps_unsealed"
+
+
+def test_payload_receipt_accepts_sealed_steps_and_rejects_step_id_on_stepless() -> None:
+    rec_with_steps = _sealed_payload_receipt({
+        "run": "r1",
+        "steps": [{"step_id": "ps-step-1", "harness": "harness-alpha"}],
+    })
+    spec_ok = {
+        "ledger_id": "l-payload-steps-ok",
+        "receipts": [rec_with_steps],
+        "budgets": [{"scope_type": "harness", "scope_id": "harness-alpha", "max_tokens": 500}],
+        "debits": [
+            _bound_debit(debit_id="p1", scope_type="harness", scope_id="harness-alpha", receipt=rec_with_steps, step_id="ps-step-1", tokens=120),
+        ],
+    }
+    data = evaluate_budget_ledger(spec_ok)["facets"]["budget_ledger"]["data"]
+    assert data["spend_complete"] is True
+    assert _bal(data, "harness", "harness-alpha")["dimensions"]["max_tokens"]["remaining"] == 380
+
+    # Claiming a step_id on a stepless payload receipt fails closed
+    stepless = _sealed_payload_receipt({"run": "r2", "note": "no-steps"})
+    with pytest.raises(TargetFailure) as exc:
+        evaluate_budget_ledger({
+            "ledger_id": "l-stepless-claim",
+            "receipts": [stepless],
+            "budgets": [{"scope_type": "run", "scope_id": "r2", "max_tokens": 500}],
+            "debits": [
+                _bound_debit(debit_id="p2", scope_type="run", scope_id="r2", receipt=stepless, step_id="fake-step", tokens=10),
+            ],
+        })
+    assert exc.value.integrity_check == "forged_debit_step"
+
+
+def test_step_replay_same_scope_rejected_cross_scope_allowed() -> None:
+    rec = _sealed_compose_receipt([{"step_id": "step-1", "harness": "harness-alpha"}])
+    # Same scope replay fails closed (even with distinct debit_id and valid debit_digest!)
+    with pytest.raises(TargetFailure) as exc:
+        evaluate_budget_ledger({
+            "ledger_id": "l-replay",
+            "receipts": [rec],
+            "budgets": [{"scope_type": "harness", "scope_id": "harness-alpha", "max_tokens": 1000}],
+            "debits": [
+                _bound_debit(debit_id="r1", scope_type="harness", scope_id="harness-alpha", receipt=rec, step_id="step-1", tokens=100),
+                _bound_debit(debit_id="r2", scope_type="harness", scope_id="harness-alpha", receipt=rec, step_id="step-1", tokens=100),
+            ],
+        })
+    assert exc.value.failure_kind == "integrity"
+    assert exc.value.integrity_check == "step_replay"
+
+    # Cross-scope (harness + run) debiting the same step is allowed
+    data = evaluate_budget_ledger({
+        "ledger_id": "l-cross-scope-ok",
+        "receipts": [rec],
+        "budgets": [
+            {"scope_type": "harness", "scope_id": "harness-alpha", "max_tokens": 1000},
+            {"scope_type": "run", "scope_id": "run-01", "max_tokens": 1000},
+        ],
+        "debits": [
+            _bound_debit(debit_id="xh", scope_type="harness", scope_id="harness-alpha", receipt=rec, step_id="step-1", tokens=100),
+            _bound_debit(debit_id="xr", scope_type="run", scope_id="run-01", receipt=rec, step_id="step-1", tokens=100),
+        ],
+    })["facets"]["budget_ledger"]["data"]
+    assert data["spend_complete"] is True
+

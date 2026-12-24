@@ -244,8 +244,10 @@ def _verify_and_normalize_receipt(
             integrity_check="receipt_id_format",
         )
 
+    is_compb = bool(_COMPB_RX.match(receipt_id))
     declared_sha = receipt_obj.get("sha256")
     payload_verified = False
+    payload_obj: Any = None
     if declared_sha is not None:
         if not isinstance(declared_sha, str):
             raise TargetFailure("integrity", f"Receipt {receipt_id!r} has malformed sha256 digest", operation=operation, format="receipt")
@@ -253,7 +255,16 @@ def _verify_and_normalize_receipt(
         if not _HEX64_RX.match(dsha):
             raise TargetFailure("integrity", f"Receipt {receipt_id!r} has malformed sha256 digest", operation=operation, format="receipt")
         if "payload" in receipt_obj:
-            actual_sha = sha256_hex(_strict_json_canonical(receipt_obj["payload"]))
+            payload_obj = receipt_obj["payload"]
+            if not isinstance(payload_obj, dict) or not payload_obj:
+                raise TargetFailure(
+                    "integrity",
+                    f"Receipt {receipt_id!r} payload must be a non-empty JSON object (fail closed)",
+                    operation=operation,
+                    format="receipt",
+                    integrity_check="payload_empty_or_invalid",
+                )
+            actual_sha = sha256_hex(_strict_json_canonical(payload_obj))
             if not hmac.compare_digest(actual_sha, dsha):
                 raise TargetFailure(
                     "integrity",
@@ -262,14 +273,24 @@ def _verify_and_normalize_receipt(
                     format="receipt",
                     integrity_check="payload_sha256",
                 )
+            if not is_compb:
+                rid_hex = receipt_id.split(":", 1)[1].lower() if ":" in receipt_id else receipt_id.lower()
+                if not hmac.compare_digest(rid_hex, dsha):
+                    raise TargetFailure(
+                        "integrity",
+                        f"Receipt {receipt_id!r} digest does not match payload sha256 (arbitrary hex rejected)",
+                        operation=operation,
+                        format="receipt",
+                        integrity_check="receipt_id_payload_mismatch",
+                    )
             payload_verified = True
 
-    steps = receipt_obj.get("steps")
-    if steps is not None and not isinstance(steps, list):
+    outer_steps = receipt_obj.get("steps")
+    if outer_steps is not None and not isinstance(outer_steps, list):
         raise TargetFailure("malformed", f"Receipt {receipt_id!r} field 'steps' must be a list", operation=operation, format="receipt")
 
-    if _COMPB_RX.match(receipt_id):
-        if str(receipt_obj.get("schema") or "") == "compose_core.receipt/1" and isinstance(steps, list):
+    if is_compb:
+        if str(receipt_obj.get("schema") or "") == "compose_core.receipt/1" and isinstance(outer_steps, list):
             core_body = {k: v for k, v in receipt_obj.items() if k != "receipt_id"}
             expected_id = "compb:" + sha256_hex(_strict_json_canonical(core_body))
             if not hmac.compare_digest(expected_id, receipt_id):
@@ -281,10 +302,28 @@ def _verify_and_normalize_receipt(
                     integrity_check="receipt_id",
                 )
             checksum_verified = True
+            steps = outer_steps
         else:
             checksum_verified = False
+            steps = None
     else:
         checksum_verified = payload_verified
+        if payload_verified:
+            assert isinstance(payload_obj, dict)
+            payload_steps = payload_obj.get("steps")
+            if payload_steps is not None and not isinstance(payload_steps, list):
+                raise TargetFailure("malformed", f"Receipt {receipt_id!r} payload field 'steps' must be a list", operation=operation, format="receipt")
+            if outer_steps is not None and (payload_steps is None or outer_steps != payload_steps):
+                raise TargetFailure(
+                    "integrity",
+                    f"Receipt {receipt_id!r} outer 'steps' are not covered by payload sha256 (fail closed)",
+                    operation=operation,
+                    format="receipt",
+                    integrity_check="payload_steps_unsealed",
+                )
+            steps = payload_steps
+        else:
+            steps = None
 
     if not checksum_verified:
         raise TargetFailure(
@@ -296,14 +335,24 @@ def _verify_and_normalize_receipt(
         )
 
     steps_by_id: dict[str, dict[str, Any]] = {}
+    step_entries_by_id: dict[str, list[dict[str, Any]]] = {}
+    duplicate_step_counts: dict[str, int] = {}
+    anonymous_step_indices: list[int] = []
     if isinstance(steps, list):
         for idx, st in enumerate(steps):
             if not isinstance(st, dict):
                 raise TargetFailure("malformed", f"Receipt {receipt_id!r} step at index {idx} must be an object", operation=operation, format="receipt")
-            raw_sid = st.get("step_id") or st.get("id")
-            if raw_sid is not None:
-                sid = _require_id(raw_sid, field_name=f"receipt[{receipt_id}].steps[{idx}].step_id", operation=operation)
+            raw_sid = st.get("step_id") if "step_id" in st else st.get("id")
+            if raw_sid is None or (isinstance(raw_sid, str) and not raw_sid.strip()):
+                anonymous_step_indices.append(idx)
+                continue
+            sid = _require_id(raw_sid, field_name=f"receipt[{receipt_id}].steps[{idx}].step_id", operation=operation)
+            if sid in steps_by_id:
+                duplicate_step_counts[sid] = duplicate_step_counts.get(sid, 0) + 1
+                step_entries_by_id[sid].append(st)
+            else:
                 steps_by_id[sid] = st
+                step_entries_by_id[sid] = [st]
 
     return {
         "receipt_id": receipt_id,
@@ -311,6 +360,12 @@ def _verify_and_normalize_receipt(
         "checksum_verified": True,
         "digest": sha256_hex(_strict_json_canonical(receipt_obj)),
         "steps_by_id": steps_by_id,
+        "step_entries_by_id": step_entries_by_id,
+        "step_count": len(steps) if isinstance(steps, list) else 0,
+        "duplicate_step_counts": duplicate_step_counts,
+        "duplicate_step_count": sum(duplicate_step_counts.values()),
+        "anonymous_step_indices": anonymous_step_indices,
+        "anonymous_step_count": len(anonymous_step_indices),
         "has_steps": isinstance(steps, list),
     }
 
@@ -512,6 +567,7 @@ def evaluate_budget_ledger(
 
     debits: list[dict[str, Any]] = []
     seen_debit_ids: set[str] = set()
+    seen_step_claims: set[tuple[str, str, str, str]] = set()
     debits_by_scope: dict[tuple[str, str], list[dict[str, Any]]] = {k: [] for k in declared_budgets}
     covered_receipt_steps: set[tuple[str, str]] = set()
     unverified_binding_count = 0
@@ -592,26 +648,45 @@ def evaluate_budget_ledger(
         step_id: str | None = None
         if raw_step_id is not None:
             step_id = _require_id(raw_step_id, field_name=f"debits[{idx}].step_id", operation=op)
-            if rec_norm["has_steps"]:
-                step_entry = rec_norm["steps_by_id"].get(step_id)
-                if step_entry is None:
-                    raise TargetFailure(
-                        "integrity",
-                        f"Forged debit {did!r}: step_id {step_id!r} not present in receipt {rec_norm['receipt_id']!r}",
-                        operation=op,
-                        format="budget_ledger",
-                        integrity_check="forged_debit_step",
-                    )
-                step_harness = step_entry.get("harness")
-                if stype == "harness" and step_harness is not None and str(step_harness).strip() and str(step_harness).strip() != sid:
-                    raise TargetFailure(
-                        "integrity",
-                        f"Forged debit {did!r}: receipt step {step_id!r} belongs to harness {str(step_harness)!r}, not {sid!r}",
-                        operation=op,
-                        format="budget_ledger",
-                        integrity_check="forged_debit_harness",
-                    )
-                covered_receipt_steps.add((rec_norm["receipt_id"], step_id))
+            if not rec_norm["has_steps"]:
+                raise TargetFailure(
+                    "integrity",
+                    f"Forged debit {did!r}: step_id {step_id!r} cannot be claimed on stepless receipt {rec_norm['receipt_id']!r}",
+                    operation=op,
+                    format="budget_ledger",
+                    integrity_check="forged_debit_step",
+                )
+            step_entries = rec_norm["step_entries_by_id"].get(step_id)
+            if not step_entries:
+                raise TargetFailure(
+                    "integrity",
+                    f"Forged debit {did!r}: step_id {step_id!r} not present in receipt {rec_norm['receipt_id']!r}",
+                    operation=op,
+                    format="budget_ledger",
+                    integrity_check="forged_debit_step",
+                )
+            if stype == "harness":
+                for step_entry in step_entries:
+                    step_harness = step_entry.get("harness")
+                    if step_harness is not None and str(step_harness).strip() and str(step_harness).strip() != sid:
+                        raise TargetFailure(
+                            "integrity",
+                            f"Forged debit {did!r}: receipt step {step_id!r} belongs to harness {str(step_harness)!r}, not {sid!r}",
+                            operation=op,
+                            format="budget_ledger",
+                            integrity_check="forged_debit_harness",
+                        )
+            claim_key = (stype, sid, rec_norm["receipt_id"], step_id)
+            if claim_key in seen_step_claims:
+                raise TargetFailure(
+                    "integrity",
+                    f"Step replay rejected: debit {did!r} reuses receipt step {step_id!r} for {stype}:{sid} (fail closed)",
+                    operation=op,
+                    format="budget_ledger",
+                    integrity_check="step_replay",
+                )
+            seen_step_claims.add(claim_key)
+            covered_receipt_steps.add((rec_norm["receipt_id"], step_id))
 
         expected_digest = compute_debit_digest(
             debit_id=did,
@@ -673,8 +748,10 @@ def evaluate_budget_ledger(
         debits.append(debit_out)
         debits_by_scope[skey].append(debit_out)
 
-    # 4. Identify uncovered steps inside loaded receipts (coverage honesty).
+    # 4. Identify uncovered, anonymous, and duplicate steps inside loaded receipts (coverage honesty).
     uncovered_receipt_steps: list[dict[str, str]] = []
+    anonymous_receipt_steps: list[dict[str, Any]] = []
+    duplicate_receipt_steps: list[dict[str, Any]] = []
     for rid in sorted(receipts_by_id):
         rec_norm = receipts_by_id[rid]
         if rec_norm["has_steps"]:
@@ -685,11 +762,25 @@ def evaluate_budget_ledger(
                         "step_id": sid,
                         "harness": str(rec_norm["steps_by_id"][sid].get("harness") or ""),
                     })
+            for step_idx in rec_norm["anonymous_step_indices"]:
+                anonymous_receipt_steps.append({"receipt_id": rid, "step_index": step_idx})
+            for sid in sorted(rec_norm["duplicate_step_counts"]):
+                duplicate_receipt_steps.append({
+                    "receipt_id": rid,
+                    "step_id": sid,
+                    "extra_count": rec_norm["duplicate_step_counts"][sid],
+                })
+    receipt_step_issue_count = (
+        len(uncovered_receipt_steps)
+        + len(anonymous_receipt_steps)
+        + sum(item["extra_count"] for item in duplicate_receipt_steps)
+    )
 
     # 5. Compute per-budget balances and over-budget violations honestly.
     balances: list[dict[str, Any]] = []
     violations: list[dict[str, Any]] = []
     total_unknown_debit_dims = 0
+    total_partial_debits = 0
     total_missing_debits = 0
     any_known_spend = False
     any_unknown_declared = False
@@ -697,6 +788,8 @@ def evaluate_budget_ledger(
     for skey in sorted(declared_budgets):
         bdef = declared_budgets[skey]
         scope_debits = debits_by_scope[skey]
+        partial_debit_count = sum(1 for d in scope_debits if d["spend_status"] == "partial")
+        total_partial_debits += partial_debit_count
         missing_debit_count = 0
         if bdef["expected_debit_count"] is not None and len(scope_debits) < bdef["expected_debit_count"]:
             missing_debit_count = bdef["expected_debit_count"] - len(scope_debits)
@@ -719,7 +812,7 @@ def evaluate_budget_ledger(
             if known_vals:
                 any_known_spend = True
                 known_sum: int | float | None = round(sum(known_vals), 6) if limit_key == "cap_pct" else int(sum(known_vals))
-            elif unknown_count > 0 or missing_debit_count > 0 or declared_cov != "complete":
+            elif unknown_count > 0 or partial_debit_count > 0 or missing_debit_count > 0 or declared_cov != "complete":
                 # Unknown spend MUST be None, never 0.
                 known_sum = None
             else:
@@ -727,7 +820,9 @@ def evaluate_budget_ledger(
 
             dim_complete = (
                 unknown_count == 0
+                and partial_debit_count == 0
                 and missing_debit_count == 0
+                and receipt_step_issue_count == 0
                 and declared_cov == "complete"
                 and all(d["binding_verified"] for d in scope_debits)
             )
@@ -773,6 +868,7 @@ def evaluate_budget_ledger(
                 "spend_status": dim_status,
                 "known_debit_count": len(known_vals),
                 "unknown_debit_count": unknown_count,
+                "partial_debit_count": partial_debit_count,
                 "exceeded": exceeded,
             }
 
@@ -788,6 +884,7 @@ def evaluate_budget_ledger(
             "scope_id": bdef["scope_id"],
             "label": bdef["label"],
             "debit_count": len(scope_debits),
+            "partial_debit_count": partial_debit_count,
             "expected_debit_count": bdef["expected_debit_count"],
             "missing_debit_count": missing_debit_count,
             "balance_known": scope_balance_known,
@@ -811,8 +908,9 @@ def evaluate_budget_ledger(
 
     omitted_total = (
         total_unknown_debit_dims
+        + total_partial_debits
         + total_missing_debits
-        + len(uncovered_receipt_steps)
+        + receipt_step_issue_count
         + unverified_binding_count
     )
     if omitted_total == 0 and not any_unknown_declared and all(bal["coverage_status"] == "complete" for bal in balances):
@@ -829,7 +927,9 @@ def evaluate_budget_ledger(
             "schema": r["schema"],
             "checksum_verified": r["checksum_verified"],
             "digest": r["digest"],
-            "step_count": len(r["steps_by_id"]),
+            "step_count": r["step_count"],
+            "anonymous_step_count": r["anonymous_step_count"],
+            "duplicate_step_count": r["duplicate_step_count"],
         }
         for r in sorted(receipts_by_id.values(), key=lambda x: x["receipt_id"])
     ]
@@ -848,9 +948,12 @@ def evaluate_budget_ledger(
         "debit_count": len(debits),
         "receipt_count": len(receipt_refs_summary),
         "unknown_spend_dimension_count": total_unknown_debit_dims,
+        "partial_debit_count": total_partial_debits,
         "missing_debit_count": total_missing_debits,
         "unverified_binding_count": unverified_binding_count,
         "uncovered_receipt_steps": uncovered_receipt_steps,
+        "anonymous_receipt_steps": anonymous_receipt_steps,
+        "duplicate_receipt_steps": duplicate_receipt_steps,
         "violation_count": len(violations),
         "violations": violations,
         "receipts": receipt_refs_summary,
@@ -920,7 +1023,10 @@ def run_budget_ledger_manifest(manifest_path: str | Path, *, budgets: Budgets | 
         "debit_count": ledger_data["debit_count"],
         "receipt_count": ledger_data["receipt_count"],
         "unknown_spend_dimension_count": ledger_data["unknown_spend_dimension_count"],
+        "partial_debit_count": ledger_data["partial_debit_count"],
         "uncovered_receipt_step_count": len(ledger_data["uncovered_receipt_steps"]),
+        "anonymous_receipt_step_count": len(ledger_data["anonymous_receipt_steps"]),
+        "duplicate_receipt_step_count": sum(item["extra_count"] for item in ledger_data["duplicate_receipt_steps"]),
         "unverified_binding_count": ledger_data["unverified_binding_count"],
         "violation_count": ledger_data["violation_count"],
         "spend_complete": ledger_data["spend_complete"],
