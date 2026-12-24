@@ -1,0 +1,11 @@
+{
+  "case_id": "SPANNERCG-DEMO-001",
+  "notes": "Synthetic generic code-graph fixture for static AST indexing, CDC-lite re-indexing, query API, and coverage honesty.",
+  "root_dir": "spannercg_root",
+  "root_label": "spannercg_root",
+  "queries": {
+    "callers": "compute_value",
+    "imports": "module_alpha",
+    "symbol": "HelperNode"
+  }
+}

@@ -20,15 +20,19 @@ import click
 
 from arch_core import (
     Budgets,
+    SpannercgBudgets,
     configure_utf8_streams,
     deliver_budgeted_result,
     emit_json,
     export_knowledge_graph_triples,
     guarded,
+    index_code_graph,
     inspect_arch_bundle,
     map_causal_dependency_dag,
     plan_decomposition_file,
+    query_code_graph,
     run_arch_pipeline,
+    run_spannercg_pipeline,
     scan_monolith_hotspots,
 )
 from arch_core.io_guard import bounded_read_json
@@ -86,6 +90,66 @@ def cmd_kg_export(bundle_file: Path, output: Path | None) -> None:
     """Export arch_core.kg_triples/1 triples for harness-knowledge-graph."""
     bundle = bounded_read_json(bundle_file, Budgets().max_bytes, operation="kg_export")
     emit_json(export_knowledge_graph_triples(bundle), output)
+
+
+_DEFAULT_CG_BUDGETS = SpannercgBudgets()
+
+
+@cli.command("codegraph-index")
+@click.argument("target_dir", type=click.Path(exists=True, file_okay=False, path_type=Path))
+@click.option("--state-file", type=click.Path(dir_okay=False, path_type=Path), default=None, help="Persisted CDC-lite state JSON for incremental re-indexing.")
+@click.option("--max-files", type=int, default=_DEFAULT_CG_BUDGETS.max_files, show_default=True)
+@click.option("--max-bytes", type=int, default=_DEFAULT_CG_BUDGETS.max_bytes, show_default=True)
+@click.option("--max-edges", type=int, default=_DEFAULT_CG_BUDGETS.max_edges, show_default=True)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_codegraph_index(
+    target_dir: Path,
+    state_file: Path | None,
+    max_files: int,
+    max_bytes: int,
+    max_edges: int,
+    output: Path | None,
+) -> None:
+    """Index Python symbols, imports, and call edges from a declared root using static AST."""
+    budgets = SpannercgBudgets(max_files=max_files, max_bytes=max_bytes, max_edges=max_edges)
+    emit_json(index_code_graph(target_dir, state_path=state_file, budgets=budgets), output)
+
+
+@cli.command("codegraph-query")
+@click.argument("target", type=click.Path(exists=True, path_type=Path))
+@click.option("--callers", type=str, default=None, help="Query static call sites invoking symbol.")
+@click.option("--imports", type=str, default=None, help="Query static import edges referencing module.")
+@click.option("--symbol", type=str, default=None, help="Query symbol definitions, callers, and outgoing calls.")
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_codegraph_query(
+    target: Path,
+    callers: str | None,
+    imports: str | None,
+    symbol: str | None,
+    output: Path | None,
+) -> None:
+    """Query a spannercg index envelope JSON file or declared directory root."""
+    if target.is_dir():
+        index_env = index_code_graph(target)
+    else:
+        index_env = bounded_read_json(target, Budgets().max_bytes * 4, operation="codegraph_query")
+    emit_json(query_code_graph(index_env, callers=callers, imports=imports, symbol=symbol), output)
+
+
+@cli.command("codegraph-pipeline")
+@click.argument("manifest", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--detail", type=click.Choice(["auto", "summary", "complete"]), default="summary", show_default=True)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_codegraph_pipeline(manifest: Path, detail: str, output: Path | None) -> None:
+    """Run bounded static AST spannercg indexing and query pipeline emitting a KG-ready bundle."""
+    report = run_spannercg_pipeline(manifest)
+    if detail == "summary":
+        emit_json({k: v for k, v in report.items() if k not in ("bundle", "kg_triples")}, output)
+    else:
+        emit_json(deliver_budgeted_result(report, detail=detail), output)
 
 
 @cli.command("run-pipeline")
