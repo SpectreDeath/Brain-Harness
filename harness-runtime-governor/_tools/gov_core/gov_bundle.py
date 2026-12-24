@@ -124,6 +124,24 @@ def export_knowledge_graph_triples(bundle: dict[str, Any]) -> dict[str, Any]:
                     triples.append({"subject": csubj, "predicate": "cites_file", "object": f"packet_file:{pid}:{ref}", "provenance": ev_id, "inferred": False})
                 for ref in clm.get("tests") or []:
                     triples.append({"subject": csubj, "predicate": "cites_test", "object": f"packet_test:{pid}:{ref}", "provenance": ev_id, "inferred": False})
+        dg = (facets.get("destructive_guard") or {}).get("data") or {}
+        if dg:
+            gid = str(dg.get("guard_id") or root)
+            guard_subj = f"destructive_guard:{gid}"
+            triples.append({"subject": root, "predicate": "has_destructive_guard", "object": guard_subj, "provenance": ev_id, "inferred": False})
+            triples.append({"subject": guard_subj, "predicate": "has_guard_status", "object": str(dg.get("status") or "unknown"), "provenance": ev_id, "inferred": False})
+            triples.append({"subject": guard_subj, "predicate": "has_all_allowed", "object": str(bool(dg.get("all_allowed", False))).lower(), "provenance": ev_id, "inferred": False})
+            triples.append({"subject": guard_subj, "predicate": "has_blocked_count", "object": str(int(dg.get("blocked_count", 0))), "provenance": ev_id, "inferred": False})
+            triples.append({"subject": guard_subj, "predicate": "has_obfuscated_count", "object": str(int(dg.get("obfuscated_count", 0))), "provenance": ev_id, "inferred": False})
+            for dec in (dg.get("decisions") or [])[:400]:
+                dsubj = f"guard_request:{gid}:{dec['request_id']}"
+                triples.append({"subject": guard_subj, "predicate": "has_guard_decision", "object": dsubj, "provenance": ev_id, "inferred": False})
+                triples.append({"subject": dsubj, "predicate": "has_decision_verdict", "object": str(dec["decision"]), "provenance": ev_id, "inferred": False})
+                triples.append({"subject": dsubj, "predicate": "has_decision_reason", "object": str(dec["reason"]), "provenance": ev_id, "inferred": False})
+                triples.append({"subject": dsubj, "predicate": "has_command_destructive", "object": str(bool(dec.get("destructive", False))).lower(), "provenance": ev_id, "inferred": False})
+                triples.append({"subject": dsubj, "predicate": "has_command_obfuscated", "object": str(bool(dec.get("obfuscated", False))).lower(), "provenance": ev_id, "inferred": False})
+                if dec.get("approval") and dec["approval"].get("approval_id"):
+                    triples.append({"subject": dsubj, "predicate": "approved_by_token", "object": f"approval:{dec['approval']['approval_id']}", "provenance": ev_id, "inferred": False})
     return {"schema": "gov_core.kg_triples/1", "subject": root, "triple_count": len(triples), "triples": triples}
 
 

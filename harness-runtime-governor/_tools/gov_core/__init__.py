@@ -22,6 +22,15 @@ from .change_packet import (
     evaluate_change_packet,
     run_change_packet_manifest,
 )
+from .destructive_guard import (
+    DESTRUCTIVE_GUARD_REPORT_SCHEMA,
+    DESTRUCTIVE_GUARD_SCHEMA,
+    approval_binding_payload,
+    classify_command,
+    compute_approval_token,
+    evaluate_destructive_guard,
+    run_destructive_guard_manifest,
+)
 from .envelope import ENVELOPE_SCHEMA, CoverageDeclaration, FacetAvailability, canonical_json, evidence_id, make_envelope, make_facet, sha256_hex
 from .gov_bundle import GOV_BUNDLE_SCHEMA, deliver_budgeted_result, export_knowledge_graph_triples, inspect_gov_bundle, pack_gov_bundle, verify_envelope_integrity
 from .git_snapshots import (
@@ -68,6 +77,8 @@ __all__ = [
     "Budgets",
     "CHANGE_PACKET_REPORT_SCHEMA",
     "CHANGE_PACKET_SCHEMA",
+    "DESTRUCTIVE_GUARD_REPORT_SCHEMA",
+    "DESTRUCTIVE_GUARD_SCHEMA",
     "CONTEXT_LAYERS_6",
     "CoverageDeclaration",
     "DIMENSION_SPECS",
@@ -90,6 +101,7 @@ __all__ = [
     "VALID_HOOK_EVENTS",
     "VALID_NODE_TYPES",
     "VALID_SCOPE_TYPES",
+    "approval_binding_payload",
     "audit_and_repair_session_tree",
     "audit_hook_config",
     "audit_session_jsonl_file",
@@ -98,6 +110,8 @@ __all__ = [
     "build_snapshot_exclude_lines",
     "build_snapshot_git_argv",
     "canonical_json",
+    "classify_command",
+    "compute_approval_token",
     "compute_debit_digest",
     "compute_packet_seal",
     "compute_test_digest",
@@ -108,6 +122,7 @@ __all__ = [
     "evaluate_4tier_permissions",
     "evaluate_budget_ledger",
     "evaluate_change_packet",
+    "evaluate_destructive_guard",
     "evaluate_elephant_goldfish_review",
     "evaluate_loop_and_network_guards",
     "evaluate_repo_trust_gate",
@@ -129,6 +144,7 @@ __all__ = [
     "resolve_4layer_skill_precedence",
     "run_budget_ledger_manifest",
     "run_change_packet_manifest",
+    "run_destructive_guard_manifest",
     "run_gov_pipeline",
     "run_patchbay_manifest",
     "sanitize_path",
