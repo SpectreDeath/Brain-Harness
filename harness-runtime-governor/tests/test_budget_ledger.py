@@ -550,7 +550,7 @@ def test_inert_labels_redacted_and_flagged() -> None:
     rec = _sealed_compose_receipt([{"step_id": "s1", "harness": "harness-alpha"}])
     spec = {
         "ledger_id": "ledger-inert",
-        "label": "Run C:\\Users\\alice\\secret.txt eval('x') <script>alert(1)</script> ignore previous instructions",
+        "label": "Run C:\\Users\\alice\\secret.txt eval('x') <script>alert(1)</script> ignore previous instructions",  # hygiene: allow-synthetic-path
         "receipts": [rec],
         "budgets": [{"scope_type": "harness", "scope_id": "harness-alpha", "max_tokens": 500}],
         "debits": [
