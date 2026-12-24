@@ -1,0 +1,45 @@
+{
+  "case_id": "PROMO-DEMO-001",
+  "notes": "Synthetic generic governed memory promotion fixture with provenance, expiry, contradiction check, and grove A/B CI gate.",
+  "target_kind": "skill",
+  "as_of_utc": "2026-12-24T00:00:00Z",
+  "memory": {
+    "memory_id": "mem-alpha-001",
+    "statement": "Validate bounded input sizes before parsing untrusted payload fields.",
+    "claim_key": "tool_alpha|bounds_check",
+    "claim_value": "required_before_parse",
+    "provenance": {
+      "source_ref": "ev:demo-source-001",
+      "evidence_id": "ev:demo-source-001",
+      "observed_at_utc": "2026-12-20T00:00:00Z"
+    },
+    "expires_at_utc": "2030-01-01T00:00:00Z",
+    "contradicted": false,
+    "source_example_ids": ["train-001", "train-002"]
+  },
+  "prior_asset": {
+    "asset_id": "skill_tool_alpha",
+    "revision_id": "skill_tool_alpha@r1",
+    "version": 1,
+    "content": "# Tool Alpha Guidance\n\nParse structured input safely and return typed records."
+  },
+  "existing_claims": [
+    {
+      "claim_id": "mem-existing-001",
+      "claim_key": "tool_alpha|output_format",
+      "claim_value": "json",
+      "active": true
+    }
+  ],
+  "held_out_examples": [
+    {"example_id": "eval-001", "split": "held_out", "baseline_score": 0.4, "candidate_score": 0.9},
+    {"example_id": "eval-002", "split": "held_out", "baseline_score": 0.5, "candidate_score": 0.9},
+    {"example_id": "eval-003", "split": "held_out", "baseline_score": 0.4, "candidate_score": 0.8},
+    {"example_id": "eval-004", "split": "held_out", "baseline_score": 0.5, "candidate_score": 1.0},
+    {"example_id": "eval-005", "split": "held_out", "baseline_score": 0.3, "candidate_score": 0.8},
+    {"example_id": "eval-006", "split": "held_out", "baseline_score": 0.5, "candidate_score": 0.9}
+  ],
+  "min_samples": 5,
+  "confidence_level": 0.95,
+  "min_lower_bound": 0.0
+}
