@@ -43,7 +43,7 @@
       "spend_pct": 12.5,
       "tokens": 2400,
       "loops": 2,
-      "debit_digest": "d4da2f4aa6faaff05f543ed2283f20ea3cfa8e393a74239f82c3c7f782f1b4ad"
+      "debit_digest": "ff2f52b75a5ce7deedac0054fffdb740233391699d33e28b34785185b3dd1362"
     },
     {
       "debit_id": "debit-beta-01",
@@ -55,7 +55,7 @@
       "spend_pct": 5.0,
       "tokens": null,
       "loops": 1,
-      "debit_digest": "ddf31781f84f91d71b4cadfcfe82a8e05d8f807a2c15c0e91ba6726593183abf"
+      "debit_digest": "f54b5228b8a20eb9d1d6bdbdbe42f8a4f76e5a9e74c4ba6e8620df5af0b7be6c"
     },
     {
       "debit_id": "debit-run-01",
@@ -67,7 +67,7 @@
       "spend_pct": 12.5,
       "tokens": 2400,
       "loops": 2,
-      "debit_digest": "1088579e8c3b62edd794ccf1c3f9a2d960648ecbb6b652bf9baa386d08b4f0c0"
+      "debit_digest": "129ee05fc799a62625186533274315b8fde7e7b16395c83bb22cfc9ba0662946"
     },
     {
       "debit_id": "debit-run-02",
@@ -79,7 +79,7 @@
       "spend_pct": 5.0,
       "tokens": null,
       "loops": 1,
-      "debit_digest": "ba6ad5945e2162259702b9f4c29312c15835cd20fbfb9a2b09413368779c8d57"
+      "debit_digest": "c2e27837a957daf216ff059f30ff2eb5b258709d5b67f8c0b377e2e3e1a3365a"
     }
   ]
 }

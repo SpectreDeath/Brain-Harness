@@ -1,4 +1,4 @@
-"""Tests for pure-stdlib gov_core.budget_ledger fleet budget ledger & negative guards."""
+﻿"""Tests for pure-stdlib gov_core.budget_ledger fleet budget ledger & negative guards."""
 
 from __future__ import annotations
 
@@ -25,6 +25,7 @@ from gov_core import (
     evaluate_budget_ledger,
     export_knowledge_graph_triples,
     inspect_gov_bundle,
+    normalize_spend_status,
     pack_gov_bundle,
     receipt_canonical_digest,
     run_budget_ledger_manifest,
@@ -85,6 +86,7 @@ def _bound_debit(
             tokens=tokens,
             loops=loops,
             step_id=step_id,
+            spend_status=spend_status,
         ),
     }
     if step_id is not None:
@@ -889,3 +891,103 @@ def test_step_replay_same_scope_rejected_cross_scope_allowed() -> None:
     })["facets"]["budget_ledger"]["data"]
     assert data["spend_complete"] is True
 
+
+
+def _partial_spec() -> tuple[dict, dict]:
+    rec = _sealed_compose_receipt([{"step_id": "step-1", "harness": "harness-alpha"}])
+    spec = {
+        "ledger_id": "ledger-status-bind",
+        "receipts": [rec],
+        "budgets": [{"scope_type": "harness", "scope_id": "harness-alpha", "cap_pct": 50.0, "max_tokens": 1000, "max_loops": 5}],
+        "debits": [
+            _bound_debit(
+                debit_id="sb-1",
+                scope_type="harness",
+                scope_id="harness-alpha",
+                receipt=rec,
+                step_id="step-1",
+                spend_pct=10.0,
+                tokens=200,
+                loops=1,
+                spend_status="partial",
+            ),
+        ],
+    }
+    return spec, rec
+
+
+def test_spend_status_bound_into_debit_digest_baseline_passes() -> None:
+    spec, _ = _partial_spec()
+    data = evaluate_budget_ledger(spec)["facets"]["budget_ledger"]["data"]
+    assert data["debits"][0]["spend_status"] == "partial"
+    assert data["partial_debit_count"] == 1
+    assert data["absence_claimable"] is False
+
+
+def test_flipping_partial_to_known_with_same_digest_rejected() -> None:
+    spec, _ = _partial_spec()
+    spec["debits"][0]["spend_status"] = "known"  # digest still bound to "partial"
+    with pytest.raises(TargetFailure) as exc:
+        evaluate_budget_ledger(spec)
+    assert exc.value.failure_kind == "integrity"
+    assert exc.value.integrity_check == "debit_binding"
+
+
+def test_deleting_spend_status_field_with_same_digest_rejected() -> None:
+    spec, _ = _partial_spec()
+    del spec["debits"][0]["spend_status"]  # normalizes to "known" -> digest mismatch
+    with pytest.raises(TargetFailure) as exc:
+        evaluate_budget_ledger(spec)
+    assert exc.value.integrity_check == "debit_binding"
+
+
+def test_flipping_partial_to_unknown_or_case_variant_rejected_or_normalized() -> None:
+    spec, _ = _partial_spec()
+    spec["debits"][0]["spend_status"] = "unknown"  # numeric amounts present -> malformed
+    with pytest.raises(TargetFailure) as exc:
+        evaluate_budget_ledger(spec)
+    assert exc.value.failure_kind == "malformed"
+
+    # Case/whitespace variants normalize to the same bound status and still verify.
+    spec2, _ = _partial_spec()
+    spec2["debits"][0]["spend_status"] = "  PARTIAL "
+    data = evaluate_budget_ledger(spec2)["facets"]["budget_ledger"]["data"]
+    assert data["debits"][0]["spend_status"] == "partial"
+
+
+def test_implicit_known_status_bound_and_cannot_be_downgraded_or_upgraded() -> None:
+    rec = _sealed_compose_receipt([{"step_id": "step-1", "harness": "harness-alpha"}])
+    base = _bound_debit(debit_id="ik-1", scope_type="harness", scope_id="harness-alpha", receipt=rec, step_id="step-1", tokens=100)
+    budgets = [{"scope_type": "harness", "scope_id": "harness-alpha", "max_tokens": 1000}]
+
+    ok = evaluate_budget_ledger({"ledger_id": "l-ik", "receipts": [rec], "budgets": budgets, "debits": [dict(base)]})
+    assert ok["facets"]["budget_ledger"]["data"]["debits"][0]["spend_status"] == "known"
+
+    for forged in ("partial", "unknown"):
+        tampered = dict(base)
+        tampered["spend_status"] = forged
+        with pytest.raises(TargetFailure):
+            evaluate_budget_ledger({"ledger_id": "l-ik2", "receipts": [rec], "budgets": budgets, "debits": [tampered]})
+
+
+def test_fixture_digests_bind_spend_status() -> None:
+    manifest = json.loads((FIXTURES_DIR / "budget_ledger_manifest.json").read_text(encoding="utf-8"))
+    receipt = json.loads((FIXTURES_DIR / "budget_ledger_receipt.json").read_text(encoding="utf-8"))
+    rd = receipt_canonical_digest(receipt)
+    for d in manifest["debits"]:
+        d = dict(d)
+        d.pop("receipt_ref", None)
+        norm_status = normalize_spend_status(
+            d.get("spend_status"), spend_pct=d.get("spend_pct"), tokens=d.get("tokens"), loops=d.get("loops")
+        )
+        assert d["debit_digest"] == compute_debit_digest(
+            debit_id=d["debit_id"], scope_type=d["scope_type"], scope_id=d["scope_id"],
+            receipt_id=receipt["receipt_id"], receipt_digest=rd, spend_pct=d.get("spend_pct"),
+            tokens=d.get("tokens"), loops=d.get("loops"), step_id=d.get("step_id"), spend_status=norm_status,
+        )
+        assert d["debit_digest"] != compute_debit_digest(
+            debit_id=d["debit_id"], scope_type=d["scope_type"], scope_id=d["scope_id"],
+            receipt_id=receipt["receipt_id"], receipt_digest=rd, spend_pct=d.get("spend_pct"),
+            tokens=d.get("tokens"), loops=d.get("loops"), step_id=d.get("step_id"),
+            spend_status="partial" if norm_status != "partial" else "known",
+        )

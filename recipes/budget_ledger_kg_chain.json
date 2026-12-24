@@ -16,8 +16,8 @@
       "runtime-governor"
     ],
     "owner": "compose-fleet",
-    "last_verified_utc": "2026-12-24T15:19:26Z",
-    "last_receipt_id": "compb:0df7e012e2e5676d94f286636d9c75c4fffcfd309b0cf99fcc4d39478a17861c",
+    "last_verified_utc": "2026-12-24T17:47:25Z",
+    "last_receipt_id": "compb:0eeee308575b8d12a9c3a3aee1de6a5749550b3527e908dde904f7bff3d7e6fe",
     "supersedes": null
   },
   "steps": [

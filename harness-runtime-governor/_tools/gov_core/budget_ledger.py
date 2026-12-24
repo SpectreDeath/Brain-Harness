@@ -370,6 +370,26 @@ def _verify_and_normalize_receipt(
     }
 
 
+def normalize_spend_status(
+    spend_status: Any,
+    *,
+    spend_pct: float | None,
+    tokens: int | None,
+    loops: int | None,
+    operation: str = "normalize_spend_status",
+) -> str:
+    """Return the effective debit spend status: explicit value, else derived (`unknown` if all amounts null, else `known`)."""
+    if spend_status is None:
+        return "unknown" if all(v is None for v in (spend_pct, tokens, loops)) else "known"
+    if not isinstance(spend_status, str) or spend_status.strip().lower() not in VALID_DEBIT_SPEND_STATUS:
+        raise TargetFailure(
+            "malformed",
+            f"Invalid spend_status {spend_status!r}; expected one of {sorted(VALID_DEBIT_SPEND_STATUS)}",
+            operation=operation,
+        )
+    return spend_status.strip().lower()
+
+
 def debit_binding_payload(
     *,
     debit_id: str,
@@ -381,12 +401,14 @@ def debit_binding_payload(
     tokens: int | None = None,
     loops: int | None = None,
     step_id: str | None = None,
+    spend_status: str | None = None,
 ) -> dict[str, Any]:
-    """Build the canonical debit binding object hashed into ``debit_digest``."""
+    """Build the canonical debit binding object hashed into ``debit_digest`` (includes normalized spend_status)."""
     op = "debit_binding_payload"
     norm_pct = _require_optional_pct(spend_pct, field_name="spend_pct", operation=op)
     norm_tokens = _require_optional_nonneg_int(tokens, field_name="tokens", operation=op)
     norm_loops = _require_optional_nonneg_int(loops, field_name="loops", operation=op)
+    norm_status = normalize_spend_status(spend_status, spend_pct=norm_pct, tokens=norm_tokens, loops=norm_loops, operation=op)
     if not isinstance(receipt_digest, str) or not _HEX64_RX.match(receipt_digest.strip().lower()):
         raise TargetFailure("malformed", "Field 'receipt_digest' must be a 64-hex sha256 digest", operation=op)
     return {
@@ -398,6 +420,7 @@ def debit_binding_payload(
         "spend_pct": norm_pct,
         "tokens": norm_tokens,
         "loops": norm_loops,
+        "spend_status": norm_status,
         "step_id": _require_id(step_id, field_name="step_id", operation=op) if step_id is not None else None,
     }
 
@@ -413,6 +436,7 @@ def compute_debit_digest(
     tokens: int | None = None,
     loops: int | None = None,
     step_id: str | None = None,
+    spend_status: str | None = None,
 ) -> str:
     """Compute the SHA-256 hex digest binding a debit record to a verified receipt."""
     payload = debit_binding_payload(
@@ -425,6 +449,7 @@ def compute_debit_digest(
         tokens=tokens,
         loops=loops,
         step_id=step_id,
+        spend_status=spend_status,
     )
     return sha256_hex(_strict_json_canonical(payload))
 
@@ -623,19 +648,20 @@ def evaluate_budget_ledger(
             )
 
         raw_spend_status = item.get("spend_status")
-        spend_status: str | None = None
-        if raw_spend_status is not None:
-            if not isinstance(raw_spend_status, str) or raw_spend_status.strip().lower() not in VALID_DEBIT_SPEND_STATUS:
-                raise TargetFailure(
-                    "malformed",
-                    f"Debit {did!r} invalid spend_status {raw_spend_status!r}; expected one of {sorted(VALID_DEBIT_SPEND_STATUS)}",
-                    operation=op,
-                )
-            spend_status = raw_spend_status.strip().lower()
+        if raw_spend_status is not None and (
+            not isinstance(raw_spend_status, str) or raw_spend_status.strip().lower() not in VALID_DEBIT_SPEND_STATUS
+        ):
+            raise TargetFailure(
+                "malformed",
+                f"Debit {did!r} invalid spend_status {raw_spend_status!r}; expected one of {sorted(VALID_DEBIT_SPEND_STATUS)}",
+                operation=op,
+            )
 
         spend_pct = _require_optional_pct(item.get("spend_pct"), field_name=f"debits[{idx}].spend_pct", operation=op)
         tokens = _require_optional_nonneg_int(item.get("tokens"), field_name=f"debits[{idx}].tokens", operation=op)
         loops = _require_optional_nonneg_int(item.get("loops"), field_name=f"debits[{idx}].loops", operation=op)
+
+        spend_status = normalize_spend_status(raw_spend_status, spend_pct=spend_pct, tokens=tokens, loops=loops, operation=op)
 
         if spend_status == "unknown" and any(v is not None for v in (spend_pct, tokens, loops)):
             raise TargetFailure(
@@ -698,6 +724,7 @@ def evaluate_budget_ledger(
             tokens=tokens,
             loops=loops,
             step_id=step_id,
+            spend_status=spend_status,
         )
         raw_digest = item.get("debit_digest")
         binding_verified = False
@@ -741,7 +768,7 @@ def evaluate_budget_ledger(
             "spend_pct": spend_pct,
             "tokens": tokens,
             "loops": loops,
-            "spend_status": spend_status or ("unknown" if all(v is None for v in (spend_pct, tokens, loops)) else "known"),
+            "spend_status": spend_status,
             "debit_digest": expected_digest,
             "binding_verified": binding_verified,
         }
@@ -1049,6 +1076,7 @@ __all__ = [
     "VALID_SCOPE_TYPES",
     "compute_debit_digest",
     "debit_binding_payload",
+    "normalize_spend_status",
     "evaluate_budget_ledger",
     "receipt_canonical_digest",
     "run_budget_ledger_manifest",
