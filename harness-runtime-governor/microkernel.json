@@ -17,7 +17,8 @@
     "tempfile_user_lifecycle_hooks",
     "private_git_alternates_snapshots",
     "repo_instruction_trust_gate",
-    "patchbay_session_graph"
+    "patchbay_session_graph",
+    "fleet_budget_ledger"
   ],
   "task_loop": {
     "stages": [

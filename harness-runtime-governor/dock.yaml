@@ -71,3 +71,13 @@ entrypoints:
         fixtures/patchbay_manifest.json --detail summary
       workdir: .
       expected_output: session-patchbay-01
+  budget-ledger-fixtures:
+    description: Evaluate declared fleet budgets against receipt-bound debits with
+      honest balance and coverage reporting (fail closed on over-budget or forged
+      debits).
+    write_path: false
+    steps:
+    - command: python .agents/skills/shim-harness-governor/scripts/gov_cli.py budget-ledger
+        fixtures/budget_ledger_manifest.json --detail summary
+      workdir: .
+      expected_output: fleet-budget-01

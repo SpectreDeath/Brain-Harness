@@ -124,6 +124,7 @@ MERGE (c:Capability {id: "external_alternates_rollback_safety"}) MERGE (p:Capabi
 MERGE (c:Capability {id: "external_mcp_gateway_port"}) MERGE (p:Capability {id: "portal_connectors"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "fail_closed_safety_refusal"}) MERGE (p:Capability {id: "agent_reliability"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "five_part_diagnostics"}) MERGE (p:Capability {id: "agent_evolution"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
+MERGE (c:Capability {id: "fleet_budget_ledger"}) MERGE (p:Capability {id: "agent_runtime"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "formal_dialog_closure"}) MERGE (p:Capability {id: "ontology_reasoning"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "four_axis_repo_audit"}) MERGE (p:Capability {id: "plugin_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "geojson_export"}) MERGE (p:Capability {id: "spatial_intelligence"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);

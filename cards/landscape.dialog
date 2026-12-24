@@ -289,6 +289,7 @@ activates(harness_runtime_governor, tempfile_user_lifecycle_hooks).
 activates(harness_runtime_governor, private_git_alternates_snapshots).
 activates(harness_runtime_governor, repo_instruction_trust_gate).
 activates(harness_runtime_governor, patchbay_session_graph).
+activates(harness_runtime_governor, fleet_budget_ledger).
 requires_port(harness_runtime_governor, json_any).
 provides_port(harness_runtime_governor, pipeline_report_1).
 provides_port(harness_runtime_governor, bundle_2).
@@ -462,6 +463,7 @@ sub_capability(external_alternates_rollback_safety, agent_evolution).
 sub_capability(external_mcp_gateway_port, portal_connectors).
 sub_capability(fail_closed_safety_refusal, agent_reliability).
 sub_capability(five_part_diagnostics, agent_evolution).
+sub_capability(fleet_budget_ledger, agent_runtime).
 sub_capability(formal_dialog_closure, ontology_reasoning).
 sub_capability(four_axis_repo_audit, plugin_engineering).
 sub_capability(geojson_export, spatial_intelligence).
