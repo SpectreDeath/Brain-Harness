@@ -13,8 +13,20 @@ from .causal_dag import map_causal_dependency_dag
 from .envelope import ENVELOPE_SCHEMA, CoverageDeclaration, FacetAvailability, canonical_json, evidence_id, make_envelope, make_facet, sha256_hex
 from .io_guard import Budgets, TargetFailure, configure_utf8_streams, emit_json, guarded, sanitize_path
 from .monolith_scanner import analyze_python_module_metrics, scan_monolith_hotspots
-from .pipeline import run_arch_pipeline
+from .pipeline import run_arch_pipeline, run_spannercg_pipeline
 from .seam_planner import plan_decomposition_file, plan_monolith_decomposition
+from .spannercg import (
+    SPANNERCG_QUERY_SCHEMA,
+    SPANNERCG_SCHEMA,
+    SPANNERCG_STATE_SCHEMA,
+    SpannercgBudgets,
+    index_code_graph,
+    load_code_graph_state,
+    query_code_graph,
+    query_symbol,
+    query_what_imports,
+    query_who_calls,
+)
 
 __all__ = [
     "ARCH_BUNDLE_SCHEMA",
@@ -22,6 +34,10 @@ __all__ = [
     "CoverageDeclaration",
     "ENVELOPE_SCHEMA",
     "FacetAvailability",
+    "SPANNERCG_QUERY_SCHEMA",
+    "SPANNERCG_SCHEMA",
+    "SPANNERCG_STATE_SCHEMA",
+    "SpannercgBudgets",
     "TargetFailure",
     "analyze_python_module_metrics",
     "canonical_json",
@@ -32,14 +48,21 @@ __all__ = [
     "export_knowledge_graph_triples",
     "export_mermaid_dag",
     "guarded",
+    "index_code_graph",
     "inspect_arch_bundle",
+    "load_code_graph_state",
     "make_envelope",
     "make_facet",
     "map_causal_dependency_dag",
     "pack_arch_bundle",
     "plan_decomposition_file",
     "plan_monolith_decomposition",
+    "query_code_graph",
+    "query_symbol",
+    "query_what_imports",
+    "query_who_calls",
     "run_arch_pipeline",
+    "run_spannercg_pipeline",
     "sanitize_path",
     "scan_monolith_hotspots",
     "sha256_hex",

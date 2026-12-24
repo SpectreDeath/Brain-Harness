@@ -68,6 +68,29 @@ def export_knowledge_graph_triples(bundle: dict[str, Any]) -> dict[str, Any]:
         hot = (facets.get("monolith_hotspots") or {}).get("data") or {}
         for h in (hot.get("hotspots") or [])[:50]:
             triples.append({"subject": f"file:{h['path']}", "predicate": "exceeds_monolith_threshold", "object": str(h["lines"]), "provenance": ev_id, "inferred": False})
+        cg_facet = facets.get("spannercg") or {}
+        cg = cg_facet.get("data") or {}
+        if cg.get("schema") == "arch_core.spannercg/1":
+            tree_sha = str(cg.get("tree_sha256") or "")
+            cg_node = f"spannercg:{tree_sha[:16]}" if tree_sha else f"spannercg:{cg.get('root_label', 'unknown')}"
+            cov_status = str(((cg_facet.get("coverage") or {}).get("status")) or "partial")
+            cdc = cg.get("cdc") or {}
+            triples.append({"subject": root, "predicate": "spannercg_index", "object": cg_node, "provenance": ev_id, "inferred": False})
+            triples.append({"subject": cg_node, "predicate": "spannercg_coverage_status", "object": cov_status, "provenance": ev_id, "inferred": False})
+            triples.append({"subject": cg_node, "predicate": "spannercg_absence_claimable", "object": str(bool(cg.get("absence_claimable"))).lower(), "provenance": ev_id, "inferred": False})
+            triples.append({"subject": cg_node, "predicate": "spannercg_execution_performed", "object": str(bool(cg.get("execution_performed"))).lower(), "provenance": ev_id, "inferred": False})
+            triples.append({"subject": cg_node, "predicate": "spannercg_parsed_files", "object": str(int(cg.get("parsed_file_count", 0))), "provenance": ev_id, "inferred": False})
+            triples.append({"subject": cg_node, "predicate": "spannercg_unparsed_files", "object": str(int(cg.get("unparsed_file_count", 0))), "provenance": ev_id, "inferred": False})
+            triples.append({"subject": cg_node, "predicate": "spannercg_cdc_reused", "object": str(int(cdc.get("reused_count", 0))), "provenance": ev_id, "inferred": False})
+            triples.append({"subject": cg_node, "predicate": "spannercg_cdc_reparsed", "object": str(int(cdc.get("reparsed_count", 0))), "provenance": ev_id, "inferred": False})
+            for sym in (cg.get("symbols") or [])[:200]:
+                triples.append({"subject": f"mod:{sym['module']}", "predicate": "spannercg_defines_symbol", "object": f"sym:{sym['qname']}", "provenance": ev_id, "inferred": False})
+            for imp in (cg.get("imports") or [])[:200]:
+                triples.append({"subject": f"mod:{imp['from_module']}", "predicate": "spannercg_imports", "object": f"mod:{imp['to_target']}", "provenance": ev_id, "inferred": False})
+            for call in (cg.get("calls") or [])[:200]:
+                triples.append({"subject": f"sym:{call['caller']}", "predicate": "spannercg_calls", "object": f"sym:{call['callee']}", "provenance": ev_id, "inferred": False})
+            for up in (cg.get("unparsed_files") or [])[:100]:
+                triples.append({"subject": f"file:{up['path']}", "predicate": "spannercg_unparsed_reason", "object": str(up.get("reason") or "unknown"), "provenance": ev_id, "inferred": False})
     return {"schema": "arch_core.kg_triples/1", "subject": root, "triple_count": len(triples), "triples": triples}
 
 

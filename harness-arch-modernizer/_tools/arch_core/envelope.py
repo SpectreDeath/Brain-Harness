@@ -11,7 +11,7 @@ from .io_guard import sanitize_path, utc_now_iso
 
 ENVELOPE_SCHEMA = "arch_core.envelope/1"
 VALID_COVERAGE_STATUSES = frozenset({"complete", "partial", "unknown"})
-VALID_COVERAGE_SCOPES = frozenset({"root", "hotspots", "causal_dag", "split_plan", "characterization"})
+VALID_COVERAGE_SCOPES = frozenset({"root", "hotspots", "causal_dag", "split_plan", "characterization", "spannercg"})
 VALID_SOURCE_MODES = frozenset({"static_analysis", "derived"})
 
 
