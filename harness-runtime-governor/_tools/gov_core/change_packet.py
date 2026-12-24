@@ -23,7 +23,9 @@ Original stdlib implementation (no new dependencies):
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 import hmac
+import json
 from pathlib import Path
 import re
 from typing import Any
@@ -31,15 +33,15 @@ from typing import Any
 from .budget_ledger import (
     _HEX64_RX,
     _load_receipts,
+    _reject_json_constant,
     _require_id,
     _require_strict_bool,
     _sanitize_label,
     _strict_json_canonical,
-    strict_read_json,
 )
 from .envelope import CoverageDeclaration, make_envelope, make_facet, make_signature, sha256_hex
 from .gov_bundle import export_knowledge_graph_triples, pack_gov_bundle
-from .io_guard import Budgets, TargetFailure, bounded_read_bytes
+from .io_guard import Budgets, TargetFailure, bounded_read_bytes, bounded_read_text
 
 CHANGE_PACKET_SCHEMA = "gov_core.change_packet/1"
 CHANGE_PACKET_REPORT_SCHEMA = "gov_core.change_packet_pipeline_report/1"
@@ -56,6 +58,82 @@ MAX_TEXT_BYTES = 1_024
 
 _SEAL_RX = re.compile(r"^pktb:[0-9a-f]{64}$")
 _DIFF_HEADER_RX = re.compile(r"^diff --git a/(?P<a>\S+) b/(?P<b>\S+)\s*$")
+
+_ALLOWED_SPEC_KEYS = frozenset({
+    "packet_id",
+    "label",
+    "declared_status",
+    "complete",
+    "fail_on_overclaim",
+    "require_packet_seal",
+    "files_root",
+    "diff_file",
+    "diff_sha256",
+    "receipt_files",
+    "receipts",
+    "files",
+    "tests",
+    "claims",
+    "file_count",
+    "test_count",
+    "claim_count",
+    "receipt_count",
+    "created_at_utc",
+    "sealed_at_utc",
+    "packet_seal",
+})
+_ALLOWED_FILE_KEYS = frozenset({"path", "change", "sha256", "before_sha256"})
+_ALLOWED_TEST_KEYS = frozenset({"test_id", "label", "outcome", "passed", "receipt_ref", "receipt_id", "step_id", "test_digest"})
+_ALLOWED_CLAIM_KEYS = frozenset({"claim_id", "text", "asserted", "files", "tests", "receipts"})
+
+
+def _reject_unknown_keys(obj: dict[str, Any], allowed: frozenset[str], *, context: str) -> None:
+    unknown = sorted(set(obj.keys()) - allowed)
+    if unknown:
+        raise TargetFailure("malformed", f"Unknown key(s) in {context}: {unknown}", operation="evaluate_change_packet")
+
+
+def _reject_duplicate_json_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in out:
+            raise TargetFailure("conflict", f"Duplicate JSON key {key!r} rejected (fail closed)", operation="strict_read_packet_json", format="json")
+        out[key] = value
+    return out
+
+
+def _strict_read_packet_json(path: str | Path, max_bytes: int, *, operation: str) -> Any:
+    """Read bounded JSON strictly refusing NaN/Infinity/-Infinity and duplicate object keys."""
+    text = bounded_read_text(path, max_bytes, operation=operation)
+    try:
+        return json.loads(text, parse_constant=_reject_json_constant, object_pairs_hook=_reject_duplicate_json_keys)
+    except json.JSONDecodeError as exc:
+        raise TargetFailure("malformed", f"Invalid JSON in {Path(path).name}: {exc}", operation=operation, path=path, format="json") from exc
+
+
+def _require_strict_nonneg_int(value: Any, *, field_name: str) -> int:
+    """Require a strict non-negative int (rejects bool, float incl. 1.0, NaN, Inf, negative, str, None)."""
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        raise TargetFailure(
+            "malformed",
+            f"Field {field_name!r} must be a strict non-negative integer, got {type(value).__name__}={value!r}",
+            operation="evaluate_change_packet",
+        )
+    return value
+
+
+def _require_iso_calendar_utc(raw: Any, *, field_name: str) -> str:
+    if not isinstance(raw, str) or not raw.strip():
+        raise TargetFailure("malformed", f"Field {field_name!r} must be a non-empty ISO-8601 timestamp string", operation="evaluate_change_packet")
+    text = raw.strip()
+    norm = text[:-1] + "+00:00" if text.endswith("Z") else text
+    try:
+        dt = datetime.fromisoformat(norm)
+    except ValueError as exc:
+        raise TargetFailure("malformed", f"Invalid calendar date/time in {field_name!r}: {raw!r}", operation="evaluate_change_packet") from exc
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return text
 
 
 def _fail(kind: str, reason: str, *, check: str | None = None, fmt: str = "change_packet") -> TargetFailure:
@@ -173,13 +251,16 @@ def _load_files(
         raise TargetFailure("truncated", f"File count {len(raw_files)} exceeds MAX_FILES={MAX_FILES}", operation="evaluate_change_packet")
     files: list[dict[str, Any]] = []
     seen: set[str] = set()
+    seen_lower: set[str] = set()
     for idx, item in enumerate(raw_files):
         if not isinstance(item, dict):
             raise TargetFailure("malformed", f"files[{idx}] must be an object", operation="evaluate_change_packet")
+        _reject_unknown_keys(item, _ALLOWED_FILE_KEYS, context=f"files[{idx}]")
         path = _safe_relative_path(item.get("path"), field_name=f"files[{idx}].path")
-        if path in seen:
+        if path in seen or path.lower() in seen_lower:
             raise TargetFailure("conflict", f"Duplicate file path {path!r}", operation="evaluate_change_packet")
         seen.add(path)
+        seen_lower.add(path.lower())
         change = item.get("change")
         if not isinstance(change, str) or change.strip().lower() not in VALID_FILE_CHANGES:
             raise TargetFailure("malformed", f"files[{idx}].change must be one of {sorted(VALID_FILE_CHANGES)}", operation="evaluate_change_packet")
@@ -222,6 +303,7 @@ def _load_tests(
     for idx, item in enumerate(raw_tests):
         if not isinstance(item, dict):
             raise TargetFailure("malformed", f"tests[{idx}] must be an object", operation="evaluate_change_packet")
+        _reject_unknown_keys(item, _ALLOWED_TEST_KEYS, context=f"tests[{idx}]")
         tid = _require_id(item.get("test_id"), field_name=f"tests[{idx}].test_id", operation="evaluate_change_packet")
         if tid in seen:
             raise TargetFailure("conflict", f"Duplicate test_id {tid!r}", operation="evaluate_change_packet")
@@ -230,6 +312,14 @@ def _load_tests(
         if not isinstance(outcome, str) or outcome.strip().lower() not in VALID_TEST_OUTCOMES:
             raise TargetFailure("malformed", f"tests[{idx}].outcome must be one of {sorted(VALID_TEST_OUTCOMES)}", operation="evaluate_change_packet")
         outcome = outcome.strip().lower()
+        if "passed" in item:
+            passed_flag = _require_strict_bool(item["passed"], field_name=f"tests[{idx}].passed", operation="evaluate_change_packet")
+            if passed_flag != (outcome == "passed"):
+                raise _fail(
+                    "integrity",
+                    f"Test {tid!r} flag passed={passed_flag} contradicts outcome={outcome!r}",
+                    check="test_passed_flag_mismatch",
+                )
         label = _sanitize_label(item.get("label") or tid, fallback=tid, flags=flags, ref=tid)
         step_id = item.get("step_id")
         if step_id is not None:
@@ -239,9 +329,12 @@ def _load_tests(
         receipt_digest: str | None = None
         bound = False
         binding_reason = "no_receipt_declared"
-        ref = item.get("receipt_ref") or item.get("receipt_id")
-        if isinstance(ref, str) and ref.strip():
-            ref = ref.strip()
+        has_ref_key = "receipt_ref" in item or "receipt_id" in item
+        raw_ref = item.get("receipt_ref") if "receipt_ref" in item else item.get("receipt_id")
+        if has_ref_key and raw_ref is not None:
+            if not isinstance(raw_ref, str) or not raw_ref.strip():
+                raise TargetFailure("malformed", f"tests[{idx}].receipt_ref/receipt_id must be a non-empty string", operation="evaluate_change_packet")
+            ref = raw_ref.strip()
             rid = ref if ref in receipts_by_id else receipt_aliases.get(ref)
             if rid is None:
                 binding_reason = "receipt_not_loaded"
@@ -258,8 +351,8 @@ def _load_tests(
                     if not hmac.compare_digest(expected, declared):
                         raise _fail("integrity", f"Test {tid!r} binding digest mismatch (forged outcome or receipt)", check="test_digest")
                     bound, binding_reason = True, "receipt_bound"
-        elif ref is not None and not isinstance(ref, str):
-            raise TargetFailure("malformed", f"tests[{idx}].receipt_ref must be a string", operation="evaluate_change_packet")
+        elif step_id is not None:
+            raise _fail("integrity", f"Test {tid!r} names step {step_id!r} without a receipt reference", check="step_without_receipt")
         tests.append(
             {
                 "test_id": tid,
@@ -297,6 +390,7 @@ def _evaluate_claims(
     for idx, item in enumerate(raw_claims):
         if not isinstance(item, dict):
             raise TargetFailure("malformed", f"claims[{idx}] must be an object", operation="evaluate_change_packet")
+        _reject_unknown_keys(item, _ALLOWED_CLAIM_KEYS, context=f"claims[{idx}]")
         cid = _require_id(item.get("claim_id"), field_name=f"claims[{idx}].claim_id", operation="evaluate_change_packet")
         if cid in seen:
             raise TargetFailure("conflict", f"Duplicate claim_id {cid!r}", operation="evaluate_change_packet")
@@ -409,7 +503,17 @@ def _evaluate(
     op = "evaluate_change_packet"
     if not isinstance(spec, dict):
         raise TargetFailure("malformed", "Change packet spec must be a JSON object", operation=op)
+    _reject_unknown_keys(spec, _ALLOWED_SPEC_KEYS, context="change_packet")
     fail_on_overclaim = _require_strict_bool(spec.get("fail_on_overclaim", True), field_name="fail_on_overclaim", operation=op)
+    declared_complete_flag: bool | None = None
+    if "complete" in spec:
+        declared_complete_flag = _require_strict_bool(spec["complete"], field_name="complete", operation=op)
+    created_at_utc: str | None = None
+    if "created_at_utc" in spec and spec["created_at_utc"] is not None:
+        created_at_utc = _require_iso_calendar_utc(spec["created_at_utc"], field_name="created_at_utc")
+    sealed_at_utc: str | None = None
+    if "sealed_at_utc" in spec and spec["sealed_at_utc"] is not None:
+        sealed_at_utc = _require_iso_calendar_utc(spec["sealed_at_utc"], field_name="sealed_at_utc")
     flags: list[dict[str, str]] = []
     packet_id = _require_id(spec.get("packet_id") or "change-packet-001", field_name="packet_id", operation=op)
     label = _sanitize_label(spec.get("label") or packet_id, fallback=packet_id, flags=flags, ref=packet_id)
@@ -418,14 +522,20 @@ def _evaluate(
         raise TargetFailure("malformed", f"Field 'declared_status' must be one of {sorted(VALID_DECLARED_STATUSES)} or null", operation=op)
     declared_status = declared_status.strip().lower() if isinstance(declared_status, str) else None
 
+    if "receipt_files" in spec and spec["receipt_files"] is None:
+        raise TargetFailure("malformed", "Field 'receipt_files' must be a list", operation=op)
+    if "receipts" in spec and spec["receipts"] is None:
+        raise TargetFailure("malformed", "Field 'receipts' must be a list or object", operation=op)
     receipts_by_id, receipt_aliases = _load_receipts(spec, base_dir=base_dir, budgets=budgets, operation=op)
 
     files_root: Path | None = None
     raw_root = spec.get("files_root")
     if raw_root is not None:
+        if not isinstance(raw_root, str) or not raw_root.strip():
+            raise TargetFailure("malformed", "Field 'files_root' must be a non-empty relative path", operation=op)
         if base_dir is None:
             raise _fail("integrity", "Cannot resolve files_root without a manifest directory", check="files_root_base_dir")
-        files_root = base_dir if raw_root in (".", "") else base_dir / _safe_relative_path(raw_root, field_name="files_root")
+        files_root = base_dir if raw_root == "." else base_dir / _safe_relative_path(raw_root, field_name="files_root")
         if not files_root.is_dir():
             raise _fail("integrity", f"files_root {raw_root!r} is not a directory", check="files_root_missing")
         try:
@@ -478,23 +588,45 @@ def _evaluate(
         flags=flags,
     )
 
+    # Cross-check optional declared counts strictly against actual collections.
+    actual_counts = {
+        "file_count": len(files),
+        "test_count": len(tests),
+        "claim_count": len(claims),
+        "receipt_count": len(receipts_by_id),
+    }
+    for count_key, actual_val in actual_counts.items():
+        if count_key in spec:
+            declared_val = _require_strict_nonneg_int(spec[count_key], field_name=count_key)
+            if declared_val != actual_val:
+                raise _fail(
+                    "integrity",
+                    f"Declared {count_key}={declared_val} does not match actual count {actual_val}",
+                    check="count_mismatch",
+                )
+
     verified_claim_files = {p for c in claims if c["status"] == "verified" for p in c["files"]}
     for f in files:
         f["diff_covered"] = f["path"] in diff_files
         f["claimed"] = f["path"] in verified_claim_files
     unclaimed_files = sorted(f["path"] for f in files if not f["claimed"])
+    files_not_in_diff = sorted(f["path"] for f in files if not f["diff_covered"]) if diff["verified"] else sorted(f["path"] for f in files)
     failed_tests = sorted(t["test_id"] for t in tests if t["outcome"] == "failed")
     unbound_passed_tests = sorted(t["test_id"] for t in tests if t["outcome"] == "passed" and not t["bound"])
+    bound_passed_tests = sorted(t["test_id"] for t in tests if t["outcome"] == "passed" and t["bound"])
     not_run_tests = sorted(t["test_id"] for t in tests if t["outcome"] in {"skipped", "not_run"})
     unverified_claims = [c["claim_id"] for c in claims if c["status"] == "unverified"]
     contradicted_claims = [c["claim_id"] for c in claims if c["status"] == "contradicted"]
     overclaims = [c["claim_id"] for c in claims if c["overclaim"]]
     unverified_files = sorted(f["path"] for f in files if not f["content_verified"])
 
+    # Empty or missing tests (or zero bound passing tests) can NEVER read complete.
     complete = not (
         unverified_claims
         or contradicted_claims
         or unclaimed_files
+        or files_not_in_diff
+        or not bound_passed_tests
         or failed_tests
         or unbound_passed_tests
         or not_run_tests
@@ -508,7 +640,7 @@ def _evaluate(
     else:
         status = "incomplete"
 
-    if declared_status == "complete" and not complete:
+    if (declared_status == "complete" or declared_complete_flag is True) and not complete:
         overclaims.append("packet")
     if overclaims and fail_on_overclaim:
         raise _fail(
@@ -521,19 +653,20 @@ def _evaluate(
         {"receipt_id": r["receipt_id"], "digest": r["digest"], "checksum_verified": r["checksum_verified"], "step_count": r["step_count"]}
         for r in sorted(receipts_by_id.values(), key=lambda x: x["receipt_id"])
     ]
-    seal = "pktb:" + sha256_hex(
-        _strict_json_canonical(
-            _seal_body(
-                packet_id=packet_id,
-                declared_status=declared_status,
-                diff=diff,
-                files=files,
-                tests=tests,
-                claims=claims,
-                receipts=receipt_summary,
-            )
-        )
+    seal_payload = _seal_body(
+        packet_id=packet_id,
+        declared_status=declared_status,
+        diff=diff,
+        files=files,
+        tests=tests,
+        claims=claims,
+        receipts=receipt_summary,
     )
+    if created_at_utc is not None:
+        seal_payload["created_at_utc"] = created_at_utc
+    if sealed_at_utc is not None:
+        seal_payload["sealed_at_utc"] = sealed_at_utc
+    seal = "pktb:" + sha256_hex(_strict_json_canonical(seal_payload))
     data = {
         "schema": CHANGE_PACKET_SCHEMA,
         "packet_id": packet_id,
@@ -555,6 +688,7 @@ def _evaluate(
         "unverified_claims": unverified_claims,
         "contradicted_claims": contradicted_claims,
         "unclaimed_files": unclaimed_files,
+        "files_not_in_diff": files_not_in_diff,
         "unverified_files": unverified_files,
         "failed_tests": failed_tests,
         "not_run_tests": not_run_tests,
@@ -564,6 +698,8 @@ def _evaluate(
         "claims": claims,
         "receipts": receipt_summary,
         "packet_seal": seal,
+        "created_at_utc": created_at_utc,
+        "sealed_at_utc": sealed_at_utc,
         "flagged_inert_patterns": flags,
     }
     return data, seal
@@ -605,10 +741,12 @@ def evaluate_change_packet(
         len(data["unverified_claims"])
         + len(data["contradicted_claims"])
         + len(data["unclaimed_files"])
+        + len(data["files_not_in_diff"])
         + len(data["unverified_files"])
         + len(data["failed_tests"])
         + len(data["not_run_tests"])
         + len(data["unbound_passed_tests"])
+        + (0 if data["test_count"] > 0 else 1)
         + (0 if data["diff"]["verified"] else 1)
     )
     if data["complete"] and seal_verified:
@@ -654,7 +792,7 @@ def run_change_packet_manifest(manifest_path: str | Path, *, budgets: Budgets | 
     """Load a change packet manifest strictly, verify it, pack a sealed bundle, and export KG triples."""
     b = budgets or Budgets()
     mp = Path(manifest_path)
-    spec = strict_read_json(mp, b.max_bytes, operation="run_change_packet_manifest")
+    spec = _strict_read_packet_json(mp, b.max_bytes, operation="run_change_packet_manifest")
     env = evaluate_change_packet(spec, base_dir=mp.parent, source_label=str(mp), budgets=b)
     data = env["facets"]["change_packet"]["data"]
     coverage = env["facets"]["change_packet"]["coverage"]
