@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import ast
 from dataclasses import dataclass
+import hmac
 import json
 import os
 from pathlib import Path
@@ -441,7 +442,7 @@ def _parse_python_entry(
 ) -> dict[str, Any]:
     module_name = _module_name_for_rel(rel_posix)
     if _is_binary_bytes(raw_bytes):
-        return {
+        return _seal_record({
             "status": "unparsed",
             "reason": "binary_file",
             "path": rel_posix,
@@ -449,11 +450,11 @@ def _parse_python_entry(
             "sha256": file_sha,
             "size_bytes": size_bytes,
             "error": "File contains NUL bytes and cannot be parsed as Python source",
-        }
+        })
     try:
         source_text = raw_bytes.decode("utf-8")
     except UnicodeDecodeError as exc:
-        return {
+        return _seal_record({
             "status": "unparsed",
             "reason": "decode_error",
             "path": rel_posix,
@@ -461,11 +462,11 @@ def _parse_python_entry(
             "sha256": file_sha,
             "size_bytes": size_bytes,
             "error": f"Invalid UTF-8 at byte {exc.start}: {exc.reason}",
-        }
+        })
     try:
         tree = ast.parse(source_text, filename=rel_posix)
     except SyntaxError as exc:
-        return {
+        return _seal_record({
             "status": "unparsed",
             "reason": "syntax_error",
             "path": rel_posix,
@@ -473,9 +474,9 @@ def _parse_python_entry(
             "sha256": file_sha,
             "size_bytes": size_bytes,
             "error": f"SyntaxError at line {exc.lineno}: {exc.msg}",
-        }
+        })
     except (ValueError, RecursionError) as exc:
-        return {
+        return _seal_record({
             "status": "unparsed",
             "reason": "ast_error",
             "path": rel_posix,
@@ -483,7 +484,7 @@ def _parse_python_entry(
             "sha256": file_sha,
             "size_bytes": size_bytes,
             "error": f"{type(exc).__name__}: {exc}",
-        }
+        })
 
     is_pkg_init = Path(rel_posix).name == "__init__.py"
     visitor = _ModuleAstExtractor(
@@ -493,7 +494,7 @@ def _parse_python_entry(
     )
     visitor.visit(tree)
 
-    return {
+    return _seal_record({
         "status": "parsed",
         "reason": None,
         "path": rel_posix,
@@ -505,10 +506,47 @@ def _parse_python_entry(
         "calls": visitor.calls,
         "dynamic_call_count": visitor.dynamic_call_count,
         "dynamic_import_count": visitor.dynamic_import_count,
-    }
+    })
 
 
-def _validate_state_dict(state: Any, source_label: str = "<state>") -> dict[str, Any]:
+def _compute_record_seal(entry: dict[str, Any]) -> str:
+    body = {k: v for k, v in entry.items() if k != "record_seal"}
+    canonical = json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return sha256_hex(canonical)
+
+
+def _seal_record(entry: dict[str, Any]) -> dict[str, Any]:
+    return {**entry, "record_seal": _compute_record_seal(entry)}
+
+
+def _is_nonneg_int(val: Any) -> bool:
+    return isinstance(val, int) and not isinstance(val, bool) and val >= 0
+
+
+def _verify_record_seal(entry: dict[str, Any], rel_posix: str) -> bool:
+    seal = entry.get("record_seal")
+    if not isinstance(seal, str) or not seal:
+        return False
+    if entry.get("path") != rel_posix:
+        return False
+    if entry.get("module") != _module_name_for_rel(rel_posix):
+        return False
+    if entry.get("status") == "parsed":
+        for list_key in ("symbols", "imports", "calls"):
+            items = entry.get(list_key)
+            if not isinstance(items, list) or not all(isinstance(item, dict) for item in items):
+                return False
+        if not _is_nonneg_int(entry.get("dynamic_call_count")) or not _is_nonneg_int(entry.get("dynamic_import_count")):
+            return False
+    return hmac.compare_digest(seal, _compute_record_seal(entry))
+
+
+def _validate_state_dict(
+    state: Any,
+    source_label: str = "<state>",
+    *,
+    verify_seals: bool = True,
+) -> dict[str, Any]:
     if not isinstance(state, dict):
         raise TargetFailure("malformed", "State payload must be a JSON object", operation="spannercg_load_state", path=source_label)
     if state.get("schema") != SPANNERCG_STATE_SCHEMA:
@@ -526,10 +564,23 @@ def _validate_state_dict(state: Any, source_label: str = "<state>") -> dict[str,
             raise TargetFailure("malformed", f"Malformed state entry for {rel!r}", operation="spannercg_load_state", path=source_label)
         if not isinstance(entry.get("sha256"), str) or entry.get("status") not in ("parsed", "unparsed"):
             raise TargetFailure("malformed", f"Invalid sha256/status in state entry for {rel!r}", operation="spannercg_load_state", path=source_label)
+        if verify_seals and not _verify_record_seal(entry, rel):
+            raise TargetFailure(
+                "integrity",
+                f"CDC record seal missing or invalid for {rel!r}",
+                operation="spannercg_load_state",
+                path=source_label,
+                integrity_check="record_seal",
+            )
     return state
 
 
-def load_code_graph_state(state_path: str | Path, *, max_bytes: int = 32 * 1024 * 1024) -> dict[str, Any]:
+def load_code_graph_state(
+    state_path: str | Path,
+    *,
+    max_bytes: int = 32 * 1024 * 1024,
+    verify_seals: bool = True,
+) -> dict[str, Any]:
     """Load and validate a persisted CDC-lite code-graph state file."""
     p = Path(state_path)
     if not p.is_file():
@@ -541,7 +592,7 @@ def load_code_graph_state(state_path: str | Path, *, max_bytes: int = 32 * 1024 
         doc = json.loads(p.read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
         raise TargetFailure("malformed", f"Invalid state JSON in {sanitize_path(p)}: {exc}", operation="spannercg_load_state", path=p) from exc
-    return _validate_state_dict(doc, str(p))
+    return _validate_state_dict(doc, str(p), verify_seals=verify_seals)
 
 
 def _atomic_write_json(path: Path, payload: dict[str, Any]) -> None:
@@ -642,9 +693,9 @@ def index_code_graph(
 
     prev_doc: dict[str, Any] | None = None
     if previous_state is not None:
-        prev_doc = _validate_state_dict(previous_state, "<previous_state>")
+        prev_doc = _validate_state_dict(previous_state, "<previous_state>", verify_seals=False)
     elif state_path is not None and Path(state_path).is_file():
-        prev_doc = load_code_graph_state(state_path)
+        prev_doc = load_code_graph_state(state_path, verify_seals=False)
 
     prev_files: dict[str, dict[str, Any]] = prev_doc["files"] if prev_doc is not None else {}
     prev_tree_sha = prev_doc.get("tree_sha256") if prev_doc is not None else None
@@ -656,13 +707,14 @@ def index_code_graph(
     added_files: list[str] = []
     modified_files: list[str] = []
     reused_files: list[str] = []
+    seal_invalidated_files: list[str] = []
     total_bytes_read = 0
     budget_truncated = omitted_files > 0
 
     for rel_posix, fpath, st in discovered:
         prev_entry = prev_files.get(rel_posix)
         if st.st_size > b.max_bytes:
-            rec = {
+            rec = _seal_record({
                 "status": "unparsed",
                 "reason": "oversized",
                 "path": rel_posix,
@@ -670,11 +722,15 @@ def index_code_graph(
                 "sha256": f"oversized:{st.st_size}",
                 "size_bytes": st.st_size,
                 "error": f"File size {st.st_size} exceeds max_bytes {b.max_bytes}",
-            }
+            })
             file_records[rel_posix] = rec
             if prev_entry is None:
                 added_files.append(rel_posix)
-            elif prev_entry.get("sha256") != rec["sha256"]:
+            elif prev_entry.get("sha256") != rec["sha256"] or not _verify_record_seal(prev_entry, rel_posix):
+                if prev_entry.get("sha256") == rec["sha256"]:
+                    seal_invalidated_files.append(rel_posix)
+                    if len(warnings) < b.max_warnings:
+                        warnings.append(f"cdc_seal_mismatch:{rel_posix}")
                 modified_files.append(rel_posix)
             else:
                 reused_files.append(rel_posix)
@@ -684,7 +740,7 @@ def index_code_graph(
 
         if total_bytes_read + st.st_size > b.max_total_bytes:
             budget_truncated = True
-            rec = {
+            rec = _seal_record({
                 "status": "unparsed",
                 "reason": "total_bytes_budget_exceeded",
                 "path": rel_posix,
@@ -692,7 +748,7 @@ def index_code_graph(
                 "sha256": f"skipped:{st.st_size}",
                 "size_bytes": st.st_size,
                 "error": f"Total bytes budget {b.max_total_bytes} exceeded before reading file",
-            }
+            })
             file_records[rel_posix] = rec
             if len(warnings) < b.max_warnings:
                 warnings.append(f"unparsed:total_bytes_budget_exceeded:{rel_posix}")
@@ -703,7 +759,7 @@ def index_code_graph(
             with open(fpath, "rb") as fh:
                 raw = fh.read(b.max_bytes + 1)
         except OSError as exc:
-            rec = {
+            rec = _seal_record({
                 "status": "unparsed",
                 "reason": "io_error",
                 "path": rel_posix,
@@ -711,14 +767,14 @@ def index_code_graph(
                 "sha256": f"io_error:{st.st_size}",
                 "size_bytes": st.st_size,
                 "error": str(exc),
-            }
+            })
             file_records[rel_posix] = rec
             if len(warnings) < b.max_warnings:
                 warnings.append(f"unparsed:io_error:{rel_posix}")
             continue
 
         if len(raw) > b.max_bytes:
-            rec = {
+            rec = _seal_record({
                 "status": "unparsed",
                 "reason": "oversized",
                 "path": rel_posix,
@@ -726,7 +782,7 @@ def index_code_graph(
                 "sha256": f"oversized:>{b.max_bytes}",
                 "size_bytes": len(raw),
                 "error": f"File grew past max_bytes {b.max_bytes} during read",
-            }
+            })
             file_records[rel_posix] = rec
             if len(warnings) < b.max_warnings:
                 warnings.append(f"unparsed:oversized:{rel_posix}")
@@ -741,9 +797,13 @@ def index_code_graph(
             and prev_entry.get("sha256") == file_sha
             and prev_entry.get("status") == "parsed"
         ):
-            file_records[rel_posix] = prev_entry
-            reused_files.append(rel_posix)
-            continue
+            if _verify_record_seal(prev_entry, rel_posix):
+                file_records[rel_posix] = prev_entry
+                reused_files.append(rel_posix)
+                continue
+            seal_invalidated_files.append(rel_posix)
+            if len(warnings) < b.max_warnings:
+                warnings.append(f"cdc_seal_mismatch:{rel_posix}")
 
         rec = _parse_python_entry(
             path=fpath,
@@ -777,9 +837,9 @@ def index_code_graph(
         if rec["status"] == "parsed":
             parsed_count += 1
             known_modules.add(rec["module"])
-            all_symbols.extend(rec.get("symbols") or [])
-            all_imports.extend(rec.get("imports") or [])
-            all_calls.extend(rec.get("calls") or [])
+            all_symbols.extend(dict(item) for item in (rec.get("symbols") or []))
+            all_imports.extend(dict(item) for item in (rec.get("imports") or []))
+            all_calls.extend(dict(item) for item in (rec.get("calls") or []))
             dynamic_call_count += int(rec.get("dynamic_call_count", 0))
             dynamic_import_count += int(rec.get("dynamic_import_count", 0))
         else:
@@ -829,10 +889,12 @@ def index_code_graph(
         "removed_count": len(removed_files),
         "reused_count": len(reused_files),
         "reparsed_count": len(added_files) + len(modified_files),
+        "seal_invalidated_count": len(seal_invalidated_files),
         "added_files": sorted(added_files),
         "modified_files": sorted(modified_files),
         "removed_files": removed_files,
         "reused_files": sorted(reused_files),
+        "seal_invalidated_files": sorted(seal_invalidated_files),
     }
 
     has_unparsed = bool(unparsed_files)
@@ -846,7 +908,9 @@ def index_code_graph(
     if dynamic_import_count > 0:
         absence_reasons.append("dynamic_imports_present")
 
-    if parsed_count == 0 and (has_unparsed or budget_truncated):
+    if parsed_count == 0:
+        if not has_unparsed and not budget_truncated:
+            absence_reasons.append("empty_root_no_python_files")
         cov = CoverageDeclaration(
             scope="spannercg",
             status="unknown",
@@ -937,7 +1001,13 @@ def index_code_graph(
 
 def _extract_graph_data(index_or_env: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
     if index_or_env.get("schema") == SPANNERCG_SCHEMA:
-        return index_or_env, {"status": "unknown" if index_or_env.get("parsed_file_count", 0) == 0 and index_or_env.get("unparsed_file_count", 0) > 0 else ("partial" if index_or_env.get("unparsed_file_count", 0) > 0 or index_or_env.get("truncated") else "complete")}
+        if index_or_env.get("parsed_file_count", 0) == 0:
+            raw_status = "unknown"
+        elif index_or_env.get("unparsed_file_count", 0) > 0 or index_or_env.get("truncated"):
+            raw_status = "partial"
+        else:
+            raw_status = "complete"
+        return index_or_env, {"status": raw_status}
     facets = index_or_env.get("facets")
     if isinstance(facets, dict) and isinstance(facets.get("spannercg"), dict):
         facet = facets["spannercg"]

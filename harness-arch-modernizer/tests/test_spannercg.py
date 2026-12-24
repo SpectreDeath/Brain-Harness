@@ -353,3 +353,91 @@ def test_spannercg_cli_commands_and_pipeline(tmp_path: Path) -> None:
     rep = json.loads(p_pipe.stdout)
     assert rep["case_id"] == "SPANNERCG-DEMO-001"
     assert rep["spannercg_summary"]["execution_performed"] is False
+
+
+def test_negative_forged_cdc_state_record_rejected_and_reparsed(tmp_path: Path) -> None:
+    root = tmp_path / "seal_root"
+    state_file = tmp_path / "sealed_state.json"
+    _write_py(root / "mod_a.py", "def real_fn():\n    return 1\n")
+
+    first = index_code_graph(root, state_path=state_file, root_label="seal_root")
+    assert first["facets"]["spannercg"]["data"]["cdc"]["added_count"] == 1
+    state_doc = load_code_graph_state(state_file)
+    assert isinstance(state_doc["files"]["mod_a.py"].get("record_seal"), str)
+
+    # Forge an injected symbol inside cached state while leaving content sha256 untouched.
+    forged_doc = json.loads(state_file.read_text(encoding="utf-8"))
+    forged_doc["files"]["mod_a.py"]["symbols"].append(
+        {
+            "qname": "mod_a.forged_symbol",
+            "name": "forged_symbol",
+            "kind": "function",
+            "module": "mod_a",
+            "file": "mod_a.py",
+            "lineno": 999,
+            "end_lineno": 999,
+            "is_public": True,
+            "params": [],
+            "decorators": [],
+        }
+    )
+    state_file.write_text(json.dumps(forged_doc), encoding="utf-8")
+
+    # Direct state loader fails closed on integrity mismatch.
+    with pytest.raises(TargetFailure) as exc_int:
+        load_code_graph_state(state_file)
+    assert exc_int.value.failure_kind == "integrity"
+    assert exc_int.value.integrity_check == "record_seal"
+
+    # Incremental index rejects the forged record, reparses from disk, and re-seals state.
+    repaired = index_code_graph(root, state_path=state_file, root_label="seal_root")
+    cg = repaired["facets"]["spannercg"]["data"]
+    sym_qnames = {s["qname"] for s in cg["symbols"]}
+    assert "mod_a.real_fn" in sym_qnames
+    assert "mod_a.forged_symbol" not in sym_qnames
+    assert cg["cdc"]["reused_count"] == 0
+    assert cg["cdc"]["reparsed_count"] == 1
+    assert cg["cdc"]["seal_invalidated_files"] == ["mod_a.py"]
+    assert "cdc_seal_mismatch:mod_a.py" in cg["warnings"]
+    assert load_code_graph_state(state_file)["files"]["mod_a.py"]["record_seal"]
+
+    # Stripping record_seal entirely is also rejected and reparsed.
+    unsealed_doc = json.loads(state_file.read_text(encoding="utf-8"))
+    unsealed_doc["files"]["mod_a.py"].pop("record_seal", None)
+    unsealed_doc["files"]["mod_a.py"]["symbols"].append({"qname": "mod_a.unsealed_ghost", "name": "unsealed_ghost", "kind": "function", "module": "mod_a", "file": "mod_a.py", "lineno": 1, "end_lineno": 1, "is_public": True})
+    with pytest.raises(TargetFailure) as exc_missing:
+        state_file.write_text(json.dumps(unsealed_doc), encoding="utf-8")
+        load_code_graph_state(state_file)
+    assert exc_missing.value.failure_kind == "integrity"
+
+    via_dict = index_code_graph(root, previous_state=unsealed_doc, root_label="seal_root")
+    dict_syms = {s["qname"] for s in via_dict["facets"]["spannercg"]["data"]["symbols"]}
+    assert "mod_a.unsealed_ghost" not in dict_syms
+    assert via_dict["facets"]["spannercg"]["data"]["cdc"]["seal_invalidated_files"] == ["mod_a.py"]
+
+
+def test_empty_root_absence_claimable_false(tmp_path: Path) -> None:
+    empty_root = tmp_path / "empty_root"
+    empty_root.mkdir()
+
+    env = index_code_graph(empty_root, root_label="empty_root")
+    facet = env["facets"]["spannercg"]
+    cg = facet["data"]
+
+    assert cg["parsed_file_count"] == 0
+    assert cg["unparsed_file_count"] == 0
+    assert facet["state"] == "unknown"
+    assert facet["coverage"]["status"] == "unknown"
+    assert facet["coverage"]["absence_claimable"] is False
+    assert cg["absence_claimable"] is False
+    assert "empty_root_no_python_files" in cg["absence_reasons"]
+
+    q_env = query_who_calls(env, "any_symbol")
+    assert q_env["coverage_status"] == "unknown"
+    assert q_env["answer_state"] == "unknown"
+    assert q_env["absence_claimable"] is False
+
+    q_raw = query_who_calls(cg, "any_symbol")
+    assert q_raw["coverage_status"] == "unknown"
+    assert q_raw["answer_state"] == "unknown"
+    assert q_raw["absence_claimable"] is False
