@@ -514,3 +514,60 @@ def test_matrix_bad_paths_rejected(tmp_path: Path, bad_path: str) -> None:
         evaluate_change_packet(spec, base_dir=root)
     assert exc.value.failure_kind == "access"
 
+
+# --- Fix2 diff-header parsing negative & positive tests ---
+
+
+@pytest.mark.parametrize(
+    ("extra_diff", "expected_undeclared"),
+    [
+        ("--- /dev/null\n+++ b/sneaky_new.py\n@@ -0,0 +1 @@\n+x\n", "sneaky_new.py"),
+        ("--- a/sneaky_old.py\n+++ /dev/null\n@@ -1 +0,0 @@\n-x\n", "sneaky_old.py"),
+        ("--- a/bare_hdr.py\n+++ b/bare_hdr.py\n@@ -1 +1 @@\n+x\n", "bare_hdr.py"),
+        ("--- bare_stripped.py\n+++ bare_stripped.py\n@@ -1 +1 @@\n+x\n", "bare_stripped.py"),
+        ("--- a/ts_file.py\t2026-12-24 00:00:00 +0000\n+++ b/ts_file.py\t2026-12-24 00:01:00 +0000\n", "ts_file.py"),
+        ('diff --git "a/dir/my file.py" "b/dir/my file.py"\n+x\n', "dir/my file.py"),
+        ('--- /dev/null\n+++ "b/dir/quoted new.py"\n@@ -0,0 +1 @@\n+x\n', "dir/quoted new.py"),
+        ('diff --git "a/dir/a\\"b.py" "b/dir/a\\"b.py"\n+x\n', 'dir/a"b.py'),
+    ],
+)
+def test_fix2_undeclared_file_in_any_diff_header_form_rejected(
+    tmp_path: Path,
+    extra_diff: str,
+    expected_undeclared: str,
+) -> None:
+    spec, root = _build_workspace(tmp_path)
+    diff_path = root / "change.diff"
+    diff_path.write_text(diff_path.read_text(encoding="utf-8") + extra_diff, encoding="utf-8")
+    spec["diff_sha256"] = sha256_hex(diff_path.read_bytes())
+    with pytest.raises(TargetFailure) as exc:
+        evaluate_change_packet(spec, base_dir=root)
+    assert exc.value.integrity_check == "diff_undeclared_files"
+    assert expected_undeclared in str(exc.value)
+
+
+def test_fix2_declared_quoted_space_creation_diff_accepted(tmp_path: Path) -> None:
+    spec, root = _build_workspace(tmp_path)
+    sub = root / "files" / "dir"
+    sub.mkdir(parents=True, exist_ok=True)
+    spaced = sub / "my file.py"
+    spaced.write_text("# spaced\n", encoding="utf-8", newline="\n")
+    diff_path = root / "change.diff"
+    diff_path.write_text(
+        diff_path.read_text(encoding="utf-8")
+        + '--- /dev/null\n+++ "b/dir/my file.py"\n@@ -0,0 +1 @@\n+# spaced\n',
+        encoding="utf-8",
+        newline="\n",
+    )
+    spec["diff_sha256"] = sha256_hex(diff_path.read_bytes())
+    spec["files"].append(
+        {"path": "dir/my file.py", "change": "added", "sha256": sha256_hex(spaced.read_bytes()), "before_sha256": None}
+    )
+    spec["claims"][0]["files"].append("dir/my file.py")
+    spec["packet_seal"] = compute_packet_seal(spec, base_dir=root)
+    data = evaluate_change_packet(spec, base_dir=root)["facets"]["change_packet"]["data"]
+    assert data["complete"] is True
+    assert data["status"] == "verified"
+    assert "dir/my file.py" in data["diff"]["touched"]
+
+

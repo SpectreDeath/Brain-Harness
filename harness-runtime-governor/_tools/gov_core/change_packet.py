@@ -57,7 +57,10 @@ MAX_REFS_PER_CLAIM = 500
 MAX_TEXT_BYTES = 1_024
 
 _SEAL_RX = re.compile(r"^pktb:[0-9a-f]{64}$")
-_DIFF_HEADER_RX = re.compile(r"^diff --git a/(?P<a>\S+) b/(?P<b>\S+)\s*$")
+_DIFF_GIT_QUOTED_RX = re.compile(r'^diff --git "(?P<a>(?:\\.|[^"\\])+)" "(?P<b>(?:\\.|[^"\\])+)"\s*$')
+_DIFF_GIT_PLAIN_RX = re.compile(r"^diff --git (?P<a>a/\S+) (?P<b>b/\S+)\s*$")
+_DIFF_GIT_MIXED_RX = re.compile(r'^diff --git (?P<a>"(?:\\.|[^"\\])+"|\S+) (?P<b>"(?:\\.|[^"\\])+"|\S+)\s*$')
+_UNIFIED_HDR_RX = re.compile(r"^(?:---|\+\+\+)\s+(?P<rest>.+?)\s*$")
 
 _ALLOWED_SPEC_KEYS = frozenset({
     "packet_id",
@@ -226,16 +229,87 @@ def compute_test_digest(
     )
 
 
+def _unescape_git_quoted(raw: str) -> str:
+    """Decode a git double-quoted path literal strictly as inert text."""
+    inner = raw[1:-1] if len(raw) >= 2 and raw[0] == '"' and raw[-1] == '"' else raw
+    out: list[str] = []
+    i = 0
+    n = len(inner)
+    while i < n:
+        ch = inner[i]
+        if ch == "\\" and i + 1 < n:
+            nxt = inner[i + 1]
+            if nxt in ('"', "\\"):
+                out.append(nxt)
+                i += 2
+                continue
+            if nxt == "t":
+                out.append("\t")
+                i += 2
+                continue
+            if nxt == "n":
+                out.append("\n")
+                i += 2
+                continue
+            if nxt in "01234567" and i + 3 < n and all(c in "01234567" for c in inner[i + 1 : i + 4]):
+                out.append(chr(int(inner[i + 1 : i + 4], 8)))
+                i += 4
+                continue
+        out.append(ch)
+        i += 1
+    return "".join(out)
+
+
+def _normalize_diff_token(token: str, *, strip_prefix: str | None = None) -> str | None:
+    """Normalize a single diff header path token; return ``None`` for ``/dev/null``."""
+    raw = token.strip()
+    if raw.startswith('"'):
+        m = re.match(r'^("(?:\\.|[^"\\])+")', raw)
+        path = _unescape_git_quoted(m.group(1)) if m else _unescape_git_quoted(raw)
+    else:
+        # Strip optional unified-diff timestamp separated by tab.
+        path = raw.split("\t", 1)[0].strip()
+    if path == "/dev/null" or not path:
+        return None
+    if strip_prefix and path.startswith(strip_prefix):
+        path = path[len(strip_prefix) :]
+    elif path.startswith(("a/", "b/")):
+        path = path[2:]
+    return path if path and path != "/dev/null" else None
+
+
 def _parse_diff_files(diff_text: str) -> list[str]:
-    """List touched file paths from a unified diff, treating the diff strictly as inert text."""
+    """List touched file paths from ``diff --git`` and ``---``/``+++`` headers (inert text).
+
+    Handles quoted paths with spaces, ``/dev/null`` creations/deletions, timestamped headers,
+    and stripped-prefix ``---``/``+++`` headers.
+    """
     touched: list[str] = []
+
+    def _add(path: str | None) -> None:
+        if path and path not in touched:
+            touched.append(path)
+
     for line in diff_text.splitlines():
-        match = _DIFF_HEADER_RX.match(line)
-        if not match:
+        m_q = _DIFF_GIT_QUOTED_RX.match(line)
+        if m_q:
+            _add(_normalize_diff_token(f'"{m_q.group("b")}"', strip_prefix="b/"))
+            _add(_normalize_diff_token(f'"{m_q.group("a")}"', strip_prefix="a/"))
             continue
-        for path in (match.group("b"), match.group("a")):
-            if path not in touched:
-                touched.append(path)
+        m_p = _DIFF_GIT_PLAIN_RX.match(line)
+        if m_p:
+            _add(_normalize_diff_token(m_p.group("b"), strip_prefix="b/"))
+            _add(_normalize_diff_token(m_p.group("a"), strip_prefix="a/"))
+            continue
+        m_m = _DIFF_GIT_MIXED_RX.match(line)
+        if m_m:
+            _add(_normalize_diff_token(m_m.group("b"), strip_prefix="b/"))
+            _add(_normalize_diff_token(m_m.group("a"), strip_prefix="a/"))
+            continue
+        m_u = _UNIFIED_HDR_RX.match(line)
+        if m_u:
+            expected_prefix = "a/" if line.startswith("---") else "b/"
+            _add(_normalize_diff_token(m_u.group("rest"), strip_prefix=expected_prefix))
     return touched
 
 
