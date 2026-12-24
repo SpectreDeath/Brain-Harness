@@ -168,6 +168,7 @@ activates(harness_memory_graph, minhash_lsh_dedup).
 activates(harness_memory_graph, rrf_mmr_reranking).
 activates(harness_memory_graph, okf_bm25_scoping).
 activates(harness_memory_graph, epistemic_promotion).
+activates(harness_memory_graph, governed_memory_promotion).
 requires_port(harness_memory_graph, json_any).
 provides_port(harness_memory_graph, pipeline_report_1).
 provides_port(harness_memory_graph, bundle_2).
@@ -466,6 +467,7 @@ sub_capability(four_axis_repo_audit, plugin_engineering).
 sub_capability(geojson_export, spatial_intelligence).
 sub_capability(geojson_validation, spatial_intelligence).
 sub_capability(gis_engine_routing, spatial_intelligence).
+sub_capability(governed_memory_promotion, memory_and_epistemics).
 sub_capability(gradio_dag_validation, interface_engineering).
 sub_capability(grove_revision_gate, agent_evolution).
 sub_capability(gruber_ontology_validation, knowledge_engineering).

@@ -2,13 +2,13 @@
   "schema": "compose_core.landscape_graph/1",
   "subject": "spawned-harnesses:landscape",
   "harness_count": 29,
-  "capability_count": 224,
-  "declared_capability_count": 184,
-  "unique_declared_capability_count": 183,
-  "ontology_capability_count": 224,
+  "capability_count": 225,
+  "declared_capability_count": 185,
+  "unique_declared_capability_count": 184,
+  "ontology_capability_count": 225,
   "snap_edge_count": 65,
   "delegation_count": 62,
-  "triple_count": 839,
+  "triple_count": 841,
   "harnesses": {
     "harness-agent-reliability": {
       "harness": "harness-agent-reliability",
@@ -1647,7 +1647,8 @@
         "minhash_lsh_dedup",
         "rrf_mmr_reranking",
         "okf_bm25_scoping",
-        "epistemic_promotion"
+        "epistemic_promotion",
+        "governed_memory_promotion"
       ],
       "requires_ports": [
         "json/any"
@@ -1685,6 +1686,10 @@
         "curate-traps",
         "inspect-bundle",
         "kg-export",
+        "propose-promotion",
+        "gate-promotion",
+        "demote-promotion",
+        "promotion-pipeline",
         "run-pipeline"
       ],
       "domain_tags": [
@@ -4764,6 +4769,17 @@
         "14 gis"
       ]
     },
+    "governed_memory_promotion": {
+      "id": "governed_memory_promotion",
+      "parent": "memory_and_epistemics",
+      "aliases": [
+        "memory promotion",
+        "promotion gate",
+        "provenance expiry contradiction",
+        "demotion",
+        "rollback"
+      ]
+    },
     "gradio_dag_validation": {
       "id": "gradio_dag_validation",
       "parent": "interface_engineering",
@@ -6289,6 +6305,10 @@
     {
       "child": "gis_engine_routing",
       "parent": "spatial_intelligence"
+    },
+    {
+      "child": "governed_memory_promotion",
+      "parent": "memory_and_epistemics"
     },
     {
       "child": "gradio_dag_validation",
@@ -9566,6 +9586,13 @@
       "inferred": false
     },
     {
+      "subject": "cap:governed_memory_promotion",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:memory_and_epistemics",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
       "subject": "cap:gradio_dag_validation",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:interface_engineering",
@@ -12500,6 +12527,13 @@
     },
     {
       "subject": "harness-memory-graph",
+      "predicate": "ACTIVATES",
+      "object": "cap:governed_memory_promotion",
+      "provenance": "comp:microkernel:harness-memory-graph",
+      "inferred": false
+    },
+    {
+      "subject": "harness-memory-graph",
       "predicate": "REQUIRES",
       "object": "port:json/any",
       "provenance": "comp:microkernel:harness-memory-graph",
@@ -15120,5 +15154,5 @@
       }
     }
   ],
-  "landscape_sha256": "c76b062d3a0ad9e6a648cc3d7721157b8423c7e93d45ea63eb9f9e80c4923b02"
+  "landscape_sha256": "722f586e097e99c2660ede14969691e6e24d73834957da36748b860bf85a0024"
 }

@@ -5,7 +5,7 @@ domain: "memory_and_epistemics"
 icm_form: "context_map"
 version: "1.0.0"
 cli: ".agents/skills/ebbinghaus-memory-governor/scripts/mem_cli.py"
-capabilities: ["ebbinghaus_memory_decay", "minhash_lsh_dedup", "rrf_mmr_reranking", "okf_bm25_scoping", "epistemic_promotion"]
+capabilities: ["ebbinghaus_memory_decay", "minhash_lsh_dedup", "rrf_mmr_reranking", "okf_bm25_scoping", "epistemic_promotion", "governed_memory_promotion"]
 requires_ports: ["json/any"]
 provides_ports: ["pipeline_report/1", "bundle/2", "kg_triples/1", "envelope/1"]
 snap_targets: ["harness-knowledge-graph", "harness-ontology-spider"]
@@ -61,6 +61,10 @@ Entrypoint: `python .agents/skills/ebbinghaus-memory-governor/scripts/mem_cli.py
 | `curate-traps` | `python .agents/skills/ebbinghaus-memory-governor/scripts/mem_cli.py curate-traps` | Consolidate killed levers into a capped mechanism-level dead-end traps ledger. |
 | `inspect-bundle` | `python .agents/skills/ebbinghaus-memory-governor/scripts/mem_cli.py inspect-bundle` | Verify bundle/2 schema, digest, and facet integrity. |
 | `kg-export` | `python .agents/skills/ebbinghaus-memory-governor/scripts/mem_cli.py kg-export` | Export bundle/2 facts as typed kg_triples/1 records. |
+| `propose-promotion` | `python .agents/skills/ebbinghaus-memory-governor/scripts/mem_cli.py propose-promotion` | Create a fail-closed governed promotion proposal from a captured memory JSON file. |
+| `gate-promotion` | `python .agents/skills/ebbinghaus-memory-governor/scripts/mem_cli.py gate-promotion` | Evaluate a promotion proposal against held-out paired A/B scores via Student-t CI lower bound. |
+| `demote-promotion` | `python .agents/skills/ebbinghaus-memory-governor/scripts/mem_cli.py demote-promotion` | Non-destructively demote or roll back a promoted memory asset to its prior snapshot. |
+| `promotion-pipeline` | `python .agents/skills/ebbinghaus-memory-governor/scripts/mem_cli.py promotion-pipeline` | Run governed memory promotion proposal, grove A/B CI gate, and optional rollback pipeline. |
 | `run-pipeline` | `python .agents/skills/ebbinghaus-memory-governor/scripts/mem_cli.py run-pipeline` | Run the end-to-end memory-graph pipeline. |
 
 ## Snap-Together Protocol

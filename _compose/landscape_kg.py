@@ -239,6 +239,7 @@ CAPABILITY_ONTOLOGY: dict[str, tuple[str, tuple[str, ...]]] = {
     "patchbay_session_graph": ("agent_runtime", ("patchbay", "session graph", "repeated work", "replay scrub", "approval-wait")),
     "webxtract_html_extraction": ("knowledge_distillation", ("webxtract", "html extraction", "offline html", "clean text", "html.parser")),
     "spannercg_code_graph": ("architecture", ("spannercg", "code graph", "who calls", "what imports", "incremental re-index", "cdc-lite")),
+    "governed_memory_promotion": ("memory_and_epistemics", ("memory promotion", "promotion gate", "provenance expiry contradiction", "demotion", "rollback")),
 }
 
 PARENT_DOMAINS: dict[str, tuple[str, ...]] = {

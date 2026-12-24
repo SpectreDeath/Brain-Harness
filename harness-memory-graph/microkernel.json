@@ -13,7 +13,8 @@
     "minhash_lsh_dedup",
     "rrf_mmr_reranking",
     "okf_bm25_scoping",
-    "epistemic_promotion"
+    "epistemic_promotion",
+    "governed_memory_promotion"
   ],
   "task_loop": {
     "stages": [
