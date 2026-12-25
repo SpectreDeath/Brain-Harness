@@ -13,7 +13,8 @@
     "skill_md_linting",
     "card_md_validation",
     "skill_scaffolding_dryrun",
-    "uplift_evaluation"
+    "uplift_evaluation",
+    "corpus_to_skill_compiler"
   ],
   "task_loop": {
     "stages": [

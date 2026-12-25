@@ -29,6 +29,7 @@ from skf_core import (
     guarded,
     inspect_skf_bundle,
     lint_skill_dir,
+    run_corpus_compile_manifest,
     run_skf_pipeline,
 )
 from skf_core.io_guard import bounded_read_json
@@ -99,6 +100,20 @@ def cmd_inspect_bundle(bundle_file: Path) -> None:
 def cmd_kg_export(bundle_file: Path) -> None:
     bundle = bounded_read_json(bundle_file, Budgets().max_bytes, operation="kg_export")
     emit_json(export_knowledge_graph_triples(bundle))
+
+
+@cli.command("compile-corpus")
+@click.argument("manifest", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--detail", type=click.Choice(["auto", "summary", "complete"]), default="summary", show_default=True)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_compile_corpus(manifest: Path, detail: str, output: Path | None) -> None:
+    """Compile a declared text corpus into a sealed candidate skill proposal envelope."""
+    report = run_corpus_compile_manifest(manifest, budgets=Budgets())
+    if detail == "summary":
+        emit_json({k: v for k, v in report.items() if k not in ("bundle", "kg_triples")}, output)
+    else:
+        emit_json(deliver_budgeted_result(report, detail=detail), output)
 
 
 @cli.command("run-pipeline")

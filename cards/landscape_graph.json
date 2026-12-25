@@ -2,13 +2,13 @@
   "schema": "compose_core.landscape_graph/1",
   "subject": "spawned-harnesses:landscape",
   "harness_count": 29,
-  "capability_count": 229,
-  "declared_capability_count": 189,
-  "unique_declared_capability_count": 188,
-  "ontology_capability_count": 229,
+  "capability_count": 230,
+  "declared_capability_count": 190,
+  "unique_declared_capability_count": 189,
+  "ontology_capability_count": 230,
   "snap_edge_count": 65,
   "delegation_count": 62,
-  "triple_count": 849,
+  "triple_count": 851,
   "harnesses": {
     "harness-agent-reliability": {
       "harness": "harness-agent-reliability",
@@ -3236,7 +3236,8 @@
         "skill_md_linting",
         "card_md_validation",
         "skill_scaffolding_dryrun",
-        "uplift_evaluation"
+        "uplift_evaluation",
+        "corpus_to_skill_compiler"
       ],
       "requires_ports": [
         "json/any"
@@ -3272,6 +3273,7 @@
         "scaffold-dryrun",
         "inspect-bundle",
         "kg-export",
+        "compile-corpus",
         "run-pipeline"
       ],
       "domain_tags": [
@@ -4419,6 +4421,15 @@
         "content addressed",
         "prompt cache",
         "calltrace"
+      ]
+    },
+    "corpus_to_skill_compiler": {
+      "id": "corpus_to_skill_compiler",
+      "parent": "meta_skills",
+      "aliases": [
+        "corpus to skill",
+        "corpus compiler",
+        "skill proposal"
       ]
     },
     "correlation_and_regression": {
@@ -6220,6 +6231,10 @@
     {
       "child": "content_addressed_prefix_calltrace",
       "parent": "context_engineering"
+    },
+    {
+      "child": "corpus_to_skill_compiler",
+      "parent": "meta_skills"
     },
     {
       "child": "correlation_and_regression",
@@ -8760,6 +8775,16 @@
       ]
     },
     {
+      "recipe_id": "corpus_skill_kg_chain",
+      "path": "recipes/corpus_skill_kg_chain.json",
+      "description": "Compile a declared text corpus into a sealed candidate skill proposal (never active, never self-promoting, absence_claimable=false) with attribution, freshness, dedup, flagged-content, and contradiction checks, then fuse provenance triples into the Knowledge Graph.",
+      "harnesses": [
+        "harness-skill-factory",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
       "recipe_id": "dynamic_ontology_acme_loop",
       "path": "recipes/dynamic_ontology_acme_loop.json",
       "description": "Cross-silo Acme Limited Dynamic Ontology: Portal-Hub ingests billing+CRM+Drive contract & evaluates Kinetic Verbs + Data-Viz EDA & charts + Ontology Spider runs check-answerable pre-flight gate -> Knowledge Graph fusion -> Ontology Spider strict SHACL validation.",
@@ -9449,6 +9474,13 @@
       "subject": "cap:content_addressed_prefix_calltrace",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:context_engineering",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
+      "subject": "cap:corpus_to_skill_compiler",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:meta_skills",
       "provenance": "comp:capability_ontology",
       "inferred": false
     },
@@ -14716,6 +14748,13 @@
     },
     {
       "subject": "harness-skill-factory",
+      "predicate": "ACTIVATES",
+      "object": "cap:corpus_to_skill_compiler",
+      "provenance": "comp:microkernel:harness-skill-factory",
+      "inferred": false
+    },
+    {
+      "subject": "harness-skill-factory",
       "predicate": "REQUIRES",
       "object": "port:json/any",
       "provenance": "comp:microkernel:harness-skill-factory",
@@ -15322,5 +15361,5 @@
       }
     }
   ],
-  "landscape_sha256": "638b3213c72caeed8c5cf7c6dd5ed9be1a56eb1e81beb84e818cb6c5cc3f449a"
+  "landscape_sha256": "fcfa133b3899fd1627339e6afbb944b6b4949c00a65e1dfa0c2b832f1f2b8a68"
 }

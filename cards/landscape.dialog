@@ -330,6 +330,7 @@ activates(harness_skill_factory, skill_md_linting).
 activates(harness_skill_factory, card_md_validation).
 activates(harness_skill_factory, skill_scaffolding_dryrun).
 activates(harness_skill_factory, uplift_evaluation).
+activates(harness_skill_factory, corpus_to_skill_compiler).
 requires_port(harness_skill_factory, json_any).
 provides_port(harness_skill_factory, pipeline_report_1).
 provides_port(harness_skill_factory, bundle_2).
@@ -436,6 +437,7 @@ sub_capability(component_cross_reference, electronics_engineering).
 sub_capability(component_inventory_in_place, ui_ux_design_systems).
 sub_capability(compute_model_sizing, ml_engineering).
 sub_capability(content_addressed_prefix_calltrace, context_engineering).
+sub_capability(corpus_to_skill_compiler, meta_skills).
 sub_capability(correlation_and_regression, data_analysis_and_visualization).
 sub_capability(crs_projection_audit, spatial_intelligence).
 sub_capability(cycle_safe_subclass_check, ontology_reasoning).

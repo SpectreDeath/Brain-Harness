@@ -5,7 +5,7 @@ domain: "meta_skills"
 icm_form: "pipeline"
 version: "1.0.0"
 cli: ".agents/skills/skill-eval-assurance-runner/scripts/skf_cli.py"
-capabilities: ["wilson_skill_assurance", "skill_md_linting", "card_md_validation", "skill_scaffolding_dryrun", "uplift_evaluation"]
+capabilities: ["wilson_skill_assurance", "skill_md_linting", "card_md_validation", "skill_scaffolding_dryrun", "uplift_evaluation", "corpus_to_skill_compiler"]
 requires_ports: ["json/any"]
 provides_ports: ["pipeline_report/1", "bundle/2", "kg_triples/1"]
 snap_targets: ["harness-knowledge-graph", "harness-ontology-spider"]
@@ -61,6 +61,7 @@ Entrypoint: `python .agents/skills/skill-eval-assurance-runner/scripts/skf_cli.p
 | `inspect-bundle` | `python .agents/skills/skill-eval-assurance-runner/scripts/skf_cli.py inspect-bundle` | Verify bundle/2 schema, digest, and facet integrity. |
 | `kg-export` | `python .agents/skills/skill-eval-assurance-runner/scripts/skf_cli.py kg-export` | Export bundle/2 facts as typed kg_triples/1 records. |
 | `run-pipeline` | `python .agents/skills/skill-eval-assurance-runner/scripts/skf_cli.py run-pipeline` | Run the end-to-end skill-factory assurance pipeline. |
+| `compile-corpus` | `python .agents/skills/skill-eval-assurance-runner/scripts/skf_cli.py compile-corpus` | Compile a declared text corpus into a sealed candidate skill proposal (never active, never self-promoting) with `bundle/2` and `kg_triples/1`. |
 
 ## Snap-Together Protocol
 
@@ -78,3 +79,12 @@ Entrypoint: `python .agents/skills/skill-eval-assurance-runner/scripts/skf_cli.p
 
 - [ ] **Evidence-Backed Skills**: Every generated skill must include executable verification criteria.
 - [ ] **No Silent Prime Edits**: Keep candidate skills isolated until explicit Prime adoption.
+
+## Declared Limitations & De-Scopes
+
+- **Proposal-only / no self-promotion (`compile-corpus`)**: Compiles a declared text corpus into a sealed candidate skill proposal (`status: proposed` or blocked, `auto_adopted: false`, `active_skill: false`, `executable: false`, `absence_claimable: false`) without writing skill files to disk. Promotion remains gated behind the governed memory-promotion gate (`harness-memory-graph:mem_core.promotion.evaluate_promotion_gate`) and grove A/B evaluation on a disjoint held-out set.
+- **Deterministic stdlib-only extraction**: No LLM calls, no script execution, and no live network calls occur in the compiler. Any attached `model_draft` is treated strictly as untrusted inert data, scanned for suspicious patterns, and sealed under `untrusted_model_draft`.
+- **Attribution & forged-byline enforcement**: `candidate` and `unknown` authorship are excluded from baseline by default; `bylined` entries require a verified `provenance_sha256` matching the file content bytes, and forged bylines are rejected.
+- **Suspicious content & type strictness**: Exec/shell patterns, prompt-override directives, and credential-like strings block the proposal unless strict-bool `allow_flagged: true` (strings such as `"false"`/`"true"` are rejected). Flagged spans are always enumerated with hashed snippets and never silently dropped or included; credential-like substrings are redacted from extracted claim text.
+- **Unknown/partial honesty**: `absence_claimable` is always `false`. Missing/empty/null corpora, binary/non-UTF8 files, oversized/budget-truncated files, expired/future/undated entries, unknown manifest keys, and contradictions with existing skills/KG all block completeness or gate eligibility.
+- **Declared residuals**: `skfp:` proposal seals, `ev:` envelopes, `skfb:` bundles, and `compb:` composition receipts are unkeyed SHA-256 tamper-evident checksums (not keyed cryptographic signatures). Semantic/paraphrase contradictions beyond deterministic lexical/negation overlap and deep paraphrase dedup beyond Jaccard 3-gram token-shingle similarity are out of scope.

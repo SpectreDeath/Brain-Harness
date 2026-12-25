@@ -162,6 +162,7 @@ CAPABILITY_ONTOLOGY: dict[str, tuple[str, tuple[str, ...]]] = {
     "card_md_validation": ("meta_skills", ("card.md", "rule 37")),
     "skill_scaffolding_dryrun": ("meta_skills", ("scaffold skill", "new skill")),
     "uplift_evaluation": ("meta_skills", ("skill uplift", "eval assurance")),
+    "corpus_to_skill_compiler": ("meta_skills", ("corpus to skill", "corpus compiler", "skill proposal")),
     "worktree_swarm_consensus": ("swarm_orchestration", ("worktree swarm", "orca", "multi-agent swarm")),
     "serial_turn_scheduling": ("swarm_orchestration", ("serial queue", "turn schedule", "multi-bot")),
     "borda_payoff_voting": ("swarm_orchestration", ("borda", "consensus voting", "payoff matrix")),

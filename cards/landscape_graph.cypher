@@ -94,6 +94,7 @@ MERGE (c:Capability {id: "component_cross_reference"}) MERGE (p:Capability {id: 
 MERGE (c:Capability {id: "component_inventory_in_place"}) MERGE (p:Capability {id: "ui_ux_design_systems"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "compute_model_sizing"}) MERGE (p:Capability {id: "ml_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "content_addressed_prefix_calltrace"}) MERGE (p:Capability {id: "context_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
+MERGE (c:Capability {id: "corpus_to_skill_compiler"}) MERGE (p:Capability {id: "meta_skills"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "correlation_and_regression"}) MERGE (p:Capability {id: "data_analysis_and_visualization"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "crs_projection_audit"}) MERGE (p:Capability {id: "spatial_intelligence"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "cycle_safe_subclass_check"}) MERGE (p:Capability {id: "ontology_reasoning"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);

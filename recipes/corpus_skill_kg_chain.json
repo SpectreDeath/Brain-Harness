@@ -1,0 +1,74 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "corpus_skill_kg_chain",
+  "description": "Compile a declared text corpus into a sealed candidate skill proposal (never active, never self-promoting, absence_claimable=false) with attribution, freshness, dedup, flagged-content, and contradiction checks, then fuse provenance triples into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Compile a declared synthetic corpus manifest into a sealed candidate skill proposal with per-claim provenance and fuse proposal lineage triples into the Knowledge Graph without activating or self-promoting any skill.",
+    "tags": [
+      "corpus-to-skill",
+      "candidate-proposal",
+      "provenance",
+      "no-self-promotion",
+      "unknown-honesty",
+      "knowledge",
+      "skill-factory"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-25T15:00:00Z",
+    "last_receipt_id": "compb:9368204cde7dc7015723c70599b0a9b268fdcc5fbfc0ec1c56594c19902a224c",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "compile_corpus",
+      "harness": "harness-skill-factory",
+      "args": [
+        "compile-corpus",
+        "conn:skill-factory-corpus-manifest-json",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "args": [
+        "fuse",
+        "${steps.compile_corpus.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "corpus_proposal_triples": {
+          "from": "compile_corpus.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused corpus-to-skill candidate proposal seal, non-adoption status, coverage, freshness, and per-claim provenance KG triples."
+    }
+  ]
+}

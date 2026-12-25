@@ -11,7 +11,7 @@ from .io_guard import sanitize_path, utc_now_iso
 
 ENVELOPE_SCHEMA = "skf_core.envelope/1"
 VALID_COVERAGE_STATUSES = frozenset({"complete", "partial", "unknown"})
-VALID_COVERAGE_SCOPES = frozenset({"root", "skill_lint", "wilson_assurance", "skill_scaffold"})
+VALID_COVERAGE_SCOPES = frozenset({"root", "skill_lint", "wilson_assurance", "skill_scaffold", "corpus_skill"})
 VALID_SOURCE_MODES = frozenset({"static_analysis", "derived"})
 
 
@@ -47,6 +47,7 @@ class CoverageDeclaration:
     status: str = "complete"
     truncated: bool = False
     omitted_count: int = 0
+    allow_absence_claim: bool = True
 
     def __post_init__(self) -> None:
         if self.scope not in VALID_COVERAGE_SCOPES:
@@ -58,7 +59,7 @@ class CoverageDeclaration:
 
     @property
     def absence_claimable(self) -> bool:
-        return self.status == "complete" and not self.truncated and self.omitted_count == 0
+        return self.allow_absence_claim and self.status == "complete" and not self.truncated and self.omitted_count == 0
 
     def to_dict(self) -> dict[str, Any]:
         return {

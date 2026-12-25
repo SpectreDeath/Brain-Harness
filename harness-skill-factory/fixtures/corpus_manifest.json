@@ -1,0 +1,50 @@
+{
+  "case_id": "Case-A",
+  "skill_name": "case-a-triage-protocol",
+  "description": "Synthetic candidate skill proposal for Case-A verification and provenance triage.",
+  "corpus_root": "corpus_skill",
+  "as_of_utc": "2026-12-25T15:00:00Z",
+  "expires_at_utc": "2027-01-25T15:00:00Z",
+  "max_age_days": 90,
+  "allow_flagged": false,
+  "include_candidate_attribution": false,
+  "near_dup_threshold": 0.8,
+  "files": [
+    {
+      "id": "doc-alpha",
+      "path": "note_alpha.md",
+      "source_label": "Case-A-Source-1",
+      "date_utc": "2026-12-20T12:00:00Z",
+      "attribution_status": "bylined",
+      "author_label": "Subject-1",
+      "provenance_sha256": "9f1a56825558399c7ebfe1a7a5fb8a8b030d564be624326c60590a373d2d304a"
+    },
+    {
+      "id": "doc-beta",
+      "path": "note_beta.md",
+      "source_label": "Case-A-Source-2",
+      "date_utc": "2026-12-21T12:00:00Z",
+      "attribution_status": "bylined",
+      "author_label": "Subject-2",
+      "provenance_sha256": "bf60424f244bb76345fa6af8fed4f4d1c8d98b92a86ee20eb63b533a7dd6b3ee"
+    },
+    {
+      "id": "doc-candidate",
+      "path": "note_candidate.md",
+      "source_label": "Case-A-Candidate-1",
+      "date_utc": "2026-12-22T12:00:00Z",
+      "attribution_status": "candidate",
+      "author_label": "Subject-3"
+    },
+    {
+      "id": "doc-alpha-copy",
+      "path": "note_alpha_copy.md",
+      "source_label": "Case-A-Source-1-Copy",
+      "date_utc": "2026-12-22T15:00:00Z",
+      "attribution_status": "bylined",
+      "author_label": "Subject-1",
+      "provenance_sha256": "9f1a56825558399c7ebfe1a7a5fb8a8b030d564be624326c60590a373d2d304a"
+    }
+  ],
+  "notes": "Synthetic fixture corpus only; no real subjects, corpora, or local paths."
+}
