@@ -11,7 +11,7 @@ from .io_guard import sanitize_path, utc_now_iso
 
 ENVELOPE_SCHEMA = "gov_core.envelope/1"
 VALID_COVERAGE_STATUSES = frozenset({"complete", "partial", "unknown"})
-VALID_COVERAGE_SCOPES = frozenset({"root", "session_dag", "sandbox", "review", "context_stack", "patchbay", "budget_ledger", "change_packet", "destructive_guard", "task_workspace", "injection_shield", "blood_effects"})
+VALID_COVERAGE_SCOPES = frozenset({"root", "session_dag", "sandbox", "review", "context_stack", "patchbay", "budget_ledger", "change_packet", "destructive_guard", "task_workspace", "injection_shield", "blood_effects", "negative_control"})
 VALID_SOURCE_MODES = frozenset({"offline_capture", "derived"})
 
 
