@@ -75,6 +75,28 @@ def export_kg_triples(bundle: dict[str, Any]) -> dict[str, Any]:
             d = facets["kinetic_action"]["data"]
             triples.append({"subject": f"caller:{d['caller']}", "predicate": "proposes_action", "object": d["action_id"], "provenance": ev, "inferred": False})
             triples.append({"subject": d["action_audit_id"], "predicate": "action_decision", "object": d["decision"], "provenance": ev, "inferred": False})
+        if "api_surface" in facets:
+            d = facets["api_surface"]["data"]
+            surf = f"api_surface:{d['surface_id']}"
+            triples.append({"subject": bid, "predicate": "has_api_surface", "object": surf, "provenance": ev, "inferred": False})
+            triples.append({"subject": surf, "predicate": "has_surface_seal", "object": str(d.get("surface_seal") or ""), "provenance": ev, "inferred": False})
+            triples.append({"subject": surf, "predicate": "has_endpoint_count", "object": str(d.get("endpoint_count", 0)), "provenance": ev, "inferred": False})
+            triples.append({"subject": surf, "predicate": "has_mutating_count", "object": str(d.get("mutating_count", 0)), "provenance": ev, "inferred": False})
+            triples.append({"subject": surf, "predicate": "has_unknown_endpoint_count", "object": str(d.get("unknown_endpoint_count", 0)), "provenance": ev, "inferred": False})
+            triples.append({"subject": surf, "predicate": "has_undeclared_mutating_count", "object": str(d.get("undeclared_mutating_count", 0)), "provenance": ev, "inferred": False})
+            triples.append({"subject": surf, "predicate": "has_coverage_status", "object": str(d.get("coverage_status") or "unknown"), "provenance": ev, "inferred": False})
+            for ep in (d.get("endpoints") or [])[:400]:
+                esubj = str(ep["endpoint_id"])
+                triples.append({"subject": surf, "predicate": "exposes_endpoint", "object": esubj, "provenance": ev, "inferred": False})
+                triples.append({"subject": esubj, "predicate": "has_http_method", "object": str(ep["method"]), "provenance": ev, "inferred": False})
+                triples.append({"subject": esubj, "predicate": "has_mutating_flag", "object": "unknown" if ep["mutating"] is None else str(ep["mutating"]).lower(), "provenance": ev, "inferred": False})
+                triples.append({"subject": esubj, "predicate": "has_safety_status", "object": str(ep["safety_status"]), "provenance": ev, "inferred": False})
+                triples.append({"subject": esubj, "predicate": "has_auth_status", "object": str(ep["auth"]["status"]), "provenance": ev, "inferred": False})
+                triples.append({"subject": esubj, "predicate": "has_bounds_status", "object": str(ep["bounds"]["status"]), "provenance": ev, "inferred": False})
+            for uep in (d.get("undeclared_endpoints") or [])[:200]:
+                usubj = str(uep["endpoint_id"])
+                triples.append({"subject": surf, "predicate": "has_undeclared_endpoint", "object": usubj, "provenance": ev, "inferred": False})
+                triples.append({"subject": usubj, "predicate": "has_safety_status", "object": "unknown", "provenance": ev, "inferred": False})
     return {"schema": "portal_core.kg_triples/1", "harness": hname, "triples": triples, "triple_count": len(triples)}
 
 

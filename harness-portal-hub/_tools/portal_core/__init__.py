@@ -1,6 +1,13 @@
 """Pure-stdlib Portal-Hub core package for ``harness-portal-hub``."""
 
 from .acp_bridge import VALID_AGENT_PROTOCOLS, VALID_TASK_STATES, route_acp_handoff, validate_agent_card
+from .api_discovery import (
+    API_SURFACE_REPORT_SCHEMA,
+    API_SURFACE_SCHEMA,
+    compute_surface_seal,
+    discover_api_surface,
+    run_api_surface_manifest,
+)
 from .connections import (
     adapt_connection,
     bind_connection,
@@ -46,6 +53,8 @@ from .registry import ALL_PORTAL_KINDS, load_registry, register_portal
 
 __all__ = [
     "ALL_PORTAL_KINDS",
+    "API_SURFACE_REPORT_SCHEMA",
+    "API_SURFACE_SCHEMA",
     "Budgets",
     "MCP_GATEWAY_PORT_SCHEMA",
     "OPTIONAL_DRIVER_MODULES",
@@ -74,9 +83,11 @@ __all__ = [
     "build_mcp_jsonrpc_frame",
     "canonical_json",
     "check_mcp_gateway_tool_allowed",
+    "compute_surface_seal",
     "connections_health",
     "cumulative_fuse",
     "discount",
+    "discover_api_surface",
     "discover_connections",
     "evaluate_kinetic_action",
     "export_kg_triples",
@@ -94,6 +105,7 @@ __all__ = [
     "register_portal",
     "resolve_connection_ref",
     "route_acp_handoff",
+    "run_api_surface_manifest",
     "run_pipeline",
     "scrub_uri_credentials",
     "serve_connection",
