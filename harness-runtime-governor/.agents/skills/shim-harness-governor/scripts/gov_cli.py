@@ -22,10 +22,14 @@ import click
 
 from gov_core import (
     Budgets,
+    WorkspaceBudgets,
     audit_hook_config,
     audit_session_jsonl_file,
     configure_utf8_streams,
+    create_task_workspace,
     deliver_budgeted_result,
+    diff_task_workspace,
+    discard_task_workspace,
     emit_json,
     evaluate_4tier_permissions,
     evaluate_elephant_goldfish_review,
@@ -36,11 +40,15 @@ from gov_core import (
     export_patchbay_replay_file,
     guarded,
     inspect_gov_bundle,
+    promote_task_workspace,
+    restore_task_workspace,
     run_budget_ledger_manifest,
     run_change_packet_manifest,
     run_destructive_guard_manifest,
     run_gov_pipeline,
     run_patchbay_manifest,
+    run_task_workspace_manifest,
+    strict_read_json,
 )
 from gov_core.io_guard import bounded_read_json
 from gov_runtime import PrivateGitSnapshots
@@ -280,6 +288,131 @@ def cmd_guard_destructive(manifest: Path, detail: str, output: Path | None) -> N
         emit_json({k: v for k, v in report.items() if k not in ("bundle", "kg_triples")}, output)
     else:
         emit_json(deliver_budgeted_result(report, detail=detail), output)
+
+
+@cli.command("task-workspace")
+@click.argument("manifest", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--detail", type=click.Choice(["auto", "summary", "complete"]), default="summary", show_default=True)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_task_workspace(manifest: Path, detail: str, output: Path | None) -> None:
+    """Run isolated task workspace snapshot/promote/restore lifecycle bound to receipts (not a sandbox)."""
+    report = run_task_workspace_manifest(manifest, budgets=Budgets())
+    if detail == "summary":
+        emit_json({k: v for k, v in report.items() if k not in ("bundle", "kg_triples")}, output)
+    else:
+        emit_json(deliver_budgeted_result(report, detail=detail), output)
+
+
+@cli.command("workspace-create")
+@click.argument("root_dir", type=click.Path(exists=True, file_okay=False, path_type=Path))
+@click.option("--workspace-dir", type=click.Path(file_okay=False, path_type=Path), required=True)
+@click.option("--root-id", required=True)
+@click.option("--task-id", required=True)
+@click.option("--workspace-id", default=None)
+@click.option("--actor", default="executor", show_default=True)
+@click.option("--max-files", type=int, default=2000, show_default=True)
+@click.option("--max-bytes", type=int, default=32 * 1024 * 1024, show_default=True)
+@click.option("--max-age-seconds", type=int, default=86400, show_default=True)
+@click.option("--ignore-dir", multiple=True, help="Override ignored directory names.")
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_workspace_create(
+    root_dir: Path,
+    workspace_dir: Path,
+    root_id: str,
+    task_id: str,
+    workspace_id: str | None,
+    actor: str,
+    max_files: int,
+    max_bytes: int,
+    max_age_seconds: int,
+    ignore_dir: tuple[str, ...],
+    output: Path | None,
+) -> None:
+    """Snapshot a declared root into an isolated workspace outside the root and emit a create receipt."""
+    res = create_task_workspace(
+        root_dir,
+        workspace_dir,
+        root_id=root_id,
+        task_id=task_id,
+        workspace_id=workspace_id,
+        actor=actor,
+        budgets=WorkspaceBudgets(max_files=max_files, max_bytes=max_bytes, max_age_seconds=max_age_seconds),
+        ignored_dirs=list(ignore_dir) if ignore_dir else None,
+    )
+    emit_json(res, output)
+
+
+@cli.command("workspace-diff")
+@click.argument("workspace_dir", type=click.Path(exists=True, file_okay=False, path_type=Path))
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_workspace_diff(workspace_dir: Path, output: Path | None) -> None:
+    """Emit an evidence-packet-compatible git unified diff between baseline and work/."""
+    emit_json(diff_task_workspace(workspace_dir), output)
+
+
+@cli.command("workspace-promote")
+@click.argument("workspace_dir", type=click.Path(exists=True, file_okay=False, path_type=Path))
+@click.option("--root-dir", type=click.Path(exists=True, file_okay=False, path_type=Path), required=True)
+@click.option("--file", "owned_files", multiple=True, required=True, help="Explicitly owned relative file path to promote.")
+@click.option("--delete-file", "delete_files", multiple=True, help="Explicitly declared deleted relative file path.")
+@click.option("--actor", default="executor", show_default=True)
+@click.option("--strict-owned-only", is_flag=True, default=False)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_workspace_promote(
+    workspace_dir: Path,
+    root_dir: Path,
+    owned_files: tuple[str, ...],
+    delete_files: tuple[str, ...],
+    actor: str,
+    strict_owned_only: bool,
+    output: Path | None,
+) -> None:
+    """Sync only explicitly owned workspace changes back to the declared root with a promote receipt."""
+    res = promote_task_workspace(
+        workspace_dir,
+        root_dir,
+        owned_files=list(owned_files),
+        delete_files=list(delete_files),
+        actor=actor,
+        strict_owned_only=strict_owned_only,
+    )
+    emit_json(res, output)
+
+
+@cli.command("workspace-restore")
+@click.argument("workspace_dir", type=click.Path(exists=True, file_okay=False, path_type=Path))
+@click.option("--root-dir", type=click.Path(exists=True, file_okay=False, path_type=Path), required=True)
+@click.option("--receipt", "receipt_path", type=click.Path(exists=True, dir_okay=False, path_type=Path), required=True)
+@click.option("--actor", default="executor", show_default=True)
+@click.option("--force", is_flag=True, default=False)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_workspace_restore(
+    workspace_dir: Path,
+    root_dir: Path,
+    receipt_path: Path,
+    actor: str,
+    force: bool,
+    output: Path | None,
+) -> None:
+    """Restore a declared root to its snapshot state using a single-use verified receipt."""
+    rec = strict_read_json(receipt_path, Budgets().max_bytes, operation="workspace_restore")
+    res = restore_task_workspace(workspace_dir, root_dir, receipt=rec, actor=actor, force=force)
+    emit_json(res, output)
+
+
+@cli.command("workspace-discard")
+@click.argument("workspace_dir", type=click.Path(exists=True, file_okay=False, path_type=Path))
+@click.option("--actor", default="executor", show_default=True)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_workspace_discard(workspace_dir: Path, actor: str, output: Path | None) -> None:
+    """Discard isolated work/ and baseline/ copies without touching the root and emit a discard receipt."""
+    emit_json(discard_task_workspace(workspace_dir, actor=actor), output)
 
 
 if __name__ == "__main__":

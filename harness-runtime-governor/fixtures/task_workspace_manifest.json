@@ -1,0 +1,35 @@
+{
+  "workspace_id": "task-ws-01",
+  "task_id": "task-isolate-01",
+  "root_id": "root-fixture-01",
+  "label": "Generic isolated task workspace lifecycle fixture",
+  "root_dir": "task_workspace_root",
+  "actor": "executor-agent-01",
+  "ephemeral_copy": true,
+  "budgets": {
+    "max_files": 50,
+    "max_bytes": 1048576,
+    "max_file_bytes": 262144,
+    "max_age_seconds": 86400
+  },
+  "mutations": [
+    {
+      "op": "write",
+      "path": "alpha.txt",
+      "content": "alpha updated v2\n"
+    },
+    {
+      "op": "write",
+      "path": "unowned.txt",
+      "content": "scratch file stays in workspace\n"
+    }
+  ],
+  "owned_files": [
+    "alpha.txt"
+  ],
+  "delete_files": [],
+  "strict_owned_only": false,
+  "run_restore": true,
+  "run_discard": true,
+  "now_utc": "2026-12-25T15:00:00Z"
+}

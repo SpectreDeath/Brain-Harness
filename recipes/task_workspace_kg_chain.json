@@ -1,0 +1,76 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "task_workspace_kg_chain",
+  "description": "Snapshot a declared root into an isolated external workspace, apply declarative mutations in work/, promote only explicitly owned files, restore the root bound to a single-use receipt with re-hash verification, discard the workspace, and fuse typed triples into the Knowledge Graph. Copy-and-sync isolation only (not a sandbox/container).",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Run an isolated task workspace lifecycle (create, diff, promote owned list, receipt-bound restore, discard) with coverage honesty and fuse its provenance trail into the Knowledge Graph.",
+    "tags": [
+      "task-workspace",
+      "isolation-then-sync",
+      "snapshot",
+      "restore",
+      "promote",
+      "receipt",
+      "coverage-honesty",
+      "knowledge",
+      "runtime-governor"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-25T16:15:00Z",
+    "last_receipt_id": "compb:25a30afef37761cf1e986bdb2b69bc8d0759762bb7fc9f6e59e52f359e7fc7a2",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "task_workspace",
+      "harness": "harness-runtime-governor",
+      "args": [
+        "task-workspace",
+        "conn:runtime-governor-task-workspace-manifest-json",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "args": [
+        "fuse",
+        "${steps.task_workspace.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "task_workspace_triples": {
+          "from": "task_workspace.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused isolated task workspace snapshot/promote/restore/discard receipt KG triples."
+    }
+  ]
+}

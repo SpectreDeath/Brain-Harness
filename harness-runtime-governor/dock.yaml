@@ -100,3 +100,13 @@ entrypoints:
         fixtures/destructive_guard_manifest.json --detail summary
       workdir: .
       expected_output: destructive-guard-01
+  task-workspace-fixtures:
+    description: Run isolated task workspace lifecycle (create, diff, promote owned
+      list, receipt-bound restore, discard) in an ephemeral copy with coverage honesty
+      (copy-and-sync isolation only, not a sandbox).
+    write_path: false
+    steps:
+    - command: python .agents/skills/shim-harness-governor/scripts/gov_cli.py task-workspace
+        fixtures/task_workspace_manifest.json --detail summary
+      workdir: .
+      expected_output: task-ws-01

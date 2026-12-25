@@ -294,6 +294,7 @@ activates(harness_runtime_governor, patchbay_session_graph).
 activates(harness_runtime_governor, fleet_budget_ledger).
 activates(harness_runtime_governor, evidence_change_packet).
 activates(harness_runtime_governor, destructive_command_guard).
+activates(harness_runtime_governor, isolated_task_workspace).
 requires_port(harness_runtime_governor, json_any).
 provides_port(harness_runtime_governor, pipeline_report_1).
 provides_port(harness_runtime_governor, bundle_2).
@@ -488,6 +489,7 @@ sub_capability(ioc_enrichment_planning, threat_intel).
 sub_capability(isnad_lineage_export, epistemic_analysis).
 sub_capability(isnad_source_anchoring, epistemic_analysis).
 sub_capability(isnad_vault_verification, knowledge_distillation).
+sub_capability(isolated_task_workspace, agent_runtime).
 sub_capability(k8s_manifest_audit, infrastructure_security).
 sub_capability(k8s_rbac_audit, infrastructure_security).
 sub_capability(kg_triple_fusion, knowledge_engineering).

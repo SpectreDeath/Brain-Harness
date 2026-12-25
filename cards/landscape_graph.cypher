@@ -144,6 +144,7 @@ MERGE (c:Capability {id: "ioc_enrichment_planning"}) MERGE (p:Capability {id: "t
 MERGE (c:Capability {id: "isnad_lineage_export"}) MERGE (p:Capability {id: "epistemic_analysis"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "isnad_source_anchoring"}) MERGE (p:Capability {id: "epistemic_analysis"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "isnad_vault_verification"}) MERGE (p:Capability {id: "knowledge_distillation"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
+MERGE (c:Capability {id: "isolated_task_workspace"}) MERGE (p:Capability {id: "agent_runtime"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "k8s_manifest_audit"}) MERGE (p:Capability {id: "infrastructure_security"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "k8s_rbac_audit"}) MERGE (p:Capability {id: "infrastructure_security"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "kg_triple_fusion"}) MERGE (p:Capability {id: "knowledge_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);

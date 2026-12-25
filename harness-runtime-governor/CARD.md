@@ -5,7 +5,7 @@ domain: "agent_orchestration"
 icm_form: "context_map"
 version: "1.0.0"
 cli: ".agents/skills/shim-harness-governor/scripts/gov_cli.py"
-capabilities: ["session_tree_audit", "permission_tier_check", "symlink_sandbox_guard", "antagonistic_review_gate", "shim_command_precedence", "tempfile_user_lifecycle_hooks", "private_git_alternates_snapshots", "repo_instruction_trust_gate", "patchbay_session_graph", "fleet_budget_ledger", "evidence_change_packet", "destructive_command_guard"]
+capabilities: ["session_tree_audit", "permission_tier_check", "symlink_sandbox_guard", "antagonistic_review_gate", "shim_command_precedence", "tempfile_user_lifecycle_hooks", "private_git_alternates_snapshots", "repo_instruction_trust_gate", "patchbay_session_graph", "fleet_budget_ledger", "evidence_change_packet", "destructive_command_guard", "isolated_task_workspace"]
 requires_ports: ["json/any"]
 provides_ports: ["pipeline_report/1", "bundle/2", "kg_triples/1"]
 snap_targets: ["harness-knowledge-graph", "harness-ontology-spider"]
@@ -73,6 +73,12 @@ Entrypoint: `python .agents/skills/shim-harness-governor/scripts/gov_cli.py`
 | `budget-ledger` | `python .agents/skills/shim-harness-governor/scripts/gov_cli.py budget-ledger` | Evaluate fleet budgets against receipt-bound debits with honest balance & coverage reporting. |
 | `change-packet` | `python .agents/skills/shim-harness-governor/scripts/gov_cli.py change-packet` | Verify a sha-sealed evidence-carrying change packet with honest claim & coverage reporting. |
 | `guard-destructive` | `python .agents/skills/shim-harness-governor/scripts/gov_cli.py guard-destructive` | Classify commands fail-closed and require approval tokens bound to exact command+target (never executes). |
+| `task-workspace` | `python .agents/skills/shim-harness-governor/scripts/gov_cli.py task-workspace` | Run isolated task workspace lifecycle bound to receipts in an ephemeral copy (not a sandbox). |
+| `workspace-create` | `python .agents/skills/shim-harness-governor/scripts/gov_cli.py workspace-create` | Snapshot a declared root into an isolated workspace outside the root and emit a create receipt. |
+| `workspace-diff` | `python .agents/skills/shim-harness-governor/scripts/gov_cli.py workspace-diff` | Emit an evidence-packet-compatible git unified diff between baseline and work/. |
+| `workspace-promote` | `python .agents/skills/shim-harness-governor/scripts/gov_cli.py workspace-promote` | Sync only explicitly owned workspace changes back to the declared root with a promote receipt. |
+| `workspace-restore` | `python .agents/skills/shim-harness-governor/scripts/gov_cli.py workspace-restore` | Restore a declared root to its snapshot state using a single-use verified receipt. |
+| `workspace-discard` | `python .agents/skills/shim-harness-governor/scripts/gov_cli.py workspace-discard` | Discard isolated work/ and baseline/ copies without touching the root and emit a discard receipt. |
 
 ## Snap-Together Protocol
 
@@ -95,3 +101,4 @@ Entrypoint: `python .agents/skills/shim-harness-governor/scripts/gov_cli.py`
 
 - **Change packet diff scope (`change-packet`)**: covers **git unified diff only** (`diff --git`, `---`/`+++`, `rename`/`copy` headers). `Binary files`, `diff --cc` combined merge diffs, and `Index:` header forms are out of scope (declared residual) and are never claimed complete. `pktb:` seals are unkeyed SHA-256 tamper-evident checksums, not keyed signatures.
 - **Destructive-command guard scope (`guard-destructive`)**: cloud-provider delete CLIs (`aws`, `az`, `gcloud`, etc.) are de-scoped (enforce via cloud IAM/SCP policies). Declared residual forms outside static rules: `echo x>file` (unspaced redirect after non-delimiter), non-root `chown -R`, `terraform -chdir=... destroy`, and `docker rm -v` / other `docker ... prune` subcommands beyond `docker volume rm/remove/prune` and `docker system prune`. `appr:` tokens are unkeyed SHA-256 tamper-evident bindings, not keyed signatures.
+- **Isolated task workspace scope (`task-workspace`, `workspace-*`)**: copy-and-sync directory isolation only — **not a security sandbox or container**, and must not be claimed as one. `wsman:`/`wsrec:` seals are unkeyed SHA-256 tamper-evident checksums (against accidental edits), not keyed cryptographic signatures. Diff output covers git unified text diffs only (binary/non-UTF-8 files are marked out of scope). Empty roots report `coverage.status = unknown` with `absence_claimable = false`; ignored directories (including symlinked subdirectories inside ignored directories, closing the spannercg residual) and budget-truncated snapshots report `coverage.status = partial` with `absence_claimable = false`, and truncation blocks `promote`.

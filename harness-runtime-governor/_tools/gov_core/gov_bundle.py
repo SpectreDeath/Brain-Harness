@@ -142,6 +142,30 @@ def export_knowledge_graph_triples(bundle: dict[str, Any]) -> dict[str, Any]:
                 triples.append({"subject": dsubj, "predicate": "has_command_obfuscated", "object": str(bool(dec.get("obfuscated", False))).lower(), "provenance": ev_id, "inferred": False})
                 if dec.get("approval") and dec["approval"].get("approval_id"):
                     triples.append({"subject": dsubj, "predicate": "approved_by_token", "object": f"approval:{dec['approval']['approval_id']}", "provenance": ev_id, "inferred": False})
+        tw = (facets.get("task_workspace") or {}).get("data") or {}
+        if tw:
+            wid = str(tw.get("workspace_id") or root)
+            ws_subj = f"task_workspace:{wid}"
+            triples.append({"subject": root, "predicate": "has_task_workspace", "object": ws_subj, "provenance": ev_id, "inferred": False})
+            triples.append({"subject": ws_subj, "predicate": "has_workspace_status", "object": str(tw.get("status") or "unknown"), "provenance": ev_id, "inferred": False})
+            triples.append({"subject": ws_subj, "predicate": "has_root_id", "object": str(tw.get("root_id") or ""), "provenance": ev_id, "inferred": False})
+            triples.append({"subject": ws_subj, "predicate": "has_manifest_seal", "object": str(tw.get("manifest_seal") or ""), "provenance": ev_id, "inferred": False})
+            triples.append({"subject": ws_subj, "predicate": "has_tree_sha256", "object": str(tw.get("tree_sha256") or ""), "provenance": ev_id, "inferred": False})
+            cov = tw.get("coverage") or {}
+            triples.append({"subject": ws_subj, "predicate": "has_coverage_status", "object": str(cov.get("status") or "unknown"), "provenance": ev_id, "inferred": False})
+            triples.append({"subject": ws_subj, "predicate": "has_absence_claimable", "object": str(bool(tw.get("absence_claimable", False))).lower(), "provenance": ev_id, "inferred": False})
+            triples.append({"subject": ws_subj, "predicate": "has_sandbox_claim", "object": str(bool(tw.get("sandbox_claim", False))).lower(), "provenance": ev_id, "inferred": False})
+            triples.append({"subject": ws_subj, "predicate": "has_roundtrip_verified", "object": str(bool(tw.get("roundtrip_verified", False))).lower(), "provenance": ev_id, "inferred": False})
+            for rec in (tw.get("receipts") or [])[:200]:
+                rsubj = f"workspace_receipt:{rec['receipt_id']}"
+                triples.append({"subject": ws_subj, "predicate": "has_workspace_receipt", "object": rsubj, "provenance": ev_id, "inferred": False})
+                triples.append({"subject": rsubj, "predicate": "has_receipt_action", "object": str(rec["action"]), "provenance": ev_id, "inferred": False})
+                triples.append({"subject": rsubj, "predicate": "has_receipt_seal", "object": str(rec["receipt_seal"]), "provenance": ev_id, "inferred": False})
+                triples.append({"subject": rsubj, "predicate": "has_actor", "object": str(rec["actor"]), "provenance": ev_id, "inferred": False})
+            for ch in (tw.get("changed_files") or [])[:400]:
+                fsubj = f"workspace_file:{wid}:{ch['path']}"
+                triples.append({"subject": ws_subj, "predicate": "has_workspace_file_change", "object": fsubj, "provenance": ev_id, "inferred": False})
+                triples.append({"subject": fsubj, "predicate": "has_change_kind", "object": str(ch["change"]), "provenance": ev_id, "inferred": False})
     return {"schema": "gov_core.kg_triples/1", "subject": root, "triple_count": len(triples), "triples": triples}
 
 

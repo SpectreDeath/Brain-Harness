@@ -1,8 +1,8 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 47,
-  "updated_at_utc": "2026-12-25T16:00:00Z",
+  "connection_count": 48,
+  "updated_at_utc": "2026-12-25T16:15:00Z",
   "roots": [],
   "connections": [
     {
@@ -445,6 +445,16 @@
       "description": "Bound fixture harness-runtime-governor/fixtures/destructive_guard_manifest.json",
       "expected_sha256": "f838718ab2338e0e0581c4017f512c286f5cf6c876d6fc88b253e380a8aa1042",
       "bound_at_utc": "2026-12-24T18:28:28Z"
+    },
+    {
+      "name": "runtime-governor-task-workspace-manifest-json",
+      "ref": "conn:runtime-governor-task-workspace-manifest-json",
+      "kind": "json",
+      "path": "harness-runtime-governor/fixtures/task_workspace_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-runtime-governor/fixtures/task_workspace_manifest.json",
+      "expected_sha256": "dc41a5d77b2bb15a915785f8fcb2fbfd44f38dcd60db64250f410a210f13e4d6",
+      "bound_at_utc": "2026-12-25T16:15:00Z"
     },
     {
       "name": "security-forensics-sec-manifest-json",

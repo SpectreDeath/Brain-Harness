@@ -2,13 +2,13 @@
   "schema": "compose_core.landscape_graph/1",
   "subject": "spawned-harnesses:landscape",
   "harness_count": 29,
-  "capability_count": 231,
-  "declared_capability_count": 191,
-  "unique_declared_capability_count": 190,
-  "ontology_capability_count": 231,
+  "capability_count": 232,
+  "declared_capability_count": 192,
+  "unique_declared_capability_count": 191,
+  "ontology_capability_count": 232,
   "snap_edge_count": 65,
   "delegation_count": 62,
-  "triple_count": 853,
+  "triple_count": 855,
   "harnesses": {
     "harness-agent-reliability": {
       "harness": "harness-agent-reliability",
@@ -2856,7 +2856,8 @@
         "patchbay_session_graph",
         "fleet_budget_ledger",
         "evidence_change_packet",
-        "destructive_command_guard"
+        "destructive_command_guard",
+        "isolated_task_workspace"
       ],
       "requires_ports": [
         "json/any"
@@ -2904,7 +2905,13 @@
         "patchbay-replay",
         "budget-ledger",
         "change-packet",
-        "guard-destructive"
+        "guard-destructive",
+        "task-workspace",
+        "workspace-create",
+        "workspace-diff",
+        "workspace-promote",
+        "workspace-restore",
+        "workspace-discard"
       ],
       "domain_tags": [
         "runtime",
@@ -4930,6 +4937,18 @@
         "book citation"
       ]
     },
+    "isolated_task_workspace": {
+      "id": "isolated_task_workspace",
+      "parent": "agent_runtime",
+      "aliases": [
+        "isolated workspace",
+        "task workspace",
+        "workspace snapshot",
+        "workspace restore",
+        "workspace promote",
+        "isolation then sync"
+      ]
+    },
     "k8s_manifest_audit": {
       "id": "k8s_manifest_audit",
       "parent": "infrastructure_security",
@@ -6444,6 +6463,10 @@
     {
       "child": "isnad_vault_verification",
       "parent": "knowledge_distillation"
+    },
+    {
+      "child": "isolated_task_workspace",
+      "parent": "agent_runtime"
     },
     {
       "child": "k8s_manifest_audit",
@@ -9028,6 +9051,16 @@
       ]
     },
     {
+      "recipe_id": "task_workspace_kg_chain",
+      "path": "recipes/task_workspace_kg_chain.json",
+      "description": "Snapshot a declared root into an isolated external workspace, apply declarative mutations in work/, promote only explicitly owned files, restore the root bound to a single-use receipt with re-hash verification, discard the workspace, and fuse typed triples into the Knowledge Graph. Copy-and-sync isolation only (not a sandbox/container).",
+      "harnesses": [
+        "harness-runtime-governor",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
       "recipe_id": "ui_ux_kg_chain",
       "path": "recipes/ui_ux_kg_chain.json",
       "description": "UI/UX pattern library, failing accessibility gates, and declared-root design-token/component inventory -> Knowledge Graph fusion and exported triples.",
@@ -9851,6 +9884,13 @@
       "subject": "cap:isnad_vault_verification",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:knowledge_distillation",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
+      "subject": "cap:isolated_task_workspace",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:agent_runtime",
       "provenance": "comp:capability_ontology",
       "inferred": false
     },
@@ -14336,6 +14376,13 @@
     },
     {
       "subject": "harness-runtime-governor",
+      "predicate": "ACTIVATES",
+      "object": "cap:isolated_task_workspace",
+      "provenance": "comp:microkernel:harness-runtime-governor",
+      "inferred": false
+    },
+    {
+      "subject": "harness-runtime-governor",
       "predicate": "REQUIRES",
       "object": "port:json/any",
       "provenance": "comp:microkernel:harness-runtime-governor",
@@ -15402,5 +15449,5 @@
       }
     }
   ],
-  "landscape_sha256": "7ccce7c4f919edb3295adaf47852fbe3dacd45365f3d358be7cc3dd7bd14643d"
+  "landscape_sha256": "629275a8255abf750e95e2e31b0709510944d171db2813ce9adf92942ce1c304"
 }

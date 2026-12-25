@@ -20,7 +20,8 @@
     "patchbay_session_graph",
     "fleet_budget_ledger",
     "evidence_change_packet",
-    "destructive_command_guard"
+    "destructive_command_guard",
+    "isolated_task_workspace"
   ],
   "task_loop": {
     "stages": [
