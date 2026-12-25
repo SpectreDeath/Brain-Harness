@@ -16,6 +16,7 @@ import io
 import json
 from pathlib import Path
 import re
+import sys
 from typing import Any, BinaryIO
 
 from .envelope import (
@@ -27,6 +28,17 @@ from .envelope import (
     sha256_hex,
 )
 from .io_guard import TargetFailure, sanitize_path
+
+_REPO_ROOT = Path(__file__).resolve().parents[3]
+if (_REPO_ROOT / "_compose" / "injection_shield.py").is_file() and str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+from _compose.injection_shield import wrap_untrusted_output  # noqa: E402
+
+_HIDDEN_STYLE_RE = re.compile(
+    r"(?:display\s*:\s*none|visibility\s*:\s*hidden|opacity\s*:\s*0(?:\.0+)?(?:\s*;|\s*$)|font-size\s*:\s*0(?:px|pt|em|rem|%)?(?:\s*;|\s*$)|clip\s*:\s*rect\(\s*0|left\s*:\s*-\d{3,}px)",
+    re.IGNORECASE,
+)
 
 WEBXTRACT_SCHEMA = "lit_core.webxtract/1"
 WEBXTRACT_FIELDS = ("title", "authors", "date", "clean_text")
@@ -362,6 +374,7 @@ class _WebxtractParser(HTMLParser):
 
         self._open_stack: list[str] = []
         self._skip_stack: list[str] = []
+        self._hidden_depth_stack: list[int] = []
         self._article_depth = 0
         self._main_depth = 0
         self._body_depth = 0
@@ -410,6 +423,8 @@ class _WebxtractParser(HTMLParser):
         self.unsafe_urls_ignored = 0
         self.meta_refresh_ignored = 0
         self.comments_ignored = 0
+        self.hidden_elements_seen = 0
+        self.hidden_text_char_count = 0
         self.mismatched_end_tags = 0
         self.stray_end_tags = 0
         self.json_ld_blocks_parsed = 0
@@ -622,6 +637,15 @@ class _WebxtractParser(HTMLParser):
             self._skip_stack.append(t)
             return
 
+        is_hidden_el = (
+            "hidden" in amap
+            or amap.get("aria-hidden", "").strip().lower() == "true"
+            or bool(_HIDDEN_STYLE_RE.search(amap.get("style", "")))
+        )
+        if is_hidden_el:
+            self.hidden_elements_seen += 1
+            self._hidden_depth_stack.append(len(self._open_stack))
+
         if t == "body":
             self._body_depth += 1
         elif t == "main":
@@ -737,6 +761,8 @@ class _WebxtractParser(HTMLParser):
 
             if self._skip_stack and popped == self._skip_stack[-1]:
                 self._skip_stack.pop()
+            if self._hidden_depth_stack and current_depth_after_pop < self._hidden_depth_stack[-1]:
+                self._hidden_depth_stack.pop()
             if popped == "body" and self._body_depth > 0:
                 self._body_depth -= 1
             elif popped == "main" and self._main_depth > 0:
@@ -769,6 +795,10 @@ class _WebxtractParser(HTMLParser):
 
         if self._skip_stack or self._in_title_tag:
             return
+
+        if self._hidden_depth_stack and data.strip():
+            self.hidden_text_char_count += len(data.strip())
+            self._warn("hidden_html_text_detected")
 
         if self._in_h1_tag and sum(len(c) for c in self._h1_buf) < self.budgets.max_field_chars:
             self._h1_buf.append(data)
@@ -935,6 +965,9 @@ class _WebxtractParser(HTMLParser):
                 "unsafe_urls_ignored": self.unsafe_urls_ignored,
                 "meta_refresh_ignored": self.meta_refresh_ignored,
                 "comments_ignored": self.comments_ignored,
+                "hidden_elements_seen": self.hidden_elements_seen,
+                "hidden_text_char_count": self.hidden_text_char_count,
+                "hidden_text_detected": self.hidden_text_char_count > 0,
             },
             "warnings": self.warnings,
         }
@@ -1045,6 +1078,22 @@ def extract_html_stream(
     if result["truncated"]:
         limitations.append("Extraction stopped at a configured bound; output is truncated.")
 
+    clean_text_val = result["fields"]["clean_text"]["value"]
+    untrusted_env = wrap_untrusted_output(
+        clean_text_val,
+        source_label=sanitize_path(source_label),
+        kind="web_extract",
+        trust_class="untrusted",
+        html_metadata=result["safety"],
+        content_input_state_override="present" if clean_text_val else "empty",
+    )
+    if untrusted_env["core"]["scan_verdict"] == "flagged":
+        limitations.append(
+            f"Untrusted-output injection shield flagged {untrusted_env['core']['hit_count']} hit(s) "
+            f"({', '.join(untrusted_env['core']['categories'])}); content fenced as data-only."
+        )
+    limitations.append("Untrusted-output shield is a deterministic classifier (not a sandbox); uenv:/ushield: seals are unkeyed SHA-256 tamper-evidence.")
+
     data: dict[str, Any] = {
         "schema": WEBXTRACT_SCHEMA,
         "source_label": sanitize_path(source_label),
@@ -1053,7 +1102,7 @@ def extract_html_stream(
         "title": result["fields"]["title"]["value"],
         "authors": result["fields"]["authors"]["value"],
         "date": result["fields"]["date"]["value"],
-        "clean_text": result["fields"]["clean_text"]["value"],
+        "clean_text": clean_text_val,
         "clean_text_sha256": result["clean_text_sha256"],
         "field_states": {f: result["fields"][f]["state"] for f in WEBXTRACT_FIELDS},
         "fields": result["fields"],
@@ -1064,6 +1113,7 @@ def extract_html_stream(
         "parse_stats": result["parse_stats"],
         "safety": result["safety"],
         "warnings": result["warnings"],
+        "untrusted_envelope": untrusted_env,
     }
 
     sigs = [

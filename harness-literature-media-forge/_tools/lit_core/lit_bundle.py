@@ -74,6 +74,13 @@ def export_knowledge_graph_triples(bundle: dict[str, Any]) -> dict[str, Any]:
                 triples.append({"subject": doc_node, "predicate": "webxtract_missing_field", "object": str(missing_field), "provenance": ev_id, "inferred": False})
             safety = wx.get("safety") or {}
             triples.append({"subject": doc_node, "predicate": "webxtract_script_tags_skipped", "object": str(int(safety.get("script_tags_skipped", 0))), "provenance": ev_id, "inferred": False})
+            triples.append({"subject": doc_node, "predicate": "webxtract_hidden_text_detected", "object": str(bool(safety.get("hidden_text_detected", False))).lower(), "provenance": ev_id, "inferred": False})
+            uenv = wx.get("untrusted_envelope") or {}
+            ucore = uenv.get("core") or {}
+            if uenv.get("envelope_id"):
+                triples.append({"subject": doc_node, "predicate": "webxtract_shield_envelope", "object": str(uenv["envelope_id"]), "provenance": ev_id, "inferred": False})
+                triples.append({"subject": doc_node, "predicate": "webxtract_shield_verdict", "object": str(ucore.get("scan_verdict") or "unknown"), "provenance": ev_id, "inferred": False})
+                triples.append({"subject": doc_node, "predicate": "webxtract_shield_quarantined", "object": str(bool(ucore.get("quarantined", True))).lower(), "provenance": ev_id, "inferred": False})
     return {"schema": "lit_core.kg_triples/1", "subject": root, "triple_count": len(triples), "triples": triples}
 
 

@@ -1,0 +1,75 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "injection_shield_kg_chain",
+  "description": "Wrap untrusted web extracts, tool outputs, files, and benign controls into SHA-256 sealed data-not-instructions envelopes with deterministic injection/encoding scans, quarantine metadata, and duplicate provenance preservation, then fuse typed triples into the Knowledge Graph. Classifier only (not a security sandbox).",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Seal untrusted outputs with injection-scan envelopes, preserve separate duplicate provenance without trust-class merging, and fuse coverage-honest shield triples into the Knowledge Graph.",
+    "tags": [
+      "injection-shield",
+      "untrusted-output",
+      "prompt-injection",
+      "envelope",
+      "quarantine",
+      "coverage-honesty",
+      "knowledge",
+      "runtime-governor"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-25T17:35:00Z",
+    "last_receipt_id": "compb:b806ec08a45d7c3786950865018c6af91ac3b78a1ac854c15e50826c753b7993",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "shield_outputs",
+      "harness": "harness-runtime-governor",
+      "args": [
+        "shield-output",
+        "conn:runtime-governor-injection-shield-manifest-json",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "args": [
+        "fuse",
+        "${steps.shield_outputs.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "shield_triples": {
+          "from": "shield_outputs.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused untrusted-output injection shield envelope, verdict, quarantine, and duplicate-provenance KG triples."
+    }
+  ]
+}

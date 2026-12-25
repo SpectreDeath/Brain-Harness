@@ -74,6 +74,8 @@ def run_lit_pipeline(manifest_path: str | Path, *, budgets: Budgets | None = Non
 def _summarize_webxtract_envelope(env: dict[str, Any]) -> dict[str, Any]:
     data = env["facets"]["webxtract"]["data"]
     cov = env["facets"]["webxtract"]["coverage"]
+    uenv = data.get("untrusted_envelope") or {}
+    ucore = uenv.get("core") or {}
     return {
         "source_label": data["source_label"],
         "evidence_id": env["evidence_id"],
@@ -92,6 +94,14 @@ def _summarize_webxtract_envelope(env: dict[str, Any]) -> dict[str, Any]:
         "absence_claimable": data["absence_claimable"],
         "safety": data["safety"],
         "warnings": data["warnings"],
+        "untrusted_envelope_summary": {
+            "envelope_id": uenv.get("envelope_id"),
+            "trust_class": ucore.get("trust_class"),
+            "scan_verdict": ucore.get("scan_verdict"),
+            "quarantined": ucore.get("quarantined"),
+            "hit_count": ucore.get("hit_count", 0),
+            "hidden_text_detected": bool((data.get("safety") or {}).get("hidden_text_detected", False)),
+        },
     }
 
 

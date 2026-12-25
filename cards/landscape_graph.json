@@ -2,13 +2,13 @@
   "schema": "compose_core.landscape_graph/1",
   "subject": "spawned-harnesses:landscape",
   "harness_count": 29,
-  "capability_count": 233,
-  "declared_capability_count": 193,
-  "unique_declared_capability_count": 192,
-  "ontology_capability_count": 233,
+  "capability_count": 234,
+  "declared_capability_count": 194,
+  "unique_declared_capability_count": 193,
+  "ontology_capability_count": 234,
   "snap_edge_count": 65,
   "delegation_count": 62,
-  "triple_count": 857,
+  "triple_count": 859,
   "harnesses": {
     "harness-agent-reliability": {
       "harness": "harness-agent-reliability",
@@ -2859,7 +2859,8 @@
         "fleet_budget_ledger",
         "evidence_change_packet",
         "destructive_command_guard",
-        "isolated_task_workspace"
+        "isolated_task_workspace",
+        "untrusted_output_shield"
       ],
       "requires_ports": [
         "json/any"
@@ -2913,7 +2914,9 @@
         "workspace-diff",
         "workspace-promote",
         "workspace-restore",
-        "workspace-discard"
+        "workspace-discard",
+        "shield-output",
+        "verify-shield-envelope"
       ],
       "domain_tags": [
         "runtime",
@@ -5879,6 +5882,17 @@
         "logprobs"
       ]
     },
+    "untrusted_output_shield": {
+      "id": "untrusted_output_shield",
+      "parent": "agent_runtime",
+      "aliases": [
+        "injection shield",
+        "prompt injection",
+        "untrusted output",
+        "untrusted envelope",
+        "data not instructions"
+      ]
+    },
     "uplift_evaluation": {
       "id": "uplift_evaluation",
       "parent": "meta_skills",
@@ -6860,6 +6874,10 @@
     {
       "child": "uncertainty_auditing",
       "parent": "agent_reliability"
+    },
+    {
+      "child": "untrusted_output_shield",
+      "parent": "agent_runtime"
     },
     {
       "child": "uplift_evaluation",
@@ -8922,6 +8940,16 @@
       ]
     },
     {
+      "recipe_id": "injection_shield_kg_chain",
+      "path": "recipes/injection_shield_kg_chain.json",
+      "description": "Wrap untrusted web extracts, tool outputs, files, and benign controls into SHA-256 sealed data-not-instructions envelopes with deterministic injection/encoding scans, quarantine metadata, and duplicate provenance preservation, then fuse typed triples into the Knowledge Graph. Classifier only (not a security sandbox).",
+      "harnesses": [
+        "harness-runtime-governor",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
       "recipe_id": "memory_literature_ont_audit",
       "path": "recipes/memory_literature_ont_audit.json",
       "description": "Bi-temporal memory decay & OKF + foreign brain artifact mining + literature distillation -> Knowledge Graph fusion -> Ontology Spider PROV-O trace.",
@@ -10583,6 +10611,13 @@
       "subject": "cap:uncertainty_auditing",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:agent_reliability",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
+      "subject": "cap:untrusted_output_shield",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:agent_runtime",
       "provenance": "comp:capability_ontology",
       "inferred": false
     },
@@ -14424,6 +14459,13 @@
     },
     {
       "subject": "harness-runtime-governor",
+      "predicate": "ACTIVATES",
+      "object": "cap:untrusted_output_shield",
+      "provenance": "comp:microkernel:harness-runtime-governor",
+      "inferred": false
+    },
+    {
+      "subject": "harness-runtime-governor",
       "predicate": "REQUIRES",
       "object": "port:json/any",
       "provenance": "comp:microkernel:harness-runtime-governor",
@@ -15490,5 +15532,5 @@
       }
     }
   ],
-  "landscape_sha256": "5c5efaa295384b0b1f9506670fc9554fae16160a28ae1ab1ad463e46316dea72"
+  "landscape_sha256": "c07332ea5ce975f5679d55b38df4f54ba089aa31b121c0bd9b299fd5b4a02b31"
 }

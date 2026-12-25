@@ -1,8 +1,8 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 49,
-  "updated_at_utc": "2026-12-25T16:30:00Z",
+  "connection_count": 50,
+  "updated_at_utc": "2026-12-25T17:30:00Z",
   "roots": [],
   "connections": [
     {
@@ -465,6 +465,16 @@
       "description": "Bound fixture harness-runtime-governor/fixtures/task_workspace_manifest.json",
       "expected_sha256": "dc41a5d77b2bb15a915785f8fcb2fbfd44f38dcd60db64250f410a210f13e4d6",
       "bound_at_utc": "2026-12-25T16:15:00Z"
+    },
+    {
+      "name": "runtime-governor-injection-shield-manifest-json",
+      "ref": "conn:runtime-governor-injection-shield-manifest-json",
+      "kind": "json",
+      "path": "harness-runtime-governor/fixtures/injection_shield_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-runtime-governor/fixtures/injection_shield_manifest.json",
+      "expected_sha256": "b5ca1b85104dea2736e3ddab7f614ed3824b63b16e9f88ab7a18b1cc9a48fe0c",
+      "bound_at_utc": "2026-12-25T17:30:00Z"
     },
     {
       "name": "security-forensics-sec-manifest-json",

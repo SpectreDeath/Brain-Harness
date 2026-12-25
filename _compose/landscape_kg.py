@@ -155,6 +155,7 @@ CAPABILITY_ONTOLOGY: dict[str, tuple[str, tuple[str, ...]]] = {
     "antagonistic_review_gate": ("agent_runtime", ("elephant-goldfish", "antagonistic review")),
     "shim_command_precedence": ("agent_runtime", ("command precedence", "deterministic routing")),
     "isolated_task_workspace": ("agent_runtime", ("isolated workspace", "task workspace", "workspace snapshot", "workspace restore", "workspace promote", "isolation then sync")),
+    "untrusted_output_shield": ("agent_runtime", ("injection shield", "prompt injection", "untrusted output", "untrusted envelope", "data not instructions")),
     "compass_evolution": ("agent_evolution", ("harnesscompass", "r3", "evolutionary loop")),
     "five_part_diagnostics": ("agent_evolution", ("5-part diagnostic", "harness diagnostic")),
     "endogenous_reflection": ("agent_evolution", ("reflection", "trajectory diagnosis")),

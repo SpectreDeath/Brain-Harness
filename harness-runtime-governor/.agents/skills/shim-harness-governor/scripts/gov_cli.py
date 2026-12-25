@@ -46,9 +46,11 @@ from gov_core import (
     run_change_packet_manifest,
     run_destructive_guard_manifest,
     run_gov_pipeline,
+    run_injection_shield_manifest,
     run_patchbay_manifest,
     run_task_workspace_manifest,
     strict_read_json,
+    verify_shield_envelope_file,
 )
 from gov_core.io_guard import bounded_read_json
 from gov_runtime import PrivateGitSnapshots
@@ -413,6 +415,40 @@ def cmd_workspace_restore(
 def cmd_workspace_discard(workspace_dir: Path, actor: str, output: Path | None) -> None:
     """Discard isolated work/ and baseline/ copies without touching the root and emit a discard receipt."""
     emit_json(discard_task_workspace(workspace_dir, actor=actor), output)
+
+
+@cli.command("shield-output")
+@click.argument("manifest", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--now-utc", default=None, help="Override evaluation UTC timestamp (ISO-8601).")
+@click.option("--detail", type=click.Choice(["auto", "summary", "complete"]), default="summary", show_default=True)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_shield_output(manifest: Path, now_utc: str | None, detail: str, output: Path | None) -> None:
+    """Wrap untrusted outputs in sealed injection-shield envelopes (classifier, not sandbox)."""
+    report = run_injection_shield_manifest(manifest, now_utc=now_utc, budgets=Budgets())
+    if detail == "summary":
+        emit_json({k: v for k, v in report.items() if k not in ("bundle", "kg_triples", "envelopes")}, output)
+    else:
+        emit_json(deliver_budgeted_result(report, detail=detail), output)
+
+
+@cli.command("verify-shield-envelope")
+@click.argument("envelope_json", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--content-file", type=click.Path(exists=True, dir_okay=False, path_type=Path), default=None)
+@click.option("--now-utc", default=None, help="Override verification UTC timestamp (ISO-8601).")
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_verify_shield_envelope(
+    envelope_json: Path,
+    content_file: Path | None,
+    now_utc: str | None,
+    output: Path | None,
+) -> None:
+    """Verify a sealed untrusted-output envelope against optional received content and expiry."""
+    emit_json(
+        verify_shield_envelope_file(envelope_json, content_file=content_file, now_utc=now_utc, budgets=Budgets()),
+        output,
+    )
 
 
 if __name__ == "__main__":

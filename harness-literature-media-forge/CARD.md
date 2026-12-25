@@ -80,3 +80,8 @@ Entrypoint: `python .agents/skills/book-to-skill-forge/scripts/lit_cli.py`
 
 - [ ] **Source-Grounded Quotes**: Every extracted principle cites exact chapter or timestamp location.
 - [ ] **No Auto-Publish**: Staged Knowledge Items remain isolated inside this harness until reviewed.
+
+## Declared Limitations & De-Scopes
+
+- **Webxtract untrusted-output envelope (`extract-html`, `webxtract-pipeline`)**: extracted `clean_text` is wrapped in a sealed `compose_core.untrusted_output_envelope/1` (`kind="web_extract"`, `trust_class="untrusted"`, `absence_claimable=false`) using the shared deterministic injection shield. Static HTML hidden text (`hidden`, `aria-hidden="true"`, `display:none`, `visibility:hidden`, `opacity:0`, `font-size:0`), script/style remnants, and event-handler attributes are flagged in `safety` and propagated to envelope metadata.
+- **Classifier, not sandbox**: the injection shield is a deterministic pattern/encoding classifier — not a security sandbox or guarantee against novel or semantic prompt injections; JS-rendered DOM injections remain out of scope. `uenv:`/`ushield:`/`ev:`/`litb:`/`compb:` seals are unkeyed SHA-256 tamper-evident checksums, not keyed cryptographic signatures.

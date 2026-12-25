@@ -110,3 +110,13 @@ entrypoints:
         fixtures/task_workspace_manifest.json --detail summary
       workdir: .
       expected_output: task-ws-01
+  injection-shield-fixtures:
+    description: Wrap untrusted outputs in SHA-256 sealed data-not-instructions envelopes
+      with deterministic injection/encoding scans and quarantine metadata (classifier,
+      not a sandbox).
+    write_path: false
+    steps:
+    - command: python .agents/skills/shim-harness-governor/scripts/gov_cli.py shield-output
+        fixtures/injection_shield_manifest.json --detail summary
+      workdir: .
+      expected_output: Case-Shield-1

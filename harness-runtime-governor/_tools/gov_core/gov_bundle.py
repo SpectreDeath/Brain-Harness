@@ -166,6 +166,31 @@ def export_knowledge_graph_triples(bundle: dict[str, Any]) -> dict[str, Any]:
                 fsubj = f"workspace_file:{wid}:{ch['path']}"
                 triples.append({"subject": ws_subj, "predicate": "has_workspace_file_change", "object": fsubj, "provenance": ev_id, "inferred": False})
                 triples.append({"subject": fsubj, "predicate": "has_change_kind", "object": str(ch["change"]), "provenance": ev_id, "inferred": False})
+        sh = (facets.get("injection_shield") or {}).get("data") or {}
+        if sh:
+            cid = str(sh.get("case_id") or root)
+            sh_subj = f"injection_shield:{cid}"
+            triples.append({"subject": root, "predicate": "has_injection_shield", "object": sh_subj, "provenance": ev_id, "inferred": False})
+            triples.append({"subject": sh_subj, "predicate": "has_shield_status", "object": str(sh.get("status") or "unknown"), "provenance": ev_id, "inferred": False})
+            triples.append({"subject": sh_subj, "predicate": "has_absence_claimable", "object": str(bool(sh.get("absence_claimable", False))).lower(), "provenance": ev_id, "inferred": False})
+            triples.append({"subject": sh_subj, "predicate": "has_flagged_count", "object": str(int(sh.get("flagged_count", 0))), "provenance": ev_id, "inferred": False})
+            triples.append({"subject": sh_subj, "predicate": "has_quarantined_count", "object": str(int(sh.get("quarantined_count", 0))), "provenance": ev_id, "inferred": False})
+            for uenv in (sh.get("envelopes") or [])[:200]:
+                eid = str(uenv.get("envelope_id") or "")
+                uc = uenv.get("core") or {}
+                if not eid:
+                    continue
+                esubj = f"untrusted_envelope:{eid}"
+                triples.append({"subject": sh_subj, "predicate": "has_shield_envelope", "object": esubj, "provenance": ev_id, "inferred": False})
+                triples.append({"subject": esubj, "predicate": "has_trust_class", "object": str(uc.get("trust_class") or "unknown"), "provenance": ev_id, "inferred": False})
+                triples.append({"subject": esubj, "predicate": "has_scan_verdict", "object": str(uc.get("scan_verdict") or "unknown"), "provenance": ev_id, "inferred": False})
+                triples.append({"subject": esubj, "predicate": "has_quarantined", "object": str(bool(uc.get("quarantined", True))).lower(), "provenance": ev_id, "inferred": False})
+                for cat in (uc.get("categories") or [])[:20]:
+                    triples.append({"subject": esubj, "predicate": "has_hit_category", "object": str(cat), "provenance": ev_id, "inferred": False})
+            for dg_dup in (sh.get("duplicate_content_groups") or [])[:100]:
+                dsha = str(dg_dup.get("capture_sha256") or "")[:16]
+                if dsha:
+                    triples.append({"subject": sh_subj, "predicate": "has_duplicate_content_group", "object": f"dup:{dsha}", "provenance": ev_id, "inferred": False})
     return {"schema": "gov_core.kg_triples/1", "subject": root, "triple_count": len(triples), "triples": triples}
 
 
