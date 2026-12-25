@@ -1,0 +1,194 @@
+{
+  "schema": "osint_core.corroboration_input/1",
+  "case_id": "Case-A",
+  "claim": {
+    "claim_id": "Claim-A-1",
+    "statement": "Subject-1 is affiliated with Entity-2 via Contract-Alpha.",
+    "claim_kind": "link",
+    "subject": "Subject-1",
+    "predicate": "affiliated_with",
+    "object": "Entity-2"
+  },
+  "identity_claim": {
+    "claim_id": "Claim-A-1-ID",
+    "statement": "Subject-1 corresponds to Registry-Record-101.",
+    "subject": "Subject-1",
+    "candidate_name": "Subject One"
+  },
+  "as_of_utc": "2026-12-25T12:00:00Z",
+  "freshness_ttl_seconds": 2592000,
+  "disconfirmation_weight": 2.0,
+  "prior_weight_W": 2.0,
+  "base_rate": 0.5,
+  "coverage": {
+    "status": "partial",
+    "scope": "records",
+    "truncated": false,
+    "omitted_count": 0,
+    "search_space_complete": false,
+    "basis": "fixture_sample_subset"
+  },
+  "evidence": [
+    {
+      "item_id": "E-WIRE-1",
+      "source_label": "Wire-Origin-1",
+      "stance": "supports",
+      "aspect": "link",
+      "derivation": {
+        "relation": "primary",
+        "origin_id": "wire:Case-A-Story-1"
+      },
+      "timestamp_utc": "2026-12-20T10:00:00Z",
+      "capture_content": "Wire-Origin-1 dispatch: Subject-1 affiliated with Entity-2 under Contract-Alpha.",
+      "capture_sha256": "bf4e2d4ae46da319a2019d7fff887c9284e10e028f2b6182178c288c3bc8a50e",
+      "item_seal": "evitem:72b7504c06c5a8b10e9bbd1869fc569ae5245054657e54ddaf9438a9ccfc5349"
+    },
+    {
+      "item_id": "E-WIRE-2",
+      "source_label": "Syndicate-Outlet-2",
+      "stance": "supports",
+      "aspect": "link",
+      "derivation": {
+        "relation": "syndicates",
+        "origin_id": "wire:Case-A-Story-1",
+        "target_item_id": "E-WIRE-1"
+      },
+      "timestamp_utc": "2026-12-20T11:00:00Z",
+      "capture_content": "Wire-Origin-1 dispatch: Subject-1 affiliated with Entity-2 under Contract-Alpha. [reprint 2]",
+      "capture_sha256": "d2a28af75cae959220cc8a62c26362b121acce0245a0f9c6c139b5cb1482bee0",
+      "item_seal": "evitem:4880f682ebc4abbb13c7d0e628f366fed7fa97e6627bb5f69c98e593e065df8f"
+    },
+    {
+      "item_id": "E-WIRE-3",
+      "source_label": "Syndicate-Outlet-3",
+      "stance": "supports",
+      "aspect": "link",
+      "derivation": {
+        "relation": "syndicates",
+        "origin_id": "wire:Case-A-Story-1",
+        "target_item_id": "E-WIRE-1"
+      },
+      "timestamp_utc": "2026-12-20T12:00:00Z",
+      "capture_content": "Wire-Origin-1 dispatch: Subject-1 affiliated with Entity-2 under Contract-Alpha. [reprint 3]",
+      "capture_sha256": "50195771b41283ffd3ffec1c4ab8af74e61588d41d9c401e71f0396b1bae361b",
+      "item_seal": "evitem:581892340654ed1c0e272a34485c7d0d96d615f8a3ae6c5a4b81e1ddeac46281"
+    },
+    {
+      "item_id": "E-WIRE-4",
+      "source_label": "Syndicate-Outlet-4",
+      "stance": "supports",
+      "aspect": "link",
+      "derivation": {
+        "relation": "syndicates",
+        "origin_id": "wire:Case-A-Story-1",
+        "target_item_id": "E-WIRE-1"
+      },
+      "timestamp_utc": "2026-12-20T13:00:00Z",
+      "capture_content": "Wire-Origin-1 dispatch: Subject-1 affiliated with Entity-2 under Contract-Alpha. [reprint 4]",
+      "capture_sha256": "e42bf456dc944eb842b9bb6637c1f5796487e3825bf02b52429e5078d7fbe297",
+      "item_seal": "evitem:dba128653bec34d0344a1080f9fafcc18682a194cc1c6327ac72e7dbaa42747c"
+    },
+    {
+      "item_id": "E-WIRE-5",
+      "source_label": "Syndicate-Outlet-5",
+      "stance": "supports",
+      "aspect": "link",
+      "derivation": {
+        "relation": "syndicates",
+        "origin_id": "wire:Case-A-Story-1",
+        "target_item_id": "E-WIRE-1"
+      },
+      "timestamp_utc": "2026-12-20T14:00:00Z",
+      "capture_content": "Wire-Origin-1 dispatch: Subject-1 affiliated with Entity-2 under Contract-Alpha. [reprint 5]",
+      "capture_sha256": "4233e5d2f33bb903c7531e6eed7d2143be57a5ac71d92c8885fe3902b57070a1",
+      "item_seal": "evitem:932984c61dd56092ab87f7ef6b86d64901b75679ba923f9949b3a6ba592f5194"
+    },
+    {
+      "item_id": "E-REG-1",
+      "source_label": "Registry-Source-1",
+      "stance": "supports",
+      "aspect": "link",
+      "derivation": {
+        "relation": "primary",
+        "origin_id": "registry:Case-A-Reg-1"
+      },
+      "timestamp_utc": "2026-12-21T09:00:00Z",
+      "capture_content": "Registry-Source-1 record linking Subject-1 and Entity-2.",
+      "capture_sha256": "2bd97518795cbde87f54fd5807cede5930d57e724fe536d63ced022a6aae5468",
+      "item_seal": "evitem:bb5cd5e393ca3ffa6ad85cca36c3b470d914dff5d7f13ed3f3fd83716badb0ca"
+    },
+    {
+      "item_id": "E-FILING-2",
+      "source_label": "Filing-Source-2",
+      "stance": "supports",
+      "aspect": "link",
+      "derivation": {
+        "relation": "primary",
+        "origin_id": "filing:Case-A-Filing-2"
+      },
+      "timestamp_utc": "2026-12-22T09:00:00Z",
+      "capture_content": "Filing-Source-2 schedule naming Subject-1 and Entity-2.",
+      "capture_sha256": "128df434602b95cd3e317c3ba27002f0df632ff6b8ff8eeeadff2f38e395473a",
+      "item_seal": "evitem:2c566cbe167a910de6582416e2d94797f1a3912d15ffc1eddcdd95a743955dcd"
+    },
+    {
+      "item_id": "E-AUDIT-3",
+      "source_label": "Audit-Source-3",
+      "stance": "supports",
+      "aspect": "link",
+      "derivation": {
+        "relation": "primary",
+        "origin_id": "audit:Case-A-Audit-3"
+      },
+      "timestamp_utc": "2026-12-23T09:00:00Z",
+      "capture_content": "Audit-Source-3 memo confirming Contract-Alpha link.",
+      "capture_sha256": "6a935155d536e505952dc81c0715dfe1971fcc14e0a02d471a652fee2a7b74bf",
+      "item_seal": "evitem:8d3ec351fc78b930e841755979f39531b1bf7df6cb30c8bc2bb2823afca0557c"
+    },
+    {
+      "item_id": "E-CONTRA-1",
+      "source_label": "Independent-Source-4",
+      "stance": "contradicts",
+      "aspect": "link",
+      "derivation": {
+        "relation": "primary",
+        "origin_id": "independent:Case-A-Contra-1"
+      },
+      "timestamp_utc": "2026-12-24T09:00:00Z",
+      "capture_content": "Independent-Source-4 record refuting Contract-Alpha link for Subject-1.",
+      "capture_sha256": "1f5f178bd1e7e1934993ff0e8b2a646d9215c1770f0224b581043a7bd8bf541d",
+      "item_seal": "evitem:a981030de709a65768c77218f7105658bc1b3cc01fdca07599fd64bd166cdea4"
+    },
+    {
+      "item_id": "E-ID-1",
+      "source_label": "Registry-ID-Source-1",
+      "stance": "supports",
+      "aspect": "identity",
+      "derivation": {
+        "relation": "primary",
+        "origin_id": "id-registry:Case-A-101"
+      },
+      "timestamp_utc": "2026-12-22T15:00:00Z",
+      "capture_content": "Primary identifier Registry-Record-101 matches Subject-1.",
+      "capture_sha256": "45d7b295268ebbc52d9ba0c601007f31ae919f7bc046350dbd0a5580c03d5ebc",
+      "identity_basis": "primary_identifier",
+      "item_seal": "evitem:f55aa6097e2de054d29ae7c5803a40eccf59f452a10ab0c923092f3b1d126a84"
+    },
+    {
+      "item_id": "E-NAME-1",
+      "source_label": "Directory-Hint-1",
+      "stance": "supports",
+      "aspect": "identity",
+      "derivation": {
+        "relation": "primary",
+        "origin_id": "dir:Case-A-Hint-1"
+      },
+      "timestamp_utc": "2026-12-22T16:00:00Z",
+      "capture_content": "Candidate name match Subject One.",
+      "capture_sha256": "3b2b850db7969c5fff4a6ff6fc67223731b7d94c0d3e10db3594a1845788f337",
+      "identity_basis": "name_match",
+      "name_match_only": true,
+      "item_seal": "evitem:bc71ff08ca3d22653d2bc1da432ac6894933c4909caf08a5425309ced9cf935b"
+    }
+  ]
+}

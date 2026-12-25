@@ -23,6 +23,7 @@ Links: [README](../README.md) | [CLI Reference](CLI_REFERENCE.md) | [Worked Use 
      - `entity_pivots.py` (12-platform handle extraction, public vs. non-public IPv4 split, `inferred: true` cross-envelope pivots)
      - `provenance_eval.py` (Tier 1–3 classification, effective independent source count, wire/syndication circular reporting risk)
      - `ach_matrix.py` (Analysis of Competing Hypotheses matrix weighting disconfirming evidence `-2` vs. consistent `+1`)
+     - `corroboration.py` (independence-aware multi-source corroboration with iterative cycle-safe derivation graph, Subjective Logic `opinion/1` `(b,d,u,a)` & `[b, b+u]` bounds, explicit `u_basis`, identity-vs-link separation, tamper/re-seal detection, inert exec/prompt-override scanning, and complete-coverage absence gating)
    - **Layer 3 (Clustering, Interchange, Case Lifecycle & Case Bundles):**
      - `entity_resolution.py` (transitive alias normalization + registry/network ID clustering preserving `raw_names` vs. `inferred: true` canonical keys)
      - `osint_bridges.py` (`ReachEnvelope` v1 & `discovery-index-scout` adapters, `diff_osint_snapshots`)

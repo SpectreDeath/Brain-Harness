@@ -13,6 +13,7 @@ All OSINT CLI tools live under `.agents/skills/agent-reach-browser-bridge/script
 | `triage` | `TARGET` (`--html PATH`, `--detail auto\|summary\|complete`, `--budget-bytes INT`, `-o/--output`) | Auto-routes local OSINT captures or case directories (`osint_directory` + entity pivot correlation) + escaped Mermaid/GeoJSON HTML brief. |
 | `run-case` | `TARGET` (`--case-id STR`, `--title STR`, `--hypotheses JSON`, `--output-dir DIR`, `--detail summary\|full`) | Runs end-to-end passive pipeline: triage -> pivots -> entity resolution -> source independence -> ACH -> bundle, card, HTML brief & KG/GeoJSON/Isnad exports. |
 | `correlate` | `EVIDENCE_FILES...` (`-o/--output`) | Correlates domains, emails, handles, authors, trackers, cert SANs, and GPS areas across envelopes with explicit `inferred: true` hypotheses. |
+| `corroborate` | `MANIFEST_JSON` (`--now-utc STR`, `--detail summary\|complete`, `-o/--output`) | Scores claim corroboration by independent derivation units as Subjective Logic `(b, d, u, a)` with `[b, b+u]` bounds, explicit `u_basis`, identity-vs-link separation, complete-coverage absence gating, sealed envelope (`ev:<sha256>`), `bundle/2`, and `kg_triples/1`. |
 | `view` | `EVIDENCE_JSON` (`--collection STR`, `--offset INT=0`, `--limit INT=64`, `--fields CSV`, `--max-response-bytes INT`) | Deterministic offline paging/projection with byte-budget auto-shrinking over saved envelopes. |
 | `bundle-pack` | `EVIDENCE_FILES...` (`--case-id STR`, `-o/--output`) | Verifies each envelope's `evidence_id` (including sealed `source_provenance`) and packs an `evidence_format: 2` case bundle (`case:<sha256>`). |
 | `bundle-inspect` | `BUNDLE_JSON` (`--filter-kind`, `--filter-sha256`, `--evidence-id`, `--detail`, `--budget-bytes`) | Verifies bundle + per-entry integrity and filters entries deterministically under delivery budgets. |
@@ -102,3 +103,12 @@ All case commands connect directly to external folders/drives (`--cases-dir` or 
 | `case-audit` | `--rebuild-index`, `--source`, `--cases-dir` repeatable, `-o` | Verify hash-chained custody integrity across connected sources and rebuild writable `index.json` files. |
 | `case-export` | `CASE_ID` (`--out-dir`, `--records-dir`, `--no-sync-records`, `--source`, `-o`) | Export Markdown + HTML dossier inside the case source and sync in-source `_records/`. |
 | `case-dashboard` | `--host 127.0.0.1`, `--port 8767`, `--cases-dir` (repeatable), `--registry`, `--open-browser` | Serve the loopback Multi-Source OSINT Case Manager & Custody Console web UI. |
+
+### Declared Limitations (`corroborate`)
+
+- Seals (`evitem:`, `ev:`, `case:`, and `compb:`) are unkeyed SHA-256 tamper-evident digests (not keyed signatures).
+- Independence collapse handles declared derivation chains, shared `origin_id`, and exact `capture_sha256` matches; undeclared syndication or paraphrased rewrites remain a residual.
+- Uncertainty `u` is derived explicitly via `u_basis` (no silent fixed `u=0.40`); gates evaluate `[b, b+u]` bounds and enforce `b <= d` tie = no-pass (`UNCERTAIN`).
+- Identity and link claims are scored separately; `name_match` items stay `candidate_only` (`establishes_identity: false`).
+- Absence of evidence or contradictions is claimable only when coverage declares `status="complete"`, `truncated=false`, `omitted_count=0`, `search_space_complete=true`, zero unknown keys, and zero epistemic penalties.
+- Embedded exec/prompt-override strings are flagged via static regexes and never executed; novel obfuscated payloads remain a residual.

@@ -5,7 +5,7 @@ domain: "open_source_intelligence"
 icm_form: "record_library"
 version: "1.0.0"
 cli: ".agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py"
-capabilities: ["osint_triage", "rdap_dns_ct_recon", "media_exif_metadata", "case_custody_management", "cloud_storage_linking", "virustotal_enrichment", "ioc_enrichment_planning", "ach_hypothesis_matrix", "isnad_lineage_export", "geojson_export"]
+capabilities: ["osint_triage", "rdap_dns_ct_recon", "media_exif_metadata", "case_custody_management", "cloud_storage_linking", "virustotal_enrichment", "ioc_enrichment_planning", "ach_hypothesis_matrix", "isnad_lineage_export", "geojson_export", "independence_aware_corroboration"]
 requires_ports: ["json/any"]
 provides_ports: ["pipeline_report/1", "bundle/2", "kg_triples/1", "geojson/1"]
 snap_targets: ["harness-geospatial-gis", "harness-knowledge-graph", "harness-ontology-spider"]
@@ -57,6 +57,7 @@ Entrypoint: `python .agents/skills/agent-reach-browser-bridge/scripts/osint_tria
 | *default* | `run-case fixtures/case_manifest.json --detail full` | Emits `pipeline_report/1` |
 | `triage` | `python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py triage` | Auto-detect and analyze a local OSINT file or case directory passively. |
 | `correlate` | `python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py correlate` | Identify inferred=true entity pivot hypotheses across multiple OSINT envelopes. |
+| `corroborate` | `python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py corroborate` | Score claim corroboration by independent sources as a Subjective Logic opinion with sealed envelope, bundle/2, and kg_triples/1. |
 | `bundle-pack` | `python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py bundle-pack` | Pack multiple verified OSINT envelopes into an evidence_format=2 case bundle. |
 | `bundle-inspect` | `python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py bundle-inspect` | Verify bundle integrity and inspect or filter entries under delivery budgets. |
 | `kg-export` | `python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py kg-export` | Export Knowledge Graph triples (with provenance & inferred flags) for harness-knowledge-graph. |
@@ -111,3 +112,12 @@ Entrypoint: `python .agents/skills/agent-reach-browser-bridge/scripts/osint_tria
 - [ ] **Hash-Chained Case Custody**: Verify SHA-256 event custody chains across managed cases before mutation, search, or dossier export.
 - [ ] **In-Place External Storage**: Connect and edit external data sources where they are stored; refuse importing or writing live case data inside the git repository.
 - [ ] **Read-Only Cross-Source Reasoning**: Synthesize indicator bridges, transitive case/artifact clusters, and timelines across all connected sources in memory without mutating read-only mounts or copying data into the repo.
+
+## Declared Limitations & De-Scopes
+
+- **Corroboration seals (`corroborate`)**: `evitem:`, `ev:`, `case:`, and `compb:` checksums are unkeyed SHA-256 tamper-evident digests (detecting accidental edits and inconsistent re-seals), not keyed cryptographic signatures or adversarial root-of-trust guarantees.
+- **Independence collapse scope**: collapses explicitly declared derivation chains (`primary`/`cites`/`syndicates`/`derived_from`), shared `origin_id`, and exact `capture_sha256` matches; undeclared syndication or paraphrased wire rewrites remain a declared residual.
+- **Subjective Logic uncertainty (`u_basis`)**: `u` is derived explicitly from `prior_weight_W` plus deterministic epistemic penalties (unknown derivation, anonymous/unattributed source, stale/future/undated timestamp, unhashed capture, circular derivation cycles, conflicted units, name-match candidates, and quarantined unknown-key items); no silent fixed `u=0.40` is used. Gates evaluate `[b, b+u]` bounds with `b <= d` tie = no-pass (`UNCERTAIN`).
+- **Identity vs. link separation**: `aspect="identity"` items never score the claimed link; `name_match` items are strictly `candidate_only` (`establishes_identity: false`) and never establish identity or corroborate a link.
+- **Strict enums & coverage honesty**: `stance` accepts only exact lowercase `"supports"`, `"contradicts"`, or `"neutral"` (missing/typo'd stance fails closed; unknown keys surface and block `absence_claimable`). Absence of evidence or contradictions is claimable only with explicit `status="complete"`, `truncated=false`, `omitted_count=0`, `search_space_complete=true`, zero unknown keys, and zero epistemic uncertainty penalties.
+- **Inert exec/prompt-override scanning**: static regex detection flags suspicious strings inside claims and evidence without executing them; novel obfuscated payloads remain a declared residual.

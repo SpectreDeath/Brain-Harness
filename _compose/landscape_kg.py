@@ -60,6 +60,7 @@ CAPABILITY_ONTOLOGY: dict[str, tuple[str, tuple[str, ...]]] = {
     "cloud_storage_linking": ("osint_investigation", ("gdrive", "google drive", "dropbox", "onedrive", "s3", "gcs", "cloud folder")),
     "osint_triage": ("osint_investigation", ("osint", "open source intelligence", "passive recon")),
     "ach_hypothesis_matrix": ("epistemic_analysis", ("ach", "competing hypotheses")),
+    "independence_aware_corroboration": ("epistemic_analysis", ("corroboration", "independent sources", "syndication collapse", "subjective logic", "corroborate claim")),
     "isnad_lineage_export": ("epistemic_analysis", ("isnad", "claim lineage")),
     "geojson_export": ("spatial_intelligence", ("geojson", "coordinates", "gps export")),
     "binary_disassembly": ("reverse_engineering", ("disassembly", "disassemble", "reverse engineer", "firmware", "kernel driver")),

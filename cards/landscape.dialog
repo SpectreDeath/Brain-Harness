@@ -224,6 +224,7 @@ activates(harness_osint, ioc_enrichment_planning).
 activates(harness_osint, ach_hypothesis_matrix).
 activates(harness_osint, isnad_lineage_export).
 activates(harness_osint, geojson_export).
+activates(harness_osint, independence_aware_corroboration).
 requires_port(harness_osint, json_any).
 provides_port(harness_osint, pipeline_report_1).
 provides_port(harness_osint, bundle_2).
@@ -485,6 +486,7 @@ sub_capability(gruber_ontology_validation, knowledge_engineering).
 sub_capability(hazard_simulation, spatial_intelligence).
 sub_capability(hyperframes_timeline_compiler, interface_engineering).
 sub_capability(impostors_authorship_verification, linguistic_forensics).
+sub_capability(independence_aware_corroboration, epistemic_analysis).
 sub_capability(ioc_enrichment_planning, threat_intel).
 sub_capability(isnad_lineage_export, epistemic_analysis).
 sub_capability(isnad_source_anchoring, epistemic_analysis).

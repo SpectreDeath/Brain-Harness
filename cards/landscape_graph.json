@@ -2,13 +2,13 @@
   "schema": "compose_core.landscape_graph/1",
   "subject": "spawned-harnesses:landscape",
   "harness_count": 29,
-  "capability_count": 232,
-  "declared_capability_count": 192,
-  "unique_declared_capability_count": 191,
-  "ontology_capability_count": 232,
+  "capability_count": 233,
+  "declared_capability_count": 193,
+  "unique_declared_capability_count": 192,
+  "ontology_capability_count": 233,
   "snap_edge_count": 65,
   "delegation_count": 62,
-  "triple_count": 855,
+  "triple_count": 857,
   "harnesses": {
     "harness-agent-reliability": {
       "harness": "harness-agent-reliability",
@@ -2178,7 +2178,8 @@
         "ioc_enrichment_planning",
         "ach_hypothesis_matrix",
         "isnad_lineage_export",
-        "geojson_export"
+        "geojson_export",
+        "independence_aware_corroboration"
       ],
       "requires_ports": [
         "json/any"
@@ -2208,6 +2209,7 @@
       "cli_commands": [
         "triage",
         "correlate",
+        "corroborate",
         "bundle-pack",
         "bundle-inspect",
         "kg-export",
@@ -4903,6 +4905,17 @@
         "mfw bootstrap"
       ]
     },
+    "independence_aware_corroboration": {
+      "id": "independence_aware_corroboration",
+      "parent": "epistemic_analysis",
+      "aliases": [
+        "corroboration",
+        "independent sources",
+        "syndication collapse",
+        "subjective logic",
+        "corroborate claim"
+      ]
+    },
     "ioc_enrichment_planning": {
       "id": "ioc_enrichment_planning",
       "parent": "threat_intel",
@@ -6447,6 +6460,10 @@
     {
       "child": "impostors_authorship_verification",
       "parent": "linguistic_forensics"
+    },
+    {
+      "child": "independence_aware_corroboration",
+      "parent": "epistemic_analysis"
     },
     {
       "child": "ioc_enrichment_planning",
@@ -8950,6 +8967,16 @@
       ]
     },
     {
+      "recipe_id": "osint_corroboration_kg_chain",
+      "path": "recipes/osint_corroboration_kg_chain.json",
+      "description": "Score a claim by independent derivation units (syndication collapse, disconfirmation 2x, explicit u_basis, identity-vs-link separation, complete-coverage absence gating) as a Subjective Logic opinion (b,d,u,a) with [b, b+u] bounds, verify sealed envelope/bundle, and fuse typed triples into the Knowledge Graph.",
+      "harnesses": [
+        "harness-osint",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
       "recipe_id": "osint_gis_kg_ontology",
       "path": "recipes/osint_gis_kg_ontology.json",
       "description": "Passive OSINT + Geospatial GIS -> Knowledge Graph triple fusion -> Ontology Spider cycle-safe .dialog reasoning.",
@@ -9856,6 +9883,13 @@
       "subject": "cap:impostors_authorship_verification",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:linguistic_forensics",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
+      "subject": "cap:independence_aware_corroboration",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:epistemic_analysis",
       "provenance": "comp:capability_ontology",
       "inferred": false
     },
@@ -13454,6 +13488,13 @@
     },
     {
       "subject": "harness-osint",
+      "predicate": "ACTIVATES",
+      "object": "cap:independence_aware_corroboration",
+      "provenance": "comp:microkernel:harness-osint",
+      "inferred": false
+    },
+    {
+      "subject": "harness-osint",
       "predicate": "REQUIRES",
       "object": "port:json/any",
       "provenance": "comp:microkernel:harness-osint",
@@ -15449,5 +15490,5 @@
       }
     }
   ],
-  "landscape_sha256": "629275a8255abf750e95e2e31b0709510944d171db2813ce9adf92942ce1c304"
+  "landscape_sha256": "5c5efaa295384b0b1f9506670fc9554fae16160a28ae1ab1ad463e46316dea72"
 }

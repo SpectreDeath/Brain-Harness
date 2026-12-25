@@ -1,0 +1,74 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "osint_corroboration_kg_chain",
+  "description": "Score a claim by independent derivation units (syndication collapse, disconfirmation 2x, explicit u_basis, identity-vs-link separation, complete-coverage absence gating) as a Subjective Logic opinion (b,d,u,a) with [b, b+u] bounds, verify sealed envelope/bundle, and fuse typed triples into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Evaluate independence-aware multi-source corroboration over a sealed fixture manifest and fuse derived Subjective Logic opinions and identity candidates into the Knowledge Graph.",
+    "tags": [
+      "corroboration",
+      "subjective-logic",
+      "independence",
+      "syndication-collapse",
+      "osint",
+      "knowledge",
+      "coverage-honesty"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-25T16:30:00Z",
+    "last_receipt_id": "compb:2702778bc186fe132276f35ea6af40bc748d5d511f879dd44ffc508ab8db11da",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "osint_corroborate",
+      "harness": "harness-osint",
+      "args": [
+        "corroborate",
+        "conn:osint-corroboration-manifest-json",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "args": [
+        "fuse",
+        "${steps.osint_corroborate.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "corroboration_triples": {
+          "from": "osint_corroborate.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused independence-aware corroboration KG triples with Subjective Logic opinions and separate identity/link claims."
+    }
+  ]
+}

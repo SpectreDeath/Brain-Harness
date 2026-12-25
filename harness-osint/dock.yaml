@@ -63,3 +63,12 @@ entrypoints:
         run-case fixtures/case_manifest.json --detail summary
       workdir: .
       expected_output: OSINT-DEMO-001
+  corroborate-fixtures:
+    description: Score claim corroboration by independent derivation units into Subjective
+      Logic opinion (b,d,u,a) with [b, b+u] bounds and sealed envelope/bundle/kg_triples.
+    write_path: false
+    steps:
+    - command: python .agents/skills/agent-reach-browser-bridge/scripts/osint_triage.py
+        corroborate fixtures/corroboration_manifest.json --detail summary
+      workdir: .
+      expected_output: Claim-A-1

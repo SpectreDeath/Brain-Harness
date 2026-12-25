@@ -1,8 +1,8 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 48,
-  "updated_at_utc": "2026-12-25T16:15:00Z",
+  "connection_count": 49,
+  "updated_at_utc": "2026-12-25T16:30:00Z",
   "roots": [],
   "connections": [
     {
@@ -295,6 +295,16 @@
       "description": "Bound fixture harness-osint/fixtures/case_manifest.json",
       "expected_sha256": "d5aba86f39c2aea0ff275b4093a7f863f213626e829af6c2634f66084b539598",
       "bound_at_utc": "2026-12-18T12:41:09Z"
+    },
+    {
+      "name": "osint-corroboration-manifest-json",
+      "ref": "conn:osint-corroboration-manifest-json",
+      "kind": "json",
+      "path": "harness-osint/fixtures/corroboration_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-osint/fixtures/corroboration_manifest.json",
+      "expected_sha256": "a0acd02fa07a72aa9cbb94f7b141bf2ddadc99988af7e77fb629007c48f1f174",
+      "bound_at_utc": "2026-12-25T16:30:00Z"
     },
     {
       "name": "portal-hub-acme-silos-acme-kinetic-catalog-json",

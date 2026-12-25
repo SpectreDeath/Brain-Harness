@@ -140,6 +140,7 @@ MERGE (c:Capability {id: "gruber_ontology_validation"}) MERGE (p:Capability {id:
 MERGE (c:Capability {id: "hazard_simulation"}) MERGE (p:Capability {id: "spatial_intelligence"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "hyperframes_timeline_compiler"}) MERGE (p:Capability {id: "interface_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "impostors_authorship_verification"}) MERGE (p:Capability {id: "linguistic_forensics"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
+MERGE (c:Capability {id: "independence_aware_corroboration"}) MERGE (p:Capability {id: "epistemic_analysis"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "ioc_enrichment_planning"}) MERGE (p:Capability {id: "threat_intel"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "isnad_lineage_export"}) MERGE (p:Capability {id: "epistemic_analysis"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "isnad_source_anchoring"}) MERGE (p:Capability {id: "epistemic_analysis"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);

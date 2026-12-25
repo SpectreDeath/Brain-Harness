@@ -18,7 +18,8 @@
     "ioc_enrichment_planning",
     "ach_hypothesis_matrix",
     "isnad_lineage_export",
-    "geojson_export"
+    "geojson_export",
+    "independence_aware_corroboration"
   ],
   "task_loop": {
     "stages": [

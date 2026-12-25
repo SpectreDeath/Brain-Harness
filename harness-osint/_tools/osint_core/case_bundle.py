@@ -373,6 +373,120 @@ def _append_reasoning_triples(
                 _emit(cl_node, "shared_bridge", f"{sb.get('entity_type', 'other')}:{sb['value']}", inferred=True)
 
 
+def _append_corroboration_triples(
+    corr: dict[str, Any],
+    prov: str,
+    triples: list[dict[str, Any]],
+    *,
+    default_valid_from: str | None = None,
+) -> None:
+    case_id = str(corr.get("case_id") or "unknown").strip() or "unknown"
+    claim = corr.get("claim") or {}
+    claim_id = str(claim.get("claim_id") or "unknown").strip() or "unknown"
+    case_node = f"case:{case_id}"
+    claim_node = f"claim:{claim_id}"
+    ts = str(corr.get("as_of_utc") or default_valid_from or "").strip() or None
+    gate_verdict = str(corr.get("gate_verdict") or "UNCERTAIN")
+    eff_units = int(corr.get("effective_independent_units") or 0)
+    claim_op = corr.get("claim_opinion")
+    u_basis = corr.get("u_basis") or {}
+
+    def _emit_corr(
+        subj: str,
+        pred: str,
+        obj: str,
+        *,
+        inferred: bool,
+        opinion: dict[str, Any] | None = None,
+        corroborated: bool | None = None,
+        indep_count: int | None = None,
+        u_basis_kind: str | None = None,
+    ) -> None:
+        item: dict[str, Any] = {
+            "subject": subj,
+            "predicate": pred,
+            "object": obj,
+            "provenance": prov,
+            "inferred": inferred,
+        }
+        if ts:
+            item["valid_from"] = ts
+        if isinstance(opinion, dict):
+            op_copy = dict(opinion)
+            if u_basis_kind:
+                op_copy["u_basis"] = u_basis_kind
+            item["opinion"] = op_copy
+            if "projected_p" in op_copy:
+                item["confidence"] = round(float(op_copy["projected_p"]), 4)
+        if corroborated is not None:
+            item["corroborated"] = bool(corroborated)
+        # kg_core.triple_ingest clamps independent_source_count with max(1, ...),
+        # so omit the field whenever effective independent units == 0.
+        if indep_count is not None and indep_count >= 1:
+            item["independent_source_count"] = int(indep_count)
+        triples.append(item)
+
+    ub_kind = str(u_basis.get("kind") or "derived_from_prior_and_epistemic_penalties")
+    _emit_corr(case_node, "evaluates_claim", claim_node, inferred=False)
+    _emit_corr(
+        claim_node,
+        "corroboration_verdict",
+        gate_verdict,
+        inferred=True,
+        opinion=claim_op if isinstance(claim_op, dict) else None,
+        corroborated=(gate_verdict == "ALLOW"),
+        indep_count=eff_units if eff_units >= 1 else None,
+        u_basis_kind=ub_kind,
+    )
+    c_subj = str(claim.get("subject") or "").strip()
+    c_pred = str(claim.get("predicate") or "").strip()
+    c_obj = str(claim.get("object") or "").strip()
+    if c_subj and c_pred and c_obj:
+        _emit_corr(
+            c_subj,
+            c_pred,
+            c_obj,
+            inferred=True,
+            opinion=claim_op if isinstance(claim_op, dict) else None,
+            corroborated=(gate_verdict == "ALLOW"),
+            indep_count=eff_units if eff_units >= 1 else None,
+            u_basis_kind=ub_kind,
+        )
+    for unit in (corr.get("independent_units") or [])[:200]:
+        if isinstance(unit, dict) and unit.get("unit_id"):
+            _emit_corr(claim_node, "independent_evidence_unit", str(unit["unit_id"]), inferred=False)
+
+    id_assess = corr.get("identity_assessment")
+    if isinstance(id_assess, dict):
+        id_claim = id_assess.get("identity_claim") or {}
+        id_cid = str(id_claim.get("claim_id") or f"{claim_id}-ID").strip()
+        id_node = f"identity_claim:{id_cid}"
+        id_verdict = str(id_assess.get("gate_verdict") or "UNCERTAIN")
+        id_op = id_assess.get("identity_opinion")
+        id_eff = int(id_assess.get("effective_independent_units") or 0)
+        id_ub = str((id_assess.get("u_basis") or {}).get("kind") or "derived_from_prior_and_epistemic_penalties")
+        _emit_corr(
+            id_node,
+            "identity_corroboration_verdict",
+            id_verdict,
+            inferred=True,
+            opinion=id_op if isinstance(id_op, dict) else None,
+            corroborated=(id_verdict == "ALLOW"),
+            indep_count=id_eff if id_eff >= 1 else None,
+            u_basis_kind=id_ub,
+        )
+        subj_for_cand = str(id_claim.get("subject") or c_subj or claim_node).strip()
+        for cand in (id_assess.get("identity_candidates") or [])[:100]:
+            if isinstance(cand, dict) and cand.get("item_id"):
+                _emit_corr(
+                    subj_for_cand,
+                    "name_match_candidate",
+                    f"candidate:{cand['item_id']}",
+                    inferred=True,
+                    corroborated=False,
+                )
+
+
 def _dedup_triples(triples: list[dict[str, Any]]) -> list[dict[str, Any]]:
     seen: set[tuple[str, str, str, str, bool]] = set()
     out: list[dict[str, Any]] = []
@@ -440,6 +554,11 @@ def export_knowledge_graph_triples(envelope_or_bundle: dict[str, Any]) -> dict[s
         reasoning = (facets.get("cross_source_reasoning") or {}).get("data")
         if isinstance(reasoning, dict):
             _append_reasoning_triples(reasoning, ev_id, triples, default_valid_from=fetched_ts)
+        corr = (facets.get("corroboration") or {}).get("data")
+        if isinstance(corr, dict):
+            if idx == 0 and isinstance(corr.get("claim"), dict) and corr["claim"].get("claim_id"):
+                first_subj = f"claim:{corr['claim']['claim_id']}"
+            _append_corroboration_triples(corr, ev_id, triples, default_valid_from=fetched_ts)
 
     deduped = _dedup_triples(triples)
     return {"schema": "osint_core.kg_triples/1", "subject": bundle_id or first_subj, "triple_count": len(deduped), "triples": deduped}

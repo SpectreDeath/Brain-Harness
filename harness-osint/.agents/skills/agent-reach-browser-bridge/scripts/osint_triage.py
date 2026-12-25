@@ -60,6 +60,7 @@ from osint_core.cloud_storage import (
     parse_cloud_uri,
 )
 from osint_core.cross_source_reasoner import reason_across_sources
+from osint_core.corroboration import run_corroboration_pipeline
 from osint_core.entity_pivots import correlate_entity_pivots
 from osint_core.io_guard import Budgets, TargetFailure, bounded_read_bytes, configure_utf8_streams, emit_json, guarded
 from osint_core.osint_pipeline import run_osint_case_pipeline
@@ -103,6 +104,22 @@ def cmd_correlate(evidence_files: tuple[Path, ...], output: Path | None) -> None
     b = Budgets()
     envs = [json.loads(bounded_read_bytes(p, b.max_bytes, operation="correlate_read").decode("utf-8")) for p in evidence_files]
     emit_json(correlate_entity_pivots(envs, budgets=b), output)
+
+
+@cli.command("corroborate")
+@click.argument("manifest_json", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--now-utc", default=None, help="Override evaluation UTC timestamp (ISO-8601).")
+@click.option("--detail", type=click.Choice(["summary", "complete"]), default="complete", show_default=True)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_corroborate(manifest_json: Path, now_utc: str | None, detail: str, output: Path | None) -> None:
+    """Score claim corroboration by independent sources as a Subjective Logic opinion with sealed envelope, bundle/2, and kg_triples/1."""
+    report = run_corroboration_pipeline(manifest_json, now_utc=now_utc, budgets=Budgets())
+    if detail == "summary":
+        summary = {k: v for k, v in report.items() if k not in ("bundle", "envelope", "kg_triples")}
+        emit_json(summary, output)
+    else:
+        emit_json(report, output)
 
 
 @cli.command("bundle-pack")
