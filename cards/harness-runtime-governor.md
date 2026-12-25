@@ -90,3 +90,8 @@ Entrypoint: `python .agents/skills/shim-harness-governor/scripts/gov_cli.py`
 
 - [ ] **Fail-Closed Containment**: Reject any tool path resolving outside authorized workspace roots.
 - [ ] **Deterministic Precedence**: Allowlisted deterministic handlers resolve before LLM fallback.
+
+## Declared Limitations & De-Scopes
+
+- **Change packet diff scope (`change-packet`)**: covers **git unified diff only** (`diff --git`, `---`/`+++`, `rename`/`copy` headers). `Binary files`, `diff --cc` combined merge diffs, and `Index:` header forms are out of scope (declared residual) and are never claimed complete. `pktb:` seals are unkeyed SHA-256 tamper-evident checksums, not keyed signatures.
+- **Destructive-command guard scope (`guard-destructive`)**: cloud-provider delete CLIs (`aws`, `az`, `gcloud`, etc.) are de-scoped (enforce via cloud IAM/SCP policies). Declared residual forms outside static rules: `echo x>file` (unspaced redirect after non-delimiter), non-root `chown -R`, `terraform -chdir=... destroy`, and `docker rm -v` / other `docker ... prune` subcommands beyond `docker volume rm/remove/prune` and `docker system prune`. `appr:` tokens are unkeyed SHA-256 tamper-evident bindings, not keyed signatures.

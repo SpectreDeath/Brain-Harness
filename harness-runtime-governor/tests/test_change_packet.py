@@ -613,4 +613,17 @@ def test_fix3_rename_to_undeclared_file_rejected(tmp_path: Path) -> None:
     assert "hidden_target.py" in str(exc.value)
 
 
+def test_descope_diff_forms_declared_in_limitations_and_card(tmp_path: Path) -> None:
+    spec, root = _build_workspace(tmp_path)
+    env = evaluate_change_packet(spec, base_dir=root)
+    joined = "\n".join(env["limitations"])
+    for token in ("git unified diff", "Binary files", "diff --cc", "Index:", "never claimed complete"):
+        assert token in joined, token
+
+    card = (HARNESS_ROOT / "CARD.md").read_text(encoding="utf-8")
+    for token in ("git unified diff", "Binary files", "diff --cc", "Index:", "never claimed complete"):
+        assert token in card, token
+
+
+
 

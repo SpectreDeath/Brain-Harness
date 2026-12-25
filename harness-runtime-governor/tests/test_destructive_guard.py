@@ -643,4 +643,18 @@ def test_fix3_benign_fd_forms_allowed(command: str) -> None:
     assert cls["destructive"] is False, (command, cls)
 
 
+def test_descope_residual_forms_declared_in_limitations_and_card() -> None:
+    env = evaluate_destructive_guard(
+        {"guard_id": "g-descope", "requests": [{"request_id": "r1", "command": "git status", "target": "."}]}
+    )
+    joined = "\n".join(env["limitations"])
+    for token in ("aws", "az", "gcloud", "echo x>file", "chown -R", "terraform -chdir=", "docker rm -v", "prune"):
+        assert token in joined, token
+
+    card = (HARNESS_ROOT / "CARD.md").read_text(encoding="utf-8")
+    for token in ("aws", "az", "gcloud", "echo x>file", "chown -R", "terraform -chdir=", "docker rm -v", "prune"):
+        assert token in card, token
+
+
+
 

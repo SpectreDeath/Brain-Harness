@@ -21,7 +21,11 @@ Original stdlib implementation (no new dependencies):
   Cloud-provider delete CLIs (`aws`, `az`, `gcloud`, etc.) are explicitly de-scoped from
   static rule coverage in this pure-stdlib guard (enforce via cloud IAM/SCP policies);
   `terraform`/`tofu destroy`, `docker volume rm/prune`, `docker system prune`, and
-  `kubectl delete` remain covered.
+  `kubectl delete` remain covered. Declared residual forms (out of scope for static rules):
+  unspaced redirects immediately after a non-delimiter token (`echo x>file`), non-root
+  `chown -R`, flag-before-subcommand `terraform -chdir=... destroy`, and `docker rm -v` /
+  other `docker ... prune` subcommands beyond `docker volume rm/remove/prune` and
+  `docker system prune`.
 """
 
 from __future__ import annotations
@@ -1026,6 +1030,7 @@ def evaluate_destructive_guard(
             "Approval tokens are unkeyed SHA-256 digests bound to exact command, target, and cwd (tamper-evident, not keyed signatures).",
             "Obfuscated destructive commands fail closed even when an approval token is supplied.",
             "Cloud-provider delete CLIs (aws, az, gcloud, etc.) are de-scoped from static rule coverage (enforce via cloud IAM/SCP policies).",
+            "Declared residual command forms (out of scope for static rules): echo x>file (unspaced redirect after non-delimiter), non-root chown -R, terraform -chdir=... destroy, and docker rm -v / other docker prune subcommands beyond docker volume rm/remove/prune and docker system prune.",
         ],
         source_mode="offline_capture",
         sha256=digest,

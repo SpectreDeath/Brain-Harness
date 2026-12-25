@@ -18,7 +18,10 @@ Original stdlib implementation (no new dependencies):
   ``contradicted`` and the coverage declaration is partial/unknown.
 - Limitation: seals are unkeyed SHA-256 checksums (tamper-evident against accidental edits, not
   keyed signatures), and a bound test records that the declared outcome was sealed against a
-  verified receipt step, not that the receipt itself states the outcome.
+  verified receipt step, not that the receipt itself states the outcome. Diff parsing covers
+  git unified diff headers only (`diff --git`, `---`/`+++`, `rename`/`copy`); `Binary files`,
+  `diff --cc` (combined merge diffs), and `Index:` header forms are out of scope (de-scoped)
+  and are never claimed complete.
 """
 
 from __future__ import annotations
@@ -895,6 +898,7 @@ def evaluate_change_packet(
             "Packets, diffs, files, and receipts are parsed strictly as inert data and never executed.",
             "An unverified or contradicted claim is never reported complete; 'complete' requires every claim, file, diff, and test binding verified.",
             "Seals are unkeyed SHA-256 checksums (tamper-evident, not keyed signatures); a bound test attests a sealed declared outcome against a verified receipt step.",
+            "Diff parsing covers git unified diff only (diff --git, ---/+++, rename/copy headers); Binary files, diff --cc combined merge diffs, and Index: header forms are out of scope (declared residual) and are never claimed complete.",
         ],
         source_mode="offline_capture",
         sha256=seal.split(":", 1)[1],
