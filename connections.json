@@ -2,7 +2,7 @@
   "schema": "portal_core.connections/1",
   "root_count": 0,
   "connection_count": 44,
-  "updated_at_utc": "2026-12-25T13:16:02Z",
+  "updated_at_utc": "2026-12-25T14:05:20Z",
   "roots": [],
   "connections": [
     {
@@ -308,8 +308,8 @@
       "path": "harness-portal-hub/fixtures/api_surface_manifest.json",
       "read_only": true,
       "description": "Bound fixture harness-portal-hub/fixtures/api_surface_manifest.json",
-      "expected_sha256": "bf286dadb53451979f57e3687cb5690988ca3646feabbcd27466378fa688691a",
-      "bound_at_utc": "2026-12-25T13:16:02Z"
+      "expected_sha256": "1802a8cf0b1522ebc8dc6038dc959d61a417825f3f3b6161b68e24152bc62c95",
+      "bound_at_utc": "2026-12-25T14:05:20Z"
     },
     {
       "name": "portal-hub-default-manifest-json",

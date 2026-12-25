@@ -18,5 +18,5 @@
   ],
   "require_surface_seal": true,
   "fail_on_undeclared_mutating": false,
-  "surface_seal": "apis:bb28dae6866051d14e0196c0791e2964a1fb9527de5c8379329b43efaa09885a"
+  "surface_seal": "apis:81c65533a2d89f38b500e9cdc0654a83abd8634744e7cebc94555c56828f0e2b"
 }

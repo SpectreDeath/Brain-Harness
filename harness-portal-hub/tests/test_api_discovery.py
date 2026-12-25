@@ -991,3 +991,149 @@ def test_matrix_card_and_limitations_declare_residuals() -> None:
     for token in ("unkeyed SHA-256", "$ref", "GraphQL", "live network", "absence_claimable"):
         assert token.lower() in card.lower(), f"Missing {token!r} in CARD.md"
 
+
+# --- Closure Round: servers, openapi/info metadata, webhook-only OpenAPI 3.1 ---
+
+
+def test_matrix_servers_binding_seal_kg_and_override() -> None:
+    bounds = {"max_bytes": 4096, "rate_limit": 30, "timeout_ms": 2000}
+    oa = _minimal_openapi(security=[{"bearerAuth": []}], bounds=bounds)
+    oa["servers"] = [{"url": "https://api.example.com/v1"}]
+    manifest = _sealed_manifest({"surface_id": "surf-srv", "openapi_specs": [oa]})
+    env = discover_api_surface(manifest)
+    data = env["facets"]["api_surface"]["data"]
+    assert data["surface_complete"] is True
+    assert data["absence_claimable"] is True
+    assert data["typed_ports"][0]["server_hosts"] == ["api.example.com"]
+    assert data["endpoints"][0]["servers"][0]["base_path"] == "/v1"
+
+    # Tampering server host post-seal fails seal verification.
+    tampered = copy.deepcopy(manifest)
+    tampered["openapi_specs"][0]["servers"][0]["url"] = "https://evil.example.com/v1"
+    with pytest.raises(TargetFailure) as exc:
+        discover_api_surface(tampered)
+    assert exc.value.failure_kind == "integrity"
+    assert "seal mismatch" in str(exc.value).lower()
+
+    # KG export carries has_server_host triple.
+    report_bundle = {
+        "schema": "portal_core.bundle/2",
+        "evidence_format": 2,
+        "harness": "harness-portal-hub",
+        "case_id": "surf-srv",
+        "envelope_count": 1,
+        "envelopes": [env],
+        "bundle_id": "portalb:test",
+    }
+    kg = export_kg_triples(report_bundle)
+    ep_id = data["endpoints"][0]["endpoint_id"]
+    assert any(
+        t["subject"] == ep_id and t["predicate"] == "has_server_host" and t["object"] == "api.example.com"
+        for t in kg["triples"]
+    )
+
+    # Operation-level servers override top-level servers.
+    oa_ov = _minimal_openapi(
+        paths={"/items": {"get": {"operationId": "getItems", "servers": [{"url": "https://ops.example.com"}]}}},
+        security=[{"bearerAuth": []}],
+        bounds=bounds,
+    )
+    oa_ov["servers"] = [{"url": "https://api.example.com"}]
+    d_ov = discover_api_surface(_sealed_manifest({"surface_id": "surf-srv-ov", "openapi_specs": [oa_ov]}))["facets"]["api_surface"]["data"]
+    assert d_ov["typed_ports"][0]["server_hosts"] == ["ops.example.com"]
+
+
+@pytest.mark.parametrize(
+    ("servers", "expected_reason"),
+    [
+        ([{"url": "https://{host}.example.com"}], "templated_server_url"),
+        ([{"url": "/v1"}], "relative_server_url_unbound_host"),
+        ([], "empty_servers"),
+    ],
+)
+def test_matrix_unbound_servers_block_completeness(servers: list, expected_reason: str) -> None:
+    bounds = {"max_bytes": 4096, "rate_limit": 30, "timeout_ms": 2000}
+    oa = _minimal_openapi(security=[{"bearerAuth": []}], bounds=bounds)
+    oa["servers"] = servers
+    data = discover_api_surface(_sealed_manifest({"surface_id": "surf-srv-unk", "openapi_specs": [oa]}))["facets"]["api_surface"]["data"]
+    assert data["surface_complete"] is False
+    assert data["absence_claimable"] is False
+    assert any(r["reason"] == expected_reason for r in data["unknown_surface_reasons"])
+
+
+@pytest.mark.parametrize(
+    "bad_servers",
+    [
+        [{"url": "javascript:alert(1)"}],
+        [{"url": "file:///etc/passwd"}],
+        [{"url": "https://api.example.com/..;/admin"}],
+        [{"url": "https://user:pass@api.example.com"}],
+        "https://api.example.com",
+    ],
+)
+def test_matrix_unsafe_or_malformed_servers_rejected(bad_servers: object) -> None:
+    bounds = {"max_bytes": 4096, "rate_limit": 30, "timeout_ms": 2000}
+    oa = _minimal_openapi(security=[{"bearerAuth": []}], bounds=bounds)
+    oa["servers"] = bad_servers
+    with pytest.raises(TargetFailure) as exc:
+        discover_api_surface({"surface_id": "surf-srv-bad", "openapi_specs": [oa]})
+    assert exc.value.failure_kind in {"access", "malformed"}
+
+
+def test_matrix_openapi_version_and_info_block_completeness() -> None:
+    bounds = {"max_bytes": 4096, "rate_limit": 30, "timeout_ms": 2000}
+
+    # Missing openapi version
+    oa_nover = _minimal_openapi(security=[{"bearerAuth": []}], bounds=bounds)
+    oa_nover.pop("openapi")
+    d1 = discover_api_surface(_sealed_manifest({"surface_id": "meta-1", "openapi_specs": [oa_nover]}))["facets"]["api_surface"]["data"]
+    assert d1["surface_complete"] is False
+    assert d1["absence_claimable"] is False
+    assert any(r["reason"] == "missing_or_unsupported_openapi_version" for r in d1["unknown_surface_reasons"])
+
+    # openapi 2.0 / swagger 2.0
+    for bad_spec_mut in (
+        lambda s: s.__setitem__("openapi", "2.0"),
+        lambda s: (s.pop("openapi"), s.__setitem__("swagger", "2.0")),
+    ):
+        oa_v2 = _minimal_openapi(security=[{"bearerAuth": []}], bounds=bounds)
+        bad_spec_mut(oa_v2)
+        d2 = discover_api_surface(_sealed_manifest({"surface_id": "meta-2", "openapi_specs": [oa_v2]}))["facets"]["api_surface"]["data"]
+        assert d2["surface_complete"] is False
+        assert any(r["reason"] == "missing_or_unsupported_openapi_version" for r in d2["unknown_surface_reasons"])
+
+    # Missing info, empty info, missing info.version
+    for bad_info in (None, {}, {"title": "Only Title"}):
+        oa_info = _minimal_openapi(security=[{"bearerAuth": []}], bounds=bounds)
+        if bad_info is None:
+            oa_info.pop("info")
+        else:
+            oa_info["info"] = bad_info
+        d3 = discover_api_surface(_sealed_manifest({"surface_id": "meta-3", "openapi_specs": [oa_info]}))["facets"]["api_surface"]["data"]
+        assert d3["surface_complete"] is False
+        assert d3["absence_claimable"] is False
+        assert any(r["reason"] == "missing_or_incomplete_info" for r in d3["unknown_surface_reasons"])
+
+
+def test_matrix_webhook_only_openapi31_spec_parsed() -> None:
+    bounds = {"max_bytes": 4096, "rate_limit": 30, "timeout_ms": 2000}
+    for paths_val in ("OMIT", {}):
+        oa: dict = {
+            "openapi": "3.1.0",
+            "info": {"title": "Webhook API", "version": "1.0.0"},
+            "security": [{"bearerAuth": []}],
+            "components": {"securitySchemes": {"bearerAuth": {"type": "http", "scheme": "bearer"}}},
+            "x-bounds": bounds,
+            "servers": [{"url": "https://hooks.example.com"}],
+            "webhooks": {"orderCreated": {"post": {"operationId": "onOrderCreated"}}},
+        }
+        if paths_val != "OMIT":
+            oa["paths"] = paths_val
+        data = discover_api_surface(_sealed_manifest({"surface_id": "surf-wh-only", "openapi_specs": [oa]}))["facets"]["api_surface"]["data"]
+        assert data["endpoint_count"] == 1
+        assert data["endpoints"][0]["source_kind"] == "openapi_webhook"
+        assert data["endpoints"][0]["mutating"] is True
+        assert data["endpoints"][0]["path"] == "/webhooks/orderCreated"
+        assert data["typed_ports"][0]["server_hosts"] == ["hooks.example.com"]
+
+

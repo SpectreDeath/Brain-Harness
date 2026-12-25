@@ -107,6 +107,8 @@ def export_kg_triples(bundle: dict[str, Any]) -> dict[str, Any]:
                 triples.append({"subject": esubj, "predicate": "has_safety_status", "object": str(ep["safety_status"]), "provenance": ev, "inferred": False})
                 triples.append({"subject": esubj, "predicate": "has_auth_status", "object": str(ep["auth"]["status"]), "provenance": ev, "inferred": False})
                 triples.append({"subject": esubj, "predicate": "has_bounds_status", "object": str(ep["bounds"]["status"]), "provenance": ev, "inferred": False})
+                for host in (ep.get("server_hosts") or [])[:50]:
+                    triples.append({"subject": esubj, "predicate": "has_server_host", "object": str(host), "provenance": ev, "inferred": False})
             for uep in (d.get("undeclared_endpoints") or [])[:200]:
                 usubj = str(uep["endpoint_id"])
                 triples.append({"subject": surf, "predicate": "has_undeclared_endpoint", "object": usubj, "provenance": ev, "inferred": False})

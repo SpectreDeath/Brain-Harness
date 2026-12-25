@@ -182,10 +182,13 @@ _KNOWN_SCHEMA_KEYS = frozenset({
     "$ref",
 })
 _KNOWN_REQUEST_BODY_KEYS = frozenset({"description", "content", "required", "$ref"})
+_KNOWN_SERVER_KEYS = frozenset({"url", "description", "variables"})
+_OPENAPI_V3_RX = re.compile(r"^3\.\d+(?:\.\d+)?$")
 
 _LIMITATIONS: list[str] = [
     "OpenAPI specs and HTML forms are parsed strictly as inert data with no live network calls and no script execution.",
     "Anything unparsed, unknown, missing, or undeclared (auth, bounds, method, action, param type/required, webhooks, callbacks, nested forms, unknown keys, or $ref gaps) remains unknown/incomplete and never reads complete, read_only_bounded, or absence_claimable.",
+    "Concrete servers URLs bind target hosts into typed ports, seals, and KG triples; templated, relative, or empty servers and missing/non-3.x openapi version or missing/incomplete info block completeness. When servers is omitted from a spec, target host binding is unspecified/relative-only.",
     "External $ref targets are never fetched or opened and always remain unresolved/unknown; circular and dangling local $ref targets also block completeness.",
     "apis: seals are unkeyed SHA-256 tamper-evident checksums (not keyed cryptographic signatures); a fully re-sealed, self-consistent forgery without a secret key is out of scope unless keyed signing is introduced.",
     "Dynamic JS routes, undocumented runtime handlers, live server-side auth/rate-limit enforcement, and non-OpenAPI/non-HTML-form specs (GraphQL SDL, gRPC .proto, WSDL, HAR) are out of scope.",
@@ -810,6 +813,101 @@ def _safety_status(ep: dict[str, Any]) -> str:
     return "read_only_bounded"
 
 
+def _parse_servers(
+    raw_servers: Any,
+    *,
+    context: str,
+    unknown_keys: list[str],
+    unknown_reasons: list[dict[str, str]],
+) -> list[dict[str, Any]]:
+    """Parse OpenAPI ``servers`` entries strictly as inert URLs; reject unsafe/malformed values."""
+    if raw_servers is None:
+        return []
+    if not isinstance(raw_servers, list):
+        raise TargetFailure("malformed", f"Field 'servers' in {context} must be a list", operation="discover_api_surface")
+    if len(raw_servers) == 0:
+        unknown_reasons.append({"ref": context, "reason": "empty_servers"})
+        return []
+
+    parsed_servers: list[dict[str, Any]] = []
+    for idx, item in enumerate(raw_servers):
+        sctx = f"{context}[{idx}]"
+        if not isinstance(item, dict):
+            raise TargetFailure("malformed", f"Server entry {sctx} must be an object", operation="discover_api_surface")
+        for k in sorted(set(item.keys()) - _KNOWN_SERVER_KEYS):
+            unknown_keys.append(f"server[{idx}]:{k}")
+
+        raw_url = item.get("url")
+        if not isinstance(raw_url, str) or not raw_url.strip():
+            raise TargetFailure("malformed", f"Server entry {sctx}.url must be a non-empty string", operation="discover_api_surface")
+        text = raw_url.strip()
+        if "\x00" in text or _CONTROL_CHAR_RX.search(text):
+            raise TargetFailure("access", f"Control character or NUL refused in server URL at {sctx}", operation="discover_api_surface")
+        lower = text.lower()
+        if lower.startswith(("javascript:", "vbscript:", "data:", "file:")):
+            raise TargetFailure("access", f"Disallowed scheme in server URL at {sctx}: {text[:40]!r}", operation="discover_api_surface")
+
+        decoded = _unquote_fixed_point(text)
+        if "\x00" in decoded or _CONTROL_CHAR_RX.search(decoded):
+            raise TargetFailure("access", f"Encoded control character or NUL refused in server URL at {sctx}", operation="discover_api_surface")
+        if "\\" in text or "\\" in decoded:
+            raise TargetFailure("access", f"Backslash path traversal refused in server URL at {sctx}", operation="discover_api_surface")
+
+        path_to_check = urlsplit(text).path if "://" in text else text
+        check_path = _unquote_fixed_point(path_to_check).split("?", 1)[0].split("#", 1)[0]
+        segments = [seg for seg in check_path.split("/") if seg != ""]
+        if any(seg.split(";", 1)[0] in ("..", ".") for seg in segments):
+            raise TargetFailure("access", f"Path traversal segment refused in server URL at {sctx}: {text[:80]!r}", operation="discover_api_surface")
+
+        if "{" in text or "}" in text:
+            if "://" in text:
+                scheme_raw = text.split("://", 1)[0].lower()
+                if scheme_raw not in {"http", "https"}:
+                    raise TargetFailure("access", f"Disallowed scheme in templated server URL at {sctx}: {scheme_raw!r}", operation="discover_api_surface")
+                if "@" in urlsplit(text).netloc:
+                    raise TargetFailure("access", f"Embedded credentials refused in server URL at {sctx}", operation="discover_api_surface")
+            unknown_reasons.append({"ref": sctx, "reason": "templated_server_url"})
+            parsed_servers.append({
+                "url": text,
+                "scheme": text.split("://", 1)[0].lower() if "://" in text else None,
+                "host": None,
+                "port": None,
+                "base_path": None,
+                "templated": True,
+                "relative": "://" not in text,
+            })
+        elif "://" in text:
+            parsed = urlsplit(text)
+            scheme = parsed.scheme.lower()
+            if scheme not in {"http", "https"} or not parsed.hostname:
+                raise TargetFailure("access", f"Disallowed or invalid server URL at {sctx}: {text[:60]!r}", operation="discover_api_surface")
+            if parsed.username is not None or parsed.password is not None:
+                raise TargetFailure("access", f"Embedded credentials refused in server URL at {sctx}", operation="discover_api_surface")
+            parsed_servers.append({
+                "url": text,
+                "scheme": scheme,
+                "host": parsed.hostname.lower(),
+                "port": parsed.port,
+                "base_path": parsed.path or "/",
+                "templated": False,
+                "relative": False,
+            })
+        else:
+            if not text.startswith("/"):
+                raise TargetFailure("access", f"Relative server URL must start with '/' at {sctx}: {text[:80]!r}", operation="discover_api_surface")
+            unknown_reasons.append({"ref": sctx, "reason": "relative_server_url_unbound_host"})
+            parsed_servers.append({
+                "url": text,
+                "scheme": None,
+                "host": None,
+                "port": None,
+                "base_path": text,
+                "templated": False,
+                "relative": True,
+            })
+    return parsed_servers
+
+
 def _parse_single_operation(
     raw_method: str,
     raw_op_obj: Any,
@@ -824,6 +922,10 @@ def _parse_single_operation(
     top_auth_none: bool,
     sec_schemes: dict[str, Any],
     top_bounds: Any,
+    top_servers: list[dict[str, Any]],
+    path_servers: list[dict[str, Any]] | None,
+    path_server_unknown_keys: list[str] | None,
+    path_server_unknown_reasons: list[dict[str, str]] | None,
     flags: list[dict[str, str]],
     surface_unknown_reasons: list[dict[str, str]],
     extra_unknown_reasons: list[dict[str, str]] | None = None,
@@ -931,6 +1033,23 @@ def _parse_single_operation(
     )
     bounds = _parse_bounds(op_obj.get("x-bounds") if "x-bounds" in op_obj else top_bounds, context=op_ctx)
 
+    if "servers" in op_obj:
+        ep_servers = _parse_servers(
+            op_obj["servers"],
+            context=f"{op_ctx}.servers",
+            unknown_keys=unknown_keys,
+            unknown_reasons=unknown_reasons,
+        )
+    elif path_servers is not None:
+        ep_servers = list(path_servers)
+        if path_server_unknown_keys:
+            unknown_keys.extend(path_server_unknown_keys)
+        if path_server_unknown_reasons:
+            unknown_reasons.extend(path_server_unknown_reasons)
+    else:
+        ep_servers = list(top_servers)
+    server_hosts = sorted({s["host"] for s in ep_servers if s.get("host")})
+
     id_seed = f"{source_kind}:{source_name}:{method}:{clean_path}:{callback_expression or ''}"
     ep: dict[str, Any] = {
         "endpoint_id": f"ep:{sha256_hex(id_seed)[:16]}",
@@ -947,6 +1066,8 @@ def _parse_single_operation(
         "params": params,
         "auth": auth,
         "bounds": bounds,
+        "servers": ep_servers,
+        "server_hosts": server_hosts,
         "unknown_keys": sorted(set(unknown_keys)),
         "unknown_reasons": unknown_reasons,
     }
@@ -981,6 +1102,16 @@ def _parse_single_operation(
                         if not isinstance(resolved_item["parameters"], list):
                             raise TargetFailure("malformed", f"Callback parameters for {expr_ctx} must be a list", operation="discover_api_surface")
                         cb_shared = resolved_item["parameters"]
+                    cb_servers: list[dict[str, Any]] | None = None
+                    cb_srv_keys: list[str] = []
+                    cb_srv_reasons: list[dict[str, str]] = []
+                    if "servers" in resolved_item:
+                        cb_servers = _parse_servers(
+                            resolved_item["servers"],
+                            context=f"{expr_ctx}.servers",
+                            unknown_keys=cb_srv_keys,
+                            unknown_reasons=cb_srv_reasons,
+                        )
                     cb_ops_found = 0
                     for cb_method, cb_op in resolved_item.items():
                         if cb_method in _KNOWN_PATH_ITEM_META_KEYS:
@@ -1003,6 +1134,10 @@ def _parse_single_operation(
                             top_auth_none=top_auth_none,
                             sec_schemes=sec_schemes,
                             top_bounds=top_bounds,
+                            top_servers=top_servers,
+                            path_servers=cb_servers,
+                            path_server_unknown_keys=cb_srv_keys,
+                            path_server_unknown_reasons=cb_srv_reasons,
                             flags=flags,
                             surface_unknown_reasons=surface_unknown_reasons,
                             extra_unknown_reasons=[{"ref": cb_ctx, "reason": "runtime_callback_url"}],
@@ -1027,14 +1162,54 @@ def _parse_openapi_spec(
 ) -> tuple[list[dict[str, Any]], list[dict[str, str]]]:
     if not isinstance(spec, dict) or not spec:
         raise TargetFailure("malformed", f"OpenAPI spec {source_name!r} must be a non-empty JSON object", operation="discover_api_surface")
-    paths = spec.get("paths")
-    if not isinstance(paths, dict) or not paths:
-        raise TargetFailure("malformed", f"OpenAPI spec {source_name!r} missing non-empty 'paths' object", operation="discover_api_surface")
+
+    has_paths = "paths" in spec
+    if has_paths and not isinstance(spec["paths"], dict):
+        raise TargetFailure("malformed", f"OpenAPI spec {source_name!r} field 'paths' must be an object", operation="discover_api_surface")
+    paths = spec.get("paths") or {}
+
+    has_webhooks = "webhooks" in spec
+    raw_webhooks = spec.get("webhooks")
+    if has_webhooks and not isinstance(raw_webhooks, dict):
+        raise TargetFailure("malformed", f"Field 'webhooks' in {source_name!r} must be an object", operation="discover_api_surface")
+    has_nonempty_webhooks = isinstance(raw_webhooks, dict) and len(raw_webhooks) > 0
+    if not paths and not has_nonempty_webhooks:
+        raise TargetFailure(
+            "malformed",
+            f"OpenAPI spec {source_name!r} missing non-empty 'paths' or 'webhooks' object",
+            operation="discover_api_surface",
+        )
 
     surface_unknown_reasons: list[dict[str, str]] = [
         {"ref": f"{source_name}.{k}", "reason": f"unknown_key:{k}"}
         for k in sorted(set(spec.keys()) - _KNOWN_OPENAPI_TOP_KEYS)
     ]
+
+    raw_ver = spec.get("openapi")
+    if not isinstance(raw_ver, str) or not _OPENAPI_V3_RX.match(raw_ver.strip()):
+        surface_unknown_reasons.append({"ref": f"{source_name}.openapi", "reason": "missing_or_unsupported_openapi_version"})
+
+    raw_info = spec.get("info")
+    if (
+        not isinstance(raw_info, dict)
+        or not isinstance(raw_info.get("title"), str)
+        or not raw_info["title"].strip()
+        or not isinstance(raw_info.get("version"), str)
+        or not raw_info["version"].strip()
+    ):
+        surface_unknown_reasons.append({"ref": f"{source_name}.info", "reason": "missing_or_incomplete_info"})
+
+    top_servers: list[dict[str, Any]] = []
+    if "servers" in spec:
+        top_server_unknown_keys: list[str] = []
+        top_servers = _parse_servers(
+            spec["servers"],
+            context=f"{source_name}.servers",
+            unknown_keys=top_server_unknown_keys,
+            unknown_reasons=surface_unknown_reasons,
+        )
+        for uk in top_server_unknown_keys:
+            surface_unknown_reasons.append({"ref": f"{source_name}.servers", "reason": f"unknown_key:{uk}"})
 
     has_top_sec = "security" in spec
     top_sec = spec.get("security")
@@ -1062,6 +1237,17 @@ def _parse_openapi_spec(
                 raise TargetFailure("malformed", f"Path parameters for {raw_path!r} must be a list", operation="discover_api_surface")
             shared_params = path_item["parameters"]
 
+        path_servers: list[dict[str, Any]] | None = None
+        path_srv_keys: list[str] = []
+        path_srv_reasons: list[dict[str, str]] = []
+        if "servers" in path_item:
+            path_servers = _parse_servers(
+                path_item["servers"],
+                context=f"{source_name}:{clean_path}.servers",
+                unknown_keys=path_srv_keys,
+                unknown_reasons=path_srv_reasons,
+            )
+
         ops_in_path = 0
         for raw_method, op_obj in path_item.items():
             if raw_method in _KNOWN_PATH_ITEM_META_KEYS:
@@ -1085,6 +1271,10 @@ def _parse_openapi_spec(
                 top_auth_none=top_auth_none,
                 sec_schemes=sec_schemes,
                 top_bounds=top_bounds,
+                top_servers=top_servers,
+                path_servers=path_servers,
+                path_server_unknown_keys=path_srv_keys,
+                path_server_unknown_reasons=path_srv_reasons,
                 flags=flags,
                 surface_unknown_reasons=surface_unknown_reasons,
             )
@@ -1093,11 +1283,12 @@ def _parse_openapi_spec(
             endpoints.extend(cb_eps)
         if ops_in_path == 0:
             surface_unknown_reasons.append({"ref": f"{source_name}:{clean_path}", "reason": "path_item_no_operations"})
+            for uk in path_srv_keys:
+                surface_unknown_reasons.append({"ref": f"{source_name}:{clean_path}.servers", "reason": f"unknown_key:{uk}"})
+            surface_unknown_reasons.extend(path_srv_reasons)
 
-    if "webhooks" in spec:
-        raw_webhooks = spec["webhooks"]
-        if not isinstance(raw_webhooks, dict):
-            raise TargetFailure("malformed", f"Field 'webhooks' in {source_name!r} must be an object", operation="discover_api_surface")
+    if has_webhooks:
+        assert isinstance(raw_webhooks, dict)
         if not raw_webhooks:
             surface_unknown_reasons.append({"ref": f"{source_name}:webhooks", "reason": "empty_webhooks"})
         else:
@@ -1116,6 +1307,16 @@ def _parse_openapi_spec(
                     if not isinstance(witem["parameters"], list):
                         raise TargetFailure("malformed", f"Webhook parameters for {wctx} must be a list", operation="discover_api_surface")
                     w_shared = witem["parameters"]
+                w_servers: list[dict[str, Any]] | None = None
+                w_srv_keys: list[str] = []
+                w_srv_reasons: list[dict[str, str]] = []
+                if "servers" in witem:
+                    w_servers = _parse_servers(
+                        witem["servers"],
+                        context=f"{wctx}.servers",
+                        unknown_keys=w_srv_keys,
+                        unknown_reasons=w_srv_reasons,
+                    )
                 w_ops = 0
                 for raw_method, op_obj in witem.items():
                     if raw_method in _KNOWN_PATH_ITEM_META_KEYS:
@@ -1137,6 +1338,10 @@ def _parse_openapi_spec(
                         top_auth_none=top_auth_none,
                         sec_schemes=sec_schemes,
                         top_bounds=top_bounds,
+                        top_servers=top_servers,
+                        path_servers=w_servers,
+                        path_server_unknown_keys=w_srv_keys,
+                        path_server_unknown_reasons=w_srv_reasons,
                         flags=flags,
                         surface_unknown_reasons=surface_unknown_reasons,
                     )
@@ -1145,6 +1350,9 @@ def _parse_openapi_spec(
                     endpoints.extend(cb_eps)
                 if w_ops == 0:
                     surface_unknown_reasons.append({"ref": wctx, "reason": "webhook_no_operations"})
+                    for uk in w_srv_keys:
+                        surface_unknown_reasons.append({"ref": f"{wctx}.servers", "reason": f"unknown_key:{uk}"})
+                    surface_unknown_reasons.extend(w_srv_reasons)
 
     return endpoints, surface_unknown_reasons
 
@@ -1360,6 +1568,8 @@ def _parse_html_forms(
             # HTML forms cannot prove server-side auth or rate-limit bounds.
             "auth": {"status": "unknown", "auth_state": "unknown", "required": None, "schemes": [], "unauthenticated": None, "csrf_hint": csrf_hint},
             "bounds": {"status": "unknown", "values": {}},
+            "servers": [],
+            "server_hosts": [],
             "unknown_keys": [],
             "unknown_reasons": [],
         }
@@ -1409,6 +1619,8 @@ def _parse_html_forms(
                 "params": list(params),
                 "auth": {"status": "unknown", "auth_state": "unknown", "required": None, "schemes": [], "unauthenticated": None, "csrf_hint": csrf_hint},
                 "bounds": {"status": "unknown", "values": {}},
+                "servers": [],
+                "server_hosts": [],
                 "unknown_keys": [],
                 "unknown_reasons": [{"ref": f"{source_name}:form[{idx}].override[{ov_idx}]", "reason": "form_button_override"}],
             }
@@ -1501,6 +1713,8 @@ def _seal_body(
                 "safety_status": e["safety_status"],
                 "auth": e["auth"],
                 "bounds": e["bounds"],
+                "servers": e.get("servers") or [],
+                "server_hosts": e.get("server_hosts") or [],
                 "params": e["params"],
                 "unknown_field_count": e["unknown_field_count"],
                 "unknown_keys": e["unknown_keys"],
@@ -1738,6 +1952,8 @@ def _evaluate(
             "auth_status": e["auth"]["status"],
             "auth_state": e["auth"].get("auth_state", e["auth"]["status"]),
             "bounds_status": e["bounds"]["status"],
+            "servers": e.get("servers") or [],
+            "server_hosts": e.get("server_hosts") or [],
             "param_count": len(e["params"]),
             "unknown_field_count": e["unknown_field_count"],
             "declared": True,
