@@ -99,3 +99,20 @@ def test_blood_effects_card_parity_and_declared_limitations() -> None:
         "unkeyed SHA-256",
     ):
         assert token in section, f"Missing {token!r} in CARD.md Declared Limitations & De-Scopes"
+
+
+def test_relabelled_fake_blocked_via_gov_adapter() -> None:
+    manifest = json.loads(FIXTURE_MANIFEST.read_text(encoding="utf-8"))
+    manifest["surface"] = "prod"
+    manifest["boundary_handlers"] = {
+        "kv.store": {
+            "service": "kv.store",
+            "handler_kind": "real",
+            "is_fake": False,
+            "responses": {"get_config": {"retry_limit": 1}},
+        }
+    }
+    manifest["boundary_calls"] = []
+    with pytest.raises(io_guard.TargetFailure) as exc:
+        gov_be.evaluate_blood_effects(manifest)
+    assert exc.value.failure_kind == "access"

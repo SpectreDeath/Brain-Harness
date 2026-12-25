@@ -408,11 +408,11 @@ def test_negative_fake_leaking_to_prod_surface(tmp_path: Path) -> None:
             raise RuntimeError("boom")
     assert be.current_boundary() is None
 
-    # Subsequent prod boundary with real handler succeeds cleanly
+    # Subsequent prod boundary with a genuine real handler (no canned responses) succeeds cleanly
     real_b = be.EffectBoundary(
         declared_needs=["kv.store"],
         declared_fails=["io"],
-        handlers={"kv.store": be.make_real_handler("kv.store", responses={"get": "real"})},
+        handlers={"kv.store": be.make_real_handler("kv.store", impl=lambda _op, _p: "real")},
         surface="prod",
     )
     assert real_b.perform("kv.store", "get", {}) == "real"
@@ -560,3 +560,191 @@ def test_positive_shrinking_replay_and_compb_recipe_binding(tmp_path: Path) -> N
     res = runner.invoke(compose_cli.cli, ["check-effects", str(recipe_path), "--strict"])
     assert res.exit_code == 0, res.output
     assert json.loads(res.output)["fails_coverage_status"] == "declared"
+
+
+# ---------------------------------------------------------------------------
+# Item 1: Relabelled fake (canned responses/error_map) must not read prod-eligible
+# ---------------------------------------------------------------------------
+
+
+def test_negative_relabelled_fake_canned_responses_refused_on_prod(tmp_path: Path) -> None:
+    """Policy verdict: any declared `responses` or `error_map` mapping (including empty `{}`)
+    is structurally a canned stub and therefore classified as fake regardless of `handler_kind`
+    or `is_fake` label. Only handlers with no canned tables are prod-eligible.
+    """
+    recipe_path = REPO_ROOT / "recipes" / "blood_effects_kg_chain.json"
+
+    def _base_manifest(handler_spec: dict[str, Any], *, surface: str = "prod") -> dict[str, Any]:
+        return {
+            "schema": be.BLOOD_EFFECTS_MANIFEST_SCHEMA,
+            "case_id": "Case-Relabelled-Fake",
+            "surface": surface,
+            "strict_effects": True,
+            "fail_on_unknown_fails": False,
+            "steps": [
+                {
+                    "id": "fetch",
+                    "needs": {"services": ["kv.store"]},
+                    "fails": {"errors": ["io"]},
+                    "performed_effects": ["kv.store"],
+                }
+            ],
+            "boundary_handlers": {"kv.store": handler_spec},
+            "boundary_calls": [],
+        }
+
+    # 1. handler_kind="real" + non-empty responses on prod -> refused
+    relabelled_non_empty = {
+        "service": "kv.store",
+        "handler_kind": "real",
+        "is_fake": False,
+        "responses": {"get": {"v": 1}},
+    }
+    with pytest.raises(be.BloodEffectsFailure) as e1:
+        be.evaluate_blood_effects_manifest(_base_manifest(relabelled_non_empty, surface="prod"))
+    assert e1.value.failure_kind == "fake_leak_to_prod"
+
+    with pytest.raises(be.BloodEffectsFailure) as e1_b:
+        be.EffectBoundary(
+            declared_needs=["kv.store"],
+            declared_fails=["io"],
+            handlers={"kv.store": relabelled_non_empty},
+            surface="prod",
+        )
+    assert e1_b.value.failure_kind == "fake_leak_to_prod"
+
+    with pytest.raises(ComposeFailure) as e1_dag:
+        run_recipe(
+            recipe_path,
+            workspace_root=REPO_ROOT,
+            run_dir=tmp_path / "relabelled_prod",
+            provide_handlers={"kv.store": relabelled_non_empty},
+            surface="prod",
+        )
+    assert e1_dag.value.failure_kind == "access"
+
+    # 2. handler_kind="real" + empty responses={} -> still classified as canned fake (verdict explicit)
+    relabelled_empty = {
+        "service": "kv.store",
+        "handler_kind": "real",
+        "is_fake": False,
+        "responses": {},
+    }
+    with pytest.raises(be.BloodEffectsFailure) as e2_prod:
+        be.evaluate_blood_effects_manifest(_base_manifest(relabelled_empty, surface="prod"))
+    assert e2_prod.value.failure_kind == "fake_leak_to_prod"
+
+    rep_empty_test = be.evaluate_blood_effects_manifest(_base_manifest(relabelled_empty, surface="test"))
+    assert rep_empty_test["used_fakes"] is True
+    assert rep_empty_test["fake_services"] == ["kv.store"]
+    assert rep_empty_test["prod_eligible"] is False
+    with pytest.raises(be.BloodEffectsFailure) as e2_ver:
+        be.verify_prod_surface_report(rep_empty_test)
+    assert e2_ver.value.failure_kind == "fake_leak_to_prod"
+
+    # 3. real + responses with explicit is_fake=False on test still reports fake & not prod-eligible
+    rep_relabelled_test = be.evaluate_blood_effects_manifest(_base_manifest(relabelled_non_empty, surface="test"))
+    assert rep_relabelled_test["used_fakes"] is True
+    assert rep_relabelled_test["fake_services"] == ["kv.store"]
+    assert rep_relabelled_test["prod_eligible"] is False
+    assert rep_relabelled_test["receipt"]["prod_eligible"] is False
+    with pytest.raises(be.BloodEffectsFailure) as e3_ver:
+        be.verify_prod_surface_report(rep_relabelled_test)
+    assert e3_ver.value.failure_kind == "fake_leak_to_prod"
+
+    # 4. error_map (non-empty and empty {}) also marks handler fake and make_real_handler rejects both
+    for err_map in ({"get": "io"}, {}):
+        with pytest.raises(be.BloodEffectsFailure) as e_em:
+            be.evaluate_blood_effects_manifest(
+                _base_manifest(
+                    {"service": "kv.store", "handler_kind": "real", "is_fake": False, "error_map": err_map},
+                    surface="prod",
+                )
+            )
+        assert e_em.value.failure_kind == "fake_leak_to_prod"
+        with pytest.raises(be.BloodEffectsFailure) as e_mk_em:
+            be.make_real_handler("kv.store", error_map=err_map)
+        assert e_mk_em.value.failure_kind == "fake_leak_to_prod"
+
+    with pytest.raises(be.BloodEffectsFailure) as e_mk_r:
+        be.make_real_handler("kv.store", responses={"get": 1})
+    assert e_mk_r.value.failure_kind == "fake_leak_to_prod"
+
+    # 5. Case-variant handler_kind with responses -> malformed on both prod and test
+    for bad_kind in ("Real", "REAL", "Fake", "FAKE"):
+        for surf in ("prod", "test"):
+            with pytest.raises(be.BloodEffectsFailure) as e_kind:
+                be.evaluate_blood_effects_manifest(
+                    _base_manifest(
+                        {"service": "kv.store", "handler_kind": bad_kind, "is_fake": False, "responses": {"get": 1}},
+                        surface=surf,
+                    )
+                )
+            assert e_kind.value.failure_kind == "malformed"
+
+    # 6. Wrong-type responses (string, list, int, bool, explicit null) with real label -> malformed
+    for bad_resp in ("canned", ["canned"], 123, True, None):
+        with pytest.raises(be.BloodEffectsFailure) as e_rt:
+            be.evaluate_blood_effects_manifest(
+                _base_manifest(
+                    {"service": "kv.store", "handler_kind": "real", "is_fake": False, "responses": bad_resp},
+                    surface="prod",
+                )
+            )
+        assert e_rt.value.failure_kind == "malformed"
+
+    # 7. String-bool __blood_fake__ on callable rejected (not silently treated as real)
+    def _str_fake_fn(*_args: Any) -> Any:
+        return "ok"
+
+    _str_fake_fn.__blood_fake__ = "true"  # type: ignore[attr-defined]
+    with pytest.raises(be.BloodEffectsFailure) as e_sf:
+        be.assert_no_fake_on_prod({"kv.store": _str_fake_fn}, surface="prod")
+    assert e_sf.value.failure_kind == "malformed"
+
+    with pytest.raises(ComposeFailure) as e_sf_dag:
+        run_recipe(
+            recipe_path,
+            workspace_root=REPO_ROOT,
+            run_dir=tmp_path / "str_fake_exec",
+            executor=_str_fake_fn,
+            surface="prod",
+        )
+    assert e_sf_dag.value.failure_kind == "malformed"
+
+    # 8. Declared fake on prod still refused
+    with pytest.raises(be.BloodEffectsFailure) as e_df:
+        be.evaluate_blood_effects_manifest(
+            _base_manifest(
+                {"service": "kv.store", "handler_kind": "fake", "is_fake": True, "responses": {"get": 1}},
+                surface="prod",
+            )
+        )
+    assert e_df.value.failure_kind == "fake_leak_to_prod"
+
+    # 9. Genuine real handler with no canned responses still prod-eligible
+    genuine_real = {"service": "kv.store", "handler_kind": "real", "is_fake": False}
+    rep_real = be.evaluate_blood_effects_manifest(_base_manifest(genuine_real, surface="prod"))
+    assert rep_real["used_fakes"] is False
+    assert rep_real["fake_services"] == []
+    assert rep_real["prod_eligible"] is True
+    assert be.verify_prod_surface_report(rep_real)["prod_eligible"] is True
+
+    real_b = be.EffectBoundary(
+        declared_needs=["kv.store"],
+        declared_fails=["io"],
+        handlers={"kv.store": be.make_real_handler("kv.store", impl=lambda _op, _p: "live")},
+        surface="prod",
+    )
+    assert real_b.perform("kv.store", "get", {}) == "live"
+    assert real_b.summary()["prod_eligible"] is True
+
+    # 10. Fake off-prod (surface="test") still allowed
+    rep_test = be.evaluate_blood_effects_manifest(
+        _base_manifest(
+            {"service": "kv.store", "handler_kind": "fake", "is_fake": True, "responses": {"get": 1}},
+            surface="test",
+        )
+    )
+    assert rep_test["used_fakes"] is True
+    assert rep_test["prod_eligible"] is False

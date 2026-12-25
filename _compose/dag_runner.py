@@ -20,6 +20,7 @@ from .blood_effects import (
     check_recipe_effects,
     coerce_service_handler,
     evaluate_property_gate,
+    is_fake_callable,
     map_blood_failure_to_compose,
     require_exact_bool,
     validate_surface,
@@ -563,7 +564,7 @@ def run_recipe(
     try:
         strict_val = require_exact_bool(strict_effects, field="strict_effects")
         surf = validate_surface(surface)
-        if surf == "prod" and executor is not None and getattr(executor, "__blood_fake__", False) is True:
+        if executor is not None and is_fake_callable(executor, field="executor.__blood_fake__") and surf == "prod":
             raise BloodEffectsFailure(
                 "fake_leak_to_prod",
                 "Fake executor callable cannot leak onto surface='prod' (run_recipe)",
@@ -792,7 +793,7 @@ def run_recipe(
             fake_svcs = sorted(
                 str(svc)
                 for svc, raw in provide_handlers.items()
-                if coerce_service_handler(str(svc), raw).is_fake
+                if coerce_service_handler(str(svc), raw).effective_is_fake
             )
             core_body["effects_boundary"] = {
                 "surface": surf,

@@ -467,6 +467,32 @@ class ServiceHandler:
             raise BloodEffectsFailure("malformed", f"Handler {self.service!r} 'responses' must be a mapping", field="responses")
         if self.error_map is not None and not isinstance(self.error_map, Mapping):
             raise BloodEffectsFailure("malformed", f"Handler {self.service!r} 'error_map' must be a mapping", field="error_map")
+        if self.impl is not None:
+            if not callable(self.impl):
+                raise BloodEffectsFailure("malformed", f"Handler {self.service!r} 'impl' must be callable", field="impl")
+            is_fake_callable(self.impl, field=f"handlers.{self.service}.impl.__blood_fake__")
+
+    @property
+    def has_canned_responses(self) -> bool:
+        """Any declared responses/error_map mapping (including empty {}) is a canned stub."""
+        return self.responses is not None or self.error_map is not None
+
+    @property
+    def effective_is_fake(self) -> bool:
+        """Shape overrides label: canned responses/error_map or fake tag always classify as fake."""
+        return (
+            self.is_fake
+            or self.handler_kind == "fake"
+            or self.has_canned_responses
+            or is_fake_callable(self.impl, field=f"handlers.{self.service}.impl.__blood_fake__")
+        )
+
+
+def is_fake_callable(fn: Any, *, field: str = "impl.__blood_fake__") -> bool:
+    """Return exact boolean ``__blood_fake__`` tag on a callable (reject string-bools)."""
+    if fn is None or not hasattr(fn, "__blood_fake__"):
+        return False
+    return require_exact_bool(fn.__blood_fake__, field=field)
 
 
 def mark_fake_handler(fn: Callable[..., Any]) -> Callable[..., Any]:
@@ -501,20 +527,26 @@ def make_real_handler(
     responses: Mapping[str, Any] | None = None,
     error_map: Mapping[str, str] | None = None,
 ) -> ServiceHandler:
-    """Create a production-eligible handler declaration."""
-    if impl is not None and getattr(impl, "__blood_fake__", False) is True:
+    """Create a production-eligible handler declaration (no canned responses/error_map allowed)."""
+    if impl is not None and is_fake_callable(impl, field="impl.__blood_fake__"):
         raise BloodEffectsFailure(
             "fake_leak_to_prod",
             f"Cannot wrap a test-fake callable as a real handler for {service!r}",
             field="impl",
+        )
+    if responses is not None or error_map is not None:
+        raise BloodEffectsFailure(
+            "fake_leak_to_prod",
+            f"Real handler for {service!r} cannot carry canned responses/error_map (use make_fake_handler on surface='test')",
+            field="responses" if responses is not None else "error_map",
         )
     return ServiceHandler(
         service=service,
         handler_kind="real",
         is_fake=False,
         impl=impl,
-        responses=dict(responses) if responses is not None else None,
-        error_map=dict(error_map) if error_map is not None else None,
+        responses=None,
+        error_map=None,
     )
 
 
@@ -543,7 +575,6 @@ def coerce_service_handler(service: str, raw: Any) -> ServiceHandler:
                 f"Handler key {service!r} does not match spec service {declared_svc!r}",
                 field=f"handlers.{service}.service",
             )
-        kind = raw.get("handler_kind")
         if "is_fake" not in raw:
             raise BloodEffectsFailure(
                 "malformed",
@@ -551,17 +582,43 @@ def coerce_service_handler(service: str, raw: Any) -> ServiceHandler:
                 field=f"handlers.{service}.is_fake",
             )
         is_fake = require_exact_bool(raw["is_fake"], field=f"handlers.{service}.is_fake")
-        if kind is None:
-            kind = "fake" if is_fake else "real"
+        if "handler_kind" in raw:
+            raw_kind = raw["handler_kind"]
+            if not isinstance(raw_kind, str) or raw_kind not in VALID_HANDLER_KINDS:
+                raise BloodEffectsFailure(
+                    "malformed",
+                    f"handler_kind for {service!r} must be one of {sorted(VALID_HANDLER_KINDS)}, got {raw_kind!r}",
+                    field=f"handlers.{service}.handler_kind",
+                )
+        else:
+            raw_kind = "fake" if is_fake else "real"
+        raw_resp: Any = None
+        if "responses" in raw:
+            raw_resp = raw["responses"]
+            if not isinstance(raw_resp, Mapping):
+                raise BloodEffectsFailure(
+                    "malformed",
+                    f"Handler {service!r} 'responses' must be a mapping (got {type(raw_resp).__name__})",
+                    field=f"handlers.{service}.responses",
+                )
+        raw_err: Any = None
+        if "error_map" in raw:
+            raw_err = raw["error_map"]
+            if not isinstance(raw_err, Mapping):
+                raise BloodEffectsFailure(
+                    "malformed",
+                    f"Handler {service!r} 'error_map' must be a mapping (got {type(raw_err).__name__})",
+                    field=f"handlers.{service}.error_map",
+                )
         return ServiceHandler(
             service=service,
-            handler_kind=str(kind),
+            handler_kind=raw_kind,
             is_fake=is_fake,
-            responses=raw.get("responses"),
-            error_map=raw.get("error_map"),
+            responses=raw_resp,
+            error_map=raw_err,
         )
     if callable(raw):
-        is_fake_fn = bool(getattr(raw, "__blood_fake__", False))
+        is_fake_fn = is_fake_callable(raw, field=f"handlers.{service}.__blood_fake__")
         return ServiceHandler(
             service=service,
             handler_kind="fake" if is_fake_fn else "real",
@@ -581,7 +638,7 @@ def assert_no_fake_on_prod(
     surface: str,
     context: str = "boundary",
 ) -> None:
-    """Refuse any test fake handler (and any string-bool ``is_fake``) on ``surface='prod'``."""
+    """Refuse any test fake or canned-response handler (and any string-bool ``is_fake``) on ``surface='prod'``."""
     surf = validate_surface(surface)
     if not handlers:
         return
@@ -589,14 +646,11 @@ def assert_no_fake_on_prod(
         raise BloodEffectsFailure("malformed", f"Handlers mapping must be an object ({context})", field="handlers")
     for svc, raw in handlers.items():
         handler = coerce_service_handler(str(svc), raw)
-        if surf == "prod" and (
-            handler.is_fake
-            or handler.handler_kind == "fake"
-            or (handler.impl is not None and getattr(handler.impl, "__blood_fake__", False) is True)
-        ):
+        if surf == "prod" and handler.effective_is_fake:
+            reason_extra = " (canned responses/error_map present)" if handler.has_canned_responses and not handler.is_fake else ""
             raise BloodEffectsFailure(
                 "fake_leak_to_prod",
-                f"Fake handler for service {svc!r} cannot leak onto surface='prod' ({context})",
+                f"Fake handler for service {svc!r}{reason_extra} cannot leak onto surface='prod' ({context})",
                 field=f"handlers.{svc}",
             )
 
@@ -629,7 +683,7 @@ class EffectBoundary:
 
     @property
     def fake_services(self) -> list[str]:
-        return sorted(svc for svc, h in self.handlers.items() if h.is_fake or h.handler_kind == "fake")
+        return sorted(svc for svc, h in self.handlers.items() if h.effective_is_fake)
 
     @property
     def used_fakes(self) -> bool:
@@ -659,16 +713,14 @@ class EffectBoundary:
                 f"No handler provided for declared service {service!r} in step {self.step_id!r}",
                 field=f"handlers.{service}",
             )
-        if self.surface == "prod" and (
-            handler.is_fake
-            or handler.handler_kind == "fake"
-            or (handler.impl is not None and getattr(handler.impl, "__blood_fake__", False) is True)
-        ):
+        if self.surface == "prod" and handler.effective_is_fake:
+            reason_extra = " (canned responses/error_map present)" if handler.has_canned_responses and not handler.is_fake else ""
             raise BloodEffectsFailure(
                 "fake_leak_to_prod",
-                f"Fake handler for service {service!r} cannot execute on surface='prod' ({self.step_id!r})",
+                f"Fake handler for service {service!r}{reason_extra} cannot execute on surface='prod' ({self.step_id!r})",
                 field=f"handlers.{service}",
             )
+        effective_kind = "fake" if handler.effective_is_fake else "real"
 
         clean_payload = dict(payload or {})
         payload_sha = sha256_hex(canonical_json(clean_payload))
@@ -685,7 +737,7 @@ class EffectBoundary:
             self.call_log.append({
                 "service": service,
                 "operation": operation,
-                "handler_kind": handler.handler_kind,
+                "handler_kind": effective_kind,
                 "payload_sha256": payload_sha,
                 "outcome": "error",
                 "error_kind": exc.error_kind,
@@ -701,7 +753,7 @@ class EffectBoundary:
         self.call_log.append({
             "service": service,
             "operation": operation,
-            "handler_kind": handler.handler_kind,
+            "handler_kind": effective_kind,
             "payload_sha256": payload_sha,
             "outcome": "ok",
             "error_kind": None,
@@ -1692,9 +1744,9 @@ def evaluate_blood_effects_manifest(
             step_boundaries.append(b_res)
             all_fake_svcs.update(b_res["fake_services"])
 
-    # Also detect declared fake handlers even if no boundary call ran
+    # Also detect declared or structurally canned fake handlers even if no boundary call ran
     for svc, raw_h in handlers.items():
-        if coerce_service_handler(str(svc), raw_h).is_fake:
+        if coerce_service_handler(str(svc), raw_h).effective_is_fake:
             all_fake_svcs.add(str(svc))
 
     used_fakes = bool(all_fake_svcs)
