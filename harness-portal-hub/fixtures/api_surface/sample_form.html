@@ -1,0 +1,11 @@
+<!doctype html>
+<html>
+<head><title>Sample Form</title><script>eval("never_run")</script></head>
+<body>
+  <form id="feedback-form" action="/feedback" method="post">
+    <input type="text" name="topic" maxlength="64" required />
+    <textarea name="message" maxlength="512"></textarea>
+    <input type="hidden" name="csrf_token" />
+  </form>
+</body>
+</html>

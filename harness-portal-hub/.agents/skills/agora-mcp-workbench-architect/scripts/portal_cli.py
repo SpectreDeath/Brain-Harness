@@ -22,6 +22,7 @@ for _p in (_SCRIPT_DIR, _TOOLS_DIR):
         sys.path.insert(0, str(_p))
 
 from portal_core.acp_bridge import route_acp_handoff, validate_agent_card  # noqa: E402
+from portal_core.api_discovery import run_api_surface_manifest  # noqa: E402
 from portal_core.connections import (  # noqa: E402
     adapt_connection,
     bind_connection,
@@ -482,6 +483,23 @@ def cmd_connections_import(bundle_file: str, replace: bool, workspace: str, regi
 def cmd_connections_map(workspace: str, registry: str | None) -> None:
     """Derive a live kg_triples/1 wiring map from the registry and health checks."""
     _guarded_run(lambda w: build_wiring_map(w, registry_path=registry), workspace)
+
+
+@cli.command("discover-api")
+@click.argument("manifest", type=click.Path(exists=True, dir_okay=False))
+@click.option("--detail", type=click.Choice(["auto", "summary", "complete"]), default="summary", show_default=True)
+@click.option("-o", "--output", type=click.Path(dir_okay=False), default=None)
+def cmd_discover_api(manifest: str, detail: str, output: str | None) -> None:
+    """Derive typed API surface ports from declared OpenAPI-like JSON and HTML forms (no live network)."""
+    def _run(path: str) -> dict[str, Any]:
+        report = run_api_surface_manifest(path)
+        payload = {k: v for k, v in report.items() if k not in ("bundle", "kg_triples")} if detail == "summary" else report
+        if output:
+            out_p = Path(output)
+            out_p.parent.mkdir(parents=True, exist_ok=True)
+            out_p.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        return payload
+    _guarded_run(_run, manifest)
 
 
 if __name__ == "__main__":
