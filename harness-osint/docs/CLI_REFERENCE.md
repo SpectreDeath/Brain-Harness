@@ -108,7 +108,7 @@ All case commands connect directly to external folders/drives (`--cases-dir` or 
 
 - Seals (`evitem:`, `ev:`, `case:`, and `compb:`) are unkeyed SHA-256 tamper-evident digests (not keyed signatures).
 - Independence collapse handles declared derivation chains, shared `origin_id`, and exact `capture_sha256` matches; undeclared syndication or paraphrased rewrites remain a residual.
-- Uncertainty `u` is derived explicitly via `u_basis` (no silent fixed `u=0.40`); gates evaluate `[b, b+u]` bounds and enforce `b <= d` tie = no-pass (`UNCERTAIN`).
+- Uncertainty `u` is derived explicitly via `u_basis` (no silent fixed `u=0.40`); scoring floors and threshold bounds prevent manifest weakening (`disconfirmation_weight >= 2.0`, `prior_weight_W >= 2.0`, `b_min >= 0.60`, `u_max <= 0.35`, `p_max <= 0.35`), gates evaluate `[b, b+u]` bounds and enforce `b <= d` tie = no-pass (`UNCERTAIN`), and any unknown key blocks decisive gate verdicts (`ALLOW`/`REFUSE`) to `UNCERTAIN`/`UNKNOWN`.
 - Identity and link claims are scored separately; `name_match` items stay `candidate_only` (`establishes_identity: false`).
 - Absence of evidence or contradictions is claimable only when coverage declares `status="complete"`, `truncated=false`, `omitted_count=0`, `search_space_complete=true`, zero unknown keys, and zero epistemic penalties.
 - Embedded exec/prompt-override strings are flagged via static regexes and never executed; novel obfuscated payloads remain a residual.

@@ -12,6 +12,7 @@ No third-party dependencies, no live network calls, no script/code execution.
 from __future__ import annotations
 
 from collections import defaultdict, deque
+from collections.abc import Sequence
 from datetime import datetime, timezone
 import json
 import math
@@ -178,20 +179,26 @@ _PROMPT_OVERRIDE_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
 CORROBORATION_LIMITATIONS: tuple[str, ...] = (
     "Unkeyed SHA-256 seals (evitem:, ev:, case:, compb:) detect accidental edits and inconsistent re-seals, not keyed cryptographic signatures or adversarial root-of-trust forgery.",
     "Independence collapse covers explicitly declared derivation chains (primary/cites/syndicates/derived_from), shared origin_id, and exact capture_sha256 matches; undeclared syndication or paraphrased wire rewrites remain a declared residual.",
-    "Uncertainty u is derived explicitly from prior_weight_W plus epistemic penalties (unknown derivation, anonymous/unattributed source, stale/future/undated timestamp, unhashed capture, circular derivation cycles, conflicted units, name-match candidates, and quarantined unknown-key items); no silent fixed u=0.40 is used.",
+    "Uncertainty u is derived explicitly from prior_weight_W plus epistemic penalties (unknown derivation, anonymous/unattributed source, stale/future/undated timestamp, unhashed capture, circular derivation cycles, conflicted units, name-match candidates, and quarantined unknown-key items); no silent fixed u=0.40 is used. Manifest inputs cannot weaken scoring: disconfirmation_weight >= 2.0, prior_weight_W >= 2.0, b_min >= 0.60, u_max <= 0.35, and p_max <= 0.35.",
+    "Any unknown key anywhere in the manifest, claim, identity_claim, coverage, gate_thresholds, evidence items, or derivation objects blocks decisive gate verdicts (ALLOW and REFUSE) to UNCERTAIN/UNKNOWN and blocks absence_claimable.",
     "Identity and link claims are scored strictly separately; name-match evidence is always recorded as candidate_only and never establishes identity or corroborates a claimed link.",
     "Absence of evidence or absence of contradictions is claimable only when coverage explicitly declares status='complete', truncated=false, omitted_count=0, search_space_complete=true, zero unknown keys, and zero epistemic uncertainty penalties.",
     "Embedded exec and prompt-override scanning uses static regexes over string fields only; claims and evidence are never executed, but novel obfuscated payloads remain a declared residual.",
 )
 
 DEFAULT_FRESHNESS_TTL_SECONDS = 30 * 86400
+MIN_DISCONFIRMATION_WEIGHT = 2.0
+MIN_PRIOR_WEIGHT_W = 2.0
+MIN_GATE_B_MIN = 0.60
+MAX_GATE_U_MAX = 0.35
+MAX_GATE_P_MAX = 0.35
 DEFAULT_DISCONFIRMATION_WEIGHT = 2.0
 DEFAULT_PRIOR_WEIGHT_W = 2.0
 DEFAULT_BASE_RATE = 0.5
 DEFAULT_GATE_THRESHOLDS: dict[str, Any] = {
-    "b_min": 0.60,
-    "u_max": 0.35,
-    "p_max": 0.35,
+    "b_min": MIN_GATE_B_MIN,
+    "u_max": MAX_GATE_U_MAX,
+    "p_max": MAX_GATE_P_MAX,
     "n_min": None,
 }
 
@@ -603,21 +610,32 @@ def _verify_item_integrity(
 # ---------------------------------------------------------------------------
 
 
-def _gate_corroboration(opinion: Opinion, thresholds: dict[str, Any]) -> tuple[dict[str, Any], str]:
-    gate = gate_opinion(
+def _gate_corroboration(
+    opinion: Opinion,
+    thresholds: dict[str, Any],
+    *,
+    unknown_keys: Sequence[str] = (),
+) -> tuple[dict[str, Any], str]:
+    gate = dict(gate_opinion(
         opinion,
         b_min=float(thresholds["b_min"]),
         u_max=float(thresholds["u_max"]),
         p_max=float(thresholds["p_max"]),
         n_min=thresholds["n_min"],
-    )
+    ))
+    gate["reasons"] = list(gate["reasons"])
     if gate["decision"] == "ALLOW" and opinion.b <= opinion.d + 1e-12:
-        gate = dict(gate)
         gate["decision"] = "UNCERTAIN"
-        gate["reasons"] = [
-            *gate["reasons"],
-            f"Belief/disbelief tie or non-majority (b={opinion.b:.6f} <= d={opinion.d:.6f}): tie = no-pass",
-        ]
+        gate["reasons"].append(
+            f"Belief/disbelief tie or non-majority (b={opinion.b:.6f} <= d={opinion.d:.6f}): tie = no-pass"
+        )
+    gate["blocked_by_unknown_keys"] = False
+    if unknown_keys:
+        gate["decision"] = "UNCERTAIN"
+        gate["blocked_by_unknown_keys"] = True
+        gate["reasons"].append(
+            f"Gate blocked by unknown key(s): {', '.join(list(unknown_keys)[:8])}"
+        )
     verdict_map = {
         "ALLOW": "CORROBORATED",
         "REFUSE": "REFUTED",
@@ -849,6 +867,7 @@ def _score_bucket(
     prior_weight_W: float,
     base_rate: float,
     gate_thresholds: dict[str, Any],
+    unknown_keys: Sequence[str] = (),
 ) -> dict[str, Any]:
     graph_info = _analyze_derivation_graph(items)
     pure_cycle_set = set(graph_info["pure_cycle_items"])
@@ -1062,7 +1081,7 @@ def _score_bucket(
             independence_mode="derivation_graph_collapsed",
         )
 
-    gate, verdict = _gate_corroboration(opinion, gate_thresholds)
+    gate, verdict = _gate_corroboration(opinion, gate_thresholds, unknown_keys=unknown_keys)
     u_basis = {
         "assumed_fixed_u": False,
         "kind": "derived_from_prior_and_epistemic_penalties",
@@ -1286,16 +1305,16 @@ def evaluate_corroboration(
         )
     evidence_input_state = "empty" if len(raw_evidence) == 0 else "present"
 
-    # Numeric parameters (strict, no coercion, no NaN/Inf/negatives)
+    # Numeric parameters (strict, no coercion, no NaN/Inf/negatives, floored to prevent weakening)
     disconfirmation_weight = _require_finite_float(
         manifest["disconfirmation_weight"] if "disconfirmation_weight" in manifest else DEFAULT_DISCONFIRMATION_WEIGHT,
         "disconfirmation_weight",
-        strictly_positive=True,
+        min_val=MIN_DISCONFIRMATION_WEIGHT,
     )
     prior_weight_W = _require_finite_float(
         manifest["prior_weight_W"] if "prior_weight_W" in manifest else DEFAULT_PRIOR_WEIGHT_W,
         "prior_weight_W",
-        strictly_positive=True,
+        min_val=MIN_PRIOR_WEIGHT_W,
     )
     base_rate = _require_finite_float(
         manifest["base_rate"] if "base_rate" in manifest else DEFAULT_BASE_RATE,
@@ -1333,9 +1352,18 @@ def evaluate_corroboration(
                 format="corroboration_input",
             )
         _record_unknown_keys(raw_gt, ALLOWED_GATE_KEYS, "gate_thresholds", unknown_keys)
-        for key in ("b_min", "u_max", "p_max"):
-            if key in raw_gt and raw_gt[key] is not None:
-                gate_thresholds[key] = _require_finite_float(raw_gt[key], f"gate_thresholds.{key}", min_val=0.0, max_val=1.0)
+        if "b_min" in raw_gt and raw_gt["b_min"] is not None:
+            gate_thresholds["b_min"] = _require_finite_float(
+                raw_gt["b_min"], "gate_thresholds.b_min", min_val=MIN_GATE_B_MIN, max_val=1.0
+            )
+        if "u_max" in raw_gt and raw_gt["u_max"] is not None:
+            gate_thresholds["u_max"] = _require_finite_float(
+                raw_gt["u_max"], "gate_thresholds.u_max", min_val=0.0, max_val=MAX_GATE_U_MAX
+            )
+        if "p_max" in raw_gt and raw_gt["p_max"] is not None:
+            gate_thresholds["p_max"] = _require_finite_float(
+                raw_gt["p_max"], "gate_thresholds.p_max", min_val=0.0, max_val=MAX_GATE_P_MAX
+            )
         if "n_min" in raw_gt:
             if raw_gt["n_min"] is None:
                 gate_thresholds["n_min"] = None
@@ -1668,6 +1696,9 @@ def evaluate_corroboration(
         omitted = cov_decl.omitted_count + (len(raw_evidence) - b.max_records)
         cov_decl = CoverageDeclaration.partial(omitted_count=omitted, scope=cov_decl.scope, truncated=True)
 
+    # Collect unknown keys before scoring so unknown keys block both claim and identity gates
+    unknown_keys_sorted = sorted(set(unknown_keys))
+
     # Strictly separate claim/link bucket vs identity bucket
     claim_items = [it for it in parsed_items if it["aspect"] != "identity"]
     identity_items = [it for it in parsed_items if it["aspect"] == "identity"]
@@ -1680,6 +1711,7 @@ def evaluate_corroboration(
         prior_weight_W=prior_weight_W,
         base_rate=base_rate,
         gate_thresholds=gate_thresholds,
+        unknown_keys=unknown_keys_sorted,
     )
 
     identity_assessment: dict[str, Any] | None = None
@@ -1691,6 +1723,7 @@ def evaluate_corroboration(
             prior_weight_W=prior_weight_W,
             base_rate=base_rate,
             gate_thresholds=gate_thresholds,
+            unknown_keys=unknown_keys_sorted,
         )
         identity_assessment = {
             "identity_claim": identity_claim_norm,
@@ -1714,7 +1747,6 @@ def evaluate_corroboration(
         }
 
     # Absence honesty
-    unknown_keys_sorted = sorted(set(unknown_keys))
     total_contradicting_items = claim_scored["total_contradicting_items"]
     absence_claimable = bool(
         coverage_explicit
@@ -1850,6 +1882,10 @@ def _assert_opinion_and_gate_consistent(
     breakdown: dict[str, Any],
     u_basis: dict[str, Any],
     expected_claim_type: str | None = None,
+    *,
+    unknown_keys: Sequence[str] = (),
+    recorded_gate_verdict: str | None = None,
+    recorded_corroboration_verdict: str | None = None,
 ) -> None:
     if not isinstance(op_dict, dict) or not isinstance(gate_dict, dict) or not isinstance(breakdown, dict) or not isinstance(u_basis, dict):
         raise TargetFailure(
@@ -1870,11 +1906,19 @@ def _assert_opinion_and_gate_consistent(
 
     r_val = _require_finite_float(breakdown.get("R"), f"{label}.scoring_breakdown.R", min_val=0.0)
     s_raw = _require_finite_float(breakdown.get("S_raw"), f"{label}.scoring_breakdown.S_raw", min_val=0.0)
-    dw = _require_finite_float(breakdown.get("disconfirmation_weight"), f"{label}.scoring_breakdown.disconfirmation_weight", strictly_positive=True)
+    dw = _require_finite_float(
+        breakdown.get("disconfirmation_weight"),
+        f"{label}.scoring_breakdown.disconfirmation_weight",
+        min_val=MIN_DISCONFIRMATION_WEIGHT,
+    )
     s_val = _require_finite_float(breakdown.get("S"), f"{label}.scoring_breakdown.S", min_val=0.0)
-    w_prior = _require_finite_float(breakdown.get("prior_weight_W"), f"{label}.scoring_breakdown.prior_weight_W", strictly_positive=True)
+    w_prior = _require_finite_float(
+        breakdown.get("prior_weight_W"),
+        f"{label}.scoring_breakdown.prior_weight_W",
+        min_val=MIN_PRIOR_WEIGHT_W,
+    )
     u_extra = _require_finite_float(breakdown.get("epistemic_uncertainty_weight"), f"{label}.scoring_breakdown.epistemic_uncertainty_weight", min_val=0.0)
-    w_eff = _require_finite_float(breakdown.get("effective_W"), f"{label}.scoring_breakdown.effective_W", strictly_positive=True)
+    w_eff = _require_finite_float(breakdown.get("effective_W"), f"{label}.scoring_breakdown.effective_W", min_val=MIN_PRIOR_WEIGHT_W)
     base_rate = _require_finite_float(breakdown.get("base_rate"), f"{label}.scoring_breakdown.base_rate", min_val=0.0, max_val=1.0)
 
     if abs(s_val - dw * s_raw) > 1e-4:
@@ -1930,11 +1974,48 @@ def _assert_opinion_and_gate_consistent(
             operation="verify_corroboration_envelope",
             integrity_check="corroboration_internal_consistency",
         )
-    exp_gate, _ = _gate_corroboration(expected_op, thresholds)
+    checked_thresholds = {
+        "b_min": _require_finite_float(
+            thresholds.get("b_min"), f"{label}.gate.thresholds.b_min", min_val=MIN_GATE_B_MIN, max_val=1.0
+        ),
+        "u_max": _require_finite_float(
+            thresholds.get("u_max"), f"{label}.gate.thresholds.u_max", min_val=0.0, max_val=MAX_GATE_U_MAX
+        ),
+        "p_max": _require_finite_float(
+            thresholds.get("p_max"), f"{label}.gate.thresholds.p_max", min_val=0.0, max_val=MAX_GATE_P_MAX
+        ),
+        "n_min": (
+            None
+            if thresholds.get("n_min") is None
+            else _require_finite_float(thresholds.get("n_min"), f"{label}.gate.thresholds.n_min", min_val=0.0)
+        ),
+    }
+    exp_gate, exp_verdict = _gate_corroboration(expected_op, checked_thresholds, unknown_keys=unknown_keys)
     if gate_dict.get("decision") != exp_gate["decision"]:
         raise TargetFailure(
             "integrity",
             f"re-sealed corroboration envelope {label} gate.decision={gate_dict.get('decision')!r} != recomputed {exp_gate['decision']!r}",
+            operation="verify_corroboration_envelope",
+            integrity_check="corroboration_internal_consistency",
+        )
+    if bool(gate_dict.get("blocked_by_unknown_keys", False)) != exp_gate["blocked_by_unknown_keys"]:
+        raise TargetFailure(
+            "integrity",
+            f"re-sealed corroboration envelope {label} gate.blocked_by_unknown_keys disagrees with unknown_keys",
+            operation="verify_corroboration_envelope",
+            integrity_check="corroboration_internal_consistency",
+        )
+    if recorded_gate_verdict is not None and recorded_gate_verdict != exp_gate["decision"]:
+        raise TargetFailure(
+            "integrity",
+            f"re-sealed corroboration envelope {label} gate_verdict={recorded_gate_verdict!r} != recomputed {exp_gate['decision']!r}",
+            operation="verify_corroboration_envelope",
+            integrity_check="corroboration_internal_consistency",
+        )
+    if recorded_corroboration_verdict is not None and recorded_corroboration_verdict != exp_verdict:
+        raise TargetFailure(
+            "integrity",
+            f"re-sealed corroboration envelope {label} corroboration_verdict={recorded_corroboration_verdict!r} != recomputed {exp_verdict!r}",
             operation="verify_corroboration_envelope",
             integrity_check="corroboration_internal_consistency",
         )
@@ -1963,12 +2044,23 @@ def verify_corroboration_envelope(envelope: dict[str, Any]) -> dict[str, Any]:
             integrity_check="corroboration_internal_consistency",
         )
 
+    uk = data.get("unknown_keys")
+    if not isinstance(uk, list) or any(not isinstance(k, str) for k in uk):
+        raise TargetFailure(
+            "integrity",
+            "re-sealed corroboration envelope has invalid unknown_keys list",
+            operation="verify_corroboration_envelope",
+            integrity_check="corroboration_internal_consistency",
+        )
     _assert_opinion_and_gate_consistent(
         "claim",
         data.get("claim_opinion"),
         data.get("gate"),
         data.get("scoring_breakdown"),
         data.get("u_basis"),
+        unknown_keys=uk,
+        recorded_gate_verdict=data.get("gate_verdict"),
+        recorded_corroboration_verdict=data.get("corroboration_verdict"),
     )
     if data.get("identity_assessment") is not None:
         id_a = data["identity_assessment"]
@@ -1979,6 +2071,9 @@ def verify_corroboration_envelope(envelope: dict[str, Any]) -> dict[str, Any]:
             id_a.get("scoring_breakdown"),
             id_a.get("u_basis"),
             expected_claim_type="entity_identity",
+            unknown_keys=uk,
+            recorded_gate_verdict=id_a.get("gate_verdict"),
+            recorded_corroboration_verdict=id_a.get("corroboration_verdict"),
         )
     return data
 

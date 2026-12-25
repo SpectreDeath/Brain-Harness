@@ -468,14 +468,23 @@ def test_support_contradiction_balanced_and_tie_no_pass() -> None:
     assert s_res["corroboration_verdict"] == "CORROBORATED"
 
     # Balanced tie: 2 supports + 1 contradiction (dw=2.0 -> R=2, S=2, W=2 -> b=1/3, d=1/3, u=1/3).
-    # Even with permissive b_min=0.30, tie (b == d) MUST NOT pass!
+    # Manifest cannot weaken b_min below 0.60, so balanced set stays UNCERTAIN.
     bal_items = [_make_item("BS-1"), _make_item("BS-2"), _make_item("BC-1", stance="contradicts")]
     bal_res = verify_corroboration_envelope(
-        evaluate_corroboration(_base_manifest(bal_items, gate_thresholds={"b_min": 0.30, "u_max": 0.40, "p_max": 0.20}))
+        evaluate_corroboration(_base_manifest(bal_items, gate_thresholds={"b_min": 0.60, "u_max": 0.35, "p_max": 0.35}))
     )
     assert bal_res["claim_opinion"]["b"] == pytest.approx(bal_res["claim_opinion"]["d"], abs=1e-6)
     assert bal_res["gate_verdict"] == "UNCERTAIN"
-    assert any("tie = no-pass" in r for r in bal_res["gate"]["reasons"])
+
+    # Directly verify the internal tie = no-pass guard even if a caller passes permissive thresholds.
+    tie_op = corroboration.from_evidence(2.0, 2.0, a=0.5, W=2.0)
+    tie_gate, tie_verdict = corroboration._gate_corroboration(
+        tie_op,
+        {"b_min": 0.30, "u_max": 0.40, "p_max": 0.20, "n_min": None},
+    )
+    assert tie_gate["decision"] == "UNCERTAIN"
+    assert tie_verdict == "UNKNOWN"
+    assert any("tie = no-pass" in r for r in tie_gate["reasons"])
 
 
 # ---------------------------------------------------------------------------
@@ -655,3 +664,179 @@ def test_cli_bundle_kg_export_and_limitations() -> None:
     assert out["claim_opinion"]["interval"] == [0.5, 0.75]
     assert "limitations" in out and len(out["limitations"]) >= 5
     assert "bundle" not in out and "envelope" not in out
+
+
+# ---------------------------------------------------------------------------
+# 15. Security fix matrix: weight floors, bounded thresholds, unknown keys block gate
+# ---------------------------------------------------------------------------
+
+
+def _reseal_corroboration_envelope(env: dict) -> dict:
+    doc = copy.deepcopy(env)
+    fdata = doc["facets"]["corroboration"]["data"]
+    doc["artifact"]["sha256"] = envelope.sha256_hex(envelope.canonical_json(fdata).encode("utf-8"))
+    body = {k: v for k, v in doc.items() if k not in ("evidence_id", "budgets_applied")}
+    doc["evidence_id"] = envelope.evidence_id(body)
+    return doc
+
+
+@pytest.mark.parametrize("weak_dw", [0.001, 0.5, 1.0, 1.9999])
+def test_disconfirmation_weight_floored_at_2(weak_dw: float) -> None:
+    with pytest.raises(io_guard.TargetFailure, match="disconfirmation_weight"):
+        evaluate_corroboration(_base_manifest([], disconfirmation_weight=weak_dw))
+
+
+@pytest.mark.parametrize("weak_w", [0.0001, 0.5, 1.0, 1.9999])
+def test_prior_weight_W_floored_at_2(weak_w: float) -> None:
+    with pytest.raises(io_guard.TargetFailure, match="prior_weight_W"):
+        evaluate_corroboration(_base_manifest([], prior_weight_W=weak_w))
+
+
+def test_weight_floors_allow_stricter_and_reject_resealed_tamper() -> None:
+    supports = [_make_item(f"S-{i}") for i in range(1, 5)]
+    contras = [_make_item("C-1", stance="contradicts")]
+    strict = verify_corroboration_envelope(
+        evaluate_corroboration(_base_manifest(supports + contras, disconfirmation_weight=3.0, prior_weight_W=4.0))
+    )
+    assert strict["scoring_breakdown"]["disconfirmation_weight"] == 3.0
+    assert strict["scoring_breakdown"]["prior_weight_W"] == 4.0
+
+    # Re-sealed envelope tampering disconfirmation_weight < 2.0 is rejected
+    valid_env = evaluate_corroboration(_base_manifest(supports + contras))
+    tampered_dw = copy.deepcopy(valid_env)
+    td = tampered_dw["facets"]["corroboration"]["data"]
+    td["scoring_breakdown"]["disconfirmation_weight"] = 1.0
+    td["scoring_breakdown"]["S"] = td["scoring_breakdown"]["S_raw"] * 1.0
+    new_op = corroboration.from_evidence(
+        td["scoring_breakdown"]["R"],
+        td["scoring_breakdown"]["S"],
+        a=td["scoring_breakdown"]["base_rate"],
+        W=td["scoring_breakdown"]["effective_W"],
+        claim_type=td["claim_opinion"]["claim_type"],
+        independence_mode=td["claim_opinion"]["independence_mode"],
+    ).to_dict()
+    td["claim_opinion"] = new_op
+    td["confidence_interval"] = new_op["interval"]
+    tampered_dw = _reseal_corroboration_envelope(tampered_dw)
+    with pytest.raises(io_guard.TargetFailure, match="disconfirmation_weight"):
+        verify_corroboration_envelope(tampered_dw)
+
+    # Re-sealed envelope tampering prior_weight_W < 2.0 is rejected
+    tampered_w = copy.deepcopy(valid_env)
+    tw = tampered_w["facets"]["corroboration"]["data"]
+    tw["scoring_breakdown"]["prior_weight_W"] = 0.5
+    tw["scoring_breakdown"]["effective_W"] = 0.5
+    tw["u_basis"]["prior_weight_W"] = 0.5
+    tw["u_basis"]["effective_W"] = 0.5
+    new_op_w = corroboration.from_evidence(
+        tw["scoring_breakdown"]["R"],
+        tw["scoring_breakdown"]["S"],
+        a=tw["scoring_breakdown"]["base_rate"],
+        W=0.5,
+        claim_type=tw["claim_opinion"]["claim_type"],
+        independence_mode=tw["claim_opinion"]["independence_mode"],
+    ).to_dict()
+    tw["claim_opinion"] = new_op_w
+    tw["confidence_interval"] = new_op_w["interval"]
+    tampered_w = _reseal_corroboration_envelope(tampered_w)
+    with pytest.raises(io_guard.TargetFailure, match="prior_weight_W"):
+        verify_corroboration_envelope(tampered_w)
+
+
+@pytest.mark.parametrize("bad_b_min", [0.0, 0.30, 0.50, 0.599])
+def test_gate_thresholds_b_min_bounded(bad_b_min: float) -> None:
+    with pytest.raises(io_guard.TargetFailure, match="b_min"):
+        evaluate_corroboration(_base_manifest([], gate_thresholds={"b_min": bad_b_min}))
+
+
+@pytest.mark.parametrize("bad_u_max", [0.351, 0.50, 0.99, 1.0])
+def test_gate_thresholds_u_max_bounded(bad_u_max: float) -> None:
+    with pytest.raises(io_guard.TargetFailure, match="u_max"):
+        evaluate_corroboration(_base_manifest([], gate_thresholds={"u_max": bad_u_max}))
+
+
+@pytest.mark.parametrize("bad_p_max", [0.351, 0.50, 0.99])
+def test_gate_thresholds_p_max_bounded(bad_p_max: float) -> None:
+    with pytest.raises(io_guard.TargetFailure, match="p_max"):
+        evaluate_corroboration(_base_manifest([], gate_thresholds={"p_max": bad_p_max}))
+
+
+def test_gate_thresholds_allow_tighter_and_reject_resealed_weakening() -> None:
+    supports = [_make_item(f"S-{i}") for i in range(1, 5)]
+    tight = verify_corroboration_envelope(
+        evaluate_corroboration(
+            _base_manifest(supports, gate_thresholds={"b_min": 0.75, "u_max": 0.25, "p_max": 0.20, "n_min": 4.0})
+        )
+    )
+    assert tight["gate_verdict"] == "UNCERTAIN"
+
+    # Re-sealed envelope weakening gate.thresholds.b_min or u_max is rejected
+    valid_env = evaluate_corroboration(_base_manifest(supports))
+    weak_b = copy.deepcopy(valid_env)
+    weak_b["facets"]["corroboration"]["data"]["gate"]["thresholds"]["b_min"] = 0.20
+    weak_b = _reseal_corroboration_envelope(weak_b)
+    with pytest.raises(io_guard.TargetFailure, match="b_min"):
+        verify_corroboration_envelope(weak_b)
+
+    weak_u = copy.deepcopy(valid_env)
+    weak_u["facets"]["corroboration"]["data"]["gate"]["thresholds"]["u_max"] = 0.90
+    weak_u = _reseal_corroboration_envelope(weak_u)
+    with pytest.raises(io_guard.TargetFailure, match="u_max"):
+        verify_corroboration_envelope(weak_u)
+
+
+def test_unknown_keys_block_gate_allow_refuse_identity_and_resealed_bypass() -> None:
+    supports = [_make_item(f"S-{i}") for i in range(1, 5)]
+    contras = [_make_item(f"C-{i}", stance="contradicts") for i in range(1, 4)]
+
+    # Baseline clean sets produce decisive ALLOW / REFUSE
+    assert verify_corroboration_envelope(evaluate_corroboration(_base_manifest(supports)))["gate_verdict"] == "ALLOW"
+    assert verify_corroboration_envelope(evaluate_corroboration(_base_manifest(contras)))["gate_verdict"] == "REFUSE"
+
+    # Unknown keys at every object level block ALLOW -> UNCERTAIN
+    item_with_extra = _make_item("S-EXTRA", include_seal=False, extra_item_flag="x")
+    cases = [
+        _base_manifest(supports, extra_top="x"),
+        _base_manifest(supports, claim={**_base_manifest([])["claim"], "extra_claim": "x"}),
+        _base_manifest(supports, coverage={"status": "complete", "search_space_complete": True, "extra_cov": "x"}),
+        _base_manifest(supports, gate_thresholds={"b_min": 0.60, "extra_gate": "x"}),
+        _base_manifest([*_make_item_batch(3), item_with_extra]),
+    ]
+    for m in cases:
+        res = verify_corroboration_envelope(evaluate_corroboration(m))
+        assert res["unknown_keys"]
+        assert res["gate_verdict"] == "UNCERTAIN"
+        assert res["corroboration_verdict"] == "UNKNOWN"
+        assert res["gate"]["blocked_by_unknown_keys"] is True
+        assert res["absence_claimable"] is False
+
+    # Unknown key also blocks REFUSE -> UNCERTAIN
+    ref_blocked = verify_corroboration_envelope(evaluate_corroboration(_base_manifest(contras, extra_top="x")))
+    assert ref_blocked["gate_verdict"] == "UNCERTAIN"
+    assert ref_blocked["corroboration_verdict"] == "UNKNOWN"
+    assert ref_blocked["gate"]["blocked_by_unknown_keys"] is True
+
+    # Unknown key on identity_claim blocks identity_assessment gate ALLOW -> UNCERTAIN
+    id_items = [_make_item(f"ID-{i}", aspect="identity", identity_basis="primary_identifier") for i in range(1, 5)]
+    id_blocked = verify_corroboration_envelope(
+        evaluate_corroboration(
+            _base_manifest(
+                id_items,
+                identity_claim={"claim_id": "ID-1", "statement": "Subject-1 is Registry-42", "subject": "Subject-1", "extra_id": "x"},
+            )
+        )
+    )
+    assert id_blocked["identity_assessment"]["gate_verdict"] == "UNCERTAIN"
+    assert id_blocked["identity_assessment"]["gate"]["blocked_by_unknown_keys"] is True
+
+    # Re-sealed envelope preserving unknown_keys while claiming ALLOW is rejected
+    clean_allow_env = evaluate_corroboration(_base_manifest(supports))
+    bypass_env = copy.deepcopy(clean_allow_env)
+    bypass_env["facets"]["corroboration"]["data"]["unknown_keys"] = ["extra_top"]
+    bypass_env = _reseal_corroboration_envelope(bypass_env)
+    with pytest.raises(io_guard.TargetFailure, match="gate\\.decision"):
+        verify_corroboration_envelope(bypass_env)
+
+
+def _make_item_batch(count: int) -> list[dict]:
+    return [_make_item(f"SB-{i}") for i in range(1, count + 1)]
