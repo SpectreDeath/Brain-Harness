@@ -213,9 +213,11 @@ def test_matrix_string_bool_flags_rejected(bad_bool: object) -> None:
     assert exc4.value.failure_kind == "malformed"
 
     html = f'<form action="/x" method="post"><input name="a" required="{bad_bool}" /></form>'
-    with pytest.raises(TargetFailure) as exc5:
-        discover_api_surface({"surface_id": "s5", "html_forms": [html]})
-    assert exc5.value.failure_kind == "malformed"
+    m_html = _sealed_manifest({"surface_id": "s5", "html_forms": [html]})
+    hd = discover_api_surface(m_html)["facets"]["api_surface"]["data"]
+    assert hd["endpoints"][0]["params"][0]["required"] is True
+    assert hd["surface_complete"] is False
+    assert hd["absence_claimable"] is False
 
 
 def test_matrix_duplicate_endpoints_rejected() -> None:
@@ -399,3 +401,593 @@ def test_cli_discover_api_valid_and_forged(tmp_path: Path) -> None:
         check=False,
     )
     assert bad.returncode != 0
+
+
+# --- Queue #4 Closure: Full Negative-Test Matrix ---
+
+
+def test_matrix_empty_surface_and_summary_only_path_items() -> None:
+    # Summary-only path item yields 0 endpoints -> coverage unknown, never complete/absence_claimable.
+    oa_empty_path = {
+        "openapi": "3.1.0",
+        "security": [{"bearerAuth": []}],
+        "components": {"securitySchemes": {"bearerAuth": {"type": "http"}}},
+        "x-bounds": {"max_bytes": 1024, "rate_limit": 10, "timeout_ms": 1000},
+        "paths": {"/summary-only": {"summary": "No operations declared"}},
+    }
+    m = _sealed_manifest({"surface_id": "surf-summary-only", "openapi_specs": [oa_empty_path]})
+    d = discover_api_surface(m)["facets"]["api_surface"]["data"]
+    assert d["endpoint_count"] == 0
+    assert d["surface_complete"] is False
+    assert d["absence_claimable"] is False
+    assert d["coverage_status"] == "unknown"
+    assert any(r["reason"] == "path_item_no_operations" for r in d["unknown_surface_reasons"])
+
+    # Sibling summary-only path item alongside a valid bounded GET still blocks completeness.
+    oa_sibling = {
+        "openapi": "3.1.0",
+        "security": [{"bearerAuth": []}],
+        "components": {"securitySchemes": {"bearerAuth": {"type": "http"}}},
+        "x-bounds": {"max_bytes": 1024, "rate_limit": 10, "timeout_ms": 1000},
+        "paths": {
+            "/items": {"get": {"operationId": "getItems"}},
+            "/placeholder": {"description": "TODO"},
+        },
+    }
+    d2 = discover_api_surface(_sealed_manifest({"surface_id": "surf-sibling", "openapi_specs": [oa_sibling]}))["facets"]["api_surface"]["data"]
+    assert d2["endpoint_count"] == 1
+    assert d2["surface_complete"] is False
+    assert d2["absence_claimable"] is False
+    assert d2["coverage_status"] == "partial"
+
+    # Distinct missing vs null vs empty on spec, paths, parameters, security, x-bounds.
+    for bad in [
+        {"surface_id": "s-null-spec", "openapi_specs": [None]},
+        {"surface_id": "s-null-paths", "openapi_specs": [{"openapi": "3.1.0", "paths": None}]},
+        {"surface_id": "s-null-params", "openapi_specs": [{"openapi": "3.1.0", "paths": {"/a": {"get": {"parameters": None}}}}]},
+        {"surface_id": "s-null-path-params", "openapi_specs": [{"openapi": "3.1.0", "paths": {"/a": {"parameters": None, "get": {}}}}]},
+    ]:
+        with pytest.raises(TargetFailure) as exc:
+            discover_api_surface(bad)
+        assert exc.value.failure_kind == "malformed", bad
+
+
+def test_matrix_webhooks_and_callbacks_never_invisible() -> None:
+    oa_wh = _minimal_openapi(
+        security=[{"bearerAuth": []}],
+        bounds={"max_bytes": 4096, "rate_limit": 30, "timeout_ms": 2000},
+    )
+    oa_wh["webhooks"] = {"itemCreated": {"post": {"operationId": "onItemCreated"}}}
+    d = discover_api_surface(_sealed_manifest({"surface_id": "surf-wh", "openapi_specs": [oa_wh]}))["facets"]["api_surface"]["data"]
+    wh_eps = [e for e in d["endpoints"] if e["source_kind"] == "openapi_webhook"]
+    assert len(wh_eps) == 1
+    assert wh_eps[0]["method"] == "POST"
+    assert wh_eps[0]["path"] == "/webhooks/itemCreated"
+    assert wh_eps[0]["mutating"] is True
+    assert wh_eps[0]["safety_status"] == "mutating"
+
+    # Empty webhooks blocks completeness.
+    oa_wh_empty = _minimal_openapi(
+        security=[{"bearerAuth": []}],
+        bounds={"max_bytes": 4096, "rate_limit": 30, "timeout_ms": 2000},
+    )
+    oa_wh_empty["webhooks"] = {}
+    d_empty = discover_api_surface(_sealed_manifest({"surface_id": "surf-wh-e", "openapi_specs": [oa_wh_empty]}))["facets"]["api_surface"]["data"]
+    assert d_empty["surface_complete"] is False
+    assert d_empty["absence_claimable"] is False
+    assert any(r["reason"] == "empty_webhooks" for r in d_empty["unknown_surface_reasons"])
+
+    # Webhook with no operations blocks completeness.
+    oa_wh_noops = _minimal_openapi(
+        security=[{"bearerAuth": []}],
+        bounds={"max_bytes": 4096, "rate_limit": 30, "timeout_ms": 2000},
+    )
+    oa_wh_noops["webhooks"] = {"emptyHook": {"summary": "No ops"}}
+    d_noops = discover_api_surface(_sealed_manifest({"surface_id": "surf-wh-n", "openapi_specs": [oa_wh_noops]}))["facets"]["api_surface"]["data"]
+    assert d_noops["surface_complete"] is False
+    assert any(r["reason"] == "webhook_no_operations" for r in d_noops["unknown_surface_reasons"])
+
+    # Operation callback POST is parsed as mutating endpoint and keeps surface incomplete/unknown.
+    oa_cb = _minimal_openapi(
+        paths={
+            "/subscribe": {
+                "post": {
+                    "operationId": "subscribe",
+                    "callbacks": {
+                        "onEvent": {
+                            "{$request.body#/callbackUrl}": {
+                                "post": {"operationId": "eventCallback"}
+                            }
+                        }
+                    },
+                }
+            }
+        },
+        security=[{"bearerAuth": []}],
+        bounds={"max_bytes": 4096, "rate_limit": 30, "timeout_ms": 2000},
+    )
+    d_cb = discover_api_surface(_sealed_manifest({"surface_id": "surf-cb", "openapi_specs": [oa_cb]}))["facets"]["api_surface"]["data"]
+    cb_eps = [e for e in d_cb["endpoints"] if e["source_kind"] == "openapi_callback"]
+    assert len(cb_eps) == 1
+    assert cb_eps[0]["method"] == "POST"
+    assert cb_eps[0]["mutating"] is True
+    assert cb_eps[0]["path"] is None
+    assert d_cb["surface_complete"] is False
+    assert d_cb["absence_claimable"] is False
+
+
+@pytest.mark.parametrize(
+    "bad_schema",
+    [
+        {"type": "integer", "minimum": float("nan")},
+        {"type": "integer", "maximum": float("inf")},
+        {"type": "integer", "minimum": float("-inf")},
+        {"type": "integer", "minimum": 10, "maximum": 1},
+        {"type": "integer", "minimum": "10"},
+        {"type": "integer", "minimum": True},
+        {"type": "string", "minLength": -1},
+        {"type": "string", "maxLength": 1.5},
+        {"type": "string", "maxLength": True},
+        {"type": "string", "minLength": 10, "maxLength": 2},
+        {"type": "string", "maxLength": "10"},
+        {"type": "string", "pattern": "[unclosed"},
+        {"type": "string", "enum": []},
+    ],
+)
+def test_matrix_invalid_param_bounds_rejected(bad_schema: dict) -> None:
+    oa = _minimal_openapi(paths={"/items": {"get": {"parameters": [{"name": "x", "in": "query", "required": False, "schema": bad_schema}]}}})
+    with pytest.raises(TargetFailure) as exc:
+        discover_api_surface({"surface_id": "bad-bound", "openapi_specs": [oa]})
+    assert exc.value.failure_kind == "malformed", bad_schema
+
+
+@pytest.mark.parametrize("bad_xbound", [0, -5, 1.5, True, "10", float("nan"), float("inf"), None])
+def test_matrix_invalid_x_bounds_rejected(bad_xbound: object) -> None:
+    oa = _minimal_openapi(bounds={"max_bytes": bad_xbound, "rate_limit": 10, "timeout_ms": 1000})
+    with pytest.raises(TargetFailure) as exc:
+        discover_api_surface({"surface_id": "bad-xb", "openapi_specs": [oa]})
+    assert exc.value.failure_kind == "malformed", bad_xbound
+
+
+def test_matrix_x_mutating_escalation_only_and_verbs() -> None:
+    # TRACE, CONNECT, and custom verb with x-mutating: false MUST stay unknown-mutating, never read_only_bounded.
+    for verb in ("trace", "Trace", "CONNECT", "FoO"):
+        oa = _minimal_openapi(
+            paths={"/probe": {verb: {"operationId": f"op_{verb}", "x-mutating": False}}},
+            security=[{"bearerAuth": []}],
+            bounds={"max_bytes": 1024, "rate_limit": 10, "timeout_ms": 1000},
+        )
+        d = discover_api_surface(_sealed_manifest({"surface_id": f"surf-{verb}", "openapi_specs": [oa]}))["facets"]["api_surface"]["data"]
+        ep = d["endpoints"][0]
+        assert ep["mutating"] is None, verb
+        assert ep["safety_status"] == "unknown", verb
+        assert d["surface_complete"] is False, verb
+        assert d["absence_claimable"] is False, verb
+        assert any(r["reason"] == "x_mutating_cannot_deescalate_unknown_method" for r in ep["unknown_reasons"])
+
+    # Lowercase/mixed-case verbs normalize and obey escalation-only rule.
+    oa_esc = _minimal_openapi(
+        paths={
+            "/a": {"FoO": {"operationId": "fooEsc", "x-mutating": True}},
+            "/b": {"Get": {"operationId": "getEsc", "x-mutating": True}},
+            "/c": {"pAtCh": {"operationId": "patchOk"}},
+        },
+        security=[{"bearerAuth": []}],
+        bounds={"max_bytes": 1024, "rate_limit": 10, "timeout_ms": 1000},
+    )
+    de = discover_api_surface(_sealed_manifest({"surface_id": "surf-esc", "openapi_specs": [oa_esc]}))["facets"]["api_surface"]["data"]
+    by_id = {e["operation_id"]: e for e in de["endpoints"]}
+    assert by_id["fooEsc"]["mutating"] is True
+    assert by_id["fooEsc"]["safety_status"] == "mutating"
+    assert by_id["getEsc"]["mutating"] is True
+    assert by_id["getEsc"]["safety_status"] == "mutating"
+    assert by_id["patchOk"]["method"] == "PATCH"
+    assert by_id["patchOk"]["mutating"] is True
+
+    # POST with x-mutating: false conflicts and rejects.
+    oa_conf = _minimal_openapi(paths={"/a": {"Post": {"x-mutating": False}}})
+    with pytest.raises(TargetFailure) as exc_c:
+        discover_api_surface({"surface_id": "surf-conf", "openapi_specs": [oa_conf]})
+    assert exc_c.value.failure_kind == "conflict"
+
+    # Non-bool x-mutating rejects.
+    for bad_xm in ("false", "true", 0, 1, None):
+        oa_bad = _minimal_openapi(paths={"/a": {"FOO": {"x-mutating": bad_xm}}})
+        with pytest.raises(TargetFailure) as exc_b:
+            discover_api_surface({"surface_id": "surf-xm-bad", "openapi_specs": [oa_bad]})
+        assert exc_b.value.failure_kind == "malformed", bad_xm
+
+
+def test_matrix_auth_states_empty_absent_null_unknown_and_explicit_none() -> None:
+    bounds = {"max_bytes": 1024, "rate_limit": 10, "timeout_ms": 1000}
+
+    # Absent security -> unknown (absent)
+    d_abs = discover_api_surface(_sealed_manifest({"surface_id": "a1", "openapi_specs": [_minimal_openapi(bounds=bounds)]}))["facets"]["api_surface"]["data"]
+    assert d_abs["endpoints"][0]["auth"]["status"] == "unknown"
+    assert d_abs["endpoints"][0]["auth"]["auth_state"] == "absent"
+    assert d_abs["surface_complete"] is False
+
+    # security: null -> unknown (null)
+    oa_null = _minimal_openapi(bounds=bounds)
+    oa_null["security"] = None
+    d_null = discover_api_surface(_sealed_manifest({"surface_id": "a2", "openapi_specs": [oa_null]}))["facets"]["api_surface"]["data"]
+    assert d_null["endpoints"][0]["auth"]["status"] == "unknown"
+    assert d_null["endpoints"][0]["auth"]["auth_state"] == "null"
+    assert d_null["surface_complete"] is False
+
+    # security: [] -> unknown (empty_security), NEVER read_only_bounded + complete.
+    d_emp = discover_api_surface(_sealed_manifest({"surface_id": "a3", "openapi_specs": [_minimal_openapi(security=[], bounds=bounds)]}))["facets"]["api_surface"]["data"]
+    assert d_emp["endpoints"][0]["auth"]["status"] == "unknown"
+    assert d_emp["endpoints"][0]["auth"]["auth_state"] == "empty_security"
+    assert d_emp["endpoints"][0]["safety_status"] == "unknown"
+    assert d_emp["surface_complete"] is False
+    assert d_emp["absence_claimable"] is False
+
+    # Unknown security scheme name -> partial, never complete.
+    d_unk = discover_api_surface(_sealed_manifest({"surface_id": "a4", "openapi_specs": [_minimal_openapi(security=[{"missingScheme": []}], bounds=bounds)]}))["facets"]["api_surface"]["data"]
+    assert d_unk["endpoints"][0]["auth"]["status"] == "partial"
+    assert d_unk["endpoints"][0]["auth"]["auth_state"] == "unknown_scheme"
+    assert d_unk["surface_complete"] is False
+
+    # security: [{}] -> partial optional auth, never complete.
+    d_opt = discover_api_surface(_sealed_manifest({"surface_id": "a5", "openapi_specs": [_minimal_openapi(security=[{}], bounds=bounds)]}))["facets"]["api_surface"]["data"]
+    assert d_opt["endpoints"][0]["auth"]["status"] == "partial"
+    assert d_opt["endpoints"][0]["auth"]["auth_state"] == "optional_or_unknown_scheme"
+    assert d_opt["surface_complete"] is False
+
+    # Explicit x-auth-none: true -> distinct none_explicit state.
+    oa_none = _minimal_openapi(bounds=bounds)
+    oa_none["x-auth-none"] = True
+    d_none = discover_api_surface(_sealed_manifest({"surface_id": "a6", "openapi_specs": [oa_none]}))["facets"]["api_surface"]["data"]
+    assert d_none["endpoints"][0]["auth"]["status"] == "none_explicit"
+    assert d_none["endpoints"][0]["auth"]["auth_state"] == "none_explicit"
+    assert d_none["endpoints"][0]["auth"]["unauthenticated"] is True
+
+
+def test_matrix_duplicate_params_opids_and_spec_json_keys(tmp_path: Path) -> None:
+    # Duplicate params (same name & location)
+    oa_dp = _minimal_openapi(
+        paths={"/items": {"get": {"parameters": [{"name": "limit", "in": "query"}, {"name": "limit", "in": "query"}]}}}
+    )
+    with pytest.raises(TargetFailure) as exc1:
+        discover_api_surface({"surface_id": "dup-param", "openapi_specs": [oa_dp]})
+    assert exc1.value.failure_kind == "conflict"
+
+    # Duplicate explicit operationId
+    oa_do = _minimal_openapi(
+        paths={
+            "/a": {"get": {"operationId": "sameOp"}},
+            "/b": {"get": {"operationId": "sameOp"}},
+        }
+    )
+    with pytest.raises(TargetFailure) as exc2:
+        discover_api_surface({"surface_id": "dup-opid", "openapi_specs": [oa_do]})
+    assert exc2.value.failure_kind == "conflict"
+
+    # Duplicate JSON keys in on-disk OpenAPI spec
+    spec_file = tmp_path / "dup_oa.json"
+    spec_file.write_text('{"openapi":"3.1.0","paths":{"/a":{"get":{}},"/a":{"post":{}}}}\n', encoding="utf-8")
+    with pytest.raises(TargetFailure) as exc3:
+        discover_api_surface({"surface_id": "dup-spec-key", "openapi_files": ["dup_oa.json"]}, base_dir=tmp_path)
+    assert exc3.value.failure_kind == "conflict"
+
+
+def test_matrix_refs_external_circular_dangling_and_valid_local() -> None:
+    bounds = {"max_bytes": 4096, "rate_limit": 30, "timeout_ms": 2000}
+
+    # Valid local $ref in requestBody resolves properties cleanly.
+    oa_valid = _minimal_openapi(
+        paths={
+            "/items": {
+                "post": {
+                    "operationId": "createViaRef",
+                    "requestBody": {
+                        "required": True,
+                        "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Item"}}},
+                    },
+                }
+            }
+        },
+        security=[{"bearerAuth": []}],
+        bounds=bounds,
+    )
+    oa_valid["components"]["schemas"] = {
+        "Item": {"type": "object", "required": ["title"], "properties": {"title": {"type": "string", "minLength": 1, "maxLength": 40}}}
+    }
+    dv = discover_api_surface(_sealed_manifest({"surface_id": "ref-ok", "openapi_specs": [oa_valid]}))["facets"]["api_surface"]["data"]
+    assert dv["endpoints"][0]["params"][0]["name"] == "title"
+    assert dv["surface_complete"] is True
+
+    # External $ref never fetched -> unresolved/unknown, blocks completeness.
+    for ext_ref in ("https://example.invalid/schema.json", "./other.json#/A"):
+        oa_ext = _minimal_openapi(
+            paths={"/items": {"post": {"requestBody": {"content": {"application/json": {"schema": {"$ref": ext_ref}}}}}}},
+            security=[{"bearerAuth": []}],
+            bounds=bounds,
+        )
+        de = discover_api_surface(_sealed_manifest({"surface_id": "ref-ext", "openapi_specs": [oa_ext]}))["facets"]["api_surface"]["data"]
+        assert de["live_network"] is False
+        assert de["surface_complete"] is False
+        assert de["absence_claimable"] is False
+        assert any(r["reason"] == "external_ref_unresolved" for r in de["endpoints"][0]["unknown_reasons"])
+
+    # Circular local $ref A -> B -> A terminates cleanly and blocks completeness.
+    oa_cyc = _minimal_openapi(
+        paths={"/items": {"post": {"requestBody": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/A"}}}}}}},
+        security=[{"bearerAuth": []}],
+        bounds=bounds,
+    )
+    oa_cyc["components"]["schemas"] = {
+        "A": {"$ref": "#/components/schemas/B"},
+        "B": {"$ref": "#/components/schemas/A"},
+    }
+    dc = discover_api_surface(_sealed_manifest({"surface_id": "ref-cyc", "openapi_specs": [oa_cyc]}))["facets"]["api_surface"]["data"]
+    assert dc["surface_complete"] is False
+    assert any(r["reason"] == "circular_ref_unresolved" for r in dc["endpoints"][0]["unknown_reasons"])
+
+    # Dangling local $ref in requestBody, parameters, responses, and paths.
+    oa_dang_rb = _minimal_openapi(
+        paths={"/items": {"post": {"requestBody": {"$ref": "#/components/requestBodies/Missing"}}}},
+        security=[{"bearerAuth": []}],
+        bounds=bounds,
+    )
+    dd1 = discover_api_surface(_sealed_manifest({"surface_id": "ref-d1", "openapi_specs": [oa_dang_rb]}))["facets"]["api_surface"]["data"]
+    assert dd1["surface_complete"] is False
+    assert any(r["reason"] == "dangling_ref_unresolved" for r in dd1["endpoints"][0]["unknown_reasons"])
+
+    oa_dang_p = _minimal_openapi(
+        paths={"/items": {"get": {"parameters": [{"$ref": "#/components/parameters/Missing"}]}}},
+        security=[{"bearerAuth": []}],
+        bounds=bounds,
+    )
+    dd2 = discover_api_surface(_sealed_manifest({"surface_id": "ref-d2", "openapi_specs": [oa_dang_p]}))["facets"]["api_surface"]["data"]
+    assert dd2["surface_complete"] is False
+    assert any(r["reason"] == "dangling_ref_unresolved" for r in dd2["endpoints"][0]["unknown_reasons"])
+
+    oa_dang_r = _minimal_openapi(
+        paths={"/items": {"get": {"responses": {"200": {"$ref": "#/components/responses/Missing"}}}}},
+        security=[{"bearerAuth": []}],
+        bounds=bounds,
+    )
+    dd3 = discover_api_surface(_sealed_manifest({"surface_id": "ref-d3", "openapi_specs": [oa_dang_r]}))["facets"]["api_surface"]["data"]
+    assert dd3["surface_complete"] is False
+    assert any(r["reason"] == "dangling_ref_unresolved" for r in dd3["endpoints"][0]["unknown_reasons"])
+
+    oa_dang_path = _minimal_openapi(
+        paths={"/broken": {"$ref": "#/components/pathItems/Missing"}},
+        security=[{"bearerAuth": []}],
+        bounds=bounds,
+    )
+    dd4 = discover_api_surface(_sealed_manifest({"surface_id": "ref-d4", "openapi_specs": [oa_dang_path]}))["facets"]["api_surface"]["data"]
+    assert dd4["surface_complete"] is False
+    assert any(r["reason"] == "dangling_ref_unresolved" for r in dd4["unknown_surface_reasons"])
+
+
+@pytest.mark.parametrize(
+    "bad_path",
+    [
+        "/api/..;/admin",
+        "/api/%2e%2e%3b/admin",
+        "/api/.;/admin",
+        "/api/%2e%2e/admin",
+        "/api/%252e%252e/admin",
+        "/api\\admin",
+    ],
+)
+def test_matrix_traversal_in_observed_and_declared_paths(bad_path: str) -> None:
+    oa = _minimal_openapi(security=[{"bearerAuth": []}], bounds={"max_bytes": 1024, "rate_limit": 10, "timeout_ms": 1000})
+    with pytest.raises(TargetFailure) as exc1:
+        discover_api_surface({"surface_id": "t-obs", "openapi_specs": [oa], "observed_endpoints": [{"method": "GET", "path": bad_path}]})
+    assert exc1.value.failure_kind == "access", bad_path
+
+    oa_decl = _minimal_openapi(paths={bad_path: {"get": {}}})
+    with pytest.raises(TargetFailure) as exc2:
+        discover_api_surface({"surface_id": "t-decl", "openapi_specs": [oa_decl]})
+    assert exc2.value.failure_kind == "access", bad_path
+
+
+def test_matrix_typo_unknown_keys_at_every_openapi_level_block_completeness() -> None:
+    bounds = {"max_bytes": 4096, "rate_limit": 30, "timeout_ms": 2000}
+
+    # Top-level typo
+    oa_top = _minimal_openapi(security=[{"bearerAuth": []}], bounds=bounds)
+    oa_top["securty"] = []
+    d_top = discover_api_surface(_sealed_manifest({"surface_id": "tk-top", "openapi_specs": [oa_top]}))["facets"]["api_surface"]["data"]
+    assert d_top["surface_complete"] is False
+    assert d_top["unknown_field_count"] > 0
+    assert any("unknown_key:securty" == r["reason"] for r in d_top["unknown_surface_reasons"])
+
+    # Operation-level typo
+    oa_op = _minimal_openapi(paths={"/items": {"get": {"paramters": []}}}, security=[{"bearerAuth": []}], bounds=bounds)
+    d_op = discover_api_surface(_sealed_manifest({"surface_id": "tk-op", "openapi_specs": [oa_op]}))["facets"]["api_surface"]["data"]
+    assert d_op["endpoints"][0]["safety_status"] == "unknown"
+    assert "op:paramters" in d_op["endpoints"][0]["unknown_keys"]
+    assert d_op["surface_complete"] is False
+
+    # Param-level typo
+    oa_p = _minimal_openapi(
+        paths={"/items": {"get": {"parameters": [{"name": "limit", "in": "query", "required": False, "requried": True, "schema": {"type": "integer", "minimum": 1}}]}}},
+        security=[{"bearerAuth": []}],
+        bounds=bounds,
+    )
+    d_p = discover_api_surface(_sealed_manifest({"surface_id": "tk-p", "openapi_specs": [oa_p]}))["facets"]["api_surface"]["data"]
+    assert d_p["endpoints"][0]["safety_status"] == "unknown"
+    assert "param:requried" in d_p["endpoints"][0]["unknown_keys"]
+    assert d_p["surface_complete"] is False
+
+    # Schema-level typo
+    oa_s = _minimal_openapi(
+        paths={"/items": {"get": {"parameters": [{"name": "limit", "in": "query", "required": False, "schema": {"type": "integer", "minimum": 1, "maxLen": 9}}]}}},
+        security=[{"bearerAuth": []}],
+        bounds=bounds,
+    )
+    d_s = discover_api_surface(_sealed_manifest({"surface_id": "tk-s", "openapi_specs": [oa_s]}))["facets"]["api_surface"]["data"]
+    assert d_s["endpoints"][0]["safety_status"] == "unknown"
+    assert any("schema:maxLen" in k for k in d_s["endpoints"][0]["unknown_keys"])
+
+    # requestBody-level typo
+    oa_rb = _minimal_openapi(
+        paths={"/items": {"post": {"requestBody": {"required": True, "contnet": {}, "content": {"application/json": {"schema": {"type": "object", "required": ["x"], "properties": {"x": {"type": "string", "minLength": 1}}}}}}}}},
+        security=[{"bearerAuth": []}],
+        bounds=bounds,
+    )
+    d_rb = discover_api_surface(_sealed_manifest({"surface_id": "tk-rb", "openapi_specs": [oa_rb]}))["facets"]["api_surface"]["data"]
+    assert "requestBody:contnet" in d_rb["endpoints"][0]["unknown_keys"]
+    assert d_rb["surface_complete"] is False
+
+
+def test_matrix_html_required_false_overrides_and_nested_forms() -> None:
+    # required="false" stays True (HTML boolean attribute), button formaction/formmethod override parsed.
+    html = (
+        '<form id="main" action="/save" method="get">'
+        '<input type="text" name="title" required="false" maxlength="20" />'
+        '<button type="submit" formaction="/admin/delete" formmethod="post">Delete</button>'
+        '</form>'
+    )
+    d = discover_api_surface(_sealed_manifest({"surface_id": "html-ov", "html_forms": [html]}))["facets"]["api_surface"]["data"]
+    assert d["endpoint_count"] == 2
+    by_kind = {e["source_kind"]: e for e in d["endpoints"]}
+    assert by_kind["html_form"]["params"][0]["required"] is True
+    assert any(f["action"] == "treated_as_required_html_bool" for f in d["flagged_inert_patterns"])
+    ov = by_kind["html_form_override"]
+    assert ov["method"] == "POST"
+    assert ov["path"] == "/admin/delete"
+    assert ov["mutating"] is True
+    assert d["surface_complete"] is False
+    assert d["absence_claimable"] is False
+
+    # Traversal inside formaction rejected.
+    bad_ov = '<form action="/ok" method="get"><button formaction="/api/..;/evil">Go</button></form>'
+    with pytest.raises(TargetFailure) as exc:
+        discover_api_surface({"surface_id": "html-ov-trav", "html_forms": [bad_ov]})
+    assert exc.value.failure_kind == "access"
+
+    # Nested forms both preserved and mark surface incomplete/unknown.
+    nested = '<form id="outer" action="/outer" method="post"><form id="inner" action="/inner" method="post"><input name="x" /></form></form>'
+    dn = discover_api_surface(_sealed_manifest({"surface_id": "html-nested", "html_forms": [nested]}))["facets"]["api_surface"]["data"]
+    assert dn["endpoint_count"] == 2
+    assert dn["surface_complete"] is False
+    assert dn["absence_claimable"] is False
+    assert any(r["reason"] == "nested_form_detected" for r in dn["unknown_surface_reasons"])
+
+
+def test_matrix_seal_policy_flip_and_resealed_inconsistency_rejected() -> None:
+    oa = _minimal_openapi(security=[{"bearerAuth": []}], bounds={"max_bytes": 1024, "rate_limit": 10, "timeout_ms": 1000})
+    manifest = _sealed_manifest({
+        "surface_id": "surf-pol",
+        "openapi_specs": [oa],
+        "observed_endpoints": [{"method": "DELETE", "path": "/secret"}],
+        "require_surface_seal": True,
+        "fail_on_undeclared_mutating": True,
+    })
+
+    # Flipping fail_on_undeclared_mutating true -> false MUST fail seal check (never silently suppress gate).
+    flipped1 = copy.deepcopy(manifest)
+    flipped1["fail_on_undeclared_mutating"] = False
+    with pytest.raises(TargetFailure) as exc1:
+        discover_api_surface(flipped1)
+    assert exc1.value.failure_kind == "integrity"
+    assert "seal mismatch" in str(exc1.value).lower()
+
+    # Flipping require_surface_seal true -> false MUST fail seal check.
+    flipped2 = copy.deepcopy(manifest)
+    flipped2["require_surface_seal"] = False
+    with pytest.raises(TargetFailure) as exc2:
+        discover_api_surface(flipped2)
+    assert exc2.value.failure_kind == "integrity"
+    assert "seal mismatch" in str(exc2.value).lower()
+
+    # Re-sealed inconsistent declared endpoint_count rejected.
+    with pytest.raises(TargetFailure) as exc3:
+        discover_api_surface({"surface_id": "bad-cnt", "openapi_specs": [oa], "endpoint_count": 99})
+    assert exc3.value.failure_kind == "integrity"
+
+    # Non-int / bool endpoint_count rejected.
+    for bad_cnt in (True, 1.0, "1", -1):
+        with pytest.raises(TargetFailure) as exc_cnt:
+            discover_api_surface({"surface_id": "bad-cnt-t", "openapi_specs": [oa], "endpoint_count": bad_cnt})
+        assert exc_cnt.value.failure_kind == "malformed"
+
+    # Path param with required=false rejected even if re-sealed.
+    oa_pp = _minimal_openapi(
+        paths={"/items/{id}": {"get": {"parameters": [{"name": "id", "in": "path", "required": False, "schema": {"type": "string"}}]}}}
+    )
+    with pytest.raises(TargetFailure) as exc4:
+        discover_api_surface({"surface_id": "bad-pp", "openapi_specs": [oa_pp]})
+    assert exc4.value.failure_kind == "conflict"
+
+
+def test_matrix_kg_triples_mark_unknown_vs_fully_typed() -> None:
+    report = run_api_surface_manifest(FIXTURES_DIR / "api_surface_manifest.json")
+    kg = export_kg_triples(report["bundle"])
+    triples = kg["triples"]
+
+    # Fixture has listItems (fully typed), createItem (fully typed), deleteItem/patchItemNote/feedback-form (unknown).
+    typed_ports = {t["object"] for t in triples if t["predicate"] == "exposes_typed_port"}
+    unknown_ports = {t["object"] for t in triples if t["predicate"] == "exposes_unknown_port"}
+    assert len(typed_ports) == 2
+    assert len(unknown_ports) == 3
+    assert typed_ports.isdisjoint(unknown_ports)
+
+    typing_by_ep = {t["subject"]: t["object"] for t in triples if t["predicate"] == "has_typing_status"}
+    for ep in typed_ports:
+        assert typing_by_ep[ep] == "fully_typed"
+    for ep in unknown_ports:
+        assert typing_by_ep[ep] == "unknown"
+    undecl = {t["object"] for t in triples if t["predicate"] == "has_undeclared_endpoint"}
+    assert len(undecl) == 1
+    for u in undecl:
+        assert typing_by_ep[u] == "unknown"
+    assert any(t["predicate"] == "has_surface_complete" and t["object"] == "false" for t in triples)
+    assert any(t["predicate"] == "has_absence_claimable" and t["object"] == "false" for t in triples)
+
+
+def test_matrix_observed_vs_declared_template_matching() -> None:
+    oa = _minimal_openapi(
+        paths={
+            "/items/{id}": {
+                "delete": {
+                    "operationId": "deleteItemById",
+                    "parameters": [{"name": "id", "in": "path", "required": True, "schema": {"type": "integer", "minimum": 1}}],
+                },
+                "get": {
+                    "operationId": "getItemById",
+                    "parameters": [{"name": "id", "in": "path", "required": True, "schema": {"type": "integer", "minimum": 1}}],
+                },
+            }
+        },
+        security=[{"bearerAuth": []}],
+        bounds={"max_bytes": 4096, "rate_limit": 30, "timeout_ms": 2000},
+    )
+    manifest = _sealed_manifest({
+        "surface_id": "surf-tpl",
+        "openapi_specs": [oa],
+        "observed_endpoints": [
+            {"method": "DELETE", "path": "/items/123", "source": "capture"},        # Matches template
+            {"method": "DELETE", "path": "/items/123/extra", "source": "capture"},  # Segment mismatch -> undeclared
+            {"method": "POST", "path": "/items/123", "source": "capture"},          # Method mismatch -> undeclared
+            {"method": "GET", "path": "/items/abc", "source": "capture"},           # Integer type mismatch -> undeclared
+        ],
+    })
+    d = discover_api_surface(manifest)["facets"]["api_surface"]["data"]
+    assert len(d["matched_observed_endpoints"]) == 1
+    assert d["matched_observed_endpoints"][0]["path"] == "/items/123"
+    undecl_pairs = {(u["method"], u["path"]) for u in d["undeclared_endpoints"]}
+    assert undecl_pairs == {
+        ("DELETE", "/items/123/extra"),
+        ("POST", "/items/123"),
+        ("GET", "/items/abc"),
+    }
+    assert d["undeclared_mutating_count"] == 2
+    assert d["surface_complete"] is False
+
+
+def test_matrix_card_and_limitations_declare_residuals() -> None:
+    report = run_api_surface_manifest(FIXTURES_DIR / "api_surface_manifest.json")
+    joined_lim = "\n".join(report["limitations"])
+    card = (HARNESS_ROOT / "CARD.md").read_text(encoding="utf-8")
+    for token in ("unkeyed SHA-256", "external $ref", "GraphQL", "live network", "absence_claimable"):
+        assert token.lower() in joined_lim.lower(), f"Missing {token!r} in report limitations"
+    for token in ("unkeyed SHA-256", "$ref", "GraphQL", "live network", "absence_claimable"):
+        assert token.lower() in card.lower(), f"Missing {token!r} in CARD.md"
+

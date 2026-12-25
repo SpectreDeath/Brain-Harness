@@ -80,14 +80,28 @@ def export_kg_triples(bundle: dict[str, Any]) -> dict[str, Any]:
             surf = f"api_surface:{d['surface_id']}"
             triples.append({"subject": bid, "predicate": "has_api_surface", "object": surf, "provenance": ev, "inferred": False})
             triples.append({"subject": surf, "predicate": "has_surface_seal", "object": str(d.get("surface_seal") or ""), "provenance": ev, "inferred": False})
+            triples.append({"subject": surf, "predicate": "has_surface_complete", "object": str(bool(d.get("surface_complete", False))).lower(), "provenance": ev, "inferred": False})
+            triples.append({"subject": surf, "predicate": "has_absence_claimable", "object": str(bool(d.get("absence_claimable", False))).lower(), "provenance": ev, "inferred": False})
             triples.append({"subject": surf, "predicate": "has_endpoint_count", "object": str(d.get("endpoint_count", 0)), "provenance": ev, "inferred": False})
             triples.append({"subject": surf, "predicate": "has_mutating_count", "object": str(d.get("mutating_count", 0)), "provenance": ev, "inferred": False})
             triples.append({"subject": surf, "predicate": "has_unknown_endpoint_count", "object": str(d.get("unknown_endpoint_count", 0)), "provenance": ev, "inferred": False})
+            triples.append({"subject": surf, "predicate": "has_unknown_field_count", "object": str(d.get("unknown_field_count", 0)), "provenance": ev, "inferred": False})
             triples.append({"subject": surf, "predicate": "has_undeclared_mutating_count", "object": str(d.get("undeclared_mutating_count", 0)), "provenance": ev, "inferred": False})
             triples.append({"subject": surf, "predicate": "has_coverage_status", "object": str(d.get("coverage_status") or "unknown"), "provenance": ev, "inferred": False})
+            for ur in (d.get("unknown_surface_reasons") or [])[:100]:
+                triples.append({"subject": surf, "predicate": "has_unknown_surface_reason", "object": str(ur.get("reason") or "unknown"), "provenance": ev, "inferred": False})
             for ep in (d.get("endpoints") or [])[:400]:
                 esubj = str(ep["endpoint_id"])
+                ep_unk = int(ep.get("unknown_field_count", 0))
+                is_fully_typed = bool(ep.get("declared", False)) and ep.get("safety_status") != "unknown" and ep_unk == 0
                 triples.append({"subject": surf, "predicate": "exposes_endpoint", "object": esubj, "provenance": ev, "inferred": False})
+                if is_fully_typed:
+                    triples.append({"subject": surf, "predicate": "exposes_typed_port", "object": esubj, "provenance": ev, "inferred": False})
+                    triples.append({"subject": esubj, "predicate": "has_typing_status", "object": "fully_typed", "provenance": ev, "inferred": False})
+                else:
+                    triples.append({"subject": surf, "predicate": "exposes_unknown_port", "object": esubj, "provenance": ev, "inferred": False})
+                    triples.append({"subject": esubj, "predicate": "has_typing_status", "object": "unknown", "provenance": ev, "inferred": False})
+                    triples.append({"subject": esubj, "predicate": "has_unknown_field_count", "object": str(ep_unk), "provenance": ev, "inferred": False})
                 triples.append({"subject": esubj, "predicate": "has_http_method", "object": str(ep["method"]), "provenance": ev, "inferred": False})
                 triples.append({"subject": esubj, "predicate": "has_mutating_flag", "object": "unknown" if ep["mutating"] is None else str(ep["mutating"]).lower(), "provenance": ev, "inferred": False})
                 triples.append({"subject": esubj, "predicate": "has_safety_status", "object": str(ep["safety_status"]), "provenance": ev, "inferred": False})
@@ -97,6 +111,9 @@ def export_kg_triples(bundle: dict[str, Any]) -> dict[str, Any]:
                 usubj = str(uep["endpoint_id"])
                 triples.append({"subject": surf, "predicate": "has_undeclared_endpoint", "object": usubj, "provenance": ev, "inferred": False})
                 triples.append({"subject": usubj, "predicate": "has_safety_status", "object": "unknown", "provenance": ev, "inferred": False})
+                triples.append({"subject": usubj, "predicate": "has_typing_status", "object": "unknown", "provenance": ev, "inferred": False})
+                triples.append({"subject": usubj, "predicate": "has_http_method", "object": str(uep.get("method") or "UNKNOWN"), "provenance": ev, "inferred": False})
+                triples.append({"subject": usubj, "predicate": "has_mutating_flag", "object": "unknown" if uep.get("mutating") is None else str(uep["mutating"]).lower(), "provenance": ev, "inferred": False})
     return {"schema": "portal_core.kg_triples/1", "harness": hname, "triples": triples, "triple_count": len(triples)}
 
 
