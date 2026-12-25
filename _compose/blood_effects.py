@@ -29,6 +29,42 @@ BLOOD_EFFECTS_RECEIPT_SCHEMA = "compose_core.blood_effects_receipt/1"
 EFFECT_AUDIT_SCHEMA = "compose_core.effect_audit/1"
 
 VALID_SURFACES = frozenset({"prod", "test"})
+MAX_AUDITED_STEPS = 10_000
+
+_ALLOWED_PROD_REPORT_KEYS = frozenset({
+    "schema",
+    "case_id",
+    "surface",
+    "used_fakes",
+    "fake_services",
+    "prod_eligible",
+    "status",
+    "absence_claimable",
+    "effects_audit",
+    "boundary_summary",
+    "property_gate",
+    "receipt",
+    "replay_tokens",
+    "limitations",
+    "bundle_id",
+    "envelope_count",
+    "kg_triples_count",
+    "bundle",
+    "kg_triples",
+})
+_ALLOWED_EFFECTS_AUDIT_KEYS = frozenset({
+    "schema",
+    "recipe_id",
+    "surface",
+    "strict",
+    "step_count",
+    "any_declared",
+    "undeclared_needs_steps",
+    "unknown_fails_steps",
+    "fails_coverage_status",
+    "absence_claimable",
+    "steps",
+})
 
 BLOOD_EFFECTS_LIMITATIONS: tuple[str, ...] = (
     "Pure-stdlib algebraic-effect style checker and bounded property-test gate (zero Blood language/runtime dependency).",
@@ -36,6 +72,7 @@ BLOOD_EFFECTS_LIMITATIONS: tuple[str, ...] = (
     "Missing fails declarations always read status='unknown' with absence_claimable=false and never imply infallibility.",
     "Canned responses or error_map tables (including empty {}) classify a handler as fake regardless of handler_kind/is_fake labels and are refused on surface='prod'.",
     "Empty steps lists read fails_coverage_status='unknown', prod_eligible=false, and absence_claimable=false (zero audited steps are never prod-eligible).",
+    "verify_prod_surface_report requires strict-typed surface='prod', prod_eligible=true, used_fakes=false, dict effects_audit with bounded positive-int step_count (1..10000), rejects unknown keys in report/audit, re-derives eligibility, and cross-checks optional receipt/boundary_summary.",
     "Bounded randomized property testing and deterministic shrinking never prove universal absence of bugs (absence_claimable is always false).",
     "Static recipe effect inference inspects declared and observed boundary calls and cannot observe undeclared dynamic syscalls inside opaque subprocesses.",
 )
@@ -869,40 +906,185 @@ def perform_effect(
 
 
 def verify_prod_surface_report(report: Mapping[str, Any]) -> dict[str, Any]:
-    """Refuse any report/receipt that uses test fakes, non-prod surface, or empty steps on the prod surface."""
+    """Fail-closed verifier refusing forged, minimal, fake, non-prod, or empty-step reports.
+
+    Unknown keys in ``report`` or ``effects_audit`` are rejected (never ignored).
+    Eligibility is re-derived from strict-typed fields and cross-checked against
+    ``boundary_summary`` and ``receipt`` when present.
+    """
     if not isinstance(report, Mapping):
         raise BloodEffectsFailure("malformed", "Report must be an object", field="report")
-    surf = validate_surface(report.get("surface"))
-    used_fakes = require_exact_bool(report.get("used_fakes"), field="used_fakes")
-    fake_services = report.get("fake_services") or []
-    if not isinstance(fake_services, list):
-        raise BloodEffectsFailure("malformed", "fake_services must be a list", field="fake_services")
+    unknown_report = sorted(set(report.keys()) - _ALLOWED_PROD_REPORT_KEYS)
+    if unknown_report:
+        raise BloodEffectsFailure(
+            "malformed",
+            f"Report contains unknown key(s) blocking prod-eligible: {unknown_report}",
+            field="report",
+        )
+    if "surface" not in report:
+        raise BloodEffectsFailure("malformed", "Report missing required 'surface'", field="surface")
+    surf = validate_surface(report["surface"], field="surface")
+    if "used_fakes" not in report:
+        raise BloodEffectsFailure("malformed", "Report missing required exact boolean 'used_fakes'", field="used_fakes")
+    used_fakes = require_exact_bool(report["used_fakes"], field="used_fakes")
+    if "prod_eligible" not in report:
+        raise BloodEffectsFailure("malformed", "Report missing required exact boolean 'prod_eligible'", field="prod_eligible")
+    prod_elig = require_exact_bool(report["prod_eligible"], field="prod_eligible")
+
+    fake_services: list[str] = []
+    if "fake_services" in report:
+        raw_fakes = report["fake_services"]
+        if not isinstance(raw_fakes, list):
+            raise BloodEffectsFailure("malformed", "fake_services must be a list", field="fake_services")
+        for idx, item in enumerate(raw_fakes):
+            if not isinstance(item, str) or not item.strip():
+                raise BloodEffectsFailure(
+                    "malformed",
+                    f"fake_services[{idx}] must be a non-empty string",
+                    field=f"fake_services[{idx}]",
+                )
+            fake_services.append(item)
+
+    if "absence_claimable" in report:
+        abs_claim = require_exact_bool(report["absence_claimable"], field="absence_claimable")
+        if abs_claim:
+            raise BloodEffectsFailure(
+                "integrity",
+                "Report may not claim absence_claimable=True",
+                field="absence_claimable",
+                integrity_check="absence_claimable",
+            )
+
+    if "effects_audit" not in report:
+        raise BloodEffectsFailure("malformed", "Report missing required dict 'effects_audit'", field="effects_audit")
+    effects_audit = report["effects_audit"]
+    if not isinstance(effects_audit, Mapping):
+        raise BloodEffectsFailure("malformed", "effects_audit must be a dict object", field="effects_audit")
+    unknown_audit = sorted(set(effects_audit.keys()) - _ALLOWED_EFFECTS_AUDIT_KEYS)
+    if unknown_audit:
+        raise BloodEffectsFailure(
+            "malformed",
+            f"effects_audit contains unknown key(s) blocking prod-eligible: {unknown_audit}",
+            field="effects_audit",
+        )
+    if "step_count" not in effects_audit:
+        raise BloodEffectsFailure("malformed", "effects_audit missing required 'step_count'", field="effects_audit.step_count")
+    step_count = require_exact_int(
+        effects_audit["step_count"],
+        field="effects_audit.step_count",
+        minimum=0,
+        maximum=MAX_AUDITED_STEPS,
+    )
+    if step_count == 0:
+        raise BloodEffectsFailure(
+            "selection",
+            "Report with empty steps (step_count=0) is not prod-eligible",
+            field="effects_audit.step_count",
+        )
+    if "steps" in effects_audit:
+        audit_steps = effects_audit["steps"]
+        if not isinstance(audit_steps, list):
+            raise BloodEffectsFailure("malformed", "effects_audit.steps must be a list", field="effects_audit.steps")
+        if len(audit_steps) != step_count:
+            raise BloodEffectsFailure(
+                "integrity",
+                f"effects_audit.step_count ({step_count}) does not match len(steps) ({len(audit_steps)})",
+                field="effects_audit.step_count",
+                integrity_check="step_count",
+            )
+    if "surface" in effects_audit:
+        audit_surf = validate_surface(effects_audit["surface"], field="effects_audit.surface")
+        if audit_surf != "prod":
+            raise BloodEffectsFailure(
+                "fake_leak_to_prod",
+                f"effects_audit surface must be 'prod', got {audit_surf!r}",
+                field="effects_audit.surface",
+            )
+    if "absence_claimable" in effects_audit:
+        audit_abs = require_exact_bool(effects_audit["absence_claimable"], field="effects_audit.absence_claimable")
+        if audit_abs:
+            raise BloodEffectsFailure(
+                "integrity",
+                "effects_audit may not claim absence_claimable=True",
+                field="effects_audit.absence_claimable",
+                integrity_check="absence_claimable",
+            )
+
     if surf != "prod" or used_fakes or fake_services:
         raise BloodEffectsFailure(
             "fake_leak_to_prod",
             f"Report is not prod-eligible (surface={surf!r}, used_fakes={used_fakes}, fake_services={fake_services})",
             field="surface",
         )
-    if "prod_eligible" in report:
-        prod_elig = require_exact_bool(report["prod_eligible"], field="prod_eligible")
-        if not prod_elig:
-            raise BloodEffectsFailure(
-                "selection",
-                "Report is marked prod_eligible=False (e.g. empty steps or non-prod surface)",
-                field="prod_eligible",
-            )
-    effects_audit = report.get("effects_audit")
-    if isinstance(effects_audit, Mapping) and effects_audit.get("step_count") == 0:
+
+    boundary_summary: Mapping[str, Any] | None = None
+    if "boundary_summary" in report:
+        raw_bs = report["boundary_summary"]
+        if not isinstance(raw_bs, Mapping):
+            raise BloodEffectsFailure("malformed", "boundary_summary must be a dict object", field="boundary_summary")
+        boundary_summary = raw_bs
+        if "surface" in boundary_summary and validate_surface(boundary_summary["surface"], field="boundary_summary.surface") != "prod":
+            raise BloodEffectsFailure("fake_leak_to_prod", "boundary_summary surface must be 'prod'", field="boundary_summary.surface")
+        if "used_fakes" in boundary_summary and require_exact_bool(boundary_summary["used_fakes"], field="boundary_summary.used_fakes"):
+            raise BloodEffectsFailure("fake_leak_to_prod", "boundary_summary indicates fakes used on prod", field="boundary_summary.used_fakes")
+        if "fake_services" in boundary_summary:
+            bs_fakes = boundary_summary["fake_services"]
+            if not isinstance(bs_fakes, list):
+                raise BloodEffectsFailure("malformed", "boundary_summary.fake_services must be a list", field="boundary_summary.fake_services")
+            if bs_fakes:
+                raise BloodEffectsFailure("fake_leak_to_prod", f"boundary_summary lists fake_services on prod: {bs_fakes}", field="boundary_summary.fake_services")
+        if "prod_eligible" in boundary_summary and not require_exact_bool(boundary_summary["prod_eligible"], field="boundary_summary.prod_eligible"):
+            raise BloodEffectsFailure("selection", "boundary_summary is marked prod_eligible=False", field="boundary_summary.prod_eligible")
+
+    if "receipt" in report:
+        raw_rec = report["receipt"]
+        if not isinstance(raw_rec, Mapping):
+            raise BloodEffectsFailure("malformed", "receipt must be a dict object", field="receipt")
+        verify_blood_effects_receipt(raw_rec)
+        rec_surf = validate_surface(raw_rec.get("surface"), field="receipt.surface")
+        rec_fakes = require_exact_bool(raw_rec.get("used_fakes"), field="receipt.used_fakes")
+        rec_fake_svcs = raw_rec.get("fake_services")
+        if not isinstance(rec_fake_svcs, list):
+            raise BloodEffectsFailure("malformed", "receipt.fake_services must be a list", field="receipt.fake_services")
+        rec_elig = require_exact_bool(raw_rec.get("prod_eligible"), field="receipt.prod_eligible")
+        if rec_surf != "prod" or rec_fakes or rec_fake_svcs:
+            raise BloodEffectsFailure("fake_leak_to_prod", "Sealed receipt is not prod-eligible", field="receipt.surface")
+        if not rec_elig:
+            raise BloodEffectsFailure("selection", "Sealed receipt is marked prod_eligible=False", field="receipt.prod_eligible")
+        if "effects_audit_sha256" in raw_rec:
+            actual_ea_sha = sha256_hex(canonical_json(effects_audit))
+            if raw_rec["effects_audit_sha256"] != actual_ea_sha:
+                raise BloodEffectsFailure(
+                    "integrity",
+                    "effects_audit digest does not match sealed receipt effects_audit_sha256",
+                    field="effects_audit",
+                    integrity_check="effects_audit_sha256",
+                )
+        if boundary_summary is not None and "boundary_sha256" in raw_rec:
+            actual_bs_sha = sha256_hex(canonical_json(boundary_summary))
+            if raw_rec["boundary_sha256"] != actual_bs_sha:
+                raise BloodEffectsFailure(
+                    "integrity",
+                    "boundary_summary digest does not match sealed receipt boundary_sha256",
+                    field="boundary_summary",
+                    integrity_check="boundary_sha256",
+                )
+
+    derived_eligible = surf == "prod" and not used_fakes and not fake_services and step_count >= 1
+    if not derived_eligible:
+        raise BloodEffectsFailure("fake_leak_to_prod", "Derived prod eligibility is False", field="prod_eligible")
+    if prod_elig is not True:
         raise BloodEffectsFailure(
             "selection",
-            "Report with empty steps (step_count=0) is not prod-eligible",
-            field="effects_audit.step_count",
+            "Report is marked prod_eligible=False (contradicts derived eligibility or non-prod)",
+            field="prod_eligible",
         )
     return {
         "verified": True,
         "surface": surf,
         "used_fakes": False,
         "prod_eligible": True,
+        "step_count": step_count,
     }
 
 

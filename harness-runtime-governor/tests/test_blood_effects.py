@@ -101,6 +101,9 @@ def test_blood_effects_card_parity_and_declared_limitations() -> None:
         "Duplicate and near-duplicate step IDs",
         "Empty steps lists",
         "prod_eligible: false",
+        "verify_prod_surface_report",
+        "blocks unknown keys in report/audit",
+        "re-derives eligibility",
     ):
         assert token in section, f"Missing {token!r} in CARD.md Declared Limitations & De-Scopes"
 
@@ -109,6 +112,8 @@ def test_blood_effects_card_parity_and_declared_limitations() -> None:
         "Canned responses or error_map",
         "Empty steps lists",
         "prod_eligible=false",
+        "verify_prod_surface_report",
+        "rejects unknown keys in report/audit",
     ):
         assert token in joined_lim, f"Missing {token!r} in BLOOD_EFFECTS_LIMITATIONS"
 

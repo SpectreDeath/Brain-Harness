@@ -891,8 +891,158 @@ def test_empty_steps_not_prod_eligible_and_refused_by_prod_verifier() -> None:
         be.verify_prod_surface_report(rep)
     assert exc.value.failure_kind == "selection"
 
-    # Even if a caller strips prod_eligible, step_count == 0 is still refused on prod
+    # Stripping prod_eligible now fails closed as malformed (required field)
     stripped = {k: v for k, v in rep.items() if k != "prod_eligible"}
     with pytest.raises(be.BloodEffectsFailure) as exc2:
         be.verify_prod_surface_report(stripped)
-    assert exc2.value.failure_kind == "selection"
+    assert exc2.value.failure_kind == "malformed"
+
+    # Forging prod_eligible=True with step_count=0 still fails as selection
+    forged_empty = copy.deepcopy(rep)
+    forged_empty["prod_eligible"] = True
+    forged_empty.pop("receipt", None)
+    forged_empty.pop("boundary_summary", None)
+    with pytest.raises(be.BloodEffectsFailure) as exc3:
+        be.verify_prod_surface_report(forged_empty)
+    assert exc3.value.failure_kind == "selection"
+
+
+# ---------------------------------------------------------------------------
+# Item 0 fold-in: hardened verify_prod_surface_report negative & positive tests
+# ---------------------------------------------------------------------------
+
+
+def _genuine_prod_report() -> dict[str, Any]:
+    return be.evaluate_blood_effects_manifest(
+        {
+            "schema": be.BLOOD_EFFECTS_MANIFEST_SCHEMA,
+            "case_id": "Case-Genuine-Prod",
+            "surface": "prod",
+            "strict_effects": True,
+            "fail_on_unknown_fails": False,
+            "steps": [
+                {
+                    "id": "run_step",
+                    "needs": {"services": ["kv.store"]},
+                    "fails": {"errors": ["io"]},
+                    "performed_effects": ["kv.store"],
+                }
+            ],
+            "boundary_handlers": {
+                "kv.store": {"service": "kv.store", "handler_kind": "real", "is_fake": False}
+            },
+            "boundary_calls": [],
+        }
+    )
+
+
+def test_verify_prod_surface_report_rejects_forged_and_malformed() -> None:
+    # 1. Forged minimal report (no prod_eligible, no effects_audit)
+    with pytest.raises(be.BloodEffectsFailure) as e_min:
+        be.verify_prod_surface_report({"surface": "prod", "used_fakes": False})
+    assert e_min.value.failure_kind == "malformed"
+
+    # 2. Missing / null / string-bool prod_eligible and used_fakes
+    base_minimal = {
+        "surface": "prod",
+        "used_fakes": False,
+        "prod_eligible": True,
+        "effects_audit": {"step_count": 1},
+    }
+    assert be.verify_prod_surface_report(base_minimal)["verified"] is True
+
+    for field in ("prod_eligible", "used_fakes"):
+        missing = {k: v for k, v in base_minimal.items() if k != field}
+        with pytest.raises(be.BloodEffectsFailure) as e_miss:
+            be.verify_prod_surface_report(missing)
+        assert e_miss.value.failure_kind == "malformed"
+        for bad_val in (None, "true", "false", "1", "0", 1, 0):
+            bad = {**base_minimal, field: bad_val}
+            with pytest.raises(be.BloodEffectsFailure) as e_bad:
+                be.verify_prod_surface_report(bad)
+            assert e_bad.value.failure_kind == "malformed", f"{field}={bad_val!r}"
+
+    # 3. Missing / null / non-dict effects_audit
+    with pytest.raises(be.BloodEffectsFailure) as e_no_audit:
+        be.verify_prod_surface_report({k: v for k, v in base_minimal.items() if k != "effects_audit"})
+    assert e_no_audit.value.failure_kind == "malformed"
+    for bad_audit in (None, [], "ok", 42, True):
+        with pytest.raises(be.BloodEffectsFailure) as e_ba:
+            be.verify_prod_surface_report({**base_minimal, "effects_audit": bad_audit})
+        assert e_ba.value.failure_kind == "malformed"
+
+    # 4. Missing / null / string / bool / 0 / negative / huge step_count
+    with pytest.raises(be.BloodEffectsFailure) as e_no_sc:
+        be.verify_prod_surface_report({**base_minimal, "effects_audit": {}})
+    assert e_no_sc.value.failure_kind == "malformed"
+    for bad_sc in (None, "1", "0", True, False, -1, 1.5, be.MAX_AUDITED_STEPS + 1, 10**12):
+        with pytest.raises(be.BloodEffectsFailure) as e_sc:
+            be.verify_prod_surface_report({**base_minimal, "effects_audit": {"step_count": bad_sc}})
+        assert e_sc.value.failure_kind == "malformed", f"step_count={bad_sc!r}"
+    with pytest.raises(be.BloodEffectsFailure) as e_zero:
+        be.verify_prod_surface_report({**base_minimal, "effects_audit": {"step_count": 0}})
+    assert e_zero.value.failure_kind == "selection"
+
+    # 5. step_count vs len(steps) mismatch
+    with pytest.raises(be.BloodEffectsFailure) as e_len:
+        be.verify_prod_surface_report({**base_minimal, "effects_audit": {"step_count": 1, "steps": []}})
+    assert e_len.value.failure_kind == "integrity"
+
+    # 6. Surface case-variants and test surface claiming prod_eligible=True
+    for bad_surf in ("PROD", "Prod", " prod", "prod ", "", None):
+        with pytest.raises(be.BloodEffectsFailure) as e_s:
+            be.verify_prod_surface_report({**base_minimal, "surface": bad_surf})
+        assert e_s.value.failure_kind == "malformed"
+    with pytest.raises(be.BloodEffectsFailure) as e_test:
+        be.verify_prod_surface_report({**base_minimal, "surface": "test"})
+    assert e_test.value.failure_kind == "fake_leak_to_prod"
+
+    # 7. Unknown keys in report or effects_audit block prod-eligible
+    with pytest.raises(be.BloodEffectsFailure) as e_uk_rep:
+        be.verify_prod_surface_report({**base_minimal, "unexpected_key": True})
+    assert e_uk_rep.value.failure_kind == "malformed"
+    with pytest.raises(be.BloodEffectsFailure) as e_uk_aud:
+        be.verify_prod_surface_report({**base_minimal, "effects_audit": {"step_count": 1, "extra_audit": 1}})
+    assert e_uk_aud.value.failure_kind == "malformed"
+
+    # 8. absence_claimable=True rejected
+    with pytest.raises(be.BloodEffectsFailure) as e_abs:
+        be.verify_prod_surface_report({**base_minimal, "absence_claimable": True})
+    assert e_abs.value.failure_kind == "integrity"
+
+    # 9. Re-sealed reports with flipped prod_eligible flag
+    genuine = _genuine_prod_report()
+    ver = be.verify_prod_surface_report(genuine)
+    assert ver == {
+        "verified": True,
+        "surface": "prod",
+        "used_fakes": False,
+        "prod_eligible": True,
+        "step_count": 1,
+    }
+
+    flipped_false = copy.deepcopy(genuine)
+    flipped_false["prod_eligible"] = False
+    with pytest.raises(be.BloodEffectsFailure) as e_ff:
+        be.verify_prod_surface_report(flipped_false)
+    assert e_ff.value.failure_kind == "selection"
+
+    test_rep = be.evaluate_blood_effects_manifest(_sample_manifest(surface="test"))
+    flipped_true_test = copy.deepcopy(test_rep)
+    flipped_true_test["prod_eligible"] = True
+    flipped_true_test["receipt"] = _reseal_blood_receipt({**test_rep["receipt"], "prod_eligible": True})
+    with pytest.raises(be.BloodEffectsFailure) as e_ft:
+        be.verify_prod_surface_report(flipped_true_test)
+    assert e_ft.value.failure_kind == "fake_leak_to_prod"
+
+    tampered_audit = copy.deepcopy(genuine)
+    tampered_audit["effects_audit"]["step_count"] = 2
+    tampered_audit["effects_audit"]["steps"].append(copy.deepcopy(tampered_audit["effects_audit"]["steps"][0]))
+    with pytest.raises(be.BloodEffectsFailure) as e_ta:
+        be.verify_prod_surface_report(tampered_audit)
+    assert e_ta.value.failure_kind == "integrity"
+
+    # 10. Fake-on-prod producer report still refused
+    with pytest.raises(be.BloodEffectsFailure) as e_fop:
+        be.evaluate_blood_effects_manifest(_sample_manifest(surface="prod"))
+    assert e_fop.value.failure_kind == "fake_leak_to_prod"
