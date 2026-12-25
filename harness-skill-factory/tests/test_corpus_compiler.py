@@ -596,3 +596,18 @@ def test_matrix_oversized_and_binary_non_utf8_files(tmp_path: Path) -> None:
     assert prop_bin["coverage"]["status"] == "partial"
     assert prop_bin["absence_claimable"] is False
     assert prop_bin["eligible_for_gate"] is False
+
+
+def test_descoped_corpus_residuals_declared_in_card_and_limitations() -> None:
+    card_path = HARNESS_ROOT / "CARD.md"
+    mirror_path = REPO_ROOT / "cards" / "harness-skill-factory.md"
+    card_bytes = card_path.read_bytes()
+    assert card_bytes == mirror_path.read_bytes()
+    section = card_bytes.decode("utf-8").split("## Declared Limitations & De-Scopes", 1)[1].lower()
+    for token in ("encoded/invisible", "contradiction pairs", "forged grove", "decision-only"):
+        assert token in section, f"Missing {token!r} in CARD.md Declared Limitations & De-Scopes"
+
+    report = run_corpus_compile_manifest(FIXTURES_DIR / "corpus_manifest.json")
+    joined_lim = "\n".join(report["limitations"]).lower()
+    for token in ("encoded/invisible", "contradiction pairs", "forged grove", "decision-only"):
+        assert token in joined_lim, f"Missing {token!r} in report limitations"

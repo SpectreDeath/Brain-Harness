@@ -149,6 +149,7 @@ _LIMITATIONS: list[str] = [
     "Attribution enforcement: candidate and unknown authorship are excluded from baseline by default; bylined entries require a verified provenance_sha256 matching file content bytes, and forged bylines are rejected.",
     "Suspicious content (exec/shell patterns, prompt-override directives, credential-like strings) blocks the proposal unless strict-bool allow_flagged=true; flagged spans are always enumerated with hashed snippets and never silently dropped or silently included.",
     "Declared residuals: skfp:/ev:/skfb:/compb: seals are unkeyed SHA-256 tamper-evident checksums (not keyed cryptographic signatures); semantic/paraphrase contradictions beyond lexical/negation overlap and deep paraphrase dedup beyond Jaccard token-shingle similarity are out of scope.",
+    "De-scoped corpus compiler residuals: encoded/invisible/obfuscated injection payloads (e.g. base64, zero-width Unicode, homoglyphs) beyond literal regex scanning; semantic/multi-clause/single-term contradiction pairs beyond deterministic lexical/negation overlap on >=2 shared domain terms; and forged grove A/B result dicts passed directly into evaluate_corpus_promotion_gate (decision-only validation without a keyed grove runner signature — callers must obtain sealed grove verdicts from mem_core.promotion.evaluate_promotion_gate).",
 ]
 
 
