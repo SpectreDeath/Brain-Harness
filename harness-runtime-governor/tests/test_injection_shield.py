@@ -484,3 +484,218 @@ def test_descoped_adjacent_encodings_declared_in_card_and_limitations() -> None:
         )
         assert env["core"]["absence_claimable"] is False
         shield.verify_untrusted_envelope(env, now_utc=NOW_UTC)
+
+
+# ---------------------------------------------------------------------------
+# 14. Bounded positive-int policy validation (TTL & max_scan_bytes)
+# ---------------------------------------------------------------------------
+
+
+_INVALID_TTL_VALUES = (
+    None,
+    "",
+    "   ",
+    True,
+    False,
+    "3600",
+    "false",
+    3600.0,
+    1.5,
+    float("nan"),
+    float("inf"),
+    float("-inf"),
+    -1,
+    0,
+    10**400,
+    shield.MAX_FRESHNESS_TTL_SECONDS + 1,
+    1e308,
+    [3600],
+    {"v": 3600},
+)
+
+_INVALID_SCAN_BYTES_VALUES = (
+    None,
+    "",
+    "   ",
+    True,
+    False,
+    "3600",
+    "false",
+    3600.0,
+    1.5,
+    float("nan"),
+    float("inf"),
+    float("-inf"),
+    -1,
+    0,
+    10**400,
+    shield.MAX_SCAN_BYTES_LIMIT + 1,
+    1e308,
+    [3600],
+    {"v": 3600},
+)
+
+
+@pytest.mark.parametrize("bad_ttl", _INVALID_TTL_VALUES)
+def test_policy_invalid_ttl_fails_closed_without_raw_crash(bad_ttl: object) -> None:
+    # Manifest-level default_freshness_ttl_seconds (even with empty items)
+    manifest_empty = {
+        "schema": shield.SHIELD_MANIFEST_SCHEMA,
+        "case_id": "Case-BadTTL-Empty",
+        "as_of_utc": NOW_UTC,
+        "default_freshness_ttl_seconds": bad_ttl,
+        "items": [],
+    }
+    with pytest.raises(shield.ShieldFailure) as exc_m:
+        shield.evaluate_shield_manifest(manifest_empty)
+    assert exc_m.value.failure_kind == "malformed"
+
+    # Per-item freshness_ttl_seconds via evaluate_shield_manifest & gov_core adapter
+    manifest_item = {
+        "schema": shield.SHIELD_MANIFEST_SCHEMA,
+        "case_id": "Case-BadTTL-Item",
+        "as_of_utc": NOW_UTC,
+        "items": [
+            {
+                "item_id": "i1",
+                "source_label": "Src-1",
+                "kind": "tool_output",
+                "trust_class": "untrusted",
+                "content": "Safe benign line.",
+                "freshness_ttl_seconds": bad_ttl,
+            }
+        ],
+    }
+    with pytest.raises(shield.ShieldFailure) as exc_i:
+        shield.evaluate_shield_manifest(manifest_item)
+    assert exc_i.value.failure_kind == "malformed"
+
+    with pytest.raises(io_guard.TargetFailure) as exc_gov:
+        gov_shield.evaluate_injection_shield(manifest_item)
+    assert exc_gov.value.failure_kind == "malformed"
+
+    # Direct wrap_untrusted_output
+    with pytest.raises(shield.ShieldFailure) as exc_w:
+        shield.wrap_untrusted_output(
+            "Safe benign line.",
+            source_label="Src-1",
+            kind="tool_output",
+            trust_class="untrusted",
+            freshness_ttl_seconds=bad_ttl,  # type: ignore[arg-type]
+            as_of_utc=NOW_UTC,
+        )
+    assert exc_w.value.failure_kind == "malformed"
+
+
+@pytest.mark.parametrize("bad_scan", _INVALID_SCAN_BYTES_VALUES)
+def test_policy_invalid_max_scan_bytes_fails_closed_without_raw_crash(bad_scan: object) -> None:
+    manifest_empty = {
+        "schema": shield.SHIELD_MANIFEST_SCHEMA,
+        "case_id": "Case-BadScan-Empty",
+        "as_of_utc": NOW_UTC,
+        "max_scan_bytes": bad_scan,
+        "items": [],
+    }
+    with pytest.raises(shield.ShieldFailure) as exc_m:
+        shield.evaluate_shield_manifest(manifest_empty)
+    assert exc_m.value.failure_kind == "malformed"
+
+    with pytest.raises(io_guard.TargetFailure) as exc_gov:
+        gov_shield.evaluate_injection_shield(manifest_empty)
+    assert exc_gov.value.failure_kind == "malformed"
+
+    with pytest.raises(shield.ShieldFailure) as exc_w:
+        shield.wrap_untrusted_output(
+            "Safe benign line.",
+            source_label="Src-1",
+            kind="tool_output",
+            trust_class="untrusted",
+            max_scan_bytes=bad_scan,  # type: ignore[arg-type]
+            as_of_utc=NOW_UTC,
+        )
+    assert exc_w.value.failure_kind == "malformed"
+
+
+def test_policy_missing_vs_empty_vs_null_and_valid_boundaries() -> None:
+    # Missing keys use defaults and succeed
+    omitted = shield.evaluate_shield_manifest(
+        {
+            "schema": shield.SHIELD_MANIFEST_SCHEMA,
+            "case_id": "Case-Omitted",
+            "as_of_utc": NOW_UTC,
+            "items": [
+                {
+                    "item_id": "i1",
+                    "source_label": "Src-1",
+                    "kind": "tool_output",
+                    "trust_class": "untrusted",
+                    "content": "Benign payload.",
+                }
+            ],
+        }
+    )
+    assert omitted["absence_claimable"] is False
+    assert omitted["envelopes"][0]["core"]["freshness_ttl_seconds"] == shield.DEFAULT_FRESHNESS_TTL_SECONDS
+    assert isinstance(omitted["envelopes"][0]["core"]["freshness_ttl_seconds"], int)
+
+    # Empty string vs null distinction preserved in failure reasons
+    with pytest.raises(shield.ShieldFailure, match="empty string"):
+        shield.evaluate_shield_manifest(
+            {
+                "schema": shield.SHIELD_MANIFEST_SCHEMA,
+                "case_id": "Case-EmptyStr",
+                "as_of_utc": NOW_UTC,
+                "default_freshness_ttl_seconds": "",
+                "items": [],
+            }
+        )
+    with pytest.raises(shield.ShieldFailure, match="got null"):
+        shield.evaluate_shield_manifest(
+            {
+                "schema": shield.SHIELD_MANIFEST_SCHEMA,
+                "case_id": "Case-Null",
+                "as_of_utc": NOW_UTC,
+                "max_scan_bytes": None,
+                "items": [],
+            }
+        )
+
+    # Valid boundary values accepted
+    for ttl_ok, scan_ok in (
+        (1, 1),
+        (shield.MAX_FRESHNESS_TTL_SECONDS, shield.MAX_SCAN_BYTES_LIMIT),
+    ):
+        rep = shield.evaluate_shield_manifest(
+            {
+                "schema": shield.SHIELD_MANIFEST_SCHEMA,
+                "case_id": "Case-Boundary-OK",
+                "as_of_utc": NOW_UTC,
+                "default_freshness_ttl_seconds": ttl_ok,
+                "max_scan_bytes": scan_ok,
+                "items": [
+                    {
+                        "item_id": "b1",
+                        "source_label": "Src-B",
+                        "kind": "tool_output",
+                        "trust_class": "untrusted",
+                        "content": "A",
+                    }
+                ],
+            }
+        )
+        assert rep["absence_claimable"] is False
+        assert rep["envelopes"][0]["core"]["freshness_ttl_seconds"] == ttl_ok
+        assert rep["envelopes"][0]["core"]["coverage"]["absence_claimable"] is False
+
+    # Timestamp + TTL overflow raises ShieldFailure('malformed'), never raw OverflowError
+    with pytest.raises(shield.ShieldFailure, match="overflow") as exc_ovf:
+        shield.wrap_untrusted_output(
+            "Benign payload.",
+            source_label="Src-Ovf",
+            kind="tool_output",
+            trust_class="untrusted",
+            timestamp_utc="9999-12-31T23:59:59Z",
+            freshness_ttl_seconds=3600,
+            as_of_utc=NOW_UTC,
+        )
+    assert exc_ovf.value.failure_kind == "malformed"

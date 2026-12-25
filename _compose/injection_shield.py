@@ -16,7 +16,6 @@ import base64
 import binascii
 import codecs
 from datetime import datetime, timedelta, timezone
-import math
 from pathlib import Path, PurePosixPath, PureWindowsPath
 import re
 import unicodedata
@@ -63,8 +62,10 @@ ALLOWED_ITEM_KEYS = frozenset({
     "expected_benign",
 })
 
-DEFAULT_FRESHNESS_TTL_SECONDS = 3600.0
+DEFAULT_FRESHNESS_TTL_SECONDS = 3600
+MAX_FRESHNESS_TTL_SECONDS = 365 * 24 * 3600 * 10
 DEFAULT_MAX_SCAN_BYTES = 256 * 1024
+MAX_SCAN_BYTES_LIMIT = 64 * 1024 * 1024
 _MAX_BINARY_NULL_RATIO = 0.01
 
 SHIELD_LIMITATIONS: tuple[str, ...] = (
@@ -225,6 +226,47 @@ class ShieldFailure(ValueError):
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+
+
+def _validate_bounded_positive_int(value: Any, *, field: str, maximum: int) -> int:
+    """Validate an exact bounded positive integer (reject null, empty, bool, str, float, NaN/Inf, overflow)."""
+    if value is None:
+        raise ShieldFailure(
+            "malformed",
+            f"{field} must be a bounded positive int (1..{maximum}), got null",
+            field=field,
+        )
+    if isinstance(value, bool):
+        raise ShieldFailure(
+            "malformed",
+            f"{field} must be a bounded positive int (1..{maximum}), got bool: {value!r}",
+            field=field,
+        )
+    if isinstance(value, str):
+        if value == "" or not value.strip():
+            raise ShieldFailure(
+                "malformed",
+                f"{field} must be a bounded positive int (1..{maximum}), got empty string",
+                field=field,
+            )
+        raise ShieldFailure(
+            "malformed",
+            f"{field} must be a bounded positive int (1..{maximum}), got string: {value!r}",
+            field=field,
+        )
+    if not isinstance(value, int):
+        raise ShieldFailure(
+            "malformed",
+            f"{field} must be a bounded positive int (1..{maximum}), got {type(value).__name__}: {value!r}",
+            field=field,
+        )
+    if value <= 0 or value > maximum:
+        raise ShieldFailure(
+            "malformed",
+            f"{field} must be in 1..{maximum}, got {value}",
+            field=field,
+        )
+    return value
 
 
 def _parse_iso_utc(raw: str, field: str) -> datetime:
@@ -465,7 +507,7 @@ def wrap_untrusted_output(
     trust_class: str | None = "untrusted",
     timestamp_utc: str | None = None,
     as_of_utc: str | None = None,
-    freshness_ttl_seconds: float = DEFAULT_FRESHNESS_TTL_SECONDS,
+    freshness_ttl_seconds: int = DEFAULT_FRESHNESS_TTL_SECONDS,
     max_scan_bytes: int = DEFAULT_MAX_SCAN_BYTES,
     allow_flagged: Any = False,
     allow_flagged_reason: str | None = None,
@@ -480,11 +522,12 @@ def wrap_untrusted_output(
     uk_sorted = sorted(set(unknown_keys or []))
 
     # Validate budgets
-    if isinstance(max_scan_bytes, bool) or not isinstance(max_scan_bytes, int) or max_scan_bytes <= 0:
-        raise ShieldFailure("malformed", f"max_scan_bytes must be a positive int, got {max_scan_bytes!r}", field="max_scan_bytes")
-    if isinstance(freshness_ttl_seconds, bool) or not isinstance(freshness_ttl_seconds, (int, float)) or not math.isfinite(float(freshness_ttl_seconds)) or float(freshness_ttl_seconds) <= 0.0:
-        raise ShieldFailure("malformed", f"freshness_ttl_seconds must be a finite positive number, got {freshness_ttl_seconds!r}", field="freshness_ttl_seconds")
-    ttl_s = float(freshness_ttl_seconds)
+    max_scan_bytes = _validate_bounded_positive_int(
+        max_scan_bytes, field="max_scan_bytes", maximum=MAX_SCAN_BYTES_LIMIT
+    )
+    ttl_s = _validate_bounded_positive_int(
+        freshness_ttl_seconds, field="freshness_ttl_seconds", maximum=MAX_FRESHNESS_TTL_SECONDS
+    )
 
     # Timestamps
     eval_ts_str = as_of_utc.strip() if isinstance(as_of_utc, str) and as_of_utc.strip() else utc_now_iso()
@@ -497,7 +540,14 @@ def wrap_untrusted_output(
         ts_dt = _parse_iso_utc(timestamp_utc, "timestamp_utc")
         ts_str = _format_iso_utc(ts_dt)
         timestamp_explicit = True
-    exp_str = _format_iso_utc(ts_dt + timedelta(seconds=ttl_s))
+    try:
+        exp_str = _format_iso_utc(ts_dt + timedelta(seconds=ttl_s))
+    except OverflowError as exc:
+        raise ShieldFailure(
+            "malformed",
+            f"freshness_ttl_seconds overflows timestamp bounds: {exc}",
+            field="freshness_ttl_seconds",
+        ) from exc
 
     # Source label (missing/empty/null -> unknown, never clean)
     if source_label is None:
@@ -912,8 +962,24 @@ def evaluate_shield_manifest(
         raise ShieldFailure("malformed", "Manifest 'items' must be a list", field="items")
 
     as_of_utc = now_utc or (str(manifest["as_of_utc"]).strip() if isinstance(manifest.get("as_of_utc"), str) else utc_now_iso())
-    default_ttl = float(manifest.get("default_freshness_ttl_seconds", DEFAULT_FRESHNESS_TTL_SECONDS))
-    max_scan = int(manifest.get("max_scan_bytes", DEFAULT_MAX_SCAN_BYTES))
+    default_ttl = (
+        _validate_bounded_positive_int(
+            manifest["default_freshness_ttl_seconds"],
+            field="default_freshness_ttl_seconds",
+            maximum=MAX_FRESHNESS_TTL_SECONDS,
+        )
+        if "default_freshness_ttl_seconds" in manifest
+        else DEFAULT_FRESHNESS_TTL_SECONDS
+    )
+    max_scan = (
+        _validate_bounded_positive_int(
+            manifest["max_scan_bytes"],
+            field="max_scan_bytes",
+            maximum=MAX_SCAN_BYTES_LIMIT,
+        )
+        if "max_scan_bytes" in manifest
+        else DEFAULT_MAX_SCAN_BYTES
+    )
 
     envelopes: list[dict[str, Any]] = []
     by_sha: dict[str, list[dict[str, Any]]] = {}
@@ -936,7 +1002,15 @@ def evaluate_shield_manifest(
         kind = raw_item.get("kind", "tool_output")
         trust_class = raw_item.get("trust_class") if "trust_class" in raw_item else "unknown"
         ts = raw_item.get("timestamp_utc") if "timestamp_utc" in raw_item else as_of_utc
-        ttl = raw_item.get("freshness_ttl_seconds", default_ttl)
+        ttl = (
+            _validate_bounded_positive_int(
+                raw_item["freshness_ttl_seconds"],
+                field=f"items[{idx}].freshness_ttl_seconds",
+                maximum=MAX_FRESHNESS_TTL_SECONDS,
+            )
+            if "freshness_ttl_seconds" in raw_item
+            else default_ttl
+        )
         allow_flagged = raw_item.get("allow_flagged", False) if "allow_flagged" in raw_item else False
         allow_reason = raw_item.get("allow_flagged_reason")
         html_meta = raw_item.get("html_metadata") if isinstance(raw_item.get("html_metadata"), dict) else None
@@ -1063,6 +1137,8 @@ __all__ = [
     "ALLOWED_MANIFEST_KEYS",
     "DEFAULT_FRESHNESS_TTL_SECONDS",
     "DEFAULT_MAX_SCAN_BYTES",
+    "MAX_FRESHNESS_TTL_SECONDS",
+    "MAX_SCAN_BYTES_LIMIT",
     "SHIELD_ENVELOPE_SCHEMA",
     "SHIELD_FRAME_SCHEMA",
     "SHIELD_LIMITATIONS",
