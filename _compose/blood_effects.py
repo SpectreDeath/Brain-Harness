@@ -17,10 +17,11 @@ from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 import contextvars
 from dataclasses import dataclass
+import random
 import re
 from typing import Any
 
-from .io_guard import ComposeFailure, canonical_json, sha256_hex
+from .io_guard import ComposeFailure, canonical_json, sha256_hex, utc_now_iso
 
 BLOOD_EFFECTS_MANIFEST_SCHEMA = "compose_core.blood_effects_manifest/1"
 BLOOD_EFFECTS_REPORT_SCHEMA = "compose_core.blood_effects_report/1"
@@ -832,3 +833,939 @@ def run_step_with_boundary(
             results.append({"service": svc, "operation": op, "result": val})
         summary = boundary.summary()
     return {**summary, "results": results}
+
+
+# ---------------------------------------------------------------------------
+# Deterministic property-test gate with shrinking & receipt-bound replay
+# ---------------------------------------------------------------------------
+
+PROPERTY_GATE_SCHEMA = "compose_core.property_gate/1"
+REPLAY_TOKEN_SCHEMA = "compose_core.property_replay_token/1"
+
+DEFAULT_PROPERTY_TRIALS = 50
+MAX_PROPERTY_TRIALS = 500
+DEFAULT_MAX_SHRINK_STEPS = 200
+MAX_SHRINK_STEPS = 1000
+DEFAULT_TEXT_ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789 _-"
+
+_ALLOWED_PROPERTY_GATE_KEYS = frozenset({"require_all_pass", "properties"})
+_ALLOWED_PROPERTY_SPEC_KEYS = frozenset({
+    "property_id",
+    "seed",
+    "trials",
+    "max_shrink_steps",
+    "allow_property_failure",
+    "generator",
+    "invariant",
+})
+_ALLOWED_REPLAY_TOKEN_KEYS = frozenset({
+    "schema",
+    "property_id",
+    "seed",
+    "case_index",
+    "generator_spec_sha256",
+    "counterexample_sha256",
+    "shrunk_counterexample",
+    "shrink_steps",
+    "token_id",
+    "receipt_id",
+    "receipt_binding_sha256",
+})
+_ALLOWED_MANIFEST_KEYS = frozenset({
+    "schema",
+    "case_id",
+    "surface",
+    "strict_effects",
+    "fail_on_unknown_fails",
+    "steps",
+    "boundary_handlers",
+    "boundary_calls",
+    "property_gate",
+})
+_RECEIPT_ID_PREFIXES = ("blef:", "compb:")
+_HEX64_RE = re.compile(r"^[0-9a-f]{64}$")
+
+
+def _validate_generator_spec(spec: Any, *, field: str = "generator") -> dict[str, Any]:
+    if not isinstance(spec, Mapping):
+        raise BloodEffectsFailure("malformed", f"{field} must be an object", field=field)
+    gtype = spec.get("type")
+    if gtype == "int":
+        unknown = set(spec.keys()) - {"type", "min", "max"}
+        if unknown:
+            raise BloodEffectsFailure("malformed", f"{field} (int) has unknown keys: {sorted(unknown)}", field=field)
+        lo = require_exact_int(spec.get("min", 0), field=f"{field}.min")
+        hi = require_exact_int(spec.get("max", 100), field=f"{field}.max")
+        if lo > hi:
+            raise BloodEffectsFailure("malformed", f"{field}.min ({lo}) must be <= max ({hi})", field=field)
+        return {"type": "int", "min": lo, "max": hi}
+    if gtype == "bool":
+        unknown = set(spec.keys()) - {"type"}
+        if unknown:
+            raise BloodEffectsFailure("malformed", f"{field} (bool) has unknown keys: {sorted(unknown)}", field=field)
+        return {"type": "bool"}
+    if gtype == "text":
+        unknown = set(spec.keys()) - {"type", "min_len", "max_len", "alphabet"}
+        if unknown:
+            raise BloodEffectsFailure("malformed", f"{field} (text) has unknown keys: {sorted(unknown)}", field=field)
+        min_len = require_exact_int(spec.get("min_len", 0), field=f"{field}.min_len", minimum=0, maximum=256)
+        max_len = require_exact_int(spec.get("max_len", 16), field=f"{field}.max_len", minimum=0, maximum=256)
+        if min_len > max_len:
+            raise BloodEffectsFailure("malformed", f"{field}.min_len ({min_len}) must be <= max_len ({max_len})", field=field)
+        alphabet = spec.get("alphabet", DEFAULT_TEXT_ALPHABET)
+        if not isinstance(alphabet, str) or not alphabet:
+            raise BloodEffectsFailure("malformed", f"{field}.alphabet must be a non-empty string", field=f"{field}.alphabet")
+        return {"type": "text", "min_len": min_len, "max_len": max_len, "alphabet": alphabet}
+    if gtype == "list":
+        unknown = set(spec.keys()) - {"type", "element", "min_len", "max_len"}
+        if unknown:
+            raise BloodEffectsFailure("malformed", f"{field} (list) has unknown keys: {sorted(unknown)}", field=field)
+        if "element" not in spec:
+            raise BloodEffectsFailure("malformed", f"{field} (list) requires 'element' spec", field=f"{field}.element")
+        min_len = require_exact_int(spec.get("min_len", 0), field=f"{field}.min_len", minimum=0, maximum=64)
+        max_len = require_exact_int(spec.get("max_len", 8), field=f"{field}.max_len", minimum=0, maximum=64)
+        if min_len > max_len:
+            raise BloodEffectsFailure("malformed", f"{field}.min_len ({min_len}) must be <= max_len ({max_len})", field=field)
+        return {
+            "type": "list",
+            "element": _validate_generator_spec(spec["element"], field=f"{field}.element"),
+            "min_len": min_len,
+            "max_len": max_len,
+        }
+    if gtype == "dict":
+        unknown = set(spec.keys()) - {"type", "fields"}
+        if unknown:
+            raise BloodEffectsFailure("malformed", f"{field} (dict) has unknown keys: {sorted(unknown)}", field=field)
+        raw_fields = spec.get("fields")
+        if not isinstance(raw_fields, Mapping) or not raw_fields:
+            raise BloodEffectsFailure("malformed", f"{field} (dict) requires non-empty 'fields' mapping", field=f"{field}.fields")
+        clean_fields = {
+            str(k): _validate_generator_spec(v, field=f"{field}.fields.{k}")
+            for k, v in sorted(raw_fields.items())
+        }
+        return {"type": "dict", "fields": clean_fields}
+    if gtype == "one_of":
+        unknown = set(spec.keys()) - {"type", "choices"}
+        if unknown:
+            raise BloodEffectsFailure("malformed", f"{field} (one_of) has unknown keys: {sorted(unknown)}", field=field)
+        choices = spec.get("choices")
+        if not isinstance(choices, list) or not choices:
+            raise BloodEffectsFailure("malformed", f"{field} (one_of) requires non-empty 'choices' list", field=f"{field}.choices")
+        return {"type": "one_of", "choices": list(choices)}
+    raise BloodEffectsFailure("malformed", f"Unsupported generator type at {field}: {gtype!r}", field=field)
+
+
+def generate_value(spec: Mapping[str, Any], rng: random.Random) -> Any:
+    """Deterministically generate one value from a validated pure-stdlib generator spec."""
+    clean = _validate_generator_spec(spec)
+    gtype = clean["type"]
+    if gtype == "int":
+        return rng.randint(clean["min"], clean["max"])
+    if gtype == "bool":
+        return bool(rng.randint(0, 1))
+    if gtype == "text":
+        length = rng.randint(clean["min_len"], clean["max_len"])
+        alphabet = clean["alphabet"]
+        return "".join(alphabet[rng.randrange(len(alphabet))] for _ in range(length))
+    if gtype == "list":
+        length = rng.randint(clean["min_len"], clean["max_len"])
+        return [generate_value(clean["element"], rng) for _ in range(length)]
+    if gtype == "dict":
+        return {k: generate_value(sub_spec, rng) for k, sub_spec in sorted(clean["fields"].items())}
+    if gtype == "one_of":
+        return clean["choices"][rng.randrange(len(clean["choices"]))]
+    raise BloodEffectsFailure("malformed", f"Unsupported generator type: {gtype!r}", field="generator.type")
+
+
+def _value_size_key(value: Any, spec: Mapping[str, Any]) -> tuple[int, str]:
+    gtype = spec.get("type")
+    if gtype == "int" and isinstance(value, int) and not isinstance(value, bool):
+        lo = int(spec.get("min", 0))
+        hi = int(spec.get("max", 100))
+        target = 0 if lo <= 0 <= hi else (lo if abs(lo) <= abs(hi) else hi)
+        return (abs(value - target), canonical_json(value))
+    if gtype == "bool" and isinstance(value, bool):
+        return (1 if value else 0, canonical_json(value))
+    if gtype == "text" and isinstance(value, str):
+        return (len(value), value)
+    if gtype == "list" and isinstance(value, list):
+        elem_spec = spec.get("element") or {}
+        elem_weight = sum(_value_size_key(el, elem_spec)[0] for el in value)
+        return (len(value) * 1000 + elem_weight, canonical_json(value))
+    if gtype == "dict" and isinstance(value, Mapping):
+        fields = spec.get("fields") or {}
+        weight = sum(_value_size_key(value[k], fields[k])[0] for k in sorted(fields) if k in value)
+        return (weight, canonical_json(value))
+    if gtype == "one_of":
+        choices = spec.get("choices") or []
+        idx = choices.index(value) if value in choices else len(choices)
+        return (idx, canonical_json(value))
+    return (len(canonical_json(value)), canonical_json(value))
+
+
+def shrink_candidates(value: Any, spec: Mapping[str, Any]) -> list[Any]:
+    """Yield deterministic strictly-smaller shrink candidates for one value."""
+    clean = _validate_generator_spec(spec)
+    gtype = clean["type"]
+    cands: list[Any] = []
+    seen_keys: set[str] = {canonical_json(value)}
+
+    def _add(cand: Any) -> None:
+        key = canonical_json(cand)
+        if key not in seen_keys:
+            seen_keys.add(key)
+            cands.append(cand)
+
+    if gtype == "int":
+        lo, hi = clean["min"], clean["max"]
+        target = 0 if lo <= 0 <= hi else (lo if abs(lo) <= abs(hi) else hi)
+        if value != target:
+            _add(target)
+            diff = value - target
+            step = abs(diff)
+            while step > 1:
+                step = step // 2
+                cand = target + (step if diff > 0 else -step)
+                if lo <= cand <= hi:
+                    _add(cand)
+            toward = value - 1 if diff > 0 else value + 1
+            if lo <= toward <= hi:
+                _add(toward)
+        return cands
+
+    if gtype == "bool":
+        if value is True:
+            _add(False)
+        return cands
+
+    if gtype == "text":
+        min_len = clean["min_len"]
+        alphabet = clean["alphabet"]
+        n = len(value)
+        if n > min_len:
+            _add(value[:min_len])
+            mid = max(min_len, n // 2)
+            _add(value[:mid])
+            _add(value[n - mid :])
+            for i in range(n):
+                _add(value[:i] + value[i + 1 :])
+        base_ch = alphabet[0]
+        for i, ch in enumerate(value):
+            if ch != base_ch:
+                _add(value[:i] + base_ch + value[i + 1 :])
+        return cands
+
+    if gtype == "list":
+        min_len = clean["min_len"]
+        elem_spec = clean["element"]
+        n = len(value)
+        if n > min_len:
+            _add(value[:min_len])
+            mid = max(min_len, n // 2)
+            _add(value[:mid])
+            _add(value[n - mid :])
+            for i in range(n):
+                _add(value[:i] + value[i + 1 :])
+        for i, el in enumerate(value):
+            for el_cand in shrink_candidates(el, elem_spec):
+                _add(value[:i] + [el_cand] + value[i + 1 :])
+        return cands
+
+    if gtype == "dict":
+        fields = clean["fields"]
+        for k in sorted(fields):
+            if k not in value:
+                continue
+            for val_cand in shrink_candidates(value[k], fields[k]):
+                nxt = dict(value)
+                nxt[k] = val_cand
+                _add(nxt)
+        return cands
+
+    if gtype == "one_of":
+        choices = clean["choices"]
+        if value in choices:
+            idx = choices.index(value)
+            for earlier in choices[:idx]:
+                _add(earlier)
+        return cands
+
+    return cands
+
+
+def _safe_holds(predicate: Callable[[Any], bool], value: Any) -> tuple[bool, str | None]:
+    try:
+        passed = bool(predicate(value))
+        return passed, None if passed else "predicate_returned_false"
+    except Exception as exc:
+        return False, f"{type(exc).__name__}: {exc}"
+
+
+def shrink_counterexample(
+    initial_value: Any,
+    spec: Mapping[str, Any],
+    predicate: Callable[[Any], bool],
+    *,
+    max_steps: int = DEFAULT_MAX_SHRINK_STEPS,
+) -> dict[str, Any]:
+    """Deterministically shrink a failing counterexample within ``max_steps`` evaluations."""
+    limit = require_exact_int(max_steps, field="max_shrink_steps", minimum=0, maximum=MAX_SHRINK_STEPS)
+    clean_spec = _validate_generator_spec(spec)
+    cur = initial_value
+    cur_size = _value_size_key(cur, clean_spec)
+    shrink_steps = 0
+    attempts = 0
+
+    while attempts < limit:
+        improved = False
+        for cand in shrink_candidates(cur, clean_spec):
+            if attempts >= limit:
+                break
+            cand_size = _value_size_key(cand, clean_spec)
+            if cand_size >= cur_size:
+                continue
+            attempts += 1
+            holds, _err = _safe_holds(predicate, cand)
+            if not holds:
+                cur = cand
+                cur_size = cand_size
+                shrink_steps += 1
+                improved = True
+                break
+        if not improved:
+            break
+
+    return {
+        "initial_counterexample": initial_value,
+        "shrunk_counterexample": cur,
+        "shrink_steps": shrink_steps,
+        "shrink_attempts": attempts,
+        "minimality_status": "bounded_deterministic_shrink",
+        "absence_claimable": False,
+    }
+
+
+def _compile_invariant(spec: Any, *, field: str = "invariant") -> Callable[[Any], bool]:
+    """Compile a closed declarative invariant spec (zero ``eval``/``exec``)."""
+    if not isinstance(spec, Mapping):
+        raise BloodEffectsFailure("malformed", f"{field} must be an object", field=field)
+    kind = spec.get("kind")
+    if kind == "int_lte":
+        limit = require_exact_int(spec.get("limit"), field=f"{field}.limit")
+        return lambda v: isinstance(v, int) and not isinstance(v, bool) and v <= limit
+    if kind == "int_gte":
+        limit = require_exact_int(spec.get("limit"), field=f"{field}.limit")
+        return lambda v: isinstance(v, int) and not isinstance(v, bool) and v >= limit
+    if kind == "int_between":
+        lo = require_exact_int(spec.get("min"), field=f"{field}.min")
+        hi = require_exact_int(spec.get("max"), field=f"{field}.max")
+        return lambda v: isinstance(v, int) and not isinstance(v, bool) and lo <= v <= hi
+    if kind == "text_no_substring":
+        forb = spec.get("forbidden")
+        if not isinstance(forb, str) or not forb:
+            raise BloodEffectsFailure("malformed", f"{field}.forbidden must be a non-empty string", field=f"{field}.forbidden")
+        return lambda v: isinstance(v, str) and forb not in v
+    if kind == "text_max_len":
+        max_len = require_exact_int(spec.get("max_len"), field=f"{field}.max_len", minimum=0)
+        return lambda v: isinstance(v, str) and len(v) <= max_len
+    if kind == "list_sum_lte":
+        limit = require_exact_int(spec.get("limit"), field=f"{field}.limit")
+        return lambda v: isinstance(v, list) and all(isinstance(x, int) and not isinstance(x, bool) for x in v) and sum(v) <= limit
+    if kind == "list_unique":
+        return lambda v: isinstance(v, list) and len(v) == len({canonical_json(x) for x in v})
+    if kind == "list_non_empty":
+        return lambda v: isinstance(v, list) and len(v) > 0
+    if kind == "dict_field_gte":
+        fname = spec.get("field")
+        if not isinstance(fname, str) or not fname:
+            raise BloodEffectsFailure("malformed", f"{field}.field must be a non-empty string", field=f"{field}.field")
+        limit = require_exact_int(spec.get("limit"), field=f"{field}.limit")
+        return lambda v: isinstance(v, Mapping) and isinstance(v.get(fname), int) and not isinstance(v.get(fname), bool) and v[fname] >= limit
+    if kind == "dict_sum_fields_lte":
+        fnames = spec.get("fields")
+        if not isinstance(fnames, list) or not fnames or not all(isinstance(f, str) and f for f in fnames):
+            raise BloodEffectsFailure("malformed", f"{field}.fields must be a non-empty list of strings", field=f"{field}.fields")
+        limit = require_exact_int(spec.get("limit"), field=f"{field}.limit")
+        return lambda v: isinstance(v, Mapping) and all(isinstance(v.get(f), int) and not isinstance(v.get(f), bool) for f in fnames) and sum(v[f] for f in fnames) <= limit
+    raise BloodEffectsFailure("malformed", f"Unsupported invariant kind at {field}: {kind!r}", field=field)
+
+
+def _compute_replay_token_id(token_core: Mapping[str, Any]) -> str:
+    return "rpl:" + sha256_hex(canonical_json(token_core))
+
+
+def _compute_receipt_binding(
+    *,
+    token_id: str,
+    receipt_id: str,
+    property_id: str,
+    seed: int,
+    case_index: int,
+    counterexample_sha256: str,
+) -> str:
+    return "rplb:" + sha256_hex(
+        canonical_json({
+            "token_id": token_id,
+            "receipt_id": receipt_id,
+            "property_id": property_id,
+            "seed": seed,
+            "case_index": case_index,
+            "counterexample_sha256": counterexample_sha256,
+        })
+    )
+
+
+def mint_replay_token(
+    *,
+    property_id: str,
+    seed: int,
+    case_index: int,
+    generator_spec: Mapping[str, Any],
+    shrunk_counterexample: Any,
+    shrink_steps: int,
+    receipt_id: str | None = None,
+) -> dict[str, Any]:
+    """Mint a canonical SHA-256 replay token optionally bound to a sealed receipt ID."""
+    if not isinstance(property_id, str) or not _IDENT_RE.match(property_id):
+        raise BloodEffectsFailure("malformed", f"Invalid property_id: {property_id!r}", field="property_id")
+    exact_seed = require_exact_int(seed, field="seed")
+    exact_case = require_exact_int(case_index, field="case_index", minimum=0)
+    exact_steps = require_exact_int(shrink_steps, field="shrink_steps", minimum=0)
+    clean_spec = _validate_generator_spec(generator_spec)
+    gen_sha = sha256_hex(canonical_json(clean_spec))
+    ce_sha = sha256_hex(canonical_json(shrunk_counterexample))
+    core: dict[str, Any] = {
+        "schema": REPLAY_TOKEN_SCHEMA,
+        "property_id": property_id,
+        "seed": exact_seed,
+        "case_index": exact_case,
+        "generator_spec_sha256": gen_sha,
+        "counterexample_sha256": ce_sha,
+        "shrunk_counterexample": shrunk_counterexample,
+        "shrink_steps": exact_steps,
+    }
+    token_id = _compute_replay_token_id(core)
+    tok: dict[str, Any] = {**core, "token_id": token_id}
+    if receipt_id is not None:
+        tok = bind_replay_token_to_receipt(tok, receipt_id)
+    return tok
+
+
+def bind_replay_token_to_receipt(token: Mapping[str, Any], receipt_id: str) -> dict[str, Any]:
+    """Bind an existing replay token to a sealed ``blef:`` or ``compb:`` receipt ID."""
+    if not isinstance(receipt_id, str) or not receipt_id.startswith(_RECEIPT_ID_PREFIXES):
+        raise BloodEffectsFailure("forged_replay", f"Invalid receipt_id for replay binding: {receipt_id!r}", field="receipt_id")
+    digest_part = receipt_id.split(":", 1)[1]
+    if not _HEX64_RE.match(digest_part):
+        raise BloodEffectsFailure("forged_replay", f"Malformed receipt digest in {receipt_id!r}", field="receipt_id")
+    tok_id = str(token.get("token_id") or "")
+    binding = _compute_receipt_binding(
+        token_id=tok_id,
+        receipt_id=receipt_id,
+        property_id=str(token.get("property_id") or ""),
+        seed=require_exact_int(token.get("seed"), field="token.seed"),
+        case_index=require_exact_int(token.get("case_index"), field="token.case_index", minimum=0),
+        counterexample_sha256=str(token.get("counterexample_sha256") or ""),
+    )
+    return {
+        **dict(token),
+        "receipt_id": receipt_id,
+        "receipt_binding_sha256": binding,
+    }
+
+
+def _compute_blood_receipt_id(core_body: Mapping[str, Any]) -> str:
+    return "blef:" + sha256_hex(canonical_json(core_body))
+
+
+def verify_blood_effects_receipt(receipt: Mapping[str, Any]) -> dict[str, Any]:
+    """Verify a sealed ``compose_core.blood_effects_receipt/1`` checksum."""
+    if not isinstance(receipt, Mapping) or receipt.get("schema") != BLOOD_EFFECTS_RECEIPT_SCHEMA:
+        raise BloodEffectsFailure("malformed", f"Not a {BLOOD_EFFECTS_RECEIPT_SCHEMA} payload", field="receipt.schema")
+    rid = receipt.get("receipt_id")
+    if not isinstance(rid, str) or not rid.startswith("blef:"):
+        raise BloodEffectsFailure("integrity", "Blood-effects receipt missing blef: receipt_id", integrity_check="receipt_id")
+    core = {k: v for k, v in receipt.items() if k != "receipt_id"}
+    expected = _compute_blood_receipt_id(core)
+    if rid != expected:
+        raise BloodEffectsFailure(
+            "integrity",
+            f"Blood-effects receipt checksum mismatch: {rid} != {expected}",
+            integrity_check="receipt_id",
+        )
+    return {
+        "verified": True,
+        "receipt_id": rid,
+        "schema": BLOOD_EFFECTS_RECEIPT_SCHEMA,
+        "surface": receipt.get("surface"),
+    }
+
+
+def _verify_any_receipt_checksum(receipt: Mapping[str, Any]) -> str:
+    schema = receipt.get("schema")
+    rid = receipt.get("receipt_id")
+    if not isinstance(rid, str) or not rid.startswith(_RECEIPT_ID_PREFIXES):
+        raise BloodEffectsFailure("forged_replay", f"Receipt missing valid blef:/compb: receipt_id: {rid!r}", integrity_check="receipt_id")
+    if schema == BLOOD_EFFECTS_RECEIPT_SCHEMA:
+        verify_blood_effects_receipt(receipt)
+        return rid
+    if schema == "compose_core.receipt/1":
+        expected = "compb:" + sha256_hex(canonical_json({k: v for k, v in receipt.items() if k != "receipt_id"}))
+        if rid != expected:
+            raise BloodEffectsFailure(
+                "forged_replay",
+                f"Composition receipt checksum mismatch during replay verification: {rid} != {expected}",
+                integrity_check="receipt_id",
+            )
+        return rid
+    raise BloodEffectsFailure("forged_replay", f"Unsupported receipt schema for replay verification: {schema!r}", field="receipt.schema")
+
+
+def verify_replay_token(
+    token: Mapping[str, Any],
+    *,
+    receipt: Mapping[str, Any] | None = None,
+    require_receipt: bool = True,
+) -> dict[str, Any]:
+    """Verify a replay token's structure, self-hash, receipt binding, and presence in the sealed receipt."""
+    req_rec = require_exact_bool(require_receipt, field="require_receipt")
+    if not isinstance(token, Mapping):
+        raise BloodEffectsFailure("malformed", "Replay token must be an object", field="token")
+    unknown = set(token.keys()) - _ALLOWED_REPLAY_TOKEN_KEYS
+    if unknown:
+        raise BloodEffectsFailure("malformed", f"Replay token has unknown keys: {sorted(unknown)}", field="token")
+    if token.get("schema") != REPLAY_TOKEN_SCHEMA:
+        raise BloodEffectsFailure("malformed", f"Replay token schema must be {REPLAY_TOKEN_SCHEMA!r}", field="token.schema")
+
+    prop_id = token.get("property_id")
+    if not isinstance(prop_id, str) or not _IDENT_RE.match(prop_id):
+        raise BloodEffectsFailure("malformed", f"Invalid token property_id: {prop_id!r}", field="token.property_id")
+    seed = require_exact_int(token.get("seed"), field="token.seed")
+    case_index = require_exact_int(token.get("case_index"), field="token.case_index", minimum=0)
+    shrink_steps = require_exact_int(token.get("shrink_steps"), field="token.shrink_steps", minimum=0)
+    gen_sha = token.get("generator_spec_sha256")
+    if not isinstance(gen_sha, str) or not _HEX64_RE.match(gen_sha):
+        raise BloodEffectsFailure("forged_replay", "Invalid generator_spec_sha256", integrity_check="generator_spec_sha256")
+    ce_sha = token.get("counterexample_sha256")
+    if not isinstance(ce_sha, str) or not _HEX64_RE.match(ce_sha):
+        raise BloodEffectsFailure("forged_replay", "Invalid counterexample_sha256", integrity_check="counterexample_sha256")
+
+    actual_ce_sha = sha256_hex(canonical_json(token.get("shrunk_counterexample")))
+    if ce_sha != actual_ce_sha:
+        raise BloodEffectsFailure(
+            "forged_replay",
+            f"Replay token counterexample digest mismatch: {ce_sha} != {actual_ce_sha}",
+            integrity_check="counterexample_sha256",
+        )
+
+    core = {
+        "schema": REPLAY_TOKEN_SCHEMA,
+        "property_id": prop_id,
+        "seed": seed,
+        "case_index": case_index,
+        "generator_spec_sha256": gen_sha,
+        "counterexample_sha256": ce_sha,
+        "shrunk_counterexample": token.get("shrunk_counterexample"),
+        "shrink_steps": shrink_steps,
+    }
+    tok_id = token.get("token_id")
+    expected_tok_id = _compute_replay_token_id(core)
+    if not isinstance(tok_id, str) or tok_id != expected_tok_id:
+        raise BloodEffectsFailure(
+            "forged_replay",
+            f"Replay token_id mismatch: {tok_id!r} != {expected_tok_id!r}",
+            integrity_check="token_id",
+        )
+
+    if req_rec and receipt is None:
+        raise BloodEffectsFailure(
+            "forged_replay",
+            "Sealed receipt is required to verify replay token binding",
+            integrity_check="receipt_id",
+        )
+
+    bound_receipt_id = token.get("receipt_id")
+    binding_sha = token.get("receipt_binding_sha256")
+    if bound_receipt_id is not None or binding_sha is not None or receipt is not None:
+        if not isinstance(bound_receipt_id, str) or not bound_receipt_id.startswith(_RECEIPT_ID_PREFIXES):
+            raise BloodEffectsFailure("forged_replay", f"Invalid bound receipt_id: {bound_receipt_id!r}", integrity_check="receipt_id")
+        if not isinstance(binding_sha, str) or not binding_sha.startswith("rplb:"):
+            raise BloodEffectsFailure("forged_replay", f"Invalid receipt_binding_sha256: {binding_sha!r}", integrity_check="receipt_binding_sha256")
+        expected_binding = _compute_receipt_binding(
+            token_id=tok_id,
+            receipt_id=bound_receipt_id,
+            property_id=prop_id,
+            seed=seed,
+            case_index=case_index,
+            counterexample_sha256=ce_sha,
+        )
+        if binding_sha != expected_binding:
+            raise BloodEffectsFailure(
+                "forged_replay",
+                f"Replay token receipt_binding_sha256 mismatch: {binding_sha} != {expected_binding}",
+                integrity_check="receipt_binding_sha256",
+            )
+
+    if receipt is not None:
+        verified_rid = _verify_any_receipt_checksum(receipt)
+        if bound_receipt_id != verified_rid:
+            raise BloodEffectsFailure(
+                "forged_replay",
+                f"Replay token receipt_id {bound_receipt_id!r} does not match receipt {verified_rid!r}",
+                integrity_check="receipt_id",
+            )
+        pg = receipt.get("property_gate")
+        if not isinstance(pg, Mapping):
+            raise BloodEffectsFailure("forged_replay", "Receipt lacks sealed property_gate block", integrity_check="property_gate")
+        token_ids = pg.get("replay_token_ids") or []
+        token_digests = pg.get("replay_token_digests") or {}
+        if tok_id not in token_ids:
+            raise BloodEffectsFailure(
+                "forged_replay",
+                f"Replay token {tok_id!r} is not recorded in receipt {verified_rid!r}",
+                integrity_check="replay_token_ids",
+            )
+        if token_digests.get(tok_id) != ce_sha:
+            raise BloodEffectsFailure(
+                "forged_replay",
+                f"Replay token {tok_id!r} counterexample digest not bound to receipt {verified_rid!r}",
+                integrity_check="replay_token_digests",
+            )
+
+    return {
+        "verified": True,
+        "token_id": tok_id,
+        "property_id": prop_id,
+        "seed": seed,
+        "case_index": case_index,
+        "receipt_id": bound_receipt_id,
+        "counterexample_sha256": ce_sha,
+        "integrity_kind": "unkeyed_sha256_binding",
+    }
+
+
+def replay_property_failure(
+    token: Mapping[str, Any],
+    predicate: Callable[[Any], bool],
+    *,
+    receipt: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Verify a receipt-bound replay token and deterministically reproduce the failing case."""
+    ver = verify_replay_token(token, receipt=receipt, require_receipt=True)
+    holds, err = _safe_holds(predicate, token["shrunk_counterexample"])
+    return {
+        "reproduced": not holds,
+        "error": err,
+        "token_id": ver["token_id"],
+        "property_id": ver["property_id"],
+        "receipt_id": ver["receipt_id"],
+        "shrunk_counterexample": token["shrunk_counterexample"],
+    }
+
+
+def run_property_test(
+    *,
+    property_id: str,
+    generator_spec: Mapping[str, Any],
+    predicate: Callable[[Any], bool],
+    seed: int = 0,
+    trials: int = DEFAULT_PROPERTY_TRIALS,
+    max_shrink_steps: int = DEFAULT_MAX_SHRINK_STEPS,
+    allow_property_failure: bool = False,
+) -> dict[str, Any]:
+    """Run one deterministic randomized property test with bounded shrinking."""
+    if not isinstance(property_id, str) or not _IDENT_RE.match(property_id):
+        raise BloodEffectsFailure("malformed", f"Invalid property_id: {property_id!r}", field="property_id")
+    exact_seed = require_exact_int(seed, field="seed")
+    exact_trials = require_exact_int(trials, field="trials", minimum=1, maximum=MAX_PROPERTY_TRIALS)
+    exact_shrink = require_exact_int(max_shrink_steps, field="max_shrink_steps", minimum=0, maximum=MAX_SHRINK_STEPS)
+    allow_fail = require_exact_bool(allow_property_failure, field="allow_property_failure")
+    clean_spec = _validate_generator_spec(generator_spec)
+
+    rng = random.Random(exact_seed)
+    for idx in range(exact_trials):
+        sample = generate_value(clean_spec, rng)
+        holds, err = _safe_holds(predicate, sample)
+        if not holds:
+            shrunk = shrink_counterexample(sample, clean_spec, predicate, max_steps=exact_shrink)
+            token = mint_replay_token(
+                property_id=property_id,
+                seed=exact_seed,
+                case_index=idx,
+                generator_spec=clean_spec,
+                shrunk_counterexample=shrunk["shrunk_counterexample"],
+                shrink_steps=shrunk["shrink_steps"],
+            )
+            return {
+                "property_id": property_id,
+                "status": "failed",
+                "seed": exact_seed,
+                "trials_requested": exact_trials,
+                "trials_executed": idx + 1,
+                "case_index": idx,
+                "error": err,
+                "allow_property_failure": allow_fail,
+                "initial_counterexample": shrunk["initial_counterexample"],
+                "shrunk_counterexample": shrunk["shrunk_counterexample"],
+                "shrink_steps": shrunk["shrink_steps"],
+                "shrink_attempts": shrunk["shrink_attempts"],
+                "minimality_status": shrunk["minimality_status"],
+                "replay_token": token,
+                "absence_claimable": False,
+            }
+
+    return {
+        "property_id": property_id,
+        "status": "passed",
+        "seed": exact_seed,
+        "trials_requested": exact_trials,
+        "trials_executed": exact_trials,
+        "case_index": None,
+        "error": None,
+        "allow_property_failure": allow_fail,
+        "initial_counterexample": None,
+        "shrunk_counterexample": None,
+        "shrink_steps": 0,
+        "shrink_attempts": 0,
+        "minimality_status": None,
+        "replay_token": None,
+        "absence_claimable": False,
+    }
+
+
+def evaluate_property_gate(
+    gate_spec: Mapping[str, Any],
+    *,
+    predicates: Mapping[str, Callable[[Any], bool]] | None = None,
+) -> dict[str, Any]:
+    """Run all properties in a ``compose_core.property_gate/1`` spec and return gate results + tokens."""
+    if not isinstance(gate_spec, Mapping):
+        raise BloodEffectsFailure("malformed", "property_gate must be an object", field="property_gate")
+    unknown = set(gate_spec.keys()) - _ALLOWED_PROPERTY_GATE_KEYS
+    if unknown:
+        raise BloodEffectsFailure("malformed", f"property_gate has unknown keys: {sorted(unknown)}", field="property_gate")
+    require_all_pass = require_exact_bool(gate_spec.get("require_all_pass", True), field="property_gate.require_all_pass")
+    raw_props = gate_spec.get("properties")
+    if not isinstance(raw_props, list) or not raw_props:
+        raise BloodEffectsFailure("malformed", "property_gate.properties must be a non-empty list", field="property_gate.properties")
+
+    pred_map = predicates or {}
+    results: list[dict[str, Any]] = []
+    tokens: list[dict[str, Any]] = []
+    seen_ids: set[str] = set()
+
+    for idx, raw_p in enumerate(raw_props):
+        if not isinstance(raw_p, Mapping):
+            raise BloodEffectsFailure("malformed", f"property_gate.properties[{idx}] must be an object", field=f"property_gate.properties[{idx}]")
+        p_unknown = set(raw_p.keys()) - _ALLOWED_PROPERTY_SPEC_KEYS
+        if p_unknown:
+            raise BloodEffectsFailure(
+                "malformed",
+                f"property_gate.properties[{idx}] has unknown keys: {sorted(p_unknown)}",
+                field=f"property_gate.properties[{idx}]",
+            )
+        pid = str(raw_p.get("property_id") or "")
+        if not _IDENT_RE.match(pid):
+            raise BloodEffectsFailure("malformed", f"Invalid property_id at index {idx}: {pid!r}", field=f"property_gate.properties[{idx}].property_id")
+        if pid in seen_ids:
+            raise BloodEffectsFailure("malformed", f"Duplicate property_id {pid!r}", field=f"property_gate.properties[{idx}].property_id")
+        seen_ids.add(pid)
+        if pid in pred_map:
+            pred = pred_map[pid]
+        elif "invariant" in raw_p and raw_p["invariant"] is not None:
+            pred = _compile_invariant(raw_p["invariant"], field=f"property_gate.properties[{idx}].invariant")
+        else:
+            raise BloodEffectsFailure("malformed", f"Property {pid!r} requires 'invariant' spec or callable predicate", field=f"property_gate.properties[{idx}]")
+
+        res = run_property_test(
+            property_id=pid,
+            generator_spec=raw_p.get("generator", {}),
+            predicate=pred,
+            seed=raw_p.get("seed", 0),
+            trials=raw_p.get("trials", DEFAULT_PROPERTY_TRIALS),
+            max_shrink_steps=raw_p.get("max_shrink_steps", DEFAULT_MAX_SHRINK_STEPS),
+            allow_property_failure=raw_p.get("allow_property_failure", False),
+        )
+        if res["replay_token"] is not None:
+            tokens.append(res["replay_token"])
+        results.append(res)
+
+    failed_ids = [r["property_id"] for r in results if r["status"] == "failed"]
+    blocking_failed_ids = [r["property_id"] for r in results if r["status"] == "failed" and not r["allow_property_failure"]]
+    gate_passed = (len(failed_ids) == 0) if require_all_pass else (len(blocking_failed_ids) == 0)
+    token_ids = [str(t["token_id"]) for t in tokens]
+    token_digests = {str(t["token_id"]): str(t["counterexample_sha256"]) for t in tokens}
+
+    return {
+        "schema": PROPERTY_GATE_SCHEMA,
+        "require_all_pass": require_all_pass,
+        "property_count": len(results),
+        "passed_count": len(results) - len(failed_ids),
+        "failed_count": len(failed_ids),
+        "failed_property_ids": failed_ids,
+        "blocking_failed_property_ids": blocking_failed_ids,
+        "gate_passed": gate_passed,
+        "replay_token_ids": token_ids,
+        "replay_token_digests": token_digests,
+        "replay_tokens": tokens,
+        "properties": results,
+        "absence_claimable": False,
+    }
+
+
+def evaluate_blood_effects_manifest(
+    manifest: Mapping[str, Any],
+    *,
+    surface_override: str | None = None,
+) -> dict[str, Any]:
+    """Evaluate a complete ``compose_core.blood_effects_manifest/1`` with sealed receipt & replay bindings."""
+    if not isinstance(manifest, Mapping) or manifest.get("schema") != BLOOD_EFFECTS_MANIFEST_SCHEMA:
+        raise BloodEffectsFailure(
+            "malformed",
+            f"Manifest must have schema={BLOOD_EFFECTS_MANIFEST_SCHEMA!r}",
+            field="schema",
+        )
+    unknown = set(manifest.keys()) - _ALLOWED_MANIFEST_KEYS
+    if unknown:
+        raise BloodEffectsFailure("malformed", f"Manifest has unknown keys: {sorted(unknown)}", field="manifest")
+
+    case_id = str(manifest.get("case_id") or "").strip()
+    if not case_id:
+        raise BloodEffectsFailure("malformed", "Manifest requires non-empty 'case_id'", field="case_id")
+
+    surf_raw = surface_override if surface_override is not None else manifest.get("surface", "prod")
+    surf = validate_surface(surf_raw)
+    strict_effects = require_exact_bool(manifest.get("strict_effects", True), field="strict_effects")
+    fail_on_unknown_fails = require_exact_bool(manifest.get("fail_on_unknown_fails", False), field="fail_on_unknown_fails")
+
+    steps = manifest.get("steps")
+    if not isinstance(steps, list):
+        raise BloodEffectsFailure("malformed", "Manifest 'steps' must be a list", field="steps")
+
+    handlers = manifest.get("boundary_handlers") or {}
+    if not isinstance(handlers, Mapping):
+        raise BloodEffectsFailure("malformed", "Manifest 'boundary_handlers' must be an object", field="boundary_handlers")
+    assert_no_fake_on_prod(handlers, surface=surf, context=f"manifest {case_id!r}")
+
+    effects_audit = check_recipe_effects(
+        {"recipe_id": case_id, "steps": steps, "effects_strict": strict_effects},
+        strict=strict_effects,
+        surface=surf,
+    )
+    if fail_on_unknown_fails and effects_audit["unknown_fails_steps"]:
+        raise BloodEffectsFailure(
+            "selection",
+            f"Steps missing fails declaration (status=unknown): {', '.join(effects_audit['unknown_fails_steps'])}",
+            field="steps",
+        )
+
+    # Group boundary calls per step and run each step through provide_boundary
+    raw_calls = manifest.get("boundary_calls") or []
+    if not isinstance(raw_calls, list):
+        raise BloodEffectsFailure("malformed", "Manifest 'boundary_calls' must be a list", field="boundary_calls")
+    steps_by_id = {str(st.get("id") or ""): st for st in steps if isinstance(st, Mapping)}
+    calls_by_step: dict[str, list[Mapping[str, Any]]] = {}
+    for idx, call in enumerate(raw_calls):
+        if not isinstance(call, Mapping):
+            raise BloodEffectsFailure("malformed", f"boundary_calls[{idx}] must be an object", field=f"boundary_calls[{idx}]")
+        sid = str(call.get("step_id") or "")
+        if sid not in steps_by_id:
+            raise BloodEffectsFailure("selection", f"boundary_calls[{idx}] references unknown step_id {sid!r}", field=f"boundary_calls[{idx}].step_id")
+        calls_by_step.setdefault(sid, []).append(call)
+
+    step_boundaries: list[dict[str, Any]] = []
+    all_fake_svcs: set[str] = set()
+    for st in steps:
+        if not isinstance(st, Mapping):
+            continue
+        sid = str(st.get("id") or "")
+        if sid in calls_by_step:
+            b_res = run_step_with_boundary(st, handlers, calls=calls_by_step[sid], surface=surf)
+            step_boundaries.append(b_res)
+            all_fake_svcs.update(b_res["fake_services"])
+
+    # Also detect declared fake handlers even if no boundary call ran
+    for svc, raw_h in handlers.items():
+        if coerce_service_handler(str(svc), raw_h).is_fake:
+            all_fake_svcs.add(str(svc))
+
+    used_fakes = bool(all_fake_svcs)
+    prod_eligible = surf == "prod" and not used_fakes
+    boundary_summary = {
+        "surface": surf,
+        "used_fakes": used_fakes,
+        "fake_services": sorted(all_fake_svcs),
+        "prod_eligible": prod_eligible,
+        "step_boundaries": step_boundaries,
+        "absence_claimable": False,
+    }
+
+    raw_pg = manifest.get("property_gate")
+    pg_summary: dict[str, Any] | None = None
+    unbound_tokens: list[dict[str, Any]] = []
+    if raw_pg is not None:
+        pg_full = evaluate_property_gate(raw_pg)
+        unbound_tokens = list(pg_full["replay_tokens"])
+        pg_summary = {k: v for k, v in pg_full.items() if k != "replay_tokens"}
+        pg_summary["properties"] = [
+            {k: v for k, v in pr.items() if k != "replay_token"}
+            for pr in pg_full["properties"]
+        ]
+
+    receipt_core: dict[str, Any] = {
+        "schema": BLOOD_EFFECTS_RECEIPT_SCHEMA,
+        "case_id": case_id,
+        "surface": surf,
+        "used_fakes": used_fakes,
+        "fake_services": sorted(all_fake_svcs),
+        "prod_eligible": prod_eligible,
+        "created_at_utc": utc_now_iso(),
+        "effects_audit_sha256": sha256_hex(canonical_json(effects_audit)),
+        "boundary_sha256": sha256_hex(canonical_json(boundary_summary)),
+        "fails_coverage_status": effects_audit["fails_coverage_status"],
+        "unknown_fails_steps": list(effects_audit["unknown_fails_steps"]),
+        "property_gate": {
+            "property_count": pg_summary["property_count"],
+            "gate_passed": pg_summary["gate_passed"],
+            "failed_property_ids": list(pg_summary["failed_property_ids"]),
+            "replay_token_ids": list(pg_summary["replay_token_ids"]),
+            "replay_token_digests": dict(pg_summary["replay_token_digests"]),
+        }
+        if pg_summary is not None
+        else {
+            "property_count": 0,
+            "gate_passed": None,
+            "failed_property_ids": [],
+            "replay_token_ids": [],
+            "replay_token_digests": {},
+        },
+        "absence_claimable": False,
+    }
+    receipt: dict[str, Any] = {**receipt_core, "receipt_id": _compute_blood_receipt_id(receipt_core)}
+
+    bound_tokens = [bind_replay_token_to_receipt(tok, receipt["receipt_id"]) for tok in unbound_tokens]
+    for tok in bound_tokens:
+        verify_replay_token(tok, receipt=receipt, require_receipt=True)
+
+    status = "ok"
+    if pg_summary is not None and not pg_summary["gate_passed"]:
+        status = "property_gate_failed"
+    elif effects_audit["fails_coverage_status"] in ("unknown", "partial"):
+        status = "partial_unknown_fails"
+
+    return {
+        "schema": BLOOD_EFFECTS_REPORT_SCHEMA,
+        "case_id": case_id,
+        "surface": surf,
+        "used_fakes": used_fakes,
+        "fake_services": sorted(all_fake_svcs),
+        "prod_eligible": prod_eligible,
+        "status": status,
+        "absence_claimable": False,
+        "effects_audit": effects_audit,
+        "boundary_summary": boundary_summary,
+        "property_gate": pg_summary,
+        "receipt": receipt,
+        "replay_tokens": bound_tokens,
+        "limitations": list(BLOOD_EFFECTS_LIMITATIONS),
+    }

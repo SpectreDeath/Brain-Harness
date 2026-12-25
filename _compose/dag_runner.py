@@ -19,6 +19,7 @@ from .blood_effects import (
     assert_no_fake_on_prod,
     check_recipe_effects,
     coerce_service_handler,
+    evaluate_property_gate,
     map_blood_failure_to_compose,
     require_exact_bool,
     validate_surface,
@@ -556,6 +557,7 @@ def run_recipe(
     strict_effects: bool = False,
     surface: str = "prod",
     provide_handlers: Mapping[str, Any] | None = None,
+    property_gate: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Validate and execute a multi-harness recipe (mapping or JSON path) via isolated subprocess or injected executor."""
     try:
@@ -799,6 +801,18 @@ def run_recipe(
                 "fake_services": fake_svcs,
                 "prod_eligible": surf == "prod" and not fake_svcs,
             }
+    if property_gate is not None:
+        try:
+            pg_res = evaluate_property_gate(property_gate)
+        except BloodEffectsFailure as exc:
+            raise map_blood_failure_to_compose(exc, operation="run_recipe") from exc
+        core_body["property_gate"] = {
+            "property_count": pg_res["property_count"],
+            "gate_passed": pg_res["gate_passed"],
+            "failed_property_ids": list(pg_res["failed_property_ids"]),
+            "replay_token_ids": list(pg_res["replay_token_ids"]),
+            "replay_token_digests": dict(pg_res["replay_token_digests"]),
+        }
     receipt = {**core_body, "receipt_id": _receipt_checksum(core_body)}
     if run_dir is not None:
         atomic_write_json(work_dir / "receipt.json", receipt)
