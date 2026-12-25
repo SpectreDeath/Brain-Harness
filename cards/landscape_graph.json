@@ -8666,6 +8666,16 @@
       ]
     },
     {
+      "recipe_id": "api_surface_kg_chain",
+      "path": "recipes/api_surface_kg_chain.json",
+      "description": "Derive typed API surface ports (endpoints, methods, params, auth, bounds) from declared OpenAPI-like JSON and HTML forms with unknown honesty and sha seal verification (no live network), then fuse typed API surface triples into the Knowledge Graph.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
       "recipe_id": "budget_ledger_kg_chain",
       "path": "recipes/budget_ledger_kg_chain.json",
       "description": "Evaluate declared fleet budgets per harness/run (cap_pct, max_tokens, max_loops) against checksum-verified receipt-bound debits with honest balance and coverage reporting, fail closed on over-budget or forged debits, and fuse typed budget ledger triples into the Knowledge Graph.",
@@ -15312,5 +15322,5 @@
       }
     }
   ],
-  "landscape_sha256": "7759d293fcdc548b367d6abb62d3ca433801db40b57e0998d3a23cdb1f9b4684"
+  "landscape_sha256": "638b3213c72caeed8c5cf7c6dd5ed9be1a56eb1e81beb84e818cb6c5cc3f449a"
 }

@@ -302,6 +302,16 @@
       "bound_at_utc": "2026-12-18T12:41:09Z"
     },
     {
+      "name": "portal-hub-api-surface-manifest-json",
+      "ref": "conn:portal-hub-api-surface-manifest-json",
+      "kind": "json",
+      "path": "harness-portal-hub/fixtures/api_surface_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-portal-hub/fixtures/api_surface_manifest.json",
+      "expected_sha256": "7221f1d2ac0ca4fd28b9159ad4a248f5c2c64c9b6553eda31329c009758f93b7",
+      "bound_at_utc": "2026-12-25T01:08:17Z"
+    },
+    {
       "name": "portal-hub-default-manifest-json",
       "ref": "conn:portal-hub-default-manifest-json",
       "kind": "json",

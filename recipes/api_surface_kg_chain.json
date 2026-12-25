@@ -1,0 +1,75 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "api_surface_kg_chain",
+  "description": "Derive typed API surface ports (endpoints, methods, params, auth, bounds) from declared OpenAPI-like JSON and HTML forms with unknown honesty and sha seal verification (no live network), then fuse typed API surface triples into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Discover typed API surface ports from declared OpenAPI-like JSON and HTML forms, flag mutating and undeclared endpoints as unknown (never safe), and fuse API surface triples into the Knowledge Graph.",
+    "tags": [
+      "api-surface",
+      "openapi",
+      "html-forms",
+      "typed-ports",
+      "unknown-honesty",
+      "fail-closed",
+      "knowledge",
+      "portal-hub"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-25T01:09:00Z",
+    "last_receipt_id": "compb:fdfe96ac49fc3a008899297486a4e34f6a70e6b1b5ea03b6e0b5aafe2847885b",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "discover_api",
+      "harness": "harness-portal-hub",
+      "args": [
+        "discover-api",
+        "conn:portal-hub-api-surface-manifest-json",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "args": [
+        "fuse",
+        "${steps.discover_api.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "api_surface_triples": {
+          "from": "discover_api.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused typed API surface discovery, auth/bounds coverage, mutating/undeclared flags, and provenance KG triples."
+    }
+  ]
+}
