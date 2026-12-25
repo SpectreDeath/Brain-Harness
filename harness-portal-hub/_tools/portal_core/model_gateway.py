@@ -318,6 +318,8 @@ def _validate_endpoint_entry(raw: Any, idx: int, unknown_keys: list[str]) -> dic
         transport = "unknown"
 
     url = _validate_endpoint_url(raw.get("endpoint_url"), kind)
+    if cost_class == "local_free" and kind != "local":
+        raise TargetFailure("policy", "cost_class='local_free' is only permitted for loopback local endpoints", operation="model_gateway")
 
     runtime = str(raw.get("runtime") or "").strip().lower()
     raw_lc = str(raw.get("loop_control") or ("startup_bound" if kind == "local" else "fixed")).strip().lower()
@@ -606,7 +608,7 @@ def _route_single_request(
         exp_dt = as_of_dt + timedelta(seconds=default_ttl_s)
     expires_at_utc = _fmt_utc(exp_dt)
 
-    # Effective allowlist: request allowlist intersects gateway allowlist when both non-empty.
+    # Effective allowlist: explicit empty list at gateway OR request level denies ALL endpoints.
     req_al_raw = req.get("allowlist")
     if req_al_raw is not None:
         if not isinstance(req_al_raw, list) or not all(isinstance(x, str) and x.strip() for x in req_al_raw):
@@ -615,11 +617,12 @@ def _route_single_request(
     else:
         req_allowlist = None
 
-    if gateway_allowlist and req_allowlist:
+    allowlist_active = (gateway_allowlist is not None) or (req_allowlist is not None)
+    if gateway_allowlist is not None and req_allowlist is not None:
         effective_allowlist: list[str] = sorted(set(gateway_allowlist) & set(req_allowlist))
-    elif gateway_allowlist:
+    elif gateway_allowlist is not None:
         effective_allowlist = list(gateway_allowlist)
-    elif req_allowlist:
+    elif req_allowlist is not None:
         effective_allowlist = list(req_allowlist)
     else:
         effective_allowlist = []
@@ -670,6 +673,7 @@ def _route_single_request(
             "cost_class": None,
             "applied_bounds": None,
             "budget_status": budget_state["budget_status"],
+            "allowlist_active": allowlist_active,
             "effective_allowlist": effective_allowlist,
             "reason_codes": sorted(set(codes)),
             "fallback_chain_trace": trace,
@@ -691,7 +695,9 @@ def _route_single_request(
         return _refuse(["unknown_task_class"])
 
     chain = _build_candidate_chain(task_class, endpoints_by_label, preferred_ep)
-    allow_set = set(effective_allowlist) if effective_allowlist else None
+    allow_set = set(effective_allowlist) if allowlist_active else None
+    if allowlist_active and not effective_allowlist:
+        return _refuse(["blocked_by_allowlist", "empty_allowlist_deny_all"])
 
     chosen_ep: dict[str, Any] | None = None
     chosen_applied_bounds: dict[str, Any] | None = None
@@ -740,6 +746,11 @@ def _route_single_request(
             if bounds["max_loops"] is not None and applied_loops > bounds["max_loops"]:
                 hop_reasons.append("exceeds_endpoint_max_loops")
 
+        if budget_state["tokens_remaining"] is not None and req_tokens > budget_state["tokens_remaining"]:
+            hop_reasons.append("over_budget_tokens")
+        if budget_state["loops_remaining"] is not None and applied_loops > budget_state["loops_remaining"]:
+            hop_reasons.append("over_budget_loops")
+
         if ep["cost_class"] == "cap_metered":
             if budget_state["budget_status"] == "unknown":
                 hop_reasons.append("budget_unknown")
@@ -752,10 +763,6 @@ def _route_single_request(
                     hop_reasons.append("over_budget")
                 elif bounds["max_cost_pct"] is not None and est_cap_pct is not None and float(est_cap_pct) > float(bounds["max_cost_pct"]):
                     hop_reasons.append("exceeds_endpoint_max_cost_pct")
-            if budget_state["tokens_remaining"] is not None and req_tokens > budget_state["tokens_remaining"]:
-                hop_reasons.append("over_budget_tokens")
-            if budget_state["loops_remaining"] is not None and applied_loops > budget_state["loops_remaining"]:
-                hop_reasons.append("over_budget_loops")
             if not _is_valid_digest(receipt_digest):
                 hop_reasons.append("missing_receipt_digest_for_cap_debit")
 
@@ -822,6 +829,40 @@ def _route_single_request(
     }
     decision_body["decision_seal"] = compute_decision_seal(decision_body)
     return decision_body
+
+
+def _reserve_budget(running_budget: dict[str, Any], decision: dict[str, Any]) -> None:
+    """Reserve authorized cap/token/loop budget across batch requests."""
+    if decision.get("decision") != "routed":
+        return
+    debit = decision.get("ledger_debit") or {}
+    if (
+        debit.get("cost_class") == "cap_metered"
+        and running_budget.get("cap_pct_spent") is not None
+        and debit.get("cap_pct_debit") is not None
+    ):
+        running_budget["cap_pct_spent"] = round(float(running_budget["cap_pct_spent"]) + float(debit["cap_pct_debit"]), 6)
+        if running_budget.get("cap_pct_limit") is not None and running_budget.get("spend_coverage") == "complete":
+            running_budget["cap_pct_remaining"] = round(float(running_budget["cap_pct_limit"]) - float(running_budget["cap_pct_spent"]), 6)
+    if running_budget.get("tokens_spent") is not None:
+        running_budget["tokens_spent"] = int(running_budget["tokens_spent"]) + int(debit.get("tokens_debit") or 0)
+        if running_budget.get("max_tokens") is not None and running_budget.get("spend_coverage") == "complete":
+            running_budget["tokens_remaining"] = int(running_budget["max_tokens"]) - int(running_budget["tokens_spent"])
+    if running_budget.get("loops_spent") is not None:
+        running_budget["loops_spent"] = int(running_budget["loops_spent"]) + int(debit.get("loops_debit") or 0)
+        if running_budget.get("max_loops") is not None and running_budget.get("spend_coverage") == "complete":
+            running_budget["loops_remaining"] = int(running_budget["max_loops"]) - int(running_budget["loops_spent"])
+
+    cap_exhausted = (
+        running_budget.get("cap_pct_limit") is not None
+        and running_budget.get("cap_pct_spent") is not None
+        and float(running_budget["cap_pct_spent"]) >= float(running_budget["cap_pct_limit"])
+    )
+    tok_exhausted = running_budget.get("tokens_remaining") is not None and int(running_budget["tokens_remaining"]) <= 0
+    loop_exhausted = running_budget.get("loops_remaining") is not None and int(running_budget["loops_remaining"]) <= 0
+    if cap_exhausted or tok_exhausted or loop_exhausted:
+        running_budget["over_budget"] = True
+        running_budget["budget_status"] = "over_budget"
 
 
 def evaluate_model_gateway(
@@ -902,6 +943,8 @@ def evaluate_model_gateway(
         ep["health"] = h
 
     budget_state = _evaluate_budget_state(manifest.get("budget_state"), unknown_keys)
+    initial_budget = dict(budget_state)
+    running_budget = dict(budget_state)
 
     raw_requests = manifest.get("requests")
     if raw_requests is not None and not isinstance(raw_requests, list):
@@ -909,20 +952,20 @@ def evaluate_model_gateway(
 
     decisions: list[dict[str, Any]] = []
     for idx, req in enumerate(raw_requests or []):
-        decisions.append(
-            _route_single_request(
-                req,
-                idx,
-                endpoints_by_label=endpoints_by_label,
-                health_by_label=health_by_label,
-                budget_state=budget_state,
-                gateway_allowlist=gateway_allowlist,
-                as_of_dt=as_of_dt,
-                default_ttl_s=decision_ttl_s,
-                seen_ids=seen_ids,
-                unknown_keys=unknown_keys,
-            )
+        dec = _route_single_request(
+            req,
+            idx,
+            endpoints_by_label=endpoints_by_label,
+            health_by_label=health_by_label,
+            budget_state=running_budget,
+            gateway_allowlist=gateway_allowlist,
+            as_of_dt=as_of_dt,
+            default_ttl_s=decision_ttl_s,
+            seen_ids=seen_ids,
+            unknown_keys=unknown_keys,
         )
+        decisions.append(dec)
+        _reserve_budget(running_budget, dec)
 
     routed_count = sum(1 for d in decisions if d["decision"] == "routed")
     refused_count = sum(1 for d in decisions if d["decision"] == "refused")
@@ -944,7 +987,9 @@ def evaluate_model_gateway(
         "vendored": False,
         "live_inference_path": False,
         "absence_claimable": False,
-        "budget_state": budget_state,
+        "budget_state": initial_budget,
+        "post_batch_budget_state": running_budget,
+        "allowlist_active": gateway_allowlist is not None,
         "allowlist": gateway_allowlist or [],
         "endpoints": endpoints,
         "decisions": decisions,
@@ -1018,7 +1063,8 @@ def verify_routing_decision(
     if dec.get("decision") == "routed":
         chosen = dec.get("chosen_endpoint")
         allowlist = dec.get("effective_allowlist") or []
-        if allowlist and chosen not in allowlist:
+        allowlist_active = dec.get("allowlist_active") is True
+        if (allowlist_active or allowlist) and chosen not in allowlist:
             raise TargetFailure("integrity", "Inconsistent decision: chosen_endpoint violates effective_allowlist", operation="verify_routing_decision")
         bounds = dec.get("applied_bounds")
         if not isinstance(bounds, dict):
@@ -1030,6 +1076,8 @@ def verify_routing_decision(
             if not _is_valid_digest(debit.get("receipt_digest")):
                 raise TargetFailure("integrity", "Inconsistent decision: cap_metered route missing valid receipt_digest", operation="verify_routing_decision")
         elif dec.get("cost_class") == "local_free":
+            if dec.get("endpoint_kind") != "local":
+                raise TargetFailure("integrity", "Inconsistent decision: local_free cost_class requires endpoint_kind='local'", operation="verify_routing_decision")
             cap_d = debit.get("cap_pct_debit")
             if not _is_strict_number(cap_d) or float(cap_d) != 0.0:
                 raise TargetFailure("integrity", "Inconsistent decision: local_free route must have 0.0 cap_pct_debit", operation="verify_routing_decision")
@@ -1070,12 +1118,24 @@ def record_completion_debit(
         raise TargetFailure("malformed", "actual_tokens must be a strict positive integer", operation="record_completion_debit")
     _validate_loop_count(actual_loops, "actual_loops")
 
+    auth_tokens = int(dec["applied_bounds"]["max_tokens"])
+    auth_loops = int(dec["applied_bounds"]["loop_count"])
+    debit_tokens = int(dec["ledger_debit"]["tokens_debit"])
+    debit_loops = int(dec["ledger_debit"]["loops_debit"])
+    if actual_tokens > auth_tokens or actual_tokens > debit_tokens:
+        raise TargetFailure("policy", f"actual_tokens ({actual_tokens}) exceeds decision authorized bound ({auth_tokens})", operation="record_completion_debit")
+    if actual_loops > auth_loops or actual_loops > debit_loops:
+        raise TargetFailure("policy", f"actual_loops ({actual_loops}) exceeds decision authorized bound ({auth_loops})", operation="record_completion_debit")
+
     cost_class = dec["cost_class"]
     if cost_class == "cap_metered":
         if not _is_valid_digest(receipt_digest):
             raise TargetFailure("integrity", "cap_metered debit requires a valid receipt_digest", operation="record_completion_debit")
         if actual_cap_pct is None or not _is_strict_number(actual_cap_pct) or float(actual_cap_pct) < 0.0:
             raise TargetFailure("malformed", "cap_metered debit requires finite non-negative actual_cap_pct", operation="record_completion_debit")
+        est_cap = dec["ledger_debit"].get("cap_pct_debit")
+        if not _is_strict_number(est_cap) or float(actual_cap_pct) > float(est_cap):
+            raise TargetFailure("policy", f"actual_cap_pct ({actual_cap_pct}) exceeds decision estimate ({est_cap})", operation="record_completion_debit")
         cap_debit = float(actual_cap_pct)
     else:
         if actual_cap_pct is not None and (not _is_strict_number(actual_cap_pct) or float(actual_cap_pct) != 0.0):

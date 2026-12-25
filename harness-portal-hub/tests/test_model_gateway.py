@@ -471,3 +471,160 @@ def test_matrix_model_gateway_connection_health_offline_honesty(tmp_path: Path) 
     assert adapted["status"] == "unreachable"
     assert adapted["live_inference_path"] is False
     assert adapted["absence_claimable"] is False
+
+
+# 13. Fix round: empty allowlist deny-all (gateway + request + disjoint intersection).
+def test_matrix_empty_allowlist_deny_all_gateway_and_request() -> None:
+    # Gateway allowlist: [] denies all routing.
+    d_gw = evaluate_model_gateway(_base_manifest(allowlist=[]))["facets"]["model_gateway"]["data"]["decisions"][0]
+    assert d_gw["decision"] == "refused"
+    assert d_gw["allowlist_active"] is True
+    assert d_gw["effective_allowlist"] == []
+    assert "blocked_by_allowlist" in d_gw["reason_codes"]
+    assert "empty_allowlist_deny_all" in d_gw["reason_codes"]
+
+    # Request allowlist: [] denies that request even when gateway has no allowlist.
+    m_req = _base_manifest(requests=[
+        {"decision_id": "d-empty-req", "task_class": "plan", "requested_tokens": 512, "estimated_cap_pct": 1.0, "receipt_digest": VALID_RECEIPT, "allowlist": []},
+        {"decision_id": "d-ok-req", "task_class": "triage", "requested_tokens": 512},
+    ])
+    decs = evaluate_model_gateway(m_req)["facets"]["model_gateway"]["data"]["decisions"]
+    assert decs[0]["decision"] == "refused"
+    assert decs[0]["allowlist_active"] is True
+    assert "empty_allowlist_deny_all" in decs[0]["reason_codes"]
+    assert decs[1]["decision"] == "routed"
+
+    # Disjoint gateway + request allowlist intersection -> [] -> deny-all.
+    m_disjoint = _base_manifest(
+        allowlist=["frontier-1"],
+        requests=[{"decision_id": "d-disjoint", "task_class": "plan", "requested_tokens": 512, "estimated_cap_pct": 1.0, "receipt_digest": VALID_RECEIPT, "allowlist": ["local-1"]}],
+    )
+    d_dis = evaluate_model_gateway(m_disjoint)["facets"]["model_gateway"]["data"]["decisions"][0]
+    assert d_dis["decision"] == "refused"
+    assert d_dis["allowlist_active"] is True
+    assert d_dis["effective_allowlist"] == []
+    assert "empty_allowlist_deny_all" in d_dis["reason_codes"]
+
+    # Re-sealed inconsistent decision with allowlist_active=True & effective_allowlist=[] claiming routed -> rejected.
+    good = evaluate_model_gateway(_base_manifest())["facets"]["model_gateway"]["data"]["decisions"][0]
+    bad = copy.deepcopy(good)
+    bad["allowlist_active"] = True
+    bad["effective_allowlist"] = []
+    bad["decision_seal"] = compute_decision_seal(bad)
+    with pytest.raises(TargetFailure) as exc:
+        verify_routing_decision(bad)
+    assert exc.value.failure_kind == "integrity"
+
+
+# 14. Fix round: cumulative budget reservation across batch (cap, loops, tokens).
+def test_matrix_cumulative_reservation_across_batch() -> None:
+    # Cap reservation: 8.0% remaining; first 5.0% routes frontier, second 5.0% exceeds 3.0% remaining -> falls back local.
+    m_cap = _base_manifest(requests=[
+        {"decision_id": "cap-1", "task_class": "plan", "requested_tokens": 1024, "estimated_cap_pct": 5.0, "receipt_digest": VALID_RECEIPT},
+        {"decision_id": "cap-2", "task_class": "plan", "requested_tokens": 1024, "estimated_cap_pct": 5.0, "receipt_digest": VALID_RECEIPT},
+    ])
+    m_cap["budget_state"]["cap_pct_spent"] = 92.0
+    env_cap = evaluate_model_gateway(m_cap)
+    data_cap = env_cap["facets"]["model_gateway"]["data"]
+    assert data_cap["decisions"][0]["chosen_endpoint"] == "frontier-1"
+    assert data_cap["decisions"][1]["chosen_endpoint"] == "local-1"
+    assert data_cap["budget_state"]["cap_pct_remaining"] == 8.0
+    assert data_cap["post_batch_budget_state"]["cap_pct_remaining"] == 3.0
+
+    # Loop reservation across local_free requests: 4 remaining -> 2 + 2 routed, 3rd refused (over_budget_loops).
+    m_loops = _base_manifest(requests=[
+        {"decision_id": "lp-1", "task_class": "triage", "requested_tokens": 256},
+        {"decision_id": "lp-2", "task_class": "triage", "requested_tokens": 256},
+        {"decision_id": "lp-3", "task_class": "triage", "requested_tokens": 256},
+    ])
+    m_loops["budget_state"]["max_loops"] = 10
+    m_loops["budget_state"]["loops_spent"] = 6
+    decs_lp = evaluate_model_gateway(m_loops)["facets"]["model_gateway"]["data"]["decisions"]
+    assert decs_lp[0]["decision"] == "routed"
+    assert decs_lp[1]["decision"] == "routed"
+    assert decs_lp[2]["decision"] == "refused"
+    assert "over_budget_loops" in decs_lp[2]["reason_codes"]
+
+    # Token reservation across local_free requests: 2500 remaining -> 1024 + 1024 routed, 3rd refused (over_budget_tokens).
+    m_toks = _base_manifest(requests=[
+        {"decision_id": "tk-1", "task_class": "triage", "requested_tokens": 1024},
+        {"decision_id": "tk-2", "task_class": "triage", "requested_tokens": 1024},
+        {"decision_id": "tk-3", "task_class": "triage", "requested_tokens": 1024},
+    ])
+    m_toks["budget_state"]["max_tokens"] = 3000
+    m_toks["budget_state"]["tokens_spent"] = 500
+    decs_tk = evaluate_model_gateway(m_toks)["facets"]["model_gateway"]["data"]["decisions"]
+    assert decs_tk[0]["decision"] == "routed"
+    assert decs_tk[1]["decision"] == "routed"
+    assert decs_tk[2]["decision"] == "refused"
+    assert "over_budget_tokens" in decs_tk[2]["reason_codes"]
+
+
+# 15. Fix round: local_free only permitted for loopback local endpoints.
+@pytest.mark.parametrize(
+    ("kind", "url"),
+    [
+        ("frontier", "https://api.frontier.example/v1"),
+        ("executor", "https://api.executor.example/v1"),
+        ("unknown_kind", "https://api.other.example/v1"),
+        ("local", "https://remote.example/v1"),
+    ],
+)
+def test_matrix_local_free_only_for_loopback_local_endpoints(kind: str, url: str) -> None:
+    m = _base_manifest()
+    m["endpoints"][0]["kind"] = kind
+    m["endpoints"][0]["endpoint_url"] = url
+    m["endpoints"][0]["cost_class"] = "local_free"
+    with pytest.raises(TargetFailure) as exc:
+        evaluate_model_gateway(m)
+    assert exc.value.failure_kind == "policy"
+
+
+def test_matrix_resealed_local_free_nonlocal_kind_rejected() -> None:
+    dec = evaluate_model_gateway(_base_manifest(requests=[{"decision_id": "lf1", "task_class": "triage", "requested_tokens": 512}]))["facets"]["model_gateway"]["data"]["decisions"][0]
+    bad = copy.deepcopy(dec)
+    bad["endpoint_kind"] = "frontier"
+    bad["decision_seal"] = compute_decision_seal(bad)
+    with pytest.raises(TargetFailure) as exc:
+        verify_routing_decision(bad)
+    assert exc.value.failure_kind == "integrity"
+
+
+# 16. Fix round: completion debit bounded by decision estimate.
+def test_matrix_completion_debit_bounded_by_decision_estimate() -> None:
+    decs = evaluate_model_gateway(_base_manifest(requests=[
+        {"decision_id": "bd-cap", "task_class": "plan", "requested_tokens": 1024, "estimated_cap_pct": 5.0, "receipt_digest": VALID_RECEIPT},
+        {"decision_id": "bd-loc", "task_class": "triage", "requested_tokens": 512},
+    ]))["facets"]["model_gateway"]["data"]["decisions"]
+    cap_dec, loc_dec = decs[0], decs[1]
+
+    # cap_metered overrun rejected.
+    with pytest.raises(TargetFailure) as e1:
+        record_completion_debit(cap_dec, receipt_digest=VALID_RECEIPT, actual_tokens=1024, actual_loops=1, actual_cap_pct=5.1)
+    assert e1.value.failure_kind == "policy"
+    with pytest.raises(TargetFailure) as e2:
+        record_completion_debit(cap_dec, receipt_digest=VALID_RECEIPT, actual_tokens=1025, actual_loops=1, actual_cap_pct=4.5)
+    assert e2.value.failure_kind == "policy"
+    with pytest.raises(TargetFailure) as e3:
+        record_completion_debit(cap_dec, receipt_digest=VALID_RECEIPT, actual_tokens=1000, actual_loops=2, actual_cap_pct=4.5)
+    assert e3.value.failure_kind == "policy"
+
+    # Under/at estimate succeeds.
+    ok_cap = record_completion_debit(cap_dec, receipt_digest=VALID_RECEIPT, actual_tokens=900, actual_loops=1, actual_cap_pct=4.5)
+    assert ok_cap["cap_pct_debit"] == 4.5
+    assert ok_cap["tokens_debit"] == 900
+
+    # local_free overrun rejected.
+    with pytest.raises(TargetFailure) as e4:
+        record_completion_debit(loc_dec, receipt_digest=None, actual_tokens=513, actual_loops=2, actual_cap_pct=0.0)
+    assert e4.value.failure_kind == "policy"
+    with pytest.raises(TargetFailure) as e5:
+        record_completion_debit(loc_dec, receipt_digest=None, actual_tokens=512, actual_loops=3, actual_cap_pct=0.0)
+    assert e5.value.failure_kind == "policy"
+    with pytest.raises(TargetFailure) as e6:
+        record_completion_debit(loc_dec, receipt_digest=None, actual_tokens=512, actual_loops=2, actual_cap_pct=0.1)
+    assert e6.value.failure_kind == "integrity"
+
+    ok_loc = record_completion_debit(loc_dec, receipt_digest=None, actual_tokens=512, actual_loops=2, actual_cap_pct=0.0)
+    assert ok_loc["cap_pct_debit"] == 0.0
+    assert ok_loc["loops_debit"] == 2
