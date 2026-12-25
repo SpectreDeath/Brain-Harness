@@ -191,6 +191,33 @@ def export_knowledge_graph_triples(bundle: dict[str, Any]) -> dict[str, Any]:
                 dsha = str(dg_dup.get("capture_sha256") or "")[:16]
                 if dsha:
                     triples.append({"subject": sh_subj, "predicate": "has_duplicate_content_group", "object": f"dup:{dsha}", "provenance": ev_id, "inferred": False})
+        be = (facets.get("blood_effects") or {}).get("data") or {}
+        if be:
+            cid = str(be.get("case_id") or root)
+            be_subj = f"blood_effects:{cid}"
+            triples.append({"subject": root, "predicate": "has_blood_effects_report", "object": be_subj, "provenance": ev_id, "inferred": False})
+            triples.append({"subject": be_subj, "predicate": "has_surface", "object": str(be.get("surface") or "unknown"), "provenance": ev_id, "inferred": False})
+            triples.append({"subject": be_subj, "predicate": "has_used_fakes", "object": str(bool(be.get("used_fakes", False))).lower(), "provenance": ev_id, "inferred": False})
+            triples.append({"subject": be_subj, "predicate": "has_prod_eligible", "object": str(bool(be.get("prod_eligible", False))).lower(), "provenance": ev_id, "inferred": False})
+            triples.append({"subject": be_subj, "predicate": "has_absence_claimable", "object": str(bool(be.get("absence_claimable", False))).lower(), "provenance": ev_id, "inferred": False})
+            ea = be.get("effects_audit") or {}
+            triples.append({"subject": be_subj, "predicate": "has_fails_coverage_status", "object": str(ea.get("fails_coverage_status") or "unknown"), "provenance": ev_id, "inferred": False})
+            for st in (ea.get("steps") or [])[:200]:
+                ssubj = f"effect_step:{cid}:{st['step_id']}"
+                triples.append({"subject": be_subj, "predicate": "has_effect_step", "object": ssubj, "provenance": ev_id, "inferred": False})
+                triples.append({"subject": ssubj, "predicate": "has_fails_status", "object": str(st.get("fails_status") or "unknown"), "provenance": ev_id, "inferred": False})
+                for svc in (st.get("declared_services") or [])[:50]:
+                    triples.append({"subject": ssubj, "predicate": "needs_service", "object": str(svc), "provenance": ev_id, "inferred": False})
+            pg = be.get("property_gate") or {}
+            for pr in (pg.get("properties") or [])[:100]:
+                psubj = f"property_check:{cid}:{pr['property_id']}"
+                triples.append({"subject": be_subj, "predicate": "has_property_check", "object": psubj, "provenance": ev_id, "inferred": False})
+                triples.append({"subject": psubj, "predicate": "has_property_verdict", "object": str(pr.get("status") or "unknown"), "provenance": ev_id, "inferred": False})
+            for tok in (be.get("replay_tokens") or [])[:100]:
+                tsubj = f"replay_token:{tok['token_id']}"
+                triples.append({"subject": be_subj, "predicate": "has_replay_token", "object": tsubj, "provenance": ev_id, "inferred": False})
+                if tok.get("receipt_id"):
+                    triples.append({"subject": tsubj, "predicate": "bound_to_receipt", "object": str(tok["receipt_id"]), "provenance": ev_id, "inferred": False})
     return {"schema": "gov_core.kg_triples/1", "subject": root, "triple_count": len(triples), "triples": triples}
 
 

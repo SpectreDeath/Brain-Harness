@@ -76,6 +76,7 @@ MERGE (c:Capability {id: "binary_disassembly"}) MERGE (p:Capability {id: "revers
 MERGE (c:Capability {id: "bitemporal_as_of_query"}) MERGE (p:Capability {id: "ontology_reasoning"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "blast_radius_analysis"}) MERGE (p:Capability {id: "architecture_analysis"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "bloat_detection"}) MERGE (p:Capability {id: "context_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
+MERGE (c:Capability {id: "blood_effects_gate"}) MERGE (p:Capability {id: "agent_runtime"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "bluetooth_ble_gatt_bridge"}) MERGE (p:Capability {id: "electronics_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "book_chapter_distillation"}) MERGE (p:Capability {id: "knowledge_distillation"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "borda_payoff_voting"}) MERGE (p:Capability {id: "swarm_orchestration"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);

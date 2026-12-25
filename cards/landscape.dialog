@@ -297,6 +297,7 @@ activates(harness_runtime_governor, evidence_change_packet).
 activates(harness_runtime_governor, destructive_command_guard).
 activates(harness_runtime_governor, isolated_task_workspace).
 activates(harness_runtime_governor, untrusted_output_shield).
+activates(harness_runtime_governor, blood_effects_gate).
 requires_port(harness_runtime_governor, json_any).
 provides_port(harness_runtime_governor, pipeline_report_1).
 provides_port(harness_runtime_governor, bundle_2).
@@ -423,6 +424,7 @@ sub_capability(binary_disassembly, reverse_engineering).
 sub_capability(bitemporal_as_of_query, ontology_reasoning).
 sub_capability(blast_radius_analysis, architecture_analysis).
 sub_capability(bloat_detection, context_engineering).
+sub_capability(blood_effects_gate, agent_runtime).
 sub_capability(bluetooth_ble_gatt_bridge, electronics_engineering).
 sub_capability(book_chapter_distillation, knowledge_distillation).
 sub_capability(borda_payoff_voting, swarm_orchestration).

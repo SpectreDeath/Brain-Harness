@@ -22,7 +22,8 @@
     "evidence_change_packet",
     "destructive_command_guard",
     "isolated_task_workspace",
-    "untrusted_output_shield"
+    "untrusted_output_shield",
+    "blood_effects_gate"
   ],
   "task_loop": {
     "stages": [

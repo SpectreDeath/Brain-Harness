@@ -42,6 +42,7 @@ from gov_core import (
     inspect_gov_bundle,
     promote_task_workspace,
     restore_task_workspace,
+    run_blood_effects_manifest,
     run_budget_ledger_manifest,
     run_change_packet_manifest,
     run_destructive_guard_manifest,
@@ -50,6 +51,7 @@ from gov_core import (
     run_patchbay_manifest,
     run_task_workspace_manifest,
     strict_read_json,
+    verify_replay_token_file,
     verify_shield_envelope_file,
 )
 from gov_core.io_guard import bounded_read_json
@@ -449,6 +451,31 @@ def cmd_verify_shield_envelope(
         verify_shield_envelope_file(envelope_json, content_file=content_file, now_utc=now_utc, budgets=Budgets()),
         output,
     )
+
+
+@cli.command("blood-effects")
+@click.argument("manifest", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--surface", type=click.Choice(["prod", "test"]), default=None, help="Override manifest surface.")
+@click.option("--detail", type=click.Choice(["auto", "summary", "complete"]), default="summary", show_default=True)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_blood_effects(manifest: Path, surface: str | None, detail: str, output: Path | None) -> None:
+    """Run blood-effects needs/fails checker, boundary fake swap, and property-test gate."""
+    report = run_blood_effects_manifest(manifest, surface_override=surface, budgets=Budgets())
+    if detail == "summary":
+        emit_json({k: v for k, v in report.items() if k not in ("bundle", "kg_triples", "replay_tokens")}, output)
+    else:
+        emit_json(deliver_budgeted_result(report, detail=detail), output)
+
+
+@cli.command("verify-replay-token")
+@click.argument("token_json", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--receipt", "receipt_json", type=click.Path(exists=True, dir_okay=False, path_type=Path), required=True)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_verify_replay_token(token_json: Path, receipt_json: Path, output: Path | None) -> None:
+    """Verify a property-test replay token bound to a sealed blef:/compb: receipt."""
+    emit_json(verify_replay_token_file(token_json, receipt_path=receipt_json, budgets=Budgets()), output)
 
 
 if __name__ == "__main__":

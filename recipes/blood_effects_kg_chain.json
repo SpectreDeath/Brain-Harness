@@ -1,0 +1,115 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "blood_effects_kg_chain",
+  "description": "Evaluate declared needs{services}/fails{errors} effects, execute provide-style fake boundary swaps isolated to surface=test, run a bounded deterministic property-test gate with shrinking and receipt-bound replay tokens, and fuse typed triples into the Knowledge Graph. Pure-stdlib implementation (zero Blood dependency).",
+  "effects_strict": true,
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify declared recipe effects, missing-fails unknown honesty, prod/test fake isolation, and receipt-bound property replay tokens, then fuse typed triples into the Knowledge Graph.",
+    "tags": [
+      "blood-effects",
+      "effects-checker",
+      "needs-fails",
+      "provide-boundary",
+      "property-test",
+      "shrinking",
+      "replay-token",
+      "runtime-governor",
+      "knowledge"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-25T18:00:00Z",
+    "last_receipt_id": "compb:897bf6b8b9c4750470d7a42f565e255920023dea8d205157a3c97fda449daee2",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "blood_effects",
+      "harness": "harness-runtime-governor",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity"
+        ]
+      },
+      "args": [
+        "blood-effects",
+        "conn:runtime-governor-blood-effects-manifest-json",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.blood_effects.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "blood_effects_triples": {
+          "from": "blood_effects.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused blood-effects audit, boundary fake isolation, property-test verdict, and receipt-bound replay token KG triples."
+    }
+  ]
+}

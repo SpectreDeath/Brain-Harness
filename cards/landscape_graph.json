@@ -2,13 +2,13 @@
   "schema": "compose_core.landscape_graph/1",
   "subject": "spawned-harnesses:landscape",
   "harness_count": 29,
-  "capability_count": 234,
-  "declared_capability_count": 194,
-  "unique_declared_capability_count": 193,
-  "ontology_capability_count": 234,
+  "capability_count": 235,
+  "declared_capability_count": 195,
+  "unique_declared_capability_count": 194,
+  "ontology_capability_count": 235,
   "snap_edge_count": 65,
   "delegation_count": 62,
-  "triple_count": 859,
+  "triple_count": 861,
   "harnesses": {
     "harness-agent-reliability": {
       "harness": "harness-agent-reliability",
@@ -2860,7 +2860,8 @@
         "evidence_change_packet",
         "destructive_command_guard",
         "isolated_task_workspace",
-        "untrusted_output_shield"
+        "untrusted_output_shield",
+        "blood_effects_gate"
       ],
       "requires_ports": [
         "json/any"
@@ -2916,7 +2917,9 @@
         "workspace-restore",
         "workspace-discard",
         "shield-output",
-        "verify-shield-envelope"
+        "verify-shield-envelope",
+        "blood-effects",
+        "verify-replay-token"
       ],
       "domain_tags": [
         "runtime",
@@ -4250,6 +4253,19 @@
       "aliases": [
         "context bloat",
         "context rot"
+      ]
+    },
+    "blood_effects_gate": {
+      "id": "blood_effects_gate",
+      "parent": "agent_runtime",
+      "aliases": [
+        "blood effects",
+        "effect checker",
+        "needs fails",
+        "provide fake",
+        "property test gate",
+        "replay token",
+        "shrinking"
       ]
     },
     "bluetooth_ble_gatt_bridge": {
@@ -6218,6 +6234,10 @@
     {
       "child": "bloat_detection",
       "parent": "context_engineering"
+    },
+    {
+      "child": "blood_effects_gate",
+      "parent": "agent_runtime"
     },
     {
       "child": "bluetooth_ble_gatt_bridge",
@@ -8766,6 +8786,16 @@
       ]
     },
     {
+      "recipe_id": "blood_effects_kg_chain",
+      "path": "recipes/blood_effects_kg_chain.json",
+      "description": "Evaluate declared needs{services}/fails{errors} effects, execute provide-style fake boundary swaps isolated to surface=test, run a bounded deterministic property-test gate with shrinking and receipt-bound replay tokens, and fuse typed triples into the Knowledge Graph. Pure-stdlib implementation (zero Blood dependency).",
+      "harnesses": [
+        "harness-runtime-governor",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
       "recipe_id": "budget_ledger_kg_chain",
       "path": "recipes/budget_ledger_kg_chain.json",
       "description": "Evaluate declared fleet budgets per harness/run (cap_pct, max_tokens, max_loops) against checksum-verified receipt-bound debits with honest balance and coverage reporting, fail closed on over-budget or forged debits, and fuse typed budget ledger triples into the Knowledge Graph.",
@@ -9463,6 +9493,13 @@
       "subject": "cap:bloat_detection",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:context_engineering",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
+      "subject": "cap:blood_effects_gate",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:agent_runtime",
       "provenance": "comp:capability_ontology",
       "inferred": false
     },
@@ -14466,6 +14503,13 @@
     },
     {
       "subject": "harness-runtime-governor",
+      "predicate": "ACTIVATES",
+      "object": "cap:blood_effects_gate",
+      "provenance": "comp:microkernel:harness-runtime-governor",
+      "inferred": false
+    },
+    {
+      "subject": "harness-runtime-governor",
       "predicate": "REQUIRES",
       "object": "port:json/any",
       "provenance": "comp:microkernel:harness-runtime-governor",
@@ -15532,5 +15576,5 @@
       }
     }
   ],
-  "landscape_sha256": "c07332ea5ce975f5679d55b38df4f54ba089aa31b121c0bd9b299fd5b4a02b31"
+  "landscape_sha256": "2c062ad268916042b4d8791c8a95aaa78df6d753e25ebbf1e936abaafde9f637"
 }

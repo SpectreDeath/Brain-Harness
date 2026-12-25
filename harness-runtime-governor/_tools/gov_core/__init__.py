@@ -1,6 +1,18 @@
 """Pure-stdlib runtime governor seam for ``harness-runtime-governor``."""
 
 from .antagonistic_review import CONTEXT_LAYERS_6, REVIEW_STAGES_5, evaluate_elephant_goldfish_review
+from .blood_effects import (
+    BLOOD_EFFECTS_FACET_SCHEMA,
+    BLOOD_EFFECTS_LIMITATIONS,
+    BLOOD_EFFECTS_MANIFEST_SCHEMA,
+    BLOOD_EFFECTS_RECEIPT_SCHEMA,
+    BLOOD_EFFECTS_REPORT_SCHEMA,
+    PROPERTY_GATE_SCHEMA,
+    REPLAY_TOKEN_SCHEMA,
+    evaluate_blood_effects,
+    run_blood_effects_manifest,
+    verify_replay_token_file,
+)
 from .budget_ledger import (
     BUDGET_LEDGER_SCHEMA,
     BUDGET_REPORT_SCHEMA,
@@ -106,6 +118,11 @@ from .task_workspace import (
 
 __all__ = [
     "ALWAYS_EXCLUDED",
+    "BLOOD_EFFECTS_FACET_SCHEMA",
+    "BLOOD_EFFECTS_LIMITATIONS",
+    "BLOOD_EFFECTS_MANIFEST_SCHEMA",
+    "BLOOD_EFFECTS_RECEIPT_SCHEMA",
+    "BLOOD_EFFECTS_REPORT_SCHEMA",
     "BUDGET_LEDGER_SCHEMA",
     "BUDGET_REPORT_SCHEMA",
     "Budgets",
@@ -128,6 +145,8 @@ __all__ = [
     "PATCHBAY_GRAPH_SCHEMA",
     "PATCHBAY_REPLAY_SCHEMA",
     "PATCHBAY_REPORT_SCHEMA",
+    "PROPERTY_GATE_SCHEMA",
+    "REPLAY_TOKEN_SCHEMA",
     "REVIEW_STAGES_5",
     "SHIELD_ENVELOPE_SCHEMA",
     "SHIELD_FRAME_SCHEMA",
@@ -172,6 +191,7 @@ __all__ = [
     "discard_task_workspace",
     "emit_json",
     "evaluate_4tier_permissions",
+    "evaluate_blood_effects",
     "evaluate_budget_ledger",
     "evaluate_change_packet",
     "evaluate_destructive_guard",
@@ -199,6 +219,7 @@ __all__ = [
     "resolve_4layer_skill_precedence",
     "restore_task_workspace",
     "run_budget_ledger_manifest",
+    "run_blood_effects_manifest",
     "run_change_packet_manifest",
     "run_destructive_guard_manifest",
     "run_gov_pipeline",
@@ -211,6 +232,7 @@ __all__ = [
     "strict_read_json",
     "validate_snapshot_workdir",
     "verify_envelope_integrity",
+    "verify_replay_token_file",
     "verify_shield_envelope_file",
     "verify_untrusted_envelope",
     "verify_workspace_manifest",

@@ -1,8 +1,8 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 50,
-  "updated_at_utc": "2026-12-25T17:30:00Z",
+  "connection_count": 51,
+  "updated_at_utc": "2026-12-25T18:00:00Z",
   "roots": [],
   "connections": [
     {
@@ -475,6 +475,16 @@
       "description": "Bound fixture harness-runtime-governor/fixtures/injection_shield_manifest.json",
       "expected_sha256": "b5ca1b85104dea2736e3ddab7f614ed3824b63b16e9f88ab7a18b1cc9a48fe0c",
       "bound_at_utc": "2026-12-25T17:30:00Z"
+    },
+    {
+      "name": "runtime-governor-blood-effects-manifest-json",
+      "ref": "conn:runtime-governor-blood-effects-manifest-json",
+      "kind": "json",
+      "path": "harness-runtime-governor/fixtures/blood_effects_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-runtime-governor/fixtures/blood_effects_manifest.json",
+      "expected_sha256": "e83160a891aba8e66c4f053317a8ead2d48e27c5079ac1acd059fde9858b8d45",
+      "bound_at_utc": "2026-12-25T18:00:00Z"
     },
     {
       "name": "security-forensics-sec-manifest-json",

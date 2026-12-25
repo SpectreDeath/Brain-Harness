@@ -120,3 +120,13 @@ entrypoints:
         fixtures/injection_shield_manifest.json --detail summary
       workdir: .
       expected_output: Case-Shield-1
+  blood-effects-fixtures:
+    description: Evaluate declared needs/fails effects, test-isolated provide fake
+      swaps, and bounded property-test gate with shrinking and receipt-bound replay
+      tokens (pure stdlib, zero Blood dependency).
+    write_path: false
+    steps:
+    - command: python .agents/skills/shim-harness-governor/scripts/gov_cli.py blood-effects
+        fixtures/blood_effects_manifest.json --detail summary
+      workdir: .
+      expected_output: Case-BloodEffects-1

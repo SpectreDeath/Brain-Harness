@@ -1,0 +1,166 @@
+{
+  "schema": "compose_core.blood_effects_manifest/1",
+  "case_id": "Case-BloodEffects-1",
+  "surface": "test",
+  "strict_effects": true,
+  "fail_on_unknown_fails": false,
+  "steps": [
+    {
+      "id": "fetch_config",
+      "needs": {
+        "services": [
+          "kv.store",
+          "clock.utc"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "not_found"
+        ]
+      },
+      "performed_effects": [
+        "kv.store",
+        "clock.utc"
+      ]
+    },
+    {
+      "id": "transform_batch",
+      "needs": {
+        "services": [
+          "kv.store"
+        ]
+      },
+      "performed_effects": [
+        "kv.store"
+      ]
+    },
+    {
+      "id": "emit_audit",
+      "needs": {
+        "services": [
+          "audit.log"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io"
+        ]
+      },
+      "performed_effects": [
+        "audit.log"
+      ]
+    }
+  ],
+  "boundary_handlers": {
+    "kv.store": {
+      "service": "kv.store",
+      "handler_kind": "fake",
+      "is_fake": true,
+      "responses": {
+        "get_config": {
+          "retry_limit": 3,
+          "batch_size": 10
+        },
+        "get_batch": {
+          "items": [1, 2, 3]
+        }
+      },
+      "error_map": {
+        "get_missing": "not_found"
+      }
+    },
+    "clock.utc": {
+      "service": "clock.utc",
+      "handler_kind": "fake",
+      "is_fake": true,
+      "responses": {
+        "now": "2026-12-25T17:00:00Z"
+      }
+    },
+    "audit.log": {
+      "service": "audit.log",
+      "handler_kind": "fake",
+      "is_fake": true,
+      "responses": {
+        "append": {
+          "recorded": true
+        }
+      }
+    }
+  },
+  "boundary_calls": [
+    {
+      "step_id": "fetch_config",
+      "service": "kv.store",
+      "operation": "get_config",
+      "payload": {
+        "key": "app/settings"
+      }
+    },
+    {
+      "step_id": "fetch_config",
+      "service": "clock.utc",
+      "operation": "now",
+      "payload": {}
+    },
+    {
+      "step_id": "transform_batch",
+      "service": "kv.store",
+      "operation": "get_batch",
+      "payload": {
+        "batch_id": "b-001"
+      }
+    },
+    {
+      "step_id": "emit_audit",
+      "service": "audit.log",
+      "operation": "append",
+      "payload": {
+        "event": "batch_done"
+      }
+    }
+  ],
+  "property_gate": {
+    "require_all_pass": false,
+    "properties": [
+      {
+        "property_id": "non_negative_budget",
+        "seed": 17,
+        "trials": 40,
+        "max_shrink_steps": 100,
+        "allow_property_failure": false,
+        "generator": {
+          "type": "int",
+          "min": 0,
+          "max": 100
+        },
+        "invariant": {
+          "kind": "int_gte",
+          "limit": 0
+        }
+      },
+      {
+        "property_id": "bounded_retry_sum",
+        "seed": 42,
+        "trials": 40,
+        "max_shrink_steps": 120,
+        "allow_property_failure": true,
+        "generator": {
+          "type": "list",
+          "element": {
+            "type": "int",
+            "min": 0,
+            "max": 20
+          },
+          "min_len": 1,
+          "max_len": 6
+        },
+        "invariant": {
+          "kind": "list_sum_lte",
+          "limit": 10
+        }
+      }
+    ]
+  }
+}
