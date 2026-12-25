@@ -5,7 +5,7 @@ domain: "portal_and_connectors"
 icm_form: "system_map"
 version: "1.0.0"
 cli: ".agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py"
-capabilities: ["local_and_cloud_storage_portal", "sqlite_readonly_sql_portal", "database_and_silo_connector_audit", "mcp_server_gateway_bridge", "acp_a2a_agent_handoff", "portal_registry_and_kg_projection", "kinetic_typed_action_gate", "mcp_acp_transport_audit", "session_local_mcp_fail_closed", "lazy_mcp_cli_manifest", "subprocess_env_scrubbing", "external_mcp_gateway_port"]
+capabilities: ["local_and_cloud_storage_portal", "sqlite_readonly_sql_portal", "database_and_silo_connector_audit", "mcp_server_gateway_bridge", "acp_a2a_agent_handoff", "portal_registry_and_kg_projection", "kinetic_typed_action_gate", "mcp_acp_transport_audit", "session_local_mcp_fail_closed", "lazy_mcp_cli_manifest", "subprocess_env_scrubbing", "external_mcp_gateway_port", "typed_api_surface_discovery"]
 requires_ports: ["action_proposal/1", "json/any"]
 provides_ports: ["pipeline_report/1", "envelope/1", "bundle/2", "kg_triples/1", "records/1", "mcp_gateway/1"]
 snap_targets: ["harness-data-viz", "harness-knowledge-graph", "harness-ontology-spider", "harness-stylometry-forensics"]
@@ -91,6 +91,7 @@ Entrypoint: `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_
 | `connections-export` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py connections-export` | Export roots and bindings with secret-shaped keys stripped recursively (note: root paths grant read access when trusted locally). |
 | `connections-import` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py connections-import` | Import connection bindings fail-closed: external roots and out-of-workspace targets are quarantined until locally bound via bind-root or bind. |
 | `connections-map` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py connections-map` | Derive a live kg_triples/1 wiring map from the registry and health checks. |
+| `discover-api` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py discover-api` | Derive typed API surface ports from declared OpenAPI-like JSON and HTML forms (no live network). |
 
 ## Snap-Together Protocol
 

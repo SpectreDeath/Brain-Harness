@@ -232,6 +232,7 @@ MERGE (c:Capability {id: "timeline_reconstruction"}) MERGE (p:Capability {id: "m
 MERGE (c:Capability {id: "token_compression"}) MERGE (p:Capability {id: "context_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "trajectory_harvesting"}) MERGE (p:Capability {id: "knowledge_distillation"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "transactional_transcript_last_good"}) MERGE (p:Capability {id: "context_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
+MERGE (c:Capability {id: "typed_api_surface_discovery"}) MERGE (p:Capability {id: "portal_connectors"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "ui_pattern_reference_lookup"}) MERGE (p:Capability {id: "ui_ux_design_systems"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "ui_primitive_aria_audit"}) MERGE (p:Capability {id: "interface_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "uncertainty_auditing"}) MERGE (p:Capability {id: "agent_reliability"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);

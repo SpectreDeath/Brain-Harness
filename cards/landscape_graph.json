@@ -2,13 +2,13 @@
   "schema": "compose_core.landscape_graph/1",
   "subject": "spawned-harnesses:landscape",
   "harness_count": 29,
-  "capability_count": 228,
-  "declared_capability_count": 188,
-  "unique_declared_capability_count": 187,
-  "ontology_capability_count": 228,
+  "capability_count": 229,
+  "declared_capability_count": 189,
+  "unique_declared_capability_count": 188,
+  "ontology_capability_count": 229,
   "snap_edge_count": 65,
   "delegation_count": 62,
-  "triple_count": 847,
+  "triple_count": 849,
   "harnesses": {
     "harness-agent-reliability": {
       "harness": "harness-agent-reliability",
@@ -2352,7 +2352,8 @@
         "session_local_mcp_fail_closed",
         "lazy_mcp_cli_manifest",
         "subprocess_env_scrubbing",
-        "external_mcp_gateway_port"
+        "external_mcp_gateway_port",
+        "typed_api_surface_discovery"
       ],
       "requires_ports": [
         "action_proposal/1",
@@ -2421,7 +2422,8 @@
         "connections-remove",
         "connections-export",
         "connections-import",
-        "connections-map"
+        "connections-map",
+        "discover-api"
       ],
       "domain_tags": [
         "portal",
@@ -5778,6 +5780,18 @@
         "rollback transcript"
       ]
     },
+    "typed_api_surface_discovery": {
+      "id": "typed_api_surface_discovery",
+      "parent": "portal_connectors",
+      "aliases": [
+        "api surface",
+        "openapi",
+        "html forms",
+        "typed ports",
+        "undeclared endpoint",
+        "discover-api"
+      ]
+    },
     "ui_pattern_reference_lookup": {
       "id": "ui_pattern_reference_lookup",
       "parent": "ui_ux_design_systems",
@@ -6758,6 +6772,10 @@
     {
       "child": "transactional_transcript_last_good",
       "parent": "context_engineering"
+    },
+    {
+      "child": "typed_api_surface_discovery",
+      "parent": "portal_connectors"
     },
     {
       "child": "ui_pattern_reference_lookup",
@@ -10391,6 +10409,13 @@
       "inferred": false
     },
     {
+      "subject": "cap:typed_api_surface_discovery",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:portal_connectors",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
       "subject": "cap:ui_pattern_reference_lookup",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:ui_ux_design_systems",
@@ -13552,6 +13577,13 @@
     },
     {
       "subject": "harness-portal-hub",
+      "predicate": "ACTIVATES",
+      "object": "cap:typed_api_surface_discovery",
+      "provenance": "comp:microkernel:harness-portal-hub",
+      "inferred": false
+    },
+    {
+      "subject": "harness-portal-hub",
       "predicate": "REQUIRES",
       "object": "port:action_proposal/1",
       "provenance": "comp:microkernel:harness-portal-hub",
@@ -15280,5 +15312,5 @@
       }
     }
   ],
-  "landscape_sha256": "ad9a236971f19adaa2011efba4fd0cdc1917be7f29d444f3d04b96fe22f49c71"
+  "landscape_sha256": "7759d293fcdc548b367d6abb62d3ca433801db40b57e0998d3a23cdb1f9b4684"
 }

@@ -63,3 +63,12 @@ entrypoints:
     - command: python _tools/audit_docs.py
       workdir: .
       expected_output: DOCS_AUDIT_OK
+  discover-api-fixtures:
+    description: Derive typed API surface ports from declared OpenAPI-like JSON and
+      HTML forms with unknown honesty and seal verification (no live network).
+    write_path: false
+    steps:
+    - command: python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py
+        discover-api fixtures/api_surface_manifest.json --detail summary
+      workdir: .
+      expected_output: api-surface-01

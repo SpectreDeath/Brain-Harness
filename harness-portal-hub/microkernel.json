@@ -22,7 +22,8 @@
     "session_local_mcp_fail_closed",
     "lazy_mcp_cli_manifest",
     "subprocess_env_scrubbing",
-    "external_mcp_gateway_port"
+    "external_mcp_gateway_port",
+    "typed_api_surface_discovery"
   ],
   "task_loop": {
     "stages": [

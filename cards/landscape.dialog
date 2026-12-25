@@ -242,6 +242,7 @@ activates(harness_portal_hub, session_local_mcp_fail_closed).
 activates(harness_portal_hub, lazy_mcp_cli_manifest).
 activates(harness_portal_hub, subprocess_env_scrubbing).
 activates(harness_portal_hub, external_mcp_gateway_port).
+activates(harness_portal_hub, typed_api_surface_discovery).
 requires_port(harness_portal_hub, action_proposal_1).
 requires_port(harness_portal_hub, json_any).
 provides_port(harness_portal_hub, pipeline_report_1).
@@ -573,6 +574,7 @@ sub_capability(timeline_reconstruction, memory_governance).
 sub_capability(token_compression, context_engineering).
 sub_capability(trajectory_harvesting, knowledge_distillation).
 sub_capability(transactional_transcript_last_good, context_engineering).
+sub_capability(typed_api_surface_discovery, portal_connectors).
 sub_capability(ui_pattern_reference_lookup, ui_ux_design_systems).
 sub_capability(ui_primitive_aria_audit, interface_engineering).
 sub_capability(uncertainty_auditing, agent_reliability).
