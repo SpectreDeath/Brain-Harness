@@ -1025,9 +1025,12 @@ def shrink_candidates(value: Any, spec: Mapping[str, Any]) -> list[Any]:
             step = abs(diff)
             while step > 1:
                 step = step // 2
-                cand = target + (step if diff > 0 else -step)
-                if lo <= cand <= hi:
-                    _add(cand)
+                cand_from_target = target + (step if diff > 0 else -step)
+                if lo <= cand_from_target <= hi:
+                    _add(cand_from_target)
+                cand_from_value = value - (step if diff > 0 else -step)
+                if lo <= cand_from_value <= hi:
+                    _add(cand_from_value)
             toward = value - 1 if diff > 0 else value + 1
             if lo <= toward <= hi:
                 _add(toward)
@@ -1115,12 +1118,16 @@ def shrink_counterexample(
     cur_size = _value_size_key(cur, clean_spec)
     shrink_steps = 0
     attempts = 0
+    seen_passed: set[str] = set()
 
     while attempts < limit:
         improved = False
         for cand in shrink_candidates(cur, clean_spec):
             if attempts >= limit:
                 break
+            cand_key = canonical_json(cand)
+            if cand_key in seen_passed:
+                continue
             cand_size = _value_size_key(cand, clean_spec)
             if cand_size >= cur_size:
                 continue
@@ -1132,6 +1139,7 @@ def shrink_counterexample(
                 shrink_steps += 1
                 improved = True
                 break
+            seen_passed.add(cand_key)
         if not improved:
             break
 
