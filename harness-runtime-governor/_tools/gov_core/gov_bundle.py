@@ -105,6 +105,7 @@ def export_knowledge_graph_triples(bundle: dict[str, Any]) -> dict[str, Any]:
             triples.append({"subject": packet_subj, "predicate": "has_packet_status", "object": str(cp.get("status") or "unknown"), "provenance": ev_id, "inferred": False})
             triples.append({"subject": packet_subj, "predicate": "has_packet_complete", "object": str(bool(cp.get("complete", False))).lower(), "provenance": ev_id, "inferred": False})
             triples.append({"subject": packet_subj, "predicate": "has_packet_seal", "object": str(cp.get("packet_seal") or ""), "provenance": ev_id, "inferred": False})
+            triples.append({"subject": packet_subj, "predicate": "has_missing_negative_control_count", "object": str(len(cp.get("missing_negative_control_claims") or [])), "provenance": ev_id, "inferred": False})
             for fil in (cp.get("files") or [])[:400]:
                 fsubj = f"packet_file:{pid}:{fil['path']}"
                 triples.append({"subject": packet_subj, "predicate": "has_file_change", "object": fsubj, "provenance": ev_id, "inferred": False})
@@ -120,6 +121,7 @@ def export_knowledge_graph_triples(bundle: dict[str, Any]) -> dict[str, Any]:
                 csubj = f"packet_claim:{pid}:{clm['claim_id']}"
                 triples.append({"subject": packet_subj, "predicate": "has_claim", "object": csubj, "provenance": ev_id, "inferred": False})
                 triples.append({"subject": csubj, "predicate": "has_claim_status", "object": str(clm["status"]), "provenance": ev_id, "inferred": False})
+                triples.append({"subject": csubj, "predicate": "has_negative_control_verdict", "object": str(clm.get("negative_control_verdict") or "incomplete"), "provenance": ev_id, "inferred": False})
                 for ref in clm.get("files") or []:
                     triples.append({"subject": csubj, "predicate": "cites_file", "object": f"packet_file:{pid}:{ref}", "provenance": ev_id, "inferred": False})
                 for ref in clm.get("tests") or []:
@@ -218,6 +220,34 @@ def export_knowledge_graph_triples(bundle: dict[str, Any]) -> dict[str, Any]:
                 triples.append({"subject": be_subj, "predicate": "has_replay_token", "object": tsubj, "provenance": ev_id, "inferred": False})
                 if tok.get("receipt_id"):
                     triples.append({"subject": tsubj, "predicate": "bound_to_receipt", "object": str(tok["receipt_id"]), "provenance": ev_id, "inferred": False})
+        nc = (facets.get("negative_control") or {}).get("data") or {}
+        if nc:
+            cid = str(nc.get("case_id") or root)
+            nc_subj = f"negative_control:{cid}"
+            triples.append({"subject": root, "predicate": "has_negative_control_report", "object": nc_subj, "provenance": ev_id, "inferred": False})
+            triples.append({"subject": nc_subj, "predicate": "has_report_status", "object": str(nc.get("status") or "incomplete"), "provenance": ev_id, "inferred": False})
+            triples.append({"subject": nc_subj, "predicate": "has_complete", "object": str(bool(nc.get("complete", False))).lower(), "provenance": ev_id, "inferred": False})
+            triples.append({"subject": nc_subj, "predicate": "has_absence_claimable", "object": "false", "provenance": ev_id, "inferred": False})
+            for clm in (nc.get("claims") or [])[:400]:
+                clm_id = str(clm.get("claim_id") or "unknown")
+                csubj = f"nc_claim:{cid}:{clm_id}"
+                triples.append({"subject": nc_subj, "predicate": "has_claim", "object": csubj, "provenance": ev_id, "inferred": False})
+                # Preserve exact verdict verbatim — never upgrade blocked/inconclusive/incomplete.
+                triples.append({"subject": csubj, "predicate": "has_claim_verdict", "object": str(clm.get("verdict") or "incomplete"), "provenance": ev_id, "inferred": False})
+                triples.append({"subject": csubj, "predicate": "has_claim_verified", "object": str(bool(clm.get("verified", False))).lower(), "provenance": ev_id, "inferred": False})
+                triples.append({"subject": csubj, "predicate": "has_absence_claimable", "object": "false", "provenance": ev_id, "inferred": False})
+                chk = clm.get("checker") or {}
+                if chk.get("checker_id"):
+                    triples.append({"subject": csubj, "predicate": "has_checker", "object": f"{chk['checker_id']}@{chk.get('checker_version') or 'unknown'}", "provenance": ev_id, "inferred": False})
+                if clm.get("bundle_seal"):
+                    triples.append({"subject": csubj, "predicate": "has_bundle_seal", "object": str(clm["bundle_seal"]), "provenance": ev_id, "inferred": False})
+                for ctrl in (clm.get("negative_controls") or [])[:100]:
+                    ctrl_id = str(ctrl.get("control_id") or "unknown")
+                    ksubj = f"nc_ctrl:{cid}:{clm_id}:{ctrl_id}"
+                    triples.append({"subject": csubj, "predicate": "has_negative_control", "object": ksubj, "provenance": ev_id, "inferred": False})
+                    triples.append({"subject": ksubj, "predicate": "has_control_verdict", "object": str(ctrl.get("verdict") or "incomplete"), "provenance": ev_id, "inferred": False})
+                    if ctrl.get("declared_failure_class"):
+                        triples.append({"subject": ksubj, "predicate": "has_declared_failure_class", "object": str(ctrl["declared_failure_class"]), "provenance": ev_id, "inferred": False})
     return {"schema": "gov_core.kg_triples/1", "subject": root, "triple_count": len(triples), "triples": triples}
 
 

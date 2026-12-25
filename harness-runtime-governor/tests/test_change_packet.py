@@ -20,8 +20,10 @@ if str(TOOLS_DIR) not in sys.path:
 from gov_core import (
     CHANGE_PACKET_REPORT_SCHEMA,
     CHANGE_PACKET_SCHEMA,
+    NEGATIVE_CONTROL_SCHEMA,
     TargetFailure,
     canonical_json,
+    compute_claim_bundle_seal,
     compute_packet_seal,
     compute_test_digest,
     evaluate_change_packet,
@@ -32,6 +34,69 @@ from gov_core import (
     run_change_packet_manifest,
     sha256_hex,
 )
+
+NOW_UTC = "2026-12-25T15:30:00Z"
+CAPTURE_UTC = "2026-12-25T15:00:00Z"
+
+
+def _make_claim_nc(
+    claim_id: str,
+    target_sha: str,
+    *,
+    ctrl_id: str | None = None,
+    ctrl_observed_outcome: str = "fail",
+    ctrl_observed_fc: str | None = "unit_assertion_failure",
+    neg_input: dict | None = None,
+    neg_output: str | None = None,
+) -> dict:
+    cid_ctrl = ctrl_id or f"ctrl-{claim_id}"
+    pos_in = {"case": claim_id, "variant": "valid"}
+    neg_in = neg_input or {"case": claim_id, "variant": "invalid"}
+    pos_out = f"PASS:{claim_id}"
+    n_out = neg_output or f"FAIL:{claim_id}:unit_assertion_failure"
+    bundle: dict = {
+        "schema": NEGATIVE_CONTROL_SCHEMA,
+        "claim_id": claim_id,
+        "subject_label": f"Subject-{claim_id}",
+        "assertion": f"Checker fails on invalid variant for {claim_id}",
+        "checker": {"checker_id": "chk-packet-unit", "checker_version": "1.0.0", "updated_at_utc": "2026-12-25T14:00:00Z"},
+        "target_binding": {"target_id": f"target-{claim_id}", "target_sha256": target_sha, "target_kind": "file"},
+        "positive": {
+            "case_id": f"{claim_id}-pos",
+            "input_data": pos_in,
+            "input_sha256": sha256_hex(canonical_json(pos_in)),
+            "expected_outcome": "pass",
+            "observed_outcome": "pass",
+            "output": pos_out,
+            "output_sha256": sha256_hex(pos_out.encode("utf-8")),
+            "captured_at_utc": CAPTURE_UTC,
+            "provenance": {"source_id": "Source-Packet-Test", "source_kind": "offline_capture", "trust_class": "trusted_declared"},
+        },
+        "negative_controls": [
+            {
+                "control_id": cid_ctrl,
+                "claim_id": claim_id,
+                "subject_label": f"Subject-{claim_id}",
+                "target_sha256": target_sha,
+                "checker_id": "chk-packet-unit",
+                "checker_version": "1.0.0",
+                "mutation_dimension": "input_validity",
+                "mutation_kind": "declared_mutation",
+                "input_data": neg_in,
+                "input_sha256": sha256_hex(canonical_json(neg_in)),
+                "expected_outcome": "fail",
+                "declared_failure_class": "unit_assertion_failure",
+                "observed_outcome": ctrl_observed_outcome,
+                "observed_failure_class": ctrl_observed_fc,
+                "output": n_out,
+                "output_sha256": sha256_hex(n_out.encode("utf-8")),
+                "captured_at_utc": CAPTURE_UTC,
+                "provenance": {"source_id": "Source-Packet-Test", "source_kind": "offline_capture", "trust_class": "trusted_declared"},
+            }
+        ],
+    }
+    bundle["bundle_seal"] = compute_claim_bundle_seal(bundle)
+    return bundle
 
 
 def _sealed_compose_receipt(steps: list[dict], *, recipe_id: str = "generic-recipe") -> dict:
@@ -52,6 +117,7 @@ def _build_workspace(
     claim_asserted: str | None = None,
     fail_on_overclaim: bool = True,
     second_test_outcome: str | None = None,
+    include_negative_control: bool = True,
 ) -> tuple[dict, Path]:
     files_dir = tmp_path / "files"
     files_dir.mkdir(parents=True, exist_ok=True)
@@ -93,6 +159,7 @@ def _build_workspace(
             ),
         }
     ]
+    alpha_sha = sha256_hex(alpha.read_bytes())
     claims: list[dict] = [
         {
             "claim_id": "claim-alpha",
@@ -101,6 +168,7 @@ def _build_workspace(
             "files": ["alpha.py"],
             "tests": ["test-unit"],
             "receipts": ["receipt.json"],
+            **({"negative_control": _make_claim_nc("claim-alpha", alpha_sha)} if include_negative_control else {}),
         }
     ]
     if second_test_outcome is not None:
@@ -112,6 +180,7 @@ def _build_workspace(
                 "files": [],
                 "tests": ["test-perf"],
                 "receipts": [],
+                **({"negative_control": _make_claim_nc("claim-perf", alpha_sha)} if include_negative_control else {}),
             }
         )
 
@@ -129,26 +198,28 @@ def _build_workspace(
             {
                 "path": "alpha.py",
                 "change": "modified",
-                "sha256": sha256_hex(alpha.read_bytes()),
+                "sha256": alpha_sha,
                 "before_sha256": None,
             }
         ],
         "tests": tests,
         "claims": claims,
     }
-    spec["packet_seal"] = compute_packet_seal(spec, base_dir=tmp_path)
+    spec["packet_seal"] = compute_packet_seal(spec, base_dir=tmp_path, now_utc=NOW_UTC)
     return spec, tmp_path
 
 
 def test_verified_complete_packet_and_kg_export(tmp_path: Path) -> None:
     spec, root = _build_workspace(tmp_path, test_outcome="passed", declared_status="complete")
-    env = evaluate_change_packet(spec, base_dir=root, source_label="pkt.json")
+    env = evaluate_change_packet(spec, base_dir=root, source_label="pkt.json", now_utc=NOW_UTC)
     data = env["facets"]["change_packet"]["data"]
     assert data["schema"] == CHANGE_PACKET_SCHEMA
     assert data["status"] == "verified"
     assert data["complete"] is True
     assert data["seal_verified"] is True
     assert data["absence_claimable"] is True
+    assert data["negative_control_absence_claimable"] is False
+    assert data["missing_negative_control_claims"] == []
     assert data["data_only"] is True
     assert data["executable"] is False
     assert env["facets"]["change_packet"]["coverage"]["status"] == "complete"
@@ -157,19 +228,78 @@ def test_verified_complete_packet_and_kg_export(tmp_path: Path) -> None:
     assert inspect_gov_bundle(bundle, verify=True)["case_id"] == "pkt-001"
     kg = export_knowledge_graph_triples(bundle)
     preds = {t["predicate"] for t in kg["triples"]}
-    assert {"has_change_packet", "has_packet_seal", "has_file_change", "has_test", "has_claim", "test_bound_to_receipt"} <= preds
+    assert {
+        "has_change_packet",
+        "has_packet_seal",
+        "has_file_change",
+        "has_test",
+        "has_claim",
+        "test_bound_to_receipt",
+        "has_negative_control_verdict",
+        "has_missing_negative_control_count",
+    } <= preds
 
 
 def test_fixture_packet_honestly_incomplete() -> None:
-    report = run_change_packet_manifest(FIXTURES_DIR / "change_packet_manifest.json")
+    report = run_change_packet_manifest(FIXTURES_DIR / "change_packet_manifest.json", now_utc=NOW_UTC)
     assert report["schema"] == CHANGE_PACKET_REPORT_SCHEMA
     assert report["status"] == "incomplete"
     assert report["complete"] is False
     assert report["seal_verified"] is True
-    assert report["unverified_claims"] == ["claim-performance"]
+    assert report["unverified_claims"] == ["claim-behavior", "claim-performance"]
+    assert report["missing_negative_control_claims"] == ["claim-behavior", "claim-performance"]
     assert report["absence_claimable"] is False
     assert report["coverage"]["status"] == "partial"
     assert report["kg_triples_count"] > 0
+    lim_text = "\n".join(report["limitations"])
+    assert "Missing negative control" in lim_text
+    assert "claim-behavior" in lim_text
+    assert "claim-performance" in lim_text
+
+
+def test_packet_without_negative_control_reads_partial_and_upgraded_reads_complete(tmp_path: Path) -> None:
+    # Regression test (Item 2): packet without negative control reads partial/incomplete with limitation named
+    spec_no_nc, root_no_nc = _build_workspace(tmp_path / "no_nc", include_negative_control=False)
+    env_no_nc = evaluate_change_packet(spec_no_nc, base_dir=root_no_nc, now_utc=NOW_UTC)
+    d_no_nc = env_no_nc["facets"]["change_packet"]["data"]
+    assert d_no_nc["status"] == "incomplete"
+    assert d_no_nc["complete"] is False
+    assert d_no_nc["missing_negative_control_claims"] == ["claim-alpha"]
+    assert env_no_nc["facets"]["change_packet"]["coverage"]["status"] == "partial"
+    assert "claim-alpha" in "\n".join(env_no_nc["limitations"])
+    assert "Missing negative control" in "\n".join(env_no_nc["limitations"])
+
+    # Existing packet upgraded with passing negative control reads complete
+    spec_ok, root_ok = _build_workspace(tmp_path / "with_nc", include_negative_control=True)
+    env_ok = evaluate_change_packet(spec_ok, base_dir=root_ok, now_utc=NOW_UTC)
+    assert env_ok["facets"]["change_packet"]["data"]["status"] == "verified"
+    assert env_ok["facets"]["change_packet"]["data"]["complete"] is True
+    assert env_ok["facets"]["change_packet"]["coverage"]["status"] == "complete"
+
+    # Passing negative control (always-pass checker) blocks packet & KG preserves "blocked" verbatim
+    spec_blk, root_blk = _build_workspace(tmp_path / "blk_nc", include_negative_control=True)
+    alpha_sha = spec_blk["files"][0]["sha256"]
+    spec_blk["claims"][0]["negative_control"] = _make_claim_nc(
+        "claim-alpha", alpha_sha, ctrl_observed_outcome="pass", ctrl_observed_fc=None
+    )
+    spec_blk["packet_seal"] = compute_packet_seal(spec_blk, base_dir=root_blk, now_utc=NOW_UTC)
+    env_blk = evaluate_change_packet(spec_blk, base_dir=root_blk, now_utc=NOW_UTC)
+    assert env_blk["facets"]["change_packet"]["data"]["status"] == "blocked"
+    assert env_blk["facets"]["change_packet"]["data"]["complete"] is False
+    assert env_blk["facets"]["change_packet"]["data"]["blocked_claims"] == ["claim-alpha"]
+    kg_blk = export_knowledge_graph_triples(pack_gov_bundle([env_blk], case_id="pkt-blk"))
+    status_objs = {t["object"] for t in kg_blk["triples"] if t["predicate"] in ("has_packet_status", "has_claim_status", "has_negative_control_verdict")}
+    assert status_objs == {"blocked"}
+
+    # Control reused across two claims in the same packet -> NOT complete
+    spec_reuse, root_reuse = _build_workspace(tmp_path / "reuse_nc", second_test_outcome="passed", include_negative_control=True)
+    a_sha = spec_reuse["files"][0]["sha256"]
+    spec_reuse["claims"][1]["negative_control"] = _make_claim_nc("claim-perf", a_sha, ctrl_id="ctrl-shared-pkt")
+    spec_reuse["claims"][0]["negative_control"] = _make_claim_nc("claim-alpha", a_sha, ctrl_id="ctrl-shared-pkt")
+    spec_reuse["packet_seal"] = compute_packet_seal(spec_reuse, base_dir=root_reuse, now_utc=NOW_UTC)
+    d_reuse = evaluate_change_packet(spec_reuse, base_dir=root_reuse, now_utc=NOW_UTC)["facets"]["change_packet"]["data"]
+    assert d_reuse["complete"] is False
+    assert d_reuse["verified_claim_count"] == 0
 
 
 def test_unverified_claim_never_complete_and_overclaim_fails_closed(tmp_path: Path) -> None:
@@ -276,8 +406,8 @@ def test_path_traversal_and_non_finite_json_rejected(tmp_path: Path) -> None:
 def test_inert_label_sanitization_and_redaction(tmp_path: Path) -> None:
     spec, root = _build_workspace(tmp_path)
     spec["label"] = "Packet C:\\Users\\alice\\note.txt eval('x') <script>alert(1)</script>"  # hygiene: allow-synthetic-path
-    spec["packet_seal"] = compute_packet_seal(spec, base_dir=root)
-    env = evaluate_change_packet(spec, base_dir=root)
+    spec["packet_seal"] = compute_packet_seal(spec, base_dir=root, now_utc=NOW_UTC)
+    env = evaluate_change_packet(spec, base_dir=root, now_utc=NOW_UTC)
     data = env["facets"]["change_packet"]["data"]
     assert "alice" not in data["label"]
     assert "<path>" in data["label"]
@@ -419,8 +549,8 @@ def test_matrix_internal_inconsistency_even_when_resealed(tmp_path: Path) -> Non
     extra = root / "files" / "extra.py"
     extra.write_text("# extra\n", encoding="utf-8")
     spec["files"].append({"path": "extra.py", "change": "added", "sha256": sha256_hex(extra.read_bytes()), "before_sha256": None})
-    spec["packet_seal"] = compute_packet_seal(spec, base_dir=root)
-    data = evaluate_change_packet(spec, base_dir=root)["facets"]["change_packet"]["data"]
+    spec["packet_seal"] = compute_packet_seal(spec, base_dir=root, now_utc=NOW_UTC)
+    data = evaluate_change_packet(spec, base_dir=root, now_utc=NOW_UTC)["facets"]["change_packet"]["data"]
     assert data["complete"] is False
     assert data["files_not_in_diff"] == ["extra.py"]
 
@@ -564,8 +694,8 @@ def test_fix2_declared_quoted_space_creation_diff_accepted(tmp_path: Path) -> No
         {"path": "dir/my file.py", "change": "added", "sha256": sha256_hex(spaced.read_bytes()), "before_sha256": None}
     )
     spec["claims"][0]["files"].append("dir/my file.py")
-    spec["packet_seal"] = compute_packet_seal(spec, base_dir=root)
-    data = evaluate_change_packet(spec, base_dir=root)["facets"]["change_packet"]["data"]
+    spec["packet_seal"] = compute_packet_seal(spec, base_dir=root, now_utc=NOW_UTC)
+    data = evaluate_change_packet(spec, base_dir=root, now_utc=NOW_UTC)["facets"]["change_packet"]["data"]
     assert data["complete"] is True
     assert data["status"] == "verified"
     assert "dir/my file.py" in data["diff"]["touched"]

@@ -45,6 +45,7 @@ from .budget_ledger import (
 from .envelope import CoverageDeclaration, make_envelope, make_facet, make_signature, sha256_hex
 from .gov_bundle import export_knowledge_graph_triples, pack_gov_bundle
 from .io_guard import Budgets, TargetFailure, bounded_read_bytes, bounded_read_text
+from .negative_control import _canonical_id as _nc_canonical_id, evaluate_claim_bundle, validate_policy as validate_nc_policy
 
 CHANGE_PACKET_SCHEMA = "gov_core.change_packet/1"
 CHANGE_PACKET_REPORT_SCHEMA = "gov_core.change_packet_pipeline_report/1"
@@ -92,10 +93,11 @@ _ALLOWED_SPEC_KEYS = frozenset({
     "created_at_utc",
     "sealed_at_utc",
     "packet_seal",
+    "negative_control_policy",
 })
 _ALLOWED_FILE_KEYS = frozenset({"path", "change", "sha256", "before_sha256"})
 _ALLOWED_TEST_KEYS = frozenset({"test_id", "label", "outcome", "passed", "receipt_ref", "receipt_id", "step_id", "test_digest"})
-_ALLOWED_CLAIM_KEYS = frozenset({"claim_id", "text", "asserted", "files", "tests", "receipts"})
+_ALLOWED_CLAIM_KEYS = frozenset({"claim_id", "text", "asserted", "files", "tests", "receipts", "negative_control"})
 
 
 def _reject_unknown_keys(obj: dict[str, Any], allowed: frozenset[str], *, context: str) -> None:
@@ -494,6 +496,8 @@ def _evaluate_claims(
     diff_verified: bool,
     diff_files: set[str],
     flags: list[dict[str, str]],
+    nc_policy: dict[str, Any] | None = None,
+    now_utc: str | None = None,
 ) -> list[dict[str, Any]]:
     if not isinstance(raw_claims, list) or not raw_claims:
         raise TargetFailure("malformed", "Field 'claims' must be a non-empty list", operation="evaluate_change_packet")
@@ -503,6 +507,8 @@ def _evaluate_claims(
     tests_by_id = {t["test_id"]: t for t in tests}
     claims: list[dict[str, Any]] = []
     seen: set[str] = set()
+    ctrl_id_claims: dict[str, list[int]] = {}
+    ctrl_fp_claims: dict[str, list[int]] = {}
     for idx, item in enumerate(raw_claims):
         if not isinstance(item, dict):
             raise TargetFailure("malformed", f"claims[{idx}] must be an object", operation="evaluate_change_packet")
@@ -521,6 +527,7 @@ def _evaluate_claims(
 
         gaps: list[dict[str, str]] = []
         contradicted = False
+        blocked = False
         for path in ref_files:
             rec = files_by_path.get(path)
             if rec is None:
@@ -550,7 +557,43 @@ def _evaluate_claims(
         if total_refs == 0:
             gaps.append({"ref": "claim", "reason": "no_evidence_cited"})
 
-        status = "contradicted" if contradicted else ("verified" if not gaps else "unverified")
+        raw_nc = item.get("negative_control")
+        nc_verdict = "incomplete"
+        nc_verified = False
+        nc_reasons: list[str] = ["missing_negative_control"]
+        if raw_nc is None:
+            gaps.append({"ref": f"negative_control:{cid}", "reason": "missing_negative_control"})
+        else:
+            nc_require_seal = isinstance(raw_nc, dict) and raw_nc.get("bundle_seal") is not None
+            nc_res = evaluate_claim_bundle(
+                raw_nc,
+                policy=nc_policy,
+                now_utc=now_utc,
+                require_seal=nc_require_seal,
+                expected_claim_id=cid,
+            )
+            nc_verdict = str(nc_res["verdict"])
+            nc_verified = bool(nc_res["verified"])
+            nc_reasons = list(nc_res["reasons"])
+            for ctrl in nc_res["negative_controls"]:
+                if ctrl.get("control_id"):
+                    ctrl_id_claims.setdefault(_nc_canonical_id(str(ctrl["control_id"])), []).append(idx)
+                if ctrl.get("fingerprint"):
+                    ctrl_fp_claims.setdefault(str(ctrl["fingerprint"]), []).append(idx)
+            if nc_verdict == "blocked":
+                blocked = True
+                gaps.append({"ref": f"negative_control:{cid}", "reason": "negative_control_blocked"})
+            elif not nc_verified:
+                gaps.append({"ref": f"negative_control:{cid}", "reason": f"negative_control_{nc_verdict}"})
+
+        if blocked:
+            status = "blocked"
+        elif contradicted:
+            status = "contradicted"
+        elif not gaps:
+            status = "verified"
+        else:
+            status = "unverified"
         claims.append(
             {
                 "claim_id": cid,
@@ -562,8 +605,30 @@ def _evaluate_claims(
                 "tests": ref_tests,
                 "receipts": [receipt_aliases.get(r, r) for r in ref_receipts],
                 "gaps": gaps,
+                "negative_control_raw": raw_nc,
+                "negative_control_verdict": nc_verdict,
+                "negative_control_verified": nc_verified,
+                "negative_control_reasons": nc_reasons,
             }
         )
+
+    # Reject cross-claim negative-control reuse inside the same packet
+    reused_idxs: set[int] = set()
+    for indices in list(ctrl_id_claims.values()) + list(ctrl_fp_claims.values()):
+        uniq = sorted(set(indices))
+        if len(uniq) >= 2:
+            reused_idxs.update(uniq)
+    for idx in sorted(reused_idxs):
+        clm = claims[idx]
+        if clm["status"] != "blocked":
+            clm["negative_control_verdict"] = "inconclusive"
+            clm["negative_control_verified"] = False
+            if "control_reused_across_claims" not in clm["negative_control_reasons"]:
+                clm["negative_control_reasons"].append("control_reused_across_claims")
+            clm["gaps"].append({"ref": f"negative_control:{clm['claim_id']}", "reason": "control_reused_across_claims"})
+            if clm["status"] == "verified":
+                clm["status"] = "unverified"
+            clm["overclaim"] = bool(clm["asserted"]) and clm["status"] != "verified"
     return claims
 
 
@@ -576,8 +641,22 @@ def _seal_body(
     tests: list[dict[str, Any]],
     claims: list[dict[str, Any]],
     receipts: list[dict[str, Any]],
+    negative_control_policy: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    return {
+    claim_entries: list[dict[str, Any]] = []
+    for c in claims:
+        entry: dict[str, Any] = {
+            "claim_id": c["claim_id"],
+            "text": c["text"],
+            "asserted": c["asserted"],
+            "files": c["files"],
+            "tests": c["tests"],
+            "receipts": c["receipts"],
+        }
+        if c.get("negative_control_raw") is not None:
+            entry["negative_control"] = c["negative_control_raw"]
+        claim_entries.append(entry)
+    body: dict[str, Any] = {
         "schema": CHANGE_PACKET_SCHEMA,
         "packet_id": packet_id,
         "declared_status": declared_status,
@@ -593,19 +672,12 @@ def _seal_body(
             }
             for t in tests
         ],
-        "claims": [
-            {
-                "claim_id": c["claim_id"],
-                "text": c["text"],
-                "asserted": c["asserted"],
-                "files": c["files"],
-                "tests": c["tests"],
-                "receipts": c["receipts"],
-            }
-            for c in claims
-        ],
+        "claims": claim_entries,
         "receipts": [{"receipt_id": r["receipt_id"], "digest": r["digest"]} for r in receipts],
     }
+    if negative_control_policy is not None:
+        body["negative_control_policy"] = negative_control_policy
+    return body
 
 
 def _evaluate(
@@ -614,6 +686,7 @@ def _evaluate(
     base_dir: Path | None,
     source_label: str,
     budgets: Budgets,
+    now_utc: str | None = None,
 ) -> tuple[dict[str, Any], str]:
     """Evaluate a packet and return ``(facet_data, computed_seal)`` without enforcing the seal."""
     op = "evaluate_change_packet"
@@ -692,6 +765,8 @@ def _evaluate(
     elif spec.get("diff_sha256") is not None:
         raise TargetFailure("malformed", "Field 'diff_sha256' requires 'diff_file'", operation=op)
 
+    nc_policy_raw = spec.get("negative_control_policy") if "negative_control_policy" in spec else None
+    nc_policy = validate_nc_policy(nc_policy_raw, field_name="negative_control_policy") if nc_policy_raw is not None else None
     tests = _load_tests(spec.get("tests"), receipts_by_id=receipts_by_id, receipt_aliases=receipt_aliases, flags=flags)
     claims = _evaluate_claims(
         spec.get("claims"),
@@ -702,6 +777,8 @@ def _evaluate(
         diff_verified=diff["verified"],
         diff_files=diff_files,
         flags=flags,
+        nc_policy=nc_policy,
+        now_utc=now_utc,
     )
 
     # Cross-check optional declared counts strictly against actual collections.
@@ -733,13 +810,19 @@ def _evaluate(
     not_run_tests = sorted(t["test_id"] for t in tests if t["outcome"] in {"skipped", "not_run"})
     unverified_claims = [c["claim_id"] for c in claims if c["status"] == "unverified"]
     contradicted_claims = [c["claim_id"] for c in claims if c["status"] == "contradicted"]
+    blocked_claims = [c["claim_id"] for c in claims if c["status"] == "blocked"]
+    missing_nc_claims = [c["claim_id"] for c in claims if c["negative_control_raw"] is None]
+    unverified_nc_claims = [c["claim_id"] for c in claims if not c["negative_control_verified"]]
     overclaims = [c["claim_id"] for c in claims if c["overclaim"]]
     unverified_files = sorted(f["path"] for f in files if not f["content_verified"])
 
-    # Empty or missing tests (or zero bound passing tests) can NEVER read complete.
+    # Empty or missing tests, zero bound passing tests, or any missing/failing negative control
+    # can NEVER read complete.
     complete = not (
         unverified_claims
         or contradicted_claims
+        or blocked_claims
+        or unverified_nc_claims
         or unclaimed_files
         or files_not_in_diff
         or not bound_passed_tests
@@ -749,7 +832,9 @@ def _evaluate(
         or unverified_files
         or not diff["verified"]
     )
-    if failed_tests or contradicted_claims:
+    if blocked_claims:
+        status = "blocked"
+    elif failed_tests or contradicted_claims:
         status = "contradicted"
     elif complete:
         status = "verified"
@@ -777,12 +862,14 @@ def _evaluate(
         tests=tests,
         claims=claims,
         receipts=receipt_summary,
+        negative_control_policy=nc_policy_raw,
     )
     if created_at_utc is not None:
         seal_payload["created_at_utc"] = created_at_utc
     if sealed_at_utc is not None:
         seal_payload["sealed_at_utc"] = sealed_at_utc
     seal = "pktb:" + sha256_hex(_strict_json_canonical(seal_payload))
+    exported_claims = [{k: v for k, v in c.items() if k != "negative_control_raw"} for c in claims]
     data = {
         "schema": CHANGE_PACKET_SCHEMA,
         "packet_id": packet_id,
@@ -790,6 +877,7 @@ def _evaluate(
         "status": status,
         "complete": complete,
         "absence_claimable": complete,
+        "negative_control_absence_claimable": False,
         "declared_status": declared_status,
         "overclaims": sorted(set(overclaims)),
         "data_only": True,
@@ -803,6 +891,9 @@ def _evaluate(
         "verified_claim_count": sum(1 for c in claims if c["status"] == "verified"),
         "unverified_claims": unverified_claims,
         "contradicted_claims": contradicted_claims,
+        "blocked_claims": blocked_claims,
+        "missing_negative_control_claims": missing_nc_claims,
+        "unverified_negative_control_claims": unverified_nc_claims,
         "unclaimed_files": unclaimed_files,
         "files_not_in_diff": files_not_in_diff,
         "unverified_files": unverified_files,
@@ -811,7 +902,7 @@ def _evaluate(
         "unbound_passed_tests": unbound_passed_tests,
         "files": files,
         "tests": tests,
-        "claims": claims,
+        "claims": exported_claims,
         "receipts": receipt_summary,
         "packet_seal": seal,
         "created_at_utc": created_at_utc,
@@ -821,9 +912,21 @@ def _evaluate(
     return data, seal
 
 
-def compute_packet_seal(spec: dict[str, Any], *, base_dir: Path | None = None, budgets: Budgets | None = None) -> str:
+def compute_packet_seal(
+    spec: dict[str, Any],
+    *,
+    base_dir: Path | None = None,
+    budgets: Budgets | None = None,
+    now_utc: str | None = None,
+) -> str:
     """Compute the canonical ``pktb:`` seal for a packet spec (used to seal fixtures; never trusts a declared seal)."""
-    _, seal = _evaluate({**spec, "fail_on_overclaim": False}, base_dir=base_dir, source_label="<seal>", budgets=budgets or Budgets())
+    _, seal = _evaluate(
+        {**spec, "fail_on_overclaim": False},
+        base_dir=base_dir,
+        source_label="<seal>",
+        budgets=budgets or Budgets(),
+        now_utc=now_utc,
+    )
     return seal
 
 
@@ -833,12 +936,13 @@ def evaluate_change_packet(
     base_dir: Path | None = None,
     source_label: str = "<change_packet>",
     budgets: Budgets | None = None,
+    now_utc: str | None = None,
 ) -> dict[str, Any]:
     """Verify a sealed change packet and report claim/coverage honesty as a ``gov_core.envelope/1``."""
     op = "evaluate_change_packet"
     b = budgets or Budgets()
     require_seal = _require_strict_bool(spec.get("require_packet_seal", True) if isinstance(spec, dict) else True, field_name="require_packet_seal", operation=op)
-    data, seal = _evaluate(spec, base_dir=base_dir, source_label=source_label, budgets=b)
+    data, seal = _evaluate(spec, base_dir=base_dir, source_label=source_label, budgets=b, now_utc=now_utc)
 
     declared_seal = spec.get("packet_seal")
     if declared_seal is None:
@@ -856,6 +960,8 @@ def evaluate_change_packet(
     omitted = (
         len(data["unverified_claims"])
         + len(data["contradicted_claims"])
+        + len(data["blocked_claims"])
+        + len(data["unverified_negative_control_claims"])
         + len(data["unclaimed_files"])
         + len(data["files_not_in_diff"])
         + len(data["unverified_files"])
@@ -865,9 +971,15 @@ def evaluate_change_packet(
         + (0 if data["test_count"] > 0 else 1)
         + (0 if data["diff"]["verified"] else 1)
     )
+    has_partial_evidence = (
+        data["verified_claim_count"] > 0
+        or any(f["content_verified"] for f in data["files"])
+        or data["diff"]["verified"]
+        or any(t["outcome"] == "passed" and t["bound"] for t in data["tests"])
+    )
     if data["complete"] and seal_verified:
         coverage = CoverageDeclaration.complete("change_packet")
-    elif data["verified_claim_count"] > 0:
+    elif has_partial_evidence:
         coverage = CoverageDeclaration(scope="change_packet", status="partial", omitted_count=max(1, omitted))
     else:
         coverage = CoverageDeclaration(scope="change_packet", status="unknown", omitted_count=max(1, omitted))
@@ -876,6 +988,25 @@ def evaluate_change_packet(
         data["absence_claimable"] = False
         if data["status"] == "verified":
             data["status"] = "incomplete"
+
+    limitations = [
+        "Packets, diffs, files, and receipts are parsed strictly as inert data and never executed.",
+        "An unverified, blocked, or contradicted claim is never reported complete; 'complete' requires every claim, negative control, file, diff, and test binding verified.",
+        "Seals are unkeyed SHA-256 checksums (tamper-evident, not keyed signatures); a bound test attests a sealed declared outcome against a verified receipt step.",
+        "Diff parsing covers git unified diff only (diff --git, ---/+++, rename/copy headers); Binary files, diff --cc combined merge diffs, and Index: header forms are out of scope (declared residual) and are never claimed complete.",
+        "Negative-control quality is declared (not judged semantically), unkeyed seals are tamper-evident checksums (not keyed signatures), and a discriminating control proves the checker can fail on that failure class rather than universal claim truth.",
+    ]
+    if data["missing_negative_control_claims"]:
+        limitations.append(
+            f"Missing negative control (packet cannot read complete): {', '.join(data['missing_negative_control_claims'])}."
+        )
+    non_missing_unv = [
+        cid for cid in data["unverified_negative_control_claims"] if cid not in data["missing_negative_control_claims"]
+    ]
+    if non_missing_unv:
+        limitations.append(
+            f"Unverified or blocked negative control (packet cannot read complete): {', '.join(non_missing_unv)}."
+        )
 
     facet = make_facet("change_packet", data, coverage=coverage, item_count=data["claim_count"])
     return make_envelope(
@@ -889,28 +1020,30 @@ def evaluate_change_packet(
                 {
                     "claims": data["claim_count"],
                     "verified_claims": data["verified_claim_count"],
+                    "blocked_claims": len(data["blocked_claims"]),
+                    "missing_negative_controls": len(data["missing_negative_control_claims"]),
                     "files": data["file_count"],
                     "coverage_status": coverage.status,
                 },
             )
         ],
-        limitations=[
-            "Packets, diffs, files, and receipts are parsed strictly as inert data and never executed.",
-            "An unverified or contradicted claim is never reported complete; 'complete' requires every claim, file, diff, and test binding verified.",
-            "Seals are unkeyed SHA-256 checksums (tamper-evident, not keyed signatures); a bound test attests a sealed declared outcome against a verified receipt step.",
-            "Diff parsing covers git unified diff only (diff --git, ---/+++, rename/copy headers); Binary files, diff --cc combined merge diffs, and Index: header forms are out of scope (declared residual) and are never claimed complete.",
-        ],
+        limitations=limitations,
         source_mode="offline_capture",
         sha256=seal.split(":", 1)[1],
     )
 
 
-def run_change_packet_manifest(manifest_path: str | Path, *, budgets: Budgets | None = None) -> dict[str, Any]:
+def run_change_packet_manifest(
+    manifest_path: str | Path,
+    *,
+    budgets: Budgets | None = None,
+    now_utc: str | None = None,
+) -> dict[str, Any]:
     """Load a change packet manifest strictly, verify it, pack a sealed bundle, and export KG triples."""
     b = budgets or Budgets()
     mp = Path(manifest_path)
     spec = _strict_read_packet_json(mp, b.max_bytes, operation="run_change_packet_manifest")
-    env = evaluate_change_packet(spec, base_dir=mp.parent, source_label=str(mp), budgets=b)
+    env = evaluate_change_packet(spec, base_dir=mp.parent, source_label=str(mp), budgets=b, now_utc=now_utc)
     data = env["facets"]["change_packet"]["data"]
     coverage = env["facets"]["change_packet"]["coverage"]
     bundle = pack_gov_bundle([env], case_id=data["packet_id"], notes="Evidence-carrying change packet verification")
@@ -930,12 +1063,17 @@ def run_change_packet_manifest(manifest_path: str | Path, *, budgets: Budgets | 
         "verified_claim_count": data["verified_claim_count"],
         "unverified_claims": data["unverified_claims"],
         "contradicted_claims": data["contradicted_claims"],
+        "blocked_claims": data["blocked_claims"],
+        "missing_negative_control_claims": data["missing_negative_control_claims"],
+        "unverified_negative_control_claims": data["unverified_negative_control_claims"],
         "unclaimed_files": data["unclaimed_files"],
         "file_count": data["file_count"],
         "test_count": data["test_count"],
         "receipt_count": data["receipt_count"],
         "absence_claimable": data["absence_claimable"],
+        "negative_control_absence_claimable": False,
         "coverage": coverage,
+        "limitations": env["limitations"],
         "data_only": True,
         "executable": False,
         "flagged_inert_patterns": data["flagged_inert_patterns"],

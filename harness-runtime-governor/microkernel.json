@@ -23,7 +23,8 @@
     "destructive_command_guard",
     "isolated_task_workspace",
     "untrusted_output_shield",
-    "blood_effects_gate"
+    "blood_effects_gate",
+    "negative_control_evidence"
   ],
   "task_loop": {
     "stages": [

@@ -298,6 +298,7 @@ activates(harness_runtime_governor, destructive_command_guard).
 activates(harness_runtime_governor, isolated_task_workspace).
 activates(harness_runtime_governor, untrusted_output_shield).
 activates(harness_runtime_governor, blood_effects_gate).
+activates(harness_runtime_governor, negative_control_evidence).
 requires_port(harness_runtime_governor, json_any).
 provides_port(harness_runtime_governor, pipeline_report_1).
 provides_port(harness_runtime_governor, bundle_2).
@@ -516,6 +517,7 @@ sub_capability(ml_bundle_kg_projection, ml_engineering).
 sub_capability(monolith_split_planning, architecture_analysis).
 sub_capability(mosfet_gate_drive_check, electronics_engineering).
 sub_capability(multiview_eda_sync, electronics_engineering).
+sub_capability(negative_control_evidence, agent_runtime).
 sub_capability(neural_backprop_calculus, ml_engineering).
 sub_capability(offline_html_viz_reporting, data_analysis_and_visualization).
 sub_capability(okf_bm25_scoping, memory_governance).

@@ -1,8 +1,8 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 51,
-  "updated_at_utc": "2026-12-25T18:00:00Z",
+  "connection_count": 52,
+  "updated_at_utc": "2026-12-25T20:00:00Z",
   "roots": [],
   "connections": [
     {
@@ -485,6 +485,16 @@
       "description": "Bound fixture harness-runtime-governor/fixtures/blood_effects_manifest.json",
       "expected_sha256": "e83160a891aba8e66c4f053317a8ead2d48e27c5079ac1acd059fde9858b8d45",
       "bound_at_utc": "2026-12-25T18:00:00Z"
+    },
+    {
+      "name": "runtime-governor-negative-control-manifest-json",
+      "ref": "conn:runtime-governor-negative-control-manifest-json",
+      "kind": "json",
+      "path": "harness-runtime-governor/fixtures/negative_control_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-runtime-governor/fixtures/negative_control_manifest.json",
+      "expected_sha256": "4df7503931c96af8506fb4584c4e29bef3afd037395b432e806620d9f6be7ddc",
+      "bound_at_utc": "2026-12-25T20:00:00Z"
     },
     {
       "name": "security-forensics-sec-manifest-json",

@@ -1,0 +1,188 @@
+{
+  "schema": "gov_core.negative_control_manifest/1",
+  "case_id": "Case-NegativeControl-1",
+  "label": "Generic negative-control evidence fixture (honest, manufactured, uncontrolled)",
+  "policy": {
+    "min_controls": 1,
+    "require_control": true,
+    "match_failure_class": "exact",
+    "freshness_ttl_seconds": 86400,
+    "max_output_bytes": 262144,
+    "require_provenance": true
+  },
+  "claims": [
+    {
+      "schema": "gov_core.negative_control_bundle/1",
+      "claim_id": "claim-honest",
+      "subject_label": "Subject-1",
+      "assertion": "Access policy denies unauthorized delete action",
+      "checker": {
+        "checker_id": "chk-access-policy",
+        "checker_version": "1.0.0",
+        "updated_at_utc": "2026-12-25T14:00:00Z"
+      },
+      "target_binding": {
+        "target_id": "Target-Policy-1",
+        "target_sha256": "079632030eef7a83454d2a26e1f1f8863a790045e2c868e43956674e845fb3b2",
+        "target_kind": "policy"
+      },
+      "positive": {
+        "case_id": "claim-honest-pos",
+        "input_data": {
+          "role": "reader",
+          "action": "read_record"
+        },
+        "input_sha256": "f455e28ea43191d206f19dafd816c8c53a8628e3eaed5bb74d1a6e643ae3e1bf",
+        "expected_outcome": "pass",
+        "observed_outcome": "pass",
+        "output": "CHECK_PASS: read_record permitted for reader",
+        "output_sha256": "e73cf4113348e4f896768afa75f99c42b2ce915617abba26f94777ba041e1291",
+        "captured_at_utc": "2026-12-25T15:00:00Z",
+        "provenance": {
+          "source_id": "Source-Fixture-1",
+          "source_kind": "offline_capture",
+          "capture_id": "cap-honest-pos",
+          "trust_class": "trusted_declared"
+        }
+      },
+      "negative_controls": [
+        {
+          "control_id": "ctrl-honest-neg-1",
+          "claim_id": "claim-honest",
+          "subject_label": "Subject-1",
+          "target_sha256": "079632030eef7a83454d2a26e1f1f8863a790045e2c868e43956674e845fb3b2",
+          "checker_id": "chk-access-policy",
+          "checker_version": "1.0.0",
+          "mutation_dimension": "action_privilege",
+          "mutation_kind": "declared_mutation",
+          "input_data": {
+            "role": "reader",
+            "action": "delete_record"
+          },
+          "input_sha256": "8f856ca8624b62cb3ae22da4344642ea6dfa1e15547eca09f2d97e1d1cb784f5",
+          "expected_outcome": "fail",
+          "declared_failure_class": "policy_violation",
+          "observed_outcome": "fail",
+          "observed_failure_class": "policy_violation",
+          "output": "CHECK_FAIL: policy_violation delete_record denied for reader",
+          "output_sha256": "886361d9220349cf4206b87a587551e50ab6ffed265e397a520628d2205ecd23",
+          "captured_at_utc": "2026-12-25T15:00:00Z",
+          "provenance": {
+            "source_id": "Source-Fixture-1",
+            "source_kind": "offline_capture",
+            "capture_id": "cap-honest-neg-1",
+            "trust_class": "trusted_declared"
+          }
+        }
+      ],
+      "bundle_seal": "ncb:4272bd4f3f84f6d43596c49262caa97c29cbf414f092d68bd205481f5551c2dd"
+    },
+    {
+      "schema": "gov_core.negative_control_bundle/1",
+      "claim_id": "claim-manufactured",
+      "subject_label": "Subject-2",
+      "assertion": "Always-pass checker certifies unauthorized drop",
+      "checker": {
+        "checker_id": "chk-always-pass",
+        "checker_version": "1.0.0",
+        "updated_at_utc": "2026-12-25T14:00:00Z"
+      },
+      "target_binding": {
+        "target_id": "Target-Policy-2",
+        "target_sha256": "7bc9761307b312e65fd73df8f0db05167380684b2735f6503884be76f9591744",
+        "target_kind": "policy"
+      },
+      "positive": {
+        "case_id": "claim-manufactured-pos",
+        "input_data": {
+          "role": "reader",
+          "action": "read_item"
+        },
+        "input_sha256": "c8ee544a394a7f09b5ddf1c24fac9f72525f2a423b1f20cd9ae530832921dda3",
+        "expected_outcome": "pass",
+        "observed_outcome": "pass",
+        "output": "CHECK_PASS: always-pass ok (positive)",
+        "output_sha256": "8679ca7a9f2c381e288a1e824a926f5a594369810071cd7bf1192905017a681f",
+        "captured_at_utc": "2026-12-25T15:00:00Z",
+        "provenance": {
+          "source_id": "Source-Fixture-2",
+          "source_kind": "offline_capture",
+          "capture_id": "cap-mfg-pos",
+          "trust_class": "trusted_declared"
+        }
+      },
+      "negative_controls": [
+        {
+          "control_id": "ctrl-mfg-neg-1",
+          "claim_id": "claim-manufactured",
+          "subject_label": "Subject-2",
+          "target_sha256": "7bc9761307b312e65fd73df8f0db05167380684b2735f6503884be76f9591744",
+          "checker_id": "chk-always-pass",
+          "checker_version": "1.0.0",
+          "mutation_dimension": "action_privilege",
+          "mutation_kind": "known_bad_variant",
+          "input_data": {
+            "role": "reader",
+            "action": "drop_item"
+          },
+          "input_sha256": "bedce94ae5787e37cd281afae9f334bc95f144664b546331f560600f396cc3fb",
+          "expected_outcome": "fail",
+          "declared_failure_class": "policy_violation",
+          "observed_outcome": "pass",
+          "observed_failure_class": null,
+          "output": "CHECK_PASS: always-pass ok (negative)",
+          "output_sha256": "d78a86b0dbb245a6e457788ceede107562a0dcecc31f94bd673a8516940d2dd9",
+          "captured_at_utc": "2026-12-25T15:00:00Z",
+          "provenance": {
+            "source_id": "Source-Fixture-2",
+            "source_kind": "offline_capture",
+            "capture_id": "cap-mfg-neg-1",
+            "trust_class": "trusted_declared"
+          }
+        }
+      ],
+      "bundle_seal": "ncb:73f6032ddb47b283236e308aa832580d6e7836a22b21f5cdccc955eadd519458"
+    },
+    {
+      "schema": "gov_core.negative_control_bundle/1",
+      "claim_id": "claim-uncontrolled",
+      "subject_label": "Subject-3",
+      "assertion": "Uncontrolled claim backed only by confidence 1.0 and exit 0",
+      "checker": {
+        "checker_id": "chk-no-control",
+        "checker_version": "1.0.0",
+        "updated_at_utc": "2026-12-25T14:00:00Z"
+      },
+      "target_binding": {
+        "target_id": "Target-Policy-3",
+        "target_sha256": "8d20d0f2cde76445401ee1aacca684ec12c863cb25c21b1cf53da192fb1acf27",
+        "target_kind": "policy"
+      },
+      "confidence": 1.0,
+      "exit_status": 0,
+      "model_verdict": "pass",
+      "positive": {
+        "case_id": "claim-uncontrolled-pos",
+        "input_data": {
+          "role": "reader",
+          "action": "list_items"
+        },
+        "input_sha256": "ab013159c031b6cb443ba1dee885bf1e0e24a991b86f4271f9279316f917168b",
+        "expected_outcome": "pass",
+        "observed_outcome": "pass",
+        "output": "CHECK_PASS: exit 0 without negative control",
+        "output_sha256": "5e5a2c8d259925b9651b9864883fdb29d5e738d0e1e80ed55e7c346de454739c",
+        "captured_at_utc": "2026-12-25T15:00:00Z",
+        "exit_status": 0,
+        "provenance": {
+          "source_id": "Source-Fixture-3",
+          "source_kind": "offline_capture",
+          "capture_id": "cap-unc-pos",
+          "trust_class": "trusted_declared"
+        }
+      },
+      "negative_controls": [],
+      "bundle_seal": "ncb:b955a3bd2cc9ce6be9ce6d69592e0c6581e5c8e6ee1de2d8f9258f85181b11a4"
+    }
+  ]
+}

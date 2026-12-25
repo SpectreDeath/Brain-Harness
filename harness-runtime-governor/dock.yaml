@@ -130,3 +130,13 @@ entrypoints:
         fixtures/blood_effects_manifest.json --detail summary
       workdir: .
       expected_output: Case-BloodEffects-1
+  negative-control-fixtures:
+    description: Evaluate sealed negative-control evidence claim bundles (honest verified,
+      always-pass blocked, uncontrolled incomplete) with re-derived verdicts and KG
+      export (pure stdlib, inert data only).
+    write_path: false
+    steps:
+    - command: python .agents/skills/shim-harness-governor/scripts/gov_cli.py negative-control
+        fixtures/negative_control_manifest.json --now-utc 2026-12-25T15:30:00Z --detail summary
+      workdir: .
+      expected_output: Case-NegativeControl-1

@@ -1,0 +1,114 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "negative_control_kg_chain",
+  "description": "Evaluate sealed negative-control evidence claim bundles (honest verified, always-pass blocked, uncontrolled incomplete) with re-derived verdicts and fuse typed triples into the Knowledge Graph without upgrading any verdict. Inert data only.",
+  "effects_strict": true,
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Enforce the negative-control evidence rule across sealed claim bundles, preserve blocked/inconclusive/incomplete verdicts verbatim, and fuse typed triples into the Knowledge Graph.",
+    "tags": [
+      "negative-control",
+      "evidence-rule",
+      "coverage-honesty",
+      "fail-closed",
+      "runtime-governor",
+      "knowledge"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-25T20:00:00Z",
+    "last_receipt_id": "compb:42353b37f4436139500bdc93cd51f9b36c4eca47367739e922947b086cf68f1d",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "negative_control",
+      "harness": "harness-runtime-governor",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity"
+        ]
+      },
+      "args": [
+        "negative-control",
+        "conn:runtime-governor-negative-control-manifest-json",
+        "--now-utc",
+        "2026-12-25T15:30:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.negative_control.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "negative_control_triples": {
+          "from": "negative_control.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused negative-control evidence verdicts (preserving blocked/inconclusive/incomplete verbatim) KG triples."
+    }
+  ]
+}

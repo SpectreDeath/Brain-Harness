@@ -48,9 +48,11 @@ from gov_core import (
     run_destructive_guard_manifest,
     run_gov_pipeline,
     run_injection_shield_manifest,
+    run_negative_control_manifest,
     run_patchbay_manifest,
     run_task_workspace_manifest,
     strict_read_json,
+    verify_claim_bundle_file,
     verify_replay_token_file,
     verify_shield_envelope_file,
 )
@@ -268,12 +270,13 @@ def cmd_budget_ledger(manifest: Path, detail: str, output: Path | None) -> None:
 
 @cli.command("change-packet")
 @click.argument("manifest", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--now-utc", default=None, help="Override evaluation UTC timestamp (ISO-8601).")
 @click.option("--detail", type=click.Choice(["auto", "summary", "complete"]), default="summary", show_default=True)
 @click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
 @guarded
-def cmd_change_packet(manifest: Path, detail: str, output: Path | None) -> None:
+def cmd_change_packet(manifest: Path, now_utc: str | None, detail: str, output: Path | None) -> None:
     """Verify a sha-sealed evidence-carrying change packet with honest claim & coverage reporting."""
-    report = run_change_packet_manifest(manifest, budgets=Budgets())
+    report = run_change_packet_manifest(manifest, budgets=Budgets(), now_utc=now_utc)
     if detail == "summary":
         emit_json({k: v for k, v in report.items() if k not in ("bundle", "kg_triples")}, output)
     else:
@@ -476,6 +479,48 @@ def cmd_blood_effects(manifest: Path, surface: str | None, detail: str, output: 
 def cmd_verify_replay_token(token_json: Path, receipt_json: Path, output: Path | None) -> None:
     """Verify a property-test replay token bound to a sealed blef:/compb: receipt."""
     emit_json(verify_replay_token_file(token_json, receipt_path=receipt_json, budgets=Budgets()), output)
+
+
+@cli.command("negative-control")
+@click.argument("manifest", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--now-utc", default=None, help="Override evaluation UTC timestamp (ISO-8601).")
+@click.option("--detail", type=click.Choice(["auto", "summary", "complete"]), default="summary", show_default=True)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_negative_control(manifest: Path, now_utc: str | None, detail: str, output: Path | None) -> None:
+    """Evaluate negative-control evidence bundles and re-derive verdicts fail-closed."""
+    report = run_negative_control_manifest(manifest, now_utc=now_utc, budgets=Budgets())
+    if detail == "summary":
+        emit_json({k: v for k, v in report.items() if k not in ("bundle", "kg_triples")}, output)
+    else:
+        emit_json(deliver_budgeted_result(report, detail=detail), output)
+
+
+@cli.command("verify-claim-bundle")
+@click.argument("bundle_json", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--now-utc", default=None, help="Override verification UTC timestamp (ISO-8601).")
+@click.option("--expected-claim-id", default=None, help="Reject replay if bundle claim_id differs.")
+@click.option("--expected-target-sha256", default=None, help="Reject replay if target_sha256 differs.")
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_verify_claim_bundle(
+    bundle_json: Path,
+    now_utc: str | None,
+    expected_claim_id: str | None,
+    expected_target_sha256: str | None,
+    output: Path | None,
+) -> None:
+    """Verify a sealed ncb: negative-control claim bundle and re-derive its verdict."""
+    emit_json(
+        verify_claim_bundle_file(
+            bundle_json,
+            now_utc=now_utc,
+            expected_claim_id=expected_claim_id,
+            expected_target_sha256=expected_target_sha256,
+            budgets=Budgets(),
+        ),
+        output,
+    )
 
 
 if __name__ == "__main__":

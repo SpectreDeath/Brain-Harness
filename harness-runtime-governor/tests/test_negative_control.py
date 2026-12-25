@@ -633,3 +633,78 @@ def test_file_helpers_reject_nan_and_duplicate_keys(tmp_path: Path) -> None:
     vf = tmp_path / "valid_bundle.json"
     vf.write_text(json.dumps(valid, indent=2), encoding="utf-8")
     assert verify_claim_bundle_file(vf, now_utc=NOW_UTC)["verdict"] == "verified"
+
+
+# ---------------------------------------------------------------------------
+# Item 2: Fixture verdicts, CLI surface, KG non-upgrade & CARD parity
+# ---------------------------------------------------------------------------
+
+
+def test_fixture_verdicts_cli_kg_non_upgrade_and_card_parity(tmp_path: Path) -> None:
+    import subprocess
+
+    cli_script = HARNESS_ROOT / ".agents" / "skills" / "shim-harness-governor" / "scripts" / "gov_cli.py"
+    fixture_path = HARNESS_ROOT / "fixtures" / "negative_control_manifest.json"
+    report = run_negative_control_manifest(fixture_path, now_utc=NOW_UTC)
+    assert report["case_id"] == "Case-NegativeControl-1"
+    assert report["status"] == "blocked"
+    assert report["complete"] is False
+    assert report["absence_claimable"] is False
+    assert report["claim_count"] == 3
+    verdicts = {c["claim_id"]: c["verdict"] for c in report["claims"]}
+    assert verdicts == {
+        "claim-honest": "verified",
+        "claim-manufactured": "blocked",
+        "claim-uncontrolled": "incomplete",
+    }
+
+    # KG export must NOT upgrade any verdict
+    kg = report["kg_triples"]
+    by_subj_pred = {(t["subject"], t["predicate"]): t["object"] for t in kg["triples"]}
+    assert by_subj_pred[("nc_claim:Case-NegativeControl-1:claim-honest", "has_claim_verdict")] == "verified"
+    assert by_subj_pred[("nc_claim:Case-NegativeControl-1:claim-manufactured", "has_claim_verdict")] == "blocked"
+    assert by_subj_pred[("nc_claim:Case-NegativeControl-1:claim-uncontrolled", "has_claim_verdict")] == "incomplete"
+    assert by_subj_pred[("negative_control:Case-NegativeControl-1", "has_report_status")] == "blocked"
+    assert by_subj_pred[("negative_control:Case-NegativeControl-1", "has_absence_claimable")] == "false"
+
+    # CLI negative-control summary smoke
+    p_nc = subprocess.run(
+        [sys.executable, str(cli_script), "negative-control", str(fixture_path), "--now-utc", NOW_UTC, "--detail", "summary"],
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=30,
+    )
+    sum_data = json.loads(p_nc.stdout)
+    assert sum_data["status"] == "blocked"
+    assert sum_data["absence_claimable"] is False
+    assert "bundle" not in sum_data and "kg_triples" not in sum_data
+
+    # CLI verify-claim-bundle on honest fixture claim
+    fixture_doc = json.loads(fixture_path.read_text(encoding="utf-8"))
+    honest_file = tmp_path / "honest.json"
+    honest_file.write_text(json.dumps(fixture_doc["claims"][0]), encoding="utf-8")
+    p_vb = subprocess.run(
+        [sys.executable, str(cli_script), "verify-claim-bundle", str(honest_file), "--now-utc", NOW_UTC],
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=30,
+    )
+    assert json.loads(p_vb.stdout)["verdict"] == "verified"
+
+    # CARD parity & declared limitations
+    card_bytes = (HARNESS_ROOT / "CARD.md").read_bytes()
+    mirror_bytes = (HARNESS_ROOT.parent / "cards" / "harness-runtime-governor.md").read_bytes()
+    assert card_bytes == mirror_bytes
+    sec = card_bytes.decode("utf-8").split("## Declared Limitations & De-Scopes", 1)[1]
+    for token in (
+        "Negative-control evidence rule",
+        "not judged semantically",
+        "unkeyed SHA-256",
+        "absence_claimable: false",
+        "declared_unverified",
+        "without upgrading verdicts",
+    ):
+        assert token in sec, f"Missing {token!r} in CARD.md Declared Limitations & De-Scopes"
+

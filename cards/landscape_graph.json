@@ -2,13 +2,13 @@
   "schema": "compose_core.landscape_graph/1",
   "subject": "spawned-harnesses:landscape",
   "harness_count": 29,
-  "capability_count": 235,
-  "declared_capability_count": 195,
-  "unique_declared_capability_count": 194,
-  "ontology_capability_count": 235,
+  "capability_count": 236,
+  "declared_capability_count": 196,
+  "unique_declared_capability_count": 195,
+  "ontology_capability_count": 236,
   "snap_edge_count": 65,
   "delegation_count": 62,
-  "triple_count": 861,
+  "triple_count": 863,
   "harnesses": {
     "harness-agent-reliability": {
       "harness": "harness-agent-reliability",
@@ -2861,7 +2861,8 @@
         "destructive_command_guard",
         "isolated_task_workspace",
         "untrusted_output_shield",
-        "blood_effects_gate"
+        "blood_effects_gate",
+        "negative_control_evidence"
       ],
       "requires_ports": [
         "json/any"
@@ -2919,7 +2920,9 @@
         "shield-output",
         "verify-shield-envelope",
         "blood-effects",
-        "verify-replay-token"
+        "verify-replay-token",
+        "negative-control",
+        "verify-claim-bundle"
       ],
       "domain_tags": [
         "runtime",
@@ -5197,6 +5200,17 @@
         "netlist sync"
       ]
     },
+    "negative_control_evidence": {
+      "id": "negative_control_evidence",
+      "parent": "agent_runtime",
+      "aliases": [
+        "negative control",
+        "negative-control",
+        "discriminating control",
+        "manufactured verification",
+        "always-pass checker"
+      ]
+    },
     "neural_backprop_calculus": {
       "id": "neural_backprop_calculus",
       "parent": "ml_engineering",
@@ -6602,6 +6616,10 @@
     {
       "child": "multiview_eda_sync",
       "parent": "electronics_engineering"
+    },
+    {
+      "child": "negative_control_evidence",
+      "parent": "agent_runtime"
     },
     {
       "child": "neural_backprop_calculus",
@@ -9025,6 +9043,16 @@
       ]
     },
     {
+      "recipe_id": "negative_control_kg_chain",
+      "path": "recipes/negative_control_kg_chain.json",
+      "description": "Evaluate sealed negative-control evidence claim bundles (honest verified, always-pass blocked, uncontrolled incomplete) with re-derived verdicts and fuse typed triples into the Knowledge Graph without upgrading any verdict. Inert data only.",
+      "harnesses": [
+        "harness-runtime-governor",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
       "recipe_id": "osint_corroboration_kg_chain",
       "path": "recipes/osint_corroboration_kg_chain.json",
       "description": "Score a claim by independent derivation units (syndication collapse, disconfirmation 2x, explicit u_basis, identity-vs-link separation, complete-coverage absence gating) as a Subjective Logic opinion (b,d,u,a) with [b, b+u] bounds, verify sealed envelope/bundle, and fuse typed triples into the Knowledge Graph.",
@@ -10137,6 +10165,13 @@
       "subject": "cap:multiview_eda_sync",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:electronics_engineering",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
+      "subject": "cap:negative_control_evidence",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:agent_runtime",
       "provenance": "comp:capability_ontology",
       "inferred": false
     },
@@ -14510,6 +14545,13 @@
     },
     {
       "subject": "harness-runtime-governor",
+      "predicate": "ACTIVATES",
+      "object": "cap:negative_control_evidence",
+      "provenance": "comp:microkernel:harness-runtime-governor",
+      "inferred": false
+    },
+    {
+      "subject": "harness-runtime-governor",
       "predicate": "REQUIRES",
       "object": "port:json/any",
       "provenance": "comp:microkernel:harness-runtime-governor",
@@ -15576,5 +15618,5 @@
       }
     }
   ],
-  "landscape_sha256": "2c062ad268916042b4d8791c8a95aaa78df6d753e25ebbf1e936abaafde9f637"
+  "landscape_sha256": "b118ec0b5ce493c61119c92e59dbc8b85d96c4146a047a7ae67310f934989527"
 }
