@@ -73,6 +73,7 @@ SHIELD_LIMITATIONS: tuple[str, ...] = (
     "Quarantine flags and visibly fences flagged or unknown content (never silently deletes it) inside a byte-length- and hash-bound data-not-instructions frame.",
     "Duplicate content arriving from multiple sources retains separate provenance envelopes and never merges trust classes upward.",
     "Hidden/display:none HTML text, script/style remnants, and event-handler attributes extracted from static HTML are flagged in envelope metadata when reported by webxtract or observed in text; JS-rendered DOM injections remain out of scope.",
+    "De-scoped adjacent encoding residuals: URL percent-encoding (%xx), HTML/XML character entities (&#...;/&lt;), spaced/interleaved letter obfuscation (e.g. 'i g n o r e'), and split/concatenated/line-wrapped base64 payloads beyond contiguous single-token base64, hex, ROT13, invisible Unicode, BiDi, and homoglyph scanning are explicitly de-scoped.",
 )
 
 _ISO_UTC_RX = re.compile(
