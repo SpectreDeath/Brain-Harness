@@ -13,11 +13,14 @@ Recipe steps may declare ``needs: {"services": [...]}`` and
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
+from contextlib import contextmanager
+import contextvars
+from dataclasses import dataclass
 import re
 from typing import Any
 
-from .io_guard import ComposeFailure
+from .io_guard import ComposeFailure, canonical_json, sha256_hex
 
 BLOOD_EFFECTS_MANIFEST_SCHEMA = "compose_core.blood_effects_manifest/1"
 BLOOD_EFFECTS_REPORT_SCHEMA = "compose_core.blood_effects_report/1"
@@ -407,3 +410,425 @@ def check_recipe_effects(
         "absence_claimable": False,
         "steps": step_audits,
     }
+
+
+# ---------------------------------------------------------------------------
+# provide-style effect boundary & prod-surface fake isolation
+# ---------------------------------------------------------------------------
+
+VALID_HANDLER_KINDS = frozenset({"real", "fake"})
+_ALLOWED_HANDLER_DICT_KEYS = frozenset({"service", "handler_kind", "is_fake", "responses", "error_map"})
+_ALLOWED_CALL_KEYS = frozenset({"step_id", "service", "operation", "payload"})
+
+_BOUNDARY_STACK: contextvars.ContextVar[tuple["EffectBoundary", ...]] = contextvars.ContextVar(
+    "compose_blood_effects_boundary_stack",
+    default=(),
+)
+
+
+class EffectError(RuntimeError):
+    """Typed failure raised through an ``EffectBoundary`` handler."""
+
+    def __init__(self, error_kind: str, detail: str = "") -> None:
+        super().__init__(detail or error_kind)
+        self.error_kind = error_kind
+        self.detail = detail or error_kind
+
+
+@dataclass(frozen=True)
+class ServiceHandler:
+    """Declared handler implementation for one effect service."""
+
+    service: str
+    handler_kind: str
+    is_fake: bool
+    impl: Callable[[str, dict[str, Any]], Any] | None = None
+    responses: Mapping[str, Any] | None = None
+    error_map: Mapping[str, str] | None = None
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.service, str) or not _IDENT_RE.match(self.service):
+            raise BloodEffectsFailure("malformed", f"Invalid handler service name: {self.service!r}", field="service")
+        if not isinstance(self.handler_kind, str) or self.handler_kind not in VALID_HANDLER_KINDS:
+            raise BloodEffectsFailure(
+                "malformed",
+                f"handler_kind must be one of {sorted(VALID_HANDLER_KINDS)}, got {self.handler_kind!r}",
+                field="handler_kind",
+            )
+        exact_fake = require_exact_bool(self.is_fake, field="is_fake")
+        if exact_fake != (self.handler_kind == "fake"):
+            raise BloodEffectsFailure(
+                "malformed",
+                f"Handler {self.service!r} has inconsistent handler_kind={self.handler_kind!r} and is_fake={exact_fake!r}",
+                field="is_fake",
+            )
+        if self.responses is not None and not isinstance(self.responses, Mapping):
+            raise BloodEffectsFailure("malformed", f"Handler {self.service!r} 'responses' must be a mapping", field="responses")
+        if self.error_map is not None and not isinstance(self.error_map, Mapping):
+            raise BloodEffectsFailure("malformed", f"Handler {self.service!r} 'error_map' must be a mapping", field="error_map")
+
+
+def mark_fake_handler(fn: Callable[..., Any]) -> Callable[..., Any]:
+    """Tag a callable as a test fake so prod-surface guards reject it even if unwrapped."""
+    fn.__blood_fake__ = True  # type: ignore[attr-defined]
+    return fn
+
+
+def make_fake_handler(
+    service: str,
+    *,
+    impl: Callable[[str, dict[str, Any]], Any] | None = None,
+    responses: Mapping[str, Any] | None = None,
+    error_map: Mapping[str, str] | None = None,
+) -> ServiceHandler:
+    """Create a ``provide``-style test-fake handler strictly banned from ``surface='prod'``."""
+    wrapped_impl = mark_fake_handler(impl) if impl is not None else None
+    return ServiceHandler(
+        service=service,
+        handler_kind="fake",
+        is_fake=True,
+        impl=wrapped_impl,
+        responses=dict(responses) if responses is not None else None,
+        error_map=dict(error_map) if error_map is not None else None,
+    )
+
+
+def make_real_handler(
+    service: str,
+    *,
+    impl: Callable[[str, dict[str, Any]], Any] | None = None,
+    responses: Mapping[str, Any] | None = None,
+    error_map: Mapping[str, str] | None = None,
+) -> ServiceHandler:
+    """Create a production-eligible handler declaration."""
+    if impl is not None and getattr(impl, "__blood_fake__", False) is True:
+        raise BloodEffectsFailure(
+            "fake_leak_to_prod",
+            f"Cannot wrap a test-fake callable as a real handler for {service!r}",
+            field="impl",
+        )
+    return ServiceHandler(
+        service=service,
+        handler_kind="real",
+        is_fake=False,
+        impl=impl,
+        responses=dict(responses) if responses is not None else None,
+        error_map=dict(error_map) if error_map is not None else None,
+    )
+
+
+def coerce_service_handler(service: str, raw: Any) -> ServiceHandler:
+    """Validate and coerce a ``ServiceHandler``, dict spec, or callable into a ``ServiceHandler``."""
+    if isinstance(raw, ServiceHandler):
+        if raw.service != service:
+            raise BloodEffectsFailure(
+                "malformed",
+                f"Handler key {service!r} does not match ServiceHandler.service {raw.service!r}",
+                field=f"handlers.{service}",
+            )
+        return raw
+    if isinstance(raw, Mapping):
+        unknown = set(raw.keys()) - _ALLOWED_HANDLER_DICT_KEYS
+        if unknown:
+            raise BloodEffectsFailure(
+                "malformed",
+                f"Handler spec for {service!r} has unknown keys: {sorted(unknown)}",
+                field=f"handlers.{service}",
+            )
+        declared_svc = raw.get("service", service)
+        if declared_svc != service:
+            raise BloodEffectsFailure(
+                "malformed",
+                f"Handler key {service!r} does not match spec service {declared_svc!r}",
+                field=f"handlers.{service}.service",
+            )
+        kind = raw.get("handler_kind")
+        if "is_fake" not in raw:
+            raise BloodEffectsFailure(
+                "malformed",
+                f"Handler spec for {service!r} requires explicit boolean 'is_fake'",
+                field=f"handlers.{service}.is_fake",
+            )
+        is_fake = require_exact_bool(raw["is_fake"], field=f"handlers.{service}.is_fake")
+        if kind is None:
+            kind = "fake" if is_fake else "real"
+        return ServiceHandler(
+            service=service,
+            handler_kind=str(kind),
+            is_fake=is_fake,
+            responses=raw.get("responses"),
+            error_map=raw.get("error_map"),
+        )
+    if callable(raw):
+        is_fake_fn = bool(getattr(raw, "__blood_fake__", False))
+        return ServiceHandler(
+            service=service,
+            handler_kind="fake" if is_fake_fn else "real",
+            is_fake=is_fake_fn,
+            impl=raw,
+        )
+    raise BloodEffectsFailure(
+        "malformed",
+        f"Invalid handler definition for {service!r}: expected ServiceHandler, mapping, or callable",
+        field=f"handlers.{service}",
+    )
+
+
+def assert_no_fake_on_prod(
+    handlers: Mapping[str, Any] | None,
+    *,
+    surface: str,
+    context: str = "boundary",
+) -> None:
+    """Refuse any test fake handler (and any string-bool ``is_fake``) on ``surface='prod'``."""
+    surf = validate_surface(surface)
+    if not handlers:
+        return
+    if not isinstance(handlers, Mapping):
+        raise BloodEffectsFailure("malformed", f"Handlers mapping must be an object ({context})", field="handlers")
+    for svc, raw in handlers.items():
+        handler = coerce_service_handler(str(svc), raw)
+        if surf == "prod" and (
+            handler.is_fake
+            or handler.handler_kind == "fake"
+            or (handler.impl is not None and getattr(handler.impl, "__blood_fake__", False) is True)
+        ):
+            raise BloodEffectsFailure(
+                "fake_leak_to_prod",
+                f"Fake handler for service {svc!r} cannot leak onto surface='prod' ({context})",
+                field=f"handlers.{svc}",
+            )
+
+
+class EffectBoundary:
+    """Typed ``provide``-style effect boundary enforcing ``needs``, ``fails``, and surface isolation."""
+
+    def __init__(
+        self,
+        *,
+        declared_needs: Sequence[str],
+        declared_fails: Sequence[str] | None,
+        handlers: Mapping[str, Any],
+        surface: str = "prod",
+        step_id: str = "step",
+    ) -> None:
+        self.step_id = str(step_id or "step")
+        self.surface = validate_surface(surface)
+        self.declared_needs = _validate_ident_list(list(declared_needs), field=f"steps.{self.step_id}.needs.services")
+        self.declared_fails: list[str] | None = (
+            None
+            if declared_fails is None
+            else _validate_ident_list(list(declared_fails), field=f"steps.{self.step_id}.fails.errors")
+        )
+        assert_no_fake_on_prod(handlers, surface=self.surface, context=f"step {self.step_id!r}")
+        self.handlers: dict[str, ServiceHandler] = {
+            str(svc): coerce_service_handler(str(svc), raw) for svc, raw in handlers.items()
+        }
+        self.call_log: list[dict[str, Any]] = []
+
+    @property
+    def fake_services(self) -> list[str]:
+        return sorted(svc for svc, h in self.handlers.items() if h.is_fake or h.handler_kind == "fake")
+
+    @property
+    def used_fakes(self) -> bool:
+        return bool(self.fake_services)
+
+    def perform(
+        self,
+        service: str,
+        operation: str,
+        payload: Mapping[str, Any] | None = None,
+    ) -> Any:
+        """Dispatch an effect call only if declared in ``needs`` and allowed on ``surface``."""
+        if not isinstance(service, str) or not _IDENT_RE.match(service):
+            raise BloodEffectsFailure("malformed", f"Invalid effect service {service!r}", field="service")
+        if not isinstance(operation, str) or not operation.strip():
+            raise BloodEffectsFailure("malformed", "Effect operation must be a non-empty string", field="operation")
+        if service not in self.declared_needs:
+            raise BloodEffectsFailure(
+                "undeclared_effect",
+                f"Step {self.step_id!r} attempted undeclared effect {service!r} ({operation!r})",
+                field=f"steps.{self.step_id}.needs.services",
+            )
+        handler = self.handlers.get(service)
+        if handler is None:
+            raise BloodEffectsFailure(
+                "missing_handler",
+                f"No handler provided for declared service {service!r} in step {self.step_id!r}",
+                field=f"handlers.{service}",
+            )
+        if self.surface == "prod" and (
+            handler.is_fake
+            or handler.handler_kind == "fake"
+            or (handler.impl is not None and getattr(handler.impl, "__blood_fake__", False) is True)
+        ):
+            raise BloodEffectsFailure(
+                "fake_leak_to_prod",
+                f"Fake handler for service {service!r} cannot execute on surface='prod' ({self.step_id!r})",
+                field=f"handlers.{service}",
+            )
+
+        clean_payload = dict(payload or {})
+        payload_sha = sha256_hex(canonical_json(clean_payload))
+        try:
+            if handler.impl is not None:
+                result = handler.impl(operation, clean_payload)
+            elif handler.error_map is not None and operation in handler.error_map:
+                raise EffectError(str(handler.error_map[operation]), f"simulated {handler.error_map[operation]} on {service}.{operation}")
+            elif handler.responses is not None and operation in handler.responses:
+                result = handler.responses[operation]
+            else:
+                raise EffectError("not_found", f"No declarative response for {service}.{operation}")
+        except EffectError as exc:
+            self.call_log.append({
+                "service": service,
+                "operation": operation,
+                "handler_kind": handler.handler_kind,
+                "payload_sha256": payload_sha,
+                "outcome": "error",
+                "error_kind": exc.error_kind,
+            })
+            if self.declared_fails is not None and exc.error_kind not in self.declared_fails:
+                raise BloodEffectsFailure(
+                    "undeclared_failure",
+                    f"Step {self.step_id!r} raised undeclared failure {exc.error_kind!r} on {service}.{operation}",
+                    field=f"steps.{self.step_id}.fails.errors",
+                ) from exc
+            raise
+
+        self.call_log.append({
+            "service": service,
+            "operation": operation,
+            "handler_kind": handler.handler_kind,
+            "payload_sha256": payload_sha,
+            "outcome": "ok",
+            "error_kind": None,
+        })
+        return result
+
+    def summary(self) -> dict[str, Any]:
+        fakes = self.fake_services
+        used_fakes = bool(fakes)
+        return {
+            "step_id": self.step_id,
+            "surface": self.surface,
+            "used_fakes": used_fakes,
+            "fake_services": fakes,
+            "prod_eligible": self.surface == "prod" and not used_fakes,
+            "fails_status": "unknown" if self.declared_fails is None else "declared",
+            "declared_errors": list(self.declared_fails) if self.declared_fails is not None else None,
+            "call_count": len(self.call_log),
+            "call_log": list(self.call_log),
+            "absence_claimable": False,
+        }
+
+
+def current_boundary() -> EffectBoundary | None:
+    """Return the active ``EffectBoundary`` for this context, or ``None``."""
+    stack = _BOUNDARY_STACK.get()
+    return stack[-1] if stack else None
+
+
+@contextmanager
+def provide_boundary(
+    handlers: Mapping[str, Any],
+    *,
+    declared_needs: Sequence[str],
+    declared_fails: Sequence[str] | None = None,
+    surface: str = "test",
+    step_id: str = "step",
+) -> Iterator[EffectBoundary]:
+    """Install a scoped ``provide``-style effect boundary that restores cleanly on exit or error."""
+    boundary = EffectBoundary(
+        declared_needs=declared_needs,
+        declared_fails=declared_fails,
+        handlers=handlers,
+        surface=surface,
+        step_id=step_id,
+    )
+    prev = _BOUNDARY_STACK.get()
+    token = _BOUNDARY_STACK.set((*prev, boundary))
+    try:
+        yield boundary
+    finally:
+        _BOUNDARY_STACK.reset(token)
+
+
+def perform_effect(
+    service: str,
+    operation: str,
+    payload: Mapping[str, Any] | None = None,
+) -> Any:
+    """Perform an effect through the active ``provide_boundary`` (fail closed if none installed)."""
+    boundary = current_boundary()
+    if boundary is None:
+        raise BloodEffectsFailure(
+            "undeclared_effect",
+            f"No active EffectBoundary for effect {service!r} ({operation!r})",
+            field="boundary",
+        )
+    return boundary.perform(service, operation, payload)
+
+
+def verify_prod_surface_report(report: Mapping[str, Any]) -> dict[str, Any]:
+    """Refuse any report/receipt that uses test fakes or non-prod surface on the prod surface."""
+    if not isinstance(report, Mapping):
+        raise BloodEffectsFailure("malformed", "Report must be an object", field="report")
+    surf = validate_surface(report.get("surface"))
+    used_fakes = require_exact_bool(report.get("used_fakes"), field="used_fakes")
+    fake_services = report.get("fake_services") or []
+    if not isinstance(fake_services, list):
+        raise BloodEffectsFailure("malformed", "fake_services must be a list", field="fake_services")
+    if surf != "prod" or used_fakes or fake_services:
+        raise BloodEffectsFailure(
+            "fake_leak_to_prod",
+            f"Report is not prod-eligible (surface={surf!r}, used_fakes={used_fakes}, fake_services={fake_services})",
+            field="surface",
+        )
+    return {
+        "verified": True,
+        "surface": surf,
+        "used_fakes": False,
+        "prod_eligible": True,
+    }
+
+
+def run_step_with_boundary(
+    step_spec: Mapping[str, Any],
+    handlers: Mapping[str, Any],
+    *,
+    calls: Sequence[Mapping[str, Any]] | None = None,
+    surface: str = "prod",
+) -> dict[str, Any]:
+    """Execute declarative boundary calls for one step through ``provide_boundary``."""
+    step_id = str(step_spec.get("id") or "step")
+    needs = parse_step_needs(step_spec.get("needs"), step_id=step_id)
+    fails = parse_step_fails(step_spec.get("fails"), step_id=step_id)
+    results: list[dict[str, Any]] = []
+    with provide_boundary(
+        handlers,
+        declared_needs=needs["services"],
+        declared_fails=fails["errors"],
+        surface=surface,
+        step_id=step_id,
+    ) as boundary:
+        for idx, raw_call in enumerate(calls or ()):
+            if not isinstance(raw_call, Mapping):
+                raise BloodEffectsFailure("malformed", f"boundary_calls[{idx}] must be an object", field=f"boundary_calls[{idx}]")
+            unknown = set(raw_call.keys()) - _ALLOWED_CALL_KEYS
+            if unknown:
+                raise BloodEffectsFailure(
+                    "malformed",
+                    f"boundary_calls[{idx}] has unknown keys: {sorted(unknown)}",
+                    field=f"boundary_calls[{idx}]",
+                )
+            svc = str(raw_call.get("service") or "")
+            op = str(raw_call.get("operation") or "")
+            payload = raw_call.get("payload")
+            if payload is not None and not isinstance(payload, Mapping):
+                raise BloodEffectsFailure("malformed", f"boundary_calls[{idx}].payload must be an object", field=f"boundary_calls[{idx}].payload")
+            val = boundary.perform(svc, op, payload)
+            results.append({"service": svc, "operation": op, "result": val})
+        summary = boundary.summary()
+    return {**summary, "results": results}

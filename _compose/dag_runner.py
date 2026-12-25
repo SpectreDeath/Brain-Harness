@@ -16,7 +16,9 @@ from typing import Any, Callable
 
 from .blood_effects import (
     BloodEffectsFailure,
+    assert_no_fake_on_prod,
     check_recipe_effects,
+    coerce_service_handler,
     map_blood_failure_to_compose,
     require_exact_bool,
     validate_surface,
@@ -553,11 +555,19 @@ def run_recipe(
     connections_path: str | Path | None = None,
     strict_effects: bool = False,
     surface: str = "prod",
+    provide_handlers: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Validate and execute a multi-harness recipe (mapping or JSON path) via isolated subprocess or injected executor."""
     try:
         strict_val = require_exact_bool(strict_effects, field="strict_effects")
         surf = validate_surface(surface)
+        if surf == "prod" and executor is not None and getattr(executor, "__blood_fake__", False) is True:
+            raise BloodEffectsFailure(
+                "fake_leak_to_prod",
+                "Fake executor callable cannot leak onto surface='prod' (run_recipe)",
+                field="executor",
+            )
+        assert_no_fake_on_prod(provide_handlers, surface=surf, context="run_recipe")
     except BloodEffectsFailure as exc:
         raise map_blood_failure_to_compose(exc, operation="run_recipe") from exc
     b = SettingsRegistry.coerce_policy(settings, budgets=budgets).budgets
@@ -773,9 +783,22 @@ def run_recipe(
         "edges": plan["edges"],
         "steps": step_records,
     }
-    if effects_audit["any_declared"] or strict_val or surf == "test":
+    if effects_audit["any_declared"] or strict_val or surf == "test" or provide_handlers is not None:
         core_body["effects_surface"] = surf
         core_body["effects_audit"] = effects_audit
+        if provide_handlers is not None:
+            fake_svcs = sorted(
+                str(svc)
+                for svc, raw in provide_handlers.items()
+                if coerce_service_handler(str(svc), raw).is_fake
+            )
+            core_body["effects_boundary"] = {
+                "surface": surf,
+                "provided_services": sorted(str(svc) for svc in provide_handlers),
+                "used_fakes": bool(fake_svcs),
+                "fake_services": fake_svcs,
+                "prod_eligible": surf == "prod" and not fake_svcs,
+            }
     receipt = {**core_body, "receipt_id": _receipt_checksum(core_body)}
     if run_dir is not None:
         atomic_write_json(work_dir / "receipt.json", receipt)
