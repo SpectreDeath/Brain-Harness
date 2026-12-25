@@ -49,6 +49,7 @@ from portal_core.mcp_bridge import (  # noqa: E402
     build_lazy_mcp_manifest,
     build_mcp_jsonrpc_frame,
 )
+from portal_core.model_gateway import run_model_gateway_manifest  # noqa: E402
 from portal_core.pipeline import export_kg_triples, run_pipeline, verify_bundle  # noqa: E402
 from portal_core.registry import load_registry, register_portal  # noqa: E402
 from portal_transports import call_mcp_live, dispatch_acp_local, fetch_http_readonly  # noqa: E402
@@ -493,6 +494,23 @@ def cmd_discover_api(manifest: str, detail: str, output: str | None) -> None:
     """Derive typed API surface ports from declared OpenAPI-like JSON and HTML forms (no live network)."""
     def _run(path: str) -> dict[str, Any]:
         report = run_api_surface_manifest(path)
+        payload = {k: v for k, v in report.items() if k not in ("bundle", "kg_triples")} if detail == "summary" else report
+        if output:
+            out_p = Path(output)
+            out_p.parent.mkdir(parents=True, exist_ok=True)
+            out_p.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        return payload
+    _guarded_run(_run, manifest)
+
+
+@cli.command("route-model")
+@click.argument("manifest", type=click.Path(exists=True, dir_okay=False))
+@click.option("--detail", type=click.Choice(["auto", "summary", "complete"]), default="summary", show_default=True)
+@click.option("-o", "--output", type=click.Path(dir_okay=False), default=None)
+def cmd_route_model(manifest: str, detail: str, output: str | None) -> None:
+    """Evaluate quota-aware model gateway routing manifest and emit sealed routing decisions."""
+    def _run(path: str) -> dict[str, Any]:
+        report = run_model_gateway_manifest(path)
         payload = {k: v for k, v in report.items() if k not in ("bundle", "kg_triples")} if detail == "summary" else report
         if output:
             out_p = Path(output)

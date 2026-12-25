@@ -5,7 +5,7 @@ domain: "portal_and_connectors"
 icm_form: "system_map"
 version: "1.0.0"
 cli: ".agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py"
-capabilities: ["local_and_cloud_storage_portal", "sqlite_readonly_sql_portal", "database_and_silo_connector_audit", "mcp_server_gateway_bridge", "acp_a2a_agent_handoff", "portal_registry_and_kg_projection", "kinetic_typed_action_gate", "mcp_acp_transport_audit", "session_local_mcp_fail_closed", "lazy_mcp_cli_manifest", "subprocess_env_scrubbing", "external_mcp_gateway_port", "typed_api_surface_discovery"]
+capabilities: ["local_and_cloud_storage_portal", "sqlite_readonly_sql_portal", "database_and_silo_connector_audit", "mcp_server_gateway_bridge", "acp_a2a_agent_handoff", "portal_registry_and_kg_projection", "kinetic_typed_action_gate", "mcp_acp_transport_audit", "session_local_mcp_fail_closed", "lazy_mcp_cli_manifest", "subprocess_env_scrubbing", "external_mcp_gateway_port", "typed_api_surface_discovery", "quota_aware_model_gateway"]
 requires_ports: ["action_proposal/1", "json/any"]
 provides_ports: ["pipeline_report/1", "envelope/1", "bundle/2", "kg_triples/1", "records/1", "mcp_gateway/1"]
 snap_targets: ["harness-data-viz", "harness-knowledge-graph", "harness-ontology-spider", "harness-stylometry-forensics"]
@@ -92,6 +92,7 @@ Entrypoint: `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_
 | `connections-import` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py connections-import` | Import connection bindings fail-closed: external roots and out-of-workspace targets are quarantined until locally bound via bind-root or bind. |
 | `connections-map` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py connections-map` | Derive a live kg_triples/1 wiring map from the registry and health checks. |
 | `discover-api` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py discover-api` | Derive typed API surface ports from declared OpenAPI-like JSON and HTML forms (no live network). |
+| `route-model` | `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py route-model` | Evaluate quota-aware model gateway routing manifest and emit sealed routing decisions bound to budget ledger debits (no live inference calls). |
 
 ## Snap-Together Protocol
 
@@ -122,3 +123,4 @@ Entrypoint: `python .agents/skills/agora-mcp-workbench-architect/scripts/portal_
 - **Unkeyed checksums (declared residual)**: `apis:` surface seals, `ev:` envelopes, `portalb:` bundles, and `compb:` composition receipts are unkeyed SHA-256 tamper-evident checksums (not keyed cryptographic signatures); a fully re-sealed, self-consistent forgery without a secret key is out of scope unless keyed signing is introduced.
 - **Out-of-scope surfaces (de-scoped)**: Dynamic JS routes, undocumented runtime handlers, live server-side auth/rate-limit enforcement, and non-OpenAPI/non-HTML-form specs (GraphQL SDL, gRPC `.proto`, WSDL, HAR) are out of scope.
 - **De-scoped OpenAPI edge residuals**: `servers: null` (treated as absent/unspecified host binding), invalid/out-of-range port numbers in `servers` URLs (e.g. `:99999`), and strict OpenAPI `3.x` minor-version allowlisting (e.g. `openapi: "3.999"` accepted by `^3\.\d+(?:\.\d+)?$`) are explicitly de-scoped.
+- **Quota-aware model gateway (`route-model` & `conn:fleet-model-gateway`)**: Declares frontier, executor, and local looped (`llama.cpp`-style) endpoints behind `portal_core.model_gateway/1` in place (`vendored: false`) with **no live inference call path** in this item; OpenAI-compatible/loopback shapes are declared inert data only and health checks honestly report `unreachable` when no local server is listening (same model as `conn:kuku-remote`). Local looped model loop counts (`1`–`4`, default `2`) are **startup-bound** on the runtime (restart or second instance required to change — never pretended to be per-request). Empty endpoint lists default-deny all routing; unknown budget, spend, or stale/missing health stay `unknown`/`null` (never `0` or free); `cap_metered` debits require a valid receipt digest; allowlists are enforced across every hop of the fallback chain; `mgrd:` routing seals are unkeyed SHA-256 tamper-evident checksums (cross-process replay persistence beyond declared `prior_decision_ids` / ledger state is out of scope).

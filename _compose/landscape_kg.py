@@ -231,6 +231,7 @@ CAPABILITY_ONTOLOGY: dict[str, tuple[str, tuple[str, ...]]] = {
     "session_local_mcp_fail_closed": ("portal_connectors", ("session local mcp", "fail closed mcp", "mcp session")),
     "external_mcp_gateway_port": ("portal_connectors", ("mcp_gateway/1", "external mcp gateway", "bind-mcp", "kuku-remote")),
     "typed_api_surface_discovery": ("portal_connectors", ("api surface", "openapi", "html forms", "typed ports", "undeclared endpoint", "discover-api")),
+    "quota_aware_model_gateway": ("portal_connectors", ("model gateway", "quota aware", "looped model", "route-model", "routing decision")),
     "lazy_mcp_cli_manifest": ("portal_connectors", ("lazy mcp", "cli manifest", "mcp tool discovery")),
     "subprocess_env_scrubbing": ("portal_connectors", ("env scrubbing", "scrub environment", "subprocess isolation")),
     "tempfile_user_lifecycle_hooks": ("agent_runtime", ("lifecycle hooks", "tempfile hooks", "user hooks")),

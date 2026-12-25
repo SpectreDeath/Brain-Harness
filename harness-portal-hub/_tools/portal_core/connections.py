@@ -21,7 +21,7 @@ from .mcp_bridge import build_mcp_gateway_port
 
 CONNECTIONS_SCHEMA = "portal_core.connections/1"
 _CONN_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
-_VALID_KINDS = frozenset({"sqlite", "json", "jsonl", "csv", "file", "directory", "mcp_gateway"})
+_VALID_KINDS = frozenset({"sqlite", "json", "jsonl", "csv", "file", "directory", "mcp_gateway", "model_gateway"})
 _VALID_MCP_TRANSPORTS = frozenset({"stdio", "streamable_http", "sse"})
 _LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 _VALID_MCP_MODES = frozenset({"view", "background", "operate"})
@@ -405,6 +405,28 @@ def resolve_connection_ref(
                     "stdio_command": clean_cmd,
                     "resolved_endpoint": clean_endpoint,
                 }
+            if entry.get("kind") == "model_gateway":
+                bounds = entry.get("bounds") if isinstance(entry.get("bounds"), dict) else {}
+                loopback_only = bool(bounds.get("loopback_only", True))
+                endpoint_raw = str(entry.get("endpoint") or "").strip()
+                if not endpoint_raw:
+                    raise TargetFailure(
+                        "malformed",
+                        f"Model gateway connection {name!r} requires endpoint",
+                        operation="resolve_connection_ref",
+                    )
+                clean_endpoint = _validate_mcp_endpoint(
+                    endpoint_raw,
+                    loopback_only=loopback_only,
+                    allow_remote_tls=bool(bounds.get("allow_remote_tls", False)),
+                    operation="resolve_connection_ref",
+                )
+                return {
+                    **entry,
+                    "ref": f"conn:{name}",
+                    "bounds": bounds,
+                    "resolved_endpoint": clean_endpoint,
+                }
             rel_path = str(entry.get("path") or "").strip()
             if not rel_path:
                 raise TargetFailure("malformed", f"Connection {name!r} missing 'path'", operation="resolve_connection_ref")
@@ -775,6 +797,34 @@ def _probe_mcp_gateway(entry: dict[str, Any], *, timeout_s: float | None = None)
         return {"reachable": False, "probe_kind": "tcp_connect", "host": host, "port": port, "error": str(exc)}
 
 
+def _probe_model_gateway(entry: dict[str, Any], *, timeout_s: float | None = None) -> dict[str, Any]:
+    """Perform a non-mutating loopback TCP reachability check for a declared ``model_gateway`` entry."""
+    bounds = entry.get("bounds") if isinstance(entry.get("bounds"), dict) else {}
+    raw_timeout = timeout_s if timeout_s is not None else bounds.get("timeout_s", 2.0)
+    try:
+        t_val = float(raw_timeout)
+    except (TypeError, ValueError):
+        t_val = 2.0
+    probe_timeout = max(0.1, min(t_val, 5.0))
+    endpoint = str(entry.get("endpoint") or "").strip()
+    if not endpoint:
+        return {"reachable": False, "probe_kind": "tcp_connect", "error": "missing endpoint URL"}
+    try:
+        parsed = urlsplit(endpoint)
+        scheme = parsed.scheme.lower()
+        host = parsed.hostname
+        port = parsed.port or (443 if scheme == "https" else 80)
+    except ValueError as exc:
+        raise TargetFailure("malformed", f"Invalid model gateway endpoint {endpoint!r}: {exc}", operation="verify") from exc
+    if scheme not in ("http", "https") or not host or port <= 0 or port > 65535:
+        raise TargetFailure("malformed", f"Invalid model gateway endpoint {endpoint!r}", operation="verify")
+    try:
+        with socket.create_connection((host, port), timeout=probe_timeout):
+            return {"reachable": True, "probe_kind": "tcp_connect", "host": host, "port": port}
+    except OSError as exc:
+        return {"reachable": False, "probe_kind": "tcp_connect", "host": host, "port": port, "error": str(exc)}
+
+
 def verify_connection(
     workspace_root: str | Path,
     name_or_ref: str,
@@ -798,6 +848,25 @@ def verify_connection(
             "integrity_level": "external_reachable",
             "ref": entry["ref"],
             "kind": "mcp_gateway",
+            "transport": entry.get("transport"),
+            "endpoint": entry.get("endpoint"),
+            "probe": probe,
+            "sha256": None,
+        }
+    if entry.get("kind") == "model_gateway":
+        probe = _probe_model_gateway(entry)
+        if not probe.get("reachable"):
+            raise TargetFailure(
+                "io",
+                f"External model gateway {entry['ref']} unreachable: {probe.get('error')}",
+                operation="verify",
+            )
+        return {
+            "schema": "portal_core.verify/1",
+            "verified": True,
+            "integrity_level": "external_reachable",
+            "ref": entry["ref"],
+            "kind": "model_gateway",
             "transport": entry.get("transport"),
             "endpoint": entry.get("endpoint"),
             "probe": probe,
@@ -975,6 +1044,26 @@ def adapt_connection(
             probe=probe,
             error=probe.get("error") if not probe.get("reachable") else None,
         )
+    if entry.get("kind") == "model_gateway":
+        if output_port != "model_gateway/1":
+            raise TargetFailure(
+                "policy",
+                f"External model gateway {entry['ref']} cannot be adapted as {output_port!r}; use output_port='model_gateway/1'",
+                operation="adapt",
+            )
+        probe = _probe_model_gateway(entry)
+        return {
+            "schema": "portal_core.model_gateway/1",
+            "ref": entry["ref"],
+            "status": "reachable" if probe.get("reachable") else "unreachable",
+            "in_place": True,
+            "vendored": False,
+            "live_inference_path": False,
+            "absence_claimable": False,
+            "endpoint": entry.get("endpoint"),
+            "bounds": entry.get("bounds") or {},
+            "probe": probe,
+        }
     ver = verify_connection(root, name_or_ref, registry_path=registry_path)
     resolved = Path(entry["resolved_path"])
     if output_port not in {"records/1", "json/any", "kg_triples/1"}:
@@ -1077,10 +1166,10 @@ def serve_connection(
     """Serve bounded read-only data from a verified workspace connection."""
     root = _resolve_root(workspace_root)
     entry = resolve_connection_ref(root, name_or_ref, registry_path=registry_path)
-    if entry.get("kind") == "mcp_gateway":
+    if entry.get("kind") in ("mcp_gateway", "model_gateway"):
         raise TargetFailure(
             "policy",
-            f"External MCP gateway {entry['ref']} cannot be served via file/SQLite serve",
+            f"External gateway {entry['ref']} ({entry.get('kind')}) cannot be served via file/SQLite serve",
             operation="serve",
         )
     ver = verify_connection(root, name_or_ref, registry_path=registry_path)
@@ -1175,7 +1264,7 @@ def connections_health(
                 "sha256": res.get("sha256"),
             })
         except TargetFailure as exc:
-            is_ext_unreachable = kind == "mcp_gateway" and exc.failure_kind == "io"
+            is_ext_unreachable = kind in ("mcp_gateway", "model_gateway") and exc.failure_kind == "io"
             if is_ext_unreachable:
                 unreachable_count += 1
                 row_status = "unreachable"
@@ -1522,6 +1611,17 @@ def import_connections(
             quarantined_conns.append(f"conn:{cname}")
             conns_by_name[cname] = cleaned
             continue
+        if c.get("kind") == "model_gateway":
+            cleaned = _strip_secret_fields(c)
+            cleaned["name"] = cname
+            cleaned["ref"] = f"conn:{cname}"
+            cleaned["read_only"] = True
+            cleaned["quarantined"] = True
+            cleaned["trust_state"] = "quarantined_external_model_gateway"
+            cleaned["quarantine_reason"] = "imported_external_model_gateway_requires_local_bind"
+            quarantined_conns.append(f"conn:{cname}")
+            conns_by_name[cname] = cleaned
+            continue
         if not c.get("path"):
             raise TargetFailure("malformed", "Each imported connection must include name and path", operation="import")
         cleaned = _strip_secret_fields(c)
@@ -1633,7 +1733,11 @@ def build_wiring_map(
         nodes[ref] = {
             "id": ref,
             "layer": "digital",
-            "node_type": "external_mcp_gateway" if c.get("kind") == "mcp_gateway" else "connection",
+            "node_type": (
+                "external_mcp_gateway"
+                if c.get("kind") == "mcp_gateway"
+                else ("external_model_gateway" if c.get("kind") == "model_gateway" else "connection")
+            ),
             "kind": str(c.get("kind") or "file"),
             "root_id": c.get("root_id"),
             "endpoint": c.get("endpoint"),

@@ -1,0 +1,1132 @@
+"""Pure-stdlib, quota-aware model gateway router & receipt-bound ledger debit seam.
+
+Declares multiple model endpoints (frontier planner, fast executor, local looped model)
+behind one typed port (`portal_core.model_gateway/1`) with quota-aware routing bound
+to the fleet budget ledger (`gov_core.budget_ledger` shape).
+
+Design invariants:
+- No live network inference calls in this module; endpoints are declared inert data.
+- Local looped models (`llama.cpp`-style) declare startup-bound loop counts (1..4,
+  default 2); changing loop count requires restart or a second instance.
+- Unknown budget, unknown spend, and unknown/stale health remain `unknown` / `null`
+  and are never assumed available, free, or zero.
+- Empty/missing/null endpoint lists default-deny all routing.
+- Every routing decision and completion debit is sealed with an unkeyed SHA-256
+  checksum (`mgrd:<sha256>`) and cross-checked on re-derivation; replayed IDs,
+  forged/inconsistent seals, expired decisions, and wrong task/target are rejected.
+"""
+
+from __future__ import annotations
+
+from collections import deque
+from datetime import datetime, timedelta, timezone
+import ipaddress
+import json
+import math
+from pathlib import Path
+import re
+from typing import Any
+from urllib.parse import unquote, urlsplit
+
+from .envelope import make_envelope
+from .io_guard import Budgets, TargetFailure, canonical_json, sha256_hex, utc_now_iso
+from .pipeline import export_kg_triples
+
+MODEL_GATEWAY_PORT_SCHEMA = "portal_core.model_gateway/1"
+MODEL_ROUTING_DECISION_SCHEMA = "portal_core.model_routing_decision/1"
+MODEL_GATEWAY_REPORT_SCHEMA = "portal_core.model_gateway_pipeline_report/1"
+MODEL_DEBIT_SCHEMA = "portal_core.model_completion_debit/1"
+ROUTING_SEAL_PREFIX = "mgrd:"
+
+VALID_TASK_CLASSES = frozenset({"plan", "execute", "check", "triage", "hard-reasoning"})
+VALID_ENDPOINT_KINDS = frozenset({"frontier", "executor", "local"})
+VALID_COST_CLASSES = frozenset({"cap_metered", "local_free"})
+VALID_TRANSPORTS = frozenset({"openai_compatible_http", "loopback_http", "declared_api"})
+VALID_HEALTH_STATUSES = frozenset({"healthy", "degraded", "unreachable", "unknown"})
+VALID_SPEND_COVERAGE = frozenset({"complete", "partial", "unknown"})
+VALID_LOOP_CONTROL_MODES = frozenset({"startup_bound", "fixed", "per_request"})
+
+MIN_LOOP_COUNT = 1
+MAX_LOOP_COUNT = 4
+DEFAULT_LOCAL_LOOP_COUNT = 2
+DEFAULT_PROBE_MAX_AGE_S = 300
+DEFAULT_DECISION_TTL_S = 300
+
+_TASK_KIND_PREFERENCE: dict[str, tuple[str, ...]] = {
+    "plan": ("frontier", "executor", "local"),
+    "hard-reasoning": ("frontier", "executor", "local"),
+    "execute": ("executor", "local", "frontier"),
+    "check": ("local", "executor", "frontier"),
+    "triage": ("local", "executor", "frontier"),
+}
+
+_KNOWN_MANIFEST_KEYS = frozenset({
+    "gateway_id",
+    "case_id",
+    "as_of_utc",
+    "probe_max_age_s",
+    "decision_ttl_s",
+    "allowlist",
+    "endpoints",
+    "health_probes",
+    "budget_state",
+    "requests",
+    "prior_decision_ids",
+    "notes",
+})
+_KNOWN_ENDPOINT_KEYS = frozenset({
+    "label",
+    "kind",
+    "transport",
+    "endpoint_url",
+    "in_place",
+    "vendored",
+    "runtime",
+    "loop_control",
+    "cost_class",
+    "bounds",
+    "fallbacks",
+    "description",
+    "notes",
+})
+_KNOWN_BOUND_KEYS = frozenset({
+    "max_tokens",
+    "max_loops",
+    "loop_count",
+    "context_limit",
+    "max_cost_pct",
+})
+_KNOWN_HEALTH_KEYS = frozenset({"status", "probed_at_utc", "latency_ms", "error"})
+_KNOWN_BUDGET_KEYS = frozenset({
+    "scope_type",
+    "scope_id",
+    "spend_coverage",
+    "cap_pct_limit",
+    "cap_pct_spent",
+    "max_tokens",
+    "tokens_spent",
+    "max_loops",
+    "loops_spent",
+})
+_KNOWN_REQUEST_KEYS = frozenset({
+    "decision_id",
+    "task_class",
+    "target",
+    "preferred_endpoint",
+    "requested_tokens",
+    "requested_loops",
+    "context_tokens",
+    "estimated_cap_pct",
+    "receipt_digest",
+    "allowlist",
+    "expires_at_utc",
+})
+
+_HEX64_RX = re.compile(r"^[0-9a-f]{64}$")
+_PREFIXED_DIGEST_RX = re.compile(r"^[a-z][a-z0-9_]{1,16}:[0-9a-f]{64}$")
+_ISO_DATE_RX = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_ISO_DT_Z_RX = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
+_OBFUSCATED_IP_RX = re.compile(r"^(?:0x[0-9a-fA-F]+|\d+|0[0-7]+\.[0-9.]+)$")
+_CONTROL_CHAR_RX = re.compile(r"[\x00-\x1f\x7f]")
+_LOOPBACK_HOSTNAMES = frozenset({"localhost", "127.0.0.1", "::1"})
+_STARTUP_BOUND_RUNTIMES = frozenset({"llama.cpp", "llama_cpp", "llamacpp"})
+
+_LIMITATIONS: list[str] = [
+    "No live model inference or remote HTTP call path is implemented in this item; OpenAI-compatible and loopback server endpoints are declared inert data only (connections.json conn:fleet-model-gateway performs only non-mutating loopback TCP reachability probing, honestly reporting unreachable when absent like conn:kuku-remote).",
+    "Local looped model (llama.cpp-style) loop count (1-4, default 2) is startup-bound on the runtime: the gateway declares the actual runtime bound, and changing loop count requires a restart or a second instance (never pretended to be per-request).",
+    "Unknown budget or unknown/stale health stays unknown and is never assumed available or free; unknown spend stays null (never 0, preserving the fleet budget ledger invariant).",
+    "Declared residuals: mgrd: routing seals, ev: envelopes, portalb: bundles, and compb: receipts are unkeyed SHA-256 tamper-evident checksums (not keyed cryptographic signatures); cross-process replay persistence beyond declared prior_decision_ids / ledger state is out of scope.",
+]
+
+
+def _is_strict_bool(value: Any) -> bool:
+    return isinstance(value, bool)
+
+
+def _is_strict_int(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _is_strict_number(value: Any) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(float(value))
+
+
+def _is_valid_digest(raw: Any) -> bool:
+    if not isinstance(raw, str):
+        return False
+    val = raw.strip()
+    return bool(_HEX64_RX.match(val) or _PREFIXED_DIGEST_RX.match(val))
+
+
+def _reject_json_constant(token: str) -> Any:
+    raise TargetFailure("malformed", f"Non-finite JSON constant rejected: {token}", operation="model_gateway")
+
+
+def _reject_dup_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    for key, val in pairs:
+        if key in out:
+            raise TargetFailure("conflict", f"Duplicate JSON key {key!r} rejected", operation="model_gateway")
+        out[key] = val
+    return out
+
+
+def _strict_read_json(path: Path, max_bytes: int) -> Any:
+    if not path.exists():
+        raise TargetFailure("access", f"Missing manifest file: {path.name}", operation="model_gateway", path=str(path))
+    if not path.is_file():
+        raise TargetFailure("selection", f"Manifest path is not a file: {path.name}", operation="model_gateway", path=str(path))
+    if path.stat().st_size > max_bytes:
+        raise TargetFailure("selection", f"Manifest exceeds {max_bytes} bytes: {path.name}", operation="model_gateway", path=str(path))
+    try:
+        text = path.read_bytes().decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise TargetFailure("malformed", f"Manifest is not valid UTF-8: {exc}", operation="model_gateway") from exc
+    try:
+        return json.loads(text, parse_constant=_reject_json_constant, object_pairs_hook=_reject_dup_keys)
+    except json.JSONDecodeError as exc:
+        raise TargetFailure("malformed", f"Invalid JSON in manifest: {exc}", operation="model_gateway", format="json") from exc
+
+
+def _parse_iso_utc(raw: Any) -> tuple[datetime | None, str | None]:
+    if raw is None or raw == "":
+        return None, "missing_timestamp"
+    if not isinstance(raw, str):
+        return None, "non_string_timestamp"
+    text = raw.strip()
+    if _ISO_DT_Z_RX.match(text):
+        try:
+            return datetime.strptime(text, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc), None
+        except ValueError:
+            return None, "invalid_calendar_date"
+    if _ISO_DATE_RX.match(text):
+        try:
+            return datetime.strptime(text, "%Y-%m-%d").replace(tzinfo=timezone.utc), None
+        except ValueError:
+            return None, "invalid_calendar_date"
+    return None, "invalid_iso_format"
+
+
+def _fmt_utc(dt: datetime) -> str:
+    return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _validate_loop_count(raw: Any, field_name: str) -> int:
+    if not _is_strict_int(raw):
+        raise TargetFailure("malformed", f"{field_name} must be a strict integer in [{MIN_LOOP_COUNT}, {MAX_LOOP_COUNT}]", operation="model_gateway")
+    if raw < MIN_LOOP_COUNT or raw > MAX_LOOP_COUNT:
+        raise TargetFailure("malformed", f"{field_name} out of range [{MIN_LOOP_COUNT}, {MAX_LOOP_COUNT}]: {raw}", operation="model_gateway")
+    return raw
+
+
+def _validate_endpoint_url(raw_url: Any, kind: str) -> str:
+    if not isinstance(raw_url, str) or not raw_url.strip():
+        raise TargetFailure("malformed", "endpoint_url must be a non-empty string", operation="model_gateway")
+    url = raw_url.strip()
+    if _CONTROL_CHAR_RX.search(url) or any(ch.isspace() for ch in url):
+        raise TargetFailure("access", "Control characters or whitespace rejected in endpoint_url", operation="model_gateway")
+    decoded = unquote(url).lower()
+    if ".." in decoded or "..;" in decoded or "\\" in decoded:
+        raise TargetFailure("access", f"Path traversal rejected in endpoint_url: {url}", operation="model_gateway")
+    try:
+        parsed = urlsplit(url)
+        scheme = parsed.scheme.lower()
+        host_raw = (parsed.hostname or "").strip().lower()
+        port = parsed.port
+    except ValueError as exc:
+        raise TargetFailure("malformed", f"Invalid endpoint_url {url!r}: {exc}", operation="model_gateway") from exc
+
+    if scheme not in ("http", "https"):
+        raise TargetFailure("policy", f"Unsupported scheme {scheme!r} in endpoint_url", operation="model_gateway")
+    if not host_raw:
+        raise TargetFailure("malformed", f"Missing host in endpoint_url: {url!r}", operation="model_gateway")
+    if port is not None and (port <= 0 or port > 65535):
+        raise TargetFailure("malformed", f"Invalid port {port} in endpoint_url", operation="model_gateway")
+    if parsed.username is not None or parsed.password is not None:
+        raise TargetFailure("policy", "Userinfo/credentials forbidden in endpoint_url", operation="model_gateway")
+    if parsed.fragment:
+        raise TargetFailure("policy", "URL fragment forbidden in endpoint_url", operation="model_gateway")
+
+    # Reject obfuscated decimal / hex / octal IP literals (SSRF guard).
+    if _OBFUSCATED_IP_RX.match(host_raw) and ":" not in host_raw:
+        raise TargetFailure("policy", f"Obfuscated IP literal rejected in endpoint_url: {host_raw!r}", operation="model_gateway")
+
+    ip_obj: ipaddress.IPv4Address | ipaddress.IPv6Address | None = None
+    try:
+        ip_obj = ipaddress.ip_address(host_raw)
+        if isinstance(ip_obj, ipaddress.IPv6Address) and ip_obj.ipv4_mapped is not None:
+            ip_obj = ip_obj.ipv4_mapped
+    except ValueError:
+        ip_obj = None
+
+    if kind == "local":
+        is_local = (host_raw in _LOOPBACK_HOSTNAMES) or (ip_obj is not None and ip_obj.is_loopback)
+        if not is_local:
+            raise TargetFailure("policy", f"Local model endpoint must use loopback host/IP, got {host_raw!r}", operation="model_gateway")
+    elif kind in ("frontier", "executor"):
+        if scheme != "https":
+            raise TargetFailure("policy", f"Remote {kind} endpoint must use https, got {scheme!r}", operation="model_gateway")
+        if host_raw in _LOOPBACK_HOSTNAMES:
+            raise TargetFailure("policy", f"Remote {kind} endpoint cannot target loopback host {host_raw!r}", operation="model_gateway")
+        if ip_obj is not None and (
+            ip_obj.is_loopback
+            or ip_obj.is_private
+            or ip_obj.is_link_local
+            or ip_obj.is_multicast
+            or ip_obj.is_reserved
+            or ip_obj.is_unspecified
+        ):
+            raise TargetFailure("policy", f"SSRF-blocked non-public IP literal {host_raw!r} for {kind} endpoint", operation="model_gateway")
+    return url
+
+
+def _validate_endpoint_entry(raw: Any, idx: int, unknown_keys: list[str]) -> dict[str, Any]:
+    if not isinstance(raw, dict):
+        raise TargetFailure("malformed", f"endpoints[{idx}] must be an object", operation="model_gateway")
+    for k in raw:
+        if k not in _KNOWN_ENDPOINT_KEYS:
+            unknown_keys.append(f"endpoints[{idx}].{k}")
+
+    label = raw.get("label")
+    if not isinstance(label, str) or not label.strip():
+        raise TargetFailure("malformed", f"endpoints[{idx}].label must be a non-empty string", operation="model_gateway")
+    label = label.strip()
+
+    # In-place / non-vendored strict boolean enforcement.
+    in_place = raw.get("in_place", True)
+    if not _is_strict_bool(in_place) or in_place is not True:
+        raise TargetFailure("policy" if _is_strict_bool(in_place) else "malformed", f"endpoints[{idx}].in_place must be strict true", operation="model_gateway")
+    vendored = raw.get("vendored", False)
+    if not _is_strict_bool(vendored) or vendored is not False:
+        raise TargetFailure("policy" if _is_strict_bool(vendored) else "malformed", f"endpoints[{idx}].vendored must be strict false", operation="model_gateway")
+
+    raw_kind = raw.get("kind")
+    kind = raw_kind.strip().lower() if isinstance(raw_kind, str) else "unknown"
+    kind_valid = kind in VALID_ENDPOINT_KINDS
+    if not kind_valid:
+        kind = "unknown"
+
+    raw_cost = raw.get("cost_class")
+    cost_class = raw_cost.strip().lower() if isinstance(raw_cost, str) else "unknown"
+    cost_valid = cost_class in VALID_COST_CLASSES
+    if not cost_valid:
+        cost_class = "unknown"
+
+    raw_transport = raw.get("transport")
+    transport = raw_transport.strip().lower() if isinstance(raw_transport, str) else "unknown"
+    if transport not in VALID_TRANSPORTS:
+        transport = "unknown"
+
+    url = _validate_endpoint_url(raw.get("endpoint_url"), kind)
+
+    runtime = str(raw.get("runtime") or "").strip().lower()
+    raw_lc = str(raw.get("loop_control") or ("startup_bound" if kind == "local" else "fixed")).strip().lower()
+    claimed_per_request_on_startup_bound = False
+    if kind == "local" and (runtime in _STARTUP_BOUND_RUNTIMES or raw_lc == "startup_bound"):
+        if raw_lc == "per_request":
+            claimed_per_request_on_startup_bound = True
+        loop_control = "startup_bound"
+    elif raw_lc in VALID_LOOP_CONTROL_MODES:
+        loop_control = raw_lc
+    else:
+        loop_control = "startup_bound" if kind == "local" else "fixed"
+
+    # Bounds validation: missing/null/typo'd key => bounds_status="unknown" (NEVER unbounded!).
+    raw_bounds = raw.get("bounds")
+    bounds_unknown_reasons: list[str] = []
+    parsed_bounds: dict[str, Any] = {
+        "max_tokens": None,
+        "max_loops": None,
+        "loop_count": None,
+        "context_limit": None,
+        "max_cost_pct": None,
+    }
+    if raw_bounds is None or not isinstance(raw_bounds, dict) or len(raw_bounds) == 0:
+        bounds_unknown_reasons.append("missing_or_empty_bounds")
+    else:
+        for bk in raw_bounds:
+            if bk not in _KNOWN_BOUND_KEYS:
+                unknown_keys.append(f"endpoints[{idx}].bounds.{bk}")
+                bounds_unknown_reasons.append(f"unknown_bound_key:{bk}")
+        if "max_tokens" in raw_bounds and raw_bounds["max_tokens"] is not None:
+            v = raw_bounds["max_tokens"]
+            if not _is_strict_int(v) or v <= 0:
+                raise TargetFailure("malformed", f"endpoints[{idx}].bounds.max_tokens must be a strict positive int", operation="model_gateway")
+            parsed_bounds["max_tokens"] = v
+        else:
+            bounds_unknown_reasons.append("missing_max_tokens")
+        if "context_limit" in raw_bounds and raw_bounds["context_limit"] is not None:
+            v = raw_bounds["context_limit"]
+            if not _is_strict_int(v) or v <= 0:
+                raise TargetFailure("malformed", f"endpoints[{idx}].bounds.context_limit must be a strict positive int", operation="model_gateway")
+            parsed_bounds["context_limit"] = v
+        else:
+            bounds_unknown_reasons.append("missing_context_limit")
+        if "max_loops" in raw_bounds and raw_bounds["max_loops"] is not None:
+            parsed_bounds["max_loops"] = _validate_loop_count(raw_bounds["max_loops"], f"endpoints[{idx}].bounds.max_loops")
+        if "loop_count" in raw_bounds and raw_bounds["loop_count"] is not None:
+            parsed_bounds["loop_count"] = _validate_loop_count(raw_bounds["loop_count"], f"endpoints[{idx}].bounds.loop_count")
+        elif kind == "local":
+            parsed_bounds["loop_count"] = DEFAULT_LOCAL_LOOP_COUNT
+        else:
+            parsed_bounds["loop_count"] = 1
+        if parsed_bounds["max_loops"] is None:
+            parsed_bounds["max_loops"] = MAX_LOOP_COUNT if kind == "local" else 1
+        if "max_cost_pct" in raw_bounds and raw_bounds["max_cost_pct"] is not None:
+            v = raw_bounds["max_cost_pct"]
+            if not _is_strict_number(v) or float(v) < 0.0 or float(v) > 100.0:
+                raise TargetFailure("malformed", f"endpoints[{idx}].bounds.max_cost_pct must be finite in [0, 100]", operation="model_gateway")
+            parsed_bounds["max_cost_pct"] = float(v)
+
+    fallbacks_raw = raw.get("fallbacks")
+    if fallbacks_raw is None:
+        fallbacks: list[str] = []
+    elif isinstance(fallbacks_raw, list) and all(isinstance(x, str) and x.strip() for x in fallbacks_raw):
+        fallbacks = [x.strip() for x in fallbacks_raw]
+    else:
+        raise TargetFailure("malformed", f"endpoints[{idx}].fallbacks must be a list of endpoint label strings", operation="model_gateway")
+
+    bounds_status = "unknown" if bounds_unknown_reasons else "complete"
+    endpoint_status = "unknown" if (not kind_valid or not cost_valid or bounds_status != "complete") else "declared"
+
+    return {
+        "label": label,
+        "kind": kind,
+        "cost_class": cost_class,
+        "transport": transport,
+        "endpoint_url": url,
+        "in_place": True,
+        "vendored": False,
+        "runtime": runtime or None,
+        "loop_control": loop_control,
+        "claimed_per_request_on_startup_bound": claimed_per_request_on_startup_bound,
+        "bounds": parsed_bounds,
+        "bounds_status": bounds_status,
+        "bounds_unknown_reasons": bounds_unknown_reasons,
+        "fallbacks": fallbacks,
+        "endpoint_status": endpoint_status,
+    }
+
+
+def _evaluate_health(
+    label: str,
+    health_probes: Any,
+    as_of_dt: datetime,
+    probe_max_age_s: int,
+    unknown_keys: list[str],
+) -> dict[str, Any]:
+    if not isinstance(health_probes, dict) or label not in health_probes:
+        return {"status": "unknown", "reason": "missing_health_probe", "probed_at_utc": None}
+    probe = health_probes[label]
+    if probe is None or not isinstance(probe, dict):
+        return {"status": "unknown", "reason": "malformed_health_probe", "probed_at_utc": None}
+    for pk in probe:
+        if pk not in _KNOWN_HEALTH_KEYS:
+            unknown_keys.append(f"health_probes.{label}.{pk}")
+    raw_status = probe.get("status")
+    status = raw_status.strip().lower() if isinstance(raw_status, str) else "unknown"
+    if status not in VALID_HEALTH_STATUSES:
+        return {"status": "unknown", "reason": "unknown_health_status", "probed_at_utc": None}
+    probed_dt, p_err = _parse_iso_utc(probe.get("probed_at_utc"))
+    if p_err is not None or probed_dt is None:
+        return {"status": "unknown", "reason": "health_stale", "probed_at_utc": None}
+    age_s = (as_of_dt - probed_dt).total_seconds()
+    if age_s < 0 or age_s > probe_max_age_s:
+        return {"status": "unknown", "reason": "health_stale", "probed_at_utc": _fmt_utc(probed_dt)}
+    if status != "healthy":
+        return {"status": status, "reason": f"health_{status}", "probed_at_utc": _fmt_utc(probed_dt)}
+    return {"status": "healthy", "reason": "ok", "probed_at_utc": _fmt_utc(probed_dt)}
+
+
+def _evaluate_budget_state(raw_budget: Any, unknown_keys: list[str]) -> dict[str, Any]:
+    if raw_budget is None or not isinstance(raw_budget, dict) or len(raw_budget) == 0:
+        return {
+            "budget_status": "unknown",
+            "spend_coverage": "unknown",
+            "cap_pct_limit": None,
+            "cap_pct_spent": None,
+            "cap_pct_remaining": None,
+            "max_tokens": None,
+            "tokens_spent": None,
+            "tokens_remaining": None,
+            "max_loops": None,
+            "loops_spent": None,
+            "loops_remaining": None,
+            "over_budget": False,
+        }
+    for bk in raw_budget:
+        if bk not in _KNOWN_BUDGET_KEYS:
+            unknown_keys.append(f"budget_state.{bk}")
+
+    raw_cov = raw_budget.get("spend_coverage")
+    spend_cov = raw_cov.strip().lower() if isinstance(raw_cov, str) else "unknown"
+    if spend_cov not in VALID_SPEND_COVERAGE:
+        spend_cov = "unknown"
+
+    def _opt_pct(name: str) -> float | None:
+        if name not in raw_budget or raw_budget[name] is None:
+            return None
+        v = raw_budget[name]
+        if not _is_strict_number(v) or float(v) < 0.0 or float(v) > 100.0:
+            raise TargetFailure("malformed", f"budget_state.{name} must be finite in [0, 100] or null", operation="model_gateway")
+        return float(v)
+
+    def _opt_nonneg_int(name: str) -> int | None:
+        if name not in raw_budget or raw_budget[name] is None:
+            return None
+        v = raw_budget[name]
+        if not _is_strict_int(v) or v < 0:
+            raise TargetFailure("malformed", f"budget_state.{name} must be a strict non-negative int or null", operation="model_gateway")
+        return v
+
+    cap_limit = _opt_pct("cap_pct_limit")
+    cap_spent = _opt_pct("cap_pct_spent")
+    max_tokens = _opt_nonneg_int("max_tokens")
+    tokens_spent = _opt_nonneg_int("tokens_spent")
+    max_loops = _opt_nonneg_int("max_loops")
+    loops_spent = _opt_nonneg_int("loops_spent")
+
+    # Unknown spend stays null (never 0), matching ledger invariant.
+    if spend_cov != "complete" or cap_limit is None or cap_spent is None:
+        cap_remaining: float | None = None
+        budget_status = "unknown"
+        over_budget = (cap_limit is not None and cap_spent is not None and cap_spent >= cap_limit)
+    else:
+        cap_remaining = round(cap_limit - cap_spent, 6)
+        over_budget = cap_spent >= cap_limit
+        budget_status = "over_budget" if over_budget else "within_budget"
+
+    tokens_remaining = (max_tokens - tokens_spent) if (spend_cov == "complete" and max_tokens is not None and tokens_spent is not None) else None
+    loops_remaining = (max_loops - loops_spent) if (spend_cov == "complete" and max_loops is not None and loops_spent is not None) else None
+    if tokens_remaining is not None and tokens_remaining <= 0:
+        over_budget = True
+        budget_status = "over_budget"
+    if loops_remaining is not None and loops_remaining <= 0:
+        over_budget = True
+        budget_status = "over_budget"
+
+    return {
+        "budget_status": budget_status,
+        "spend_coverage": spend_cov,
+        "cap_pct_limit": cap_limit,
+        "cap_pct_spent": cap_spent,
+        "cap_pct_remaining": cap_remaining,
+        "max_tokens": max_tokens,
+        "tokens_spent": tokens_spent,
+        "tokens_remaining": tokens_remaining,
+        "max_loops": max_loops,
+        "loops_spent": loops_spent,
+        "loops_remaining": loops_remaining,
+        "over_budget": over_budget,
+    }
+
+
+def _compute_debit_digest(debit: dict[str, Any]) -> str:
+    body = {k: v for k, v in debit.items() if k != "debit_digest"}
+    return sha256_hex(canonical_json(body))
+
+
+def compute_decision_seal(decision_body: dict[str, Any]) -> str:
+    body = {k: v for k, v in decision_body.items() if k != "decision_seal"}
+    return ROUTING_SEAL_PREFIX + sha256_hex(canonical_json(body))
+
+
+def _build_candidate_chain(
+    task_class: str,
+    endpoints_by_label: dict[str, dict[str, Any]],
+    preferred_endpoint: str | None,
+) -> list[tuple[str, int]]:
+    """Build cycle-safe candidate chain traversing only declared fallback hops."""
+    if preferred_endpoint is not None:
+        roots = [preferred_endpoint]
+    else:
+        pref_order = _TASK_KIND_PREFERENCE[task_class]
+        roots = []
+        for kind in pref_order:
+            matched = sorted(lbl for lbl, ep in endpoints_by_label.items() if ep["kind"] == kind)
+            if matched:
+                roots.append(matched[0])
+                break
+        if not roots and endpoints_by_label:
+            roots = [sorted(endpoints_by_label.keys())[0]]
+
+    chain: list[tuple[str, int]] = []
+    seen: set[str] = set()
+    q: deque[tuple[str, int]] = deque((r, 0) for r in roots)
+    while q:
+        lbl, hop = q.popleft()
+        if lbl in seen:
+            continue
+        seen.add(lbl)
+        chain.append((lbl, hop))
+        ep = endpoints_by_label.get(lbl)
+        if ep:
+            for fb in ep.get("fallbacks") or []:
+                if fb not in seen:
+                    q.append((fb, hop + 1))
+    return chain
+
+
+def _route_single_request(
+    req: Any,
+    idx: int,
+    *,
+    endpoints_by_label: dict[str, dict[str, Any]],
+    health_by_label: dict[str, dict[str, Any]],
+    budget_state: dict[str, Any],
+    gateway_allowlist: list[str] | None,
+    as_of_dt: datetime,
+    default_ttl_s: int,
+    seen_ids: set[str],
+    unknown_keys: list[str],
+) -> dict[str, Any]:
+    if not isinstance(req, dict):
+        raise TargetFailure("malformed", f"requests[{idx}] must be an object", operation="model_gateway")
+    for rk in req:
+        if rk not in _KNOWN_REQUEST_KEYS:
+            unknown_keys.append(f"requests[{idx}].{rk}")
+
+    decision_id = req.get("decision_id")
+    if not isinstance(decision_id, str) or not decision_id.strip():
+        raise TargetFailure("malformed", f"requests[{idx}].decision_id must be a non-empty string", operation="model_gateway")
+    decision_id = decision_id.strip()
+    if decision_id in seen_ids:
+        raise TargetFailure("conflict", f"Replayed or duplicate decision_id rejected: {decision_id!r}", operation="model_gateway")
+    seen_ids.add(decision_id)
+
+    raw_tc = req.get("task_class")
+    task_class = raw_tc.strip().lower() if isinstance(raw_tc, str) else "unknown"
+    target = str(req.get("target") or "unspecified").strip() or "unspecified"
+
+    if "expires_at_utc" in req and req["expires_at_utc"] is not None:
+        exp_dt, exp_err = _parse_iso_utc(req["expires_at_utc"])
+        if exp_err is not None or exp_dt is None:
+            raise TargetFailure("malformed", f"requests[{idx}].expires_at_utc invalid", operation="model_gateway")
+    else:
+        exp_dt = as_of_dt + timedelta(seconds=default_ttl_s)
+    expires_at_utc = _fmt_utc(exp_dt)
+
+    # Effective allowlist: request allowlist intersects gateway allowlist when both non-empty.
+    req_al_raw = req.get("allowlist")
+    if req_al_raw is not None:
+        if not isinstance(req_al_raw, list) or not all(isinstance(x, str) and x.strip() for x in req_al_raw):
+            raise TargetFailure("malformed", f"requests[{idx}].allowlist must be a list of strings", operation="model_gateway")
+        req_allowlist: list[str] | None = sorted({x.strip() for x in req_al_raw})
+    else:
+        req_allowlist = None
+
+    if gateway_allowlist and req_allowlist:
+        effective_allowlist: list[str] = sorted(set(gateway_allowlist) & set(req_allowlist))
+    elif gateway_allowlist:
+        effective_allowlist = list(gateway_allowlist)
+    elif req_allowlist:
+        effective_allowlist = list(req_allowlist)
+    else:
+        effective_allowlist = []
+
+    req_tokens = req.get("requested_tokens", 1024)
+    if not _is_strict_int(req_tokens) or req_tokens <= 0:
+        raise TargetFailure("malformed", f"requests[{idx}].requested_tokens must be a strict positive int", operation="model_gateway")
+
+    req_loops = None
+    if "requested_loops" in req and req["requested_loops"] is not None:
+        req_loops = _validate_loop_count(req["requested_loops"], f"requests[{idx}].requested_loops")
+
+    context_tokens = req.get("context_tokens", 0)
+    if not _is_strict_int(context_tokens) or context_tokens < 0:
+        raise TargetFailure("malformed", f"requests[{idx}].context_tokens must be a strict non-negative int", operation="model_gateway")
+
+    est_cap_pct = req.get("estimated_cap_pct")
+    if est_cap_pct is not None and (not _is_strict_number(est_cap_pct) or float(est_cap_pct) < 0.0 or float(est_cap_pct) > 100.0):
+        raise TargetFailure("malformed", f"requests[{idx}].estimated_cap_pct must be finite in [0, 100]", operation="model_gateway")
+
+    receipt_digest_raw = req.get("receipt_digest")
+    receipt_digest = receipt_digest_raw.strip() if isinstance(receipt_digest_raw, str) and receipt_digest_raw.strip() else None
+
+    preferred_raw = req.get("preferred_endpoint")
+    preferred_ep = preferred_raw.strip() if isinstance(preferred_raw, str) and preferred_raw.strip() else None
+
+    reason_codes: list[str] = []
+    trace: list[dict[str, Any]] = []
+
+    def _refuse(codes: list[str]) -> dict[str, Any]:
+        debit_body: dict[str, Any] = {
+            "debit_allowed": False,
+            "receipt_digest": receipt_digest,
+            "cost_class": "none",
+            "cap_pct_debit": None,
+            "tokens_debit": 0,
+            "loops_debit": 0,
+        }
+        debit_body["debit_digest"] = _compute_debit_digest(debit_body)
+        body: dict[str, Any] = {
+            "schema": MODEL_ROUTING_DECISION_SCHEMA,
+            "decision_id": decision_id,
+            "task_class": task_class,
+            "target": target,
+            "decision": "refused",
+            "chosen_endpoint": None,
+            "endpoint_kind": None,
+            "cost_class": None,
+            "applied_bounds": None,
+            "budget_status": budget_state["budget_status"],
+            "effective_allowlist": effective_allowlist,
+            "reason_codes": sorted(set(codes)),
+            "fallback_chain_trace": trace,
+            "startup_bound_loop_limitation": None,
+            "absence_claimable": False,
+            "issued_at_utc": _fmt_utc(as_of_dt),
+            "expires_at_utc": expires_at_utc,
+            "ledger_debit": debit_body,
+        }
+        body["decision_seal"] = compute_decision_seal(body)
+        return body
+
+    # Default-deny when endpoint list is empty.
+    if not endpoints_by_label:
+        return _refuse(["empty_endpoint_list"])
+
+    # Refuse unknown task class (never default to frontier).
+    if task_class not in VALID_TASK_CLASSES:
+        return _refuse(["unknown_task_class"])
+
+    chain = _build_candidate_chain(task_class, endpoints_by_label, preferred_ep)
+    allow_set = set(effective_allowlist) if effective_allowlist else None
+
+    chosen_ep: dict[str, Any] | None = None
+    chosen_applied_bounds: dict[str, Any] | None = None
+    chosen_reasons: list[str] = []
+    chosen_startup_note: str | None = None
+    all_rejection_codes: list[str] = []
+
+    for lbl, hop in chain:
+        ep = endpoints_by_label.get(lbl)
+        hop_reasons: list[str] = []
+        if ep is None:
+            hop_reasons.append("undeclared_endpoint")
+            trace.append({"endpoint": lbl, "hop": hop, "eligible": False, "reasons": hop_reasons})
+            all_rejection_codes.extend(hop_reasons)
+            continue
+
+        # Allowlist checked on EVERY hop (never first-token-only!).
+        if allow_set is not None and lbl not in allow_set:
+            hop_reasons.append("blocked_by_allowlist")
+
+        if ep["endpoint_status"] != "declared":
+            if ep["kind"] == "unknown":
+                hop_reasons.append("unknown_endpoint_kind")
+            if ep["cost_class"] == "unknown":
+                hop_reasons.append("unknown_cost_class")
+            if ep["bounds_status"] != "complete":
+                hop_reasons.append("unknown_bounds")
+
+        health = health_by_label.get(lbl) or {"status": "unknown", "reason": "missing_health_probe"}
+        if health["status"] != "healthy":
+            hop_reasons.append(str(health["reason"]))
+
+        bounds = ep["bounds"]
+        if bounds["max_tokens"] is not None and req_tokens > bounds["max_tokens"]:
+            hop_reasons.append("exceeds_endpoint_max_tokens")
+        if bounds["context_limit"] is not None and context_tokens > bounds["context_limit"]:
+            hop_reasons.append("exceeds_endpoint_context_limit")
+
+        startup_note: str | None = None
+        if ep["kind"] == "local":
+            applied_loops = int(bounds["loop_count"] or DEFAULT_LOCAL_LOOP_COUNT)
+            if ep.get("claimed_per_request_on_startup_bound") or (req_loops is not None and req_loops != applied_loops):
+                startup_note = f"local endpoint {lbl} loop_count={applied_loops} is startup_bound; restart or second instance required to change"
+        else:
+            applied_loops = req_loops if req_loops is not None else int(bounds["loop_count"] or 1)
+            if bounds["max_loops"] is not None and applied_loops > bounds["max_loops"]:
+                hop_reasons.append("exceeds_endpoint_max_loops")
+
+        if ep["cost_class"] == "cap_metered":
+            if budget_state["budget_status"] == "unknown":
+                hop_reasons.append("budget_unknown")
+            elif budget_state["over_budget"]:
+                hop_reasons.append("over_budget")
+            else:
+                if est_cap_pct is None:
+                    hop_reasons.append("missing_estimated_cap_pct")
+                elif budget_state["cap_pct_remaining"] is not None and float(est_cap_pct) > float(budget_state["cap_pct_remaining"]):
+                    hop_reasons.append("over_budget")
+                elif bounds["max_cost_pct"] is not None and est_cap_pct is not None and float(est_cap_pct) > float(bounds["max_cost_pct"]):
+                    hop_reasons.append("exceeds_endpoint_max_cost_pct")
+            if budget_state["tokens_remaining"] is not None and req_tokens > budget_state["tokens_remaining"]:
+                hop_reasons.append("over_budget_tokens")
+            if budget_state["loops_remaining"] is not None and applied_loops > budget_state["loops_remaining"]:
+                hop_reasons.append("over_budget_loops")
+            if not _is_valid_digest(receipt_digest):
+                hop_reasons.append("missing_receipt_digest_for_cap_debit")
+
+        eligible = len(hop_reasons) == 0
+        trace.append({"endpoint": lbl, "hop": hop, "eligible": eligible, "reasons": hop_reasons})
+        if eligible and chosen_ep is None:
+            chosen_ep = ep
+            chosen_applied_bounds = {
+                "max_tokens": req_tokens,
+                "context_limit": bounds["context_limit"],
+                "loop_count": applied_loops,
+                "loop_control": ep["loop_control"],
+            }
+            chosen_reasons = ["routed_primary" if hop == 0 else f"routed_fallback_hop_{hop}"]
+            if startup_note:
+                chosen_reasons.append("startup_bound_loop_control_enforced")
+                chosen_startup_note = startup_note
+            break
+        all_rejection_codes.extend(hop_reasons)
+
+    if chosen_ep is None or chosen_applied_bounds is None:
+        return _refuse(all_rejection_codes or ["no_eligible_endpoint"])
+
+    if chosen_ep["cost_class"] == "local_free":
+        debit_body = {
+            "debit_allowed": True,
+            "receipt_digest": receipt_digest,
+            "cost_class": "local_free",
+            "cap_pct_debit": 0.0,
+            "tokens_debit": req_tokens,
+            "loops_debit": int(chosen_applied_bounds["loop_count"]),
+        }
+    else:
+        debit_body = {
+            "debit_allowed": True,
+            "receipt_digest": receipt_digest,
+            "cost_class": "cap_metered",
+            "cap_pct_debit": float(est_cap_pct or 0.0),
+            "tokens_debit": req_tokens,
+            "loops_debit": int(chosen_applied_bounds["loop_count"]),
+        }
+    debit_body["debit_digest"] = _compute_debit_digest(debit_body)
+
+    reason_codes.extend(chosen_reasons)
+    decision_body: dict[str, Any] = {
+        "schema": MODEL_ROUTING_DECISION_SCHEMA,
+        "decision_id": decision_id,
+        "task_class": task_class,
+        "target": target,
+        "decision": "routed",
+        "chosen_endpoint": chosen_ep["label"],
+        "endpoint_kind": chosen_ep["kind"],
+        "cost_class": chosen_ep["cost_class"],
+        "applied_bounds": chosen_applied_bounds,
+        "budget_status": budget_state["budget_status"],
+        "effective_allowlist": effective_allowlist,
+        "reason_codes": sorted(set(reason_codes)),
+        "fallback_chain_trace": trace,
+        "startup_bound_loop_limitation": chosen_startup_note,
+        "absence_claimable": False,
+        "issued_at_utc": _fmt_utc(as_of_dt),
+        "expires_at_utc": expires_at_utc,
+        "ledger_debit": debit_body,
+    }
+    decision_body["decision_seal"] = compute_decision_seal(decision_body)
+    return decision_body
+
+
+def evaluate_model_gateway(
+    manifest_or_path: str | Path | dict[str, Any],
+    *,
+    budgets: Budgets | None = None,
+) -> dict[str, Any]:
+    """Evaluate a declared model gateway manifest and emit sealed routing decisions."""
+    b = budgets or Budgets()
+    if isinstance(manifest_or_path, (str, Path)):
+        mpath = Path(manifest_or_path)
+        manifest = _strict_read_json(mpath, b.max_bytes)
+        target_label = mpath.name
+    elif isinstance(manifest_or_path, dict):
+        manifest = manifest_or_path
+        target_label = "<inline_model_gateway_manifest>"
+    else:
+        raise TargetFailure("malformed", "Model gateway manifest must be a file path or dict", operation="model_gateway")
+
+    if not isinstance(manifest, dict):
+        raise TargetFailure("malformed", "Model gateway manifest root must be a JSON object", operation="model_gateway")
+
+    unknown_keys: list[str] = [f"manifest.{k}" for k in manifest if k not in _KNOWN_MANIFEST_KEYS]
+    gateway_id = str(manifest.get("gateway_id") or "fleet-model-gateway").strip() or "fleet-model-gateway"
+
+    if "as_of_utc" in manifest and manifest["as_of_utc"] is not None:
+        as_of_dt, as_of_err = _parse_iso_utc(manifest["as_of_utc"])
+        if as_of_err is not None or as_of_dt is None:
+            raise TargetFailure("malformed", "as_of_utc must be a valid ISO-8601 UTC timestamp", operation="model_gateway")
+    else:
+        as_of_dt = datetime.now(timezone.utc)
+
+    probe_max_age_s = DEFAULT_PROBE_MAX_AGE_S
+    if "probe_max_age_s" in manifest and manifest["probe_max_age_s"] is not None:
+        v = manifest["probe_max_age_s"]
+        if not _is_strict_int(v) or v <= 0:
+            raise TargetFailure("malformed", "probe_max_age_s must be a strict positive int", operation="model_gateway")
+        probe_max_age_s = v
+
+    decision_ttl_s = DEFAULT_DECISION_TTL_S
+    if "decision_ttl_s" in manifest and manifest["decision_ttl_s"] is not None:
+        v = manifest["decision_ttl_s"]
+        if not _is_strict_int(v) or v <= 0:
+            raise TargetFailure("malformed", "decision_ttl_s must be a strict positive int", operation="model_gateway")
+        decision_ttl_s = v
+
+    gw_allow_raw = manifest.get("allowlist")
+    if gw_allow_raw is not None:
+        if not isinstance(gw_allow_raw, list) or not all(isinstance(x, str) and x.strip() for x in gw_allow_raw):
+            raise TargetFailure("malformed", "allowlist must be a list of endpoint label strings", operation="model_gateway")
+        gateway_allowlist: list[str] | None = sorted({x.strip() for x in gw_allow_raw})
+    else:
+        gateway_allowlist = None
+
+    prior_raw = manifest.get("prior_decision_ids") or []
+    if not isinstance(prior_raw, list) or not all(isinstance(x, str) for x in prior_raw):
+        raise TargetFailure("malformed", "prior_decision_ids must be a list of strings", operation="model_gateway")
+    seen_ids: set[str] = {x.strip() for x in prior_raw if x.strip()}
+
+    raw_endpoints = manifest.get("endpoints")
+    if raw_endpoints is not None and not isinstance(raw_endpoints, list):
+        raise TargetFailure("malformed", "endpoints must be a list when provided", operation="model_gateway")
+
+    endpoints: list[dict[str, Any]] = []
+    endpoints_by_label: dict[str, dict[str, Any]] = {}
+    for idx, raw_ep in enumerate(raw_endpoints or []):
+        ep = _validate_endpoint_entry(raw_ep, idx, unknown_keys)
+        if ep["label"] in endpoints_by_label:
+            raise TargetFailure("conflict", f"Duplicate endpoint label rejected: {ep['label']!r}", operation="model_gateway")
+        endpoints.append(ep)
+        endpoints_by_label[ep["label"]] = ep
+
+    raw_health = manifest.get("health_probes")
+    health_by_label: dict[str, dict[str, Any]] = {}
+    for ep in endpoints:
+        h = _evaluate_health(ep["label"], raw_health, as_of_dt, probe_max_age_s, unknown_keys)
+        health_by_label[ep["label"]] = h
+        ep["health"] = h
+
+    budget_state = _evaluate_budget_state(manifest.get("budget_state"), unknown_keys)
+
+    raw_requests = manifest.get("requests")
+    if raw_requests is not None and not isinstance(raw_requests, list):
+        raise TargetFailure("malformed", "requests must be a list when provided", operation="model_gateway")
+
+    decisions: list[dict[str, Any]] = []
+    for idx, req in enumerate(raw_requests or []):
+        decisions.append(
+            _route_single_request(
+                req,
+                idx,
+                endpoints_by_label=endpoints_by_label,
+                health_by_label=health_by_label,
+                budget_state=budget_state,
+                gateway_allowlist=gateway_allowlist,
+                as_of_dt=as_of_dt,
+                default_ttl_s=decision_ttl_s,
+                seen_ids=seen_ids,
+                unknown_keys=unknown_keys,
+            )
+        )
+
+    routed_count = sum(1 for d in decisions if d["decision"] == "routed")
+    refused_count = sum(1 for d in decisions if d["decision"] == "refused")
+    counts = {
+        "endpoint_count": len(endpoints),
+        "request_count": len(decisions),
+        "routed_count": routed_count,
+        "refused_count": refused_count,
+        "unknown_field_count": len(unknown_keys),
+        "unknown_endpoint_count": sum(1 for ep in endpoints if ep["endpoint_status"] != "declared"),
+        "healthy_endpoint_count": sum(1 for ep in endpoints if ep["health"]["status"] == "healthy"),
+    }
+
+    data: dict[str, Any] = {
+        "schema": MODEL_GATEWAY_PORT_SCHEMA,
+        "gateway_id": gateway_id,
+        "as_of_utc": _fmt_utc(as_of_dt),
+        "in_place": True,
+        "vendored": False,
+        "live_inference_path": False,
+        "absence_claimable": False,
+        "budget_state": budget_state,
+        "allowlist": gateway_allowlist or [],
+        "endpoints": endpoints,
+        "decisions": decisions,
+        "unknown_keys": sorted(unknown_keys),
+        "counts": counts,
+        "limitations": list(_LIMITATIONS),
+    }
+    return make_envelope(
+        target_path=target_label,
+        detected_kind="model_gateway",
+        facets={"model_gateway": {"state": "available", "data": data}},
+    )
+
+
+def verify_routing_decision(
+    decision_or_env: dict[str, Any],
+    *,
+    expected_task_class: str | None = None,
+    expected_target: str | None = None,
+    seen_decision_ids: set[str] | None = None,
+    as_of_utc: str | None = None,
+) -> dict[str, Any]:
+    """Verify seal, re-derived debit digest, consistency invariants, replay, expiry, and target."""
+    if not isinstance(decision_or_env, dict):
+        raise TargetFailure("integrity", "Routing decision must be a JSON object", operation="verify_routing_decision")
+
+    if decision_or_env.get("schema") == "portal_core.envelope/1":
+        exp_ev = "ev:" + sha256_hex(canonical_json({k: v for k, v in decision_or_env.items() if k != "evidence_id"}))
+        if decision_or_env.get("evidence_id") != exp_ev:
+            raise TargetFailure("integrity", "Envelope evidence_id mismatch", operation="verify_routing_decision")
+        raise TargetFailure("selection", "Pass an individual decision dict from facets.model_gateway.data.decisions", operation="verify_routing_decision")
+
+    dec = decision_or_env
+    if dec.get("schema") != MODEL_ROUTING_DECISION_SCHEMA:
+        raise TargetFailure("integrity", f"Unexpected routing decision schema {dec.get('schema')!r}", operation="verify_routing_decision")
+
+    seal = dec.get("decision_seal")
+    if not isinstance(seal, str) or not seal.startswith(ROUTING_SEAL_PREFIX):
+        raise TargetFailure("integrity", "Missing or malformed decision_seal", operation="verify_routing_decision")
+    if seal != compute_decision_seal(dec):
+        raise TargetFailure("integrity", "decision_seal mismatch — decision forged or tampered", operation="verify_routing_decision")
+
+    dec_id = dec.get("decision_id")
+    if not isinstance(dec_id, str) or not dec_id.strip():
+        raise TargetFailure("integrity", "Missing decision_id", operation="verify_routing_decision")
+    if seen_decision_ids is not None and dec_id in seen_decision_ids:
+        raise TargetFailure("conflict", f"Replayed decision_id rejected: {dec_id!r}", operation="verify_routing_decision")
+
+    if dec.get("absence_claimable") is not False:
+        raise TargetFailure("integrity", "absence_claimable must be strict false", operation="verify_routing_decision")
+
+    if expected_task_class is not None and dec.get("task_class") != expected_task_class:
+        raise TargetFailure("conflict", f"Decision task_class mismatch: {dec.get('task_class')!r} != {expected_task_class!r}", operation="verify_routing_decision")
+    if expected_target is not None and dec.get("target") != expected_target:
+        raise TargetFailure("conflict", f"Decision target mismatch: {dec.get('target')!r} != {expected_target!r}", operation="verify_routing_decision")
+
+    if as_of_utc is not None:
+        ref_dt, ref_err = _parse_iso_utc(as_of_utc)
+        exp_dt, exp_err = _parse_iso_utc(dec.get("expires_at_utc"))
+        if ref_err is not None or ref_dt is None or exp_err is not None or exp_dt is None:
+            raise TargetFailure("integrity", "Invalid decision expiry timestamp", operation="verify_routing_decision")
+        if exp_dt <= ref_dt:
+            raise TargetFailure("integrity", f"Routing decision {dec_id!r} expired at {dec.get('expires_at_utc')}", operation="verify_routing_decision")
+
+    debit = dec.get("ledger_debit")
+    if not isinstance(debit, dict):
+        raise TargetFailure("integrity", "Missing ledger_debit object", operation="verify_routing_decision")
+    if debit.get("debit_digest") != _compute_debit_digest(debit):
+        raise TargetFailure("integrity", "ledger_debit.debit_digest mismatch", operation="verify_routing_decision")
+
+    if dec.get("decision") == "routed":
+        chosen = dec.get("chosen_endpoint")
+        allowlist = dec.get("effective_allowlist") or []
+        if allowlist and chosen not in allowlist:
+            raise TargetFailure("integrity", "Inconsistent decision: chosen_endpoint violates effective_allowlist", operation="verify_routing_decision")
+        bounds = dec.get("applied_bounds")
+        if not isinstance(bounds, dict):
+            raise TargetFailure("integrity", "Routed decision missing applied_bounds", operation="verify_routing_decision")
+        _validate_loop_count(bounds.get("loop_count"), "applied_bounds.loop_count")
+        if dec.get("cost_class") == "cap_metered":
+            if dec.get("budget_status") != "within_budget":
+                raise TargetFailure("integrity", "Inconsistent decision: cap_metered route without within_budget status", operation="verify_routing_decision")
+            if not _is_valid_digest(debit.get("receipt_digest")):
+                raise TargetFailure("integrity", "Inconsistent decision: cap_metered route missing valid receipt_digest", operation="verify_routing_decision")
+        elif dec.get("cost_class") == "local_free":
+            cap_d = debit.get("cap_pct_debit")
+            if not _is_strict_number(cap_d) or float(cap_d) != 0.0:
+                raise TargetFailure("integrity", "Inconsistent decision: local_free route must have 0.0 cap_pct_debit", operation="verify_routing_decision")
+        else:
+            raise TargetFailure("integrity", f"Invalid cost_class on routed decision: {dec.get('cost_class')!r}", operation="verify_routing_decision")
+    elif dec.get("decision") == "refused":
+        if debit.get("debit_allowed") is not False:
+            raise TargetFailure("integrity", "Refused decision cannot allow debit", operation="verify_routing_decision")
+    else:
+        raise TargetFailure("integrity", f"Unexpected decision state {dec.get('decision')!r}", operation="verify_routing_decision")
+
+    return dec
+
+
+def record_completion_debit(
+    decision: dict[str, Any],
+    *,
+    receipt_digest: str | None,
+    actual_tokens: int,
+    actual_loops: int,
+    actual_cap_pct: float | None = None,
+    seen_decision_ids: set[str] | None = None,
+    expected_task_class: str | None = None,
+    expected_target: str | None = None,
+    as_of_utc: str | None = None,
+) -> dict[str, Any]:
+    """Bind a completion debit to a verified routing decision and receipt digest (rejecting replays)."""
+    dec = verify_routing_decision(
+        decision,
+        expected_task_class=expected_task_class,
+        expected_target=expected_target,
+        seen_decision_ids=seen_decision_ids,
+        as_of_utc=as_of_utc,
+    )
+    if dec["decision"] != "routed":
+        raise TargetFailure("integrity", "Cannot debit a refused routing decision", operation="record_completion_debit")
+    if not _is_strict_int(actual_tokens) or actual_tokens <= 0:
+        raise TargetFailure("malformed", "actual_tokens must be a strict positive integer", operation="record_completion_debit")
+    _validate_loop_count(actual_loops, "actual_loops")
+
+    cost_class = dec["cost_class"]
+    if cost_class == "cap_metered":
+        if not _is_valid_digest(receipt_digest):
+            raise TargetFailure("integrity", "cap_metered debit requires a valid receipt_digest", operation="record_completion_debit")
+        if actual_cap_pct is None or not _is_strict_number(actual_cap_pct) or float(actual_cap_pct) < 0.0:
+            raise TargetFailure("malformed", "cap_metered debit requires finite non-negative actual_cap_pct", operation="record_completion_debit")
+        cap_debit = float(actual_cap_pct)
+    else:
+        if actual_cap_pct is not None and (not _is_strict_number(actual_cap_pct) or float(actual_cap_pct) != 0.0):
+            raise TargetFailure("integrity", "local_free route must debit 0.0 cap_pct", operation="record_completion_debit")
+        cap_debit = 0.0
+
+    if seen_decision_ids is not None:
+        seen_decision_ids.add(dec["decision_id"])
+
+    debit_record: dict[str, Any] = {
+        "schema": MODEL_DEBIT_SCHEMA,
+        "decision_id": dec["decision_id"],
+        "decision_seal": dec["decision_seal"],
+        "chosen_endpoint": dec["chosen_endpoint"],
+        "cost_class": cost_class,
+        "receipt_digest": receipt_digest.strip() if isinstance(receipt_digest, str) and receipt_digest.strip() else None,
+        "cap_pct_debit": cap_debit,
+        "tokens_debit": actual_tokens,
+        "loops_debit": actual_loops,
+        "recorded_at_utc": as_of_utc or utc_now_iso(),
+    }
+    debit_record["debit_digest"] = _compute_debit_digest(debit_record)
+    return debit_record
+
+
+def run_model_gateway_manifest(manifest_path: str | Path) -> dict[str, Any]:
+    """Run model gateway routing on a manifest and pack portalb bundle + kg_triples."""
+    env = evaluate_model_gateway(manifest_path)
+    data = env["facets"]["model_gateway"]["data"]
+    core_bundle: dict[str, Any] = {
+        "schema": "portal_core.bundle/2",
+        "evidence_format": 2,
+        "harness": "harness-portal-hub",
+        "case_id": data["gateway_id"],
+        "envelope_count": 1,
+        "envelopes": [env],
+    }
+    core_bundle["bundle_id"] = "portalb:" + sha256_hex(canonical_json(core_bundle))
+    kg_triples = export_kg_triples(core_bundle)
+    return {
+        "schema": MODEL_GATEWAY_REPORT_SCHEMA,
+        "harness": "harness-portal-hub",
+        "gateway_id": data["gateway_id"],
+        "in_place": True,
+        "vendored": False,
+        "live_inference_path": False,
+        "absence_claimable": False,
+        "counts": data["counts"],
+        "budget_state": data["budget_state"],
+        "decisions": data["decisions"],
+        "limitations": data["limitations"],
+        "bundle": core_bundle,
+        "kg_triples": kg_triples,
+    }

@@ -116,6 +116,31 @@ def export_kg_triples(bundle: dict[str, Any]) -> dict[str, Any]:
                 triples.append({"subject": usubj, "predicate": "has_typing_status", "object": "unknown", "provenance": ev, "inferred": False})
                 triples.append({"subject": usubj, "predicate": "has_http_method", "object": str(uep.get("method") or "UNKNOWN"), "provenance": ev, "inferred": False})
                 triples.append({"subject": usubj, "predicate": "has_mutating_flag", "object": "unknown" if uep.get("mutating") is None else str(uep["mutating"]).lower(), "provenance": ev, "inferred": False})
+        if "model_gateway" in facets:
+            d = facets["model_gateway"]["data"]
+            gw = f"model_gateway:{d['gateway_id']}"
+            triples.append({"subject": bid, "predicate": "has_model_gateway", "object": gw, "provenance": ev, "inferred": False})
+            triples.append({"subject": gw, "predicate": "has_absence_claimable", "object": str(bool(d.get("absence_claimable", False))).lower(), "provenance": ev, "inferred": False})
+            triples.append({"subject": gw, "predicate": "has_live_inference_path", "object": str(bool(d.get("live_inference_path", False))).lower(), "provenance": ev, "inferred": False})
+            for ep in d.get("endpoints") or []:
+                esubj = f"model_endpoint:{ep['label']}"
+                triples.append({"subject": gw, "predicate": "exposes_model_endpoint", "object": esubj, "provenance": ev, "inferred": False})
+                triples.append({"subject": esubj, "predicate": "has_endpoint_kind", "object": str(ep["kind"]), "provenance": ev, "inferred": False})
+                triples.append({"subject": esubj, "predicate": "has_cost_class", "object": str(ep["cost_class"]), "provenance": ev, "inferred": False})
+                triples.append({"subject": esubj, "predicate": "has_health_status", "object": str((ep.get("health") or {}).get("status") or "unknown"), "provenance": ev, "inferred": False})
+                lc = (ep.get("bounds") or {}).get("loop_count")
+                if lc is not None:
+                    triples.append({"subject": esubj, "predicate": "has_loop_bound", "object": str(lc), "provenance": ev, "inferred": False})
+            for dec in d.get("decisions") or []:
+                dsubj = f"routing_decision:{dec['decision_id']}"
+                triples.append({"subject": gw, "predicate": "has_routing_decision", "object": dsubj, "provenance": ev, "inferred": False})
+                triples.append({"subject": dsubj, "predicate": "has_decision_status", "object": str(dec["decision"]), "provenance": ev, "inferred": False})
+                triples.append({"subject": dsubj, "predicate": "has_decision_seal", "object": str(dec.get("decision_seal") or ""), "provenance": ev, "inferred": False})
+                if dec.get("chosen_endpoint"):
+                    triples.append({"subject": dsubj, "predicate": "routed_to_endpoint", "object": f"model_endpoint:{dec['chosen_endpoint']}", "provenance": ev, "inferred": False})
+                deb = dec.get("ledger_debit") or {}
+                if deb.get("debit_digest"):
+                    triples.append({"subject": dsubj, "predicate": "has_debit_digest", "object": str(deb["debit_digest"]), "provenance": ev, "inferred": False})
     return {"schema": "portal_core.kg_triples/1", "harness": hname, "triples": triples, "triple_count": len(triples)}
 
 

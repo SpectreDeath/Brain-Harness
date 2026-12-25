@@ -1,0 +1,123 @@
+{
+  "gateway_id": "fleet-model-gateway",
+  "case_id": "Case-MG",
+  "as_of_utc": "2026-12-25T16:00:00Z",
+  "probe_max_age_s": 300,
+  "decision_ttl_s": 600,
+  "endpoints": [
+    {
+      "label": "frontier-planner",
+      "kind": "frontier",
+      "transport": "openai_compatible_http",
+      "endpoint_url": "https://api.frontier.example/v1",
+      "in_place": true,
+      "vendored": false,
+      "cost_class": "cap_metered",
+      "bounds": {
+        "max_tokens": 8192,
+        "max_loops": 1,
+        "context_limit": 128000,
+        "max_cost_pct": 25.0
+      },
+      "fallbacks": [
+        "fast-executor",
+        "local-looped-llama"
+      ],
+      "description": "Declared frontier planner endpoint (inert data, no live API key or call path)."
+    },
+    {
+      "label": "fast-executor",
+      "kind": "executor",
+      "transport": "openai_compatible_http",
+      "endpoint_url": "https://api.executor.example/v1",
+      "in_place": true,
+      "vendored": false,
+      "cost_class": "cap_metered",
+      "bounds": {
+        "max_tokens": 4096,
+        "max_loops": 1,
+        "context_limit": 64000,
+        "max_cost_pct": 10.0
+      },
+      "fallbacks": [
+        "local-looped-llama"
+      ],
+      "description": "Declared fast executor endpoint (inert data, no live API key or call path)."
+    },
+    {
+      "label": "local-looped-llama",
+      "kind": "local",
+      "transport": "loopback_http",
+      "endpoint_url": "http://127.0.0.1:11434/v1",
+      "in_place": true,
+      "vendored": false,
+      "runtime": "llama.cpp",
+      "loop_control": "startup_bound",
+      "cost_class": "local_free",
+      "bounds": {
+        "max_tokens": 4096,
+        "loop_count": 2,
+        "max_loops": 4,
+        "context_limit": 32768
+      },
+      "fallbacks": [],
+      "description": "Local llama.cpp-style loopback endpoint; loop_count is startup-bound (restart or second instance to change)."
+    }
+  ],
+  "health_probes": {
+    "frontier-planner": {
+      "status": "healthy",
+      "probed_at_utc": "2026-12-25T15:59:00Z",
+      "latency_ms": 180
+    },
+    "fast-executor": {
+      "status": "healthy",
+      "probed_at_utc": "2026-12-25T15:59:00Z",
+      "latency_ms": 65
+    },
+    "local-looped-llama": {
+      "status": "healthy",
+      "probed_at_utc": "2026-12-25T15:59:00Z",
+      "latency_ms": 12
+    }
+  },
+  "budget_state": {
+    "scope_type": "run",
+    "scope_id": "Case-MG-run-1",
+    "spend_coverage": "complete",
+    "cap_pct_limit": 100.0,
+    "cap_pct_spent": 20.0,
+    "max_tokens": 500000,
+    "tokens_spent": 50000,
+    "max_loops": 100,
+    "loops_spent": 10
+  },
+  "requests": [
+    {
+      "decision_id": "dec-plan-1",
+      "task_class": "plan",
+      "target": "Case-MG-planner",
+      "requested_tokens": 2048,
+      "context_tokens": 8000,
+      "estimated_cap_pct": 4.0,
+      "receipt_digest": "compb:1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    {
+      "decision_id": "dec-exec-1",
+      "task_class": "execute",
+      "target": "Case-MG-executor",
+      "requested_tokens": 1536,
+      "context_tokens": 4000,
+      "estimated_cap_pct": 1.5,
+      "receipt_digest": "compb:2222222222222222222222222222222222222222222222222222222222222222"
+    },
+    {
+      "decision_id": "dec-triage-1",
+      "task_class": "triage",
+      "target": "Case-MG-triage",
+      "requested_tokens": 1024,
+      "context_tokens": 2000
+    }
+  ],
+  "notes": "Synthetic model-gateway fixture manifest; zero live calls, zero real API keys, generic labels only."
+}

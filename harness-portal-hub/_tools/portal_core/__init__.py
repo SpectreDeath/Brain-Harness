@@ -48,6 +48,17 @@ from .mcp_bridge import (
     build_mcp_jsonrpc_frame,
     format_contract_refusal,
 )
+from .model_gateway import (
+    MODEL_DEBIT_SCHEMA,
+    MODEL_GATEWAY_PORT_SCHEMA,
+    MODEL_GATEWAY_REPORT_SCHEMA,
+    MODEL_ROUTING_DECISION_SCHEMA,
+    compute_decision_seal,
+    evaluate_model_gateway,
+    record_completion_debit,
+    run_model_gateway_manifest,
+    verify_routing_decision,
+)
 from .pipeline import export_kg_triples, run_pipeline, verify_bundle
 from .registry import ALL_PORTAL_KINDS, load_registry, register_portal
 
@@ -57,6 +68,10 @@ __all__ = [
     "API_SURFACE_SCHEMA",
     "Budgets",
     "MCP_GATEWAY_PORT_SCHEMA",
+    "MODEL_DEBIT_SCHEMA",
+    "MODEL_GATEWAY_PORT_SCHEMA",
+    "MODEL_GATEWAY_REPORT_SCHEMA",
+    "MODEL_ROUTING_DECISION_SCHEMA",
     "OPTIONAL_DRIVER_MODULES",
     "Opinion",
     "ProfileSecretStore",
@@ -83,6 +98,7 @@ __all__ = [
     "build_mcp_jsonrpc_frame",
     "canonical_json",
     "check_mcp_gateway_tool_allowed",
+    "compute_decision_seal",
     "compute_surface_seal",
     "connections_health",
     "cumulative_fuse",
@@ -90,6 +106,7 @@ __all__ = [
     "discover_api_surface",
     "discover_connections",
     "evaluate_kinetic_action",
+    "evaluate_model_gateway",
     "export_kg_triples",
     "fetch_local_source",
     "filter_subprocess_env",
@@ -102,10 +119,12 @@ __all__ = [
     "make_envelope",
     "probe_connection",
     "query_sqlite_readonly",
+    "record_completion_debit",
     "register_portal",
     "resolve_connection_ref",
     "route_acp_handoff",
     "run_api_surface_manifest",
+    "run_model_gateway_manifest",
     "run_pipeline",
     "scrub_uri_credentials",
     "serve_connection",
@@ -115,4 +134,5 @@ __all__ = [
     "validate_agent_card",
     "verify_bundle",
     "verify_connection",
+    "verify_routing_decision",
 ]

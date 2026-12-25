@@ -1,0 +1,75 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "model_gateway_kg_chain",
+  "description": "Evaluate quota-aware model gateway routing manifest (frontier planner, fast executor, startup-bound local looped model) bound to fleet budget ledger debits with zero live inference calls, then fuse routing decision and provenance triples into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Route model task classes through declared endpoints with quota, health, allowlist, and receipt-digest enforcement, and fuse sealed routing decision triples into the Knowledge Graph.",
+    "tags": [
+      "model-gateway",
+      "quota-aware",
+      "budget-ledger",
+      "looped-model",
+      "routing-receipt",
+      "unknown-honesty",
+      "knowledge",
+      "portal-hub"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-25T16:00:00Z",
+    "last_receipt_id": "compb:541ac6e111cb3804fc7a3a3ee634ca79ee94e836fc7235f92b8f4a034ac03d53",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "route_model",
+      "harness": "harness-portal-hub",
+      "args": [
+        "route-model",
+        "conn:portal-hub-model-gateway-manifest-json",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "args": [
+        "fuse",
+        "${steps.route_model.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "model_gateway_triples": {
+          "from": "route_model.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused quota-aware model gateway endpoint, startup-bound loop limit, routing decision seal, and ledger debit digest KG triples."
+    }
+  ]
+}

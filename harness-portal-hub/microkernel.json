@@ -23,7 +23,8 @@
     "lazy_mcp_cli_manifest",
     "subprocess_env_scrubbing",
     "external_mcp_gateway_port",
-    "typed_api_surface_discovery"
+    "typed_api_surface_discovery",
+    "quota_aware_model_gateway"
   ],
   "task_loop": {
     "stages": [

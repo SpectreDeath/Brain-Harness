@@ -2,13 +2,13 @@
   "schema": "compose_core.landscape_graph/1",
   "subject": "spawned-harnesses:landscape",
   "harness_count": 29,
-  "capability_count": 230,
-  "declared_capability_count": 190,
-  "unique_declared_capability_count": 189,
-  "ontology_capability_count": 230,
+  "capability_count": 231,
+  "declared_capability_count": 191,
+  "unique_declared_capability_count": 190,
+  "ontology_capability_count": 231,
   "snap_edge_count": 65,
   "delegation_count": 62,
-  "triple_count": 851,
+  "triple_count": 853,
   "harnesses": {
     "harness-agent-reliability": {
       "harness": "harness-agent-reliability",
@@ -2353,7 +2353,8 @@
         "lazy_mcp_cli_manifest",
         "subprocess_env_scrubbing",
         "external_mcp_gateway_port",
-        "typed_api_surface_discovery"
+        "typed_api_surface_discovery",
+        "quota_aware_model_gateway"
       ],
       "requires_ports": [
         "action_proposal/1",
@@ -2423,7 +2424,8 @@
         "connections-export",
         "connections-import",
         "connections-map",
-        "discover-api"
+        "discover-api",
+        "route-model"
       ],
       "domain_tags": [
         "portal",
@@ -5347,6 +5349,17 @@
         "objections"
       ]
     },
+    "quota_aware_model_gateway": {
+      "id": "quota_aware_model_gateway",
+      "parent": "portal_connectors",
+      "aliases": [
+        "model gateway",
+        "quota aware",
+        "looped model",
+        "route-model",
+        "routing decision"
+      ]
+    },
     "rdap_dns_ct_recon": {
       "id": "rdap_dns_ct_recon",
       "parent": "osint_investigation",
@@ -6603,6 +6616,10 @@
     {
       "child": "questio_dialectical_gate",
       "parent": "epistemic_analysis"
+    },
+    {
+      "child": "quota_aware_model_gateway",
+      "parent": "portal_connectors"
     },
     {
       "child": "rdap_dns_ct_recon",
@@ -8900,6 +8917,16 @@
       ]
     },
     {
+      "recipe_id": "model_gateway_kg_chain",
+      "path": "recipes/model_gateway_kg_chain.json",
+      "description": "Evaluate quota-aware model gateway routing manifest (frontier planner, fast executor, startup-bound local looped model) bound to fleet budget ledger debits with zero live inference calls, then fuse routing decision and provenance triples into the Knowledge Graph.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
       "recipe_id": "osint_gis_kg_ontology",
       "path": "recipes/osint_gis_kg_ontology.json",
       "description": "Passive OSINT + Geospatial GIS -> Knowledge Graph triple fusion -> Ontology Spider cycle-safe .dialog reasoning.",
@@ -10125,6 +10152,13 @@
       "subject": "cap:questio_dialectical_gate",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:epistemic_analysis",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
+      "subject": "cap:quota_aware_model_gateway",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:portal_connectors",
       "provenance": "comp:capability_ontology",
       "inferred": false
     },
@@ -13626,6 +13660,13 @@
     },
     {
       "subject": "harness-portal-hub",
+      "predicate": "ACTIVATES",
+      "object": "cap:quota_aware_model_gateway",
+      "provenance": "comp:microkernel:harness-portal-hub",
+      "inferred": false
+    },
+    {
+      "subject": "harness-portal-hub",
       "predicate": "REQUIRES",
       "object": "port:action_proposal/1",
       "provenance": "comp:microkernel:harness-portal-hub",
@@ -15361,5 +15402,5 @@
       }
     }
   ],
-  "landscape_sha256": "fcfa133b3899fd1627339e6afbb944b6b4949c00a65e1dfa0c2b832f1f2b8a68"
+  "landscape_sha256": "7ccce7c4f919edb3295adaf47852fbe3dacd45365f3d358be7cc3dd7bd14643d"
 }

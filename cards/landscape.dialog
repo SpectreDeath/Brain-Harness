@@ -243,6 +243,7 @@ activates(harness_portal_hub, lazy_mcp_cli_manifest).
 activates(harness_portal_hub, subprocess_env_scrubbing).
 activates(harness_portal_hub, external_mcp_gateway_port).
 activates(harness_portal_hub, typed_api_surface_discovery).
+activates(harness_portal_hub, quota_aware_model_gateway).
 requires_port(harness_portal_hub, action_proposal_1).
 requires_port(harness_portal_hub, json_any).
 provides_port(harness_portal_hub, pipeline_report_1).
@@ -530,6 +531,7 @@ sub_capability(prompt_budget_audit, context_engineering).
 sub_capability(property_graph_ingestion, knowledge_engineering).
 sub_capability(provo_explainability, ontology_reasoning).
 sub_capability(questio_dialectical_gate, epistemic_analysis).
+sub_capability(quota_aware_model_gateway, portal_connectors).
 sub_capability(rdap_dns_ct_recon, osint_investigation).
 sub_capability(redteam_eval, security_forensics).
 sub_capability(reliability_calibration, agent_reliability).
