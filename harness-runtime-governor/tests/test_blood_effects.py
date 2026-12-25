@@ -116,3 +116,11 @@ def test_relabelled_fake_blocked_via_gov_adapter() -> None:
     with pytest.raises(io_guard.TargetFailure) as exc:
         gov_be.evaluate_blood_effects(manifest)
     assert exc.value.failure_kind == "access"
+
+
+def test_duplicate_step_id_blocked_via_gov_adapter() -> None:
+    manifest = json.loads(FIXTURE_MANIFEST.read_text(encoding="utf-8"))
+    manifest["steps"].append(copy.deepcopy(manifest["steps"][0]))
+    with pytest.raises(io_guard.TargetFailure) as exc:
+        gov_be.evaluate_blood_effects(manifest)
+    assert exc.value.failure_kind == "conflict"

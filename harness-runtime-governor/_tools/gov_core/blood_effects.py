@@ -44,6 +44,7 @@ def _map_blood_failure(exc: BloodEffectsFailure, *, operation: str, path: Path |
         "undeclared_failure": "access",
         "missing_handler": "access",
         "fake_leak_to_prod": "access",
+        "duplicate_step_id": "conflict",
         "forged_replay": "integrity",
         "integrity": "integrity",
         "malformed": "malformed",

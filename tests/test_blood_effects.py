@@ -748,3 +748,115 @@ def test_negative_relabelled_fake_canned_responses_refused_on_prod(tmp_path: Pat
     )
     assert rep_test["used_fakes"] is True
     assert rep_test["prod_eligible"] is False
+
+
+# ---------------------------------------------------------------------------
+# Item 2: Duplicate and near-duplicate step IDs rejected outright
+# ---------------------------------------------------------------------------
+
+
+def test_negative_duplicate_and_near_duplicate_step_ids_rejected() -> None:
+    """Policy verdict: exact duplicates and case/internal-whitespace near-duplicates raise
+    `duplicate_step_id` (mapped to `conflict`); leading/trailing whitespace raises `malformed`.
+    Zero last-wins, zero merge.
+    """
+    cat = build_catalog(REPO_ROOT)
+
+    def _manifest_with_steps(steps: list[dict[str, Any]], *, surface: str = "test") -> dict[str, Any]:
+        return {
+            "schema": be.BLOOD_EFFECTS_MANIFEST_SCHEMA,
+            "case_id": "Case-Dup-Steps",
+            "surface": surface,
+            "strict_effects": True,
+            "fail_on_unknown_fails": False,
+            "steps": steps,
+            "boundary_handlers": {},
+            "boundary_calls": [],
+        }
+
+    # 1. Exact duplicate step ID
+    exact_dup_steps = [
+        {"id": "load", "needs": {"services": ["kv.store"]}, "fails": {"errors": ["io"]}, "performed_effects": ["kv.store"]},
+        {"id": "load", "needs": {"services": ["kv.store"]}, "fails": {"errors": ["io"]}, "performed_effects": ["kv.store"]},
+    ]
+    with pytest.raises(be.BloodEffectsFailure) as e1:
+        be.evaluate_blood_effects_manifest(_manifest_with_steps(exact_dup_steps))
+    assert e1.value.failure_kind == "duplicate_step_id"
+
+    dup_recipe = {
+        "schema": "compose_core.recipe/1",
+        "recipe_id": "dup_step_recipe",
+        "effects_strict": True,
+        "steps": [
+            {"id": "s1", "harness": "harness-knowledge-graph", "args": ["export-triples", "fixtures/sample.json"], "stdout_port": "kg_triples/1", "needs": {"services": ["subprocess.exec", "fs.read"]}, "fails": {"errors": ["io"]}},
+            {"id": "s1", "harness": "harness-knowledge-graph", "args": ["export-triples", "fixtures/sample.json"], "stdout_port": "kg_triples/1", "needs": {"services": ["subprocess.exec", "fs.read"]}, "fails": {"errors": ["io"]}},
+        ],
+    }
+    with pytest.raises(be.BloodEffectsFailure) as e1_chk:
+        be.check_recipe_effects(dup_recipe, strict=True)
+    assert e1_chk.value.failure_kind == "duplicate_step_id"
+
+    with pytest.raises(ComposeFailure) as e1_val:
+        validate_recipe(dup_recipe, cat, strict_effects=True)
+    assert e1_val.value.failure_kind == "conflict"
+
+    # 2. Duplicate with different needs/fails -> rejected outright (no last-wins, no merge)
+    diff_nf_steps = [
+        {"id": "load", "needs": {"services": ["kv.store"]}, "fails": {"errors": ["io"]}, "performed_effects": ["kv.store"]},
+        {"id": "load", "needs": {"services": ["kv.store", "clock.utc"]}, "fails": {"errors": ["timeout"]}, "performed_effects": ["kv.store", "clock.utc"]},
+    ]
+    with pytest.raises(be.BloodEffectsFailure) as e2:
+        be.evaluate_blood_effects_manifest(_manifest_with_steps(diff_nf_steps))
+    assert e2.value.failure_kind == "duplicate_step_id"
+
+    # 3. Duplicate where the second step carries an inline fake/provide override
+    dup_with_fake = [
+        {"id": "load", "needs": {"services": ["kv.store"]}, "fails": {"errors": ["io"]}, "performed_effects": ["kv.store"]},
+        {
+            "id": "load",
+            "needs": {"services": ["kv.store"]},
+            "fails": {"errors": ["io"]},
+            "performed_effects": ["kv.store"],
+            "provide": {"kv.store": {"service": "kv.store", "handler_kind": "fake", "is_fake": True}},
+        },
+    ]
+    with pytest.raises(be.BloodEffectsFailure) as e3_test:
+        be.evaluate_blood_effects_manifest(_manifest_with_steps(dup_with_fake, surface="test"))
+    assert e3_test.value.failure_kind == "duplicate_step_id"
+    with pytest.raises(be.BloodEffectsFailure) as e3_prod:
+        be.evaluate_blood_effects_manifest(_manifest_with_steps(dup_with_fake, surface="prod"))
+    assert e3_prod.value.failure_kind in ("duplicate_step_id", "fake_leak_to_prod")
+
+    # 4. Near-duplicates differing only by case or internal whitespace -> duplicate_step_id;
+    #    leading/trailing whitespace -> malformed.
+    for id_a, id_b, expected_kind in (
+        ("load", "Load", "duplicate_step_id"),
+        ("load", "LOAD", "duplicate_step_id"),
+        ("load step", "load  step", "duplicate_step_id"),
+        ("load", " load ", "malformed"),
+        ("load", "load ", "malformed"),
+    ):
+        with pytest.raises(be.BloodEffectsFailure) as e_nd:
+            be.evaluate_blood_effects_manifest(
+                _manifest_with_steps(
+                    [
+                        {"id": id_a, "needs": {"services": ["kv.store"]}, "fails": {"errors": ["io"]}, "performed_effects": ["kv.store"]},
+                        {"id": id_b, "needs": {"services": ["kv.store"]}, "fails": {"errors": ["io"]}, "performed_effects": ["kv.store"]},
+                    ]
+                )
+            )
+        assert e_nd.value.failure_kind == expected_kind, f"{id_a!r} vs {id_b!r}: got {e_nd.value.failure_kind}"
+
+    # 5. Unique step IDs still pass
+    unique_rep = be.evaluate_blood_effects_manifest(
+        _manifest_with_steps(
+            [
+                {"id": "load", "needs": {"services": ["kv.store"]}, "fails": {"errors": ["io"]}, "performed_effects": ["kv.store"]},
+                {"id": "compute", "needs": {"services": ["kv.store"]}, "fails": {"errors": ["io"]}, "performed_effects": ["kv.store"]},
+                {"id": "emit", "needs": {"services": ["kv.store"]}, "fails": {"errors": ["io"]}, "performed_effects": ["kv.store"]},
+            ],
+            surface="prod",
+        )
+    )
+    assert unique_rep["effects_audit"]["step_count"] == 3
+    assert unique_rep["prod_eligible"] is True

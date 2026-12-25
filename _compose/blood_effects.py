@@ -73,6 +73,7 @@ def map_blood_failure_to_compose(
         "undeclared_failure": "access",
         "missing_handler": "access",
         "fake_leak_to_prod": "access",
+        "duplicate_step_id": "conflict",
         "forged_replay": "integrity",
         "integrity": "integrity",
         "malformed": "malformed",
@@ -289,6 +290,28 @@ def infer_recipe_step_effects(step: Mapping[str, Any], *, hooks_active: bool = F
     return sorted(effects)
 
 
+def _validate_step_id(raw_id: Any, *, field: str = "step.id") -> str:
+    """Require a non-empty string step id with no leading or trailing whitespace."""
+    if not isinstance(raw_id, str) or not raw_id:
+        raise BloodEffectsFailure(
+            "malformed",
+            f"Step missing non-empty string 'id': {raw_id!r}",
+            field=field,
+        )
+    if raw_id != raw_id.strip():
+        raise BloodEffectsFailure(
+            "malformed",
+            f"Step id must not have leading/trailing whitespace: {raw_id!r}",
+            field=field,
+        )
+    return raw_id
+
+
+def _canonical_step_id(step_id: str) -> str:
+    """Collapse internal whitespace and casefold to detect near-duplicate step IDs."""
+    return re.sub(r"\s+", " ", step_id).casefold()
+
+
 def check_step_effects(
     step: Mapping[str, Any],
     *,
@@ -302,9 +325,7 @@ def check_step_effects(
     surf = validate_surface(surface)
     if not isinstance(step, Mapping):
         raise BloodEffectsFailure("malformed", "Step entry must be an object", field="step")
-    step_id = str(step.get("id") or "").strip()
-    if not step_id:
-        raise BloodEffectsFailure("malformed", "Step missing non-empty 'id'", field="step.id")
+    step_id = _validate_step_id(step.get("id"), field="step.id")
 
     _check_inline_provide_not_prod(step, surface=surf, context=f"step {step_id!r}")
     needs = parse_step_needs(step.get("needs"), step_id=step_id)
@@ -366,14 +387,35 @@ def check_recipe_effects(
         raise BloodEffectsFailure("malformed", "Recipe 'steps' must be a list", field="steps")
 
     obs_map = observed_by_step or {}
+    seen_exact: set[str] = set()
+    seen_canonical: dict[str, str] = {}
+    validated_steps: list[tuple[str, Mapping[str, Any]]] = []
+    for idx, raw_st in enumerate(raw_steps):
+        if not isinstance(raw_st, Mapping):
+            raise BloodEffectsFailure("malformed", "Each recipe step must be an object", field=f"steps[{idx}]")
+        sid = _validate_step_id(raw_st.get("id"), field=f"steps[{idx}].id")
+        if sid in seen_exact:
+            raise BloodEffectsFailure(
+                "duplicate_step_id",
+                f"Duplicate step id {sid!r} in recipe",
+                field=f"steps[{idx}].id",
+            )
+        canon = _canonical_step_id(sid)
+        if canon in seen_canonical:
+            raise BloodEffectsFailure(
+                "duplicate_step_id",
+                f"Near-duplicate step id {sid!r} collides with {seen_canonical[canon]!r} (case/whitespace-insensitive uniqueness enforced)",
+                field=f"steps[{idx}].id",
+            )
+        seen_exact.add(sid)
+        seen_canonical[canon] = sid
+        validated_steps.append((sid, raw_st))
+
     step_audits: list[dict[str, Any]] = []
     unknown_fails_steps: list[str] = []
     undeclared_needs_steps: list[str] = []
 
-    for raw_st in raw_steps:
-        if not isinstance(raw_st, Mapping):
-            raise BloodEffectsFailure("malformed", "Each recipe step must be an object", field="steps")
-        sid = str(raw_st.get("id") or "")
+    for sid, raw_st in validated_steps:
         audit = check_step_effects(
             raw_st,
             observed_effects=obs_map.get(sid),
@@ -1723,7 +1765,14 @@ def evaluate_blood_effects_manifest(
     raw_calls = manifest.get("boundary_calls") or []
     if not isinstance(raw_calls, list):
         raise BloodEffectsFailure("malformed", "Manifest 'boundary_calls' must be a list", field="boundary_calls")
-    steps_by_id = {str(st.get("id") or ""): st for st in steps if isinstance(st, Mapping)}
+    steps_by_id: dict[str, Mapping[str, Any]] = {}
+    for idx, st in enumerate(steps):
+        if not isinstance(st, Mapping):
+            continue
+        sid = _validate_step_id(st.get("id"), field=f"steps[{idx}].id")
+        if sid in steps_by_id:
+            raise BloodEffectsFailure("duplicate_step_id", f"Duplicate step id {sid!r} in manifest", field=f"steps[{idx}].id")
+        steps_by_id[sid] = st
     calls_by_step: dict[str, list[Mapping[str, Any]]] = {}
     for idx, call in enumerate(raw_calls):
         if not isinstance(call, Mapping):
