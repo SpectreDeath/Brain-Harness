@@ -8,6 +8,7 @@ Entrypoint: `python _compose/compose_cli.py`
 - `route "<query>" [--top 5]` — rank matching harnesses using mission, tools, domain tags, and out-of-scope penalties, plus show direct snap-together edges.
 - `list-connections [--from HARNESS] [--to HARNESS] [--port PORT]` — list typed `from -> to (port)` snap-together edges.
 - `validate-recipe <recipe.json>` — verify step references, port compatibility, and Kahn topological ordering.
+- `check-effects <recipe.json> [--strict|--no-strict] [--surface prod|test]` — audit step `needs{services}`/`fails{errors}` effect declarations (blood-effects checker), refuse undeclared effects in strict mode and fake overrides on `prod`, and report missing `fails` as `unknown` (`absence_claimable: false`).
 - `run <recipe.json> [--run-dir DIR] [--dry-run] [--scrub-secrets] [--detail summary|complete] [--record-memory] [--memory-file PATH] [-o receipt.json]` — execute a recipe across isolated harness subprocesses (with optional `*KEY*`/`*SECRET*`/`*TOKEN*` env scrubbing, and optional recording of the episode into `cards/snap_memory.json`).
 - `inspect-receipt <receipt.json> [--run-dir DIR]` — verify `compb:<sha256>` integrity checksum and on-disk step artifacts on a saved run receipt.
 - `microkernel-check [--harness NAME]` — validate `harness-*/microkernel.json` contracts, task loops, ports, and boundary delegations.
