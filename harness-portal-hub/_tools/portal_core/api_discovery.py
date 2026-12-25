@@ -192,6 +192,7 @@ _LIMITATIONS: list[str] = [
     "External $ref targets are never fetched or opened and always remain unresolved/unknown; circular and dangling local $ref targets also block completeness.",
     "apis: seals are unkeyed SHA-256 tamper-evident checksums (not keyed cryptographic signatures); a fully re-sealed, self-consistent forgery without a secret key is out of scope unless keyed signing is introduced.",
     "Dynamic JS routes, undocumented runtime handlers, live server-side auth/rate-limit enforcement, and non-OpenAPI/non-HTML-form specs (GraphQL SDL, gRPC .proto, WSDL, HAR) are out of scope.",
+    "De-scoped OpenAPI schema edge residuals: servers: null (treated as absent/unspecified host), invalid/out-of-range port numbers in servers URLs (e.g. https://api.example.com:99999), and strict OpenAPI 3.x minor-version allowlisting (any ^3.\\d+(?:\\.\\d+)?$ such as 3.999 is accepted by the version regex).",
 ]
 
 

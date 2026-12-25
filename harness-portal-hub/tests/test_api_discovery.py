@@ -1137,3 +1137,19 @@ def test_matrix_webhook_only_openapi31_spec_parsed() -> None:
         assert data["typed_ports"][0]["server_hosts"] == ["hooks.example.com"]
 
 
+def test_descoped_openapi_residuals_declared_in_card_and_limitations() -> None:
+    card_path = HARNESS_ROOT / "CARD.md"
+    mirror_path = HARNESS_ROOT.parent / "cards" / "harness-portal-hub.md"
+    card_bytes = card_path.read_bytes()
+    assert card_bytes == mirror_path.read_bytes()
+    card_text = card_bytes.decode("utf-8")
+    section = card_text.split("## Declared Limitations & De-Scopes", 1)[1]
+    for token in ("servers: null", ":99999", "3.999"):
+        assert token in section, f"Missing {token!r} in CARD.md Declared Limitations & De-Scopes"
+
+    report = run_api_surface_manifest(FIXTURES_DIR / "api_surface_manifest.json")
+    joined_lim = "\n".join(report["limitations"])
+    for token in ("servers: null", "99999", "3.999"):
+        assert token in joined_lim, f"Missing {token!r} in report limitations"
+
+
