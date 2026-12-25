@@ -34,6 +34,8 @@ BLOOD_EFFECTS_LIMITATIONS: tuple[str, ...] = (
     "Pure-stdlib algebraic-effect style checker and bounded property-test gate (zero Blood language/runtime dependency).",
     "Unkeyed SHA-256 seals (blef:, rpl:, rplb:, compb:) provide tamper-evidence against accidental edits and inconsistent re-seals, not keyed cryptographic signatures.",
     "Missing fails declarations always read status='unknown' with absence_claimable=false and never imply infallibility.",
+    "Canned responses or error_map tables (including empty {}) classify a handler as fake regardless of handler_kind/is_fake labels and are refused on surface='prod'.",
+    "Empty steps lists read fails_coverage_status='unknown', prod_eligible=false, and absence_claimable=false (zero audited steps are never prod-eligible).",
     "Bounded randomized property testing and deterministic shrinking never prove universal absence of bugs (absence_claimable is always false).",
     "Static recipe effect inference inspects declared and observed boundary calls and cannot observe undeclared dynamic syscalls inside opaque subprocesses.",
 )
@@ -867,7 +869,7 @@ def perform_effect(
 
 
 def verify_prod_surface_report(report: Mapping[str, Any]) -> dict[str, Any]:
-    """Refuse any report/receipt that uses test fakes or non-prod surface on the prod surface."""
+    """Refuse any report/receipt that uses test fakes, non-prod surface, or empty steps on the prod surface."""
     if not isinstance(report, Mapping):
         raise BloodEffectsFailure("malformed", "Report must be an object", field="report")
     surf = validate_surface(report.get("surface"))
@@ -880,6 +882,21 @@ def verify_prod_surface_report(report: Mapping[str, Any]) -> dict[str, Any]:
             "fake_leak_to_prod",
             f"Report is not prod-eligible (surface={surf!r}, used_fakes={used_fakes}, fake_services={fake_services})",
             field="surface",
+        )
+    if "prod_eligible" in report:
+        prod_elig = require_exact_bool(report["prod_eligible"], field="prod_eligible")
+        if not prod_elig:
+            raise BloodEffectsFailure(
+                "selection",
+                "Report is marked prod_eligible=False (e.g. empty steps or non-prod surface)",
+                field="prod_eligible",
+            )
+    effects_audit = report.get("effects_audit")
+    if isinstance(effects_audit, Mapping) and effects_audit.get("step_count") == 0:
+        raise BloodEffectsFailure(
+            "selection",
+            "Report with empty steps (step_count=0) is not prod-eligible",
+            field="effects_audit.step_count",
         )
     return {
         "verified": True,
@@ -1798,8 +1815,9 @@ def evaluate_blood_effects_manifest(
         if coerce_service_handler(str(svc), raw_h).effective_is_fake:
             all_fake_svcs.add(str(svc))
 
+    has_steps = len(steps) > 0
     used_fakes = bool(all_fake_svcs)
-    prod_eligible = surf == "prod" and not used_fakes
+    prod_eligible = surf == "prod" and not used_fakes and has_steps
     boundary_summary = {
         "surface": surf,
         "used_fakes": used_fakes,

@@ -97,8 +97,20 @@ def test_blood_effects_card_parity_and_declared_limitations() -> None:
         "absence_claimable: false",
         'surface="prod"',
         "unkeyed SHA-256",
+        "Canned responses/error_map",
+        "Duplicate and near-duplicate step IDs",
+        "Empty steps lists",
+        "prod_eligible: false",
     ):
         assert token in section, f"Missing {token!r} in CARD.md Declared Limitations & De-Scopes"
+
+    joined_lim = "\n".join(gov_be.BLOOD_EFFECTS_LIMITATIONS)
+    for token in (
+        "Canned responses or error_map",
+        "Empty steps lists",
+        "prod_eligible=false",
+    ):
+        assert token in joined_lim, f"Missing {token!r} in BLOOD_EFFECTS_LIMITATIONS"
 
 
 def test_relabelled_fake_blocked_via_gov_adapter() -> None:
@@ -124,3 +136,22 @@ def test_duplicate_step_id_blocked_via_gov_adapter() -> None:
     with pytest.raises(io_guard.TargetFailure) as exc:
         gov_be.evaluate_blood_effects(manifest)
     assert exc.value.failure_kind == "conflict"
+
+
+def test_empty_steps_not_prod_eligible_via_gov_adapter() -> None:
+    manifest = {
+        "schema": gov_be.BLOOD_EFFECTS_MANIFEST_SCHEMA,
+        "case_id": "Case-Empty-Gov",
+        "surface": "prod",
+        "strict_effects": True,
+        "fail_on_unknown_fails": False,
+        "steps": [],
+        "boundary_handlers": {},
+        "boundary_calls": [],
+    }
+    env = gov_be.evaluate_blood_effects(manifest)
+    data = env["facets"]["blood_effects"]["data"]
+    assert data["prod_eligible"] is False
+    assert data["receipt"]["prod_eligible"] is False
+    assert data["effects_audit"]["fails_coverage_status"] == "unknown"
+    assert data["absence_claimable"] is False

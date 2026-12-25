@@ -860,3 +860,39 @@ def test_negative_duplicate_and_near_duplicate_step_ids_rejected() -> None:
     )
     assert unique_rep["effects_audit"]["step_count"] == 3
     assert unique_rep["prod_eligible"] is True
+
+
+# ---------------------------------------------------------------------------
+# Empty steps list: fixed to prod_eligible=False and declared in CARDs
+# ---------------------------------------------------------------------------
+
+
+def test_empty_steps_not_prod_eligible_and_refused_by_prod_verifier() -> None:
+    empty_manifest = {
+        "schema": be.BLOOD_EFFECTS_MANIFEST_SCHEMA,
+        "case_id": "Case-Empty-Steps",
+        "surface": "prod",
+        "strict_effects": True,
+        "fail_on_unknown_fails": False,
+        "steps": [],
+        "boundary_handlers": {},
+        "boundary_calls": [],
+    }
+    rep = be.evaluate_blood_effects_manifest(empty_manifest)
+    assert rep["effects_audit"]["step_count"] == 0
+    assert rep["effects_audit"]["fails_coverage_status"] == "unknown"
+    assert rep["status"] == "partial_unknown_fails"
+    assert rep["absence_claimable"] is False
+    assert rep["prod_eligible"] is False
+    assert rep["receipt"]["prod_eligible"] is False
+    assert rep["boundary_summary"]["prod_eligible"] is False
+
+    with pytest.raises(be.BloodEffectsFailure) as exc:
+        be.verify_prod_surface_report(rep)
+    assert exc.value.failure_kind == "selection"
+
+    # Even if a caller strips prod_eligible, step_count == 0 is still refused on prod
+    stripped = {k: v for k, v in rep.items() if k != "prod_eligible"}
+    with pytest.raises(be.BloodEffectsFailure) as exc2:
+        be.verify_prod_surface_report(stripped)
+    assert exc2.value.failure_kind == "selection"
