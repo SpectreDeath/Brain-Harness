@@ -87,6 +87,24 @@ def cmd_validate_recipe(recipe_file: Path) -> None:
     emit_json(validate_recipe(recipe, catalog))
 
 
+@cli.command("check-effects")
+@click.argument("recipe_file", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--strict/--no-strict", default=True, show_default=True, help="Fail closed when any step performs undeclared effects.")
+@click.option("--surface", type=click.Choice(["prod", "test"]), default="prod", show_default=True, help="Target execution surface.")
+@guarded
+def cmd_check_effects(recipe_file: Path, strict: bool, surface: str) -> None:
+    """Check recipe step needs{services}/fails{errors} effect declarations (blood-effects checker)."""
+    from _compose.blood_effects import BloodEffectsFailure, check_recipe_effects, map_blood_failure_to_compose
+
+    budgets = SettingsRegistry.from_env().resolve_budgets()
+    recipe = bounded_read_json(recipe_file, budgets.max_bytes, operation="check_effects")
+    try:
+        report = check_recipe_effects(recipe, strict=strict, surface=surface)
+    except BloodEffectsFailure as exc:
+        raise map_blood_failure_to_compose(exc, operation="check_effects") from exc
+    emit_json(report)
+
+
 @cli.command("run")
 @click.argument("recipe_file", type=click.Path(exists=True, dir_okay=False, path_type=Path))
 @click.option("--run-dir", type=click.Path(file_okay=False, path_type=Path), default=None)

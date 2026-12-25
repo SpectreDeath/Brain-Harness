@@ -14,6 +14,13 @@ import tempfile
 import time
 from typing import Any, Callable
 
+from .blood_effects import (
+    BloodEffectsFailure,
+    check_recipe_effects,
+    map_blood_failure_to_compose,
+    require_exact_bool,
+    validate_surface,
+)
 from .call_trace import ComposeCallTrace
 from .catalog import _resolve_contained_cli, build_catalog, resolve_harness_cli
 from .contracts import parse_strict_bool
@@ -151,8 +158,19 @@ def invoke_harness_cli(
     return parse_json_stdout(stdout_raw, label=label or harness_name, operation=operation)
 
 
-def validate_recipe(recipe: dict[str, Any], catalog: dict[str, Any]) -> dict[str, Any]:
-    """Validate step references, port compatibility, and DAG acyclicity via Kahn's sort."""
+def validate_recipe(
+    recipe: dict[str, Any],
+    catalog: dict[str, Any],
+    *,
+    strict_effects: bool = False,
+    surface: str = "prod",
+) -> dict[str, Any]:
+    """Validate step references, port compatibility, declared effects, and DAG acyclicity via Kahn's sort."""
+    try:
+        strict_val = require_exact_bool(strict_effects, field="strict_effects")
+        surf = validate_surface(surface)
+    except BloodEffectsFailure as exc:
+        raise map_blood_failure_to_compose(exc, operation="validate_recipe") from exc
     if not isinstance(recipe, dict) or recipe.get("schema") != RECIPE_SCHEMA:
         raise ComposeFailure("malformed", f"Recipe must have schema={RECIPE_SCHEMA!r}", operation="validate_recipe")
 
@@ -308,6 +326,11 @@ def validate_recipe(recipe: dict[str, Any], catalog: dict[str, Any]) -> dict[str
                 operation="validate_recipe",
             )
 
+    try:
+        effects_audit = check_recipe_effects(recipe, strict=strict_val, surface=surf)
+    except BloodEffectsFailure as exc:
+        raise map_blood_failure_to_compose(exc, operation="validate_recipe") from exc
+
     return {
         "valid": True,
         "recipe_id": str(recipe.get("recipe_id") or "recipe-unnamed"),
@@ -315,6 +338,7 @@ def validate_recipe(recipe: dict[str, Any], catalog: dict[str, Any]) -> dict[str
         "execution_order": order,
         "edges": edges,
         "terminal_steps": sinks,
+        "effects_audit": effects_audit,
     }
 
 
@@ -527,8 +551,15 @@ def run_recipe(
     trace_dir: str | Path | None = None,
     approval_store: Any | None = None,
     connections_path: str | Path | None = None,
+    strict_effects: bool = False,
+    surface: str = "prod",
 ) -> dict[str, Any]:
     """Validate and execute a multi-harness recipe (mapping or JSON path) via isolated subprocess or injected executor."""
+    try:
+        strict_val = require_exact_bool(strict_effects, field="strict_effects")
+        surf = validate_surface(surface)
+    except BloodEffectsFailure as exc:
+        raise map_blood_failure_to_compose(exc, operation="run_recipe") from exc
     b = SettingsRegistry.coerce_policy(settings, budgets=budgets).budgets
     root = Path(workspace_root).resolve()
     if isinstance(recipe_path, Mapping):
@@ -537,7 +568,16 @@ def run_recipe(
         rpath = assert_confined_path(Path(recipe_path).resolve(), operation="run_recipe")
         recipe = bounded_read_json(rpath, b.max_bytes, operation="run_recipe")
     cat = catalog if catalog is not None else build_catalog(root)
-    plan = validate_recipe(recipe, cat)
+    plan = validate_recipe(recipe, cat, strict_effects=strict_val, surface=surf)
+    try:
+        effects_audit = check_recipe_effects(
+            recipe,
+            strict=strict_val,
+            surface=surf,
+            hooks_active=bool(hooks_config),
+        )
+    except BloodEffectsFailure as exc:
+        raise map_blood_failure_to_compose(exc, operation="run_recipe") from exc
 
     if len(plan["execution_order"]) > b.max_steps:
         raise ComposeFailure("truncated", f"Recipe steps {len(plan['execution_order'])} exceed budget {b.max_steps}", operation="run_recipe")
@@ -733,6 +773,9 @@ def run_recipe(
         "edges": plan["edges"],
         "steps": step_records,
     }
+    if effects_audit["any_declared"] or strict_val or surf == "test":
+        core_body["effects_surface"] = surf
+        core_body["effects_audit"] = effects_audit
     receipt = {**core_body, "receipt_id": _receipt_checksum(core_body)}
     if run_dir is not None:
         atomic_write_json(work_dir / "receipt.json", receipt)
