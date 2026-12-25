@@ -222,6 +222,7 @@ MERGE (c:Capability {id: "sql_dag_verification"}) MERGE (p:Capability {id: "data
 MERGE (c:Capability {id: "sqlite_readonly_sql_portal"}) MERGE (p:Capability {id: "portal_connectors"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "statistical_eda_profiling"}) MERGE (p:Capability {id: "data_analysis_and_visualization"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "statistical_watermark_decoding"}) MERGE (p:Capability {id: "linguistic_forensics"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
+MERGE (c:Capability {id: "step_budget_governor"}) MERGE (p:Capability {id: "agent_runtime"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "streaming_sse_cors_audit"}) MERGE (p:Capability {id: "interface_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "strict_retry_error_taxonomy"}) MERGE (p:Capability {id: "agent_reliability"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "subnet_analysis"}) MERGE (p:Capability {id: "security_forensics"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);

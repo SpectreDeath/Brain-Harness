@@ -1,8 +1,8 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 52,
-  "updated_at_utc": "2026-12-25T20:00:00Z",
+  "connection_count": 53,
+  "updated_at_utc": "2026-12-25T22:00:00Z",
   "roots": [],
   "connections": [
     {
@@ -495,6 +495,16 @@
       "description": "Bound fixture harness-runtime-governor/fixtures/negative_control_manifest.json",
       "expected_sha256": "4df7503931c96af8506fb4584c4e29bef3afd037395b432e806620d9f6be7ddc",
       "bound_at_utc": "2026-12-25T20:00:00Z"
+    },
+    {
+      "name": "runtime-governor-step-budget-manifest-json",
+      "ref": "conn:runtime-governor-step-budget-manifest-json",
+      "kind": "json",
+      "path": "harness-runtime-governor/fixtures/step_budget_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-runtime-governor/fixtures/step_budget_manifest.json",
+      "expected_sha256": "de0c5eb9a327d71f1e384ba9155fc04365251e13e1cbae0e9d24ada96d031288",
+      "bound_at_utc": "2026-12-25T22:00:00Z"
     },
     {
       "name": "security-forensics-sec-manifest-json",

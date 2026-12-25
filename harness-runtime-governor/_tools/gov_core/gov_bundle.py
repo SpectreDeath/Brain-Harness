@@ -248,6 +248,35 @@ def export_knowledge_graph_triples(bundle: dict[str, Any]) -> dict[str, Any]:
                     triples.append({"subject": ksubj, "predicate": "has_control_verdict", "object": str(ctrl.get("verdict") or "incomplete"), "provenance": ev_id, "inferred": False})
                     if ctrl.get("declared_failure_class"):
                         triples.append({"subject": ksubj, "predicate": "has_declared_failure_class", "object": str(ctrl["declared_failure_class"]), "provenance": ev_id, "inferred": False})
+        sb = (facets.get("step_budget") or {}).get("data") or {}
+        if sb:
+            cid = str(sb.get("case_id") or root)
+            sb_subj = f"step_budget:{cid}"
+            triples.append({"subject": root, "predicate": "has_step_budget_report", "object": sb_subj, "provenance": ev_id, "inferred": False})
+            triples.append({"subject": sb_subj, "predicate": "has_report_status", "object": str(sb.get("status") or "unknown"), "provenance": ev_id, "inferred": False})
+            triples.append({"subject": sb_subj, "predicate": "has_complete", "object": str(bool(sb.get("complete", False))).lower(), "provenance": ev_id, "inferred": False})
+            triples.append({"subject": sb_subj, "predicate": "has_absence_claimable", "object": "false", "provenance": ev_id, "inferred": False})
+            for run_ld in (sb.get("runs") or [])[:400]:
+                rid = str(run_ld.get("run_id") or "unknown")
+                rsubj = f"step_budget_run:{cid}:{rid}"
+                triples.append({"subject": sb_subj, "predicate": "has_step_budget_run", "object": rsubj, "provenance": ev_id, "inferred": False})
+                # Preserve verdict verbatim — never upgrade exhausted/partial/incomplete/unknown to complete.
+                triples.append({"subject": rsubj, "predicate": "has_step_budget_verdict", "object": str(run_ld.get("verdict") or "unknown"), "provenance": ev_id, "inferred": False})
+                triples.append({"subject": rsubj, "predicate": "has_termination_status", "object": str(run_ld.get("termination_status") or "unknown"), "provenance": ev_id, "inferred": False})
+                triples.append({"subject": rsubj, "predicate": "has_budget_status", "object": str(run_ld.get("budget_status") or "unknown"), "provenance": ev_id, "inferred": False})
+                triples.append({"subject": rsubj, "predicate": "has_phase", "object": str(run_ld.get("phase") or "unknown"), "provenance": ev_id, "inferred": False})
+                triples.append({"subject": rsubj, "predicate": "has_complete", "object": str(bool(run_ld.get("complete", False))).lower(), "provenance": ev_id, "inferred": False})
+                triples.append({"subject": rsubj, "predicate": "has_partial", "object": str(bool(run_ld.get("partial", False))).lower(), "provenance": ev_id, "inferred": False})
+                triples.append({"subject": rsubj, "predicate": "has_governed", "object": str(bool(run_ld.get("governed", False))).lower(), "provenance": ev_id, "inferred": False})
+                triples.append({"subject": rsubj, "predicate": "has_wrap_up_entered", "object": str(bool(run_ld.get("wrap_up_entered", False))).lower(), "provenance": ev_id, "inferred": False})
+                triples.append({"subject": rsubj, "predicate": "has_wrap_up_ignored", "object": str(bool(run_ld.get("wrap_up_ignored", False))).lower(), "provenance": ev_id, "inferred": False})
+                triples.append({"subject": rsubj, "predicate": "has_tools_stripped", "object": str(bool(run_ld.get("tools_stripped", False))).lower(), "provenance": ev_id, "inferred": False})
+                triples.append({"subject": rsubj, "predicate": "has_steps_used", "object": str(run_ld.get("steps_used")), "provenance": ev_id, "inferred": False})
+                if run_ld.get("max_steps") is not None:
+                    triples.append({"subject": rsubj, "predicate": "has_max_steps", "object": str(run_ld["max_steps"]), "provenance": ev_id, "inferred": False})
+                if run_ld.get("ledger_seal"):
+                    triples.append({"subject": rsubj, "predicate": "has_ledger_seal", "object": str(run_ld["ledger_seal"]), "provenance": ev_id, "inferred": False})
+                triples.append({"subject": rsubj, "predicate": "has_absence_claimable", "object": "false", "provenance": ev_id, "inferred": False})
     return {"schema": "gov_core.kg_triples/1", "subject": root, "triple_count": len(triples), "triples": triples}
 
 

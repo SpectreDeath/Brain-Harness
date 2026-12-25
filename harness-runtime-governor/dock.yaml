@@ -140,3 +140,13 @@ entrypoints:
         fixtures/negative_control_manifest.json --now-utc 2026-12-25T15:30:00Z --detail summary
       workdir: .
       expected_output: Case-NegativeControl-1
+  step-budget-fixtures:
+    description: Evaluate step-budget visibility, wrap-up signaling, tool stripping,
+      and graceful termination across synthetic runs with unkeyed stpb seals and
+      KG export (pure stdlib, inert data only).
+    write_path: false
+    steps:
+    - command: python .agents/skills/shim-harness-governor/scripts/gov_cli.py step-budget
+        fixtures/step_budget_manifest.json --now-utc 2026-12-25T17:00:00Z --detail summary
+      workdir: .
+      expected_output: Case-StepBudget-1

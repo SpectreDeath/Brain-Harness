@@ -628,3 +628,89 @@ def test_matrix_completion_debit_bounded_by_decision_estimate() -> None:
     ok_loc = record_completion_debit(loc_dec, receipt_digest=None, actual_tokens=512, actual_loops=2, actual_cap_pct=0.0)
     assert ok_loc["cap_pct_debit"] == 0.0
     assert ok_loc["loops_debit"] == 2
+
+
+# 17. Decepticon #3 integration: declared step_budget bound & governed_run invariant.
+def test_matrix_step_budget_bound_and_governed_run_invariant() -> None:
+    # Missing step_budget -> governed_run=False (never claims governed run with unknown budget).
+    m_no_sb = _base_manifest()
+    d_no_sb = evaluate_model_gateway(m_no_sb)["facets"]["model_gateway"]["data"]["decisions"][0]
+    assert d_no_sb["decision"] == "routed"
+    assert d_no_sb["step_budget_status"] == "unknown"
+    assert d_no_sb["governed_run"] is False
+    verify_routing_decision(d_no_sb)
+
+    # Declared step_budget + known within_budget -> governed_run=True.
+    m_sb = _base_manifest(step_budget={"max_steps": 10, "soft_warn_fraction": 0.8, "steps_used": 2})
+    env_sb = evaluate_model_gateway(m_sb)
+    d_sb = env_sb["facets"]["model_gateway"]["data"]["decisions"][0]
+    assert d_sb["decision"] == "routed"
+    assert d_sb["step_budget_status"] == "declared"
+    assert d_sb["governed_run"] is True
+    assert d_sb["applied_bounds"]["step_budget"]["max_steps"] == 10
+    assert d_sb["applied_bounds"]["step_budget"]["steps_remaining"] == 8.0
+    assert d_sb["applied_bounds"]["step_budget"]["phase"] == "normal"
+    verify_routing_decision(d_sb)
+
+    # Unknown fleet budget_state + declared step_budget -> governed_run=False.
+    m_unk_fleet = _base_manifest(
+        step_budget={"max_steps": 10, "steps_used": 1},
+        budget_state={"spend_coverage": "unknown"},
+        requests=[{"decision_id": "uf-1", "task_class": "triage", "requested_tokens": 512}],
+    )
+    d_uf = evaluate_model_gateway(m_unk_fleet)["facets"]["model_gateway"]["data"]["decisions"][0]
+    assert d_uf["budget_status"] == "unknown"
+    assert d_uf["governed_run"] is False
+
+    # Exhausted step_budget refuses route with step_budget_exhausted.
+    m_exh = _base_manifest(step_budget={"max_steps": 5, "steps_used": 5})
+    d_exh = evaluate_model_gateway(m_exh)["facets"]["model_gateway"]["data"]["decisions"][0]
+    assert d_exh["decision"] == "refused"
+    assert d_exh["step_budget_status"] == "exhausted"
+    assert d_exh["governed_run"] is False
+    assert "step_budget_exhausted" in d_exh["reason_codes"]
+
+    # Policy abuse: unknown keys, soft_warn=0.999999, request raising max_steps, bad types.
+    for bad_sb in (
+        {"max_steps": 5, "allow_overrun": True},
+        {"max_steps": 5, "unlimited": True},
+        {"max_steps": 5, "disable_wrap_up": True},
+        {"max_steps": 5, "soft_warn_fraction": 0.999999},
+        {"max_steps": True},
+        {"max_steps": "5"},
+        {"max_steps": 0},
+        {"max_steps": -2},
+    ):
+        with pytest.raises(TargetFailure):
+            evaluate_model_gateway(_base_manifest(step_budget=bad_sb))
+
+    m_raise = _base_manifest(
+        step_budget={"max_steps": 5},
+        requests=[{"decision_id": "rs-1", "task_class": "triage", "requested_tokens": 512, "step_budget": {"max_steps": 20}}],
+    )
+    with pytest.raises(TargetFailure) as exc_raise:
+        evaluate_model_gateway(m_raise)
+    assert exc_raise.value.failure_kind == "policy"
+
+    # Re-sealed forgery claiming governed_run=True with unknown step budget -> rejected.
+    bad_forge = copy.deepcopy(d_no_sb)
+    bad_forge["governed_run"] = True
+    bad_forge["decision_seal"] = compute_decision_seal(bad_forge)
+    with pytest.raises(TargetFailure) as exc_fg:
+        verify_routing_decision(bad_forge)
+    assert exc_fg.value.failure_kind == "integrity"
+
+    # KG export emits governed_run and step_budget predicates verbatim.
+    core_bundle = {
+        "schema": "portal_core.bundle/2",
+        "evidence_format": 2,
+        "harness": "harness-portal-hub",
+        "case_id": "Case-MG-SB",
+        "envelope_count": 1,
+        "envelopes": [env_sb],
+    }
+    from portal_core.pipeline import export_kg_triples
+
+    triples = export_kg_triples(core_bundle)["triples"]
+    preds = {t["predicate"] for t in triples}
+    assert {"has_governed_run", "has_step_budget_status", "has_step_budget_max_steps"}.issubset(preds)

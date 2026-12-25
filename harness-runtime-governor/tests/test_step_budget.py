@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import copy
+import json
 from pathlib import Path
 import sys
 from typing import Any
 
+from click.testing import CliRunner
 import pytest
 
 HARNESS_ROOT = Path(__file__).resolve().parent.parent
@@ -18,9 +20,14 @@ if str(TOOLS) not in sys.path:
 from gov_core import (  # noqa: E402
     StepBudgetGovernor,
     TargetFailure,
+    build_budget_ledger_debit_from_step_budget,
+    compute_debit_digest,
     compute_step_budget_seal,
+    evaluate_budget_ledger,
     evaluate_step_budget_manifest,
     evaluate_step_budget_run,
+    receipt_canonical_digest,
+    run_step_budget_manifest,
     sha256_hex,
     strict_read_step_budget_json,
     validate_step_budget_policy,
@@ -634,3 +641,199 @@ def test_card_limitations_identical_both_copies() -> None:
         "terminated_gracefully",
     ):
         assert phrase in c1, f"CARD.md missing required limitation phrase: {phrase!r}"
+
+
+# ---------------------------------------------------------------------------
+# 10. Integration: fixture, CLI, KG verbatim export, budget ledger & recipe
+# ---------------------------------------------------------------------------
+
+
+def test_fixture_report_cli_and_kg_export_preserve_verdicts_verbatim(tmp_path: Path) -> None:
+    manifest_path = HARNESS_ROOT / "fixtures" / "step_budget_manifest.json"
+    report = run_step_budget_manifest(manifest_path, now_utc=NOW)
+    assert report["case_id"] == "Case-StepBudget-1"
+    assert report["complete"] is False
+    assert report["absence_claimable"] is False
+    assert report["verdict_counts"] == {
+        "complete": 1,
+        "terminated_gracefully": 1,
+        "terminated_without_summary": 1,
+        "unknown": 1,
+    }
+    by_id = {r["run_id"]: r for r in report["runs"]}
+    assert by_id["run-honest-complete"]["verdict"] == "complete"
+    assert by_id["run-cap-graceful"]["verdict"] == "terminated_gracefully"
+    assert by_id["run-cap-graceful"]["partial"] is True
+    assert by_id["run-cap-graceful"]["complete"] is False
+    assert by_id["run-cap-graceful"]["wrap_up_entered"] is True
+    assert by_id["run-cap-graceful"]["wrap_up_ignored"] is True
+    assert by_id["run-cap-graceful"]["tools_stripped"] is True
+    assert by_id["run-cap-graceful"]["refused_tool_step_count"] == 1
+    assert by_id["run-cap-no-summary"]["verdict"] == "terminated_without_summary"
+    assert by_id["run-cap-no-summary"]["partial"] is True
+    assert by_id["run-cap-no-summary"]["absence_claimable"] is False
+    assert by_id["run-unbudgeted-unknown"]["verdict"] == "unknown"
+    assert by_id["run-unbudgeted-unknown"]["budget_status"] == "unknown"
+
+    # KG triples preserve every verdict verbatim without upgrading.
+    triples = report["kg_triples"]["triples"]
+    verdict_map = {
+        t["subject"]: t["object"]
+        for t in triples
+        if t["predicate"] == "has_step_budget_verdict"
+    }
+    assert verdict_map == {
+        "step_budget_run:Case-StepBudget-1:run-honest-complete": "complete",
+        "step_budget_run:Case-StepBudget-1:run-cap-graceful": "terminated_gracefully",
+        "step_budget_run:Case-StepBudget-1:run-cap-no-summary": "terminated_without_summary",
+        "step_budget_run:Case-StepBudget-1:run-unbudgeted-unknown": "unknown",
+    }
+    for t in triples:
+        if t["predicate"] == "has_absence_claimable":
+            assert t["object"] == "false"
+
+    # CLI commands round-trip.
+    cli_path = HARNESS_ROOT / ".agents" / "skills" / "shim-harness-governor" / "scripts" / "gov_cli.py"
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("gov_cli_sb_test", cli_path)
+    assert spec and spec.loader
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    runner = CliRunner()
+    res = runner.invoke(mod.cli, ["step-budget", str(manifest_path), "--now-utc", NOW, "--detail", "summary"])
+    assert res.exit_code == 0, res.output
+    out = json.loads(res.output)
+    assert out["case_id"] == "Case-StepBudget-1"
+    assert out["absence_claimable"] is False
+
+    ld_file = tmp_path / "graceful.json"
+    ld_file.write_text(_strict_json_canonical(by_id["run-cap-graceful"]), encoding="utf-8")
+    vres = runner.invoke(mod.cli, ["verify-step-budget", str(ld_file), "--now-utc", NOW])
+    assert vres.exit_code == 0, vres.output
+    assert json.loads(vres.output)["verdict"] == "terminated_gracefully"
+
+
+def test_budget_ledger_debit_integration_from_step_budget() -> None:
+    report = run_step_budget_manifest(HARNESS_ROOT / "fixtures" / "step_budget_manifest.json", now_utc=NOW)
+    by_id = {r["run_id"]: r for r in report["runs"]}
+
+    # (a) Honest complete run -> known debit when all dimensions provided.
+    ok_pkg = build_budget_ledger_debit_from_step_budget(
+        by_id["run-honest-complete"],
+        debit_id="d-sb-complete",
+        scope_type="run",
+        scope_id="run-honest-complete",
+        spend_pct=5.0,
+        tokens=1200,
+        now_utc=NOW,
+    )
+    assert ok_pkg["spend_status"] == "known"
+    assert ok_pkg["debit"]["loops"] == 3
+
+    # (b) Terminated gracefully -> partial spend, never zero, never complete.
+    gr_pkg = build_budget_ledger_debit_from_step_budget(
+        by_id["run-cap-graceful"],
+        debit_id="d-sb-graceful",
+        scope_type="run",
+        scope_id="run-cap-graceful",
+        now_utc=NOW,
+    )
+    assert gr_pkg["spend_status"] == "partial"
+    assert gr_pkg["debit"]["loops"] == 5
+
+    # (c) Terminated without summary -> partial spend, never zero, never complete.
+    ns_pkg = build_budget_ledger_debit_from_step_budget(
+        by_id["run-cap-no-summary"],
+        debit_id="d-sb-nosum",
+        scope_type="run",
+        scope_id="run-cap-no-summary",
+        now_utc=NOW,
+    )
+    assert ns_pkg["spend_status"] == "partial"
+    assert ns_pkg["debit"]["loops"] == 3
+
+    # (d) Unbudgeted run -> unknown spend, all null, never zero.
+    ub_pkg = build_budget_ledger_debit_from_step_budget(
+        by_id["run-unbudgeted-unknown"],
+        debit_id="d-sb-unknown",
+        scope_type="run",
+        scope_id="run-unbudgeted-unknown",
+        now_utc=NOW,
+    )
+    assert ub_pkg["spend_status"] == "unknown"
+    assert ub_pkg["debit"]["spend_pct"] is None
+    assert ub_pkg["debit"]["tokens"] is None
+    assert ub_pkg["debit"]["loops"] is None
+
+    # Feed all 4 into evaluate_budget_ledger -> coverage is partial, absence_claimable False.
+    ledger_env = evaluate_budget_ledger({
+        "ledger_id": "sb-integrated-01",
+        "receipts": [ok_pkg["receipt"], gr_pkg["receipt"], ns_pkg["receipt"], ub_pkg["receipt"]],
+        "budgets": [
+            {"scope_type": "run", "scope_id": "run-honest-complete", "cap_pct": 20.0, "max_tokens": 5000, "max_loops": 10},
+            {"scope_type": "run", "scope_id": "run-cap-graceful", "cap_pct": 20.0, "max_tokens": 5000, "max_loops": 10},
+            {"scope_type": "run", "scope_id": "run-cap-no-summary", "cap_pct": 20.0, "max_tokens": 5000, "max_loops": 10},
+            {"scope_type": "run", "scope_id": "run-unbudgeted-unknown", "cap_pct": 20.0, "max_tokens": 5000, "max_loops": 10},
+        ],
+        "debits": [ok_pkg["debit"], gr_pkg["debit"], ns_pkg["debit"], ub_pkg["debit"]],
+    })
+    ldata = ledger_env["facets"]["budget_ledger"]["data"]
+    assert ldata["absence_claimable"] is False
+    bal_by_id = {b["scope_id"]: b for b in ldata["balances"]}
+    assert bal_by_id["run-honest-complete"]["coverage_status"] == "complete"
+    assert bal_by_id["run-cap-graceful"]["coverage_status"] == "partial"
+    assert bal_by_id["run-cap-graceful"]["dimensions"]["max_loops"]["remaining"] is None
+    assert bal_by_id["run-cap-no-summary"]["coverage_status"] == "partial"
+    assert bal_by_id["run-unbudgeted-unknown"]["coverage_status"] == "unknown"
+    assert bal_by_id["run-unbudgeted-unknown"]["dimensions"]["max_loops"]["known_spend"] is None
+
+    # Attempting to zero-debit an exhausted run is rejected.
+    with pytest.raises(TargetFailure):
+        build_budget_ledger_debit_from_step_budget(by_id["run-cap-no-summary"], debit_id="d-zero", loops=0, now_utc=NOW)
+
+    # Forged ledger debit claiming 'known' on terminated_without_summary is rejected by evaluate_budget_ledger.
+    rec = ns_pkg["receipt"]
+    rec_digest = receipt_canonical_digest(rec)
+    forged_debit = {
+        "debit_id": "d-forged-known",
+        "scope_type": "run",
+        "scope_id": "run-cap-no-summary",
+        "receipt_ref": rec["receipt_id"],
+        "spend_pct": 1.0,
+        "tokens": 100,
+        "loops": 3,
+        "spend_status": "known",
+        "debit_digest": compute_debit_digest(
+            debit_id="d-forged-known",
+            scope_type="run",
+            scope_id="run-cap-no-summary",
+            receipt_id=rec["receipt_id"],
+            receipt_digest=rec_digest,
+            spend_pct=1.0,
+            tokens=100,
+            loops=3,
+            spend_status="known",
+        ),
+    }
+    with pytest.raises(TargetFailure) as exc:
+        evaluate_budget_ledger({
+            "ledger_id": "sb-forged-01",
+            "receipts": [rec],
+            "budgets": [{"scope_type": "run", "scope_id": "run-cap-no-summary", "max_loops": 10}],
+            "debits": [forged_debit],
+        })
+    assert exc.value.failure_kind == "integrity"
+
+
+def test_dynamic_recipe_and_connection_counts_include_step_budget() -> None:
+    recipes = sorted((REPO_ROOT / "recipes").glob("*.json"))
+    recipe_ids = {json.loads(p.read_text(encoding="utf-8"))["recipe_id"] for p in recipes}
+    assert "step_budget_kg_chain" in recipe_ids
+    assert len(recipes) == len(recipe_ids)
+
+    conn_doc = json.loads((REPO_ROOT / "connections.json").read_text(encoding="utf-8"))
+    assert conn_doc["connection_count"] == len(conn_doc["connections"])
+    refs = {c["ref"] for c in conn_doc["connections"]}
+    assert "conn:runtime-governor-step-budget-manifest-json" in refs

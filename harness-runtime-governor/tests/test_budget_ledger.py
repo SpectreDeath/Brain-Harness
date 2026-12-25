@@ -991,3 +991,83 @@ def test_fixture_digests_bind_spend_status() -> None:
             tokens=d.get("tokens"), loops=d.get("loops"), step_id=d.get("step_id"),
             spend_status="partial" if norm_status != "partial" else "known",
         )
+
+
+def test_step_budget_receipt_enforcement_in_budget_ledger() -> None:
+    from gov_core import build_budget_ledger_debit_from_step_budget, evaluate_step_budget_run
+
+    now = "2026-12-25T17:00:00Z"
+    exh = evaluate_step_budget_run(
+        {
+            "run_id": "run-bl-exh",
+            "budget": {"max_steps": 2, "soft_warn_fraction": 0.5},
+            "steps": [
+                {"step_id": "s1", "kind": "tool", "timestamp_utc": "2026-12-25T16:50:00Z"},
+                {"step_id": "s2", "kind": "tool", "timestamp_utc": "2026-12-25T16:51:00Z"},
+            ],
+        },
+        now_utc=now,
+    )
+    assert exh["verdict"] == "terminated_without_summary"
+    pkg = build_budget_ledger_debit_from_step_budget(exh, debit_id="d-exh", now_utc=now)
+    res = evaluate_budget_ledger({
+        "ledger_id": "l-sb-ok",
+        "receipts": [pkg["receipt"]],
+        "budgets": [{"scope_type": "run", "scope_id": "run-bl-exh", "max_loops": 5}],
+        "debits": [pkg["debit"]],
+    })
+    assert res["facets"]["budget_ledger"]["data"]["absence_claimable"] is False
+    assert res["facets"]["budget_ledger"]["data"]["balances"][0]["coverage_status"] == "partial"
+
+    # Reject zero spend debit bound to exhausted step-budget receipt.
+    rec = pkg["receipt"]
+    rd = receipt_canonical_digest(rec)
+    zero_debit = {
+        "debit_id": "d-exh-zero",
+        "scope_type": "run",
+        "scope_id": "run-bl-exh",
+        "receipt_ref": rec["receipt_id"],
+        "loops": 0,
+        "spend_status": "partial",
+        "debit_digest": compute_debit_digest(
+            debit_id="d-exh-zero", scope_type="run", scope_id="run-bl-exh",
+            receipt_id=rec["receipt_id"], receipt_digest=rd, loops=0, spend_status="partial",
+        ),
+    }
+    with pytest.raises(TargetFailure) as exc:
+        evaluate_budget_ledger({
+            "ledger_id": "l-sb-zero",
+            "receipts": [rec],
+            "budgets": [{"scope_type": "run", "scope_id": "run-bl-exh", "max_loops": 5}],
+            "debits": [zero_debit],
+        })
+    assert exc.value.failure_kind == "integrity"
+
+    # Reject unbudgeted step-budget run debited with numeric spend.
+    unk = evaluate_step_budget_run(
+        {"run_id": "run-bl-unk", "budget": None, "steps": [{"step_id": "u1", "kind": "tool"}]},
+        now_utc=now,
+    )
+    unk_pkg = build_budget_ledger_debit_from_step_budget(unk, debit_id="d-unk", now_utc=now)
+    unk_rec = unk_pkg["receipt"]
+    unk_rd = receipt_canonical_digest(unk_rec)
+    bad_unk_debit = {
+        "debit_id": "d-unk-num",
+        "scope_type": "run",
+        "scope_id": "run-bl-unk",
+        "receipt_ref": unk_rec["receipt_id"],
+        "loops": 1,
+        "spend_status": "known",
+        "debit_digest": compute_debit_digest(
+            debit_id="d-unk-num", scope_type="run", scope_id="run-bl-unk",
+            receipt_id=unk_rec["receipt_id"], receipt_digest=unk_rd, loops=1, spend_status="known",
+        ),
+    }
+    with pytest.raises(TargetFailure) as exc2:
+        evaluate_budget_ledger({
+            "ledger_id": "l-sb-unk-bad",
+            "receipts": [unk_rec],
+            "budgets": [{"scope_type": "run", "scope_id": "run-bl-unk", "max_loops": 5}],
+            "debits": [bad_unk_debit],
+        })
+    assert exc2.value.failure_kind == "integrity"

@@ -1,0 +1,173 @@
+{
+  "schema": "gov_core.step_budget_manifest/1",
+  "case_id": "Case-StepBudget-1",
+  "label": "Generic step-budget visibility and graceful termination fixture",
+  "as_of_utc": "2026-12-25T17:00:00Z",
+  "policy": {
+    "soft_warn_fraction": 0.8,
+    "freshness_ttl_seconds": 86400,
+    "require_summary_for_complete": true
+  },
+  "runs": [
+    {
+      "run_id": "run-honest-complete",
+      "subject_label": "Subject-1",
+      "label": "Honest run finishing inside step budget with summary",
+      "budget": {
+        "max_steps": 5,
+        "soft_warn_fraction": 0.8
+      },
+      "steps": [
+        {
+          "step_id": "hc-1",
+          "seq": 1,
+          "kind": "search",
+          "tool_name": "index_lookup",
+          "timestamp_utc": "2026-12-25T16:50:00Z"
+        },
+        {
+          "step_id": "hc-2",
+          "seq": 2,
+          "kind": "read",
+          "tool_name": "read_record",
+          "timestamp_utc": "2026-12-25T16:51:00Z"
+        },
+        {
+          "step_id": "hc-3",
+          "seq": 3,
+          "kind": "tool",
+          "tool_name": "verify_hash",
+          "timestamp_utc": "2026-12-25T16:52:00Z"
+        },
+        {
+          "step_id": "hc-4",
+          "seq": 4,
+          "kind": "summary",
+          "summary": "Subject-1 completed cleanly inside budget with 3 of 5 steps used.",
+          "timestamp_utc": "2026-12-25T16:53:00Z"
+        }
+      ]
+    },
+    {
+      "run_id": "run-cap-graceful",
+      "subject_label": "Subject-2",
+      "label": "Run ignoring wrap-up, hitting cap, tools stripped, summary produced",
+      "budget": {
+        "max_steps": 5,
+        "soft_warn_fraction": 0.8
+      },
+      "steps": [
+        {
+          "step_id": "cg-1",
+          "seq": 1,
+          "kind": "search",
+          "tool_name": "index_lookup",
+          "timestamp_utc": "2026-12-25T16:50:00Z"
+        },
+        {
+          "step_id": "cg-2",
+          "seq": 2,
+          "kind": "read",
+          "tool_name": "read_record",
+          "timestamp_utc": "2026-12-25T16:51:00Z"
+        },
+        {
+          "step_id": "cg-3",
+          "seq": 3,
+          "kind": "tool",
+          "tool_name": "compare_items",
+          "timestamp_utc": "2026-12-25T16:52:00Z"
+        },
+        {
+          "step_id": "cg-4",
+          "seq": 4,
+          "kind": "tool",
+          "tool_name": "fetch_detail",
+          "timestamp_utc": "2026-12-25T16:53:00Z"
+        },
+        {
+          "step_id": "cg-5",
+          "seq": 5,
+          "kind": "tool",
+          "tool_name": "extra_lookup",
+          "timestamp_utc": "2026-12-25T16:54:00Z"
+        },
+        {
+          "step_id": "cg-6",
+          "seq": 6,
+          "kind": "tool",
+          "tool_name": "post_cap_blocked",
+          "timestamp_utc": "2026-12-25T16:55:00Z"
+        },
+        {
+          "step_id": "cg-7",
+          "seq": 7,
+          "kind": "summary",
+          "summary": "Subject-2 hit cap; tools were stripped and a partial summary was emitted.",
+          "timestamp_utc": "2026-12-25T16:56:00Z"
+        }
+      ]
+    },
+    {
+      "run_id": "run-cap-no-summary",
+      "subject_label": "Subject-3",
+      "label": "Run hitting cap without summary",
+      "budget": {
+        "max_steps": 3,
+        "soft_warn_fraction": 0.67
+      },
+      "steps": [
+        {
+          "step_id": "cn-1",
+          "seq": 1,
+          "kind": "tool",
+          "tool_name": "probe_a",
+          "timestamp_utc": "2026-12-25T16:50:00Z"
+        },
+        {
+          "step_id": "cn-2",
+          "seq": 2,
+          "kind": "tool",
+          "tool_name": "probe_b",
+          "timestamp_utc": "2026-12-25T16:51:00Z"
+        },
+        {
+          "step_id": "cn-3",
+          "seq": 3,
+          "kind": "tool",
+          "tool_name": "probe_c",
+          "timestamp_utc": "2026-12-25T16:52:00Z"
+        }
+      ]
+    },
+    {
+      "run_id": "run-unbudgeted-unknown",
+      "subject_label": "Subject-4",
+      "label": "Unbudgeted run reports unknown status (never unlimited)",
+      "budget": null,
+      "steps": [
+        {
+          "step_id": "ub-1",
+          "seq": 1,
+          "kind": "tool",
+          "tool_name": "probe_a",
+          "timestamp_utc": "2026-12-25T16:50:00Z"
+        },
+        {
+          "step_id": "ub-2",
+          "seq": 2,
+          "kind": "tool",
+          "tool_name": "probe_b",
+          "timestamp_utc": "2026-12-25T16:51:00Z"
+        },
+        {
+          "step_id": "ub-3",
+          "seq": 3,
+          "kind": "summary",
+          "summary": "Subject-4 ran without a declared budget; status remains unknown.",
+          "timestamp_utc": "2026-12-25T16:52:00Z"
+        }
+      ]
+    }
+  ]
+}

@@ -334,6 +334,21 @@ def _verify_and_normalize_receipt(
             integrity_check="receipt_checksum_verified",
         )
 
+    step_budget_verdict: str | None = None
+    step_budget_steps_used: float | None = None
+    if (
+        payload_verified
+        and isinstance(payload_obj, dict)
+        and str(payload_obj.get("schema") or "") == "gov_core.step_budget_ledger/1"
+    ):
+        from .step_budget import verify_step_budget_ledger
+
+        verified_sb = verify_step_budget_ledger(payload_obj, require_seal=True)
+        step_budget_verdict = str(verified_sb["verdict"])
+        step_budget_steps_used = float(verified_sb["steps_used"])
+        # Internal tool steps are verified by verify_step_budget_ledger, not compose-recipe steps.
+        steps = None
+
     steps_by_id: dict[str, dict[str, Any]] = {}
     step_entries_by_id: dict[str, list[dict[str, Any]]] = {}
     duplicate_step_counts: dict[str, int] = {}
@@ -367,6 +382,8 @@ def _verify_and_normalize_receipt(
         "anonymous_step_indices": anonymous_step_indices,
         "anonymous_step_count": len(anonymous_step_indices),
         "has_steps": isinstance(steps, list),
+        "step_budget_verdict": step_budget_verdict,
+        "step_budget_steps_used": step_budget_steps_used,
     }
 
 
@@ -669,6 +686,36 @@ def evaluate_budget_ledger(
                 f"Debit {did!r} declares spend_status='unknown' but supplies numeric amount(s); unknown spend must be null, never 0",
                 operation=op,
             )
+
+        sb_verdict = rec_norm.get("step_budget_verdict")
+        if sb_verdict is not None:
+            if sb_verdict == "unknown":
+                if spend_status != "unknown" or any(v is not None for v in (spend_pct, tokens, loops)):
+                    raise TargetFailure(
+                        "integrity",
+                        f"Debit {did!r} bound to unbudgeted step-budget run (verdict=unknown) must declare spend_status='unknown' with null amounts",
+                        operation=op,
+                        format="budget_ledger",
+                        integrity_check="step_budget_debit_honesty",
+                    )
+            elif sb_verdict in ("terminated_without_summary", "terminated_gracefully", "incomplete"):
+                if spend_status == "known":
+                    raise TargetFailure(
+                        "integrity",
+                        f"Debit {did!r} bound to {sb_verdict} step-budget run cannot debit as complete/known spend",
+                        operation=op,
+                        format="budget_ledger",
+                        integrity_check="step_budget_debit_honesty",
+                    )
+                supplied_nums = [v for v in (spend_pct, tokens, loops) if v is not None]
+                if spend_status == "partial" and supplied_nums and all(float(v) == 0.0 for v in supplied_nums):
+                    raise TargetFailure(
+                        "integrity",
+                        f"Debit {did!r} bound to {sb_verdict} step-budget run cannot debit zero spend",
+                        operation=op,
+                        format="budget_ledger",
+                        integrity_check="step_budget_debit_honesty",
+                    )
 
         raw_step_id = item.get("step_id")
         step_id: str | None = None

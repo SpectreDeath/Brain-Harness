@@ -50,11 +50,13 @@ from gov_core import (
     run_injection_shield_manifest,
     run_negative_control_manifest,
     run_patchbay_manifest,
+    run_step_budget_manifest,
     run_task_workspace_manifest,
     strict_read_json,
     verify_claim_bundle_file,
     verify_replay_token_file,
     verify_shield_envelope_file,
+    verify_step_budget_ledger_file,
 )
 from gov_core.io_guard import bounded_read_json
 from gov_runtime import PrivateGitSnapshots
@@ -521,6 +523,31 @@ def cmd_verify_claim_bundle(
         ),
         output,
     )
+
+
+@cli.command("step-budget")
+@click.argument("manifest", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--now-utc", default=None, help="Override evaluation UTC timestamp (ISO-8601).")
+@click.option("--detail", type=click.Choice(["auto", "summary", "complete"]), default="summary", show_default=True)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_step_budget(manifest: Path, now_utc: str | None, detail: str, output: Path | None) -> None:
+    """Evaluate step-budget visibility, wrap-up signaling & graceful termination across runs."""
+    report = run_step_budget_manifest(manifest, now_utc=now_utc, budgets=Budgets())
+    if detail == "summary":
+        emit_json({k: v for k, v in report.items() if k not in ("bundle", "kg_triples")}, output)
+    else:
+        emit_json(deliver_budgeted_result(report, detail=detail), output)
+
+
+@cli.command("verify-step-budget")
+@click.argument("ledger_json", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--now-utc", default=None, help="Override verification UTC timestamp (ISO-8601).")
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_verify_step_budget(ledger_json: Path, now_utc: str | None, output: Path | None) -> None:
+    """Verify a sealed stpb: step-budget ledger (or envelope) and re-derive every verdict."""
+    emit_json(verify_step_budget_ledger_file(ledger_json, now_utc=now_utc, budgets=Budgets()), output)
 
 
 if __name__ == "__main__":

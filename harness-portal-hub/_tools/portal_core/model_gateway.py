@@ -51,6 +51,10 @@ MAX_LOOP_COUNT = 4
 DEFAULT_LOCAL_LOOP_COUNT = 2
 DEFAULT_PROBE_MAX_AGE_S = 300
 DEFAULT_DECISION_TTL_S = 300
+MIN_STEP_BUDGET = 1
+MAX_STEP_BUDGET = 10_000
+DEFAULT_STEP_SOFT_WARN = 0.8
+MAX_STEP_SOFT_WARN = 0.95
 
 _TASK_KIND_PREFERENCE: dict[str, tuple[str, ...]] = {
     "plan": ("frontier", "executor", "local"),
@@ -70,6 +74,7 @@ _KNOWN_MANIFEST_KEYS = frozenset({
     "endpoints",
     "health_probes",
     "budget_state",
+    "step_budget",
     "requests",
     "prior_decision_ids",
     "notes",
@@ -119,7 +124,13 @@ _KNOWN_REQUEST_KEYS = frozenset({
     "estimated_cap_pct",
     "receipt_digest",
     "allowlist",
+    "step_budget",
     "expires_at_utc",
+})
+_KNOWN_STEP_BUDGET_KEYS = frozenset({
+    "max_steps",
+    "soft_warn_fraction",
+    "steps_used",
 })
 
 _HEX64_RX = re.compile(r"^[0-9a-f]{64}$")
@@ -523,6 +534,92 @@ def _evaluate_budget_state(raw_budget: Any, unknown_keys: list[str]) -> dict[str
     }
 
 
+def _evaluate_step_budget_bound(
+    raw_sb: Any,
+    *,
+    manifest_sb: dict[str, Any] | None = None,
+    context: str = "step_budget",
+) -> dict[str, Any]:
+    """Validate optional step_budget declared bound; missing/null max_steps stays unknown (never unlimited)."""
+    base_unknown: dict[str, Any] = {
+        "status": "unknown",
+        "max_steps": None,
+        "soft_warn_fraction": None,
+        "steps_used": None,
+        "steps_remaining": None,
+        "phase": "unknown",
+    }
+    if raw_sb is None:
+        return dict(manifest_sb) if manifest_sb is not None else base_unknown
+    if not isinstance(raw_sb, dict):
+        raise TargetFailure("malformed", f"{context} must be an object or null", operation="model_gateway")
+    unknown_sb = sorted(set(raw_sb.keys()) - _KNOWN_STEP_BUDGET_KEYS)
+    if unknown_sb:
+        raise TargetFailure("malformed", f"Unknown key(s) in {context}: {unknown_sb}", operation="model_gateway")
+    if len(raw_sb) == 0:
+        return dict(manifest_sb) if manifest_sb is not None else base_unknown
+
+    raw_swf = raw_sb.get("soft_warn_fraction")
+    if raw_swf is None:
+        swf = DEFAULT_STEP_SOFT_WARN
+    else:
+        if not _is_strict_number(raw_swf):
+            raise TargetFailure("malformed", f"{context}.soft_warn_fraction must be a finite number in (0, {MAX_STEP_SOFT_WARN}]", operation="model_gateway")
+        swf_f = float(raw_swf)
+        if swf_f <= 0.0 or swf_f >= 1.0 or swf_f > MAX_STEP_SOFT_WARN:
+            raise TargetFailure("malformed", f"{context}.soft_warn_fraction must be in (0, {MAX_STEP_SOFT_WARN}]", operation="model_gateway")
+        swf = round(swf_f, 6)
+
+    raw_used = raw_sb.get("steps_used")
+    if raw_used is None:
+        steps_used = 0.0
+    else:
+        if not _is_strict_number(raw_used) or float(raw_used) < 0.0:
+            raise TargetFailure("malformed", f"{context}.steps_used must be a finite non-negative number", operation="model_gateway")
+        steps_used = round(float(raw_used), 6)
+
+    raw_max = raw_sb.get("max_steps")
+    if raw_max is None:
+        return dict(manifest_sb) if manifest_sb is not None else base_unknown
+    if not _is_strict_int(raw_max) or raw_max < MIN_STEP_BUDGET or raw_max > MAX_STEP_BUDGET:
+        raise TargetFailure(
+            "malformed",
+            f"{context}.max_steps must be a strict integer in [{MIN_STEP_BUDGET}, {MAX_STEP_BUDGET}]",
+            operation="model_gateway",
+        )
+    max_steps = int(raw_max)
+
+    if manifest_sb is not None and manifest_sb.get("max_steps") is not None:
+        if max_steps > int(manifest_sb["max_steps"]):
+            raise TargetFailure(
+                "policy",
+                f"Request {context}.max_steps ({max_steps}) cannot exceed manifest step_budget.max_steps ({manifest_sb['max_steps']})",
+                operation="model_gateway",
+            )
+        if manifest_sb.get("soft_warn_fraction") is not None:
+            swf = min(swf, float(manifest_sb["soft_warn_fraction"]))
+
+    steps_remaining = round(max(0.0, max_steps - steps_used), 6)
+    if steps_used + 1e-12 >= max_steps:
+        phase = "exhausted"
+        status = "exhausted"
+    elif (steps_used / max_steps) + 1e-12 >= swf or (max_steps >= 2 and (max_steps - steps_used) <= 1.0 + 1e-12):
+        phase = "wrap_up"
+        status = "declared"
+    else:
+        phase = "normal"
+        status = "declared"
+
+    return {
+        "status": status,
+        "max_steps": max_steps,
+        "soft_warn_fraction": swf,
+        "steps_used": steps_used,
+        "steps_remaining": steps_remaining,
+        "phase": phase,
+    }
+
+
 def _compute_debit_digest(debit: dict[str, Any]) -> str:
     body = {k: v for k, v in debit.items() if k != "debit_digest"}
     return sha256_hex(canonical_json(body))
@@ -576,6 +673,7 @@ def _route_single_request(
     endpoints_by_label: dict[str, dict[str, Any]],
     health_by_label: dict[str, dict[str, Any]],
     budget_state: dict[str, Any],
+    manifest_step_budget: dict[str, Any],
     gateway_allowlist: list[str] | None,
     as_of_dt: datetime,
     default_ttl_s: int,
@@ -643,6 +741,12 @@ def _route_single_request(
     if est_cap_pct is not None and (not _is_strict_number(est_cap_pct) or float(est_cap_pct) < 0.0 or float(est_cap_pct) > 100.0):
         raise TargetFailure("malformed", f"requests[{idx}].estimated_cap_pct must be finite in [0, 100]", operation="model_gateway")
 
+    step_budget_bound = _evaluate_step_budget_bound(
+        req.get("step_budget"),
+        manifest_sb=manifest_step_budget,
+        context=f"requests[{idx}].step_budget",
+    )
+
     receipt_digest_raw = req.get("receipt_digest")
     receipt_digest = receipt_digest_raw.strip() if isinstance(receipt_digest_raw, str) and receipt_digest_raw.strip() else None
 
@@ -673,6 +777,8 @@ def _route_single_request(
             "cost_class": None,
             "applied_bounds": None,
             "budget_status": budget_state["budget_status"],
+            "step_budget_status": step_budget_bound["status"],
+            "governed_run": False,
             "allowlist_active": allowlist_active,
             "effective_allowlist": effective_allowlist,
             "reason_codes": sorted(set(codes)),
@@ -685,6 +791,10 @@ def _route_single_request(
         }
         body["decision_seal"] = compute_decision_seal(body)
         return body
+
+    # Refuse route if declared step budget is already exhausted.
+    if step_budget_bound["status"] == "exhausted":
+        return _refuse(["step_budget_exhausted"])
 
     # Default-deny when endpoint list is empty.
     if not endpoints_by_label:
@@ -775,6 +885,7 @@ def _route_single_request(
                 "context_limit": bounds["context_limit"],
                 "loop_count": applied_loops,
                 "loop_control": ep["loop_control"],
+                "step_budget": step_budget_bound,
             }
             chosen_reasons = ["routed_primary" if hop == 0 else f"routed_fallback_hop_{hop}"]
             if startup_note:
@@ -818,6 +929,8 @@ def _route_single_request(
         "cost_class": chosen_ep["cost_class"],
         "applied_bounds": chosen_applied_bounds,
         "budget_status": budget_state["budget_status"],
+        "step_budget_status": step_budget_bound["status"],
+        "governed_run": bool(budget_state["budget_status"] == "within_budget" and step_budget_bound["status"] == "declared"),
         "effective_allowlist": effective_allowlist,
         "reason_codes": sorted(set(reason_codes)),
         "fallback_chain_trace": trace,
@@ -943,6 +1056,7 @@ def evaluate_model_gateway(
         ep["health"] = h
 
     budget_state = _evaluate_budget_state(manifest.get("budget_state"), unknown_keys)
+    manifest_step_budget = _evaluate_step_budget_bound(manifest.get("step_budget"), context="manifest.step_budget")
     initial_budget = dict(budget_state)
     running_budget = dict(budget_state)
 
@@ -958,6 +1072,7 @@ def evaluate_model_gateway(
             endpoints_by_label=endpoints_by_label,
             health_by_label=health_by_label,
             budget_state=running_budget,
+            manifest_step_budget=manifest_step_budget,
             gateway_allowlist=gateway_allowlist,
             as_of_dt=as_of_dt,
             default_ttl_s=decision_ttl_s,
@@ -1040,6 +1155,24 @@ def verify_routing_decision(
 
     if dec.get("absence_claimable") is not False:
         raise TargetFailure("integrity", "absence_claimable must be strict false", operation="verify_routing_decision")
+
+    if "governed_run" in dec:
+        if not _is_strict_bool(dec["governed_run"]):
+            raise TargetFailure("integrity", "governed_run must be a strict boolean", operation="verify_routing_decision")
+        if dec["governed_run"] is True:
+            if dec.get("decision") != "routed":
+                raise TargetFailure("integrity", "Refused decision cannot claim governed_run=true", operation="verify_routing_decision")
+            if dec.get("budget_status") != "within_budget":
+                raise TargetFailure("integrity", "Decision with non-within_budget status cannot claim governed_run=true", operation="verify_routing_decision")
+            if dec.get("step_budget_status") != "declared":
+                raise TargetFailure("integrity", "Decision with unknown/exhausted step budget cannot claim governed_run=true", operation="verify_routing_decision")
+            sb_bound = (dec.get("applied_bounds") or {}).get("step_budget")
+            if not isinstance(sb_bound, dict) or not _is_strict_int(sb_bound.get("max_steps")):
+                raise TargetFailure("integrity", "governed_run=true requires declared applied_bounds.step_budget.max_steps", operation="verify_routing_decision")
+            if int(sb_bound["max_steps"]) < MIN_STEP_BUDGET or int(sb_bound["max_steps"]) > MAX_STEP_BUDGET:
+                raise TargetFailure("integrity", "governed_run=true step_budget.max_steps out of bounds", operation="verify_routing_decision")
+            if sb_bound.get("phase") == "exhausted" or sb_bound.get("status") != "declared":
+                raise TargetFailure("integrity", "governed_run=true cannot use exhausted/unknown step budget", operation="verify_routing_decision")
 
     if expected_task_class is not None and dec.get("task_class") != expected_task_class:
         raise TargetFailure("conflict", f"Decision task_class mismatch: {dec.get('task_class')!r} != {expected_task_class!r}", operation="verify_routing_decision")

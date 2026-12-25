@@ -41,7 +41,12 @@ from pathlib import Path
 import re
 from typing import Any
 
-from .budget_ledger import _reject_json_constant, _strict_json_canonical
+from .budget_ledger import (
+    _reject_json_constant,
+    _strict_json_canonical,
+    compute_debit_digest,
+    receipt_canonical_digest,
+)
 from .envelope import CoverageDeclaration, make_envelope, make_facet, make_signature, sha256_hex
 from .gov_bundle import export_knowledge_graph_triples, pack_gov_bundle
 from .io_guard import Budgets, TargetFailure, bounded_read_text, utc_now_iso
@@ -1635,6 +1640,105 @@ def run_step_budget_manifest(
     }
 
 
+def build_budget_ledger_debit_from_step_budget(
+    ledger: Mapping[str, Any],
+    *,
+    debit_id: str,
+    scope_type: str = "run",
+    scope_id: str | None = None,
+    spend_pct: float | None = None,
+    tokens: int | None = None,
+    loops: int | None = None,
+    label: str | None = None,
+    now_utc: str | None = None,
+) -> dict[str, Any]:
+    """Build a verified payload-sealed receipt + receipt-bound ledger debit from a step-budget ledger."""
+    verified = verify_step_budget_ledger(ledger, now_utc=now_utc, require_seal=True)
+    eff_scope_id = scope_id if scope_id is not None else verified["run_id"]
+    verdict = str(verified["verdict"])
+    steps_used = float(verified["steps_used"])
+
+    if verdict == "unknown":
+        if any(v is not None for v in (spend_pct, tokens, loops)):
+            raise _fail(
+                "malformed",
+                "Unbudgeted step-budget run (verdict='unknown') must debit unknown spend (null amounts, never zero)",
+            )
+        eff_pct: float | None = None
+        eff_tokens: int | None = None
+        eff_loops: int | None = None
+        spend_status = "unknown"
+    elif verdict in ("terminated_without_summary", "terminated_gracefully", "incomplete"):
+        if steps_used == 0.0:
+            if any(v is not None for v in (spend_pct, tokens, loops)):
+                raise _fail(
+                    "malformed",
+                    f"Zero-step {verdict} run must debit unknown spend (null amounts, never zero)",
+                )
+            eff_pct = None
+            eff_tokens = None
+            eff_loops = None
+            spend_status = "unknown"
+        else:
+            eff_pct = spend_pct
+            eff_tokens = tokens
+            eff_loops = loops if loops is not None else math.ceil(steps_used)
+            if eff_loops == 0 or (
+                all(v == 0 or v == 0.0 for v in (eff_pct, eff_tokens, eff_loops) if v is not None)
+                and any(v is not None for v in (eff_pct, eff_tokens, eff_loops))
+            ):
+                raise _fail(
+                    "malformed",
+                    f"Exhausted/incomplete step-budget run ({verdict}) cannot debit zero spend",
+                )
+            spend_status = "partial"
+    else:
+        eff_pct = spend_pct
+        eff_tokens = tokens
+        eff_loops = loops if loops is not None else (math.ceil(steps_used) if steps_used > 0.0 else 0)
+        spend_status = "known" if all(v is not None for v in (eff_pct, eff_tokens, eff_loops)) else "partial"
+
+    payload_sha = sha256_hex(_strict_json_canonical(verified))
+    receipt_id = f"stpr:{payload_sha}"
+    receipt_obj: dict[str, Any] = {
+        "schema": "gov_core.step_budget_receipt/1",
+        "receipt_id": receipt_id,
+        "sha256": payload_sha,
+        "payload": verified,
+    }
+    rec_digest = receipt_canonical_digest(receipt_obj)
+    debit_digest = compute_debit_digest(
+        debit_id=debit_id,
+        scope_type=scope_type,
+        scope_id=eff_scope_id,
+        receipt_id=receipt_id,
+        receipt_digest=rec_digest,
+        spend_pct=eff_pct,
+        tokens=eff_tokens,
+        loops=eff_loops,
+        spend_status=spend_status,
+    )
+    debit_obj: dict[str, Any] = {
+        "debit_id": debit_id,
+        "scope_type": scope_type,
+        "scope_id": eff_scope_id,
+        "label": label or f"Step-budget debit ({verdict}) for {verified['run_id']}",
+        "receipt_ref": receipt_id,
+        "spend_pct": eff_pct,
+        "tokens": eff_tokens,
+        "loops": eff_loops,
+        "spend_status": spend_status,
+        "debit_digest": debit_digest,
+    }
+    return {
+        "receipt": receipt_obj,
+        "debit": debit_obj,
+        "verdict": verdict,
+        "spend_status": spend_status,
+        "absence_claimable": False,
+    }
+
+
 __all__ = [
     "DEFAULT_FRESHNESS_TTL_SECONDS",
     "DEFAULT_SOFT_WARN_FRACTION",
@@ -1656,6 +1760,7 @@ __all__ = [
     "VALID_PHASES",
     "VALID_VERDICTS",
     "StepBudgetGovernor",
+    "build_budget_ledger_debit_from_step_budget",
     "compute_step_budget_seal",
     "evaluate_step_budget_manifest",
     "evaluate_step_budget_run",

@@ -136,6 +136,13 @@ def export_kg_triples(bundle: dict[str, Any]) -> dict[str, Any]:
                 triples.append({"subject": gw, "predicate": "has_routing_decision", "object": dsubj, "provenance": ev, "inferred": False})
                 triples.append({"subject": dsubj, "predicate": "has_decision_status", "object": str(dec["decision"]), "provenance": ev, "inferred": False})
                 triples.append({"subject": dsubj, "predicate": "has_decision_seal", "object": str(dec.get("decision_seal") or ""), "provenance": ev, "inferred": False})
+                if "governed_run" in dec:
+                    triples.append({"subject": dsubj, "predicate": "has_governed_run", "object": str(bool(dec.get("governed_run", False))).lower(), "provenance": ev, "inferred": False})
+                if dec.get("step_budget_status") is not None:
+                    triples.append({"subject": dsubj, "predicate": "has_step_budget_status", "object": str(dec["step_budget_status"]), "provenance": ev, "inferred": False})
+                sb_max = ((dec.get("applied_bounds") or {}).get("step_budget") or {}).get("max_steps")
+                if sb_max is not None:
+                    triples.append({"subject": dsubj, "predicate": "has_step_budget_max_steps", "object": str(sb_max), "provenance": ev, "inferred": False})
                 if dec.get("chosen_endpoint"):
                     triples.append({"subject": dsubj, "predicate": "routed_to_endpoint", "object": f"model_endpoint:{dec['chosen_endpoint']}", "provenance": ev, "inferred": False})
                 deb = dec.get("ledger_debit") or {}

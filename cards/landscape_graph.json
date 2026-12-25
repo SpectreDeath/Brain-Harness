@@ -2,13 +2,13 @@
   "schema": "compose_core.landscape_graph/1",
   "subject": "spawned-harnesses:landscape",
   "harness_count": 29,
-  "capability_count": 236,
-  "declared_capability_count": 196,
-  "unique_declared_capability_count": 195,
-  "ontology_capability_count": 236,
+  "capability_count": 237,
+  "declared_capability_count": 197,
+  "unique_declared_capability_count": 196,
+  "ontology_capability_count": 237,
   "snap_edge_count": 65,
   "delegation_count": 62,
-  "triple_count": 863,
+  "triple_count": 865,
   "harnesses": {
     "harness-agent-reliability": {
       "harness": "harness-agent-reliability",
@@ -2862,7 +2862,8 @@
         "isolated_task_workspace",
         "untrusted_output_shield",
         "blood_effects_gate",
-        "negative_control_evidence"
+        "negative_control_evidence",
+        "step_budget_governor"
       ],
       "requires_ports": [
         "json/any"
@@ -2922,7 +2923,9 @@
         "blood-effects",
         "verify-replay-token",
         "negative-control",
-        "verify-claim-bundle"
+        "verify-claim-bundle",
+        "step-budget",
+        "verify-step-budget"
       ],
       "domain_tags": [
         "runtime",
@@ -5715,6 +5718,19 @@
         "stetho"
       ]
     },
+    "step_budget_governor": {
+      "id": "step_budget_governor",
+      "parent": "agent_runtime",
+      "aliases": [
+        "step budget",
+        "step-budget",
+        "wrap up",
+        "wrap_up",
+        "graceful termination",
+        "tool stripping",
+        "budget_exhausted"
+      ]
+    },
     "streaming_sse_cors_audit": {
       "id": "streaming_sse_cors_audit",
       "parent": "interface_engineering",
@@ -6832,6 +6848,10 @@
     {
       "child": "statistical_watermark_decoding",
       "parent": "linguistic_forensics"
+    },
+    {
+      "child": "step_budget_governor",
+      "parent": "agent_runtime"
     },
     {
       "child": "streaming_sse_cors_audit",
@@ -9164,6 +9184,16 @@
       ]
     },
     {
+      "recipe_id": "step_budget_kg_chain",
+      "path": "recipes/step_budget_kg_chain.json",
+      "description": "Evaluate step-budget visibility, wrap-up signaling, tool stripping at cap, and graceful termination across synthetic runs (complete, terminated_gracefully, terminated_without_summary, unknown) and fuse typed triples into the Knowledge Graph without upgrading any verdict. Inert data only.",
+      "harnesses": [
+        "harness-runtime-governor",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
       "recipe_id": "task_workspace_kg_chain",
       "path": "recipes/task_workspace_kg_chain.json",
       "description": "Snapshot a declared root into an isolated external workspace, apply declarative mutations in work/, promote only explicitly owned files, restore the root bound to a single-use receipt with re-hash verification, discard the workspace, and fuse typed triples into the Knowledge Graph. Copy-and-sync isolation only (not a sandbox/container).",
@@ -10543,6 +10573,13 @@
       "subject": "cap:statistical_watermark_decoding",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:linguistic_forensics",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
+      "subject": "cap:step_budget_governor",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:agent_runtime",
       "provenance": "comp:capability_ontology",
       "inferred": false
     },
@@ -14552,6 +14589,13 @@
     },
     {
       "subject": "harness-runtime-governor",
+      "predicate": "ACTIVATES",
+      "object": "cap:step_budget_governor",
+      "provenance": "comp:microkernel:harness-runtime-governor",
+      "inferred": false
+    },
+    {
+      "subject": "harness-runtime-governor",
       "predicate": "REQUIRES",
       "object": "port:json/any",
       "provenance": "comp:microkernel:harness-runtime-governor",
@@ -15618,5 +15662,5 @@
       }
     }
   ],
-  "landscape_sha256": "b118ec0b5ce493c61119c92e59dbc8b85d96c4146a047a7ae67310f934989527"
+  "landscape_sha256": "c6aacd5eb9a653697d52f87369d9ac2ceb548e4e4fcd7c394cbaf93a4daeee5d"
 }

@@ -5,7 +5,7 @@ domain: "agent_orchestration"
 icm_form: "context_map"
 version: "1.0.0"
 cli: ".agents/skills/shim-harness-governor/scripts/gov_cli.py"
-capabilities: ["session_tree_audit", "permission_tier_check", "symlink_sandbox_guard", "antagonistic_review_gate", "shim_command_precedence", "tempfile_user_lifecycle_hooks", "private_git_alternates_snapshots", "repo_instruction_trust_gate", "patchbay_session_graph", "fleet_budget_ledger", "evidence_change_packet", "destructive_command_guard", "isolated_task_workspace", "untrusted_output_shield", "blood_effects_gate", "negative_control_evidence"]
+capabilities: ["session_tree_audit", "permission_tier_check", "symlink_sandbox_guard", "antagonistic_review_gate", "shim_command_precedence", "tempfile_user_lifecycle_hooks", "private_git_alternates_snapshots", "repo_instruction_trust_gate", "patchbay_session_graph", "fleet_budget_ledger", "evidence_change_packet", "destructive_command_guard", "isolated_task_workspace", "untrusted_output_shield", "blood_effects_gate", "negative_control_evidence", "step_budget_governor"]
 requires_ports: ["json/any"]
 provides_ports: ["pipeline_report/1", "bundle/2", "kg_triples/1"]
 snap_targets: ["harness-knowledge-graph", "harness-ontology-spider"]
@@ -85,6 +85,8 @@ Entrypoint: `python .agents/skills/shim-harness-governor/scripts/gov_cli.py`
 | `verify-replay-token` | `python .agents/skills/shim-harness-governor/scripts/gov_cli.py verify-replay-token` | Verify a property-test replay token bound to a sealed blef:/compb: receipt. |
 | `negative-control` | `python .agents/skills/shim-harness-governor/scripts/gov_cli.py negative-control` | Evaluate sealed negative-control evidence claim bundles and export KG triples without upgrading verdicts. |
 | `verify-claim-bundle` | `python .agents/skills/shim-harness-governor/scripts/gov_cli.py verify-claim-bundle` | Verify a sealed ncb: negative-control claim bundle and re-derive its verdict. |
+| `step-budget` | `python .agents/skills/shim-harness-governor/scripts/gov_cli.py step-budget` | Evaluate per-run step-budget visibility, wrap-up signaling, tool stripping at cap, and graceful termination with KG export. |
+| `verify-step-budget` | `python .agents/skills/shim-harness-governor/scripts/gov_cli.py verify-step-budget` | Verify a sealed stpb: step-budget ledger (or envelope) and independently re-derive every verdict. |
 
 ## Snap-Together Protocol
 

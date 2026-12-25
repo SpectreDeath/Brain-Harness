@@ -1,0 +1,116 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "step_budget_kg_chain",
+  "description": "Evaluate step-budget visibility, wrap-up signaling, tool stripping at cap, and graceful termination across synthetic runs (complete, terminated_gracefully, terminated_without_summary, unknown) and fuse typed triples into the Knowledge Graph without upgrading any verdict. Inert data only.",
+  "effects_strict": true,
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Enforce per-run step budgets with wrap-up data signaling and graceful tool-stripping termination, preserve partial/exhausted/unknown verdicts verbatim, and fuse typed triples into the Knowledge Graph.",
+    "tags": [
+      "step-budget",
+      "graceful-termination",
+      "wrap-up",
+      "coverage-honesty",
+      "fail-closed",
+      "runtime-governor",
+      "knowledge"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-25T22:00:00Z",
+    "last_receipt_id": "compb:773320a5e85df4b3d11665eb7c546cc2b5668e71dea7bf8f382c046f57831da4",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "step_budget",
+      "harness": "harness-runtime-governor",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "step-budget",
+        "conn:runtime-governor-step-budget-manifest-json",
+        "--now-utc",
+        "2026-12-25T17:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.step_budget.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "step_budget_triples": {
+          "from": "step_budget.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused step-budget visibility and graceful termination verdicts (preserving partial/exhausted/unknown verbatim) KG triples."
+    }
+  ]
+}
