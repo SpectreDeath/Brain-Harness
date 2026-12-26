@@ -32,7 +32,7 @@ import json
 import re
 import time
 from typing import Any
-from urllib.parse import parse_qsl, urlsplit
+from urllib.parse import parse_qsl, unquote, urlsplit
 
 CAPTURE_SCHEMA = "traffic_contract.capture/1"
 CONTRACT_SCHEMA = "traffic_contract.candidate_contract/1"
@@ -285,6 +285,78 @@ def _redact_string(value: str, counts: dict[str, int]) -> tuple[str, bool]:
     return value, False
 
 
+def _redact_secret_spans(value: str, counts: dict[str, int]) -> tuple[str, bool]:
+    """Replace matched secret-value spans in-place (checking raw and percent-decoded text)."""
+    out = value
+    redacted = False
+    for name, rx in _SECRET_VALUE_PATTERNS:
+        matches = list(rx.finditer(out))
+        if matches:
+            for _m in matches:
+                _bump(counts, "secret_value_pattern")
+            out = rx.sub(f"<REDACTED:{name}>", out)
+            redacted = True
+    if not redacted and "%" in value:
+        decoded = unquote(value)
+        if decoded != value:
+            dec_hits = _scan_text_for_secret_classes(decoded)
+            if dec_hits:
+                for _h in dec_hits:
+                    _bump(counts, "secret_value_pattern")
+                return f"<REDACTED:{dec_hits[0]}>", True
+    return out, redacted
+
+
+def _redact_url_path(path: str, counts: dict[str, int]) -> str:
+    """Redact secret-value patterns in URL path segments (raw and percent-decoded)."""
+    if not path:
+        return "/"
+    segs = path.split("/")
+    out_segs: list[str] = []
+    for seg in segs:
+        if not seg:
+            out_segs.append(seg)
+            continue
+        red_seg, was_red = _redact_secret_spans(seg, counts)
+        if not was_red and "%" in seg:
+            dec_hits = _scan_text_for_secret_classes(unquote(seg))
+            if dec_hits:
+                for _h in dec_hits:
+                    _bump(counts, "secret_value_pattern")
+                red_seg = f"<REDACTED:{dec_hits[0]}>"
+        out_segs.append(red_seg)
+    joined = "/".join(out_segs)
+    # Catch secret patterns spanning across '/' separators (e.g. URI credentials or PEM markers).
+    red_full, _ = _redact_secret_spans(joined, counts)
+    return red_full or "/"
+
+
+def _redact_query_params(raw_query: str, counts: dict[str, int]) -> list[dict[str, Any]]:
+    """Parse and redact query parameters, redacting secrets in both *names* and *values*."""
+    q_params: list[dict[str, Any]] = []
+    if not raw_query:
+        return q_params
+    for qk, qv in parse_qsl(raw_query, keep_blank_values=True):
+        rk, name_was_secret = _redact_secret_spans(qk, counts)
+        if name_was_secret:
+            _bump(counts, "secret_query_param")
+            _redact_secret_spans(qv, counts)
+            q_params.append({"name": rk, "redacted": True, "sample_type": "redacted"})
+        elif _SECRET_NAME_RX.search(qk):
+            _bump(counts, "secret_query_param")
+            q_params.append({"name": qk, "redacted": True, "sample_type": "redacted"})
+        else:
+            _, was_r = _redact_string(qv, counts)
+            if not was_r and "%" in qv:
+                dec_hits = _scan_text_for_secret_classes(unquote(qv))
+                if dec_hits:
+                    for _h in dec_hits:
+                        _bump(counts, "secret_value_pattern")
+                    was_r = True
+            q_params.append({"name": qk, "redacted": was_r, "sample_type": "redacted" if was_r else "string"})
+    return q_params
+
+
 def _redact_json_value(obj: Any, counts: dict[str, int], *, depth: int, max_depth: int) -> Any:
     if depth > max_depth:
         raise TrafficContractFailure("max_json_depth_exceeded", f"JSON body exceeds max_json_depth={max_depth}")
@@ -458,16 +530,34 @@ def _redact_body(
 
 
 def _parse_url_parts(raw_url: str, counts: dict[str, int]) -> dict[str, Any]:
-    """Parse URL strictly from request URL (never redirect/Host headers); redact query secrets."""
+    """Parse URL strictly from request URL (never redirect/Host headers); redact path, query names/values, and templated URLs."""
     s = raw_url.strip()
-    if "{" in s and "}" in s:
+    # Drop URL fragment before retaining any URL text.
+    s_no_frag = s.split("#", 1)[0]
+    if "{" in s_no_frag and "}" in s_no_frag:
+        if "?" in s_no_frag:
+            path_part, raw_query = s_no_frag.split("?", 1)
+        else:
+            path_part, raw_query = s_no_frag, ""
+        # Strip any userinfo@ embedded inside a templated absolute URL before path redaction.
+        if "://" in path_part:
+            scheme_part, rest = path_part.split("://", 1)
+            authority, slash, tail = rest.partition("/")
+            if "@" in authority:
+                _bump(counts, "secret_value_pattern")
+                authority = authority.rsplit("@", 1)[1]
+            red_authority, _ = _redact_secret_spans(authority, counts)
+            red_tail = _redact_url_path("/" + tail, counts) if slash else ""
+            red_path = f"{scheme_part}://{red_authority}{red_tail}"
+        else:
+            red_path = _redact_url_path(path_part, counts)
         return {
             "server": "unknown",
             "server_status": "unknown_templated_url",
-            "path_literal": s,
-            "query_params": [],
+            "path_literal": red_path,
+            "query_params": _redact_query_params(raw_query, counts),
         }
-    parts = urlsplit(s)
+    parts = urlsplit(s_no_frag)
     if not parts.scheme or not parts.netloc:
         server = "unknown"
         server_status = "unknown_relative_url"
@@ -479,18 +569,11 @@ def _parse_url_parts(raw_url: str, counts: dict[str, int]) -> dict[str, Any]:
             hostport = parts.netloc.rsplit("@", 1)[1]
         else:
             hostport = parts.netloc
+        hostport, _ = _redact_secret_spans(hostport, counts)
         server = f"{scheme}://{hostport.lower()}"
         server_status = "bound_from_request_url"
-    path_lit = parts.path or "/"
-    q_params: list[dict[str, Any]] = []
-    if parts.query:
-        for qk, qv in parse_qsl(parts.query, keep_blank_values=True):
-            if _SECRET_NAME_RX.search(qk):
-                _bump(counts, "secret_query_param")
-                q_params.append({"name": qk, "redacted": True, "sample_type": "redacted"})
-            else:
-                rv, was_r = _redact_string(qv, counts)
-                q_params.append({"name": qk, "redacted": was_r, "sample_type": "redacted" if was_r else "string"})
+    path_lit = _redact_url_path(parts.path or "/", counts)
+    q_params = _redact_query_params(parts.query, counts)
     return {
         "server": server,
         "server_status": server_status,
@@ -549,13 +632,20 @@ def ingest_and_redact_har(
     if options is not None:
         _reject_unknown_keys(options, ALLOWED_CAPTURE_OPTIONS_KEYS, context="capture_options")
     eff_policy = normalize_policy((options or {}).get("policy"))
-    source_label = str((options or {}).get("source_label") or "unknown-capture")
-    declared_labels = list((options or {}).get("declared_labels") or [])
+    raw_source_label = (options or {}).get("source_label")
+    if raw_source_label is not None and not isinstance(raw_source_label, str):
+        raise TrafficContractFailure("type_error", "options.source_label must be a string or null")
+    raw_declared_labels = (options or {}).get("declared_labels")
+    if raw_declared_labels is not None:
+        if not isinstance(raw_declared_labels, list) or not all(isinstance(lbl, str) for lbl in raw_declared_labels):
+            raise TrafficContractFailure("type_error", "options.declared_labels must be a list of strings")
     as_of_dt, as_of_iso, as_of_err = _parse_utc_iso((options or {}).get("as_of_utc"))
     if as_of_err is not None:
         raise TrafficContractFailure("invalid_as_of_utc", as_of_err)
 
     redaction_counts: dict[str, int] = {k: 0 for k in sorted(DEFAULT_REDACTION_CLASSES)}
+    source_label, _ = _redact_secret_spans(raw_source_label or "unknown-capture", redaction_counts)
+    declared_labels = [_redact_secret_spans(lbl, redaction_counts)[0] for lbl in (raw_declared_labels or [])]
     started = time.monotonic()
 
     def _hold_all(reason: str) -> dict[str, Any]:
@@ -763,6 +853,14 @@ def ingest_and_redact_har(
                 if parsed_entries[idx_pair].get("response_example") is not None:
                     parsed_entries[idx_pair]["response_example"] = "<REDACTED:split_across_entries>"
 
+    # Fail-closed final self-scan gate: never emit redacted_ok if any secret pattern survives.
+    if (
+        _contains_unredacted_secret(source_label)
+        or _contains_unredacted_secret(declared_labels)
+        or any(_contains_unredacted_secret(e) for e in parsed_entries)
+    ):
+        return _hold_all("unredacted_secret_residual_after_gate")
+
     count_mismatch = entry_count_declared is not None and entry_count_declared != len(raw_entries)
     if count_mismatch:
         skipped_entries.append({"ref": "log.entry_count", "reason": "declared_entry_count_mismatch"})
@@ -817,6 +915,9 @@ def derive_traffic_contract(capture: Mapping[str, Any]) -> dict[str, Any]:
     if _seal(PREFIX_CAPTURE, capture, omit_keys=("capture_digest",)) != declared_cd:
         raise TrafficContractFailure("capture_digest_mismatch", "Capture digest mismatch")
 
+    # Fail closed if capture labels or any redacted entry still contain an unredacted secret pattern.
+    if _contains_unredacted_secret(capture.get("source_label")) or _contains_unredacted_secret(capture.get("declared_labels")):
+        raise TrafficContractFailure("unredacted_secret_detected", "Capture labels contain unredacted secret pattern")
     entries: list[dict[str, Any]] = capture.get("redacted_entries") or []
     # Fail closed if any redacted entry still contains an unredacted secret pattern.
     for idx, e in enumerate(entries):

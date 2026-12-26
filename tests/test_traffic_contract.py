@@ -299,3 +299,85 @@ def test_stale_future_tamper_resealed_and_replay_abuse() -> None:
     bad_rep["replay_seal"] = tc._seal(tc.PREFIX_REPLAY, bad_rep)
     with pytest.raises(tc.TrafficContractFailure, match="replay_rederivation_mismatch"):
         tc.verify_replay_result(bad_rep, contract, cap)
+
+
+def test_item0_url_path_query_name_templated_url_and_source_label_redaction() -> None:
+    aws = _syn_aws()
+    gh_tok = "ghp_" + "A1B2C3D4E5F6G7H8I9J0K1"
+    bearer = _syn_bearer()
+    pct_aws = "%41%4B%49%410123456789ABCDEF"
+
+    # (1) Secret in URL path (raw and percent-encoded)
+    har_path = _har_doc(
+        [
+            _har_entry(url=f"https://api.example.invalid/v1/items/{aws}/detail"),
+            _har_entry(url=f"https://api.example.invalid/v1/items/{pct_aws}/encoded"),
+        ]
+    )
+    cap_path = tc.ingest_and_redact_har(har_path)
+    blob_path = json.dumps(cap_path)
+    assert aws not in blob_path
+    assert pct_aws not in blob_path
+    assert cap_path["total_redacted_count"] >= 2
+    contract_path = tc.derive_traffic_contract(cap_path)
+    assert aws not in json.dumps(contract_path)
+    assert pct_aws not in json.dumps(contract_path)
+
+    # (2) Secret in query-parameter *name* (raw and percent-encoded)
+    har_qname = _har_doc(
+        [
+            _har_entry(url=f"https://api.example.invalid/v1/search?{aws}=1&{gh_tok}=x"),
+            _har_entry(url=f"https://api.example.invalid/v1/search?{pct_aws}=1"),
+        ]
+    )
+    cap_qname = tc.ingest_and_redact_har(har_qname)
+    blob_qname = json.dumps(cap_qname)
+    for leak in (aws, gh_tok, pct_aws):
+        assert leak not in blob_qname
+    assert cap_qname["redaction_counts_by_class"]["secret_query_param"] >= 3
+    assert cap_qname["total_redacted_count"] >= 3
+    contract_qname = tc.derive_traffic_contract(cap_qname)
+    for leak in (aws, gh_tok, pct_aws):
+        assert leak not in json.dumps(contract_qname)
+
+    # (3) Templated URL carrying secret in userinfo, path, and query name/value
+    har_tmpl = _har_doc(
+        [
+            _har_entry(
+                url=f"https://user:pass@api.example.invalid/v1/{{id}}/{aws}?{gh_tok}=1&api_key=synth_tmpl_99#frag_{aws}"
+            )
+        ]
+    )
+    cap_tmpl = tc.ingest_and_redact_har(har_tmpl)
+    blob_tmpl = json.dumps(cap_tmpl)
+    for leak in (aws, gh_tok, "user:pass", "synth_tmpl_99"):
+        assert leak not in blob_tmpl
+    assert cap_tmpl["redacted_entries"][0]["server"] == "unknown"
+    assert cap_tmpl["redacted_entries"][0]["server_status"] == "unknown_templated_url"
+    assert cap_tmpl["total_redacted_count"] >= 4
+    contract_tmpl = tc.derive_traffic_contract(cap_tmpl)
+    for leak in (aws, gh_tok, "user:pass", "synth_tmpl_99"):
+        assert leak not in json.dumps(contract_tmpl)
+
+    # (4) Secret in source_label (and declared_labels) never reaches contract verbatim
+    cap_lbl = tc.ingest_and_redact_har(
+        _har_doc([_har_entry(url="https://api.example.invalid/v1/ok")]),
+        options={"source_label": f"Case-{aws}", "declared_labels": [bearer]},
+    )
+    assert aws not in cap_lbl["source_label"]
+    assert bearer not in json.dumps(cap_lbl["declared_labels"])
+    assert cap_lbl["total_redacted_count"] >= 2
+    contract_lbl = tc.derive_traffic_contract(cap_lbl)
+    assert aws not in contract_lbl["source_label"]
+
+    # Non-string source_label rejected fail-closed
+    with pytest.raises(tc.TrafficContractFailure, match="type_error"):
+        tc.ingest_and_redact_har(_har_doc([]), options={"source_label": 12345})
+
+    # Re-sealed capture with raw secret injected into source_label rejected at derive time
+    forged_cap = copy.deepcopy(cap_lbl)
+    forged_cap["source_label"] = f"leaked-{aws}"
+    forged_cap.pop("capture_digest", None)
+    forged_cap["capture_digest"] = tc._seal(tc.PREFIX_CAPTURE, forged_cap)
+    with pytest.raises(tc.TrafficContractFailure, match="unredacted_secret_detected"):
+        tc.derive_traffic_contract(forged_cap)

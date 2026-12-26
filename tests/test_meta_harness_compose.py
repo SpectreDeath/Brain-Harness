@@ -267,7 +267,7 @@ def test_docs_match_live_fleet_counts() -> None:
 
     assert f"`{n_harnesses}`" in agents_txt
     assert f"{n_harnesses} `harness-*`" in arch_txt
-    assert f"`{n_conns}` typed snap connections" in arch_txt
+    assert f"`{n_conns}` typed snap edges in `catalog.json`" in arch_txt
     assert f"`{n_recipes}` multi-harness recipes" in arch_txt
     assert f"across all `{n_recipes}` recipes" in arch_txt
     conns_doc = json.loads((REPO_ROOT / "connections.json").read_text(encoding="utf-8"))
@@ -276,6 +276,7 @@ def test_docs_match_live_fleet_counts() -> None:
     n_hash_verified = sum(1 for x in conns_list if x.get("expected_sha256") and x.get("vendored", True))
     n_existence = sum(1 for x in conns_list if x.get("expected_sha256") is None and x.get("vendored", True))
     n_external = sum(1 for x in conns_list if not x.get("vendored", True))
+    assert f"`{n_conn_total}` `connections.json` bindings" in arch_txt
     assert f"`connections.json` holds `{n_conn_total}` entries" in agents_txt
     assert f"`{n_hash_verified}` hash-verified local bindings" in agents_txt
     assert f"`{n_existence}` existence-only" in agents_txt
