@@ -122,6 +122,25 @@ ALLOWED_ENTRY_KEYS = frozenset(
 )
 ALLOWED_PROVENANCE_KEYS = frozenset({"origin_label", "captured_at", "derivation", "source_id"})
 ALLOWED_TEMPORAL_KEYS = frozenset({"valid_from", "valid_until"})
+PLAN_SCHEMA = "knowledge_image.plan/1"
+EVIDENCE_RECEIPT_SCHEMA = "knowledge_image.evidence_receipt/1"
+KG_TRIPLES_SCHEMA = "portal_core.kg_triples/1"
+
+MIN_SUPPORT_FLOOR = 1
+MIN_SUPPORT_CEILING = 100
+
+ALLOWED_PLAN_KEYS = frozenset(
+    {
+        "schema",
+        "claim_id",
+        "min_independent_support",
+        "require_opposition_surfaced",
+        "as_of",
+        "authority_labels",
+        "scope",
+    }
+)
+
 ALLOWED_QUERY_KEYS = frozenset({"schema", "claim_id", "kinds", "stances", "scope", "as_of", "authority_labels"})
 
 KNOWLEDGE_IMAGE_LIMITATIONS: tuple[str, ...] = (
@@ -1082,3 +1101,433 @@ def verify_query_receipt(
             f"Supplied receipt disagrees with re-derived receipt (supplied verdict={receipt.get('verdict')!r}, expected={expected.get('verdict')!r})",
         )
     return expected
+
+
+def _validate_plan(plan: Any) -> dict[str, Any]:
+    """Validate declared evidence requirement plan; floors cannot be weakened."""
+    if not isinstance(plan, dict) or len(plan) == 0:
+        raise KnowledgeImageFailure("invalid_plan", "plan must be a non-empty object")
+    _check_unknown_keys(plan, ALLOWED_PLAN_KEYS, "plan")
+    if "schema" in plan and plan["schema"] != PLAN_SCHEMA:
+        raise KnowledgeImageFailure("invalid_plan_schema", f"plan.schema must be {PLAN_SCHEMA!r}")
+    claim_id = _check_clean_id(plan.get("claim_id"), "plan.claim_id")
+    min_support = _check_strict_int_range(
+        plan.get("min_independent_support"),
+        "plan.min_independent_support",
+        MIN_SUPPORT_FLOOR,
+        MIN_SUPPORT_CEILING,
+    )
+    req_opp = plan.get("require_opposition_surfaced", True)
+    if not isinstance(req_opp, bool):
+        raise KnowledgeImageFailure("invalid_plan_opposition", "plan.require_opposition_surfaced must be a strict boolean")
+    if req_opp is not True:
+        raise KnowledgeImageFailure(
+            "opposition_floor_violation",
+            "plan.require_opposition_surfaced cannot be weakened to false (opposition preservation is invariant)",
+        )
+    out: dict[str, Any] = {
+        "schema": PLAN_SCHEMA,
+        "claim_id": claim_id,
+        "min_independent_support": min_support,
+        "require_opposition_surfaced": True,
+    }
+    if "as_of" in plan and plan["as_of"] is not None:
+        parse_iso_utc(plan["as_of"], "plan.as_of")
+        out["as_of"] = plan["as_of"]
+    if "authority_labels" in plan and plan["authority_labels"] is not None:
+        al = plan["authority_labels"]
+        if not isinstance(al, list) or len(al) == 0 or not all(isinstance(x, str) and x.strip() for x in al):
+            raise KnowledgeImageFailure("invalid_plan_authority", "plan.authority_labels must be a non-empty list of strings")
+        out["authority_labels"] = sorted(set(x.strip() for x in al))
+    if "scope" in plan and plan["scope"] is not None:
+        out["scope"] = _check_clean_label(plan["scope"], "plan.scope")
+    return out
+
+
+def _independence_group_key(entry: dict[str, Any]) -> str:
+    """Collapse syndicated duplicates sharing derivation OR origin_label into one group.
+
+    Because each entry belongs to exactly one independence group, picking the
+    first ``k = min_independent_support`` entries from distinct groups is an
+    exact minimum unit-cost cover (declared honestly as ``exact_unit_group_cover``).
+    """
+    prov = entry.get("provenance") or {}
+    return f"{prov.get('derivation', '')}|{prov.get('origin_label', '')}"
+
+
+def _project_entry_for_receipt(entry: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "entry_id": entry["entry_id"],
+        "entry_digest": entry["entry_digest"],
+        "kind": entry["kind"],
+        "claim_id": entry.get("claim_id"),
+        "stance": entry.get("stance"),
+        "authority_label": entry["authority_label"],
+        "provenance": copy.deepcopy(entry["provenance"]),
+        "temporal": copy.deepcopy(entry["temporal"]),
+        "source_image_root": entry.get("source_image_root"),
+    }
+
+
+def select_minimum_evidence_set(
+    mounted_or_composed: dict[str, Any] | None,
+    plan: dict[str, Any] | None,
+    *,
+    policy: dict[str, Any] | None = None,
+    as_of: str | None = None,
+) -> dict[str, Any]:
+    """Select the smallest sufficient evidence set meeting ``plan`` with opposition preserved.
+
+    Guarantees:
+    - ``satisfied`` means declared requirements met — NEVER ``claim_proven``.
+    - Opposition/qualification in scope is ALWAYS preserved in the returned set
+      and named in ``opposition_entries_surfaced`` / ``qualification_entries_surfaced``.
+    - Syndicated duplicates sharing ``derivation`` OR ``origin_label`` collapse
+      for independence counting (never double-counted).
+    - Minimality guarantee: ``exact_unit_group_cover`` (each support entry covers
+      exactly one ``(derivation, origin_label)`` group, so choosing ``k`` distinct
+      groups gives the exact minimum support set; all in-scope opposition is
+      additionally preserved by invariant).
+    - Unmet requirements abstain with ``insufficient``; never pad with
+      irrelevant entries.
+    """
+    _validate_policy(policy)
+
+    if plan is None or (isinstance(plan, dict) and len(plan) == 0):
+        body: dict[str, Any] = {
+            "schema": EVIDENCE_RECEIPT_SCHEMA,
+            "verdict": "unknown",
+            "knowledge_status": (mounted_or_composed or {}).get("knowledge_status", "unknown")
+            if isinstance(mounted_or_composed, dict)
+            else "unknown",
+            "plan_spec": None,
+            "scope_declared": "none",
+            "image_roots": list((mounted_or_composed or {}).get("source_roots", []))
+            if isinstance(mounted_or_composed, dict)
+            else [],
+            "composition_root": (mounted_or_composed or {}).get("composition_root")
+            if isinstance(mounted_or_composed, dict)
+            else None,
+            "selected_entries": [],
+            "independent_support_groups": [],
+            "independent_support_count": 0,
+            "required_support_count": None,
+            "opposition_present_in_scope": False,
+            "opposition_entries_surfaced": [],
+            "qualification_entries_surfaced": [],
+            "conflicts": [],
+            "scoped_conflicts_excluded_count": 0,
+            "minimality_guarantee": "exact_unit_group_cover",
+            "reasons": ["null_or_empty_plan"],
+            "claim_proven": False,
+            "absence_claimable": False,
+            "integrity_not_truth": True,
+        }
+        body["receipt_seal"] = compute_receipt_seal(body)
+        return body
+
+    p = _validate_plan(plan)
+    eff_as_of = as_of or p.get("as_of")
+    eff_as_of_dt = parse_iso_utc(eff_as_of, "as_of") if eff_as_of is not None else None
+    claim_id = p["claim_id"]
+    scope_declared = p.get("scope", f"claim_id:{claim_id}")
+
+    if mounted_or_composed is None or not isinstance(mounted_or_composed, dict):
+        body = {
+            "schema": EVIDENCE_RECEIPT_SCHEMA,
+            "verdict": "unknown",
+            "knowledge_status": "unknown",
+            "plan_spec": p,
+            "scope_declared": scope_declared,
+            "image_roots": [],
+            "composition_root": None,
+            "selected_entries": [],
+            "independent_support_groups": [],
+            "independent_support_count": 0,
+            "required_support_count": p["min_independent_support"],
+            "opposition_present_in_scope": False,
+            "opposition_entries_surfaced": [],
+            "qualification_entries_surfaced": [],
+            "conflicts": [],
+            "scoped_conflicts_excluded_count": 0,
+            "minimality_guarantee": "exact_unit_group_cover",
+            "reasons": ["no_image_mounted"],
+            "claim_proven": False,
+            "absence_claimable": False,
+            "integrity_not_truth": True,
+        }
+        body["receipt_seal"] = compute_receipt_seal(body)
+        return body
+
+    kstatus = mounted_or_composed.get("knowledge_status", "unknown")
+    roots = sorted(
+        mounted_or_composed.get("source_roots")
+        or ([mounted_or_composed["state_root"]] if mounted_or_composed.get("state_root") else [])
+    )
+    comp_root = mounted_or_composed.get("composition_root")
+
+    if kstatus == "refused":
+        body = {
+            "schema": EVIDENCE_RECEIPT_SCHEMA,
+            "verdict": "refused",
+            "knowledge_status": "refused",
+            "plan_spec": p,
+            "scope_declared": scope_declared,
+            "image_roots": roots,
+            "composition_root": comp_root,
+            "selected_entries": [],
+            "independent_support_groups": [],
+            "independent_support_count": 0,
+            "required_support_count": p["min_independent_support"],
+            "opposition_present_in_scope": False,
+            "opposition_entries_surfaced": [],
+            "qualification_entries_surfaced": [],
+            "conflicts": [],
+            "scoped_conflicts_excluded_count": 0,
+            "minimality_guarantee": "exact_unit_group_cover",
+            "reasons": list(mounted_or_composed.get("reasons", ["mount_refused"])),
+            "claim_proven": False,
+            "absence_claimable": False,
+            "integrity_not_truth": True,
+        }
+        body["receipt_seal"] = compute_receipt_seal(body)
+        return body
+
+    if kstatus != "mounted":
+        body = {
+            "schema": EVIDENCE_RECEIPT_SCHEMA,
+            "verdict": "unknown",
+            "knowledge_status": "unknown",
+            "plan_spec": p,
+            "scope_declared": scope_declared,
+            "image_roots": roots,
+            "composition_root": comp_root,
+            "selected_entries": [],
+            "independent_support_groups": [],
+            "independent_support_count": 0,
+            "required_support_count": p["min_independent_support"],
+            "opposition_present_in_scope": False,
+            "opposition_entries_surfaced": [],
+            "qualification_entries_surfaced": [],
+            "conflicts": [],
+            "scoped_conflicts_excluded_count": 0,
+            "minimality_guarantee": "exact_unit_group_cover",
+            "reasons": list(mounted_or_composed.get("reasons", ["image_not_mounted"])),
+            "claim_proven": False,
+            "absence_claimable": False,
+            "integrity_not_truth": True,
+        }
+        body["receipt_seal"] = compute_receipt_seal(body)
+        return body
+
+    # Partition in-scope entries for claim_id (temporal applicability checked when as_of given).
+    support_candidates: list[dict[str, Any]] = []
+    opposition_in_scope: list[dict[str, Any]] = []
+    qualification_in_scope: list[dict[str, Any]] = []
+    expired_excluded = 0
+    authority_excluded = 0
+    auth_filter = set(p["authority_labels"]) if "authority_labels" in p else None
+
+    for e in mounted_or_composed.get("entries", []):
+        if e.get("claim_id") != claim_id:
+            continue
+        if eff_as_of_dt is not None:
+            vf_dt = parse_iso_utc(e["temporal"]["valid_from"], "entry.valid_from")
+            vu_dt = parse_iso_utc(e["temporal"]["valid_until"], "entry.valid_until")
+            if not (vf_dt <= eff_as_of_dt <= vu_dt):
+                expired_excluded += 1
+                continue
+        stance = e.get("stance")
+        if stance == "opposition":
+            # Opposition is ALWAYS surfaced regardless of authority label filter.
+            opposition_in_scope.append(e)
+        elif stance == "qualification":
+            qualification_in_scope.append(e)
+        elif stance == "support":
+            if auth_filter is not None and e.get("authority_label") not in auth_filter:
+                authority_excluded += 1
+                continue
+            support_candidates.append(e)
+
+    support_candidates.sort(key=lambda x: (x["entry_id"], str(x.get("source_image_root") or ""), x["entry_digest"]))
+    opposition_in_scope.sort(key=lambda x: (x["entry_id"], str(x.get("source_image_root") or ""), x["entry_digest"]))
+    qualification_in_scope.sort(key=lambda x: (x["entry_id"], str(x.get("source_image_root") or ""), x["entry_digest"]))
+
+    # Collapse syndicated duplicates: share EITHER derivation OR origin_label => same independence group.
+    seen_derivations: set[str] = set()
+    seen_origins: set[str] = set()
+    independent_support: list[dict[str, Any]] = []
+    independent_groups: list[str] = []
+    syndicated_collapsed = 0
+    for e in support_candidates:
+        prov = e.get("provenance") or {}
+        drv = prov.get("derivation", "")
+        org = prov.get("origin_label", "")
+        if drv in seen_derivations or org in seen_origins:
+            syndicated_collapsed += 1
+            continue
+        seen_derivations.add(drv)
+        seen_origins.add(org)
+        independent_support.append(e)
+        independent_groups.append(_independence_group_key(e))
+
+    required_k = p["min_independent_support"]
+    indep_count = len(independent_support)
+    chosen_support = independent_support[:required_k]
+    chosen_groups = independent_groups[:required_k]
+
+    all_conflicts = mounted_or_composed.get("conflicts", [])
+    in_scope_conflicts = [copy.deepcopy(c) for c in all_conflicts if c.get("claim_id") == claim_id]
+    excluded_conflicts = len(all_conflicts) - len(in_scope_conflicts)
+
+    reasons: list[str] = []
+    if in_scope_conflicts:
+        verdict = "conflict"
+        reasons.append("conflict_in_scope")
+        selected = [_project_entry_for_receipt(e) for e in chosen_support + opposition_in_scope + qualification_in_scope]
+    elif indep_count < required_k:
+        verdict = "insufficient"
+        reasons.append("insufficient_independent_support")
+        selected = [_project_entry_for_receipt(e) for e in independent_support + opposition_in_scope + qualification_in_scope]
+    else:
+        verdict = "satisfied"
+        reasons.append("requirements_met_not_proven")
+        selected = [_project_entry_for_receipt(e) for e in chosen_support + opposition_in_scope + qualification_in_scope]
+
+    selected.sort(key=lambda x: (x["entry_id"], str(x.get("source_image_root") or ""), x["entry_digest"]))
+
+    if syndicated_collapsed > 0:
+        reasons.append("syndicated_duplicates_collapsed")
+    if expired_excluded > 0:
+        reasons.append("expired_entries_excluded")
+    if authority_excluded > 0:
+        reasons.append("below_authority_floor_excluded")
+    if opposition_in_scope:
+        reasons.append("opposition_preserved_in_scope")
+    if excluded_conflicts > 0:
+        reasons.append("out_of_scope_conflicts_exist")
+
+    body = {
+        "schema": EVIDENCE_RECEIPT_SCHEMA,
+        "verdict": verdict,
+        "knowledge_status": "mounted",
+        "plan_spec": p,
+        "scope_declared": scope_declared,
+        "image_roots": roots,
+        "composition_root": comp_root,
+        "selected_entries": selected,
+        "independent_support_groups": chosen_groups if verdict == "satisfied" else independent_groups,
+        "independent_support_count": indep_count,
+        "required_support_count": required_k,
+        "opposition_present_in_scope": len(opposition_in_scope) > 0,
+        "opposition_entries_surfaced": [e["entry_id"] for e in opposition_in_scope],
+        "qualification_entries_surfaced": [e["entry_id"] for e in qualification_in_scope],
+        "conflicts": in_scope_conflicts,
+        "scoped_conflicts_excluded_count": excluded_conflicts,
+        "minimality_guarantee": "exact_unit_group_cover",
+        "reasons": sorted(set(reasons)),
+        "claim_proven": False,
+        "absence_claimable": False,
+        "integrity_not_truth": True,
+    }
+    body["receipt_seal"] = compute_receipt_seal(body)
+    return body
+
+
+def verify_evidence_receipt(
+    receipt: dict[str, Any],
+    manifests: dict[str, Any] | list[dict[str, Any]] | None,
+    plan: dict[str, Any] | None,
+    *,
+    expected_roots: list[str] | None = None,
+    policy: dict[str, Any] | None = None,
+    as_of: str | None = None,
+) -> dict[str, Any]:
+    """Re-derive minimum evidence set and verdict from raw manifest(s) + plan."""
+    if not isinstance(receipt, dict):
+        raise KnowledgeImageFailure("invalid_receipt", "receipt must be a dict")
+    if receipt.get("claim_proven") is not False:
+        raise KnowledgeImageFailure("invalid_receipt_claim_proven", "receipt.claim_proven must be strict false")
+    if receipt.get("absence_claimable") is not False:
+        raise KnowledgeImageFailure("invalid_receipt_absence", "receipt.absence_claimable must be strict false")
+    if receipt.get("integrity_not_truth") is not True:
+        raise KnowledgeImageFailure("invalid_receipt_integrity_flag", "receipt.integrity_not_truth must be strict true")
+    if receipt.get("verdict") not in QUERY_VERDICTS:
+        raise KnowledgeImageFailure("invalid_receipt_verdict", f"Invalid receipt verdict: {receipt.get('verdict')!r}")
+    seal = receipt.get("receipt_seal")
+    if not isinstance(seal, str) or not _SEAL_RX.match(seal):
+        raise KnowledgeImageFailure("invalid_receipt_seal", "receipt_seal must be lowercase kir:<64 hex>")
+    if compute_receipt_seal(receipt) != seal:
+        raise KnowledgeImageFailure("receipt_seal_mismatch", "receipt_seal does not match receipt body")
+
+    if manifests is None:
+        view = None
+    elif isinstance(manifests, list):
+        if len(manifests) == 0:
+            view = None
+        elif len(manifests) == 1:
+            view = mount_image(manifests[0], policy=policy, as_of=as_of)
+        else:
+            view = compose_images(manifests[0], manifests[1], policy=policy, as_of=as_of)
+            for extra in manifests[2:]:
+                view = compose_images(view, extra, policy=policy, as_of=as_of)
+    else:
+        view = mount_image(manifests, policy=policy, as_of=as_of)
+
+    expected = select_minimum_evidence_set(view, plan, policy=policy, as_of=as_of)
+    if expected_roots is not None and sorted(expected_roots) != sorted(expected["image_roots"]):
+        raise KnowledgeImageFailure("expected_roots_mismatch", "Re-derived image_roots do not match expected_roots")
+    if canonical_json(receipt) != canonical_json(expected):
+        raise KnowledgeImageFailure(
+            "receipt_rederivation_mismatch",
+            f"Supplied evidence receipt disagrees with re-derived receipt (supplied={receipt.get('verdict')!r}, expected={expected.get('verdict')!r})",
+        )
+    return expected
+
+
+def export_knowledge_kg_triples(
+    receipts: dict[str, Any] | list[dict[str, Any]],
+    *,
+    harness: str = "knowledge-image",
+) -> dict[str, Any]:
+    """Export knowledge image receipt(s) into verbatim ``portal_core.kg_triples/1`` triples."""
+    items = receipts if isinstance(receipts, list) else [receipts]
+    triples: list[dict[str, Any]] = []
+    for idx, rec in enumerate(items):
+        if not isinstance(rec, dict):
+            continue
+        seal = str(rec.get("receipt_seal") or f"unknown-{idx}")
+        subj = f"knowledge_receipt:{seal}"
+        prov = seal
+        triples.append({"subject": subj, "predicate": "has_knowledge_verdict", "object": str(rec.get("verdict", "unknown")), "provenance": prov, "inferred": False})
+        triples.append({"subject": subj, "predicate": "has_claim_proven", "object": "false", "provenance": prov, "inferred": False})
+        triples.append({"subject": subj, "predicate": "has_absence_claimable", "object": "false", "provenance": prov, "inferred": False})
+        triples.append({"subject": subj, "predicate": "has_scope_declared", "object": str(rec.get("scope_declared", "unknown")), "provenance": prov, "inferred": False})
+        triples.append({"subject": subj, "predicate": "has_receipt_seal", "object": seal, "provenance": prov, "inferred": False})
+        for root in rec.get("image_roots") or []:
+            triples.append({"subject": subj, "predicate": "has_image_root", "object": str(root), "provenance": prov, "inferred": False})
+        if rec.get("composition_root"):
+            triples.append({"subject": subj, "predicate": "has_composition_root", "object": str(rec["composition_root"]), "provenance": prov, "inferred": False})
+        if "opposition_present_in_scope" in rec:
+            triples.append({"subject": subj, "predicate": "has_opposition_in_scope", "object": str(bool(rec["opposition_present_in_scope"])).lower(), "provenance": prov, "inferred": False})
+        entries = rec.get("selected_entries") or rec.get("entries_returned") or []
+        for e in entries:
+            esubj = f"knowledge_entry:{e.get('entry_id')}"
+            triples.append({"subject": subj, "predicate": "has_selected_entry", "object": esubj, "provenance": prov, "inferred": False})
+            triples.append({"subject": esubj, "predicate": "has_entry_digest", "object": str(e.get("entry_digest")), "provenance": prov, "inferred": False})
+            if e.get("stance") is not None:
+                triples.append({"subject": esubj, "predicate": "has_entry_stance", "object": str(e["stance"]), "provenance": prov, "inferred": False})
+        conflicts = rec.get("conflicts") or []
+        triples.append({"subject": subj, "predicate": "has_conflict_count", "object": str(len(conflicts)), "provenance": prov, "inferred": False})
+        for c_idx, c in enumerate(conflicts):
+            csubj = f"knowledge_conflict:{seal}:{c_idx}"
+            triples.append({"subject": subj, "predicate": "has_conflict", "object": csubj, "provenance": prov, "inferred": False})
+            triples.append({"subject": csubj, "predicate": "has_conflict_kind", "object": str(c.get("conflict_kind")), "provenance": prov, "inferred": False})
+            if c.get("claim_id") is not None:
+                triples.append({"subject": csubj, "predicate": "has_conflict_claim", "object": str(c["claim_id"]), "provenance": prov, "inferred": False})
+    return {
+        "schema": KG_TRIPLES_SCHEMA,
+        "harness": harness,
+        "triples": triples,
+        "triple_count": len(triples),
+    }

@@ -249,3 +249,47 @@ def make_tampered_image_a() -> dict[str, Any]:
     m = copy.deepcopy(make_image_a())
     m["entries"][0]["content"] = "TAMPERED content after manifest sealing."
     return m
+
+
+def make_fixture_bundle() -> dict[str, Any]:
+    """Generic fixture bundle exercising (a) mount+min-set, (b) tamper, (c) conflict, (d) insufficient, (e) opposition."""
+    return {
+        "schema": "knowledge_image.fixture_bundle/1",
+        "as_of": DEFAULT_AS_OF,
+        "image_a": make_image_a(),
+        "image_b_conflict": make_image_b_conflict(),
+        "image_c_three_way": make_image_c_three_way(),
+        "empty_image": make_empty_image(),
+        "tampered_image_a": make_tampered_image_a(),
+        "plans": {
+            "claim_1_min2": {
+                "schema": "knowledge_image.plan/1",
+                "claim_id": "claim-1",
+                "min_independent_support": 2,
+                "require_opposition_surfaced": True,
+                "as_of": DEFAULT_AS_OF,
+            },
+            "claim_2_syndicated_only": {
+                "schema": "knowledge_image.plan/1",
+                "claim_id": "claim-2",
+                "min_independent_support": 2,
+                "require_opposition_surfaced": True,
+                "as_of": DEFAULT_AS_OF,
+            },
+            "claim_3_expired_only": {
+                "schema": "knowledge_image.plan/1",
+                "claim_id": "claim-3",
+                "min_independent_support": 1,
+                "require_opposition_surfaced": True,
+                "as_of": DEFAULT_AS_OF,
+            },
+            "claim_4_min1_of_3": {
+                "schema": "knowledge_image.plan/1",
+                "claim_id": "claim-4",
+                "min_independent_support": 1,
+                "require_opposition_surfaced": True,
+                "as_of": DEFAULT_AS_OF,
+                "authority_labels": ["reviewed"],
+            },
+        },
+    }
