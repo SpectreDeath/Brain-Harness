@@ -2,7 +2,6 @@
   "schema": "compose_core.recipe/1",
   "recipe_id": "session_recall_kg_chain",
   "description": "Index raw synthetic sessions from an isolated declared root with zero summarization, verify recall receipts, run fail-closed secret-scan gating, detect stale corpus edits, and fuse ref-and-digest-only KG triples (never passage text).",
-  "effects_strict": true,
   "meta": {
     "tier": "canonical",
     "version": "1.0.0",
@@ -16,8 +15,8 @@
       "memory"
     ],
     "owner": "compose-fleet",
-    "last_verified_utc": "2026-12-26T14:00:00Z",
-    "last_receipt_id": null,
+    "last_verified_utc": "2026-12-26T19:12:37Z",
+    "last_receipt_id": "compb:94f99c919f0645deb3c26b83fc8348667aeee725e3eeeba8443b7206647b87bb",
     "supersedes": null
   },
   "steps": [
@@ -137,5 +136,6 @@
       "terminal": true,
       "terminal_reason": "Terminal fused ref-and-digest-only session recall KG triples (zero passage text included)."
     }
-  ]
+  ],
+  "effects_strict": true
 }

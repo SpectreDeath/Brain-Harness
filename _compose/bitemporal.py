@@ -107,6 +107,38 @@ ALLOWED_QUERY_KEYS = frozenset({"schema", "axis", "as_of", "subject", "predicate
 ALLOWED_INVALIDATION_KEYS = frozenset(
     {"edge_id", "reason_class", "evidence_ref", "superseding_edge_id", "invalid_at", "system_now_utc"}
 )
+ALLOWED_SNAPSHOT_KEYS = frozenset(
+    {"schema", "snapshot_id", "edge_count", "edges", "conflicts", "conflict_count", "absence_claimable", "snapshot_seal"}
+)
+ALLOWED_STORED_EDGE_KEYS = frozenset(
+    {
+        "schema",
+        "edge_id",
+        "subject",
+        "predicate",
+        "object",
+        "valid_at",
+        "invalid_at",
+        "invalid_at_state",
+        "valid_interval_empty",
+        "created_at",
+        "expired_at",
+        "expired_at_state",
+        "known_interval_empty",
+        "claimed_created_at",
+        "created_at_backdate_flagged",
+        "source_ref",
+        "episode_id",
+        "provenance_status",
+        "missing_episode_link",
+        "claimed_status",
+        "superseded_by",
+        "invalidation_reason",
+        "invalidation_evidence_ref",
+        "notes",
+        "edge_digest",
+    }
+)
 
 _SAFE_ID_RX = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$")
 _EDGE_DIGEST_RX = re.compile(r"^btde:[0-9a-f]{64}$")
@@ -116,11 +148,12 @@ _ISO_TZ_RX = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{
 
 BITEMPORAL_LIMITATIONS: tuple[str, ...] = (
     "absence_claimable is always false: no edge active at t never proves no relation existed in the world.",
-    "Unkeyed SHA-256 seals (btde:/btss:/btqr:) are tamper-evident checksums, not keyed cryptographic signatures.",
-    "Timestamps are declared claims unless system-stamped at ingest; backdating created_at is flagged and overridden only when system_now_utc is supplied (if system clock is unavailable, created_at stays unknown).",
+    "Unkeyed SHA-256 seals (btde:/btss:/btqr:) are tamper-evident checksums, not keyed cryptographic signatures; a fully re-sealed self-consistent subset snapshot with adjusted edge_count/conflicts requires a pinned expected_seal or expected_edge_ids to detect removal.",
+    "Timestamps are declared claims unless system-stamped at ingest; backdating created_at is flagged and overridden only when system_now_utc is supplied. When system_now_utc is null, created_at stays unknown and valid_at cannot be skew-checked against a system clock.",
+    "Pre-expired ingest (expired_at / expired_at_state='bounded' on ingest_edge without invalidation evidence) is rejected; expiry requires gated invalidate_edge with reason_class and evidence_ref.",
     "No automatic contradiction detection beyond exact (subject, predicate) with differing object; semantic contradictions require explicit gated invalidation with reason_class and evidence_ref.",
     "Migration of existing undated edges maps missing valid_at to unknown (never backfilled from created_at).",
-    "Corroboration interplay: graph_fusion single-axis valid_from/valid_to clamping remains separate from bi-temporal edge snapshots; independent_active_support_edges excludes expired/superseded edges and groups by (source_ref, episode_id) so superseded edges are never double-counted.",
+    "Corroboration interplay: graph_fusion single-axis valid_from/valid_to clamping remains separate from bi-temporal edge snapshots; independent_active_support_edges excludes expired/superseded edges and all-unknown edges (missing source_ref or missing both valid_at and created_at), groups eligible edges by exact source_ref, and collapses conflicting same-source edges into one group with same_source_conflicts surfaced.",
 )
 
 
@@ -367,6 +400,12 @@ def ingest_edge(
     created_at_iso = sys_iso
     created_dt = sys_dt
 
+    # Pre-expired ingest without invalidation evidence is rejected (must use gated invalidate_edge).
+    if raw.get("expired_at") is not None or raw.get("expired_at_state") == "bounded":
+        raise BiTemporalFailure(
+            "pre_expired_without_evidence",
+            "Cannot ingest a pre-expired edge without gated invalidation (reason_class + evidence_ref)",
+        )
     default_exp_state = "open" if created_at_iso is not None else "unknown"
     expired_at_iso, expired_dt, expired_state = _derive_bound_state(
         raw.get("expired_at"),
@@ -448,6 +487,106 @@ def _detect_conflicts(edges: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return conflicts
 
 
+def _validate_stored_edge(e: Any) -> dict[str, Any]:
+    """Re-run full schema, term, interval, backdate, invalidation, and digest checks on a stored edge dict."""
+    if not isinstance(e, dict):
+        raise BiTemporalFailure("invalid_edge", "Each edge must be a dict")
+    _check_unknown_keys(e, ALLOWED_STORED_EDGE_KEYS, "stored_edge")
+    missing = sorted(ALLOWED_STORED_EDGE_KEYS - set(e.keys()))
+    if missing:
+        raise BiTemporalFailure("missing_edge_field", f"Stored edge missing required field(s): {missing}")
+    if e.get("schema") != EDGE_SCHEMA:
+        raise BiTemporalFailure("invalid_edge_schema", f"edge.schema must be {EDGE_SCHEMA!r}")
+
+    _check_strict_term(e.get("edge_id"), "edge.edge_id")
+    _check_strict_term(e.get("subject"), "edge.subject")
+    _check_strict_term(e.get("predicate"), "edge.predicate")
+    _check_strict_term(e.get("object"), "edge.object")
+    source_ref = _check_strict_term(e.get("source_ref"), "edge.source_ref", allow_none=True)
+    episode_id = _check_strict_term(e.get("episode_id"), "edge.episode_id", allow_none=True)
+
+    # Validate valid-time axis
+    valid_dt: datetime | None = None
+    if e["valid_at"] is not None:
+        valid_dt, valid_norm = parse_utc_timestamp(e["valid_at"], "edge.valid_at")
+        if e["valid_at"] != valid_norm:
+            raise BiTemporalFailure("non_canonical_timestamp", f"edge.valid_at must be canonical UTC Z: {e['valid_at']!r}")
+    _, invalid_dt, invalid_state = _derive_bound_state(
+        e["invalid_at"],
+        e["invalid_at_state"],
+        "invalid_at",
+        default_when_none="unknown",
+    )
+    if invalid_state != e["invalid_at_state"]:
+        raise BiTemporalFailure("bound_state_mismatch", "edge.invalid_at_state disagrees with invalid_at")
+    if valid_dt is not None and invalid_dt is not None and invalid_dt < valid_dt:
+        raise BiTemporalFailure("inverted_interval", "edge.invalid_at precedes edge.valid_at")
+    exp_v_empty = bool(valid_dt is not None and invalid_dt is not None and invalid_dt == valid_dt)
+    if not isinstance(e["valid_interval_empty"], bool) or e["valid_interval_empty"] != exp_v_empty:
+        raise BiTemporalFailure("invalid_interval_flag", "edge.valid_interval_empty disagrees with interval")
+
+    # Validate system belief-time axis & backdate protection semantics
+    created_dt: datetime | None = None
+    if e["created_at"] is not None:
+        created_dt, created_norm = parse_utc_timestamp(e["created_at"], "edge.created_at")
+        if e["created_at"] != created_norm:
+            raise BiTemporalFailure("non_canonical_timestamp", f"edge.created_at must be canonical UTC Z: {e['created_at']!r}")
+    _, expired_dt, expired_state = _derive_bound_state(
+        e["expired_at"],
+        e["expired_at_state"],
+        "expired_at",
+        default_when_none="open" if created_dt is not None else "unknown",
+    )
+    if expired_state != e["expired_at_state"]:
+        raise BiTemporalFailure("bound_state_mismatch", "edge.expired_at_state disagrees with expired_at")
+    if created_dt is not None and expired_dt is not None and expired_dt < created_dt:
+        raise BiTemporalFailure("inverted_interval", "edge.expired_at precedes edge.created_at")
+    exp_k_empty = bool(created_dt is not None and expired_dt is not None and expired_dt == created_dt)
+    if not isinstance(e["known_interval_empty"], bool) or e["known_interval_empty"] != exp_k_empty:
+        raise BiTemporalFailure("invalid_interval_flag", "edge.known_interval_empty disagrees with interval")
+
+    claimed_created_norm: str | None = None
+    if e["claimed_created_at"] is not None:
+        _, claimed_created_norm = parse_utc_timestamp(e["claimed_created_at"], "edge.claimed_created_at")
+        if e["claimed_created_at"] != claimed_created_norm:
+            raise BiTemporalFailure("non_canonical_timestamp", "edge.claimed_created_at must be canonical UTC Z")
+    if not isinstance(e["created_at_backdate_flagged"], bool):
+        raise BiTemporalFailure("invalid_backdate_flag", "created_at_backdate_flagged must be strict bool")
+    if claimed_created_norm is not None and e["created_at"] is not None:
+        expected_flagged = claimed_created_norm != e["created_at"]
+        if e["created_at_backdate_flagged"] != expected_flagged:
+            raise BiTemporalFailure("backdate_flag_mismatch", "created_at_backdate_flagged disagrees with claimed_created_at vs created_at")
+    elif e["created_at_backdate_flagged"]:
+        raise BiTemporalFailure("backdate_flag_mismatch", "created_at_backdate_flagged cannot be true without both timestamps")
+
+    # Bounded expiry requires invalidation evidence.
+    sup_by = _check_strict_term(e["superseded_by"], "edge.superseded_by", allow_none=True)
+    inv_reason = e["invalidation_reason"]
+    inv_ev = _check_strict_term(e["invalidation_evidence_ref"], "edge.invalidation_evidence_ref", allow_none=True)
+    if e["expired_at_state"] == "bounded":
+        if not isinstance(inv_reason, str) or inv_reason not in VALID_INVALIDATION_REASONS or inv_ev is None:
+            raise BiTemporalFailure(
+                "pre_expired_without_evidence",
+                f"Expired edge {e['edge_id']!r} missing valid invalidation_reason or invalidation_evidence_ref",
+            )
+    elif inv_reason is not None or inv_ev is not None or sup_by is not None:
+        raise BiTemporalFailure("inconsistent_invalidation", f"Non-expired edge {e['edge_id']!r} carries invalidation fields")
+
+    exp_missing_ep = episode_id is None
+    exp_prov = "complete" if (source_ref is not None and episode_id is not None) else "partial"
+    if not isinstance(e["missing_episode_link"], bool) or e["missing_episode_link"] != exp_missing_ep:
+        raise BiTemporalFailure("provenance_flag_mismatch", "missing_episode_link disagrees with episode_id")
+    if e["provenance_status"] != exp_prov:
+        raise BiTemporalFailure("provenance_status_mismatch", "provenance_status disagrees with source_ref/episode_id")
+    if e["claimed_status"] is not None and not isinstance(e["claimed_status"], str):
+        raise BiTemporalFailure("invalid_claimed_status", "claimed_status must be a string or null")
+
+    ed = e.get("edge_digest")
+    if not isinstance(ed, str) or not _EDGE_DIGEST_RX.match(ed) or compute_edge_digest(e) != ed:
+        raise BiTemporalFailure("edge_digest_mismatch", f"edge_digest mismatch on {e['edge_id']!r}")
+    return e
+
+
 def build_snapshot(
     edges: list[dict[str, Any]],
     *,
@@ -464,15 +603,16 @@ def build_snapshot(
     seen_ids: set[str] = set()
     cloned: list[dict[str, Any]] = []
     for e in edges:
-        if not isinstance(e, dict) or e.get("schema") != EDGE_SCHEMA:
-            raise BiTemporalFailure("invalid_edge", "Each edge must be a valid bitemporal.edge/1 dict")
+        _validate_stored_edge(e)
         eid = e["edge_id"]
         if eid in seen_ids:
             raise BiTemporalFailure("duplicate_edge_id", f"Duplicate edge_id {eid!r}")
         seen_ids.add(eid)
-        if e.get("edge_digest") != compute_edge_digest(e):
-            raise BiTemporalFailure("edge_digest_mismatch", f"edge_digest mismatch on {eid!r}")
         cloned.append(copy.deepcopy(e))
+    edge_id_set = {e["edge_id"] for e in cloned}
+    for e in cloned:
+        if e.get("superseded_by") is not None and e["superseded_by"] not in edge_id_set:
+            raise BiTemporalFailure("dangling_superseding_edge", f"Edge {e['edge_id']!r} superseded_by missing edge {e['superseded_by']!r}")
     _check_supersede_cycles(cloned)
     cloned.sort(key=lambda x: x["edge_id"])
     conflicts = _detect_conflicts(cloned)
@@ -489,10 +629,20 @@ def build_snapshot(
     return snap
 
 
-def verify_snapshot(snapshot: dict[str, Any]) -> None:
-    """Verify snapshot seal, edge_count, per-edge digests, and absence of supersede cycles."""
+def verify_snapshot(
+    snapshot: dict[str, Any],
+    *,
+    expected_seal: str | None = None,
+    expected_edge_ids: set[str] | frozenset[str] | list[str] | None = None,
+) -> None:
+    """Verify snapshot schema, unknown keys, seal, counts, conflicts, full edge validity, and supersede DAG."""
     if not isinstance(snapshot, dict) or snapshot.get("schema") != SNAPSHOT_SCHEMA:
         raise BiTemporalFailure("invalid_snapshot", f"snapshot.schema must be {SNAPSHOT_SCHEMA!r}")
+    _check_unknown_keys(snapshot, ALLOWED_SNAPSHOT_KEYS, "snapshot")
+    missing_s = sorted(ALLOWED_SNAPSHOT_KEYS - set(snapshot.keys()))
+    if missing_s:
+        raise BiTemporalFailure("missing_snapshot_field", f"snapshot missing required field(s): {missing_s}")
+    _check_strict_term(snapshot.get("snapshot_id"), "snapshot_id")
     if snapshot.get("absence_claimable") is not False:
         raise BiTemporalFailure("invalid_absence_claimable", "absence_claimable must be strict false")
     seal = snapshot.get("snapshot_seal")
@@ -500,14 +650,29 @@ def verify_snapshot(snapshot: dict[str, Any]) -> None:
         raise BiTemporalFailure("invalid_snapshot_seal", "snapshot_seal must be lowercase btss:<64 hex>")
     if compute_snapshot_seal(snapshot) != seal:
         raise BiTemporalFailure("snapshot_seal_mismatch", "snapshot_seal does not match snapshot body")
+    if expected_seal is not None and seal != expected_seal:
+        raise BiTemporalFailure("expected_seal_mismatch", "snapshot_seal does not match pinned expected_seal")
     edges = snapshot.get("edges")
-    if not isinstance(edges, list) or snapshot.get("edge_count") != len(edges):
+    if not isinstance(edges, list) or not _is_strict_int(snapshot.get("edge_count")) or snapshot.get("edge_count") != len(edges):
         raise BiTemporalFailure("edge_count_mismatch", "edge_count disagrees with len(edges)")
+    seen_ids: set[str] = set()
     for e in edges:
-        ed = e.get("edge_digest")
-        if not isinstance(ed, str) or not _EDGE_DIGEST_RX.match(ed) or compute_edge_digest(e) != ed:
-            raise BiTemporalFailure("edge_digest_mismatch", f"edge_digest mismatch on {e.get('edge_id')!r}")
+        _validate_stored_edge(e)
+        eid = e["edge_id"]
+        if eid in seen_ids:
+            raise BiTemporalFailure("duplicate_edge_id", f"Duplicate edge_id {eid!r}")
+        seen_ids.add(eid)
+    if expected_edge_ids is not None and seen_ids != set(expected_edge_ids):
+        raise BiTemporalFailure("edge_set_mismatch", "Snapshot edge IDs do not match pinned expected_edge_ids")
+    for e in edges:
+        if e.get("superseded_by") is not None and e["superseded_by"] not in seen_ids:
+            raise BiTemporalFailure("dangling_superseding_edge", f"Edge {e['edge_id']!r} superseded_by missing edge {e['superseded_by']!r}")
     _check_supersede_cycles(edges)
+    expected_conflicts = _detect_conflicts(edges)
+    if not _is_strict_int(snapshot.get("conflict_count")) or snapshot.get("conflict_count") != len(expected_conflicts):
+        raise BiTemporalFailure("conflict_count_mismatch", "conflict_count disagrees with re-derived conflicts")
+    if canonical_json(snapshot.get("conflicts")) != canonical_json(expected_conflicts):
+        raise BiTemporalFailure("conflicts_mismatch", "conflicts list disagrees with re-derived conflicts")
 
 
 def add_edge(
@@ -754,10 +919,17 @@ def independent_active_support_edges(
     as_of_valid_t: str | None = None,
     as_of_known_t: str | None = None,
 ) -> dict[str, Any]:
-    """Return active non-superseded support edges grouped by ``(source_ref, episode_id)``.
+    """Return active non-superseded support edges grouped by exact ``source_ref``.
 
-    Prevents superseded/expired edges from being silently double-counted as
-    independent corroboration support.
+    Grouping rule:
+    - Expired/superseded edges are excluded (``excluded_expired_count``).
+    - Edges outside ``as_of_valid_t`` are excluded (``excluded_invalid_time_count``).
+    - All-unknown edges (missing ``source_ref``, or missing both ``valid_at`` and
+      ``created_at``) are excluded and NEVER count as independent support
+      (``excluded_all_unknown_count``).
+    - Eligible edges are grouped strictly by exact ``source_ref`` (multiple episodes
+      or conflicting assertions from the same source collapse into ONE group;
+      differing objects within the same source are surfaced in ``same_source_conflicts``).
     """
     verify_snapshot(snapshot)
     v_dt = parse_utc_timestamp(as_of_valid_t, "as_of_valid_t")[0] if as_of_valid_t is not None else None
@@ -766,7 +938,8 @@ def independent_active_support_edges(
     eligible: list[dict[str, Any]] = []
     excluded_expired = 0
     excluded_invalid_time = 0
-    groups: dict[str, list[str]] = {}
+    excluded_all_unknown = 0
+    groups: dict[str, list[dict[str, Any]]] = {}
 
     for e in snapshot["edges"]:
         if e["subject"] != subject or e["predicate"] != predicate:
@@ -784,16 +957,35 @@ def independent_active_support_edges(
             if vst != "active":
                 excluded_invalid_time += 1
                 continue
+        # All-unknown edges (no source_ref OR no timestamps on either axis) never count as independent support.
+        if e.get("source_ref") is None or (e.get("valid_at") is None and e.get("created_at") is None):
+            excluded_all_unknown += 1
+            continue
         eligible.append(e)
-        gkey = f"{e.get('source_ref') or 'unknown'}|{e.get('episode_id') or 'none'}"
-        groups.setdefault(gkey, []).append(e["edge_id"])
+        groups.setdefault(str(e["source_ref"]), []).append(e)
+
+    same_source_conflicts: list[dict[str, Any]] = []
+    for src, grp in sorted(groups.items()):
+        objs = sorted({x["object"] for x in grp})
+        if len(objs) > 1:
+            same_source_conflicts.append(
+                {
+                    "source_ref": src,
+                    "objects": objs,
+                    "edge_ids": sorted(x["edge_id"] for x in grp),
+                }
+            )
 
     return {
         "eligible_edge_ids": [e["edge_id"] for e in eligible],
+        "grouping_rule": "exact_source_ref_excluding_expired_and_all_unknown",
         "independent_group_count": len(groups),
-        "independent_groups": {k: sorted(v) for k, v in sorted(groups.items())},
+        "independent_groups": {k: sorted(x["edge_id"] for x in v) for k, v in sorted(groups.items())},
+        "same_source_conflicts": same_source_conflicts,
+        "same_source_conflict_count": len(same_source_conflicts),
         "excluded_expired_count": excluded_expired,
         "excluded_invalid_time_count": excluded_invalid_time,
+        "excluded_all_unknown_count": excluded_all_unknown,
         "absence_claimable": False,
     }
 

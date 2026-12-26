@@ -367,3 +367,81 @@ def test_extra_negative_matrix_coverage():
     forged_c["query_seal"] = compute_query_seal(forged_c)
     with pytest.raises(BiTemporalFailure):
         verify_as_of_result(forged_c, snap_c)
+
+
+def test_item0_snapshot_rederivation_forged_edges_support_and_minor_guards():
+    e1 = ingest_edge(_edge("e1", obj="A", valid_at="2024-01-01T00:00:00Z", invalid_at_state="open", source_ref="src-1", episode_id="ep-1"), system_now_utc="2024-01-01T00:00:00Z")
+    e2 = ingest_edge(_edge("e2", obj="B", valid_at="2024-01-01T00:00:00Z", invalid_at_state="open", source_ref="src-1", episode_id="ep-2"), system_now_utc="2024-01-01T00:00:00Z")
+    snap = build_snapshot([e1, e2])
+    assert snap["conflict_count"] == 1
+
+    # Re-sealed snapshot with conflict_count zeroed rejected.
+    bad_cc = copy.deepcopy(snap)
+    bad_cc["conflict_count"] = 0
+    bad_cc["snapshot_seal"] = compute_snapshot_seal(bad_cc)
+    with pytest.raises(BiTemporalFailure, match="conflict_count_mismatch"):
+        verify_snapshot(bad_cc)
+
+    # Re-sealed snapshot with conflicts emptied rejected.
+    bad_cl = copy.deepcopy(snap)
+    bad_cl["conflicts"] = []
+    bad_cl["conflict_count"] = 0
+    bad_cl["snapshot_seal"] = compute_snapshot_seal(bad_cl)
+    with pytest.raises(BiTemporalFailure, match="conflict_count_mismatch"):
+        verify_snapshot(bad_cl)
+
+    # Re-sealed snapshot with unknown key rejected.
+    bad_uk = copy.deepcopy(snap)
+    bad_uk["skip_validation"] = True
+    bad_uk["snapshot_seal"] = compute_snapshot_seal(bad_uk)
+    with pytest.raises(BiTemporalFailure, match="unknown_key"):
+        verify_snapshot(bad_uk)
+
+    # Re-sealed snapshot with edge removed + counts adjusted rejected against pinned seal/edge_ids.
+    subset = build_snapshot([e1], snapshot_id=snap["snapshot_id"])
+    with pytest.raises(BiTemporalFailure, match="expected_seal_mismatch"):
+        verify_snapshot(subset, expected_seal=snap["snapshot_seal"])
+    with pytest.raises(BiTemporalFailure, match="edge_set_mismatch"):
+        verify_snapshot(subset, expected_edge_ids={"e1", "e2"})
+
+    # Minimal/malformed forged edge dict raises BiTemporalFailure (never raw KeyError).
+    with pytest.raises(BiTemporalFailure):
+        build_snapshot([{"schema": "bitemporal.edge/1", "edge_id": "forged"}])
+
+    # Forged backdated edge (claimed_created_at != created_at with flag flipped to False) rejected.
+    from _compose.bitemporal import compute_edge_digest
+
+    bad_bd = copy.deepcopy(e1)
+    bad_bd["claimed_created_at"] = "2020-01-01T00:00:00Z"
+    bad_bd["created_at_backdate_flagged"] = False
+    bad_bd["edge_digest"] = compute_edge_digest(bad_bd)
+    with pytest.raises(BiTemporalFailure, match="backdate_flag_mismatch"):
+        build_snapshot([bad_bd])
+
+    # Forged edge with invalid timestamp type rejected on build_snapshot even with recomputed digest.
+    bad_ts = copy.deepcopy(e1)
+    bad_ts["valid_at"] = 12345
+    bad_ts["edge_digest"] = compute_edge_digest(bad_ts)
+    with pytest.raises(BiTemporalFailure, match="invalid_timestamp"):
+        build_snapshot([bad_ts])
+
+    # Support counting: all-unknown edge excluded; conflicting same-source edges collapse to ONE group with conflict surfaced.
+    e_unk = ingest_edge(_edge("e-all-unk", obj="A", valid_at=None, source_ref=None, episode_id=None), system_now_utc=None)
+    snap_sup = build_snapshot([e1, e2, e_unk])
+    sup = independent_active_support_edges(snap_sup, subject="Subject-1", predicate="status_in_case")
+    assert sup["independent_group_count"] == 1
+    assert sup["excluded_all_unknown_count"] == 1
+    assert sup["same_source_conflict_count"] == 1
+    assert sup["same_source_conflicts"][0]["source_ref"] == "src-1"
+    assert sup["absence_claimable"] is False
+
+    # Pre-expired ingest without invalidation evidence rejected.
+    with pytest.raises(BiTemporalFailure, match="pre_expired_without_evidence"):
+        ingest_edge(_edge("e-preexp", expired_at="2024-02-01T00:00:00Z"), system_now_utc="2024-01-01T00:00:00Z")
+    with pytest.raises(BiTemporalFailure, match="pre_expired_without_evidence"):
+        ingest_edge(_edge("e-preexp2", expired_at_state="bounded"), system_now_utc="2024-01-01T00:00:00Z")
+
+    # Future valid_at without system_now_utc cannot be clock-skew checked (declared limit; created_at stays None/unknown).
+    e_noclock = ingest_edge(_edge("e-noclock", valid_at="2099-01-01T00:00:00Z"), system_now_utc=None)
+    assert e_noclock["created_at"] is None
+    assert e_noclock["valid_at"] == "2099-01-01T00:00:00Z"
