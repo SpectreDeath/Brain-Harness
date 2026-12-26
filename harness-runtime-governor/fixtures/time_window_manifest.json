@@ -1,0 +1,311 @@
+{
+  "schema": "compose_core.time_window_manifest/1",
+  "case_id": "Case-TimeWindow-1",
+  "as_of_utc": "2026-12-26T12:00:00Z",
+  "notes": "Synthetic generic time-window fixture (inert data only).",
+  "cases": [
+    {
+      "case_id": "Case-A",
+      "description": "Instant inside authorized, no blackout => inside_authorized, proceeds",
+      "surface_id": "model_gateway",
+      "capability_id": "cap-subject-1",
+      "bound": {
+        "schema": "compose_core.time_window_bound/1",
+        "bound_id": "tw-subject-1",
+        "label": "Subject-1 daytime schedule",
+        "timezone": "UTC",
+        "authorized_windows": [
+          {
+            "kind": "absolute",
+            "start": "2026-12-26T09:00:00Z",
+            "end": "2026-12-26T17:00:00Z",
+            "label": "day-1",
+            "notes": ""
+          },
+          {
+            "kind": "absolute",
+            "start": "2026-12-27T09:00:00Z",
+            "end": "2026-12-27T17:00:00Z",
+            "label": "day-2",
+            "notes": ""
+          }
+        ],
+        "blackout_windows": [
+          {
+            "kind": "absolute",
+            "start": "2026-12-26T12:00:00Z",
+            "end": "2026-12-26T13:00:00Z",
+            "label": "maintenance",
+            "notes": ""
+          }
+        ],
+        "clock_skew_seconds": 0,
+        "notes": "",
+        "derived_shape": {
+          "deny_all": false,
+          "blackout_count": 1,
+          "authorized_count": 2,
+          "unrestricted_by_shape": false,
+          "window_shape_posture": "bounded",
+          "label_contradicts_shape": false,
+          "shape_warnings": []
+        },
+        "bound_hash": "5067f4a4510d62976bf998faccb0d295f1bc1049d664645aff39fe2ff1aebb89",
+        "bound_seal": "twb:5067f4a4510d62976bf998faccb0d295f1bc1049d664645aff39fe2ff1aebb89",
+        "absence_claimable": false
+      },
+      "require_window": true,
+      "as_of": "2026-12-26T10:00:00Z"
+    },
+    {
+      "case_id": "Case-B",
+      "description": "Instant outside authorized => outside_authorized, pause with derived resume_at",
+      "surface_id": "model_gateway",
+      "capability_id": "cap-subject-1",
+      "bound": {
+        "schema": "compose_core.time_window_bound/1",
+        "bound_id": "tw-subject-1",
+        "label": "Subject-1 daytime schedule",
+        "timezone": "UTC",
+        "authorized_windows": [
+          {
+            "kind": "absolute",
+            "start": "2026-12-26T09:00:00Z",
+            "end": "2026-12-26T17:00:00Z",
+            "label": "day-1",
+            "notes": ""
+          },
+          {
+            "kind": "absolute",
+            "start": "2026-12-27T09:00:00Z",
+            "end": "2026-12-27T17:00:00Z",
+            "label": "day-2",
+            "notes": ""
+          }
+        ],
+        "blackout_windows": [
+          {
+            "kind": "absolute",
+            "start": "2026-12-26T12:00:00Z",
+            "end": "2026-12-26T13:00:00Z",
+            "label": "maintenance",
+            "notes": ""
+          }
+        ],
+        "clock_skew_seconds": 0,
+        "notes": "",
+        "derived_shape": {
+          "deny_all": false,
+          "blackout_count": 1,
+          "authorized_count": 2,
+          "unrestricted_by_shape": false,
+          "window_shape_posture": "bounded",
+          "label_contradicts_shape": false,
+          "shape_warnings": []
+        },
+        "bound_hash": "5067f4a4510d62976bf998faccb0d295f1bc1049d664645aff39fe2ff1aebb89",
+        "bound_seal": "twb:5067f4a4510d62976bf998faccb0d295f1bc1049d664645aff39fe2ff1aebb89",
+        "absence_claimable": false
+      },
+      "require_window": true,
+      "as_of": "2026-12-26T08:00:00Z"
+    },
+    {
+      "case_id": "Case-C",
+      "description": "Blackout (labelled maintenance) overlapping authorized => blackout wins, pause",
+      "surface_id": "model_gateway",
+      "capability_id": "cap-subject-1",
+      "bound": {
+        "schema": "compose_core.time_window_bound/1",
+        "bound_id": "tw-subject-1",
+        "label": "Subject-1 daytime schedule",
+        "timezone": "UTC",
+        "authorized_windows": [
+          {
+            "kind": "absolute",
+            "start": "2026-12-26T09:00:00Z",
+            "end": "2026-12-26T17:00:00Z",
+            "label": "day-1",
+            "notes": ""
+          },
+          {
+            "kind": "absolute",
+            "start": "2026-12-27T09:00:00Z",
+            "end": "2026-12-27T17:00:00Z",
+            "label": "day-2",
+            "notes": ""
+          }
+        ],
+        "blackout_windows": [
+          {
+            "kind": "absolute",
+            "start": "2026-12-26T12:00:00Z",
+            "end": "2026-12-26T13:00:00Z",
+            "label": "maintenance",
+            "notes": ""
+          }
+        ],
+        "clock_skew_seconds": 0,
+        "notes": "",
+        "derived_shape": {
+          "deny_all": false,
+          "blackout_count": 1,
+          "authorized_count": 2,
+          "unrestricted_by_shape": false,
+          "window_shape_posture": "bounded",
+          "label_contradicts_shape": false,
+          "shape_warnings": []
+        },
+        "bound_hash": "5067f4a4510d62976bf998faccb0d295f1bc1049d664645aff39fe2ff1aebb89",
+        "bound_seal": "twb:5067f4a4510d62976bf998faccb0d295f1bc1049d664645aff39fe2ff1aebb89",
+        "absence_claimable": false
+      },
+      "require_window": true,
+      "as_of": "2026-12-26T12:15:00Z"
+    },
+    {
+      "case_id": "Case-D",
+      "description": "Run starts inside, crosses into blackout mid-run => pauses at boundary, resumes at/after resume_at",
+      "surface_id": "step_budget_governor",
+      "capability_id": "cap-subject-2",
+      "bound": {
+        "schema": "compose_core.time_window_bound/1",
+        "bound_id": "tw-subject-1",
+        "label": "Subject-1 daytime schedule",
+        "timezone": "UTC",
+        "authorized_windows": [
+          {
+            "kind": "absolute",
+            "start": "2026-12-26T09:00:00Z",
+            "end": "2026-12-26T17:00:00Z",
+            "label": "day-1",
+            "notes": ""
+          },
+          {
+            "kind": "absolute",
+            "start": "2026-12-27T09:00:00Z",
+            "end": "2026-12-27T17:00:00Z",
+            "label": "day-2",
+            "notes": ""
+          }
+        ],
+        "blackout_windows": [
+          {
+            "kind": "absolute",
+            "start": "2026-12-26T12:00:00Z",
+            "end": "2026-12-26T13:00:00Z",
+            "label": "maintenance",
+            "notes": ""
+          }
+        ],
+        "clock_skew_seconds": 0,
+        "notes": "",
+        "derived_shape": {
+          "deny_all": false,
+          "blackout_count": 1,
+          "authorized_count": 2,
+          "unrestricted_by_shape": false,
+          "window_shape_posture": "bounded",
+          "label_contradicts_shape": false,
+          "shape_warnings": []
+        },
+        "bound_hash": "5067f4a4510d62976bf998faccb0d295f1bc1049d664645aff39fe2ff1aebb89",
+        "bound_seal": "twb:5067f4a4510d62976bf998faccb0d295f1bc1049d664645aff39fe2ff1aebb89",
+        "absence_claimable": false
+      },
+      "require_window": true,
+      "as_of": "2026-12-26T11:30:00Z",
+      "mid_run_steps": [
+        {
+          "step_id": "step-1",
+          "as_of": "2026-12-26T11:45:00Z",
+          "label": "work-before-blackout"
+        },
+        {
+          "step_id": "step-2",
+          "as_of": "2026-12-26T12:05:00Z",
+          "label": "hits-blackout"
+        },
+        {
+          "step_id": "step-3",
+          "as_of": "2026-12-26T13:00:00Z",
+          "label": "resume-at-boundary"
+        }
+      ]
+    },
+    {
+      "case_id": "Case-E",
+      "description": "No window declared => unknown, absence_claimable false, required surface pauses",
+      "surface_id": "model_gateway",
+      "capability_id": "cap-subject-3",
+      "bound": null,
+      "require_window": true,
+      "as_of": "2026-12-26T10:00:00Z"
+    },
+    {
+      "case_id": "Case-F",
+      "description": "24x7 windows named business_hours_only/restricted => unrestricted_by_shape",
+      "surface_id": "model_gateway",
+      "capability_id": "cap-subject-4",
+      "bound": {
+        "schema": "compose_core.time_window_bound/1",
+        "bound_id": "business_hours_only",
+        "label": "Restricted business hours only",
+        "timezone": "UTC",
+        "authorized_windows": [
+          {
+            "kind": "weekly",
+            "days": [
+              "mon",
+              "tue",
+              "wed",
+              "thu",
+              "fri",
+              "sat",
+              "sun"
+            ],
+            "start_time": "00:00:00",
+            "end_time": "12:00:00",
+            "label": "am",
+            "notes": ""
+          },
+          {
+            "kind": "weekly",
+            "days": [
+              "mon",
+              "tue",
+              "wed",
+              "thu",
+              "fri",
+              "sat",
+              "sun"
+            ],
+            "start_time": "12:00:00",
+            "end_time": "24:00:00",
+            "label": "pm",
+            "notes": ""
+          }
+        ],
+        "blackout_windows": [],
+        "clock_skew_seconds": 0,
+        "notes": "",
+        "derived_shape": {
+          "deny_all": false,
+          "blackout_count": 0,
+          "authorized_count": 2,
+          "unrestricted_by_shape": true,
+          "window_shape_posture": "unrestricted_by_shape",
+          "label_contradicts_shape": true,
+          "shape_warnings": [
+            "label_contradicts_shape: restrictive label on 'business_hours_only' covers 24x7 (unrestricted_by_shape:weekly_24x7_full_coverage)"
+          ]
+        },
+        "bound_hash": "ac42ee3fcaf59de22fa29bd49a389d8efd00be1476074dfe0e4fca0e0343077b",
+        "bound_seal": "twb:ac42ee3fcaf59de22fa29bd49a389d8efd00be1476074dfe0e4fca0e0343077b",
+        "absence_claimable": false
+      },
+      "require_window": true,
+      "as_of": "2026-12-26T03:00:00Z"
+    }
+  ]
+}

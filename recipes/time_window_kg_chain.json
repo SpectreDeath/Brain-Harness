@@ -1,0 +1,116 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "time_window_kg_chain",
+  "description": "Evaluate time-window bounds, blackout precedence, pause/resume transitions with derived resume_at, shape-over-label 24x7 detection, and fleet unknown enumeration (inside_authorized, outside_authorized, blackout, unknown, unrestricted_by_shape), then fuse typed triples into the Knowledge Graph verbatim without upgrading any verdict. Inert data only.",
+  "effects_strict": true,
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Enforce declared authorized and blackout time windows, pause with derived resume_at outside windows or during blackout, re-check on resume, flag unrestricted 24x7 shapes, enumerate unbounded surfaces as unknown, and fuse typed triples into the Knowledge Graph verbatim.",
+    "tags": [
+      "time-window",
+      "blackout",
+      "pause-resume",
+      "fail-closed",
+      "runtime-governor",
+      "portal-hub",
+      "knowledge"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-26T12:00:00Z",
+    "last_receipt_id": "compb:d1d28d94e27995bee3eee1dc4520f3609fc84dd15859b421e57678a23cbb2be0",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "time_window",
+      "harness": "harness-runtime-governor",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "time-window",
+        "conn:runtime-governor-time-window-manifest-json",
+        "--now-utc",
+        "2026-12-26T12:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.time_window.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "time_window_triples": {
+          "from": "time_window.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused time-window verdicts, resume_at timestamps, and shape-over-label flags (preserving inside_authorized/outside_authorized/blackout/unknown verbatim) KG triples."
+    }
+  ]
+}

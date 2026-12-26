@@ -330,9 +330,34 @@ def test_dst_spring_forward_nonexistent_and_fall_back_ambiguous() -> None:
         "blackout_windows": [],
     })
     d_sf = evaluate_time_window("model_gateway", wk_sf, as_of="2026-03-08T06:00:00Z")
-    assert d_sf["verdict"] == "outside_authorized"
-    # 02:30 local is nonexistent so resume_at skips to 05:00 EDT (09:00Z), never fabricates 02:30.
-    assert d_sf["resume_at"] == "2026-03-08T09:00:00Z"
+    assert d_sf["verdict"] == "unknown"
+    assert d_sf["proceed"] is False
+    assert d_sf["paused"] is True
+    assert d_sf["resume_at"] is None
+    assert "dst_nonexistent_local_time" in d_sf["reasons"]
+
+    # Spring-forward boundary evaluated directly on 2026-03-08 returns verdict='unknown' + dst_nonexistent_local_time.
+    d_sf_direct = evaluate_time_window("model_gateway", wk_sf, as_of="2026-03-08T09:30:00Z")
+    assert d_sf_direct["verdict"] == "unknown"
+    assert d_sf_direct["proceed"] is False
+    assert d_sf_direct["paused"] is True
+    assert d_sf_direct["resume_at"] is None
+    assert "dst_nonexistent_local_time" in d_sf_direct["reasons"]
+
+    # Benign cross-DST control: valid 05:00-06:00 EDT rule cleanly skips spring-forward gap to 09:00Z.
+    wk_sf_valid = compile_time_window_bound({
+        "schema": TIME_WINDOW_BOUND_SCHEMA,
+        "bound_id": "tw-ny-sf-valid",
+        "label": "Subject-NY post-transition",
+        "timezone": "America/New_York",
+        "authorized_windows": [
+            {"kind": "weekly", "days": ["sun"], "start_time": "05:00", "end_time": "06:00", "label": "safe"},
+        ],
+        "blackout_windows": [],
+    })
+    d_sf_valid = evaluate_time_window("model_gateway", wk_sf_valid, as_of="2026-03-08T06:00:00Z")
+    assert d_sf_valid["verdict"] == "outside_authorized"
+    assert d_sf_valid["resume_at"] == "2026-03-08T09:00:00Z"
 
 
 def test_freshness_stale_future_and_conservative_clock_skew() -> None:
@@ -524,3 +549,63 @@ def test_fleet_audit_derived_counts_and_card_parity() -> None:
     assert gov_card == mirror_card
     for surf in UNWIRED_TIME_WINDOW_SURFACES:
         assert surf in gov_card, f"{surf} missing from CARD.md"
+
+
+def test_policy_compile_time_window_composition_and_drift_fail_closed() -> None:
+    from _compose.policy_compile import (
+        COVERED_BOUND_KINDS,
+        POLICY_SOURCE_SCHEMA,
+        PolicyCompileFailure,
+        compile_policy_for_surface,
+        verify_compiled_policy,
+    )
+
+    assert "time_window" in COVERED_BOUND_KINDS
+    tw = _abs_bound()
+    src = {
+        "schema": POLICY_SOURCE_SCHEMA,
+        "policy_id": "pol-tw-1",
+        "policy_version": "1.0.0",
+        "label": "Subject-1 strict schedule",
+        "issued_at_utc": "2026-12-26T08:00:00Z",
+        "bounds": {
+            "allowed_endpoints": ["ep-local"],
+            "step_limits": {"max_steps": 10},
+            "time_window": tw,
+        },
+        "surfaces": ["model_gateway", "step_budget_governor"],
+    }
+    art_mg = compile_policy_for_surface(src, "model_gateway")
+    art_sb = compile_policy_for_surface(src, "step_budget_governor")
+    assert art_mg["canonical_payload"]["surface_bounds"]["time_window"]["bound_hash"] == art_sb["canonical_payload"]["surface_bounds"]["time_window"]["bound_hash"]
+    assert verify_compiled_policy(art_mg, expected_surface_id="model_gateway", policy_source=src)["canonical_hash"] == art_mg["canonical_hash"]
+
+    # Drift: editing time_window after compile fails closed.
+    src_edited = copy.deepcopy(src)
+    src_edited["bounds"]["time_window"]["blackout_windows"] = []
+    with pytest.raises(PolicyCompileFailure) as exc:
+        verify_compiled_policy(art_mg, expected_surface_id="model_gateway", policy_source=src_edited)
+    assert exc.value.failure_kind == "integrity"
+
+    # Shape-over-label warning propagates into compiled policy posture for 24x7 window under restrictive label.
+    src_24x7 = copy.deepcopy(src)
+    src_24x7["bounds"]["time_window"] = {
+        "schema": TIME_WINDOW_BOUND_SCHEMA,
+        "bound_id": "business_hours_only",
+        "label": "Restricted",
+        "timezone": "UTC",
+        "authorized_windows": [
+            {"kind": "weekly", "days": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"], "start_time": "00:00", "end_time": "24:00", "label": "all"}
+        ],
+        "blackout_windows": [],
+    }
+    art_24 = compile_policy_for_surface(src_24x7, "model_gateway")
+    posture = art_24["canonical_payload"]["effective_posture"]
+    assert posture["time_window_unrestricted_by_shape"] is True
+    assert posture["label_contradicts_shape"] is True
+
+    # Unknown/bypass key inside bounds.time_window rejected.
+    src_bad = copy.deepcopy(src)
+    src_bad["bounds"]["time_window"]["ignore_blackout"] = True
+    with pytest.raises(PolicyCompileFailure):
+        compile_policy_for_surface(src_bad, "model_gateway")

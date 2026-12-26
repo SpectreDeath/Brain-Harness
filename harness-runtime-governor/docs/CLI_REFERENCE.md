@@ -38,4 +38,6 @@ Entrypoint script: `.agents/skills/shim-harness-governor/scripts/gov_cli.py`
 | `verify-policy <ARTIFACT_JSON>` | Verify a compiled policy artifact (`polc:`/`polr:`) against `--surface-id`, optional `--source`, `--expected-hash`, `--now-utc`, and `--max-age-seconds`. |
 | `capability-contracts <MANIFEST>` | Evaluate capability contracts, held-out scorecards with Wilson CI intervals, leakage detection, fleet unknown enumeration, pack `gov_core.bundle/2`, and export `gov_core.kg_triples/1` verbatim without upgrading verdicts. `absence_claimable` is always `false`. |
 | `verify-capability-contract <CONTRACT_JSON>` | Verify a capability contract (`capc:`) with optional `--capability-id`, `--run-file`, `--scorecard-file`, and `--now-utc`. |
+| `time-window <MANIFEST>` | Evaluate time-window bounds, blackout precedence, pause/resume transitions, fleet unknown counts, pack `gov_core.bundle/2`, and export `gov_core.kg_triples/1` verbatim without upgrading verdicts. `absence_claimable` is always `false`. |
+| `verify-time-window <BOUND_JSON>` | Verify a time-window bound (`twb:`) and optional `--decision-file` (`twd:`) against `--surface-id`, `--as-of`, `--expected-bound-hash`, and `--capability-id`. |
 | `run-pipeline <MANIFEST>` | Run end-to-end session, sandbox, skill precedence, and review pipeline. |

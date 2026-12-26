@@ -1016,6 +1016,17 @@ def _match_windows_at_instant(
                 continue
             s_sec, _ = _parse_local_time_seconds(w["start_time"], field_name="start_time", allow_24_00=False, operation="evaluate_time_window")
             e_sec, _ = _parse_local_time_seconds(w["end_time"], field_name="end_time", allow_24_00=True, operation="evaluate_time_window")
+            # Detect DST nonexistent/ambiguous local wall-clock boundaries on this day.
+            local_day = local_dt.date()
+            naive_s = datetime(local_day.year, local_day.month, local_day.day) + timedelta(seconds=s_sec)
+            s_dst_status, _ = _resolve_local_naive_dst(naive_s, tz)
+            if s_dst_status != "unique":
+                return False, None, s_dst_status
+            if e_sec < DAY_SECONDS:
+                naive_e = datetime(local_day.year, local_day.month, local_day.day) + timedelta(seconds=e_sec)
+                e_dst_status, _ = _resolve_local_naive_dst(naive_e, tz)
+                if e_dst_status != "unique":
+                    return False, None, e_dst_status
             if is_blackout:
                 eff_s_sec, eff_e_sec = float(s_sec - skew_s), float(e_sec + skew_s)
             else:

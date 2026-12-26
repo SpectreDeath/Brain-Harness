@@ -2,13 +2,13 @@
   "schema": "compose_core.landscape_graph/1",
   "subject": "spawned-harnesses:landscape",
   "harness_count": 29,
-  "capability_count": 240,
-  "declared_capability_count": 200,
-  "unique_declared_capability_count": 199,
-  "ontology_capability_count": 240,
+  "capability_count": 241,
+  "declared_capability_count": 201,
+  "unique_declared_capability_count": 200,
+  "ontology_capability_count": 241,
   "snap_edge_count": 65,
   "delegation_count": 62,
-  "triple_count": 871,
+  "triple_count": 873,
   "harnesses": {
     "harness-agent-reliability": {
       "harness": "harness-agent-reliability",
@@ -2866,7 +2866,8 @@
         "step_budget_governor",
         "operator_steering_inbox",
         "policy_compile_canonical_hash",
-        "capability_contracts_scorecards"
+        "capability_contracts_scorecards",
+        "time_window_bounds"
       ],
       "requires_ports": [
         "json/any"
@@ -2934,7 +2935,9 @@
         "policy-compile",
         "verify-policy",
         "capability-contracts",
-        "verify-capability-contract"
+        "verify-capability-contract",
+        "time-window",
+        "verify-time-window"
       ],
       "domain_tags": [
         "runtime",
@@ -5897,6 +5900,20 @@
         "concept links"
       ]
     },
+    "time_window_bounds": {
+      "id": "time_window_bounds",
+      "parent": "agent_runtime",
+      "aliases": [
+        "time window",
+        "time-window",
+        "blackout window",
+        "resume_at",
+        "unrestricted_by_shape",
+        "twb:",
+        "twd:",
+        "twp:"
+      ]
+    },
     "timeline_reconstruction": {
       "id": "timeline_reconstruction",
       "parent": "memory_governance",
@@ -6958,6 +6975,10 @@
     {
       "child": "tfidf_concept_linking",
       "parent": "knowledge_distillation"
+    },
+    {
+      "child": "time_window_bounds",
+      "parent": "agent_runtime"
     },
     {
       "child": "timeline_reconstruction",
@@ -9292,6 +9313,16 @@
       ]
     },
     {
+      "recipe_id": "time_window_kg_chain",
+      "path": "recipes/time_window_kg_chain.json",
+      "description": "Evaluate time-window bounds, blackout precedence, pause/resume transitions with derived resume_at, shape-over-label 24x7 detection, and fleet unknown enumeration (inside_authorized, outside_authorized, blackout, unknown, unrestricted_by_shape), then fuse typed triples into the Knowledge Graph verbatim without upgrading any verdict. Inert data only.",
+      "harnesses": [
+        "harness-runtime-governor",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
       "recipe_id": "ui_ux_kg_chain",
       "path": "recipes/ui_ux_kg_chain.json",
       "description": "UI/UX pattern library, failing accessibility gates, and declared-root design-token/component inventory -> Knowledge Graph fusion and exported triples.",
@@ -10773,6 +10804,13 @@
       "subject": "cap:tfidf_concept_linking",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:knowledge_distillation",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
+      "subject": "cap:time_window_bounds",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:agent_runtime",
       "provenance": "comp:capability_ontology",
       "inferred": false
     },
@@ -14726,6 +14764,13 @@
     },
     {
       "subject": "harness-runtime-governor",
+      "predicate": "ACTIVATES",
+      "object": "cap:time_window_bounds",
+      "provenance": "comp:microkernel:harness-runtime-governor",
+      "inferred": false
+    },
+    {
+      "subject": "harness-runtime-governor",
       "predicate": "REQUIRES",
       "object": "port:json/any",
       "provenance": "comp:microkernel:harness-runtime-governor",
@@ -15792,5 +15837,5 @@
       }
     }
   ],
-  "landscape_sha256": "85c82d223aedc2591012b0c2d83af09d83a86b2e2411202b51d748db9331efe1"
+  "landscape_sha256": "ff0cc0269d4e255574034566cf8dbbb48336a32db7283963815b2208db3d5e2d"
 }

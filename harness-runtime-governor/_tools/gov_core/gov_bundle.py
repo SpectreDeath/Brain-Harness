@@ -399,6 +399,38 @@ def export_knowledge_graph_triples(bundle: dict[str, Any]) -> dict[str, Any]:
                         triples.append({"subject": ssubj, "predicate": "has_case_count", "object": str(int(si_iv["sample_count"])), "provenance": ev_id, "inferred": False})
                     if sc.get("scorecard_seal"):
                         triples.append({"subject": ssubj, "predicate": "has_scorecard_seal", "object": str(sc["scorecard_seal"]), "provenance": ev_id, "inferred": False})
+        tw = (facets.get("time_window") or {}).get("data") or {}
+        if tw:
+            cid = str(tw.get("case_id") or root)
+            tw_subj = f"time_window:{cid}"
+            fv = tw.get("fleet_view") or {}
+            triples.append({"subject": tw_subj, "predicate": "has_time_window_status", "object": str(tw.get("status") or "unknown"), "provenance": ev_id, "inferred": False})
+            triples.append({"subject": tw_subj, "predicate": "has_time_bounded_count", "object": str(int(fv.get("time_bounded_count", 0))), "provenance": ev_id, "inferred": False})
+            triples.append({"subject": tw_subj, "predicate": "has_unknown_count", "object": str(int(fv.get("unknown_count", 0))), "provenance": ev_id, "inferred": False})
+            triples.append({"subject": tw_subj, "predicate": "has_all_surfaces_time_bounded", "object": str(bool(fv.get("all_surfaces_time_bounded", False))).lower(), "provenance": ev_id, "inferred": False})
+            triples.append({"subject": tw_subj, "predicate": "has_absence_claimable", "object": "false", "provenance": ev_id, "inferred": False})
+            if tw.get("report_seal"):
+                triples.append({"subject": tw_subj, "predicate": "has_report_seal", "object": str(tw["report_seal"]), "provenance": ev_id, "inferred": False})
+            for tcase in (tw.get("cases") or [])[:400]:
+                tcid = str(tcase.get("case_id") or "unknown")
+                surf_id = str(tcase.get("surface_id") or "unknown")
+                dec = tcase.get("decision") or {}
+                csubj = f"time_window_case:{cid}:{tcid}"
+                triples.append({"subject": tw_subj, "predicate": "has_time_window_case", "object": csubj, "provenance": ev_id, "inferred": False})
+                triples.append({"subject": csubj, "predicate": "has_surface_id", "object": surf_id, "provenance": ev_id, "inferred": False})
+                # Preserve verdict & resume_at verbatim (inside_authorized / outside_authorized / blackout / unknown).
+                triples.append({"subject": csubj, "predicate": "has_time_window_verdict", "object": str(dec.get("verdict") or "unknown"), "provenance": ev_id, "inferred": False})
+                triples.append({"subject": csubj, "predicate": "has_time_window_action", "object": str(dec.get("action") or "pause"), "provenance": ev_id, "inferred": False})
+                triples.append({"subject": csubj, "predicate": "has_resume_at", "object": str(dec["resume_at"]) if dec.get("resume_at") is not None else "unknown", "provenance": ev_id, "inferred": False})
+                triples.append({"subject": csubj, "predicate": "has_resume_at_status", "object": str(dec.get("resume_at_status") or "unknown"), "provenance": ev_id, "inferred": False})
+                triples.append({"subject": csubj, "predicate": "has_window_shape_posture", "object": str(dec.get("window_shape_posture") or "unknown"), "provenance": ev_id, "inferred": False})
+                triples.append({"subject": csubj, "predicate": "has_unrestricted_by_shape", "object": str(bool(dec.get("unrestricted_by_shape", False))).lower(), "provenance": ev_id, "inferred": False})
+                triples.append({"subject": csubj, "predicate": "has_label_contradicts_shape", "object": str(bool(dec.get("label_contradicts_shape", False))).lower(), "provenance": ev_id, "inferred": False})
+                triples.append({"subject": csubj, "predicate": "has_absence_claimable", "object": "false", "provenance": ev_id, "inferred": False})
+                if dec.get("bound_hash"):
+                    triples.append({"subject": csubj, "predicate": "has_bound_hash", "object": str(dec["bound_hash"]), "provenance": ev_id, "inferred": False})
+                if dec.get("decision_seal"):
+                    triples.append({"subject": csubj, "predicate": "has_decision_seal", "object": str(dec["decision_seal"]), "provenance": ev_id, "inferred": False})
     return {"schema": "gov_core.kg_triples/1", "subject": root, "triple_count": len(triples), "triples": triples}
 
 

@@ -55,11 +55,13 @@ from gov_core import (
     run_steering_inbox_manifest,
     run_step_budget_manifest,
     run_task_workspace_manifest,
+    run_time_window_manifest,
     strict_read_json,
     verify_capability_contract_file,
     verify_claim_bundle_file,
     verify_policy_artifact_or_report_file,
     verify_replay_token_file,
+    verify_time_window_file,
     verify_shield_envelope_file,
     verify_steering_inbox_ledger_file,
     verify_step_budget_ledger_file,
@@ -680,6 +682,66 @@ def cmd_verify_capability_contract(
             run_file=run_file,
             scorecard_file=scorecard_file,
             now_utc=now_utc,
+            budgets=Budgets(),
+        ),
+        output,
+    )
+
+
+@cli.command("time-window")
+@click.argument("manifest", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--now-utc", default=None, help="Explicit evaluation UTC timestamp (ISO-8601 aware).")
+@click.option("--repo-root", type=click.Path(exists=True, file_okay=False, path_type=Path), default=None, help="Optional repo root for live fleet surface/recipe audit.")
+@click.option("--detail", type=click.Choice(["auto", "summary", "complete"]), default="summary", show_default=True)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_time_window(
+    manifest: Path,
+    now_utc: str | None,
+    repo_root: Path | None,
+    detail: str,
+    output: Path | None,
+) -> None:
+    """Evaluate time-window bounds, pause/resume transitions, fleet unknown counts & export KG triples verbatim."""
+    report = run_time_window_manifest(
+        manifest,
+        now_utc=now_utc,
+        budgets=Budgets(),
+        repo_root=repo_root,
+    )
+    if detail == "summary":
+        emit_json({k: v for k, v in report.items() if k not in ("bundle", "kg_triples")}, output)
+    else:
+        emit_json(deliver_budgeted_result(report, detail=detail), output)
+
+
+@cli.command("verify-time-window")
+@click.argument("bound_json", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--surface-id", default=None, help="Surface ID to bind evaluation/decision verification.")
+@click.option("--as-of", default=None, help="Explicit timezone-aware ISO-8601 evaluation instant.")
+@click.option("--decision-file", type=click.Path(exists=True, dir_okay=False, path_type=Path), default=None)
+@click.option("--expected-bound-hash", default=None, help="Expected 64-hex canonical bound_hash.")
+@click.option("--capability-id", default=None, help="Optional capability ID binding.")
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_verify_time_window(
+    bound_json: Path,
+    surface_id: str | None,
+    as_of: str | None,
+    decision_file: Path | None,
+    expected_bound_hash: str | None,
+    capability_id: str | None,
+    output: Path | None,
+) -> None:
+    """Verify a time-window bound and optional decision file at --as-of fail-closed."""
+    emit_json(
+        verify_time_window_file(
+            bound_json,
+            surface_id=surface_id,
+            as_of=as_of,
+            decision_file=decision_file,
+            expected_bound_hash=expected_bound_hash,
+            capability_id=capability_id,
             budgets=Budgets(),
         ),
         output,

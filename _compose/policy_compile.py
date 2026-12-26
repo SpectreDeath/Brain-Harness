@@ -78,6 +78,7 @@ COVERED_BOUND_KINDS: frozenset[str] = frozenset({
     "step_limits",
     "budget_caps",
     "network_bounds",
+    "time_window",
 })
 
 SUPPORTED_SURFACES: frozenset[str] = frozenset({
@@ -105,7 +106,7 @@ UNWIRED_SURFACES: tuple[str, ...] = (
 )
 
 POLICY_COMPILE_LIMITATIONS: tuple[str, ...] = (
-    "Covered bound kinds (closed set; unknown keys or case variants rejected): allowed_tools, denied_tool_verbs, allowed_endpoints, read_only, step_limits, budget_caps, network_bounds.",
+    "Covered bound kinds (closed set; unknown keys or case variants rejected): allowed_tools, denied_tool_verbs, allowed_endpoints, read_only, step_limits, budget_caps, network_bounds, time_window.",
     "Canonicalization rules: duplicate JSON keys rejected (never last-wins); duplicate list entries including canonical snake_case and collapsed collisions rejected (never silently deduped); integer bounds require strict int (never bool/float/str); finite decimal bounds normalize 1/1.0/1e0 to 1 and 0.8/0.80/8e-1 to 0.8 in fixed-point JSON; metadata strings use Unicode NFC; non-ASCII/homoglyph/zero-width/BiDi/control chars are rejected on tool, verb, endpoint, and host identifiers.",
     "Policy floors: empty allowlists (allowed_tools: [], allowed_endpoints: []) ALWAYS compile to deny_all=true (never allow-all); null bound values are rejected outright (never treated as absent-and-weaker); unknown keys including allow_drift, skip_verify, permissive, allow_all, bypass, and strict block compile and verify.",
     "Unkeyed SHA-256 seals (polc:, polr:, pold:, ev:, govb:, compb:) provide tamper-evidence against accidental edits and inconsistent re-seals, not keyed cryptographic authentication; source provenance is out of scope — anyone can recompile from a forged source.",
@@ -729,6 +730,21 @@ def _validate_bounds(raw_bounds: Any, *, operation: str = "policy_compile") -> d
                     operation=operation,
                 )
             out[key] = nb_out
+        elif key == "time_window":
+            from .time_window import TimeWindowFailure, compile_time_window_bound, verify_time_window_bound
+
+            try:
+                if isinstance(val, Mapping) and any(k in val for k in ("bound_hash", "bound_seal", "derived_shape", "absence_claimable")):
+                    out[key] = verify_time_window_bound(val, operation=operation)
+                else:
+                    out[key] = compile_time_window_bound(val, operation=operation)
+            except TimeWindowFailure as exc:
+                raise PolicyCompileFailure(
+                    exc.failure_kind if exc.failure_kind in ("malformed", "conflict", "access", "integrity") else "malformed",
+                    f"bounds.time_window invalid: {exc.reason}",
+                    operation=operation,
+                    integrity_check=exc.integrity_check,
+                ) from exc
     return out
 
 
@@ -834,6 +850,8 @@ def _project_surface_bounds(canonical_source: dict[str, Any], surface_id: str) -
         }
         if "network_bounds" in bounds:
             out["network_bounds"] = dict(bounds["network_bounds"])
+        if "time_window" in bounds:
+            out["time_window"] = dict(bounds["time_window"])
         return out
     if surface_id == "model_gateway":
         out = {
@@ -847,6 +865,8 @@ def _project_surface_bounds(canonical_source: dict[str, Any], surface_id: str) -
             out["budget_caps"] = dict(bounds["budget_caps"])
         if "network_bounds" in bounds:
             out["network_bounds"] = dict(bounds["network_bounds"])
+        if "time_window" in bounds:
+            out["time_window"] = dict(bounds["time_window"])
         return out
     if surface_id == "step_budget_governor":
         out = {
@@ -856,6 +876,8 @@ def _project_surface_bounds(canonical_source: dict[str, Any], surface_id: str) -
             out["read_only"] = bool(bounds["read_only"])
         if "budget_caps" in bounds:
             out["budget_caps"] = dict(bounds["budget_caps"])
+        if "time_window" in bounds:
+            out["time_window"] = dict(bounds["time_window"])
         return out
     raise PolicyCompileFailure("access", f"Unsupported surface_id {surface_id!r}", operation="compile_policy")
 
@@ -921,6 +943,15 @@ def _derive_effective_posture(
                 f"mutating tool(s) {mutating_in_allowlist} allowed under label {declared_label!r}"
             )
 
+    tw_bound = surface_bounds.get("time_window")
+    if isinstance(tw_bound, Mapping):
+        tw_shape = tw_bound.get("derived_shape") or {}
+        if tw_shape.get("unrestricted_by_shape") is True and declared_label and _RESTRICTIVE_LABEL_RX.search(declared_label):
+            label_contradicts_shape = True
+            label_warnings.append(
+                f"label {declared_label!r} suggests restrictive schedule but time_window covers 24x7 (unrestricted_by_shape)"
+            )
+
     out: dict[str, Any] = {
         "deny_all": deny_all,
         "write_permitting": write_permitting,
@@ -929,6 +960,10 @@ def _derive_effective_posture(
         "label_contradicts_shape": label_contradicts_shape,
         "label_shape_warnings": label_warnings,
     }
+    if isinstance(tw_bound, Mapping):
+        tw_shape = tw_bound.get("derived_shape") or {}
+        out["time_window_unrestricted_by_shape"] = bool(tw_shape.get("unrestricted_by_shape", False))
+        out["time_window_bound_hash"] = tw_bound.get("bound_hash")
     if surface_id == "kuku_mcp_gateway":
         out["effective_allowed_tools"] = effective_allowed_tools
         out["mutating_tools_in_allowlist"] = mutating_in_allowlist
@@ -1088,7 +1123,7 @@ def _validate_artifact_bounds_and_posture(payload: Mapping[str, Any], expected_s
     # Re-validate bound keys and types according to surface schema to catch tampered payloads.
     synthetic_bounds: dict[str, Any] = {}
     if expected_surface_id == "kuku_mcp_gateway":
-        allowed_sb = {"read_only", "allowed_modes", "allowed_tools", "denied_tool_verbs", "network_bounds"}
+        allowed_sb = {"read_only", "allowed_modes", "allowed_tools", "denied_tool_verbs", "network_bounds", "time_window"}
         unk = sorted(k for k in sb if k not in allowed_sb)
         if unk:
             raise PolicyCompileFailure("integrity", f"Unknown key(s) in kuku_mcp_gateway surface_bounds: {unk}", operation=operation)
@@ -1100,6 +1135,8 @@ def _validate_artifact_bounds_and_posture(payload: Mapping[str, Any], expected_s
         synthetic_bounds["denied_tool_verbs"] = sb["denied_tool_verbs"]
         if "network_bounds" in sb:
             synthetic_bounds["network_bounds"] = sb["network_bounds"]
+        if "time_window" in sb:
+            synthetic_bounds["time_window"] = sb["time_window"]
         validated_b = _validate_bounds(synthetic_bounds, operation=operation)
         exp_modes = ["view"] if validated_b["read_only"] else ["view", "background", "operate"]
         if list(sb["allowed_modes"]) != exp_modes:
@@ -1112,8 +1149,10 @@ def _validate_artifact_bounds_and_posture(payload: Mapping[str, Any], expected_s
         }
         if "network_bounds" in validated_b:
             rebuilt_sb["network_bounds"] = validated_b["network_bounds"]
+        if "time_window" in validated_b:
+            rebuilt_sb["time_window"] = validated_b["time_window"]
     elif expected_surface_id == "model_gateway":
-        allowed_sb = {"allowed_endpoints", "read_only", "step_limits", "budget_caps", "network_bounds"}
+        allowed_sb = {"allowed_endpoints", "read_only", "step_limits", "budget_caps", "network_bounds", "time_window"}
         unk = sorted(k for k in sb if k not in allowed_sb)
         if unk:
             raise PolicyCompileFailure("integrity", f"Unknown key(s) in model_gateway surface_bounds: {unk}", operation=operation)
@@ -1123,7 +1162,7 @@ def _validate_artifact_bounds_and_posture(payload: Mapping[str, Any], expected_s
             synthetic_bounds[k] = v
         rebuilt_sb = _validate_bounds(synthetic_bounds, operation=operation)
     elif expected_surface_id == "step_budget_governor":
-        allowed_sb = {"step_limits", "read_only", "budget_caps"}
+        allowed_sb = {"step_limits", "read_only", "budget_caps", "time_window"}
         unk = sorted(k for k in sb if k not in allowed_sb)
         if unk:
             raise PolicyCompileFailure("integrity", f"Unknown key(s) in step_budget_governor surface_bounds: {unk}", operation=operation)

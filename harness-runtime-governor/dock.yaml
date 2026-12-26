@@ -180,3 +180,13 @@ entrypoints:
         fixtures/capability_contracts_manifest.json --now-utc 2026-12-26T12:00:00Z --detail summary
       workdir: .
       expected_output: Case-CapContract-1
+  time-window-fixtures:
+    description: Evaluate time-window bounds, blackout precedence, pause/resume
+      re-checks, shape-over-label 24x7 detection, fleet unknown enumeration, and
+      KG export (pure stdlib, inert data only).
+    write_path: false
+    steps:
+    - command: python .agents/skills/shim-harness-governor/scripts/gov_cli.py time-window
+        fixtures/time_window_manifest.json --now-utc 2026-12-26T12:00:00Z --detail summary
+      workdir: .
+      expected_output: Case-TimeWindow-1

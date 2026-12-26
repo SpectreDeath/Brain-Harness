@@ -303,6 +303,7 @@ activates(harness_runtime_governor, step_budget_governor).
 activates(harness_runtime_governor, operator_steering_inbox).
 activates(harness_runtime_governor, policy_compile_canonical_hash).
 activates(harness_runtime_governor, capability_contracts_scorecards).
+activates(harness_runtime_governor, time_window_bounds).
 requires_port(harness_runtime_governor, json_any).
 provides_port(harness_runtime_governor, pipeline_report_1).
 provides_port(harness_runtime_governor, bundle_2).
@@ -591,6 +592,7 @@ sub_capability(telemetry_spatial_resolution, spatial_intelligence).
 sub_capability(temp_sandbox_salvage, memory_governance).
 sub_capability(tempfile_user_lifecycle_hooks, agent_runtime).
 sub_capability(tfidf_concept_linking, knowledge_distillation).
+sub_capability(time_window_bounds, agent_runtime).
 sub_capability(timeline_reconstruction, memory_governance).
 sub_capability(token_compression, context_engineering).
 sub_capability(trajectory_harvesting, knowledge_distillation).

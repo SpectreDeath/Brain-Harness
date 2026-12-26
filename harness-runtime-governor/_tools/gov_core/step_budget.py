@@ -39,6 +39,7 @@ import json
 import math
 from pathlib import Path
 import re
+import sys
 from typing import Any
 
 from .budget_ledger import (
@@ -50,6 +51,18 @@ from .budget_ledger import (
 from .envelope import CoverageDeclaration, make_envelope, make_facet, make_signature, sha256_hex
 from .gov_bundle import export_knowledge_graph_triples, pack_gov_bundle
 from .io_guard import Budgets, TargetFailure, bounded_read_text, utc_now_iso
+
+_REPO_ROOT = Path(__file__).resolve().parents[3]
+if (_REPO_ROOT / "_compose" / "time_window.py").is_file() and str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+from _compose.time_window import (  # noqa: E402
+    TimeWindowFailure,
+    create_pause_state,
+    evaluate_resume_from_pause,
+    evaluate_time_window,
+    verify_time_window_bound,
+)
 
 STEP_BUDGET_SCHEMA = "gov_core.step_budget_ledger/1"
 STEP_BUDGET_MANIFEST_SCHEMA = "gov_core.step_budget_manifest/1"
@@ -88,6 +101,7 @@ VALID_VERDICTS = frozenset({
     "terminated_gracefully",
     "terminated_without_summary",
     "incomplete",
+    "paused",
     "unknown",
 })
 VALID_PHASES = frozenset({"normal", "wrap_up", "exhausted", "unknown"})
@@ -123,6 +137,9 @@ _ALLOWED_RUN_KEYS = frozenset({
     "label",
     "budget",
     "policy",
+    "time_window",
+    "require_time_window",
+    "start_as_of_utc",
     "as_of_utc",
     "steps",
     "steps_used",
@@ -134,6 +151,12 @@ _ALLOWED_RUN_KEYS = frozenset({
     "verdict",
     "complete",
     "partial",
+    "paused",
+    "paused_step_count",
+    "time_window_status",
+    "time_window_bound_hash",
+    "resume_at",
+    "pause_state",
     "governed",
     "graceful",
     "terminated_gracefully",
@@ -175,6 +198,9 @@ _ALLOWED_LEDGER_KEYS = frozenset({
     "as_of_utc",
     "budget",
     "policy",
+    "time_window",
+    "require_time_window",
+    "start_as_of_utc",
     "steps",
     "budget_status",
     "max_steps",
@@ -192,6 +218,12 @@ _ALLOWED_LEDGER_KEYS = frozenset({
     "refused_tool_step_count",
     "replayed_step_count",
     "replayed_step_ids",
+    "paused",
+    "paused_step_count",
+    "time_window_status",
+    "time_window_bound_hash",
+    "resume_at",
+    "pause_state",
     "termination_status",
     "verdict",
     "complete",
@@ -215,6 +247,7 @@ _SUPPLIED_VERDICT_KEYS: tuple[str, ...] = (
     "verdict",
     "complete",
     "partial",
+    "paused",
     "governed",
     "graceful",
     "terminated_gracefully",
@@ -766,9 +799,21 @@ def _derive_run_ledger(
     raw_steps: list[Any],
     eval_dt: datetime,
     as_of_utc_str: str,
+    time_window: Mapping[str, Any] | None = None,
+    require_time_window: bool = False,
+    start_as_of_utc: str | None = None,
 ) -> dict[str, Any]:
     if len(raw_steps) > MAX_STEPS_RECORDS:
         raise _fail("truncated", f"Step record count {len(raw_steps)} exceeds MAX_STEPS_RECORDS={MAX_STEPS_RECORDS}")
+
+    tw_active = (time_window is not None) or bool(require_time_window)
+    compiled_tw: dict[str, Any] | None = None
+    if time_window is not None:
+        try:
+            compiled_tw = verify_time_window_bound(time_window, operation="step_budget")
+        except TimeWindowFailure as exc:
+            fk = exc.failure_kind if exc.failure_kind in ("integrity", "malformed", "conflict") else "malformed"
+            raise _fail(fk, f"step_budget time_window invalid: {exc.reason}", check=exc.integrity_check) from exc
 
     budgeted = budget_spec is not None
     max_steps = int(budget_spec["max_steps"]) if budget_spec is not None else None
@@ -800,7 +845,39 @@ def _derive_run_ledger(
     summary_step_id: str | None = None
     finalized = False
     refused_tool_step_count = 0
+    paused_step_count = 0
+    active_pause_state: dict[str, Any] | None = None
+    last_tw_status: str = "unknown"
+    last_resume_at: str | None = None
     transitions: list[dict[str, Any]] = []
+
+    # Pre-start time-window check when time_window governance is active.
+    if tw_active:
+        start_check_as_of = start_as_of_utc or (
+            classified_steps[0]["timestamp_utc"] if classified_steps and classified_steps[0]["timestamp_utc"] is not None else as_of_utc_str
+        )
+        try:
+            start_dec = evaluate_time_window(
+                "step_budget_governor",
+                compiled_tw,
+                as_of=start_check_as_of,
+                check_options={"capability_id": f"run:{run_id}"},
+                operation="step_budget",
+            )
+            last_tw_status = start_dec["verdict"]
+            last_resume_at = start_dec["resume_at"]
+            if start_dec["verdict"] != "inside_authorized":
+                active_pause_state = create_pause_state(
+                    run_id,
+                    "step_budget_governor",
+                    compiled_tw,
+                    start_dec,
+                    capability_id=f"run:{run_id}",
+                    operation="step_budget",
+                )
+        except TimeWindowFailure as exc:
+            fk = exc.failure_kind if exc.failure_kind in ("integrity", "malformed", "conflict") else "malformed"
+            raise _fail(fk, f"step_budget pre-start time_window check failed: {exc.reason}", check=exc.integrity_check) from exc
 
     for cls in classified_steps:
         sid = cls["step_id"]
@@ -866,6 +943,137 @@ def _derive_run_ledger(
                 "access",
                 f"Post-summary or multiple summary step rejected at step {sid!r} (cannot extend finalized run)",
             )
+
+        # Time-window check BEFORE every step boundary (pause, do not consume work steps).
+        resumed_here = False
+        if tw_active:
+            step_ts_str = cls["timestamp_utc"]
+            if step_ts_str is None:
+                paused_step_count += 1
+                last_tw_status = "unknown"
+                last_resume_at = None
+                if cls["supplied_allowed"] is True or cls["supplied_outcome"] in {"executed", "allowed", "ok"}:
+                    raise _fail("integrity", f"Step {sid!r} without timestamp_utc cannot execute under active time-window bound", check="paused_step_executed")
+                tr_p = {
+                    "step_id": sid,
+                    "declared_kind": cls["declared_kind"],
+                    "performed_kind": cls["performed_kind"],
+                    "label_overridden": cls["label_overridden"],
+                    "tool_indicators": cls["tool_indicators"],
+                    "replayed": False,
+                    "allowed": False,
+                    "outcome": "paused_time_window",
+                    "time_window_verdict": "unknown",
+                    "resume_at": None,
+                    "step_cost": 0.0,
+                    "steps_used": steps_used,
+                    "steps_remaining": round(max(0.0, max_steps - steps_used), 6) if max_steps is not None else None,
+                    "fraction_used": round(steps_used / max_steps, 6) if max_steps is not None else None,
+                    "phase": phase,
+                    "wrap_up_required": wrap_up_required,
+                    "tools_stripped": tools_stripped,
+                }
+                seen_by_canon[canon] = (sid, cls["content_digest"], tr_p)
+                transitions.append(tr_p)
+                continue
+
+            try:
+                if active_pause_state is not None:
+                    if compiled_tw is None:
+                        res_tw = {
+                            "resumed": False,
+                            "resume_at": None,
+                            "decision": {"verdict": "unknown"},
+                            "reasons": ["no_time_window_bound_declared"],
+                        }
+                    else:
+                        res_tw = evaluate_resume_from_pause(
+                            active_pause_state,
+                            bound=compiled_tw,
+                            surface_id="step_budget_governor",
+                            resume_as_of=step_ts_str,
+                            capability_id=f"run:{run_id}",
+                            operation="step_budget",
+                        )
+                    tw_step_dec = res_tw["decision"]
+                    last_tw_status = tw_step_dec["verdict"]
+                    last_resume_at = res_tw["resume_at"]
+                    if not res_tw["resumed"]:
+                        paused_step_count += 1
+                        if cls["supplied_allowed"] is True or cls["supplied_outcome"] in {"executed", "allowed", "ok"}:
+                            raise _fail("integrity", f"Step {sid!r} cannot execute while paused in time window ({last_tw_status})", check="paused_step_executed")
+                        tr_p = {
+                            "step_id": sid,
+                            "declared_kind": cls["declared_kind"],
+                            "performed_kind": cls["performed_kind"],
+                            "label_overridden": cls["label_overridden"],
+                            "tool_indicators": cls["tool_indicators"],
+                            "replayed": False,
+                            "allowed": False,
+                            "outcome": "paused_time_window",
+                            "time_window_verdict": last_tw_status,
+                            "resume_at": last_resume_at,
+                            "step_cost": 0.0,
+                            "steps_used": steps_used,
+                            "steps_remaining": round(max(0.0, max_steps - steps_used), 6) if max_steps is not None else None,
+                            "fraction_used": round(steps_used / max_steps, 6) if max_steps is not None else None,
+                            "phase": phase,
+                            "wrap_up_required": wrap_up_required,
+                            "tools_stripped": tools_stripped,
+                        }
+                        seen_by_canon[canon] = (sid, cls["content_digest"], tr_p)
+                        transitions.append(tr_p)
+                        continue
+                    active_pause_state = None
+                    resumed_here = True
+                else:
+                    tw_step_dec = evaluate_time_window(
+                        "step_budget_governor",
+                        compiled_tw,
+                        as_of=step_ts_str,
+                        check_options={"capability_id": f"run:{run_id}"},
+                        operation="step_budget",
+                    )
+                    last_tw_status = tw_step_dec["verdict"]
+                    last_resume_at = tw_step_dec["resume_at"]
+                    if tw_step_dec["verdict"] != "inside_authorized":
+                        active_pause_state = create_pause_state(
+                            run_id,
+                            "step_budget_governor",
+                            compiled_tw,
+                            tw_step_dec,
+                            capability_id=f"run:{run_id}",
+                            operation="step_budget",
+                        )
+                        paused_step_count += 1
+                        if cls["supplied_allowed"] is True or cls["supplied_outcome"] in {"executed", "allowed", "ok"}:
+                            raise _fail("integrity", f"Step {sid!r} cannot execute outside authorized window / in blackout ({last_tw_status})", check="paused_step_executed")
+                        tr_p = {
+                            "step_id": sid,
+                            "declared_kind": cls["declared_kind"],
+                            "performed_kind": cls["performed_kind"],
+                            "label_overridden": cls["label_overridden"],
+                            "tool_indicators": cls["tool_indicators"],
+                            "replayed": False,
+                            "allowed": False,
+                            "outcome": "paused_time_window",
+                            "time_window_verdict": last_tw_status,
+                            "resume_at": last_resume_at,
+                            "step_cost": 0.0,
+                            "steps_used": steps_used,
+                            "steps_remaining": round(max(0.0, max_steps - steps_used), 6) if max_steps is not None else None,
+                            "fraction_used": round(steps_used / max_steps, 6) if max_steps is not None else None,
+                            "phase": phase,
+                            "wrap_up_required": wrap_up_required,
+                            "tools_stripped": tools_stripped,
+                        }
+                        seen_by_canon[canon] = (sid, cls["content_digest"], tr_p)
+                        transitions.append(tr_p)
+                        continue
+            except TimeWindowFailure as exc:
+                fk = exc.failure_kind if exc.failure_kind in ("integrity", "malformed", "conflict") else "malformed"
+                raise _fail(fk, f"step_budget step {sid!r} time_window check failed: {exc.reason}", check=exc.integrity_check) from exc
+        _ = resumed_here
 
         if not budgeted:
             if cls["is_tool"]:
@@ -1047,7 +1255,20 @@ def _derive_run_ledger(
         seen_by_canon[canon] = (sid, cls["content_digest"], tr)
         transitions.append(tr)
 
-    if not budgeted:
+    paused_final = bool(tw_active and active_pause_state is not None and not has_summary)
+    if paused_final:
+        steps_remaining_out = round(max(0.0, max_steps - steps_used), 6) if max_steps is not None else None
+        fraction_used_out = round(steps_used / max_steps, 6) if max_steps is not None else None
+        budget_status = ("exhausted" if tools_stripped else "within_budget") if budgeted else "unknown"
+        phase_out = phase if budgeted else "unknown"
+        termination_status = "paused_time_window"
+        verdict = "paused"
+        complete = False
+        partial = True
+        governed = bool(budgeted)
+        graceful = True
+        terminated_gracefully = False
+    elif not budgeted:
         steps_remaining_out: float | None = None
         fraction_used_out: float | None = None
         budget_status = "unknown"
@@ -1137,6 +1358,17 @@ def _derive_run_ledger(
         "transitions": transitions,
         "limitations": list(STEP_BUDGET_LIMITATIONS),
     }
+    if tw_active:
+        ledger["time_window"] = compiled_tw
+        ledger["require_time_window"] = bool(require_time_window)
+        if start_as_of_utc is not None:
+            ledger["start_as_of_utc"] = start_as_of_utc
+        ledger["paused"] = paused_final
+        ledger["paused_step_count"] = paused_step_count
+        ledger["time_window_status"] = last_tw_status
+        ledger["time_window_bound_hash"] = compiled_tw["bound_hash"] if compiled_tw is not None else None
+        ledger["resume_at"] = active_pause_state["resume_at"] if active_pause_state is not None else last_resume_at
+        ledger["pause_state"] = active_pause_state
     ledger["ledger_seal"] = compute_step_budget_seal(ledger)
     return ledger
 
@@ -1145,6 +1377,7 @@ def _check_supplied_verdict_fields(supplied: Mapping[str, Any], derived: Mapping
     bool_keys = {
         "complete",
         "partial",
+        "paused",
         "governed",
         "graceful",
         "terminated_gracefully",
@@ -1351,6 +1584,14 @@ def evaluate_step_budget_run(
     eval_dt = _parse_iso_utc(raw_as_of, field_name="as_of_utc") if raw_as_of is not None else _parse_iso_utc(utc_now_iso(), field_name="as_of_utc")
     assert eval_dt is not None
 
+    tw_raw = run_spec.get("time_window")
+    req_tw = run_spec.get("require_time_window", False)
+    if not isinstance(req_tw, bool):
+        raise _fail("malformed", f"Run {run_id!r} field 'require_time_window' must be a strict boolean")
+    start_as_of = run_spec.get("start_as_of_utc")
+    if start_as_of is not None and not isinstance(start_as_of, str):
+        raise _fail("malformed", f"Run {run_id!r} field 'start_as_of_utc' must be an ISO-8601 string or null")
+
     ledger = _derive_run_ledger(
         run_id=run_id,
         subject_label=subject_label,
@@ -1362,6 +1603,9 @@ def evaluate_step_budget_run(
         raw_steps=raw_steps,
         eval_dt=eval_dt,
         as_of_utc_str=_format_iso_utc(eval_dt),
+        time_window=tw_raw,
+        require_time_window=req_tw,
+        start_as_of_utc=start_as_of,
     )
     _check_supplied_verdict_fields(run_spec, ledger, context=f"run[{run_id}]")
     return ledger
@@ -1453,6 +1697,9 @@ def verify_step_budget_ledger(
         raw_steps=raw_steps,
         eval_dt=eval_dt,
         as_of_utc_str=_format_iso_utc(eval_dt),
+        time_window=ledger_or_env.get("time_window"),
+        require_time_window=bool(ledger_or_env.get("require_time_window", False)),
+        start_as_of_utc=ledger_or_env.get("start_as_of_utc"),
     )
 
     _check_supplied_verdict_fields(ledger_or_env, rederived, context="ledger")
@@ -1465,9 +1712,15 @@ def verify_step_budget_ledger(
         "refused_tool_step_count",
         "replayed_step_count",
         "replayed_step_ids",
+        "paused",
+        "paused_step_count",
+        "time_window_status",
+        "time_window_bound_hash",
+        "resume_at",
+        "pause_state",
         "transitions",
     ):
-        if cmp_key in ledger_or_env and ledger_or_env[cmp_key] != rederived[cmp_key]:
+        if cmp_key in ledger_or_env and ledger_or_env[cmp_key] != rederived.get(cmp_key):
             raise _fail(
                 "integrity",
                 f"Re-derived ledger field {cmp_key!r} disagrees with supplied value (even if re-sealed)",

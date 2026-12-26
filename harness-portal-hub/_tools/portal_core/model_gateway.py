@@ -41,6 +41,13 @@ from _compose.policy_compile import (  # noqa: E402
     PolicyCompileFailure,
     verify_compiled_policy,
 )
+from _compose.time_window import (  # noqa: E402
+    TimeWindowFailure,
+    create_pause_state,
+    evaluate_time_window,
+    parse_aware_iso_timestamp,
+    verify_time_window_bound,
+)
 
 MODEL_GATEWAY_PORT_SCHEMA = "portal_core.model_gateway/1"
 MODEL_ROUTING_DECISION_SCHEMA = "portal_core.model_routing_decision/1"
@@ -91,6 +98,8 @@ _KNOWN_MANIFEST_KEYS = frozenset({
     "policy_source",
     "expected_policy_hash",
     "require_compiled_policy",
+    "time_window_bound",
+    "require_time_window",
     "notes",
 })
 _KNOWN_ENDPOINT_KEYS = frozenset({
@@ -139,6 +148,8 @@ _KNOWN_REQUEST_KEYS = frozenset({
     "receipt_digest",
     "allowlist",
     "step_budget",
+    "time_window_bound",
+    "as_of_utc",
     "expires_at_utc",
 })
 _KNOWN_STEP_BUDGET_KEYS = frozenset({
@@ -690,6 +701,8 @@ def _route_single_request(
     manifest_step_budget: dict[str, Any],
     gateway_allowlist: list[str] | None,
     compiled_policy_meta: dict[str, Any],
+    active_time_window: dict[str, Any] | None,
+    require_time_window: bool,
     as_of_dt: datetime,
     default_ttl_s: int,
     seen_ids: set[str],
@@ -720,6 +733,64 @@ def _route_single_request(
     else:
         exp_dt = as_of_dt + timedelta(seconds=default_ttl_s)
     expires_at_utc = _fmt_utc(exp_dt)
+
+    # Per-request evaluation instant (defaults to manifest as_of_utc so every call is re-checked).
+    req_as_of_str = _fmt_utc(as_of_dt)
+    if "as_of_utc" in req and req["as_of_utc"] is not None:
+        try:
+            _, req_as_of_str = parse_aware_iso_timestamp(req["as_of_utc"], field_name=f"requests[{idx}].as_of_utc", operation="model_gateway")
+        except TimeWindowFailure as exc:
+            raise TargetFailure("malformed", exc.reason, operation="model_gateway") from exc
+
+    # Surface-local request time_window_bound override cannot weaken/replace active bound.
+    req_tw_bound = active_time_window
+    if "time_window_bound" in req and req["time_window_bound"] is not None:
+        try:
+            compiled_req_tw = verify_time_window_bound(req["time_window_bound"], operation="model_gateway")
+        except TimeWindowFailure as exc:
+            raise TargetFailure(exc.failure_kind if exc.failure_kind in ("integrity", "malformed", "conflict") else "malformed", exc.reason, operation="model_gateway") from exc
+        if active_time_window is not None and compiled_req_tw["bound_hash"] != active_time_window["bound_hash"]:
+            raise TargetFailure(
+                "policy",
+                f"requests[{idx}].time_window_bound overrides active gateway time-window bound (hash mismatch refused)",
+                operation="model_gateway",
+            )
+        req_tw_bound = compiled_req_tw
+
+    tw_meta: dict[str, Any] = {
+        "time_window_status": "unknown",
+        "time_window_verdict": "unknown",
+        "time_window_bound_hash": None,
+        "time_window_decision_seal": None,
+        "time_window_shape_posture": "unknown",
+        "time_window_unrestricted_by_shape": False,
+        "resume_at": None,
+        "resume_at_status": "unknown",
+        "pause_state": None,
+    }
+    tw_dec: dict[str, Any] | None = None
+    if req_tw_bound is not None:
+        try:
+            tw_dec = evaluate_time_window(
+                "model_gateway",
+                req_tw_bound,
+                as_of=req_as_of_str,
+                check_options={"capability_id": f"task:{task_class}"},
+                operation="model_gateway",
+            )
+        except TimeWindowFailure as exc:
+            raise TargetFailure(exc.failure_kind if exc.failure_kind in ("integrity", "malformed", "conflict") else "malformed", exc.reason, operation="model_gateway") from exc
+        tw_meta = {
+            "time_window_status": tw_dec["verdict"],
+            "time_window_verdict": tw_dec["verdict"],
+            "time_window_bound_hash": tw_dec["bound_hash"],
+            "time_window_decision_seal": tw_dec["decision_seal"],
+            "time_window_shape_posture": tw_dec["window_shape_posture"],
+            "time_window_unrestricted_by_shape": bool(tw_dec["unrestricted_by_shape"]),
+            "resume_at": tw_dec["resume_at"],
+            "resume_at_status": tw_dec["resume_at_status"],
+            "pause_state": None,
+        }
 
     # Effective allowlist: explicit empty list at gateway OR request level denies ALL endpoints.
     req_al_raw = req.get("allowlist")
@@ -771,6 +842,53 @@ def _route_single_request(
     reason_codes: list[str] = []
     trace: list[dict[str, Any]] = []
 
+    def _pause(codes: list[str], pause_state_obj: dict[str, Any] | None = None) -> dict[str, Any]:
+        debit_body: dict[str, Any] = {
+            "debit_allowed": False,
+            "receipt_digest": receipt_digest,
+            "cost_class": "none",
+            "cap_pct_debit": None,
+            "tokens_debit": 0,
+            "loops_debit": 0,
+        }
+        debit_body["debit_digest"] = _compute_debit_digest(debit_body)
+        body: dict[str, Any] = {
+            "schema": MODEL_ROUTING_DECISION_SCHEMA,
+            "decision_id": decision_id,
+            "task_class": task_class,
+            "target": target,
+            "decision": "paused",
+            "chosen_endpoint": None,
+            "endpoint_kind": None,
+            "cost_class": None,
+            "applied_bounds": None,
+            "budget_status": budget_state["budget_status"],
+            "step_budget_status": step_budget_bound["status"],
+            "governed_run": False,
+            "policy_status": compiled_policy_meta["policy_status"],
+            "policy_hash": compiled_policy_meta["policy_hash"],
+            "time_window_status": tw_meta["time_window_status"],
+            "time_window_verdict": tw_meta["time_window_verdict"],
+            "time_window_bound_hash": tw_meta["time_window_bound_hash"],
+            "time_window_decision_seal": tw_meta["time_window_decision_seal"],
+            "time_window_shape_posture": tw_meta["time_window_shape_posture"],
+            "time_window_unrestricted_by_shape": tw_meta["time_window_unrestricted_by_shape"],
+            "resume_at": tw_meta["resume_at"],
+            "resume_at_status": tw_meta["resume_at_status"],
+            "pause_state": pause_state_obj,
+            "allowlist_active": allowlist_active,
+            "effective_allowlist": effective_allowlist,
+            "reason_codes": sorted(set(codes)),
+            "fallback_chain_trace": trace,
+            "startup_bound_loop_limitation": None,
+            "absence_claimable": False,
+            "issued_at_utc": req_as_of_str,
+            "expires_at_utc": expires_at_utc,
+            "ledger_debit": debit_body,
+        }
+        body["decision_seal"] = compute_decision_seal(body)
+        return body
+
     def _refuse(codes: list[str]) -> dict[str, Any]:
         debit_body: dict[str, Any] = {
             "debit_allowed": False,
@@ -796,6 +914,15 @@ def _route_single_request(
             "governed_run": False,
             "policy_status": compiled_policy_meta["policy_status"],
             "policy_hash": compiled_policy_meta["policy_hash"],
+            "time_window_status": tw_meta["time_window_status"],
+            "time_window_verdict": tw_meta["time_window_verdict"],
+            "time_window_bound_hash": tw_meta["time_window_bound_hash"],
+            "time_window_decision_seal": tw_meta["time_window_decision_seal"],
+            "time_window_shape_posture": tw_meta["time_window_shape_posture"],
+            "time_window_unrestricted_by_shape": tw_meta["time_window_unrestricted_by_shape"],
+            "resume_at": tw_meta["resume_at"],
+            "resume_at_status": tw_meta["resume_at_status"],
+            "pause_state": None,
             "allowlist_active": allowlist_active,
             "effective_allowlist": effective_allowlist,
             "reason_codes": sorted(set(codes)),
@@ -808,6 +935,20 @@ def _route_single_request(
         }
         body["decision_seal"] = compute_decision_seal(body)
         return body
+
+    # Time-window check BEFORE every governed routing decision (pause, not kill).
+    if req_tw_bound is None and require_time_window:
+        return _pause(["time_window_unknown_required"])
+    if tw_dec is not None and tw_dec["verdict"] != "inside_authorized":
+        p_state = create_pause_state(
+            decision_id,
+            "model_gateway",
+            req_tw_bound,
+            tw_dec,
+            capability_id=f"task:{task_class}",
+            operation="model_gateway",
+        )
+        return _pause(list(tw_dec["reasons"]), pause_state_obj=p_state)
 
     # Refuse route if declared step budget is already exhausted.
     if step_budget_bound["status"] == "exhausted":
@@ -950,6 +1091,14 @@ def _route_single_request(
         "governed_run": bool(budget_state["budget_status"] == "within_budget" and step_budget_bound["status"] == "declared"),
         "policy_status": compiled_policy_meta["policy_status"],
         "policy_hash": compiled_policy_meta["policy_hash"],
+        "time_window_status": tw_meta["time_window_status"],
+        "time_window_verdict": tw_meta["time_window_verdict"],
+        "time_window_bound_hash": tw_meta["time_window_bound_hash"],
+        "time_window_decision_seal": tw_meta["time_window_decision_seal"],
+        "time_window_shape_posture": tw_meta["time_window_shape_posture"],
+        "time_window_unrestricted_by_shape": tw_meta["time_window_unrestricted_by_shape"],
+        "resume_at": tw_meta["resume_at"],
+        "resume_at_status": tw_meta["resume_at_status"],
         "effective_allowlist": effective_allowlist,
         "reason_codes": sorted(set(reason_codes)),
         "fallback_chain_trace": trace,
@@ -1173,6 +1322,50 @@ def evaluate_model_gateway(
                 if allowed_hosts is not None and ep_host not in allowed_hosts:
                     raise TargetFailure("policy", f"Endpoint {ep['label']!r} host {ep_host!r} is not in compiled network_bounds.allowed_hosts", operation="model_gateway")
 
+    # Resolve active time-window bound (manifest and/or compiled policy; widening/override refused).
+    require_tw_raw = manifest.get("require_time_window", False)
+    if not _is_strict_bool(require_tw_raw):
+        raise TargetFailure("malformed", "require_time_window must be a strict boolean", operation="model_gateway")
+    require_time_window = bool(require_tw_raw)
+
+    manifest_tw_bound: dict[str, Any] | None = None
+    if "time_window_bound" in manifest and manifest["time_window_bound"] is not None:
+        try:
+            manifest_tw_bound = verify_time_window_bound(manifest["time_window_bound"], operation="model_gateway")
+        except TimeWindowFailure as exc:
+            raise TargetFailure(
+                exc.failure_kind if exc.failure_kind in ("integrity", "malformed", "conflict") else "malformed",
+                exc.reason,
+                operation="model_gateway",
+            ) from exc
+
+    cp_tw_bound: dict[str, Any] | None = None
+    if compiled_bounds is not None and isinstance(compiled_bounds.get("time_window"), dict):
+        try:
+            cp_tw_bound = verify_time_window_bound(compiled_bounds["time_window"], operation="model_gateway")
+        except TimeWindowFailure as exc:
+            raise TargetFailure("integrity", f"Compiled policy time_window invalid: {exc.reason}", operation="model_gateway") from exc
+
+    if cp_tw_bound is not None and manifest_tw_bound is not None:
+        if manifest_tw_bound["bound_hash"] != cp_tw_bound["bound_hash"]:
+            raise TargetFailure(
+                "policy",
+                "Manifest time_window_bound overrides compiled policy time_window (bound_hash mismatch refused)",
+                operation="model_gateway",
+            )
+    active_time_window = cp_tw_bound if cp_tw_bound is not None else manifest_tw_bound
+    start_tw_decision: dict[str, Any] | None = None
+    if active_time_window is not None:
+        try:
+            start_tw_decision = evaluate_time_window(
+                "model_gateway",
+                active_time_window,
+                as_of=_fmt_utc(as_of_dt),
+                operation="model_gateway",
+            )
+        except TimeWindowFailure as exc:
+            raise TargetFailure(exc.failure_kind if exc.failure_kind in ("integrity", "malformed", "conflict") else "malformed", exc.reason, operation="model_gateway") from exc
+
     initial_budget = dict(budget_state)
     running_budget = dict(budget_state)
 
@@ -1202,6 +1395,8 @@ def evaluate_model_gateway(
             manifest_step_budget=manifest_step_budget,
             gateway_allowlist=gateway_allowlist,
             compiled_policy_meta=compiled_policy_meta,
+            active_time_window=active_time_window,
+            require_time_window=require_time_window,
             as_of_dt=as_of_dt,
             default_ttl_s=decision_ttl_s,
             seen_ids=seen_ids,
@@ -1212,11 +1407,13 @@ def evaluate_model_gateway(
 
     routed_count = sum(1 for d in decisions if d["decision"] == "routed")
     refused_count = sum(1 for d in decisions if d["decision"] == "refused")
+    paused_count = sum(1 for d in decisions if d["decision"] == "paused")
     counts = {
         "endpoint_count": len(endpoints),
         "request_count": len(decisions),
         "routed_count": routed_count,
         "refused_count": refused_count,
+        "paused_count": paused_count,
         "unknown_field_count": len(unknown_keys),
         "unknown_endpoint_count": sum(1 for ep in endpoints if ep["endpoint_status"] != "declared"),
         "healthy_endpoint_count": sum(1 for ep in endpoints if ep["health"]["status"] == "healthy"),
@@ -1234,6 +1431,11 @@ def evaluate_model_gateway(
         "policy_status": compiled_policy_meta["policy_status"],
         "policy_hash": compiled_policy_meta["policy_hash"],
         "policy_seal": compiled_policy_meta["policy_seal"],
+        "time_window_status": start_tw_decision["verdict"] if start_tw_decision is not None else "unknown",
+        "time_window_bound_hash": active_time_window["bound_hash"] if active_time_window is not None else None,
+        "time_window_shape_posture": start_tw_decision["window_shape_posture"] if start_tw_decision is not None else "unknown",
+        "time_window_unrestricted_by_shape": bool(start_tw_decision["unrestricted_by_shape"]) if start_tw_decision is not None else False,
+        "require_time_window": require_time_window,
         "budget_state": initial_budget,
         "post_batch_budget_state": running_budget,
         "allowlist_active": gateway_allowlist is not None,
@@ -1362,6 +1564,13 @@ def verify_routing_decision(
     elif dec.get("decision") == "refused":
         if debit.get("debit_allowed") is not False:
             raise TargetFailure("integrity", "Refused decision cannot allow debit", operation="verify_routing_decision")
+    elif dec.get("decision") == "paused":
+        if debit.get("debit_allowed") is not False:
+            raise TargetFailure("integrity", "Paused decision cannot allow debit", operation="verify_routing_decision")
+        if dec.get("chosen_endpoint") is not None:
+            raise TargetFailure("integrity", "Paused decision cannot name a chosen_endpoint", operation="verify_routing_decision")
+        if dec.get("governed_run") is not False:
+            raise TargetFailure("integrity", "Paused decision cannot claim governed_run=true", operation="verify_routing_decision")
     else:
         raise TargetFailure("integrity", f"Unexpected decision state {dec.get('decision')!r}", operation="verify_routing_decision")
 
