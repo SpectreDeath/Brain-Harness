@@ -796,6 +796,14 @@ def _sample_cap_run(contract: dict[str, object], **overrides: object) -> dict[st
         "contract_seal": contract["contract_seal"],
         "tools_used": ["read_file"],
         "services_used": ["fs.read"],
+        "effects_observed": {"services": ["fs.read"], "errors": []},
+        "environment_observed": {
+            "wrote_files": False,
+            "network_hosts": [],
+            "remote_tls_used": False,
+            "filesystem_paths": ["workspace/pkt/in.json"],
+        },
+        "cost_observed": {"steps": 2, "tokens": 400, "cap_pct": 2, "duration_seconds": 5},
         "evidence": {
             "captures_present": True,
             "capture_hashes": [sha256_hex("pkt-cap")],
@@ -807,6 +815,35 @@ def _sample_cap_run(contract: dict[str, object], **overrides: object) -> dict[st
     }
     run.update(overrides)
     return run
+
+
+@pytest.mark.parametrize(
+    "missing_section",
+    [
+        "environment_observed",
+        "effects_observed",
+        "cost_observed",
+        "contract_hash",
+        "contract_seal",
+        "run_id",
+        "capability_id",
+    ],
+)
+def test_change_packet_capability_run_missing_section_incomplete(tmp_path: Path, missing_section: str) -> None:
+    contract = _sample_cap_contract()
+    spec, root = _build_workspace(tmp_path / f"miss-{missing_section}")
+    spec["declared_status"] = "incomplete"
+    spec["claims"][0]["asserted"] = None
+    spec["capability_contracts"] = {"cap-pkt-1": contract}
+    spec["claims"][0]["capability_id"] = "cap-pkt-1"
+    run = _sample_cap_run(contract)
+    run.pop(missing_section)
+    spec["claims"][0]["capability_run"] = run
+    spec["packet_seal"] = compute_packet_seal(spec, base_dir=root, now_utc=NOW_UTC)
+    data = evaluate_change_packet(spec, base_dir=root, now_utc=NOW_UTC)["facets"]["change_packet"]["data"]
+    assert data["complete"] is False
+    assert data["absence_claimable"] is False
+    assert data["claims"][0]["capability_contract_verdict"] == "incomplete"
 
 
 def test_change_packet_capability_contract_wiring_matrix(tmp_path: Path) -> None:

@@ -136,7 +136,8 @@ CAPABILITY_CONTRACTS_LIMITATIONS: tuple[str, ...] = (
     "Covered contract bound kinds (closed set; unknown keys or case variants rejected): permitted_tools, permitted_services, permitted_environment (read_only, network, filesystem_roots), declared_effects (needs.services, fails.errors), evidence_required (captures_required, receipts_required, negative_control_required), verification_method, eval_surface (held_out_set_id, held_out_set_sha256, min_cases, pass_threshold, confidence_level, max_scorecard_age_seconds), and cost_bounds (max_steps, max_tokens, max_cap_pct, max_duration_seconds).",
     "Canonicalization matches policy_compile identically: duplicate JSON keys rejected (never last-wins); duplicate or colliding tool names (snake_case, camelCase, collapsed) rejected; non-ASCII/homoglyph/zero-width/BiDi/control chars rejected on ids, tools, services, hosts, filesystem roots, and error identifiers; integer bounds require strict int (never bool/float/str); finite decimal bounds normalize via Decimal fixed-point serialization.",
     "Policy floors (caller cannot weaken at check time): empty allowlists (permitted_tools: [], permitted_services: [], allowed_hosts: [], filesystem_roots: []) ALWAYS compile to deny-all (never allow-all); null contract bounds/thresholds/required flags are rejected outright; eval_surface.min_cases floor is >= 1; pass_threshold bounded to [0.1, 0.99]; evidence_required.negative_control_required defaults to true and cannot be turned off via check_options; unknown keys including allow_violations, skip_contract, permissive, allow_all, bypass, skip_negative_control, override_min_cases, and override_threshold block fail-closed.",
-    "Scorecard rules: counts and Wilson score interval derive strictly from per-case outcomes (pass/fail/inconclusive/blocked); inconclusive and blocked never count as passes and never drop from the denominator; duplicate case_id or duplicate content_hash under distinct ids is rejected; every failure must carry root_cause_id or scorecard reads incomplete; rejected hypotheses must be retained (dropping them blocks the scorecard); missing cost reads null/unknown (never 0); cost/duration mismatches against step/budget ledgers block the scorecard; promotion gates strictly on ci_lower > pass_threshold (tie = no promotion).",
+    "Run-record section honesty (missing-section fold-in): missing, null, or empty environment_observed (wrote_files, network_hosts, remote_tls_used, filesystem_paths), effects_observed (services, errors), cost_observed (steps, tokens, cap_pct, duration_seconds), contract_hash, contract_seal, run_id, or capability_id read incomplete (never compliant) with the missing section named in reasons; partial cost_observed likewise reads incomplete with missing fields named.",
+    "Scorecard rules: counts and Wilson score interval derive strictly from per-case outcomes (pass/fail/inconclusive/blocked); inconclusive and blocked never count as passes and never drop from the denominator; duplicate case_id or duplicate content_hash under distinct ids is rejected; every failure must carry root_cause_id or scorecard reads incomplete; rejected hypotheses must be retained (dropping them blocks the scorecard); missing/partial cost reads null/unknown (never 0) and blocks promotion (promotion_eligible=false while cost_status != complete, even when the interval verdict stays passed); cost/duration mismatches against step/budget ledgers block the scorecard; promotion gates strictly on ci_lower > pass_threshold (tie = no promotion).",
     "Held-out leakage detection checks id match, exact content_hash match (different id), and Jaccard >= 0.80 near-duplicate match when content_tokens are provided on both sides; when only opaque content hashes are provided, near-duplicate leakage is declared undetectable (near_duplicate_check_mode='declared_opaque_hash_only').",
     "Unkeyed SHA-256 seals (capc:, capr:, caps:, capm:, ev:, govb:, compb:) provide tamper-evidence against accidental edits and inconsistent re-seals, not keyed cryptographic authentication; contract provenance is out of scope — a forged self-consistent contract+record pair will verify.",
     "absence_claimable is strictly false always: a compliant verdict proves the submitted run record matches its contract, never that the contract itself is safe or that no unrecorded action ran; uncontracted capabilities are enumerated as unknown and block any fleet-level 'all capabilities contracted' claim.",
@@ -1316,20 +1317,38 @@ def check_run_against_contract(
     else:
         rm = _require_mapping(run_record, field_name="run_record", operation=operation)
         _reject_unknown_keys(rm, _KNOWN_RUN_KEYS, context="run_record", operation=operation)
-        run_id = _require_ascii_id(rm["run_id"], field_name="run_record.run_id", operation=operation) if "run_id" in rm and rm["run_id"] is not None else None
-        if "capability_id" in rm and rm["capability_id"] is not None:
-            run_cap = _require_ascii_id(rm["capability_id"], field_name="run_record.capability_id", operation=operation)
+
+        # Identity and contract binding are non-optional sections.
+        raw_run_id = rm.get("run_id")
+        if "run_id" not in rm or raw_run_id is None or raw_run_id == "":
+            run_id = None
+            incomplete_reasons.append("missing_run_id")
+        else:
+            run_id = _require_ascii_id(raw_run_id, field_name="run_record.run_id", operation=operation)
+
+        raw_run_cap = rm.get("capability_id")
+        if "capability_id" not in rm or raw_run_cap is None or raw_run_cap == "":
+            incomplete_reasons.append("missing_run_capability_id")
+        else:
+            run_cap = _require_ascii_id(raw_run_cap, field_name="run_record.capability_id", operation=operation)
             if run_cap != cap_id:
                 violations.append(f"run_capability_mismatch:{run_cap}!={cap_id}")
-        if "contract_hash" in rm and rm["contract_hash"] is not None:
-            run_ch = _require_hex64(rm["contract_hash"], field_name="run_record.contract_hash", operation=operation)
+
+        raw_run_ch = rm.get("contract_hash")
+        if "contract_hash" not in rm or raw_run_ch is None or raw_run_ch == "":
+            incomplete_reasons.append("missing_run_contract_hash")
+        else:
+            run_ch = _require_hex64(raw_run_ch, field_name="run_record.contract_hash", operation=operation)
             if not hmac.compare_digest(run_ch, compiled["contract_hash"]):
                 violations.append("contract_hash_mismatch_after_run")
-        if "contract_seal" in rm and rm["contract_seal"] is not None:
-            run_cs = rm["contract_seal"]
-            if not isinstance(run_cs, str) or not _CAPC_SEAL_RX.fullmatch(run_cs):
+
+        raw_run_cs = rm.get("contract_seal")
+        if "contract_seal" not in rm or raw_run_cs is None or raw_run_cs == "":
+            incomplete_reasons.append("missing_run_contract_seal")
+        else:
+            if not isinstance(raw_run_cs, str) or not _CAPC_SEAL_RX.fullmatch(raw_run_cs):
                 raise CapabilityContractFailure("malformed", "run_record.contract_seal must be 'capc:<64 hex>'", operation=operation)
-            if not hmac.compare_digest(run_cs, compiled["contract_seal"]):
+            if not hmac.compare_digest(raw_run_cs, compiled["contract_seal"]):
                 violations.append("contract_seal_mismatch_after_run")
 
         # Tool check (canonicalized identically to policy_compile; homoglyphs/zero-width rejected).
@@ -1360,55 +1379,89 @@ def check_run_against_contract(
             elif svc not in needs_services_set:
                 violations.append(f"undeclared_effect_service:{svc}")
 
-        # Effects observed check.
-        if "effects_observed" in rm and rm["effects_observed"] is not None:
-            eff_obs = _require_mapping(rm["effects_observed"], field_name="run_record.effects_observed", operation=operation)
+        # Effects observed check (missing/null/empty => incomplete, never compliant).
+        raw_eff_obs = rm.get("effects_observed")
+        if "effects_observed" not in rm or raw_eff_obs is None:
+            incomplete_reasons.append("missing_effects_observed")
+        else:
+            eff_obs = _require_mapping(raw_eff_obs, field_name="run_record.effects_observed", operation=operation)
             _reject_unknown_keys(eff_obs, _KNOWN_EFFECTS_OBS_KEYS, context="run_record.effects_observed", operation=operation)
-            if "services" in eff_obs:
-                obs_svcs = _canonical_service_list(eff_obs["services"], field_name="run_record.effects_observed.services", operation=operation)
-                for svc in obs_svcs:
-                    if svc not in permitted_services_set or svc not in needs_services_set:
-                        violations.append(f"observed_effect_service_outside_contract:{svc}")
-            if "errors" in eff_obs:
-                obs_errs = _canonical_error_list(eff_obs["errors"], field_name="run_record.effects_observed.errors", operation=operation)
-                declared_errs = set(compiled["declared_effects"]["fails"]["errors"])
-                for err in obs_errs:
-                    if err not in declared_errs:
-                        violations.append(f"undeclared_effect_error:{err}")
+            if len(eff_obs) == 0:
+                incomplete_reasons.append("empty_effects_observed")
+            else:
+                if "services" not in eff_obs or eff_obs["services"] is None:
+                    incomplete_reasons.append("missing_effects_observed_services")
+                else:
+                    obs_svcs = _canonical_service_list(eff_obs["services"], field_name="run_record.effects_observed.services", operation=operation)
+                    for svc in obs_svcs:
+                        if svc not in permitted_services_set or svc not in needs_services_set:
+                            violations.append(f"observed_effect_service_outside_contract:{svc}")
+                if "errors" not in eff_obs or eff_obs["errors"] is None:
+                    incomplete_reasons.append("missing_effects_observed_errors")
+                else:
+                    obs_errs = _canonical_error_list(eff_obs["errors"], field_name="run_record.effects_observed.errors", operation=operation)
+                    declared_errs = set(compiled["declared_effects"]["fails"]["errors"])
+                    for err in obs_errs:
+                        if err not in declared_errs:
+                            violations.append(f"undeclared_effect_error:{err}")
 
-        # Environment observed check.
-        if "environment_observed" in rm and rm["environment_observed"] is not None:
-            env_obs = _require_mapping(rm["environment_observed"], field_name="run_record.environment_observed", operation=operation)
+        # Environment observed check (missing/null/empty => incomplete, never compliant).
+        raw_env_obs = rm.get("environment_observed")
+        if "environment_observed" not in rm or raw_env_obs is None:
+            incomplete_reasons.append("missing_environment_observed")
+        else:
+            env_obs = _require_mapping(raw_env_obs, field_name="run_record.environment_observed", operation=operation)
             _reject_unknown_keys(env_obs, _KNOWN_ENV_OBS_KEYS, context="run_record.environment_observed", operation=operation)
-            env_bounds = compiled["permitted_environment"]
-            net_bounds = env_bounds["network"]
-            if "wrote_files" in env_obs:
-                wrote = _require_strict_bool(env_obs["wrote_files"], field_name="environment_observed.wrote_files", operation=operation)
-                if wrote and read_only:
-                    violations.append("write_observed_on_read_only_contract")
-            if "remote_tls_used" in env_obs:
-                used_tls = _require_strict_bool(env_obs["remote_tls_used"], field_name="environment_observed.remote_tls_used", operation=operation)
-                if used_tls and not net_bounds["allow_remote_tls"]:
-                    violations.append("remote_tls_disallowed_by_contract")
-            if "network_hosts" in env_obs:
-                obs_hosts = _canonical_host_list(env_obs["network_hosts"], field_name="environment_observed.network_hosts", operation=operation)
-                allowed_hosts_set = set(net_bounds["allowed_hosts"])
-                for host in obs_hosts:
-                    if net_bounds["loopback_only"] and not _is_loopback_host(host):
-                        violations.append(f"non_loopback_host_disallowed:{host}")
-                    if host not in allowed_hosts_set:
-                        violations.append(f"host_outside_contract:{host}")
-            if "filesystem_paths" in env_obs:
-                if not isinstance(env_obs["filesystem_paths"], list):
-                    raise CapabilityContractFailure("malformed", "environment_observed.filesystem_paths must be a list", operation=operation)
-                fs_roots = env_bounds["filesystem_roots"]
-                for raw_p in env_obs["filesystem_paths"]:
-                    p_norm = _canonical_fs_root(raw_p, field_name="environment_observed.filesystem_paths", operation=operation)
-                    if not _path_within_roots(p_norm, fs_roots):
-                        violations.append(f"filesystem_path_outside_contract:{p_norm}")
+            if len(env_obs) == 0:
+                incomplete_reasons.append("empty_environment_observed")
+            else:
+                env_bounds = compiled["permitted_environment"]
+                net_bounds = env_bounds["network"]
+                if "wrote_files" not in env_obs or env_obs["wrote_files"] is None:
+                    incomplete_reasons.append("missing_environment_observed_wrote_files")
+                else:
+                    wrote = _require_strict_bool(env_obs["wrote_files"], field_name="environment_observed.wrote_files", operation=operation)
+                    if wrote and read_only:
+                        violations.append("write_observed_on_read_only_contract")
+                if "remote_tls_used" not in env_obs or env_obs["remote_tls_used"] is None:
+                    incomplete_reasons.append("missing_environment_observed_remote_tls_used")
+                else:
+                    used_tls = _require_strict_bool(env_obs["remote_tls_used"], field_name="environment_observed.remote_tls_used", operation=operation)
+                    if used_tls and not net_bounds["allow_remote_tls"]:
+                        violations.append("remote_tls_disallowed_by_contract")
+                if "network_hosts" not in env_obs or env_obs["network_hosts"] is None:
+                    incomplete_reasons.append("missing_environment_observed_network_hosts")
+                else:
+                    obs_hosts = _canonical_host_list(env_obs["network_hosts"], field_name="environment_observed.network_hosts", operation=operation)
+                    allowed_hosts_set = set(net_bounds["allowed_hosts"])
+                    for host in obs_hosts:
+                        if net_bounds["loopback_only"] and not _is_loopback_host(host):
+                            violations.append(f"non_loopback_host_disallowed:{host}")
+                        if host not in allowed_hosts_set:
+                            violations.append(f"host_outside_contract:{host}")
+                if "filesystem_paths" not in env_obs or env_obs["filesystem_paths"] is None:
+                    incomplete_reasons.append("missing_environment_observed_filesystem_paths")
+                else:
+                    if not isinstance(env_obs["filesystem_paths"], list):
+                        raise CapabilityContractFailure("malformed", "environment_observed.filesystem_paths must be a list", operation=operation)
+                    fs_roots = env_bounds["filesystem_roots"]
+                    for raw_p in env_obs["filesystem_paths"]:
+                        p_norm = _canonical_fs_root(raw_p, field_name="environment_observed.filesystem_paths", operation=operation)
+                        if not _path_within_roots(p_norm, fs_roots):
+                            violations.append(f"filesystem_path_outside_contract:{p_norm}")
 
-        # Cost bounds check (missing/null cost reads None/unknown, never 0).
-        cost_obs, cost_status = _validate_cost_observed(rm.get("cost_observed"), operation=operation)
+        # Cost bounds check (missing/null/empty/partial cost reads None/unknown/partial, never 0, and incomplete).
+        raw_cost_obs = rm.get("cost_observed")
+        cost_obs, cost_status = _validate_cost_observed(raw_cost_obs, operation=operation)
+        if "cost_observed" not in rm or raw_cost_obs is None:
+            incomplete_reasons.append("missing_cost_observed")
+        elif isinstance(raw_cost_obs, Mapping) and len(raw_cost_obs) == 0:
+            incomplete_reasons.append("empty_cost_observed")
+        elif cost_status == "unknown":
+            incomplete_reasons.append("missing_cost_observed")
+        elif cost_status == "partial":
+            missing_cost_fields = [k for k in ("steps", "tokens", "cap_pct", "duration_seconds") if cost_obs[k] is None]
+            incomplete_reasons.append(f"partial_cost_observed:{','.join(missing_cost_fields)}")
         cbounds = compiled["cost_bounds"]
         if cost_obs["steps"] is not None and cost_obs["steps"] > cbounds["max_steps"]:
             violations.append(f"cost_steps_exceeds_contract:{cost_obs['steps']}>{cbounds['max_steps']}")
@@ -1534,6 +1587,7 @@ def verify_contract_check_record(
     )
     for key in (
         "capability_id",
+        "run_id",
         "contract_id",
         "contract_version",
         "contract_hash",
@@ -1551,6 +1605,8 @@ def verify_contract_check_record(
         "violations",
         "incomplete_reasons",
         "reasons",
+        "cost_observed",
+        "cost_status",
         "record_hash",
         "record_seal",
     ):
@@ -1995,11 +2051,15 @@ def _evaluate_scorecard_internal(
         promotion_eligible = False
     else:
         status = "passed"
-        promotion_eligible = True
+        promotion_eligible = cost_status == "complete"
 
     reasons = list(blocking_reasons) + list(incomplete_reasons)
     if status == "below_threshold":
         reasons.append(f"ci_lower_not_above_threshold:{ci_lower}<={pass_threshold}")
+    if cost_status == "unknown":
+        reasons.append("unknown_cost_blocks_promotion")
+    elif cost_status == "partial":
+        reasons.append("partial_cost_blocks_promotion")
 
     core_for_hash: dict[str, Any] = {
         "schema": CAPABILITY_SCORECARD_SCHEMA,

@@ -522,6 +522,20 @@
         "services_used": [
           "fs.read"
         ],
+        "effects_observed": {
+          "services": [
+            "fs.read"
+          ],
+          "errors": []
+        },
+        "environment_observed": {
+          "wrote_files": false,
+          "network_hosts": [],
+          "remote_tls_used": false,
+          "filesystem_paths": [
+            "workspace/subject-4/in.json"
+          ]
+        },
         "cost_observed": {
           "steps": 9,
           "tokens": 3100,
@@ -733,6 +747,20 @@
         "services_used": [
           "fs.read"
         ],
+        "effects_observed": {
+          "services": [
+            "fs.read"
+          ],
+          "errors": []
+        },
+        "environment_observed": {
+          "wrote_files": false,
+          "network_hosts": [],
+          "remote_tls_used": false,
+          "filesystem_paths": [
+            "workspace/subject-5/in.json"
+          ]
+        },
         "cost_observed": {
           "steps": 3,
           "tokens": 700,
@@ -922,6 +950,12 @@
         "services_used": [
           "fs.read"
         ],
+        "effects_observed": {
+          "services": [
+            "fs.read"
+          ],
+          "errors": []
+        },
         "environment_observed": {
           "wrote_files": false,
           "network_hosts": [],

@@ -711,6 +711,25 @@ def test_grove_scorecard_gate_and_card_parity() -> None:
     assert ("scorecard_ship", "false") in preds
     assert ("scorecard_absence_claimable", "false") in preds
 
+    # Missing cost on passing scorecard (10/10) => ship=False, decision='no_ship_cost_unknown'.
+    from _compose.capability_contracts import evaluate_capability_scorecard
+
+    c_nc, sc_nc = _make_grove_contract_and_scorecard(pass_count=10, total_cases=10, threshold=0.6)
+    sc_nc["cost"] = None
+    sc_nc_eval = evaluate_capability_scorecard({k: v for k, v in sc_nc.items() if k not in ("scorecard_hash", "scorecard_seal", "score_interval")}, contract=c_nc, now_utc=now)
+    sc_nc_sealed = {
+        **{k: v for k, v in sc_nc.items() if k not in ("scorecard_hash", "scorecard_seal", "score_interval")},
+        "scorecard_hash": sc_nc_eval["scorecard_hash"],
+        "scorecard_seal": sc_nc_eval["scorecard_seal"],
+        "score_interval": sc_nc_eval["score_interval"],
+    }
+    g_nc = evaluate_grove_scorecard_gate(prop, scorecard=sc_nc_sealed, contract=c_nc, now_utc=now)["facets"]["grove_scorecard_gate"]["data"]
+    assert g_nc["ship"] is False
+    assert g_nc["scorecard_status"] == "passed"
+    assert g_nc["cost_status"] == "unknown"
+    assert g_nc["decision"] == "no_ship_cost_unknown"
+    assert g_nc["absence_claimable"] is False
+
     # Byte-for-byte CARD copy parity for harness-self-evolution.
     card_src = (HARNESS_ROOT / "CARD.md").read_text(encoding="utf-8")
     card_mirror = (HARNESS_ROOT.parent / "cards" / "harness-self-evolution.md").read_text(encoding="utf-8")

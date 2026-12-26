@@ -288,9 +288,127 @@ def test_missing_cost_reads_none_not_zero() -> None:
     compiled = compile_capability_contract(_base_contract())
     run = _base_run(compiled, cost_observed=None)
     res = check_run_against_contract("cap-subject-1", compiled, run)
-    assert res["verdict"] == "compliant"
+    assert res["verdict"] == "incomplete"
+    assert res["compliant"] is False
+    assert "missing_cost_observed" in res["incomplete_reasons"]
+    assert "missing_cost_observed" in res["reasons"]
     assert res["cost_status"] == "unknown"
     assert res["cost_observed"] == {"steps": None, "tokens": None, "cap_pct": None, "duration_seconds": None}
+
+    run_partial = _base_run(compiled, cost_observed={"steps": 4, "tokens": None, "cap_pct": 5.0})
+    res_partial = check_run_against_contract("cap-subject-1", compiled, run_partial)
+    assert res_partial["verdict"] == "incomplete"
+    assert res_partial["compliant"] is False
+    assert res_partial["cost_status"] == "partial"
+    assert res_partial["cost_observed"]["tokens"] is None
+    assert res_partial["cost_observed"]["duration_seconds"] is None
+    assert "partial_cost_observed:tokens,duration_seconds" in res_partial["incomplete_reasons"]
+
+
+@pytest.mark.parametrize(
+    ("mutator", "expected_reason"),
+    [
+        (lambda r: r.pop("environment_observed"), "missing_environment_observed"),
+        (lambda r: r.__setitem__("environment_observed", None), "missing_environment_observed"),
+        (lambda r: r.__setitem__("environment_observed", {}), "empty_environment_observed"),
+        (lambda r: r["environment_observed"].pop("wrote_files"), "missing_environment_observed_wrote_files"),
+        (lambda r: r["environment_observed"].pop("network_hosts"), "missing_environment_observed_network_hosts"),
+        (lambda r: r["environment_observed"].pop("remote_tls_used"), "missing_environment_observed_remote_tls_used"),
+        (lambda r: r["environment_observed"].pop("filesystem_paths"), "missing_environment_observed_filesystem_paths"),
+        (lambda r: r["environment_observed"].__setitem__("wrote_files", None), "missing_environment_observed_wrote_files"),
+        (lambda r: r.pop("effects_observed"), "missing_effects_observed"),
+        (lambda r: r.__setitem__("effects_observed", None), "missing_effects_observed"),
+        (lambda r: r.__setitem__("effects_observed", {}), "empty_effects_observed"),
+        (lambda r: r["effects_observed"].pop("services"), "missing_effects_observed_services"),
+        (lambda r: r["effects_observed"].pop("errors"), "missing_effects_observed_errors"),
+        (lambda r: r["effects_observed"].__setitem__("errors", None), "missing_effects_observed_errors"),
+        (lambda r: r.pop("cost_observed"), "missing_cost_observed"),
+        (lambda r: r.__setitem__("cost_observed", None), "missing_cost_observed"),
+        (lambda r: r.__setitem__("cost_observed", {}), "empty_cost_observed"),
+        (lambda r: r.pop("contract_hash"), "missing_run_contract_hash"),
+        (lambda r: r.__setitem__("contract_hash", None), "missing_run_contract_hash"),
+        (lambda r: r.__setitem__("contract_hash", ""), "missing_run_contract_hash"),
+        (lambda r: r.pop("contract_seal"), "missing_run_contract_seal"),
+        (lambda r: r.__setitem__("contract_seal", None), "missing_run_contract_seal"),
+        (lambda r: r.__setitem__("contract_seal", ""), "missing_run_contract_seal"),
+        (lambda r: r.pop("run_id"), "missing_run_id"),
+        (lambda r: r.__setitem__("run_id", None), "missing_run_id"),
+        (lambda r: r.__setitem__("run_id", ""), "missing_run_id"),
+        (lambda r: r.pop("capability_id"), "missing_run_capability_id"),
+        (lambda r: r.__setitem__("capability_id", None), "missing_run_capability_id"),
+        (lambda r: r.__setitem__("capability_id", ""), "missing_run_capability_id"),
+    ],
+)
+def test_missing_null_empty_run_sections_read_incomplete(mutator: Any, expected_reason: str) -> None:
+    compiled = compile_capability_contract(_base_contract())
+    run = _base_run(compiled)
+    mutator(run)
+    res = check_run_against_contract("cap-subject-1", compiled, run)
+    assert res["verdict"] == "incomplete"
+    assert res["contract_status"] == "incomplete"
+    assert res["compliant"] is False
+    assert res["absence_claimable"] is False
+    assert expected_reason in res["incomplete_reasons"]
+    assert expected_reason in res["reasons"]
+
+    # Forged re-sealed check record flipping run_id or cost_status rejected.
+    forged = copy.deepcopy(res)
+    forged["verdict"] = "compliant"
+    forged["contract_status"] = "compliant"
+    forged["compliant"] = True
+    forged["incomplete_reasons"] = []
+    forged["reasons"] = []
+    body = {k: v for k, v in forged.items() if k not in ("record_hash", "record_seal")}
+    new_h = sha256_hex(canonical_policy_json(body))
+    forged["record_hash"] = new_h
+    forged["record_seal"] = CONTRACT_CHECK_SEAL_PREFIX + new_h
+    with pytest.raises(CapabilityContractFailure) as exc:
+        verify_contract_check_record(forged, contract=compiled, run_record=run)
+    assert exc.value.failure_kind == "integrity"
+
+
+def test_scorecard_unknown_or_partial_cost_blocks_promotion() -> None:
+    compiled = compile_capability_contract(_base_contract(eval_surface={
+        "held_out_set_id": "hs-cost-block",
+        "held_out_set_sha256": _sha("hs-cost-block"),
+        "min_cases": 5,
+        "pass_threshold": 0.5,
+    }))
+    cases = [{"case_id": f"hc-{i:02d}", "content_hash": _sha(f"cb-{i}"), "outcome": "pass"} for i in range(1, 11)]
+
+    # Omitted cost with no ledger refs: keeps interval verdict 'passed', blocks promotion.
+    raw_omit = _base_scorecard(compiled, cases=cases)
+    del raw_omit["cost"]
+    sc_omit = evaluate_capability_scorecard(raw_omit, contract=compiled, now_utc=NOW_UTC)
+    assert sc_omit["status"] == "passed"
+    assert sc_omit["score_interval"]["pass_rate"] == 1.0
+    assert sc_omit["cost_status"] == "unknown"
+    assert sc_omit["cost"] == {"steps": None, "tokens": None, "cap_pct": None, "duration_seconds": None}
+    assert sc_omit["promotion_eligible"] is False
+    assert "unknown_cost_blocks_promotion" in sc_omit["reasons"]
+
+    # Null cost with no ledger refs: same.
+    raw_null = _base_scorecard(compiled, cases=cases, cost=None)
+    sc_null = evaluate_capability_scorecard(raw_null, contract=compiled, now_utc=NOW_UTC)
+    assert sc_null["status"] == "passed"
+    assert sc_null["cost_status"] == "unknown"
+    assert sc_null["promotion_eligible"] is False
+    assert "unknown_cost_blocks_promotion" in sc_null["reasons"]
+
+    # Forged promotion_eligible=True rejected fail-closed.
+    with pytest.raises(CapabilityContractFailure) as exc:
+        verify_capability_scorecard({**raw_null, "promotion_eligible": True}, contract=compiled, now_utc=NOW_UTC)
+    assert exc.value.failure_kind == "integrity"
+
+    # Partial cost also blocks promotion.
+    raw_part = _base_scorecard(compiled, cases=cases, cost={"steps": 4, "tokens": 1200})
+    sc_part = evaluate_capability_scorecard(raw_part, contract=compiled, now_utc=NOW_UTC)
+    assert sc_part["status"] == "passed"
+    assert sc_part["cost_status"] == "partial"
+    assert sc_part["cost"]["cap_pct"] is None
+    assert sc_part["cost"]["duration_seconds"] is None
+    assert sc_part["promotion_eligible"] is False
+    assert "partial_cost_blocks_promotion" in sc_part["reasons"]
 
 
 # ── Type Coercion ────────────────────────────────────────────────────────────
@@ -536,10 +654,12 @@ def test_scorecard_determinism_and_missing_empty_null() -> None:
     assert sc_no_rc["status"] == "incomplete"
     assert sc_no_rc["missing_root_cause_case_ids"] == ["hc-01"]
 
-    # Missing cost reads null/unknown, never 0.
+    # Missing cost reads null/unknown, never 0, and blocks promotion (keeps interval verdict).
     sc_no_cost = evaluate_capability_scorecard(_base_scorecard(compiled, cost=None), contract=compiled, now_utc=NOW_UTC)
     assert sc_no_cost["cost_status"] == "unknown"
     assert sc_no_cost["cost"] == {"steps": None, "tokens": None, "cap_pct": None, "duration_seconds": None}
+    assert sc_no_cost["promotion_eligible"] is False
+    assert "unknown_cost_blocks_promotion" in sc_no_cost["reasons"]
 
     # Null rejected_hypotheses rejected outright.
     with pytest.raises(CapabilityContractFailure):

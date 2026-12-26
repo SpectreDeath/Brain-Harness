@@ -787,6 +787,9 @@ def evaluate_grove_scorecard_gate(
         elif sst == "unknown":
             decision = "no_ship_scorecard_unknown"
             cov = CoverageDeclaration(scope="reflection", status="unknown", omitted_count=1)
+        elif sst == "passed" and sc.get("cost_status") != "complete":
+            decision = "no_ship_cost_unknown"
+            cov = CoverageDeclaration(scope="reflection", status="partial", omitted_count=1)
         else:
             decision = "no_ship_below_threshold"
             cov = CoverageDeclaration.complete("reflection")
@@ -801,6 +804,7 @@ def evaluate_grove_scorecard_gate(
             "contract_status": "contracted",
             "contract_hash": sc["contract_hash"],
             "scorecard_status": sst,
+            "cost_status": sc.get("cost_status", "unknown"),
             "scorecard_hash": sc["scorecard_hash"],
             "scorecard_seal": sc["scorecard_seal"],
             "score_interval": sc["score_interval"],

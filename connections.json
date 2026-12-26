@@ -433,7 +433,7 @@
       "path": "harness-runtime-governor/fixtures/capability_contracts_manifest.json",
       "read_only": true,
       "description": "Bound fixture harness-runtime-governor/fixtures/capability_contracts_manifest.json",
-      "expected_sha256": "4d942b6740659e9f43f952afc7c59fbb7f4f4d94e61f7118a26e8a4e591c96ae",
+      "expected_sha256": "89ccaa4433b249b892e998a454ffd8025bdc0e31dbaf689fae64e363a73a5f93",
       "bound_at_utc": "2026-12-26T12:00:00Z"
     },
     {
