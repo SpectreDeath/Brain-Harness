@@ -1690,6 +1690,7 @@ def _evaluate_scorecard_internal(
     expected_capability_id: str | None = None,
     now_utc: str | None = None,
     expected_held_out_cases: list[Mapping[str, Any]] | None = None,
+    fleet_scope_score: Mapping[str, Any] | None = None,
     operation: str = "evaluate_capability_scorecard",
 ) -> dict[str, Any]:
     _require_mapping(scorecard, field_name="scorecard", operation=operation)
@@ -2061,6 +2062,49 @@ def _evaluate_scorecard_internal(
     elif cost_status == "partial":
         reasons.append("partial_cost_blocks_promotion")
 
+    # Optional Decepticon #8 fleet scope gate (promotion input; never weakens interval or cost gates).
+    scope_gate_fields: dict[str, Any] = {}
+    if fleet_scope_score is not None:
+        from .fleet_scope import FleetScopeFailure, verify_score_seal_only
+
+        try:
+            verified_scope = verify_score_seal_only(
+                fleet_scope_score,
+                expected_as_of_utc=auth_now_str,
+                operation=operation,
+            )
+        except FleetScopeFailure as exc:
+            raise CapabilityContractFailure(
+                exc.failure_kind,
+                f"Invalid fleet_scope_score: {exc.reason}",
+                operation=operation,
+                integrity_check=exc.integrity_check,
+            ) from exc
+        cap_entry = next(
+            (pc for pc in verified_scope["per_capability"] if pc.get("capability_id") == cap_id),
+            None,
+        )
+        scope_reasons: list[str] = []
+        if verified_scope["freshness_status"] != "current":
+            scope_status = "stale" if verified_scope["freshness_status"] == "stale" else "unknown"
+            scope_reasons.append(f"fleet_scope_{scope_status}_blocks_promotion")
+        elif cap_entry is None or cap_entry.get("denominator", 0) == 0:
+            scope_status = "unmeasured"
+            scope_reasons.append("fleet_scope_unmeasured_blocks_promotion")
+        else:
+            scope_status = str(cap_entry.get("status") or "unknown")
+            if scope_status != "adherent":
+                scope_reasons.append(f"fleet_scope_{scope_status}_blocks_promotion")
+        if scope_reasons:
+            promotion_eligible = False
+            reasons.extend(scope_reasons)
+        scope_gate_fields = {
+            "fleet_scope_status": scope_status,
+            "fleet_scope_score_seal": verified_scope["score_seal"],
+            "fleet_scope_freshness": verified_scope["freshness_status"],
+            "fleet_scope_reasons": scope_reasons,
+        }
+
     core_for_hash: dict[str, Any] = {
         "schema": CAPABILITY_SCORECARD_SCHEMA,
         "scorecard_id": scorecard_id,
@@ -2112,6 +2156,7 @@ def _evaluate_scorecard_internal(
         "absence_claimable": False,
         "scorecard_hash": scorecard_hash,
         "scorecard_seal": scorecard_seal,
+        **scope_gate_fields,
     }
 
 
@@ -2122,6 +2167,7 @@ def evaluate_capability_scorecard(
     expected_capability_id: str | None = None,
     now_utc: str | None = None,
     expected_held_out_cases: list[Mapping[str, Any]] | None = None,
+    fleet_scope_score: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Evaluate and seal a deterministic held-out scorecard against a capability contract."""
     return _evaluate_scorecard_internal(
@@ -2130,6 +2176,7 @@ def evaluate_capability_scorecard(
         expected_capability_id=expected_capability_id,
         now_utc=now_utc,
         expected_held_out_cases=expected_held_out_cases,
+        fleet_scope_score=fleet_scope_score,
         operation="evaluate_capability_scorecard",
     )
 
@@ -2141,6 +2188,7 @@ def verify_capability_scorecard(
     expected_capability_id: str | None = None,
     now_utc: str | None = None,
     expected_held_out_cases: list[Mapping[str, Any]] | None = None,
+    fleet_scope_score: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Re-derive every scorecard metric, interval, leakage flag, and verdict; reject any supplied mismatch."""
     op = "verify_capability_scorecard"
@@ -2150,6 +2198,7 @@ def verify_capability_scorecard(
         expected_capability_id=expected_capability_id,
         now_utc=now_utc,
         expected_held_out_cases=expected_held_out_cases,
+        fleet_scope_score=fleet_scope_score,
         operation=op,
     )
     if "compliant" in scorecard:

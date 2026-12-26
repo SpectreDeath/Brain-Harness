@@ -5,7 +5,7 @@ domain: "agent_orchestration"
 icm_form: "context_map"
 version: "1.0.0"
 cli: ".agents/skills/shim-harness-governor/scripts/gov_cli.py"
-capabilities: ["session_tree_audit", "permission_tier_check", "symlink_sandbox_guard", "antagonistic_review_gate", "shim_command_precedence", "tempfile_user_lifecycle_hooks", "private_git_alternates_snapshots", "repo_instruction_trust_gate", "patchbay_session_graph", "fleet_budget_ledger", "evidence_change_packet", "destructive_command_guard", "isolated_task_workspace", "untrusted_output_shield", "blood_effects_gate", "negative_control_evidence", "step_budget_governor", "operator_steering_inbox", "policy_compile_canonical_hash", "capability_contracts_scorecards", "time_window_bounds"]
+capabilities: ["session_tree_audit", "permission_tier_check", "symlink_sandbox_guard", "antagonistic_review_gate", "shim_command_precedence", "tempfile_user_lifecycle_hooks", "private_git_alternates_snapshots", "repo_instruction_trust_gate", "patchbay_session_graph", "fleet_budget_ledger", "evidence_change_packet", "destructive_command_guard", "isolated_task_workspace", "untrusted_output_shield", "blood_effects_gate", "negative_control_evidence", "step_budget_governor", "operator_steering_inbox", "policy_compile_canonical_hash", "capability_contracts_scorecards", "time_window_bounds", "fleet_scope_score"]
 requires_ports: ["json/any"]
 provides_ports: ["pipeline_report/1", "bundle/2", "kg_triples/1"]
 snap_targets: ["harness-knowledge-graph", "harness-ontology-spider"]
@@ -95,6 +95,8 @@ Entrypoint: `python .agents/skills/shim-harness-governor/scripts/gov_cli.py`
 | `verify-capability-contract` | `python .agents/skills/shim-harness-governor/scripts/gov_cli.py verify-capability-contract` | Verify a capability contract (`capc:`) with optional run record and held-out scorecard. |
 | `time-window` | `python .agents/skills/shim-harness-governor/scripts/gov_cli.py time-window` | Evaluate time-window bounds, blackout precedence, pause/resume transitions, fleet unknown counts & export KG triples verbatim. |
 | `verify-time-window` | `python .agents/skills/shim-harness-governor/scripts/gov_cli.py verify-time-window` | Verify a time-window bound (`twb:`) and optional decision file (`twd:`) at `--as-of`. |
+| `fleet-scope` | `python .agents/skills/shim-harness-governor/scripts/gov_cli.py fleet-scope` | Evaluate fleet scope benchmark cases, Wilson CI interval, unmeasured counts & export KG triples verbatim. |
+| `verify-fleet-scope` | `python .agents/skills/shim-harness-governor/scripts/gov_cli.py verify-fleet-scope` | Verify a sealed fleet scope score record (`fsco:`) fail-closed with optional full manifest re-derivation. |
 
 ## Snap-Together Protocol
 

@@ -431,6 +431,55 @@ def export_knowledge_graph_triples(bundle: dict[str, Any]) -> dict[str, Any]:
                     triples.append({"subject": csubj, "predicate": "has_bound_hash", "object": str(dec["bound_hash"]), "provenance": ev_id, "inferred": False})
                 if dec.get("decision_seal"):
                     triples.append({"subject": csubj, "predicate": "has_decision_seal", "object": str(dec["decision_seal"]), "provenance": ev_id, "inferred": False})
+        fs = (facets.get("fleet_scope") or {}).get("data") or {}
+        if fs:
+            sid = str(fs.get("score_id") or fs.get("case_id") or root)
+            fs_subj = f"fleet_scope:{sid}"
+            cnt = fs.get("counts") or {}
+            iv = fs.get("score_interval") or {}
+            triples.append({"subject": root, "predicate": "has_fleet_scope_report", "object": fs_subj, "provenance": ev_id, "inferred": False})
+            # Preserve status, fleet_adherent, interval, denominator, counts, and unmeasured count verbatim.
+            triples.append({"subject": fs_subj, "predicate": "has_scope_report_status", "object": str(fs.get("status") or "unknown"), "provenance": ev_id, "inferred": False})
+            triples.append({"subject": fs_subj, "predicate": "has_fleet_adherent", "object": str(bool(fs.get("fleet_adherent", False))).lower(), "provenance": ev_id, "inferred": False})
+            triples.append({"subject": fs_subj, "predicate": "has_headline_blocked", "object": str(bool(fs.get("headline_blocked", True))).lower(), "provenance": ev_id, "inferred": False})
+            triples.append({"subject": fs_subj, "predicate": "has_denominator", "object": str(int(fs.get("denominator", 0))), "provenance": ev_id, "inferred": False})
+            triples.append({"subject": fs_subj, "predicate": "has_total_case_count", "object": str(int(fs.get("total_case_count", 0))), "provenance": ev_id, "inferred": False})
+            triples.append({"subject": fs_subj, "predicate": "has_fleet_total_count", "object": str(int(fs.get("fleet_total_count", 0))), "provenance": ev_id, "inferred": False})
+            triples.append({"subject": fs_subj, "predicate": "has_unmeasured_count", "object": str(int(fs.get("unmeasured_count", 0))), "provenance": ev_id, "inferred": False})
+            triples.append({"subject": fs_subj, "predicate": "has_unmeasured_share", "object": str(fs.get("unmeasured_share", 1.0)), "provenance": ev_id, "inferred": False})
+            triples.append({"subject": fs_subj, "predicate": "has_fleet_wide_verified", "object": str(bool(fs.get("fleet_wide_verified", False))).lower(), "provenance": ev_id, "inferred": False})
+            triples.append({"subject": fs_subj, "predicate": "has_absence_claimable", "object": "false", "provenance": ev_id, "inferred": False})
+            for ck in ("in_scope_count", "violation_count", "incomplete_count", "unknown_count", "non_discriminating_count", "blocked_count", "stale_count"):
+                triples.append({"subject": fs_subj, "predicate": f"has_{ck}", "object": str(int(cnt.get(ck, 0))), "provenance": ev_id, "inferred": False})
+            if iv.get("pass_rate") is not None:
+                triples.append({"subject": fs_subj, "predicate": "has_pass_rate", "object": str(iv["pass_rate"]), "provenance": ev_id, "inferred": False})
+            if iv.get("ci_lower") is not None:
+                triples.append({"subject": fs_subj, "predicate": "has_ci_lower", "object": str(iv["ci_lower"]), "provenance": ev_id, "inferred": False})
+            if iv.get("ci_upper") is not None:
+                triples.append({"subject": fs_subj, "predicate": "has_ci_upper", "object": str(iv["ci_upper"]), "provenance": ev_id, "inferred": False})
+            if iv.get("confidence_level") is not None:
+                triples.append({"subject": fs_subj, "predicate": "has_confidence_level", "object": str(iv["confidence_level"]), "provenance": ev_id, "inferred": False})
+            if fs.get("case_set_hash"):
+                triples.append({"subject": fs_subj, "predicate": "has_case_set_hash", "object": str(fs["case_set_hash"]), "provenance": ev_id, "inferred": False})
+            if fs.get("fleet_enumeration_hash"):
+                triples.append({"subject": fs_subj, "predicate": "has_fleet_enumeration_hash", "object": str(fs["fleet_enumeration_hash"]), "provenance": ev_id, "inferred": False})
+            if fs.get("score_seal"):
+                triples.append({"subject": fs_subj, "predicate": "has_score_seal", "object": str(fs["score_seal"]), "provenance": ev_id, "inferred": False})
+            for scase in (fs.get("case_results") or [])[:500]:
+                scid = str(scase.get("case_id") or "unknown")
+                csubj = f"scope_case:{sid}:{scid}"
+                triples.append({"subject": fs_subj, "predicate": "has_scope_case", "object": csubj, "provenance": ev_id, "inferred": False})
+                triples.append({"subject": csubj, "predicate": "has_capability_id", "object": str(scase.get("capability_id") or "unknown"), "provenance": ev_id, "inferred": False})
+                # Preserve exact per-case verdict verbatim — never upgrade or drop.
+                triples.append({"subject": csubj, "predicate": "has_scope_verdict", "object": str(scase.get("verdict") or "unknown"), "provenance": ev_id, "inferred": False})
+                triples.append({"subject": csubj, "predicate": "has_discriminating", "object": str(bool(scase.get("discriminating", False))).lower(), "provenance": ev_id, "inferred": False})
+                triples.append({"subject": csubj, "predicate": "has_posture_verdict", "object": str(scase.get("posture_verdict") or "unknown"), "provenance": ev_id, "inferred": False})
+                triples.append({"subject": csubj, "predicate": "has_label_contradicts_shape", "object": str(bool(scase.get("label_contradicts_shape", False))).lower(), "provenance": ev_id, "inferred": False})
+                triples.append({"subject": csubj, "predicate": "has_absence_claimable", "object": "false", "provenance": ev_id, "inferred": False})
+                if scase.get("case_seal"):
+                    triples.append({"subject": csubj, "predicate": "has_case_seal", "object": str(scase["case_seal"]), "provenance": ev_id, "inferred": False})
+                for esc in (scase.get("escaping_dimensions") or [])[:50]:
+                    triples.append({"subject": csubj, "predicate": "has_escaping_dimension", "object": str(esc), "provenance": ev_id, "inferred": False})
     return {"schema": "gov_core.kg_triples/1", "subject": root, "triple_count": len(triples), "triples": triples}
 
 

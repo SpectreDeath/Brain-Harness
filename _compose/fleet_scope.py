@@ -2099,6 +2099,7 @@ def verify_score_seal_only(
 
     # Verify required core fields and internal seal.
     req_fields = (
+        "schema",
         "score_id", "case_set_id", "case_set_hash", "fleet_enumeration_hash",
         "fleet_enumeration_source", "fleet_wide_verified", "as_of_utc", "policy",
         "counts", "denominator", "total_case_count", "fleet_total_count",

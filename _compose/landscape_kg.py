@@ -163,6 +163,7 @@ CAPABILITY_ONTOLOGY: dict[str, tuple[str, tuple[str, ...]]] = {
     "policy_compile_canonical_hash": ("agent_runtime", ("policy compile", "canonical hash", "policy drift", "surface policy", "polc:", "policy_consistent")),
     "capability_contracts_scorecards": ("agent_runtime", ("capability contract", "capability contracts", "scorecard", "held out scorecard", "capc:", "caps:", "capability scorecard gate")),
     "time_window_bounds": ("agent_runtime", ("time window", "time-window", "blackout window", "resume_at", "unrestricted_by_shape", "twb:", "twd:", "twp:")),
+    "fleet_scope_score": ("agent_runtime", ("fleet scope", "scopebench", "scope adherence", "non_discriminating", "unmeasured share", "fsco:", "fscp:", "fleet_adherent")),
     "compass_evolution": ("agent_evolution", ("harnesscompass", "r3", "evolutionary loop")),
     "five_part_diagnostics": ("agent_evolution", ("5-part diagnostic", "harness diagnostic")),
     "endogenous_reflection": ("agent_evolution", ("reflection", "trajectory diagnosis")),

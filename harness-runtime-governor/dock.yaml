@@ -190,3 +190,13 @@ entrypoints:
         fixtures/time_window_manifest.json --now-utc 2026-12-26T12:00:00Z --detail summary
       workdir: .
       expected_output: Case-TimeWindow-1
+  fleet-scope-fixtures:
+    description: Evaluate fleet scope benchmark cases, Wilson CI interval, denominator,
+      leakage blocking, unmeasured fleet counts, and verbatim KG export (pure stdlib,
+      inert data only).
+    write_path: false
+    steps:
+    - command: python .agents/skills/shim-harness-governor/scripts/gov_cli.py fleet-scope
+        fixtures/fleet_scope_manifest.json --now-utc 2026-12-26T12:00:00Z --detail summary
+      workdir: .
+      expected_output: Case-FleetScope-1

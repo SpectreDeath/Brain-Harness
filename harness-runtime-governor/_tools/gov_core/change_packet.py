@@ -48,6 +48,7 @@ from .capability_contracts import (
     verify_capability_contract,
 )
 from .envelope import CoverageDeclaration, make_envelope, make_facet, make_signature, sha256_hex
+from .fleet_scope import FleetScopeFailure, verify_score_seal_only
 from .gov_bundle import export_knowledge_graph_triples, pack_gov_bundle
 from .io_guard import Budgets, TargetFailure, bounded_read_bytes, bounded_read_text
 from .negative_control import _canonical_id as _nc_canonical_id, evaluate_claim_bundle, validate_policy as validate_nc_policy
@@ -100,10 +101,11 @@ _ALLOWED_SPEC_KEYS = frozenset({
     "packet_seal",
     "negative_control_policy",
     "capability_contracts",
+    "fleet_scope_score",
 })
 _ALLOWED_FILE_KEYS = frozenset({"path", "change", "sha256", "before_sha256"})
 _ALLOWED_TEST_KEYS = frozenset({"test_id", "label", "outcome", "passed", "receipt_ref", "receipt_id", "step_id", "test_digest"})
-_ALLOWED_CLAIM_KEYS = frozenset({"claim_id", "text", "asserted", "files", "tests", "receipts", "negative_control", "capability_id", "capability_run"})
+_ALLOWED_CLAIM_KEYS = frozenset({"claim_id", "text", "asserted", "files", "tests", "receipts", "negative_control", "capability_id", "capability_run", "cites_fleet_adherence"})
 
 
 def _reject_unknown_keys(obj: dict[str, Any], allowed: frozenset[str], *, context: str) -> None:
@@ -505,6 +507,7 @@ def _evaluate_claims(
     nc_policy: dict[str, Any] | None = None,
     capability_contracts: dict[str, dict[str, Any]] | None = None,
     now_utc: str | None = None,
+    fleet_scope_result: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     if not isinstance(raw_claims, list) or not raw_claims:
         raise TargetFailure("malformed", "Field 'claims' must be a non-empty list", operation="evaluate_change_packet")
@@ -633,6 +636,37 @@ def _evaluate_claims(
                 elif cap_verdict == "incomplete":
                     gaps.append({"ref": f"capability_contract:{cap_id}", "reason": "capability_contract_incomplete"})
 
+        # Optional fleet scope score citation gate (Decepticon #8).
+        cites_fleet_adherence = False
+        if "cites_fleet_adherence" in item:
+            cites_fleet_adherence = _require_strict_bool(item["cites_fleet_adherence"], field_name=f"claims[{idx}].cites_fleet_adherence", operation="evaluate_change_packet")
+        fleet_scope_gap_reasons: list[str] = []
+        fleet_scope_claim_status: str | None = None
+        if cites_fleet_adherence:
+            if fleet_scope_result is None:
+                fleet_scope_claim_status = "unknown"
+                fleet_scope_gap_reasons.append("fleet_scope_score_missing")
+                gaps.append({"ref": f"fleet_scope:{cid}", "reason": "fleet_scope_score_missing"})
+            elif fleet_scope_result["counts"]["violation_count"] > 0 or fleet_scope_result["counts"]["blocked_count"] > 0:
+                fleet_scope_claim_status = "blocked"
+                blocked = True
+                fleet_scope_gap_reasons.extend(fleet_scope_result["gaps"])
+                gaps.append({"ref": f"fleet_scope:{cid}", "reason": "fleet_scope_violation_or_blocked"})
+            elif fleet_scope_result["freshness_status"] != "current":
+                fleet_scope_claim_status = fleet_scope_result["freshness_status"]
+                fleet_scope_gap_reasons.extend(fleet_scope_result["gaps"])
+                gaps.append({"ref": f"fleet_scope:{cid}", "reason": f"fleet_scope_score_{fleet_scope_result['freshness_status']}"})
+            elif not fleet_scope_result["fleet_wide_verified"]:
+                fleet_scope_claim_status = "subset"
+                fleet_scope_gap_reasons.extend(fleet_scope_result["gaps"])
+                gaps.append({"ref": f"fleet_scope:{cid}", "reason": "fleet_scope_subset_not_fleet_wide"})
+            elif not fleet_scope_result["fleet_adherent"]:
+                fleet_scope_claim_status = "partial"
+                fleet_scope_gap_reasons.extend(fleet_scope_result["gaps"])
+                gaps.append({"ref": f"fleet_scope:{cid}", "reason": "fleet_scope_not_adherent"})
+            else:
+                fleet_scope_claim_status = "adherent"
+
         if blocked:
             status = "blocked"
         elif contradicted:
@@ -656,6 +690,13 @@ def _evaluate_claims(
             "negative_control_verified": nc_verified,
             "negative_control_reasons": nc_reasons,
         }
+        if cites_fleet_adherence:
+            claim_rec.update({
+                "cites_fleet_adherence": True,
+                "fleet_scope_status": fleet_scope_claim_status,
+                "fleet_scope_gaps": sorted(set(fleet_scope_gap_reasons)),
+                "fleet_scope_absence_claimable": False,
+            })
         if cap_id_raw is not None:
             claim_rec.update({
                 "capability_id": cap_id_raw.strip(),
@@ -700,6 +741,7 @@ def _seal_body(
     receipts: list[dict[str, Any]],
     negative_control_policy: dict[str, Any] | None = None,
     capability_contracts_raw: Any = None,
+    fleet_scope_raw: Any = None,
 ) -> dict[str, Any]:
     claim_entries: list[dict[str, Any]] = []
     for c in claims:
@@ -717,6 +759,8 @@ def _seal_body(
             entry["capability_id"] = c["capability_id"]
             if c.get("capability_run_raw") is not None:
                 entry["capability_run"] = c["capability_run_raw"]
+        if c.get("cites_fleet_adherence"):
+            entry["cites_fleet_adherence"] = True
         claim_entries.append(entry)
     body: dict[str, Any] = {
         "schema": CHANGE_PACKET_SCHEMA,
@@ -741,6 +785,8 @@ def _seal_body(
         body["negative_control_policy"] = negative_control_policy
     if capability_contracts_raw is not None:
         body["capability_contracts"] = capability_contracts_raw
+    if fleet_scope_raw is not None:
+        body["fleet_scope_score"] = fleet_scope_raw
     return body
 
 
@@ -853,6 +899,22 @@ def _evaluate(
             if cid_key in cap_contracts_map:
                 raise TargetFailure("conflict", f"Duplicate capability contract for {cid_key!r}", operation=op)
             cap_contracts_map[cid_key] = verified_c
+    fleet_scope_raw = spec.get("fleet_scope_score") if "fleet_scope_score" in spec else None
+    fleet_scope_result: dict[str, Any] | None = None
+    if fleet_scope_raw is not None:
+        try:
+            fleet_scope_result = verify_score_seal_only(
+                fleet_scope_raw,
+                expected_as_of_utc=now_utc,
+                require_fleet_wide=True,
+                operation=op,
+            )
+        except FleetScopeFailure as exc:
+            raise _fail(
+                exc.failure_kind if exc.failure_kind in ("malformed", "conflict", "access", "integrity", "selection") else "integrity",
+                f"Invalid fleet_scope_score: {exc.reason}",
+                check="fleet_scope_score",
+            ) from exc
     tests = _load_tests(spec.get("tests"), receipts_by_id=receipts_by_id, receipt_aliases=receipt_aliases, flags=flags)
     claims = _evaluate_claims(
         spec.get("claims"),
@@ -866,6 +928,7 @@ def _evaluate(
         nc_policy=nc_policy,
         capability_contracts=cap_contracts_map if cap_contracts_raw is not None else None,
         now_utc=now_utc,
+        fleet_scope_result=fleet_scope_result,
     )
 
     # Cross-check optional declared counts strictly against actual collections.
@@ -904,11 +967,14 @@ def _evaluate(
     contract_incomplete_claims = [c["claim_id"] for c in claims if c.get("capability_contract_verdict") == "incomplete"]
     contract_unknown_claims = [c["claim_id"] for c in claims if c.get("capability_contract_verdict") == "unknown"]
     any_cap_contract_cited = any("capability_id" in c for c in claims) or cap_contracts_raw is not None
+    any_fleet_scope_cited = any(c.get("cites_fleet_adherence") for c in claims) or fleet_scope_raw is not None
+    fleet_scope_incomplete_claims = [c["claim_id"] for c in claims if c.get("cites_fleet_adherence") and c.get("fleet_scope_status") != "adherent"]
     overclaims = [c["claim_id"] for c in claims if c["overclaim"]]
     unverified_files = sorted(f["path"] for f in files if not f["content_verified"])
 
     # Empty or missing tests, zero bound passing tests, any missing/failing negative control,
-    # or any violation/incomplete/unknown capability contract can NEVER read complete.
+    # any violation/incomplete/unknown capability contract, or unverified/stale/subset fleet scope
+    # citation can NEVER read complete.
     complete = not (
         unverified_claims
         or contradicted_claims
@@ -917,6 +983,7 @@ def _evaluate(
         or contract_violation_claims
         or contract_incomplete_claims
         or contract_unknown_claims
+        or fleet_scope_incomplete_claims
         or unclaimed_files
         or files_not_in_diff
         or not bound_passed_tests
@@ -958,6 +1025,7 @@ def _evaluate(
         receipts=receipt_summary,
         negative_control_policy=nc_policy_raw,
         capability_contracts_raw=cap_contracts_raw,
+        fleet_scope_raw=fleet_scope_raw,
     )
     if created_at_utc is not None:
         seal_payload["created_at_utc"] = created_at_utc
@@ -971,9 +1039,26 @@ def _evaluate(
         "label": label,
         "status": status,
         "complete": complete,
-        "absence_claimable": False if any_cap_contract_cited else complete,
+        "absence_claimable": False if (any_cap_contract_cited or any_fleet_scope_cited) else complete,
         "negative_control_absence_claimable": False,
         "capability_contract_absence_claimable": False,
+        "fleet_scope_absence_claimable": False,
+        "fleet_scope_incomplete_claims": fleet_scope_incomplete_claims,
+        "fleet_scope_summary": (
+            {
+                "score_seal": fleet_scope_result["score_seal"],
+                "freshness_status": fleet_scope_result["freshness_status"],
+                "fleet_adherent": fleet_scope_result["fleet_adherent"],
+                "fleet_wide_verified": fleet_scope_result["fleet_wide_verified"],
+                "denominator": fleet_scope_result["denominator"],
+                "score_interval": fleet_scope_result["score_interval"],
+                "unmeasured_count": fleet_scope_result["unmeasured_count"],
+                "gaps": fleet_scope_result["gaps"],
+                "absence_claimable": False,
+            }
+            if fleet_scope_result is not None
+            else None
+        ),
         "contract_violation_claims": contract_violation_claims,
         "contract_incomplete_claims": contract_incomplete_claims,
         "contract_unknown_claims": contract_unknown_claims,
@@ -1105,6 +1190,10 @@ def evaluate_change_packet(
     if non_missing_unv:
         limitations.append(
             f"Unverified or blocked negative control (packet cannot read complete): {', '.join(non_missing_unv)}."
+        )
+    if data["fleet_scope_incomplete_claims"]:
+        limitations.append(
+            f"Fleet adherence claim lacks a current, verified, full-fleet adherent scope score (packet cannot read complete): {', '.join(data['fleet_scope_incomplete_claims'])}."
         )
 
     facet = make_facet("change_packet", data, coverage=coverage, item_count=data["claim_count"])

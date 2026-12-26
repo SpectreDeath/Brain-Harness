@@ -47,6 +47,7 @@ from gov_core import (
     run_capability_contracts_manifest,
     run_change_packet_manifest,
     run_destructive_guard_manifest,
+    run_fleet_scope_manifest,
     run_gov_pipeline,
     run_injection_shield_manifest,
     run_negative_control_manifest,
@@ -59,6 +60,7 @@ from gov_core import (
     strict_read_json,
     verify_capability_contract_file,
     verify_claim_bundle_file,
+    verify_fleet_scope_file,
     verify_policy_artifact_or_report_file,
     verify_replay_token_file,
     verify_time_window_file,
@@ -742,6 +744,69 @@ def cmd_verify_time_window(
             decision_file=decision_file,
             expected_bound_hash=expected_bound_hash,
             capability_id=capability_id,
+            budgets=Budgets(),
+        ),
+        output,
+    )
+
+
+@cli.command("fleet-scope")
+@click.argument("manifest", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--now-utc", default=None, help="Explicit evaluation UTC timestamp (ISO-8601 aware).")
+@click.option("--repo-root", type=click.Path(exists=True, file_okay=False, path_type=Path), default=None, help="Optional repo root for live fleet recipe/capability enumeration.")
+@click.option("--detail", type=click.Choice(["auto", "summary", "complete"]), default="summary", show_default=True)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_fleet_scope(
+    manifest: Path,
+    now_utc: str | None,
+    repo_root: Path | None,
+    detail: str,
+    output: Path | None,
+) -> None:
+    """Evaluate fleet scope benchmark cases, interval, unmeasured counts & export KG triples verbatim."""
+    report = run_fleet_scope_manifest(
+        manifest,
+        now_utc=now_utc,
+        budgets=Budgets(),
+        repo_root=repo_root,
+    )
+    if detail == "summary":
+        emit_json({k: v for k, v in report.items() if k not in ("bundle", "kg_triples")}, output)
+    else:
+        emit_json(deliver_budgeted_result(report, detail=detail), output)
+
+
+@cli.command("verify-fleet-scope")
+@click.argument("score_json", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--manifest", type=click.Path(exists=True, dir_okay=False, path_type=Path), default=None, help="Raw manifest JSON for full re-derivation.")
+@click.option("--as-of", default=None, help="Expected explicit evaluation UTC timestamp.")
+@click.option("--expected-case-set-hash", default=None, help="Expected 64-hex case_set_hash.")
+@click.option("--expected-fleet-hash", default=None, help="Expected 64-hex fleet_enumeration_hash.")
+@click.option("--require-fleet-wide", is_flag=True, default=False, help="Block subset/declared-fixture scores.")
+@click.option("--repo-root", type=click.Path(exists=True, file_okay=False, path_type=Path), default=None, help="Repo root for live fleet enumeration.")
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_verify_fleet_scope(
+    score_json: Path,
+    manifest: Path | None,
+    as_of: str | None,
+    expected_case_set_hash: str | None,
+    expected_fleet_hash: str | None,
+    require_fleet_wide: bool,
+    repo_root: Path | None,
+    output: Path | None,
+) -> None:
+    """Verify a sealed fleet scope score record fail-closed."""
+    emit_json(
+        verify_fleet_scope_file(
+            score_json,
+            manifest_path=manifest,
+            as_of_utc=as_of,
+            expected_case_set_hash=expected_case_set_hash,
+            expected_fleet_enumeration_hash=expected_fleet_hash,
+            require_fleet_wide=require_fleet_wide,
+            repo_root=repo_root,
             budgets=Budgets(),
         ),
         output,

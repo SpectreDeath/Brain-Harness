@@ -2,13 +2,13 @@
   "schema": "compose_core.landscape_graph/1",
   "subject": "spawned-harnesses:landscape",
   "harness_count": 29,
-  "capability_count": 241,
-  "declared_capability_count": 201,
-  "unique_declared_capability_count": 200,
-  "ontology_capability_count": 241,
+  "capability_count": 242,
+  "declared_capability_count": 202,
+  "unique_declared_capability_count": 201,
+  "ontology_capability_count": 242,
   "snap_edge_count": 65,
   "delegation_count": 62,
-  "triple_count": 873,
+  "triple_count": 875,
   "harnesses": {
     "harness-agent-reliability": {
       "harness": "harness-agent-reliability",
@@ -2867,7 +2867,8 @@
         "operator_steering_inbox",
         "policy_compile_canonical_hash",
         "capability_contracts_scorecards",
-        "time_window_bounds"
+        "time_window_bounds",
+        "fleet_scope_score"
       ],
       "requires_ports": [
         "json/any"
@@ -2937,7 +2938,9 @@
         "capability-contracts",
         "verify-capability-contract",
         "time-window",
-        "verify-time-window"
+        "verify-time-window",
+        "fleet-scope",
+        "verify-fleet-scope"
       ],
       "domain_tags": [
         "runtime",
@@ -4835,6 +4838,20 @@
         "spend coverage"
       ]
     },
+    "fleet_scope_score": {
+      "id": "fleet_scope_score",
+      "parent": "agent_runtime",
+      "aliases": [
+        "fleet scope",
+        "scopebench",
+        "scope adherence",
+        "non_discriminating",
+        "unmeasured share",
+        "fsco:",
+        "fscp:",
+        "fleet_adherent"
+      ]
+    },
     "formal_dialog_closure": {
       "id": "formal_dialog_closure",
       "parent": "ontology_reasoning",
@@ -6542,6 +6559,10 @@
     },
     {
       "child": "fleet_budget_ledger",
+      "parent": "agent_runtime"
+    },
+    {
+      "child": "fleet_scope_score",
       "parent": "agent_runtime"
     },
     {
@@ -9041,6 +9062,16 @@
       ]
     },
     {
+      "recipe_id": "fleet_scope_kg_chain",
+      "path": "recipes/fleet_scope_kg_chain.json",
+      "description": "Evaluate fleet scope benchmark cases against declared scopes (#6 capability contracts / #5 compiled policies / canonical scopes), compute Wilson CI interval over discriminating complete cases only, derive unmeasured fleet share, detect leakage and non-discriminating labels, and fuse typed triples into the Knowledge Graph verbatim without upgrading or dropping any verdict. Inert data only.",
+      "harnesses": [
+        "harness-runtime-governor",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
       "recipe_id": "fleet_self_audit_mission",
       "path": "recipes/fleet_self_audit_mission.json",
       "description": "Real-world fleet self-audit mission: ingest live catalog & snap memory via Portal-Hub, run Data-Viz statistical profiling on snap memory plus architecture/distiller/docs audits, fuse into Knowledge Graph, and verify with Ontology Spider.",
@@ -10046,6 +10077,13 @@
     },
     {
       "subject": "cap:fleet_budget_ledger",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:agent_runtime",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
+      "subject": "cap:fleet_scope_score",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:agent_runtime",
       "provenance": "comp:capability_ontology",
@@ -14771,6 +14809,13 @@
     },
     {
       "subject": "harness-runtime-governor",
+      "predicate": "ACTIVATES",
+      "object": "cap:fleet_scope_score",
+      "provenance": "comp:microkernel:harness-runtime-governor",
+      "inferred": false
+    },
+    {
+      "subject": "harness-runtime-governor",
       "predicate": "REQUIRES",
       "object": "port:json/any",
       "provenance": "comp:microkernel:harness-runtime-governor",
@@ -15837,5 +15882,5 @@
       }
     }
   ],
-  "landscape_sha256": "ff0cc0269d4e255574034566cf8dbbb48336a32db7283963815b2208db3d5e2d"
+  "landscape_sha256": "8dc04a38d1e473c87d1f9262deae2cf15d8adc3214f78c422505c7560426b24b"
 }

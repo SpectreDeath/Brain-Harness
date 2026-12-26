@@ -701,6 +701,7 @@ def evaluate_grove_scorecard_gate(
     contract: dict[str, Any] | None,
     expected_capability_id: str | None = None,
     now_utc: str | None = None,
+    fleet_scope_score: dict[str, Any] | None = None,
     source_label: str = "<grove_scorecard_gate>",
 ) -> dict[str, Any]:
     """Gate a Grove promotion proposal on a verified capability-contract scorecard (lower bound > threshold)."""
@@ -760,6 +761,7 @@ def evaluate_grove_scorecard_gate(
                 contract=contract,
                 expected_capability_id=expected_capability_id,
                 now_utc=now_utc,
+                fleet_scope_score=fleet_scope_score,
             )
         except CapabilityContractFailure as exc:
             kind_map = {"malformed": "malformed", "conflict": "conflict", "integrity": "integrity", "access": "access", "selection": "selection"}
@@ -772,6 +774,7 @@ def evaluate_grove_scorecard_gate(
 
         ship = bool(sc["promotion_eligible"])
         sst = str(sc["status"])
+        scope_st = sc.get("fleet_scope_status")
         if ship:
             decision = "ship"
             cov = CoverageDeclaration.complete("reflection")
@@ -790,6 +793,9 @@ def evaluate_grove_scorecard_gate(
         elif sst == "passed" and sc.get("cost_status") != "complete":
             decision = "no_ship_cost_unknown"
             cov = CoverageDeclaration(scope="reflection", status="partial", omitted_count=1)
+        elif sst == "passed" and scope_st is not None and scope_st != "adherent":
+            decision = f"no_ship_scope_{scope_st}"
+            cov = CoverageDeclaration(scope="reflection", status="unknown" if scope_st in ("unmeasured", "unknown", "stale") else "partial", omitted_count=1)
         else:
             decision = "no_ship_below_threshold"
             cov = CoverageDeclaration.complete("reflection")
@@ -815,6 +821,7 @@ def evaluate_grove_scorecard_gate(
             "leakage_detected": sc["leakage_detected"],
             "reasons": list(sc["reasons"]),
             "absence_claimable": False,
+            **({"fleet_scope_status": scope_st, "fleet_scope_score_seal": sc.get("fleet_scope_score_seal")} if scope_st is not None else {}),
         }
 
     return make_envelope(
@@ -991,6 +998,7 @@ def run_grove_cycle(
             contract=manifest.get("capability_contract"),
             expected_capability_id=manifest.get("capability_id"),
             now_utc=manifest.get("now_utc"),
+            fleet_scope_score=manifest.get("fleet_scope_score"),
             source_label=f"{source_label}:scorecard_gate",
         )
         envelopes.append(sc_gate_env)

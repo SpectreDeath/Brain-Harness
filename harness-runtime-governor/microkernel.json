@@ -29,7 +29,8 @@
     "operator_steering_inbox",
     "policy_compile_canonical_hash",
     "capability_contracts_scorecards",
-    "time_window_bounds"
+    "time_window_bounds",
+    "fleet_scope_score"
   ],
   "task_loop": {
     "stages": [

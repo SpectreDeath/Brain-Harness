@@ -40,4 +40,6 @@ Entrypoint script: `.agents/skills/shim-harness-governor/scripts/gov_cli.py`
 | `verify-capability-contract <CONTRACT_JSON>` | Verify a capability contract (`capc:`) with optional `--capability-id`, `--run-file`, `--scorecard-file`, and `--now-utc`. |
 | `time-window <MANIFEST>` | Evaluate time-window bounds, blackout precedence, pause/resume transitions, fleet unknown counts, pack `gov_core.bundle/2`, and export `gov_core.kg_triples/1` verbatim without upgrading verdicts. `absence_claimable` is always `false`. |
 | `verify-time-window <BOUND_JSON>` | Verify a time-window bound (`twb:`) and optional `--decision-file` (`twd:`) against `--surface-id`, `--as-of`, `--expected-bound-hash`, and `--capability-id`. |
+| `fleet-scope <MANIFEST>` | Evaluate fleet scope benchmark cases, Wilson CI interval, explicit denominator, leakage blocking, unmeasured fleet counts, pack `gov_core.bundle/2`, and export `gov_core.kg_triples/1` verbatim without upgrading or dropping any verdict. `absence_claimable` is always `false`. |
+| `verify-fleet-scope <SCORE_JSON>` | Verify a sealed fleet scope score record (`fsco:`) with optional `--manifest` full re-derivation, `--as-of`, `--expected-case-set-hash`, `--expected-fleet-hash`, `--require-fleet-wide`, and `--repo-root`. |
 | `run-pipeline <MANIFEST>` | Run end-to-end session, sandbox, skill precedence, and review pipeline. |
