@@ -1,8 +1,8 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 68,
-  "updated_at_utc": "2026-12-26T22:00:00Z",
+  "connection_count": 69,
+  "updated_at_utc": "2026-12-26T22:15:00Z",
   "roots": [],
   "connections": [
     {
@@ -727,6 +727,16 @@
       "description": "Bound fixture harness-context-economizer/fixtures/slot_protection_manifest.json",
       "expected_sha256": "4f03e6b8603451bcc61ff446bbd1f83d3dc2eac568b5eb58e8d577b1c1dd6574",
       "bound_at_utc": "2026-12-26T22:00:00Z"
+    },
+    {
+      "name": "runtime-governor-regime-defaults-manifest-json",
+      "ref": "conn:runtime-governor-regime-defaults-manifest-json",
+      "kind": "json",
+      "path": "harness-runtime-governor/fixtures/regime_defaults_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-runtime-governor/fixtures/regime_defaults_manifest.json",
+      "expected_sha256": "5da206d48267d7b9b0d317671260d3eeb93b61a49901e0f8414c086db4e8d51a",
+      "bound_at_utc": "2026-12-26T22:15:00Z"
     }
   ]
 }

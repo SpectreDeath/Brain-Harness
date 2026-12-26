@@ -1,0 +1,146 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "regime_defaults_kg_chain",
+  "description": "Evaluate regime-conditional defaults registry (exact regime A on, harmful regime B off with losing cells, unknown regime conservative, evidence-free flip refused, shape-over-label) across residency_adaptation and injection_shield_ttl surfaces and fuse source-rederived regimes, deltas, denominators, and verdicts verbatim into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify regime-conditional defaults resolution, regression attachment, losing-cell retention, evidence-gated flips, and verbatim source-rederived KG fusion.",
+    "tags": [
+      "regime-defaults",
+      "regression-attachment",
+      "losing-cells",
+      "evidence-gated-flip",
+      "residency-adaptation",
+      "injection-shield-ttl",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-26T22:15:00Z",
+    "last_receipt_id": "compb:e7460c8fb2a422f9da72466c159ec2d6a74693eb50de91ff77f77a6142a4ec07",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "regime_defaults",
+      "harness": "harness-runtime-governor",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "regime-defaults",
+        "conn:runtime-governor-regime-defaults-manifest-json",
+        "--as-of",
+        "2026-12-26T12:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "regime_defaults_summary",
+      "harness": "harness-runtime-governor",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "regime-defaults",
+        "conn:runtime-governor-regime-defaults-manifest-json",
+        "--as-of",
+        "2026-12-26T12:00:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of regime-conditional defaults resolutions, regression attachment, flip refusals, and wired surface projections."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.regime_defaults.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "regime_defaults_triples": {
+          "from": "regime_defaults.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused source-rederived regime-conditional defaults verdicts, regimes, deltas, denominators, losing cells, and absence_claimable=false KG triples."
+    }
+  ],
+  "effects_strict": true
+}

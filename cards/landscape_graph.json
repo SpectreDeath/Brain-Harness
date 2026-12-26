@@ -2949,7 +2949,8 @@
         "probe-certify",
         "confinement",
         "oracle-task",
-        "speculative-draft"
+        "speculative-draft",
+        "regime-defaults"
       ],
       "domain_tags": [
         "runtime",
@@ -9364,6 +9365,17 @@
         "harness-security-forensics",
         "harness-security-forensics",
         "harness-reverse-engineering",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
+      "recipe_id": "regime_defaults_kg_chain",
+      "path": "recipes/regime_defaults_kg_chain.json",
+      "description": "Evaluate regime-conditional defaults registry (exact regime A on, harmful regime B off with losing cells, unknown regime conservative, evidence-free flip refused, shape-over-label) across residency_adaptation and injection_shield_ttl surfaces and fuse source-rederived regimes, deltas, denominators, and verdicts verbatim into the Knowledge Graph.",
+      "harnesses": [
+        "harness-runtime-governor",
+        "harness-runtime-governor",
+        "harness-knowledge-graph",
         "harness-knowledge-graph"
       ]
     },
@@ -16001,5 +16013,5 @@
       }
     }
   ],
-  "landscape_sha256": "f0667b958459dc7f1e72c7e5599f6a08fea3e622ecdab3d2898905cdd12704cd"
+  "landscape_sha256": "679ab5466e4103a2eb1ce3d24ffc49eea7f19ec5f6af529a2a8b4f8ac9433271"
 }

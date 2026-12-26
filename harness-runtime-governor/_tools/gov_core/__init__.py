@@ -58,6 +58,13 @@ from .speculative_draft import (
     evaluate_speculative_draft_manifest,
     run_speculative_draft_manifest,
 )
+from .regime_defaults import (
+    REGIME_DEFAULTS_FACET_SCHEMA,
+    REGIME_DEFAULTS_MANIFEST_SCHEMA,
+    REGIME_DEFAULTS_PIPELINE_REPORT_SCHEMA,
+    evaluate_regime_defaults_manifest,
+    run_regime_defaults_manifest,
+)
 from .destructive_guard import (
     DESTRUCTIVE_GUARD_REPORT_SCHEMA,
     DESTRUCTIVE_GUARD_SCHEMA,
@@ -731,5 +738,10 @@ __all__ = [
     "SPECULATIVE_DRAFT_PIPELINE_REPORT_SCHEMA",
     "evaluate_speculative_draft_manifest",
     "run_speculative_draft_manifest",
+    "REGIME_DEFAULTS_FACET_SCHEMA",
+    "REGIME_DEFAULTS_MANIFEST_SCHEMA",
+    "REGIME_DEFAULTS_PIPELINE_REPORT_SCHEMA",
+    "evaluate_regime_defaults_manifest",
+    "run_regime_defaults_manifest",
     "wrap_untrusted_output",
 ]

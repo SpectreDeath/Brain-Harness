@@ -242,3 +242,14 @@ entrypoints:
         fixtures/speculative_draft_manifest.json --as-of 2026-12-26T12:00:00Z --detail summary
       workdir: .
       expected_output: Case-SpecDraft-1
+  regime-defaults-fixtures:
+    description: Evaluate regime-conditional defaults registry (exact regime A on,
+      harmful regime B off with losing cells, unknown regime conservative, evidence-free
+      flip refused, shape-over-label) across residency_adaptation and injection_shield_ttl
+      with source-rederived KG export.
+    write_path: false
+    steps:
+    - command: python .agents/skills/shim-harness-governor/scripts/gov_cli.py regime-defaults
+        fixtures/regime_defaults_manifest.json --as-of 2026-12-26T12:00:00Z --detail summary
+      workdir: .
+      expected_output: Case-RegimeDefaults-1
