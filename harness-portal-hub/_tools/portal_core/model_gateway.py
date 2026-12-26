@@ -925,10 +925,26 @@ def _route_single_request(
     reason_codes: list[str] = []
     trace: list[dict[str, Any]] = []
 
-    def _fp_fields(chosen_label: str | None) -> dict[str, Any]:
-        base = dict(fingerprint_views.get(chosen_label) or gateway_fingerprint_fields(None)) if chosen_label else dict(gateway_fingerprint_fields(None))
+    def _fp_fields(chosen_label: str | None, refused_codes: list[str] | None = None) -> dict[str, Any]:
+        mismatch_eps = sorted(k for k, v in fingerprint_views.items() if v["fingerprint_status"] == "mismatch")
+        if chosen_label:
+            base = dict(fingerprint_views.get(chosen_label) or gateway_fingerprint_fields(None))
+        else:
+            refused_mismatch_eps = [
+                t["endpoint"]
+                for t in trace
+                if isinstance(t, dict)
+                and t.get("fingerprint_status") == "mismatch"
+                and t.get("endpoint") in fingerprint_views
+            ]
+            if not refused_mismatch_eps and refused_codes and "fingerprint_mismatch" in refused_codes:
+                refused_mismatch_eps = mismatch_eps
+            if refused_mismatch_eps:
+                base = dict(fingerprint_views[refused_mismatch_eps[0]])
+            else:
+                base = dict(gateway_fingerprint_fields(None))
         base["fingerprint_enforcement"] = fingerprint_enforcement
-        base["fingerprint_mismatch_endpoints"] = sorted(k for k, v in fingerprint_views.items() if v["fingerprint_status"] == "mismatch")
+        base["fingerprint_mismatch_endpoints"] = mismatch_eps
         return base
 
     def _pause(codes: list[str], pause_state_obj: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -975,7 +991,7 @@ def _route_single_request(
             "expires_at_utc": expires_at_utc,
             "ledger_debit": debit_body,
         }
-        body.update(_fp_fields(None))
+        body.update(_fp_fields(None, codes))
         body["decision_seal"] = compute_decision_seal(body)
         return body
 
@@ -1023,7 +1039,7 @@ def _route_single_request(
             "expires_at_utc": expires_at_utc,
             "ledger_debit": debit_body,
         }
-        body.update(_fp_fields(None))
+        body.update(_fp_fields(None, codes))
         body["decision_seal"] = compute_decision_seal(body)
         return body
 
@@ -1623,6 +1639,36 @@ def verify_routing_decision(
             raise TargetFailure("integrity", f"Routed decision cannot carry blocked fingerprint_status={fps!r} under {enf}", operation="verify_routing_decision")
         if fps == "corroborated" and not dec.get("fingerprint_bank_digest"):
             raise TargetFailure("integrity", "fingerprint_status='corroborated' requires a pinned fingerprint_bank_digest", operation="verify_routing_decision")
+        chosen_ep = dec.get("chosen_endpoint")
+        mismatch_eps = dec.get("fingerprint_mismatch_endpoints")
+        if mismatch_eps is not None:
+            if not isinstance(mismatch_eps, list) or not all(isinstance(x, str) and x for x in mismatch_eps):
+                raise TargetFailure("integrity", "fingerprint_mismatch_endpoints must be a list of non-empty strings", operation="verify_routing_decision")
+            if chosen_ep is not None and chosen_ep in mismatch_eps:
+                raise TargetFailure("integrity", f"Chosen endpoint {chosen_ep!r} cannot appear in fingerprint_mismatch_endpoints", operation="verify_routing_decision")
+        if fps == "mismatch":
+            if not dec.get("fingerprint_bank_digest"):
+                raise TargetFailure("integrity", "fingerprint_status='mismatch' requires a pinned fingerprint_bank_digest", operation="verify_routing_decision")
+            fiv = dec.get("fingerprint_interval")
+            if not isinstance(fiv, dict) or fiv.get("lower") is None or fiv.get("upper") is None:
+                raise TargetFailure("integrity", "fingerprint_status='mismatch' requires a bound fingerprint_interval", operation="verify_routing_decision")
+            if not mismatch_eps:
+                raise TargetFailure("integrity", "fingerprint_status='mismatch' requires non-empty fingerprint_mismatch_endpoints", operation="verify_routing_decision")
+        trace_list = dec.get("fallback_chain_trace")
+        reason_codes_list = dec.get("reason_codes") if isinstance(dec.get("reason_codes"), list) else []
+        if isinstance(trace_list, list):
+            if dec.get("decision") == "routed" and chosen_ep is not None:
+                for hop in trace_list:
+                    if isinstance(hop, dict) and hop.get("endpoint") == chosen_ep and hop.get("fingerprint_status") is not None:
+                        if hop.get("fingerprint_status") != fps:
+                            raise TargetFailure("integrity", f"Chosen endpoint {chosen_ep!r} trace fingerprint_status={hop.get('fingerprint_status')!r} disagrees with decision fingerprint_status={fps!r}", operation="verify_routing_decision")
+            elif dec.get("decision") == "refused":
+                has_mismatch_hop = any(isinstance(hop, dict) and hop.get("fingerprint_status") == "mismatch" for hop in trace_list)
+                has_mismatch_reason = "fingerprint_mismatch" in reason_codes_list
+                if (has_mismatch_hop or has_mismatch_reason) and fps != "mismatch":
+                    raise TargetFailure("integrity", f"Refused decision with fingerprint mismatch must carry fingerprint_status='mismatch', got {fps!r}", operation="verify_routing_decision")
+                if fps == "mismatch" and not (has_mismatch_hop or has_mismatch_reason):
+                    raise TargetFailure("integrity", "Refused decision carrying fingerprint_status='mismatch' must reference mismatch in trace or reason_codes", operation="verify_routing_decision")
 
     if "governed_run" in dec:
         if not _is_strict_bool(dec["governed_run"]):

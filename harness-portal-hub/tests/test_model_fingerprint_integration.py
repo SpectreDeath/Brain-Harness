@@ -45,10 +45,14 @@ def test_fixture_verdicts_surface_in_decisions():
     assert d["dec-fp-1"]["decision"] == "routed" and d["dec-fp-1"]["fingerprint_status"] == "corroborated"
     iv = d["dec-fp-1"]["fingerprint_interval"]
     assert 0.0 <= iv["lower"] <= iv["upper"] <= 1.0
-    # (b) other distribution labelled as claimed => mismatch blocks routing, surfaced
+    # (b) other distribution labelled as claimed => mismatch blocks routing, surfaced explicitly on decision
     assert d["dec-fp-2"]["decision"] == "refused"
+    assert d["dec-fp-2"]["fingerprint_status"] == "mismatch"
     assert "fingerprint_mismatch" in d["dec-fp-2"]["reason_codes"]
     assert d["dec-fp-2"]["fingerprint_mismatch_endpoints"] == ["endpoint-B"]
+    assert d["dec-fp-2"]["fingerprint_bank_digest"] == compute_bank_digest(make_bank())
+    iv_b = d["dec-fp-2"]["fingerprint_interval"]
+    assert iv_b is not None and 0.0 <= iv_b["lower"] <= iv_b["upper"] <= 1.0
     assert d["dec-fp-2"]["chosen_endpoint"] is None
     # (c) claimed model absent from bank => unknown (never match), absence false
     assert d["dec-fp-3"]["fingerprint_status"] == "unknown"
@@ -151,6 +155,36 @@ def test_forged_decisions_rejected_by_verify():
     forged["decision_seal"] = compute_decision_seal(forged)
     with pytest.raises(TargetFailure):
         verify_routing_decision(forged)
+    # re-sealed refused-mismatch downgraded to unknown is rejected
+    forged = copy.deepcopy(d["dec-fp-2"])
+    forged["fingerprint_status"] = "unknown"
+    forged["decision_seal"] = compute_decision_seal(forged)
+    with pytest.raises(TargetFailure):
+        verify_routing_decision(forged)
+    # re-sealed mismatch without pinned bank digest is rejected
+    forged = copy.deepcopy(d["dec-fp-2"])
+    forged["fingerprint_bank_digest"] = None
+    forged["decision_seal"] = compute_decision_seal(forged)
+    with pytest.raises(TargetFailure):
+        verify_routing_decision(forged)
+    # re-sealed mismatch with empty mismatch_endpoints is rejected
+    forged = copy.deepcopy(d["dec-fp-2"])
+    forged["fingerprint_mismatch_endpoints"] = []
+    forged["decision_seal"] = compute_decision_seal(forged)
+    with pytest.raises(TargetFailure):
+        verify_routing_decision(forged)
+    # re-sealed routed decision where chosen endpoint appears in its own mismatch list is rejected
+    forged = copy.deepcopy(d["dec-fp-1"])
+    forged["fingerprint_mismatch_endpoints"] = ["endpoint-A"]
+    forged["decision_seal"] = compute_decision_seal(forged)
+    with pytest.raises(TargetFailure):
+        verify_routing_decision(forged)
+    # re-sealed routed decision whose trace status disagrees with decision status is rejected
+    forged = copy.deepcopy(d["dec-fp-1"])
+    forged["fallback_chain_trace"][0]["fingerprint_status"] = "uncertain"
+    forged["decision_seal"] = compute_decision_seal(forged)
+    with pytest.raises(TargetFailure):
+        verify_routing_decision(forged)
     forged = copy.deepcopy(d["dec-fp-1"])
     forged["fingerprint_enforcement"] = "off"
     forged["decision_seal"] = compute_decision_seal(forged)
@@ -223,6 +257,14 @@ def test_kg_export_preserves_verdict_interval_and_digest_verbatim():
         s = f"routing_decision:{dec['decision_id']}"
         assert objs(s, "has_fingerprint_status") == [dec["fingerprint_status"]]
         assert objs(s, "has_fingerprint_absence_claimable") == ["false"]
+    # Refused-mismatch decision preserves mismatch verdict, digest, interval, and mismatch endpoint(s) in KG verbatim.
+    s2 = "routing_decision:dec-fp-2"
+    b_verdict = data["fingerprint_verdicts"]["endpoint-B"]
+    assert objs(s2, "has_fingerprint_status") == ["mismatch"]
+    assert objs(s2, "has_fingerprint_bank_digest") == [b_verdict["bank_digest"]]
+    assert objs(s2, "has_fingerprint_interval_lower") == [str(b_verdict["interval"]["lower"])]
+    assert objs(s2, "has_fingerprint_interval_upper") == [str(b_verdict["interval"]["upper"])]
+    assert objs(s2, "has_fingerprint_mismatch_endpoint") == ["endpoint-B"]
     all_status = [t["object"] for t in triples if t["predicate"] == "has_fingerprint_status"]
     assert set(all_status) <= {"corroborated", "mismatch", "uncertain", "unknown"}
     assert all_status.count("corroborated") == sum(1 for v in data["fingerprint_verdicts"].values() if v["identity_status"] == "corroborated") + sum(

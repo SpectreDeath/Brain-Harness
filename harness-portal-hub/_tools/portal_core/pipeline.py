@@ -161,6 +161,9 @@ def export_kg_triples(bundle: dict[str, Any]) -> dict[str, Any]:
                     triples.append({"subject": dsubj, "predicate": "has_fingerprint_interval_lower", "object": str(fiv.get("lower")), "provenance": ev, "inferred": False})
                     triples.append({"subject": dsubj, "predicate": "has_fingerprint_interval_upper", "object": str(fiv.get("upper")), "provenance": ev, "inferred": False})
                     triples.append({"subject": dsubj, "predicate": "has_fingerprint_absence_claimable", "object": "false", "provenance": ev, "inferred": False})
+                    if dec["fingerprint_status"] == "mismatch":
+                        for mep in dec.get("fingerprint_mismatch_endpoints") or []:
+                            triples.append({"subject": dsubj, "predicate": "has_fingerprint_mismatch_endpoint", "object": str(mep), "provenance": ev, "inferred": False})
             for flabel, fv in sorted((d.get("fingerprint_verdicts") or {}).items()):
                 fsubj = f"model_endpoint:{flabel}"
                 fiv = fv.get("interval") or {}
