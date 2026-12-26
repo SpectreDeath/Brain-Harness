@@ -151,7 +151,7 @@ MAX_DELTA_ABS = 1_000_000.0
 
 MIN_CASES_FLOOR = 5
 MIN_CASES_CEILING = 1_000_000
-MIN_DELTA_LOWER_BOUND_FLOOR = 0.0
+MIN_DELTA_LOWER_BOUND_FLOOR = 0.001
 MIN_DELTA_LOWER_BOUND_CEILING = 1_000.0
 MAX_EVIDENCE_AGE_FLOOR = 60
 MAX_EVIDENCE_AGE_CEILING = 31_536_000
@@ -809,12 +809,14 @@ def _validate_entry_raw(raw: Any, idx: int) -> dict[str, Any]:
         if req_k not in raw or raw[req_k] is None:
             raise RegimeDefaultsFailure("missing_field", f"entries[{idx}] missing required non-null field {req_k!r}")
 
+    entry_seal_present = False
     if "entry_seal" in raw and raw["entry_seal"] is not None:
         seal = raw["entry_seal"]
         if not isinstance(seal, str) or not _ENTRY_SEAL_RX.match(seal):
             raise RegimeDefaultsFailure("invalid_entry_seal", f"entries[{idx}].entry_seal malformed")
         if compute_entry_seal(raw) != seal:
             raise RegimeDefaultsFailure("forged_entry_seal", f"entries[{idx}].entry_seal mismatch against canonical body")
+        entry_seal_present = True
 
     eid = _check_clean_id(raw["entry_id"], f"entries[{idx}].entry_id")
     dname = _check_clean_id(raw["default_name"], f"entries[{idx}].default_name")
@@ -895,6 +897,7 @@ def _validate_entry_raw(raw: Any, idx: int) -> dict[str, Any]:
         "source_surface": surf,
         "fleet_id": flt,
         "capability_id": cap,
+        "entry_seal_present": entry_seal_present,
     }
 
 
@@ -910,12 +913,14 @@ def _validate_evidence_raw(raw: Any, field: str) -> dict[str, Any]:
         if req_k not in raw or raw[req_k] is None:
             raise RegimeDefaultsFailure("missing_field", f"{field} missing required non-null field {req_k!r}")
 
+    evidence_seal_present = False
     if "evidence_seal" in raw and raw["evidence_seal"] is not None:
         seal = raw["evidence_seal"]
         if not isinstance(seal, str) or not _EVIDENCE_SEAL_RX.match(seal):
             raise RegimeDefaultsFailure("invalid_evidence_seal", f"{field}.evidence_seal malformed")
         if compute_evidence_seal(raw) != seal:
             raise RegimeDefaultsFailure("forged_evidence_seal", f"{field}.evidence_seal mismatch against canonical body")
+        evidence_seal_present = True
 
     evid = _check_clean_id(raw["evidence_id"], f"{field}.evidence_id")
     dname = _check_clean_id(raw["default_name"], f"{field}.default_name")
@@ -985,6 +990,7 @@ def _validate_evidence_raw(raw: Any, field: str) -> dict[str, Any]:
         "source_surface": surf,
         "fleet_id": flt,
         "capability_id": cap,
+        "evidence_seal_present": evidence_seal_present,
     }
 
 
@@ -1046,8 +1052,10 @@ def _classify_entry_by_shape(
         )
     stale = age_s > policy["max_evidence_age_seconds"]
 
+    has_seal = bool(entry.get("entry_seal_present"))
     has_measurements = (
-        entry["regime_complete"]
+        has_seal
+        and entry["regime_complete"]
         and entry["measured_delta"] is not None
         and entry["delta_interval"] is not None
         and entry["sample_size"] is not None
@@ -1100,6 +1108,7 @@ def _classify_entry_by_shape(
         "conservative_value": entry["conservative_value"],
         "effective_value": effective_value,
         "shape_status": shape_status,
+        "entry_seal_present": has_seal,
         "measured_by_shape": shape_status == "measured",
         "harmful_in_regime": harmful,
         "regression_attached": harmful,
@@ -1536,7 +1545,8 @@ def evaluate_regime_defaults(
             prior_dt is not None and ev["_recorded_dt"] <= prior_dt
         )
         ev_has_shape = (
-            ev["measured_delta"] is not None
+            bool(ev.get("evidence_seal_present"))
+            and ev["measured_delta"] is not None
             and ev["delta_interval"] is not None
             and ev["sample_size"] is not None
             and ev["denominator"] is not None
@@ -1681,38 +1691,82 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
     if not isinstance(verdict, str) or verdict not in VERDICTS:
         raise RegimeDefaultsFailure("invalid_verdict", f"Invalid verdict: {verdict!r}")
 
-    validate_policy(report["policy"])
+    eff_policy = validate_policy(report["policy"])
 
     audits = report["entry_audits"]
     if not isinstance(audits, list) or len(audits) != report["entry_count"]:
         raise RegimeDefaultsFailure("rederivation_mismatch", "entry_count != len(entry_audits)")
 
     m_cnt = u_cnt = h_cnt = s_cnt = lc_sum = 0
+    audit_by_id: dict[str, Mapping[str, Any]] = {}
     for a in audits:
         if not isinstance(a, Mapping):
             raise RegimeDefaultsFailure("type_error", "entry_audits item must be an object")
         if a.get("absence_claimable") is not False:
             raise RegimeDefaultsFailure("absence_claim_violation", "entry_audit.absence_claimable must be false")
+        aid = a.get("entry_id")
+        if not isinstance(aid, str) or not aid:
+            raise RegimeDefaultsFailure("rederivation_mismatch", "entry_audit missing valid entry_id")
+        if aid in audit_by_id:
+            raise RegimeDefaultsFailure("rederivation_mismatch", f"Duplicate entry_id in entry_audits: {aid!r}")
+        audit_by_id[aid] = a
+
+        a_md = a.get("measured_delta")
+        a_di = a.get("delta_interval")
+        a_ss = a.get("sample_size")
+        a_den = a.get("denominator")
+        if a_ss is not None and not _is_strict_int(a_ss):
+            raise RegimeDefaultsFailure("rederivation_mismatch", "entry_audit.sample_size must be strict int or null")
+        if a_den is not None and not _is_strict_int(a_den):
+            raise RegimeDefaultsFailure("rederivation_mismatch", "entry_audit.denominator must be strict int or null")
+        if a_ss is not None and a_den is not None and a_ss > a_den:
+            raise RegimeDefaultsFailure("rederivation_mismatch", "entry_audit sample_size > denominator")
+        if a_md is not None and (isinstance(a_md, bool) or not isinstance(a_md, (int, float)) or not math.isfinite(a_md)):
+            raise RegimeDefaultsFailure("rederivation_mismatch", "entry_audit.measured_delta must be finite number or null")
+        if a_di is not None:
+            v_di = _validate_interval(a_di, f"entry_audits[{aid}].delta_interval")
+            if v_di is not None and a_md is not None and not (v_di["lower"] <= float(a_md) <= v_di["upper"]):
+                raise RegimeDefaultsFailure("rederivation_mismatch", f"entry_audit {aid!r} measured_delta outside delta_interval")
+
         st = a.get("shape_status")
         if st == "measured":
             m_cnt += 1
+            if a.get("entry_seal_present") is not True:
+                raise RegimeDefaultsFailure("rederivation_mismatch", "measured entry requires entry_seal_present=True")
             if a.get("harmful_in_regime") is True:
                 raise RegimeDefaultsFailure("rederivation_mismatch", "harmful entry cannot have shape_status='measured'")
-            if a.get("denominator") is None or a.get("delta_interval") is None:
-                raise RegimeDefaultsFailure("rederivation_mismatch", "measured entry requires denominator and delta_interval")
+            if a_den is None or a_di is None or a_md is None or a_ss is None:
+                raise RegimeDefaultsFailure("rederivation_mismatch", "measured entry requires measured_delta, sample_size, denominator, and delta_interval")
+            if a.get("stale") is True:
+                raise RegimeDefaultsFailure("rederivation_mismatch", "stale entry cannot have shape_status='measured'")
+            if float(a_md) < 0.0 or float(a_di["upper"]) < 0.0:
+                raise RegimeDefaultsFailure("rederivation_mismatch", "measured entry cannot have negative delta/upper")
+            if a_den < eff_policy["min_cases"] or float(a_di["lower"]) < eff_policy["min_delta_lower_bound"]:
+                raise RegimeDefaultsFailure("rederivation_mismatch", "measured entry violates policy floors")
+            if a.get("effective_value") != a.get("declared_value"):
+                raise RegimeDefaultsFailure("rederivation_mismatch", "measured entry effective_value must match declared_value")
         elif st in ("unmeasured", "below_floor_unmeasured"):
             u_cnt += 1
+            if a.get("effective_value") != a.get("conservative_value"):
+                raise RegimeDefaultsFailure("rederivation_mismatch", "unmeasured entry must resolve to conservative_value")
         elif st == "harmful_off":
             h_cnt += 1
             if a.get("effective_value") != a.get("conservative_value"):
                 raise RegimeDefaultsFailure("rederivation_mismatch", "harmful_off entry must resolve to conservative_value")
+            if a.get("harmful_in_regime") is not True:
+                raise RegimeDefaultsFailure("rederivation_mismatch", "harmful_off entry must set harmful_in_regime=True")
         elif st == "stale":
             s_cnt += 1
+            if a.get("effective_value") != a.get("conservative_value"):
+                raise RegimeDefaultsFailure("rederivation_mismatch", "stale entry must resolve to conservative_value")
         else:
             raise RegimeDefaultsFailure("rederivation_mismatch", f"Invalid entry shape_status: {st!r}")
         lcells = a.get("losing_cells")
         if not isinstance(lcells, list) or len(lcells) != a.get("losing_cell_count"):
             raise RegimeDefaultsFailure("rederivation_mismatch", "losing_cell_count != len(losing_cells)")
+        c_cnt = a.get("cell_count")
+        if not _is_strict_int(c_cnt) or len(lcells) > c_cnt:
+            raise RegimeDefaultsFailure("rederivation_mismatch", "entry_audit losing_cell_count exceeds cell_count")
         lc_sum += len(lcells)
 
     if (
@@ -1729,6 +1783,63 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
         raise RegimeDefaultsFailure("absence_claim_violation", "resolution invalid or absence_claimable != false")
     if res.get("nearest_regime_used") is not False:
         raise RegimeDefaultsFailure("nearest_regime_violation", "nearest_regime_used must be strictly false")
+
+    matched_id = res.get("matched_entry_id")
+    if matched_id is None:
+        if res.get("regime_status") != "unknown":
+            raise RegimeDefaultsFailure("rederivation_mismatch", "resolution without matched_entry_id must have regime_status='unknown'")
+        if any(res.get(k) is not None for k in ("measured_delta", "delta_interval", "sample_size", "denominator")):
+            raise RegimeDefaultsFailure("rederivation_mismatch", "unmatched resolution cannot carry measured_delta/delta_interval/sample_size/denominator")
+        if res.get("losing_cells") != []:
+            raise RegimeDefaultsFailure("rederivation_mismatch", "unmatched resolution cannot carry losing_cells")
+        if res.get("conservative_fallback_used") is not True:
+            raise RegimeDefaultsFailure("rederivation_mismatch", "unmatched resolution must set conservative_fallback_used=True")
+        if res.get("regression_attached") is not False:
+            raise RegimeDefaultsFailure("rederivation_mismatch", "unmatched resolution cannot set regression_attached=True")
+    else:
+        if not isinstance(matched_id, str) or matched_id not in audit_by_id:
+            raise RegimeDefaultsFailure("rederivation_mismatch", f"resolution.matched_entry_id {matched_id!r} not found in entry_audits")
+        aud = audit_by_id[matched_id]
+        for rkey, akey in (
+            ("default_name", "default_name"),
+            ("target_regime", "regime"),
+            ("resolved_value", "effective_value"),
+            ("regression_attached", "regression_attached"),
+            ("measured_delta", "measured_delta"),
+            ("delta_interval", "delta_interval"),
+            ("sample_size", "sample_size"),
+            ("denominator", "denominator"),
+            ("losing_cells", "losing_cells"),
+        ):
+            if res.get(rkey) != aud.get(akey):
+                raise RegimeDefaultsFailure(
+                    "rederivation_mismatch",
+                    f"resolution.{rkey} disagrees with matched entry_audit[{matched_id!r}].{akey}",
+                )
+        expected_status_map = {
+            "measured": ("exact_match", False),
+            "harmful_off": ("exact_match_harmful", True),
+            "stale": ("exact_match_stale", True),
+            "unmeasured": ("exact_match_unmeasured", True),
+            "below_floor_unmeasured": ("exact_match_unmeasured", True),
+        }
+        exp_reg_status, exp_cons = expected_status_map[aud["shape_status"]]
+        if res.get("regime_status") != exp_reg_status:
+            raise RegimeDefaultsFailure(
+                "rederivation_mismatch",
+                f"resolution.regime_status {res.get('regime_status')!r} != {exp_reg_status!r} for shape_status {aud['shape_status']!r}",
+            )
+        if res.get("conservative_fallback_used") is not exp_cons:
+            raise RegimeDefaultsFailure(
+                "rederivation_mismatch",
+                f"resolution.conservative_fallback_used must be {exp_cons!r} for shape_status {aud['shape_status']!r}",
+            )
+        if aud["shape_status"] != "measured" and verdict == "measured_applied":
+            raise RegimeDefaultsFailure(
+                "rederivation_mismatch",
+                f"resolution with shape_status={aud['shape_status']!r} cannot read verdict='measured_applied'",
+            )
+
     if res.get("regime_status") == "unknown" and verdict == "measured_applied":
         if not report["flip_results"] or any(f.get("flipped") is not True for f in report["flip_results"]):
             raise RegimeDefaultsFailure("rederivation_mismatch", "unknown regime cannot read verdict='measured_applied'")

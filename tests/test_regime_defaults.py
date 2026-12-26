@@ -735,8 +735,12 @@ def test_boundary_values_at_exact_floors_accepted() -> None:
         }
     )
     assert pol["min_cases"] == 5
-    assert pol["min_delta_lower_bound"] == 0.0
+    assert pol["min_delta_lower_bound"] == 0.001
     assert pol["max_evidence_age_seconds"] == 60
+
+    # Zero lower-bound floor is now rejected fail-closed (Item 0.3).
+    with pytest.raises(rd.RegimeDefaultsFailure, match="out_of_bounds"):
+        rd.validate_policy({"min_delta_lower_bound": 0.0})
 
     ent = rd.build_registry_entry(
         entry_id="ent-floor",
@@ -745,7 +749,7 @@ def test_boundary_values_at_exact_floors_accepted() -> None:
         conservative_value="off",
         regime=REGIME_A,
         measured_delta=0.02,
-        delta_interval={"lower": 0.0, "upper": 0.04, "confidence_level": 0.5},
+        delta_interval={"lower": 0.001, "upper": 0.04, "confidence_level": 0.5},
         sample_size=5,
         denominator=5,
         cells=[{"cell_id": "c1", "delta": 0.02, "sample_size": 5, "outcome": "win"}],
@@ -761,6 +765,136 @@ def test_boundary_values_at_exact_floors_accepted() -> None:
     )
     assert rep["verdict"] == "measured_applied"
     assert rep["resolution"]["resolved_value"] == "on"
+
+
+def test_item0_missing_or_null_entry_seal_never_measured_applied() -> None:
+    # Missing entry_seal and null entry_seal must both fall back to conservative_unmeasured
+    # across core evaluation, KG export, and both projections (Strata #5 Item 0.1).
+    for mode in ("missing", "null"):
+        ent = _entry_a(declared_label="measured")
+        if mode == "missing":
+            del ent["entry_seal"]
+        else:
+            ent["entry_seal"] = None
+
+        rep = rd.evaluate_regime_defaults(
+            case_id=f"case-noseal-{mode}",
+            surface="residency_adaptation",
+            fleet_id="fleet-gov-1",
+            as_of_utc=AS_OF,
+            entries=[ent],
+            target_default="residency.adaptation_mode",
+            target_regime=REGIME_A,
+            conservative_fallback="off",
+        )
+        assert rep["verdict"] == "conservative_unmeasured"
+        assert rep["verdict"] != "measured_applied"
+        assert rep["resolution"]["resolved_value"] == "off"
+        assert rep["resolution"]["conservative_fallback_used"] is True
+        assert rep["entry_audits"][0]["entry_seal_present"] is False
+        assert rep["entry_audits"][0]["measured_by_shape"] is False
+        assert rep["label_contradicts_shape"] is True
+
+        kg = rd.export_regime_defaults_kg_triples(rep)
+        assert any(t["predicate"] == "regime_defaults_verdict" and t["object"] == "conservative_unmeasured" for t in kg["triples"])
+        assert not any(t["predicate"] == "regime_defaults_verdict" and t["object"] == "measured_applied" for t in kg["triples"])
+
+        p_res = rd.project_to_residency_adaptation_default(rep)
+        assert p_res["verdict"] == "conservative_unmeasured"
+        assert p_res["effective_adaptation_mode"] == "off"
+        assert p_res["conservative_fallback_used"] is True
+
+        p_ttl = rd.project_to_injection_shield_ttl_default(rep)
+        assert p_ttl["verdict"] == "conservative_unmeasured"
+        assert p_ttl["effective_freshness_ttl_seconds"] == 3600
+        assert p_ttl["conservative_fallback_used"] is True
+
+        # Re-sealing a forged report that claims shape_status='measured' with entry_seal_present=False fails!
+        forged = copy.deepcopy(rep)
+        forged["entry_audits"][0]["shape_status"] = "measured"
+        forged["entry_audits"][0]["effective_value"] = "on"
+        forged["measured_entry_count"] = 1
+        forged["unmeasured_entry_count"] = 0
+        forged["resolution"]["regime_status"] = "exact_match"
+        forged["resolution"]["resolved_value"] = "on"
+        forged["resolution"]["conservative_fallback_used"] = False
+        forged["verdict"] = "measured_applied"
+        forged["evaluation_seal"] = rd.compute_evaluation_seal(forged)
+        for fn in (
+            rd.verify_evaluation_receipt,
+            rd.export_regime_defaults_kg_triples,
+            rd.project_to_residency_adaptation_default,
+            rd.project_to_injection_shield_ttl_default,
+        ):
+            with pytest.raises(rd.RegimeDefaultsFailure, match="rederivation_mismatch"):
+                fn(forged)
+
+
+def test_item0_no_source_inflated_resolution_rejected_all_surfaces() -> None:
+    # Re-sealed report with inflated resolution measured_delta=999 or denominator=99999
+    # while entry_audits still hold 0.10/16 must be rejected on verify, KG export, and both projections (Item 0.2).
+    rep = rd.evaluate_regime_defaults(
+        case_id="case-inflated",
+        surface="residency_adaptation",
+        fleet_id="fleet-gov-1",
+        as_of_utc=AS_OF,
+        entries=[_entry_a()],
+        target_default="residency.adaptation_mode",
+        target_regime=REGIME_A,
+        conservative_fallback="off",
+    )
+    assert rep["verdict"] == "measured_applied"
+
+    for field, bad_val in (("measured_delta", 999.0), ("denominator", 99999)):
+        forged = copy.deepcopy(rep)
+        forged["resolution"][field] = bad_val
+        forged["evaluation_seal"] = rd.compute_evaluation_seal(forged)
+        for fn in (
+            rd.verify_evaluation_receipt,
+            rd.export_regime_defaults_kg_triples,
+            rd.project_to_residency_adaptation_default,
+            rd.project_to_injection_shield_ttl_default,
+        ):
+            with pytest.raises(rd.RegimeDefaultsFailure, match="rederivation_mismatch"):
+                fn(forged)
+
+
+def test_item0_missing_evidence_seal_never_flips() -> None:
+    good_ev = rd.build_evidence_record(
+        evidence_id="ev-noseal",
+        default_name="residency.adaptation_mode",
+        proposed_value="on",
+        regime=REGIME_B,
+        measured_delta=0.11,
+        delta_interval={"lower": 0.05, "upper": 0.17, "confidence_level": 0.95},
+        sample_size=16,
+        denominator=16,
+        cells=_cells_positive(),
+        recorded_at_utc=NEWER_TS,
+        source_surface="residency_adaptation",
+        fleet_id="fleet-gov-1",
+    )
+    del good_ev["evidence_seal"]
+    rep = rd.evaluate_regime_defaults(
+        case_id="case-ev-noseal",
+        surface="residency_adaptation",
+        fleet_id="fleet-gov-1",
+        as_of_utc=AS_OF,
+        entries=[_entry_b_harmful()],
+        flip_requests=[
+            {
+                "flip_id": "flip-ev-noseal",
+                "default_name": "residency.adaptation_mode",
+                "proposed_value": "on",
+                "regime": REGIME_B,
+                "evidence_record": good_ev,
+            }
+        ],
+    )
+    assert rep["verdict"] == "refused"
+    assert rep["flip_results"][0]["flip_verdict"] == "refused_no_evidence"
+    assert rep["flip_results"][0]["flipped"] is False
+    assert rep["flip_results"][0]["measured"] is False
 
 
 def test_card_both_copies_identical_and_declare_item1_limits() -> None:
