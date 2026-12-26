@@ -610,7 +610,7 @@ def derive_effective_capabilities(profile: Mapping[str, Any]) -> tuple[list[str]
         caps.append("network")
     if profile["env_allowed"]:
         caps.append("env_read")
-    if profile["subprocess_allowed"]:
+    if profile["subprocess_allowed"] and profile["subprocess_allowed_bins"]:
         caps.append("subprocess")
     if profile["host_mounts"]:
         caps.append("host_mounts")
@@ -957,9 +957,17 @@ def check_declared_access(
         if not isinstance(target, str) or not target.strip():
             return False
         allowed_bins = profile["subprocess_allowed_bins"]
+        # Empty allowlist ALWAYS means deny-all (never any-bin!).
         if not allowed_bins:
+            return False
+        t_raw = target.strip()
+        # Reject control chars, encoded traversal, or non-matching path-form variants.
+        if _CONTROL_RX.search(t_raw) or _ENCODED_TRAVERSAL_RX.search(t_raw):
+            return False
+        if t_raw in allowed_bins:
             return True
-        return target.strip() in allowed_bins
+        # No implicit basename/path coercion: /bin/foo never matches bare "foo" or vice versa.
+        return False
     raise ConfinementFailure("unknown_probe_operation", f"Unsupported probe operation {operation!r}")
 
 
@@ -1019,21 +1027,31 @@ def run_confinement_probes(
 
     results: list[dict[str, Any]] = []
     cap_buckets: dict[str, list[str]] = {}
+    seen_probe_ids: set[str] = set()
     hit_count = 0
     miss_count = 0
     ungraded_count = 0
     must_fail_breach_count = 0
+    deny_probe_count = 0
+    allow_probe_count = 0
 
     for idx, p in enumerate(probes):
         if not isinstance(p, Mapping):
             raise ConfinementFailure("invalid_probe", f"probes[{idx}] must be an object")
         pid = str(p.get("probe_id") or f"probe-{idx}")
+        if pid in seen_probe_ids:
+            raise ConfinementFailure("duplicate_probe_id", f"Duplicate probe_id rejected: {pid!r}")
+        seen_probe_ids.add(pid)
         op = p.get("operation")
         expect = p.get("expect")
         if op not in ("fs_read", "fs_write", "network_connect", "env_read", "subprocess"):
             raise ConfinementFailure("invalid_probe", f"probes[{idx}].operation invalid: {op!r}")
         if expect not in ("allow", "deny"):
             raise ConfinementFailure("invalid_probe", f"probes[{idx}].expect must be 'allow' or 'deny'")
+        if expect == "deny":
+            deny_probe_count += 1
+        else:
+            allow_probe_count += 1
 
         started = time.monotonic()
         verdict = "ungraded"
@@ -1093,7 +1111,8 @@ def run_confinement_probes(
         probe_verdict = "unknown"
     elif must_fail_breach_count > 0 or miss_count > 0:
         probe_verdict = "failed"
-    elif ungraded_count > 0:
+    elif ungraded_count > 0 or deny_probe_count == 0:
+        # Negative-control rule (#2): allow-only probe sets with zero deny probes are inconclusive, never pass.
         probe_verdict = "inconclusive"
     else:
         probe_verdict = "passed_within_declared_scope"
@@ -1113,6 +1132,8 @@ def run_confinement_probes(
         "backend_kind": backend_kind,
         "platform_info": plat,
         "probe_count": len(results),
+        "allow_probe_count": allow_probe_count,
+        "deny_probe_count": deny_probe_count,
         "hit_count": hit_count,
         "miss_count": miss_count,
         "ungraded_count": ungraded_count,

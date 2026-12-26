@@ -302,3 +302,44 @@ def test_tamper_and_resealed_verdict_rejected(tmp_path: Path) -> None:
     bc = cf.cross_check_blood_effects(prof, ["fs.read", "subprocess.exec"])
     assert bc["consistent"] is False
     assert bc["violations"] == [{"service": "subprocess.exec", "missing_capability": "subprocess"}]
+
+
+def test_item0_empty_subprocess_bins_deny_all_and_probe_honesty(tmp_path: Path) -> None:
+    # subprocess_allowed=True + empty subprocess_allowed_bins => DENY-ALL, never any-bin!
+    p_empty_bins = _tight_profile(tmp_path, subprocess_allowed=True, subprocess_allowed_bins=[])
+    assert "subprocess" not in p_empty_bins["effective_capabilities"]
+    for cand in ("/bin/anything", "echo", "./runner", "../bin/sh", "python"):
+        assert cf.check_declared_access(p_empty_bins, "subprocess", cand) is False
+
+    # Missing subprocess_allowed_bins also defaults to deny-all.
+    p_missing = cf.build_confinement_profile({"profile_id": "prof-miss-bins", "subprocess_allowed": True})
+    assert cf.check_declared_access(p_missing, "subprocess", "/bin/anything") is False
+
+    # Explicit bin allowlist matches strictly (no basename/path coercion).
+    p_exact_bin = _tight_profile(tmp_path, subprocess_allowed=True, subprocess_allowed_bins=["/usr/bin/echo"])
+    assert "subprocess" in p_exact_bin["effective_capabilities"]
+    assert cf.check_declared_access(p_exact_bin, "subprocess", "/usr/bin/echo") is True
+    assert cf.check_declared_access(p_exact_bin, "subprocess", "echo") is False
+    assert cf.check_declared_access(p_exact_bin, "subprocess", "/usr/bin/../bin/echo") is False
+    assert cf.check_declared_access(p_exact_bin, "subprocess", "/bin/anything") is False
+
+    # Duplicate probe_id rejected (never double-counted).
+    with pytest.raises(cf.ConfinementFailure, match="duplicate_probe_id"):
+        cf.run_confinement_probes(
+            p_empty_bins,
+            [
+                {"probe_id": "dup-1", "operation": "fs_read", "target": str(tmp_path / "secret" / "a"), "expect": "deny"},
+                {"probe_id": "dup-1", "operation": "fs_read", "target": str(tmp_path / "secret" / "b"), "expect": "deny"},
+            ],
+        )
+
+    # Allow-only probe set (zero deny/negative-control probes) => inconclusive/unknown, never pass!
+    allow_only = cf.run_confinement_probes(
+        p_exact_bin,
+        [{"probe_id": "allow-1", "operation": "fs_read", "target": str(tmp_path / "ro" / "a.txt"), "expect": "allow"}],
+    )
+    assert allow_only["deny_probe_count"] == 0
+    assert allow_only["allow_probe_count"] == 1
+    assert allow_only["probe_verdict"] == "inconclusive"
+    assert allow_only["overall_verdict"] == "unknown"
+    assert allow_only["absence_claimable"] is False
