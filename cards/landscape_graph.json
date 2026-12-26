@@ -2428,6 +2428,7 @@
         "connections-export",
         "connections-import",
         "connections-map",
+        "traffic-contract",
         "discover-api",
         "route-model"
       ],
@@ -9413,6 +9414,17 @@
       ]
     },
     {
+      "recipe_id": "traffic_contract_kg_chain",
+      "path": "recipes/traffic_contract_kg_chain.json",
+      "description": "Ingest offline synthetic HAR captures through the fail-closed redaction gate, derive candidate typed contracts, run offline replay checks and API-discovery interplay, and fuse candidate status + redaction counts verbatim into the Knowledge Graph (zero held values).",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-portal-hub",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
       "recipe_id": "ui_ux_kg_chain",
       "path": "recipes/ui_ux_kg_chain.json",
       "description": "UI/UX pattern library, failing accessibility gates, and declared-root design-token/component inventory -> Knowledge Graph fusion and exported triples.",
@@ -15941,5 +15953,5 @@
       }
     }
   ],
-  "landscape_sha256": "7445c32c542679cc732876dd84c050dbfcb9135ebe7ddf7dba785ab7d42c01e8"
+  "landscape_sha256": "1c45cfa0da1fa05d629cda922a7539f7f644ad11090372091f7f18aebaeb9a01"
 }

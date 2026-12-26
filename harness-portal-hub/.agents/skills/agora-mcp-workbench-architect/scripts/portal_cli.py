@@ -52,6 +52,7 @@ from portal_core.mcp_bridge import (  # noqa: E402
 from portal_core.model_gateway import run_model_gateway_manifest  # noqa: E402
 from portal_core.pipeline import export_kg_triples, run_pipeline, verify_bundle  # noqa: E402
 from portal_core.registry import load_registry, register_portal  # noqa: E402
+from portal_core.traffic_contract import run_traffic_contract_manifest  # noqa: E402
 from portal_transports import call_mcp_live, dispatch_acp_local, fetch_http_readonly  # noqa: E402
 
 
@@ -484,6 +485,23 @@ def cmd_connections_import(bundle_file: str, replace: bool, workspace: str, regi
 def cmd_connections_map(workspace: str, registry: str | None) -> None:
     """Derive a live kg_triples/1 wiring map from the registry and health checks."""
     _guarded_run(lambda w: build_wiring_map(w, registry_path=registry), workspace)
+
+
+@cli.command("traffic-contract")
+@click.argument("manifest", type=click.Path(exists=True, dir_okay=False))
+@click.option("--detail", type=click.Choice(["auto", "summary", "complete"]), default="summary", show_default=True)
+@click.option("-o", "--output", type=click.Path(dir_okay=False), default=None)
+def cmd_traffic_contract(manifest: str, detail: str, output: str | None) -> None:
+    """Ingest offline HAR captures through redaction gate, derive candidate contracts, replay-check, and export KG triples."""
+    def _run(path: str) -> dict[str, Any]:
+        report = run_traffic_contract_manifest(path)
+        payload = {k: v for k, v in report.items() if k not in ("bundle", "kg_triples")} if detail == "summary" else report
+        if output:
+            out_p = Path(output)
+            out_p.parent.mkdir(parents=True, exist_ok=True)
+            out_p.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        return payload
+    _guarded_run(_run, manifest)
 
 
 @cli.command("discover-api")

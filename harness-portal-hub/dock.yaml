@@ -72,3 +72,13 @@ entrypoints:
         discover-api fixtures/api_surface_manifest.json --detail summary
       workdir: .
       expected_output: api-surface-01
+  traffic-contract-fixtures:
+    description: Ingest offline synthetic HAR captures through fail-closed redaction,
+      derive candidate typed contracts, run offline replay checks & API-discovery
+      interplay, and export KG triples verbatim (no live capture/replay).
+    write_path: false
+    steps:
+    - command: python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py
+        traffic-contract fixtures/traffic_contract_manifest.json --detail summary
+      workdir: .
+      expected_output: Case-TrafficContract-1

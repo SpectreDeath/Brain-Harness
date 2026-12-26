@@ -1,0 +1,141 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "traffic_contract_kg_chain",
+  "description": "Ingest offline synthetic HAR captures through the fail-closed redaction gate, derive candidate typed contracts, run offline replay checks and API-discovery interplay, and fuse candidate status + redaction counts verbatim into the Knowledge Graph (zero held values).",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify offline HAR redaction-first gating, candidate contract derivation, conflict variant preservation, offline replay mismatch honesty, and verbatim KG fusion.",
+    "tags": [
+      "traffic-contract",
+      "har",
+      "redaction",
+      "api-discovery",
+      "knowledge-graph",
+      "security"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-26T19:32:26Z",
+    "last_receipt_id": "compb:67b97558285e1629d58c8a4beff789707594151b892e03464e751e72ac0820a3",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "traffic_contract",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "traffic-contract",
+        "conn:portal-hub-traffic-contract-manifest-json",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "traffic_contract_summary",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "traffic-contract",
+        "conn:portal-hub-traffic-contract-manifest-json",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of offline HAR candidate contracts, redaction counts, and replay verdicts."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.traffic_contract.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "traffic_contract_triples": {
+          "from": "traffic_contract.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused verbatim traffic-derived candidate KG triples (never upgrades candidate, zero held values)."
+    }
+  ],
+  "effects_strict": true
+}

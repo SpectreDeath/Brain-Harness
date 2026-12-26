@@ -62,6 +62,12 @@ from .model_gateway import (
 )
 from .pipeline import export_kg_triples, run_pipeline, verify_bundle
 from .registry import ALL_PORTAL_KINDS, load_registry, register_portal
+from .traffic_contract import (
+    TRAFFIC_CONTRACT_MANIFEST_SCHEMA,
+    TRAFFIC_CONTRACT_REPORT_SCHEMA,
+    evaluate_traffic_contract_manifest,
+    run_traffic_contract_manifest,
+)
 
 __all__ = [
     "ALL_PORTAL_KINDS",
@@ -128,6 +134,10 @@ __all__ = [
     "run_api_surface_manifest",
     "run_model_gateway_manifest",
     "run_pipeline",
+    "run_traffic_contract_manifest",
+    "TRAFFIC_CONTRACT_MANIFEST_SCHEMA",
+    "TRAFFIC_CONTRACT_REPORT_SCHEMA",
+    "evaluate_traffic_contract_manifest",
     "scrub_uri_credentials",
     "serve_connection",
     "sha256_hex",
