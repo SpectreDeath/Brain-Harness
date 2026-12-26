@@ -1,0 +1,470 @@
+{
+  "schema": "ctx_core.residency_manifest/1",
+  "case_id": "Case-Residency-1",
+  "as_of_utc": "2026-12-26T12:00:00Z",
+  "fleet_id": "fleet-ctx-1",
+  "notes": "Synthetic generic-label fixture for measured working-set residency planning under hard tier budgets (Strata #1).",
+  "cases": [
+    {
+      "case_id": "case-a-fits-hot",
+      "surface": "context_economizer",
+      "tier_budgets": {
+        "hot": 120,
+        "warm": 200,
+        "cold": 400
+      },
+      "items": [
+        {
+          "schema": "residency_planner.item/1",
+          "item_id": "ctx-item-1",
+          "declared_tier": "hot",
+          "size": 40,
+          "pinned": false,
+          "source_surface": "context_economizer"
+        },
+        {
+          "schema": "residency_planner.item/1",
+          "item_id": "ctx-item-2",
+          "declared_tier": "hot",
+          "size": 40,
+          "pinned": false,
+          "source_surface": "context_economizer"
+        }
+      ],
+      "access_events": [
+        {
+          "step": 0,
+          "item_id": "ctx-item-1"
+        },
+        {
+          "step": 1,
+          "item_id": "ctx-item-2"
+        },
+        {
+          "step": 2,
+          "item_id": "ctx-item-1"
+        }
+      ],
+      "policy": {
+        "adaptation_mode": "off"
+      },
+      "profile": null
+    },
+    {
+      "case_id": "case-b-overflow-evicts-coldest",
+      "surface": "context_economizer",
+      "tier_budgets": {
+        "hot": 100,
+        "warm": 200,
+        "cold": 400
+      },
+      "items": [
+        {
+          "schema": "residency_planner.item/1",
+          "item_id": "ctx-hot-a",
+          "declared_tier": "hot",
+          "size": 50,
+          "pinned": false,
+          "source_surface": "context_economizer"
+        },
+        {
+          "schema": "residency_planner.item/1",
+          "item_id": "ctx-hot-b",
+          "declared_tier": "hot",
+          "size": 50,
+          "pinned": false,
+          "source_surface": "context_economizer"
+        },
+        {
+          "schema": "residency_planner.item/1",
+          "item_id": "ctx-warm-c",
+          "declared_tier": "warm",
+          "size": 50,
+          "pinned": false,
+          "source_surface": "context_economizer"
+        }
+      ],
+      "access_events": [
+        {
+          "step": 0,
+          "item_id": "ctx-hot-b"
+        },
+        {
+          "step": 1,
+          "item_id": "ctx-hot-a"
+        },
+        {
+          "step": 2,
+          "item_id": "ctx-hot-a"
+        },
+        {
+          "step": 3,
+          "item_id": "ctx-warm-c"
+        },
+        {
+          "step": 4,
+          "item_id": "ctx-warm-c"
+        },
+        {
+          "step": 5,
+          "item_id": "ctx-warm-c"
+        }
+      ],
+      "policy": {
+        "adaptation_mode": "on",
+        "adapt_every": 4,
+        "adapt_swaps": 1,
+        "decay": 0.5
+      },
+      "profile": null
+    },
+    {
+      "case_id": "case-c-profile-prefill-hits",
+      "surface": "context_economizer",
+      "tier_budgets": {
+        "hot": 100,
+        "warm": 200,
+        "cold": 400
+      },
+      "items": [
+        {
+          "schema": "residency_planner.item/1",
+          "item_id": "ctx-item-a",
+          "declared_tier": "warm",
+          "size": 50,
+          "pinned": false,
+          "source_surface": "context_economizer"
+        },
+        {
+          "schema": "residency_planner.item/1",
+          "item_id": "ctx-item-b",
+          "declared_tier": "hot",
+          "size": 50,
+          "pinned": false,
+          "source_surface": "context_economizer"
+        },
+        {
+          "schema": "residency_planner.item/1",
+          "item_id": "ctx-item-c",
+          "declared_tier": "warm",
+          "size": 50,
+          "pinned": false,
+          "source_surface": "context_economizer"
+        }
+      ],
+      "access_events": [
+        {
+          "step": 0,
+          "item_id": "ctx-item-c"
+        },
+        {
+          "step": 1,
+          "item_id": "ctx-item-a"
+        },
+        {
+          "step": 2,
+          "item_id": "ctx-item-c"
+        }
+      ],
+      "policy": {
+        "adaptation_mode": "off"
+      },
+      "profile": {
+        "schema": "residency_planner.profile/1",
+        "profile_id": "prof-case-c",
+        "surface": "context_economizer",
+        "fleet_id": "fleet-ctx-1",
+        "created_at_utc": "2026-12-26T11:30:00Z",
+        "observations": [
+          {
+            "item_id": "ctx-item-a",
+            "observed_hits": 18,
+            "last_use_step": 10,
+            "size": 50
+          },
+          {
+            "item_id": "ctx-item-b",
+            "observed_hits": 2,
+            "last_use_step": 1,
+            "size": 50
+          },
+          {
+            "item_id": "ctx-item-c",
+            "observed_hits": 25,
+            "last_use_step": 12,
+            "size": 50
+          }
+        ],
+        "provenance": {
+          "source_label": "ctx-trace-fixture-1",
+          "recorded_at_utc": "2026-12-26T11:30:00Z",
+          "derivation": "freq-rank-v1"
+        },
+        "declared_label": "recorded",
+        "profile_seal": "rspp:79525066f07ce48f1bfdc4399d03edffdcd8d763e577964fb34444067aec2b6b"
+      }
+    },
+    {
+      "case_id": "case-d-miss-reads-unknown",
+      "surface": "context_economizer",
+      "tier_budgets": {
+        "hot": 100,
+        "warm": 200,
+        "cold": 400
+      },
+      "items": [
+        {
+          "schema": "residency_planner.item/1",
+          "item_id": "ctx-known-1",
+          "declared_tier": "hot",
+          "size": 40,
+          "pinned": false,
+          "source_surface": "context_economizer"
+        }
+      ],
+      "access_events": [
+        {
+          "step": 0,
+          "item_id": "ctx-known-1"
+        },
+        {
+          "step": 1,
+          "item_id": "ctx-missing-item"
+        }
+      ],
+      "policy": {
+        "adaptation_mode": "off"
+      },
+      "profile": null
+    },
+    {
+      "case_id": "case-e-adaptation-off-static",
+      "surface": "context_economizer",
+      "tier_budgets": {
+        "hot": 100,
+        "warm": 200,
+        "cold": 400
+      },
+      "items": [
+        {
+          "schema": "residency_planner.item/1",
+          "item_id": "ctx-st-a",
+          "declared_tier": "hot",
+          "size": 50,
+          "pinned": false,
+          "source_surface": "context_economizer"
+        },
+        {
+          "schema": "residency_planner.item/1",
+          "item_id": "ctx-st-b",
+          "declared_tier": "hot",
+          "size": 50,
+          "pinned": false,
+          "source_surface": "context_economizer"
+        },
+        {
+          "schema": "residency_planner.item/1",
+          "item_id": "ctx-st-c",
+          "declared_tier": "warm",
+          "size": 50,
+          "pinned": false,
+          "source_surface": "context_economizer"
+        },
+        {
+          "schema": "residency_planner.item/1",
+          "item_id": "ctx-st-d",
+          "declared_tier": "warm",
+          "size": 50,
+          "pinned": false,
+          "source_surface": "context_economizer"
+        }
+      ],
+      "access_events": [
+        {
+          "step": 0,
+          "item_id": "ctx-st-c"
+        },
+        {
+          "step": 1,
+          "item_id": "ctx-st-a"
+        },
+        {
+          "step": 2,
+          "item_id": "ctx-st-d"
+        },
+        {
+          "step": 3,
+          "item_id": "ctx-st-b"
+        }
+      ],
+      "policy": {
+        "adaptation_mode": "off"
+      },
+      "profile": null
+    },
+    {
+      "case_id": "case-f-harmful-adaptation-surfaced",
+      "surface": "context_economizer",
+      "tier_budgets": {
+        "hot": 100,
+        "warm": 200,
+        "cold": 400
+      },
+      "items": [
+        {
+          "schema": "residency_planner.item/1",
+          "item_id": "ctx-ad-a",
+          "declared_tier": "hot",
+          "size": 50,
+          "pinned": false,
+          "source_surface": "context_economizer"
+        },
+        {
+          "schema": "residency_planner.item/1",
+          "item_id": "ctx-ad-b",
+          "declared_tier": "hot",
+          "size": 50,
+          "pinned": false,
+          "source_surface": "context_economizer"
+        },
+        {
+          "schema": "residency_planner.item/1",
+          "item_id": "ctx-ad-c",
+          "declared_tier": "warm",
+          "size": 50,
+          "pinned": false,
+          "source_surface": "context_economizer"
+        },
+        {
+          "schema": "residency_planner.item/1",
+          "item_id": "ctx-ad-d",
+          "declared_tier": "warm",
+          "size": 50,
+          "pinned": false,
+          "source_surface": "context_economizer"
+        }
+      ],
+      "access_events": [
+        {
+          "step": 0,
+          "item_id": "ctx-ad-c"
+        },
+        {
+          "step": 1,
+          "item_id": "ctx-ad-a"
+        },
+        {
+          "step": 2,
+          "item_id": "ctx-ad-d"
+        },
+        {
+          "step": 3,
+          "item_id": "ctx-ad-b"
+        },
+        {
+          "step": 4,
+          "item_id": "ctx-ad-c"
+        },
+        {
+          "step": 5,
+          "item_id": "ctx-ad-a"
+        },
+        {
+          "step": 6,
+          "item_id": "ctx-ad-d"
+        },
+        {
+          "step": 7,
+          "item_id": "ctx-ad-b"
+        }
+      ],
+      "policy": {
+        "adaptation_mode": "on",
+        "adapt_every": 1,
+        "adapt_swaps": 1,
+        "decay": 0.5
+      },
+      "declared_label": "optimal",
+      "profile": null
+    },
+    {
+      "case_id": "case-g-knowledge-image-mount",
+      "surface": "knowledge_image_mount",
+      "tier_budgets": {
+        "hot": 1024,
+        "warm": 4096,
+        "cold": 8192
+      },
+      "knowledge_image_manifest": {
+        "schema": "knowledge_image.manifest/1",
+        "image_id": "image-residency-case-a",
+        "image_name": "Case-A Residency Image",
+        "created_at": "2026-12-26T10:00:00Z",
+        "ttl_seconds": 86400,
+        "authority_label": "standard",
+        "provenance": {
+          "origin_label": "origin-residency-alpha",
+          "captured_at": "2026-12-26T10:00:00Z",
+          "derivation": "residency-fixture-v1"
+        },
+        "entries": [
+          {
+            "entry_id": "entry-c1",
+            "kind": "claim",
+            "claim_id": "claim-1",
+            "stance": "support",
+            "content": "Subject-1 working set claim for Case-A residency bridge.",
+            "provenance": {
+              "origin_label": "origin-sensor-1",
+              "captured_at": "2026-12-26T10:00:00Z",
+              "derivation": "drv-res-1"
+            },
+            "temporal": {
+              "valid_from": "2026-12-01T00:00:00Z",
+              "valid_until": "2027-01-31T23:59:59Z"
+            },
+            "authority_label": "reviewed",
+            "entry_digest": "sha256:e9e54030cd54571a8d28d8bcafaa0eeaed1ab4d0414e1a733663df83f69e4d5f"
+          },
+          {
+            "entry_id": "entry-s1",
+            "kind": "source",
+            "claim_id": "claim-1",
+            "stance": "qualification",
+            "content": "Supporting source context for Subject-1 in Case-A.",
+            "provenance": {
+              "origin_label": "origin-log-1",
+              "captured_at": "2026-12-26T10:00:00Z",
+              "derivation": "drv-res-2"
+            },
+            "temporal": {
+              "valid_from": "2026-12-01T00:00:00Z",
+              "valid_until": "2027-01-31T23:59:59Z"
+            },
+            "authority_label": "standard",
+            "entry_digest": "sha256:e7fc9328d1af4bbb23ce42e8c5dea496588612d613acba5cfe65d5930c5c74eb"
+          }
+        ],
+        "state_root": "kimg:e2dcf3f0055169afdb7481c670de007beb59539d3497ff25dc8f8a63d8ceded2"
+      },
+      "access_events": [
+        {
+          "step": 0,
+          "item_id": "entry-c1"
+        },
+        {
+          "step": 1,
+          "item_id": "entry-s1"
+        },
+        {
+          "step": 2,
+          "item_id": "entry-c1"
+        }
+      ],
+      "policy": {
+        "adaptation_mode": "off"
+      },
+      "profile": null
+    }
+  ]
+}

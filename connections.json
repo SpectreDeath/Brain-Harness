@@ -1,8 +1,8 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 65,
-  "updated_at_utc": "2026-12-26T20:55:00Z",
+  "connection_count": 66,
+  "updated_at_utc": "2026-12-26T21:20:00Z",
   "roots": [],
   "connections": [
     {
@@ -75,6 +75,16 @@
       "description": "Bound fixture harness-context-economizer/fixtures/ctx_manifest.json",
       "expected_sha256": "8674d43be78f8662c158eb0e3acb292a7f59790793a568dfcab593609eeba2b2",
       "bound_at_utc": "2026-12-18T12:41:09Z"
+    },
+    {
+      "name": "context-economizer-residency-manifest-json",
+      "ref": "conn:context-economizer-residency-manifest-json",
+      "kind": "json",
+      "path": "harness-context-economizer/fixtures/residency_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-context-economizer/fixtures/residency_manifest.json",
+      "expected_sha256": "a543a5ec73459f6c02c6c8ed803fa6a3a8bc9f153e38e35684475e0df6db3dc7",
+      "bound_at_utc": "2026-12-26T21:20:00Z"
     },
     {
       "name": "data-lakehouse-lake-manifest-json",

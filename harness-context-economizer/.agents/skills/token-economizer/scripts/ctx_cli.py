@@ -40,6 +40,7 @@ from ctx_core import (
     reconstruct_request,
     rollback_transcript_to_last_good,
     run_ctx_pipeline,
+    run_residency_manifest,
     sha256_hex,
 )
 from ctx_core.io_guard import bounded_read_json, bounded_read_text
@@ -96,6 +97,21 @@ def cmd_run_pipeline(manifest: Path, detail: str, output: Path | None) -> None:
         emit_json({k: v for k, v in report.items() if k not in ("bundle", "kg_triples")}, output)
     else:
         emit_json(deliver_budgeted_result(report, detail=detail), output)
+
+
+@cli.command("residency-plan")
+@click.argument("manifest", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--as-of", "as_of_utc", type=str, default=None, help="Override UTC timestamp (YYYY-MM-DDTHH:MM:SSZ).")
+@click.option("--detail", type=click.Choice(["summary", "complete"]), default="summary", show_default=True)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_residency_plan(manifest: Path, as_of_utc: str | None, detail: str, output: Path | None) -> None:
+    """Plan measured working-set residency under hard tier budgets and emit verbatim KG triples."""
+    report = run_residency_manifest(manifest, as_of_utc=as_of_utc, budgets=Budgets())
+    if detail == "summary":
+        emit_json({k: v for k, v in report.items() if k not in ("bundle", "kg_triples")}, output)
+    else:
+        emit_json(report, output)
 
 
 @cli.command("trace-record")

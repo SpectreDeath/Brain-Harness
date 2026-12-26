@@ -19,6 +19,16 @@ from .snapshot_delta import (
 from .io_guard import Budgets, TargetFailure, configure_utf8_streams, emit_json, guarded, sanitize_path
 from .pipeline import run_ctx_pipeline
 from .prompt_budget_audit import audit_context_budgets
+from .residency_planner import (
+    RESIDENCY_FACET_SCHEMA,
+    RESIDENCY_MANIFEST_SCHEMA,
+    RESIDENCY_PIPELINE_REPORT_SCHEMA,
+    WIRED_SURFACES,
+    evaluate_residency_manifest,
+    plan_context_economizer_residency,
+    plan_knowledge_image_residency,
+    run_residency_manifest,
+)
 from .transcript_guard import (
     DEFAULT_COMPACTION_SETTINGS,
     adopt_transcript_edit,
@@ -39,7 +49,11 @@ __all__ = [
     "DEFAULT_SNAPSHOT_TTL_SECONDS",
     "ENVELOPE_SCHEMA",
     "FacetAvailability",
+    "RESIDENCY_FACET_SCHEMA",
+    "RESIDENCY_MANIFEST_SCHEMA",
+    "RESIDENCY_PIPELINE_REPORT_SCHEMA",
     "TargetFailure",
+    "WIRED_SURFACES",
     "adopt_transcript_edit",
     "apply_continuation_update",
     "apply_output_filter_bytes",
@@ -62,11 +76,15 @@ __all__ = [
     "make_facet",
     "mark_cache_points",
     "pack_ctx_bundle",
+    "plan_context_economizer_residency",
+    "plan_knowledge_image_residency",
     "plan_overflow_compaction",
     "rank_repomap_symbols",
     "reconstruct_request",
     "rollback_transcript_to_last_good",
     "run_ctx_pipeline",
+    "run_residency_manifest",
+    "evaluate_residency_manifest",
     "sanitize_path",
     "sha256_hex",
     "verify_envelope_integrity",

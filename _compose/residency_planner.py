@@ -1492,8 +1492,13 @@ def build_items_from_knowledge_mount(
     ok, errs = verify_mounted_view(mounted_view)
     if not ok:
         raise ResidencyPlannerFailure("invalid_knowledge_mount", f"Mounted view failed verification: {errs}")
-    if mounted_view.get("status") != "mounted":
-        raise ResidencyPlannerFailure("knowledge_mount_not_mounted", f"status={mounted_view.get('status')!r}")
+    if mounted_view.get("knowledge_status") != "mounted" or mounted_view.get("mounted") is not True:
+        raise ResidencyPlannerFailure(
+            "knowledge_mount_not_mounted",
+            f"knowledge_status={mounted_view.get('knowledge_status')!r}, mounted={mounted_view.get('mounted')!r}",
+        )
+    if mounted_view.get("read_only") is not True:
+        raise ResidencyPlannerFailure("knowledge_mount_not_readonly", "knowledge_image mount must be read_only=True")
     if mounted_view.get("claim_proven") is not False or mounted_view.get("absence_claimable") is not False:
         raise ResidencyPlannerFailure(
             "knowledge_invariant_violation",

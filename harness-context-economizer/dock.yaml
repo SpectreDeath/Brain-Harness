@@ -61,3 +61,13 @@ entrypoints:
         fixtures/ctx_manifest.json --detail summary
       workdir: .
       expected_output: CTX-DEMO-001
+  residency-plan-fixtures:
+    description: Plan measured working-set residency under hard tier budgets across
+      context_economizer and knowledge_image_mount surfaces and export verbatim KG
+      triples.
+    write_path: false
+    steps:
+    - command: python .agents/skills/token-economizer/scripts/ctx_cli.py residency-plan
+        fixtures/residency_manifest.json --as-of 2026-12-26T12:00:00Z --detail summary
+      workdir: .
+      expected_output: Case-Residency-1

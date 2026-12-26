@@ -415,6 +415,7 @@
         "inspect-bundle",
         "kg-export",
         "run-pipeline",
+        "residency-plan",
         "trace-record",
         "trace-verify",
         "transcript-edit",
@@ -9365,6 +9366,17 @@
       ]
     },
     {
+      "recipe_id": "residency_planner_kg_chain",
+      "path": "recipes/residency_planner_kg_chain.json",
+      "description": "Plan measured working-set residency under hard hot/warm/cold tier budgets across context_economizer and verified knowledge_image_mount surfaces (fits hot, overflow evicts coldest with receipt, profile prefill hits, miss reads unknown, adaptation off static, harmful adaptation surfaced) and fuse tier/hit/miss/eviction verdicts verbatim into the Knowledge Graph.",
+      "harnesses": [
+        "harness-context-economizer",
+        "harness-context-economizer",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
       "recipe_id": "session_recall_kg_chain",
       "path": "recipes/session_recall_kg_chain.json",
       "description": "Index raw synthetic sessions from an isolated declared root with zero summarization, verify recall receipts, run fail-closed secret-scan gating, detect stale corpus edits, and fuse ref-and-digest-only KG triples (never passage text).",
@@ -15965,5 +15977,5 @@
       }
     }
   ],
-  "landscape_sha256": "d84cbcf13b6334d043ec97447a20afd19199518a9bf5c7b35c8e5eb18d57af24"
+  "landscape_sha256": "d1cde0bd3f9fa6609e2b0045169ce1fb2058bd40391a67767ad14730c18356e8"
 }
