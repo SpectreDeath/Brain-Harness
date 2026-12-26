@@ -1,0 +1,145 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "slot_protection_kg_chain",
+  "description": "Evaluate side-request slot protection and shared-prefix batching (side summary never evicts main, parallel shared-prefix pays once with per-step shares, LRU + Strata #1 protects recent main, oversize side reclassified, main-label side denied protection, miss reads unknown, side overflow never spills into main) across context_economizer and patchbay_session_graph surfaces and fuse source-rederived slot verdicts verbatim into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify side-request slot protection, LRU main-slot isolation, shared-prefix batching cost accounting, shape-over-label classification, unknown misses, and source-rederived verbatim KG fusion.",
+    "tags": [
+      "slot-protection",
+      "shared-prefix-batching",
+      "lru-slot-assignment",
+      "patchbay-session-graph",
+      "context-economizer",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-26T22:00:00Z",
+    "last_receipt_id": "compb:e55bc939beaf59e442e961e4cc1225991bf1a87117c4049b5775b7c5db2e355d",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "slot_protect",
+      "harness": "harness-context-economizer",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "slot-protect",
+        "conn:context-economizer-slot-protection-manifest-json",
+        "--as-of",
+        "2026-12-26T12:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "slot_protect_summary",
+      "harness": "harness-context-economizer",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "slot-protect",
+        "conn:context-economizer-slot-protection-manifest-json",
+        "--as-of",
+        "2026-12-26T12:00:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of side-request slot protection verdicts, main-slot isolation, shared-prefix savings, reclassifications, and eviction counts."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.slot_protect.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "slot_protection_triples": {
+          "from": "slot_protect.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused verbatim source-rederived slot protection, eviction, and shared-prefix KG triples."
+    }
+  ],
+  "effects_strict": true
+}

@@ -71,3 +71,14 @@ entrypoints:
         fixtures/residency_manifest.json --as-of 2026-12-26T12:00:00Z --detail summary
       workdir: .
       expected_output: Case-Residency-1
+  slot-protect-fixtures:
+    description: Evaluate side-request slot protection and shared-prefix batching
+      across context_economizer and patchbay_session_graph surfaces and export
+      source-rederived KG triples.
+    write_path: false
+    steps:
+    - command: python .agents/skills/token-economizer/scripts/ctx_cli.py slot-protect
+        fixtures/slot_protection_manifest.json --as-of 2026-12-26T12:00:00Z --detail
+        summary
+      workdir: .
+      expected_output: Case-SlotProtect-1

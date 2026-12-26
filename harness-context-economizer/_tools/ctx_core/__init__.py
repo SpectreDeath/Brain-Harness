@@ -29,6 +29,13 @@ from .residency_planner import (
     plan_knowledge_image_residency,
     run_residency_manifest,
 )
+from .slot_protection import (
+    SLOT_PROTECTION_FACET_SCHEMA,
+    SLOT_PROTECTION_MANIFEST_SCHEMA,
+    SLOT_PROTECTION_PIPELINE_REPORT_SCHEMA,
+    evaluate_slot_protection_manifest,
+    run_slot_protection_manifest,
+)
 from .transcript_guard import (
     DEFAULT_COMPACTION_SETTINGS,
     adopt_transcript_edit,
@@ -52,6 +59,9 @@ __all__ = [
     "RESIDENCY_FACET_SCHEMA",
     "RESIDENCY_MANIFEST_SCHEMA",
     "RESIDENCY_PIPELINE_REPORT_SCHEMA",
+    "SLOT_PROTECTION_FACET_SCHEMA",
+    "SLOT_PROTECTION_MANIFEST_SCHEMA",
+    "SLOT_PROTECTION_PIPELINE_REPORT_SCHEMA",
     "TargetFailure",
     "WIRED_SURFACES",
     "adopt_transcript_edit",
@@ -84,7 +94,9 @@ __all__ = [
     "rollback_transcript_to_last_good",
     "run_ctx_pipeline",
     "run_residency_manifest",
+    "run_slot_protection_manifest",
     "evaluate_residency_manifest",
+    "evaluate_slot_protection_manifest",
     "sanitize_path",
     "sha256_hex",
     "verify_envelope_integrity",

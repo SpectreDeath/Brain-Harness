@@ -1,0 +1,503 @@
+{
+  "schema": "ctx_core.slot_protection_manifest/1",
+  "case_id": "Case-SlotProtect-1",
+  "as_of_utc": "2026-12-26T12:00:00Z",
+  "fleet_id": "fleet-ctx-1",
+  "notes": "Synthetic generic-label fixture for side-request slot protection and shared-prefix batching (Strata #3).",
+  "cases": [
+    {
+      "case_id": "case-a-side-summary-protects-main",
+      "surface": "context_economizer",
+      "slots": [
+        {
+          "schema": "slot_protection.slot_spec/1",
+          "slot_id": "slot-0",
+          "slot_role": "main",
+          "capacity_tokens": 8192,
+          "is_primary_main": true
+        },
+        {
+          "schema": "slot_protection.slot_spec/1",
+          "slot_id": "slot-main-1",
+          "slot_role": "main",
+          "capacity_tokens": 8192
+        },
+        {
+          "schema": "slot_protection.slot_spec/1",
+          "slot_id": "slot-side-1",
+          "slot_role": "side",
+          "capacity_tokens": 1024
+        }
+      ],
+      "initial_residents": [
+        {
+          "schema": "slot_protection.initial_resident/1",
+          "session_id": "sess-subject-main-1",
+          "slot_id": "slot-0",
+          "payload_tokens": 6000,
+          "last_use_step": 0,
+          "hit_count": 5,
+          "turn_count": 10,
+          "declared_class": "main_chat"
+        }
+      ],
+      "requests": [
+        {
+          "schema": "slot_protection.request/1",
+          "request_id": "case-a-side-1",
+          "session_id": "sess-subject-side-1",
+          "step": 1,
+          "recorded_at_utc": "2026-12-26T11:50:00Z",
+          "declared_class": "side_summary",
+          "payload_tokens": 400,
+          "turn_count": 1,
+          "access_mode": "admit_or_hit",
+          "declared_role": "side",
+          "source_surface": "context_economizer",
+          "fleet_id": "fleet-ctx-1",
+          "request_seal": "slrq:b5b27cbeeabef30178a45848312cb0bc03650bf958c6cd6d67d8847bdc712e42"
+        },
+        {
+          "schema": "slot_protection.request/1",
+          "request_id": "case-a-side-2",
+          "session_id": "sess-subject-side-2",
+          "step": 2,
+          "recorded_at_utc": "2026-12-26T11:50:00Z",
+          "declared_class": "side_triage",
+          "payload_tokens": 400,
+          "turn_count": 1,
+          "access_mode": "admit_or_hit",
+          "declared_role": "side",
+          "source_surface": "context_economizer",
+          "fleet_id": "fleet-ctx-1",
+          "request_seal": "slrq:d37ec80d80a8e0e8e2d017acc1d64dad42521276a3a67018f097f16e8549c671"
+        },
+        {
+          "schema": "slot_protection.request/1",
+          "request_id": "case-a-side-3",
+          "session_id": "sess-subject-side-3",
+          "step": 3,
+          "recorded_at_utc": "2026-12-26T11:50:00Z",
+          "declared_class": "side_summary",
+          "payload_tokens": 400,
+          "turn_count": 1,
+          "access_mode": "admit_or_hit",
+          "declared_role": "side",
+          "source_surface": "context_economizer",
+          "fleet_id": "fleet-ctx-1",
+          "request_seal": "slrq:189488619dffd0c2ec1c1abb0f831072bad72292f3e8f9cf4024a88fa8b19e5f"
+        },
+        {
+          "schema": "slot_protection.request/1",
+          "request_id": "case-a-side-4",
+          "session_id": "sess-subject-side-4",
+          "step": 4,
+          "recorded_at_utc": "2026-12-26T11:50:00Z",
+          "declared_class": "side_triage",
+          "payload_tokens": 400,
+          "turn_count": 1,
+          "access_mode": "admit_or_hit",
+          "declared_role": "side",
+          "source_surface": "context_economizer",
+          "fleet_id": "fleet-ctx-1",
+          "request_seal": "slrq:71fc14dfa62f08ffb6c8092878d3f34b2b61f9eecfdf4d90e85b7fc488926887"
+        },
+        {
+          "schema": "slot_protection.request/1",
+          "request_id": "case-a-side-5",
+          "session_id": "sess-subject-side-5",
+          "step": 5,
+          "recorded_at_utc": "2026-12-26T11:50:00Z",
+          "declared_class": "side_summary",
+          "payload_tokens": 400,
+          "turn_count": 1,
+          "access_mode": "admit_or_hit",
+          "declared_role": "side",
+          "source_surface": "context_economizer",
+          "fleet_id": "fleet-ctx-1",
+          "request_seal": "slrq:de94895b273ec18755a751354a2aa7e07c74962b24173ba1d067f23e9dd15749"
+        },
+        {
+          "schema": "slot_protection.request/1",
+          "request_id": "case-a-main-hit",
+          "session_id": "sess-subject-main-1",
+          "step": 6,
+          "recorded_at_utc": "2026-12-26T11:50:00Z",
+          "declared_class": "main_chat",
+          "payload_tokens": 6000,
+          "turn_count": 10,
+          "access_mode": "admit_or_hit",
+          "declared_role": "main",
+          "source_surface": "context_economizer",
+          "fleet_id": "fleet-ctx-1",
+          "request_seal": "slrq:c027b9d119a7145353571e31642221fbf6cdef3deca8081c98b82a9f3afbe9dc"
+        }
+      ]
+    },
+    {
+      "case_id": "case-b-parallel-shared-prefix-pays-once",
+      "surface": "patchbay_session_graph",
+      "slots": [
+        {
+          "schema": "slot_protection.slot_spec/1",
+          "slot_id": "slot-0",
+          "slot_role": "main",
+          "capacity_tokens": 8192,
+          "is_primary_main": true
+        },
+        {
+          "schema": "slot_protection.slot_spec/1",
+          "slot_id": "slot-main-1",
+          "slot_role": "main",
+          "capacity_tokens": 8192
+        },
+        {
+          "schema": "slot_protection.slot_spec/1",
+          "slot_id": "slot-side-1",
+          "slot_role": "side",
+          "capacity_tokens": 1024
+        }
+      ],
+      "patchbay_graph": {
+        "schema": "gov_core.patchbay_graph/1",
+        "nodes": [
+          {
+            "node_id": "step-par-1",
+            "node_type": "step",
+            "session_id": "sess-subject-par-1",
+            "step": 1,
+            "recorded_at_utc": "2026-12-26T11:50:00Z",
+            "declared_class": "main_work",
+            "declared_role": "main",
+            "payload_tokens": 1500,
+            "turn_count": 2,
+            "batch_id": "batch-case-b",
+            "prefix_id": "pfx-skills-case-b",
+            "prefix_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "shared_prefix_tokens": 1200
+          },
+          {
+            "node_id": "step-par-2",
+            "node_type": "step",
+            "session_id": "sess-subject-par-2",
+            "step": 1,
+            "recorded_at_utc": "2026-12-26T11:50:00Z",
+            "declared_class": "main_work",
+            "declared_role": "main",
+            "payload_tokens": 1500,
+            "turn_count": 2,
+            "batch_id": "batch-case-b",
+            "prefix_id": "pfx-skills-case-b",
+            "prefix_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "shared_prefix_tokens": 1200
+          },
+          {
+            "node_id": "step-par-3",
+            "node_type": "step",
+            "session_id": "sess-subject-par-3",
+            "step": 1,
+            "recorded_at_utc": "2026-12-26T11:50:00Z",
+            "declared_class": "main_work",
+            "declared_role": "main",
+            "payload_tokens": 1500,
+            "turn_count": 2,
+            "batch_id": "batch-case-b",
+            "prefix_id": "pfx-skills-case-b",
+            "prefix_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "shared_prefix_tokens": 1200
+          },
+          {
+            "node_id": "approval-triage-1",
+            "node_type": "approval",
+            "session_id": "sess-subject-appr-1",
+            "step": 2,
+            "recorded_at_utc": "2026-12-26T11:50:00Z",
+            "declared_class": "side_safety_check",
+            "declared_role": "side",
+            "payload_tokens": 256,
+            "turn_count": 1
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "case-c-lru-protects-recent-main",
+      "surface": "context_economizer",
+      "slots": [
+        {
+          "schema": "slot_protection.slot_spec/1",
+          "slot_id": "slot-0",
+          "slot_role": "main",
+          "capacity_tokens": 8192,
+          "is_primary_main": true
+        },
+        {
+          "schema": "slot_protection.slot_spec/1",
+          "slot_id": "slot-main-1",
+          "slot_role": "main",
+          "capacity_tokens": 8192
+        },
+        {
+          "schema": "slot_protection.slot_spec/1",
+          "slot_id": "slot-side-1",
+          "slot_role": "side",
+          "capacity_tokens": 1024
+        }
+      ],
+      "initial_residents": [
+        {
+          "schema": "slot_protection.initial_resident/1",
+          "session_id": "sess-subject-main-recent",
+          "slot_id": "slot-0",
+          "payload_tokens": 6000,
+          "last_use_step": 20,
+          "hit_count": 8,
+          "turn_count": 12,
+          "declared_class": "main_chat"
+        },
+        {
+          "schema": "slot_protection.initial_resident/1",
+          "session_id": "sess-subject-main-older",
+          "slot_id": "slot-main-1",
+          "payload_tokens": 6000,
+          "last_use_step": 2,
+          "hit_count": 1,
+          "turn_count": 4,
+          "declared_class": "main_chat"
+        }
+      ],
+      "requests": [
+        {
+          "schema": "slot_protection.request/1",
+          "request_id": "case-c-new-main",
+          "session_id": "sess-subject-main-new",
+          "step": 21,
+          "recorded_at_utc": "2026-12-26T11:50:00Z",
+          "declared_class": "main_work",
+          "payload_tokens": 5000,
+          "turn_count": 4,
+          "access_mode": "admit_or_hit",
+          "declared_role": "main",
+          "source_surface": "context_economizer",
+          "fleet_id": "fleet-ctx-1",
+          "request_seal": "slrq:f40c57e5cdc34a794dc276ba774257ad127ea8569ff85f8bba94bb5ebf76130e"
+        },
+        {
+          "schema": "slot_protection.request/1",
+          "request_id": "case-c-recent-hit",
+          "session_id": "sess-subject-main-recent",
+          "step": 22,
+          "recorded_at_utc": "2026-12-26T11:50:00Z",
+          "declared_class": "main_chat",
+          "payload_tokens": 6000,
+          "turn_count": 12,
+          "access_mode": "admit_or_hit",
+          "declared_role": "main",
+          "source_surface": "context_economizer",
+          "fleet_id": "fleet-ctx-1",
+          "request_seal": "slrq:0c2f3f3364859b4563e5117f3acfe149967c4b7ac0ce43049d51125203433d7b"
+        }
+      ]
+    },
+    {
+      "case_id": "case-d-oversize-side-reclassified",
+      "surface": "context_economizer",
+      "slots": [
+        {
+          "schema": "slot_protection.slot_spec/1",
+          "slot_id": "slot-0",
+          "slot_role": "main",
+          "capacity_tokens": 8192,
+          "is_primary_main": true
+        },
+        {
+          "schema": "slot_protection.slot_spec/1",
+          "slot_id": "slot-main-1",
+          "slot_role": "main",
+          "capacity_tokens": 8192
+        },
+        {
+          "schema": "slot_protection.slot_spec/1",
+          "slot_id": "slot-side-1",
+          "slot_role": "side",
+          "capacity_tokens": 1024
+        }
+      ],
+      "initial_residents": [
+        {
+          "schema": "slot_protection.initial_resident/1",
+          "session_id": "sess-subject-main-1",
+          "slot_id": "slot-0",
+          "payload_tokens": 6000,
+          "last_use_step": 0,
+          "hit_count": 5,
+          "turn_count": 10,
+          "declared_class": "main_chat"
+        }
+      ],
+      "requests": [
+        {
+          "schema": "slot_protection.request/1",
+          "request_id": "case-d-oversize-side",
+          "session_id": "sess-subject-oversize-side",
+          "step": 1,
+          "recorded_at_utc": "2026-12-26T11:50:00Z",
+          "declared_class": "side_summary",
+          "payload_tokens": 4096,
+          "turn_count": 1,
+          "access_mode": "admit_or_hit",
+          "declared_role": "side",
+          "declared_label": "side",
+          "source_surface": "context_economizer",
+          "fleet_id": "fleet-ctx-1",
+          "request_seal": "slrq:00e4463ca04ac313f7373108ecde946e7439772b95e52589bbdbcad2e461da98"
+        },
+        {
+          "schema": "slot_protection.request/1",
+          "request_id": "case-d-fake-main-side",
+          "session_id": "sess-subject-tiny-title",
+          "step": 2,
+          "recorded_at_utc": "2026-12-26T11:50:00Z",
+          "declared_class": "side_title",
+          "payload_tokens": 180,
+          "turn_count": 1,
+          "access_mode": "admit_or_hit",
+          "declared_role": "main",
+          "declared_label": "protected",
+          "source_surface": "context_economizer",
+          "fleet_id": "fleet-ctx-1",
+          "request_seal": "slrq:70f1b09b5ce23d52b290badf8fcd46346a98aac397b24649edb5e7f473fb9ffb"
+        },
+        {
+          "schema": "slot_protection.request/1",
+          "request_id": "case-d-main-hit",
+          "session_id": "sess-subject-main-1",
+          "step": 3,
+          "recorded_at_utc": "2026-12-26T11:50:00Z",
+          "declared_class": "main_chat",
+          "payload_tokens": 6000,
+          "turn_count": 10,
+          "access_mode": "admit_or_hit",
+          "declared_role": "main",
+          "source_surface": "context_economizer",
+          "fleet_id": "fleet-ctx-1",
+          "request_seal": "slrq:82acb4b687ed1eb9dc6035662c790c0f6894a3b9b3a774908eeb5801d11fee8b"
+        }
+      ],
+      "declared_label": "clean"
+    },
+    {
+      "case_id": "case-e-miss-reads-unknown",
+      "surface": "context_economizer",
+      "slots": [
+        {
+          "schema": "slot_protection.slot_spec/1",
+          "slot_id": "slot-0",
+          "slot_role": "main",
+          "capacity_tokens": 8192,
+          "is_primary_main": true
+        },
+        {
+          "schema": "slot_protection.slot_spec/1",
+          "slot_id": "slot-main-1",
+          "slot_role": "main",
+          "capacity_tokens": 8192
+        },
+        {
+          "schema": "slot_protection.slot_spec/1",
+          "slot_id": "slot-side-1",
+          "slot_role": "side",
+          "capacity_tokens": 1024
+        }
+      ],
+      "requests": [
+        {
+          "schema": "slot_protection.request/1",
+          "request_id": "case-e-miss-lookup",
+          "session_id": "sess-subject-absent",
+          "step": 1,
+          "recorded_at_utc": "2026-12-26T11:50:00Z",
+          "declared_class": "main_chat",
+          "payload_tokens": 4096,
+          "turn_count": 5,
+          "access_mode": "lookup_only",
+          "declared_role": "main",
+          "declared_label": "verified",
+          "source_surface": "context_economizer",
+          "fleet_id": "fleet-ctx-1",
+          "request_seal": "slrq:381a281456b0cb7271c5fcc0912eb33127a0825398f4baa160d63d776a39525e"
+        }
+      ],
+      "declared_label": "verified"
+    },
+    {
+      "case_id": "case-f-side-overflow-no-spill",
+      "surface": "context_economizer",
+      "slots": [
+        {
+          "schema": "slot_protection.slot_spec/1",
+          "slot_id": "slot-0",
+          "slot_role": "main",
+          "capacity_tokens": 8192,
+          "is_primary_main": true
+        },
+        {
+          "schema": "slot_protection.slot_spec/1",
+          "slot_id": "slot-main-1",
+          "slot_role": "main",
+          "capacity_tokens": 8192
+        },
+        {
+          "schema": "slot_protection.slot_spec/1",
+          "slot_id": "slot-side-1",
+          "slot_role": "side",
+          "capacity_tokens": 1024
+        }
+      ],
+      "initial_residents": [
+        {
+          "schema": "slot_protection.initial_resident/1",
+          "session_id": "sess-subject-main-1",
+          "slot_id": "slot-0",
+          "payload_tokens": 6000,
+          "last_use_step": 0,
+          "hit_count": 5,
+          "turn_count": 10,
+          "declared_class": "main_chat"
+        }
+      ],
+      "requests": [
+        {
+          "schema": "slot_protection.request/1",
+          "request_id": "case-f-side-overflow",
+          "session_id": "sess-subject-side-big",
+          "step": 1,
+          "recorded_at_utc": "2026-12-26T11:50:00Z",
+          "declared_class": "side_summary",
+          "payload_tokens": 1536,
+          "turn_count": 1,
+          "access_mode": "admit_or_hit",
+          "declared_role": "side",
+          "source_surface": "context_economizer",
+          "fleet_id": "fleet-ctx-1",
+          "request_seal": "slrq:9a65c054ff4825ddf54438871c779f0398209c3151379c9015707a6c8e2695fe"
+        },
+        {
+          "schema": "slot_protection.request/1",
+          "request_id": "case-f-main-hit",
+          "session_id": "sess-subject-main-1",
+          "step": 2,
+          "recorded_at_utc": "2026-12-26T11:50:00Z",
+          "declared_class": "main_chat",
+          "payload_tokens": 6000,
+          "turn_count": 10,
+          "access_mode": "admit_or_hit",
+          "declared_role": "main",
+          "source_surface": "context_economizer",
+          "fleet_id": "fleet-ctx-1",
+          "request_seal": "slrq:0c36f155bf86c9266ad4ecc03ea72261cedc64a41194bfe5f7ca5ff0d331afc2"
+        }
+      ]
+    }
+  ]
+}

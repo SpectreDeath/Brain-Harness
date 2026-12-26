@@ -416,6 +416,7 @@
         "kg-export",
         "run-pipeline",
         "residency-plan",
+        "slot-protect",
         "trace-record",
         "trace-verify",
         "transcript-edit",
@@ -9389,6 +9390,17 @@
       ]
     },
     {
+      "recipe_id": "slot_protection_kg_chain",
+      "path": "recipes/slot_protection_kg_chain.json",
+      "description": "Evaluate side-request slot protection and shared-prefix batching (side summary never evicts main, parallel shared-prefix pays once with per-step shares, LRU + Strata #1 protects recent main, oversize side reclassified, main-label side denied protection, miss reads unknown, side overflow never spills into main) across context_economizer and patchbay_session_graph surfaces and fuse source-rederived slot verdicts verbatim into the Knowledge Graph.",
+      "harnesses": [
+        "harness-context-economizer",
+        "harness-context-economizer",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
       "recipe_id": "spannercg_codegraph_kg_chain",
       "path": "recipes/spannercg_codegraph_kg_chain.json",
       "description": "Index Python symbols, imports, and call edges from a declared root using pure-stdlib ast (data parsed never executed, coverage-honest unknown unparsed files, absence not claimable), pack a sealed arch_core.bundle/2, and fuse typed code-graph triples into the Knowledge Graph.",
@@ -15989,5 +16001,5 @@
       }
     }
   ],
-  "landscape_sha256": "5aaa7c03d326a254902e755cc3507cd18d3248abbd091189886ccc5e4b432480"
+  "landscape_sha256": "f0667b958459dc7f1e72c7e5599f6a08fea3e622ecdab3d2898905cdd12704cd"
 }

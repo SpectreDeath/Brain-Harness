@@ -16,6 +16,7 @@ Entrypoint script: `.agents/skills/token-economizer/scripts/ctx_cli.py`
 | `compaction-plan <SPEC_JSON>` | Compute overflow-only compaction boundaries while preserving model self-management below threshold. |
 | `filter-output [--cmd LABEL] [--bypass] [--receipt PATH] [--raw-dir DIR] [-- <CMD>...]` | Semantically filter terminal stdout (`pytest`, `ruff`, `git status`/`diff`/`log`, `grep`/`rg`; unknown commands pass through unchanged) with exit-code passthrough and byte-measured `ctx_core.output_filter_receipt/1` receipt. Never pipe machine JSON artifact streams (`dag_runner` step stdout) through this command. |
 | `residency-plan <MANIFEST> [--as-of UTC] [--detail summary\|complete] [-o PATH]` | Plan measured working-set residency under hard `hot`/`warm`/`cold` tier budgets across `context_economizer` and verified `knowledge_image_mount` surfaces, emitting sealed plans and verbatim `kg_triples/1`. |
+| `slot-protect <MANIFEST> [--as-of UTC] [--detail summary\|complete] [-o PATH]` | Evaluate side-request slot protection and shared-prefix batching across `context_economizer` and `patchbay_session_graph` surfaces, emitting sealed reports and source-rederived verbatim `kg_triples/1`. |
 | `run-pipeline <MANIFEST>` | Run end-to-end budget audit, SmartCrusher compression & repomap packing. |
 
 ## Context Output Filter Notes
