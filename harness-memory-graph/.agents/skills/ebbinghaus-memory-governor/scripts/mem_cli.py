@@ -35,6 +35,7 @@ from mem_core import (
     rank_okf_bm25,
     run_mem_pipeline,
     run_promotion_pipeline,
+    run_session_recall_manifest,
 )
 from mem_core.io_guard import bounded_read_json
 
@@ -188,6 +189,20 @@ def cmd_demote_promotion(state_json: Path, reason: str, action: str, as_of_utc: 
 def cmd_promotion_pipeline(manifest: Path, detail: str, output: Path | None) -> None:
     """Run governed memory promotion proposal, grove A/B CI gate, and optional rollback pipeline."""
     report = run_promotion_pipeline(manifest, budgets=Budgets())
+    if detail == "summary":
+        emit_json({k: v for k, v in report.items() if k not in ("bundle", "kg_triples")}, output)
+    else:
+        emit_json(deliver_budgeted_result(report, detail=detail), output)
+
+
+@cli.command("session-recall")
+@click.argument("manifest", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--detail", type=click.Choice(["auto", "summary", "complete"]), default="summary", show_default=True)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_session_recall(manifest: Path, detail: str, output: Path | None) -> None:
+    """Run raw session recall (zero summarization at ingest), fail-closed secret-scan export gate, and ref-only KG export."""
+    report = run_session_recall_manifest(manifest, budgets=Budgets())
     if detail == "summary":
         emit_json({k: v for k, v in report.items() if k not in ("bundle", "kg_triples")}, output)
     else:

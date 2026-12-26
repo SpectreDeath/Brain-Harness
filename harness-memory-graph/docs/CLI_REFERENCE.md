@@ -17,4 +17,5 @@ Entrypoint script: `.agents/skills/ebbinghaus-memory-governor/scripts/mem_cli.py
 | `gate-promotion <GATE_JSON>` | Evaluate a proposal against unseen held-out paired A/B scores via Student-t CI lower bound. |
 | `demote-promotion <STATE_JSON>` | Non-destructively demote or roll back a promoted asset to its immutable prior snapshot. |
 | `promotion-pipeline <MANIFEST>` | Run governed memory promotion proposal, grove A/B CI gate, optional rollback, and bundling pipeline. |
+| `session-recall <MANIFEST>` | Run raw session recall (zero summarization at ingest), fail-closed secret-scan export gating, stale-index check, and ref-only KG export. |
 | `run-pipeline <MANIFEST>` | Run end-to-end retention, MinHash dedup, BM25, and bundling pipeline. |

@@ -1,0 +1,141 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "session_recall_kg_chain",
+  "description": "Index raw synthetic sessions from an isolated declared root with zero summarization, verify recall receipts, run fail-closed secret-scan gating, detect stale corpus edits, and fuse ref-and-digest-only KG triples (never passage text).",
+  "effects_strict": true,
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Demonstrate raw session recall with verbatim provenance, fail-closed secret-scan export gating, no_hits honesty, stale-index detection, and ref-only KG fusion without passage text.",
+    "tags": [
+      "session-recall",
+      "provenance",
+      "secret-scan",
+      "no-summarization",
+      "knowledge-graph",
+      "memory"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-26T14:00:00Z",
+    "last_receipt_id": null,
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "session_recall",
+      "harness": "harness-memory-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "session-recall",
+        "conn:memory-graph-session-recall-manifest-json",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "session_recall_summary",
+      "harness": "harness-memory-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "session-recall",
+        "conn:memory-graph-session-recall-manifest-json",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of raw session recall counts, export verdicts, held counts, and stale-index refresh check."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.session_recall.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "session_recall_triples": {
+          "from": "session_recall.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused ref-and-digest-only session recall KG triples (zero passage text included)."
+    }
+  ]
+}

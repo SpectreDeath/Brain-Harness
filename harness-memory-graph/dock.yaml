@@ -70,3 +70,13 @@ entrypoints:
         promotion-pipeline fixtures/promotion_manifest.json --detail summary
       workdir: .
       expected_output: PROMO-DEMO-001
+  session-recall-fixtures:
+    description: Run raw session recall (zero summarization at ingest), fail-closed
+      secret-scan export gating, stale-index detection, and ref-only KG export against
+      synthetic generic fixtures.
+    write_path: false
+    steps:
+    - command: python .agents/skills/ebbinghaus-memory-governor/scripts/mem_cli.py
+        session-recall fixtures/session_recall_manifest.json --detail summary
+      workdir: .
+      expected_output: CASE-A-SESSION-RECALL

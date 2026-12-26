@@ -1691,6 +1691,7 @@
         "gate-promotion",
         "demote-promotion",
         "promotion-pipeline",
+        "session-recall",
         "run-pipeline"
       ],
       "domain_tags": [
@@ -9339,6 +9340,17 @@
       ]
     },
     {
+      "recipe_id": "session_recall_kg_chain",
+      "path": "recipes/session_recall_kg_chain.json",
+      "description": "Index raw synthetic sessions from an isolated declared root with zero summarization, verify recall receipts, run fail-closed secret-scan gating, detect stale corpus edits, and fuse ref-and-digest-only KG triples (never passage text).",
+      "harnesses": [
+        "harness-memory-graph",
+        "harness-memory-graph",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
       "recipe_id": "spannercg_codegraph_kg_chain",
       "path": "recipes/spannercg_codegraph_kg_chain.json",
       "description": "Index Python symbols, imports, and call edges from a declared root using pure-stdlib ast (data parsed never executed, coverage-honest unknown unparsed files, absence not claimable), pack a sealed arch_core.bundle/2, and fuse typed code-graph triples into the Knowledge Graph.",
@@ -15917,5 +15929,5 @@
       }
     }
   ],
-  "landscape_sha256": "aaf6f8414dd28d686a67d37bb9e7268949e59e96375e73151270269df7f85f00"
+  "landscape_sha256": "8b45533bfd0642e2c4a5511bfe2b7e0cbe229df1d76959f6da4fb7c4a69021c4"
 }

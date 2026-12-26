@@ -15,6 +15,13 @@ from .promotion import (
     demote_or_rollback_promotion,
     evaluate_promotion_gate,
 )
+from .session_recall import (
+    SESSION_RECALL_FACET_SCHEMA,
+    SESSION_RECALL_MANIFEST_SCHEMA,
+    SESSION_RECALL_PIPELINE_REPORT_SCHEMA,
+    evaluate_session_recall_manifest,
+    run_session_recall_manifest,
+)
 from .traps_ledger import curate_dead_end_traps
 
 __all__ = [
@@ -27,6 +34,9 @@ __all__ = [
     "PROMOTION_GATE_SCHEMA",
     "PROMOTION_PROPOSAL_SCHEMA",
     "PROMOTION_STATE_SCHEMA",
+    "SESSION_RECALL_FACET_SCHEMA",
+    "SESSION_RECALL_MANIFEST_SCHEMA",
+    "SESSION_RECALL_PIPELINE_REPORT_SCHEMA",
     "TargetFailure",
     "canonical_json",
     "configure_utf8_streams",
@@ -38,6 +48,7 @@ __all__ = [
     "emit_json",
     "evaluate_ebbinghaus_decay",
     "evaluate_promotion_gate",
+    "evaluate_session_recall_manifest",
     "evidence_id",
     "export_knowledge_graph_triples",
     "guarded",
@@ -48,6 +59,7 @@ __all__ = [
     "rank_okf_bm25",
     "run_mem_pipeline",
     "run_promotion_pipeline",
+    "run_session_recall_manifest",
     "sanitize_path",
     "sha256_hex",
     "verify_envelope_integrity",
