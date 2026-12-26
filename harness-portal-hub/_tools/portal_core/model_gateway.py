@@ -41,6 +41,11 @@ from _compose.policy_compile import (  # noqa: E402
     PolicyCompileFailure,
     verify_compiled_policy,
 )
+from _compose.model_fingerprint import (  # noqa: E402
+    FingerprintFailure,
+    evaluate_model_fingerprint,
+    gateway_fingerprint_fields,
+)
 from _compose.time_window import (  # noqa: E402
     TimeWindowFailure,
     create_pause_state,
@@ -100,6 +105,10 @@ _KNOWN_MANIFEST_KEYS = frozenset({
     "require_compiled_policy",
     "time_window_bound",
     "require_time_window",
+    "fingerprint_bank",
+    "fingerprint_bank_digest",
+    "fingerprint_policy",
+    "fingerprint_enforcement",
     "notes",
 })
 _KNOWN_ENDPOINT_KEYS = frozenset({
@@ -115,6 +124,8 @@ _KNOWN_ENDPOINT_KEYS = frozenset({
     "bounds",
     "fallbacks",
     "description",
+    "claimed_model",
+    "fingerprint_record",
     "notes",
 })
 _KNOWN_BOUND_KEYS = frozenset({
@@ -158,6 +169,16 @@ _KNOWN_STEP_BUDGET_KEYS = frozenset({
     "steps_used",
 })
 
+# Declared mismatch-routing policy. FLOOR: a fingerprint ``mismatch`` ALWAYS blocks routing to that
+# endpoint (no level below ``block_mismatch`` exists; "warn"/"off"/unknown values are rejected).
+FINGERPRINT_ENFORCEMENT_DEFAULT = "block_mismatch"
+_FINGERPRINT_BLOCKED_STATUSES: dict[str, frozenset[str]] = {
+    "block_mismatch": frozenset({"mismatch"}),
+    "block_mismatch_and_uncertain": frozenset({"mismatch", "uncertain"}),
+    "block_unverified": frozenset({"mismatch", "uncertain", "unknown"}),
+}
+_FINGERPRINT_STATUSES = frozenset({"corroborated", "mismatch", "uncertain", "unknown"})
+
 _HEX64_RX = re.compile(r"^[0-9a-f]{64}$")
 _PREFIXED_DIGEST_RX = re.compile(r"^[a-z][a-z0-9_]{1,16}:[0-9a-f]{64}$")
 _ISO_DATE_RX = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -171,6 +192,7 @@ _LIMITATIONS: list[str] = [
     "No live model inference or remote HTTP call path is implemented in this item; OpenAI-compatible and loopback server endpoints are declared inert data only (connections.json conn:fleet-model-gateway performs only non-mutating loopback TCP reachability probing, honestly reporting unreachable when absent like conn:kuku-remote).",
     "Local looped model (llama.cpp-style) loop count (1-4, default 2) is startup-bound on the runtime: the gateway declares the actual runtime bound, and changing loop count requires a restart or a second instance (never pretended to be per-request).",
     "Unknown budget or unknown/stale health stays unknown and is never assumed available or free; unknown spend stays null (never 0, preserving the fleet budget ledger invariant).",
+    "Model-identity fingerprint binding is evidence with an interval, never identity by nearest match: decisions carry the endpoint's fingerprint status/bank digest/interval verbatim; a fingerprint mismatch always blocks routing to that endpoint (declared floor, enforcement can only be tightened to block uncertain/unknown); absent/unknown fingerprints stay unknown (absence_claimable=false) and a matching fingerprint never proves no substitution between probes; live probing is out of scope.",
     "Declared residuals: mgrd: routing seals, ev: envelopes, portalb: bundles, and compb: receipts are unkeyed SHA-256 tamper-evident checksums (not keyed cryptographic signatures); cross-process replay persistence beyond declared prior_decision_ids / ledger state is out of scope.",
 ]
 
@@ -645,6 +667,65 @@ def _evaluate_step_budget_bound(
     }
 
 
+def _resolve_endpoint_fingerprints(
+    manifest: dict[str, Any],
+    endpoints_by_label: dict[str, dict[str, Any]],
+    as_of_dt: datetime,
+) -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]], str, bool]:
+    """Evaluate per-endpoint fingerprint verdicts. Returns (views, verdicts, enforcement, declared)."""
+    enforcement_raw = manifest.get("fingerprint_enforcement")
+    if enforcement_raw is None:
+        enforcement = FINGERPRINT_ENFORCEMENT_DEFAULT
+    elif isinstance(enforcement_raw, str) and enforcement_raw in _FINGERPRINT_BLOCKED_STATUSES:
+        enforcement = enforcement_raw
+    else:
+        raise TargetFailure(
+            "policy",
+            f"fingerprint_enforcement must be one of {sorted(_FINGERPRINT_BLOCKED_STATUSES)} (mismatch-blocking is a floor)",
+            operation="model_gateway",
+        )
+    views: dict[str, dict[str, Any]] = {}
+    verdicts: dict[str, dict[str, Any]] = {}
+    declared = False
+    bank = manifest.get("fingerprint_bank")
+    digest = manifest.get("fingerprint_bank_digest")
+    for raw in manifest.get("endpoints") or []:
+        if not isinstance(raw, dict):
+            continue
+        label = raw.get("label")
+        label = label.strip() if isinstance(label, str) else None
+        if label not in endpoints_by_label:
+            continue
+        rec = raw.get("fingerprint_record")
+        claimed = raw.get("claimed_model")
+        if claimed is not None and not isinstance(claimed, str):
+            raise TargetFailure("malformed", f"endpoint {label!r} claimed_model must be a string", operation="model_gateway")
+        if rec is None:
+            continue
+        declared = True
+        try:
+            verdict = evaluate_model_fingerprint(
+                rec,
+                bank,
+                digest,
+                as_of=_fmt_utc(as_of_dt),
+                policy=manifest.get("fingerprint_policy"),
+                expected_endpoint=label,
+                expected_model=claimed,
+            )
+        except FingerprintFailure as exc:
+            raise TargetFailure(
+                "integrity" if exc.failure_kind == "integrity" else "malformed",
+                f"endpoint {label!r} fingerprint rejected: {exc.reason}",
+                operation="model_gateway",
+            ) from exc
+        verdicts[label] = verdict
+        views[label] = gateway_fingerprint_fields(verdict)
+    if not declared and any(manifest.get(k) is not None for k in ("fingerprint_bank", "fingerprint_bank_digest", "fingerprint_policy")):
+        declared = True
+    return views, verdicts, enforcement, declared
+
+
 def _compute_debit_digest(debit: dict[str, Any]) -> str:
     body = {k: v for k, v in debit.items() if k != "debit_digest"}
     return sha256_hex(canonical_json(body))
@@ -703,6 +784,8 @@ def _route_single_request(
     compiled_policy_meta: dict[str, Any],
     active_time_window: dict[str, Any] | None,
     require_time_window: bool,
+    fingerprint_views: dict[str, dict[str, Any]],
+    fingerprint_enforcement: str,
     as_of_dt: datetime,
     default_ttl_s: int,
     seen_ids: set[str],
@@ -842,6 +925,12 @@ def _route_single_request(
     reason_codes: list[str] = []
     trace: list[dict[str, Any]] = []
 
+    def _fp_fields(chosen_label: str | None) -> dict[str, Any]:
+        base = dict(fingerprint_views.get(chosen_label) or gateway_fingerprint_fields(None)) if chosen_label else dict(gateway_fingerprint_fields(None))
+        base["fingerprint_enforcement"] = fingerprint_enforcement
+        base["fingerprint_mismatch_endpoints"] = sorted(k for k, v in fingerprint_views.items() if v["fingerprint_status"] == "mismatch")
+        return base
+
     def _pause(codes: list[str], pause_state_obj: dict[str, Any] | None = None) -> dict[str, Any]:
         debit_body: dict[str, Any] = {
             "debit_allowed": False,
@@ -886,6 +975,7 @@ def _route_single_request(
             "expires_at_utc": expires_at_utc,
             "ledger_debit": debit_body,
         }
+        body.update(_fp_fields(None))
         body["decision_seal"] = compute_decision_seal(body)
         return body
 
@@ -933,6 +1023,7 @@ def _route_single_request(
             "expires_at_utc": expires_at_utc,
             "ledger_debit": debit_body,
         }
+        body.update(_fp_fields(None))
         body["decision_seal"] = compute_decision_seal(body)
         return body
 
@@ -1034,8 +1125,12 @@ def _route_single_request(
             if not _is_valid_digest(receipt_digest):
                 hop_reasons.append("missing_receipt_digest_for_cap_debit")
 
+        fp_status = (fingerprint_views.get(lbl) or {}).get("fingerprint_status", "unknown")
+        if fp_status in _FINGERPRINT_BLOCKED_STATUSES[fingerprint_enforcement]:
+            hop_reasons.append(f"fingerprint_{fp_status}")
+
         eligible = len(hop_reasons) == 0
-        trace.append({"endpoint": lbl, "hop": hop, "eligible": eligible, "reasons": hop_reasons})
+        trace.append({"endpoint": lbl, "hop": hop, "eligible": eligible, "reasons": hop_reasons, "fingerprint_status": fp_status})
         if eligible and chosen_ep is None:
             chosen_ep = ep
             chosen_applied_bounds = {
@@ -1108,6 +1203,7 @@ def _route_single_request(
         "expires_at_utc": expires_at_utc,
         "ledger_debit": debit_body,
     }
+    decision_body.update(_fp_fields(chosen_ep["label"]))
     decision_body["decision_seal"] = compute_decision_seal(decision_body)
     return decision_body
 
@@ -1274,6 +1370,10 @@ def evaluate_model_gateway(
         endpoints.append(ep)
         endpoints_by_label[ep["label"]] = ep
 
+    fingerprint_views, fingerprint_verdicts, fingerprint_enforcement, fingerprint_declared = _resolve_endpoint_fingerprints(
+        manifest, endpoints_by_label, as_of_dt
+    )
+
     raw_health = manifest.get("health_probes")
     health_by_label: dict[str, dict[str, Any]] = {}
     for ep in endpoints:
@@ -1397,6 +1497,8 @@ def evaluate_model_gateway(
             compiled_policy_meta=compiled_policy_meta,
             active_time_window=active_time_window,
             require_time_window=require_time_window,
+            fingerprint_views=fingerprint_views,
+            fingerprint_enforcement=fingerprint_enforcement,
             as_of_dt=as_of_dt,
             default_ttl_s=decision_ttl_s,
             seen_ids=seen_ids,
@@ -1415,6 +1517,10 @@ def evaluate_model_gateway(
         "refused_count": refused_count,
         "paused_count": paused_count,
         "unknown_field_count": len(unknown_keys),
+        "fingerprint_corroborated_count": sum(1 for v in fingerprint_views.values() if v["fingerprint_status"] == "corroborated"),
+        "fingerprint_mismatch_count": sum(1 for v in fingerprint_views.values() if v["fingerprint_status"] == "mismatch"),
+        "fingerprint_uncertain_count": sum(1 for v in fingerprint_views.values() if v["fingerprint_status"] == "uncertain"),
+        "fingerprint_unknown_count": sum(1 for ep in endpoints if fingerprint_views.get(ep["label"], {}).get("fingerprint_status", "unknown") == "unknown"),
         "unknown_endpoint_count": sum(1 for ep in endpoints if ep["endpoint_status"] != "declared"),
         "healthy_endpoint_count": sum(1 for ep in endpoints if ep["health"]["status"] == "healthy"),
     }
@@ -1440,6 +1546,9 @@ def evaluate_model_gateway(
         "post_batch_budget_state": running_budget,
         "allowlist_active": gateway_allowlist is not None,
         "allowlist": gateway_allowlist or [],
+        "fingerprint_declared": fingerprint_declared,
+        "fingerprint_enforcement": fingerprint_enforcement,
+        "fingerprint_verdicts": fingerprint_verdicts,
         "endpoints": endpoints,
         "decisions": decisions,
         "unknown_keys": sorted(unknown_keys),
@@ -1500,6 +1609,20 @@ def verify_routing_decision(
                 raise TargetFailure("integrity", "policy_status='match' requires a valid 64-lowercase-hex policy_hash", operation="verify_routing_decision")
         if ps == "drift" and dec.get("decision") == "routed":
             raise TargetFailure("integrity", "Routed decision cannot carry policy_status='drift'", operation="verify_routing_decision")
+
+    if "fingerprint_status" in dec:
+        fps = dec.get("fingerprint_status")
+        if fps not in _FINGERPRINT_STATUSES:
+            raise TargetFailure("integrity", f"Invalid fingerprint_status {fps!r} on routing decision", operation="verify_routing_decision")
+        if dec.get("fingerprint_absence_claimable") is not False:
+            raise TargetFailure("integrity", "fingerprint_absence_claimable must be strict false", operation="verify_routing_decision")
+        enf = dec.get("fingerprint_enforcement")
+        if enf not in _FINGERPRINT_BLOCKED_STATUSES:
+            raise TargetFailure("integrity", f"Invalid fingerprint_enforcement {enf!r} on routing decision", operation="verify_routing_decision")
+        if dec.get("decision") == "routed" and fps in _FINGERPRINT_BLOCKED_STATUSES[enf]:
+            raise TargetFailure("integrity", f"Routed decision cannot carry blocked fingerprint_status={fps!r} under {enf}", operation="verify_routing_decision")
+        if fps == "corroborated" and not dec.get("fingerprint_bank_digest"):
+            raise TargetFailure("integrity", "fingerprint_status='corroborated' requires a pinned fingerprint_bank_digest", operation="verify_routing_decision")
 
     if "governed_run" in dec:
         if not _is_strict_bool(dec["governed_run"]):

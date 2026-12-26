@@ -1,4 +1,4 @@
-﻿"""Model-identity fingerprint core (offline, stdlib only).
+"""Model-identity fingerprint core (offline, stdlib only).
 
 A fingerprint is *evidence with an interval*, never identity by nearest match.
 Concept (closed-set ranking over integer-sampling distributions) is mined from

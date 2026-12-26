@@ -1,0 +1,86 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "model_fingerprint_kg_chain",
+  "description": "Evaluate model-gateway routing with model-identity fingerprint verdicts (corroborated, mismatch, uncertain, unknown; closed-set ranking against a pinned bank digest, interval verdict, tokenizer channel) bound to routing decisions, then fuse verdict, interval, and bank-digest triples into the Knowledge Graph verbatim without upgrading any verdict. Offline recorded captures only; no live probing.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Surface fingerprint verdict, interval, and bank digest on routing decisions (mismatch blocks routing) and fuse them into the Knowledge Graph verbatim, never upgrading uncertain/unknown to match.",
+    "tags": [
+      "model-fingerprint",
+      "model-gateway",
+      "interval-verdict",
+      "unknown-honesty",
+      "portal-hub",
+      "knowledge"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-26T12:00:00Z",
+    "last_receipt_id": "compb:b34a980c154461ba75361bbe5fa3783c91c57b95101889364f0f2590c28019f0",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "route_model",
+      "harness": "harness-portal-hub",
+      "args": [
+        "route-model",
+        "conn:portal-hub-model-gateway-fingerprint-manifest-json",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "route_model_summary",
+      "harness": "harness-portal-hub",
+      "args": [
+        "route-model",
+        "conn:portal-hub-model-gateway-fingerprint-manifest-json",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of per-endpoint fingerprint status counts and routing decisions (verdicts preserved verbatim; no upgrade)."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "args": [
+        "fuse",
+        "${steps.route_model.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "model_gateway_triples": {
+          "from": "route_model.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused fingerprint verdict, interval, bank digest, and routing decision KG triples (uncertain/unknown preserved verbatim)."
+    }
+  ]
+}

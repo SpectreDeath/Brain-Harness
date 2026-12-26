@@ -101,3 +101,70 @@ def make_record(
 def bank_and_digest(bank: dict[str, Any] | None = None) -> tuple[dict[str, Any], str]:
     b = bank if bank is not None else make_bank()
     return b, compute_bank_digest(b)
+
+def make_gateway_manifest() -> dict[str, Any]:
+    """Generic-label gateway manifest exercising fingerprint fixtures (a)-(d)."""
+    bank, digest = bank_and_digest()
+    cases = [
+        ("endpoint-A", "Subject-1", make_record("Subject-1", claimed="Subject-1", endpoint="endpoint-A", seed=7)),
+        ("endpoint-B", "Subject-1", make_record("Subject-2", claimed="Subject-1", endpoint="endpoint-B", seed=8)),
+        ("endpoint-C", "Subject-9", make_record("Subject-1", claimed="Subject-9", endpoint="endpoint-C", seed=9)),
+        ("endpoint-D", "Subject-1", make_record("Subject-1", claimed="Subject-1", endpoint="endpoint-D", seed=10, tokenizer_from="Subject-2")),
+    ]
+    endpoints = []
+    health = {}
+    requests = []
+    for i, (label, claimed, rec) in enumerate(cases):
+        endpoints.append(
+            {
+                "label": label,
+                "kind": "executor",
+                "transport": "openai_compatible_http",
+                "endpoint_url": f"https://api.{label.lower()}.example/v1",
+                "in_place": True,
+                "vendored": False,
+                "cost_class": "cap_metered",
+                "bounds": {"max_tokens": 4096, "max_loops": 1, "context_limit": 64000, "max_cost_pct": 10.0},
+                "fallbacks": [],
+                "claimed_model": claimed,
+                "fingerprint_record": rec,
+                "description": "Declared endpoint (inert data, no live call path).",
+            }
+        )
+        health[label] = {"status": "healthy", "probed_at_utc": "2026-12-26T11:59:00Z", "latency_ms": 50}
+        requests.append(
+            {
+                "decision_id": f"dec-fp-{i + 1}",
+                "task_class": "execute",
+                "target": f"Case-FP-{label}",
+                "preferred_endpoint": label,
+                "requested_tokens": 1024,
+                "context_tokens": 2000,
+                "estimated_cap_pct": 1.0,
+                "receipt_digest": "compb:" + str(i + 1) * 64,
+            }
+        )
+    return {
+        "gateway_id": "fleet-model-gateway-fingerprint",
+        "case_id": "Case-FP",
+        "as_of_utc": SYNTH_AS_OF,
+        "probe_max_age_s": 300,
+        "decision_ttl_s": 600,
+        "fingerprint_bank": bank,
+        "fingerprint_bank_digest": digest,
+        "endpoints": endpoints,
+        "health_probes": health,
+        "budget_state": {
+            "scope_type": "run",
+            "scope_id": "Case-FP-run-1",
+            "spend_coverage": "complete",
+            "cap_pct_limit": 100.0,
+            "cap_pct_spent": 10.0,
+            "max_tokens": 500000,
+            "tokens_spent": 1000,
+            "max_loops": 100,
+            "loops_spent": 1,
+        },
+        "requests": requests,
+        "notes": "Synthetic fingerprint-binding gateway fixture; generic labels only, zero live calls.",
+    }

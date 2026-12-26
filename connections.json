@@ -1,7 +1,7 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 58,
+  "connection_count": 59,
   "updated_at_utc": "2026-12-26T12:00:00Z",
   "roots": [],
   "connections": [
@@ -365,6 +365,16 @@
       "description": "Bound fixture harness-portal-hub/fixtures/model_gateway_manifest.json",
       "expected_sha256": "32624a64f8368bcf0e981134b2c0e72a0350ae64731ff5bfdfd3ddbd0ffaccc8",
       "bound_at_utc": "2026-12-25T16:00:00Z"
+    },
+    {
+      "name": "portal-hub-model-gateway-fingerprint-manifest-json",
+      "ref": "conn:portal-hub-model-gateway-fingerprint-manifest-json",
+      "kind": "json",
+      "path": "harness-portal-hub/fixtures/model_gateway_fingerprint_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-portal-hub/fixtures/model_gateway_fingerprint_manifest.json",
+      "expected_sha256": "5bddf48ed989974796a8ebbb8214aeafcc834c9013907bc68b0646b282af585a",
+      "bound_at_utc": "2026-12-26T12:00:00Z"
     },
     {
       "name": "repo-distiller-distill-manifest-json",

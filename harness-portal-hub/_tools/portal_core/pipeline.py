@@ -153,6 +153,22 @@ def export_kg_triples(bundle: dict[str, Any]) -> dict[str, Any]:
                 deb = dec.get("ledger_debit") or {}
                 if deb.get("debit_digest"):
                     triples.append({"subject": dsubj, "predicate": "has_debit_digest", "object": str(deb["debit_digest"]), "provenance": ev, "inferred": False})
+                if d.get("fingerprint_declared") and dec.get("fingerprint_status") is not None:
+                    # Verbatim: never upgrade uncertain/unknown to match; interval + bank digest preserved.
+                    fiv = dec.get("fingerprint_interval") or {}
+                    triples.append({"subject": dsubj, "predicate": "has_fingerprint_status", "object": str(dec["fingerprint_status"]), "provenance": ev, "inferred": False})
+                    triples.append({"subject": dsubj, "predicate": "has_fingerprint_bank_digest", "object": str(dec.get("fingerprint_bank_digest")), "provenance": ev, "inferred": False})
+                    triples.append({"subject": dsubj, "predicate": "has_fingerprint_interval_lower", "object": str(fiv.get("lower")), "provenance": ev, "inferred": False})
+                    triples.append({"subject": dsubj, "predicate": "has_fingerprint_interval_upper", "object": str(fiv.get("upper")), "provenance": ev, "inferred": False})
+                    triples.append({"subject": dsubj, "predicate": "has_fingerprint_absence_claimable", "object": "false", "provenance": ev, "inferred": False})
+            for flabel, fv in sorted((d.get("fingerprint_verdicts") or {}).items()):
+                fsubj = f"model_endpoint:{flabel}"
+                fiv = fv.get("interval") or {}
+                triples.append({"subject": fsubj, "predicate": "has_fingerprint_status", "object": str(fv.get("identity_status")), "provenance": ev, "inferred": False})
+                triples.append({"subject": fsubj, "predicate": "has_fingerprint_bank_digest", "object": str(fv.get("bank_digest")), "provenance": ev, "inferred": False})
+                triples.append({"subject": fsubj, "predicate": "has_fingerprint_interval_lower", "object": str(fiv.get("lower")), "provenance": ev, "inferred": False})
+                triples.append({"subject": fsubj, "predicate": "has_fingerprint_interval_upper", "object": str(fiv.get("upper")), "provenance": ev, "inferred": False})
+                triples.append({"subject": fsubj, "predicate": "has_fingerprint_verdict_seal", "object": str(fv.get("verdict_seal")), "provenance": ev, "inferred": False})
     return {"schema": "portal_core.kg_triples/1", "harness": hname, "triples": triples, "triple_count": len(triples)}
 
 

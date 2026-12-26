@@ -9173,6 +9173,17 @@
       ]
     },
     {
+      "recipe_id": "model_fingerprint_kg_chain",
+      "path": "recipes/model_fingerprint_kg_chain.json",
+      "description": "Evaluate model-gateway routing with model-identity fingerprint verdicts (corroborated, mismatch, uncertain, unknown; closed-set ranking against a pinned bank digest, interval verdict, tokenizer channel) bound to routing decisions, then fuse verdict, interval, and bank-digest triples into the Knowledge Graph verbatim without upgrading any verdict. Offline recorded captures only; no live probing.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-portal-hub",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
       "recipe_id": "model_gateway_kg_chain",
       "path": "recipes/model_gateway_kg_chain.json",
       "description": "Evaluate quota-aware model gateway routing manifest (frontier planner, fast executor, startup-bound local looped model) bound to fleet budget ledger debits with zero live inference calls, then fuse routing decision and provenance triples into the Knowledge Graph.",
@@ -15882,5 +15893,5 @@
       }
     }
   ],
-  "landscape_sha256": "8dc04a38d1e473c87d1f9262deae2cf15d8adc3214f78c422505c7560426b24b"
+  "landscape_sha256": "f25129c99bf71c1c3a3d77b71f0e7d3b17c4e5d54704e3d3bb4dfbdbc0ffd967"
 }
