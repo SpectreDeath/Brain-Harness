@@ -264,3 +264,14 @@ entrypoints:
         fixtures/prefetch_staging_manifest.json --as-of 2026-12-26T12:00:00Z --detail summary
       workdir: .
       expected_output: Case-PrefetchStaging-1
+  sync-sequence-fixtures:
+    description: Evaluate monotonic anti-replay sequence guard (forward accept, replay
+      refused, downgrade refused, equal-seq different-hash conflict, explicit rollback
+      recorded, missing sequence unknown) across knowledge_image_mount and residency_profile
+      with source-rederived KG export.
+    write_path: false
+    steps:
+    - command: python .agents/skills/shim-harness-governor/scripts/gov_cli.py sync-sequence
+        fixtures/sync_sequence_manifest.json --as-of 2026-12-26T12:00:00Z --detail summary
+      workdir: .
+      expected_output: Case-SyncSequence-1

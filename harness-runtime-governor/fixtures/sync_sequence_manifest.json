@@ -1,0 +1,293 @@
+{
+  "schema": "gov_core.sync_sequence_manifest/1",
+  "case_id": "Case-SyncSequence-1",
+  "as_of_utc": "2026-12-26T12:00:00Z",
+  "fleet_id": "fleet-gov-1",
+  "notes": "Synthetic generic-label fixture for monotonic anti-replay sequence guard (Strata #6).",
+  "cases": [
+    {
+      "case_id": "case-a-forward-accept",
+      "channel": "chan-mount-a",
+      "surface": "knowledge_image_mount",
+      "prior_state": {
+        "schema": "sync_sequence.state/1",
+        "channel": "chan-mount-a",
+        "surface": "knowledge_image_mount",
+        "fleet_id": "fleet-gov-1",
+        "capability_id": null,
+        "last_accepted_sequence": 5,
+        "last_accepted_hash": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+        "last_accepted_artifact_id": "art-mount-v5",
+        "recorded_versions": [
+          {
+            "sequence": 3,
+            "content_hash": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+            "artifact_id": "art-mount-v3"
+          },
+          {
+            "sequence": 5,
+            "content_hash": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+            "artifact_id": "art-mount-v5"
+          }
+        ],
+        "last_rollback_id": null,
+        "last_rollback_from_sequence": null,
+        "last_rollback_reason": null,
+        "updated_at_utc": "2026-12-26T11:30:00Z",
+        "state_seal": "syns:7e19874e70bda572817ad48806dd0c2247ff53a081ce40bf8bbdc399e26fc17d"
+      },
+      "artifacts": [
+        {
+          "schema": "sync_sequence.artifact/1",
+          "artifact_id": "art-mount-v6",
+          "channel": "chan-mount-a",
+          "sequence": 6,
+          "content_hash": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "issued_at_utc": "2026-12-26T11:30:00Z",
+          "declared_label": null,
+          "source_surface": "knowledge_image_mount",
+          "fleet_id": "fleet-gov-1",
+          "capability_id": null,
+          "artifact_seal": "syna:0e7280e675e60abf1b56e970bc9119f2693413a03a2a7ff306f61c1bab2e3c49"
+        }
+      ]
+    },
+    {
+      "case_id": "case-b-replay-refused",
+      "channel": "chan-mount-a",
+      "surface": "knowledge_image_mount",
+      "prior_state": {
+        "schema": "sync_sequence.state/1",
+        "channel": "chan-mount-a",
+        "surface": "knowledge_image_mount",
+        "fleet_id": "fleet-gov-1",
+        "capability_id": null,
+        "last_accepted_sequence": 5,
+        "last_accepted_hash": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+        "last_accepted_artifact_id": "art-mount-v5",
+        "recorded_versions": [
+          {
+            "sequence": 3,
+            "content_hash": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+            "artifact_id": "art-mount-v3"
+          },
+          {
+            "sequence": 5,
+            "content_hash": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+            "artifact_id": "art-mount-v5"
+          }
+        ],
+        "last_rollback_id": null,
+        "last_rollback_from_sequence": null,
+        "last_rollback_reason": null,
+        "updated_at_utc": "2026-12-26T11:30:00Z",
+        "state_seal": "syns:7e19874e70bda572817ad48806dd0c2247ff53a081ce40bf8bbdc399e26fc17d"
+      },
+      "artifacts": [
+        {
+          "schema": "sync_sequence.artifact/1",
+          "artifact_id": "art-mount-v5-replay",
+          "channel": "chan-mount-a",
+          "sequence": 5,
+          "content_hash": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+          "issued_at_utc": "2026-12-26T11:30:00Z",
+          "declared_label": "latest",
+          "source_surface": "knowledge_image_mount",
+          "fleet_id": "fleet-gov-1",
+          "capability_id": null,
+          "artifact_seal": "syna:9fefa9f348904860f20cec385a355fb53535cb293f441f477935e8d6052464d9"
+        }
+      ]
+    },
+    {
+      "case_id": "case-c-downgrade-refused",
+      "channel": "chan-profile-a",
+      "surface": "residency_profile",
+      "prior_state": {
+        "schema": "sync_sequence.state/1",
+        "channel": "chan-profile-a",
+        "surface": "residency_profile",
+        "fleet_id": "fleet-gov-1",
+        "capability_id": null,
+        "last_accepted_sequence": 5,
+        "last_accepted_hash": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+        "last_accepted_artifact_id": "art-profile-v5",
+        "recorded_versions": [
+          {
+            "sequence": 3,
+            "content_hash": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+            "artifact_id": "art-profile-v3"
+          },
+          {
+            "sequence": 5,
+            "content_hash": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+            "artifact_id": "art-profile-v5"
+          }
+        ],
+        "last_rollback_id": null,
+        "last_rollback_from_sequence": null,
+        "last_rollback_reason": null,
+        "updated_at_utc": "2026-12-26T11:30:00Z",
+        "state_seal": "syns:ef3b222030a1685c0247982403493010b9613498b23b6dd37199d964d04f3724"
+      },
+      "artifacts": [
+        {
+          "schema": "sync_sequence.artifact/1",
+          "artifact_id": "art-profile-v4-old",
+          "channel": "chan-profile-a",
+          "sequence": 4,
+          "content_hash": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "issued_at_utc": "2026-12-26T11:30:00Z",
+          "declared_label": "current",
+          "source_surface": "residency_profile",
+          "fleet_id": "fleet-gov-1",
+          "capability_id": null,
+          "artifact_seal": "syna:7ec3242eacd577b48884fed9abf51b6156aeb45c35cc08453ca7bbd66c8ce157"
+        }
+      ]
+    },
+    {
+      "case_id": "case-d-equal-seq-diff-hash-conflict",
+      "channel": "chan-mount-a",
+      "surface": "knowledge_image_mount",
+      "prior_state": {
+        "schema": "sync_sequence.state/1",
+        "channel": "chan-mount-a",
+        "surface": "knowledge_image_mount",
+        "fleet_id": "fleet-gov-1",
+        "capability_id": null,
+        "last_accepted_sequence": 5,
+        "last_accepted_hash": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+        "last_accepted_artifact_id": "art-mount-v5",
+        "recorded_versions": [
+          {
+            "sequence": 3,
+            "content_hash": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+            "artifact_id": "art-mount-v3"
+          },
+          {
+            "sequence": 5,
+            "content_hash": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+            "artifact_id": "art-mount-v5"
+          }
+        ],
+        "last_rollback_id": null,
+        "last_rollback_from_sequence": null,
+        "last_rollback_reason": null,
+        "updated_at_utc": "2026-12-26T11:30:00Z",
+        "state_seal": "syns:7e19874e70bda572817ad48806dd0c2247ff53a081ce40bf8bbdc399e26fc17d"
+      },
+      "artifacts": [
+        {
+          "schema": "sync_sequence.artifact/1",
+          "artifact_id": "art-mount-v5-conflict",
+          "channel": "chan-mount-a",
+          "sequence": 5,
+          "content_hash": "sha256:9999999999999999999999999999999999999999999999999999999999999999",
+          "issued_at_utc": "2026-12-26T11:30:00Z",
+          "declared_label": "verified",
+          "source_surface": "knowledge_image_mount",
+          "fleet_id": "fleet-gov-1",
+          "capability_id": null,
+          "artifact_seal": "syna:2252bf8421dab6eab3add1c98b68c52f3799bad618a7450c87f18fff97a95cc0"
+        }
+      ]
+    },
+    {
+      "case_id": "case-e-explicit-rollback-recorded",
+      "channel": "chan-profile-a",
+      "surface": "residency_profile",
+      "prior_state": {
+        "schema": "sync_sequence.state/1",
+        "channel": "chan-profile-a",
+        "surface": "residency_profile",
+        "fleet_id": "fleet-gov-1",
+        "capability_id": null,
+        "last_accepted_sequence": 5,
+        "last_accepted_hash": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+        "last_accepted_artifact_id": "art-profile-v5",
+        "recorded_versions": [
+          {
+            "sequence": 3,
+            "content_hash": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+            "artifact_id": "art-profile-v3"
+          },
+          {
+            "sequence": 5,
+            "content_hash": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+            "artifact_id": "art-profile-v5"
+          }
+        ],
+        "last_rollback_id": null,
+        "last_rollback_from_sequence": null,
+        "last_rollback_reason": null,
+        "updated_at_utc": "2026-12-26T11:30:00Z",
+        "state_seal": "syns:ef3b222030a1685c0247982403493010b9613498b23b6dd37199d964d04f3724"
+      },
+      "rollback_requests": [
+        {
+          "schema": "sync_sequence.rollback_request/1",
+          "rollback_id": "rb-profile-to-v3",
+          "channel": "chan-profile-a",
+          "target_sequence": 3,
+          "target_hash": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "reason": "operator-selected-known-good-profile-v3",
+          "explicit_version_selection": true,
+          "requested_at_utc": "2026-12-26T11:30:00Z",
+          "declared_label": null,
+          "source_surface": "residency_profile",
+          "fleet_id": "fleet-gov-1",
+          "capability_id": null,
+          "request_seal": "synb:430663f29410df64c80ef284b22ed00786078fe83680231f4e5a79b7c08f18d0"
+        }
+      ]
+    },
+    {
+      "case_id": "case-f-missing-sequence-unknown",
+      "channel": "chan-profile-a",
+      "surface": "residency_profile",
+      "prior_state": {
+        "schema": "sync_sequence.state/1",
+        "channel": "chan-profile-a",
+        "surface": "residency_profile",
+        "fleet_id": "fleet-gov-1",
+        "capability_id": null,
+        "last_accepted_sequence": 5,
+        "last_accepted_hash": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+        "last_accepted_artifact_id": "art-profile-v5",
+        "recorded_versions": [
+          {
+            "sequence": 3,
+            "content_hash": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+            "artifact_id": "art-profile-v3"
+          },
+          {
+            "sequence": 5,
+            "content_hash": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+            "artifact_id": "art-profile-v5"
+          }
+        ],
+        "last_rollback_id": null,
+        "last_rollback_from_sequence": null,
+        "last_rollback_reason": null,
+        "updated_at_utc": "2026-12-26T11:30:00Z",
+        "state_seal": "syns:ef3b222030a1685c0247982403493010b9613498b23b6dd37199d964d04f3724"
+      },
+      "artifacts": [
+        {
+          "schema": "sync_sequence.artifact/1",
+          "artifact_id": "art-profile-noseq",
+          "channel": "chan-profile-a",
+          "sequence": null,
+          "content_hash": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "issued_at_utc": "2026-12-26T11:30:00Z",
+          "declared_label": "latest",
+          "source_surface": "residency_profile",
+          "fleet_id": "fleet-gov-1",
+          "capability_id": null,
+          "artifact_seal": "syna:d00bb8b28d32e52d9c3101f8d1773005d0aedc3daf8879ba7ad295970a5709c5"
+        }
+      ]
+    }
+  ]
+}

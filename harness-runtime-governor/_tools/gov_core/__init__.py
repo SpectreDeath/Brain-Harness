@@ -72,6 +72,13 @@ from .prefetch_staging import (
     evaluate_prefetch_staging_manifest,
     run_prefetch_staging_manifest,
 )
+from .sync_sequence import (
+    SYNC_SEQUENCE_FACET_SCHEMA,
+    SYNC_SEQUENCE_MANIFEST_SCHEMA,
+    SYNC_SEQUENCE_PIPELINE_REPORT_SCHEMA,
+    evaluate_sync_sequence_manifest,
+    run_sync_sequence_manifest,
+)
 from .destructive_guard import (
     DESTRUCTIVE_GUARD_REPORT_SCHEMA,
     DESTRUCTIVE_GUARD_SCHEMA,
@@ -755,5 +762,10 @@ __all__ = [
     "PREFETCH_STAGING_PIPELINE_REPORT_SCHEMA",
     "evaluate_prefetch_staging_manifest",
     "run_prefetch_staging_manifest",
+    "SYNC_SEQUENCE_FACET_SCHEMA",
+    "SYNC_SEQUENCE_MANIFEST_SCHEMA",
+    "SYNC_SEQUENCE_PIPELINE_REPORT_SCHEMA",
+    "evaluate_sync_sequence_manifest",
+    "run_sync_sequence_manifest",
     "wrap_untrusted_output",
 ]

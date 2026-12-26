@@ -1,8 +1,8 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 70,
-  "updated_at_utc": "2026-12-26T23:20:00Z",
+  "connection_count": 71,
+  "updated_at_utc": "2026-12-26T23:55:00Z",
   "roots": [],
   "connections": [
     {
@@ -657,6 +657,17 @@
       "description": "Bound fixture harness-runtime-governor/fixtures/step_budget_manifest.json",
       "expected_sha256": "de0c5eb9a327d71f1e384ba9155fc04365251e13e1cbae0e9d24ada96d031288",
       "bound_at_utc": "2026-12-25T22:00:00Z"
+    },
+    {
+      "name": "runtime-governor-sync-sequence-manifest-json",
+      "ref": "conn:runtime-governor-sync-sequence-manifest-json",
+      "kind": "json",
+      "root_id": null,
+      "path": "harness-runtime-governor/fixtures/sync_sequence_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-runtime-governor/fixtures/sync_sequence_manifest.json",
+      "expected_sha256": "104c1a7c9c5ec2f3081f5a26ddca2e6944df04980874b19435d0125cf4173990",
+      "bound_at_utc": "2026-12-26T23:55:00Z"
     },
     {
       "name": "runtime-governor-task-workspace-manifest-json",

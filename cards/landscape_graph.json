@@ -2951,7 +2951,8 @@
         "oracle-task",
         "speculative-draft",
         "regime-defaults",
-        "prefetch-staging"
+        "prefetch-staging",
+        "sync-sequence"
       ],
       "domain_tags": [
         "runtime",
@@ -9460,6 +9461,17 @@
       "path": "recipes/step_budget_kg_chain.json",
       "description": "Evaluate step-budget visibility, wrap-up signaling, tool stripping at cap, and graceful termination across synthetic runs (complete, terminated_gracefully, terminated_without_summary, unknown) and fuse typed triples into the Knowledge Graph without upgrading any verdict. Inert data only.",
       "harnesses": [
+        "harness-runtime-governor",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
+      "recipe_id": "sync_sequence_kg_chain",
+      "path": "recipes/sync_sequence_kg_chain.json",
+      "description": "Evaluate monotonic anti-replay sequence guard (forward accept, replay refused, downgrade refused, equal-seq different-hash conflict, explicit rollback recorded, missing sequence unknown) across knowledge_image_mount and residency_profile surfaces and fuse source-rederived sequence verdicts and counts verbatim into the Knowledge Graph.",
+      "harnesses": [
+        "harness-runtime-governor",
         "harness-runtime-governor",
         "harness-knowledge-graph",
         "harness-knowledge-graph"
@@ -16025,5 +16037,5 @@
       }
     }
   ],
-  "landscape_sha256": "a7484322866d0f9752168a328ea4eb311b2f995907eea56f151532e4f6f37c1e"
+  "landscape_sha256": "c0e0e0fb128e931296c1172d3249f1111c94fef411f01bd2b51d504224c06b23"
 }

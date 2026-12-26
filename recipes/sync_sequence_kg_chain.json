@@ -1,0 +1,146 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "sync_sequence_kg_chain",
+  "description": "Evaluate monotonic anti-replay sequence guard (forward accept, replay refused, downgrade refused, equal-seq different-hash conflict, explicit rollback recorded, missing sequence unknown) across knowledge_image_mount and residency_profile surfaces and fuse source-rederived sequence verdicts and counts verbatim into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify monotonic per-channel sequence gating, equal-sequence conflict detection, explicit rollback receipts, missing-sequence/state honesty, and verbatim source-rederived KG fusion.",
+    "tags": [
+      "sync-sequence",
+      "anti-replay",
+      "monotonic",
+      "rollback",
+      "knowledge-image-mount",
+      "residency-profile",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-26T23:55:00Z",
+    "last_receipt_id": "compb:0dc7eab2d082c2fafd7f3f13176c65adb750aadb03a309da31559a06d0f82a1e",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "sync_sequence",
+      "harness": "harness-runtime-governor",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "sync-sequence",
+        "conn:runtime-governor-sync-sequence-manifest-json",
+        "--as-of",
+        "2026-12-26T12:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "sync_sequence_summary",
+      "harness": "harness-runtime-governor",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "sync-sequence",
+        "conn:runtime-governor-sync-sequence-manifest-json",
+        "--as-of",
+        "2026-12-26T12:00:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of monotonic anti-replay sequence guard transitions, rollback receipts, conflicts, and wired surface projections."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.sync_sequence.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "sync_sequence_triples": {
+          "from": "sync_sequence.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused source-rederived sync-sequence verdicts, conflicts, explicit rollbacks, and absence_claimable=false KG triples."
+    }
+  ],
+  "effects_strict": true
+}

@@ -73,6 +73,7 @@ from gov_core import (
     run_speculative_draft_manifest,
     run_regime_defaults_manifest,
     run_prefetch_staging_manifest,
+    run_sync_sequence_manifest,
 )
 from gov_core.io_guard import bounded_read_json
 from gov_runtime import PrivateGitSnapshots
@@ -953,6 +954,30 @@ def cmd_prefetch_staging(
 ) -> None:
     """Evaluate DAG lookahead / prefetch staging across dag_runner_lookahead and knowledge_mount_prefetch with source-rederived KG export."""
     report = run_prefetch_staging_manifest(
+        manifest,
+        as_of_utc=as_of,
+        budgets=Budgets(),
+    )
+    if detail == "summary":
+        emit_json({k: v for k, v in report.items() if k not in ("bundle", "kg_triples")}, output)
+    else:
+        emit_json(deliver_budgeted_result(report, detail=detail), output)
+
+
+@cli.command("sync-sequence")
+@click.argument("manifest", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--as-of", default=None, help="Explicit UTC evaluation timestamp (YYYY-MM-DDTHH:MM:SSZ).")
+@click.option("--detail", type=click.Choice(["auto", "summary", "complete"]), default="summary", show_default=True)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_sync_sequence(
+    manifest: Path,
+    as_of: str | None,
+    detail: str,
+    output: Path | None,
+) -> None:
+    """Evaluate monotonic anti-replay sequence guard across knowledge_image_mount and residency_profile with source-rederived KG export."""
+    report = run_sync_sequence_manifest(
         manifest,
         as_of_utc=as_of,
         budgets=Budgets(),
