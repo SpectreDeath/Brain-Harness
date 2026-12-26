@@ -176,6 +176,24 @@ def fuse_triple_envelopes(
                     "valid_from": t.get("valid_from"),
                     "valid_to": t.get("valid_to"),
                     "temporal_status": t.get("temporal_status", "open_or_unbounded"),
+                    **{
+                        bk: t[bk]
+                        for bk in (
+                            "edge_id",
+                            "edge_digest",
+                            "valid_at",
+                            "invalid_at",
+                            "created_at",
+                            "expired_at",
+                            "derived_status_valid",
+                            "derived_status_known",
+                            "provenance_status",
+                            "superseded_by",
+                            "invalidation_reason",
+                            "absence_claimable",
+                        )
+                        if bk in t
+                    },
                 }
             else:
                 if bool(t.get("inferred", False)) != bool(existing["inferred"]):

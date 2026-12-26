@@ -34,6 +34,7 @@ from kg_core import (
     lint_cypher_file,
     pack_kg_bundle,
     render_concept_markdown,
+    run_bitemporal_manifest,
     run_kg_pipeline,
     validate_ontology_file,
     verify_hierarchy_in_sqlite,
@@ -167,6 +168,21 @@ def cmd_run_pipeline(manifest: Path, detail: str, concept_out: Path | None, outp
     if detail == "summary":
         summary = {k: v for k, v in report.items() if k != "bundle"}
         emit_json(summary, output)
+    else:
+        emit_json(deliver_budgeted_result(report, detail=detail), output)
+
+
+@cli.command("bitemporal")
+@click.argument("manifest", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--as-of-utc", default=None, help="Explicit UTC export timestamp (YYYY-MM-DDTHH:MM:SSZ).")
+@click.option("--detail", type=click.Choice(["auto", "summary", "complete"]), default="summary", show_default=True)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_bitemporal(manifest: Path, as_of_utc: str | None, detail: str, output: Path | None) -> None:
+    """Replay bi-temporal edges, evaluate dual-axis as-of queries, verify seals & export KG triples."""
+    report = run_bitemporal_manifest(manifest, as_of_export_utc=as_of_utc, budgets=Budgets())
+    if detail == "summary":
+        emit_json({k: v for k, v in report.items() if k not in ("bundle", "kg_triples")}, output)
     else:
         emit_json(deliver_budgeted_result(report, detail=detail), output)
 

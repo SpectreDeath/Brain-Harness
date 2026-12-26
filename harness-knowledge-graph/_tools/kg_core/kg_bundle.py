@@ -133,6 +133,22 @@ def export_kg_triples(fused_envelope: dict[str, Any]) -> dict[str, Any]:
             item["valid_from"] = t["valid_from"]
         if t.get("valid_to") is not None:
             item["valid_to"] = t["valid_to"]
+        for bk in (
+            "edge_id",
+            "edge_digest",
+            "valid_at",
+            "invalid_at",
+            "created_at",
+            "expired_at",
+            "derived_status_valid",
+            "derived_status_known",
+            "provenance_status",
+            "superseded_by",
+            "invalidation_reason",
+            "absence_claimable",
+        ):
+            if bk in t:
+                item[bk] = t[bk]
         out.append(item)
     return {
         "schema": "kg_core.kg_triples/1",

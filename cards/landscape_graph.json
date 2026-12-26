@@ -1439,7 +1439,8 @@
         "pack-bundle",
         "inspect-bundle",
         "export-triples",
-        "run-pipeline"
+        "run-pipeline",
+        "bitemporal"
       ],
       "domain_tags": [
         "knowledge-graph",
@@ -8925,6 +8926,17 @@
       ]
     },
     {
+      "recipe_id": "bitemporal_kg_chain",
+      "path": "recipes/bitemporal_kg_chain.json",
+      "description": "Replay bi-temporal edge events (valid_at/invalid_at world-truth vs created_at/expired_at system-belief, conflict coexistence without auto-invalidation, gated invalidation with reason_class+evidence_ref, unknown valid_at kept unknown), verify dual-axis as-of query seals, and fuse backward-compatible temporal triples into the Knowledge Graph verbatim.",
+      "harnesses": [
+        "harness-knowledge-graph",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
       "recipe_id": "blood_effects_kg_chain",
       "path": "recipes/blood_effects_kg_chain.json",
       "description": "Evaluate declared needs{services}/fails{errors} effects, execute provide-style fake boundary swaps isolated to surface=test, run a bounded deterministic property-test gate with shrinking and receipt-bound replay tokens, and fuse typed triples into the Knowledge Graph. Pure-stdlib implementation (zero Blood dependency).",
@@ -15905,5 +15917,5 @@
       }
     }
   ],
-  "landscape_sha256": "e295b764de0a29b13a952c9e815ff20fee33637964ddb65532d7d8593e369db5"
+  "landscape_sha256": "aaf6f8414dd28d686a67d37bb9e7268949e59e96375e73151270269df7f85f00"
 }

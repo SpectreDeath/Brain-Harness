@@ -1,0 +1,144 @@
+{
+  "as_of_export_utc": "2025-06-01T00:00:00Z",
+  "as_of_queries": [
+    {
+      "as_of": "2021-06-01T00:00:00Z",
+      "axis": "valid",
+      "query_id": "a_valid_2021",
+      "subject": "Subject-1"
+    },
+    {
+      "as_of": "2021-06-01T00:00:00Z",
+      "axis": "known",
+      "query_id": "a_known_2021",
+      "subject": "Subject-1"
+    },
+    {
+      "as_of": "2025-06-01T00:00:00Z",
+      "axis": "known",
+      "query_id": "a_known_2025",
+      "subject": "Subject-1"
+    },
+    {
+      "as_of": "2025-06-01T00:00:00Z",
+      "axis": "valid",
+      "query_id": "a_valid_2025",
+      "subject": "Subject-1"
+    },
+    {
+      "as_of": "2024-07-01T00:00:00Z",
+      "axis": "known",
+      "query_id": "b_conflict_coexists",
+      "snapshot_ref": "before_invalidation",
+      "subject": "Subject-2"
+    },
+    {
+      "as_of": "2024-07-01T00:00:00Z",
+      "axis": "known",
+      "query_id": "b_known_before_inv",
+      "snapshot_ref": "after_invalidation",
+      "subject": "Subject-2"
+    },
+    {
+      "as_of": "2024-09-01T00:00:00Z",
+      "axis": "known",
+      "query_id": "b_known_after_inv",
+      "snapshot_ref": "after_invalidation",
+      "subject": "Subject-2"
+    },
+    {
+      "as_of": "2024-06-01T00:00:00Z",
+      "axis": "valid",
+      "query_id": "c_valid_unknown",
+      "subject": "Subject-3"
+    }
+  ],
+  "corroboration_checks": [
+    {
+      "as_of_known_t": "2024-09-01T00:00:00Z",
+      "as_of_valid_t": "2024-09-01T00:00:00Z",
+      "check_id": "subject_2_active_support",
+      "predicate": "status_in_case",
+      "subject": "Subject-2"
+    }
+  ],
+  "events": [
+    {
+      "edge": {
+        "edge_id": "edge-a1",
+        "episode_id": "ep-101",
+        "invalid_at": "2023-01-01T00:00:00Z",
+        "invalid_at_state": "bounded",
+        "object": "Case-A",
+        "predicate": "assigned_to_case",
+        "source_ref": "src-alpha",
+        "subject": "Subject-1",
+        "valid_at": "2020-01-01T00:00:00Z"
+      },
+      "label": "ingest-a-valid-2020-2023-learned-2024",
+      "op": "ingest",
+      "system_now_utc": "2024-01-01T00:00:00Z"
+    },
+    {
+      "edge": {
+        "claimed_status": "current",
+        "edge_id": "edge-b1",
+        "episode_id": "ep-201",
+        "invalid_at_state": "open",
+        "object": "state-1",
+        "predicate": "status_in_case",
+        "source_ref": "src-beta-1",
+        "subject": "Subject-2",
+        "valid_at": "2024-02-01T00:00:00Z"
+      },
+      "label": "ingest-b1-initial",
+      "op": "ingest",
+      "system_now_utc": "2024-02-01T00:00:00Z"
+    },
+    {
+      "capture_as": "before_invalidation",
+      "edge": {
+        "edge_id": "edge-b2",
+        "episode_id": "ep-202",
+        "invalid_at_state": "open",
+        "object": "state-2",
+        "predicate": "status_in_case",
+        "source_ref": "src-beta-2",
+        "subject": "Subject-2",
+        "valid_at": "2024-06-01T00:00:00Z"
+      },
+      "label": "ingest-b2-contradiction-coexists",
+      "op": "ingest",
+      "system_now_utc": "2024-06-01T00:00:00Z"
+    },
+    {
+      "capture_as": "after_invalidation",
+      "label": "invalidate-b1-gated",
+      "op": "invalidate",
+      "request": {
+        "edge_id": "edge-b1",
+        "evidence_ref": "ev-review-2024",
+        "invalid_at": "2024-06-01T00:00:00Z",
+        "reason_class": "contradiction_resolved",
+        "superseding_edge_id": "edge-b2",
+        "system_now_utc": "2024-08-01T00:00:00Z"
+      }
+    },
+    {
+      "edge": {
+        "edge_id": "edge-c1",
+        "episode_id": null,
+        "object": "Case-A",
+        "predicate": "observed_note",
+        "source_ref": "src-gamma",
+        "subject": "Subject-3",
+        "valid_at": null
+      },
+      "label": "ingest-c-unknown-valid-at",
+      "op": "ingest",
+      "system_now_utc": "2024-05-01T00:00:00Z"
+    }
+  ],
+  "schema": "kg_core.bitemporal_manifest/1",
+  "snapshot_id": "snap-case-a-bitemporal"
+}

@@ -1,0 +1,141 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "bitemporal_kg_chain",
+  "description": "Replay bi-temporal edge events (valid_at/invalid_at world-truth vs created_at/expired_at system-belief, conflict coexistence without auto-invalidation, gated invalidation with reason_class+evidence_ref, unknown valid_at kept unknown), verify dual-axis as-of query seals, and fuse backward-compatible temporal triples into the Knowledge Graph verbatim.",
+  "effects_strict": true,
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Demonstrate dual-axis bi-temporal as-of queries, conflict coexistence until gated invalidation, unknown valid_at preservation, and superseded-edge exclusion from corroboration counts in the Knowledge Graph.",
+    "tags": [
+      "bitemporal",
+      "as-of",
+      "gated-invalidation",
+      "unknown-honesty",
+      "knowledge-graph",
+      "knowledge"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-26T12:00:00Z",
+    "last_receipt_id": "compb:ccc71b7c500b3cf01285239cc8b841c5a92ff2e5ad8250865199eefb0d801f7b",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "bitemporal",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "bitemporal",
+        "conn:knowledge-graph-bitemporal-manifest-json",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "bitemporal_summary",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "bitemporal",
+        "conn:knowledge-graph-bitemporal-manifest-json",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of bi-temporal edge counts, conflict counts, and corroboration exclusion checks."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.bitemporal.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "bitemporal_triples": {
+          "from": "bitemporal.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused backward-compatible bi-temporal KG triples with derived status and unknown preservation."
+    }
+  ]
+}

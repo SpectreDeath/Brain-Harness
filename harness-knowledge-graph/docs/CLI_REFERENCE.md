@@ -17,3 +17,4 @@ Entrypoint script: `.agents/skills/knowledge-graph-pipeline/scripts/kg_cli.py`
 | `inspect-bundle <BUNDLE>` | Verify `bundle_id` and per-envelope `evidence_id` integrity. |
 | `export-triples <FUSED_FILE>` | Export standardized `kg_core.kg_triples/1` JSON. |
 | `run-pipeline <MANIFEST>` | Execute full end-to-end ingestion, validation, Cypher/SQL checks, fusion, and bundling. |
+| `bitemporal <MANIFEST>` | Replay bi-temporal edge events (`valid_at`/`invalid_at`/`created_at`/`expired_at`), evaluate dual-axis `as_of_valid`/`as_of_known` queries, enforce gated invalidation & conflict coexistence, pack `kg_core.bundle/2`, and export backward-compatible `kg_core.kg_triples/1`. `absence_claimable` is always `false`. |

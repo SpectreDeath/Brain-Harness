@@ -1,7 +1,7 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 60,
+  "connection_count": 61,
   "updated_at_utc": "2026-12-26T12:00:00Z",
   "roots": [],
   "connections": [
@@ -213,6 +213,16 @@
       "description": "Bound fixture harness-literature-media-forge/fixtures/lit_manifest.json",
       "expected_sha256": "760eb1d950cbd283801ea5d00fbb85eeb1002749cfc82ed4ccf3bbde01c88611",
       "bound_at_utc": "2026-12-18T12:41:09Z"
+    },
+    {
+      "name": "knowledge-graph-bitemporal-manifest-json",
+      "ref": "conn:knowledge-graph-bitemporal-manifest-json",
+      "kind": "json",
+      "path": "harness-knowledge-graph/fixtures/bitemporal_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-knowledge-graph/fixtures/bitemporal_manifest.json",
+      "expected_sha256": "76d03b560b691d71632c9679bc6165997cbb50e933c60dadcd0413393dcd87d2",
+      "bound_at_utc": "2026-12-26T12:00:00Z"
     },
     {
       "name": "literature-media-forge-webxtract-manifest-json",

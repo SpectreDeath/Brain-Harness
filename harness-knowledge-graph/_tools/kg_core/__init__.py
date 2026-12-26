@@ -1,5 +1,12 @@
 """Pure-stdlib Knowledge Graph core seam for ``harness-knowledge-graph``."""
 
+from .bitemporal import (
+    BITEMPORAL_FACET_SCHEMA,
+    BITEMPORAL_MANIFEST_SCHEMA,
+    BITEMPORAL_PIPELINE_REPORT_SCHEMA,
+    evaluate_bitemporal_manifest,
+    run_bitemporal_manifest,
+)
 from .cypher_etl import generate_idempotent_cypher_plan, lint_cypher_file, lint_cypher_query
 from .envelope import (
     ENVELOPE_SCHEMA,
@@ -30,6 +37,9 @@ from .sql_cte_verifier import analyze_recursive_sql_cte, analyze_sql_file, verif
 from .triple_ingest import ingest_triples_file, parse_triples_payload
 
 __all__ = [
+    "BITEMPORAL_FACET_SCHEMA",
+    "BITEMPORAL_MANIFEST_SCHEMA",
+    "BITEMPORAL_PIPELINE_REPORT_SCHEMA",
     "Budgets",
     "CoverageDeclaration",
     "ENVELOPE_SCHEMA",
@@ -46,6 +56,7 @@ __all__ = [
     "deliver_budgeted_result",
     "discount",
     "emit_json",
+    "evaluate_bitemporal_manifest",
     "evidence_id",
     "export_kg_triples",
     "export_mermaid_graph",
@@ -64,6 +75,7 @@ __all__ = [
     "pack_kg_bundle",
     "parse_triples_payload",
     "render_concept_markdown",
+    "run_bitemporal_manifest",
     "run_kg_pipeline",
     "sanitize_path",
     "sha256_hex",

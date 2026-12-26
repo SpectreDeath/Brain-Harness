@@ -62,3 +62,13 @@ entrypoints:
         fixtures/kg_manifest.json --detail summary
       workdir: .
       expected_output: KG-DEMO-001
+  bitemporal-fixtures:
+    description: Replay bi-temporal edge events, evaluate dual-axis as-of queries
+      (as_of_valid/as_of_known), check gated invalidation & conflict coexistence,
+      and export KG triples verbatim (pure stdlib, inert data only).
+    write_path: false
+    steps:
+    - command: python .agents/skills/knowledge-graph-pipeline/scripts/kg_cli.py bitemporal
+        fixtures/bitemporal_manifest.json --detail summary
+      workdir: .
+      expected_output: snap-case-a-bitemporal
