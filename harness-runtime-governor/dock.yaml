@@ -253,3 +253,14 @@ entrypoints:
         fixtures/regime_defaults_manifest.json --as-of 2026-12-26T12:00:00Z --detail summary
       workdir: .
       expected_output: Case-RegimeDefaults-1
+  prefetch-staging-fixtures:
+    description: Evaluate DAG lookahead / prefetch staging (paying hit rate, unused
+      waste disabled, stale digest/expired discarded, undeclared needs stage nothing,
+      chunked fast path, unsealed item never hit) across dag_runner_lookahead and
+      knowledge_mount_prefetch with source-rederived KG export.
+    write_path: false
+    steps:
+    - command: python .agents/skills/shim-harness-governor/scripts/gov_cli.py prefetch-staging
+        fixtures/prefetch_staging_manifest.json --as-of 2026-12-26T12:00:00Z --detail summary
+      workdir: .
+      expected_output: Case-PrefetchStaging-1

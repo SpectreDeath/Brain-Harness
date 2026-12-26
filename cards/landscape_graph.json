@@ -2950,7 +2950,8 @@
         "confinement",
         "oracle-task",
         "speculative-draft",
-        "regime-defaults"
+        "regime-defaults",
+        "prefetch-staging"
       ],
       "domain_tags": [
         "runtime",
@@ -9342,6 +9343,17 @@
         "harness-knowledge-graph",
         "harness-ontology-spider",
         "harness-ontology-spider"
+      ]
+    },
+    {
+      "recipe_id": "prefetch_staging_kg_chain",
+      "path": "recipes/prefetch_staging_kg_chain.json",
+      "description": "Evaluate DAG lookahead / prefetch staging (paying hit rate, unused waste disabled, stale digest/expired discarded, undeclared needs stage nothing, chunked fast path, unsealed item never hit) across dag_runner_lookahead and knowledge_mount_prefetch surfaces and fuse source-rederived hit/waste counts, intervals, and verdicts verbatim into the Knowledge Graph.",
+      "harnesses": [
+        "harness-runtime-governor",
+        "harness-runtime-governor",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
       ]
     },
     {
@@ -16013,5 +16025,5 @@
       }
     }
   ],
-  "landscape_sha256": "679ab5466e4103a2eb1ce3d24ffc49eea7f19ec5f6af529a2a8b4f8ac9433271"
+  "landscape_sha256": "a7484322866d0f9752168a328ea4eb311b2f995907eea56f151532e4f6f37c1e"
 }

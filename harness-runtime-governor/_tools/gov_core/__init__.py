@@ -65,6 +65,13 @@ from .regime_defaults import (
     evaluate_regime_defaults_manifest,
     run_regime_defaults_manifest,
 )
+from .prefetch_staging import (
+    PREFETCH_STAGING_FACET_SCHEMA,
+    PREFETCH_STAGING_MANIFEST_SCHEMA,
+    PREFETCH_STAGING_PIPELINE_REPORT_SCHEMA,
+    evaluate_prefetch_staging_manifest,
+    run_prefetch_staging_manifest,
+)
 from .destructive_guard import (
     DESTRUCTIVE_GUARD_REPORT_SCHEMA,
     DESTRUCTIVE_GUARD_SCHEMA,
@@ -743,5 +750,10 @@ __all__ = [
     "REGIME_DEFAULTS_PIPELINE_REPORT_SCHEMA",
     "evaluate_regime_defaults_manifest",
     "run_regime_defaults_manifest",
+    "PREFETCH_STAGING_FACET_SCHEMA",
+    "PREFETCH_STAGING_MANIFEST_SCHEMA",
+    "PREFETCH_STAGING_PIPELINE_REPORT_SCHEMA",
+    "evaluate_prefetch_staging_manifest",
+    "run_prefetch_staging_manifest",
     "wrap_untrusted_output",
 ]

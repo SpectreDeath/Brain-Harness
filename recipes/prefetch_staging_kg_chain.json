@@ -1,0 +1,147 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "prefetch_staging_kg_chain",
+  "description": "Evaluate DAG lookahead / prefetch staging (paying hit rate, unused waste disabled, stale digest/expired discarded, undeclared needs stage nothing, chunked fast path, unsealed item never hit) across dag_runner_lookahead and knowledge_mount_prefetch surfaces and fuse source-rederived hit/waste counts, intervals, and verdicts verbatim into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify bounded declared-needs DAG lookahead staging, waste accounting, staleness discard, chunked ingestion parity, seal-presence gating, and verbatim source-rederived KG fusion.",
+    "tags": [
+      "prefetch-staging",
+      "lookahead",
+      "waste-accounting",
+      "staleness",
+      "chunked-ingestion",
+      "dag-runner",
+      "knowledge-mount",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-26T23:20:00Z",
+    "last_receipt_id": "compb:7a8be9fbb1387ac94991a29a7da178416d927cb2382cfbf91fac803c33f22d63",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "prefetch_staging",
+      "harness": "harness-runtime-governor",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "prefetch-staging",
+        "conn:runtime-governor-prefetch-staging-manifest-json",
+        "--as-of",
+        "2026-12-26T12:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "prefetch_staging_summary",
+      "harness": "harness-runtime-governor",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "prefetch-staging",
+        "conn:runtime-governor-prefetch-staging-manifest-json",
+        "--as-of",
+        "2026-12-26T12:00:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of DAG lookahead / prefetch staging waste accounting, staleness discards, chunked ingestion plans, and wired surface projections."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.prefetch_staging.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "prefetch_staging_triples": {
+          "from": "prefetch_staging.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused source-rederived prefetch staging hit/waste counts, stale discards, intervals, verdicts, and absence_claimable=false KG triples."
+    }
+  ],
+  "effects_strict": true
+}

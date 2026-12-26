@@ -72,6 +72,7 @@ from gov_core import (
     run_oracle_task_manifest,
     run_speculative_draft_manifest,
     run_regime_defaults_manifest,
+    run_prefetch_staging_manifest,
 )
 from gov_core.io_guard import bounded_read_json
 from gov_runtime import PrivateGitSnapshots
@@ -928,6 +929,30 @@ def cmd_regime_defaults(
 ) -> None:
     """Evaluate regime-conditional defaults registry across residency_adaptation and injection_shield_ttl with source-rederived KG export."""
     report = run_regime_defaults_manifest(
+        manifest,
+        as_of_utc=as_of,
+        budgets=Budgets(),
+    )
+    if detail == "summary":
+        emit_json({k: v for k, v in report.items() if k not in ("bundle", "kg_triples")}, output)
+    else:
+        emit_json(deliver_budgeted_result(report, detail=detail), output)
+
+
+@cli.command("prefetch-staging")
+@click.argument("manifest", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--as-of", default=None, help="Explicit UTC evaluation timestamp (YYYY-MM-DDTHH:MM:SSZ).")
+@click.option("--detail", type=click.Choice(["auto", "summary", "complete"]), default="summary", show_default=True)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_prefetch_staging(
+    manifest: Path,
+    as_of: str | None,
+    detail: str,
+    output: Path | None,
+) -> None:
+    """Evaluate DAG lookahead / prefetch staging across dag_runner_lookahead and knowledge_mount_prefetch with source-rederived KG export."""
+    report = run_prefetch_staging_manifest(
         manifest,
         as_of_utc=as_of,
         budgets=Budgets(),

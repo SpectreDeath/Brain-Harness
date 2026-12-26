@@ -1,8 +1,8 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 69,
-  "updated_at_utc": "2026-12-26T22:15:00Z",
+  "connection_count": 70,
+  "updated_at_utc": "2026-12-26T23:20:00Z",
   "roots": [],
   "connections": [
     {
@@ -85,6 +85,16 @@
       "description": "Bound fixture harness-context-economizer/fixtures/residency_manifest.json",
       "expected_sha256": "a543a5ec73459f6c02c6c8ed803fa6a3a8bc9f153e38e35684475e0df6db3dc7",
       "bound_at_utc": "2026-12-26T21:20:00Z"
+    },
+    {
+      "name": "context-economizer-slot-protection-manifest-json",
+      "ref": "conn:context-economizer-slot-protection-manifest-json",
+      "kind": "json",
+      "path": "harness-context-economizer/fixtures/slot_protection_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-context-economizer/fixtures/slot_protection_manifest.json",
+      "expected_sha256": "4f03e6b8603451bcc61ff446bbd1f83d3dc2eac568b5eb58e8d577b1c1dd6574",
+      "bound_at_utc": "2026-12-26T22:00:00Z"
     },
     {
       "name": "data-lakehouse-lake-manifest-json",
@@ -182,6 +192,16 @@
       "bound_at_utc": "2026-12-18T12:41:09Z"
     },
     {
+      "name": "knowledge-graph-bitemporal-manifest-json",
+      "ref": "conn:knowledge-graph-bitemporal-manifest-json",
+      "kind": "json",
+      "path": "harness-knowledge-graph/fixtures/bitemporal_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-knowledge-graph/fixtures/bitemporal_manifest.json",
+      "expected_sha256": "76d03b560b691d71632c9679bc6165997cbb50e933c60dadcd0413393dcd87d2",
+      "bound_at_utc": "2026-12-26T12:00:00Z"
+    },
+    {
       "name": "kuku-remote",
       "ref": "conn:kuku-remote",
       "kind": "mcp_gateway",
@@ -225,16 +245,6 @@
       "bound_at_utc": "2026-12-18T12:41:09Z"
     },
     {
-      "name": "knowledge-graph-bitemporal-manifest-json",
-      "ref": "conn:knowledge-graph-bitemporal-manifest-json",
-      "kind": "json",
-      "path": "harness-knowledge-graph/fixtures/bitemporal_manifest.json",
-      "read_only": true,
-      "description": "Bound fixture harness-knowledge-graph/fixtures/bitemporal_manifest.json",
-      "expected_sha256": "76d03b560b691d71632c9679bc6165997cbb50e933c60dadcd0413393dcd87d2",
-      "bound_at_utc": "2026-12-26T12:00:00Z"
-    },
-    {
       "name": "literature-media-forge-webxtract-manifest-json",
       "ref": "conn:literature-media-forge-webxtract-manifest-json",
       "kind": "json",
@@ -256,16 +266,6 @@
       "bound_at_utc": "2026-12-18T12:41:09Z"
     },
     {
-      "name": "memory-graph-session-recall-manifest-json",
-      "ref": "conn:memory-graph-session-recall-manifest-json",
-      "kind": "json",
-      "path": "harness-memory-graph/fixtures/session_recall_manifest.json",
-      "read_only": true,
-      "description": "Bound fixture harness-memory-graph/fixtures/session_recall_manifest.json",
-      "expected_sha256": "a3023a9b1cf78d456fd7db754d60e26f738c6bbe1b77c389264b954d78492640",
-      "bound_at_utc": "2026-12-26T14:00:00Z"
-    },
-    {
       "name": "memory-graph-promotion-manifest-json",
       "ref": "conn:memory-graph-promotion-manifest-json",
       "kind": "json",
@@ -275,6 +275,16 @@
       "description": "Bound fixture harness-memory-graph/fixtures/promotion_manifest.json",
       "expected_sha256": "12939871ceb7efb2f7f5e9edba76263a9be760bcb0735ea76ce98c8a0f5eaf4a",
       "bound_at_utc": "2026-12-24T14:15:38Z"
+    },
+    {
+      "name": "memory-graph-session-recall-manifest-json",
+      "ref": "conn:memory-graph-session-recall-manifest-json",
+      "kind": "json",
+      "path": "harness-memory-graph/fixtures/session_recall_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-memory-graph/fixtures/session_recall_manifest.json",
+      "expected_sha256": "a3023a9b1cf78d456fd7db754d60e26f738c6bbe1b77c389264b954d78492640",
+      "bound_at_utc": "2026-12-26T14:00:00Z"
     },
     {
       "name": "mind-artifact-miner-conversations-sample",
@@ -347,16 +357,6 @@
       "bound_at_utc": "2026-12-18T12:41:09Z"
     },
     {
-      "name": "portal-hub-traffic-contract-manifest-json",
-      "ref": "conn:portal-hub-traffic-contract-manifest-json",
-      "kind": "json",
-      "path": "harness-portal-hub/fixtures/traffic_contract_manifest.json",
-      "read_only": true,
-      "description": "Bound fixture harness-portal-hub/fixtures/traffic_contract_manifest.json",
-      "expected_sha256": "4b9d5905f4d55b901a0947a51672b0274cd85de0a79b77da51d5fc545c2f0a89",
-      "bound_at_utc": "2026-12-26T14:35:00Z"
-    },
-    {
       "name": "portal-hub-acme-silos-acme-manifest-json",
       "ref": "conn:portal-hub-acme-silos-acme-manifest-json",
       "kind": "json",
@@ -397,6 +397,16 @@
       "bound_at_utc": "2026-12-18T12:41:09Z"
     },
     {
+      "name": "portal-hub-model-gateway-fingerprint-manifest-json",
+      "ref": "conn:portal-hub-model-gateway-fingerprint-manifest-json",
+      "kind": "json",
+      "path": "harness-portal-hub/fixtures/model_gateway_fingerprint_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-portal-hub/fixtures/model_gateway_fingerprint_manifest.json",
+      "expected_sha256": "5bddf48ed989974796a8ebbb8214aeafcc834c9013907bc68b0646b282af585a",
+      "bound_at_utc": "2026-12-26T12:00:00Z"
+    },
+    {
       "name": "portal-hub-model-gateway-manifest-json",
       "ref": "conn:portal-hub-model-gateway-manifest-json",
       "kind": "json",
@@ -407,14 +417,14 @@
       "bound_at_utc": "2026-12-25T16:00:00Z"
     },
     {
-      "name": "portal-hub-model-gateway-fingerprint-manifest-json",
-      "ref": "conn:portal-hub-model-gateway-fingerprint-manifest-json",
+      "name": "portal-hub-traffic-contract-manifest-json",
+      "ref": "conn:portal-hub-traffic-contract-manifest-json",
       "kind": "json",
-      "path": "harness-portal-hub/fixtures/model_gateway_fingerprint_manifest.json",
+      "path": "harness-portal-hub/fixtures/traffic_contract_manifest.json",
       "read_only": true,
-      "description": "Bound fixture harness-portal-hub/fixtures/model_gateway_fingerprint_manifest.json",
-      "expected_sha256": "5bddf48ed989974796a8ebbb8214aeafcc834c9013907bc68b0646b282af585a",
-      "bound_at_utc": "2026-12-26T12:00:00Z"
+      "description": "Bound fixture harness-portal-hub/fixtures/traffic_contract_manifest.json",
+      "expected_sha256": "4b9d5905f4d55b901a0947a51672b0274cd85de0a79b77da51d5fc545c2f0a89",
+      "bound_at_utc": "2026-12-26T14:35:00Z"
     },
     {
       "name": "repo-distiller-distill-manifest-json",
@@ -467,26 +477,6 @@
       "bound_at_utc": "2026-12-25T18:00:00Z"
     },
     {
-      "name": "runtime-governor-confinement-manifest-json",
-      "ref": "conn:runtime-governor-confinement-manifest-json",
-      "kind": "json",
-      "path": "harness-runtime-governor/fixtures/confinement_manifest.json",
-      "read_only": true,
-      "description": "Bound fixture harness-runtime-governor/fixtures/confinement_manifest.json",
-      "expected_sha256": "0612fa29ed944956def8aba8c8671355521abec85cff06994c7ea3ea0078c569",
-      "bound_at_utc": "2026-12-26T14:15:00Z"
-    },
-    {
-      "name": "runtime-governor-oracle-task-manifest-json",
-      "ref": "conn:runtime-governor-oracle-task-manifest-json",
-      "kind": "json",
-      "path": "harness-runtime-governor/fixtures/oracle_task_manifest.json",
-      "read_only": true,
-      "description": "Bound fixture harness-runtime-governor/fixtures/oracle_task_manifest.json",
-      "expected_sha256": "290523358a87beaccc4d6772d61bc607fd69a6e100f36f29a3695cdb5ccda66f",
-      "bound_at_utc": "2026-12-26T20:55:00Z"
-    },
-    {
       "name": "runtime-governor-budget-ledger-manifest-json",
       "ref": "conn:runtime-governor-budget-ledger-manifest-json",
       "kind": "json",
@@ -507,36 +497,6 @@
       "bound_at_utc": "2026-12-26T12:00:00Z"
     },
     {
-      "name": "runtime-governor-time-window-manifest-json",
-      "ref": "conn:runtime-governor-time-window-manifest-json",
-      "kind": "json",
-      "path": "harness-runtime-governor/fixtures/time_window_manifest.json",
-      "read_only": true,
-      "description": "Bound fixture harness-runtime-governor/fixtures/time_window_manifest.json",
-      "expected_sha256": "af81fce66b1b63beebe381a17c2e7fcec570721aab4840b9e3a8071b6c688f06",
-      "bound_at_utc": "2026-12-26T12:00:00Z"
-    },
-    {
-      "name": "runtime-governor-fleet-scope-manifest-json",
-      "ref": "conn:runtime-governor-fleet-scope-manifest-json",
-      "kind": "json",
-      "path": "harness-runtime-governor/fixtures/fleet_scope_manifest.json",
-      "read_only": true,
-      "description": "Bound fixture harness-runtime-governor/fixtures/fleet_scope_manifest.json",
-      "expected_sha256": "76da0ab3e8f3d52d417426ba5df1dfd68959d214ba41f7e0ac50bedbbb83da03",
-      "bound_at_utc": "2026-12-26T12:00:00Z"
-    },
-    {
-      "name": "runtime-governor-probe-certify-registry-json",
-      "ref": "conn:runtime-governor-probe-certify-registry-json",
-      "kind": "json",
-      "path": "harness-runtime-governor/fixtures/probe_certify_registry.json",
-      "read_only": true,
-      "description": "Bound fixture harness-runtime-governor/fixtures/probe_certify_registry.json",
-      "expected_sha256": "6dbc372eb1d08a8f0dec6a608598a7b1fb39206a85747e0529dd6486caaaf6ee",
-      "bound_at_utc": "2026-12-26T12:00:00Z"
-    },
-    {
       "name": "runtime-governor-change-packet-manifest-json",
       "ref": "conn:runtime-governor-change-packet-manifest-json",
       "kind": "json",
@@ -547,6 +507,16 @@
       "bound_at_utc": "2026-12-24T18:28:28Z"
     },
     {
+      "name": "runtime-governor-confinement-manifest-json",
+      "ref": "conn:runtime-governor-confinement-manifest-json",
+      "kind": "json",
+      "path": "harness-runtime-governor/fixtures/confinement_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-runtime-governor/fixtures/confinement_manifest.json",
+      "expected_sha256": "0612fa29ed944956def8aba8c8671355521abec85cff06994c7ea3ea0078c569",
+      "bound_at_utc": "2026-12-26T14:15:00Z"
+    },
+    {
       "name": "runtime-governor-destructive-guard-manifest-json",
       "ref": "conn:runtime-governor-destructive-guard-manifest-json",
       "kind": "json",
@@ -555,6 +525,16 @@
       "description": "Bound fixture harness-runtime-governor/fixtures/destructive_guard_manifest.json",
       "expected_sha256": "f838718ab2338e0e0581c4017f512c286f5cf6c876d6fc88b253e380a8aa1042",
       "bound_at_utc": "2026-12-24T18:28:28Z"
+    },
+    {
+      "name": "runtime-governor-fleet-scope-manifest-json",
+      "ref": "conn:runtime-governor-fleet-scope-manifest-json",
+      "kind": "json",
+      "path": "harness-runtime-governor/fixtures/fleet_scope_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-runtime-governor/fixtures/fleet_scope_manifest.json",
+      "expected_sha256": "76da0ab3e8f3d52d417426ba5df1dfd68959d214ba41f7e0ac50bedbbb83da03",
+      "bound_at_utc": "2026-12-26T12:00:00Z"
     },
     {
       "name": "runtime-governor-gov-manifest-json",
@@ -587,6 +567,16 @@
       "bound_at_utc": "2026-12-25T20:00:00Z"
     },
     {
+      "name": "runtime-governor-oracle-task-manifest-json",
+      "ref": "conn:runtime-governor-oracle-task-manifest-json",
+      "kind": "json",
+      "path": "harness-runtime-governor/fixtures/oracle_task_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-runtime-governor/fixtures/oracle_task_manifest.json",
+      "expected_sha256": "290523358a87beaccc4d6772d61bc607fd69a6e100f36f29a3695cdb5ccda66f",
+      "bound_at_utc": "2026-12-26T20:55:00Z"
+    },
+    {
       "name": "runtime-governor-patchbay-manifest-json",
       "ref": "conn:runtime-governor-patchbay-manifest-json",
       "kind": "json",
@@ -606,6 +596,47 @@
       "description": "Bound fixture harness-runtime-governor/fixtures/policy_compile_manifest.json",
       "expected_sha256": "a8fe1be0fe161afa2dae76e75a138ec6f4245e974319e52307c05b43b43c483e",
       "bound_at_utc": "2026-12-26T13:02:23Z"
+    },
+    {
+      "name": "runtime-governor-prefetch-staging-manifest-json",
+      "ref": "conn:runtime-governor-prefetch-staging-manifest-json",
+      "kind": "json",
+      "root_id": null,
+      "path": "harness-runtime-governor/fixtures/prefetch_staging_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-runtime-governor/fixtures/prefetch_staging_manifest.json",
+      "expected_sha256": "363bfdd32a9e037726ba0424e4f416544d1a5258f6000bab984e5a5e9bbaee8e",
+      "bound_at_utc": "2026-12-26T23:20:00Z"
+    },
+    {
+      "name": "runtime-governor-probe-certify-registry-json",
+      "ref": "conn:runtime-governor-probe-certify-registry-json",
+      "kind": "json",
+      "path": "harness-runtime-governor/fixtures/probe_certify_registry.json",
+      "read_only": true,
+      "description": "Bound fixture harness-runtime-governor/fixtures/probe_certify_registry.json",
+      "expected_sha256": "6dbc372eb1d08a8f0dec6a608598a7b1fb39206a85747e0529dd6486caaaf6ee",
+      "bound_at_utc": "2026-12-26T12:00:00Z"
+    },
+    {
+      "name": "runtime-governor-regime-defaults-manifest-json",
+      "ref": "conn:runtime-governor-regime-defaults-manifest-json",
+      "kind": "json",
+      "path": "harness-runtime-governor/fixtures/regime_defaults_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-runtime-governor/fixtures/regime_defaults_manifest.json",
+      "expected_sha256": "5da206d48267d7b9b0d317671260d3eeb93b61a49901e0f8414c086db4e8d51a",
+      "bound_at_utc": "2026-12-26T22:15:00Z"
+    },
+    {
+      "name": "runtime-governor-speculative-draft-manifest-json",
+      "ref": "conn:runtime-governor-speculative-draft-manifest-json",
+      "kind": "json",
+      "path": "harness-runtime-governor/fixtures/speculative_draft_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-runtime-governor/fixtures/speculative_draft_manifest.json",
+      "expected_sha256": "d8aa018313c935c9f177601643d9e5e08d428de69c12c87f158df18eafa2215f",
+      "bound_at_utc": "2026-12-26T21:40:00Z"
     },
     {
       "name": "runtime-governor-steering-inbox-manifest-json",
@@ -636,6 +667,16 @@
       "description": "Bound fixture harness-runtime-governor/fixtures/task_workspace_manifest.json",
       "expected_sha256": "dc41a5d77b2bb15a915785f8fcb2fbfd44f38dcd60db64250f410a210f13e4d6",
       "bound_at_utc": "2026-12-25T16:15:00Z"
+    },
+    {
+      "name": "runtime-governor-time-window-manifest-json",
+      "ref": "conn:runtime-governor-time-window-manifest-json",
+      "kind": "json",
+      "path": "harness-runtime-governor/fixtures/time_window_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-runtime-governor/fixtures/time_window_manifest.json",
+      "expected_sha256": "af81fce66b1b63beebe381a17c2e7fcec570721aab4840b9e3a8071b6c688f06",
+      "bound_at_utc": "2026-12-26T12:00:00Z"
     },
     {
       "name": "security-forensics-sec-manifest-json",
@@ -707,36 +748,6 @@
       "description": "Bound fixture harness-swarm-orchestrator/fixtures/swarm_manifest.json",
       "expected_sha256": "76f0bc1d71feaa2c29acd2f8bfb5bfc76475c01d6f7b4fdafce5bf48bcd0ee17",
       "bound_at_utc": "2026-12-18T12:41:09Z"
-    },
-    {
-      "name": "runtime-governor-speculative-draft-manifest-json",
-      "ref": "conn:runtime-governor-speculative-draft-manifest-json",
-      "kind": "json",
-      "path": "harness-runtime-governor/fixtures/speculative_draft_manifest.json",
-      "read_only": true,
-      "description": "Bound fixture harness-runtime-governor/fixtures/speculative_draft_manifest.json",
-      "expected_sha256": "d8aa018313c935c9f177601643d9e5e08d428de69c12c87f158df18eafa2215f",
-      "bound_at_utc": "2026-12-26T21:40:00Z"
-    },
-    {
-      "name": "context-economizer-slot-protection-manifest-json",
-      "ref": "conn:context-economizer-slot-protection-manifest-json",
-      "kind": "json",
-      "path": "harness-context-economizer/fixtures/slot_protection_manifest.json",
-      "read_only": true,
-      "description": "Bound fixture harness-context-economizer/fixtures/slot_protection_manifest.json",
-      "expected_sha256": "4f03e6b8603451bcc61ff446bbd1f83d3dc2eac568b5eb58e8d577b1c1dd6574",
-      "bound_at_utc": "2026-12-26T22:00:00Z"
-    },
-    {
-      "name": "runtime-governor-regime-defaults-manifest-json",
-      "ref": "conn:runtime-governor-regime-defaults-manifest-json",
-      "kind": "json",
-      "path": "harness-runtime-governor/fixtures/regime_defaults_manifest.json",
-      "read_only": true,
-      "description": "Bound fixture harness-runtime-governor/fixtures/regime_defaults_manifest.json",
-      "expected_sha256": "5da206d48267d7b9b0d317671260d3eeb93b61a49901e0f8414c086db4e8d51a",
-      "bound_at_utc": "2026-12-26T22:15:00Z"
     }
   ]
 }

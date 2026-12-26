@@ -1007,3 +1007,53 @@ def execute_and_record(
                 budgets=b,
             )
     return receipt, verified
+
+
+def build_dag_prefetch_plan(
+    recipe: Mapping[str, Any],
+    catalog: Mapping[str, Any],
+    *,
+    current_step_index: int = -1,
+    lookahead_window: int = 1,
+) -> list[dict[str, Any]]:
+    """Build inert ``prefetch_staging.step/1`` lookahead specs from declared needs of next DAG step(s).
+
+    Parses ``conn:`` references and declared ``inputs`` from validated recipe steps
+    without executing any subprocess or widening confinement.
+    """
+    from .prefetch_staging import build_step_spec
+
+    if isinstance(current_step_index, bool) or not isinstance(current_step_index, int):
+        raise ComposeFailure("selection", "current_step_index must be a strict int", operation="build_dag_prefetch_plan")
+    if isinstance(lookahead_window, bool) or not isinstance(lookahead_window, int) or lookahead_window < 1 or lookahead_window > 16:
+        raise ComposeFailure("selection", "lookahead_window must be a strict int in [1, 16]", operation="build_dag_prefetch_plan")
+
+    plan = validate_recipe(dict(recipe), dict(catalog))
+    steps_by_id = {str(st["id"]): st for st in recipe["steps"]}
+    order = list(plan["execution_order"])
+    out: list[dict[str, Any]] = []
+    for idx, sid in enumerate(order):
+        st = steps_by_id[sid]
+        needs_refs: list[str] = []
+        for arg in st.get("args") or []:
+            if isinstance(arg, str) and arg.startswith("conn:"):
+                ref = arg.replace(":", "-")
+                if ref not in needs_refs:
+                    needs_refs.append(ref)
+        for inp_val in (st.get("inputs") or {}).values():
+            if isinstance(inp_val, Mapping) and isinstance(inp_val.get("from"), str):
+                ref = "pipe-" + inp_val["from"].replace(".", "-")
+                if ref not in needs_refs:
+                    needs_refs.append(ref)
+        is_next = (current_step_index < idx <= current_step_index + lookahead_window)
+        out.append(
+            build_step_spec(
+                step_id=sid,
+                step_index=idx,
+                is_next_step=is_next,
+                declared_needs=needs_refs,
+                allowed_export_surface="internal_pipe",
+                confinement_scope="workspace_read",
+            )
+        )
+    return out
