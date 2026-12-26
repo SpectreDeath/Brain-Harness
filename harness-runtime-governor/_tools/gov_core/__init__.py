@@ -98,6 +98,11 @@ from .governance_separation import HUMAN_ONLY_PERMISSIONS, evaluate_separation_o
 from .io_guard import Budgets, TargetFailure, configure_utf8_streams, emit_json, guarded, sanitize_path
 from .lifecycle_hooks import VALID_HOOK_EVENTS, audit_hook_config, normalize_user_hooks, prepare_hook_payload
 from .loop_guard import evaluate_loop_and_network_guards
+from .probe_certify import (
+    PROBE_CERTIFY_FACET_SCHEMA,
+    PROBE_CERTIFY_PIPELINE_REPORT_SCHEMA,
+    run_probe_certify_manifest,
+)
 from .negative_control import (
     DEFAULT_FRESHNESS_TTL_SECONDS as NC_DEFAULT_FRESHNESS_TTL_SECONDS,
     DEFAULT_MAX_OUTPUT_BYTES as NC_DEFAULT_MAX_OUTPUT_BYTES,
@@ -681,5 +686,8 @@ __all__ = [
     "verify_fleet_scope_file",
     "verify_fleet_scope_score",
     "verify_score_seal_only",
+    "PROBE_CERTIFY_FACET_SCHEMA",
+    "PROBE_CERTIFY_PIPELINE_REPORT_SCHEMA",
+    "run_probe_certify_manifest",
     "wrap_untrusted_output",
 ]

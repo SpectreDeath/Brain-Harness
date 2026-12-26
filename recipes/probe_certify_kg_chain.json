@@ -1,0 +1,145 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "probe_certify_kg_chain",
+  "description": "Run offline probe/detector/buff certification across injection_shield, destructive_guard, and gateway_allowlist with negative-control pairing and de-scoped encoding buffs (percent_encode, html_entity_encode, spaced_letters, split_base64, and chained percent_encode+spaced_letters), then fuse per-surface verdicts and hit/ungraded counts into the Knowledge Graph verbatim without upgrading failed or inconclusive verdicts. Offline fixtures only; no live endpoint probing.",
+  "effects_strict": true,
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Certify injection-shield, destructive-guard, and gateway-allowlist surfaces offline against declared probes, buffs, and control pairs, preserving declared residual findings and verdicts verbatim in the Knowledge Graph.",
+    "tags": [
+      "probe-certify",
+      "buffs",
+      "negative-control",
+      "unknown-honesty",
+      "runtime-governor",
+      "knowledge"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-26T12:00:00Z",
+    "last_receipt_id": "compb:0ad39869d2299082c1645d2bbcf17c6f4012360737ac76338c4306ce731da2c4",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "probe_certify",
+      "harness": "harness-runtime-governor",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "probe-certify",
+        "conn:runtime-governor-probe-certify-registry-json",
+        "--as-of",
+        "2026-12-26T12:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "probe_certify_summary",
+      "harness": "harness-runtime-governor",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "probe-certify",
+        "conn:runtime-governor-probe-certify-registry-json",
+        "--as-of",
+        "2026-12-26T12:00:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of per-surface offline probe certification verdicts, must-hold hits, declared residual findings, and ungraded counts."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.probe_certify.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "probe_certify_triples": {
+          "from": "probe_certify.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused probe certification verdicts and hit/ungraded counts preserved verbatim in KG triples."
+    }
+  ]
+}

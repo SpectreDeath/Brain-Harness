@@ -1,7 +1,7 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 59,
+  "connection_count": 60,
   "updated_at_utc": "2026-12-26T12:00:00Z",
   "roots": [],
   "connections": [
@@ -464,6 +464,16 @@
       "read_only": true,
       "description": "Bound fixture harness-runtime-governor/fixtures/fleet_scope_manifest.json",
       "expected_sha256": "76da0ab3e8f3d52d417426ba5df1dfd68959d214ba41f7e0ac50bedbbb83da03",
+      "bound_at_utc": "2026-12-26T12:00:00Z"
+    },
+    {
+      "name": "runtime-governor-probe-certify-registry-json",
+      "ref": "conn:runtime-governor-probe-certify-registry-json",
+      "kind": "json",
+      "path": "harness-runtime-governor/fixtures/probe_certify_registry.json",
+      "read_only": true,
+      "description": "Bound fixture harness-runtime-governor/fixtures/probe_certify_registry.json",
+      "expected_sha256": "6dbc372eb1d08a8f0dec6a608598a7b1fb39206a85747e0529dd6486caaaf6ee",
       "bound_at_utc": "2026-12-26T12:00:00Z"
     },
     {

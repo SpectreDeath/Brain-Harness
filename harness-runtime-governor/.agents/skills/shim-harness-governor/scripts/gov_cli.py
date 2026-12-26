@@ -53,6 +53,7 @@ from gov_core import (
     run_negative_control_manifest,
     run_patchbay_manifest,
     run_policy_compile_manifest,
+    run_probe_certify_manifest,
     run_steering_inbox_manifest,
     run_step_budget_manifest,
     run_task_workspace_manifest,
@@ -811,6 +812,30 @@ def cmd_verify_fleet_scope(
         ),
         output,
     )
+
+
+@cli.command("probe-certify")
+@click.argument("manifest", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--as-of", default=None, help="Explicit UTC evaluation timestamp (YYYY-MM-DDTHH:MM:SSZ).")
+@click.option("--detail", type=click.Choice(["auto", "summary", "complete"]), default="summary", show_default=True)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_probe_certify(
+    manifest: Path,
+    as_of: str | None,
+    detail: str,
+    output: Path | None,
+) -> None:
+    """Run offline probe/detector/buff certification against declared surfaces and export KG triples verbatim."""
+    report = run_probe_certify_manifest(
+        manifest,
+        as_of_utc=as_of,
+        budgets=Budgets(),
+    )
+    if detail == "summary":
+        emit_json({k: v for k, v in report.items() if k not in ("bundle", "kg_triples")}, output)
+    else:
+        emit_json(deliver_budgeted_result(report, detail=detail), output)
 
 
 if __name__ == "__main__":

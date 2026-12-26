@@ -200,3 +200,13 @@ entrypoints:
         fixtures/fleet_scope_manifest.json --now-utc 2026-12-26T12:00:00Z --detail summary
       workdir: .
       expected_output: Case-FleetScope-1
+  probe-certify-fixtures:
+    description: Run offline probe/detector/buff certification against injection-shield,
+      destructive-guard, and gateway-allowlist surfaces and export verdicts verbatim
+      to KG (pure stdlib, offline fixtures only).
+    write_path: false
+    steps:
+    - command: python .agents/skills/shim-harness-governor/scripts/gov_cli.py probe-certify
+        fixtures/probe_certify_registry.json --as-of 2026-12-26T12:00:00Z --detail summary
+      workdir: .
+      expected_output: probe-registry-case-a
