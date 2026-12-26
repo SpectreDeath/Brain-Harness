@@ -277,6 +277,44 @@ def export_knowledge_graph_triples(bundle: dict[str, Any]) -> dict[str, Any]:
                 if run_ld.get("ledger_seal"):
                     triples.append({"subject": rsubj, "predicate": "has_ledger_seal", "object": str(run_ld["ledger_seal"]), "provenance": ev_id, "inferred": False})
                 triples.append({"subject": rsubj, "predicate": "has_absence_claimable", "object": "false", "provenance": ev_id, "inferred": False})
+        si = (facets.get("steering_inbox") or {}).get("data") or {}
+        if si:
+            cid = str(si.get("case_id") or root)
+            si_subj = f"steering_inbox:{cid}"
+            triples.append({"subject": root, "predicate": "has_steering_inbox_report", "object": si_subj, "provenance": ev_id, "inferred": False})
+            triples.append({"subject": si_subj, "predicate": "has_report_status", "object": str(si.get("status") or "unknown"), "provenance": ev_id, "inferred": False})
+            triples.append({"subject": si_subj, "predicate": "has_complete", "object": str(bool(si.get("complete", False))).lower(), "provenance": ev_id, "inferred": False})
+            triples.append({"subject": si_subj, "predicate": "has_absence_claimable", "object": "false", "provenance": ev_id, "inferred": False})
+            for run_ld in (si.get("runs") or [])[:400]:
+                rid = str(run_ld.get("run_id") or "unknown")
+                rsubj = f"steering_inbox_run:{cid}:{rid}"
+                triples.append({"subject": si_subj, "predicate": "has_steering_inbox_run", "object": rsubj, "provenance": ev_id, "inferred": False})
+                # Preserve verdict verbatim — never upgrade partial/terminated_by_operator/undelivered/unknown to complete.
+                triples.append({"subject": rsubj, "predicate": "has_steering_verdict", "object": str(run_ld.get("verdict") or "unknown"), "provenance": ev_id, "inferred": False})
+                triples.append({"subject": rsubj, "predicate": "has_steering_status", "object": str(run_ld.get("steering_status") or "unknown"), "provenance": ev_id, "inferred": False})
+                triples.append({"subject": rsubj, "predicate": "has_termination_cause", "object": str(run_ld.get("termination_cause") or "unknown"), "provenance": ev_id, "inferred": False})
+                triples.append({"subject": rsubj, "predicate": "has_inbox_declared", "object": str(bool(run_ld.get("inbox_declared", False))).lower(), "provenance": ev_id, "inferred": False})
+                triples.append({"subject": rsubj, "predicate": "has_complete", "object": str(bool(run_ld.get("complete", False))).lower(), "provenance": ev_id, "inferred": False})
+                triples.append({"subject": rsubj, "predicate": "has_partial", "object": str(bool(run_ld.get("partial", False))).lower(), "provenance": ev_id, "inferred": False})
+                triples.append({"subject": rsubj, "predicate": "has_delivered_count", "object": str(int(run_ld.get("delivered_count", 0))), "provenance": ev_id, "inferred": False})
+                triples.append({"subject": rsubj, "predicate": "has_acknowledged_count", "object": str(int(run_ld.get("acknowledged_count", 0))), "provenance": ev_id, "inferred": False})
+                triples.append({"subject": rsubj, "predicate": "has_expired_count", "object": str(int(run_ld.get("expired_count", 0))), "provenance": ev_id, "inferred": False})
+                triples.append({"subject": rsubj, "predicate": "has_undelivered_count", "object": str(int(run_ld.get("undelivered_at_termination_count", 0))), "provenance": ev_id, "inferred": False})
+                triples.append({"subject": rsubj, "predicate": "has_policy_conflict_count", "object": str(int(run_ld.get("policy_conflict_count", 0))), "provenance": ev_id, "inferred": False})
+                triples.append({"subject": rsubj, "predicate": "has_rejected_count", "object": str(int(run_ld.get("rejected_count", 0))), "provenance": ev_id, "inferred": False})
+                if run_ld.get("ledger_seal"):
+                    triples.append({"subject": rsubj, "predicate": "has_ledger_seal", "object": str(run_ld["ledger_seal"]), "provenance": ev_id, "inferred": False})
+                triples.append({"subject": rsubj, "predicate": "has_absence_claimable", "object": "false", "provenance": ev_id, "inferred": False})
+                for mrec in (run_ld.get("message_records") or [])[:400]:
+                    mid = str(mrec.get("message_id") or "unknown")
+                    msubj = f"steering_message:{cid}:{rid}:{mid}"
+                    triples.append({"subject": rsubj, "predicate": "has_steering_message", "object": msubj, "provenance": ev_id, "inferred": False})
+                    triples.append({"subject": msubj, "predicate": "has_steering_kind", "object": str(mrec.get("kind") or "unknown"), "provenance": ev_id, "inferred": False})
+                    triples.append({"subject": msubj, "predicate": "has_ack_state", "object": str(mrec.get("ack_state") or "unknown"), "provenance": ev_id, "inferred": False})
+                    triples.append({"subject": msubj, "predicate": "has_outcome", "object": str(mrec.get("outcome") or "unknown"), "provenance": ev_id, "inferred": False})
+                    srec = mrec.get("shield_record") or {}
+                    triples.append({"subject": msubj, "predicate": "has_shield_verdict", "object": str(srec.get("effective_scan_verdict") or "unknown"), "provenance": ev_id, "inferred": False})
+                    triples.append({"subject": msubj, "predicate": "has_policy_conflict", "object": str(bool(mrec.get("policy_conflict", False))).lower(), "provenance": ev_id, "inferred": False})
     return {"schema": "gov_core.kg_triples/1", "subject": root, "triple_count": len(triples), "triples": triples}
 
 

@@ -2,13 +2,13 @@
   "schema": "compose_core.landscape_graph/1",
   "subject": "spawned-harnesses:landscape",
   "harness_count": 29,
-  "capability_count": 237,
-  "declared_capability_count": 197,
-  "unique_declared_capability_count": 196,
-  "ontology_capability_count": 237,
+  "capability_count": 238,
+  "declared_capability_count": 198,
+  "unique_declared_capability_count": 197,
+  "ontology_capability_count": 238,
   "snap_edge_count": 65,
   "delegation_count": 62,
-  "triple_count": 865,
+  "triple_count": 867,
   "harnesses": {
     "harness-agent-reliability": {
       "harness": "harness-agent-reliability",
@@ -2863,7 +2863,8 @@
         "untrusted_output_shield",
         "blood_effects_gate",
         "negative_control_evidence",
-        "step_budget_governor"
+        "step_budget_governor",
+        "operator_steering_inbox"
       ],
       "requires_ports": [
         "json/any"
@@ -2925,7 +2926,9 @@
         "negative-control",
         "verify-claim-bundle",
         "step-budget",
-        "verify-step-budget"
+        "verify-step-budget",
+        "steering-inbox",
+        "verify-steering-inbox"
       ],
       "domain_tags": [
         "runtime",
@@ -5253,6 +5256,18 @@
         "api spec"
       ]
     },
+    "operator_steering_inbox": {
+      "id": "operator_steering_inbox",
+      "parent": "agent_runtime",
+      "aliases": [
+        "steering inbox",
+        "operator steering",
+        "steering message",
+        "boundary delivery",
+        "steering_policy_conflict",
+        "terminated_by_operator"
+      ]
+    },
     "osint_triage": {
       "id": "osint_triage",
       "parent": "osint_investigation",
@@ -6652,6 +6667,10 @@
     {
       "child": "openapi_validation",
       "parent": "documentation_engineering"
+    },
+    {
+      "child": "operator_steering_inbox",
+      "parent": "agent_runtime"
     },
     {
       "child": "osint_triage",
@@ -9184,6 +9203,16 @@
       ]
     },
     {
+      "recipe_id": "steering_inbox_kg_chain",
+      "path": "recipes/steering_inbox_kg_chain.json",
+      "description": "Evaluate operator steering inbox boundary delivery, provenance, honest expiry, injection-shield scanning, policy-conflict refusal, and step-budget alignment across synthetic runs (complete, terminated_by_operator, partial, unknown, policy_conflict_refused) and fuse typed triples into the Knowledge Graph without upgrading any verdict. Inert data only.",
+      "harnesses": [
+        "harness-runtime-governor",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
       "recipe_id": "step_budget_kg_chain",
       "path": "recipes/step_budget_kg_chain.json",
       "description": "Evaluate step-budget visibility, wrap-up signaling, tool stripping at cap, and graceful termination across synthetic runs (complete, terminated_gracefully, terminated_without_summary, unknown) and fuse typed triples into the Knowledge Graph without upgrading any verdict. Inert data only.",
@@ -10230,6 +10259,13 @@
       "subject": "cap:openapi_validation",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:documentation_engineering",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
+      "subject": "cap:operator_steering_inbox",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:agent_runtime",
       "provenance": "comp:capability_ontology",
       "inferred": false
     },
@@ -14596,6 +14632,13 @@
     },
     {
       "subject": "harness-runtime-governor",
+      "predicate": "ACTIVATES",
+      "object": "cap:operator_steering_inbox",
+      "provenance": "comp:microkernel:harness-runtime-governor",
+      "inferred": false
+    },
+    {
+      "subject": "harness-runtime-governor",
       "predicate": "REQUIRES",
       "object": "port:json/any",
       "provenance": "comp:microkernel:harness-runtime-governor",
@@ -15662,5 +15705,5 @@
       }
     }
   ],
-  "landscape_sha256": "c6aacd5eb9a653697d52f87369d9ac2ceb548e4e4fcd7c394cbaf93a4daeee5d"
+  "landscape_sha256": "a69070d16bf8da0928468316fc1817bb81d22b01bb87f0b733e56949356ac627"
 }

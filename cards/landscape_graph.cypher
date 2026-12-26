@@ -173,6 +173,7 @@ MERGE (c:Capability {id: "neural_backprop_calculus"}) MERGE (p:Capability {id: "
 MERGE (c:Capability {id: "offline_html_viz_reporting"}) MERGE (p:Capability {id: "data_analysis_and_visualization"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "okf_bm25_scoping"}) MERGE (p:Capability {id: "memory_governance"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "openapi_validation"}) MERGE (p:Capability {id: "documentation_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
+MERGE (c:Capability {id: "operator_steering_inbox"}) MERGE (p:Capability {id: "agent_runtime"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "osint_triage"}) MERGE (p:Capability {id: "osint_investigation"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "overflow_only_compaction"}) MERGE (p:Capability {id: "context_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "paired_ttest_eval"}) MERGE (p:Capability {id: "agent_reliability"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);

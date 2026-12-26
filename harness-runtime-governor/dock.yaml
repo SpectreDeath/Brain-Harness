@@ -150,3 +150,13 @@ entrypoints:
         fixtures/step_budget_manifest.json --now-utc 2026-12-25T17:00:00Z --detail summary
       workdir: .
       expected_output: Case-StepBudget-1
+  steering-inbox-fixtures:
+    description: Evaluate operator steering inbox boundary delivery, provenance,
+      expiry, injection shield scanning, and policy-conflict refusal across
+      synthetic runs with unkeyed stib seals and KG export (pure stdlib, inert data only).
+    write_path: false
+    steps:
+    - command: python .agents/skills/shim-harness-governor/scripts/gov_cli.py steering-inbox
+        fixtures/steering_inbox_manifest.json --now-utc 2026-12-26T12:00:00Z --detail summary
+      workdir: .
+      expected_output: Case-SteeringInbox-1

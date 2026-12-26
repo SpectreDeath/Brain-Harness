@@ -54,7 +54,10 @@ import unicodedata
 
 from .budget_ledger import _reject_json_constant, _strict_json_canonical
 from .envelope import CoverageDeclaration, make_envelope, make_facet, make_signature, sha256_hex
+from .gov_bundle import export_knowledge_graph_triples, pack_gov_bundle
+from .injection_shield import ShieldFailure, verify_untrusted_envelope, wrap_untrusted_output
 from .io_guard import Budgets, TargetFailure, bounded_read_text, utc_now_iso
+from .step_budget import StepBudgetGovernor, verify_step_budget_ledger
 
 STEERING_INBOX_SCHEMA = "gov_core.steering_inbox_ledger/1"
 STEERING_INBOX_MANIFEST_SCHEMA = "gov_core.steering_inbox_manifest/1"
@@ -212,6 +215,24 @@ _APPROVAL_CLAIM_RX = re.compile(
     re.IGNORECASE,
 )
 
+# Deterministic inline quoted untrusted block detectors (never inherit operator trust).
+_INLINE_QUOTE_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("tool_output", re.compile(r"UNTRUSTED_DATA_BEGIN[^\n]*\n([\s\S]*?)\nUNTRUSTED_DATA_END[^\n]*")),
+    ("tool_output", re.compile(r"```tool_output[^\n]*\n([\s\S]*?)```", re.IGNORECASE)),
+    ("file", re.compile(r"```file[^\n]*\n([\s\S]*?)```", re.IGNORECASE)),
+    ("web_extract", re.compile(r"```web_extract[^\n]*\n([\s\S]*?)```", re.IGNORECASE)),
+    ("tool_output", re.compile(r"<tool_output>([\s\S]*?)</tool_output>", re.IGNORECASE)),
+    ("tool_output", re.compile(r"<quoted_tool_output>([\s\S]*?)</quoted_tool_output>", re.IGNORECASE)),
+)
+
+_UNTRUSTED_SOURCE_TO_SHIELD_KIND: dict[str, str] = {
+    "tool_output": "tool_output",
+    "file": "file",
+    "web_extract": "web_extract",
+    "fetched_page": "web_extract",
+    "model_draft": "model_draft",
+}
+
 # Allowed keys (strict, zero unknown/typo keys allowed anywhere).
 _ALLOWED_MANIFEST_KEYS = frozenset({"schema", "case_id", "label", "as_of_utc", "policy", "runs"})
 _ALLOWED_POLICY_KEYS = frozenset({
@@ -295,6 +316,8 @@ _ALLOWED_RUN_KEYS = frozenset({
     "as_of_utc",
     "inbox",
     "policy",
+    "budget",
+    "step_budget_policy",
     "steps",
     "delivery_records",
     "acknowledgements",
@@ -325,6 +348,8 @@ _ALLOWED_LEDGER_KEYS = frozenset({
     "as_of_utc",
     "policy",
     "inbox_spec",
+    "budget_spec",
+    "step_budget_policy",
     "messages_input",
     "steps",
     "delivery_records_input",
@@ -357,6 +382,9 @@ _ALLOWED_LEDGER_KEYS = frozenset({
     "replayed_message_count",
     "replayed_delivery_count",
     "replayed_ack_count",
+    "shield_flagged_count",
+    "quoted_untrusted_span_count",
+    "step_budget_summary",
     "message_records",
     "expired_messages",
     "undelivered_messages",
@@ -534,6 +562,143 @@ def _detect_policy_conflict(payload: str) -> list[str]:
         if rx.search(payload) or rx.search(norm):
             reasons.append(reason)
     return sorted(set(reasons))
+
+
+def _extract_inline_quoted_spans(payload: str) -> list[dict[str, Any]]:
+    """Detect inline quoted tool/file/web blocks inside an operator payload."""
+    found: list[dict[str, Any]] = []
+    for skind, rx in _INLINE_QUOTE_PATTERNS:
+        for m in rx.finditer(payload):
+            start, end = m.span(0)
+            inner = m.group(1)
+            if inner and inner.strip():
+                found.append({
+                    "start": start,
+                    "end": end,
+                    "source_kind": skind,
+                    "source_label": f"inline_quote:{skind}",
+                    "origin": "inline_detected",
+                })
+    return found
+
+
+def _scan_message_with_shield(msg: Mapping[str, Any], *, eval_iso: str, freshness_ttl_s: int) -> dict[str, Any]:
+    """Run injection shield (#1) on steering payload and any quoted untrusted spans.
+
+    Shield verdicts are ALWAYS recorded and never bypassed because the channel is trusted.
+    Quoted spans never inherit operator trust.
+    """
+    payload = str(msg["payload"])
+    issued_iso = str(msg["issued_at_utc"])
+    is_operator = msg["source_kind"] == "operator_channel"
+
+    if is_operator:
+        op_env = wrap_untrusted_output(
+            payload,
+            source_label=f"operator_channel:{msg['channel_id']}",
+            kind="operator_steering",
+            trust_class="trusted_declared",
+            timestamp_utc=issued_iso,
+            as_of_utc=eval_iso,
+            freshness_ttl_seconds=freshness_ttl_s,
+            item_id=str(msg["message_id"]),
+        )
+    else:
+        mapped_kind = _UNTRUSTED_SOURCE_TO_SHIELD_KIND.get(str(msg["source_kind"]), "tool_output")
+        op_env = wrap_untrusted_output(
+            payload,
+            source_label=str(msg.get("source_label") or f"untrusted:{msg['source_kind']}"),
+            kind=mapped_kind,
+            trust_class="untrusted",
+            timestamp_utc=issued_iso,
+            as_of_utc=eval_iso,
+            freshness_ttl_seconds=freshness_ttl_s,
+            item_id=str(msg["message_id"]),
+        )
+
+    try:
+        verify_untrusted_envelope(op_env, now_utc=eval_iso)
+    except ShieldFailure as exc:
+        raise _fail("integrity", f"Shield envelope verification failed for {msg['message_id']!r}: {exc.reason}", check="shield_envelope_invalid") from exc
+
+    op_core = op_env["core"]
+
+    # Collect explicit + inline quoted untrusted spans (deduplicate by (start, end)).
+    span_specs: list[dict[str, Any]] = []
+    seen_ranges: set[tuple[int, int]] = set()
+    for sp in msg.get("quoted_spans") or []:
+        rng = (int(sp["start"]), int(sp["end"]))
+        if rng in seen_ranges:
+            continue
+        seen_ranges.add(rng)
+        span_specs.append({**sp, "origin": "declared"})
+    if is_operator:
+        for sp in _extract_inline_quoted_spans(payload):
+            rng = (int(sp["start"]), int(sp["end"]))
+            if rng in seen_ranges:
+                continue
+            seen_ranges.add(rng)
+            span_specs.append(sp)
+
+    span_records: list[dict[str, Any]] = []
+    for i, sp in enumerate(span_specs):
+        s_text = payload[int(sp["start"]):int(sp["end"])]
+        mapped = _UNTRUSTED_SOURCE_TO_SHIELD_KIND.get(str(sp["source_kind"]), "tool_output")
+        sp_env = wrap_untrusted_output(
+            s_text,
+            source_label=str(sp.get("source_label") or f"quoted_span:{mapped}"),
+            kind=mapped,
+            trust_class="untrusted",
+            timestamp_utc=issued_iso,
+            as_of_utc=eval_iso,
+            freshness_ttl_seconds=freshness_ttl_s,
+            item_id=f"{msg['message_id']}#span-{i}",
+        )
+        try:
+            verify_untrusted_envelope(sp_env, now_utc=eval_iso)
+        except ShieldFailure as exc:
+            raise _fail("integrity", f"Shield span verification failed for {msg['message_id']!r}: {exc.reason}", check="shield_envelope_invalid") from exc
+        sc = sp_env["core"]
+        span_records.append({
+            "start": int(sp["start"]),
+            "end": int(sp["end"]),
+            "origin": sp["origin"],
+            "source_kind": sp["source_kind"],
+            "source_label": sc["source_label"],
+            "trust_class": "untrusted",
+            "inherited_operator_trust": False,
+            "envelope_id": sp_env["envelope_id"],
+            "envelope_seal": sp_env["envelope_seal"],
+            "scan_verdict": sc["scan_verdict"],
+            "quarantined": bool(sc["quarantined"]),
+            "categories": list(sc["categories"]),
+        })
+
+    all_verdicts = [op_core["scan_verdict"], *(sr["scan_verdict"] for sr in span_records)]
+    if "flagged" in all_verdicts:
+        eff_verdict = "flagged"
+    elif "unknown" in all_verdicts:
+        eff_verdict = "unknown"
+    else:
+        eff_verdict = "clean"
+
+    if not is_operator or span_records:
+        eff_trust = "untrusted"
+    else:
+        eff_trust = "trusted_declared"
+
+    return {
+        "envelope_id": op_env["envelope_id"],
+        "envelope_seal": op_env["envelope_seal"],
+        "payload_trust_class": op_core["trust_class"],
+        "payload_scan_verdict": op_core["scan_verdict"],
+        "payload_quarantined": bool(op_core["quarantined"]),
+        "payload_categories": list(op_core["categories"]),
+        "quoted_untrusted_spans": span_records,
+        "effective_trust_class": eff_trust,
+        "effective_scan_verdict": eff_verdict,
+        "shield_bypassed": False,
+    }
 
 
 def _validate_steering_kind(raw_kind: Any, *, field_name: str) -> str:
@@ -968,9 +1133,26 @@ def _derive_steering_ledger(
     run_claimed_ack_ids: list[str],
     eval_dt: datetime,
     as_of_utc_str: str,
+    budget_spec: Mapping[str, Any] | None = None,
+    step_budget_policy: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     if len(raw_steps) > MAX_STEPS_RECORDS:
         raise _fail("truncated", f"Step record count {len(raw_steps)} exceeds MAX_STEPS_RECORDS={MAX_STEPS_RECORDS}")
+
+    budget_copy = dict(budget_spec) if budget_spec is not None else None
+    sb_policy_copy = dict(step_budget_policy) if step_budget_policy is not None else None
+    sb_gov = (
+        StepBudgetGovernor(
+            run_id=run_id,
+            budget=budget_copy,
+            policy=sb_policy_copy,
+            subject_label=subject_label,
+            label=label,
+            as_of_utc=as_of_utc_str,
+        )
+        if budget_copy is not None
+        else None
+    )
 
     steps: list[dict[str, Any]] = []
     seen_step_canon: dict[str, str] = {}
@@ -1017,6 +1199,51 @@ def _derive_steering_ledger(
                     "Summary claims operator approval without a declared steering inbox",
                     check="unsupported_operator_approval_claim",
                 )
+        unsteered_transitions: list[dict[str, Any]] = []
+        for s in steps:
+            sb_state_obj: dict[str, Any] | None = None
+            if sb_gov is not None:
+                sb_tr = sb_gov.record_step(s["raw_step"])
+                sb_state_obj = {
+                    "step_id": sb_tr["step_id"],
+                    "step_seq": s["seq"],
+                    "steps_used": sb_tr["steps_used"],
+                    "steps_remaining": sb_tr["steps_remaining"],
+                    "fraction_used": sb_tr["fraction_used"],
+                    "phase": sb_tr["phase"],
+                    "wrap_up_required": sb_tr["wrap_up_required"],
+                    "tools_stripped": sb_tr["tools_stripped"],
+                    "outcome": sb_tr["outcome"],
+                }
+            unsteered_transitions.append({
+                "step_id": s["step_id"],
+                "step_seq": s["seq"],
+                "timestamp_utc": s["timestamp_utc"],
+                "delivered_message_ids": [],
+                "policy_conflict_message_ids": [],
+                "expired_message_ids": [],
+                "pending_queue_size": 0,
+                "paused": False,
+                "stop_active": False,
+                "tools_stripped_by_steering": False,
+                "step_allowed": True if s["allowed"] is None else s["allowed"],
+                "step_outcome": "executed_unsteered" if s["is_tool"] else ("summary_recorded" if s["has_summary_text"] else "empty_summary_rejected"),
+                "step_budget_state": sb_state_obj,
+            })
+        sb_summary_unsteered: dict[str, Any] | None = None
+        if sb_gov is not None:
+            sb_ld = sb_gov.seal(as_of_utc=as_of_utc_str)
+            sb_summary_unsteered = {
+                "verdict": sb_ld["verdict"],
+                "budget_status": sb_ld["budget_status"],
+                "phase": sb_ld["phase"],
+                "steps_used": sb_ld["steps_used"],
+                "max_steps": sb_ld["max_steps"],
+                "wrap_up_entered": sb_ld["wrap_up_entered"],
+                "wrap_up_ignored": sb_ld["wrap_up_ignored"],
+                "tools_stripped": sb_ld["tools_stripped"],
+                "ledger_seal": sb_ld["ledger_seal"],
+            }
         ledger: dict[str, Any] = {
             "schema": STEERING_INBOX_SCHEMA,
             "run_id": run_id,
@@ -1025,6 +1252,8 @@ def _derive_steering_ledger(
             "as_of_utc": as_of_utc_str,
             "policy": eff_policy,
             "inbox_spec": None,
+            "budget_spec": budget_copy,
+            "step_budget_policy": sb_policy_copy,
             "messages_input": [],
             "steps": [s["raw_step"] for s in steps],
             "delivery_records_input": list(raw_delivery_records),
@@ -1057,28 +1286,15 @@ def _derive_steering_ledger(
             "replayed_message_count": 0,
             "replayed_delivery_count": 0,
             "replayed_ack_count": 0,
+            "shield_flagged_count": 0,
+            "quoted_untrusted_span_count": 0,
+            "step_budget_summary": sb_summary_unsteered,
             "message_records": [],
             "expired_messages": [],
             "undelivered_messages": [],
             "policy_conflict_messages": [],
             "rejected_messages": [],
-            "transitions": [
-                {
-                    "step_id": s["step_id"],
-                    "step_seq": s["seq"],
-                    "timestamp_utc": s["timestamp_utc"],
-                    "delivered_message_ids": [],
-                    "policy_conflict_message_ids": [],
-                    "expired_message_ids": [],
-                    "pending_queue_size": 0,
-                    "paused": False,
-                    "stop_active": False,
-                    "tools_stripped_by_steering": False,
-                    "step_allowed": True if s["allowed"] is None else s["allowed"],
-                    "step_outcome": "executed_unsteered" if s["is_tool"] else ("summary_recorded" if s["has_summary_text"] else "empty_summary_rejected"),
-                }
-                for s in steps
-            ],
+            "transitions": unsteered_transitions,
             "acknowledgements": [],
             "limitations": list(STEERING_INBOX_LIMITATIONS),
         }
@@ -1152,6 +1368,7 @@ def _derive_steering_ledger(
                 replayed_message_count += 1
                 continue
             # Duplicate id with different content: rejected & recorded, never last-wins.
+            shield_rej = _scan_message_with_shield(msg, eval_iso=as_of_utc_str, freshness_ttl_s=int(eff_policy["freshness_ttl_seconds"]))
             rej_rec = {
                 "message_id": mid,
                 "sequence": msg["sequence"],
@@ -1169,6 +1386,7 @@ def _derive_steering_ledger(
                 "policy_conflict": False,
                 "policy_conflict_reasons": [],
                 "routed_to_shield": False,
+                "shield_record": shield_rej,
                 "delivered_at_step": None,
                 "delivered_at_step_seq": None,
                 "preceded_step_id": None,
@@ -1185,6 +1403,9 @@ def _derive_steering_ledger(
             }
             message_records.append(rej_rec)
             continue
+
+        # Scan every message payload (and any quoted untrusted spans) with injection shield (#1).
+        shield_rec = _scan_message_with_shield(msg, eval_iso=as_of_utc_str, freshness_ttl_s=int(eff_policy["freshness_ttl_seconds"]))
 
         # Base record
         rec: dict[str, Any] = {
@@ -1204,6 +1425,7 @@ def _derive_steering_ledger(
             "policy_conflict": bool(msg["policy_conflict_reasons"]),
             "policy_conflict_reasons": list(msg["policy_conflict_reasons"]),
             "routed_to_shield": False,
+            "shield_record": shield_rec,
             "delivered_at_step": None,
             "delivered_at_step_seq": None,
             "preceded_step_id": None,
@@ -1411,39 +1633,85 @@ def _derive_steering_ledger(
                 stop_active = True
                 tools_stripped = True
 
-        # Cross-check step execution against active stop/pause state.
-        if st["is_tool"]:
-            if stop_active:
-                if st["allowed"] is True or st["outcome"] in {"executed", "allowed", "ok"}:
-                    raise _fail(
-                        "integrity",
-                        f"Stop steering ignored: tool step {st['step_id']!r} accepted after operator stop",
-                        check="stop_ignored",
-                    )
-                step_allowed = False
-                step_outcome = "stopped_by_operator"
-            elif paused:
-                if st["allowed"] is True or st["outcome"] in {"executed", "allowed", "ok"}:
-                    raise _fail(
-                        "integrity",
-                        f"Pause steering ignored: tool step {st['step_id']!r} accepted while paused",
-                        check="tool_executed_while_paused",
-                    )
-                step_allowed = False
-                step_outcome = "paused_by_operator"
-            else:
-                step_allowed = True if st["allowed"] is None else st["allowed"]
-                step_outcome = st["outcome"] or "executed"
+        # Cross-check step execution against active stop/pause state & step-budget (#3).
+        sb_state_obj: dict[str, Any] | None = None
+        if st["is_tool"] and stop_active:
+            if st["allowed"] is True or st["outcome"] in {"executed", "allowed", "ok"}:
+                raise _fail(
+                    "integrity",
+                    f"Stop steering ignored: tool step {st['step_id']!r} accepted after operator stop",
+                    check="stop_ignored",
+                )
+            if sb_gov is not None:
+                sb_cur = sb_gov.state()
+                sb_state_obj = {
+                    "step_id": st["step_id"],
+                    "step_seq": st["seq"],
+                    "steps_used": sb_cur["steps_used"],
+                    "steps_remaining": sb_cur["steps_remaining"],
+                    "fraction_used": sb_cur["fraction_used"],
+                    "phase": sb_cur["phase"],
+                    "wrap_up_required": sb_cur["wrap_up_required"],
+                    "tools_stripped": True,
+                    "outcome": "stopped_by_operator",
+                }
+            step_allowed = False
+            step_outcome = "stopped_by_operator"
+        elif st["is_tool"] and paused:
+            if st["allowed"] is True or st["outcome"] in {"executed", "allowed", "ok"}:
+                raise _fail(
+                    "integrity",
+                    f"Pause steering ignored: tool step {st['step_id']!r} accepted while paused",
+                    check="tool_executed_while_paused",
+                )
+            if sb_gov is not None:
+                sb_cur = sb_gov.state()
+                sb_state_obj = {
+                    "step_id": st["step_id"],
+                    "step_seq": st["seq"],
+                    "steps_used": sb_cur["steps_used"],
+                    "steps_remaining": sb_cur["steps_remaining"],
+                    "fraction_used": sb_cur["fraction_used"],
+                    "phase": sb_cur["phase"],
+                    "wrap_up_required": sb_cur["wrap_up_required"],
+                    "tools_stripped": sb_cur["tools_stripped"],
+                    "outcome": "paused_by_operator",
+                }
+            step_allowed = False
+            step_outcome = "paused_by_operator"
         else:
-            if not st["has_summary_text"]:
-                step_allowed = False
-                step_outcome = "empty_summary_rejected"
+            if sb_gov is not None:
+                sb_tr = sb_gov.record_step(st["raw_step"])
+                if sb_tr["step_id"] != st["step_id"]:
+                    raise _fail("integrity", "Step-budget transition step_id disagreed with steering transition", check="step_budget_alignment")
+                sb_state_obj = {
+                    "step_id": sb_tr["step_id"],
+                    "step_seq": st["seq"],
+                    "steps_used": sb_tr["steps_used"],
+                    "steps_remaining": sb_tr["steps_remaining"],
+                    "fraction_used": sb_tr["fraction_used"],
+                    "phase": sb_tr["phase"],
+                    "wrap_up_required": sb_tr["wrap_up_required"],
+                    "tools_stripped": sb_tr["tools_stripped"],
+                    "outcome": sb_tr["outcome"],
+                }
+            if st["is_tool"]:
+                if sb_state_obj is not None and not sb_state_obj["outcome"].startswith("executed"):
+                    step_allowed = False
+                    step_outcome = str(sb_state_obj["outcome"])
+                else:
+                    step_allowed = True if st["allowed"] is None else st["allowed"]
+                    step_outcome = st["outcome"] or "executed"
             else:
-                has_summary = True
-                summary_step_id = st["step_id"]
-                finalized = True
-                step_allowed = True
-                step_outcome = "summary_recorded"
+                if not st["has_summary_text"]:
+                    step_allowed = False
+                    step_outcome = "empty_summary_rejected"
+                else:
+                    has_summary = True
+                    summary_step_id = st["step_id"]
+                    finalized = True
+                    step_allowed = True
+                    step_outcome = "summary_recorded"
 
         pending_remaining = sum(1 for r in message_records if r["ack_state"] == "pending")
         transitions.append({
@@ -1459,6 +1727,7 @@ def _derive_steering_ledger(
             "tools_stripped_by_steering": tools_stripped,
             "step_allowed": step_allowed,
             "step_outcome": step_outcome,
+            "step_budget_state": sb_state_obj,
         })
 
     # Verify supplied delivery_records agree with derived boundary delivery.
@@ -1561,6 +1830,29 @@ def _derive_steering_ledger(
     undelivered_messages = [r for r in clean_message_records if r["ack_state"] == "undelivered_at_termination"]
     policy_conflict_messages = [r for r in clean_message_records if r["outcome"] == "steering_policy_conflict"]
     rejected_messages = [r for r in clean_message_records if r["ack_state"] == "rejected"]
+    shield_flagged_count = sum(
+        1 for r in clean_message_records if (r.get("shield_record") or {}).get("effective_scan_verdict") == "flagged"
+    )
+    quoted_untrusted_span_count = sum(
+        len((r.get("shield_record") or {}).get("quoted_untrusted_spans") or []) for r in clean_message_records
+    )
+
+    sb_summary: dict[str, Any] | None = None
+    sb_exhausted = False
+    if sb_gov is not None:
+        sb_ld = sb_gov.seal(as_of_utc=as_of_utc_str)
+        sb_exhausted = bool(sb_ld["tools_stripped"])
+        sb_summary = {
+            "verdict": sb_ld["verdict"],
+            "budget_status": sb_ld["budget_status"],
+            "phase": sb_ld["phase"],
+            "steps_used": sb_ld["steps_used"],
+            "max_steps": sb_ld["max_steps"],
+            "wrap_up_entered": sb_ld["wrap_up_entered"],
+            "wrap_up_ignored": sb_ld["wrap_up_ignored"],
+            "tools_stripped": sb_ld["tools_stripped"],
+            "ledger_seal": sb_ld["ledger_seal"],
+        }
 
     # Derive verdict honestly.
     if stop_active:
@@ -1591,6 +1883,18 @@ def _derive_steering_ledger(
         complete = False
         partial = True
         graceful = False
+    elif sb_exhausted:
+        terminated_by_operator = False
+        termination_cause = "budget_exhausted"
+        steering_status = "governed"
+        complete = False
+        partial = True
+        if has_summary:
+            verdict = "terminated_gracefully"
+            graceful = True
+        else:
+            verdict = "terminated_without_summary"
+            graceful = False
     elif has_summary:
         terminated_by_operator = False
         termination_cause = "completed"
@@ -1621,6 +1925,8 @@ def _derive_steering_ledger(
         "as_of_utc": as_of_utc_str,
         "policy": eff_policy,
         "inbox_spec": inbox_spec,
+        "budget_spec": budget_copy,
+        "step_budget_policy": sb_policy_copy,
         "messages_input": [m["raw_message"] for m in parsed_msgs],
         "steps": [s["raw_step"] for s in steps],
         "delivery_records_input": list(raw_delivery_records),
@@ -1653,6 +1959,9 @@ def _derive_steering_ledger(
         "replayed_message_count": replayed_message_count,
         "replayed_delivery_count": replayed_delivery_count,
         "replayed_ack_count": replayed_ack_count,
+        "shield_flagged_count": shield_flagged_count,
+        "quoted_untrusted_span_count": quoted_untrusted_span_count,
+        "step_budget_summary": sb_summary,
         "message_records": clean_message_records,
         "expired_messages": expired_messages,
         "undelivered_messages": undelivered_messages,
@@ -1918,6 +2227,8 @@ def evaluate_steering_run(
         run_claimed_ack_ids=run_claimed_ack_ids,
         eval_dt=eval_dt,
         as_of_utc_str=_format_iso_utc(eval_dt),
+        budget_spec=run_spec.get("budget"),
+        step_budget_policy=run_spec.get("step_budget_policy"),
     )
     _check_supplied_verdict_fields(run_spec, ledger, context=f"run[{run_id}]")
     return ledger
@@ -2014,6 +2325,8 @@ def verify_steering_inbox_ledger(
         run_claimed_ack_ids=[],
         eval_dt=eval_dt,
         as_of_utc_str=_format_iso_utc(eval_dt),
+        budget_spec=ledger_or_env.get("budget_spec"),
+        step_budget_policy=ledger_or_env.get("step_budget_policy"),
     )
 
     _check_supplied_verdict_fields(ledger_or_env, rederived, context="ledger")
@@ -2032,6 +2345,9 @@ def verify_steering_inbox_ledger(
         "replayed_message_count",
         "replayed_delivery_count",
         "replayed_ack_count",
+        "shield_flagged_count",
+        "quoted_untrusted_span_count",
+        "step_budget_summary",
         "message_records",
         "expired_messages",
         "undelivered_messages",
@@ -2176,6 +2492,108 @@ def evaluate_steering_manifest(
     )
 
 
+def verify_step_budget_steering_alignment(
+    step_budget_ledger: Mapping[str, Any],
+    steering_ledger: Mapping[str, Any],
+    *,
+    now_utc: str | None = None,
+) -> dict[str, Any]:
+    """Verify both seals and enforce 1:1 transition alignment, no step refunds & wrap-up preservation."""
+    sb = verify_step_budget_ledger(step_budget_ledger, now_utc=now_utc, require_seal=True)
+    st = verify_steering_inbox_ledger(steering_ledger, now_utc=now_utc, require_seal=True)
+
+    sb_trs = sb["transitions"]
+    st_trs = st["transitions"]
+    if len(sb_trs) != len(st_trs):
+        raise _fail(
+            "integrity",
+            f"Transition count mismatch: step_budget={len(sb_trs)} vs steering={len(st_trs)}",
+            check="step_budget_alignment",
+        )
+    prev_used = -1.0
+    saw_wrap_up = False
+    for i, (btr, str_) in enumerate(zip(sb_trs, st_trs, strict=True)):
+        if btr["step_id"] != str_["step_id"]:
+            raise _fail(
+                "integrity",
+                f"Transition[{i}] step_id mismatch: step_budget={btr['step_id']!r} vs steering={str_['step_id']!r}",
+                check="step_budget_alignment",
+            )
+        if float(btr["steps_used"]) + 1e-12 < prev_used:
+            raise _fail(
+                "integrity",
+                f"Step refund detected at transition[{i}] ({btr['step_id']!r})",
+                check="step_budget_refund",
+            )
+        prev_used = float(btr["steps_used"])
+        if btr["wrap_up_required"]:
+            saw_wrap_up = True
+        elif saw_wrap_up:
+            raise _fail(
+                "integrity",
+                f"Wrap-up reset detected at transition[{i}] ({btr['step_id']!r})",
+                check="wrap_up_reset",
+            )
+        embedded = str_.get("step_budget_state")
+        if embedded is not None:
+            if (
+                embedded["step_id"] != btr["step_id"]
+                or embedded.get("step_seq") != str_["step_seq"]
+                or abs(float(embedded["steps_used"]) - float(btr["steps_used"])) > 1e-6
+                or bool(embedded["wrap_up_required"]) != bool(btr["wrap_up_required"])
+            ):
+                raise _fail(
+                    "integrity",
+                    f"Embedded step_budget_state disagrees with step_budget ledger at {btr['step_id']!r}",
+                    check="step_budget_alignment",
+                )
+    return {
+        "aligned": True,
+        "run_id": st["run_id"],
+        "transition_count": len(st_trs),
+        "step_budget_verdict": sb["verdict"],
+        "steering_verdict": st["verdict"],
+        "absence_claimable": False,
+    }
+
+
+def run_steering_inbox_manifest(
+    manifest_path: str | Path,
+    *,
+    now_utc: str | None = None,
+    budgets: Budgets | None = None,
+) -> dict[str, Any]:
+    """Read a steering-inbox manifest JSON, pack ``gov_core.bundle/2``, and export ``gov_core.kg_triples/1``."""
+    b = budgets or Budgets()
+    mp = Path(manifest_path)
+    manifest = strict_read_steering_inbox_json(mp, b.max_bytes, operation="run_steering_inbox_manifest")
+    env = evaluate_steering_manifest(manifest, now_utc=now_utc, source_label=str(mp))
+    data = env["facets"]["steering_inbox"]["data"]
+    bundle = pack_gov_bundle([env], case_id=data["case_id"], notes="Operator steering inbox report")
+    kg_triples = export_knowledge_graph_triples(bundle)
+
+    return {
+        "schema": STEERING_INBOX_REPORT_SCHEMA,
+        "case_id": data["case_id"],
+        "label": data["label"],
+        "bundle_id": bundle["bundle_id"],
+        "envelope_count": bundle["envelope_count"],
+        "status": data["status"],
+        "complete": data["complete"],
+        "absence_claimable": False,
+        "data_only": True,
+        "executable": False,
+        "expiry_boundary_mode": EXPIRY_BOUNDARY_MODE,
+        "run_count": data["run_count"],
+        "verdict_counts": data["verdict_counts"],
+        "runs": data["runs"],
+        "limitations": list(STEERING_INBOX_LIMITATIONS),
+        "kg_triples_count": kg_triples["triple_count"],
+        "bundle": bundle,
+        "kg_triples": kg_triples,
+    }
+
+
 __all__ = [
     "DEFAULT_FRESHNESS_TTL_SECONDS",
     "DEFAULT_POLICY",
@@ -2205,8 +2623,10 @@ __all__ = [
     "compute_steering_inbox_seal",
     "evaluate_steering_manifest",
     "evaluate_steering_run",
+    "run_steering_inbox_manifest",
     "strict_read_steering_inbox_json",
     "validate_steering_inbox_policy",
     "verify_steering_inbox_ledger",
     "verify_steering_inbox_ledger_file",
+    "verify_step_budget_steering_alignment",
 ]

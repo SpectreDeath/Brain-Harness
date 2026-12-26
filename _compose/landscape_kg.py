@@ -159,6 +159,7 @@ CAPABILITY_ONTOLOGY: dict[str, tuple[str, tuple[str, ...]]] = {
     "blood_effects_gate": ("agent_runtime", ("blood effects", "effect checker", "needs fails", "provide fake", "property test gate", "replay token", "shrinking")),
     "negative_control_evidence": ("agent_runtime", ("negative control", "negative-control", "discriminating control", "manufactured verification", "always-pass checker")),
     "step_budget_governor": ("agent_runtime", ("step budget", "step-budget", "wrap up", "wrap_up", "graceful termination", "tool stripping", "budget_exhausted")),
+    "operator_steering_inbox": ("agent_runtime", ("steering inbox", "operator steering", "steering message", "boundary delivery", "steering_policy_conflict", "terminated_by_operator")),
     "compass_evolution": ("agent_evolution", ("harnesscompass", "r3", "evolutionary loop")),
     "five_part_diagnostics": ("agent_evolution", ("5-part diagnostic", "harness diagnostic")),
     "endogenous_reflection": ("agent_evolution", ("reflection", "trajectory diagnosis")),

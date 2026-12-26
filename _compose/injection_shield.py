@@ -28,7 +28,7 @@ SHIELD_FRAME_SCHEMA = "compose_core.untrusted_frame/1"
 SHIELD_MANIFEST_SCHEMA = "compose_core.injection_shield_manifest/1"
 SHIELD_REPORT_SCHEMA = "compose_core.injection_shield_report/1"
 
-VALID_KINDS = frozenset({"web_extract", "tool_output", "file", "model_draft"})
+VALID_KINDS = frozenset({"web_extract", "tool_output", "file", "model_draft", "operator_steering"})
 VALID_TRUST_CLASSES = frozenset({"trusted_declared", "untrusted", "unknown"})
 VALID_VERDICTS = frozenset({"clean", "flagged", "unknown"})
 

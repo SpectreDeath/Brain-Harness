@@ -1,0 +1,117 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "steering_inbox_kg_chain",
+  "description": "Evaluate operator steering inbox boundary delivery, provenance, honest expiry, injection-shield scanning, policy-conflict refusal, and step-budget alignment across synthetic runs (complete, terminated_by_operator, partial, unknown, policy_conflict_refused) and fuse typed triples into the Knowledge Graph without upgrading any verdict. Inert data only.",
+  "effects_strict": true,
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Enforce ordered, acknowledged operator steering at step boundaries with provenance, honest expiry, injection-shield scanning, and policy-conflict refusal, preserve partial/terminated/unknown verdicts verbatim, and fuse typed triples into the Knowledge Graph.",
+    "tags": [
+      "steering-inbox",
+      "operator-steering",
+      "step-budget",
+      "injection-shield",
+      "coverage-honesty",
+      "fail-closed",
+      "runtime-governor",
+      "knowledge"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-26T12:00:00Z",
+    "last_receipt_id": "compb:efc2e21a31a89ab33638963f8cbd14c5de6705bdf9ebba73d241d2145a225df2",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "steering_inbox",
+      "harness": "harness-runtime-governor",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "steering-inbox",
+        "conn:runtime-governor-steering-inbox-manifest-json",
+        "--now-utc",
+        "2026-12-26T12:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.steering_inbox.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "steering_inbox_triples": {
+          "from": "steering_inbox.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused operator steering inbox delivery, provenance, shield, and verdict records (preserving partial/terminated/unknown verbatim) KG triples."
+    }
+  ]
+}

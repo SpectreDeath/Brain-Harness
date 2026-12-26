@@ -25,7 +25,8 @@
     "untrusted_output_shield",
     "blood_effects_gate",
     "negative_control_evidence",
-    "step_budget_governor"
+    "step_budget_governor",
+    "operator_steering_inbox"
   ],
   "task_loop": {
     "stages": [

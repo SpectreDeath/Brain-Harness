@@ -146,10 +146,12 @@ from .steering_inbox import (
     compute_steering_inbox_seal,
     evaluate_steering_manifest,
     evaluate_steering_run,
+    run_steering_inbox_manifest,
     strict_read_steering_inbox_json,
     validate_steering_inbox_policy,
     verify_steering_inbox_ledger,
     verify_steering_inbox_ledger_file,
+    verify_step_budget_steering_alignment,
 )
 from .step_budget import (
     DEFAULT_FRESHNESS_TTL_SECONDS as SB_DEFAULT_FRESHNESS_TTL_SECONDS,
@@ -375,6 +377,7 @@ __all__ = [
     "run_negative_control_manifest",
     "run_patchbay_manifest",
     "run_step_budget_manifest",
+    "run_steering_inbox_manifest",
     "run_task_workspace_manifest",
     "sanitize_path",
     "scan_untrusted_text",
@@ -396,6 +399,7 @@ __all__ = [
     "verify_step_budget_ledger_file",
     "verify_steering_inbox_ledger",
     "verify_steering_inbox_ledger_file",
+    "verify_step_budget_steering_alignment",
     "verify_untrusted_envelope",
     "verify_workspace_manifest",
     "verify_workspace_receipt",
