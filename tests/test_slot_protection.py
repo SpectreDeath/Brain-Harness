@@ -910,6 +910,195 @@ def test_boundary_values_at_exact_floors_accepted() -> None:
     assert r0["effective_role"] == "side"
 
 
+def test_item0_resident_claim_gaming_rejected_across_core_kg_and_projections() -> None:
+    """Strata #3 Item 0 residual 1: future-step resident, huge hit_count, and gaming vs recent main."""
+    slots = _default_slots()
+
+    # 1a. Future-step resident alone must fail (never read 'protected').
+    with pytest.raises(sp.SlotProtectionFailure, match="future_resident_step"):
+        sp.evaluate_slot_protection(
+            case_id="case-future-res",
+            as_of_utc=AS_OF,
+            slots=slots,
+            initial_residents=[
+                {
+                    "session_id": "sess-future",
+                    "slot_id": "slot-0",
+                    "payload_tokens": 4096,
+                    "last_use_step": 10**6,
+                    "hit_count": 5,
+                    "declared_class": "main_chat",
+                }
+            ],
+            requests=[_req("r-1", "sess-side-1", 1, cls="side_summary", tokens=256)],
+        )
+
+    # 1b. Huge hit_count (e.g. 999) rejected as implausible_resident_hit_count.
+    with pytest.raises(sp.SlotProtectionFailure, match="implausible_resident_hit_count"):
+        sp.evaluate_slot_protection(
+            case_id="case-huge-hits",
+            as_of_utc=AS_OF,
+            slots=slots,
+            initial_residents=[
+                {
+                    "session_id": "sess-gamer",
+                    "slot_id": "slot-main-1",
+                    "payload_tokens": 6000,
+                    "last_use_step": 1,
+                    "hit_count": 999,
+                    "declared_class": "main_chat",
+                }
+            ],
+            requests=[_req("r-1", "sess-new", 21, cls="main_work", tokens=5000, turns=3)],
+        )
+
+    # 1c. Gaming resident (last_use_step=10**6, hit_count=999) vs genuinely recent main (step 20) rejected.
+    with pytest.raises(sp.SlotProtectionFailure, match="implausible_resident_hit_count|future_resident_step"):
+        sp.evaluate_slot_protection(
+            case_id="case-gaming-vs-recent",
+            as_of_utc=AS_OF,
+            slots=slots,
+            initial_residents=[
+                {
+                    "session_id": "sess-main-recent",
+                    "slot_id": "slot-0",
+                    "payload_tokens": 6000,
+                    "last_use_step": 20,
+                    "hit_count": 8,
+                    "declared_class": "main_chat",
+                },
+                {
+                    "session_id": "sess-main-gamer",
+                    "slot_id": "slot-main-1",
+                    "payload_tokens": 6000,
+                    "last_use_step": 10**6,
+                    "hit_count": 999,
+                    "declared_class": "main_chat",
+                },
+            ],
+            requests=[
+                _req("r-new", "sess-new-main", 21, cls="main_work", tokens=5000, turns=3),
+                _req("r-recent", "sess-main-recent", 22, cls="main_chat", tokens=6000, turns=10),
+            ],
+        )
+
+    # 1d. Forged/re-sealed report with future slot last_use_step rejected on KG export AND projections.
+    honest = sp.evaluate_slot_protection(
+        case_id="case-honest-base",
+        as_of_utc=AS_OF,
+        slots=slots,
+        initial_residents=[
+            {
+                "session_id": "sess-main-1",
+                "slot_id": "slot-0",
+                "payload_tokens": 4096,
+                "last_use_step": 0,
+                "hit_count": 2,
+                "declared_class": "main_chat",
+            }
+        ],
+        requests=[_req("r-hit", "sess-main-1", 1, cls="main_chat", tokens=4096, turns=5)],
+    )
+    forged_future = copy.deepcopy(honest)
+    forged_future["slots"]["slot-0"]["last_use_step"] = 10**6
+    forged_future["evaluation_seal"] = sp.compute_evaluation_seal(forged_future)
+    with pytest.raises(sp.SlotProtectionFailure, match="future_resident_step"):
+        sp.export_slot_protection_kg_triples(forged_future)
+    with pytest.raises(sp.SlotProtectionFailure, match="future_resident_step"):
+        sp.project_to_context_economizer_budget(forged_future)
+    with pytest.raises(sp.SlotProtectionFailure, match="future_resident_step"):
+        sp.project_to_patchbay_session_annotations(forged_future)
+
+
+def test_item0_side_resident_in_main_slot_flagged_across_core_kg_and_projections() -> None:
+    """Strata #3 Item 0 residual 2: side_summary resident in slot-0 must surface contradiction and never read clean 'protected'."""
+    slots = _default_slots()
+    rep = sp.evaluate_slot_protection(
+        case_id="case-side-in-main",
+        as_of_utc=AS_OF,
+        slots=slots,
+        initial_residents=[
+            {
+                "session_id": "sess-side-squatter",
+                "slot_id": "slot-0",
+                "payload_tokens": 512,
+                "last_use_step": 0,
+                "hit_count": 1,
+                "declared_class": "side_summary",
+            }
+        ],
+        requests=[
+            _req("r-main-1", "sess-main-new", 1, cls="main_chat", tokens=4096, turns=4),
+            _req("r-main-2", "sess-main-new", 2, cls="main_chat", tokens=4096, turns=5),
+        ],
+    )
+    assert rep["verdict"] == "partial"
+    assert rep["verdict"] != "protected"
+    assert rep["label_contradicts_shape"] is True
+    assert "side_resident_occupying_main_slot" in rep["reasons"]
+    assert any("side_class_side_summary_in_main_slot_slot-0" in c for c in rep["contradictions"])
+    assert rep["absence_claimable"] is False
+
+    # KG export surfaces partial verdict and named contradiction verbatim.
+    kg = sp.export_slot_protection_kg_triples(rep)
+    assert any(t["predicate"] == "slot_protection_verdict" and t["object"] == "partial" for t in kg["triples"])
+    assert any(
+        t["predicate"] == "slot_protection_contradiction" and "side_class_side_summary_in_main_slot_slot-0" in t["object"]
+        for t in kg["triples"]
+    )
+
+    # Both projections carry partial verdict and contradictions (never clean protected).
+    budget = sp.project_to_context_economizer_budget(rep)
+    assert budget["verdict"] == "partial"
+    assert any("side_class_side_summary_in_main_slot_slot-0" in c for c in budget["contradictions"])
+    pb = sp.project_to_patchbay_session_annotations(rep)
+    assert pb["verdict"] == "partial"
+    assert any("side_class_side_summary_in_main_slot_slot-0" in c for c in pb["contradictions"])
+
+    # Forged re-seal attempting to flip verdict back to 'protected' rejected on KG export & projections.
+    flipped = copy.deepcopy(rep)
+    flipped["verdict"] = "protected"
+    flipped["evaluation_seal"] = sp.compute_evaluation_seal(flipped)
+    with pytest.raises(sp.SlotProtectionFailure, match="rederivation_mismatch"):
+        sp.export_slot_protection_kg_triples(flipped)
+    with pytest.raises(sp.SlotProtectionFailure, match="rederivation_mismatch"):
+        sp.project_to_context_economizer_budget(flipped)
+    with pytest.raises(sp.SlotProtectionFailure, match="rederivation_mismatch"):
+        sp.project_to_patchbay_session_annotations(flipped)
+
+
+def test_item0_verify_evaluation_receipt_without_source_records_returns_unknown() -> None:
+    """Strata #3 Item 0 residual 3: honest report without source records returns unknown/unverifiable instead of raising."""
+    rep = sp.evaluate_slot_protection(
+        case_id="case-honest-nosrc",
+        surface="context_economizer",
+        fleet_id="fleet-ctx-1",
+        as_of_utc=AS_OF,
+        slots=_default_slots(),
+        initial_residents=[{"session_id": "m1", "slot_id": "slot-0", "payload_tokens": 4096, "last_use_step": 0}],
+        requests=[_req("r1", "m1", 1, cls="main_chat", tokens=4096, turns=4, source_surface="context_economizer", fleet_id="fleet-ctx-1")],
+    )
+    assert rep["verdict"] == "protected"
+
+    # Without source records: returns honest unknown/unverifiable instead of raising.
+    res = sp.verify_evaluation_receipt(rep)
+    assert res["verified"] is False
+    assert res["verdict"] == "unknown"
+    assert res["reported_verdict"] == "protected"
+    assert res["verification_mode"] == "unverifiable_no_source_records"
+    assert res["absence_claimable"] is False
+
+    # Still rejects tampered reports even when source records are omitted.
+    tampered = copy.deepcopy(rep)
+    tampered["total_hits"] = 999
+    with pytest.raises(sp.SlotProtectionFailure, match="forged_evaluation_seal"):
+        sp.verify_evaluation_receipt(tampered)
+
+    # Still rejects explicit replay binding mismatch when source records are omitted.
+    with pytest.raises(sp.SlotProtectionFailure, match="replay_mismatch"):
+        sp.verify_evaluation_receipt(rep, surface="patchbay_session_graph")
+
+
 def test_card_both_copies_identical_and_declare_item1_limits() -> None:
     c1 = (_REPO_ROOT / "harness-context-economizer" / "CARD.md").read_text(encoding="utf-8")
     c2 = (_REPO_ROOT / "cards" / "harness-context-economizer.md").read_text(encoding="utf-8")
@@ -922,5 +1111,8 @@ def test_card_both_copies_identical_and_declare_item1_limits() -> None:
         "live_model_gateway",
         "live_kv_cache_allocator",
         "live_streaming_scheduler",
+        "MAX_INITIAL_RESIDENT_HIT_COUNT",
+        "side_resident_occupying_main_slot",
+        "unverifiable_no_source_records",
     ):
         assert marker in c1

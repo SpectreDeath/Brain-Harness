@@ -157,6 +157,8 @@ MAX_SLOT_CAPACITY = 10_000_000
 MAX_TURN_COUNT = 100_000
 MAX_SLOTS = 256
 MAX_REQUESTS = 10_000
+MAX_INITIAL_RESIDENT_HIT_COUNT = 64
+MAX_INITIAL_RESIDENT_SEED_SCORE = 16.0
 
 # Hard policy floors / ceilings / defaults (null policy never weaker than defaults).
 SIDE_MAX_PAYLOAD_FLOOR = 1
@@ -604,6 +606,11 @@ def _validate_initial_resident(raw: Any, idx: int, slots_by_id: Mapping[str, dic
         if raw["hit_count"] is None:
             raise SlotProtectionFailure("type_error", f"initial_residents[{idx}].hit_count cannot be null")
         hit_count = _require_strict_int(raw["hit_count"], f"initial_residents[{idx}].hit_count", lo=1, hi=MAX_SAFE_INT)
+        if hit_count > MAX_INITIAL_RESIDENT_HIT_COUNT:
+            raise SlotProtectionFailure(
+                "implausible_resident_hit_count",
+                f"initial_residents[{idx}].hit_count={hit_count} exceeds MAX_INITIAL_RESIDENT_HIT_COUNT={MAX_INITIAL_RESIDENT_HIT_COUNT}",
+            )
     turn_count = 1
     if "turn_count" in raw:
         if raw["turn_count"] is None:
@@ -1283,9 +1290,27 @@ def evaluate_slot_protection(
         return slot_state[sid]["spec"]["capacity_tokens"] - _slot_used(sid)
 
     # Seed initial residents deterministically (order-independent).
+    min_req_step = req_sorted[0]["step"]
+    side_resident_in_main_slot = False
+    main_resident_in_side_slot = False
     for r in sorted(init_res_list, key=lambda x: (x["slot_id"], x["session_id"])):
         sid = r["slot_id"]
         st = slot_state[sid]
+        if r["last_use_step"] > min_req_step:
+            raise SlotProtectionFailure(
+                "future_resident_step",
+                f"initial resident {r['session_id']!r} last_use_step={r['last_use_step']} exceeds earliest request step {min_req_step}",
+            )
+        if st["spec"]["slot_role"] == "main" and r["declared_class"] in SIDE_CLASSES:
+            side_resident_in_main_slot = True
+            contradictions.append(
+                f"initial_resident:{r['session_id']}:side_class_{r['declared_class']}_in_main_slot_{sid}"
+            )
+        elif st["spec"]["slot_role"] == "side" and r["declared_class"] in MAIN_CLASSES:
+            main_resident_in_side_slot = True
+            contradictions.append(
+                f"initial_resident:{r['session_id']}:main_class_{r['declared_class']}_in_side_slot_{sid}"
+            )
         if r["prefix_id"] is not None:
             pfx_id = r["prefix_id"]
             if pfx_id in st["mounted_prefixes"]:
@@ -1322,7 +1347,7 @@ def evaluate_slot_protection(
             "occupied_tokens": occ,
             "last_use_step": r["last_use_step"],
             "hit_count": r["hit_count"],
-            "decay_score": float(r["hit_count"]),
+            "decay_score": min(float(r["hit_count"]), MAX_INITIAL_RESIDENT_SEED_SCORE),
             "prefix_id": r["prefix_id"],
         }
         if st["last_use_step"] is None or r["last_use_step"] > st["last_use_step"]:
@@ -1911,9 +1936,16 @@ def evaluate_slot_protection(
     elif main_misses > 0 and main_hits == 0 and not shared_prefix_batches:
         verdict = "partial"
         reasons.append("main_slot_miss_unknown")
+    elif side_resident_in_main_slot or main_resident_in_side_slot:
+        verdict = "partial"
     else:
         verdict = "protected"
         reasons.append("main_slot_protected_from_side_requests")
+
+    if side_resident_in_main_slot:
+        reasons.append("side_resident_occupying_main_slot")
+    if main_resident_in_side_slot:
+        reasons.append("main_resident_occupying_side_slot")
 
     if total_misses > 0:
         eff_miss_status: str | None = MISS_STATUS
@@ -2194,7 +2226,55 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
     if saved_sum != report["total_shared_prefix_saved_tokens"]:
         raise SlotProtectionFailure("rederivation_mismatch", "total_shared_prefix_saved_tokens disagrees with batch sum")
 
+    # Eviction provenance bounds (reject forged/re-sealed future-step or implausible hit_count claims).
+    max_plausible_hits = MAX_INITIAL_RESIDENT_HIT_COUNT + report["total_requests"]
+    for e in evs:
+        ev_step = e.get("step")
+        ev_last = e.get("measured_last_use_step")
+        ev_hits = e.get("measured_hit_count")
+        if not all(_is_strict_int(x) for x in (ev_step, ev_last, ev_hits)):
+            raise SlotProtectionFailure("type_error", "eviction step/measured counters must be strict ints")
+        if ev_last > ev_step:
+            raise SlotProtectionFailure(
+                "future_resident_step",
+                f"eviction {e.get('eviction_id')!r} measured_last_use_step={ev_last} exceeds eviction step {ev_step}",
+            )
+        if ev_hits < 1 or ev_hits > max_plausible_hits:
+            raise SlotProtectionFailure(
+                "implausible_resident_hit_count",
+                f"eviction {e.get('eviction_id')!r} measured_hit_count={ev_hits} exceeds plausible bound {max_plausible_hits}",
+            )
+
+    # Slot last_use_step bound (reject forged/re-sealed future-step resident claims on slots).
+    req_steps = [r.get("step") for r in reqs if _is_strict_int(r.get("step"))]
+    if req_steps:
+        max_req_step = max(req_steps)
+        for sid, st in slots.items():
+            sl_step = st.get("last_use_step")
+            if sl_step is not None:
+                if not _is_strict_int(sl_step):
+                    raise SlotProtectionFailure("type_error", f"slots[{sid}].last_use_step must be strict int or null")
+                if sl_step > max_req_step:
+                    raise SlotProtectionFailure(
+                        "future_resident_step",
+                        f"slots[{sid}].last_use_step={sl_step} exceeds max request step {max_req_step}",
+                    )
+
     # Verdict invariants (never fabricated protected).
+    contras = report.get("contradictions")
+    if not isinstance(contras, list):
+        raise SlotProtectionFailure("type_error", "report.contradictions must be a list")
+    has_resident_role_contra = any(
+        isinstance(c, str)
+        and c.startswith("initial_resident:")
+        and ("_in_main_slot_" in c or "_in_side_slot_" in c)
+        for c in contras
+    )
+    if has_resident_role_contra and verdict == "protected":
+        raise SlotProtectionFailure(
+            "rederivation_mismatch",
+            "Side/main role-mismatched initial resident cannot read verdict='protected'",
+        )
     if (report["slot_count"] == 0 or report["total_requests"] == 0) and verdict == "protected":
         raise SlotProtectionFailure("rederivation_mismatch", "Empty slots or requests cannot read verdict='protected'")
     if report["stale_record_count"] > 0 and verdict == "protected":
@@ -2209,8 +2289,8 @@ def verify_evaluation_receipt(
     report: Mapping[str, Any],
     *,
     case_id: str | None = None,
-    surface: str | None = "generic_fixture",
-    fleet_id: str | None = "fleet-default",
+    surface: str | None = None,
+    fleet_id: str | None = None,
     capability_id: str | None = None,
     as_of_utc: str | None = None,
     slots: Sequence[Mapping[str, Any]] | None = None,
@@ -2220,18 +2300,50 @@ def verify_evaluation_receipt(
     declared_label: str | None = None,
     declared_scope: str | None = None,
 ) -> dict[str, Any]:
-    """Verify seal, internal consistency, anti-replay bindings, and full source re-derivation."""
+    """Verify seal, internal consistency, anti-replay bindings, and source re-derivation.
+
+    When no source records (``slots``, ``requests``, ``initial_residents``) are
+    supplied, verifies seal + internal invariants + any explicit anti-replay
+    bindings and returns ``verified=False, verdict="unknown"`` rather than
+    raising on honest reports.
+    """
     _verify_report_internal_consistency(report)
+    source_supplied = any(x is not None for x in (slots, requests, initial_residents))
+
+    if not source_supplied:
+        if case_id is not None and report["case_id"] != case_id:
+            raise SlotProtectionFailure("replay_mismatch", f"case_id mismatch: {report['case_id']!r} != {case_id!r}")
+        if surface is not None and report["surface"] != surface:
+            raise SlotProtectionFailure("replay_mismatch", f"surface mismatch: {report['surface']!r} != {surface!r}")
+        if fleet_id is not None and report["fleet_id"] != fleet_id:
+            raise SlotProtectionFailure("replay_mismatch", f"fleet_id mismatch: {report['fleet_id']!r} != {fleet_id!r}")
+        if capability_id is not None and report["capability_id"] != capability_id:
+            raise SlotProtectionFailure(
+                "replay_mismatch", f"capability_id mismatch: {report['capability_id']!r} != {capability_id!r}"
+            )
+        if as_of_utc is not None and report["as_of_utc"] != as_of_utc:
+            raise SlotProtectionFailure("replay_mismatch", f"as_of_utc mismatch: {report['as_of_utc']!r} != {as_of_utc!r}")
+        return {
+            "verified": False,
+            "evaluation_seal": report["evaluation_seal"],
+            "verdict": "unknown",
+            "reported_verdict": report["verdict"],
+            "verification_mode": "unverifiable_no_source_records",
+            "reason": "source_records_not_supplied",
+            "seals_are_unkeyed_tamper_evidence": True,
+            "absence_claimable": False,
+        }
+
+    eff_surface = surface if surface is not None else "generic_fixture"
+    eff_fleet = fleet_id if fleet_id is not None else "fleet-default"
     exp_case = case_id if case_id is not None else "unnamed-case"
-    exp_surface = surface if surface is not None else "unknown"
-    exp_fleet = fleet_id if fleet_id is not None else "unknown"
 
     if report["case_id"] != exp_case:
         raise SlotProtectionFailure("replay_mismatch", f"case_id mismatch: {report['case_id']!r} != {exp_case!r}")
-    if report["surface"] != exp_surface:
-        raise SlotProtectionFailure("replay_mismatch", f"surface mismatch: {report['surface']!r} != {exp_surface!r}")
-    if report["fleet_id"] != exp_fleet:
-        raise SlotProtectionFailure("replay_mismatch", f"fleet_id mismatch: {report['fleet_id']!r} != {exp_fleet!r}")
+    if report["surface"] != eff_surface:
+        raise SlotProtectionFailure("replay_mismatch", f"surface mismatch: {report['surface']!r} != {eff_surface!r}")
+    if report["fleet_id"] != eff_fleet:
+        raise SlotProtectionFailure("replay_mismatch", f"fleet_id mismatch: {report['fleet_id']!r} != {eff_fleet!r}")
     if report["capability_id"] != capability_id:
         raise SlotProtectionFailure(
             "replay_mismatch", f"capability_id mismatch: {report['capability_id']!r} != {capability_id!r}"
@@ -2241,8 +2353,8 @@ def verify_evaluation_receipt(
 
     rederived = evaluate_slot_protection(
         case_id=case_id,
-        surface=surface,
-        fleet_id=fleet_id,
+        surface=eff_surface,
+        fleet_id=eff_fleet,
         capability_id=capability_id,
         as_of_utc=as_of_utc,
         slots=slots,
@@ -2321,6 +2433,9 @@ def export_slot_protection_kg_triples(
     _add(subj, "slot_protection_side_eviction_count", str(report["side_eviction_count"]))
     _add(subj, "slot_protection_shared_prefix_saved_tokens", str(report["total_shared_prefix_saved_tokens"]))
     _add(subj, "slot_protection_label_contradicts_shape", str(bool(report["label_contradicts_shape"])).lower())
+    _add(subj, "slot_protection_contradiction_count", str(len(report["contradictions"])))
+    for contra in report["contradictions"]:
+        _add(subj, "slot_protection_contradiction", str(contra))
     _add(subj, "slot_protection_absence_claimable", "false")
 
     for sid, st in sorted(report["slots"].items()):
@@ -2477,6 +2592,7 @@ def project_to_context_economizer_budget(report: Mapping[str, Any]) -> dict[str,
         "schema": "slot_protection.context_economizer_budget/1",
         "case_id": report["case_id"],
         "verdict": report["verdict"],
+        "contradictions": list(report["contradictions"]),
         "main_protected": report["main_protected"],
         "total_capacity_tokens": total_cap,
         "total_used_tokens": total_used,
@@ -2507,6 +2623,7 @@ def project_to_patchbay_session_annotations(report: Mapping[str, Any]) -> dict[s
         "schema": "slot_protection.patchbay_annotations/1",
         "case_id": report["case_id"],
         "verdict": report["verdict"],
+        "contradictions": list(report["contradictions"]),
         "primary_main_slot_id": report["primary_main_slot_id"],
         "main_protected": report["main_protected"],
         "main_evictions_by_side": report["main_evictions_by_side"],
