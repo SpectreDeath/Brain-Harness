@@ -59,6 +59,7 @@ ROOT_PREFIX = "kimg:"
 COMP_ROOT_PREFIX = "kcmp:"
 ENTRY_DIGEST_PREFIX = "sha256:"
 RECEIPT_SEAL_PREFIX = "kir:"
+MOUNT_SEAL_PREFIX = "kmt:"
 
 VALID_ENTRY_KINDS = ("source", "chunk", "claim")
 VALID_STANCES = ("support", "opposition", "qualification")
@@ -71,6 +72,7 @@ _ENTRY_DIGEST_RX = re.compile(r"^sha256:[0-9a-f]{64}$")
 _ROOT_RX = re.compile(r"^kimg:[0-9a-f]{64}$")
 _COMP_ROOT_RX = re.compile(r"^kcmp:[0-9a-f]{64}$")
 _SEAL_RX = re.compile(r"^kir:[0-9a-f]{64}$")
+_MOUNT_SEAL_RX = re.compile(r"^kmt:[0-9a-f]{64}$")
 _ISO_DT_Z_RX = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
 
 MAX_FUTURE_SECONDS = 60
@@ -503,6 +505,100 @@ def _validate_manifest_and_compute(manifest: Any, pol: dict[str, Any]) -> tuple[
     return norm_manifest, computed_root, reasons
 
 
+def compute_mount_seal(view: dict[str, Any]) -> str:
+    """Compute unkeyed tamper-evident ``kmt:<hex>`` seal over a mount/composition view."""
+    body = {k: v for k, v in view.items() if k != "mount_seal"}
+    return f"{MOUNT_SEAL_PREFIX}{sha256_hex(canonical_json(body))}"
+
+
+def _seal_view(view: dict[str, Any]) -> dict[str, Any]:
+    out = dict(view)
+    out.pop("mount_seal", None)
+    out["mount_seal"] = compute_mount_seal(out)
+    return out
+
+
+def verify_mounted_view(view: Any) -> tuple[bool, list[str]]:
+    """Verify seal, entry digests, and roots on a mounted or composed view."""
+    if not isinstance(view, dict):
+        return False, ["invalid_mounted_view_type"]
+    schema = view.get("schema")
+    if schema not in (MOUNT_SCHEMA, COMPOSITION_SCHEMA):
+        return False, ["invalid_mounted_view_schema"]
+    if view.get("claim_proven") is not False:
+        return False, ["mounted_view_claim_proven_must_be_false"]
+    if view.get("absence_claimable") is not False:
+        return False, ["mounted_view_absence_must_be_false"]
+    if view.get("integrity_not_truth") is not True:
+        return False, ["mounted_view_integrity_flag_must_be_true"]
+
+    seal = view.get("mount_seal")
+    if not isinstance(seal, str) or not _MOUNT_SEAL_RX.match(seal):
+        return False, ["missing_or_invalid_mount_seal"]
+    if compute_mount_seal(view) != seal:
+        return False, ["mount_seal_mismatch"]
+
+    if view.get("knowledge_status") == "mounted":
+        if view.get("mounted") is not True:
+            return False, ["mounted_flag_mismatch"]
+        entries = view.get("entries")
+        if not isinstance(entries, list) or len(entries) == 0:
+            return False, ["mounted_view_empty_entries"]
+        if view.get("entry_count") != len(entries):
+            return False, ["mounted_view_entry_count_mismatch"]
+        source_roots = view.get("source_roots")
+        if not isinstance(source_roots, list) or not source_roots:
+            return False, ["mounted_view_missing_source_roots"]
+        source_root_set = set(source_roots)
+        for idx, e in enumerate(entries):
+            if not isinstance(e, dict):
+                return False, [f"mounted_view_bad_entry:{idx}"]
+            ed = e.get("entry_digest")
+            if not isinstance(ed, str) or not _ENTRY_DIGEST_RX.match(ed):
+                return False, [f"mounted_view_invalid_entry_digest:{e.get('entry_id', idx)}"]
+            src_root = e.get("source_image_root")
+            if not isinstance(src_root, str) or src_root not in source_root_set:
+                return False, [f"mounted_view_source_root_mismatch:{e.get('entry_id', idx)}"]
+            payload = {k: v for k, v in e.items() if k not in ("entry_digest", "source_image_root")}
+            if compute_entry_digest(payload) != ed:
+                return False, [f"mounted_view_entry_digest_mismatch:{e.get('entry_id', idx)}"]
+        if schema == COMPOSITION_SCHEMA:
+            conflicts = view.get("conflicts")
+            if not isinstance(conflicts, list):
+                return False, ["composition_invalid_conflicts"]
+            expected_comp = _compute_composition_root(source_roots, entries, conflicts)
+            if view.get("composition_root") != expected_comp or view.get("state_root") != expected_comp:
+                return False, ["composition_root_mismatch"]
+        else:
+            sr = view.get("state_root")
+            if not isinstance(sr, str) or not _ROOT_RX.match(sr):
+                return False, ["mounted_view_invalid_state_root"]
+            if source_roots != [sr]:
+                return False, ["mounted_view_source_roots_mismatch"]
+            hdr = view.get("manifest_header")
+            required_hdr_keys = (
+                "schema",
+                "image_id",
+                "image_name",
+                "created_at",
+                "ttl_seconds",
+                "authority_label",
+                "provenance",
+            )
+            if not isinstance(hdr, dict) or any(k not in hdr for k in required_hdr_keys):
+                return False, ["mounted_view_missing_manifest_header"]
+            stripped_entries = [{k: v for k, v in e.items() if k != "source_image_root"} for e in entries]
+            rebuilt = {k: hdr[k] for k in required_hdr_keys}
+            rebuilt["entries"] = stripped_entries
+            try:
+                expected_root = compute_state_root(rebuilt)
+            except KnowledgeImageFailure:
+                return False, ["mounted_view_state_root_uncomputable"]
+            if expected_root != sr:
+                return False, ["mounted_view_state_root_mismatch"]
+    return True, []
+
+
 def mount_image(
     manifest: dict[str, Any] | str | None,
     *,
@@ -514,7 +610,7 @@ def mount_image(
     pol = _validate_policy(policy)
 
     if manifest is None:
-        return {
+        return _seal_view({
             "schema": MOUNT_SCHEMA,
             "knowledge_status": "unknown",
             "mounted": False,
@@ -534,7 +630,7 @@ def mount_image(
             "absence_claimable": False,
             "integrity_not_truth": True,
             "policy_applied": pol,
-        }
+        })
 
     if isinstance(manifest, str):
         parsed = strict_loads(manifest, max_bytes=pol["max_manifest_bytes"])
@@ -565,7 +661,7 @@ def mount_image(
                 reasons.append(f"entry_future_dated:{entry['entry_id']}")
 
     if reasons:
-        return {
+        return _seal_view({
             "schema": MOUNT_SCHEMA,
             "knowledge_status": "refused",
             "mounted": False,
@@ -585,11 +681,11 @@ def mount_image(
             "absence_claimable": False,
             "integrity_not_truth": True,
             "policy_applied": pol,
-        }
+        })
 
     # Empty image has a valid canonical root, but status stays unknown (never satisfied).
     if len(norm["entries"]) == 0:
-        return {
+        return _seal_view({
             "schema": MOUNT_SCHEMA,
             "knowledge_status": "unknown",
             "mounted": False,
@@ -609,7 +705,7 @@ def mount_image(
             "absence_claimable": False,
             "integrity_not_truth": True,
             "policy_applied": pol,
-        }
+        })
 
     mounted_entries = []
     for entry in norm["entries"]:
@@ -617,7 +713,7 @@ def mount_image(
         item["source_image_root"] = computed_root
         mounted_entries.append(item)
 
-    return {
+    return _seal_view({
         "schema": MOUNT_SCHEMA,
         "knowledge_status": "mounted",
         "mounted": True,
@@ -627,6 +723,15 @@ def mount_image(
         "authority_label": norm["authority_label"],
         "state_root": computed_root,
         "expected_root": expected_root,
+        "manifest_header": {
+            "schema": norm["schema"],
+            "image_id": norm["image_id"],
+            "image_name": norm["image_name"],
+            "created_at": norm["created_at"],
+            "ttl_seconds": norm["ttl_seconds"],
+            "authority_label": norm["authority_label"],
+            "provenance": copy.deepcopy(norm["provenance"]),
+        },
         "entry_count": len(mounted_entries),
         "entries": mounted_entries,
         "conflicts": [],
@@ -637,7 +742,7 @@ def mount_image(
         "absence_claimable": False,
         "integrity_not_truth": True,
         "policy_applied": pol,
-    }
+    })
 
 
 def _compute_composition_root(source_roots: list[str], merged_entries: list[dict[str, Any]], conflicts: list[dict[str, Any]]) -> str:
@@ -659,6 +764,29 @@ def _as_mounted_view(
     as_of: str | None,
 ) -> dict[str, Any]:
     if isinstance(obj, dict) and obj.get("schema") in (MOUNT_SCHEMA, COMPOSITION_SCHEMA):
+        ok, bad_reasons = verify_mounted_view(obj)
+        if not ok:
+            return _seal_view({
+                "schema": obj["schema"],
+                "knowledge_status": "refused",
+                "mounted": False,
+                "read_only": True,
+                "image_id": obj.get("image_id"),
+                "image_name": obj.get("image_name"),
+                "authority_label": obj.get("authority_label"),
+                "state_root": obj.get("state_root"),
+                "expected_root": obj.get("expected_root"),
+                "entry_count": 0,
+                "entries": [],
+                "conflicts": [],
+                "is_composition": obj.get("schema") == COMPOSITION_SCHEMA,
+                "source_roots": list(obj.get("source_roots") or []),
+                "reasons": sorted(set(["forged_mounted_view", *bad_reasons])),
+                "claim_proven": False,
+                "absence_claimable": False,
+                "integrity_not_truth": True,
+                "policy_applied": policy,
+            })
         return copy.deepcopy(obj)
     return mount_image(obj, policy=policy, as_of=as_of)
 
@@ -688,7 +816,7 @@ def compose_images(
         elif m.get("state_root") is None:
             bad_reasons.append(f"image_{side}_missing")
     if bad_reasons:
-        return {
+        return _seal_view({
             "schema": COMPOSITION_SCHEMA,
             "knowledge_status": "refused",
             "mounted": False,
@@ -706,7 +834,7 @@ def compose_images(
             "absence_claimable": False,
             "integrity_not_truth": True,
             "policy_applied": pol,
-        }
+        })
 
     entries_a = [copy.deepcopy(e) for e in ma.get("entries", [])]
     entries_b = [copy.deepcopy(e) for e in mb.get("entries", [])]
@@ -821,7 +949,7 @@ def compose_images(
     status = "unknown" if len(merged) == 0 else "mounted"
     reasons = ["empty_composition"] if len(merged) == 0 else (["conflicts_detected"] if conflicts else [])
 
-    return {
+    return _seal_view({
         "schema": COMPOSITION_SCHEMA,
         "knowledge_status": status,
         "mounted": status == "mounted",
@@ -840,7 +968,7 @@ def compose_images(
         "absence_claimable": False,
         "integrity_not_truth": True,
         "policy_applied": pol,
-    }
+    })
 
 
 def _validate_query(query: Any) -> dict[str, Any]:
@@ -938,6 +1066,26 @@ def query_image(
     kstatus = mounted_or_composed.get("knowledge_status", "unknown")
     roots = sorted(mounted_or_composed.get("source_roots") or ([mounted_or_composed["state_root"]] if mounted_or_composed.get("state_root") else []))
     comp_root = mounted_or_composed.get("composition_root")
+    view_ok, view_bad_reasons = verify_mounted_view(mounted_or_composed)
+    if not view_ok:
+        receipt_body = {
+            "schema": RECEIPT_SCHEMA,
+            "verdict": "refused",
+            "knowledge_status": "refused",
+            "query_spec": q,
+            "scope_declared": q.get("scope", "full_image"),
+            "image_roots": roots,
+            "composition_root": comp_root,
+            "entries_returned": [],
+            "conflicts": [],
+            "scoped_conflicts_excluded_count": 0,
+            "reasons": sorted(set(["forged_mounted_view", *view_bad_reasons])),
+            "claim_proven": False,
+            "absence_claimable": False,
+            "integrity_not_truth": True,
+        }
+        receipt_body["receipt_seal"] = compute_receipt_seal(receipt_body)
+        return receipt_body
     if kstatus == "refused":
         receipt_body = {
             "schema": RECEIPT_SCHEMA,
@@ -1265,6 +1413,33 @@ def select_minimum_evidence_set(
         or ([mounted_or_composed["state_root"]] if mounted_or_composed.get("state_root") else [])
     )
     comp_root = mounted_or_composed.get("composition_root")
+    view_ok, view_bad_reasons = verify_mounted_view(mounted_or_composed)
+    if not view_ok:
+        body = {
+            "schema": EVIDENCE_RECEIPT_SCHEMA,
+            "verdict": "refused",
+            "knowledge_status": "refused",
+            "plan_spec": p,
+            "scope_declared": scope_declared,
+            "image_roots": roots,
+            "composition_root": comp_root,
+            "selected_entries": [],
+            "independent_support_groups": [],
+            "independent_support_count": 0,
+            "required_support_count": p["min_independent_support"],
+            "opposition_present_in_scope": False,
+            "opposition_entries_surfaced": [],
+            "qualification_entries_surfaced": [],
+            "conflicts": [],
+            "scoped_conflicts_excluded_count": 0,
+            "minimality_guarantee": "exact_unit_group_cover",
+            "reasons": sorted(set(["forged_mounted_view", *view_bad_reasons])),
+            "claim_proven": False,
+            "absence_claimable": False,
+            "integrity_not_truth": True,
+        }
+        body["receipt_seal"] = compute_receipt_seal(body)
+        return body
 
     if kstatus == "refused":
         body = {

@@ -16,10 +16,13 @@ if str(REPO_ROOT) not in sys.path:
 from _compose.knowledge_image import (  # noqa: E402
     KnowledgeImageFailure,
     compose_images,
+    compute_entry_digest,
+    compute_mount_seal,
     compute_receipt_seal,
     compute_state_root,
     export_knowledge_kg_triples,
     mount_image,
+    query_image,
     select_minimum_evidence_set,
     verify_evidence_receipt,
 )
@@ -247,3 +250,81 @@ def test_kg_export_preserves_verdict_roots_conflicts_verbatim():
     assert objs(f"knowledge_receipt:{r_cnf['receipt_seal']}", "has_knowledge_verdict") == ["conflict"]
     assert int(objs(f"knowledge_receipt:{r_cnf['receipt_seal']}", "has_conflict_count")[0]) == len(r_cnf["conflicts"])
     assert sorted(objs(f"knowledge_receipt:{r_cnf['receipt_seal']}", "has_image_root")) == sorted([a["state_root"], b["state_root"]])
+
+
+# --- Trend2 #3 Item 0: forged / edited / fabricated mounted view rejected ---
+
+
+def test_forged_edited_or_fabricated_mounted_view_refused():
+    m = make_image_a()
+    mounted = mount_image(m, as_of=DEFAULT_AS_OF)
+    plan = {"claim_id": "claim-2", "min_independent_support": 2, "as_of": DEFAULT_AS_OF}
+    q = {"claim_id": "claim-1", "as_of": DEFAULT_AS_OF}
+
+    # 1. Edit derivation on a mounted view entry to fake independence (seal & digest break)
+    edited = copy.deepcopy(mounted)
+    for e in edited["entries"]:
+        if e["entry_id"] == "entry-a7":
+            e["provenance"]["derivation"] = "drv-forged-unique"
+    r_sel = select_minimum_evidence_set(edited, plan, as_of=DEFAULT_AS_OF)
+    assert r_sel["verdict"] == "refused"
+    assert "forged_mounted_view" in r_sel["reasons"]
+    r_q = query_image(edited, q, as_of=DEFAULT_AS_OF)
+    assert r_q["verdict"] == "refused"
+    assert "forged_mounted_view" in r_q["reasons"]
+
+    # 2. Re-seal mount view WITHOUT recomputing entry_digest (entry digest check catches it)
+    resealed_bad_digest = copy.deepcopy(edited)
+    resealed_bad_digest["mount_seal"] = compute_mount_seal(resealed_bad_digest)
+    r_sel2 = select_minimum_evidence_set(resealed_bad_digest, plan, as_of=DEFAULT_AS_OF)
+    assert r_sel2["verdict"] == "refused"
+    assert any(r.startswith("mounted_view_entry_digest_mismatch:") for r in r_sel2["reasons"])
+
+    # 3. Wholly fabricated mounted dict without mount_seal
+    fabricated = {
+        "schema": "knowledge_image.mount/1",
+        "knowledge_status": "mounted",
+        "mounted": True,
+        "read_only": True,
+        "state_root": m["state_root"],
+        "source_roots": [m["state_root"]],
+        "entry_count": 1,
+        "entries": [copy.deepcopy(mounted["entries"][0])],
+        "conflicts": [],
+        "claim_proven": False,
+        "absence_claimable": False,
+        "integrity_not_truth": True,
+    }
+    assert query_image(fabricated, q, as_of=DEFAULT_AS_OF)["verdict"] == "refused"
+    assert select_minimum_evidence_set(fabricated, plan, as_of=DEFAULT_AS_OF)["verdict"] == "refused"
+
+    # 4. Tampered mounted view passed into compose_images is refused
+    comp_bad = compose_images(edited, make_image_b_conflict(), as_of=DEFAULT_AS_OF)
+    assert comp_bad["knowledge_status"] == "refused"
+    assert any("forged_mounted_view" in r for r in comp_bad["reasons"])
+
+    # 5. Edit entry derivation AND recompute BOTH entry_digest AND mount_seal while keeping real state_root
+    resealed_both = copy.deepcopy(mounted)
+    for e in resealed_both["entries"]:
+        if e["entry_id"] == "entry-a7":
+            e["provenance"]["derivation"] = "drv-forged-unique"
+            payload = {k: v for k, v in e.items() if k not in ("entry_digest", "source_image_root")}
+            e["entry_digest"] = compute_entry_digest(payload)
+    resealed_both["mount_seal"] = compute_mount_seal(resealed_both)
+    r_sel3 = select_minimum_evidence_set(resealed_both, plan, as_of=DEFAULT_AS_OF)
+    assert r_sel3["verdict"] == "refused"
+    assert "mounted_view_state_root_mismatch" in r_sel3["reasons"]
+    r_q3 = query_image(resealed_both, q, as_of=DEFAULT_AS_OF)
+    assert r_q3["verdict"] == "refused"
+    assert "mounted_view_state_root_mismatch" in r_q3["reasons"]
+    comp_both = compose_images(resealed_both, make_image_b_conflict(), as_of=DEFAULT_AS_OF)
+    assert comp_both["knowledge_status"] == "refused"
+    assert any("mounted_view_state_root_mismatch" in r for r in comp_both["reasons"])
+
+
+def test_card_descope_declaration_pinned_both_copies():
+    c1 = (REPO_ROOT / "harness-portal-hub" / "CARD.md").read_text(encoding="utf-8")
+    c2 = (REPO_ROOT / "cards" / "harness-portal-hub.md").read_text(encoding="utf-8")
+    assert c1 == c2
+    assert "no new `portal_cli.py` command, `connections.json` binding, or `dag_runner` recipe wired in this pass" in c1
+    assert "`kmt:`" in c1
