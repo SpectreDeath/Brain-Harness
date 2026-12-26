@@ -535,19 +535,28 @@ def test_shuffled_inputs_produce_identical_verdict_and_seal() -> None:
 def test_boundary_values_at_exact_floors_accepted() -> None:
     pol = ps.validate_policy(
         {
-            "max_items": 3,
+            "max_items": 5,
             "max_item_bytes": 100,
-            "max_total_bytes": 300,
-            "max_staging_ms": 30,
+            "max_total_bytes": 500,
+            "max_staging_ms": 50,
             "min_staged_cases": ps.MIN_STAGED_CASES_FLOOR,
             "min_payoff_lower_bound": ps.MIN_PAYOFF_LB_FLOOR,
             "max_record_age_seconds": ps.MAX_RECORD_AGE_FLOOR,
         }
     )
-    step = _step_next(["res-1", "res-2", "res-3"])
+    assert pol["min_staged_cases"] == 5
+    assert pol["min_payoff_lower_bound"] == 0.30
+
+    # Weak caller floors (3 / 0.05) are now rejected fail-closed (Strata #6 Item 0.2).
+    with pytest.raises(ps.PrefetchStagingFailure, match="out_of_bounds"):
+        ps.validate_policy({"min_staged_cases": 3})
+    with pytest.raises(ps.PrefetchStagingFailure, match="out_of_bounds"):
+        ps.validate_policy({"min_payoff_lower_bound": 0.05})
+
+    step = _step_next(["res-1", "res-2", "res-3", "res-4", "res-5"])
     items = [
         _item(i, size_bytes=100, staging_ms=10, recorded_at_utc="2026-12-26T11:59:00Z", source_surface=None, fleet_id=None, recipe_id=None)
-        for i in range(1, 4)
+        for i in range(1, 6)
     ]
     rep = ps.evaluate_prefetch_staging(
         case_id="case-floor",
@@ -558,8 +567,144 @@ def test_boundary_values_at_exact_floors_accepted() -> None:
         policy=pol,
     )
     assert rep["verdict"] == "enabled_paying"
-    assert rep["total_staged_bytes"] == 300
-    assert rep["total_staging_ms"] == 30
+    assert rep["total_staged_bytes"] == 500
+    assert rep["total_staging_ms"] == 50
+
+
+def test_item0_missing_or_null_digest_at_use_never_hit_all_surfaces() -> None:
+    # Missing/null digest_at_use on claimed-used item(s) must never count as staged_used_hit
+    # across core, KG export, and both projections (Strata #6 Item 0.1).
+    step = _step_next(["res-1", "res-2", "res-3", "res-4", "res-5"])
+    for mode in ("null", "missing"):
+        bad_items = []
+        for i in range(1, 6):
+            it = _item(i, used=True, digest_use=None, declared_label="fresh")
+            if mode == "missing":
+                del it["digest_at_use"]
+                it["item_seal"] = ps.compute_item_seal(it)
+            bad_items.append(it)
+        rep = ps.evaluate_prefetch_staging(
+            case_id=f"case-nodig-{mode}",
+            recipe_id="recipe-case-a",
+            surface="dag_runner_lookahead",
+            fleet_id="fleet-gov-1",
+            as_of_utc=AS_OF,
+            steps=[step],
+            staging_items=bad_items,
+        )
+        assert rep["used_count"] == 0
+        assert rep["missing_use_digest_count"] == 5
+        assert rep["waste_count"] == 5
+        assert rep["hit_rate"] == 0.0
+        assert rep["verdict"] == "disabled_low_payoff"
+        assert rep["prefetch_enabled"] is False
+        assert rep["label_contradicts_shape"] is True
+        assert any("missing_digest_at_use_cannot_be_hit" in c for c in rep["contradictions"])
+
+        kg = ps.export_prefetch_staging_kg_triples(rep)
+        assert any(t["predicate"] == "prefetch_missing_use_digest_count" and t["object"] == "5" for t in kg["triples"])
+        assert any(t["predicate"] == "prefetch_used_count" and t["object"] == "0" for t in kg["triples"])
+        p_dag = ps.project_to_dag_runner_prefetch(rep)
+        p_km = ps.project_to_knowledge_mount_prefetch(rep)
+        assert p_dag["used_count"] == 0 and p_dag["lookahead_enabled"] is False
+        assert p_km["used_bytes"] == 0 and p_km["mount_prefetch_enabled"] is False
+
+        # Forged re-sealed report claiming staged_used_hit with digest_at_use=None must raise on all surfaces!
+        forged = copy.deepcopy(rep)
+        for a in forged["item_audits"]:
+            a["status"] = "staged_used_hit"
+            a["effective_used"] = True
+        forged["used_count"] = 5
+        forged["missing_use_digest_count"] = 0
+        forged["waste_count"] = 0
+        forged["used_bytes"] = forged["total_staged_bytes"]
+        forged["waste_bytes"] = 0
+        forged["hit_rate"] = 1.0
+        forged["hit_rate_interval"] = ps.wilson_interval(5, 5)
+        forged["verdict"] = "enabled_paying"
+        forged["prefetch_enabled"] = True
+        forged["evaluation_seal"] = ps.compute_evaluation_seal(forged)
+        for fn in (
+            ps.verify_prefetch_receipt,
+            ps.export_prefetch_staging_kg_triples,
+            ps.project_to_dag_runner_prefetch,
+            ps.project_to_knowledge_mount_prefetch,
+        ):
+            with pytest.raises(ps.PrefetchStagingFailure, match="rederivation_mismatch"):
+                fn(forged)
+
+
+def test_item0_cross_step_and_near_duplicate_resource_cannot_flip_verdict() -> None:
+    # Replicating the same used resource across 6 extra declared next steps (plus separator/case variants)
+    # must collapse to 1 independent hit credit while keeping duplicates in the denominator (Strata #6 Item 0.3).
+    steps = [
+        ps.build_step_spec(
+            step_id=f"step-rep-{i}",
+            step_index=i,
+            is_next_step=True,
+            declared_needs=["res-1", "res_1", "RES-1"] + [f"waste-{i}"],
+        )
+        for i in range(1, 7)
+    ]
+    items = []
+    for i in range(1, 7):
+        ref = "res-1" if i % 3 == 1 else ("res_1" if i % 3 == 2 else "RES-1")
+        items.append(
+            _item(
+                i,
+                target_step_id=f"step-rep-{i}",
+                ref=ref,
+                used=True,
+            )
+        )
+    # Add 4 unused waste items -> 10 total staged; replication would have claimed 6/10 (enabled_paying!)
+    for i in range(1, 5):
+        items.append(
+            _item(
+                10 + i,
+                target_step_id=f"step-rep-{i}",
+                ref=f"waste-{i}",
+                used=False,
+            )
+        )
+    rep = ps.evaluate_prefetch_staging(
+        case_id="case-dup-rep",
+        recipe_id="recipe-case-a",
+        surface="dag_runner_lookahead",
+        fleet_id="fleet-gov-1",
+        as_of_utc=AS_OF,
+        steps=steps,
+        staging_items=items,
+    )
+    assert rep["staged_count"] == 10
+    assert rep["used_count"] == 1
+    assert rep["duplicate_no_credit_count"] == 5
+    assert rep["waste_count"] == 9
+    assert rep["verdict"] == "disabled_low_payoff"
+    assert rep["prefetch_enabled"] is False
+    assert any("cross_step_duplicate_resource_no_hit_credit" in c for c in rep["contradictions"])
+
+    # Forged re-sealed report giving hit credit to duplicate normalized resource fails on all surfaces!
+    forged = copy.deepcopy(rep)
+    dup_audit = next(a for a in forged["item_audits"] if a["status"] == "duplicate_resource_no_credit")
+    dup_audit["status"] = "staged_used_hit"
+    dup_audit["effective_used"] = True
+    forged["used_count"] = 2
+    forged["duplicate_no_credit_count"] = 4
+    forged["waste_count"] = 8
+    forged["used_bytes"] += dup_audit["size_bytes"]
+    forged["waste_bytes"] -= dup_audit["size_bytes"]
+    forged["hit_rate"] = round(2 / 10, 6)
+    forged["hit_rate_interval"] = ps.wilson_interval(2, 10)
+    forged["evaluation_seal"] = ps.compute_evaluation_seal(forged)
+    for fn in (
+        ps.verify_prefetch_receipt,
+        ps.export_prefetch_staging_kg_triples,
+        ps.project_to_dag_runner_prefetch,
+        ps.project_to_knowledge_mount_prefetch,
+    ):
+        with pytest.raises(ps.PrefetchStagingFailure, match="rederivation_mismatch"):
+            fn(forged)
 
 
 def test_card_both_copies_identical_and_declare_prefetch_limits() -> None:

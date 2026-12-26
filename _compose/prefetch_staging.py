@@ -71,6 +71,8 @@ ITEM_STATUSES: tuple[str, ...] = (
     "staged_unused_waste",
     "stale_discarded",
     "unsealed_not_used",
+    "missing_use_digest_unknown",
+    "duplicate_resource_no_credit",
     "not_staged_undeclared",
 )
 
@@ -156,9 +158,9 @@ MAX_TOTAL_BYTES_FLOOR = 1
 MAX_TOTAL_BYTES_CEILING = 64 * 1024 * 1024
 MAX_STAGING_MS_FLOOR = 1
 MAX_STAGING_MS_CEILING = 60_000
-MIN_STAGED_CASES_FLOOR = 3
+MIN_STAGED_CASES_FLOOR = 5
 MIN_STAGED_CASES_CEILING = 100_000
-MIN_PAYOFF_LB_FLOOR = 0.05
+MIN_PAYOFF_LB_FLOOR = 0.30
 MIN_PAYOFF_LB_CEILING = 1.0
 CHUNK_THRESHOLD_FLOOR = 1
 CHUNK_THRESHOLD_CEILING = 16 * 1024 * 1024
@@ -248,6 +250,8 @@ REQUIRED_EVALUATION_KEYS: frozenset[str] = frozenset(
         "unused_count",
         "stale_discarded_count",
         "unsealed_count",
+        "missing_use_digest_count",
+        "duplicate_no_credit_count",
         "undeclared_not_staged_count",
         "waste_count",
         "total_staged_bytes",
@@ -288,6 +292,11 @@ def canonical_json(data: Any) -> str:
 def sha256_hex(data: bytes | str) -> str:
     raw = data.encode("utf-8") if isinstance(data, str) else data
     return hashlib.sha256(raw).hexdigest()
+
+
+def _normalize_resource_key(ref: str) -> str:
+    """Collapse case and separator variants so cross-step/near-duplicate resource copies cannot inflate hits."""
+    return re.sub(r"[^a-z0-9]", "", ref.lower())
 
 
 def _reject_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -952,6 +961,8 @@ def evaluate_prefetch_staging(
             "unused_count": 0,
             "stale_discarded_count": 0,
             "unsealed_count": 0,
+            "missing_use_digest_count": 0,
+            "duplicate_no_credit_count": 0,
             "undeclared_not_staged_count": 0,
             "waste_count": 0,
             "total_staged_bytes": 0,
@@ -981,6 +992,7 @@ def evaluate_prefetch_staging(
     # Audit items against step declared needs, confinement, export surface, bounds, seal presence, and staleness.
     item_audits: list[dict[str, Any]] = []
     staged_per_step: dict[str, int] = {s["step_id"]: 0 for s in steps_sorted}
+    credited_hit_resources: set[str] = set()
     staged_count = 0
     total_staged_bytes = 0
     total_staging_ms = 0
@@ -1092,8 +1104,21 @@ def evaluate_prefetch_staging(
             if it["used"]:
                 contradictions.append(f"item:{iid}:stale_{stale_reason}_cannot_be_used")
         elif it["used"]:
-            status = "staged_used_hit"
-            eff_used = True
+            norm_res = _normalize_resource_key(rref)
+            if it["digest_at_use"] is None:
+                status = "missing_use_digest_unknown"
+                eff_used = False
+                reasons.append("missing_digest_at_use_not_hit")
+                contradictions.append(f"item:{iid}:missing_digest_at_use_cannot_be_hit")
+            elif norm_res in credited_hit_resources:
+                status = "duplicate_resource_no_credit"
+                eff_used = False
+                reasons.append("cross_step_duplicate_resource_no_hit_credit")
+                contradictions.append(f"item:{iid}:cross_step_duplicate_resource_no_hit_credit")
+            else:
+                status = "staged_used_hit"
+                eff_used = True
+                credited_hit_resources.add(norm_res)
         else:
             status = "staged_unused_waste"
             eff_used = False
@@ -1154,14 +1179,16 @@ def evaluate_prefetch_staging(
     unused_count = sum(1 for a in item_audits if a["status"] == "staged_unused_waste")
     stale_count = sum(1 for a in item_audits if a["status"] == "stale_discarded")
     unsealed_count = sum(1 for a in item_audits if a["status"] == "unsealed_not_used")
+    missing_dig_count = sum(1 for a in item_audits if a["status"] == "missing_use_digest_unknown")
+    dup_no_credit_count = sum(1 for a in item_audits if a["status"] == "duplicate_resource_no_credit")
     undeclared_count = sum(1 for a in item_audits if a["status"] == "not_staged_undeclared")
-    waste_count = unused_count + stale_count + unsealed_count
+    waste_count = unused_count + stale_count + unsealed_count + missing_dig_count + dup_no_credit_count
 
     used_bytes = sum(a["size_bytes"] for a in item_audits if a["status"] == "staged_used_hit")
     waste_bytes = sum(
         a["size_bytes"]
         for a in item_audits
-        if a["status"] in ("staged_unused_waste", "stale_discarded", "unsealed_not_used")
+        if a["status"] in ("staged_unused_waste", "stale_discarded", "unsealed_not_used", "missing_use_digest_unknown", "duplicate_resource_no_credit")
     )
 
     hit_rate = round(used_count / staged_count, 6) if staged_count > 0 else None
@@ -1191,7 +1218,7 @@ def evaluate_prefetch_staging(
     if eff_scope is not None and eff_scope.lower() in FLEET_WHOLE_SCOPES:
         contradictions.append("subset_presented_as_fleet_whole")
     if eff_label is not None and eff_label.lower() in FAVOURABLE_LABELS:
-        if verdict != "enabled_paying" or stale_count > 0 or unsealed_count > 0 or undeclared_count > 0:
+        if verdict != "enabled_paying" or stale_count > 0 or unsealed_count > 0 or missing_dig_count > 0 or dup_no_credit_count > 0 or undeclared_count > 0:
             contradictions.append(f"case:{eff_case}:favourable_label_{eff_label}_contradicts_{verdict}")
 
     ing_size = eff_ing_bytes if eff_ing_bytes is not None else total_staged_bytes
@@ -1223,6 +1250,8 @@ def evaluate_prefetch_staging(
         "unused_count": unused_count,
         "stale_discarded_count": stale_count,
         "unsealed_count": unsealed_count,
+        "missing_use_digest_count": missing_dig_count,
+        "duplicate_no_credit_count": dup_no_credit_count,
         "undeclared_not_staged_count": undeclared_count,
         "waste_count": waste_count,
         "total_staged_bytes": total_staged_bytes,
@@ -1282,7 +1311,8 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
     # Re-derive every summary count, byte total, timing total, hit rate, and Wilson interval from item_audits.
     seen_ids: set[str] = set()
     seen_refs: set[tuple[str, str]] = set()
-    staged_cnt = used_cnt = unused_cnt = stale_cnt = unsealed_cnt = undeclared_cnt = 0
+    seen_hit_resources: set[str] = set()
+    staged_cnt = used_cnt = unused_cnt = stale_cnt = unsealed_cnt = missing_dig_cnt = dup_cnt = undeclared_cnt = 0
     tot_bytes = used_bytes = waste_bytes = tot_ms = 0
     for a in item_audits:
         if not isinstance(a, Mapping):
@@ -1326,8 +1356,12 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
                     raise PrefetchStagingFailure("rederivation_mismatch", "staged_used_hit requires item_seal_present=True")
                 if a.get("stale") is not False or a.get("effective_used") is not True:
                     raise PrefetchStagingFailure("rederivation_mismatch", "staged_used_hit cannot be stale and must have effective_used=True")
-                if a.get("digest_at_use") is not None and a.get("digest_at_use") != a.get("digest_at_stage"):
-                    raise PrefetchStagingFailure("rederivation_mismatch", "staged_used_hit cannot have changed digest")
+                if a.get("digest_at_use") is None or a.get("digest_at_use") != a.get("digest_at_stage"):
+                    raise PrefetchStagingFailure("rederivation_mismatch", "staged_used_hit requires matching non-null digest_at_use")
+                norm_res = _normalize_resource_key(rref)
+                if norm_res in seen_hit_resources:
+                    raise PrefetchStagingFailure("rederivation_mismatch", f"Duplicate normalized resource_ref {rref!r} credited multiple hits")
+                seen_hit_resources.add(norm_res)
                 used_cnt += 1
                 used_bytes += sz
             elif st == "stale_discarded":
@@ -1340,13 +1374,23 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
                     raise PrefetchStagingFailure("rederivation_mismatch", "unsealed_not_used must have item_seal_present=False and effective_used=False")
                 unsealed_cnt += 1
                 waste_bytes += sz
+            elif st == "missing_use_digest_unknown":
+                if a.get("digest_at_use") is not None or a.get("effective_used") is not False:
+                    raise PrefetchStagingFailure("rederivation_mismatch", "missing_use_digest_unknown requires null digest_at_use and effective_used=False")
+                missing_dig_cnt += 1
+                waste_bytes += sz
+            elif st == "duplicate_resource_no_credit":
+                if a.get("effective_used") is not False:
+                    raise PrefetchStagingFailure("rederivation_mismatch", "duplicate_resource_no_credit must have effective_used=False")
+                dup_cnt += 1
+                waste_bytes += sz
             elif st == "staged_unused_waste":
                 if a.get("effective_used") is not False:
                     raise PrefetchStagingFailure("rederivation_mismatch", "staged_unused_waste must have effective_used=False")
                 unused_cnt += 1
                 waste_bytes += sz
 
-    waste_cnt = unused_cnt + stale_cnt + unsealed_cnt
+    waste_cnt = unused_cnt + stale_cnt + unsealed_cnt + missing_dig_cnt + dup_cnt
     if (
         len(item_audits) != report["candidate_count"]
         or staged_cnt != report["staged_count"]
@@ -1354,6 +1398,8 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
         or unused_cnt != report["unused_count"]
         or stale_cnt != report["stale_discarded_count"]
         or unsealed_cnt != report["unsealed_count"]
+        or missing_dig_cnt != report["missing_use_digest_count"]
+        or dup_cnt != report["duplicate_no_credit_count"]
         or undeclared_cnt != report["undeclared_not_staged_count"]
         or waste_cnt != report["waste_count"]
         or used_cnt + waste_cnt != staged_cnt
@@ -1547,6 +1593,8 @@ def export_prefetch_staging_kg_triples(
     _add(subj, "prefetch_unused_count", str(report["unused_count"]))
     _add(subj, "prefetch_stale_discarded_count", str(report["stale_discarded_count"]))
     _add(subj, "prefetch_unsealed_count", str(report["unsealed_count"]))
+    _add(subj, "prefetch_missing_use_digest_count", str(report["missing_use_digest_count"]))
+    _add(subj, "prefetch_duplicate_no_credit_count", str(report["duplicate_no_credit_count"]))
     _add(subj, "prefetch_undeclared_not_staged_count", str(report["undeclared_not_staged_count"]))
     _add(subj, "prefetch_waste_count", str(report["waste_count"]))
     _add(subj, "prefetch_total_staged_bytes", str(report["total_staged_bytes"]))

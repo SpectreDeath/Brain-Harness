@@ -166,6 +166,8 @@ def evaluate_prefetch_staging_manifest(
                 "unused_count": report["unused_count"],
                 "stale_discarded_count": report["stale_discarded_count"],
                 "unsealed_count": report["unsealed_count"],
+                "missing_use_digest_count": report["missing_use_digest_count"],
+                "duplicate_no_credit_count": report["duplicate_no_credit_count"],
                 "undeclared_not_staged_count": report["undeclared_not_staged_count"],
                 "waste_count": report["waste_count"],
                 "total_staged_bytes": report["total_staged_bytes"],
