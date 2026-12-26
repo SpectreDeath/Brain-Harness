@@ -51,6 +51,13 @@ from .oracle_task import (
     evaluate_task_evidence_claim,
     run_oracle_task_manifest,
 )
+from .speculative_draft import (
+    SPECULATIVE_DRAFT_FACET_SCHEMA,
+    SPECULATIVE_DRAFT_MANIFEST_SCHEMA,
+    SPECULATIVE_DRAFT_PIPELINE_REPORT_SCHEMA,
+    evaluate_speculative_draft_manifest,
+    run_speculative_draft_manifest,
+)
 from .destructive_guard import (
     DESTRUCTIVE_GUARD_REPORT_SCHEMA,
     DESTRUCTIVE_GUARD_SCHEMA,
@@ -719,5 +726,10 @@ __all__ = [
     "evaluate_oracle_task_manifest",
     "evaluate_task_evidence_claim",
     "run_oracle_task_manifest",
+    "SPECULATIVE_DRAFT_FACET_SCHEMA",
+    "SPECULATIVE_DRAFT_MANIFEST_SCHEMA",
+    "SPECULATIVE_DRAFT_PIPELINE_REPORT_SCHEMA",
+    "evaluate_speculative_draft_manifest",
+    "run_speculative_draft_manifest",
     "wrap_untrusted_output",
 ]

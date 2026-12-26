@@ -1,0 +1,149 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "speculative_draft_kg_chain",
+  "description": "Evaluate speculative draft-verify batches (high/low acceptance gating, atomic reject preventing silent partial commit, verify-boundary steering, unknown cost blocking savings, prompt-lookup gating) across step_budget_governor, budget_ledger, and capability_scorecard surfaces and fuse source-rederived verdicts, intervals, and denominators verbatim into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify speculative draft-verify acceptance gating, atomic commit floors, verify-boundary steering, cost honesty, and verbatim source-rederived KG fusion.",
+    "tags": [
+      "speculative-draft",
+      "draft-verify",
+      "acceptance-gating",
+      "atomic-batch",
+      "steering-boundary",
+      "cost-honesty",
+      "step-budget",
+      "budget-ledger",
+      "capability-scorecard",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-26T21:40:00Z",
+    "last_receipt_id": "compb:63ce02225903162aa9a04c3e75a25f7c52cf2dcde24ab9faa1270c3e0ac3b612",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "speculative_draft",
+      "harness": "harness-runtime-governor",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "speculative-draft",
+        "conn:runtime-governor-speculative-draft-manifest-json",
+        "--as-of",
+        "2026-12-26T12:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "speculative_draft_summary",
+      "harness": "harness-runtime-governor",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "speculative-draft",
+        "conn:runtime-governor-speculative-draft-manifest-json",
+        "--as-of",
+        "2026-12-26T12:00:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of speculative draft-verify verdicts, acceptance intervals, step-budget/ledger/scorecard projections, and cost honesty."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.speculative_draft.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "draft_verify_triples": {
+          "from": "speculative_draft.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused source-rederived speculative draft-verify verdicts, acceptance intervals, denominators, cost status, and absence_claimable=false KG triples."
+    }
+  ],
+  "effects_strict": true
+}

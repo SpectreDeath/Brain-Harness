@@ -70,6 +70,7 @@ from gov_core import (
     verify_step_budget_ledger_file,
     run_confinement_manifest,
     run_oracle_task_manifest,
+    run_speculative_draft_manifest,
 )
 from gov_core.io_guard import bounded_read_json
 from gov_runtime import PrivateGitSnapshots
@@ -878,6 +879,30 @@ def cmd_oracle_task(
 ) -> None:
     """Evaluate oracle-verified task packets, custody scan, ungraded-first trials, and export KG triples verbatim."""
     report = run_oracle_task_manifest(
+        manifest,
+        as_of_utc=as_of,
+        budgets=Budgets(),
+    )
+    if detail == "summary":
+        emit_json({k: v for k, v in report.items() if k not in ("bundle", "kg_triples")}, output)
+    else:
+        emit_json(deliver_budgeted_result(report, detail=detail), output)
+
+
+@cli.command("speculative-draft")
+@click.argument("manifest", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--as-of", default=None, help="Explicit UTC evaluation timestamp (YYYY-MM-DDTHH:MM:SSZ).")
+@click.option("--detail", type=click.Choice(["auto", "summary", "complete"]), default="summary", show_default=True)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_speculative_draft(
+    manifest: Path,
+    as_of: str | None,
+    detail: str,
+    output: Path | None,
+) -> None:
+    """Evaluate speculative draft-verify batches across step-budget, budget-ledger, and scorecards with source-rederived KG export."""
+    report = run_speculative_draft_manifest(
         manifest,
         as_of_utc=as_of,
         budgets=Budgets(),

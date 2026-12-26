@@ -2947,7 +2947,8 @@
         "verify-fleet-scope",
         "probe-certify",
         "confinement",
-        "oracle-task"
+        "oracle-task",
+        "speculative-draft"
       ],
       "domain_tags": [
         "runtime",
@@ -9393,6 +9394,17 @@
       "description": "Index Python symbols, imports, and call edges from a declared root using pure-stdlib ast (data parsed never executed, coverage-honest unknown unparsed files, absence not claimable), pack a sealed arch_core.bundle/2, and fuse typed code-graph triples into the Knowledge Graph.",
       "harnesses": [
         "harness-arch-modernizer",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
+      "recipe_id": "speculative_draft_kg_chain",
+      "path": "recipes/speculative_draft_kg_chain.json",
+      "description": "Evaluate speculative draft-verify batches (high/low acceptance gating, atomic reject preventing silent partial commit, verify-boundary steering, unknown cost blocking savings, prompt-lookup gating) across step_budget_governor, budget_ledger, and capability_scorecard surfaces and fuse source-rederived verdicts, intervals, and denominators verbatim into the Knowledge Graph.",
+      "harnesses": [
+        "harness-runtime-governor",
+        "harness-runtime-governor",
         "harness-knowledge-graph",
         "harness-knowledge-graph"
       ]
@@ -15977,5 +15989,5 @@
       }
     }
   ],
-  "landscape_sha256": "d1cde0bd3f9fa6609e2b0045169ce1fb2058bd40391a67767ad14730c18356e8"
+  "landscape_sha256": "5aaa7c03d326a254902e755cc3507cd18d3248abbd091189886ccc5e4b432480"
 }

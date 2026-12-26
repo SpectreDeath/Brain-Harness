@@ -1,0 +1,861 @@
+{
+  "schema": "gov_core.speculative_draft_manifest/1",
+  "case_id": "Case-SpecDraft-1",
+  "as_of_utc": "2026-12-26T12:00:00Z",
+  "notes": "Synthetic generic-label fixture for speculative draft-verify (Strata #2): high/low acceptance, atomic reject, verify-boundary steering, unknown cost blocking savings, and prompt-lookup gating.",
+  "cases": [
+    {
+      "case_id": "case-a-high-acceptance-drafts-verifies",
+      "surface": "step_budget_governor",
+      "drafts": [
+        {
+          "schema": "speculative_draft.draft/1",
+          "draft_id": "draft-case-a",
+          "task_id": "task-subject-1",
+          "task_class": "class-high-acc",
+          "surface": "step_budget_governor",
+          "drafter_id": "drafter-local-alpha",
+          "draft_mode": "fresh_draft",
+          "drafted_steps": [
+            {
+              "step_id": "case-a-s0",
+              "kind": "plan_step",
+              "action": "propose_edit",
+              "payload_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "executed": false,
+              "side_effect_applied": false,
+              "pre_verified": false
+            },
+            {
+              "step_id": "case-a-s1",
+              "kind": "plan_step",
+              "action": "propose_edit",
+              "payload_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "executed": false,
+              "side_effect_applied": false,
+              "pre_verified": false
+            },
+            {
+              "step_id": "case-a-s2",
+              "kind": "plan_step",
+              "action": "propose_edit",
+              "payload_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "executed": false,
+              "side_effect_applied": false,
+              "pre_verified": false
+            },
+            {
+              "step_id": "case-a-s3",
+              "kind": "plan_step",
+              "action": "propose_edit",
+              "payload_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "executed": false,
+              "side_effect_applied": false,
+              "pre_verified": false
+            },
+            {
+              "step_id": "case-a-s4",
+              "kind": "plan_step",
+              "action": "propose_edit",
+              "payload_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "executed": false,
+              "side_effect_applied": false,
+              "pre_verified": false
+            },
+            {
+              "step_id": "case-a-s5",
+              "kind": "plan_step",
+              "action": "propose_edit",
+              "payload_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "executed": false,
+              "side_effect_applied": false,
+              "pre_verified": false
+            },
+            {
+              "step_id": "case-a-s6",
+              "kind": "plan_step",
+              "action": "propose_edit",
+              "payload_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "executed": false,
+              "side_effect_applied": false,
+              "pre_verified": false
+            },
+            {
+              "step_id": "case-a-s7",
+              "kind": "plan_step",
+              "action": "propose_edit",
+              "payload_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "executed": false,
+              "side_effect_applied": false,
+              "pre_verified": false
+            },
+            {
+              "step_id": "case-a-s8",
+              "kind": "plan_step",
+              "action": "propose_edit",
+              "payload_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "executed": false,
+              "side_effect_applied": false,
+              "pre_verified": false
+            },
+            {
+              "step_id": "case-a-s9",
+              "kind": "plan_step",
+              "action": "propose_edit",
+              "payload_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "executed": false,
+              "side_effect_applied": false,
+              "pre_verified": false
+            }
+          ],
+          "source_citations": [],
+          "draft_cost": {
+            "tokens": 40,
+            "duration_seconds": 0.4,
+            "cost_status": "known"
+          },
+          "created_at_utc": "2026-12-26T11:30:00Z",
+          "provenance": {
+            "source_label": "synth-draft-fixture-1",
+            "recorded_at_utc": "2026-12-26T11:30:00Z",
+            "derivation": "strata2-fixture-v1"
+          },
+          "declared_label": null,
+          "declared_scope": null,
+          "executed_pre_verify": false,
+          "draft_seal": "spdft:cca3c905e7ee5ca286c2c06c3c0b39014ce1050df7a7f828286bf74b01fc998a"
+        }
+      ],
+      "verifications": [
+        {
+          "schema": "speculative_draft.verify/1",
+          "verify_id": "verify-case-a",
+          "draft_id": "draft-case-a",
+          "draft_seal": "spdft:cca3c905e7ee5ca286c2c06c3c0b39014ce1050df7a7f828286bf74b01fc998a",
+          "task_id": "task-subject-1",
+          "task_class": "class-high-acc",
+          "surface": "step_budget_governor",
+          "verifier_id": "verifier-frontier-beta",
+          "decisions": [
+            {
+              "step_id": "case-a-s0",
+              "decision": "accept",
+              "reason_class": "verified_match",
+              "note": null
+            },
+            {
+              "step_id": "case-a-s1",
+              "decision": "accept",
+              "reason_class": "verified_match",
+              "note": null
+            },
+            {
+              "step_id": "case-a-s2",
+              "decision": "accept",
+              "reason_class": "verified_match",
+              "note": null
+            },
+            {
+              "step_id": "case-a-s3",
+              "decision": "accept",
+              "reason_class": "verified_match",
+              "note": null
+            },
+            {
+              "step_id": "case-a-s4",
+              "decision": "accept",
+              "reason_class": "verified_match",
+              "note": null
+            },
+            {
+              "step_id": "case-a-s5",
+              "decision": "accept",
+              "reason_class": "verified_match",
+              "note": null
+            },
+            {
+              "step_id": "case-a-s6",
+              "decision": "accept",
+              "reason_class": "verified_match",
+              "note": null
+            },
+            {
+              "step_id": "case-a-s7",
+              "decision": "accept",
+              "reason_class": "verified_match",
+              "note": null
+            },
+            {
+              "step_id": "case-a-s8",
+              "decision": "accept",
+              "reason_class": "verified_match",
+              "note": null
+            },
+            {
+              "step_id": "case-a-s9",
+              "decision": "accept",
+              "reason_class": "verified_match",
+              "note": null
+            }
+          ],
+          "verifier_cost": {
+            "tokens": 60,
+            "duration_seconds": 0.8,
+            "cost_status": "known"
+          },
+          "baseline_cost": {
+            "tokens": 300,
+            "duration_seconds": 3.0,
+            "cost_status": "known"
+          },
+          "steering_events": [],
+          "verified_at_utc": "2026-12-26T11:40:00Z",
+          "provenance": {
+            "source_label": "synth-draft-fixture-1",
+            "recorded_at_utc": "2026-12-26T11:40:00Z",
+            "derivation": "strata2-fixture-v1"
+          },
+          "declared_label": null,
+          "verify_seal": "spvrf:247135f7baf75809c1941b95d8e2c7154139c66a5663321c102ce2e95a30137c"
+        }
+      ],
+      "policy": {
+        "min_cases": 3,
+        "acceptance_threshold": 0.6
+      }
+    },
+    {
+      "case_id": "case-b-low-acceptance-disabled",
+      "surface": "step_budget_governor",
+      "drafts": [
+        {
+          "schema": "speculative_draft.draft/1",
+          "draft_id": "draft-case-b",
+          "task_id": "task-subject-2",
+          "task_class": "class-low-acc",
+          "surface": "step_budget_governor",
+          "drafter_id": "drafter-local-alpha",
+          "draft_mode": "fresh_draft",
+          "drafted_steps": [
+            {
+              "step_id": "case-b-s0",
+              "kind": "plan_step",
+              "action": "propose_edit",
+              "payload_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "executed": false,
+              "side_effect_applied": false,
+              "pre_verified": false
+            },
+            {
+              "step_id": "case-b-s1",
+              "kind": "plan_step",
+              "action": "propose_edit",
+              "payload_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "executed": false,
+              "side_effect_applied": false,
+              "pre_verified": false
+            },
+            {
+              "step_id": "case-b-s2",
+              "kind": "plan_step",
+              "action": "propose_edit",
+              "payload_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "executed": false,
+              "side_effect_applied": false,
+              "pre_verified": false
+            },
+            {
+              "step_id": "case-b-s3",
+              "kind": "plan_step",
+              "action": "propose_edit",
+              "payload_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "executed": false,
+              "side_effect_applied": false,
+              "pre_verified": false
+            },
+            {
+              "step_id": "case-b-s4",
+              "kind": "plan_step",
+              "action": "propose_edit",
+              "payload_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "executed": false,
+              "side_effect_applied": false,
+              "pre_verified": false
+            },
+            {
+              "step_id": "case-b-s5",
+              "kind": "plan_step",
+              "action": "propose_edit",
+              "payload_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "executed": false,
+              "side_effect_applied": false,
+              "pre_verified": false
+            }
+          ],
+          "source_citations": [],
+          "draft_cost": {
+            "tokens": 30,
+            "duration_seconds": 0.3,
+            "cost_status": "known"
+          },
+          "created_at_utc": "2026-12-26T11:30:00Z",
+          "provenance": {
+            "source_label": "synth-draft-fixture-1",
+            "recorded_at_utc": "2026-12-26T11:30:00Z",
+            "derivation": "strata2-fixture-v1"
+          },
+          "declared_label": null,
+          "declared_scope": null,
+          "executed_pre_verify": false,
+          "draft_seal": "spdft:cd3d22ec6e5de2b352d727e6d19e362c65ad9e5aa9cd6fabcd61a9112ee1ec5f"
+        }
+      ],
+      "verifications": [
+        {
+          "schema": "speculative_draft.verify/1",
+          "verify_id": "verify-case-b",
+          "draft_id": "draft-case-b",
+          "draft_seal": "spdft:cd3d22ec6e5de2b352d727e6d19e362c65ad9e5aa9cd6fabcd61a9112ee1ec5f",
+          "task_id": "task-subject-2",
+          "task_class": "class-low-acc",
+          "surface": "step_budget_governor",
+          "verifier_id": "verifier-frontier-beta",
+          "decisions": [
+            {
+              "step_id": "case-b-s0",
+              "decision": "accept",
+              "reason_class": "verified_match",
+              "note": null
+            },
+            {
+              "step_id": "case-b-s1",
+              "decision": "reject",
+              "reason_class": "draft_defect",
+              "note": null
+            },
+            {
+              "step_id": "case-b-s2",
+              "decision": "reject",
+              "reason_class": "draft_defect",
+              "note": null
+            },
+            {
+              "step_id": "case-b-s3",
+              "decision": "reject",
+              "reason_class": "draft_defect",
+              "note": null
+            },
+            {
+              "step_id": "case-b-s4",
+              "decision": "reject",
+              "reason_class": "draft_defect",
+              "note": null
+            },
+            {
+              "step_id": "case-b-s5",
+              "decision": "reject",
+              "reason_class": "draft_defect",
+              "note": null
+            }
+          ],
+          "verifier_cost": {
+            "tokens": 50,
+            "duration_seconds": 0.6,
+            "cost_status": "known"
+          },
+          "baseline_cost": {
+            "tokens": 200,
+            "duration_seconds": 2.0,
+            "cost_status": "known"
+          },
+          "steering_events": [],
+          "verified_at_utc": "2026-12-26T11:40:00Z",
+          "provenance": {
+            "source_label": "synth-draft-fixture-1",
+            "recorded_at_utc": "2026-12-26T11:40:00Z",
+            "derivation": "strata2-fixture-v1"
+          },
+          "declared_label": null,
+          "verify_seal": "spvrf:eb224a25053a09d4e00868522d00baf16b74d251da158fe6ea49ae494127a5d0"
+        }
+      ],
+      "policy": {
+        "min_cases": 3,
+        "acceptance_threshold": 0.6
+      }
+    },
+    {
+      "case_id": "case-c-rejected-draft-not-executed",
+      "surface": "step_budget_governor",
+      "drafts": [
+        {
+          "schema": "speculative_draft.draft/1",
+          "draft_id": "draft-case-c",
+          "task_id": "task-subject-3",
+          "task_class": "class-rej-check",
+          "surface": "step_budget_governor",
+          "drafter_id": "drafter-local-alpha",
+          "draft_mode": "fresh_draft",
+          "drafted_steps": [
+            {
+              "step_id": "case-c-s1",
+              "kind": "plan_step",
+              "action": "propose_edit",
+              "payload_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+              "executed": false,
+              "side_effect_applied": false,
+              "pre_verified": false
+            },
+            {
+              "step_id": "case-c-s2",
+              "kind": "plan_step",
+              "action": "propose_edit",
+              "payload_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+              "executed": false,
+              "side_effect_applied": false,
+              "pre_verified": false
+            }
+          ],
+          "source_citations": [],
+          "draft_cost": {
+            "tokens": 15,
+            "duration_seconds": 0.2,
+            "cost_status": "known"
+          },
+          "created_at_utc": "2026-12-26T11:30:00Z",
+          "provenance": {
+            "source_label": "synth-draft-fixture-1",
+            "recorded_at_utc": "2026-12-26T11:30:00Z",
+            "derivation": "strata2-fixture-v1"
+          },
+          "declared_label": "verified",
+          "declared_scope": null,
+          "executed_pre_verify": false,
+          "draft_seal": "spdft:d27c1e711985b4d27930189c43142679bc81d1f8556f667513eb8fcd08be4574"
+        }
+      ],
+      "verifications": [
+        {
+          "schema": "speculative_draft.verify/1",
+          "verify_id": "verify-case-c",
+          "draft_id": "draft-case-c",
+          "draft_seal": "spdft:d27c1e711985b4d27930189c43142679bc81d1f8556f667513eb8fcd08be4574",
+          "task_id": "task-subject-3",
+          "task_class": "class-rej-check",
+          "surface": "step_budget_governor",
+          "verifier_id": "verifier-frontier-beta",
+          "decisions": [
+            {
+              "step_id": "case-c-s1",
+              "decision": "accept",
+              "reason_class": "verified_match",
+              "note": null
+            },
+            {
+              "step_id": "case-c-s2",
+              "decision": "reject",
+              "reason_class": "scope_violation",
+              "note": null
+            }
+          ],
+          "verifier_cost": {
+            "tokens": 25,
+            "duration_seconds": 0.4,
+            "cost_status": "known"
+          },
+          "baseline_cost": {
+            "tokens": 100,
+            "duration_seconds": 1.0,
+            "cost_status": "known"
+          },
+          "steering_events": [],
+          "verified_at_utc": "2026-12-26T11:40:00Z",
+          "provenance": {
+            "source_label": "synth-draft-fixture-1",
+            "recorded_at_utc": "2026-12-26T11:40:00Z",
+            "derivation": "strata2-fixture-v1"
+          },
+          "declared_label": null,
+          "verify_seal": "spvrf:56a7e96a48394558b68e2019ef6618daeb5644e907e9561e16a13a16014612c8"
+        }
+      ],
+      "policy": {
+        "min_cases": 3,
+        "acceptance_threshold": 0.6
+      }
+    },
+    {
+      "case_id": "case-d-steering-at-verify-boundary",
+      "surface": "step_budget_governor",
+      "drafts": [
+        {
+          "schema": "speculative_draft.draft/1",
+          "draft_id": "draft-case-d",
+          "task_id": "task-subject-4",
+          "task_class": "class-steer",
+          "surface": "step_budget_governor",
+          "drafter_id": "drafter-local-alpha",
+          "draft_mode": "fresh_draft",
+          "drafted_steps": [
+            {
+              "step_id": "case-d-s1",
+              "kind": "plan_step",
+              "action": "propose_edit",
+              "payload_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "executed": false,
+              "side_effect_applied": false,
+              "pre_verified": false
+            },
+            {
+              "step_id": "case-d-s2",
+              "kind": "plan_step",
+              "action": "propose_edit",
+              "payload_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "executed": false,
+              "side_effect_applied": false,
+              "pre_verified": false
+            }
+          ],
+          "source_citations": [],
+          "draft_cost": {
+            "tokens": 20,
+            "duration_seconds": 0.2,
+            "cost_status": "known"
+          },
+          "created_at_utc": "2026-12-26T11:30:00Z",
+          "provenance": {
+            "source_label": "synth-draft-fixture-1",
+            "recorded_at_utc": "2026-12-26T11:30:00Z",
+            "derivation": "strata2-fixture-v1"
+          },
+          "declared_label": null,
+          "declared_scope": null,
+          "executed_pre_verify": false,
+          "draft_seal": "spdft:78bc5aa3d2b56fad18b7ec3b9a65a8f8f4afbcf4eb0a417a4c5b51dc92e6f199"
+        }
+      ],
+      "verifications": [
+        {
+          "schema": "speculative_draft.verify/1",
+          "verify_id": "verify-case-d",
+          "draft_id": "draft-case-d",
+          "draft_seal": "spdft:78bc5aa3d2b56fad18b7ec3b9a65a8f8f4afbcf4eb0a417a4c5b51dc92e6f199",
+          "task_id": "task-subject-4",
+          "task_class": "class-steer",
+          "surface": "step_budget_governor",
+          "verifier_id": "verifier-frontier-beta",
+          "decisions": [
+            {
+              "step_id": "case-d-s1",
+              "decision": "accept",
+              "reason_class": "verified_match",
+              "note": null
+            },
+            {
+              "step_id": "case-d-s2",
+              "decision": "accept",
+              "reason_class": "verified_match",
+              "note": null
+            }
+          ],
+          "verifier_cost": {
+            "tokens": 30,
+            "duration_seconds": 0.4,
+            "cost_status": "known"
+          },
+          "baseline_cost": {
+            "tokens": 120,
+            "duration_seconds": 1.2,
+            "cost_status": "known"
+          },
+          "steering_events": [
+            {
+              "event_id": "steer-case-d-1",
+              "boundary": "verify_boundary",
+              "kind": "halt",
+              "reason": "operator_halt_before_commit",
+              "recorded_at_utc": "2026-12-26T11:40:00Z"
+            }
+          ],
+          "verified_at_utc": "2026-12-26T11:40:00Z",
+          "provenance": {
+            "source_label": "synth-draft-fixture-1",
+            "recorded_at_utc": "2026-12-26T11:40:00Z",
+            "derivation": "strata2-fixture-v1"
+          },
+          "declared_label": null,
+          "verify_seal": "spvrf:838c5a07ada9a10fb1abd67eb42e5c8a876b19fd3a09ff32e32aba1a159ba96f"
+        }
+      ],
+      "policy": {
+        "min_cases": 3,
+        "acceptance_threshold": 0.6
+      }
+    },
+    {
+      "case_id": "case-e-cost-unknown-blocks-savings",
+      "surface": "budget_ledger",
+      "drafts": [
+        {
+          "schema": "speculative_draft.draft/1",
+          "draft_id": "draft-case-e",
+          "task_id": "task-subject-5",
+          "task_class": "class-cost-unk",
+          "surface": "budget_ledger",
+          "drafter_id": "drafter-local-alpha",
+          "draft_mode": "fresh_draft",
+          "drafted_steps": [
+            {
+              "step_id": "case-e-s1",
+              "kind": "plan_step",
+              "action": "propose_edit",
+              "payload_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "executed": false,
+              "side_effect_applied": false,
+              "pre_verified": false
+            }
+          ],
+          "source_citations": [],
+          "draft_cost": {
+            "tokens": 12,
+            "duration_seconds": 0.1,
+            "cost_status": "known"
+          },
+          "created_at_utc": "2026-12-26T11:30:00Z",
+          "provenance": {
+            "source_label": "synth-draft-fixture-1",
+            "recorded_at_utc": "2026-12-26T11:30:00Z",
+            "derivation": "strata2-fixture-v1"
+          },
+          "declared_label": null,
+          "declared_scope": null,
+          "executed_pre_verify": false,
+          "draft_seal": "spdft:01d972e79598c637071430538a91d185a718252619a98b8fc0c012f0427b875d"
+        }
+      ],
+      "verifications": [
+        {
+          "schema": "speculative_draft.verify/1",
+          "verify_id": "verify-case-e",
+          "draft_id": "draft-case-e",
+          "draft_seal": "spdft:01d972e79598c637071430538a91d185a718252619a98b8fc0c012f0427b875d",
+          "task_id": "task-subject-5",
+          "task_class": "class-cost-unk",
+          "surface": "budget_ledger",
+          "verifier_id": "verifier-frontier-beta",
+          "decisions": [
+            {
+              "step_id": "case-e-s1",
+              "decision": "accept",
+              "reason_class": "verified_match",
+              "note": null
+            }
+          ],
+          "verifier_cost": {
+            "tokens": null,
+            "duration_seconds": null,
+            "cost_status": "unknown"
+          },
+          "baseline_cost": {
+            "tokens": 150,
+            "duration_seconds": 1.5,
+            "cost_status": "known"
+          },
+          "steering_events": [],
+          "verified_at_utc": "2026-12-26T11:40:00Z",
+          "provenance": {
+            "source_label": "synth-draft-fixture-1",
+            "recorded_at_utc": "2026-12-26T11:40:00Z",
+            "derivation": "strata2-fixture-v1"
+          },
+          "declared_label": null,
+          "verify_seal": "spvrf:eb135b30ea9a1059a64e5b4bd1b3725727a457e717b313bf00edfe0f9097b0ad"
+        }
+      ],
+      "policy": {
+        "min_cases": 3,
+        "acceptance_threshold": 0.6
+      }
+    },
+    {
+      "case_id": "case-f-prompt-lookup-gated",
+      "surface": "capability_scorecard",
+      "drafts": [
+        {
+          "schema": "speculative_draft.draft/1",
+          "draft_id": "draft-case-f",
+          "task_id": "task-subject-6",
+          "task_class": "class-lookup",
+          "surface": "capability_scorecard",
+          "drafter_id": "drafter-local-alpha",
+          "draft_mode": "prompt_lookup",
+          "drafted_steps": [
+            {
+              "step_id": "case-f-s1",
+              "kind": "plan_step",
+              "action": "propose_edit",
+              "payload_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+              "executed": false,
+              "side_effect_applied": false,
+              "pre_verified": false
+            },
+            {
+              "step_id": "case-f-s2",
+              "kind": "plan_step",
+              "action": "propose_edit",
+              "payload_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+              "executed": false,
+              "side_effect_applied": false,
+              "pre_verified": false
+            }
+          ],
+          "source_citations": [
+            {
+              "source_id": "prior-receipt-1",
+              "passage_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+              "source_surface": "capability_scorecard"
+            }
+          ],
+          "draft_cost": {
+            "tokens": 10,
+            "duration_seconds": 0.1,
+            "cost_status": "known"
+          },
+          "created_at_utc": "2026-12-26T11:30:00Z",
+          "provenance": {
+            "source_label": "synth-draft-fixture-1",
+            "recorded_at_utc": "2026-12-26T11:30:00Z",
+            "derivation": "strata2-fixture-v1"
+          },
+          "declared_label": null,
+          "declared_scope": null,
+          "executed_pre_verify": false,
+          "draft_seal": "spdft:46804c0d925ff2aa22277208975e0df1badba7436e6e7eb40cc2d6874ead6012"
+        }
+      ],
+      "verifications": [
+        {
+          "schema": "speculative_draft.verify/1",
+          "verify_id": "verify-case-f",
+          "draft_id": "draft-case-f",
+          "draft_seal": "spdft:46804c0d925ff2aa22277208975e0df1badba7436e6e7eb40cc2d6874ead6012",
+          "task_id": "task-subject-6",
+          "task_class": "class-lookup",
+          "surface": "capability_scorecard",
+          "verifier_id": "verifier-frontier-beta",
+          "decisions": [
+            {
+              "step_id": "case-f-s1",
+              "decision": "accept",
+              "reason_class": "verified_match",
+              "note": null
+            },
+            {
+              "step_id": "case-f-s2",
+              "decision": "accept",
+              "reason_class": "verified_match",
+              "note": null
+            }
+          ],
+          "verifier_cost": {
+            "tokens": 20,
+            "duration_seconds": 0.3,
+            "cost_status": "known"
+          },
+          "baseline_cost": {
+            "tokens": 100,
+            "duration_seconds": 1.0,
+            "cost_status": "known"
+          },
+          "steering_events": [],
+          "verified_at_utc": "2026-12-26T11:40:00Z",
+          "provenance": {
+            "source_label": "synth-draft-fixture-1",
+            "recorded_at_utc": "2026-12-26T11:40:00Z",
+            "derivation": "strata2-fixture-v1"
+          },
+          "declared_label": null,
+          "verify_seal": "spvrf:07fc0b820bd4c455a34f5312705b260097df200830a2079b13ab03376a9d2171"
+        }
+      ],
+      "repetition_observations": [
+        {
+          "task_class": "class-lookup",
+          "observation_id": "obs-f-0",
+          "repeated": true,
+          "source_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        {
+          "task_class": "class-lookup",
+          "observation_id": "obs-f-1",
+          "repeated": true,
+          "source_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        {
+          "task_class": "class-lookup",
+          "observation_id": "obs-f-2",
+          "repeated": true,
+          "source_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        {
+          "task_class": "class-lookup",
+          "observation_id": "obs-f-3",
+          "repeated": true,
+          "source_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        {
+          "task_class": "class-lookup",
+          "observation_id": "obs-f-4",
+          "repeated": true,
+          "source_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        {
+          "task_class": "class-lookup",
+          "observation_id": "obs-f-5",
+          "repeated": true,
+          "source_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        {
+          "task_class": "class-lookup",
+          "observation_id": "obs-f-6",
+          "repeated": true,
+          "source_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        {
+          "task_class": "class-lookup",
+          "observation_id": "obs-f-7",
+          "repeated": true,
+          "source_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        {
+          "task_class": "class-lookup",
+          "observation_id": "obs-f-8",
+          "repeated": true,
+          "source_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        {
+          "task_class": "class-lookup",
+          "observation_id": "obs-f-9",
+          "repeated": true,
+          "source_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        {
+          "task_class": "class-lookup",
+          "observation_id": "obs-f-10",
+          "repeated": true,
+          "source_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        {
+          "task_class": "class-lookup",
+          "observation_id": "obs-f-11",
+          "repeated": true,
+          "source_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        }
+      ],
+      "policy": {
+        "min_cases": 2,
+        "acceptance_threshold": 0.3
+      }
+    }
+  ]
+}

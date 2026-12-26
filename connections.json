@@ -1,8 +1,8 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 66,
-  "updated_at_utc": "2026-12-26T21:20:00Z",
+  "connection_count": 67,
+  "updated_at_utc": "2026-12-26T21:40:00Z",
   "roots": [],
   "connections": [
     {
@@ -707,6 +707,16 @@
       "description": "Bound fixture harness-swarm-orchestrator/fixtures/swarm_manifest.json",
       "expected_sha256": "76f0bc1d71feaa2c29acd2f8bfb5bfc76475c01d6f7b4fdafce5bf48bcd0ee17",
       "bound_at_utc": "2026-12-18T12:41:09Z"
+    },
+    {
+      "name": "runtime-governor-speculative-draft-manifest-json",
+      "ref": "conn:runtime-governor-speculative-draft-manifest-json",
+      "kind": "json",
+      "path": "harness-runtime-governor/fixtures/speculative_draft_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-runtime-governor/fixtures/speculative_draft_manifest.json",
+      "expected_sha256": "d8aa018313c935c9f177601643d9e5e08d428de69c12c87f158df18eafa2215f",
+      "bound_at_utc": "2026-12-26T21:40:00Z"
     }
   ]
 }
