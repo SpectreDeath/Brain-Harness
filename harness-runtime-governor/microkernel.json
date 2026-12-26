@@ -27,7 +27,8 @@
     "negative_control_evidence",
     "step_budget_governor",
     "operator_steering_inbox",
-    "policy_compile_canonical_hash"
+    "policy_compile_canonical_hash",
+    "capability_contracts_scorecards"
   ],
   "task_loop": {
     "stages": [

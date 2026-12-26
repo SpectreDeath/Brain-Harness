@@ -349,6 +349,56 @@ def export_knowledge_graph_triples(bundle: dict[str, Any]) -> dict[str, Any]:
                         triples.append({"subject": ssubj, "predicate": "has_installed_hash", "object": str(sver["installed_hash"]), "provenance": ev_id, "inferred": False})
                     if sver.get("expected_hash"):
                         triples.append({"subject": ssubj, "predicate": "has_expected_hash", "object": str(sver["expected_hash"]), "provenance": ev_id, "inferred": False})
+        cc = (facets.get("capability_contracts") or {}).get("data") or {}
+        if cc:
+            cid = str(cc.get("case_id") or root)
+            cc_subj = f"capability_contracts:{cid}"
+            fv = cc.get("fleet_view") or {}
+            triples.append({"subject": root, "predicate": "has_capability_contracts_report", "object": cc_subj, "provenance": ev_id, "inferred": False})
+            # Preserve status and counts verbatim — never upgrade violation/incomplete/unknown to compliant.
+            triples.append({"subject": cc_subj, "predicate": "has_report_status", "object": str(cc.get("status") or "unknown"), "provenance": ev_id, "inferred": False})
+            triples.append({"subject": cc_subj, "predicate": "has_contracted_count", "object": str(int(fv.get("contracted_count", 0))), "provenance": ev_id, "inferred": False})
+            triples.append({"subject": cc_subj, "predicate": "has_unknown_count", "object": str(int(fv.get("unknown_count", 0))), "provenance": ev_id, "inferred": False})
+            triples.append({"subject": cc_subj, "predicate": "has_all_contracted_claimable", "object": str(bool(fv.get("all_capabilities_contracted", False))).lower(), "provenance": ev_id, "inferred": False})
+            triples.append({"subject": cc_subj, "predicate": "has_absence_claimable", "object": "false", "provenance": ev_id, "inferred": False})
+            if cc.get("report_seal"):
+                triples.append({"subject": cc_subj, "predicate": "has_report_seal", "object": str(cc["report_seal"]), "provenance": ev_id, "inferred": False})
+            for ccase in (cc.get("cases") or [])[:400]:
+                ccid = str(ccase.get("case_id") or "unknown")
+                cap_id = str(ccase.get("capability_id") or "unknown")
+                chk = ccase.get("contract_check") or {}
+                csubj = f"capability_case:{cid}:{ccid}"
+                triples.append({"subject": cc_subj, "predicate": "has_capability_case", "object": csubj, "provenance": ev_id, "inferred": False})
+                triples.append({"subject": csubj, "predicate": "has_capability_id", "object": cap_id, "provenance": ev_id, "inferred": False})
+                # Preserve contract verdict verbatim (compliant / violation / incomplete / unknown).
+                triples.append({"subject": csubj, "predicate": "has_contract_verdict", "object": str(chk.get("verdict") or "unknown"), "provenance": ev_id, "inferred": False})
+                triples.append({"subject": csubj, "predicate": "has_contract_status", "object": str(chk.get("contract_status") or "unknown"), "provenance": ev_id, "inferred": False})
+                triples.append({"subject": csubj, "predicate": "has_posture_verdict", "object": str(chk.get("posture_verdict") or "unknown"), "provenance": ev_id, "inferred": False})
+                triples.append({"subject": csubj, "predicate": "has_label_contradicts_shape", "object": str(bool(chk.get("label_contradicts_shape", False))).lower(), "provenance": ev_id, "inferred": False})
+                triples.append({"subject": csubj, "predicate": "has_absence_claimable", "object": "false", "provenance": ev_id, "inferred": False})
+                if chk.get("contract_hash"):
+                    triples.append({"subject": csubj, "predicate": "has_contract_hash", "object": str(chk["contract_hash"]), "provenance": ev_id, "inferred": False})
+                sc = ccase.get("scorecard")
+                if isinstance(sc, dict):
+                    ssubj = f"capability_scorecard:{cid}:{ccid}"
+                    triples.append({"subject": csubj, "predicate": "has_scorecard", "object": ssubj, "provenance": ev_id, "inferred": False})
+                    # Preserve scorecard status & interval verbatim (passed / below_threshold / blocked / incomplete / stale / unknown).
+                    triples.append({"subject": ssubj, "predicate": "has_scorecard_status", "object": str(sc.get("status") or "unknown"), "provenance": ev_id, "inferred": False})
+                    triples.append({"subject": ssubj, "predicate": "has_promotion_eligible", "object": str(bool(sc.get("promotion_eligible", False))).lower(), "provenance": ev_id, "inferred": False})
+                    triples.append({"subject": ssubj, "predicate": "has_leakage_detected", "object": str(bool(sc.get("leakage_detected", False))).lower(), "provenance": ev_id, "inferred": False})
+                    triples.append({"subject": ssubj, "predicate": "has_rejected_hypothesis_count", "object": str(int(sc.get("rejected_hypothesis_count", 0))), "provenance": ev_id, "inferred": False})
+                    triples.append({"subject": ssubj, "predicate": "has_absence_claimable", "object": "false", "provenance": ev_id, "inferred": False})
+                    si_iv = sc.get("score_interval") or {}
+                    if si_iv.get("pass_rate") is not None:
+                        triples.append({"subject": ssubj, "predicate": "has_pass_rate", "object": str(si_iv["pass_rate"]), "provenance": ev_id, "inferred": False})
+                    if si_iv.get("ci_lower") is not None:
+                        triples.append({"subject": ssubj, "predicate": "has_ci_lower", "object": str(si_iv["ci_lower"]), "provenance": ev_id, "inferred": False})
+                    if si_iv.get("ci_upper") is not None:
+                        triples.append({"subject": ssubj, "predicate": "has_ci_upper", "object": str(si_iv["ci_upper"]), "provenance": ev_id, "inferred": False})
+                    if si_iv.get("sample_count") is not None:
+                        triples.append({"subject": ssubj, "predicate": "has_case_count", "object": str(int(si_iv["sample_count"])), "provenance": ev_id, "inferred": False})
+                    if sc.get("scorecard_seal"):
+                        triples.append({"subject": ssubj, "predicate": "has_scorecard_seal", "object": str(sc["scorecard_seal"]), "provenance": ev_id, "inferred": False})
     return {"schema": "gov_core.kg_triples/1", "subject": root, "triple_count": len(triples), "triples": triples}
 
 

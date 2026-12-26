@@ -42,6 +42,11 @@ from .budget_ledger import (
     _sanitize_label,
     _strict_json_canonical,
 )
+from .capability_contracts import (
+    CapabilityContractFailure,
+    check_run_against_contract,
+    verify_capability_contract,
+)
 from .envelope import CoverageDeclaration, make_envelope, make_facet, make_signature, sha256_hex
 from .gov_bundle import export_knowledge_graph_triples, pack_gov_bundle
 from .io_guard import Budgets, TargetFailure, bounded_read_bytes, bounded_read_text
@@ -94,10 +99,11 @@ _ALLOWED_SPEC_KEYS = frozenset({
     "sealed_at_utc",
     "packet_seal",
     "negative_control_policy",
+    "capability_contracts",
 })
 _ALLOWED_FILE_KEYS = frozenset({"path", "change", "sha256", "before_sha256"})
 _ALLOWED_TEST_KEYS = frozenset({"test_id", "label", "outcome", "passed", "receipt_ref", "receipt_id", "step_id", "test_digest"})
-_ALLOWED_CLAIM_KEYS = frozenset({"claim_id", "text", "asserted", "files", "tests", "receipts", "negative_control"})
+_ALLOWED_CLAIM_KEYS = frozenset({"claim_id", "text", "asserted", "files", "tests", "receipts", "negative_control", "capability_id", "capability_run"})
 
 
 def _reject_unknown_keys(obj: dict[str, Any], allowed: frozenset[str], *, context: str) -> None:
@@ -497,6 +503,7 @@ def _evaluate_claims(
     diff_files: set[str],
     flags: list[dict[str, str]],
     nc_policy: dict[str, Any] | None = None,
+    capability_contracts: dict[str, dict[str, Any]] | None = None,
     now_utc: str | None = None,
 ) -> list[dict[str, Any]]:
     if not isinstance(raw_claims, list) or not raw_claims:
@@ -586,6 +593,46 @@ def _evaluate_claims(
             elif not nc_verified:
                 gaps.append({"ref": f"negative_control:{cid}", "reason": f"negative_control_{nc_verdict}"})
 
+        # Optional capability-contract check bound to this claim.
+        cap_id_raw = item.get("capability_id")
+        cap_run_raw = item.get("capability_run")
+        if cap_run_raw is not None and cap_id_raw is None:
+            raise TargetFailure("malformed", f"claims[{idx}].capability_run requires 'capability_id'", operation="evaluate_change_packet")
+        cap_verdict: str | None = None
+        cap_contract_hash: str | None = None
+        cap_posture: str | None = None
+        cap_label_contradicts = False
+        cap_reasons: list[str] = []
+        if cap_id_raw is not None:
+            if not isinstance(cap_id_raw, str) or not cap_id_raw.strip():
+                raise TargetFailure("malformed", f"claims[{idx}].capability_id must be a non-empty string", operation="evaluate_change_packet")
+            cap_id = cap_id_raw.strip()
+            contract_obj = (capability_contracts or {}).get(cap_id)
+            if contract_obj is None:
+                cap_verdict = "unknown"
+                cap_posture = "unknown"
+                cap_reasons = ["no_contract_declared"]
+                gaps.append({"ref": f"capability_contract:{cap_id}", "reason": "capability_contract_unknown"})
+            else:
+                try:
+                    cc_res = check_run_against_contract(cap_id, contract_obj, cap_run_raw)
+                except CapabilityContractFailure as exc:
+                    raise _fail(
+                        exc.failure_kind if exc.failure_kind in ("malformed", "conflict", "access", "integrity", "selection") else "malformed",
+                        f"claims[{idx}] capability contract check failed: {exc.reason}",
+                        check="capability_contract",
+                    ) from exc
+                cap_verdict = str(cc_res["verdict"])
+                cap_contract_hash = cc_res["contract_hash"]
+                cap_posture = cc_res["posture_verdict"]
+                cap_label_contradicts = bool(cc_res["label_contradicts_shape"])
+                cap_reasons = list(cc_res["reasons"])
+                if cap_verdict == "violation":
+                    blocked = True
+                    gaps.append({"ref": f"capability_contract:{cap_id}", "reason": "capability_contract_violation"})
+                elif cap_verdict == "incomplete":
+                    gaps.append({"ref": f"capability_contract:{cap_id}", "reason": "capability_contract_incomplete"})
+
         if blocked:
             status = "blocked"
         elif contradicted:
@@ -594,23 +641,33 @@ def _evaluate_claims(
             status = "verified"
         else:
             status = "unverified"
-        claims.append(
-            {
-                "claim_id": cid,
-                "text": text,
-                "status": status,
-                "asserted": asserted.strip().lower() if isinstance(asserted, str) else None,
-                "overclaim": bool(asserted) and status != "verified",
-                "files": ref_files,
-                "tests": ref_tests,
-                "receipts": [receipt_aliases.get(r, r) for r in ref_receipts],
-                "gaps": gaps,
-                "negative_control_raw": raw_nc,
-                "negative_control_verdict": nc_verdict,
-                "negative_control_verified": nc_verified,
-                "negative_control_reasons": nc_reasons,
-            }
-        )
+        claim_rec: dict[str, Any] = {
+            "claim_id": cid,
+            "text": text,
+            "status": status,
+            "asserted": asserted.strip().lower() if isinstance(asserted, str) else None,
+            "overclaim": bool(asserted) and status != "verified",
+            "files": ref_files,
+            "tests": ref_tests,
+            "receipts": [receipt_aliases.get(r, r) for r in ref_receipts],
+            "gaps": gaps,
+            "negative_control_raw": raw_nc,
+            "negative_control_verdict": nc_verdict,
+            "negative_control_verified": nc_verified,
+            "negative_control_reasons": nc_reasons,
+        }
+        if cap_id_raw is not None:
+            claim_rec.update({
+                "capability_id": cap_id_raw.strip(),
+                "capability_run_raw": cap_run_raw,
+                "capability_contract_verdict": cap_verdict,
+                "capability_contract_hash": cap_contract_hash,
+                "capability_contract_posture": cap_posture,
+                "capability_label_contradicts_shape": cap_label_contradicts,
+                "capability_contract_reasons": cap_reasons,
+                "capability_contract_absence_claimable": False,
+            })
+        claims.append(claim_rec)
 
     # Reject cross-claim negative-control reuse inside the same packet
     reused_idxs: set[int] = set()
@@ -642,6 +699,7 @@ def _seal_body(
     claims: list[dict[str, Any]],
     receipts: list[dict[str, Any]],
     negative_control_policy: dict[str, Any] | None = None,
+    capability_contracts_raw: Any = None,
 ) -> dict[str, Any]:
     claim_entries: list[dict[str, Any]] = []
     for c in claims:
@@ -655,6 +713,10 @@ def _seal_body(
         }
         if c.get("negative_control_raw") is not None:
             entry["negative_control"] = c["negative_control_raw"]
+        if c.get("capability_id") is not None:
+            entry["capability_id"] = c["capability_id"]
+            if c.get("capability_run_raw") is not None:
+                entry["capability_run"] = c["capability_run_raw"]
         claim_entries.append(entry)
     body: dict[str, Any] = {
         "schema": CHANGE_PACKET_SCHEMA,
@@ -677,6 +739,8 @@ def _seal_body(
     }
     if negative_control_policy is not None:
         body["negative_control_policy"] = negative_control_policy
+    if capability_contracts_raw is not None:
+        body["capability_contracts"] = capability_contracts_raw
     return body
 
 
@@ -767,6 +831,28 @@ def _evaluate(
 
     nc_policy_raw = spec.get("negative_control_policy") if "negative_control_policy" in spec else None
     nc_policy = validate_nc_policy(nc_policy_raw, field_name="negative_control_policy") if nc_policy_raw is not None else None
+    cap_contracts_raw = spec.get("capability_contracts") if "capability_contracts" in spec else None
+    cap_contracts_map: dict[str, dict[str, Any]] = {}
+    if cap_contracts_raw is not None:
+        if isinstance(cap_contracts_raw, dict):
+            raw_items = list(cap_contracts_raw.items())
+        elif isinstance(cap_contracts_raw, list):
+            raw_items = [(None, c) for c in cap_contracts_raw]
+        else:
+            raise TargetFailure("malformed", "Field 'capability_contracts' must be a dict or list of contracts", operation=op)
+        for exp_cid, c_obj in raw_items:
+            try:
+                verified_c = verify_capability_contract(c_obj, expected_capability_id=exp_cid)
+            except CapabilityContractFailure as exc:
+                raise _fail(
+                    exc.failure_kind if exc.failure_kind in ("malformed", "conflict", "access", "integrity", "selection") else "malformed",
+                    f"Invalid capability_contracts entry: {exc.reason}",
+                    check="capability_contracts",
+                ) from exc
+            cid_key = verified_c["capability_id"]
+            if cid_key in cap_contracts_map:
+                raise TargetFailure("conflict", f"Duplicate capability contract for {cid_key!r}", operation=op)
+            cap_contracts_map[cid_key] = verified_c
     tests = _load_tests(spec.get("tests"), receipts_by_id=receipts_by_id, receipt_aliases=receipt_aliases, flags=flags)
     claims = _evaluate_claims(
         spec.get("claims"),
@@ -778,6 +864,7 @@ def _evaluate(
         diff_files=diff_files,
         flags=flags,
         nc_policy=nc_policy,
+        capability_contracts=cap_contracts_map if cap_contracts_raw is not None else None,
         now_utc=now_utc,
     )
 
@@ -813,16 +900,23 @@ def _evaluate(
     blocked_claims = [c["claim_id"] for c in claims if c["status"] == "blocked"]
     missing_nc_claims = [c["claim_id"] for c in claims if c["negative_control_raw"] is None]
     unverified_nc_claims = [c["claim_id"] for c in claims if not c["negative_control_verified"]]
+    contract_violation_claims = [c["claim_id"] for c in claims if c.get("capability_contract_verdict") == "violation"]
+    contract_incomplete_claims = [c["claim_id"] for c in claims if c.get("capability_contract_verdict") == "incomplete"]
+    contract_unknown_claims = [c["claim_id"] for c in claims if c.get("capability_contract_verdict") == "unknown"]
+    any_cap_contract_cited = any("capability_id" in c for c in claims) or cap_contracts_raw is not None
     overclaims = [c["claim_id"] for c in claims if c["overclaim"]]
     unverified_files = sorted(f["path"] for f in files if not f["content_verified"])
 
-    # Empty or missing tests, zero bound passing tests, or any missing/failing negative control
-    # can NEVER read complete.
+    # Empty or missing tests, zero bound passing tests, any missing/failing negative control,
+    # or any violation/incomplete/unknown capability contract can NEVER read complete.
     complete = not (
         unverified_claims
         or contradicted_claims
         or blocked_claims
         or unverified_nc_claims
+        or contract_violation_claims
+        or contract_incomplete_claims
+        or contract_unknown_claims
         or unclaimed_files
         or files_not_in_diff
         or not bound_passed_tests
@@ -863,21 +957,26 @@ def _evaluate(
         claims=claims,
         receipts=receipt_summary,
         negative_control_policy=nc_policy_raw,
+        capability_contracts_raw=cap_contracts_raw,
     )
     if created_at_utc is not None:
         seal_payload["created_at_utc"] = created_at_utc
     if sealed_at_utc is not None:
         seal_payload["sealed_at_utc"] = sealed_at_utc
     seal = "pktb:" + sha256_hex(_strict_json_canonical(seal_payload))
-    exported_claims = [{k: v for k, v in c.items() if k != "negative_control_raw"} for c in claims]
+    exported_claims = [{k: v for k, v in c.items() if k not in ("negative_control_raw", "capability_run_raw")} for c in claims]
     data = {
         "schema": CHANGE_PACKET_SCHEMA,
         "packet_id": packet_id,
         "label": label,
         "status": status,
         "complete": complete,
-        "absence_claimable": complete,
+        "absence_claimable": False if any_cap_contract_cited else complete,
         "negative_control_absence_claimable": False,
+        "capability_contract_absence_claimable": False,
+        "contract_violation_claims": contract_violation_claims,
+        "contract_incomplete_claims": contract_incomplete_claims,
+        "contract_unknown_claims": contract_unknown_claims,
         "declared_status": declared_status,
         "overclaims": sorted(set(overclaims)),
         "data_only": True,

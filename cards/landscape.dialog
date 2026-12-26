@@ -302,6 +302,7 @@ activates(harness_runtime_governor, negative_control_evidence).
 activates(harness_runtime_governor, step_budget_governor).
 activates(harness_runtime_governor, operator_steering_inbox).
 activates(harness_runtime_governor, policy_compile_canonical_hash).
+activates(harness_runtime_governor, capability_contracts_scorecards).
 requires_port(harness_runtime_governor, json_any).
 provides_port(harness_runtime_governor, pipeline_report_1).
 provides_port(harness_runtime_governor, bundle_2).
@@ -435,6 +436,7 @@ sub_capability(borda_payoff_voting, swarm_orchestration).
 sub_capability(brain_artifact_mining, memory_governance).
 sub_capability(bridge_pruning, plugin_engineering).
 sub_capability(byzantine_fault_tolerance, swarm_orchestration).
+sub_capability(capability_contracts_scorecards, agent_runtime).
 sub_capability(card_md_validation, meta_skills).
 sub_capability(case_custody_management, osint_investigation).
 sub_capability(categorical_chi_square_testing, data_analysis_and_visualization).

@@ -1,0 +1,116 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "capability_contracts_kg_chain",
+  "description": "Evaluate capability contracts and held-out scorecards with Wilson CI intervals, leakage detection, policy-floor enforcement, shape-over-label posture checks, and fleet unknown enumeration (compliant, violation, incomplete, unknown, passed, below_threshold, blocked), then fuse typed triples into the Knowledge Graph verbatim without upgrading any verdict. Inert data only.",
+  "effects_strict": true,
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify machine-checkable capability contracts and held-out scorecards, detect tool violations, missing evidence, leakage, and restrictive-label contradictions, enumerate uncontracted capabilities as unknown, and fuse typed triples into the Knowledge Graph verbatim.",
+    "tags": [
+      "capability-contracts",
+      "scorecards",
+      "wilson-ci",
+      "leakage-guard",
+      "fail-closed",
+      "runtime-governor",
+      "knowledge"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-26T12:00:00Z",
+    "last_receipt_id": "compb:db9660d54ec975eeb0601dbfc53ee4122ea5a5ad3863d98a843e0b1f59add9c8",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "capability_contracts",
+      "harness": "harness-runtime-governor",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "capability-contracts",
+        "conn:runtime-governor-capability-contracts-manifest-json",
+        "--now-utc",
+        "2026-12-26T12:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.capability_contracts.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "capability_contracts_triples": {
+          "from": "capability_contracts.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused capability contract verdicts and held-out scorecard intervals (preserving compliant/violation/incomplete/unknown and passed/below_threshold/blocked verbatim) KG triples."
+    }
+  ]
+}

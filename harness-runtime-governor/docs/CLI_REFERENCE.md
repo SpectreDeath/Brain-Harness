@@ -36,4 +36,6 @@ Entrypoint script: `.agents/skills/shim-harness-governor/scripts/gov_cli.py`
 | `verify-steering-inbox <LEDGER_JSON>` | Verify a sealed `stib:` steering-inbox ledger (or `gov_core.envelope/1`) and independently re-derive every delivery, ack, shield, and verdict field. |
 | `policy-compile <MANIFEST>` | Compile declared policy sources per surface, detect source/artifact drift and missing artifacts (`match`, `drift`, `unknown`) fail-closed, pack `gov_core.bundle/2`, and export `gov_core.kg_triples/1` without upgrading verdicts. `absence_claimable` is always `false`. |
 | `verify-policy <ARTIFACT_JSON>` | Verify a compiled policy artifact (`polc:`/`polr:`) against `--surface-id`, optional `--source`, `--expected-hash`, `--now-utc`, and `--max-age-seconds`. |
+| `capability-contracts <MANIFEST>` | Evaluate capability contracts, held-out scorecards with Wilson CI intervals, leakage detection, fleet unknown enumeration, pack `gov_core.bundle/2`, and export `gov_core.kg_triples/1` verbatim without upgrading verdicts. `absence_claimable` is always `false`. |
+| `verify-capability-contract <CONTRACT_JSON>` | Verify a capability contract (`capc:`) with optional `--capability-id`, `--run-file`, `--scorecard-file`, and `--now-utc`. |
 | `run-pipeline <MANIFEST>` | Run end-to-end session, sandbox, skill precedence, and review pipeline. |

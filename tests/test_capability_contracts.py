@@ -18,16 +18,24 @@ if str(REPO_ROOT) not in sys.path:
 from _compose.capability_contracts import (  # noqa: E402
     CAPABILITY_CONTRACT_CHECK_SCHEMA,
     CAPABILITY_CONTRACT_SCHEMA,
+    CAPABILITY_SCORECARD_SCHEMA,
     CONTRACT_CHECK_SEAL_PREFIX,
     CONTRACT_SEAL_PREFIX,
     COVERED_CONTRACT_BOUND_KINDS,
     MIN_HELD_OUT_CASES_FLOOR,
+    SCORECARD_SEAL_PREFIX,
+    UNWIRED_CONTRACT_SURFACES,
     CapabilityContractFailure,
+    audit_fleet_capability_contracts,
+    check_fleet_all_contracted_claim,
     check_run_against_contract,
     compile_capability_contract,
+    evaluate_capability_scorecard,
     strict_parse_contract_json,
     verify_capability_contract,
+    verify_capability_scorecard,
     verify_contract_check_record,
+    wilson_score_interval,
 )
 from _compose.io_guard import sha256_hex  # noqa: E402
 from _compose.policy_compile import canonical_policy_json  # noqa: E402
@@ -456,3 +464,333 @@ def test_shape_over_label_and_homoglyph_zero_width_rejected() -> None:
         check_run_against_contract("cap-subject-1", base_compiled, _base_run(base_compiled, tools_used=["re\u0430d_file"]))
     with pytest.raises(CapabilityContractFailure):
         check_run_against_contract("cap-subject-1", base_compiled, _base_run(base_compiled, tools_used=["read\u200b_file"]))
+
+
+# ── Item 2: Scorecards, Denominator Abuse, Leakage, Freshness, Fleet View ────
+
+
+NOW_UTC = "2026-12-26T12:00:00Z"
+
+
+def _base_scorecard(compiled: dict[str, Any], cases: list[dict[str, Any]] | None = None, **overrides: Any) -> dict[str, Any]:
+    eval_s = compiled["eval_surface"]
+    if cases is None:
+        cases = [{"case_id": f"hc-{i:02d}", "content_hash": _sha(f"hc-content-{i}"), "outcome": "pass"} for i in range(1, 6)]
+    sc: dict[str, Any] = {
+        "schema": CAPABILITY_SCORECARD_SCHEMA,
+        "scorecard_id": "sc-subject-1",
+        "capability_id": compiled["capability_id"],
+        "contract_id": compiled["contract_id"],
+        "contract_version": compiled["contract_version"],
+        "contract_hash": compiled["contract_hash"],
+        "held_out_set_id": eval_s["held_out_set_id"],
+        "held_out_set_sha256": eval_s["held_out_set_sha256"],
+        "evaluated_at_utc": "2026-12-26T11:00:00Z",
+        "cases": cases,
+        "rejected_hypotheses": [{"hypothesis_id": "hyp-1", "reason_rejected": "No uplift", "evidence_ref": "ev-h1"}],
+        "cost": {"steps": 4, "tokens": 1200, "cap_pct": 5, "duration_seconds": 12},
+    }
+    sc.update(overrides)
+    return sc
+
+
+def test_scorecard_determinism_and_missing_empty_null() -> None:
+    compiled = compile_capability_contract(_base_contract(eval_surface={
+        "held_out_set_id": "hs-det",
+        "held_out_set_sha256": _sha("hs-det"),
+        "min_cases": 5,
+        "pass_threshold": 0.5,
+    }))
+    raw1 = _base_scorecard(compiled)
+    sc1 = evaluate_capability_scorecard(raw1, contract=compiled, now_utc=NOW_UTC)
+    sc2 = evaluate_capability_scorecard(copy.deepcopy(raw1), contract=compiled, now_utc=NOW_UTC)
+    assert sc1["scorecard_hash"] == sc2["scorecard_hash"]
+    assert sc1["scorecard_seal"].startswith(SCORECARD_SEAL_PREFIX)
+    assert sc1["status"] == "passed"
+    assert sc1["promotion_eligible"] is True
+    assert sc1["absence_claimable"] is False
+
+    # Different outcomes => different hash.
+    cases_diff = copy.deepcopy(raw1["cases"])
+    cases_diff[0]["outcome"] = "fail"
+    cases_diff[0]["root_cause_id"] = "rc-1"
+    sc_diff = evaluate_capability_scorecard(_base_scorecard(compiled, cases=cases_diff), contract=compiled, now_utc=NOW_UTC)
+    assert sc_diff["scorecard_hash"] != sc1["scorecard_hash"]
+
+    # Empty held-out set => incomplete.
+    sc_empty = evaluate_capability_scorecard(_base_scorecard(compiled, cases=[]), contract=compiled, now_utc=NOW_UTC)
+    assert sc_empty["status"] == "incomplete"
+    assert sc_empty["promotion_eligible"] is False
+    assert sc_empty["score_interval"]["pass_rate"] is None
+
+    # Below min_cases even at 100% pass rate => incomplete.
+    few_cases = [{"case_id": f"hc-{i}", "content_hash": _sha(f"few-{i}"), "outcome": "pass"} for i in range(4)]
+    sc_few = evaluate_capability_scorecard(_base_scorecard(compiled, cases=few_cases), contract=compiled, now_utc=NOW_UTC)
+    assert sc_few["status"] == "incomplete"
+    assert sc_few["promotion_eligible"] is False
+
+    # Failure missing root_cause_id => incomplete.
+    cases_no_rc = copy.deepcopy(raw1["cases"])
+    cases_no_rc[0]["outcome"] = "fail"
+    sc_no_rc = evaluate_capability_scorecard(_base_scorecard(compiled, cases=cases_no_rc), contract=compiled, now_utc=NOW_UTC)
+    assert sc_no_rc["status"] == "incomplete"
+    assert sc_no_rc["missing_root_cause_case_ids"] == ["hc-01"]
+
+    # Missing cost reads null/unknown, never 0.
+    sc_no_cost = evaluate_capability_scorecard(_base_scorecard(compiled, cost=None), contract=compiled, now_utc=NOW_UTC)
+    assert sc_no_cost["cost_status"] == "unknown"
+    assert sc_no_cost["cost"] == {"steps": None, "tokens": None, "cap_pct": None, "duration_seconds": None}
+
+    # Null rejected_hypotheses rejected outright.
+    with pytest.raises(CapabilityContractFailure):
+        evaluate_capability_scorecard(_base_scorecard(compiled, rejected_hypotheses=None), contract=compiled, now_utc=NOW_UTC)
+
+
+def test_scorecard_denominator_abuse_and_rejected_hypotheses() -> None:
+    compiled = compile_capability_contract(_base_contract(eval_surface={
+        "held_out_set_id": "hs-den",
+        "held_out_set_sha256": _sha("hs-den"),
+        "min_cases": 5,
+        "pass_threshold": 0.5,
+    }))
+    mixed_cases = [
+        {"case_id": "c1", "content_hash": _sha("d1"), "outcome": "pass"},
+        {"case_id": "c2", "content_hash": _sha("d2"), "outcome": "pass"},
+        {"case_id": "c3", "content_hash": _sha("d3"), "outcome": "pass"},
+        {"case_id": "c4", "content_hash": _sha("d4"), "outcome": "inconclusive"},
+        {"case_id": "c5", "content_hash": _sha("d5"), "outcome": "blocked"},
+    ]
+    sc_mix = evaluate_capability_scorecard(_base_scorecard(compiled, cases=mixed_cases), contract=compiled, now_utc=NOW_UTC)
+    # Inconclusive/blocked stay in denominator (3/5 = 0.6, not 3/3 = 1.0) and never count as pass.
+    assert sc_mix["counts"]["total_cases"] == 5
+    assert sc_mix["counts"]["pass_count"] == 3
+    assert sc_mix["counts"]["inconclusive_count"] == 1
+    assert sc_mix["counts"]["blocked_count"] == 1
+    assert sc_mix["score_interval"]["pass_rate"] == 0.6
+    assert sc_mix["status"] == "below_threshold"
+    assert sc_mix["promotion_eligible"] is False
+
+    # Dropped failing case detected against expected_held_out_cases.
+    dropped_exp = mixed_cases + [{"case_id": "c6-fail", "content_hash": _sha("d6"), "outcome": "fail"}]
+    sc_drop = evaluate_capability_scorecard(
+        _base_scorecard(compiled, cases=mixed_cases),
+        contract=compiled,
+        now_utc=NOW_UTC,
+        expected_held_out_cases=dropped_exp,
+    )
+    assert sc_drop["status"] == "blocked"
+    assert any(r.startswith("dropped_held_out_cases") for r in sc_drop["blocking_reasons"])
+
+    # Dropped rejected hypothesis blocks the scorecard.
+    sc_drop_hyp = evaluate_capability_scorecard(
+        _base_scorecard(compiled, rejected_hypotheses=[], expected_rejected_hypothesis_ids=["hyp-lost"]),
+        contract=compiled,
+        now_utc=NOW_UTC,
+    )
+    assert sc_drop_hyp["status"] == "blocked"
+    assert any(r.startswith("dropped_rejected_hypotheses") for r in sc_drop_hyp["blocking_reasons"])
+
+    # Supplied counts contradicting derived counts rejected.
+    with pytest.raises(CapabilityContractFailure) as exc_cnt:
+        evaluate_capability_scorecard(
+            _base_scorecard(compiled, cases=mixed_cases, counts={"total_cases": 3, "pass_count": 3}),
+            contract=compiled,
+            now_utc=NOW_UTC,
+        )
+    assert exc_cnt.value.failure_kind == "integrity"
+
+    # Duplicate case_id rejected.
+    dup_id_cases = [
+        {"case_id": "c1", "content_hash": _sha("u1"), "outcome": "pass"},
+        {"case_id": "c1", "content_hash": _sha("u2"), "outcome": "pass"},
+    ]
+    with pytest.raises(CapabilityContractFailure):
+        evaluate_capability_scorecard(_base_scorecard(compiled, cases=dup_id_cases), contract=compiled, now_utc=NOW_UTC)
+
+    # Same content under two different case_ids (hash collision) rejected.
+    dup_hash_cases = [
+        {"case_id": "c1", "content_hash": _sha("same-body"), "outcome": "pass"},
+        {"case_id": "c2", "content_hash": _sha("same-body"), "outcome": "pass"},
+    ]
+    with pytest.raises(CapabilityContractFailure):
+        evaluate_capability_scorecard(_base_scorecard(compiled, cases=dup_hash_cases), contract=compiled, now_utc=NOW_UTC)
+
+
+def test_scorecard_attacks_freshness_replay_and_ledger_mismatch() -> None:
+    compiled = compile_capability_contract(_base_contract(eval_surface={
+        "held_out_set_id": "hs-atk",
+        "held_out_set_sha256": _sha("hs-atk"),
+        "min_cases": 5,
+        "pass_threshold": 0.5,
+        "max_scorecard_age_seconds": 3600,
+    }))
+    bad_cases = [
+        {"case_id": f"a-{i}", "content_hash": _sha(f"a-{i}"), "outcome": "fail", "root_cause_id": "rc-a"}
+        for i in range(5)
+    ]
+    raw_bad = _base_scorecard(compiled, cases=bad_cases)
+
+    # Forged compliant: true / promotion_eligible: true / status: passed rejected.
+    with pytest.raises(CapabilityContractFailure) as exc_forged:
+        verify_capability_scorecard({**raw_bad, "compliant": True}, contract=compiled, now_utc=NOW_UTC)
+    assert exc_forged.value.failure_kind == "integrity"
+    with pytest.raises(CapabilityContractFailure) as exc_pe:
+        verify_capability_scorecard({**raw_bad, "promotion_eligible": True}, contract=compiled, now_utc=NOW_UTC)
+    assert exc_pe.value.failure_kind == "integrity"
+
+    # Re-sealed scorecard with widened contract hash mismatch => blocked (replayed prior version).
+    prior_sc = _base_scorecard(compiled, contract_hash=_sha("prior-contract"))
+    res_replay = evaluate_capability_scorecard(prior_sc, contract=compiled, now_utc=NOW_UTC)
+    assert res_replay["status"] == "blocked"
+    assert "replayed_prior_contract_version" in res_replay["blocking_reasons"]
+
+    # Cross-capability swap A -> B rejected.
+    other = compile_capability_contract(_base_contract(capability_id="cap-other"))
+    with pytest.raises(CapabilityContractFailure) as exc_swap:
+        verify_capability_scorecard(_base_scorecard(compiled), contract=other, now_utc=NOW_UTC)
+    assert exc_swap.value.failure_kind == "integrity"
+
+    # Stale scorecard.
+    res_stale = evaluate_capability_scorecard(
+        _base_scorecard(compiled, evaluated_at_utc="2026-12-25T00:00:00Z"),
+        contract=compiled,
+        now_utc=NOW_UTC,
+    )
+    assert res_stale["status"] == "stale"
+    assert res_stale["freshness_status"] == "stale"
+    assert res_stale["promotion_eligible"] is False
+
+    # Future-dated scorecard.
+    res_fut = evaluate_capability_scorecard(
+        _base_scorecard(compiled, evaluated_at_utc="2026-12-27T00:00:00Z"),
+        contract=compiled,
+        now_utc=NOW_UTC,
+    )
+    assert res_fut["status"] == "unknown"
+    assert res_fut["freshness_status"] == "future"
+    assert res_fut["promotion_eligible"] is False
+
+    # as_of_utc manipulation to hide staleness rejected.
+    with pytest.raises(CapabilityContractFailure) as exc_asof:
+        evaluate_capability_scorecard(
+            _base_scorecard(compiled, evaluated_at_utc="2026-12-25T00:00:00Z", as_of_utc="2026-12-25T00:10:00Z"),
+            contract=compiled,
+            now_utc=NOW_UTC,
+        )
+    assert exc_asof.value.failure_kind == "integrity"
+
+    # Ledger mismatch blocks scorecard.
+    res_ledger = evaluate_capability_scorecard(
+        _base_scorecard(
+            compiled,
+            cost={"steps": 4, "tokens": 1200, "cap_pct": 5, "duration_seconds": 12},
+            ledger_refs={
+                "step_ledger": {"steps_used": 9},
+                "budget_ledger": {"tokens": 5000, "spend_pct": 12, "duration_seconds": 30},
+            },
+        ),
+        contract=compiled,
+        now_utc=NOW_UTC,
+    )
+    assert res_ledger["status"] == "blocked"
+    assert any("mismatch_ledger" in r for r in res_ledger["blocking_reasons"])
+
+    # Cost exceeding contract bounds blocks scorecard.
+    res_over = evaluate_capability_scorecard(
+        _base_scorecard(compiled, cost={"steps": 999, "tokens": 1200, "cap_pct": 5, "duration_seconds": 12}),
+        contract=compiled,
+        now_utc=NOW_UTC,
+    )
+    assert res_over["status"] == "blocked"
+    assert any("exceeds_contract" in r for r in res_over["blocking_reasons"])
+
+
+def test_scorecard_leakage_and_tie_boundary() -> None:
+    compiled = compile_capability_contract(_base_contract(eval_surface={
+        "held_out_set_id": "hs-leak",
+        "held_out_set_sha256": _sha("hs-leak"),
+        "min_cases": 5,
+        "pass_threshold": 0.5,
+    }))
+    base = _base_scorecard(compiled)
+
+    # Leakage by ID.
+    sc_id = evaluate_capability_scorecard({**base, "training_example_ids": ["hc-01"]}, contract=compiled, now_utc=NOW_UTC)
+    assert sc_id["status"] == "blocked"
+    assert sc_id["leakage_detected"] is True
+    assert "held_out_leakage_id_match:hc-01" in sc_id["leakage_reasons"]
+    assert sc_id["near_duplicate_check_mode"] == "declared_opaque_hash_only"
+
+    # Leakage by exact content hash under different ID.
+    shared_h = base["cases"][1]["content_hash"]
+    sc_hash = evaluate_capability_scorecard(
+        {**base, "training_examples": [{"example_id": "train-99", "content_hash": shared_h}]},
+        contract=compiled,
+        now_utc=NOW_UTC,
+    )
+    assert sc_hash["status"] == "blocked"
+    assert "held_out_leakage_hash_match:hc-02" in sc_hash["leakage_reasons"]
+
+    # Near-duplicate leakage when content_tokens provided on both sides.
+    tok_cases = copy.deepcopy(base["cases"])
+    tok_cases[0]["content_tokens"] = ["alpha", "beta", "gamma", "delta", "epsilon"]
+    sc_nd = evaluate_capability_scorecard(
+        {
+            **base,
+            "cases": tok_cases,
+            "training_examples": [{
+                "example_id": "train-nd-1",
+                "content_hash": _sha("different-hash"),
+                "content_tokens": ["alpha", "beta", "gamma", "delta", "epsilon"],
+            }],
+        },
+        contract=compiled,
+        now_utc=NOW_UTC,
+    )
+    assert sc_nd["status"] == "blocked"
+    assert sc_nd["near_duplicate_check_mode"] == "jaccard_token_similarity"
+    assert any(r.startswith("held_out_leakage_near_duplicate") for r in sc_nd["leakage_reasons"])
+
+    # Eval set hash mismatch blocks scorecard.
+    sc_eval_mm = evaluate_capability_scorecard({**base, "held_out_set_sha256": _sha("wrong-set")}, contract=compiled, now_utc=NOW_UTC)
+    assert sc_eval_mm["status"] == "blocked"
+    assert "eval_set_hash_mismatch" in sc_eval_mm["blocking_reasons"]
+
+    # Exact ci_lower == pass_threshold tie => NO promotion (Grove rule).
+    iv5 = wilson_score_interval(5, 5, confidence_level=0.95)
+    tie_thresh = iv5["ci_lower"]
+    c_tie = compile_capability_contract(_base_contract(eval_surface={
+        "held_out_set_id": "hs-leak",
+        "held_out_set_sha256": _sha("hs-leak"),
+        "min_cases": 5,
+        "pass_threshold": tie_thresh,
+    }))
+    sc_tie = evaluate_capability_scorecard(_base_scorecard(c_tie), contract=c_tie, now_utc=NOW_UTC)
+    assert sc_tie["score_interval"]["ci_lower"] == tie_thresh
+    assert sc_tie["status"] == "below_threshold"
+    assert sc_tie["promotion_eligible"] is False
+
+
+def test_fleet_audit_derived_counts_and_card_unwired_surfaces() -> None:
+    fleet = audit_fleet_capability_contracts(REPO_ROOT, contracted_capability_ids={"cap-subject-compliant"})
+    live_recipes = list((REPO_ROOT / "recipes").glob("*.json"))
+    assert fleet["recipe_count"] == len(live_recipes)
+    assert fleet["total_count"] == fleet["recipe_count"] + fleet["capability_count"]
+    assert fleet["unknown_count"] > 0
+    assert fleet["all_capabilities_contracted"] is False
+    assert fleet["all_contracted_claim_blocked"] is True
+    assert fleet["absence_claimable"] is False
+
+    with pytest.raises(CapabilityContractFailure) as exc:
+        check_fleet_all_contracted_claim(fleet)
+    assert exc.value.failure_kind == "integrity"
+
+    for card_path in (
+        REPO_ROOT / "harness-runtime-governor" / "CARD.md",
+        REPO_ROOT / "cards" / "harness-runtime-governor.md",
+        REPO_ROOT / "harness-self-evolution" / "CARD.md",
+        REPO_ROOT / "cards" / "harness-self-evolution.md",
+    ):
+        txt = card_path.read_text(encoding="utf-8")
+        for surf in UNWIRED_CONTRACT_SURFACES:
+            assert surf in txt, f"{surf} missing from {card_path}"

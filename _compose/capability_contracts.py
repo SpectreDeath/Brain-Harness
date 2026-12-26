@@ -33,7 +33,7 @@ import re
 from typing import Any
 import unicodedata
 
-from .io_guard import ComposeFailure, sha256_hex
+from .io_guard import ComposeFailure, sha256_hex, utc_now_iso
 from .policy_compile import (
     MUTATING_TOOL_VERBS,
     PolicyCompileFailure,
@@ -48,9 +48,17 @@ from .policy_compile import (
 
 CAPABILITY_CONTRACT_SCHEMA = "compose_core.capability_contract/1"
 CAPABILITY_CONTRACT_CHECK_SCHEMA = "compose_core.capability_contract_check/1"
+CAPABILITY_SCORECARD_SCHEMA = "compose_core.capability_scorecard/1"
+CAPABILITY_CONTRACTS_MANIFEST_SCHEMA = "compose_core.capability_contracts_manifest/1"
+CAPABILITY_CONTRACTS_REPORT_SCHEMA = "compose_core.capability_contracts_report/1"
 
 CONTRACT_SEAL_PREFIX = "capc:"
 CONTRACT_CHECK_SEAL_PREFIX = "capr:"
+SCORECARD_SEAL_PREFIX = "caps:"
+REPORT_SEAL_PREFIX = "capm:"
+
+NEAR_DUPLICATE_JACCARD_THRESHOLD = 0.80
+VALID_CASE_OUTCOMES: frozenset[str] = frozenset({"pass", "fail", "inconclusive", "blocked"})
 
 MAX_CONTRACT_FILE_BYTES = 2 * 1024 * 1024
 MAX_ABS_NUMBER = Decimal("1000000000000000000")  # 10**18
@@ -128,8 +136,10 @@ CAPABILITY_CONTRACTS_LIMITATIONS: tuple[str, ...] = (
     "Covered contract bound kinds (closed set; unknown keys or case variants rejected): permitted_tools, permitted_services, permitted_environment (read_only, network, filesystem_roots), declared_effects (needs.services, fails.errors), evidence_required (captures_required, receipts_required, negative_control_required), verification_method, eval_surface (held_out_set_id, held_out_set_sha256, min_cases, pass_threshold, confidence_level, max_scorecard_age_seconds), and cost_bounds (max_steps, max_tokens, max_cap_pct, max_duration_seconds).",
     "Canonicalization matches policy_compile identically: duplicate JSON keys rejected (never last-wins); duplicate or colliding tool names (snake_case, camelCase, collapsed) rejected; non-ASCII/homoglyph/zero-width/BiDi/control chars rejected on ids, tools, services, hosts, filesystem roots, and error identifiers; integer bounds require strict int (never bool/float/str); finite decimal bounds normalize via Decimal fixed-point serialization.",
     "Policy floors (caller cannot weaken at check time): empty allowlists (permitted_tools: [], permitted_services: [], allowed_hosts: [], filesystem_roots: []) ALWAYS compile to deny-all (never allow-all); null contract bounds/thresholds/required flags are rejected outright; eval_surface.min_cases floor is >= 1; pass_threshold bounded to [0.1, 0.99]; evidence_required.negative_control_required defaults to true and cannot be turned off via check_options; unknown keys including allow_violations, skip_contract, permissive, allow_all, bypass, skip_negative_control, override_min_cases, and override_threshold block fail-closed.",
-    "Unkeyed SHA-256 seals (capc:, capr:, ev:, govb:, compb:) provide tamper-evidence against accidental edits and inconsistent re-seals, not keyed cryptographic authentication; contract provenance is out of scope — a forged self-consistent contract+record pair will verify.",
-    "absence_claimable is strictly false always: a compliant verdict proves the submitted run record matches its contract, never that the contract itself is safe or that no unrecorded action ran.",
+    "Scorecard rules: counts and Wilson score interval derive strictly from per-case outcomes (pass/fail/inconclusive/blocked); inconclusive and blocked never count as passes and never drop from the denominator; duplicate case_id or duplicate content_hash under distinct ids is rejected; every failure must carry root_cause_id or scorecard reads incomplete; rejected hypotheses must be retained (dropping them blocks the scorecard); missing cost reads null/unknown (never 0); cost/duration mismatches against step/budget ledgers block the scorecard; promotion gates strictly on ci_lower > pass_threshold (tie = no promotion).",
+    "Held-out leakage detection checks id match, exact content_hash match (different id), and Jaccard >= 0.80 near-duplicate match when content_tokens are provided on both sides; when only opaque content hashes are provided, near-duplicate leakage is declared undetectable (near_duplicate_check_mode='declared_opaque_hash_only').",
+    "Unkeyed SHA-256 seals (capc:, capr:, caps:, capm:, ev:, govb:, compb:) provide tamper-evidence against accidental edits and inconsistent re-seals, not keyed cryptographic authentication; contract provenance is out of scope — a forged self-consistent contract+record pair will verify.",
+    "absence_claimable is strictly false always: a compliant verdict proves the submitted run record matches its contract, never that the contract itself is safe or that no unrecorded action ran; uncontracted capabilities are enumerated as unknown and block any fleet-level 'all capabilities contracted' claim.",
     "Wired contract surfaces: change_packet (gov_core.change_packet) and grove_promotion_gate (evo_core.grove). Unwired surfaces (de-scoped in writing): dag_runner, kuku_mcp_gateway, model_gateway, step_budget_governor, budget_ledger, steering_inbox, destructive_guard, permission_sandbox, corpus_to_skill_compiler, memory_promotion_gate.",
 )
 
@@ -258,6 +268,70 @@ _ERROR_ID_RX = re.compile(r"^[a-z][a-z0-9_.-]{0,63}$")
 _HEX64_LOWER_RX = re.compile(r"^[0-9a-f]{64}$")
 _CAPC_SEAL_RX = re.compile(r"^capc:[0-9a-f]{64}$")
 _CAPR_SEAL_RX = re.compile(r"^capr:[0-9a-f]{64}$")
+_CAPS_SEAL_RX = re.compile(r"^caps:[0-9a-f]{64}$")
+_CAPM_SEAL_RX = re.compile(r"^capm:[0-9a-f]{64}$")
+
+_KNOWN_SCORECARD_KEYS = frozenset({
+    "schema",
+    "scorecard_id",
+    "capability_id",
+    "contract_id",
+    "contract_version",
+    "contract_hash",
+    "held_out_set_id",
+    "held_out_set_sha256",
+    "evaluated_at_utc",
+    "cases",
+    "rejected_hypotheses",
+    "cost",
+    "training_example_ids",
+    "training_example_hashes",
+    "training_examples",
+    "ledger_refs",
+    "expected_rejected_hypothesis_ids",
+    "as_of_utc",
+    "counts",
+    "status",
+    "compliant",
+    "promotion_eligible",
+    "score_interval",
+    "scorecard_hash",
+    "scorecard_seal",
+    "absence_claimable",
+    "notes",
+})
+_KNOWN_CASE_KEYS = frozenset({
+    "case_id",
+    "content_hash",
+    "outcome",
+    "root_cause_id",
+    "content_tokens",
+    "duration_seconds",
+    "notes",
+})
+_KNOWN_HYPOTHESIS_KEYS = frozenset({"hypothesis_id", "reason_rejected", "evidence_ref"})
+_KNOWN_TRAINING_EX_KEYS = frozenset({"example_id", "content_hash", "content_tokens"})
+_KNOWN_LEDGER_REFS_KEYS = frozenset({"step_ledger", "budget_ledger"})
+_KNOWN_STEP_LEDGER_REF_KEYS = frozenset({"steps_used", "ledger_seal"})
+_KNOWN_BUDGET_LEDGER_REF_KEYS = frozenset({"tokens", "spend_pct", "duration_seconds", "ledger_seal"})
+_KNOWN_COUNTS_KEYS = frozenset({"total_cases", "pass_count", "fail_count", "inconclusive_count", "blocked_count"})
+_KNOWN_MANIFEST_KEYS = frozenset({
+    "schema",
+    "case_id",
+    "as_of_utc",
+    "cases",
+    "fleet_capabilities",
+    "notes",
+})
+_KNOWN_MANIFEST_CASE_KEYS = frozenset({
+    "case_id",
+    "description",
+    "capability_id",
+    "contract",
+    "run_record",
+    "scorecard",
+    "check_options",
+})
 _ISO_DT_Z_RX = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
 _ISO_DATE_RX = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _RESTRICTIVE_LABEL_RX = re.compile(
@@ -1490,10 +1564,835 @@ def verify_contract_check_record(
     return expected
 
 
+def wilson_score_interval(
+    successes: int,
+    total: int,
+    confidence_level: Decimal | float | int = DEFAULT_CONFIDENCE_LEVEL,
+) -> dict[str, float | int | None]:
+    """Compute exact Wilson score interval rounded to 6 decimals (pure stdlib)."""
+    if isinstance(total, bool) or not isinstance(total, int) or total < 0:
+        raise CapabilityContractFailure("malformed", "total must be a strict non-negative integer", operation="wilson_score_interval")
+    if isinstance(successes, bool) or not isinstance(successes, int) or successes < 0 or successes > total:
+        raise CapabilityContractFailure("malformed", f"successes={successes} must be within [0, {total}]", operation="wilson_score_interval")
+    conf_dec = Decimal(str(confidence_level)).normalize()
+    if conf_dec not in SUPPORTED_CONFIDENCE_LEVELS:
+        raise CapabilityContractFailure(
+            "malformed",
+            f"Unsupported confidence_level {confidence_level!r}; expected one of [0.9, 0.95, 0.99]",
+            operation="wilson_score_interval",
+        )
+    if total == 0:
+        return {
+            "pass_rate": None,
+            "ci_lower": None,
+            "ci_upper": None,
+            "confidence_level": float(conf_dec),
+            "sample_count": 0,
+        }
+    z = SUPPORTED_CONFIDENCE_LEVELS[conf_dec]
+    p = successes / total
+    z2 = z * z
+    denom = 1.0 + z2 / total
+    center = (p + z2 / (2.0 * total)) / denom
+    half = (z * math.sqrt((p * (1.0 - p) + z2 / (4.0 * total)) / total)) / denom
+    lo = max(0.0, center - half)
+    hi = min(1.0, center + half)
+    return {
+        "pass_rate": round(p, 6),
+        "ci_lower": round(lo, 6),
+        "ci_upper": round(hi, 6),
+        "confidence_level": float(conf_dec),
+        "sample_count": total,
+    }
+
+
+def _jaccard_similarity(tokens_a: list[str], tokens_b: list[str]) -> float:
+    sa = set(tokens_a)
+    sb = set(tokens_b)
+    if not sa or not sb:
+        return 0.0
+    return len(sa & sb) / len(sa | sb)
+
+
+def _normalize_tokens_list(raw: Any, *, field_name: str, operation: str) -> list[str]:
+    if not isinstance(raw, list):
+        raise CapabilityContractFailure("malformed", f"{field_name} must be a list of strings", operation=operation)
+    out: list[str] = []
+    for item in raw:
+        if not isinstance(item, str) or _has_forbidden_unicode(item):
+            raise CapabilityContractFailure("malformed", f"{field_name} entries must be clean strings", operation=operation)
+        tok = unicodedata.normalize("NFC", item).strip().lower()
+        if tok:
+            out.append(tok)
+    return sorted(set(out))
+
+
+def _evaluate_scorecard_internal(
+    scorecard: Mapping[str, Any],
+    *,
+    contract: Mapping[str, Any],
+    expected_capability_id: str | None = None,
+    now_utc: str | None = None,
+    expected_held_out_cases: list[Mapping[str, Any]] | None = None,
+    operation: str = "evaluate_capability_scorecard",
+) -> dict[str, Any]:
+    _require_mapping(scorecard, field_name="scorecard", operation=operation)
+    _reject_unknown_keys(scorecard, _KNOWN_SCORECARD_KEYS, context="scorecard", operation=operation)
+    if scorecard.get("schema") != CAPABILITY_SCORECARD_SCHEMA:
+        raise CapabilityContractFailure(
+            "malformed",
+            f"scorecard.schema must be {CAPABILITY_SCORECARD_SCHEMA!r}, got {scorecard.get('schema')!r}",
+            operation=operation,
+        )
+    compiled = verify_capability_contract(
+        contract,
+        expected_capability_id=expected_capability_id,
+        operation=operation,
+    )
+    cap_id = compiled["capability_id"]
+    for req in (
+        "scorecard_id",
+        "capability_id",
+        "contract_id",
+        "contract_version",
+        "contract_hash",
+        "held_out_set_id",
+        "held_out_set_sha256",
+        "evaluated_at_utc",
+        "cases",
+        "rejected_hypotheses",
+    ):
+        if req not in scorecard:
+            raise CapabilityContractFailure("malformed", f"scorecard missing required field {req!r}", operation=operation)
+
+    scorecard_id = _require_ascii_id(scorecard["scorecard_id"], field_name="scorecard.scorecard_id", operation=operation)
+    sc_cap_id = _require_ascii_id(scorecard["capability_id"], field_name="scorecard.capability_id", operation=operation)
+    if sc_cap_id != cap_id:
+        raise CapabilityContractFailure(
+            "integrity",
+            f"Scorecard capability_id {sc_cap_id!r} does not match contract capability_id {cap_id!r} (cross-capability swap rejected)",
+            operation=operation,
+            integrity_check="scorecard_capability_id",
+        )
+    sc_contract_id = _require_ascii_id(scorecard["contract_id"], field_name="scorecard.contract_id", operation=operation)
+    sc_contract_ver = _require_ascii_id(scorecard["contract_version"], field_name="scorecard.contract_version", operation=operation)
+    sc_contract_hash = _require_hex64(scorecard["contract_hash"], field_name="scorecard.contract_hash", operation=operation)
+    sc_set_id = _require_ascii_id(scorecard["held_out_set_id"], field_name="scorecard.held_out_set_id", operation=operation)
+    sc_set_sha = _require_hex64(scorecard["held_out_set_sha256"], field_name="scorecard.held_out_set_sha256", operation=operation)
+    eval_dt, eval_utc_str = _parse_iso_utc_strict(scorecard["evaluated_at_utc"], field_name="scorecard.evaluated_at_utc", operation=operation)
+    notes = _require_label(scorecard.get("notes", ""), field_name="scorecard.notes", allow_empty=True, operation=operation) if "notes" in scorecard and scorecard["notes"] is not None else ""
+    if "notes" in scorecard and scorecard["notes"] is None:
+        raise CapabilityContractFailure("malformed", "scorecard.notes cannot be null", operation=operation)
+
+    # Freshness & as_of manipulation guard.
+    auth_now_raw = now_utc if now_utc is not None else utc_now_iso()
+    auth_dt, auth_now_str = _parse_iso_utc_strict(auth_now_raw, field_name="now_utc", operation=operation)
+    if "as_of_utc" in scorecard and scorecard["as_of_utc"] is not None:
+        supplied_as_of_dt, _ = _parse_iso_utc_strict(scorecard["as_of_utc"], field_name="scorecard.as_of_utc", operation=operation)
+        if supplied_as_of_dt != auth_dt:
+            raise CapabilityContractFailure(
+                "integrity",
+                f"scorecard.as_of_utc {scorecard['as_of_utc']!r} disagrees with authoritative now_utc {auth_now_str!r} (as_of manipulation rejected)",
+                operation=operation,
+                integrity_check="as_of_utc_manipulation",
+            )
+    elif "as_of_utc" in scorecard and scorecard["as_of_utc"] is None:
+        raise CapabilityContractFailure("malformed", "scorecard.as_of_utc cannot be null", operation=operation)
+
+    eval_surface = compiled["eval_surface"]
+    max_age_s = int(eval_surface["max_scorecard_age_seconds"])
+    age_seconds = int((auth_dt - eval_dt).total_seconds())
+    if age_seconds < 0:
+        freshness_status = "future"
+    elif age_seconds > max_age_s:
+        freshness_status = "stale"
+    else:
+        freshness_status = "current"
+
+    blocking_reasons: list[str] = []
+    incomplete_reasons: list[str] = []
+
+    if not hmac.compare_digest(sc_contract_hash, compiled["contract_hash"]) or sc_contract_id != compiled["contract_id"] or sc_contract_ver != compiled["contract_version"]:
+        blocking_reasons.append("replayed_prior_contract_version")
+
+    if sc_set_id != eval_surface["held_out_set_id"] or not hmac.compare_digest(sc_set_sha, eval_surface["held_out_set_sha256"]):
+        blocking_reasons.append("eval_set_hash_mismatch")
+
+    # Cases validation (duplicate id and duplicate content_hash rejected outright).
+    raw_cases = scorecard["cases"]
+    if not isinstance(raw_cases, list):
+        raise CapabilityContractFailure("malformed", "scorecard.cases must be a list", operation=operation)
+
+    norm_cases: list[dict[str, Any]] = []
+    seen_case_ids: set[str] = set()
+    seen_case_hashes: dict[str, str] = {}
+    missing_root_cause_ids: list[str] = []
+    pass_count = 0
+    fail_count = 0
+    inconclusive_count = 0
+    blocked_count = 0
+    any_case_tokens = False
+
+    for idx, raw_case in enumerate(raw_cases):
+        cm = _require_mapping(raw_case, field_name=f"scorecard.cases[{idx}]", operation=operation)
+        _reject_unknown_keys(cm, _KNOWN_CASE_KEYS, context=f"scorecard.cases[{idx}]", operation=operation)
+        for req in ("case_id", "content_hash", "outcome"):
+            if req not in cm:
+                raise CapabilityContractFailure("malformed", f"scorecard.cases[{idx}] missing {req!r}", operation=operation)
+        case_id = _require_ascii_id(cm["case_id"], field_name=f"scorecard.cases[{idx}].case_id", operation=operation)
+        content_hash = _require_hex64(cm["content_hash"], field_name=f"scorecard.cases[{idx}].content_hash", operation=operation)
+        outcome = cm["outcome"]
+        if not isinstance(outcome, str) or outcome not in VALID_CASE_OUTCOMES:
+            raise CapabilityContractFailure(
+                "malformed",
+                f"scorecard.cases[{idx}].outcome must be one of {sorted(VALID_CASE_OUTCOMES)}",
+                operation=operation,
+            )
+        if case_id in seen_case_ids:
+            raise CapabilityContractFailure(
+                "conflict",
+                f"Duplicate case_id {case_id!r} in scorecard rejected (count inflation blocked)",
+                operation=operation,
+            )
+        if content_hash in seen_case_hashes:
+            raise CapabilityContractFailure(
+                "conflict",
+                f"Duplicate content_hash for cases {seen_case_hashes[content_hash]!r} and {case_id!r} rejected (count inflation blocked)",
+                operation=operation,
+            )
+        seen_case_ids.add(case_id)
+        seen_case_hashes[content_hash] = case_id
+
+        root_cause_id: str | None = None
+        if "root_cause_id" in cm and cm["root_cause_id"] is not None:
+            root_cause_id = _require_ascii_id(cm["root_cause_id"], field_name=f"scorecard.cases[{idx}].root_cause_id", operation=operation)
+        if outcome == "fail" and root_cause_id is None:
+            missing_root_cause_ids.append(case_id)
+
+        content_tokens: list[str] | None = None
+        if "content_tokens" in cm and cm["content_tokens"] is not None:
+            content_tokens = _normalize_tokens_list(cm["content_tokens"], field_name=f"scorecard.cases[{idx}].content_tokens", operation=operation)
+            any_case_tokens = True
+
+        dur_s: int | Decimal | None = None
+        if "duration_seconds" in cm and cm["duration_seconds"] is not None:
+            dur_s = _require_decimal(cm["duration_seconds"], field_name=f"scorecard.cases[{idx}].duration_seconds", min_value=Decimal("0"), max_value=Decimal("10000000"), operation=operation)
+
+        if outcome == "pass":
+            pass_count += 1
+        elif outcome == "fail":
+            fail_count += 1
+        elif outcome == "inconclusive":
+            inconclusive_count += 1
+        else:
+            blocked_count += 1
+
+        norm_cases.append({
+            "case_id": case_id,
+            "content_hash": content_hash,
+            "outcome": outcome,
+            "root_cause_id": root_cause_id,
+            "content_tokens": content_tokens,
+            "duration_seconds": dur_s,
+        })
+
+    norm_cases.sort(key=lambda c: c["case_id"])
+    total_cases = len(norm_cases)
+    derived_counts = {
+        "total_cases": total_cases,
+        "pass_count": pass_count,
+        "fail_count": fail_count,
+        "inconclusive_count": inconclusive_count,
+        "blocked_count": blocked_count,
+    }
+
+    if "counts" in scorecard and scorecard["counts"] is not None:
+        sup_counts = _require_mapping(scorecard["counts"], field_name="scorecard.counts", operation=operation)
+        _reject_unknown_keys(sup_counts, _KNOWN_COUNTS_KEYS, context="scorecard.counts", operation=operation)
+        for ck, expected_val in derived_counts.items():
+            if ck in sup_counts:
+                got_val = _require_strict_int(sup_counts[ck], field_name=f"scorecard.counts.{ck}", min_value=0, max_value=MAX_HELD_OUT_CASES, operation=operation)
+                if got_val != expected_val:
+                    raise CapabilityContractFailure(
+                        "integrity",
+                        f"Supplied scorecard count {ck}={got_val} contradicts derived count {expected_val}",
+                        operation=operation,
+                        integrity_check="scorecard_counts",
+                    )
+
+    # Check dropped failing/held-out cases against authoritative list if provided.
+    if expected_held_out_cases is not None:
+        exp_hashes: set[str] = set()
+        exp_ids: set[str] = set()
+        for idx, ec in enumerate(expected_held_out_cases):
+            ecm = _require_mapping(ec, field_name=f"expected_held_out_cases[{idx}]", operation=operation)
+            exp_ids.add(_require_ascii_id(ecm["case_id"], field_name="expected_held_out_cases.case_id", operation=operation))
+            exp_hashes.add(_require_hex64(ecm["content_hash"], field_name="expected_held_out_cases.content_hash", operation=operation))
+        missing_ids = sorted(exp_ids - seen_case_ids)
+        missing_hashes = sorted(exp_hashes - set(seen_case_hashes.keys()))
+        if missing_ids or missing_hashes:
+            blocking_reasons.append(f"dropped_held_out_cases:{len(missing_ids)}")
+
+    # Rejected hypotheses must be retained (dropping them is a violation).
+    raw_hyps = scorecard["rejected_hypotheses"]
+    if not isinstance(raw_hyps, list):
+        raise CapabilityContractFailure("malformed", "scorecard.rejected_hypotheses must be a list (never null)", operation=operation)
+    norm_hyps: list[dict[str, str]] = []
+    seen_hyp_ids: set[str] = set()
+    for idx, raw_h in enumerate(raw_hyps):
+        hm = _require_mapping(raw_h, field_name=f"scorecard.rejected_hypotheses[{idx}]", operation=operation)
+        _reject_unknown_keys(hm, _KNOWN_HYPOTHESIS_KEYS, context=f"scorecard.rejected_hypotheses[{idx}]", operation=operation)
+        for req in ("hypothesis_id", "reason_rejected", "evidence_ref"):
+            if req not in hm:
+                raise CapabilityContractFailure("malformed", f"rejected_hypotheses[{idx}] missing {req!r}", operation=operation)
+        hid = _require_ascii_id(hm["hypothesis_id"], field_name=f"rejected_hypotheses[{idx}].hypothesis_id", operation=operation)
+        if hid in seen_hyp_ids:
+            raise CapabilityContractFailure("conflict", f"Duplicate hypothesis_id {hid!r} in rejected_hypotheses", operation=operation)
+        seen_hyp_ids.add(hid)
+        norm_hyps.append({
+            "hypothesis_id": hid,
+            "reason_rejected": _require_label(hm["reason_rejected"], field_name=f"rejected_hypotheses[{idx}].reason_rejected", operation=operation),
+            "evidence_ref": _require_ascii_id(hm["evidence_ref"], field_name=f"rejected_hypotheses[{idx}].evidence_ref", operation=operation),
+        })
+    norm_hyps.sort(key=lambda h: h["hypothesis_id"])
+
+    if "expected_rejected_hypothesis_ids" in scorecard and scorecard["expected_rejected_hypothesis_ids"] is not None:
+        raw_exp_h = scorecard["expected_rejected_hypothesis_ids"]
+        if not isinstance(raw_exp_h, list):
+            raise CapabilityContractFailure("malformed", "expected_rejected_hypothesis_ids must be a list", operation=operation)
+        exp_h_ids = {_require_ascii_id(x, field_name="expected_rejected_hypothesis_ids", operation=operation) for x in raw_exp_h}
+        dropped_hyps = sorted(exp_h_ids - seen_hyp_ids)
+        if dropped_hyps:
+            blocking_reasons.append(f"dropped_rejected_hypotheses:{','.join(dropped_hyps)}")
+
+    # Cost (missing reads null/unknown, never 0) + ledger cross-check + contract bounds check.
+    cost_norm, cost_status = _validate_cost_observed(scorecard.get("cost"), operation=operation)
+    cbounds = compiled["cost_bounds"]
+    if cost_norm["steps"] is not None and cost_norm["steps"] > cbounds["max_steps"]:
+        blocking_reasons.append(f"scorecard_cost_steps_exceeds_contract:{cost_norm['steps']}>{cbounds['max_steps']}")
+    if cost_norm["tokens"] is not None and cost_norm["tokens"] > cbounds["max_tokens"]:
+        blocking_reasons.append(f"scorecard_cost_tokens_exceeds_contract:{cost_norm['tokens']}>{cbounds['max_tokens']}")
+    if cost_norm["cap_pct"] is not None and Decimal(cost_norm["cap_pct"]) > Decimal(str(cbounds["max_cap_pct"])):
+        blocking_reasons.append(f"scorecard_cost_cap_pct_exceeds_contract:{cost_norm['cap_pct']}>{cbounds['max_cap_pct']}")
+    if cost_norm["duration_seconds"] is not None and Decimal(cost_norm["duration_seconds"]) > Decimal(str(cbounds["max_duration_seconds"])):
+        blocking_reasons.append(f"scorecard_cost_duration_exceeds_contract:{cost_norm['duration_seconds']}>{cbounds['max_duration_seconds']}")
+
+    ledger_mismatch_reasons: list[str] = []
+    if "ledger_refs" in scorecard and scorecard["ledger_refs"] is not None:
+        lrefs = _require_mapping(scorecard["ledger_refs"], field_name="scorecard.ledger_refs", operation=operation)
+        _reject_unknown_keys(lrefs, _KNOWN_LEDGER_REFS_KEYS, context="scorecard.ledger_refs", operation=operation)
+        if "step_ledger" in lrefs and lrefs["step_ledger"] is not None:
+            sl = _require_mapping(lrefs["step_ledger"], field_name="ledger_refs.step_ledger", operation=operation)
+            _reject_unknown_keys(sl, _KNOWN_STEP_LEDGER_REF_KEYS, context="ledger_refs.step_ledger", operation=operation)
+            if "steps_used" in sl:
+                sl_steps = _require_strict_int(sl["steps_used"], field_name="ledger_refs.step_ledger.steps_used", min_value=0, max_value=MAX_MAX_STEPS * 100, operation=operation)
+                if cost_norm["steps"] is None or cost_norm["steps"] != sl_steps:
+                    ledger_mismatch_reasons.append(f"cost_steps_mismatch_ledger:{cost_norm['steps']}!={sl_steps}")
+        if "budget_ledger" in lrefs and lrefs["budget_ledger"] is not None:
+            bl = _require_mapping(lrefs["budget_ledger"], field_name="ledger_refs.budget_ledger", operation=operation)
+            _reject_unknown_keys(bl, _KNOWN_BUDGET_LEDGER_REF_KEYS, context="ledger_refs.budget_ledger", operation=operation)
+            if "tokens" in bl:
+                bl_tok = _require_strict_int(bl["tokens"], field_name="ledger_refs.budget_ledger.tokens", min_value=0, max_value=MAX_MAX_TOKENS * 100, operation=operation)
+                if cost_norm["tokens"] is None or cost_norm["tokens"] != bl_tok:
+                    ledger_mismatch_reasons.append(f"cost_tokens_mismatch_ledger:{cost_norm['tokens']}!={bl_tok}")
+            if "spend_pct" in bl:
+                bl_pct = _require_decimal(bl["spend_pct"], field_name="ledger_refs.budget_ledger.spend_pct", min_value=Decimal("0"), max_value=Decimal("1000"), operation=operation)
+                if cost_norm["cap_pct"] is None or Decimal(cost_norm["cap_pct"]) != Decimal(bl_pct):
+                    ledger_mismatch_reasons.append(f"cost_cap_pct_mismatch_ledger:{cost_norm['cap_pct']}!={bl_pct}")
+            if "duration_seconds" in bl:
+                bl_dur = _require_decimal(bl["duration_seconds"], field_name="ledger_refs.budget_ledger.duration_seconds", min_value=Decimal("0"), max_value=Decimal("10000000"), operation=operation)
+                if cost_norm["duration_seconds"] is None or Decimal(cost_norm["duration_seconds"]) != Decimal(bl_dur):
+                    ledger_mismatch_reasons.append(f"cost_duration_mismatch_ledger:{cost_norm['duration_seconds']}!={bl_dur}")
+    if ledger_mismatch_reasons:
+        blocking_reasons.extend(ledger_mismatch_reasons)
+
+    # Held-out leakage detection: id match, content_hash match, optional Jaccard near-dup.
+    train_ids: set[str] = set()
+    train_hashes: set[str] = set()
+    train_token_records: list[tuple[str, list[str]]] = []
+    any_train_tokens = False
+
+    if "training_example_ids" in scorecard and scorecard["training_example_ids"] is not None:
+        raw_tids = scorecard["training_example_ids"]
+        if not isinstance(raw_tids, list):
+            raise CapabilityContractFailure("malformed", "training_example_ids must be a list", operation=operation)
+        for item in raw_tids:
+            train_ids.add(_require_ascii_id(item, field_name="training_example_ids", operation=operation))
+
+    if "training_example_hashes" in scorecard and scorecard["training_example_hashes"] is not None:
+        raw_thashes = scorecard["training_example_hashes"]
+        if not isinstance(raw_thashes, list):
+            raise CapabilityContractFailure("malformed", "training_example_hashes must be a list", operation=operation)
+        for item in raw_thashes:
+            train_hashes.add(_require_hex64(item, field_name="training_example_hashes", operation=operation))
+
+    if "training_examples" in scorecard and scorecard["training_examples"] is not None:
+        raw_tex = scorecard["training_examples"]
+        if not isinstance(raw_tex, list):
+            raise CapabilityContractFailure("malformed", "training_examples must be a list", operation=operation)
+        for idx, ex in enumerate(raw_tex):
+            exm = _require_mapping(ex, field_name=f"training_examples[{idx}]", operation=operation)
+            _reject_unknown_keys(exm, _KNOWN_TRAINING_EX_KEYS, context=f"training_examples[{idx}]", operation=operation)
+            eid = _require_ascii_id(exm["example_id"], field_name=f"training_examples[{idx}].example_id", operation=operation)
+            ehash = _require_hex64(exm["content_hash"], field_name=f"training_examples[{idx}].content_hash", operation=operation)
+            train_ids.add(eid)
+            train_hashes.add(ehash)
+            if "content_tokens" in exm and exm["content_tokens"] is not None:
+                toks = _normalize_tokens_list(exm["content_tokens"], field_name=f"training_examples[{idx}].content_tokens", operation=operation)
+                train_token_records.append((eid, toks))
+                any_train_tokens = True
+
+    near_dup_mode = "jaccard_token_similarity" if (any_case_tokens and any_train_tokens) else "declared_opaque_hash_only"
+    leakage_reasons: list[str] = []
+    for c in norm_cases:
+        if c["case_id"] in train_ids:
+            leakage_reasons.append(f"held_out_leakage_id_match:{c['case_id']}")
+        if c["content_hash"] in train_hashes:
+            leakage_reasons.append(f"held_out_leakage_hash_match:{c['case_id']}")
+        if c["content_tokens"] is not None and train_token_records:
+            for tid, ttoks in train_token_records:
+                if _jaccard_similarity(c["content_tokens"], ttoks) >= NEAR_DUPLICATE_JACCARD_THRESHOLD:
+                    leakage_reasons.append(f"held_out_leakage_near_duplicate:{c['case_id']}:{tid}")
+                    break
+    if leakage_reasons:
+        blocking_reasons.extend(leakage_reasons)
+
+    # Incomplete checks: empty set, below min_cases, or failures missing root_cause_id.
+    min_cases = int(eval_surface["min_cases"])
+    if total_cases == 0:
+        incomplete_reasons.append("empty_held_out_set")
+    elif total_cases < min_cases:
+        incomplete_reasons.append(f"insufficient_held_out_cases:{total_cases}<{min_cases}")
+    if missing_root_cause_ids:
+        incomplete_reasons.append(f"missing_root_cause_id:{','.join(sorted(missing_root_cause_ids))}")
+
+    conf_dec = Decimal(str(eval_surface["confidence_level"])).normalize()
+    score_interval = wilson_score_interval(pass_count, total_cases, confidence_level=conf_dec)
+    pass_threshold = Decimal(str(eval_surface["pass_threshold"]))
+    ci_lower = score_interval["ci_lower"]
+    # Grove rule: strict greater-than on lower bound (tie = no promotion).
+    passes_threshold = ci_lower is not None and Decimal(str(ci_lower)) > pass_threshold
+
+    blocking_reasons = sorted(set(blocking_reasons))
+    incomplete_reasons = sorted(set(incomplete_reasons))
+
+    if blocking_reasons:
+        status = "blocked"
+        promotion_eligible = False
+    elif freshness_status == "future":
+        status = "unknown"
+        promotion_eligible = False
+        incomplete_reasons = sorted(set(incomplete_reasons + ["future_dated_scorecard"]))
+    elif freshness_status == "stale":
+        status = "stale"
+        promotion_eligible = False
+        incomplete_reasons = sorted(set(incomplete_reasons + ["stale_scorecard"]))
+    elif incomplete_reasons:
+        status = "incomplete"
+        promotion_eligible = False
+    elif not passes_threshold:
+        status = "below_threshold"
+        promotion_eligible = False
+    else:
+        status = "passed"
+        promotion_eligible = True
+
+    reasons = list(blocking_reasons) + list(incomplete_reasons)
+    if status == "below_threshold":
+        reasons.append(f"ci_lower_not_above_threshold:{ci_lower}<={pass_threshold}")
+
+    core_for_hash: dict[str, Any] = {
+        "schema": CAPABILITY_SCORECARD_SCHEMA,
+        "scorecard_id": scorecard_id,
+        "capability_id": cap_id,
+        "contract_id": sc_contract_id,
+        "contract_version": sc_contract_ver,
+        "contract_hash": sc_contract_hash,
+        "held_out_set_id": sc_set_id,
+        "held_out_set_sha256": sc_set_sha,
+        "evaluated_at_utc": eval_utc_str,
+        "cases": [
+            {
+                "case_id": c["case_id"],
+                "content_hash": c["content_hash"],
+                "outcome": c["outcome"],
+                "root_cause_id": c["root_cause_id"],
+                "duration_seconds": c["duration_seconds"],
+            }
+            for c in norm_cases
+        ],
+        "rejected_hypotheses": norm_hyps,
+        "cost": cost_norm,
+        "counts": derived_counts,
+        "score_interval": score_interval,
+        "pass_threshold": pass_threshold,
+        "min_cases": min_cases,
+        "leakage_detected": len(leakage_reasons) > 0,
+        "leakage_reasons": sorted(set(leakage_reasons)),
+        "near_duplicate_check_mode": near_dup_mode,
+        "missing_root_cause_case_ids": sorted(missing_root_cause_ids),
+        "notes": notes,
+    }
+    scorecard_hash = _canonical_json_bytes_hash(core_for_hash)
+    scorecard_seal = SCORECARD_SEAL_PREFIX + scorecard_hash
+
+    return {
+        **_to_plain_json_value(core_for_hash),
+        "cost_status": cost_status,
+        "freshness_status": freshness_status,
+        "age_seconds": age_seconds,
+        "max_scorecard_age_seconds": max_age_s,
+        "status": status,
+        "promotion_eligible": promotion_eligible,
+        "passes_threshold": passes_threshold,
+        "rejected_hypothesis_count": len(norm_hyps),
+        "blocking_reasons": blocking_reasons,
+        "incomplete_reasons": incomplete_reasons,
+        "reasons": reasons,
+        "absence_claimable": False,
+        "scorecard_hash": scorecard_hash,
+        "scorecard_seal": scorecard_seal,
+    }
+
+
+def evaluate_capability_scorecard(
+    scorecard: Mapping[str, Any],
+    *,
+    contract: Mapping[str, Any],
+    expected_capability_id: str | None = None,
+    now_utc: str | None = None,
+    expected_held_out_cases: list[Mapping[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """Evaluate and seal a deterministic held-out scorecard against a capability contract."""
+    return _evaluate_scorecard_internal(
+        scorecard,
+        contract=contract,
+        expected_capability_id=expected_capability_id,
+        now_utc=now_utc,
+        expected_held_out_cases=expected_held_out_cases,
+        operation="evaluate_capability_scorecard",
+    )
+
+
+def verify_capability_scorecard(
+    scorecard: Mapping[str, Any],
+    *,
+    contract: Mapping[str, Any],
+    expected_capability_id: str | None = None,
+    now_utc: str | None = None,
+    expected_held_out_cases: list[Mapping[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """Re-derive every scorecard metric, interval, leakage flag, and verdict; reject any supplied mismatch."""
+    op = "verify_capability_scorecard"
+    derived = _evaluate_scorecard_internal(
+        scorecard,
+        contract=contract,
+        expected_capability_id=expected_capability_id,
+        now_utc=now_utc,
+        expected_held_out_cases=expected_held_out_cases,
+        operation=op,
+    )
+    if "compliant" in scorecard:
+        sup_comp = _require_strict_bool(scorecard["compliant"], field_name="scorecard.compliant", operation=op)
+        if sup_comp != (derived["status"] == "passed"):
+            raise CapabilityContractFailure(
+                "integrity",
+                f"Forged scorecard.compliant={sup_comp} disagrees with derived status={derived['status']!r}",
+                operation=op,
+                integrity_check="scorecard.compliant",
+            )
+    if "promotion_eligible" in scorecard:
+        sup_pe = _require_strict_bool(scorecard["promotion_eligible"], field_name="scorecard.promotion_eligible", operation=op)
+        if sup_pe != derived["promotion_eligible"]:
+            raise CapabilityContractFailure(
+                "integrity",
+                f"Forged scorecard.promotion_eligible={sup_pe} disagrees with derived {derived['promotion_eligible']}",
+                operation=op,
+                integrity_check="scorecard.promotion_eligible",
+            )
+    if "status" in scorecard:
+        if scorecard["status"] != derived["status"]:
+            raise CapabilityContractFailure(
+                "integrity",
+                f"Forged scorecard.status={scorecard['status']!r} disagrees with derived {derived['status']!r}",
+                operation=op,
+                integrity_check="scorecard.status",
+            )
+    if "absence_claimable" in scorecard and scorecard["absence_claimable"] is not False:
+        raise CapabilityContractFailure(
+            "integrity",
+            "scorecard.absence_claimable must strictly be false",
+            operation=op,
+            integrity_check="scorecard.absence_claimable",
+        )
+    if "score_interval" in scorecard:
+        sup_iv = _require_mapping(scorecard["score_interval"], field_name="scorecard.score_interval", operation=op)
+        if _to_plain_json_value(sup_iv) != derived["score_interval"]:
+            raise CapabilityContractFailure(
+                "integrity",
+                "scorecard.score_interval disagrees with recomputed Wilson score interval",
+                operation=op,
+                integrity_check="scorecard.score_interval",
+            )
+    if "scorecard_hash" in scorecard:
+        dh = _require_hex64(scorecard["scorecard_hash"], field_name="scorecard.scorecard_hash", operation=op)
+        if not hmac.compare_digest(dh, derived["scorecard_hash"]):
+            raise CapabilityContractFailure(
+                "integrity",
+                "scorecard.scorecard_hash mismatch (forged or edited scorecard)",
+                operation=op,
+                integrity_check="scorecard.scorecard_hash",
+            )
+    if "scorecard_seal" in scorecard:
+        ds = scorecard["scorecard_seal"]
+        if not isinstance(ds, str) or not _CAPS_SEAL_RX.fullmatch(ds):
+            raise CapabilityContractFailure("malformed", "scorecard.scorecard_seal must be 'caps:<64 hex>'", operation=op)
+        if not hmac.compare_digest(ds, derived["scorecard_seal"]):
+            raise CapabilityContractFailure(
+                "integrity",
+                "scorecard.scorecard_seal mismatch (forged or edited scorecard)",
+                operation=op,
+                integrity_check="scorecard.scorecard_seal",
+            )
+    return derived
+
+
+def audit_fleet_capability_contracts(
+    repo_root: str | Path,
+    *,
+    contracted_capability_ids: set[str] | frozenset[str] | None = None,
+) -> dict[str, Any]:
+    """Enumerate all fleet recipes and microkernel capabilities dynamically with derived contract counts."""
+    root = Path(repo_root)
+    contracted = set(contracted_capability_ids or ())
+
+    recipes_dir = root / "recipes"
+    recipe_ids: list[str] = []
+    if recipes_dir.is_dir():
+        for rf in sorted(recipes_dir.glob("*.json")):
+            if rf.is_symlink():
+                continue
+            recipe_ids.append(rf.stem)
+
+    harness_caps: list[str] = []
+    for mk_path in sorted(root.glob("harness-*/microkernel.json")):
+        if mk_path.is_symlink():
+            continue
+        doc = strict_read_contract_json(mk_path, operation="audit_fleet_capability_contracts")
+        hname = mk_path.parent.name
+        for cap in doc.get("capabilities") or []:
+            if isinstance(cap, str) and cap.strip():
+                harness_caps.append(f"{hname}:{cap.strip()}")
+
+    recipe_entries = [
+        {"id": rid, "kind": "recipe", "contract_status": "contracted" if rid in contracted else "unknown", "absence_claimable": False}
+        for rid in recipe_ids
+    ]
+    cap_entries = [
+        {"id": cid, "kind": "capability", "contract_status": "contracted" if cid in contracted else "unknown", "absence_claimable": False}
+        for cid in sorted(set(harness_caps))
+    ]
+    all_entries = recipe_entries + cap_entries
+    contracted_count = sum(1 for e in all_entries if e["contract_status"] == "contracted")
+    unknown_count = sum(1 for e in all_entries if e["contract_status"] == "unknown")
+
+    return {
+        "recipe_count": len(recipe_entries),
+        "capability_count": len(cap_entries),
+        "total_count": len(all_entries),
+        "contracted_count": contracted_count,
+        "unknown_count": unknown_count,
+        "all_capabilities_contracted": unknown_count == 0 and len(all_entries) > 0,
+        "all_contracted_claim_blocked": unknown_count > 0 or len(all_entries) == 0,
+        "absence_claimable": False,
+        "recipes_unknown": [e["id"] for e in recipe_entries if e["contract_status"] == "unknown"],
+        "capabilities_unknown": [e["id"] for e in cap_entries if e["contract_status"] == "unknown"],
+        "entries": all_entries,
+    }
+
+
+def check_fleet_all_contracted_claim(fleet_audit: Mapping[str, Any]) -> None:
+    """Block any fleet-level 'all capabilities contracted' claim while any capability reads unknown."""
+    unknown_count = fleet_audit.get("unknown_count")
+    if not isinstance(unknown_count, int) or isinstance(unknown_count, bool) or unknown_count > 0 or fleet_audit.get("total_count", 0) == 0:
+        raise CapabilityContractFailure(
+            "integrity",
+            f"Fleet-level 'all capabilities contracted' claim blocked: {unknown_count} capability/recipe entries read unknown",
+            operation="check_fleet_all_contracted_claim",
+            integrity_check="fleet_all_contracted",
+        )
+
+
+def evaluate_capability_contracts_manifest(
+    manifest: Mapping[str, Any],
+    *,
+    now_utc: str | None = None,
+    repo_root: str | Path | None = None,
+) -> dict[str, Any]:
+    """Evaluate a capability contracts + scorecards manifest and emit a sealed report."""
+    op = "evaluate_capability_contracts_manifest"
+    _require_mapping(manifest, field_name="manifest", operation=op)
+    _reject_unknown_keys(manifest, _KNOWN_MANIFEST_KEYS, context="capability_contracts_manifest", operation=op)
+    if manifest.get("schema") != CAPABILITY_CONTRACTS_MANIFEST_SCHEMA:
+        raise CapabilityContractFailure(
+            "malformed",
+            f"manifest.schema must be {CAPABILITY_CONTRACTS_MANIFEST_SCHEMA!r}",
+            operation=op,
+        )
+    case_id = _require_ascii_id(manifest["case_id"], field_name="manifest.case_id", operation=op)
+    auth_now = now_utc if now_utc is not None else manifest.get("as_of_utc")
+    if auth_now is None:
+        auth_now = utc_now_iso()
+    _, auth_now_str = _parse_iso_utc_strict(auth_now, field_name="as_of_utc", operation=op)
+
+    raw_cases = manifest.get("cases")
+    if not isinstance(raw_cases, list) or not raw_cases:
+        raise CapabilityContractFailure("malformed", "manifest.cases must be a non-empty list", operation=op)
+
+    case_results: list[dict[str, Any]] = []
+    seen_case_ids: set[str] = set()
+    contracted_cap_ids: set[str] = set()
+    counts = {
+        "case_count": 0,
+        "compliant_count": 0,
+        "violation_count": 0,
+        "incomplete_count": 0,
+        "unknown_count": 0,
+        "scorecard_passed_count": 0,
+        "scorecard_blocked_count": 0,
+        "scorecard_incomplete_count": 0,
+        "scorecard_below_threshold_count": 0,
+        "scorecard_stale_or_unknown_count": 0,
+    }
+
+    for idx, rc in enumerate(raw_cases):
+        cm = _require_mapping(rc, field_name=f"manifest.cases[{idx}]", operation=op)
+        _reject_unknown_keys(cm, _KNOWN_MANIFEST_CASE_KEYS, context=f"manifest.cases[{idx}]", operation=op)
+        cid = _require_ascii_id(cm["case_id"], field_name=f"manifest.cases[{idx}].case_id", operation=op)
+        if cid in seen_case_ids:
+            raise CapabilityContractFailure("conflict", f"Duplicate manifest case_id {cid!r}", operation=op)
+        seen_case_ids.add(cid)
+        cap_id = _require_ascii_id(cm["capability_id"], field_name=f"manifest.cases[{idx}].capability_id", operation=op)
+        desc = _require_label(cm.get("description", ""), field_name=f"manifest.cases[{idx}].description", allow_empty=True, operation=op)
+        contract_raw = cm.get("contract")
+        run_raw = cm.get("run_record")
+        check_opts = cm.get("check_options")
+
+        chk = check_run_against_contract(cap_id, contract_raw, run_raw, check_options=check_opts, operation=op)
+        if contract_raw is not None:
+            contracted_cap_ids.add(cap_id)
+
+        verdict = chk["verdict"]
+        counts["case_count"] += 1
+        if verdict == "compliant":
+            counts["compliant_count"] += 1
+        elif verdict == "violation":
+            counts["violation_count"] += 1
+        elif verdict == "incomplete":
+            counts["incomplete_count"] += 1
+        else:
+            counts["unknown_count"] += 1
+
+        sc_result: dict[str, Any] | None = None
+        if "scorecard" in cm and cm["scorecard"] is not None:
+            if contract_raw is None:
+                sc_result = {
+                    "capability_id": cap_id,
+                    "status": "unknown",
+                    "promotion_eligible": False,
+                    "absence_claimable": False,
+                    "reasons": ["no_contract_declared"],
+                }
+                counts["scorecard_stale_or_unknown_count"] += 1
+            else:
+                sc_result = verify_capability_scorecard(
+                    cm["scorecard"],
+                    contract=contract_raw,
+                    expected_capability_id=cap_id,
+                    now_utc=auth_now_str,
+                )
+                sst = sc_result["status"]
+                if sst == "passed":
+                    counts["scorecard_passed_count"] += 1
+                elif sst == "blocked":
+                    counts["scorecard_blocked_count"] += 1
+                elif sst == "incomplete":
+                    counts["scorecard_incomplete_count"] += 1
+                elif sst == "below_threshold":
+                    counts["scorecard_below_threshold_count"] += 1
+                else:
+                    counts["scorecard_stale_or_unknown_count"] += 1
+
+        case_results.append({
+            "case_id": cid,
+            "description": desc,
+            "capability_id": cap_id,
+            "contract_check": chk,
+            "scorecard": sc_result,
+            "contract_status": chk["contract_status"],
+            "verdict": verdict,
+            "absence_claimable": False,
+        })
+
+    if repo_root is not None:
+        fleet_view = audit_fleet_capability_contracts(repo_root, contracted_capability_ids=contracted_cap_ids)
+    else:
+        fleet_caps = list(manifest.get("fleet_capabilities") or [])
+        if fleet_caps:
+            entries = [
+                {"id": _require_ascii_id(fc, field_name="fleet_capabilities", operation=op), "contract_status": "contracted" if fc in contracted_cap_ids else "unknown", "absence_claimable": False}
+                for fc in sorted(set(fleet_caps))
+            ]
+        else:
+            entries = [
+                {"id": cr["capability_id"], "contract_status": "unknown" if cr["contract_status"] == "unknown" else "contracted", "absence_claimable": False}
+                for cr in case_results
+            ]
+        c_cnt = sum(1 for e in entries if e["contract_status"] == "contracted")
+        u_cnt = sum(1 for e in entries if e["contract_status"] == "unknown")
+        fleet_view = {
+            "total_count": len(entries),
+            "contracted_count": c_cnt,
+            "unknown_count": u_cnt,
+            "all_capabilities_contracted": u_cnt == 0 and len(entries) > 0,
+            "all_contracted_claim_blocked": u_cnt > 0 or len(entries) == 0,
+            "absence_claimable": False,
+            "entries": entries,
+        }
+
+    if counts["violation_count"] > 0 or counts["scorecard_blocked_count"] > 0:
+        report_status = "violation"
+    elif counts["incomplete_count"] > 0 or counts["unknown_count"] > 0 or counts["scorecard_incomplete_count"] > 0:
+        report_status = "partial"
+    else:
+        report_status = "compliant"
+
+    report_core: dict[str, Any] = {
+        "schema": CAPABILITY_CONTRACTS_REPORT_SCHEMA,
+        "case_id": case_id,
+        "as_of_utc": auth_now_str,
+        "status": report_status,
+        "counts": counts,
+        "fleet_view": fleet_view,
+        "cases": case_results,
+        "absence_claimable": False,
+        "limitations": list(CAPABILITY_CONTRACTS_LIMITATIONS),
+    }
+    report_hash = _canonical_json_bytes_hash(report_core)
+    return {
+        **report_core,
+        "report_hash": report_hash,
+        "report_seal": REPORT_SEAL_PREFIX + report_hash,
+    }
+
+
 __all__ = [
     "CAPABILITY_CONTRACTS_LIMITATIONS",
+    "CAPABILITY_CONTRACTS_MANIFEST_SCHEMA",
+    "CAPABILITY_CONTRACTS_REPORT_SCHEMA",
     "CAPABILITY_CONTRACT_CHECK_SCHEMA",
     "CAPABILITY_CONTRACT_SCHEMA",
+    "CAPABILITY_SCORECARD_SCHEMA",
     "CONTRACT_CHECK_SEAL_PREFIX",
     "CONTRACT_SEAL_PREFIX",
     "COVERED_CONTRACT_BOUND_KINDS",
@@ -1512,16 +2411,26 @@ __all__ = [
     "MIN_MAX_TOKENS",
     "MIN_PASS_THRESHOLD_FLOOR",
     "MUTATING_TOOL_VERBS",
+    "NEAR_DUPLICATE_JACCARD_THRESHOLD",
+    "REPORT_SEAL_PREFIX",
+    "SCORECARD_SEAL_PREFIX",
     "SUPPORTED_CONFIDENCE_LEVELS",
     "UNWIRED_CONTRACT_SURFACES",
+    "VALID_CASE_OUTCOMES",
     "VALID_NEGATIVE_CONTROL_STATUSES",
     "VALID_VERIFICATION_METHODS",
     "WIRED_CONTRACT_SURFACES",
     "CapabilityContractFailure",
+    "audit_fleet_capability_contracts",
+    "check_fleet_all_contracted_claim",
     "check_run_against_contract",
     "compile_capability_contract",
+    "evaluate_capability_contracts_manifest",
+    "evaluate_capability_scorecard",
     "strict_parse_contract_json",
     "strict_read_contract_json",
     "verify_capability_contract",
+    "verify_capability_scorecard",
     "verify_contract_check_record",
+    "wilson_score_interval",
 ]

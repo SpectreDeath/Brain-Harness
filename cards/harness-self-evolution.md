@@ -89,3 +89,7 @@ Entrypoint: `python .agents/skills/harness-compass/scripts/evo_cli.py`
 
 - [ ] **Pareto Non-Regression**: Reject candidate evolutions that regress safety or latency gates.
 - [ ] **Reviewed Promotion**: Stage proposals externally; never self-modify Brain Harness code unreviewed.
+
+## Declared Limitations & De-Scopes
+
+- **Grove scorecard promotion gate (`evaluate_grove_scorecard_gate`, `run_grove_cycle`)**: gates promotion strictly on a verified capability-contract scorecard (`ci_lower > pass_threshold`; tie or lower-bound-not-above-threshold = no promotion). Missing contract reads `contract_status: unknown` (`ship: false`, `absence_claimable: false`); missing scorecard reads `incomplete` (`ship: false`, `absence_claimable: false`); forged/re-sealed scorecards and cross-capability swaps fail closed. Unkeyed SHA-256 seals (`capc:`, `caps:`, `ev:`, `evob:`) provide tamper-evidence against accidental edits and inconsistent re-seals, not keyed cryptographic authentication; contract provenance is out of scope. Near-duplicate held-out leakage uses Jaccard >= 0.80 when `content_tokens` are supplied on both sides and is declared undetectable over opaque hashes only. Unwired capability-contract surfaces (de-scoped in writing): `dag_runner`, `kuku_mcp_gateway`, `model_gateway`, `step_budget_governor`, `budget_ledger`, `steering_inbox`, `destructive_guard`, `permission_sandbox`, `corpus_to_skill_compiler`, `memory_promotion_gate`.

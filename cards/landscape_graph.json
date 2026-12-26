@@ -2,13 +2,13 @@
   "schema": "compose_core.landscape_graph/1",
   "subject": "spawned-harnesses:landscape",
   "harness_count": 29,
-  "capability_count": 239,
-  "declared_capability_count": 199,
-  "unique_declared_capability_count": 198,
-  "ontology_capability_count": 239,
+  "capability_count": 240,
+  "declared_capability_count": 200,
+  "unique_declared_capability_count": 199,
+  "ontology_capability_count": 240,
   "snap_edge_count": 65,
   "delegation_count": 62,
-  "triple_count": 869,
+  "triple_count": 871,
   "harnesses": {
     "harness-agent-reliability": {
       "harness": "harness-agent-reliability",
@@ -2865,7 +2865,8 @@
         "negative_control_evidence",
         "step_budget_governor",
         "operator_steering_inbox",
-        "policy_compile_canonical_hash"
+        "policy_compile_canonical_hash",
+        "capability_contracts_scorecards"
       ],
       "requires_ports": [
         "json/any"
@@ -2931,7 +2932,9 @@
         "steering-inbox",
         "verify-steering-inbox",
         "policy-compile",
-        "verify-policy"
+        "verify-policy",
+        "capability-contracts",
+        "verify-capability-contract"
       ],
       "domain_tags": [
         "runtime",
@@ -4336,6 +4339,19 @@
         "byzantine",
         "fault tolerance",
         "consensus"
+      ]
+    },
+    "capability_contracts_scorecards": {
+      "id": "capability_contracts_scorecards",
+      "parent": "agent_runtime",
+      "aliases": [
+        "capability contract",
+        "capability contracts",
+        "scorecard",
+        "held out scorecard",
+        "capc:",
+        "caps:",
+        "capability scorecard gate"
       ]
     },
     "card_md_validation": {
@@ -6322,6 +6338,10 @@
     {
       "child": "byzantine_fault_tolerance",
       "parent": "swarm_orchestration"
+    },
+    {
+      "child": "capability_contracts_scorecards",
+      "parent": "agent_runtime"
     },
     {
       "child": "card_md_validation",
@@ -8882,6 +8902,16 @@
       ]
     },
     {
+      "recipe_id": "capability_contracts_kg_chain",
+      "path": "recipes/capability_contracts_kg_chain.json",
+      "description": "Evaluate capability contracts and held-out scorecards with Wilson CI intervals, leakage detection, policy-floor enforcement, shape-over-label posture checks, and fleet unknown enumeration (compliant, violation, incomplete, unknown, passed, below_threshold, blocked), then fuse typed triples into the Knowledge Graph verbatim without upgrading any verdict. Inert data only.",
+      "harnesses": [
+        "harness-runtime-governor",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
       "recipe_id": "change_packet_guard_kg_chain",
       "path": "recipes/change_packet_guard_kg_chain.json",
       "description": "Verify a sha-sealed evidence-carrying change packet (diff, files, tests, receipts with coverage honesty) and evaluate the fail-closed destructive-command guard (exact command+target approval binding, data parsed never executed), then fuse both sets of typed triples into the Knowledge Graph.",
@@ -9658,6 +9688,13 @@
       "subject": "cap:byzantine_fault_tolerance",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:swarm_orchestration",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
+      "subject": "cap:capability_contracts_scorecards",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:agent_runtime",
       "provenance": "comp:capability_ontology",
       "inferred": false
     },
@@ -14682,6 +14719,13 @@
     },
     {
       "subject": "harness-runtime-governor",
+      "predicate": "ACTIVATES",
+      "object": "cap:capability_contracts_scorecards",
+      "provenance": "comp:microkernel:harness-runtime-governor",
+      "inferred": false
+    },
+    {
+      "subject": "harness-runtime-governor",
       "predicate": "REQUIRES",
       "object": "port:json/any",
       "provenance": "comp:microkernel:harness-runtime-governor",
@@ -15748,5 +15792,5 @@
       }
     }
   ],
-  "landscape_sha256": "7b092779c2fccf81e4b1035d96995e35c9730d032a66e8376003c8ac332e961a"
+  "landscape_sha256": "85c82d223aedc2591012b0c2d83af09d83a86b2e2411202b51d748db9331efe1"
 }

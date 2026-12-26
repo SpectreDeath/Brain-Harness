@@ -1,8 +1,8 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 55,
-  "updated_at_utc": "2026-12-26T13:02:23Z",
+  "connection_count": 56,
+  "updated_at_utc": "2026-12-26T12:00:00Z",
   "roots": [],
   "connections": [
     {
@@ -425,6 +425,16 @@
       "description": "Bound fixture harness-runtime-governor/fixtures/budget_ledger_manifest.json",
       "expected_sha256": "60da86dd0bfda938febaff51df919fa676abfbb826c96e2370469141f0d7222e",
       "bound_at_utc": "2026-12-24T17:47:25Z"
+    },
+    {
+      "name": "runtime-governor-capability-contracts-manifest-json",
+      "ref": "conn:runtime-governor-capability-contracts-manifest-json",
+      "kind": "json",
+      "path": "harness-runtime-governor/fixtures/capability_contracts_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-runtime-governor/fixtures/capability_contracts_manifest.json",
+      "expected_sha256": "4d942b6740659e9f43f952afc7c59fbb7f4f4d94e61f7118a26e8a4e591c96ae",
+      "bound_at_utc": "2026-12-26T12:00:00Z"
     },
     {
       "name": "runtime-governor-change-packet-manifest-json",

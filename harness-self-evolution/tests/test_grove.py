@@ -569,3 +569,150 @@ def test_strict_bool_flags_and_min_lower_bound_floor(tmp_path: Path) -> None:
     )
     assert p4.returncode == 2
     assert json.loads(p4.stderr)["failure_kind"] == "selection"
+
+
+# ── Decepticon #6: Grove scorecard promotion gate wiring ────────────────────
+
+
+def _make_grove_contract_and_scorecard(
+    *,
+    cap_id: str = "cap-grove-1",
+    pass_count: int = 10,
+    total_cases: int = 10,
+    threshold: float = 0.6,
+    leak_hash: bool = False,
+) -> tuple[dict, dict]:
+    import hashlib
+    import sys as _sys
+
+    repo = HARNESS_ROOT.parent
+    if str(repo) not in _sys.path:
+        _sys.path.insert(0, str(repo))
+    from _compose.capability_contracts import (
+        CAPABILITY_CONTRACT_SCHEMA,
+        CAPABILITY_SCORECARD_SCHEMA,
+        compile_capability_contract,
+        evaluate_capability_scorecard,
+    )
+
+    def _h(s: str) -> str:
+        return hashlib.sha256(s.encode("utf-8")).hexdigest()
+
+    contract = compile_capability_contract({
+        "schema": CAPABILITY_CONTRACT_SCHEMA,
+        "contract_id": f"cc-{cap_id}",
+        "capability_id": cap_id,
+        "contract_version": "1.0.0",
+        "label": "Subject-Grove-1",
+        "issued_at_utc": "2026-12-26T10:00:00Z",
+        "permitted_tools": ["read_file"],
+        "permitted_services": ["fs.read"],
+        "permitted_environment": {
+            "read_only": True,
+            "network": {"loopback_only": True, "allow_remote_tls": False, "allowed_hosts": []},
+            "filesystem_roots": ["workspace/grove"],
+        },
+        "declared_effects": {"needs": {"services": ["fs.read"]}, "fails": {"errors": ["io"]}},
+        "evidence_required": {"captures_required": True, "receipts_required": True, "negative_control_required": True},
+        "verification_method": "held_out_eval",
+        "eval_surface": {
+            "held_out_set_id": f"hs-{cap_id}",
+            "held_out_set_sha256": _h(f"hs-{cap_id}"),
+            "min_cases": total_cases,
+            "pass_threshold": threshold,
+        },
+        "cost_bounds": {"max_steps": 20, "max_tokens": 10000, "max_cap_pct": 25, "max_duration_seconds": 120},
+    })
+    cases = []
+    for i in range(total_cases):
+        if i < pass_count:
+            cases.append({"case_id": f"g-{i:02d}", "content_hash": _h(f"gc-{i}"), "outcome": "pass"})
+        else:
+            cases.append({"case_id": f"g-{i:02d}", "content_hash": _h(f"gc-{i}"), "outcome": "fail", "root_cause_id": f"rc-{i}"})
+    sc_raw = {
+        "schema": CAPABILITY_SCORECARD_SCHEMA,
+        "scorecard_id": f"sc-{cap_id}",
+        "capability_id": cap_id,
+        "contract_id": contract["contract_id"],
+        "contract_version": contract["contract_version"],
+        "contract_hash": contract["contract_hash"],
+        "held_out_set_id": f"hs-{cap_id}",
+        "held_out_set_sha256": _h(f"hs-{cap_id}"),
+        "evaluated_at_utc": "2026-12-26T11:00:00Z",
+        "cases": cases,
+        "rejected_hypotheses": [{"hypothesis_id": "hyp-g-1", "reason_rejected": "No uplift", "evidence_ref": "ev-g-1"}],
+        "cost": {"steps": 4, "tokens": 900, "cap_pct": 5, "duration_seconds": 8},
+    }
+    if leak_hash:
+        sc_raw["training_examples"] = [{"example_id": "train-leak", "content_hash": cases[0]["content_hash"]}]
+    sc = evaluate_capability_scorecard(sc_raw, contract=contract, now_utc="2026-12-26T12:00:00Z")
+    sealed = {**sc_raw, "scorecard_hash": sc["scorecard_hash"], "scorecard_seal": sc["scorecard_seal"], "score_interval": sc["score_interval"]}
+    return contract, sealed
+
+
+def test_grove_scorecard_gate_and_card_parity() -> None:
+    from evo_core import evaluate_grove_scorecard_gate
+
+    lesson = parse_correction_to_lesson({"tool_name": "search_tool", "corrected_guidance": "Always cite.", "example_id": "t1"})
+    prop = propose_tool_instruction_revision(_prior_rev(), [lesson])["facets"]["grove_revision_proposal"]["data"]
+    now = "2026-12-26T12:00:00Z"
+
+    # Passing scorecard (10/10, ci_lower=0.722467 > 0.60) => ship=True.
+    c_ok, sc_ok = _make_grove_contract_and_scorecard(pass_count=10, total_cases=10, threshold=0.6)
+    g_ok = evaluate_grove_scorecard_gate(prop, scorecard=sc_ok, contract=c_ok, now_utc=now)["facets"]["grove_scorecard_gate"]["data"]
+    assert g_ok["ship"] is True
+    assert g_ok["decision"] == "ship"
+    assert g_ok["absence_claimable"] is False
+
+    # Below threshold / tie => ship=False.
+    c_low, sc_low = _make_grove_contract_and_scorecard(pass_count=6, total_cases=10, threshold=0.6)
+    g_low = evaluate_grove_scorecard_gate(prop, scorecard=sc_low, contract=c_low, now_utc=now)["facets"]["grove_scorecard_gate"]["data"]
+    assert g_low["ship"] is False
+    assert g_low["decision"] == "no_ship_below_threshold"
+
+    # Leakage => blocked, ship=False.
+    c_lk, sc_lk = _make_grove_contract_and_scorecard(pass_count=10, total_cases=10, threshold=0.6, leak_hash=True)
+    g_lk = evaluate_grove_scorecard_gate(prop, scorecard=sc_lk, contract=c_lk, now_utc=now)["facets"]["grove_scorecard_gate"]["data"]
+    assert g_lk["ship"] is False
+    assert g_lk["scorecard_status"] == "blocked"
+    assert g_lk["leakage_detected"] is True
+
+    # Missing contract => unknown, ship=False.
+    g_none = evaluate_grove_scorecard_gate(prop, scorecard=sc_ok, contract=None, now_utc=now)["facets"]["grove_scorecard_gate"]["data"]
+    assert g_none["ship"] is False
+    assert g_none["contract_status"] == "unknown"
+    assert g_none["absence_claimable"] is False
+
+    # Forged scorecard rejected fail-closed.
+    with pytest.raises(TargetFailure) as exc:
+        evaluate_grove_scorecard_gate(prop, scorecard={**sc_low, "promotion_eligible": True}, contract=c_low, now_utc=now)
+    assert exc.value.failure_kind == "integrity"
+
+    # run_grove_cycle overrides ship=True when scorecard blocks + KG preserves verdict verbatim.
+    cycle = run_grove_cycle({
+        "case_id": "GROVE-SC-CYCLE-1",
+        "prior_revision": _prior_rev(),
+        "corrections": [{"tool_name": "search_tool", "corrected_guidance": "Always cite.", "example_id": "t1"}],
+        "held_out_examples": [
+            {"example_id": "h1", "baseline_score": 0.2, "candidate_score": 0.9},
+            {"example_id": "h2", "baseline_score": 0.3, "candidate_score": 0.9},
+            {"example_id": "h3", "baseline_score": 0.2, "candidate_score": 0.8},
+            {"example_id": "h4", "baseline_score": 0.25, "candidate_score": 0.85},
+        ],
+        "capability_contract": c_lk,
+        "scorecard": sc_lk,
+        "now_utc": now,
+    })
+    assert cycle["grove_summary"]["ship"] is False
+    assert cycle["grove_summary"]["decision"] == "no_ship_scorecard_blocked"
+    assert cycle["grove_summary"]["active_revision_id"] == "search_tool@r1"
+    preds = {(t["predicate"], t["object"]) for t in cycle["kg_triples"]["triples"]}
+    assert ("scorecard_status", "blocked") in preds
+    assert ("scorecard_ship", "false") in preds
+    assert ("scorecard_absence_claimable", "false") in preds
+
+    # Byte-for-byte CARD copy parity for harness-self-evolution.
+    card_src = (HARNESS_ROOT / "CARD.md").read_text(encoding="utf-8")
+    card_mirror = (HARNESS_ROOT.parent / "cards" / "harness-self-evolution.md").read_text(encoding="utf-8")
+    assert card_src == card_mirror
+    assert "Grove scorecard promotion gate" in card_src

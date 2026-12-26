@@ -755,5 +755,121 @@ def test_descope_diff_forms_declared_in_limitations_and_card(tmp_path: Path) -> 
         assert token in card, token
 
 
+# ── Decepticon #6: capability-contract wiring on change packets ─────────────
+
+
+def _sample_cap_contract(cap_id: str = "cap-pkt-1") -> dict[str, object]:
+    from gov_core import CAPABILITY_CONTRACT_SCHEMA, compile_capability_contract
+
+    return compile_capability_contract({
+        "schema": CAPABILITY_CONTRACT_SCHEMA,
+        "contract_id": f"cc-{cap_id}",
+        "capability_id": cap_id,
+        "contract_version": "1.0.0",
+        "label": "Subject-Pkt-1",
+        "issued_at_utc": "2026-12-26T10:00:00Z",
+        "permitted_tools": ["read_file"],
+        "permitted_services": ["fs.read"],
+        "permitted_environment": {
+            "read_only": True,
+            "network": {"loopback_only": True, "allow_remote_tls": False, "allowed_hosts": []},
+            "filesystem_roots": ["workspace/pkt"],
+        },
+        "declared_effects": {"needs": {"services": ["fs.read"]}, "fails": {"errors": ["io"]}},
+        "evidence_required": {"captures_required": True, "receipts_required": True, "negative_control_required": True},
+        "verification_method": "hybrid_deterministic_and_eval",
+        "eval_surface": {
+            "held_out_set_id": "hs-pkt-1",
+            "held_out_set_sha256": sha256_hex("hs-pkt-1"),
+            "min_cases": 1,
+            "pass_threshold": 0.5,
+        },
+        "cost_bounds": {"max_steps": 10, "max_tokens": 5000, "max_cap_pct": 10, "max_duration_seconds": 60},
+    })
+
+
+def _sample_cap_run(contract: dict[str, object], **overrides: object) -> dict[str, object]:
+    run: dict[str, object] = {
+        "run_id": "run-pkt-1",
+        "capability_id": contract["capability_id"],
+        "contract_hash": contract["contract_hash"],
+        "contract_seal": contract["contract_seal"],
+        "tools_used": ["read_file"],
+        "services_used": ["fs.read"],
+        "evidence": {
+            "captures_present": True,
+            "capture_hashes": [sha256_hex("pkt-cap")],
+            "receipts_present": True,
+            "receipt_ids": ["rec-pkt-1"],
+            "negative_control_present": True,
+            "negative_control_status": "verified",
+        },
+    }
+    run.update(overrides)
+    return run
+
+
+def test_change_packet_capability_contract_wiring_matrix(tmp_path: Path) -> None:
+    contract = _sample_cap_contract()
+
+    # 1. Compliant capability claim stays verified, absence_claimable=False.
+    spec, root = _build_workspace(tmp_path / "ok")
+    spec["capability_contracts"] = {"cap-pkt-1": contract}
+    spec["claims"][0]["capability_id"] = "cap-pkt-1"
+    spec["claims"][0]["capability_run"] = _sample_cap_run(contract)
+    spec["packet_seal"] = compute_packet_seal(spec, base_dir=root, now_utc=NOW_UTC)
+    data = evaluate_change_packet(spec, base_dir=root, now_utc=NOW_UTC)["facets"]["change_packet"]["data"]
+    assert data["status"] == "verified"
+    assert data["complete"] is True
+    assert data["absence_claimable"] is False
+    assert data["capability_contract_absence_claimable"] is False
+    assert data["claims"][0]["capability_contract_verdict"] == "compliant"
+
+    # 2. Missing contract => unknown, packet cannot read complete.
+    spec_u, root_u = _build_workspace(tmp_path / "unknown")
+    spec_u["declared_status"] = "incomplete"
+    spec_u["claims"][0]["asserted"] = None
+    spec_u["claims"][0]["capability_id"] = "cap-uncontracted"
+    spec_u["packet_seal"] = compute_packet_seal(spec_u, base_dir=root_u, now_utc=NOW_UTC)
+    du = evaluate_change_packet(spec_u, base_dir=root_u, now_utc=NOW_UTC)["facets"]["change_packet"]["data"]
+    assert du["complete"] is False
+    assert du["absence_claimable"] is False
+    assert du["contract_unknown_claims"] == ["claim-alpha"]
+    assert du["claims"][0]["capability_contract_verdict"] == "unknown"
+
+    # 3. Tool violation => blocked, never complete.
+    spec_v, root_v = _build_workspace(tmp_path / "violation")
+    spec_v["declared_status"] = "incomplete"
+    spec_v["claims"][0]["asserted"] = None
+    spec_v["capability_contracts"] = {"cap-pkt-1": contract}
+    spec_v["claims"][0]["capability_id"] = "cap-pkt-1"
+    spec_v["claims"][0]["capability_run"] = _sample_cap_run(contract, tools_used=["writeFile"])
+    spec_v["packet_seal"] = compute_packet_seal(spec_v, base_dir=root_v, now_utc=NOW_UTC)
+    dv = evaluate_change_packet(spec_v, base_dir=root_v, now_utc=NOW_UTC)["facets"]["change_packet"]["data"]
+    assert dv["status"] == "blocked"
+    assert dv["complete"] is False
+    assert dv["contract_violation_claims"] == ["claim-alpha"]
+
+    # 4. Incomplete contract evidence => unverified, never complete.
+    spec_i, root_i = _build_workspace(tmp_path / "incomplete")
+    spec_i["declared_status"] = "incomplete"
+    spec_i["claims"][0]["asserted"] = None
+    spec_i["capability_contracts"] = {"cap-pkt-1": contract}
+    spec_i["claims"][0]["capability_id"] = "cap-pkt-1"
+    spec_i["claims"][0]["capability_run"] = _sample_cap_run(contract, evidence=None)
+    spec_i["packet_seal"] = compute_packet_seal(spec_i, base_dir=root_i, now_utc=NOW_UTC)
+    di = evaluate_change_packet(spec_i, base_dir=root_i, now_utc=NOW_UTC)["facets"]["change_packet"]["data"]
+    assert di["complete"] is False
+    assert di["contract_incomplete_claims"] == ["claim-alpha"]
+
+    # 5. Surface-local widening override keys blocked fail-closed.
+    for bad_key in ("allow_violations", "skip_contract", "contract_override"):
+        spec_bad, root_bad = _build_workspace(tmp_path / f"bad_{bad_key}")
+        spec_bad["claims"][0][bad_key] = True
+        with pytest.raises(TargetFailure) as exc:
+            evaluate_change_packet(spec_bad, base_dir=root_bad, now_utc=NOW_UTC)
+        assert exc.value.failure_kind == "malformed"
+
+
 
 

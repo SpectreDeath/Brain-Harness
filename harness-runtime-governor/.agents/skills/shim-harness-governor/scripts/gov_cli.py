@@ -44,6 +44,7 @@ from gov_core import (
     restore_task_workspace,
     run_blood_effects_manifest,
     run_budget_ledger_manifest,
+    run_capability_contracts_manifest,
     run_change_packet_manifest,
     run_destructive_guard_manifest,
     run_gov_pipeline,
@@ -55,6 +56,7 @@ from gov_core import (
     run_step_budget_manifest,
     run_task_workspace_manifest,
     strict_read_json,
+    verify_capability_contract_file,
     verify_claim_bundle_file,
     verify_policy_artifact_or_report_file,
     verify_replay_token_file,
@@ -621,6 +623,63 @@ def cmd_verify_policy(
             expected_hash=expected_hash,
             as_of_utc=now_utc,
             max_compile_age_seconds=max_age_seconds,
+            budgets=Budgets(),
+        ),
+        output,
+    )
+
+
+@cli.command("capability-contracts")
+@click.argument("manifest", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--now-utc", default=None, help="Override evaluation UTC timestamp (ISO-8601).")
+@click.option("--repo-root", type=click.Path(exists=True, file_okay=False, path_type=Path), default=None, help="Optional repo root for live fleet capability/recipe audit.")
+@click.option("--detail", type=click.Choice(["auto", "summary", "complete"]), default="summary", show_default=True)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_capability_contracts(
+    manifest: Path,
+    now_utc: str | None,
+    repo_root: Path | None,
+    detail: str,
+    output: Path | None,
+) -> None:
+    """Evaluate capability contracts, held-out scorecards, fleet unknown counts & export KG triples verbatim."""
+    report = run_capability_contracts_manifest(
+        manifest,
+        now_utc=now_utc,
+        budgets=Budgets(),
+        repo_root=repo_root,
+    )
+    if detail == "summary":
+        emit_json({k: v for k, v in report.items() if k not in ("bundle", "kg_triples")}, output)
+    else:
+        emit_json(deliver_budgeted_result(report, detail=detail), output)
+
+
+@cli.command("verify-capability-contract")
+@click.argument("contract_json", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--capability-id", default=None, help="Expected capability ID (rejects cross-capability swap).")
+@click.option("--run-file", type=click.Path(exists=True, dir_okay=False, path_type=Path), default=None)
+@click.option("--scorecard-file", type=click.Path(exists=True, dir_okay=False, path_type=Path), default=None)
+@click.option("--now-utc", default=None, help="Override verification UTC timestamp (ISO-8601).")
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_verify_capability_contract(
+    contract_json: Path,
+    capability_id: str | None,
+    run_file: Path | None,
+    scorecard_file: Path | None,
+    now_utc: str | None,
+    output: Path | None,
+) -> None:
+    """Verify a capability contract and optional run record / scorecard from disk fail-closed."""
+    emit_json(
+        verify_capability_contract_file(
+            contract_json,
+            capability_id=capability_id,
+            run_file=run_file,
+            scorecard_file=scorecard_file,
+            now_utc=now_utc,
             budgets=Budgets(),
         ),
         output,

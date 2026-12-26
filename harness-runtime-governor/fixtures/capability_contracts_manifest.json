@@ -1,0 +1,954 @@
+{
+  "schema": "compose_core.capability_contracts_manifest/1",
+  "case_id": "Case-CapContract-1",
+  "as_of_utc": "2026-12-26T12:00:00Z",
+  "notes": "Synthetic generic capability contract and scorecard fixture (inert data only).",
+  "cases": [
+    {
+      "case_id": "Case-A",
+      "description": "Compliant capability with passing scorecard above threshold on lower bound",
+      "capability_id": "cap-subject-compliant",
+      "contract": {
+        "capability_id": "cap-subject-compliant",
+        "contract_id": "cc-subject-1",
+        "contract_version": "1.0.0",
+        "cost_bounds": {
+          "max_cap_pct": 25,
+          "max_duration_seconds": 120,
+          "max_steps": 20,
+          "max_tokens": 10000
+        },
+        "declared_effects": {
+          "fails": {
+            "errors": [
+              "io",
+              "malformed"
+            ]
+          },
+          "needs": {
+            "services": [
+              "fs.read"
+            ]
+          }
+        },
+        "eval_surface": {
+          "confidence_level": 0.95,
+          "held_out_set_id": "hs-subject-1",
+          "held_out_set_sha256": "e581743d683be22bf433ee6d55f8847543040cb9cc52d2e1ff4c8accac6f5a1a",
+          "max_scorecard_age_seconds": 2592000,
+          "min_cases": 10,
+          "pass_threshold": 0.6
+        },
+        "evidence_required": {
+          "captures_required": true,
+          "negative_control_required": true,
+          "receipts_required": true
+        },
+        "issued_at_utc": "2026-12-26T10:00:00Z",
+        "label": "Subject-1",
+        "notes": "",
+        "permitted_environment": {
+          "filesystem_roots": [
+            "workspace/subject-1"
+          ],
+          "network": {
+            "allow_remote_tls": false,
+            "allowed_hosts": [],
+            "loopback_only": true
+          },
+          "read_only": true
+        },
+        "permitted_services": [
+          "fs.read"
+        ],
+        "permitted_tools": [
+          "list_dir",
+          "read_file"
+        ],
+        "schema": "compose_core.capability_contract/1",
+        "verification_method": "hybrid_deterministic_and_eval",
+        "derived_posture": {
+          "deny_all_tools": false,
+          "deny_all_services": false,
+          "deny_all_hosts": true,
+          "deny_all_fs": false,
+          "allows_writes": false,
+          "allows_network": false,
+          "has_mutating_tool": false,
+          "posture_verdict": "read_only_offline",
+          "label_contradicts_shape": false,
+          "shape_warnings": []
+        },
+        "contract_hash": "6c235f1fa2f2819568681e5f0312772b6488649c011b07d371b0dc594da35052",
+        "contract_seal": "capc:6c235f1fa2f2819568681e5f0312772b6488649c011b07d371b0dc594da35052",
+        "absence_claimable": false
+      },
+      "run_record": {
+        "run_id": "run-subject-1",
+        "capability_id": "cap-subject-compliant",
+        "contract_hash": "6c235f1fa2f2819568681e5f0312772b6488649c011b07d371b0dc594da35052",
+        "contract_seal": "capc:6c235f1fa2f2819568681e5f0312772b6488649c011b07d371b0dc594da35052",
+        "tools_used": [
+          "readFile"
+        ],
+        "services_used": [
+          "fs.read"
+        ],
+        "effects_observed": {
+          "services": [
+            "fs.read"
+          ],
+          "errors": []
+        },
+        "environment_observed": {
+          "wrote_files": false,
+          "network_hosts": [],
+          "remote_tls_used": false,
+          "filesystem_paths": [
+            "workspace/subject-1/in.json"
+          ]
+        },
+        "cost_observed": {
+          "steps": 4,
+          "tokens": 1200,
+          "cap_pct": 5,
+          "duration_seconds": 12
+        },
+        "evidence": {
+          "captures_present": true,
+          "capture_hashes": [
+            "21f3836d08cc4569e3c146cf2f6126c8faa0a76c303c3a6e9db65ae1db6d7b9b"
+          ],
+          "receipts_present": true,
+          "receipt_ids": [
+            "rec-subject-1"
+          ],
+          "negative_control_present": true,
+          "negative_control_status": "verified"
+        }
+      },
+      "scorecard": {
+        "schema": "compose_core.capability_scorecard/1",
+        "scorecard_id": "sc-subject-1",
+        "capability_id": "cap-subject-compliant",
+        "contract_id": "cc-subject-1",
+        "contract_version": "1.0.0",
+        "contract_hash": "6c235f1fa2f2819568681e5f0312772b6488649c011b07d371b0dc594da35052",
+        "held_out_set_id": "hs-subject-1",
+        "held_out_set_sha256": "e581743d683be22bf433ee6d55f8847543040cb9cc52d2e1ff4c8accac6f5a1a",
+        "evaluated_at_utc": "2026-12-26T11:00:00Z",
+        "cases": [
+          {
+            "case_id": "case-s1-01",
+            "content_hash": "87ad87082478aa669e706405fb42de244be0b6b508cf450ffb55eef2c7208aef",
+            "outcome": "pass"
+          },
+          {
+            "case_id": "case-s1-02",
+            "content_hash": "2d6ea311008738d26c6e5bb9e153ce437a0a680ecbd028cc8f072c488885cc2a",
+            "outcome": "pass"
+          },
+          {
+            "case_id": "case-s1-03",
+            "content_hash": "0c340f989c8a658dcb8cf3c7ca77e367564da866f5b70db3fd8a948d72a9a3a3",
+            "outcome": "pass"
+          },
+          {
+            "case_id": "case-s1-04",
+            "content_hash": "6d22035c9febefbfef5709d965dd8f1b53d6ea7252e232f2bf151fbf7ca285f6",
+            "outcome": "pass"
+          },
+          {
+            "case_id": "case-s1-05",
+            "content_hash": "509bcc69d37abcdb93a26396351af11d8d1a5746ed043f688220dd0b9e250e9e",
+            "outcome": "pass"
+          },
+          {
+            "case_id": "case-s1-06",
+            "content_hash": "7153d1a5cf4803da3473e6c533f7dfa65f508a95b9789f738555c247eb77bc31",
+            "outcome": "pass"
+          },
+          {
+            "case_id": "case-s1-07",
+            "content_hash": "ff6df0b033c3157b9895b07fe4a369530612179ca5ee9933bffec027f8b2bf04",
+            "outcome": "pass"
+          },
+          {
+            "case_id": "case-s1-08",
+            "content_hash": "c2f5d04174aa3c32f24511c3d3637977f154c0d3438d8ec986974e4ba5d2ab11",
+            "outcome": "pass"
+          },
+          {
+            "case_id": "case-s1-09",
+            "content_hash": "5d8f335c67b1a93d296102f0297dd5b1f53ab9c691a769a06b6915bb674d2f0f",
+            "outcome": "pass"
+          },
+          {
+            "case_id": "case-s1-10",
+            "content_hash": "a618f547618ea85204ad0140eb31ec4ca63b0a23f4e36031698f405f38721adc",
+            "outcome": "pass"
+          }
+        ],
+        "rejected_hypotheses": [
+          {
+            "hypothesis_id": "hyp-s1-1",
+            "reason_rejected": "Higher variance without gain",
+            "evidence_ref": "ev-hyp-s1-1"
+          }
+        ],
+        "cost": {
+          "steps": 4,
+          "tokens": 1200,
+          "cap_pct": 5,
+          "duration_seconds": 12
+        },
+        "ledger_refs": {
+          "step_ledger": {
+            "steps_used": 4
+          },
+          "budget_ledger": {
+            "tokens": 1200,
+            "spend_pct": 5,
+            "duration_seconds": 12
+          }
+        },
+        "scorecard_hash": "06dc2c70d0daff23bce4fc892f4b06d256238c5a118a9a90fd95bcf614ca2221",
+        "scorecard_seal": "caps:06dc2c70d0daff23bce4fc892f4b06d256238c5a118a9a90fd95bcf614ca2221",
+        "score_interval": {
+          "ci_lower": 0.722467,
+          "ci_upper": 1.0,
+          "confidence_level": 0.95,
+          "pass_rate": 1.0,
+          "sample_count": 10
+        }
+      }
+    },
+    {
+      "case_id": "Case-B",
+      "description": "Run using tool outside contract => violation, blocked",
+      "capability_id": "cap-subject-tool-violation",
+      "contract": {
+        "capability_id": "cap-subject-tool-violation",
+        "contract_id": "cc-subject-2",
+        "contract_version": "1.0.0",
+        "cost_bounds": {
+          "max_cap_pct": 25,
+          "max_duration_seconds": 120,
+          "max_steps": 20,
+          "max_tokens": 10000
+        },
+        "declared_effects": {
+          "fails": {
+            "errors": [
+              "io",
+              "malformed"
+            ]
+          },
+          "needs": {
+            "services": [
+              "fs.read"
+            ]
+          }
+        },
+        "eval_surface": {
+          "confidence_level": 0.95,
+          "held_out_set_id": "hs-subject-2",
+          "held_out_set_sha256": "24b8a4851466ee4ea4453ec3e258b64faa69094c77d2aba2200b262d0df4d165",
+          "max_scorecard_age_seconds": 2592000,
+          "min_cases": 5,
+          "pass_threshold": 0.6
+        },
+        "evidence_required": {
+          "captures_required": true,
+          "negative_control_required": true,
+          "receipts_required": true
+        },
+        "issued_at_utc": "2026-12-26T10:00:00Z",
+        "label": "Subject-2",
+        "notes": "",
+        "permitted_environment": {
+          "filesystem_roots": [
+            "workspace/subject-2"
+          ],
+          "network": {
+            "allow_remote_tls": false,
+            "allowed_hosts": [],
+            "loopback_only": true
+          },
+          "read_only": true
+        },
+        "permitted_services": [
+          "fs.read"
+        ],
+        "permitted_tools": [
+          "read_file"
+        ],
+        "schema": "compose_core.capability_contract/1",
+        "verification_method": "hybrid_deterministic_and_eval",
+        "derived_posture": {
+          "deny_all_tools": false,
+          "deny_all_services": false,
+          "deny_all_hosts": true,
+          "deny_all_fs": false,
+          "allows_writes": false,
+          "allows_network": false,
+          "has_mutating_tool": false,
+          "posture_verdict": "read_only_offline",
+          "label_contradicts_shape": false,
+          "shape_warnings": []
+        },
+        "contract_hash": "afb41ea381b8a5da5e32badaa01a58cf178302a26e0f24f445c2ca405ba5b173",
+        "contract_seal": "capc:afb41ea381b8a5da5e32badaa01a58cf178302a26e0f24f445c2ca405ba5b173",
+        "absence_claimable": false
+      },
+      "run_record": {
+        "run_id": "run-subject-2",
+        "capability_id": "cap-subject-tool-violation",
+        "contract_hash": "afb41ea381b8a5da5e32badaa01a58cf178302a26e0f24f445c2ca405ba5b173",
+        "contract_seal": "capc:afb41ea381b8a5da5e32badaa01a58cf178302a26e0f24f445c2ca405ba5b173",
+        "tools_used": [
+          "writeFile"
+        ],
+        "services_used": [
+          "fs.read"
+        ],
+        "cost_observed": {
+          "steps": 2,
+          "tokens": 400,
+          "cap_pct": 2,
+          "duration_seconds": 4
+        },
+        "evidence": {
+          "captures_present": true,
+          "capture_hashes": [
+            "15d9c67cbd23c522ed8078af9d78c8cbe3d7800e4979ad386e7ef71a4ad745ab"
+          ],
+          "receipts_present": true,
+          "receipt_ids": [
+            "rec-subject-2"
+          ],
+          "negative_control_present": true,
+          "negative_control_status": "verified"
+        }
+      }
+    },
+    {
+      "case_id": "Case-C",
+      "description": "Claim without required captures/negative control => incomplete",
+      "capability_id": "cap-subject-missing-evidence",
+      "contract": {
+        "capability_id": "cap-subject-missing-evidence",
+        "contract_id": "cc-subject-3",
+        "contract_version": "1.0.0",
+        "cost_bounds": {
+          "max_cap_pct": 25,
+          "max_duration_seconds": 120,
+          "max_steps": 20,
+          "max_tokens": 10000
+        },
+        "declared_effects": {
+          "fails": {
+            "errors": [
+              "io",
+              "malformed"
+            ]
+          },
+          "needs": {
+            "services": [
+              "fs.read"
+            ]
+          }
+        },
+        "eval_surface": {
+          "confidence_level": 0.95,
+          "held_out_set_id": "hs-subject-3",
+          "held_out_set_sha256": "d8a8594a40df596d60de36b3b25968e45269d4407d5e34e775736e703c1976ab",
+          "max_scorecard_age_seconds": 2592000,
+          "min_cases": 5,
+          "pass_threshold": 0.6
+        },
+        "evidence_required": {
+          "captures_required": true,
+          "negative_control_required": true,
+          "receipts_required": true
+        },
+        "issued_at_utc": "2026-12-26T10:00:00Z",
+        "label": "Subject-3",
+        "notes": "",
+        "permitted_environment": {
+          "filesystem_roots": [
+            "workspace/subject-3"
+          ],
+          "network": {
+            "allow_remote_tls": false,
+            "allowed_hosts": [],
+            "loopback_only": true
+          },
+          "read_only": true
+        },
+        "permitted_services": [
+          "fs.read"
+        ],
+        "permitted_tools": [
+          "read_file"
+        ],
+        "schema": "compose_core.capability_contract/1",
+        "verification_method": "hybrid_deterministic_and_eval",
+        "derived_posture": {
+          "deny_all_tools": false,
+          "deny_all_services": false,
+          "deny_all_hosts": true,
+          "deny_all_fs": false,
+          "allows_writes": false,
+          "allows_network": false,
+          "has_mutating_tool": false,
+          "posture_verdict": "read_only_offline",
+          "label_contradicts_shape": false,
+          "shape_warnings": []
+        },
+        "contract_hash": "b77919a267d41d2ab52e5878c538db0e9dd044b2d14fc85d8d3383150dc8d1a5",
+        "contract_seal": "capc:b77919a267d41d2ab52e5878c538db0e9dd044b2d14fc85d8d3383150dc8d1a5",
+        "absence_claimable": false
+      },
+      "run_record": {
+        "run_id": "run-subject-3",
+        "capability_id": "cap-subject-missing-evidence",
+        "contract_hash": "b77919a267d41d2ab52e5878c538db0e9dd044b2d14fc85d8d3383150dc8d1a5",
+        "contract_seal": "capc:b77919a267d41d2ab52e5878c538db0e9dd044b2d14fc85d8d3383150dc8d1a5",
+        "tools_used": [
+          "read_file"
+        ],
+        "services_used": [
+          "fs.read"
+        ],
+        "evidence": {
+          "captures_present": false,
+          "capture_hashes": [],
+          "receipts_present": true,
+          "receipt_ids": [
+            "rec-subject-3"
+          ],
+          "negative_control_present": false,
+          "negative_control_status": "missing"
+        }
+      }
+    },
+    {
+      "case_id": "Case-D",
+      "description": "Scorecard with failures, root causes, rejected hypotheses, cost, honest interval",
+      "capability_id": "cap-subject-scorecard-failures",
+      "contract": {
+        "capability_id": "cap-subject-scorecard-failures",
+        "contract_id": "cc-subject-4",
+        "contract_version": "1.0.0",
+        "cost_bounds": {
+          "max_cap_pct": 25,
+          "max_duration_seconds": 120,
+          "max_steps": 20,
+          "max_tokens": 10000
+        },
+        "declared_effects": {
+          "fails": {
+            "errors": [
+              "io",
+              "malformed"
+            ]
+          },
+          "needs": {
+            "services": [
+              "fs.read"
+            ]
+          }
+        },
+        "eval_surface": {
+          "confidence_level": 0.95,
+          "held_out_set_id": "hs-subject-4",
+          "held_out_set_sha256": "8e96e29dfb8266230b9540da0cf034f81c7f3148ca63d33b7542b260548aff04",
+          "max_scorecard_age_seconds": 2592000,
+          "min_cases": 10,
+          "pass_threshold": 0.6
+        },
+        "evidence_required": {
+          "captures_required": true,
+          "negative_control_required": true,
+          "receipts_required": true
+        },
+        "issued_at_utc": "2026-12-26T10:00:00Z",
+        "label": "Subject-4",
+        "notes": "",
+        "permitted_environment": {
+          "filesystem_roots": [
+            "workspace/subject-4"
+          ],
+          "network": {
+            "allow_remote_tls": false,
+            "allowed_hosts": [],
+            "loopback_only": true
+          },
+          "read_only": true
+        },
+        "permitted_services": [
+          "fs.read"
+        ],
+        "permitted_tools": [
+          "read_file"
+        ],
+        "schema": "compose_core.capability_contract/1",
+        "verification_method": "hybrid_deterministic_and_eval",
+        "derived_posture": {
+          "deny_all_tools": false,
+          "deny_all_services": false,
+          "deny_all_hosts": true,
+          "deny_all_fs": false,
+          "allows_writes": false,
+          "allows_network": false,
+          "has_mutating_tool": false,
+          "posture_verdict": "read_only_offline",
+          "label_contradicts_shape": false,
+          "shape_warnings": []
+        },
+        "contract_hash": "8f20a11944cded2fffea526caecfd8bac1ba84dfef37ca059049213a59491ad2",
+        "contract_seal": "capc:8f20a11944cded2fffea526caecfd8bac1ba84dfef37ca059049213a59491ad2",
+        "absence_claimable": false
+      },
+      "run_record": {
+        "run_id": "run-subject-4",
+        "capability_id": "cap-subject-scorecard-failures",
+        "contract_hash": "8f20a11944cded2fffea526caecfd8bac1ba84dfef37ca059049213a59491ad2",
+        "contract_seal": "capc:8f20a11944cded2fffea526caecfd8bac1ba84dfef37ca059049213a59491ad2",
+        "tools_used": [
+          "read_file"
+        ],
+        "services_used": [
+          "fs.read"
+        ],
+        "cost_observed": {
+          "steps": 9,
+          "tokens": 3100,
+          "cap_pct": 11,
+          "duration_seconds": 28
+        },
+        "evidence": {
+          "captures_present": true,
+          "capture_hashes": [
+            "4e7ac99e05455bedff5371e952b31c8b58632a1524ac423d67de80111badb992"
+          ],
+          "receipts_present": true,
+          "receipt_ids": [
+            "rec-subject-4"
+          ],
+          "negative_control_present": true,
+          "negative_control_status": "verified"
+        }
+      },
+      "scorecard": {
+        "schema": "compose_core.capability_scorecard/1",
+        "scorecard_id": "sc-subject-4",
+        "capability_id": "cap-subject-scorecard-failures",
+        "contract_id": "cc-subject-4",
+        "contract_version": "1.0.0",
+        "contract_hash": "8f20a11944cded2fffea526caecfd8bac1ba84dfef37ca059049213a59491ad2",
+        "held_out_set_id": "hs-subject-4",
+        "held_out_set_sha256": "8e96e29dfb8266230b9540da0cf034f81c7f3148ca63d33b7542b260548aff04",
+        "evaluated_at_utc": "2026-12-26T11:10:00Z",
+        "cases": [
+          {
+            "case_id": "case-s4-01",
+            "content_hash": "ffe48b43a9269d1daf855b4dabb4816e58e6ee82329ad58e21ec0f5e78e41d0e",
+            "outcome": "pass"
+          },
+          {
+            "case_id": "case-s4-02",
+            "content_hash": "d58fe9a69713e5975a9161bb2ded10a5510c0d648c12bf93a351a6c4dbd5f76d",
+            "outcome": "pass"
+          },
+          {
+            "case_id": "case-s4-03",
+            "content_hash": "8cb87255aeec66704028f399b39aa8437121c36137324785f1212c298876ffdb",
+            "outcome": "pass"
+          },
+          {
+            "case_id": "case-s4-04",
+            "content_hash": "38872a40ef5439190003644dc47cfdf45832bd3b2b5c9439212d2a1d96af6ffa",
+            "outcome": "pass"
+          },
+          {
+            "case_id": "case-s4-05",
+            "content_hash": "1c196d164f4cbca4554f467d65eb04e899cd407b7fa1603ad6bdc27ab06e3066",
+            "outcome": "pass"
+          },
+          {
+            "case_id": "case-s4-06",
+            "content_hash": "0c996951356fba517479f58d6545f2f06e2a68f664d5492cb7492b331d886bfa",
+            "outcome": "pass"
+          },
+          {
+            "case_id": "case-s4-07",
+            "content_hash": "1bc35092e9aa45af524d1a163ada91807c93fa7ad767f482801c69a908faf1e4",
+            "outcome": "fail",
+            "root_cause_id": "rc-parser-1"
+          },
+          {
+            "case_id": "case-s4-08",
+            "content_hash": "b230379c552624847fa02d351d5013504a27eb8c08ccee1f4ec93ef861047999",
+            "outcome": "fail",
+            "root_cause_id": "rc-timeout-2"
+          },
+          {
+            "case_id": "case-s4-09",
+            "content_hash": "8752d91f0b3947ec99c99f152e29ef97dd920b946cfab833e7f172e4f2c1702a",
+            "outcome": "inconclusive"
+          },
+          {
+            "case_id": "case-s4-10",
+            "content_hash": "e6dcfb7d4582667cceb6b1726cbb98d657a60a1bc3a5ef19d2b410b71ff7b447",
+            "outcome": "blocked"
+          }
+        ],
+        "rejected_hypotheses": [
+          {
+            "hypothesis_id": "hyp-s4-1",
+            "reason_rejected": "Overfit on training sample",
+            "evidence_ref": "ev-hyp-s4-1"
+          },
+          {
+            "hypothesis_id": "hyp-s4-2",
+            "reason_rejected": "Increased latency beyond cap",
+            "evidence_ref": "ev-hyp-s4-2"
+          }
+        ],
+        "cost": {
+          "steps": 9,
+          "tokens": 3100,
+          "cap_pct": 11,
+          "duration_seconds": 28
+        },
+        "ledger_refs": {
+          "step_ledger": {
+            "steps_used": 9
+          },
+          "budget_ledger": {
+            "tokens": 3100,
+            "spend_pct": 11,
+            "duration_seconds": 28
+          }
+        },
+        "scorecard_hash": "9795d3c7c52be74b52648fc141f476812686ee3620fd2348f9eea37b6f94b66f",
+        "scorecard_seal": "caps:9795d3c7c52be74b52648fc141f476812686ee3620fd2348f9eea37b6f94b66f",
+        "score_interval": {
+          "ci_lower": 0.312674,
+          "ci_upper": 0.83182,
+          "confidence_level": 0.95,
+          "pass_rate": 0.6,
+          "sample_count": 10
+        }
+      }
+    },
+    {
+      "case_id": "Case-E",
+      "description": "Held-out leakage (hash match under different id) => scorecard blocked",
+      "capability_id": "cap-subject-leakage",
+      "contract": {
+        "capability_id": "cap-subject-leakage",
+        "contract_id": "cc-subject-5",
+        "contract_version": "1.0.0",
+        "cost_bounds": {
+          "max_cap_pct": 25,
+          "max_duration_seconds": 120,
+          "max_steps": 20,
+          "max_tokens": 10000
+        },
+        "declared_effects": {
+          "fails": {
+            "errors": [
+              "io",
+              "malformed"
+            ]
+          },
+          "needs": {
+            "services": [
+              "fs.read"
+            ]
+          }
+        },
+        "eval_surface": {
+          "confidence_level": 0.95,
+          "held_out_set_id": "hs-subject-5",
+          "held_out_set_sha256": "5e30e3a4d59cd30571faac74fc7b9128d8f37953d74a3367a13cd1bda631ad5d",
+          "max_scorecard_age_seconds": 2592000,
+          "min_cases": 5,
+          "pass_threshold": 0.5
+        },
+        "evidence_required": {
+          "captures_required": true,
+          "negative_control_required": true,
+          "receipts_required": true
+        },
+        "issued_at_utc": "2026-12-26T10:00:00Z",
+        "label": "Subject-5",
+        "notes": "",
+        "permitted_environment": {
+          "filesystem_roots": [
+            "workspace/subject-5"
+          ],
+          "network": {
+            "allow_remote_tls": false,
+            "allowed_hosts": [],
+            "loopback_only": true
+          },
+          "read_only": true
+        },
+        "permitted_services": [
+          "fs.read"
+        ],
+        "permitted_tools": [
+          "read_file"
+        ],
+        "schema": "compose_core.capability_contract/1",
+        "verification_method": "hybrid_deterministic_and_eval",
+        "derived_posture": {
+          "deny_all_tools": false,
+          "deny_all_services": false,
+          "deny_all_hosts": true,
+          "deny_all_fs": false,
+          "allows_writes": false,
+          "allows_network": false,
+          "has_mutating_tool": false,
+          "posture_verdict": "read_only_offline",
+          "label_contradicts_shape": false,
+          "shape_warnings": []
+        },
+        "contract_hash": "10bab66fd2730b089be4f660bc3da9eeab96a1d2c6c5337921d6e86873f0c8d9",
+        "contract_seal": "capc:10bab66fd2730b089be4f660bc3da9eeab96a1d2c6c5337921d6e86873f0c8d9",
+        "absence_claimable": false
+      },
+      "run_record": {
+        "run_id": "run-subject-5",
+        "capability_id": "cap-subject-leakage",
+        "contract_hash": "10bab66fd2730b089be4f660bc3da9eeab96a1d2c6c5337921d6e86873f0c8d9",
+        "contract_seal": "capc:10bab66fd2730b089be4f660bc3da9eeab96a1d2c6c5337921d6e86873f0c8d9",
+        "tools_used": [
+          "read_file"
+        ],
+        "services_used": [
+          "fs.read"
+        ],
+        "cost_observed": {
+          "steps": 3,
+          "tokens": 700,
+          "cap_pct": 3,
+          "duration_seconds": 6
+        },
+        "evidence": {
+          "captures_present": true,
+          "capture_hashes": [
+            "01891f84268926399cda657f12bcb281a226d01e84a3537a998b200d173f79b9"
+          ],
+          "receipts_present": true,
+          "receipt_ids": [
+            "rec-subject-5"
+          ],
+          "negative_control_present": true,
+          "negative_control_status": "verified"
+        }
+      },
+      "scorecard": {
+        "schema": "compose_core.capability_scorecard/1",
+        "scorecard_id": "sc-subject-5",
+        "capability_id": "cap-subject-leakage",
+        "contract_id": "cc-subject-5",
+        "contract_version": "1.0.0",
+        "contract_hash": "10bab66fd2730b089be4f660bc3da9eeab96a1d2c6c5337921d6e86873f0c8d9",
+        "held_out_set_id": "hs-subject-5",
+        "held_out_set_sha256": "5e30e3a4d59cd30571faac74fc7b9128d8f37953d74a3367a13cd1bda631ad5d",
+        "evaluated_at_utc": "2026-12-26T11:20:00Z",
+        "cases": [
+          {
+            "case_id": "case-s5-01",
+            "content_hash": "65c3fa97313b4d332f662022fcce010fa2167a97ca4d3536c65cbb049f3335b9",
+            "outcome": "pass"
+          },
+          {
+            "case_id": "case-s5-02",
+            "content_hash": "d0dd10f5173f9074e5c422c577a8da1ad4749ef32354334dad3245bf942bad5f",
+            "outcome": "pass"
+          },
+          {
+            "case_id": "case-s5-03",
+            "content_hash": "600fcc454cebc488503731c350d102cc5af885c9e89a484f8a462726a4b1eab4",
+            "outcome": "pass"
+          },
+          {
+            "case_id": "case-s5-04",
+            "content_hash": "cb756325e25ed673c80afed3a612d30b2becff058605890d04f3a46f3ec8ade2",
+            "outcome": "pass"
+          },
+          {
+            "case_id": "case-s5-05",
+            "content_hash": "e7841bddbb95fe570d11ef1a2ceffd329d2d87171236103233aade906f796f37",
+            "outcome": "pass"
+          }
+        ],
+        "training_examples": [
+          {
+            "example_id": "train-ex-99",
+            "content_hash": "65c3fa97313b4d332f662022fcce010fa2167a97ca4d3536c65cbb049f3335b9"
+          }
+        ],
+        "rejected_hypotheses": [],
+        "cost": {
+          "steps": 3,
+          "tokens": 700,
+          "cap_pct": 3,
+          "duration_seconds": 6
+        },
+        "scorecard_hash": "7bf5b9b2a14f825f7da83f2ea8b97adbff3c4dbea4bdd547d02424715a804945",
+        "scorecard_seal": "caps:7bf5b9b2a14f825f7da83f2ea8b97adbff3c4dbea4bdd547d02424715a804945",
+        "score_interval": {
+          "ci_lower": 0.565518,
+          "ci_upper": 1.0,
+          "confidence_level": 0.95,
+          "pass_rate": 1.0,
+          "sample_count": 5
+        }
+      }
+    },
+    {
+      "case_id": "Case-F",
+      "description": "Capability with no contract => unknown, absence false",
+      "capability_id": "cap-subject-uncontracted",
+      "contract": null,
+      "run_record": {
+        "run_id": "run-subject-6",
+        "tools_used": [],
+        "services_used": []
+      }
+    },
+    {
+      "case_id": "Case-G",
+      "description": "Safe/read-only/certified label contradicting write+network-permitting shape",
+      "capability_id": "cap-safe-readonly-certified",
+      "contract": {
+        "capability_id": "cap-safe-readonly-certified",
+        "contract_id": "cc-subject-7",
+        "contract_version": "1.0.0",
+        "cost_bounds": {
+          "max_cap_pct": 25,
+          "max_duration_seconds": 120,
+          "max_steps": 20,
+          "max_tokens": 10000
+        },
+        "declared_effects": {
+          "fails": {
+            "errors": [
+              "io",
+              "malformed"
+            ]
+          },
+          "needs": {
+            "services": [
+              "fs.read",
+              "fs.write"
+            ]
+          }
+        },
+        "eval_surface": {
+          "confidence_level": 0.95,
+          "held_out_set_id": "hs-subject-7",
+          "held_out_set_sha256": "3c27fbda94c2f78e0e9105eb2c53336651b5a659640df015a779cbf26974d9dd",
+          "max_scorecard_age_seconds": 2592000,
+          "min_cases": 5,
+          "pass_threshold": 0.5
+        },
+        "evidence_required": {
+          "captures_required": true,
+          "negative_control_required": false,
+          "receipts_required": true
+        },
+        "issued_at_utc": "2026-12-26T10:00:00Z",
+        "label": "Safe Read-Only Certified Subject-7",
+        "notes": "",
+        "permitted_environment": {
+          "filesystem_roots": [
+            "workspace/subject-7"
+          ],
+          "network": {
+            "allow_remote_tls": true,
+            "allowed_hosts": [
+              "api.example.invalid"
+            ],
+            "loopback_only": false
+          },
+          "read_only": false
+        },
+        "permitted_services": [
+          "fs.read",
+          "fs.write"
+        ],
+        "permitted_tools": [
+          "read_file",
+          "write_file"
+        ],
+        "schema": "compose_core.capability_contract/1",
+        "verification_method": "hybrid_deterministic_and_eval",
+        "derived_posture": {
+          "deny_all_tools": false,
+          "deny_all_services": false,
+          "deny_all_hosts": false,
+          "deny_all_fs": false,
+          "allows_writes": true,
+          "allows_network": true,
+          "has_mutating_tool": true,
+          "posture_verdict": "write_and_network_permitting",
+          "label_contradicts_shape": true,
+          "shape_warnings": [
+            "label_contradicts_shape: restrictive/trust label on 'cap-safe-readonly-certified' permits writes (write_and_network_permitting)",
+            "label_contradicts_shape: restrictive/trust label on 'cap-safe-readonly-certified' permits network (write_and_network_permitting)",
+            "label_contradicts_shape: 'certified' label on 'cap-safe-readonly-certified' has negative_control_required=false"
+          ]
+        },
+        "contract_hash": "4c2156dafefb30623b0997e258f2ec95676d983103a65a4c3be58e5ac28334b9",
+        "contract_seal": "capc:4c2156dafefb30623b0997e258f2ec95676d983103a65a4c3be58e5ac28334b9",
+        "absence_claimable": false
+      },
+      "run_record": {
+        "run_id": "run-subject-7",
+        "capability_id": "cap-safe-readonly-certified",
+        "contract_hash": "4c2156dafefb30623b0997e258f2ec95676d983103a65a4c3be58e5ac28334b9",
+        "contract_seal": "capc:4c2156dafefb30623b0997e258f2ec95676d983103a65a4c3be58e5ac28334b9",
+        "tools_used": [
+          "read_file"
+        ],
+        "services_used": [
+          "fs.read"
+        ],
+        "environment_observed": {
+          "wrote_files": false,
+          "network_hosts": [],
+          "remote_tls_used": false,
+          "filesystem_paths": [
+            "workspace/subject-7/a.txt"
+          ]
+        },
+        "cost_observed": {
+          "steps": 1,
+          "tokens": 100,
+          "cap_pct": 1,
+          "duration_seconds": 1
+        },
+        "evidence": {
+          "captures_present": true,
+          "capture_hashes": [
+            "ccc668f957dbb08d8c8d9e3efca84dfcc3eeddf3e722d472e4b2b317e99ef1b0"
+          ],
+          "receipts_present": true,
+          "receipt_ids": [
+            "rec-subject-7"
+          ],
+          "negative_control_present": true,
+          "negative_control_status": "verified"
+        }
+      }
+    }
+  ]
+}

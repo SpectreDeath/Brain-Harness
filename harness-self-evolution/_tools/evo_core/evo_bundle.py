@@ -74,6 +74,19 @@ def export_knowledge_graph_triples(bundle: dict[str, Any]) -> dict[str, Any]:
         rb = (facets.get("grove_rollback") or {}).get("data") or {}
         if rb.get("rollback_applied"):
             triples.append({"subject": str(rb["rolled_back_from"]), "predicate": "rolled_back_to", "object": str(rb["restored_revision_id"]), "provenance": ev_id, "inferred": False})
+        sg = (facets.get("grove_scorecard_gate") or {}).get("data") or {}
+        if sg.get("proposal_id"):
+            pid = str(sg["proposal_id"])
+            # Preserve scorecard gate verdict and interval verbatim — never upgrade blocked/incomplete/unknown/below_threshold.
+            triples.append({"subject": pid, "predicate": "scorecard_gate_decision", "object": str(sg["decision"]), "provenance": ev_id, "inferred": True})
+            triples.append({"subject": pid, "predicate": "scorecard_status", "object": str(sg["scorecard_status"]), "provenance": ev_id, "inferred": False})
+            triples.append({"subject": pid, "predicate": "scorecard_ship", "object": str(bool(sg.get("ship", False))).lower(), "provenance": ev_id, "inferred": True})
+            triples.append({"subject": pid, "predicate": "scorecard_absence_claimable", "object": "false", "provenance": ev_id, "inferred": False})
+            si = sg.get("score_interval") or {}
+            if si.get("ci_lower") is not None:
+                triples.append({"subject": pid, "predicate": "scorecard_ci_lower", "object": str(si["ci_lower"]), "provenance": ev_id, "inferred": False})
+            if si.get("ci_upper") is not None:
+                triples.append({"subject": pid, "predicate": "scorecard_ci_upper", "object": str(si["ci_upper"]), "provenance": ev_id, "inferred": False})
     return {"schema": "evo_core.kg_triples/1", "subject": root, "triple_count": len(triples), "triples": triples}
 
 

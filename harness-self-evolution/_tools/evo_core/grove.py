@@ -15,15 +15,26 @@ import json
 import math
 from pathlib import Path
 import re
+import sys
 from typing import Any, Sequence
 
 from .envelope import CoverageDeclaration, canonical_json, make_envelope, make_facet, make_signature, sha256_hex
 from .io_guard import Budgets, TargetFailure, bounded_read_json
 from .meta_harness_loop import assert_no_test_leakage
 
+_REPO_ROOT = Path(__file__).resolve().parents[3]
+if (_REPO_ROOT / "_compose" / "capability_contracts.py").is_file() and str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+from _compose.capability_contracts import (  # noqa: E402
+    CapabilityContractFailure,
+    verify_capability_scorecard,
+)
+
 GROVE_LESSON_SCHEMA = "evo_core.grove_lesson/1"
 GROVE_PROPOSAL_SCHEMA = "evo_core.grove_proposal/1"
 GROVE_AB_GATE_SCHEMA = "evo_core.grove_ab_gate/1"
+GROVE_SCORECARD_GATE_SCHEMA = "evo_core.grove_scorecard_gate/1"
 GROVE_STATE_SCHEMA = "evo_core.grove_state/1"
 
 MAX_TEXT_FIELD_BYTES = 8192
@@ -683,6 +694,152 @@ def evaluate_grove_ab_test(
     )
 
 
+def evaluate_grove_scorecard_gate(
+    proposal: dict[str, Any],
+    *,
+    scorecard: dict[str, Any] | None,
+    contract: dict[str, Any] | None,
+    expected_capability_id: str | None = None,
+    now_utc: str | None = None,
+    source_label: str = "<grove_scorecard_gate>",
+) -> dict[str, Any]:
+    """Gate a Grove promotion proposal on a verified capability-contract scorecard (lower bound > threshold)."""
+    if not isinstance(proposal, dict) or proposal.get("schema") != GROVE_PROPOSAL_SCHEMA:
+        raise TargetFailure("malformed", f"Expected proposal with schema {GROVE_PROPOSAL_SCHEMA!r}", operation="evaluate_grove_scorecard_gate")
+
+    if contract is None:
+        gate_data: dict[str, Any] = {
+            "schema": GROVE_SCORECARD_GATE_SCHEMA,
+            "proposal_id": proposal["proposal_id"],
+            "tool_name": proposal["tool_name"],
+            "capability_id": expected_capability_id,
+            "ship": False,
+            "decision": "no_ship_contract_unknown",
+            "contract_status": "unknown",
+            "contract_hash": None,
+            "scorecard_status": "unknown",
+            "scorecard_hash": None,
+            "scorecard_seal": None,
+            "score_interval": None,
+            "pass_threshold": None,
+            "case_count": 0,
+            "min_cases": None,
+            "rejected_hypothesis_count": 0,
+            "leakage_detected": False,
+            "reasons": ["no_contract_declared"],
+            "absence_claimable": False,
+        }
+        cov = CoverageDeclaration(scope="reflection", status="unknown", omitted_count=1)
+    elif scorecard is None:
+        gate_data = {
+            "schema": GROVE_SCORECARD_GATE_SCHEMA,
+            "proposal_id": proposal["proposal_id"],
+            "tool_name": proposal["tool_name"],
+            "capability_id": expected_capability_id or contract.get("capability_id"),
+            "ship": False,
+            "decision": "no_ship_scorecard_missing",
+            "contract_status": "contracted",
+            "contract_hash": contract.get("contract_hash"),
+            "scorecard_status": "incomplete",
+            "scorecard_hash": None,
+            "scorecard_seal": None,
+            "score_interval": None,
+            "pass_threshold": (contract.get("eval_surface") or {}).get("pass_threshold"),
+            "case_count": 0,
+            "min_cases": (contract.get("eval_surface") or {}).get("min_cases"),
+            "rejected_hypothesis_count": 0,
+            "leakage_detected": False,
+            "reasons": ["missing_scorecard"],
+            "absence_claimable": False,
+        }
+        cov = CoverageDeclaration(scope="reflection", status="partial", omitted_count=1)
+    else:
+        try:
+            sc = verify_capability_scorecard(
+                scorecard,
+                contract=contract,
+                expected_capability_id=expected_capability_id,
+                now_utc=now_utc,
+            )
+        except CapabilityContractFailure as exc:
+            kind_map = {"malformed": "malformed", "conflict": "conflict", "integrity": "integrity", "access": "access", "selection": "selection"}
+            raise TargetFailure(
+                kind_map.get(exc.failure_kind, "integrity"),
+                exc.reason,
+                operation="evaluate_grove_scorecard_gate",
+                integrity_check=exc.integrity_check,
+            ) from exc
+
+        ship = bool(sc["promotion_eligible"])
+        sst = str(sc["status"])
+        if ship:
+            decision = "ship"
+            cov = CoverageDeclaration.complete("reflection")
+        elif sst == "blocked":
+            decision = "no_ship_scorecard_blocked"
+            cov = CoverageDeclaration(scope="reflection", status="partial", omitted_count=1)
+        elif sst == "incomplete":
+            decision = "no_ship_scorecard_incomplete"
+            cov = CoverageDeclaration(scope="reflection", status="partial", omitted_count=1)
+        elif sst == "stale":
+            decision = "no_ship_scorecard_stale"
+            cov = CoverageDeclaration(scope="reflection", status="unknown", omitted_count=1)
+        elif sst == "unknown":
+            decision = "no_ship_scorecard_unknown"
+            cov = CoverageDeclaration(scope="reflection", status="unknown", omitted_count=1)
+        else:
+            decision = "no_ship_below_threshold"
+            cov = CoverageDeclaration.complete("reflection")
+
+        gate_data = {
+            "schema": GROVE_SCORECARD_GATE_SCHEMA,
+            "proposal_id": proposal["proposal_id"],
+            "tool_name": proposal["tool_name"],
+            "capability_id": sc["capability_id"],
+            "ship": ship,
+            "decision": decision,
+            "contract_status": "contracted",
+            "contract_hash": sc["contract_hash"],
+            "scorecard_status": sst,
+            "scorecard_hash": sc["scorecard_hash"],
+            "scorecard_seal": sc["scorecard_seal"],
+            "score_interval": sc["score_interval"],
+            "pass_threshold": sc["pass_threshold"],
+            "case_count": sc["counts"]["total_cases"],
+            "min_cases": sc["min_cases"],
+            "rejected_hypothesis_count": sc["rejected_hypothesis_count"],
+            "leakage_detected": sc["leakage_detected"],
+            "reasons": list(sc["reasons"]),
+            "absence_claimable": False,
+        }
+
+    return make_envelope(
+        target_path=source_label,
+        detected_kind="grove_scorecard_gate",
+        facets={
+            "grove_scorecard_gate": make_facet(
+                "grove_scorecard_gate",
+                gate_data,
+                coverage=cov,
+                item_count=gate_data["case_count"],
+            )
+        },
+        signatures=[
+            make_signature(
+                "grove_scorecard_gate",
+                gate_data["decision"],
+                {
+                    "proposal_id": proposal["proposal_id"],
+                    "ship": gate_data["ship"],
+                    "scorecard_status": gate_data["scorecard_status"],
+                },
+            )
+        ],
+        source_mode="derived",
+        sha256=sha256_hex(canonical_json(gate_data)),
+    )
+
+
 def rollback_grove_revision(
     state: dict[str, Any],
     *,
@@ -818,6 +975,37 @@ def run_grove_cycle(
     gate_data = gate_env["facets"]["grove_ab_gate"]["data"]
 
     envelopes = [lessons_env, proposal_env, gate_env]
+    scorecard_gate_summary: dict[str, Any] | None = None
+    effective_ship = bool(gate_data["ship"])
+    effective_decision = str(gate_data["decision"])
+    effective_active_id = str(gate_data["active_revision"]["revision_id"])
+
+    if "capability_contract" in manifest or "scorecard" in manifest:
+        sc_gate_env = evaluate_grove_scorecard_gate(
+            proposal_data,
+            scorecard=manifest.get("scorecard"),
+            contract=manifest.get("capability_contract"),
+            expected_capability_id=manifest.get("capability_id"),
+            now_utc=manifest.get("now_utc"),
+            source_label=f"{source_label}:scorecard_gate",
+        )
+        envelopes.append(sc_gate_env)
+        sc_gate_data = sc_gate_env["facets"]["grove_scorecard_gate"]["data"]
+        scorecard_gate_summary = {
+            "decision": sc_gate_data["decision"],
+            "ship": sc_gate_data["ship"],
+            "contract_status": sc_gate_data["contract_status"],
+            "scorecard_status": sc_gate_data["scorecard_status"],
+            "score_interval": sc_gate_data["score_interval"],
+            "pass_threshold": sc_gate_data["pass_threshold"],
+            "leakage_detected": sc_gate_data["leakage_detected"],
+            "absence_claimable": False,
+        }
+        if not sc_gate_data["ship"]:
+            effective_ship = False
+            effective_decision = str(sc_gate_data["decision"])
+            effective_active_id = str(proposal_data["rollback_target"]["revision_id"])
+
     rollback_summary: dict[str, Any] | None = None
     if gate_data["rollback"] and active_is_candidate:
         current_active = {
@@ -856,16 +1044,17 @@ def run_grove_cycle(
             "tool_name": proposal_data["tool_name"],
             "base_revision_id": proposal_data["base_revision_id"],
             "candidate_revision_id": proposal_data["candidate_revision_id"],
-            "decision": gate_data["decision"],
-            "ship": gate_data["ship"],
+            "decision": effective_decision,
+            "ship": effective_ship,
             "rollback": gate_data["rollback"],
             "mean_delta": gate_data["mean_delta"],
             "ci_lower": gate_data["ci_lower"],
             "ci_upper": gate_data["ci_upper"],
             "confidence_level": gate_data["confidence_level"],
             "min_lower_bound": gate_data["min_lower_bound"],
-            "active_revision_id": gate_data["active_revision"]["revision_id"],
+            "active_revision_id": effective_active_id,
             "rollback_detail": rollback_summary,
+            **({"scorecard_gate": scorecard_gate_summary} if scorecard_gate_summary is not None else {}),
         },
         "kg_triples_count": kg_triples["triple_count"],
         "kg_triples": kg_triples,

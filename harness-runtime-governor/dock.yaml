@@ -170,3 +170,13 @@ entrypoints:
         fixtures/policy_compile_manifest.json --now-utc 2026-12-26T12:00:00Z --detail summary
       workdir: .
       expected_output: Case-PolicyCompile-1
+  capability-contracts-fixtures:
+    description: Evaluate capability contracts, held-out scorecards with Wilson CI
+      intervals, leakage detection, fleet unknown enumeration, and KG export (pure
+      stdlib, inert data only).
+    write_path: false
+    steps:
+    - command: python .agents/skills/shim-harness-governor/scripts/gov_cli.py capability-contracts
+        fixtures/capability_contracts_manifest.json --now-utc 2026-12-26T12:00:00Z --detail summary
+      workdir: .
+      expected_output: Case-CapContract-1
