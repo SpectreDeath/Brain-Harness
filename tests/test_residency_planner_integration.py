@@ -21,6 +21,7 @@ if str(_CTX_TOOLS) not in sys.path:
 from _compose import knowledge_image as ki  # noqa: E402
 from _compose import residency_planner as rp  # noqa: E402
 from ctx_core import run_residency_manifest  # noqa: E402
+from ctx_core.residency_planner import evaluate_residency_manifest  # noqa: E402
 
 _FIXTURE = _REPO_ROOT / "harness-context-economizer" / "fixtures" / "residency_manifest.json"
 _RECIPE = _REPO_ROOT / "recipes" / "residency_planner_kg_chain.json"
@@ -208,5 +209,59 @@ def test_cli_recipe_and_card_parity(tmp_path: Path) -> None:
         "live_model_kv_cache",
         "absence_claimable: false",
         "recipes/residency_planner_kg_chain.json",
+        "PROFILE_SEED_SCORE_CAP",
+        "unbudgeted_item_cost_metadata_only",
     ):
         assert phrase in c1
+
+
+def test_wrapper_manifest_strictness_item0() -> None:
+    base = json.loads(_FIXTURE.read_text(encoding="utf-8"))
+
+    # Every KG triple exported by wrapper is source_rederived
+    report = evaluate_residency_manifest(base, as_of_utc="2026-12-26T12:00:00Z")
+    ver_vals = {
+        t["object"] for t in report["kg_triples"]["triples"] if t["predicate"] == "residency_export_verification"
+    }
+    assert ver_vals == {"source_rederived"}
+
+    # Duplicate case_id rejected (no double-counted case_count or triples)
+    dup = copy.deepcopy(base)
+    dup["cases"].append(copy.deepcopy(dup["cases"][0]))
+    with pytest.raises(rp.ResidencyPlannerFailure, match="duplicate_case_id"):
+        evaluate_residency_manifest(dup, as_of_utc="2026-12-26T12:00:00Z")
+
+    # Unknown manifest key blocked
+    uk_man = copy.deepcopy(base)
+    uk_man["ignore_budget"] = True
+    with pytest.raises(rp.ResidencyPlannerFailure, match="unknown_key"):
+        evaluate_residency_manifest(uk_man, as_of_utc="2026-12-26T12:00:00Z")
+
+    # Unknown case keys (pin_all, ignore_budget, any unknown) blocked at wrapper level
+    for bad_key in ("pin_all", "ignore_budget", "mystery_flag"):
+        uk_case = copy.deepcopy(base)
+        uk_case["cases"][0][bad_key] = True
+        with pytest.raises(rp.ResidencyPlannerFailure, match="unknown_key"):
+            evaluate_residency_manifest(uk_case, as_of_utc="2026-12-26T12:00:00Z")
+
+    # Wrong types for case_id / fleet_id rejected (not coerced via str())
+    bad_cid = copy.deepcopy(base)
+    bad_cid["case_id"] = 12345
+    with pytest.raises(rp.ResidencyPlannerFailure, match="type_error"):
+        evaluate_residency_manifest(bad_cid, as_of_utc="2026-12-26T12:00:00Z")
+
+    bad_fid = copy.deepcopy(base)
+    bad_fid["fleet_id"] = ["fleet-a"]
+    with pytest.raises(rp.ResidencyPlannerFailure, match="type_error"):
+        evaluate_residency_manifest(bad_fid, as_of_utc="2026-12-26T12:00:00Z")
+
+    bad_inner_cid = copy.deepcopy(base)
+    bad_inner_cid["cases"][0]["case_id"] = True
+    with pytest.raises(rp.ResidencyPlannerFailure, match="type_error"):
+        evaluate_residency_manifest(bad_inner_cid, as_of_utc="2026-12-26T12:00:00Z")
+
+    # Falsy wrong type for tier_budgets rejected (not coerced via `or {}`)
+    bad_tb = copy.deepcopy(base)
+    bad_tb["cases"][0]["tier_budgets"] = False
+    with pytest.raises(rp.ResidencyPlannerFailure, match="type_error"):
+        evaluate_residency_manifest(bad_tb, as_of_utc="2026-12-26T12:00:00Z")

@@ -20,7 +20,7 @@ from typing import Any
 
 from .ctx_bundle import pack_ctx_bundle
 from .envelope import CoverageDeclaration, canonical_json, make_envelope, make_facet, make_signature, sha256_hex
-from .io_guard import Budgets, TargetFailure, bounded_read_json
+from .io_guard import Budgets, TargetFailure, bounded_read_bytes
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 if (_REPO_ROOT / "_compose" / "residency_planner.py").is_file() and str(_REPO_ROOT) not in sys.path:
@@ -34,6 +34,7 @@ from _compose.residency_planner import (  # noqa: E402
     build_items_from_knowledge_mount,
     export_residency_kg_triples,
     plan_residency,
+    strict_loads,
     verify_plan_receipt,
 )
 
@@ -41,6 +42,29 @@ RESIDENCY_MANIFEST_SCHEMA = "ctx_core.residency_manifest/1"
 RESIDENCY_FACET_SCHEMA = "ctx_core.residency_plan/1"
 RESIDENCY_PIPELINE_REPORT_SCHEMA = "ctx_core.residency_pipeline_report/1"
 WIRED_SURFACES: tuple[str, ...] = ("context_economizer", "knowledge_image_mount")
+ALLOWED_MANIFEST_KEYS: frozenset[str] = frozenset(
+    {"schema", "case_id", "as_of_utc", "fleet_id", "notes", "cases"}
+)
+ALLOWED_CASE_KEYS: frozenset[str] = frozenset(
+    {
+        "case_id",
+        "surface",
+        "tier_budgets",
+        "items",
+        "access_events",
+        "knowledge_image_manifest",
+        "policy",
+        "profile",
+        "declared_label",
+        "declared_scope",
+    }
+)
+
+
+def _require_strict_str(val: Any, field: str) -> str:
+    if not isinstance(val, str) or not val.strip():
+        raise ResidencyPlannerFailure("type_error", f"{field} must be a non-empty strict str")
+    return val
 
 
 def plan_context_economizer_residency(
@@ -135,60 +159,118 @@ def evaluate_residency_manifest(
     """Evaluate a multi-case residency manifest across both wired surfaces and emit KG triples."""
     if not isinstance(manifest, dict):
         raise ResidencyPlannerFailure("invalid_manifest", "manifest must be a JSON object")
+    unknown_manifest = sorted(set(manifest.keys()) - ALLOWED_MANIFEST_KEYS)
+    if unknown_manifest:
+        raise ResidencyPlannerFailure("unknown_key", f"Unknown key(s) in residency manifest: {unknown_manifest}")
     if manifest.get("schema") != RESIDENCY_MANIFEST_SCHEMA:
         raise ResidencyPlannerFailure("invalid_manifest_schema", f"schema must be {RESIDENCY_MANIFEST_SCHEMA!r}")
-    case_id = str(manifest.get("case_id") or "").strip()
-    if not case_id:
+    if "case_id" not in manifest:
         raise ResidencyPlannerFailure("missing_case_id", "manifest missing required case_id")
-    eff_as_of = as_of_utc or manifest.get("as_of_utc")
+    case_id = _require_strict_str(manifest["case_id"], "manifest.case_id")
+    if "notes" in manifest and manifest["notes"] is not None and not isinstance(manifest["notes"], str):
+        raise ResidencyPlannerFailure("type_error", "manifest.notes must be a str or null")
+    eff_as_of = as_of_utc if as_of_utc is not None else manifest.get("as_of_utc")
     if not isinstance(eff_as_of, str) or not eff_as_of:
         raise ResidencyPlannerFailure("missing_as_of_utc", "manifest requires as_of_utc")
-    fleet_id = str(manifest.get("fleet_id") or "fleet-ctx-1").strip()
+    if "fleet_id" in manifest and manifest["fleet_id"] is not None:
+        fleet_id = _require_strict_str(manifest["fleet_id"], "manifest.fleet_id")
+    else:
+        fleet_id = "fleet-ctx-1"
     cases = manifest.get("cases")
     if not isinstance(cases, list) or not cases:
         raise ResidencyPlannerFailure("invalid_cases", "manifest.cases must be a non-empty list")
 
     case_results: list[dict[str, Any]] = []
     combined_triples: list[dict[str, Any]] = []
+    seen_case_ids: set[str] = set()
 
-    for c in cases:
-        if not isinstance(c, dict) or not str(c.get("case_id") or "").strip():
-            raise ResidencyPlannerFailure("invalid_case", "each case must be an object with case_id")
-        cid = str(c["case_id"]).strip()
-        surface = str(c.get("surface") or "context_economizer")
+    for idx, c in enumerate(cases):
+        if not isinstance(c, dict):
+            raise ResidencyPlannerFailure("invalid_case", f"cases[{idx}] must be an object")
+        unknown_case = sorted(set(c.keys()) - ALLOWED_CASE_KEYS)
+        if unknown_case:
+            raise ResidencyPlannerFailure("unknown_key", f"Unknown key(s) in cases[{idx}]: {unknown_case}")
+        if "case_id" not in c:
+            raise ResidencyPlannerFailure("invalid_case", f"cases[{idx}] missing case_id")
+        cid = _require_strict_str(c["case_id"], f"cases[{idx}].case_id")
+        if cid in seen_case_ids:
+            raise ResidencyPlannerFailure("duplicate_case_id", f"Duplicate case_id in manifest: {cid!r}")
+        seen_case_ids.add(cid)
+        if "surface" in c and c["surface"] is not None:
+            surface = _require_strict_str(c["surface"], f"cases[{idx}].surface")
+        else:
+            surface = "context_economizer"
         mount_meta: dict[str, Any] | None = None
+        verify_source: dict[str, Any]
 
         if surface == "knowledge_image_mount":
             ki_manifest = c.get("knowledge_image_manifest")
             if not isinstance(ki_manifest, Mapping):
                 raise ResidencyPlannerFailure("missing_knowledge_image_manifest", f"{cid}: missing knowledge_image_manifest")
-            plan, mount_meta = plan_knowledge_image_residency(
+            mounted = mount_image(dict(ki_manifest), as_of=eff_as_of)
+            ki_items, mount_meta = build_items_from_knowledge_mount(mounted)
+            tb = c.get("tier_budgets")
+            ae = c.get("access_events")
+            plan = plan_residency(
                 case_id=cid,
-                image_manifest=ki_manifest,
-                tier_budgets=c.get("tier_budgets") or {},
-                access_events=c.get("access_events") or [],
-                as_of_utc=eff_as_of,
+                surface="knowledge_image_mount",
                 fleet_id=fleet_id,
+                as_of_utc=eff_as_of,
+                tier_budgets=tb,
+                items=ki_items,
+                access_events=ae,
                 policy=c.get("policy"),
                 profile=c.get("profile"),
                 declared_label=c.get("declared_label"),
+                declared_scope=c.get("declared_scope"),
             )
+            verify_source = {
+                "case_id": cid,
+                "surface": "knowledge_image_mount",
+                "fleet_id": fleet_id,
+                "as_of_utc": eff_as_of,
+                "tier_budgets": tb,
+                "items": ki_items,
+                "access_events": ae,
+                "policy": c.get("policy"),
+                "profile": c.get("profile"),
+                "declared_label": c.get("declared_label"),
+                "declared_scope": c.get("declared_scope"),
+            }
         elif surface == "context_economizer":
-            plan = plan_context_economizer_residency(
+            tb = c.get("tier_budgets")
+            it = c.get("items")
+            ae = c.get("access_events")
+            plan = plan_residency(
                 case_id=cid,
-                tier_budgets=c.get("tier_budgets") or {},
-                items=c.get("items") or [],
-                access_events=c.get("access_events") or [],
-                as_of_utc=eff_as_of,
+                surface="context_economizer",
                 fleet_id=fleet_id,
+                as_of_utc=eff_as_of,
+                tier_budgets=tb,
+                items=it,
+                access_events=ae,
                 policy=c.get("policy"),
                 profile=c.get("profile"),
                 declared_label=c.get("declared_label"),
+                declared_scope=c.get("declared_scope"),
             )
+            verify_source = {
+                "case_id": cid,
+                "surface": "context_economizer",
+                "fleet_id": fleet_id,
+                "as_of_utc": eff_as_of,
+                "tier_budgets": tb,
+                "items": it,
+                "access_events": ae,
+                "policy": c.get("policy"),
+                "profile": c.get("profile"),
+                "declared_label": c.get("declared_label"),
+                "declared_scope": c.get("declared_scope"),
+            }
         else:
             raise ResidencyPlannerFailure("unsupported_surface", f"{cid}: unsupported surface {surface!r}")
 
-        kg_obj = export_residency_kg_triples(plan)
+        kg_obj = export_residency_kg_triples(plan, verify_source=verify_source)
         combined_triples.extend(kg_obj["triples"])
 
         case_entry: dict[str, Any] = {
@@ -287,8 +369,9 @@ def run_residency_manifest(
 ) -> dict[str, Any]:
     b = budgets or Budgets()
     mp = Path(manifest_path)
-    manifest = bounded_read_json(mp, b.max_bytes, operation="run_residency_manifest")
+    raw_bytes = bounded_read_bytes(mp, b.max_bytes, operation="run_residency_manifest")
     try:
+        manifest = strict_loads(raw_bytes.decode("utf-8"), max_bytes=b.max_bytes)
         return evaluate_residency_manifest(manifest, as_of_utc=as_of_utc)
-    except ResidencyPlannerFailure as exc:
+    except (UnicodeDecodeError, ResidencyPlannerFailure) as exc:
         raise TargetFailure("malformed", str(exc), operation="run_residency_manifest", path=str(mp)) from exc

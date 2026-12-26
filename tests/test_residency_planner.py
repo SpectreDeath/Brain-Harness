@@ -568,3 +568,217 @@ def test_duplicate_item_ids_and_subset_fleet_scope_flagged() -> None:
     assert "declared_scope_fleet_on_single_fixture_subset" in sub["contradictions"]
     assert sub["label_contradicts_shape"] is True
     assert sub["absence_claimable"] is False
+
+
+# ---------------------------------------------------------------------------
+# 9. Item 0 (Strata #1 residuals fold-in): permanent negative tests
+# ---------------------------------------------------------------------------
+
+
+def test_kg_export_rejects_resealed_flip_minimal_forged_and_missing_seal() -> None:
+    items = [_item("item-a", size=50), _item("item-b", size=50)]
+    events = [{"step": 0, "item_id": "item-a"}, {"step": 1, "item_id": "item-missing"}]
+    plan = rp.plan_residency(case_id="c-kg-honest", tier_budgets=_BUDGETS, items=items, access_events=events, as_of_utc=_AS_OF)
+    assert plan["verdict"] == "partial"
+
+    # Honest export with source verification
+    kg_verified = rp.export_residency_kg_triples(
+        plan,
+        verify_source={"case_id": "c-kg-honest", "tier_budgets": _BUDGETS, "items": items, "access_events": events, "as_of_utc": _AS_OF},
+    )
+    ver_vals = {t["object"] for t in kg_verified["triples"] if t["predicate"] == "residency_export_verification"}
+    assert ver_vals == {"source_rederived"}
+
+    # Re-sealed flip (hot_hits=999, verdict="planned") MUST reject
+    flipped = copy.deepcopy(plan)
+    flipped["hot_hits"] = 999
+    flipped["verdict"] = "planned"
+    flipped["plan_seal"] = rp.compute_plan_seal(flipped)
+    with pytest.raises(rp.ResidencyPlannerFailure, match="rederivation_mismatch"):
+        rp.export_residency_kg_triples(flipped)
+
+    # Re-sealed verdict-only flip with unknown_item_misses still present MUST reject
+    vflip = copy.deepcopy(plan)
+    vflip["verdict"] = "planned"
+    vflip["plan_seal"] = rp.compute_plan_seal(vflip)
+    with pytest.raises(rp.ResidencyPlannerFailure, match="rederivation_mismatch"):
+        rp.export_residency_kg_triples(vflip)
+
+    # Minimal forged plan with zero seal MUST reject with ResidencyPlannerFailure (never KeyError)
+    minimal_forged = {
+        "schema": rp.PLAN_SCHEMA,
+        "case_id": "c-minimal",
+        "verdict": "planned",
+        "plan_seal": "rspl:" + ("0" * 64),
+        "absence_claimable": False,
+    }
+    with pytest.raises(rp.ResidencyPlannerFailure, match="missing_plan_field"):
+        rp.export_residency_kg_triples(minimal_forged)
+
+    # Missing plan_seal MUST raise ResidencyPlannerFailure (never raw KeyError)
+    no_seal = copy.deepcopy(plan)
+    del no_seal["plan_seal"]
+    with pytest.raises(rp.ResidencyPlannerFailure, match="missing_plan_field|invalid_plan_seal"):
+        rp.export_residency_kg_triples(no_seal)
+
+    # Standalone honest export declares seal_and_shape_only_not_source_rederived
+    kg_standalone = rp.export_residency_kg_triples(plan)
+    sver_vals = {t["object"] for t in kg_standalone["triples"] if t["predicate"] == "residency_export_verification"}
+    assert sver_vals == {"seal_and_shape_only_not_source_rederived"}
+
+
+def test_profile_seed_score_capped_ghost_item_and_future_provenance() -> None:
+    items = [_item("item-a", tier="hot", size=50), _item("item-b", tier="hot", size=50)]
+    events = [{"step": 0, "item_id": "item-a"}, {"step": 1, "item_id": "item-b"}, {"step": 2, "item_id": "item-b"}]
+
+    # Huge observed_hits=1,000,000 must NOT seed an unevictable score (capped at PROFILE_SEED_SCORE_CAP=1.0)
+    huge_prof = _profile(
+        [{"item_id": "item-a", "observed_hits": 1_000_000, "last_use_step": 100, "size": 50}],
+        declared_label="verified",
+    )
+    p_huge = rp.plan_residency(
+        case_id="c-huge-seed",
+        tier_budgets=_BUDGETS,
+        items=items,
+        access_events=events,
+        profile=huge_prof,
+        policy={"decay": 0.85},
+        as_of_utc=_AS_OF,
+    )
+    assert p_huge["profile_seed_score_cap"] == 1.0
+    assert p_huge["per_item"]["item-a"]["decay_score"] < 2.0  # bounded, not 614125!
+    assert p_huge["per_item"]["item-b"]["decay_score"] > p_huge["per_item"]["item-a"]["decay_score"]
+
+    # Ghost-item observation must NOT read fresh/planned
+    ghost_prof = _profile(
+        [
+            {"item_id": "item-a", "observed_hits": 5, "last_use_step": 2, "size": 50},
+            {"item_id": "item-ghost", "observed_hits": 99, "last_use_step": 9, "size": 50},
+        ],
+        declared_label="fresh",
+    )
+    p_ghost = rp.plan_residency(
+        case_id="c-ghost",
+        tier_budgets=_BUDGETS,
+        items=items,
+        access_events=events,
+        profile=ghost_prof,
+        as_of_utc=_AS_OF,
+    )
+    assert p_ghost["profile_status"] == "partial"
+    assert p_ghost["verdict"] == "partial"
+    assert p_ghost["profile_meta"]["ghost_item_ids"] == ["item-ghost"]
+    assert any("profile_ghost_items" in c for c in p_ghost["contradictions"])
+
+    # Future provenance recorded_at_utc must NOT read fresh/planned even if created_at_utc is fresh
+    fut_prov_prof = rp.build_profile(
+        profile_id="prof-fut-prov",
+        surface="generic_fixture",
+        fleet_id="fleet-default",
+        created_at_utc=_FRESH_CREATED,
+        observations=[{"item_id": "item-a", "observed_hits": 5, "last_use_step": 2, "size": 50}],
+        provenance={
+            "source_label": "trace-capture-1",
+            "recorded_at_utc": _FUTURE_CREATED,
+            "derivation": "freq-count-v1",
+        },
+        declared_label="fresh",
+    )
+    p_fprov = rp.plan_residency(
+        case_id="c-fprov",
+        tier_budgets=_BUDGETS,
+        items=items,
+        access_events=events,
+        profile=fut_prov_prof,
+        as_of_utc=_AS_OF,
+    )
+    assert p_fprov["profile_status"] == "future_skew"
+    assert p_fprov["profile_stale"] is True
+    assert p_fprov["profile_meta"]["prefill_applied"] is False
+    assert p_fprov["verdict"] == "partial"
+    assert "profile_provenance_timestamp_in_future" in p_fprov["contradictions"]
+
+
+def test_access_step_semantics_tier_stats_contradictions_missing_budgets_and_noop_adapt() -> None:
+    items = [_item("item-a", tier="hot", size=50), _item("item-b", tier="hot", size=50)]
+
+    # Out-of-order, duplicate, and huge step gaps rejected
+    with pytest.raises(rp.ResidencyPlannerFailure, match="out_of_order_access_step"):
+        rp.plan_residency(
+            case_id="c-step-ooo",
+            tier_budgets=_BUDGETS,
+            items=items,
+            access_events=[{"step": 2, "item_id": "item-a"}, {"step": 1, "item_id": "item-b"}],
+            as_of_utc=_AS_OF,
+        )
+    with pytest.raises(rp.ResidencyPlannerFailure, match="duplicate_access_step"):
+        rp.plan_residency(
+            case_id="c-step-dup",
+            tier_budgets=_BUDGETS,
+            items=items,
+            access_events=[{"step": 1, "item_id": "item-a"}, {"step": 1, "item_id": "item-b"}],
+            as_of_utc=_AS_OF,
+        )
+    with pytest.raises(rp.ResidencyPlannerFailure, match="excessive_access_step_gap"):
+        rp.plan_residency(
+            case_id="c-step-gap",
+            tier_budgets=_BUDGETS,
+            items=items,
+            access_events=[{"step": 0, "item_id": "item-a"}, {"step": 10**6, "item_id": "item-b"}],
+            as_of_utc=_AS_OF,
+        )
+
+    # Decay applies per step delta (gap=3 -> decay**3)
+    p_gap = rp.plan_residency(
+        case_id="c-step-delta",
+        tier_budgets=_BUDGETS,
+        items=items,
+        access_events=[{"step": 0, "item_id": "item-a"}, {"step": 3, "item_id": "item-b"}],
+        policy={"decay": 0.5},
+        as_of_utc=_AS_OF,
+    )
+    assert math.isclose(p_gap["per_item"]["item-a"]["decay_score"], 0.125)
+    assert p_gap["decay_rule"] == "per_step_delta"
+    # Honest tier_stats: hot hits are not warm/cold misses; empty tiers report 0 misses
+    assert p_gap["tier_stats"]["hot"]["hits"] == 2
+    assert p_gap["tier_stats"]["hot"]["misses"] == 0
+    assert p_gap["tier_stats"]["warm"]["misses"] == 0
+    assert p_gap["tier_stats"]["cold"]["misses"] == 0
+    assert p_gap["cost_accounting"] == "unbudgeted_item_cost_metadata_only"
+
+    # Duplicate content_digest and cross-surface source_surface flagged
+    dig = "sha256:" + ("a" * 64)
+    p_contra = rp.plan_residency(
+        case_id="c-contra",
+        surface="generic_fixture",
+        tier_budgets=_BUDGETS,
+        items=[
+            {**_item("item-1", size=20), "content_digest": dig, "source_surface": "context_economizer"},
+            {**_item("item-2", size=20), "content_digest": dig, "source_surface": "generic_fixture"},
+        ],
+        access_events=[{"step": 0, "item_id": "item-1"}],
+        as_of_utc=_AS_OF,
+    )
+    assert any("duplicate_content_digest" in c for c in p_contra["contradictions"])
+    assert any("cross_surface_source:context_economizer" in c for c in p_contra["contradictions"])
+
+    # Missing tier_budgets still validates items/events/profile shape
+    with pytest.raises(rp.ResidencyPlannerFailure, match="type_error"):
+        rp.plan_residency(
+            case_id="c-mb-bad-item",
+            tier_budgets=None,
+            items=[{"item_id": "item-1", "declared_tier": "hot", "size": "bad"}],
+            as_of_utc=_AS_OF,
+        )
+
+    # adaptation_mode="on" with adapt_swaps=0 must NOT read planned
+    p_noop = rp.plan_residency(
+        case_id="c-noop-adapt",
+        tier_budgets=_BUDGETS,
+        items=items,
+        access_events=[{"step": 0, "item_id": "item-a"}],
+        policy={"adaptation_mode": "on", "adapt_swaps": 0},
+        as_of_utc=_AS_OF,
+    )
+    assert p_noop["verdict"] == "partial"
+    assert "adaptation_no_op_swaps_zero" in p_noop["reasons"]

@@ -93,6 +93,8 @@ _ISO_DT_Z_RX = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
 MAX_SAFE_INT = 1_000_000_000
 MAX_JSON_BYTES = 8 * 1024 * 1024
 MAX_FUTURE_SKEW_SECONDS = 60
+MAX_ACCESS_STEP_GAP = 10_000
+PROFILE_SEED_SCORE_CAP = 1.0
 
 # Hard policy floors / ceilings / defaults (null policy never weaker than defaults).
 TIER_BUDGET_FLOOR = 1
@@ -172,7 +174,10 @@ ALLOWED_REQUEST_KEYS = frozenset(
 
 RESIDENCY_LIMITATIONS: tuple[str, ...] = (
     "Unkeyed SHA-256 seals (rspp:/rspl:) provide tamper-evidence against accidental edits and inconsistent re-seals, not keyed cryptographic signatures; verify_plan_receipt re-derives every verdict and count from source records.",
-    "Persisted residency profiles are recorded observation claims with declared provenance, never attested ground truth (profile_is_claim_not_truth is always true); stale profiles read stale and are not pre-filled as current.",
+    "Persisted residency profiles are recorded observation claims with declared provenance, never attested ground truth (profile_is_claim_not_truth is always true); stale, future-dated (created_at_utc or provenance.recorded_at_utc), or ghost-item profiles never read fresh/planned.",
+    "Profile score seeding is normalized and capped at PROFILE_SEED_SCORE_CAP=1.0 so observed_hits cannot seed an unevictable decay score.",
+    "Access events require strictly increasing steps with bounded gap (MAX_ACCESS_STEP_GAP=10000); decay applies per step delta (decay ** delta) and last_use_step never regresses.",
+    "Item cost is unbudgeted metadata only (cost_accounting='unbudgeted_item_cost_metadata_only'); residency planning makes no cost-savings claim.",
     "Every miss reads miss_status='unknown' and absence_claimable is always false: non-residency never proves an item does not exist elsewhere.",
     "Hit rates and regression deltas are measured strictly over the supplied offline/fixture access trace; they do not predict future live workload hit rates or total session/billing cost.",
     "Wired surfaces: context_economizer and knowledge_image_mount. De-scoped (unwired) surfaces: skill_runtime_loader, live_drive_archive_tier, live_model_kv_cache.",
@@ -567,7 +572,8 @@ def _validate_profile(
 
     created_raw = raw.get("created_at_utc")
     created_dt = parse_iso_utc(created_raw, "profile.created_at_utc")
-    _validate_provenance(raw.get("provenance"), "profile.provenance")
+    prov = _validate_provenance(raw.get("provenance"), "profile.provenance")
+    recorded_dt = parse_iso_utc(prov["recorded_at_utc"], "profile.provenance.recorded_at_utc")
     label = _check_label_opt(raw.get("declared_label"), "profile.declared_label")
 
     raw_obs = raw.get("observations")
@@ -616,6 +622,7 @@ def _validate_profile(
             }
         )
 
+    ghost_item_ids = sorted(o["item_id"] for o in obs_list if o["item_id"] not in items_by_id)
     contradictions: list[str] = []
     if as_of_dt is None:
         status = "unknown"
@@ -624,18 +631,29 @@ def _validate_profile(
         prefill_allowed = False
     else:
         age = (as_of_dt - created_dt).total_seconds()
+        prov_age = (as_of_dt - recorded_dt).total_seconds()
         age_seconds = int(age)
-        if age < -MAX_FUTURE_SKEW_SECONDS:
+        if age < -MAX_FUTURE_SKEW_SECONDS or prov_age < -MAX_FUTURE_SKEW_SECONDS:
             status = "future_skew"
             stale = True
             prefill_allowed = False
-            contradictions.append("profile_timestamp_in_future")
+            if age < -MAX_FUTURE_SKEW_SECONDS:
+                contradictions.append("profile_timestamp_in_future")
+            if prov_age < -MAX_FUTURE_SKEW_SECONDS:
+                contradictions.append("profile_provenance_timestamp_in_future")
         elif age > max_age_seconds:
             status = "stale"
             stale = True
             prefill_allowed = False
             if label in FAVOURABLE_LABELS:
                 contradictions.append(f"profile_label_{label}_contradicts_stale_profile")
+        elif ghost_item_ids:
+            status = "partial"
+            stale = False
+            prefill_allowed = True
+            contradictions.append(f"profile_ghost_items:{','.join(ghost_item_ids)}")
+            if label in FAVOURABLE_LABELS:
+                contradictions.append(f"profile_label_{label}_contradicts_ghost_profile")
         else:
             status = "fresh"
             stale = False
@@ -650,8 +668,9 @@ def _validate_profile(
         "max_age_seconds": max_age_seconds,
         "status": status,
         "stale": stale,
-        "prefill_applied": prefill_allowed and len(obs_list) > 0,
+        "prefill_applied": prefill_allowed and any(o["item_id"] in items_by_id for o in obs_list),
         "observation_count": len(obs_list),
+        "ghost_item_ids": ghost_item_ids,
         "declared_label": label,
         "profile_seal": seal,
         "profile_is_claim_not_truth": True,
@@ -844,11 +863,16 @@ def _simulate_regime(
             (iid for iid in remaining_ids if iid in obs_by_id),
             key=lambda iid: (-obs_by_id[iid]["observed_hits"], -obs_by_id[iid]["last_use_step"], iid),
         )
+        max_obs_hits = max((obs_by_id[iid]["observed_hits"] for iid in obs_by_id), default=0)
         for iid in ranked_profile:
             it = items_by_id[iid]
             sz = it["size"]
-            # Seed decay_score conservatively from observed_hits so eviction respects rank on tie.
-            item_score[iid] = float(obs_by_id[iid]["observed_hits"])
+            # Normalize and cap seeded decay_score to [0.0, PROFILE_SEED_SCORE_CAP]
+            # so a profile cannot seed an effectively unevictable score.
+            if max_obs_hits > 0:
+                item_score[iid] = (obs_by_id[iid]["observed_hits"] / max_obs_hits) * PROFILE_SEED_SCORE_CAP
+            else:
+                item_score[iid] = 0.0
             if sz <= hot_budget and tier_used("hot") + sz <= hot_budget:
                 residents["hot"].append(iid)
                 item_tier[iid] = "hot"
@@ -997,14 +1021,37 @@ def _simulate_regime(
             item_tier[cand] = "hot"
             swaps_executed += 1
 
-    # Also enforce capacity eviction for warm/cold? Wait: fallback already checked budget.
+    # Replay access events in strictly increasing step order with delta decay.
+    prev_step: int | None = None
     for idx, ev in enumerate(access_events):
         step_num = ev["step"]
         iid = ev["item_id"]
 
-        # Decay all scores prior to recording this step's use.
+        if prev_step is None:
+            decay_factor = decay
+        else:
+            step_delta = step_num - prev_step
+            if step_delta < 0:
+                raise ResidencyPlannerFailure(
+                    "out_of_order_access_step",
+                    f"access_events[{idx}].step={step_num} precedes previous step={prev_step}",
+                )
+            if step_delta == 0:
+                raise ResidencyPlannerFailure(
+                    "duplicate_access_step",
+                    f"access_events[{idx}].step={step_num} duplicates previous step={prev_step}",
+                )
+            if step_delta > MAX_ACCESS_STEP_GAP:
+                raise ResidencyPlannerFailure(
+                    "excessive_access_step_gap",
+                    f"access_events[{idx}] step gap {step_delta} exceeds MAX_ACCESS_STEP_GAP={MAX_ACCESS_STEP_GAP}",
+                )
+            decay_factor = decay ** step_delta
+        prev_step = step_num
+
+        # Decay all scores by step delta prior to recording this step's use.
         for k in item_score:
-            item_score[k] *= decay
+            item_score[k] *= decay_factor
 
         if iid not in items_by_id:
             hot_misses += 1
@@ -1022,7 +1069,7 @@ def _simulate_regime(
             )
         else:
             cur_tier = item_tier[iid]
-            item_last_use[iid] = step_num
+            item_last_use[iid] = step_num if item_last_use[iid] is None else max(item_last_use[iid], step_num)
             item_score[iid] += 1.0
             if cur_tier == "hot":
                 hot_hits += 1
@@ -1096,8 +1143,28 @@ def _simulate_regime(
     for t in TIERS:
         used = tier_used(t)
         budget = tier_budgets[t]
-        t_hits = hot_hits if t == "hot" else (warm_hits if t == "warm" else cold_hits)
-        t_misses = hot_misses if t == "hot" else (total_accesses - t_hits)
+        if t == "hot":
+            t_hits = hot_hits
+            t_misses = hot_misses
+            denom = total_accesses
+        elif t == "warm":
+            if residents["warm"]:
+                t_hits = warm_hits
+                t_misses = max(0, hot_misses - warm_hits)
+                denom = t_hits + t_misses
+            else:
+                t_hits = 0
+                t_misses = 0
+                denom = 0
+        else:
+            if residents["cold"]:
+                t_hits = cold_hits
+                t_misses = max(0, hot_misses - warm_hits - cold_hits)
+                denom = t_hits + t_misses
+            else:
+                t_hits = 0
+                t_misses = 0
+                denom = 0
         tier_stats[t] = {
             "budget": budget,
             "used": used,
@@ -1107,7 +1174,7 @@ def _simulate_regime(
             "hits": t_hits,
             "misses": t_misses,
             "miss_status": MISS_STATUS if t_misses > 0 else None,
-            "hit_rate": round(t_hits / total_accesses, 6) if total_accesses > 0 else None,
+            "hit_rate": round(t_hits / denom, 6) if denom > 0 else None,
             "absence_claimable": False,
         }
 
@@ -1184,7 +1251,95 @@ def plan_residency(
     if as_of_dt is None:
         reasons.append("missing_as_of_utc")
 
-    # Missing/null tier_budgets or items => honest unknown (never fabricated pass).
+    # Validate items, access_events, and profile shape before any early return.
+    if items is None:
+        items_list: list[dict[str, Any]] = []
+        reasons.append("missing_items")
+    elif not isinstance(items, Sequence) or isinstance(items, (str, bytes)):
+        raise ResidencyPlannerFailure("type_error", "items must be a list or null")
+    else:
+        items_list = [
+            _validate_item(raw, idx, eff_surface if eff_surface in VALID_SURFACES else "generic_fixture")
+            for idx, raw in enumerate(items)
+        ]
+        if not items_list:
+            reasons.append("empty_items")
+
+    items_by_id: dict[str, dict[str, Any]] = {}
+    digest_owners: dict[str, list[str]] = {}
+    for it in items_list:
+        iid = it["item_id"]
+        if iid in items_by_id:
+            raise ResidencyPlannerFailure("duplicate_item_id", f"Duplicate item_id: {iid!r}")
+        items_by_id[iid] = it
+        dig = it.get("content_digest")
+        if dig is not None:
+            digest_owners.setdefault(dig, []).append(iid)
+        if eff_surface != "unknown" and it["source_surface"] != eff_surface:
+            contradictions.append(f"item:{iid}:cross_surface_source:{it['source_surface']}")
+    for dig, owners in sorted(digest_owners.items()):
+        if len(owners) > 1:
+            contradictions.append(f"duplicate_content_digest:{dig}:{','.join(sorted(owners))}")
+
+    if access_events is None:
+        events_list: list[dict[str, Any]] = []
+        reasons.append("missing_access_events")
+    elif not isinstance(access_events, Sequence) or isinstance(access_events, (str, bytes)):
+        raise ResidencyPlannerFailure("type_error", "access_events must be a list or null")
+    else:
+        events_list = [_validate_access_event(raw, idx) for idx, raw in enumerate(access_events)]
+        if not events_list:
+            reasons.append("empty_access_events")
+        prev_ev_step: int | None = None
+        for idx, ev in enumerate(events_list):
+            if prev_ev_step is not None:
+                delta = ev["step"] - prev_ev_step
+                if delta < 0:
+                    raise ResidencyPlannerFailure(
+                        "out_of_order_access_step",
+                        f"access_events[{idx}].step={ev['step']} precedes previous step={prev_ev_step}",
+                    )
+                if delta == 0:
+                    raise ResidencyPlannerFailure(
+                        "duplicate_access_step",
+                        f"access_events[{idx}].step={ev['step']} duplicates previous step={prev_ev_step}",
+                    )
+                if delta > MAX_ACCESS_STEP_GAP:
+                    raise ResidencyPlannerFailure(
+                        "excessive_access_step_gap",
+                        f"access_events[{idx}] step gap {delta} exceeds MAX_ACCESS_STEP_GAP={MAX_ACCESS_STEP_GAP}",
+                    )
+            prev_ev_step = ev["step"]
+
+    profile_meta: dict[str, Any] | None = None
+    profile_obs: list[dict[str, Any]] = []
+    prefill_allowed = False
+    profile_status = "none"
+    profile_stale = False
+    if profile is not None:
+        if eff_surface == "unknown" or eff_fleet == "unknown":
+            raise ResidencyPlannerFailure(
+                "missing_replay_binding",
+                "Cannot validate profile without declared surface and fleet_id",
+            )
+        profile_meta, profile_obs, p_contra = _validate_profile(
+            profile,
+            expected_surface=eff_surface,
+            expected_fleet_id=eff_fleet,
+            as_of_dt=as_of_dt,
+            max_age_seconds=eff_policy["profile_max_age_seconds"],
+            items_by_id=items_by_id,
+        )
+        profile_status = profile_meta["status"]
+        profile_stale = profile_meta["stale"]
+        prefill_allowed = profile_status in ("fresh", "partial")
+        contradictions.extend(p_contra)
+        if profile_status in ("stale", "future_skew", "unknown"):
+            reasons.append(f"profile_{profile_status}")
+        elif profile_status == "partial":
+            reasons.append("profile_ghost_items")
+
+    # Missing/null tier_budgets => honest unknown (never fabricated pass), after shape validation.
     if tier_budgets is None or (isinstance(tier_budgets, Mapping) and len(tier_budgets) == 0):
         reasons.append("missing_tier_budgets")
         if eff_label in FAVOURABLE_LABELS:
@@ -1223,12 +1378,15 @@ def plan_residency(
             "unresident_misses": 0,
             "unknown_item_misses": [],
             "denominator_policy": "all_access_events_including_misses_and_unknown",
+            "decay_rule": "per_step_delta",
+            "profile_seed_score_cap": PROFILE_SEED_SCORE_CAP,
+            "cost_accounting": "unbudgeted_item_cost_metadata_only",
             "evictions": [],
             "eviction_count": 0,
-            "profile_status": "none" if profile is None else "unvalidated_due_to_missing_budgets",
-            "profile_stale": False,
+            "profile_status": "none" if profile is None else profile_status,
+            "profile_stale": profile_stale,
             "profile_is_claim_not_truth": True,
-            "profile_meta": None,
+            "profile_meta": profile_meta,
             "declared_label": eff_label,
             "declared_scope": eff_scope,
             "label_contradicts_shape": bool(contradictions),
@@ -1242,59 +1400,6 @@ def plan_residency(
         return plan
 
     eff_budgets = _validate_budgets(tier_budgets)
-
-    if items is None:
-        items_list: list[dict[str, Any]] = []
-        reasons.append("missing_items")
-    elif not isinstance(items, Sequence) or isinstance(items, (str, bytes)):
-        raise ResidencyPlannerFailure("type_error", "items must be a list or null")
-    else:
-        items_list = [_validate_item(raw, idx, eff_surface if eff_surface in VALID_SURFACES else "generic_fixture") for idx, raw in enumerate(items)]
-        if not items_list:
-            reasons.append("empty_items")
-
-    items_by_id: dict[str, dict[str, Any]] = {}
-    for it in items_list:
-        iid = it["item_id"]
-        if iid in items_by_id:
-            raise ResidencyPlannerFailure("duplicate_item_id", f"Duplicate item_id: {iid!r}")
-        items_by_id[iid] = it
-
-    if access_events is None:
-        events_list: list[dict[str, Any]] = []
-        reasons.append("missing_access_events")
-    elif not isinstance(access_events, Sequence) or isinstance(access_events, (str, bytes)):
-        raise ResidencyPlannerFailure("type_error", "access_events must be a list or null")
-    else:
-        events_list = [_validate_access_event(raw, idx) for idx, raw in enumerate(access_events)]
-        if not events_list:
-            reasons.append("empty_access_events")
-
-    profile_meta: dict[str, Any] | None = None
-    profile_obs: list[dict[str, Any]] = []
-    prefill_allowed = False
-    profile_status = "none"
-    profile_stale = False
-    if profile is not None:
-        if eff_surface == "unknown" or eff_fleet == "unknown":
-            raise ResidencyPlannerFailure(
-                "missing_replay_binding",
-                "Cannot validate profile without declared surface and fleet_id",
-            )
-        profile_meta, profile_obs, p_contra = _validate_profile(
-            profile,
-            expected_surface=eff_surface,
-            expected_fleet_id=eff_fleet,
-            as_of_dt=as_of_dt,
-            max_age_seconds=eff_policy["profile_max_age_seconds"],
-            items_by_id=items_by_id,
-        )
-        profile_status = profile_meta["status"]
-        profile_stale = profile_meta["stale"]
-        prefill_allowed = profile_status == "fresh"
-        contradictions.extend(p_contra)
-        if profile_status in ("stale", "future_skew", "unknown"):
-            reasons.append(f"profile_{profile_status}")
 
     active = _simulate_regime(
         items_by_id=items_by_id,
@@ -1337,6 +1442,9 @@ def plan_residency(
     else:
         recommended_action = "none"
 
+    if eff_policy["adaptation_mode"] == "on" and eff_policy["adapt_swaps"] == 0:
+        reasons.append("adaptation_no_op_swaps_zero")
+
     if active["unknown_item_misses"]:
         reasons.append("unknown_item_miss_recorded")
 
@@ -1347,12 +1455,13 @@ def plan_residency(
         verdict = "degraded_regressed"
     elif (
         not events_list
-        or profile_status in ("stale", "future_skew", "unknown")
+        or profile_status in ("stale", "future_skew", "unknown", "partial")
         or eff_surface == "unknown"
         or eff_fleet == "unknown"
         or as_of_dt is None
         or bool(active["unknown_item_misses"])
         or bool(active["unplaced"])
+        or (eff_policy["adaptation_mode"] == "on" and eff_policy["adapt_swaps"] == 0)
     ):
         verdict = "partial"
     else:
@@ -1397,6 +1506,9 @@ def plan_residency(
         "unresident_misses": active["unresident_misses"],
         "unknown_item_misses": active["unknown_item_misses"],
         "denominator_policy": "all_access_events_including_misses_and_unknown",
+        "decay_rule": "per_step_delta",
+        "profile_seed_score_cap": PROFILE_SEED_SCORE_CAP,
+        "cost_accounting": "unbudgeted_item_cost_metadata_only",
         "evictions": active["evictions"],
         "eviction_count": active["eviction_count"],
         "profile_status": profile_status,
@@ -1535,12 +1647,189 @@ def build_items_from_knowledge_mount(
     return items, mount_meta
 
 
-def export_residency_kg_triples(plan: Mapping[str, Any]) -> dict[str, Any]:
-    """Export residency verdicts, tier/hit/miss/eviction counts verbatim (never upgrades)."""
-    if not isinstance(plan, Mapping) or plan.get("schema") != PLAN_SCHEMA:
+_REQUIRED_PLAN_KEYS: frozenset[str] = frozenset(
+    {
+        "schema",
+        "case_id",
+        "surface",
+        "fleet_id",
+        "as_of_utc",
+        "verdict",
+        "policy",
+        "adaptation_mode",
+        "adaptation_regressed",
+        "recommended_action",
+        "active_hot_hit_rate",
+        "static_baseline_hot_hit_rate",
+        "hit_rate_delta",
+        "swaps_executed",
+        "tier_budgets",
+        "tier_stats",
+        "per_item",
+        "residents",
+        "unplaced",
+        "total_accesses",
+        "hot_hits",
+        "hot_misses",
+        "warm_hits",
+        "cold_hits",
+        "unresident_misses",
+        "unknown_item_misses",
+        "evictions",
+        "eviction_count",
+        "profile_status",
+        "profile_is_claim_not_truth",
+        "absence_claimable",
+        "plan_seal",
+    }
+)
+
+
+def _verify_plan_internal_consistency(plan: Mapping[str, Any]) -> None:
+    """Verify seal and internal count/tier/resident/verdict invariants before KG projection."""
+    missing = sorted(_REQUIRED_PLAN_KEYS - set(plan.keys()))
+    if missing:
+        raise ResidencyPlannerFailure("missing_plan_field", f"Plan missing required field(s): {missing}")
+    if plan.get("schema") != PLAN_SCHEMA:
         raise ResidencyPlannerFailure("invalid_schema", f"Expected {PLAN_SCHEMA!r}")
     if plan.get("absence_claimable") is not False:
         raise ResidencyPlannerFailure("absence_claim_violation", "plan.absence_claimable must be strictly false")
+    if plan.get("profile_is_claim_not_truth") is not True:
+        raise ResidencyPlannerFailure("profile_claim_violation", "plan.profile_is_claim_not_truth must be strictly true")
+
+    seal = plan.get("plan_seal")
+    if not isinstance(seal, str) or not _PLAN_SEAL_RX.match(seal):
+        raise ResidencyPlannerFailure("invalid_plan_seal", "plan_seal missing or malformed")
+    if compute_plan_seal(plan) != seal:
+        raise ResidencyPlannerFailure("forged_plan_seal", "plan_seal mismatch against canonical plan body")
+
+    verdict = plan.get("verdict")
+    if not isinstance(verdict, str) or verdict not in VERDICTS:
+        raise ResidencyPlannerFailure("invalid_verdict", f"plan.verdict invalid: {verdict!r}")
+    if not isinstance(plan.get("adaptation_regressed"), bool):
+        raise ResidencyPlannerFailure("type_error", "plan.adaptation_regressed must be a strict bool")
+
+    total = plan["total_accesses"]
+    hot_hits = plan["hot_hits"]
+    hot_misses = plan["hot_misses"]
+    warm_hits = plan["warm_hits"]
+    cold_hits = plan["cold_hits"]
+    unres = plan["unresident_misses"]
+    swaps = plan["swaps_executed"]
+    ev_count = plan["eviction_count"]
+    for name, val in (
+        ("total_accesses", total),
+        ("hot_hits", hot_hits),
+        ("hot_misses", hot_misses),
+        ("warm_hits", warm_hits),
+        ("cold_hits", cold_hits),
+        ("unresident_misses", unres),
+        ("swaps_executed", swaps),
+        ("eviction_count", ev_count),
+    ):
+        if not _is_strict_int(val) or val < 0:
+            raise ResidencyPlannerFailure("type_error", f"plan.{name} must be a non-negative strict int")
+
+    if hot_hits + hot_misses != total:
+        raise ResidencyPlannerFailure("rederivation_mismatch", "hot_hits + hot_misses != total_accesses")
+    if warm_hits + cold_hits + unres != hot_misses:
+        raise ResidencyPlannerFailure("rederivation_mismatch", "warm_hits + cold_hits + unresident_misses != hot_misses")
+
+    evictions = plan["evictions"]
+    if not isinstance(evictions, list) or len(evictions) != ev_count:
+        raise ResidencyPlannerFailure("rederivation_mismatch", "eviction_count != len(evictions)")
+
+    act_rate = plan["active_hot_hit_rate"]
+    expected_rate = round(hot_hits / total, 6) if total > 0 else None
+    if expected_rate is None:
+        if act_rate is not None:
+            raise ResidencyPlannerFailure("rederivation_mismatch", "active_hot_hit_rate must be null when total_accesses=0")
+    else:
+        if not _is_strict_finite_number(act_rate) or round(float(act_rate), 6) != expected_rate:
+            raise ResidencyPlannerFailure("rederivation_mismatch", "active_hot_hit_rate disagrees with hot_hits / total_accesses")
+
+    per_item = plan["per_item"]
+    if not isinstance(per_item, Mapping):
+        raise ResidencyPlannerFailure("type_error", "plan.per_item must be an object")
+    item_hits_sum = sum(info.get("hits", -1) for info in per_item.values() if isinstance(info, Mapping))
+    if any(not isinstance(info, Mapping) or not _is_strict_int(info.get("hits")) or not _is_strict_int(info.get("misses")) for info in per_item.values()):
+        raise ResidencyPlannerFailure("type_error", "plan.per_item entries must carry strict int hits/misses")
+    if item_hits_sum != hot_hits:
+        raise ResidencyPlannerFailure("rederivation_mismatch", "sum(per_item.hits) != hot_hits")
+    item_misses_sum = sum(info["misses"] for info in per_item.values())
+    if item_misses_sum > hot_misses:
+        raise ResidencyPlannerFailure("rederivation_mismatch", "sum(per_item.misses) > hot_misses")
+
+    residents = plan["residents"]
+    if not isinstance(residents, Mapping) or set(residents.keys()) != set(TIERS):
+        raise ResidencyPlannerFailure("type_error", "plan.residents must contain hot/warm/cold keys")
+    seen_res: set[str] = set()
+    for t in TIERS:
+        t_list = residents[t]
+        if not isinstance(t_list, list):
+            raise ResidencyPlannerFailure("type_error", f"plan.residents.{t} must be a list")
+        for iid in t_list:
+            if iid in seen_res:
+                raise ResidencyPlannerFailure("rederivation_mismatch", f"Duplicate resident {iid!r} across tiers")
+            seen_res.add(iid)
+            if iid not in per_item or per_item[iid].get("resident_tier") != t:
+                raise ResidencyPlannerFailure("rederivation_mismatch", f"Resident {iid!r} disagrees with per_item")
+
+    tier_stats = plan["tier_stats"]
+    if tier_stats is not None:
+        if not isinstance(tier_stats, Mapping):
+            raise ResidencyPlannerFailure("type_error", "plan.tier_stats must be an object or null")
+        for t in TIERS:
+            ts = tier_stats.get(t)
+            if not isinstance(ts, Mapping):
+                raise ResidencyPlannerFailure("rederivation_mismatch", f"Missing tier_stats.{t}")
+            if ts.get("resident_count") != len(residents[t]):
+                raise ResidencyPlannerFailure("rederivation_mismatch", f"tier_stats.{t}.resident_count mismatch")
+            used_sum = sum(per_item[iid]["size"] for iid in residents[t])
+            if ts.get("used") != used_sum or used_sum > ts.get("budget", -1):
+                raise ResidencyPlannerFailure("rederivation_mismatch", f"tier_stats.{t}.used/budget mismatch")
+            if t == "hot" and (ts.get("hits") != hot_hits or ts.get("misses") != hot_misses):
+                raise ResidencyPlannerFailure("rederivation_mismatch", "tier_stats.hot hits/misses mismatch")
+
+    policy = plan.get("policy")
+    pol_mode = policy.get("adaptation_mode") if isinstance(policy, Mapping) else None
+    pol_swaps = policy.get("adapt_swaps") if isinstance(policy, Mapping) else None
+    if plan["tier_budgets"] is None or len(per_item) == 0:
+        if verdict != "unknown":
+            raise ResidencyPlannerFailure("rederivation_mismatch", "Empty items or null tier_budgets cannot read non-unknown")
+    elif plan["adaptation_regressed"]:
+        if verdict != "degraded_regressed":
+            raise ResidencyPlannerFailure("rederivation_mismatch", "adaptation_regressed=True requires verdict='degraded_regressed'")
+    elif (
+        total == 0
+        or plan["profile_status"] in ("stale", "future_skew", "unknown", "partial")
+        or plan["surface"] == "unknown"
+        or plan["fleet_id"] == "unknown"
+        or plan["as_of_utc"] is None
+        or bool(plan["unknown_item_misses"])
+        or bool(plan["unplaced"])
+        or (pol_mode == "on" and pol_swaps == 0)
+    ):
+        if verdict == "planned":
+            raise ResidencyPlannerFailure("rederivation_mismatch", "Incomplete/stale/unknown/regressed plan cannot read verdict='planned'")
+
+
+def export_residency_kg_triples(
+    plan: Mapping[str, Any],
+    *,
+    verify_source: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Verify seal (and source re-derivation when supplied) before exporting residency KG triples."""
+    if not isinstance(plan, Mapping):
+        raise ResidencyPlannerFailure("type_error", "plan must be an object")
+    _verify_plan_internal_consistency(plan)
+    if verify_source is not None:
+        if not isinstance(verify_source, Mapping):
+            raise ResidencyPlannerFailure("type_error", "verify_source must be a mapping or null")
+        verify_plan_receipt(plan, **verify_source)
+        export_verification = "source_rederived"
+    else:
+        export_verification = "seal_and_shape_only_not_source_rederived"
 
     subj = str(plan["plan_seal"])
     prov = f"residency_planner:{plan['case_id']}"
@@ -1560,6 +1849,7 @@ def export_residency_kg_triples(plan: Mapping[str, Any]) -> dict[str, Any]:
     _add(subj, "residency_case_id", str(plan["case_id"]))
     _add(subj, "residency_surface", str(plan["surface"]))
     _add(subj, "residency_verdict", str(plan["verdict"]))
+    _add(subj, "residency_export_verification", export_verification)
     _add(subj, "residency_adaptation_mode", str(plan["adaptation_mode"]))
     _add(subj, "residency_adaptation_regressed", str(bool(plan["adaptation_regressed"])).lower())
     _add(subj, "residency_recommended_action", str(plan["recommended_action"]))
