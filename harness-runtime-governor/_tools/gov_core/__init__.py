@@ -42,6 +42,15 @@ from .confinement import (
     evaluate_confinement_manifest,
     run_confinement_manifest,
 )
+from .oracle_task import (
+    ORACLE_TASK_FACET_SCHEMA,
+    ORACLE_TASK_MANIFEST_SCHEMA,
+    ORACLE_TASK_PIPELINE_REPORT_SCHEMA,
+    build_budget_debit_summary,
+    evaluate_oracle_task_manifest,
+    evaluate_task_evidence_claim,
+    run_oracle_task_manifest,
+)
 from .destructive_guard import (
     DESTRUCTIVE_GUARD_REPORT_SCHEMA,
     DESTRUCTIVE_GUARD_SCHEMA,
@@ -703,5 +712,12 @@ __all__ = [
     "attach_confinement_to_workspace_receipt",
     "evaluate_confinement_manifest",
     "run_confinement_manifest",
+    "ORACLE_TASK_FACET_SCHEMA",
+    "ORACLE_TASK_MANIFEST_SCHEMA",
+    "ORACLE_TASK_PIPELINE_REPORT_SCHEMA",
+    "build_budget_debit_summary",
+    "evaluate_oracle_task_manifest",
+    "evaluate_task_evidence_claim",
+    "run_oracle_task_manifest",
     "wrap_untrusted_output",
 ]

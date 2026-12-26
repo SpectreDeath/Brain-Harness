@@ -2945,7 +2945,8 @@
         "fleet-scope",
         "verify-fleet-scope",
         "probe-certify",
-        "confinement"
+        "confinement",
+        "oracle-task"
       ],
       "domain_tags": [
         "runtime",
@@ -9225,6 +9226,17 @@
       "path": "recipes/negative_control_kg_chain.json",
       "description": "Evaluate sealed negative-control evidence claim bundles (honest verified, always-pass blocked, uncontrolled incomplete) with re-derived verdicts and fuse typed triples into the Knowledge Graph without upgrading any verdict. Inert data only.",
       "harnesses": [
+        "harness-runtime-governor",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
+      "recipe_id": "oracle_task_kg_chain",
+      "path": "recipes/oracle_task_kg_chain.json",
+      "description": "Evaluate oracle-verified task packets (honest verified, verifier passes start blocked, reference fails not_verified, ungraded trial aggregate honest, custody leak blocked, verified label without oracle incomplete) with evidence/budget interplay and fuse verdicts + ungraded counts verbatim into the Knowledge Graph (zero verifier/reference material).",
+      "harnesses": [
+        "harness-runtime-governor",
         "harness-runtime-governor",
         "harness-knowledge-graph",
         "harness-knowledge-graph"
@@ -15953,5 +15965,5 @@
       }
     }
   ],
-  "landscape_sha256": "1c45cfa0da1fa05d629cda922a7539f7f644ad11090372091f7f18aebaeb9a01"
+  "landscape_sha256": "d84cbcf13b6334d043ec97447a20afd19199518a9bf5c7b35c8e5eb18d57af24"
 }

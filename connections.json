@@ -1,8 +1,8 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 64,
-  "updated_at_utc": "2026-12-26T14:35:00Z",
+  "connection_count": 65,
+  "updated_at_utc": "2026-12-26T20:55:00Z",
   "roots": [],
   "connections": [
     {
@@ -465,6 +465,16 @@
       "description": "Bound fixture harness-runtime-governor/fixtures/confinement_manifest.json",
       "expected_sha256": "0612fa29ed944956def8aba8c8671355521abec85cff06994c7ea3ea0078c569",
       "bound_at_utc": "2026-12-26T14:15:00Z"
+    },
+    {
+      "name": "runtime-governor-oracle-task-manifest-json",
+      "ref": "conn:runtime-governor-oracle-task-manifest-json",
+      "kind": "json",
+      "path": "harness-runtime-governor/fixtures/oracle_task_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-runtime-governor/fixtures/oracle_task_manifest.json",
+      "expected_sha256": "290523358a87beaccc4d6772d61bc607fd69a6e100f36f29a3695cdb5ccda66f",
+      "bound_at_utc": "2026-12-26T20:55:00Z"
     },
     {
       "name": "runtime-governor-budget-ledger-manifest-json",

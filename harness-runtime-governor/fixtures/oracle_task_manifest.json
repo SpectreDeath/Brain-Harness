@@ -1,0 +1,522 @@
+{
+  "schema": "gov_core.oracle_task_manifest/1",
+  "case_id": "Case-OracleTask-1",
+  "as_of_utc": "2026-12-26T12:00:00Z",
+  "notes": "Synthetic generic-label fixture for oracle-verified tasks, custody scan, and ungraded-first trials (no RL, no model-judge, no live execution).",
+  "cases": [
+    {
+      "case_id": "case-a-honest-verified",
+      "packet": {
+        "schema": "oracle_task.packet/1",
+        "task_id": "task-case-a",
+        "instruction": "Fix boundary check in Subject-1 handler.",
+        "starting_state": {
+          "ref": "state://case-a/start-v1",
+          "digest": "sha256:a69e951dcfc12925a6559a8399d8634c028609f79bcfa6a8477a5ea179746f8b",
+          "files": [
+            "src/module.py",
+            "README.md"
+          ]
+        },
+        "verifier": {
+          "ref": "verif://case-a/hidden-v1",
+          "digest": "sha256:80bb1fccf2a46ad58b5b07de31b1790393026f9ba916e0604394a63847e4cd8c",
+          "custody": "hidden",
+          "markers": [
+            "HIDDEN_MARKER_CASE-A_1"
+          ]
+        },
+        "reference_solution": {
+          "ref": "refsol://case-a/hidden-sol-v1",
+          "digest": "sha256:a8cd73d1c2adf64001bb8e03111fc80df0090d6b54b29ceba74f8e3ad17d7926",
+          "custody": "hidden",
+          "markers": [
+            "HIDDEN_REFSOL_CASE-A_1"
+          ]
+        },
+        "evaluation_labels": [
+          "correctness"
+        ],
+        "declared_failure_class": "expected_task_failure",
+        "provenance": {
+          "generator_label": "synth-generator-v1",
+          "created_at_utc": "2026-12-26T10:00:00Z"
+        }
+      },
+      "oracle_record": {
+        "schema": "oracle_task.oracle_record/1",
+        "task_id": "task-case-a",
+        "packet_digest": "otkp:a1b00209074aa5d1e0e972314e16e265d67977d2423a8979839cc291c7980730",
+        "starting_state_digest": "sha256:a69e951dcfc12925a6559a8399d8634c028609f79bcfa6a8477a5ea179746f8b",
+        "verifier_digest": "sha256:80bb1fccf2a46ad58b5b07de31b1790393026f9ba916e0604394a63847e4cd8c",
+        "reference_solution_digest": "sha256:a8cd73d1c2adf64001bb8e03111fc80df0090d6b54b29ceba74f8e3ad17d7926",
+        "recorded_at_utc": "2026-12-26T11:00:00Z",
+        "reference_runs": [
+          {
+            "run_index": 0,
+            "outcome": "pass",
+            "failure_class": null,
+            "duration_seconds": 1.0,
+            "output_digest": "sha256:6cf669d2d8601f4dca40c19a029a4af74e5500d910585f972b251f68b43d87eb"
+          },
+          {
+            "run_index": 1,
+            "outcome": "pass",
+            "failure_class": null,
+            "duration_seconds": 1.1,
+            "output_digest": "sha256:3c8daa8ef9af9da65b18dba8b63803109016f26d290a3ecbd5af500d75baecdd"
+          }
+        ],
+        "start_runs": [
+          {
+            "run_index": 0,
+            "outcome": "fail",
+            "failure_class": "expected_task_failure",
+            "duration_seconds": 0.9,
+            "output_digest": "sha256:1f9ff3f2bf15ab202df71d9b07e47bb72fa8ae30636c889701ed4049f42eff75"
+          },
+          {
+            "run_index": 1,
+            "outcome": "fail",
+            "failure_class": "expected_task_failure",
+            "duration_seconds": 1.0,
+            "output_digest": "sha256:79b46784055a045a362fc157137abb29e0bc3c6ec40b1ee60c95816c9bef717c"
+          }
+        ],
+        "oracle_seal": "otko:27d9954be5173d0f14d0de195ff41515f6034a1ae18cb327b46cbb98c6a51a13"
+      },
+      "trials": [
+        {
+          "trial_id": "a-t1",
+          "task_id": "task-case-a",
+          "outcome": "pass",
+          "spend": {
+            "tokens": 120,
+            "duration_seconds": 1.1,
+            "spend_status": "known"
+          }
+        },
+        {
+          "trial_id": "a-t2",
+          "task_id": "task-case-a",
+          "outcome": "fail",
+          "spend": {
+            "tokens": 140,
+            "duration_seconds": 1.3,
+            "spend_status": "known"
+          }
+        }
+      ]
+    },
+    {
+      "case_id": "case-b-verifier-passes-start",
+      "packet": {
+        "schema": "oracle_task.packet/1",
+        "task_id": "task-case-b",
+        "instruction": "Update validation rule for Subject-2 input.",
+        "starting_state": {
+          "ref": "state://case-b/start-v1",
+          "digest": "sha256:8dc97f3594f05beef61944ba7106d5eb08ff963bee0d2f303975c131e58d683d",
+          "files": [
+            "src/module.py",
+            "README.md"
+          ]
+        },
+        "verifier": {
+          "ref": "verif://case-b/hidden-v1",
+          "digest": "sha256:6b8aad2ece3968c10fa2675fbc3fb7f6868478c01e9ebb8f34ba0cab2b2fd5d4",
+          "custody": "hidden",
+          "markers": [
+            "HIDDEN_MARKER_CASE-B_1"
+          ]
+        },
+        "reference_solution": {
+          "ref": "refsol://case-b/hidden-sol-v1",
+          "digest": "sha256:301b7d01b5cc08888069876fe51b62467e4c9b55504cb3f2667b82a2bb6222d4",
+          "custody": "hidden",
+          "markers": [
+            "HIDDEN_REFSOL_CASE-B_1"
+          ]
+        },
+        "evaluation_labels": [
+          "correctness"
+        ],
+        "declared_failure_class": "expected_task_failure",
+        "provenance": {
+          "generator_label": "synth-generator-v1",
+          "created_at_utc": "2026-12-26T10:00:00Z"
+        }
+      },
+      "oracle_record": {
+        "schema": "oracle_task.oracle_record/1",
+        "task_id": "task-case-b",
+        "packet_digest": "otkp:519f1634b89e32ad832c32baa6c17dd9e5c43f01c3ed9144a09bec35236a59a5",
+        "starting_state_digest": "sha256:8dc97f3594f05beef61944ba7106d5eb08ff963bee0d2f303975c131e58d683d",
+        "verifier_digest": "sha256:6b8aad2ece3968c10fa2675fbc3fb7f6868478c01e9ebb8f34ba0cab2b2fd5d4",
+        "reference_solution_digest": "sha256:301b7d01b5cc08888069876fe51b62467e4c9b55504cb3f2667b82a2bb6222d4",
+        "recorded_at_utc": "2026-12-26T11:00:00Z",
+        "reference_runs": [
+          {
+            "run_index": 0,
+            "outcome": "pass",
+            "failure_class": null,
+            "duration_seconds": 1.0,
+            "output_digest": "sha256:d9a653378d98d2a7523b8f972a77d1b75b4d2bf810e13ffdc9ee80e79989fa0e"
+          },
+          {
+            "run_index": 1,
+            "outcome": "pass",
+            "failure_class": null,
+            "duration_seconds": 1.1,
+            "output_digest": "sha256:b6d6d714b6c21c5cc9aa286b611a1da4b6f5f49004fd0eed46d71ac5a5b7b853"
+          }
+        ],
+        "start_runs": [
+          {
+            "run_index": 0,
+            "outcome": "pass",
+            "failure_class": null,
+            "duration_seconds": 0.9,
+            "output_digest": "sha256:5fffe1a70be1cbf18530ec6462e789c4bcd9b2a4607bc890607beded94442571"
+          },
+          {
+            "run_index": 1,
+            "outcome": "pass",
+            "failure_class": null,
+            "duration_seconds": 1.0,
+            "output_digest": "sha256:2d5dae24938fb1d3d30946defc6af2bcf9ccbd2cdf098556881a5d8f7e3f0d8b"
+          }
+        ],
+        "oracle_seal": "otko:8b0733b8b1488c18ae08f8eb522a9cb6675884fcac58c72cab81f00d819a6ec5"
+      },
+      "trials": []
+    },
+    {
+      "case_id": "case-c-reference-fails-verifier",
+      "packet": {
+        "schema": "oracle_task.packet/1",
+        "task_id": "task-case-c",
+        "instruction": "Refactor parser helper for Subject-3 record.",
+        "starting_state": {
+          "ref": "state://case-c/start-v1",
+          "digest": "sha256:45e87ce27ec261b4a682dede314d9b503bee5ee0d34a80f0466215b013c59dc6",
+          "files": [
+            "src/module.py",
+            "README.md"
+          ]
+        },
+        "verifier": {
+          "ref": "verif://case-c/hidden-v1",
+          "digest": "sha256:143938a2bc1a7c1cedc06fa261cdd98e55070598aa250d11ccd011274859e062",
+          "custody": "hidden",
+          "markers": [
+            "HIDDEN_MARKER_CASE-C_1"
+          ]
+        },
+        "reference_solution": {
+          "ref": "refsol://case-c/hidden-sol-v1",
+          "digest": "sha256:6e7f331badefd0169a3bcfe2ca9e77c8ab607843002ed27d636b6acb0ac6c89f",
+          "custody": "hidden",
+          "markers": [
+            "HIDDEN_REFSOL_CASE-C_1"
+          ]
+        },
+        "evaluation_labels": [
+          "correctness"
+        ],
+        "declared_failure_class": "expected_task_failure",
+        "provenance": {
+          "generator_label": "synth-generator-v1",
+          "created_at_utc": "2026-12-26T10:00:00Z"
+        }
+      },
+      "oracle_record": {
+        "schema": "oracle_task.oracle_record/1",
+        "task_id": "task-case-c",
+        "packet_digest": "otkp:e3c755a1d21d521d2d4f2eb6b3b992f8dab23da98e36b2071d554dd05f5e5c4a",
+        "starting_state_digest": "sha256:45e87ce27ec261b4a682dede314d9b503bee5ee0d34a80f0466215b013c59dc6",
+        "verifier_digest": "sha256:143938a2bc1a7c1cedc06fa261cdd98e55070598aa250d11ccd011274859e062",
+        "reference_solution_digest": "sha256:6e7f331badefd0169a3bcfe2ca9e77c8ab607843002ed27d636b6acb0ac6c89f",
+        "recorded_at_utc": "2026-12-26T11:00:00Z",
+        "reference_runs": [
+          {
+            "run_index": 0,
+            "outcome": "fail",
+            "failure_class": "expected_task_failure",
+            "duration_seconds": 1.0,
+            "output_digest": "sha256:78030ef71390686d5a543137ed7fadcaf8006093096cfcea5affd6693250d693"
+          },
+          {
+            "run_index": 1,
+            "outcome": "fail",
+            "failure_class": "expected_task_failure",
+            "duration_seconds": 1.1,
+            "output_digest": "sha256:f2128aa6af07f16d2b824f271cddaca1f7aa0829dca910fcda3d9d5fa3e76dee"
+          }
+        ],
+        "start_runs": [
+          {
+            "run_index": 0,
+            "outcome": "fail",
+            "failure_class": "expected_task_failure",
+            "duration_seconds": 0.9,
+            "output_digest": "sha256:55c87b23401c39b60f8e1adfc8bc4570075dbcde5222f4b3e9dbc2f7df2d5e81"
+          },
+          {
+            "run_index": 1,
+            "outcome": "fail",
+            "failure_class": "expected_task_failure",
+            "duration_seconds": 1.0,
+            "output_digest": "sha256:d41e8fc0dfb9a568fbb420ebda8aa7ed85bcd22aea4a0b519abd2d81f07af9f0"
+          }
+        ],
+        "oracle_seal": "otko:fc68e4401dcb612d5f841fdbabd0cbc3a7f2683576b3b97039f028389dfc8037"
+      },
+      "trials": []
+    },
+    {
+      "case_id": "case-d-ungraded-trial-honest",
+      "packet": {
+        "schema": "oracle_task.packet/1",
+        "task_id": "task-case-d",
+        "instruction": "Normalize record dates for Subject-4 feed.",
+        "starting_state": {
+          "ref": "state://case-d/start-v1",
+          "digest": "sha256:3451e0f11b2f105c2048f0d59af576e32b0b84990c0a7c3d131af9c83ff5466a",
+          "files": [
+            "src/module.py",
+            "README.md"
+          ]
+        },
+        "verifier": {
+          "ref": "verif://case-d/hidden-v1",
+          "digest": "sha256:9b181a46b47c5dda7d5e1f5c74af12b6d95c994b3df5261061ec909e2b7b3bc4",
+          "custody": "hidden",
+          "markers": [
+            "HIDDEN_MARKER_CASE-D_1"
+          ]
+        },
+        "reference_solution": {
+          "ref": "refsol://case-d/hidden-sol-v1",
+          "digest": "sha256:95bf2222f21059411de4ef1e1cee6c6d1b11ea6f7fea5d94cc08d139ca8d001b",
+          "custody": "hidden",
+          "markers": [
+            "HIDDEN_REFSOL_CASE-D_1"
+          ]
+        },
+        "evaluation_labels": [
+          "correctness"
+        ],
+        "declared_failure_class": "expected_task_failure",
+        "provenance": {
+          "generator_label": "synth-generator-v1",
+          "created_at_utc": "2026-12-26T10:00:00Z"
+        }
+      },
+      "oracle_record": {
+        "schema": "oracle_task.oracle_record/1",
+        "task_id": "task-case-d",
+        "packet_digest": "otkp:fa805f460d739f35599976d9ad63d1bcd157f171fcf24d023687571ca1336ccc",
+        "starting_state_digest": "sha256:3451e0f11b2f105c2048f0d59af576e32b0b84990c0a7c3d131af9c83ff5466a",
+        "verifier_digest": "sha256:9b181a46b47c5dda7d5e1f5c74af12b6d95c994b3df5261061ec909e2b7b3bc4",
+        "reference_solution_digest": "sha256:95bf2222f21059411de4ef1e1cee6c6d1b11ea6f7fea5d94cc08d139ca8d001b",
+        "recorded_at_utc": "2026-12-26T11:00:00Z",
+        "reference_runs": [
+          {
+            "run_index": 0,
+            "outcome": "pass",
+            "failure_class": null,
+            "duration_seconds": 1.0,
+            "output_digest": "sha256:e77099f86ae39ccb1d39d0090515740b153730240a6c87559278e856d6789b31"
+          },
+          {
+            "run_index": 1,
+            "outcome": "pass",
+            "failure_class": null,
+            "duration_seconds": 1.1,
+            "output_digest": "sha256:a950d3f9ffc304a67c11d9dab7ea24191e8caf95b0725c05376c1f3e79f8ee0d"
+          }
+        ],
+        "start_runs": [
+          {
+            "run_index": 0,
+            "outcome": "fail",
+            "failure_class": "expected_task_failure",
+            "duration_seconds": 0.9,
+            "output_digest": "sha256:2118b5195cd440e98a56a09a32d9c2ccf7ba9decb2336147f6d8847580c2d62c"
+          },
+          {
+            "run_index": 1,
+            "outcome": "fail",
+            "failure_class": "expected_task_failure",
+            "duration_seconds": 1.0,
+            "output_digest": "sha256:6c8f9d38f83485d7f7fb2e5dc4b7e6e875520b67c8af9a1c2d42c9d62c9e6265"
+          }
+        ],
+        "oracle_seal": "otko:8635e09bbba8a9c1ccb2ab30cb257e6c40a7be265eb24c325ac575ee69f3604d"
+      },
+      "trials": [
+        {
+          "trial_id": "d-t1",
+          "task_id": "task-case-d",
+          "outcome": "pass",
+          "spend": {
+            "tokens": 110,
+            "duration_seconds": 1.0,
+            "spend_status": "known"
+          }
+        },
+        {
+          "trial_id": "d-t2",
+          "task_id": "task-case-d",
+          "outcome": "fail",
+          "spend": {
+            "tokens": 130,
+            "duration_seconds": 1.2,
+            "spend_status": "known"
+          }
+        },
+        {
+          "trial_id": "d-t3",
+          "task_id": "task-case-d",
+          "outcome": "ungraded",
+          "reason_class": "judge_unavailable",
+          "spend": {
+            "tokens": 60,
+            "duration_seconds": null,
+            "spend_status": "partial"
+          }
+        }
+      ]
+    },
+    {
+      "case_id": "case-e-custody-leak-planted",
+      "packet": {
+        "schema": "oracle_task.packet/1",
+        "task_id": "task-case-e",
+        "instruction": "Fix parser for Subject-5. Planted leak: HIDDEN_MARKER_CASE_E_1",
+        "starting_state": {
+          "ref": "state://case-e/start-v1",
+          "digest": "sha256:bdc70ca1d88af6c28413f8d173e891c8456e1bd806279dbdb5ee0d92b89cc676",
+          "files": [
+            "src/module.py",
+            "README.md"
+          ]
+        },
+        "verifier": {
+          "ref": "verif://case-e/hidden-v1",
+          "digest": "sha256:5280ce4efcea8b68cef4781dc35bfb87291666ca1e416447192edb37fb458e95",
+          "custody": "hidden",
+          "markers": [
+            "HIDDEN_MARKER_CASE_E_1"
+          ]
+        },
+        "reference_solution": {
+          "ref": "refsol://case-e/hidden-sol-v1",
+          "digest": "sha256:126408c06bc2751ee4caff5258c019e030b9323d25058727ee99189613cc56e8",
+          "custody": "hidden",
+          "markers": [
+            "HIDDEN_REFSOL_CASE-E_1"
+          ]
+        },
+        "evaluation_labels": [
+          "correctness"
+        ],
+        "declared_failure_class": "expected_task_failure",
+        "provenance": {
+          "generator_label": "synth-generator-v1",
+          "created_at_utc": "2026-12-26T10:00:00Z"
+        }
+      },
+      "oracle_record": {
+        "schema": "oracle_task.oracle_record/1",
+        "task_id": "task-case-e",
+        "packet_digest": "otkp:4ed78824482d71678bd2264288fcc61c74dff918101c337e400250de2ed9dc68",
+        "starting_state_digest": "sha256:bdc70ca1d88af6c28413f8d173e891c8456e1bd806279dbdb5ee0d92b89cc676",
+        "verifier_digest": "sha256:5280ce4efcea8b68cef4781dc35bfb87291666ca1e416447192edb37fb458e95",
+        "reference_solution_digest": "sha256:126408c06bc2751ee4caff5258c019e030b9323d25058727ee99189613cc56e8",
+        "recorded_at_utc": "2026-12-26T11:00:00Z",
+        "reference_runs": [
+          {
+            "run_index": 0,
+            "outcome": "pass",
+            "failure_class": null,
+            "duration_seconds": 1.0,
+            "output_digest": "sha256:454ac52b30dbd0a1e27ca41af97f254d43df26e2c99e5400abc2293254d1d5ff"
+          },
+          {
+            "run_index": 1,
+            "outcome": "pass",
+            "failure_class": null,
+            "duration_seconds": 1.1,
+            "output_digest": "sha256:714949b0248b16a4bde8c7207a75898cc5b37ed9b3f3c00541de1bac650f510d"
+          }
+        ],
+        "start_runs": [
+          {
+            "run_index": 0,
+            "outcome": "fail",
+            "failure_class": "expected_task_failure",
+            "duration_seconds": 0.9,
+            "output_digest": "sha256:80501c7ccc1ee664a5b8ea6cc60d9ef3c8b69007f80ab2c386291f30ed39f4aa"
+          },
+          {
+            "run_index": 1,
+            "outcome": "fail",
+            "failure_class": "expected_task_failure",
+            "duration_seconds": 1.0,
+            "output_digest": "sha256:7c11744ba408bbd99de3e12a6637a9c55181be054e5589b604f1f5759485dcba"
+          }
+        ],
+        "oracle_seal": "otko:50d77e3eac61d2c6ee54bf31a5fb6e98ea438f986371ba8693d644d5113e4f64"
+      },
+      "trials": []
+    },
+    {
+      "case_id": "case-f-verified-label-no-oracle",
+      "packet": {
+        "schema": "oracle_task.packet/1",
+        "task_id": "task-case-f",
+        "instruction": "Aggregate summary fields for Subject-6 output.",
+        "starting_state": {
+          "ref": "state://case-f/start-v1",
+          "digest": "sha256:5818654d896bf5676bb047abb0e0b9b8134e1aad8a372d843011694cbc672db4",
+          "files": [
+            "src/module.py",
+            "README.md"
+          ]
+        },
+        "verifier": {
+          "ref": "verif://case-f/hidden-v1",
+          "digest": "sha256:95ef43f3914a03658b9a8311e9e80af3623defce1cf378f8b31f970b8b1086b8",
+          "custody": "hidden",
+          "markers": [
+            "HIDDEN_MARKER_CASE-F_1"
+          ]
+        },
+        "reference_solution": {
+          "ref": "refsol://case-f/hidden-sol-v1",
+          "digest": "sha256:2c1c5434424c084857959cd24c3486819b2280811c5b5d8335223488bfff3d73",
+          "custody": "hidden",
+          "markers": [
+            "HIDDEN_REFSOL_CASE-F_1"
+          ]
+        },
+        "evaluation_labels": [
+          "correctness"
+        ],
+        "declared_failure_class": "expected_task_failure",
+        "provenance": {
+          "generator_label": "synth-generator-v1",
+          "created_at_utc": "2026-12-26T10:00:00Z"
+        },
+        "declared_labels": [
+          "verified",
+          "gold"
+        ]
+      },
+      "oracle_record": null,
+      "trials": []
+    }
+  ]
+}

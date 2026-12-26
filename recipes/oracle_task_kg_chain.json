@@ -1,0 +1,145 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "oracle_task_kg_chain",
+  "description": "Evaluate oracle-verified task packets (honest verified, verifier passes start blocked, reference fails not_verified, ungraded trial aggregate honest, custody leak blocked, verified label without oracle incomplete) with evidence/budget interplay and fuse verdicts + ungraded counts verbatim into the Knowledge Graph (zero verifier/reference material).",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify both-direction oracle checks, verifier/reference custody scanning, ungraded != zero aggregation, and verbatim KG fusion.",
+    "tags": [
+      "oracle-task",
+      "verifier-custody",
+      "ungraded",
+      "negative-control",
+      "budget-interplay",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-26T20:56:00Z",
+    "last_receipt_id": "compb:539d5d8fca4458cd6fa30606aeb2fa8720bbf517083e27fa2d75990c95e8ff7a",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "oracle_task",
+      "harness": "harness-runtime-governor",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "oracle-task",
+        "conn:runtime-governor-oracle-task-manifest-json",
+        "--as-of",
+        "2026-12-26T12:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "oracle_task_summary",
+      "harness": "harness-runtime-governor",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "oracle-task",
+        "conn:runtime-governor-oracle-task-manifest-json",
+        "--as-of",
+        "2026-12-26T12:00:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of oracle-verified task packet verdicts, custody status, and ungraded trial aggregates."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.oracle_task.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "oracle_task_triples": {
+          "from": "oracle_task.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused verbatim oracle-task verdicts and ungraded counts KG triples (zero verifier/reference material)."
+    }
+  ],
+  "effects_strict": true
+}
