@@ -1,0 +1,1025 @@
+{
+  "schema": "compose_core.policy_compile_manifest/1",
+  "case_id": "Case-PolicyCompile-1",
+  "as_of_utc": "2026-12-26T12:00:00Z",
+  "notes": "Synthetic generic-label policy compile and drift fixture (inert data only).",
+  "cases": [
+    {
+      "case_id": "case-a-clean-match",
+      "description": "One source compiled to two surfaces; both verify match with distinct surface hashes.",
+      "policy_source": {
+        "schema": "compose_core.policy_source/1",
+        "policy_id": "Policy-Case-A",
+        "policy_version": "1.0.0",
+        "label": "Subject-1-bounded",
+        "issued_at_utc": "2026-12-26T11:00:00Z",
+        "surfaces": [
+          "kuku_mcp_gateway",
+          "model_gateway"
+        ],
+        "bounds": {
+          "read_only": true,
+          "allowed_tools": [
+            "kuku_screen_view",
+            "getScreenInfo",
+            "listDevices"
+          ],
+          "denied_tool_verbs": [
+            "delete",
+            "exec",
+            "write"
+          ],
+          "allowed_endpoints": [
+            "executor-a",
+            "local-loop-a"
+          ],
+          "step_limits": {
+            "max_steps": 20,
+            "soft_warn_fraction": 0.8
+          },
+          "budget_caps": {
+            "max_tokens": 8192,
+            "max_cap_pct": 10.0,
+            "max_loops": 2
+          },
+          "network_bounds": {
+            "loopback_only": true,
+            "allow_remote_tls": false,
+            "allowed_hosts": [
+              "127.0.0.1",
+              "localhost"
+            ],
+            "timeout_s": 5.0,
+            "max_bytes": 1048576
+          }
+        }
+      },
+      "installed_artifacts": {
+        "kuku_mcp_gateway": {
+          "schema": "compose_core.compiled_policy/1",
+          "policy_id": "Policy-Case-A",
+          "policy_version": "1.0.0",
+          "surface_id": "kuku_mcp_gateway",
+          "source_canonical_sha256": "0bd99c93c83a7aa3d906359eb81e590eadc4920e75bd3eb553c9dd3ca643f060",
+          "source_issued_at_utc": "2026-12-26T11:00:00Z",
+          "compiled_at_utc": "2026-12-26T11:05:00Z",
+          "canonical_payload": {
+            "effective_posture": {
+              "declared_label": "Subject-1-bounded",
+              "deny_all": false,
+              "effective_allowed_tools": [
+                "get_screen_info",
+                "kuku_screen_view",
+                "list_devices"
+              ],
+              "label_contradicts_shape": false,
+              "label_shape_warnings": [],
+              "mutating_tools_in_allowlist": [],
+              "posture_verdict": "read_only_allowlisted",
+              "write_permitting": false
+            },
+            "schema": "compose_core.compiled_policy_payload/1",
+            "source_identity": {
+              "policy_id": "Policy-Case-A",
+              "policy_version": "1.0.0",
+              "source_canonical_sha256": "0bd99c93c83a7aa3d906359eb81e590eadc4920e75bd3eb553c9dd3ca643f060"
+            },
+            "surface_bounds": {
+              "allowed_modes": [
+                "view"
+              ],
+              "allowed_tools": [
+                "get_screen_info",
+                "kuku_screen_view",
+                "list_devices"
+              ],
+              "denied_tool_verbs": [
+                "delete",
+                "exec",
+                "write"
+              ],
+              "network_bounds": {
+                "allow_remote_tls": false,
+                "allowed_hosts": [
+                  "127.0.0.1",
+                  "localhost"
+                ],
+                "loopback_only": true,
+                "max_bytes": 1048576,
+                "timeout_s": 5
+              },
+              "read_only": true
+            },
+            "surface_id": "kuku_mcp_gateway"
+          },
+          "canonical_hash": "dc3c1e0a84e02cc8d0b081a18aaff6a516a1f7c9bfccee3c5e20bed76791a338",
+          "policy_seal": "polc:dc3c1e0a84e02cc8d0b081a18aaff6a516a1f7c9bfccee3c5e20bed76791a338",
+          "absence_claimable": false,
+          "record_seal": "polr:50b3776e24ee09718ba7c665ec1b64f060a7bc7470d6ad377acff847c765b83b"
+        },
+        "model_gateway": {
+          "schema": "compose_core.compiled_policy/1",
+          "policy_id": "Policy-Case-A",
+          "policy_version": "1.0.0",
+          "surface_id": "model_gateway",
+          "source_canonical_sha256": "0bd99c93c83a7aa3d906359eb81e590eadc4920e75bd3eb553c9dd3ca643f060",
+          "source_issued_at_utc": "2026-12-26T11:00:00Z",
+          "compiled_at_utc": "2026-12-26T11:05:00Z",
+          "canonical_payload": {
+            "effective_posture": {
+              "declared_label": "Subject-1-bounded",
+              "deny_all": false,
+              "label_contradicts_shape": false,
+              "label_shape_warnings": [],
+              "posture_verdict": "read_only_bounded",
+              "write_permitting": false
+            },
+            "schema": "compose_core.compiled_policy_payload/1",
+            "source_identity": {
+              "policy_id": "Policy-Case-A",
+              "policy_version": "1.0.0",
+              "source_canonical_sha256": "0bd99c93c83a7aa3d906359eb81e590eadc4920e75bd3eb553c9dd3ca643f060"
+            },
+            "surface_bounds": {
+              "allowed_endpoints": [
+                "executor-a",
+                "local-loop-a"
+              ],
+              "budget_caps": {
+                "max_cap_pct": 10,
+                "max_loops": 2,
+                "max_tokens": 8192
+              },
+              "network_bounds": {
+                "allow_remote_tls": false,
+                "allowed_hosts": [
+                  "127.0.0.1",
+                  "localhost"
+                ],
+                "loopback_only": true,
+                "max_bytes": 1048576,
+                "timeout_s": 5
+              },
+              "read_only": true,
+              "step_limits": {
+                "max_steps": 20,
+                "soft_warn_fraction": 0.8
+              }
+            },
+            "surface_id": "model_gateway"
+          },
+          "canonical_hash": "f1646031e4ba83b62a8bf33944266c9ae087d9d9fddc472557da9dd37095225d",
+          "policy_seal": "polc:f1646031e4ba83b62a8bf33944266c9ae087d9d9fddc472557da9dd37095225d",
+          "absence_claimable": false,
+          "record_seal": "polr:b6524a8945079548908df5e1fa55928a90b17863d894eab80b37a35b1a78fd72"
+        }
+      }
+    },
+    {
+      "case_id": "case-b-source-edited-drift",
+      "description": "Source edited after compile; both surfaces report drift and fail closed.",
+      "policy_source": {
+        "schema": "compose_core.policy_source/1",
+        "policy_id": "Policy-Case-B",
+        "policy_version": "1.0.0",
+        "label": "Subject-1-bounded",
+        "issued_at_utc": "2026-12-26T11:30:00Z",
+        "surfaces": [
+          "kuku_mcp_gateway",
+          "model_gateway"
+        ],
+        "bounds": {
+          "read_only": true,
+          "allowed_tools": [
+            "kuku_screen_view"
+          ],
+          "denied_tool_verbs": [
+            "delete",
+            "exec",
+            "write"
+          ],
+          "allowed_endpoints": [
+            "executor-a",
+            "local-loop-a"
+          ],
+          "step_limits": {
+            "max_steps": 20,
+            "soft_warn_fraction": 0.8
+          },
+          "budget_caps": {
+            "max_tokens": 8192,
+            "max_cap_pct": 10.0,
+            "max_loops": 2
+          },
+          "network_bounds": {
+            "loopback_only": true,
+            "allow_remote_tls": false,
+            "allowed_hosts": [
+              "127.0.0.1",
+              "localhost"
+            ],
+            "timeout_s": 5.0,
+            "max_bytes": 1048576
+          }
+        }
+      },
+      "installed_artifacts": {
+        "kuku_mcp_gateway": {
+          "schema": "compose_core.compiled_policy/1",
+          "policy_id": "Policy-Case-B",
+          "policy_version": "1.0.0",
+          "surface_id": "kuku_mcp_gateway",
+          "source_canonical_sha256": "157a810c6efff6a64cbfd11cb673703f6d8763a84879b0123938849c0f73fcfc",
+          "source_issued_at_utc": "2026-12-26T11:00:00Z",
+          "compiled_at_utc": "2026-12-26T11:05:00Z",
+          "canonical_payload": {
+            "effective_posture": {
+              "declared_label": "Subject-1-bounded",
+              "deny_all": false,
+              "effective_allowed_tools": [
+                "get_screen_info",
+                "kuku_screen_view",
+                "list_devices"
+              ],
+              "label_contradicts_shape": false,
+              "label_shape_warnings": [],
+              "mutating_tools_in_allowlist": [],
+              "posture_verdict": "read_only_allowlisted",
+              "write_permitting": false
+            },
+            "schema": "compose_core.compiled_policy_payload/1",
+            "source_identity": {
+              "policy_id": "Policy-Case-B",
+              "policy_version": "1.0.0",
+              "source_canonical_sha256": "157a810c6efff6a64cbfd11cb673703f6d8763a84879b0123938849c0f73fcfc"
+            },
+            "surface_bounds": {
+              "allowed_modes": [
+                "view"
+              ],
+              "allowed_tools": [
+                "get_screen_info",
+                "kuku_screen_view",
+                "list_devices"
+              ],
+              "denied_tool_verbs": [
+                "delete",
+                "exec",
+                "write"
+              ],
+              "network_bounds": {
+                "allow_remote_tls": false,
+                "allowed_hosts": [
+                  "127.0.0.1",
+                  "localhost"
+                ],
+                "loopback_only": true,
+                "max_bytes": 1048576,
+                "timeout_s": 5
+              },
+              "read_only": true
+            },
+            "surface_id": "kuku_mcp_gateway"
+          },
+          "canonical_hash": "a90f7c9b2c1752cce8921f7dcdc6bcaa4199cd9b63dda8200adb152b46014d3d",
+          "policy_seal": "polc:a90f7c9b2c1752cce8921f7dcdc6bcaa4199cd9b63dda8200adb152b46014d3d",
+          "absence_claimable": false,
+          "record_seal": "polr:072407582bf12bde32b0f6dd70d6ff5c24f5af805c854fd32df35f27c04635f7"
+        },
+        "model_gateway": {
+          "schema": "compose_core.compiled_policy/1",
+          "policy_id": "Policy-Case-B",
+          "policy_version": "1.0.0",
+          "surface_id": "model_gateway",
+          "source_canonical_sha256": "157a810c6efff6a64cbfd11cb673703f6d8763a84879b0123938849c0f73fcfc",
+          "source_issued_at_utc": "2026-12-26T11:00:00Z",
+          "compiled_at_utc": "2026-12-26T11:05:00Z",
+          "canonical_payload": {
+            "effective_posture": {
+              "declared_label": "Subject-1-bounded",
+              "deny_all": false,
+              "label_contradicts_shape": false,
+              "label_shape_warnings": [],
+              "posture_verdict": "read_only_bounded",
+              "write_permitting": false
+            },
+            "schema": "compose_core.compiled_policy_payload/1",
+            "source_identity": {
+              "policy_id": "Policy-Case-B",
+              "policy_version": "1.0.0",
+              "source_canonical_sha256": "157a810c6efff6a64cbfd11cb673703f6d8763a84879b0123938849c0f73fcfc"
+            },
+            "surface_bounds": {
+              "allowed_endpoints": [
+                "executor-a",
+                "local-loop-a"
+              ],
+              "budget_caps": {
+                "max_cap_pct": 10,
+                "max_loops": 2,
+                "max_tokens": 8192
+              },
+              "network_bounds": {
+                "allow_remote_tls": false,
+                "allowed_hosts": [
+                  "127.0.0.1",
+                  "localhost"
+                ],
+                "loopback_only": true,
+                "max_bytes": 1048576,
+                "timeout_s": 5
+              },
+              "read_only": true,
+              "step_limits": {
+                "max_steps": 20,
+                "soft_warn_fraction": 0.8
+              }
+            },
+            "surface_id": "model_gateway"
+          },
+          "canonical_hash": "125a65b19b829a38af047c074d810973188c0aeba21a2ddfe3182e2e3e84947e",
+          "policy_seal": "polc:125a65b19b829a38af047c074d810973188c0aeba21a2ddfe3182e2e3e84947e",
+          "absence_claimable": false,
+          "record_seal": "polr:f3570a5dd7b8fc3cda74e102e6b172c5c1bb93b2c02c30601f3aff4cadf1ce70"
+        }
+      }
+    },
+    {
+      "case_id": "case-c-artifact-widened-tamper",
+      "description": "kuku_mcp_gateway artifact hand-edited to widen allowlist with stale hash; rejected as drift.",
+      "policy_source": {
+        "schema": "compose_core.policy_source/1",
+        "policy_id": "Policy-Case-C",
+        "policy_version": "1.0.0",
+        "label": "Subject-1-bounded",
+        "issued_at_utc": "2026-12-26T11:00:00Z",
+        "surfaces": [
+          "kuku_mcp_gateway",
+          "model_gateway"
+        ],
+        "bounds": {
+          "read_only": true,
+          "allowed_tools": [
+            "kuku_screen_view",
+            "getScreenInfo",
+            "listDevices"
+          ],
+          "denied_tool_verbs": [
+            "delete",
+            "exec",
+            "write"
+          ],
+          "allowed_endpoints": [
+            "executor-a",
+            "local-loop-a"
+          ],
+          "step_limits": {
+            "max_steps": 20,
+            "soft_warn_fraction": 0.8
+          },
+          "budget_caps": {
+            "max_tokens": 8192,
+            "max_cap_pct": 10.0,
+            "max_loops": 2
+          },
+          "network_bounds": {
+            "loopback_only": true,
+            "allow_remote_tls": false,
+            "allowed_hosts": [
+              "127.0.0.1",
+              "localhost"
+            ],
+            "timeout_s": 5.0,
+            "max_bytes": 1048576
+          }
+        }
+      },
+      "installed_artifacts": {
+        "kuku_mcp_gateway": {
+          "schema": "compose_core.compiled_policy/1",
+          "policy_id": "Policy-Case-C",
+          "policy_version": "1.0.0",
+          "surface_id": "kuku_mcp_gateway",
+          "source_canonical_sha256": "d88ea09bd10f1103b92a0d1841767ad6d4701717789ee151f6b4f9a9f94ef708",
+          "source_issued_at_utc": "2026-12-26T11:00:00Z",
+          "compiled_at_utc": "2026-12-26T11:05:00Z",
+          "canonical_payload": {
+            "effective_posture": {
+              "declared_label": "Subject-1-bounded",
+              "deny_all": false,
+              "effective_allowed_tools": [
+                "get_screen_info",
+                "kuku_screen_view",
+                "list_devices",
+                "secret_dump"
+              ],
+              "label_contradicts_shape": false,
+              "label_shape_warnings": [],
+              "mutating_tools_in_allowlist": [],
+              "posture_verdict": "read_only_allowlisted",
+              "write_permitting": false
+            },
+            "schema": "compose_core.compiled_policy_payload/1",
+            "source_identity": {
+              "policy_id": "Policy-Case-C",
+              "policy_version": "1.0.0",
+              "source_canonical_sha256": "d88ea09bd10f1103b92a0d1841767ad6d4701717789ee151f6b4f9a9f94ef708"
+            },
+            "surface_bounds": {
+              "allowed_modes": [
+                "view"
+              ],
+              "allowed_tools": [
+                "get_screen_info",
+                "kuku_screen_view",
+                "list_devices",
+                "secret_dump"
+              ],
+              "denied_tool_verbs": [
+                "delete",
+                "exec",
+                "write"
+              ],
+              "network_bounds": {
+                "allow_remote_tls": false,
+                "allowed_hosts": [
+                  "127.0.0.1",
+                  "localhost"
+                ],
+                "loopback_only": true,
+                "max_bytes": 1048576,
+                "timeout_s": 5
+              },
+              "read_only": true
+            },
+            "surface_id": "kuku_mcp_gateway"
+          },
+          "canonical_hash": "447bed46e7d0cd6a22e78538d3635814e480fe548114f8e169ab4e67893ee55c",
+          "policy_seal": "polc:447bed46e7d0cd6a22e78538d3635814e480fe548114f8e169ab4e67893ee55c",
+          "absence_claimable": false,
+          "record_seal": "polr:45d5f4cd39c17dd845ba30167c3b374549c0302cc4dec5f3ab261593cdd2d3b8"
+        },
+        "model_gateway": {
+          "schema": "compose_core.compiled_policy/1",
+          "policy_id": "Policy-Case-C",
+          "policy_version": "1.0.0",
+          "surface_id": "model_gateway",
+          "source_canonical_sha256": "d88ea09bd10f1103b92a0d1841767ad6d4701717789ee151f6b4f9a9f94ef708",
+          "source_issued_at_utc": "2026-12-26T11:00:00Z",
+          "compiled_at_utc": "2026-12-26T11:05:00Z",
+          "canonical_payload": {
+            "effective_posture": {
+              "declared_label": "Subject-1-bounded",
+              "deny_all": false,
+              "label_contradicts_shape": false,
+              "label_shape_warnings": [],
+              "posture_verdict": "read_only_bounded",
+              "write_permitting": false
+            },
+            "schema": "compose_core.compiled_policy_payload/1",
+            "source_identity": {
+              "policy_id": "Policy-Case-C",
+              "policy_version": "1.0.0",
+              "source_canonical_sha256": "d88ea09bd10f1103b92a0d1841767ad6d4701717789ee151f6b4f9a9f94ef708"
+            },
+            "surface_bounds": {
+              "allowed_endpoints": [
+                "executor-a",
+                "local-loop-a"
+              ],
+              "budget_caps": {
+                "max_cap_pct": 10,
+                "max_loops": 2,
+                "max_tokens": 8192
+              },
+              "network_bounds": {
+                "allow_remote_tls": false,
+                "allowed_hosts": [
+                  "127.0.0.1",
+                  "localhost"
+                ],
+                "loopback_only": true,
+                "max_bytes": 1048576,
+                "timeout_s": 5
+              },
+              "read_only": true,
+              "step_limits": {
+                "max_steps": 20,
+                "soft_warn_fraction": 0.8
+              }
+            },
+            "surface_id": "model_gateway"
+          },
+          "canonical_hash": "9a3bb9b97ff71689dc29dd40df0024261d8e1c7d17c23a77227bf6dc9b434869",
+          "policy_seal": "polc:9a3bb9b97ff71689dc29dd40df0024261d8e1c7d17c23a77227bf6dc9b434869",
+          "absence_claimable": false,
+          "record_seal": "polr:84ccb8511a2c5d9d2dfef26cdd8e545fb35466f9a148858cfc31f76855d77701"
+        }
+      }
+    },
+    {
+      "case_id": "case-d-missing-artifact-unknown",
+      "description": "model_gateway has no compiled artifact; reads unknown with absence_claimable=false.",
+      "policy_source": {
+        "schema": "compose_core.policy_source/1",
+        "policy_id": "Policy-Case-D",
+        "policy_version": "1.0.0",
+        "label": "Subject-1-bounded",
+        "issued_at_utc": "2026-12-26T11:00:00Z",
+        "surfaces": [
+          "kuku_mcp_gateway",
+          "model_gateway"
+        ],
+        "bounds": {
+          "read_only": true,
+          "allowed_tools": [
+            "kuku_screen_view",
+            "getScreenInfo",
+            "listDevices"
+          ],
+          "denied_tool_verbs": [
+            "delete",
+            "exec",
+            "write"
+          ],
+          "allowed_endpoints": [
+            "executor-a",
+            "local-loop-a"
+          ],
+          "step_limits": {
+            "max_steps": 20,
+            "soft_warn_fraction": 0.8
+          },
+          "budget_caps": {
+            "max_tokens": 8192,
+            "max_cap_pct": 10.0,
+            "max_loops": 2
+          },
+          "network_bounds": {
+            "loopback_only": true,
+            "allow_remote_tls": false,
+            "allowed_hosts": [
+              "127.0.0.1",
+              "localhost"
+            ],
+            "timeout_s": 5.0,
+            "max_bytes": 1048576
+          }
+        }
+      },
+      "installed_artifacts": {
+        "kuku_mcp_gateway": {
+          "schema": "compose_core.compiled_policy/1",
+          "policy_id": "Policy-Case-D",
+          "policy_version": "1.0.0",
+          "surface_id": "kuku_mcp_gateway",
+          "source_canonical_sha256": "6219a6cdff3b2d21c2a3add69d511653092836c25b2f2ca8c025d355d6424f14",
+          "source_issued_at_utc": "2026-12-26T11:00:00Z",
+          "compiled_at_utc": "2026-12-26T11:05:00Z",
+          "canonical_payload": {
+            "effective_posture": {
+              "declared_label": "Subject-1-bounded",
+              "deny_all": false,
+              "effective_allowed_tools": [
+                "get_screen_info",
+                "kuku_screen_view",
+                "list_devices"
+              ],
+              "label_contradicts_shape": false,
+              "label_shape_warnings": [],
+              "mutating_tools_in_allowlist": [],
+              "posture_verdict": "read_only_allowlisted",
+              "write_permitting": false
+            },
+            "schema": "compose_core.compiled_policy_payload/1",
+            "source_identity": {
+              "policy_id": "Policy-Case-D",
+              "policy_version": "1.0.0",
+              "source_canonical_sha256": "6219a6cdff3b2d21c2a3add69d511653092836c25b2f2ca8c025d355d6424f14"
+            },
+            "surface_bounds": {
+              "allowed_modes": [
+                "view"
+              ],
+              "allowed_tools": [
+                "get_screen_info",
+                "kuku_screen_view",
+                "list_devices"
+              ],
+              "denied_tool_verbs": [
+                "delete",
+                "exec",
+                "write"
+              ],
+              "network_bounds": {
+                "allow_remote_tls": false,
+                "allowed_hosts": [
+                  "127.0.0.1",
+                  "localhost"
+                ],
+                "loopback_only": true,
+                "max_bytes": 1048576,
+                "timeout_s": 5
+              },
+              "read_only": true
+            },
+            "surface_id": "kuku_mcp_gateway"
+          },
+          "canonical_hash": "a1dd0cf8bfab9faa8008a418b3c91db1e9e2b17939ef0f8ac14d7570c811c9f3",
+          "policy_seal": "polc:a1dd0cf8bfab9faa8008a418b3c91db1e9e2b17939ef0f8ac14d7570c811c9f3",
+          "absence_claimable": false,
+          "record_seal": "polr:8a85816780fef558db35f690211458cb06dee17da34bdc235498de58e739b437"
+        },
+        "model_gateway": null
+      }
+    },
+    {
+      "case_id": "case-e-shuffled-source-identical-hash",
+      "description": "Key-order and list-order shuffled equivalent of Policy-Case-A yields identical per-surface hashes.",
+      "policy_source": {
+        "schema": "compose_core.policy_source/1",
+        "policy_id": "Policy-Case-A",
+        "policy_version": "1.0.0",
+        "label": "Subject-1-bounded",
+        "issued_at_utc": "2026-12-26T11:00:00Z",
+        "surfaces": [
+          "kuku_mcp_gateway",
+          "model_gateway"
+        ],
+        "bounds": {
+          "read_only": true,
+          "allowed_tools": [
+            "kuku_screen_view",
+            "getScreenInfo",
+            "listDevices"
+          ],
+          "denied_tool_verbs": [
+            "delete",
+            "exec",
+            "write"
+          ],
+          "allowed_endpoints": [
+            "executor-a",
+            "local-loop-a"
+          ],
+          "step_limits": {
+            "max_steps": 20,
+            "soft_warn_fraction": 0.8
+          },
+          "budget_caps": {
+            "max_tokens": 8192,
+            "max_cap_pct": 10.0,
+            "max_loops": 2
+          },
+          "network_bounds": {
+            "loopback_only": true,
+            "allow_remote_tls": false,
+            "allowed_hosts": [
+              "127.0.0.1",
+              "localhost"
+            ],
+            "timeout_s": 5.0,
+            "max_bytes": 1048576
+          }
+        }
+      },
+      "compare_source": {
+        "bounds": {
+          "network_bounds": {
+            "max_bytes": 1048576,
+            "timeout_s": 5.0,
+            "allowed_hosts": [
+              "localhost",
+              "127.0.0.1"
+            ],
+            "allow_remote_tls": false,
+            "loopback_only": true
+          },
+          "budget_caps": {
+            "max_loops": 2,
+            "max_cap_pct": 10.0,
+            "max_tokens": 8192
+          },
+          "step_limits": {
+            "soft_warn_fraction": 0.8,
+            "max_steps": 20
+          },
+          "allowed_endpoints": [
+            "local-loop-a",
+            "executor-a"
+          ],
+          "denied_tool_verbs": [
+            "write",
+            "exec",
+            "delete"
+          ],
+          "allowed_tools": [
+            "listDevices",
+            "kuku_screen_view",
+            "getScreenInfo"
+          ],
+          "read_only": true
+        },
+        "surfaces": [
+          "model_gateway",
+          "kuku_mcp_gateway"
+        ],
+        "issued_at_utc": "2026-12-26T11:00:00Z",
+        "label": "Subject-1-bounded",
+        "policy_version": "1.0.0",
+        "policy_id": "Policy-Case-A",
+        "schema": "compose_core.policy_source/1"
+      },
+      "compile_at_utc": "2026-12-26T11:05:00Z",
+      "installed_artifacts": {
+        "kuku_mcp_gateway": {
+          "schema": "compose_core.compiled_policy/1",
+          "policy_id": "Policy-Case-A",
+          "policy_version": "1.0.0",
+          "surface_id": "kuku_mcp_gateway",
+          "source_canonical_sha256": "0bd99c93c83a7aa3d906359eb81e590eadc4920e75bd3eb553c9dd3ca643f060",
+          "source_issued_at_utc": "2026-12-26T11:00:00Z",
+          "compiled_at_utc": "2026-12-26T11:05:00Z",
+          "canonical_payload": {
+            "effective_posture": {
+              "declared_label": "Subject-1-bounded",
+              "deny_all": false,
+              "effective_allowed_tools": [
+                "get_screen_info",
+                "kuku_screen_view",
+                "list_devices"
+              ],
+              "label_contradicts_shape": false,
+              "label_shape_warnings": [],
+              "mutating_tools_in_allowlist": [],
+              "posture_verdict": "read_only_allowlisted",
+              "write_permitting": false
+            },
+            "schema": "compose_core.compiled_policy_payload/1",
+            "source_identity": {
+              "policy_id": "Policy-Case-A",
+              "policy_version": "1.0.0",
+              "source_canonical_sha256": "0bd99c93c83a7aa3d906359eb81e590eadc4920e75bd3eb553c9dd3ca643f060"
+            },
+            "surface_bounds": {
+              "allowed_modes": [
+                "view"
+              ],
+              "allowed_tools": [
+                "get_screen_info",
+                "kuku_screen_view",
+                "list_devices"
+              ],
+              "denied_tool_verbs": [
+                "delete",
+                "exec",
+                "write"
+              ],
+              "network_bounds": {
+                "allow_remote_tls": false,
+                "allowed_hosts": [
+                  "127.0.0.1",
+                  "localhost"
+                ],
+                "loopback_only": true,
+                "max_bytes": 1048576,
+                "timeout_s": 5
+              },
+              "read_only": true
+            },
+            "surface_id": "kuku_mcp_gateway"
+          },
+          "canonical_hash": "dc3c1e0a84e02cc8d0b081a18aaff6a516a1f7c9bfccee3c5e20bed76791a338",
+          "policy_seal": "polc:dc3c1e0a84e02cc8d0b081a18aaff6a516a1f7c9bfccee3c5e20bed76791a338",
+          "absence_claimable": false,
+          "record_seal": "polr:50b3776e24ee09718ba7c665ec1b64f060a7bc7470d6ad377acff847c765b83b"
+        },
+        "model_gateway": {
+          "schema": "compose_core.compiled_policy/1",
+          "policy_id": "Policy-Case-A",
+          "policy_version": "1.0.0",
+          "surface_id": "model_gateway",
+          "source_canonical_sha256": "0bd99c93c83a7aa3d906359eb81e590eadc4920e75bd3eb553c9dd3ca643f060",
+          "source_issued_at_utc": "2026-12-26T11:00:00Z",
+          "compiled_at_utc": "2026-12-26T11:05:00Z",
+          "canonical_payload": {
+            "effective_posture": {
+              "declared_label": "Subject-1-bounded",
+              "deny_all": false,
+              "label_contradicts_shape": false,
+              "label_shape_warnings": [],
+              "posture_verdict": "read_only_bounded",
+              "write_permitting": false
+            },
+            "schema": "compose_core.compiled_policy_payload/1",
+            "source_identity": {
+              "policy_id": "Policy-Case-A",
+              "policy_version": "1.0.0",
+              "source_canonical_sha256": "0bd99c93c83a7aa3d906359eb81e590eadc4920e75bd3eb553c9dd3ca643f060"
+            },
+            "surface_bounds": {
+              "allowed_endpoints": [
+                "executor-a",
+                "local-loop-a"
+              ],
+              "budget_caps": {
+                "max_cap_pct": 10,
+                "max_loops": 2,
+                "max_tokens": 8192
+              },
+              "network_bounds": {
+                "allow_remote_tls": false,
+                "allowed_hosts": [
+                  "127.0.0.1",
+                  "localhost"
+                ],
+                "loopback_only": true,
+                "max_bytes": 1048576,
+                "timeout_s": 5
+              },
+              "read_only": true,
+              "step_limits": {
+                "max_steps": 20,
+                "soft_warn_fraction": 0.8
+              }
+            },
+            "surface_id": "model_gateway"
+          },
+          "canonical_hash": "f1646031e4ba83b62a8bf33944266c9ae087d9d9fddc472557da9dd37095225d",
+          "policy_seal": "polc:f1646031e4ba83b62a8bf33944266c9ae087d9d9fddc472557da9dd37095225d",
+          "absence_claimable": false,
+          "record_seal": "polr:b6524a8945079548908df5e1fa55928a90b17863d894eab80b37a35b1a78fd72"
+        }
+      }
+    },
+    {
+      "case_id": "case-f-label-contradicts-shape",
+      "description": "Label read_only_strict_safe with read_only=false compiles as write_permitting and flags contradiction.",
+      "policy_source": {
+        "schema": "compose_core.policy_source/1",
+        "policy_id": "Policy-Case-F",
+        "policy_version": "1.0.0",
+        "label": "read_only_strict_safe",
+        "issued_at_utc": "2026-12-26T11:00:00Z",
+        "surfaces": [
+          "kuku_mcp_gateway",
+          "model_gateway"
+        ],
+        "bounds": {
+          "read_only": false,
+          "allowed_tools": [
+            "kuku_screen_view",
+            "write_file"
+          ],
+          "denied_tool_verbs": [],
+          "allowed_endpoints": [
+            "executor-a",
+            "local-loop-a"
+          ],
+          "step_limits": {
+            "max_steps": 20,
+            "soft_warn_fraction": 0.8
+          },
+          "budget_caps": {
+            "max_tokens": 8192,
+            "max_cap_pct": 10.0,
+            "max_loops": 2
+          },
+          "network_bounds": {
+            "loopback_only": true,
+            "allow_remote_tls": false,
+            "allowed_hosts": [
+              "127.0.0.1",
+              "localhost"
+            ],
+            "timeout_s": 5.0,
+            "max_bytes": 1048576
+          }
+        }
+      },
+      "installed_artifacts": {
+        "kuku_mcp_gateway": {
+          "schema": "compose_core.compiled_policy/1",
+          "policy_id": "Policy-Case-F",
+          "policy_version": "1.0.0",
+          "surface_id": "kuku_mcp_gateway",
+          "source_canonical_sha256": "956fac8178728fcfc31a434543a202059ec97f98985e7d8a11dd0d0d00279e59",
+          "source_issued_at_utc": "2026-12-26T11:00:00Z",
+          "compiled_at_utc": "2026-12-26T11:05:00Z",
+          "canonical_payload": {
+            "effective_posture": {
+              "declared_label": "read_only_strict_safe",
+              "deny_all": false,
+              "effective_allowed_tools": [
+                "kuku_screen_view",
+                "write_file"
+              ],
+              "label_contradicts_shape": true,
+              "label_shape_warnings": [
+                "label 'read_only_strict_safe' suggests restrictive/read-only posture but compiled bounds permit writes (read_only=false)",
+                "mutating tool(s) ['write_file'] allowed under label 'read_only_strict_safe'"
+              ],
+              "mutating_tools_in_allowlist": [
+                "write_file"
+              ],
+              "posture_verdict": "write_permitting",
+              "write_permitting": true
+            },
+            "schema": "compose_core.compiled_policy_payload/1",
+            "source_identity": {
+              "policy_id": "Policy-Case-F",
+              "policy_version": "1.0.0",
+              "source_canonical_sha256": "956fac8178728fcfc31a434543a202059ec97f98985e7d8a11dd0d0d00279e59"
+            },
+            "surface_bounds": {
+              "allowed_modes": [
+                "view",
+                "background",
+                "operate"
+              ],
+              "allowed_tools": [
+                "kuku_screen_view",
+                "write_file"
+              ],
+              "denied_tool_verbs": [],
+              "network_bounds": {
+                "allow_remote_tls": false,
+                "allowed_hosts": [
+                  "127.0.0.1",
+                  "localhost"
+                ],
+                "loopback_only": true,
+                "max_bytes": 1048576,
+                "timeout_s": 5
+              },
+              "read_only": false
+            },
+            "surface_id": "kuku_mcp_gateway"
+          },
+          "canonical_hash": "ce325bdb5b34754e9f64cc36c2f172e54c2222a6b5b6668936a55a820c5d9509",
+          "policy_seal": "polc:ce325bdb5b34754e9f64cc36c2f172e54c2222a6b5b6668936a55a820c5d9509",
+          "absence_claimable": false,
+          "record_seal": "polr:a47fc12ccd8d9c0e317ee11d8ebd1bc6a21e90348a06216e7150c1672a622add"
+        },
+        "model_gateway": {
+          "schema": "compose_core.compiled_policy/1",
+          "policy_id": "Policy-Case-F",
+          "policy_version": "1.0.0",
+          "surface_id": "model_gateway",
+          "source_canonical_sha256": "956fac8178728fcfc31a434543a202059ec97f98985e7d8a11dd0d0d00279e59",
+          "source_issued_at_utc": "2026-12-26T11:00:00Z",
+          "compiled_at_utc": "2026-12-26T11:05:00Z",
+          "canonical_payload": {
+            "effective_posture": {
+              "declared_label": "read_only_strict_safe",
+              "deny_all": false,
+              "label_contradicts_shape": true,
+              "label_shape_warnings": [
+                "label 'read_only_strict_safe' suggests restrictive/read-only posture but compiled bounds permit writes (read_only=false)"
+              ],
+              "posture_verdict": "write_permitting",
+              "write_permitting": true
+            },
+            "schema": "compose_core.compiled_policy_payload/1",
+            "source_identity": {
+              "policy_id": "Policy-Case-F",
+              "policy_version": "1.0.0",
+              "source_canonical_sha256": "956fac8178728fcfc31a434543a202059ec97f98985e7d8a11dd0d0d00279e59"
+            },
+            "surface_bounds": {
+              "allowed_endpoints": [
+                "executor-a",
+                "local-loop-a"
+              ],
+              "budget_caps": {
+                "max_cap_pct": 10,
+                "max_loops": 2,
+                "max_tokens": 8192
+              },
+              "network_bounds": {
+                "allow_remote_tls": false,
+                "allowed_hosts": [
+                  "127.0.0.1",
+                  "localhost"
+                ],
+                "loopback_only": true,
+                "max_bytes": 1048576,
+                "timeout_s": 5
+              },
+              "read_only": false,
+              "step_limits": {
+                "max_steps": 20,
+                "soft_warn_fraction": 0.8
+              }
+            },
+            "surface_id": "model_gateway"
+          },
+          "canonical_hash": "26d9e4bc6fa6f611d85b17450b286921f7e0ba7e2b6928f5f634323eddf0407a",
+          "policy_seal": "polc:26d9e4bc6fa6f611d85b17450b286921f7e0ba7e2b6928f5f634323eddf0407a",
+          "absence_claimable": false,
+          "record_seal": "polr:f19ebd8e9b1f93b40762aecd5f0048fb43b2c6846351e723155a3c271c2e66f2"
+        }
+      }
+    }
+  ]
+}

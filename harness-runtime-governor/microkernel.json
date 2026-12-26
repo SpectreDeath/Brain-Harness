@@ -26,7 +26,8 @@
     "blood_effects_gate",
     "negative_control_evidence",
     "step_budget_governor",
-    "operator_steering_inbox"
+    "operator_steering_inbox",
+    "policy_compile_canonical_hash"
   ],
   "task_loop": {
     "stages": [

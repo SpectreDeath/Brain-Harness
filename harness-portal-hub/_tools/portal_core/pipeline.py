@@ -122,6 +122,11 @@ def export_kg_triples(bundle: dict[str, Any]) -> dict[str, Any]:
             triples.append({"subject": bid, "predicate": "has_model_gateway", "object": gw, "provenance": ev, "inferred": False})
             triples.append({"subject": gw, "predicate": "has_absence_claimable", "object": str(bool(d.get("absence_claimable", False))).lower(), "provenance": ev, "inferred": False})
             triples.append({"subject": gw, "predicate": "has_live_inference_path", "object": str(bool(d.get("live_inference_path", False))).lower(), "provenance": ev, "inferred": False})
+            if "policy_status" in d:
+                # Preserve exact policy_status verbatim — never upgrade unknown/drift to match.
+                triples.append({"subject": gw, "predicate": "has_policy_status", "object": str(d.get("policy_status") or "unknown"), "provenance": ev, "inferred": False})
+            if d.get("policy_hash"):
+                triples.append({"subject": gw, "predicate": "has_policy_hash", "object": str(d["policy_hash"]), "provenance": ev, "inferred": False})
             for ep in d.get("endpoints") or []:
                 esubj = f"model_endpoint:{ep['label']}"
                 triples.append({"subject": gw, "predicate": "exposes_model_endpoint", "object": esubj, "provenance": ev, "inferred": False})

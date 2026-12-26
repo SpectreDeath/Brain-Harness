@@ -5,7 +5,7 @@ domain: "agent_orchestration"
 icm_form: "context_map"
 version: "1.0.0"
 cli: ".agents/skills/shim-harness-governor/scripts/gov_cli.py"
-capabilities: ["session_tree_audit", "permission_tier_check", "symlink_sandbox_guard", "antagonistic_review_gate", "shim_command_precedence", "tempfile_user_lifecycle_hooks", "private_git_alternates_snapshots", "repo_instruction_trust_gate", "patchbay_session_graph", "fleet_budget_ledger", "evidence_change_packet", "destructive_command_guard", "isolated_task_workspace", "untrusted_output_shield", "blood_effects_gate", "negative_control_evidence", "step_budget_governor", "operator_steering_inbox"]
+capabilities: ["session_tree_audit", "permission_tier_check", "symlink_sandbox_guard", "antagonistic_review_gate", "shim_command_precedence", "tempfile_user_lifecycle_hooks", "private_git_alternates_snapshots", "repo_instruction_trust_gate", "patchbay_session_graph", "fleet_budget_ledger", "evidence_change_packet", "destructive_command_guard", "isolated_task_workspace", "untrusted_output_shield", "blood_effects_gate", "negative_control_evidence", "step_budget_governor", "operator_steering_inbox", "policy_compile_canonical_hash"]
 requires_ports: ["json/any"]
 provides_ports: ["pipeline_report/1", "bundle/2", "kg_triples/1"]
 snap_targets: ["harness-knowledge-graph", "harness-ontology-spider"]
@@ -89,6 +89,8 @@ Entrypoint: `python .agents/skills/shim-harness-governor/scripts/gov_cli.py`
 | `verify-step-budget` | `python .agents/skills/shim-harness-governor/scripts/gov_cli.py verify-step-budget` | Verify a sealed stpb: step-budget ledger (or envelope) and independently re-derive every verdict. |
 | `steering-inbox` | `python .agents/skills/shim-harness-governor/scripts/gov_cli.py steering-inbox` | Evaluate operator steering inbox boundary delivery, provenance, expiry, shield verdicts & policy-conflict refusal with KG export. |
 | `verify-steering-inbox` | `python .agents/skills/shim-harness-governor/scripts/gov_cli.py verify-steering-inbox` | Verify a sealed stib: steering-inbox ledger (or envelope) and independently re-derive every verdict. |
+| `policy-compile` | `python .agents/skills/shim-harness-governor/scripts/gov_cli.py policy-compile` | Compile policy sources per surface, detect drift fail-closed & export KG triples verbatim. |
+| `verify-policy` | `python .agents/skills/shim-harness-governor/scripts/gov_cli.py verify-policy` | Verify a compiled policy artifact against surface ID, canonical hash, timestamps, and optional source. |
 
 ## Snap-Together Protocol
 

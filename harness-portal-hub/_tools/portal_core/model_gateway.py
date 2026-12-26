@@ -25,12 +25,22 @@ import json
 import math
 from pathlib import Path
 import re
+import sys
 from typing import Any
 from urllib.parse import unquote, urlsplit
 
 from .envelope import make_envelope
 from .io_guard import Budgets, TargetFailure, canonical_json, sha256_hex, utc_now_iso
 from .pipeline import export_kg_triples
+
+_REPO_ROOT = Path(__file__).resolve().parents[3]
+if (_REPO_ROOT / "_compose" / "policy_compile.py").is_file() and str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+from _compose.policy_compile import (  # noqa: E402
+    PolicyCompileFailure,
+    verify_compiled_policy,
+)
 
 MODEL_GATEWAY_PORT_SCHEMA = "portal_core.model_gateway/1"
 MODEL_ROUTING_DECISION_SCHEMA = "portal_core.model_routing_decision/1"
@@ -77,6 +87,10 @@ _KNOWN_MANIFEST_KEYS = frozenset({
     "step_budget",
     "requests",
     "prior_decision_ids",
+    "compiled_policy",
+    "policy_source",
+    "expected_policy_hash",
+    "require_compiled_policy",
     "notes",
 })
 _KNOWN_ENDPOINT_KEYS = frozenset({
@@ -675,6 +689,7 @@ def _route_single_request(
     budget_state: dict[str, Any],
     manifest_step_budget: dict[str, Any],
     gateway_allowlist: list[str] | None,
+    compiled_policy_meta: dict[str, Any],
     as_of_dt: datetime,
     default_ttl_s: int,
     seen_ids: set[str],
@@ -779,6 +794,8 @@ def _route_single_request(
             "budget_status": budget_state["budget_status"],
             "step_budget_status": step_budget_bound["status"],
             "governed_run": False,
+            "policy_status": compiled_policy_meta["policy_status"],
+            "policy_hash": compiled_policy_meta["policy_hash"],
             "allowlist_active": allowlist_active,
             "effective_allowlist": effective_allowlist,
             "reason_codes": sorted(set(codes)),
@@ -931,6 +948,8 @@ def _route_single_request(
         "budget_status": budget_state["budget_status"],
         "step_budget_status": step_budget_bound["status"],
         "governed_run": bool(budget_state["budget_status"] == "within_budget" and step_budget_bound["status"] == "declared"),
+        "policy_status": compiled_policy_meta["policy_status"],
+        "policy_hash": compiled_policy_meta["policy_hash"],
         "effective_allowlist": effective_allowlist,
         "reason_codes": sorted(set(reason_codes)),
         "fallback_chain_trace": trace,
@@ -1030,6 +1049,64 @@ def evaluate_model_gateway(
     else:
         gateway_allowlist = None
 
+    # Compiled policy binding (optional unless requested/attached; when unbound => policy_status="unknown").
+    require_cp_raw = manifest.get("require_compiled_policy", False)
+    if not _is_strict_bool(require_cp_raw):
+        raise TargetFailure("malformed", "require_compiled_policy must be a strict boolean", operation="model_gateway")
+    policy_requested = (
+        require_cp_raw is True
+        or "compiled_policy" in manifest
+        or "policy_source" in manifest
+        or "expected_policy_hash" in manifest
+    )
+    compiled_policy_meta: dict[str, Any] = {
+        "policy_status": "unknown",
+        "policy_hash": None,
+        "policy_seal": None,
+        "policy_surface_id": "model_gateway",
+    }
+    compiled_bounds: dict[str, Any] | None = None
+    if policy_requested:
+        cp_art = manifest.get("compiled_policy")
+        if cp_art is None:
+            raise TargetFailure(
+                "integrity",
+                "Missing compiled_policy artifact for surface 'model_gateway' (fail closed; never falling back to defaults)",
+                operation="model_gateway",
+            )
+        try:
+            verified_cp = verify_compiled_policy(
+                cp_art,
+                expected_surface_id="model_gateway",
+                policy_source=manifest.get("policy_source"),
+                expected_policy_hash=manifest.get("expected_policy_hash"),
+                as_of_utc=_fmt_utc(as_of_dt),
+                operation="model_gateway",
+            )
+        except PolicyCompileFailure as exc:
+            fk = "integrity" if exc.failure_kind in ("integrity", "malformed", "conflict") else "policy"
+            raise TargetFailure(fk, exc.reason, operation="model_gateway") from exc
+        compiled_bounds = verified_cp["surface_bounds"]
+        compiled_policy_meta = {
+            "policy_status": "match",
+            "policy_hash": verified_cp["canonical_hash"],
+            "policy_seal": verified_cp["policy_seal"],
+            "policy_surface_id": "model_gateway",
+        }
+        # Compiled allowed_endpoints is authoritative; empty list = deny-all; widening manifest allowlist is refused.
+        cp_eps = list(compiled_bounds["allowed_endpoints"])
+        cp_eps_set = set(cp_eps)
+        if gateway_allowlist is not None:
+            widening = sorted(set(gateway_allowlist) - cp_eps_set)
+            if widening:
+                raise TargetFailure(
+                    "policy",
+                    f"Manifest allowlist widens compiled model_gateway allowed_endpoints with: {widening}",
+                    operation="model_gateway",
+                )
+        else:
+            gateway_allowlist = list(cp_eps)
+
     prior_raw = manifest.get("prior_decision_ids") or []
     if not isinstance(prior_raw, list) or not all(isinstance(x, str) for x in prior_raw):
         raise TargetFailure("malformed", "prior_decision_ids must be a list of strings", operation="model_gateway")
@@ -1057,6 +1134,45 @@ def evaluate_model_gateway(
 
     budget_state = _evaluate_budget_state(manifest.get("budget_state"), unknown_keys)
     manifest_step_budget = _evaluate_step_budget_bound(manifest.get("step_budget"), context="manifest.step_budget")
+
+    if compiled_bounds is not None:
+        # Enforce compiled step_limits (never allow manifest step_budget to widen compiled max_steps).
+        cp_sl = compiled_bounds.get("step_limits")
+        if isinstance(cp_sl, dict):
+            cp_max_steps = int(cp_sl["max_steps"])
+            cp_swf = float(cp_sl.get("soft_warn_fraction", DEFAULT_STEP_SOFT_WARN))
+            if manifest_step_budget["max_steps"] is not None:
+                if int(manifest_step_budget["max_steps"]) > cp_max_steps:
+                    raise TargetFailure(
+                        "policy",
+                        f"Manifest step_budget.max_steps ({manifest_step_budget['max_steps']}) widens compiled policy max_steps ({cp_max_steps})",
+                        operation="model_gateway",
+                    )
+            else:
+                manifest_step_budget = _evaluate_step_budget_bound(
+                    {"max_steps": cp_max_steps, "soft_warn_fraction": cp_swf},
+                    context="compiled_policy.step_limits",
+                )
+        # Enforce compiled budget_caps (never allow manifest budget_state to exceed compiled caps).
+        cp_bc = compiled_bounds.get("budget_caps")
+        if isinstance(cp_bc, dict):
+            if "max_tokens" in cp_bc and budget_state["max_tokens"] is not None and int(budget_state["max_tokens"]) > int(cp_bc["max_tokens"]):
+                raise TargetFailure("policy", "Manifest budget_state.max_tokens widens compiled budget_caps.max_tokens", operation="model_gateway")
+            if "max_cap_pct" in cp_bc and budget_state["cap_pct_limit"] is not None and float(budget_state["cap_pct_limit"]) > float(cp_bc["max_cap_pct"]):
+                raise TargetFailure("policy", "Manifest budget_state.cap_pct_limit widens compiled budget_caps.max_cap_pct", operation="model_gateway")
+            if "max_loops" in cp_bc and budget_state["max_loops"] is not None and int(budget_state["max_loops"]) > int(cp_bc["max_loops"]):
+                raise TargetFailure("policy", "Manifest budget_state.max_loops widens compiled budget_caps.max_loops", operation="model_gateway")
+        # Enforce compiled network_bounds on declared endpoint hosts.
+        cp_nb = compiled_bounds.get("network_bounds")
+        if isinstance(cp_nb, dict):
+            allowed_hosts = set(cp_nb.get("allowed_hosts") or []) if "allowed_hosts" in cp_nb else None
+            for ep in endpoints:
+                ep_host = (urlsplit(ep["endpoint_url"]).hostname or "").strip().lower()
+                if cp_nb.get("loopback_only") is True and ep_host not in _LOOPBACK_HOSTNAMES:
+                    raise TargetFailure("policy", f"Endpoint {ep['label']!r} host {ep_host!r} violates compiled loopback_only=true", operation="model_gateway")
+                if allowed_hosts is not None and ep_host not in allowed_hosts:
+                    raise TargetFailure("policy", f"Endpoint {ep['label']!r} host {ep_host!r} is not in compiled network_bounds.allowed_hosts", operation="model_gateway")
+
     initial_budget = dict(budget_state)
     running_budget = dict(budget_state)
 
@@ -1066,6 +1182,17 @@ def evaluate_model_gateway(
 
     decisions: list[dict[str, Any]] = []
     for idx, req in enumerate(raw_requests or []):
+        if compiled_bounds is not None and isinstance(req, dict) and req.get("allowlist") is not None:
+            r_al = req["allowlist"]
+            if isinstance(r_al, list):
+                cp_eps_set = set(compiled_bounds["allowed_endpoints"])
+                widening_r = sorted({str(x).strip() for x in r_al if isinstance(x, str)} - cp_eps_set)
+                if widening_r:
+                    raise TargetFailure(
+                        "policy",
+                        f"requests[{idx}].allowlist widens compiled model_gateway allowed_endpoints with: {widening_r}",
+                        operation="model_gateway",
+                    )
         dec = _route_single_request(
             req,
             idx,
@@ -1074,6 +1201,7 @@ def evaluate_model_gateway(
             budget_state=running_budget,
             manifest_step_budget=manifest_step_budget,
             gateway_allowlist=gateway_allowlist,
+            compiled_policy_meta=compiled_policy_meta,
             as_of_dt=as_of_dt,
             default_ttl_s=decision_ttl_s,
             seen_ids=seen_ids,
@@ -1102,6 +1230,10 @@ def evaluate_model_gateway(
         "vendored": False,
         "live_inference_path": False,
         "absence_claimable": False,
+        "policy_surface_id": compiled_policy_meta["policy_surface_id"],
+        "policy_status": compiled_policy_meta["policy_status"],
+        "policy_hash": compiled_policy_meta["policy_hash"],
+        "policy_seal": compiled_policy_meta["policy_seal"],
         "budget_state": initial_budget,
         "post_batch_budget_state": running_budget,
         "allowlist_active": gateway_allowlist is not None,
@@ -1155,6 +1287,17 @@ def verify_routing_decision(
 
     if dec.get("absence_claimable") is not False:
         raise TargetFailure("integrity", "absence_claimable must be strict false", operation="verify_routing_decision")
+
+    if "policy_status" in dec:
+        ps = dec.get("policy_status")
+        if ps not in ("match", "drift", "unknown"):
+            raise TargetFailure("integrity", f"Invalid policy_status {ps!r} on routing decision", operation="verify_routing_decision")
+        if ps == "match":
+            ph = dec.get("policy_hash")
+            if not isinstance(ph, str) or not _HEX64_RX.match(ph):
+                raise TargetFailure("integrity", "policy_status='match' requires a valid 64-lowercase-hex policy_hash", operation="verify_routing_decision")
+        if ps == "drift" and dec.get("decision") == "routed":
+            raise TargetFailure("integrity", "Routed decision cannot carry policy_status='drift'", operation="verify_routing_decision")
 
     if "governed_run" in dec:
         if not _is_strict_bool(dec["governed_run"]):

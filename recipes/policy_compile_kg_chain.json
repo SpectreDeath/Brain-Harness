@@ -1,0 +1,116 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "policy_compile_kg_chain",
+  "description": "Compile declared policy sources per enforcement surface, verify surface-bound canonical hashes, detect source/artifact drift and missing artifacts fail-closed (match, drift, unknown), preserve label-contradicts-shape verdicts verbatim, and fuse typed triples into the Knowledge Graph without upgrading any verdict. Inert data only.",
+  "effects_strict": true,
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Compile one declared policy source per surface with deterministic canonical hashing, detect drift and missing artifacts fail-closed, preserve match/drift/unknown verdicts verbatim, and fuse typed triples into the Knowledge Graph.",
+    "tags": [
+      "policy-compile",
+      "canonical-hash",
+      "policy-drift",
+      "fail-closed",
+      "runtime-governor",
+      "portal-hub",
+      "knowledge"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-26T12:00:00Z",
+    "last_receipt_id": "compb:3effd3f029c852c3d04b745c85251d7ef717d54a4ada0c5c6feee3072e0d90ce",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "policy_compile",
+      "harness": "harness-runtime-governor",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "policy-compile",
+        "conn:runtime-governor-policy-compile-manifest-json",
+        "--now-utc",
+        "2026-12-26T12:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.policy_compile.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "policy_compile_triples": {
+          "from": "policy_compile.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused policy compile, canonical hash, drift, missing-artifact unknown, and label-contradiction records (preserving match/drift/unknown verbatim) KG triples."
+    }
+  ]
+}

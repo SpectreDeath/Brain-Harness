@@ -160,3 +160,13 @@ entrypoints:
         fixtures/steering_inbox_manifest.json --now-utc 2026-12-26T12:00:00Z --detail summary
       workdir: .
       expected_output: Case-SteeringInbox-1
+  policy-compile-fixtures:
+    description: Compile one policy source per enforcement surface, verify canonical
+      hashes, detect source/artifact drift and missing artifacts fail-closed, and
+      export verbatim verdicts to KG (pure stdlib, inert data only).
+    write_path: false
+    steps:
+    - command: python .agents/skills/shim-harness-governor/scripts/gov_cli.py policy-compile
+        fixtures/policy_compile_manifest.json --now-utc 2026-12-26T12:00:00Z --detail summary
+      workdir: .
+      expected_output: Case-PolicyCompile-1

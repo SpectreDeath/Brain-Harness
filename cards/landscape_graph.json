@@ -2,13 +2,13 @@
   "schema": "compose_core.landscape_graph/1",
   "subject": "spawned-harnesses:landscape",
   "harness_count": 29,
-  "capability_count": 238,
-  "declared_capability_count": 198,
-  "unique_declared_capability_count": 197,
-  "ontology_capability_count": 238,
+  "capability_count": 239,
+  "declared_capability_count": 199,
+  "unique_declared_capability_count": 198,
+  "ontology_capability_count": 239,
   "snap_edge_count": 65,
   "delegation_count": 62,
-  "triple_count": 867,
+  "triple_count": 869,
   "harnesses": {
     "harness-agent-reliability": {
       "harness": "harness-agent-reliability",
@@ -2864,7 +2864,8 @@
         "blood_effects_gate",
         "negative_control_evidence",
         "step_budget_governor",
-        "operator_steering_inbox"
+        "operator_steering_inbox",
+        "policy_compile_canonical_hash"
       ],
       "requires_ports": [
         "json/any"
@@ -2928,7 +2929,9 @@
         "step-budget",
         "verify-step-budget",
         "steering-inbox",
-        "verify-steering-inbox"
+        "verify-steering-inbox",
+        "policy-compile",
+        "verify-policy"
       ],
       "domain_tags": [
         "runtime",
@@ -5369,6 +5372,18 @@
         "manifest check"
       ]
     },
+    "policy_compile_canonical_hash": {
+      "id": "policy_compile_canonical_hash",
+      "parent": "agent_runtime",
+      "aliases": [
+        "policy compile",
+        "canonical hash",
+        "policy drift",
+        "surface policy",
+        "polc:",
+        "policy_consistent"
+      ]
+    },
     "portal_registry_and_kg_projection": {
       "id": "portal_registry_and_kg_projection",
       "parent": "portal_connectors",
@@ -6715,6 +6730,10 @@
     {
       "child": "plugin_scaffolding_validation",
       "parent": "plugin_engineering"
+    },
+    {
+      "child": "policy_compile_canonical_hash",
+      "parent": "agent_runtime"
     },
     {
       "child": "portal_registry_and_kg_projection",
@@ -9153,6 +9172,16 @@
       ]
     },
     {
+      "recipe_id": "policy_compile_kg_chain",
+      "path": "recipes/policy_compile_kg_chain.json",
+      "description": "Compile declared policy sources per enforcement surface, verify surface-bound canonical hashes, detect source/artifact drift and missing artifacts fail-closed (match, drift, unknown), preserve label-contradicts-shape verdicts verbatim, and fuse typed triples into the Knowledge Graph without upgrading any verdict. Inert data only.",
+      "harnesses": [
+        "harness-runtime-governor",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
       "recipe_id": "portal_hub_data_kg_pipeline",
       "path": "recipes/portal_hub_data_kg_pipeline.json",
       "description": "Portal-Hub universal data/DB/MCP/ACP ingestion -> Knowledge Graph triple fusion -> Ontology Spider strict SHACL validation.",
@@ -10343,6 +10372,13 @@
       "subject": "cap:plugin_scaffolding_validation",
       "predicate": "SUB_CAPABILITY_OF",
       "object": "cap:plugin_engineering",
+      "provenance": "comp:capability_ontology",
+      "inferred": false
+    },
+    {
+      "subject": "cap:policy_compile_canonical_hash",
+      "predicate": "SUB_CAPABILITY_OF",
+      "object": "cap:agent_runtime",
       "provenance": "comp:capability_ontology",
       "inferred": false
     },
@@ -14639,6 +14675,13 @@
     },
     {
       "subject": "harness-runtime-governor",
+      "predicate": "ACTIVATES",
+      "object": "cap:policy_compile_canonical_hash",
+      "provenance": "comp:microkernel:harness-runtime-governor",
+      "inferred": false
+    },
+    {
+      "subject": "harness-runtime-governor",
       "predicate": "REQUIRES",
       "object": "port:json/any",
       "provenance": "comp:microkernel:harness-runtime-governor",
@@ -15705,5 +15748,5 @@
       }
     }
   ],
-  "landscape_sha256": "a69070d16bf8da0928468316fc1817bb81d22b01bb87f0b733e56949356ac627"
+  "landscape_sha256": "7b092779c2fccf81e4b1035d96995e35c9730d032a66e8376003c8ac332e961a"
 }

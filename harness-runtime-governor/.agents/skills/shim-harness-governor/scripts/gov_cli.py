@@ -50,11 +50,13 @@ from gov_core import (
     run_injection_shield_manifest,
     run_negative_control_manifest,
     run_patchbay_manifest,
+    run_policy_compile_manifest,
     run_steering_inbox_manifest,
     run_step_budget_manifest,
     run_task_workspace_manifest,
     strict_read_json,
     verify_claim_bundle_file,
+    verify_policy_artifact_or_report_file,
     verify_replay_token_file,
     verify_shield_envelope_file,
     verify_steering_inbox_ledger_file,
@@ -575,6 +577,54 @@ def cmd_steering_inbox(manifest: Path, now_utc: str | None, detail: str, output:
 def cmd_verify_steering_inbox(ledger_json: Path, now_utc: str | None, output: Path | None) -> None:
     """Verify a sealed stib: steering-inbox ledger (or envelope) and re-derive every verdict."""
     emit_json(verify_steering_inbox_ledger_file(ledger_json, now_utc=now_utc, budgets=Budgets()), output)
+
+
+@cli.command("policy-compile")
+@click.argument("manifest", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--now-utc", default=None, help="Override evaluation UTC timestamp (ISO-8601).")
+@click.option("--detail", type=click.Choice(["auto", "summary", "complete"]), default="summary", show_default=True)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_policy_compile(manifest: Path, now_utc: str | None, detail: str, output: Path | None) -> None:
+    """Compile policy sources per surface, detect drift fail-closed & export KG triples verbatim."""
+    report = run_policy_compile_manifest(manifest, now_utc=now_utc, budgets=Budgets())
+    if detail == "summary":
+        emit_json({k: v for k, v in report.items() if k not in ("bundle", "kg_triples")}, output)
+    else:
+        emit_json(deliver_budgeted_result(report, detail=detail), output)
+
+
+@cli.command("verify-policy")
+@click.argument("artifact_json", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--surface-id", default=None, help="Expected enforcement surface ID.")
+@click.option("--source", "source_path", type=click.Path(exists=True, dir_okay=False, path_type=Path), default=None)
+@click.option("--expected-hash", default=None, help="Expected 64-lowercase-hex canonical hash or polc: seal.")
+@click.option("--now-utc", default=None, help="Override verification UTC timestamp (ISO-8601).")
+@click.option("--max-age-seconds", type=int, default=None, help="Max allowed compile age in seconds.")
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_verify_policy(
+    artifact_json: Path,
+    surface_id: str | None,
+    source_path: Path | None,
+    expected_hash: str | None,
+    now_utc: str | None,
+    max_age_seconds: int | None,
+    output: Path | None,
+) -> None:
+    """Verify a compiled policy artifact against surface ID, canonical hash, timestamps, and optional source."""
+    emit_json(
+        verify_policy_artifact_or_report_file(
+            artifact_json,
+            surface_id=surface_id,
+            source_path=source_path,
+            expected_hash=expected_hash,
+            as_of_utc=now_utc,
+            max_compile_age_seconds=max_age_seconds,
+            budgets=Budgets(),
+        ),
+        output,
+    )
 
 
 if __name__ == "__main__":

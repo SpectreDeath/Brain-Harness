@@ -185,6 +185,7 @@ MERGE (c:Capability {id: "permission_tier_check"}) MERGE (p:Capability {id: "age
 MERGE (c:Capability {id: "pii_column_detection"}) MERGE (p:Capability {id: "data_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "plugin_contract_verification"}) MERGE (p:Capability {id: "kernel_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "plugin_scaffolding_validation"}) MERGE (p:Capability {id: "plugin_engineering"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
+MERGE (c:Capability {id: "policy_compile_canonical_hash"}) MERGE (p:Capability {id: "agent_runtime"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "portal_registry_and_kg_projection"}) MERGE (p:Capability {id: "portal_connectors"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "private_git_alternates_snapshots"}) MERGE (p:Capability {id: "agent_runtime"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);
 MERGE (c:Capability {id: "prometheus_slo_check"}) MERGE (p:Capability {id: "infrastructure_security"}) MERGE (c)-[:SUB_CAPABILITY_OF]->(p);

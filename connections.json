@@ -1,8 +1,8 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 54,
-  "updated_at_utc": "2026-12-26T12:00:00Z",
+  "connection_count": 55,
+  "updated_at_utc": "2026-12-26T13:02:23Z",
   "roots": [],
   "connections": [
     {
@@ -117,26 +117,6 @@
       "bound_at_utc": "2026-12-18T12:41:09Z"
     },
     {
-      "name": "geospatial-gis-gis-manifest-json",
-      "ref": "conn:geospatial-gis-gis-manifest-json",
-      "kind": "json",
-      "path": "harness-geospatial-gis/fixtures/gis_manifest.json",
-      "read_only": true,
-      "description": "Bound fixture harness-geospatial-gis/fixtures/gis_manifest.json",
-      "expected_sha256": "fcf7a349d79012bb96b6ae3c8c8bf2b945338d4cc882ccc28fa1660e3719e963",
-      "bound_at_utc": "2026-12-18T12:41:09Z"
-    },
-    {
-      "name": "interface-studio-default-manifest-json",
-      "ref": "conn:interface-studio-default-manifest-json",
-      "kind": "json",
-      "path": "harness-interface-studio/fixtures/default_manifest.json",
-      "read_only": true,
-      "description": "Bound fixture harness-interface-studio/fixtures/default_manifest.json",
-      "expected_sha256": "34420516b92cd8c3645b2c16825056c513fc5166c7eaf4610ad484d24cd949a1",
-      "bound_at_utc": "2026-12-18T12:41:09Z"
-    },
-    {
       "name": "fleet-model-gateway",
       "ref": "conn:fleet-model-gateway",
       "kind": "model_gateway",
@@ -160,6 +140,26 @@
       "description": "Declared quota-aware model gateway (in place, vendored false, no live inference call path). Loop count 2 is startup-bound on llama.cpp-style runtime; honestly reports unreachable when loopback server is absent.",
       "expected_sha256": null,
       "bound_at_utc": "2026-12-25T16:00:00Z"
+    },
+    {
+      "name": "geospatial-gis-gis-manifest-json",
+      "ref": "conn:geospatial-gis-gis-manifest-json",
+      "kind": "json",
+      "path": "harness-geospatial-gis/fixtures/gis_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-geospatial-gis/fixtures/gis_manifest.json",
+      "expected_sha256": "fcf7a349d79012bb96b6ae3c8c8bf2b945338d4cc882ccc28fa1660e3719e963",
+      "bound_at_utc": "2026-12-18T12:41:09Z"
+    },
+    {
+      "name": "interface-studio-default-manifest-json",
+      "ref": "conn:interface-studio-default-manifest-json",
+      "kind": "json",
+      "path": "harness-interface-studio/fixtures/default_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-interface-studio/fixtures/default_manifest.json",
+      "expected_sha256": "34420516b92cd8c3645b2c16825056c513fc5166c7eaf4610ad484d24cd949a1",
+      "bound_at_utc": "2026-12-18T12:41:09Z"
     },
     {
       "name": "kernel-plugin-dev-kpd-manifest-json",
@@ -407,24 +407,14 @@
       "bound_at_utc": "2026-12-18T12:41:09Z"
     },
     {
-      "name": "runtime-governor-gov-manifest-json",
-      "ref": "conn:runtime-governor-gov-manifest-json",
+      "name": "runtime-governor-blood-effects-manifest-json",
+      "ref": "conn:runtime-governor-blood-effects-manifest-json",
       "kind": "json",
-      "path": "harness-runtime-governor/fixtures/gov_manifest.json",
+      "path": "harness-runtime-governor/fixtures/blood_effects_manifest.json",
       "read_only": true,
-      "description": "Bound fixture harness-runtime-governor/fixtures/gov_manifest.json",
-      "expected_sha256": "4479e7dfdf2878c3567bcdd0daf0bc2d91b153a2e21e39b17074ba6393f1848b",
-      "bound_at_utc": "2026-12-18T12:41:09Z"
-    },
-    {
-      "name": "runtime-governor-patchbay-manifest-json",
-      "ref": "conn:runtime-governor-patchbay-manifest-json",
-      "kind": "json",
-      "path": "harness-runtime-governor/fixtures/patchbay_manifest.json",
-      "read_only": true,
-      "description": "Bound fixture harness-runtime-governor/fixtures/patchbay_manifest.json",
-      "expected_sha256": "f725940e8a7cb7c1f6d3334a274fea36c6c40499b850c73993bf5659c91fb346",
-      "bound_at_utc": "2026-12-23T20:24:21Z"
+      "description": "Bound fixture harness-runtime-governor/fixtures/blood_effects_manifest.json",
+      "expected_sha256": "e83160a891aba8e66c4f053317a8ead2d48e27c5079ac1acd059fde9858b8d45",
+      "bound_at_utc": "2026-12-25T18:00:00Z"
     },
     {
       "name": "runtime-governor-budget-ledger-manifest-json",
@@ -457,14 +447,14 @@
       "bound_at_utc": "2026-12-24T18:28:28Z"
     },
     {
-      "name": "runtime-governor-task-workspace-manifest-json",
-      "ref": "conn:runtime-governor-task-workspace-manifest-json",
+      "name": "runtime-governor-gov-manifest-json",
+      "ref": "conn:runtime-governor-gov-manifest-json",
       "kind": "json",
-      "path": "harness-runtime-governor/fixtures/task_workspace_manifest.json",
+      "path": "harness-runtime-governor/fixtures/gov_manifest.json",
       "read_only": true,
-      "description": "Bound fixture harness-runtime-governor/fixtures/task_workspace_manifest.json",
-      "expected_sha256": "dc41a5d77b2bb15a915785f8fcb2fbfd44f38dcd60db64250f410a210f13e4d6",
-      "bound_at_utc": "2026-12-25T16:15:00Z"
+      "description": "Bound fixture harness-runtime-governor/fixtures/gov_manifest.json",
+      "expected_sha256": "4479e7dfdf2878c3567bcdd0daf0bc2d91b153a2e21e39b17074ba6393f1848b",
+      "bound_at_utc": "2026-12-18T12:41:09Z"
     },
     {
       "name": "runtime-governor-injection-shield-manifest-json",
@@ -477,16 +467,6 @@
       "bound_at_utc": "2026-12-25T17:30:00Z"
     },
     {
-      "name": "runtime-governor-blood-effects-manifest-json",
-      "ref": "conn:runtime-governor-blood-effects-manifest-json",
-      "kind": "json",
-      "path": "harness-runtime-governor/fixtures/blood_effects_manifest.json",
-      "read_only": true,
-      "description": "Bound fixture harness-runtime-governor/fixtures/blood_effects_manifest.json",
-      "expected_sha256": "e83160a891aba8e66c4f053317a8ead2d48e27c5079ac1acd059fde9858b8d45",
-      "bound_at_utc": "2026-12-25T18:00:00Z"
-    },
-    {
       "name": "runtime-governor-negative-control-manifest-json",
       "ref": "conn:runtime-governor-negative-control-manifest-json",
       "kind": "json",
@@ -495,6 +475,27 @@
       "description": "Bound fixture harness-runtime-governor/fixtures/negative_control_manifest.json",
       "expected_sha256": "4df7503931c96af8506fb4584c4e29bef3afd037395b432e806620d9f6be7ddc",
       "bound_at_utc": "2026-12-25T20:00:00Z"
+    },
+    {
+      "name": "runtime-governor-patchbay-manifest-json",
+      "ref": "conn:runtime-governor-patchbay-manifest-json",
+      "kind": "json",
+      "path": "harness-runtime-governor/fixtures/patchbay_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-runtime-governor/fixtures/patchbay_manifest.json",
+      "expected_sha256": "f725940e8a7cb7c1f6d3334a274fea36c6c40499b850c73993bf5659c91fb346",
+      "bound_at_utc": "2026-12-23T20:24:21Z"
+    },
+    {
+      "name": "runtime-governor-policy-compile-manifest-json",
+      "ref": "conn:runtime-governor-policy-compile-manifest-json",
+      "kind": "json",
+      "root_id": null,
+      "path": "harness-runtime-governor/fixtures/policy_compile_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-runtime-governor/fixtures/policy_compile_manifest.json",
+      "expected_sha256": "a8fe1be0fe161afa2dae76e75a138ec6f4245e974319e52307c05b43b43c483e",
+      "bound_at_utc": "2026-12-26T13:02:23Z"
     },
     {
       "name": "runtime-governor-steering-inbox-manifest-json",
@@ -515,6 +516,16 @@
       "description": "Bound fixture harness-runtime-governor/fixtures/step_budget_manifest.json",
       "expected_sha256": "de0c5eb9a327d71f1e384ba9155fc04365251e13e1cbae0e9d24ada96d031288",
       "bound_at_utc": "2026-12-25T22:00:00Z"
+    },
+    {
+      "name": "runtime-governor-task-workspace-manifest-json",
+      "ref": "conn:runtime-governor-task-workspace-manifest-json",
+      "kind": "json",
+      "path": "harness-runtime-governor/fixtures/task_workspace_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-runtime-governor/fixtures/task_workspace_manifest.json",
+      "expected_sha256": "dc41a5d77b2bb15a915785f8fcb2fbfd44f38dcd60db64250f410a210f13e4d6",
+      "bound_at_utc": "2026-12-25T16:15:00Z"
     },
     {
       "name": "security-forensics-sec-manifest-json",

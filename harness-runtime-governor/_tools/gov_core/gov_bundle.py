@@ -315,6 +315,40 @@ def export_knowledge_graph_triples(bundle: dict[str, Any]) -> dict[str, Any]:
                     srec = mrec.get("shield_record") or {}
                     triples.append({"subject": msubj, "predicate": "has_shield_verdict", "object": str(srec.get("effective_scan_verdict") or "unknown"), "provenance": ev_id, "inferred": False})
                     triples.append({"subject": msubj, "predicate": "has_policy_conflict", "object": str(bool(mrec.get("policy_conflict", False))).lower(), "provenance": ev_id, "inferred": False})
+        pc = (facets.get("policy_compile") or {}).get("data") or {}
+        if pc:
+            cid = str(pc.get("case_id") or root)
+            pc_subj = f"policy_compile:{cid}"
+            triples.append({"subject": root, "predicate": "has_policy_compile_report", "object": pc_subj, "provenance": ev_id, "inferred": False})
+            # Preserve status and policy_consistent verbatim — never upgrade drift/unknown to match.
+            triples.append({"subject": pc_subj, "predicate": "has_report_status", "object": str(pc.get("status") or "unknown"), "provenance": ev_id, "inferred": False})
+            triples.append({"subject": pc_subj, "predicate": "has_policy_consistent", "object": str(bool(pc.get("policy_consistent", False))).lower(), "provenance": ev_id, "inferred": False})
+            triples.append({"subject": pc_subj, "predicate": "has_absence_claimable", "object": "false", "provenance": ev_id, "inferred": False})
+            for pcase in (pc.get("cases") or [])[:400]:
+                pcid = str(pcase.get("case_id") or "unknown")
+                csubj = f"policy_case:{cid}:{pcid}"
+                triples.append({"subject": pc_subj, "predicate": "has_policy_case", "object": csubj, "provenance": ev_id, "inferred": False})
+                triples.append({"subject": csubj, "predicate": "has_policy_id", "object": str(pcase.get("policy_id") or "unknown"), "provenance": ev_id, "inferred": False})
+                triples.append({"subject": csubj, "predicate": "has_fleet_status", "object": str(pcase.get("fleet_status") or "unknown"), "provenance": ev_id, "inferred": False})
+                triples.append({"subject": csubj, "predicate": "has_policy_consistent", "object": str(bool(pcase.get("policy_consistent", False))).lower(), "provenance": ev_id, "inferred": False})
+                triples.append({"subject": csubj, "predicate": "has_absence_claimable", "object": "false", "provenance": ev_id, "inferred": False})
+                if pcase.get("report_seal"):
+                    triples.append({"subject": csubj, "predicate": "has_report_seal", "object": str(pcase["report_seal"]), "provenance": ev_id, "inferred": False})
+                for sid, sver in sorted((pcase.get("surfaces") or {}).items()):
+                    ssubj = f"policy_surface:{cid}:{pcid}:{sid}"
+                    triples.append({"subject": csubj, "predicate": "has_policy_surface", "object": ssubj, "provenance": ev_id, "inferred": False})
+                    # Preserve per-surface verdict verbatim (match / drift / unknown).
+                    triples.append({"subject": ssubj, "predicate": "has_surface_id", "object": str(sid), "provenance": ev_id, "inferred": False})
+                    triples.append({"subject": ssubj, "predicate": "has_policy_status", "object": str(sver.get("policy_status") or "unknown"), "provenance": ev_id, "inferred": False})
+                    triples.append({"subject": ssubj, "predicate": "has_policy_match", "object": str(bool(sver.get("match", False))).lower(), "provenance": ev_id, "inferred": False})
+                    triples.append({"subject": ssubj, "predicate": "has_fail_closed", "object": str(bool(sver.get("fail_closed", True))).lower(), "provenance": ev_id, "inferred": False})
+                    triples.append({"subject": ssubj, "predicate": "has_posture_verdict", "object": str(sver.get("posture_verdict") or "unknown"), "provenance": ev_id, "inferred": False})
+                    triples.append({"subject": ssubj, "predicate": "has_label_contradicts_shape", "object": str(bool(sver.get("label_contradicts_shape", False))).lower(), "provenance": ev_id, "inferred": False})
+                    triples.append({"subject": ssubj, "predicate": "has_absence_claimable", "object": "false", "provenance": ev_id, "inferred": False})
+                    if sver.get("installed_hash"):
+                        triples.append({"subject": ssubj, "predicate": "has_installed_hash", "object": str(sver["installed_hash"]), "provenance": ev_id, "inferred": False})
+                    if sver.get("expected_hash"):
+                        triples.append({"subject": ssubj, "predicate": "has_expected_hash", "object": str(sver["expected_hash"]), "provenance": ev_id, "inferred": False})
     return {"schema": "gov_core.kg_triples/1", "subject": root, "triple_count": len(triples), "triples": triples}
 
 

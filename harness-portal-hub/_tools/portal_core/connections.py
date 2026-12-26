@@ -11,6 +11,7 @@ import re
 import shutil
 import socket
 import sqlite3
+import sys
 import tempfile
 from typing import Any
 from urllib.parse import urlsplit
@@ -18,6 +19,18 @@ from urllib.parse import urlsplit
 from .connectors import scrub_uri_credentials
 from .io_guard import TargetFailure, bounded_read_json, canonical_json, sha256_hex, utc_now_iso
 from .mcp_bridge import build_mcp_gateway_port
+
+_REPO_ROOT = Path(__file__).resolve().parents[3]
+if (_REPO_ROOT / "_compose" / "policy_compile.py").is_file() and str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+from _compose.policy_compile import (  # noqa: E402
+    PolicyCompileFailure,
+    canonicalize_tool_name,
+    is_mutating_tool_name,
+    is_tool_denied_by_verbs,
+    verify_compiled_policy,
+)
 
 CONNECTIONS_SCHEMA = "portal_core.connections/1"
 _CONN_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
@@ -297,11 +310,145 @@ def _validate_mcp_gateway_bounds(bounds: Any, *, read_only: bool, operation: str
 
 
 def _normalize_mcp_tool_name(name: str) -> str:
-    """Normalize camelCase, PascalCase, acronyms, and separators to lowercase snake_case."""
-    s = re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", name)
-    s = re.sub(r"([A-Z]+)([A-Z][a-z])", r"\1_\2", s)
-    s = re.sub(r"[^a-zA-Z0-9]+", "_", s)
-    return s.strip("_").lower()
+    """Normalize camelCase, PascalCase, acronyms, and separators to lowercase snake_case.
+
+    Delegates directly to `_compose.policy_compile.canonicalize_tool_name` so compile-time
+    and enforcement-time canonicalization are guaranteed identical (rejects homoglyphs,
+    zero-width, BiDi, and non-ASCII characters).
+    """
+    try:
+        return canonicalize_tool_name(name, operation="check_mcp_gateway_tool_allowed")
+    except PolicyCompileFailure as exc:
+        raise TargetFailure("malformed", exc.reason, operation="check_mcp_gateway_tool_allowed") from exc
+
+
+def _verify_kuku_compiled_policy(
+    entry: dict[str, Any],
+    *,
+    compiled_policy: dict[str, Any] | None,
+    policy_source: dict[str, Any] | None,
+    expected_policy_hash: str | None,
+    as_of_utc: str | None,
+    operation: str,
+) -> dict[str, Any]:
+    if compiled_policy is None:
+        raise TargetFailure(
+            "integrity",
+            "Missing compiled policy artifact for surface 'kuku_mcp_gateway' (fail closed; never falling back to defaults)",
+            operation=operation,
+        )
+    try:
+        verified = verify_compiled_policy(
+            compiled_policy,
+            expected_surface_id="kuku_mcp_gateway",
+            policy_source=policy_source,
+            expected_policy_hash=expected_policy_hash,
+            as_of_utc=as_of_utc,
+            operation=operation,
+        )
+    except PolicyCompileFailure as exc:
+        fk = "integrity" if exc.failure_kind in ("integrity", "malformed", "conflict") else "policy"
+        raise TargetFailure(fk, exc.reason, operation=operation) from exc
+
+    # Refuse any surface-local override in entry/bounds that widens compiled policy bounds.
+    sb = verified["surface_bounds"]
+    raw_bounds = entry.get("bounds") if isinstance(entry.get("bounds"), dict) else {}
+    if "read_only" in entry:
+        if not isinstance(entry["read_only"], bool):
+            raise TargetFailure("malformed", "entry.read_only must be a boolean", operation=operation)
+        if sb["read_only"] is True and entry["read_only"] is False:
+            raise TargetFailure(
+                "policy",
+                "Surface-local override read_only=false widens compiled policy read_only=true on 'kuku_mcp_gateway'",
+                operation=operation,
+            )
+    if "allowed_modes" in raw_bounds:
+        local_modes = raw_bounds["allowed_modes"]
+        if isinstance(local_modes, list) and not set(local_modes).issubset(set(sb["allowed_modes"])):
+            raise TargetFailure(
+                "policy",
+                f"Surface-local allowed_modes {local_modes} widens compiled allowed_modes {sb['allowed_modes']}",
+                operation=operation,
+            )
+    if "allowed_tools" in raw_bounds and raw_bounds["allowed_tools"]:
+        local_tools = raw_bounds["allowed_tools"]
+        if isinstance(local_tools, list):
+            compiled_tools = set(sb["allowed_tools"])
+            extra = sorted({
+                _normalize_mcp_tool_name(str(t))
+                for t in local_tools
+                if _normalize_mcp_tool_name(str(t)) not in compiled_tools
+            })
+            if extra:
+                raise TargetFailure(
+                    "policy",
+                    f"Surface-local allowed_tools widens compiled policy with undeclared tool(s): {extra}",
+                    operation=operation,
+                )
+    if "network_bounds" in sb:
+        nb = sb["network_bounds"]
+        if "loopback_only" in raw_bounds and nb.get("loopback_only") is True and raw_bounds["loopback_only"] is False:
+            raise TargetFailure("policy", "Surface-local loopback_only=false widens compiled policy", operation=operation)
+        if "max_bytes" in raw_bounds and isinstance(raw_bounds["max_bytes"], int) and not isinstance(raw_bounds["max_bytes"], bool):
+            if "max_bytes" in nb and raw_bounds["max_bytes"] > int(nb["max_bytes"]):
+                raise TargetFailure("policy", "Surface-local max_bytes widens compiled network_bounds.max_bytes", operation=operation)
+        if "timeout_s" in raw_bounds and isinstance(raw_bounds["timeout_s"], (int, float)) and not isinstance(raw_bounds["timeout_s"], bool):
+            if "timeout_s" in nb and float(raw_bounds["timeout_s"]) > float(nb["timeout_s"]):
+                raise TargetFailure("policy", "Surface-local timeout_s widens compiled network_bounds.timeout_s", operation=operation)
+    return verified
+
+
+def check_mcp_gateway_policy_status(
+    entry: dict[str, Any],
+    *,
+    compiled_policy: dict[str, Any] | None = None,
+    policy_source: dict[str, Any] | None = None,
+    expected_policy_hash: str | None = None,
+    as_of_utc: str | None = None,
+) -> dict[str, Any]:
+    """Report honest compiled-policy verification status for an MCP gateway (match / drift / unknown)."""
+    if not isinstance(entry, dict) or entry.get("kind") != "mcp_gateway":
+        raise TargetFailure("selection", "Expected an mcp_gateway connection entry", operation="check_mcp_gateway_policy_status")
+    eff_art = compiled_policy if compiled_policy is not None else entry.get("compiled_policy")
+    if eff_art is None and policy_source is None and expected_policy_hash is None:
+        return {
+            "surface_id": "kuku_mcp_gateway",
+            "policy_status": "unknown",
+            "verified": False,
+            "policy_hash": None,
+            "policy_seal": None,
+            "absence_claimable": False,
+            "reasons": ["no_compiled_policy_bound"],
+        }
+    try:
+        verified = _verify_kuku_compiled_policy(
+            entry,
+            compiled_policy=eff_art,
+            policy_source=policy_source,
+            expected_policy_hash=expected_policy_hash,
+            as_of_utc=as_of_utc,
+            operation="check_mcp_gateway_policy_status",
+        )
+    except TargetFailure as exc:
+        return {
+            "surface_id": "kuku_mcp_gateway",
+            "policy_status": "drift",
+            "verified": False,
+            "policy_hash": eff_art.get("canonical_hash") if isinstance(eff_art, dict) else None,
+            "policy_seal": eff_art.get("policy_seal") if isinstance(eff_art, dict) else None,
+            "absence_claimable": False,
+            "reasons": [exc.failure_kind],
+            "error_detail": exc.reason,
+        }
+    return {
+        "surface_id": "kuku_mcp_gateway",
+        "policy_status": "match",
+        "verified": True,
+        "policy_hash": verified["canonical_hash"],
+        "policy_seal": verified["policy_seal"],
+        "absence_claimable": False,
+        "reasons": [],
+    }
 
 
 def check_mcp_gateway_tool_allowed(
@@ -309,12 +456,38 @@ def check_mcp_gateway_tool_allowed(
     tool_name: str,
     *,
     mode: str = "view",
+    compiled_policy: dict[str, Any] | None = None,
+    policy_source: dict[str, Any] | None = None,
+    expected_policy_hash: str | None = None,
+    require_compiled_policy: bool = False,
+    as_of_utc: str | None = None,
 ) -> dict[str, Any]:
-    """Check fail-closed whether ``tool_name`` under ``mode`` is permitted by an MCP gateway's bounds."""
+    """Check fail-closed whether ``tool_name`` under ``mode`` is permitted by an MCP gateway's bounds and compiled policy."""
     if not isinstance(entry, dict) or entry.get("kind") != "mcp_gateway":
         raise TargetFailure("selection", "Expected an mcp_gateway connection entry", operation="check_mcp_gateway_tool_allowed")
     if entry.get("quarantined"):
         raise TargetFailure("access", f"MCP gateway {entry.get('ref') or entry.get('name')} is quarantined", operation="check_mcp_gateway_tool_allowed")
+
+    eff_artifact = compiled_policy if compiled_policy is not None else entry.get("compiled_policy")
+    policy_requested = (
+        require_compiled_policy
+        or compiled_policy is not None
+        or "compiled_policy" in entry
+        or policy_source is not None
+        or expected_policy_hash is not None
+    )
+
+    verified_policy: dict[str, Any] | None = None
+    if policy_requested:
+        verified_policy = _verify_kuku_compiled_policy(
+            entry,
+            compiled_policy=eff_artifact,
+            policy_source=policy_source,
+            expected_policy_hash=expected_policy_hash,
+            as_of_utc=as_of_utc,
+            operation="check_mcp_gateway_tool_allowed",
+        )
+
     read_only = bool(entry.get("read_only", True))
     bounds = _validate_mcp_gateway_bounds(entry.get("bounds") or {}, read_only=read_only, operation="check_mcp_gateway_tool_allowed")
     tname = str(tool_name or "").strip()
@@ -322,6 +495,55 @@ def check_mcp_gateway_tool_allowed(
         raise TargetFailure("malformed", "Tool name must be a non-empty clean string", operation="check_mcp_gateway_tool_allowed")
     norm_tname = _normalize_mcp_tool_name(tname)
     m = str(mode or "view").strip().lower()
+
+    if verified_policy is not None:
+        sb = verified_policy["surface_bounds"]
+        eff_read_only = bool(sb["read_only"]) or read_only
+        eff_modes = sorted(set(sb["allowed_modes"]) & set(bounds["allowed_modes"])) if bounds["allowed_modes"] else list(sb["allowed_modes"])
+        if m not in sb["allowed_modes"] or m not in eff_modes:
+            raise TargetFailure("policy", f"MCP gateway mode {m!r} denied by compiled policy allowed_modes {sb['allowed_modes']}", operation="check_mcp_gateway_tool_allowed")
+
+        # Denied verbs from compiled policy + entry blocked_tools (canonical, collapsed, and mutating-verb match).
+        denied_verbs = list(sb.get("denied_tool_verbs") or [])
+        if denied_verbs:
+            try:
+                denied_hit = is_tool_denied_by_verbs(tname, denied_verbs)
+            except PolicyCompileFailure as exc:
+                raise TargetFailure("malformed", exc.reason, operation="check_mcp_gateway_tool_allowed") from exc
+            if denied_hit:
+                raise TargetFailure("policy", f"MCP gateway tool {tname!r} denied by compiled denied_tool_verbs", operation="check_mcp_gateway_tool_allowed")
+
+        blocked_norm = {_normalize_mcp_tool_name(b) for b in bounds["blocked_tools"]}
+        if tname in bounds["blocked_tools"] or (norm_tname and norm_tname in blocked_norm):
+            raise TargetFailure("policy", f"MCP gateway tool {tname!r} is explicitly blocked", operation="check_mcp_gateway_tool_allowed")
+
+        # Empty compiled allowlist ALWAYS denies all (even when read_only=False!).
+        compiled_allow = list(sb.get("allowed_tools") or [])
+        if not compiled_allow:
+            raise TargetFailure(
+                "policy",
+                f"MCP gateway tool {tname!r} denied by default (empty compiled allowed_tools deny-all)",
+                operation="check_mcp_gateway_tool_allowed",
+            )
+        if norm_tname not in set(compiled_allow):
+            raise TargetFailure("policy", f"MCP gateway tool {tname!r} ({norm_tname!r}) is not in compiled allowed_tools", operation="check_mcp_gateway_tool_allowed")
+
+        # Mutating check is NEVER bypassed by allowlist under read_only or view mode.
+        if (eff_read_only or m == "view") and is_mutating_tool_name(tname, operation="check_mcp_gateway_tool_allowed"):
+            raise TargetFailure("policy", f"Mutating/operate tool {tname!r} refused under read_only/{m!r} MCP gateway bounds", operation="check_mcp_gateway_tool_allowed")
+        return {
+            "allowed": True,
+            "tool": tname,
+            "canonical_tool": norm_tname,
+            "mode": m,
+            "read_only": eff_read_only,
+            "surface_id": "kuku_mcp_gateway",
+            "policy_status": "match",
+            "policy_hash": verified_policy["canonical_hash"],
+            "policy_seal": verified_policy["policy_seal"],
+            "absence_claimable": False,
+        }
+
     if m not in bounds["allowed_modes"]:
         raise TargetFailure("policy", f"MCP gateway mode {m!r} not in allowed_modes {bounds['allowed_modes']}", operation="check_mcp_gateway_tool_allowed")
     blocked_norm = {_normalize_mcp_tool_name(b) for b in bounds["blocked_tools"]}
@@ -333,11 +555,23 @@ def check_mcp_gateway_tool_allowed(
             f"MCP gateway tool {tname!r} denied by default (empty allowed_tools under read_only/{m!r} bounds)",
             operation="check_mcp_gateway_tool_allowed",
         )
-    if bounds["allowed_tools"] and tname not in bounds["allowed_tools"]:
+    allowed_norm = {_normalize_mcp_tool_name(a) for a in bounds["allowed_tools"]}
+    if bounds["allowed_tools"] and tname not in bounds["allowed_tools"] and norm_tname not in allowed_norm:
         raise TargetFailure("policy", f"MCP gateway tool {tname!r} is not in allowed_tools", operation="check_mcp_gateway_tool_allowed")
-    if (read_only or m == "view") and _MUTATING_MCP_TOOL_RX.search(norm_tname):
+    if (read_only or m == "view") and is_mutating_tool_name(tname, operation="check_mcp_gateway_tool_allowed"):
         raise TargetFailure("policy", f"Mutating/operate tool {tname!r} refused under read_only/{m!r} MCP gateway bounds", operation="check_mcp_gateway_tool_allowed")
-    return {"allowed": True, "tool": tname, "mode": m, "read_only": read_only}
+    return {
+        "allowed": True,
+        "tool": tname,
+        "canonical_tool": norm_tname,
+        "mode": m,
+        "read_only": read_only,
+        "surface_id": "kuku_mcp_gateway",
+        "policy_status": "unknown",
+        "policy_hash": None,
+        "policy_seal": None,
+        "absence_claimable": False,
+    }
 
 
 def resolve_connection_ref(
