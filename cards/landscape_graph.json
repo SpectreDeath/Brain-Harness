@@ -2943,7 +2943,8 @@
         "verify-time-window",
         "fleet-scope",
         "verify-fleet-scope",
-        "probe-certify"
+        "probe-certify",
+        "confinement"
       ],
       "domain_tags": [
         "runtime",
@@ -9015,6 +9016,17 @@
         "harness-knowledge-graph",
         "harness-knowledge-graph",
         "harness-ontology-spider"
+      ]
+    },
+    {
+      "recipe_id": "confinement_kg_chain",
+      "path": "recipes/confinement_kg_chain.json",
+      "description": "Evaluate confinement profiles (tight, leaky backend, deny-all, invalid hard-error, read_only-label-grants-write) with probe-from-inside checks and blood-effects cross-check, and fuse per-platform verdicts verbatim into the Knowledge Graph (never upgrading profile_only/unknown/failed).",
+      "harnesses": [
+        "harness-runtime-governor",
+        "harness-runtime-governor",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
       ]
     },
     {
@@ -15929,5 +15941,5 @@
       }
     }
   ],
-  "landscape_sha256": "8b45533bfd0642e2c4a5511bfe2b7e0cbe229df1d76959f6da4fb7c4a69021c4"
+  "landscape_sha256": "7445c32c542679cc732876dd84c050dbfcb9135ebe7ddf7dba785ab7d42c01e8"
 }

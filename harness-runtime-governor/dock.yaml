@@ -210,3 +210,13 @@ entrypoints:
         fixtures/probe_certify_registry.json --as-of 2026-12-26T12:00:00Z --detail summary
       workdir: .
       expected_output: probe-registry-case-a
+  confinement-fixtures:
+    description: Evaluate confinement profiles (tight, leaky backend, deny-all, invalid
+      hard-error, label-mismatch) with probe-from-inside negative controls and verbatim
+      per-platform KG export (profile_only where no OS sandbox backend exists).
+    write_path: false
+    steps:
+    - command: python .agents/skills/shim-harness-governor/scripts/gov_cli.py confinement
+        fixtures/confinement_manifest.json --detail summary
+      workdir: .
+      expected_output: Case-Confinement-1

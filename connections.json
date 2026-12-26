@@ -1,8 +1,8 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 62,
-  "updated_at_utc": "2026-12-26T14:00:00Z",
+  "connection_count": 63,
+  "updated_at_utc": "2026-12-26T14:15:00Z",
   "roots": [],
   "connections": [
     {
@@ -445,6 +445,16 @@
       "description": "Bound fixture harness-runtime-governor/fixtures/blood_effects_manifest.json",
       "expected_sha256": "e83160a891aba8e66c4f053317a8ead2d48e27c5079ac1acd059fde9858b8d45",
       "bound_at_utc": "2026-12-25T18:00:00Z"
+    },
+    {
+      "name": "runtime-governor-confinement-manifest-json",
+      "ref": "conn:runtime-governor-confinement-manifest-json",
+      "kind": "json",
+      "path": "harness-runtime-governor/fixtures/confinement_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-runtime-governor/fixtures/confinement_manifest.json",
+      "expected_sha256": "0612fa29ed944956def8aba8c8671355521abec85cff06994c7ea3ea0078c569",
+      "bound_at_utc": "2026-12-26T14:15:00Z"
     },
     {
       "name": "runtime-governor-budget-ledger-manifest-json",

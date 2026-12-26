@@ -68,6 +68,7 @@ from gov_core import (
     verify_shield_envelope_file,
     verify_steering_inbox_ledger_file,
     verify_step_budget_ledger_file,
+    run_confinement_manifest,
 )
 from gov_core.io_guard import bounded_read_json
 from gov_runtime import PrivateGitSnapshots
@@ -830,6 +831,30 @@ def cmd_probe_certify(
     report = run_probe_certify_manifest(
         manifest,
         as_of_utc=as_of,
+        budgets=Budgets(),
+    )
+    if detail == "summary":
+        emit_json({k: v for k, v in report.items() if k not in ("bundle", "kg_triples")}, output)
+    else:
+        emit_json(deliver_budgeted_result(report, detail=detail), output)
+
+
+@cli.command("confinement")
+@click.argument("manifest", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--platform-key", default=None, help="Override platform key for matrix evaluation (windows/linux/darwin/other).")
+@click.option("--detail", type=click.Choice(["auto", "summary", "complete"]), default="summary", show_default=True)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_confinement(
+    manifest: Path,
+    platform_key: str | None,
+    detail: str,
+    output: Path | None,
+) -> None:
+    """Evaluate confinement profiles, run probe-from-inside checks, and export per-platform verdicts verbatim to KG."""
+    report = run_confinement_manifest(
+        manifest,
+        platform_key=platform_key,
         budgets=Budgets(),
     )
     if detail == "summary":

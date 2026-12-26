@@ -34,6 +34,14 @@ from .change_packet import (
     evaluate_change_packet,
     run_change_packet_manifest,
 )
+from .confinement import (
+    CONFINEMENT_FACET_SCHEMA,
+    CONFINEMENT_MANIFEST_SCHEMA,
+    CONFINEMENT_PIPELINE_REPORT_SCHEMA,
+    attach_confinement_to_workspace_receipt,
+    evaluate_confinement_manifest,
+    run_confinement_manifest,
+)
 from .destructive_guard import (
     DESTRUCTIVE_GUARD_REPORT_SCHEMA,
     DESTRUCTIVE_GUARD_SCHEMA,
@@ -689,5 +697,11 @@ __all__ = [
     "PROBE_CERTIFY_FACET_SCHEMA",
     "PROBE_CERTIFY_PIPELINE_REPORT_SCHEMA",
     "run_probe_certify_manifest",
+    "CONFINEMENT_FACET_SCHEMA",
+    "CONFINEMENT_MANIFEST_SCHEMA",
+    "CONFINEMENT_PIPELINE_REPORT_SCHEMA",
+    "attach_confinement_to_workspace_receipt",
+    "evaluate_confinement_manifest",
+    "run_confinement_manifest",
     "wrap_untrusted_output",
 ]
