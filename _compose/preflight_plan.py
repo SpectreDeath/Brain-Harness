@@ -47,6 +47,7 @@ from collections.abc import Mapping, Sequence
 from datetime import datetime, timezone
 import hashlib
 import json
+import math
 import re
 from typing import Any
 
@@ -267,8 +268,23 @@ class PreflightPlanFailure(ValueError):
         super().__init__(f"{code}: {message}")
 
 
+def _assert_finite(data: Any, path: str = "$") -> None:
+    if isinstance(data, float) and not math.isfinite(data):
+        raise PreflightPlanFailure("non_finite_value", f"Non-finite float not allowed at {path}: {data!r}")
+    if isinstance(data, Mapping):
+        for k, v in data.items():
+            _assert_finite(v, f"{path}.{k}")
+    elif isinstance(data, (list, tuple)):
+        for idx, item in enumerate(data):
+            _assert_finite(item, f"{path}[{idx}]")
+
+
 def canonical_json(data: Any) -> str:
-    return json.dumps(data, sort_keys=True, separators=(",", ":"), ensure_ascii=True, allow_nan=False)
+    _assert_finite(data)
+    try:
+        return json.dumps(data, sort_keys=True, separators=(",", ":"), ensure_ascii=True, allow_nan=False)
+    except ValueError as exc:
+        raise PreflightPlanFailure("non_finite_value", f"Value is not JSON-serializable: {exc}") from exc
 
 
 def sha256_hex(data: bytes | str) -> str:
@@ -863,8 +879,6 @@ def evaluate_preflight_plan(
             raise PreflightPlanFailure("out_of_bounds", f"steps exceeds MAX_STEPS={MAX_STEPS}")
         raw_step_list = list(steps)
 
-    eff_recipe_digest = _check_digest(recipe_digest, "recipe_digest") if recipe_digest is not None else compute_recipe_digest(raw_step_list)
-
     seen_step_norm: set[str] = set()
     step_audits: list[dict[str, Any]] = []
     referenced_surfaces: set[str] = set()
@@ -909,6 +923,8 @@ def evaluate_preflight_plan(
             }
         )
     step_audits.sort(key=lambda s: s["step_id"])
+
+    eff_recipe_digest = _check_digest(recipe_digest, "recipe_digest") if recipe_digest is not None else compute_recipe_digest(raw_step_list)
 
     # Validate connect checks strictly (unique surface_id; anti-replay scope checks).
     checks_by_surface: dict[str, dict[str, Any]] = {}

@@ -105,6 +105,17 @@ def test_wrapper_manifest_strictness() -> None:
     with pytest.raises(pp.PreflightPlanFailure, match="type_error"):
         evaluate_preflight_plan_manifest(bad_type)
 
+    # Non-finite floats in step costs or bounds via wrapper raise PreflightPlanFailure (never raw ValueError).
+    for bad_nf in (float("nan"), float("inf"), float("-inf")):
+        nf_step = copy.deepcopy(base)
+        nf_step["cases"][0]["steps"][0]["costs"]["context_tokens"] = bad_nf
+        with pytest.raises(pp.PreflightPlanFailure):
+            evaluate_preflight_plan_manifest(nf_step)
+        nf_bound = copy.deepcopy(base)
+        nf_bound["cases"][0]["bounds"]["cap_pct"] = bad_nf
+        with pytest.raises(pp.PreflightPlanFailure):
+            evaluate_preflight_plan_manifest(nf_bound)
+
 
 def test_recipe_validates_runs_and_fuses_verbatim_kg_triples(tmp_path: Path) -> None:
     cli_proc = subprocess.run(

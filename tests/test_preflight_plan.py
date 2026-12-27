@@ -353,8 +353,8 @@ def test_type_coercion_totals_abuse_and_policy_flips_blocked() -> None:
             bounds=DEFAULT_BOUNDS,
             connect_checks=[_chk("budget_ledger")],
         )
-    # Wrong-type bound (zero / negative / bool / huge).
-    for bad_b in (0, -5, True, 10**400, 10.5):
+    # Wrong-type bound (zero / negative / bool / huge / float / NaN / Infinity).
+    for bad_b in (0, -5, True, 10**400, 10.5, float("nan"), float("inf"), float("-inf")):
         with pytest.raises(pp.PreflightPlanFailure):
             b = dict(DEFAULT_BOUNDS, steps=bad_b)
             pp.evaluate_preflight_plan(
@@ -366,6 +366,51 @@ def test_type_coercion_totals_abuse_and_policy_flips_blocked() -> None:
                 bounds=b,
                 connect_checks=[_chk("budget_ledger")],
             )
+    # Non-finite step cost, actual cost, digest, KG export, projections, and verify raise PreflightPlanFailure (never raw ValueError).
+    for bad_nf in (float("nan"), float("inf"), float("-inf")):
+        with pytest.raises(pp.PreflightPlanFailure):
+            pp.evaluate_preflight_plan(
+                plan_id="p-nf-step",
+                recipe_id="r1",
+                surface="budget_ledger",
+                as_of_utc=AS_OF,
+                steps=[_step("s1", context_tokens=bad_nf)],
+                bounds=DEFAULT_BOUNDS,
+                connect_checks=[_chk("budget_ledger")],
+            )
+        with pytest.raises(pp.PreflightPlanFailure):
+            pp.evaluate_preflight_plan(
+                plan_id="p-nf-act",
+                recipe_id="r1",
+                surface="budget_ledger",
+                as_of_utc=AS_OF,
+                steps=[_step("s1")],
+                bounds=DEFAULT_BOUNDS,
+                connect_checks=[_chk("budget_ledger")],
+                actuals=[{"step_id": "s1", "costs": {"cap_pct": bad_nf, "context_tokens": 1, "disk_bytes": 1, "time_seconds": 1, "steps": 1}}],
+            )
+        with pytest.raises(pp.PreflightPlanFailure, match="non_finite_value"):
+            pp.compute_recipe_digest([_step("s1", cap_pct=bad_nf)])
+        base_ok = pp.evaluate_preflight_plan(
+            plan_id="p-nf-rep",
+            recipe_id="r1",
+            surface="budget_ledger",
+            as_of_utc=AS_OF,
+            steps=[_step("s1")],
+            bounds=DEFAULT_BOUNDS,
+            connect_checks=[_chk("budget_ledger")],
+        )
+        nf_rep = copy.deepcopy(base_ok)
+        nf_rep["planned_totals"]["cap_pct"] = bad_nf
+        for fn in (
+            pp.verify_preflight_receipt,
+            pp.export_preflight_kg_triples,
+            pp.project_to_budget_ledger_preflight,
+            pp.project_to_capability_contract_preflight,
+            pp.project_to_probe_certify_readiness,
+        ):
+            with pytest.raises(pp.PreflightPlanFailure):
+                fn(nf_rep)
     # Omitted resource dimension in step -> unknown cost, never 0!
     s_omit = _step("s1")
     del s_omit["costs"]["disk_bytes"]
