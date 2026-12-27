@@ -455,3 +455,14 @@ entrypoints:
         fixtures/known_catch_doctor_manifest.json --as-of 2026-12-27T12:00:00Z --detail summary
       workdir: .
       expected_output: Case-KnownCatchDoctor-1
+  background-job-lifecycle-fixtures:
+    description: Evaluate declared background job and server lifecycle ledger
+      (owner session reconciliation, TTL bounds, orphan detection, port conflicts,
+      and exposure cross-check) across step_budget, steering_inbox, and
+      policy_compile with source-rederived KG export.
+    write_path: false
+    steps:
+    - command: python .agents/skills/shim-harness-governor/scripts/gov_cli.py background-job-lifecycle
+        fixtures/background_job_lifecycle_manifest.json --as-of 2026-12-27T12:00:00Z --detail summary
+      workdir: .
+      expected_output: Case-BackgroundJobLifecycle-1

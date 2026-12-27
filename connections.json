@@ -1,8 +1,8 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 87,
-  "updated_at_utc": "2026-12-27T17:35:00Z",
+  "connection_count": 88,
+  "updated_at_utc": "2026-12-27T17:45:00Z",
   "roots": [],
   "connections": [
     {
@@ -610,6 +610,17 @@
       "description": "Bound fixture harness-runtime-governor/fixtures/injection_shield_manifest.json",
       "expected_sha256": "b5ca1b85104dea2736e3ddab7f614ed3824b63b16e9f88ab7a18b1cc9a48fe0c",
       "bound_at_utc": "2026-12-25T17:30:00Z"
+    },
+    {
+      "name": "runtime-governor-background-job-lifecycle-manifest-json",
+      "ref": "conn:runtime-governor-background-job-lifecycle-manifest-json",
+      "kind": "json",
+      "root_id": null,
+      "path": "harness-runtime-governor/fixtures/background_job_lifecycle_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-runtime-governor/fixtures/background_job_lifecycle_manifest.json (t3os #8 background job and server lifecycle ledger)",
+      "expected_sha256": "c993ef2e66d6831807cca67241a60241be003b13cd306a776e57113275dd92be",
+      "bound_at_utc": "2026-12-27T12:00:00Z"
     },
     {
       "name": "runtime-governor-known-catch-doctor-manifest-json",

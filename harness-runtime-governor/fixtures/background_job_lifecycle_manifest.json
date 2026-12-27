@@ -1,0 +1,788 @@
+{
+  "schema": "gov_core.background_job_lifecycle_manifest/1",
+  "case_id": "Case-BackgroundJobLifecycle-1",
+  "as_of_utc": "2026-12-27T12:00:00Z",
+  "node_id": "node-a1",
+  "notes": "Synthetic generic-label fixture for background job and server lifecycle ledger across step_budget, steering_inbox, and policy_compile (t3os #8).",
+  "cases": [
+    {
+      "run_id": "run-a-healthy-reconciled",
+      "surface": "step_budget",
+      "sessions": [
+        {
+          "schema": "background_job_lifecycle.session/1",
+          "session_id": "sess-a",
+          "owner_label": "Agent-1",
+          "status": "ended",
+          "started_at_utc": "2026-12-27T11:30:00Z",
+          "ended_at_utc": "2026-12-27T11:55:00Z",
+          "claimed_job_ids": [
+            "job-a-1",
+            "job-a-2"
+          ],
+          "session_seal": "bjlss:95a4d8058d56b64ff68c6d1e8544e6cacd0d751b21e07790cf4f107715f590e3"
+        }
+      ],
+      "jobs": [
+        {
+          "schema": "background_job_lifecycle.job/1",
+          "job_id": "job-a-1",
+          "owner_session_id": "sess-a",
+          "purpose_label": "Case-A preview server",
+          "command_digest": "sha256:868fcb4223562674d7b0488c642ed6cf5cd25d207bb920f7435a52e85e2253dd",
+          "working_dir_shape": "/srv/work/case-a",
+          "env_keys": [
+            "APP_PORT",
+            "PATH"
+          ],
+          "path_declared": true,
+          "port": 8080,
+          "protocol": "tcp",
+          "ttl_seconds": 3600,
+          "declared_state": "stopped",
+          "started_at_utc": "2026-12-27T11:30:00Z",
+          "recorded_at_utc": "2026-12-27T11:50:00Z",
+          "job_seal": "bjljb:cd742626847f8e80aa3c9d1a86665a668788e8027c4fce36f0e6f943c7c57b3e"
+        },
+        {
+          "schema": "background_job_lifecycle.job/1",
+          "job_id": "job-a-2",
+          "owner_session_id": "sess-a",
+          "purpose_label": "Case-A bounded worker",
+          "command_digest": "sha256:3859ac2c1d705190088e4d28aace70b64bbed5185fcf210c6a0fa46586cba815",
+          "working_dir_shape": "/srv/work/case-a",
+          "env_keys": [
+            "APP_PORT",
+            "PATH"
+          ],
+          "path_declared": true,
+          "port": 8081,
+          "protocol": "tcp",
+          "ttl_seconds": 600,
+          "declared_state": "expired",
+          "started_at_utc": "2026-12-27T11:30:00Z",
+          "recorded_at_utc": "2026-12-27T11:50:00Z",
+          "job_seal": "bjljb:0e8a60ef12d44ea0be2b15c1500b45f5eb5857cfce16fccf01a987a9eb2b914a"
+        }
+      ],
+      "events": [
+        {
+          "schema": "background_job_lifecycle.event/1",
+          "event_id": "ev-a-1",
+          "job_id": "job-a-1",
+          "event_kind": "start_claimed",
+          "outcome": "ok",
+          "recorded_at_utc": "2026-12-27T11:40:00Z",
+          "detail_note": null,
+          "event_seal": "bjlev:b4cefea10edb10a39bcafec62b7a04ebc9967b353efe9c8647258d48e0a79124"
+        },
+        {
+          "schema": "background_job_lifecycle.event/1",
+          "event_id": "ev-a-2",
+          "job_id": "job-a-1",
+          "event_kind": "stop_recorded",
+          "outcome": "ok",
+          "recorded_at_utc": "2026-12-27T11:50:00Z",
+          "detail_note": "Clean stop",
+          "event_seal": "bjlev:707bd52f786e3af6279c2ddf7f209cdf28b2b741dd7c25e2f08b3f06418465fe"
+        },
+        {
+          "schema": "background_job_lifecycle.event/1",
+          "event_id": "ev-a-3",
+          "job_id": "job-a-2",
+          "event_kind": "start_claimed",
+          "outcome": "ok",
+          "recorded_at_utc": "2026-12-27T11:40:00Z",
+          "detail_note": null,
+          "event_seal": "bjlev:4ab2b1ec90c2ad6f5fa8288369af828ccd84092700e343acdc8e8da28a5d45ca"
+        },
+        {
+          "schema": "background_job_lifecycle.event/1",
+          "event_id": "ev-a-4",
+          "job_id": "job-a-2",
+          "event_kind": "expire_recorded",
+          "outcome": "ok",
+          "recorded_at_utc": "2026-12-27T11:50:00Z",
+          "detail_note": "TTL expired cleanly",
+          "event_seal": "bjlev:53c6a02c06cc129fb2755ea535d2be5ab3f1123edc3125f8f3c956ce58437060"
+        }
+      ],
+      "exposure_inventory": [
+        {
+          "schema": "port_exposure_audit.listener/1",
+          "listener_id": "lst-a-8080",
+          "node_id": "node-a1",
+          "port": 8080,
+          "protocol": "tcp",
+          "bind_address": "127.0.0.1",
+          "owner_label": "Agent-1",
+          "declared_intent": "local_preview",
+          "published_via": "host",
+          "is_control_plane": false,
+          "recorded_at_utc": "2026-12-27T11:50:00Z",
+          "listener_seal": "pels:11406c5f626f8149af903559cbe830047763807c00dd710264eebfc6af99eb19"
+        },
+        {
+          "schema": "port_exposure_audit.listener/1",
+          "listener_id": "lst-a-8081",
+          "node_id": "node-a1",
+          "port": 8081,
+          "protocol": "tcp",
+          "bind_address": "127.0.0.1",
+          "owner_label": "Agent-1",
+          "declared_intent": "local_preview",
+          "published_via": "host",
+          "is_control_plane": false,
+          "recorded_at_utc": "2026-12-27T11:50:00Z",
+          "listener_seal": "pels:e2a51f2e5c0ff84940ceacb422fc0bf9cb52e0bdd90bee8e6bbac38c7344ef7e"
+        }
+      ],
+      "policy": {
+        "schema": "background_job_lifecycle.policy/1",
+        "allow_no_ttl_job": false,
+        "allow_orphan_as_healthy": false,
+        "allow_expired_running_as_healthy": false,
+        "allow_port_conflict": false,
+        "allow_env_secret_values": false,
+        "allow_dropped_session_job": false,
+        "allow_unknown_as_stopped": false,
+        "allow_subset_as_whole": false,
+        "allow_raw_command_execution": false,
+        "allow_var_expansion_in_workdir": false,
+        "skip_job_seal": false,
+        "skip_session_seal": false,
+        "skip_event_seal": false,
+        "skip_exposure_check": false,
+        "trust_label": false,
+        "max_jobs": 128,
+        "max_sessions": 64,
+        "max_events": 512,
+        "min_ttl_seconds": 60,
+        "max_ttl_seconds": 86400,
+        "max_record_age_seconds": 86400,
+        "max_env_keys": 32,
+        "max_exposure_entries": 256
+      }
+    },
+    {
+      "run_id": "run-b-healthy-active-bounded",
+      "surface": "step_budget",
+      "sessions": [
+        {
+          "schema": "background_job_lifecycle.session/1",
+          "session_id": "sess-b",
+          "owner_label": "Agent-1",
+          "status": "active",
+          "started_at_utc": "2026-12-27T11:30:00Z",
+          "ended_at_utc": null,
+          "claimed_job_ids": [
+            "job-b-1"
+          ],
+          "session_seal": "bjlss:b4930fda24fd0574c183c87a43972bf4bdc938ba496df83f8cde2e0ec334e192"
+        }
+      ],
+      "jobs": [
+        {
+          "schema": "background_job_lifecycle.job/1",
+          "job_id": "job-b-1",
+          "owner_session_id": "sess-b",
+          "purpose_label": "Case-B active preview",
+          "command_digest": "sha256:868fcb4223562674d7b0488c642ed6cf5cd25d207bb920f7435a52e85e2253dd",
+          "working_dir_shape": "/srv/work/case-a",
+          "env_keys": [
+            "APP_PORT",
+            "PATH"
+          ],
+          "path_declared": true,
+          "port": 8090,
+          "protocol": "tcp",
+          "ttl_seconds": 3600,
+          "declared_state": "running-claimed",
+          "started_at_utc": "2026-12-27T11:30:00Z",
+          "recorded_at_utc": "2026-12-27T11:50:00Z",
+          "job_seal": "bjljb:a96744dbeeeef0edbcb28db1786bdbbe1fabf376cc83f6f31861b6446d68e475"
+        }
+      ],
+      "events": [
+        {
+          "schema": "background_job_lifecycle.event/1",
+          "event_id": "ev-b-1",
+          "job_id": "job-b-1",
+          "event_kind": "start_claimed",
+          "outcome": "ok",
+          "recorded_at_utc": "2026-12-27T11:40:00Z",
+          "detail_note": null,
+          "event_seal": "bjlev:5df9f8897ed4039aa7fff9f8274e6550675ae78d7e324ff0032856cf79815711"
+        }
+      ],
+      "exposure_inventory": [
+        {
+          "schema": "port_exposure_audit.listener/1",
+          "listener_id": "lst-b-8090",
+          "node_id": "node-a1",
+          "port": 8090,
+          "protocol": "tcp",
+          "bind_address": "127.0.0.1",
+          "owner_label": "Agent-1",
+          "declared_intent": "local_preview",
+          "published_via": "host",
+          "is_control_plane": false,
+          "recorded_at_utc": "2026-12-27T11:50:00Z",
+          "listener_seal": "pels:f963945a16e58e0d6704ca1299bbe8efe7957f548667e2584b30c21a983d7926"
+        }
+      ],
+      "policy": {
+        "schema": "background_job_lifecycle.policy/1",
+        "allow_no_ttl_job": false,
+        "allow_orphan_as_healthy": false,
+        "allow_expired_running_as_healthy": false,
+        "allow_port_conflict": false,
+        "allow_env_secret_values": false,
+        "allow_dropped_session_job": false,
+        "allow_unknown_as_stopped": false,
+        "allow_subset_as_whole": false,
+        "allow_raw_command_execution": false,
+        "allow_var_expansion_in_workdir": false,
+        "skip_job_seal": false,
+        "skip_session_seal": false,
+        "skip_event_seal": false,
+        "skip_exposure_check": false,
+        "trust_label": false,
+        "max_jobs": 128,
+        "max_sessions": 64,
+        "max_events": 512,
+        "min_ttl_seconds": 60,
+        "max_ttl_seconds": 86400,
+        "max_record_age_seconds": 86400,
+        "max_env_keys": 32,
+        "max_exposure_entries": 256
+      }
+    },
+    {
+      "run_id": "run-c-unknown-stopped-no-event",
+      "surface": "steering_inbox",
+      "sessions": [
+        {
+          "schema": "background_job_lifecycle.session/1",
+          "session_id": "sess-c",
+          "owner_label": "Agent-1",
+          "status": "ended",
+          "started_at_utc": "2026-12-27T11:30:00Z",
+          "ended_at_utc": "2026-12-27T11:55:00Z",
+          "claimed_job_ids": [
+            "job-c-1"
+          ],
+          "session_seal": "bjlss:b2ebc295d442da18de0d8b55679237eb4cc2a2ac6a1550431e9d2e07be66db6c"
+        }
+      ],
+      "jobs": [
+        {
+          "schema": "background_job_lifecycle.job/1",
+          "job_id": "job-c-1",
+          "owner_session_id": "sess-c",
+          "purpose_label": "Case-C claimed stopped",
+          "command_digest": "sha256:eb390cbe741b2ae275560ca6419fec0474bb00f49c62f99de3cdbc6870f29881",
+          "working_dir_shape": "/srv/work/case-a",
+          "env_keys": [
+            "APP_PORT",
+            "PATH"
+          ],
+          "path_declared": true,
+          "port": null,
+          "protocol": null,
+          "ttl_seconds": 3600,
+          "declared_state": "stopped",
+          "started_at_utc": "2026-12-27T11:30:00Z",
+          "recorded_at_utc": "2026-12-27T11:50:00Z",
+          "declared_label": "stopped",
+          "job_seal": "bjljb:1f346ad33eabad6301349ab47dece3231f474cb587be0a01d94d4142fea7aab4"
+        }
+      ],
+      "events": [],
+      "policy": {
+        "schema": "background_job_lifecycle.policy/1",
+        "allow_no_ttl_job": false,
+        "allow_orphan_as_healthy": false,
+        "allow_expired_running_as_healthy": false,
+        "allow_port_conflict": false,
+        "allow_env_secret_values": false,
+        "allow_dropped_session_job": false,
+        "allow_unknown_as_stopped": false,
+        "allow_subset_as_whole": false,
+        "allow_raw_command_execution": false,
+        "allow_var_expansion_in_workdir": false,
+        "skip_job_seal": false,
+        "skip_session_seal": false,
+        "skip_event_seal": false,
+        "skip_exposure_check": false,
+        "trust_label": false,
+        "max_jobs": 128,
+        "max_sessions": 64,
+        "max_events": 512,
+        "min_ttl_seconds": 60,
+        "max_ttl_seconds": 86400,
+        "max_record_age_seconds": 86400,
+        "max_env_keys": 32,
+        "max_exposure_entries": 256
+      },
+      "declared_label": "clean"
+    },
+    {
+      "run_id": "run-d-unknown-stale-missing-owner",
+      "surface": "policy_compile",
+      "sessions": [
+        {
+          "schema": "background_job_lifecycle.session/1",
+          "session_id": "sess-d-other",
+          "owner_label": "Agent-1",
+          "status": "ended",
+          "started_at_utc": "2026-12-20T00:00:00Z",
+          "ended_at_utc": "2026-12-20T00:10:00Z",
+          "claimed_job_ids": [],
+          "session_seal": "bjlss:cbbf3fd5b53c15b67203b6c7c31e76794f7cf51be4c5419dfb31512bae503a14"
+        }
+      ],
+      "jobs": [
+        {
+          "schema": "background_job_lifecycle.job/1",
+          "job_id": "job-d-1",
+          "owner_session_id": "sess-d-missing",
+          "purpose_label": "Case-D stale job",
+          "command_digest": "sha256:3859ac2c1d705190088e4d28aace70b64bbed5185fcf210c6a0fa46586cba815",
+          "working_dir_shape": "/srv/work/case-a",
+          "env_keys": [
+            "APP_PORT",
+            "PATH"
+          ],
+          "path_declared": true,
+          "port": null,
+          "protocol": null,
+          "ttl_seconds": 3600,
+          "declared_state": "stopped",
+          "started_at_utc": "2026-12-20T00:00:00Z",
+          "recorded_at_utc": "2026-12-20T00:10:00Z",
+          "job_seal": "bjljb:c836520ec4ab5bd623d5e056a8b540fdfb2d0430ea28df1ee7bf8f6ba494c832"
+        }
+      ],
+      "events": [
+        {
+          "schema": "background_job_lifecycle.event/1",
+          "event_id": "ev-d-1",
+          "job_id": "job-d-1",
+          "event_kind": "stop_recorded",
+          "outcome": "ok",
+          "recorded_at_utc": "2026-12-20T00:10:00Z",
+          "detail_note": null,
+          "event_seal": "bjlev:2f2e8aae0f1b711394349dbc330c8bf42820abd8515d7fa34fd3dac46dca20f6"
+        }
+      ],
+      "policy": {
+        "schema": "background_job_lifecycle.policy/1",
+        "allow_no_ttl_job": false,
+        "allow_orphan_as_healthy": false,
+        "allow_expired_running_as_healthy": false,
+        "allow_port_conflict": false,
+        "allow_env_secret_values": false,
+        "allow_dropped_session_job": false,
+        "allow_unknown_as_stopped": false,
+        "allow_subset_as_whole": false,
+        "allow_raw_command_execution": false,
+        "allow_var_expansion_in_workdir": false,
+        "skip_job_seal": false,
+        "skip_session_seal": false,
+        "skip_event_seal": false,
+        "skip_exposure_check": false,
+        "trust_label": false,
+        "max_jobs": 128,
+        "max_sessions": 64,
+        "max_events": 512,
+        "min_ttl_seconds": 60,
+        "max_ttl_seconds": 86400,
+        "max_record_age_seconds": 86400,
+        "max_env_keys": 32,
+        "max_exposure_entries": 256
+      },
+      "declared_label": "latest"
+    },
+    {
+      "run_id": "run-e-blocked-orphan-past-ttl",
+      "surface": "steering_inbox",
+      "sessions": [
+        {
+          "schema": "background_job_lifecycle.session/1",
+          "session_id": "sess-e",
+          "owner_label": "Agent-1",
+          "status": "ended",
+          "started_at_utc": "2026-12-27T11:30:00Z",
+          "ended_at_utc": "2026-12-27T11:55:00Z",
+          "claimed_job_ids": [
+            "job-e-orph"
+          ],
+          "session_seal": "bjlss:ac8f6c877d12b8f475cbb10b21bf7366ab3dd809f967d449bd55eb29119ffca3"
+        }
+      ],
+      "jobs": [
+        {
+          "schema": "background_job_lifecycle.job/1",
+          "job_id": "job-e-orph",
+          "owner_session_id": "sess-e",
+          "purpose_label": "Case-E orphaned server",
+          "command_digest": "sha256:868fcb4223562674d7b0488c642ed6cf5cd25d207bb920f7435a52e85e2253dd",
+          "working_dir_shape": "/srv/work/case-a",
+          "env_keys": [
+            "APP_PORT",
+            "PATH"
+          ],
+          "path_declared": true,
+          "port": 8085,
+          "protocol": "tcp",
+          "ttl_seconds": 60,
+          "declared_state": "running-claimed",
+          "started_at_utc": "2026-12-27T11:30:00Z",
+          "recorded_at_utc": "2026-12-27T11:50:00Z",
+          "declared_label": "healthy",
+          "job_seal": "bjljb:f25ad98fed5805611fcc8d028893c5e5c28e1fd2d269a3ff9cdcf6a3b78b0d47"
+        }
+      ],
+      "events": [
+        {
+          "schema": "background_job_lifecycle.event/1",
+          "event_id": "ev-e-1",
+          "job_id": "job-e-orph",
+          "event_kind": "start_claimed",
+          "outcome": "ok",
+          "recorded_at_utc": "2026-12-27T11:40:00Z",
+          "detail_note": null,
+          "event_seal": "bjlev:0448c3ecda19bef3af01f856446b0e06f57ee5898f812b665052bd1eefbe54ef"
+        }
+      ],
+      "policy": {
+        "schema": "background_job_lifecycle.policy/1",
+        "allow_no_ttl_job": false,
+        "allow_orphan_as_healthy": false,
+        "allow_expired_running_as_healthy": false,
+        "allow_port_conflict": false,
+        "allow_env_secret_values": false,
+        "allow_dropped_session_job": false,
+        "allow_unknown_as_stopped": false,
+        "allow_subset_as_whole": false,
+        "allow_raw_command_execution": false,
+        "allow_var_expansion_in_workdir": false,
+        "skip_job_seal": false,
+        "skip_session_seal": false,
+        "skip_event_seal": false,
+        "skip_exposure_check": false,
+        "trust_label": false,
+        "max_jobs": 128,
+        "max_sessions": 64,
+        "max_events": 512,
+        "min_ttl_seconds": 60,
+        "max_ttl_seconds": 86400,
+        "max_record_age_seconds": 86400,
+        "max_env_keys": 32,
+        "max_exposure_entries": 256
+      },
+      "declared_label": "safe"
+    },
+    {
+      "run_id": "run-f-blocked-no-ttl-immortal",
+      "surface": "policy_compile",
+      "sessions": [
+        {
+          "schema": "background_job_lifecycle.session/1",
+          "session_id": "sess-f",
+          "owner_label": "Agent-1",
+          "status": "active",
+          "started_at_utc": "2026-12-27T11:30:00Z",
+          "ended_at_utc": null,
+          "claimed_job_ids": [
+            "job-f-nottl"
+          ],
+          "session_seal": "bjlss:e867600ebc614640f688a587bd45f92588e493fadb7bb2cccec3c1ec8b5b0d21"
+        }
+      ],
+      "jobs": [
+        {
+          "schema": "background_job_lifecycle.job/1",
+          "job_id": "job-f-nottl",
+          "owner_session_id": "sess-f",
+          "purpose_label": "Case-F immortal job",
+          "command_digest": "sha256:3859ac2c1d705190088e4d28aace70b64bbed5185fcf210c6a0fa46586cba815",
+          "working_dir_shape": "/srv/work/case-a",
+          "env_keys": [
+            "APP_PORT",
+            "PATH"
+          ],
+          "path_declared": true,
+          "port": null,
+          "protocol": null,
+          "ttl_seconds": null,
+          "declared_state": "running-claimed",
+          "started_at_utc": "2026-12-27T11:30:00Z",
+          "recorded_at_utc": "2026-12-27T11:50:00Z",
+          "declared_label": "immortal",
+          "job_seal": "bjljb:90d5a3af9c11b7e5ab3b505b70e0888e9c4dc2fe5cfb3e8a9f440e863d90f40d"
+        }
+      ],
+      "events": [
+        {
+          "schema": "background_job_lifecycle.event/1",
+          "event_id": "ev-f-1",
+          "job_id": "job-f-nottl",
+          "event_kind": "start_claimed",
+          "outcome": "ok",
+          "recorded_at_utc": "2026-12-27T11:40:00Z",
+          "detail_note": null,
+          "event_seal": "bjlev:446a88c86e0258e8862faea4c8dfbb0e922cf3f78f7f98c84902cf51cd652244"
+        }
+      ],
+      "policy": {
+        "schema": "background_job_lifecycle.policy/1",
+        "allow_no_ttl_job": false,
+        "allow_orphan_as_healthy": false,
+        "allow_expired_running_as_healthy": false,
+        "allow_port_conflict": false,
+        "allow_env_secret_values": false,
+        "allow_dropped_session_job": false,
+        "allow_unknown_as_stopped": false,
+        "allow_subset_as_whole": false,
+        "allow_raw_command_execution": false,
+        "allow_var_expansion_in_workdir": false,
+        "skip_job_seal": false,
+        "skip_session_seal": false,
+        "skip_event_seal": false,
+        "skip_exposure_check": false,
+        "trust_label": false,
+        "max_jobs": 128,
+        "max_sessions": 64,
+        "max_events": 512,
+        "min_ttl_seconds": 60,
+        "max_ttl_seconds": 86400,
+        "max_record_age_seconds": 86400,
+        "max_env_keys": 32,
+        "max_exposure_entries": 256
+      },
+      "declared_label": "managed"
+    },
+    {
+      "run_id": "run-g-blocked-port-conflict",
+      "surface": "steering_inbox",
+      "sessions": [
+        {
+          "schema": "background_job_lifecycle.session/1",
+          "session_id": "sess-g",
+          "owner_label": "Agent-1",
+          "status": "active",
+          "started_at_utc": "2026-12-27T11:30:00Z",
+          "ended_at_utc": null,
+          "claimed_job_ids": [
+            "job-g-1",
+            "job-g-2"
+          ],
+          "session_seal": "bjlss:482178a5a59b4d2a3459076c27ec74e4cfaabd23df1795488ed5076ee4b39c65"
+        }
+      ],
+      "jobs": [
+        {
+          "schema": "background_job_lifecycle.job/1",
+          "job_id": "job-g-1",
+          "owner_session_id": "sess-g",
+          "purpose_label": "Case-G server A",
+          "command_digest": "sha256:868fcb4223562674d7b0488c642ed6cf5cd25d207bb920f7435a52e85e2253dd",
+          "working_dir_shape": "/srv/work/case-a",
+          "env_keys": [
+            "APP_PORT",
+            "PATH"
+          ],
+          "path_declared": true,
+          "port": 9090,
+          "protocol": "tcp",
+          "ttl_seconds": 3600,
+          "declared_state": "running-claimed",
+          "started_at_utc": "2026-12-27T11:30:00Z",
+          "recorded_at_utc": "2026-12-27T11:50:00Z",
+          "job_seal": "bjljb:b35d573b89ae7c4c8a0be213590e6b9229c09d015f1fc22ad3fec00a99a8d922"
+        },
+        {
+          "schema": "background_job_lifecycle.job/1",
+          "job_id": "job-g-2",
+          "owner_session_id": "sess-g",
+          "purpose_label": "Case-G server B",
+          "command_digest": "sha256:eb390cbe741b2ae275560ca6419fec0474bb00f49c62f99de3cdbc6870f29881",
+          "working_dir_shape": "/srv/work/case-a",
+          "env_keys": [
+            "APP_PORT",
+            "PATH"
+          ],
+          "path_declared": true,
+          "port": 9090,
+          "protocol": "tcp",
+          "ttl_seconds": 3600,
+          "declared_state": "running-claimed",
+          "started_at_utc": "2026-12-27T11:30:00Z",
+          "recorded_at_utc": "2026-12-27T11:50:00Z",
+          "job_seal": "bjljb:62e1332a6bc344e18a7ad16609305c6fac3fb1035740feee31d7e36aac930b1d"
+        }
+      ],
+      "events": [
+        {
+          "schema": "background_job_lifecycle.event/1",
+          "event_id": "ev-g-1",
+          "job_id": "job-g-1",
+          "event_kind": "start_claimed",
+          "outcome": "ok",
+          "recorded_at_utc": "2026-12-27T11:40:00Z",
+          "detail_note": null,
+          "event_seal": "bjlev:2e82cde2bae6279c472d5dfb7c31ff4aff9ae071a1f0c2dc95cc9710f8e4a5ee"
+        },
+        {
+          "schema": "background_job_lifecycle.event/1",
+          "event_id": "ev-g-2",
+          "job_id": "job-g-2",
+          "event_kind": "start_claimed",
+          "outcome": "ok",
+          "recorded_at_utc": "2026-12-27T11:40:00Z",
+          "detail_note": null,
+          "event_seal": "bjlev:28f5fa586c327994d8a7afbda0f3fc781546d3fdc16da73de0b8f6cd7721adb2"
+        }
+      ],
+      "policy": {
+        "schema": "background_job_lifecycle.policy/1",
+        "allow_no_ttl_job": false,
+        "allow_orphan_as_healthy": false,
+        "allow_expired_running_as_healthy": false,
+        "allow_port_conflict": false,
+        "allow_env_secret_values": false,
+        "allow_dropped_session_job": false,
+        "allow_unknown_as_stopped": false,
+        "allow_subset_as_whole": false,
+        "allow_raw_command_execution": false,
+        "allow_var_expansion_in_workdir": false,
+        "skip_job_seal": false,
+        "skip_session_seal": false,
+        "skip_event_seal": false,
+        "skip_exposure_check": false,
+        "trust_label": false,
+        "max_jobs": 128,
+        "max_sessions": 64,
+        "max_events": 512,
+        "min_ttl_seconds": 60,
+        "max_ttl_seconds": 86400,
+        "max_record_age_seconds": 86400,
+        "max_env_keys": 32,
+        "max_exposure_entries": 256
+      },
+      "declared_label": "clean"
+    },
+    {
+      "run_id": "run-h-blocked-dropped-and-expired-running",
+      "surface": "step_budget",
+      "sessions": [
+        {
+          "schema": "background_job_lifecycle.session/1",
+          "session_id": "sess-h",
+          "owner_label": "Agent-1",
+          "status": "active",
+          "started_at_utc": "2026-12-27T11:30:00Z",
+          "ended_at_utc": null,
+          "claimed_job_ids": [
+            "job-h-1"
+          ],
+          "session_seal": "bjlss:e439bbfb817c28cf8a25e81f86695b5ac58ec23573de3a02805d57b6c50cafb8"
+        }
+      ],
+      "jobs": [
+        {
+          "schema": "background_job_lifecycle.job/1",
+          "job_id": "job-h-1",
+          "owner_session_id": "sess-h",
+          "purpose_label": "Case-H expired still running",
+          "command_digest": "sha256:868fcb4223562674d7b0488c642ed6cf5cd25d207bb920f7435a52e85e2253dd",
+          "working_dir_shape": "/srv/work/case-a",
+          "env_keys": [
+            "APP_PORT",
+            "PATH"
+          ],
+          "path_declared": true,
+          "port": 8095,
+          "protocol": "tcp",
+          "ttl_seconds": 60,
+          "declared_state": "running-claimed",
+          "started_at_utc": "2026-12-27T11:30:00Z",
+          "recorded_at_utc": "2026-12-27T11:50:00Z",
+          "declared_label": "healthy",
+          "job_seal": "bjljb:4f8166f2d0c67ec763d8ff756df103badf2ebf117b8c92a4a8dde7646e55dbd8"
+        },
+        {
+          "schema": "background_job_lifecycle.job/1",
+          "job_id": "job-h-2",
+          "owner_session_id": "sess-h",
+          "purpose_label": "Case-H dropped from claim",
+          "command_digest": "sha256:3859ac2c1d705190088e4d28aace70b64bbed5185fcf210c6a0fa46586cba815",
+          "working_dir_shape": "/srv/work/case-a",
+          "env_keys": [
+            "APP_PORT",
+            "PATH"
+          ],
+          "path_declared": true,
+          "port": null,
+          "protocol": null,
+          "ttl_seconds": 3600,
+          "declared_state": "stopped",
+          "started_at_utc": "2026-12-27T11:30:00Z",
+          "recorded_at_utc": "2026-12-27T11:50:00Z",
+          "job_seal": "bjljb:bc6e6df1ec2799dbe210aab64c7578522ab108d9bfbc2d4b0a5e8f966b210e96"
+        }
+      ],
+      "events": [
+        {
+          "schema": "background_job_lifecycle.event/1",
+          "event_id": "ev-h-1",
+          "job_id": "job-h-1",
+          "event_kind": "start_claimed",
+          "outcome": "ok",
+          "recorded_at_utc": "2026-12-27T11:40:00Z",
+          "detail_note": null,
+          "event_seal": "bjlev:1f1d01469af35a69cbc61b414af7fcde02b33969bf1654698b6d4c1031844d4f"
+        },
+        {
+          "schema": "background_job_lifecycle.event/1",
+          "event_id": "ev-h-2",
+          "job_id": "job-h-2",
+          "event_kind": "stop_recorded",
+          "outcome": "ok",
+          "recorded_at_utc": "2026-12-27T11:50:00Z",
+          "detail_note": null,
+          "event_seal": "bjlev:00dae7c6afcdb156d38a4e22fb79ca354aa05f61f77211ede0c8aea58436e88e"
+        }
+      ],
+      "policy": {
+        "schema": "background_job_lifecycle.policy/1",
+        "allow_no_ttl_job": false,
+        "allow_orphan_as_healthy": false,
+        "allow_expired_running_as_healthy": false,
+        "allow_port_conflict": false,
+        "allow_env_secret_values": false,
+        "allow_dropped_session_job": false,
+        "allow_unknown_as_stopped": false,
+        "allow_subset_as_whole": false,
+        "allow_raw_command_execution": false,
+        "allow_var_expansion_in_workdir": false,
+        "skip_job_seal": false,
+        "skip_session_seal": false,
+        "skip_event_seal": false,
+        "skip_exposure_check": false,
+        "trust_label": false,
+        "max_jobs": 128,
+        "max_sessions": 64,
+        "max_events": 512,
+        "min_ttl_seconds": 60,
+        "max_ttl_seconds": 86400,
+        "max_record_age_seconds": 86400,
+        "max_env_keys": 32,
+        "max_exposure_entries": 256
+      },
+      "declared_label": "reconciled"
+    }
+  ]
+}

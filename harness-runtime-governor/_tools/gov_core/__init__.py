@@ -191,6 +191,13 @@ from .known_catch_doctor import (
     evaluate_known_catch_doctor_manifest,
     run_known_catch_doctor_manifest,
 )
+from .background_job_lifecycle import (
+    BACKGROUND_JOB_LIFECYCLE_FACET_SCHEMA,
+    BACKGROUND_JOB_LIFECYCLE_MANIFEST_SCHEMA,
+    BACKGROUND_JOB_LIFECYCLE_PIPELINE_REPORT_SCHEMA,
+    evaluate_background_job_lifecycle_manifest,
+    run_background_job_lifecycle_manifest,
+)
 from .destructive_guard import (
     DESTRUCTIVE_GUARD_REPORT_SCHEMA,
     DESTRUCTIVE_GUARD_SCHEMA,
@@ -959,5 +966,10 @@ __all__ = [
     "KNOWN_CATCH_DOCTOR_PIPELINE_REPORT_SCHEMA",
     "evaluate_known_catch_doctor_manifest",
     "run_known_catch_doctor_manifest",
+    "BACKGROUND_JOB_LIFECYCLE_FACET_SCHEMA",
+    "BACKGROUND_JOB_LIFECYCLE_MANIFEST_SCHEMA",
+    "BACKGROUND_JOB_LIFECYCLE_PIPELINE_REPORT_SCHEMA",
+    "evaluate_background_job_lifecycle_manifest",
+    "run_background_job_lifecycle_manifest",
     "wrap_untrusted_output",
 ]

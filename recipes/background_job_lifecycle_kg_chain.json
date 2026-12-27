@@ -1,0 +1,146 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "background_job_lifecycle_kg_chain",
+  "description": "Evaluate declared background job and server lifecycle ledger (owner session reconciliation, TTL bounds, orphan detection, port conflicts, exposure inventory cross-check, env-key-only hygiene, command-digest-never-executed) across step_budget, steering_inbox, and policy_compile surfaces and fuse source-rederived verdicts and denominators into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify background job lifecycle ledger, owner-session reconciliation denominators, TTL/orphan detection, port conflict refusals, exposure cross-check, and verbatim source-rederived KG fusion.",
+    "tags": [
+      "background-job-lifecycle",
+      "orphan-detection",
+      "ttl",
+      "step-budget",
+      "steering-inbox",
+      "policy-compile",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-27T12:00:00Z",
+    "last_receipt_id": "compb:3e50ec36abc9876fb76337dff0db818ced64f9ccafd84b81e3ea1fe142f48344",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "background_job_lifecycle",
+      "harness": "harness-runtime-governor",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "background-job-lifecycle",
+        "conn:runtime-governor-background-job-lifecycle-manifest-json",
+        "--as-of",
+        "2026-12-27T12:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "background_job_lifecycle_summary",
+      "harness": "harness-runtime-governor",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "background-job-lifecycle",
+        "conn:runtime-governor-background-job-lifecycle-manifest-json",
+        "--as-of",
+        "2026-12-27T12:00:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of background job lifecycle audits, owner-session reconciliations, port conflicts, exposure cross-checks, and wired surface projections."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.background_job_lifecycle.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "background_job_lifecycle_triples": {
+          "from": "background_job_lifecycle.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused source-rederived background job lifecycle verdicts, refusals, caveats, contradictions, live_process_control=false, and absence_claimable=false KG triples."
+    }
+  ],
+  "effects_strict": true
+}
