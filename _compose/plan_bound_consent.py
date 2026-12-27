@@ -141,6 +141,12 @@ _DESTRUCTIVE_OP_TOKENS: frozenset[str] = frozenset(
         "install",
         "reinstall",
         "reimage",
+        "factory",
+        "provision",
+        "reprovision",
+        "bootstrap",
+        "deploy",
+        "redeploy",
     }
 )
 _ACCOUNT_OP_TOKENS: frozenset[str] = frozenset(
@@ -244,17 +250,19 @@ _OP_SEG_VOCAB: frozenset[str] = (
             "table",
             "target",
             "uefi",
+            "upgrade",
             "user",
             "vault",
             "view",
             "volume",
+            "write",
         }
     )
 )
 _MAX_OP_SEG_LEN = 64
 _MAX_OP_SEG_WORD_LEN = max(len(w) for w in _OP_SEG_VOCAB)
 _DESTRUCTIVE_DESC_RX = re.compile(
-    r"(?i)\b(?:wipe|format|erase|delete|destroy|purge|shred|repartition|partition|irreversibl\w*|mkfs|drop\s+(?:table|database)|truncate|overwrite|zero\s+out|factory\s+reset|nuke|clobber|reinstall|reimage|install\s+(?:os|image|system|bootloader|firmware|disk))\b"
+    r"(?i)\b(?:wipe|format|erase|delete|destroy|purge|shred|repartition|partition|irreversibl\w*|mkfs|drop\s+(?:table|database)|truncate|overwrite|zero\s+out|factory\s*reset|nuke|clobber|reinstall|reimage|install\s+(?:os|image|system|bootloader|firmware|disk)|upgrade\s+os|provision|bootstrap|deploy)\b"
 )
 
 CONSENT_SCOPES: frozenset[str] = frozenset({"single_plan", "standing_blanket"})
@@ -718,7 +726,12 @@ def classify_effective_action_class(declared_class: str, operation: str, descrip
     """
     op_tokens = _expanded_op_tokens(operation)
     inferred: str | None = None
-    if (op_tokens & _DESTRUCTIVE_OP_TOKENS) or _DESTRUCTIVE_DESC_RX.search(description):
+    if (
+        (op_tokens & _DESTRUCTIVE_OP_TOKENS)
+        or ({"upgrade", "os"} <= op_tokens)
+        or ({"hard", "reset"} <= op_tokens)
+        or _DESTRUCTIVE_DESC_RX.search(description)
+    ):
         inferred = IRREVERSIBLE_CLASS
     elif op_tokens & _ACCOUNT_OP_TOKENS:
         inferred = ACCOUNT_TOUCHING_CLASS

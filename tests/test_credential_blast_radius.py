@@ -336,6 +336,17 @@ def test_t3os2_residuals_reachable_surface_shape_minors_and_nosource_label() -> 
         "billing",
         "billing_portal",
         "adminConsole",
+        "owner",
+        "gcp_owner",
+        "gcpowner",
+        "secrets_vault",
+        "secretsvault",
+        "password_reset",
+        "passwordreset",
+        "mfa_reset",
+        "mfareset",
+        "treasury",
+        "finance",
     ):
         c_hr = _bounded_cred("c-hr", "Narrow-Labelled-Cred", scope_class="narrow", reachable_surfaces=[surf])
         r_hr = cbr.evaluate_credential_blast_radius(

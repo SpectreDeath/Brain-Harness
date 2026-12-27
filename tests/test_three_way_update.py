@@ -651,3 +651,199 @@ def test_duplicates_forgery_replay_and_card_parity() -> None:
         "live_session_restarter",
     ):
         assert marker in ca
+
+
+def test_t3os3_residuals_enablement_history_doctor_and_version_direction() -> None:
+    doc_pass = [_doc("chk-1", "pass")]
+
+    # 1. Enablement shape honoured for EVERY item kind (incl. timer, service, config, file, unknown, and separator/case/concatenated variants).
+    for kind in ("timer", "service", "config", "file", "unknown", "service-timer", "ServiceTimer", "service_timer"):
+        it_dis = twu.build_update_item(
+            item_id="i-dis",
+            path_label="svc/unit",
+            item_kind=kind,
+            base_digest=D_BASE,
+            incoming_digest=D_NEW,
+            local_digest=D_BASE,
+            base_enabled=True,
+            incoming_enabled=True,
+            local_enabled=False,
+        )
+        r_dis = twu.evaluate_three_way_update(
+            run_id="r-dis",
+            surface="policy_compile",
+            base_version="1.0.0",
+            target_version="1.1.0",
+            items=[it_dis],
+            doctor_before=doc_pass,
+            doctor_after=doc_pass,
+            as_of_utc=AS_OF,
+        )
+        assert r_dis["verdict"] == "partial_preserved_pending", f"kind={kind!r}"
+        assert r_dis["claim_blocked"] is True
+        assert r_dis["item_audits"][0]["disabled_service_stays_off"] is True
+        assert r_dis["item_audits"][0]["will_modify"] is False
+        assert r_dis["item_audits"][0]["decision"] == "keep_local_and_merge"
+        if r_dis["item_audits"][0]["item_kind"] == "unknown":
+            assert any("disabled_state_on_unknown_kind_preserved" in c for c in r_dis["contradictions"])
+
+        # Benign control: enabled item of those same kinds still reconciles complete!
+        it_en = twu.build_update_item(
+            item_id="i-en",
+            path_label="svc/unit",
+            item_kind=kind,
+            base_digest=D_BASE,
+            incoming_digest=D_BASE,
+            local_digest=D_BASE,
+            base_enabled=True,
+            incoming_enabled=True,
+            local_enabled=True,
+        )
+        r_en = twu.evaluate_three_way_update(
+            run_id="r-en",
+            surface="policy_compile",
+            base_version="1.0.0",
+            target_version="1.1.0",
+            items=[it_en],
+            doctor_before=doc_pass,
+            doctor_after=doc_pass,
+            as_of_utc=AS_OF,
+        )
+        assert r_en["verdict"] == "complete_reconciled", f"enabled benign kind={kind!r}"
+
+    # 2. History contiguity, ghost item, wrong version, and backup/consent recorded AFTER applied.
+    it_inst = twu.build_update_item(
+        item_id="i-a", path_label="cfg/a", item_kind="config", base_digest=D_BASE, incoming_digest=D_NEW, local_digest=D_BASE
+    )
+    it_done = twu.build_update_item(
+        item_id="i-a", path_label="cfg/a", item_kind="config", base_digest=D_BASE, incoming_digest=D_BASE, local_digest=D_BASE
+    )
+    h_gap = [
+        twu.build_history_event(event_id="e1", order=1, event_kind="started", version="1.1.0", recorded_at_utc=T_EARLY),
+        twu.build_history_event(event_id="e3", order=3, event_kind="applied", version="1.1.0", item_id="i-a", recorded_at_utc=T_EARLY),
+    ]
+    r_gap = twu.evaluate_three_way_update(
+        run_id="r-gap", surface="sync_sequence", base_version="1.0.0", target_version="1.1.0", items=[it_done], history=h_gap, doctor_before=doc_pass, doctor_after=doc_pass, as_of_utc=AS_OF
+    )
+    assert r_gap["verdict"] == "blocked_conflict"
+    assert "history_order_gap" in r_gap["refusals"]
+    assert r_gap["denominator"]["history_gap_count"] == 1
+    assert r_gap["history_order_verified"] is False
+
+    h_ghost = [
+        twu.build_history_event(event_id="eg", order=99, event_kind="applied", version="1.1.0", item_id="ghost-item", recorded_at_utc=T_EARLY),
+    ]
+    r_ghost = twu.evaluate_three_way_update(
+        run_id="r-ghost", surface="sync_sequence", base_version="1.0.0", target_version="1.1.0", items=[it_done], history=h_ghost, doctor_before=doc_pass, doctor_after=doc_pass, as_of_utc=AS_OF
+    )
+    assert r_ghost["verdict"] == "blocked_conflict"
+    assert "history_order_gap" in r_ghost["refusals"]
+    assert "history_ghost_item" in r_ghost["refusals"]
+    assert r_ghost["denominator"]["history_ghost_item_count"] == 1
+
+    h_wrong_ver = [
+        twu.build_history_event(event_id="ev", order=1, event_kind="applied", version="9.9.9", item_id="i-a", recorded_at_utc=T_EARLY),
+    ]
+    r_wver = twu.evaluate_three_way_update(
+        run_id="r-wver", surface="sync_sequence", base_version="1.0.0", target_version="1.1.0", items=[it_done], history=h_wrong_ver, doctor_before=doc_pass, doctor_after=doc_pass, as_of_utc=AS_OF
+    )
+    assert r_wver["verdict"] == "blocked_conflict"
+    assert "history_version_mismatch" in r_wver["refusals"]
+    assert r_wver["denominator"]["history_wrong_version_count"] == 1
+
+    h_app_early = [
+        twu.build_history_event(event_id="e1", order=1, event_kind="started", version="1.1.0", recorded_at_utc=T_EARLY),
+        twu.build_history_event(event_id="e2", order=2, event_kind="applied", version="1.1.0", item_id="i-a", recorded_at_utc=T_EARLY),
+    ]
+    bk_late = twu.build_backup_manifest(
+        backup_id="bk-late", target_version="1.1.0", created_at_utc=T_MID, items=[{"item_id": "i-a", "pre_change_digest": D_BASE}], added_items=[]
+    )
+    r_bkl = twu.evaluate_three_way_update(
+        run_id="r-bkl", surface="task_workspace", base_version="1.0.0", target_version="1.1.0", items=[it_inst], history=h_app_early, backup_manifest=bk_late, consent=_consent("1.1.0"), doctor_before=doc_pass, doctor_after=doc_pass, as_of_utc=AS_OF
+    )
+    assert r_bkl["verdict"] == "blocked_conflict"
+    assert "backup_recorded_after_applied" in r_bkl["refusals"]
+
+    bk_ok = twu.build_backup_manifest(
+        backup_id="bk-ok", target_version="1.1.0", created_at_utc=T_EARLY, items=[{"item_id": "i-a", "pre_change_digest": D_BASE}], added_items=[]
+    )
+    c_late = _consent("1.1.0", approved_at_utc=T_MID)
+    r_cl = twu.evaluate_three_way_update(
+        run_id="r-cl", surface="task_workspace", base_version="1.0.0", target_version="1.1.0", items=[it_inst], history=h_app_early, backup_manifest=bk_ok, consent=c_late, doctor_before=doc_pass, doctor_after=doc_pass, as_of_utc=AS_OF
+    )
+    assert r_cl["verdict"] == "blocked_conflict"
+    assert "consent_recorded_after_applied" in r_cl["refusals"]
+
+    # 3. Doctor honesty: new failing check only in after-set; garbage status on both sides.
+    r_new_fail = twu.evaluate_three_way_update(
+        run_id="r-nf",
+        surface="task_workspace",
+        base_version="1.0.0",
+        target_version="1.1.0",
+        items=[it_done],
+        doctor_before=doc_pass,
+        doctor_after=[_doc("chk-1", "pass"), _doc("chk-new", "fail", "regressed")],
+        as_of_utc=AS_OF,
+    )
+    assert r_new_fail["verdict"] == "blocked_conflict"
+    assert r_new_fail["new_failing_checks"] == ["chk-new"]
+    assert "chk-new" in r_new_fail["worsened_checks"]
+    assert r_new_fail["denominator"]["new_failing_doctor_check_count"] == 1
+
+    r_garb = twu.evaluate_three_way_update(
+        run_id="r-garb",
+        surface="task_workspace",
+        base_version="1.0.0",
+        target_version="1.1.0",
+        items=[it_done],
+        doctor_before=[_doc("chk-g", "totally_bogus")],
+        doctor_after=[_doc("chk-g", "also_bogus")],
+        as_of_utc=AS_OF,
+    )
+    assert r_garb["verdict"] == "unknown_incomplete"
+    assert r_garb["claim_blocked"] is True
+    assert r_garb["unknown_doctor_checks"] == ["chk-g"]
+    assert r_garb["denominator"]["unknown_doctor_check_count"] == 1
+
+    # 4. Version direction: downgrade blocked; same-version differing digests ask/unknown; same-version identical passes!
+    r_down = twu.evaluate_three_way_update(
+        run_id="r-down",
+        surface="sync_sequence",
+        base_version="2.0.0",
+        target_version="1.1.0",
+        items=[it_done],
+        doctor_before=doc_pass,
+        doctor_after=doc_pass,
+        as_of_utc=AS_OF,
+    )
+    assert r_down["verdict"] == "blocked_conflict"
+    assert "downgrade_target_forbidden" in r_down["refusals"]
+    assert any("downgrade_target_1.1.0_below_base_2.0.0" in c for c in r_down["contradictions"])
+
+    r_same_diff = twu.evaluate_three_way_update(
+        run_id="r-sd",
+        surface="sync_sequence",
+        base_version="1.1.0",
+        target_version="1.1.0",
+        items=[it_inst],
+        backup_manifest=bk_ok,
+        consent=_consent("1.1.0"),
+        doctor_before=doc_pass,
+        doctor_after=doc_pass,
+        as_of_utc=AS_OF,
+    )
+    assert r_same_diff["verdict"] == "unknown_incomplete"
+    assert r_same_diff["claim_blocked"] is True
+    assert "same_version_digest_mismatch" in r_same_diff["reasons"]
+
+    r_same_ok = twu.evaluate_three_way_update(
+        run_id="r-so",
+        surface="sync_sequence",
+        base_version="1.1.0",
+        target_version="1.1.0",
+        items=[it_done],
+        doctor_before=doc_pass,
+        doctor_after=doc_pass,
+        as_of_utc=AS_OF,
+    )
+    assert r_same_ok["verdict"] == "complete_reconciled"

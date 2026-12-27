@@ -507,7 +507,21 @@ def test_t3os1_residuals_operation_shape_temporal_order_external_transport_and_n
     t = _disk_a()
 
     # 1. Destructive operation verbs smuggled under action_class="reversible" NEVER read no_consent_needed!
-    for op in ("wipe_disk", "format_disk", "delete_all", "partition_disk"):
+    for op in (
+        "wipe_disk",
+        "format_disk",
+        "delete_all",
+        "partition_disk",
+        "factory_reset",
+        "factoryreset",
+        "FactoryReset",
+        "provision",
+        "bootstrap",
+        "deploy",
+        "upgradeos",
+        "upgrade_os",
+        "ddwrite",
+    ):
         smug = pbc.build_action(
             action_id="a-smug",
             order=0,

@@ -309,7 +309,12 @@ REQUIRED_DENOMINATOR_KEYS: frozenset[str] = frozenset(
         "unsealed_item_count",
         "history_event_count",
         "unsealed_history_count",
+        "history_gap_count",
+        "history_ghost_item_count",
+        "history_wrong_version_count",
         "worsened_doctor_check_count",
+        "new_failing_doctor_check_count",
+        "unknown_doctor_check_count",
         "dropped_doctor_check_count",
         "backup_item_count",
         "backup_added_item_count",
@@ -347,6 +352,8 @@ REQUIRED_EVALUATION_KEYS: frozenset[str] = frozenset(
         "doctor_before_present",
         "doctor_after_present",
         "worsened_checks",
+        "new_failing_checks",
+        "unknown_doctor_checks",
         "dropped_doctor_checks",
         "history_order_verified",
         "interrupted_resume_detected",
@@ -594,6 +601,17 @@ def validate_policy(policy: Mapping[str, Any] | None = None) -> dict[str, Any]:
     return out
 
 
+def _normalize_item_kind(raw_kind: str | None) -> str:
+    if raw_kind is None:
+        return "unknown"
+    kind_low = raw_kind.lower()
+    if kind_low in ITEM_KINDS:
+        return kind_low
+    if _norm_key(kind_low) == "servicetimer":
+        return "service_timer"
+    return "unknown"
+
+
 def derive_three_way_decision(
     *,
     item_kind: str,
@@ -605,9 +623,12 @@ def derive_three_way_decision(
     local_enabled: bool | None = None,
     requires_ask: bool = False,
 ) -> tuple[str, bool, bool, bool, list[str]]:
-    """Derive three-way decision strictly from digests and service/timer enablement.
+    """Derive three-way decision strictly from digests and enablement shape.
 
-    Returns ``(decision, will_modify, local_change_preserved, disabled_stays_off, reasons)``.
+    Enablement fields are honoured for EVERY item kind (including ``timer``,
+    ``service``, ``config``, ``file``, ``unknown``, and separator/case/
+    concatenated variants). Returns ``(decision, will_modify,
+    local_change_preserved, disabled_stays_off, reasons)``.
     """
     reasons: list[str] = []
     if requires_ask:
@@ -615,18 +636,28 @@ def derive_three_way_decision(
     if "unknown" in (base_digest, incoming_digest, local_digest):
         return "ask", False, False, False, ["unknown_digest"]
 
-    if item_kind == "service_timer":
-        if local_enabled is None and incoming_digest is not None:
+    norm_kind = _normalize_item_kind(item_kind)
+    has_enablement_shape = (
+        norm_kind == "service_timer"
+        or base_enabled is not None
+        or incoming_enabled is not None
+        or local_enabled is not None
+    )
+    if has_enablement_shape:
+        if local_enabled is None and (
+            base_enabled is not None
+            or incoming_enabled is not None
+            or (norm_kind == "service_timer" and incoming_digest is not None)
+        ):
             return "ask", False, False, False, ["unknown_service_enablement"]
-        if local_enabled is False and incoming_enabled is True:
+        if local_enabled is False and (
+            incoming_enabled is True
+            or base_enabled is True
+            or (norm_kind == "unknown" and incoming_digest != local_digest)
+        ):
             reasons.append("disabled_service_stays_off")
-            return "keep_local_and_merge", False, True, True, reasons
-        if local_enabled is False and base_enabled is True:
-            reasons.append("disabled_service_stays_off")
-            if incoming_digest is None:
-                return "keep_local_and_merge", False, True, True, reasons
-            if incoming_digest == base_digest or incoming_digest == local_digest:
-                return "keep_local_and_merge", False, True, True, reasons
+            if norm_kind == "unknown":
+                reasons.append("disabled_unknown_kind_preserved")
             return "keep_local_and_merge", False, True, True, reasons
 
     if base_digest is None and incoming_digest is None and local_digest is None:
@@ -680,7 +711,7 @@ def build_update_item(
 ) -> dict[str, Any]:
     """Build and seal an inert update reconciliation item (parsed, never executed)."""
     kind_raw = _check_text_req(item_kind, "item.item_kind", max_len=32).lower()
-    kind = kind_raw if kind_raw in ITEM_KINDS else "unknown"
+    kind = _normalize_item_kind(kind_raw)
     item: dict[str, Any] = {
         "schema": ITEM_SCHEMA,
         "item_id": _check_clean_id(item_id, "item.item_id"),
@@ -839,7 +870,7 @@ def _normalize_item(raw: Mapping[str, Any], idx: int) -> tuple[dict[str, Any], b
         raise ThreeWayUpdateFailure("invalid_schema", f"items[{idx}].schema must be {ITEM_SCHEMA!r}")
 
     kind_raw = _check_text_req(raw["item_kind"], f"items[{idx}].item_kind", max_len=32).lower() if raw["item_kind"] is not None else "unknown"
-    kind = kind_raw if kind_raw in ITEM_KINDS else "unknown"
+    kind = _normalize_item_kind(kind_raw)
     req_ask = _require_strict_bool(raw["requires_ask"], f"items[{idx}].requires_ask") if "requires_ask" in raw else False
     decl_dec = _check_text_opt(raw.get("declared_decision"), f"items[{idx}].declared_decision", max_len=64)
     seal = raw.get("item_seal")
@@ -1161,13 +1192,17 @@ def evaluate_three_way_update(
         reasons.append("duplicate_items_present")
     distinct_items = [seen_items[iid] for iid in sorted(seen_items.keys())]
 
-    # Normalize append-only history (order trusted over timestamps).
+    # Normalize append-only history (order trusted over timestamps; must be contiguous, item-valid, and version-bound).
     hist_events: list[tuple[dict[str, Any], bool]] = []
     unsealed_hist_count = 0
     hist_order_verified = True
     seen_ev_ids: dict[str, dict[str, Any]] = {}
     seen_orders: dict[int, str] = {}
     applied_hist_ids: set[str] = set()
+    applied_event_dts: list[datetime] = []
+    hist_gap_count = 0
+    hist_ghost_item_count = 0
+    hist_wrong_version_count = 0
     hist_has_pending_restart = False
     hist_has_stopped = False
     hist_kind_counts: dict[str, int] = {k: 0 for k in sorted(HISTORY_EVENT_KINDS)}
@@ -1192,12 +1227,28 @@ def evaluate_three_way_update(
             seen_orders[ev["order"]] = ev["event_id"]
             hist_events.append((ev, sealed))
         hist_events.sort(key=lambda pair: pair[0]["order"])
+        if hist_events:
+            orders = [ev["order"] for ev, _ in hist_events]
+            hist_gap_count = orders[-1] - len(orders)
+            if hist_gap_count > 0:
+                hist_order_verified = False
+                refusals.append("history_order_gap")
+                contradictions.append(f"history_order_gap_count:{hist_gap_count}")
         seen_applied_pairs: set[tuple[str, str]] = set()
+        ghost_ids: list[str] = []
+        wrong_ver_ids: list[str] = []
         for ev, sealed in hist_events:
             if not sealed:
                 unsealed_hist_count += 1
             hist_kind_counts[ev["event_kind"]] += 1
+            if eff_target_ver is not None and ev["version"] != eff_target_ver:
+                hist_wrong_version_count += 1
+                wrong_ver_ids.append(f"{ev['event_id']}@{ev['version']}")
+            if ev["item_id"] is not None and items is not None and ev["item_id"] not in seen_items:
+                hist_ghost_item_count += 1
+                ghost_ids.append(f"{ev['event_id']}:{ev['item_id']}")
             if ev["event_kind"] == "applied" and ev["item_id"] is not None:
+                applied_event_dts.append(parse_iso_utc(ev["recorded_at_utc"], "history.recorded_at_utc"))
                 pair = (ev["version"], ev["item_id"])
                 if pair in seen_applied_pairs:
                     redundant_reapply = True
@@ -1208,6 +1259,14 @@ def evaluate_three_way_update(
                 hist_has_pending_restart = True
             if ev["event_kind"] == "stopped_with_state":
                 hist_has_stopped = True
+        if ghost_ids:
+            hist_order_verified = False
+            refusals.append("history_ghost_item")
+            contradictions.append(f"history_ghost_items:{','.join(sorted(ghost_ids))}")
+        if wrong_ver_ids:
+            hist_order_verified = False
+            refusals.append("history_version_mismatch")
+            contradictions.append(f"history_wrong_version_events:{','.join(sorted(wrong_ver_ids))}")
         if unsealed_hist_count > 0:
             reasons.append("unsealed_history_events")
         if redundant_reapply:
@@ -1215,6 +1274,7 @@ def evaluate_three_way_update(
             contradictions.append("interrupted_update_reapplied_done_item")
     else:
         hist_order_verified = False
+    earliest_applied_dt = min(applied_event_dts) if applied_event_dts else None
 
     if expected_history_event_ids is not None:
         if isinstance(expected_history_event_ids, (str, bytes)) or not isinstance(expected_history_event_ids, Sequence):
@@ -1275,6 +1335,9 @@ def evaluate_three_way_update(
         if eff_target_ver is not None and consent_info["consent_version"] != eff_target_ver:
             refusals.append("consent_version_mismatch")
             contradictions.append(f"consent_for_{consent_info['consent_version']}_replayed_on_{eff_target_ver}")
+        elif earliest_applied_dt is not None and parse_iso_utc(consent_info["approved_at_utc"], "consent.approved_at_utc") > earliest_applied_dt:
+            refusals.append("consent_recorded_after_applied")
+            contradictions.append("consent_after_applied_event")
         elif eff_target_ver is not None and consent_sealed and "consent_expired" not in refusals and "consent_ttl_exceeded" not in refusals:
             consent_valid = True
 
@@ -1305,6 +1368,8 @@ def evaluate_three_way_update(
         if resumed:
             interrupted_resume = True
             it_reasons = sorted(set(it_reasons + ["resumed_idempotent_already_done"]))
+        if "disabled_unknown_kind_preserved" in it_reasons:
+            contradictions.append(f"disabled_state_on_unknown_kind_preserved:{iid}")
         if it["declared_decision"] is not None:
             decl_norm = it["declared_decision"].lower().replace("-", "_")
             if decl_norm != decision:
@@ -1349,6 +1414,28 @@ def evaluate_three_way_update(
     if hist_has_pending_restart or items_require_restart:
         reasons.append("pending_restart_recorded_not_performed")
 
+    # Version direction checks (anti-replay downgrade refusal; same-version differing digests -> ask/unknown).
+    same_version_digest_mismatch = False
+    if eff_base_ver is not None and eff_target_ver is not None:
+        base_tup = _version_tuple(eff_base_ver)
+        target_tup = _version_tuple(eff_target_ver)
+        if target_tup < base_tup:
+            refusals.append("downgrade_target_forbidden")
+            contradictions.append(f"downgrade_target_{eff_target_ver}_below_base_{eff_base_ver}")
+        elif target_tup == base_tup:
+            for it, _sealed in distinct_items:
+                if (
+                    it["base_digest"] != it["incoming_digest"]
+                    or it["local_digest"] != it["incoming_digest"]
+                    or it["base_enabled"] != it["incoming_enabled"]
+                    or it["local_enabled"] != it["incoming_enabled"]
+                ):
+                    same_version_digest_mismatch = True
+                    break
+            if same_version_digest_mismatch:
+                reasons.append("same_version_digest_mismatch")
+                contradictions.append(f"same_version_{eff_target_ver}_has_differing_digests")
+
     # Backup manifest verification (every modifying item + added items must be listed with matching pre-change digest).
     backup_info: dict[str, Any] | None = None
     backup_sealed = False
@@ -1375,6 +1462,13 @@ def evaluate_three_way_update(
                 digest_mismatch_in_backup.append(iid)
             if dec == "install_new" and iid not in backup_info["added_items"]:
                 missing_added_in_backup.append(iid)
+        backup_after_applied = False
+        if earliest_applied_dt is not None:
+            b_dt_check = parse_iso_utc(backup_info["created_at_utc"], "backup_manifest.created_at_utc")
+            if b_dt_check > earliest_applied_dt:
+                backup_after_applied = True
+                refusals.append("backup_recorded_after_applied")
+                contradictions.append("backup_manifest_after_applied_event")
         if missing_in_backup or digest_mismatch_in_backup or missing_added_in_backup:
             refusals.append("backup_manifest_incomplete")
             if missing_in_backup:
@@ -1383,17 +1477,19 @@ def evaluate_three_way_update(
                 contradictions.append(f"backup_digest_mismatch:{','.join(sorted(digest_mismatch_in_backup))}")
             if missing_added_in_backup:
                 contradictions.append(f"backup_missing_added_items:{','.join(sorted(missing_added_in_backup))}")
-        elif backup_sealed and (eff_target_ver is None or backup_info["target_version"] == eff_target_ver):
+        elif backup_sealed and not backup_after_applied and (eff_target_ver is None or backup_info["target_version"] == eff_target_ver):
             backup_complete = True
         elif backup_info["target_version"] != eff_target_ver:
             refusals.append("backup_version_mismatch")
     elif modifying_items:
         reasons.append("missing_backup_manifest")
 
-    # Doctor before/after comparison; worsened or dropped checks named.
+    # Doctor before/after comparison; worsened, new-failing, unknown, and dropped checks named.
     doc_before_present = doctor_before is not None
     doc_after_present = doctor_after is not None
     worsened_checks: list[str] = []
+    new_failing_checks: list[str] = []
+    unknown_doctor_checks: list[str] = []
     dropped_checks: list[str] = []
     if doc_before_present:
         d_before = _normalize_doctor_list(doctor_before, "doctor_before", eff_policy["max_doctor_checks"])  # type: ignore[arg-type]
@@ -1412,17 +1508,40 @@ def evaluate_three_way_update(
         d_after = {}
         reasons.append("missing_doctor_after")
     if doc_before_present and doc_after_present:
+        unknown_doctor_checks = sorted(
+            {cid for cid, st in d_before.items() if st == "unknown"}
+            | {cid for cid, st in d_after.items() if st == "unknown"}
+        )
         for cid in sorted(d_before.keys()):
             if cid not in d_after:
                 dropped_checks.append(cid)
             elif _DOCTOR_RANK[d_after[cid]] > _DOCTOR_RANK[d_before[cid]]:
                 worsened_checks.append(cid)
+        for cid in sorted(d_after.keys()):
+            if cid not in d_before and d_after[cid] == "fail":
+                new_failing_checks.append(cid)
+                worsened_checks.append(cid)
+        worsened_checks = sorted(set(worsened_checks))
         if dropped_checks:
             refusals.append("dropped_doctor_check")
             contradictions.append(f"doctor_checks_dropped:{','.join(dropped_checks)}")
+        if new_failing_checks:
+            refusals.append("doctor_check_worsened")
+            contradictions.append(f"doctor_checks_new_failing:{','.join(new_failing_checks)}")
         if worsened_checks:
             refusals.append("doctor_check_worsened")
             contradictions.append(f"doctor_checks_worsened:{','.join(worsened_checks)}")
+        if unknown_doctor_checks:
+            reasons.append("unknown_doctor_check")
+            contradictions.append(f"doctor_checks_unknown:{','.join(unknown_doctor_checks)}")
+    elif doc_before_present or doc_after_present:
+        unknown_doctor_checks = sorted(
+            {cid for cid, st in d_before.items() if st == "unknown"}
+            | {cid for cid, st in d_after.items() if st == "unknown"}
+        )
+        if unknown_doctor_checks:
+            reasons.append("unknown_doctor_check")
+            contradictions.append(f"doctor_checks_unknown:{','.join(unknown_doctor_checks)}")
 
     # Modifying updates require consent when items will change.
     if modifying_items and consent_info is None:
@@ -1445,7 +1564,7 @@ def evaluate_three_way_update(
         verdict = "blocked_conflict"
         claim_blocked = True
         partial = True
-    elif missing_core or is_stale or unsealed_item_count > 0 or unsealed_hist_count > 0 or dup_item_count > 0:
+    elif missing_core or is_stale or unsealed_item_count > 0 or unsealed_hist_count > 0 or dup_item_count > 0 or unknown_doctor_checks or same_version_digest_mismatch:
         verdict = "unknown_incomplete"
         claim_blocked = True
         partial = True
@@ -1495,7 +1614,12 @@ def evaluate_three_way_update(
         "unsealed_item_count": unsealed_item_count,
         "history_event_count": len(hist_events),
         "unsealed_history_count": unsealed_hist_count,
+        "history_gap_count": hist_gap_count,
+        "history_ghost_item_count": hist_ghost_item_count,
+        "history_wrong_version_count": hist_wrong_version_count,
         "worsened_doctor_check_count": len(worsened_checks),
+        "new_failing_doctor_check_count": len(new_failing_checks),
+        "unknown_doctor_check_count": len(unknown_doctor_checks),
         "dropped_doctor_check_count": len(dropped_checks),
         "backup_item_count": len(backup_info["item_digests"]) if backup_info is not None else 0,
         "backup_added_item_count": len(backup_info["added_items"]) if backup_info is not None else 0,
@@ -1531,6 +1655,8 @@ def evaluate_three_way_update(
         "doctor_before_present": doc_before_present,
         "doctor_after_present": doc_after_present,
         "worsened_checks": worsened_checks,
+        "new_failing_checks": new_failing_checks,
+        "unknown_doctor_checks": unknown_doctor_checks,
         "dropped_doctor_checks": dropped_checks,
         "history_order_verified": hist_order_verified,
         "interrupted_resume_detected": interrupted_resume,
@@ -1679,6 +1805,10 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
         raise ThreeWayUpdateFailure("rederivation_mismatch", "unsealed_item_count mismatch")
     if denom["worsened_doctor_check_count"] != len(report["worsened_checks"]):
         raise ThreeWayUpdateFailure("rederivation_mismatch", "worsened_doctor_check_count mismatch")
+    if denom["new_failing_doctor_check_count"] != len(report["new_failing_checks"]):
+        raise ThreeWayUpdateFailure("rederivation_mismatch", "new_failing_doctor_check_count mismatch")
+    if denom["unknown_doctor_check_count"] != len(report["unknown_doctor_checks"]):
+        raise ThreeWayUpdateFailure("rederivation_mismatch", "unknown_doctor_check_count mismatch")
     if denom["dropped_doctor_check_count"] != len(report["dropped_doctor_checks"]):
         raise ThreeWayUpdateFailure("rederivation_mismatch", "dropped_doctor_check_count mismatch")
 
@@ -1705,6 +1835,8 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
             or report["refusals"]
             or report["pending_restart_required"] is not False
             or report["worsened_checks"]
+            or report["new_failing_checks"]
+            or report["unknown_doctor_checks"]
             or report["dropped_doctor_checks"]
             or not report["doctor_before_present"]
             or not report["doctor_after_present"]
@@ -1713,6 +1845,9 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
             or d_counts["keep_deleted"] > 0
             or d_uns > 0
             or denom["unsealed_history_count"] > 0
+            or denom["history_gap_count"] > 0
+            or denom["history_ghost_item_count"] > 0
+            or denom["history_wrong_version_count"] > 0
             or denom["distinct_item_count"] == 0
             or denom["duplicate_item_count"] > 0
             or (d_mod > 0 and (not report["backup_manifest_complete"] or not report["consent_valid_for_version"]))
