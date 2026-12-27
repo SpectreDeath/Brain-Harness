@@ -1,8 +1,8 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 73,
-  "updated_at_utc": "2026-12-27T12:00:00Z",
+  "connection_count": 74,
+  "updated_at_utc": "2026-12-27T12:30:00Z",
   "roots": [],
   "connections": [
     {
@@ -495,6 +495,17 @@
       "description": "Bound fixture harness-runtime-governor/fixtures/capability_contracts_manifest.json",
       "expected_sha256": "89ccaa4433b249b892e998a454ffd8025bdc0e31dbaf689fae64e363a73a5f93",
       "bound_at_utc": "2026-12-26T12:00:00Z"
+    },
+    {
+      "name": "runtime-governor-capability-meter-manifest-json",
+      "ref": "conn:runtime-governor-capability-meter-manifest-json",
+      "kind": "json",
+      "root_id": null,
+      "path": "harness-runtime-governor/fixtures/capability_meter_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-runtime-governor/fixtures/capability_meter_manifest.json",
+      "expected_sha256": "3fd09a495ff76de654c142b67ed8018d87315288a47fa8d41d6724426744c118",
+      "bound_at_utc": "2026-12-27T12:30:00Z"
     },
     {
       "name": "runtime-governor-change-packet-manifest-json",

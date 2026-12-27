@@ -1096,6 +1096,7 @@ def _evaluate_events_and_derive(
         partial = True
         complete = False
         claim_blocked = True
+        reasons.append("empty_events_trace")
     else:
         verdict = "completed_metered"
         partial = False

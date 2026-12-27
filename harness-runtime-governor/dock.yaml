@@ -298,3 +298,14 @@ entrypoints:
         fixtures/degradation_mode_manifest.json --as-of 2026-12-27T12:00:00Z --detail summary
       workdir: .
       expected_output: Case-DegradationMode-1
+  capability-meter-fixtures:
+    description: Evaluate capability-metered suspend/resume execution (completed metered,
+      fuel exhausted partial, undeclared call blocked, ambient access blocked, cross-policy
+      checkpoint mismatch, unknown empty trace) across steering_inbox, step_budget, and
+      confinement with source-rederived KG export.
+    write_path: false
+    steps:
+    - command: python .agents/skills/shim-harness-governor/scripts/gov_cli.py capability-meter
+        fixtures/capability_meter_manifest.json --as-of 2026-12-27T12:00:00Z --detail summary
+      workdir: .
+      expected_output: Case-CapabilityMeter-1

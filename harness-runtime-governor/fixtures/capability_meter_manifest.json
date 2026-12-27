@@ -1,0 +1,503 @@
+{
+  "schema": "gov_core.capability_meter_manifest/1",
+  "case_id": "Case-CapabilityMeter-1",
+  "as_of_utc": "2026-12-27T12:00:00Z",
+  "fleet_id": "fleet-gov-1",
+  "notes": "Synthetic generic-label fixture for capability-metered suspend/resume execution (Pylibs #1).",
+  "cases": [
+    {
+      "session_id": "sess-a-completed-metered",
+      "surface": "steering_inbox",
+      "capability_id": "cap-case-a",
+      "external_surface": {
+        "schema": "capability_meter.external_surface/1",
+        "surface_id": "surf-case-a",
+        "allowed_functions": [
+          {
+            "name": "kg.lookup",
+            "expected_return_type": "dict",
+            "max_calls": 5,
+            "ambient_risk": false
+          },
+          {
+            "name": "math.score",
+            "expected_return_type": "int",
+            "max_calls": 5,
+            "ambient_risk": false
+          }
+        ],
+        "declared_label": null,
+        "declared_scope": null
+      },
+      "events": [
+        {
+          "schema": "capability_meter.event/1",
+          "event_id": "ev-a-1",
+          "sequence": 1,
+          "function_name": "kg.lookup",
+          "allocations": 120,
+          "output_bytes": 64,
+          "recursion_depth": 2,
+          "suspended": true,
+          "host_verdict": {
+            "schema": "capability_meter.host_verdict/1",
+            "event_id": "ev-a-1",
+            "sequence": 1,
+            "function_name": "kg.lookup",
+            "decision": "allow",
+            "policy_hash": "cmpl:6f072b5cc7c99c9e7065e2aac1bc441333dea128b0d1f71ebc963d960ed57bd5",
+            "decided_by": "host-gate-1",
+            "decided_at_utc": "2026-12-27T11:30:00Z",
+            "reason": "approved"
+          },
+          "resume_payload": {
+            "ok": true
+          },
+          "timestamp_utc": "2026-12-27T11:30:00Z",
+          "ambient_attempt": false,
+          "suspension_seal": "cmsp:292879c9699371779fcb402d9a770c2f543743e06d02882b83129e47fa83a02e",
+          "resume_seal": "cmrs:9c896a2cc082738f14aa5a405bc91854aa9dc074e93609f2d566c3957fd37a75"
+        },
+        {
+          "schema": "capability_meter.event/1",
+          "event_id": "ev-a-2",
+          "sequence": 2,
+          "function_name": "math.score",
+          "allocations": 120,
+          "output_bytes": 64,
+          "recursion_depth": 2,
+          "suspended": true,
+          "host_verdict": {
+            "schema": "capability_meter.host_verdict/1",
+            "event_id": "ev-a-2",
+            "sequence": 2,
+            "function_name": "math.score",
+            "decision": "allow",
+            "policy_hash": "cmpl:6f072b5cc7c99c9e7065e2aac1bc441333dea128b0d1f71ebc963d960ed57bd5",
+            "decided_by": "host-gate-1",
+            "decided_at_utc": "2026-12-27T11:31:00Z",
+            "reason": "approved"
+          },
+          "resume_payload": 7,
+          "timestamp_utc": "2026-12-27T11:31:00Z",
+          "ambient_attempt": false,
+          "suspension_seal": "cmsp:4b1ac027ee105d062a97985678c5af904cc0e680ffa21fc68bf887b30879aa54",
+          "resume_seal": "cmrs:45e00a927fbe2b94cd4e80067c6022849ab07b7fee1e581060720cfa5d77366c"
+        }
+      ],
+      "policy": {
+        "schema": "capability_meter.policy/1",
+        "allow_undeclared": false,
+        "allow_ambient": false,
+        "skip_suspend": false,
+        "skip_fuel": false,
+        "trust_label": false,
+        "ignore_checkpoint_policy": false,
+        "auto_resume": false,
+        "max_calls": 20,
+        "max_allocations": 100000,
+        "max_output_bytes": 65536,
+        "max_recursion": 16,
+        "max_suspensions": 20,
+        "max_record_age_seconds": 86400
+      }
+    },
+    {
+      "session_id": "sess-b-fuel-exhausted-partial",
+      "surface": "step_budget",
+      "capability_id": "cap-case-b",
+      "external_surface": {
+        "schema": "capability_meter.external_surface/1",
+        "surface_id": "surf-case-a",
+        "allowed_functions": [
+          {
+            "name": "kg.lookup",
+            "expected_return_type": "dict",
+            "max_calls": 5,
+            "ambient_risk": false
+          },
+          {
+            "name": "math.score",
+            "expected_return_type": "int",
+            "max_calls": 5,
+            "ambient_risk": false
+          }
+        ],
+        "declared_label": null,
+        "declared_scope": null
+      },
+      "events": [
+        {
+          "schema": "capability_meter.event/1",
+          "event_id": "ev-b-1",
+          "sequence": 1,
+          "function_name": "kg.lookup",
+          "allocations": 150,
+          "output_bytes": 64,
+          "recursion_depth": 2,
+          "suspended": true,
+          "host_verdict": {
+            "schema": "capability_meter.host_verdict/1",
+            "event_id": "ev-b-1",
+            "sequence": 1,
+            "function_name": "kg.lookup",
+            "decision": "allow",
+            "policy_hash": "cmpl:3661d616347eca174ce56769739855f49df8c307b0e391eb886fc1cfa748cdea",
+            "decided_by": "host-gate-1",
+            "decided_at_utc": "2026-12-27T11:30:00Z",
+            "reason": "approved"
+          },
+          "resume_payload": {
+            "ok": true
+          },
+          "timestamp_utc": "2026-12-27T11:30:00Z",
+          "ambient_attempt": false,
+          "suspension_seal": "cmsp:e17784c793e56fe14fbc121f8c1337f5cd63f925d6af69035b16cc520ce206d8",
+          "resume_seal": "cmrs:0597e58a0427a87c75563bbda34e15cb37b7a4a48c012d4b9d97c90c8a4ebd40"
+        }
+      ],
+      "policy": {
+        "schema": "capability_meter.policy/1",
+        "allow_undeclared": false,
+        "allow_ambient": false,
+        "skip_suspend": false,
+        "skip_fuel": false,
+        "trust_label": false,
+        "ignore_checkpoint_policy": false,
+        "auto_resume": false,
+        "max_calls": 20,
+        "max_allocations": 100,
+        "max_output_bytes": 65536,
+        "max_recursion": 16,
+        "max_suspensions": 20,
+        "max_record_age_seconds": 86400
+      }
+    },
+    {
+      "session_id": "sess-c-undeclared-call-blocked",
+      "surface": "confinement",
+      "capability_id": "cap-case-c",
+      "external_surface": {
+        "schema": "capability_meter.external_surface/1",
+        "surface_id": "surf-case-c-wide",
+        "allowed_functions": [
+          {
+            "name": "tool.fn0",
+            "expected_return_type": "dict",
+            "max_calls": null,
+            "ambient_risk": false
+          },
+          {
+            "name": "tool.fn1",
+            "expected_return_type": "dict",
+            "max_calls": null,
+            "ambient_risk": false
+          },
+          {
+            "name": "tool.fn2",
+            "expected_return_type": "dict",
+            "max_calls": null,
+            "ambient_risk": false
+          },
+          {
+            "name": "tool.fn3",
+            "expected_return_type": "dict",
+            "max_calls": null,
+            "ambient_risk": false
+          },
+          {
+            "name": "tool.fn4",
+            "expected_return_type": "dict",
+            "max_calls": null,
+            "ambient_risk": false
+          },
+          {
+            "name": "tool.fn5",
+            "expected_return_type": "dict",
+            "max_calls": null,
+            "ambient_risk": false
+          },
+          {
+            "name": "tool.fn6",
+            "expected_return_type": "dict",
+            "max_calls": null,
+            "ambient_risk": false
+          },
+          {
+            "name": "tool.fn7",
+            "expected_return_type": "dict",
+            "max_calls": null,
+            "ambient_risk": false
+          },
+          {
+            "name": "tool.fn8",
+            "expected_return_type": "dict",
+            "max_calls": null,
+            "ambient_risk": false
+          }
+        ],
+        "declared_label": "sandboxed",
+        "declared_scope": null
+      },
+      "events": [
+        {
+          "schema": "capability_meter.event/1",
+          "event_id": "ev-c-1",
+          "sequence": 1,
+          "function_name": "tool.undeclared",
+          "allocations": 120,
+          "output_bytes": 64,
+          "recursion_depth": 2,
+          "suspended": true,
+          "host_verdict": {
+            "schema": "capability_meter.host_verdict/1",
+            "event_id": "ev-c-1",
+            "sequence": 1,
+            "function_name": "tool.undeclared",
+            "decision": "allow",
+            "policy_hash": "cmpl:6f072b5cc7c99c9e7065e2aac1bc441333dea128b0d1f71ebc963d960ed57bd5",
+            "decided_by": "host-gate-1",
+            "decided_at_utc": "2026-12-27T11:30:00Z",
+            "reason": "approved"
+          },
+          "resume_payload": {
+            "ok": true
+          },
+          "timestamp_utc": "2026-12-27T11:30:00Z",
+          "ambient_attempt": false,
+          "suspension_seal": "cmsp:8adbf6952cd07a6251a2db58e090f196bd070481a8d5ca4c0206fea31c004e12",
+          "resume_seal": "cmrs:f0e8c0c9b8445cb9696a6e3c8aac8f9b0de23051826b9f67ef66bd144ce90bb6"
+        }
+      ],
+      "policy": {
+        "schema": "capability_meter.policy/1",
+        "allow_undeclared": false,
+        "allow_ambient": false,
+        "skip_suspend": false,
+        "skip_fuel": false,
+        "trust_label": false,
+        "ignore_checkpoint_policy": false,
+        "auto_resume": false,
+        "max_calls": 20,
+        "max_allocations": 100000,
+        "max_output_bytes": 65536,
+        "max_recursion": 16,
+        "max_suspensions": 20,
+        "max_record_age_seconds": 86400
+      },
+      "declared_label": "sandboxed"
+    },
+    {
+      "session_id": "sess-d-ambient-access-blocked",
+      "surface": "confinement",
+      "capability_id": "cap-case-d",
+      "external_surface": {
+        "schema": "capability_meter.external_surface/1",
+        "surface_id": "surf-case-a",
+        "allowed_functions": [
+          {
+            "name": "kg.lookup",
+            "expected_return_type": "dict",
+            "max_calls": 5,
+            "ambient_risk": false
+          },
+          {
+            "name": "math.score",
+            "expected_return_type": "int",
+            "max_calls": 5,
+            "ambient_risk": false
+          }
+        ],
+        "declared_label": null,
+        "declared_scope": null
+      },
+      "events": [
+        {
+          "schema": "capability_meter.event/1",
+          "event_id": "ev-d-1",
+          "sequence": 1,
+          "function_name": "fs.read",
+          "allocations": 120,
+          "output_bytes": 64,
+          "recursion_depth": 2,
+          "suspended": true,
+          "host_verdict": {
+            "schema": "capability_meter.host_verdict/1",
+            "event_id": "ev-d-1",
+            "sequence": 1,
+            "function_name": "fs.read",
+            "decision": "allow",
+            "policy_hash": "cmpl:6f072b5cc7c99c9e7065e2aac1bc441333dea128b0d1f71ebc963d960ed57bd5",
+            "decided_by": "host-gate-1",
+            "decided_at_utc": "2026-12-27T11:30:00Z",
+            "reason": "approved"
+          },
+          "resume_payload": {
+            "ok": false
+          },
+          "timestamp_utc": "2026-12-27T11:30:00Z",
+          "ambient_attempt": false,
+          "suspension_seal": "cmsp:089bf5e2576bf2234913d789acb3854d58f37532a913ef4f0cb0a947c78213f3",
+          "resume_seal": "cmrs:b4e904f6ac805530f688213cfb1d5b5ceb1fb935d59ada477350e721a5fc677c"
+        }
+      ],
+      "policy": {
+        "schema": "capability_meter.policy/1",
+        "allow_undeclared": false,
+        "allow_ambient": false,
+        "skip_suspend": false,
+        "skip_fuel": false,
+        "trust_label": false,
+        "ignore_checkpoint_policy": false,
+        "auto_resume": false,
+        "max_calls": 20,
+        "max_allocations": 100000,
+        "max_output_bytes": 65536,
+        "max_recursion": 16,
+        "max_suspensions": 20,
+        "max_record_age_seconds": 86400
+      }
+    },
+    {
+      "session_id": "sess-e-checkpoint-mismatch-blocked",
+      "surface": "steering_inbox",
+      "capability_id": "cap-case-e",
+      "external_surface": {
+        "schema": "capability_meter.external_surface/1",
+        "surface_id": "surf-case-a",
+        "allowed_functions": [
+          {
+            "name": "kg.lookup",
+            "expected_return_type": "dict",
+            "max_calls": 5,
+            "ambient_risk": false
+          },
+          {
+            "name": "math.score",
+            "expected_return_type": "int",
+            "max_calls": 5,
+            "ambient_risk": false
+          }
+        ],
+        "declared_label": null,
+        "declared_scope": null
+      },
+      "events": [
+        {
+          "schema": "capability_meter.event/1",
+          "event_id": "ev-e-2",
+          "sequence": 2,
+          "function_name": "kg.lookup",
+          "allocations": 120,
+          "output_bytes": 64,
+          "recursion_depth": 2,
+          "suspended": true,
+          "host_verdict": {
+            "schema": "capability_meter.host_verdict/1",
+            "event_id": "ev-e-2",
+            "sequence": 2,
+            "function_name": "kg.lookup",
+            "decision": "allow",
+            "policy_hash": "cmpl:26998a03c7c7464264ea0d0430077d08ac034dae4bbd65cec8136372358e937e",
+            "decided_by": "host-gate-1",
+            "decided_at_utc": "2026-12-27T11:31:00Z",
+            "reason": "approved"
+          },
+          "resume_payload": {
+            "ok": true
+          },
+          "timestamp_utc": "2026-12-27T11:31:00Z",
+          "ambient_attempt": false,
+          "suspension_seal": "cmsp:e8838c6be65cedb249ebbf08fd809bc825eab0c57dfa3e6dc1b66bb1bb116763",
+          "resume_seal": "cmrs:c0a7bae6ccbdc38007e49df2339b10a627f4a22f9cf9cdeff499396e6a24917d"
+        }
+      ],
+      "checkpoint": {
+        "schema": "capability_meter.checkpoint/1",
+        "session_id": "sess-e-checkpoint-mismatch-blocked",
+        "surface": "steering_inbox",
+        "capability_id": "cap-case-e",
+        "policy_hash": "cmpl:6f072b5cc7c99c9e7065e2aac1bc441333dea128b0d1f71ebc963d960ed57bd5",
+        "sequence": 1,
+        "calls_used": 1,
+        "allocations_used": 100,
+        "output_bytes_used": 64,
+        "suspensions_used": 1,
+        "created_at_utc": "2026-12-27T11:30:00Z",
+        "checkpoint_seal": "cmck:e001846c9fdaf9a812b1b0562185b4b6c78df22122ded5813341cc19e38b427c"
+      },
+      "policy": {
+        "schema": "capability_meter.policy/1",
+        "allow_undeclared": false,
+        "allow_ambient": false,
+        "skip_suspend": false,
+        "skip_fuel": false,
+        "trust_label": false,
+        "ignore_checkpoint_policy": false,
+        "auto_resume": false,
+        "max_calls": 10,
+        "max_allocations": 100000,
+        "max_output_bytes": 65536,
+        "max_recursion": 16,
+        "max_suspensions": 20,
+        "max_record_age_seconds": 86400
+      }
+    },
+    {
+      "session_id": "sess-f-unknown-empty-trace",
+      "surface": "steering_inbox",
+      "capability_id": "cap-case-f",
+      "external_surface": {
+        "schema": "capability_meter.external_surface/1",
+        "surface_id": "surf-case-a",
+        "allowed_functions": [
+          {
+            "name": "kg.lookup",
+            "expected_return_type": "dict",
+            "max_calls": 5,
+            "ambient_risk": false
+          },
+          {
+            "name": "math.score",
+            "expected_return_type": "int",
+            "max_calls": 5,
+            "ambient_risk": false
+          }
+        ],
+        "declared_label": null,
+        "declared_scope": null
+      },
+      "events": [],
+      "checkpoint": {
+        "schema": "capability_meter.checkpoint/1",
+        "session_id": "sess-f-unknown-empty-trace",
+        "surface": "steering_inbox",
+        "capability_id": "cap-case-f",
+        "policy_hash": "cmpl:6f072b5cc7c99c9e7065e2aac1bc441333dea128b0d1f71ebc963d960ed57bd5",
+        "sequence": 1,
+        "calls_used": 1,
+        "allocations_used": 100,
+        "output_bytes_used": 64,
+        "suspensions_used": 1,
+        "created_at_utc": "2026-12-27T11:30:00Z",
+        "checkpoint_seal": "cmck:5356a97d9e67b5b59caa00ee29c053e2a8c3d5c60e53925727e90d9d0ba3a49b"
+      },
+      "policy": {
+        "schema": "capability_meter.policy/1",
+        "allow_undeclared": false,
+        "allow_ambient": false,
+        "skip_suspend": false,
+        "skip_fuel": false,
+        "trust_label": false,
+        "ignore_checkpoint_policy": false,
+        "auto_resume": false,
+        "max_calls": 20,
+        "max_allocations": 100000,
+        "max_output_bytes": 65536,
+        "max_recursion": 16,
+        "max_suspensions": 20,
+        "max_record_age_seconds": 86400
+      }
+    }
+  ]
+}

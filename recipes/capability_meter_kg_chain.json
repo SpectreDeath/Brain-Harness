@@ -1,0 +1,146 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "capability_meter_kg_chain",
+  "description": "Evaluate capability-metered suspend/resume execution (completed metered, fuel exhausted partial, undeclared call blocked, ambient access blocked, cross-policy checkpoint mismatch, unknown empty trace) across steering_inbox, step_budget, and confinement surfaces and fuse source-rederived verdicts verbatim into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify suspend/resume external-function boundary metering, fuel caps, sealed checkpoints, ambient-access denial, shape-over-label surface checks, and verbatim source-rederived KG fusion.",
+    "tags": [
+      "capability-meter",
+      "suspend-resume",
+      "fuel-metering",
+      "steering-inbox",
+      "step-budget",
+      "confinement",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-27T12:00:00Z",
+    "last_receipt_id": "compb:7d5283e8b2371571abbb86d8f8e0a2771030ddd962ffcb340924057e2335d59a",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "capability_meter",
+      "harness": "harness-runtime-governor",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "capability-meter",
+        "conn:runtime-governor-capability-meter-manifest-json",
+        "--as-of",
+        "2026-12-27T12:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "capability_meter_summary",
+      "harness": "harness-runtime-governor",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "capability-meter",
+        "conn:runtime-governor-capability-meter-manifest-json",
+        "--as-of",
+        "2026-12-27T12:00:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of capability-metered suspend/resume sessions, fuel usage, blocked calls, checkpoint checks, and wired surface projections."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.capability_meter.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "capability_meter_triples": {
+          "from": "capability_meter.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused source-rederived capability-meter verdicts, fuel counters, contradictions, and absence_claimable=false KG triples."
+    }
+  ],
+  "effects_strict": true
+}

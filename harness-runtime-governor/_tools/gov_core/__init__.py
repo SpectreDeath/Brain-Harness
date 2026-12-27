@@ -93,6 +93,13 @@ from .degradation_mode import (
     evaluate_degradation_mode_manifest,
     run_degradation_mode_manifest,
 )
+from .capability_meter import (
+    CAPABILITY_METER_FACET_SCHEMA,
+    CAPABILITY_METER_MANIFEST_SCHEMA,
+    CAPABILITY_METER_PIPELINE_REPORT_SCHEMA,
+    evaluate_capability_meter_manifest,
+    run_capability_meter_manifest,
+)
 from .destructive_guard import (
     DESTRUCTIVE_GUARD_REPORT_SCHEMA,
     DESTRUCTIVE_GUARD_SCHEMA,
@@ -791,5 +798,10 @@ __all__ = [
     "DEGRADATION_MODE_PIPELINE_REPORT_SCHEMA",
     "evaluate_degradation_mode_manifest",
     "run_degradation_mode_manifest",
+    "CAPABILITY_METER_FACET_SCHEMA",
+    "CAPABILITY_METER_MANIFEST_SCHEMA",
+    "CAPABILITY_METER_PIPELINE_REPORT_SCHEMA",
+    "evaluate_capability_meter_manifest",
+    "run_capability_meter_manifest",
     "wrap_untrusted_output",
 ]

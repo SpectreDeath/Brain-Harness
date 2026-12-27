@@ -2954,7 +2954,8 @@
         "prefetch-staging",
         "sync-sequence",
         "preflight-plan",
-        "degradation-mode"
+        "degradation-mode",
+        "capability-meter"
       ],
       "domain_tags": [
         "runtime",
@@ -8973,6 +8974,17 @@
       "path": "recipes/capability_contracts_kg_chain.json",
       "description": "Evaluate capability contracts and held-out scorecards with Wilson CI intervals, leakage detection, policy-floor enforcement, shape-over-label posture checks, and fleet unknown enumeration (compliant, violation, incomplete, unknown, passed, below_threshold, blocked), then fuse typed triples into the Knowledge Graph verbatim without upgrading any verdict. Inert data only.",
       "harnesses": [
+        "harness-runtime-governor",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
+      "recipe_id": "capability_meter_kg_chain",
+      "path": "recipes/capability_meter_kg_chain.json",
+      "description": "Evaluate capability-metered suspend/resume execution (completed metered, fuel exhausted partial, undeclared call blocked, ambient access blocked, cross-policy checkpoint mismatch, unknown empty trace) across steering_inbox, step_budget, and confinement surfaces and fuse source-rederived verdicts verbatim into the Knowledge Graph.",
+      "harnesses": [
+        "harness-runtime-governor",
         "harness-runtime-governor",
         "harness-knowledge-graph",
         "harness-knowledge-graph"
@@ -16061,5 +16073,5 @@
       }
     }
   ],
-  "landscape_sha256": "e9c5b2405fe49ca1057d0f2e4952cb1a26aca269b1895914a4ea79a2eb9a5bc7"
+  "landscape_sha256": "a8517ba6a6a7fa739b1c9680f5a677f03615ca122af983b2d9eaf63bee5c95a4"
 }
