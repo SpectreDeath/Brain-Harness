@@ -1224,8 +1224,11 @@ def evaluate_derived_recompute(
     reasons: list[str] = []
     contradictions: list[str] = []
 
+    fleet_scope_claim = False
     if eff_scope is not None and eff_scope.lower() in FLEET_WHOLE_SCOPES:
+        fleet_scope_claim = True
         contradictions.append("subset_presented_as_fleet_whole")
+        reasons.append("subset_presented_as_fleet_whole")
 
     # Normalize source inputs (detect duplicates & future timestamps).
     inputs_by_id: dict[str, tuple[dict[str, Any], bool]] = {}
@@ -1363,7 +1366,9 @@ def evaluate_derived_recompute(
                 a_reasons.append(f"missing_artifact_dependency:{dep}")
 
         if art["declared_scope"] is not None and art["declared_scope"].lower() in FLEET_WHOLE_SCOPES:
+            fleet_scope_claim = True
             a_contradictions.append(f"subset_presented_as_fleet_whole:{aid}")
+            a_reasons.append(f"subset_presented_as_fleet_whole:{aid}")
 
         for iref in art["inputs"]:
             iid = iref["input_id"]
@@ -1731,6 +1736,11 @@ def evaluate_derived_recompute(
         partial = True
         complete = False
         claim_blocked = True
+    elif fleet_scope_claim:
+        verdict = "incomplete"
+        partial = True
+        complete = False
+        claim_blocked = True
     else:
         verdict = "completed_incremental"
         partial = False
@@ -1896,6 +1906,23 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
         "succeeded_rows": sum(a["succeeded_rows"] for a in audits),
         "error_rows": sum(a["error_rows"] for a in audits),
     }
+    for sf in ("run_id", "surface", "fleet_id"):
+        if not isinstance(report[sf], str) or not report[sf].strip():
+            raise DerivedRecomputeFailure("type_error", f"report.{sf} must be a non-empty str")
+    if not isinstance(report["reasons"], list) or not isinstance(report["contradictions"], list):
+        raise DerivedRecomputeFailure("type_error", "report.reasons and report.contradictions must be lists")
+
+    as_of_dt: datetime | None = None
+    if report["as_of_utc"] is not None:
+        as_of_dt = parse_iso_utc(report["as_of_utc"], "report.as_of_utc")
+    rec_dt: datetime | None = None
+    if report["recorded_at_utc"] is not None:
+        rec_dt = parse_iso_utc(report["recorded_at_utc"], "report.recorded_at_utc")
+        if as_of_dt is not None and (rec_dt - as_of_dt).total_seconds() > MAX_FUTURE_SKEW_SECONDS:
+            raise DerivedRecomputeFailure("future_timestamp", "report.recorded_at_utc exceeds as_of_utc")
+
+    if not isinstance(report["denominator"], Mapping):
+        raise DerivedRecomputeFailure("type_error", "report.denominator must be a mapping")
     if dict(report["denominator"]) != exp_denom:
         raise DerivedRecomputeFailure("rederivation_mismatch", "denominator disagrees with artifact_audits")
 
@@ -1912,11 +1939,31 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
     if list(report["rollback_artifact_ids"]) != sorted(a["artifact_id"] for a in audits if a["status"] == "rollback_recorded"):
         raise DerivedRecomputeFailure("rederivation_mismatch", "rollback_artifact_ids disagrees with artifact_audits")
 
+    decl_scope = report["declared_scope"]
+    scope_is_fleet = isinstance(decl_scope, str) and decl_scope.lower() in FLEET_WHOLE_SCOPES
+    has_subset_contradiction = scope_is_fleet or any(
+        "subset_presented_as_fleet_whole" in str(c) for c in report["contradictions"]
+    ) or any(
+        "subset_presented_as_fleet_whole" in str(c)
+        for a in audits
+        for c in (a.get("contradictions") or [])
+    )
+    if scope_is_fleet and not any("subset_presented_as_fleet_whole" in str(c) for c in report["contradictions"]):
+        raise DerivedRecomputeFailure("rederivation_mismatch", "dropped subset_presented_as_fleet_whole contradiction")
+
     if verdict == "completed_incremental":
         if report["partial"] is not False or report["complete"] is not True or report["claim_blocked"] is not False:
             raise DerivedRecomputeFailure("rederivation_mismatch", "completed_incremental flags inconsistent")
         if not audits or exp_denom["error_rows"] > 0:
             raise DerivedRecomputeFailure("rederivation_mismatch", "completed_incremental cannot be empty or carry error_rows")
+        if has_subset_contradiction:
+            raise DerivedRecomputeFailure("rederivation_mismatch", "subset_presented_as_fleet_whole cannot read completed_incremental")
+        if report["as_of_utc"] is None or report["recorded_at_utc"] is None:
+            raise DerivedRecomputeFailure("missing_report_fields", "completed_incremental requires non-null as_of_utc and recorded_at_utc")
+        if report["surface"] not in VALID_SURFACES:
+            raise DerivedRecomputeFailure("unsupported_surface", f"completed_incremental requires valid surface (got {report['surface']!r})")
+        if report["state_out"] is None:
+            raise DerivedRecomputeFailure("missing_state_out", "completed_incremental requires non-null sealed state_out")
         for key in ("recomputed_with_errors_count", "invalidated_count", "blocked_count", "stale_count", "incomplete_count", "unknown_count"):
             if exp_denom[key] != 0:
                 raise DerivedRecomputeFailure("rederivation_mismatch", f"completed_incremental cannot have {key}={exp_denom[key]}")
@@ -1933,9 +1980,18 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
             raise DerivedRecomputeFailure("rederivation_mismatch", "dropped contradiction on favourable label")
 
     if report["state_out"] is not None:
-        _, st_ok = _normalize_state_raw(report["state_out"], max_history=eff_policy["max_history_per_artifact"])
+        norm_st, st_ok = _normalize_state_raw(report["state_out"], max_history=eff_policy["max_history_per_artifact"])
         if not st_ok:
             raise DerivedRecomputeFailure("forged_state_seal", "state_out missing or invalid seal")
+        if as_of_dt is not None:
+            st_dt = parse_iso_utc(norm_st["recorded_at_utc"], "state_out.recorded_at_utc")
+            if (st_dt - as_of_dt).total_seconds() > MAX_FUTURE_SKEW_SECONDS:
+                raise DerivedRecomputeFailure("future_timestamp", "state_out.recorded_at_utc exceeds as_of_utc")
+        if verdict == "completed_incremental":
+            for a in audits:
+                aid = a["artifact_id"]
+                if aid not in norm_st["artifacts"] or norm_st["artifacts"][aid]["receipt_seal"] != a.get("receipt_seal"):
+                    raise DerivedRecomputeFailure("rederivation_mismatch", f"state_out missing or mismatched receipt for {aid!r}")
 
 
 def verify_derived_recompute_evaluation(
@@ -2085,6 +2141,8 @@ def project_to_knowledge_image(report: Mapping[str, Any]) -> dict[str, Any]:
         "invalidated_artifact_ids": list(report["invalidated_artifact_ids"]),
         "stale_count": d["stale_count"],
         "error_rows": d["error_rows"],
+        "claim_blocked": report["claim_blocked"],
+        "fleet_wide_verified": False,
         "claim_proven": False,
         "absence_claimable": False,
     }
@@ -2130,5 +2188,7 @@ def project_to_dag_runner(report: Mapping[str, Any]) -> dict[str, Any]:
         "affected_subgraph_ids": affected,
         "partial": report["partial"],
         "complete": report["complete"],
+        "claim_blocked": report["claim_blocked"],
+        "fleet_wide_verified": False,
         "absence_claimable": False,
     }

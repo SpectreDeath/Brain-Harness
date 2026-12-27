@@ -552,5 +552,136 @@ def test_determinism_boundary_floor_and_card_parity() -> None:
         "live_pixeltable_runtime",
         "live_llm_recompute_executor",
         "live_distributed_artifact_cache",
+        "subset_presented_as_fleet_whole",
+        "missing_state_out",
     ):
         assert marker in c_a
+
+
+# ---------------------------------------------------------------------------
+# 6. Pylibs #3 Item 0 regression tests (subset-as-fleet, null state_out, future ts)
+# ---------------------------------------------------------------------------
+
+
+def test_item0_subset_as_fleet_and_whole_never_completed_or_unblocked() -> None:
+    pol, ph, state0, sources0, artifacts0 = _initial_state("dag_runner")
+    art_c_only = [artifacts0[2]]
+    src_c_only = [sources0[1]]
+
+    for scope in ("fleet", "whole", "whole_fleet", "all_artifacts", "fleet_wide"):
+        rep = dr.evaluate_derived_recompute(
+            run_id=f"run-subset-{scope}",
+            surface="dag_runner",
+            as_of_utc=AS_OF,
+            artifacts=art_c_only,
+            source_inputs=src_c_only,
+            previous_state=state0,
+            policy=pol,
+            declared_scope=scope,
+        )
+        assert rep["verdict"] == "incomplete", scope
+        assert rep["complete"] is False, scope
+        assert rep["partial"] is True, scope
+        assert rep["claim_blocked"] is True, scope
+        assert rep["fleet_wide_verified"] is False, scope
+        assert "subset_presented_as_fleet_whole" in rep["contradictions"], scope
+        assert rep["absence_claimable"] is False, scope
+
+        # KG export and all projections preserve incomplete / claim_blocked=true!
+        kg = dr.export_derived_recompute_kg_triples(rep)
+        assert any(t["predicate"] == "drvrec_verdict" and t["object"] == "incomplete" for t in kg["triples"])
+        assert any(t["predicate"] == "drvrec_complete" and t["object"] == "false" for t in kg["triples"])
+        assert any(t["predicate"] == "drvrec_claim_blocked" and t["object"] == "true" for t in kg["triples"])
+        assert dr.project_to_dag_runner(rep)["complete"] is False
+        assert dr.project_to_dag_runner(rep)["claim_blocked"] is True
+        assert dr.project_to_knowledge_image(rep)["claim_blocked"] is True
+        assert dr.project_to_patchbay(rep)["verdict"] == "incomplete"
+
+        # Re-sealed subset report claiming completed_incremental / complete=True / dropped contradiction rejected everywhere!
+        for mut in (
+            lambda r: r.update({"verdict": "completed_incremental", "partial": False, "complete": True, "claim_blocked": False}),
+            lambda r: r.update({"contradictions": [], "label_contradicts_shape": False}),
+        ):
+            forged = copy.deepcopy(rep)
+            mut(forged)
+            forged["evaluation_seal"] = dr.compute_evaluation_seal(forged)
+            for fn in (
+                dr.verify_derived_recompute_evaluation,
+                dr.export_derived_recompute_kg_triples,
+                dr.project_to_knowledge_image,
+                dr.project_to_patchbay,
+                dr.project_to_dag_runner,
+            ):
+                with pytest.raises(dr.DerivedRecomputeFailure):
+                    fn(forged)
+
+    # Artifact-level declared_scope: "fleet" also blocks completed_incremental!
+    art_c_scoped = copy.deepcopy(art_c_only)
+    art_c_scoped[0]["declared_scope"] = "fleet"
+    rep_art = dr.evaluate_derived_recompute(
+        run_id="run-art-subset",
+        surface="dag_runner",
+        as_of_utc=AS_OF,
+        artifacts=art_c_scoped,
+        source_inputs=src_c_only,
+        previous_state=state0,
+        policy=pol,
+    )
+    assert rep_art["verdict"] == "incomplete"
+    assert rep_art["complete"] is False
+    assert rep_art["claim_blocked"] is True
+
+
+def test_item0_nosource_null_state_out_future_ts_and_null_required_fields_rejected() -> None:
+    pol, ph, state0, sources0, artifacts0 = _initial_state("dag_runner")
+    r_ok = dr.evaluate_derived_recompute(
+        run_id="run-ok-item0",
+        surface="dag_runner",
+        as_of_utc=AS_OF,
+        artifacts=artifacts0,
+        source_inputs=sources0,
+        previous_state=state0,
+        policy=pol,
+    )
+    assert r_ok["verdict"] == "completed_incremental"
+
+    mutations = [
+        ("null_state_out", lambda r: r.update({"state_out": None})),
+        ("future_recorded_at", lambda r: r.update({"recorded_at_utc": FUTURE_T})),
+        ("null_recorded_at", lambda r: r.update({"recorded_at_utc": None})),
+        ("null_as_of_utc", lambda r: r.update({"as_of_utc": None})),
+        ("null_run_id", lambda r: r.update({"run_id": None})),
+        ("null_surface", lambda r: r.update({"surface": None})),
+        ("null_fleet_id", lambda r: r.update({"fleet_id": None})),
+        ("null_denominator", lambda r: r.update({"denominator": None})),
+        ("null_reasons", lambda r: r.update({"reasons": None})),
+        ("null_contradictions", lambda r: r.update({"contradictions": None})),
+    ]
+    for _label, mut in mutations:
+        forged = copy.deepcopy(r_ok)
+        mut(forged)
+        forged["evaluation_seal"] = dr.compute_evaluation_seal(forged)
+        for fn in (
+            dr.verify_derived_recompute_evaluation,
+            dr.export_derived_recompute_kg_triples,
+            dr.project_to_knowledge_image,
+            dr.project_to_patchbay,
+            dr.project_to_dag_runner,
+        ):
+            with pytest.raises(dr.DerivedRecomputeFailure):
+                fn(forged)
+
+    # Future state_out.recorded_at_utc also rejected!
+    forged_st = copy.deepcopy(r_ok)
+    forged_st["state_out"]["recorded_at_utc"] = FUTURE_T
+    forged_st["state_out"]["state_seal"] = dr.compute_state_seal(forged_st["state_out"])
+    forged_st["evaluation_seal"] = dr.compute_evaluation_seal(forged_st)
+    for fn in (
+        dr.verify_derived_recompute_evaluation,
+        dr.export_derived_recompute_kg_triples,
+        dr.project_to_knowledge_image,
+        dr.project_to_patchbay,
+        dr.project_to_dag_runner,
+    ):
+        with pytest.raises(dr.DerivedRecomputeFailure, match="future_timestamp"):
+            fn(forged_st)
