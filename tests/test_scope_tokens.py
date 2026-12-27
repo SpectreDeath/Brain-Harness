@@ -140,7 +140,26 @@ def test_all_scope_accepting_compose_modules_share_normalizer() -> None:
     assert "subset_presented_as_fleet_whole" in r_sp["contradictions"]
 
 
-@pytest.mark.parametrize("scope", ["fleetwhole", "datasetwhole", "entirety", "wholeness"])
+@pytest.mark.parametrize(
+    "scope",
+    [
+        "fleetwhole",
+        "datasetwhole",
+        "entirety",
+        "wholeness",
+        "entiretyoffleet",
+        "wholeoffleet",
+        "systemwide",
+        "worldwide",
+        "orgwide",
+        "companywide",
+        "comprehensive",
+        "exhaustive",
+        "overall",
+        "grandtotal",
+        "infull",
+    ],
+)
 def test_concatenated_scope_escapes_blocked_across_wired_surfaces(scope: str) -> None:
     r_as = asel.evaluate_adaptive_selector(
         run_id="r-as-concat",

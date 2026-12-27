@@ -382,11 +382,29 @@ def test_missing_empty_null_type_coercion_scope_and_policy_floors() -> None:
             pbc.validate_policy({"max_consent_ttl_seconds": bad_b})
     assert pbc.validate_policy(None) == pbc.DEFAULT_POLICY
 
-    # Concatenated scope escapes blocked; non-whole controls pass.
+    # Concatenated & synonym scope escapes blocked; non-whole controls pass.
     ok_plan = pbc.build_plan(plan_id="p-sc", requester_label="req-1", created_at_utc=T_CREATED, expires_at_utc=T_EXPIRES, targets=[], actions=[])
-    for sc in ("fleetwhole", "datasetwhole", "entirety", "wholeness", "entire_dataset", "Full Dataset"):
+    for sc in (
+        "fleetwhole",
+        "datasetwhole",
+        "entirety",
+        "wholeness",
+        "entire_dataset",
+        "Full Dataset",
+        "entiretyoffleet",
+        "wholeoffleet",
+        "systemwide",
+        "worldwide",
+        "orgwide",
+        "companywide",
+        "comprehensive",
+        "exhaustive",
+        "overall",
+        "grandtotal",
+        "infull",
+    ):
         r_sc = pbc.evaluate_plan_consent(run_id="r-sc", surface="preflight_plan", plan=ok_plan, as_of_utc=AS_OF, declared_scope=sc)
-        assert r_sc["verdict"] == "blocked_refused"
+        assert r_sc["verdict"] == "blocked_refused", f"scope={sc!r}"
         assert r_sc["fleet_wide_verified"] is False
         assert "subset_presented_as_fleet_whole" in r_sc["contradictions"]
     for benign_sc in ("totality", "subtotal", "fulfillment", "subset_sample"):
@@ -483,3 +501,90 @@ def test_duplicate_actions_forgery_replay_and_card_parity() -> None:
         "live_os_installer",
     ):
         assert marker in c1
+
+
+def test_t3os1_residuals_operation_shape_temporal_order_external_transport_and_nosource_relabel() -> None:
+    t = _disk_a()
+
+    # 1. Destructive operation verbs smuggled under action_class="reversible" NEVER read no_consent_needed!
+    for op in ("wipe_disk", "format_disk", "delete_all", "partition_disk"):
+        smug = pbc.build_action(
+            action_id="a-smug",
+            order=0,
+            operation=op,
+            action_class="reversible",
+            target=t,
+            description="Routine maintenance",
+        )
+        p = pbc.build_plan(
+            plan_id="p-smug-op",
+            requester_label="req-1",
+            created_at_utc=T_CREATED,
+            expires_at_utc=T_EXPIRES,
+            targets=[t],
+            actions=[smug],
+        )
+        r = pbc.evaluate_plan_consent(run_id="r-smug-op", surface="approval_store", plan=p, as_of_utc=AS_OF)
+        assert r["verdict"] == "blocked_refused", f"op={op!r}"
+        assert r["proceed_allowed"] is False
+        assert r["consent_required"] is True
+        assert "action_class_contradicts_shape" in r["refusals"]
+        assert "action_class_reversible_contradicts_shape_irreversible:a-smug" in r["contradictions"]
+
+    # 2. Benign operation name with destructive description smuggled as reversible is ALSO elevated & blocked!
+    desc_smug = pbc.build_action(
+        action_id="a-desc",
+        order=0,
+        operation="read_info",
+        action_class="reversible",
+        target=t,
+        description="Wipe and format the disk irreversibly",
+    )
+    p_desc = pbc.build_plan(
+        plan_id="p-desc",
+        requester_label="req-1",
+        created_at_utc=T_CREATED,
+        expires_at_utc=T_EXPIRES,
+        targets=[t],
+        actions=[desc_smug],
+    )
+    r_desc = pbc.evaluate_plan_consent(run_id="r-desc", surface="preflight_plan", plan=p_desc, as_of_utc=AS_OF)
+    assert r_desc["verdict"] == "blocked_refused"
+    assert r_desc["proceed_allowed"] is False
+    assert "action_class_contradicts_shape" in r_desc["refusals"]
+
+    # Benign reversible/read controls still pass!
+    for benign_op, benign_desc in (("read_disk_info", "Read disk geometry only"), ("list_files", "Inspect directory entries")):
+        b_act = pbc.build_action(action_id="a-ok", order=0, operation=benign_op, action_class="reversible", target=t, description=benign_desc)
+        b_plan = pbc.build_plan(plan_id="p-benign", requester_label="req-1", created_at_utc=T_CREATED, expires_at_utc=T_EXPIRES, targets=[t], actions=[b_act])
+        assert pbc.evaluate_plan_consent(run_id="r-benign", surface="policy_compile", plan=b_plan, as_of_utc=AS_OF)["verdict"] == "no_consent_needed"
+
+    # 3. Consent approved BEFORE plan created is refused!
+    plan = _irrev_plan(t)
+    c_early = pbc.build_consent(
+        consent_id="c-early",
+        plan=plan,
+        approver_label="operator-1",
+        approved_at_utc="2026-12-27T10:00:00Z",  # 1 hour before plan.created_at_utc (11:00Z)
+        expires_at_utc=T_EXPIRES,
+    )
+    r_early = pbc.evaluate_plan_consent(run_id="r-early", surface="approval_store", plan=plan, consent=c_early, as_of_utc=AS_OF)
+    assert r_early["verdict"] == "blocked_refused"
+    assert "consent_before_plan_created" in r_early["refusals"]
+
+    # 4. Destructive target on external / thunderbolt transport is refused consistently with usb/removable!
+    for ext_tr in ("external", "thunderbolt"):
+        t_ext = _disk_a(transport=ext_tr)
+        p_ext = _irrev_plan(t_ext)
+        r_ext = pbc.evaluate_plan_consent(run_id="r-ext", surface="preflight_plan", plan=p_ext, consent=_consent_for(p_ext), as_of_utc=AS_OF)
+        assert r_ext["verdict"] == "blocked_refused", f"transport={ext_tr!r}"
+        assert "external_target_refused" in r_ext["refusals"]
+
+    # 5. No-source projection marks source_binding_verified=False and rejects hidden REDACTED_PLACEHOLDER relabel!
+    r_ok = pbc.evaluate_plan_consent(run_id="r-ns", surface="approval_store", plan=plan, consent=_consent_for(plan), as_of_utc=AS_OF)
+    assert pbc.project_to_approval_store(r_ok)["source_binding_verified"] is False
+    forged_sec = copy.deepcopy(r_ok)
+    forged_sec["copied_items_sanitized"][0]["source"] = pbc.REDACTED_PLACEHOLDER
+    forged_sec["evaluation_seal"] = pbc.compute_evaluation_seal(forged_sec)
+    with pytest.raises(pbc.PlanBoundConsentFailure, match="REDACTED_PLACEHOLDER"):
+        pbc.project_to_approval_store(forged_sec)

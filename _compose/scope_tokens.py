@@ -33,6 +33,15 @@ FLEET_WHOLE_SCOPE_TOKENS: frozenset[str] = frozenset(
         "everything",
         "entirety",
         "wholeness",
+        "comprehensive",
+        "exhaustive",
+        "overall",
+        "systemwide",
+        "worldwide",
+        "orgwide",
+        "companywide",
+        "grandtotal",
+        "infull",
     }
 )
 
@@ -41,11 +50,22 @@ FLEET_WHOLE_COMPOUND_KEYS: frozenset[str] = frozenset(
     {
         "fleetwide",
         "sitewide",
+        "systemwide",
+        "worldwide",
+        "orgwide",
+        "companywide",
         "fleetwhole",
         "datasetwhole",
         "wholefleet",
         "entirefleet",
+        "wholeoffleet",
+        "entiretyoffleet",
         "wholesystem",
+        "comprehensive",
+        "exhaustive",
+        "overall",
+        "grandtotal",
+        "infull",
         "allrows",
         "alltables",
         "alldatasets",
@@ -202,6 +222,11 @@ _COMPOUND_SEGMENT_VOCAB: frozenset[str] = (
             "views",
             "wide",
             "workspace",
+            "company",
+            "grand",
+            "in",
+            "of",
+            "world",
         }
     )
 )

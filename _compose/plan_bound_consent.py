@@ -103,9 +103,68 @@ TARGET_KINDS: frozenset[str] = frozenset(
     {"disk", "account", "repository", "database", "bucket", "service", "unknown"}
 )
 TARGET_TRANSPORTS: frozenset[str] = frozenset(
-    {"internal", "network", "usb", "removable", "virtual", "unknown"}
+    {"internal", "network", "usb", "removable", "external", "thunderbolt", "virtual", "unknown"}
 )
 REMOVABLE_TRANSPORTS: frozenset[str] = frozenset({"usb", "removable"})
+EXTERNAL_TRANSPORTS: frozenset[str] = frozenset({"external", "thunderbolt"})
+
+_OP_SPLIT_RX = re.compile(r"[\s_\-.:/]+")
+_DESTRUCTIVE_OP_TOKENS: frozenset[str] = frozenset(
+    {
+        "wipe",
+        "format",
+        "erase",
+        "delete",
+        "destroy",
+        "purge",
+        "shred",
+        "repartition",
+        "partition",
+        "mkfs",
+        "dd",
+        "fdisk",
+        "parted",
+        "gdisk",
+        "diskpart",
+        "drop",
+        "truncate",
+        "rm",
+        "rmdir",
+        "unlink",
+        "overwrite",
+        "zero",
+        "nuke",
+        "flash",
+        "clobber",
+    }
+)
+_ACCOUNT_OP_TOKENS: frozenset[str] = frozenset(
+    {
+        "login",
+        "logout",
+        "password",
+        "passwd",
+        "credential",
+        "credentials",
+        "token",
+        "tokens",
+        "apikey",
+        "ssh",
+        "oauth",
+        "iam",
+        "sudo",
+        "chmod",
+        "chown",
+        "grant",
+        "revoke",
+        "rotate",
+        "keychain",
+        "keyring",
+    }
+)
+_DESTRUCTIVE_DESC_RX = re.compile(
+    r"(?i)\b(?:wipe|format|erase|delete|destroy|purge|shred|repartition|partition|irreversibl\w*|mkfs|drop\s+(?:table|database)|truncate|overwrite|zero\s+out|factory\s+reset|nuke|clobber)\b"
+)
 
 CONSENT_SCOPES: frozenset[str] = frozenset({"single_plan", "standing_blanket"})
 
@@ -522,6 +581,25 @@ def _is_secret_key(key: str) -> bool:
     norm = re.sub(r"[^a-z0-9_]", "", key.lower())
     compact = norm.replace("_", "")
     return norm in SECRET_VALUE_KEYS or compact in SECRET_VALUE_KEYS
+
+
+def classify_effective_action_class(declared_class: str, operation: str, description: str) -> tuple[str, str | None]:
+    """Infer destructive/account-touching class from operation and description shape.
+
+    Never downgrades a declared class; elevates when operation/description shape
+    is strictly higher risk than the caller-declared class.
+    """
+    op_tokens = {t for t in _OP_SPLIT_RX.split(operation.strip().lower()) if t}
+    inferred: str | None = None
+    if (op_tokens & _DESTRUCTIVE_OP_TOKENS) or _DESTRUCTIVE_DESC_RX.search(description):
+        inferred = IRREVERSIBLE_CLASS
+    elif op_tokens & _ACCOUNT_OP_TOKENS:
+        inferred = ACCOUNT_TOUCHING_CLASS
+    if declared_class == UNKNOWN_CLASS:
+        return UNKNOWN_CLASS, inferred
+    if inferred is not None and ACTION_CLASS_RANK[inferred] > ACTION_CLASS_RANK[declared_class]:
+        return inferred, inferred
+    return declared_class, inferred
 
 
 def compute_policy_hash(policy: Mapping[str, Any]) -> str:
@@ -1210,11 +1288,23 @@ def evaluate_plan_consent(
             if t_match is None or t_match["identity_digest"] != a["target_identity_digest"]:
                 refusals.append("target_identity_mismatch")
                 reasons.append(f"plan_action_target_mismatch:{a['action_id']}")
-        # Destructive/irreversible disk guardrails: refuse multiple internal disks or USB/removable targets.
+        # Shape-governed action classification: never trust reversible label over destructive op/description!
+        eff_plan_classes: dict[str, str] = {}
+        for a in plan_actions:
+            eff_cls, inferred_cls = classify_effective_action_class(a["action_class"], a["operation"], a["description"])
+            eff_plan_classes[a["action_id"]] = eff_cls
+            if inferred_cls is not None and a["action_class"] != UNKNOWN_CLASS and ACTION_CLASS_RANK[inferred_cls] > ACTION_CLASS_RANK[a["action_class"]]:
+                refusals.append("action_class_contradicts_shape")
+                refusals.append("action_class_escalated")
+                c_msg = f"action_class_{a['action_class']}_contradicts_shape_{inferred_cls}:{a['action_id']}"
+                contradictions.append(c_msg)
+                reasons.append(c_msg)
+        # Destructive/irreversible disk guardrails: refuse multiple internal disks or USB/removable/external/thunderbolt targets.
         irrev_targets = [
             targets_by_digest[a["target_identity_digest"]]
             for a in plan_actions
-            if a["action_class"] == IRREVERSIBLE_CLASS and a["target_identity_digest"] in targets_by_digest
+            if eff_plan_classes.get(a["action_id"], a["action_class"]) == IRREVERSIBLE_CLASS
+            and a["target_identity_digest"] in targets_by_digest
         ]
         internal_disk_digests = {
             t["identity_digest"] for t in irrev_targets if t["kind"] == "disk" and t["transport"] == "internal"
@@ -1225,16 +1315,27 @@ def evaluate_plan_consent(
         if any(t["transport"] in REMOVABLE_TRANSPORTS for t in irrev_targets):
             refusals.append("usb_target_refused")
             reasons.append("usb_target_refused")
+        if any(t["transport"] in EXTERNAL_TRANSPORTS for t in irrev_targets):
+            refusals.append("external_target_refused")
+            reasons.append("external_target_refused")
         if cnt_unk > 0:
             refusals.append("unknown_action_class")
             reasons.append("unknown_action_class")
+    else:
+        eff_plan_classes = {}
 
     # Determine whether consent is required from shape (never from labels).
+    has_plan_shape_consent = any(
+        eff_plan_classes.get(a["action_id"], a["action_class"]) in (CONSENT_REQUIRED_CLASSES | {UNKNOWN_CLASS})
+        for a in plan_actions
+    )
     has_req_consent_class = any(
-        a["action_class"] in (CONSENT_REQUIRED_CLASSES | {UNKNOWN_CLASS}) for a in req_actions
+        classify_effective_action_class(a["action_class"], a["operation"], a["description"])[0]
+        in (CONSENT_REQUIRED_CLASSES | {UNKNOWN_CLASS})
+        for a in req_actions
     )
     consent_required = bool(
-        (cnt_acct + cnt_irrev + cnt_unk > 0) or has_req_consent_class
+        (cnt_acct + cnt_irrev + cnt_unk > 0) or has_plan_shape_consent or has_req_consent_class
     )
 
     # Check consent bindings if consent is present.
@@ -1255,6 +1356,11 @@ def evaluate_plan_consent(
                 refusals.append("blanket_standing_consent_refused")
                 reasons.append("blanket_standing_consent_refused")
         if plan_info is not None:
+            c_app_dt = parse_iso_utc(consent_info["approved_at_utc"], "consent.approved_at_utc")
+            p_cre_dt = parse_iso_utc(plan_info["created_at_utc"], "plan.created_at_utc")
+            if c_app_dt < p_cre_dt:
+                refusals.append("consent_before_plan_created")
+                reasons.append("consent_before_plan_created")
             if consent_info["approver_label"].lower() == plan_info["requester_label"].lower():
                 refusals.append("self_approval_refused")
                 reasons.append("self_approval_refused")
@@ -1279,6 +1385,15 @@ def evaluate_plan_consent(
         aid = req_a["action_id"]
         a_refs: list[str] = []
         plan_a = plan_by_id.get(aid)
+        req_eff_cls, req_inferred = classify_effective_action_class(
+            req_a["action_class"], req_a["operation"], req_a["description"]
+        )
+        if req_inferred is not None and req_a["action_class"] != UNKNOWN_CLASS and ACTION_CLASS_RANK[req_inferred] > ACTION_CLASS_RANK[req_a["action_class"]]:
+            a_refs.append("action_class_contradicts_shape")
+            a_refs.append("action_class_escalated")
+            c_msg = f"action_class_{req_a['action_class']}_contradicts_shape_{req_inferred}:{aid}"
+            if c_msg not in contradictions:
+                contradictions.append(c_msg)
         if req_a["action_class"] == UNKNOWN_CLASS:
             a_refs.append("unknown_action_class")
         if plan_a is None:
@@ -1290,14 +1405,14 @@ def evaluate_plan_consent(
                 a_refs.append("target_identity_mismatch")
             if req_a["operation"] != plan_a["operation"]:
                 a_refs.append("plan_action_modified_after_consent")
-            if ACTION_CLASS_RANK[req_a["action_class"]] > ACTION_CLASS_RANK[plan_a["action_class"]]:
+            if ACTION_CLASS_RANK[req_eff_cls] > ACTION_CLASS_RANK[plan_a["action_class"]]:
                 a_refs.append("action_class_escalated")
         if consent_info is not None:
             if aid not in consent_info["action_ids_covered"]:
                 a_refs.append("unnamed_action")
             if req_a["target_identity_digest"] not in consent_info["target_identity_digests"]:
                 a_refs.append("target_identity_mismatch")
-            if req_a["action_class"] in CONSENT_REQUIRED_CLASSES and req_a["action_class"] not in consent_info["action_classes_covered"]:
+            if req_eff_cls in CONSENT_REQUIRED_CLASSES and req_eff_cls not in consent_info["action_classes_covered"]:
                 a_refs.append("action_class_escalated")
         a_refs_sorted = sorted(set(a_refs))
         for rc in a_refs_sorted:
@@ -1535,6 +1650,16 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
         raise PlanBoundConsentFailure("rederivation_mismatch", "redacted_secret_field_count mismatch")
     if report["secret_value_detected"] and "secret_value_in_record" not in refusals:
         raise PlanBoundConsentFailure("rederivation_mismatch", "secret_value_detected missing refusal code")
+    if not report["secret_value_detected"] and any(
+        REDACTED_PLACEHOLDER in (str(ci["what"]), str(ci["source"])) for ci in copied
+    ):
+        raise PlanBoundConsentFailure("rederivation_mismatch", "REDACTED_PLACEHOLDER present with secret_value_detected=false")
+    if report["plan_sealed"] and (not isinstance(report["plan_digest"], str) or not _PLAN_DIGEST_RX.match(report["plan_digest"])):
+        raise PlanBoundConsentFailure("rederivation_mismatch", "plan_sealed=true requires valid plan_digest")
+    if report["consent_sealed"] and (not isinstance(report["consent_seal"], str) or not _CONSENT_SEAL_RX.match(report["consent_seal"])):
+        raise PlanBoundConsentFailure("rederivation_mismatch", "consent_sealed=true requires valid consent_seal")
+    if report["verdict"] == "blocked_refused" and not set(refusals).issubset(set(report["reasons"])):
+        raise PlanBoundConsentFailure("rederivation_mismatch", "blocked_refused refusals missing from reasons")
 
     if report["label_contradicts_shape"] is not bool(report["contradictions"]):
         raise PlanBoundConsentFailure("rederivation_mismatch", "label_contradicts_shape disagrees with contradictions")
@@ -1733,6 +1858,7 @@ def _base_projection(
         "contradictions": list(report["contradictions"]),
         "denominator": dict(report["denominator"]),
         "export_verification": export_verification,
+        "source_binding_verified": export_verification == "source_rederived",
         "plan_parsed_never_executed": True,
         "seals_are_unkeyed_tamper_evidence": True,
         "absence_claimable": False,
