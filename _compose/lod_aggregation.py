@@ -99,6 +99,7 @@ FAVOURABLE_LABELS: frozenset[str] = frozenset(
         "noanomalies",
         "smooth",
         "normal",
+        "optimal",
     }
 )
 
@@ -1220,6 +1221,19 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
             raise LodAggregationFailure("rederivation_mismatch", "bucket.min_value > max_value")
         if mean_d < min_d - MEAN_QUANTIZE or mean_d > max_d + MEAN_QUANTIZE:
             raise LodAggregationFailure("rederivation_mismatch", "bucket.mean_value outside [min_value, max_value]")
+        if cnt == 1:
+            exp_mean = min_d.quantize(MEAN_QUANTIZE, rounding=ROUND_HALF_EVEN)
+            if abs(mean_d - exp_mean) > MEAN_QUANTIZE:
+                raise LodAggregationFailure("rederivation_mismatch", "single-point bucket.mean_value disagrees with min/max")
+        elif cnt == 2:
+            exp_mean = ((min_d + max_d) / Decimal(2)).quantize(MEAN_QUANTIZE, rounding=ROUND_HALF_EVEN)
+            if abs(mean_d - exp_mean) > MEAN_QUANTIZE:
+                raise LodAggregationFailure("rederivation_mismatch", "two-point bucket.mean_value disagrees with (min+max)/2")
+        else:
+            lo_possible = (((Decimal(cnt - 1) * min_d) + max_d) / Decimal(cnt)).quantize(MEAN_QUANTIZE, rounding=ROUND_HALF_EVEN)
+            hi_possible = ((min_d + (Decimal(cnt - 1) * max_d)) / Decimal(cnt)).quantize(MEAN_QUANTIZE, rounding=ROUND_HALF_EVEN)
+            if mean_d < lo_possible - MEAN_QUANTIZE or mean_d > hi_possible + MEAN_QUANTIZE:
+                raise LodAggregationFailure("rederivation_mismatch", "bucket.mean_value outside mathematically feasible range")
 
         min_p = _verify_provenance(b["min_provenance"], "bucket.min_provenance")
         max_p = _verify_provenance(b["max_provenance"], "bucket.max_provenance")
@@ -1476,7 +1490,15 @@ def export_lod_aggregation_kg_triples(
         _add(bs, "loda_bucket_min_point_id", str(b["min_provenance"]["point_id"]))
         _add(bs, "loda_bucket_max_value", str(b["max_value"]))
         _add(bs, "loda_bucket_max_point_id", str(b["max_provenance"]["point_id"]))
-        _add(bs, "loda_bucket_mean_value", str(b["mean_value"]))
+        if export_verification == "source_rederived":
+            _add(bs, "loda_bucket_mean_value", str(b["mean_value"]))
+            _add(bs, "loda_bucket_mean_verification", "source_rederived")
+        elif b["count"] <= 2:
+            _add(bs, "loda_bucket_mean_value", str(b["mean_value"]))
+            _add(bs, "loda_bucket_mean_verification", "rederived_from_exact_extremes")
+        else:
+            _add(bs, "loda_bucket_mean_value", "unknown_unverified_no_source")
+            _add(bs, "loda_bucket_mean_verification", "unverified_seal_only_no_source")
         _add(bs, "loda_bucket_contains_flagged", str(bool(b["contains_flagged"])).lower())
         _add(bs, "loda_bucket_flagged_count", str(b["flagged_count"]))
         _add(bs, "loda_bucket_absence_claimable", "false")
@@ -1503,6 +1525,12 @@ def export_lod_aggregation_kg_triples(
 
 def _base_projection(report: Mapping[str, Any], *, surface_name: str, verify_source: Mapping[str, Any] | None) -> dict[str, Any]:
     export_verification = _verify_for_export(report, verify_source=verify_source)
+    has_unverifiable_mean = export_verification != "source_rederived" and any(b["count"] >= 3 for b in report["buckets"])
+    mean_verification_mode = (
+        "source_rederived"
+        if export_verification == "source_rederived"
+        else ("unverified_seal_only_no_source" if has_unverifiable_mean else "rederived_from_exact_extremes")
+    )
     return {
         "surface": surface_name,
         "run_id": report["run_id"],
@@ -1523,6 +1551,8 @@ def _base_projection(report: Mapping[str, Any], *, surface_name: str, verify_sou
         "denominator": dict(report["denominator"]),
         "contradictions": list(report["contradictions"]),
         "export_verification": export_verification,
+        "bucket_means_verified": not has_unverifiable_mean,
+        "mean_verification_mode": mean_verification_mode,
         "seals_are_unkeyed_tamper_evidence": True,
         "absence_in_view_is_absence_in_data": False,
         "absence_claimable": False,

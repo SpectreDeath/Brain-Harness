@@ -56,6 +56,17 @@ AS_OF = "2026-12-27T12:00:00Z"
         "global_scope",
         "complete_view",
         "universe_view",
+        "fleetwhole",
+        "datasetwhole",
+        "entirety",
+        "wholeness",
+        "fleetentirety",
+        "datasetwholeness",
+        "wholedataset",
+        "globalview",
+        "allrecords",
+        "my_fleetwhole_view",
+        "case-datasetwhole",
     ],
 )
 def test_scope_tokens_detects_whole_and_synonym_components(scope: str) -> None:
@@ -69,7 +80,9 @@ def test_scope_tokens_detects_whole_and_synonym_components(scope: str) -> None:
         "",
         "   ",
         "totality",
+        "subtotal",
         "fulfillment",
+        "fulfilment",
         "subset",
         "subset_sample",
         "single_row_subset",
@@ -84,15 +97,23 @@ def test_scope_tokens_does_not_false_positive(scope: str | None) -> None:
 
 def test_spatial_scope_classifier_distinguishes_document_qualifiers() -> None:
     assert st.is_spatial_fleet_whole_scope("full_document") is False
+    assert st.is_spatial_fleet_whole_scope("fulldocument") is False
     assert st.is_spatial_fleet_whole_scope("entire_document") is False
+    assert st.is_spatial_fleet_whole_scope("entiredocument") is False
     assert st.is_spatial_fleet_whole_scope("whole_document") is False
     assert st.is_whole_document_scope("full_document") is True
+    assert st.is_whole_document_scope("fulldocument") is True
     assert st.is_whole_document_scope("entire-document") is True
     assert st.is_whole_document_scope("totality") is False
     assert st.is_spatial_fleet_whole_scope("entire_dataset") is True
+    assert st.is_spatial_fleet_whole_scope("datasetwhole") is True
+    assert st.is_spatial_fleet_whole_scope("fleetwhole") is True
+    assert st.is_spatial_fleet_whole_scope("entirety") is True
+    assert st.is_spatial_fleet_whole_scope("wholeness") is True
     assert st.is_spatial_fleet_whole_scope("total") is True
     assert st.is_spatial_fleet_whole_scope("Full Dataset") is True
     assert st.is_spatial_fleet_whole_scope("fleet_document") is True
+    assert st.is_spatial_fleet_whole_scope("fleetdocument") is True
 
 
 def test_all_scope_accepting_compose_modules_share_normalizer() -> None:
@@ -117,3 +138,36 @@ def test_all_scope_accepting_compose_modules_share_normalizer() -> None:
     )
     assert r_sp["claim_blocked"] is True
     assert "subset_presented_as_fleet_whole" in r_sp["contradictions"]
+
+
+@pytest.mark.parametrize("scope", ["fleetwhole", "datasetwhole", "entirety", "wholeness"])
+def test_concatenated_scope_escapes_blocked_across_wired_surfaces(scope: str) -> None:
+    r_as = asel.evaluate_adaptive_selector(
+        run_id="r-as-concat",
+        surface="webxtract",
+        as_of_utc=AS_OF,
+        declared_scope=scope,
+    )
+    assert r_as["claim_blocked"] is True
+    assert r_as["fleet_wide_verified"] is False
+    assert "subset_presented_as_fleet_whole" in r_as["contradictions"]
+
+    r_sp = sprov.evaluate_spatial_provenance(
+        run_id="r-sp-concat",
+        surface="knowledge_image",
+        as_of_utc=AS_OF,
+        declared_scope=scope,
+    )
+    assert r_sp["claim_blocked"] is True
+    assert r_sp["fleet_wide_verified"] is False
+    assert "subset_presented_as_fleet_whole" in r_sp["contradictions"]
+
+    r_tq = tquar.evaluate_tabular_quarantine(
+        run_id="r-tq-concat",
+        surface="corpus_ingest",
+        as_of_utc=AS_OF,
+        declared_scope=scope,
+    )
+    assert r_tq["claim_blocked"] is True
+    assert r_tq["fleet_wide_verified"] is False
+    assert "subset_presented_as_fleet_whole" in r_tq["contradictions"]

@@ -31,6 +31,8 @@ FLEET_WHOLE_SCOPE_TOKENS: frozenset[str] = frozenset(
         "global",
         "complete",
         "everything",
+        "entirety",
+        "wholeness",
     }
 )
 
@@ -39,6 +41,8 @@ FLEET_WHOLE_COMPOUND_KEYS: frozenset[str] = frozenset(
     {
         "fleetwide",
         "sitewide",
+        "fleetwhole",
+        "datasetwhole",
         "wholefleet",
         "entirefleet",
         "wholesystem",
@@ -54,6 +58,8 @@ FLEET_WHOLE_COMPOUND_KEYS: frozenset[str] = frozenset(
         "allbuckets",
         "allpoints",
         "everything",
+        "entirety",
+        "wholeness",
         "fulldataset",
         "entiredataset",
         "wholedataset",
@@ -71,6 +77,8 @@ WHOLE_DOCUMENT_SCOPE_TOKENS: frozenset[str] = frozenset(
         "whole",
         "total",
         "everything",
+        "entirety",
+        "wholeness",
     }
 )
 
@@ -83,10 +91,122 @@ WHOLE_DOCUMENT_COMPOUND_KEYS: frozenset[str] = frozenset(
         "wholedocument",
         "totaldocument",
         "everything",
+        "entirety",
+        "wholeness",
     }
 )
 
 _DOCUMENT_QUALIFIERS: frozenset[str] = frozenset({"document", "doc", "page", "pages", "passages"})
+
+# Closed vocabulary for segmenting concatenated scope compounds (e.g. "fleetwhole",
+# "datasetwhole", "wholedataset", "globalview") without substring false positives.
+# Intentionally omits affixes like "sub", "ity", "ment", "ful" so "subtotal",
+# "totality", and "fulfillment" do not segment into whole-scope claims.
+_COMPOUND_SEGMENT_VOCAB: frozenset[str] = (
+    FLEET_WHOLE_SCOPE_TOKENS
+    | frozenset(
+        {
+            "artifact",
+            "artifacts",
+            "batch",
+            "bucket",
+            "buckets",
+            "catalog",
+            "catalogue",
+            "cluster",
+            "collection",
+            "column",
+            "columns",
+            "corpus",
+            "coverage",
+            "data",
+            "dataset",
+            "datasets",
+            "doc",
+            "docs",
+            "document",
+            "documents",
+            "dump",
+            "entry",
+            "entries",
+            "env",
+            "environment",
+            "event",
+            "events",
+            "export",
+            "field",
+            "fields",
+            "file",
+            "files",
+            "graph",
+            "inbox",
+            "index",
+            "input",
+            "inputs",
+            "inventory",
+            "item",
+            "items",
+            "ledger",
+            "list",
+            "listing",
+            "log",
+            "logs",
+            "manifest",
+            "metric",
+            "metrics",
+            "only",
+            "org",
+            "output",
+            "outputs",
+            "page",
+            "pages",
+            "passage",
+            "passages",
+            "point",
+            "points",
+            "project",
+            "queue",
+            "queues",
+            "range",
+            "record",
+            "records",
+            "region",
+            "repo",
+            "report",
+            "result",
+            "results",
+            "row",
+            "rows",
+            "scope",
+            "scopes",
+            "section",
+            "sections",
+            "series",
+            "set",
+            "sets",
+            "site",
+            "snapshot",
+            "span",
+            "store",
+            "summary",
+            "surface",
+            "surfaces",
+            "system",
+            "systems",
+            "table",
+            "tables",
+            "task",
+            "tasks",
+            "tenant",
+            "view",
+            "views",
+            "wide",
+            "workspace",
+        }
+    )
+)
+_MAX_COMPOUND_TOKEN_LEN = 64
+_MAX_SEG_WORD_LEN = max(len(w) for w in _COMPOUND_SEGMENT_VOCAB)
 
 
 def normalize_scope_tokens(raw: str) -> tuple[str, ...]:
@@ -104,23 +224,63 @@ def collapsed_scope_key(raw: str) -> str:
     return _NON_ALNUM_RX.sub("", raw.lower())
 
 
+def _segment_compound_token(tok: str) -> tuple[str, ...] | None:
+    """Segment a spaceless alphanumeric token into exact closed-vocabulary parts, or None."""
+    n = len(tok)
+    if n < 4 or n > _MAX_COMPOUND_TOKEN_LEN or tok in _COMPOUND_SEGMENT_VOCAB:
+        return None
+    dp: list[tuple[str, ...] | None] = [None] * (n + 1)
+    dp[0] = ()
+    for i in range(n):
+        if dp[i] is None:
+            continue
+        hi = min(n, i + _MAX_SEG_WORD_LEN)
+        for j in range(i + 2, hi + 1):
+            word = tok[i:j]
+            if word in _COMPOUND_SEGMENT_VOCAB and dp[j] is None:
+                dp[j] = dp[i] + (word,)  # type: ignore[operator]
+    res = dp[n]
+    if res is not None and len(res) >= 2:
+        return res
+    return None
+
+
+def _expanded_scope_tokens(raw: str) -> tuple[str, ...]:
+    """Normalize scope tokens and expand concatenated vocabulary compounds."""
+    base = normalize_scope_tokens(raw)
+    if not base:
+        return ()
+    expanded: list[str] = []
+    for tok in base:
+        parts = _segment_compound_token(tok)
+        if parts is not None:
+            expanded.extend(parts)
+        else:
+            expanded.append(tok)
+    return tuple(expanded)
+
+
 def is_fleet_whole_scope(raw: str | None) -> bool:
     """Return True iff *raw* claims fleet/whole/entire/total/full/all/universe/global/complete scope."""
     if not isinstance(raw, str):
         return False
-    tokens = normalize_scope_tokens(raw)
+    tokens = _expanded_scope_tokens(raw)
     if not tokens:
         return False
     if any(tok in FLEET_WHOLE_SCOPE_TOKENS for tok in tokens):
         return True
-    return collapsed_scope_key(raw) in FLEET_WHOLE_COMPOUND_KEYS
+    collapsed = collapsed_scope_key(raw)
+    if collapsed in FLEET_WHOLE_COMPOUND_KEYS:
+        return True
+    seg = _segment_compound_token(collapsed)
+    return bool(seg and any(tok in FLEET_WHOLE_SCOPE_TOKENS for tok in seg))
 
 
 def is_spatial_fleet_whole_scope(raw: str | None) -> bool:
     """Fleet-whole classifier for single-document surfaces (distinguishes ``full_document``)."""
     if not isinstance(raw, str):
         return False
-    tokens = normalize_scope_tokens(raw)
+    tokens = _expanded_scope_tokens(raw)
     if not tokens:
         return False
     token_set = frozenset(tokens)
@@ -136,9 +296,13 @@ def is_whole_document_scope(raw: str | None) -> bool:
     """Return True iff *raw* claims whole-document extraction coverage."""
     if not isinstance(raw, str):
         return False
-    tokens = normalize_scope_tokens(raw)
+    tokens = _expanded_scope_tokens(raw)
     if not tokens:
         return False
     if any(tok in WHOLE_DOCUMENT_SCOPE_TOKENS for tok in tokens):
         return True
-    return collapsed_scope_key(raw) in WHOLE_DOCUMENT_COMPOUND_KEYS
+    collapsed = collapsed_scope_key(raw)
+    if collapsed in WHOLE_DOCUMENT_COMPOUND_KEYS:
+        return True
+    seg = _segment_compound_token(collapsed)
+    return bool(seg and any(tok in WHOLE_DOCUMENT_SCOPE_TOKENS for tok in seg))

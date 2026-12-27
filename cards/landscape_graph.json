@@ -2960,7 +2960,8 @@
         "spatial-provenance",
         "adaptive-selector",
         "queue-schedule",
-        "tabular-quarantine"
+        "tabular-quarantine",
+        "lod-aggregation"
       ],
       "domain_tags": [
         "runtime",
@@ -16144,5 +16145,5 @@
       }
     }
   ],
-  "landscape_sha256": "70fca0604c54afccbd5266cd96b7ea656f337cf6859245d5eeffc1cae38787cb"
+  "landscape_sha256": "5b34718b023087a2cc72661dd8f4a942dcfb05465eb23bfd04862b275dce455e"
 }

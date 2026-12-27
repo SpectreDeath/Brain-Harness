@@ -258,13 +258,30 @@ def test_scope_synonyms_labels_stale_future_forgery_and_replay() -> None:
     s = _series(resolution=10)
     pts = _sample_points()
 
-    # Token-normalized scope synonyms blocked; totality does not false-positive.
-    for sc in ("whole", "entire", "total", "full", "fleet", "entire_dataset", "entire-dataset", "Full Dataset", "global_view", "universe", "complete"):
+    # Token-normalized scope synonyms (including concatenated compounds) blocked; controls do not false-positive.
+    for sc in (
+        "whole",
+        "entire",
+        "total",
+        "full",
+        "fleet",
+        "entire_dataset",
+        "entire-dataset",
+        "Full Dataset",
+        "global_view",
+        "universe",
+        "complete",
+        "fleetwhole",
+        "datasetwhole",
+        "entirety",
+        "wholeness",
+    ):
         r = la.evaluate_lod_aggregation(run_id="r-sc", surface="knowledge_image", series=s, points=pts, as_of_utc=AS_OF, declared_scope=sc)
         assert r["verdict"] == "incomplete", f"scope={sc!r}"
         assert r["claim_blocked"] is True
+        assert r["fleet_wide_verified"] is False
         assert "subset_presented_as_fleet_whole" in r["contradictions"]
-    for benign_sc in ("totality", "subset_view", "sample_window"):
+    for benign_sc in ("totality", "subtotal", "fulfillment", "subset_sample", "subset_view", "sample_window"):
         r_ok = la.evaluate_lod_aggregation(run_id="r-ok-sc", surface="knowledge_image", series=s, points=pts, as_of_utc=AS_OF, declared_scope=benign_sc)
         assert r_ok["verdict"] == "complete_aggregated"
 
@@ -390,3 +407,76 @@ def test_scope_synonyms_labels_stale_future_forgery_and_replay() -> None:
         "live_dashboard_streaming_socket",
     ):
         assert marker in c_a
+
+
+def test_no_source_bucket_mean_forge_and_optimal_label_residuals() -> None:
+    s = _series(resolution=10)
+    pts = _sample_points()
+    r_ok = la.evaluate_lod_aggregation(run_id="r-mean-ok", surface="knowledge_image", series=s, points=pts, as_of_utc=AS_OF)
+    src = {"run_id": "r-mean-ok", "surface": "knowledge_image", "series": s, "points": pts, "as_of_utc": AS_OF}
+
+    # 1. Forged mean outside [min, max] raises outright (no-source & source).
+    forged_oob = copy.deepcopy(r_ok)
+    forged_oob["buckets"][0]["mean_value"] = 99.0
+    forged_oob["evaluation_seal"] = la.compute_evaluation_seal(forged_oob)
+    with pytest.raises(la.LodAggregationFailure, match="outside \\[min_value, max_value\\]"):
+        la.export_lod_aggregation_kg_triples(forged_oob)
+
+    # 2. Forged mean inside [min, max] but outside mathematically feasible range for count=3 (min=10, max=30 -> [16.666667, 23.333333]).
+    forged_infeas = copy.deepcopy(r_ok)
+    forged_infeas["buckets"][0]["mean_value"] = 12.0
+    forged_infeas["evaluation_seal"] = la.compute_evaluation_seal(forged_infeas)
+    with pytest.raises(la.LodAggregationFailure, match="feasible range"):
+        la.export_lod_aggregation_kg_triples(forged_infeas)
+
+    # 3. Forged two-point bucket mean (bucket 1 has pts [12.5, 17.5], true mean=15.0) raises no-source.
+    forged_b2 = copy.deepcopy(r_ok)
+    forged_b2["buckets"][1]["mean_value"] = 16.0
+    forged_b2["evaluation_seal"] = la.compute_evaluation_seal(forged_b2)
+    with pytest.raises(la.LodAggregationFailure, match="two-point bucket.mean_value"):
+        la.export_lod_aggregation_kg_triples(forged_b2)
+
+    # 4. Forged three-point bucket mean INSIDE feasible range (22.0 instead of 20.0), re-sealed:
+    #    - Source verification rejects outright.
+    #    - No-source KG export MUST NOT project 22.0; marks unknown/unverified seal-only.
+    #    - No-source projections mark bucket_means_verified=False and seal-only mode.
+    forged_in = copy.deepcopy(r_ok)
+    forged_in["buckets"][0]["mean_value"] = 22.0
+    forged_in["evaluation_seal"] = la.compute_evaluation_seal(forged_in)
+    with pytest.raises(la.LodAggregationFailure, match="rederivation_mismatch"):
+        la.export_lod_aggregation_kg_triples(forged_in, verify_source=src)
+
+    kg_nosrc = la.export_lod_aggregation_kg_triples(forged_in)
+    assert kg_nosrc["export_verification"] == "seal_and_shape_only_not_source_rederived"
+    b0_subj = "lod_agg:r-mean-ok:bucket:0"
+    b0_mean = [t["object"] for t in kg_nosrc["triples"] if t["subject"] == b0_subj and t["predicate"] == "loda_bucket_mean_value"]
+    b0_mver = [t["object"] for t in kg_nosrc["triples"] if t["subject"] == b0_subj and t["predicate"] == "loda_bucket_mean_verification"]
+    assert b0_mean == ["unknown_unverified_no_source"]
+    assert b0_mver == ["unverified_seal_only_no_source"]
+    # Two-point bucket (bucket 2) is exact from extremes.
+    b2_subj = "lod_agg:r-mean-ok:bucket:2"
+    b2_mean = [t["object"] for t in kg_nosrc["triples"] if t["subject"] == b2_subj and t["predicate"] == "loda_bucket_mean_value"]
+    b2_mver = [t["object"] for t in kg_nosrc["triples"] if t["subject"] == b2_subj and t["predicate"] == "loda_bucket_mean_verification"]
+    assert b2_mean == ["15.0"]
+    assert b2_mver == ["rederived_from_exact_extremes"]
+
+    for proj_fn in (la.project_to_knowledge_image, la.project_to_budget_ledger, la.project_to_corpus_ingest):
+        proj = proj_fn(forged_in)
+        assert proj["bucket_means_verified"] is False
+        assert proj["mean_verification_mode"] == "unverified_seal_only_no_source"
+        proj_src = proj_fn(r_ok, verify_source=src)
+        assert proj_src["bucket_means_verified"] is True
+        assert proj_src["mean_verification_mode"] == "source_rederived"
+
+    # 5. Favourable label "optimal!" on flagged series is contradicted; verdict stays partial_flagged_anomalies.
+    pts_flag = [
+        la.build_point(point_id="p-n1", x=0, y=10, captured_at_utc=T1, source_ref="src:opt#1"),
+        la.build_point(point_id="p-sp", x=1, y=900, captured_at_utc=T1, source_ref="src:opt#2", flagged=True, flag_reason="spike"),
+    ]
+    r_opt = la.evaluate_lod_aggregation(
+        run_id="r-opt", surface="budget_ledger", series=s, points=pts_flag, as_of_utc=AS_OF, declared_label="optimal!"
+    )
+    assert r_opt["verdict"] == "partial_flagged_anomalies"
+    assert r_opt["claim_blocked"] is True
+    assert r_opt["label_contradicts_shape"] is True
+    assert "favourable_label_optimal_contradicts_partial_flagged_anomalies" in r_opt["contradictions"]
