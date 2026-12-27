@@ -107,6 +107,13 @@ from .derived_recompute import (
     evaluate_derived_recompute_manifest,
     run_derived_recompute_manifest,
 )
+from .spatial_provenance import (
+    SPATIAL_PROVENANCE_FACET_SCHEMA,
+    SPATIAL_PROVENANCE_MANIFEST_SCHEMA,
+    SPATIAL_PROVENANCE_PIPELINE_REPORT_SCHEMA,
+    evaluate_spatial_provenance_manifest,
+    run_spatial_provenance_manifest,
+)
 from .destructive_guard import (
     DESTRUCTIVE_GUARD_REPORT_SCHEMA,
     DESTRUCTIVE_GUARD_SCHEMA,
@@ -815,5 +822,10 @@ __all__ = [
     "DERIVED_RECOMPUTE_PIPELINE_REPORT_SCHEMA",
     "evaluate_derived_recompute_manifest",
     "run_derived_recompute_manifest",
+    "SPATIAL_PROVENANCE_FACET_SCHEMA",
+    "SPATIAL_PROVENANCE_MANIFEST_SCHEMA",
+    "SPATIAL_PROVENANCE_PIPELINE_REPORT_SCHEMA",
+    "evaluate_spatial_provenance_manifest",
+    "run_spatial_provenance_manifest",
     "wrap_untrusted_output",
 ]

@@ -320,3 +320,14 @@ entrypoints:
         fixtures/derived_recompute_manifest.json --as-of 2026-12-27T12:00:00Z --detail summary
       workdir: .
       expected_output: Case-DerivedRecompute-1
+  spatial-provenance-fixtures:
+    description: Evaluate spatial-provenance document extraction (completed native
+      verified, partial OCR uncertain, blocked OCR labelled native, incomplete missing
+      bbox, blocked bbox out of page, unknown unsupported format) across knowledge_image,
+      webxtract, and corpus_ingest with source-rederived KG export.
+    write_path: false
+    steps:
+    - command: python .agents/skills/shim-harness-governor/scripts/gov_cli.py spatial-provenance
+        fixtures/spatial_provenance_manifest.json --as-of 2026-12-27T12:00:00Z --detail summary
+      workdir: .
+      expected_output: Case-SpatialProvenance-1

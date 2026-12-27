@@ -1,8 +1,8 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 75,
-  "updated_at_utc": "2026-12-27T12:45:00Z",
+  "connection_count": 76,
+  "updated_at_utc": "2026-12-27T13:00:00Z",
   "roots": [],
   "connections": [
     {
@@ -671,6 +671,17 @@
       "description": "Bound fixture harness-runtime-governor/fixtures/regime_defaults_manifest.json",
       "expected_sha256": "5da206d48267d7b9b0d317671260d3eeb93b61a49901e0f8414c086db4e8d51a",
       "bound_at_utc": "2026-12-26T22:15:00Z"
+    },
+    {
+      "name": "runtime-governor-spatial-provenance-manifest-json",
+      "ref": "conn:runtime-governor-spatial-provenance-manifest-json",
+      "kind": "json",
+      "root_id": null,
+      "path": "harness-runtime-governor/fixtures/spatial_provenance_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-runtime-governor/fixtures/spatial_provenance_manifest.json",
+      "expected_sha256": "ae39374cf9541d15b7f2454ae0d52687f59aa70e8298076f8dc68d7b3db99a9b",
+      "bound_at_utc": "2026-12-27T13:00:00Z"
     },
     {
       "name": "runtime-governor-speculative-draft-manifest-json",

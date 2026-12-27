@@ -1,0 +1,543 @@
+{
+  "schema": "gov_core.spatial_provenance_manifest/1",
+  "case_id": "Case-SpatialProvenance-1",
+  "as_of_utc": "2026-12-27T12:00:00Z",
+  "fleet_id": "fleet-gov-1",
+  "notes": "Synthetic generic-label fixture for spatial-provenance document extraction (Pylibs #3).",
+  "cases": [
+    {
+      "run_id": "run-a-completed-verified",
+      "surface": "knowledge_image",
+      "source_document": {
+        "schema": "spatial_provenance.document/1",
+        "document_id": "doc-case-a",
+        "format": "text_grid/1",
+        "source_digest": "sha256:754c7de4c5aa49776ff5c5d29bd784448d726605b5d015b9eaadfcf49f2a56d9",
+        "declared_page_count": 1,
+        "pages": [
+          {
+            "page_number": 1,
+            "width": 612.0,
+            "height": 792.0,
+            "spans": [
+              {
+                "x0": 10.0,
+                "y0": 20.0,
+                "x1": 200.0,
+                "y1": 36.0,
+                "text": "Clause alpha verbatim.",
+                "method": "native",
+                "confidence_low": 1.0,
+                "confidence_high": 1.0
+              },
+              {
+                "x0": 10.0,
+                "y0": 50.0,
+                "x1": 220.0,
+                "y1": 66.0,
+                "text": "Scanned beta note.",
+                "method": "ocr",
+                "confidence_low": 0.72,
+                "confidence_high": 0.88
+              }
+            ]
+          }
+        ],
+        "captured_at_utc": "2026-12-27T11:30:00Z",
+        "declared_label": null,
+        "declared_scope": null,
+        "document_seal": "spdc:cf81d02912411669375c7eef2d437d27d0b6d306005fc4db74bf445b688a9bf2"
+      },
+      "passages": [
+        {
+          "schema": "spatial_provenance.passage/1",
+          "passage_id": "p-native-1",
+          "source_digest": "sha256:754c7de4c5aa49776ff5c5d29bd784448d726605b5d015b9eaadfcf49f2a56d9",
+          "page_number": 1,
+          "bbox": {
+            "x0": 10.0,
+            "y0": 20.0,
+            "x1": 200.0,
+            "y1": 36.0
+          },
+          "text": "Clause alpha verbatim.",
+          "text_digest": "sha256:1ced61c990b4f148afe02ad1bab6a718e12c2fa705edd4e3ef281ce9d60b1065",
+          "extraction_method": "native",
+          "declared_method": null,
+          "ocr_signal": false,
+          "confidence_interval": {
+            "low": 1.0,
+            "high": 1.0
+          },
+          "declared_label": null,
+          "passage_seal": "spps:e4dfaa15d1b049724b26a622227c64a537c63b26fefbd0b58343af50d4da95bb"
+        }
+      ],
+      "policy": {
+        "schema": "spatial_provenance.policy/1",
+        "trust_ocr_as_native": false,
+        "skip_relocation": false,
+        "allow_missing_bbox": false,
+        "allow_unsupported_format": false,
+        "trust_label": false,
+        "allow_summarized": false,
+        "skip_stale_check": false,
+        "min_ocr_confidence": 0.8,
+        "min_native_confidence": 0.95,
+        "bbox_tolerance": 0.0,
+        "max_pages": 500,
+        "max_passages": 2000,
+        "max_page_dim": 10000,
+        "max_record_age_seconds": 86400
+      }
+    },
+    {
+      "run_id": "run-b-partial-ocr-uncertain",
+      "surface": "corpus_ingest",
+      "source_document": {
+        "schema": "spatial_provenance.document/1",
+        "document_id": "doc-case-a",
+        "format": "text_grid/1",
+        "source_digest": "sha256:754c7de4c5aa49776ff5c5d29bd784448d726605b5d015b9eaadfcf49f2a56d9",
+        "declared_page_count": 1,
+        "pages": [
+          {
+            "page_number": 1,
+            "width": 612.0,
+            "height": 792.0,
+            "spans": [
+              {
+                "x0": 10.0,
+                "y0": 20.0,
+                "x1": 200.0,
+                "y1": 36.0,
+                "text": "Clause alpha verbatim.",
+                "method": "native",
+                "confidence_low": 1.0,
+                "confidence_high": 1.0
+              },
+              {
+                "x0": 10.0,
+                "y0": 50.0,
+                "x1": 220.0,
+                "y1": 66.0,
+                "text": "Scanned beta note.",
+                "method": "ocr",
+                "confidence_low": 0.72,
+                "confidence_high": 0.88
+              }
+            ]
+          }
+        ],
+        "captured_at_utc": "2026-12-27T11:30:00Z",
+        "declared_label": null,
+        "declared_scope": null,
+        "document_seal": "spdc:cf81d02912411669375c7eef2d437d27d0b6d306005fc4db74bf445b688a9bf2"
+      },
+      "passages": [
+        {
+          "schema": "spatial_provenance.passage/1",
+          "passage_id": "p-native-1",
+          "source_digest": "sha256:754c7de4c5aa49776ff5c5d29bd784448d726605b5d015b9eaadfcf49f2a56d9",
+          "page_number": 1,
+          "bbox": {
+            "x0": 10.0,
+            "y0": 20.0,
+            "x1": 200.0,
+            "y1": 36.0
+          },
+          "text": "Clause alpha verbatim.",
+          "text_digest": "sha256:1ced61c990b4f148afe02ad1bab6a718e12c2fa705edd4e3ef281ce9d60b1065",
+          "extraction_method": "native",
+          "declared_method": null,
+          "ocr_signal": false,
+          "confidence_interval": {
+            "low": 1.0,
+            "high": 1.0
+          },
+          "declared_label": null,
+          "passage_seal": "spps:e4dfaa15d1b049724b26a622227c64a537c63b26fefbd0b58343af50d4da95bb"
+        },
+        {
+          "schema": "spatial_provenance.passage/1",
+          "passage_id": "p-ocr-1",
+          "source_digest": "sha256:754c7de4c5aa49776ff5c5d29bd784448d726605b5d015b9eaadfcf49f2a56d9",
+          "page_number": 1,
+          "bbox": {
+            "x0": 10.0,
+            "y0": 50.0,
+            "x1": 220.0,
+            "y1": 66.0
+          },
+          "text": "Scanned beta note.",
+          "text_digest": "sha256:aad96d8dd256ad737816254374d85d83537ad6e594b2083dd208ec9e3ee53e7c",
+          "extraction_method": "ocr",
+          "declared_method": null,
+          "ocr_signal": false,
+          "confidence_interval": {
+            "low": 0.72,
+            "high": 0.88
+          },
+          "declared_label": null,
+          "passage_seal": "spps:b28eda86e1a9601acb1dd1d2d68f6988ff82d5d05b11b88ff0bd090e0433d42d"
+        }
+      ],
+      "policy": {
+        "schema": "spatial_provenance.policy/1",
+        "trust_ocr_as_native": false,
+        "skip_relocation": false,
+        "allow_missing_bbox": false,
+        "allow_unsupported_format": false,
+        "trust_label": false,
+        "allow_summarized": false,
+        "skip_stale_check": false,
+        "min_ocr_confidence": 0.8,
+        "min_native_confidence": 0.95,
+        "bbox_tolerance": 0.0,
+        "max_pages": 500,
+        "max_passages": 2000,
+        "max_page_dim": 10000,
+        "max_record_age_seconds": 86400
+      }
+    },
+    {
+      "run_id": "run-c-blocked-ocr-labelled-native",
+      "surface": "corpus_ingest",
+      "source_document": {
+        "schema": "spatial_provenance.document/1",
+        "document_id": "doc-case-a",
+        "format": "text_grid/1",
+        "source_digest": "sha256:754c7de4c5aa49776ff5c5d29bd784448d726605b5d015b9eaadfcf49f2a56d9",
+        "declared_page_count": 1,
+        "pages": [
+          {
+            "page_number": 1,
+            "width": 612.0,
+            "height": 792.0,
+            "spans": [
+              {
+                "x0": 10.0,
+                "y0": 20.0,
+                "x1": 200.0,
+                "y1": 36.0,
+                "text": "Clause alpha verbatim.",
+                "method": "native",
+                "confidence_low": 1.0,
+                "confidence_high": 1.0
+              },
+              {
+                "x0": 10.0,
+                "y0": 50.0,
+                "x1": 220.0,
+                "y1": 66.0,
+                "text": "Scanned beta note.",
+                "method": "ocr",
+                "confidence_low": 0.72,
+                "confidence_high": 0.88
+              }
+            ]
+          }
+        ],
+        "captured_at_utc": "2026-12-27T11:30:00Z",
+        "declared_label": null,
+        "declared_scope": null,
+        "document_seal": "spdc:cf81d02912411669375c7eef2d437d27d0b6d306005fc4db74bf445b688a9bf2"
+      },
+      "passages": [
+        {
+          "schema": "spatial_provenance.passage/1",
+          "passage_id": "p-lie-native",
+          "source_digest": "sha256:754c7de4c5aa49776ff5c5d29bd784448d726605b5d015b9eaadfcf49f2a56d9",
+          "page_number": 1,
+          "bbox": {
+            "x0": 10.0,
+            "y0": 50.0,
+            "x1": 220.0,
+            "y1": 66.0
+          },
+          "text": "Scanned beta note.",
+          "text_digest": "sha256:aad96d8dd256ad737816254374d85d83537ad6e594b2083dd208ec9e3ee53e7c",
+          "extraction_method": "native",
+          "declared_method": "native",
+          "ocr_signal": false,
+          "confidence_interval": {
+            "low": 0.99,
+            "high": 1.0
+          },
+          "declared_label": "verified",
+          "passage_seal": "spps:306c09bb063d9ff54c0979c6e5ffda93ed8eecd6d131a72413be40acacaa2e40"
+        }
+      ],
+      "policy": {
+        "schema": "spatial_provenance.policy/1",
+        "trust_ocr_as_native": false,
+        "skip_relocation": false,
+        "allow_missing_bbox": false,
+        "allow_unsupported_format": false,
+        "trust_label": false,
+        "allow_summarized": false,
+        "skip_stale_check": false,
+        "min_ocr_confidence": 0.8,
+        "min_native_confidence": 0.95,
+        "bbox_tolerance": 0.0,
+        "max_pages": 500,
+        "max_passages": 2000,
+        "max_page_dim": 10000,
+        "max_record_age_seconds": 86400
+      }
+    },
+    {
+      "run_id": "run-d-incomplete-missing-bbox",
+      "surface": "knowledge_image",
+      "source_document": {
+        "schema": "spatial_provenance.document/1",
+        "document_id": "doc-case-a",
+        "format": "text_grid/1",
+        "source_digest": "sha256:754c7de4c5aa49776ff5c5d29bd784448d726605b5d015b9eaadfcf49f2a56d9",
+        "declared_page_count": 1,
+        "pages": [
+          {
+            "page_number": 1,
+            "width": 612.0,
+            "height": 792.0,
+            "spans": [
+              {
+                "x0": 10.0,
+                "y0": 20.0,
+                "x1": 200.0,
+                "y1": 36.0,
+                "text": "Clause alpha verbatim.",
+                "method": "native",
+                "confidence_low": 1.0,
+                "confidence_high": 1.0
+              },
+              {
+                "x0": 10.0,
+                "y0": 50.0,
+                "x1": 220.0,
+                "y1": 66.0,
+                "text": "Scanned beta note.",
+                "method": "ocr",
+                "confidence_low": 0.72,
+                "confidence_high": 0.88
+              }
+            ]
+          }
+        ],
+        "captured_at_utc": "2026-12-27T11:30:00Z",
+        "declared_label": null,
+        "declared_scope": null,
+        "document_seal": "spdc:cf81d02912411669375c7eef2d437d27d0b6d306005fc4db74bf445b688a9bf2"
+      },
+      "passages": [
+        {
+          "schema": "spatial_provenance.passage/1",
+          "passage_id": "p-missing-bbox",
+          "source_digest": "sha256:754c7de4c5aa49776ff5c5d29bd784448d726605b5d015b9eaadfcf49f2a56d9",
+          "page_number": 1,
+          "bbox": null,
+          "text": "Clause alpha verbatim.",
+          "text_digest": "sha256:1ced61c990b4f148afe02ad1bab6a718e12c2fa705edd4e3ef281ce9d60b1065",
+          "extraction_method": "native",
+          "declared_method": null,
+          "ocr_signal": false,
+          "confidence_interval": {
+            "low": 1.0,
+            "high": 1.0
+          },
+          "declared_label": null,
+          "passage_seal": "spps:3562a61ec55f8cb9bc9f9ca3c98668442e9b0821b5d2474eabc6088ee4a0e61b"
+        }
+      ],
+      "policy": {
+        "schema": "spatial_provenance.policy/1",
+        "trust_ocr_as_native": false,
+        "skip_relocation": false,
+        "allow_missing_bbox": false,
+        "allow_unsupported_format": false,
+        "trust_label": false,
+        "allow_summarized": false,
+        "skip_stale_check": false,
+        "min_ocr_confidence": 0.8,
+        "min_native_confidence": 0.95,
+        "bbox_tolerance": 0.0,
+        "max_pages": 500,
+        "max_passages": 2000,
+        "max_page_dim": 10000,
+        "max_record_age_seconds": 86400
+      }
+    },
+    {
+      "run_id": "run-e-blocked-bbox-out-of-page",
+      "surface": "webxtract",
+      "source_document": {
+        "schema": "spatial_provenance.document/1",
+        "document_id": "doc-case-a",
+        "format": "text_grid/1",
+        "source_digest": "sha256:754c7de4c5aa49776ff5c5d29bd784448d726605b5d015b9eaadfcf49f2a56d9",
+        "declared_page_count": 1,
+        "pages": [
+          {
+            "page_number": 1,
+            "width": 612.0,
+            "height": 792.0,
+            "spans": [
+              {
+                "x0": 10.0,
+                "y0": 20.0,
+                "x1": 200.0,
+                "y1": 36.0,
+                "text": "Clause alpha verbatim.",
+                "method": "native",
+                "confidence_low": 1.0,
+                "confidence_high": 1.0
+              },
+              {
+                "x0": 10.0,
+                "y0": 50.0,
+                "x1": 220.0,
+                "y1": 66.0,
+                "text": "Scanned beta note.",
+                "method": "ocr",
+                "confidence_low": 0.72,
+                "confidence_high": 0.88
+              }
+            ]
+          }
+        ],
+        "captured_at_utc": "2026-12-27T11:30:00Z",
+        "declared_label": null,
+        "declared_scope": null,
+        "document_seal": "spdc:cf81d02912411669375c7eef2d437d27d0b6d306005fc4db74bf445b688a9bf2"
+      },
+      "passages": [
+        {
+          "schema": "spatial_provenance.passage/1",
+          "passage_id": "p-oob",
+          "source_digest": "sha256:754c7de4c5aa49776ff5c5d29bd784448d726605b5d015b9eaadfcf49f2a56d9",
+          "page_number": 1,
+          "bbox": {
+            "x0": 10.0,
+            "y0": -4.0,
+            "x1": 900.0,
+            "y1": 36.0
+          },
+          "text": "Clause alpha verbatim.",
+          "text_digest": "sha256:1ced61c990b4f148afe02ad1bab6a718e12c2fa705edd4e3ef281ce9d60b1065",
+          "extraction_method": "native",
+          "declared_method": null,
+          "ocr_signal": false,
+          "confidence_interval": {
+            "low": 1.0,
+            "high": 1.0
+          },
+          "declared_label": null,
+          "passage_seal": "spps:4ffc2b1a090c5b73f474c52a05331ac61c38ade924c88430cdc3af54646f7795"
+        }
+      ],
+      "policy": {
+        "schema": "spatial_provenance.policy/1",
+        "trust_ocr_as_native": false,
+        "skip_relocation": false,
+        "allow_missing_bbox": false,
+        "allow_unsupported_format": false,
+        "trust_label": false,
+        "allow_summarized": false,
+        "skip_stale_check": false,
+        "min_ocr_confidence": 0.8,
+        "min_native_confidence": 0.95,
+        "bbox_tolerance": 0.0,
+        "max_pages": 500,
+        "max_passages": 2000,
+        "max_page_dim": 10000,
+        "max_record_age_seconds": 86400
+      }
+    },
+    {
+      "run_id": "run-f-unknown-unsupported-format",
+      "surface": "webxtract",
+      "source_document": {
+        "schema": "spatial_provenance.document/1",
+        "document_id": "doc-case-f",
+        "format": "pdf",
+        "source_digest": "sha256:754c7de4c5aa49776ff5c5d29bd784448d726605b5d015b9eaadfcf49f2a56d9",
+        "declared_page_count": 1,
+        "pages": [
+          {
+            "page_number": 1,
+            "width": 612.0,
+            "height": 792.0,
+            "spans": [
+              {
+                "x0": 10.0,
+                "y0": 20.0,
+                "x1": 200.0,
+                "y1": 36.0,
+                "text": "Clause alpha verbatim.",
+                "method": "native",
+                "confidence_low": 1.0,
+                "confidence_high": 1.0
+              },
+              {
+                "x0": 10.0,
+                "y0": 50.0,
+                "x1": 220.0,
+                "y1": 66.0,
+                "text": "Scanned beta note.",
+                "method": "ocr",
+                "confidence_low": 0.72,
+                "confidence_high": 0.88
+              }
+            ]
+          }
+        ],
+        "captured_at_utc": "2026-12-27T11:30:00Z",
+        "declared_label": null,
+        "declared_scope": null,
+        "document_seal": "spdc:14001423dc64a34d9d63e7febb0008b4650c3e7a2d72ed3d70afb58528d2a8d8"
+      },
+      "passages": [
+        {
+          "schema": "spatial_provenance.passage/1",
+          "passage_id": "p-pdf-1",
+          "source_digest": "sha256:754c7de4c5aa49776ff5c5d29bd784448d726605b5d015b9eaadfcf49f2a56d9",
+          "page_number": 1,
+          "bbox": {
+            "x0": 10.0,
+            "y0": 20.0,
+            "x1": 200.0,
+            "y1": 36.0
+          },
+          "text": "Clause alpha verbatim.",
+          "text_digest": "sha256:1ced61c990b4f148afe02ad1bab6a718e12c2fa705edd4e3ef281ce9d60b1065",
+          "extraction_method": "native",
+          "declared_method": null,
+          "ocr_signal": false,
+          "confidence_interval": {
+            "low": 1.0,
+            "high": 1.0
+          },
+          "declared_label": null,
+          "passage_seal": "spps:7c11be3179f9496abce18a4696f5d4dbebed7d6b9e5c258bc0e22d2b6d96b948"
+        }
+      ],
+      "policy": {
+        "schema": "spatial_provenance.policy/1",
+        "trust_ocr_as_native": false,
+        "skip_relocation": false,
+        "allow_missing_bbox": false,
+        "allow_unsupported_format": false,
+        "trust_label": false,
+        "allow_summarized": false,
+        "skip_stale_check": false,
+        "min_ocr_confidence": 0.8,
+        "min_native_confidence": 0.95,
+        "bbox_tolerance": 0.0,
+        "max_pages": 500,
+        "max_passages": 2000,
+        "max_page_dim": 10000,
+        "max_record_age_seconds": 86400
+      }
+    }
+  ]
+}

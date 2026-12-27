@@ -2956,7 +2956,8 @@
         "preflight-plan",
         "degradation-mode",
         "capability-meter",
-        "derived-recompute"
+        "derived-recompute",
+        "spatial-provenance"
       ],
       "domain_tags": [
         "runtime",
@@ -9479,6 +9480,17 @@
       "description": "Index Python symbols, imports, and call edges from a declared root using pure-stdlib ast (data parsed never executed, coverage-honest unknown unparsed files, absence not claimable), pack a sealed arch_core.bundle/2, and fuse typed code-graph triples into the Knowledge Graph.",
       "harnesses": [
         "harness-arch-modernizer",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
+      "recipe_id": "spatial_provenance_kg_chain",
+      "path": "recipes/spatial_provenance_kg_chain.json",
+      "description": "Evaluate spatial-provenance document extraction (completed native verified, partial OCR uncertain, blocked OCR labelled native, incomplete missing bbox, blocked bbox out of page, unknown unsupported format) across knowledge_image, webxtract, and corpus_ingest surfaces and fuse source-rederived verdicts verbatim into the Knowledge Graph.",
+      "harnesses": [
+        "harness-runtime-governor",
+        "harness-runtime-governor",
         "harness-knowledge-graph",
         "harness-knowledge-graph"
       ]
@@ -16085,5 +16097,5 @@
       }
     }
   ],
-  "landscape_sha256": "2ebeac5b504bfc2791ea299b457513a45ca772b9cd89da9f418daf403912db9a"
+  "landscape_sha256": "227a37a13d98272e83de841386fa44ed15dfad4e57fb929e2d9d3837a1030a12"
 }

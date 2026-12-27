@@ -1,0 +1,146 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "spatial_provenance_kg_chain",
+  "description": "Evaluate spatial-provenance document extraction (completed native verified, partial OCR uncertain, blocked OCR labelled native, incomplete missing bbox, blocked bbox out of page, unknown unsupported format) across knowledge_image, webxtract, and corpus_ingest surfaces and fuse source-rederived verdicts verbatim into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify bbox/page provenance, verbatim text preservation, OCR uncertainty disclosure, coordinate re-location, unsupported-format honesty, and verbatim source-rederived KG fusion.",
+    "tags": [
+      "spatial-provenance",
+      "bbox",
+      "ocr-uncertainty",
+      "knowledge-image",
+      "webxtract",
+      "corpus-ingest",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-27T12:00:00Z",
+    "last_receipt_id": "compb:dfea470cfa027e3df099358f45d0ca1627e53655fdc992afc7ab1d66cabd6f84",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "spatial_provenance",
+      "harness": "harness-runtime-governor",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "spatial-provenance",
+        "conn:runtime-governor-spatial-provenance-manifest-json",
+        "--as-of",
+        "2026-12-27T12:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "spatial_provenance_summary",
+      "harness": "harness-runtime-governor",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "spatial-provenance",
+        "conn:runtime-governor-spatial-provenance-manifest-json",
+        "--as-of",
+        "2026-12-27T12:00:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of spatial-provenance extraction, bbox re-location, OCR uncertainty, missing bbox, unsupported format, and wired surface projections."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.spatial_provenance.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "spatial_provenance_triples": {
+          "from": "spatial_provenance.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused source-rederived spatial-provenance verdicts, native/OCR/missing-bbox/mismatch counts, contradictions, and absence_claimable=false KG triples."
+    }
+  ],
+  "effects_strict": true
+}
