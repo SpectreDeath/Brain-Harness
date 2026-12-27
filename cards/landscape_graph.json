@@ -2964,7 +2964,8 @@
         "lod-aggregation",
         "plan-bound-consent",
         "credential-blast-radius",
-        "three-way-update"
+        "three-way-update",
+        "session-surface-isolation"
       ],
       "domain_tags": [
         "runtime",
@@ -9521,6 +9522,17 @@
       "harnesses": [
         "harness-memory-graph",
         "harness-memory-graph",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
+      "recipe_id": "session_surface_isolation_kg_chain",
+      "path": "recipes/session_surface_isolation_kg_chain.json",
+      "description": "Evaluate private session surface isolation with bounded reclaim window, headless-by-default, view-only default grant, explicit time-boxed control takeover, and teardown records across confinement, steering_inbox, and policy_compile surfaces and fuse source-rederived verdicts and denominators into the Knowledge Graph.",
+      "harnesses": [
+        "harness-runtime-governor",
+        "harness-runtime-governor",
         "harness-knowledge-graph",
         "harness-knowledge-graph"
       ]
@@ -16181,5 +16193,5 @@
       }
     }
   ],
-  "landscape_sha256": "6cab19971dd632de9f5069f8b4a5262a9844a3a8eb9e2b4e7dfec6b174133987"
+  "landscape_sha256": "25f1f86f38cd781b6bc174c6e1b016314ee3fb43e9f44bfbe16f64d0ce7df79b"
 }

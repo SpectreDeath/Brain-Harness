@@ -1,0 +1,145 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "session_surface_isolation_kg_chain",
+  "description": "Evaluate private session surface isolation with bounded reclaim window, headless-by-default, view-only default grant, explicit time-boxed control takeover, and teardown records across confinement, steering_inbox, and policy_compile surfaces and fuse source-rederived verdicts and denominators into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify private session surface isolation, no shared surface/profile, no child inheritance, view-only default grant, bounded reclaim window, expiry teardown, and verbatim source-rederived KG fusion.",
+    "tags": [
+      "session-surface-isolation",
+      "reclaim-window",
+      "confinement",
+      "steering-inbox",
+      "policy-compile",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-27T12:00:00Z",
+    "last_receipt_id": "compb:d013da22d5bed0848206ec2492644c5137fd423f13e16e4f8725b81f7c7f8cba",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "session_surface_isolation",
+      "harness": "harness-runtime-governor",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "session-surface-isolation",
+        "conn:runtime-governor-session-surface-isolation-manifest-json",
+        "--as-of",
+        "2026-12-27T12:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "session_surface_isolation_summary",
+      "harness": "harness-runtime-governor",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "session-surface-isolation",
+        "conn:runtime-governor-session-surface-isolation-manifest-json",
+        "--as-of",
+        "2026-12-27T12:00:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of private session surface isolation verdicts, denominators, reclaim/grant checks, and wired surface projections."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.session_surface_isolation.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "session_surface_isolation_triples": {
+          "from": "session_surface_isolation.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused source-rederived session surface isolation verdicts, refusals, contradictions, and absence_claimable=false KG triples."
+    }
+  ],
+  "effects_strict": true
+}

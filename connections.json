@@ -1,7 +1,7 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 83,
+  "connection_count": 84,
   "updated_at_utc": "2026-12-27T17:00:00Z",
   "roots": [],
   "connections": [
@@ -726,6 +726,17 @@
       "description": "Bound fixture harness-runtime-governor/fixtures/regime_defaults_manifest.json",
       "expected_sha256": "5da206d48267d7b9b0d317671260d3eeb93b61a49901e0f8414c086db4e8d51a",
       "bound_at_utc": "2026-12-26T22:15:00Z"
+    },
+    {
+      "name": "runtime-governor-session-surface-isolation-manifest-json",
+      "ref": "conn:runtime-governor-session-surface-isolation-manifest-json",
+      "kind": "json",
+      "root_id": null,
+      "path": "harness-runtime-governor/fixtures/session_surface_isolation_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-runtime-governor/fixtures/session_surface_isolation_manifest.json (t3os #4 private session surface isolation)",
+      "expected_sha256": "36ebf9f1c7ffca7da6f00456cecbba0c8eb5ee52800e394dff8478e5d94e85a2",
+      "bound_at_utc": "2026-12-27T12:00:00Z"
     },
     {
       "name": "runtime-governor-spatial-provenance-manifest-json",

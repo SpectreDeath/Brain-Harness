@@ -411,3 +411,14 @@ entrypoints:
         fixtures/three_way_update_manifest.json --as-of 2026-12-27T12:00:00Z --detail summary
       workdir: .
       expected_output: Case-ThreeWayUpdate-1
+  session-surface-isolation-fixtures:
+    description: Evaluate private session surface isolation with bounded reclaim
+      window, headless-by-default, view-only default grant, explicit time-boxed
+      control takeover, and teardown records across confinement, steering_inbox,
+      and policy_compile with source-rederived KG export.
+    write_path: false
+    steps:
+    - command: python .agents/skills/shim-harness-governor/scripts/gov_cli.py session-surface-isolation
+        fixtures/session_surface_isolation_manifest.json --as-of 2026-12-27T12:00:00Z --detail summary
+      workdir: .
+      expected_output: Case-SessionSurfaceIsolation-1

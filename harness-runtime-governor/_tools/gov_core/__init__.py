@@ -163,6 +163,13 @@ from .three_way_update import (
     evaluate_three_way_update_manifest,
     run_three_way_update_manifest,
 )
+from .session_surface_isolation import (
+    SESSION_SURFACE_ISOLATION_FACET_SCHEMA,
+    SESSION_SURFACE_ISOLATION_MANIFEST_SCHEMA,
+    SESSION_SURFACE_ISOLATION_PIPELINE_REPORT_SCHEMA,
+    evaluate_session_surface_isolation_manifest,
+    run_session_surface_isolation_manifest,
+)
 from .destructive_guard import (
     DESTRUCTIVE_GUARD_REPORT_SCHEMA,
     DESTRUCTIVE_GUARD_SCHEMA,
@@ -911,5 +918,10 @@ __all__ = [
     "THREE_WAY_UPDATE_PIPELINE_REPORT_SCHEMA",
     "evaluate_three_way_update_manifest",
     "run_three_way_update_manifest",
+    "SESSION_SURFACE_ISOLATION_FACET_SCHEMA",
+    "SESSION_SURFACE_ISOLATION_MANIFEST_SCHEMA",
+    "SESSION_SURFACE_ISOLATION_PIPELINE_REPORT_SCHEMA",
+    "evaluate_session_surface_isolation_manifest",
+    "run_session_surface_isolation_manifest",
     "wrap_untrusted_output",
 ]
