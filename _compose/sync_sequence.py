@@ -66,11 +66,13 @@ RECORD_STATUSES: tuple[str, ...] = (
     "bootstrapped_explicit",
     "refused_replay",
     "refused_downgrade",
+    "refused_stale_record",
     "conflict_equal_seq_diff_hash",
     "rollback_recorded",
     "refused_rollback_invalid",
     "refused_rollback_unrecorded",
     "unknown_missing_field",
+    "unknown_missing_issued_at",
     "unknown_missing_state",
     "unknown_unsealed",
 )
@@ -81,6 +83,7 @@ VERDICTS: tuple[str, ...] = (
     "rollback_recorded",
     "refused_downgrade",
     "refused_replay",
+    "refused_stale_record",
     "conflict_equal_seq_diff_hash",
     "refused_rollback",
     "mixed",
@@ -126,8 +129,9 @@ FLEET_WHOLE_SCOPES: frozenset[str] = frozenset(
 )
 
 SYNC_SEQUENCE_LIMITATIONS: tuple[str, ...] = (
-    "Unkeyed SHA-256 seals (syna:/syns:/synb:/syne:) are tamper-evident checksums against accidental edits and inconsistent re-seals, not keyed cryptographic signatures.",
+    "Unkeyed SHA-256 seals (syna:/syns:/synb:/syne:) are tamper-evident checksums against accidental edits and inconsistent re-seals, not keyed cryptographic signatures; a fully consistent re-seal / identity relabel remains an unkeyed-seal residual (source re-derivation rejects it when source records are supplied).",
     "Recorded sequence numbers, hashes, timestamps, and rollback reasons are provenance claims, not live signed-feed attestation (records_are_claims_not_attestation=true).",
+    "max_record_age_seconds is enforced against explicit as_of_utc; missing/null issued_at_utc reads unknown (never age 0/fresh) and stale records beyond max_record_age_seconds are refused; boundary at exact max age is accepted.",
     "absence_claimable is strictly false on every verdict, record audit, state snapshot, rollback receipt, projection, and KG triple; unknown or missing sequence/state never implies safe/current/unrestricted.",
     "Offline/fixture scope only; live_drive_notes_sync, live_fleet_registry_sync, and live_signed_remote_feed are de-scoped pending a live-probing and key-management bounds decision.",
 )
@@ -240,6 +244,7 @@ REQUIRED_EVALUATION_KEYS: frozenset[str] = frozenset(
         "rollback_count",
         "refused_replay_count",
         "refused_downgrade_count",
+        "refused_stale_count",
         "conflict_count",
         "refused_rollback_count",
         "unknown_count",
@@ -473,6 +478,68 @@ def build_artifact_record(
     return rec
 
 
+def _validate_state_history_consistency(
+    *,
+    last_accepted_sequence: int,
+    last_accepted_hash: str,
+    last_accepted_artifact_id: str,
+    versions: list[dict[str, Any]],
+    last_rollback_id: str | None,
+    last_rollback_from_sequence: int | None,
+    last_rollback_reason: str | None,
+) -> None:
+    """Validate internal consistency of guard state history before trusting it."""
+    if not versions:
+        raise SyncSequenceFailure("inconsistent_state_history", "recorded_versions cannot be empty")
+    seq_to_hash: dict[int, str] = {}
+    for v in versions:
+        seq = v["sequence"]
+        chash = v["content_hash"]
+        if seq in seq_to_hash and seq_to_hash[seq] != chash:
+            raise SyncSequenceFailure(
+                "inconsistent_state_history",
+                f"Duplicate sequence {seq} with conflicting hashes in recorded_versions",
+            )
+        seq_to_hash[seq] = chash
+
+    if not any(
+        v["sequence"] == last_accepted_sequence
+        and v["content_hash"] == last_accepted_hash
+        and v["artifact_id"] == last_accepted_artifact_id
+        for v in versions
+    ):
+        raise SyncSequenceFailure(
+            "inconsistent_state_history",
+            f"last_accepted ({last_accepted_sequence}, {last_accepted_artifact_id}) absent from recorded_versions",
+        )
+
+    rb_fields = (last_rollback_id, last_rollback_from_sequence, last_rollback_reason)
+    if any(x is not None for x in rb_fields) and not all(x is not None for x in rb_fields):
+        raise SyncSequenceFailure(
+            "inconsistent_state_history",
+            "Partial rollback metadata in state: id, from_sequence, and reason must all be set or all null",
+        )
+
+    max_seq = max(seq_to_hash.keys())
+    if last_accepted_sequence > max_seq:
+        raise SyncSequenceFailure(
+            "inconsistent_state_history",
+            f"last_accepted_sequence={last_accepted_sequence} exceeds recorded_versions max={max_seq}",
+        )
+    if max_seq > last_accepted_sequence:
+        if (
+            last_rollback_id is None
+            or last_rollback_reason is None
+            or last_rollback_from_sequence is None
+            or last_rollback_from_sequence <= last_accepted_sequence
+            or last_rollback_from_sequence not in seq_to_hash
+        ):
+            raise SyncSequenceFailure(
+                "inconsistent_state_history",
+                f"recorded_versions max={max_seq} disagrees with last_accepted_sequence={last_accepted_sequence} without consistent rollback record",
+            )
+
+
 def build_guard_state(
     *,
     channel: str,
@@ -526,6 +593,16 @@ def build_guard_state(
         else None
     )
     rb_reason = _check_label_opt(last_rollback_reason, "last_rollback_reason")
+
+    _validate_state_history_consistency(
+        last_accepted_sequence=lseq,
+        last_accepted_hash=lhash,
+        last_accepted_artifact_id=laid,
+        versions=versions,
+        last_rollback_id=rb_id,
+        last_rollback_from_sequence=rb_from,
+        last_rollback_reason=rb_reason,
+    )
 
     st: dict[str, Any] = {
         "schema": STATE_SCHEMA,
@@ -643,6 +720,19 @@ def _validate_state_raw(raw: Mapping[str, Any]) -> dict[str, Any]:
             }
         )
     versions.sort(key=lambda v: (v["sequence"], v["artifact_id"], v["content_hash"]))
+    rb_id = _check_clean_id(raw["last_rollback_id"], "prior_state.last_rollback_id") if raw.get("last_rollback_id") is not None else None
+    rb_from = _require_strict_int(raw["last_rollback_from_sequence"], "prior_state.last_rollback_from_sequence", lo=1, hi=MAX_SAFE_INT) if raw.get("last_rollback_from_sequence") is not None else None
+    rb_rsn = _check_label_opt(raw.get("last_rollback_reason"), "prior_state.last_rollback_reason")
+
+    _validate_state_history_consistency(
+        last_accepted_sequence=lseq,
+        last_accepted_hash=lhash,
+        last_accepted_artifact_id=laid,
+        versions=versions,
+        last_rollback_id=rb_id,
+        last_rollback_from_sequence=rb_from,
+        last_rollback_reason=rb_rsn,
+    )
 
     return {
         "channel": ch,
@@ -653,9 +743,9 @@ def _validate_state_raw(raw: Mapping[str, Any]) -> dict[str, Any]:
         "last_accepted_hash": lhash,
         "last_accepted_artifact_id": laid,
         "recorded_versions": versions,
-        "last_rollback_id": _check_clean_id(raw["last_rollback_id"], "prior_state.last_rollback_id") if raw.get("last_rollback_id") is not None else None,
-        "last_rollback_from_sequence": _require_strict_int(raw["last_rollback_from_sequence"], "prior_state.last_rollback_from_sequence", lo=1, hi=MAX_SAFE_INT) if raw.get("last_rollback_from_sequence") is not None else None,
-        "last_rollback_reason": _check_label_opt(raw.get("last_rollback_reason"), "prior_state.last_rollback_reason"),
+        "last_rollback_id": rb_id,
+        "last_rollback_from_sequence": rb_from,
+        "last_rollback_reason": rb_rsn,
         "updated_at_utc": raw["updated_at_utc"],
         "_updated_dt": upd_dt,
         "state_seal_present": state_seal_present,
@@ -939,6 +1029,7 @@ def evaluate_sync_sequence(
             "rollback_count": 0,
             "refused_replay_count": 0,
             "refused_downgrade_count": 0,
+            "refused_stale_count": 0,
             "conflict_count": 0,
             "refused_rollback_count": 0,
             "unknown_count": 0,
@@ -989,12 +1080,19 @@ def evaluate_sync_sequence(
         chash = a["content_hash"]
         ch = a["channel"]
         if a["_issued_dt"] is not None:
-            age_s = (as_of_dt - a["_issued_dt"]).total_seconds()
-            if age_s < -MAX_FUTURE_SKEW_SECONDS:
+            age_s_float = (as_of_dt - a["_issued_dt"]).total_seconds()
+            if age_s_float < -MAX_FUTURE_SKEW_SECONDS:
                 raise SyncSequenceFailure(
                     "future_timestamp",
                     f"artifact {aid!r} issued_at_utc {a['issued_at_utc']!r} exceeds as_of_utc",
                 )
+            age_seconds: int | None = int(age_s_float)
+            is_stale = age_s_float > eff_policy["max_record_age_seconds"]
+            freshness_status = "stale" if is_stale else "fresh"
+        else:
+            age_seconds = None
+            is_stale = False
+            freshness_status = "unknown_missing_issued_at"
 
         if not a["artifact_seal_present"]:
             status = "unknown_unsealed"
@@ -1006,6 +1104,16 @@ def evaluate_sync_sequence(
             accepted = False
             rsn = "missing_channel_sequence_or_hash"
             reasons.append("missing_artifact_field_unknown")
+        elif a["_issued_dt"] is None:
+            status = "unknown_missing_issued_at"
+            accepted = False
+            rsn = "artifact_issued_at_missing_or_null"
+            reasons.append("missing_issued_at_unknown")
+        elif is_stale:
+            status = "refused_stale_record"
+            accepted = False
+            rsn = f"artifact_age_{age_seconds}s_exceeds_max_{eff_policy['max_record_age_seconds']}s"
+            reasons.append("stale_record_refused")
         elif not state_usable:
             if pstate is None and rb_decl and rb_rsn:
                 status = "bootstrapped_explicit"
@@ -1068,6 +1176,9 @@ def evaluate_sync_sequence(
                 "channel": ch,
                 "sequence": seq,
                 "content_hash": chash,
+                "issued_at_utc": a["issued_at_utc"],
+                "age_seconds": age_seconds,
+                "freshness_status": freshness_status,
                 "seal_present": a["artifact_seal_present"],
                 "status": status,
                 "accepted": accepted,
@@ -1082,18 +1193,26 @@ def evaluate_sync_sequence(
         rid = r["rollback_id"]
         tseq = r["target_sequence"]
         thash = r["target_hash"]
-        req_age = (as_of_dt - r["_requested_dt"]).total_seconds()
-        if req_age < -MAX_FUTURE_SKEW_SECONDS:
+        req_age_float = (as_of_dt - r["_requested_dt"]).total_seconds()
+        if req_age_float < -MAX_FUTURE_SKEW_SECONDS:
             raise SyncSequenceFailure(
                 "future_timestamp",
                 f"rollback {rid!r} requested_at_utc {r['requested_at_utc']!r} exceeds as_of_utc",
             )
+        req_age_s = int(req_age_float)
+        req_is_stale = req_age_float > eff_policy["max_record_age_seconds"]
+        req_freshness = "stale" if req_is_stale else "fresh"
 
         if not r["request_seal_present"]:
             status = "unknown_unsealed"
             accepted = False
             rsn = "rollback_request_seal_missing_or_null"
             reasons.append("unsealed_rollback_unknown")
+        elif req_is_stale:
+            status = "refused_stale_record"
+            accepted = False
+            rsn = f"rollback_age_{req_age_s}s_exceeds_max_{eff_policy['max_record_age_seconds']}s"
+            reasons.append("stale_rollback_refused")
         elif not state_usable:
             status = "unknown_missing_state"
             accepted = False
@@ -1155,6 +1274,9 @@ def evaluate_sync_sequence(
                 "channel": r["channel"],
                 "sequence": tseq,
                 "content_hash": thash,
+                "issued_at_utc": r["requested_at_utc"],
+                "age_seconds": req_age_s,
+                "freshness_status": req_freshness,
                 "seal_present": r["request_seal_present"],
                 "status": status,
                 "accepted": accepted,
@@ -1170,9 +1292,14 @@ def evaluate_sync_sequence(
     rb_cnt = sum(1 for a in record_audits if a["status"] == "rollback_recorded")
     replay_cnt = sum(1 for a in record_audits if a["status"] == "refused_replay")
     down_cnt = sum(1 for a in record_audits if a["status"] == "refused_downgrade")
+    stale_cnt = sum(1 for a in record_audits if a["status"] == "refused_stale_record")
     conf_cnt = sum(1 for a in record_audits if a["status"] == "conflict_equal_seq_diff_hash")
     ref_rb_cnt = sum(1 for a in record_audits if a["status"] in ("refused_rollback_invalid", "refused_rollback_unrecorded"))
-    unk_cnt = sum(1 for a in record_audits if a["status"] in ("unknown_missing_field", "unknown_missing_state", "unknown_unsealed"))
+    unk_cnt = sum(
+        1
+        for a in record_audits
+        if a["status"] in ("unknown_missing_field", "unknown_missing_issued_at", "unknown_missing_state", "unknown_unsealed")
+    )
 
     verdict = _derive_verdict(
         accepted_cnt=accepted_cnt,
@@ -1180,6 +1307,7 @@ def evaluate_sync_sequence(
         rb_cnt=rb_cnt,
         replay_cnt=replay_cnt,
         down_cnt=down_cnt,
+        stale_cnt=stale_cnt,
         conf_cnt=conf_cnt,
         ref_rb_cnt=ref_rb_cnt,
         unk_cnt=unk_cnt,
@@ -1232,6 +1360,7 @@ def evaluate_sync_sequence(
         "rollback_count": rb_cnt,
         "refused_replay_count": replay_cnt,
         "refused_downgrade_count": down_cnt,
+        "refused_stale_count": stale_cnt,
         "conflict_count": conf_cnt,
         "refused_rollback_count": ref_rb_cnt,
         "unknown_count": unk_cnt,
@@ -1257,11 +1386,12 @@ def _derive_verdict(
     rb_cnt: int,
     replay_cnt: int,
     down_cnt: int,
+    stale_cnt: int,
     conf_cnt: int,
     ref_rb_cnt: int,
     unk_cnt: int,
 ) -> str:
-    total = accepted_cnt + boot_cnt + rb_cnt + replay_cnt + down_cnt + conf_cnt + ref_rb_cnt + unk_cnt
+    total = accepted_cnt + boot_cnt + rb_cnt + replay_cnt + down_cnt + stale_cnt + conf_cnt + ref_rb_cnt + unk_cnt
     if total == 0:
         return "unknown"
     if accepted_cnt == total:
@@ -1274,6 +1404,8 @@ def _derive_verdict(
         return "refused_replay"
     if down_cnt == total:
         return "refused_downgrade"
+    if stale_cnt == total:
+        return "refused_stale_record"
     if conf_cnt == total:
         return "conflict_equal_seq_diff_hash"
     if ref_rb_cnt == total:
@@ -1283,8 +1415,22 @@ def _derive_verdict(
     return "mixed"
 
 
+def _derive_freshness_status(report: Mapping[str, Any]) -> str:
+    if report.get("as_of_utc") is None:
+        return "unknown_missing_as_of"
+    audits = report.get("record_audits")
+    if not isinstance(audits, list) or not audits:
+        return "unknown"
+    fvals = [a.get("freshness_status") for a in audits]
+    if any(f == "stale" for f in fvals):
+        return "stale"
+    if any(f != "fresh" for f in fvals):
+        return "unknown"
+    return "fresh"
+
+
 def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
-    """Verify seal, strict types, seal presence, rollback receipts, and summary-vs-audit cross-checks."""
+    """Verify seal, strict types, seal presence, freshness, rollback receipts, and audit-vs-state cross-checks."""
     if not isinstance(report, Mapping):
         raise SyncSequenceFailure("type_error", "report must be a mapping")
     missing = sorted(REQUIRED_EVALUATION_KEYS - set(report.keys()))
@@ -1309,29 +1455,86 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
     if not isinstance(verdict, str) or verdict not in VERDICTS:
         raise SyncSequenceFailure("invalid_verdict", f"Invalid verdict: {verdict!r}")
 
-    validate_policy(report["policy"])
+    eff_policy = validate_policy(report["policy"])
+    as_of_dt = parse_iso_utc(report["as_of_utc"], "report.as_of_utc") if report["as_of_utc"] is not None else None
 
     audits = report["record_audits"]
     if not isinstance(audits, list):
         raise SyncSequenceFailure("type_error", "record_audits must be a list")
 
-    acc = boot = rb = rep_c = down = conf = ref_rb = unk = 0
+    rstate = report["resulting_state"]
+    v_state: dict[str, Any] | None = None
+    if rstate is not None:
+        v_state = _validate_state_raw(rstate)
+        if not v_state["state_seal_present"]:
+            raise SyncSequenceFailure("rederivation_mismatch", "resulting_state missing state_seal")
+
+    acc = boot = rb = rep_c = down = stale = conf = ref_rb = unk = 0
+    seen_audit_ids: set[tuple[str, str]] = set()
     for a in audits:
         if not isinstance(a, Mapping):
             raise SyncSequenceFailure("type_error", "record_audits entry must be an object")
         if a.get("absence_claimable") is not False:
             raise SyncSequenceFailure("absence_claim_violation", "record_audit.absence_claimable must be false")
+        akind = a.get("kind")
+        arid = a.get("record_id")
+        if akind not in ("artifact", "rollback") or not isinstance(arid, str) or not arid:
+            raise SyncSequenceFailure("rederivation_mismatch", f"Invalid record_audit kind/record_id: {akind!r}/{arid!r}")
+        if (akind, arid) in seen_audit_ids:
+            raise SyncSequenceFailure("rederivation_mismatch", f"Duplicate record_audit ({akind}, {arid})")
+        seen_audit_ids.add((akind, arid))
+
         st = a.get("status")
         if st not in RECORD_STATUSES:
             raise SyncSequenceFailure("rederivation_mismatch", f"Invalid record_audit status: {st!r}")
+
+        # Freshness cross-check against as_of_utc and max_record_age_seconds.
+        iss_raw = a.get("issued_at_utc")
+        age_raw = a.get("age_seconds")
+        fresh_raw = a.get("freshness_status")
+        if as_of_dt is None:
+            if st in ("accepted_forward", "bootstrapped_explicit", "rollback_recorded"):
+                raise SyncSequenceFailure("rederivation_mismatch", f"{st} impossible without as_of_utc")
+        elif iss_raw is None:
+            if age_raw is not None or fresh_raw != "unknown_missing_issued_at":
+                raise SyncSequenceFailure("rederivation_mismatch", "null issued_at_utc must have age_seconds=None and freshness_status='unknown_missing_issued_at'")
+        else:
+            iss_dt = parse_iso_utc(iss_raw, "record_audit.issued_at_utc")
+            exp_age_f = (as_of_dt - iss_dt).total_seconds()
+            if exp_age_f < -MAX_FUTURE_SKEW_SECONDS:
+                raise SyncSequenceFailure("future_timestamp", f"record_audit {arid!r} issued_at_utc exceeds as_of_utc")
+            exp_age_s = int(exp_age_f)
+            exp_fresh = "stale" if exp_age_f > eff_policy["max_record_age_seconds"] else "fresh"
+            if not _is_strict_int(age_raw) or age_raw != exp_age_s or fresh_raw != exp_fresh:
+                raise SyncSequenceFailure("rederivation_mismatch", f"record_audit {arid!r} freshness/age mismatch against as_of_utc")
+
         if st in ("accepted_forward", "bootstrapped_explicit", "rollback_recorded"):
             if a.get("seal_present") is not True or a.get("accepted") is not True:
                 raise SyncSequenceFailure("rederivation_mismatch", f"{st} requires seal_present=True and accepted=True")
             if a.get("sequence") is None or a.get("content_hash") is None or a.get("channel") is None:
                 raise SyncSequenceFailure("rederivation_mismatch", f"{st} requires non-null channel, sequence, content_hash")
+            if a.get("channel") != report["channel"]:
+                raise SyncSequenceFailure("rederivation_mismatch", f"{st} channel disagrees with report channel")
+            if iss_raw is None or fresh_raw != "fresh":
+                raise SyncSequenceFailure("rederivation_mismatch", f"{st} cannot be accepted with missing or stale issued_at_utc")
+            if v_state is None:
+                raise SyncSequenceFailure("rederivation_mismatch", f"{st} requires non-null resulting_state")
         else:
             if a.get("accepted") is not False:
                 raise SyncSequenceFailure("rederivation_mismatch", f"Non-accepted status {st!r} cannot set accepted=True")
+
+        if st == "refused_stale_record" and (iss_raw is None or fresh_raw != "stale"):
+            raise SyncSequenceFailure("rederivation_mismatch", "refused_stale_record requires stale non-null issued_at_utc")
+        if st == "unknown_missing_issued_at" and iss_raw is not None:
+            raise SyncSequenceFailure("rederivation_mismatch", "unknown_missing_issued_at requires null issued_at_utc")
+
+        if st in ("refused_replay", "refused_downgrade", "conflict_equal_seq_diff_hash"):
+            if v_state is None:
+                raise SyncSequenceFailure("rederivation_mismatch", f"{st} requires non-null resulting_state")
+            if not _is_strict_int(a.get("sequence")) or a.get("content_hash") is None:
+                raise SyncSequenceFailure("rederivation_mismatch", f"{st} requires non-null int sequence and content_hash")
+            if a.get("channel") != report["channel"]:
+                raise SyncSequenceFailure("rederivation_mismatch", f"{st} channel disagrees with report channel")
 
         if st == "accepted_forward":
             acc += 1
@@ -1343,6 +1546,8 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
             rep_c += 1
         elif st == "refused_downgrade":
             down += 1
+        elif st == "refused_stale_record":
+            stale += 1
         elif st == "conflict_equal_seq_diff_hash":
             conf += 1
         elif st in ("refused_rollback_invalid", "refused_rollback_unrecorded"):
@@ -1357,6 +1562,7 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
         or rb != report["rollback_count"]
         or rep_c != report["refused_replay_count"]
         or down != report["refused_downgrade_count"]
+        or stale != report["refused_stale_count"]
         or conf != report["conflict_count"]
         or ref_rb != report["refused_rollback_count"]
         or unk != report["unknown_count"]
@@ -1370,6 +1576,7 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
             rb_cnt=rb,
             replay_cnt=rep_c,
             down_cnt=down,
+            stale_cnt=stale,
             conf_cnt=conf,
             ref_rb_cnt=ref_rb,
             unk_cnt=unk,
@@ -1380,6 +1587,7 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
     rb_receipts = report["rollback_receipts"]
     if not isinstance(rb_receipts, list) or len(rb_receipts) != rb:
         raise SyncSequenceFailure("rederivation_mismatch", "rollback_receipts count disagrees with rollback_count")
+    rb_receipt_by_id: dict[str, Mapping[str, Any]] = {}
     for rbr in rb_receipts:
         if not isinstance(rbr, Mapping) or rbr.get("absence_claimable") is not False:
             raise SyncSequenceFailure("absence_claim_violation", "rollback_receipt invalid or absence_claimable != false")
@@ -1387,12 +1595,95 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
         body = {k: v for k, v in rbr.items() if k != "receipt_seal"}
         if not isinstance(rseal, str) or not _ROLLBACK_SEAL_RX.match(rseal) or f"{ROLLBACK_SEAL_PREFIX}{sha256_hex(canonical_json(body))}" != rseal:
             raise SyncSequenceFailure("forged_rollback_receipt", "rollback_receipt seal invalid or forged")
+        if rbr.get("channel") != report["channel"]:
+            raise SyncSequenceFailure("rederivation_mismatch", "rollback_receipt channel disagrees with report channel")
+        fseq = rbr.get("from_sequence")
+        tseq = rbr.get("to_sequence")
+        if not _is_strict_int(fseq) or not _is_strict_int(tseq) or tseq >= fseq:
+            raise SyncSequenceFailure("rederivation_mismatch", "rollback_receipt requires integer to_sequence < from_sequence")
+        rid_r = rbr.get("rollback_id")
+        if not isinstance(rid_r, str) or rid_r in rb_receipt_by_id:
+            raise SyncSequenceFailure("rederivation_mismatch", f"Duplicate or invalid rollback_receipt id: {rid_r!r}")
+        rb_receipt_by_id[rid_r] = rbr
 
-    rstate = report["resulting_state"]
-    if rstate is not None:
-        vs = _validate_state_raw(rstate)
-        if not vs["state_seal_present"]:
-            raise SyncSequenceFailure("rederivation_mismatch", "resulting_state missing state_seal")
+    # Cross-check per-record audits against resulting_state and rollback receipts.
+    if v_state is not None:
+        res_seq = v_state["last_accepted_sequence"]
+        ver_list = v_state["recorded_versions"]
+        ver_seqs = {v["sequence"]: v["content_hash"] for v in ver_list}
+        max_hist_seq = max(ver_seqs.keys())
+        ceiling_seq = max(max_hist_seq, res_seq) if rb > 0 else res_seq
+
+        for a in audits:
+            st = a["status"]
+            seq = a.get("sequence")
+            chash = a.get("content_hash")
+            if st == "refused_downgrade":
+                if not (seq < ceiling_seq):
+                    raise SyncSequenceFailure(
+                        "rederivation_mismatch",
+                        f"refused_downgrade audit {a['record_id']!r} sequence={seq} inconsistent with guard sequence={ceiling_seq}",
+                    )
+            elif st == "refused_replay":
+                if seq not in ver_seqs or ver_seqs[seq] != chash:
+                    raise SyncSequenceFailure(
+                        "rederivation_mismatch",
+                        f"refused_replay audit {a['record_id']!r} ({seq}) inconsistent with resulting_state history",
+                    )
+                if rb == 0 and verdict == "refused_replay" and (seq != res_seq or chash != v_state["last_accepted_hash"]):
+                    raise SyncSequenceFailure(
+                        "rederivation_mismatch",
+                        f"refused_replay audit {a['record_id']!r} sequence={seq} != resulting_state={res_seq}",
+                    )
+            elif st == "conflict_equal_seq_diff_hash":
+                if seq not in ver_seqs or ver_seqs[seq] == chash:
+                    raise SyncSequenceFailure(
+                        "rederivation_mismatch",
+                        f"conflict_equal_seq_diff_hash audit {a['record_id']!r} ({seq}) inconsistent with resulting_state history",
+                    )
+                if rb == 0 and verdict == "conflict_equal_seq_diff_hash" and seq != res_seq:
+                    raise SyncSequenceFailure(
+                        "rederivation_mismatch",
+                        f"conflict_equal_seq_diff_hash audit {a['record_id']!r} sequence={seq} != resulting_state={res_seq}",
+                    )
+            elif st in ("accepted_forward", "bootstrapped_explicit"):
+                if not any(
+                    v["sequence"] == seq and v["content_hash"] == chash and v["artifact_id"] == a["record_id"]
+                    for v in ver_list
+                ):
+                    raise SyncSequenceFailure(
+                        "rederivation_mismatch",
+                        f"{st} audit {a['record_id']!r} ({seq}) missing from resulting_state.recorded_versions",
+                    )
+                if rb == 0 and seq > res_seq:
+                    raise SyncSequenceFailure(
+                        "rederivation_mismatch",
+                        f"{st} audit {a['record_id']!r} sequence={seq} exceeds resulting_state={res_seq}",
+                    )
+            elif st == "rollback_recorded":
+                rec = rb_receipt_by_id.get(a["record_id"])
+                if rec is None or rec.get("to_sequence") != seq or rec.get("to_hash") != chash:
+                    raise SyncSequenceFailure(
+                        "rederivation_mismatch",
+                        f"rollback_recorded audit {a['record_id']!r} disagrees with rollback_receipts",
+                    )
+
+        if rb > 0:
+            last_rbr = rb_receipts[-1]
+            if (
+                v_state["last_rollback_id"] != last_rbr["rollback_id"]
+                or v_state["last_accepted_sequence"] != last_rbr["to_sequence"]
+                or v_state["last_accepted_hash"] != last_rbr["to_hash"]
+            ):
+                raise SyncSequenceFailure("rederivation_mismatch", "resulting_state disagrees with last rollback_receipt")
+        elif acc + boot > 0:
+            last_acc_audit = [a for a in audits if a["status"] in ("accepted_forward", "bootstrapped_explicit")][-1]
+            if (
+                v_state["last_accepted_sequence"] != last_acc_audit["sequence"]
+                or v_state["last_accepted_hash"] != last_acc_audit["content_hash"]
+                or v_state["last_accepted_artifact_id"] != last_acc_audit["record_id"]
+            ):
+                raise SyncSequenceFailure("rederivation_mismatch", "resulting_state disagrees with last accepted artifact audit")
 
 
 def verify_sync_sequence_receipt(
@@ -1531,7 +1822,9 @@ def export_sync_sequence_kg_triples(
     _add(subj, "sync_seq_rollback_count", str(report["rollback_count"]))
     _add(subj, "sync_seq_refused_replay_count", str(report["refused_replay_count"]))
     _add(subj, "sync_seq_refused_downgrade_count", str(report["refused_downgrade_count"]))
+    _add(subj, "sync_seq_refused_stale_count", str(report["refused_stale_count"]))
     _add(subj, "sync_seq_conflict_count", str(report["conflict_count"]))
+    _add(subj, "sync_seq_freshness_status", _derive_freshness_status(report))
     _add(subj, "sync_seq_refused_rollback_count", str(report["refused_rollback_count"]))
     _add(subj, "sync_seq_unknown_count", str(report["unknown_count"]))
     _add(subj, "sync_seq_label_contradicts_shape", str(bool(report["label_contradicts_shape"])).lower())
@@ -1553,6 +1846,8 @@ def export_sync_sequence_kg_triples(
         _add(rsubj, "record_status", str(a["status"]))
         _add(rsubj, "record_accepted", str(bool(a["accepted"])).lower())
         _add(rsubj, "record_sequence", "unknown" if a["sequence"] is None else str(a["sequence"]))
+        _add(rsubj, "record_freshness_status", str(a["freshness_status"]))
+        _add(rsubj, "record_age_seconds", "unknown" if a["age_seconds"] is None else str(a["age_seconds"]))
         _add(rsubj, "record_seal_present", str(bool(a["seal_present"])).lower())
         _add(rsubj, "record_absence_claimable", "false")
 
@@ -1580,6 +1875,8 @@ def project_to_knowledge_image_mount_guard(report: Mapping[str, Any]) -> dict[st
         "accepted_count": report["accepted_count"],
         "refused_replay_count": report["refused_replay_count"],
         "refused_downgrade_count": report["refused_downgrade_count"],
+        "refused_stale_count": report["refused_stale_count"],
+        "freshness_status": _derive_freshness_status(report),
         "conflict_count": report["conflict_count"],
         "rollback_count": report["rollback_count"],
         "unknown_count": report["unknown_count"],
@@ -1603,6 +1900,8 @@ def project_to_residency_profile_guard(report: Mapping[str, Any]) -> dict[str, A
         "accepted_count": report["accepted_count"],
         "refused_replay_count": report["refused_replay_count"],
         "refused_downgrade_count": report["refused_downgrade_count"],
+        "refused_stale_count": report["refused_stale_count"],
+        "freshness_status": _derive_freshness_status(report),
         "conflict_count": report["conflict_count"],
         "rollback_count": report["rollback_count"],
         "unknown_count": report["unknown_count"],

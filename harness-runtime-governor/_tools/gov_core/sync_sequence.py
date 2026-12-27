@@ -160,6 +160,7 @@ def evaluate_sync_sequence_manifest(
                 "rollback_count": report["rollback_count"],
                 "refused_replay_count": report["refused_replay_count"],
                 "refused_downgrade_count": report["refused_downgrade_count"],
+                "refused_stale_count": report["refused_stale_count"],
                 "conflict_count": report["conflict_count"],
                 "refused_rollback_count": report["refused_rollback_count"],
                 "unknown_count": report["unknown_count"],

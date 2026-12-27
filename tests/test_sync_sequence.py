@@ -458,7 +458,7 @@ def test_boundary_floor_and_card_parity() -> None:
         fleet_id="fleet-gov-1",
         as_of_utc=AS_OF,
         prior_state=st,
-        artifacts=[_art("art-v6", 6, HASH_3)],
+        artifacts=[_art("art-v6", 6, HASH_3, issued_at_utc="2026-12-26T11:59:00Z")],
         policy=pol,
         declared_scope="whole_fleet",
     )
@@ -481,7 +481,7 @@ def test_boundary_floor_and_card_parity() -> None:
         fleet_id="fleet-gov-1",
         as_of_utc=AS_OF,
         prior_state=st_rev,
-        artifacts=[_art("art-v6", 6, HASH_3)],
+        artifacts=[_art("art-v6", 6, HASH_3, issued_at_utc="2026-12-26T11:59:00Z")],
         policy=pol,
         declared_scope="whole_fleet",
     )
@@ -493,9 +493,291 @@ def test_boundary_floor_and_card_parity() -> None:
     for marker in (
         "_compose.sync_sequence",
         "conflict_equal_seq_diff_hash",
+        "refused_stale_record",
+        "unknown_missing_issued_at",
+        "consistent re-seal / identity relabel",
         "absence_claimable: false",
         "live_drive_notes_sync",
         "live_fleet_registry_sync",
         "live_signed_remote_feed",
     ):
         assert marker in c1
+
+
+# ---------------------------------------------------------------------------
+# 5. Item 0 permanent negative tests (Strata #6 residuals)
+# ---------------------------------------------------------------------------
+
+
+def test_item0_max_record_age_enforced_across_all_surfaces() -> None:
+    st = _state_at_5()
+    pol = ss.validate_policy({"max_record_age_seconds": 3600})
+
+    # Stale artifact (2020-01-01 at 2026 as_of) -> refused_stale_record on core, KG, and both projections.
+    r_stale = ss.evaluate_sync_sequence(
+        case_id="case-stale",
+        channel="chan-mount-a",
+        surface="knowledge_image_mount",
+        fleet_id="fleet-gov-1",
+        as_of_utc=AS_OF,
+        prior_state=st,
+        artifacts=[_art("art-stale", 6, HASH_3, issued_at_utc="2020-01-01T00:00:00Z", declared_label="fresh")],
+        policy=pol,
+    )
+    assert r_stale["verdict"] == "refused_stale_record"
+    assert r_stale["accepted_count"] == 0
+    assert r_stale["refused_stale_count"] == 1
+    assert r_stale["label_contradicts_shape"] is True
+    assert r_stale["record_audits"][0]["freshness_status"] == "stale"
+    kg_stale = ss.export_sync_sequence_kg_triples(r_stale)
+    assert any(t["predicate"] == "sync_seq_verdict" and t["object"] == "refused_stale_record" for t in kg_stale["triples"])
+    assert any(t["predicate"] == "sync_seq_freshness_status" and t["object"] == "stale" for t in kg_stale["triples"])
+    p1 = ss.project_to_knowledge_image_mount_guard(r_stale)
+    p2 = ss.project_to_residency_profile_guard(r_stale)
+    assert p1["mount_sequence_allowed"] is False and p1["freshness_status"] == "stale"
+    assert p2["profile_sequence_allowed"] is False and p2["freshness_status"] == "stale"
+
+    # Null issued_at_utc -> unknown_missing_issued_at (never age 0 / fresh).
+    r_null = ss.evaluate_sync_sequence(
+        case_id="case-null-iss",
+        channel="chan-mount-a",
+        surface="knowledge_image_mount",
+        fleet_id="fleet-gov-1",
+        as_of_utc=AS_OF,
+        prior_state=st,
+        artifacts=[_art("art-null-iss", 6, HASH_3, issued_at_utc=None, declared_label="latest")],
+        policy=pol,
+    )
+    assert r_null["verdict"] == "unknown"
+    assert r_null["accepted_count"] == 0
+    assert r_null["record_audits"][0]["status"] == "unknown_missing_issued_at"
+    assert r_null["record_audits"][0]["age_seconds"] is None
+    assert r_null["record_audits"][0]["freshness_status"] == "unknown_missing_issued_at"
+    kg_null = ss.export_sync_sequence_kg_triples(r_null)
+    assert any(t["predicate"] == "record_age_seconds" and t["object"] == "unknown" for t in kg_null["triples"])
+    assert ss.project_to_knowledge_image_mount_guard(r_null)["freshness_status"] == "unknown"
+    assert ss.project_to_residency_profile_guard(r_null)["freshness_status"] == "unknown"
+
+    # Missing issued_at_utc key -> unknown_missing_issued_at (never age 0 / fresh).
+    raw_miss = {
+        "schema": ss.ARTIFACT_SCHEMA,
+        "artifact_id": "art-miss-iss",
+        "channel": "chan-mount-a",
+        "sequence": 6,
+        "content_hash": HASH_3,
+        "declared_label": "fresh",
+        "source_surface": "knowledge_image_mount",
+        "fleet_id": "fleet-gov-1",
+    }
+    raw_miss["artifact_seal"] = ss.compute_artifact_seal(raw_miss)
+    r_miss = ss.evaluate_sync_sequence(
+        case_id="case-miss-iss",
+        channel="chan-mount-a",
+        surface="knowledge_image_mount",
+        fleet_id="fleet-gov-1",
+        as_of_utc=AS_OF,
+        prior_state=st,
+        artifacts=[raw_miss],
+        policy=pol,
+    )
+    assert r_miss["verdict"] == "unknown"
+    assert r_miss["record_audits"][0]["status"] == "unknown_missing_issued_at"
+    assert ss.project_to_knowledge_image_mount_guard(r_miss)["mount_sequence_allowed"] is False
+
+    # Boundary at exactly max_record_age_seconds (3600s) -> accepted_forward & fresh.
+    r_bnd = ss.evaluate_sync_sequence(
+        case_id="case-bnd-age",
+        channel="chan-mount-a",
+        surface="knowledge_image_mount",
+        fleet_id="fleet-gov-1",
+        as_of_utc=AS_OF,
+        prior_state=st,
+        artifacts=[_art("art-bnd", 6, HASH_3, issued_at_utc="2026-12-26T11:00:00Z")],
+        policy=pol,
+    )
+    assert r_bnd["verdict"] == "accepted_forward"
+    assert r_bnd["record_audits"][0]["age_seconds"] == 3600
+    assert r_bnd["record_audits"][0]["freshness_status"] == "fresh"
+    assert ss.project_to_knowledge_image_mount_guard(r_bnd)["freshness_status"] == "fresh"
+    assert ss.project_to_residency_profile_guard(r_bnd)["freshness_status"] == "fresh"
+
+    # Missing as_of_utc -> incomplete & freshness_status never fresh on projections/KG.
+    r_no_asof = ss.evaluate_sync_sequence(
+        case_id="case-no-asof",
+        channel="chan-mount-a",
+        surface="knowledge_image_mount",
+        fleet_id="fleet-gov-1",
+        as_of_utc=None,
+        prior_state=st,
+        artifacts=[_art("art-v6", 6, HASH_3)],
+    )
+    assert r_no_asof["verdict"] == "incomplete"
+    assert ss.project_to_knowledge_image_mount_guard(r_no_asof)["freshness_status"] == "unknown_missing_as_of"
+    assert ss.project_to_residency_profile_guard(r_no_asof)["freshness_status"] == "unknown_missing_as_of"
+
+
+def test_item0_inconsistent_recorded_versions_rejected() -> None:
+    # 1. History max (9) disagrees with last_accepted (5) without rollback record.
+    with pytest.raises(ss.SyncSequenceFailure, match="inconsistent_state_history"):
+        ss.build_guard_state(
+            channel="chan-mount-a",
+            surface="knowledge_image_mount",
+            fleet_id="fleet-gov-1",
+            last_accepted_sequence=5,
+            last_accepted_hash=HASH_2,
+            last_accepted_artifact_id="art-v5",
+            recorded_versions=[
+                {"sequence": 5, "content_hash": HASH_2, "artifact_id": "art-v5"},
+                {"sequence": 9, "content_hash": HASH_3, "artifact_id": "art-v9"},
+            ],
+            updated_at_utc=ISSUED,
+        )
+
+    # 2. last_accepted absent from recorded_versions.
+    with pytest.raises(ss.SyncSequenceFailure, match="inconsistent_state_history"):
+        ss.build_guard_state(
+            channel="chan-mount-a",
+            surface="knowledge_image_mount",
+            fleet_id="fleet-gov-1",
+            last_accepted_sequence=5,
+            last_accepted_hash=HASH_2,
+            last_accepted_artifact_id="art-v5",
+            recorded_versions=[{"sequence": 3, "content_hash": HASH_1, "artifact_id": "art-v3"}],
+            updated_at_utc=ISSUED,
+        )
+
+    # 3. Duplicate sequence 5 with two different hashes.
+    with pytest.raises(ss.SyncSequenceFailure, match="inconsistent_state_history"):
+        ss.build_guard_state(
+            channel="chan-mount-a",
+            surface="knowledge_image_mount",
+            fleet_id="fleet-gov-1",
+            last_accepted_sequence=5,
+            last_accepted_hash=HASH_2,
+            last_accepted_artifact_id="art-v5",
+            recorded_versions=[
+                {"sequence": 5, "content_hash": HASH_2, "artifact_id": "art-v5"},
+                {"sequence": 5, "content_hash": HASH_ALT, "artifact_id": "art-v5-alt"},
+            ],
+            updated_at_utc=ISSUED,
+        )
+
+    # Raw tampered + re-sealed prior_state also rejected by evaluate_sync_sequence.
+    base = _state_at_5()
+    tampered = copy.deepcopy(base)
+    tampered["recorded_versions"].append({"sequence": 9, "content_hash": HASH_3, "artifact_id": "art-v9"})
+    tampered["state_seal"] = ss.compute_state_seal(tampered)
+    with pytest.raises(ss.SyncSequenceFailure, match="inconsistent_state_history"):
+        ss.evaluate_sync_sequence(
+            case_id="case-bad-hist",
+            channel="chan-mount-a",
+            surface="knowledge_image_mount",
+            fleet_id="fleet-gov-1",
+            as_of_utc=AS_OF,
+            prior_state=tampered,
+            artifacts=[_art("art-v6", 6, HASH_3)],
+        )
+
+    # Honest consistent post-rollback state still passes!
+    rolled = ss.build_guard_state(
+        channel="chan-mount-a",
+        surface="knowledge_image_mount",
+        fleet_id="fleet-gov-1",
+        last_accepted_sequence=3,
+        last_accepted_hash=HASH_1,
+        last_accepted_artifact_id="art-v3",
+        recorded_versions=[
+            {"sequence": 3, "content_hash": HASH_1, "artifact_id": "art-v3"},
+            {"sequence": 5, "content_hash": HASH_2, "artifact_id": "art-v5"},
+        ],
+        last_rollback_id="rb-1",
+        last_rollback_from_sequence=5,
+        last_rollback_reason="operator-selected-v3",
+        updated_at_utc=ISSUED,
+    )
+    r_ok = ss.evaluate_sync_sequence(
+        case_id="case-post-rb",
+        channel="chan-mount-a",
+        surface="knowledge_image_mount",
+        fleet_id="fleet-gov-1",
+        as_of_utc=AS_OF,
+        prior_state=rolled,
+        artifacts=[_art("art-v4", 4, HASH_3)],
+    )
+    assert r_ok["verdict"] == "accepted_forward"
+
+
+def test_item0_no_source_audit_sequence_vs_state_crosscheck() -> None:
+    st = _state_at_5()
+    rep = ss.evaluate_sync_sequence(
+        case_id="case-down-check",
+        channel="chan-mount-a",
+        surface="knowledge_image_mount",
+        fleet_id="fleet-gov-1",
+        as_of_utc=AS_OF,
+        prior_state=st,
+        artifacts=[_art("art-v4", 4, HASH_1)],
+    )
+    assert rep["verdict"] == "refused_downgrade"
+
+    # Re-sealed audit sequence edited to 999 (status still refused_downgrade, resulting 5) rejected on ALL surfaces!
+    forged = copy.deepcopy(rep)
+    forged["record_audits"][0]["sequence"] = 999
+    forged["evaluation_seal"] = ss.compute_evaluation_seal(forged)
+    for fn in (
+        ss.verify_sync_sequence_receipt,
+        ss.export_sync_sequence_kg_triples,
+        ss.project_to_knowledge_image_mount_guard,
+        ss.project_to_residency_profile_guard,
+    ):
+        with pytest.raises(ss.SyncSequenceFailure, match="rederivation_mismatch"):
+            fn(forged)
+
+    # Re-sealed stale-as-fresh claim also rejected on ALL no-source surfaces!
+    rep_stale = ss.evaluate_sync_sequence(
+        case_id="case-stale-xchk",
+        channel="chan-mount-a",
+        surface="knowledge_image_mount",
+        fleet_id="fleet-gov-1",
+        as_of_utc=AS_OF,
+        prior_state=st,
+        artifacts=[_art("art-stale", 6, HASH_3, issued_at_utc="2020-01-01T00:00:00Z")],
+    )
+    forged_fresh = copy.deepcopy(rep_stale)
+    forged_fresh["record_audits"][0]["freshness_status"] = "fresh"
+    forged_fresh["record_audits"][0]["status"] = "accepted_forward"
+    forged_fresh["record_audits"][0]["accepted"] = True
+    forged_fresh["accepted_count"] = 1
+    forged_fresh["refused_stale_count"] = 0
+    forged_fresh["verdict"] = "accepted_forward"
+    forged_fresh["evaluation_seal"] = ss.compute_evaluation_seal(forged_fresh)
+    for fn in (
+        ss.verify_sync_sequence_receipt,
+        ss.export_sync_sequence_kg_triples,
+        ss.project_to_knowledge_image_mount_guard,
+        ss.project_to_residency_profile_guard,
+    ):
+        with pytest.raises(ss.SyncSequenceFailure, match="rederivation_mismatch"):
+            fn(forged_fresh)
+
+    # Declared unkeyed-seal residual: fully consistent identity relabel passes no-source check,
+    # but source re-derivation on verify_sync_sequence_receipt / KG export rejects it!
+    src_fwd = dict(
+        case_id="case-relabel",
+        channel="chan-mount-a",
+        surface="knowledge_image_mount",
+        fleet_id="fleet-gov-1",
+        as_of_utc=AS_OF,
+        prior_state=st,
+        artifacts=[_art("art-v6", 6, HASH_3)],
+    )
+    rep_fwd = ss.evaluate_sync_sequence(**src_fwd)
+    relabeled = copy.deepcopy(rep_fwd)
+    relabeled["case_id"] = "case-relabeled-other"
+    relabeled["evaluation_seal"] = ss.compute_evaluation_seal(relabeled)
+    # No-source acknowledges unverifiable (verified=False, verdict='unknown').
+    ns = ss.verify_sync_sequence_receipt(relabeled)
+    assert ns["verified"] is False and ns["verification_mode"] == "unverifiable_no_source_records"
+    # Source re-derivation rejects the relabel!
+    with pytest.raises(ss.SyncSequenceFailure, match="replay_mismatch"):
+        ss.verify_sync_sequence_receipt(relabeled, **src_fwd)
