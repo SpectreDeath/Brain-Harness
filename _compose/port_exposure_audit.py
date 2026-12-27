@@ -139,8 +139,110 @@ CONTROL_PLANE_ROLES: frozenset[str] = frozenset(
         "rpc",
         "gateway",
         "dashboard",
+        "control",
+        "vnc",
+        "rdp",
+        "ssh",
+        "console",
+        "remote_desktop",
+        "kvm",
+        "tty",
+        "xterm",
+        "shell",
+        "gui",
+        "bastion",
+        "cockpit",
+        "management",
+        "mgmt",
+        "operator",
+        "telnet",
+        "winrm",
+        "spice",
+        "x11",
+        "guacamole",
+        "nomachine",
+        "anydesk",
+        "teamviewer",
+        "webconsole",
+        "serial_console",
+        "bmc",
+        "ipmi",
+        "ilo",
+        "idrac",
     }
 )
+_CONTROL_PLANE_ROLE_TOKENS: frozenset[str] = frozenset(
+    {
+        "control",
+        "screen",
+        "admin",
+        "rpc",
+        "gateway",
+        "dashboard",
+        "vnc",
+        "rdp",
+        "ssh",
+        "console",
+        "kvm",
+        "tty",
+        "xterm",
+        "shell",
+        "gui",
+        "bastion",
+        "cockpit",
+        "management",
+        "mgmt",
+        "operator",
+        "telnet",
+        "winrm",
+        "spice",
+        "x11",
+        "guacamole",
+        "nomachine",
+        "anydesk",
+        "teamviewer",
+        "webconsole",
+        "bmc",
+        "ipmi",
+        "ilo",
+        "idrac",
+    }
+)
+_CONTROL_PLANE_ROLE_COMPOUNDS: frozenset[str] = frozenset(
+    {
+        "controlplane",
+        "agentscreen",
+        "agentcontrol",
+        "remotedesktop",
+        "remotecontrol",
+        "webconsole",
+        "serialconsole",
+        "adminconsole",
+        "controlpanel",
+        "vncserver",
+        "sshdaemon",
+        "rdpserver",
+    }
+)
+_ROLE_SPLIT_RX = re.compile(r"[\s_\-/]+")
+
+
+def _is_control_plane_role(role: str | None) -> bool:
+    """Detect control-plane and remote-control roles by normalized token shape."""
+    if not isinstance(role, str) or not role.strip():
+        return False
+    low = role.strip().lower()
+    if low in CONTROL_PLANE_ROLES or _norm_key(low) in _CONTROL_PLANE_ROLE_COMPOUNDS:
+        return True
+    tokens = [re.sub(r"[^a-z0-9]", "", t) for t in _ROLE_SPLIT_RX.split(low)]
+    if any(tok in _CONTROL_PLANE_ROLE_TOKENS for tok in tokens if tok):
+        return True
+    if any(
+        tokens[i : i + 2] in (["remote", "desktop"], ["remote", "control"], ["control", "plane"], ["serial", "console"])
+        for i in range(max(0, len(tokens) - 1))
+    ):
+        return True
+    return False
 EXPOSURE_CLASSES: frozenset[str] = frozenset(
     {
         "loopback_only",
@@ -375,6 +477,9 @@ REQUIRED_DENOMINATOR_KEYS: frozenset[str] = frozenset(
         "control_plane_port_count",
         "elevated_auth_port_count",
         "duplicate_listener_count",
+        "duplicate_socket_count",
+        "unique_socket_count",
+        "inventory_bind_drift_count",
         "duplicate_inventory_count",
         "unsealed_record_count",
         "dropped_listener_count",
@@ -1219,8 +1324,24 @@ def evaluate_port_exposure_audit(
     }
     container_published_count = 0
     elevated_auth_port_count = 0
+    inventory_bind_drift_count = 0
     any_lan_reachable = False
     any_unknown_bind = False
+    any_non_loopback = False
+    any_unknown_expected_bind = False
+
+    # Detect duplicate sockets (same node_id/port/protocol under distinct listener_ids).
+    socket_lids: dict[tuple[str, int, str], list[str]] = {}
+    for lis_obj, _ in distinct_lis:
+        skey = (lis_obj["node_id"], lis_obj["port"], lis_obj["protocol"])
+        socket_lids.setdefault(skey, []).append(lis_obj["listener_id"])
+    dup_socket_keys: set[tuple[str, int, str]] = {sk for sk, lids in socket_lids.items() if len(lids) > 1}
+    duplicate_socket_count = sum(len(lids) - 1 for lids in socket_lids.values() if len(lids) > 1)
+    unique_socket_count = len(socket_lids)
+    if dup_socket_keys:
+        reasons.append("duplicate_listener_socket")
+        for sk in sorted(dup_socket_keys):
+            contradictions.append(f"duplicate_listener_socket:{sk[1]}/{sk[2]}:{','.join(sorted(socket_lids[sk]))}")
 
     for lis_obj, sealed in distinct_lis:
         lid = lis_obj["listener_id"]
@@ -1228,6 +1349,8 @@ def evaluate_port_exposure_audit(
         proto = lis_obj["protocol"]
         observed_keys.add((port, proto))
         flags: list[str] = []
+        if (lis_obj["node_id"], port, proto) in dup_socket_keys:
+            flags.append("duplicate_socket_port_proto")
 
         if not sealed:
             unsealed_record_count += 1
@@ -1249,6 +1372,8 @@ def evaluate_port_exposure_audit(
             any_unknown_bind = True
             flags.append("unknown_bind_shape")
             reasons.append("unknown_bind_shape")
+        if bind_shape != "loopback":
+            any_non_loopback = True
 
         # Contradiction: declared_bind_shape disagrees with derived bind_shape.
         if lis_obj["declared_bind_shape"] is not None:
@@ -1279,8 +1404,18 @@ def evaluate_port_exposure_audit(
             uninventoried_ports.add(port)
             flags.append("uninventoried_listener")
             reasons.append("uninventoried_listener_present")
-        elif inv_entry["expected_bind_shape"] != bind_shape:
+        elif inv_entry["expected_bind_shape"] == "unknown":
+            any_unknown_expected_bind = True
+            inventory_bind_drift_count += 1
+            flags.append("unknown_expected_bind_shape")
             flags.append("inventory_bind_shape_drift")
+            reasons.append("unknown_expected_bind_shape")
+            reasons.append("inventory_bind_shape_drift")
+            contradictions.append(f"inventory_bind_shape_drift:{lid}:unknown_vs_{bind_shape}")
+        elif inv_entry["expected_bind_shape"] != bind_shape:
+            inventory_bind_drift_count += 1
+            flags.append("inventory_bind_shape_drift")
+            reasons.append("inventory_bind_shape_drift")
             contradictions.append(f"inventory_bind_shape_drift:{lid}:{inv_entry['expected_bind_shape']}_vs_{bind_shape}")
 
         pub_via = lis_obj["published_via"]
@@ -1323,7 +1458,7 @@ def evaluate_port_exposure_audit(
         public_allowlisted = port in public_allowlist_set
         internet_exposed = reach["internet"] in ("reachable", "reachable_firewall_bypass")
 
-        if not in_inventory or bind_shape == "unknown" or not sealed:
+        if not in_inventory or bind_shape == "unknown" or not sealed or (inv_entry is not None and inv_entry["expected_bind_shape"] == "unknown"):
             exposure_class = "unknown_exposure"
         elif container_bypass:
             exposure_class = "firewall_bypass_exposed"
@@ -1345,9 +1480,16 @@ def evaluate_port_exposure_audit(
 
         counts[exposure_class] += 1
 
-        # Control-plane / screen port auth inventory.
-        role_norm = (lis_obj["role"] or (inv_entry["role"] if inv_entry else None) or "").strip().lower()
-        is_cp = bool(lis_obj["is_control_plane"] or (inv_entry and inv_entry["is_control_plane"]) or role_norm in CONTROL_PLANE_ROLES)
+        # Control-plane / screen / remote-control port auth inventory.
+        role_lis = (lis_obj["role"] or "").strip().lower()
+        role_inv = (inv_entry["role"] if inv_entry and inv_entry["role"] else "").strip().lower()
+        role_norm = role_lis or role_inv
+        is_cp = bool(
+            lis_obj["is_control_plane"]
+            or (inv_entry and inv_entry["is_control_plane"])
+            or _is_control_plane_role(role_lis)
+            or _is_control_plane_role(role_inv)
+        )
         if is_cp:
             raw_auth = lis_obj["auth_shape"] if lis_obj["auth_shape"] is not None else (inv_entry["expected_auth_shape"] if inv_entry else None)
             auth_shape = _normalize_auth_shape(raw_auth)
@@ -1414,11 +1556,21 @@ def evaluate_port_exposure_audit(
                 "lan": reach["lan"],
                 "tailnet": reach["tailnet"],
                 "loopback_only": reach["loopback_only"],
-                "shared_network_caveat": bool(lan_trust_declared and reach["lan"].startswith("reachable")),
+                "shared_network_caveat": bool((lan_trust_declared or firewall_mode == "none") and reach["lan"].startswith("reachable")),
                 "lan_safe_claim_allowed": False,
                 "absence_claimable": False,
             }
         )
+
+    # Firewall mode 'none' exposes non-loopback listeners with no host filtering.
+    if firewall_mode == "none":
+        if any_non_loopback:
+            reasons.append("firewall_mode_none_exposed")
+            caveats.append("firewall_mode_none_no_host_filtering_shared_network_exposure")
+            if any_lan_reachable:
+                caveats.append("shared_network_no_firewall_exposes_peers")
+        else:
+            caveats.append("firewall_mode_none_no_host_filtering")
 
     # Inventory entries not observed as listeners -> unknown (never absent!).
     unobserved_inventory_ports = sorted(
@@ -1458,10 +1610,14 @@ def evaluate_port_exposure_audit(
         or is_stale
         or unsealed_record_count > 0
         or any_unknown_bind
+        or any_unknown_expected_bind
+        or inventory_bind_drift_count > 0
         or firewall_mode == "unknown"
+        or (firewall_mode == "none" and any_non_loopback)
         or len(uninventoried_ports) > 0
         or len(unobserved_inventory_ports) > 0
         or dup_lis_count > 0
+        or duplicate_socket_count > 0
         or dup_inv_count > 0
         or "unknown_published_via" in reasons
         or "unknown_control_plane_auth" in reasons
@@ -1506,6 +1662,9 @@ def evaluate_port_exposure_audit(
         "control_plane_port_count": len(control_plane_inventory),
         "elevated_auth_port_count": elevated_auth_port_count,
         "duplicate_listener_count": dup_lis_count,
+        "duplicate_socket_count": duplicate_socket_count,
+        "unique_socket_count": unique_socket_count,
+        "inventory_bind_drift_count": inventory_bind_drift_count,
         "duplicate_inventory_count": dup_inv_count,
         "unsealed_record_count": unsealed_record_count,
         "dropped_listener_count": 0,
@@ -1529,7 +1688,7 @@ def evaluate_port_exposure_audit(
         "firewall_sealed": firewall_sealed,
         "lan_trust_declared": lan_trust_declared,
         "lan_safe_claim_allowed": False,
-        "shared_network_caveat": bool(lan_trust_declared and any_lan_reachable),
+        "shared_network_caveat": bool((lan_trust_declared or firewall_mode == "none") and any_lan_reachable),
         "public_allowlist": public_allowlist,
         "public_allowlist_empty_deny_all": public_allowlist_empty_deny_all,
         "covers_container_published": covers_container_published,
@@ -1662,6 +1821,10 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
     d_cls = {k: 0 for k in EXPOSURE_CLASSES}
     d_uninv = 0
     d_cont = 0
+    d_drift = 0
+    d_non_loopback = False
+    d_lan_reachable = False
+    d_sockets: set[tuple[int, str]] = set()
     for la in lis_audits:
         if la.get("absence_claimable") is not False:
             raise PortExposureFailure("invariant_violation", "listener audit absence_claimable must be false")
@@ -1669,15 +1832,31 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
         if ec not in d_cls:
             raise PortExposureFailure("rederivation_mismatch", f"invalid exposure_class: {ec!r}")
         d_cls[ec] += 1
+        d_sockets.add((la["port"], la["protocol"]))
         if la.get("in_inventory") is False:
             d_uninv += 1
             if ec != "unknown_exposure":
                 raise PortExposureFailure("rederivation_mismatch", "uninventoried listener must be unknown_exposure")
         if la.get("published_via") in CONTAINER_PROXY_KINDS:
             d_cont += 1
+        la_flags = la.get("flags") or []
+        if "inventory_bind_shape_drift" in la_flags:
+            d_drift += 1
+        if "unknown_expected_bind_shape" in la_flags and ec != "unknown_exposure":
+            raise PortExposureFailure("rederivation_mismatch", "unknown_expected_bind_shape must be unknown_exposure")
         # Re-check bind shape derivation on every listener audit.
-        if classify_bind_shape(la.get("bind_address")) != la.get("bind_shape"):
+        bs_check = classify_bind_shape(la.get("bind_address"))
+        if bs_check != la.get("bind_shape"):
             raise PortExposureFailure("rederivation_mismatch", "listener bind_shape disagrees with bind_address")
+        if bs_check != "loopback":
+            d_non_loopback = True
+
+    if denom["unique_socket_count"] != len(d_sockets):
+        raise PortExposureFailure("rederivation_mismatch", "unique_socket_count disagrees with listener_audits")
+    if denom["duplicate_socket_count"] != (len(lis_audits) - len(d_sockets)):
+        raise PortExposureFailure("rederivation_mismatch", "duplicate_socket_count disagrees with listener_audits")
+    if denom["inventory_bind_drift_count"] != d_drift:
+        raise PortExposureFailure("rederivation_mismatch", "inventory_bind_drift_count disagrees with listener_audits")
 
     if (
         d_cls["loopback_only"] != denom["loopback_only_count"]
@@ -1716,6 +1895,14 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
             raise PortExposureFailure("invariant_violation", "reachability_table row must keep lan_safe_claim_allowed=false and absence_claimable=false")
         if str(rt.get("lan", "")).lower() in ("private", "safe"):
             raise PortExposureFailure("rederivation_mismatch", "LAN reachability must never read private/safe")
+        if str(rt.get("lan", "")).startswith("reachable"):
+            d_lan_reachable = True
+
+    if report["firewall_mode"] == "none" and d_non_loopback:
+        if "firewall_mode_none_no_host_filtering_shared_network_exposure" not in report["caveats"]:
+            raise PortExposureFailure("rederivation_mismatch", "firewall mode none exposed requires shared-network caveat")
+        if d_lan_reachable and report["shared_network_caveat"] is not True:
+            raise PortExposureFailure("rederivation_mismatch", "firewall mode none LAN-reachable requires shared_network_caveat=true")
 
     if report["label_contradicts_shape"] is not bool(report["contradictions"]):
         raise PortExposureFailure("rederivation_mismatch", "label_contradicts_shape disagrees with contradictions")
@@ -1747,7 +1934,10 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
             or denom["tailnet_exposed_count"] > 0
             or denom["elevated_auth_port_count"] > 0
             or denom["duplicate_listener_count"] > 0
+            or denom["duplicate_socket_count"] > 0
+            or denom["inventory_bind_drift_count"] > 0
             or denom["duplicate_inventory_count"] > 0
+            or (report["firewall_mode"] == "none" and d_non_loopback)
         ):
             raise PortExposureFailure("rederivation_mismatch", "exposure_allowlisted_verified invariants violated")
     elif verdict == "lan_trust_exposure_noted":
@@ -1765,6 +1955,11 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
             or denom["public_unallowlisted_count"] > 0
             or denom["unknown_exposure_count"] > 0
             or denom["elevated_auth_port_count"] > 0
+            or denom["duplicate_listener_count"] > 0
+            or denom["duplicate_socket_count"] > 0
+            or denom["inventory_bind_drift_count"] > 0
+            or denom["duplicate_inventory_count"] > 0
+            or (report["firewall_mode"] == "none" and d_non_loopback)
         ):
             raise PortExposureFailure("rederivation_mismatch", "lan_trust_exposure_noted invariants violated")
     elif report["claim_blocked"] is not True or report["partial"] is not True:

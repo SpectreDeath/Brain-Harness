@@ -461,3 +461,197 @@ def test_duplicates_forgery_replay_and_card_parity() -> None:
         "live_tailnet_peer_probe",
     ):
         assert marker in c1
+
+
+# ---------------------------------------------------------------------------
+# Permanent negative tests for t3os #6 residuals (Item 0)
+# ---------------------------------------------------------------------------
+
+
+def test_item0_inventory_bind_drift_and_garbage_expected_shape_downgrade() -> None:
+    fw = _fw(covered_ports=[443], public_allowlist=[443])
+    # 1. Inventory expects loopback, listener binds public (even allowlisted) -> never verified.
+    l_pub = _lis("ls-drift", 443, "198.51.100.10", "svc-web", "explicit_public_tls")
+    i_loop = _inv("in-drift", 443, "loopback", "svc-web", "explicit_public_tls")
+    r_drift = pe.evaluate_port_exposure_audit(
+        run_id="r-drift", surface="confinement", listeners=[l_pub], inventory=[i_loop], firewall=fw, as_of_utc=AS_OF
+    )
+    assert r_drift["verdict"] == "unknown_incomplete"
+    assert r_drift["claim_blocked"] is True
+    assert r_drift["partial"] is True
+    assert r_drift["denominator"]["inventory_bind_drift_count"] == 1
+    assert "inventory_bind_shape_drift" in r_drift["reasons"]
+    assert "inventory_bind_shape_drift:ls-drift:loopback_vs_public" in r_drift["contradictions"]
+
+    # 2. Garbage expected_bind_shape -> normalized to unknown, exposure_class=unknown_exposure, never verified.
+    l_lo = _lis("ls-garb", 17581, "127.0.0.1", "svc-mcp", "loopback_only_gateway")
+    i_garb = _inv("in-garb", 17581, "not_a_real_bind_shape", "svc-mcp", "loopback_only_gateway")
+    r_garb = pe.evaluate_port_exposure_audit(
+        run_id="r-garb", surface="confinement", listeners=[l_lo], inventory=[i_garb], firewall=_fw(), as_of_utc=AS_OF
+    )
+    assert r_garb["verdict"] == "unknown_incomplete"
+    assert r_garb["listener_audits"][0]["exposure_class"] == "unknown_exposure"
+    assert "unknown_expected_bind_shape" in r_garb["reasons"]
+    assert r_garb["denominator"]["inventory_bind_drift_count"] == 1
+
+    # Re-sealed flip of drift/unknown-expected to verified must fail internal verification.
+    forged = copy.deepcopy(r_drift)
+    forged["verdict"] = "exposure_allowlisted_verified"
+    forged["claim_blocked"] = False
+    forged["partial"] = False
+    forged["evaluation_seal"] = pe.compute_evaluation_seal(forged)
+    with pytest.raises(pe.PortExposureFailure, match="rederivation_mismatch"):
+        pe.verify_port_exposure_audit(forged)
+
+
+def test_item0_duplicate_socket_different_listener_ids_downgrades() -> None:
+    l1 = _lis("ls-a", 17581, "127.0.0.1", "svc-mcp", "loopback_only_gateway")
+    l2 = _lis("ls-b", 17581, "127.0.0.1", "svc-mcp", "loopback_only_gateway")
+    i1 = _inv("in-a", 17581, "loopback", "svc-mcp", "loopback_only_gateway")
+    r_dups = pe.evaluate_port_exposure_audit(
+        run_id="r-dupsock", surface="confinement", listeners=[l1, l2], inventory=[i1], firewall=_fw(), as_of_utc=AS_OF
+    )
+    assert r_dups["verdict"] == "unknown_incomplete"
+    assert r_dups["claim_blocked"] is True
+    assert r_dups["partial"] is True
+    assert r_dups["denominator"]["listener_count"] == 2
+    assert r_dups["denominator"]["unique_socket_count"] == 1
+    assert r_dups["denominator"]["duplicate_socket_count"] == 1
+    assert "duplicate_listener_socket" in r_dups["reasons"]
+    assert "duplicate_listener_socket:17581/tcp:ls-a,ls-b" in r_dups["contradictions"]
+    assert all("duplicate_socket_port_proto" in la["flags"] for la in r_dups["listener_audits"])
+
+    # Deterministic regardless of listener order.
+    r_dups_rev = pe.evaluate_port_exposure_audit(
+        run_id="r-dupsock", surface="confinement", listeners=[l2, l1], inventory=[i1], firewall=_fw(), as_of_utc=AS_OF
+    )
+    assert r_dups_rev == r_dups
+
+    # Re-sealed flip claiming verified with duplicate_socket_count=1 rejected.
+    forged = copy.deepcopy(r_dups)
+    forged["verdict"] = "exposure_allowlisted_verified"
+    forged["claim_blocked"] = False
+    forged["partial"] = False
+    forged["evaluation_seal"] = pe.compute_evaluation_seal(forged)
+    with pytest.raises(pe.PortExposureFailure, match="rederivation_mismatch"):
+        pe.verify_port_exposure_audit(forged)
+
+
+@pytest.mark.parametrize(
+    "role",
+    [
+        "vnc",
+        "rdp",
+        "ssh",
+        "console",
+        "remote_desktop",
+        "remote-desktop",
+        "control",
+        "ssh_daemon",
+        "vnc_server",
+        "Remote Desktop",
+    ],
+)
+def test_item0_control_role_synonyms_block_with_weak_auth_on_lan(role: str) -> None:
+    l_rc = _lis(
+        "ls-rc", 5900, "192.168.1.40", "svc-rc", "lan_remote",
+        is_control_plane=False, role=role, auth_shape="shared_password",
+    )
+    i_rc = _inv(
+        "in-rc", 5900, "lan", "svc-rc", "lan_remote",
+        is_control_plane=False, role=role,
+    )
+    fw = _fw(mode="deny_internet_trust_lan", trusts_lan=True, covered_ports=[5900], public_allowlist=[])
+    r = pe.evaluate_port_exposure_audit(
+        run_id="r-rc", surface="steering_inbox", listeners=[l_rc], inventory=[i_rc], firewall=fw, as_of_utc=AS_OF
+    )
+    assert r["verdict"] == "blocked_exposure_violation", role
+    assert "control_plane_weak_auth_exposed" in r["refusals"]
+    assert r["control_plane_inventory"][0]["elevated_auth_risk"] is True
+
+
+def test_item0_control_role_inventory_smuggling_and_benign_controls() -> None:
+    # Listener relabels role="metrics" while inventory says role="vnc" -> still detected & blocked.
+    l_sm = _lis("ls-sm", 5900, "192.168.1.41", "svc-sm", "lan_svc", is_control_plane=False, role="metrics", auth_shape="shared_password")
+    i_sm = _inv("in-sm", 5900, "lan", "svc-sm", "lan_svc", is_control_plane=False, role="vnc")
+    fw = _fw(mode="deny_internet_trust_lan", trusts_lan=True, covered_ports=[5900], public_allowlist=[])
+    r_sm = pe.evaluate_port_exposure_audit(
+        run_id="r-sm", surface="steering_inbox", listeners=[l_sm], inventory=[i_sm], firewall=fw, as_of_utc=AS_OF
+    )
+    assert r_sm["verdict"] == "blocked_exposure_violation"
+    assert "control_plane_weak_auth_exposed" in r_sm["refusals"]
+
+    # Benign non-control role on LAN reads lan_trust_exposure_noted (not blocked).
+    l_ok = _lis("ls-api", 8000, "192.168.1.42", "svc-api", "lan_api", is_control_plane=False, role="metrics_api")
+    i_ok = _inv("in-api", 8000, "lan", "svc-api", "lan_api", is_control_plane=False, role="metrics_api")
+    fw_ok = _fw(mode="deny_internet_trust_lan", trusts_lan=True, covered_ports=[8000], public_allowlist=[])
+    r_ok = pe.evaluate_port_exposure_audit(
+        run_id="r-api-ok", surface="steering_inbox", listeners=[l_ok], inventory=[i_ok], firewall=fw_ok, as_of_utc=AS_OF
+    )
+    assert r_ok["verdict"] == "lan_trust_exposure_noted"
+    assert r_ok["denominator"]["control_plane_port_count"] == 0
+
+    # Benign controller_stats role does not false-positive as "control".
+    l_cs = _lis("ls-cs", 8001, "192.168.1.43", "svc-cs", "lan_stats", is_control_plane=False, role="controller_stats")
+    i_cs = _inv("in-cs", 8001, "lan", "svc-cs", "lan_stats", is_control_plane=False, role="controller_stats")
+    fw_cs = _fw(mode="deny_internet_trust_lan", trusts_lan=True, covered_ports=[8001], public_allowlist=[])
+    r_cs = pe.evaluate_port_exposure_audit(
+        run_id="r-cs-ok", surface="steering_inbox", listeners=[l_cs], inventory=[i_cs], firewall=fw_cs, as_of_utc=AS_OF
+    )
+    assert r_cs["verdict"] == "lan_trust_exposure_noted"
+    assert r_cs["denominator"]["control_plane_port_count"] == 0
+
+
+def test_item0_firewall_mode_none_attaches_caveat_and_downgrades() -> None:
+    # 1. firewall mode=none + all_addresses allowlisted -> unknown_incomplete + shared_network_caveat.
+    l_all = _lis("ls-all", 8443, "0.0.0.0", "svc-web", "public_tls")
+    i_all = _inv("in-all", 8443, "all_addresses", "svc-web", "public_tls")
+    fw_none = _fw(mode="none", trusts_lan=False, covered_ports=[8443], public_allowlist=[8443])
+    r_all = pe.evaluate_port_exposure_audit(
+        run_id="r-fw-none-all", surface="confinement", listeners=[l_all], inventory=[i_all], firewall=fw_none, as_of_utc=AS_OF
+    )
+    assert r_all["verdict"] == "unknown_incomplete"
+    assert r_all["claim_blocked"] is True
+    assert r_all["shared_network_caveat"] is True
+    assert "firewall_mode_none_exposed" in r_all["reasons"]
+    assert "firewall_mode_none_no_host_filtering_shared_network_exposure" in r_all["caveats"]
+    assert "shared_network_no_firewall_exposes_peers" in r_all["caveats"]
+
+    # 2. firewall mode=none + LAN allowlisted -> unknown_incomplete + shared_network_caveat.
+    l_lan = _lis("ls-lan", 8444, "192.168.1.55", "svc-lan", "lan_svc")
+    i_lan = _inv("in-lan", 8444, "lan", "svc-lan", "lan_svc")
+    fw_none_lan = _fw(mode="none", trusts_lan=False, covered_ports=[8444], public_allowlist=[8444])
+    r_lan = pe.evaluate_port_exposure_audit(
+        run_id="r-fw-none-lan", surface="confinement", listeners=[l_lan], inventory=[i_lan], firewall=fw_none_lan, as_of_utc=AS_OF
+    )
+    assert r_lan["verdict"] == "unknown_incomplete"
+    assert r_lan["shared_network_caveat"] is True
+    assert "firewall_mode_none_no_host_filtering_shared_network_exposure" in r_lan["caveats"]
+
+    # 3. Benign control: firewall mode=none + loopback-only listener stays verified with informational caveat.
+    l_lo = _lis("ls-lo", 17581, "127.0.0.1", "svc-mcp", "loopback_only_gateway")
+    i_lo = _inv("in-lo", 17581, "loopback", "svc-mcp", "loopback_only_gateway")
+    fw_none_lo = _fw(mode="none", trusts_lan=False, covered_ports=[], public_allowlist=[])
+    r_lo = pe.evaluate_port_exposure_audit(
+        run_id="r-fw-none-lo", surface="confinement", listeners=[l_lo], inventory=[i_lo], firewall=fw_none_lo, as_of_utc=AS_OF
+    )
+    assert r_lo["verdict"] == "exposure_allowlisted_verified"
+    assert r_lo["shared_network_caveat"] is False
+    assert "firewall_mode_none_no_host_filtering" in r_lo["caveats"]
+
+
+@pytest.mark.parametrize("scope", ["internetwide", "internet-wide", "the lot", "kitchen sink", "kitchen-sink", "kitchensink"])
+def test_item0_scope_synonyms_blocked(scope: str) -> None:
+    r = pe.evaluate_port_exposure_audit(
+        run_id="r-sc-syn", surface="policy_compile", listeners=[_lis()], inventory=[_inv()], firewall=_fw(), as_of_utc=AS_OF, declared_scope=scope
+    )
+    assert r["verdict"] == "blocked_exposure_violation", scope
+    assert "subset_presented_as_fleet_whole" in r["contradictions"]
+
+
+@pytest.mark.parametrize("scope", ["totality", "subtotal", "lot_number", "kitchen_sensor", "internet_gateway"])
+def test_item0_scope_benign_controls_pass(scope: str) -> None:
+    r = pe.evaluate_port_exposure_audit(
+        run_id="r-sc-benign", surface="policy_compile", listeners=[_lis()], inventory=[_inv()], firewall=_fw(), as_of_utc=AS_OF, declared_scope=scope
+    )
+    assert r["verdict"] == "exposure_allowlisted_verified", scope

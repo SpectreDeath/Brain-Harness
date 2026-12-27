@@ -64,6 +64,7 @@ FLEET_WHOLE_SCOPE_TOKENS: frozenset[str] = frozenset(
         "devicewide",
         "globalwide",
         "universewide",
+        "internetwide",
         "allinclusive",
         "allover",
         "everywhere",
@@ -100,6 +101,9 @@ FLEET_WHOLE_COMPOUND_KEYS: frozenset[str] = frozenset(
         "devicewide",
         "globalwide",
         "universewide",
+        "internetwide",
+        "thelot",
+        "kitchensink",
         "universal",
         "universalscope",
         "universalview",
@@ -352,6 +356,7 @@ _COMPOUND_SEGMENT_VOCAB: frozenset[str] = (
             "host",
             "in",
             "inclusive",
+            "internet",
             "nation",
             "network",
             "of",
@@ -415,6 +420,25 @@ def _expanded_scope_tokens(raw: str) -> tuple[str, ...]:
     return tuple(expanded)
 
 
+# Exact contiguous multi-word scope idioms (avoids false positives on single
+# words like "lot_number", "kitchen_sensor", or "sink_port").
+FLEET_WHOLE_PHRASES: frozenset[tuple[str, ...]] = frozenset(
+    {
+        ("the", "lot"),
+        ("kitchen", "sink"),
+    }
+)
+
+
+def _contains_scope_phrase(tokens: tuple[str, ...], phrases: frozenset[tuple[str, ...]]) -> bool:
+    for phrase in phrases:
+        plen = len(phrase)
+        for i in range(len(tokens) - plen + 1):
+            if tokens[i : i + plen] == phrase:
+                return True
+    return False
+
+
 def is_fleet_whole_scope(raw: str | None) -> bool:
     """Return True iff *raw* claims fleet/whole/entire/total/full/all/universe/global/complete scope."""
     if not isinstance(raw, str):
@@ -424,11 +448,13 @@ def is_fleet_whole_scope(raw: str | None) -> bool:
         return False
     if any(tok in FLEET_WHOLE_SCOPE_TOKENS for tok in tokens):
         return True
+    if _contains_scope_phrase(tokens, FLEET_WHOLE_PHRASES):
+        return True
     collapsed = collapsed_scope_key(raw)
     if collapsed in FLEET_WHOLE_COMPOUND_KEYS:
         return True
     seg = _segment_compound_token(collapsed)
-    return bool(seg and any(tok in FLEET_WHOLE_SCOPE_TOKENS for tok in seg))
+    return bool(seg and (any(tok in FLEET_WHOLE_SCOPE_TOKENS for tok in seg) or _contains_scope_phrase(seg, FLEET_WHOLE_PHRASES)))
 
 
 def is_spatial_fleet_whole_scope(raw: str | None) -> bool:

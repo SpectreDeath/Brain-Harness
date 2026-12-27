@@ -101,6 +101,17 @@ AS_OF = "2026-12-27T12:00:00Z"
         "entirecorpus",
         "allarchives",
         "allrecords",
+        "internetwide",
+        "internet-wide",
+        "internet_wide",
+        "the lot",
+        "the_lot",
+        "thelot",
+        "kitchen sink",
+        "kitchen-sink",
+        "kitchensink",
+        "subset_the_lot",
+        "my_kitchen_sink_run",
     ],
 )
 def test_scope_tokens_detects_whole_and_synonym_components(scope: str) -> None:
@@ -127,6 +138,12 @@ def test_scope_tokens_detects_whole_and_synonym_components(scope: str) -> None:
         "something",
         "nothing",
         "anything",
+        "lot_number",
+        "lot_a",
+        "kitchen_sensor",
+        "sink_port",
+        "internet_gateway",
+        "internet_subset",
     ],
 )
 def test_scope_tokens_does_not_false_positive(scope: str | None) -> None:
