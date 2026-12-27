@@ -471,13 +471,14 @@ def test_gate_abuse_duplicate_receipt_conflict_and_denominator_honesty() -> None
     )
     assert batch["total_receipts"] == 2
     assert batch["distinct_run_count"] == 1
-    assert batch["verdict_counts"]["conflict_duplicate_receipt"] == 2
+    assert batch["verdict_counts"]["conflict_duplicate_receipt"] == 1
+    assert batch["raw_verdict_counts"]["conflict_duplicate_receipt"] == 2
     assert batch["fleet_wide_verified"] is False
     assert "subset_presented_as_fleet_whole" in batch["contradictions"]
     assert all(e["claim_blocked"] is True and e["promotion_eligible"] is False for e in batch["evaluations"])
     assert batch["absence_claimable"] is False
 
-    # Identical duplicates do not inflate distinct_run_count.
+    # Identical duplicates do not inflate distinct_run_count or verdict_counts.
     dup_id_batch = dm.evaluate_degradation_batch(
         entries=[
             {"receipt": rc_full, "contract": ct_strict},
@@ -487,7 +488,150 @@ def test_gate_abuse_duplicate_receipt_conflict_and_denominator_honesty() -> None
     )
     assert dup_id_batch["total_receipts"] == 2
     assert dup_id_batch["distinct_run_count"] == 1
+    assert dup_id_batch["duplicate_receipt_count"] == 1
+    assert dup_id_batch["verdict_counts"]["full_clean"] == 1
+    assert dup_id_batch["raw_verdict_counts"]["full_clean"] == 2
     assert any(c.startswith("duplicate_identical_receipt:") for c in dup_id_batch["conflicts"])
+
+
+def test_strata8_item0_residuals_closed() -> None:
+    ct = _contract()
+    # 1. Weak contract below policy mins or tier none or omitted optional dimensions never reads full_clean / promotable.
+    weak_ct = dm.build_contract_shape(
+        contract_id="weak-ct",
+        min_shape={"loop_count": 1, "context_tokens": 100, "verification_tier": "none", "routed_experts": 1, "draft_budget": 1, "tool_surface": 1},
+        capability_id="cap-alpha",
+    )
+    pol_strong = dm.validate_policy({"min_contract_loop_count": 6, "min_contract_context_tokens": 32_000})
+    r_weak = dm.evaluate_degradation_run(
+        receipt=_receipt("run-weak", observed_shape={"loop_count": 1, "context_tokens": 100, "verification_tier": "none", "routed_experts": 1, "draft_budget": 1, "tool_surface": 1}),
+        contract=weak_ct,
+        as_of_utc=AS_OF,
+        policy=pol_strong,
+    )
+    assert r_weak["verdict"] == "incomplete"
+    assert r_weak["promotion_eligible"] is False
+    assert r_weak["full_contract_satisfied"] is False
+    assert "weak_contract_below_policy_floor" in r_weak["contradictions"]
+    assert "contract_below_policy_floor_loop_count" in r_weak["reasons"]
+    assert "contract_below_policy_floor_context_tokens" in r_weak["reasons"]
+    assert "contract_verification_tier_none" in r_weak["reasons"]
+
+    # Omitted optional contract dimensions read incomplete, never full_clean.
+    omit_opt_ct = dm.build_contract_shape(
+        contract_id="omit-opt",
+        min_shape={"loop_count": 6, "context_tokens": 32_000, "verification_tier": "strict"},
+        capability_id="cap-alpha",
+    )
+    r_omit_opt = dm.evaluate_degradation_run(
+        receipt=_receipt("run-omit-opt", observed_shape={"loop_count": 6, "context_tokens": 32_000, "verification_tier": "strict", "routed_experts": 0, "draft_budget": 0, "tool_surface": 0}),
+        contract=omit_opt_ct,
+        as_of_utc=AS_OF,
+    )
+    assert r_omit_opt["verdict"] == "incomplete"
+    assert r_omit_opt["promotion_eligible"] is False
+    assert "missing_contract_optional_routed_experts" in r_omit_opt["reasons"]
+
+    # 2. observed_variance_kinds: null + one recorded source MUST read unknown/blocked (never full_clean).
+    r_null_var_with_src = dm.evaluate_degradation_run(
+        receipt=_receipt("run-nv-src", observed_variance_kinds=None, recorded_variance_sources=[_var()]),
+        contract=ct,
+        as_of_utc=AS_OF,
+    )
+    assert r_null_var_with_src["verdict"] == "unknown"
+    assert r_null_var_with_src["variance_status"] == "unknown"
+    assert r_null_var_with_src["promotion_eligible"] is False
+    assert r_null_var_with_src["claim_blocked"] is True
+
+    # Post-receipt variance disclosure blocked; future-dated variance raises future_timestamp.
+    rc_post_var = _receipt(
+        "run-post-var",
+        observed_variance_kinds=["residency"],
+        recorded_variance_sources=[_var(disclosed_at_utc=POST_HOC)],
+    )
+    r_post_var = dm.evaluate_degradation_run(receipt=rc_post_var, contract=ct, as_of_utc=AS_OF)
+    assert r_post_var["verdict"] == "reproducibility_blocked"
+    assert r_post_var["promotion_eligible"] is False
+    assert "post_hoc_variance_disclosure_after_receipt" in r_post_var["contradictions"]
+
+    rc_fut_var = _receipt(
+        "run-fut-var",
+        observed_variance_kinds=["residency"],
+        recorded_variance_sources=[_var(disclosed_at_utc=FUTURE_RECORDED)],
+    )
+    with pytest.raises(dm.DegradationModeFailure, match="future_timestamp"):
+        dm.evaluate_degradation_run(receipt=rc_fut_var, contract=ct, as_of_utc=AS_OF)
+
+    # 3. No-source re-seal forgery: forged selector_claim, dropped contradictions/reasons, unknown report key all reject!
+    r_fast = dm.evaluate_degradation_run(
+        receipt=_receipt(
+            "run-f-sel",
+            mode_label="full",
+            declared_label="clean",
+            observed_shape=dict(BASE_MIN_SHAPE, loop_count=3, routed_experts=4),
+            degradation_declaration=_decl("run-f-sel"),
+        ),
+        contract=ct,
+        as_of_utc=AS_OF,
+    )
+    for mut in (
+        lambda r: r.update({"selector_claim": {"selector": "operator-x", "selector_kind": "operator", "is_claim_not_attestation": True}}),
+        lambda r: r.update({"contradictions": [], "label_contradicts_shape": False}),
+        lambda r: r.update({"reasons": ["fabricated_reason"]}),
+        lambda r: r.update({"hide_degradation": True}),
+    ):
+        forged = copy.deepcopy(r_fast)
+        mut(forged)
+        forged["evaluation_seal"] = dm.compute_evaluation_seal(forged)
+        for fn in (
+            dm.verify_degradation_evaluation,
+            dm.export_degradation_kg_triples,
+            dm.project_to_gateway_decision,
+            dm.project_to_capability_scorecard,
+            dm.project_to_evidence_packet,
+            dm.gate_promotion,
+        ):
+            with pytest.raises(dm.DegradationModeFailure):
+                fn(forged)
+
+    # Dropping a real reason on degraded_undeclared must also reject on all no-source surfaces.
+    r_und = dm.evaluate_degradation_run(
+        receipt=_receipt("run-drop-r", mode_label="full", observed_shape=dict(BASE_MIN_SHAPE, loop_count=2)),
+        contract=ct,
+        as_of_utc=AS_OF,
+    )
+    assert r_und["reasons"]
+    forged_drop_r = copy.deepcopy(r_und)
+    forged_drop_r["reasons"] = []
+    forged_drop_r["evaluation_seal"] = dm.compute_evaluation_seal(forged_drop_r)
+    with pytest.raises(dm.DegradationModeFailure, match="rederivation_mismatch"):
+        dm.export_degradation_kg_triples(forged_drop_r)
+
+    # 4. Minor residuals: invalid mode_name ("banana"/"full"), tiny 1e-9 quality cost, null receipt capability_id.
+    for bad_mode in ("banana", "full", "unknown"):
+        with pytest.raises(dm.DegradationModeFailure, match="invalid_mode_name"):
+            _decl("run-bm", mode_name=bad_mode)
+    rc_tiny_qc = _receipt(
+        "run-tqc",
+        mode_label="faster",
+        observed_shape=dict(BASE_MIN_SHAPE, loop_count=3, routed_experts=4),
+        degradation_declaration=_decl(
+            "run-tqc",
+            expected_quality_cost={"status": "interval", "lower": 0.0, "upper": 1e-9, "metric": "drop", "unit": "fraction"},
+        ),
+    )
+    r_tqc = dm.evaluate_degradation_run(receipt=rc_tiny_qc, contract=ct, as_of_utc=AS_OF)
+    assert r_tqc["verdict"] == "degraded_undeclared"
+    assert r_tqc["declaration_status"] == "invalid_zero_quality_cost"
+
+    r_null_cap = dm.evaluate_degradation_run(
+        receipt=_receipt("run-nc", capability_id=None),
+        contract=ct,
+        as_of_utc=AS_OF,
+    )
+    assert r_null_cap["verdict"] == "incomplete"
+    assert r_null_cap["promotion_eligible"] is False
+    assert "missing_receipt_capability_id" in r_null_cap["reasons"]
 
 
 def test_determinism_boundary_floor_and_card_parity() -> None:

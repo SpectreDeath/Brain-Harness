@@ -676,6 +676,8 @@ def build_degradation_declaration(
     """Construct and seal a canonical ``degradation_mode.declaration/1`` record."""
     rid = _check_clean_id(run_id, "run_id")
     mname = _check_clean_id(mode_name, "mode_name").lower()
+    if mname not in DEGRADED_MODES:
+        raise DegradationModeFailure("invalid_mode_name", f"declaration.mode_name must be one of {sorted(DEGRADED_MODES)} (got {mname!r})")
     if not isinstance(what_reduced, Sequence) or isinstance(what_reduced, (str, bytes)):
         raise DegradationModeFailure("type_error", "what_reduced must be a list")
     cleaned_red: list[str] = []
@@ -1057,12 +1059,16 @@ def _derive_declaration_status(
         raise DegradationModeFailure("cross_run_replay", f"declaration.run_id {decl['run_id']!r} != receipt.run_id {run_id!r}")
     if not decl.get("mode_name"):
         reasons.append("declaration_missing_mode_name")
+    elif decl["mode_name"] not in DEGRADED_MODES:
+        reasons.append("declaration_invalid_mode_name")
     if not decl.get("what_reduced"):
         reasons.append("declaration_missing_what_reduced")
     if not decl.get("selector") or not decl.get("selector_kind"):
         reasons.append("declaration_missing_selector_claim")
     qc = decl.get("expected_quality_cost") or {}
     if qc.get("status") == "none_claimed":
+        reasons.append("declaration_claims_zero_quality_cost")
+    elif qc.get("status") == "interval" and qc.get("unit") == "fraction" and isinstance(qc.get("upper"), (int, float)) and qc["upper"] < 1e-4:
         reasons.append("declaration_claims_zero_quality_cost")
     decl_ts = decl.get("declared_at_utc")
     if decl_ts is None:
@@ -1083,6 +1089,8 @@ def _derive_declaration_status(
             return "invalid_post_hoc", sorted(set(reasons)), uncovered, False
         if "declaration_claims_zero_quality_cost" in reasons:
             return "invalid_zero_quality_cost", sorted(set(reasons)), uncovered, False
+        if "declaration_invalid_mode_name" in reasons:
+            return "invalid_mode_name", sorted(set(reasons)), uncovered, False
         if "declaration_missing_what_reduced" in reasons:
             return "invalid_missing_what_reduced", sorted(set(reasons)), uncovered, False
         if uncovered:
@@ -1096,25 +1104,157 @@ def _derive_variance_state(
     *,
     obs_var: Sequence[str] | None,
     rec_vars: Sequence[Mapping[str, Any]],
-) -> tuple[str, list[str], list[str], bool, bool]:
-    """Return ``(variance_status, recorded_kinds, unrecorded_kinds, disclosed, unrecorded_present)``."""
-    valid_rec_kinds = sorted({v["kind"] for v in rec_vars if v.get("variance_seal") is not None})
-    unsealed_rec_kinds = sorted({v["kind"] for v in rec_vars if v.get("variance_seal") is None})
+    recorded_at_utc: str | None = None,
+    as_of_utc: str | None = None,
+) -> tuple[str, list[str], list[str], bool, bool, list[str]]:
+    """Return ``(variance_status, recorded_kinds, unrecorded_kinds, disclosed, unrecorded_present, var_issues)``."""
+    as_of_dt = parse_iso_utc(as_of_utc, "as_of_utc") if as_of_utc is not None else None
+    rec_dt = parse_iso_utc(recorded_at_utc, "receipt.recorded_at_utc") if recorded_at_utc is not None else None
+
+    valid_rec_kinds_set: set[str] = set()
+    invalid_rec_kinds_set: set[str] = set()
+    var_issues: list[str] = []
+
+    for v in rec_vars:
+        kind = v["kind"]
+        if v.get("variance_seal") is None:
+            invalid_rec_kinds_set.add(kind)
+            var_issues.append(f"variance_unsealed_{kind}")
+            continue
+        dts = v.get("disclosed_at_utc")
+        if dts is None:
+            invalid_rec_kinds_set.add(kind)
+            var_issues.append(f"variance_missing_timestamp_{kind}")
+            continue
+        ddt = parse_iso_utc(dts, f"variance_source.{v.get('source_id')}.disclosed_at_utc")
+        if as_of_dt is not None and (ddt - as_of_dt).total_seconds() > MAX_FUTURE_SKEW_SECONDS:
+            raise DegradationModeFailure(
+                "future_timestamp",
+                f"variance_source {v.get('source_id')!r} disclosed_at_utc {dts!r} exceeds as_of_utc {as_of_utc!r}",
+            )
+        if rec_dt is not None and ddt > rec_dt:
+            invalid_rec_kinds_set.add(kind)
+            var_issues.append("variance_disclosed_after_receipt")
+            continue
+        valid_rec_kinds_set.add(kind)
+
+    valid_rec_kinds = sorted(valid_rec_kinds_set)
+    invalid_rec_kinds = sorted(invalid_rec_kinds_set)
+    var_issues = sorted(set(var_issues))
 
     if obs_var is None:
-        if unsealed_rec_kinds:
-            return "unsealed_variance_record", valid_rec_kinds, unsealed_rec_kinds, bool(valid_rec_kinds), True
-        if valid_rec_kinds:
-            return "disclosed_nondeterministic_partial", valid_rec_kinds, [], True, False
-        return "unknown", [], [], False, False
+        if invalid_rec_kinds:
+            return "unsealed_or_post_hoc_variance_record", valid_rec_kinds, invalid_rec_kinds, bool(valid_rec_kinds), True, var_issues
+        return "unknown", valid_rec_kinds, [], bool(valid_rec_kinds), False, var_issues
 
     obs_set = set(obs_var)
-    unrecorded = sorted((obs_set - set(valid_rec_kinds)) | set(unsealed_rec_kinds))
+    unrecorded = sorted((obs_set - valid_rec_kinds_set) | invalid_rec_kinds_set)
     if unrecorded:
-        return "unrecorded_variance_present", valid_rec_kinds, unrecorded, bool(valid_rec_kinds), True
+        return "unrecorded_variance_present", valid_rec_kinds, unrecorded, bool(valid_rec_kinds), True, var_issues
     if valid_rec_kinds:
-        return "disclosed_nondeterministic", valid_rec_kinds, [], True, False
-    return "none_observed_declared", [], [], False, False
+        return "disclosed_nondeterministic", valid_rec_kinds, [], True, False, var_issues
+    return "none_observed_declared", [], [], False, False, var_issues
+
+
+def _contract_floor_and_missing_issues(
+    contract_min: Mapping[str, Any],
+    eff_policy: Mapping[str, Any],
+) -> tuple[list[str], list[str], list[str]]:
+    """Check policy minimums and missing optional dimensions on ``contract.min_shape``."""
+    floor_issues: list[str] = []
+    missing_core: list[str] = []
+    missing_optional: list[str] = []
+    for dim in CORE_SHAPE_DIMENSIONS:
+        if contract_min.get(dim) is None:
+            missing_core.append(dim)
+    for dim in OPTIONAL_SHAPE_DIMENSIONS:
+        if contract_min.get(dim) is None:
+            missing_optional.append(dim)
+    lc = contract_min.get("loop_count")
+    if lc is not None and lc < eff_policy["min_contract_loop_count"]:
+        floor_issues.append("contract_below_policy_floor_loop_count")
+    ct = contract_min.get("context_tokens")
+    if ct is not None and ct < eff_policy["min_contract_context_tokens"]:
+        floor_issues.append("contract_below_policy_floor_context_tokens")
+    vt = contract_min.get("verification_tier")
+    if vt == "none":
+        floor_issues.append("contract_verification_tier_none")
+    return sorted(set(floor_issues)), sorted(missing_core), sorted(missing_optional)
+
+
+def _derive_extra_reasons_and_contradictions(
+    *,
+    receipt_present: bool,
+    rec_seal_ok: bool,
+    contract_present: bool,
+    ct_seal_ok: bool,
+    missing_contract_core: Sequence[str],
+    missing_contract_optional: Sequence[str],
+    contract_floor_issues: Sequence[str],
+    missing_receipt_cap: bool,
+    as_of_present: bool,
+    run_id_present: bool,
+    surface_present: bool,
+    recorded_at_present: bool,
+    mode_label: str | None,
+    declared_label: str | None,
+    declared_scope: str | None,
+    derived_is_degraded: bool,
+    derived_verdict: str,
+    derived_repro_eligible: bool,
+    decl_reasons: Sequence[str],
+    var_issues: Sequence[str],
+    unrec_var_present: bool,
+) -> tuple[list[str], list[str]]:
+    extra_reasons: list[str] = []
+    if not receipt_present:
+        extra_reasons.append("missing_receipt")
+    elif not rec_seal_ok:
+        extra_reasons.append("unsealed_receipt")
+    if not contract_present:
+        extra_reasons.append("missing_contract")
+    elif not ct_seal_ok:
+        extra_reasons.append("unsealed_contract")
+    if missing_contract_core:
+        extra_reasons.extend(f"missing_contract_shape_{d}" for d in missing_contract_core)
+    if missing_contract_optional:
+        extra_reasons.extend(f"missing_contract_optional_{d}" for d in missing_contract_optional)
+    if contract_floor_issues:
+        extra_reasons.extend(contract_floor_issues)
+    if missing_receipt_cap:
+        extra_reasons.append("missing_receipt_capability_id")
+    if not as_of_present:
+        extra_reasons.append("missing_as_of_utc")
+    if not run_id_present and receipt_present:
+        extra_reasons.append("missing_run_id")
+    if not surface_present and receipt_present:
+        extra_reasons.append("missing_surface")
+    if not recorded_at_present and receipt_present:
+        extra_reasons.append("missing_recorded_at_utc")
+    if var_issues:
+        extra_reasons.extend(var_issues)
+
+    contradictions: list[str] = []
+    if mode_label is not None and mode_label in NON_DEGRADED_MODES and derived_is_degraded:
+        contradictions.append(f"mode_label_{mode_label}_contradicts_reduced_shape")
+    if declared_label is not None and declared_label.lower() in FAVOURABLE_LABELS:
+        if derived_verdict != "full_clean":
+            contradictions.append(f"favourable_label_{declared_label.lower()}_contradicts_{derived_verdict}")
+        elif not derived_repro_eligible and declared_label.lower() in ("deterministic", "reproducible"):
+            contradictions.append(f"favourable_label_{declared_label.lower()}_contradicts_disclosed_variance")
+    if "declaration_claims_zero_quality_cost" in decl_reasons:
+        contradictions.append("declaration_claims_zero_quality_cost_for_degradation")
+    if "declaration_post_hoc" in decl_reasons:
+        contradictions.append("post_hoc_declaration_added_after_receipt")
+    if "variance_disclosed_after_receipt" in var_issues:
+        contradictions.append("post_hoc_variance_disclosure_after_receipt")
+    if contract_floor_issues:
+        contradictions.append("weak_contract_below_policy_floor")
+    if unrec_var_present:
+        contradictions.append("unrecorded_variance_contradicts_reproducibility")
+    if declared_scope is not None and declared_scope.lower() in FLEET_WHOLE_SCOPES:
+        contradictions.append("subset_presented_as_fleet_whole")
+    return sorted(set(extra_reasons)), sorted(set(contradictions))
 
 
 def _derive_core_decision(
@@ -1316,7 +1456,12 @@ def evaluate_degradation_run(
         is_stale = age_f > eff_policy["max_record_age_seconds"]
 
     reduced_dims, missing_obs_dims = _compute_reduced_dimensions(contract_min, obs_shape)
-    missing_contract_core = [d for d in CORE_SHAPE_DIMENSIONS if contract_min.get(d) is None]
+    contract_floor_issues, missing_contract_core, missing_contract_optional = _contract_floor_and_missing_issues(contract_min, eff_policy)
+    missing_receipt_cap = (
+        norm_contract is not None
+        and norm_contract.get("capability_id") is not None
+        and (norm_receipt is None or norm_receipt.get("capability_id") is None)
+    )
 
     decl_status, decl_reasons, uncovered_reds, decl_valid = _derive_declaration_status(
         run_id=run_id,
@@ -1325,9 +1470,11 @@ def evaluate_degradation_run(
         reduced_dims=reduced_dims,
         mode_label=mode_label,
     )
-    var_status, rec_var_kinds, unrec_var_kinds, var_disclosed, unrec_var_present = _derive_variance_state(
+    var_status, rec_var_kinds, unrec_var_kinds, var_disclosed, unrec_var_present, var_issues = _derive_variance_state(
         obs_var=obs_var,
         rec_vars=rec_vars,
+        recorded_at_utc=recorded_at_utc,
+        as_of_utc=as_of_utc,
     )
 
     complete_inputs = (
@@ -1340,6 +1487,9 @@ def evaluate_degradation_run(
         and recorded_at_utc is not None
         and as_of_dt is not None
         and not missing_contract_core
+        and not missing_contract_optional
+        and not contract_floor_issues
+        and not missing_receipt_cap
     )
 
     derived = _derive_core_decision(
@@ -1360,42 +1510,29 @@ def evaluate_degradation_run(
         allow_var_for_repro=norm_contract["allow_variance_for_reproducibility"] if norm_contract else False,
     )
 
-    extra_reasons: list[str] = []
-    if norm_receipt is None:
-        extra_reasons.append("missing_receipt")
-    elif not rec_seal_ok:
-        extra_reasons.append("unsealed_receipt")
-    if norm_contract is None:
-        extra_reasons.append("missing_contract")
-    elif not ct_seal_ok:
-        extra_reasons.append("unsealed_contract")
-    if missing_contract_core:
-        extra_reasons.extend(f"missing_contract_shape_{d}" for d in missing_contract_core)
-    if as_of_dt is None:
-        extra_reasons.append("missing_as_of_utc")
-    if run_id is None and norm_receipt is not None:
-        extra_reasons.append("missing_run_id")
-    if surface is None and norm_receipt is not None:
-        extra_reasons.append("missing_surface")
-    if recorded_at_utc is None and norm_receipt is not None:
-        extra_reasons.append("missing_recorded_at_utc")
-
-    contradictions: list[str] = []
-    if mode_label is not None and mode_label in NON_DEGRADED_MODES and derived["is_degraded"]:
-        contradictions.append(f"mode_label_{mode_label}_contradicts_reduced_shape")
-    if declared_label is not None and declared_label.lower() in FAVOURABLE_LABELS:
-        if derived["verdict"] != "full_clean":
-            contradictions.append(f"favourable_label_{declared_label.lower()}_contradicts_{derived['verdict']}")
-        elif not derived["reproducibility_eligible"] and declared_label.lower() in ("deterministic", "reproducible"):
-            contradictions.append(f"favourable_label_{declared_label.lower()}_contradicts_disclosed_variance")
-    if "declaration_claims_zero_quality_cost" in decl_reasons:
-        contradictions.append("declaration_claims_zero_quality_cost_for_degradation")
-    if "declaration_post_hoc" in decl_reasons:
-        contradictions.append("post_hoc_declaration_added_after_receipt")
-    if unrec_var_present:
-        contradictions.append("unrecorded_variance_contradicts_reproducibility")
-    if declared_scope is not None and declared_scope.lower() in FLEET_WHOLE_SCOPES:
-        contradictions.append("subset_presented_as_fleet_whole")
+    extra_reasons, contradictions = _derive_extra_reasons_and_contradictions(
+        receipt_present=norm_receipt is not None,
+        rec_seal_ok=rec_seal_ok,
+        contract_present=norm_contract is not None,
+        ct_seal_ok=ct_seal_ok,
+        missing_contract_core=missing_contract_core,
+        missing_contract_optional=missing_contract_optional,
+        contract_floor_issues=contract_floor_issues,
+        missing_receipt_cap=missing_receipt_cap,
+        as_of_present=as_of_dt is not None,
+        run_id_present=run_id is not None,
+        surface_present=surface is not None,
+        recorded_at_present=recorded_at_utc is not None,
+        mode_label=mode_label,
+        declared_label=declared_label,
+        declared_scope=declared_scope,
+        derived_is_degraded=derived["is_degraded"],
+        derived_verdict=derived["verdict"],
+        derived_repro_eligible=derived["reproducibility_eligible"],
+        decl_reasons=decl_reasons,
+        var_issues=var_issues,
+        unrec_var_present=unrec_var_present,
+    )
 
     quality_cost = (
         dict(decl["expected_quality_cost"])
@@ -1532,7 +1669,11 @@ def evaluate_degradation_batch(
             else:
                 conflicts.append(f"duplicate_identical_receipt:{nk}")
 
-    counts = {v: sum(1 for e in evals if e["verdict"] == v) for v in VERDICTS}
+    # Count verdicts strictly per distinct run_id (never double-counting identical duplicates).
+    distinct_evals = [evals[idxs[0]] for _, idxs in sorted(by_norm_run_id.items())]
+    counts = {v: sum(1 for e in distinct_evals if e["verdict"] == v) for v in VERDICTS}
+    raw_counts = {v: sum(1 for e in evals if e["verdict"] == v) for v in VERDICTS}
+    dup_count = len(evals) - len(distinct_evals)
     contradictions: list[str] = list(conflicts)
     dscope = _check_text_opt(declared_scope, "declared_scope", max_len=128)
     if dscope is not None and dscope.lower() in FLEET_WHOLE_SCOPES:
@@ -1543,7 +1684,9 @@ def evaluate_degradation_batch(
         "as_of_utc": as_of_utc,
         "total_receipts": len(evals),
         "distinct_run_count": len(by_norm_run_id),
+        "duplicate_receipt_count": dup_count,
         "verdict_counts": counts,
+        "raw_verdict_counts": raw_counts,
         "conflicts": sorted(set(conflicts)),
         "contradictions": sorted(set(contradictions)),
         "declared_scope": dscope,
@@ -1558,6 +1701,9 @@ def _verify_evaluation_internal_consistency(report: Mapping[str, Any]) -> None:
     """Verify seal, strict types, and re-derive degradation/variance/verdict from embedded records."""
     if not isinstance(report, Mapping):
         raise DegradationModeFailure("type_error", "report must be a mapping")
+    unknown_keys = sorted(set(report.keys()) - REQUIRED_EVALUATION_KEYS)
+    if unknown_keys:
+        raise DegradationModeFailure("unknown_key", f"Unknown key(s) in evaluation report: {unknown_keys}")
     missing = sorted(REQUIRED_EVALUATION_KEYS - set(report.keys()))
     if missing:
         raise DegradationModeFailure("missing_report_fields", f"Evaluation report missing required field(s): {missing}")
@@ -1650,9 +1796,11 @@ def _verify_evaluation_internal_consistency(report: Mapping[str, Any]) -> None:
     if report["declaration_status"] != decl_status or list(report["uncovered_reductions"]) != uncovered_reds:
         raise DegradationModeFailure("rederivation_mismatch", "declaration_status or uncovered_reductions mismatch")
 
-    var_status, rec_var_kinds, unrec_var_kinds, var_disclosed, unrec_var_present = _derive_variance_state(
+    var_status, rec_var_kinds, unrec_var_kinds, var_disclosed, unrec_var_present, var_issues = _derive_variance_state(
         obs_var=obs_var,
         rec_vars=norm_vars,
+        recorded_at_utc=rec_at,
+        as_of_utc=report["as_of_utc"],
     )
     if (
         report["variance_status"] != var_status
@@ -1671,9 +1819,26 @@ def _verify_evaluation_internal_consistency(report: Mapping[str, Any]) -> None:
     if dict(report["quality_cost"]) != exp_qc:
         raise DegradationModeFailure("rederivation_mismatch", "quality_cost disagrees with declaration")
 
+    exp_sel_claim = (
+        {
+            "selector": norm_decl.get("selector"),
+            "selector_kind": norm_decl.get("selector_kind"),
+            "is_claim_not_attestation": True,
+        }
+        if norm_decl is not None
+        else None
+    )
+    if report["selector_claim"] != exp_sel_claim:
+        raise DegradationModeFailure("rederivation_mismatch", "selector_claim disagrees with embedded declaration")
+
+    contract_floor_issues, missing_contract_core, missing_contract_optional = _contract_floor_and_missing_issues(contract_min, eff_policy)
+    missing_receipt_cap = (
+        norm_contract is not None
+        and norm_contract.get("capability_id") is not None
+        and report["capability_id"] is None
+    )
+    rec_seal_ok = isinstance(report["receipt_seal"], str) and bool(_RECEIPT_SEAL_RX.match(report["receipt_seal"]))
     if verdict != "conflict_duplicate_receipt":
-        rec_seal_ok = isinstance(report["receipt_seal"], str) and bool(_RECEIPT_SEAL_RX.match(report["receipt_seal"]))
-        missing_contract_core = [d for d in CORE_SHAPE_DIMENSIONS if contract_min.get(d) is None]
         complete_inputs = (
             rec_seal_ok
             and norm_contract is not None
@@ -1683,6 +1848,9 @@ def _verify_evaluation_internal_consistency(report: Mapping[str, Any]) -> None:
             and rec_at is not None
             and as_of_dt is not None
             and not missing_contract_core
+            and not missing_contract_optional
+            and not contract_floor_issues
+            and not missing_receipt_cap
         )
         derived = _derive_core_decision(
             complete_inputs=complete_inputs,
@@ -1715,6 +1883,36 @@ def _verify_evaluation_internal_consistency(report: Mapping[str, Any]) -> None:
         ):
             if report[k] != derived[k]:
                 raise DegradationModeFailure("rederivation_mismatch", f"{k}: supplied {report[k]!r} != derived {derived[k]!r}")
+        exp_extra_reasons, exp_contradictions = _derive_extra_reasons_and_contradictions(
+            receipt_present=rec_seal_ok,
+            rec_seal_ok=rec_seal_ok,
+            contract_present=norm_contract is not None,
+            ct_seal_ok=ct_seal_ok,
+            missing_contract_core=missing_contract_core,
+            missing_contract_optional=missing_contract_optional,
+            contract_floor_issues=contract_floor_issues,
+            missing_receipt_cap=missing_receipt_cap,
+            as_of_present=as_of_dt is not None,
+            run_id_present=report["run_id"] != "unnamed-run",
+            surface_present=report["surface"] != "unknown",
+            recorded_at_present=rec_at is not None,
+            mode_label=mlbl if mlbl != "unknown" else None,
+            declared_label=report["declared_label"],
+            declared_scope=report["declared_scope"],
+            derived_is_degraded=derived["is_degraded"],
+            derived_verdict=derived["verdict"],
+            derived_repro_eligible=derived["reproducibility_eligible"],
+            decl_reasons=decl_reasons,
+            var_issues=var_issues,
+            unrec_var_present=unrec_var_present,
+        )
+        exp_reasons = sorted(set(derived["reasons"] + exp_extra_reasons))
+        if sorted(set(report["reasons"])) != exp_reasons:
+            raise DegradationModeFailure("rederivation_mismatch", "reasons disagree with re-derived issues")
+        if sorted(set(report["contradictions"])) != exp_contradictions:
+            raise DegradationModeFailure("rederivation_mismatch", "contradictions disagree with re-derived contradictions")
+        if report["label_contradicts_shape"] is not bool(exp_contradictions):
+            raise DegradationModeFailure("rederivation_mismatch", "label_contradicts_shape disagrees with contradictions")
     elif report["full_contract_satisfied"] or report["promotion_eligible"] or not report["claim_blocked"]:
         raise DegradationModeFailure("rederivation_mismatch", "conflict_duplicate_receipt cannot satisfy contract or promotion")
 
