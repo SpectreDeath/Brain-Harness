@@ -388,3 +388,15 @@ entrypoints:
         fixtures/plan_bound_consent_manifest.json --as-of 2026-12-27T12:00:00Z --detail summary
       workdir: .
       expected_output: Case-PlanBoundConsent-1
+  credential-blast-radius-fixtures:
+    description: Evaluate credential blast-radius and revocation ledger (bounded
+      revocable, personal labelled dedicated, shared labelled per-agent, missing
+      revocation step, expired active, unknown empty inventory, empty probed claim,
+      passwordless-sudo rejected) across confinement, injection_shield, and policy_compile
+      with source-rederived KG export.
+    write_path: false
+    steps:
+    - command: python .agents/skills/shim-harness-governor/scripts/gov_cli.py credential-blast-radius
+        fixtures/credential_blast_radius_manifest.json --as-of 2026-12-27T12:00:00Z --detail summary
+      workdir: .
+      expected_output: Case-CredentialBlastRadius-1

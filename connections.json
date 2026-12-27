@@ -1,7 +1,7 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 81,
+  "connection_count": 82,
   "updated_at_utc": "2026-12-27T17:00:00Z",
   "roots": [],
   "connections": [
@@ -537,6 +537,17 @@
       "description": "Bound fixture harness-runtime-governor/fixtures/confinement_manifest.json",
       "expected_sha256": "0612fa29ed944956def8aba8c8671355521abec85cff06994c7ea3ea0078c569",
       "bound_at_utc": "2026-12-26T14:15:00Z"
+    },
+    {
+      "name": "runtime-governor-credential-blast-radius-manifest-json",
+      "ref": "conn:runtime-governor-credential-blast-radius-manifest-json",
+      "kind": "json",
+      "root_id": null,
+      "path": "harness-runtime-governor/fixtures/credential_blast_radius_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-runtime-governor/fixtures/credential_blast_radius_manifest.json (t3os #2 credential blast-radius)",
+      "expected_sha256": "e9af975e95cf21bec3d2315554614f7ee21005da219bfd1d8ca76b9f7e2f813b",
+      "bound_at_utc": "2026-12-27T12:00:00Z"
     },
     {
       "name": "runtime-governor-degradation-mode-manifest-json",

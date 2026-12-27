@@ -149,6 +149,13 @@ from .plan_bound_consent import (
     evaluate_plan_bound_consent_manifest,
     run_plan_bound_consent_manifest,
 )
+from .credential_blast_radius import (
+    CREDENTIAL_BLAST_RADIUS_FACET_SCHEMA,
+    CREDENTIAL_BLAST_RADIUS_MANIFEST_SCHEMA,
+    CREDENTIAL_BLAST_RADIUS_PIPELINE_REPORT_SCHEMA,
+    evaluate_credential_blast_radius_manifest,
+    run_credential_blast_radius_manifest,
+)
 from .destructive_guard import (
     DESTRUCTIVE_GUARD_REPORT_SCHEMA,
     DESTRUCTIVE_GUARD_SCHEMA,
@@ -887,5 +894,10 @@ __all__ = [
     "PLAN_BOUND_CONSENT_PIPELINE_REPORT_SCHEMA",
     "evaluate_plan_bound_consent_manifest",
     "run_plan_bound_consent_manifest",
+    "CREDENTIAL_BLAST_RADIUS_FACET_SCHEMA",
+    "CREDENTIAL_BLAST_RADIUS_MANIFEST_SCHEMA",
+    "CREDENTIAL_BLAST_RADIUS_PIPELINE_REPORT_SCHEMA",
+    "evaluate_credential_blast_radius_manifest",
+    "run_credential_blast_radius_manifest",
     "wrap_untrusted_output",
 ]
