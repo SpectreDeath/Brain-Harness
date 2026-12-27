@@ -402,6 +402,7 @@ MUTATING_OP_TOKENS: frozenset[str] = frozenset(
         "chmod",
         "chown",
         "kill",
+        "killall",
         "pkill",
         "restart",
         "reboot",
@@ -413,6 +414,7 @@ MUTATING_OP_TOKENS: frozenset[str] = frozenset(
         "mask",
         "unmask",
         "install",
+        "reinstall",
         "uninstall",
         "upgrade",
         "downgrade",
@@ -436,6 +438,35 @@ MUTATING_OP_TOKENS: frozenset[str] = frozenset(
         "copy",
         "exec",
         "execute",
+        "eval",
+        "spawn",
+        "popen",
+        "fork",
+        "shell",
+        "bash",
+        "zsh",
+        "pwsh",
+        "powershell",
+        "sudo",
+        "doas",
+        "dd",
+        "useradd",
+        "usermod",
+        "userdel",
+        "groupadd",
+        "groupdel",
+        "passwd",
+        "chpasswd",
+        "create",
+        "toggle",
+        "adjust",
+        "correct",
+        "sync",
+        "synchronize",
+        "resync",
+        "migrate",
+        "shred",
+        "nuke",
         "deploy",
         "flash",
         "mount",
@@ -470,11 +501,17 @@ MUTATING_OP_COMPOUNDS: frozenset[str] = frozenset(
         "writefile",
         "deletefile",
         "deletelogs",
+        "wipedisk",
+        "wipedrive",
+        "wipedata",
+        "formatdisk",
+        "formatsd",
         "restartservice",
         "stopservice",
         "startservice",
         "installpkg",
         "installpackage",
+        "reinstallos",
         "setconfig",
         "autofix",
         "modifyconfig",
@@ -485,6 +522,29 @@ MUTATING_OP_COMPOUNDS: frozenset[str] = frozenset(
         "resetstate",
         "execcommand",
         "runcommand",
+        "runshell",
+        "runscript",
+        "runbash",
+        "runsh",
+        "runpwsh",
+        "evalexpr",
+        "spawnprocess",
+        "sudoread",
+        "dddisk",
+        "useradd",
+        "usermod",
+        "userdel",
+        "passwd",
+        "killall",
+        "createuser",
+        "toggleflag",
+        "adjustsetting",
+        "correctconfig",
+        "syncdata",
+        "migratedb",
+        "dropdb",
+        "droptable",
+        "rmrf",
     }
 )
 
@@ -532,14 +592,23 @@ IDENTIFIER_KEYS: frozenset[str] = frozenset(
 
 _IDENTIFIER_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("url_authority", re.compile(r"https?://[^\s/\"'<>]+")),
-    ("email", re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")),
-    ("mac", re.compile(r"\b(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}\b")),
-    ("uuid", re.compile(r"\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b")),
+    ("email", re.compile(r"(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}(?![A-Za-z0-9])")),
+    ("hostname", re.compile(r"(?<![A-Za-z0-9.-])[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*\.(?:corp\.local|local|internal|lan|home\.arpa)(?![A-Za-z0-9.-])", re.IGNORECASE)),
+    ("mac", re.compile(r"(?<![A-Fa-f0-9])(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}(?![A-Fa-f0-9])")),
+    ("uuid", re.compile(r"(?<![A-Fa-f0-9])[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}(?![A-Fa-f0-9])")),
+    ("serial_number", re.compile(r"\b(?:serial(?:[ _-]?no\.?|[ _-]?number)?|s/n|sn)\s*[:=#]\s*[A-Za-z0-9][A-Za-z0-9_-]{4,31}\b", re.IGNORECASE)),
+    ("serial_number", re.compile(r"\bsn[-_][A-Za-z0-9]{5,24}\b", re.IGNORECASE)),
+    ("serial_number", re.compile(r"\bSN[A-Za-z0-9]{6,24}\b")),
+    ("ssn", re.compile(r"(?<![0-9-])\d{3}-\d{2}-\d{4}(?![0-9-])")),
+    ("phone", re.compile(r"(?<![0-9-])(?:\+\d{1,3}[\s.-]?)?(?:\(\d{3}\)[\s.-]?|\d{3}[\s.-])\d{3}[\s.-]\d{4}(?![0-9-])")),
     ("win_user_path", re.compile(r"[A-Za-z]:\\Users\\[^\\/\s\"']+(?:\\[^\s\"']*)?")),
     ("posix_user_path", re.compile(r"(?:/home/|/Users/)[^/\s\"']+(?:/[^\s\"']*)?")),
-    ("ipv4", re.compile(r"\b(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\b")),
+    ("hex64", re.compile(r"(?<![A-Za-z0-9:])[0-9a-fA-F]{64}(?![A-Za-z0-9])")),
+    ("ipv4", re.compile(r"(?<![0-9.])(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?![0-9.])")),
 )
+_UNDERSCORE_IPV4_RX = re.compile(r"(?<![0-9])(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)_){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?![0-9])")
 _IPV6_CANDIDATE_RX = re.compile(r"(?<![A-Za-z0-9:])(?:[0-9a-fA-F]{0,4}:){2,7}[0-9a-fA-F]{0,4}(?![A-Za-z0-9:])")
+_MASKED_TAG_INLINE_RX = re.compile(r"\[(?:MASKED_IDENTIFIER|REDACTED_BY_SHAPE):[a-z0-9_]+\]|<REDACTED:[a-z0-9_]+>")
 
 
 class KnownCatchDoctorFailure(ValueError):
@@ -697,12 +766,12 @@ def _is_valid_ipv6(token: str) -> bool:
     return isinstance(ip, ipaddress.IPv6Address)
 
 
-def _redact_string_value(val: str, counts: dict[str, int]) -> str:
+def _redact_string_value(val: str, counts: dict[str, int], *, is_key: bool = False) -> str:
     """Mask secret spans (reusing traffic_contract + plan_bound_consent) and identifier shapes."""
     if not val:
         return val
     stripped = val.strip()
-    if _OWN_SEAL_EXEMPT_RX.match(stripped) or _HEX64_RX.match(stripped) or _MASKED_TOKEN_RX.match(stripped):
+    if _OWN_SEAL_EXEMPT_RX.match(stripped) or _MASKED_TOKEN_RX.match(stripped):
         return val
 
     # 1. Mask identifier-shaped spans FIRST (so url_authority masks both user:pass@ AND host
@@ -713,6 +782,12 @@ def _redact_string_value(val: str, counts: dict[str, int]) -> str:
         if matches:
             counts[kind] = counts.get(kind, 0) + len(matches)
             out = rx.sub(f"[MASKED_IDENTIFIER:{kind}]", out)
+
+    if is_key:
+        u_matches = list(_UNDERSCORE_IPV4_RX.finditer(out))
+        if u_matches:
+            counts["ipv4"] = counts.get("ipv4", 0) + len(u_matches)
+            out = _UNDERSCORE_IPV4_RX.sub("[MASKED_IDENTIFIER:ipv4]", out)
 
     def _sub_ipv6(m: re.Match[str]) -> str:
         tok = m.group(0)
@@ -738,8 +813,31 @@ def _redact_string_value(val: str, counts: dict[str, int]) -> str:
     return out
 
 
+def _scan_key_name_for_leaks(key: str, path: str) -> list[str]:
+    """Detect identifier or secret shapes embedded directly inside a field key name."""
+    if not key or _OWN_SEAL_EXEMPT_RX.match(key.strip()) or _MASKED_TOKEN_RX.match(key.strip()):
+        return []
+    cleaned = _MASKED_TAG_INLINE_RX.sub("", key)
+    if not cleaned:
+        return []
+    hits: list[str] = []
+    tc_hits = _tc_scan_text_for_secret_classes(cleaned)
+    if tc_hits:
+        hits.append(f"{path}.{key}:key_secret_span:{tc_hits[0]}")
+    for kind, rx in _IDENTIFIER_PATTERNS:
+        if rx.search(cleaned):
+            hits.append(f"{path}.{key}:key_identifier:{kind}")
+    if _UNDERSCORE_IPV4_RX.search(cleaned):
+        hits.append(f"{path}.{key}:key_identifier:ipv4")
+    for m in _IPV6_CANDIDATE_RX.finditer(cleaned):
+        if _is_valid_ipv6(m.group(0)):
+            hits.append(f"{path}.{key}:key_identifier:ipv6")
+            break
+    return hits
+
+
 def redact_diagnostic_value(val: Any, *, key: str | None = None, counts: dict[str, int] | None = None) -> Any:
-    """Recursively mask secret/identifier values before bundle export."""
+    """Recursively mask secret/identifier values (and identifier-bearing key names) before bundle export."""
     eff_counts = counts if counts is not None else {}
     if key is not None:
         if _pbc_is_secret_key(key):
@@ -755,18 +853,29 @@ def redact_diagnostic_value(val: Any, *, key: str | None = None, counts: dict[st
     if isinstance(val, str):
         return _redact_string_value(val, eff_counts)
     if isinstance(val, Mapping):
-        return {str(k): redact_diagnostic_value(v, key=str(k), counts=eff_counts) for k, v in val.items()}
+        out: dict[str, Any] = {}
+        for k, v in val.items():
+            raw_k = str(k)
+            new_k = _redact_string_value(raw_k, eff_counts, is_key=True)
+            if new_k in out:
+                idx = 2
+                while f"{new_k}#{idx}" in out:
+                    idx += 1
+                new_k = f"{new_k}#{idx}"
+            out[new_k] = redact_diagnostic_value(v, key=raw_k, counts=eff_counts)
+        return out
     if isinstance(val, list):
         return [redact_diagnostic_value(item, counts=eff_counts) for item in val]
     return val
 
 
 def scan_for_unmasked_identifiers_or_secrets(obj: Any, *, path: str = "$") -> list[str]:
-    """Re-scan serialized bundle data; return list of any surviving secret/identifier findings."""
+    """Re-scan serialized bundle data; return list of any surviving secret/identifier findings in values or keys."""
     hits: list[str] = []
     if isinstance(obj, Mapping):
         for k, v in obj.items():
             ks = str(k)
+            hits.extend(_scan_key_name_for_leaks(ks, path))
             if _pbc_is_secret_key(ks):
                 if not (isinstance(v, str) and _MASKED_TOKEN_RX.match(v.strip())):
                     hits.append(f"{path}.{ks}:unmasked_secret_key")
@@ -781,7 +890,7 @@ def scan_for_unmasked_identifiers_or_secrets(obj: Any, *, path: str = "$") -> li
             hits.extend(scan_for_unmasked_identifiers_or_secrets(item, path=f"{path}[{idx}]"))
     elif isinstance(obj, str):
         stripped = obj.strip()
-        if not stripped or _OWN_SEAL_EXEMPT_RX.match(stripped) or _HEX64_RX.match(stripped) or _MASKED_TOKEN_RX.match(stripped):
+        if not stripped or _OWN_SEAL_EXEMPT_RX.match(stripped) or _MASKED_TOKEN_RX.match(stripped):
             return hits
         tc_hits = _tc_scan_text_for_secret_classes(obj)
         if tc_hits:
@@ -796,8 +905,8 @@ def scan_for_unmasked_identifiers_or_secrets(obj: Any, *, path: str = "$") -> li
         if re.search(r"<REDACTED:url_credential>[A-Za-z0-9.-]+", obj):
             hits.append(f"{path}:identifier:url_host_after_credential")
         # Strip already-masked placeholder tags before calling whole-string secret shape detector
-        residual = re.sub(r"\[(?:MASKED_IDENTIFIER|REDACTED_BY_SHAPE):[a-z0-9_]+\]|<REDACTED:[a-z0-9_]+>", "", obj).strip()
-        if residual and not _OWN_SEAL_EXEMPT_RX.match(residual) and not _HEX64_RX.match(residual):
+        residual = _MASKED_TAG_INLINE_RX.sub("", obj).strip()
+        if residual and not _OWN_SEAL_EXEMPT_RX.match(residual):
             shape = _pbc_detect_secret_shape(residual)
             if shape is not None:
                 hits.append(f"{path}:secret_shape:{shape}")
@@ -1016,7 +1125,7 @@ def build_diagnostic_bundle(
     matched_list = sorted({_check_clean_id(x, "matched_catch_ids") for x in matched_catch_ids})
     unmatched_list = sorted({_check_text_req(x, "unmatched_symptoms", max_len=128) for x in unmatched_symptoms})
     if redact:
-        eff_fields = {k: redact_diagnostic_value(v, key=k, counts=counts) for k, v in sorted(raw_fields.items())}
+        eff_fields = redact_diagnostic_value(dict(sorted(raw_fields.items())), counts=counts)
         eff_unmatched = [redact_diagnostic_value(x, counts=counts) for x in unmatched_list]
         redaction_applied = True
     else:
@@ -1141,8 +1250,12 @@ def export_diagnostic_bundle(
         raise KnownCatchDoctorFailure("consent_precedes_bundle_creation", "Consent timestamp precedes bundle creation")
     if (e_dt - c_dt).total_seconds() > eff_policy["max_consent_ttl_seconds"]:
         raise KnownCatchDoctorFailure("out_of_bounds", "Consent TTL exceeds policy.max_consent_ttl_seconds")
+    if _norm_key(c_norm["approver_label"]) == _norm_key(b_norm["node_id"]):
+        raise KnownCatchDoctorFailure("self_approval_refused", "Share consent approver_label cannot equal bundle node_id")
     if as_of_utc is not None:
         as_of_dt = parse_iso_utc(as_of_utc, "as_of_utc")
+        if c_dt > as_of_dt:
+            raise KnownCatchDoctorFailure("future_consent_timestamp", "Share consent timestamp exceeds as_of_utc")
         if as_of_dt > e_dt:
             raise KnownCatchDoctorFailure("share_consent_expired", "Share consent expired")
     return {
@@ -1501,13 +1614,16 @@ def evaluate_known_catch_doctor(
                 reasons.append("stale_status_record")
 
         op_mutating = is_mutating_operation(ch_obj["operation"])
-        is_mut = (not ch_obj["read_only"]) or op_mutating
+        name_mutating = is_mutating_operation(ch_obj["check_name"])
+        is_mut = (not ch_obj["read_only"]) or op_mutating or name_mutating
         if is_mut:
             mutating_check_count += 1
             flags.append("mutating_doctor_check")
             refusals.append("mutating_doctor_check_refused")
             if ch_obj["read_only"] and op_mutating:
                 contradictions.append(f"read_only_label_contradicts_mutating_operation:{cid}")
+            if ch_obj["read_only"] and name_mutating and not op_mutating:
+                contradictions.append(f"read_only_label_contradicts_mutating_check_name:{cid}")
 
         res = ch_obj["result"]
         warn_normal_accepted = False
@@ -1599,6 +1715,7 @@ def evaluate_known_catch_doctor(
     stale_catch_count = 0
     any_catch_check_missing = False
     any_catch_incomplete_evidence = False
+    any_mutating_catch_action = False
 
     for ct_obj, sealed in distinct_catches:
         cid = ct_obj["catch_id"]
@@ -1623,6 +1740,11 @@ def evaluate_known_catch_doctor(
         if not ct_obj["check_declared_read_only"]:
             flags.append("mutating_catch_check")
             refusals.append("mutating_doctor_check_refused")
+        if is_mutating_operation(ct_obj["action"]):
+            any_mutating_catch_action = True
+            flags.append("mutating_catch_action")
+            reasons.append("mutating_catch_action_flagged")
+            contradictions.append(f"mutating_catch_action:{cid}")
         if chk_id is None:
             catch_without_check_count += 1
             flags.append("catch_without_check")
@@ -1783,6 +1905,12 @@ def evaluate_known_catch_doctor(
         else:
             bundle_redaction_verified = True
 
+        # Cross-check bundle matched_catch_ids against known catch registry (no ghost refs!).
+        ghost_catch_ids = sorted(set(b_norm["matched_catch_ids"]) - set(seen_catches.keys()))
+        if ghost_catch_ids:
+            refusals.append("bundle_references_unknown_catch")
+            contradictions.append(f"bundle_ghost_catch_ref:{','.join(ghost_catch_ids)}")
+
         # Cross-check bundle denominator against checks (FAILs must never be dropped!).
         b_ids: set[str] = set()
         for row in b_norm["check_summary"]:
@@ -1811,6 +1939,7 @@ def evaluate_known_catch_doctor(
     # 5. Share consent binding checks.
     share_consent_sealed = False
     share_allowed = False
+    consent_gates_ok = False
     if share_consent is not None:
         c_norm, share_consent_sealed = _normalize_consent(share_consent)
         if not share_consent_sealed:
@@ -1828,6 +1957,9 @@ def evaluate_known_catch_doctor(
                 refusals.append("full_bundle_not_shown_before_consent")
             if c_norm["operator_confirmed"] is not True:
                 refusals.append("share_consent_not_confirmed")
+            if eff_node is not None and _norm_key(c_norm["approver_label"]) == _norm_key(eff_node):
+                refusals.append("self_approval_refused")
+                contradictions.append(f"self_approver_equals_node_id:{c_norm['approver_label']}")
             if c_norm["local_copy_retained"] is not True:
                 refusals.append("local_copy_not_retained")
             else:
@@ -1840,10 +1972,13 @@ def evaluate_known_catch_doctor(
                 refusals.append("consent_precedes_bundle_creation")
             if (e_dt - c_dt).total_seconds() > eff_policy["max_consent_ttl_seconds"]:
                 raise KnownCatchDoctorFailure("out_of_bounds", "share_consent TTL exceeds policy.max_consent_ttl_seconds")
-            if as_of_dt is not None and as_of_dt > e_dt:
-                refusals.append("share_consent_expired")
-            if share_requested and not refusals and share_consent_sealed and bundle_sealed and bundle_redaction_verified:
-                share_allowed = True
+            if as_of_dt is not None:
+                if c_dt > as_of_dt:
+                    refusals.append("future_consent_timestamp")
+                    contradictions.append("future_consent_timestamp")
+                if as_of_dt > e_dt:
+                    refusals.append("share_consent_expired")
+            consent_gates_ok = bool(share_requested and share_consent_sealed and bundle_sealed and bundle_redaction_verified)
     elif share_requested:
         refusals.append("share_consent_missing")
         if b_norm is None:
@@ -1890,6 +2025,7 @@ def evaluate_known_catch_doctor(
         or catch_without_check_count > 0
         or any_catch_check_missing
         or any_catch_incomplete_evidence
+        or any_mutating_catch_action
         or unmatched_symptom_count > 0
         or any_untested_matched
         or dup_check_count > 0
@@ -1906,6 +2042,9 @@ def evaluate_known_catch_doctor(
         verdict = "doctor_healthy_verified"
         claim_blocked = False
         partial = False
+
+    # Any non-healthy verdict (or any refusal/contradiction gate failure) must block sharing.
+    share_allowed = bool(consent_gates_ok and not refusals_sorted and verdict == "doctor_healthy_verified")
 
     if eff_lbl is not None and _norm_key(eff_lbl) in FAVOURABLE_LABELS and verdict in ("blocked_doctor_failure", "unknown_incomplete"):
         contradictions.append(f"favourable_label_{_norm_key(eff_lbl)}_contradicts_{verdict}")
@@ -2116,7 +2255,7 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
             d_unk += 1
         else:
             raise KnownCatchDoctorFailure("rederivation_mismatch", f"invalid check result: {res!r}")
-        if ca.get("read_only_declared") is False or is_mutating_operation(ca.get("operation")):
+        if ca.get("read_only_declared") is False or is_mutating_operation(ca.get("operation")) or is_mutating_operation(ca.get("check_name")):
             d_mut += 1
 
     if (
@@ -2179,6 +2318,7 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
             or report["share_consent_sealed"] is not True
             or report["local_copy_retained"] is not True
             or report["refusals"]
+            or report["verdict"] != "doctor_healthy_verified"
         ):
             raise KnownCatchDoctorFailure("rederivation_mismatch", "share_allowed=true invariants violated")
     if report["bundle_present"] is True and verdict in ("doctor_healthy_verified", "doctor_warn_normal_noted"):
@@ -2220,6 +2360,7 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
             or denom["unsealed_record_count"] > 0
             or denom["duplicate_check_count"] > 0
             or denom["duplicate_catch_count"] > 0
+            or any("mutating_catch_action" in (ct.get("flags") or ()) for ct in ct_audits)
         ):
             raise KnownCatchDoctorFailure("rederivation_mismatch", "doctor_healthy_verified invariants violated")
     elif verdict == "doctor_warn_normal_noted":

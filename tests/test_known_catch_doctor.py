@@ -563,10 +563,164 @@ def test_duplicates_forgery_replay_and_card_parity() -> None:
         "deleteLogs",
         "systemctl_restart",
         "install_package",
+        "run_shell",
+        "shell",
+        "bash",
+        "eval_expr",
+        "spawn_process",
+        "sudo_read",
+        "dd_disk",
+        "useradd",
+        "passwd",
+        "killall",
+        "wipedisk",
+        "create_user",
+        "toggle_flag",
+        "adjust_setting",
+        "correct_config",
+        "sync_data",
+        "migrate_db",
     ],
 )
 def test_mutating_operation_shape_detection(op: str) -> None:
     assert kcd.is_mutating_operation(op) is True
+    r = kcd.evaluate_known_catch_doctor(
+        run_id="r-mut-shape",
+        surface="policy_compile",
+        catches=[_catch(check_id="chk-ms")],
+        checks=[_chk("chk-ms", check_name="Read status", operation=op, read_only=True)],
+        as_of_utc=AS_OF,
+    )
+    assert r["verdict"] == "blocked_doctor_failure"
+    assert r["doctor_read_only_verified"] is False
+    assert "mutating_doctor_check_refused" in r["refusals"]
+
+
+def test_t3os7_residuals_check_name_identifiers_consent_and_minors() -> None:
+    # 1. Mutating check_name with benign operation must block, never healthy.
+    ch_nm = _chk("chk-nm", check_name="Restart the service", operation="read_service_status", read_only=True)
+    r_nm = kcd.evaluate_known_catch_doctor(
+        run_id="r-nm", surface="policy_compile", catches=[_catch(check_id="chk-nm")], checks=[ch_nm], as_of_utc=AS_OF
+    )
+    assert r_nm["verdict"] == "blocked_doctor_failure"
+    assert r_nm["doctor_read_only_verified"] is False
+    assert "read_only_label_contradicts_mutating_check_name:chk-nm" in r_nm["contradictions"]
+
+    # 2. Free-text hostname (*.corp.local), serial, phone, SSN-like, bare hex64, and IP in key name.
+    bare_hex64 = "a1b2c3d4" * 8
+    ch_ok = _chk("chk-id", check_name="Read service table", operation="read_service_status")
+    ct_ok = _catch("catch-id", check_id="chk-id")
+    raw_sensitive_fields = {
+        "host_note": "Reached srv01.corp.local during check",
+        "serial_note": "Hardware serial: ABC987654 and SN-12345678",
+        "phone_note": "Call +1-555-234-5678 or (555) 987-6543",
+        "ssn_note": "ID 123-45-6789",
+        "hex_note": bare_hex64,
+        "node_192.168.10.22_status": "ok",
+        "host_10_0_0_5": "up",
+        "own_seal": f"kcdct:{bare_hex64}",
+        "generic_label": "Subject-1 Case-A node-a1",
+    }
+    b_masked = _bundle([ch_ok], run_id="r-id", fields=raw_sensitive_fields, redact=True)
+    assert b_masked["redaction_verified"] is True
+    for leaked in ("srv01.corp.local", "ABC987654", "SN-12345678", "555-234-5678", "987-6543", "123-45-6789", f'"{bare_hex64}"', "192.168.10.22", "10_0_0_5"):
+        assert leaked not in b_masked["full_bundle_text"], leaked
+    assert f"kcdct:{bare_hex64}" in b_masked["full_bundle_text"]
+    assert "Subject-1 Case-A node-a1" in b_masked["full_bundle_text"]
+    assert kcd.scan_for_unmasked_identifiers_or_secrets(b_masked["fields"]) == []
+
+    # Each leak shape unmasked must be caught by re-scan and block sharing.
+    for key, val in (
+        ("host_note", "srv01.corp.local"),
+        ("serial_note", "SN-12345678"),
+        ("phone_note", "+1-555-234-5678"),
+        ("ssn_note", "123-45-6789"),
+        ("hex_note", bare_hex64),
+        ("node_192.168.10.22_status", "ok"),
+        ("host_10_0_0_5", "up"),
+    ):
+        b_leak = _bundle([ch_ok], run_id="r-leak", fields={key: val}, redact=False)
+        hits = kcd.scan_for_unmasked_identifiers_or_secrets(b_leak["fields"])
+        assert hits, f"re-scan missed {key}={val}"
+        r_leak = kcd.evaluate_known_catch_doctor(
+            run_id="r-leak", surface="confinement", catches=[ct_ok], checks=[ch_ok],
+            bundle=b_leak, share_consent=_consent(b_leak), share_requested=True, as_of_utc=AS_OF,
+        )
+        assert r_leak["verdict"] == "blocked_doctor_failure"
+        assert r_leak["share_allowed"] is False
+        assert "unmasked_bundle_export_refused" in r_leak["refusals"]
+
+    # 3a. Future consent timestamped after as_of_utc must block and disallow share.
+    b_clean = _bundle([ch_ok], run_id="r-fc", fields={"os_profile": "generic-linux"}, matched_catch_ids=["catch-id"])
+    cs_future = _consent(b_clean, consented_at_utc="2026-12-27T12:05:00Z", expires_at_utc="2026-12-27T18:00:00Z")
+    with pytest.raises(kcd.KnownCatchDoctorFailure, match="future_consent_timestamp"):
+        kcd.export_diagnostic_bundle(b_clean, consent=cs_future, as_of_utc=AS_OF)
+    r_fc = kcd.evaluate_known_catch_doctor(
+        run_id="r-fc", surface="confinement", catches=[ct_ok], checks=[ch_ok],
+        bundle=b_clean, share_consent=cs_future, share_requested=True, as_of_utc=AS_OF,
+    )
+    assert r_fc["verdict"] == "blocked_doctor_failure"
+    assert r_fc["share_allowed"] is False
+    assert "future_consent_timestamp" in r_fc["refusals"]
+
+    # 3b. Bundle matched_catch_ids referencing a ghost catch must block and disallow share.
+    b_ghost = _bundle([ch_ok], run_id="r-gh", fields={"os_profile": "generic-linux"}, matched_catch_ids=["catch-ghost-99"])
+    r_gh = kcd.evaluate_known_catch_doctor(
+        run_id="r-gh", surface="confinement", catches=[ct_ok], checks=[ch_ok],
+        bundle=b_ghost, share_consent=_consent(b_ghost), share_requested=True, as_of_utc=AS_OF,
+    )
+    assert r_gh["verdict"] == "blocked_doctor_failure"
+    assert r_gh["share_allowed"] is False
+    assert "bundle_references_unknown_catch" in r_gh["refusals"]
+
+    # 3c. Duplicate exact catch reads unknown_incomplete and share_allowed MUST be false.
+    b_dup = _bundle([ch_ok], run_id="r-dupshare", fields={"os_profile": "generic-linux"}, matched_catch_ids=["catch-id"])
+    r_dupshare = kcd.evaluate_known_catch_doctor(
+        run_id="r-dupshare", surface="confinement", catches=[ct_ok, copy.deepcopy(ct_ok)], checks=[ch_ok],
+        bundle=b_dup, share_consent=_consent(b_dup), share_requested=True, as_of_utc=AS_OF,
+    )
+    assert r_dupshare["verdict"] == "unknown_incomplete"
+    assert r_dupshare["share_allowed"] is False
+
+    # Re-sealed report claiming share_allowed=true on non-healthy verdict rejected.
+    forged_share = copy.deepcopy(r_dupshare)
+    forged_share["share_allowed"] = True
+    forged_share["evaluation_seal"] = kcd.compute_evaluation_seal(forged_share)
+    with pytest.raises(kcd.KnownCatchDoctorFailure, match="rederivation_mismatch"):
+        kcd.verify_known_catch_doctor(forged_share)
+
+    # 4a. Catch action "Wipe disk and reinstall" must be flagged and never read healthy.
+    ct_wipe = _catch("catch-wipe", check_id="chk-id", action="Wipe disk and reinstall")
+    r_wipe = kcd.evaluate_known_catch_doctor(
+        run_id="r-wipe", surface="policy_compile", catches=[ct_wipe], checks=[ch_ok], as_of_utc=AS_OF
+    )
+    assert r_wipe["verdict"] != "doctor_healthy_verified"
+    assert r_wipe["verdict"] == "unknown_incomplete"
+    assert "mutating_catch_action" in r_wipe["catch_audits"][0]["flags"]
+    assert "mutating_catch_action:catch-wipe" in r_wipe["contradictions"]
+
+    # 4b. Self-approver label equal to node_id must be refused.
+    b_self = _bundle([ch_ok], run_id="r-self", fields={"os_profile": "generic-linux"}, matched_catch_ids=["catch-id"])
+    cs_self = kcd.build_share_consent(
+        consent_id="cs-self",
+        bundle=b_self,
+        full_bundle_shown=True,
+        operator_confirmed=True,
+        approver_label="node-a1",
+        local_copy_retained=True,
+        local_copy_ref="local-copy:bd-self",
+        consented_at_utc="2026-12-27T11:55:00Z",
+        expires_at_utc=T_EXP,
+    )
+    with pytest.raises(kcd.KnownCatchDoctorFailure, match="self_approval_refused"):
+        kcd.export_diagnostic_bundle(b_self, consent=cs_self, as_of_utc=AS_OF)
+    r_self = kcd.evaluate_known_catch_doctor(
+        run_id="r-self", surface="confinement", catches=[ct_ok], checks=[ch_ok],
+        bundle=b_self, share_consent=cs_self, share_requested=True, as_of_utc=AS_OF,
+    )
+    assert r_self["verdict"] == "blocked_doctor_failure"
+    assert r_self["share_allowed"] is False
+    assert "self_approval_refused" in r_self["refusals"]
 
 
 @pytest.mark.parametrize(
