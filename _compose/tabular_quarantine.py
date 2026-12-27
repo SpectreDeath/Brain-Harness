@@ -48,13 +48,15 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 import csv
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import hashlib
 import io
 import json
 import math
 import re
 from typing import Any
+
+from .scope_tokens import is_fleet_whole_scope
 
 POLICY_SCHEMA = "tabular_quarantine.policy/1"
 TABLE_SCHEMA = "tabular_quarantine.schema/1"
@@ -1131,6 +1133,8 @@ def evaluate_tabular_quarantine(
     eff_lbl = _check_text_opt(declared_label, "declared_label", max_len=128)
     eff_scope = _check_text_opt(declared_scope, "declared_scope", max_len=128)
     as_of_dt = parse_iso_utc(as_of_utc, "as_of_utc") if as_of_utc is not None else None
+    if as_of_dt is not None and as_of_dt > datetime.now(timezone.utc) + timedelta(seconds=MAX_FUTURE_SKEW_SECONDS):
+        raise TabularQuarantineFailure("future_timestamp", "as_of_utc exceeds current UTC time")
     cap_dt = parse_iso_utc(captured_at_utc, "captured_at_utc") if captured_at_utc is not None else None
 
     reasons: list[str] = []
@@ -1145,7 +1149,7 @@ def evaluate_tabular_quarantine(
             is_stale = True
             reasons.append("stale_record")
 
-    fleet_scope_claim = bool(eff_scope is not None and _norm_key(eff_scope) in FLEET_WHOLE_SCOPES)
+    fleet_scope_claim = is_fleet_whole_scope(eff_scope)
     if fleet_scope_claim:
         contradictions.append("subset_presented_as_fleet_whole")
         reasons.append("subset_presented_as_fleet_whole")
@@ -1390,6 +1394,8 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
     as_of_dt: datetime | None = None
     if report["as_of_utc"] is not None:
         as_of_dt = parse_iso_utc(report["as_of_utc"], "report.as_of_utc")
+        if as_of_dt > datetime.now(timezone.utc) + timedelta(seconds=MAX_FUTURE_SKEW_SECONDS):
+            raise TabularQuarantineFailure("future_timestamp", "report.as_of_utc exceeds current UTC time")
     if report["captured_at_utc"] is not None:
         cap_dt = parse_iso_utc(report["captured_at_utc"], "report.captured_at_utc")
         if as_of_dt is not None and (cap_dt - as_of_dt).total_seconds() > MAX_FUTURE_SKEW_SECONDS:
@@ -1501,7 +1507,7 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
     if report["label_contradicts_shape"] is not bool(report["contradictions"]):
         raise TabularQuarantineFailure("rederivation_mismatch", "label_contradicts_shape disagrees with contradictions")
     decl_scope = report["declared_scope"]
-    scope_is_fleet = isinstance(decl_scope, str) and _norm_key(decl_scope) in FLEET_WHOLE_SCOPES
+    scope_is_fleet = is_fleet_whole_scope(decl_scope)
     if scope_is_fleet and "subset_presented_as_fleet_whole" not in report["contradictions"]:
         raise TabularQuarantineFailure("rederivation_mismatch", "dropped subset_presented_as_fleet_whole contradiction")
     decl_lbl = report["declared_label"]

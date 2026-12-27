@@ -52,6 +52,8 @@ import math
 import re
 from typing import Any
 
+from .scope_tokens import is_fleet_whole_scope
+
 POLICY_SCHEMA = "capability_meter.policy/1"
 SURFACE_DECL_SCHEMA = "capability_meter.external_surface/1"
 EVENT_SCHEMA = "capability_meter.event/1"
@@ -958,7 +960,7 @@ def _evaluate_events_and_derive(
     eff_scope = declared_scope or (norm_surface.get("declared_scope") if norm_surface else None)
     if eff_lbl is not None and eff_lbl.lower() in FAVOURABLE_LABELS and wide_surface:
         contradictions.append(f"favourable_label_{eff_lbl.lower()}_contradicts_elevated_surface")
-    if eff_scope is not None and eff_scope.lower() in FLEET_WHOLE_SCOPES:
+    if is_fleet_whole_scope(eff_scope):
         contradictions.append("subset_presented_as_fleet_whole")
 
     # Checkpoint validation (if provided).

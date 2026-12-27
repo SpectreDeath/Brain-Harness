@@ -47,6 +47,8 @@ import math
 import re
 from typing import Any
 
+from .scope_tokens import is_fleet_whole_scope
+
 POLICY_SCHEMA = "prefetch_staging.policy/1"
 STEP_SCHEMA = "prefetch_staging.step/1"
 ITEM_SCHEMA = "prefetch_staging.item/1"
@@ -930,7 +932,7 @@ def evaluate_prefetch_staging(
 
     # Early incomplete exit when key metadata is absent.
     if as_of_dt is None or eff_surface == "unknown" or eff_fleet == "unknown" or eff_recipe == "unknown":
-        if eff_scope is not None and eff_scope.lower() in FLEET_WHOLE_SCOPES:
+        if is_fleet_whole_scope(eff_scope):
             contradictions.append("subset_presented_as_fleet_whole")
         if eff_label is not None and eff_label.lower() in FAVOURABLE_LABELS:
             contradictions.append(f"case:{eff_case}:favourable_label_{eff_label}_contradicts_incomplete")
@@ -1215,7 +1217,7 @@ def evaluate_prefetch_staging(
         prefetch_enabled = True
         reasons.append("hit_rate_interval_lower_meets_payoff_floor")
 
-    if eff_scope is not None and eff_scope.lower() in FLEET_WHOLE_SCOPES:
+    if is_fleet_whole_scope(eff_scope):
         contradictions.append("subset_presented_as_fleet_whole")
     if eff_label is not None and eff_label.lower() in FAVOURABLE_LABELS:
         if verdict != "enabled_paying" or stale_count > 0 or unsealed_count > 0 or missing_dig_count > 0 or dup_no_credit_count > 0 or undeclared_count > 0:

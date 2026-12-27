@@ -49,6 +49,8 @@ import json
 import re
 from typing import Any
 
+from .scope_tokens import is_fleet_whole_scope
+
 POLICY_SCHEMA = "sync_sequence.policy/1"
 ARTIFACT_SCHEMA = "sync_sequence.artifact/1"
 STATE_SCHEMA = "sync_sequence.state/1"
@@ -1001,7 +1003,7 @@ def evaluate_sync_sequence(
             )
 
     if as_of_dt is None or eff_surface == "unknown" or eff_fleet == "unknown" or eff_channel == "unknown":
-        if eff_scope is not None and eff_scope.lower() in FLEET_WHOLE_SCOPES:
+        if is_fleet_whole_scope(eff_scope):
             contradictions.append("subset_presented_as_fleet_whole")
         if eff_label is not None and eff_label.lower() in FAVOURABLE_LABELS:
             contradictions.append(f"case:{eff_case}:favourable_label_{eff_label}_contradicts_incomplete")
@@ -1330,7 +1332,7 @@ def evaluate_sync_sequence(
             updated_at_utc=as_of_utc,
         )
 
-    if eff_scope is not None and eff_scope.lower() in FLEET_WHOLE_SCOPES:
+    if is_fleet_whole_scope(eff_scope):
         contradictions.append("subset_presented_as_fleet_whole")
     if eff_label is not None and eff_label.lower() in FAVOURABLE_LABELS:
         if verdict not in ("accepted_forward", "bootstrapped_explicit"):

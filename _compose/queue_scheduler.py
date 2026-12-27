@@ -42,12 +42,14 @@ Concept mined from KDnuggets 12 Python libraries 2027 / ``PyJobShop``
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import hashlib
 import json
 import math
 import re
 from typing import Any
+
+from .scope_tokens import is_fleet_whole_scope
 
 POLICY_SCHEMA = "queue_scheduler.policy/1"
 TASK_SCHEMA = "queue_scheduler.task/1"
@@ -98,6 +100,7 @@ FAVOURABLE_LABELS: frozenset[str] = frozenset(
         "clean",
         "verified",
         "optimal",
+        "best",
         "feasible",
         "full",
         "latest",
@@ -105,6 +108,14 @@ FAVOURABLE_LABELS: frozenset[str] = frozenset(
         "complete",
         "ok",
         "scheduled",
+    }
+)
+OPTIMALITY_LABELS: frozenset[str] = frozenset(
+    {
+        "optimal",
+        "best",
+        "globallyoptimal",
+        "provablyoptimal",
     }
 )
 FLEET_WHOLE_SCOPES: frozenset[str] = frozenset(
@@ -1173,11 +1184,13 @@ def evaluate_queue_schedule(
     eff_lbl = _check_text_opt(declared_label, "declared_label", max_len=128)
     eff_scope = _check_text_opt(declared_scope, "declared_scope", max_len=128)
     as_of_dt = parse_iso_utc(as_of_utc, "as_of_utc") if as_of_utc is not None else None
+    if as_of_dt is not None and as_of_dt > datetime.now(timezone.utc) + timedelta(seconds=MAX_FUTURE_SKEW_SECONDS):
+        raise QueueSchedulerFailure("future_timestamp", "as_of_utc exceeds current UTC time")
 
     reasons: list[str] = []
     contradictions: list[str] = []
 
-    fleet_scope_claim = bool(eff_scope is not None and _norm_key(eff_scope) in FLEET_WHOLE_SCOPES)
+    fleet_scope_claim = is_fleet_whole_scope(eff_scope)
     if fleet_scope_claim:
         contradictions.append("subset_presented_as_fleet_whole")
         reasons.append("subset_presented_as_fleet_whole")
@@ -1439,11 +1452,19 @@ def evaluate_queue_schedule(
                     verdict = "scheduled_proposed"
                     partial, complete, claim_blocked = False, True, False
 
-    if eff_lbl is not None and _norm_key(eff_lbl) in FAVOURABLE_LABELS and verdict != "scheduled_proposed":
-        contradictions.append(f"favourable_label_{_norm_key(eff_lbl)}_contradicts_{verdict}")
+    if eff_lbl is not None:
+        norm_eff_lbl = _norm_key(eff_lbl)
+        if norm_eff_lbl in FAVOURABLE_LABELS and verdict != "scheduled_proposed":
+            contradictions.append(f"favourable_label_{norm_eff_lbl}_contradicts_{verdict}")
+        elif norm_eff_lbl in OPTIMALITY_LABELS:
+            contradictions.append(f"optimality_label_{norm_eff_lbl}_contradicts_non_optimal_proposal")
     for t, _ in norm_tasks:
-        if t["declared_label"] is not None and _norm_key(t["declared_label"]) in FAVOURABLE_LABELS and verdict != "scheduled_proposed":
-            contradictions.append(f"favourable_label_{_norm_key(t['declared_label'])}_contradicts_{verdict}:{t['task_id']}")
+        if t["declared_label"] is not None:
+            norm_t_lbl = _norm_key(t["declared_label"])
+            if norm_t_lbl in FAVOURABLE_LABELS and verdict != "scheduled_proposed":
+                contradictions.append(f"favourable_label_{norm_t_lbl}_contradicts_{verdict}:{t['task_id']}")
+            elif norm_t_lbl in OPTIMALITY_LABELS:
+                contradictions.append(f"optimality_label_{norm_t_lbl}_contradicts_non_optimal_proposal:{t['task_id']}")
 
     total_duration_used = sum(e["duration_used"] for e in schedule) if schedule else None
     total_cost_used = sum(e["cost_used"] for e in schedule) if schedule else None
@@ -1587,6 +1608,8 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
     as_of_dt: datetime | None = None
     if report["as_of_utc"] is not None:
         as_of_dt = parse_iso_utc(report["as_of_utc"], "report.as_of_utc")
+        if as_of_dt > datetime.now(timezone.utc) + timedelta(seconds=MAX_FUTURE_SKEW_SECONDS):
+            raise QueueSchedulerFailure("future_timestamp", "report.as_of_utc exceeds current UTC time")
     if report["recorded_at_utc"] is not None:
         rec_dt = parse_iso_utc(report["recorded_at_utc"], "report.recorded_at_utc")
         if as_of_dt is not None and (rec_dt - as_of_dt).total_seconds() > MAX_FUTURE_SKEW_SECONDS:
@@ -1756,15 +1779,21 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
         raise QueueSchedulerFailure("rederivation_mismatch", "label_contradicts_shape disagrees with contradictions")
 
     decl_scope = report["declared_scope"]
-    scope_is_fleet = isinstance(decl_scope, str) and _norm_key(decl_scope) in FLEET_WHOLE_SCOPES
+    scope_is_fleet = is_fleet_whole_scope(decl_scope)
     if scope_is_fleet and not any("subset_presented_as_fleet_whole" in str(c) for c in report["contradictions"]):
         raise QueueSchedulerFailure("rederivation_mismatch", "dropped subset_presented_as_fleet_whole contradiction")
 
     decl_lbl = report["declared_label"]
-    if isinstance(decl_lbl, str) and _norm_key(decl_lbl) in FAVOURABLE_LABELS and verdict != "scheduled_proposed":
-        expected_c = f"favourable_label_{_norm_key(decl_lbl)}_contradicts_{verdict}"
-        if expected_c not in report["contradictions"]:
-            raise QueueSchedulerFailure("rederivation_mismatch", f"dropped label contradiction {expected_c!r}")
+    if isinstance(decl_lbl, str):
+        norm_decl_lbl = _norm_key(decl_lbl)
+        if norm_decl_lbl in FAVOURABLE_LABELS and verdict != "scheduled_proposed":
+            expected_c = f"favourable_label_{norm_decl_lbl}_contradicts_{verdict}"
+            if expected_c not in report["contradictions"]:
+                raise QueueSchedulerFailure("rederivation_mismatch", f"dropped label contradiction {expected_c!r}")
+        elif norm_decl_lbl in OPTIMALITY_LABELS:
+            expected_opt = f"optimality_label_{norm_decl_lbl}_contradicts_non_optimal_proposal"
+            if expected_opt not in report["contradictions"]:
+                raise QueueSchedulerFailure("rederivation_mismatch", f"dropped optimality contradiction {expected_opt!r}")
 
     if verdict == "scheduled_proposed":
         if (

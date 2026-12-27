@@ -50,6 +50,8 @@ import math
 import re
 from typing import Any
 
+from .scope_tokens import is_fleet_whole_scope
+
 POLICY_SCHEMA = "derived_recompute.policy/1"
 SOURCE_INPUT_SCHEMA = "derived_recompute.source_input/1"
 TRANSFORM_SCHEMA = "derived_recompute.transform/1"
@@ -1225,7 +1227,7 @@ def evaluate_derived_recompute(
     contradictions: list[str] = []
 
     fleet_scope_claim = False
-    if eff_scope is not None and eff_scope.lower() in FLEET_WHOLE_SCOPES:
+    if is_fleet_whole_scope(eff_scope):
         fleet_scope_claim = True
         contradictions.append("subset_presented_as_fleet_whole")
         reasons.append("subset_presented_as_fleet_whole")
@@ -1365,7 +1367,7 @@ def evaluate_derived_recompute(
             for dep in sorted(missing_deps[aid]):
                 a_reasons.append(f"missing_artifact_dependency:{dep}")
 
-        if art["declared_scope"] is not None and art["declared_scope"].lower() in FLEET_WHOLE_SCOPES:
+        if is_fleet_whole_scope(art["declared_scope"]):
             fleet_scope_claim = True
             a_contradictions.append(f"subset_presented_as_fleet_whole:{aid}")
             a_reasons.append(f"subset_presented_as_fleet_whole:{aid}")
@@ -1940,7 +1942,7 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
         raise DerivedRecomputeFailure("rederivation_mismatch", "rollback_artifact_ids disagrees with artifact_audits")
 
     decl_scope = report["declared_scope"]
-    scope_is_fleet = isinstance(decl_scope, str) and decl_scope.lower() in FLEET_WHOLE_SCOPES
+    scope_is_fleet = is_fleet_whole_scope(decl_scope)
     has_subset_contradiction = scope_is_fleet or any(
         "subset_presented_as_fleet_whole" in str(c) for c in report["contradictions"]
     ) or any(

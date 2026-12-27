@@ -436,3 +436,111 @@ def test_policy_flips_stale_future_scope_forgery_and_no_source_rejections() -> N
         "live_sql_database_connector",
     ):
         assert marker in c_a
+
+
+def test_item0_scope_token_normalization_and_future_as_of() -> None:
+    """Permanent negative test (Pylibs #6 residual 1 & minor): token-normalized scope blocking & future as_of_utc rejection."""
+    schema = _sample_schema()
+    jl = json.dumps({"subject_id": "S-1", "score": 80, "passed": True, "recorded_at": T1})
+
+    for sc in (
+        "entire_dataset",
+        "total",
+        "full_dataset",
+        "entire-dataset",
+        "Full Dataset",
+        "whole_view",
+        "all-rows",
+        "universe_view",
+        "global_scope",
+        "complete_view",
+        "fleet_view",
+        "site-wide",
+    ):
+        r = tq.evaluate_tabular_quarantine(
+            run_id="r-item0-sc",
+            surface="corpus_ingest",
+            format_kind="jsonl",
+            raw_text=jl,
+            table_schema=schema,
+            captured_at_utc=T1,
+            as_of_utc=AS_OF,
+            declared_scope=sc,
+        )
+        assert r["verdict"] == "incomplete", f"scope={sc!r} got {r['verdict']!r}"
+        assert r["partial"] is True
+        assert r["complete"] is False
+        assert r["claim_blocked"] is True
+        assert r["valid_subset_is_whole"] is False
+        assert r["fleet_wide_verified"] is False
+        assert "subset_presented_as_fleet_whole" in r["contradictions"]
+        kg = tq.export_tabular_quarantine_kg_triples(r)
+        assert any(t["predicate"] == "tq_complete" and t["object"] == "false" for t in kg["triples"])
+        assert any(t["predicate"] == "tq_claim_blocked" and t["object"] == "true" for t in kg["triples"])
+        for proj_fn in (tq.project_to_corpus_ingest, tq.project_to_knowledge_image, tq.project_to_budget_ledger):
+            proj = proj_fn(r)
+            assert proj["complete"] is False
+            assert proj["claim_blocked"] is True
+
+        # Forged re-seal claiming complete_valid or dropping contradiction fails closed.
+        forged = copy.deepcopy(r)
+        forged.update({"verdict": "complete_valid", "partial": False, "complete": True, "claim_blocked": False, "contradictions": [], "label_contradicts_shape": False})
+        forged["evaluation_seal"] = tq.compute_evaluation_seal(forged)
+        for fn in (
+            tq.verify_tabular_quarantine,
+            tq.export_tabular_quarantine_kg_triples,
+            tq.project_to_corpus_ingest,
+            tq.project_to_knowledge_image,
+            tq.project_to_budget_ledger,
+        ):
+            with pytest.raises(tq.TabularQuarantineFailure):
+                fn(forged)
+
+    # Exact-component matching must not false-positive on unrelated derivatives or honest subset scopes.
+    for benign_sc in ("totality", "fulfillment", "subset_sample", "single_row_subset"):
+        r_ok = tq.evaluate_tabular_quarantine(
+            run_id="r-item0-ok",
+            surface="corpus_ingest",
+            format_kind="jsonl",
+            raw_text=jl,
+            table_schema=schema,
+            captured_at_utc=T1,
+            as_of_utc=AS_OF,
+            declared_scope=benign_sc,
+        )
+        assert r_ok["verdict"] == "complete_valid", f"benign scope={benign_sc!r} falsely blocked"
+        assert r_ok["claim_blocked"] is False
+
+    # Future as_of_utc rejected at evaluation AND on re-sealed no-source verify/KG/projections.
+    future_as_of = "2099-01-01T00:00:00Z"
+    with pytest.raises(tq.TabularQuarantineFailure, match="future_timestamp"):
+        tq.evaluate_tabular_quarantine(
+            run_id="r-item0-fut",
+            surface="corpus_ingest",
+            format_kind="jsonl",
+            raw_text=jl,
+            table_schema=schema,
+            captured_at_utc=T1,
+            as_of_utc=future_as_of,
+        )
+    r_base = tq.evaluate_tabular_quarantine(
+        run_id="r-item0-base",
+        surface="corpus_ingest",
+        format_kind="jsonl",
+        raw_text=jl,
+        table_schema=schema,
+        captured_at_utc=T1,
+        as_of_utc=AS_OF,
+    )
+    forged_fut = copy.deepcopy(r_base)
+    forged_fut["as_of_utc"] = future_as_of
+    forged_fut["evaluation_seal"] = tq.compute_evaluation_seal(forged_fut)
+    for fn in (
+        tq.verify_tabular_quarantine,
+        tq.export_tabular_quarantine_kg_triples,
+        tq.project_to_corpus_ingest,
+        tq.project_to_knowledge_image,
+        tq.project_to_budget_ledger,
+    ):
+        with pytest.raises(tq.TabularQuarantineFailure, match="future_timestamp"):
+            fn(forged_fut)

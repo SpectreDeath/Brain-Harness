@@ -54,6 +54,8 @@ import math
 import re
 from typing import Any
 
+from .scope_tokens import is_spatial_fleet_whole_scope, is_whole_document_scope
+
 POLICY_SCHEMA = "spatial_provenance.policy/1"
 DOCUMENT_SCHEMA = "spatial_provenance.document/1"
 PASSAGE_SCHEMA = "spatial_provenance.passage/1"
@@ -903,8 +905,8 @@ def evaluate_spatial_provenance(
     eff_lbl = eff_lbl or (norm_doc.get("declared_label") if norm_doc else None)
     eff_scope = eff_scope or (norm_doc.get("declared_scope") if norm_doc else None)
 
-    fleet_scope_claim = bool(eff_scope is not None and _norm_key(eff_scope) in FLEET_WHOLE_SCOPES)
-    whole_doc_scope_claim = bool(eff_scope is not None and _norm_key(eff_scope) in WHOLE_DOCUMENT_SCOPES)
+    fleet_scope_claim = is_spatial_fleet_whole_scope(eff_scope)
+    whole_doc_scope_claim = is_whole_document_scope(eff_scope)
     if fleet_scope_claim:
         contradictions.append("subset_presented_as_fleet_whole")
         reasons.append("subset_presented_as_fleet_whole")
@@ -1414,8 +1416,8 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
         raise SpatialProvenanceFailure("rederivation_mismatch", "denominator disagrees with passage_audits")
 
     decl_scope = report["declared_scope"]
-    scope_is_fleet = isinstance(decl_scope, str) and _norm_key(decl_scope) in FLEET_WHOLE_SCOPES
-    scope_is_whole_doc = isinstance(decl_scope, str) and _norm_key(decl_scope) in WHOLE_DOCUMENT_SCOPES
+    scope_is_fleet = is_spatial_fleet_whole_scope(decl_scope)
+    scope_is_whole_doc = is_whole_document_scope(decl_scope)
     has_subset_contradiction = scope_is_fleet or any("subset_presented_as_fleet_whole" in str(c) for c in report["contradictions"])
     has_unextracted_spans = bool(report["format_supported"] and usc > 0)
     if scope_is_fleet and not any("subset_presented_as_fleet_whole" in str(c) for c in report["contradictions"]):

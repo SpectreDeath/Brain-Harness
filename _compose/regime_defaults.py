@@ -50,6 +50,8 @@ import math
 import re
 from typing import Any
 
+from .scope_tokens import is_fleet_whole_scope
+
 POLICY_SCHEMA = "regime_defaults.policy/1"
 ENTRY_SCHEMA = "regime_defaults.entry/1"
 EVIDENCE_SCHEMA = "regime_defaults.evidence/1"
@@ -1260,7 +1262,7 @@ def evaluate_regime_defaults(
 
     # Early exit when as_of_utc, surface, or fleet_id is missing (honest incomplete).
     if as_of_dt is None or eff_surface == "unknown" or eff_fleet == "unknown":
-        if eff_scope is not None and eff_scope.lower() in FLEET_WHOLE_SCOPES:
+        if is_fleet_whole_scope(eff_scope):
             contradictions.append("subset_presented_as_fleet_whole")
         if eff_label is not None and eff_label.lower() in FAVOURABLE_LABELS:
             contradictions.append(f"case:{eff_case}:favourable_label_{eff_label}_contradicts_incomplete")
@@ -1623,7 +1625,7 @@ def evaluate_regime_defaults(
     else:
         verdict = res_verdict
 
-    if eff_scope is not None and eff_scope.lower() in FLEET_WHOLE_SCOPES:
+    if is_fleet_whole_scope(eff_scope):
         contradictions.append("subset_presented_as_fleet_whole")
     if eff_label is not None and eff_label.lower() in FAVOURABLE_LABELS:
         if verdict != "measured_applied" or any_flip_refused or stale_count > 0 or unmeasured_count > 0:

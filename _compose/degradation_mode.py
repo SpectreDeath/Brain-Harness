@@ -57,6 +57,8 @@ import math
 import re
 from typing import Any
 
+from .scope_tokens import is_fleet_whole_scope
+
 POLICY_SCHEMA = "degradation_mode.policy/1"
 DECLARATION_SCHEMA = "degradation_mode.declaration/1"
 VARIANCE_SCHEMA = "degradation_mode.variance_source/1"
@@ -1252,7 +1254,7 @@ def _derive_extra_reasons_and_contradictions(
         contradictions.append("weak_contract_below_policy_floor")
     if unrec_var_present:
         contradictions.append("unrecorded_variance_contradicts_reproducibility")
-    if declared_scope is not None and declared_scope.lower() in FLEET_WHOLE_SCOPES:
+    if is_fleet_whole_scope(declared_scope):
         contradictions.append("subset_presented_as_fleet_whole")
     return sorted(set(extra_reasons)), sorted(set(contradictions))
 
@@ -1676,7 +1678,7 @@ def evaluate_degradation_batch(
     dup_count = len(evals) - len(distinct_evals)
     contradictions: list[str] = list(conflicts)
     dscope = _check_text_opt(declared_scope, "declared_scope", max_len=128)
-    if dscope is not None and dscope.lower() in FLEET_WHOLE_SCOPES:
+    if is_fleet_whole_scope(dscope):
         contradictions.append("subset_presented_as_fleet_whole")
 
     out: dict[str, Any] = {

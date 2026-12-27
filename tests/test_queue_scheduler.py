@@ -495,3 +495,126 @@ def test_item0_no_source_reseal_projections_and_minors() -> None:
     # max_record_age_seconds > 7 days rejected (tightened from 1 year)!
     with pytest.raises(qs.QueueSchedulerFailure, match="out_of_bounds"):
         qs.validate_policy({"max_record_age_seconds": 31_536_000})
+
+
+def test_item0_scope_token_normalization_optimality_labels_and_future_as_of() -> None:
+    """Permanent negative test (Pylibs #6 residual 1 & minors): token-normalized scope, optimal/best contradiction, future as_of_utc."""
+    tasks, wins = _basic_tasks_and_windows()
+
+    for sc in (
+        "entire_dataset",
+        "total",
+        "full_dataset",
+        "entire-dataset",
+        "Full Dataset",
+        "whole_queue",
+        "all-tasks",
+        "universe_view",
+        "global_scope",
+        "complete_view",
+        "fleet_view",
+        "site-wide",
+    ):
+        r = qs.evaluate_queue_schedule(
+            run_id="r-item0-sc",
+            surface="time_window",
+            as_of_utc=AS_OF,
+            tasks=tasks,
+            resource_windows=wins,
+            declared_scope=sc,
+        )
+        assert r["verdict"] == "incomplete", f"scope={sc!r} got {r['verdict']!r}"
+        assert r["partial"] is True
+        assert r["complete"] is False
+        assert r["claim_blocked"] is True
+        assert r["fleet_wide_verified"] is False
+        assert "subset_presented_as_fleet_whole" in r["contradictions"]
+        kg = qs.export_queue_schedule_kg_triples(r)
+        assert any(t["predicate"] == "qsch_complete" and t["object"] == "false" for t in kg["triples"])
+        for proj_fn in (qs.project_to_step_budget, qs.project_to_budget_ledger, qs.project_to_time_window):
+            proj = proj_fn(r)
+            assert proj["complete"] is False
+            assert proj["claim_blocked"] is True
+
+        forged = copy.deepcopy(r)
+        forged.update({"verdict": "scheduled_proposed", "partial": False, "complete": True, "claim_blocked": False, "contradictions": [], "label_contradicts_shape": False})
+        forged["evaluation_seal"] = qs.compute_evaluation_seal(forged)
+        for fn in (
+            qs.verify_queue_schedule,
+            qs.export_queue_schedule_kg_triples,
+            qs.project_to_step_budget,
+            qs.project_to_budget_ledger,
+            qs.project_to_time_window,
+        ):
+            with pytest.raises(qs.QueueSchedulerFailure):
+                fn(forged)
+
+    # Exact-component matching must not false-positive on unrelated derivatives or honest subset scopes.
+    for benign_sc in ("totality", "fulfillment", "subset_sample", "local_subset"):
+        r_ok = qs.evaluate_queue_schedule(
+            run_id="r-item0-ok",
+            surface="time_window",
+            as_of_utc=AS_OF,
+            tasks=tasks,
+            resource_windows=wins,
+            declared_scope=benign_sc,
+        )
+        assert r_ok["verdict"] == "scheduled_proposed", f"benign scope={benign_sc!r} falsely blocked"
+        assert r_ok["claim_blocked"] is False
+
+    # Optimality labels ("optimal", "optimal!", "best") contradicted even on scheduled_proposed.
+    for opt_lbl, norm_lbl in (("optimal", "optimal"), ("optimal!", "optimal"), ("best", "best")):
+        r_opt = qs.evaluate_queue_schedule(
+            run_id="r-item0-opt",
+            surface="time_window",
+            as_of_utc=AS_OF,
+            tasks=tasks,
+            resource_windows=wins,
+            declared_label=opt_lbl,
+        )
+        assert r_opt["optimal_claimed"] is False
+        assert r_opt["label_contradicts_shape"] is True
+        expected_c = f"optimality_label_{norm_lbl}_contradicts_non_optimal_proposal"
+        assert expected_c in r_opt["contradictions"]
+        forged_opt = copy.deepcopy(r_opt)
+        forged_opt.update({"contradictions": [], "label_contradicts_shape": False})
+        forged_opt["evaluation_seal"] = qs.compute_evaluation_seal(forged_opt)
+        for fn in (
+            qs.verify_queue_schedule,
+            qs.export_queue_schedule_kg_triples,
+            qs.project_to_step_budget,
+            qs.project_to_budget_ledger,
+            qs.project_to_time_window,
+        ):
+            with pytest.raises(qs.QueueSchedulerFailure, match="dropped optimality contradiction"):
+                fn(forged_opt)
+
+    # Future as_of_utc rejected at evaluation AND on re-sealed no-source verify/KG/projections.
+    future_as_of = "2099-01-01T00:00:00Z"
+    with pytest.raises(qs.QueueSchedulerFailure, match="future_timestamp"):
+        qs.evaluate_queue_schedule(
+            run_id="r-item0-fut",
+            surface="time_window",
+            as_of_utc=future_as_of,
+            tasks=tasks,
+            resource_windows=wins,
+        )
+    r_base = qs.evaluate_queue_schedule(
+        run_id="r-item0-base",
+        surface="time_window",
+        as_of_utc=AS_OF,
+        tasks=tasks,
+        resource_windows=wins,
+    )
+    forged_fut = copy.deepcopy(r_base)
+    forged_fut["as_of_utc"] = future_as_of
+    forged_fut["evaluation_seal"] = qs.compute_evaluation_seal(forged_fut)
+    for fn in (
+        qs.verify_queue_schedule,
+        qs.export_queue_schedule_kg_triples,
+        qs.project_to_step_budget,
+        qs.project_to_budget_ledger,
+        qs.project_to_time_window,
+    ):
+        with pytest.raises(qs.QueueSchedulerFailure, match="future_timestamp"):
+            fn(forged_fut)

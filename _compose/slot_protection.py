@@ -52,6 +52,8 @@ import math
 import re
 from typing import Any
 
+from .scope_tokens import is_fleet_whole_scope
+
 try:
     from _compose import residency_planner as _strata1_rp
 except ImportError:  # pragma: no cover - fallback when imported standalone
@@ -932,7 +934,7 @@ def _build_empty_or_incomplete_report(
     if declared_label is not None and declared_label.lower() in FAVOURABLE_LABELS:
         label_contradicts = True
         contradictions.append(f"case:{case_id}:favourable_label_{declared_label}_contradicts_{verdict}")
-    if declared_scope is not None and declared_scope.lower() in FLEET_WHOLE_SCOPES:
+    if is_fleet_whole_scope(declared_scope):
         label_contradicts = True
         contradictions.append("subset_presented_as_fleet_whole")
 
@@ -1952,7 +1954,7 @@ def evaluate_slot_protection(
     else:
         eff_miss_status = None
 
-    if eff_scope is not None and eff_scope.lower() in FLEET_WHOLE_SCOPES:
+    if is_fleet_whole_scope(eff_scope):
         contradictions.append("subset_presented_as_fleet_whole")
 
     if eff_label is not None and eff_label.lower() in FAVOURABLE_LABELS:

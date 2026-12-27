@@ -49,6 +49,8 @@ import math
 import re
 from typing import Any
 
+from .scope_tokens import is_fleet_whole_scope
+
 from .injection_shield import scan_untrusted_text
 
 POLICY_SCHEMA = "adaptive_selector.policy/1"
@@ -1268,7 +1270,7 @@ def evaluate_adaptive_selector(
     eff_lbl = eff_lbl or (norm_doc.get("declared_label") if norm_doc else None) or (norm_fp.get("declared_label") if norm_fp else None)
     eff_scope = eff_scope or (norm_doc.get("declared_scope") if norm_doc else None)
 
-    fleet_scope_claim = bool(eff_scope is not None and _norm_key(eff_scope) in FLEET_WHOLE_SCOPES)
+    fleet_scope_claim = is_fleet_whole_scope(eff_scope)
     if fleet_scope_claim:
         contradictions.append("subset_presented_as_fleet_whole")
         reasons.append("subset_presented_as_fleet_whole")
@@ -1814,7 +1816,7 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
         raise AdaptiveSelectorFailure("rederivation_mismatch", "label_contradicts_shape disagrees with contradictions")
 
     decl_scope = report["declared_scope"]
-    scope_is_fleet = isinstance(decl_scope, str) and _norm_key(decl_scope) in FLEET_WHOLE_SCOPES
+    scope_is_fleet = is_fleet_whole_scope(decl_scope)
     if scope_is_fleet and not any("subset_presented_as_fleet_whole" in str(c) for c in report["contradictions"]):
         raise AdaptiveSelectorFailure("rederivation_mismatch", "dropped subset_presented_as_fleet_whole contradiction")
 
