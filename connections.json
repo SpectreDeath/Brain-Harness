@@ -1,8 +1,8 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 77,
-  "updated_at_utc": "2026-12-27T14:00:00Z",
+  "connection_count": 78,
+  "updated_at_utc": "2026-12-27T15:00:00Z",
   "roots": [],
   "connections": [
     {
@@ -672,6 +672,17 @@
       "description": "Bound fixture harness-runtime-governor/fixtures/probe_certify_registry.json",
       "expected_sha256": "6dbc372eb1d08a8f0dec6a608598a7b1fb39206a85747e0529dd6486caaaf6ee",
       "bound_at_utc": "2026-12-26T12:00:00Z"
+    },
+    {
+      "name": "runtime-governor-queue-scheduler-manifest-json",
+      "ref": "conn:runtime-governor-queue-scheduler-manifest-json",
+      "kind": "json",
+      "root_id": null,
+      "path": "harness-runtime-governor/fixtures/queue_scheduler_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-runtime-governor/fixtures/queue_scheduler_manifest.json",
+      "expected_sha256": "c2e8118fd237fec239fa2aeb7b24e059b0492ead4c248e665dcba131935cf77b",
+      "bound_at_utc": "2026-12-27T15:00:00Z"
     },
     {
       "name": "runtime-governor-regime-defaults-manifest-json",

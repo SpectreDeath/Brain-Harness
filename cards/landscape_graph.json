@@ -2958,7 +2958,8 @@
         "capability-meter",
         "derived-recompute",
         "spatial-provenance",
-        "adaptive-selector"
+        "adaptive-selector",
+        "queue-schedule"
       ],
       "domain_tags": [
         "runtime",
@@ -9422,6 +9423,17 @@
       "recipe_id": "probe_certify_kg_chain",
       "path": "recipes/probe_certify_kg_chain.json",
       "description": "Run offline probe/detector/buff certification across injection_shield, destructive_guard, and gateway_allowlist with negative-control pairing and de-scoped encoding buffs (percent_encode, html_entity_encode, spaced_letters, split_base64, and chained percent_encode+spaced_letters), then fuse per-surface verdicts and hit/ungraded counts into the Knowledge Graph verbatim without upgrading failed or inconclusive verdicts. Offline fixtures only; no live endpoint probing.",
+      "harnesses": [
+        "harness-runtime-governor",
+        "harness-runtime-governor",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
+      "recipe_id": "queue_scheduler_kg_chain",
+      "path": "recipes/queue_scheduler_kg_chain.json",
+      "description": "Evaluate constraint queue scheduling with infeasibility certificates (feasible conservative proposal, incomplete unknown cost, infeasible dependency cycle, infeasible deadline before window, unknown solver timeout, unknown empty queue) across step_budget, budget_ledger, and time_window surfaces and fuse source-rederived verdicts verbatim into the Knowledge Graph.",
       "harnesses": [
         "harness-runtime-governor",
         "harness-runtime-governor",
@@ -16109,5 +16121,5 @@
       }
     }
   ],
-  "landscape_sha256": "d293f48b8095ddf73b3e544f8b2948c2652dccff8f744b797440673fa5e33f71"
+  "landscape_sha256": "cc064db8243b95eb7007a9c9b8dec10ff88170de918aee2b924caa41abda9197"
 }

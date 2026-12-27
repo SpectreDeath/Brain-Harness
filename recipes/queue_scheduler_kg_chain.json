@@ -1,0 +1,146 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "queue_scheduler_kg_chain",
+  "description": "Evaluate constraint queue scheduling with infeasibility certificates (feasible conservative proposal, incomplete unknown cost, infeasible dependency cycle, infeasible deadline before window, unknown solver timeout, unknown empty queue) across step_budget, budget_ledger, and time_window surfaces and fuse source-rederived verdicts verbatim into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify conservative interval scheduling, slack derivation, human checkpoint preservation, infeasibility certificates, solver-timeout honesty, and verbatim source-rederived KG fusion.",
+    "tags": [
+      "queue-scheduler",
+      "constraint-programming",
+      "infeasibility-certificate",
+      "step-budget",
+      "budget-ledger",
+      "time-window",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-27T12:00:00Z",
+    "last_receipt_id": "compb:5f92f9f4dce2172d80295eebcd33665464e2be93ee79855c64f4e9e7e21fcec4",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "queue_scheduler",
+      "harness": "harness-runtime-governor",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "queue-schedule",
+        "conn:runtime-governor-queue-scheduler-manifest-json",
+        "--as-of",
+        "2026-12-27T12:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "queue_scheduler_summary",
+      "harness": "harness-runtime-governor",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "queue-schedule",
+        "conn:runtime-governor-queue-scheduler-manifest-json",
+        "--as-of",
+        "2026-12-27T12:00:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of conservative queue schedule proposals, unknown costs, infeasibility certificates, solver timeouts, and wired surface projections."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.queue_scheduler.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "queue_scheduler_triples": {
+          "from": "queue_scheduler.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused source-rederived queue-scheduler verdicts, conservative costs, conflict certificates, human-checkpoint flags, and absence_claimable=false KG triples."
+    }
+  ],
+  "effects_strict": true
+}

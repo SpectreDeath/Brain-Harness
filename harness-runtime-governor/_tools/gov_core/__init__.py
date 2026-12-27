@@ -121,6 +121,13 @@ from .adaptive_selector import (
     evaluate_adaptive_selector_manifest,
     run_adaptive_selector_manifest,
 )
+from .queue_scheduler import (
+    QUEUE_SCHEDULER_FACET_SCHEMA,
+    QUEUE_SCHEDULER_MANIFEST_SCHEMA,
+    QUEUE_SCHEDULER_PIPELINE_REPORT_SCHEMA,
+    evaluate_queue_scheduler_manifest,
+    run_queue_scheduler_manifest,
+)
 from .destructive_guard import (
     DESTRUCTIVE_GUARD_REPORT_SCHEMA,
     DESTRUCTIVE_GUARD_SCHEMA,
@@ -839,5 +846,10 @@ __all__ = [
     "ADAPTIVE_SELECTOR_PIPELINE_REPORT_SCHEMA",
     "evaluate_adaptive_selector_manifest",
     "run_adaptive_selector_manifest",
+    "QUEUE_SCHEDULER_FACET_SCHEMA",
+    "QUEUE_SCHEDULER_MANIFEST_SCHEMA",
+    "QUEUE_SCHEDULER_PIPELINE_REPORT_SCHEMA",
+    "evaluate_queue_scheduler_manifest",
+    "run_queue_scheduler_manifest",
     "wrap_untrusted_output",
 ]

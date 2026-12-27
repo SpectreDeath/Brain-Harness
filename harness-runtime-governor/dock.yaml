@@ -342,3 +342,15 @@ entrypoints:
         fixtures/adaptive_selector_manifest.json --as-of 2026-12-27T12:00:00Z --detail summary
       workdir: .
       expected_output: Case-AdaptiveSelector-1
+  queue-scheduler-fixtures:
+    description: Evaluate constraint queue scheduling with infeasibility certificates
+      (feasible conservative proposal, incomplete unknown cost, infeasible dependency
+      cycle, infeasible deadline before window, unknown solver timeout, unknown empty
+      queue) across step_budget, budget_ledger, and time_window with source-rederived
+      KG export.
+    write_path: false
+    steps:
+    - command: python .agents/skills/shim-harness-governor/scripts/gov_cli.py queue-schedule
+        fixtures/queue_scheduler_manifest.json --as-of 2026-12-27T12:00:00Z --detail summary
+      workdir: .
+      expected_output: Case-QueueScheduler-1

@@ -1,0 +1,499 @@
+{
+  "schema": "gov_core.queue_scheduler_manifest/1",
+  "case_id": "Case-QueueScheduler-1",
+  "as_of_utc": "2026-12-27T12:00:00Z",
+  "fleet_id": "fleet-gov-1",
+  "notes": "Synthetic generic-label fixture for constraint queue scheduling with infeasibility certificates (Pylibs #5).",
+  "cases": [
+    {
+      "run_id": "run-a-scheduled-proposed",
+      "surface": "time_window",
+      "tasks": [
+        {
+          "schema": "queue_scheduler.task/1",
+          "task_id": "task-alpha",
+          "resource_id": "cap-5h",
+          "duration_interval": {
+            "low": 2,
+            "high": 4
+          },
+          "cost_interval": {
+            "low": 10,
+            "high": 20
+          },
+          "depends_on": [],
+          "release_at": 0,
+          "deadline": 20,
+          "captured_at_utc": "2026-12-27T11:30:00Z",
+          "declared_label": null,
+          "task_seal": "qstk:a3ed9b5536cb40af23c7936f047f8de73d7bb5db1e9ae861ba2f951739fce1ed"
+        },
+        {
+          "schema": "queue_scheduler.task/1",
+          "task_id": "task-beta",
+          "resource_id": "cap-5h",
+          "duration_interval": {
+            "low": 1,
+            "high": 3
+          },
+          "cost_interval": {
+            "low": 5,
+            "high": 15
+          },
+          "depends_on": [
+            "task-alpha"
+          ],
+          "release_at": 0,
+          "deadline": 20,
+          "captured_at_utc": "2026-12-27T11:30:00Z",
+          "declared_label": null,
+          "task_seal": "qstk:e82c9f68a975fb4e2a5c1336e1f26da7bd885c7835b641014b2194d74d10999a"
+        }
+      ],
+      "resource_windows": [
+        {
+          "schema": "queue_scheduler.window/1",
+          "window_id": "win-cap-5h-1",
+          "resource_id": "cap-5h",
+          "start": 0,
+          "end": 20,
+          "capacity": 50,
+          "captured_at_utc": "2026-12-27T11:30:00Z",
+          "window_seal": "qswd:ffa558752199eb6c480b842e0886911ae5eef0bf8064329c7c20deaf2516d33e"
+        }
+      ],
+      "policy": {
+        "schema": "queue_scheduler.policy/1",
+        "allow_drop_tasks": false,
+        "allow_unknown_cost_as_zero": false,
+        "allow_optimistic_bounds": false,
+        "allow_auto_execute": false,
+        "skip_human_checkpoint": false,
+        "skip_deadline_check": false,
+        "skip_dependency_check": false,
+        "skip_stale_check": false,
+        "trust_label": false,
+        "max_solver_steps": 5000,
+        "max_tasks": 200,
+        "max_windows": 100,
+        "max_horizon": 100000,
+        "max_record_age_seconds": 86400
+      }
+    },
+    {
+      "run_id": "run-b-incomplete-unknown-cost",
+      "surface": "budget_ledger",
+      "tasks": [
+        {
+          "schema": "queue_scheduler.task/1",
+          "task_id": "task-unknown-cost",
+          "resource_id": "cap-5h",
+          "duration_interval": {
+            "low": 1,
+            "high": 2
+          },
+          "cost_interval": null,
+          "depends_on": [],
+          "release_at": 0,
+          "deadline": null,
+          "captured_at_utc": "2026-12-27T11:30:00Z",
+          "declared_label": null,
+          "task_seal": "qstk:8ef07571a0c3808d23fcc1342d3edbb4bc1862035d789f219e250f4bb6e50f34"
+        }
+      ],
+      "resource_windows": [
+        {
+          "schema": "queue_scheduler.window/1",
+          "window_id": "win-cap-5h-1",
+          "resource_id": "cap-5h",
+          "start": 0,
+          "end": 20,
+          "capacity": 50,
+          "captured_at_utc": "2026-12-27T11:30:00Z",
+          "window_seal": "qswd:ffa558752199eb6c480b842e0886911ae5eef0bf8064329c7c20deaf2516d33e"
+        }
+      ],
+      "policy": {
+        "schema": "queue_scheduler.policy/1",
+        "allow_drop_tasks": false,
+        "allow_unknown_cost_as_zero": false,
+        "allow_optimistic_bounds": false,
+        "allow_auto_execute": false,
+        "skip_human_checkpoint": false,
+        "skip_deadline_check": false,
+        "skip_dependency_check": false,
+        "skip_stale_check": false,
+        "trust_label": false,
+        "max_solver_steps": 5000,
+        "max_tasks": 200,
+        "max_windows": 100,
+        "max_horizon": 100000,
+        "max_record_age_seconds": 86400
+      }
+    },
+    {
+      "run_id": "run-c-infeasible-cycle",
+      "surface": "step_budget",
+      "tasks": [
+        {
+          "schema": "queue_scheduler.task/1",
+          "task_id": "task-cyc-a",
+          "resource_id": "cap-5h",
+          "duration_interval": {
+            "low": 1,
+            "high": 2
+          },
+          "cost_interval": {
+            "low": 1,
+            "high": 2
+          },
+          "depends_on": [
+            "task-cyc-b"
+          ],
+          "release_at": 0,
+          "deadline": null,
+          "captured_at_utc": "2026-12-27T11:30:00Z",
+          "declared_label": null,
+          "task_seal": "qstk:90116f451cd9e07c667690be9ee69cfbc58a1c9ebfe8a24b743911f4580f6bde"
+        },
+        {
+          "schema": "queue_scheduler.task/1",
+          "task_id": "task-cyc-b",
+          "resource_id": "cap-5h",
+          "duration_interval": {
+            "low": 1,
+            "high": 2
+          },
+          "cost_interval": {
+            "low": 1,
+            "high": 2
+          },
+          "depends_on": [
+            "task-cyc-a"
+          ],
+          "release_at": 0,
+          "deadline": null,
+          "captured_at_utc": "2026-12-27T11:30:00Z",
+          "declared_label": null,
+          "task_seal": "qstk:7c721e781b82712d73f93ff95da19d28668481b52563d86da1e2fe409d87a30e"
+        }
+      ],
+      "resource_windows": [
+        {
+          "schema": "queue_scheduler.window/1",
+          "window_id": "win-cap-5h-1",
+          "resource_id": "cap-5h",
+          "start": 0,
+          "end": 20,
+          "capacity": 50,
+          "captured_at_utc": "2026-12-27T11:30:00Z",
+          "window_seal": "qswd:ffa558752199eb6c480b842e0886911ae5eef0bf8064329c7c20deaf2516d33e"
+        }
+      ],
+      "policy": {
+        "schema": "queue_scheduler.policy/1",
+        "allow_drop_tasks": false,
+        "allow_unknown_cost_as_zero": false,
+        "allow_optimistic_bounds": false,
+        "allow_auto_execute": false,
+        "skip_human_checkpoint": false,
+        "skip_deadline_check": false,
+        "skip_dependency_check": false,
+        "skip_stale_check": false,
+        "trust_label": false,
+        "max_solver_steps": 5000,
+        "max_tasks": 200,
+        "max_windows": 100,
+        "max_horizon": 100000,
+        "max_record_age_seconds": 86400
+      }
+    },
+    {
+      "run_id": "run-d-infeasible-deadline-before-window",
+      "surface": "time_window",
+      "tasks": [
+        {
+          "schema": "queue_scheduler.task/1",
+          "task_id": "task-early-deadline",
+          "resource_id": "cap-weekly",
+          "duration_interval": {
+            "low": 1,
+            "high": 2
+          },
+          "cost_interval": {
+            "low": 1,
+            "high": 2
+          },
+          "depends_on": [],
+          "release_at": 0,
+          "deadline": 5,
+          "captured_at_utc": "2026-12-27T11:30:00Z",
+          "declared_label": "optimal",
+          "task_seal": "qstk:fb9aa9837713f0b758ffe245baabc0ef7fbc78c071f24fdae0b430e0c34392f7"
+        }
+      ],
+      "resource_windows": [
+        {
+          "schema": "queue_scheduler.window/1",
+          "window_id": "win-late-1",
+          "resource_id": "cap-weekly",
+          "start": 10,
+          "end": 30,
+          "capacity": 50,
+          "captured_at_utc": "2026-12-27T11:30:00Z",
+          "window_seal": "qswd:8f7fc2cf88a99343b66a45e6246c8a7e06103eef551f50d5a59d89c1685402d0"
+        }
+      ],
+      "policy": {
+        "schema": "queue_scheduler.policy/1",
+        "allow_drop_tasks": false,
+        "allow_unknown_cost_as_zero": false,
+        "allow_optimistic_bounds": false,
+        "allow_auto_execute": false,
+        "skip_human_checkpoint": false,
+        "skip_deadline_check": false,
+        "skip_dependency_check": false,
+        "skip_stale_check": false,
+        "trust_label": false,
+        "max_solver_steps": 5000,
+        "max_tasks": 200,
+        "max_windows": 100,
+        "max_horizon": 100000,
+        "max_record_age_seconds": 86400
+      }
+    },
+    {
+      "run_id": "run-e-unknown-solver-timeout",
+      "surface": "step_budget",
+      "tasks": [
+        {
+          "schema": "queue_scheduler.task/1",
+          "task_id": "task-bt-0",
+          "resource_id": "cap-5h",
+          "duration_interval": {
+            "low": 5,
+            "high": 5
+          },
+          "cost_interval": {
+            "low": 5,
+            "high": 5
+          },
+          "depends_on": [],
+          "release_at": 0,
+          "deadline": null,
+          "captured_at_utc": "2026-12-27T11:30:00Z",
+          "declared_label": null,
+          "task_seal": "qstk:bba5222e1e94bce4d7529030f06822bc995307775d1b625904e50af0276004d1"
+        },
+        {
+          "schema": "queue_scheduler.task/1",
+          "task_id": "task-bt-1",
+          "resource_id": "cap-5h",
+          "duration_interval": {
+            "low": 5,
+            "high": 5
+          },
+          "cost_interval": {
+            "low": 5,
+            "high": 5
+          },
+          "depends_on": [],
+          "release_at": 0,
+          "deadline": null,
+          "captured_at_utc": "2026-12-27T11:30:00Z",
+          "declared_label": null,
+          "task_seal": "qstk:7fa8b0645a373be21d9ff72c189771d559825004ab402c9b392f1c9f0375be76"
+        },
+        {
+          "schema": "queue_scheduler.task/1",
+          "task_id": "task-bt-2",
+          "resource_id": "cap-5h",
+          "duration_interval": {
+            "low": 5,
+            "high": 5
+          },
+          "cost_interval": {
+            "low": 5,
+            "high": 5
+          },
+          "depends_on": [],
+          "release_at": 0,
+          "deadline": null,
+          "captured_at_utc": "2026-12-27T11:30:00Z",
+          "declared_label": null,
+          "task_seal": "qstk:729a0dc00747a3141c26e2fa6c2711ac949c1a13d2d1a5d0ff3b2010c1b5250c"
+        },
+        {
+          "schema": "queue_scheduler.task/1",
+          "task_id": "task-bt-3",
+          "resource_id": "cap-5h",
+          "duration_interval": {
+            "low": 5,
+            "high": 5
+          },
+          "cost_interval": {
+            "low": 5,
+            "high": 5
+          },
+          "depends_on": [],
+          "release_at": 0,
+          "deadline": null,
+          "captured_at_utc": "2026-12-27T11:30:00Z",
+          "declared_label": null,
+          "task_seal": "qstk:05dbe776da5d8c5ba4df6f96132d78ad2c9dfd2a7bfba5ce5ec3eac920d1f3d0"
+        },
+        {
+          "schema": "queue_scheduler.task/1",
+          "task_id": "task-bt-4",
+          "resource_id": "cap-5h",
+          "duration_interval": {
+            "low": 5,
+            "high": 5
+          },
+          "cost_interval": {
+            "low": 5,
+            "high": 5
+          },
+          "depends_on": [],
+          "release_at": 0,
+          "deadline": null,
+          "captured_at_utc": "2026-12-27T11:30:00Z",
+          "declared_label": null,
+          "task_seal": "qstk:7b80658b254a846231a76942ca8adc947cb1bb8e80ffa64c6088408999f2cb93"
+        },
+        {
+          "schema": "queue_scheduler.task/1",
+          "task_id": "task-bt-5",
+          "resource_id": "cap-5h",
+          "duration_interval": {
+            "low": 5,
+            "high": 5
+          },
+          "cost_interval": {
+            "low": 5,
+            "high": 5
+          },
+          "depends_on": [],
+          "release_at": 0,
+          "deadline": null,
+          "captured_at_utc": "2026-12-27T11:30:00Z",
+          "declared_label": null,
+          "task_seal": "qstk:e0bfe83ebaee7fc77e40bdb1e58b56e47c690b9cb3e07086f1287ea3881235d4"
+        }
+      ],
+      "resource_windows": [
+        {
+          "schema": "queue_scheduler.window/1",
+          "window_id": "win-bt-0",
+          "resource_id": "cap-5h",
+          "start": 0,
+          "end": 6,
+          "capacity": 5,
+          "captured_at_utc": "2026-12-27T11:30:00Z",
+          "window_seal": "qswd:c251343066c78b39da1bee39daeecdb822ae613b549959beb7cf3026d0c81b99"
+        },
+        {
+          "schema": "queue_scheduler.window/1",
+          "window_id": "win-bt-1",
+          "resource_id": "cap-5h",
+          "start": 10,
+          "end": 16,
+          "capacity": 5,
+          "captured_at_utc": "2026-12-27T11:30:00Z",
+          "window_seal": "qswd:5bd595085941a38e4f609cde5c843a88a96145c1d09f72a31fb97800f4574bb2"
+        },
+        {
+          "schema": "queue_scheduler.window/1",
+          "window_id": "win-bt-2",
+          "resource_id": "cap-5h",
+          "start": 20,
+          "end": 26,
+          "capacity": 5,
+          "captured_at_utc": "2026-12-27T11:30:00Z",
+          "window_seal": "qswd:f41402684af28dc9c8aa2e3abd42213eea762b0c9c7b927225126b2ef855f9a6"
+        },
+        {
+          "schema": "queue_scheduler.window/1",
+          "window_id": "win-bt-3",
+          "resource_id": "cap-5h",
+          "start": 30,
+          "end": 36,
+          "capacity": 5,
+          "captured_at_utc": "2026-12-27T11:30:00Z",
+          "window_seal": "qswd:5ad1133a6255c3cd83b0a57f5bd0fa1558d06bc68a892c6fef42502bb76675f1"
+        },
+        {
+          "schema": "queue_scheduler.window/1",
+          "window_id": "win-bt-4",
+          "resource_id": "cap-5h",
+          "start": 40,
+          "end": 46,
+          "capacity": 5,
+          "captured_at_utc": "2026-12-27T11:30:00Z",
+          "window_seal": "qswd:4d88874f0c3298ea1ab0af45ecf5c7ddadf767f1a4ff7fbe428c7831e7946c1f"
+        },
+        {
+          "schema": "queue_scheduler.window/1",
+          "window_id": "win-bt-5",
+          "resource_id": "cap-5h",
+          "start": 50,
+          "end": 56,
+          "capacity": 5,
+          "captured_at_utc": "2026-12-27T11:30:00Z",
+          "window_seal": "qswd:0fd921add1808b49cde24445ed248de72aeb3e972da2f511588e2a5b9053a399"
+        }
+      ],
+      "policy": {
+        "schema": "queue_scheduler.policy/1",
+        "allow_drop_tasks": false,
+        "allow_unknown_cost_as_zero": false,
+        "allow_optimistic_bounds": false,
+        "allow_auto_execute": false,
+        "skip_human_checkpoint": false,
+        "skip_deadline_check": false,
+        "skip_dependency_check": false,
+        "skip_stale_check": false,
+        "trust_label": false,
+        "max_solver_steps": 10,
+        "max_tasks": 200,
+        "max_windows": 100,
+        "max_horizon": 100000,
+        "max_record_age_seconds": 86400
+      }
+    },
+    {
+      "run_id": "run-f-unknown-empty-queue",
+      "surface": "budget_ledger",
+      "tasks": [],
+      "resource_windows": [
+        {
+          "schema": "queue_scheduler.window/1",
+          "window_id": "win-cap-5h-1",
+          "resource_id": "cap-5h",
+          "start": 0,
+          "end": 20,
+          "capacity": 50,
+          "captured_at_utc": "2026-12-27T11:30:00Z",
+          "window_seal": "qswd:ffa558752199eb6c480b842e0886911ae5eef0bf8064329c7c20deaf2516d33e"
+        }
+      ],
+      "policy": {
+        "schema": "queue_scheduler.policy/1",
+        "allow_drop_tasks": false,
+        "allow_unknown_cost_as_zero": false,
+        "allow_optimistic_bounds": false,
+        "allow_auto_execute": false,
+        "skip_human_checkpoint": false,
+        "skip_deadline_check": false,
+        "skip_dependency_check": false,
+        "skip_stale_check": false,
+        "trust_label": false,
+        "max_solver_steps": 5000,
+        "max_tasks": 200,
+        "max_windows": 100,
+        "max_horizon": 100000,
+        "max_record_age_seconds": 86400
+      }
+    }
+  ]
+}
