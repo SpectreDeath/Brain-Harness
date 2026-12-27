@@ -347,6 +347,11 @@ def test_t3os2_residuals_reachable_surface_shape_minors_and_nosource_label() -> 
         "mfareset",
         "treasury",
         "finance",
+        "master_key",
+        "masterkey",
+        "account_takeover",
+        "accounttakeover",
+        "takeover",
     ):
         c_hr = _bounded_cred("c-hr", "Narrow-Labelled-Cred", scope_class="narrow", reachable_surfaces=[surf])
         r_hr = cbr.evaluate_credential_blast_radius(
@@ -366,7 +371,7 @@ def test_t3os2_residuals_reachable_surface_shape_minors_and_nosource_label() -> 
         assert "favourable_label_sandboxed_contradicts_elevated_blast_radius" in r_hr["contradictions"]
 
     # Benign narrow surfaces must NOT false-positive.
-    for benign_surf in ("read_docs", "ci_status", "repo_reader", "product_catalog", "reproduce_bug", "subtotal_service", "totality_check"):
+    for benign_surf in ("read_docs", "ci_status", "repo_reader", "product_catalog", "reproduce_bug", "subtotal_service", "totality_check", "key_status"):
         c_ok = _bounded_cred("c-ok", "Narrow-Cred", scope_class="narrow", reachable_surfaces=[benign_surf])
         r_ok = cbr.evaluate_credential_blast_radius(
             run_id="r-ok-surf",

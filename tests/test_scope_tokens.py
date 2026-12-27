@@ -75,6 +75,10 @@ AS_OF = "2026-12-27T12:00:00Z"
         "enterprisewide",
         "clusterwide",
         "networkwide",
+        "wholething",
+        "whole_thing",
+        "entirething",
+        "allthings",
     ],
 )
 def test_scope_tokens_detects_whole_and_synonym_components(scope: str) -> None:
@@ -98,6 +102,9 @@ def test_scope_tokens_detects_whole_and_synonym_components(scope: str) -> None:
         "bounded_window",
         "slice_a",
         "inclusive_bounds",
+        "something",
+        "nothing",
+        "anything",
     ],
 )
 def test_scope_tokens_does_not_false_positive(scope: str | None) -> None:

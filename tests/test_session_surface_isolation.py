@@ -507,3 +507,166 @@ def test_duplicates_forgery_replay_and_card_parity() -> None:
         "live_input_event_injector",
     ):
         assert marker in c1
+
+
+def test_t3os4_residuals_shared_display_headless_shape_grant_teardown_and_nosource_relabel() -> None:
+    # 1. Shared display_token across active/queued/held-reclaimable & child inheritance.
+    d1 = _active_alloc("d1", "sess-1", "surf-1", "prof-1", P_DIG_A, display_token="disp-same")
+    d2 = _active_alloc("d2", "sess-2", "surf-2", "prof-2", P_DIG_B, display_token="disp-same")
+    r_sd = ssi.evaluate_session_surface_isolation(run_id="r-sd", surface="confinement", allocations=[d1, d2], as_of_utc=AS_OF)
+    assert r_sd["verdict"] == "blocked_isolation_breach"
+    assert "shared_display_across_sessions" in r_sd["refusals"]
+    assert r_sd["denominator"]["shared_display_violation_count"] == 2
+    assert any(c.startswith("shared_display:disp-same:") for c in r_sd["contradictions"])
+
+    # Case-variant display token still collides.
+    d2_case = _active_alloc("d2c", "sess-2", "surf-2", "prof-2", P_DIG_B, display_token="DISP-SAME")
+    r_sdc = ssi.evaluate_session_surface_isolation(run_id="r-sdc", surface="confinement", allocations=[d1, d2_case], as_of_utc=AS_OF)
+    assert r_sdc["verdict"] == "blocked_isolation_breach"
+    assert "shared_display_across_sessions" in r_sdc["refusals"]
+
+    # Child sharing only parent's display_token blocks.
+    par = _active_alloc("dp", "sess-p", "surf-p", "prof-p", P_DIG_A, display_token="disp-p")
+    ch = _active_alloc("dc", "sess-c", "surf-c", "prof-c", P_DIG_B, parent_session_id="sess-p", display_token="disp-p")
+    r_chd = ssi.evaluate_session_surface_isolation(run_id="r-chd", surface="confinement", allocations=[par, ch], as_of_utc=AS_OF)
+    assert r_chd["verdict"] == "blocked_isolation_breach"
+    assert "child_inherited_parent_display" in r_chd["refusals"]
+    assert "shared_display_across_sessions" in r_chd["refusals"]
+    assert r_chd["denominator"]["child_inheritance_violation_count"] == 1
+
+    # Queued sharing an active display_token blocks (not partial).
+    dq = _active_alloc("dq", "sess-q", "surf-q", "prof-q", P_DIG_B, state="queued", display_token="disp-same")
+    r_qd = ssi.evaluate_session_surface_isolation(run_id="r-qd", surface="confinement", allocations=[d1, dq], as_of_utc=AS_OF)
+    assert r_qd["verdict"] == "blocked_isolation_breach"
+    assert "shared_display_across_sessions" in r_qd["refusals"]
+    assert r_qd["denominator"]["shared_display_violation_count"] == 2
+
+    # Held-reclaimable sharing an active display_token blocks.
+    dr = _active_alloc(
+        "dr",
+        "sess-r",
+        "surf-r",
+        "prof-r",
+        P_DIG_B,
+        state="ended_reclaimable",
+        display_token="disp-same",
+        ended_at_utc=T_ENDED_OK,
+        reclaim_expires_at_utc=T_RECLAIM_EXP_OK,
+    )
+    r_rd = ssi.evaluate_session_surface_isolation(run_id="r-rd", surface="confinement", allocations=[d1, dr], as_of_utc=AS_OF)
+    assert r_rd["verdict"] == "blocked_isolation_breach"
+    assert "shared_display_across_sessions" in r_rd["refusals"]
+
+    # Benign control: distinct display tokens verify isolated.
+    db1 = _active_alloc("db1", "sess-1", "surf-1", "prof-1", P_DIG_A, display_token="disp-one")
+    db2 = _active_alloc("db2", "sess-2", "surf-2", "prof-2", P_DIG_B, display_token="disp-two")
+    assert ssi.evaluate_session_surface_isolation(run_id="r-db", surface="confinement", allocations=[db1, db2], as_of_utc=AS_OF)["verdict"] == "isolated_verified"
+
+    # 2. Headless shape incomplete: surface+profile+login, profile-only, login-only, surface-only, or profile_digest-only all block!
+    for label, extra in (
+        ("full-no-disp", {"surface_id": "surf-hd", "profile_id": "prof-hd", "profile_digest": P_DIG_A, "login_state_present": True}),
+        ("surface-only", {"surface_id": "surf-hd"}),
+        ("profile-only", {"profile_id": "prof-hd"}),
+        ("digest-only", {"profile_digest": P_DIG_A}),
+        ("login-only", {"login_state_present": True}),
+        ("display-only", {"display_token": "disp-hd"}),
+    ):
+        ahd = ssi.build_surface_allocation(
+            allocation_id=f"hd-{label}",
+            session_id="sess-hd",
+            created_at_utc=T_CREATE,
+            surface_requested=False,
+            state="headless",
+            **extra,  # type: ignore[arg-type]
+        )
+        r_hd = ssi.evaluate_session_surface_isolation(run_id="r-hd-sh", surface="confinement", allocations=[ahd], as_of_utc=AS_OF)
+        assert r_hd["verdict"] == "blocked_isolation_breach", label
+        assert "headless_shell_inherited_display" in r_hd["refusals"], label
+        assert any("headless_shape_violation:" in c for c in r_hd["contradictions"]), label
+
+    # Benign control: bare headless verifies isolated.
+    a_bare_hd = ssi.build_surface_allocation(
+        allocation_id="hd-bare", session_id="sess-hd", created_at_utc=T_CREATE, surface_requested=False, state="headless"
+    )
+    assert ssi.evaluate_session_surface_isolation(run_id="r-hd-ok", surface="confinement", allocations=[a_bare_hd], as_of_utc=AS_OF)["verdict"] == "isolated_verified"
+
+    # 3. Grant & teardown binding gaps.
+    a_g = _active_alloc("ag1", "sess-g1", "surf-g1", "prof-g1", P_DIG_A)
+    # 3a. Two simultaneous control grants to different holders on one surface.
+    g_h1 = ssi.build_surface_grant(
+        grant_id="gh1", session_id="sess-g1", surface_id="surf-g1", holder_label="holder-a",
+        mode="control", explicit_takeover=True, granted_at_utc=T_GRANT, expires_at_utc=T_GRANT_EXP_OK,
+    )
+    g_h2 = ssi.build_surface_grant(
+        grant_id="gh2", session_id="sess-g1", surface_id="surf-g1", holder_label="holder-b",
+        mode="control", explicit_takeover=True, granted_at_utc=T_GRANT, expires_at_utc=T_GRANT_EXP_OK,
+    )
+    r_mh = ssi.evaluate_session_surface_isolation(run_id="r-mh", surface="steering_inbox", allocations=[a_g], grants=[g_h1, g_h2], as_of_utc=AS_OF)
+    assert r_mh["verdict"] == "blocked_isolation_breach"
+    assert "multiple_live_control_holders" in r_mh["refusals"]
+    assert r_mh["allocation_audits"][0]["effective_grant_mode"] == "unknown"
+
+    # 3b. Grant for a nonexistent session/surface.
+    g_ghost = ssi.build_surface_grant(
+        grant_id="gg1", session_id="sess-missing", surface_id="surf-missing", holder_label="holder-a",
+        mode="view_only", explicit_takeover=False, granted_at_utc=T_GRANT, expires_at_utc=T_GRANT_EXP_OK,
+    )
+    r_gg = ssi.evaluate_session_surface_isolation(run_id="r-gg", surface="steering_inbox", allocations=[a_g], grants=[g_ghost], as_of_utc=AS_OF)
+    assert r_gg["verdict"] == "blocked_isolation_breach"
+    assert "grant_unbound_session_or_surface" in r_gg["refusals"]
+
+    # 3c. Teardown with mismatched profile digest.
+    a_td = _active_alloc("atd", "sess-td", "surf-td", "prof-td", P_DIG_A, state="torn_down", login_state_present=False)
+    td_bad_dig = ssi.build_teardown_record(
+        teardown_id="td-bad", allocation_id="atd", session_id="sess-td", surface_id="surf-td",
+        profile_digest=P_DIG_B, profile_torn_down=True, logins_cleared=True, torn_down_at_utc=T_ENDED_OK,
+    )
+    r_tdm = ssi.evaluate_session_surface_isolation(run_id="r-tdm", surface="confinement", allocations=[a_td], teardowns=[td_bad_dig], as_of_utc=AS_OF)
+    assert r_tdm["verdict"] == "blocked_isolation_breach"
+    assert "teardown_profile_digest_mismatch" in r_tdm["refusals"]
+    assert r_tdm["allocation_audits"][0]["teardown_recorded"] is False
+
+    # 3d. Teardown for a ghost allocation.
+    td_ghost = ssi.build_teardown_record(
+        teardown_id="td-gh", allocation_id="alloc-ghost", session_id="sess-td", surface_id="surf-td",
+        profile_digest=P_DIG_A, profile_torn_down=True, logins_cleared=True, torn_down_at_utc=T_ENDED_OK,
+    )
+    r_tdg = ssi.evaluate_session_surface_isolation(run_id="r-tdg", surface="confinement", allocations=[a_g], teardowns=[td_ghost], as_of_utc=AS_OF)
+    assert r_tdg["verdict"] == "blocked_isolation_breach"
+    assert "teardown_ghost_allocation" in r_tdg["refusals"]
+
+    # 3e. Teardown recorded against a still-active allocation.
+    td_act = ssi.build_teardown_record(
+        teardown_id="td-act", allocation_id="ag1", session_id="sess-g1", surface_id="surf-g1",
+        profile_digest=P_DIG_A, profile_torn_down=True, logins_cleared=True, torn_down_at_utc=T_ENDED_OK,
+    )
+    r_tda = ssi.evaluate_session_surface_isolation(run_id="r-tda", surface="confinement", allocations=[a_g], teardowns=[td_act], as_of_utc=AS_OF)
+    assert r_tda["verdict"] == "blocked_isolation_breach"
+    assert "teardown_on_non_ended_allocation" in r_tda["refusals"]
+    assert r_tda["allocation_audits"][0]["teardown_recorded"] is False
+
+    # 4. Scope `wholething` blocked on subset.
+    r_wt = ssi.evaluate_session_surface_isolation(
+        run_id="r-wt", surface="policy_compile", allocations=[db1], as_of_utc=AS_OF, declared_scope="wholething"
+    )
+    assert r_wt["verdict"] == "blocked_isolation_breach"
+    assert "subset_presented_as_fleet_whole" in r_wt["contradictions"]
+
+    # 5. No-source re-sealed fleet relabel projects blocked unchanged, seal-only labelled.
+    forged_fleet = copy.deepcopy(r_sd)
+    forged_fleet["fleet_id"] = "fleet-relabelled"
+    forged_fleet["evaluation_seal"] = ssi.compute_evaluation_seal(forged_fleet)
+    with pytest.raises(ssi.SessionSurfaceIsolationFailure, match="replay_mismatch"):
+        ssi.verify_session_surface_isolation(forged_fleet, fleet_id="fleet-gov-1")
+    for fn in (ssi.project_to_confinement, ssi.project_to_steering_inbox, ssi.project_to_policy_compile):
+        p = fn(forged_fleet)
+        assert p["verdict"] == "blocked_isolation_breach"
+        assert p["export_verification"] == "seal_and_shape_only_not_source_rederived"
+        assert p["source_binding_verified"] is False
+
+    # Denominator consistency rejects tampered shared_display_violation_count.
+    tampered_sd = copy.deepcopy(r_sd)
+    tampered_sd["denominator"]["shared_display_violation_count"] = 0
+    tampered_sd["evaluation_seal"] = ssi.compute_evaluation_seal(tampered_sd)
+    with pytest.raises(ssi.SessionSurfaceIsolationFailure, match="rederivation_mismatch"):
+        ssi.verify_session_surface_isolation(tampered_sd)

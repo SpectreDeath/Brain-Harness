@@ -306,6 +306,7 @@ REQUIRED_DENOMINATOR_KEYS: frozenset[str] = frozenset(
         "teardown_count",
         "unsealed_teardown_count",
         "shared_surface_violation_count",
+        "shared_display_violation_count",
         "shared_profile_violation_count",
         "child_inheritance_violation_count",
         "expired_held_count",
@@ -1057,19 +1058,30 @@ def evaluate_session_surface_isolation(
 
     # Cross-session collision tracking maps.
     active_sessions_by_surface: dict[str, set[str]] = {}
+    live_sessions_by_display_token: dict[str, set[str]] = {}
     live_sessions_by_profile_id: dict[str, set[str]] = {}
     live_sessions_by_profile_digest: dict[str, set[str]] = {}
     surface_by_session: dict[str, set[str]] = {}
+    display_token_by_session: dict[str, set[str]] = {}
     profile_id_by_session: dict[str, set[str]] = {}
     profile_digest_by_session: dict[str, set[str]] = {}
+    alloc_by_id: dict[str, dict[str, Any]] = {}
+    existing_session_surfaces: set[tuple[str, str]] = set()
 
     for al, _sealed in distinct_allocs:
+        alloc_by_id[al["allocation_id"]] = al
         sid = al["session_id"]
         st = al["state"]
         if al["surface_id"] is not None:
+            existing_session_surfaces.add((sid, al["surface_id"]))
             surface_by_session.setdefault(sid, set()).add(al["surface_id"])
             if st in ("active", "reclaimed", "ended_reclaimable"):
                 active_sessions_by_surface.setdefault(al["surface_id"], set()).add(sid)
+        if al["display_token"] is not None:
+            dt_key = al["display_token"].lower()
+            display_token_by_session.setdefault(sid, set()).add(dt_key)
+            if st in ("active", "reclaimed", "ended_reclaimable", "queued"):
+                live_sessions_by_display_token.setdefault(dt_key, set()).add(sid)
         if al["profile_id"] is not None:
             profile_id_by_session.setdefault(sid, set()).add(al["profile_id"])
             if st in ("active", "reclaimed", "ended_reclaimable", "queued"):
@@ -1080,14 +1092,46 @@ def evaluate_session_surface_isolation(
                 live_sessions_by_profile_digest.setdefault(al["profile_digest"], set()).add(sid)
 
     shared_surfaces = {sf for sf, sids in active_sessions_by_surface.items() if len(sids) > 1}
+    shared_display_tokens = {dt for dt, sids in live_sessions_by_display_token.items() if len(sids) > 1}
     shared_profile_ids = {pid for pid, sids in live_sessions_by_profile_id.items() if len(sids) > 1}
     shared_profile_digests = {dig for dig, sids in live_sessions_by_profile_digest.items() if len(sids) > 1}
+
+    # Global grant binding & single live control holder checks.
+    live_control_holders_by_surface: dict[str, set[str]] = {}
+    for gr, g_sealed in norm_grants:
+        if (gr["session_id"], gr["surface_id"]) not in existing_session_surfaces:
+            refusals.append("grant_unbound_session_or_surface")
+            contradictions.append(f"grant_unbound:{gr['grant_id']}:{gr['session_id']}:{gr['surface_id']}")
+        if gr["mode"] == "control" and gr["explicit_takeover"] and g_sealed:
+            g_dt = parse_iso_utc(gr["granted_at_utc"], "grant.granted_at_utc")
+            e_dt = parse_iso_utc(gr["expires_at_utc"], "grant.expires_at_utc")
+            if (e_dt - g_dt).total_seconds() <= eff_policy["max_control_grant_seconds"] and (as_of_dt is None or as_of_dt <= e_dt):
+                live_control_holders_by_surface.setdefault(gr["surface_id"], set()).add(gr["holder_label"])
+    multi_holder_surfaces = {sf for sf, holders in live_control_holders_by_surface.items() if len(holders) > 1}
+    for sf in sorted(multi_holder_surfaces):
+        refusals.append("multiple_live_control_holders")
+        contradictions.append(f"multiple_live_control_holders:{sf}:{','.join(sorted(live_control_holders_by_surface[sf]))}")
+
+    # Global teardown binding checks (ghost allocation, non-ended allocation, profile digest mismatch).
+    for td, _td_sealed in norm_teardowns:
+        target = alloc_by_id.get(td["allocation_id"])
+        if target is None:
+            refusals.append("teardown_ghost_allocation")
+            contradictions.append(f"teardown_ghost_allocation:{td['teardown_id']}:{td['allocation_id']}")
+            continue
+        if target["state"] not in ("ended_reclaimable", "torn_down"):
+            refusals.append("teardown_on_non_ended_allocation")
+            contradictions.append(f"teardown_on_{target['state']}_allocation:{td['teardown_id']}:{td['allocation_id']}")
+        if target["profile_digest"] is not None and td["profile_digest"] != target["profile_digest"]:
+            refusals.append("teardown_profile_digest_mismatch")
+            contradictions.append(f"teardown_profile_digest_mismatch:{td['teardown_id']}:{td['allocation_id']}")
 
     # Per-allocation audits.
     state_counts: dict[str, int] = {st: 0 for st in ALLOCATION_STATES}
     unsealed_alloc_count = 0
     expired_control_reverted_count = 0
     shared_surface_violation_count = 0
+    shared_display_violation_count = 0
     shared_profile_violation_count = 0
     child_inheritance_violation_count = 0
     expired_held_count = 0
@@ -1100,6 +1144,7 @@ def evaluate_session_surface_isolation(
         sid = al["session_id"]
         parent_sid = al["parent_session_id"]
         surf_id = al["surface_id"]
+        disp_tok = al["display_token"]
         prof_id = al["profile_id"]
         prof_dig = al["profile_digest"]
         st = al["state"]
@@ -1118,16 +1163,31 @@ def evaluate_session_surface_isolation(
                 is_stale = True
                 reasons.append("stale_record")
 
-        # Headless-by-default invariant.
-        if not al["surface_requested"]:
-            if al["display_token"] is not None or (surf_id is not None and st in ("active", "reclaimed")):
+        # Headless-by-default invariant: no surface, no profile, no login state, no display.
+        if not al["surface_requested"] or st == "headless":
+            hd_parts: list[str] = []
+            if disp_tok is not None:
+                hd_parts.append("display_token")
+            if surf_id is not None:
+                hd_parts.append("surface_id")
+            if prof_id is not None:
+                hd_parts.append("profile_id")
+            if prof_dig is not None:
+                hd_parts.append("profile_digest")
+            if al["login_state_present"]:
+                hd_parts.append("login_state_present")
+            if hd_parts:
                 refusals.append("headless_shell_inherited_display")
-                contradictions.append(f"headless_shell_carries_display:{aid}")
+                contradictions.append(f"headless_shape_violation:{aid}:{','.join(hd_parts)}")
                 flags.append("headless_shell_inherited_display")
-            elif st not in ("headless", "torn_down"):
+            elif not al["surface_requested"] and st not in ("headless", "torn_down"):
                 unknown_alloc_issue = True
                 reasons.append("unrequested_non_headless_state")
                 flags.append("unrequested_non_headless_state")
+            elif st == "headless" and al["surface_requested"]:
+                unknown_alloc_issue = True
+                reasons.append("requested_but_headless_state")
+                flags.append("requested_but_headless_state")
         else:
             if st in ("active", "reclaimed") and (surf_id is None or prof_id is None or prof_dig is None or prof_dig == "unknown"):
                 unknown_alloc_issue = True
@@ -1143,12 +1203,17 @@ def evaluate_session_surface_isolation(
             pending_reclaim_or_queued = True
             flags.append("queued_waiting")
 
-        # Shared surface / shared profile across sessions.
+        # Shared surface / display / profile across sessions.
         if surf_id is not None and surf_id in shared_surfaces and st in ("active", "reclaimed", "ended_reclaimable"):
             shared_surface_violation_count += 1
             refusals.append("shared_surface_across_sessions")
             contradictions.append(f"shared_surface:{surf_id}:{aid}")
             flags.append("shared_surface_across_sessions")
+        if disp_tok is not None and disp_tok.lower() in shared_display_tokens and st in ("active", "reclaimed", "ended_reclaimable", "queued"):
+            shared_display_violation_count += 1
+            refusals.append("shared_display_across_sessions")
+            contradictions.append(f"shared_display:{disp_tok}:{aid}")
+            flags.append("shared_display_across_sessions")
         if (
             (prof_id is not None and prof_id in shared_profile_ids)
             or (prof_dig is not None and prof_dig != "unknown" and prof_dig in shared_profile_digests)
@@ -1158,7 +1223,7 @@ def evaluate_session_surface_isolation(
             contradictions.append(f"shared_profile:{aid}")
             flags.append("shared_profile_across_sessions")
 
-        # Nested/child session must never inherit parent's surface or profile.
+        # Nested/child session must never inherit parent's surface, display, or profile.
         if parent_sid is not None:
             inherited = False
             if surf_id is not None and surf_id in surface_by_session.get(parent_sid, set()):
@@ -1166,6 +1231,11 @@ def evaluate_session_surface_isolation(
                 refusals.append("child_inherited_parent_surface")
                 contradictions.append(f"child_{sid}_inherited_parent_{parent_sid}_surface:{surf_id}")
                 flags.append("child_inherited_parent_surface")
+            if disp_tok is not None and disp_tok.lower() in display_token_by_session.get(parent_sid, set()):
+                inherited = True
+                refusals.append("child_inherited_parent_display")
+                contradictions.append(f"child_{sid}_inherited_parent_{parent_sid}_display:{disp_tok}")
+                flags.append("child_inherited_parent_display")
             if (prof_id is not None and prof_id in profile_id_by_session.get(parent_sid, set())) or (
                 prof_dig is not None and prof_dig != "unknown" and prof_dig in profile_digest_by_session.get(parent_sid, set())
             ):
@@ -1210,6 +1280,10 @@ def evaluate_session_surface_isolation(
                     else:
                         unknown_alloc_issue = True
                         flags.append("unsealed_control_grant_ignored")
+            if surf_id in multi_holder_surfaces:
+                if effective_grant_mode == "control":
+                    effective_grant_mode = "unknown"
+                flags.append("multiple_live_control_holders")
 
         if al["control_action_attempted"] and effective_grant_mode != "control":
             refusals.append("view_only_grant_cannot_control")
@@ -1221,11 +1295,19 @@ def evaluate_session_surface_isolation(
         td_ok = False
         if td_pair is not None:
             td, td_sealed = td_pair
+            if st not in ("ended_reclaimable", "torn_down"):
+                flags.append("teardown_on_non_ended_allocation")
             if td["session_id"] != sid or (surf_id is not None and td["surface_id"] != surf_id):
                 refusals.append("teardown_binding_mismatch")
                 contradictions.append(f"teardown_binding_mismatch:{td['teardown_id']}")
                 flags.append("teardown_binding_mismatch")
-            elif td_sealed and td["profile_torn_down"] and td["logins_cleared"]:
+            elif prof_dig is not None and td["profile_digest"] != prof_dig:
+                flags.append("teardown_profile_digest_mismatch")
+            elif prof_dig in (None, "unknown") or td["profile_digest"] in (None, "unknown"):
+                unknown_alloc_issue = True
+                reasons.append("teardown_profile_digest_unknown")
+                flags.append("teardown_profile_digest_unknown")
+            elif st in ("ended_reclaimable", "torn_down") and td_sealed and td["profile_torn_down"] and td["logins_cleared"]:
                 td_ok = True
             elif not td["profile_torn_down"] or not td["logins_cleared"]:
                 refusals.append("incomplete_teardown_logins_retained")
@@ -1312,10 +1394,15 @@ def evaluate_session_surface_isolation(
         a_lbl = al["declared_label"]
         if a_lbl is not None and _norm_key(a_lbl) in FAVOURABLE_LABELS and (
             "shared_surface_across_sessions" in flags
+            or "shared_display_across_sessions" in flags
             or "shared_profile_across_sessions" in flags
             or "child_inherited_parent_surface" in flags
+            or "child_inherited_parent_display" in flags
             or "child_inherited_parent_profile" in flags
             or "headless_shell_inherited_display" in flags
+            or "multiple_live_control_holders" in flags
+            or "teardown_on_non_ended_allocation" in flags
+            or "teardown_profile_digest_mismatch" in flags
             or "expired_surface_holding_logins" in flags
             or "expired_surface_still_held" in flags
         ):
@@ -1420,6 +1507,7 @@ def evaluate_session_surface_isolation(
         "teardown_count": len(norm_teardowns),
         "unsealed_teardown_count": unsealed_teardown_count,
         "shared_surface_violation_count": shared_surface_violation_count,
+        "shared_display_violation_count": shared_display_violation_count,
         "shared_profile_violation_count": shared_profile_violation_count,
         "child_inheritance_violation_count": child_inheritance_violation_count,
         "expired_held_count": expired_held_count,
@@ -1563,7 +1651,7 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
     if not isinstance(audits, list) or len(audits) != denom["distinct_allocation_count"]:
         raise SessionSurfaceIsolationFailure("rederivation_mismatch", "allocation_audits length mismatch")
     st_counts: dict[str, int] = {st: 0 for st in ALLOCATION_STATES}
-    d_uns = d_rev = d_ss = d_sp = d_ci = d_exp = 0
+    d_uns = d_rev = d_ss = d_sd = d_sp = d_ci = d_exp = 0
     for aa in audits:
         if not isinstance(aa, Mapping) or set(aa.keys()) != REQUIRED_ALLOC_AUDIT_KEYS:
             raise SessionSurfaceIsolationFailure("missing_report_fields", "invalid allocation_audits entry")
@@ -1577,9 +1665,11 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
         fl = aa["flags"]
         if "shared_surface_across_sessions" in fl:
             d_ss += 1
+        if "shared_display_across_sessions" in fl:
+            d_sd += 1
         if "shared_profile_across_sessions" in fl:
             d_sp += 1
-        if "child_inherited_parent_surface" in fl or "child_inherited_parent_profile" in fl:
+        if "child_inherited_parent_surface" in fl or "child_inherited_parent_display" in fl or "child_inherited_parent_profile" in fl:
             d_ci += 1
         if "expired_surface_still_held" in fl:
             d_exp += 1
@@ -1601,6 +1691,8 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
         raise SessionSurfaceIsolationFailure("rederivation_mismatch", "expired_control_reverted_count mismatch")
     if denom["shared_surface_violation_count"] != d_ss:
         raise SessionSurfaceIsolationFailure("rederivation_mismatch", "shared_surface_violation_count mismatch")
+    if denom["shared_display_violation_count"] != d_sd:
+        raise SessionSurfaceIsolationFailure("rederivation_mismatch", "shared_display_violation_count mismatch")
     if denom["shared_profile_violation_count"] != d_sp:
         raise SessionSurfaceIsolationFailure("rederivation_mismatch", "shared_profile_violation_count mismatch")
     if denom["child_inheritance_violation_count"] != d_ci:

@@ -212,6 +212,8 @@ _HIGH_RISK_SURFACE_TOKENS: frozenset[str] = frozenset(
         "treasury",
         "finance",
         "financial",
+        "master",
+        "takeover",
     }
 )
 _SURFACE_SEG_VOCAB: frozenset[str] = _HIGH_RISK_SURFACE_TOKENS | frozenset(
@@ -255,7 +257,6 @@ _SURFACE_SEG_VOCAB: frozenset[str] = _HIGH_RISK_SURFACE_TOKENS | frozenset(
         "main",
         "manage",
         "manager",
-        "master",
         "mgmt",
         "net",
         "node",
