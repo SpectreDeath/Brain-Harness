@@ -86,6 +86,7 @@ VERDICTS: tuple[str, ...] = (
     "unknown_below_floor",
     "unknown_ambiguous_exact",
     "unknown_empty_document",
+    "blocked_identity_mismatch",
     "blocked_hidden_text",
     "blocked_domain_mismatch",
     "blocked_injection_flagged",
@@ -112,10 +113,17 @@ FLEET_WHOLE_SCOPES: frozenset[str] = frozenset(
         "fleet",
         "whole",
         "wholefleet",
+        "all",
         "alldocuments",
+        "allpages",
         "allsites",
         "allselectors",
         "allsurfaces",
+        "everything",
+        "entire",
+        "entiresite",
+        "wholesite",
+        "sitewide",
         "fleetwide",
     }
 )
@@ -125,8 +133,9 @@ ADAPTIVE_SELECTOR_LIMITATIONS: tuple[str, ...] = (
     "Recorded HTML snapshots, element fingerprints, and extracted texts are provenance claims, not live site attestation (records_are_claims_not_attestation=true).",
     "absence_claimable is strictly false on every verdict, candidate, evaluation, evidence record, projection, and KG triple; abstention or empty DOM never proves the element is absent from the source site.",
     "Offline saved-HTML fixture scope only (live_scraping_enabled=false): live_http_scraper, live_browser_crawler, live_scrapling_runtime, and js_rendered_dom_engine are de-scoped pending a separate bounds decision.",
-    "Extracted text is scanned unchanged via _compose.injection_shield.scan_untrusted_text (deterministic pattern/encoding classifier, not a semantic sandbox); hidden-text elements are blocked and flagged rather than silently relocated.",
+    "Extracted text is scanned unchanged via _compose.injection_shield.scan_untrusted_text (deterministic pattern/encoding classifier, not a semantic sandbox); hidden-text elements and hidden descendant text are blocked and flagged rather than silently extracted clean.",
     "Exact CSS selector matching covers a deterministic pure-stdlib subset (#id, .class, tag, [attr], [attr=val], descendant and '>' child combinators); unsupported complex selectors abstain rather than guessing.",
+    "Bounded minimum caller policy floors (min_relocation_score=0.65, min_margin=0.05) may still relocate an unrelated-text decoy that matches tag/attrs/path — such matches remain relocated_flagged with partial=true and claim_blocked=true, never exact_match_verified.",
 )
 
 _SAFE_ID_RX = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$")
@@ -138,9 +147,24 @@ _DOC_SEAL_RX = re.compile(r"^ashd:[0-9a-f]{64}$")
 _EVAL_SEAL_RX = re.compile(r"^asev:[0-9a-f]{64}$")
 _ISO_DT_Z_RX = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
 _HIDDEN_STYLE_RX = re.compile(
-    r"(?:display\s*:\s*none|visibility\s*:\s*hidden|opacity\s*:\s*0(?:\.0+)?(?:\s*;|\s*$)|font-size\s*:\s*0(?:px|em|rem|%)?(?:\s*;|\s*$)|clip\s*:\s*rect\s*\(\s*0)",
+    r"(?:"
+    r"display\s*:\s*none(?:\s*!important)?"
+    r"|visibility\s*:\s*(?:hidden|collapse)(?:\s*!important)?"
+    r"|opacity\s*:\s*0(?:\.0+)?(?:\s*!important)?(?:\s*;|\s*$)"
+    r"|color\s*:\s*transparent(?:\s*!important)?"
+    r"|transform\s*:\s*scale(?:x|y)?\s*\(\s*0(?:\.0+)?\s*\)(?:\s*!important)?"
+    r"|font-size\s*:\s*0(?:\.\d+)?(?:px|em|rem|pt|%)?(?:\s*!important)?(?:\s*;|\s*$)"
+    r"|clip\s*:\s*rect\s*\(\s*0"
+    r"|(?:left|top|right|bottom|text-indent)\s*:\s*-\d{3,}(?:\.\d+)?(?:px|em|rem|vw|vh|%)?"
+    r")",
     re.IGNORECASE,
 )
+_ZERO_DIM_STYLE_RX = re.compile(r"(?:width|height|max-width|max-height)\s*:\s*0(?:\.0+)?(?:px|em|rem|%)?(?:\s*!important)?(?:\s*;|\s*$)", re.IGNORECASE)
+_OVERFLOW_HIDDEN_RX = re.compile(r"overflow(?:-[xy])?\s*:\s*hidden(?:\s*!important)?", re.IGNORECASE)
+_HIDDEN_CLASSES: frozenset[str] = frozenset(
+    {"hidden", "sr-only", "visually-hidden", "d-none", "invisible", "offscreen", "hide"}
+)
+_HIDDEN_TAGS: frozenset[str] = frozenset({"template", "noscript", "title"})
 _UNSAFE_URL_RX = re.compile(r"^\s*(?:javascript|vbscript|data\s*:\s*text/html)\s*:", re.IGNORECASE)
 _TOKEN_RX = re.compile(r"[a-z0-9]+")
 
@@ -685,6 +709,9 @@ class _InertDOMNode:
         "parent",
         "children",
         "text_parts",
+        "visible_text_parts",
+        "hidden_descendant_text_parts",
+        "hidden_descendant_reasons",
         "hidden",
         "hidden_reasons",
         "element_id",
@@ -705,6 +732,9 @@ class _InertDOMNode:
         self.parent = parent
         self.children: list[_InertDOMNode] = []
         self.text_parts: list[str] = []
+        self.visible_text_parts: list[str] = []
+        self.hidden_descendant_text_parts: list[str] = []
+        self.hidden_descendant_reasons: set[str] = set()
         self.hidden_reasons = sorted(set(hidden_reasons))
         self.hidden = bool(self.hidden_reasons)
         self.element_id = ""
@@ -730,17 +760,25 @@ class _InertHTMLParser(HTMLParser):
         reasons: list[str] = []
         if parent_hidden:
             reasons.append("inherited_hidden")
-        if tag == "template":
-            reasons.append("template_element")
+        if tag in _HIDDEN_TAGS:
+            reasons.append(f"{tag}_element")
+        if tag == "details" and "open" not in attrs:
+            reasons.append("details_closed")
         if "hidden" in attrs:
             reasons.append("hidden_attr")
         if attrs.get("aria-hidden", "").strip().lower() == "true":
             reasons.append("aria_hidden")
         if tag == "input" and attrs.get("type", "").strip().lower() == "hidden":
             reasons.append("input_type_hidden")
+        classes = {c.lower() for c in attrs.get("class", "").split() if c}
+        if classes & _HIDDEN_CLASSES:
+            reasons.append("css_hidden_class")
         style_val = attrs.get("style", "")
-        if style_val and _HIDDEN_STYLE_RX.search(style_val):
-            reasons.append("css_hidden_style")
+        if style_val:
+            if _HIDDEN_STYLE_RX.search(style_val):
+                reasons.append("css_hidden_style")
+            if _ZERO_DIM_STYLE_RX.search(style_val) and _OVERFLOW_HIDDEN_RX.search(style_val):
+                reasons.append("css_zero_size_overflow_hidden")
         return reasons
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
@@ -812,6 +850,11 @@ class _InertHTMLParser(HTMLParser):
         for ancestor in self.stack:
             if not ancestor.skip_subtree:
                 ancestor.text_parts.append(stripped)
+                if top.hidden:
+                    ancestor.hidden_descendant_text_parts.append(stripped)
+                    ancestor.hidden_descendant_reasons.update(top.hidden_reasons)
+                else:
+                    ancestor.visible_text_parts.append(stripped)
 
 
 def _selector_hint(node: _InertDOMNode) -> str:
@@ -844,6 +887,11 @@ def parse_saved_html_elements(html: str, *, max_bytes: int = 262_144, max_elemen
         full_text = " ".join(node.text_parts).strip()
         if len(full_text) > MAX_TEXT_LEN:
             full_text = full_text[:MAX_TEXT_LEN]
+        vis_text = " ".join(node.visible_text_parts).strip()
+        if len(vis_text) > MAX_TEXT_LEN:
+            vis_text = vis_text[:MAX_TEXT_LEN]
+        hid_text = " ".join(node.hidden_descendant_text_parts).strip()
+        has_hidden_desc = bool(not node.hidden and hid_text)
         elements.append(
             {
                 "element_id": node.element_id,
@@ -852,8 +900,12 @@ def parse_saved_html_elements(html: str, *, max_bytes: int = 262_144, max_elemen
                 "parent_tag": parent.tag if parent is not None else None,
                 "attrs": dict(node.attrs),
                 "sibling_tags": siblings[:32],
-                "text": full_text,
-                "text_digest": compute_text_digest(full_text),
+                "text": vis_text if not node.hidden else full_text,
+                "visible_text": vis_text,
+                "hidden_descendant_char_count": len(hid_text) if has_hidden_desc else 0,
+                "has_hidden_descendant": has_hidden_desc,
+                "hidden_descendant_reasons": sorted(node.hidden_descendant_reasons) if has_hidden_desc else [],
+                "text_digest": compute_text_digest(vis_text if not node.hidden else full_text),
                 "hidden": node.hidden,
                 "hidden_reasons": list(node.hidden_reasons),
                 "css_selector_hint": _selector_hint(node),
@@ -1364,42 +1416,97 @@ def evaluate_adaptive_selector(
 
         if len(exact_matches) == 1:
             el = exact_matches[0]
-            exact_selector_hits = 1
+            el_is_hidden = bool(el["hidden"])
+            el_has_hidden_desc = bool(el["has_hidden_descendant"])
+            hidden_detected = el_is_hidden or el_has_hidden_desc
             selected_element_id = el["element_id"]
             selected_tag = el["tag"]
-            selected_score = 1.0
-            score_interval = {"low": 1.0, "high": 1.0}
-            margin = None
-            margin_basis = "none"
             extracted_text = el["text"]
             extracted_text_digest = el["text_digest"]
-            hidden_detected = bool(el["hidden"])
             selector_match_kind = "exact_selector"
             relocated = False
-            _run_shield(el["text"], target_hidden=hidden_detected)
+            margin = None
+            margin_basis = "none"
 
-            candidates = [
-                {
-                    "element_id": el["element_id"],
-                    "tag": el["tag"],
-                    "css_selector_hint": el["css_selector_hint"],
-                    "score": 1.0,
-                    "score_interval": {"low": 1.0, "high": 1.0},
-                    "hidden": hidden_detected,
-                    "hidden_reasons": el["hidden_reasons"],
-                    "text_digest": el["text_digest"],
-                    "feature_scores": {k: 1.0 for k in _FEATURE_WEIGHTS},
-                    "absence_claimable": False,
-                }
-            ]
+            # Cross-check exact selector hit against fingerprint identity (tag, visible text, text_digest, attrs).
+            id_mismatches: list[str] = []
+            if el["tag"] != norm_fp["tag"]:
+                id_mismatches.append("exact_selector_tag_mismatch")
+            vis_text = el["visible_text"] if not el_is_hidden else el["text"]
+            if not vis_text.strip():
+                id_mismatches.append("exact_selector_empty_text")
+            elif vis_text != norm_fp["text"] or compute_text_digest(vis_text) != norm_fp["text_digest"]:
+                id_mismatches.append("exact_selector_text_mismatch")
+            if norm_fp["attrs"]:
+                for ak, av in norm_fp["attrs"].items():
+                    if ak == "class":
+                        fp_cls = {c for c in av.split() if c}
+                        el_cls = {c for c in el["attrs"].get("class", "").split() if c}
+                        if not fp_cls.issubset(el_cls):
+                            id_mismatches.append("exact_selector_attrs_mismatch")
+                            break
+                    elif el["attrs"].get(ak) != av:
+                        id_mismatches.append("exact_selector_attrs_mismatch")
+                        break
+
+            _run_shield(extracted_text, target_hidden=hidden_detected)
+
+            if id_mismatches:
+                sc, si, fs = _score_candidate(norm_fp, el)
+                selected_score = sc
+                score_interval = si
+                exact_selector_hits = 0
+                abstained_count = 1
+                contradictions.extend(id_mismatches)
+                reasons.extend(id_mismatches)
+                candidates = [
+                    {
+                        "element_id": el["element_id"],
+                        "tag": el["tag"],
+                        "css_selector_hint": el["css_selector_hint"],
+                        "score": sc,
+                        "score_interval": si,
+                        "hidden": hidden_detected,
+                        "hidden_reasons": sorted(set(el["hidden_reasons"] + el["hidden_descendant_reasons"])),
+                        "text_digest": el["text_digest"],
+                        "feature_scores": fs,
+                        "absence_claimable": False,
+                    }
+                ]
+            else:
+                selected_score = 1.0
+                score_interval = {"low": 1.0, "high": 1.0}
+                exact_selector_hits = 1
+                candidates = [
+                    {
+                        "element_id": el["element_id"],
+                        "tag": el["tag"],
+                        "css_selector_hint": el["css_selector_hint"],
+                        "score": 1.0,
+                        "score_interval": {"low": 1.0, "high": 1.0},
+                        "hidden": hidden_detected,
+                        "hidden_reasons": sorted(set(el["hidden_reasons"] + el["hidden_descendant_reasons"])),
+                        "text_digest": el["text_digest"],
+                        "feature_scores": {k: 1.0 for k in _FEATURE_WEIGHTS},
+                        "absence_claimable": False,
+                    }
+                ]
+
             if hidden_detected:
                 verdict = "blocked_hidden_text"
                 partial, complete, claim_blocked = True, False, True
-                reasons.append("hidden_text_element_blocked")
+                exact_selector_hits = 0
+                abstained_count = 1
+                reasons.append("hidden_descendant_text_blocked" if el_has_hidden_desc and not el_is_hidden else "hidden_text_element_blocked")
             elif shield_verdict == "flagged":
                 verdict = "blocked_injection_flagged"
                 partial, complete, claim_blocked = True, False, True
+                exact_selector_hits = 0
+                abstained_count = 1
                 reasons.append("injection_shield_flagged")
+            elif id_mismatches:
+                verdict = "blocked_identity_mismatch"
+                partial, complete, claim_blocked = True, False, True
             else:
                 verdict = "exact_match_verified"
                 partial, complete, claim_blocked = False, True, False
@@ -1467,7 +1574,7 @@ def evaluate_adaptive_selector(
                 partial, complete, claim_blocked = True, False, True
                 abstained_count = 1
                 reasons.append("near_tie_abstained")
-            elif top_cand["hidden"]:
+            elif top_cand["hidden"] or top_el["has_hidden_descendant"]:
                 verdict = "blocked_hidden_text"
                 partial, complete, claim_blocked = True, False, True
                 abstained_count = 1
@@ -1481,7 +1588,11 @@ def evaluate_adaptive_selector(
                 selector_match_kind = "relocated"
                 relocated = True
                 _run_shield(top_el["text"], target_hidden=True)
-                reasons.append("hidden_text_element_blocked")
+                reasons.append(
+                    "hidden_descendant_text_blocked"
+                    if top_el["has_hidden_descendant"] and not top_cand["hidden"]
+                    else "hidden_text_element_blocked"
+                )
             else:
                 selected_element_id = top_cand["element_id"]
                 selected_tag = top_cand["tag"]
@@ -1706,6 +1817,26 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
     if scope_is_fleet and not any("subset_presented_as_fleet_whole" in str(c) for c in report["contradictions"]):
         raise AdaptiveSelectorFailure("rederivation_mismatch", "dropped subset_presented_as_fleet_whole contradiction")
 
+    if report["extracted_text"] is not None or report["extracted_text_digest"] is not None:
+        if not isinstance(report["extracted_text"], str) or not isinstance(report["extracted_text_digest"], str):
+            raise AdaptiveSelectorFailure("rederivation_mismatch", "extracted_text and extracted_text_digest must both be str or both null")
+        _check_sha256_ref(report["extracted_text_digest"], "report.extracted_text_digest")
+        if compute_text_digest(report["extracted_text"]) != report["extracted_text_digest"]:
+            raise AdaptiveSelectorFailure("rederivation_mismatch", "extracted_text disagrees with extracted_text_digest")
+
+    if report["selected_element_id"] is not None:
+        matched_c = next((c for c in cands if c["element_id"] == report["selected_element_id"]), None)
+        if matched_c is None:
+            raise AdaptiveSelectorFailure("rederivation_mismatch", "selected_element_id not present in candidates")
+        if (
+            report["selected_tag"] != matched_c["tag"]
+            or report["selected_score"] != matched_c["score"]
+            or not isinstance(report["score_interval"], Mapping)
+            or dict(report["score_interval"]) != dict(matched_c["score_interval"])
+            or report["extracted_text_digest"] != matched_c["text_digest"]
+        ):
+            raise AdaptiveSelectorFailure("rederivation_mismatch", "selected summary fields disagree with matched candidate")
+
     if verdict == "exact_match_verified":
         if (
             report["partial"] is not False
@@ -1715,12 +1846,25 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
             or report["selector_match_kind"] != "exact_selector"
             or report["hidden_detected"] is not False
             or report["shield_verdict"] != "clean"
+            or report["shield_hit_count"] != 0
+            or bool(report["shield_categories"])
             or report["selected_element_id"] is None
+            or report["selected_score"] != 1.0
+            or report["score_interval"] != {"low": 1.0, "high": 1.0}
+            or report["margin"] is not None
+            or report["margin_basis"] != "none"
+            or report["extracted_text"] is None
             or report["extracted_text_digest"] is None
-            or report["score_interval"] is None
+            or len(cands) != 1
+            or cands[0]["hidden"] is not False
+            or cands[0]["score"] != 1.0
+            or cands[0]["score_interval"] != {"low": 1.0, "high": 1.0}
             or denom["exact_selector_hits"] != 1
             or denom["relocated_hits"] != 0
             or denom["abstained_count"] != 0
+            or report["fingerprint_id"] is None
+            or report["document_id"] is None
+            or report["original_selector"] is None
             or report["fingerprint_domain"] is None
             or report["document_domain"] is None
             or report["fingerprint_domain"] != report["document_domain"]
@@ -1728,6 +1872,7 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
             or report["recorded_at_utc"] is None
             or report["html_digest"] is None
             or scope_is_fleet
+            or any("exact_selector_" in str(c) for c in report["contradictions"])
         ):
             raise AdaptiveSelectorFailure("rederivation_mismatch", "exact_match_verified invariants violated")
     else:
@@ -1741,15 +1886,17 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
             "unknown_ambiguous_exact",
             "unknown_empty_document",
             "blocked_domain_mismatch",
+            "blocked_identity_mismatch",
         ) and report["relocated"] is not False:
             raise AdaptiveSelectorFailure("rederivation_mismatch", f"{verdict!r} cannot claim relocated=true")
         if verdict == "unknown_near_tie":
             if report["margin"] is None or report["margin"] >= eff_policy["min_margin"]:
                 raise AdaptiveSelectorFailure("rederivation_mismatch", "unknown_near_tie margin disagrees with policy.min_margin")
-            if len(cands) >= 2:
-                exp_margin = round(cands[0]["score"] - cands[1]["score"], 6)
-                if report["margin"] != exp_margin:
-                    raise AdaptiveSelectorFailure("rederivation_mismatch", "unknown_near_tie margin disagrees with candidates")
+            if report["margin_basis"] != "top_minus_runner_up" or len(cands) < 2:
+                raise AdaptiveSelectorFailure("rederivation_mismatch", "unknown_near_tie requires top_minus_runner_up and >=2 candidates")
+            exp_margin = round(cands[0]["score"] - cands[1]["score"], 6)
+            if report["margin"] != exp_margin:
+                raise AdaptiveSelectorFailure("rederivation_mismatch", "unknown_near_tie margin disagrees with candidates")
         if verdict == "unknown_below_floor" and cands:
             if cands[0]["score"] >= eff_policy["min_relocation_score"]:
                 raise AdaptiveSelectorFailure("rederivation_mismatch", "unknown_below_floor top candidate meets floor")
@@ -1772,10 +1919,17 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
                 raise AdaptiveSelectorFailure("rederivation_mismatch", "relocated_flagged invariants violated (relocated/score/margin)")
             if not cands or report["selected_element_id"] != cands[0]["element_id"] or report["selected_score"] != cands[0]["score"]:
                 raise AdaptiveSelectorFailure("rederivation_mismatch", "relocated_flagged selection disagrees with top candidate")
-            if len(cands) >= 2:
+            if report["margin_basis"] == "top_minus_runner_up":
+                if len(cands) < 2:
+                    raise AdaptiveSelectorFailure("rederivation_mismatch", "relocated_flagged missing runner-up candidate")
                 exp_margin = round(cands[0]["score"] - cands[1]["score"], 6)
                 if report["margin"] != exp_margin:
                     raise AdaptiveSelectorFailure("rederivation_mismatch", "relocated_flagged margin disagrees with candidates")
+            elif report["margin_basis"] == "single_candidate_no_runner_up":
+                if denom["total_elements_scanned"] != 1 or len(cands) != 1 or report["margin"] != report["selected_score"]:
+                    raise AdaptiveSelectorFailure("rederivation_mismatch", "relocated_flagged single_candidate_no_runner_up disagrees with scanned count")
+            else:
+                raise AdaptiveSelectorFailure("rederivation_mismatch", "relocated_flagged requires valid margin_basis")
 
 
 def verify_adaptive_selector_evaluation(

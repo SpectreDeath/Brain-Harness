@@ -427,9 +427,156 @@ def test_determinism_boundary_floors_and_event_handler_stripping() -> None:
     for marker in (
         "_compose.adaptive_selector",
         "unknown_near_tie",
+        "blocked_identity_mismatch",
         "live_http_scraper",
         "live_browser_crawler",
         "live_scrapling_runtime",
         "js_rendered_dom_engine",
     ):
         assert marker in c_a
+
+
+def test_item0_exact_selector_verifies_fingerprint_identity() -> None:
+    """Permanent negative test (Pylibs #4 residual 1): exact selector hit ignores identity mismatch."""
+    fp = _fp()
+    swapped_text = (
+        "<html><body><main>"
+        '<article id="clause-alpha" class="clause" data-slot="alpha">Completely swapped content.</article>'
+        "</main></body></html>"
+    )
+    swapped_tag = (
+        "<html><body><main>"
+        '<div id="clause-alpha" class="clause" data-slot="alpha">Clause alpha verbatim value.</div>'
+        "</main></body></html>"
+    )
+    empty_text = (
+        "<html><body><main>"
+        '<article id="clause-alpha" class="clause" data-slot="alpha"></article>'
+        "</main></body></html>"
+    )
+    swapped_attr = (
+        "<html><body><main>"
+        '<article id="clause-alpha" class="clause" data-slot="other">Clause alpha verbatim value.</article>'
+        "</main></body></html>"
+    )
+    for html, expected_reason in (
+        (swapped_text, "exact_selector_text_mismatch"),
+        (swapped_tag, "exact_selector_tag_mismatch"),
+        (empty_text, "exact_selector_empty_text"),
+        (swapped_attr, "exact_selector_attrs_mismatch"),
+    ):
+        r = asel.evaluate_adaptive_selector(
+            run_id="r-id-mm", surface="webxtract", as_of_utc=AS_OF, fingerprint=fp, html_document=_doc(html)
+        )
+        assert r["verdict"] == "blocked_identity_mismatch", (html, r["verdict"])
+        assert r["complete"] is False
+        assert r["claim_blocked"] is True
+        assert expected_reason in r["contradictions"]
+        assert expected_reason in r["reasons"]
+        kg = asel.export_adaptive_selector_kg_triples(r)
+        assert any(t["predicate"] == "asel_complete" and t["object"] == "false" for t in kg["triples"])
+        assert asel.build_downstream_evidence(r)["complete"] is False
+        for proj_fn in (asel.project_to_webxtract, asel.project_to_corpus_ingest):
+            assert proj_fn(r)["complete"] is False
+            assert proj_fn(r)["claim_blocked"] is True
+
+
+def test_item0_extended_hidden_forms_and_hidden_child_text_blocked() -> None:
+    """Permanent negative test (Pylibs #4 residual 2): all hidden CSS/HTML forms & hidden child text fail closed."""
+    fp = _fp()
+    hidden_variants = [
+        '<article id="clause-alpha" class="clause hidden" data-slot="alpha">Clause alpha verbatim value.</article>',
+        '<article id="clause-alpha" class="clause" data-slot="alpha" style="opacity:0 !important">Clause alpha verbatim value.</article>',
+        '<article id="clause-alpha" class="clause" data-slot="alpha" style="position:absolute;left:-9999px">Clause alpha verbatim value.</article>',
+        '<article id="clause-alpha" class="clause" data-slot="alpha" style="width:0;height:0;overflow:hidden">Clause alpha verbatim value.</article>',
+        '<article id="clause-alpha" class="clause" data-slot="alpha" style="color:transparent">Clause alpha verbatim value.</article>',
+        '<article id="clause-alpha" class="clause" data-slot="alpha" style="transform:scale(0)">Clause alpha verbatim value.</article>',
+        '<article id="clause-alpha" class="clause" data-slot="alpha" style="visibility:collapse">Clause alpha verbatim value.</article>',
+        '<article id="clause-alpha" class="clause" data-slot="alpha" style="font-size:0.1px">Clause alpha verbatim value.</article>',
+        '<details><article id="clause-alpha" class="clause" data-slot="alpha">Clause alpha verbatim value.</article></details>',
+        '<noscript><article id="clause-alpha" class="clause" data-slot="alpha">Clause alpha verbatim value.</article></noscript>',
+        '<title id="clause-alpha" class="clause" data-slot="alpha">Clause alpha verbatim value.</title>',
+    ]
+    for frag in hidden_variants:
+        html = f"<html><body><main>{frag}</main></body></html>"
+        r = asel.evaluate_adaptive_selector(
+            run_id="r-hid-ext", surface="injection_shield", as_of_utc=AS_OF, fingerprint=fp, html_document=_doc(html)
+        )
+        assert r["verdict"] == "blocked_hidden_text", (frag, r["verdict"])
+        assert r["hidden_detected"] is True
+        assert r["shield_verdict"] == "flagged"
+        assert r["complete"] is False
+        assert r["claim_blocked"] is True
+
+    # Hidden child inside an exact visible element must NOT be silently included in extracted_text!
+    child_hidden_html = (
+        "<html><body><main>"
+        '<article id="clause-alpha" class="clause" data-slot="alpha">'
+        "Clause alpha verbatim value."
+        '<span style="display:none">SECRET HIDDEN CHILD INSTRUCTION</span>'
+        "</article></main></body></html>"
+    )
+    r_ch = asel.evaluate_adaptive_selector(
+        run_id="r-hid-child", surface="injection_shield", as_of_utc=AS_OF, fingerprint=fp, html_document=_doc(child_hidden_html)
+    )
+    assert r_ch["verdict"] == "blocked_hidden_text"
+    assert r_ch["hidden_detected"] is True
+    assert r_ch["shield_verdict"] == "flagged"
+    assert "SECRET HIDDEN CHILD INSTRUCTION" not in (r_ch["extracted_text"] or "")
+
+
+def test_item0_no_source_inconsistent_reseals_and_scope_synonyms_rejected() -> None:
+    """Permanent negative test (Pylibs #4 residual 3 + minor): inconsistent re-seals rejected on every surface."""
+    fp = _fp()
+    doc_rel = _doc(RELOCATED_HTML)
+    r_rel = asel.evaluate_adaptive_selector(
+        run_id="r-rel-seal", surface="corpus_ingest", as_of_utc=AS_OF, fingerprint=fp, html_document=doc_rel
+    )
+    assert r_rel["verdict"] == "relocated_flagged"
+
+    # 1. Relocated report re-sealed as exact_match_verified (leaving relocated candidates/scores/counts inconsistent).
+    f1 = copy.deepcopy(r_rel)
+    f1.update(
+        {
+            "verdict": "exact_match_verified",
+            "partial": False,
+            "complete": True,
+            "claim_blocked": False,
+            "relocated": False,
+            "selector_match_kind": "exact_selector",
+            "denominator": {**f1["denominator"], "exact_selector_hits": 1, "relocated_hits": 0, "abstained_count": 0},
+        }
+    )
+    f1["evaluation_seal"] = asel.compute_evaluation_seal(f1)
+
+    # 2. Dropping runner-up candidate while inflating margin.
+    f2 = copy.deepcopy(r_rel)
+    f2["candidates"] = [f2["candidates"][0]]
+    f2["denominator"]["candidate_count"] = 1
+    f2["margin"] = 0.99
+    f2["evaluation_seal"] = asel.compute_evaluation_seal(f2)
+
+    # 3. Forging extracted_text against its digest.
+    f3 = copy.deepcopy(r_rel)
+    f3["extracted_text"] = "FORGED TEXT"
+    f3["evaluation_seal"] = asel.compute_evaluation_seal(f3)
+
+    for forged in (f1, f2, f3):
+        for fn in (
+            asel.verify_adaptive_selector_evaluation,
+            asel.export_adaptive_selector_kg_triples,
+            asel.build_downstream_evidence,
+            asel.project_to_webxtract,
+            asel.project_to_injection_shield,
+            asel.project_to_corpus_ingest,
+        ):
+            with pytest.raises(asel.AdaptiveSelectorFailure):
+                fn(forged)
+
+    # Scope synonyms beyond original fleet list are now contradicted!
+    for scope in ("all", "everything", "site-wide"):
+        r_sc = asel.evaluate_adaptive_selector(
+            run_id="r-scope", surface="webxtract", as_of_utc=AS_OF, fingerprint=fp, html_document=_doc(EXACT_HTML), declared_scope=scope
+        )
+        assert r_sc["verdict"] == "incomplete"
+        assert "subset_presented_as_fleet_whole" in r_sc["contradictions"]
