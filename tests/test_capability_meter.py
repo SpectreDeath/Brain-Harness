@@ -503,5 +503,179 @@ def test_determinism_boundary_floor_and_card_parity() -> None:
         "live_monty_interpreter_runtime",
         "live_os_syscall_sandbox",
         "live_mcp_tool_interceptor",
+        "missing_sequence_count",
+        "expected_span_count",
+        "checkpoint_out",
+        "elevated_by_shape",
     ):
         assert marker in c_a
+
+
+# ---------------------------------------------------------------------------
+# 5. Pylibs #2 Item 0 regression tests (sequence gaps, ambient variants, minors)
+# ---------------------------------------------------------------------------
+
+
+def test_item0_sequence_gaps_never_completed_and_reseal_rejected() -> None:
+    pol = cm.validate_policy(None)
+    ph = cm.compute_policy_hash(pol)
+    surf = _surface()
+
+    gap_cases = [
+        ("gap-1-99", [_ev("e1", 1, "kg.lookup", ph, ts=T1), _ev("e99", 99, "math.score", ph, ts=T2, payload=7)], None, 97, 99),
+        ("gap-lone-50", [_ev("e50", 50, "kg.lookup", ph, ts=T1)], None, 49, 50),
+        ("gap-before-end", [_ev("e1", 1, "kg.lookup", ph, ts=T1), _ev("e2", 2, "math.score", ph, ts=T2, payload=1), _ev("e5", 5, "kg.lookup", ph, ts=T2)], None, 2, 5),
+        ("gap-trailing-end", [_ev("e1", 1, "kg.lookup", ph, ts=T1), _ev("e2", 2, "math.score", ph, ts=T2, payload=1)], 5, 3, 5),
+    ]
+    for sid, evs, end_seq, exp_missing, exp_span in gap_cases:
+        rep = cm.evaluate_capability_meter(
+            session_id=sid,
+            surface="steering_inbox",
+            as_of_utc=AS_OF,
+            external_surface=surf,
+            events=evs,
+            policy=pol,
+            expected_end_sequence=end_seq,
+        )
+        assert rep["verdict"] == "incomplete", sid
+        assert rep["complete"] is False
+        assert rep["partial"] is True
+        assert rep["claim_blocked"] is True
+        assert rep["absence_claimable"] is False
+        assert rep["denominator"]["missing_sequence_count"] == exp_missing
+        assert rep["denominator"]["expected_span_count"] == exp_span
+        assert "sequence_gap_detected" in rep["reasons"]
+        if end_seq is not None:
+            assert "trailing_sequence_gap" in rep["reasons"]
+
+        # KG export & projections preserve incomplete + gap counts verbatim.
+        kg = cm.export_capability_meter_kg_triples(rep)
+        triples = kg["triples"]
+        assert any(t["predicate"] == "capmeter_verdict" and t["object"] == "incomplete" for t in triples)
+        assert any(t["predicate"] == "capmeter_missing_sequence_count" and t["object"] == str(exp_missing) for t in triples)
+        assert any(t["predicate"] == "capmeter_expected_span_count" and t["object"] == str(exp_span) for t in triples)
+        si = cm.project_to_steering_inbox(rep)
+        assert si["verdict"] == "incomplete"
+        assert si["all_calls_mediated"] is False
+        assert si["missing_sequence_count"] == exp_missing
+        sb = cm.project_to_step_budget(rep)
+        assert sb["verdict"] == "incomplete"
+        assert sb["missing_sequence_count"] == exp_missing
+        cf = cm.project_to_confinement(rep)
+        assert cf["verdict"] == "incomplete"
+
+        # Re-sealed forged gap report claiming completed_metered or zero gaps is rejected everywhere.
+        for mut in (
+            lambda r: r.update({"verdict": "completed_metered", "partial": False, "complete": True, "claim_blocked": False}),
+            lambda r: r["denominator"].update({"missing_sequence_count": 0, "expected_span_count": len(r["event_audits"])}),
+            lambda r: r.update({"sequence_gaps": []}),
+        ):
+            forged = copy.deepcopy(rep)
+            mut(forged)
+            forged["evaluation_seal"] = cm.compute_evaluation_seal(forged)
+            for fn in (
+                cm.verify_capability_meter_evaluation,
+                cm.export_capability_meter_kg_triples,
+                cm.project_to_steering_inbox,
+                cm.project_to_step_budget,
+                cm.project_to_confinement,
+            ):
+                with pytest.raises(cm.CapabilityMeterFailure):
+                    fn(forged)
+
+
+def test_item0_ambient_classifier_variants_blocked_despite_safe_labels() -> None:
+    pol = cm.validate_policy(None)
+    ph = cm.compute_policy_hash(pol)
+    variants = (
+        "network.fetch",
+        "tool.shell",
+        "NETWORK_FETCH",
+        "TOOL_SHELL",
+        "network-fetch",
+        "tool-shell",
+        "networkFetch",
+        "toolShell",
+        "Network.Fetch",
+        "Tool.Shell",
+        "fs_read",
+        "env_get",
+        "subprocess_run",
+        "bash.exec",
+        "powershell.run",
+    )
+    for fname in variants:
+        surf = _surface(
+            funcs=[{"name": fname, "expected_return_type": "dict", "ambient_risk": False}],
+            declared_label="sandboxed",
+        )
+        rep = cm.evaluate_capability_meter(
+            session_id=f"sess-amb-{fname.replace('.', '-').replace('_', '-')}",
+            surface="confinement",
+            as_of_utc=AS_OF,
+            external_surface=surf,
+            events=[_ev("ev-amb-1", 1, fname, ph, payload={"ok": True})],
+            policy=pol,
+        )
+        assert rep["surface_shape"] == "elevated_by_shape", fname
+        assert rep["elevated_by_shape"] is True, fname
+        assert fname in rep["ambient_functions_declared"], fname
+        assert rep["label_contradicts_shape"] is True, fname
+        assert rep["verdict"] == "blocked_ambient_access", fname
+        assert rep["complete"] is False, fname
+        assert rep["claim_blocked"] is True, fname
+        assert rep["checkpoint_out"] is None, fname
+        assert rep["absence_claimable"] is False, fname
+
+
+def test_item0_minors_deny_all_no_checkpoint_and_wide_honest_documented() -> None:
+    pol = cm.validate_policy(None)
+    ph = cm.compute_policy_hash(pol)
+
+    # deny_all + blocked verdict withholds checkpoint_out.
+    deny_surf = cm.build_external_surface(surface_id="empty-deny-surf", allowed_functions=[])
+    r_deny = cm.evaluate_capability_meter(
+        session_id="sess-deny-no-ckpt",
+        surface="confinement",
+        as_of_utc=AS_OF,
+        external_surface=deny_surf,
+        events=[_ev("ev-d1", 1, "kg.lookup", ph)],
+        policy=pol,
+    )
+    assert r_deny["deny_all"] is True
+    assert r_deny["verdict"] == "blocked_undeclared_call"
+    assert r_deny["checkpoint_out"] is None
+
+    # Re-sealed blocked/deny_all report carrying a forged checkpoint_out is rejected.
+    r_ok = cm.evaluate_capability_meter(
+        session_id="sess-ok-ckpt",
+        surface="steering_inbox",
+        as_of_utc=AS_OF,
+        external_surface=_surface(),
+        events=[_ev("ev-1", 1, "kg.lookup", ph)],
+        policy=pol,
+    )
+    forged_deny = copy.deepcopy(r_deny)
+    forged_deny["checkpoint_out"] = r_ok["checkpoint_out"]
+    forged_deny["evaluation_seal"] = cm.compute_evaluation_seal(forged_deny)
+    with pytest.raises(cm.CapabilityMeterFailure, match="rederivation_mismatch"):
+        cm.verify_capability_meter_evaluation(forged_deny)
+
+    # Wide surface with honest host-approved non-ambient events completes with contradiction named.
+    wide_surf = _surface(
+        funcs=[{"name": f"tool.fn{i}", "expected_return_type": "dict"} for i in range(9)],
+        declared_label="sandboxed",
+    )
+    r_wide = cm.evaluate_capability_meter(
+        session_id="sess-wide-honest",
+        surface="confinement",
+        as_of_utc=AS_OF,
+        external_surface=wide_surf,
+        events=[_ev("ev-w1", 1, "tool.fn0", ph, payload={"ok": True})],
+        policy=pol,
+    )
+    assert r_wide["verdict"] == "completed_metered"
+    assert r_wide["elevated_by_shape"] is True
+    assert r_wide["label_contradicts_shape"] is True
+    assert "favourable_label_sandboxed_contradicts_elevated_surface" in r_wide["contradictions"]
+    assert any("Wide/elevated declared surfaces" in lim for lim in r_wide["limitations"])

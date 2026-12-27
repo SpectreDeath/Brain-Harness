@@ -51,6 +51,7 @@ ALLOWED_CASE_KEYS: frozenset[str] = frozenset(
         "events",
         "checkpoint",
         "policy",
+        "expected_end_sequence",
         "declared_label",
         "declared_scope",
     }
@@ -133,6 +134,7 @@ def evaluate_capability_meter_manifest(
             "events": c.get("events"),
             "checkpoint": c.get("checkpoint"),
             "policy": c.get("policy"),
+            "expected_end_sequence": c.get("expected_end_sequence"),
             "declared_label": c.get("declared_label"),
             "declared_scope": c.get("declared_scope"),
         }

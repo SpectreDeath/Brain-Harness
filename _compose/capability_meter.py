@@ -73,17 +73,100 @@ AMBIENT_PREFIXES: tuple[str, ...] = (
     "fs.",
     "os.",
     "net.",
+    "network.",
     "http.",
+    "https.",
     "socket.",
     "env.",
+    "environ.",
     "subprocess.",
+    "shell.",
     "sh.",
+    "bash.",
+    "cmd.",
+    "powershell.",
+    "process.",
+    "proc.",
     "sys.",
     "open",
     "exec",
     "eval",
     "import",
     "pathlib.",
+    "urllib.",
+    "requests.",
+)
+
+AMBIENT_TOKENS: frozenset[str] = frozenset(
+    {
+        "fs",
+        "filesystem",
+        "os",
+        "net",
+        "network",
+        "http",
+        "https",
+        "socket",
+        "sock",
+        "tcp",
+        "udp",
+        "dns",
+        "tls",
+        "ssl",
+        "ssh",
+        "ftp",
+        "curl",
+        "wget",
+        "urllib",
+        "requests",
+        "httpx",
+        "aiohttp",
+        "env",
+        "environ",
+        "getenv",
+        "setenv",
+        "subprocess",
+        "shell",
+        "sh",
+        "bash",
+        "zsh",
+        "cmd",
+        "powershell",
+        "pwsh",
+        "proc",
+        "process",
+        "popen",
+        "spawn",
+        "fork",
+        "sys",
+        "syscall",
+        "open",
+        "exec",
+        "execute",
+        "eval",
+        "import",
+        "pathlib",
+        "shutil",
+        "file",
+        "files",
+        "unlink",
+        "rmdir",
+        "mkdir",
+    }
+)
+
+AMBIENT_COMPOUND_PREFIXES: tuple[str, ...] = (
+    "network",
+    "shell",
+    "subprocess",
+    "environ",
+    "filesystem",
+    "socket",
+    "syscall",
+    "getenv",
+    "setenv",
+    "popen",
+    "powershell",
 )
 
 VERDICTS: tuple[str, ...] = (
@@ -146,6 +229,9 @@ CAPABILITY_METER_LIMITATIONS: tuple[str, ...] = (
     "absence_claimable is strictly false on every verdict, checkpoint, evaluation, projection, and KG triple; completed_metered never guarantees no ambient effect occurred outside the declared trace.",
     "Pure-stdlib offline simulation/metering layer only — no live Monty interpreter, no OS-primitive syscall sandbox, and no live MCP tool interception (live_monty_interpreter_runtime, live_os_syscall_sandbox, and live_mcp_tool_interceptor are de-scoped pending a dependency/platform bounds decision).",
     "Empty declared allowlist strictly compiles to deny_all=true; unknown/missing fields read unknown or incomplete (never safe, unrestricted, or zero).",
+    "Wide/elevated declared surfaces (len>=8 or ambient-shaped entries) with honest host-approved non-ambient events still complete as completed_metered while flagging elevated_by_shape=true and naming label contradictions (not blocked by surface width alone).",
+    "Ambient classification covers dotted, underscored, hyphenated, camelCase, and case variants of FS/net/network/env/shell/subprocess/socket tokens; unenumerated semantic aliases (e.g. opaque renamed wrappers) remain outside static name classification.",
+    "Sequence gaps (e.g. 1+99, lone 50, or trailing gap against expected_end_sequence) never read completed_metered: gaps are counted explicitly as missing_sequence_count against expected_span_count with verdict incomplete and absence_claimable=false.",
 )
 
 _SAFE_ID_RX = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$")
@@ -255,6 +341,8 @@ REQUIRED_EVALUATION_KEYS: frozenset[str] = frozenset(
         "fuel_caps",
         "fuel_exhausted_dimensions",
         "denominator",
+        "sequence_gaps",
+        "expected_end_sequence",
         "event_audits",
         "checkpoint_in",
         "checkpoint_out",
@@ -425,7 +513,40 @@ def compute_evaluation_seal(report: Mapping[str, Any]) -> str:
 
 def _is_ambient_name(func_name: str) -> bool:
     low = func_name.lower()
-    return any(low == p or low.startswith(p) for p in AMBIENT_PREFIXES)
+    if any(low == p or low.startswith(p) for p in AMBIENT_PREFIXES):
+        return True
+    spaced = re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", func_name)
+    spaced = re.sub(r"([A-Z]+)([A-Z][a-z])", r"\1_\2", spaced)
+    tokens = [tok for tok in re.split(r"[^a-z0-9]+", spaced.lower()) if tok]
+    if any(tok in AMBIENT_TOKENS for tok in tokens):
+        return True
+    return any(tok.startswith(p) for tok in tokens for p in AMBIENT_COMPOUND_PREFIXES)
+
+
+def _derive_sequence_gaps(
+    *,
+    start_seq: int,
+    sequences: Sequence[int],
+    expected_end_sequence: int | None,
+) -> tuple[list[dict[str, int]], int, int]:
+    """Compute contiguous sequence gaps from declared start_seq through max observed / expected_end."""
+    gaps: list[dict[str, int]] = []
+    missing_count = 0
+    prev = start_seq
+    for seq in sequences:
+        if seq > prev + 1:
+            size = seq - (prev + 1)
+            gaps.append({"from_sequence": prev + 1, "to_sequence": seq - 1, "missing_count": size})
+            missing_count += size
+        if seq > prev:
+            prev = seq
+    if expected_end_sequence is not None and expected_end_sequence > prev:
+        size = expected_end_sequence - prev
+        gaps.append({"from_sequence": prev + 1, "to_sequence": expected_end_sequence, "missing_count": size})
+        missing_count += size
+        prev = expected_end_sequence
+    span_count = (prev - start_seq) if prev > start_seq else 0
+    return gaps, missing_count, span_count
 
 
 def _matches_return_type(val: Any, expected_type: str) -> bool:
@@ -813,6 +934,7 @@ def _evaluate_events_and_derive(
     event_seal_flags: Sequence[tuple[bool, bool]] | None,
     norm_ckpt: Mapping[str, Any] | None,
     ckpt_seal_ok: bool,
+    expected_end_sequence: int | None,
     declared_label: str | None,
     declared_scope: str | None,
 ) -> dict[str, Any]:
@@ -894,6 +1016,7 @@ def _evaluate_events_and_derive(
     blocked_count = 0
     missing_verdict_count = 0
     unsealed_event_count = 0
+    observed_sequences: list[int] = []
 
     for idx, ev in enumerate(event_list):
         susp_ok, res_ok = flags_list[idx]
@@ -906,7 +1029,10 @@ def _evaluate_events_and_derive(
             ckpt_mismatch = True
             reasons.append("checkpoint_or_event_sequence_replay")
             primary_block_verdict = primary_block_verdict or "blocked_checkpoint_mismatch"
-        prev_seq = seq
+        elif seq > prev_seq + 1:
+            reasons.append("sequence_gap_detected")
+        prev_seq = max(prev_seq, seq)
+        observed_sequences.append(seq)
 
         ts = ev["timestamp_utc"]
         if ts is not None:
@@ -1036,6 +1162,17 @@ def _evaluate_events_and_derive(
         if is_stale:
             reasons.append("stale_record")
 
+    # Contiguous sequence check from declared start_seq through max observed / expected_end_sequence.
+    sequence_gaps, missing_sequence_count, expected_span_count = _derive_sequence_gaps(
+        start_seq=start_seq,
+        sequences=observed_sequences,
+        expected_end_sequence=expected_end_sequence,
+    )
+    if expected_end_sequence is not None and expected_end_sequence > max(observed_sequences, default=start_seq):
+        reasons.append("trailing_sequence_gap")
+    if missing_sequence_count > 0:
+        reasons.append("sequence_gap_detected")
+
     # Missing inputs check.
     incomplete_inputs = (
         session_id is None
@@ -1045,6 +1182,7 @@ def _evaluate_events_and_derive(
         or allowed_list is None
         or events is None
         or unsealed_event_count > 0
+        or missing_sequence_count > 0
         or (len(event_list) == 0 and norm_ckpt is None)
     )
     if session_id is None:
@@ -1122,12 +1260,24 @@ def _evaluate_events_and_derive(
     }
     denominator = {
         "event_count": len(event_audits),
+        "expected_start_sequence": start_seq + 1,
+        "max_observed_sequence": max(observed_sequences, default=start_seq),
+        "missing_sequence_count": missing_sequence_count,
+        "expected_span_count": expected_span_count,
         "allowed_count": allowed_count,
         "denied_count": denied_count,
         "blocked_count": blocked_count,
         "missing_verdict_count": missing_verdict_count,
         "unsealed_event_count": unsealed_event_count,
     }
+    issue_checkpoint = (
+        session_id is not None
+        and surface is not None
+        and surface in VALID_SURFACES
+        and latest_ts is not None
+        and not deny_all
+        and not verdict.startswith("blocked_")
+    )
     ckpt_out = (
         build_checkpoint(
             session_id=session_id,
@@ -1141,7 +1291,7 @@ def _evaluate_events_and_derive(
             suspensions_used=min(susps_used, MAX_SUSPENSIONS_CEILING),
             created_at_utc=latest_ts,
         )
-        if (session_id is not None and surface is not None and surface in VALID_SURFACES and latest_ts is not None)
+        if issue_checkpoint
         else None
     )
 
@@ -1162,6 +1312,7 @@ def _evaluate_events_and_derive(
         "fuel_caps": fuel_caps,
         "fuel_exhausted_dimensions": fuel_exhausted_dims,
         "denominator": denominator,
+        "sequence_gaps": sequence_gaps,
         "event_audits": event_audits,
         "checkpoint_out": ckpt_out,
         "reasons": sorted(set(reasons)),
@@ -1181,6 +1332,7 @@ def evaluate_capability_meter(
     events: Sequence[Mapping[str, Any]] | None = None,
     checkpoint: Mapping[str, Any] | None = None,
     policy: Mapping[str, Any] | None = None,
+    expected_end_sequence: int | None = None,
     declared_label: str | None = None,
     declared_scope: str | None = None,
 ) -> dict[str, Any]:
@@ -1196,6 +1348,11 @@ def evaluate_capability_meter(
             raise CapabilityMeterFailure("unsupported_surface", f"Unsupported surface {eff_surf!r}")
     eff_fleet = _check_clean_id(fleet_id, "fleet_id") if fleet_id is not None else None
     eff_cap = _check_clean_id(capability_id, "capability_id") if capability_id is not None else None
+    eff_end_seq = (
+        _require_strict_int(expected_end_sequence, "expected_end_sequence", lo=1, hi=MAX_EVENTS * 10)
+        if expected_end_sequence is not None
+        else None
+    )
     eff_lbl = _check_text_opt(declared_label, "declared_label", max_len=128)
     eff_scope = _check_text_opt(declared_scope, "declared_scope", max_len=128)
     if as_of_utc is not None:
@@ -1234,6 +1391,7 @@ def evaluate_capability_meter(
         event_seal_flags=event_flags,
         norm_ckpt=norm_ckpt,
         ckpt_seal_ok=ckpt_seal_ok,
+        expected_end_sequence=eff_end_seq,
         declared_label=eff_lbl,
         declared_scope=eff_scope,
     )
@@ -1264,6 +1422,8 @@ def evaluate_capability_meter(
         "fuel_caps": derived["fuel_caps"],
         "fuel_exhausted_dimensions": derived["fuel_exhausted_dimensions"],
         "denominator": derived["denominator"],
+        "sequence_gaps": derived["sequence_gaps"],
+        "expected_end_sequence": eff_end_seq,
         "event_audits": derived["event_audits"],
         "checkpoint_in": norm_ckpt,
         "checkpoint_out": derived["checkpoint_out"],
@@ -1336,19 +1496,32 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
 
     # Cross-check checkpoint_in seal if present.
     ckpt_in = report["checkpoint_in"]
-    base_calls = base_alloc = base_ob = base_susp = 0
+    base_seq = base_calls = base_alloc = base_ob = base_susp = 0
     if ckpt_in is not None:
         norm_in, in_ok = _normalize_checkpoint_raw(ckpt_in)
-        if in_ok and norm_in["policy_hash"] == exp_ph and norm_in["session_id"] == report["session_id"] and norm_in["surface"] == report["surface"]:
+        in_stale = False
+        if report["as_of_utc"] is not None:
+            as_of_dt = parse_iso_utc(report["as_of_utc"], "as_of_utc")
+            cdt = parse_iso_utc(norm_in["created_at_utc"], "checkpoint_in.created_at_utc")
+            age_c = (as_of_dt - cdt).total_seconds()
+            if age_c < -MAX_FUTURE_SKEW_SECONDS:
+                raise CapabilityMeterFailure("future_timestamp", "checkpoint_in.created_at_utc exceeds as_of_utc")
+            in_stale = age_c > eff_policy["max_record_age_seconds"]
+        cap_ok = report["capability_id"] is None or norm_in["capability_id"] is None or norm_in["capability_id"] == report["capability_id"]
+        if in_ok and not in_stale and cap_ok and norm_in["policy_hash"] == exp_ph and norm_in["session_id"] == report["session_id"] and norm_in["surface"] == report["surface"]:
+            base_seq = norm_in["sequence"]
             base_calls = norm_in["calls_used"]
             base_alloc = norm_in["allocations_used"]
             base_ob = norm_in["output_bytes_used"]
             base_susp = norm_in["suspensions_used"]
 
-    # Cross-check denominator and fuel_used strictly from event_audits!
+    # Cross-check denominator, sequence_gaps, and fuel_used strictly from event_audits!
     audits = report["event_audits"]
     if not isinstance(audits, list):
         raise CapabilityMeterFailure("type_error", "event_audits must be a list")
+    eff_end_seq = report["expected_end_sequence"]
+    if eff_end_seq is not None:
+        eff_end_seq = _require_strict_int(eff_end_seq, "expected_end_sequence", lo=1, hi=MAX_EVENTS * 10)
     calls_u = base_calls
     alloc_u = base_alloc
     ob_u = base_ob
@@ -1356,6 +1529,7 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
     susp_u = base_susp
     allowed_c = denied_c = blocked_c = missing_c = unsealed_c = 0
     seen_eids: set[str] = set()
+    audit_seqs: list[int] = []
     for a in audits:
         if not isinstance(a, Mapping) or a.get("absence_claimable") is not False:
             raise CapabilityMeterFailure("rederivation_mismatch", "Invalid event_audit entry or absence_claimable != false")
@@ -1363,6 +1537,7 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
         if not isinstance(eid, str) or _norm_key(eid) in seen_eids:
             raise CapabilityMeterFailure("rederivation_mismatch", f"Duplicate or invalid event_audit id: {eid!r}")
         seen_eids.add(_norm_key(eid))
+        audit_seqs.append(_require_strict_int(a.get("sequence"), "event_audit.sequence", lo=1, hi=MAX_EVENTS * 10))
         calls_u += 1
         alloc_u += _require_strict_int(a.get("allocations"), "event_audit.allocations", lo=0, hi=MAX_ALLOCATIONS_CEILING)
         ob_u += _require_strict_int(a.get("output_bytes"), "event_audit.output_bytes", lo=0, hi=MAX_OUTPUT_BYTES_CEILING)
@@ -1394,8 +1569,20 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
     if reported_global_ex != exp_exhausted:
         raise CapabilityMeterFailure("rederivation_mismatch", "fuel_exhausted_dimensions disagrees with fuel_used vs fuel_caps")
 
+    exp_gaps, exp_missing_seq, exp_span = _derive_sequence_gaps(
+        start_seq=base_seq,
+        sequences=audit_seqs,
+        expected_end_sequence=eff_end_seq,
+    )
+    if list(report["sequence_gaps"]) != exp_gaps:
+        raise CapabilityMeterFailure("rederivation_mismatch", "sequence_gaps disagrees with event_audits")
+
     exp_denom = {
         "event_count": len(audits),
+        "expected_start_sequence": base_seq + 1,
+        "max_observed_sequence": max(audit_seqs, default=base_seq),
+        "missing_sequence_count": exp_missing_seq,
+        "expected_span_count": exp_span,
         "allowed_count": allowed_c,
         "denied_count": denied_c,
         "blocked_count": blocked_c,
@@ -1408,8 +1595,8 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
     if verdict == "completed_metered":
         if report["partial"] is not False or report["complete"] is not True or report["claim_blocked"] is not False:
             raise CapabilityMeterFailure("rederivation_mismatch", "completed_metered flags inconsistent")
-        if denied_c or blocked_c or missing_c or unsealed_c or not audits:
-            raise CapabilityMeterFailure("rederivation_mismatch", "completed_metered cannot contain blocked/denied/unsealed/empty events")
+        if denied_c or blocked_c or missing_c or unsealed_c or exp_missing_seq or not audits:
+            raise CapabilityMeterFailure("rederivation_mismatch", "completed_metered cannot contain blocked/denied/unsealed/gap/empty events")
         if report["fuel_exhausted_dimensions"] or susp_u > eff_policy["max_suspensions"]:
             raise CapabilityMeterFailure("rederivation_mismatch", "completed_metered cannot exceed fuel/suspension caps")
     else:
@@ -1446,8 +1633,10 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
     if report["label_contradicts_shape"] is not bool(report["contradictions"]):
         raise CapabilityMeterFailure("rederivation_mismatch", "label_contradicts_shape disagrees with contradictions")
 
-    # Cross-check checkpoint_out seal if present.
+    # Cross-check checkpoint_out issuance & seal.
     if report["checkpoint_out"] is not None:
+        if report["deny_all"] or verdict.startswith("blocked_"):
+            raise CapabilityMeterFailure("rederivation_mismatch", "checkpoint_out must not be issued on deny_all or blocked verdicts")
         _, out_ok = _normalize_checkpoint_raw(report["checkpoint_out"])
         if not out_ok:
             raise CapabilityMeterFailure("forged_checkpoint_seal", "checkpoint_out missing or invalid seal")
@@ -1465,6 +1654,7 @@ def verify_capability_meter_evaluation(
     events: Sequence[Mapping[str, Any]] | None = None,
     checkpoint: Mapping[str, Any] | None = None,
     policy: Mapping[str, Any] | None = None,
+    expected_end_sequence: int | None = None,
     declared_label: str | None = None,
     declared_scope: str | None = None,
 ) -> dict[str, Any]:
@@ -1503,6 +1693,7 @@ def verify_capability_meter_evaluation(
         events=events,
         checkpoint=checkpoint,
         policy=policy,
+        expected_end_sequence=expected_end_sequence,
         declared_label=declared_label,
         declared_scope=declared_scope,
     )
@@ -1561,6 +1752,8 @@ def export_capability_meter_kg_triples(
     _add(subj, "capmeter_surface_shape", str(report["surface_shape"]))
     _add(subj, "capmeter_elevated_by_shape", str(bool(report["elevated_by_shape"])).lower())
     _add(subj, "capmeter_event_count", str(report["denominator"]["event_count"]))
+    _add(subj, "capmeter_missing_sequence_count", str(report["denominator"]["missing_sequence_count"]))
+    _add(subj, "capmeter_expected_span_count", str(report["denominator"]["expected_span_count"]))
     _add(subj, "capmeter_allowed_count", str(report["denominator"]["allowed_count"]))
     _add(subj, "capmeter_denied_count", str(report["denominator"]["denied_count"]))
     _add(subj, "capmeter_blocked_count", str(report["denominator"]["blocked_count"]))
@@ -1595,7 +1788,14 @@ def project_to_steering_inbox(report: Mapping[str, Any]) -> dict[str, Any]:
         "suspensions_used": report["fuel_used"]["suspensions"],
         "host_denied_count": d["denied_count"],
         "missing_host_verdict_count": d["missing_verdict_count"],
-        "all_calls_mediated": bool(d["missing_verdict_count"] == 0 and d["blocked_count"] == 0 and report["complete"] is True),
+        "missing_sequence_count": d["missing_sequence_count"],
+        "expected_span_count": d["expected_span_count"],
+        "all_calls_mediated": bool(
+            d["missing_verdict_count"] == 0
+            and d["blocked_count"] == 0
+            and d["missing_sequence_count"] == 0
+            and report["complete"] is True
+        ),
         "absence_claimable": False,
     }
 
@@ -1611,6 +1811,8 @@ def project_to_step_budget(report: Mapping[str, Any]) -> dict[str, Any]:
         "calls_cap": report["fuel_caps"]["calls"],
         "suspensions_used": report["fuel_used"]["suspensions"],
         "suspensions_cap": report["fuel_caps"]["suspensions"],
+        "missing_sequence_count": report["denominator"]["missing_sequence_count"],
+        "expected_span_count": report["denominator"]["expected_span_count"],
         "fuel_exhausted_dimensions": list(report["fuel_exhausted_dimensions"]),
         "partial": report["partial"],
         "complete": report["complete"],
