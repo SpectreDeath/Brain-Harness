@@ -170,6 +170,13 @@ from .session_surface_isolation import (
     evaluate_session_surface_isolation_manifest,
     run_session_surface_isolation_manifest,
 )
+from .unattended_recovery import (
+    UNATTENDED_RECOVERY_FACET_SCHEMA,
+    UNATTENDED_RECOVERY_MANIFEST_SCHEMA,
+    UNATTENDED_RECOVERY_PIPELINE_REPORT_SCHEMA,
+    evaluate_unattended_recovery_manifest,
+    run_unattended_recovery_manifest,
+)
 from .destructive_guard import (
     DESTRUCTIVE_GUARD_REPORT_SCHEMA,
     DESTRUCTIVE_GUARD_SCHEMA,
@@ -923,5 +930,10 @@ __all__ = [
     "SESSION_SURFACE_ISOLATION_PIPELINE_REPORT_SCHEMA",
     "evaluate_session_surface_isolation_manifest",
     "run_session_surface_isolation_manifest",
+    "UNATTENDED_RECOVERY_FACET_SCHEMA",
+    "UNATTENDED_RECOVERY_MANIFEST_SCHEMA",
+    "UNATTENDED_RECOVERY_PIPELINE_REPORT_SCHEMA",
+    "evaluate_unattended_recovery_manifest",
+    "run_unattended_recovery_manifest",
     "wrap_untrusted_output",
 ]

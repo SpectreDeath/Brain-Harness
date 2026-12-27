@@ -1,7 +1,7 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 84,
+  "connection_count": 85,
   "updated_at_utc": "2026-12-27T17:00:00Z",
   "roots": [],
   "connections": [
@@ -831,6 +831,17 @@
       "description": "Bound fixture harness-runtime-governor/fixtures/time_window_manifest.json",
       "expected_sha256": "af81fce66b1b63beebe381a17c2e7fcec570721aab4840b9e3a8071b6c688f06",
       "bound_at_utc": "2026-12-26T12:00:00Z"
+    },
+    {
+      "name": "runtime-governor-unattended-recovery-manifest-json",
+      "ref": "conn:runtime-governor-unattended-recovery-manifest-json",
+      "kind": "json",
+      "root_id": null,
+      "path": "harness-runtime-governor/fixtures/unattended_recovery_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-runtime-governor/fixtures/unattended_recovery_manifest.json (t3os #5 unattended readiness and crash-loop recovery)",
+      "expected_sha256": "223d6e4884537c38c9b2fd57b7b24355e1c9013448ed248d2e308565659a3e95",
+      "bound_at_utc": "2026-12-27T12:00:00Z"
     },
     {
       "name": "security-forensics-sec-manifest-json",

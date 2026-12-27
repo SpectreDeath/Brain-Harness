@@ -87,6 +87,7 @@ from gov_core import (
     run_credential_blast_radius_manifest,
     run_three_way_update_manifest,
     run_session_surface_isolation_manifest,
+    run_unattended_recovery_manifest,
 )
 from gov_core.io_guard import bounded_read_json
 from gov_runtime import PrivateGitSnapshots
@@ -1303,6 +1304,30 @@ def cmd_session_surface_isolation(
 ) -> None:
     """Evaluate private session surface isolation with reclaim window across confinement, steering_inbox, and policy_compile with source-rederived KG export."""
     report = run_session_surface_isolation_manifest(
+        manifest,
+        as_of_utc=as_of,
+        budgets=Budgets(),
+    )
+    if detail == "summary":
+        emit_json({k: v for k, v in report.items() if k not in ("bundle", "kg_triples")}, output)
+    else:
+        emit_json(deliver_budgeted_result(report, detail=detail), output)
+
+
+@cli.command("unattended-recovery")
+@click.argument("manifest", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--as-of", type=str, default=None, help="Override manifest as_of_utc (strict ISO-8601 UTC).")
+@click.option("--detail", type=click.Choice(["auto", "summary", "complete"]), default="summary", show_default=True)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_unattended_recovery(
+    manifest: Path,
+    as_of: str | None,
+    detail: str,
+    output: Path | None,
+) -> None:
+    """Evaluate unattended readiness and crash-loop recovery state machine across step_budget, steering_inbox, and policy_compile with source-rederived KG export."""
+    report = run_unattended_recovery_manifest(
         manifest,
         as_of_utc=as_of,
         budgets=Budgets(),

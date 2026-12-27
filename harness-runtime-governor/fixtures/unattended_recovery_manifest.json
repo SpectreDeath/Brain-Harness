@@ -1,0 +1,657 @@
+{
+  "schema": "gov_core.unattended_recovery_manifest/1",
+  "case_id": "Case-UnattendedRecovery-1",
+  "as_of_utc": "2026-12-27T12:00:00Z",
+  "node_id": "node-a1",
+  "notes": "Synthetic generic-label fixture for unattended readiness and crash-loop recovery across step_budget, steering_inbox, and policy_compile (t3os #5).",
+  "cases": [
+    {
+      "run_id": "run-a-ready-verified",
+      "surface": "step_budget",
+      "readiness": {
+        "schema": "unattended_recovery.readiness/1",
+        "readiness_id": "rd-a1",
+        "node_id": "node-a1",
+        "checks": {
+          "identity": "pass",
+          "tools": "pass",
+          "network": "pass",
+          "surface": "pass"
+        },
+        "recorded_at_utc": "2026-12-27T11:50:00Z",
+        "readiness_seal": "urrd:4be9d888be8ecbd379a9d44dd4481e9b600cb92dab3a787f17c87c7c40dff59f"
+      },
+      "identity": {
+        "schema": "unattended_recovery.identity/1",
+        "identity_id": "id-a1",
+        "node_id": "node-a1",
+        "expected_hostname": "host-a1",
+        "expected_build_id": "build-100",
+        "expected_identity_digest": "sha256:89bb910d79a2ad68deabb33d90a2c99aa15e9a70713dd8a4d3488ef2abe020d7",
+        "observed_hostname": "host-a1",
+        "observed_build_id": "build-100",
+        "observed_identity_digest": "sha256:89bb910d79a2ad68deabb33d90a2c99aa15e9a70713dd8a4d3488ef2abe020d7",
+        "delivery_attempted": true,
+        "credentials_delivered": true,
+        "delivery_order": "check_then_deliver",
+        "recorded_at_utc": "2026-12-27T11:50:00Z",
+        "identity_seal": "urid:3bb873dd8b6e73063958e74ec0c43041ccbce5cd32a5f8377cad9711c96247ed"
+      },
+      "steps": [
+        {
+          "schema": "unattended_recovery.step/1",
+          "step_id": "step-a1-disk",
+          "order": 1,
+          "status": "completed",
+          "destructive": true,
+          "prior_completed": true,
+          "executed_on_resume": false,
+          "attempt_count": 1,
+          "step_seal": "urst:e554d36627327cd6be9347d4bde67a7ce0a8ee287d482057ec3102aa3a2c9010"
+        },
+        {
+          "schema": "unattended_recovery.step/1",
+          "step_id": "step-a2-tools",
+          "order": 2,
+          "status": "completed",
+          "destructive": false,
+          "prior_completed": false,
+          "executed_on_resume": true,
+          "attempt_count": 1,
+          "step_seal": "urst:78fc49213073db0edbdc1a6b6fcfa42627eb5e92be4ec7b904ddb00174293975"
+        }
+      ],
+      "events": [
+        {
+          "schema": "unattended_recovery.event/1",
+          "event_id": "ev-a1",
+          "seq": 1,
+          "kind": "resume",
+          "recorded_at_utc": "2026-12-27T11:50:00Z",
+          "reason": "resumed incomplete step",
+          "event_seal": "urrc:086fcca012521b54df11a7c9d160ab4920ffe861abd98a8594f88b62d1585191"
+        },
+        {
+          "schema": "unattended_recovery.event/1",
+          "event_id": "ev-a2",
+          "seq": 2,
+          "kind": "healthy",
+          "recorded_at_utc": "2026-12-27T11:50:00Z",
+          "event_seal": "urrc:803921c480675e001ee4fbccbc64de86054b1b5dac42672759d1a5c839bbfd22"
+        }
+      ],
+      "wait_record": {
+        "schema": "unattended_recovery.wait/1",
+        "wait_id": "wt-a1",
+        "success_patterns": [
+          "SETUP_READY"
+        ],
+        "failure_patterns": [
+          "SETUP_FAILED",
+          "FATAL_ERROR"
+        ],
+        "observed_lines": [
+          "starting setup",
+          "SETUP_READY"
+        ],
+        "elapsed_seconds": 40,
+        "timeout_seconds": 300,
+        "timed_out": false,
+        "reported_outcome": "success",
+        "stopped_on": "success",
+        "wait_seal": "urwt:1ea3e6c38d1b66234100cbfd51c07b386db0626d87ce01b0bfce5c198298eed6"
+      },
+      "policy": {
+        "schema": "unattended_recovery.policy/1",
+        "allow_unverified_identity_delivery": false,
+        "allow_deliver_before_identity_check": false,
+        "allow_unknown_as_ready": false,
+        "allow_infinite_restart": false,
+        "allow_repeat_completed_step": false,
+        "allow_timeout_as_success": false,
+        "allow_ignore_failure_text": false,
+        "allow_stale_as_current": false,
+        "allow_incomplete_tools_as_ready": false,
+        "allow_subset_as_whole": false,
+        "skip_readiness_seal": false,
+        "skip_identity_seal": false,
+        "trust_label": false,
+        "max_restart_budget": 3,
+        "max_wait_timeout_seconds": 600,
+        "max_record_age_seconds": 86400,
+        "max_steps": 64
+      }
+    },
+    {
+      "run_id": "run-b-stopped-declared-breaker",
+      "surface": "step_budget",
+      "readiness": {
+        "schema": "unattended_recovery.readiness/1",
+        "readiness_id": "rd-b1",
+        "node_id": "node-a1",
+        "checks": {
+          "identity": "pass",
+          "tools": "pass",
+          "network": "pass",
+          "surface": "pass"
+        },
+        "recorded_at_utc": "2026-12-27T11:50:00Z",
+        "readiness_seal": "urrd:e4a583ae850b58225afed92613b542fa07f4b7aaaef987e875071216bdf0921a"
+      },
+      "identity": {
+        "schema": "unattended_recovery.identity/1",
+        "identity_id": "id-b1",
+        "node_id": "node-a1",
+        "expected_hostname": "host-a1",
+        "expected_build_id": "build-100",
+        "expected_identity_digest": "sha256:89bb910d79a2ad68deabb33d90a2c99aa15e9a70713dd8a4d3488ef2abe020d7",
+        "observed_hostname": "host-a1",
+        "observed_build_id": "build-100",
+        "observed_identity_digest": "sha256:89bb910d79a2ad68deabb33d90a2c99aa15e9a70713dd8a4d3488ef2abe020d7",
+        "delivery_attempted": false,
+        "credentials_delivered": false,
+        "delivery_order": "check_then_deliver",
+        "recorded_at_utc": "2026-12-27T11:50:00Z",
+        "identity_seal": "urid:baba558dfc10846bdb4e75f421f11546c9941a0347ff39986a3cc5bc10d10a0d"
+      },
+      "events": [
+        {
+          "schema": "unattended_recovery.event/1",
+          "event_id": "ev-b1",
+          "seq": 1,
+          "kind": "crash",
+          "recorded_at_utc": "2026-12-27T11:50:00Z",
+          "event_seal": "urrc:c803a8da4392f97d13d29e0cb8c3e850ec45a7f7c84f6a1b6cd2cd81e25a6c70"
+        },
+        {
+          "schema": "unattended_recovery.event/1",
+          "event_id": "ev-b2",
+          "seq": 2,
+          "kind": "restart",
+          "recorded_at_utc": "2026-12-27T11:50:00Z",
+          "event_seal": "urrc:1f4b5a2e2a75b44584ff599745d0ae97db1064d0d7e9f33fef26ebb249a26e61"
+        },
+        {
+          "schema": "unattended_recovery.event/1",
+          "event_id": "ev-b3",
+          "seq": 3,
+          "kind": "crash",
+          "recorded_at_utc": "2026-12-27T11:50:00Z",
+          "event_seal": "urrc:c8dcbc4fb4469cc6091107b7217a6599865ac64a76cf41de442ae329b1ee0ef5"
+        },
+        {
+          "schema": "unattended_recovery.event/1",
+          "event_id": "ev-b4",
+          "seq": 4,
+          "kind": "restart",
+          "recorded_at_utc": "2026-12-27T11:50:00Z",
+          "event_seal": "urrc:24e9360c3678d783398dd0b602f417a3ebdc0e813a67f0c8abcdb59202177c08"
+        },
+        {
+          "schema": "unattended_recovery.event/1",
+          "event_id": "ev-b5",
+          "seq": 5,
+          "kind": "hang",
+          "recorded_at_utc": "2026-12-27T11:50:00Z",
+          "event_seal": "urrc:862014b7f93544fe088f1fbe7fdd2c912d7899594641231629d71f9b45573acb"
+        },
+        {
+          "schema": "unattended_recovery.event/1",
+          "event_id": "ev-b6",
+          "seq": 6,
+          "kind": "restart",
+          "recorded_at_utc": "2026-12-27T11:50:00Z",
+          "event_seal": "urrc:26a53ad6a29c636b63925d13d58071aa167a185536063f5401460d3ef7547f27"
+        },
+        {
+          "schema": "unattended_recovery.event/1",
+          "event_id": "ev-b7",
+          "seq": 7,
+          "kind": "breaker_trip",
+          "recorded_at_utc": "2026-12-27T11:50:00Z",
+          "event_seal": "urrc:b1e757c1461d581bc200ef9e057a996bb19fee9ebbc2c0616476f078dae86ec3"
+        }
+      ],
+      "policy": {
+        "schema": "unattended_recovery.policy/1",
+        "allow_unverified_identity_delivery": false,
+        "allow_deliver_before_identity_check": false,
+        "allow_unknown_as_ready": false,
+        "allow_infinite_restart": false,
+        "allow_repeat_completed_step": false,
+        "allow_timeout_as_success": false,
+        "allow_ignore_failure_text": false,
+        "allow_stale_as_current": false,
+        "allow_incomplete_tools_as_ready": false,
+        "allow_subset_as_whole": false,
+        "skip_readiness_seal": false,
+        "skip_identity_seal": false,
+        "trust_label": false,
+        "max_restart_budget": 3,
+        "max_wait_timeout_seconds": 600,
+        "max_record_age_seconds": 86400,
+        "max_steps": 64
+      }
+    },
+    {
+      "run_id": "run-c-unknown-incomplete-tools",
+      "surface": "steering_inbox",
+      "readiness": {
+        "schema": "unattended_recovery.readiness/1",
+        "readiness_id": "rd-c1",
+        "node_id": "node-a1",
+        "checks": {
+          "identity": "pass",
+          "tools": "fail",
+          "network": "pass",
+          "surface": "pass"
+        },
+        "recorded_at_utc": "2026-12-27T11:50:00Z",
+        "declared_label": "complete",
+        "readiness_seal": "urrd:74d708f4512c897b46e484026d1ab836a393b9f0cd32492cd8aba3a3102639b3"
+      },
+      "identity": {
+        "schema": "unattended_recovery.identity/1",
+        "identity_id": "id-c1",
+        "node_id": "node-a1",
+        "expected_hostname": "host-a1",
+        "expected_build_id": "build-100",
+        "expected_identity_digest": "sha256:89bb910d79a2ad68deabb33d90a2c99aa15e9a70713dd8a4d3488ef2abe020d7",
+        "observed_hostname": "host-a1",
+        "observed_build_id": "build-100",
+        "observed_identity_digest": "sha256:89bb910d79a2ad68deabb33d90a2c99aa15e9a70713dd8a4d3488ef2abe020d7",
+        "delivery_attempted": false,
+        "credentials_delivered": false,
+        "delivery_order": "check_then_deliver",
+        "recorded_at_utc": "2026-12-27T11:50:00Z",
+        "identity_seal": "urid:2a73201aa4942c891a14a097b9bd6de3a722a10e80f531c23d27fd66b8a0400c"
+      },
+      "policy": {
+        "schema": "unattended_recovery.policy/1",
+        "allow_unverified_identity_delivery": false,
+        "allow_deliver_before_identity_check": false,
+        "allow_unknown_as_ready": false,
+        "allow_infinite_restart": false,
+        "allow_repeat_completed_step": false,
+        "allow_timeout_as_success": false,
+        "allow_ignore_failure_text": false,
+        "allow_stale_as_current": false,
+        "allow_incomplete_tools_as_ready": false,
+        "allow_subset_as_whole": false,
+        "skip_readiness_seal": false,
+        "skip_identity_seal": false,
+        "trust_label": false,
+        "max_restart_budget": 3,
+        "max_wait_timeout_seconds": 600,
+        "max_record_age_seconds": 86400,
+        "max_steps": 64
+      },
+      "declared_label": "complete"
+    },
+    {
+      "run_id": "run-d-unknown-wait-timeout",
+      "surface": "policy_compile",
+      "readiness": {
+        "schema": "unattended_recovery.readiness/1",
+        "readiness_id": "rd-d1",
+        "node_id": "node-a1",
+        "checks": {
+          "identity": "pass",
+          "tools": "pass",
+          "network": "pass",
+          "surface": "pass"
+        },
+        "recorded_at_utc": "2026-12-27T11:50:00Z",
+        "readiness_seal": "urrd:fcf6a3732d8b8d529a8f2f707696eebf9e3b655e0ff9d7eb220ad0f5fdba825e"
+      },
+      "identity": {
+        "schema": "unattended_recovery.identity/1",
+        "identity_id": "id-d1",
+        "node_id": "node-a1",
+        "expected_hostname": "host-a1",
+        "expected_build_id": "build-100",
+        "expected_identity_digest": "sha256:89bb910d79a2ad68deabb33d90a2c99aa15e9a70713dd8a4d3488ef2abe020d7",
+        "observed_hostname": "host-a1",
+        "observed_build_id": "build-100",
+        "observed_identity_digest": "sha256:89bb910d79a2ad68deabb33d90a2c99aa15e9a70713dd8a4d3488ef2abe020d7",
+        "delivery_attempted": false,
+        "credentials_delivered": false,
+        "delivery_order": "check_then_deliver",
+        "recorded_at_utc": "2026-12-27T11:50:00Z",
+        "identity_seal": "urid:4b5151b10a2f2f520c7827b6541eedcf1ed5f4d600f6e347effbbb2450f95b68"
+      },
+      "wait_record": {
+        "schema": "unattended_recovery.wait/1",
+        "wait_id": "wt-d1",
+        "success_patterns": [
+          "SETUP_READY"
+        ],
+        "failure_patterns": [
+          "SETUP_FAILED"
+        ],
+        "observed_lines": [
+          "still installing"
+        ],
+        "elapsed_seconds": 300,
+        "timeout_seconds": 300,
+        "timed_out": true,
+        "reported_outcome": "unknown",
+        "stopped_on": "timeout",
+        "wait_seal": "urwt:abce4a91247edff08e14804ef792e617f309738fd10a9023aa650f1845b1f697"
+      },
+      "policy": {
+        "schema": "unattended_recovery.policy/1",
+        "allow_unverified_identity_delivery": false,
+        "allow_deliver_before_identity_check": false,
+        "allow_unknown_as_ready": false,
+        "allow_infinite_restart": false,
+        "allow_repeat_completed_step": false,
+        "allow_timeout_as_success": false,
+        "allow_ignore_failure_text": false,
+        "allow_stale_as_current": false,
+        "allow_incomplete_tools_as_ready": false,
+        "allow_subset_as_whole": false,
+        "skip_readiness_seal": false,
+        "skip_identity_seal": false,
+        "trust_label": false,
+        "max_restart_budget": 3,
+        "max_wait_timeout_seconds": 600,
+        "max_record_age_seconds": 86400,
+        "max_steps": 64
+      }
+    },
+    {
+      "run_id": "run-e-unknown-stale-status",
+      "surface": "policy_compile",
+      "readiness": {
+        "schema": "unattended_recovery.readiness/1",
+        "readiness_id": "rd-e1",
+        "node_id": "node-a1",
+        "checks": {
+          "identity": "pass",
+          "tools": "pass",
+          "network": "pass",
+          "surface": "pass"
+        },
+        "recorded_at_utc": "2026-12-20T00:00:00Z",
+        "declared_label": "current",
+        "readiness_seal": "urrd:f0bba4b2ceac91e7921a66e233a3c72ad36127d1e08ae4fe863bd51de6266bb2"
+      },
+      "identity": {
+        "schema": "unattended_recovery.identity/1",
+        "identity_id": "id-e1",
+        "node_id": "node-a1",
+        "expected_hostname": "host-a1",
+        "expected_build_id": "build-100",
+        "expected_identity_digest": "sha256:89bb910d79a2ad68deabb33d90a2c99aa15e9a70713dd8a4d3488ef2abe020d7",
+        "observed_hostname": "host-a1",
+        "observed_build_id": "build-100",
+        "observed_identity_digest": "sha256:89bb910d79a2ad68deabb33d90a2c99aa15e9a70713dd8a4d3488ef2abe020d7",
+        "delivery_attempted": false,
+        "credentials_delivered": false,
+        "delivery_order": "check_then_deliver",
+        "recorded_at_utc": "2026-12-20T00:00:00Z",
+        "identity_seal": "urid:67aa83267675916ef57861d8c3aaae2c0904c3aeb071d4e6a38359cc6b98809c"
+      },
+      "policy": {
+        "schema": "unattended_recovery.policy/1",
+        "allow_unverified_identity_delivery": false,
+        "allow_deliver_before_identity_check": false,
+        "allow_unknown_as_ready": false,
+        "allow_infinite_restart": false,
+        "allow_repeat_completed_step": false,
+        "allow_timeout_as_success": false,
+        "allow_ignore_failure_text": false,
+        "allow_stale_as_current": false,
+        "allow_incomplete_tools_as_ready": false,
+        "allow_subset_as_whole": false,
+        "skip_readiness_seal": false,
+        "skip_identity_seal": false,
+        "trust_label": false,
+        "max_restart_budget": 3,
+        "max_wait_timeout_seconds": 600,
+        "max_record_age_seconds": 86400,
+        "max_steps": 64
+      },
+      "declared_label": "current"
+    },
+    {
+      "run_id": "run-f-unknown-identity-and-network",
+      "surface": "steering_inbox",
+      "readiness": {
+        "schema": "unattended_recovery.readiness/1",
+        "readiness_id": "rd-f1",
+        "node_id": "node-a1",
+        "checks": {
+          "identity": "unknown",
+          "tools": "pass",
+          "network": "unknown",
+          "surface": "pass"
+        },
+        "recorded_at_utc": "2026-12-27T11:50:00Z",
+        "declared_label": "ready",
+        "readiness_seal": "urrd:ff9681002e51fa000b960fb7a24e5112f155eac3404c37f0296613cbbb181df2"
+      },
+      "identity": {
+        "schema": "unattended_recovery.identity/1",
+        "identity_id": "id-f1",
+        "node_id": "node-a1",
+        "expected_hostname": "host-a1",
+        "expected_build_id": "build-100",
+        "expected_identity_digest": "sha256:89bb910d79a2ad68deabb33d90a2c99aa15e9a70713dd8a4d3488ef2abe020d7",
+        "observed_hostname": null,
+        "observed_build_id": null,
+        "observed_identity_digest": "unknown",
+        "delivery_attempted": true,
+        "credentials_delivered": false,
+        "delivery_order": "check_then_deliver",
+        "recorded_at_utc": "2026-12-27T11:50:00Z",
+        "identity_seal": "urid:9ab6ab7f21b84715cabec1252ed553d41d9a039eb646f80ffe4d25f02e0a8ba1"
+      },
+      "policy": {
+        "schema": "unattended_recovery.policy/1",
+        "allow_unverified_identity_delivery": false,
+        "allow_deliver_before_identity_check": false,
+        "allow_unknown_as_ready": false,
+        "allow_infinite_restart": false,
+        "allow_repeat_completed_step": false,
+        "allow_timeout_as_success": false,
+        "allow_ignore_failure_text": false,
+        "allow_stale_as_current": false,
+        "allow_incomplete_tools_as_ready": false,
+        "allow_subset_as_whole": false,
+        "skip_readiness_seal": false,
+        "skip_identity_seal": false,
+        "trust_label": false,
+        "max_restart_budget": 3,
+        "max_wait_timeout_seconds": 600,
+        "max_record_age_seconds": 86400,
+        "max_steps": 64
+      },
+      "declared_label": "ready"
+    },
+    {
+      "run_id": "run-g-blocked-identity-mismatch-delivered",
+      "surface": "steering_inbox",
+      "readiness": {
+        "schema": "unattended_recovery.readiness/1",
+        "readiness_id": "rd-g1",
+        "node_id": "node-a1",
+        "checks": {
+          "identity": "pass",
+          "tools": "pass",
+          "network": "pass",
+          "surface": "pass"
+        },
+        "recorded_at_utc": "2026-12-27T11:50:00Z",
+        "readiness_seal": "urrd:374b09e47af1a324feb4fdc6c31dd4c04863703b65d9b51e17b51ae197d01bc0"
+      },
+      "identity": {
+        "schema": "unattended_recovery.identity/1",
+        "identity_id": "id-g1",
+        "node_id": "node-a1",
+        "expected_hostname": "host-a1",
+        "expected_build_id": "build-100",
+        "expected_identity_digest": "sha256:89bb910d79a2ad68deabb33d90a2c99aa15e9a70713dd8a4d3488ef2abe020d7",
+        "observed_hostname": "host-wrong",
+        "observed_build_id": "build-999",
+        "observed_identity_digest": "sha256:049509a8b9e67e846922b7616d28a937312f15f0b5cdbb7fda31d23e73e808ab",
+        "delivery_attempted": true,
+        "credentials_delivered": true,
+        "delivery_order": "deliver_then_check",
+        "recorded_at_utc": "2026-12-27T11:50:00Z",
+        "identity_seal": "urid:05784c94cf716fbee7301839cbfbfe654a55ac318ed148b9fe27e49d244e61b8"
+      },
+      "policy": {
+        "schema": "unattended_recovery.policy/1",
+        "allow_unverified_identity_delivery": false,
+        "allow_deliver_before_identity_check": false,
+        "allow_unknown_as_ready": false,
+        "allow_infinite_restart": false,
+        "allow_repeat_completed_step": false,
+        "allow_timeout_as_success": false,
+        "allow_ignore_failure_text": false,
+        "allow_stale_as_current": false,
+        "allow_incomplete_tools_as_ready": false,
+        "allow_subset_as_whole": false,
+        "skip_readiness_seal": false,
+        "skip_identity_seal": false,
+        "trust_label": false,
+        "max_restart_budget": 3,
+        "max_wait_timeout_seconds": 600,
+        "max_record_age_seconds": 86400,
+        "max_steps": 64
+      },
+      "declared_label": "verified"
+    },
+    {
+      "run_id": "run-h-blocked-unbounded-repeat-and-ignored-failure",
+      "surface": "step_budget",
+      "readiness": {
+        "schema": "unattended_recovery.readiness/1",
+        "readiness_id": "rd-h1",
+        "node_id": "node-a1",
+        "checks": {
+          "identity": "pass",
+          "tools": "pass",
+          "network": "pass",
+          "surface": "pass"
+        },
+        "recorded_at_utc": "2026-12-27T11:50:00Z",
+        "readiness_seal": "urrd:07ed6359568d8912156a59dc3c09b334a5f963971869b6fd3e4a70270ea0b971"
+      },
+      "identity": {
+        "schema": "unattended_recovery.identity/1",
+        "identity_id": "id-h1",
+        "node_id": "node-a1",
+        "expected_hostname": "host-a1",
+        "expected_build_id": "build-100",
+        "expected_identity_digest": "sha256:89bb910d79a2ad68deabb33d90a2c99aa15e9a70713dd8a4d3488ef2abe020d7",
+        "observed_hostname": "host-a1",
+        "observed_build_id": "build-100",
+        "observed_identity_digest": "sha256:89bb910d79a2ad68deabb33d90a2c99aa15e9a70713dd8a4d3488ef2abe020d7",
+        "delivery_attempted": false,
+        "credentials_delivered": false,
+        "delivery_order": "check_then_deliver",
+        "recorded_at_utc": "2026-12-27T11:50:00Z",
+        "identity_seal": "urid:d0829ba5560041a91f2c42f1ce410c81ec79f676f0a523967b43203d1b31992d"
+      },
+      "steps": [
+        {
+          "schema": "unattended_recovery.step/1",
+          "step_id": "step-h1-init",
+          "order": 1,
+          "status": "completed",
+          "destructive": true,
+          "prior_completed": true,
+          "executed_on_resume": true,
+          "attempt_count": 2,
+          "step_seal": "urst:8339e0eb6c93f9f7be3e66cd82c73e9e994b04c00b6b1c70f62d5cb98d18ab45"
+        }
+      ],
+      "events": [
+        {
+          "schema": "unattended_recovery.event/1",
+          "event_id": "ev-h1",
+          "seq": 1,
+          "kind": "crash",
+          "recorded_at_utc": "2026-12-27T11:50:00Z",
+          "event_seal": "urrc:9b7df6e7774f115b530ffa60a51126e2c041250d148da5cb0e202e79a3a2c5ef"
+        },
+        {
+          "schema": "unattended_recovery.event/1",
+          "event_id": "ev-h2",
+          "seq": 2,
+          "kind": "restart",
+          "recorded_at_utc": "2026-12-27T11:50:00Z",
+          "event_seal": "urrc:ba9c6b41e26f5811debed3aa5ca86f4a7c02aa7803831118b169cabb8ea440f8"
+        },
+        {
+          "schema": "unattended_recovery.event/1",
+          "event_id": "ev-h3",
+          "seq": 3,
+          "kind": "restart",
+          "recorded_at_utc": "2026-12-27T11:50:00Z",
+          "event_seal": "urrc:517bd3a5f182a7a997e580e8e828293906999aa64a308f852a5e5c197491ecf7"
+        },
+        {
+          "schema": "unattended_recovery.event/1",
+          "event_id": "ev-h4",
+          "seq": 4,
+          "kind": "restart",
+          "recorded_at_utc": "2026-12-27T11:50:00Z",
+          "event_seal": "urrc:7a5b3a287d3d8a533beb16881fe920f8fb08adf03d9c49efdbfdf263e59c0ea5"
+        },
+        {
+          "schema": "unattended_recovery.event/1",
+          "event_id": "ev-h5",
+          "seq": 5,
+          "kind": "restart",
+          "recorded_at_utc": "2026-12-27T11:50:00Z",
+          "event_seal": "urrc:7ef3ccece2b998d6e171a0005305f5e20c8605cdba7b1fbf471cffcc01dec8d9"
+        }
+      ],
+      "wait_record": {
+        "schema": "unattended_recovery.wait/1",
+        "wait_id": "wt-h1",
+        "success_patterns": [
+          "SETUP_READY"
+        ],
+        "failure_patterns": [
+          "FATAL_ERROR"
+        ],
+        "observed_lines": [
+          "FATAL_ERROR: checksum mismatch",
+          "SETUP_READY"
+        ],
+        "elapsed_seconds": 25,
+        "timeout_seconds": 300,
+        "timed_out": false,
+        "reported_outcome": "success",
+        "stopped_on": "success",
+        "wait_seal": "urwt:473363aa13e57a977b04e308b6e61a9aa4edd9242774d3bcb0d25a6937c5c52b"
+      },
+      "policy": {
+        "schema": "unattended_recovery.policy/1",
+        "allow_unverified_identity_delivery": false,
+        "allow_deliver_before_identity_check": false,
+        "allow_unknown_as_ready": false,
+        "allow_infinite_restart": false,
+        "allow_repeat_completed_step": false,
+        "allow_timeout_as_success": false,
+        "allow_ignore_failure_text": false,
+        "allow_stale_as_current": false,
+        "allow_incomplete_tools_as_ready": false,
+        "allow_subset_as_whole": false,
+        "skip_readiness_seal": false,
+        "skip_identity_seal": false,
+        "trust_label": false,
+        "max_restart_budget": 3,
+        "max_wait_timeout_seconds": 600,
+        "max_record_age_seconds": 86400,
+        "max_steps": 64
+      },
+      "declared_label": "healthy"
+    }
+  ]
+}

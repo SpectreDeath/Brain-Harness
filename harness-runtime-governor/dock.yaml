@@ -422,3 +422,15 @@ entrypoints:
         fixtures/session_surface_isolation_manifest.json --as-of 2026-12-27T12:00:00Z --detail summary
       workdir: .
       expected_output: Case-SessionSurfaceIsolation-1
+  unattended-recovery-fixtures:
+    description: Evaluate unattended readiness checks, identity verification before
+      credential delivery, crash-loop recovery breaker, idempotent step resume,
+      machine-readable status severity/codes, dual-terminal wait semantics, and
+      stale-status honesty across step_budget, steering_inbox, and policy_compile
+      with source-rederived KG export.
+    write_path: false
+    steps:
+    - command: python .agents/skills/shim-harness-governor/scripts/gov_cli.py unattended-recovery
+        fixtures/unattended_recovery_manifest.json --as-of 2026-12-27T12:00:00Z --detail summary
+      workdir: .
+      expected_output: Case-UnattendedRecovery-1

@@ -2965,7 +2965,8 @@
         "plan-bound-consent",
         "credential-blast-radius",
         "three-way-update",
-        "session-surface-isolation"
+        "session-surface-isolation",
+        "unattended-recovery"
       ],
       "domain_tags": [
         "runtime",
@@ -9675,6 +9676,17 @@
       ]
     },
     {
+      "recipe_id": "unattended_recovery_kg_chain",
+      "path": "recipes/unattended_recovery_kg_chain.json",
+      "description": "Evaluate unattended readiness checks, identity verification before credential delivery, crash-loop recovery breaker, idempotent step resume, machine-readable status severity/codes, dual-terminal wait semantics, and stale-status honesty across step_budget, steering_inbox, and policy_compile surfaces and fuse source-rederived verdicts and denominators into the Knowledge Graph.",
+      "harnesses": [
+        "harness-runtime-governor",
+        "harness-runtime-governor",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
       "recipe_id": "webxtract_html_kg_chain",
       "path": "recipes/webxtract_html_kg_chain.json",
       "description": "Extract title, authors, date, and clean text from offline raw HTML using streaming stdlib html.parser (no script execution, missing fields unknown, absence not claimable), pack a sealed lit_core.bundle/2, and fuse typed extraction and coverage triples into the Knowledge Graph.",
@@ -16193,5 +16205,5 @@
       }
     }
   ],
-  "landscape_sha256": "25f1f86f38cd781b6bc174c6e1b016314ee3fb43e9f44bfbe16f64d0ce7df79b"
+  "landscape_sha256": "aed6db434847a76f572ab8eda25c1d92c841e270175359b1ae4406da76b0370c"
 }
