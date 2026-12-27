@@ -1,0 +1,748 @@
+{
+  "schema": "gov_core.tabular_quarantine_manifest/1",
+  "case_id": "Case-TabularQuarantine-1",
+  "as_of_utc": "2026-12-27T12:00:00Z",
+  "fleet_id": "fleet-gov-1",
+  "notes": "Synthetic generic-label fixture for tabular schema quarantine with row-level evidence digests (Pylibs #6).",
+  "cases": [
+    {
+      "run_id": "run-a-complete-valid-csv",
+      "surface": "corpus_ingest",
+      "format_kind": "csv",
+      "raw_text": "subject_id,score,active,note,recorded_at\nSubject-1,85,true,ok,2026-12-27T11:30:00Z\nSubject-2,60,false,edge,2026-12-27T11:30:00Z\n",
+      "table_schema": {
+        "schema": "tabular_quarantine.schema/1",
+        "schema_id": "tbl-case-records",
+        "schema_version": 1,
+        "primary_key": [
+          "subject_id"
+        ],
+        "allow_extra_columns": false,
+        "columns": {
+          "active": {
+            "type": "bool",
+            "required": true,
+            "nullable": false,
+            "allow_empty_string": false,
+            "min_value": null,
+            "max_value": null,
+            "min_length": null,
+            "max_length": null,
+            "allowed_values": null,
+            "pattern_name": null
+          },
+          "note": {
+            "type": "str",
+            "required": false,
+            "nullable": true,
+            "allow_empty_string": false,
+            "min_value": null,
+            "max_value": null,
+            "min_length": null,
+            "max_length": null,
+            "allowed_values": null,
+            "pattern_name": null
+          },
+          "recorded_at": {
+            "type": "iso_utc",
+            "required": true,
+            "nullable": false,
+            "allow_empty_string": false,
+            "min_value": null,
+            "max_value": null,
+            "min_length": null,
+            "max_length": null,
+            "allowed_values": null,
+            "pattern_name": null
+          },
+          "score": {
+            "type": "int",
+            "required": true,
+            "nullable": false,
+            "allow_empty_string": false,
+            "min_value": 0,
+            "max_value": 100,
+            "min_length": null,
+            "max_length": null,
+            "allowed_values": null,
+            "pattern_name": null
+          },
+          "subject_id": {
+            "type": "id",
+            "required": true,
+            "nullable": false,
+            "allow_empty_string": false,
+            "min_value": null,
+            "max_value": null,
+            "min_length": null,
+            "max_length": null,
+            "allowed_values": null,
+            "pattern_name": null
+          }
+        },
+        "schema_seal": "tqsc:830c8759b39dd15665c25cd3c64d8cc7acee59ad5c3a58632ddc5c626fe222f3"
+      },
+      "captured_at_utc": "2026-12-27T11:30:00Z",
+      "policy": {
+        "schema": "tabular_quarantine.policy/1",
+        "allow_drop_invalid_rows": false,
+        "allow_silent_coercion": false,
+        "allow_duplicate_rows": false,
+        "allow_schema_weakening": false,
+        "allow_quarantined_value_export": false,
+        "allow_subset_as_whole": false,
+        "skip_stale_check": false,
+        "trust_label": false,
+        "max_rows": 10000,
+        "max_columns": 100,
+        "max_cell_chars": 4096,
+        "max_record_age_seconds": 86400
+      }
+    },
+    {
+      "run_id": "run-b-partial-quarantined-jsonl",
+      "surface": "budget_ledger",
+      "format_kind": "jsonl",
+      "raw_text": "{\"subject_id\": \"Subject-1\", \"score\": 70, \"active\": true, \"recorded_at\": \"2026-12-27T11:30:00Z\"}\n{\"subject_id\": \"Subject-2\", \"score\": 50, \"active\": \"false\", \"note\": \"Case-A-redacted\", \"recorded_at\": \"2026-12-27T11:30:00Z\"}\n{\"subject_id\": \"Subject-3\", \"score\": null, \"active\": false, \"note\": \"\", \"recorded_at\": \"2026-12-27T11:30:00Z\"}",
+      "table_schema": {
+        "schema": "tabular_quarantine.schema/1",
+        "schema_id": "tbl-case-records",
+        "schema_version": 1,
+        "primary_key": [
+          "subject_id"
+        ],
+        "allow_extra_columns": false,
+        "columns": {
+          "active": {
+            "type": "bool",
+            "required": true,
+            "nullable": false,
+            "allow_empty_string": false,
+            "min_value": null,
+            "max_value": null,
+            "min_length": null,
+            "max_length": null,
+            "allowed_values": null,
+            "pattern_name": null
+          },
+          "note": {
+            "type": "str",
+            "required": false,
+            "nullable": true,
+            "allow_empty_string": false,
+            "min_value": null,
+            "max_value": null,
+            "min_length": null,
+            "max_length": null,
+            "allowed_values": null,
+            "pattern_name": null
+          },
+          "recorded_at": {
+            "type": "iso_utc",
+            "required": true,
+            "nullable": false,
+            "allow_empty_string": false,
+            "min_value": null,
+            "max_value": null,
+            "min_length": null,
+            "max_length": null,
+            "allowed_values": null,
+            "pattern_name": null
+          },
+          "score": {
+            "type": "int",
+            "required": true,
+            "nullable": false,
+            "allow_empty_string": false,
+            "min_value": 0,
+            "max_value": 100,
+            "min_length": null,
+            "max_length": null,
+            "allowed_values": null,
+            "pattern_name": null
+          },
+          "subject_id": {
+            "type": "id",
+            "required": true,
+            "nullable": false,
+            "allow_empty_string": false,
+            "min_value": null,
+            "max_value": null,
+            "min_length": null,
+            "max_length": null,
+            "allowed_values": null,
+            "pattern_name": null
+          }
+        },
+        "schema_seal": "tqsc:830c8759b39dd15665c25cd3c64d8cc7acee59ad5c3a58632ddc5c626fe222f3"
+      },
+      "captured_at_utc": "2026-12-27T11:30:00Z",
+      "policy": {
+        "schema": "tabular_quarantine.policy/1",
+        "allow_drop_invalid_rows": false,
+        "allow_silent_coercion": false,
+        "allow_duplicate_rows": false,
+        "allow_schema_weakening": false,
+        "allow_quarantined_value_export": false,
+        "allow_subset_as_whole": false,
+        "skip_stale_check": false,
+        "trust_label": false,
+        "max_rows": 10000,
+        "max_columns": 100,
+        "max_cell_chars": 4096,
+        "max_record_age_seconds": 86400
+      },
+      "declared_label": "clean"
+    },
+    {
+      "run_id": "run-c-partial-unparseable-csv",
+      "surface": "corpus_ingest",
+      "format_kind": "csv",
+      "raw_text": "subject_id,score,active,note,recorded_at\nSubject-1,75,true,ok,2026-12-27T11:30:00Z\nSubject-1,80,true,dup,2026-12-27T11:30:00Z\nSubject-2,bad-arity-row\n",
+      "table_schema": {
+        "schema": "tabular_quarantine.schema/1",
+        "schema_id": "tbl-case-records",
+        "schema_version": 1,
+        "primary_key": [
+          "subject_id"
+        ],
+        "allow_extra_columns": false,
+        "columns": {
+          "active": {
+            "type": "bool",
+            "required": true,
+            "nullable": false,
+            "allow_empty_string": false,
+            "min_value": null,
+            "max_value": null,
+            "min_length": null,
+            "max_length": null,
+            "allowed_values": null,
+            "pattern_name": null
+          },
+          "note": {
+            "type": "str",
+            "required": false,
+            "nullable": true,
+            "allow_empty_string": false,
+            "min_value": null,
+            "max_value": null,
+            "min_length": null,
+            "max_length": null,
+            "allowed_values": null,
+            "pattern_name": null
+          },
+          "recorded_at": {
+            "type": "iso_utc",
+            "required": true,
+            "nullable": false,
+            "allow_empty_string": false,
+            "min_value": null,
+            "max_value": null,
+            "min_length": null,
+            "max_length": null,
+            "allowed_values": null,
+            "pattern_name": null
+          },
+          "score": {
+            "type": "int",
+            "required": true,
+            "nullable": false,
+            "allow_empty_string": false,
+            "min_value": 0,
+            "max_value": 100,
+            "min_length": null,
+            "max_length": null,
+            "allowed_values": null,
+            "pattern_name": null
+          },
+          "subject_id": {
+            "type": "id",
+            "required": true,
+            "nullable": false,
+            "allow_empty_string": false,
+            "min_value": null,
+            "max_value": null,
+            "min_length": null,
+            "max_length": null,
+            "allowed_values": null,
+            "pattern_name": null
+          }
+        },
+        "schema_seal": "tqsc:830c8759b39dd15665c25cd3c64d8cc7acee59ad5c3a58632ddc5c626fe222f3"
+      },
+      "captured_at_utc": "2026-12-27T11:30:00Z",
+      "policy": {
+        "schema": "tabular_quarantine.policy/1",
+        "allow_drop_invalid_rows": false,
+        "allow_silent_coercion": false,
+        "allow_duplicate_rows": false,
+        "allow_schema_weakening": false,
+        "allow_quarantined_value_export": false,
+        "allow_subset_as_whole": false,
+        "skip_stale_check": false,
+        "trust_label": false,
+        "max_rows": 10000,
+        "max_columns": 100,
+        "max_cell_chars": 4096,
+        "max_record_age_seconds": 86400
+      }
+    },
+    {
+      "run_id": "run-d-schema-version-bump-preserved",
+      "surface": "knowledge_image",
+      "format_kind": "jsonl",
+      "raw_text": "{\"subject_id\": \"Subject-1\", \"score\": 80, \"active\": true, \"recorded_at\": \"2026-12-27T11:30:00Z\"}",
+      "table_schema": {
+        "schema": "tabular_quarantine.schema/1",
+        "schema_id": "tbl-case-records",
+        "schema_version": 2,
+        "primary_key": [
+          "subject_id"
+        ],
+        "allow_extra_columns": false,
+        "columns": {
+          "active": {
+            "type": "bool",
+            "required": true,
+            "nullable": false,
+            "allow_empty_string": false,
+            "min_value": null,
+            "max_value": null,
+            "min_length": null,
+            "max_length": null,
+            "allowed_values": null,
+            "pattern_name": null
+          },
+          "note": {
+            "type": "str",
+            "required": false,
+            "nullable": true,
+            "allow_empty_string": false,
+            "min_value": null,
+            "max_value": null,
+            "min_length": null,
+            "max_length": null,
+            "allowed_values": null,
+            "pattern_name": null
+          },
+          "recorded_at": {
+            "type": "iso_utc",
+            "required": true,
+            "nullable": false,
+            "allow_empty_string": false,
+            "min_value": null,
+            "max_value": null,
+            "min_length": null,
+            "max_length": null,
+            "allowed_values": null,
+            "pattern_name": null
+          },
+          "score": {
+            "type": "int",
+            "required": true,
+            "nullable": false,
+            "allow_empty_string": false,
+            "min_value": 50,
+            "max_value": 100,
+            "min_length": null,
+            "max_length": null,
+            "allowed_values": null,
+            "pattern_name": null
+          },
+          "subject_id": {
+            "type": "id",
+            "required": true,
+            "nullable": false,
+            "allow_empty_string": false,
+            "min_value": null,
+            "max_value": null,
+            "min_length": null,
+            "max_length": null,
+            "allowed_values": null,
+            "pattern_name": null
+          }
+        },
+        "schema_seal": "tqsc:c6cc2813b6ae1e3eec5b72696c32d880587ae5a1d1c4e46f27e2cbe2374bb7ea"
+      },
+      "prior_schema": {
+        "schema": "tabular_quarantine.schema/1",
+        "schema_id": "tbl-case-records",
+        "schema_version": 1,
+        "primary_key": [
+          "subject_id"
+        ],
+        "allow_extra_columns": false,
+        "columns": {
+          "active": {
+            "type": "bool",
+            "required": true,
+            "nullable": false,
+            "allow_empty_string": false,
+            "min_value": null,
+            "max_value": null,
+            "min_length": null,
+            "max_length": null,
+            "allowed_values": null,
+            "pattern_name": null
+          },
+          "note": {
+            "type": "str",
+            "required": false,
+            "nullable": true,
+            "allow_empty_string": false,
+            "min_value": null,
+            "max_value": null,
+            "min_length": null,
+            "max_length": null,
+            "allowed_values": null,
+            "pattern_name": null
+          },
+          "recorded_at": {
+            "type": "iso_utc",
+            "required": true,
+            "nullable": false,
+            "allow_empty_string": false,
+            "min_value": null,
+            "max_value": null,
+            "min_length": null,
+            "max_length": null,
+            "allowed_values": null,
+            "pattern_name": null
+          },
+          "score": {
+            "type": "int",
+            "required": true,
+            "nullable": false,
+            "allow_empty_string": false,
+            "min_value": 0,
+            "max_value": 100,
+            "min_length": null,
+            "max_length": null,
+            "allowed_values": null,
+            "pattern_name": null
+          },
+          "subject_id": {
+            "type": "id",
+            "required": true,
+            "nullable": false,
+            "allow_empty_string": false,
+            "min_value": null,
+            "max_value": null,
+            "min_length": null,
+            "max_length": null,
+            "allowed_values": null,
+            "pattern_name": null
+          }
+        },
+        "schema_seal": "tqsc:830c8759b39dd15665c25cd3c64d8cc7acee59ad5c3a58632ddc5c626fe222f3"
+      },
+      "prior_evaluation": {
+        "schema": "tabular_quarantine.evaluation/1",
+        "run_id": "run-prior-v1",
+        "surface": "knowledge_image",
+        "fleet_id": "fleet-gov-1",
+        "format_kind": "jsonl",
+        "schema_id": "tbl-case-records",
+        "schema_version": 1,
+        "schema_seal": "tqsc:830c8759b39dd15665c25cd3c64d8cc7acee59ad5c3a58632ddc5c626fe222f3",
+        "as_of_utc": "2026-12-27T12:00:00Z",
+        "captured_at_utc": "2026-12-27T11:30:00Z",
+        "policy": {
+          "schema": "tabular_quarantine.policy/1",
+          "allow_drop_invalid_rows": false,
+          "allow_silent_coercion": false,
+          "allow_duplicate_rows": false,
+          "allow_schema_weakening": false,
+          "allow_quarantined_value_export": false,
+          "allow_subset_as_whole": false,
+          "skip_stale_check": false,
+          "trust_label": false,
+          "max_rows": 10000,
+          "max_columns": 100,
+          "max_cell_chars": 4096,
+          "max_record_age_seconds": 86400
+        },
+        "policy_hash": "tqpl:fe181531c2f4d29b090f29e2710a714e715691c1fc863194f462f79f97e2f7b4",
+        "verdict": "complete_valid",
+        "partial": false,
+        "complete": true,
+        "claim_blocked": false,
+        "valid_subset_is_whole": false,
+        "quarantined_values_exported": false,
+        "prior_schema_version": null,
+        "prior_evaluation_seal": null,
+        "prior_verdict_preserved": false,
+        "schema_changed_from_prior": false,
+        "schema_weakened_from_prior": false,
+        "prior_verdict_relabelled": false,
+        "denominator": {
+          "total_row_count": 1,
+          "valid_row_count": 1,
+          "quarantined_row_count": 0,
+          "unparseable_row_count": 0,
+          "duplicate_row_count": 0,
+          "coercion_flagged_row_count": 0,
+          "null_cell_count": 0,
+          "missing_cell_count": 1,
+          "empty_string_cell_count": 0,
+          "dropped_row_count": 0
+        },
+        "row_audits": [
+          {
+            "row_index": 1,
+            "row_digest": "sha256:efd922f6ce90dc9e92a9843ae3f99b21edf25f9667e522a733a8c0adcb90de7a",
+            "status": "valid",
+            "coercion_flagged": false,
+            "primary_key_digest": "sha256:78b56822c2b9372c5cf83d8ac0a8d0c7fa5a794a4eeef97209b69eae088bb1ff",
+            "violations": []
+          }
+        ],
+        "quarantined_row_indices": [],
+        "unparseable_row_indices": [],
+        "declared_label": null,
+        "declared_scope": null,
+        "fleet_wide_verified": false,
+        "reasons": [],
+        "contradictions": [],
+        "label_contradicts_shape": false,
+        "wired_surfaces": [
+          "corpus_ingest",
+          "knowledge_image",
+          "budget_ledger"
+        ],
+        "de_scoped_surfaces": [
+          "live_polars_runtime",
+          "live_dataframely_library",
+          "live_parquet_streaming_engine",
+          "live_sql_database_connector"
+        ],
+        "unwired_surfaces_status": {
+          "live_polars_runtime": "unknown",
+          "live_dataframely_library": "unknown",
+          "live_parquet_streaming_engine": "unknown",
+          "live_sql_database_connector": "unknown"
+        },
+        "limitations": [
+          "Unkeyed SHA-256 seals (tqpl:/tqsc:/tqev:) are tamper-evident checksums against accidental edits and inconsistent re-seals, not keyed cryptographic signatures; a fully consistent re-seal remains an unkeyed-seal residual (source re-derivation rejects it when source records are supplied).",
+          "Recorded tabular datasets, schemas, and timestamps are provenance claims, not live database/warehouse attestation (records_are_claims_not_attestation=true).",
+          "absence_claimable is strictly false on every verdict, row audit, projection, and KG triple; a valid subset never proves the whole dataset or upstream source is clean, and empty input reads unknown_empty_dataset (never clean).",
+          "Pure-stdlib csv/jsonl validator only (no Polars dependency); live_polars_runtime, live_dataframely_library, live_parquet_streaming_engine, and live_sql_database_connector are de-scoped pending a separate dependency/bounds decision.",
+          "Quarantined rows and unparseable lines are preserved by rule code, presence_kind, and SHA-256 digest only (quarantined_values_exported=false); raw invalid cell contents are never emitted into reports, projections, or KG triples.",
+          "In CSV mode, every cell arrives as wire text: canonical text matching the declared column type is parsed strictly and explicitly flagged (coercion_flagged=true); silent coercion is blocked, and non-canonical strings, NaN/Infinity, 'null' literals, and empty strings are quarantined.",
+          "max_record_age_seconds is bounded to [60, 604800] (1 minute to 7 days); callers choosing a higher value within that ceiling accept older recorded claims."
+        ],
+        "seals_are_unkeyed_tamper_evidence": true,
+        "records_are_claims_not_attestation": true,
+        "absence_claimable": false,
+        "evaluation_seal": "tqev:c19d688107fdc4532fa44a0e4b1d0da65cab720af3e61289e7b8dff6ac7b9680"
+      },
+      "captured_at_utc": "2026-12-27T11:30:00Z",
+      "policy": {
+        "schema": "tabular_quarantine.policy/1",
+        "allow_drop_invalid_rows": false,
+        "allow_silent_coercion": false,
+        "allow_duplicate_rows": false,
+        "allow_schema_weakening": false,
+        "allow_quarantined_value_export": false,
+        "allow_subset_as_whole": false,
+        "skip_stale_check": false,
+        "trust_label": false,
+        "max_rows": 10000,
+        "max_columns": 100,
+        "max_cell_chars": 4096,
+        "max_record_age_seconds": 86400
+      }
+    },
+    {
+      "run_id": "run-e-unknown-empty-dataset",
+      "surface": "knowledge_image",
+      "format_kind": "csv",
+      "raw_text": "",
+      "table_schema": {
+        "schema": "tabular_quarantine.schema/1",
+        "schema_id": "tbl-case-records",
+        "schema_version": 1,
+        "primary_key": [
+          "subject_id"
+        ],
+        "allow_extra_columns": false,
+        "columns": {
+          "active": {
+            "type": "bool",
+            "required": true,
+            "nullable": false,
+            "allow_empty_string": false,
+            "min_value": null,
+            "max_value": null,
+            "min_length": null,
+            "max_length": null,
+            "allowed_values": null,
+            "pattern_name": null
+          },
+          "note": {
+            "type": "str",
+            "required": false,
+            "nullable": true,
+            "allow_empty_string": false,
+            "min_value": null,
+            "max_value": null,
+            "min_length": null,
+            "max_length": null,
+            "allowed_values": null,
+            "pattern_name": null
+          },
+          "recorded_at": {
+            "type": "iso_utc",
+            "required": true,
+            "nullable": false,
+            "allow_empty_string": false,
+            "min_value": null,
+            "max_value": null,
+            "min_length": null,
+            "max_length": null,
+            "allowed_values": null,
+            "pattern_name": null
+          },
+          "score": {
+            "type": "int",
+            "required": true,
+            "nullable": false,
+            "allow_empty_string": false,
+            "min_value": 0,
+            "max_value": 100,
+            "min_length": null,
+            "max_length": null,
+            "allowed_values": null,
+            "pattern_name": null
+          },
+          "subject_id": {
+            "type": "id",
+            "required": true,
+            "nullable": false,
+            "allow_empty_string": false,
+            "min_value": null,
+            "max_value": null,
+            "min_length": null,
+            "max_length": null,
+            "allowed_values": null,
+            "pattern_name": null
+          }
+        },
+        "schema_seal": "tqsc:830c8759b39dd15665c25cd3c64d8cc7acee59ad5c3a58632ddc5c626fe222f3"
+      },
+      "captured_at_utc": "2026-12-27T11:30:00Z",
+      "policy": {
+        "schema": "tabular_quarantine.policy/1",
+        "allow_drop_invalid_rows": false,
+        "allow_silent_coercion": false,
+        "allow_duplicate_rows": false,
+        "allow_schema_weakening": false,
+        "allow_quarantined_value_export": false,
+        "allow_subset_as_whole": false,
+        "skip_stale_check": false,
+        "trust_label": false,
+        "max_rows": 10000,
+        "max_columns": 100,
+        "max_cell_chars": 4096,
+        "max_record_age_seconds": 86400
+      }
+    },
+    {
+      "run_id": "run-f-blocked-subset-as-fleet",
+      "surface": "budget_ledger",
+      "format_kind": "jsonl",
+      "raw_text": "{\"subject_id\": \"Subject-1\", \"score\": 80, \"active\": true, \"recorded_at\": \"2026-12-27T11:30:00Z\"}",
+      "table_schema": {
+        "schema": "tabular_quarantine.schema/1",
+        "schema_id": "tbl-case-records",
+        "schema_version": 1,
+        "primary_key": [
+          "subject_id"
+        ],
+        "allow_extra_columns": false,
+        "columns": {
+          "active": {
+            "type": "bool",
+            "required": true,
+            "nullable": false,
+            "allow_empty_string": false,
+            "min_value": null,
+            "max_value": null,
+            "min_length": null,
+            "max_length": null,
+            "allowed_values": null,
+            "pattern_name": null
+          },
+          "note": {
+            "type": "str",
+            "required": false,
+            "nullable": true,
+            "allow_empty_string": false,
+            "min_value": null,
+            "max_value": null,
+            "min_length": null,
+            "max_length": null,
+            "allowed_values": null,
+            "pattern_name": null
+          },
+          "recorded_at": {
+            "type": "iso_utc",
+            "required": true,
+            "nullable": false,
+            "allow_empty_string": false,
+            "min_value": null,
+            "max_value": null,
+            "min_length": null,
+            "max_length": null,
+            "allowed_values": null,
+            "pattern_name": null
+          },
+          "score": {
+            "type": "int",
+            "required": true,
+            "nullable": false,
+            "allow_empty_string": false,
+            "min_value": 0,
+            "max_value": 100,
+            "min_length": null,
+            "max_length": null,
+            "allowed_values": null,
+            "pattern_name": null
+          },
+          "subject_id": {
+            "type": "id",
+            "required": true,
+            "nullable": false,
+            "allow_empty_string": false,
+            "min_value": null,
+            "max_value": null,
+            "min_length": null,
+            "max_length": null,
+            "allowed_values": null,
+            "pattern_name": null
+          }
+        },
+        "schema_seal": "tqsc:830c8759b39dd15665c25cd3c64d8cc7acee59ad5c3a58632ddc5c626fe222f3"
+      },
+      "captured_at_utc": "2026-12-27T11:30:00Z",
+      "policy": {
+        "schema": "tabular_quarantine.policy/1",
+        "allow_drop_invalid_rows": false,
+        "allow_silent_coercion": false,
+        "allow_duplicate_rows": false,
+        "allow_schema_weakening": false,
+        "allow_quarantined_value_export": false,
+        "allow_subset_as_whole": false,
+        "skip_stale_check": false,
+        "trust_label": false,
+        "max_rows": 10000,
+        "max_columns": 100,
+        "max_cell_chars": 4096,
+        "max_record_age_seconds": 86400
+      },
+      "declared_label": "clean",
+      "declared_scope": "fleet"
+    }
+  ]
+}

@@ -128,6 +128,13 @@ from .queue_scheduler import (
     evaluate_queue_scheduler_manifest,
     run_queue_scheduler_manifest,
 )
+from .tabular_quarantine import (
+    TABULAR_QUARANTINE_FACET_SCHEMA,
+    TABULAR_QUARANTINE_MANIFEST_SCHEMA,
+    TABULAR_QUARANTINE_PIPELINE_REPORT_SCHEMA,
+    evaluate_tabular_quarantine_manifest,
+    run_tabular_quarantine_manifest,
+)
 from .destructive_guard import (
     DESTRUCTIVE_GUARD_REPORT_SCHEMA,
     DESTRUCTIVE_GUARD_SCHEMA,
@@ -851,5 +858,10 @@ __all__ = [
     "QUEUE_SCHEDULER_PIPELINE_REPORT_SCHEMA",
     "evaluate_queue_scheduler_manifest",
     "run_queue_scheduler_manifest",
+    "TABULAR_QUARANTINE_FACET_SCHEMA",
+    "TABULAR_QUARANTINE_MANIFEST_SCHEMA",
+    "TABULAR_QUARANTINE_PIPELINE_REPORT_SCHEMA",
+    "evaluate_tabular_quarantine_manifest",
+    "run_tabular_quarantine_manifest",
     "wrap_untrusted_output",
 ]

@@ -2959,7 +2959,8 @@
         "derived-recompute",
         "spatial-provenance",
         "adaptive-selector",
-        "queue-schedule"
+        "queue-schedule",
+        "tabular-quarantine"
       ],
       "domain_tags": [
         "runtime",
@@ -9562,6 +9563,17 @@
       ]
     },
     {
+      "recipe_id": "tabular_quarantine_kg_chain",
+      "path": "recipes/tabular_quarantine_kg_chain.json",
+      "description": "Evaluate tabular schema quarantine (complete valid CSV, partial quarantined JSONL, partial unparseable CSV, schema version bump preserving prior verdict, unknown empty dataset, blocked subset-as-fleet) across corpus_ingest, knowledge_image, and budget_ledger surfaces and fuse source-rederived verdicts verbatim into the Knowledge Graph without exporting raw quarantined values.",
+      "harnesses": [
+        "harness-runtime-governor",
+        "harness-runtime-governor",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
       "recipe_id": "task_workspace_kg_chain",
       "path": "recipes/task_workspace_kg_chain.json",
       "description": "Snapshot a declared root into an isolated external workspace, apply declarative mutations in work/, promote only explicitly owned files, restore the root bound to a single-use receipt with re-hash verification, discard the workspace, and fuse typed triples into the Knowledge Graph. Copy-and-sync isolation only (not a sandbox/container).",
@@ -16121,5 +16133,5 @@
       }
     }
   ],
-  "landscape_sha256": "cc064db8243b95eb7007a9c9b8dec10ff88170de918aee2b924caa41abda9197"
+  "landscape_sha256": "1049c468ce305524309db3fa78bf3e21dd61d52066f8f0c293d08587ddeddd9b"
 }

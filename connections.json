@@ -1,8 +1,8 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 78,
-  "updated_at_utc": "2026-12-27T15:00:00Z",
+  "connection_count": 79,
+  "updated_at_utc": "2026-12-27T16:00:00Z",
   "roots": [],
   "connections": [
     {
@@ -683,6 +683,17 @@
       "description": "Bound fixture harness-runtime-governor/fixtures/queue_scheduler_manifest.json",
       "expected_sha256": "c2e8118fd237fec239fa2aeb7b24e059b0492ead4c248e665dcba131935cf77b",
       "bound_at_utc": "2026-12-27T15:00:00Z"
+    },
+    {
+      "name": "runtime-governor-tabular-quarantine-manifest-json",
+      "ref": "conn:runtime-governor-tabular-quarantine-manifest-json",
+      "kind": "json",
+      "root_id": null,
+      "path": "harness-runtime-governor/fixtures/tabular_quarantine_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-runtime-governor/fixtures/tabular_quarantine_manifest.json",
+      "expected_sha256": "c80c36e4c55ba7da91e72123bf2c3a27c7a6cc9f48cd4d125da9f1aa9ec42086",
+      "bound_at_utc": "2026-12-27T16:00:00Z"
     },
     {
       "name": "runtime-governor-regime-defaults-manifest-json",

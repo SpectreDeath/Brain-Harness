@@ -1,0 +1,146 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "tabular_quarantine_kg_chain",
+  "description": "Evaluate tabular schema quarantine (complete valid CSV, partial quarantined JSONL, partial unparseable CSV, schema version bump preserving prior verdict, unknown empty dataset, blocked subset-as-fleet) across corpus_ingest, knowledge_image, and budget_ledger surfaces and fuse source-rederived verdicts verbatim into the Knowledge Graph without exporting raw quarantined values.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify strict CSV/JSONL schema validation, row-level quarantine digests, denominator honesty, schema version preservation, and verbatim source-rederived KG fusion.",
+    "tags": [
+      "tabular-quarantine",
+      "schema-validation",
+      "data-quality",
+      "corpus-ingest",
+      "knowledge-image",
+      "budget-ledger",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-27T12:00:00Z",
+    "last_receipt_id": "compb:67cc2c9c89dfab02979526c29fb80a27563ed2c6552a4d55e2a443fdc0d9bdf8",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "tabular_quarantine",
+      "harness": "harness-runtime-governor",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "tabular-quarantine",
+        "conn:runtime-governor-tabular-quarantine-manifest-json",
+        "--as-of",
+        "2026-12-27T12:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "tabular_quarantine_summary",
+      "harness": "harness-runtime-governor",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "tabular-quarantine",
+        "conn:runtime-governor-tabular-quarantine-manifest-json",
+        "--as-of",
+        "2026-12-27T12:00:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of valid, quarantined, and unparseable row counts, schema version transitions, and wired surface projections without raw quarantined values."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.tabular_quarantine.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "tabular_quarantine_triples": {
+          "from": "tabular_quarantine.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused source-rederived tabular-quarantine verdicts, denominator counts, quarantine rule digests, and absence_claimable=false KG triples."
+    }
+  ],
+  "effects_strict": true
+}

@@ -354,3 +354,14 @@ entrypoints:
         fixtures/queue_scheduler_manifest.json --as-of 2026-12-27T12:00:00Z --detail summary
       workdir: .
       expected_output: Case-QueueScheduler-1
+  tabular-quarantine-fixtures:
+    description: Evaluate tabular schema quarantine (complete valid CSV, partial quarantined
+      JSONL, partial unparseable CSV, schema version bump preserving prior verdict,
+      unknown empty dataset, blocked subset-as-fleet) across corpus_ingest, knowledge_image,
+      and budget_ledger with source-rederived KG export.
+    write_path: false
+    steps:
+    - command: python .agents/skills/shim-harness-governor/scripts/gov_cli.py tabular-quarantine
+        fixtures/tabular_quarantine_manifest.json --as-of 2026-12-27T12:00:00Z --detail summary
+      workdir: .
+      expected_output: Case-TabularQuarantine-1
