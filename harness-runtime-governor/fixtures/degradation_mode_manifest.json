@@ -1,0 +1,367 @@
+{
+  "schema": "gov_core.degradation_mode_manifest/1",
+  "case_id": "Case-DegradationMode-1",
+  "as_of_utc": "2026-12-27T12:00:00Z",
+  "fleet_id": "fleet-gov-1",
+  "notes": "Synthetic generic-label fixture for declared degradation mode & variance disclosure (Strata #8).",
+  "cases": [
+    {
+      "run_id": "run-a-full-clean",
+      "surface": "gateway_decision",
+      "capability_id": "cap-case-a",
+      "contract": {
+        "schema": "degradation_mode.contract_shape/1",
+        "contract_id": "contract-case-a-strict",
+        "capability_id": "cap-case-a",
+        "min_shape": {
+          "loop_count": 6,
+          "context_tokens": 32000,
+          "verification_tier": "strict",
+          "routed_experts": 8,
+          "draft_budget": 4,
+          "tool_surface": 10
+        },
+        "allow_degraded_modes": null,
+        "allow_variance_for_reproducibility": false,
+        "contract_seal": "dgct:1c6367be9fe245293d7ac71b2b1ada92470e359f12506e3dc5cc4281bf124327"
+      },
+      "receipt": {
+        "schema": "degradation_mode.run_receipt/1",
+        "run_id": "run-a-full-clean",
+        "surface": "gateway_decision",
+        "fleet_id": "fleet-gov-1",
+        "capability_id": "cap-case-a",
+        "mode_label": "full",
+        "declared_label": null,
+        "declared_scope": null,
+        "observed_shape": {
+          "loop_count": 6,
+          "context_tokens": 32000,
+          "verification_tier": "strict",
+          "routed_experts": 8,
+          "draft_budget": 4,
+          "tool_surface": 10
+        },
+        "observed_variance_kinds": [],
+        "recorded_variance_sources": [],
+        "degradation_declaration": null,
+        "recorded_at_utc": "2026-12-27T11:30:00Z",
+        "artifact_digest": null,
+        "receipt_seal": "dgrc:6c3c721e1bde5f227354224b68d28b3cea9f8ba22d40c965387ff8fe75769f69"
+      }
+    },
+    {
+      "run_id": "run-b-declared-faster",
+      "surface": "gateway_decision",
+      "capability_id": "cap-case-a",
+      "contract": {
+        "schema": "degradation_mode.contract_shape/1",
+        "contract_id": "contract-case-a-strict",
+        "capability_id": "cap-case-a",
+        "min_shape": {
+          "loop_count": 6,
+          "context_tokens": 32000,
+          "verification_tier": "strict",
+          "routed_experts": 8,
+          "draft_budget": 4,
+          "tool_surface": 10
+        },
+        "allow_degraded_modes": null,
+        "allow_variance_for_reproducibility": false,
+        "contract_seal": "dgct:1c6367be9fe245293d7ac71b2b1ada92470e359f12506e3dc5cc4281bf124327"
+      },
+      "receipt": {
+        "schema": "degradation_mode.run_receipt/1",
+        "run_id": "run-b-declared-faster",
+        "surface": "gateway_decision",
+        "fleet_id": "fleet-gov-1",
+        "capability_id": "cap-case-a",
+        "mode_label": "faster",
+        "declared_label": null,
+        "declared_scope": null,
+        "observed_shape": {
+          "loop_count": 3,
+          "context_tokens": 32000,
+          "verification_tier": "strict",
+          "routed_experts": 4,
+          "draft_budget": 4,
+          "tool_surface": 10
+        },
+        "observed_variance_kinds": [
+          "residency"
+        ],
+        "recorded_variance_sources": [
+          {
+            "schema": "degradation_mode.variance_source/1",
+            "source_id": "var-residency-1",
+            "kind": "residency",
+            "description": "Dynamic residency eviction across active model slots",
+            "impact_bound": {
+              "status": "interval",
+              "lower": 0.01,
+              "upper": 0.03,
+              "metric": "latency_jitter",
+              "unit": "fraction"
+            },
+            "disclosed_at_utc": "2026-12-27T11:25:00Z",
+            "variance_seal": "dgvr:53c80452a1a155484b2737c1a2d0ea00852ae9d62aef5faab3d41f7e1099bea6"
+          }
+        ],
+        "degradation_declaration": {
+          "schema": "degradation_mode.declaration/1",
+          "run_id": "run-b-declared-faster",
+          "mode_name": "faster",
+          "what_reduced": [
+            "loop_count",
+            "routed_experts"
+          ],
+          "expected_quality_cost": {
+            "status": "interval",
+            "lower": 0.02,
+            "upper": 0.08,
+            "metric": "pass_rate_drop",
+            "unit": "fraction"
+          },
+          "selector": "policy-budget-guard-v1",
+          "selector_kind": "policy",
+          "declared_at_utc": "2026-12-27T11:25:00Z",
+          "notes": "Budget-selected faster mode with disclosed residency variance.",
+          "declaration_seal": "dgdc:6565e7ce39c1f87abf655be5bad3081f358487a6ea924add5c18b5edf471570e"
+        },
+        "recorded_at_utc": "2026-12-27T11:30:00Z",
+        "artifact_digest": null,
+        "receipt_seal": "dgrc:297fd166f4e0f33444361ea5a8023e399ef6d757d45ac72e976ed0fcba38ea8a"
+      }
+    },
+    {
+      "run_id": "run-c-undeclared-reduction",
+      "surface": "evidence_packet",
+      "capability_id": "cap-case-a",
+      "contract": {
+        "schema": "degradation_mode.contract_shape/1",
+        "contract_id": "contract-case-a-strict",
+        "capability_id": "cap-case-a",
+        "min_shape": {
+          "loop_count": 6,
+          "context_tokens": 32000,
+          "verification_tier": "strict",
+          "routed_experts": 8,
+          "draft_budget": 4,
+          "tool_surface": 10
+        },
+        "allow_degraded_modes": null,
+        "allow_variance_for_reproducibility": false,
+        "contract_seal": "dgct:1c6367be9fe245293d7ac71b2b1ada92470e359f12506e3dc5cc4281bf124327"
+      },
+      "receipt": {
+        "schema": "degradation_mode.run_receipt/1",
+        "run_id": "run-c-undeclared-reduction",
+        "surface": "evidence_packet",
+        "fleet_id": "fleet-gov-1",
+        "capability_id": "cap-case-a",
+        "mode_label": "full",
+        "declared_label": "clean",
+        "declared_scope": null,
+        "observed_shape": {
+          "loop_count": 2,
+          "context_tokens": 32000,
+          "verification_tier": "minimal",
+          "routed_experts": 8,
+          "draft_budget": 4,
+          "tool_surface": 10
+        },
+        "observed_variance_kinds": [],
+        "recorded_variance_sources": [],
+        "degradation_declaration": null,
+        "recorded_at_utc": "2026-12-27T11:30:00Z",
+        "artifact_digest": null,
+        "receipt_seal": "dgrc:71fbc412c0700027b799b4d92c8c9bb7864c87b1c2c0ad6199cddbe2d9a051e7"
+      }
+    },
+    {
+      "run_id": "run-d-degraded-blocked-full-contract",
+      "surface": "capability_scorecard",
+      "capability_id": "cap-case-b",
+      "contract": {
+        "schema": "degradation_mode.contract_shape/1",
+        "contract_id": "contract-case-b-allow-faster",
+        "capability_id": "cap-case-b",
+        "min_shape": {
+          "loop_count": 6,
+          "context_tokens": 32000,
+          "verification_tier": "strict",
+          "routed_experts": 8,
+          "draft_budget": 4,
+          "tool_surface": 10
+        },
+        "allow_degraded_modes": {
+          "allowed_modes": [
+            "faster"
+          ],
+          "allowed_reductions": [
+            "loop_count",
+            "routed_experts"
+          ],
+          "require_declaration": true
+        },
+        "allow_variance_for_reproducibility": false,
+        "contract_seal": "dgct:2b79364c092befad50166e0a46485f7b20c762bc169dadae3a8ac3ab066d49cf"
+      },
+      "receipt": {
+        "schema": "degradation_mode.run_receipt/1",
+        "run_id": "run-d-degraded-blocked-full-contract",
+        "surface": "capability_scorecard",
+        "fleet_id": "fleet-gov-1",
+        "capability_id": "cap-case-b",
+        "mode_label": "faster",
+        "declared_label": "verified",
+        "declared_scope": null,
+        "observed_shape": {
+          "loop_count": 4,
+          "context_tokens": 32000,
+          "verification_tier": "strict",
+          "routed_experts": 4,
+          "draft_budget": 4,
+          "tool_surface": 10
+        },
+        "observed_variance_kinds": [],
+        "recorded_variance_sources": [],
+        "degradation_declaration": {
+          "schema": "degradation_mode.declaration/1",
+          "run_id": "run-d-degraded-blocked-full-contract",
+          "mode_name": "faster",
+          "what_reduced": [
+            "loop_count",
+            "routed_experts"
+          ],
+          "expected_quality_cost": {
+            "status": "unknown",
+            "lower": null,
+            "upper": null,
+            "metric": null,
+            "unit": null
+          },
+          "selector": "operator-case-b",
+          "selector_kind": "operator",
+          "declared_at_utc": "2026-12-27T11:25:00Z",
+          "notes": "Allowance permits degraded mode but never satisfies full contract.",
+          "declaration_seal": "dgdc:f3ab69687a5f347368191f30075fa84b948eb37e13d4760edc2cc0c3b9d38a38"
+        },
+        "recorded_at_utc": "2026-12-27T11:30:00Z",
+        "artifact_digest": null,
+        "receipt_seal": "dgrc:60d006c1606014bcc610a67574ed72c1c7eb9778c6f6c18cf2ba032e40065a86"
+      }
+    },
+    {
+      "run_id": "run-e-unrecorded-variance-blocked",
+      "surface": "evidence_packet",
+      "capability_id": "cap-case-a",
+      "contract": {
+        "schema": "degradation_mode.contract_shape/1",
+        "contract_id": "contract-case-a-strict",
+        "capability_id": "cap-case-a",
+        "min_shape": {
+          "loop_count": 6,
+          "context_tokens": 32000,
+          "verification_tier": "strict",
+          "routed_experts": 8,
+          "draft_budget": 4,
+          "tool_surface": 10
+        },
+        "allow_degraded_modes": null,
+        "allow_variance_for_reproducibility": false,
+        "contract_seal": "dgct:1c6367be9fe245293d7ac71b2b1ada92470e359f12506e3dc5cc4281bf124327"
+      },
+      "receipt": {
+        "schema": "degradation_mode.run_receipt/1",
+        "run_id": "run-e-unrecorded-variance-blocked",
+        "surface": "evidence_packet",
+        "fleet_id": "fleet-gov-1",
+        "capability_id": "cap-case-a",
+        "mode_label": "full",
+        "declared_label": "reproducible",
+        "declared_scope": null,
+        "observed_shape": {
+          "loop_count": 6,
+          "context_tokens": 32000,
+          "verification_tier": "strict",
+          "routed_experts": 8,
+          "draft_budget": 4,
+          "tool_surface": 10
+        },
+        "observed_variance_kinds": [
+          "draft_acceptance"
+        ],
+        "recorded_variance_sources": [],
+        "degradation_declaration": null,
+        "recorded_at_utc": "2026-12-27T11:30:00Z",
+        "artifact_digest": null,
+        "receipt_seal": "dgrc:8b306b05ec5eafb22be712b70cfdd262f4965b946e107ea22d399bc9a09f9f1a"
+      }
+    },
+    {
+      "run_id": "run-f-post-hoc-declaration-blocked",
+      "surface": "capability_scorecard",
+      "capability_id": "cap-case-a",
+      "contract": {
+        "schema": "degradation_mode.contract_shape/1",
+        "contract_id": "contract-case-a-strict",
+        "capability_id": "cap-case-a",
+        "min_shape": {
+          "loop_count": 6,
+          "context_tokens": 32000,
+          "verification_tier": "strict",
+          "routed_experts": 8,
+          "draft_budget": 4,
+          "tool_surface": 10
+        },
+        "allow_degraded_modes": null,
+        "allow_variance_for_reproducibility": false,
+        "contract_seal": "dgct:1c6367be9fe245293d7ac71b2b1ada92470e359f12506e3dc5cc4281bf124327"
+      },
+      "receipt": {
+        "schema": "degradation_mode.run_receipt/1",
+        "run_id": "run-f-post-hoc-declaration-blocked",
+        "surface": "capability_scorecard",
+        "fleet_id": "fleet-gov-1",
+        "capability_id": "cap-case-a",
+        "mode_label": "standard",
+        "declared_label": "safe",
+        "declared_scope": null,
+        "observed_shape": {
+          "loop_count": 6,
+          "context_tokens": 8000,
+          "verification_tier": "strict",
+          "routed_experts": 8,
+          "draft_budget": 4,
+          "tool_surface": 10
+        },
+        "observed_variance_kinds": [],
+        "recorded_variance_sources": [],
+        "degradation_declaration": {
+          "schema": "degradation_mode.declaration/1",
+          "run_id": "run-f-post-hoc-declaration-blocked",
+          "mode_name": "faster",
+          "what_reduced": [
+            "context_tokens"
+          ],
+          "expected_quality_cost": {
+            "status": "interval",
+            "lower": 0.05,
+            "upper": 0.15,
+            "metric": "recall_drop",
+            "unit": "fraction"
+          },
+          "selector": "budget-posthoc",
+          "selector_kind": "budget",
+          "declared_at_utc": "2026-12-27T11:45:00Z",
+          "notes": "Post-hoc declaration stamped after receipt must fail closed.",
+          "declaration_seal": "dgdc:1700586e0dedad72f65006209d2baa608bb935e4781caafa8dd413218497e9f3"
+        },
+        "recorded_at_utc": "2026-12-27T11:30:00Z",
+        "artifact_digest": null,
+        "receipt_seal": "dgrc:7519008c3ce8b81fe2e080a1754df21022b03540148f3ddfc4c90a9d4c8be5af"
+      }
+    }
+  ]
+}

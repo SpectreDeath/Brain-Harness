@@ -1,0 +1,146 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "degradation_mode_kg_chain",
+  "description": "Evaluate declared degradation modes & variance disclosures (full clean, declared faster mode with variance, undeclared reduction blocked, degraded blocked from full contract, unrecorded variance blocked, post-hoc declaration blocked) across gateway_decision, capability_scorecard, and evidence_packet surfaces and fuse source-rederived verdicts verbatim into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify declared faster-mode quality cost/selector claims, shape-over-label undeclared reduction blocking, variance disclosure & reproducibility gating, post-hoc declaration detection, and verbatim source-rederived KG fusion.",
+    "tags": [
+      "degradation-mode",
+      "variance-disclosure",
+      "gateway-decision",
+      "capability-scorecard",
+      "evidence-packet",
+      "promotion-gate",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-27T12:00:00Z",
+    "last_receipt_id": "compb:d64ffa9801d98637c38a45d5574e072939a1b4a29c9df47969dcc88eb45de3d4",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "degradation_mode",
+      "harness": "harness-runtime-governor",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "degradation-mode",
+        "conn:runtime-governor-degradation-mode-manifest-json",
+        "--as-of",
+        "2026-12-27T12:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "degradation_mode_summary",
+      "harness": "harness-runtime-governor",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "degradation-mode",
+        "conn:runtime-governor-degradation-mode-manifest-json",
+        "--as-of",
+        "2026-12-27T12:00:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of declared degradation modes, undeclared reductions, variance disclosures, promotion gates, and wired surface projections."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.degradation_mode.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "degradation_mode_triples": {
+          "from": "degradation_mode.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused source-rederived degradation mode verdicts, variance disclosures, contradictions, and absence_claimable=false KG triples."
+    }
+  ],
+  "effects_strict": true
+}

@@ -75,6 +75,7 @@ from gov_core import (
     run_prefetch_staging_manifest,
     run_sync_sequence_manifest,
     run_preflight_plan_manifest,
+    run_degradation_mode_manifest,
 )
 from gov_core.io_guard import bounded_read_json
 from gov_runtime import PrivateGitSnapshots
@@ -1003,6 +1004,30 @@ def cmd_preflight_plan(
 ) -> None:
     """Evaluate preflight plan & per-surface connect check across budget_ledger, capability_contracts, and probe_certify with source-rederived KG export."""
     report = run_preflight_plan_manifest(
+        manifest,
+        as_of_utc=as_of,
+        budgets=Budgets(),
+    )
+    if detail == "summary":
+        emit_json({k: v for k, v in report.items() if k not in ("bundle", "kg_triples")}, output)
+    else:
+        emit_json(deliver_budgeted_result(report, detail=detail), output)
+
+
+@cli.command("degradation-mode")
+@click.argument("manifest", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--as-of", default=None, help="Explicit UTC evaluation timestamp (YYYY-MM-DDTHH:MM:SSZ).")
+@click.option("--detail", type=click.Choice(["auto", "summary", "complete"]), default="summary", show_default=True)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_degradation_mode(
+    manifest: Path,
+    as_of: str | None,
+    detail: str,
+    output: Path | None,
+) -> None:
+    """Evaluate declared degradation modes & variance disclosures across gateway_decision, capability_scorecard, and evidence_packet with source-rederived KG export."""
+    report = run_degradation_mode_manifest(
         manifest,
         as_of_utc=as_of,
         budgets=Budgets(),

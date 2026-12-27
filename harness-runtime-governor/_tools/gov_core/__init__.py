@@ -86,6 +86,13 @@ from .preflight_plan import (
     evaluate_preflight_plan_manifest,
     run_preflight_plan_manifest,
 )
+from .degradation_mode import (
+    DEGRADATION_MODE_FACET_SCHEMA,
+    DEGRADATION_MODE_MANIFEST_SCHEMA,
+    DEGRADATION_MODE_PIPELINE_REPORT_SCHEMA,
+    evaluate_degradation_mode_manifest,
+    run_degradation_mode_manifest,
+)
 from .destructive_guard import (
     DESTRUCTIVE_GUARD_REPORT_SCHEMA,
     DESTRUCTIVE_GUARD_SCHEMA,
@@ -779,5 +786,10 @@ __all__ = [
     "PREFLIGHT_PLAN_PIPELINE_REPORT_SCHEMA",
     "evaluate_preflight_plan_manifest",
     "run_preflight_plan_manifest",
+    "DEGRADATION_MODE_FACET_SCHEMA",
+    "DEGRADATION_MODE_MANIFEST_SCHEMA",
+    "DEGRADATION_MODE_PIPELINE_REPORT_SCHEMA",
+    "evaluate_degradation_mode_manifest",
+    "run_degradation_mode_manifest",
     "wrap_untrusted_output",
 ]

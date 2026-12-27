@@ -2953,7 +2953,8 @@
         "regime-defaults",
         "prefetch-staging",
         "sync-sequence",
-        "preflight-plan"
+        "preflight-plan",
+        "degradation-mode"
       ],
       "domain_tags": [
         "runtime",
@@ -9068,6 +9069,17 @@
       "description": "Compile a declared text corpus into a sealed candidate skill proposal (never active, never self-promoting, absence_claimable=false) with attribution, freshness, dedup, flagged-content, and contradiction checks, then fuse provenance triples into the Knowledge Graph.",
       "harnesses": [
         "harness-skill-factory",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
+      "recipe_id": "degradation_mode_kg_chain",
+      "path": "recipes/degradation_mode_kg_chain.json",
+      "description": "Evaluate declared degradation modes & variance disclosures (full clean, declared faster mode with variance, undeclared reduction blocked, degraded blocked from full contract, unrecorded variance blocked, post-hoc declaration blocked) across gateway_decision, capability_scorecard, and evidence_packet surfaces and fuse source-rederived verdicts verbatim into the Knowledge Graph.",
+      "harnesses": [
+        "harness-runtime-governor",
+        "harness-runtime-governor",
         "harness-knowledge-graph",
         "harness-knowledge-graph"
       ]
@@ -16049,5 +16061,5 @@
       }
     }
   ],
-  "landscape_sha256": "929acc1040b10ed2dec47516cab314d351c1530c7338d10aeeba3f8949e9fa57"
+  "landscape_sha256": "e9c5b2405fe49ca1057d0f2e4952cb1a26aca269b1895914a4ea79a2eb9a5bc7"
 }

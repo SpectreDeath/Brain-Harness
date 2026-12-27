@@ -1,8 +1,8 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 72,
-  "updated_at_utc": "2026-12-27T00:15:00Z",
+  "connection_count": 73,
+  "updated_at_utc": "2026-12-27T12:00:00Z",
   "roots": [],
   "connections": [
     {
@@ -515,6 +515,17 @@
       "description": "Bound fixture harness-runtime-governor/fixtures/confinement_manifest.json",
       "expected_sha256": "0612fa29ed944956def8aba8c8671355521abec85cff06994c7ea3ea0078c569",
       "bound_at_utc": "2026-12-26T14:15:00Z"
+    },
+    {
+      "name": "runtime-governor-degradation-mode-manifest-json",
+      "ref": "conn:runtime-governor-degradation-mode-manifest-json",
+      "kind": "json",
+      "root_id": null,
+      "path": "harness-runtime-governor/fixtures/degradation_mode_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-runtime-governor/fixtures/degradation_mode_manifest.json",
+      "expected_sha256": "5a3777ff63586d3acd52a2e3a9393ca01996220da4b4badd2a7502b70166b7c2",
+      "bound_at_utc": "2026-12-27T12:00:00Z"
     },
     {
       "name": "runtime-governor-destructive-guard-manifest-json",
