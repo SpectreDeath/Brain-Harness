@@ -1,7 +1,7 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 82,
+  "connection_count": 83,
   "updated_at_utc": "2026-12-27T17:00:00Z",
   "roots": [],
   "connections": [
@@ -799,6 +799,17 @@
       "description": "Bound fixture harness-runtime-governor/fixtures/task_workspace_manifest.json",
       "expected_sha256": "dc41a5d77b2bb15a915785f8fcb2fbfd44f38dcd60db64250f410a210f13e4d6",
       "bound_at_utc": "2026-12-25T16:15:00Z"
+    },
+    {
+      "name": "runtime-governor-three-way-update-manifest-json",
+      "ref": "conn:runtime-governor-three-way-update-manifest-json",
+      "kind": "json",
+      "root_id": null,
+      "path": "harness-runtime-governor/fixtures/three_way_update_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-runtime-governor/fixtures/three_way_update_manifest.json (t3os #3 three-way update reconciliation)",
+      "expected_sha256": "bcbb62a4549acf7f68831b661de79b6c18c0ecf57b117b56befc994cb659206f",
+      "bound_at_utc": "2026-12-27T12:00:00Z"
     },
     {
       "name": "runtime-governor-time-window-manifest-json",

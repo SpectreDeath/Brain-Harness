@@ -400,3 +400,14 @@ entrypoints:
         fixtures/credential_blast_radius_manifest.json --as-of 2026-12-27T12:00:00Z --detail summary
       workdir: .
       expected_output: Case-CredentialBlastRadius-1
+  three-way-update-fixtures:
+    description: Evaluate three-way update reconciliation preserving local changes,
+      deletions, disabled services, append-only history, backup manifests, doctor
+      before/after checks, declined versions, and version-scoped consent across
+      task_workspace, sync_sequence, and policy_compile with source-rederived KG export.
+    write_path: false
+    steps:
+    - command: python .agents/skills/shim-harness-governor/scripts/gov_cli.py three-way-update
+        fixtures/three_way_update_manifest.json --as-of 2026-12-27T12:00:00Z --detail summary
+      workdir: .
+      expected_output: Case-ThreeWayUpdate-1

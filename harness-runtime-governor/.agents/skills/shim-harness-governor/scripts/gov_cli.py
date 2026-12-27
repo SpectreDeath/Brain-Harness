@@ -85,6 +85,7 @@ from gov_core import (
     run_lod_aggregation_manifest,
     run_plan_bound_consent_manifest,
     run_credential_blast_radius_manifest,
+    run_three_way_update_manifest,
 )
 from gov_core.io_guard import bounded_read_json
 from gov_runtime import PrivateGitSnapshots
@@ -1253,6 +1254,30 @@ def cmd_credential_blast_radius(
 ) -> None:
     """Evaluate credential blast-radius and revocation ledger across confinement, injection_shield, and policy_compile with source-rederived KG export."""
     report = run_credential_blast_radius_manifest(
+        manifest,
+        as_of_utc=as_of,
+        budgets=Budgets(),
+    )
+    if detail == "summary":
+        emit_json({k: v for k, v in report.items() if k not in ("bundle", "kg_triples")}, output)
+    else:
+        emit_json(deliver_budgeted_result(report, detail=detail), output)
+
+
+@cli.command("three-way-update")
+@click.argument("manifest", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--as-of", type=str, default=None, help="Override manifest as_of_utc (strict ISO-8601 UTC).")
+@click.option("--detail", type=click.Choice(["auto", "summary", "complete"]), default="summary", show_default=True)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_three_way_update(
+    manifest: Path,
+    as_of: str | None,
+    detail: str,
+    output: Path | None,
+) -> None:
+    """Evaluate three-way update reconciliation preserving local change across task_workspace, sync_sequence, and policy_compile with source-rederived KG export."""
+    report = run_three_way_update_manifest(
         manifest,
         as_of_utc=as_of,
         budgets=Budgets(),

@@ -1,0 +1,689 @@
+{
+  "schema": "gov_core.three_way_update_manifest/1",
+  "case_id": "Case-ThreeWayUpdate-1",
+  "as_of_utc": "2026-12-27T12:00:00Z",
+  "fleet_id": "fleet-gov-1",
+  "notes": "Synthetic generic-label fixture for three-way update reconciliation across task_workspace, sync_sequence, and policy_compile (t3os #3).",
+  "cases": [
+    {
+      "run_id": "run-a-complete-reconciled",
+      "surface": "task_workspace",
+      "base_version": "1.0.0",
+      "target_version": "1.1.0",
+      "items": [
+        {
+          "schema": "three_way_update.item/1",
+          "item_id": "item-a1",
+          "path_label": "cfg/item-a1.conf",
+          "item_kind": "config",
+          "base_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "incoming_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+          "local_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "base_enabled": null,
+          "incoming_enabled": null,
+          "local_enabled": null,
+          "requires_restart": false,
+          "item_seal": "twui:53443099d85eaebd24f334f9ac586515374ecb9a5ac6efa52daa3f589542a8a3"
+        },
+        {
+          "schema": "three_way_update.item/1",
+          "item_id": "item-a2",
+          "path_label": "cfg/item-a2.conf",
+          "item_kind": "config",
+          "base_digest": null,
+          "incoming_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+          "local_digest": null,
+          "base_enabled": null,
+          "incoming_enabled": null,
+          "local_enabled": null,
+          "requires_restart": false,
+          "item_seal": "twui:54d2c0f0e750237ec3b521c0fcaac2351d804af7d22ed18b049d14c41d658d00"
+        },
+        {
+          "schema": "three_way_update.item/1",
+          "item_id": "item-a3",
+          "path_label": "cfg/item-a3.conf",
+          "item_kind": "file",
+          "base_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "incoming_digest": null,
+          "local_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "base_enabled": null,
+          "incoming_enabled": null,
+          "local_enabled": null,
+          "requires_restart": false,
+          "item_seal": "twui:943c68e172d7797983d09ad7db89e9f80cc9b9c0658897e43d8d95bbf7a71077"
+        },
+        {
+          "schema": "three_way_update.item/1",
+          "item_id": "item-a4",
+          "path_label": "cfg/item-a4.conf",
+          "item_kind": "file",
+          "base_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "incoming_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "local_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "base_enabled": null,
+          "incoming_enabled": null,
+          "local_enabled": null,
+          "requires_restart": false,
+          "item_seal": "twui:acb51346f97ec2e420c81552de3f8d649c76e5eb8112b406fa738e99b886271a"
+        }
+      ],
+      "history": [
+        {
+          "schema": "three_way_update.history_event/1",
+          "event_id": "ev-a1",
+          "order": 1,
+          "event_kind": "started",
+          "version": "1.1.0",
+          "item_id": null,
+          "reason": null,
+          "recorded_at_utc": "2026-12-27T10:30:00Z",
+          "event_seal": "twuh:4a50b5764855cc09d99c2ad1d469b047afdef91f8b8110ca06aac08a1efa1b82"
+        },
+        {
+          "schema": "three_way_update.history_event/1",
+          "event_id": "ev-a2",
+          "order": 2,
+          "event_kind": "applied",
+          "version": "1.1.0",
+          "item_id": "item-a1",
+          "reason": null,
+          "recorded_at_utc": "2026-12-27T10:00:00Z",
+          "event_seal": "twuh:7cdedbae344a64ef76d9474ffe1e7530360211f9c91f2d25cc2041c8496e91d9"
+        }
+      ],
+      "backup_manifest": {
+        "schema": "three_way_update.backup_manifest/1",
+        "backup_id": "bk-case-a",
+        "target_version": "1.1.0",
+        "created_at_utc": "2026-12-27T10:00:00Z",
+        "items": [
+          {
+            "item_id": "item-a1",
+            "pre_change_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          },
+          {
+            "item_id": "item-a2",
+            "pre_change_digest": null
+          },
+          {
+            "item_id": "item-a3",
+            "pre_change_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          }
+        ],
+        "added_items": [
+          "item-a2"
+        ],
+        "backup_seal": "twub:a08bdf2ef0a469ceb28ca618681b5b69acdf54d8d46b85776921f336604b4bea"
+      },
+      "consent": {
+        "schema": "three_way_update.consent/1",
+        "consent_id": "consent-u-11",
+        "consent_version": "1.1.0",
+        "approver_label": "operator-1",
+        "approved_at_utc": "2026-12-27T10:00:00Z",
+        "expires_at_utc": "2026-12-27T20:00:00Z",
+        "consent_seal": "twuc:b7294b44d0c35a9a11d0a3ea6387dc57e7eb6d933373fa29373f6e08ae1836c5"
+      },
+      "doctor_before": [
+        {
+          "schema": "three_way_update.doctor_check/1",
+          "check_id": "chk-1",
+          "status": "pass",
+          "detail": "ok"
+        }
+      ],
+      "doctor_after": [
+        {
+          "schema": "three_way_update.doctor_check/1",
+          "check_id": "chk-1",
+          "status": "pass",
+          "detail": "ok"
+        }
+      ],
+      "policy": {
+        "schema": "three_way_update.policy/1",
+        "allow_overwrite_local_change": false,
+        "allow_resurrect_deleted": false,
+        "allow_reenable_disabled_service": false,
+        "allow_reoffer_declined_version": false,
+        "allow_cross_version_consent": false,
+        "allow_in_session_restart": false,
+        "allow_missing_backup": false,
+        "allow_dropped_history": false,
+        "allow_unknown_as_clean": false,
+        "allow_subset_as_whole": false,
+        "skip_item_seal": false,
+        "skip_history_seal": false,
+        "trust_label": false,
+        "max_items": 256,
+        "max_history_events": 1000,
+        "max_doctor_checks": 128,
+        "max_record_age_seconds": 604800,
+        "max_consent_ttl_seconds": 86400
+      }
+    },
+    {
+      "run_id": "run-b-partial-local-edit-and-deleted",
+      "surface": "task_workspace",
+      "base_version": "1.0.0",
+      "target_version": "1.1.0",
+      "items": [
+        {
+          "schema": "three_way_update.item/1",
+          "item_id": "item-b1",
+          "path_label": "cfg/item-b1.conf",
+          "item_kind": "config",
+          "base_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "incoming_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+          "local_digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "base_enabled": null,
+          "incoming_enabled": null,
+          "local_enabled": null,
+          "requires_restart": false,
+          "item_seal": "twui:ca6ff550775030369f07d3737940ad4510d0102077487b9fc1bd1c5c2ad3290e"
+        },
+        {
+          "schema": "three_way_update.item/1",
+          "item_id": "item-b2",
+          "path_label": "cfg/item-b2.conf",
+          "item_kind": "file",
+          "base_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "incoming_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+          "local_digest": null,
+          "base_enabled": null,
+          "incoming_enabled": null,
+          "local_enabled": null,
+          "requires_restart": false,
+          "item_seal": "twui:e852a071d35272f3d222edcf304857bdb6e81028e4ae6aee913e4b87ebabbcfa"
+        },
+        {
+          "schema": "three_way_update.item/1",
+          "item_id": "item-b3",
+          "path_label": "cfg/item-b3.conf",
+          "item_kind": "file",
+          "base_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "incoming_digest": null,
+          "local_digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "base_enabled": null,
+          "incoming_enabled": null,
+          "local_enabled": null,
+          "requires_restart": false,
+          "item_seal": "twui:27fba8666432967f10a8fe5e9573a79279fbc6742fa98bb471e6c4550a4c8f40"
+        }
+      ],
+      "doctor_before": [
+        {
+          "schema": "three_way_update.doctor_check/1",
+          "check_id": "chk-1",
+          "status": "pass",
+          "detail": "ok"
+        }
+      ],
+      "doctor_after": [
+        {
+          "schema": "three_way_update.doctor_check/1",
+          "check_id": "chk-1",
+          "status": "pass",
+          "detail": "ok"
+        }
+      ],
+      "policy": {
+        "schema": "three_way_update.policy/1",
+        "allow_overwrite_local_change": false,
+        "allow_resurrect_deleted": false,
+        "allow_reenable_disabled_service": false,
+        "allow_reoffer_declined_version": false,
+        "allow_cross_version_consent": false,
+        "allow_in_session_restart": false,
+        "allow_missing_backup": false,
+        "allow_dropped_history": false,
+        "allow_unknown_as_clean": false,
+        "allow_subset_as_whole": false,
+        "skip_item_seal": false,
+        "skip_history_seal": false,
+        "trust_label": false,
+        "max_items": 256,
+        "max_history_events": 1000,
+        "max_doctor_checks": 128,
+        "max_record_age_seconds": 604800,
+        "max_consent_ttl_seconds": 86400
+      },
+      "declared_label": "clean"
+    },
+    {
+      "run_id": "run-c-partial-disabled-service-stays-off",
+      "surface": "policy_compile",
+      "base_version": "1.0.0",
+      "target_version": "1.1.0",
+      "items": [
+        {
+          "schema": "three_way_update.item/1",
+          "item_id": "item-c1",
+          "path_label": "svc/timer-c1",
+          "item_kind": "service_timer",
+          "base_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "incoming_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+          "local_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "base_enabled": true,
+          "incoming_enabled": true,
+          "local_enabled": false,
+          "requires_restart": false,
+          "item_seal": "twui:22f1e82c868828e618608aa72b0ee3b38d8609d64593e92f3673abc9441da77b"
+        }
+      ],
+      "doctor_before": [
+        {
+          "schema": "three_way_update.doctor_check/1",
+          "check_id": "chk-1",
+          "status": "pass",
+          "detail": "ok"
+        }
+      ],
+      "doctor_after": [
+        {
+          "schema": "three_way_update.doctor_check/1",
+          "check_id": "chk-1",
+          "status": "pass",
+          "detail": "ok"
+        }
+      ],
+      "policy": {
+        "schema": "three_way_update.policy/1",
+        "allow_overwrite_local_change": false,
+        "allow_resurrect_deleted": false,
+        "allow_reenable_disabled_service": false,
+        "allow_reoffer_declined_version": false,
+        "allow_cross_version_consent": false,
+        "allow_in_session_restart": false,
+        "allow_missing_backup": false,
+        "allow_dropped_history": false,
+        "allow_unknown_as_clean": false,
+        "allow_subset_as_whole": false,
+        "skip_item_seal": false,
+        "skip_history_seal": false,
+        "trust_label": false,
+        "max_items": 256,
+        "max_history_events": 1000,
+        "max_doctor_checks": 128,
+        "max_record_age_seconds": 604800,
+        "max_consent_ttl_seconds": 86400
+      }
+    },
+    {
+      "run_id": "run-d-partial-interrupted-resume-pending-restart",
+      "surface": "sync_sequence",
+      "base_version": "1.0.0",
+      "target_version": "1.1.0",
+      "items": [
+        {
+          "schema": "three_way_update.item/1",
+          "item_id": "item-d1",
+          "path_label": "cfg/item-d1.conf",
+          "item_kind": "file",
+          "base_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "incoming_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+          "local_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+          "base_enabled": null,
+          "incoming_enabled": null,
+          "local_enabled": null,
+          "requires_restart": false,
+          "item_seal": "twui:4d84e9656d4fc9170fe7a4be398a52bb41b2444e26a9bfe7ed762f3c4882b80c"
+        },
+        {
+          "schema": "three_way_update.item/1",
+          "item_id": "item-d2",
+          "path_label": "svc/item-d2",
+          "item_kind": "file",
+          "base_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "incoming_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+          "local_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "base_enabled": null,
+          "incoming_enabled": null,
+          "local_enabled": null,
+          "requires_restart": true,
+          "item_seal": "twui:87f1caffee52a4ebfd2739b8771c827b0aec154e0c71b935fdc9858b1fd7ad8c"
+        }
+      ],
+      "history": [
+        {
+          "schema": "three_way_update.history_event/1",
+          "event_id": "ev-d1",
+          "order": 1,
+          "event_kind": "started",
+          "version": "1.1.0",
+          "item_id": null,
+          "reason": null,
+          "recorded_at_utc": "2026-12-27T10:00:00Z",
+          "event_seal": "twuh:220c8f16b2cb3c2877cc2a44e14ed754044a918169b86158f45134fca7c94840"
+        },
+        {
+          "schema": "three_way_update.history_event/1",
+          "event_id": "ev-d2",
+          "order": 2,
+          "event_kind": "applied",
+          "version": "1.1.0",
+          "item_id": "item-d1",
+          "reason": null,
+          "recorded_at_utc": "2026-12-27T10:30:00Z",
+          "event_seal": "twuh:6cd8bd95da95c39765c40a960ac4d11dc9ff5f2dc26a1af8a86b5bd282ed892d"
+        },
+        {
+          "schema": "three_way_update.history_event/1",
+          "event_id": "ev-d3",
+          "order": 3,
+          "event_kind": "stopped_with_state",
+          "version": "1.1.0",
+          "item_id": null,
+          "reason": "interrupted",
+          "recorded_at_utc": "2026-12-27T10:30:00Z",
+          "event_seal": "twuh:bb4ea4fc83bb0de3f8552034694b90722f08d5f55f532bd850d78af9392b1746"
+        },
+        {
+          "schema": "three_way_update.history_event/1",
+          "event_id": "ev-d4",
+          "order": 4,
+          "event_kind": "pending_restart",
+          "version": "1.1.0",
+          "item_id": "item-d2",
+          "reason": "restart_deferred",
+          "recorded_at_utc": "2026-12-27T10:30:00Z",
+          "event_seal": "twuh:394ff2801633ab8aef0036721af89281a4766835b012b5b748c3051fb59462ce"
+        }
+      ],
+      "backup_manifest": {
+        "schema": "three_way_update.backup_manifest/1",
+        "backup_id": "bk-case-d",
+        "target_version": "1.1.0",
+        "created_at_utc": "2026-12-27T10:00:00Z",
+        "items": [
+          {
+            "item_id": "item-d2",
+            "pre_change_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          }
+        ],
+        "added_items": [],
+        "backup_seal": "twub:d47a62519f2f6908d5c20a6e944004eaaaf998ff48af3e31e7026b7f8e140199"
+      },
+      "consent": {
+        "schema": "three_way_update.consent/1",
+        "consent_id": "consent-u-11",
+        "consent_version": "1.1.0",
+        "approver_label": "operator-1",
+        "approved_at_utc": "2026-12-27T10:00:00Z",
+        "expires_at_utc": "2026-12-27T20:00:00Z",
+        "consent_seal": "twuc:b7294b44d0c35a9a11d0a3ea6387dc57e7eb6d933373fa29373f6e08ae1836c5"
+      },
+      "doctor_before": [
+        {
+          "schema": "three_way_update.doctor_check/1",
+          "check_id": "chk-1",
+          "status": "pass",
+          "detail": "ok"
+        }
+      ],
+      "doctor_after": [
+        {
+          "schema": "three_way_update.doctor_check/1",
+          "check_id": "chk-1",
+          "status": "pass",
+          "detail": "ok"
+        }
+      ],
+      "policy": {
+        "schema": "three_way_update.policy/1",
+        "allow_overwrite_local_change": false,
+        "allow_resurrect_deleted": false,
+        "allow_reenable_disabled_service": false,
+        "allow_reoffer_declined_version": false,
+        "allow_cross_version_consent": false,
+        "allow_in_session_restart": false,
+        "allow_missing_backup": false,
+        "allow_dropped_history": false,
+        "allow_unknown_as_clean": false,
+        "allow_subset_as_whole": false,
+        "skip_item_seal": false,
+        "skip_history_seal": false,
+        "trust_label": false,
+        "max_items": 256,
+        "max_history_events": 1000,
+        "max_doctor_checks": 128,
+        "max_record_age_seconds": 604800,
+        "max_consent_ttl_seconds": 86400
+      }
+    },
+    {
+      "run_id": "run-e-unknown-missing-items",
+      "surface": "policy_compile",
+      "base_version": "1.0.0",
+      "target_version": "1.1.0",
+      "items": null,
+      "policy": {
+        "schema": "three_way_update.policy/1",
+        "allow_overwrite_local_change": false,
+        "allow_resurrect_deleted": false,
+        "allow_reenable_disabled_service": false,
+        "allow_reoffer_declined_version": false,
+        "allow_cross_version_consent": false,
+        "allow_in_session_restart": false,
+        "allow_missing_backup": false,
+        "allow_dropped_history": false,
+        "allow_unknown_as_clean": false,
+        "allow_subset_as_whole": false,
+        "skip_item_seal": false,
+        "skip_history_seal": false,
+        "trust_label": false,
+        "max_items": 256,
+        "max_history_events": 1000,
+        "max_doctor_checks": 128,
+        "max_record_age_seconds": 604800,
+        "max_consent_ttl_seconds": 86400
+      }
+    },
+    {
+      "run_id": "run-f-partial-unknown-digest-ask",
+      "surface": "policy_compile",
+      "base_version": "1.0.0",
+      "target_version": "1.1.0",
+      "items": [
+        {
+          "schema": "three_way_update.item/1",
+          "item_id": "item-f1",
+          "path_label": "cfg/item-f1.conf",
+          "item_kind": "file",
+          "base_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "incoming_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+          "local_digest": "unknown",
+          "base_enabled": null,
+          "incoming_enabled": null,
+          "local_enabled": null,
+          "requires_restart": false,
+          "item_seal": "twui:f95d072f82be14562be53f74eb216ef9c49512dd66714ccb6e30db41a6eefae5"
+        }
+      ],
+      "doctor_before": [
+        {
+          "schema": "three_way_update.doctor_check/1",
+          "check_id": "chk-1",
+          "status": "pass",
+          "detail": "ok"
+        }
+      ],
+      "doctor_after": [
+        {
+          "schema": "three_way_update.doctor_check/1",
+          "check_id": "chk-1",
+          "status": "pass",
+          "detail": "ok"
+        }
+      ],
+      "policy": {
+        "schema": "three_way_update.policy/1",
+        "allow_overwrite_local_change": false,
+        "allow_resurrect_deleted": false,
+        "allow_reenable_disabled_service": false,
+        "allow_reoffer_declined_version": false,
+        "allow_cross_version_consent": false,
+        "allow_in_session_restart": false,
+        "allow_missing_backup": false,
+        "allow_dropped_history": false,
+        "allow_unknown_as_clean": false,
+        "allow_subset_as_whole": false,
+        "skip_item_seal": false,
+        "skip_history_seal": false,
+        "trust_label": false,
+        "max_items": 256,
+        "max_history_events": 1000,
+        "max_doctor_checks": 128,
+        "max_record_age_seconds": 604800,
+        "max_consent_ttl_seconds": 86400
+      }
+    },
+    {
+      "run_id": "run-g-blocked-declined-version",
+      "surface": "sync_sequence",
+      "base_version": "1.0.0",
+      "target_version": "1.1.0",
+      "items": [
+        {
+          "schema": "three_way_update.item/1",
+          "item_id": "item-a4",
+          "path_label": "cfg/item-a4.conf",
+          "item_kind": "file",
+          "base_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "incoming_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "local_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "base_enabled": null,
+          "incoming_enabled": null,
+          "local_enabled": null,
+          "requires_restart": false,
+          "item_seal": "twui:acb51346f97ec2e420c81552de3f8d649c76e5eb8112b406fa738e99b886271a"
+        }
+      ],
+      "declined_versions": [
+        {
+          "schema": "three_way_update.declined_version/1",
+          "version": "1.1.0",
+          "declined_at_utc": "2026-12-27T10:00:00Z",
+          "reason": "operator declined",
+          "decline_seal": "twud:877b5bbc9547adffd49b5d39833adc93d8ca2988ad6fb4f6084ea04dbe418e7e"
+        }
+      ],
+      "doctor_before": [
+        {
+          "schema": "three_way_update.doctor_check/1",
+          "check_id": "chk-1",
+          "status": "pass",
+          "detail": "ok"
+        }
+      ],
+      "doctor_after": [
+        {
+          "schema": "three_way_update.doctor_check/1",
+          "check_id": "chk-1",
+          "status": "pass",
+          "detail": "ok"
+        }
+      ],
+      "policy": {
+        "schema": "three_way_update.policy/1",
+        "allow_overwrite_local_change": false,
+        "allow_resurrect_deleted": false,
+        "allow_reenable_disabled_service": false,
+        "allow_reoffer_declined_version": false,
+        "allow_cross_version_consent": false,
+        "allow_in_session_restart": false,
+        "allow_missing_backup": false,
+        "allow_dropped_history": false,
+        "allow_unknown_as_clean": false,
+        "allow_subset_as_whole": false,
+        "skip_item_seal": false,
+        "skip_history_seal": false,
+        "trust_label": false,
+        "max_items": 256,
+        "max_history_events": 1000,
+        "max_doctor_checks": 128,
+        "max_record_age_seconds": 604800,
+        "max_consent_ttl_seconds": 86400
+      }
+    },
+    {
+      "run_id": "run-h-blocked-backup-missing-and-doctor-worsened",
+      "surface": "task_workspace",
+      "base_version": "1.0.0",
+      "target_version": "1.1.0",
+      "items": [
+        {
+          "schema": "three_way_update.item/1",
+          "item_id": "item-a1",
+          "path_label": "cfg/item-a1.conf",
+          "item_kind": "config",
+          "base_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "incoming_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+          "local_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "base_enabled": null,
+          "incoming_enabled": null,
+          "local_enabled": null,
+          "requires_restart": false,
+          "item_seal": "twui:53443099d85eaebd24f334f9ac586515374ecb9a5ac6efa52daa3f589542a8a3"
+        }
+      ],
+      "backup_manifest": {
+        "schema": "three_way_update.backup_manifest/1",
+        "backup_id": "bk-case-h",
+        "target_version": "1.1.0",
+        "created_at_utc": "2026-12-27T10:00:00Z",
+        "items": [],
+        "added_items": [],
+        "backup_seal": "twub:da26e0a54f558aa37b77d4a3f6ab33eb0656581857c974eea3bcd5a3e714b595"
+      },
+      "consent": {
+        "schema": "three_way_update.consent/1",
+        "consent_id": "consent-u-11",
+        "consent_version": "1.1.0",
+        "approver_label": "operator-1",
+        "approved_at_utc": "2026-12-27T10:00:00Z",
+        "expires_at_utc": "2026-12-27T20:00:00Z",
+        "consent_seal": "twuc:b7294b44d0c35a9a11d0a3ea6387dc57e7eb6d933373fa29373f6e08ae1836c5"
+      },
+      "doctor_before": [
+        {
+          "schema": "three_way_update.doctor_check/1",
+          "check_id": "chk-1",
+          "status": "pass",
+          "detail": "ok"
+        }
+      ],
+      "doctor_after": [
+        {
+          "schema": "three_way_update.doctor_check/1",
+          "check_id": "chk-1",
+          "status": "fail",
+          "detail": "regression"
+        }
+      ],
+      "policy": {
+        "schema": "three_way_update.policy/1",
+        "allow_overwrite_local_change": false,
+        "allow_resurrect_deleted": false,
+        "allow_reenable_disabled_service": false,
+        "allow_reoffer_declined_version": false,
+        "allow_cross_version_consent": false,
+        "allow_in_session_restart": false,
+        "allow_missing_backup": false,
+        "allow_dropped_history": false,
+        "allow_unknown_as_clean": false,
+        "allow_subset_as_whole": false,
+        "skip_item_seal": false,
+        "skip_history_seal": false,
+        "trust_label": false,
+        "max_items": 256,
+        "max_history_events": 1000,
+        "max_doctor_checks": 128,
+        "max_record_age_seconds": 604800,
+        "max_consent_ttl_seconds": 86400
+      },
+      "declared_label": "verified"
+    }
+  ]
+}

@@ -156,6 +156,13 @@ from .credential_blast_radius import (
     evaluate_credential_blast_radius_manifest,
     run_credential_blast_radius_manifest,
 )
+from .three_way_update import (
+    THREE_WAY_UPDATE_FACET_SCHEMA,
+    THREE_WAY_UPDATE_MANIFEST_SCHEMA,
+    THREE_WAY_UPDATE_PIPELINE_REPORT_SCHEMA,
+    evaluate_three_way_update_manifest,
+    run_three_way_update_manifest,
+)
 from .destructive_guard import (
     DESTRUCTIVE_GUARD_REPORT_SCHEMA,
     DESTRUCTIVE_GUARD_SCHEMA,
@@ -899,5 +906,10 @@ __all__ = [
     "CREDENTIAL_BLAST_RADIUS_PIPELINE_REPORT_SCHEMA",
     "evaluate_credential_blast_radius_manifest",
     "run_credential_blast_radius_manifest",
+    "THREE_WAY_UPDATE_FACET_SCHEMA",
+    "THREE_WAY_UPDATE_MANIFEST_SCHEMA",
+    "THREE_WAY_UPDATE_PIPELINE_REPORT_SCHEMA",
+    "evaluate_three_way_update_manifest",
+    "run_three_way_update_manifest",
     "wrap_untrusted_output",
 ]
