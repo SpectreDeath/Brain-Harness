@@ -680,7 +680,7 @@
       "path": "harness-runtime-governor/fixtures/spatial_provenance_manifest.json",
       "read_only": true,
       "description": "Bound fixture harness-runtime-governor/fixtures/spatial_provenance_manifest.json",
-      "expected_sha256": "ae39374cf9541d15b7f2454ae0d52687f59aa70e8298076f8dc68d7b3db99a9b",
+      "expected_sha256": "6661d549b1265b93a6ca651f587d8d8cbc6961973a7510bf380117d78f997e91",
       "bound_at_utc": "2026-12-27T13:00:00Z"
     },
     {

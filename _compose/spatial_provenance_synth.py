@@ -43,11 +43,44 @@ def _doc(doc_id: str, *, fmt: str = "text_grid/1") -> dict[str, Any]:
     return sp.build_source_document(document_id=doc_id, fmt=fmt, pages=pages, captured_at_utc=T1)
 
 
+def _doc_native_only(doc_id: str, *, fmt: str = "text_grid/1") -> dict[str, Any]:
+    pages = [
+        {
+            "page_number": 1,
+            "width": 612.0,
+            "height": 792.0,
+            "spans": [
+                {
+                    "x0": 10.0,
+                    "y0": 20.0,
+                    "x1": 200.0,
+                    "y1": 36.0,
+                    "text": "Clause alpha verbatim.",
+                    "method": "native",
+                    "confidence_low": 1.0,
+                    "confidence_high": 1.0,
+                },
+            ],
+        }
+    ]
+    return sp.build_source_document(document_id=doc_id, fmt=fmt, pages=pages, captured_at_utc=T1)
+
+
 def make_spatial_provenance_manifest() -> dict[str, Any]:
     """Generic synthetic fixture covering complete, partial, incomplete, blocked, and unknown cases."""
+    doc_native = _doc_native_only("doc-case-a-native")
     doc_ok = _doc("doc-case-a")
     doc_pdf = _doc("doc-case-f", fmt="pdf")
 
+    p_native_only = sp.build_passage(
+        passage_id="p-native-1",
+        source_digest=doc_native["source_digest"],
+        page_number=1,
+        bbox={"x0": 10.0, "y0": 20.0, "x1": 200.0, "y1": 36.0},
+        text="Clause alpha verbatim.",
+        extraction_method="native",
+        confidence_interval={"low": 1.0, "high": 1.0},
+    )
     p_native = sp.build_passage(
         passage_id="p-native-1",
         source_digest=doc_ok["source_digest"],
@@ -116,8 +149,8 @@ def make_spatial_provenance_manifest() -> dict[str, Any]:
             {
                 "run_id": "run-a-completed-verified",
                 "surface": "knowledge_image",
-                "source_document": doc_ok,
-                "passages": [p_native],
+                "source_document": doc_native,
+                "passages": [p_native_only],
                 "policy": pol,
             },
             {

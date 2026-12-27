@@ -117,12 +117,24 @@ FLEET_WHOLE_SCOPES: frozenset[str] = frozenset(
     {
         "fleet",
         "whole",
-        "whole_fleet",
-        "all_documents",
-        "all_passages",
-        "all_surfaces",
+        "wholefleet",
+        "alldocuments",
+        "allsurfaces",
+        "fleetwide",
+    }
+)
+WHOLE_DOCUMENT_SCOPES: frozenset[str] = frozenset(
+    {
+        "document",
+        "all",
+        "allpassages",
+        "complete",
         "full",
-        "fleet_wide",
+        "fulldocument",
+        "entiredocument",
+        "wholedocument",
+        "entire",
+        "everything",
     }
 )
 
@@ -205,6 +217,25 @@ ALLOWED_PASSAGE_KEYS: frozenset[str] = frozenset(
         "confidence_interval",
         "declared_label",
         "passage_seal",
+    }
+)
+REQUIRED_AUDIT_KEYS: frozenset[str] = frozenset(
+    {
+        "passage_id",
+        "source_digest",
+        "page_number",
+        "bbox",
+        "bbox_present",
+        "text_digest",
+        "extraction_method",
+        "confidence_interval",
+        "status",
+        "relocation_verified",
+        "passage_seal_present",
+        "reasons",
+        "contradictions",
+        "summarized_at_ingest",
+        "absence_claimable",
     }
 )
 REQUIRED_EVALUATION_KEYS: frozenset[str] = frozenset(
@@ -872,7 +903,8 @@ def evaluate_spatial_provenance(
     eff_lbl = eff_lbl or (norm_doc.get("declared_label") if norm_doc else None)
     eff_scope = eff_scope or (norm_doc.get("declared_scope") if norm_doc else None)
 
-    fleet_scope_claim = bool(eff_scope is not None and eff_scope.lower() in FLEET_WHOLE_SCOPES)
+    fleet_scope_claim = bool(eff_scope is not None and _norm_key(eff_scope) in FLEET_WHOLE_SCOPES)
+    whole_doc_scope_claim = bool(eff_scope is not None and _norm_key(eff_scope) in WHOLE_DOCUMENT_SCOPES)
     if fleet_scope_claim:
         contradictions.append("subset_presented_as_fleet_whole")
         reasons.append("subset_presented_as_fleet_whole")
@@ -930,10 +962,12 @@ def evaluate_spatial_provenance(
     norm_passages.sort(key=lambda pair: (pair[0]["page_number"], pair[0]["passage_id"]))
 
     seen_content_keys: set[str] = set()
+    matched_span_keys: set[str] = set()
     passage_audits: list[dict[str, Any]] = []
     tol = eff_policy["bbox_tolerance"]
     min_ocr_conf = eff_policy["min_ocr_confidence"]
     min_nat_conf = eff_policy["min_native_confidence"]
+    source_span_count = sum(len(p["spans"]) for p in (doc_pages or []))
 
     for p, p_seal_ok in norm_passages:
         pid = p["passage_id"]
@@ -1003,6 +1037,19 @@ def evaluate_spatial_provenance(
                 )
                 is_dup = ckey in seen_content_keys
                 seen_content_keys.add(ckey)
+                skey = sha256_hex(
+                    canonical_json(
+                        {
+                            "page_number": pn,
+                            "x0": matched_span["x0"],
+                            "y0": matched_span["y0"],
+                            "x1": matched_span["x1"],
+                            "y1": matched_span["y1"],
+                            "text": matched_span["text"],
+                        }
+                    )
+                )
+                matched_span_keys.add(skey)
 
                 # Shape governs over declared native/clean label!
                 eff_method = "ocr" if (meth == "ocr" or matched_span["method"] == "ocr" or osig) else "native"
@@ -1055,6 +1102,18 @@ def evaluate_spatial_provenance(
             }
         )
 
+    extracted_span_count = len(matched_span_keys)
+    unextracted_span_count = max(0, source_span_count - extracted_span_count)
+    span_coverage_complete = bool(
+        doc_pages is not None and format_supported and source_span_count > 0 and unextracted_span_count == 0
+    )
+    has_unextracted_spans = bool(doc_pages is not None and format_supported and unextracted_span_count > 0)
+    if has_unextracted_spans:
+        reasons.append("subset_unextracted_spans")
+        if whole_doc_scope_claim:
+            contradictions.append("subset_presented_as_whole_document")
+            reasons.append("subset_presented_as_whole_document")
+
     denom = {
         "passage_count": len(passage_audits),
         "distinct_verified_count": sum(1 for a in passage_audits if a["status"] == "native_verified"),
@@ -1065,6 +1124,10 @@ def evaluate_spatial_provenance(
         "duplicate_count": sum(1 for a in passage_audits if a["status"] == "duplicate_passage_no_credit"),
         "unsealed_count": sum(1 for a in passage_audits if a["status"] == "incomplete_unsealed"),
         "unsupported_format_count": sum(1 for a in passage_audits if a["status"] == "unsupported_format_unknown"),
+        "source_span_count": source_span_count,
+        "extracted_span_count": extracted_span_count,
+        "unextracted_span_count": unextracted_span_count,
+        "span_coverage_complete": span_coverage_complete,
     }
 
     missing_top = (
@@ -1115,6 +1178,11 @@ def evaluate_spatial_provenance(
         complete = False
         claim_blocked = True
         reasons.append("empty_document_or_passages")
+    elif has_unextracted_spans:
+        verdict = "incomplete"
+        partial = True
+        complete = False
+        claim_blocked = True
     elif denom["ocr_uncertain_count"] > 0 or denom["duplicate_count"] > 0:
         verdict = "partial_ocr_uncertain"
         partial = True
@@ -1196,10 +1264,23 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
     if compute_evaluation_seal(report) != seal:
         raise SpatialProvenanceFailure("forged_evaluation_seal", "evaluation_seal mismatch against canonical body")
 
+    if report["policy"] is None:
+        raise SpatialProvenanceFailure("null_policy_field", "report.policy cannot be null")
     eff_policy = validate_policy(report["policy"])
     exp_ph = compute_policy_hash(eff_policy)
     if report["policy_hash"] != exp_ph:
         raise SpatialProvenanceFailure("rederivation_mismatch", "policy_hash disagrees with policy")
+
+    if not isinstance(report["limitations"], list) or not report["limitations"] or not all(
+        isinstance(x, str) and x.strip() for x in report["limitations"]
+    ):
+        raise SpatialProvenanceFailure("missing_report_fields", "report.limitations must be a non-empty list of strings")
+    if report["wired_surfaces"] != list(WIRED_SURFACES):
+        raise SpatialProvenanceFailure("missing_report_fields", "report.wired_surfaces must match WIRED_SURFACES")
+    if report["de_scoped_surfaces"] != list(DE_SCOPED_SURFACES):
+        raise SpatialProvenanceFailure("missing_report_fields", "report.de_scoped_surfaces must match DE_SCOPED_SURFACES")
+    if report["unwired_surfaces_status"] != {s: "unknown" for s in DE_SCOPED_SURFACES}:
+        raise SpatialProvenanceFailure("missing_report_fields", "report.unwired_surfaces_status must map de-scoped surfaces to unknown")
 
     verdict = report["verdict"]
     if not isinstance(verdict, str) or verdict not in VERDICTS:
@@ -1214,8 +1295,17 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
     for sf in ("run_id", "surface", "fleet_id"):
         if not isinstance(report[sf], str) or not report[sf].strip():
             raise SpatialProvenanceFailure("type_error", f"report.{sf} must be a non-empty str")
-    if not isinstance(report["reasons"], list) or not isinstance(report["contradictions"], list):
-        raise SpatialProvenanceFailure("type_error", "report.reasons and report.contradictions must be lists")
+    if not isinstance(report["reasons"], list) or not all(isinstance(x, str) and x.strip() for x in report["reasons"]):
+        raise SpatialProvenanceFailure("type_error", "report.reasons must be a list of non-empty strings")
+    if not isinstance(report["contradictions"], list) or not all(isinstance(x, str) and x.strip() for x in report["contradictions"]):
+        raise SpatialProvenanceFailure("type_error", "report.contradictions must be a list of non-empty strings")
+
+    if not _is_strict_int(report["actual_page_count"]) or report["actual_page_count"] < 0:
+        raise SpatialProvenanceFailure("type_error", "report.actual_page_count must be a non-negative strict int")
+    if report["declared_page_count"] is not None and (
+        not _is_strict_int(report["declared_page_count"]) or report["declared_page_count"] < 0
+    ):
+        raise SpatialProvenanceFailure("type_error", "report.declared_page_count must be a non-negative strict int or null")
 
     as_of_dt: datetime | None = None
     if report["as_of_utc"] is not None:
@@ -1233,17 +1323,77 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
         raise SpatialProvenanceFailure("type_error", "passage_audits must be a list")
     seen_pids: set[str] = set()
     for a in audits:
-        if not isinstance(a, Mapping) or a.get("absence_claimable") is not False or a.get("summarized_at_ingest") is not False:
-            raise SpatialProvenanceFailure("rederivation_mismatch", "Invalid passage_audit or absence/summarization flag")
-        pid = a.get("passage_id")
-        if not isinstance(pid, str) or _norm_key(pid) in seen_pids:
+        if not isinstance(a, Mapping):
+            raise SpatialProvenanceFailure("rederivation_mismatch", "Invalid passage_audit entry")
+        if set(a.keys()) != REQUIRED_AUDIT_KEYS:
+            raise SpatialProvenanceFailure("missing_report_fields", f"passage_audit keys mismatch: {sorted(set(a.keys()) ^ REQUIRED_AUDIT_KEYS)}")
+        if a["absence_claimable"] is not False or a["summarized_at_ingest"] is not False:
+            raise SpatialProvenanceFailure("rederivation_mismatch", "Invalid passage_audit absence/summarization flag")
+        pid = a["passage_id"]
+        if not isinstance(pid, str) or not pid.strip() or _norm_key(pid) in seen_pids:
             raise SpatialProvenanceFailure("rederivation_mismatch", f"Duplicate or invalid passage_audit id: {pid!r}")
         seen_pids.add(_norm_key(pid))
-        st = a.get("status")
+        if not _is_strict_int(a["page_number"]) or a["page_number"] < 1 or a["page_number"] > MAX_PAGES_CEILING:
+            raise SpatialProvenanceFailure("type_error", f"passage_audit[{pid}].page_number must be a positive strict int")
+        for bf in ("bbox_present", "relocation_verified", "passage_seal_present"):
+            if not isinstance(a[bf], bool):
+                raise SpatialProvenanceFailure("type_error", f"passage_audit[{pid}].{bf} must be a strict bool")
+        if a["bbox_present"] is not (a["bbox"] is not None):
+            raise SpatialProvenanceFailure("rederivation_mismatch", f"passage_audit[{pid}].bbox_present disagrees with bbox")
+        if a["bbox"] is not None:
+            _normalize_bbox(a["bbox"], f"passage_audit[{pid}].bbox", max_dim=eff_policy["max_page_dim"])
+        if a["source_digest"] is not None:
+            _check_sha256_ref(a["source_digest"], f"passage_audit[{pid}].source_digest")
+        if a["text_digest"] is not None:
+            _check_sha256_ref(a["text_digest"], f"passage_audit[{pid}].text_digest")
+        if a["extraction_method"] is not None and a["extraction_method"] not in EXTRACTION_METHODS:
+            raise SpatialProvenanceFailure("invalid_extraction_method", f"passage_audit[{pid}].extraction_method invalid")
+        if a["confidence_interval"] is not None:
+            _normalize_conf(a["confidence_interval"], f"passage_audit[{pid}].confidence_interval")
+        if not isinstance(a["reasons"], list) or not all(isinstance(x, str) and x.strip() for x in a["reasons"]):
+            raise SpatialProvenanceFailure("type_error", f"passage_audit[{pid}].reasons must be a list of strings")
+        if not isinstance(a["contradictions"], list) or not all(isinstance(x, str) and x.strip() for x in a["contradictions"]):
+            raise SpatialProvenanceFailure("type_error", f"passage_audit[{pid}].contradictions must be a list of strings")
+        st = a["status"]
         if st not in PASSAGE_STATUSES:
             raise SpatialProvenanceFailure("rederivation_mismatch", f"Invalid passage status: {st!r}")
-        if st == "native_verified" and (a.get("bbox_present") is not True or a.get("relocation_verified") is not True or a.get("bbox") is None):
-            raise SpatialProvenanceFailure("rederivation_mismatch", f"passage_audit[{pid}] native_verified requires bbox and relocation")
+        if st == "native_verified":
+            if (
+                a["bbox_present"] is not True
+                or a["relocation_verified"] is not True
+                or a["bbox"] is None
+                or a["passage_seal_present"] is not True
+                or a["source_digest"] is None
+                or a["text_digest"] is None
+                or a["extraction_method"] != "native"
+                or a["confidence_interval"] is None
+                or a["confidence_interval"]["low"] < eff_policy["min_native_confidence"]
+            ):
+                raise SpatialProvenanceFailure(
+                    "rederivation_mismatch",
+                    f"passage_audit[{pid}] native_verified missing required non-null provenance fields",
+                )
+
+    raw_denom = report["denominator"]
+    if not isinstance(raw_denom, Mapping):
+        raise SpatialProvenanceFailure("type_error", "report.denominator must be an object")
+    span_keys = ("source_span_count", "extracted_span_count", "unextracted_span_count", "span_coverage_complete")
+    missing_span = [k for k in span_keys if k not in raw_denom]
+    if missing_span:
+        raise SpatialProvenanceFailure("missing_report_fields", f"denominator missing span coverage fields: {missing_span}")
+    ssc = raw_denom["source_span_count"]
+    esc = raw_denom["extracted_span_count"]
+    usc = raw_denom["unextracted_span_count"]
+    scc = raw_denom["span_coverage_complete"]
+    if not (_is_strict_int(ssc) and ssc >= 0 and _is_strict_int(esc) and esc >= 0 and _is_strict_int(usc) and usc >= 0):
+        raise SpatialProvenanceFailure("type_error", "denominator span counts must be non-negative strict ints")
+    if not isinstance(scc, bool):
+        raise SpatialProvenanceFailure("type_error", "denominator.span_coverage_complete must be a strict bool")
+    if esc > ssc or usc != ssc - esc or esc > len(audits):
+        raise SpatialProvenanceFailure("rederivation_mismatch", "denominator span counts inconsistent")
+    exp_scc = bool(report["format_supported"] and ssc > 0 and usc == 0)
+    if scc is not exp_scc:
+        raise SpatialProvenanceFailure("rederivation_mismatch", "denominator.span_coverage_complete disagrees with span counts")
 
     exp_denom = {
         "passage_count": len(audits),
@@ -1255,28 +1405,38 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
         "duplicate_count": sum(1 for a in audits if a["status"] == "duplicate_passage_no_credit"),
         "unsealed_count": sum(1 for a in audits if a["status"] == "incomplete_unsealed"),
         "unsupported_format_count": sum(1 for a in audits if a["status"] == "unsupported_format_unknown"),
+        "source_span_count": ssc,
+        "extracted_span_count": esc,
+        "unextracted_span_count": usc,
+        "span_coverage_complete": scc,
     }
-    if not isinstance(report["denominator"], Mapping) or dict(report["denominator"]) != exp_denom:
+    if dict(raw_denom) != exp_denom:
         raise SpatialProvenanceFailure("rederivation_mismatch", "denominator disagrees with passage_audits")
 
     decl_scope = report["declared_scope"]
-    scope_is_fleet = isinstance(decl_scope, str) and decl_scope.lower() in FLEET_WHOLE_SCOPES
+    scope_is_fleet = isinstance(decl_scope, str) and _norm_key(decl_scope) in FLEET_WHOLE_SCOPES
+    scope_is_whole_doc = isinstance(decl_scope, str) and _norm_key(decl_scope) in WHOLE_DOCUMENT_SCOPES
     has_subset_contradiction = scope_is_fleet or any("subset_presented_as_fleet_whole" in str(c) for c in report["contradictions"])
+    has_unextracted_spans = bool(report["format_supported"] and usc > 0)
     if scope_is_fleet and not any("subset_presented_as_fleet_whole" in str(c) for c in report["contradictions"]):
         raise SpatialProvenanceFailure("rederivation_mismatch", "dropped subset_presented_as_fleet_whole contradiction")
+    if scope_is_whole_doc and has_unextracted_spans and not any("subset_presented_as_whole_document" in str(c) for c in report["contradictions"]):
+        raise SpatialProvenanceFailure("rederivation_mismatch", "dropped subset_presented_as_whole_document contradiction")
 
     if verdict == "completed_verified":
         if report["partial"] is not False or report["complete"] is not True or report["claim_blocked"] is not False:
             raise SpatialProvenanceFailure("rederivation_mismatch", "completed_verified flags inconsistent")
         if not report["format_supported"] or not audits or report["actual_page_count"] == 0:
             raise SpatialProvenanceFailure("rederivation_mismatch", "completed_verified requires supported format, pages, and passages")
+        if not scc or usc != 0 or ssc == 0:
+            raise SpatialProvenanceFailure("rederivation_mismatch", "completed_verified cannot have unextracted source spans")
         if report["declared_page_count"] != report["actual_page_count"]:
             raise SpatialProvenanceFailure("rederivation_mismatch", "completed_verified cannot have page_count_mismatch")
         if report["as_of_utc"] is None or report["recorded_at_utc"] is None or report["source_digest"] is None or report["document_id"] is None:
             raise SpatialProvenanceFailure("missing_report_fields", "completed_verified requires non-null document_id/source_digest/timestamps")
         if report["surface"] not in VALID_SURFACES:
             raise SpatialProvenanceFailure("unsupported_surface", f"Invalid surface {report['surface']!r}")
-        if has_subset_contradiction:
+        if has_subset_contradiction or has_unextracted_spans:
             raise SpatialProvenanceFailure("rederivation_mismatch", "subset_presented_as_fleet_whole cannot read completed_verified")
         for key in ("ocr_uncertain_count", "missing_bbox_count", "relocation_mismatch_count", "duplicate_count", "unsealed_count", "unsupported_format_count"):
             if exp_denom[key] != 0:
@@ -1390,8 +1550,12 @@ def export_spatial_provenance_kg_triples(
         "duplicate_count",
         "unsealed_count",
         "unsupported_format_count",
+        "source_span_count",
+        "extracted_span_count",
+        "unextracted_span_count",
     ):
         _add(subj, f"spprov_{k}", str(d[k]))
+    _add(subj, "spprov_span_coverage_complete", str(bool(d["span_coverage_complete"])).lower())
     _add(subj, "spprov_label_contradicts_shape", str(bool(report["label_contradicts_shape"])).lower())
     for c in report["contradictions"]:
         _add(subj, "spprov_contradiction", str(c))

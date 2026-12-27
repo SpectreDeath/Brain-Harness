@@ -54,11 +54,36 @@ def _doc_and_passages(*, fmt: str = "text_grid/1", ts: str = T1, dpc: int | None
     return doc, [p_native, p_ocr]
 
 
+def _native_only_doc_and_passage() -> tuple[dict, dict]:
+    pages = [
+        {
+            "page_number": 1,
+            "width": 612.0,
+            "height": 792.0,
+            "spans": [
+                {"x0": 10.0, "y0": 20.0, "x1": 200.0, "y1": 36.0, "text": "Clause alpha verbatim.", "method": "native", "confidence_low": 1.0, "confidence_high": 1.0},
+            ],
+        }
+    ]
+    doc = sp.build_source_document(document_id="doc-case-a-nat", fmt="text_grid/1", pages=pages, captured_at_utc=T1)
+    p = sp.build_passage(
+        passage_id="p-1",
+        source_digest=doc["source_digest"],
+        page_number=1,
+        bbox={"x0": 10.0, "y0": 20.0, "x1": 200.0, "y1": 36.0},
+        text="Clause alpha verbatim.",
+        extraction_method="native",
+        confidence_interval={"low": 1.0, "high": 1.0},
+    )
+    return doc, p
+
+
 def test_core_native_verified_ocr_uncertain_and_plain_lines_parser() -> None:
+    doc_nat, p_nat = _native_only_doc_and_passage()
     doc, passages = _doc_and_passages()
-    # Native-only -> completed_verified!
+    # Native-only full-span doc -> completed_verified!
     r_nat = sp.evaluate_spatial_provenance(
-        run_id="r-nat", surface="knowledge_image", as_of_utc=AS_OF, source_document=doc, passages=[passages[0]]
+        run_id="r-nat", surface="knowledge_image", as_of_utc=AS_OF, source_document=doc_nat, passages=[p_nat]
     )
     assert r_nat["verdict"] == "completed_verified"
     assert r_nat["complete"] is True
@@ -67,6 +92,10 @@ def test_core_native_verified_ocr_uncertain_and_plain_lines_parser() -> None:
     assert r_nat["summarized_at_ingest"] is False
     assert r_nat["absence_claimable"] is False
     assert r_nat["denominator"]["native_verified_count"] == 1
+    assert r_nat["denominator"]["source_span_count"] == 1
+    assert r_nat["denominator"]["extracted_span_count"] == 1
+    assert r_nat["denominator"]["unextracted_span_count"] == 0
+    assert r_nat["denominator"]["span_coverage_complete"] is True
 
     # Native + OCR -> partial_ocr_uncertain (OCR never hidden or labelled native)!
     r_ocr = sp.evaluate_spatial_provenance(
@@ -209,9 +238,10 @@ def test_tailored_abuse_bbox_page_count_ocr_as_native_coords_and_duplicates() ->
     assert "passage_not_at_coordinates" in r_wc["reasons"]
 
     # Duplicate passage under distinct ID never inflates distinct_verified_count!
+    doc_nat, p_nat = _native_only_doc_and_passage()
     p_dup = sp.build_passage(
         passage_id="p-1-copy",
-        source_digest=doc["source_digest"],
+        source_digest=doc_nat["source_digest"],
         page_number=1,
         bbox={"x0": 10.0, "y0": 20.0, "x1": 200.0, "y1": 36.0},
         text="Clause alpha verbatim.",
@@ -219,12 +249,15 @@ def test_tailored_abuse_bbox_page_count_ocr_as_native_coords_and_duplicates() ->
         confidence_interval={"low": 1.0, "high": 1.0},
     )
     r_dup = sp.evaluate_spatial_provenance(
-        run_id="r-dup", surface="corpus_ingest", as_of_utc=AS_OF, source_document=doc, passages=[passages[0], p_dup]
+        run_id="r-dup", surface="corpus_ingest", as_of_utc=AS_OF, source_document=doc_nat, passages=[p_nat, p_dup]
     )
     assert r_dup["verdict"] == "partial_ocr_uncertain"
     assert r_dup["denominator"]["passage_count"] == 2
     assert r_dup["denominator"]["distinct_verified_count"] == 1
     assert r_dup["denominator"]["duplicate_count"] == 1
+    assert r_dup["denominator"]["source_span_count"] == 1
+    assert r_dup["denominator"]["extracted_span_count"] == 1
+    assert r_dup["denominator"]["unextracted_span_count"] == 0
 
     # Duplicate passage_id raises!
     with pytest.raises(sp.SpatialProvenanceFailure, match="duplicate_passage_id"):
@@ -286,13 +319,15 @@ def test_type_coercion_policy_flips_forgery_stale_future_and_subset_as_fleet() -
         sp.export_spatial_provenance_kg_triples({"run_id": "x"})
 
     # Clean verified report + source verification + re-sealed forgery rejection across ALL no-source surfaces!
+    doc_nat, p_nat = _native_only_doc_and_passage()
     r_ok = sp.evaluate_spatial_provenance(
-        run_id="r-ok", surface="knowledge_image", as_of_utc=AS_OF, source_document=doc, passages=[ps[0]]
+        run_id="r-ok", surface="knowledge_image", as_of_utc=AS_OF, source_document=doc_nat, passages=[p_nat]
     )
+    assert r_ok["verdict"] == "completed_verified"
     assert sp.verify_spatial_provenance_evaluation(r_ok)["verification_mode"] == "unverifiable_no_source_records"
     assert (
         sp.verify_spatial_provenance_evaluation(
-            r_ok, run_id="r-ok", surface="knowledge_image", as_of_utc=AS_OF, source_document=doc, passages=[ps[0]]
+            r_ok, run_id="r-ok", surface="knowledge_image", as_of_utc=AS_OF, source_document=doc_nat, passages=[p_nat]
         )["verified"]
         is True
     )
@@ -340,3 +375,104 @@ def test_determinism_boundary_floor_and_card_parity() -> None:
         "live_pdf_raster_renderer",
     ):
         assert marker in c_a
+
+
+def test_item0_subset_scope_synonyms_and_shape_derived_span_coverage() -> None:
+    """Permanent negative test (Pylibs #3 residual 1): subset never completes under any scope synonym."""
+    doc, ps = _doc_and_passages()  # 2 spans (1 native, 1 ocr)
+    for scope in (
+        None,
+        "document",
+        "all",
+        "complete",
+        "full_document",
+        "entire_document",
+        "fleet-wide",
+        "fleet_wide",
+        "whole_document",
+        "custom_unlisted_synonym",
+    ):
+        r = sp.evaluate_spatial_provenance(
+            run_id="r-sub-syn",
+            surface="knowledge_image",
+            as_of_utc=AS_OF,
+            source_document=doc,
+            passages=[ps[0]],
+            declared_scope=scope,
+        )
+        assert r["verdict"] == "incomplete", f"scope={scope!r} unexpectedly returned {r['verdict']}"
+        assert r["complete"] is False
+        assert r["claim_blocked"] is True
+        assert r["denominator"]["source_span_count"] == 2
+        assert r["denominator"]["extracted_span_count"] == 1
+        assert r["denominator"]["unextracted_span_count"] == 1
+        assert r["denominator"]["span_coverage_complete"] is False
+        assert "subset_unextracted_spans" in r["reasons"]
+        kg = sp.export_spatial_provenance_kg_triples(r)
+        assert any(t["predicate"] == "spprov_complete" and t["object"] == "false" for t in kg["triples"])
+        assert any(t["predicate"] == "spprov_unextracted_span_count" and t["object"] == "1" for t in kg["triples"])
+        for proj_fn in (sp.project_to_knowledge_image, sp.project_to_webxtract, sp.project_to_corpus_ingest):
+            proj = proj_fn(r)
+            assert proj["complete"] is False
+            assert proj["claim_blocked"] is True
+
+    # Re-sealed flip claiming completed_verified with unextracted spans fails closed on every no-source surface.
+    r_sub = sp.evaluate_spatial_provenance(
+        run_id="r-sub-flip", surface="knowledge_image", as_of_utc=AS_OF, source_document=doc, passages=[ps[0]], declared_scope="full_document"
+    )
+    forged = copy.deepcopy(r_sub)
+    forged.update({"verdict": "completed_verified", "partial": False, "complete": True, "claim_blocked": False})
+    forged["evaluation_seal"] = sp.compute_evaluation_seal(forged)
+    for fn in (
+        sp.verify_spatial_provenance_evaluation,
+        sp.export_spatial_provenance_kg_triples,
+        sp.project_to_knowledge_image,
+        sp.project_to_webxtract,
+        sp.project_to_corpus_ingest,
+    ):
+        with pytest.raises(sp.SpatialProvenanceFailure):
+            fn(forged)
+
+
+def test_item0_no_source_null_required_fields_rejected_everywhere() -> None:
+    """Permanent negative test (Pylibs #3 residual 2): no-source verify/KG/projections reject null required fields."""
+    doc_nat, p_nat = _native_only_doc_and_passage()
+    r_ok = sp.evaluate_spatial_provenance(
+        run_id="r-ok-null", surface="knowledge_image", as_of_utc=AS_OF, source_document=doc_nat, passages=[p_nat]
+    )
+    assert r_ok["verdict"] == "completed_verified"
+
+    top_muts = (
+        lambda r: r.update({"policy": None}),
+        lambda r: r.update({"limitations": None}),
+        lambda r: r.update({"wired_surfaces": None}),
+        lambda r: r.update({"de_scoped_surfaces": None}),
+        lambda r: r.update({"unwired_surfaces_status": None}),
+        lambda r: r.update({"reasons": None}),
+        lambda r: r.update({"contradictions": None}),
+        lambda r: r.update({"policy_hash": None}),
+    )
+    audit_muts = (
+        lambda r: r["passage_audits"][0].update({"confidence_interval": None}),
+        lambda r: r["passage_audits"][0].update({"extraction_method": None}),
+        lambda r: r["passage_audits"][0].update({"page_number": None}),
+        lambda r: r["passage_audits"][0].update({"source_digest": None}),
+        lambda r: r["passage_audits"][0].update({"text_digest": None}),
+        lambda r: r["passage_audits"][0].update({"passage_seal_present": None}),
+        lambda r: r["passage_audits"][0].update({"reasons": None}),
+        lambda r: r["passage_audits"][0].update({"contradictions": None}),
+        lambda r: r["passage_audits"][0].update({"bbox": None}),
+    )
+    for mut in top_muts + audit_muts:
+        forged = copy.deepcopy(r_ok)
+        mut(forged)
+        forged["evaluation_seal"] = sp.compute_evaluation_seal(forged)
+        for fn in (
+            sp.verify_spatial_provenance_evaluation,
+            sp.export_spatial_provenance_kg_triples,
+            sp.project_to_knowledge_image,
+            sp.project_to_webxtract,
+            sp.project_to_corpus_ingest,
+        ):
+            with pytest.raises(sp.SpatialProvenanceFailure):
+                fn(forged)

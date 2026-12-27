@@ -10,9 +10,9 @@
       "surface": "knowledge_image",
       "source_document": {
         "schema": "spatial_provenance.document/1",
-        "document_id": "doc-case-a",
+        "document_id": "doc-case-a-native",
         "format": "text_grid/1",
-        "source_digest": "sha256:754c7de4c5aa49776ff5c5d29bd784448d726605b5d015b9eaadfcf49f2a56d9",
+        "source_digest": "sha256:7077e82c330aa96f4ae6dd0ad5e50102d8f44834a8ed360415cd41349dca5c66",
         "declared_page_count": 1,
         "pages": [
           {
@@ -29,16 +29,6 @@
                 "method": "native",
                 "confidence_low": 1.0,
                 "confidence_high": 1.0
-              },
-              {
-                "x0": 10.0,
-                "y0": 50.0,
-                "x1": 220.0,
-                "y1": 66.0,
-                "text": "Scanned beta note.",
-                "method": "ocr",
-                "confidence_low": 0.72,
-                "confidence_high": 0.88
               }
             ]
           }
@@ -46,13 +36,13 @@
         "captured_at_utc": "2026-12-27T11:30:00Z",
         "declared_label": null,
         "declared_scope": null,
-        "document_seal": "spdc:cf81d02912411669375c7eef2d437d27d0b6d306005fc4db74bf445b688a9bf2"
+        "document_seal": "spdc:f7796ee54d3afbb9773dced67df712df60ca94b68cec447b489a4924aad92e00"
       },
       "passages": [
         {
           "schema": "spatial_provenance.passage/1",
           "passage_id": "p-native-1",
-          "source_digest": "sha256:754c7de4c5aa49776ff5c5d29bd784448d726605b5d015b9eaadfcf49f2a56d9",
+          "source_digest": "sha256:7077e82c330aa96f4ae6dd0ad5e50102d8f44834a8ed360415cd41349dca5c66",
           "page_number": 1,
           "bbox": {
             "x0": 10.0,
@@ -70,7 +60,7 @@
             "high": 1.0
           },
           "declared_label": null,
-          "passage_seal": "spps:e4dfaa15d1b049724b26a622227c64a537c63b26fefbd0b58343af50d4da95bb"
+          "passage_seal": "spps:2ce3d299eef3e028633e20013b01f8b899ea41eec2ca2f2cc06cad340d735d68"
         }
       ],
       "policy": {
