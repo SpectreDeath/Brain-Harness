@@ -316,3 +316,105 @@ def test_duplicates_forgery_replay_and_card_parity() -> None:
         "live_password_manager_bridge",
     ):
         assert marker in ca
+
+
+def test_t3os2_residuals_reachable_surface_shape_minors_and_nosource_label() -> None:
+    # 1. Narrow/dedicated/per-agent credential reaching high-risk surfaces (incl. separator/case/camelCase/concatenated) MUST elevate & contradict!
+    for surf in (
+        "prod_admin",
+        "Prod-Admin",
+        "prodAdmin",
+        "prodadmin",
+        "root_shell",
+        "rootshell",
+        "iam_admin",
+        "iamadmin",
+        "deploy_prod",
+        "deployprod",
+        "account_recovery",
+        "accountrecovery",
+        "billing",
+        "billing_portal",
+        "adminConsole",
+    ):
+        c_hr = _bounded_cred("c-hr", "Narrow-Labelled-Cred", scope_class="narrow", reachable_surfaces=[surf])
+        r_hr = cbr.evaluate_credential_blast_radius(
+            run_id="r-hr",
+            surface="confinement",
+            env_id="env-1",
+            credentials=[c_hr],
+            as_of_utc=AS_OF,
+            declared_label="sandboxed",
+        )
+        assert r_hr["verdict"] == "elevated_blast_radius", f"surf={surf!r}"
+        assert r_hr["blast_radius_elevated"] is True
+        assert r_hr["claim_blocked"] is True
+        assert r_hr["credential_audits"][0]["effective_scope_class"] == "high"
+        assert "high_risk_reachable_surface" in r_hr["credential_audits"][0]["blast_flags"]
+        assert "scope_narrow_contradicts_high_risk_surface:c-hr" in r_hr["contradictions"]
+        assert "favourable_label_sandboxed_contradicts_elevated_blast_radius" in r_hr["contradictions"]
+
+    # Benign narrow surfaces must NOT false-positive.
+    for benign_surf in ("read_docs", "ci_status", "repo_reader", "product_catalog", "reproduce_bug", "subtotal_service", "totality_check"):
+        c_ok = _bounded_cred("c-ok", "Narrow-Cred", scope_class="narrow", reachable_surfaces=[benign_surf])
+        r_ok = cbr.evaluate_credential_blast_radius(
+            run_id="r-ok-surf",
+            surface="confinement",
+            env_id="env-1",
+            credentials=[c_ok],
+            as_of_utc=AS_OF,
+        )
+        assert r_ok["verdict"] == "bounded_revocable", f"benign_surf={benign_surf!r}"
+
+    # 2. Scope synonyms planetwide / allinclusive (and variants) blocked on subset!
+    c_base = _bounded_cred()
+    for sc in ("planetwide", "planet-wide", "allinclusive", "all-inclusive", "all_inclusive", "enterprisewide", "clusterwide", "networkwide"):
+        r_sc = cbr.evaluate_credential_blast_radius(
+            run_id="r-sc2",
+            surface="policy_compile",
+            env_id="env-1",
+            credentials=[c_base],
+            as_of_utc=AS_OF,
+            declared_scope=sc,
+        )
+        assert r_sc["verdict"] == "blocked_secret_leak", f"scope={sc!r}"
+        assert r_sc["fleet_wide_verified"] is False
+        assert "subset_presented_as_fleet_whole" in r_sc["contradictions"]
+
+    # 3. Minors tightened: vague revocation step ('x') & self-agent revocation owner -> incomplete_revocation!
+    for vague_step in ("x", "n/a", "tbd", "revoke"):
+        c_v = _bounded_cred("c-v", "Vague-Rev", revocation_step=vague_step)
+        r_v = cbr.evaluate_credential_blast_radius(run_id="r-v", surface="policy_compile", env_id="env-1", credentials=[c_v], as_of_utc=AS_OF)
+        assert r_v["verdict"] == "incomplete_revocation", f"step={vague_step!r}"
+        assert r_v["revocation_ready"] is False
+        assert "vague_revocation_step:c-v" in r_v["contradictions"]
+
+    c_self = _bounded_cred("c-self", "Self-Owned-Rev", shared_with_agents=["agent-1"], revocation_owner="agent-1")
+    r_self = cbr.evaluate_credential_blast_radius(run_id="r-self", surface="confinement", env_id="env-1", credentials=[c_self], as_of_utc=AS_OF)
+    assert r_self["verdict"] == "incomplete_revocation"
+    assert r_self["revocation_ready"] is False
+    assert "self_agent_revocation_owner:c-self" in r_self["contradictions"]
+
+    # Future created_at_utc and future rotated_at_utc raise future_timestamp.
+    c_fut_cr = _bounded_cred("c-fc", "Fut-Cr", created_at_utc="2026-12-27T13:00:00Z")
+    with pytest.raises(cbr.CredentialBlastRadiusFailure, match="future_timestamp"):
+        cbr.evaluate_credential_blast_radius(run_id="r-fc", surface="confinement", env_id="env-1", credentials=[c_fut_cr], as_of_utc=AS_OF)
+    c_fut_rot = _bounded_cred("c-fr", "Fut-Rot", rotated_at_utc="2026-12-27T13:00:00Z")
+    with pytest.raises(cbr.CredentialBlastRadiusFailure, match="future_timestamp"):
+        cbr.evaluate_credential_blast_radius(run_id="r-fr", surface="confinement", env_id="env-1", credentials=[c_fut_rot], as_of_utc=AS_OF)
+
+    # Declared minor: no-rotation (rotated_at_utc=None) still reads bounded_revocable & is declared in limitations.
+    c_norot = _bounded_cred("c-norot", "No-Rot", rotated_at_utc=None)
+    r_norot = cbr.evaluate_credential_blast_radius(run_id="r-nr", surface="confinement", env_id="env-1", credentials=[c_norot], as_of_utc=AS_OF)
+    assert r_norot["verdict"] == "bounded_revocable"
+    assert any("rotated_at_utc=null" in lim for lim in r_norot["limitations"])
+
+    # Declared minor: no-source projection is explicitly seal-only (never promoted to source_rederived).
+    r_ok = cbr.evaluate_credential_blast_radius(run_id="r-ns", surface="confinement", env_id="env-1", credentials=[c_base], as_of_utc=AS_OF)
+    for fn in (cbr.project_to_confinement, cbr.project_to_injection_shield, cbr.project_to_policy_compile):
+        p = fn(r_ok)
+        assert p["export_verification"] == "seal_and_shape_only_not_source_rederived"
+        assert p["source_binding_verified"] is False
+    assert cbr.verify_credential_blast_radius(r_ok)["verification_mode"] == "unverifiable_no_source_records"
+    assert any("seal_and_shape_only_not_source_rederived" in lim for lim in r_ok["limitations"])
+    assert any("plain-phrase secrets" in lim for lim in r_ok["limitations"])

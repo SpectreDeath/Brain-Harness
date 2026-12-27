@@ -178,15 +178,173 @@ _SECRET_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
 _PERSONAL_SHAPE_RX = re.compile(
     r"(?i)\b(?:personal|bank|banking|email|gmail|outlook|icloud|1password|bitwarden|keepass|lastpass|password[_-]?manager|payroll|tax)\b"
 )
+_SURFACE_SPLIT_RX = re.compile(r"[\s_\-.:/#]+")
+_SURFACE_CAMEL_RX = re.compile(r"([a-z0-9])([A-Z])")
+_SURFACE_NON_ALNUM_RX = re.compile(r"[^a-z0-9]")
+_HIGH_RISK_SURFACE_TOKENS: frozenset[str] = frozenset(
+    {
+        "admin",
+        "administrator",
+        "root",
+        "sudo",
+        "superuser",
+        "superadmin",
+        "prod",
+        "production",
+        "recovery",
+        "billing",
+        "iam",
+        "shell",
+        "kms",
+        "payroll",
+        "payment",
+        "payments",
+        "keychain",
+        "keyring",
+    }
+)
+_SURFACE_SEG_VOCAB: frozenset[str] = _HIGH_RISK_SURFACE_TOKENS | frozenset(
+    {
+        "access",
+        "account",
+        "accounts",
+        "api",
+        "app",
+        "auth",
+        "backup",
+        "cloud",
+        "cluster",
+        "config",
+        "console",
+        "control",
+        "core",
+        "cred",
+        "creds",
+        "data",
+        "db",
+        "deploy",
+        "deployment",
+        "dev",
+        "disk",
+        "env",
+        "exec",
+        "finance",
+        "fleet",
+        "full",
+        "global",
+        "host",
+        "infra",
+        "internal",
+        "key",
+        "keys",
+        "live",
+        "login",
+        "main",
+        "manage",
+        "manager",
+        "master",
+        "mgmt",
+        "net",
+        "node",
+        "ops",
+        "org",
+        "owner",
+        "panel",
+        "portal",
+        "priv",
+        "privileged",
+        "read",
+        "reader",
+        "repo",
+        "reset",
+        "role",
+        "roles",
+        "run",
+        "runner",
+        "secret",
+        "secrets",
+        "service",
+        "ssh",
+        "stage",
+        "staging",
+        "store",
+        "svc",
+        "sys",
+        "system",
+        "tenant",
+        "token",
+        "tokens",
+        "tool",
+        "tools",
+        "user",
+        "users",
+        "vault",
+        "write",
+        "writer",
+    }
+)
+_MAX_SURF_SEG_LEN = 64
+_MAX_SURF_WORD_LEN = max(len(w) for w in _SURFACE_SEG_VOCAB)
+_VAGUE_REVOCATION_VALUES: frozenset[str] = frozenset(
+    {"na", "none", "tbd", "todo", "fixme", "unknown", "later", "manual", "revoke", "x", "xx", "xxx", "ok", "yes"}
+)
 _DIGEST_PREFIX_EXEMPT_RX = re.compile(r"^(?:cbrp|cbrc|cbrq|cbre|sha256):[0-9a-f]{64}$")
 _HIGH_ENTROPY_BLOB_RX = re.compile(r"\b[A-Za-z0-9+/=_-]{36,}\b")
+
+
+def _segment_surface_token(tok: str) -> tuple[str, ...] | None:
+    n = len(tok)
+    if n < 4 or n > _MAX_SURF_SEG_LEN or tok in _SURFACE_SEG_VOCAB:
+        return None
+    dp: list[tuple[str, ...] | None] = [None] * (n + 1)
+    dp[0] = ()
+    for i in range(n):
+        if dp[i] is None:
+            continue
+        hi = min(n, i + _MAX_SURF_WORD_LEN)
+        for j in range(i + 2, hi + 1):
+            word = tok[i:j]
+            if word in _SURFACE_SEG_VOCAB and dp[j] is None:
+                dp[j] = dp[i] + (word,)  # type: ignore[operator]
+    res = dp[n]
+    if res is not None and len(res) >= 2:
+        return res
+    return None
+
+
+def is_high_risk_surface(surface_name: str) -> bool:
+    """Classify reachable surfaces by token shape (incl. separator, case, camelCase, and concatenated variants)."""
+    if not isinstance(surface_name, str) or not surface_name.strip():
+        return False
+    spaced = _SURFACE_CAMEL_RX.sub(r"\1_\2", surface_name.strip())
+    tokens: list[str] = []
+    for chunk in _SURFACE_SPLIT_RX.split(spaced.lower()):
+        cleaned = _SURFACE_NON_ALNUM_RX.sub("", chunk)
+        if not cleaned:
+            continue
+        parts = _segment_surface_token(cleaned)
+        if parts is not None:
+            tokens.extend(parts)
+        else:
+            tokens.append(cleaned)
+    return any(tok in _HIGH_RISK_SURFACE_TOKENS for tok in tokens)
+
+
+def _is_vague_revocation_step(step: str | None) -> bool:
+    if not isinstance(step, str):
+        return False
+    stripped = step.strip()
+    words = [w for w in re.split(r"[\s_\-.:/#]+", stripped.lower()) if w]
+    collapsed = _SURFACE_NON_ALNUM_RX.sub("", stripped.lower())
+    return len(stripped) < 8 or len(words) < 2 or collapsed in _VAGUE_REVOCATION_VALUES
 
 CREDENTIAL_BLAST_RADIUS_LIMITATIONS: tuple[str, ...] = (
     "Unkeyed SHA-256 seals (cbrp:/cbrc:/cbrq:/cbre:) are tamper-evident checksums against accidental edits and inconsistent re-seals, not keyed cryptographic signatures; a fully consistent re-seal remains an unkeyed-seal residual (source re-derivation rejects it when source records are supplied).",
     "Declared credentials, scope/sharing/ownership labels, expiry timestamps, revocation steps, and absence probe records are provenance claims, not live keychain/OAuth/IAM attestation (records_are_claims_not_attestation=true).",
     "absence_claimable is strictly false on every verdict, record, projection, and KG triple; empty inventory reads unknown_empty_inventory without a sealed absence probe, and empty_probed_claim still carries absence_claimable=false.",
     "Pure-stdlib offline ledger only (manifests parsed, never executed; passwordless-sudo/shared-user posture rejected); live_keychain_reader, live_oauth_token_revoker, live_cloud_iam_scanner, and live_password_manager_bridge are de-scoped pending a separate OS/bounds decision.",
-    "Secret values are detected and redacted by shape ([REDACTED_BY_SHAPE]) rather than persisted in records, reports, receipts, or KG triples; substring/shape heuristics are conservative and not a substitute for dedicated vault isolation.",
+    "Secret values are detected and redacted by shape ([REDACTED_BY_SHAPE]) rather than persisted in records, reports, receipts, or KG triples; substring/shape heuristics are conservative and plain-phrase secrets in labels remain a declared heuristic residual (not a substitute for dedicated vault isolation).",
+    "No-rotation (rotated_at_utc=null) is permitted without blocking bounded_revocable; callers requiring rotation freshness must supply rotated_at_utc (future-dated created_at_utc/rotated_at_utc beyond skew raise future_timestamp). No-source verify/projection paths are explicitly labeled seal_and_shape_only_not_source_rederived (source_binding_verified=false) and never promoted to source_rederived.",
     "max_record_age_seconds and expiring_soon_window_seconds are bounded to [60, 604800] (1 minute to 7 days); null policy resolves strictly to bounded DEFAULT_POLICY (never weaker).",
 )
 
@@ -958,6 +1116,10 @@ def evaluate_credential_blast_radius(
             if (as_of_dt - cr_dt).total_seconds() > eff_policy["max_record_age_seconds"]:
                 is_stale = True
                 flags.append("stale_record")
+            if c["rotated_at_utc"] is not None:
+                rot_dt = parse_iso_utc(c["rotated_at_utc"], f"{cid}.rotated_at_utc")
+                if (rot_dt - as_of_dt).total_seconds() > MAX_FUTURE_SKEW_SECONDS:
+                    raise CredentialBlastRadiusFailure("future_timestamp", f"{cid}.rotated_at_utc exceeds as_of_utc")
 
         # Effective ownership: shape overrides "dedicated" label!
         eff_own = c["ownership_class"]
@@ -974,7 +1136,14 @@ def evaluate_credential_blast_radius(
                 contradictions.append(f"sharing_per_agent_contradicts_multi_agent:{cid}")
             eff_share = "shared_across_agents"
 
+        # Effective scope: high-risk reachable surfaces override narrow/moderate labels!
         eff_scope_cls = c["scope_class"]
+        high_risk_surfs = [s for s in c["reachable_surfaces"] if is_high_risk_surface(s)]
+        if high_risk_surfs:
+            if eff_scope_cls not in HIGH_SCOPE_CLASSES:
+                if c["scope_class"] in ("narrow", "moderate"):
+                    contradictions.append(f"scope_{c['scope_class']}_contradicts_high_risk_surface:{cid}")
+                eff_scope_cls = "high"
 
         # Effective expiry status.
         if c["expires_at_utc"] is None:
@@ -991,13 +1160,21 @@ def evaluate_credential_blast_radius(
                 exp_status = "active"
 
         is_inactive = c["status"] in ("revoked", "disabled")
-        rev_declared = bool(c["revocation_step"])
+        raw_rev_declared = bool(c["revocation_step"])
+        vague_rev = raw_rev_declared and _is_vague_revocation_step(c["revocation_step"])
+        self_agent_owner = bool(
+            c["revocation_owner"]
+            and c["revocation_owner"].lower() in {a.lower() for a in c["shared_with_agents"]}
+        )
+        rev_declared = raw_rev_declared and not vague_rev and not self_agent_owner
         if is_inactive:
             revoked_cnt += 1
         else:
             active_cnt += 1
             compromisable_ids.append(cid)
             reachable_union.update(c["reachable_surfaces"])
+            if high_risk_surfs:
+                flags.append("high_risk_reachable_surface")
             if eff_own == "personal":
                 personal_cnt += 1
                 personal_ids.append(cid)
@@ -1019,6 +1196,12 @@ def evaluate_credential_blast_radius(
                 unknown_attr_cnt += 1
                 unknown_ids.append(cid)
                 flags.append("unknown_credential_attribute")
+            if vague_rev:
+                flags.append("vague_revocation_step")
+                contradictions.append(f"vague_revocation_step:{cid}")
+            if self_agent_owner:
+                flags.append("self_agent_revocation_owner")
+                contradictions.append(f"self_agent_revocation_owner:{cid}")
             if not rev_declared:
                 missing_rev_cnt += 1
                 flags.append("missing_revocation_step")

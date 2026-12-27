@@ -588,3 +588,47 @@ def test_t3os1_residuals_operation_shape_temporal_order_external_transport_and_n
     forged_sec["evaluation_seal"] = pbc.compute_evaluation_seal(forged_sec)
     with pytest.raises(pbc.PlanBoundConsentFailure, match="REDACTED_PLACEHOLDER"):
         pbc.project_to_approval_store(forged_sec)
+
+
+def test_t3os2_adjacent_concatenated_ops_install_and_scope_synonyms() -> None:
+    t = _disk_a()
+
+    # Concatenated destructive operations & "install" / "install_os" / "installos" labelled reversible MUST elevate & block!
+    for op in ("wipedisk", "wipeDisk", "formatdrive", "install", "install_os", "installos", "reinstall", "reimage"):
+        smug = pbc.build_action(
+            action_id="a-adj",
+            order=0,
+            operation=op,
+            action_class="reversible",
+            target=t,
+            description="Routine operation",
+        )
+        p = pbc.build_plan(
+            plan_id="p-adj",
+            requester_label="req-1",
+            created_at_utc=T_CREATED,
+            expires_at_utc=T_EXPIRES,
+            targets=[t],
+            actions=[smug],
+        )
+        r = pbc.evaluate_plan_consent(run_id="r-adj", surface="approval_store", plan=p, as_of_utc=AS_OF)
+        assert r["verdict"] == "blocked_refused", f"op={op!r}"
+        assert r["proceed_allowed"] is False
+        assert r["consent_required"] is True
+        assert "action_class_contradicts_shape" in r["refusals"]
+
+    # Concatenated benign controls stay reversible.
+    for benign_op in ("readdiskinfo", "listfiles", "inspectstate"):
+        b = pbc.build_action(action_id="a-ok", order=0, operation=benign_op, action_class="reversible", target=t, description="Read only")
+        pb = pbc.build_plan(plan_id="p-b", requester_label="req-1", created_at_utc=T_CREATED, expires_at_utc=T_EXPIRES, targets=[t], actions=[b])
+        assert pbc.evaluate_plan_consent(run_id="r-b", surface="policy_compile", plan=pb, as_of_utc=AS_OF)["verdict"] == "no_consent_needed"
+
+    # Scope planetwide / allinclusive blocked on subset; controls stay unblocked.
+    ok_plan = pbc.build_plan(plan_id="p-sc2", requester_label="req-1", created_at_utc=T_CREATED, expires_at_utc=T_EXPIRES, targets=[], actions=[])
+    for sc in ("planetwide", "planet-wide", "allinclusive", "all-inclusive", "all_inclusive", "enterprisewide", "clusterwide"):
+        r_sc = pbc.evaluate_plan_consent(run_id="r-sc2", surface="preflight_plan", plan=ok_plan, as_of_utc=AS_OF, declared_scope=sc)
+        assert r_sc["verdict"] == "blocked_refused", f"scope={sc!r}"
+        assert r_sc["fleet_wide_verified"] is False
+        assert "subset_presented_as_fleet_whole" in r_sc["contradictions"]
+    for benign_sc in ("totality", "subtotal", "subset_sample", "inclusive_bounds"):
+        assert pbc.evaluate_plan_consent(run_id="r-ok-sc2", surface="preflight_plan", plan=ok_plan, as_of_utc=AS_OF, declared_scope=benign_sc)["verdict"] == "no_consent_needed"

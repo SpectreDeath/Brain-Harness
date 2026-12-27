@@ -109,6 +109,8 @@ REMOVABLE_TRANSPORTS: frozenset[str] = frozenset({"usb", "removable"})
 EXTERNAL_TRANSPORTS: frozenset[str] = frozenset({"external", "thunderbolt"})
 
 _OP_SPLIT_RX = re.compile(r"[\s_\-.:/]+")
+_CAMEL_BOUNDARY_RX = re.compile(r"([a-z0-9])([A-Z])")
+_OP_NON_ALNUM_RX = re.compile(r"[^a-z0-9]")
 _DESTRUCTIVE_OP_TOKENS: frozenset[str] = frozenset(
     {
         "wipe",
@@ -136,6 +138,9 @@ _DESTRUCTIVE_OP_TOKENS: frozenset[str] = frozenset(
         "nuke",
         "flash",
         "clobber",
+        "install",
+        "reinstall",
+        "reimage",
     }
 )
 _ACCOUNT_OP_TOKENS: frozenset[str] = frozenset(
@@ -162,8 +167,94 @@ _ACCOUNT_OP_TOKENS: frozenset[str] = frozenset(
         "keyring",
     }
 )
+_OP_SEG_VOCAB: frozenset[str] = (
+    _DESTRUCTIVE_OP_TOKENS
+    | _ACCOUNT_OP_TOKENS
+    | frozenset(
+        {
+            "account",
+            "accounts",
+            "all",
+            "auth",
+            "backup",
+            "bios",
+            "boot",
+            "cache",
+            "card",
+            "check",
+            "clean",
+            "config",
+            "cred",
+            "creds",
+            "data",
+            "database",
+            "db",
+            "device",
+            "dir",
+            "disk",
+            "drive",
+            "dry",
+            "email",
+            "env",
+            "factory",
+            "fast",
+            "file",
+            "files",
+            "filesystem",
+            "firmware",
+            "force",
+            "fs",
+            "full",
+            "get",
+            "hard",
+            "home",
+            "image",
+            "info",
+            "inspect",
+            "key",
+            "keys",
+            "list",
+            "log",
+            "logs",
+            "mail",
+            "meta",
+            "metadata",
+            "now",
+            "off",
+            "os",
+            "out",
+            "part",
+            "plan",
+            "profile",
+            "read",
+            "repo",
+            "reset",
+            "root",
+            "run",
+            "secret",
+            "secrets",
+            "sector",
+            "session",
+            "show",
+            "slot",
+            "state",
+            "status",
+            "store",
+            "system",
+            "table",
+            "target",
+            "uefi",
+            "user",
+            "vault",
+            "view",
+            "volume",
+        }
+    )
+)
+_MAX_OP_SEG_LEN = 64
+_MAX_OP_SEG_WORD_LEN = max(len(w) for w in _OP_SEG_VOCAB)
 _DESTRUCTIVE_DESC_RX = re.compile(
-    r"(?i)\b(?:wipe|format|erase|delete|destroy|purge|shred|repartition|partition|irreversibl\w*|mkfs|drop\s+(?:table|database)|truncate|overwrite|zero\s+out|factory\s+reset|nuke|clobber)\b"
+    r"(?i)\b(?:wipe|format|erase|delete|destroy|purge|shred|repartition|partition|irreversibl\w*|mkfs|drop\s+(?:table|database)|truncate|overwrite|zero\s+out|factory\s+reset|nuke|clobber|reinstall|reimage|install\s+(?:os|image|system|bootloader|firmware|disk))\b"
 )
 
 CONSENT_SCOPES: frozenset[str] = frozenset({"single_plan", "standing_blanket"})
@@ -583,13 +674,49 @@ def _is_secret_key(key: str) -> bool:
     return norm in SECRET_VALUE_KEYS or compact in SECRET_VALUE_KEYS
 
 
+def _segment_op_token(tok: str) -> tuple[str, ...] | None:
+    n = len(tok)
+    if n < 4 or n > _MAX_OP_SEG_LEN or tok in _OP_SEG_VOCAB:
+        return None
+    dp: list[tuple[str, ...] | None] = [None] * (n + 1)
+    dp[0] = ()
+    for i in range(n):
+        if dp[i] is None:
+            continue
+        hi = min(n, i + _MAX_OP_SEG_WORD_LEN)
+        for j in range(i + 2, hi + 1):
+            word = tok[i:j]
+            if word in _OP_SEG_VOCAB and dp[j] is None:
+                dp[j] = dp[i] + (word,)  # type: ignore[operator]
+    res = dp[n]
+    if res is not None and len(res) >= 2:
+        return res
+    return None
+
+
+def _expanded_op_tokens(operation: str) -> set[str]:
+    spaced = _CAMEL_BOUNDARY_RX.sub(r"\1_\2", operation.strip())
+    tokens: set[str] = set()
+    for chunk in _OP_SPLIT_RX.split(spaced.lower()):
+        cleaned = _OP_NON_ALNUM_RX.sub("", chunk)
+        if not cleaned:
+            continue
+        parts = _segment_op_token(cleaned)
+        if parts is not None:
+            tokens.update(parts)
+        else:
+            tokens.add(cleaned)
+    return tokens
+
+
 def classify_effective_action_class(declared_class: str, operation: str, description: str) -> tuple[str, str | None]:
     """Infer destructive/account-touching class from operation and description shape.
 
     Never downgrades a declared class; elevates when operation/description shape
+    (including separator, case, camelCase, and concatenated compound variants)
     is strictly higher risk than the caller-declared class.
     """
-    op_tokens = {t for t in _OP_SPLIT_RX.split(operation.strip().lower()) if t}
+    op_tokens = _expanded_op_tokens(operation)
     inferred: str | None = None
     if (op_tokens & _DESTRUCTIVE_OP_TOKENS) or _DESTRUCTIVE_DESC_RX.search(description):
         inferred = IRREVERSIBLE_CLASS

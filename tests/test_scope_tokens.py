@@ -67,6 +67,14 @@ AS_OF = "2026-12-27T12:00:00Z"
         "allrecords",
         "my_fleetwhole_view",
         "case-datasetwhole",
+        "planetwide",
+        "planet-wide",
+        "allinclusive",
+        "all-inclusive",
+        "all_inclusive",
+        "enterprisewide",
+        "clusterwide",
+        "networkwide",
     ],
 )
 def test_scope_tokens_detects_whole_and_synonym_components(scope: str) -> None:
@@ -89,6 +97,7 @@ def test_scope_tokens_detects_whole_and_synonym_components(scope: str) -> None:
         "local_subset",
         "bounded_window",
         "slice_a",
+        "inclusive_bounds",
     ],
 )
 def test_scope_tokens_does_not_false_positive(scope: str | None) -> None:
