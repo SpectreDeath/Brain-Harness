@@ -1,0 +1,146 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "lod_aggregation_kg_chain",
+  "description": "Evaluate level-of-detail aggregation honesty (complete aggregated with omitted gap bucket, partial flagged anomalies, partial duplicates, unknown empty series, incomplete unsealed, blocked subset-as-whole) across knowledge_image, budget_ledger, and corpus_ingest surfaces and fuse source-rederived verdicts, verbatim extremes, and resolution metadata into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify deterministic extreme-preserving LOD aggregation, flagged outlier visibility, omitted empty buckets, duplicate non-inflation, and verbatim source-rederived KG fusion.",
+    "tags": [
+      "lod-aggregation",
+      "extremes",
+      "outliers",
+      "knowledge-image",
+      "budget-ledger",
+      "corpus-ingest",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-27T12:00:00Z",
+    "last_receipt_id": "compb:44a16599884df89b161636f37ee2ab38258551376d0012290760ab6b040d1df8",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "lod_aggregation",
+      "harness": "harness-runtime-governor",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "lod-aggregation",
+        "conn:runtime-governor-lod-aggregation-manifest-json",
+        "--as-of",
+        "2026-12-27T12:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "lod_aggregation_summary",
+      "harness": "harness-runtime-governor",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "lod-aggregation",
+        "conn:runtime-governor-lod-aggregation-manifest-json",
+        "--as-of",
+        "2026-12-27T12:00:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of bucket counts, verbatim extremes, flagged anomalies, resolution metadata, and wired surface projections."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.lod_aggregation.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "lod_aggregation_triples": {
+          "from": "lod_aggregation.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused source-rederived LOD aggregation verdicts, verbatim extremes, flagged anomalies, resolution labels, and absence_claimable=false KG triples."
+    }
+  ],
+  "effects_strict": true
+}

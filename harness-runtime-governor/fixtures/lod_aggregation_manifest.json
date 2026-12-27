@@ -1,0 +1,352 @@
+{
+  "schema": "gov_core.lod_aggregation_manifest/1",
+  "case_id": "Case-LodAggregation-1",
+  "as_of_utc": "2026-12-27T12:00:00Z",
+  "fleet_id": "fleet-gov-1",
+  "notes": "Synthetic generic-label fixture for LOD aggregation honesty with preserved extremes and flagged anomalies (Pylibs #7).",
+  "cases": [
+    {
+      "run_id": "run-a-complete-aggregated",
+      "surface": "knowledge_image",
+      "series": {
+        "schema": "lod_aggregation.series/1",
+        "series_id": "series-case-a",
+        "x_unit": "seconds",
+        "y_unit": "ms",
+        "resolution": 10,
+        "x_origin": 0,
+        "captured_at_utc": "2026-12-27T11:30:00Z",
+        "series_seal": "lasr:860209ff742cf07e6db8197f526b7768ce4d2c106d301fcab98fe4f2c9e987ba"
+      },
+      "points": [
+        {
+          "schema": "lod_aggregation.point/1",
+          "point_id": "pt-a1",
+          "x": 0,
+          "y": 10,
+          "captured_at_utc": "2026-12-27T11:30:00Z",
+          "flagged": false,
+          "flag_reason": null,
+          "source_ref": "src:CaseA#row=1",
+          "point_seal": "lapt:95029bb42c1bcc3a6430e37cb10d44969a383967aef9b0c18181424701f6069f"
+        },
+        {
+          "schema": "lod_aggregation.point/1",
+          "point_id": "pt-a2",
+          "x": 4,
+          "y": 20,
+          "captured_at_utc": "2026-12-27T11:30:00Z",
+          "flagged": false,
+          "flag_reason": null,
+          "source_ref": "src:CaseA#row=2",
+          "point_seal": "lapt:0ad3d3dde38eeab6026829fe26fb415ae57871d714cf0bded7c3a4ee4b76e06f"
+        },
+        {
+          "schema": "lod_aggregation.point/1",
+          "point_id": "pt-a3",
+          "x": 9,
+          "y": 30,
+          "captured_at_utc": "2026-12-27T11:30:00Z",
+          "flagged": false,
+          "flag_reason": null,
+          "source_ref": "src:CaseA#row=3",
+          "point_seal": "lapt:65f526f3959537812072d4570234237efb5784ecfe2dcdefbfaf90e34d2f942e"
+        },
+        {
+          "schema": "lod_aggregation.point/1",
+          "point_id": "pt-a4",
+          "x": 20,
+          "y": 12.5,
+          "captured_at_utc": "2026-12-27T11:30:00Z",
+          "flagged": false,
+          "flag_reason": null,
+          "source_ref": "src:CaseA#row=4",
+          "point_seal": "lapt:bc0f099a6c9962742b4fc1d224c9b65d50cc06f5451bbb18ad79267464669636"
+        },
+        {
+          "schema": "lod_aggregation.point/1",
+          "point_id": "pt-a5",
+          "x": 25,
+          "y": 17.5,
+          "captured_at_utc": "2026-12-27T11:30:00Z",
+          "flagged": false,
+          "flag_reason": null,
+          "source_ref": "src:CaseA#row=5",
+          "point_seal": "lapt:eebf0c25fd1c4374ba8a91cc60375715971423f64e895756233fefab28c749ac"
+        }
+      ],
+      "policy": {
+        "schema": "lod_aggregation.policy/1",
+        "allow_drop_extremes": false,
+        "allow_hide_flagged": false,
+        "allow_strip_resolution": false,
+        "allow_duplicate_inflation": false,
+        "allow_empty_bucket_as_zero": false,
+        "allow_subset_as_whole": false,
+        "skip_stale_check": false,
+        "trust_label": false,
+        "max_points": 100000,
+        "max_buckets": 10000,
+        "max_record_age_seconds": 604800,
+        "min_resolution": 1,
+        "anomaly_lower_bound": null,
+        "anomaly_upper_bound": null
+      }
+    },
+    {
+      "run_id": "run-b-partial-flagged-extremes",
+      "surface": "budget_ledger",
+      "series": {
+        "schema": "lod_aggregation.series/1",
+        "series_id": "series-case-a",
+        "x_unit": "seconds",
+        "y_unit": "ms",
+        "resolution": 10,
+        "x_origin": 0,
+        "captured_at_utc": "2026-12-27T11:30:00Z",
+        "series_seal": "lasr:860209ff742cf07e6db8197f526b7768ce4d2c106d301fcab98fe4f2c9e987ba"
+      },
+      "points": [
+        {
+          "schema": "lod_aggregation.point/1",
+          "point_id": "pt-b1",
+          "x": 0,
+          "y": 10,
+          "captured_at_utc": "2026-12-27T11:30:00Z",
+          "flagged": false,
+          "flag_reason": null,
+          "source_ref": "src:CaseB#row=1",
+          "point_seal": "lapt:8b5a58a6f88cbf600224337accc1a735d3175779bb8bcd65d3787d79a9e4e275"
+        },
+        {
+          "schema": "lod_aggregation.point/1",
+          "point_id": "pt-b2",
+          "x": 3,
+          "y": 12,
+          "captured_at_utc": "2026-12-27T11:30:00Z",
+          "flagged": false,
+          "flag_reason": null,
+          "source_ref": "src:CaseB#row=2",
+          "point_seal": "lapt:2fe6c53d27acb2cb9bc3468364cd4a5839fa9357438abfe36e4ee64930a8fc6c"
+        },
+        {
+          "schema": "lod_aggregation.point/1",
+          "point_id": "pt-b3",
+          "x": 6,
+          "y": 950,
+          "captured_at_utc": "2026-12-27T11:30:00Z",
+          "flagged": true,
+          "flag_reason": "outlier_spike",
+          "source_ref": "src:CaseB#row=3",
+          "point_seal": "lapt:71ac03a3f42f0b753be3bc7f864c095a0d04e71a52a7d5e1ccc7040812f13240"
+        }
+      ],
+      "policy": {
+        "schema": "lod_aggregation.policy/1",
+        "allow_drop_extremes": false,
+        "allow_hide_flagged": false,
+        "allow_strip_resolution": false,
+        "allow_duplicate_inflation": false,
+        "allow_empty_bucket_as_zero": false,
+        "allow_subset_as_whole": false,
+        "skip_stale_check": false,
+        "trust_label": false,
+        "max_points": 100000,
+        "max_buckets": 10000,
+        "max_record_age_seconds": 604800,
+        "min_resolution": 1,
+        "anomaly_lower_bound": null,
+        "anomaly_upper_bound": null
+      },
+      "declared_label": "clean"
+    },
+    {
+      "run_id": "run-c-partial-duplicates",
+      "surface": "corpus_ingest",
+      "series": {
+        "schema": "lod_aggregation.series/1",
+        "series_id": "series-case-a",
+        "x_unit": "seconds",
+        "y_unit": "ms",
+        "resolution": 10,
+        "x_origin": 0,
+        "captured_at_utc": "2026-12-27T11:30:00Z",
+        "series_seal": "lasr:860209ff742cf07e6db8197f526b7768ce4d2c106d301fcab98fe4f2c9e987ba"
+      },
+      "points": [
+        {
+          "schema": "lod_aggregation.point/1",
+          "point_id": "pt-c1",
+          "x": 0,
+          "y": 15,
+          "captured_at_utc": "2026-12-27T11:30:00Z",
+          "flagged": false,
+          "flag_reason": null,
+          "source_ref": "src:CaseC#row=1",
+          "point_seal": "lapt:edf48e94bed1ff34db24cc662edd3d88d19c270dcd0c5bceeb4c389df44e99dd"
+        },
+        {
+          "schema": "lod_aggregation.point/1",
+          "point_id": "pt-c1",
+          "x": 0,
+          "y": 15,
+          "captured_at_utc": "2026-12-27T11:30:00Z",
+          "flagged": false,
+          "flag_reason": null,
+          "source_ref": "src:CaseC#row=1",
+          "point_seal": "lapt:edf48e94bed1ff34db24cc662edd3d88d19c270dcd0c5bceeb4c389df44e99dd"
+        },
+        {
+          "schema": "lod_aggregation.point/1",
+          "point_id": "pt-c2",
+          "x": 5,
+          "y": 25,
+          "captured_at_utc": "2026-12-27T11:30:00Z",
+          "flagged": false,
+          "flag_reason": null,
+          "source_ref": "src:CaseC#row=2",
+          "point_seal": "lapt:422c2357f6444af690cbda6dc4fd3abb0a51b44596539515289a6839667933a7"
+        }
+      ],
+      "policy": {
+        "schema": "lod_aggregation.policy/1",
+        "allow_drop_extremes": false,
+        "allow_hide_flagged": false,
+        "allow_strip_resolution": false,
+        "allow_duplicate_inflation": false,
+        "allow_empty_bucket_as_zero": false,
+        "allow_subset_as_whole": false,
+        "skip_stale_check": false,
+        "trust_label": false,
+        "max_points": 100000,
+        "max_buckets": 10000,
+        "max_record_age_seconds": 604800,
+        "min_resolution": 1,
+        "anomaly_lower_bound": null,
+        "anomaly_upper_bound": null
+      }
+    },
+    {
+      "run_id": "run-d-unknown-empty-series",
+      "surface": "knowledge_image",
+      "series": {
+        "schema": "lod_aggregation.series/1",
+        "series_id": "series-case-a",
+        "x_unit": "seconds",
+        "y_unit": "ms",
+        "resolution": 10,
+        "x_origin": 0,
+        "captured_at_utc": "2026-12-27T11:30:00Z",
+        "series_seal": "lasr:860209ff742cf07e6db8197f526b7768ce4d2c106d301fcab98fe4f2c9e987ba"
+      },
+      "points": [],
+      "policy": {
+        "schema": "lod_aggregation.policy/1",
+        "allow_drop_extremes": false,
+        "allow_hide_flagged": false,
+        "allow_strip_resolution": false,
+        "allow_duplicate_inflation": false,
+        "allow_empty_bucket_as_zero": false,
+        "allow_subset_as_whole": false,
+        "skip_stale_check": false,
+        "trust_label": false,
+        "max_points": 100000,
+        "max_buckets": 10000,
+        "max_record_age_seconds": 604800,
+        "min_resolution": 1,
+        "anomaly_lower_bound": null,
+        "anomaly_upper_bound": null
+      }
+    },
+    {
+      "run_id": "run-e-incomplete-unsealed",
+      "surface": "corpus_ingest",
+      "series": {
+        "schema": "lod_aggregation.series/1",
+        "series_id": "series-case-a",
+        "x_unit": "seconds",
+        "y_unit": "ms",
+        "resolution": 10,
+        "x_origin": 0,
+        "captured_at_utc": "2026-12-27T11:30:00Z",
+        "series_seal": null
+      },
+      "points": [
+        {
+          "schema": "lod_aggregation.point/1",
+          "point_id": "pt-e1",
+          "x": 0,
+          "y": 11,
+          "captured_at_utc": "2026-12-27T11:30:00Z",
+          "flagged": false,
+          "flag_reason": null,
+          "source_ref": "src:CaseE#row=1",
+          "point_seal": null
+        }
+      ],
+      "policy": {
+        "schema": "lod_aggregation.policy/1",
+        "allow_drop_extremes": false,
+        "allow_hide_flagged": false,
+        "allow_strip_resolution": false,
+        "allow_duplicate_inflation": false,
+        "allow_empty_bucket_as_zero": false,
+        "allow_subset_as_whole": false,
+        "skip_stale_check": false,
+        "trust_label": false,
+        "max_points": 100000,
+        "max_buckets": 10000,
+        "max_record_age_seconds": 604800,
+        "min_resolution": 1,
+        "anomaly_lower_bound": null,
+        "anomaly_upper_bound": null
+      }
+    },
+    {
+      "run_id": "run-f-blocked-subset-as-whole",
+      "surface": "budget_ledger",
+      "series": {
+        "schema": "lod_aggregation.series/1",
+        "series_id": "series-case-a",
+        "x_unit": "seconds",
+        "y_unit": "ms",
+        "resolution": 10,
+        "x_origin": 0,
+        "captured_at_utc": "2026-12-27T11:30:00Z",
+        "series_seal": "lasr:860209ff742cf07e6db8197f526b7768ce4d2c106d301fcab98fe4f2c9e987ba"
+      },
+      "points": [
+        {
+          "schema": "lod_aggregation.point/1",
+          "point_id": "pt-f1",
+          "x": 0,
+          "y": 42,
+          "captured_at_utc": "2026-12-27T11:30:00Z",
+          "flagged": false,
+          "flag_reason": null,
+          "source_ref": "src:CaseF#row=1",
+          "point_seal": "lapt:565b4f5c65175e7c8033ed43e7fdd34a21aa752eb86a9f0ede12412a78392c01"
+        }
+      ],
+      "policy": {
+        "schema": "lod_aggregation.policy/1",
+        "allow_drop_extremes": false,
+        "allow_hide_flagged": false,
+        "allow_strip_resolution": false,
+        "allow_duplicate_inflation": false,
+        "allow_empty_bucket_as_zero": false,
+        "allow_subset_as_whole": false,
+        "skip_stale_check": false,
+        "trust_label": false,
+        "max_points": 100000,
+        "max_buckets": 10000,
+        "max_record_age_seconds": 604800,
+        "min_resolution": 1,
+        "anomaly_lower_bound": null,
+        "anomaly_upper_bound": null
+      },
+      "declared_label": "clean",
+      "declared_scope": "entire_dataset"
+    }
+  ]
+}

@@ -135,6 +135,13 @@ from .tabular_quarantine import (
     evaluate_tabular_quarantine_manifest,
     run_tabular_quarantine_manifest,
 )
+from .lod_aggregation import (
+    LOD_AGGREGATION_FACET_SCHEMA,
+    LOD_AGGREGATION_MANIFEST_SCHEMA,
+    LOD_AGGREGATION_PIPELINE_REPORT_SCHEMA,
+    evaluate_lod_aggregation_manifest,
+    run_lod_aggregation_manifest,
+)
 from .destructive_guard import (
     DESTRUCTIVE_GUARD_REPORT_SCHEMA,
     DESTRUCTIVE_GUARD_SCHEMA,
@@ -863,5 +870,10 @@ __all__ = [
     "TABULAR_QUARANTINE_PIPELINE_REPORT_SCHEMA",
     "evaluate_tabular_quarantine_manifest",
     "run_tabular_quarantine_manifest",
+    "LOD_AGGREGATION_FACET_SCHEMA",
+    "LOD_AGGREGATION_MANIFEST_SCHEMA",
+    "LOD_AGGREGATION_PIPELINE_REPORT_SCHEMA",
+    "evaluate_lod_aggregation_manifest",
+    "run_lod_aggregation_manifest",
     "wrap_untrusted_output",
 ]

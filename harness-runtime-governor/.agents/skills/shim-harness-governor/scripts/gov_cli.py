@@ -82,6 +82,7 @@ from gov_core import (
     run_adaptive_selector_manifest,
     run_queue_scheduler_manifest,
     run_tabular_quarantine_manifest,
+    run_lod_aggregation_manifest,
 )
 from gov_core.io_guard import bounded_read_json
 from gov_runtime import PrivateGitSnapshots
@@ -1178,6 +1179,30 @@ def cmd_tabular_quarantine(
 ) -> None:
     """Evaluate tabular schema quarantine across corpus_ingest, knowledge_image, and budget_ledger with source-rederived KG export."""
     report = run_tabular_quarantine_manifest(
+        manifest,
+        as_of_utc=as_of,
+        budgets=Budgets(),
+    )
+    if detail == "summary":
+        emit_json({k: v for k, v in report.items() if k not in ("bundle", "kg_triples")}, output)
+    else:
+        emit_json(deliver_budgeted_result(report, detail=detail), output)
+
+
+@cli.command("lod-aggregation")
+@click.argument("manifest", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--as-of", type=str, default=None, help="Override manifest as_of_utc (strict ISO-8601 UTC).")
+@click.option("--detail", type=click.Choice(["auto", "summary", "complete"]), default="summary", show_default=True)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_lod_aggregation(
+    manifest: Path,
+    as_of: str | None,
+    detail: str,
+    output: Path | None,
+) -> None:
+    """Evaluate LOD aggregation honesty across knowledge_image, budget_ledger, and corpus_ingest with source-rederived KG export."""
+    report = run_lod_aggregation_manifest(
         manifest,
         as_of_utc=as_of,
         budgets=Budgets(),

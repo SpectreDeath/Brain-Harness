@@ -365,3 +365,14 @@ entrypoints:
         fixtures/tabular_quarantine_manifest.json --as-of 2026-12-27T12:00:00Z --detail summary
       workdir: .
       expected_output: Case-TabularQuarantine-1
+  lod-aggregation-fixtures:
+    description: Evaluate level-of-detail aggregation honesty (complete aggregated
+      with omitted gap bucket, partial flagged anomalies, partial duplicates, unknown
+      empty series, incomplete unsealed, blocked subset-as-whole) across knowledge_image,
+      budget_ledger, and corpus_ingest with source-rederived KG export.
+    write_path: false
+    steps:
+    - command: python .agents/skills/shim-harness-governor/scripts/gov_cli.py lod-aggregation
+        fixtures/lod_aggregation_manifest.json --as-of 2026-12-27T12:00:00Z --detail summary
+      workdir: .
+      expected_output: Case-LodAggregation-1

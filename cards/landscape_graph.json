@@ -9224,6 +9224,17 @@
       ]
     },
     {
+      "recipe_id": "lod_aggregation_kg_chain",
+      "path": "recipes/lod_aggregation_kg_chain.json",
+      "description": "Evaluate level-of-detail aggregation honesty (complete aggregated with omitted gap bucket, partial flagged anomalies, partial duplicates, unknown empty series, incomplete unsealed, blocked subset-as-whole) across knowledge_image, budget_ledger, and corpus_ingest surfaces and fuse source-rederived verdicts, verbatim extremes, and resolution metadata into the Knowledge Graph.",
+      "harnesses": [
+        "harness-runtime-governor",
+        "harness-runtime-governor",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
       "recipe_id": "memory_literature_ont_audit",
       "path": "recipes/memory_literature_ont_audit.json",
       "description": "Bi-temporal memory decay & OKF + foreign brain artifact mining + literature distillation -> Knowledge Graph fusion -> Ontology Spider PROV-O trace.",
@@ -16133,5 +16144,5 @@
       }
     }
   ],
-  "landscape_sha256": "1049c468ce305524309db3fa78bf3e21dd61d52066f8f0c293d08587ddeddd9b"
+  "landscape_sha256": "70fca0604c54afccbd5266cd96b7ea656f337cf6859245d5eeffc1cae38787cb"
 }
