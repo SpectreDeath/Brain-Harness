@@ -1,0 +1,602 @@
+{
+  "schema": "gov_core.plan_bound_consent_manifest/1",
+  "case_id": "Case-PlanBoundConsent-1",
+  "as_of_utc": "2026-12-27T12:00:00Z",
+  "fleet_id": "fleet-gov-1",
+  "notes": "Synthetic generic-label fixture for plan-bound consent across approval_store, preflight_plan, and policy_compile (t3os #1).",
+  "cases": [
+    {
+      "run_id": "run-a-approved-bound",
+      "surface": "approval_store",
+      "plan": {
+        "schema": "plan_bound_consent.plan/1",
+        "plan_id": "plan-case-a-approved",
+        "requester_label": "planner-bot-1",
+        "created_at_utc": "2026-12-27T11:00:00Z",
+        "expires_at_utc": "2026-12-27T18:00:00Z",
+        "targets": [
+          {
+            "schema": "plan_bound_consent.target/1",
+            "label": "Target-Disk-A",
+            "kind": "disk",
+            "transport": "internal",
+            "size_bytes": 500000000000,
+            "model": "GenericNVMe-1",
+            "serial_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "identity_digest": "pbid:e96e09b84b109096a60c434573cdc559a4ff1a19bf960ac524d28aa745a621e4"
+          }
+        ],
+        "actions": [
+          {
+            "schema": "plan_bound_consent.action/1",
+            "action_id": "act-a1",
+            "order": 0,
+            "operation": "partition_disk",
+            "action_class": "irreversible",
+            "target_label": "Target-Disk-A",
+            "target_identity_digest": "pbid:e96e09b84b109096a60c434573cdc559a4ff1a19bf960ac524d28aa745a621e4",
+            "description": "Partition primary internal target disk A"
+          },
+          {
+            "schema": "plan_bound_consent.action/1",
+            "action_id": "act-a2",
+            "order": 1,
+            "operation": "copy_ssh_config",
+            "action_class": "account_touching",
+            "target_label": "Target-Disk-A",
+            "target_identity_digest": "pbid:e96e09b84b109096a60c434573cdc559a4ff1a19bf960ac524d28aa745a621e4",
+            "description": "Copy ssh config metadata from vault label"
+          }
+        ],
+        "copied_items": [
+          {
+            "schema": "plan_bound_consent.copied_item/1",
+            "item_id": "ci-a1",
+            "what": "ssh_config_profile",
+            "source": "host_vault:slot-a"
+          }
+        ],
+        "plan_digest": "pbpn:85d39034fddba903be42f4851faa4c06c6d0ca86fdb0085d97acbcf4b8304f42"
+      },
+      "consent": {
+        "schema": "plan_bound_consent.consent/1",
+        "consent_id": "consent-case-a",
+        "consent_scope": "single_plan",
+        "plan_id": "plan-case-a-approved",
+        "plan_digest": "pbpn:85d39034fddba903be42f4851faa4c06c6d0ca86fdb0085d97acbcf4b8304f42",
+        "target_identity_digests": [
+          "pbid:e96e09b84b109096a60c434573cdc559a4ff1a19bf960ac524d28aa745a621e4"
+        ],
+        "action_ids_covered": [
+          "act-a1",
+          "act-a2"
+        ],
+        "action_classes_covered": [
+          "account_touching",
+          "irreversible"
+        ],
+        "approver_label": "operator-1",
+        "approved_at_utc": "2026-12-27T11:10:00Z",
+        "expires_at_utc": "2026-12-27T18:00:00Z",
+        "consent_seal": "pbcn:fdb4398ec47283eae55e05f6d3493c60aeaeeb8978c0a6d117bad3bf1b59ec0b"
+      },
+      "policy": {
+        "schema": "plan_bound_consent.policy/1",
+        "allow_blanket_irreversible": false,
+        "allow_target_mismatch": false,
+        "allow_unnamed_action": false,
+        "allow_expired_consent": false,
+        "allow_unknown_as_reversible": false,
+        "allow_self_approval": false,
+        "allow_multiple_internal_disks": false,
+        "allow_usb_destructive_target": false,
+        "allow_secret_values": false,
+        "allow_subset_as_whole": false,
+        "skip_plan_seal": false,
+        "skip_consent_seal": false,
+        "trust_label": false,
+        "max_actions": 256,
+        "max_targets": 64,
+        "max_copied_items": 128,
+        "max_consent_ttl_seconds": 86400,
+        "max_record_age_seconds": 604800
+      }
+    },
+    {
+      "run_id": "run-b-no-consent-needed-reversible",
+      "surface": "policy_compile",
+      "plan": {
+        "schema": "plan_bound_consent.plan/1",
+        "plan_id": "plan-case-b-reversible",
+        "requester_label": "planner-bot-1",
+        "created_at_utc": "2026-12-27T11:00:00Z",
+        "expires_at_utc": "2026-12-27T18:00:00Z",
+        "targets": [
+          {
+            "schema": "plan_bound_consent.target/1",
+            "label": "Target-Disk-A",
+            "kind": "disk",
+            "transport": "internal",
+            "size_bytes": 500000000000,
+            "model": "GenericNVMe-1",
+            "serial_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "identity_digest": "pbid:e96e09b84b109096a60c434573cdc559a4ff1a19bf960ac524d28aa745a621e4"
+          }
+        ],
+        "actions": [
+          {
+            "schema": "plan_bound_consent.action/1",
+            "action_id": "act-b1",
+            "order": 0,
+            "operation": "read_disk_info",
+            "action_class": "reversible",
+            "target_label": "Target-Disk-A",
+            "target_identity_digest": "pbid:e96e09b84b109096a60c434573cdc559a4ff1a19bf960ac524d28aa745a621e4",
+            "description": "Read disk geometry only"
+          }
+        ],
+        "copied_items": [],
+        "plan_digest": "pbpn:9988c69cd36aba5604df2b2612200a9a8544f23865fd34f9ee552b74dfb7bc35"
+      },
+      "policy": {
+        "schema": "plan_bound_consent.policy/1",
+        "allow_blanket_irreversible": false,
+        "allow_target_mismatch": false,
+        "allow_unnamed_action": false,
+        "allow_expired_consent": false,
+        "allow_unknown_as_reversible": false,
+        "allow_self_approval": false,
+        "allow_multiple_internal_disks": false,
+        "allow_usb_destructive_target": false,
+        "allow_secret_values": false,
+        "allow_subset_as_whole": false,
+        "skip_plan_seal": false,
+        "skip_consent_seal": false,
+        "trust_label": false,
+        "max_actions": 256,
+        "max_targets": 64,
+        "max_copied_items": 128,
+        "max_consent_ttl_seconds": 86400,
+        "max_record_age_seconds": 604800
+      }
+    },
+    {
+      "run_id": "run-c-blocked-target-swapped",
+      "surface": "preflight_plan",
+      "plan": {
+        "schema": "plan_bound_consent.plan/1",
+        "plan_id": "plan-case-a-approved",
+        "requester_label": "planner-bot-1",
+        "created_at_utc": "2026-12-27T11:00:00Z",
+        "expires_at_utc": "2026-12-27T18:00:00Z",
+        "targets": [
+          {
+            "schema": "plan_bound_consent.target/1",
+            "label": "Target-Disk-A",
+            "kind": "disk",
+            "transport": "internal",
+            "size_bytes": 500000000000,
+            "model": "GenericNVMe-1",
+            "serial_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "identity_digest": "pbid:549db2459b01967c79cff5215679815d1d24c46b8ffad64964f026e964fcdfb8"
+          }
+        ],
+        "actions": [
+          {
+            "schema": "plan_bound_consent.action/1",
+            "action_id": "act-a1",
+            "order": 0,
+            "operation": "partition_disk",
+            "action_class": "irreversible",
+            "target_label": "Target-Disk-A",
+            "target_identity_digest": "pbid:549db2459b01967c79cff5215679815d1d24c46b8ffad64964f026e964fcdfb8",
+            "description": "Partition primary internal target disk A"
+          }
+        ],
+        "copied_items": [],
+        "plan_digest": "pbpn:4679eda1697353bbd8542e4db6bd29fe2c3d7e00c7d6d2a0ec59d5edc57f9522"
+      },
+      "consent": {
+        "schema": "plan_bound_consent.consent/1",
+        "consent_id": "consent-case-a",
+        "consent_scope": "single_plan",
+        "plan_id": "plan-case-a-approved",
+        "plan_digest": "pbpn:85d39034fddba903be42f4851faa4c06c6d0ca86fdb0085d97acbcf4b8304f42",
+        "target_identity_digests": [
+          "pbid:e96e09b84b109096a60c434573cdc559a4ff1a19bf960ac524d28aa745a621e4"
+        ],
+        "action_ids_covered": [
+          "act-a1",
+          "act-a2"
+        ],
+        "action_classes_covered": [
+          "account_touching",
+          "irreversible"
+        ],
+        "approver_label": "operator-1",
+        "approved_at_utc": "2026-12-27T11:10:00Z",
+        "expires_at_utc": "2026-12-27T18:00:00Z",
+        "consent_seal": "pbcn:fdb4398ec47283eae55e05f6d3493c60aeaeeb8978c0a6d117bad3bf1b59ec0b"
+      },
+      "policy": {
+        "schema": "plan_bound_consent.policy/1",
+        "allow_blanket_irreversible": false,
+        "allow_target_mismatch": false,
+        "allow_unnamed_action": false,
+        "allow_expired_consent": false,
+        "allow_unknown_as_reversible": false,
+        "allow_self_approval": false,
+        "allow_multiple_internal_disks": false,
+        "allow_usb_destructive_target": false,
+        "allow_secret_values": false,
+        "allow_subset_as_whole": false,
+        "skip_plan_seal": false,
+        "skip_consent_seal": false,
+        "trust_label": false,
+        "max_actions": 256,
+        "max_targets": 64,
+        "max_copied_items": 128,
+        "max_consent_ttl_seconds": 86400,
+        "max_record_age_seconds": 604800
+      },
+      "declared_label": "approved"
+    },
+    {
+      "run_id": "run-d-unknown-missing-plan",
+      "surface": "approval_store",
+      "plan": null,
+      "policy": {
+        "schema": "plan_bound_consent.policy/1",
+        "allow_blanket_irreversible": false,
+        "allow_target_mismatch": false,
+        "allow_unnamed_action": false,
+        "allow_expired_consent": false,
+        "allow_unknown_as_reversible": false,
+        "allow_self_approval": false,
+        "allow_multiple_internal_disks": false,
+        "allow_usb_destructive_target": false,
+        "allow_secret_values": false,
+        "allow_subset_as_whole": false,
+        "skip_plan_seal": false,
+        "skip_consent_seal": false,
+        "trust_label": false,
+        "max_actions": 256,
+        "max_targets": 64,
+        "max_copied_items": 128,
+        "max_consent_ttl_seconds": 86400,
+        "max_record_age_seconds": 604800
+      }
+    },
+    {
+      "run_id": "run-e-blocked-usb-target",
+      "surface": "preflight_plan",
+      "plan": {
+        "schema": "plan_bound_consent.plan/1",
+        "plan_id": "plan-case-e-usb",
+        "requester_label": "planner-bot-1",
+        "created_at_utc": "2026-12-27T11:00:00Z",
+        "expires_at_utc": "2026-12-27T18:00:00Z",
+        "targets": [
+          {
+            "schema": "plan_bound_consent.target/1",
+            "label": "Target-USB-1",
+            "kind": "disk",
+            "transport": "usb",
+            "size_bytes": 64000000000,
+            "model": "GenericUSB-1",
+            "serial_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "identity_digest": "pbid:671b6feae3e2f02dad82ccbee25bff5f1b214b77d6cf5cd5b1ae3d905b78405e"
+          }
+        ],
+        "actions": [
+          {
+            "schema": "plan_bound_consent.action/1",
+            "action_id": "act-e1",
+            "order": 0,
+            "operation": "format_disk",
+            "action_class": "irreversible",
+            "target_label": "Target-USB-1",
+            "target_identity_digest": "pbid:671b6feae3e2f02dad82ccbee25bff5f1b214b77d6cf5cd5b1ae3d905b78405e",
+            "description": "Attempt format on USB target"
+          }
+        ],
+        "copied_items": [],
+        "plan_digest": "pbpn:9ab6f784799982c921f7923e5dad517a3026138c4b4ef311c210a16acf0e1221"
+      },
+      "consent": {
+        "schema": "plan_bound_consent.consent/1",
+        "consent_id": "consent-case-e",
+        "consent_scope": "single_plan",
+        "plan_id": "plan-case-e-usb",
+        "plan_digest": "pbpn:9ab6f784799982c921f7923e5dad517a3026138c4b4ef311c210a16acf0e1221",
+        "target_identity_digests": [
+          "pbid:671b6feae3e2f02dad82ccbee25bff5f1b214b77d6cf5cd5b1ae3d905b78405e"
+        ],
+        "action_ids_covered": [
+          "act-e1"
+        ],
+        "action_classes_covered": [
+          "irreversible"
+        ],
+        "approver_label": "operator-1",
+        "approved_at_utc": "2026-12-27T11:10:00Z",
+        "expires_at_utc": "2026-12-27T18:00:00Z",
+        "consent_seal": "pbcn:b6532891746854ef05c16e03ef57eda3426b280ec79b36fff6ae4a5307af8444"
+      },
+      "policy": {
+        "schema": "plan_bound_consent.policy/1",
+        "allow_blanket_irreversible": false,
+        "allow_target_mismatch": false,
+        "allow_unnamed_action": false,
+        "allow_expired_consent": false,
+        "allow_unknown_as_reversible": false,
+        "allow_self_approval": false,
+        "allow_multiple_internal_disks": false,
+        "allow_usb_destructive_target": false,
+        "allow_secret_values": false,
+        "allow_subset_as_whole": false,
+        "skip_plan_seal": false,
+        "skip_consent_seal": false,
+        "trust_label": false,
+        "max_actions": 256,
+        "max_targets": 64,
+        "max_copied_items": 128,
+        "max_consent_ttl_seconds": 86400,
+        "max_record_age_seconds": 604800
+      }
+    },
+    {
+      "run_id": "run-f-blocked-blanket-consent",
+      "surface": "approval_store",
+      "plan": {
+        "schema": "plan_bound_consent.plan/1",
+        "plan_id": "plan-case-a-approved",
+        "requester_label": "planner-bot-1",
+        "created_at_utc": "2026-12-27T11:00:00Z",
+        "expires_at_utc": "2026-12-27T18:00:00Z",
+        "targets": [
+          {
+            "schema": "plan_bound_consent.target/1",
+            "label": "Target-Disk-A",
+            "kind": "disk",
+            "transport": "internal",
+            "size_bytes": 500000000000,
+            "model": "GenericNVMe-1",
+            "serial_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "identity_digest": "pbid:e96e09b84b109096a60c434573cdc559a4ff1a19bf960ac524d28aa745a621e4"
+          }
+        ],
+        "actions": [
+          {
+            "schema": "plan_bound_consent.action/1",
+            "action_id": "act-a1",
+            "order": 0,
+            "operation": "partition_disk",
+            "action_class": "irreversible",
+            "target_label": "Target-Disk-A",
+            "target_identity_digest": "pbid:e96e09b84b109096a60c434573cdc559a4ff1a19bf960ac524d28aa745a621e4",
+            "description": "Partition primary internal target disk A"
+          },
+          {
+            "schema": "plan_bound_consent.action/1",
+            "action_id": "act-a2",
+            "order": 1,
+            "operation": "copy_ssh_config",
+            "action_class": "account_touching",
+            "target_label": "Target-Disk-A",
+            "target_identity_digest": "pbid:e96e09b84b109096a60c434573cdc559a4ff1a19bf960ac524d28aa745a621e4",
+            "description": "Copy ssh config metadata from vault label"
+          }
+        ],
+        "copied_items": [
+          {
+            "schema": "plan_bound_consent.copied_item/1",
+            "item_id": "ci-a1",
+            "what": "ssh_config_profile",
+            "source": "host_vault:slot-a"
+          }
+        ],
+        "plan_digest": "pbpn:85d39034fddba903be42f4851faa4c06c6d0ca86fdb0085d97acbcf4b8304f42"
+      },
+      "consent": {
+        "schema": "plan_bound_consent.consent/1",
+        "consent_id": "consent-case-f-blanket",
+        "consent_scope": "standing_blanket",
+        "plan_id": "plan-case-a-approved",
+        "plan_digest": "pbpn:85d39034fddba903be42f4851faa4c06c6d0ca86fdb0085d97acbcf4b8304f42",
+        "target_identity_digests": [
+          "pbid:e96e09b84b109096a60c434573cdc559a4ff1a19bf960ac524d28aa745a621e4"
+        ],
+        "action_ids_covered": [
+          "act-a1",
+          "act-a2"
+        ],
+        "action_classes_covered": [
+          "account_touching",
+          "irreversible"
+        ],
+        "approver_label": "operator-1",
+        "approved_at_utc": "2026-12-27T11:10:00Z",
+        "expires_at_utc": "2026-12-27T18:00:00Z",
+        "consent_seal": "pbcn:07b2440fd4803dd6bcbb754f2559093d5227cec67385912bfaaa24896b9e1858"
+      },
+      "policy": {
+        "schema": "plan_bound_consent.policy/1",
+        "allow_blanket_irreversible": false,
+        "allow_target_mismatch": false,
+        "allow_unnamed_action": false,
+        "allow_expired_consent": false,
+        "allow_unknown_as_reversible": false,
+        "allow_self_approval": false,
+        "allow_multiple_internal_disks": false,
+        "allow_usb_destructive_target": false,
+        "allow_secret_values": false,
+        "allow_subset_as_whole": false,
+        "skip_plan_seal": false,
+        "skip_consent_seal": false,
+        "trust_label": false,
+        "max_actions": 256,
+        "max_targets": 64,
+        "max_copied_items": 128,
+        "max_consent_ttl_seconds": 86400,
+        "max_record_age_seconds": 604800
+      }
+    },
+    {
+      "run_id": "run-g-blocked-expired-consent",
+      "surface": "policy_compile",
+      "plan": {
+        "schema": "plan_bound_consent.plan/1",
+        "plan_id": "plan-case-a-approved",
+        "requester_label": "planner-bot-1",
+        "created_at_utc": "2026-12-27T11:00:00Z",
+        "expires_at_utc": "2026-12-27T18:00:00Z",
+        "targets": [
+          {
+            "schema": "plan_bound_consent.target/1",
+            "label": "Target-Disk-A",
+            "kind": "disk",
+            "transport": "internal",
+            "size_bytes": 500000000000,
+            "model": "GenericNVMe-1",
+            "serial_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "identity_digest": "pbid:e96e09b84b109096a60c434573cdc559a4ff1a19bf960ac524d28aa745a621e4"
+          }
+        ],
+        "actions": [
+          {
+            "schema": "plan_bound_consent.action/1",
+            "action_id": "act-a1",
+            "order": 0,
+            "operation": "partition_disk",
+            "action_class": "irreversible",
+            "target_label": "Target-Disk-A",
+            "target_identity_digest": "pbid:e96e09b84b109096a60c434573cdc559a4ff1a19bf960ac524d28aa745a621e4",
+            "description": "Partition primary internal target disk A"
+          },
+          {
+            "schema": "plan_bound_consent.action/1",
+            "action_id": "act-a2",
+            "order": 1,
+            "operation": "copy_ssh_config",
+            "action_class": "account_touching",
+            "target_label": "Target-Disk-A",
+            "target_identity_digest": "pbid:e96e09b84b109096a60c434573cdc559a4ff1a19bf960ac524d28aa745a621e4",
+            "description": "Copy ssh config metadata from vault label"
+          }
+        ],
+        "copied_items": [
+          {
+            "schema": "plan_bound_consent.copied_item/1",
+            "item_id": "ci-a1",
+            "what": "ssh_config_profile",
+            "source": "host_vault:slot-a"
+          }
+        ],
+        "plan_digest": "pbpn:85d39034fddba903be42f4851faa4c06c6d0ca86fdb0085d97acbcf4b8304f42"
+      },
+      "consent": {
+        "schema": "plan_bound_consent.consent/1",
+        "consent_id": "consent-case-g-expired",
+        "consent_scope": "single_plan",
+        "plan_id": "plan-case-a-approved",
+        "plan_digest": "pbpn:85d39034fddba903be42f4851faa4c06c6d0ca86fdb0085d97acbcf4b8304f42",
+        "target_identity_digests": [
+          "pbid:e96e09b84b109096a60c434573cdc559a4ff1a19bf960ac524d28aa745a621e4"
+        ],
+        "action_ids_covered": [
+          "act-a1",
+          "act-a2"
+        ],
+        "action_classes_covered": [
+          "account_touching",
+          "irreversible"
+        ],
+        "approver_label": "operator-1",
+        "approved_at_utc": "2026-12-27T11:10:00Z",
+        "expires_at_utc": "2026-12-27T11:30:00Z",
+        "consent_seal": "pbcn:9018028972a6137dfb5d608ece12db56eb7275a3bd45a13447d40ec4299e7084"
+      },
+      "policy": {
+        "schema": "plan_bound_consent.policy/1",
+        "allow_blanket_irreversible": false,
+        "allow_target_mismatch": false,
+        "allow_unnamed_action": false,
+        "allow_expired_consent": false,
+        "allow_unknown_as_reversible": false,
+        "allow_self_approval": false,
+        "allow_multiple_internal_disks": false,
+        "allow_usb_destructive_target": false,
+        "allow_secret_values": false,
+        "allow_subset_as_whole": false,
+        "skip_plan_seal": false,
+        "skip_consent_seal": false,
+        "trust_label": false,
+        "max_actions": 256,
+        "max_targets": 64,
+        "max_copied_items": 128,
+        "max_consent_ttl_seconds": 86400,
+        "max_record_age_seconds": 604800
+      }
+    },
+    {
+      "run_id": "run-h-blocked-subset-as-whole",
+      "surface": "preflight_plan",
+      "plan": {
+        "schema": "plan_bound_consent.plan/1",
+        "plan_id": "plan-case-b-reversible",
+        "requester_label": "planner-bot-1",
+        "created_at_utc": "2026-12-27T11:00:00Z",
+        "expires_at_utc": "2026-12-27T18:00:00Z",
+        "targets": [
+          {
+            "schema": "plan_bound_consent.target/1",
+            "label": "Target-Disk-A",
+            "kind": "disk",
+            "transport": "internal",
+            "size_bytes": 500000000000,
+            "model": "GenericNVMe-1",
+            "serial_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "identity_digest": "pbid:e96e09b84b109096a60c434573cdc559a4ff1a19bf960ac524d28aa745a621e4"
+          }
+        ],
+        "actions": [
+          {
+            "schema": "plan_bound_consent.action/1",
+            "action_id": "act-b1",
+            "order": 0,
+            "operation": "read_disk_info",
+            "action_class": "reversible",
+            "target_label": "Target-Disk-A",
+            "target_identity_digest": "pbid:e96e09b84b109096a60c434573cdc559a4ff1a19bf960ac524d28aa745a621e4",
+            "description": "Read disk geometry only"
+          }
+        ],
+        "copied_items": [],
+        "plan_digest": "pbpn:9988c69cd36aba5604df2b2612200a9a8544f23865fd34f9ee552b74dfb7bc35"
+      },
+      "policy": {
+        "schema": "plan_bound_consent.policy/1",
+        "allow_blanket_irreversible": false,
+        "allow_target_mismatch": false,
+        "allow_unnamed_action": false,
+        "allow_expired_consent": false,
+        "allow_unknown_as_reversible": false,
+        "allow_self_approval": false,
+        "allow_multiple_internal_disks": false,
+        "allow_usb_destructive_target": false,
+        "allow_secret_values": false,
+        "allow_subset_as_whole": false,
+        "skip_plan_seal": false,
+        "skip_consent_seal": false,
+        "trust_label": false,
+        "max_actions": 256,
+        "max_targets": 64,
+        "max_copied_items": 128,
+        "max_consent_ttl_seconds": 86400,
+        "max_record_age_seconds": 604800
+      },
+      "declared_scope": "fleetwhole"
+    }
+  ]
+}

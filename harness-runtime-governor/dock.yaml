@@ -376,3 +376,15 @@ entrypoints:
         fixtures/lod_aggregation_manifest.json --as-of 2026-12-27T12:00:00Z --detail summary
       workdir: .
       expected_output: Case-LodAggregation-1
+  plan-bound-consent-fixtures:
+    description: Evaluate plan-bound consent for irreversible and account-touching
+      actions (approved bound, reversible no-consent-needed, blocked target swap,
+      unknown missing plan, blocked USB target, blocked standing/blanket consent,
+      blocked expired consent, blocked subset-as-whole) across approval_store,
+      preflight_plan, and policy_compile with source-rederived KG export.
+    write_path: false
+    steps:
+    - command: python .agents/skills/shim-harness-governor/scripts/gov_cli.py plan-bound-consent
+        fixtures/plan_bound_consent_manifest.json --as-of 2026-12-27T12:00:00Z --detail summary
+      workdir: .
+      expected_output: Case-PlanBoundConsent-1

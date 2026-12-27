@@ -1,0 +1,145 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "plan_bound_consent_kg_chain",
+  "description": "Evaluate plan-bound consent for irreversible and account-touching actions (approved bound, reversible no-consent-needed, blocked target swap, unknown missing plan, blocked USB target, blocked standing/blanket consent, blocked expired consent, blocked subset-as-whole) across approval_store, preflight_plan, and policy_compile surfaces and fuse source-rederived verdicts and named refusals into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify digest-bound consent, target identity binding, expiry, secret redaction, standing-consent refusal, and verbatim source-rederived KG fusion.",
+    "tags": [
+      "plan-bound-consent",
+      "irreversible",
+      "approval-store",
+      "preflight-plan",
+      "policy-compile",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-27T12:00:00Z",
+    "last_receipt_id": null,
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "plan_bound_consent",
+      "harness": "harness-runtime-governor",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "plan-bound-consent",
+        "conn:runtime-governor-plan-bound-consent-manifest-json",
+        "--as-of",
+        "2026-12-27T12:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "plan_bound_consent_summary",
+      "harness": "harness-runtime-governor",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "plan-bound-consent",
+        "conn:runtime-governor-plan-bound-consent-manifest-json",
+        "--as-of",
+        "2026-12-27T12:00:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of plan-bound consent verdicts, named refusals, denominators, and wired surface projections."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.plan_bound_consent.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "plan_bound_consent_triples": {
+          "from": "plan_bound_consent.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused source-rederived plan-bound consent verdicts, named refusals, target binding metadata, and absence_claimable=false KG triples."
+    }
+  ],
+  "effects_strict": true
+}

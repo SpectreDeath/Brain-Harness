@@ -142,6 +142,13 @@ from .lod_aggregation import (
     evaluate_lod_aggregation_manifest,
     run_lod_aggregation_manifest,
 )
+from .plan_bound_consent import (
+    PLAN_BOUND_CONSENT_FACET_SCHEMA,
+    PLAN_BOUND_CONSENT_MANIFEST_SCHEMA,
+    PLAN_BOUND_CONSENT_PIPELINE_REPORT_SCHEMA,
+    evaluate_plan_bound_consent_manifest,
+    run_plan_bound_consent_manifest,
+)
 from .destructive_guard import (
     DESTRUCTIVE_GUARD_REPORT_SCHEMA,
     DESTRUCTIVE_GUARD_SCHEMA,
@@ -875,5 +882,10 @@ __all__ = [
     "LOD_AGGREGATION_PIPELINE_REPORT_SCHEMA",
     "evaluate_lod_aggregation_manifest",
     "run_lod_aggregation_manifest",
+    "PLAN_BOUND_CONSENT_FACET_SCHEMA",
+    "PLAN_BOUND_CONSENT_MANIFEST_SCHEMA",
+    "PLAN_BOUND_CONSENT_PIPELINE_REPORT_SCHEMA",
+    "evaluate_plan_bound_consent_manifest",
+    "run_plan_bound_consent_manifest",
     "wrap_untrusted_output",
 ]

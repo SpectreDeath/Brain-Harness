@@ -2961,7 +2961,8 @@
         "adaptive-selector",
         "queue-schedule",
         "tabular-quarantine",
-        "lod-aggregation"
+        "lod-aggregation",
+        "plan-bound-consent"
       ],
       "domain_tags": [
         "runtime",
@@ -9371,6 +9372,17 @@
         "harness-portal-hub",
         "harness-agent-reliability",
         "harness-self-evolution"
+      ]
+    },
+    {
+      "recipe_id": "plan_bound_consent_kg_chain",
+      "path": "recipes/plan_bound_consent_kg_chain.json",
+      "description": "Evaluate plan-bound consent for irreversible and account-touching actions (approved bound, reversible no-consent-needed, blocked target swap, unknown missing plan, blocked USB target, blocked standing/blanket consent, blocked expired consent, blocked subset-as-whole) across approval_store, preflight_plan, and policy_compile surfaces and fuse source-rederived verdicts and named refusals into the Knowledge Graph.",
+      "harnesses": [
+        "harness-runtime-governor",
+        "harness-runtime-governor",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
       ]
     },
     {
@@ -16145,5 +16157,5 @@
       }
     }
   ],
-  "landscape_sha256": "5b34718b023087a2cc72661dd8f4a942dcfb05465eb23bfd04862b275dce455e"
+  "landscape_sha256": "d51e62525dd57a81fa479d7d4eb7b3918c58b8f84e16ff51f1f572dfb151d9f5"
 }
