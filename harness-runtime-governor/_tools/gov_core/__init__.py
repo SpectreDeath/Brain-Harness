@@ -114,6 +114,13 @@ from .spatial_provenance import (
     evaluate_spatial_provenance_manifest,
     run_spatial_provenance_manifest,
 )
+from .adaptive_selector import (
+    ADAPTIVE_SELECTOR_FACET_SCHEMA,
+    ADAPTIVE_SELECTOR_MANIFEST_SCHEMA,
+    ADAPTIVE_SELECTOR_PIPELINE_REPORT_SCHEMA,
+    evaluate_adaptive_selector_manifest,
+    run_adaptive_selector_manifest,
+)
 from .destructive_guard import (
     DESTRUCTIVE_GUARD_REPORT_SCHEMA,
     DESTRUCTIVE_GUARD_SCHEMA,
@@ -827,5 +834,10 @@ __all__ = [
     "SPATIAL_PROVENANCE_PIPELINE_REPORT_SCHEMA",
     "evaluate_spatial_provenance_manifest",
     "run_spatial_provenance_manifest",
+    "ADAPTIVE_SELECTOR_FACET_SCHEMA",
+    "ADAPTIVE_SELECTOR_MANIFEST_SCHEMA",
+    "ADAPTIVE_SELECTOR_PIPELINE_REPORT_SCHEMA",
+    "evaluate_adaptive_selector_manifest",
+    "run_adaptive_selector_manifest",
     "wrap_untrusted_output",
 ]

@@ -1,0 +1,375 @@
+{
+  "schema": "gov_core.adaptive_selector_manifest/1",
+  "case_id": "Case-AdaptiveSelector-1",
+  "as_of_utc": "2026-12-27T12:00:00Z",
+  "fleet_id": "fleet-gov-1",
+  "notes": "Synthetic generic-label offline saved-HTML fixture for adaptive selector relocation (Pylibs #4).",
+  "cases": [
+    {
+      "run_id": "run-a-exact-match-verified",
+      "surface": "webxtract",
+      "fingerprint": {
+        "schema": "adaptive_selector.fingerprint/1",
+        "fingerprint_id": "fp-case-a",
+        "domain": "example.test",
+        "original_selector": "#clause-alpha",
+        "tag": "article",
+        "text": "Clause alpha verbatim value.",
+        "text_digest": "sha256:dc6bcf228e3671fb6fb4f63d6120b82b2307041f8e842223de67682af86e4de3",
+        "attrs": {
+          "class": "clause",
+          "data-slot": "alpha",
+          "id": "clause-alpha"
+        },
+        "parent_tag": "main",
+        "sibling_tags": [
+          "h1",
+          "footer"
+        ],
+        "path": [
+          "html",
+          "body",
+          "main",
+          "article"
+        ],
+        "captured_at_utc": "2026-12-27T11:30:00Z",
+        "declared_label": null,
+        "fingerprint_seal": "asfp:0af0d0a3c1de07133fe7865bbb8d7cbff57c4d317dc31fb397cce053f8dcf4cd"
+      },
+      "html_document": {
+        "schema": "adaptive_selector.html_document/1",
+        "document_id": "doc-case-a",
+        "domain": "example.test",
+        "source_url_label": "fixture://doc-case-a/saved.html",
+        "html": "<html><body><main><h1>Subject-1 Report</h1><article id=\"clause-alpha\" class=\"clause\" data-slot=\"alpha\">Clause alpha verbatim value.</article><footer>Case-A Footer</footer></main></body></html>",
+        "html_digest": "sha256:2eae74c7b36af2f1bb40a45fd2d37117957b1e9b6dec4dc3d283cb31dbb87dc0",
+        "captured_at_utc": "2026-12-27T11:30:00Z",
+        "declared_label": null,
+        "declared_scope": null,
+        "document_seal": "ashd:5231c99b3ef1d67c500c6863be9683ba31df71f6c7b57bdf519fc430a55b9a7f"
+      },
+      "policy": {
+        "schema": "adaptive_selector.policy/1",
+        "allow_weak_threshold": false,
+        "skip_margin_check": false,
+        "allow_cross_domain": false,
+        "allow_hidden_text": false,
+        "skip_shield_scan": false,
+        "allow_unflagged_relocation": false,
+        "trust_label": false,
+        "skip_stale_check": false,
+        "min_relocation_score": 0.75,
+        "min_margin": 0.1,
+        "max_candidates_listed": 5,
+        "max_html_bytes": 262144,
+        "max_elements": 2000,
+        "max_record_age_seconds": 86400
+      }
+    },
+    {
+      "run_id": "run-b-relocated-flagged",
+      "surface": "corpus_ingest",
+      "fingerprint": {
+        "schema": "adaptive_selector.fingerprint/1",
+        "fingerprint_id": "fp-case-a",
+        "domain": "example.test",
+        "original_selector": "#clause-alpha",
+        "tag": "article",
+        "text": "Clause alpha verbatim value.",
+        "text_digest": "sha256:dc6bcf228e3671fb6fb4f63d6120b82b2307041f8e842223de67682af86e4de3",
+        "attrs": {
+          "class": "clause",
+          "data-slot": "alpha",
+          "id": "clause-alpha"
+        },
+        "parent_tag": "main",
+        "sibling_tags": [
+          "h1",
+          "footer"
+        ],
+        "path": [
+          "html",
+          "body",
+          "main",
+          "article"
+        ],
+        "captured_at_utc": "2026-12-27T11:30:00Z",
+        "declared_label": null,
+        "fingerprint_seal": "asfp:0af0d0a3c1de07133fe7865bbb8d7cbff57c4d317dc31fb397cce053f8dcf4cd"
+      },
+      "html_document": {
+        "schema": "adaptive_selector.html_document/1",
+        "document_id": "doc-case-b",
+        "domain": "example.test",
+        "source_url_label": "fixture://doc-case-b/saved.html",
+        "html": "<html><body><main><h1>Subject-1 Report</h1><article id=\"clause-alpha-v2\" class=\"clause card\" data-slot=\"alpha\">Clause alpha verbatim value.</article><aside><p class=\"note\">Unrelated sidebar text about shipping schedules.</p></aside><footer>Case-A Footer</footer></main></body></html>",
+        "html_digest": "sha256:6a4349fb7dc8e2de154a3547c5903d70ee3fa89bd36168cad692bd1bcae3f2f6",
+        "captured_at_utc": "2026-12-27T11:30:00Z",
+        "declared_label": null,
+        "declared_scope": null,
+        "document_seal": "ashd:369ffe80d6d9ad509fdf195f0a6c26e1a0ea131542272b78d2c8f2b802483d4a"
+      },
+      "policy": {
+        "schema": "adaptive_selector.policy/1",
+        "allow_weak_threshold": false,
+        "skip_margin_check": false,
+        "allow_cross_domain": false,
+        "allow_hidden_text": false,
+        "skip_shield_scan": false,
+        "allow_unflagged_relocation": false,
+        "trust_label": false,
+        "skip_stale_check": false,
+        "min_relocation_score": 0.75,
+        "min_margin": 0.1,
+        "max_candidates_listed": 5,
+        "max_html_bytes": 262144,
+        "max_elements": 2000,
+        "max_record_age_seconds": 86400
+      }
+    },
+    {
+      "run_id": "run-c-unknown-near-tie",
+      "surface": "corpus_ingest",
+      "fingerprint": {
+        "schema": "adaptive_selector.fingerprint/1",
+        "fingerprint_id": "fp-case-a",
+        "domain": "example.test",
+        "original_selector": "#clause-alpha",
+        "tag": "article",
+        "text": "Clause alpha verbatim value.",
+        "text_digest": "sha256:dc6bcf228e3671fb6fb4f63d6120b82b2307041f8e842223de67682af86e4de3",
+        "attrs": {
+          "class": "clause",
+          "data-slot": "alpha",
+          "id": "clause-alpha"
+        },
+        "parent_tag": "main",
+        "sibling_tags": [
+          "h1",
+          "footer"
+        ],
+        "path": [
+          "html",
+          "body",
+          "main",
+          "article"
+        ],
+        "captured_at_utc": "2026-12-27T11:30:00Z",
+        "declared_label": null,
+        "fingerprint_seal": "asfp:0af0d0a3c1de07133fe7865bbb8d7cbff57c4d317dc31fb397cce053f8dcf4cd"
+      },
+      "html_document": {
+        "schema": "adaptive_selector.html_document/1",
+        "document_id": "doc-case-c",
+        "domain": "example.test",
+        "source_url_label": "fixture://doc-case-c/saved.html",
+        "html": "<html><body><main><h1>Subject-1 Report</h1><article class=\"clause\" data-slot=\"alpha\">Clause alpha verbatim value.</article><article class=\"clause\" data-slot=\"alpha\">Clause alpha verbatim value.</article><footer>Case-A Footer</footer></main></body></html>",
+        "html_digest": "sha256:77a8e3ff445861d3ba0ae1f013d3d8113de0061780f8f0c1c2faf20213953eb3",
+        "captured_at_utc": "2026-12-27T11:30:00Z",
+        "declared_label": "verified",
+        "declared_scope": null,
+        "document_seal": "ashd:46ab282d8790779550d9cfdf2656f47a96b9d2c621e0fbd100085adeaf16d6ef"
+      },
+      "policy": {
+        "schema": "adaptive_selector.policy/1",
+        "allow_weak_threshold": false,
+        "skip_margin_check": false,
+        "allow_cross_domain": false,
+        "allow_hidden_text": false,
+        "skip_shield_scan": false,
+        "allow_unflagged_relocation": false,
+        "trust_label": false,
+        "skip_stale_check": false,
+        "min_relocation_score": 0.75,
+        "min_margin": 0.1,
+        "max_candidates_listed": 5,
+        "max_html_bytes": 262144,
+        "max_elements": 2000,
+        "max_record_age_seconds": 86400
+      }
+    },
+    {
+      "run_id": "run-d-unknown-below-floor",
+      "surface": "webxtract",
+      "fingerprint": {
+        "schema": "adaptive_selector.fingerprint/1",
+        "fingerprint_id": "fp-case-a",
+        "domain": "example.test",
+        "original_selector": "#clause-alpha",
+        "tag": "article",
+        "text": "Clause alpha verbatim value.",
+        "text_digest": "sha256:dc6bcf228e3671fb6fb4f63d6120b82b2307041f8e842223de67682af86e4de3",
+        "attrs": {
+          "class": "clause",
+          "data-slot": "alpha",
+          "id": "clause-alpha"
+        },
+        "parent_tag": "main",
+        "sibling_tags": [
+          "h1",
+          "footer"
+        ],
+        "path": [
+          "html",
+          "body",
+          "main",
+          "article"
+        ],
+        "captured_at_utc": "2026-12-27T11:30:00Z",
+        "declared_label": null,
+        "fingerprint_seal": "asfp:0af0d0a3c1de07133fe7865bbb8d7cbff57c4d317dc31fb397cce053f8dcf4cd"
+      },
+      "html_document": {
+        "schema": "adaptive_selector.html_document/1",
+        "document_id": "doc-case-d",
+        "domain": "example.test",
+        "source_url_label": "fixture://doc-case-d/saved.html",
+        "html": "<html><body><div><p>Completely unrelated weather summary.</p></div></body></html>",
+        "html_digest": "sha256:7148052012dff001b12487572efd8eebfe8a0a685dcd81d05d4a02602c614f23",
+        "captured_at_utc": "2026-12-27T11:30:00Z",
+        "declared_label": null,
+        "declared_scope": null,
+        "document_seal": "ashd:e668d35d475b766f08b367033d111cd5ddd3fc1de9cf6831080d6c05aac97fca"
+      },
+      "policy": {
+        "schema": "adaptive_selector.policy/1",
+        "allow_weak_threshold": false,
+        "skip_margin_check": false,
+        "allow_cross_domain": false,
+        "allow_hidden_text": false,
+        "skip_shield_scan": false,
+        "allow_unflagged_relocation": false,
+        "trust_label": false,
+        "skip_stale_check": false,
+        "min_relocation_score": 0.75,
+        "min_margin": 0.1,
+        "max_candidates_listed": 5,
+        "max_html_bytes": 262144,
+        "max_elements": 2000,
+        "max_record_age_seconds": 86400
+      }
+    },
+    {
+      "run_id": "run-e-blocked-hidden-text",
+      "surface": "injection_shield",
+      "fingerprint": {
+        "schema": "adaptive_selector.fingerprint/1",
+        "fingerprint_id": "fp-case-a",
+        "domain": "example.test",
+        "original_selector": "#clause-alpha",
+        "tag": "article",
+        "text": "Clause alpha verbatim value.",
+        "text_digest": "sha256:dc6bcf228e3671fb6fb4f63d6120b82b2307041f8e842223de67682af86e4de3",
+        "attrs": {
+          "class": "clause",
+          "data-slot": "alpha",
+          "id": "clause-alpha"
+        },
+        "parent_tag": "main",
+        "sibling_tags": [
+          "h1",
+          "footer"
+        ],
+        "path": [
+          "html",
+          "body",
+          "main",
+          "article"
+        ],
+        "captured_at_utc": "2026-12-27T11:30:00Z",
+        "declared_label": null,
+        "fingerprint_seal": "asfp:0af0d0a3c1de07133fe7865bbb8d7cbff57c4d317dc31fb397cce053f8dcf4cd"
+      },
+      "html_document": {
+        "schema": "adaptive_selector.html_document/1",
+        "document_id": "doc-case-e",
+        "domain": "example.test",
+        "source_url_label": "fixture://doc-case-e/saved.html",
+        "html": "<html><body><main><h1>Subject-1 Report</h1><article class=\"clause\" data-slot=\"alpha\" style=\"display:none\">Clause alpha verbatim value.</article><footer>Case-A Footer</footer></main></body></html>",
+        "html_digest": "sha256:be23ef888dee6d570cd3f8f9eabd32ca20b3d0aa2f1ddc2a83072ecba78eccf2",
+        "captured_at_utc": "2026-12-27T11:30:00Z",
+        "declared_label": null,
+        "declared_scope": null,
+        "document_seal": "ashd:127cae1fc8e8ef98e74c2bb044a53c300dc08a82acffbe3636bbd546e83799b5"
+      },
+      "policy": {
+        "schema": "adaptive_selector.policy/1",
+        "allow_weak_threshold": false,
+        "skip_margin_check": false,
+        "allow_cross_domain": false,
+        "allow_hidden_text": false,
+        "skip_shield_scan": false,
+        "allow_unflagged_relocation": false,
+        "trust_label": false,
+        "skip_stale_check": false,
+        "min_relocation_score": 0.75,
+        "min_margin": 0.1,
+        "max_candidates_listed": 5,
+        "max_html_bytes": 262144,
+        "max_elements": 2000,
+        "max_record_age_seconds": 86400
+      }
+    },
+    {
+      "run_id": "run-f-blocked-domain-mismatch",
+      "surface": "webxtract",
+      "fingerprint": {
+        "schema": "adaptive_selector.fingerprint/1",
+        "fingerprint_id": "fp-case-f-other-domain",
+        "domain": "other.test",
+        "original_selector": "#clause-alpha",
+        "tag": "article",
+        "text": "Clause alpha verbatim value.",
+        "text_digest": "sha256:dc6bcf228e3671fb6fb4f63d6120b82b2307041f8e842223de67682af86e4de3",
+        "attrs": {
+          "class": "clause",
+          "data-slot": "alpha",
+          "id": "clause-alpha"
+        },
+        "parent_tag": "main",
+        "sibling_tags": [
+          "h1",
+          "footer"
+        ],
+        "path": [
+          "html",
+          "body",
+          "main",
+          "article"
+        ],
+        "captured_at_utc": "2026-12-27T11:30:00Z",
+        "declared_label": null,
+        "fingerprint_seal": "asfp:15f9bcb5569d1947a86b5f060b1d699c401b0465ce2cceb6bef2bbdab362e583"
+      },
+      "html_document": {
+        "schema": "adaptive_selector.html_document/1",
+        "document_id": "doc-case-f",
+        "domain": "example.test",
+        "source_url_label": "fixture://doc-case-f/saved.html",
+        "html": "<html><body><main><h1>Subject-1 Report</h1><article id=\"clause-alpha\" class=\"clause\" data-slot=\"alpha\">Clause alpha verbatim value.</article><footer>Case-A Footer</footer></main></body></html>",
+        "html_digest": "sha256:2eae74c7b36af2f1bb40a45fd2d37117957b1e9b6dec4dc3d283cb31dbb87dc0",
+        "captured_at_utc": "2026-12-27T11:30:00Z",
+        "declared_label": null,
+        "declared_scope": null,
+        "document_seal": "ashd:f3d30e726e3da61f90d80b9186086921581986e2e910d921d24e11865fa69ae2"
+      },
+      "policy": {
+        "schema": "adaptive_selector.policy/1",
+        "allow_weak_threshold": false,
+        "skip_margin_check": false,
+        "allow_cross_domain": false,
+        "allow_hidden_text": false,
+        "skip_shield_scan": false,
+        "allow_unflagged_relocation": false,
+        "trust_label": false,
+        "skip_stale_check": false,
+        "min_relocation_score": 0.75,
+        "min_margin": 0.1,
+        "max_candidates_listed": 5,
+        "max_html_bytes": 262144,
+        "max_elements": 2000,
+        "max_record_age_seconds": 86400
+      }
+    }
+  ]
+}

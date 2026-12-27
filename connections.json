@@ -1,8 +1,8 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 76,
-  "updated_at_utc": "2026-12-27T13:00:00Z",
+  "connection_count": 77,
+  "updated_at_utc": "2026-12-27T14:00:00Z",
   "roots": [],
   "connections": [
     {
@@ -465,6 +465,17 @@
       "description": "Bound fixture harness-reverse-engineering/fixtures/sample_minimal.elf",
       "expected_sha256": "80e4caf30362ae707b312734faf8ea172abd72eab7a8b291eb883e910f0bd06f",
       "bound_at_utc": "2026-12-18T12:41:09Z"
+    },
+    {
+      "name": "runtime-governor-adaptive-selector-manifest-json",
+      "ref": "conn:runtime-governor-adaptive-selector-manifest-json",
+      "kind": "json",
+      "root_id": null,
+      "path": "harness-runtime-governor/fixtures/adaptive_selector_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-runtime-governor/fixtures/adaptive_selector_manifest.json",
+      "expected_sha256": "cc9f04b9fe1b8924b603ea5c9da289f88e1bb86bab56421d6012e0e6178f57e1",
+      "bound_at_utc": "2026-12-27T14:00:00Z"
     },
     {
       "name": "runtime-governor-blood-effects-manifest-json",

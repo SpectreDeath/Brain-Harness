@@ -2957,7 +2957,8 @@
         "degradation-mode",
         "capability-meter",
         "derived-recompute",
-        "spatial-provenance"
+        "spatial-provenance",
+        "adaptive-selector"
       ],
       "domain_tags": [
         "runtime",
@@ -8917,6 +8918,17 @@
     }
   ],
   "recipes": [
+    {
+      "recipe_id": "adaptive_selector_kg_chain",
+      "path": "recipes/adaptive_selector_kg_chain.json",
+      "description": "Evaluate adaptive selector relocation with abstention (exact match verified, relocated flagged with score interval, near-tie abstained, below-floor abstained, hidden text blocked, cross-domain mismatch blocked) across webxtract, injection_shield, and corpus_ingest surfaces and fuse source-rederived verdicts verbatim into the Knowledge Graph.",
+      "harnesses": [
+        "harness-runtime-governor",
+        "harness-runtime-governor",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
     {
       "recipe_id": "agent_governance_eval_loop",
       "path": "recipes/agent_governance_eval_loop.json",
@@ -16097,5 +16109,5 @@
       }
     }
   ],
-  "landscape_sha256": "227a37a13d98272e83de841386fa44ed15dfad4e57fb929e2d9d3837a1030a12"
+  "landscape_sha256": "d293f48b8095ddf73b3e544f8b2948c2652dccff8f744b797440673fa5e33f71"
 }

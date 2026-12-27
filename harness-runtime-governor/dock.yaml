@@ -331,3 +331,14 @@ entrypoints:
         fixtures/spatial_provenance_manifest.json --as-of 2026-12-27T12:00:00Z --detail summary
       workdir: .
       expected_output: Case-SpatialProvenance-1
+  adaptive-selector-fixtures:
+    description: Evaluate adaptive selector relocation with abstention (exact match
+      verified, relocated flagged with score interval, near-tie abstained, below-floor
+      abstained, hidden text blocked, cross-domain mismatch blocked) across webxtract,
+      injection_shield, and corpus_ingest with source-rederived KG export.
+    write_path: false
+    steps:
+    - command: python .agents/skills/shim-harness-governor/scripts/gov_cli.py adaptive-selector
+        fixtures/adaptive_selector_manifest.json --as-of 2026-12-27T12:00:00Z --detail summary
+      workdir: .
+      expected_output: Case-AdaptiveSelector-1

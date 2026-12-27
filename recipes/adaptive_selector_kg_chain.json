@@ -1,0 +1,146 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "adaptive_selector_kg_chain",
+  "description": "Evaluate adaptive selector relocation with abstention (exact match verified, relocated flagged with score interval, near-tie abstained, below-floor abstained, hidden text blocked, cross-domain mismatch blocked) across webxtract, injection_shield, and corpus_ingest surfaces and fuse source-rederived verdicts verbatim into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify domain-scoped offline HTML fingerprint relocation, abstention on ambiguity/below-floor, relocated flag preservation downstream, hidden-text & injection-shield blocking, and verbatim source-rederived KG fusion.",
+    "tags": [
+      "adaptive-selector",
+      "relocation",
+      "abstention",
+      "webxtract",
+      "injection-shield",
+      "corpus-ingest",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-27T12:00:00Z",
+    "last_receipt_id": "compb:d56d539ad793c8f64d43154565193e0e12ca6d127174ba25a42c330f76544620",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "adaptive_selector",
+      "harness": "harness-runtime-governor",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "adaptive-selector",
+        "conn:runtime-governor-adaptive-selector-manifest-json",
+        "--as-of",
+        "2026-12-27T12:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "adaptive_selector_summary",
+      "harness": "harness-runtime-governor",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "adaptive-selector",
+        "conn:runtime-governor-adaptive-selector-manifest-json",
+        "--as-of",
+        "2026-12-27T12:00:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of adaptive selector relocation, abstention, hidden-text blocking, cross-domain rejection, and wired surface projections."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.adaptive_selector.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "adaptive_selector_triples": {
+          "from": "adaptive_selector.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused source-rederived adaptive-selector verdicts, relocated flags, score intervals, margins, hidden-text/shield outcomes, contradictions, and absence_claimable=false KG triples."
+    }
+  ],
+  "effects_strict": true
+}

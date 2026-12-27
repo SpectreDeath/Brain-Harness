@@ -79,6 +79,7 @@ from gov_core import (
     run_capability_meter_manifest,
     run_derived_recompute_manifest,
     run_spatial_provenance_manifest,
+    run_adaptive_selector_manifest,
 )
 from gov_core.io_guard import bounded_read_json
 from gov_runtime import PrivateGitSnapshots
@@ -1103,6 +1104,30 @@ def cmd_spatial_provenance(
 ) -> None:
     """Evaluate spatial-provenance document extraction across knowledge_image, webxtract, and corpus_ingest with source-rederived KG export."""
     report = run_spatial_provenance_manifest(
+        manifest,
+        as_of_utc=as_of,
+        budgets=Budgets(),
+    )
+    if detail == "summary":
+        emit_json({k: v for k, v in report.items() if k not in ("bundle", "kg_triples")}, output)
+    else:
+        emit_json(deliver_budgeted_result(report, detail=detail), output)
+
+
+@cli.command("adaptive-selector")
+@click.argument("manifest", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--as-of", type=str, default=None, help="Override manifest as_of_utc (strict ISO-8601 UTC).")
+@click.option("--detail", type=click.Choice(["auto", "summary", "complete"]), default="summary", show_default=True)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_adaptive_selector(
+    manifest: Path,
+    as_of: str | None,
+    detail: str,
+    output: Path | None,
+) -> None:
+    """Evaluate adaptive selector relocation with abstention across webxtract, injection_shield, and corpus_ingest with source-rederived KG export."""
+    report = run_adaptive_selector_manifest(
         manifest,
         as_of_utc=as_of,
         budgets=Budgets(),
