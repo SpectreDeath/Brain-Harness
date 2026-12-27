@@ -275,3 +275,14 @@ entrypoints:
         fixtures/sync_sequence_manifest.json --as-of 2026-12-26T12:00:00Z --detail summary
       workdir: .
       expected_output: Case-SyncSequence-1
+  preflight-plan-fixtures:
+    description: Evaluate preflight plan & per-surface connect check (sufficient plan,
+      insufficient refused pre-spend, unknown cost blocks claim, unprobed surface
+      unknown, failed probe refused, variance overrun recorded) across budget_ledger,
+      capability_contracts, and probe_certify with source-rederived KG export.
+    write_path: false
+    steps:
+    - command: python .agents/skills/shim-harness-governor/scripts/gov_cli.py preflight-plan
+        fixtures/preflight_plan_manifest.json --as-of 2026-12-26T12:00:00Z --detail summary
+      workdir: .
+      expected_output: Case-PreflightPlan-1

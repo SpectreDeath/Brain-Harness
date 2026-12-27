@@ -1,0 +1,146 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "preflight_plan_kg_chain",
+  "description": "Evaluate preflight plan & per-surface connect check (sufficient plan proceeds, insufficient refused pre-spend, unknown cost blocks sufficiency, unprobed surface unknown, failed probe refused, variance overrun recorded) across budget_ledger, capability_contracts, and probe_certify surfaces and fuse source-rederived plan/refusal verdicts verbatim into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify dry-run five-dimension budget totals, pre-spend refusal records, per-surface task+tool connect checks, variance/overrun reconciliation, and verbatim source-rederived KG fusion.",
+    "tags": [
+      "preflight-plan",
+      "connect-check",
+      "pre-spend-refusal",
+      "budget-ledger",
+      "capability-contracts",
+      "probe-certify",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-27T00:15:00Z",
+    "last_receipt_id": "compb:20d4154b538aad83568550a8164eb286f67503c192b5fc9b9cb8e98e5d14c5af",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "preflight_plan",
+      "harness": "harness-runtime-governor",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "preflight-plan",
+        "conn:runtime-governor-preflight-plan-manifest-json",
+        "--as-of",
+        "2026-12-26T12:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "preflight_plan_summary",
+      "harness": "harness-runtime-governor",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "preflight-plan",
+        "conn:runtime-governor-preflight-plan-manifest-json",
+        "--as-of",
+        "2026-12-26T12:00:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of preflight plans, pre-spend refusal records, per-surface connect checks, variance reconciliations, and wired surface projections."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.preflight_plan.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "preflight_plan_triples": {
+          "from": "preflight_plan.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused source-rederived preflight plan verdicts, pre-spend refusals, connect-check statuses, overruns, and absence_claimable=false KG triples."
+    }
+  ],
+  "effects_strict": true
+}

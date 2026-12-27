@@ -1,8 +1,8 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 71,
-  "updated_at_utc": "2026-12-26T23:55:00Z",
+  "connection_count": 72,
+  "updated_at_utc": "2026-12-27T00:15:00Z",
   "roots": [],
   "connections": [
     {
@@ -607,6 +607,17 @@
       "description": "Bound fixture harness-runtime-governor/fixtures/prefetch_staging_manifest.json",
       "expected_sha256": "363bfdd32a9e037726ba0424e4f416544d1a5258f6000bab984e5a5e9bbaee8e",
       "bound_at_utc": "2026-12-26T23:20:00Z"
+    },
+    {
+      "name": "runtime-governor-preflight-plan-manifest-json",
+      "ref": "conn:runtime-governor-preflight-plan-manifest-json",
+      "kind": "json",
+      "root_id": null,
+      "path": "harness-runtime-governor/fixtures/preflight_plan_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-runtime-governor/fixtures/preflight_plan_manifest.json",
+      "expected_sha256": "56113dd4a572faeb593d695a26a2d68401c03e3191b81e2d8e513c22b43a7a09",
+      "bound_at_utc": "2026-12-27T00:15:00Z"
     },
     {
       "name": "runtime-governor-probe-certify-registry-json",

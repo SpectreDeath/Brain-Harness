@@ -2952,7 +2952,8 @@
         "speculative-draft",
         "regime-defaults",
         "prefetch-staging",
-        "sync-sequence"
+        "sync-sequence",
+        "preflight-plan"
       ],
       "domain_tags": [
         "runtime",
@@ -9350,6 +9351,17 @@
       "recipe_id": "prefetch_staging_kg_chain",
       "path": "recipes/prefetch_staging_kg_chain.json",
       "description": "Evaluate DAG lookahead / prefetch staging (paying hit rate, unused waste disabled, stale digest/expired discarded, undeclared needs stage nothing, chunked fast path, unsealed item never hit) across dag_runner_lookahead and knowledge_mount_prefetch surfaces and fuse source-rederived hit/waste counts, intervals, and verdicts verbatim into the Knowledge Graph.",
+      "harnesses": [
+        "harness-runtime-governor",
+        "harness-runtime-governor",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
+      "recipe_id": "preflight_plan_kg_chain",
+      "path": "recipes/preflight_plan_kg_chain.json",
+      "description": "Evaluate preflight plan & per-surface connect check (sufficient plan proceeds, insufficient refused pre-spend, unknown cost blocks sufficiency, unprobed surface unknown, failed probe refused, variance overrun recorded) across budget_ledger, capability_contracts, and probe_certify surfaces and fuse source-rederived plan/refusal verdicts verbatim into the Knowledge Graph.",
       "harnesses": [
         "harness-runtime-governor",
         "harness-runtime-governor",
@@ -16037,5 +16049,5 @@
       }
     }
   ],
-  "landscape_sha256": "c0e0e0fb128e931296c1172d3249f1111c94fef411f01bd2b51d504224c06b23"
+  "landscape_sha256": "929acc1040b10ed2dec47516cab314d351c1530c7338d10aeeba3f8949e9fa57"
 }

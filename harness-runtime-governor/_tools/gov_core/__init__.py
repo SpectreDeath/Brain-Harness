@@ -79,6 +79,13 @@ from .sync_sequence import (
     evaluate_sync_sequence_manifest,
     run_sync_sequence_manifest,
 )
+from .preflight_plan import (
+    PREFLIGHT_PLAN_FACET_SCHEMA,
+    PREFLIGHT_PLAN_MANIFEST_SCHEMA,
+    PREFLIGHT_PLAN_PIPELINE_REPORT_SCHEMA,
+    evaluate_preflight_plan_manifest,
+    run_preflight_plan_manifest,
+)
 from .destructive_guard import (
     DESTRUCTIVE_GUARD_REPORT_SCHEMA,
     DESTRUCTIVE_GUARD_SCHEMA,
@@ -767,5 +774,10 @@ __all__ = [
     "SYNC_SEQUENCE_PIPELINE_REPORT_SCHEMA",
     "evaluate_sync_sequence_manifest",
     "run_sync_sequence_manifest",
+    "PREFLIGHT_PLAN_FACET_SCHEMA",
+    "PREFLIGHT_PLAN_MANIFEST_SCHEMA",
+    "PREFLIGHT_PLAN_PIPELINE_REPORT_SCHEMA",
+    "evaluate_preflight_plan_manifest",
+    "run_preflight_plan_manifest",
     "wrap_untrusted_output",
 ]
