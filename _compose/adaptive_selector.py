@@ -155,6 +155,7 @@ _HIDDEN_STYLE_RX = re.compile(
     r"|transform\s*:\s*scale(?:x|y)?\s*\(\s*0(?:\.0+)?\s*\)(?:\s*!important)?"
     r"|font-size\s*:\s*0(?:\.\d+)?(?:px|em|rem|pt|%)?(?:\s*!important)?(?:\s*;|\s*$)"
     r"|clip\s*:\s*rect\s*\(\s*0"
+    r"|clip-path\s*:\s*inset\s*\(\s*(?:5[0-9]|[6-9][0-9]|100)(?:\.\d+)?%(?:\s+[0-9.]+%){0,3}\s*\)(?:\s*!important)?"
     r"|(?:left|top|right|bottom|text-indent)\s*:\s*-\d{3,}(?:\.\d+)?(?:px|em|rem|vw|vh|%)?"
     r")",
     re.IGNORECASE,

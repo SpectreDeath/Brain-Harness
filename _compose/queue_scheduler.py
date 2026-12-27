@@ -119,6 +119,13 @@ FLEET_WHOLE_SCOPES: frozenset[str] = frozenset(
         "everything",
         "entire",
         "fleetwide",
+        "global",
+        "sitewide",
+        "complete",
+        "full",
+        "universe",
+        "entirefleet",
+        "wholesystem",
     }
 )
 
@@ -126,9 +133,10 @@ QUEUE_SCHEDULER_LIMITATIONS: tuple[str, ...] = (
     "Unkeyed SHA-256 seals (qspl:/qstk:/qswd:/qsev:) are tamper-evident checksums against accidental edits and inconsistent re-seals, not keyed cryptographic signatures; a fully consistent re-seal remains an unkeyed-seal residual (source re-derivation rejects it when source records are supplied).",
     "Recorded task intervals, resource windows, dependencies, and deadlines are provenance claims, not live runtime/quota attestation (records_are_claims_not_attestation=true).",
     "absence_claimable is strictly false on every verdict, schedule entry, certificate, projection, and KG triple; feasibility never proves no unmodeled conflict exists, and solver timeout never proves infeasibility.",
-    "Own bounded pure-stdlib CP-lite backtracking solver only (never claims global optimality: optimal_claimed=false); live_pyjobshop_runtime, live_ortools_cpsat_solver, live_queue_auto_executor, and live_quota_api_probe are de-scoped pending a separate dependency/bounds decision.",
+    "Own bounded pure-stdlib two-phase CP-lite solver (earliest-slot fast path + complete bounded integer start-time search over delayed placements; never claims global optimality: optimal_claimed=false). Bound exhaustion always returns unknown_solver_timeout, never infeasible_certified. live_pyjobshop_runtime, live_ortools_cpsat_solver, live_queue_auto_executor, and live_quota_api_probe are de-scoped pending a separate dependency/bounds decision.",
     "Human checkpoint is always preserved (human_checkpoint_required=true, auto_executed=false): the scheduler proposes an order and never auto-executes queue tasks.",
     "Schedules use pessimistic interval high bounds (duration_interval.high, cost_interval.high); unknown cost or duration intervals remain unknown (never coerced to 0) and block feasible scheduling.",
+    "max_record_age_seconds is bounded to [60, 604800] (1 minute to 7 days); callers choosing a higher value within that ceiling accept older recorded claims.",
 )
 
 _SAFE_ID_RX = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$")
@@ -141,7 +149,7 @@ _ISO_DT_Z_RX = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
 MAX_JSON_BYTES = 8 * 1024 * 1024
 MAX_FUTURE_SKEW_SECONDS = 60
 MAX_RECORD_AGE_FLOOR = 60
-MAX_RECORD_AGE_CEILING = 31_536_000
+MAX_RECORD_AGE_CEILING = 604_800  # 7 days (tightened from 1 year)
 MAX_SOLVER_STEPS_FLOOR = 10
 MAX_SOLVER_STEPS_CEILING = 50_000
 MAX_TASKS_CEILING = 1_000
@@ -201,12 +209,16 @@ REQUIRED_SCHEDULE_ENTRY_KEYS: frozenset[str] = frozenset(
         "task_id",
         "resource_id",
         "window_id",
+        "window_start",
+        "window_end",
         "start",
         "end",
         "duration_used",
         "cost_used",
         "duration_interval",
         "cost_interval",
+        "depends_on",
+        "deadline",
         "slack",
         "absence_claimable",
     }
@@ -262,6 +274,7 @@ REQUIRED_EVALUATION_KEYS: frozenset[str] = frozenset(
         "total_cost_low_optimistic",
         "infeasibility_certificate",
         "denominator",
+        "declared_window_ids",
         "declared_label",
         "declared_scope",
         "fleet_wide_verified",
@@ -677,14 +690,52 @@ def _make_cert(
     resource_id: str | None = None,
     window_ids: Sequence[str] = (),
 ) -> dict[str, Any]:
+    dedup_members: list[str] = []
+    seen_m: set[str] = set()
+    for m in minimal_conflict_set:
+        if m not in seen_m:
+            seen_m.add(m)
+            dedup_members.append(m)
     return {
         "conflict_kind": conflict_kind,
-        "minimal_conflict_set": list(minimal_conflict_set),
+        "minimal_conflict_set": dedup_members,
         "resource_id": resource_id,
         "window_ids": sorted(set(window_ids)),
         "explanation": explanation,
         "absence_claimable": False,
     }
+
+
+def _cert_scope_for_tasks(
+    task_ids: Sequence[str],
+    tasks_by_id: Mapping[str, Mapping[str, Any]],
+    windows_by_res: Mapping[str, list[dict[str, Any]]],
+) -> tuple[str | None, list[str]]:
+    res_set = sorted({tasks_by_id[t]["resource_id"] for t in task_ids if t in tasks_by_id and tasks_by_id[t]["resource_id"] is not None})
+    resource_id = res_set[0] if len(res_set) == 1 else None
+    window_ids = sorted({w["window_id"] for r in res_set for w in windows_by_res.get(r, [])})
+    return resource_id, window_ids
+
+
+def _minimal_over_capacity_subset(r_tasks: Sequence[Mapping[str, Any]], tot_cap: int) -> list[str]:
+    """Return a set-inclusion minimal subset of tasks whose conservative cost sum strictly exceeds tot_cap."""
+    desc = sorted(r_tasks, key=lambda t: (-t["cost_interval"]["high"], t["task_id"]))
+    chosen: list[Mapping[str, Any]] = []
+    running = 0
+    for t in desc:
+        chosen.append(t)
+        running += t["cost_interval"]["high"]
+        if running > tot_cap:
+            break
+    # Prune in ascending cost order so removing any member drops sum <= tot_cap.
+    asc = sorted(chosen, key=lambda t: (t["cost_interval"]["high"], t["task_id"]))
+    kept_ids = {t["task_id"] for t in chosen}
+    for t in asc:
+        c = t["cost_interval"]["high"]
+        if running - c > tot_cap:
+            kept_ids.remove(t["task_id"])
+            running -= c
+    return sorted(kept_ids)
 
 
 def _find_cycle(tasks_by_id: Mapping[str, Mapping[str, Any]]) -> list[str] | None:
@@ -696,10 +747,10 @@ def _find_cycle(tasks_by_id: Mapping[str, Mapping[str, Any]]) -> list[str] | Non
         stack.append(u)
         for dep in tasks_by_id[u]["depends_on"]:
             if dep == u:
-                return [u, u]
+                return [u]
             if color[dep] == 1:
                 idx = stack.index(dep)
-                return stack[idx:] + [dep]
+                return list(stack[idx:])
             if color[dep] == 0:
                 found = _dfs(dep)
                 if found is not None:
@@ -740,20 +791,19 @@ def _topo_order(tasks_by_id: Mapping[str, Mapping[str, Any]]) -> list[str]:
     return order
 
 
-def _solve_bounded_cp(
+def _solve_earliest_slot(
     tasks_by_id: Mapping[str, Mapping[str, Any]],
     windows_by_res: Mapping[str, list[dict[str, Any]]],
     order: Sequence[str],
     *,
     max_steps: int,
-) -> tuple[str, list[dict[str, Any]], dict[str, Any] | None, int]:
-    """Bounded deterministic CP-lite backtracking solver over conservative high intervals."""
+) -> tuple[str, dict[str, dict[str, Any]], int]:
+    """Fast Phase-1 earliest-slot backtracking heuristic (never certifies infeasibility on its own)."""
     steps = 0
     timed_out = False
     placements: dict[str, dict[str, Any]] = {}
     win_used_cap: dict[str, int] = {w["window_id"]: 0 for ws in windows_by_res.values() for w in ws}
     win_intervals: dict[str, list[tuple[int, int]]] = {w["window_id"]: [] for ws in windows_by_res.values() for w in ws}
-    last_conflict_tasks: list[str] = []
 
     def _earliest_slot(intervals: list[tuple[int, int]], start: int, end_limit: int, dur: int) -> int | None:
         cur = start
@@ -765,7 +815,7 @@ def _solve_bounded_cp(
         return cur if cur + dur <= end_limit else None
 
     def _bt(idx: int) -> bool:
-        nonlocal steps, timed_out, last_conflict_tasks
+        nonlocal steps, timed_out
         if idx == len(order):
             return True
         tid = order[idx]
@@ -776,7 +826,6 @@ def _solve_bounded_cp(
         dep_end = max((placements[d]["end"] for d in t["depends_on"]), default=0)
         base_start = max(t["release_at"], dep_end)
         ws = windows_by_res.get(rid, [])
-        tried_any = False
 
         for w in ws:
             steps += 1
@@ -792,17 +841,20 @@ def _solve_bounded_cp(
             slot = _earliest_slot(win_intervals[w["window_id"]], w_start, w_end, dur)
             if slot is None:
                 continue
-            tried_any = True
             placements[tid] = {
                 "task_id": tid,
                 "resource_id": rid,
                 "window_id": w["window_id"],
+                "window_start": w["start"],
+                "window_end": w["end"],
                 "start": slot,
                 "end": slot + dur,
                 "duration_used": dur,
                 "cost_used": cost,
                 "duration_interval": dict(t["duration_interval"]),
                 "cost_interval": dict(t["cost_interval"]),
+                "depends_on": list(t["depends_on"]),
+                "deadline": t["deadline"],
             }
             win_used_cap[w["window_id"]] += cost
             win_intervals[w["window_id"]].append((slot, slot + dur))
@@ -813,28 +865,225 @@ def _solve_bounded_cp(
             del placements[tid]
             if timed_out:
                 return False
-
-        if not tried_any and not last_conflict_tasks:
-            last_conflict_tasks = sorted({tid, *t["depends_on"]})
         return False
 
     ok = _bt(0)
     if timed_out:
-        return "timeout", [], None, min(steps, max_steps)
-    if not ok:
-        conflict_set = last_conflict_tasks or list(order[: max(1, min(3, len(order)))])
-        return (
-            "infeasible",
-            [],
-            _make_cert(
-                "backtrack_exhausted_conflict",
-                conflict_set,
-                f"No feasible assignment satisfies precedence, deadline, and window capacity constraints for {conflict_set}.",
-            ),
-            steps,
-        )
+        return "timeout", {}, min(steps, max_steps)
+    return ("feasible", placements, steps) if ok else ("exhausted", {}, steps)
 
-    # Derive slack per task against window end, task deadline, and scheduled successor starts.
+
+def _solve_complete_integer(
+    tasks_by_id: Mapping[str, Mapping[str, Any]],
+    windows_by_res: Mapping[str, list[dict[str, Any]]],
+    order: Sequence[str],
+    *,
+    max_steps: int,
+) -> tuple[str, dict[str, dict[str, Any]], int]:
+    """Phase-2 sound complete integer start-time search (event points first, then all non-overlapping integer slots)."""
+    if max_steps <= 0:
+        return "timeout", {}, 0
+    steps = 0
+    timed_out = False
+    placements: dict[str, dict[str, Any]] = {}
+    win_used_cap: dict[str, int] = {w["window_id"]: 0 for ws in windows_by_res.values() for w in ws}
+    win_intervals: dict[str, list[tuple[int, int]]] = {w["window_id"]: [] for ws in windows_by_res.values() for w in ws}
+
+    # Precompute static event points per resource to find delayed feasible placements quickly.
+    static_events_by_res: dict[str, list[int]] = {}
+    for tid in order:
+        t = tasks_by_id[tid]
+        rid = t["resource_id"]
+        ev = static_events_by_res.setdefault(rid, [])
+        ev.append(t["release_at"])
+        if t["deadline"] is not None:
+            ev.append(t["deadline"])
+            ev.append(t["deadline"] - t["duration_interval"]["high"])
+    for rid, ev in static_events_by_res.items():
+        static_events_by_res[rid] = sorted(set(ev))
+
+    def _overlaps(intervals: list[tuple[int, int]], s: int, e: int) -> bool:
+        for iv_s, iv_e in intervals:
+            if s < iv_e and e > iv_s:
+                return True
+        return False
+
+    def _iter_candidate_slots(intervals: list[tuple[int, int]], w_start: int, w_end: int, dur: int, rid: str):
+        max_start = w_end - dur
+        if w_start > max_start:
+            return
+        sorted_ivs = sorted(intervals)
+        tried: set[int] = set()
+        # 1. Event-point starts first (earliest gap, placed interval ends, deadline-aligned starts, end of window).
+        prio: list[int] = [w_start]
+        for _, iv_e in sorted_ivs:
+            prio.append(iv_e)
+        for ev in static_events_by_res.get(rid, ()):
+            prio.append(ev)
+        prio.append(max_start)
+        for s in prio:
+            if w_start <= s <= max_start and s not in tried and not _overlaps(sorted_ivs, s, s + dur):
+                tried.add(s)
+                yield s
+        # 2. All remaining valid non-overlapping integer starts (guarantees completeness!).
+        s = w_start
+        iv_idx = 0
+        while s <= max_start:
+            while iv_idx < len(sorted_ivs) and sorted_ivs[iv_idx][1] <= s:
+                iv_idx += 1
+            if iv_idx < len(sorted_ivs) and s + dur > sorted_ivs[iv_idx][0]:
+                s = sorted_ivs[iv_idx][1]
+                iv_idx += 1
+                continue
+            if s not in tried:
+                tried.add(s)
+                yield s
+            s += 1
+
+    def _bt(idx: int) -> bool:
+        nonlocal steps, timed_out
+        if idx == len(order):
+            return True
+        tid = order[idx]
+        t = tasks_by_id[tid]
+        rid = t["resource_id"]
+        dur = t["duration_interval"]["high"]
+        cost = t["cost_interval"]["high"]
+        dep_end = max((placements[d]["end"] for d in t["depends_on"]), default=0)
+        base_start = max(t["release_at"], dep_end)
+        ws = windows_by_res.get(rid, [])
+
+        for w in ws:
+            if cost > w["capacity"] - win_used_cap[w["window_id"]]:
+                steps += 1
+                if steps > max_steps:
+                    timed_out = True
+                    return False
+                continue
+            w_start = max(base_start, w["start"])
+            w_end = min(w["end"], t["deadline"]) if t["deadline"] is not None else w["end"]
+            if w_start + dur > w_end:
+                steps += 1
+                if steps > max_steps:
+                    timed_out = True
+                    return False
+                continue
+            for slot in _iter_candidate_slots(win_intervals[w["window_id"]], w_start, w_end, dur, rid):
+                steps += 1
+                if steps > max_steps:
+                    timed_out = True
+                    return False
+                placements[tid] = {
+                    "task_id": tid,
+                    "resource_id": rid,
+                    "window_id": w["window_id"],
+                    "window_start": w["start"],
+                    "window_end": w["end"],
+                    "start": slot,
+                    "end": slot + dur,
+                    "duration_used": dur,
+                    "cost_used": cost,
+                    "duration_interval": dict(t["duration_interval"]),
+                    "cost_interval": dict(t["cost_interval"]),
+                    "depends_on": list(t["depends_on"]),
+                    "deadline": t["deadline"],
+                }
+                win_used_cap[w["window_id"]] += cost
+                win_intervals[w["window_id"]].append((slot, slot + dur))
+                if _bt(idx + 1):
+                    return True
+                win_intervals[w["window_id"]].remove((slot, slot + dur))
+                win_used_cap[w["window_id"]] -= cost
+                del placements[tid]
+                if timed_out:
+                    return False
+        return False
+
+    ok = _bt(0)
+    if timed_out:
+        return "timeout", {}, min(steps, max_steps)
+    return ("feasible", placements, steps) if ok else ("infeasible", {}, steps)
+
+
+def _check_induced_feasibility(
+    subset_ids: Sequence[str],
+    tasks_by_id: Mapping[str, Mapping[str, Any]],
+    windows_by_res: Mapping[str, list[dict[str, Any]]],
+    *,
+    max_steps: int,
+) -> tuple[str, int]:
+    if not subset_ids:
+        return "feasible", 0
+    sub_set = set(subset_ids)
+    sub_tasks = {
+        tid: {**tasks_by_id[tid], "depends_on": [d for d in tasks_by_id[tid]["depends_on"] if d in sub_set]}
+        for tid in subset_ids
+    }
+    sub_res = {sub_tasks[tid]["resource_id"] for tid in sub_tasks}
+    sub_wins = {rid: windows_by_res[rid] for rid in sub_res if rid in windows_by_res}
+    sub_order = _topo_order(sub_tasks)
+    st1, _, s1 = _solve_earliest_slot(sub_tasks, sub_wins, sub_order, max_steps=max_steps)
+    if st1 == "feasible":
+        return "feasible", s1
+    if st1 == "timeout":
+        return "timeout", s1
+    rem = max_steps - s1
+    st2, _, s2 = _solve_complete_integer(sub_tasks, sub_wins, sub_order, max_steps=rem)
+    return st2, min(s1 + s2, max_steps)
+
+
+def _minimize_conflict_set(
+    tasks_by_id: Mapping[str, Mapping[str, Any]],
+    windows_by_res: Mapping[str, list[dict[str, Any]]],
+    order: Sequence[str],
+    *,
+    max_steps: int,
+) -> tuple[str, list[str], str | None, list[str]]:
+    """Deletion-based MUS extraction over the complete integer solver (every member proven necessary)."""
+    core = list(order)
+    # Fast narrowing: check single-resource subsets first.
+    res_ids = sorted({tasks_by_id[tid]["resource_id"] for tid in core})
+    if len(res_ids) > 1:
+        for rid in res_ids:
+            r_subset = [tid for tid in core if tasks_by_id[tid]["resource_id"] == rid]
+            st, _ = _check_induced_feasibility(r_subset, tasks_by_id, windows_by_res, max_steps=max_steps)
+            if st == "infeasible":
+                core = r_subset
+                break
+            if st == "timeout":
+                return "timeout", [], None, []
+
+    # Try deleting tasks in ascending duration/cost order so smaller irrelevant tasks drop first.
+    candidates = sorted(
+        core,
+        key=lambda tid: (
+            tasks_by_id[tid]["duration_interval"]["high"],
+            tasks_by_id[tid]["cost_interval"]["high"],
+            tid,
+        ),
+    )
+    core_set = set(core)
+    for tid in candidates:
+        if len(core_set) <= 1:
+            break
+        trial = sorted(core_set - {tid})
+        st, _ = _check_induced_feasibility(trial, tasks_by_id, windows_by_res, max_steps=max_steps)
+        if st == "timeout":
+            return "timeout", [], None, []
+        if st == "infeasible":
+            core_set.remove(tid)
+        # If "feasible", tid is strictly necessary and stays in core_set.
+
+    final_core = sorted(core_set)
+    res_id, win_ids = _cert_scope_for_tasks(final_core, tasks_by_id, windows_by_res)
+    return "ok", final_core, res_id, win_ids
+
+
+def _build_schedule_entries(
+    placements: Mapping[str, dict[str, Any]],
+    tasks_by_id: Mapping[str, Mapping[str, Any]],
+    windows_by_res: Mapping[str, list[dict[str, Any]]],
+) -> list[dict[str, Any]]:
     succ_starts: dict[str, list[int]] = {tid: [] for tid in tasks_by_id}
     for tid, t in tasks_by_id.items():
         for d in t["depends_on"]:
@@ -852,7 +1101,50 @@ def _solve_bounded_cp(
         slack = min(limits) - p["end"]
         schedule.append({**p, "slack": slack, "absence_claimable": False})
     schedule.sort(key=lambda e: (e["start"], e["task_id"]))
-    return "feasible", schedule, None, steps
+    return schedule
+
+
+def _solve_bounded_cp(
+    tasks_by_id: Mapping[str, Mapping[str, Any]],
+    windows_by_res: Mapping[str, list[dict[str, Any]]],
+    order: Sequence[str],
+    *,
+    max_steps: int,
+) -> tuple[str, list[dict[str, Any]], dict[str, Any] | None, int]:
+    """Two-phase bounded CP-lite solver: earliest-slot fast path, then sound complete integer start search."""
+    st1, placements1, s1 = _solve_earliest_slot(tasks_by_id, windows_by_res, order, max_steps=max_steps)
+    if st1 == "feasible":
+        return "feasible", _build_schedule_entries(placements1, tasks_by_id, windows_by_res), None, s1
+    if st1 == "timeout":
+        return "timeout", [], None, min(s1, max_steps)
+
+    rem = max_steps - s1
+    st2, placements2, s2 = _solve_complete_integer(tasks_by_id, windows_by_res, order, max_steps=rem)
+    total_steps = min(s1 + s2, max_steps)
+    if st2 == "feasible":
+        return "feasible", _build_schedule_entries(placements2, tasks_by_id, windows_by_res), None, total_steps
+    if st2 == "timeout":
+        return "timeout", [], None, max_steps
+
+    # Truly infeasible (all valid integer placements across all windows exhausted without hitting budget).
+    m_st, conflict_set, res_id, win_ids = _minimize_conflict_set(
+        tasks_by_id, windows_by_res, order, max_steps=max_steps
+    )
+    if m_st != "ok":
+        # Never emit a non-minimal certificate claiming minimality when minimizer budget exhausts.
+        return "timeout", [], None, max_steps
+    return (
+        "infeasible",
+        [],
+        _make_cert(
+            "backtrack_exhausted_conflict",
+            conflict_set,
+            f"No feasible integer placement satisfies precedence, deadline, and window capacity constraints for {conflict_set}.",
+            resource_id=res_id,
+            window_ids=win_ids,
+        ),
+        total_steps,
+    )
 
 
 def evaluate_queue_schedule(
@@ -1023,15 +1315,18 @@ def evaluate_queue_schedule(
         partial, complete, claim_blocked = True, False, True
         reasons.append("empty_task_queue")
     else:
-        # 1. Dependency cycle check -> minimal cycle certificate.
+        # 1. Dependency cycle check -> minimal cycle certificate (no repeated start node).
         cycle = _find_cycle(tasks_by_id)
         if cycle is not None:
             verdict = "infeasible_certified"
             partial, complete, claim_blocked, infeasible = True, False, True, True
+            cyc_res, cyc_wins = _cert_scope_for_tasks(cycle, tasks_by_id, windows_by_res)
             cert = _make_cert(
                 "dependency_cycle",
                 cycle,
-                f"Dependency cycle prevents any valid execution order: {' -> '.join(cycle)}.",
+                f"Dependency cycle prevents any valid execution order: {' -> '.join(cycle)} -> {cycle[0]}.",
+                resource_id=cyc_res,
+                window_ids=cyc_wins,
             )
             reasons.append("infeasible_dependency_cycle")
         else:
@@ -1059,11 +1354,16 @@ def evaluate_queue_schedule(
                     if cand > dep_best:
                         dep_best = cand
                         dep_chain = earliest_chain[d]
-                es = max(t["release_at"], ws[0]["start"], dep_best)
+                base_own = max(t["release_at"], ws[0]["start"])
+                if dep_best > base_own:
+                    es = dep_best
+                    earliest_chain[tid] = dep_chain + [tid]
+                else:
+                    es = base_own
+                    earliest_chain[tid] = [tid]
                 dur = t["duration_interval"]["high"]
                 cost = t["cost_interval"]["high"]
                 earliest_start[tid] = es
-                earliest_chain[tid] = dep_chain + [tid]
                 if t["deadline"] is not None:
                     if t["deadline"] < ws[0]["start"]:
                         cert = _make_cert(
@@ -1076,13 +1376,15 @@ def evaluate_queue_schedule(
                         reasons.append("infeasible_deadline_before_window")
                         break
                     if es + dur > t["deadline"]:
-                        ckind = "deadline_missed_by_dependency_chain" if len(earliest_chain[tid]) > 1 else "deadline_missed_by_duration"
+                        chain = earliest_chain[tid]
+                        ckind = "deadline_missed_by_dependency_chain" if len(chain) > 1 else "deadline_missed_by_duration"
+                        ch_res, ch_wins = _cert_scope_for_tasks(chain, tasks_by_id, windows_by_res)
                         cert = _make_cert(
                             ckind,
-                            earliest_chain[tid],
+                            chain,
                             f"Task {tid!r} earliest conservative finish={es + dur} exceeds deadline={t['deadline']}.",
-                            resource_id=rid,
-                            window_ids=[ws[0]["window_id"]],
+                            resource_id=ch_res,
+                            window_ids=ch_wins or [ws[0]["window_id"]],
                         )
                         reasons.append(f"infeasible_{ckind}")
                         break
@@ -1103,10 +1405,12 @@ def evaluate_queue_schedule(
                     tot_cost = sum(t["cost_interval"]["high"] for t in r_tasks)
                     tot_cap = sum(w["capacity"] for w in ws)
                     if tot_cost > tot_cap:
+                        min_ids = _minimal_over_capacity_subset(r_tasks, tot_cap)
+                        min_cost = sum(tasks_by_id[m]["cost_interval"]["high"] for m in min_ids)
                         cert = _make_cert(
                             "resource_capacity_exhausted",
-                            [t["task_id"] for t in r_tasks],
-                            f"Resource {rid!r} conservative demand={tot_cost} exceeds total window capacity={tot_cap}.",
+                            min_ids,
+                            f"Resource {rid!r} conservative demand for minimal conflict set {min_ids} ({min_cost}) exceeds total window capacity={tot_cap}.",
                             resource_id=rid,
                             window_ids=[w["window_id"] for w in ws],
                         )
@@ -1135,11 +1439,11 @@ def evaluate_queue_schedule(
                     verdict = "scheduled_proposed"
                     partial, complete, claim_blocked = False, True, False
 
-    if eff_lbl is not None and eff_lbl.lower() in FAVOURABLE_LABELS and verdict != "scheduled_proposed":
-        contradictions.append(f"favourable_label_{eff_lbl.lower()}_contradicts_{verdict}")
+    if eff_lbl is not None and _norm_key(eff_lbl) in FAVOURABLE_LABELS and verdict != "scheduled_proposed":
+        contradictions.append(f"favourable_label_{_norm_key(eff_lbl)}_contradicts_{verdict}")
     for t, _ in norm_tasks:
-        if t["declared_label"] is not None and t["declared_label"].lower() in FAVOURABLE_LABELS and verdict != "scheduled_proposed":
-            contradictions.append(f"favourable_label_{t['declared_label'].lower()}_contradicts_{verdict}:{t['task_id']}")
+        if t["declared_label"] is not None and _norm_key(t["declared_label"]) in FAVOURABLE_LABELS and verdict != "scheduled_proposed":
+            contradictions.append(f"favourable_label_{_norm_key(t['declared_label'])}_contradicts_{verdict}:{t['task_id']}")
 
     total_duration_used = sum(e["duration_used"] for e in schedule) if schedule else None
     total_cost_used = sum(e["cost_used"] for e in schedule) if schedule else None
@@ -1188,6 +1492,7 @@ def evaluate_queue_schedule(
         "total_cost_low_optimistic": total_cost_low_optimistic,
         "infeasibility_certificate": cert,
         "denominator": denom,
+        "declared_window_ids": sorted(w["window_id"] for w, _ in norm_windows),
         "declared_label": eff_lbl,
         "declared_scope": eff_scope,
         "fleet_wide_verified": False,
@@ -1269,6 +1574,11 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
     for sf in ("run_id", "surface", "fleet_id"):
         if not isinstance(report[sf], str) or not report[sf].strip():
             raise QueueSchedulerFailure("type_error", f"report.{sf} must be a non-empty str")
+    if report["surface"] in DE_SCOPED_SURFACES:
+        raise QueueSchedulerFailure("unsupported_surface", f"report.surface cannot be de-scoped surface {report['surface']!r}")
+    if report["surface"] not in VALID_SURFACES:
+        if report["surface"] != "unknown" or verdict == "scheduled_proposed" or "missing_surface" not in report["reasons"]:
+            raise QueueSchedulerFailure("unsupported_surface", f"report.surface invalid: {report['surface']!r}")
     if not isinstance(report["reasons"], list) or not all(isinstance(x, str) and x.strip() for x in report["reasons"]):
         raise QueueSchedulerFailure("type_error", "report.reasons must be a list of non-empty strings")
     if not isinstance(report["contradictions"], list) or not all(isinstance(x, str) and x.strip() for x in report["contradictions"]):
@@ -1286,15 +1596,27 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
     if not isinstance(sched, list):
         raise QueueSchedulerFailure("type_error", "report.schedule must be a list")
     seen_tids: set[str] = set()
+    sched_by_id: dict[str, Mapping[str, Any]] = {}
+    entries_by_res: dict[str, list[Mapping[str, Any]]] = {}
+    win_meta: dict[str, tuple[str, int, int]] = {}
     for e in sched:
         if not isinstance(e, Mapping) or set(e.keys()) != REQUIRED_SCHEDULE_ENTRY_KEYS:
             raise QueueSchedulerFailure("missing_report_fields", "Invalid schedule entry schema")
         if e["absence_claimable"] is not False:
             raise QueueSchedulerFailure("absence_claim_violation", "schedule entry absence_claimable must be false")
-        tid = e["task_id"]
-        if not isinstance(tid, str) or not tid.strip() or _norm_key(tid) in seen_tids:
-            raise QueueSchedulerFailure("rederivation_mismatch", f"Duplicate or invalid schedule task_id: {tid!r}")
+        tid = _check_clean_id(e["task_id"], "schedule.task_id")
+        if _norm_key(tid) in seen_tids:
+            raise QueueSchedulerFailure("rederivation_mismatch", f"Duplicate schedule task_id: {tid!r}")
         seen_tids.add(_norm_key(tid))
+        rid = _check_clean_id(e["resource_id"], "schedule.resource_id")
+        wid = _check_clean_id(e["window_id"], "schedule.window_id")
+        w_st = _require_strict_int(e["window_start"], "schedule.window_start", lo=0, hi=eff_policy["max_horizon"])
+        w_en = _require_strict_int(e["window_end"], "schedule.window_end", lo=1, hi=eff_policy["max_horizon"])
+        if w_en <= w_st:
+            raise QueueSchedulerFailure("rederivation_mismatch", "schedule entry window_end must be > window_start")
+        if wid in win_meta and win_meta[wid] != (rid, w_st, w_en):
+            raise QueueSchedulerFailure("rederivation_mismatch", f"Inconsistent window metadata for {wid!r}")
+        win_meta[wid] = (rid, w_st, w_en)
         st = _require_strict_int(e["start"], "schedule.start", lo=0, hi=eff_policy["max_horizon"])
         en = _require_strict_int(e["end"], "schedule.end", lo=1, hi=eff_policy["max_horizon"])
         du = _require_strict_int(e["duration_used"], "schedule.duration_used", lo=1, hi=eff_policy["max_horizon"])
@@ -1308,7 +1630,45 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
             raise QueueSchedulerFailure("bound_mode_violation", "schedule entry must use pessimistic high bounds (not optimistic low)")
         if en != st + du:
             raise QueueSchedulerFailure("rederivation_mismatch", "schedule entry end != start + duration_used")
+        if st < w_st or en > w_en:
+            raise QueueSchedulerFailure("rederivation_mismatch", "schedule entry falls outside its declared window bounds")
+        ddl = e["deadline"]
+        if ddl is not None:
+            ddl_val = _require_strict_int(ddl, "schedule.deadline", lo=0, hi=eff_policy["max_horizon"])
+            if en > ddl_val:
+                raise QueueSchedulerFailure("rederivation_mismatch", "schedule entry violates task deadline")
+        deps = _normalize_deps(e["depends_on"], "schedule.depends_on")
+        if deps != e["depends_on"]:
+            raise QueueSchedulerFailure("rederivation_mismatch", "schedule.depends_on must be sorted and duplicate-free")
         _ = sl
+        sched_by_id[tid] = e
+        entries_by_res.setdefault(rid, []).append(e)
+
+    # Cross-check non-overlapping schedule entries on each resource.
+    for rid, r_entries in entries_by_res.items():
+        ordered_r = sorted(r_entries, key=lambda x: (x["start"], x["end"], x["task_id"]))
+        for a, b in zip(ordered_r, ordered_r[1:], strict=False):
+            if b["start"] < a["end"]:
+                raise QueueSchedulerFailure("rederivation_mismatch", f"Overlapping schedule entries on resource {rid!r}: {a['task_id']} and {b['task_id']}")
+
+    # Cross-check dependency precedence & exact per-task slack!
+    succ_starts: dict[str, list[int]] = {tid: [] for tid in sched_by_id}
+    for tid, e in sched_by_id.items():
+        for dep in e["depends_on"]:
+            if dep not in sched_by_id:
+                raise QueueSchedulerFailure("rederivation_mismatch", f"schedule entry {tid!r} references missing dependency {dep!r}")
+            if sched_by_id[dep]["end"] > e["start"]:
+                raise QueueSchedulerFailure("rederivation_mismatch", f"schedule entry {tid!r} violates dependency precedence against {dep!r}")
+            succ_starts[dep].append(e["start"])
+    for tid, e in sched_by_id.items():
+        limits = [e["window_end"]]
+        if e["deadline"] is not None:
+            limits.append(e["deadline"])
+        if succ_starts[tid]:
+            limits.append(min(succ_starts[tid]))
+        expected_slack = min(limits) - e["end"]
+        if e["slack"] != expected_slack:
+            raise QueueSchedulerFailure("rederivation_mismatch", f"forged slack for {tid!r}: {e['slack']} != {expected_slack}")
 
     denom = report["denominator"]
     if not isinstance(denom, Mapping) or set(denom.keys()) != REQUIRED_DENOMINATOR_KEYS:
@@ -1316,12 +1676,34 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
     for dk, dv in denom.items():
         if not _is_strict_int(dv) or dv < 0:
             raise QueueSchedulerFailure("type_error", f"denominator.{dk} must be non-negative strict int")
+    if denom["task_count"] > eff_policy["max_tasks"]:
+        raise QueueSchedulerFailure("rederivation_mismatch", "denominator.task_count exceeds policy.max_tasks")
+    if denom["window_count"] > eff_policy["max_windows"]:
+        raise QueueSchedulerFailure("rederivation_mismatch", "denominator.window_count exceeds policy.max_windows")
+    if denom["solver_steps_used"] > eff_policy["max_solver_steps"]:
+        raise QueueSchedulerFailure("rederivation_mismatch", "denominator.solver_steps_used exceeds policy.max_solver_steps")
     if denom["scheduled_task_count"] != len(sched):
         raise QueueSchedulerFailure("rederivation_mismatch", "denominator.scheduled_task_count disagrees with schedule")
     if denom["unscheduled_task_count"] != denom["task_count"] - len(sched):
         raise QueueSchedulerFailure("rederivation_mismatch", "denominator.unscheduled_task_count inconsistent")
     if denom["dropped_task_count"] != 0:
         raise QueueSchedulerFailure("rederivation_mismatch", "dropped_task_count must be 0")
+    decl_wids = report["declared_window_ids"]
+    if not isinstance(decl_wids, list):
+        raise QueueSchedulerFailure("type_error", "report.declared_window_ids must be a list")
+    seen_decl_wids: set[str] = set()
+    for dw in decl_wids:
+        dw_id = _check_clean_id(dw, "report.declared_window_ids")
+        if dw_id in seen_decl_wids:
+            raise QueueSchedulerFailure("rederivation_mismatch", f"Duplicate id in declared_window_ids: {dw_id!r}")
+        seen_decl_wids.add(dw_id)
+    if decl_wids != sorted(decl_wids):
+        raise QueueSchedulerFailure("rederivation_mismatch", "report.declared_window_ids must be sorted")
+    if denom["window_count"] != len(decl_wids):
+        raise QueueSchedulerFailure("rederivation_mismatch", f"denominator.window_count ({denom['window_count']}) != len(declared_window_ids) ({len(decl_wids)})")
+    for wid in win_meta:
+        if wid not in seen_decl_wids:
+            raise QueueSchedulerFailure("rederivation_mismatch", f"schedule window_id {wid!r} missing from declared_window_ids")
 
     cert = report["infeasibility_certificate"]
     if cert is not None:
@@ -1329,8 +1711,46 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
             raise QueueSchedulerFailure("missing_report_fields", "Invalid infeasibility_certificate schema")
         if cert["absence_claimable"] is not False or cert["conflict_kind"] not in CONFLICT_KINDS:
             raise QueueSchedulerFailure("rederivation_mismatch", "Invalid infeasibility_certificate conflict_kind/absence flag")
-        if not isinstance(cert["minimal_conflict_set"], list) or not cert["minimal_conflict_set"]:
+        mcs = cert["minimal_conflict_set"]
+        if not isinstance(mcs, list) or not mcs:
             raise QueueSchedulerFailure("rederivation_mismatch", "infeasibility_certificate.minimal_conflict_set must be non-empty")
+        seen_mcs: set[str] = set()
+        for m in mcs:
+            mid = _check_clean_id(m, "infeasibility_certificate.minimal_conflict_set")
+            if mid in seen_mcs:
+                raise QueueSchedulerFailure("rederivation_mismatch", f"Duplicate member in minimal_conflict_set: {mid!r}")
+            seen_mcs.add(mid)
+        c_rid = cert["resource_id"]
+        if c_rid is not None:
+            _check_clean_id(c_rid, "infeasibility_certificate.resource_id")
+        c_wids = cert["window_ids"]
+        if not isinstance(c_wids, list):
+            raise QueueSchedulerFailure("rederivation_mismatch", "infeasibility_certificate.window_ids must be a list")
+        seen_wids: set[str] = set()
+        for w in c_wids:
+            wid_c = _check_clean_id(w, "infeasibility_certificate.window_ids")
+            if wid_c in seen_wids:
+                raise QueueSchedulerFailure("rederivation_mismatch", f"Duplicate window_id in certificate: {wid_c!r}")
+            seen_wids.add(wid_c)
+        if c_wids != sorted(c_wids):
+            raise QueueSchedulerFailure("rederivation_mismatch", "infeasibility_certificate.window_ids must be sorted")
+        if not isinstance(cert["explanation"], str) or not cert["explanation"].strip():
+            raise QueueSchedulerFailure("rederivation_mismatch", "infeasibility_certificate.explanation must be a non-empty str")
+        ck = cert["conflict_kind"]
+        if ck in (
+            "resource_capacity_exhausted",
+            "cost_exceeds_window_capacity",
+            "deadline_before_window",
+            "deadline_missed_by_duration",
+        ):
+            if c_rid is None or not c_wids:
+                raise QueueSchedulerFailure("rederivation_mismatch", f"{ck} certificate requires resource_id and non-empty window_ids")
+        elif ck == "no_resource_window":
+            if c_rid is None or c_wids:
+                raise QueueSchedulerFailure("rederivation_mismatch", "no_resource_window certificate requires resource_id and empty window_ids")
+        elif ck == "backtrack_exhausted_conflict":
+            if not c_wids:
+                raise QueueSchedulerFailure("rederivation_mismatch", "backtrack_exhausted_conflict certificate requires non-empty window_ids")
 
     if report["label_contradicts_shape"] is not bool(report["contradictions"]):
         raise QueueSchedulerFailure("rederivation_mismatch", "label_contradicts_shape disagrees with contradictions")
@@ -1339,6 +1759,12 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
     scope_is_fleet = isinstance(decl_scope, str) and _norm_key(decl_scope) in FLEET_WHOLE_SCOPES
     if scope_is_fleet and not any("subset_presented_as_fleet_whole" in str(c) for c in report["contradictions"]):
         raise QueueSchedulerFailure("rederivation_mismatch", "dropped subset_presented_as_fleet_whole contradiction")
+
+    decl_lbl = report["declared_label"]
+    if isinstance(decl_lbl, str) and _norm_key(decl_lbl) in FAVOURABLE_LABELS and verdict != "scheduled_proposed":
+        expected_c = f"favourable_label_{_norm_key(decl_lbl)}_contradicts_{verdict}"
+        if expected_c not in report["contradictions"]:
+            raise QueueSchedulerFailure("rederivation_mismatch", f"dropped label contradiction {expected_c!r}")
 
     if verdict == "scheduled_proposed":
         if (
@@ -1354,6 +1780,9 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
             or denom["unknown_duration_task_count"] != 0
             or denom["unsealed_task_count"] != 0
             or denom["unsealed_window_count"] != 0
+            or denom["window_count"] < len(win_meta)
+            or denom["dependency_edge_count"] != sum(len(e["depends_on"]) for e in sched)
+            or denom["solver_steps_used"] < len(sched)
             or report["as_of_utc"] is None
             or report["recorded_at_utc"] is None
             or scope_is_fleet
@@ -1363,17 +1792,37 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
             raise QueueSchedulerFailure("rederivation_mismatch", "total_duration_used disagrees with schedule")
         if report["total_cost_used"] != sum(e["cost_used"] for e in sched):
             raise QueueSchedulerFailure("rederivation_mismatch", "total_cost_used disagrees with schedule")
+        expected_low = sum(e["cost_interval"]["low"] for e in sched)
+        if report["total_cost_low_optimistic"] != expected_low:
+            raise QueueSchedulerFailure("rederivation_mismatch", f"total_cost_low_optimistic disagrees with schedule ({report['total_cost_low_optimistic']} != {expected_low})")
     else:
-        if report["complete"] is not False or report["claim_blocked"] is not True:
-            raise QueueSchedulerFailure("rederivation_mismatch", f"non-scheduled verdict {verdict!r} cannot be complete or unblocked")
+        if report["partial"] is not True or report["complete"] is not False or report["claim_blocked"] is not True:
+            raise QueueSchedulerFailure("rederivation_mismatch", f"non-scheduled verdict {verdict!r} must be partial=true, complete=false, claim_blocked=true")
+        if sched:
+            raise QueueSchedulerFailure("rederivation_mismatch", f"non-scheduled verdict {verdict!r} must have empty schedule")
+        if report["total_duration_used"] is not None or report["total_cost_used"] is not None:
+            raise QueueSchedulerFailure("rederivation_mismatch", f"non-scheduled verdict {verdict!r} must have null total_duration_used and total_cost_used")
+        if denom["unknown_cost_task_count"] > 0 or denom["task_count"] == 0:
+            if report["total_cost_low_optimistic"] is not None:
+                raise QueueSchedulerFailure("rederivation_mismatch", "total_cost_low_optimistic must be null when cost is unknown or queue is empty")
+        elif report["total_cost_low_optimistic"] is not None:
+            if not _is_strict_int(report["total_cost_low_optimistic"]) or report["total_cost_low_optimistic"] < 0:
+                raise QueueSchedulerFailure("rederivation_mismatch", "total_cost_low_optimistic must be non-negative strict int or null")
         if not report["reasons"]:
             raise QueueSchedulerFailure("rederivation_mismatch", f"non-scheduled verdict {verdict!r} cannot drop reasons")
         if verdict == "infeasible_certified":
-            if report["infeasible"] is not True or report["solver_timed_out"] is not False or cert is None or sched:
+            if report["infeasible"] is not True or report["solver_timed_out"] is not False or cert is None:
                 raise QueueSchedulerFailure("rederivation_mismatch", "infeasible_certified requires certificate and empty schedule")
+        else:
+            if cert is not None:
+                raise QueueSchedulerFailure("rederivation_mismatch", f"non-infeasible verdict {verdict!r} cannot emit infeasibility_certificate")
         if verdict == "unknown_solver_timeout":
-            if report["solver_timed_out"] is not True or report["infeasible"] is not False or cert is not None:
+            if report["solver_timed_out"] is not True or report["infeasible"] is not False:
                 raise QueueSchedulerFailure("rederivation_mismatch", "unknown_solver_timeout cannot claim infeasible or emit certificate")
+            if denom["solver_steps_used"] != eff_policy["max_solver_steps"]:
+                raise QueueSchedulerFailure("rederivation_mismatch", "unknown_solver_timeout solver_steps_used must equal policy.max_solver_steps")
+        if verdict in ("incomplete", "stale_record", "unknown_empty_queue") and denom["solver_steps_used"] != 0:
+            raise QueueSchedulerFailure("rederivation_mismatch", f"{verdict!r} cannot report non-zero solver_steps_used")
 
 
 def verify_queue_schedule(
@@ -1500,9 +1949,26 @@ def export_queue_schedule_kg_triples(
     }
 
 
-def project_to_step_budget(report: Mapping[str, Any]) -> dict[str, Any]:
-    """Project verified schedule step counts & human-checkpoint gate to ``step_budget``."""
+def _verify_for_projection(
+    report: Mapping[str, Any],
+    verify_source: Mapping[str, Any] | None,
+) -> str:
     _verify_report_internal_consistency(report)
+    if verify_source is not None:
+        if not isinstance(verify_source, Mapping):
+            raise QueueSchedulerFailure("type_error", "verify_source must be a mapping or null")
+        verify_queue_schedule(report, **verify_source)
+        return "source_rederived"
+    return "seal_and_shape_only_not_source_rederived"
+
+
+def project_to_step_budget(
+    report: Mapping[str, Any],
+    *,
+    verify_source: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Project verified schedule step counts & human-checkpoint gate to ``step_budget``."""
+    export_verification = _verify_for_projection(report, verify_source)
     d = report["denominator"]
     return {
         "schema": "queue_scheduler.step_budget_projection/1",
@@ -1516,13 +1982,18 @@ def project_to_step_budget(report: Mapping[str, Any]) -> dict[str, Any]:
         "solver_steps_used": d["solver_steps_used"],
         "human_checkpoint_required": True,
         "auto_executed": False,
+        "export_verification": export_verification,
         "absence_claimable": False,
     }
 
 
-def project_to_budget_ledger(report: Mapping[str, Any]) -> dict[str, Any]:
+def project_to_budget_ledger(
+    report: Mapping[str, Any],
+    *,
+    verify_source: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
     """Project conservative high cost totals (unknown never coerced to 0) to ``budget_ledger``."""
-    _verify_report_internal_consistency(report)
+    export_verification = _verify_for_projection(report, verify_source)
     d = report["denominator"]
     return {
         "schema": "queue_scheduler.budget_ledger_projection/1",
@@ -1534,13 +2005,18 @@ def project_to_budget_ledger(report: Mapping[str, Any]) -> dict[str, Any]:
         "total_cost_used": report["total_cost_used"],
         "total_cost_low_optimistic": report["total_cost_low_optimistic"],
         "unknown_cost_task_count": d["unknown_cost_task_count"],
+        "export_verification": export_verification,
         "absence_claimable": False,
     }
 
 
-def project_to_time_window(report: Mapping[str, Any]) -> dict[str, Any]:
+def project_to_time_window(
+    report: Mapping[str, Any],
+    *,
+    verify_source: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
     """Project window counts, slack bounds, and infeasibility status to ``time_window``."""
-    _verify_report_internal_consistency(report)
+    export_verification = _verify_for_projection(report, verify_source)
     d = report["denominator"]
     min_slack = min((e["slack"] for e in report["schedule"]), default=None)
     return {
@@ -1553,5 +2029,6 @@ def project_to_time_window(report: Mapping[str, Any]) -> dict[str, Any]:
         "window_count": d["window_count"],
         "min_slack": min_slack,
         "conflict_kind": report["infeasibility_certificate"]["conflict_kind"] if report["infeasibility_certificate"] else None,
+        "export_verification": export_verification,
         "absence_claimable": False,
     }

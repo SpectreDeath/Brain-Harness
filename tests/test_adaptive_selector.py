@@ -580,3 +580,19 @@ def test_item0_no_source_inconsistent_reseals_and_scope_synonyms_rejected() -> N
         )
         assert r_sc["verdict"] == "incomplete"
         assert "subset_presented_as_fleet_whole" in r_sc["contradictions"]
+
+
+def test_clip_path_inset_hidden_exact_match_blocked() -> None:
+    fp = _fp()
+    clip_html = (
+        "<html><body><main>"
+        '<article id="clause-alpha" class="clause" data-slot="alpha" style="clip-path:inset(100%)">'
+        "Clause alpha verbatim value."
+        "</article></main></body></html>"
+    )
+    r = asel.evaluate_adaptive_selector(
+        run_id="r-clip", surface="injection_shield", as_of_utc=AS_OF, fingerprint=fp, html_document=_doc(clip_html)
+    )
+    assert r["verdict"] == "blocked_hidden_text"
+    assert r["hidden_detected"] is True
+    assert r["claim_blocked"] is True

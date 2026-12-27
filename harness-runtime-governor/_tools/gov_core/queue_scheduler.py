@@ -152,9 +152,9 @@ def evaluate_queue_scheduler_manifest(
                 "denominator": report["denominator"],
                 "reasons": report["reasons"],
                 "contradictions": report["contradictions"],
-                "step_budget_projection": project_to_step_budget(report),
-                "budget_ledger_projection": project_to_budget_ledger(report),
-                "time_window_projection": project_to_time_window(report),
+                "step_budget_projection": project_to_step_budget(report, verify_source=verify_source),
+                "budget_ledger_projection": project_to_budget_ledger(report, verify_source=verify_source),
+                "time_window_projection": project_to_time_window(report, verify_source=verify_source),
                 "evaluation_seal": report["evaluation_seal"],
                 "absence_claimable": False,
             }
