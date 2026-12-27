@@ -184,6 +184,13 @@ from .port_exposure_audit import (
     evaluate_port_exposure_audit_manifest,
     run_port_exposure_audit_manifest,
 )
+from .known_catch_doctor import (
+    KNOWN_CATCH_DOCTOR_FACET_SCHEMA,
+    KNOWN_CATCH_DOCTOR_MANIFEST_SCHEMA,
+    KNOWN_CATCH_DOCTOR_PIPELINE_REPORT_SCHEMA,
+    evaluate_known_catch_doctor_manifest,
+    run_known_catch_doctor_manifest,
+)
 from .destructive_guard import (
     DESTRUCTIVE_GUARD_REPORT_SCHEMA,
     DESTRUCTIVE_GUARD_SCHEMA,
@@ -947,5 +954,10 @@ __all__ = [
     "PORT_EXPOSURE_AUDIT_PIPELINE_REPORT_SCHEMA",
     "evaluate_port_exposure_audit_manifest",
     "run_port_exposure_audit_manifest",
+    "KNOWN_CATCH_DOCTOR_FACET_SCHEMA",
+    "KNOWN_CATCH_DOCTOR_MANIFEST_SCHEMA",
+    "KNOWN_CATCH_DOCTOR_PIPELINE_REPORT_SCHEMA",
+    "evaluate_known_catch_doctor_manifest",
+    "run_known_catch_doctor_manifest",
     "wrap_untrusted_output",
 ]

@@ -445,3 +445,13 @@ entrypoints:
         fixtures/port_exposure_audit_manifest.json --as-of 2026-12-27T12:00:00Z --detail summary
       workdir: .
       expected_output: Case-PortExposureAudit-1
+  known-catch-doctor-fixtures:
+    description: Evaluate known-catch registry, read-only doctor checks, redacted
+      diagnostic bundle, and digest-bound share consent across steering_inbox,
+      policy_compile, and confinement with source-rederived KG export.
+    write_path: false
+    steps:
+    - command: python .agents/skills/shim-harness-governor/scripts/gov_cli.py known-catch-doctor
+        fixtures/known_catch_doctor_manifest.json --as-of 2026-12-27T12:00:00Z --detail summary
+      workdir: .
+      expected_output: Case-KnownCatchDoctor-1

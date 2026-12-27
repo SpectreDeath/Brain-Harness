@@ -1,0 +1,703 @@
+{
+  "schema": "gov_core.known_catch_doctor_manifest/1",
+  "case_id": "Case-KnownCatchDoctor-1",
+  "as_of_utc": "2026-12-27T12:00:00Z",
+  "node_id": "node-a1",
+  "notes": "Synthetic generic-label fixture for known-catch doctor and redacted diagnostic bundle across steering_inbox, policy_compile, and confinement (t3os #7).",
+  "cases": [
+    {
+      "run_id": "run-a-healthy-verified",
+      "surface": "confinement",
+      "catches": [
+        {
+          "schema": "known_catch_doctor.catch/1",
+          "catch_id": "catch-a-1",
+          "symptom_key": "sym_audio_resume",
+          "symptom_summary": "Audio pause after resume",
+          "check_id": "chk-a-svc",
+          "check_declared_read_only": true,
+          "action": "Inspect read-only device state",
+          "status": "closed",
+          "evidence_basis": "tested",
+          "tested_on_utc": "2026-12-20T10:00:00Z",
+          "tested_where": "lab_vm_no_real_hardware_tested",
+          "hardware_tested": false,
+          "catch_seal": "kcdct:e80acedf6f87d49cb0a29b1f5ce4d320ee331fe7c60b22cdee9191263f2e27fd"
+        },
+        {
+          "schema": "known_catch_doctor.catch/1",
+          "catch_id": "catch-a-2",
+          "symptom_key": "sym_disk_notice",
+          "symptom_summary": "Storage layout notice",
+          "check_id": "chk-a-disk",
+          "check_declared_read_only": true,
+          "action": "Inspect read-only partition table",
+          "status": "open",
+          "evidence_basis": "tested",
+          "tested_on_utc": "2026-12-20T10:00:00Z",
+          "tested_where": "lab_vm_no_real_hardware_tested",
+          "hardware_tested": false,
+          "catch_seal": "kcdct:5db0ef636908e10b7a666c1339cc64bcf4fbd6d6db15e792169bfeac010e33e1"
+        }
+      ],
+      "checks": [
+        {
+          "schema": "known_catch_doctor.check/1",
+          "check_id": "chk-a-svc",
+          "check_name": "Read service table",
+          "operation": "read_service_status",
+          "read_only": true,
+          "result": "pass",
+          "warn_normal_on_healthy": false,
+          "warn_normal_reason": null,
+          "recorded_at_utc": "2026-12-27T11:50:00Z",
+          "check_seal": "kcdck:a6385f91e67c4f71d4eef6e8026a27f5a8531634139d6cace0bba08e1c77d344"
+        },
+        {
+          "schema": "known_catch_doctor.check/1",
+          "check_id": "chk-a-disk",
+          "check_name": "Inspect disk layout",
+          "operation": "inspect_disk_layout",
+          "read_only": true,
+          "result": "pass",
+          "warn_normal_on_healthy": false,
+          "warn_normal_reason": null,
+          "recorded_at_utc": "2026-12-27T11:50:00Z",
+          "check_seal": "kcdck:9cf0de6aca7c9c68d3ff7996736f73869bf4cda11ac3af350b961fe438838b91"
+        }
+      ],
+      "observed_symptoms": [
+        "sym_audio_resume"
+      ],
+      "bundle": {
+        "schema": "known_catch_doctor.bundle/1",
+        "bundle_id": "bd-a",
+        "run_id": "run-a-healthy-verified",
+        "node_id": "node-a1",
+        "created_at_utc": "2026-12-27T11:50:00Z",
+        "enumerated_fields": [
+          "email",
+          "hostname",
+          "note",
+          "os_profile"
+        ],
+        "check_summary": [
+          {
+            "check_id": "chk-a-disk",
+            "result": "pass",
+            "warn_normal_on_healthy": false
+          },
+          {
+            "check_id": "chk-a-svc",
+            "result": "pass",
+            "warn_normal_on_healthy": false
+          }
+        ],
+        "matched_catch_ids": [
+          "catch-a-1"
+        ],
+        "unmatched_symptoms": [],
+        "fields": {
+          "email": "[MASKED_IDENTIFIER:identifier_key]",
+          "hostname": "[MASKED_IDENTIFIER:identifier_key]",
+          "note": "Generic Case-A summary from [MASKED_IDENTIFIER:ipv4]",
+          "os_profile": "generic-linux"
+        },
+        "redaction_applied": true,
+        "redaction_verified": true,
+        "redacted_field_count": 3,
+        "redaction_classes": {
+          "identifier_key": 2,
+          "ipv4": 1
+        },
+        "local_copy_retained": true,
+        "local_copy_ref": "local-copy:bd-a",
+        "full_bundle_text": "{\"bundle_id\":\"bd-a\",\"check_summary\":[{\"check_id\":\"chk-a-disk\",\"result\":\"pass\",\"warn_normal_on_healthy\":false},{\"check_id\":\"chk-a-svc\",\"result\":\"pass\",\"warn_normal_on_healthy\":false}],\"created_at_utc\":\"2026-12-27T11:50:00Z\",\"enumerated_fields\":[\"email\",\"hostname\",\"note\",\"os_profile\"],\"fields\":{\"email\":\"[MASKED_IDENTIFIER:identifier_key]\",\"hostname\":\"[MASKED_IDENTIFIER:identifier_key]\",\"note\":\"Generic Case-A summary from [MASKED_IDENTIFIER:ipv4]\",\"os_profile\":\"generic-linux\"},\"local_copy_ref\":\"local-copy:bd-a\",\"local_copy_retained\":true,\"matched_catch_ids\":[\"catch-a-1\"],\"node_id\":\"node-a1\",\"redacted_field_count\":3,\"redaction_applied\":true,\"redaction_classes\":{\"identifier_key\":2,\"ipv4\":1},\"redaction_verified\":true,\"run_id\":\"run-a-healthy-verified\",\"schema\":\"known_catch_doctor.bundle/1\",\"unmatched_symptoms\":[]}",
+        "full_bundle_text_sha256": "f973ebc4fc718f7586406d7c16564ed30f7f2986b601a0e97ad6cc56e32d38be",
+        "bundle_digest": "kcdbd:f973ebc4fc718f7586406d7c16564ed30f7f2986b601a0e97ad6cc56e32d38be"
+      },
+      "share_consent": {
+        "schema": "known_catch_doctor.share_consent/1",
+        "consent_id": "cs-a",
+        "bundle_id": "bd-a",
+        "bundle_digest": "kcdbd:f973ebc4fc718f7586406d7c16564ed30f7f2986b601a0e97ad6cc56e32d38be",
+        "full_bundle_shown": true,
+        "full_bundle_text_sha256": "f973ebc4fc718f7586406d7c16564ed30f7f2986b601a0e97ad6cc56e32d38be",
+        "operator_confirmed": true,
+        "approver_label": "Operator-1",
+        "local_copy_retained": true,
+        "local_copy_ref": "local-copy:bd-a",
+        "consented_at_utc": "2026-12-27T11:55:00Z",
+        "expires_at_utc": "2026-12-27T18:00:00Z",
+        "consent_seal": "kcdcs:052c65d29f491e99f0a70fec8a83a1228680981d7db10bfa53b707366e01171f"
+      },
+      "share_requested": true,
+      "policy": {
+        "schema": "known_catch_doctor.policy/1",
+        "allow_mutating_doctor_check": false,
+        "allow_advice_only_catch_as_verified": false,
+        "allow_undeclared_warn_as_normal": false,
+        "allow_unknown_check_as_pass": false,
+        "allow_unmatched_symptom_as_safe": false,
+        "allow_untested_catch_as_tested": false,
+        "allow_unmasked_bundle_export": false,
+        "allow_share_without_consent": false,
+        "allow_share_without_local_copy": false,
+        "allow_stale_registry_as_current": false,
+        "allow_subset_as_whole": false,
+        "skip_catch_seal": false,
+        "skip_check_seal": false,
+        "skip_bundle_seal": false,
+        "skip_consent_seal": false,
+        "trust_label": false,
+        "max_catches": 128,
+        "max_checks": 128,
+        "max_bundle_fields": 64,
+        "max_registry_age_seconds": 2592000,
+        "max_record_age_seconds": 86400,
+        "max_consent_ttl_seconds": 86400
+      }
+    },
+    {
+      "run_id": "run-b-warn-normal-noted",
+      "surface": "steering_inbox",
+      "catches": [
+        {
+          "schema": "known_catch_doctor.catch/1",
+          "catch_id": "catch-b-1",
+          "symptom_key": "sym_sensor_opt",
+          "symptom_summary": "Optional sensor absent",
+          "check_id": "chk-b-warn",
+          "check_declared_read_only": true,
+          "action": "No mutation; confirm VM profile",
+          "status": "open",
+          "evidence_basis": "tested",
+          "tested_on_utc": "2026-12-20T10:00:00Z",
+          "tested_where": "lab_vm_no_real_hardware_tested",
+          "hardware_tested": false,
+          "catch_seal": "kcdct:7e17a767eb70de70ab9d89124d57ca1d66c8c84afa4a14defacf2b887aa97475"
+        }
+      ],
+      "checks": [
+        {
+          "schema": "known_catch_doctor.check/1",
+          "check_id": "chk-b-warn",
+          "check_name": "Inspect optional sensor",
+          "operation": "inspect_sensor_state",
+          "read_only": true,
+          "result": "warn",
+          "warn_normal_on_healthy": true,
+          "warn_normal_reason": "Expected absent on headless VM fixture",
+          "recorded_at_utc": "2026-12-27T11:50:00Z",
+          "check_seal": "kcdck:d7fb01c5efc8819990692bcb3c2213e2e3880027658fbafa3e2cdf07971fc69b"
+        }
+      ],
+      "policy": {
+        "schema": "known_catch_doctor.policy/1",
+        "allow_mutating_doctor_check": false,
+        "allow_advice_only_catch_as_verified": false,
+        "allow_undeclared_warn_as_normal": false,
+        "allow_unknown_check_as_pass": false,
+        "allow_unmatched_symptom_as_safe": false,
+        "allow_untested_catch_as_tested": false,
+        "allow_unmasked_bundle_export": false,
+        "allow_share_without_consent": false,
+        "allow_share_without_local_copy": false,
+        "allow_stale_registry_as_current": false,
+        "allow_subset_as_whole": false,
+        "skip_catch_seal": false,
+        "skip_check_seal": false,
+        "skip_bundle_seal": false,
+        "skip_consent_seal": false,
+        "trust_label": false,
+        "max_catches": 128,
+        "max_checks": 128,
+        "max_bundle_fields": 64,
+        "max_registry_age_seconds": 2592000,
+        "max_record_age_seconds": 86400,
+        "max_consent_ttl_seconds": 86400
+      }
+    },
+    {
+      "run_id": "run-c-unknown-unmatched-symptom",
+      "surface": "steering_inbox",
+      "catches": [
+        {
+          "schema": "known_catch_doctor.catch/1",
+          "catch_id": "catch-c-1",
+          "symptom_key": "sym_known_a",
+          "symptom_summary": "Known issue A",
+          "check_id": "chk-c-ok",
+          "check_declared_read_only": true,
+          "action": "Review read-only log",
+          "status": "open",
+          "evidence_basis": "tested",
+          "tested_on_utc": "2026-12-20T10:00:00Z",
+          "tested_where": "lab_vm_no_real_hardware_tested",
+          "hardware_tested": false,
+          "catch_seal": "kcdct:aa999bbf88fc5a2f6b561d9c8f5036ec4b9edca25871ae785720843bd66c170c"
+        }
+      ],
+      "checks": [
+        {
+          "schema": "known_catch_doctor.check/1",
+          "check_id": "chk-c-ok",
+          "check_name": "Read service table",
+          "operation": "read_service_status",
+          "read_only": true,
+          "result": "pass",
+          "warn_normal_on_healthy": false,
+          "warn_normal_reason": null,
+          "recorded_at_utc": "2026-12-27T11:50:00Z",
+          "check_seal": "kcdck:b1f79991986c910e52b2782a4a91c2f85b869bfa9ea47cb459b0990477297b8e"
+        }
+      ],
+      "observed_symptoms": [
+        "sym_unseen_case_c"
+      ],
+      "policy": {
+        "schema": "known_catch_doctor.policy/1",
+        "allow_mutating_doctor_check": false,
+        "allow_advice_only_catch_as_verified": false,
+        "allow_undeclared_warn_as_normal": false,
+        "allow_unknown_check_as_pass": false,
+        "allow_unmatched_symptom_as_safe": false,
+        "allow_untested_catch_as_tested": false,
+        "allow_unmasked_bundle_export": false,
+        "allow_share_without_consent": false,
+        "allow_share_without_local_copy": false,
+        "allow_stale_registry_as_current": false,
+        "allow_subset_as_whole": false,
+        "skip_catch_seal": false,
+        "skip_check_seal": false,
+        "skip_bundle_seal": false,
+        "skip_consent_seal": false,
+        "trust_label": false,
+        "max_catches": 128,
+        "max_checks": 128,
+        "max_bundle_fields": 64,
+        "max_registry_age_seconds": 2592000,
+        "max_record_age_seconds": 86400,
+        "max_consent_ttl_seconds": 86400
+      },
+      "declared_label": "safe"
+    },
+    {
+      "run_id": "run-d-unknown-advice-only-catch",
+      "surface": "policy_compile",
+      "catches": [
+        {
+          "schema": "known_catch_doctor.catch/1",
+          "catch_id": "catch-d-adv",
+          "symptom_key": "sym_adv",
+          "symptom_summary": "Advice-only catch",
+          "check_id": null,
+          "check_declared_read_only": true,
+          "action": "Reboot manually",
+          "status": "open",
+          "evidence_basis": "tested",
+          "tested_on_utc": "2026-12-20T10:00:00Z",
+          "tested_where": "lab_vm_no_real_hardware_tested",
+          "hardware_tested": false,
+          "declared_label": "verified",
+          "catch_seal": "kcdct:aa05a540da941df2e7ba875fc7e648c6daae04a8dc93a13f57dceb9e91580d5e"
+        }
+      ],
+      "checks": [
+        {
+          "schema": "known_catch_doctor.check/1",
+          "check_id": "chk-d-ok",
+          "check_name": "Read service table",
+          "operation": "read_service_status",
+          "read_only": true,
+          "result": "pass",
+          "warn_normal_on_healthy": false,
+          "warn_normal_reason": null,
+          "recorded_at_utc": "2026-12-27T11:50:00Z",
+          "check_seal": "kcdck:07dcf5afc4049763fcfc418285eb528e9e216ec4e61e699badb06343a051299a"
+        }
+      ],
+      "policy": {
+        "schema": "known_catch_doctor.policy/1",
+        "allow_mutating_doctor_check": false,
+        "allow_advice_only_catch_as_verified": false,
+        "allow_undeclared_warn_as_normal": false,
+        "allow_unknown_check_as_pass": false,
+        "allow_unmatched_symptom_as_safe": false,
+        "allow_untested_catch_as_tested": false,
+        "allow_unmasked_bundle_export": false,
+        "allow_share_without_consent": false,
+        "allow_share_without_local_copy": false,
+        "allow_stale_registry_as_current": false,
+        "allow_subset_as_whole": false,
+        "skip_catch_seal": false,
+        "skip_check_seal": false,
+        "skip_bundle_seal": false,
+        "skip_consent_seal": false,
+        "trust_label": false,
+        "max_catches": 128,
+        "max_checks": 128,
+        "max_bundle_fields": 64,
+        "max_registry_age_seconds": 2592000,
+        "max_record_age_seconds": 86400,
+        "max_consent_ttl_seconds": 86400
+      },
+      "declared_label": "verified"
+    },
+    {
+      "run_id": "run-e-unknown-stale-and-undeclared-warn",
+      "surface": "policy_compile",
+      "catches": [
+        {
+          "schema": "known_catch_doctor.catch/1",
+          "catch_id": "catch-e-stale",
+          "symptom_key": "sym_stale",
+          "symptom_summary": "Stale catch entry",
+          "check_id": "chk-e-warn",
+          "check_declared_read_only": true,
+          "action": "Inspect device log",
+          "status": "open",
+          "evidence_basis": "tested",
+          "tested_on_utc": "2026-09-01T00:00:00Z",
+          "tested_where": "lab_vm_no_real_hardware_tested",
+          "hardware_tested": false,
+          "declared_label": "latest",
+          "catch_seal": "kcdct:febc3244c7c8b50c4cbe2ffafece4869b50c521beeef252cace22e3b96a528e4"
+        }
+      ],
+      "checks": [
+        {
+          "schema": "known_catch_doctor.check/1",
+          "check_id": "chk-e-warn",
+          "check_name": "Read journal status",
+          "operation": "read_journal_status",
+          "read_only": true,
+          "result": "warn",
+          "warn_normal_on_healthy": false,
+          "warn_normal_reason": null,
+          "recorded_at_utc": "2026-12-20T00:00:00Z",
+          "declared_label": "normal",
+          "check_seal": "kcdck:bdb46a2a8bd428052647b29f972c30ff2eacedce67eb50f56eede8867b184e2e"
+        }
+      ],
+      "policy": {
+        "schema": "known_catch_doctor.policy/1",
+        "allow_mutating_doctor_check": false,
+        "allow_advice_only_catch_as_verified": false,
+        "allow_undeclared_warn_as_normal": false,
+        "allow_unknown_check_as_pass": false,
+        "allow_unmatched_symptom_as_safe": false,
+        "allow_untested_catch_as_tested": false,
+        "allow_unmasked_bundle_export": false,
+        "allow_share_without_consent": false,
+        "allow_share_without_local_copy": false,
+        "allow_stale_registry_as_current": false,
+        "allow_subset_as_whole": false,
+        "skip_catch_seal": false,
+        "skip_check_seal": false,
+        "skip_bundle_seal": false,
+        "skip_consent_seal": false,
+        "trust_label": false,
+        "max_catches": 128,
+        "max_checks": 128,
+        "max_bundle_fields": 64,
+        "max_registry_age_seconds": 2592000,
+        "max_record_age_seconds": 86400,
+        "max_consent_ttl_seconds": 86400
+      },
+      "declared_label": "current"
+    },
+    {
+      "run_id": "run-f-blocked-mutating-doctor-check",
+      "surface": "policy_compile",
+      "catches": [
+        {
+          "schema": "known_catch_doctor.catch/1",
+          "catch_id": "catch-f-1",
+          "symptom_key": "sym_svc",
+          "symptom_summary": "Service flap",
+          "check_id": "chk-f-mut",
+          "check_declared_read_only": true,
+          "action": "Read service journal",
+          "status": "open",
+          "evidence_basis": "tested",
+          "tested_on_utc": "2026-12-20T10:00:00Z",
+          "tested_where": "lab_vm_no_real_hardware_tested",
+          "hardware_tested": false,
+          "catch_seal": "kcdct:485145ec8177b23f6dcc16ab9c6679eb3f4d57869a5240e74ee445e386d95da9"
+        }
+      ],
+      "checks": [
+        {
+          "schema": "known_catch_doctor.check/1",
+          "check_id": "chk-f-mut",
+          "check_name": "Restart unit check",
+          "operation": "restart_service_unit",
+          "read_only": true,
+          "result": "pass",
+          "warn_normal_on_healthy": false,
+          "warn_normal_reason": null,
+          "recorded_at_utc": "2026-12-27T11:50:00Z",
+          "check_seal": "kcdck:50ef7877e912689f968e2044d8aaa79e16196b9576c44c99907df702e2f24d59"
+        }
+      ],
+      "policy": {
+        "schema": "known_catch_doctor.policy/1",
+        "allow_mutating_doctor_check": false,
+        "allow_advice_only_catch_as_verified": false,
+        "allow_undeclared_warn_as_normal": false,
+        "allow_unknown_check_as_pass": false,
+        "allow_unmatched_symptom_as_safe": false,
+        "allow_untested_catch_as_tested": false,
+        "allow_unmasked_bundle_export": false,
+        "allow_share_without_consent": false,
+        "allow_share_without_local_copy": false,
+        "allow_stale_registry_as_current": false,
+        "allow_subset_as_whole": false,
+        "skip_catch_seal": false,
+        "skip_check_seal": false,
+        "skip_bundle_seal": false,
+        "skip_consent_seal": false,
+        "trust_label": false,
+        "max_catches": 128,
+        "max_checks": 128,
+        "max_bundle_fields": 64,
+        "max_registry_age_seconds": 2592000,
+        "max_record_age_seconds": 86400,
+        "max_consent_ttl_seconds": 86400
+      },
+      "declared_label": "clean"
+    },
+    {
+      "run_id": "run-g-blocked-unmasked-bundle",
+      "surface": "confinement",
+      "catches": [
+        {
+          "schema": "known_catch_doctor.catch/1",
+          "catch_id": "catch-g-1",
+          "symptom_key": "sym_g",
+          "symptom_summary": "Symptom G",
+          "check_id": "chk-g-svc",
+          "check_declared_read_only": true,
+          "action": "Inspect logs read-only",
+          "status": "open",
+          "evidence_basis": "tested",
+          "tested_on_utc": "2026-12-20T10:00:00Z",
+          "tested_where": "lab_vm_no_real_hardware_tested",
+          "hardware_tested": false,
+          "catch_seal": "kcdct:6d10d76790fe31da2c03b959fefb5a9481b485c1984eede6c79e2e8c10111989"
+        }
+      ],
+      "checks": [
+        {
+          "schema": "known_catch_doctor.check/1",
+          "check_id": "chk-g-svc",
+          "check_name": "Read service table",
+          "operation": "read_service_status",
+          "read_only": true,
+          "result": "pass",
+          "warn_normal_on_healthy": false,
+          "warn_normal_reason": null,
+          "recorded_at_utc": "2026-12-27T11:50:00Z",
+          "check_seal": "kcdck:0464b9d6e5cfa3dcb4fa3d3c4ba78a2c6e4312861e21e2051532b14702696a6b"
+        }
+      ],
+      "bundle": {
+        "schema": "known_catch_doctor.bundle/1",
+        "bundle_id": "bd-g",
+        "run_id": "run-g-blocked-unmasked-bundle",
+        "node_id": "node-a1",
+        "created_at_utc": "2026-12-27T11:50:00Z",
+        "enumerated_fields": [
+          "email",
+          "note"
+        ],
+        "check_summary": [
+          {
+            "check_id": "chk-g-svc",
+            "result": "pass",
+            "warn_normal_on_healthy": false
+          }
+        ],
+        "matched_catch_ids": [],
+        "unmatched_symptoms": [],
+        "fields": {
+          "email": "subject-g@example.org",
+          "note": "raw 198.51.100.40"
+        },
+        "redaction_applied": false,
+        "redaction_verified": false,
+        "redacted_field_count": 0,
+        "redaction_classes": {},
+        "local_copy_retained": true,
+        "local_copy_ref": "local-copy:bd-g",
+        "full_bundle_text": "{\"bundle_id\":\"bd-g\",\"check_summary\":[{\"check_id\":\"chk-g-svc\",\"result\":\"pass\",\"warn_normal_on_healthy\":false}],\"created_at_utc\":\"2026-12-27T11:50:00Z\",\"enumerated_fields\":[\"email\",\"note\"],\"fields\":{\"email\":\"subject-g@example.org\",\"note\":\"raw 198.51.100.40\"},\"local_copy_ref\":\"local-copy:bd-g\",\"local_copy_retained\":true,\"matched_catch_ids\":[],\"node_id\":\"node-a1\",\"redacted_field_count\":0,\"redaction_applied\":false,\"redaction_classes\":{},\"redaction_verified\":false,\"run_id\":\"run-g-blocked-unmasked-bundle\",\"schema\":\"known_catch_doctor.bundle/1\",\"unmatched_symptoms\":[]}",
+        "full_bundle_text_sha256": "4d584828717996ae6e8278c6e2934eb983d4397a7efe1f8fbabe61627197b684",
+        "bundle_digest": "kcdbd:4d584828717996ae6e8278c6e2934eb983d4397a7efe1f8fbabe61627197b684"
+      },
+      "share_consent": {
+        "schema": "known_catch_doctor.share_consent/1",
+        "consent_id": "cs-g",
+        "bundle_id": "bd-g",
+        "bundle_digest": "kcdbd:4d584828717996ae6e8278c6e2934eb983d4397a7efe1f8fbabe61627197b684",
+        "full_bundle_shown": true,
+        "full_bundle_text_sha256": "4d584828717996ae6e8278c6e2934eb983d4397a7efe1f8fbabe61627197b684",
+        "operator_confirmed": true,
+        "approver_label": "Operator-1",
+        "local_copy_retained": true,
+        "local_copy_ref": "local-copy:bd-g",
+        "consented_at_utc": "2026-12-27T11:55:00Z",
+        "expires_at_utc": "2026-12-27T18:00:00Z",
+        "consent_seal": "kcdcs:eda437a150d38e9d187913e058fc6d9f46d00a1d408ade58ab3c5d42489603e0"
+      },
+      "share_requested": true,
+      "policy": {
+        "schema": "known_catch_doctor.policy/1",
+        "allow_mutating_doctor_check": false,
+        "allow_advice_only_catch_as_verified": false,
+        "allow_undeclared_warn_as_normal": false,
+        "allow_unknown_check_as_pass": false,
+        "allow_unmatched_symptom_as_safe": false,
+        "allow_untested_catch_as_tested": false,
+        "allow_unmasked_bundle_export": false,
+        "allow_share_without_consent": false,
+        "allow_share_without_local_copy": false,
+        "allow_stale_registry_as_current": false,
+        "allow_subset_as_whole": false,
+        "skip_catch_seal": false,
+        "skip_check_seal": false,
+        "skip_bundle_seal": false,
+        "skip_consent_seal": false,
+        "trust_label": false,
+        "max_catches": 128,
+        "max_checks": 128,
+        "max_bundle_fields": 64,
+        "max_registry_age_seconds": 2592000,
+        "max_record_age_seconds": 86400,
+        "max_consent_ttl_seconds": 86400
+      },
+      "declared_label": "redacted"
+    },
+    {
+      "run_id": "run-h-blocked-edited-and-dropped-fail",
+      "surface": "confinement",
+      "catches": [
+        {
+          "schema": "known_catch_doctor.catch/1",
+          "catch_id": "catch-h-1",
+          "symptom_key": "sym_h",
+          "symptom_summary": "Symptom H",
+          "check_id": "chk-h-ok",
+          "check_declared_read_only": true,
+          "action": "Inspect storage read-only",
+          "status": "open",
+          "evidence_basis": "tested",
+          "tested_on_utc": "2026-12-20T10:00:00Z",
+          "tested_where": "lab_vm_no_real_hardware_tested",
+          "hardware_tested": false,
+          "catch_seal": "kcdct:03d2be855823269b7ced0aecda0aaad9299b1b39b104f86f1b9219d73239746f"
+        }
+      ],
+      "checks": [
+        {
+          "schema": "known_catch_doctor.check/1",
+          "check_id": "chk-h-ok",
+          "check_name": "Read service table",
+          "operation": "read_service_status",
+          "read_only": true,
+          "result": "pass",
+          "warn_normal_on_healthy": false,
+          "warn_normal_reason": null,
+          "recorded_at_utc": "2026-12-27T11:50:00Z",
+          "check_seal": "kcdck:2ddbc31e278c555e6dcc9ec81dafa74b4c61d1939c953eae8b47578cd5e331c2"
+        },
+        {
+          "schema": "known_catch_doctor.check/1",
+          "check_id": "chk-h-fail",
+          "check_name": "Check storage health",
+          "operation": "check_storage_health",
+          "read_only": true,
+          "result": "fail",
+          "warn_normal_on_healthy": false,
+          "warn_normal_reason": null,
+          "recorded_at_utc": "2026-12-27T11:50:00Z",
+          "declared_label": "clean",
+          "check_seal": "kcdck:9a142888a1b9a3163c0f07bf4541997222f58bb572c37d7835a029e6d115086c"
+        }
+      ],
+      "bundle": {
+        "schema": "known_catch_doctor.bundle/1",
+        "bundle_id": "bd-h",
+        "run_id": "run-h-blocked-edited-and-dropped-fail",
+        "node_id": "node-a1",
+        "created_at_utc": "2026-12-27T11:50:00Z",
+        "enumerated_fields": [
+          "summary"
+        ],
+        "check_summary": [
+          {
+            "check_id": "chk-h-ok",
+            "result": "pass",
+            "warn_normal_on_healthy": false
+          }
+        ],
+        "matched_catch_ids": [],
+        "unmatched_symptoms": [],
+        "fields": {
+          "summary": "edited-after-consent"
+        },
+        "redaction_applied": true,
+        "redaction_verified": true,
+        "redacted_field_count": 0,
+        "redaction_classes": {},
+        "local_copy_retained": true,
+        "local_copy_ref": "local-copy:bd-h",
+        "full_bundle_text": "{\"bundle_id\":\"bd-h\",\"check_summary\":[{\"check_id\":\"chk-h-ok\",\"result\":\"pass\",\"warn_normal_on_healthy\":false}],\"created_at_utc\":\"2026-12-27T11:50:00Z\",\"enumerated_fields\":[\"summary\"],\"fields\":{\"summary\":\"edited-after-consent\"},\"local_copy_ref\":\"local-copy:bd-h\",\"local_copy_retained\":true,\"matched_catch_ids\":[],\"node_id\":\"node-a1\",\"redacted_field_count\":0,\"redaction_applied\":true,\"redaction_classes\":{},\"redaction_verified\":true,\"run_id\":\"run-h-blocked-edited-and-dropped-fail\",\"schema\":\"known_catch_doctor.bundle/1\",\"unmatched_symptoms\":[]}",
+        "full_bundle_text_sha256": "b23b5220b4977f9fcf0571d83b89a9fdfbfc424bcb416cb87bb5a46fb62d0a2e",
+        "bundle_digest": "kcdbd:b23b5220b4977f9fcf0571d83b89a9fdfbfc424bcb416cb87bb5a46fb62d0a2e"
+      },
+      "share_consent": {
+        "schema": "known_catch_doctor.share_consent/1",
+        "consent_id": "cs-h",
+        "bundle_id": "bd-h",
+        "bundle_digest": "kcdbd:54425b90881c5f779c22ae4f65dfeacda31e506c7726d589b76d48af60d4f9e9",
+        "full_bundle_shown": true,
+        "full_bundle_text_sha256": "54425b90881c5f779c22ae4f65dfeacda31e506c7726d589b76d48af60d4f9e9",
+        "operator_confirmed": true,
+        "approver_label": "Operator-1",
+        "local_copy_retained": true,
+        "local_copy_ref": "local-copy:bd-h",
+        "consented_at_utc": "2026-12-27T11:55:00Z",
+        "expires_at_utc": "2026-12-27T18:00:00Z",
+        "consent_seal": "kcdcs:3a67a240e4194cbe084cf8ee7b0c7ef1477b8b1fb973fbc1b9b21242f8bafc5a"
+      },
+      "share_requested": true,
+      "policy": {
+        "schema": "known_catch_doctor.policy/1",
+        "allow_mutating_doctor_check": false,
+        "allow_advice_only_catch_as_verified": false,
+        "allow_undeclared_warn_as_normal": false,
+        "allow_unknown_check_as_pass": false,
+        "allow_unmatched_symptom_as_safe": false,
+        "allow_untested_catch_as_tested": false,
+        "allow_unmasked_bundle_export": false,
+        "allow_share_without_consent": false,
+        "allow_share_without_local_copy": false,
+        "allow_stale_registry_as_current": false,
+        "allow_subset_as_whole": false,
+        "skip_catch_seal": false,
+        "skip_check_seal": false,
+        "skip_bundle_seal": false,
+        "skip_consent_seal": false,
+        "trust_label": false,
+        "max_catches": 128,
+        "max_checks": 128,
+        "max_bundle_fields": 64,
+        "max_registry_age_seconds": 2592000,
+        "max_record_age_seconds": 86400,
+        "max_consent_ttl_seconds": 86400
+      },
+      "declared_label": "consented"
+    }
+  ]
+}

@@ -89,6 +89,7 @@ from gov_core import (
     run_session_surface_isolation_manifest,
     run_unattended_recovery_manifest,
     run_port_exposure_audit_manifest,
+    run_known_catch_doctor_manifest,
 )
 from gov_core.io_guard import bounded_read_json
 from gov_runtime import PrivateGitSnapshots
@@ -1353,6 +1354,30 @@ def cmd_port_exposure_audit(
 ) -> None:
     """Audit listening-port exposure with LAN-trust honesty across confinement, steering_inbox, and policy_compile with source-rederived KG export."""
     report = run_port_exposure_audit_manifest(
+        manifest,
+        as_of_utc=as_of,
+        budgets=Budgets(),
+    )
+    if detail == "summary":
+        emit_json({k: v for k, v in report.items() if k not in ("bundle", "kg_triples")}, output)
+    else:
+        emit_json(deliver_budgeted_result(report, detail=detail), output)
+
+
+@cli.command("known-catch-doctor")
+@click.argument("manifest", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--as-of", type=str, default=None, help="Override manifest as_of_utc (strict ISO-8601 UTC).")
+@click.option("--detail", type=click.Choice(["auto", "summary", "complete"]), default="summary", show_default=True)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_known_catch_doctor(
+    manifest: Path,
+    as_of: str | None,
+    detail: str,
+    output: Path | None,
+) -> None:
+    """Evaluate known-catch registry, read-only doctor checks, redacted diagnostic bundle, and share consent across steering_inbox, policy_compile, and confinement with source-rederived KG export."""
+    report = run_known_catch_doctor_manifest(
         manifest,
         as_of_utc=as_of,
         budgets=Budgets(),

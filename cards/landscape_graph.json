@@ -2967,7 +2967,8 @@
         "three-way-update",
         "session-surface-isolation",
         "unattended-recovery",
-        "port-exposure-audit"
+        "port-exposure-audit",
+        "known-catch-doctor"
       ],
       "domain_tags": [
         "runtime",
@@ -9236,6 +9237,17 @@
       "path": "recipes/injection_shield_kg_chain.json",
       "description": "Wrap untrusted web extracts, tool outputs, files, and benign controls into SHA-256 sealed data-not-instructions envelopes with deterministic injection/encoding scans, quarantine metadata, and duplicate provenance preservation, then fuse typed triples into the Knowledge Graph. Classifier only (not a security sandbox).",
       "harnesses": [
+        "harness-runtime-governor",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
+      "recipe_id": "known_catch_doctor_kg_chain",
+      "path": "recipes/known_catch_doctor_kg_chain.json",
+      "description": "Evaluate symptom-indexed known-catch registry, read-only doctor checks, redacted diagnostic bundle (reusing plan_bound_consent and traffic_contract gates), and digest-bound share consent across steering_inbox, policy_compile, and confinement surfaces and fuse source-rederived verdicts and denominators into the Knowledge Graph.",
+      "harnesses": [
+        "harness-runtime-governor",
         "harness-runtime-governor",
         "harness-knowledge-graph",
         "harness-knowledge-graph"
@@ -16217,5 +16229,5 @@
       }
     }
   ],
-  "landscape_sha256": "950e7229e8fac41720a0aa15a81743f503c6ae29ac015d61e8c9af2c3f6de1e3"
+  "landscape_sha256": "d6fe7f1e5bb6754b60f80b8eb6fe78cb022b286ae65200aed1a850ed7cff058c"
 }
