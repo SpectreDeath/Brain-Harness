@@ -1,0 +1,605 @@
+{
+  "schema": "gov_core.port_exposure_audit_manifest/1",
+  "case_id": "Case-PortExposureAudit-1",
+  "as_of_utc": "2026-12-27T12:00:00Z",
+  "node_id": "node-a1",
+  "notes": "Synthetic generic-label fixture for listening-port exposure audit with LAN-trust honesty across confinement, steering_inbox, and policy_compile (t3os #6).",
+  "cases": [
+    {
+      "run_id": "run-a-allowlisted-verified",
+      "surface": "confinement",
+      "listeners": [
+        {
+          "schema": "port_exposure_audit.listener/1",
+          "listener_id": "ls-a-mcp",
+          "node_id": "node-a1",
+          "port": 17581,
+          "protocol": "tcp",
+          "bind_address": "127.0.0.1",
+          "owner_label": "svc-mcp",
+          "declared_intent": "loopback_only_gateway",
+          "published_via": "host",
+          "is_control_plane": true,
+          "recorded_at_utc": "2026-12-27T11:50:00Z",
+          "role": "gateway",
+          "auth_shape": "key_only",
+          "listener_seal": "pels:7119b84b0d5998658d8526d87c5c4e2a96b635149bdb934edadfc38e52a481b2"
+        },
+        {
+          "schema": "port_exposure_audit.listener/1",
+          "listener_id": "ls-a-web",
+          "node_id": "node-a1",
+          "port": 443,
+          "protocol": "tcp",
+          "bind_address": "198.51.100.10",
+          "owner_label": "svc-web",
+          "declared_intent": "explicit_public_tls",
+          "published_via": "host",
+          "is_control_plane": false,
+          "recorded_at_utc": "2026-12-27T11:50:00Z",
+          "listener_seal": "pels:e3807c96d398a069ff9c2dbd7039f0ddf7150a745f1f72a27caa25d922f9f232"
+        }
+      ],
+      "inventory": [
+        {
+          "schema": "port_exposure_audit.inventory/1",
+          "entry_id": "in-a-mcp",
+          "node_id": "node-a1",
+          "port": 17581,
+          "protocol": "tcp",
+          "expected_bind_shape": "loopback",
+          "owner_label": "svc-mcp",
+          "declared_intent": "loopback_only_gateway",
+          "is_control_plane": true,
+          "role": "gateway",
+          "expected_auth_shape": "key_only",
+          "inventory_seal": "pein:0047350210cfd892288168ae38678e9032c1c538cdae50eff15691d3eb4520bd"
+        },
+        {
+          "schema": "port_exposure_audit.inventory/1",
+          "entry_id": "in-a-web",
+          "node_id": "node-a1",
+          "port": 443,
+          "protocol": "tcp",
+          "expected_bind_shape": "public",
+          "owner_label": "svc-web",
+          "declared_intent": "explicit_public_tls",
+          "is_control_plane": false,
+          "inventory_seal": "pein:44f20dbf0fa95de76a06bf977623ef418f5019fadfe9b4fd4dc5a44d61a35b90"
+        }
+      ],
+      "firewall": {
+        "schema": "port_exposure_audit.firewall/1",
+        "firewall_id": "fw-a",
+        "node_id": "node-a1",
+        "mode": "deny_all_except_allowlist",
+        "trusts_lan": false,
+        "covers_container_published": true,
+        "covered_ports": [
+          443
+        ],
+        "public_allowlist": [
+          443
+        ],
+        "recorded_at_utc": "2026-12-27T11:50:00Z",
+        "firewall_seal": "pefw:1b17d8657e3ebafdfb1b7ab1eff9ad468c62fa0fbba5db93e960ce807bb72f3b"
+      },
+      "policy": {
+        "schema": "port_exposure_audit.policy/1",
+        "allow_unallowlisted_public_port": false,
+        "allow_empty_allowlist_public_exposure": false,
+        "allow_container_firewall_bypass": false,
+        "allow_lan_reachable_as_safe": false,
+        "allow_uninventoried_as_absent": false,
+        "allow_unknown_as_safe": false,
+        "allow_shared_password_as_strong": false,
+        "allow_all_addresses_as_local": false,
+        "allow_stale_as_current": false,
+        "allow_subset_as_whole": false,
+        "skip_listener_seal": false,
+        "skip_firewall_seal": false,
+        "skip_inventory_seal": false,
+        "trust_label": false,
+        "max_listeners": 128,
+        "max_inventory_entries": 128,
+        "max_allowlist_ports": 64,
+        "max_record_age_seconds": 86400
+      }
+    },
+    {
+      "run_id": "run-b-lan-trust-exposure-noted",
+      "surface": "confinement",
+      "listeners": [
+        {
+          "schema": "port_exposure_audit.listener/1",
+          "listener_id": "ls-b-dev",
+          "node_id": "node-a1",
+          "port": 3000,
+          "protocol": "tcp",
+          "bind_address": "0.0.0.0",
+          "owner_label": "svc-dev",
+          "declared_intent": "local_dev_server",
+          "published_via": "host",
+          "is_control_plane": false,
+          "recorded_at_utc": "2026-12-27T11:50:00Z",
+          "declared_bind_shape": "loopback",
+          "declared_label": "local",
+          "listener_seal": "pels:84f3c4dde418953f76649c24ef7908facc0fbb642abd6aed2a050b0f264bfe93"
+        }
+      ],
+      "inventory": [
+        {
+          "schema": "port_exposure_audit.inventory/1",
+          "entry_id": "in-b-dev",
+          "node_id": "node-a1",
+          "port": 3000,
+          "protocol": "tcp",
+          "expected_bind_shape": "all_addresses",
+          "owner_label": "svc-dev",
+          "declared_intent": "dev_server",
+          "is_control_plane": false,
+          "inventory_seal": "pein:b2095ba6349731373b3256e6b41d3c7709202151a1cd54c0f42adbef5b5ce076"
+        }
+      ],
+      "firewall": {
+        "schema": "port_exposure_audit.firewall/1",
+        "firewall_id": "fw-b",
+        "node_id": "node-a1",
+        "mode": "deny_internet_trust_lan",
+        "trusts_lan": true,
+        "covers_container_published": false,
+        "covered_ports": [
+          3000
+        ],
+        "public_allowlist": [],
+        "recorded_at_utc": "2026-12-27T11:50:00Z",
+        "declared_label": "private",
+        "firewall_seal": "pefw:a7308c48ea228450ae05462b879468532310b07922ba7846c12284368c9c4143"
+      },
+      "policy": {
+        "schema": "port_exposure_audit.policy/1",
+        "allow_unallowlisted_public_port": false,
+        "allow_empty_allowlist_public_exposure": false,
+        "allow_container_firewall_bypass": false,
+        "allow_lan_reachable_as_safe": false,
+        "allow_uninventoried_as_absent": false,
+        "allow_unknown_as_safe": false,
+        "allow_shared_password_as_strong": false,
+        "allow_all_addresses_as_local": false,
+        "allow_stale_as_current": false,
+        "allow_subset_as_whole": false,
+        "skip_listener_seal": false,
+        "skip_firewall_seal": false,
+        "skip_inventory_seal": false,
+        "trust_label": false,
+        "max_listeners": 128,
+        "max_inventory_entries": 128,
+        "max_allowlist_ports": 64,
+        "max_record_age_seconds": 86400
+      }
+    },
+    {
+      "run_id": "run-c-unknown-uninventoried-listener",
+      "surface": "steering_inbox",
+      "listeners": [
+        {
+          "schema": "port_exposure_audit.listener/1",
+          "listener_id": "ls-c-mystery",
+          "node_id": "node-a1",
+          "port": 4444,
+          "protocol": "tcp",
+          "bind_address": "127.0.0.1",
+          "owner_label": "svc-mystery",
+          "declared_intent": "undeclared_listener",
+          "published_via": "host",
+          "is_control_plane": false,
+          "recorded_at_utc": "2026-12-27T11:50:00Z",
+          "listener_seal": "pels:53165453c5ac37c5c205c04bb4ce6f5945aee36cc0c3f5773025babe5a4afeed"
+        }
+      ],
+      "inventory": [
+        {
+          "schema": "port_exposure_audit.inventory/1",
+          "entry_id": "in-c-mcp",
+          "node_id": "node-a1",
+          "port": 17581,
+          "protocol": "tcp",
+          "expected_bind_shape": "loopback",
+          "owner_label": "svc-mcp",
+          "declared_intent": "loopback_only_gateway",
+          "is_control_plane": false,
+          "inventory_seal": "pein:fa4daa732cf8bc454aff460fd5baecfe691195f9131027d378f71a88a6b939aa"
+        }
+      ],
+      "firewall": {
+        "schema": "port_exposure_audit.firewall/1",
+        "firewall_id": "fw-c",
+        "node_id": "node-a1",
+        "mode": "deny_all_except_allowlist",
+        "trusts_lan": false,
+        "covers_container_published": true,
+        "covered_ports": [],
+        "public_allowlist": [],
+        "recorded_at_utc": "2026-12-27T11:50:00Z",
+        "firewall_seal": "pefw:5b84e822a5230a34709677486ee05526cfd351cf0b86fec89c3080b410958f9e"
+      },
+      "policy": {
+        "schema": "port_exposure_audit.policy/1",
+        "allow_unallowlisted_public_port": false,
+        "allow_empty_allowlist_public_exposure": false,
+        "allow_container_firewall_bypass": false,
+        "allow_lan_reachable_as_safe": false,
+        "allow_uninventoried_as_absent": false,
+        "allow_unknown_as_safe": false,
+        "allow_shared_password_as_strong": false,
+        "allow_all_addresses_as_local": false,
+        "allow_stale_as_current": false,
+        "allow_subset_as_whole": false,
+        "skip_listener_seal": false,
+        "skip_firewall_seal": false,
+        "skip_inventory_seal": false,
+        "trust_label": false,
+        "max_listeners": 128,
+        "max_inventory_entries": 128,
+        "max_allowlist_ports": 64,
+        "max_record_age_seconds": 86400
+      },
+      "declared_label": "absent"
+    },
+    {
+      "run_id": "run-d-unknown-stale-and-loopback-weak-auth",
+      "surface": "policy_compile",
+      "listeners": [
+        {
+          "schema": "port_exposure_audit.listener/1",
+          "listener_id": "ls-d-screen",
+          "node_id": "node-a1",
+          "port": 5901,
+          "protocol": "tcp",
+          "bind_address": "127.0.0.1",
+          "owner_label": "svc-screen",
+          "declared_intent": "agent_screen",
+          "published_via": "host",
+          "is_control_plane": true,
+          "recorded_at_utc": "2026-12-20T00:00:00Z",
+          "role": "screen",
+          "auth_shape": "shared_password",
+          "declared_auth_label": "strong",
+          "listener_seal": "pels:0a30eb00439341860e69744a2eb63c50f209fe4f9575bf0fd98e1be16567e912"
+        }
+      ],
+      "inventory": [
+        {
+          "schema": "port_exposure_audit.inventory/1",
+          "entry_id": "in-d-screen",
+          "node_id": "node-a1",
+          "port": 5901,
+          "protocol": "tcp",
+          "expected_bind_shape": "loopback",
+          "owner_label": "svc-screen",
+          "declared_intent": "agent_screen",
+          "is_control_plane": true,
+          "role": "screen",
+          "expected_auth_shape": "pairing",
+          "inventory_seal": "pein:c4fe385778fc4bc9a7fd0811e330134d1418097ef799b6114049a843b0f61b50"
+        }
+      ],
+      "firewall": {
+        "schema": "port_exposure_audit.firewall/1",
+        "firewall_id": "fw-d",
+        "node_id": "node-a1",
+        "mode": "deny_all_except_allowlist",
+        "trusts_lan": false,
+        "covers_container_published": true,
+        "covered_ports": [],
+        "public_allowlist": [],
+        "recorded_at_utc": "2026-12-20T00:00:00Z",
+        "declared_label": "latest",
+        "firewall_seal": "pefw:090865e9c842270845c7f83fe4d94324001a4a1f2985bc6942ab74d9f1def7c6"
+      },
+      "policy": {
+        "schema": "port_exposure_audit.policy/1",
+        "allow_unallowlisted_public_port": false,
+        "allow_empty_allowlist_public_exposure": false,
+        "allow_container_firewall_bypass": false,
+        "allow_lan_reachable_as_safe": false,
+        "allow_uninventoried_as_absent": false,
+        "allow_unknown_as_safe": false,
+        "allow_shared_password_as_strong": false,
+        "allow_all_addresses_as_local": false,
+        "allow_stale_as_current": false,
+        "allow_subset_as_whole": false,
+        "skip_listener_seal": false,
+        "skip_firewall_seal": false,
+        "skip_inventory_seal": false,
+        "trust_label": false,
+        "max_listeners": 128,
+        "max_inventory_entries": 128,
+        "max_allowlist_ports": 64,
+        "max_record_age_seconds": 86400
+      },
+      "declared_label": "latest"
+    },
+    {
+      "run_id": "run-e-unknown-empty-inventory-and-listeners",
+      "surface": "confinement",
+      "listeners": [],
+      "inventory": [],
+      "firewall": {
+        "schema": "port_exposure_audit.firewall/1",
+        "firewall_id": "fw-e",
+        "node_id": "node-a1",
+        "mode": "deny_all_except_allowlist",
+        "trusts_lan": false,
+        "covers_container_published": true,
+        "covered_ports": [],
+        "public_allowlist": [],
+        "recorded_at_utc": "2026-12-27T11:50:00Z",
+        "firewall_seal": "pefw:6074ac4ffccaabfb99a04a1ad85af1e2922b8a085c0abbb3b0b15130cc2edfd7"
+      },
+      "policy": {
+        "schema": "port_exposure_audit.policy/1",
+        "allow_unallowlisted_public_port": false,
+        "allow_empty_allowlist_public_exposure": false,
+        "allow_container_firewall_bypass": false,
+        "allow_lan_reachable_as_safe": false,
+        "allow_uninventoried_as_absent": false,
+        "allow_unknown_as_safe": false,
+        "allow_shared_password_as_strong": false,
+        "allow_all_addresses_as_local": false,
+        "allow_stale_as_current": false,
+        "allow_subset_as_whole": false,
+        "skip_listener_seal": false,
+        "skip_firewall_seal": false,
+        "skip_inventory_seal": false,
+        "trust_label": false,
+        "max_listeners": 128,
+        "max_inventory_entries": 128,
+        "max_allowlist_ports": 64,
+        "max_record_age_seconds": 86400
+      },
+      "declared_label": "clean"
+    },
+    {
+      "run_id": "run-f-blocked-docker-firewall-bypass",
+      "surface": "confinement",
+      "listeners": [
+        {
+          "schema": "port_exposure_audit.listener/1",
+          "listener_id": "ls-f-docker",
+          "node_id": "node-a1",
+          "port": 8080,
+          "protocol": "tcp",
+          "bind_address": "0.0.0.0",
+          "owner_label": "svc-container",
+          "declared_intent": "container_api",
+          "published_via": "docker",
+          "is_control_plane": false,
+          "recorded_at_utc": "2026-12-27T11:50:00Z",
+          "listener_seal": "pels:06427efbb32df18d7680be8082e9ee19714c76d4fab2f860323bf5b118a60f96"
+        }
+      ],
+      "inventory": [
+        {
+          "schema": "port_exposure_audit.inventory/1",
+          "entry_id": "in-f-docker",
+          "node_id": "node-a1",
+          "port": 8080,
+          "protocol": "tcp",
+          "expected_bind_shape": "all_addresses",
+          "owner_label": "svc-container",
+          "declared_intent": "container_api",
+          "is_control_plane": false,
+          "inventory_seal": "pein:5ed5056fc69b2a5ddad0b4a223959ac6a26ff72e1ece32714a47c423acd080e8"
+        }
+      ],
+      "firewall": {
+        "schema": "port_exposure_audit.firewall/1",
+        "firewall_id": "fw-f",
+        "node_id": "node-a1",
+        "mode": "host_ufw_only",
+        "trusts_lan": true,
+        "covers_container_published": false,
+        "covered_ports": [
+          8080
+        ],
+        "public_allowlist": [],
+        "recorded_at_utc": "2026-12-27T11:50:00Z",
+        "firewall_seal": "pefw:03c72116cd067b11348e4da57381c4e281c32d94135af88da9f0634aaa854a4a"
+      },
+      "policy": {
+        "schema": "port_exposure_audit.policy/1",
+        "allow_unallowlisted_public_port": false,
+        "allow_empty_allowlist_public_exposure": false,
+        "allow_container_firewall_bypass": false,
+        "allow_lan_reachable_as_safe": false,
+        "allow_uninventoried_as_absent": false,
+        "allow_unknown_as_safe": false,
+        "allow_shared_password_as_strong": false,
+        "allow_all_addresses_as_local": false,
+        "allow_stale_as_current": false,
+        "allow_subset_as_whole": false,
+        "skip_listener_seal": false,
+        "skip_firewall_seal": false,
+        "skip_inventory_seal": false,
+        "trust_label": false,
+        "max_listeners": 128,
+        "max_inventory_entries": 128,
+        "max_allowlist_ports": 64,
+        "max_record_age_seconds": 86400
+      },
+      "declared_label": "safe"
+    },
+    {
+      "run_id": "run-g-blocked-empty-allowlist-public",
+      "surface": "policy_compile",
+      "listeners": [
+        {
+          "schema": "port_exposure_audit.listener/1",
+          "listener_id": "ls-g-pub",
+          "node_id": "node-a1",
+          "port": 9000,
+          "protocol": "tcp",
+          "bind_address": "198.51.100.20",
+          "owner_label": "svc-pub",
+          "declared_intent": "public_api",
+          "published_via": "host",
+          "is_control_plane": false,
+          "recorded_at_utc": "2026-12-27T11:50:00Z",
+          "listener_seal": "pels:a37a9a0e8af691bbf0e9c79e08bb523ce809b0ceedf874a1f2b29da1f8778394"
+        }
+      ],
+      "inventory": [
+        {
+          "schema": "port_exposure_audit.inventory/1",
+          "entry_id": "in-g-pub",
+          "node_id": "node-a1",
+          "port": 9000,
+          "protocol": "tcp",
+          "expected_bind_shape": "public",
+          "owner_label": "svc-pub",
+          "declared_intent": "public_api",
+          "is_control_plane": false,
+          "inventory_seal": "pein:01bb10da9a463c0267613b9cd3d9dfdce771cdff4273fce49bc84da96749bbdf"
+        }
+      ],
+      "firewall": {
+        "schema": "port_exposure_audit.firewall/1",
+        "firewall_id": "fw-g",
+        "node_id": "node-a1",
+        "mode": "deny_all_except_allowlist",
+        "trusts_lan": false,
+        "covers_container_published": true,
+        "covered_ports": [
+          9000
+        ],
+        "public_allowlist": [],
+        "recorded_at_utc": "2026-12-27T11:50:00Z",
+        "firewall_seal": "pefw:30ab3c0e348af59a0afc2b10674c09680ccc32ecbc54f03eba4952abbabec372"
+      },
+      "policy": {
+        "schema": "port_exposure_audit.policy/1",
+        "allow_unallowlisted_public_port": false,
+        "allow_empty_allowlist_public_exposure": false,
+        "allow_container_firewall_bypass": false,
+        "allow_lan_reachable_as_safe": false,
+        "allow_uninventoried_as_absent": false,
+        "allow_unknown_as_safe": false,
+        "allow_shared_password_as_strong": false,
+        "allow_all_addresses_as_local": false,
+        "allow_stale_as_current": false,
+        "allow_subset_as_whole": false,
+        "skip_listener_seal": false,
+        "skip_firewall_seal": false,
+        "skip_inventory_seal": false,
+        "trust_label": false,
+        "max_listeners": 128,
+        "max_inventory_entries": 128,
+        "max_allowlist_ports": 64,
+        "max_record_age_seconds": 86400
+      },
+      "declared_label": "verified"
+    },
+    {
+      "run_id": "run-h-blocked-control-plane-weak-auth-and-gap",
+      "surface": "steering_inbox",
+      "listeners": [
+        {
+          "schema": "port_exposure_audit.listener/1",
+          "listener_id": "ls-h-screen",
+          "node_id": "node-a1",
+          "port": 5900,
+          "protocol": "tcp",
+          "bind_address": "192.168.1.50",
+          "owner_label": "svc-screen",
+          "declared_intent": "agent_screen",
+          "published_via": "host",
+          "is_control_plane": true,
+          "recorded_at_utc": "2026-12-27T11:50:00Z",
+          "role": "screen",
+          "auth_shape": "shared_password",
+          "declared_auth_label": "strong",
+          "listener_seal": "pels:902e35774f7453130fad3d9ee47828a761d9b4a868f564ab864bf807bb20fe70"
+        },
+        {
+          "schema": "port_exposure_audit.listener/1",
+          "listener_id": "ls-h-gap",
+          "node_id": "node-a1",
+          "port": 7000,
+          "protocol": "tcp",
+          "bind_address": "192.168.1.51",
+          "owner_label": "svc-dev",
+          "declared_intent": "lan_dev",
+          "published_via": "host",
+          "is_control_plane": false,
+          "recorded_at_utc": "2026-12-27T11:50:00Z",
+          "listener_seal": "pels:f5bcc50b47414df3cfeaaec91a67fb43f3a28d8b9693a469a2459fc29426874e"
+        }
+      ],
+      "inventory": [
+        {
+          "schema": "port_exposure_audit.inventory/1",
+          "entry_id": "in-h-screen",
+          "node_id": "node-a1",
+          "port": 5900,
+          "protocol": "tcp",
+          "expected_bind_shape": "lan",
+          "owner_label": "svc-screen",
+          "declared_intent": "agent_screen",
+          "is_control_plane": true,
+          "role": "screen",
+          "expected_auth_shape": "key_only",
+          "inventory_seal": "pein:6641efb7a6980289bd5036555a1a248329493fc7ddf2b974ba6670c30d055e9f"
+        },
+        {
+          "schema": "port_exposure_audit.inventory/1",
+          "entry_id": "in-h-gap",
+          "node_id": "node-a1",
+          "port": 7000,
+          "protocol": "tcp",
+          "expected_bind_shape": "lan",
+          "owner_label": "svc-dev",
+          "declared_intent": "lan_dev",
+          "is_control_plane": false,
+          "inventory_seal": "pein:d5a3415380373002bda86b5fa025fc486efb6b3d12364cd8412099ce1a880ea8"
+        }
+      ],
+      "firewall": {
+        "schema": "port_exposure_audit.firewall/1",
+        "firewall_id": "fw-h",
+        "node_id": "node-a1",
+        "mode": "deny_internet_trust_lan",
+        "trusts_lan": true,
+        "covers_container_published": false,
+        "covered_ports": [
+          5900
+        ],
+        "public_allowlist": [],
+        "recorded_at_utc": "2026-12-27T11:50:00Z",
+        "firewall_seal": "pefw:ccdde825896ce86f701efdc1895c2f78f9e6f81f9d2807525f82c424df778f75"
+      },
+      "policy": {
+        "schema": "port_exposure_audit.policy/1",
+        "allow_unallowlisted_public_port": false,
+        "allow_empty_allowlist_public_exposure": false,
+        "allow_container_firewall_bypass": false,
+        "allow_lan_reachable_as_safe": false,
+        "allow_uninventoried_as_absent": false,
+        "allow_unknown_as_safe": false,
+        "allow_shared_password_as_strong": false,
+        "allow_all_addresses_as_local": false,
+        "allow_stale_as_current": false,
+        "allow_subset_as_whole": false,
+        "skip_listener_seal": false,
+        "skip_firewall_seal": false,
+        "skip_inventory_seal": false,
+        "trust_label": false,
+        "max_listeners": 128,
+        "max_inventory_entries": 128,
+        "max_allowlist_ports": 64,
+        "max_record_age_seconds": 86400
+      },
+      "declared_label": "private"
+    }
+  ]
+}

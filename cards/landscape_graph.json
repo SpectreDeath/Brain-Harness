@@ -2966,7 +2966,8 @@
         "credential-blast-radius",
         "three-way-update",
         "session-surface-isolation",
-        "unattended-recovery"
+        "unattended-recovery",
+        "port-exposure-audit"
       ],
       "domain_tags": [
         "runtime",
@@ -9405,6 +9406,17 @@
       "path": "recipes/policy_compile_kg_chain.json",
       "description": "Compile declared policy sources per enforcement surface, verify surface-bound canonical hashes, detect source/artifact drift and missing artifacts fail-closed (match, drift, unknown), preserve label-contradicts-shape verdicts verbatim, and fuse typed triples into the Knowledge Graph without upgrading any verdict. Inert data only.",
       "harnesses": [
+        "harness-runtime-governor",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
+      "recipe_id": "port_exposure_audit_kg_chain",
+      "path": "recipes/port_exposure_audit_kg_chain.json",
+      "description": "Audit listening-port exposure, bind-address shape vs declared intent, LAN-trust shared-network caveats, explicit public allowlists, container/proxy firewall bypasses, and control-plane auth shapes across confinement, steering_inbox, and policy_compile surfaces and fuse source-rederived verdicts and denominators into the Knowledge Graph.",
+      "harnesses": [
+        "harness-runtime-governor",
         "harness-runtime-governor",
         "harness-knowledge-graph",
         "harness-knowledge-graph"
@@ -16205,5 +16217,5 @@
       }
     }
   ],
-  "landscape_sha256": "aed6db434847a76f572ab8eda25c1d92c841e270175359b1ae4406da76b0370c"
+  "landscape_sha256": "950e7229e8fac41720a0aa15a81743f503c6ae29ac015d61e8c9af2c3f6de1e3"
 }

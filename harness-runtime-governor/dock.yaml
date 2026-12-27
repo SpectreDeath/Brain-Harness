@@ -434,3 +434,14 @@ entrypoints:
         fixtures/unattended_recovery_manifest.json --as-of 2026-12-27T12:00:00Z --detail summary
       workdir: .
       expected_output: Case-UnattendedRecovery-1
+  port-exposure-audit-fixtures:
+    description: Audit listening-port exposure, bind-address shape vs declared intent,
+      LAN-trust shared-network caveats, explicit public allowlists, container/proxy
+      firewall bypasses, and control-plane auth shapes across confinement,
+      steering_inbox, and policy_compile with source-rederived KG export.
+    write_path: false
+    steps:
+    - command: python .agents/skills/shim-harness-governor/scripts/gov_cli.py port-exposure-audit
+        fixtures/port_exposure_audit_manifest.json --as-of 2026-12-27T12:00:00Z --detail summary
+      workdir: .
+      expected_output: Case-PortExposureAudit-1

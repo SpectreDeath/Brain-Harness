@@ -1,0 +1,145 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "port_exposure_audit_kg_chain",
+  "description": "Audit listening-port exposure, bind-address shape vs declared intent, LAN-trust shared-network caveats, explicit public allowlists, container/proxy firewall bypasses, and control-plane auth shapes across confinement, steering_inbox, and policy_compile surfaces and fuse source-rederived verdicts and denominators into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify listening-port exposure audit, LAN-trust honesty, container firewall bypass detection, explicit public allowlist deny-all, control-plane auth inventory, and verbatim source-rederived KG fusion.",
+    "tags": [
+      "port-exposure-audit",
+      "lan-trust",
+      "confinement",
+      "steering-inbox",
+      "policy-compile",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-27T12:00:00Z",
+    "last_receipt_id": "compb:c0a437ae0578d2583f5c6c8a86c5a9b2de68b46d93497aefc496b18c36d6ef72",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "port_exposure_audit",
+      "harness": "harness-runtime-governor",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "port-exposure-audit",
+        "conn:runtime-governor-port-exposure-audit-manifest-json",
+        "--as-of",
+        "2026-12-27T12:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "port_exposure_audit_summary",
+      "harness": "harness-runtime-governor",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "port-exposure-audit",
+        "conn:runtime-governor-port-exposure-audit-manifest-json",
+        "--as-of",
+        "2026-12-27T12:00:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of listening-port exposure, LAN-trust caveats, firewall bypasses, control-plane auth inventory, and wired surface projections."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.port_exposure_audit.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "port_exposure_audit_triples": {
+          "from": "port_exposure_audit.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused source-rederived listening-port exposure verdicts, refusals, caveats, contradictions, and absence_claimable=false KG triples."
+    }
+  ],
+  "effects_strict": true
+}

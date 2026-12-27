@@ -177,6 +177,13 @@ from .unattended_recovery import (
     evaluate_unattended_recovery_manifest,
     run_unattended_recovery_manifest,
 )
+from .port_exposure_audit import (
+    PORT_EXPOSURE_AUDIT_FACET_SCHEMA,
+    PORT_EXPOSURE_AUDIT_MANIFEST_SCHEMA,
+    PORT_EXPOSURE_AUDIT_PIPELINE_REPORT_SCHEMA,
+    evaluate_port_exposure_audit_manifest,
+    run_port_exposure_audit_manifest,
+)
 from .destructive_guard import (
     DESTRUCTIVE_GUARD_REPORT_SCHEMA,
     DESTRUCTIVE_GUARD_SCHEMA,
@@ -935,5 +942,10 @@ __all__ = [
     "UNATTENDED_RECOVERY_PIPELINE_REPORT_SCHEMA",
     "evaluate_unattended_recovery_manifest",
     "run_unattended_recovery_manifest",
+    "PORT_EXPOSURE_AUDIT_FACET_SCHEMA",
+    "PORT_EXPOSURE_AUDIT_MANIFEST_SCHEMA",
+    "PORT_EXPOSURE_AUDIT_PIPELINE_REPORT_SCHEMA",
+    "evaluate_port_exposure_audit_manifest",
+    "run_port_exposure_audit_manifest",
     "wrap_untrusted_output",
 ]

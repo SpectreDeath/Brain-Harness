@@ -1,7 +1,7 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 85,
+  "connection_count": 86,
   "updated_at_utc": "2026-12-27T17:00:00Z",
   "roots": [],
   "connections": [
@@ -673,6 +673,17 @@
       "description": "Bound fixture harness-runtime-governor/fixtures/policy_compile_manifest.json",
       "expected_sha256": "a8fe1be0fe161afa2dae76e75a138ec6f4245e974319e52307c05b43b43c483e",
       "bound_at_utc": "2026-12-26T13:02:23Z"
+    },
+    {
+      "name": "runtime-governor-port-exposure-audit-manifest-json",
+      "ref": "conn:runtime-governor-port-exposure-audit-manifest-json",
+      "kind": "json",
+      "root_id": null,
+      "path": "harness-runtime-governor/fixtures/port_exposure_audit_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-runtime-governor/fixtures/port_exposure_audit_manifest.json (t3os #6 listening-port exposure audit)",
+      "expected_sha256": "000decc88f40835fcf4b7d1abdd378a302f97d34d3e7530915f7257bb352be28",
+      "bound_at_utc": "2026-12-27T12:00:00Z"
     },
     {
       "name": "runtime-governor-prefetch-staging-manifest-json",
