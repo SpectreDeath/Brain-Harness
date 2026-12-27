@@ -1057,6 +1057,10 @@ def _derive_status(
             return "broken", "BROKEN_UNBOUNDED_RESTART", "Trip crash-loop breaker to stopped_declared and inspect crash root cause before manual restart."
         if "waiter_ignored_failure_text" in refusals or "wait_timeout_claimed_success" in refusals:
             return "broken", "BROKEN_WAIT_SEMANTICS_VIOLATION", "Fix waiter to stop on failure text and treat timeouts as unknown before resuming."
+        if "event_sequence_timestamp_reversed" in refusals or "duplicate_event_seq" in refusals:
+            return "broken", "BROKEN_EVENT_SEQUENCE_VIOLATION", "Restore strictly monotonic, unique, contiguous recovery event sequence records before re-evaluating."
+        if "credentials_delivered_without_attempt" in refusals:
+            return "broken", "BROKEN_CREDENTIAL_DELIVERY_VIOLATION", "Reconcile delivery_attempted and credentials_delivered claims before proceeding."
         if "subset_presented_as_fleet_whole" in refusals:
             return "broken", "BROKEN_SCOPE_VIOLATION", "Correct declared_scope to match the measured subset before re-running evaluation."
         return "broken", "BROKEN_RECOVERY_VIOLATION", "Inspect recorded refusals and contradictions and remediate before retrying."
@@ -1067,6 +1071,12 @@ def _derive_status(
     if verdict == "unknown_incomplete":
         if incomplete_tools_state:
             return "needs_human", "INCOMPLETE_TOOLS_INSTALL", "Review failed tool installation step(s), complete install, and re-run readiness check."
+        if "terminal_crash_or_hang" in reasons:
+            return "needs_human", "NEEDS_HUMAN_TERMINAL_CRASH_OR_HANG", "Inspect unresolved crash/hang events and verify a healthy recovery before marking ready."
+        if "event_sequence_gap" in reasons:
+            return "needs_human", "NEEDS_HUMAN_EVENT_SEQUENCE_GAP", "Supply missing recovery events so sequence numbers are contiguous starting at 1."
+        if "step_order_gap" in reasons or "duplicate_step_order" in reasons:
+            return "needs_human", "NEEDS_HUMAN_STEP_ORDER_GAP", "Supply missing or deduplicated step records so step order is contiguous starting at 1."
         if identity_mismatch:
             return "needs_human", "NEEDS_HUMAN_IDENTITY_MISMATCH", "Confirm host hostname and build-id match expected identity before delivering credentials."
         if is_stale:
@@ -1079,6 +1089,10 @@ def _derive_status(
             return "needs_human", "NEEDS_HUMAN_IDENTITY_UNKNOWN", "Capture observed hostname and build-id digest before delivering credentials."
         if "failed_readiness_check" in reasons:
             return "needs_human", "NEEDS_HUMAN_READINESS_FAILED", "Resolve failed readiness checks and re-run sealed readiness capture."
+        if "unknown_readiness_check" in reasons:
+            return "needs_human", "NEEDS_HUMAN_INCOMPLETE_EVIDENCE", "Supply missing sealed readiness, identity, or step records before continuing."
+        if "empty_execution_evidence" in reasons:
+            return "needs_human", "NEEDS_HUMAN_EMPTY_EVIDENCE", "Provide sealed step, recovery event, or background wait evidence before marking ready."
         return "needs_human", "NEEDS_HUMAN_INCOMPLETE_EVIDENCE", "Supply missing sealed readiness, identity, or step records before continuing."
 
     return "working", "READY_VERIFIED", None
@@ -1251,6 +1265,10 @@ def evaluate_unattended_recovery(
             refusals.append("credentials_delivered_before_identity_check")
             contradictions.append("unknown_delivery_order_forbidden")
 
+        if credentials_delivered and not identity_info["delivery_attempted"]:
+            refusals.append("credentials_delivered_without_attempt")
+            contradictions.append("credentials_delivered_true_with_delivery_attempted_false")
+
         if credentials_delivered and not credentials_delivery_allowed:
             refusals.append("credentials_delivered_on_unverified_identity")
             contradictions.append("credentials_delivered_on_unverified_identity")
@@ -1287,6 +1305,13 @@ def evaluate_unattended_recovery(
     if dup_step_count > 0:
         reasons.append("duplicate_steps_present")
     distinct_steps = sorted(seen_steps.values(), key=lambda pair: (pair[0]["order"], pair[0]["step_id"]))
+
+    if distinct_steps:
+        step_orders = [st_obj["order"] for st_obj, _ in distinct_steps]
+        if len(set(step_orders)) != len(step_orders):
+            reasons.append("duplicate_step_order")
+        elif step_orders != list(range(1, len(step_orders) + 1)):
+            reasons.append("step_order_gap")
 
     step_status_counts: dict[str, int] = {st: 0 for st in STEP_STATUSES}
     incomplete_steps: list[str] = []
@@ -1358,21 +1383,37 @@ def evaluate_unattended_recovery(
     breaker_tripped = False
     stop_declared_seen = False
     unbounded_restart = False
+    unresolved_failure = False
     event_audits: list[dict[str, Any]] = []
 
+    if distinct_events:
+        seq_vals = [ev_obj["seq"] for ev_obj, _ in distinct_events]
+        if len(set(seq_vals)) != len(seq_vals):
+            refusals.append("duplicate_event_seq")
+            contradictions.append("duplicate_event_seq")
+        elif seq_vals != list(range(1, len(seq_vals) + 1)):
+            reasons.append("event_sequence_gap")
+
+    prev_event_dt: datetime | None = None
     for ev_obj, sealed in distinct_events:
         if not sealed:
             unsealed_record_count += 1
             reasons.append("unsealed_event_record")
+        e_dt = parse_iso_utc(ev_obj["recorded_at_utc"], "event.recorded_at_utc")
         if as_of_dt is not None:
-            e_dt = parse_iso_utc(ev_obj["recorded_at_utc"], "event.recorded_at_utc")
             if (e_dt - as_of_dt).total_seconds() > MAX_FUTURE_SKEW_SECONDS:
                 raise UnattendedRecoveryFailure("future_timestamp", f"event {ev_obj['event_id']!r} recorded_at_utc exceeds as_of_utc")
+        if prev_event_dt is not None and e_dt < prev_event_dt:
+            refusals.append("event_sequence_timestamp_reversed")
+            contradictions.append(f"event_sequence_timestamp_reversed:{ev_obj['event_id']}")
+        prev_event_dt = e_dt
         kind = ev_obj["kind"]
         if kind == "crash":
             crash_count += 1
+            unresolved_failure = True
         elif kind == "hang":
             hang_count += 1
+            unresolved_failure = True
         elif kind == "restart":
             restart_count += 1
             if restart_count > restart_budget or breaker_tripped:
@@ -1381,6 +1422,8 @@ def evaluate_unattended_recovery(
         elif kind in ("breaker_trip", "stop_declared"):
             breaker_tripped = True
             stop_declared_seen = True
+        elif kind == "healthy":
+            unresolved_failure = False
         elif kind == "unknown":
             reasons.append("unknown_recovery_event")
         event_audits.append(
@@ -1392,6 +1435,9 @@ def evaluate_unattended_recovery(
                 "event_sealed": sealed,
             }
         )
+
+    if unresolved_failure:
+        reasons.append("terminal_crash_or_hang")
 
     if restart_count >= restart_budget and (crash_count + hang_count) > 0:
         breaker_tripped = True
@@ -1435,6 +1481,10 @@ def evaluate_unattended_recovery(
     if incomplete_tools_state and eff_lbl is not None and _norm_key(eff_lbl) in ("complete", "completed", "ready", "verified", "full"):
         contradictions.append(f"incomplete_tools_presented_{_norm_key(eff_lbl)}")
 
+    empty_execution_evidence = len(distinct_steps) == 0 and len(distinct_events) == 0 and wait_record is None
+    if empty_execution_evidence:
+        reasons.append("empty_execution_evidence")
+
     refusals_sorted = sorted(set(refusals))
     missing_core = eff_rid is None or eff_surf is None or eff_node is None or as_of_dt is None or readiness_info is None or identity_info is None
 
@@ -1450,6 +1500,8 @@ def evaluate_unattended_recovery(
         ready = False
     elif (
         missing_core
+        or empty_execution_evidence
+        or unresolved_failure
         or is_stale
         or unsealed_record_count > 0
         or failed_checks
@@ -1458,6 +1510,9 @@ def evaluate_unattended_recovery(
         or incomplete_steps
         or dup_step_count > 0
         or dup_event_count > 0
+        or "event_sequence_gap" in reasons
+        or "step_order_gap" in reasons
+        or "duplicate_step_order" in reasons
         or wait_outcome in ("failure", "unknown")
         or "unknown_recovery_event" in reasons
     ):
@@ -1732,6 +1787,33 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
             or report["wait_outcome"] in ("failure", "unknown")
         ):
             raise UnattendedRecoveryFailure("rederivation_mismatch", "ready_verified invariants violated")
+        if denom["step_count"] == 0 and denom["event_count"] == 0 and report["wait_outcome"] is None:
+            raise UnattendedRecoveryFailure("rederivation_mismatch", "ready_verified cannot have empty execution evidence")
+        st_audits = report["step_audits"]
+        if st_audits:
+            st_orders = sorted(s.get("order", 0) for s in st_audits)
+            if len(set(st_orders)) != len(st_orders) or st_orders != list(range(1, len(st_orders) + 1)):
+                raise UnattendedRecoveryFailure("rederivation_mismatch", "ready_verified cannot have step order gaps or duplicates")
+        ev_audits = report["event_audits"]
+        if ev_audits:
+            ev_ordered = sorted(ev_audits, key=lambda e: (e.get("seq", 0), str(e.get("event_id", ""))))
+            ev_seqs = [e.get("seq") for e in ev_ordered]
+            if len(set(ev_seqs)) != len(ev_seqs) or ev_seqs != list(range(1, len(ev_seqs) + 1)):
+                raise UnattendedRecoveryFailure("rederivation_mismatch", "ready_verified cannot have event sequence gaps or duplicate seqs")
+            prev_ev_dt: datetime | None = None
+            ev_unresolved = False
+            for e in ev_ordered:
+                cur_dt = parse_iso_utc(e.get("recorded_at_utc"), "event_audit.recorded_at_utc")
+                if prev_ev_dt is not None and cur_dt < prev_ev_dt:
+                    raise UnattendedRecoveryFailure("rederivation_mismatch", "ready_verified cannot have reversed event timestamps")
+                prev_ev_dt = cur_dt
+                ek = e.get("kind")
+                if ek in ("crash", "hang"):
+                    ev_unresolved = True
+                elif ek == "healthy":
+                    ev_unresolved = False
+            if ev_unresolved:
+                raise UnattendedRecoveryFailure("rederivation_mismatch", "ready_verified cannot have terminal unresolved crash/hang")
     elif report["ready"] is not False or report["claim_blocked"] is not True or report["partial"] is not True:
         raise UnattendedRecoveryFailure("rederivation_mismatch", f"non-ready verdict {verdict!r} must set ready=false, claim_blocked=true, partial=true")
 

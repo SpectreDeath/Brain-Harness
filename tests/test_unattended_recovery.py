@@ -386,17 +386,30 @@ def test_missing_empty_null_type_coercion_scope_and_policy_floors() -> None:
         ur.validate_policy({"skip_all_checks": True})
     assert ur.validate_policy(None) == ur.DEFAULT_POLICY
 
-    # Scope checks.
-    for sc in ("fleetwhole", "wholething", "planetwide", "allinclusive"):
+    # Scope checks (including t3os #5 Item 0 synonyms and adjacent concatenated forms).
+    for sc in (
+        "fleetwhole",
+        "wholething",
+        "planetwide",
+        "allinclusive",
+        "everyrecord",
+        "entirearchive",
+        "nationwide",
+        "universal",
+        "countrywide",
+        "everyitem",
+        "wholearchive",
+        "entirebackup",
+    ):
         r_sc = ur.evaluate_unattended_recovery(
-            run_id="r-sc", surface="policy_compile", readiness=_readiness(), identity=_identity(), as_of_utc=AS_OF, declared_scope=sc
+            run_id="r-sc", surface="policy_compile", readiness=_readiness(), identity=_identity(), wait_record=_wait_ok(), as_of_utc=AS_OF, declared_scope=sc
         )
         assert r_sc["verdict"] == "blocked_recovery_violation", sc
         assert "subset_presented_as_fleet_whole" in r_sc["contradictions"]
     for benign_sc in ("totality", "subtotal", "subset_sample"):
         assert (
             ur.evaluate_unattended_recovery(
-                run_id="r-sc-ok", surface="policy_compile", readiness=_readiness(), identity=_identity(), as_of_utc=AS_OF, declared_scope=benign_sc
+                run_id="r-sc-ok", surface="policy_compile", readiness=_readiness(), identity=_identity(), wait_record=_wait_ok(), as_of_utc=AS_OF, declared_scope=benign_sc
             )["verdict"]
             == "ready_verified"
         )
@@ -418,7 +431,7 @@ def test_duplicates_forgery_replay_and_card_parity() -> None:
             run_id="r-cdup", surface="step_budget", readiness=rd, identity=ident, steps=[s1, s1_bad], as_of_utc=AS_OF
         )
 
-    r_ok = ur.evaluate_unattended_recovery(run_id="r-base", surface="step_budget", readiness=rd, identity=ident, as_of_utc=AS_OF)
+    r_ok = ur.evaluate_unattended_recovery(run_id="r-base", surface="step_budget", readiness=rd, identity=ident, wait_record=_wait_ok(), as_of_utc=AS_OF)
 
     # Missing seal (never raw KeyError), cross-surface replay, post-seal edit, re-sealed flips.
     with pytest.raises(ur.UnattendedRecoveryFailure, match="missing_report_fields"):
@@ -501,3 +514,118 @@ def test_duplicates_forgery_replay_and_card_parity() -> None:
         "live_background_pty_watcher",
     ):
         assert marker in c1
+
+
+def test_t3os5_item0_residuals_terminal_crash_seq_scope_and_minors() -> None:
+    rd = _readiness()
+    ident = _identity(delivery_attempted=True, credentials_delivered=True, delivery_order="check_then_deliver")
+
+    # 1. Terminal crash / hang (5 events, no restart/healthy) must not read ready.
+    five_crashes = [ur.build_recovery_event(event_id=f"cr-{i}", seq=i, kind="crash", recorded_at_utc=T_OK) for i in range(1, 6)]
+    r_cr = ur.evaluate_unattended_recovery(
+        run_id="r-5crash", surface="step_budget", readiness=rd, identity=ident, events=five_crashes, as_of_utc=AS_OF
+    )
+    assert r_cr["verdict"] == "unknown_incomplete"
+    assert r_cr["ready"] is False
+    assert "terminal_crash_or_hang" in r_cr["reasons"]
+    assert r_cr["status_code"] == "NEEDS_HUMAN_TERMINAL_CRASH_OR_HANG"
+
+    five_hangs = [ur.build_recovery_event(event_id=f"hg-{i}", seq=i, kind="hang", recorded_at_utc=T_OK) for i in range(1, 6)]
+    r_hg = ur.evaluate_unattended_recovery(
+        run_id="r-5hang", surface="step_budget", readiness=rd, identity=ident, events=five_hangs, as_of_utc=AS_OF
+    )
+    assert r_hg["verdict"] == "unknown_incomplete"
+    assert r_hg["ready"] is False
+    assert "terminal_crash_or_hang" in r_hg["reasons"]
+
+    # Control: crash-then-healthy stays clean (ready_verified).
+    crash_then_healthy = [
+        ur.build_recovery_event(event_id="ev-c1", seq=1, kind="crash", recorded_at_utc="2026-12-27T11:45:00Z"),
+        ur.build_recovery_event(event_id="ev-h1", seq=2, kind="healthy", recorded_at_utc="2026-12-27T11:50:00Z"),
+    ]
+    r_cth = ur.evaluate_unattended_recovery(
+        run_id="r-cth", surface="step_budget", readiness=rd, identity=ident, events=crash_then_healthy, as_of_utc=AS_OF
+    )
+    assert r_cth["verdict"] == "ready_verified"
+    assert r_cth["ready"] is True
+
+    # 2. Event sequence integrity: gap 1->99, duplicate seq with different kinds, reversed timestamp.
+    ev_gap = [
+        ur.build_recovery_event(event_id="ev-g1", seq=1, kind="resume", recorded_at_utc=T_OK),
+        ur.build_recovery_event(event_id="ev-g2", seq=99, kind="healthy", recorded_at_utc=T_OK),
+    ]
+    r_gap = ur.evaluate_unattended_recovery(
+        run_id="r-egap", surface="step_budget", readiness=rd, identity=ident, events=ev_gap, as_of_utc=AS_OF
+    )
+    assert r_gap["verdict"] == "unknown_incomplete"
+    assert r_gap["ready"] is False
+    assert "event_sequence_gap" in r_gap["reasons"]
+
+    ev_dupseq = [
+        ur.build_recovery_event(event_id="ev-d1", seq=1, kind="crash", recorded_at_utc=T_OK),
+        ur.build_recovery_event(event_id="ev-d2", seq=1, kind="healthy", recorded_at_utc=T_OK),
+    ]
+    r_dupseq = ur.evaluate_unattended_recovery(
+        run_id="r-edupseq", surface="step_budget", readiness=rd, identity=ident, events=ev_dupseq, as_of_utc=AS_OF
+    )
+    assert r_dupseq["verdict"] == "blocked_recovery_violation"
+    assert r_dupseq["ready"] is False
+    assert "duplicate_event_seq" in r_dupseq["refusals"]
+
+    ev_rev = [
+        ur.build_recovery_event(event_id="ev-r1", seq=1, kind="resume", recorded_at_utc="2026-12-27T11:55:00Z"),
+        ur.build_recovery_event(event_id="ev-r2", seq=2, kind="healthy", recorded_at_utc="2026-12-27T11:50:00Z"),
+    ]
+    r_rev = ur.evaluate_unattended_recovery(
+        run_id="r-erev", surface="step_budget", readiness=rd, identity=ident, events=ev_rev, as_of_utc=AS_OF
+    )
+    assert r_rev["verdict"] == "blocked_recovery_violation"
+    assert r_rev["ready"] is False
+    assert "event_sequence_timestamp_reversed" in r_rev["refusals"]
+
+    # 3. Minors: delivery_attempted=False + credentials_delivered=True; empty denominator; step order gap 1->99.
+    ident_contradict = _identity(delivery_attempted=False, credentials_delivered=True, delivery_order="check_then_deliver")
+    r_ic = ur.evaluate_unattended_recovery(
+        run_id="r-ic", surface="steering_inbox", readiness=rd, identity=ident_contradict, wait_record=_wait_ok(), as_of_utc=AS_OF
+    )
+    assert r_ic["verdict"] == "blocked_recovery_violation"
+    assert r_ic["ready"] is False
+    assert "credentials_delivered_without_attempt" in r_ic["refusals"]
+    assert "credentials_delivered_true_with_delivery_attempted_false" in r_ic["contradictions"]
+
+    r_empty = ur.evaluate_unattended_recovery(
+        run_id="r-empty-ev", surface="step_budget", readiness=rd, identity=ident, as_of_utc=AS_OF
+    )
+    assert r_empty["verdict"] == "unknown_incomplete"
+    assert r_empty["ready"] is False
+    assert "empty_execution_evidence" in r_empty["reasons"]
+    assert r_empty["status_code"] == "NEEDS_HUMAN_EMPTY_EVIDENCE"
+
+    st_gap = [
+        ur.build_step_record(step_id="st-1", order=1, status="completed"),
+        ur.build_step_record(step_id="st-99", order=99, status="completed"),
+    ]
+    r_sgap = ur.evaluate_unattended_recovery(
+        run_id="r-sgap", surface="step_budget", readiness=rd, identity=ident, steps=st_gap, as_of_utc=AS_OF
+    )
+    assert r_sgap["verdict"] == "unknown_incomplete"
+    assert r_sgap["ready"] is False
+    assert "step_order_gap" in r_sgap["reasons"]
+    assert r_sgap["status_code"] == "NEEDS_HUMAN_STEP_ORDER_GAP"
+
+    # Forged re-seal claiming ready_verified over terminal crash / seq gap / empty evidence / step gap must fail verification!
+    for bad_audit_mut in (
+        lambda r: r.update({"event_audits": [{"event_id": "c1", "seq": 1, "kind": "crash", "recorded_at_utc": T_OK, "event_sealed": True}]}),
+        lambda r: r.update({"event_audits": [{"event_id": "g1", "seq": 1, "kind": "resume", "recorded_at_utc": T_OK, "event_sealed": True}, {"event_id": "g2", "seq": 99, "kind": "healthy", "recorded_at_utc": T_OK, "event_sealed": True}]}),
+        lambda r: r.update({"step_audits": [{"step_id": "s1", "order": 1, "status": "completed", "destructive": False, "prior_completed": False, "executed_on_resume": False, "attempt_count": 1, "step_sealed": True, "flags": []}, {"step_id": "s9", "order": 99, "status": "completed", "destructive": False, "prior_completed": False, "executed_on_resume": False, "attempt_count": 1, "step_sealed": True, "flags": []}]}),
+        lambda r: r.update({"wait_outcome": None, "step_audits": [], "event_audits": []}),
+    ):
+        forged = copy.deepcopy(r_cth)
+        bad_audit_mut(forged)
+        forged["denominator"]["event_count"] = len(forged["event_audits"])
+        forged["denominator"]["crash_count"] = sum(1 for e in forged["event_audits"] if e["kind"] == "crash")
+        forged["denominator"]["step_count"] = len(forged["step_audits"])
+        forged["denominator"]["completed_step_count"] = len(forged["step_audits"])
+        forged["evaluation_seal"] = ur.compute_evaluation_seal(forged)
+        with pytest.raises(ur.UnattendedRecoveryFailure, match="rederivation_mismatch"):
+            ur.verify_unattended_recovery(forged)
