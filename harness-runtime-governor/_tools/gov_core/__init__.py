@@ -100,6 +100,13 @@ from .capability_meter import (
     evaluate_capability_meter_manifest,
     run_capability_meter_manifest,
 )
+from .derived_recompute import (
+    DERIVED_RECOMPUTE_FACET_SCHEMA,
+    DERIVED_RECOMPUTE_MANIFEST_SCHEMA,
+    DERIVED_RECOMPUTE_PIPELINE_REPORT_SCHEMA,
+    evaluate_derived_recompute_manifest,
+    run_derived_recompute_manifest,
+)
 from .destructive_guard import (
     DESTRUCTIVE_GUARD_REPORT_SCHEMA,
     DESTRUCTIVE_GUARD_SCHEMA,
@@ -803,5 +810,10 @@ __all__ = [
     "CAPABILITY_METER_PIPELINE_REPORT_SCHEMA",
     "evaluate_capability_meter_manifest",
     "run_capability_meter_manifest",
+    "DERIVED_RECOMPUTE_FACET_SCHEMA",
+    "DERIVED_RECOMPUTE_MANIFEST_SCHEMA",
+    "DERIVED_RECOMPUTE_PIPELINE_REPORT_SCHEMA",
+    "evaluate_derived_recompute_manifest",
+    "run_derived_recompute_manifest",
     "wrap_untrusted_output",
 ]

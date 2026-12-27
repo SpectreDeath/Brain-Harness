@@ -309,3 +309,14 @@ entrypoints:
         fixtures/capability_meter_manifest.json --as-of 2026-12-27T12:00:00Z --detail summary
       workdir: .
       expected_output: Case-CapabilityMeter-1
+  derived-recompute-fixtures:
+    description: Evaluate incremental derived-artifact recomputation (completed cache
+      hit, partial invalidated, partial with error rows, explicit rollback, blocked
+      cross-surface state replay, unknown empty graph) across knowledge_image, patchbay,
+      and dag_runner with source-rederived KG export.
+    write_path: false
+    steps:
+    - command: python .agents/skills/shim-harness-governor/scripts/gov_cli.py derived-recompute
+        fixtures/derived_recompute_manifest.json --as-of 2026-12-27T12:00:00Z --detail summary
+      workdir: .
+      expected_output: Case-DerivedRecompute-1

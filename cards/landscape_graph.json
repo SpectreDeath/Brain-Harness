@@ -2955,7 +2955,8 @@
         "sync-sequence",
         "preflight-plan",
         "degradation-mode",
-        "capability-meter"
+        "capability-meter",
+        "derived-recompute"
       ],
       "domain_tags": [
         "runtime",
@@ -9089,6 +9090,17 @@
       "recipe_id": "degradation_mode_kg_chain",
       "path": "recipes/degradation_mode_kg_chain.json",
       "description": "Evaluate declared degradation modes & variance disclosures (full clean, declared faster mode with variance, undeclared reduction blocked, degraded blocked from full contract, unrecorded variance blocked, post-hoc declaration blocked) across gateway_decision, capability_scorecard, and evidence_packet surfaces and fuse source-rederived verdicts verbatim into the Knowledge Graph.",
+      "harnesses": [
+        "harness-runtime-governor",
+        "harness-runtime-governor",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
+      "recipe_id": "derived_recompute_kg_chain",
+      "path": "recipes/derived_recompute_kg_chain.json",
+      "description": "Evaluate incremental derived-artifact recomputation (completed cache hit, partial invalidated with unaffected cache retained, partial with error rows propagated, explicit rollback preserving history, blocked cross-surface state replay, unknown empty graph) across knowledge_image, patchbay, and dag_runner surfaces and fuse source-rederived verdicts verbatim into the Knowledge Graph.",
       "harnesses": [
         "harness-runtime-governor",
         "harness-runtime-governor",
@@ -16073,5 +16085,5 @@
       }
     }
   ],
-  "landscape_sha256": "a8517ba6a6a7fa739b1c9680f5a677f03615ca122af983b2d9eaf63bee5c95a4"
+  "landscape_sha256": "2ebeac5b504bfc2791ea299b457513a45ca772b9cd89da9f418daf403912db9a"
 }

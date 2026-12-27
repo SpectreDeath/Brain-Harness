@@ -1,0 +1,146 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "derived_recompute_kg_chain",
+  "description": "Evaluate incremental derived-artifact recomputation (completed cache hit, partial invalidated with unaffected cache retained, partial with error rows propagated, explicit rollback preserving history, blocked cross-surface state replay, unknown empty graph) across knowledge_image, patchbay, and dag_runner surfaces and fuse source-rederived verdicts verbatim into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify incremental dependency-graph recomputation, strict cache-hit digest matching, error-row denominator tracking, append-only version history with explicit rollback, shape-over-label checks, and verbatim source-rederived KG fusion.",
+    "tags": [
+      "derived-recompute",
+      "lineage",
+      "incremental",
+      "knowledge-image",
+      "patchbay",
+      "dag-runner",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-27T12:00:00Z",
+    "last_receipt_id": "compb:c6dc81cfb58b7a8f5dee875961e96e5b8f16fef83983c8d2723c8f5c3b0686ea",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "derived_recompute",
+      "harness": "harness-runtime-governor",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "derived-recompute",
+        "conn:runtime-governor-derived-recompute-manifest-json",
+        "--as-of",
+        "2026-12-27T12:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "derived_recompute_summary",
+      "harness": "harness-runtime-governor",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "derived-recompute",
+        "conn:runtime-governor-derived-recompute-manifest-json",
+        "--as-of",
+        "2026-12-27T12:00:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of incremental derived-artifact recomputation, cache retention, error rows, explicit rollbacks, lineage checks, and wired surface projections."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.derived_recompute.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "derived_recompute_triples": {
+          "from": "derived_recompute.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused source-rederived derived-recompute verdicts, cache hits, invalidated/error counts, rollbacks, contradictions, and absence_claimable=false KG triples."
+    }
+  ],
+  "effects_strict": true
+}

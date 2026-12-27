@@ -77,6 +77,7 @@ from gov_core import (
     run_preflight_plan_manifest,
     run_degradation_mode_manifest,
     run_capability_meter_manifest,
+    run_derived_recompute_manifest,
 )
 from gov_core.io_guard import bounded_read_json
 from gov_runtime import PrivateGitSnapshots
@@ -1053,6 +1054,30 @@ def cmd_capability_meter(
 ) -> None:
     """Evaluate capability-metered suspend/resume execution across steering_inbox, step_budget, and confinement with source-rederived KG export."""
     report = run_capability_meter_manifest(
+        manifest,
+        as_of_utc=as_of,
+        budgets=Budgets(),
+    )
+    if detail == "summary":
+        emit_json({k: v for k, v in report.items() if k not in ("bundle", "kg_triples")}, output)
+    else:
+        emit_json(deliver_budgeted_result(report, detail=detail), output)
+
+
+@cli.command("derived-recompute")
+@click.argument("manifest", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--as-of", default=None, help="Explicit UTC evaluation timestamp (YYYY-MM-DDTHH:MM:SSZ).")
+@click.option("--detail", type=click.Choice(["auto", "summary", "complete"]), default="summary", show_default=True)
+@click.option("-o", "--output", type=click.Path(dir_okay=False, path_type=Path), default=None)
+@guarded
+def cmd_derived_recompute(
+    manifest: Path,
+    as_of: str | None,
+    detail: str,
+    output: Path | None,
+) -> None:
+    """Evaluate incremental derived-artifact recomputation across knowledge_image, patchbay, and dag_runner with source-rederived KG export."""
+    report = run_derived_recompute_manifest(
         manifest,
         as_of_utc=as_of,
         budgets=Budgets(),
