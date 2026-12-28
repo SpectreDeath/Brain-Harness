@@ -2432,7 +2432,8 @@
         "connections-map",
         "traffic-contract",
         "discover-api",
-        "route-model"
+        "route-model",
+        "federated-hub-query"
       ],
       "domain_tags": [
         "portal",
@@ -8964,6 +8965,17 @@
       ]
     },
     {
+      "recipe_id": "background_job_lifecycle_kg_chain",
+      "path": "recipes/background_job_lifecycle_kg_chain.json",
+      "description": "Evaluate declared background job and server lifecycle ledger (owner session reconciliation, TTL bounds, orphan detection, port conflicts, exposure inventory cross-check, env-key-only hygiene, command-digest-never-executed) across step_budget, steering_inbox, and policy_compile surfaces and fuse source-rederived verdicts and denominators into the Knowledge Graph.",
+      "harnesses": [
+        "harness-runtime-governor",
+        "harness-runtime-governor",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
       "recipe_id": "bitemporal_kg_chain",
       "path": "recipes/bitemporal_kg_chain.json",
       "description": "Replay bi-temporal edge events (valid_at/invalid_at world-truth vs created_at/expired_at system-belief, conflict coexistence without auto-invalidation, gated invalidation with reason_class+evidence_ref, unknown valid_at kept unknown), verify dual-axis as-of query seals, and fuse backward-compatible temporal triples into the Knowledge Graph verbatim.",
@@ -9168,6 +9180,17 @@
       ]
     },
     {
+      "recipe_id": "federated_hub_query_kg_chain",
+      "path": "recipes/federated_hub_query_kg_chain.json",
+      "description": "Evaluate offline connect-in-place federated hub queries across registered table, stream, and operational sources (sealed plans, exact declared join keys, explicit pushdown vs local filters, schema-digest drift detection, non-ok partial/unknown honesty, empty-failed-not-absence, copied-snapshot refusal) across portal_hub, model_gateway, and policy_compile surfaces and fuse source-rederived verdicts and denominators into the Knowledge Graph.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-portal-hub",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
       "recipe_id": "fleet_scope_kg_chain",
       "path": "recipes/fleet_scope_kg_chain.json",
       "description": "Evaluate fleet scope benchmark cases against declared scopes (#6 capability contracts / #5 compiled policies / canonical scopes), compute Wilson CI interval over discriminating complete cases only, derive unmeasured fleet share, detect leakage and non-discriminating labels, and fuse typed triples into the Knowledge Graph verbatim without upgrading or dropping any verdict. Inert data only.",
@@ -9239,28 +9262,6 @@
       "description": "Wrap untrusted web extracts, tool outputs, files, and benign controls into SHA-256 sealed data-not-instructions envelopes with deterministic injection/encoding scans, quarantine metadata, and duplicate provenance preservation, then fuse typed triples into the Knowledge Graph. Classifier only (not a security sandbox).",
       "harnesses": [
         "harness-runtime-governor",
-        "harness-knowledge-graph",
-        "harness-knowledge-graph"
-      ]
-    },
-    {
-      "recipe_id": "background_job_lifecycle_kg_chain",
-      "path": "recipes/background_job_lifecycle_kg_chain.json",
-      "description": "Evaluate declared background job and server lifecycle ledger (owner session reconciliation, TTL bounds, orphan detection, port conflicts, exposure inventory cross-check, env-key-only hygiene, command-digest-never-executed) across step_budget, steering_inbox, and policy_compile surfaces and fuse source-rederived verdicts and denominators into the Knowledge Graph.",
-      "harnesses": [
-        "harness-runtime-governor",
-        "harness-runtime-governor",
-        "harness-knowledge-graph",
-        "harness-knowledge-graph"
-      ]
-    },
-    {
-      "recipe_id": "federated_hub_query_kg_chain",
-      "path": "recipes/federated_hub_query_kg_chain.json",
-      "description": "Evaluate offline connect-in-place federated hub queries across registered table, stream, and operational sources (sealed plans, exact declared join keys, explicit pushdown vs local filters, schema-digest drift detection, non-ok partial/unknown honesty, empty-failed-not-absence, copied-snapshot refusal) across portal_hub, model_gateway, and policy_compile surfaces and fuse source-rederived verdicts and denominators into the Knowledge Graph.",
-      "harnesses": [
-        "harness-portal-hub",
-        "harness-portal-hub",
         "harness-knowledge-graph",
         "harness-knowledge-graph"
       ]
@@ -16252,5 +16253,5 @@
       }
     }
   ],
-  "landscape_sha256": "7808fa23c46176c9e70a331339202dcd0a86b433ad6073ad931a6f8586b01e53"
+  "landscape_sha256": "2f6176c20d3188b80db13700566b6ea43f34d1feb98ee50edd6b7b88aa2a2821"
 }

@@ -112,6 +112,17 @@ AS_OF = "2026-12-27T12:00:00Z"
         "kitchensink",
         "subset_the_lot",
         "my_kitchen_sink_run",
+        "catalogwide",
+        "sourcewide",
+        "hubwide",
+        "registrywide",
+        "catalog-wide",
+        "source_wide",
+        "hub wide",
+        "registry-wide",
+        "federationwide",
+        "lakewide",
+        "pipeline-wide",
     ],
 )
 def test_scope_tokens_detects_whole_and_synonym_components(scope: str) -> None:
@@ -144,6 +155,15 @@ def test_scope_tokens_detects_whole_and_synonym_components(scope: str) -> None:
         "sink_port",
         "internet_gateway",
         "internet_subset",
+        "catalog",
+        "source",
+        "hub",
+        "registry",
+        "wide_table",
+        "wide_format",
+        "wide_column",
+        "10px_wide",
+        "col_wide",
     ],
 )
 def test_scope_tokens_does_not_false_positive(scope: str | None) -> None:

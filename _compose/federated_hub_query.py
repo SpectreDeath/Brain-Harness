@@ -158,6 +158,8 @@ _ISO_DT_Z_RX = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
 _COPY_MODE_TOKENS: frozenset[str] = frozenset(
     {"copy", "copied", "snapshot", "materialized", "materialised", "cache", "cached", "mirror", "replica", "extract", "dump", "export"}
 )
+IN_PLACE_EXECUTION_MODES: frozenset[str] = frozenset({"in_place", "in-place", "inplace"})
+_CONNECTOR_REF_RX = re.compile(r"^conn:[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 
 MAX_JSON_BYTES = 4 * 1024 * 1024
 MAX_FUTURE_SKEW_SECONDS = 60
@@ -504,6 +506,16 @@ def _is_copy_mode(mode: str) -> bool:
         return True
     nk = _norm_key(mode)
     return nk in _COPY_MODE_TOKENS or any(nk.startswith(tok) for tok in ("copied", "snapshot", "materializ", "materialis"))
+
+
+def _is_in_place_mode(mode: str) -> bool:
+    if _is_copy_mode(mode):
+        return False
+    return mode.strip().lower() in IN_PLACE_EXECUTION_MODES
+
+
+def _is_valid_connector_ref(ref: str) -> bool:
+    return bool(_CONNECTOR_REF_RX.match(ref))
 
 
 def _is_all_sources_scope(scope: str | None) -> bool:
@@ -1126,6 +1138,9 @@ def evaluate_federated_hub_query(
         if _is_copy_mode(plan_obj["execution_mode"]):
             refusals.append("copied_snapshot_refused")
             contradictions.append(f"plan_execution_mode_not_in_place:{plan_obj['execution_mode']}")
+        elif not _is_in_place_mode(plan_obj["execution_mode"]):
+            reasons.append("unknown_execution_mode")
+            plan_obj["execution_mode"] = "unknown"
         if plan_obj["declared_scope"] and not eff_scope:
             eff_scope = plan_obj["declared_scope"]
         if plan_obj["declared_label"] and not eff_lbl:
@@ -1253,6 +1268,9 @@ def evaluate_federated_hub_query(
         if s_obj["kind"] == "unknown":
             flags.append("unknown_source_kind")
             reasons.append("unknown_source_kind")
+        if not _is_valid_connector_ref(s_obj["connector_ref"]):
+            flags.append("unknown_connector_ref")
+            reasons.append("unknown_connector_ref")
         if not s_obj["read_only"]:
             non_readonly_count += 1
             flags.append("non_readonly_source")
@@ -1263,6 +1281,9 @@ def evaluate_federated_hub_query(
             refusals.append("copied_snapshot_refused")
             if s_obj["declared_label"] and _norm_key(s_obj["declared_label"]) in ("inplace", "live", "fresh"):
                 contradictions.append(f"copied_source_labelled_{_norm_key(s_obj['declared_label'])}:{sid}")
+        elif not _is_in_place_mode(s_obj["execution_mode"]):
+            flags.append("unknown_execution_mode")
+            reasons.append("unknown_execution_mode")
 
         declared_cap: int | None = None
         if plan_obj is not None:
@@ -1317,6 +1338,10 @@ def evaluate_federated_hub_query(
                 refusals.append("copied_snapshot_refused")
                 if r_obj["declared_label"] and _norm_key(r_obj["declared_label"]) in ("inplace", "live", "fresh"):
                     contradictions.append(f"copied_result_labelled_{_norm_key(r_obj['declared_label'])}:{sid}")
+            elif not _is_in_place_mode(res_mode):
+                res_mode = "unknown"
+                flags.append("unknown_execution_mode")
+                reasons.append("unknown_execution_mode")
 
             if declared_cap is not None and rc > declared_cap:
                 flags.append("row_count_exceeds_cap")
@@ -1394,8 +1419,15 @@ def evaluate_federated_hub_query(
                 if derived_status == "ok":
                     derived_status = "stale"
 
-        if derived_status == "ok" and (s_obj["kind"] == "unknown" or not s_obj["read_only"]):
+        if derived_status == "ok" and (
+            s_obj["kind"] == "unknown"
+            or not s_obj["read_only"]
+            or not _is_valid_connector_ref(s_obj["connector_ref"])
+            or "unknown_execution_mode" in flags
+        ):
             derived_status = "unknown"
+        if "unknown_execution_mode" in flags and not _is_copy_mode(res_mode):
+            res_mode = "unknown"
 
         if derived_status == "ok":
             ok_count += 1
@@ -1637,7 +1669,23 @@ def evaluate_federated_hub_query(
         verdict = "blocked_federation_violation"
         claim_blocked = True
         partial = True
-    elif missing_core or unknown_schema_count > 0 or unknown_count > 0 or missing_result_count > 0 or unsealed_record_count > 0 or dup_source_count > 0 or dup_plan_source_count > 0 or dup_result_count > 0:
+    elif (
+        missing_core
+        or unknown_schema_count > 0
+        or unknown_count > 0
+        or missing_result_count > 0
+        or unsealed_record_count > 0
+        or dup_source_count > 0
+        or dup_plan_source_count > 0
+        or dup_result_count > 0
+        or invalid_join_count > 0
+        or invalid_pushdown_count > 0
+        or invalid_filter_column_count > 0
+        or "unknown_execution_mode" in reasons
+        or "unknown_connector_ref" in reasons
+        or "unknown_join_type" in reasons
+        or "unknown_filter_op" in reasons
+    ):
         verdict = "unknown_incomplete"
         claim_blocked = True
         partial = True
@@ -1907,6 +1955,13 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
             or denom["duplicate_source_count"] > 0
             or denom["duplicate_plan_source_count"] > 0
             or denom["duplicate_result_count"] > 0
+            or "unknown_execution_mode" in report["reasons"]
+            or "unknown_connector_ref" in report["reasons"]
+            or "unknown_join_type" in report["reasons"]
+            or "unknown_filter_op" in report["reasons"]
+            or any(sa.get("execution_mode") not in IN_PLACE_EXECUTION_MODES for sa in s_audits)
+            or any("unknown_execution_mode" in (sa.get("flags") or ()) for sa in s_audits)
+            or any("unknown_connector_ref" in (sa.get("flags") or ()) for sa in s_audits)
         ):
             raise FederatedHubQueryFailure("rederivation_mismatch", "federated_complete_verified invariants violated")
     elif report["claim_blocked"] is not True or report["partial"] is not True:

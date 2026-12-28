@@ -439,6 +439,27 @@ def _contains_scope_phrase(tokens: tuple[str, ...], phrases: frozenset[tuple[str
     return False
 
 
+_NON_SCOPE_WIDE_PREFIXES: frozenset[str] = frozenset(
+    {"px", "cm", "mm", "in", "ft", "em", "rem", "ch", "vw", "vh", "pt", "bit", "byte", "col", "row", "char"}
+)
+_WIDE_COMPOUND_RX = re.compile(r"^([a-z]{3,})wide$")
+
+
+def _has_wide_scope_shape(tokens: tuple[str, ...], collapsed: str) -> bool:
+    """Return True if *tokens* or *collapsed* express a ``<scope>-wide`` / ``<scope>wide`` claim."""
+    for i in range(1, len(tokens)):
+        if tokens[i] == "wide":
+            prev = tokens[i - 1]
+            if prev.isalpha() and len(prev) >= 3 and prev not in _NON_SCOPE_WIDE_PREFIXES:
+                return True
+    for tok in tokens:
+        m = _WIDE_COMPOUND_RX.match(tok)
+        if m and m.group(1) not in _NON_SCOPE_WIDE_PREFIXES:
+            return True
+    m_all = _WIDE_COMPOUND_RX.match(collapsed)
+    return bool(m_all and m_all.group(1) not in _NON_SCOPE_WIDE_PREFIXES)
+
+
 def is_fleet_whole_scope(raw: str | None) -> bool:
     """Return True iff *raw* claims fleet/whole/entire/total/full/all/universe/global/complete scope."""
     if not isinstance(raw, str):
@@ -452,6 +473,8 @@ def is_fleet_whole_scope(raw: str | None) -> bool:
         return True
     collapsed = collapsed_scope_key(raw)
     if collapsed in FLEET_WHOLE_COMPOUND_KEYS:
+        return True
+    if _has_wide_scope_shape(tokens, collapsed):
         return True
     seg = _segment_compound_token(collapsed)
     return bool(seg and (any(tok in FLEET_WHOLE_SCOPE_TOKENS for tok in seg) or _contains_scope_phrase(seg, FLEET_WHOLE_PHRASES)))

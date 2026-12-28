@@ -552,3 +552,160 @@ def test_policy_flip_and_unknown_keys_at_every_level_block() -> None:
             fhq.evaluate_federated_hub_query(run_id="r", surface=surf, node_id="n", catalog=[s], plan=p, results=[r], as_of_utc=AS_OF)
 
     assert json.dumps(fhq.DE_SCOPED_SURFACES)
+
+
+@pytest.mark.parametrize("bad_mode", ["garbage", "unknown", "remote", "direct", "external", "virtual", "federated"])
+def test_item0_unknown_execution_mode_never_reads_in_place_or_complete(bad_mode: str) -> None:
+    s_bad = _src("src-m", execution_mode=bad_mode)
+    p_ok = _plan(["src-m"])
+    r_ok = _res("res-m", p_ok["plan_seal"], "src-m")
+    rep_src = fhq.evaluate_federated_hub_query(
+        run_id="r-ms", surface="portal_hub", node_id="node-a1", catalog=[s_bad], plan=p_ok, results=[r_ok], as_of_utc=AS_OF
+    )
+    assert rep_src["verdict"] == "unknown_incomplete"
+    assert rep_src["claim_blocked"] is True
+    assert rep_src["source_audits"][0]["derived_status"] == "unknown"
+    assert rep_src["source_audits"][0]["execution_mode"] == "unknown"
+    assert "unknown_execution_mode" in rep_src["source_audits"][0]["flags"]
+    assert fhq.verify_federated_hub_query(
+        rep_src, run_id="r-ms", surface="portal_hub", node_id="node-a1", catalog=[s_bad], plan=p_ok, results=[r_ok], as_of_utc=AS_OF
+    )["verified"] is True
+
+    s_ok = _src("src-m")
+    r_bad = _res("res-m2", p_ok["plan_seal"], "src-m", execution_mode=bad_mode)
+    rep_res = fhq.evaluate_federated_hub_query(
+        run_id="r-mr", surface="portal_hub", node_id="node-a1", catalog=[s_ok], plan=p_ok, results=[r_bad], as_of_utc=AS_OF
+    )
+    assert rep_res["verdict"] == "unknown_incomplete"
+    assert rep_res["claim_blocked"] is True
+    assert rep_res["source_audits"][0]["derived_status"] == "unknown"
+    assert rep_res["source_audits"][0]["execution_mode"] == "unknown"
+
+    p_bad = _plan(["src-m"], execution_mode=bad_mode)
+    r_pb = _res("res-mp", p_bad["plan_seal"], "src-m")
+    rep_pl = fhq.evaluate_federated_hub_query(
+        run_id="r-mp", surface="portal_hub", node_id="node-a1", catalog=[s_ok], plan=p_bad, results=[r_pb], as_of_utc=AS_OF
+    )
+    assert rep_pl["verdict"] == "unknown_incomplete"
+    assert rep_pl["claim_blocked"] is True
+    assert "unknown_execution_mode" in rep_pl["reasons"]
+
+
+@pytest.mark.parametrize("copy_mode", ["copied", "materialized", "cache", "replica", "snapshot", "in_place_copy"])
+def test_item0_known_copy_modes_still_block(copy_mode: str) -> None:
+    s_cp = _src("src-cp", execution_mode=copy_mode)
+    p = _plan(["src-cp"])
+    r = _res("res-cp", p["plan_seal"], "src-cp")
+    rep = fhq.evaluate_federated_hub_query(
+        run_id="r-cp", surface="portal_hub", node_id="node-a1", catalog=[s_cp], plan=p, results=[r], as_of_utc=AS_OF
+    )
+    assert rep["verdict"] == "blocked_federation_violation"
+    assert "copied_snapshot_refused" in rep["refusals"]
+
+
+@pytest.mark.parametrize("ok_mode", ["in_place", "in-place", "inplace"])
+def test_item0_honest_in_place_modes_still_complete(ok_mode: str) -> None:
+    s_ok = _src("src-ip", execution_mode=ok_mode)
+    p = _plan(["src-ip"], execution_mode=ok_mode)
+    r = _res("res-ip", p["plan_seal"], "src-ip", execution_mode=ok_mode)
+    rep = fhq.evaluate_federated_hub_query(
+        run_id="r-ip", surface="portal_hub", node_id="node-a1", catalog=[s_ok], plan=p, results=[r], as_of_utc=AS_OF
+    )
+    assert rep["verdict"] == "federated_complete_verified"
+    assert rep["claim_blocked"] is False
+
+
+@pytest.mark.parametrize(
+    "wide_scope",
+    [
+        "catalogwide",
+        "sourcewide",
+        "hubwide",
+        "registrywide",
+        "catalog-wide",
+        "source_wide",
+        "hub wide",
+        "registry-wide",
+        "federationwide",
+        "lakewide",
+        "pipeline-wide",
+    ],
+)
+def test_item0_scope_wide_synonyms_block_subset_claims(wide_scope: str) -> None:
+    s1 = _src("src-w1")
+    s2 = _src("src-w2")
+    p = _plan(["src-w1"], catalog_total_count=2, declared_scope=wide_scope)
+    r = _res("res-w1", p["plan_seal"], "src-w1")
+    rep = fhq.evaluate_federated_hub_query(
+        run_id="r-wide", surface="portal_hub", node_id="node-a1", catalog=[s1, s2], plan=p, results=[r], as_of_utc=AS_OF
+    )
+    assert rep["verdict"] == "blocked_federation_violation"
+    assert "subset_catalog_presented_as_all_sources" in rep["contradictions"]
+    assert "subset_catalog_as_all_sources_refused" in rep["refusals"]
+
+
+@pytest.mark.parametrize("benign_scope", ["catalog", "source", "hub", "registry", "totality", "fulfillment", "wide_table", "wide_format", "subset_sample"])
+def test_item0_benign_scope_nouns_do_not_false_positive(benign_scope: str) -> None:
+    s1 = _src("src-bn1")
+    s2 = _src("src-bn2")
+    p = _plan(["src-bn1"], catalog_total_count=2, declared_scope=benign_scope)
+    r = _res("res-bn1", p["plan_seal"], "src-bn1")
+    rep = fhq.evaluate_federated_hub_query(
+        run_id="r-benign", surface="portal_hub", node_id="node-a1", catalog=[s1, s2], plan=p, results=[r], as_of_utc=AS_OF
+    )
+    assert "subset_catalog_presented_as_all_sources" not in rep["contradictions"]
+    assert rep["verdict"] == "federated_complete_verified"
+
+
+def test_item0_garbage_join_type_filter_op_and_connector_ref_read_unknown() -> None:
+    s1 = _src("src-j1", join_keys=("case_id",))
+    s2 = _src("src-j2", join_keys=("case_id",))
+    p_jt = _plan(
+        ["src-j1", "src-j2"],
+        join_specs=[{"left_source_id": "src-j1", "left_key": "case_id", "right_source_id": "src-j2", "right_key": "case_id", "join_type": "garbage_join"}],
+    )
+    r_jt = [_res("rj1", p_jt["plan_seal"], "src-j1"), _res("rj2", p_jt["plan_seal"], "src-j2")]
+    rep_jt = fhq.evaluate_federated_hub_query(
+        run_id="r-jt", surface="portal_hub", node_id="node-a1", catalog=[s1, s2], plan=p_jt, results=r_jt, as_of_utc=AS_OF
+    )
+    assert rep_jt["verdict"] == "unknown_incomplete"
+    assert rep_jt["claim_blocked"] is True
+    assert rep_jt["join_audits"][0]["join_type"] == "unknown"
+    assert rep_jt["join_audits"][0]["valid"] is False
+    assert "unknown_join_type" in rep_jt["reasons"]
+    assert fhq.verify_federated_hub_query(
+        rep_jt, run_id="r-jt", surface="portal_hub", node_id="node-a1", catalog=[s1, s2], plan=p_jt, results=r_jt, as_of_utc=AS_OF
+    )["verified"] is True
+
+    # Garbage connector_ref reads unknown, never verified by default.
+    for bad_conn in ("garbage", "unknown", "http://example.com/db", "conn:", "foo:bar"):
+        s_bc = _src("src-bc", connector_ref=bad_conn)
+        p_bc = _plan(["src-bc"])
+        r_bc = _res("rbc", p_bc["plan_seal"], "src-bc")
+        rep_bc = fhq.evaluate_federated_hub_query(
+            run_id="r-bc", surface="portal_hub", node_id="node-a1", catalog=[s_bc], plan=p_bc, results=[r_bc], as_of_utc=AS_OF
+        )
+        assert rep_bc["verdict"] == "unknown_incomplete"
+        assert rep_bc["claim_blocked"] is True
+        assert rep_bc["source_audits"][0]["derived_status"] == "unknown"
+        assert "unknown_connector_ref" in rep_bc["source_audits"][0]["flags"]
+
+    # Garbage filter op reads unknown.
+    p_fo = _plan(["src-j1"], filters_pushed=[{"source_id": "src-j1", "column": "status", "op": "garbage_op", "value_shape": "str:ok"}])
+    r_fo = [_res("rfo", p_fo["plan_seal"], "src-j1")]
+    rep_fo = fhq.evaluate_federated_hub_query(
+        run_id="r-fo", surface="portal_hub", node_id="node-a1", catalog=[s1], plan=p_fo, results=r_fo, as_of_utc=AS_OF
+    )
+    assert rep_fo["verdict"] == "unknown_incomplete"
+    assert "unknown_filter_op" in rep_fo["reasons"]
+
+    # Forged re-sealed report hiding unknown execution_mode rejected.
+    cat, pl, res = _healthy_inputs()
+    ok_rep = fhq.evaluate_federated_hub_query(
+        run_id="r-ok-m", surface="portal_hub", node_id="node-a1", catalog=cat, plan=pl, results=res, as_of_utc=AS_OF
+    )
+    forged = copy.deepcopy(ok_rep)
+    forged["source_audits"][0]["execution_mode"] = "garbage"
+    forged["evaluation_seal"] = fhq.compute_evaluation_seal(forged)
+    with pytest.raises(fhq.FederatedHubQueryFailure, match="rederivation_mismatch"):
+        fhq.verify_federated_hub_query(forged)
