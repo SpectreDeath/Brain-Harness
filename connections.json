@@ -1034,7 +1034,7 @@
       "path": "harness-portal-hub/fixtures/anti_rationalization_ledger_manifest.json",
       "read_only": true,
       "description": "Bound fixture harness-portal-hub/fixtures/anti_rationalization_ledger_manifest.json",
-      "expected_sha256": "7afcd51eeb745e655b5f25de270a54a5fee9c2bb014839aeda38d3caadd2f73a",
+      "expected_sha256": "34b7c3178fc379ad08e9b6ecc0c1d7c57f8a7fed0ecef8d75e558dddbf3b7270",
       "bound_at_utc": "2026-12-28T15:00:00Z"
     }
   ]

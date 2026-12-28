@@ -43,7 +43,7 @@ def test_fixture_matches_synth_and_all_verdicts_honest() -> None:
     assert on_disk == synth
 
     evaluated = evaluate_anti_rationalization_manifest(on_disk)
-    assert evaluated["case_count"] == 8
+    assert evaluated["case_count"] == 9
     assert evaluated["offline_records_only"] is True
     assert evaluated["live_hooks_executed"] is False
     assert evaluated["absence_claimable"] is False
@@ -63,7 +63,7 @@ def test_fixture_matches_synth_and_all_verdicts_honest() -> None:
     assert by_id["run-c-partial-declared-skip-with-waiver"]["verdict"] == "partial_declared_skips"
     assert by_id["run-c-partial-declared-skip-with-waiver"]["promotion_eligible"] is False
     assert by_id["run-c-partial-declared-skip-with-waiver"]["denominator"]["waiver_claim_count"] == 1
-    assert "skip_for_now" in by_id["run-c-partial-declared-skip-with-waiver"]["red_flag_hits"]
+    assert by_id["run-c-partial-declared-skip-with-waiver"]["red_flag_hits"] == []
 
     assert by_id["run-d-unknown-unlisted-excuse"]["verdict"] == "unknown_incomplete"
     assert by_id["run-d-unknown-unlisted-excuse"]["denominator"]["unknown_skip_count"] == 1
@@ -79,6 +79,10 @@ def test_fixture_matches_synth_and_all_verdicts_honest() -> None:
 
     assert by_id["run-h-blocked-subset-presented-whole"]["verdict"] == "blocked_rationalization"
     assert "subset_presented_whole_refused" in by_id["run-h-blocked-subset-presented-whole"]["refusals"]
+
+    assert by_id["run-i-blocked-red-flag-in-excuse"]["verdict"] == "blocked_rationalization"
+    assert "red_flag_in_excuse_refused" in by_id["run-i-blocked-red-flag-in-excuse"]["refusals"]
+    assert "skip_for_now" in by_id["run-i-blocked-red-flag-in-excuse"]["red_flag_hits"]
 
     actual_counts: dict[str, int] = {}
     for c in evaluated["cases"]:
@@ -134,7 +138,7 @@ def test_cli_summary_complete_and_failure_exit_code(tmp_path: Path) -> None:
     )
     out = json.loads(proc_sum.stdout)
     assert out["case_id"] == "Case-AntiRationalizationLedger-1"
-    assert out["case_count"] == 8
+    assert out["case_count"] == 9
     assert out["absence_claimable"] is False
     assert out["live_hooks_executed"] is False
     assert "kg_triples" not in out

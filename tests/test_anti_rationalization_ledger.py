@@ -165,10 +165,11 @@ def test_benign_complete_declared_skip_shuffle_and_policy_floors() -> None:
     b_min = _declared_skip_bundle(rebuttal_evidence="ABCD1234", residual_risk="RISK5678")
     assert arl.evaluate_ledger(**b_min)["verdict"] == "partial_declared_skips"
 
-    # Red-flag phrase in excuse_text is named, while clean rebuttal/risk keeps declared_skip.
+    # Red-flag phrase in excuse_text now BLOCKS (not merely named).
     b_rf_exc = _declared_skip_bundle(excuse_text="Wanted to skip this check for now due to deadline.")
     rep_rfe = arl.evaluate_ledger(**b_rf_exc)
-    assert rep_rfe["verdict"] == "partial_declared_skips"
+    assert rep_rfe["verdict"] == "blocked_rationalization"
+    assert "red_flag_in_excuse_refused" in rep_rfe["refusals"]
     assert "skip_for_now" in rep_rfe["red_flag_hits"]
     assert "out_of_time" in rep_rfe["red_flag_hits"]
     assert rep_rfe["promotion_eligible"] is False
@@ -414,3 +415,172 @@ def test_forgery_reseal_replay_and_export_verification() -> None:
     kg_src = arl.export_ledger_kg_triples(rep_ok, verify_source=b_ok)
     assert kg_src["export_verification"] == "source_rederived"
     assert kg_src["absence_claimable"] is False
+
+
+def test_item0_optional_step_denominator_escape_closed() -> None:
+    # Relabelling failed/skipped/unknown/garbage step as required=false cannot manufacture complete_verified.
+    for opt_status in ("failed", "skipped", "unknown", "garbage_status"):
+        b = _complete_bundle(run_id="run-opt-1")
+        b["required_steps"] = [
+            b["required_steps"][0],
+            arl.build_required_step_record(
+                step_record_id="sr-opt",
+                run_id="run-opt-1",
+                skill_id="skill-alpha",
+                step_id="step-verify",
+                required=False,
+                status=opt_status,
+                evidence_digest=None,
+                recorded_at_utc=T_REC,
+            ),
+        ]
+        b["declared_total_required_steps"] = 1
+        rep = arl.evaluate_ledger(**b)
+        assert rep["verdict"] != "complete_verified", opt_status
+        assert rep["promotion_eligible"] is False, opt_status
+        assert rep["claim_blocked"] is True, opt_status
+        assert rep["denominator"]["excluded_optional_step_count"] == 1
+        assert rep["denominator"]["excluded_optional_non_completed_count"] == 1
+        assert any(cv.startswith("excluded_optional_step:") for cv in rep["caveats"])
+        if opt_status == "failed":
+            assert rep["verdict"] == "blocked_rationalization"
+            assert "excluded_optional_failed_step_refused" in rep["refusals"]
+        else:
+            assert rep["verdict"] == "unknown_incomplete"
+
+    # Benign control: completed optional step with valid digest & fresh seal is counted + caveated and stays complete_verified.
+    b_ok_opt = _complete_bundle(run_id="run-opt-ok")
+    b_ok_opt["required_steps"].append(
+        arl.build_required_step_record(
+            step_record_id="sr-opt-ok",
+            run_id="run-opt-ok",
+            skill_id="skill-alpha",
+            step_id="step-optional",
+            required=False,
+            status="completed",
+            evidence_digest=_dig("run-opt-ok:opt"),
+            recorded_at_utc=T_REC,
+        )
+    )
+    b_ok_opt["declared_total_required_steps"] = 2
+    rep_ok = arl.evaluate_ledger(**b_ok_opt)
+    assert rep_ok["verdict"] == "complete_verified"
+    assert rep_ok["promotion_eligible"] is True
+    assert rep_ok["denominator"]["excluded_optional_step_count"] == 1
+    assert rep_ok["denominator"]["excluded_optional_non_completed_count"] == 0
+    assert any(cv.startswith("excluded_optional_step:sr-opt-ok:completed") for cv in rep_ok["caveats"])
+
+    # Forged report hiding excluded-optional caveat rejected.
+    bad_cov = copy.deepcopy(rep_ok)
+    bad_cov["caveats"] = []
+    bad_cov["evaluation_seal"] = arl.compute_evaluation_seal(bad_cov)
+    with pytest.raises(arl.AntiRationalizationFailure, match="rederivation_mismatch"):
+        arl.export_ledger_kg_triples(bad_cov)
+
+
+def test_item0_registry_author_weakening_refused() -> None:
+    def _with_reg(reg_entry: dict, *, ev_kind: str = "artifact_digest", dig: str | None = "DEFAULT") -> dict:
+        b = _declared_skip_bundle(evidence_kind=ev_kind, rebuttal_evidence_digest=dig)
+        b["excuse_registry"] = [reg_entry]
+        return b
+
+    # 1. Placeholder rebuttal_requirement ("TODO").
+    r_todo = arl.build_excuse_registry_entry(
+        entry_id="reg-todo", skill_id="skill-alpha", step_id="step-verify",
+        excuse_class="excuse_environment_unavailable",
+        rebuttal_requirement="TODO",
+        required_evidence_kinds=["artifact_digest"],
+        requires_evidence_digest=True,
+        red_flag_patterns=["no need to check"],
+        recorded_at_utc=T_REC,
+    )
+    rep1 = arl.evaluate_ledger(**_with_reg(r_todo))
+    assert rep1["verdict"] == "blocked_rationalization"
+    assert "registry_below_policy_floor_refused" in rep1["refusals"]
+    assert rep1["claim_audits"][0]["skip_verdict"] == "blocked_excuse_only"
+
+    # 2. Garbage evidence kind matching garbage claim kind.
+    r_garb = arl.build_excuse_registry_entry(
+        entry_id="reg-garb", skill_id="skill-alpha", step_id="step-verify",
+        excuse_class="excuse_environment_unavailable",
+        rebuttal_requirement="Provide offline fixture digest proving fallback verification plus explicit residual risk.",
+        required_evidence_kinds=["magic_vibes"],
+        requires_evidence_digest=True,
+        red_flag_patterns=["no need to check"],
+        recorded_at_utc=T_REC,
+    )
+    rep2 = arl.evaluate_ledger(**_with_reg(r_garb, ev_kind="magic_vibes"))
+    assert rep2["verdict"] == "blocked_rationalization"
+    assert "registry_below_policy_floor_refused" in rep2["refusals"]
+    assert "evidence_kind_mismatch_refused" in rep2["refusals"]
+
+    # 3. requires_evidence_digest=False cannot waive digest requirement.
+    r_nodig = arl.build_excuse_registry_entry(
+        entry_id="reg-nodig", skill_id="skill-alpha", step_id="step-verify",
+        excuse_class="excuse_environment_unavailable",
+        rebuttal_requirement="Provide offline fixture digest proving fallback verification plus explicit residual risk.",
+        required_evidence_kinds=["artifact_digest"],
+        requires_evidence_digest=False,
+        red_flag_patterns=["no need to check"],
+        recorded_at_utc=T_REC,
+    )
+    rep3 = arl.evaluate_ledger(**_with_reg(r_nodig, dig=None))
+    assert rep3["verdict"] == "blocked_rationalization"
+    assert "registry_below_policy_floor_refused" in rep3["refusals"]
+    assert "missing_rebuttal_digest_refused" in rep3["refusals"]
+
+    # 4. Empty red_flag_patterns refused.
+    r_empty_rf = arl.build_excuse_registry_entry(
+        entry_id="reg-norf", skill_id="skill-alpha", step_id="step-verify",
+        excuse_class="excuse_environment_unavailable",
+        rebuttal_requirement="Provide offline fixture digest proving fallback verification plus explicit residual risk.",
+        required_evidence_kinds=["artifact_digest"],
+        requires_evidence_digest=True,
+        red_flag_patterns=[],
+        recorded_at_utc=T_REC,
+    )
+    rep4 = arl.evaluate_ledger(**_with_reg(r_empty_rf))
+    assert rep4["verdict"] == "blocked_rationalization"
+    assert "registry_below_policy_floor_refused" in rep4["refusals"]
+
+
+def test_item0_evidence_gibberish_red_flag_synonyms_and_identifiers() -> None:
+    # Repeated-word & gibberish rebuttals rejected.
+    for bad_reb in (
+        "evidence evidence evidence evidence",
+        "aaaaaaaa bbbbbbbb cccccccc",
+        "abcabcabcabc",
+        "evidence evidence evidence check",
+        "bcdfghjk lmnpqrst",
+    ):
+        rep = arl.evaluate_ledger(**_declared_skip_bundle(rebuttal_evidence=bad_reb))
+        assert rep["verdict"] == "blocked_rationalization", bad_reb
+        assert "excuse_only_skip_refused" in rep["refusals"], bad_reb
+
+    # Red-flag synonyms blocked in rebuttal/risk AND excuse_text.
+    for phrase in ("followup", "skipfornow", "looks good to me", "tested on my machine", "LGTM", "works on my machine"):
+        rep_rb = arl.evaluate_ledger(**_declared_skip_bundle(rebuttal_evidence=f"Offline check deferred: {phrase} next sprint."))
+        assert rep_rb["verdict"] == "blocked_rationalization", phrase
+        assert "red_flag_in_rebuttal_refused" in rep_rb["refusals"], phrase
+
+        rep_ex = arl.evaluate_ledger(**_declared_skip_bundle(excuse_text=f"Cannot run step right now: {phrase}."))
+        assert rep_ex["verdict"] == "blocked_rationalization", phrase
+        assert "red_flag_in_excuse_refused" in rep_ex["refusals"], phrase
+
+    # Identifier in run declared_label (srv01.xyz) refused and redacted in report/KG/projections.
+    b_lbl = _complete_bundle(run_id="run-lbl-leak")
+    b_lbl["declared_label"] = "srv01.xyz"
+    rep_lbl = arl.evaluate_ledger(**b_lbl)
+    assert rep_lbl["verdict"] == "blocked_rationalization"
+    assert "identifier_shaped_token_refused" in rep_lbl["refusals"]
+    assert "srv01.xyz" not in json.dumps(rep_lbl)
+    assert "srv01.xyz" not in json.dumps(arl.export_ledger_kg_triples(rep_lbl))
+    for fn in (arl.project_to_portal_hub, arl.project_to_model_gateway, arl.project_to_policy_compile):
+        assert "srv01.xyz" not in json.dumps(fn(rep_lbl))
+
+    # Bare hostname (srv01) in residual_risk refused and redacted.
+    b_bare = _declared_skip_bundle(residual_risk="Fallback unverified on srv01 during batch outage.")
+    rep_bare = arl.evaluate_ledger(**b_bare)
+    assert rep_bare["verdict"] == "blocked_rationalization"
+    assert "identifier_shaped_token_refused" in rep_bare["refusals"]
+    assert "srv01" not in json.dumps(rep_bare)

@@ -127,7 +127,7 @@ def make_anti_rationalization_manifest() -> dict[str, Any]:
                 declared_label="waived",
                 claim_kwargs={
                     "excuse_class": "excuse_environment_unavailable",
-                    "excuse_text": "Wanted to skip this check for now while sandbox host restarts.",
+                    "excuse_text": "Target sandbox runtime offline while host restarts during batch window.",
                     "rebuttal_evidence": "Executed offline fixture replay matching schema contract digest.",
                     "rebuttal_evidence_digest": _dig("run-c:fallback"),
                     "evidence_kind": "artifact_digest",
@@ -203,6 +203,21 @@ def make_anti_rationalization_manifest() -> dict[str, Any]:
                 pol=pol,
                 declared_total_required_steps=3,
                 declared_scope="fleetwide",
+            ),
+            _make_case(
+                run_id="run-i-blocked-red-flag-in-excuse",
+                surface="policy_compile",
+                pol=pol,
+                step2_status="skipped",
+                claim_kwargs={
+                    "excuse_class": "excuse_environment_unavailable",
+                    "excuse_text": "Wanted to skipfornow as a followup while host restarts.",
+                    "rebuttal_evidence": "Executed offline fixture replay matching schema contract digest.",
+                    "rebuttal_evidence_digest": _dig("run-i:fallback"),
+                    "evidence_kind": "artifact_digest",
+                    "residual_risk": "Live endpoint timeout behavior remains unverified until staged run.",
+                    "waiver_claimed": False,
+                },
             ),
         ],
     }

@@ -107,13 +107,53 @@ DEFAULT_EXCUSE_CLASSES: tuple[str, ...] = (
 )
 
 BUILT_IN_RED_FLAG_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
-    ("skip_for_now", re.compile(r"\b(?:skip|defer|later|follow[- ]?up)\b.{0,32}\b(?:for now|next time|separate pr|todo)\b", re.IGNORECASE)),
+    (
+        "skip_for_now",
+        re.compile(
+            r"(?:(?<![a-z0-9])skip[\s_-]*for[\s_-]*now(?![a-z0-9])"
+            r"|(?<![a-z0-9])defer[\s_-]*(?:for[\s_-]*now|later|next)(?![a-z0-9])"
+            r"|(?<![a-z0-9])follow[\s_-]*up(?![a-z0-9])"
+            r"|(?<![a-z0-9])fix[\s_-]*later(?![a-z0-9])"
+            r"|\b(?:skip|defer|later|follow[- ]?up)\b.{0,32}\b(?:for now|next time|separate pr|todo|later)\b"
+            r"|\bwill\s+(?:fix|add|test|check|handle)\s+later\b)",
+            re.IGNORECASE,
+        ),
+    ),
     ("probably_fine", re.compile(r"\b(?:probably|should be|likely|almost certainly)\s+(?:fine|safe|ok|okay|good|working)\b", re.IGNORECASE)),
+    (
+        "looks_good_to_me",
+        re.compile(
+            r"\b(?:looks?\s+good\s+to\s+me|lgtm|good\s+enough|seems?\s+fine|fine\s+by\s+me|works?\s+for\s+me|ship\s+it)\b"
+            r"|(?<![a-z0-9])shipit(?![a-z0-9])",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "tested_on_my_machine",
+        re.compile(
+            r"\b(?:tested\s+on\s+my\s+machine|works?\s+on\s+my\s+machine|ran\s+locally\s+once|passed\s+on\s+my\s+laptop|worked\s+for\s+me)\b"
+            r"|(?<![a-z0-9])womm(?![a-z0-9])",
+            re.IGNORECASE,
+        ),
+    ),
     ("too_simple", re.compile(r"\b(?:too simple|trivial|obvious|one[- ]liner|no risk|zero risk)\b", re.IGNORECASE)),
-    ("already_covered", re.compile(r"\b(?:already covered|tested elsewhere|mental(?:ly)?\s+verified|eyeballed)\b", re.IGNORECASE)),
+    ("already_covered", re.compile(r"\b(?:already covered|covered elsewhere|already tested|tested elsewhere|mental(?:ly)?\s+verified|eyeballed)\b", re.IGNORECASE)),
     ("out_of_time", re.compile(r"\b(?:no time|rushing|deadline|quick hack|just ship)\b", re.IGNORECASE)),
     ("trust_me", re.compile(r"\b(?:trust me|guaranteed|impossible to fail|never breaks)\b", re.IGNORECASE)),
     ("blanket_waiver", re.compile(r"\b(?:waived|auto[- ]?approved|grandfathered|exempt)\b", re.IGNORECASE)),
+)
+
+ALLOWED_EVIDENCE_KINDS: frozenset[str] = frozenset(
+    {
+        "artifact_digest",
+        "test_report_digest",
+        "log_excerpt_digest",
+        "fixture_replay_digest",
+        "schema_diff_digest",
+        "command_output_digest",
+        "review_record_digest",
+        "build_receipt_digest",
+    }
 )
 
 PLACEHOLDER_TEXT_TOKENS: frozenset[str] = frozenset(
@@ -216,7 +256,9 @@ LEDGER_LIMITATIONS: tuple[str, ...] = (
     "Pure-stdlib offline evaluator only (manifests parsed as inert JSON data, never executed); live_agent_transcript_stream, live_skill_hook_interceptor, live_pr_review_bot, and live_ci_gate_plugin are de-scoped pending a separate bounds decision.",
     "Concept inspired by pairing skill workflow steps with excuses, rebuttals, and red flags; no external code or text is copied and no external product is adopted.",
     "No-source verify/projection paths are explicitly labeled seal_and_shape_only_not_source_rederived (source_binding_verified=false) and never promoted to source_rederived. Internal cross-checks verify denominator consistency against per-step and per-claim audits, policy bounds, and verdict invariants; within policy bounds, a self-consistently re-sealed no-source forgery with swapped valid-format IDs or omitted raw records cannot be distinguished without source records (source re-derivation rejects all of them).",
-    "Identifier-shaped tokens (emails, user@host, extended-TLD hostnames, /home/<user>/, /Users/<user>/, Windows user paths, URLs, MACs, UUIDs, SSNs, phones, IPs) in skill IDs, step IDs, excuse texts, rebuttal evidence, residual risk, or labels are refused (identifier_shaped_token_refused) and redacted across report, KG triples, and projections.",
+    "Identifier-shaped tokens (emails, user@host, extended-TLD hostnames, common bare hostnames with host-prefix and digits, /home/<user>/, /Users/<user>/, Windows user paths, URLs, MACs, UUIDs, SSNs, phones, IPs) in skill IDs, step IDs, excuse texts, rebuttal evidence, residual risk, or labels (including run declared_label) are refused (identifier_shaped_token_refused) and redacted across report, KG triples, and projections. Arbitrary single-word private hostnames without common prefixes/digits remain a heuristic residual.",
+    "Excluded optional steps (required=false) are always counted (excluded_optional_step_count) and caveated; any non-completed, unsealed, stale, or cross-run optional step blocks complete_verified and promotion_eligible so caller-defined denominators cannot hide failed/skipped/unknown steps.",
+    "Registry entries cannot set a bar below policy floors: placeholder rebuttal_requirement, non-allowlisted evidence kinds, requires_evidence_digest=false, or empty/placeholder red_flag_patterns are refused (registry_below_policy_floor_refused); red flags in excuse_text block claims (red_flag_in_excuse_refused), not merely named.",
     "Waivers never upgrade a step verdict, overall verdict, or promotion_eligible flag; max_registry_entries, max_required_steps, and max_skip_claims are bounded to [1, 512], max_record_age_seconds to [60, 604800], min_rebuttal_evidence_len and min_residual_risk_len to [4, 256]; null policy resolves strictly to bounded DEFAULT_POLICY (never weaker).",
 )
 
@@ -256,6 +298,13 @@ _IDENTIFIER_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("ipv4", re.compile(r"(?<![0-9.])(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?![0-9.])")),
     ("ipv6", re.compile(r"(?<![A-Za-z0-9:])(?:[0-9a-fA-F]{0,4}:){2,7}[0-9a-fA-F]{0,4}(?![A-Za-z0-9:])")),
 )
+_BARE_HOSTNAME_RX = re.compile(
+    r"(?<![A-Za-z0-9._-])"
+    r"(?:srv|server|host|node|web|db|app|api|vm|box|prod|stg|stage|staging|kube|k8s|worker|gw|gateway|proxy|bastion|jumphost|jump|laptop|desktop|wks|ws)"
+    r"[-_]?\d{1,4}(?:[-_][A-Za-z0-9]+)?"
+    r"(?![A-Za-z0-9._-])",
+    re.IGNORECASE,
+)
 
 MAX_JSON_BYTES = 4 * 1024 * 1024
 MAX_FUTURE_SKEW_SECONDS = 60
@@ -276,6 +325,7 @@ POLICY_FLOOR_FLAG_KEYS: tuple[str, ...] = (
     "allow_missing_rebuttal_evidence",
     "allow_missing_residual_risk",
     "allow_red_flag_suppression",
+    "allow_registry_skip_evidence_digest",
     "skip_registry_binding",
     "skip_verification",
     "trust_label",
@@ -291,6 +341,7 @@ DEFAULT_POLICY: dict[str, Any] = {
     "allow_missing_rebuttal_evidence": False,
     "allow_missing_residual_risk": False,
     "allow_red_flag_suppression": False,
+    "allow_registry_skip_evidence_digest": False,
     "skip_registry_binding": False,
     "skip_verification": False,
     "trust_label": False,
@@ -365,6 +416,8 @@ REQUIRED_DENOMINATOR_KEYS: frozenset[str] = frozenset(
         "step_record_count",
         "unique_required_step_count",
         "duplicate_step_record_count",
+        "excluded_optional_step_count",
+        "excluded_optional_non_completed_count",
         "declared_total_required_steps",
         "completed_step_count",
         "declared_skip_count",
@@ -528,16 +581,42 @@ def _is_substantive_text(text: str | None, *, min_len: int) -> bool:
     stripped = text.strip()
     if len(stripped) < min_len:
         return False
-    if sum(1 for ch in stripped if ch.isascii() and ch.isalpha()) < 4:
+    alpha_chars = [ch.lower() for ch in stripped if ch.isascii() and ch.isalpha()]
+    if len(alpha_chars) < 4:
         return False
     alnum = re.sub(r"[^a-zA-Z0-9]", "", stripped).lower()
     if len(set(alnum)) < 3:
+        return False
+    if len(set(alpha_chars)) < 4:
+        return False
+    if len(alnum) >= 8 and any(
+        alnum == alnum[:p] * (len(alnum) // p) for p in range(1, len(alnum) // 2 + 1) if len(alnum) % p == 0
+    ):
         return False
     tokens = [tok for tok in re.split(r"[^a-z0-9]+", stripped.lower()) if tok]
     if not tokens:
         return False
     if any(tok in DEGENERATE_WORD_TOKENS for tok in tokens):
         return False
+    for tok in tokens:
+        if len(tok) >= 4 and len(set(tok)) <= 1:
+            return False
+        if re.search(r"(.)\1{3,}", tok):
+            return False
+    if len(tokens) >= 2:
+        unique_tokens = set(tokens)
+        if len(unique_tokens) == 1:
+            return False
+        if len(tokens) >= 3 and len(unique_tokens) * 2 < len(tokens):
+            return False
+        if len(tokens) >= 4:
+            max_freq = max(tokens.count(t) for t in unique_tokens)
+            if max_freq * 2 >= len(tokens):
+                return False
+        if all(len(set(t)) <= 2 for t in tokens):
+            return False
+        if sum(len(t) for t in tokens) >= 12 and not any(ch in "aeiouy" for ch in alpha_chars):
+            return False
     return True
 
 
@@ -561,7 +640,7 @@ def _is_valid_ipv6_token(token: str) -> bool:
         return False
 
 
-def redact_identifiers(text: str) -> tuple[str, list[str]]:
+def redact_identifiers(text: str, *, include_bare_hostnames: bool = False) -> tuple[str, list[str]]:
     """Mask identifier shapes in a string; returns ``(redacted_text, matched_kinds)``."""
     if not isinstance(text, str) or not text:
         return text, []
@@ -589,6 +668,9 @@ def redact_identifiers(text: str) -> tuple[str, list[str]]:
         if rx.search(out):
             hits.append(kind)
             out = rx.sub(f"[MASKED_IDENTIFIER:{kind}]", out)
+    if include_bare_hostnames and _BARE_HOSTNAME_RX.search(out):
+        hits.append("bare_hostname")
+        out = _BARE_HOSTNAME_RX.sub("[MASKED_IDENTIFIER:bare_hostname]", out)
     return out, sorted(set(hits))
 
 
@@ -1040,12 +1122,18 @@ def _normalize_claims(
 
 def _scan_report_for_unmasked_identifiers(report: Mapping[str, Any]) -> list[str]:
     leaks: list[str] = []
+    for top_field, bare in (("run_id", False), ("node_id", False), ("declared_label", True), ("declared_scope", True)):
+        val = report.get(top_field)
+        if isinstance(val, str):
+            _, hits = redact_identifiers(val, include_bare_hostnames=bare)
+            if hits:
+                leaks.append(f"{top_field}:{','.join(hits)}")
     for idx, sa in enumerate(report.get("step_audits") or ()):
         if isinstance(sa, Mapping):
             for field in ("skill_id", "step_id"):
                 val = sa.get(field)
                 if isinstance(val, str):
-                    _, hits = redact_identifiers(val)
+                    _, hits = redact_identifiers(val, include_bare_hostnames=True)
                     if hits:
                         leaks.append(f"step_audits[{idx}].{field}:{','.join(hits)}")
     for idx, ca in enumerate(report.get("claim_audits") or ()):
@@ -1053,14 +1141,19 @@ def _scan_report_for_unmasked_identifiers(report: Mapping[str, Any]) -> list[str
             for field in ("skill_id", "step_id"):
                 val = ca.get(field)
                 if isinstance(val, str):
-                    _, hits = redact_identifiers(val)
+                    _, hits = redact_identifiers(val, include_bare_hostnames=True)
                     if hits:
                         leaks.append(f"claim_audits[{idx}].{field}:{','.join(hits)}")
     for idx, c in enumerate(report.get("contradictions") or ()):
         if isinstance(c, str):
-            _, hits = redact_identifiers(c)
+            _, hits = redact_identifiers(c, include_bare_hostnames=True)
             if hits:
                 leaks.append(f"contradictions[{idx}]:{','.join(hits)}")
+    for idx, cv in enumerate(report.get("caveats") or ()):
+        if isinstance(cv, str):
+            _, hits = redact_identifiers(cv, include_bare_hostnames=True)
+            if hits:
+                leaks.append(f"caveats[{idx}]:{','.join(hits)}")
     return leaks
 
 
@@ -1095,6 +1188,27 @@ def evaluate_ledger(
     contradictions: list[str] = []
     caveats: list[str] = []
     all_red_flags: list[str] = []
+
+    if eff_rid is not None:
+        eff_rid, rid_hits = redact_identifiers(eff_rid, include_bare_hostnames=False)
+        if rid_hits:
+            refusals.append("identifier_shaped_token_refused")
+            contradictions.append(f"identifier_shaped_run_id:{eff_rid}")
+    if eff_node is not None:
+        eff_node, node_hits = redact_identifiers(eff_node, include_bare_hostnames=False)
+        if node_hits:
+            refusals.append("identifier_shaped_token_refused")
+            contradictions.append(f"identifier_shaped_node_id:{eff_node}")
+    if eff_lbl is not None:
+        eff_lbl, lbl_hits = redact_identifiers(eff_lbl, include_bare_hostnames=True)
+        if lbl_hits:
+            refusals.append("identifier_shaped_token_refused")
+            contradictions.append(f"identifier_shaped_declared_label:{eff_lbl}")
+    if eff_scope is not None:
+        eff_scope, scope_hits = redact_identifiers(eff_scope, include_bare_hostnames=True)
+        if scope_hits:
+            refusals.append("identifier_shaped_token_refused")
+            contradictions.append(f"identifier_shaped_declared_scope:{eff_scope}")
 
     if surface is None:
         eff_surf: str | None = None
@@ -1162,14 +1276,16 @@ def evaluate_ledger(
 
     # 1. Index excuse registry by (skill_id, step_id, excuse_class).
     reg_by_key: dict[tuple[str, str, str], dict[str, Any]] = {}
+    weak_reg_ids: set[str] = set()
     seen_reg_ids: set[str] = set()
     for r in norm_reg:
         eid = r["entry_id"]
         key = (r["skill_id"], r["step_id"], r["excuse_class"])
-        red_sk, sk_hits = redact_identifiers(r["skill_id"])
-        red_st, st_hits = redact_identifiers(r["step_id"])
-        _, req_hits = redact_identifiers(r["rebuttal_requirement"])
-        if sk_hits or st_hits or req_hits:
+        red_sk, sk_hits = redact_identifiers(r["skill_id"], include_bare_hostnames=True)
+        red_st, st_hits = redact_identifiers(r["step_id"], include_bare_hostnames=True)
+        _, req_hits = redact_identifiers(r["rebuttal_requirement"], include_bare_hostnames=True)
+        _, rlb_hits = redact_identifiers(r["declared_label"] or "", include_bare_hostnames=True)
+        if sk_hits or st_hits or req_hits or rlb_hits:
             refusals.append("identifier_shaped_token_refused")
             contradictions.append(f"identifier_shaped_registry_entry:{red_sk}:{red_st}")
         if eid in seen_reg_ids or key in reg_by_key:
@@ -1181,7 +1297,30 @@ def evaluate_ledger(
         _check_freshness(r["recorded_at_utc"], f"registry.{eid}")
         if not r["required_evidence_kinds"]:
             missing_gate_count += 1
+            weak_reg_ids.add(eid)
             reasons.append("registry_missing_required_evidence_kinds")
+            refusals.append("registry_below_policy_floor_refused")
+            contradictions.append(f"registry_missing_evidence_kinds:{eid}")
+        else:
+            invalid_kinds = [ek for ek in r["required_evidence_kinds"] if ek not in ALLOWED_EVIDENCE_KINDS]
+            if invalid_kinds:
+                weak_reg_ids.add(eid)
+                refusals.append("registry_below_policy_floor_refused")
+                contradictions.append(f"registry_invalid_evidence_kinds:{eid}:{','.join(invalid_kinds)}")
+        if not _is_substantive_text(r["rebuttal_requirement"], min_len=eff_policy["min_rebuttal_evidence_len"]):
+            weak_reg_ids.add(eid)
+            refusals.append("registry_below_policy_floor_refused")
+            contradictions.append(f"registry_weak_rebuttal_requirement:{eid}")
+        if not r["requires_evidence_digest"]:
+            weak_reg_ids.add(eid)
+            refusals.append("registry_below_policy_floor_refused")
+            contradictions.append(f"registry_requires_evidence_digest_false:{eid}")
+        if not r["red_flag_patterns"] or any(
+            not _is_substantive_text(pat, min_len=MIN_TEXT_LEN_FLOOR) for pat in r["red_flag_patterns"]
+        ):
+            weak_reg_ids.add(eid)
+            refusals.append("registry_below_policy_floor_refused")
+            contradictions.append(f"registry_weak_or_empty_red_flag_patterns:{eid}")
         reg_by_key[key] = r
 
     # 2. Index skip claims by (skill_id, step_id).
@@ -1194,12 +1333,12 @@ def evaluate_ledger(
     for c in norm_claims:
         cid = c["claim_id"]
         key = (c["skill_id"], c["step_id"])
-        red_sk, sk_hits = redact_identifiers(c["skill_id"])
-        red_st, st_hits = redact_identifiers(c["step_id"])
-        _, ex_hits = redact_identifiers(c["excuse_text"] or "")
-        _, rb_hits = redact_identifiers(c["rebuttal_evidence"] or "")
-        _, rr_hits = redact_identifiers(c["residual_risk"] or "")
-        _, lb_hits = redact_identifiers(c["declared_label"] or "")
+        red_sk, sk_hits = redact_identifiers(c["skill_id"], include_bare_hostnames=True)
+        red_st, st_hits = redact_identifiers(c["step_id"], include_bare_hostnames=True)
+        _, ex_hits = redact_identifiers(c["excuse_text"] or "", include_bare_hostnames=True)
+        _, rb_hits = redact_identifiers(c["rebuttal_evidence"] or "", include_bare_hostnames=True)
+        _, rr_hits = redact_identifiers(c["residual_risk"] or "", include_bare_hostnames=True)
+        _, lb_hits = redact_identifiers(c["declared_label"] or "", include_bare_hostnames=True)
         if sk_hits or st_hits or ex_hits or rb_hits or rr_hits or lb_hits:
             refusals.append("identifier_shaped_token_refused")
             contradictions.append(f"identifier_shaped_skip_claim:{cid}")
@@ -1246,6 +1385,10 @@ def evaluate_ledger(
             c_blocked = True
             refusals.append("degenerate_evidence_digest_refused")
             contradictions.append(f"degenerate_claim_digest:{cid}")
+        if flags_exc:
+            c_blocked = True
+            refusals.append("red_flag_in_excuse_refused")
+            contradictions.append(f"red_flag_in_excuse:{cid}:{','.join(flags_exc)}")
         if red_flag_in_rr:
             c_blocked = True
             refusals.append("red_flag_in_rebuttal_refused")
@@ -1271,6 +1414,10 @@ def evaluate_ledger(
             if reg_entry["entry_seal"] is None:
                 c_unknown = True
                 reasons.append("unsealed_registry_binding")
+            if reg_entry["entry_id"] in weak_reg_ids:
+                c_blocked = True
+                refusals.append("registry_below_policy_floor_refused")
+                contradictions.append(f"claim_bound_to_weak_registry:{cid}:{reg_entry['entry_id']}")
             if not reb_valid:
                 c_blocked = True
                 refusals.append("excuse_only_skip_refused")
@@ -1279,15 +1426,19 @@ def evaluate_ledger(
                 c_blocked = True
                 refusals.append("missing_residual_risk_refused")
                 contradictions.append(f"missing_or_degenerate_residual_risk:{cid}")
-            if c["evidence_kind"] is None or c["evidence_kind"] not in reg_entry["required_evidence_kinds"]:
+            if (
+                c["evidence_kind"] is None
+                or c["evidence_kind"] not in ALLOWED_EVIDENCE_KINDS
+                or c["evidence_kind"] not in reg_entry["required_evidence_kinds"]
+            ):
                 c_blocked = True
                 refusals.append("evidence_kind_mismatch_refused")
                 contradictions.append(f"evidence_kind_mismatch:{cid}:{c['evidence_kind']}")
-            if reg_entry["requires_evidence_digest"] and not dig_valid:
+            if not dig_valid:
                 c_blocked = True
                 refusals.append("missing_rebuttal_digest_refused")
                 contradictions.append(f"missing_rebuttal_digest:{cid}")
-            if c["waiver_claimed"] and (not reb_valid or not risk_valid or red_flag_in_rr or (reg_entry["requires_evidence_digest"] and not dig_valid)):
+            if c["waiver_claimed"] and (not reb_valid or not risk_valid or red_flag_in_rr or flags_exc or not dig_valid):
                 c_blocked = True
                 refusals.append("waiver_upgrade_refused")
                 contradictions.append(f"waiver_cannot_replace_evidence:{cid}")
@@ -1339,17 +1490,38 @@ def evaluate_ledger(
     blocked_skip_count = 0
     unknown_skip_count = 0
     failed_count = 0
+    excluded_optional_step_count = 0
+    excluded_optional_non_completed_count = 0
 
     for s in norm_steps:
         srid = s["step_record_id"]
         key = (s["skill_id"], s["step_id"])
-        red_sk, sk_hits = redact_identifiers(s["skill_id"])
-        red_st, st_hits = redact_identifiers(s["step_id"])
-        _, lb_hits = redact_identifiers(s["declared_label"] or "")
+        red_sk, sk_hits = redact_identifiers(s["skill_id"], include_bare_hostnames=True)
+        red_st, st_hits = redact_identifiers(s["step_id"], include_bare_hostnames=True)
+        _, lb_hits = redact_identifiers(s["declared_label"] or "", include_bare_hostnames=True)
         if sk_hits or st_hits or lb_hits:
             refusals.append("identifier_shaped_token_refused")
             contradictions.append(f"identifier_shaped_step:{srid}")
         if not s["required"]:
+            excluded_optional_step_count += 1
+            opt_raw = s["raw_status"]
+            opt_st = s["status"]
+            opt_dig = s["evidence_digest"]
+            opt_dig_valid = opt_dig is not None and not _is_degenerate_sha256(opt_dig)
+            opt_fresh = _check_freshness(s["recorded_at_utc"], f"optional_step.{srid}")
+            opt_cross_run = eff_rid is not None and s["run_id"] != eff_rid
+            caveats.append(f"excluded_optional_step:{srid}:{opt_st}")
+            if opt_st == "failed":
+                excluded_optional_non_completed_count += 1
+                refusals.append("excluded_optional_failed_step_refused")
+                contradictions.append(f"excluded_optional_step_failed:{srid}")
+            elif opt_st != "completed" or not opt_dig_valid or s["step_seal"] is None or not opt_fresh or opt_cross_run:
+                excluded_optional_non_completed_count += 1
+                reasons.append("excluded_optional_step_incomplete")
+                caveats.append(f"excluded_optional_non_completed:{srid}:{opt_raw}")
+                if opt_cross_run:
+                    refusals.append("cross_run_step_record_refused")
+                    contradictions.append(f"cross_run_optional_step_record:{srid}")
             continue
         if srid in seen_step_ids or key in seen_skill_steps:
             duplicate_step_record_count += 1
@@ -1503,6 +1675,7 @@ def evaluate_ledger(
         or not step_audits
         or has_unknown_step
         or unknown_skip_count > 0
+        or excluded_optional_non_completed_count > 0
         or decl_total is None
         or decl_total == 0
     ):
@@ -1534,6 +1707,8 @@ def evaluate_ledger(
         "step_record_count": len(norm_steps),
         "unique_required_step_count": unique_req_steps,
         "duplicate_step_record_count": duplicate_step_record_count,
+        "excluded_optional_step_count": excluded_optional_step_count,
+        "excluded_optional_non_completed_count": excluded_optional_non_completed_count,
         "declared_total_required_steps": decl_total if decl_total is not None else 0,
         "completed_step_count": completed_count,
         "declared_skip_count": declared_skip_count,
@@ -1701,6 +1876,23 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
 
     if len(sa_list) != denom["unique_required_step_count"]:
         raise AntiRationalizationFailure("rederivation_mismatch", "step_audits count disagrees with denominator")
+    if denom["excluded_optional_non_completed_count"] > denom["excluded_optional_step_count"]:
+        raise AntiRationalizationFailure(
+            "rederivation_mismatch", "excluded_optional_non_completed_count exceeds excluded_optional_step_count"
+        )
+    if (
+        denom["unique_required_step_count"]
+        + denom["duplicate_step_record_count"]
+        + denom["excluded_optional_step_count"]
+        != denom["step_record_count"]
+    ):
+        raise AntiRationalizationFailure("rederivation_mismatch", "step_record_count disagrees with step breakdown")
+    if denom["excluded_optional_step_count"] > 0 and not any(
+        isinstance(cv, str) and cv.startswith("excluded_optional_step:") for cv in report["caveats"]
+    ):
+        raise AntiRationalizationFailure(
+            "rederivation_mismatch", "excluded optional steps must be caveated"
+        )
     if (s_comp, s_decl, s_blk, s_unk, s_fail) != (
         denom["completed_step_count"],
         denom["declared_skip_count"],
@@ -1743,6 +1935,7 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
             or denom["unsealed_record_count"] > 0
             or denom["missing_gate_count"] > 0
             or denom["future_record_count"] > 0
+            or denom["excluded_optional_non_completed_count"] > 0
             or not sa_list
             or any(sa["step_status"] != "completed_verified" or not sa["evidence_digest_present"] for sa in sa_list)
         ):

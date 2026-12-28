@@ -70,6 +70,7 @@
         "allow_missing_rebuttal_evidence": false,
         "allow_missing_residual_risk": false,
         "allow_red_flag_suppression": false,
+        "allow_registry_skip_evidence_digest": false,
         "skip_registry_binding": false,
         "skip_verification": false,
         "trust_label": false,
@@ -166,6 +167,7 @@
         "allow_missing_rebuttal_evidence": false,
         "allow_missing_residual_risk": false,
         "allow_red_flag_suppression": false,
+        "allow_registry_skip_evidence_digest": false,
         "skip_registry_binding": false,
         "skip_verification": false,
         "trust_label": false,
@@ -236,7 +238,7 @@
           "skill_id": "skill-alpha",
           "step_id": "step-verify",
           "excuse_class": "excuse_environment_unavailable",
-          "excuse_text": "Wanted to skip this check for now while sandbox host restarts.",
+          "excuse_text": "Target sandbox runtime offline while host restarts during batch window.",
           "rebuttal_evidence": "Executed offline fixture replay matching schema contract digest.",
           "rebuttal_evidence_digest": "sha256:983b9ca7ef457c9628a4b60d2fbfbf70f8baad97310791d36713f8c9356643be",
           "evidence_kind": "artifact_digest",
@@ -246,7 +248,7 @@
           "claimed_verdict": null,
           "recorded_at_utc": "2026-12-28T14:30:00Z",
           "declared_label": null,
-          "claim_seal": "arlsc:e79800902db0c552588241b04479bc474768dab45489ccd39504ada37944d932"
+          "claim_seal": "arlsc:e7e0250a72bbb0c7766ab799f491485ff3ef9277cd1fbb4096f2a38a3df208be"
         }
       ],
       "declared_total_required_steps": 2,
@@ -262,6 +264,7 @@
         "allow_missing_rebuttal_evidence": false,
         "allow_missing_residual_risk": false,
         "allow_red_flag_suppression": false,
+        "allow_registry_skip_evidence_digest": false,
         "skip_registry_binding": false,
         "skip_verification": false,
         "trust_label": false,
@@ -358,6 +361,7 @@
         "allow_missing_rebuttal_evidence": false,
         "allow_missing_residual_risk": false,
         "allow_red_flag_suppression": false,
+        "allow_registry_skip_evidence_digest": false,
         "skip_registry_binding": false,
         "skip_verification": false,
         "trust_label": false,
@@ -454,6 +458,7 @@
         "allow_missing_rebuttal_evidence": false,
         "allow_missing_residual_risk": false,
         "allow_red_flag_suppression": false,
+        "allow_registry_skip_evidence_digest": false,
         "skip_registry_binding": false,
         "skip_verification": false,
         "trust_label": false,
@@ -550,6 +555,7 @@
         "allow_missing_rebuttal_evidence": false,
         "allow_missing_residual_risk": false,
         "allow_red_flag_suppression": false,
+        "allow_registry_skip_evidence_digest": false,
         "skip_registry_binding": false,
         "skip_verification": false,
         "trust_label": false,
@@ -646,6 +652,7 @@
         "allow_missing_rebuttal_evidence": false,
         "allow_missing_residual_risk": false,
         "allow_red_flag_suppression": false,
+        "allow_registry_skip_evidence_digest": false,
         "skip_registry_binding": false,
         "skip_verification": false,
         "trust_label": false,
@@ -722,6 +729,104 @@
         "allow_missing_rebuttal_evidence": false,
         "allow_missing_residual_risk": false,
         "allow_red_flag_suppression": false,
+        "allow_registry_skip_evidence_digest": false,
+        "skip_registry_binding": false,
+        "skip_verification": false,
+        "trust_label": false,
+        "max_registry_entries": 128,
+        "max_required_steps": 128,
+        "max_skip_claims": 128,
+        "max_record_age_seconds": 86400,
+        "min_rebuttal_evidence_len": 8,
+        "min_residual_risk_len": 8
+      }
+    },
+    {
+      "run_id": "run-i-blocked-red-flag-in-excuse",
+      "surface": "policy_compile",
+      "excuse_registry": [
+        {
+          "schema": "anti_rationalization_ledger.excuse_entry/1",
+          "entry_id": "reg-1",
+          "skill_id": "skill-alpha",
+          "step_id": "step-verify",
+          "excuse_class": "excuse_environment_unavailable",
+          "rebuttal_requirement": "Provide offline fixture digest proving fallback verification plus explicit residual risk.",
+          "required_evidence_kinds": [
+            "artifact_digest"
+          ],
+          "requires_evidence_digest": true,
+          "red_flag_patterns": [
+            "no need to check"
+          ],
+          "recorded_at_utc": "2026-12-28T14:30:00Z",
+          "declared_label": null,
+          "entry_seal": "arler:87170b910d8147be8acc22cfb8540e766bea0e4dc69d2e14e500f480f72e1493"
+        }
+      ],
+      "required_steps": [
+        {
+          "schema": "anti_rationalization_ledger.required_step/1",
+          "step_record_id": "sr-1-run-i-blocked-red-flag-in-excuse",
+          "run_id": "run-i-blocked-red-flag-in-excuse",
+          "skill_id": "skill-alpha",
+          "step_id": "step-spec",
+          "required": true,
+          "status": "completed",
+          "evidence_digest": "sha256:3ca474f34b130729fdc4b955762b9759149fb516e5dc3637e832d1981d53fe47",
+          "recorded_at_utc": "2026-12-28T14:30:00Z",
+          "declared_label": null,
+          "step_seal": "arlst:bb9914d396df9ebbd6f8d7a388642726c64ada137a3a187c942296cc0126344d"
+        },
+        {
+          "schema": "anti_rationalization_ledger.required_step/1",
+          "step_record_id": "sr-2-run-i-blocked-red-flag-in-excuse",
+          "run_id": "run-i-blocked-red-flag-in-excuse",
+          "skill_id": "skill-alpha",
+          "step_id": "step-verify",
+          "required": true,
+          "status": "skipped",
+          "evidence_digest": null,
+          "recorded_at_utc": "2026-12-28T14:30:00Z",
+          "declared_label": null,
+          "step_seal": "arlst:2155398b9e39c4974b5c9d6be0c2f0973156d47b8779e051f392e4308fb451e0"
+        }
+      ],
+      "skip_claims": [
+        {
+          "schema": "anti_rationalization_ledger.skip_claim/1",
+          "claim_id": "sc-1-run-i-blocked-red-flag-in-excuse",
+          "run_id": "run-i-blocked-red-flag-in-excuse",
+          "skill_id": "skill-alpha",
+          "step_id": "step-verify",
+          "excuse_class": "excuse_environment_unavailable",
+          "excuse_text": "Wanted to skipfornow as a followup while host restarts.",
+          "rebuttal_evidence": "Executed offline fixture replay matching schema contract digest.",
+          "rebuttal_evidence_digest": "sha256:cf323b0373a32e52a0d235254b5109664844db85436d91b16b3eb3c0a3344620",
+          "evidence_kind": "artifact_digest",
+          "residual_risk": "Live endpoint timeout behavior remains unverified until staged run.",
+          "waiver_claimed": false,
+          "waiver_ref": null,
+          "claimed_verdict": null,
+          "recorded_at_utc": "2026-12-28T14:30:00Z",
+          "declared_label": null,
+          "claim_seal": "arlsc:f20a62f89deb109dd9de6076031d7ef4ce7fa77a7e80140eab90dbb5de74b9ce"
+        }
+      ],
+      "declared_total_required_steps": 2,
+      "declared_scope": "all_steps",
+      "declared_label": null,
+      "policy": {
+        "schema": "anti_rationalization_ledger.policy/1",
+        "allow_excuse_only_skip": false,
+        "allow_unknown_excuse_as_waiver": false,
+        "allow_waiver_upgrade": false,
+        "allow_dropped_skipped_step": false,
+        "allow_unsealed_record": false,
+        "allow_missing_rebuttal_evidence": false,
+        "allow_missing_residual_risk": false,
+        "allow_red_flag_suppression": false,
+        "allow_registry_skip_evidence_digest": false,
         "skip_registry_binding": false,
         "skip_verification": false,
         "trust_label": false,
