@@ -124,6 +124,36 @@ PLACEHOLDER_TEXT_TOKENS: frozenset[str] = frozenset(
     }
 )
 
+DEGENERATE_SCHEMA_TOKENS: frozenset[str] = frozenset(
+    {
+        "todo",
+        "tbd",
+        "fixme",
+        "xxx",
+        "placeholder",
+        "lorem",
+        "ipsum",
+        "dummy",
+        "temp",
+        "stub",
+        "fake",
+        "changeme",
+        "replaceme",
+        "wip",
+        "hack",
+        "none",
+        "null",
+        "nil",
+        "na",
+        "skip",
+        "skipped",
+        "omit",
+        "omitted",
+        "blank",
+        "empty",
+    }
+)
+
 VERDICTS: frozenset[str] = frozenset(
     {
         "exactly_once_verified",
@@ -554,6 +584,35 @@ def _is_placeholder_text(text: str | None) -> bool:
     if not stripped:
         return True
     return _norm_key(stripped) in PLACEHOLDER_TEXT_TOKENS
+
+
+def _is_valid_sink_key_schema(text: str | None) -> bool:
+    if _is_placeholder_text(text):
+        return False
+    assert text is not None
+    stripped = text.strip()
+    if len(stripped) < 3:
+        return False
+    if sum(1 for ch in stripped if ch.isascii() and ch.isalpha()) < 2:
+        return False
+    alnum = re.sub(r"[^a-zA-Z0-9]", "", stripped).lower()
+    if len(set(alnum)) < 2:
+        return False
+    tokens = [tok for tok in re.split(r"[^a-z0-9]+", stripped.lower()) if tok]
+    if not tokens or any(tok in DEGENERATE_SCHEMA_TOKENS for tok in tokens):
+        return False
+    return True
+
+
+def _is_degenerate_sha256(digest: str | None) -> bool:
+    if digest is None or not _SHA256_DIGEST_RX.match(digest):
+        return True
+    hx = digest.split(":", 1)[1]
+    if len(set(hx)) < 4:
+        return True
+    if any(hx == hx[:p] * (64 // p) for p in (1, 2, 4, 8)):
+        return True
+    return False
 
 
 def _is_valid_ipv6_token(token: str) -> bool:
@@ -1379,10 +1438,15 @@ def evaluate_stream_ingest(
             refusals.append("run_duration_exceeds_policy_ceiling_refused")
             contradictions.append("run_duration_exceeds_policy_ceiling")
 
-        # Trigger bound shape verification (probe #3: label alone is no evidence).
+        # Trigger bound shape & value enforcement (label/presence alone is no evidence).
         has_msg_bound = norm_run["max_messages_bound"] is not None
         has_dur_bound = norm_run["max_duration_seconds_bound"] is not None
         has_snap_bound = norm_run["available_now_snapshot_utc"] is not None
+        if norm_run["available_now_snapshot_utc"] is not None:
+            snap_dt = _check_freshness(norm_run["available_now_snapshot_utc"], "run.available_now_snapshot_utc")
+            if snap_dt is not None and run_stop_dt is not None and snap_dt > run_stop_dt:
+                refusals.append("snapshot_after_run_stop_refused")
+                contradictions.append("available_now_snapshot_after_run_stop")
         if norm_run["max_messages_bound"] is not None and norm_run["max_messages_bound"] > eff_policy["max_messages_per_run"]:
             refusals.append("bound_exceeds_policy_ceiling_refused")
             contradictions.append("max_messages_bound_exceeds_policy")
@@ -1392,6 +1456,16 @@ def evaluate_stream_ingest(
         ):
             refusals.append("bound_exceeds_policy_ceiling_refused")
             contradictions.append("max_duration_bound_exceeds_policy")
+        if (
+            run_start_dt is not None
+            and run_stop_dt is not None
+            and norm_run["max_duration_seconds_bound"] is not None
+            and (run_stop_dt - run_start_dt).total_seconds() > norm_run["max_duration_seconds_bound"]
+        ):
+            refusals.append("max_duration_bound_exceeded_refused")
+            contradictions.append(
+                f"run_duration_exceeds_bound:{int((run_stop_dt - run_start_dt).total_seconds())}>{norm_run['max_duration_seconds_bound']}"
+            )
 
         if trigger_mode in UNBOUNDED_TRIGGER_MODES:
             if norm_run["trigger_label_claimed_bounded"]:
@@ -1823,11 +1897,35 @@ def evaluate_stream_ingest(
             s_blocked = True
             refusals.append("dropped_quarantine_refused")
             contradictions.append(f"dropped_quarantine:{sid}:failures={fc},quarantined={mq}")
+        if mq is not None and mq > 0 and (fc is None or fc == 0):
+            s_blocked = True
+            refusals.append("quarantine_without_failure_count_refused")
+            contradictions.append(f"quarantine_without_failure_count:{sid}:quarantined={mq},failures={fc}")
+        if mw == 0 and (mq is None or mq == 0) and (fc is None or fc == 0):
+            if s["idempotent_claimed"]:
+                s_blocked = True
+                refusals.append("ghost_zero_sink_refused")
+                contradictions.append(f"ghost_zero_sink_batch:{sid}")
+            else:
+                s_unknown = True
+                missing_gate_count += 1
+                reasons.append("ghost_zero_sink_batch")
 
-        # Idempotent sink evidence (probe #3 & #4: no label-only pass, no degenerate unique count).
+        # Idempotent sink evidence (no label-only pass, no placeholder schema, no degenerate digest/key count).
         mode_ok = s["idempotency_mode"] in VALID_IDEMPOTENCY_MODES
-        schema_ok = not _is_placeholder_text(s["sink_key_schema"])
-        digest_ok = s["sink_key_digest"] is not None
+        schema_ok = _is_valid_sink_key_schema(s["sink_key_schema"])
+        if s["sink_key_schema"] is not None and not schema_ok:
+            contradictions.append(f"degenerate_sink_key_schema:{sid}")
+            if s["idempotent_claimed"]:
+                s_blocked = True
+                refusals.append("degenerate_sink_key_schema_refused")
+        digest_degenerate = s["sink_key_digest"] is not None and _is_degenerate_sha256(s["sink_key_digest"])
+        digest_ok = s["sink_key_digest"] is not None and not digest_degenerate
+        if digest_degenerate:
+            contradictions.append(f"degenerate_sink_key_digest:{sid}")
+            if s["idempotent_claimed"]:
+                s_blocked = True
+                refusals.append("degenerate_sink_key_digest_refused")
         if mw is not None and mw >= eff_policy["min_messages_for_sink_uniqueness"]:
             if uk is None or uk == 0 or uk == 1:
                 uk_ok = False
@@ -1898,7 +1996,10 @@ def evaluate_stream_ingest(
         missing_gate_count += 1
         reasons.append("missing_sink_batch_evidence")
 
-    # 5. Run-level reconciliation: messages_read == messages_written + messages_quarantined.
+    # 5. Run-level reconciliation: messages_read == messages_written + messages_quarantined and bound value checks.
+    if norm_run is not None and norm_run["max_messages_bound"] is not None and total_messages_read > norm_run["max_messages_bound"]:
+        refusals.append("max_messages_bound_exceeded_refused")
+        contradictions.append(f"max_messages_read_exceeds_bound:{total_messages_read}>{norm_run['max_messages_bound']}")
     if norm_parts and norm_sinks:
         if part_written_sum is not None and part_written_sum != total_messages_written:
             refusals.append("partition_sink_written_mismatch_refused")
@@ -2264,6 +2365,21 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
             or not sa_list
             or any(pa["partition_status"] != "contiguous_verified" for pa in pa_list)
             or any(sa["sink_status"] != "verified" for sa in sa_list)
+            or any(
+                not sa["sink_key_digest_present"]
+                or not _is_valid_sink_key_schema(sa["sink_key_schema"])
+                or (
+                    sa["messages_quarantined"] is not None
+                    and sa["messages_quarantined"] > 0
+                    and (sa["failure_count"] is None or sa["failure_count"] == 0)
+                )
+                or (
+                    sa["messages_written"] == 0
+                    and sa["messages_quarantined"] in (0, None)
+                    and sa["failure_count"] in (0, None)
+                )
+                for sa in sa_list
+            )
         ):
             raise StreamIngestFailure("rederivation_mismatch", "exactly_once_verified invariants violated")
     else:

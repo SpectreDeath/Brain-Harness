@@ -501,3 +501,76 @@ def test_completeness_shape_probes_and_forgery_rejection() -> None:
     assert kg_nosrc["export_verification"] == "seal_and_shape_only_not_source_rederived"
     kg_src = csi.export_stream_ingest_kg_triples(rep_ok, verify_source=b_ok)
     assert kg_src["export_verification"] == "source_rederived"
+
+
+def test_medallion8_item0_residual_regressions_and_benign_boundaries() -> None:
+    # (1) Bound values enforced — never shape-presence only.
+    rep_msg_over = csi.evaluate_stream_ingest(**_std_bundle(max_messages_bound=50))
+    assert rep_msg_over["verdict"] == "blocked_ingest_violation"
+    assert "max_messages_bound_exceeded_refused" in rep_msg_over["refusals"]
+
+    rep_dur_over = csi.evaluate_stream_ingest(**_std_bundle(max_duration_bound=60))
+    assert rep_dur_over["verdict"] == "blocked_ingest_violation"
+    assert "max_duration_bound_exceeded_refused" in rep_dur_over["refusals"]
+
+    rep_snap_after = csi.evaluate_stream_ingest(**_std_bundle(snapshot_utc="2026-12-28T14:07:00Z"))
+    assert rep_snap_after["verdict"] == "blocked_ingest_violation"
+    assert "snapshot_after_run_stop_refused" in rep_snap_after["refusals"]
+
+    # Benign boundary controls: values exactly at bounds still verify.
+    rep_at_bounds = csi.evaluate_stream_ingest(
+        **_std_bundle(max_messages_bound=100, max_duration_bound=360, snapshot_utc=T_STOP)
+    )
+    assert rep_at_bounds["verdict"] == "exactly_once_verified"
+    assert rep_at_bounds["claim_blocked"] is False
+
+    # (2) Placeholder/degenerate sink-key schema and degenerate/all-zero digests never verify.
+    for bad_schema in ("x", "ab", "aaa", "TODO:offset", "TBD:pk", "FIXME:key", "lorem ipsum", "placeholder_key"):
+        rep_bs = csi.evaluate_stream_ingest(**_std_bundle(sink_key_schema=bad_schema))
+        assert rep_bs["verdict"] == "blocked_ingest_violation", bad_schema
+        assert "degenerate_sink_key_schema_refused" in rep_bs["refusals"]
+        assert "label_only_idempotency_refused" in rep_bs["refusals"]
+
+    for bad_dig in (
+        "sha256:" + "0" * 64,
+        "sha256:" + "a" * 64,
+        "sha256:" + "01" * 32,
+        "sha256:" + "deadbeef" * 8,
+    ):
+        rep_bd = csi.evaluate_stream_ingest(**_std_bundle(sink_key_digest=bad_dig))
+        assert rep_bd["verdict"] == "blocked_ingest_violation", bad_dig
+        assert "degenerate_sink_key_digest_refused" in rep_bd["refusals"]
+        assert "label_only_idempotency_refused" in rep_bd["refusals"]
+
+    # Benign control: normal composite schema + real digest verifies.
+    rep_clean = csi.evaluate_stream_ingest(**_std_bundle(sink_key_schema="event_id:tenant_key:seq"))
+    assert rep_clean["verdict"] == "exactly_once_verified"
+
+    # (3a) failure_count absent or 0 with quarantine > 0 is blocked.
+    for bad_fc in (None, 0):
+        rep_fc = csi.evaluate_stream_ingest(**_std_bundle(sink_quar=2, sink_failures=bad_fc))
+        assert rep_fc["verdict"] == "blocked_ingest_violation", bad_fc
+        assert "quarantine_without_failure_count_refused" in rep_fc["refusals"]
+
+    # (3b) Ghost zero sink batch never verifies.
+    b_ghost = _std_bundle()
+    b_ghost["sink_batches"].append(
+        csi.build_sink_batch_record(
+            sink_batch_id="sb-ghost-run-a1",
+            run_id="run-a1",
+            source_id="src-events-a1",
+            idempotency_mode="deterministic_key_upsert",
+            idempotent_claimed=True,
+            sink_key_schema="source_id:partition_id:offset",
+            sink_key_digest=SINK_DIG,
+            unique_sink_key_count=0,
+            messages_written=0,
+            messages_quarantined=0,
+            failure_count=0,
+            write_completed_at_utc=T_WRITE,
+            recorded_at_utc=T_REC,
+        )
+    )
+    rep_ghost = csi.evaluate_stream_ingest(**b_ghost)
+    assert rep_ghost["verdict"] == "blocked_ingest_violation"
+    assert "ghost_zero_sink_refused" in rep_ghost["refusals"]
