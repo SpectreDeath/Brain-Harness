@@ -89,6 +89,15 @@ LADDER_RUNGS: tuple[str, ...] = (
     "minimum_new_code",
 )
 RUNG_INDEX: dict[str, int] = {r: i for i, r in enumerate(LADDER_RUNGS)}
+RUNG_MAX_LINES_ADDED: dict[str, int] = {
+    "need_eliminated": 0,
+    "existing_codebase_reuse": 25,
+    "stdlib_reuse": 50,
+    "platform_reuse": 50,
+    "installed_dep_reuse": 50,
+    "one_line_change": 1,
+    "minimum_new_code": 200,
+}
 ALLOWED_EVIDENCE_OUTCOMES: frozenset[str] = frozenset({"reused", "not_found", "insufficient", "unknown"})
 
 VERDICTS: frozenset[str] = frozenset(
@@ -97,6 +106,28 @@ VERDICTS: frozenset[str] = frozenset(
         "partial_deferred_or_flagged",
         "unknown_incomplete",
         "blocked_ladder_violation",
+    }
+)
+
+CUTTABLE_CATEGORIES: frozenset[str] = frozenset(
+    {
+        "caching",
+        "docs",
+        "documentation",
+        "optimization",
+        "ui_polish",
+        "formatting",
+        "refactor",
+        "convenience_cli",
+        "benchmark",
+        "reporting",
+        "analytics",
+        "theme",
+        "animation",
+        "feature_flag",
+        "config_helper",
+        "backfill",
+        "observability_dashboard",
     }
 )
 
@@ -112,12 +143,46 @@ NON_CUTTABLE_CATEGORIES: frozenset[str] = frozenset(
         "authz",
         "authorization",
         "redaction",
+        "secret_redaction",
+        "secret_scrubbing",
         "bounds_check",
         "bounds",
+        "sanitization",
+        "sanitize",
+        "escaping",
+        "escape",
+        "encoding",
+        "rate_limiting",
+        "rate_limit",
+        "throttling",
+        "error_handling",
+        "exception_handling",
+        "tests",
+        "test",
+        "testing",
+        "unit_tests",
+        "integration_tests",
+        "logging",
+        "audit_logging",
+        "audit_log",
+        "integrity",
+        "checksum",
+        "encryption",
+        "crypto",
+        "csrf",
+        "xss",
+        "sqli",
+        "injection",
+        "access_control",
+        "permissions",
+        "timeout",
+        "circuit_breaker",
+        "backup",
+        "recovery",
     }
 )
 _NON_CUTTABLE_TEXT_RX = re.compile(
-    r"\b(?:validation|input[- ]?validation|security|accessibility|a11y|wcag|authz|authn|authentication|authorization|redaction|bounds[- ]?check)\b",
+    r"\b(?:validation|input[- ]?validation|security|accessibility|a11y|wcag|authz|authn|authentication|authorization|redaction|secret[- ]?(?:redaction|scrubbing)|bounds[- ]?check|sanitiz(?:e|ation|ing)|escap(?:e|ing)|rate[- ]?limit(?:ing)?|throttl(?:e|ing)|error[- ]?handling|exception[- ]?handling|unit[- ]?tests?|integration[- ]?tests?|tests|testing|audit[- ]?log(?:ging)?|logging|integrity|checksum|encryption|csrf|xss|sqli|injection|access[- ]?control|permissions?|timeout|circuit[- ]?breaker)\b",
     re.IGNORECASE,
 )
 
@@ -220,6 +285,9 @@ LADDER_LIMITATIONS: tuple[str, ...] = (
     "No-source verify/projection paths are explicitly labeled seal_and_shape_only_not_source_rederived (source_binding_verified=false) and never promoted to source_rederived. Internal cross-checks verify denominator, single-impl abstraction, shortcut trigger, skipped-item, policy-floor, and verdict invariants; within policy bounds, a self-consistently re-sealed no-source forgery with swapped valid-format IDs or omitted raw records cannot be distinguished without source records (source re-derivation rejects all of them).",
     "Identifier-shaped tokens (emails, user@host, extended-TLD hostnames, common bare hostnames with host-prefix and digits, /home/<user>/, /Users/<user>/, Windows user paths, URLs, MACs, UUIDs, SSNs, phones, IPs) in IDs, texts, refs, or labels are refused (identifier_shaped_token_refused) and redacted across report, KG triples, and projections. Arbitrary single-word private hostnames without common prefixes/digits remain a heuristic residual.",
     "max_changes, max_shortcuts, and max_skipped_items are bounded to [1, 512], max_record_age_seconds to [60, 604800], min_text_len to [8, 256], and min_abstraction_impls to [2, 100]; null policy resolves strictly to bounded DEFAULT_POLICY (never weaker).",
+    "Rung-relative lines_added bounds (RUNG_MAX_LINES_ADDED: need_eliminated=0, one_line_change=1, existing_codebase_reuse=25, stdlib/platform/installed_dep_reuse=50, minimum_new_code=200): need_eliminated>0 and one_line_change>1 block as label_contradicts_shape_refused; other rungs exceeding their bound downgrade to partial_deferred_or_flagged with lines_added_exceeds_rung_bound; omitted lines_added on a known rung yields unknown_incomplete.",
+    "Skipped-item categories use an explicit CUTTABLE_CATEGORIES allowlist plus expanded NON_CUTTABLE_CATEGORIES (including sanitization, escaping, rate_limiting, error_handling, tests, logging); non-cuttable categories block (blocked_ladder_violation), unknown/garbage categories yield unknown_incomplete (never complete). creates_new_abstraction=false paired with implementation_count=1 is flagged as abstraction_flag_contradicts_impl_count and yields partial_deferred_or_flagged.",
+    "Declared unkeyed-seal residual (not relabeled fixed): on no-source export/verify paths, a self-consistently re-sealed report carrying a ghost run_id stays labeled seal_and_shape_only_not_source_rederived (source_binding_verified=false) and cannot be distinguished without source records.",
 )
 
 _SAFE_ID_RX = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/#-]{0,127}$")
@@ -377,6 +445,8 @@ REQUIRED_DENOMINATOR_KEYS: frozenset[str] = frozenset(
         "declared_total_changes",
         "minimal_verified_change_count",
         "single_impl_abstraction_count",
+        "abstraction_flag_contradiction_count",
+        "rung_line_bound_exceeded_count",
         "incomplete_search_change_count",
         "unknown_rung_change_count",
         "shortcut_record_count",
@@ -387,6 +457,7 @@ REQUIRED_DENOMINATOR_KEYS: frozenset[str] = frozenset(
         "skipped_item_count",
         "missing_add_when_count",
         "non_cuttable_skip_count",
+        "unknown_skipped_category_count",
         "duplicate_skipped_count",
         "new_dependency_change_count",
         "stale_record_count",
@@ -407,8 +478,10 @@ REQUIRED_CHANGE_AUDIT_KEYS: frozenset[str] = frozenset(
         "creates_new_abstraction",
         "implementation_count",
         "single_impl_abstraction_flagged",
+        "abstraction_flag_contradiction",
         "adds_new_dependency",
         "lines_added",
+        "rung_line_bound_exceeded",
         "cuts_non_cuttable",
         "minimal_verified",
         "absence_claimable",
@@ -435,6 +508,7 @@ REQUIRED_SKIPPED_AUDIT_KEYS: frozenset[str] = frozenset(
         "change_id",
         "item_category",
         "is_non_cuttable",
+        "category_known",
         "add_when_valid",
         "reason_valid",
         "absence_claimable",
@@ -1242,6 +1316,8 @@ def evaluate_reuse_ladder(
     seen_change_ids: set[str] = set()
     change_audits: list[dict[str, Any]] = []
     single_impl_abstraction_count = 0
+    abstraction_flag_contradiction_count = 0
+    rung_line_bound_exceeded_count = 0
     incomplete_search_change_count = 0
     unknown_rung_change_count = 0
     new_dependency_change_count = 0
@@ -1333,6 +1409,7 @@ def evaluate_reuse_ladder(
 
         # Abstraction check: new abstraction with < min_abstraction_impls flagged!
         single_impl_flagged = False
+        abstraction_flag_contradiction = False
         if c["creates_new_abstraction"]:
             if c["implementation_count"] is None:
                 missing_gate_count += 1
@@ -1346,6 +1423,12 @@ def evaluate_reuse_ladder(
             if rung_known and rung != "minimum_new_code":
                 refusals.append("label_contradicts_shape_refused")
                 contradictions.append(f"abstraction_claimed_lower_rung:{red_cid}:{rung}")
+        elif c["implementation_count"] == 1:
+            abstraction_flag_contradiction = True
+            abstraction_flag_contradiction_count += 1
+            msg = f"abstraction_flag_contradicts_impl_count:{red_cid}:impls=1"
+            contradictions.append(msg)
+            caveats.append(msg)
 
         if c["adds_new_dependency"]:
             new_dependency_change_count += 1
@@ -1356,18 +1439,35 @@ def evaluate_reuse_ladder(
             refusals.append("non_cuttable_rung_skipped_refused")
             contradictions.append(f"change_cuts_non_cuttable:{red_cid}")
 
-        if rung == "one_line_change" and c["lines_added"] is not None and c["lines_added"] > 1:
-            refusals.append("label_contradicts_shape_refused")
-            contradictions.append(f"one_line_change_exceeds_one_line:{red_cid}:{c['lines_added']}")
-        if rung == "need_eliminated" and c["lines_added"] is not None and c["lines_added"] > 0:
-            refusals.append("label_contradicts_shape_refused")
-            contradictions.append(f"need_eliminated_adds_code:{red_cid}:{c['lines_added']}")
+        rung_line_bound_exceeded = False
+        if rung_known:
+            assert rung is not None
+            max_lines = RUNG_MAX_LINES_ADDED[rung]
+            if c["lines_added"] is None:
+                missing_gate_count += 1
+                reasons.append("missing_lines_added")
+            elif c["lines_added"] > max_lines:
+                rung_line_bound_exceeded = True
+                rung_line_bound_exceeded_count += 1
+                if rung == "one_line_change":
+                    refusals.append("label_contradicts_shape_refused")
+                    contradictions.append(f"one_line_change_exceeds_one_line:{red_cid}:{c['lines_added']}")
+                elif rung == "need_eliminated":
+                    refusals.append("label_contradicts_shape_refused")
+                    contradictions.append(f"need_eliminated_adds_code:{red_cid}:{c['lines_added']}")
+                else:
+                    msg = f"lines_added_exceeds_rung_bound:{red_cid}:{rung}:{c['lines_added']}>{max_lines}"
+                    contradictions.append(msg)
+                    caveats.append(msg)
 
         minimal_verified = (
             rung_known
             and search_complete
             and dig_ok
+            and c["lines_added"] is not None
+            and not rung_line_bound_exceeded
             and not single_impl_flagged
+            and not abstraction_flag_contradiction
             and not (c["creates_new_abstraction"] and c["implementation_count"] is None)
             and not c["adds_new_dependency"]
             and not c["cuts_non_cuttable"]
@@ -1390,8 +1490,10 @@ def evaluate_reuse_ladder(
                 "creates_new_abstraction": c["creates_new_abstraction"],
                 "implementation_count": c["implementation_count"],
                 "single_impl_abstraction_flagged": single_impl_flagged,
+                "abstraction_flag_contradiction": abstraction_flag_contradiction,
                 "adds_new_dependency": c["adds_new_dependency"],
                 "lines_added": c["lines_added"],
+                "rung_line_bound_exceeded": rung_line_bound_exceeded,
                 "cuts_non_cuttable": c["cuts_non_cuttable"],
                 "minimal_verified": minimal_verified,
                 "absence_claimable": False,
@@ -1493,6 +1595,9 @@ def evaluate_reuse_ladder(
     skipped_audits: list[dict[str, Any]] = []
     missing_add_when_count = 0
     non_cuttable_skip_count = 0
+    unknown_skipped_category_count = 0
+    cuttable_norm = {_norm_key(x) for x in CUTTABLE_CATEGORIES}
+    non_cuttable_norm = {_norm_key(x) for x in NON_CUTTABLE_CATEGORIES}
 
     for k in norm_skipped:
         kid = k["skipped_id"]
@@ -1525,14 +1630,20 @@ def evaluate_reuse_ladder(
 
         cat_norm = _norm_key(k["item_category"])
         is_non_cuttable = (
-            cat_norm in {_norm_key(x) for x in NON_CUTTABLE_CATEGORIES}
+            cat_norm in non_cuttable_norm
             or bool(_NON_CUTTABLE_TEXT_RX.search(k["item_label"] or ""))
             or bool(_NON_CUTTABLE_TEXT_RX.search(k["item_category"]))
         )
+        category_known = (not is_non_cuttable) and (cat_norm in cuttable_norm)
         if is_non_cuttable:
             non_cuttable_skip_count += 1
             refusals.append("non_cuttable_rung_skipped_refused")
             contradictions.append(f"non_cuttable_item_skipped:{red_kid}:{red_cat}")
+        elif not category_known:
+            unknown_skipped_category_count += 1
+            missing_gate_count += 1
+            reasons.append("unknown_skipped_category")
+            contradictions.append(f"unknown_skipped_category:{red_kid}:{red_cat}")
 
         aw_valid = _is_substantive_text(k["add_when"], min_len=eff_policy["min_text_len"])
         rsn_valid = _is_substantive_text(k["reason"], min_len=eff_policy["min_text_len"])
@@ -1550,6 +1661,7 @@ def evaluate_reuse_ladder(
                 "change_id": red_cid,
                 "item_category": red_cat,
                 "is_non_cuttable": is_non_cuttable,
+                "category_known": category_known,
                 "add_when_valid": aw_valid,
                 "reason_valid": rsn_valid,
                 "absence_claimable": False,
@@ -1598,6 +1710,7 @@ def evaluate_reuse_ladder(
         or unknown_rung_change_count > 0
         or incomplete_search_change_count > 0
         or unknown_shortcut_count > 0
+        or unknown_skipped_category_count > 0
         or decl_total is None
         or decl_total == 0
     ):
@@ -1605,7 +1718,12 @@ def evaluate_reuse_ladder(
         claim_blocked = True
         partial = True
         promotion_eligible = False
-    elif expired_shortcut_count > 0 or single_impl_abstraction_count > 0:
+    elif (
+        expired_shortcut_count > 0
+        or single_impl_abstraction_count > 0
+        or rung_line_bound_exceeded_count > 0
+        or abstraction_flag_contradiction_count > 0
+    ):
         verdict = "partial_deferred_or_flagged"
         claim_blocked = True
         partial = True
@@ -1630,6 +1748,8 @@ def evaluate_reuse_ladder(
         "declared_total_changes": decl_total if decl_total is not None else 0,
         "minimal_verified_change_count": minimal_verified_count,
         "single_impl_abstraction_count": single_impl_abstraction_count,
+        "abstraction_flag_contradiction_count": abstraction_flag_contradiction_count,
+        "rung_line_bound_exceeded_count": rung_line_bound_exceeded_count,
         "incomplete_search_change_count": incomplete_search_change_count,
         "unknown_rung_change_count": unknown_rung_change_count,
         "shortcut_record_count": len(norm_shortcuts),
@@ -1640,6 +1760,7 @@ def evaluate_reuse_ladder(
         "skipped_item_count": len(skipped_audits),
         "missing_add_when_count": missing_add_when_count,
         "non_cuttable_skip_count": non_cuttable_skip_count,
+        "unknown_skipped_category_count": unknown_skipped_category_count,
         "duplicate_skipped_count": duplicate_skipped_count,
         "new_dependency_change_count": new_dependency_change_count,
         "stale_record_count": stale_record_count,
@@ -1766,7 +1887,7 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
     if not all(isinstance(x, list) for x in (ca_list, sa_list, ka_list)):
         raise ReuseLadderFailure("type_error", "audit collections must be lists")
 
-    c_min = c_sng = c_inc = c_unk = c_dep = 0
+    c_min = c_sng = c_afc = c_rlb = c_inc = c_unk = c_dep = 0
     for ca in ca_list:
         if not isinstance(ca, Mapping) or set(ca.keys()) != REQUIRED_CHANGE_AUDIT_KEYS:
             raise ReuseLadderFailure("missing_report_fields", "change_audit missing/unknown keys")
@@ -1776,6 +1897,10 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
             c_min += 1
         if ca["single_impl_abstraction_flagged"] is True:
             c_sng += 1
+        if ca["abstraction_flag_contradiction"] is True:
+            c_afc += 1
+        if ca["rung_line_bound_exceeded"] is True:
+            c_rlb += 1
         if ca["search_complete"] is False:
             c_inc += 1
         if ca["rung_known"] is False:
@@ -1799,7 +1924,7 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
         else:
             raise ReuseLadderFailure("invalid_state", f"Invalid trigger_state: {ts!r}")
 
-    k_maw = k_nc = 0
+    k_maw = k_nc = k_unk = 0
     for ka in ka_list:
         if not isinstance(ka, Mapping) or set(ka.keys()) != REQUIRED_SKIPPED_AUDIT_KEYS:
             raise ReuseLadderFailure("missing_report_fields", "skipped_audit missing/unknown keys")
@@ -1809,14 +1934,18 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
             k_maw += 1
         if ka["is_non_cuttable"] is True:
             k_nc += 1
+        elif ka["category_known"] is False:
+            k_unk += 1
 
     if len(ca_list) != denom["unique_change_count"]:
         raise ReuseLadderFailure("rederivation_mismatch", "change_audits disagrees with unique_change_count")
     if denom["unique_change_count"] + denom["duplicate_change_count"] != denom["change_record_count"]:
         raise ReuseLadderFailure("rederivation_mismatch", "change_record_count disagrees with unique + duplicate")
-    if (c_min, c_sng, c_inc, c_unk, c_dep) != (
+    if (c_min, c_sng, c_afc, c_rlb, c_inc, c_unk, c_dep) != (
         denom["minimal_verified_change_count"],
         denom["single_impl_abstraction_count"],
+        denom["abstraction_flag_contradiction_count"],
+        denom["rung_line_bound_exceeded_count"],
         denom["incomplete_search_change_count"],
         denom["unknown_rung_change_count"],
         denom["new_dependency_change_count"],
@@ -1828,9 +1957,10 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
         denom["unknown_shortcut_count"],
     ):
         raise ReuseLadderFailure("rederivation_mismatch", "shortcut counts disagree with shortcut_audits")
-    if len(ka_list) != denom["skipped_item_count"] or (k_maw, k_nc) != (
+    if len(ka_list) != denom["skipped_item_count"] or (k_maw, k_nc, k_unk) != (
         denom["missing_add_when_count"],
         denom["non_cuttable_skip_count"],
+        denom["unknown_skipped_category_count"],
     ):
         raise ReuseLadderFailure("rederivation_mismatch", "skipped_item counts disagree with skipped_audits")
     if report["label_contradicts_shape"] is not bool(report["contradictions"]):
@@ -1854,12 +1984,15 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
             or report["declared_total_changes"] != denom["unique_change_count"]
             or denom["minimal_verified_change_count"] != denom["unique_change_count"]
             or denom["single_impl_abstraction_count"] > 0
+            or denom["abstraction_flag_contradiction_count"] > 0
+            or denom["rung_line_bound_exceeded_count"] > 0
             or denom["incomplete_search_change_count"] > 0
             or denom["unknown_rung_change_count"] > 0
             or denom["expired_shortcut_count"] > 0
             or denom["unknown_shortcut_count"] > 0
             or denom["missing_add_when_count"] > 0
             or denom["non_cuttable_skip_count"] > 0
+            or denom["unknown_skipped_category_count"] > 0
             or denom["new_dependency_change_count"] > 0
             or denom["unsealed_record_count"] > 0
             or denom["missing_gate_count"] > 0
@@ -1875,13 +2008,18 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
             )
         if verdict == "partial_deferred_or_flagged":
             if (
-                denom["expired_shortcut_count"] + denom["single_impl_abstraction_count"] <= 0
+                denom["expired_shortcut_count"]
+                + denom["single_impl_abstraction_count"]
+                + denom["rung_line_bound_exceeded_count"]
+                + denom["abstraction_flag_contradiction_count"]
+                <= 0
                 or report["refusals"]
                 or denom["unsealed_record_count"] > 0
                 or denom["missing_gate_count"] > 0
                 or denom["unknown_rung_change_count"] > 0
                 or denom["incomplete_search_change_count"] > 0
                 or denom["unknown_shortcut_count"] > 0
+                or denom["unknown_skipped_category_count"] > 0
             ):
                 raise ReuseLadderFailure("rederivation_mismatch", "partial_deferred_or_flagged invariants violated")
         if verdict == "blocked_ladder_violation":

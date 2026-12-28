@@ -408,3 +408,161 @@ def test_forgery_reseal_replay_and_export_verification() -> None:
     kg_src = rla.export_reuse_ladder_kg_triples(rep_ok, verify_source=b_ok)
     assert kg_src["export_verification"] == "source_rederived"
     assert kg_src["absence_claimable"] is False
+
+
+def test_item0_rung_line_bounds_and_benign_controls() -> None:
+    # 1. stdlib_reuse with 5000 lines added must NOT read complete_minimal_verified or promote.
+    b_std_big = _complete_bundle()
+    b_std_big["changes"][0] = rla.build_change_record(
+        change_id="ch-1", run_id="run-l1", target_component="digest_helper",
+        ladder_rung="stdlib_reuse",
+        searched_rungs=["need_eliminated", "existing_codebase_reuse"],
+        evidence_refs=_std_refs_stdlib(),
+        evidence_digest=_dig("std-5000"),
+        creates_new_abstraction=False, implementation_count=0,
+        adds_new_dependency=False, lines_added=5000, cuts_non_cuttable=False,
+        recorded_at_utc=T_REC,
+    )
+    rep_std = rla.evaluate_reuse_ladder(**b_std_big)
+    assert rep_std["verdict"] == "partial_deferred_or_flagged"
+    assert rep_std["promotion_eligible"] is False
+    assert rep_std["denominator"]["rung_line_bound_exceeded_count"] == 1
+    assert rep_std["denominator"]["minimal_verified_change_count"] == 0
+    assert any("lines_added_exceeds_rung_bound" in c for c in rep_std["contradictions"])
+
+    # 2. minimum_new_code (impl_count=2) with 5000 lines added must NOT read complete_minimal_verified or promote.
+    b_min_big = _complete_bundle()
+    b_min_big["changes"][0] = rla.build_change_record(
+        change_id="ch-1", run_id="run-l1", target_component="adapter_layer",
+        ladder_rung="minimum_new_code",
+        searched_rungs=list(rla.LADDER_RUNGS[:-1]),
+        evidence_refs=_min_new_refs(),
+        evidence_digest=_dig("min-5000"),
+        creates_new_abstraction=True, implementation_count=2,
+        adds_new_dependency=False, lines_added=5000, cuts_non_cuttable=False,
+        recorded_at_utc=T_REC,
+    )
+    rep_min = rla.evaluate_reuse_ladder(**b_min_big)
+    assert rep_min["verdict"] == "partial_deferred_or_flagged"
+    assert rep_min["promotion_eligible"] is False
+    assert rep_min["denominator"]["rung_line_bound_exceeded_count"] == 1
+
+    # 3. Omitted lines_added (None) yields unknown_incomplete (cannot evade bound).
+    b_none = _complete_bundle()
+    b_none["changes"][0] = rla.build_change_record(
+        change_id="ch-1", run_id="run-l1", target_component="digest_helper",
+        ladder_rung="stdlib_reuse",
+        searched_rungs=["need_eliminated", "existing_codebase_reuse"],
+        evidence_refs=_std_refs_stdlib(),
+        evidence_digest=_dig("lines-none"),
+        creates_new_abstraction=False, implementation_count=0,
+        adds_new_dependency=False, lines_added=None, cuts_non_cuttable=False,
+        recorded_at_utc=T_REC,
+    )
+    rep_none = rla.evaluate_reuse_ladder(**b_none)
+    assert rep_none["verdict"] == "unknown_incomplete"
+    assert "missing_lines_added" in rep_none["reasons"]
+
+    # 4. Re-sealing a rung-line-bound-exceeded report to complete is rejected.
+    flip = copy.deepcopy(rep_std)
+    flip["verdict"] = "complete_minimal_verified"
+    flip["claim_blocked"] = False
+    flip["partial"] = False
+    flip["promotion_eligible"] = True
+    flip["evaluation_seal"] = rla.compute_evaluation_seal(flip)
+    with pytest.raises(rla.ReuseLadderFailure, match="rederivation_mismatch"):
+        rla.export_reuse_ladder_kg_triples(flip)
+
+    # 5. Benign small-change & exact boundary-at-ceiling controls at every rung still complete.
+    all_refs = _min_new_refs()
+    for idx, rung in enumerate(rla.LADDER_RUNGS):
+        max_lines = rla.RUNG_MAX_LINES_ADDED[rung]
+        refs = [dict(r) for r in all_refs[: idx + 1]]
+        if refs:
+            refs[-1]["outcome"] = "reused"
+        b_ok = _complete_bundle(run_id=f"run-rung-{idx}")
+        b_ok["changes"][0] = rla.build_change_record(
+            change_id="ch-1", run_id=f"run-rung-{idx}", target_component="digest_helper",
+            ladder_rung=rung,
+            searched_rungs=list(rla.LADDER_RUNGS[:idx]),
+            evidence_refs=refs,
+            evidence_digest=_dig(f"rung-ok-{idx}"),
+            creates_new_abstraction=False, implementation_count=0,
+            adds_new_dependency=False, lines_added=max_lines, cuts_non_cuttable=False,
+            recorded_at_utc=T_REC,
+        )
+        b_ok["shortcuts"] = []
+        b_ok["skipped_items"] = []
+        rep_ok = rla.evaluate_reuse_ladder(**b_ok)
+        assert rep_ok["verdict"] == "complete_minimal_verified", rung
+        assert rep_ok["promotion_eligible"] is True, rung
+
+
+def test_item0_non_cuttable_synonyms_unknown_category_and_abstraction_contradiction() -> None:
+    # 1. Non-cuttable synonyms must all block as non_cuttable_rung_skipped_refused.
+    for cat in ("sanitization", "escaping", "rate_limiting", "error_handling", "tests", "logging"):
+        b_nc = _complete_bundle()
+        b_nc["skipped_items"] = [
+            rla.build_skipped_item_record(
+                skipped_id="sk-syn", run_id="run-l1", change_id="ch-1",
+                item_category=cat, item_label=f"Deferred {cat} work",
+                reason="Deferred during initial rollout to reduce diff size.",
+                add_when="Re-enable once pilot traffic confirms schema stability.",
+                recorded_at_utc=T_REC,
+            )
+        ]
+        rep = rla.evaluate_reuse_ladder(**b_nc)
+        assert rep["verdict"] == "blocked_ladder_violation", cat
+        assert "non_cuttable_rung_skipped_refused" in rep["refusals"], cat
+        assert rep["promotion_eligible"] is False, cat
+        assert rep["denominator"]["non_cuttable_skip_count"] == 1, cat
+
+    # 2. Unknown/garbage skipped-item category yields unknown_incomplete (never complete/promoted).
+    b_unk = _complete_bundle()
+    b_unk["skipped_items"] = [
+        rla.build_skipped_item_record(
+            skipped_id="sk-unk", run_id="run-l1", change_id="ch-1",
+            item_category="zzz_bogus_cat", item_label="Arbitrary omitted helper",
+            reason="Deferred during initial rollout to reduce diff size.",
+            add_when="Re-enable once pilot traffic confirms schema stability.",
+            recorded_at_utc=T_REC,
+        )
+    ]
+    rep_unk = rla.evaluate_reuse_ladder(**b_unk)
+    assert rep_unk["verdict"] == "unknown_incomplete"
+    assert rep_unk["promotion_eligible"] is False
+    assert rep_unk["denominator"]["unknown_skipped_category_count"] == 1
+    assert "unknown_skipped_category" in rep_unk["reasons"]
+
+    # 3. Benign allowlisted cuttable category still completes cleanly.
+    for cat in ("caching", "docs", "formatting", "optimization"):
+        b_ok = _complete_bundle()
+        b_ok["skipped_items"] = [
+            rla.build_skipped_item_record(
+                skipped_id="sk-ok", run_id="run-l1", change_id="ch-1",
+                item_category=cat, item_label="Optional polish pass",
+                reason="Offline batch runs execute once over small manifests.",
+                add_when="Add when repeated workloads exceed 500 records per run.",
+                recorded_at_utc=T_REC,
+            )
+        ]
+        assert rla.evaluate_reuse_ladder(**b_ok)["verdict"] == "complete_minimal_verified", cat
+
+    # 4. creates_new_abstraction=False with implementation_count=1 flagged and downgraded (never silent complete).
+    b_afc = _complete_bundle()
+    b_afc["changes"][0] = rla.build_change_record(
+        change_id="ch-1", run_id="run-l1", target_component="digest_helper",
+        ladder_rung="stdlib_reuse",
+        searched_rungs=["need_eliminated", "existing_codebase_reuse"],
+        evidence_refs=_std_refs_stdlib(),
+        evidence_digest=_dig("afc-1"),
+        creates_new_abstraction=False, implementation_count=1,
+        adds_new_dependency=False, lines_added=4, cuts_non_cuttable=False,
+        recorded_at_utc=T_REC,
+    )
+    rep_afc = rla.evaluate_reuse_ladder(**b_afc)
+    assert rep_afc["verdict"] == "partial_deferred_or_flagged"
+    assert rep_afc["promotion_eligible"] is False
+    assert rep_afc["denominator"]["abstraction_flag_contradiction_count"] == 1
+    assert rep_afc["label_contradicts_shape"] is True
+    assert any("abstraction_flag_contradicts_impl_count" in c for c in rep_afc["contradictions"])
