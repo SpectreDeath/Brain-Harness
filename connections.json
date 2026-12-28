@@ -1,7 +1,7 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 99,
+  "connection_count": 100,
   "updated_at_utc": "2026-12-28T15:00:00Z",
   "roots": [],
   "connections": [
@@ -1056,6 +1056,16 @@
       "description": "Bound fixture harness-portal-hub/fixtures/reuse_ladder_audit_manifest.json",
       "expected_sha256": "ed79cdb5bde50c8b992eb88655b84ee92f621df6aae8bc490a9c520a3f21160d",
       "bound_at_utc": "2026-12-28T16:15:00Z"
+    },
+    {
+      "name": "portal-hub-doc-roundtrip-fidelity-manifest-json",
+      "ref": "conn:portal-hub-doc-roundtrip-fidelity-manifest-json",
+      "kind": "json",
+      "path": "harness-portal-hub/fixtures/doc_roundtrip_fidelity_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-portal-hub/fixtures/doc_roundtrip_fidelity_manifest.json",
+      "expected_sha256": "a7e255af3a4ab6373e2ef3bf5d4328eb05505a84eabe46730c7be047cbc6cb31",
+      "bound_at_utc": "2026-12-28T16:45:00Z"
     }
   ]
 }

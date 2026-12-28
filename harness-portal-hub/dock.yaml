@@ -193,3 +193,13 @@ entrypoints:
         reuse-ladder-audit fixtures/reuse_ladder_audit_manifest.json --detail summary
       workdir: .
       expected_output: Case-ReuseLadderAudit-1
+  doc-roundtrip-fidelity-fixtures:
+    description: Evaluate offline document round-trip fidelity verifier manifest
+      across portal_hub, model_gateway, and policy_compile surfaces with
+      source-rederived KG export.
+    write_path: false
+    steps:
+    - command: python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py
+        doc-roundtrip-fidelity fixtures/doc_roundtrip_fidelity_manifest.json --detail summary
+      workdir: .
+      expected_output: Case-DocRoundtripFidelity-1

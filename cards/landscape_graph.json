@@ -2443,7 +2443,8 @@
         "checkpointed-stream-ingest",
         "anti-rationalization-ledger",
         "edge-provenance-tiers",
-        "reuse-ladder-audit"
+        "reuse-ladder-audit",
+        "doc-roundtrip-fidelity"
       ],
       "domain_tags": [
         "portal",
@@ -9191,6 +9192,17 @@
       "recipe_id": "describe_before_query_kg_chain",
       "path": "recipes/describe_before_query_kg_chain.json",
       "description": "Evaluate offline describe-before-query read-only agent session receipts (read-only tool allowlist by shape, empty allowlist deny-all, describe-before-query schema digest & column verification, gold-first discipline, answer provenance citations, first-class cannot_answer honesty, memory-as-data refusal, and identifier screening) across portal_hub, model_gateway, and policy_compile surfaces and fuse source-rederived verdicts and denominators into the Knowledge Graph.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-portal-hub",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
+      "recipe_id": "doc_roundtrip_fidelity_kg_chain",
+      "path": "recipes/doc_roundtrip_fidelity_kg_chain.json",
+      "description": "Audit offline document round-trip fidelity transforms, part preservation denominators, formula recalc vs spot-check values, structural vs rendered visual inspection, validator repairs, and tracked-change/comment preservation across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and denominators into the Knowledge Graph.",
       "harnesses": [
         "harness-portal-hub",
         "harness-portal-hub",
@@ -16373,5 +16385,5 @@
       }
     }
   ],
-  "landscape_sha256": "2ba3f0ba1759b3456b89740325baf82323d8ec5a002d081dc91b64b5be22d1eb"
+  "landscape_sha256": "561c0f4e2e3407f5ad64b40f7d59931004bf80d80774df160387fd9f1e53a52a"
 }

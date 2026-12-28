@@ -113,6 +113,13 @@ from .reuse_ladder_audit import (
     evaluate_reuse_ladder_manifest,
     run_reuse_ladder_manifest,
 )
+from .doc_roundtrip_fidelity import (
+    DOC_ROUNDTRIP_FACET_SCHEMA,
+    DOC_ROUNDTRIP_MANIFEST_SCHEMA,
+    DOC_ROUNDTRIP_REPORT_SCHEMA,
+    evaluate_doc_roundtrip_manifest,
+    run_doc_roundtrip_manifest,
+)
 from .io_guard import Budgets, TargetFailure, bounded_read_json, canonical_json, sha256_hex
 from .opinions import Opinion, averaging_fuse, cumulative_fuse, discount, from_evidence, from_point_unknown_depth, gate_opinion, vacuous, vacuous_discount
 from .kinetic_actions import VALID_RISK_TIERS, audit_action_catalog, evaluate_kinetic_action
@@ -267,6 +274,11 @@ __all__ = [
     "REUSE_LADDER_REPORT_SCHEMA",
     "evaluate_reuse_ladder_manifest",
     "run_reuse_ladder_manifest",
+    "DOC_ROUNDTRIP_FACET_SCHEMA",
+    "DOC_ROUNDTRIP_MANIFEST_SCHEMA",
+    "DOC_ROUNDTRIP_REPORT_SCHEMA",
+    "evaluate_doc_roundtrip_manifest",
+    "run_doc_roundtrip_manifest",
     "TRAFFIC_CONTRACT_MANIFEST_SCHEMA",
     "TRAFFIC_CONTRACT_REPORT_SCHEMA",
     "evaluate_traffic_contract_manifest",

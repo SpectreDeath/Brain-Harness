@@ -1,0 +1,148 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "doc_roundtrip_fidelity_kg_chain",
+  "description": "Audit offline document round-trip fidelity transforms, part preservation denominators, formula recalc vs spot-check values, structural vs rendered visual inspection, validator repairs, and tracked-change/comment preservation across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and denominators into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify part denominators reconcile, clean recalc claims require spot-checks, rendered inspection stays separate from structural validity, validator repairs are re-validated, annotations are counted, and faithful labels on dropped parts are blocked.",
+    "tags": [
+      "doc-roundtrip-fidelity",
+      "skills2",
+      "fidelity",
+      "spot-check",
+      "rendered-inspect",
+      "portal-hub",
+      "model-gateway",
+      "policy-compile",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-28T16:45:00Z",
+    "last_receipt_id": "compb:18117527f4b17581d2f9dd2bc604b6298dde280d7e641832d6311cd6ba87eb88",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "doc_roundtrip_fidelity",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "doc-roundtrip-fidelity",
+        "conn:portal-hub-doc-roundtrip-fidelity-manifest-json",
+        "--as-of",
+        "2026-12-28T16:45:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "doc_roundtrip_fidelity_summary",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "doc-roundtrip-fidelity",
+        "conn:portal-hub-doc-roundtrip-fidelity-manifest-json",
+        "--as-of",
+        "2026-12-28T16:45:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of document round-trip fidelity verdicts, part/spot-check/render/repair/annotation counts, promotion eligibility, and wired surface projections."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.doc_roundtrip_fidelity.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "fidelity_triples": {
+          "from": "doc_roundtrip_fidelity.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused source-rederived document round-trip fidelity verdicts, part/spot-check/render/repair/annotation counts, live_converter_executed=false, and absence_claimable=false KG triples."
+    }
+  ],
+  "effects_strict": true
+}
