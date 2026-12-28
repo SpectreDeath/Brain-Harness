@@ -1,7 +1,7 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 98,
+  "connection_count": 99,
   "updated_at_utc": "2026-12-28T15:00:00Z",
   "roots": [],
   "connections": [
@@ -1046,6 +1046,16 @@
       "description": "Bound fixture harness-portal-hub/fixtures/edge_provenance_tiers_manifest.json",
       "expected_sha256": "396b15bd34711d63b23feeae4ff920d47866796c7b148f86b225c18a2287d776",
       "bound_at_utc": "2026-12-28T15:30:00Z"
+    },
+    {
+      "name": "portal-hub-reuse-ladder-audit-manifest-json",
+      "ref": "conn:portal-hub-reuse-ladder-audit-manifest-json",
+      "kind": "json",
+      "path": "harness-portal-hub/fixtures/reuse_ladder_audit_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-portal-hub/fixtures/reuse_ladder_audit_manifest.json",
+      "expected_sha256": "ed79cdb5bde50c8b992eb88655b84ee92f621df6aae8bc490a9c520a3f21160d",
+      "bound_at_utc": "2026-12-28T16:15:00Z"
     }
   ]
 }

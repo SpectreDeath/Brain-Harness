@@ -2442,7 +2442,8 @@
         "metric-caveat-semantics",
         "checkpointed-stream-ingest",
         "anti-rationalization-ledger",
-        "edge-provenance-tiers"
+        "edge-provenance-tiers",
+        "reuse-ladder-audit"
       ],
       "domain_tags": [
         "portal",
@@ -9640,6 +9641,17 @@
       ]
     },
     {
+      "recipe_id": "reuse_ladder_audit_kg_chain",
+      "path": "recipes/reuse_ladder_audit_kg_chain.json",
+      "description": "Audit offline reuse ladder rungs, lower-rung search evidence, single-implementation abstractions, deferred shortcut ceilings/triggers, skipped add_when notes, and non-cuttable validation/security/a11y floors across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and denominators into the Knowledge Graph.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-portal-hub",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
       "recipe_id": "session_recall_kg_chain",
       "path": "recipes/session_recall_kg_chain.json",
       "description": "Index raw synthetic sessions from an isolated declared root with zero summarization, verify recall receipts, run fail-closed secret-scan gating, detect stale corpus edits, and fuse ref-and-digest-only KG triples (never passage text).",
@@ -16361,5 +16373,5 @@
       }
     }
   ],
-  "landscape_sha256": "4e1facb6d5368a2f45cd0123f28b442d4d107ed132feb2da2c025cd0ce53000e"
+  "landscape_sha256": "2ba3f0ba1759b3456b89740325baf82323d8ec5a002d081dc91b64b5be22d1eb"
 }

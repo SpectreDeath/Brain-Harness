@@ -1,0 +1,148 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "reuse_ladder_audit_kg_chain",
+  "description": "Audit offline reuse ladder rungs, lower-rung search evidence, single-implementation abstractions, deferred shortcut ceilings/triggers, skipped add_when notes, and non-cuttable validation/security/a11y floors across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and denominators into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify every change walks lower reuse rungs before adding code, single-impl abstractions are flagged, expired deferred shortcuts yield partial, skipped items carry add_when, and validation/security/a11y are never cuttable.",
+    "tags": [
+      "reuse-ladder-audit",
+      "skills2",
+      "simplicity",
+      "deferred-shortcuts",
+      "non-cuttable",
+      "portal-hub",
+      "model-gateway",
+      "policy-compile",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-28T16:15:00Z",
+    "last_receipt_id": "compb:2b4d23a369611c897991b0e3675aad2a453bd12b07e12b56724b09e76aaab2a9",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "reuse_ladder_audit",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "reuse-ladder-audit",
+        "conn:portal-hub-reuse-ladder-audit-manifest-json",
+        "--as-of",
+        "2026-12-28T16:15:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "reuse_ladder_audit_summary",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "reuse-ladder-audit",
+        "conn:portal-hub-reuse-ladder-audit-manifest-json",
+        "--as-of",
+        "2026-12-28T16:15:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of reuse ladder audit verdicts, single-impl/shortcut/non-cuttable/add-when counts, promotion eligibility, and wired surface projections."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.reuse_ladder_audit.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "ladder_triples": {
+          "from": "reuse_ladder_audit.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused source-rederived reuse ladder verdicts, single-impl/shortcut/non-cuttable flags, live_scanner_executed=false, and absence_claimable=false KG triples."
+    }
+  ],
+  "effects_strict": true
+}

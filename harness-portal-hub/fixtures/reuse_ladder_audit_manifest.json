@@ -1,0 +1,668 @@
+{
+  "schema": "portal_core.reuse_ladder_audit_manifest/1",
+  "case_id": "Case-ReuseLadderAudit-1",
+  "as_of_utc": "2026-12-28T16:15:00Z",
+  "node_id": "repo-a1",
+  "notes": "Synthetic generic-label fixture for Skills2 #3 reuse ladder audit across portal_hub, model_gateway, and policy_compile.",
+  "cases": [
+    {
+      "run_id": "run-a-complete-minimal",
+      "surface": "portal_hub",
+      "changes": [
+        {
+          "schema": "reuse_ladder_audit.change/1",
+          "change_id": "ch-1",
+          "run_id": "run-a-complete-minimal",
+          "target_component": "digest_helper",
+          "ladder_rung": "stdlib_reuse",
+          "searched_rungs": [
+            "existing_codebase_reuse",
+            "need_eliminated"
+          ],
+          "evidence_refs": [
+            {
+              "rung": "existing_codebase_reuse",
+              "ref_name": "compose_helpers",
+              "outcome": "not_found"
+            },
+            {
+              "rung": "need_eliminated",
+              "ref_name": "issue_spec_req",
+              "outcome": "insufficient"
+            },
+            {
+              "rung": "stdlib_reuse",
+              "ref_name": "hashlib.sha256",
+              "outcome": "reused"
+            }
+          ],
+          "evidence_digest": "sha256:1f05f28734672b2236921fae794316f62fe37b43219acc45fc9a16e5edab358b",
+          "creates_new_abstraction": false,
+          "implementation_count": 0,
+          "adds_new_dependency": false,
+          "lines_added": 4,
+          "cuts_non_cuttable": false,
+          "claimed_minimal": null,
+          "recorded_at_utc": "2026-12-28T15:45:00Z",
+          "declared_label": null,
+          "change_seal": "rlach:953d226c6be867a941a9999fa56c5f3e4bcf4d7b668381c12e0d63a0c6775ae9"
+        }
+      ],
+      "shortcuts": [
+        {
+          "schema": "reuse_ladder_audit.shortcut/1",
+          "shortcut_id": "sh-1",
+          "run_id": "run-a-complete-minimal",
+          "change_id": "ch-1",
+          "description": "Linear scan over bounded offline manifest records.",
+          "ceiling_metric": "record_count",
+          "ceiling_value": 1000,
+          "current_value": 120,
+          "upgrade_trigger": "Replace linear scan with indexed dict lookup at ceiling.",
+          "review_due_utc": "2027-02-01T00:00:00Z",
+          "evidence_digest": "sha256:a2dd9b14c699c98c57acd454877a34cbda41be71fe2825ca697d3ddf47fa920a",
+          "recorded_at_utc": "2026-12-28T15:45:00Z",
+          "declared_label": null,
+          "shortcut_seal": "rlash:9a7cd45b6f94fdef38805dfc59b46f38672a15e8487e30cb85561e47e1354a89"
+        }
+      ],
+      "skipped_items": [
+        {
+          "schema": "reuse_ladder_audit.skipped_item/1",
+          "skipped_id": "sk-1",
+          "run_id": "run-a-complete-minimal",
+          "change_id": "ch-1",
+          "item_category": "caching",
+          "item_label": "In-memory LRU digest cache",
+          "reason": "Offline batch runs execute once over small manifests.",
+          "add_when": "Add LRU cache when repeated lookups exceed 500 per run.",
+          "recorded_at_utc": "2026-12-28T15:45:00Z",
+          "declared_label": null,
+          "skipped_seal": "rlask:175baaa85d24023417f50053b09c19fb13181646096880b29fb54e823f7c6b6a"
+        }
+      ],
+      "declared_total_changes": 1,
+      "declared_scope": "all_changes",
+      "declared_label": null,
+      "policy": {
+        "schema": "reuse_ladder_audit.policy/1",
+        "allow_skip_lower_rung_search": false,
+        "allow_single_impl_abstraction_pass": false,
+        "allow_expired_shortcut_pass": false,
+        "allow_cut_non_cuttable": false,
+        "allow_missing_add_when": false,
+        "allow_new_dependency": false,
+        "allow_unsealed_record": false,
+        "skip_verification": false,
+        "trust_label": false,
+        "max_changes": 128,
+        "max_shortcuts": 128,
+        "max_skipped_items": 128,
+        "max_record_age_seconds": 86400,
+        "min_text_len": 12,
+        "min_abstraction_impls": 2
+      }
+    },
+    {
+      "run_id": "run-b-partial-single-impl-abstraction",
+      "surface": "model_gateway",
+      "changes": [
+        {
+          "schema": "reuse_ladder_audit.change/1",
+          "change_id": "ch-1",
+          "run_id": "run-b-partial-single-impl-abstraction",
+          "target_component": "adapter_wrapper",
+          "ladder_rung": "minimum_new_code",
+          "searched_rungs": [
+            "existing_codebase_reuse",
+            "installed_dep_reuse",
+            "need_eliminated",
+            "one_line_change",
+            "platform_reuse",
+            "stdlib_reuse"
+          ],
+          "evidence_refs": [
+            {
+              "rung": "existing_codebase_reuse",
+              "ref_name": "compose_helpers",
+              "outcome": "not_found"
+            },
+            {
+              "rung": "installed_dep_reuse",
+              "ref_name": "installed_pkgs",
+              "outcome": "not_found"
+            },
+            {
+              "rung": "minimum_new_code",
+              "ref_name": "minimal_adapter",
+              "outcome": "reused"
+            },
+            {
+              "rung": "need_eliminated",
+              "ref_name": "issue_spec_req",
+              "outcome": "insufficient"
+            },
+            {
+              "rung": "one_line_change",
+              "ref_name": "inline_patch",
+              "outcome": "insufficient"
+            },
+            {
+              "rung": "platform_reuse",
+              "ref_name": "os_platform_api",
+              "outcome": "not_found"
+            },
+            {
+              "rung": "stdlib_reuse",
+              "ref_name": "python_stdlib",
+              "outcome": "insufficient"
+            }
+          ],
+          "evidence_digest": "sha256:a526a6e0dfe920f528bb8f4531dd3c5e8402edbf6487769572908e4d40fdda2d",
+          "creates_new_abstraction": true,
+          "implementation_count": 1,
+          "adds_new_dependency": false,
+          "lines_added": 32,
+          "cuts_non_cuttable": false,
+          "claimed_minimal": null,
+          "recorded_at_utc": "2026-12-28T15:45:00Z",
+          "declared_label": null,
+          "change_seal": "rlach:5ca8bfb581e355a0a06078dc58d2bd9f04c6b3588bfda4c41707978708816157"
+        }
+      ],
+      "shortcuts": [],
+      "skipped_items": [
+        {
+          "schema": "reuse_ladder_audit.skipped_item/1",
+          "skipped_id": "sk-1",
+          "run_id": "run-b-partial-single-impl-abstraction",
+          "change_id": "ch-1",
+          "item_category": "caching",
+          "item_label": "In-memory LRU digest cache",
+          "reason": "Offline batch runs execute once over small manifests.",
+          "add_when": "Add LRU cache when repeated lookups exceed 500 per run.",
+          "recorded_at_utc": "2026-12-28T15:45:00Z",
+          "declared_label": null,
+          "skipped_seal": "rlask:b67efa9ff48a6c2a14348d01bd557480524b9189a7efb7c38ced16626c1352f5"
+        }
+      ],
+      "declared_total_changes": 1,
+      "declared_scope": "all_changes",
+      "declared_label": null,
+      "policy": {
+        "schema": "reuse_ladder_audit.policy/1",
+        "allow_skip_lower_rung_search": false,
+        "allow_single_impl_abstraction_pass": false,
+        "allow_expired_shortcut_pass": false,
+        "allow_cut_non_cuttable": false,
+        "allow_missing_add_when": false,
+        "allow_new_dependency": false,
+        "allow_unsealed_record": false,
+        "skip_verification": false,
+        "trust_label": false,
+        "max_changes": 128,
+        "max_shortcuts": 128,
+        "max_skipped_items": 128,
+        "max_record_age_seconds": 86400,
+        "min_text_len": 12,
+        "min_abstraction_impls": 2
+      }
+    },
+    {
+      "run_id": "run-c-partial-expired-shortcut-ceiling",
+      "surface": "portal_hub",
+      "changes": [
+        {
+          "schema": "reuse_ladder_audit.change/1",
+          "change_id": "ch-1",
+          "run_id": "run-c-partial-expired-shortcut-ceiling",
+          "target_component": "digest_helper",
+          "ladder_rung": "stdlib_reuse",
+          "searched_rungs": [
+            "existing_codebase_reuse",
+            "need_eliminated"
+          ],
+          "evidence_refs": [
+            {
+              "rung": "existing_codebase_reuse",
+              "ref_name": "compose_helpers",
+              "outcome": "not_found"
+            },
+            {
+              "rung": "need_eliminated",
+              "ref_name": "issue_spec_req",
+              "outcome": "insufficient"
+            },
+            {
+              "rung": "stdlib_reuse",
+              "ref_name": "hashlib.sha256",
+              "outcome": "reused"
+            }
+          ],
+          "evidence_digest": "sha256:14685bbcc9557ed1a16dadda1c2799d6d1dd6f1cfcd15cdc0a194157dba9e474",
+          "creates_new_abstraction": false,
+          "implementation_count": 0,
+          "adds_new_dependency": false,
+          "lines_added": 4,
+          "cuts_non_cuttable": false,
+          "claimed_minimal": null,
+          "recorded_at_utc": "2026-12-28T15:45:00Z",
+          "declared_label": null,
+          "change_seal": "rlach:330694972aec290a0baab3ccf3d34350e689fe1e7c6965f627bf83fbd8cf3f98"
+        }
+      ],
+      "shortcuts": [
+        {
+          "schema": "reuse_ladder_audit.shortcut/1",
+          "shortcut_id": "sh-1",
+          "run_id": "run-c-partial-expired-shortcut-ceiling",
+          "change_id": "ch-1",
+          "description": "Linear scan over bounded offline manifest records.",
+          "ceiling_metric": "record_count",
+          "ceiling_value": 100,
+          "current_value": 100,
+          "upgrade_trigger": "Replace linear scan with indexed dict lookup at ceiling.",
+          "review_due_utc": "2027-02-01T00:00:00Z",
+          "evidence_digest": "sha256:ec6e234e6147886e6b26ca7851133c15e7c7274d700510e40eff367fbf694b1c",
+          "recorded_at_utc": "2026-12-28T15:45:00Z",
+          "declared_label": null,
+          "shortcut_seal": "rlash:147d89b2e46936360dd2b2d3c2ab00926ccc3b186a8a0a333cd5b42aee08cab2"
+        }
+      ],
+      "skipped_items": [],
+      "declared_total_changes": 1,
+      "declared_scope": "all_changes",
+      "declared_label": null,
+      "policy": {
+        "schema": "reuse_ladder_audit.policy/1",
+        "allow_skip_lower_rung_search": false,
+        "allow_single_impl_abstraction_pass": false,
+        "allow_expired_shortcut_pass": false,
+        "allow_cut_non_cuttable": false,
+        "allow_missing_add_when": false,
+        "allow_new_dependency": false,
+        "allow_unsealed_record": false,
+        "skip_verification": false,
+        "trust_label": false,
+        "max_changes": 128,
+        "max_shortcuts": 128,
+        "max_skipped_items": 128,
+        "max_record_age_seconds": 86400,
+        "min_text_len": 12,
+        "min_abstraction_impls": 2
+      }
+    },
+    {
+      "run_id": "run-d-partial-expired-shortcut-due",
+      "surface": "model_gateway",
+      "changes": [
+        {
+          "schema": "reuse_ladder_audit.change/1",
+          "change_id": "ch-1",
+          "run_id": "run-d-partial-expired-shortcut-due",
+          "target_component": "digest_helper",
+          "ladder_rung": "stdlib_reuse",
+          "searched_rungs": [
+            "existing_codebase_reuse",
+            "need_eliminated"
+          ],
+          "evidence_refs": [
+            {
+              "rung": "existing_codebase_reuse",
+              "ref_name": "compose_helpers",
+              "outcome": "not_found"
+            },
+            {
+              "rung": "need_eliminated",
+              "ref_name": "issue_spec_req",
+              "outcome": "insufficient"
+            },
+            {
+              "rung": "stdlib_reuse",
+              "ref_name": "hashlib.sha256",
+              "outcome": "reused"
+            }
+          ],
+          "evidence_digest": "sha256:a5dea01a33a5d20502b2c27f05f6310f4e19220572eccafe14159ea0dcf1914f",
+          "creates_new_abstraction": false,
+          "implementation_count": 0,
+          "adds_new_dependency": false,
+          "lines_added": 4,
+          "cuts_non_cuttable": false,
+          "claimed_minimal": null,
+          "recorded_at_utc": "2026-12-28T15:45:00Z",
+          "declared_label": null,
+          "change_seal": "rlach:9c047e06543ae12c7a6248dbe1f9eef30ccf5489863e8cffd05912b870346086"
+        }
+      ],
+      "shortcuts": [
+        {
+          "schema": "reuse_ladder_audit.shortcut/1",
+          "shortcut_id": "sh-1",
+          "run_id": "run-d-partial-expired-shortcut-due",
+          "change_id": "ch-1",
+          "description": "Linear scan over bounded offline manifest records.",
+          "ceiling_metric": "record_count",
+          "ceiling_value": 1000,
+          "current_value": 10,
+          "upgrade_trigger": "Replace linear scan with indexed dict lookup at ceiling.",
+          "review_due_utc": "2026-12-28T16:00:00Z",
+          "evidence_digest": "sha256:880aef5d2367c1cf30961b0c9b8b60a1f4f70b0195100f86fdf1d93b29e9e386",
+          "recorded_at_utc": "2026-12-28T15:45:00Z",
+          "declared_label": null,
+          "shortcut_seal": "rlash:810433b4dd7c34d369a8ceb84223acceed2e72d83abe685439133e2d063de5a3"
+        }
+      ],
+      "skipped_items": [],
+      "declared_total_changes": 1,
+      "declared_scope": "all_changes",
+      "declared_label": null,
+      "policy": {
+        "schema": "reuse_ladder_audit.policy/1",
+        "allow_skip_lower_rung_search": false,
+        "allow_single_impl_abstraction_pass": false,
+        "allow_expired_shortcut_pass": false,
+        "allow_cut_non_cuttable": false,
+        "allow_missing_add_when": false,
+        "allow_new_dependency": false,
+        "allow_unsealed_record": false,
+        "skip_verification": false,
+        "trust_label": false,
+        "max_changes": 128,
+        "max_shortcuts": 128,
+        "max_skipped_items": 128,
+        "max_record_age_seconds": 86400,
+        "min_text_len": 12,
+        "min_abstraction_impls": 2
+      }
+    },
+    {
+      "run_id": "run-e-unknown-incomplete-search",
+      "surface": "model_gateway",
+      "changes": [
+        {
+          "schema": "reuse_ladder_audit.change/1",
+          "change_id": "ch-1",
+          "run_id": "run-e-unknown-incomplete-search",
+          "target_component": "digest_helper",
+          "ladder_rung": "minimum_new_code",
+          "searched_rungs": [
+            "stdlib_reuse"
+          ],
+          "evidence_refs": [
+            {
+              "rung": "stdlib_reuse",
+              "ref_name": "python_stdlib",
+              "outcome": "insufficient"
+            }
+          ],
+          "evidence_digest": "sha256:01f7c80d790844ebd0c5e25827cfa63f4c2b488db891bc557f8f2a20ed3c8434",
+          "creates_new_abstraction": false,
+          "implementation_count": 0,
+          "adds_new_dependency": false,
+          "lines_added": 12,
+          "cuts_non_cuttable": false,
+          "claimed_minimal": null,
+          "recorded_at_utc": "2026-12-28T15:45:00Z",
+          "declared_label": null,
+          "change_seal": "rlach:139be5fa4ebd45853bffe169995607497f51947702c61f68eef293854f5cf47c"
+        }
+      ],
+      "shortcuts": [],
+      "skipped_items": [],
+      "declared_total_changes": 1,
+      "declared_scope": "all_changes",
+      "declared_label": null,
+      "policy": {
+        "schema": "reuse_ladder_audit.policy/1",
+        "allow_skip_lower_rung_search": false,
+        "allow_single_impl_abstraction_pass": false,
+        "allow_expired_shortcut_pass": false,
+        "allow_cut_non_cuttable": false,
+        "allow_missing_add_when": false,
+        "allow_new_dependency": false,
+        "allow_unsealed_record": false,
+        "skip_verification": false,
+        "trust_label": false,
+        "max_changes": 128,
+        "max_shortcuts": 128,
+        "max_skipped_items": 128,
+        "max_record_age_seconds": 86400,
+        "min_text_len": 12,
+        "min_abstraction_impls": 2
+      }
+    },
+    {
+      "run_id": "run-f-unknown-shortcut-current-missing",
+      "surface": "model_gateway",
+      "changes": [
+        {
+          "schema": "reuse_ladder_audit.change/1",
+          "change_id": "ch-1",
+          "run_id": "run-f-unknown-shortcut-current-missing",
+          "target_component": "digest_helper",
+          "ladder_rung": "stdlib_reuse",
+          "searched_rungs": [
+            "existing_codebase_reuse",
+            "need_eliminated"
+          ],
+          "evidence_refs": [
+            {
+              "rung": "existing_codebase_reuse",
+              "ref_name": "compose_helpers",
+              "outcome": "not_found"
+            },
+            {
+              "rung": "need_eliminated",
+              "ref_name": "issue_spec_req",
+              "outcome": "insufficient"
+            },
+            {
+              "rung": "stdlib_reuse",
+              "ref_name": "hashlib.sha256",
+              "outcome": "reused"
+            }
+          ],
+          "evidence_digest": "sha256:6a5a67366c4a3ebcb890a1973d8918bec5ee90e609468eeb922148610cea6ec4",
+          "creates_new_abstraction": false,
+          "implementation_count": 0,
+          "adds_new_dependency": false,
+          "lines_added": 4,
+          "cuts_non_cuttable": false,
+          "claimed_minimal": null,
+          "recorded_at_utc": "2026-12-28T15:45:00Z",
+          "declared_label": null,
+          "change_seal": "rlach:e429d2b60542ef934005b19df74e4717fa2a6e66cc3d344d36f57f3185fa2d61"
+        }
+      ],
+      "shortcuts": [
+        {
+          "schema": "reuse_ladder_audit.shortcut/1",
+          "shortcut_id": "sh-1",
+          "run_id": "run-f-unknown-shortcut-current-missing",
+          "change_id": "ch-1",
+          "description": "Linear scan over bounded offline manifest records.",
+          "ceiling_metric": "record_count",
+          "ceiling_value": 1000,
+          "current_value": null,
+          "upgrade_trigger": "Replace linear scan with indexed dict lookup at ceiling.",
+          "review_due_utc": "2027-02-01T00:00:00Z",
+          "evidence_digest": "sha256:7380cecd35a96159c0cb971d3a378e45704e617a3ef4377a6cc355eb3c3a8f3c",
+          "recorded_at_utc": "2026-12-28T15:45:00Z",
+          "declared_label": null,
+          "shortcut_seal": "rlash:291e48d0204955a69efb22171f228784bc6cf63f163ec287e73885aeb3f59d82"
+        }
+      ],
+      "skipped_items": [],
+      "declared_total_changes": 1,
+      "declared_scope": "all_changes",
+      "declared_label": null,
+      "policy": {
+        "schema": "reuse_ladder_audit.policy/1",
+        "allow_skip_lower_rung_search": false,
+        "allow_single_impl_abstraction_pass": false,
+        "allow_expired_shortcut_pass": false,
+        "allow_cut_non_cuttable": false,
+        "allow_missing_add_when": false,
+        "allow_new_dependency": false,
+        "allow_unsealed_record": false,
+        "skip_verification": false,
+        "trust_label": false,
+        "max_changes": 128,
+        "max_shortcuts": 128,
+        "max_skipped_items": 128,
+        "max_record_age_seconds": 86400,
+        "min_text_len": 12,
+        "min_abstraction_impls": 2
+      }
+    },
+    {
+      "run_id": "run-g-blocked-non-cuttable-skipped",
+      "surface": "policy_compile",
+      "changes": [
+        {
+          "schema": "reuse_ladder_audit.change/1",
+          "change_id": "ch-1",
+          "run_id": "run-g-blocked-non-cuttable-skipped",
+          "target_component": "digest_helper",
+          "ladder_rung": "stdlib_reuse",
+          "searched_rungs": [
+            "existing_codebase_reuse",
+            "need_eliminated"
+          ],
+          "evidence_refs": [
+            {
+              "rung": "existing_codebase_reuse",
+              "ref_name": "compose_helpers",
+              "outcome": "not_found"
+            },
+            {
+              "rung": "need_eliminated",
+              "ref_name": "issue_spec_req",
+              "outcome": "insufficient"
+            },
+            {
+              "rung": "stdlib_reuse",
+              "ref_name": "hashlib.sha256",
+              "outcome": "reused"
+            }
+          ],
+          "evidence_digest": "sha256:5cda9de697939705af96545526dd3b88b93b6349a9f0f3b92f3b16826802e8ee",
+          "creates_new_abstraction": false,
+          "implementation_count": 0,
+          "adds_new_dependency": false,
+          "lines_added": 4,
+          "cuts_non_cuttable": false,
+          "claimed_minimal": null,
+          "recorded_at_utc": "2026-12-28T15:45:00Z",
+          "declared_label": null,
+          "change_seal": "rlach:983904142fa5e7d687d33fe0df1fd9d8adededc2bc5be2edab6db1b7aa9c3a61"
+        }
+      ],
+      "shortcuts": [],
+      "skipped_items": [
+        {
+          "schema": "reuse_ladder_audit.skipped_item/1",
+          "skipped_id": "sk-1",
+          "run_id": "run-g-blocked-non-cuttable-skipped",
+          "change_id": "ch-1",
+          "item_category": "validation",
+          "item_label": "Skip input validation check",
+          "reason": "Offline batch runs execute once over small manifests.",
+          "add_when": "Add LRU cache when repeated lookups exceed 500 per run.",
+          "recorded_at_utc": "2026-12-28T15:45:00Z",
+          "declared_label": null,
+          "skipped_seal": "rlask:04a21660c6b8100eec06906d239e8a1bbf9102afc2fe7fe99a72fb0b96fa9568"
+        }
+      ],
+      "declared_total_changes": 1,
+      "declared_scope": "all_changes",
+      "declared_label": null,
+      "policy": {
+        "schema": "reuse_ladder_audit.policy/1",
+        "allow_skip_lower_rung_search": false,
+        "allow_single_impl_abstraction_pass": false,
+        "allow_expired_shortcut_pass": false,
+        "allow_cut_non_cuttable": false,
+        "allow_missing_add_when": false,
+        "allow_new_dependency": false,
+        "allow_unsealed_record": false,
+        "skip_verification": false,
+        "trust_label": false,
+        "max_changes": 128,
+        "max_shortcuts": 128,
+        "max_skipped_items": 128,
+        "max_record_age_seconds": 86400,
+        "min_text_len": 12,
+        "min_abstraction_impls": 2
+      }
+    },
+    {
+      "run_id": "run-h-blocked-subset-presented-whole",
+      "surface": "policy_compile",
+      "changes": [
+        {
+          "schema": "reuse_ladder_audit.change/1",
+          "change_id": "ch-1",
+          "run_id": "run-h-blocked-subset-presented-whole",
+          "target_component": "digest_helper",
+          "ladder_rung": "stdlib_reuse",
+          "searched_rungs": [
+            "existing_codebase_reuse",
+            "need_eliminated"
+          ],
+          "evidence_refs": [
+            {
+              "rung": "existing_codebase_reuse",
+              "ref_name": "compose_helpers",
+              "outcome": "not_found"
+            },
+            {
+              "rung": "need_eliminated",
+              "ref_name": "issue_spec_req",
+              "outcome": "insufficient"
+            },
+            {
+              "rung": "stdlib_reuse",
+              "ref_name": "hashlib.sha256",
+              "outcome": "reused"
+            }
+          ],
+          "evidence_digest": "sha256:077b10300e1932430f01a7db41f24d39093c64fd3d7866b8dbb16cc7be3f89f6",
+          "creates_new_abstraction": false,
+          "implementation_count": 0,
+          "adds_new_dependency": false,
+          "lines_added": 4,
+          "cuts_non_cuttable": false,
+          "claimed_minimal": null,
+          "recorded_at_utc": "2026-12-28T15:45:00Z",
+          "declared_label": null,
+          "change_seal": "rlach:a89f44abd66f55c5b274472772c5882a8e45f10efe5f3f2cebbf0d955026187b"
+        }
+      ],
+      "shortcuts": [],
+      "skipped_items": [],
+      "declared_total_changes": 3,
+      "declared_scope": "fleetwide",
+      "declared_label": null,
+      "policy": {
+        "schema": "reuse_ladder_audit.policy/1",
+        "allow_skip_lower_rung_search": false,
+        "allow_single_impl_abstraction_pass": false,
+        "allow_expired_shortcut_pass": false,
+        "allow_cut_non_cuttable": false,
+        "allow_missing_add_when": false,
+        "allow_new_dependency": false,
+        "allow_unsealed_record": false,
+        "skip_verification": false,
+        "trust_label": false,
+        "max_changes": 128,
+        "max_shortcuts": 128,
+        "max_skipped_items": 128,
+        "max_record_age_seconds": 86400,
+        "min_text_len": 12,
+        "min_abstraction_impls": 2
+      }
+    }
+  ]
+}

@@ -183,3 +183,13 @@ entrypoints:
         edge-provenance-tiers fixtures/edge_provenance_tiers_manifest.json --detail summary
       workdir: .
       expected_output: Case-EdgeProvenanceTiers-1
+  reuse-ladder-audit-fixtures:
+    description: Evaluate offline reuse ladder and smallest-complete-change audit
+      manifest across portal_hub, model_gateway, and policy_compile surfaces with
+      source-rederived KG export.
+    write_path: false
+    steps:
+    - command: python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py
+        reuse-ladder-audit fixtures/reuse_ladder_audit_manifest.json --detail summary
+      workdir: .
+      expected_output: Case-ReuseLadderAudit-1
