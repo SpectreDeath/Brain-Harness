@@ -282,6 +282,7 @@ PROVENANCE_LIMITATIONS: tuple[str, ...] = (
     "Concept inspired by separating deterministic parse from semantic passes, classifying edges extracted/inferred/ambiguous with human review queue, linking why-comments as nodes, and deriving god-node/surprising-connection views; no external code or text is copied and no external product is adopted.",
     "No-source verify/projection paths are explicitly labeled seal_and_shape_only_not_source_rederived (source_binding_verified=false) and never promoted to source_rederived. Internal cross-checks verify denominator, review-queue, god-node, surprising-connection, policy-floor, and verdict invariants; within policy bounds, a self-consistently re-sealed no-source forgery with swapped valid-format IDs or omitted raw records cannot be distinguished without source records (source re-derivation rejects all of them).",
     "Identifier-shaped tokens (emails, user@host, extended-TLD hostnames, common bare hostnames with host-prefix and digits, /home/<user>/, /Users/<user>/, Windows user paths, URLs, MACs, UUIDs, SSNs, phones, IPs) in labels, source refs, rationale texts, or IDs are refused (identifier_shaped_token_refused) and redacted across report, KG triples, and projections. Arbitrary single-word private hostnames without common prefixes/digits remain a heuristic residual.",
+    "Semantic edge deduplication enforces uniqueness on (source_node_id, target_node_id, edge_kind) regardless of edge_id or digest (duplicate_semantic_edge_refused); duplicates never inflate support, denominator, god-node degree, or surprising-connection counts. Source spans must bind to the source node's declared source_file (rationale edges bind to the rationale node span or target source_file); mismatches stay unknown and never read complete. Self-loop edges (source_node_id == target_node_id) are refused (self_loop_edge_refused) and excluded from support, degree, and promotion.",
     "max_nodes is bounded to [1, 1024], max_rationale_nodes to [1, 512], max_edges to [1, 2048], max_record_age_seconds to [60, 604800], min_extracted_confidence_bps to [9000, 10000], min_inferred_confidence_bps to [5000, 9999] (strictly below min_extracted_confidence_bps), god_node_degree_threshold to [2, 1000], and min_rationale_text_len to [8, 256]; null policy resolves strictly to bounded DEFAULT_POLICY (never weaker).",
 )
 
@@ -446,6 +447,8 @@ REQUIRED_DENOMINATOR_KEYS: frozenset[str] = frozenset(
         "edge_record_count",
         "unique_edge_count",
         "duplicate_edge_count",
+        "duplicate_semantic_edge_count",
+        "self_loop_edge_count",
         "declared_total_edges",
         "extracted_edge_count",
         "inferred_edge_count",
@@ -504,7 +507,9 @@ REQUIRED_EDGE_AUDIT_KEYS: frozenset[str] = frozenset(
         "in_review_queue",
         "endpoints_valid",
         "is_rationale_edge",
+        "is_self_loop",
         "source_span_present",
+        "source_span_bound",
         "evidence_digest_present",
         "confidence_bps",
         "candidate_count",
@@ -642,6 +647,13 @@ def strict_loads(raw: str) -> Any:
 
 def _norm_key(val: str) -> str:
     return re.sub(r"[^a-z0-9]", "", val.lower())
+
+
+def _norm_file_ref(val: str) -> str:
+    s = val.strip().replace("\\", "/")
+    while s.startswith("./"):
+        s = s[2:]
+    return s
 
 
 def _is_whole_scope(scope: str | None) -> bool:
@@ -1304,6 +1316,8 @@ def evaluate_edge_provenance(
     duplicate_node_count = 0
     duplicate_rationale_node_count = 0
     duplicate_edge_count = 0
+    duplicate_semantic_edge_count = 0
+    self_loop_edge_count = 0
     is_stale = False
 
     def _check_freshness(ts_str: str | None, label: str) -> bool:
@@ -1399,6 +1413,13 @@ def evaluate_edge_provenance(
             missing_gate_count += 1
             reasons.append("rationale_missing_target_node")
             contradictions.append(f"rationale_missing_target_node:{red_rid}:{red_tid}")
+        elif r["source_span"] is not None:
+            tgt_sf = _norm_file_ref(nodes_by_id[r["target_node_id"]]["source_file"])
+            rat_sf = _norm_file_ref(r["source_span"]["file_ref"])
+            if rat_sf != tgt_sf:
+                missing_gate_count += 1
+                reasons.append("rationale_span_target_file_mismatch")
+                contradictions.append(f"rationale_span_target_file_mismatch:{red_rid}:{rat_sf}!={tgt_sf}")
         rats_by_id[rid_tok] = {
             **r,
             "red_rationale_id": red_rid,
@@ -1410,6 +1431,7 @@ def evaluate_edge_provenance(
 
     # 3. Audit edges — tier derived strictly from extraction method shape!
     seen_edge_ids: set[str] = set()
+    seen_semantic_edges: dict[tuple[str, str, str], str] = {}
     edge_audits: list[dict[str, Any]] = []
     review_queue: list[dict[str, Any]] = []
 
@@ -1440,6 +1462,14 @@ def evaluate_edge_provenance(
             continue
         seen_edge_ids.add(eid)
 
+        sem_key = (e["source_node_id"], e["target_node_id"], e["edge_kind"])
+        if sem_key in seen_semantic_edges:
+            duplicate_semantic_edge_count += 1
+            refusals.append("duplicate_semantic_edge_refused")
+            contradictions.append(f"duplicate_semantic_edge:{red_eid}:same_as:{seen_semantic_edges[sem_key]}")
+            continue
+        seen_semantic_edges[sem_key] = red_eid
+
         edge_fresh = _check_freshness(e["recorded_at_utc"], f"edge.{eid}")
         cross_run = eff_rid is not None and e["run_id"] != eff_rid
         if cross_run:
@@ -1448,6 +1478,11 @@ def evaluate_edge_provenance(
 
         ek = e["edge_kind"]
         is_rat_edge = ek in RATIONALE_EDGE_KINDS
+        is_self_loop = (not is_rat_edge) and (e["source_node_id"] == e["target_node_id"])
+        if is_self_loop:
+            self_loop_edge_count += 1
+            refusals.append("self_loop_edge_refused")
+            contradictions.append(f"self_loop_edge:{red_eid}:{red_src}")
         if ek not in ALLOWED_EDGE_KINDS:
             missing_gate_count += 1
             reasons.append("unknown_edge_kind")
@@ -1480,6 +1515,25 @@ def evaluate_edge_provenance(
         method = e["extraction_method"]
         parser_kind = e["parser_kind"]
         span_ok = e["source_span"] is not None
+        span_bound = False
+        if span_ok and endpoints_valid:
+            assert e["source_span"] is not None
+            edge_sf = _norm_file_ref(e["source_span"]["file_ref"])
+            if is_rat_edge:
+                r_obj = rats_by_id[src_id]
+                expected_sf = (
+                    _norm_file_ref(r_obj["source_span"]["file_ref"])
+                    if r_obj["source_span"] is not None
+                    else _norm_file_ref(nodes_by_id[tgt_id]["source_file"])
+                )
+            else:
+                expected_sf = _norm_file_ref(nodes_by_id[src_id]["source_file"])
+            if edge_sf == expected_sf:
+                span_bound = True
+            else:
+                missing_gate_count += 1
+                reasons.append("edge_span_source_file_mismatch")
+                contradictions.append(f"edge_span_source_file_mismatch:{red_eid}:{edge_sf}!={expected_sf}")
         dig = e["evidence_digest"]
         dig_deg = dig is not None and _is_degenerate_sha256(dig)
         dig_ok = dig is not None and not dig_deg
@@ -1507,10 +1561,11 @@ def evaluate_edge_provenance(
             if parser_kind != "deterministic_parser":
                 derived_tier = "inferred"
                 contradictions.append(f"method_parser_mismatch:{red_eid}:{method}:{parser_kind}")
-            elif not span_ok or not dig_ok:
+            elif not span_ok or not dig_ok or not span_bound:
                 derived_tier = "unknown"
-                missing_gate_count += 1
-                reasons.append("deterministic_edge_missing_span_or_digest")
+                if not span_ok or not dig_ok:
+                    missing_gate_count += 1
+                    reasons.append("deterministic_edge_missing_span_or_digest")
             elif conf is not None and conf < eff_policy["min_extracted_confidence_bps"]:
                 derived_tier = "inferred"
                 contradictions.append(f"confidence_below_extracted_floor:{red_eid}:{conf}")
@@ -1519,10 +1574,11 @@ def evaluate_edge_provenance(
         elif method in INFERRED_METHODS:
             if parser_kind == "deterministic_parser":
                 contradictions.append(f"inferred_method_claimed_deterministic:{red_eid}:{method}")
-            if not dig_ok:
+            if not dig_ok or (span_ok and endpoints_valid and not span_bound):
                 derived_tier = "unknown"
-                missing_gate_count += 1
-                reasons.append("inferred_edge_missing_evidence_digest")
+                if not dig_ok:
+                    missing_gate_count += 1
+                    reasons.append("inferred_edge_missing_evidence_digest")
             else:
                 derived_tier = "inferred"
         else:
@@ -1558,6 +1614,8 @@ def evaluate_edge_provenance(
         support_eligible = (
             derived_tier == "extracted"
             and endpoints_valid
+            and span_bound
+            and not is_self_loop
             and not cross_run
             and edge_fresh
             and e["edge_seal"] is not None
@@ -1582,7 +1640,7 @@ def evaluate_edge_provenance(
                 }
             )
 
-        if not is_rat_edge:
+        if not is_rat_edge and not is_self_loop:
             for endpoint_id in (src_id, tgt_id):
                 if endpoint_id in nodes_by_id:
                     if derived_tier == "extracted":
@@ -1608,7 +1666,9 @@ def evaluate_edge_provenance(
                 "in_review_queue": in_review_queue,
                 "endpoints_valid": endpoints_valid,
                 "is_rationale_edge": is_rat_edge,
+                "is_self_loop": is_self_loop,
                 "source_span_present": span_ok,
+                "source_span_bound": span_bound,
                 "evidence_digest_present": dig_ok,
                 "confidence_bps": conf,
                 "candidate_count": cand,
@@ -1793,6 +1853,8 @@ def evaluate_edge_provenance(
         "edge_record_count": len(norm_edges),
         "unique_edge_count": unique_edge_count,
         "duplicate_edge_count": duplicate_edge_count,
+        "duplicate_semantic_edge_count": duplicate_semantic_edge_count,
+        "self_loop_edge_count": self_loop_edge_count,
         "declared_total_edges": decl_total if decl_total is not None else 0,
         "extracted_edge_count": extracted_edge_count,
         "inferred_edge_count": inferred_edge_count,
@@ -1954,12 +2016,14 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
         if ra["linked_by_edge"] is False:
             r_unlinked += 1
 
-    e_ext = e_inf = e_amb = e_unk = e_sup = e_rq = 0
+    e_ext = e_inf = e_amb = e_unk = e_sup = e_rq = e_self = 0
     for ea in ea_list:
         if not isinstance(ea, Mapping) or set(ea.keys()) != REQUIRED_EDGE_AUDIT_KEYS:
             raise EdgeProvenanceFailure("missing_report_fields", "edge_audit missing/unknown keys")
         if ea["absence_claimable"] is not False:
             raise EdgeProvenanceFailure("invariant_violation", "edge_audit.absence_claimable must be false")
+        if ea["is_self_loop"] is True:
+            e_self += 1
         dt = ea["derived_tier"]
         if dt not in VALID_DERIVED_TIERS:
             raise EdgeProvenanceFailure("invalid_tier", f"Invalid derived_tier: {dt!r}")
@@ -1972,8 +2036,8 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
         else:
             e_unk += 1
         if ea["support_eligible"] is True:
-            if dt != "extracted":
-                raise EdgeProvenanceFailure("invariant_violation", "non-extracted edge cannot be support_eligible")
+            if dt != "extracted" or ea["source_span_bound"] is not True or ea["is_self_loop"] is not False:
+                raise EdgeProvenanceFailure("invariant_violation", "non-extracted, unbound-span, or self-loop edge cannot be support_eligible")
             e_sup += 1
         if ea["in_review_queue"] is True:
             if dt != "ambiguous" or ea["support_eligible"] is True:
@@ -2011,8 +2075,15 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
         raise EdgeProvenanceFailure("rederivation_mismatch", "rationale_audits disagrees with denominator")
     if len(ea_list) != denom["unique_edge_count"]:
         raise EdgeProvenanceFailure("rederivation_mismatch", "edge_audits disagrees with unique_edge_count")
-    if denom["unique_edge_count"] + denom["duplicate_edge_count"] != denom["edge_record_count"]:
-        raise EdgeProvenanceFailure("rederivation_mismatch", "edge_record_count disagrees with unique + duplicate")
+    if (
+        denom["unique_edge_count"]
+        + denom["duplicate_edge_count"]
+        + denom["duplicate_semantic_edge_count"]
+        != denom["edge_record_count"]
+    ):
+        raise EdgeProvenanceFailure("rederivation_mismatch", "edge_record_count disagrees with unique + duplicate + semantic duplicate")
+    if e_self != denom["self_loop_edge_count"]:
+        raise EdgeProvenanceFailure("rederivation_mismatch", "self_loop_edge_count disagrees with edge_audits")
     if (e_ext, e_inf, e_amb, e_unk, e_sup) != (
         denom["extracted_edge_count"],
         denom["inferred_edge_count"],
@@ -2056,6 +2127,8 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
             or denom["unlinked_rationale_count"] > 0
             or denom["missing_gate_count"] > 0
             or denom["future_record_count"] > 0
+            or denom["duplicate_semantic_edge_count"] > 0
+            or denom["self_loop_edge_count"] > 0
             or not na_list
             or not ea_list
         ):

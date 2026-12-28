@@ -407,3 +407,102 @@ def test_forgery_reseal_replay_and_export_verification() -> None:
     kg_src = ept.export_edge_provenance_kg_triples(rep_ok, verify_source=b_ok)
     assert kg_src["export_verification"] == "source_rederived"
     assert kg_src["absence_claimable"] is False
+
+
+def test_item0_duplicate_semantic_edges_span_binding_and_self_loop() -> None:
+    # 1. Duplicate semantic edges (same source/target/kind under different edge_ids & digests) cannot inflate god-node degree or support.
+    b_dup_sem = _complete_extracted_bundle()
+    b_dup_sem["edges"] = [b_dup_sem["edges"][0], b_dup_sem["edges"][3]]
+    for i in range(1, 5):
+        b_dup_sem["edges"].append(
+            ept.build_edge_record(
+                edge_id=f"ed-pad-{i}", run_id="run-e1", source_node_id="node-mod-a", target_node_id="node-mod-b",
+                edge_kind="imports", extraction_method="ast_import", parser_kind="deterministic_parser",
+                source_span=_span("pkg/mod_a.py", 10 + i, 12 + i), evidence_digest=_dig(f"pad-{i}"),
+                confidence_bps=10000, candidate_count=1, recorded_at_utc=T_REC,
+            )
+        )
+    b_dup_sem["declared_total_edges"] = 2
+    rep_ds = ept.evaluate_edge_provenance(**b_dup_sem)
+    assert rep_ds["verdict"] == "blocked_provenance_violation"
+    assert "duplicate_semantic_edge_refused" in rep_ds["refusals"]
+    assert rep_ds["denominator"]["duplicate_semantic_edge_count"] == 4
+    assert rep_ds["denominator"]["unique_edge_count"] == 2
+    assert rep_ds["denominator"]["support_edge_count"] == 0
+    assert rep_ds["god_node_report"]["god_node_count"] == 0
+    # Node degree derives strictly from deduplicated semantic edges (1, never 5).
+    by_nid = {na["node_id"]: na for na in rep_ds["node_audits"]}
+    assert by_nid["node-mod-a"]["extracted_degree"] == 1
+    assert by_nid["node-mod-b"]["extracted_degree"] == 1
+
+    # 2. Unrelated source_span.file_ref (not matching source node's source_file) cannot read complete.
+    b_span = _complete_extracted_bundle()
+    b_span["edges"][0] = ept.build_edge_record(
+        edge_id="ed-1", run_id="run-e1", source_node_id="node-mod-a", target_node_id="node-mod-b",
+        edge_kind="imports", extraction_method="ast_import", parser_kind="deterministic_parser",
+        source_span=_span("unrelated/other.py", 10, 12), evidence_digest=_dig("run-e1:ed1"),
+        confidence_bps=10000, candidate_count=1, recorded_at_utc=T_REC,
+    )
+    rep_sp = ept.evaluate_edge_provenance(**b_span)
+    assert rep_sp["verdict"] == "unknown_incomplete"
+    assert rep_sp["promotion_eligible"] is False
+    assert "edge_span_source_file_mismatch" in rep_sp["reasons"]
+    ed1 = next(ea for ea in rep_sp["edge_audits"] if ea["edge_id"] == "ed-1")
+    assert ed1["source_span_bound"] is False
+    assert ed1["support_eligible"] is False
+
+    # Rationale span mismatched against target node source_file => unknown_incomplete.
+    b_rspan = _complete_extracted_bundle()
+    b_rspan["rationale_nodes"][0] = ept.build_rationale_node_record(
+        rationale_id="rat-why-1", run_id="run-e1", target_node_id="node-mod-a",
+        rationale_kind="why_comment",
+        rationale_text="Preserve deterministic parse separation before optional semantic pass.",
+        source_span=_span("wrong/other.py", 1, 5), evidence_digest=_dig("run-e1:rat1"),
+        recorded_at_utc=T_REC,
+    )
+    rep_rsp = ept.evaluate_edge_provenance(**b_rspan)
+    assert rep_rsp["verdict"] == "unknown_incomplete"
+    assert "rationale_span_target_file_mismatch" in rep_rsp["reasons"]
+
+    # Benign control: leading ./ and backslash path normalization still binds cleanly.
+    b_norm = _complete_extracted_bundle()
+    b_norm["edges"][0] = ept.build_edge_record(
+        edge_id="ed-1", run_id="run-e1", source_node_id="node-mod-a", target_node_id="node-mod-b",
+        edge_kind="imports", extraction_method="ast_import", parser_kind="deterministic_parser",
+        source_span=_span("./pkg\\mod_a.py", 10, 12), evidence_digest=_dig("run-e1:ed1"),
+        confidence_bps=10000, candidate_count=1, recorded_at_utc=T_REC,
+    )
+    rep_norm = ept.evaluate_edge_provenance(**b_norm)
+    assert rep_norm["verdict"] == "complete_extracted_verified"
+    assert rep_norm["promotion_eligible"] is True
+
+    # 3. Self-loop edge flagged, excluded from support/degree/promotion.
+    b_loop = _complete_extracted_bundle()
+    b_loop["edges"].append(
+        ept.build_edge_record(
+            edge_id="ed-loop", run_id="run-e1", source_node_id="node-mod-b", target_node_id="node-mod-b",
+            edge_kind="calls", extraction_method="ast_call", parser_kind="deterministic_parser",
+            source_span=_span("pkg/mod_b.py", 3, 6), evidence_digest=_dig("run-e1:loop"),
+            confidence_bps=10000, candidate_count=1, recorded_at_utc=T_REC,
+        )
+    )
+    b_loop["declared_total_edges"] = 5
+    rep_lp = ept.evaluate_edge_provenance(**b_loop)
+    assert rep_lp["verdict"] == "blocked_provenance_violation"
+    assert rep_lp["promotion_eligible"] is False
+    assert "self_loop_edge_refused" in rep_lp["refusals"]
+    assert rep_lp["denominator"]["self_loop_edge_count"] == 1
+    assert rep_lp["denominator"]["support_edge_count"] == 0
+    ed_lp = next(ea for ea in rep_lp["edge_audits"] if ea["edge_id"] == "ed-loop")
+    assert ed_lp["is_self_loop"] is True
+    assert ed_lp["support_eligible"] is False
+    # Self-loop did not inflate node-mod-b's extracted degree beyond ed-1 (1).
+    by_nid_lp = {na["node_id"]: na for na in rep_lp["node_audits"]}
+    assert by_nid_lp["node-mod-b"]["extracted_degree"] == 1
+
+    # Forged re-sealed report hiding self_loop_edge_count or marking self-loop support_eligible rejected.
+    bad_lp = copy.deepcopy(rep_lp)
+    bad_lp["denominator"]["self_loop_edge_count"] = 0
+    bad_lp["evaluation_seal"] = ept.compute_evaluation_seal(bad_lp)
+    with pytest.raises(ept.EdgeProvenanceFailure, match="rederivation_mismatch"):
+        ept.export_edge_provenance_kg_triples(bad_lp)
