@@ -1,8 +1,8 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 96,
-  "updated_at_utc": "2026-12-28T14:40:00Z",
+  "connection_count": 97,
+  "updated_at_utc": "2026-12-28T15:00:00Z",
   "roots": [],
   "connections": [
     {
@@ -1025,6 +1025,16 @@
       "read_only": true,
       "description": "Bound fixture harness-portal-hub/fixtures/checkpointed_stream_ingest_manifest.json",
       "expected_sha256": "92bbca68054332d74053141cb65afbc20d8ea0fd14401dd1949d5c8a292ae69c",
+      "bound_at_utc": "2026-12-28T15:00:00Z"
+    },
+    {
+      "name": "portal-hub-anti-rationalization-ledger-manifest-json",
+      "ref": "conn:portal-hub-anti-rationalization-ledger-manifest-json",
+      "kind": "json",
+      "path": "harness-portal-hub/fixtures/anti_rationalization_ledger_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-portal-hub/fixtures/anti_rationalization_ledger_manifest.json",
+      "expected_sha256": "7afcd51eeb745e655b5f25de270a54a5fee9c2bb014839aeda38d3caadd2f73a",
       "bound_at_utc": "2026-12-28T15:00:00Z"
     }
   ]

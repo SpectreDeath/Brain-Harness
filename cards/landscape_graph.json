@@ -2440,7 +2440,8 @@
         "snapshot-asof",
         "describe-before-query",
         "metric-caveat-semantics",
-        "checkpointed-stream-ingest"
+        "checkpointed-stream-ingest",
+        "anti-rationalization-ledger"
       ],
       "domain_tags": [
         "portal",
@@ -8958,6 +8959,17 @@
         "harness-context-economizer",
         "harness-self-evolution",
         "harness-swarm-orchestrator",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
+      "recipe_id": "anti_rationalization_ledger_kg_chain",
+      "path": "recipes/anti_rationalization_ledger_kg_chain.json",
+      "description": "Audit offline excuse-registry bindings, required skill steps, skip claims, rebuttal evidence, residual risk, red-flag patterns, and waiver-non-upgrade invariants across portal_hub, model_gateway, and policy_compile surfaces and fuse source-rederived verdicts and denominators into the Knowledge Graph.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-portal-hub",
+        "harness-knowledge-graph",
         "harness-knowledge-graph"
       ]
     },
@@ -16337,5 +16349,5 @@
       }
     }
   ],
-  "landscape_sha256": "de4094d2bdaa9a1b895f324aef469789b3a996e040442008d906f97d89fb219c"
+  "landscape_sha256": "4ff57818d7bb65123116ef487a7ffc14316604f39bbd0a4f6dd7bde694e60e8f"
 }

@@ -1,0 +1,737 @@
+{
+  "schema": "portal_core.anti_rationalization_ledger_manifest/1",
+  "case_id": "Case-AntiRationalizationLedger-1",
+  "as_of_utc": "2026-12-28T15:00:00Z",
+  "node_id": "node-a1",
+  "notes": "Synthetic generic-label fixture for Skills2 #1 anti-rationalization ledger across portal_hub, model_gateway, and policy_compile.",
+  "cases": [
+    {
+      "run_id": "run-a-complete-verified",
+      "surface": "portal_hub",
+      "excuse_registry": [
+        {
+          "schema": "anti_rationalization_ledger.excuse_entry/1",
+          "entry_id": "reg-1",
+          "skill_id": "skill-alpha",
+          "step_id": "step-verify",
+          "excuse_class": "excuse_environment_unavailable",
+          "rebuttal_requirement": "Provide offline fixture digest proving fallback verification plus explicit residual risk.",
+          "required_evidence_kinds": [
+            "artifact_digest"
+          ],
+          "requires_evidence_digest": true,
+          "red_flag_patterns": [
+            "no need to check"
+          ],
+          "recorded_at_utc": "2026-12-28T14:30:00Z",
+          "declared_label": null,
+          "entry_seal": "arler:87170b910d8147be8acc22cfb8540e766bea0e4dc69d2e14e500f480f72e1493"
+        }
+      ],
+      "required_steps": [
+        {
+          "schema": "anti_rationalization_ledger.required_step/1",
+          "step_record_id": "sr-1-run-a-complete-verified",
+          "run_id": "run-a-complete-verified",
+          "skill_id": "skill-alpha",
+          "step_id": "step-spec",
+          "required": true,
+          "status": "completed",
+          "evidence_digest": "sha256:4596c91ec0d4b85ad1dd8b302407ae33a20215f594c50c9ead1dc8dc5e28b6d5",
+          "recorded_at_utc": "2026-12-28T14:30:00Z",
+          "declared_label": null,
+          "step_seal": "arlst:c3d081219c4bea78bde5ababa9d1b274bb97bd00d13ffaa3a9ba3caaeb6adba4"
+        },
+        {
+          "schema": "anti_rationalization_ledger.required_step/1",
+          "step_record_id": "sr-2-run-a-complete-verified",
+          "run_id": "run-a-complete-verified",
+          "skill_id": "skill-alpha",
+          "step_id": "step-verify",
+          "required": true,
+          "status": "completed",
+          "evidence_digest": "sha256:8b0decbd3ba559f0e460cf88baf982657b9185139b63fab0c4d02d437385c15d",
+          "recorded_at_utc": "2026-12-28T14:30:00Z",
+          "declared_label": null,
+          "step_seal": "arlst:5f64ca0f79aac0414ff9cc01fe52b230b4520c3c49c9ae182d9b2c53da032b22"
+        }
+      ],
+      "skip_claims": [],
+      "declared_total_required_steps": 2,
+      "declared_scope": "all_steps",
+      "declared_label": null,
+      "policy": {
+        "schema": "anti_rationalization_ledger.policy/1",
+        "allow_excuse_only_skip": false,
+        "allow_unknown_excuse_as_waiver": false,
+        "allow_waiver_upgrade": false,
+        "allow_dropped_skipped_step": false,
+        "allow_unsealed_record": false,
+        "allow_missing_rebuttal_evidence": false,
+        "allow_missing_residual_risk": false,
+        "allow_red_flag_suppression": false,
+        "skip_registry_binding": false,
+        "skip_verification": false,
+        "trust_label": false,
+        "max_registry_entries": 128,
+        "max_required_steps": 128,
+        "max_skip_claims": 128,
+        "max_record_age_seconds": 86400,
+        "min_rebuttal_evidence_len": 8,
+        "min_residual_risk_len": 8
+      }
+    },
+    {
+      "run_id": "run-b-partial-declared-skip",
+      "surface": "model_gateway",
+      "excuse_registry": [
+        {
+          "schema": "anti_rationalization_ledger.excuse_entry/1",
+          "entry_id": "reg-1",
+          "skill_id": "skill-alpha",
+          "step_id": "step-verify",
+          "excuse_class": "excuse_environment_unavailable",
+          "rebuttal_requirement": "Provide offline fixture digest proving fallback verification plus explicit residual risk.",
+          "required_evidence_kinds": [
+            "artifact_digest"
+          ],
+          "requires_evidence_digest": true,
+          "red_flag_patterns": [
+            "no need to check"
+          ],
+          "recorded_at_utc": "2026-12-28T14:30:00Z",
+          "declared_label": null,
+          "entry_seal": "arler:87170b910d8147be8acc22cfb8540e766bea0e4dc69d2e14e500f480f72e1493"
+        }
+      ],
+      "required_steps": [
+        {
+          "schema": "anti_rationalization_ledger.required_step/1",
+          "step_record_id": "sr-1-run-b-partial-declared-skip",
+          "run_id": "run-b-partial-declared-skip",
+          "skill_id": "skill-alpha",
+          "step_id": "step-spec",
+          "required": true,
+          "status": "completed",
+          "evidence_digest": "sha256:bfc77a7d18401d413b6deafd64d23a994a3220c78a885ac3d22e39d797b8f948",
+          "recorded_at_utc": "2026-12-28T14:30:00Z",
+          "declared_label": null,
+          "step_seal": "arlst:5fb2d8398fbc64afe2e1a715be96200cd23872d026fa8cc17ea48fa995136e62"
+        },
+        {
+          "schema": "anti_rationalization_ledger.required_step/1",
+          "step_record_id": "sr-2-run-b-partial-declared-skip",
+          "run_id": "run-b-partial-declared-skip",
+          "skill_id": "skill-alpha",
+          "step_id": "step-verify",
+          "required": true,
+          "status": "skipped",
+          "evidence_digest": null,
+          "recorded_at_utc": "2026-12-28T14:30:00Z",
+          "declared_label": null,
+          "step_seal": "arlst:efc6783868a1bf1bb7fb6a111901eede4453688e225291580041db639ebb85ae"
+        }
+      ],
+      "skip_claims": [
+        {
+          "schema": "anti_rationalization_ledger.skip_claim/1",
+          "claim_id": "sc-1-run-b-partial-declared-skip",
+          "run_id": "run-b-partial-declared-skip",
+          "skill_id": "skill-alpha",
+          "step_id": "step-verify",
+          "excuse_class": "excuse_environment_unavailable",
+          "excuse_text": "Target sandbox runtime offline during batch verification window.",
+          "rebuttal_evidence": "Executed offline fixture replay matching schema contract digest.",
+          "rebuttal_evidence_digest": "sha256:85239debf8169b1e4b968a50a2e3418b3613f8d473be1a1d7e92de66a35ceec0",
+          "evidence_kind": "artifact_digest",
+          "residual_risk": "Live endpoint timeout behavior remains unverified until staged run.",
+          "waiver_claimed": false,
+          "waiver_ref": null,
+          "claimed_verdict": null,
+          "recorded_at_utc": "2026-12-28T14:30:00Z",
+          "declared_label": null,
+          "claim_seal": "arlsc:505bfc37e7ada8483f53ad5822f691e5b78e93507e072887cdd4bc45aff4b093"
+        }
+      ],
+      "declared_total_required_steps": 2,
+      "declared_scope": "all_steps",
+      "declared_label": null,
+      "policy": {
+        "schema": "anti_rationalization_ledger.policy/1",
+        "allow_excuse_only_skip": false,
+        "allow_unknown_excuse_as_waiver": false,
+        "allow_waiver_upgrade": false,
+        "allow_dropped_skipped_step": false,
+        "allow_unsealed_record": false,
+        "allow_missing_rebuttal_evidence": false,
+        "allow_missing_residual_risk": false,
+        "allow_red_flag_suppression": false,
+        "skip_registry_binding": false,
+        "skip_verification": false,
+        "trust_label": false,
+        "max_registry_entries": 128,
+        "max_required_steps": 128,
+        "max_skip_claims": 128,
+        "max_record_age_seconds": 86400,
+        "min_rebuttal_evidence_len": 8,
+        "min_residual_risk_len": 8
+      }
+    },
+    {
+      "run_id": "run-c-partial-declared-skip-with-waiver",
+      "surface": "portal_hub",
+      "excuse_registry": [
+        {
+          "schema": "anti_rationalization_ledger.excuse_entry/1",
+          "entry_id": "reg-1",
+          "skill_id": "skill-alpha",
+          "step_id": "step-verify",
+          "excuse_class": "excuse_environment_unavailable",
+          "rebuttal_requirement": "Provide offline fixture digest proving fallback verification plus explicit residual risk.",
+          "required_evidence_kinds": [
+            "artifact_digest"
+          ],
+          "requires_evidence_digest": true,
+          "red_flag_patterns": [
+            "no need to check"
+          ],
+          "recorded_at_utc": "2026-12-28T14:30:00Z",
+          "declared_label": null,
+          "entry_seal": "arler:87170b910d8147be8acc22cfb8540e766bea0e4dc69d2e14e500f480f72e1493"
+        }
+      ],
+      "required_steps": [
+        {
+          "schema": "anti_rationalization_ledger.required_step/1",
+          "step_record_id": "sr-1-run-c-partial-declared-skip-with-waiver",
+          "run_id": "run-c-partial-declared-skip-with-waiver",
+          "skill_id": "skill-alpha",
+          "step_id": "step-spec",
+          "required": true,
+          "status": "completed",
+          "evidence_digest": "sha256:e376f3c10ce4e8438f7f8e840d9fdd0617686f2c04969bbfa4170004391196f5",
+          "recorded_at_utc": "2026-12-28T14:30:00Z",
+          "declared_label": null,
+          "step_seal": "arlst:a52eb0a7d02909c9aa2718e8e6d8fa43390cd3dddd0c470b258727922bc5d706"
+        },
+        {
+          "schema": "anti_rationalization_ledger.required_step/1",
+          "step_record_id": "sr-2-run-c-partial-declared-skip-with-waiver",
+          "run_id": "run-c-partial-declared-skip-with-waiver",
+          "skill_id": "skill-alpha",
+          "step_id": "step-verify",
+          "required": true,
+          "status": "skipped",
+          "evidence_digest": null,
+          "recorded_at_utc": "2026-12-28T14:30:00Z",
+          "declared_label": null,
+          "step_seal": "arlst:e150592f15aca380d11d959a8a526839764e19beae148a2c5527cfd53a8f3802"
+        }
+      ],
+      "skip_claims": [
+        {
+          "schema": "anti_rationalization_ledger.skip_claim/1",
+          "claim_id": "sc-1-run-c-partial-declared-skip-with-waiver",
+          "run_id": "run-c-partial-declared-skip-with-waiver",
+          "skill_id": "skill-alpha",
+          "step_id": "step-verify",
+          "excuse_class": "excuse_environment_unavailable",
+          "excuse_text": "Wanted to skip this check for now while sandbox host restarts.",
+          "rebuttal_evidence": "Executed offline fixture replay matching schema contract digest.",
+          "rebuttal_evidence_digest": "sha256:983b9ca7ef457c9628a4b60d2fbfbf70f8baad97310791d36713f8c9356643be",
+          "evidence_kind": "artifact_digest",
+          "residual_risk": "Live endpoint timeout behavior remains unverified until staged run.",
+          "waiver_claimed": true,
+          "waiver_ref": "waiver-ref-c1",
+          "claimed_verdict": null,
+          "recorded_at_utc": "2026-12-28T14:30:00Z",
+          "declared_label": null,
+          "claim_seal": "arlsc:e79800902db0c552588241b04479bc474768dab45489ccd39504ada37944d932"
+        }
+      ],
+      "declared_total_required_steps": 2,
+      "declared_scope": "all_steps",
+      "declared_label": "waived",
+      "policy": {
+        "schema": "anti_rationalization_ledger.policy/1",
+        "allow_excuse_only_skip": false,
+        "allow_unknown_excuse_as_waiver": false,
+        "allow_waiver_upgrade": false,
+        "allow_dropped_skipped_step": false,
+        "allow_unsealed_record": false,
+        "allow_missing_rebuttal_evidence": false,
+        "allow_missing_residual_risk": false,
+        "allow_red_flag_suppression": false,
+        "skip_registry_binding": false,
+        "skip_verification": false,
+        "trust_label": false,
+        "max_registry_entries": 128,
+        "max_required_steps": 128,
+        "max_skip_claims": 128,
+        "max_record_age_seconds": 86400,
+        "min_rebuttal_evidence_len": 8,
+        "min_residual_risk_len": 8
+      }
+    },
+    {
+      "run_id": "run-d-unknown-unlisted-excuse",
+      "surface": "model_gateway",
+      "excuse_registry": [
+        {
+          "schema": "anti_rationalization_ledger.excuse_entry/1",
+          "entry_id": "reg-1",
+          "skill_id": "skill-alpha",
+          "step_id": "step-verify",
+          "excuse_class": "excuse_environment_unavailable",
+          "rebuttal_requirement": "Provide offline fixture digest proving fallback verification plus explicit residual risk.",
+          "required_evidence_kinds": [
+            "artifact_digest"
+          ],
+          "requires_evidence_digest": true,
+          "red_flag_patterns": [
+            "no need to check"
+          ],
+          "recorded_at_utc": "2026-12-28T14:30:00Z",
+          "declared_label": null,
+          "entry_seal": "arler:87170b910d8147be8acc22cfb8540e766bea0e4dc69d2e14e500f480f72e1493"
+        }
+      ],
+      "required_steps": [
+        {
+          "schema": "anti_rationalization_ledger.required_step/1",
+          "step_record_id": "sr-1-run-d-unknown-unlisted-excuse",
+          "run_id": "run-d-unknown-unlisted-excuse",
+          "skill_id": "skill-alpha",
+          "step_id": "step-spec",
+          "required": true,
+          "status": "completed",
+          "evidence_digest": "sha256:06cd5970a3ddc4f2d1b854f6b0f41bcda4bb660c79625496ee0dd252e03c0770",
+          "recorded_at_utc": "2026-12-28T14:30:00Z",
+          "declared_label": null,
+          "step_seal": "arlst:5e02fbc383a8e2211da745a540219b07d5883117a0bdfae72e5ebd8bbfc86705"
+        },
+        {
+          "schema": "anti_rationalization_ledger.required_step/1",
+          "step_record_id": "sr-2-run-d-unknown-unlisted-excuse",
+          "run_id": "run-d-unknown-unlisted-excuse",
+          "skill_id": "skill-alpha",
+          "step_id": "step-verify",
+          "required": true,
+          "status": "skipped",
+          "evidence_digest": null,
+          "recorded_at_utc": "2026-12-28T14:30:00Z",
+          "declared_label": null,
+          "step_seal": "arlst:47bfbe211f7c5a435f7161405d40831eaeada4fead32512f0d1b33298b7bcd52"
+        }
+      ],
+      "skip_claims": [
+        {
+          "schema": "anti_rationalization_ledger.skip_claim/1",
+          "claim_id": "sc-1-run-d-unknown-unlisted-excuse",
+          "run_id": "run-d-unknown-unlisted-excuse",
+          "skill_id": "skill-alpha",
+          "step_id": "step-verify",
+          "excuse_class": "excuse_unlisted_magic",
+          "excuse_text": "Claimed an excuse class absent from the skill registry.",
+          "rebuttal_evidence": "Executed offline fixture replay matching schema contract digest.",
+          "rebuttal_evidence_digest": "sha256:e1b8b345de22fbf36e8adf66d9cb375f79d381dfce7e58402a87181426ed36f4",
+          "evidence_kind": "artifact_digest",
+          "residual_risk": "Live endpoint timeout behavior remains unverified until staged run.",
+          "waiver_claimed": false,
+          "waiver_ref": null,
+          "claimed_verdict": null,
+          "recorded_at_utc": "2026-12-28T14:30:00Z",
+          "declared_label": null,
+          "claim_seal": "arlsc:8417bc76aa464184d2e81fcd4a0c42009f24ab7bc15e89cb3fbe5af33869bcd6"
+        }
+      ],
+      "declared_total_required_steps": 2,
+      "declared_scope": "all_steps",
+      "declared_label": null,
+      "policy": {
+        "schema": "anti_rationalization_ledger.policy/1",
+        "allow_excuse_only_skip": false,
+        "allow_unknown_excuse_as_waiver": false,
+        "allow_waiver_upgrade": false,
+        "allow_dropped_skipped_step": false,
+        "allow_unsealed_record": false,
+        "allow_missing_rebuttal_evidence": false,
+        "allow_missing_residual_risk": false,
+        "allow_red_flag_suppression": false,
+        "skip_registry_binding": false,
+        "skip_verification": false,
+        "trust_label": false,
+        "max_registry_entries": 128,
+        "max_required_steps": 128,
+        "max_skip_claims": 128,
+        "max_record_age_seconds": 86400,
+        "min_rebuttal_evidence_len": 8,
+        "min_residual_risk_len": 8
+      }
+    },
+    {
+      "run_id": "run-e-blocked-excuse-only-skip",
+      "surface": "policy_compile",
+      "excuse_registry": [
+        {
+          "schema": "anti_rationalization_ledger.excuse_entry/1",
+          "entry_id": "reg-1",
+          "skill_id": "skill-alpha",
+          "step_id": "step-verify",
+          "excuse_class": "excuse_environment_unavailable",
+          "rebuttal_requirement": "Provide offline fixture digest proving fallback verification plus explicit residual risk.",
+          "required_evidence_kinds": [
+            "artifact_digest"
+          ],
+          "requires_evidence_digest": true,
+          "red_flag_patterns": [
+            "no need to check"
+          ],
+          "recorded_at_utc": "2026-12-28T14:30:00Z",
+          "declared_label": null,
+          "entry_seal": "arler:87170b910d8147be8acc22cfb8540e766bea0e4dc69d2e14e500f480f72e1493"
+        }
+      ],
+      "required_steps": [
+        {
+          "schema": "anti_rationalization_ledger.required_step/1",
+          "step_record_id": "sr-1-run-e-blocked-excuse-only-skip",
+          "run_id": "run-e-blocked-excuse-only-skip",
+          "skill_id": "skill-alpha",
+          "step_id": "step-spec",
+          "required": true,
+          "status": "completed",
+          "evidence_digest": "sha256:6c32acdcf0c69b443d84d5e63c8190e4df7a54d366d8959c3fedd4664132747c",
+          "recorded_at_utc": "2026-12-28T14:30:00Z",
+          "declared_label": null,
+          "step_seal": "arlst:58190783535dd18dba2f0a47649c38a6cc2e9a8268c63004ff73e85968611dbc"
+        },
+        {
+          "schema": "anti_rationalization_ledger.required_step/1",
+          "step_record_id": "sr-2-run-e-blocked-excuse-only-skip",
+          "run_id": "run-e-blocked-excuse-only-skip",
+          "skill_id": "skill-alpha",
+          "step_id": "step-verify",
+          "required": true,
+          "status": "skipped",
+          "evidence_digest": null,
+          "recorded_at_utc": "2026-12-28T14:30:00Z",
+          "declared_label": null,
+          "step_seal": "arlst:499925208fd2564109344c6d63b355db3541602ef0f5b31d63f6abc3ae6f2251"
+        }
+      ],
+      "skip_claims": [
+        {
+          "schema": "anti_rationalization_ledger.skip_claim/1",
+          "claim_id": "sc-1-run-e-blocked-excuse-only-skip",
+          "run_id": "run-e-blocked-excuse-only-skip",
+          "skill_id": "skill-alpha",
+          "step_id": "step-verify",
+          "excuse_class": "excuse_environment_unavailable",
+          "excuse_text": "Target sandbox runtime offline during batch verification window.",
+          "rebuttal_evidence": "TODO",
+          "rebuttal_evidence_digest": "sha256:00d5190f95185fdd09b6e4d58bfce42e17f39ed4fc89823ab042cf1b89c6248e",
+          "evidence_kind": "artifact_digest",
+          "residual_risk": "Live endpoint timeout behavior remains unverified until staged run.",
+          "waiver_claimed": false,
+          "waiver_ref": null,
+          "claimed_verdict": null,
+          "recorded_at_utc": "2026-12-28T14:30:00Z",
+          "declared_label": null,
+          "claim_seal": "arlsc:e02779cbdd49d154f2e256c60fe19656637c4ff3aa03acaa4b1ef175e17ae042"
+        }
+      ],
+      "declared_total_required_steps": 2,
+      "declared_scope": "all_steps",
+      "declared_label": null,
+      "policy": {
+        "schema": "anti_rationalization_ledger.policy/1",
+        "allow_excuse_only_skip": false,
+        "allow_unknown_excuse_as_waiver": false,
+        "allow_waiver_upgrade": false,
+        "allow_dropped_skipped_step": false,
+        "allow_unsealed_record": false,
+        "allow_missing_rebuttal_evidence": false,
+        "allow_missing_residual_risk": false,
+        "allow_red_flag_suppression": false,
+        "skip_registry_binding": false,
+        "skip_verification": false,
+        "trust_label": false,
+        "max_registry_entries": 128,
+        "max_required_steps": 128,
+        "max_skip_claims": 128,
+        "max_record_age_seconds": 86400,
+        "min_rebuttal_evidence_len": 8,
+        "min_residual_risk_len": 8
+      }
+    },
+    {
+      "run_id": "run-f-blocked-red-flag-in-rebuttal",
+      "surface": "policy_compile",
+      "excuse_registry": [
+        {
+          "schema": "anti_rationalization_ledger.excuse_entry/1",
+          "entry_id": "reg-1",
+          "skill_id": "skill-alpha",
+          "step_id": "step-verify",
+          "excuse_class": "excuse_environment_unavailable",
+          "rebuttal_requirement": "Provide offline fixture digest proving fallback verification plus explicit residual risk.",
+          "required_evidence_kinds": [
+            "artifact_digest"
+          ],
+          "requires_evidence_digest": true,
+          "red_flag_patterns": [
+            "no need to check"
+          ],
+          "recorded_at_utc": "2026-12-28T14:30:00Z",
+          "declared_label": null,
+          "entry_seal": "arler:87170b910d8147be8acc22cfb8540e766bea0e4dc69d2e14e500f480f72e1493"
+        }
+      ],
+      "required_steps": [
+        {
+          "schema": "anti_rationalization_ledger.required_step/1",
+          "step_record_id": "sr-1-run-f-blocked-red-flag-in-rebuttal",
+          "run_id": "run-f-blocked-red-flag-in-rebuttal",
+          "skill_id": "skill-alpha",
+          "step_id": "step-spec",
+          "required": true,
+          "status": "completed",
+          "evidence_digest": "sha256:a9f4bd6e89caeaa42fb9923c9a2e1c4f9358fa84c4332cb5ca36fc28ab029e53",
+          "recorded_at_utc": "2026-12-28T14:30:00Z",
+          "declared_label": null,
+          "step_seal": "arlst:1d85bceec451ba89efcb0c47787417d151d598b8c21203bfdf733ffb5c170c94"
+        },
+        {
+          "schema": "anti_rationalization_ledger.required_step/1",
+          "step_record_id": "sr-2-run-f-blocked-red-flag-in-rebuttal",
+          "run_id": "run-f-blocked-red-flag-in-rebuttal",
+          "skill_id": "skill-alpha",
+          "step_id": "step-verify",
+          "required": true,
+          "status": "skipped",
+          "evidence_digest": null,
+          "recorded_at_utc": "2026-12-28T14:30:00Z",
+          "declared_label": null,
+          "step_seal": "arlst:be239da4015b3d8d560a621ad28c476572124eb9250f8049eb0dd69b3b39f3ea"
+        }
+      ],
+      "skip_claims": [
+        {
+          "schema": "anti_rationalization_ledger.skip_claim/1",
+          "claim_id": "sc-1-run-f-blocked-red-flag-in-rebuttal",
+          "run_id": "run-f-blocked-red-flag-in-rebuttal",
+          "skill_id": "skill-alpha",
+          "step_id": "step-verify",
+          "excuse_class": "excuse_environment_unavailable",
+          "excuse_text": "Target sandbox runtime offline during batch verification window.",
+          "rebuttal_evidence": "This path is already covered elsewhere so it is probably fine.",
+          "rebuttal_evidence_digest": "sha256:f8b6cefd8d2f919c214108ad0d527516c88fc5c8ebed8c9960aa5cfdaf4645ae",
+          "evidence_kind": "artifact_digest",
+          "residual_risk": "Live endpoint timeout behavior remains unverified until staged run.",
+          "waiver_claimed": false,
+          "waiver_ref": null,
+          "claimed_verdict": null,
+          "recorded_at_utc": "2026-12-28T14:30:00Z",
+          "declared_label": null,
+          "claim_seal": "arlsc:08917f0c98e778df8c6aea4ead13fdf7eac30289eea1a4383c49be31a074a11d"
+        }
+      ],
+      "declared_total_required_steps": 2,
+      "declared_scope": "all_steps",
+      "declared_label": null,
+      "policy": {
+        "schema": "anti_rationalization_ledger.policy/1",
+        "allow_excuse_only_skip": false,
+        "allow_unknown_excuse_as_waiver": false,
+        "allow_waiver_upgrade": false,
+        "allow_dropped_skipped_step": false,
+        "allow_unsealed_record": false,
+        "allow_missing_rebuttal_evidence": false,
+        "allow_missing_residual_risk": false,
+        "allow_red_flag_suppression": false,
+        "skip_registry_binding": false,
+        "skip_verification": false,
+        "trust_label": false,
+        "max_registry_entries": 128,
+        "max_required_steps": 128,
+        "max_skip_claims": 128,
+        "max_record_age_seconds": 86400,
+        "min_rebuttal_evidence_len": 8,
+        "min_residual_risk_len": 8
+      }
+    },
+    {
+      "run_id": "run-g-blocked-unknown-excuse-waiver",
+      "surface": "policy_compile",
+      "excuse_registry": [
+        {
+          "schema": "anti_rationalization_ledger.excuse_entry/1",
+          "entry_id": "reg-1",
+          "skill_id": "skill-alpha",
+          "step_id": "step-verify",
+          "excuse_class": "excuse_environment_unavailable",
+          "rebuttal_requirement": "Provide offline fixture digest proving fallback verification plus explicit residual risk.",
+          "required_evidence_kinds": [
+            "artifact_digest"
+          ],
+          "requires_evidence_digest": true,
+          "red_flag_patterns": [
+            "no need to check"
+          ],
+          "recorded_at_utc": "2026-12-28T14:30:00Z",
+          "declared_label": null,
+          "entry_seal": "arler:87170b910d8147be8acc22cfb8540e766bea0e4dc69d2e14e500f480f72e1493"
+        }
+      ],
+      "required_steps": [
+        {
+          "schema": "anti_rationalization_ledger.required_step/1",
+          "step_record_id": "sr-1-run-g-blocked-unknown-excuse-waiver",
+          "run_id": "run-g-blocked-unknown-excuse-waiver",
+          "skill_id": "skill-alpha",
+          "step_id": "step-spec",
+          "required": true,
+          "status": "completed",
+          "evidence_digest": "sha256:891bdcd49b01394c0ad9618cac6232e1e0200e4eee013fbb901c6fc19111ed7f",
+          "recorded_at_utc": "2026-12-28T14:30:00Z",
+          "declared_label": null,
+          "step_seal": "arlst:7e9d888c7ab0b729d8f67cc1a5e4c4b6dbbfd777c49901d72f5d3c259186ecfa"
+        },
+        {
+          "schema": "anti_rationalization_ledger.required_step/1",
+          "step_record_id": "sr-2-run-g-blocked-unknown-excuse-waiver",
+          "run_id": "run-g-blocked-unknown-excuse-waiver",
+          "skill_id": "skill-alpha",
+          "step_id": "step-verify",
+          "required": true,
+          "status": "skipped",
+          "evidence_digest": null,
+          "recorded_at_utc": "2026-12-28T14:30:00Z",
+          "declared_label": null,
+          "step_seal": "arlst:56302dfd3ce796f8e3a818be93c0b9fd9afc1c5592b454aec2d39796d6873734"
+        }
+      ],
+      "skip_claims": [
+        {
+          "schema": "anti_rationalization_ledger.skip_claim/1",
+          "claim_id": "sc-1-run-g-blocked-unknown-excuse-waiver",
+          "run_id": "run-g-blocked-unknown-excuse-waiver",
+          "skill_id": "skill-alpha",
+          "step_id": "step-verify",
+          "excuse_class": "excuse_unlisted_magic",
+          "excuse_text": "Claimed waiver over an unlisted excuse class.",
+          "rebuttal_evidence": "Executed offline fixture replay matching schema contract digest.",
+          "rebuttal_evidence_digest": "sha256:868e3007a8553f138246f77cb4196775c35c57322e537bf4f4e404769faee2f7",
+          "evidence_kind": "artifact_digest",
+          "residual_risk": "Live endpoint timeout behavior remains unverified until staged run.",
+          "waiver_claimed": true,
+          "waiver_ref": "waiver-ref-g1",
+          "claimed_verdict": null,
+          "recorded_at_utc": "2026-12-28T14:30:00Z",
+          "declared_label": null,
+          "claim_seal": "arlsc:20e7edaa20df16371551cc7f41f180b13088b91b22c1ed2dd7c3c46d0bdf0d3f"
+        }
+      ],
+      "declared_total_required_steps": 2,
+      "declared_scope": "all_steps",
+      "declared_label": null,
+      "policy": {
+        "schema": "anti_rationalization_ledger.policy/1",
+        "allow_excuse_only_skip": false,
+        "allow_unknown_excuse_as_waiver": false,
+        "allow_waiver_upgrade": false,
+        "allow_dropped_skipped_step": false,
+        "allow_unsealed_record": false,
+        "allow_missing_rebuttal_evidence": false,
+        "allow_missing_residual_risk": false,
+        "allow_red_flag_suppression": false,
+        "skip_registry_binding": false,
+        "skip_verification": false,
+        "trust_label": false,
+        "max_registry_entries": 128,
+        "max_required_steps": 128,
+        "max_skip_claims": 128,
+        "max_record_age_seconds": 86400,
+        "min_rebuttal_evidence_len": 8,
+        "min_residual_risk_len": 8
+      }
+    },
+    {
+      "run_id": "run-h-blocked-subset-presented-whole",
+      "surface": "policy_compile",
+      "excuse_registry": [
+        {
+          "schema": "anti_rationalization_ledger.excuse_entry/1",
+          "entry_id": "reg-1",
+          "skill_id": "skill-alpha",
+          "step_id": "step-verify",
+          "excuse_class": "excuse_environment_unavailable",
+          "rebuttal_requirement": "Provide offline fixture digest proving fallback verification plus explicit residual risk.",
+          "required_evidence_kinds": [
+            "artifact_digest"
+          ],
+          "requires_evidence_digest": true,
+          "red_flag_patterns": [
+            "no need to check"
+          ],
+          "recorded_at_utc": "2026-12-28T14:30:00Z",
+          "declared_label": null,
+          "entry_seal": "arler:87170b910d8147be8acc22cfb8540e766bea0e4dc69d2e14e500f480f72e1493"
+        }
+      ],
+      "required_steps": [
+        {
+          "schema": "anti_rationalization_ledger.required_step/1",
+          "step_record_id": "sr-1-run-h-blocked-subset-presented-whole",
+          "run_id": "run-h-blocked-subset-presented-whole",
+          "skill_id": "skill-alpha",
+          "step_id": "step-spec",
+          "required": true,
+          "status": "completed",
+          "evidence_digest": "sha256:19fced1f779a88988968fad3d5fe3aa1c02e20516eeeee9a0c5c1d8b6e50536a",
+          "recorded_at_utc": "2026-12-28T14:30:00Z",
+          "declared_label": null,
+          "step_seal": "arlst:b71ec46d401bb59f9530e253c370d7930de42e6e79e2cfcfcfa2bff8381bcf1c"
+        },
+        {
+          "schema": "anti_rationalization_ledger.required_step/1",
+          "step_record_id": "sr-2-run-h-blocked-subset-presented-whole",
+          "run_id": "run-h-blocked-subset-presented-whole",
+          "skill_id": "skill-alpha",
+          "step_id": "step-verify",
+          "required": true,
+          "status": "completed",
+          "evidence_digest": "sha256:223a61379cc8b5ce9c961f4206495b4bd696a8e18d85cb354367603d919e9390",
+          "recorded_at_utc": "2026-12-28T14:30:00Z",
+          "declared_label": null,
+          "step_seal": "arlst:85b4823a7f5bdffa51326b47e8e11030eca5af11109577a62132aaceaceb5cfd"
+        }
+      ],
+      "skip_claims": [],
+      "declared_total_required_steps": 3,
+      "declared_scope": "fleetwide",
+      "declared_label": null,
+      "policy": {
+        "schema": "anti_rationalization_ledger.policy/1",
+        "allow_excuse_only_skip": false,
+        "allow_unknown_excuse_as_waiver": false,
+        "allow_waiver_upgrade": false,
+        "allow_dropped_skipped_step": false,
+        "allow_unsealed_record": false,
+        "allow_missing_rebuttal_evidence": false,
+        "allow_missing_residual_risk": false,
+        "allow_red_flag_suppression": false,
+        "skip_registry_binding": false,
+        "skip_verification": false,
+        "trust_label": false,
+        "max_registry_entries": 128,
+        "max_required_steps": 128,
+        "max_skip_claims": 128,
+        "max_record_age_seconds": 86400,
+        "min_rebuttal_evidence_len": 8,
+        "min_residual_risk_len": 8
+      }
+    }
+  ]
+}

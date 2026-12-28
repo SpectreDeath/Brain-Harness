@@ -1,0 +1,148 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "anti_rationalization_ledger_kg_chain",
+  "description": "Audit offline excuse-registry bindings, required skill steps, skip claims, rebuttal evidence, residual risk, red-flag patterns, and waiver-non-upgrade invariants across portal_hub, model_gateway, and policy_compile surfaces and fuse source-rederived verdicts and denominators into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify skipped required steps name a registered excuse class, non-degenerate rebuttal evidence, and residual risk; unknown excuses remain unknown; waivers never upgrade verdict or promotion; denominator includes all required steps including skipped.",
+    "tags": [
+      "anti-rationalization-ledger",
+      "skills2",
+      "excuse-rebuttal",
+      "red-flags",
+      "waiver-gate",
+      "portal-hub",
+      "model-gateway",
+      "policy-compile",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-28T15:00:00Z",
+    "last_receipt_id": "compb:4697f50da93519861a2808abb0b04f5721580b64569351a60b6cd3a2fe44cbda",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "anti_rationalization_ledger",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "anti-rationalization-ledger",
+        "conn:portal-hub-anti-rationalization-ledger-manifest-json",
+        "--as-of",
+        "2026-12-28T15:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "anti_rationalization_ledger_summary",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "anti-rationalization-ledger",
+        "conn:portal-hub-anti-rationalization-ledger-manifest-json",
+        "--as-of",
+        "2026-12-28T15:00:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of anti-rationalization ledger verdicts, skip/blocked/unknown/waiver/red-flag counts, promotion eligibility, and wired surface projections."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.anti_rationalization_ledger.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "ledger_triples": {
+          "from": "anti_rationalization_ledger.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused source-rederived anti-rationalization ledger verdicts, skip verdicts, red-flag hits, waiver-non-upgrade flags, live_hooks_executed=false, and absence_claimable=false KG triples."
+    }
+  ],
+  "effects_strict": true
+}

@@ -163,3 +163,13 @@ entrypoints:
         checkpointed-stream-ingest fixtures/checkpointed_stream_ingest_manifest.json --detail summary
       workdir: .
       expected_output: Case-CheckpointedStreamIngest-1
+  anti-rationalization-ledger-fixtures:
+    description: Evaluate offline anti-rationalization ledger and excuse rebuttal
+      gate manifest across portal_hub, model_gateway, and policy_compile surfaces
+      with source-rederived KG export.
+    write_path: false
+    steps:
+    - command: python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py
+        anti-rationalization-ledger fixtures/anti_rationalization_ledger_manifest.json --detail summary
+      workdir: .
+      expected_output: Case-AntiRationalizationLedger-1
