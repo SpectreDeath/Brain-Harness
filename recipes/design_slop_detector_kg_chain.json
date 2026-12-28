@@ -1,0 +1,149 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "design_slop_detector_kg_chain",
+  "description": "Audit offline design slop tells (62-rule deterministic catalog), PRODUCT.md/DESIGN.md/MASTER.md context override hierarchy, P0-P3 derived severities, industry anti-pattern denominators including unscanned surfaces, and named refinement moves (polish/quieter/distill) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and denominators into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify AI-design tells, derive P0-P3 severities without taste overrides, block page overrides that widen a11y floors, retain unscanned surfaces as unknown in anti-pattern denominators, and verify named-move before/after deltas.",
+    "tags": [
+      "design-slop-detector",
+      "skills2",
+      "override-hierarchy",
+      "accessibility",
+      "anti-patterns",
+      "named-moves",
+      "portal-hub",
+      "model-gateway",
+      "policy-compile",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-28T17:00:00Z",
+    "last_receipt_id": "compb:cff559242931c48154a209de6f27d1ce9facccb0806a2be5289611c58b56e824",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "design_slop_detector",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "design-slop-detector",
+        "conn:portal-hub-design-slop-detector-manifest-json",
+        "--as-of",
+        "2026-12-28T17:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "design_slop_detector_summary",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "design-slop-detector",
+        "conn:portal-hub-design-slop-detector-manifest-json",
+        "--as-of",
+        "2026-12-28T17:00:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of design slop detector verdicts, rule catalog counts, P0-P3 severity counts, override conflicts, unscanned surfaces, named-move deltas, promotion eligibility, and wired surface projections."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.design_slop_detector.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "design_slop_triples": {
+          "from": "design_slop_detector.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused source-rederived design slop detector verdicts, override conflicts, P0-P3 counts, unscanned surface counts, live_probe_executed=false, and absence_claimable=false KG triples."
+    }
+  ],
+  "effects_strict": true
+}

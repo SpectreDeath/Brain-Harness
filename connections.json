@@ -1,7 +1,7 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 100,
+  "connection_count": 101,
   "updated_at_utc": "2026-12-28T15:00:00Z",
   "roots": [],
   "connections": [
@@ -1066,6 +1066,16 @@
       "description": "Bound fixture harness-portal-hub/fixtures/doc_roundtrip_fidelity_manifest.json",
       "expected_sha256": "bcd95a9819447375472c4b8a4409034b1e45954e1cc01fc351fa5f5d08ab54b6",
       "bound_at_utc": "2026-12-28T16:45:00Z"
+    },
+    {
+      "name": "portal-hub-design-slop-detector-manifest-json",
+      "ref": "conn:portal-hub-design-slop-detector-manifest-json",
+      "kind": "json",
+      "path": "harness-portal-hub/fixtures/design_slop_detector_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-portal-hub/fixtures/design_slop_detector_manifest.json",
+      "expected_sha256": "ba3fa45477b09dcb0a8efda7b79c28ffc66bdbe108261b0b84dac1f0909b967c",
+      "bound_at_utc": "2026-12-28T17:00:00Z"
     }
   ]
 }

@@ -203,3 +203,13 @@ entrypoints:
         doc-roundtrip-fidelity fixtures/doc_roundtrip_fidelity_manifest.json --detail summary
       workdir: .
       expected_output: Case-DocRoundtripFidelity-1
+  design-slop-detector-fixtures:
+    description: Evaluate offline design slop detector and context override
+      hierarchy manifest across portal_hub, model_gateway, and policy_compile
+      surfaces with source-rederived KG export.
+    write_path: false
+    steps:
+    - command: python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py
+        design-slop-detector fixtures/design_slop_detector_manifest.json --detail summary
+      workdir: .
+      expected_output: Case-DesignSlopDetector-1

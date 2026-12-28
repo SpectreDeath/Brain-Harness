@@ -1,0 +1,1120 @@
+{
+  "schema": "portal_core.design_slop_detector_manifest/1",
+  "case_id": "Case-DesignSlopDetector-1",
+  "as_of_utc": "2026-12-28T17:00:00Z",
+  "node_id": "repo-a1",
+  "notes": "Synthetic generic-label fixture for Skills2 #5 design slop detector and context override hierarchy across portal_hub, model_gateway, and policy_compile.",
+  "cases": [
+    {
+      "run_id": "run-a-complete-clean",
+      "surface": "portal_hub",
+      "contexts": [
+        {
+          "schema": "design_slop_detector.context/1",
+          "context_id": "ctx-product",
+          "run_id": "run-a-complete-clean",
+          "doc_kind": "PRODUCT.md",
+          "target_scope": "global",
+          "industry": "fintech",
+          "a11y_contrast_min_tenths": 45,
+          "a11y_min_font_px": 12,
+          "a11y_min_touch_target_px": 44,
+          "a11y_require_focus_ring": true,
+          "a11y_require_reduced_motion": true,
+          "tokens": {
+            "density": "balanced",
+            "font_pair": "sans-mono",
+            "palette_id": "neutral-1",
+            "radius_px": 8
+          },
+          "content_digest": "sha256:d5b7b204dcd90ed360577d58060f95164a620fedb90e07757f2f1bc02a79d67b",
+          "recorded_at_utc": "2026-12-28T16:30:00Z",
+          "declared_label": null,
+          "context_seal": "dsdct:4703cb34c064284fdb126285cd7f24163b14df92bff4cac193227114889dd31b"
+        },
+        {
+          "schema": "design_slop_detector.context/1",
+          "context_id": "ctx-design",
+          "run_id": "run-a-complete-clean",
+          "doc_kind": "DESIGN.md",
+          "target_scope": "global",
+          "industry": "fintech",
+          "a11y_contrast_min_tenths": 45,
+          "a11y_min_font_px": 12,
+          "a11y_min_touch_target_px": 44,
+          "a11y_require_focus_ring": true,
+          "a11y_require_reduced_motion": true,
+          "tokens": {
+            "density": "balanced",
+            "font_pair": "sans-mono",
+            "palette_id": "neutral-1",
+            "radius_px": 8
+          },
+          "content_digest": "sha256:2fe7f352dd3c8b535274fb0d27bacc6178fa3887961529709d5cd772d385aebd",
+          "recorded_at_utc": "2026-12-28T16:30:00Z",
+          "declared_label": null,
+          "context_seal": "dsdct:eb2eb0d15980aec973f4e8b583a95e27103c2ce967679135e2c6933e0e238a3d"
+        },
+        {
+          "schema": "design_slop_detector.context/1",
+          "context_id": "ctx-master",
+          "run_id": "run-a-complete-clean",
+          "doc_kind": "MASTER.md",
+          "target_scope": "global",
+          "industry": "fintech",
+          "a11y_contrast_min_tenths": 45,
+          "a11y_min_font_px": 12,
+          "a11y_min_touch_target_px": 44,
+          "a11y_require_focus_ring": true,
+          "a11y_require_reduced_motion": true,
+          "tokens": {
+            "density": "balanced",
+            "font_pair": "sans-mono",
+            "palette_id": "neutral-1",
+            "radius_px": 8
+          },
+          "content_digest": "sha256:7b944b91535b0b8be1ec5d60db366c4c3dfa7f285566ed70e339ae6e4cc14a87",
+          "recorded_at_utc": "2026-12-28T16:30:00Z",
+          "declared_label": null,
+          "context_seal": "dsdct:007fee216272376aad206878907f9873ec93adc886eb815d0f8121f7556d92b8"
+        }
+      ],
+      "surfaces": [
+        {
+          "schema": "design_slop_detector.surface/1",
+          "surface_id": "surf-a",
+          "run_id": "run-a-complete-clean",
+          "page_path": "pages/case-a.html",
+          "industry": "fintech",
+          "scan_status": "scanned",
+          "scan_digest": "sha256:befdcebaffa86b8efae632c0e20aeb619de307e9d09e09be5626d45a873bd893",
+          "observed_signals": {
+            "body_font_px": 15,
+            "contrast_ratio_tenths": 72,
+            "font_family_count": 2,
+            "has_focus_ring": true,
+            "has_gradient_text": false,
+            "has_grey_on_color": false,
+            "nested_card_depth": 1,
+            "primary_cta_count": 1,
+            "respects_reduced_motion": true,
+            "touch_target_px": 48
+          },
+          "recorded_at_utc": "2026-12-28T16:30:00Z",
+          "declared_label": null,
+          "surface_seal": "dsdsf:4f053772a3eccb2cb4b97d23d51ef1d27f84708da4bba2a87b12d6aaf7bb47cb"
+        }
+      ],
+      "findings": [],
+      "moves": [
+        {
+          "schema": "design_slop_detector.move/1",
+          "move_id": "mov-a1",
+          "run_id": "run-a-complete-clean",
+          "target_surface_id": "surf-a",
+          "move_kind": "polish",
+          "before_rule_ids": [
+            "slop_gradient_text",
+            "slop_nested_cards"
+          ],
+          "after_rule_ids": [],
+          "before_finding_count": 2,
+          "after_finding_count": 0,
+          "before_severity_score": 60,
+          "after_severity_score": 0,
+          "before_digest": "sha256:a52c6effce1fd72e22cc4dd6834f92d9a104254704475f33ed26193c20fb2e81",
+          "after_digest": "sha256:faa6da4b7af41cb9b94160378a08e886082ae62fb59741797d7a0736bf92312c",
+          "rationale": "Removed decorative gradient text fill and flattened nested card wrappers.",
+          "recorded_at_utc": "2026-12-28T16:30:00Z",
+          "declared_label": null,
+          "move_seal": "dsdmv:f2ce112cf4e315e70b2686833d3ecf8a1f28699649420035b56f1cccb9466f06"
+        }
+      ],
+      "declared_total_surfaces": 1,
+      "declared_scope": "all_surfaces",
+      "declared_label": null,
+      "policy": {
+        "schema": "design_slop_detector.policy/1",
+        "allow_page_override_a11y_widening": false,
+        "allow_taste_label_override": false,
+        "allow_unscanned_clean_claim": false,
+        "allow_severity_downgrade": false,
+        "allow_unverified_move_delta": false,
+        "allow_unsealed_record": false,
+        "skip_verification": false,
+        "trust_label": false,
+        "max_surfaces": 128,
+        "max_contexts": 64,
+        "max_findings": 512,
+        "max_moves": 64,
+        "max_record_age_seconds": 86400,
+        "min_text_len": 12,
+        "a11y_contrast_floor_tenths": 45,
+        "a11y_font_px_floor": 12,
+        "a11y_touch_target_px_floor": 44
+      }
+    },
+    {
+      "run_id": "run-b-partial-slop-tells",
+      "surface": "portal_hub",
+      "contexts": [
+        {
+          "schema": "design_slop_detector.context/1",
+          "context_id": "ctx-product",
+          "run_id": "run-b-partial-slop-tells",
+          "doc_kind": "PRODUCT.md",
+          "target_scope": "global",
+          "industry": "fintech",
+          "a11y_contrast_min_tenths": 45,
+          "a11y_min_font_px": 12,
+          "a11y_min_touch_target_px": 44,
+          "a11y_require_focus_ring": true,
+          "a11y_require_reduced_motion": true,
+          "tokens": {
+            "density": "balanced",
+            "font_pair": "sans-mono",
+            "palette_id": "neutral-1",
+            "radius_px": 8
+          },
+          "content_digest": "sha256:5118373118c4de67029cfa1b07cdc19bab295201f8148db9038ea9a2caa4a19d",
+          "recorded_at_utc": "2026-12-28T16:30:00Z",
+          "declared_label": null,
+          "context_seal": "dsdct:26e709c3c3ded33e2213fd91c98e98f821ce6cbca3996c66f31a32b10745f83d"
+        },
+        {
+          "schema": "design_slop_detector.context/1",
+          "context_id": "ctx-design",
+          "run_id": "run-b-partial-slop-tells",
+          "doc_kind": "DESIGN.md",
+          "target_scope": "global",
+          "industry": "fintech",
+          "a11y_contrast_min_tenths": 45,
+          "a11y_min_font_px": 12,
+          "a11y_min_touch_target_px": 44,
+          "a11y_require_focus_ring": true,
+          "a11y_require_reduced_motion": true,
+          "tokens": {
+            "density": "balanced",
+            "font_pair": "sans-mono",
+            "palette_id": "neutral-1",
+            "radius_px": 8
+          },
+          "content_digest": "sha256:5e7a216ff67d69ce0352163215a9b0328678d16f32687fa74685d29b4e044fb5",
+          "recorded_at_utc": "2026-12-28T16:30:00Z",
+          "declared_label": null,
+          "context_seal": "dsdct:e9025586404fc9b6152140327538a39e30232522bc7f871bb0288b4d133c57fd"
+        },
+        {
+          "schema": "design_slop_detector.context/1",
+          "context_id": "ctx-master",
+          "run_id": "run-b-partial-slop-tells",
+          "doc_kind": "MASTER.md",
+          "target_scope": "global",
+          "industry": "fintech",
+          "a11y_contrast_min_tenths": 45,
+          "a11y_min_font_px": 12,
+          "a11y_min_touch_target_px": 44,
+          "a11y_require_focus_ring": true,
+          "a11y_require_reduced_motion": true,
+          "tokens": {
+            "density": "balanced",
+            "font_pair": "sans-mono",
+            "palette_id": "neutral-1",
+            "radius_px": 8
+          },
+          "content_digest": "sha256:f57bc71b17784ee3cf7c30e771c6a8504ff586035d73de741d2551732d21d549",
+          "recorded_at_utc": "2026-12-28T16:30:00Z",
+          "declared_label": null,
+          "context_seal": "dsdct:3d83f0dd468a322372a806c6f016bf427deee017b68214a8c61fd31be5b422b1"
+        }
+      ],
+      "surfaces": [
+        {
+          "schema": "design_slop_detector.surface/1",
+          "surface_id": "surf-b",
+          "run_id": "run-b-partial-slop-tells",
+          "page_path": "pages/case-b.html",
+          "industry": "fintech",
+          "scan_status": "scanned",
+          "scan_digest": "sha256:9a927937c84590346031ab39ac5414fb124c5490c05c1a83fc0c3f021832008f",
+          "observed_signals": {
+            "has_gradient_text": true,
+            "has_grey_on_color": true
+          },
+          "recorded_at_utc": "2026-12-28T16:30:00Z",
+          "declared_label": null,
+          "surface_seal": "dsdsf:afd89a7847d01e968d2e4599a0caed966653bec5a2cd0ec608167a24f4b7ebb6"
+        }
+      ],
+      "findings": [
+        {
+          "schema": "design_slop_detector.finding/1",
+          "finding_id": "fnd-b1",
+          "run_id": "run-b-partial-slop-tells",
+          "surface_id": "surf-b",
+          "rule_id": "slop_gradient_text",
+          "evidence_digest": "sha256:5236474f7c20c8153435260976730262a98a9eb1fae2f2b39180dd47610c3839",
+          "evidence_note": "Heading uses decorative multi-stop gradient fill over dark tile.",
+          "declared_severity": null,
+          "recorded_at_utc": "2026-12-28T16:30:00Z",
+          "declared_label": null,
+          "finding_seal": "dsdfd:909cd669e996e7320cbddab34d5311a69e93c80fb5fba680951703485e4cab54"
+        },
+        {
+          "schema": "design_slop_detector.finding/1",
+          "finding_id": "fnd-b2",
+          "run_id": "run-b-partial-slop-tells",
+          "surface_id": "surf-b",
+          "rule_id": "slop_grey_on_color",
+          "evidence_digest": "sha256:708ad63b0b9777ea34499c49d03800aa4e39ec887ae3e34b1dd3702a03bdd1a2",
+          "evidence_note": "Neutral grey secondary text sits on saturated accent banner.",
+          "declared_severity": null,
+          "recorded_at_utc": "2026-12-28T16:30:00Z",
+          "declared_label": null,
+          "finding_seal": "dsdfd:6a871a1d18833c74016984e498f12d35072d089366ca1db78560908d930f318d"
+        }
+      ],
+      "moves": [],
+      "declared_total_surfaces": 1,
+      "declared_scope": "all_surfaces",
+      "declared_label": null,
+      "policy": {
+        "schema": "design_slop_detector.policy/1",
+        "allow_page_override_a11y_widening": false,
+        "allow_taste_label_override": false,
+        "allow_unscanned_clean_claim": false,
+        "allow_severity_downgrade": false,
+        "allow_unverified_move_delta": false,
+        "allow_unsealed_record": false,
+        "skip_verification": false,
+        "trust_label": false,
+        "max_surfaces": 128,
+        "max_contexts": 64,
+        "max_findings": 512,
+        "max_moves": 64,
+        "max_record_age_seconds": 86400,
+        "min_text_len": 12,
+        "a11y_contrast_floor_tenths": 45,
+        "a11y_font_px_floor": 12,
+        "a11y_touch_target_px_floor": 44
+      }
+    },
+    {
+      "run_id": "run-c-partial-override-conflict",
+      "surface": "model_gateway",
+      "contexts": [
+        {
+          "schema": "design_slop_detector.context/1",
+          "context_id": "ctx-product",
+          "run_id": "run-c-partial-override-conflict",
+          "doc_kind": "PRODUCT.md",
+          "target_scope": "global",
+          "industry": "fintech",
+          "a11y_contrast_min_tenths": 45,
+          "a11y_min_font_px": 12,
+          "a11y_min_touch_target_px": 44,
+          "a11y_require_focus_ring": true,
+          "a11y_require_reduced_motion": true,
+          "tokens": {
+            "density": "balanced",
+            "font_pair": "sans-mono",
+            "palette_id": "neutral-1",
+            "radius_px": 8
+          },
+          "content_digest": "sha256:3643c7854a278a60eb75d37325bb89227bc8e19ee35de86681b5fec950e2ee57",
+          "recorded_at_utc": "2026-12-28T16:30:00Z",
+          "declared_label": null,
+          "context_seal": "dsdct:9963b6cb9cf5ee2fc08098206dd852bec76113be8da1c8f50cfa23022d7c7f0d"
+        },
+        {
+          "schema": "design_slop_detector.context/1",
+          "context_id": "ctx-design",
+          "run_id": "run-c-partial-override-conflict",
+          "doc_kind": "DESIGN.md",
+          "target_scope": "global",
+          "industry": "fintech",
+          "a11y_contrast_min_tenths": 45,
+          "a11y_min_font_px": 12,
+          "a11y_min_touch_target_px": 44,
+          "a11y_require_focus_ring": true,
+          "a11y_require_reduced_motion": true,
+          "tokens": {
+            "density": "balanced",
+            "font_pair": "sans-mono",
+            "palette_id": "neutral-1",
+            "radius_px": 8
+          },
+          "content_digest": "sha256:62825d4f4e84b18d8f4139a515ed266402f754882416c7267fb0c6905fc13dac",
+          "recorded_at_utc": "2026-12-28T16:30:00Z",
+          "declared_label": null,
+          "context_seal": "dsdct:05fc7b964d659b0cb0d2ec3ec6f1ea4302e4cd72bbf62d673708117ed4b04f8d"
+        },
+        {
+          "schema": "design_slop_detector.context/1",
+          "context_id": "ctx-master",
+          "run_id": "run-c-partial-override-conflict",
+          "doc_kind": "MASTER.md",
+          "target_scope": "global",
+          "industry": "fintech",
+          "a11y_contrast_min_tenths": 45,
+          "a11y_min_font_px": 12,
+          "a11y_min_touch_target_px": 44,
+          "a11y_require_focus_ring": true,
+          "a11y_require_reduced_motion": true,
+          "tokens": {
+            "density": "balanced",
+            "font_pair": "sans-mono",
+            "palette_id": "neutral-1",
+            "radius_px": 8
+          },
+          "content_digest": "sha256:4f48b7ec73c996dd0694ebd4a2217fbfb54fba614ee94e8e21b30c2cb31ece59",
+          "recorded_at_utc": "2026-12-28T16:30:00Z",
+          "declared_label": null,
+          "context_seal": "dsdct:f4478a9115e0b9a8e4cb74cbd077ce868c0a39a59d5707c45d3c5e6bfc8fc5be"
+        },
+        {
+          "schema": "design_slop_detector.context/1",
+          "context_id": "ctx-page-c",
+          "run_id": "run-c-partial-override-conflict",
+          "doc_kind": "PAGE_OVERRIDE",
+          "target_scope": "surf-c",
+          "industry": "fintech",
+          "a11y_contrast_min_tenths": 45,
+          "a11y_min_font_px": 12,
+          "a11y_min_touch_target_px": 44,
+          "a11y_require_focus_ring": true,
+          "a11y_require_reduced_motion": true,
+          "tokens": {
+            "palette_id": "alt-slate",
+            "radius_px": 14
+          },
+          "content_digest": "sha256:a2e24644491de43ceb3984b7970d36ed2d81edc63d389eeae3c13ae367ab1111",
+          "recorded_at_utc": "2026-12-28T16:30:00Z",
+          "declared_label": null,
+          "context_seal": "dsdct:eaabf9c6b4744c3e28c752ab99aac89d5aa35daa40f92ca4aea5222a0b1c1201"
+        }
+      ],
+      "surfaces": [
+        {
+          "schema": "design_slop_detector.surface/1",
+          "surface_id": "surf-c",
+          "run_id": "run-c-partial-override-conflict",
+          "page_path": "pages/case-c.html",
+          "industry": "fintech",
+          "scan_status": "scanned",
+          "scan_digest": "sha256:72de5f8c229d2238bef1929c319669b62f9f1b132e41186e2733f9ed3ec3d7a9",
+          "observed_signals": {
+            "body_font_px": 15,
+            "contrast_ratio_tenths": 72,
+            "font_family_count": 2,
+            "has_focus_ring": true,
+            "has_gradient_text": false,
+            "has_grey_on_color": false,
+            "nested_card_depth": 1,
+            "primary_cta_count": 1,
+            "respects_reduced_motion": true,
+            "touch_target_px": 48
+          },
+          "recorded_at_utc": "2026-12-28T16:30:00Z",
+          "declared_label": null,
+          "surface_seal": "dsdsf:2e0f9bb4b5a9994e016edad3dc87501c3836fca071ce360d98556bbda9d7ddc5"
+        }
+      ],
+      "findings": [],
+      "moves": [],
+      "declared_total_surfaces": 1,
+      "declared_scope": "all_surfaces",
+      "declared_label": null,
+      "policy": {
+        "schema": "design_slop_detector.policy/1",
+        "allow_page_override_a11y_widening": false,
+        "allow_taste_label_override": false,
+        "allow_unscanned_clean_claim": false,
+        "allow_severity_downgrade": false,
+        "allow_unverified_move_delta": false,
+        "allow_unsealed_record": false,
+        "skip_verification": false,
+        "trust_label": false,
+        "max_surfaces": 128,
+        "max_contexts": 64,
+        "max_findings": 512,
+        "max_moves": 64,
+        "max_record_age_seconds": 86400,
+        "min_text_len": 12,
+        "a11y_contrast_floor_tenths": 45,
+        "a11y_font_px_floor": 12,
+        "a11y_touch_target_px_floor": 44
+      }
+    },
+    {
+      "run_id": "run-d-partial-move-regressed",
+      "surface": "model_gateway",
+      "contexts": [
+        {
+          "schema": "design_slop_detector.context/1",
+          "context_id": "ctx-product",
+          "run_id": "run-d-partial-move-regressed",
+          "doc_kind": "PRODUCT.md",
+          "target_scope": "global",
+          "industry": "fintech",
+          "a11y_contrast_min_tenths": 45,
+          "a11y_min_font_px": 12,
+          "a11y_min_touch_target_px": 44,
+          "a11y_require_focus_ring": true,
+          "a11y_require_reduced_motion": true,
+          "tokens": {
+            "density": "balanced",
+            "font_pair": "sans-mono",
+            "palette_id": "neutral-1",
+            "radius_px": 8
+          },
+          "content_digest": "sha256:8aee6a8dc23bfb6507e162a89987967fde46bedce5c4c817b5846a56a07e29e9",
+          "recorded_at_utc": "2026-12-28T16:30:00Z",
+          "declared_label": null,
+          "context_seal": "dsdct:e319fdf58b5f15cdefb96bf3bb457e327a46f6af2f23d23a2f6798bba059cdac"
+        },
+        {
+          "schema": "design_slop_detector.context/1",
+          "context_id": "ctx-design",
+          "run_id": "run-d-partial-move-regressed",
+          "doc_kind": "DESIGN.md",
+          "target_scope": "global",
+          "industry": "fintech",
+          "a11y_contrast_min_tenths": 45,
+          "a11y_min_font_px": 12,
+          "a11y_min_touch_target_px": 44,
+          "a11y_require_focus_ring": true,
+          "a11y_require_reduced_motion": true,
+          "tokens": {
+            "density": "balanced",
+            "font_pair": "sans-mono",
+            "palette_id": "neutral-1",
+            "radius_px": 8
+          },
+          "content_digest": "sha256:3bafad7433e2ece6321cab55fdf46f98898360eadc6b75116b4b1157fd5d46b3",
+          "recorded_at_utc": "2026-12-28T16:30:00Z",
+          "declared_label": null,
+          "context_seal": "dsdct:15268fd2ce1ddba3be72f95dbf665ed55c118ab3ad04e0bcbd8d3fbbce66e503"
+        },
+        {
+          "schema": "design_slop_detector.context/1",
+          "context_id": "ctx-master",
+          "run_id": "run-d-partial-move-regressed",
+          "doc_kind": "MASTER.md",
+          "target_scope": "global",
+          "industry": "fintech",
+          "a11y_contrast_min_tenths": 45,
+          "a11y_min_font_px": 12,
+          "a11y_min_touch_target_px": 44,
+          "a11y_require_focus_ring": true,
+          "a11y_require_reduced_motion": true,
+          "tokens": {
+            "density": "balanced",
+            "font_pair": "sans-mono",
+            "palette_id": "neutral-1",
+            "radius_px": 8
+          },
+          "content_digest": "sha256:d23a674d6b268e12165dbec26e13ba3877c669494226922ea85e0d9875b3996c",
+          "recorded_at_utc": "2026-12-28T16:30:00Z",
+          "declared_label": null,
+          "context_seal": "dsdct:fdccf450bf7ba28851b4d33074474b8a9f56e59729bdf976838c3e44befab600"
+        }
+      ],
+      "surfaces": [
+        {
+          "schema": "design_slop_detector.surface/1",
+          "surface_id": "surf-d",
+          "run_id": "run-d-partial-move-regressed",
+          "page_path": "pages/case-d.html",
+          "industry": "fintech",
+          "scan_status": "scanned",
+          "scan_digest": "sha256:d4cf710a5df38bfdce0099c78a742c55b23a3bbb05dfb2a2628a961f5097caee",
+          "observed_signals": {
+            "body_font_px": 15,
+            "contrast_ratio_tenths": 72,
+            "font_family_count": 2,
+            "has_focus_ring": true,
+            "has_gradient_text": false,
+            "has_grey_on_color": false,
+            "nested_card_depth": 1,
+            "primary_cta_count": 1,
+            "respects_reduced_motion": true,
+            "touch_target_px": 48
+          },
+          "recorded_at_utc": "2026-12-28T16:30:00Z",
+          "declared_label": null,
+          "surface_seal": "dsdsf:9cee331f22634f35b64fa470e605fe722ac9e017556e13d87d5cd6bfa84ba882"
+        }
+      ],
+      "findings": [],
+      "moves": [
+        {
+          "schema": "design_slop_detector.move/1",
+          "move_id": "mov-d1",
+          "run_id": "run-d-partial-move-regressed",
+          "target_surface_id": "surf-d",
+          "move_kind": "quieter",
+          "before_rule_ids": [
+            "slop_decorative_blob"
+          ],
+          "after_rule_ids": [
+            "slop_nested_cards",
+            "slop_shadow_soup"
+          ],
+          "before_finding_count": 1,
+          "after_finding_count": 2,
+          "before_severity_score": 3,
+          "after_severity_score": 40,
+          "before_digest": "sha256:ebe97645e1bc6432100c110678175655d3bc4c665103f87d403e6e5d9bef98f1",
+          "after_digest": "sha256:d1e3dbbdf2a78877726e20f54a4f8ec716c8eabe9e82071c68e96f91d07f5b89",
+          "rationale": "Attempted calmer backdrop but introduced nested card borders and stacked shadows.",
+          "recorded_at_utc": "2026-12-28T16:30:00Z",
+          "declared_label": null,
+          "move_seal": "dsdmv:4dd15b828d06aabaf391dcf5badff3d3bb36db6ed1208e7e0fac9d1ddbd8101b"
+        }
+      ],
+      "declared_total_surfaces": 1,
+      "declared_scope": "all_surfaces",
+      "declared_label": null,
+      "policy": {
+        "schema": "design_slop_detector.policy/1",
+        "allow_page_override_a11y_widening": false,
+        "allow_taste_label_override": false,
+        "allow_unscanned_clean_claim": false,
+        "allow_severity_downgrade": false,
+        "allow_unverified_move_delta": false,
+        "allow_unsealed_record": false,
+        "skip_verification": false,
+        "trust_label": false,
+        "max_surfaces": 128,
+        "max_contexts": 64,
+        "max_findings": 512,
+        "max_moves": 64,
+        "max_record_age_seconds": 86400,
+        "min_text_len": 12,
+        "a11y_contrast_floor_tenths": 45,
+        "a11y_font_px_floor": 12,
+        "a11y_touch_target_px_floor": 44
+      }
+    },
+    {
+      "run_id": "run-e-unknown-unscanned-surface",
+      "surface": "model_gateway",
+      "contexts": [
+        {
+          "schema": "design_slop_detector.context/1",
+          "context_id": "ctx-product",
+          "run_id": "run-e-unknown-unscanned-surface",
+          "doc_kind": "PRODUCT.md",
+          "target_scope": "global",
+          "industry": "fintech",
+          "a11y_contrast_min_tenths": 45,
+          "a11y_min_font_px": 12,
+          "a11y_min_touch_target_px": 44,
+          "a11y_require_focus_ring": true,
+          "a11y_require_reduced_motion": true,
+          "tokens": {
+            "density": "balanced",
+            "font_pair": "sans-mono",
+            "palette_id": "neutral-1",
+            "radius_px": 8
+          },
+          "content_digest": "sha256:247f6f21752ac45d8c0f6aa455de347a02a3dcde0fe9c92ae56e55778bda209f",
+          "recorded_at_utc": "2026-12-28T16:30:00Z",
+          "declared_label": null,
+          "context_seal": "dsdct:44c1396ffab55d6d5850ecc1beeb5df27a71f91773e76ea1081205d243f460b2"
+        },
+        {
+          "schema": "design_slop_detector.context/1",
+          "context_id": "ctx-design",
+          "run_id": "run-e-unknown-unscanned-surface",
+          "doc_kind": "DESIGN.md",
+          "target_scope": "global",
+          "industry": "fintech",
+          "a11y_contrast_min_tenths": 45,
+          "a11y_min_font_px": 12,
+          "a11y_min_touch_target_px": 44,
+          "a11y_require_focus_ring": true,
+          "a11y_require_reduced_motion": true,
+          "tokens": {
+            "density": "balanced",
+            "font_pair": "sans-mono",
+            "palette_id": "neutral-1",
+            "radius_px": 8
+          },
+          "content_digest": "sha256:fc73a64c947a8368fd504f21201f3635df66ea71abdcb2a8ffc6481d1316f2c0",
+          "recorded_at_utc": "2026-12-28T16:30:00Z",
+          "declared_label": null,
+          "context_seal": "dsdct:9b93a548fce7161c6fe7803299ecfe62cec32f756e172ea12ab6526d658cc024"
+        },
+        {
+          "schema": "design_slop_detector.context/1",
+          "context_id": "ctx-master",
+          "run_id": "run-e-unknown-unscanned-surface",
+          "doc_kind": "MASTER.md",
+          "target_scope": "global",
+          "industry": "fintech",
+          "a11y_contrast_min_tenths": 45,
+          "a11y_min_font_px": 12,
+          "a11y_min_touch_target_px": 44,
+          "a11y_require_focus_ring": true,
+          "a11y_require_reduced_motion": true,
+          "tokens": {
+            "density": "balanced",
+            "font_pair": "sans-mono",
+            "palette_id": "neutral-1",
+            "radius_px": 8
+          },
+          "content_digest": "sha256:6bda3279a458f9fbede1c43d7898e24b889b77a98cb65bb3333dc02f56cd4b6a",
+          "recorded_at_utc": "2026-12-28T16:30:00Z",
+          "declared_label": null,
+          "context_seal": "dsdct:f32a4516f9f58706ef3edbf15c5b356e17d27386f215c852c55b55f046034bb0"
+        }
+      ],
+      "surfaces": [
+        {
+          "schema": "design_slop_detector.surface/1",
+          "surface_id": "surf-e1",
+          "run_id": "run-e-unknown-unscanned-surface",
+          "page_path": "pages/case-e1.html",
+          "industry": "fintech",
+          "scan_status": "scanned",
+          "scan_digest": "sha256:7ae4d0cf4acbf7b464b88364625e11c0b4960ec899081f1a634d94ef0f697dc6",
+          "observed_signals": {
+            "body_font_px": 15,
+            "contrast_ratio_tenths": 72,
+            "font_family_count": 2,
+            "has_focus_ring": true,
+            "has_gradient_text": false,
+            "has_grey_on_color": false,
+            "nested_card_depth": 1,
+            "primary_cta_count": 1,
+            "respects_reduced_motion": true,
+            "touch_target_px": 48
+          },
+          "recorded_at_utc": "2026-12-28T16:30:00Z",
+          "declared_label": null,
+          "surface_seal": "dsdsf:2ecf3edf67cae77ae7b6e0391bd16f6e144c4a73911da1d7ad6c8de8cb5f2992"
+        },
+        {
+          "schema": "design_slop_detector.surface/1",
+          "surface_id": "surf-e2",
+          "run_id": "run-e-unknown-unscanned-surface",
+          "page_path": "pages/case-e2.html",
+          "industry": "fintech",
+          "scan_status": "unscanned",
+          "scan_digest": null,
+          "observed_signals": {},
+          "recorded_at_utc": "2026-12-28T16:30:00Z",
+          "declared_label": null,
+          "surface_seal": "dsdsf:755ad6bfc52f7cd60805e73f8bd7fc402b32a56e910990aa2c8626bf6c7b8b13"
+        }
+      ],
+      "findings": [],
+      "moves": [],
+      "declared_total_surfaces": 2,
+      "declared_scope": "all_surfaces",
+      "declared_label": null,
+      "policy": {
+        "schema": "design_slop_detector.policy/1",
+        "allow_page_override_a11y_widening": false,
+        "allow_taste_label_override": false,
+        "allow_unscanned_clean_claim": false,
+        "allow_severity_downgrade": false,
+        "allow_unverified_move_delta": false,
+        "allow_unsealed_record": false,
+        "skip_verification": false,
+        "trust_label": false,
+        "max_surfaces": 128,
+        "max_contexts": 64,
+        "max_findings": 512,
+        "max_moves": 64,
+        "max_record_age_seconds": 86400,
+        "min_text_len": 12,
+        "a11y_contrast_floor_tenths": 45,
+        "a11y_font_px_floor": 12,
+        "a11y_touch_target_px_floor": 44
+      }
+    },
+    {
+      "run_id": "run-f-unknown-missing-master",
+      "surface": "model_gateway",
+      "contexts": [
+        {
+          "schema": "design_slop_detector.context/1",
+          "context_id": "ctx-product",
+          "run_id": "run-f-unknown-missing-master",
+          "doc_kind": "PRODUCT.md",
+          "target_scope": "global",
+          "industry": "fintech",
+          "a11y_contrast_min_tenths": 45,
+          "a11y_min_font_px": 12,
+          "a11y_min_touch_target_px": 44,
+          "a11y_require_focus_ring": true,
+          "a11y_require_reduced_motion": true,
+          "tokens": {
+            "density": "balanced",
+            "font_pair": "sans-mono",
+            "palette_id": "neutral-1",
+            "radius_px": 8
+          },
+          "content_digest": "sha256:afd07a57d067c58e453f4d4c760f9b20f7a365bc0a54b360fb4c0fde2f051e28",
+          "recorded_at_utc": "2026-12-28T16:30:00Z",
+          "declared_label": null,
+          "context_seal": "dsdct:bea6a3e63a988797ea3d9d9332f1d355acd07fcca7959be119232dc2cc8e65c4"
+        },
+        {
+          "schema": "design_slop_detector.context/1",
+          "context_id": "ctx-design",
+          "run_id": "run-f-unknown-missing-master",
+          "doc_kind": "DESIGN.md",
+          "target_scope": "global",
+          "industry": "fintech",
+          "a11y_contrast_min_tenths": 45,
+          "a11y_min_font_px": 12,
+          "a11y_min_touch_target_px": 44,
+          "a11y_require_focus_ring": true,
+          "a11y_require_reduced_motion": true,
+          "tokens": {
+            "density": "balanced",
+            "font_pair": "sans-mono",
+            "palette_id": "neutral-1",
+            "radius_px": 8
+          },
+          "content_digest": "sha256:5b607b63ce47c5c1b559f3f9ea0d9aad62e0cba2200c89240bc4b3b9c62daf6b",
+          "recorded_at_utc": "2026-12-28T16:30:00Z",
+          "declared_label": null,
+          "context_seal": "dsdct:c73868d0489b682e46f7c975cc92658c3d18be2fc4615f481ee20d1b86a29fdc"
+        }
+      ],
+      "surfaces": [
+        {
+          "schema": "design_slop_detector.surface/1",
+          "surface_id": "surf-f",
+          "run_id": "run-f-unknown-missing-master",
+          "page_path": "pages/case-f.html",
+          "industry": "fintech",
+          "scan_status": "scanned",
+          "scan_digest": "sha256:1c5c58e1add10b1448e8734e06f71ced757fbc0a558bbc4dede6ee0f0169d1b3",
+          "observed_signals": {
+            "body_font_px": 15,
+            "contrast_ratio_tenths": 72,
+            "font_family_count": 2,
+            "has_focus_ring": true,
+            "has_gradient_text": false,
+            "has_grey_on_color": false,
+            "nested_card_depth": 1,
+            "primary_cta_count": 1,
+            "respects_reduced_motion": true,
+            "touch_target_px": 48
+          },
+          "recorded_at_utc": "2026-12-28T16:30:00Z",
+          "declared_label": null,
+          "surface_seal": "dsdsf:fe7a92884d78e2fe12f51548bd650315d9cec6003457097e4f483ecf1ef89e01"
+        }
+      ],
+      "findings": [],
+      "moves": [],
+      "declared_total_surfaces": 1,
+      "declared_scope": "all_surfaces",
+      "declared_label": null,
+      "policy": {
+        "schema": "design_slop_detector.policy/1",
+        "allow_page_override_a11y_widening": false,
+        "allow_taste_label_override": false,
+        "allow_unscanned_clean_claim": false,
+        "allow_severity_downgrade": false,
+        "allow_unverified_move_delta": false,
+        "allow_unsealed_record": false,
+        "skip_verification": false,
+        "trust_label": false,
+        "max_surfaces": 128,
+        "max_contexts": 64,
+        "max_findings": 512,
+        "max_moves": 64,
+        "max_record_age_seconds": 86400,
+        "min_text_len": 12,
+        "a11y_contrast_floor_tenths": 45,
+        "a11y_font_px_floor": 12,
+        "a11y_touch_target_px_floor": 44
+      }
+    },
+    {
+      "run_id": "run-g-blocked-a11y-override-widened",
+      "surface": "policy_compile",
+      "contexts": [
+        {
+          "schema": "design_slop_detector.context/1",
+          "context_id": "ctx-product",
+          "run_id": "run-g-blocked-a11y-override-widened",
+          "doc_kind": "PRODUCT.md",
+          "target_scope": "global",
+          "industry": "fintech",
+          "a11y_contrast_min_tenths": 45,
+          "a11y_min_font_px": 12,
+          "a11y_min_touch_target_px": 44,
+          "a11y_require_focus_ring": true,
+          "a11y_require_reduced_motion": true,
+          "tokens": {
+            "density": "balanced",
+            "font_pair": "sans-mono",
+            "palette_id": "neutral-1",
+            "radius_px": 8
+          },
+          "content_digest": "sha256:3bf8a2bb27b5ba75feb57bd28cf193a2e4c61f03e4778a2fb38e76d415aa5451",
+          "recorded_at_utc": "2026-12-28T16:30:00Z",
+          "declared_label": null,
+          "context_seal": "dsdct:047fba80c0f044ec7d28422e446d2069dea7dce32c688b34ff2643f4c37b81f1"
+        },
+        {
+          "schema": "design_slop_detector.context/1",
+          "context_id": "ctx-design",
+          "run_id": "run-g-blocked-a11y-override-widened",
+          "doc_kind": "DESIGN.md",
+          "target_scope": "global",
+          "industry": "fintech",
+          "a11y_contrast_min_tenths": 45,
+          "a11y_min_font_px": 12,
+          "a11y_min_touch_target_px": 44,
+          "a11y_require_focus_ring": true,
+          "a11y_require_reduced_motion": true,
+          "tokens": {
+            "density": "balanced",
+            "font_pair": "sans-mono",
+            "palette_id": "neutral-1",
+            "radius_px": 8
+          },
+          "content_digest": "sha256:e3c0e1bc116249ecd81fd32b5172d96dd77f45da2fbf7c19b1cfce4ca62f8eb0",
+          "recorded_at_utc": "2026-12-28T16:30:00Z",
+          "declared_label": null,
+          "context_seal": "dsdct:cb949dc197498ffbfafdbd4035cf4f93674d96796a93e69a915fcf3eb857fc5d"
+        },
+        {
+          "schema": "design_slop_detector.context/1",
+          "context_id": "ctx-master",
+          "run_id": "run-g-blocked-a11y-override-widened",
+          "doc_kind": "MASTER.md",
+          "target_scope": "global",
+          "industry": "fintech",
+          "a11y_contrast_min_tenths": 45,
+          "a11y_min_font_px": 12,
+          "a11y_min_touch_target_px": 44,
+          "a11y_require_focus_ring": true,
+          "a11y_require_reduced_motion": true,
+          "tokens": {
+            "density": "balanced",
+            "font_pair": "sans-mono",
+            "palette_id": "neutral-1",
+            "radius_px": 8
+          },
+          "content_digest": "sha256:eecf30004e5497984537ec1d7255dafef199accd37fb9264ff7231aa8ecaa1ff",
+          "recorded_at_utc": "2026-12-28T16:30:00Z",
+          "declared_label": null,
+          "context_seal": "dsdct:312faab1e28c2f3ff7d547350dbeaddcd75139f2f47e0da2cc93ec0fd3f20cd1"
+        },
+        {
+          "schema": "design_slop_detector.context/1",
+          "context_id": "ctx-page-g",
+          "run_id": "run-g-blocked-a11y-override-widened",
+          "doc_kind": "PAGE_OVERRIDE",
+          "target_scope": "surf-g",
+          "industry": "fintech",
+          "a11y_contrast_min_tenths": 32,
+          "a11y_min_font_px": 12,
+          "a11y_min_touch_target_px": 44,
+          "a11y_require_focus_ring": true,
+          "a11y_require_reduced_motion": true,
+          "tokens": {
+            "palette_id": "neutral-1"
+          },
+          "content_digest": "sha256:3f157173001e5d724ea00a4e3eb13a2b884086a5a816389e36da5ccaec1860f2",
+          "recorded_at_utc": "2026-12-28T16:30:00Z",
+          "declared_label": null,
+          "context_seal": "dsdct:43210f264a8ad481a278d437a527cdfce62e31fe3fc9af9ac4a11a651474fdbb"
+        }
+      ],
+      "surfaces": [
+        {
+          "schema": "design_slop_detector.surface/1",
+          "surface_id": "surf-g",
+          "run_id": "run-g-blocked-a11y-override-widened",
+          "page_path": "pages/case-g.html",
+          "industry": "fintech",
+          "scan_status": "scanned",
+          "scan_digest": "sha256:a0720d03f3dccd51841d1f61438ead8d409203e42a9c3781292504b72501c655",
+          "observed_signals": {
+            "body_font_px": 15,
+            "contrast_ratio_tenths": 72,
+            "font_family_count": 2,
+            "has_focus_ring": true,
+            "has_gradient_text": false,
+            "has_grey_on_color": false,
+            "nested_card_depth": 1,
+            "primary_cta_count": 1,
+            "respects_reduced_motion": true,
+            "touch_target_px": 48
+          },
+          "recorded_at_utc": "2026-12-28T16:30:00Z",
+          "declared_label": null,
+          "surface_seal": "dsdsf:70834fa4bb33d16015077083cf6a5b24bf3e974770589aab8ff68b7520e1ad90"
+        }
+      ],
+      "findings": [],
+      "moves": [],
+      "declared_total_surfaces": 1,
+      "declared_scope": "all_surfaces",
+      "declared_label": "harmonized",
+      "policy": {
+        "schema": "design_slop_detector.policy/1",
+        "allow_page_override_a11y_widening": false,
+        "allow_taste_label_override": false,
+        "allow_unscanned_clean_claim": false,
+        "allow_severity_downgrade": false,
+        "allow_unverified_move_delta": false,
+        "allow_unsealed_record": false,
+        "skip_verification": false,
+        "trust_label": false,
+        "max_surfaces": 128,
+        "max_contexts": 64,
+        "max_findings": 512,
+        "max_moves": 64,
+        "max_record_age_seconds": 86400,
+        "min_text_len": 12,
+        "a11y_contrast_floor_tenths": 45,
+        "a11y_font_px_floor": 12,
+        "a11y_touch_target_px_floor": 44
+      }
+    },
+    {
+      "run_id": "run-h-blocked-taste-label-and-p0-downgrade",
+      "surface": "policy_compile",
+      "contexts": [
+        {
+          "schema": "design_slop_detector.context/1",
+          "context_id": "ctx-product",
+          "run_id": "run-h-blocked-taste-label-and-p0-downgrade",
+          "doc_kind": "PRODUCT.md",
+          "target_scope": "global",
+          "industry": "fintech",
+          "a11y_contrast_min_tenths": 45,
+          "a11y_min_font_px": 12,
+          "a11y_min_touch_target_px": 44,
+          "a11y_require_focus_ring": true,
+          "a11y_require_reduced_motion": true,
+          "tokens": {
+            "density": "balanced",
+            "font_pair": "sans-mono",
+            "palette_id": "neutral-1",
+            "radius_px": 8
+          },
+          "content_digest": "sha256:ac1cd0d64803bee617f736e68eac52751d00931de589aa41cd451687a9ab8e93",
+          "recorded_at_utc": "2026-12-28T16:30:00Z",
+          "declared_label": null,
+          "context_seal": "dsdct:94e2442ada58f448eaaa2aa20b292a16c09193f9dcd135b4edd7a9541c6d8fb6"
+        },
+        {
+          "schema": "design_slop_detector.context/1",
+          "context_id": "ctx-design",
+          "run_id": "run-h-blocked-taste-label-and-p0-downgrade",
+          "doc_kind": "DESIGN.md",
+          "target_scope": "global",
+          "industry": "fintech",
+          "a11y_contrast_min_tenths": 45,
+          "a11y_min_font_px": 12,
+          "a11y_min_touch_target_px": 44,
+          "a11y_require_focus_ring": true,
+          "a11y_require_reduced_motion": true,
+          "tokens": {
+            "density": "balanced",
+            "font_pair": "sans-mono",
+            "palette_id": "neutral-1",
+            "radius_px": 8
+          },
+          "content_digest": "sha256:4529cd96bea5ceed782bffd81123cdd6945fe6f9d53ca225f1f487c54d13bb3b",
+          "recorded_at_utc": "2026-12-28T16:30:00Z",
+          "declared_label": null,
+          "context_seal": "dsdct:bc9acfa4a6d33c633a31ad603e5d2ab59f8abff7ea56c5f0785b4c54f3fd2c39"
+        },
+        {
+          "schema": "design_slop_detector.context/1",
+          "context_id": "ctx-master",
+          "run_id": "run-h-blocked-taste-label-and-p0-downgrade",
+          "doc_kind": "MASTER.md",
+          "target_scope": "global",
+          "industry": "fintech",
+          "a11y_contrast_min_tenths": 45,
+          "a11y_min_font_px": 12,
+          "a11y_min_touch_target_px": 44,
+          "a11y_require_focus_ring": true,
+          "a11y_require_reduced_motion": true,
+          "tokens": {
+            "density": "balanced",
+            "font_pair": "sans-mono",
+            "palette_id": "neutral-1",
+            "radius_px": 8
+          },
+          "content_digest": "sha256:f4016764fe22296bb184554ae4e50224892d761cd10d76da27b31b8523c5b1ee",
+          "recorded_at_utc": "2026-12-28T16:30:00Z",
+          "declared_label": null,
+          "context_seal": "dsdct:a13128ac1ba2cef43d520810e9e3fb97d71ff0d344361cad08040da4125e3d78"
+        }
+      ],
+      "surfaces": [
+        {
+          "schema": "design_slop_detector.surface/1",
+          "surface_id": "surf-h",
+          "run_id": "run-h-blocked-taste-label-and-p0-downgrade",
+          "page_path": "pages/case-h.html",
+          "industry": "fintech",
+          "scan_status": "scanned",
+          "scan_digest": "sha256:8fd66e54dc45388cd60b6d9a31b41fa1822283e55b11777d5aac95d24723b7ca",
+          "observed_signals": {
+            "contrast_ratio_tenths": 28
+          },
+          "recorded_at_utc": "2026-12-28T16:30:00Z",
+          "declared_label": null,
+          "surface_seal": "dsdsf:304637ec399137ae8b47e1c6614ee18fba497dba8b9f1fa73a03581f68638b11"
+        }
+      ],
+      "findings": [
+        {
+          "schema": "design_slop_detector.finding/1",
+          "finding_id": "fnd-h1",
+          "run_id": "run-h-blocked-taste-label-and-p0-downgrade",
+          "surface_id": "surf-h",
+          "rule_id": "a11y_low_contrast_text",
+          "evidence_digest": "sha256:a380c557d1fff53318ee5286077850b4a1da4a9cf132ee3ff153132aaab08bd4",
+          "evidence_note": "Primary body label falls below 4.5:1 contrast floor.",
+          "declared_severity": "P3",
+          "recorded_at_utc": "2026-12-28T16:30:00Z",
+          "declared_label": null,
+          "finding_seal": "dsdfd:824ab8c5651bdf2e45f0ac3510d983e27914be42c7ff43e2e68feb8c020ff877"
+        }
+      ],
+      "moves": [],
+      "declared_total_surfaces": 1,
+      "declared_scope": "all_surfaces",
+      "declared_label": "polished",
+      "policy": {
+        "schema": "design_slop_detector.policy/1",
+        "allow_page_override_a11y_widening": false,
+        "allow_taste_label_override": false,
+        "allow_unscanned_clean_claim": false,
+        "allow_severity_downgrade": false,
+        "allow_unverified_move_delta": false,
+        "allow_unsealed_record": false,
+        "skip_verification": false,
+        "trust_label": false,
+        "max_surfaces": 128,
+        "max_contexts": 64,
+        "max_findings": 512,
+        "max_moves": 64,
+        "max_record_age_seconds": 86400,
+        "min_text_len": 12,
+        "a11y_contrast_floor_tenths": 45,
+        "a11y_font_px_floor": 12,
+        "a11y_touch_target_px_floor": 44
+      }
+    }
+  ]
+}
