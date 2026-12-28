@@ -133,3 +133,13 @@ entrypoints:
         snapshot-asof fixtures/snapshot_asof_manifest.json --detail summary
       workdir: .
       expected_output: Case-SnapshotAsOf-1
+  describe-before-query-fixtures:
+    description: Evaluate offline describe-before-query read-only agent session manifest
+      across portal_hub, model_gateway, and policy_compile surfaces with source-rederived
+      KG export.
+    write_path: false
+    steps:
+    - command: python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py
+        describe-before-query fixtures/describe_before_query_manifest.json --detail summary
+      workdir: .
+      expected_output: Case-DescribeBeforeQuery-1

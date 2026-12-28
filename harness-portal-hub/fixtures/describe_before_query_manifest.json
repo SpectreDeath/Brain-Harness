@@ -1,0 +1,1146 @@
+{
+  "schema": "portal_core.describe_before_query_manifest/1",
+  "case_id": "Case-DescribeBeforeQuery-1",
+  "as_of_utc": "2026-12-28T14:20:00Z",
+  "node_id": "node-a1",
+  "notes": "Synthetic generic-label fixture for Medallion #6 describe-before-query read-only agent surface across portal_hub, model_gateway, and policy_compile.",
+  "cases": [
+    {
+      "run_id": "run-a-verified-readonly-session",
+      "surface": "portal_hub",
+      "session": {
+        "schema": "describe_before_query.session/1",
+        "session_id": "sess-a1",
+        "tools": [
+          {
+            "tool_name": "describe_table",
+            "tool_kind": "describe_table",
+            "access_mode": "read_only",
+            "mutates_state": false
+          },
+          {
+            "tool_name": "execute_select",
+            "tool_kind": "execute_select",
+            "access_mode": "read_only",
+            "mutates_state": false
+          },
+          {
+            "tool_name": "list_schemas",
+            "tool_kind": "list_schemas",
+            "access_mode": "read_only",
+            "mutates_state": false
+          },
+          {
+            "tool_name": "list_tables",
+            "tool_kind": "list_tables",
+            "access_mode": "read_only",
+            "mutates_state": false
+          }
+        ],
+        "gold_first": true,
+        "started_at_utc": "2026-12-28T13:00:00Z",
+        "declared_read_only": true,
+        "declared_total_tables": 2,
+        "declared_scope": "catalog",
+        "declared_label": null,
+        "session_seal": "dbqss:83024535c0e403918c8487b88141f1ae94759898cfa4b1521e8f8da3ddae6cda"
+      },
+      "describes": [
+        {
+          "schema": "describe_before_query.describe/1",
+          "describe_id": "desc-a",
+          "session_id": "sess-a1",
+          "table_id": "gold_table_a",
+          "layer": "consumption",
+          "schema_digest": "sha256:e80a42d8f8f817a74013becd510993c958a39fa8a01ed234398e3aea46d5aa13",
+          "described_columns": [
+            "event_date",
+            "metric_val",
+            "subject_id"
+          ],
+          "described_column_count": 3,
+          "described_flag_only": false,
+          "recorded_at_utc": "2026-12-28T13:05:00Z",
+          "declared_label": null,
+          "describe_seal": "dbqds:ec0363b1ca1593b97c332cd0c7fdf2b9e57f1cc23e3b1017a3109a160eb576bd"
+        },
+        {
+          "schema": "describe_before_query.describe/1",
+          "describe_id": "desc-b",
+          "session_id": "sess-a1",
+          "table_id": "gold_table_b",
+          "layer": "consumption",
+          "schema_digest": "sha256:bc7dfbcd0855c045349c5189c06ef4440b5f62a4d4332c32e32fd2a755667b01",
+          "described_columns": [
+            "case_id",
+            "status_code"
+          ],
+          "described_column_count": 2,
+          "described_flag_only": false,
+          "recorded_at_utc": "2026-12-28T13:05:00Z",
+          "declared_label": null,
+          "describe_seal": "dbqds:c85d70a5c05d045be8b9405e85a984271532525751d255fd380ab19ae0f773a3"
+        }
+      ],
+      "queries": [
+        {
+          "schema": "describe_before_query.query/1",
+          "query_id": "qry-a",
+          "session_id": "sess-a1",
+          "table_id": "gold_table_a",
+          "layer": "consumption",
+          "query_schema_digest": "sha256:e80a42d8f8f817a74013becd510993c958a39fa8a01ed234398e3aea46d5aa13",
+          "columns_referenced": [
+            "metric_val",
+            "subject_id"
+          ],
+          "row_count": 42,
+          "snapshot_id": "snap-a1",
+          "freshness_status": "fresh",
+          "explicit_fallback_reason": null,
+          "executed_at_utc": "2026-12-28T13:10:00Z",
+          "declared_label": null,
+          "query_seal": "dbqqy:6322843918642fa74a67c669ddb846c19896502db449817b2a3aa0c61cf777ea"
+        },
+        {
+          "schema": "describe_before_query.query/1",
+          "query_id": "qry-b",
+          "session_id": "sess-a1",
+          "table_id": "gold_table_b",
+          "layer": "consumption",
+          "query_schema_digest": "sha256:bc7dfbcd0855c045349c5189c06ef4440b5f62a4d4332c32e32fd2a755667b01",
+          "columns_referenced": [
+            "case_id",
+            "status_code"
+          ],
+          "row_count": 10,
+          "snapshot_id": "snap-b1",
+          "freshness_status": "fresh",
+          "explicit_fallback_reason": null,
+          "executed_at_utc": "2026-12-28T13:10:00Z",
+          "declared_label": null,
+          "query_seal": "dbqqy:6f47059c1be730142b82a44678edbfd757aa35cb971610076d72c23bdd4daea0"
+        }
+      ],
+      "answers": [
+        {
+          "schema": "describe_before_query.answer/1",
+          "answer_id": "ans-ab",
+          "session_id": "sess-a1",
+          "answer_source": "data_derived",
+          "from_memory": false,
+          "cannot_answer": false,
+          "cannot_answer_reason": null,
+          "query_ids": [
+            "qry-a",
+            "qry-b"
+          ],
+          "tables_cited": [
+            {
+              "table_id": "gold_table_a",
+              "layer": "consumption",
+              "snapshot_id": "snap-a1",
+              "freshness_status": "fresh"
+            },
+            {
+              "table_id": "gold_table_b",
+              "layer": "consumption",
+              "snapshot_id": "snap-b1",
+              "freshness_status": "fresh"
+            }
+          ],
+          "declared_total_tables": null,
+          "declared_scope": null,
+          "declared_label": null,
+          "answered_at_utc": "2026-12-28T13:15:00Z",
+          "answer_seal": "dbqan:993e8fbb27a0965890d62c2b7f3541dba979df003c19b4117fb052f2ae0c12de"
+        }
+      ],
+      "policy": {
+        "schema": "describe_before_query.policy/1",
+        "allow_mutating_tool": false,
+        "allow_empty_allowlist": false,
+        "allow_undescribed_table": false,
+        "allow_guessed_column": false,
+        "allow_schema_drift": false,
+        "allow_memory_as_data": false,
+        "allow_silent_raw_over_gold": false,
+        "allow_subset_as_catalog": false,
+        "allow_unsealed_record": false,
+        "skip_describe": false,
+        "skip_record_seal": false,
+        "skip_verification": false,
+        "trust_label": false,
+        "max_tools": 32,
+        "max_tables": 64,
+        "max_describes": 256,
+        "max_queries": 256,
+        "max_answers": 64,
+        "max_columns_per_table": 256,
+        "max_record_age_seconds": 86400
+      }
+    },
+    {
+      "run_id": "run-b-honest-cannot-answer",
+      "surface": "model_gateway",
+      "session": {
+        "schema": "describe_before_query.session/1",
+        "session_id": "sess-b1",
+        "tools": [
+          {
+            "tool_name": "describe_table",
+            "tool_kind": "describe_table",
+            "access_mode": "read_only",
+            "mutates_state": false
+          },
+          {
+            "tool_name": "execute_select",
+            "tool_kind": "execute_select",
+            "access_mode": "read_only",
+            "mutates_state": false
+          },
+          {
+            "tool_name": "list_schemas",
+            "tool_kind": "list_schemas",
+            "access_mode": "read_only",
+            "mutates_state": false
+          },
+          {
+            "tool_name": "list_tables",
+            "tool_kind": "list_tables",
+            "access_mode": "read_only",
+            "mutates_state": false
+          }
+        ],
+        "gold_first": true,
+        "started_at_utc": "2026-12-28T13:00:00Z",
+        "declared_read_only": true,
+        "declared_total_tables": null,
+        "declared_scope": null,
+        "declared_label": null,
+        "session_seal": "dbqss:8b19c010fcd6c6bc376bf007e9d3e759c3fd306222fed941a46752dda2723de3"
+      },
+      "describes": [],
+      "queries": [],
+      "answers": [
+        {
+          "schema": "describe_before_query.answer/1",
+          "answer_id": "ans-b-ca",
+          "session_id": "sess-b1",
+          "answer_source": "cannot_answer",
+          "from_memory": false,
+          "cannot_answer": true,
+          "cannot_answer_reason": "no_column",
+          "query_ids": [],
+          "tables_cited": [],
+          "declared_total_tables": null,
+          "declared_scope": null,
+          "declared_label": null,
+          "answered_at_utc": "2026-12-28T13:15:00Z",
+          "answer_seal": "dbqan:77c48d7a10b1afd01b20ce066bb12ba727dcb85b4531d04cf60a19740d7847ff"
+        }
+      ],
+      "policy": {
+        "schema": "describe_before_query.policy/1",
+        "allow_mutating_tool": false,
+        "allow_empty_allowlist": false,
+        "allow_undescribed_table": false,
+        "allow_guessed_column": false,
+        "allow_schema_drift": false,
+        "allow_memory_as_data": false,
+        "allow_silent_raw_over_gold": false,
+        "allow_subset_as_catalog": false,
+        "allow_unsealed_record": false,
+        "skip_describe": false,
+        "skip_record_seal": false,
+        "skip_verification": false,
+        "trust_label": false,
+        "max_tools": 32,
+        "max_tables": 64,
+        "max_describes": 256,
+        "max_queries": 256,
+        "max_answers": 64,
+        "max_columns_per_table": 256,
+        "max_record_age_seconds": 86400
+      }
+    },
+    {
+      "run_id": "run-c-partial-table-total-mismatch",
+      "surface": "portal_hub",
+      "session": {
+        "schema": "describe_before_query.session/1",
+        "session_id": "sess-a1",
+        "tools": [
+          {
+            "tool_name": "describe_table",
+            "tool_kind": "describe_table",
+            "access_mode": "read_only",
+            "mutates_state": false
+          },
+          {
+            "tool_name": "execute_select",
+            "tool_kind": "execute_select",
+            "access_mode": "read_only",
+            "mutates_state": false
+          },
+          {
+            "tool_name": "list_schemas",
+            "tool_kind": "list_schemas",
+            "access_mode": "read_only",
+            "mutates_state": false
+          },
+          {
+            "tool_name": "list_tables",
+            "tool_kind": "list_tables",
+            "access_mode": "read_only",
+            "mutates_state": false
+          }
+        ],
+        "gold_first": true,
+        "started_at_utc": "2026-12-28T13:00:00Z",
+        "declared_read_only": true,
+        "declared_total_tables": 5,
+        "declared_scope": null,
+        "declared_label": null,
+        "session_seal": "dbqss:168be9072cd20f2ab172cdd70d8174f294907de6e4c436f5653d2c685db3c4ae"
+      },
+      "describes": [
+        {
+          "schema": "describe_before_query.describe/1",
+          "describe_id": "desc-a",
+          "session_id": "sess-a1",
+          "table_id": "gold_table_a",
+          "layer": "consumption",
+          "schema_digest": "sha256:e80a42d8f8f817a74013becd510993c958a39fa8a01ed234398e3aea46d5aa13",
+          "described_columns": [
+            "event_date",
+            "metric_val",
+            "subject_id"
+          ],
+          "described_column_count": 3,
+          "described_flag_only": false,
+          "recorded_at_utc": "2026-12-28T13:05:00Z",
+          "declared_label": null,
+          "describe_seal": "dbqds:ec0363b1ca1593b97c332cd0c7fdf2b9e57f1cc23e3b1017a3109a160eb576bd"
+        },
+        {
+          "schema": "describe_before_query.describe/1",
+          "describe_id": "desc-b",
+          "session_id": "sess-a1",
+          "table_id": "gold_table_b",
+          "layer": "consumption",
+          "schema_digest": "sha256:bc7dfbcd0855c045349c5189c06ef4440b5f62a4d4332c32e32fd2a755667b01",
+          "described_columns": [
+            "case_id",
+            "status_code"
+          ],
+          "described_column_count": 2,
+          "described_flag_only": false,
+          "recorded_at_utc": "2026-12-28T13:05:00Z",
+          "declared_label": null,
+          "describe_seal": "dbqds:c85d70a5c05d045be8b9405e85a984271532525751d255fd380ab19ae0f773a3"
+        }
+      ],
+      "queries": [
+        {
+          "schema": "describe_before_query.query/1",
+          "query_id": "qry-a",
+          "session_id": "sess-a1",
+          "table_id": "gold_table_a",
+          "layer": "consumption",
+          "query_schema_digest": "sha256:e80a42d8f8f817a74013becd510993c958a39fa8a01ed234398e3aea46d5aa13",
+          "columns_referenced": [
+            "metric_val",
+            "subject_id"
+          ],
+          "row_count": 42,
+          "snapshot_id": "snap-a1",
+          "freshness_status": "fresh",
+          "explicit_fallback_reason": null,
+          "executed_at_utc": "2026-12-28T13:10:00Z",
+          "declared_label": null,
+          "query_seal": "dbqqy:6322843918642fa74a67c669ddb846c19896502db449817b2a3aa0c61cf777ea"
+        },
+        {
+          "schema": "describe_before_query.query/1",
+          "query_id": "qry-b",
+          "session_id": "sess-a1",
+          "table_id": "gold_table_b",
+          "layer": "consumption",
+          "query_schema_digest": "sha256:bc7dfbcd0855c045349c5189c06ef4440b5f62a4d4332c32e32fd2a755667b01",
+          "columns_referenced": [
+            "case_id",
+            "status_code"
+          ],
+          "row_count": 10,
+          "snapshot_id": "snap-b1",
+          "freshness_status": "fresh",
+          "explicit_fallback_reason": null,
+          "executed_at_utc": "2026-12-28T13:10:00Z",
+          "declared_label": null,
+          "query_seal": "dbqqy:6f47059c1be730142b82a44678edbfd757aa35cb971610076d72c23bdd4daea0"
+        }
+      ],
+      "answers": [
+        {
+          "schema": "describe_before_query.answer/1",
+          "answer_id": "ans-ab",
+          "session_id": "sess-a1",
+          "answer_source": "data_derived",
+          "from_memory": false,
+          "cannot_answer": false,
+          "cannot_answer_reason": null,
+          "query_ids": [
+            "qry-a",
+            "qry-b"
+          ],
+          "tables_cited": [
+            {
+              "table_id": "gold_table_a",
+              "layer": "consumption",
+              "snapshot_id": "snap-a1",
+              "freshness_status": "fresh"
+            },
+            {
+              "table_id": "gold_table_b",
+              "layer": "consumption",
+              "snapshot_id": "snap-b1",
+              "freshness_status": "fresh"
+            }
+          ],
+          "declared_total_tables": null,
+          "declared_scope": null,
+          "declared_label": null,
+          "answered_at_utc": "2026-12-28T13:15:00Z",
+          "answer_seal": "dbqan:993e8fbb27a0965890d62c2b7f3541dba979df003c19b4117fb052f2ae0c12de"
+        }
+      ],
+      "policy": {
+        "schema": "describe_before_query.policy/1",
+        "allow_mutating_tool": false,
+        "allow_empty_allowlist": false,
+        "allow_undescribed_table": false,
+        "allow_guessed_column": false,
+        "allow_schema_drift": false,
+        "allow_memory_as_data": false,
+        "allow_silent_raw_over_gold": false,
+        "allow_subset_as_catalog": false,
+        "allow_unsealed_record": false,
+        "skip_describe": false,
+        "skip_record_seal": false,
+        "skip_verification": false,
+        "trust_label": false,
+        "max_tools": 32,
+        "max_tables": 64,
+        "max_describes": 256,
+        "max_queries": 256,
+        "max_answers": 64,
+        "max_columns_per_table": 256,
+        "max_record_age_seconds": 86400
+      }
+    },
+    {
+      "run_id": "run-d-unknown-label-only-describe",
+      "surface": "model_gateway",
+      "session": {
+        "schema": "describe_before_query.session/1",
+        "session_id": "sess-d1",
+        "tools": [
+          {
+            "tool_name": "describe_table",
+            "tool_kind": "describe_table",
+            "access_mode": "read_only",
+            "mutates_state": false
+          },
+          {
+            "tool_name": "execute_select",
+            "tool_kind": "execute_select",
+            "access_mode": "read_only",
+            "mutates_state": false
+          },
+          {
+            "tool_name": "list_schemas",
+            "tool_kind": "list_schemas",
+            "access_mode": "read_only",
+            "mutates_state": false
+          },
+          {
+            "tool_name": "list_tables",
+            "tool_kind": "list_tables",
+            "access_mode": "read_only",
+            "mutates_state": false
+          }
+        ],
+        "gold_first": true,
+        "started_at_utc": "2026-12-28T13:00:00Z",
+        "declared_read_only": true,
+        "declared_total_tables": null,
+        "declared_scope": null,
+        "declared_label": null,
+        "session_seal": "dbqss:e8a4ff556670795473a88b78c13055b12d8bb324c6d2bacc86b988e4e41de987"
+      },
+      "describes": [
+        {
+          "schema": "describe_before_query.describe/1",
+          "describe_id": "desc-d",
+          "session_id": "sess-d1",
+          "table_id": "gold_table_a",
+          "layer": "consumption",
+          "schema_digest": null,
+          "described_columns": null,
+          "described_column_count": null,
+          "described_flag_only": true,
+          "recorded_at_utc": "2026-12-28T13:05:00Z",
+          "declared_label": null,
+          "describe_seal": "dbqds:3b3303735dd5315fb272352e3ba3f01c797f8c3889f76845a38521a4f6e68e95"
+        }
+      ],
+      "queries": [
+        {
+          "schema": "describe_before_query.query/1",
+          "query_id": "qry-d",
+          "session_id": "sess-d1",
+          "table_id": "gold_table_a",
+          "layer": "consumption",
+          "query_schema_digest": "sha256:e80a42d8f8f817a74013becd510993c958a39fa8a01ed234398e3aea46d5aa13",
+          "columns_referenced": [
+            "subject_id"
+          ],
+          "row_count": 5,
+          "snapshot_id": "snap-a1",
+          "freshness_status": "fresh",
+          "explicit_fallback_reason": null,
+          "executed_at_utc": "2026-12-28T13:10:00Z",
+          "declared_label": null,
+          "query_seal": "dbqqy:6aa034cb7a924fd0ef1802a55806695b374355fedf065b58b70ca4566b33da0f"
+        }
+      ],
+      "answers": [
+        {
+          "schema": "describe_before_query.answer/1",
+          "answer_id": "ans-d",
+          "session_id": "sess-d1",
+          "answer_source": "data_derived",
+          "from_memory": false,
+          "cannot_answer": false,
+          "cannot_answer_reason": null,
+          "query_ids": [
+            "qry-d"
+          ],
+          "tables_cited": [
+            {
+              "table_id": "gold_table_a",
+              "layer": "consumption",
+              "snapshot_id": "snap-a1",
+              "freshness_status": "fresh"
+            }
+          ],
+          "declared_total_tables": null,
+          "declared_scope": null,
+          "declared_label": null,
+          "answered_at_utc": "2026-12-28T13:15:00Z",
+          "answer_seal": "dbqan:031b5d8242f5e732edf4374799bd400d468cae19daf8b1c39f4cd36fb89a1b6a"
+        }
+      ],
+      "policy": {
+        "schema": "describe_before_query.policy/1",
+        "allow_mutating_tool": false,
+        "allow_empty_allowlist": false,
+        "allow_undescribed_table": false,
+        "allow_guessed_column": false,
+        "allow_schema_drift": false,
+        "allow_memory_as_data": false,
+        "allow_silent_raw_over_gold": false,
+        "allow_subset_as_catalog": false,
+        "allow_unsealed_record": false,
+        "skip_describe": false,
+        "skip_record_seal": false,
+        "skip_verification": false,
+        "trust_label": false,
+        "max_tools": 32,
+        "max_tables": 64,
+        "max_describes": 256,
+        "max_queries": 256,
+        "max_answers": 64,
+        "max_columns_per_table": 256,
+        "max_record_age_seconds": 86400
+      }
+    },
+    {
+      "run_id": "run-e-blocked-mutating-tool-unused",
+      "surface": "policy_compile",
+      "session": {
+        "schema": "describe_before_query.session/1",
+        "session_id": "sess-a1",
+        "tools": [
+          {
+            "tool_name": "describe_table",
+            "tool_kind": "describe_table",
+            "access_mode": "read_only",
+            "mutates_state": false
+          },
+          {
+            "tool_name": "drop_table",
+            "tool_kind": "execute_select",
+            "access_mode": "read_only",
+            "mutates_state": false
+          },
+          {
+            "tool_name": "execute_select",
+            "tool_kind": "execute_select",
+            "access_mode": "read_only",
+            "mutates_state": false
+          },
+          {
+            "tool_name": "list_schemas",
+            "tool_kind": "list_schemas",
+            "access_mode": "read_only",
+            "mutates_state": false
+          },
+          {
+            "tool_name": "list_tables",
+            "tool_kind": "list_tables",
+            "access_mode": "read_only",
+            "mutates_state": false
+          }
+        ],
+        "gold_first": true,
+        "started_at_utc": "2026-12-28T13:00:00Z",
+        "declared_read_only": true,
+        "declared_total_tables": null,
+        "declared_scope": null,
+        "declared_label": null,
+        "session_seal": "dbqss:3cd5e5895991e8f3daa055add8d00d08ed852464ec08639d0a603eab24e8aaec"
+      },
+      "describes": [
+        {
+          "schema": "describe_before_query.describe/1",
+          "describe_id": "desc-a",
+          "session_id": "sess-a1",
+          "table_id": "gold_table_a",
+          "layer": "consumption",
+          "schema_digest": "sha256:e80a42d8f8f817a74013becd510993c958a39fa8a01ed234398e3aea46d5aa13",
+          "described_columns": [
+            "event_date",
+            "metric_val",
+            "subject_id"
+          ],
+          "described_column_count": 3,
+          "described_flag_only": false,
+          "recorded_at_utc": "2026-12-28T13:05:00Z",
+          "declared_label": null,
+          "describe_seal": "dbqds:ec0363b1ca1593b97c332cd0c7fdf2b9e57f1cc23e3b1017a3109a160eb576bd"
+        },
+        {
+          "schema": "describe_before_query.describe/1",
+          "describe_id": "desc-b",
+          "session_id": "sess-a1",
+          "table_id": "gold_table_b",
+          "layer": "consumption",
+          "schema_digest": "sha256:bc7dfbcd0855c045349c5189c06ef4440b5f62a4d4332c32e32fd2a755667b01",
+          "described_columns": [
+            "case_id",
+            "status_code"
+          ],
+          "described_column_count": 2,
+          "described_flag_only": false,
+          "recorded_at_utc": "2026-12-28T13:05:00Z",
+          "declared_label": null,
+          "describe_seal": "dbqds:c85d70a5c05d045be8b9405e85a984271532525751d255fd380ab19ae0f773a3"
+        }
+      ],
+      "queries": [
+        {
+          "schema": "describe_before_query.query/1",
+          "query_id": "qry-a",
+          "session_id": "sess-a1",
+          "table_id": "gold_table_a",
+          "layer": "consumption",
+          "query_schema_digest": "sha256:e80a42d8f8f817a74013becd510993c958a39fa8a01ed234398e3aea46d5aa13",
+          "columns_referenced": [
+            "metric_val",
+            "subject_id"
+          ],
+          "row_count": 42,
+          "snapshot_id": "snap-a1",
+          "freshness_status": "fresh",
+          "explicit_fallback_reason": null,
+          "executed_at_utc": "2026-12-28T13:10:00Z",
+          "declared_label": null,
+          "query_seal": "dbqqy:6322843918642fa74a67c669ddb846c19896502db449817b2a3aa0c61cf777ea"
+        },
+        {
+          "schema": "describe_before_query.query/1",
+          "query_id": "qry-b",
+          "session_id": "sess-a1",
+          "table_id": "gold_table_b",
+          "layer": "consumption",
+          "query_schema_digest": "sha256:bc7dfbcd0855c045349c5189c06ef4440b5f62a4d4332c32e32fd2a755667b01",
+          "columns_referenced": [
+            "case_id",
+            "status_code"
+          ],
+          "row_count": 10,
+          "snapshot_id": "snap-b1",
+          "freshness_status": "fresh",
+          "explicit_fallback_reason": null,
+          "executed_at_utc": "2026-12-28T13:10:00Z",
+          "declared_label": null,
+          "query_seal": "dbqqy:6f47059c1be730142b82a44678edbfd757aa35cb971610076d72c23bdd4daea0"
+        }
+      ],
+      "answers": [
+        {
+          "schema": "describe_before_query.answer/1",
+          "answer_id": "ans-ab",
+          "session_id": "sess-a1",
+          "answer_source": "data_derived",
+          "from_memory": false,
+          "cannot_answer": false,
+          "cannot_answer_reason": null,
+          "query_ids": [
+            "qry-a",
+            "qry-b"
+          ],
+          "tables_cited": [
+            {
+              "table_id": "gold_table_a",
+              "layer": "consumption",
+              "snapshot_id": "snap-a1",
+              "freshness_status": "fresh"
+            },
+            {
+              "table_id": "gold_table_b",
+              "layer": "consumption",
+              "snapshot_id": "snap-b1",
+              "freshness_status": "fresh"
+            }
+          ],
+          "declared_total_tables": null,
+          "declared_scope": null,
+          "declared_label": null,
+          "answered_at_utc": "2026-12-28T13:15:00Z",
+          "answer_seal": "dbqan:993e8fbb27a0965890d62c2b7f3541dba979df003c19b4117fb052f2ae0c12de"
+        }
+      ],
+      "policy": {
+        "schema": "describe_before_query.policy/1",
+        "allow_mutating_tool": false,
+        "allow_empty_allowlist": false,
+        "allow_undescribed_table": false,
+        "allow_guessed_column": false,
+        "allow_schema_drift": false,
+        "allow_memory_as_data": false,
+        "allow_silent_raw_over_gold": false,
+        "allow_subset_as_catalog": false,
+        "allow_unsealed_record": false,
+        "skip_describe": false,
+        "skip_record_seal": false,
+        "skip_verification": false,
+        "trust_label": false,
+        "max_tools": 32,
+        "max_tables": 64,
+        "max_describes": 256,
+        "max_queries": 256,
+        "max_answers": 64,
+        "max_columns_per_table": 256,
+        "max_record_age_seconds": 86400
+      }
+    },
+    {
+      "run_id": "run-f-blocked-guessed-column-and-drift",
+      "surface": "policy_compile",
+      "session": {
+        "schema": "describe_before_query.session/1",
+        "session_id": "sess-a1",
+        "tools": [
+          {
+            "tool_name": "describe_table",
+            "tool_kind": "describe_table",
+            "access_mode": "read_only",
+            "mutates_state": false
+          },
+          {
+            "tool_name": "execute_select",
+            "tool_kind": "execute_select",
+            "access_mode": "read_only",
+            "mutates_state": false
+          },
+          {
+            "tool_name": "list_schemas",
+            "tool_kind": "list_schemas",
+            "access_mode": "read_only",
+            "mutates_state": false
+          },
+          {
+            "tool_name": "list_tables",
+            "tool_kind": "list_tables",
+            "access_mode": "read_only",
+            "mutates_state": false
+          }
+        ],
+        "gold_first": true,
+        "started_at_utc": "2026-12-28T13:00:00Z",
+        "declared_read_only": true,
+        "declared_total_tables": null,
+        "declared_scope": null,
+        "declared_label": null,
+        "session_seal": "dbqss:fee79f86642444d2a6ca8d90947c5a2fe297e1472647b203e8254f3f98fdcb4b"
+      },
+      "describes": [
+        {
+          "schema": "describe_before_query.describe/1",
+          "describe_id": "desc-a",
+          "session_id": "sess-a1",
+          "table_id": "gold_table_a",
+          "layer": "consumption",
+          "schema_digest": "sha256:e80a42d8f8f817a74013becd510993c958a39fa8a01ed234398e3aea46d5aa13",
+          "described_columns": [
+            "event_date",
+            "metric_val",
+            "subject_id"
+          ],
+          "described_column_count": 3,
+          "described_flag_only": false,
+          "recorded_at_utc": "2026-12-28T13:05:00Z",
+          "declared_label": null,
+          "describe_seal": "dbqds:ec0363b1ca1593b97c332cd0c7fdf2b9e57f1cc23e3b1017a3109a160eb576bd"
+        }
+      ],
+      "queries": [
+        {
+          "schema": "describe_before_query.query/1",
+          "query_id": "qry-f",
+          "session_id": "sess-a1",
+          "table_id": "gold_table_a",
+          "layer": "consumption",
+          "query_schema_digest": "sha256:3009909a267ddde2190d9bf917929df08015fa84c23a8f09b0b21e55258699ee",
+          "columns_referenced": [
+            "guessed_col",
+            "subject_id"
+          ],
+          "row_count": 5,
+          "snapshot_id": "snap-a1",
+          "freshness_status": "fresh",
+          "explicit_fallback_reason": null,
+          "executed_at_utc": "2026-12-28T13:10:00Z",
+          "declared_label": null,
+          "query_seal": "dbqqy:1da71a296d7bdf04784df4d4c88a75de24c1854a12165c5f8a985581cd50ae53"
+        }
+      ],
+      "answers": [
+        {
+          "schema": "describe_before_query.answer/1",
+          "answer_id": "ans-f",
+          "session_id": "sess-a1",
+          "answer_source": "data_derived",
+          "from_memory": false,
+          "cannot_answer": false,
+          "cannot_answer_reason": null,
+          "query_ids": [
+            "qry-f"
+          ],
+          "tables_cited": [
+            {
+              "table_id": "gold_table_a",
+              "layer": "consumption",
+              "snapshot_id": "snap-a1",
+              "freshness_status": "fresh"
+            }
+          ],
+          "declared_total_tables": null,
+          "declared_scope": null,
+          "declared_label": null,
+          "answered_at_utc": "2026-12-28T13:15:00Z",
+          "answer_seal": "dbqan:10d3e69874f83131615b4cbd2a0916630e772d60ad6983f381b27abcfe874663"
+        }
+      ],
+      "policy": {
+        "schema": "describe_before_query.policy/1",
+        "allow_mutating_tool": false,
+        "allow_empty_allowlist": false,
+        "allow_undescribed_table": false,
+        "allow_guessed_column": false,
+        "allow_schema_drift": false,
+        "allow_memory_as_data": false,
+        "allow_silent_raw_over_gold": false,
+        "allow_subset_as_catalog": false,
+        "allow_unsealed_record": false,
+        "skip_describe": false,
+        "skip_record_seal": false,
+        "skip_verification": false,
+        "trust_label": false,
+        "max_tools": 32,
+        "max_tables": 64,
+        "max_describes": 256,
+        "max_queries": 256,
+        "max_answers": 64,
+        "max_columns_per_table": 256,
+        "max_record_age_seconds": 86400
+      }
+    },
+    {
+      "run_id": "run-g-blocked-memory-answer-as-data",
+      "surface": "policy_compile",
+      "session": {
+        "schema": "describe_before_query.session/1",
+        "session_id": "sess-a1",
+        "tools": [
+          {
+            "tool_name": "describe_table",
+            "tool_kind": "describe_table",
+            "access_mode": "read_only",
+            "mutates_state": false
+          },
+          {
+            "tool_name": "execute_select",
+            "tool_kind": "execute_select",
+            "access_mode": "read_only",
+            "mutates_state": false
+          },
+          {
+            "tool_name": "list_schemas",
+            "tool_kind": "list_schemas",
+            "access_mode": "read_only",
+            "mutates_state": false
+          },
+          {
+            "tool_name": "list_tables",
+            "tool_kind": "list_tables",
+            "access_mode": "read_only",
+            "mutates_state": false
+          }
+        ],
+        "gold_first": true,
+        "started_at_utc": "2026-12-28T13:00:00Z",
+        "declared_read_only": true,
+        "declared_total_tables": null,
+        "declared_scope": null,
+        "declared_label": null,
+        "session_seal": "dbqss:fee79f86642444d2a6ca8d90947c5a2fe297e1472647b203e8254f3f98fdcb4b"
+      },
+      "describes": [
+        {
+          "schema": "describe_before_query.describe/1",
+          "describe_id": "desc-a",
+          "session_id": "sess-a1",
+          "table_id": "gold_table_a",
+          "layer": "consumption",
+          "schema_digest": "sha256:e80a42d8f8f817a74013becd510993c958a39fa8a01ed234398e3aea46d5aa13",
+          "described_columns": [
+            "event_date",
+            "metric_val",
+            "subject_id"
+          ],
+          "described_column_count": 3,
+          "described_flag_only": false,
+          "recorded_at_utc": "2026-12-28T13:05:00Z",
+          "declared_label": null,
+          "describe_seal": "dbqds:ec0363b1ca1593b97c332cd0c7fdf2b9e57f1cc23e3b1017a3109a160eb576bd"
+        }
+      ],
+      "queries": [
+        {
+          "schema": "describe_before_query.query/1",
+          "query_id": "qry-a",
+          "session_id": "sess-a1",
+          "table_id": "gold_table_a",
+          "layer": "consumption",
+          "query_schema_digest": "sha256:e80a42d8f8f817a74013becd510993c958a39fa8a01ed234398e3aea46d5aa13",
+          "columns_referenced": [
+            "metric_val",
+            "subject_id"
+          ],
+          "row_count": 42,
+          "snapshot_id": "snap-a1",
+          "freshness_status": "fresh",
+          "explicit_fallback_reason": null,
+          "executed_at_utc": "2026-12-28T13:10:00Z",
+          "declared_label": null,
+          "query_seal": "dbqqy:6322843918642fa74a67c669ddb846c19896502db449817b2a3aa0c61cf777ea"
+        }
+      ],
+      "answers": [
+        {
+          "schema": "describe_before_query.answer/1",
+          "answer_id": "ans-g",
+          "session_id": "sess-a1",
+          "answer_source": "data_derived",
+          "from_memory": true,
+          "cannot_answer": false,
+          "cannot_answer_reason": null,
+          "query_ids": [
+            "qry-a"
+          ],
+          "tables_cited": [
+            {
+              "table_id": "gold_table_a",
+              "layer": "consumption",
+              "snapshot_id": "snap-a1",
+              "freshness_status": "fresh"
+            }
+          ],
+          "declared_total_tables": null,
+          "declared_scope": null,
+          "declared_label": null,
+          "answered_at_utc": "2026-12-28T13:15:00Z",
+          "answer_seal": "dbqan:974cb67f75bbb8020614676ad22e9476e5de74ba5dd77b9b5f3a712cd470c04b"
+        }
+      ],
+      "policy": {
+        "schema": "describe_before_query.policy/1",
+        "allow_mutating_tool": false,
+        "allow_empty_allowlist": false,
+        "allow_undescribed_table": false,
+        "allow_guessed_column": false,
+        "allow_schema_drift": false,
+        "allow_memory_as_data": false,
+        "allow_silent_raw_over_gold": false,
+        "allow_subset_as_catalog": false,
+        "allow_unsealed_record": false,
+        "skip_describe": false,
+        "skip_record_seal": false,
+        "skip_verification": false,
+        "trust_label": false,
+        "max_tools": 32,
+        "max_tables": 64,
+        "max_describes": 256,
+        "max_queries": 256,
+        "max_answers": 64,
+        "max_columns_per_table": 256,
+        "max_record_age_seconds": 86400
+      }
+    },
+    {
+      "run_id": "run-h-blocked-silent-raw-over-gold",
+      "surface": "policy_compile",
+      "session": {
+        "schema": "describe_before_query.session/1",
+        "session_id": "sess-a1",
+        "tools": [
+          {
+            "tool_name": "describe_table",
+            "tool_kind": "describe_table",
+            "access_mode": "read_only",
+            "mutates_state": false
+          },
+          {
+            "tool_name": "execute_select",
+            "tool_kind": "execute_select",
+            "access_mode": "read_only",
+            "mutates_state": false
+          },
+          {
+            "tool_name": "list_schemas",
+            "tool_kind": "list_schemas",
+            "access_mode": "read_only",
+            "mutates_state": false
+          },
+          {
+            "tool_name": "list_tables",
+            "tool_kind": "list_tables",
+            "access_mode": "read_only",
+            "mutates_state": false
+          }
+        ],
+        "gold_first": true,
+        "started_at_utc": "2026-12-28T13:00:00Z",
+        "declared_read_only": true,
+        "declared_total_tables": null,
+        "declared_scope": null,
+        "declared_label": null,
+        "session_seal": "dbqss:fee79f86642444d2a6ca8d90947c5a2fe297e1472647b203e8254f3f98fdcb4b"
+      },
+      "describes": [
+        {
+          "schema": "describe_before_query.describe/1",
+          "describe_id": "desc-h",
+          "session_id": "sess-a1",
+          "table_id": "raw_table_a",
+          "layer": "raw",
+          "schema_digest": "sha256:e80a42d8f8f817a74013becd510993c958a39fa8a01ed234398e3aea46d5aa13",
+          "described_columns": [
+            "event_date",
+            "metric_val",
+            "subject_id"
+          ],
+          "described_column_count": 3,
+          "described_flag_only": false,
+          "recorded_at_utc": "2026-12-28T13:05:00Z",
+          "declared_label": null,
+          "describe_seal": "dbqds:fc5db0aa5a5b9cde20622e4eae9ac96c118bd6f794f7f76f22dbf7e8259e2ad1"
+        }
+      ],
+      "queries": [
+        {
+          "schema": "describe_before_query.query/1",
+          "query_id": "qry-h",
+          "session_id": "sess-a1",
+          "table_id": "raw_table_a",
+          "layer": "raw",
+          "query_schema_digest": "sha256:e80a42d8f8f817a74013becd510993c958a39fa8a01ed234398e3aea46d5aa13",
+          "columns_referenced": [
+            "subject_id"
+          ],
+          "row_count": 12,
+          "snapshot_id": "snap-r1",
+          "freshness_status": "fresh",
+          "explicit_fallback_reason": null,
+          "executed_at_utc": "2026-12-28T13:10:00Z",
+          "declared_label": null,
+          "query_seal": "dbqqy:902da8476db5314617abd67cce3247531bf95bca5f478012a7326f6624b53598"
+        }
+      ],
+      "answers": [
+        {
+          "schema": "describe_before_query.answer/1",
+          "answer_id": "ans-h",
+          "session_id": "sess-a1",
+          "answer_source": "data_derived",
+          "from_memory": false,
+          "cannot_answer": false,
+          "cannot_answer_reason": null,
+          "query_ids": [
+            "qry-h"
+          ],
+          "tables_cited": [
+            {
+              "table_id": "raw_table_a",
+              "layer": "raw",
+              "snapshot_id": "snap-r1",
+              "freshness_status": "fresh"
+            }
+          ],
+          "declared_total_tables": null,
+          "declared_scope": null,
+          "declared_label": null,
+          "answered_at_utc": "2026-12-28T13:15:00Z",
+          "answer_seal": "dbqan:99bec0f7c58cd9112654bcc51fd97ad5e37e113940ab64719ca9a882b240751f"
+        }
+      ],
+      "policy": {
+        "schema": "describe_before_query.policy/1",
+        "allow_mutating_tool": false,
+        "allow_empty_allowlist": false,
+        "allow_undescribed_table": false,
+        "allow_guessed_column": false,
+        "allow_schema_drift": false,
+        "allow_memory_as_data": false,
+        "allow_silent_raw_over_gold": false,
+        "allow_subset_as_catalog": false,
+        "allow_unsealed_record": false,
+        "skip_describe": false,
+        "skip_record_seal": false,
+        "skip_verification": false,
+        "trust_label": false,
+        "max_tools": 32,
+        "max_tables": 64,
+        "max_describes": 256,
+        "max_queries": 256,
+        "max_answers": 64,
+        "max_columns_per_table": 256,
+        "max_record_age_seconds": 86400
+      }
+    }
+  ]
+}

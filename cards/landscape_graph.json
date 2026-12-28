@@ -2437,7 +2437,8 @@
         "streamhouse-union",
         "trust-tier-promotion",
         "idempotent-merge",
-        "snapshot-asof"
+        "snapshot-asof",
+        "describe-before-query"
       ],
       "domain_tags": [
         "portal",
@@ -9155,6 +9156,17 @@
       "harnesses": [
         "harness-runtime-governor",
         "harness-runtime-governor",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
+      "recipe_id": "describe_before_query_kg_chain",
+      "path": "recipes/describe_before_query_kg_chain.json",
+      "description": "Evaluate offline describe-before-query read-only agent session receipts (read-only tool allowlist by shape, empty allowlist deny-all, describe-before-query schema digest & column verification, gold-first discipline, answer provenance citations, first-class cannot_answer honesty, memory-as-data refusal, and identifier screening) across portal_hub, model_gateway, and policy_compile surfaces and fuse source-rederived verdicts and denominators into the Knowledge Graph.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-portal-hub",
         "harness-knowledge-graph",
         "harness-knowledge-graph"
       ]
@@ -16301,5 +16313,5 @@
       }
     }
   ],
-  "landscape_sha256": "1c7aed337ec41371764f7e5f3e54bcc2b67bed961d15f4e992df6427cb96df98"
+  "landscape_sha256": "6bb6333681991373cdd48550d8a420b61e5b81c97a2e6d1a22df5c225b2313ab"
 }

@@ -71,6 +71,13 @@ from .snapshot_asof import (
     evaluate_snapshot_asof_manifest,
     run_snapshot_asof_manifest,
 )
+from .describe_before_query import (
+    DESCRIBE_BEFORE_QUERY_FACET_SCHEMA,
+    DESCRIBE_BEFORE_QUERY_MANIFEST_SCHEMA,
+    DESCRIBE_BEFORE_QUERY_REPORT_SCHEMA,
+    evaluate_describe_before_query_manifest,
+    run_describe_before_query_manifest,
+)
 from .io_guard import Budgets, TargetFailure, bounded_read_json, canonical_json, sha256_hex
 from .opinions import Opinion, averaging_fuse, cumulative_fuse, discount, from_evidence, from_point_unknown_depth, gate_opinion, vacuous, vacuous_discount
 from .kinetic_actions import VALID_RISK_TIERS, audit_action_catalog, evaluate_kinetic_action
@@ -195,6 +202,11 @@ __all__ = [
     "SNAPSHOT_ASOF_REPORT_SCHEMA",
     "evaluate_snapshot_asof_manifest",
     "run_snapshot_asof_manifest",
+    "DESCRIBE_BEFORE_QUERY_FACET_SCHEMA",
+    "DESCRIBE_BEFORE_QUERY_MANIFEST_SCHEMA",
+    "DESCRIBE_BEFORE_QUERY_REPORT_SCHEMA",
+    "evaluate_describe_before_query_manifest",
+    "run_describe_before_query_manifest",
     "TRAFFIC_CONTRACT_MANIFEST_SCHEMA",
     "TRAFFIC_CONTRACT_REPORT_SCHEMA",
     "evaluate_traffic_contract_manifest",

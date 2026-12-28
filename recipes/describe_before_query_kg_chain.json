@@ -1,0 +1,148 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "describe_before_query_kg_chain",
+  "description": "Evaluate offline describe-before-query read-only agent session receipts (read-only tool allowlist by shape, empty allowlist deny-all, describe-before-query schema digest & column verification, gold-first discipline, answer provenance citations, first-class cannot_answer honesty, memory-as-data refusal, and identifier screening) across portal_hub, model_gateway, and policy_compile surfaces and fuse source-rederived verdicts and denominators into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify read-only agent query sessions prove describe-before-use, schema-digest binding, gold-first discipline, bound answer provenance, and honest cannot_answer abstention rather than prompt prose, fusing verbatim source-rederived verdicts and denominators into the Knowledge Graph.",
+    "tags": [
+      "describe-before-query",
+      "medallion",
+      "read-only-agent",
+      "provenance",
+      "cannot-answer",
+      "portal-hub",
+      "model-gateway",
+      "policy-compile",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-28T14:20:00Z",
+    "last_receipt_id": "compb:a979a0a9b633689b35d87c7f3ca1194eef55f13b061c1cb825054aabc82df3eb",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "describe_before_query",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "describe-before-query",
+        "conn:portal-hub-describe-before-query-manifest-json",
+        "--as-of",
+        "2026-12-28T14:20:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "describe_before_query_summary",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "describe-before-query",
+        "conn:portal-hub-describe-before-query-manifest-json",
+        "--as-of",
+        "2026-12-28T14:20:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of describe-before-query read-only session verdicts, cannot_answer abstentions, mutating/guessed/drift/gold-first/memory violation counts, and wired surface projections."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.describe_before_query.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "describe_before_query_triples": {
+          "from": "describe_before_query.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused source-rederived describe-before-query verdicts, per-query/per-answer audits, live_connectors_executed=false, and absence_claimable=false KG triples."
+    }
+  ],
+  "effects_strict": true
+}
