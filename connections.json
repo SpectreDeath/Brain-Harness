@@ -1,8 +1,8 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 91,
-  "updated_at_utc": "2026-12-28T12:00:00Z",
+  "connection_count": 92,
+  "updated_at_utc": "2026-12-28T12:30:00Z",
   "roots": [],
   "connections": [
     {
@@ -405,6 +405,16 @@
       "description": "Bound fixture harness-portal-hub/fixtures/federated_hub_query_manifest.json",
       "expected_sha256": "450bfe342c5bd91a0f10f449b6f6cf2e3d849082a8c1e41edc61b9de2656d306",
       "bound_at_utc": "2026-12-28T12:00:00Z"
+    },
+    {
+      "name": "portal-hub-idempotent-merge-manifest-json",
+      "ref": "conn:portal-hub-idempotent-merge-manifest-json",
+      "kind": "json",
+      "path": "harness-portal-hub/fixtures/idempotent_merge_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-portal-hub/fixtures/idempotent_merge_manifest.json",
+      "expected_sha256": "3b40c81f8cb7c9c367d79bfbf136d889f06f49bb705ad21b4034614deb6d75c5",
+      "bound_at_utc": "2026-12-28T12:30:00Z"
     },
     {
       "name": "portal-hub-model-gateway-fingerprint-manifest-json",

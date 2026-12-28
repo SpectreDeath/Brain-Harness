@@ -57,6 +57,13 @@ from .trust_tier_promotion import (
     evaluate_trust_tier_promotion_manifest,
     run_trust_tier_promotion_manifest,
 )
+from .idempotent_merge import (
+    IDEMPOTENT_MERGE_FACET_SCHEMA,
+    IDEMPOTENT_MERGE_MANIFEST_SCHEMA,
+    IDEMPOTENT_MERGE_REPORT_SCHEMA,
+    evaluate_idempotent_merge_manifest,
+    run_idempotent_merge_manifest,
+)
 from .io_guard import Budgets, TargetFailure, bounded_read_json, canonical_json, sha256_hex
 from .opinions import Opinion, averaging_fuse, cumulative_fuse, discount, from_evidence, from_point_unknown_depth, gate_opinion, vacuous, vacuous_discount
 from .kinetic_actions import VALID_RISK_TIERS, audit_action_catalog, evaluate_kinetic_action
@@ -171,6 +178,11 @@ __all__ = [
     "TRUST_TIER_PROMOTION_REPORT_SCHEMA",
     "evaluate_trust_tier_promotion_manifest",
     "run_trust_tier_promotion_manifest",
+    "IDEMPOTENT_MERGE_FACET_SCHEMA",
+    "IDEMPOTENT_MERGE_MANIFEST_SCHEMA",
+    "IDEMPOTENT_MERGE_REPORT_SCHEMA",
+    "evaluate_idempotent_merge_manifest",
+    "run_idempotent_merge_manifest",
     "TRAFFIC_CONTRACT_MANIFEST_SCHEMA",
     "TRAFFIC_CONTRACT_REPORT_SCHEMA",
     "evaluate_traffic_contract_manifest",

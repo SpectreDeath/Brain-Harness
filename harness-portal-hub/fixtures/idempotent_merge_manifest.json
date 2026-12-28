@@ -1,0 +1,944 @@
+{
+  "schema": "portal_core.idempotent_merge_manifest/1",
+  "case_id": "Case-IdempotentMerge-1",
+  "as_of_utc": "2026-12-28T12:30:00Z",
+  "node_id": "node-a1",
+  "notes": "Synthetic generic-label fixture for Medallion #4 idempotent merge with change-hash across portal_hub, model_gateway, and policy_compile.",
+  "cases": [
+    {
+      "run_id": "run-a-applied-complete",
+      "surface": "portal_hub",
+      "target": {
+        "schema": "idempotent_merge.target/1",
+        "dataset_id": "ds-case-a",
+        "key_columns": [
+          "subject_id"
+        ],
+        "hash_columns": [
+          "state",
+          "tier_band"
+        ],
+        "hash_algorithm": "sha256",
+        "rows": [
+          {
+            "key": {
+              "subject_id": "Subject-1"
+            },
+            "values": {
+              "state": "active",
+              "tier_band": "b1"
+            },
+            "row_hash": "sha256:17d353d1b364ba2a42c1d2556e3e151fd204f88313ff463368dbc6a50c27dd83"
+          },
+          {
+            "key": {
+              "subject_id": "Subject-2"
+            },
+            "values": {
+              "state": "paused",
+              "tier_band": "b2"
+            },
+            "row_hash": "sha256:025c7bb2c590d4de66c75e408f4906e04cccc2f2d8b96a641a414bf7a9d02303"
+          },
+          {
+            "key": {
+              "subject_id": "Subject-3"
+            },
+            "values": {
+              "state": "active",
+              "tier_band": "b1"
+            },
+            "row_hash": "sha256:17d353d1b364ba2a42c1d2556e3e151fd204f88313ff463368dbc6a50c27dd83"
+          }
+        ],
+        "recorded_at_utc": "2026-12-28T12:10:00Z",
+        "target_digest": "sha256:55e7920234f704487bf1e2da0b939921fd0bbf04eef0d2d551b83e2c943d7e79",
+        "declared_label": null,
+        "target_seal": "idmtg:95cefc0d69d5e5023851947e1a4033a6483bcbefe05af0dc0cf119b2db867b05"
+      },
+      "batch": {
+        "schema": "idempotent_merge.batch/1",
+        "dataset_id": "ds-case-a",
+        "batch_id": "batch-a-001",
+        "key_columns": [
+          "subject_id"
+        ],
+        "hash_columns": [
+          "state",
+          "tier_band"
+        ],
+        "hash_algorithm": "sha256",
+        "refresh_mode": "incremental",
+        "rows": [
+          {
+            "key": {
+              "subject_id": "Subject-1"
+            },
+            "values": {
+              "state": "active",
+              "tier_band": "b1"
+            },
+            "op": "upsert",
+            "tombstone": false,
+            "row_hash": "sha256:17d353d1b364ba2a42c1d2556e3e151fd204f88313ff463368dbc6a50c27dd83"
+          },
+          {
+            "key": {
+              "subject_id": "Subject-2"
+            },
+            "values": {
+              "state": "active",
+              "tier_band": "b3"
+            },
+            "op": "upsert",
+            "tombstone": false,
+            "row_hash": "sha256:0dd6e0bf6728e0b757971ae91d62b6fa968098b7cedade24bca064e1f1f17695"
+          },
+          {
+            "key": {
+              "subject_id": "Subject-3"
+            },
+            "values": {},
+            "op": "delete",
+            "tombstone": true,
+            "row_hash": null
+          },
+          {
+            "key": {
+              "subject_id": "Subject-4"
+            },
+            "values": {
+              "state": "active",
+              "tier_band": "b1"
+            },
+            "op": "upsert",
+            "tombstone": false,
+            "row_hash": "sha256:17d353d1b364ba2a42c1d2556e3e151fd204f88313ff463368dbc6a50c27dd83"
+          }
+        ],
+        "recorded_at_utc": "2026-12-28T12:20:00Z",
+        "payload_digest": "sha256:7b4645d62395b2ff2ee5a740b9da5b20892579d585524cad21eb76c694df5cc4",
+        "infer_deletes_from_absence": false,
+        "declared_total_keys": 4,
+        "declared_inserted": null,
+        "declared_updated": null,
+        "declared_unchanged": null,
+        "declared_deleted": null,
+        "declared_label": null,
+        "declared_scope": null,
+        "batch_seal": "idmbc:e072e7cec1f90396f23f5b578fbf950ce42c56b44cdaf35c92c754a32ad48a8f"
+      },
+      "policy": {
+        "schema": "idempotent_merge.policy/1",
+        "allow_implicit_delete": false,
+        "allow_mutated_replay": false,
+        "allow_duplicate_batch_key": false,
+        "allow_hash_only_identity": false,
+        "allow_subset_as_full_refresh": false,
+        "allow_weak_hash_algorithm": false,
+        "allow_omitted_changed_column": false,
+        "allow_unsealed_record": false,
+        "skip_row_hash": false,
+        "skip_record_seal": false,
+        "skip_verification": false,
+        "trust_label": false,
+        "max_target_rows": 10000,
+        "max_batch_rows": 10000,
+        "max_prior_batches": 256,
+        "max_columns": 64,
+        "max_record_age_seconds": 3600
+      }
+    },
+    {
+      "run_id": "run-b-noop-exact-replay",
+      "surface": "portal_hub",
+      "target": {
+        "schema": "idempotent_merge.target/1",
+        "dataset_id": "ds-case-b",
+        "key_columns": [
+          "subject_id"
+        ],
+        "hash_columns": [
+          "state",
+          "tier_band"
+        ],
+        "hash_algorithm": "sha256",
+        "rows": [
+          {
+            "key": {
+              "subject_id": "Subject-1"
+            },
+            "values": {
+              "state": "active",
+              "tier_band": "b1"
+            },
+            "row_hash": "sha256:17d353d1b364ba2a42c1d2556e3e151fd204f88313ff463368dbc6a50c27dd83"
+          },
+          {
+            "key": {
+              "subject_id": "Subject-2"
+            },
+            "values": {
+              "state": "active",
+              "tier_band": "b3"
+            },
+            "row_hash": "sha256:0dd6e0bf6728e0b757971ae91d62b6fa968098b7cedade24bca064e1f1f17695"
+          },
+          {
+            "key": {
+              "subject_id": "Subject-4"
+            },
+            "values": {
+              "state": "active",
+              "tier_band": "b1"
+            },
+            "row_hash": "sha256:17d353d1b364ba2a42c1d2556e3e151fd204f88313ff463368dbc6a50c27dd83"
+          }
+        ],
+        "recorded_at_utc": "2026-12-28T12:10:00Z",
+        "target_digest": "sha256:22e04e459030566afaa4043c5da84c18a01ae066bc460fbc0715ee2724491933",
+        "declared_label": null,
+        "target_seal": "idmtg:3eaeda45b382136a3a77835bf85096349f78d1736f82d6f8adcab9e58ed37746"
+      },
+      "batch": {
+        "schema": "idempotent_merge.batch/1",
+        "dataset_id": "ds-case-b",
+        "batch_id": "batch-b-001",
+        "key_columns": [
+          "subject_id"
+        ],
+        "hash_columns": [
+          "state",
+          "tier_band"
+        ],
+        "hash_algorithm": "sha256",
+        "refresh_mode": "incremental",
+        "rows": [
+          {
+            "key": {
+              "subject_id": "Subject-1"
+            },
+            "values": {
+              "state": "active",
+              "tier_band": "b1"
+            },
+            "op": "upsert",
+            "tombstone": false,
+            "row_hash": "sha256:17d353d1b364ba2a42c1d2556e3e151fd204f88313ff463368dbc6a50c27dd83"
+          },
+          {
+            "key": {
+              "subject_id": "Subject-2"
+            },
+            "values": {
+              "state": "active",
+              "tier_band": "b3"
+            },
+            "op": "upsert",
+            "tombstone": false,
+            "row_hash": "sha256:0dd6e0bf6728e0b757971ae91d62b6fa968098b7cedade24bca064e1f1f17695"
+          },
+          {
+            "key": {
+              "subject_id": "Subject-3"
+            },
+            "values": {},
+            "op": "delete",
+            "tombstone": true,
+            "row_hash": null
+          },
+          {
+            "key": {
+              "subject_id": "Subject-4"
+            },
+            "values": {
+              "state": "active",
+              "tier_band": "b1"
+            },
+            "op": "upsert",
+            "tombstone": false,
+            "row_hash": "sha256:17d353d1b364ba2a42c1d2556e3e151fd204f88313ff463368dbc6a50c27dd83"
+          }
+        ],
+        "recorded_at_utc": "2026-12-28T12:20:00Z",
+        "payload_digest": "sha256:628bbf5b07c32077ad3372ff351f621173459da9c6a45e0ce72cdae1db824655",
+        "infer_deletes_from_absence": false,
+        "declared_total_keys": null,
+        "declared_inserted": null,
+        "declared_updated": null,
+        "declared_unchanged": null,
+        "declared_deleted": null,
+        "declared_label": null,
+        "declared_scope": null,
+        "batch_seal": "idmbc:c6aaf876107727be470eb714d709da04da0aaa1a6205e1f32a03beb689c12a6c"
+      },
+      "prior_batches": [
+        {
+          "schema": "idempotent_merge.prior_batch/1",
+          "dataset_id": "ds-case-b",
+          "batch_id": "batch-b-001",
+          "payload_digest": "sha256:628bbf5b07c32077ad3372ff351f621173459da9c6a45e0ce72cdae1db824655",
+          "target_digest_before": "sha256:22e04e459030566afaa4043c5da84c18a01ae066bc460fbc0715ee2724491933",
+          "target_digest_after": "sha256:22e04e459030566afaa4043c5da84c18a01ae066bc460fbc0715ee2724491933",
+          "applied_at_utc": "2026-12-28T12:10:00Z",
+          "prior_seal": "idmpb:f040baec34653e07a593ddead9a817e04debb68bdb6d5ce196d7794b0e68627f"
+        }
+      ],
+      "policy": {
+        "schema": "idempotent_merge.policy/1",
+        "allow_implicit_delete": false,
+        "allow_mutated_replay": false,
+        "allow_duplicate_batch_key": false,
+        "allow_hash_only_identity": false,
+        "allow_subset_as_full_refresh": false,
+        "allow_weak_hash_algorithm": false,
+        "allow_omitted_changed_column": false,
+        "allow_unsealed_record": false,
+        "skip_row_hash": false,
+        "skip_record_seal": false,
+        "skip_verification": false,
+        "trust_label": false,
+        "max_target_rows": 10000,
+        "max_batch_rows": 10000,
+        "max_prior_batches": 256,
+        "max_columns": 64,
+        "max_record_age_seconds": 3600
+      }
+    },
+    {
+      "run_id": "run-c-partial-omitted-preserved",
+      "surface": "model_gateway",
+      "target": {
+        "schema": "idempotent_merge.target/1",
+        "dataset_id": "ds-case-c",
+        "key_columns": [
+          "subject_id"
+        ],
+        "hash_columns": [
+          "state",
+          "tier_band"
+        ],
+        "hash_algorithm": "sha256",
+        "rows": [
+          {
+            "key": {
+              "subject_id": "Subject-1"
+            },
+            "values": {
+              "state": "active",
+              "tier_band": "b1"
+            },
+            "row_hash": "sha256:17d353d1b364ba2a42c1d2556e3e151fd204f88313ff463368dbc6a50c27dd83"
+          },
+          {
+            "key": {
+              "subject_id": "Subject-2"
+            },
+            "values": {
+              "state": "paused",
+              "tier_band": "b2"
+            },
+            "row_hash": "sha256:025c7bb2c590d4de66c75e408f4906e04cccc2f2d8b96a641a414bf7a9d02303"
+          },
+          {
+            "key": {
+              "subject_id": "Subject-3"
+            },
+            "values": {
+              "state": "active",
+              "tier_band": "b1"
+            },
+            "row_hash": "sha256:17d353d1b364ba2a42c1d2556e3e151fd204f88313ff463368dbc6a50c27dd83"
+          }
+        ],
+        "recorded_at_utc": "2026-12-28T12:10:00Z",
+        "target_digest": "sha256:55e7920234f704487bf1e2da0b939921fd0bbf04eef0d2d551b83e2c943d7e79",
+        "declared_label": null,
+        "target_seal": "idmtg:3c8a79b4a84085a69c0cc5b90aadda0d4f8b4ac033e49e50c7b93d63643df19b"
+      },
+      "batch": {
+        "schema": "idempotent_merge.batch/1",
+        "dataset_id": "ds-case-c",
+        "batch_id": "batch-c-001",
+        "key_columns": [
+          "subject_id"
+        ],
+        "hash_columns": [
+          "state",
+          "tier_band"
+        ],
+        "hash_algorithm": "sha256",
+        "refresh_mode": "partial",
+        "rows": [
+          {
+            "key": {
+              "subject_id": "Subject-1"
+            },
+            "values": {
+              "state": "active",
+              "tier_band": "b2"
+            },
+            "op": "upsert",
+            "tombstone": false,
+            "row_hash": "sha256:9156b9102a21a04213fc562b06fb9eb65fe01a85b56e490f7b5419a5d166a22c"
+          }
+        ],
+        "recorded_at_utc": "2026-12-28T12:20:00Z",
+        "payload_digest": "sha256:8e79cfaa9b5975a5781393bfefcf0eae4aed8f7101a59ed61faadfa9b88df53c",
+        "infer_deletes_from_absence": false,
+        "declared_total_keys": null,
+        "declared_inserted": null,
+        "declared_updated": null,
+        "declared_unchanged": null,
+        "declared_deleted": null,
+        "declared_label": null,
+        "declared_scope": null,
+        "batch_seal": "idmbc:1b477bc8126d9ed1d897cd5f20bd17af10bace9ce98b060bd40e5ff185b61557"
+      },
+      "policy": {
+        "schema": "idempotent_merge.policy/1",
+        "allow_implicit_delete": false,
+        "allow_mutated_replay": false,
+        "allow_duplicate_batch_key": false,
+        "allow_hash_only_identity": false,
+        "allow_subset_as_full_refresh": false,
+        "allow_weak_hash_algorithm": false,
+        "allow_omitted_changed_column": false,
+        "allow_unsealed_record": false,
+        "skip_row_hash": false,
+        "skip_record_seal": false,
+        "skip_verification": false,
+        "trust_label": false,
+        "max_target_rows": 10000,
+        "max_batch_rows": 10000,
+        "max_prior_batches": 256,
+        "max_columns": 64,
+        "max_record_age_seconds": 3600
+      }
+    },
+    {
+      "run_id": "run-d-unknown-missing-hash-scope",
+      "surface": "model_gateway",
+      "target": {
+        "schema": "idempotent_merge.target/1",
+        "dataset_id": "ds-case-d",
+        "key_columns": [
+          "subject_id"
+        ],
+        "hash_columns": [],
+        "hash_algorithm": "sha256",
+        "rows": [
+          {
+            "key": {
+              "subject_id": "Subject-1"
+            },
+            "values": {
+              "state": "active",
+              "tier_band": "b1"
+            },
+            "row_hash": null
+          }
+        ],
+        "recorded_at_utc": "2026-12-28T12:10:00Z",
+        "target_digest": "sha256:69e071b282127bfe5332360c39db72d1cac38089f06a4709a611d93b1fb43e78",
+        "declared_label": null,
+        "target_seal": "idmtg:44a880ba01eb817c42c032777b1f9a6b4d37caab5d836e69a9740c8c08cf1ed7"
+      },
+      "batch": {
+        "schema": "idempotent_merge.batch/1",
+        "dataset_id": "ds-case-d",
+        "batch_id": "batch-d-001",
+        "key_columns": [
+          "subject_id"
+        ],
+        "hash_columns": [],
+        "hash_algorithm": "sha256",
+        "refresh_mode": "incremental",
+        "rows": [
+          {
+            "key": {
+              "subject_id": "Subject-1"
+            },
+            "values": {
+              "state": "active",
+              "tier_band": "b1"
+            },
+            "op": "upsert",
+            "tombstone": false,
+            "row_hash": null
+          }
+        ],
+        "recorded_at_utc": "2026-12-28T12:20:00Z",
+        "payload_digest": "sha256:587b8735605fd39e1478f0c8fc6827b0ae23fc91ed3d9602f2f4463bd5952870",
+        "infer_deletes_from_absence": false,
+        "declared_total_keys": null,
+        "declared_inserted": null,
+        "declared_updated": null,
+        "declared_unchanged": null,
+        "declared_deleted": null,
+        "declared_label": null,
+        "declared_scope": null,
+        "batch_seal": "idmbc:f6e8edf2a74371401519012e36fdaee1b1028c15fa0457077736f15f14ace25e"
+      },
+      "policy": {
+        "schema": "idempotent_merge.policy/1",
+        "allow_implicit_delete": false,
+        "allow_mutated_replay": false,
+        "allow_duplicate_batch_key": false,
+        "allow_hash_only_identity": false,
+        "allow_subset_as_full_refresh": false,
+        "allow_weak_hash_algorithm": false,
+        "allow_omitted_changed_column": false,
+        "allow_unsealed_record": false,
+        "skip_row_hash": false,
+        "skip_record_seal": false,
+        "skip_verification": false,
+        "trust_label": false,
+        "max_target_rows": 10000,
+        "max_batch_rows": 10000,
+        "max_prior_batches": 256,
+        "max_columns": 64,
+        "max_record_age_seconds": 3600
+      }
+    },
+    {
+      "run_id": "run-e-unknown-stale-fresh-label",
+      "surface": "portal_hub",
+      "target": {
+        "schema": "idempotent_merge.target/1",
+        "dataset_id": "ds-case-e",
+        "key_columns": [
+          "subject_id"
+        ],
+        "hash_columns": [
+          "state",
+          "tier_band"
+        ],
+        "hash_algorithm": "sha256",
+        "rows": [
+          {
+            "key": {
+              "subject_id": "Subject-1"
+            },
+            "values": {
+              "state": "active",
+              "tier_band": "b1"
+            },
+            "row_hash": "sha256:17d353d1b364ba2a42c1d2556e3e151fd204f88313ff463368dbc6a50c27dd83"
+          },
+          {
+            "key": {
+              "subject_id": "Subject-2"
+            },
+            "values": {
+              "state": "paused",
+              "tier_band": "b2"
+            },
+            "row_hash": "sha256:025c7bb2c590d4de66c75e408f4906e04cccc2f2d8b96a641a414bf7a9d02303"
+          },
+          {
+            "key": {
+              "subject_id": "Subject-3"
+            },
+            "values": {
+              "state": "active",
+              "tier_band": "b1"
+            },
+            "row_hash": "sha256:17d353d1b364ba2a42c1d2556e3e151fd204f88313ff463368dbc6a50c27dd83"
+          }
+        ],
+        "recorded_at_utc": "2026-12-27T00:00:00Z",
+        "target_digest": "sha256:55e7920234f704487bf1e2da0b939921fd0bbf04eef0d2d551b83e2c943d7e79",
+        "declared_label": null,
+        "target_seal": "idmtg:7f3e31209d45d65f8063448f98b6c067861bf7a4f18a6979bfd23f09326a6e45"
+      },
+      "batch": {
+        "schema": "idempotent_merge.batch/1",
+        "dataset_id": "ds-case-e",
+        "batch_id": "batch-e-001",
+        "key_columns": [
+          "subject_id"
+        ],
+        "hash_columns": [
+          "state",
+          "tier_band"
+        ],
+        "hash_algorithm": "sha256",
+        "refresh_mode": "incremental",
+        "rows": [
+          {
+            "key": {
+              "subject_id": "Subject-1"
+            },
+            "values": {
+              "state": "active",
+              "tier_band": "b1"
+            },
+            "op": "upsert",
+            "tombstone": false,
+            "row_hash": "sha256:17d353d1b364ba2a42c1d2556e3e151fd204f88313ff463368dbc6a50c27dd83"
+          }
+        ],
+        "recorded_at_utc": "2026-12-28T12:20:00Z",
+        "payload_digest": "sha256:cc04255578a0738fab453141d0df17e9f5252163e8e1c63f820e065120332495",
+        "infer_deletes_from_absence": false,
+        "declared_total_keys": null,
+        "declared_inserted": null,
+        "declared_updated": null,
+        "declared_unchanged": null,
+        "declared_deleted": null,
+        "declared_label": "fresh",
+        "declared_scope": null,
+        "batch_seal": "idmbc:e1b027cda3033b7628971210031491235de262f8c0aabe661d695261553403a4"
+      },
+      "policy": {
+        "schema": "idempotent_merge.policy/1",
+        "allow_implicit_delete": false,
+        "allow_mutated_replay": false,
+        "allow_duplicate_batch_key": false,
+        "allow_hash_only_identity": false,
+        "allow_subset_as_full_refresh": false,
+        "allow_weak_hash_algorithm": false,
+        "allow_omitted_changed_column": false,
+        "allow_unsealed_record": false,
+        "skip_row_hash": false,
+        "skip_record_seal": false,
+        "skip_verification": false,
+        "trust_label": false,
+        "max_target_rows": 10000,
+        "max_batch_rows": 10000,
+        "max_prior_batches": 256,
+        "max_columns": 64,
+        "max_record_age_seconds": 3600
+      },
+      "declared_label": "fresh"
+    },
+    {
+      "run_id": "run-f-blocked-mutated-replay",
+      "surface": "policy_compile",
+      "target": {
+        "schema": "idempotent_merge.target/1",
+        "dataset_id": "ds-case-f",
+        "key_columns": [
+          "subject_id"
+        ],
+        "hash_columns": [
+          "state",
+          "tier_band"
+        ],
+        "hash_algorithm": "sha256",
+        "rows": [
+          {
+            "key": {
+              "subject_id": "Subject-1"
+            },
+            "values": {
+              "state": "active",
+              "tier_band": "b1"
+            },
+            "row_hash": "sha256:17d353d1b364ba2a42c1d2556e3e151fd204f88313ff463368dbc6a50c27dd83"
+          },
+          {
+            "key": {
+              "subject_id": "Subject-2"
+            },
+            "values": {
+              "state": "paused",
+              "tier_band": "b2"
+            },
+            "row_hash": "sha256:025c7bb2c590d4de66c75e408f4906e04cccc2f2d8b96a641a414bf7a9d02303"
+          },
+          {
+            "key": {
+              "subject_id": "Subject-3"
+            },
+            "values": {
+              "state": "active",
+              "tier_band": "b1"
+            },
+            "row_hash": "sha256:17d353d1b364ba2a42c1d2556e3e151fd204f88313ff463368dbc6a50c27dd83"
+          }
+        ],
+        "recorded_at_utc": "2026-12-28T12:10:00Z",
+        "target_digest": "sha256:55e7920234f704487bf1e2da0b939921fd0bbf04eef0d2d551b83e2c943d7e79",
+        "declared_label": null,
+        "target_seal": "idmtg:b51d4d238a289ab711c7bc0e2e070db81203c2917a8bfb513743cb75c939586d"
+      },
+      "batch": {
+        "schema": "idempotent_merge.batch/1",
+        "dataset_id": "ds-case-f",
+        "batch_id": "batch-f-001",
+        "key_columns": [
+          "subject_id"
+        ],
+        "hash_columns": [
+          "state",
+          "tier_band"
+        ],
+        "hash_algorithm": "sha256",
+        "refresh_mode": "incremental",
+        "rows": [
+          {
+            "key": {
+              "subject_id": "Subject-1"
+            },
+            "values": {
+              "state": "closed",
+              "tier_band": "b9"
+            },
+            "op": "upsert",
+            "tombstone": false,
+            "row_hash": "sha256:d244bfd624ec5483452d7f30827fb26cd5192eaca90ec5968b5b64c29151a671"
+          }
+        ],
+        "recorded_at_utc": "2026-12-28T12:20:00Z",
+        "payload_digest": "sha256:7fe91f3041e7235712fbfe2a819ccda310a7d285a5f795360af765445ea85537",
+        "infer_deletes_from_absence": false,
+        "declared_total_keys": null,
+        "declared_inserted": null,
+        "declared_updated": null,
+        "declared_unchanged": null,
+        "declared_deleted": null,
+        "declared_label": null,
+        "declared_scope": null,
+        "batch_seal": "idmbc:061f42fbe72be848f6628a1d058a87249513eb1369f5f6d220a9da5d5c1c2337"
+      },
+      "prior_batches": [
+        {
+          "schema": "idempotent_merge.prior_batch/1",
+          "dataset_id": "ds-case-f",
+          "batch_id": "batch-f-001",
+          "payload_digest": "sha256:57df85c59702d1d19c0f911808b314a1ea99b84b3957817ea184fb409b3b5143",
+          "target_digest_before": "sha256:55e7920234f704487bf1e2da0b939921fd0bbf04eef0d2d551b83e2c943d7e79",
+          "target_digest_after": "sha256:55e7920234f704487bf1e2da0b939921fd0bbf04eef0d2d551b83e2c943d7e79",
+          "applied_at_utc": "2026-12-28T12:10:00Z",
+          "prior_seal": "idmpb:2e5445aa5d93eb30e8995e061283ae42fbf004ab23778635f46ff7556a781f6c"
+        }
+      ],
+      "policy": {
+        "schema": "idempotent_merge.policy/1",
+        "allow_implicit_delete": false,
+        "allow_mutated_replay": false,
+        "allow_duplicate_batch_key": false,
+        "allow_hash_only_identity": false,
+        "allow_subset_as_full_refresh": false,
+        "allow_weak_hash_algorithm": false,
+        "allow_omitted_changed_column": false,
+        "allow_unsealed_record": false,
+        "skip_row_hash": false,
+        "skip_record_seal": false,
+        "skip_verification": false,
+        "trust_label": false,
+        "max_target_rows": 10000,
+        "max_batch_rows": 10000,
+        "max_prior_batches": 256,
+        "max_columns": 64,
+        "max_record_age_seconds": 3600
+      }
+    },
+    {
+      "run_id": "run-g-blocked-subset-as-full-refresh",
+      "surface": "policy_compile",
+      "target": {
+        "schema": "idempotent_merge.target/1",
+        "dataset_id": "ds-case-g",
+        "key_columns": [
+          "subject_id"
+        ],
+        "hash_columns": [
+          "state",
+          "tier_band"
+        ],
+        "hash_algorithm": "sha256",
+        "rows": [
+          {
+            "key": {
+              "subject_id": "Subject-1"
+            },
+            "values": {
+              "state": "active",
+              "tier_band": "b1"
+            },
+            "row_hash": "sha256:17d353d1b364ba2a42c1d2556e3e151fd204f88313ff463368dbc6a50c27dd83"
+          },
+          {
+            "key": {
+              "subject_id": "Subject-2"
+            },
+            "values": {
+              "state": "paused",
+              "tier_band": "b2"
+            },
+            "row_hash": "sha256:025c7bb2c590d4de66c75e408f4906e04cccc2f2d8b96a641a414bf7a9d02303"
+          },
+          {
+            "key": {
+              "subject_id": "Subject-3"
+            },
+            "values": {
+              "state": "active",
+              "tier_band": "b1"
+            },
+            "row_hash": "sha256:17d353d1b364ba2a42c1d2556e3e151fd204f88313ff463368dbc6a50c27dd83"
+          }
+        ],
+        "recorded_at_utc": "2026-12-28T12:10:00Z",
+        "target_digest": "sha256:55e7920234f704487bf1e2da0b939921fd0bbf04eef0d2d551b83e2c943d7e79",
+        "declared_label": null,
+        "target_seal": "idmtg:f580080bac4a3e26c42d4c1ed3034d706598f6a76d6f2e37ad33df263d7ba002"
+      },
+      "batch": {
+        "schema": "idempotent_merge.batch/1",
+        "dataset_id": "ds-case-g",
+        "batch_id": "batch-g-001",
+        "key_columns": [
+          "subject_id"
+        ],
+        "hash_columns": [
+          "state",
+          "tier_band"
+        ],
+        "hash_algorithm": "sha256",
+        "refresh_mode": "full",
+        "rows": [
+          {
+            "key": {
+              "subject_id": "Subject-1"
+            },
+            "values": {
+              "state": "active",
+              "tier_band": "b2"
+            },
+            "op": "upsert",
+            "tombstone": false,
+            "row_hash": "sha256:9156b9102a21a04213fc562b06fb9eb65fe01a85b56e490f7b5419a5d166a22c"
+          }
+        ],
+        "recorded_at_utc": "2026-12-28T12:20:00Z",
+        "payload_digest": "sha256:7c4b577b78974143418886bb2c8a30659dcb054401e2de7b9086e14ef80053f5",
+        "infer_deletes_from_absence": false,
+        "declared_total_keys": null,
+        "declared_inserted": null,
+        "declared_updated": null,
+        "declared_unchanged": null,
+        "declared_deleted": null,
+        "declared_label": null,
+        "declared_scope": "fleetwide",
+        "batch_seal": "idmbc:71be7903ad81145d7e257055a652859252f64a82b538ba9c7d13f767d347286d"
+      },
+      "policy": {
+        "schema": "idempotent_merge.policy/1",
+        "allow_implicit_delete": false,
+        "allow_mutated_replay": false,
+        "allow_duplicate_batch_key": false,
+        "allow_hash_only_identity": false,
+        "allow_subset_as_full_refresh": false,
+        "allow_weak_hash_algorithm": false,
+        "allow_omitted_changed_column": false,
+        "allow_unsealed_record": false,
+        "skip_row_hash": false,
+        "skip_record_seal": false,
+        "skip_verification": false,
+        "trust_label": false,
+        "max_target_rows": 10000,
+        "max_batch_rows": 10000,
+        "max_prior_batches": 256,
+        "max_columns": 64,
+        "max_record_age_seconds": 3600
+      }
+    },
+    {
+      "run_id": "run-h-blocked-hash-scope-omits-column",
+      "surface": "policy_compile",
+      "target": {
+        "schema": "idempotent_merge.target/1",
+        "dataset_id": "ds-case-h",
+        "key_columns": [
+          "subject_id"
+        ],
+        "hash_columns": [
+          "state",
+          "tier_band"
+        ],
+        "hash_algorithm": "sha256",
+        "rows": [
+          {
+            "key": {
+              "subject_id": "Subject-1"
+            },
+            "values": {
+              "region": "us",
+              "state": "active",
+              "tier_band": "b1"
+            },
+            "row_hash": "sha256:17d353d1b364ba2a42c1d2556e3e151fd204f88313ff463368dbc6a50c27dd83"
+          }
+        ],
+        "recorded_at_utc": "2026-12-28T12:10:00Z",
+        "target_digest": "sha256:0b4a48c6e4ff31cd7c234c7dcd3f51719f09e37788015d3d922006ae557f2ed1",
+        "declared_label": null,
+        "target_seal": "idmtg:b8df97f5fe24c99dc2ff14bdf1fb7c8f8d97eb0ed67be2c91a4294d251dc09f3"
+      },
+      "batch": {
+        "schema": "idempotent_merge.batch/1",
+        "dataset_id": "ds-case-h",
+        "batch_id": "batch-h-001",
+        "key_columns": [
+          "subject_id"
+        ],
+        "hash_columns": [
+          "state",
+          "tier_band"
+        ],
+        "hash_algorithm": "sha256",
+        "refresh_mode": "incremental",
+        "rows": [
+          {
+            "key": {
+              "subject_id": "Subject-1"
+            },
+            "values": {
+              "region": "eu",
+              "state": "active",
+              "tier_band": "b1"
+            },
+            "op": "upsert",
+            "tombstone": false,
+            "row_hash": "sha256:17d353d1b364ba2a42c1d2556e3e151fd204f88313ff463368dbc6a50c27dd83"
+          }
+        ],
+        "recorded_at_utc": "2026-12-28T12:20:00Z",
+        "payload_digest": "sha256:c0ecbae84c96f22a2c7ac68ddd9912221f6976d9eb9c148b345007a09add8bd6",
+        "infer_deletes_from_absence": false,
+        "declared_total_keys": null,
+        "declared_inserted": null,
+        "declared_updated": null,
+        "declared_unchanged": null,
+        "declared_deleted": null,
+        "declared_label": null,
+        "declared_scope": null,
+        "batch_seal": "idmbc:61b5f7da161faab92ee77c2ef87d080bf88bc3c7b355c61f5d791b73ae5dcd65"
+      },
+      "policy": {
+        "schema": "idempotent_merge.policy/1",
+        "allow_implicit_delete": false,
+        "allow_mutated_replay": false,
+        "allow_duplicate_batch_key": false,
+        "allow_hash_only_identity": false,
+        "allow_subset_as_full_refresh": false,
+        "allow_weak_hash_algorithm": false,
+        "allow_omitted_changed_column": false,
+        "allow_unsealed_record": false,
+        "skip_row_hash": false,
+        "skip_record_seal": false,
+        "skip_verification": false,
+        "trust_label": false,
+        "max_target_rows": 10000,
+        "max_batch_rows": 10000,
+        "max_prior_batches": 256,
+        "max_columns": 64,
+        "max_record_age_seconds": 3600
+      }
+    }
+  ]
+}

@@ -113,3 +113,13 @@ entrypoints:
         summary
       workdir: .
       expected_output: Case-TrustTierPromotion-1
+  idempotent-merge-fixtures:
+    description: Evaluate offline idempotent merge with change-hash manifest across
+      portal_hub, model_gateway, and policy_compile surfaces with source-rederived
+      KG export.
+    write_path: false
+    steps:
+    - command: python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py
+        idempotent-merge fixtures/idempotent_merge_manifest.json --detail summary
+      workdir: .
+      expected_output: Case-IdempotentMerge-1

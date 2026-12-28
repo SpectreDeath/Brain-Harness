@@ -2435,7 +2435,8 @@
         "route-model",
         "federated-hub-query",
         "streamhouse-union",
-        "trust-tier-promotion"
+        "trust-tier-promotion",
+        "idempotent-merge"
       ],
       "domain_tags": [
         "portal",
@@ -9256,6 +9257,17 @@
         "harness-ontology-spider",
         "harness-ontology-spider",
         "harness-portal-hub"
+      ]
+    },
+    {
+      "recipe_id": "idempotent_merge_kg_chain",
+      "path": "recipes/idempotent_merge_kg_chain.json",
+      "description": "Evaluate offline idempotent merge with change-hash receipts (declared business-column hash scope, safe exact replay no-op, mutated replay conflict refusal, omitted-key preservation, explicit tombstone deletes, subset-as-full-refresh refusal, duplicate-key refusal, weak-hash rejection, and label contradiction checks) across portal_hub, model_gateway, and policy_compile surfaces and fuse source-rederived verdicts and denominators into the Knowledge Graph.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-portal-hub",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
       ]
     },
     {
@@ -16277,5 +16289,5 @@
       }
     }
   ],
-  "landscape_sha256": "b501162f0c6bf1cf7c26f28a2f7f03ec3936a9484365ba1526a75c90ba00e96a"
+  "landscape_sha256": "d9b633be156dfda7cec018d34bf3d343a2186811db3c345fada4a4e870648e95"
 }

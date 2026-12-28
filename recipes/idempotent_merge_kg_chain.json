@@ -1,0 +1,147 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "idempotent_merge_kg_chain",
+  "description": "Evaluate offline idempotent merge with change-hash receipts (declared business-column hash scope, safe exact replay no-op, mutated replay conflict refusal, omitted-key preservation, explicit tombstone deletes, subset-as-full-refresh refusal, duplicate-key refusal, weak-hash rejection, and label contradiction checks) across portal_hub, model_gateway, and policy_compile surfaces and fuse source-rederived verdicts and denominators into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify idempotent MERGE INTO semantics as tamper-evident offline receipts without double-inserts, silent deletes, or label trust, fusing verbatim source-rederived verdicts and denominators into the Knowledge Graph.",
+    "tags": [
+      "idempotent-merge",
+      "medallion",
+      "change-hash",
+      "portal-hub",
+      "model-gateway",
+      "policy-compile",
+      "anti-replay",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-28T12:30:00Z",
+    "last_receipt_id": "compb:bfbaab39d0a7160a0e6ed6fb0e80f01f14c0bdc224efcba6a9c81747419fd119",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "idempotent_merge",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "idempotent-merge",
+        "conn:portal-hub-idempotent-merge-manifest-json",
+        "--as-of",
+        "2026-12-28T12:30:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "idempotent_merge_summary",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "idempotent-merge",
+        "conn:portal-hub-idempotent-merge-manifest-json",
+        "--as-of",
+        "2026-12-28T12:30:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of idempotent merge audits, insert/update/unchanged/delete counts, omitted-key preservation, replay no-ops, conflict refusals, and wired surface projections."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.idempotent_merge.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "idempotent_merge_triples": {
+          "from": "idempotent_merge.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused source-rederived idempotent merge verdicts, mutation/replay/preservation/conflict counts, hash_is_change_detection_not_identity_proof=true, live_connectors_executed=false, and absence_claimable=false KG triples."
+    }
+  ],
+  "effects_strict": true
+}
