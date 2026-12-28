@@ -64,6 +64,13 @@ from .idempotent_merge import (
     evaluate_idempotent_merge_manifest,
     run_idempotent_merge_manifest,
 )
+from .snapshot_asof import (
+    SNAPSHOT_ASOF_FACET_SCHEMA,
+    SNAPSHOT_ASOF_MANIFEST_SCHEMA,
+    SNAPSHOT_ASOF_REPORT_SCHEMA,
+    evaluate_snapshot_asof_manifest,
+    run_snapshot_asof_manifest,
+)
 from .io_guard import Budgets, TargetFailure, bounded_read_json, canonical_json, sha256_hex
 from .opinions import Opinion, averaging_fuse, cumulative_fuse, discount, from_evidence, from_point_unknown_depth, gate_opinion, vacuous, vacuous_discount
 from .kinetic_actions import VALID_RISK_TIERS, audit_action_catalog, evaluate_kinetic_action
@@ -183,6 +190,11 @@ __all__ = [
     "IDEMPOTENT_MERGE_REPORT_SCHEMA",
     "evaluate_idempotent_merge_manifest",
     "run_idempotent_merge_manifest",
+    "SNAPSHOT_ASOF_FACET_SCHEMA",
+    "SNAPSHOT_ASOF_MANIFEST_SCHEMA",
+    "SNAPSHOT_ASOF_REPORT_SCHEMA",
+    "evaluate_snapshot_asof_manifest",
+    "run_snapshot_asof_manifest",
     "TRAFFIC_CONTRACT_MANIFEST_SCHEMA",
     "TRAFFIC_CONTRACT_REPORT_SCHEMA",
     "evaluate_traffic_contract_manifest",

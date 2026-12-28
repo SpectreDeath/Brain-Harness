@@ -45,6 +45,7 @@ from portal_core.federated_hub_query import run_federated_hub_query_manifest  # 
 from portal_core.streamhouse_union import run_streamhouse_union_manifest  # noqa: E402
 from portal_core.trust_tier_promotion import run_trust_tier_promotion_manifest  # noqa: E402
 from portal_core.idempotent_merge import run_idempotent_merge_manifest  # noqa: E402
+from portal_core.snapshot_asof import run_snapshot_asof_manifest  # noqa: E402
 from portal_core.io_guard import TargetFailure, bounded_read_json  # noqa: E402
 from portal_core.kinetic_actions import audit_action_catalog, evaluate_kinetic_action  # noqa: E402
 from portal_core.mcp_bridge import (  # noqa: E402
@@ -624,6 +625,30 @@ def cmd_idempotent_merge(manifest: str, as_of: str | None, detail: str, output: 
     try:
         eff_detail = "complete" if detail == "complete" else "summary"
         report = run_idempotent_merge_manifest(manifest, as_of_utc=as_of, detail=eff_detail)
+        payload = {k: v for k, v in report.items() if k not in ("bundle", "kg_triples")} if detail == "summary" else report
+        if output:
+            out_p = Path(output)
+            out_p.parent.mkdir(parents=True, exist_ok=True)
+            out_p.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        _emit(payload)
+    except (TargetFailure, ValueError, FileNotFoundError, json.JSONDecodeError) as exc:
+        click.echo(
+            json.dumps({"error": str(exc), "failure_kind": getattr(exc, "code", getattr(exc, "failure_kind", "input"))}, indent=2),
+            err=True,
+        )
+        raise SystemExit(2) from exc
+
+
+@cli.command("snapshot-asof")
+@click.argument("manifest", type=click.Path(exists=True, dir_okay=False))
+@click.option("--as-of", default=None, help="Override UTC timestamp (YYYY-MM-DDTHH:MM:SSZ).")
+@click.option("--detail", type=click.Choice(["auto", "summary", "complete"]), default="summary", show_default=True)
+@click.option("-o", "--output", type=click.Path(dir_okay=False), default=None)
+def cmd_snapshot_asof(manifest: str, as_of: str | None, detail: str, output: str | None) -> None:
+    """Evaluate offline snapshot as-of query and before/after diff manifest and export source-rederived KG triples."""
+    try:
+        eff_detail = "complete" if detail == "complete" else "summary"
+        report = run_snapshot_asof_manifest(manifest, as_of_utc=as_of, detail=eff_detail)
         payload = {k: v for k, v in report.items() if k not in ("bundle", "kg_triples")} if detail == "summary" else report
         if output:
             out_p = Path(output)

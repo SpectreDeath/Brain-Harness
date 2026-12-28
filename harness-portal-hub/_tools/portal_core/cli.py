@@ -17,6 +17,7 @@ from portal_core.federated_hub_query import run_federated_hub_query_manifest  # 
 from portal_core.streamhouse_union import run_streamhouse_union_manifest  # noqa: E402
 from portal_core.trust_tier_promotion import run_trust_tier_promotion_manifest  # noqa: E402
 from portal_core.idempotent_merge import run_idempotent_merge_manifest  # noqa: E402
+from portal_core.snapshot_asof import run_snapshot_asof_manifest  # noqa: E402
 from portal_core.io_guard import TargetFailure, bounded_read_json  # noqa: E402
 from portal_core.kinetic_actions import audit_action_catalog, evaluate_kinetic_action  # noqa: E402
 from portal_core.mcp_bridge import audit_mcp_server, build_mcp_jsonrpc_frame  # noqa: E402
@@ -103,6 +104,11 @@ def main(argv: list[str] | None = None) -> int:
     p_idm.add_argument("--as-of", default=None)
     p_idm.add_argument("--detail", default="summary")
 
+    p_snp = sub.add_parser("snapshot-asof")
+    p_snp.add_argument("manifest")
+    p_snp.add_argument("--as-of", default=None)
+    p_snp.add_argument("--detail", default="summary")
+
     args = parser.parse_args(argv)
     try:
         if args.cmd == "run-pipeline":
@@ -144,6 +150,8 @@ def main(argv: list[str] | None = None) -> int:
             out = run_trust_tier_promotion_manifest(args.manifest, as_of_utc=args.as_of, detail=args.detail)
         elif args.cmd == "idempotent-merge":
             out = run_idempotent_merge_manifest(args.manifest, as_of_utc=args.as_of, detail=args.detail)
+        elif args.cmd == "snapshot-asof":
+            out = run_snapshot_asof_manifest(args.manifest, as_of_utc=args.as_of, detail=args.detail)
         else:
             raw = bounded_read_json(args.bundle)
             out = export_kg_triples(raw.get("bundle", raw))

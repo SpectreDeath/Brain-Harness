@@ -2436,7 +2436,8 @@
         "federated-hub-query",
         "streamhouse-union",
         "trust-tier-promotion",
-        "idempotent-merge"
+        "idempotent-merge",
+        "snapshot-asof"
       ],
       "domain_tags": [
         "portal",
@@ -9612,6 +9613,17 @@
       ]
     },
     {
+      "recipe_id": "snapshot_asof_kg_chain",
+      "path": "recipes/snapshot_asof_kg_chain.json",
+      "description": "Evaluate offline snapshot as-of query and before/after diff receipts (snapshot registry with atomic pointer commits, mixed-age source naming, expired/compacted unknown honesty, derived reconciled diffs, untrusted supplied-diff rejection, no-change write discipline, parent-chain order checks, and identifier screening) across portal_hub, model_gateway, and policy_compile surfaces and fuse source-rederived verdicts and denominators into the Knowledge Graph.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-portal-hub",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
       "recipe_id": "spannercg_codegraph_kg_chain",
       "path": "recipes/spannercg_codegraph_kg_chain.json",
       "description": "Index Python symbols, imports, and call edges from a declared root using pure-stdlib ast (data parsed never executed, coverage-honest unknown unparsed files, absence not claimable), pack a sealed arch_core.bundle/2, and fuse typed code-graph triples into the Knowledge Graph.",
@@ -16289,5 +16301,5 @@
       }
     }
   ],
-  "landscape_sha256": "d9b633be156dfda7cec018d34bf3d343a2186811db3c345fada4a4e870648e95"
+  "landscape_sha256": "1c7aed337ec41371764f7e5f3e54bcc2b67bed961d15f4e992df6427cb96df98"
 }

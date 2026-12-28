@@ -1,0 +1,147 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "snapshot_asof_kg_chain",
+  "description": "Evaluate offline snapshot as-of query and before/after diff receipts (snapshot registry with atomic pointer commits, mixed-age source naming, expired/compacted unknown honesty, derived reconciled diffs, untrusted supplied-diff rejection, no-change write discipline, parent-chain order checks, and identifier screening) across portal_hub, model_gateway, and policy_compile surfaces and fuse source-rederived verdicts and denominators into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify time-travel snapshot as-of queries and derived before/after diffs as tamper-evident offline receipts without serving current data for missing/expired snapshots or presenting mixed-age sources as one instant, fusing verbatim source-rederived verdicts and denominators into the Knowledge Graph.",
+    "tags": [
+      "snapshot-asof",
+      "medallion",
+      "time-travel",
+      "before-after-diff",
+      "portal-hub",
+      "model-gateway",
+      "policy-compile",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-28T13:30:00Z",
+    "last_receipt_id": "compb:7d8b1dc0e1d4ef2792cffc423eae5f99c54eeb05e351846090250da1de8814c4",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "snapshot_asof",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "snapshot-asof",
+        "conn:portal-hub-snapshot-asof-manifest-json",
+        "--as-of",
+        "2026-12-28T13:30:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "snapshot_asof_summary",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "snapshot-asof",
+        "conn:portal-hub-snapshot-asof-manifest-json",
+        "--as-of",
+        "2026-12-28T13:30:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of snapshot as-of resolutions, mixed-age source spread, derived diff counts, expired/missing unknowns, and wired surface projections."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.snapshot_asof.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "snapshot_asof_triples": {
+          "from": "snapshot_asof.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused source-rederived snapshot as-of verdicts, per-source snapshot resolutions, mixed-age flags, derived diff counts, live_connectors_executed=false, and absence_claimable=false KG triples."
+    }
+  ],
+  "effects_strict": true
+}
