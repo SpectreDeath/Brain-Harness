@@ -1074,7 +1074,7 @@
       "path": "harness-portal-hub/fixtures/design_slop_detector_manifest.json",
       "read_only": true,
       "description": "Bound fixture harness-portal-hub/fixtures/design_slop_detector_manifest.json",
-      "expected_sha256": "ba3fa45477b09dcb0a8efda7b79c28ffc66bdbe108261b0b84dac1f0909b967c",
+      "expected_sha256": "cdae11d9b7bae437596a9c6a7818df61e0ab0c65392cfb2faa4dd2b0502c8fc8",
       "bound_at_utc": "2026-12-28T17:00:00Z"
     }
   ]

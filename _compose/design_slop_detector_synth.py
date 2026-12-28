@@ -65,6 +65,31 @@ def _base_contexts(
     return out
 
 
+def _clean_signals(**overrides: Any) -> dict[str, Any]:
+    sig: dict[str, Any] = {
+        "contrast_ratio_tenths": 72,
+        "body_font_px": 15,
+        "touch_target_px": 48,
+        "has_focus_ring": True,
+        "respects_reduced_motion": True,
+        "has_gradient_text": False,
+        "nested_card_depth": 1,
+        "has_grey_on_color": False,
+        "font_family_count": 2,
+        "primary_cta_count": 1,
+        "glassmorphism_layers": 0,
+        "shadow_stack_count": 0,
+        "has_placeholder_copy": False,
+        "color_only_status": False,
+        "missing_semantic_landmark": False,
+        "missing_control_label": False,
+        "infinite_pulse_count": 0,
+        "has_dark_pattern_urgency": False,
+    }
+    sig.update(overrides)
+    return sig
+
+
 def _clean_surface(run_id: str, surface_id: str = "surf-home", page_path: str = "pages/home.html", *, industry: str = "fintech") -> dict[str, Any]:
     return dsd.build_surface_record(
         surface_id=surface_id,
@@ -73,18 +98,7 @@ def _clean_surface(run_id: str, surface_id: str = "surf-home", page_path: str = 
         industry=industry,
         scan_status="scanned",
         scan_digest=_dig(f"{run_id}:{surface_id}"),
-        observed_signals={
-            "contrast_ratio_tenths": 72,
-            "body_font_px": 15,
-            "touch_target_px": 48,
-            "has_focus_ring": True,
-            "respects_reduced_motion": True,
-            "has_gradient_text": False,
-            "nested_card_depth": 1,
-            "has_grey_on_color": False,
-            "font_family_count": 2,
-            "primary_cta_count": 1,
-        },
+        observed_signals=_clean_signals(),
         recorded_at_utc=T_REC,
     )
 
@@ -146,7 +160,7 @@ def make_design_slop_manifest() -> dict[str, Any]:
                         industry="fintech",
                         scan_status="scanned",
                         scan_digest=_dig(f"{rid_b}:surf-b"),
-                        observed_signals={"has_gradient_text": True, "has_grey_on_color": True},
+                        observed_signals=_clean_signals(has_gradient_text=True, has_grey_on_color=True),
                         recorded_at_utc=T_REC,
                     )
                 ],
@@ -297,7 +311,7 @@ def make_design_slop_manifest() -> dict[str, Any]:
                         industry="fintech",
                         scan_status="scanned",
                         scan_digest=_dig(f"{rid_h}:surf-h"),
-                        observed_signals={"contrast_ratio_tenths": 28},
+                        observed_signals=_clean_signals(contrast_ratio_tenths=28),
                         recorded_at_utc=T_REC,
                     )
                 ],

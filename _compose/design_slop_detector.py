@@ -160,6 +160,7 @@ ALLOWED_SIGNAL_KEYS: frozenset[str] = frozenset(
         "has_dark_pattern_urgency",
     }
 )
+REQUIRED_SIGNAL_KEYS: frozenset[str] = ALLOWED_SIGNAL_KEYS
 
 # Priority-ranked deterministic 62-rule catalog for AI-design tells, a11y floors,
 # layout hierarchy, typography/color, interaction/motion, and industry fit.
@@ -547,6 +548,8 @@ REQUIRED_DENOMINATOR_KEYS: frozenset[str] = frozenset(
         "unique_context_count",
         "duplicate_context_count",
         "missing_global_context_count",
+        "master_token_count",
+        "empty_master_token_count",
         "override_conflict_count",
         "a11y_override_widening_count",
         "surface_record_count",
@@ -557,6 +560,8 @@ REQUIRED_DENOMINATOR_KEYS: frozenset[str] = frozenset(
         "unscanned_surface_count",
         "partial_scan_surface_count",
         "unknown_scan_surface_count",
+        "incomplete_signal_surface_count",
+        "missing_signal_key_count",
         "clean_verified_surface_count",
         "anti_pattern_applicable_surface_count",
         "anti_pattern_unscanned_surface_count",
@@ -590,6 +595,9 @@ REQUIRED_SURFACE_AUDIT_KEYS: frozenset[str] = frozenset(
         "industry",
         "scan_status",
         "scan_digest_present",
+        "observed_signal_count",
+        "missing_signal_count",
+        "missing_signal_keys",
         "finding_count",
         "derived_signal_finding_count",
         "p0_count",
@@ -1786,6 +1794,13 @@ def evaluate_design_slop_audit(
 
     # Compare every PAGE_OVERRIDE against MASTER.md (and warn/block conflicts).
     master_doc = seen_global_kinds.get("MASTER.md")
+    master_token_count = len(master_doc["tokens"]) if master_doc is not None else 0
+    empty_master_token_count = 1 if (master_doc is not None and master_token_count == 0) else 0
+    if empty_master_token_count > 0 and master_doc is not None:
+        red_master_cid, _ = redact_identifiers(master_doc["context_id"], include_bare_hostnames=True)
+        missing_gate_count += 1
+        reasons.append("empty_master_context_tokens")
+        caveats.append(f"empty_master_context_tokens:{red_master_cid}")
     surface_override_conflicts: dict[str, int] = {}
     surface_a11y_widened: dict[str, bool] = {}
     for c in unique_contexts:
@@ -2072,6 +2087,8 @@ def evaluate_design_slop_audit(
     unscanned_surface_count = 0
     partial_scan_surface_count = 0
     unknown_scan_surface_count = 0
+    incomplete_signal_surface_count = 0
+    missing_signal_key_count = 0
     anti_pattern_applicable_surface_count = 0
     anti_pattern_unscanned_surface_count = 0
 
@@ -2098,11 +2115,22 @@ def evaluate_design_slop_audit(
             anti_pattern_applicable_surface_count += 1
 
         st = s["scan_status"]
+        observed_sig_cnt = len(s["observed_signals"])
+        missing_sig_keys: list[str] = []
+        missing_sig_cnt = 0
         if st == "scanned":
             scanned_surface_count += 1
             if not sd_ok:
                 missing_gate_count += 1
                 reasons.append("missing_surface_scan_digest")
+            missing_sig_keys = sorted(REQUIRED_SIGNAL_KEYS - set(s["observed_signals"].keys()))
+            missing_sig_cnt = len(missing_sig_keys)
+            if missing_sig_cnt > 0:
+                incomplete_signal_surface_count += 1
+                missing_signal_key_count += missing_sig_cnt
+                missing_gate_count += missing_sig_cnt
+                reasons.append("incomplete_surface_signals")
+                caveats.append(f"missing_signal_keys:{red_sid}:{missing_sig_cnt}")
         elif st == "unscanned":
             unscanned_surface_count += 1
             missing_gate_count += 1
@@ -2146,10 +2174,12 @@ def evaluate_design_slop_audit(
             and s_fresh
             and not cross_run
             and s["surface_seal"] is not None
+            and missing_sig_cnt == 0
             and len(s_fas) == 0
             and not s_a11y_w
             and s_ov_conf == 0
             and missing_global_context_count == 0
+            and empty_master_token_count == 0
         )
         surface_audits.append(
             {
@@ -2158,6 +2188,9 @@ def evaluate_design_slop_audit(
                 "industry": s["industry"],
                 "scan_status": st,
                 "scan_digest_present": sd_ok,
+                "observed_signal_count": observed_sig_cnt,
+                "missing_signal_count": missing_sig_cnt,
+                "missing_signal_keys": missing_sig_keys,
                 "finding_count": len(s_fas),
                 "derived_signal_finding_count": derived_count_by_surface.get(sid, 0),
                 "p0_count": s_p0,
@@ -2259,6 +2292,8 @@ def evaluate_design_slop_audit(
         "unique_context_count": len(unique_contexts),
         "duplicate_context_count": duplicate_context_count,
         "missing_global_context_count": missing_global_context_count,
+        "master_token_count": master_token_count,
+        "empty_master_token_count": empty_master_token_count,
         "override_conflict_count": len(sorted(set(override_conflicts))),
         "a11y_override_widening_count": a11y_override_widening_count,
         "surface_record_count": len(norm_surfaces),
@@ -2269,6 +2304,8 @@ def evaluate_design_slop_audit(
         "unscanned_surface_count": unscanned_surface_count,
         "partial_scan_surface_count": partial_scan_surface_count,
         "unknown_scan_surface_count": unknown_scan_surface_count,
+        "incomplete_signal_surface_count": incomplete_signal_surface_count,
+        "missing_signal_key_count": missing_signal_key_count,
         "clean_verified_surface_count": clean_verified_surface_count,
         "anti_pattern_applicable_surface_count": anti_pattern_applicable_surface_count,
         "anti_pattern_unscanned_surface_count": anti_pattern_unscanned_surface_count,
@@ -2423,12 +2460,30 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
     if not all(isinstance(x, list) for x in (sa_list, fa_list, ma_list)):
         raise DesignSlopFailure("type_error", "audit collections must be lists")
 
-    s_sc = s_un = s_pa = s_uk = s_cv = 0
+    s_sc = s_un = s_pa = s_uk = s_cv = s_inc = s_msig = 0
     for sa in sa_list:
         if not isinstance(sa, Mapping) or set(sa.keys()) != REQUIRED_SURFACE_AUDIT_KEYS:
             raise DesignSlopFailure("missing_report_fields", "surface_audit missing/unknown keys")
         if sa["absence_claimable"] is not False:
             raise DesignSlopFailure("invariant_violation", "surface_audit.absence_claimable must be false")
+        obs_sc = _require_strict_int(sa["observed_signal_count"], "surface_audit.observed_signal_count", lo=0, hi=len(REQUIRED_SIGNAL_KEYS))
+        ms_sc = _require_strict_int(sa["missing_signal_count"], "surface_audit.missing_signal_count", lo=0, hi=len(REQUIRED_SIGNAL_KEYS))
+        ms_keys = sa["missing_signal_keys"]
+        if not isinstance(ms_keys, list) or not all(isinstance(k, str) and k in REQUIRED_SIGNAL_KEYS for k in ms_keys):
+            raise DesignSlopFailure("type_error", "surface_audit.missing_signal_keys must be a list of valid signal keys")
+        if ms_keys != sorted(set(ms_keys)) or len(ms_keys) != ms_sc:
+            raise DesignSlopFailure("rederivation_mismatch", "surface_audit.missing_signal_keys disagrees with missing_signal_count")
+        if sa["scan_status"] == "scanned":
+            if obs_sc + ms_sc != len(REQUIRED_SIGNAL_KEYS):
+                raise DesignSlopFailure("rederivation_mismatch", "scanned surface observed+missing signals must equal required signal set")
+            if ms_sc > 0:
+                s_inc += 1
+                s_msig += ms_sc
+                if sa["clean_verified"] is True:
+                    raise DesignSlopFailure("rederivation_mismatch", "surface with missing signals cannot be clean_verified")
+        else:
+            if ms_sc != 0 or ms_keys:
+                raise DesignSlopFailure("rederivation_mismatch", "non-scanned surface must report empty missing_signal_keys")
         if sa["clean_verified"] is True:
             s_cv += 1
         st = sa["scan_status"]
@@ -2490,14 +2545,23 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
         raise DesignSlopFailure("rederivation_mismatch", "surface_audits disagrees with unique_surface_count")
     if denom["unique_surface_count"] + denom["duplicate_surface_count"] != denom["surface_record_count"]:
         raise DesignSlopFailure("rederivation_mismatch", "surface_record_count mismatch")
-    if (s_sc, s_un, s_pa, s_uk, s_cv) != (
+    if (s_sc, s_un, s_pa, s_uk, s_inc, s_msig, s_cv) != (
         denom["scanned_surface_count"],
         denom["unscanned_surface_count"],
         denom["partial_scan_surface_count"],
         denom["unknown_scan_surface_count"],
+        denom["incomplete_signal_surface_count"],
+        denom["missing_signal_key_count"],
         denom["clean_verified_surface_count"],
     ):
         raise DesignSlopFailure("rederivation_mismatch", "surface summary counts disagree with surface_audits")
+    if denom["empty_master_token_count"] > 1:
+        raise DesignSlopFailure("rederivation_mismatch", "empty_master_token_count cannot exceed 1")
+    if denom["empty_master_token_count"] == 1 and denom["master_token_count"] != 0:
+        raise DesignSlopFailure("rederivation_mismatch", "empty_master_token_count=1 requires master_token_count=0")
+    if denom["missing_global_context_count"] > 0 and "MASTER.md" in report["missing_global_context_kinds"]:
+        if denom["master_token_count"] != 0 or denom["empty_master_token_count"] != 0:
+            raise DesignSlopFailure("rederivation_mismatch", "absent MASTER.md must report zero master_token_count and empty_master_token_count")
     if len(fa_list) != denom["total_active_finding_count"]:
         raise DesignSlopFailure("rederivation_mismatch", "finding_audits disagrees with total_active_finding_count")
     if (f_p0, f_p1, f_p2, f_p3, f_ap, f_der) != (
@@ -2550,6 +2614,10 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
             or denom["unscanned_surface_count"] > 0
             or denom["partial_scan_surface_count"] > 0
             or denom["unknown_scan_surface_count"] > 0
+            or denom["incomplete_signal_surface_count"] > 0
+            or denom["missing_signal_key_count"] > 0
+            or denom["empty_master_token_count"] > 0
+            or denom["master_token_count"] == 0
             or denom["total_active_finding_count"] > 0
             or denom["a11y_override_widening_count"] > 0
             or denom["move_regressed_count"] > 0
@@ -2575,6 +2643,9 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
                 or denom["unscanned_surface_count"] > 0
                 or denom["partial_scan_surface_count"] > 0
                 or denom["unknown_scan_surface_count"] > 0
+                or denom["incomplete_signal_surface_count"] > 0
+                or denom["missing_signal_key_count"] > 0
+                or denom["empty_master_token_count"] > 0
             ):
                 raise DesignSlopFailure("rederivation_mismatch", "partial_slop_gaps invariants violated")
         if verdict == "blocked_design_violation":
@@ -2690,6 +2761,8 @@ def export_design_slop_kg_triples(
         ssj = f"{subj}:surface:{sa['surface_id']}"
         _add(ssj, "dsd_scan_status", str(sa["scan_status"]))
         _add(ssj, "dsd_industry", str(sa["industry"]))
+        _add(ssj, "dsd_observed_signal_count", str(sa["observed_signal_count"]))
+        _add(ssj, "dsd_missing_signal_count", str(sa["missing_signal_count"]))
         _add(ssj, "dsd_finding_count", str(sa["finding_count"]))
         _add(ssj, "dsd_anti_pattern_hit_count", str(sa["anti_pattern_hit_count"]))
         _add(ssj, "dsd_a11y_widened", str(bool(sa["a11y_widened"])).lower())

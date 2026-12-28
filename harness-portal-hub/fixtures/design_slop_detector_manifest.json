@@ -90,19 +90,27 @@
           "scan_digest": "sha256:befdcebaffa86b8efae632c0e20aeb619de307e9d09e09be5626d45a873bd893",
           "observed_signals": {
             "body_font_px": 15,
+            "color_only_status": false,
             "contrast_ratio_tenths": 72,
             "font_family_count": 2,
+            "glassmorphism_layers": 0,
+            "has_dark_pattern_urgency": false,
             "has_focus_ring": true,
             "has_gradient_text": false,
             "has_grey_on_color": false,
+            "has_placeholder_copy": false,
+            "infinite_pulse_count": 0,
+            "missing_control_label": false,
+            "missing_semantic_landmark": false,
             "nested_card_depth": 1,
             "primary_cta_count": 1,
             "respects_reduced_motion": true,
+            "shadow_stack_count": 0,
             "touch_target_px": 48
           },
           "recorded_at_utc": "2026-12-28T16:30:00Z",
           "declared_label": null,
-          "surface_seal": "dsdsf:4f053772a3eccb2cb4b97d23d51ef1d27f84708da4bba2a87b12d6aaf7bb47cb"
+          "surface_seal": "dsdsf:61bc3b940853bce3e36b1c7a02c16d8d97dff160a4af84884b61a3dce777386f"
         }
       ],
       "findings": [],
@@ -238,12 +246,28 @@
           "scan_status": "scanned",
           "scan_digest": "sha256:9a927937c84590346031ab39ac5414fb124c5490c05c1a83fc0c3f021832008f",
           "observed_signals": {
+            "body_font_px": 15,
+            "color_only_status": false,
+            "contrast_ratio_tenths": 72,
+            "font_family_count": 2,
+            "glassmorphism_layers": 0,
+            "has_dark_pattern_urgency": false,
+            "has_focus_ring": true,
             "has_gradient_text": true,
-            "has_grey_on_color": true
+            "has_grey_on_color": true,
+            "has_placeholder_copy": false,
+            "infinite_pulse_count": 0,
+            "missing_control_label": false,
+            "missing_semantic_landmark": false,
+            "nested_card_depth": 1,
+            "primary_cta_count": 1,
+            "respects_reduced_motion": true,
+            "shadow_stack_count": 0,
+            "touch_target_px": 48
           },
           "recorded_at_utc": "2026-12-28T16:30:00Z",
           "declared_label": null,
-          "surface_seal": "dsdsf:afd89a7847d01e968d2e4599a0caed966653bec5a2cd0ec608167a24f4b7ebb6"
+          "surface_seal": "dsdsf:36f6cdfb8694eaedb61fe3611fbd9467a46c57879d7d370e3424430fed31346f"
         }
       ],
       "findings": [
@@ -405,19 +429,27 @@
           "scan_digest": "sha256:72de5f8c229d2238bef1929c319669b62f9f1b132e41186e2733f9ed3ec3d7a9",
           "observed_signals": {
             "body_font_px": 15,
+            "color_only_status": false,
             "contrast_ratio_tenths": 72,
             "font_family_count": 2,
+            "glassmorphism_layers": 0,
+            "has_dark_pattern_urgency": false,
             "has_focus_ring": true,
             "has_gradient_text": false,
             "has_grey_on_color": false,
+            "has_placeholder_copy": false,
+            "infinite_pulse_count": 0,
+            "missing_control_label": false,
+            "missing_semantic_landmark": false,
             "nested_card_depth": 1,
             "primary_cta_count": 1,
             "respects_reduced_motion": true,
+            "shadow_stack_count": 0,
             "touch_target_px": 48
           },
           "recorded_at_utc": "2026-12-28T16:30:00Z",
           "declared_label": null,
-          "surface_seal": "dsdsf:2e0f9bb4b5a9994e016edad3dc87501c3836fca071ce360d98556bbda9d7ddc5"
+          "surface_seal": "dsdsf:1c170fb53f02624368c50f14faf9a79f838b184d840e24cf0ac92af18a4da288"
         }
       ],
       "findings": [],
@@ -531,19 +563,27 @@
           "scan_digest": "sha256:d4cf710a5df38bfdce0099c78a742c55b23a3bbb05dfb2a2628a961f5097caee",
           "observed_signals": {
             "body_font_px": 15,
+            "color_only_status": false,
             "contrast_ratio_tenths": 72,
             "font_family_count": 2,
+            "glassmorphism_layers": 0,
+            "has_dark_pattern_urgency": false,
             "has_focus_ring": true,
             "has_gradient_text": false,
             "has_grey_on_color": false,
+            "has_placeholder_copy": false,
+            "infinite_pulse_count": 0,
+            "missing_control_label": false,
+            "missing_semantic_landmark": false,
             "nested_card_depth": 1,
             "primary_cta_count": 1,
             "respects_reduced_motion": true,
+            "shadow_stack_count": 0,
             "touch_target_px": 48
           },
           "recorded_at_utc": "2026-12-28T16:30:00Z",
           "declared_label": null,
-          "surface_seal": "dsdsf:9cee331f22634f35b64fa470e605fe722ac9e017556e13d87d5cd6bfa84ba882"
+          "surface_seal": "dsdsf:891ce35bb707aafdfcd58fc4dd00638331ae46e6292bf01621e8fd1051facfd6"
         }
       ],
       "findings": [],
@@ -682,19 +722,27 @@
           "scan_digest": "sha256:7ae4d0cf4acbf7b464b88364625e11c0b4960ec899081f1a634d94ef0f697dc6",
           "observed_signals": {
             "body_font_px": 15,
+            "color_only_status": false,
             "contrast_ratio_tenths": 72,
             "font_family_count": 2,
+            "glassmorphism_layers": 0,
+            "has_dark_pattern_urgency": false,
             "has_focus_ring": true,
             "has_gradient_text": false,
             "has_grey_on_color": false,
+            "has_placeholder_copy": false,
+            "infinite_pulse_count": 0,
+            "missing_control_label": false,
+            "missing_semantic_landmark": false,
             "nested_card_depth": 1,
             "primary_cta_count": 1,
             "respects_reduced_motion": true,
+            "shadow_stack_count": 0,
             "touch_target_px": 48
           },
           "recorded_at_utc": "2026-12-28T16:30:00Z",
           "declared_label": null,
-          "surface_seal": "dsdsf:2ecf3edf67cae77ae7b6e0391bd16f6e144c4a73911da1d7ad6c8de8cb5f2992"
+          "surface_seal": "dsdsf:6d25a9f69101b1cf66fb25c99812eb1a0a562e626b571fafc7d50eea75dd3b02"
         },
         {
           "schema": "design_slop_detector.surface/1",
@@ -798,19 +846,27 @@
           "scan_digest": "sha256:1c5c58e1add10b1448e8734e06f71ced757fbc0a558bbc4dede6ee0f0169d1b3",
           "observed_signals": {
             "body_font_px": 15,
+            "color_only_status": false,
             "contrast_ratio_tenths": 72,
             "font_family_count": 2,
+            "glassmorphism_layers": 0,
+            "has_dark_pattern_urgency": false,
             "has_focus_ring": true,
             "has_gradient_text": false,
             "has_grey_on_color": false,
+            "has_placeholder_copy": false,
+            "infinite_pulse_count": 0,
+            "missing_control_label": false,
+            "missing_semantic_landmark": false,
             "nested_card_depth": 1,
             "primary_cta_count": 1,
             "respects_reduced_motion": true,
+            "shadow_stack_count": 0,
             "touch_target_px": 48
           },
           "recorded_at_utc": "2026-12-28T16:30:00Z",
           "declared_label": null,
-          "surface_seal": "dsdsf:fe7a92884d78e2fe12f51548bd650315d9cec6003457097e4f483ecf1ef89e01"
+          "surface_seal": "dsdsf:000ea246ead267ddac7aa4e375c6eb6034b06dbe0fcbab1c09986982fd878fda"
         }
       ],
       "findings": [],
@@ -944,19 +1000,27 @@
           "scan_digest": "sha256:a0720d03f3dccd51841d1f61438ead8d409203e42a9c3781292504b72501c655",
           "observed_signals": {
             "body_font_px": 15,
+            "color_only_status": false,
             "contrast_ratio_tenths": 72,
             "font_family_count": 2,
+            "glassmorphism_layers": 0,
+            "has_dark_pattern_urgency": false,
             "has_focus_ring": true,
             "has_gradient_text": false,
             "has_grey_on_color": false,
+            "has_placeholder_copy": false,
+            "infinite_pulse_count": 0,
+            "missing_control_label": false,
+            "missing_semantic_landmark": false,
             "nested_card_depth": 1,
             "primary_cta_count": 1,
             "respects_reduced_motion": true,
+            "shadow_stack_count": 0,
             "touch_target_px": 48
           },
           "recorded_at_utc": "2026-12-28T16:30:00Z",
           "declared_label": null,
-          "surface_seal": "dsdsf:70834fa4bb33d16015077083cf6a5b24bf3e974770589aab8ff68b7520e1ad90"
+          "surface_seal": "dsdsf:fe391f3bb12b8293f3dfdae796e34586aff8bd46c2b2f1896e11a9be3b9b0c75"
         }
       ],
       "findings": [],
@@ -1069,11 +1133,28 @@
           "scan_status": "scanned",
           "scan_digest": "sha256:8fd66e54dc45388cd60b6d9a31b41fa1822283e55b11777d5aac95d24723b7ca",
           "observed_signals": {
-            "contrast_ratio_tenths": 28
+            "body_font_px": 15,
+            "color_only_status": false,
+            "contrast_ratio_tenths": 28,
+            "font_family_count": 2,
+            "glassmorphism_layers": 0,
+            "has_dark_pattern_urgency": false,
+            "has_focus_ring": true,
+            "has_gradient_text": false,
+            "has_grey_on_color": false,
+            "has_placeholder_copy": false,
+            "infinite_pulse_count": 0,
+            "missing_control_label": false,
+            "missing_semantic_landmark": false,
+            "nested_card_depth": 1,
+            "primary_cta_count": 1,
+            "respects_reduced_motion": true,
+            "shadow_stack_count": 0,
+            "touch_target_px": 48
           },
           "recorded_at_utc": "2026-12-28T16:30:00Z",
           "declared_label": null,
-          "surface_seal": "dsdsf:304637ec399137ae8b47e1c6614ee18fba497dba8b9f1fa73a03581f68638b11"
+          "surface_seal": "dsdsf:b1e6024c2520f95523656309d88c48b13b4b66ba39fa662a1d567fcf756324f8"
         }
       ],
       "findings": [

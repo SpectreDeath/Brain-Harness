@@ -68,6 +68,31 @@ def _base_contexts(run_id: str = "run-dsd1", *, industry: str = "fintech", recor
     ]
 
 
+def _full_clean_signals(**overrides: object) -> dict[str, object]:
+    sig: dict[str, object] = {
+        "contrast_ratio_tenths": 72,
+        "body_font_px": 15,
+        "touch_target_px": 48,
+        "has_focus_ring": True,
+        "respects_reduced_motion": True,
+        "has_gradient_text": False,
+        "nested_card_depth": 1,
+        "has_grey_on_color": False,
+        "font_family_count": 2,
+        "primary_cta_count": 1,
+        "glassmorphism_layers": 0,
+        "shadow_stack_count": 0,
+        "has_placeholder_copy": False,
+        "color_only_status": False,
+        "missing_semantic_landmark": False,
+        "missing_control_label": False,
+        "infinite_pulse_count": 0,
+        "has_dark_pattern_urgency": False,
+    }
+    sig.update(overrides)
+    return sig
+
+
 def _complete_bundle(run_id: str = "run-dsd1", *, surface: str = "portal_hub", recorded_at: str = T_REC) -> dict:
     s1 = dsd.build_surface_record(
         surface_id="surf-home",
@@ -76,18 +101,7 @@ def _complete_bundle(run_id: str = "run-dsd1", *, surface: str = "portal_hub", r
         industry="fintech",
         scan_status="scanned",
         scan_digest=_dig(f"{run_id}:surf-home"),
-        observed_signals={
-            "contrast_ratio_tenths": 72,
-            "body_font_px": 15,
-            "touch_target_px": 48,
-            "has_focus_ring": True,
-            "respects_reduced_motion": True,
-            "has_gradient_text": False,
-            "nested_card_depth": 1,
-            "has_grey_on_color": False,
-            "font_family_count": 2,
-            "primary_cta_count": 1,
-        },
+        observed_signals=_full_clean_signals(),
         recorded_at_utc=recorded_at,
     )
     m1 = dsd.build_move_record(
@@ -494,3 +508,152 @@ def test_forgery_reseal_replay_and_export_verification() -> None:
     kg_src = dsd.export_design_slop_kg_triples(rep_ok, verify_source=b_ok)
     assert kg_src["export_verification"] == "source_rederived"
     assert kg_src["absence_claimable"] is False
+
+
+def test_signal_completeness_and_master_token_denominators() -> None:
+    """Permanent negative tests for Skills2 #5 residuals: missing signal keys & empty MASTER tokens."""
+    # Benign full-signal + populated-master control still completes & promotes.
+    b_ctrl = _complete_bundle()
+    rep_ctrl = dsd.evaluate_design_slop_audit(**b_ctrl)
+    assert rep_ctrl["verdict"] == "complete_clean_verified"
+    assert rep_ctrl["promotion_eligible"] is True
+    assert rep_ctrl["denominator"]["missing_signal_key_count"] == 0
+    assert rep_ctrl["denominator"]["incomplete_signal_surface_count"] == 0
+    assert rep_ctrl["denominator"]["empty_master_token_count"] == 0
+    assert rep_ctrl["denominator"]["master_token_count"] == 4
+    assert rep_ctrl["surface_audits"][0]["observed_signal_count"] == len(dsd.REQUIRED_SIGNAL_KEYS)
+    assert rep_ctrl["surface_audits"][0]["missing_signal_count"] == 0
+
+    # Residual (1a): scanned surface with observed_signals: {} must NOT be clean/promoted.
+    b_empty = _complete_bundle()
+    b_empty["surfaces"] = [
+        dsd.build_surface_record(
+            surface_id="surf-home",
+            run_id="run-dsd1",
+            page_path="pages/home.html",
+            industry="fintech",
+            scan_status="scanned",
+            scan_digest=_dig("run-dsd1:surf-home"),
+            observed_signals={},
+            recorded_at_utc=T_REC,
+        )
+    ]
+    b_empty["declared_label"] = "clean"
+    rep_empty = dsd.evaluate_design_slop_audit(**b_empty)
+    assert rep_empty["verdict"] == "unknown_incomplete"
+    assert rep_empty["promotion_eligible"] is False
+    assert rep_empty["claim_blocked"] is True
+    assert rep_empty["surface_audits"][0]["clean_verified"] is False
+    assert rep_empty["surface_audits"][0]["missing_signal_count"] == len(dsd.REQUIRED_SIGNAL_KEYS)
+    assert rep_empty["denominator"]["missing_signal_key_count"] == len(dsd.REQUIRED_SIGNAL_KEYS)
+    assert rep_empty["denominator"]["incomplete_signal_surface_count"] == 1
+    assert "incomplete_surface_signals" in rep_empty["reasons"]
+    assert f"missing_signal_keys:surf-home:{len(dsd.REQUIRED_SIGNAL_KEYS)}" in rep_empty["caveats"]
+    assert rep_empty["label_contradicts_shape"] is True
+
+    # Residual (1b): only contrast_ratio_tenths present => missing count is len(REQUIRED)-1.
+    b_only = _complete_bundle()
+    b_only["surfaces"] = [
+        dsd.build_surface_record(
+            surface_id="surf-home",
+            run_id="run-dsd1",
+            page_path="pages/home.html",
+            industry="fintech",
+            scan_status="scanned",
+            scan_digest=_dig("run-dsd1:surf-home"),
+            observed_signals={"contrast_ratio_tenths": 72},
+            recorded_at_utc=T_REC,
+        )
+    ]
+    rep_only = dsd.evaluate_design_slop_audit(**b_only)
+    assert rep_only["verdict"] == "unknown_incomplete"
+    assert rep_only["promotion_eligible"] is False
+    assert rep_only["surface_audits"][0]["observed_signal_count"] == 1
+    assert rep_only["surface_audits"][0]["missing_signal_count"] == len(dsd.REQUIRED_SIGNAL_KEYS) - 1
+    assert rep_only["denominator"]["missing_signal_key_count"] == len(dsd.REQUIRED_SIGNAL_KEYS) - 1
+
+    # Residual (1c): a11y signal keys dropped => unknown_incomplete naming exact dropped keys.
+    a11y_drop = ("has_focus_ring", "respects_reduced_motion", "color_only_status", "missing_semantic_landmark", "missing_control_label")
+    partial_sigs = _full_clean_signals()
+    for k in a11y_drop:
+        partial_sigs.pop(k)
+    b_drop = _complete_bundle()
+    b_drop["surfaces"] = [
+        dsd.build_surface_record(
+            surface_id="surf-home",
+            run_id="run-dsd1",
+            page_path="pages/home.html",
+            industry="fintech",
+            scan_status="scanned",
+            scan_digest=_dig("run-dsd1:surf-home"),
+            observed_signals=partial_sigs,
+            recorded_at_utc=T_REC,
+        )
+    ]
+    rep_drop = dsd.evaluate_design_slop_audit(**b_drop)
+    assert rep_drop["verdict"] == "unknown_incomplete"
+    assert rep_drop["promotion_eligible"] is False
+    assert rep_drop["surface_audits"][0]["missing_signal_count"] == len(a11y_drop)
+    assert rep_drop["surface_audits"][0]["missing_signal_keys"] == sorted(a11y_drop)
+
+    # Forged re-seal claiming complete_clean_verified over missing signals is rejected.
+    forged_sig = copy.deepcopy(rep_drop)
+    forged_sig["verdict"] = "complete_clean_verified"
+    forged_sig["claim_blocked"] = False
+    forged_sig["partial"] = False
+    forged_sig["promotion_eligible"] = True
+    forged_sig["evaluation_seal"] = dsd.compute_evaluation_seal(forged_sig)
+    with pytest.raises(dsd.DesignSlopFailure, match="rederivation_mismatch"):
+        dsd.export_design_slop_kg_triples(forged_sig)
+
+    # Residual (2a): MASTER.md with empty tokens: {} must NOT complete.
+    b_tok = _complete_bundle()
+    b_tok["contexts"][2] = dsd.build_context_record(
+        context_id="ctx-master",
+        run_id="run-dsd1",
+        doc_kind="MASTER.md",
+        target_scope="global",
+        industry="fintech",
+        a11y_contrast_min_tenths=45,
+        a11y_min_font_px=12,
+        a11y_min_touch_target_px=44,
+        a11y_require_focus_ring=True,
+        a11y_require_reduced_motion=True,
+        content_digest=_dig("run-dsd1:master-empty-tokens"),
+        tokens={},
+        recorded_at_utc=T_REC,
+    )
+    rep_tok = dsd.evaluate_design_slop_audit(**b_tok)
+    assert rep_tok["verdict"] == "unknown_incomplete"
+    assert rep_tok["promotion_eligible"] is False
+    assert rep_tok["claim_blocked"] is True
+    assert rep_tok["surface_audits"][0]["clean_verified"] is False
+    assert rep_tok["denominator"]["master_token_count"] == 0
+    assert rep_tok["denominator"]["empty_master_token_count"] == 1
+    assert "empty_master_context_tokens" in rep_tok["reasons"]
+
+    # Residual (2b): MASTER.md with tokens: None behaves identically.
+    b_tok_none = _complete_bundle()
+    b_tok_none["contexts"][2] = dsd.build_context_record(
+        context_id="ctx-master",
+        run_id="run-dsd1",
+        doc_kind="MASTER.md",
+        target_scope="global",
+        industry="fintech",
+        content_digest=_dig("run-dsd1:master-none-tokens"),
+        tokens=None,
+        recorded_at_utc=T_REC,
+    )
+    rep_tok_none = dsd.evaluate_design_slop_audit(**b_tok_none)
+    assert rep_tok_none["verdict"] == "unknown_incomplete"
+    assert rep_tok_none["denominator"]["empty_master_token_count"] == 1
+
+    # Forged re-seal claiming complete_clean_verified over empty MASTER tokens is rejected.
+    forged_tok = copy.deepcopy(rep_tok)
+    forged_tok["verdict"] = "complete_clean_verified"
+    forged_tok["claim_blocked"] = False
+    forged_tok["partial"] = False
+    forged_tok["promotion_eligible"] = True
+    forged_tok["evaluation_seal"] = dsd.compute_evaluation_seal(forged_tok)
+    with pytest.raises(dsd.DesignSlopFailure, match="rederivation_mismatch"):
+        dsd.export_design_slop_kg_triples(forged_tok)
