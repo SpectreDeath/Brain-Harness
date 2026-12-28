@@ -50,6 +50,13 @@ from .streamhouse_union import (
     evaluate_streamhouse_union_manifest,
     run_streamhouse_union_manifest,
 )
+from .trust_tier_promotion import (
+    TRUST_TIER_PROMOTION_FACET_SCHEMA,
+    TRUST_TIER_PROMOTION_MANIFEST_SCHEMA,
+    TRUST_TIER_PROMOTION_REPORT_SCHEMA,
+    evaluate_trust_tier_promotion_manifest,
+    run_trust_tier_promotion_manifest,
+)
 from .io_guard import Budgets, TargetFailure, bounded_read_json, canonical_json, sha256_hex
 from .opinions import Opinion, averaging_fuse, cumulative_fuse, discount, from_evidence, from_point_unknown_depth, gate_opinion, vacuous, vacuous_discount
 from .kinetic_actions import VALID_RISK_TIERS, audit_action_catalog, evaluate_kinetic_action
@@ -159,6 +166,11 @@ __all__ = [
     "STREAMHOUSE_UNION_REPORT_SCHEMA",
     "evaluate_streamhouse_union_manifest",
     "run_streamhouse_union_manifest",
+    "TRUST_TIER_PROMOTION_FACET_SCHEMA",
+    "TRUST_TIER_PROMOTION_MANIFEST_SCHEMA",
+    "TRUST_TIER_PROMOTION_REPORT_SCHEMA",
+    "evaluate_trust_tier_promotion_manifest",
+    "run_trust_tier_promotion_manifest",
     "TRAFFIC_CONTRACT_MANIFEST_SCHEMA",
     "TRAFFIC_CONTRACT_REPORT_SCHEMA",
     "evaluate_traffic_contract_manifest",

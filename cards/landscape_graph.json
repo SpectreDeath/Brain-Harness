@@ -2434,7 +2434,8 @@
         "discover-api",
         "route-model",
         "federated-hub-query",
-        "streamhouse-union"
+        "streamhouse-union",
+        "trust-tier-promotion"
       ],
       "domain_tags": [
         "portal",
@@ -9726,6 +9727,17 @@
       ]
     },
     {
+      "recipe_id": "trust_tier_promotion_kg_chain",
+      "path": "recipes/trust_tier_promotion_kg_chain.json",
+      "description": "Evaluate offline bronze/silver/gold trust-tier promotion contracts (raw/validated/consumption shape-derived gates, lineage chain digests, reconciling in/out/quarantined/deduped counts, tier-skip refusal, upstream digest stale invalidation, grain and transform-version enforcement, and label contradiction checks) across portal_hub, model_gateway, and policy_compile surfaces and fuse source-rederived verdicts and denominators into the Knowledge Graph.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-portal-hub",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
       "recipe_id": "ui_ux_kg_chain",
       "path": "recipes/ui_ux_kg_chain.json",
       "description": "UI/UX pattern library, failing accessibility gates, and declared-root design-token/component inventory -> Knowledge Graph fusion and exported triples.",
@@ -16265,5 +16277,5 @@
       }
     }
   ],
-  "landscape_sha256": "0ef4e3991b0976315800ffb72c9afa847ca12da71d718a97869130d4231bedcd"
+  "landscape_sha256": "b501162f0c6bf1cf7c26f28a2f7f03ec3936a9484365ba1526a75c90ba00e96a"
 }

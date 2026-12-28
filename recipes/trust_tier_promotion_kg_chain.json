@@ -1,0 +1,147 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "trust_tier_promotion_kg_chain",
+  "description": "Evaluate offline bronze/silver/gold trust-tier promotion contracts (raw/validated/consumption shape-derived gates, lineage chain digests, reconciling in/out/quarantined/deduped counts, tier-skip refusal, upstream digest stale invalidation, grain and transform-version enforcement, and label contradiction checks) across portal_hub, model_gateway, and policy_compile surfaces and fuse source-rederived verdicts and denominators into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify shape-derived trust-tier promotion contracts without label trust or tier skipping, preserving quarantine denominators and upstream staleness in verbatim source-rederived KG fusion.",
+    "tags": [
+      "trust-tier-promotion",
+      "medallion",
+      "bronze-silver-gold",
+      "portal-hub",
+      "model-gateway",
+      "policy-compile",
+      "lineage",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-28T12:00:00Z",
+    "last_receipt_id": "compb:a5db12ca548c7148427c35f869e1b9499a2e7f3f2694da9f32aeb0e0cc7a1755",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "trust_tier_promotion",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "trust-tier-promotion",
+        "conn:portal-hub-trust-tier-promotion-manifest-json",
+        "--as-of",
+        "2026-12-28T12:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "trust_tier_promotion_summary",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "trust-tier-promotion",
+        "conn:portal-hub-trust-tier-promotion-manifest-json",
+        "--as-of",
+        "2026-12-28T12:00:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of trust-tier promotion audits, tier counts, quarantine/skip/stale denominators, and wired surface projections."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.trust_tier_promotion.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "trust_tier_promotion_triples": {
+          "from": "trust_tier_promotion.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused source-rederived trust-tier promotion verdicts, tier counts, quarantine/skip/stale denominators, contradictions, live_connectors_executed=false, and absence_claimable=false KG triples."
+    }
+  ],
+  "effects_strict": true
+}

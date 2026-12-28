@@ -102,3 +102,14 @@ entrypoints:
         streamhouse-union fixtures/streamhouse_union_manifest.json --detail summary
       workdir: .
       expected_output: Case-StreamhouseUnion-1
+  trust-tier-promotion-fixtures:
+    description: Evaluate offline bronze/silver/gold trust-tier promotion contract
+      manifest across portal_hub, model_gateway, and policy_compile surfaces with
+      source-rederived KG export.
+    write_path: false
+    steps:
+    - command: python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py
+        trust-tier-promotion fixtures/trust_tier_promotion_manifest.json --detail
+        summary
+      workdir: .
+      expected_output: Case-TrustTierPromotion-1

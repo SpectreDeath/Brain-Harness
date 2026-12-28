@@ -1,7 +1,7 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 90,
+  "connection_count": 91,
   "updated_at_utc": "2026-12-28T12:00:00Z",
   "roots": [],
   "connections": [
@@ -445,6 +445,16 @@
       "description": "Bound fixture harness-portal-hub/fixtures/traffic_contract_manifest.json",
       "expected_sha256": "4b9d5905f4d55b901a0947a51672b0274cd85de0a79b77da51d5fc545c2f0a89",
       "bound_at_utc": "2026-12-26T14:35:00Z"
+    },
+    {
+      "name": "portal-hub-trust-tier-promotion-manifest-json",
+      "ref": "conn:portal-hub-trust-tier-promotion-manifest-json",
+      "kind": "json",
+      "path": "harness-portal-hub/fixtures/trust_tier_promotion_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-portal-hub/fixtures/trust_tier_promotion_manifest.json",
+      "expected_sha256": "5e655b1517799365938eb793787e09cce4b55fd8b4bf74ff50c822f4c48b5bff",
+      "bound_at_utc": "2026-12-28T12:00:00Z"
     },
     {
       "name": "repo-distiller-distill-manifest-json",
