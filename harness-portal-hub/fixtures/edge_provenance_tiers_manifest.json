@@ -1,0 +1,1617 @@
+{
+  "schema": "portal_core.edge_provenance_tiers_manifest/1",
+  "case_id": "Case-EdgeProvenanceTiers-1",
+  "as_of_utc": "2026-12-28T15:30:00Z",
+  "node_id": "graph-a1",
+  "notes": "Synthetic generic-label fixture for Skills2 #2 edge provenance tiers across portal_hub, model_gateway, and policy_compile.",
+  "cases": [
+    {
+      "run_id": "run-a-complete-extracted",
+      "surface": "portal_hub",
+      "nodes": [
+        {
+          "schema": "edge_provenance_tiers.node/1",
+          "node_id": "node-mod-a",
+          "run_id": "run-a-complete-extracted",
+          "node_kind": "module",
+          "node_label": "Module Alpha",
+          "source_file": "pkg/mod_a.py",
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "node_seal": "eptnd:c0dc5b4f4d6bbef8500d876fda188f5c1d86d8e6f0f4993f5e5f136082762f94"
+        },
+        {
+          "schema": "edge_provenance_tiers.node/1",
+          "node_id": "node-mod-b",
+          "run_id": "run-a-complete-extracted",
+          "node_kind": "module",
+          "node_label": "Module Beta",
+          "source_file": "pkg/mod_b.py",
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "node_seal": "eptnd:e3ba183dc6bce2951f3453512928dad0ce0e304c4d5715f698785c87d70e6f6b"
+        },
+        {
+          "schema": "edge_provenance_tiers.node/1",
+          "node_id": "node-mod-c",
+          "run_id": "run-a-complete-extracted",
+          "node_kind": "module",
+          "node_label": "Module Gamma",
+          "source_file": "pkg/mod_c.py",
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "node_seal": "eptnd:ae58d46612fbfe79dae0bbf26912d01552682bc0e11880d6a9a617438ed91eb9"
+        },
+        {
+          "schema": "edge_provenance_tiers.node/1",
+          "node_id": "node-tbl-x",
+          "run_id": "run-a-complete-extracted",
+          "node_kind": "table",
+          "node_label": "Table X",
+          "source_file": "sql/tbl_x.sql",
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "node_seal": "eptnd:c00aea80937366245b7540389d65898c62f8ad6ff96f1279e14a0e9d312324f8"
+        }
+      ],
+      "rationale_nodes": [
+        {
+          "schema": "edge_provenance_tiers.rationale_node/1",
+          "rationale_id": "rat-why-1",
+          "run_id": "run-a-complete-extracted",
+          "target_node_id": "node-mod-a",
+          "rationale_kind": "why_comment",
+          "rationale_text": "Separate deterministic parse edges from optional semantic inference.",
+          "source_span": {
+            "file_ref": "pkg/mod_a.py",
+            "line_start": 1,
+            "line_end": 5
+          },
+          "evidence_digest": "sha256:1775fb8e9cbb1d28a2ce74582624ba54d43119def02e3137450eee455eda8dd4",
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "rationale_seal": "eptrn:f80f31eaa69af6dfb100ae1971307877ef8499950298ec7b748aae75bef7a676"
+        }
+      ],
+      "edges": [
+        {
+          "schema": "edge_provenance_tiers.edge/1",
+          "edge_id": "ed-1",
+          "run_id": "run-a-complete-extracted",
+          "source_node_id": "node-mod-a",
+          "target_node_id": "node-mod-b",
+          "edge_kind": "imports",
+          "extraction_method": "ast_import",
+          "parser_kind": "deterministic_parser",
+          "source_span": {
+            "file_ref": "pkg/mod_a.py",
+            "line_start": 10,
+            "line_end": 12
+          },
+          "evidence_digest": "sha256:0645221e0b851364efe162bcc200e5055903002f3bce2a19119dc9bb5936994b",
+          "confidence_bps": 10000,
+          "candidate_count": 1,
+          "resolution_note": null,
+          "claimed_tier": null,
+          "counts_as_support": null,
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "edge_seal": "epted:8f44be83c79727c9dbff410b88da22ccf4ff31d0b7a8af6e3b3f425a2f6cee78"
+        },
+        {
+          "schema": "edge_provenance_tiers.edge/1",
+          "edge_id": "ed-2",
+          "run_id": "run-a-complete-extracted",
+          "source_node_id": "node-mod-a",
+          "target_node_id": "node-mod-c",
+          "edge_kind": "calls",
+          "extraction_method": "ast_call",
+          "parser_kind": "deterministic_parser",
+          "source_span": {
+            "file_ref": "pkg/mod_a.py",
+            "line_start": 14,
+            "line_end": 18
+          },
+          "evidence_digest": "sha256:2bc1763277a68f73baf6cfc69c31c5e4266d31235c54476ea4103774fcddac46",
+          "confidence_bps": 9800,
+          "candidate_count": 1,
+          "resolution_note": null,
+          "claimed_tier": null,
+          "counts_as_support": null,
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "edge_seal": "epted:5ba3004c99def5ada879f9e2a59de4abfd50b835d413dbd2c898ebcd9d4b3b02"
+        },
+        {
+          "schema": "edge_provenance_tiers.edge/1",
+          "edge_id": "ed-3",
+          "run_id": "run-a-complete-extracted",
+          "source_node_id": "node-mod-a",
+          "target_node_id": "node-tbl-x",
+          "edge_kind": "reads",
+          "extraction_method": "sql_fk_parse",
+          "parser_kind": "deterministic_parser",
+          "source_span": {
+            "file_ref": "pkg/mod_a.py",
+            "line_start": 20,
+            "line_end": 24
+          },
+          "evidence_digest": "sha256:5b10104bc34425fa5ac7037d4bfea79cd3b0b2c32182f89a2f2c8d162e7a8af3",
+          "confidence_bps": 9500,
+          "candidate_count": 1,
+          "resolution_note": null,
+          "claimed_tier": null,
+          "counts_as_support": null,
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "edge_seal": "epted:88d0f7a911cf5c6993e53f23c9f8f84d63d0b98dea660b7523f508c2e935e938"
+        },
+        {
+          "schema": "edge_provenance_tiers.edge/1",
+          "edge_id": "ed-rat-1",
+          "run_id": "run-a-complete-extracted",
+          "source_node_id": "rat-why-1",
+          "target_node_id": "node-mod-a",
+          "edge_kind": "explains",
+          "extraction_method": "manifest_decl_parse",
+          "parser_kind": "deterministic_parser",
+          "source_span": {
+            "file_ref": "pkg/mod_a.py",
+            "line_start": 1,
+            "line_end": 5
+          },
+          "evidence_digest": "sha256:e35ff88bb4609c69dc39875ccacffc388a08345985406b61f98f48c3648c6691",
+          "confidence_bps": 10000,
+          "candidate_count": 1,
+          "resolution_note": null,
+          "claimed_tier": null,
+          "counts_as_support": null,
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "edge_seal": "epted:d16486f4128e255c4d232210e354ca0eeeee4d69434dedc9ca8d3da9a493a828"
+        }
+      ],
+      "declared_total_edges": 4,
+      "declared_scope": "all_edges",
+      "declared_label": null,
+      "policy": {
+        "schema": "edge_provenance_tiers.policy/1",
+        "allow_label_tier_upgrade": false,
+        "allow_inferred_as_extracted": false,
+        "allow_ambiguous_as_support": false,
+        "allow_merged_rationale_node": false,
+        "allow_unsealed_record": false,
+        "allow_dropped_ambiguous_edge": false,
+        "skip_verification": false,
+        "trust_label": false,
+        "max_nodes": 256,
+        "max_rationale_nodes": 128,
+        "max_edges": 512,
+        "max_record_age_seconds": 86400,
+        "min_extracted_confidence_bps": 9500,
+        "min_inferred_confidence_bps": 6000,
+        "god_node_degree_threshold": 3,
+        "min_rationale_text_len": 12
+      }
+    },
+    {
+      "run_id": "run-b-partial-inferred-and-ambiguous",
+      "surface": "model_gateway",
+      "nodes": [
+        {
+          "schema": "edge_provenance_tiers.node/1",
+          "node_id": "node-mod-a",
+          "run_id": "run-b-partial-inferred-and-ambiguous",
+          "node_kind": "module",
+          "node_label": "Module Alpha",
+          "source_file": "pkg/mod_a.py",
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "node_seal": "eptnd:0581394736b838d55e952c94dd0db395776747744375c986de604da5a786e182"
+        },
+        {
+          "schema": "edge_provenance_tiers.node/1",
+          "node_id": "node-mod-b",
+          "run_id": "run-b-partial-inferred-and-ambiguous",
+          "node_kind": "module",
+          "node_label": "Module Beta",
+          "source_file": "pkg/mod_b.py",
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "node_seal": "eptnd:8fa7b07278f29d6680dba4fcd9ddbfdfaeb18c91feec74c2e3e93354f37f5eee"
+        },
+        {
+          "schema": "edge_provenance_tiers.node/1",
+          "node_id": "node-mod-c",
+          "run_id": "run-b-partial-inferred-and-ambiguous",
+          "node_kind": "module",
+          "node_label": "Module Gamma",
+          "source_file": "pkg/mod_c.py",
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "node_seal": "eptnd:7253444c72304f3e1dc5f4d00d3063d9bac88466a3158b966fbea2ba04c82b0e"
+        },
+        {
+          "schema": "edge_provenance_tiers.node/1",
+          "node_id": "node-tbl-x",
+          "run_id": "run-b-partial-inferred-and-ambiguous",
+          "node_kind": "table",
+          "node_label": "Table X",
+          "source_file": "sql/tbl_x.sql",
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "node_seal": "eptnd:cef4b2a62799512e4be788af28483c937ff63f7cbc41dc9df665c3de146756a7"
+        }
+      ],
+      "rationale_nodes": [
+        {
+          "schema": "edge_provenance_tiers.rationale_node/1",
+          "rationale_id": "rat-why-1",
+          "run_id": "run-b-partial-inferred-and-ambiguous",
+          "target_node_id": "node-mod-a",
+          "rationale_kind": "why_comment",
+          "rationale_text": "Separate deterministic parse edges from optional semantic inference.",
+          "source_span": {
+            "file_ref": "pkg/mod_a.py",
+            "line_start": 1,
+            "line_end": 5
+          },
+          "evidence_digest": "sha256:a92bcbf7b4344e4cc59f12f59b694694a696b55573a5b970eeca4a7d5cbfb396",
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "rationale_seal": "eptrn:742ec5c0755665c0da81cff44102d65139f168598274fd4fcfc4676819ddc56b"
+        }
+      ],
+      "edges": [
+        {
+          "schema": "edge_provenance_tiers.edge/1",
+          "edge_id": "ed-1",
+          "run_id": "run-b-partial-inferred-and-ambiguous",
+          "source_node_id": "node-mod-a",
+          "target_node_id": "node-mod-b",
+          "edge_kind": "imports",
+          "extraction_method": "ast_import",
+          "parser_kind": "deterministic_parser",
+          "source_span": {
+            "file_ref": "pkg/mod_a.py",
+            "line_start": 10,
+            "line_end": 12
+          },
+          "evidence_digest": "sha256:9392f2ab494b1984275f2720857cd2f93cffb6d8d219f17610e8a5942ee71d62",
+          "confidence_bps": 10000,
+          "candidate_count": 1,
+          "resolution_note": null,
+          "claimed_tier": null,
+          "counts_as_support": null,
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "edge_seal": "epted:373e80149b0e0d114813f1c3a73f25040a48dedc01451db6fc8c86db745caf5f"
+        },
+        {
+          "schema": "edge_provenance_tiers.edge/1",
+          "edge_id": "ed-2",
+          "run_id": "run-b-partial-inferred-and-ambiguous",
+          "source_node_id": "node-mod-a",
+          "target_node_id": "node-mod-c",
+          "edge_kind": "calls",
+          "extraction_method": "ast_call",
+          "parser_kind": "deterministic_parser",
+          "source_span": {
+            "file_ref": "pkg/mod_a.py",
+            "line_start": 14,
+            "line_end": 18
+          },
+          "evidence_digest": "sha256:3f5b39aaeb68f757c918606bf6ab5458a7847f413f0c59c7fb6bf96e93fea4e9",
+          "confidence_bps": 9800,
+          "candidate_count": 1,
+          "resolution_note": null,
+          "claimed_tier": null,
+          "counts_as_support": null,
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "edge_seal": "epted:f12301d7a25acad6b8e9122206ec1f3ba39d36bf08c5b33b17030838b2b8c8ac"
+        },
+        {
+          "schema": "edge_provenance_tiers.edge/1",
+          "edge_id": "ed-3",
+          "run_id": "run-b-partial-inferred-and-ambiguous",
+          "source_node_id": "node-mod-a",
+          "target_node_id": "node-tbl-x",
+          "edge_kind": "reads",
+          "extraction_method": "sql_fk_parse",
+          "parser_kind": "deterministic_parser",
+          "source_span": {
+            "file_ref": "pkg/mod_a.py",
+            "line_start": 20,
+            "line_end": 24
+          },
+          "evidence_digest": "sha256:842c1bcafd0126fa9c64e38ca13fbe004f4e1ae7d1d368e268f2bfd115a93f7c",
+          "confidence_bps": 9500,
+          "candidate_count": 1,
+          "resolution_note": null,
+          "claimed_tier": null,
+          "counts_as_support": null,
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "edge_seal": "epted:b3848d90d436b857a40cd5ed20875ae3fa693be4d211341a81092c0ec41beea2"
+        },
+        {
+          "schema": "edge_provenance_tiers.edge/1",
+          "edge_id": "ed-rat-1",
+          "run_id": "run-b-partial-inferred-and-ambiguous",
+          "source_node_id": "rat-why-1",
+          "target_node_id": "node-mod-a",
+          "edge_kind": "explains",
+          "extraction_method": "manifest_decl_parse",
+          "parser_kind": "deterministic_parser",
+          "source_span": {
+            "file_ref": "pkg/mod_a.py",
+            "line_start": 1,
+            "line_end": 5
+          },
+          "evidence_digest": "sha256:12ed1b8f484bbb68ea318be94c65bad3c83b9c6dd2c00067e7a2ea623dce8736",
+          "confidence_bps": 10000,
+          "candidate_count": 1,
+          "resolution_note": null,
+          "claimed_tier": null,
+          "counts_as_support": null,
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "edge_seal": "epted:8be9a022320cf16cfdc48c4a7533b7f0e60817e8f055f69d7d16a2f7add77706"
+        },
+        {
+          "schema": "edge_provenance_tiers.edge/1",
+          "edge_id": "ed-inf-1",
+          "run_id": "run-b-partial-inferred-and-ambiguous",
+          "source_node_id": "node-mod-b",
+          "target_node_id": "node-mod-c",
+          "edge_kind": "depends_on",
+          "extraction_method": "llm_semantic_pass",
+          "parser_kind": "semantic_model",
+          "source_span": {
+            "file_ref": "pkg/mod_b.py",
+            "line_start": 30,
+            "line_end": 35
+          },
+          "evidence_digest": "sha256:42e824f9f0c942f7c1cc1ae45cd23cac72941b9f485629e07f84a216192b80ca",
+          "confidence_bps": 7800,
+          "candidate_count": 1,
+          "resolution_note": "Inferred dependency from module doc prose.",
+          "claimed_tier": null,
+          "counts_as_support": null,
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "edge_seal": "epted:c60b62b2fa42c8240bdbc7977ad194c2641c7e9ff5d24e4e27bc30086e1d5887"
+        },
+        {
+          "schema": "edge_provenance_tiers.edge/1",
+          "edge_id": "ed-amb-1",
+          "run_id": "run-b-partial-inferred-and-ambiguous",
+          "source_node_id": "node-mod-c",
+          "target_node_id": "node-mod-a",
+          "edge_kind": "calls",
+          "extraction_method": "dynamic_dispatch",
+          "parser_kind": "heuristic",
+          "source_span": {
+            "file_ref": "pkg/mod_c.py",
+            "line_start": 40,
+            "line_end": 44
+          },
+          "evidence_digest": "sha256:cbb249d8eec92641f5e9152d3590cc98bcb10ab56a8125b4e371d6be8d230232",
+          "confidence_bps": 4500,
+          "candidate_count": 3,
+          "resolution_note": "Multiple candidate call targets detected.",
+          "claimed_tier": null,
+          "counts_as_support": null,
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "edge_seal": "epted:ab9ce23a7ff8607ecf57862acb00df82cbda9eaf1bc837f580cb1e85148cdd4e"
+        }
+      ],
+      "declared_total_edges": 6,
+      "declared_scope": "all_edges",
+      "declared_label": null,
+      "policy": {
+        "schema": "edge_provenance_tiers.policy/1",
+        "allow_label_tier_upgrade": false,
+        "allow_inferred_as_extracted": false,
+        "allow_ambiguous_as_support": false,
+        "allow_merged_rationale_node": false,
+        "allow_unsealed_record": false,
+        "allow_dropped_ambiguous_edge": false,
+        "skip_verification": false,
+        "trust_label": false,
+        "max_nodes": 256,
+        "max_rationale_nodes": 128,
+        "max_edges": 512,
+        "max_record_age_seconds": 86400,
+        "min_extracted_confidence_bps": 9500,
+        "min_inferred_confidence_bps": 6000,
+        "god_node_degree_threshold": 3,
+        "min_rationale_text_len": 12
+      }
+    },
+    {
+      "run_id": "run-c-partial-candidate-conflict",
+      "surface": "portal_hub",
+      "nodes": [
+        {
+          "schema": "edge_provenance_tiers.node/1",
+          "node_id": "node-mod-a",
+          "run_id": "run-c-partial-candidate-conflict",
+          "node_kind": "module",
+          "node_label": "Module Alpha",
+          "source_file": "pkg/mod_a.py",
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "node_seal": "eptnd:bb93bdfc93f1903dd7c6794e4179aef53722ffed856d527797de19365bc2b8ef"
+        },
+        {
+          "schema": "edge_provenance_tiers.node/1",
+          "node_id": "node-mod-b",
+          "run_id": "run-c-partial-candidate-conflict",
+          "node_kind": "module",
+          "node_label": "Module Beta",
+          "source_file": "pkg/mod_b.py",
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "node_seal": "eptnd:694c599dea0127c87cce982f0ae8904d3eb53fd682b2cdfc5a893b5bbc0195e5"
+        },
+        {
+          "schema": "edge_provenance_tiers.node/1",
+          "node_id": "node-mod-c",
+          "run_id": "run-c-partial-candidate-conflict",
+          "node_kind": "module",
+          "node_label": "Module Gamma",
+          "source_file": "pkg/mod_c.py",
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "node_seal": "eptnd:dfd78fd540af4f070bb9f7ad28099690e2ceba02dbac386a2ad3be3a45d732ca"
+        },
+        {
+          "schema": "edge_provenance_tiers.node/1",
+          "node_id": "node-tbl-x",
+          "run_id": "run-c-partial-candidate-conflict",
+          "node_kind": "table",
+          "node_label": "Table X",
+          "source_file": "sql/tbl_x.sql",
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "node_seal": "eptnd:f383d04a0cc02329eebe323845f73f26dd4534eda62ae10aee25d21274cb0c84"
+        }
+      ],
+      "rationale_nodes": [
+        {
+          "schema": "edge_provenance_tiers.rationale_node/1",
+          "rationale_id": "rat-why-1",
+          "run_id": "run-c-partial-candidate-conflict",
+          "target_node_id": "node-mod-a",
+          "rationale_kind": "why_comment",
+          "rationale_text": "Separate deterministic parse edges from optional semantic inference.",
+          "source_span": {
+            "file_ref": "pkg/mod_a.py",
+            "line_start": 1,
+            "line_end": 5
+          },
+          "evidence_digest": "sha256:8a7b82e6e5210c2b3b86afa4b220ecb3d0ccc307458db508774177b28e692ecf",
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "rationale_seal": "eptrn:0a4f7ef81df9c7c92d5a29e2170f86a92bf89703a3737c0d84d4cf271ea2a239"
+        }
+      ],
+      "edges": [
+        {
+          "schema": "edge_provenance_tiers.edge/1",
+          "edge_id": "ed-1",
+          "run_id": "run-c-partial-candidate-conflict",
+          "source_node_id": "node-mod-a",
+          "target_node_id": "node-mod-b",
+          "edge_kind": "imports",
+          "extraction_method": "ast_import",
+          "parser_kind": "deterministic_parser",
+          "source_span": {
+            "file_ref": "pkg/mod_a.py",
+            "line_start": 10,
+            "line_end": 12
+          },
+          "evidence_digest": "sha256:6add2f4208dae27c2ba67c0dad1139d98fac02106fbe8818dc0a2b6b158a9933",
+          "confidence_bps": 10000,
+          "candidate_count": 1,
+          "resolution_note": null,
+          "claimed_tier": null,
+          "counts_as_support": null,
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "edge_seal": "epted:697ff70c7e94457264328b06935e627615436686177920fec86c9174c94bd6b8"
+        },
+        {
+          "schema": "edge_provenance_tiers.edge/1",
+          "edge_id": "ed-2",
+          "run_id": "run-c-partial-candidate-conflict",
+          "source_node_id": "node-mod-a",
+          "target_node_id": "node-mod-c",
+          "edge_kind": "calls",
+          "extraction_method": "ast_call",
+          "parser_kind": "deterministic_parser",
+          "source_span": {
+            "file_ref": "pkg/mod_a.py",
+            "line_start": 14,
+            "line_end": 18
+          },
+          "evidence_digest": "sha256:32d211005948085e6310e0bb2ae2eadddfe3c9a716777a76995fb4ec7e88f68d",
+          "confidence_bps": 9800,
+          "candidate_count": 2,
+          "resolution_note": "Two overload candidates match static call site.",
+          "claimed_tier": null,
+          "counts_as_support": null,
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "edge_seal": "epted:b36e75d65ca4e09358c0cb97bab5e394fff079c4a1232a13b9dc874eb0155a47"
+        },
+        {
+          "schema": "edge_provenance_tiers.edge/1",
+          "edge_id": "ed-3",
+          "run_id": "run-c-partial-candidate-conflict",
+          "source_node_id": "node-mod-a",
+          "target_node_id": "node-tbl-x",
+          "edge_kind": "reads",
+          "extraction_method": "sql_fk_parse",
+          "parser_kind": "deterministic_parser",
+          "source_span": {
+            "file_ref": "pkg/mod_a.py",
+            "line_start": 20,
+            "line_end": 24
+          },
+          "evidence_digest": "sha256:f90c1ca661e565e62115700dc82a4d51f44e9c47cb4bcdde4e47cd3cd041d479",
+          "confidence_bps": 9500,
+          "candidate_count": 1,
+          "resolution_note": null,
+          "claimed_tier": null,
+          "counts_as_support": null,
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "edge_seal": "epted:bca415a84c04964c1a4314c762be5545b69188783edd2e5800472f0f06d4d687"
+        },
+        {
+          "schema": "edge_provenance_tiers.edge/1",
+          "edge_id": "ed-rat-1",
+          "run_id": "run-c-partial-candidate-conflict",
+          "source_node_id": "rat-why-1",
+          "target_node_id": "node-mod-a",
+          "edge_kind": "explains",
+          "extraction_method": "manifest_decl_parse",
+          "parser_kind": "deterministic_parser",
+          "source_span": {
+            "file_ref": "pkg/mod_a.py",
+            "line_start": 1,
+            "line_end": 5
+          },
+          "evidence_digest": "sha256:66f46643e0dfcd856ff5bee3500dee4663a0624d9b284425811528ab0fb6b587",
+          "confidence_bps": 10000,
+          "candidate_count": 1,
+          "resolution_note": null,
+          "claimed_tier": null,
+          "counts_as_support": null,
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "edge_seal": "epted:8c1d1b3a349c96db04f13367d5a5364c50229315616eec818258d041cc97cc2a"
+        }
+      ],
+      "declared_total_edges": 4,
+      "declared_scope": "all_edges",
+      "declared_label": null,
+      "policy": {
+        "schema": "edge_provenance_tiers.policy/1",
+        "allow_label_tier_upgrade": false,
+        "allow_inferred_as_extracted": false,
+        "allow_ambiguous_as_support": false,
+        "allow_merged_rationale_node": false,
+        "allow_unsealed_record": false,
+        "allow_dropped_ambiguous_edge": false,
+        "skip_verification": false,
+        "trust_label": false,
+        "max_nodes": 256,
+        "max_rationale_nodes": 128,
+        "max_edges": 512,
+        "max_record_age_seconds": 86400,
+        "min_extracted_confidence_bps": 9500,
+        "min_inferred_confidence_bps": 6000,
+        "god_node_degree_threshold": 3,
+        "min_rationale_text_len": 12
+      }
+    },
+    {
+      "run_id": "run-d-unknown-missing-span-digest",
+      "surface": "model_gateway",
+      "nodes": [
+        {
+          "schema": "edge_provenance_tiers.node/1",
+          "node_id": "node-mod-a",
+          "run_id": "run-d-unknown-missing-span-digest",
+          "node_kind": "module",
+          "node_label": "Module Alpha",
+          "source_file": "pkg/mod_a.py",
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "node_seal": "eptnd:d57dd411f8210cb9dc6b701f3e7045e184b1231167c678bf6aee70586988cb9c"
+        },
+        {
+          "schema": "edge_provenance_tiers.node/1",
+          "node_id": "node-mod-b",
+          "run_id": "run-d-unknown-missing-span-digest",
+          "node_kind": "module",
+          "node_label": "Module Beta",
+          "source_file": "pkg/mod_b.py",
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "node_seal": "eptnd:2f1a5714578ddd58e08b756baefecbcb767906e2b92cbd0289c3089575071028"
+        },
+        {
+          "schema": "edge_provenance_tiers.node/1",
+          "node_id": "node-mod-c",
+          "run_id": "run-d-unknown-missing-span-digest",
+          "node_kind": "module",
+          "node_label": "Module Gamma",
+          "source_file": "pkg/mod_c.py",
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "node_seal": "eptnd:4ef766b50b2eb4c5094e73a2d394efc21f995b46155eb2d39afc93807d7fce71"
+        },
+        {
+          "schema": "edge_provenance_tiers.node/1",
+          "node_id": "node-tbl-x",
+          "run_id": "run-d-unknown-missing-span-digest",
+          "node_kind": "table",
+          "node_label": "Table X",
+          "source_file": "sql/tbl_x.sql",
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "node_seal": "eptnd:dd0bc79c899fa3de6f10ab78c8dd71bbdd92284856a3e44a9a105ab20345e2ee"
+        }
+      ],
+      "rationale_nodes": [
+        {
+          "schema": "edge_provenance_tiers.rationale_node/1",
+          "rationale_id": "rat-why-1",
+          "run_id": "run-d-unknown-missing-span-digest",
+          "target_node_id": "node-mod-a",
+          "rationale_kind": "why_comment",
+          "rationale_text": "Separate deterministic parse edges from optional semantic inference.",
+          "source_span": {
+            "file_ref": "pkg/mod_a.py",
+            "line_start": 1,
+            "line_end": 5
+          },
+          "evidence_digest": "sha256:3fbfae618de58c3226d0327898295f0c7b265e70481c007153c96615df4944c4",
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "rationale_seal": "eptrn:77915cbaeb45d6c3d275ebf77a9d8bc6d87ba5c0e7f888455cd62cd9f316ab96"
+        }
+      ],
+      "edges": [
+        {
+          "schema": "edge_provenance_tiers.edge/1",
+          "edge_id": "ed-1",
+          "run_id": "run-d-unknown-missing-span-digest",
+          "source_node_id": "node-mod-a",
+          "target_node_id": "node-mod-b",
+          "edge_kind": "imports",
+          "extraction_method": "ast_import",
+          "parser_kind": "deterministic_parser",
+          "source_span": null,
+          "evidence_digest": null,
+          "confidence_bps": 10000,
+          "candidate_count": 1,
+          "resolution_note": null,
+          "claimed_tier": null,
+          "counts_as_support": null,
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "edge_seal": "epted:0ed69c857133da2ee201d79804d270d8a3becf62cc4383d228e5bbc5068e1e06"
+        },
+        {
+          "schema": "edge_provenance_tiers.edge/1",
+          "edge_id": "ed-2",
+          "run_id": "run-d-unknown-missing-span-digest",
+          "source_node_id": "node-mod-a",
+          "target_node_id": "node-mod-c",
+          "edge_kind": "calls",
+          "extraction_method": "ast_call",
+          "parser_kind": "deterministic_parser",
+          "source_span": {
+            "file_ref": "pkg/mod_a.py",
+            "line_start": 14,
+            "line_end": 18
+          },
+          "evidence_digest": "sha256:35af4de9cb3000219715f6dfd0ca78da8f4dd8c25d545bcf1ecd2e71378403dc",
+          "confidence_bps": 9800,
+          "candidate_count": 1,
+          "resolution_note": null,
+          "claimed_tier": null,
+          "counts_as_support": null,
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "edge_seal": "epted:0a9ba9769bab6fe94d45d5af8e83f66a1ca4c27ee810e3b6797c0db472144b05"
+        },
+        {
+          "schema": "edge_provenance_tiers.edge/1",
+          "edge_id": "ed-3",
+          "run_id": "run-d-unknown-missing-span-digest",
+          "source_node_id": "node-mod-a",
+          "target_node_id": "node-tbl-x",
+          "edge_kind": "reads",
+          "extraction_method": "sql_fk_parse",
+          "parser_kind": "deterministic_parser",
+          "source_span": {
+            "file_ref": "pkg/mod_a.py",
+            "line_start": 20,
+            "line_end": 24
+          },
+          "evidence_digest": "sha256:ab9861d410d29177a8f89802cd26c44d3362d525a05905e5549314eaf59017de",
+          "confidence_bps": 9500,
+          "candidate_count": 1,
+          "resolution_note": null,
+          "claimed_tier": null,
+          "counts_as_support": null,
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "edge_seal": "epted:89a81b68235a156b2a1c6dd589caf8c800fd6bc82a8f063ebf218283ad9a0f53"
+        },
+        {
+          "schema": "edge_provenance_tiers.edge/1",
+          "edge_id": "ed-rat-1",
+          "run_id": "run-d-unknown-missing-span-digest",
+          "source_node_id": "rat-why-1",
+          "target_node_id": "node-mod-a",
+          "edge_kind": "explains",
+          "extraction_method": "manifest_decl_parse",
+          "parser_kind": "deterministic_parser",
+          "source_span": {
+            "file_ref": "pkg/mod_a.py",
+            "line_start": 1,
+            "line_end": 5
+          },
+          "evidence_digest": "sha256:b16b318f75d130e5c52b8febfbe08cfa9d60c738654a1fb2beee980d6eab96a7",
+          "confidence_bps": 10000,
+          "candidate_count": 1,
+          "resolution_note": null,
+          "claimed_tier": null,
+          "counts_as_support": null,
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "edge_seal": "epted:88621715e90e9e787c75b64087d9a04e2b64c930846b337978f51fc3a1c4b31c"
+        }
+      ],
+      "declared_total_edges": 4,
+      "declared_scope": "all_edges",
+      "declared_label": null,
+      "policy": {
+        "schema": "edge_provenance_tiers.policy/1",
+        "allow_label_tier_upgrade": false,
+        "allow_inferred_as_extracted": false,
+        "allow_ambiguous_as_support": false,
+        "allow_merged_rationale_node": false,
+        "allow_unsealed_record": false,
+        "allow_dropped_ambiguous_edge": false,
+        "skip_verification": false,
+        "trust_label": false,
+        "max_nodes": 256,
+        "max_rationale_nodes": 128,
+        "max_edges": 512,
+        "max_record_age_seconds": 86400,
+        "min_extracted_confidence_bps": 9500,
+        "min_inferred_confidence_bps": 6000,
+        "god_node_degree_threshold": 3,
+        "min_rationale_text_len": 12
+      }
+    },
+    {
+      "run_id": "run-e-unknown-unlinked-rationale",
+      "surface": "model_gateway",
+      "nodes": [
+        {
+          "schema": "edge_provenance_tiers.node/1",
+          "node_id": "node-mod-a",
+          "run_id": "run-e-unknown-unlinked-rationale",
+          "node_kind": "module",
+          "node_label": "Module Alpha",
+          "source_file": "pkg/mod_a.py",
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "node_seal": "eptnd:edffd15be6a750eb0ccd2d6acd5ca603ef6dd73b6f1c688a468ce8818bef9ce4"
+        },
+        {
+          "schema": "edge_provenance_tiers.node/1",
+          "node_id": "node-mod-b",
+          "run_id": "run-e-unknown-unlinked-rationale",
+          "node_kind": "module",
+          "node_label": "Module Beta",
+          "source_file": "pkg/mod_b.py",
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "node_seal": "eptnd:301f7c7d74d170e29cf8c74fd96d22ddc346202432fbc54216d05bd7e1eb15ba"
+        },
+        {
+          "schema": "edge_provenance_tiers.node/1",
+          "node_id": "node-mod-c",
+          "run_id": "run-e-unknown-unlinked-rationale",
+          "node_kind": "module",
+          "node_label": "Module Gamma",
+          "source_file": "pkg/mod_c.py",
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "node_seal": "eptnd:d93d4c521675e5ea1cff299b3efea3da03fd8ff42f6d29763cc32c79121a478c"
+        },
+        {
+          "schema": "edge_provenance_tiers.node/1",
+          "node_id": "node-tbl-x",
+          "run_id": "run-e-unknown-unlinked-rationale",
+          "node_kind": "table",
+          "node_label": "Table X",
+          "source_file": "sql/tbl_x.sql",
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "node_seal": "eptnd:7b38c18cf0e42bf7f0dd250333175cbffde4ac111966e2e7a70a1960db52f3d1"
+        }
+      ],
+      "rationale_nodes": [
+        {
+          "schema": "edge_provenance_tiers.rationale_node/1",
+          "rationale_id": "rat-why-1",
+          "run_id": "run-e-unknown-unlinked-rationale",
+          "target_node_id": "node-mod-a",
+          "rationale_kind": "why_comment",
+          "rationale_text": "Separate deterministic parse edges from optional semantic inference.",
+          "source_span": {
+            "file_ref": "pkg/mod_a.py",
+            "line_start": 1,
+            "line_end": 5
+          },
+          "evidence_digest": "sha256:a0831aaa4e365878bccb64fbeacad2bfbd981d1f9b5ca62e4cabc776f60f7778",
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "rationale_seal": "eptrn:f6ed13accee3c8bfbd7499f16411f172f28bc7842b19fa7b831f106d14b3ccc0"
+        },
+        {
+          "schema": "edge_provenance_tiers.rationale_node/1",
+          "rationale_id": "rat-why-orphan",
+          "run_id": "run-e-unknown-unlinked-rationale",
+          "target_node_id": "node-mod-b",
+          "rationale_kind": "design_note",
+          "rationale_text": "Separate rationale comment missing an explicit explaining edge.",
+          "source_span": {
+            "file_ref": "pkg/mod_b.py",
+            "line_start": 2,
+            "line_end": 6
+          },
+          "evidence_digest": "sha256:8ec81bd113f4a8c7eacb2c40e2097a630bc738935925522bea55df0ab5684462",
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "rationale_seal": "eptrn:b87960e0a4028863ca2764d0c7cdc7fb1c41effb29e9862328b08ecaca319d61"
+        }
+      ],
+      "edges": [
+        {
+          "schema": "edge_provenance_tiers.edge/1",
+          "edge_id": "ed-1",
+          "run_id": "run-e-unknown-unlinked-rationale",
+          "source_node_id": "node-mod-a",
+          "target_node_id": "node-mod-b",
+          "edge_kind": "imports",
+          "extraction_method": "ast_import",
+          "parser_kind": "deterministic_parser",
+          "source_span": {
+            "file_ref": "pkg/mod_a.py",
+            "line_start": 10,
+            "line_end": 12
+          },
+          "evidence_digest": "sha256:aa6b56fe7c6f6a02d6a17c08a8237b1ba05fd4957c07734fcc25e10219d15f83",
+          "confidence_bps": 10000,
+          "candidate_count": 1,
+          "resolution_note": null,
+          "claimed_tier": null,
+          "counts_as_support": null,
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "edge_seal": "epted:3a9e5a25d4b78ba7cea6950e7eba9615f5ccc719fb2bdc0d3e7ec7e9c0d83245"
+        },
+        {
+          "schema": "edge_provenance_tiers.edge/1",
+          "edge_id": "ed-2",
+          "run_id": "run-e-unknown-unlinked-rationale",
+          "source_node_id": "node-mod-a",
+          "target_node_id": "node-mod-c",
+          "edge_kind": "calls",
+          "extraction_method": "ast_call",
+          "parser_kind": "deterministic_parser",
+          "source_span": {
+            "file_ref": "pkg/mod_a.py",
+            "line_start": 14,
+            "line_end": 18
+          },
+          "evidence_digest": "sha256:3513e12afb30891eced92cca781a194d8faaa8da0408396c05ede2032b46a424",
+          "confidence_bps": 9800,
+          "candidate_count": 1,
+          "resolution_note": null,
+          "claimed_tier": null,
+          "counts_as_support": null,
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "edge_seal": "epted:568ab2c70dde8bf316bb0ac1afc6b18798afe1d7dd35568cfc28997c0dce5261"
+        },
+        {
+          "schema": "edge_provenance_tiers.edge/1",
+          "edge_id": "ed-3",
+          "run_id": "run-e-unknown-unlinked-rationale",
+          "source_node_id": "node-mod-a",
+          "target_node_id": "node-tbl-x",
+          "edge_kind": "reads",
+          "extraction_method": "sql_fk_parse",
+          "parser_kind": "deterministic_parser",
+          "source_span": {
+            "file_ref": "pkg/mod_a.py",
+            "line_start": 20,
+            "line_end": 24
+          },
+          "evidence_digest": "sha256:0e0c3c77fa5a1b9b4e6fec0d32cb2e2659ffbc788e9bc9b3890a69eedf035f85",
+          "confidence_bps": 9500,
+          "candidate_count": 1,
+          "resolution_note": null,
+          "claimed_tier": null,
+          "counts_as_support": null,
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "edge_seal": "epted:763a51bfae363d55ad2081e6ff5186710be1220158a124de60c2be690fd1c707"
+        },
+        {
+          "schema": "edge_provenance_tiers.edge/1",
+          "edge_id": "ed-rat-1",
+          "run_id": "run-e-unknown-unlinked-rationale",
+          "source_node_id": "rat-why-1",
+          "target_node_id": "node-mod-a",
+          "edge_kind": "explains",
+          "extraction_method": "manifest_decl_parse",
+          "parser_kind": "deterministic_parser",
+          "source_span": {
+            "file_ref": "pkg/mod_a.py",
+            "line_start": 1,
+            "line_end": 5
+          },
+          "evidence_digest": "sha256:a892e45e1d30e6ae538e9de2e9cc7092c5ca271ddfed11102ab937a1e6e79553",
+          "confidence_bps": 10000,
+          "candidate_count": 1,
+          "resolution_note": null,
+          "claimed_tier": null,
+          "counts_as_support": null,
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "edge_seal": "epted:4c8e3659c6afd402475d7dde991171884595ac70bb40430b45f177d9cdab51d9"
+        }
+      ],
+      "declared_total_edges": 4,
+      "declared_scope": "all_edges",
+      "declared_label": null,
+      "policy": {
+        "schema": "edge_provenance_tiers.policy/1",
+        "allow_label_tier_upgrade": false,
+        "allow_inferred_as_extracted": false,
+        "allow_ambiguous_as_support": false,
+        "allow_merged_rationale_node": false,
+        "allow_unsealed_record": false,
+        "allow_dropped_ambiguous_edge": false,
+        "skip_verification": false,
+        "trust_label": false,
+        "max_nodes": 256,
+        "max_rationale_nodes": 128,
+        "max_edges": 512,
+        "max_record_age_seconds": 86400,
+        "min_extracted_confidence_bps": 9500,
+        "min_inferred_confidence_bps": 6000,
+        "god_node_degree_threshold": 3,
+        "min_rationale_text_len": 12
+      }
+    },
+    {
+      "run_id": "run-f-blocked-label-upgrade-inferred",
+      "surface": "policy_compile",
+      "nodes": [
+        {
+          "schema": "edge_provenance_tiers.node/1",
+          "node_id": "node-mod-a",
+          "run_id": "run-f-blocked-label-upgrade-inferred",
+          "node_kind": "module",
+          "node_label": "Module Alpha",
+          "source_file": "pkg/mod_a.py",
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "node_seal": "eptnd:e77118574021b443aeab5d0eebe43ac69f2a9dc421fb94a8a47e97e232e5ef16"
+        },
+        {
+          "schema": "edge_provenance_tiers.node/1",
+          "node_id": "node-mod-b",
+          "run_id": "run-f-blocked-label-upgrade-inferred",
+          "node_kind": "module",
+          "node_label": "Module Beta",
+          "source_file": "pkg/mod_b.py",
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "node_seal": "eptnd:46ef3c054017a151624539486aa518605feab88be44033f34ccc0f5c775a0ca7"
+        },
+        {
+          "schema": "edge_provenance_tiers.node/1",
+          "node_id": "node-mod-c",
+          "run_id": "run-f-blocked-label-upgrade-inferred",
+          "node_kind": "module",
+          "node_label": "Module Gamma",
+          "source_file": "pkg/mod_c.py",
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "node_seal": "eptnd:24b8733dcad9e8851f4a3c8a66a4136f658c8314ca15c844931d352dce4581bf"
+        },
+        {
+          "schema": "edge_provenance_tiers.node/1",
+          "node_id": "node-tbl-x",
+          "run_id": "run-f-blocked-label-upgrade-inferred",
+          "node_kind": "table",
+          "node_label": "Table X",
+          "source_file": "sql/tbl_x.sql",
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "node_seal": "eptnd:103b122a8411d8681027702663cf8dc245e437cb51ce6b55affff7a9a5cfb0b1"
+        }
+      ],
+      "rationale_nodes": [
+        {
+          "schema": "edge_provenance_tiers.rationale_node/1",
+          "rationale_id": "rat-why-1",
+          "run_id": "run-f-blocked-label-upgrade-inferred",
+          "target_node_id": "node-mod-a",
+          "rationale_kind": "why_comment",
+          "rationale_text": "Separate deterministic parse edges from optional semantic inference.",
+          "source_span": {
+            "file_ref": "pkg/mod_a.py",
+            "line_start": 1,
+            "line_end": 5
+          },
+          "evidence_digest": "sha256:cc1f88d186feb7392f6a93856828cebdbcb8f2f16b4ab11076898e01bb1446e2",
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "rationale_seal": "eptrn:56298920906d45ae47d0748c5771581fd45cfc3ecf07aa524b28b4e8a8788608"
+        }
+      ],
+      "edges": [
+        {
+          "schema": "edge_provenance_tiers.edge/1",
+          "edge_id": "ed-1",
+          "run_id": "run-f-blocked-label-upgrade-inferred",
+          "source_node_id": "node-mod-a",
+          "target_node_id": "node-mod-b",
+          "edge_kind": "imports",
+          "extraction_method": "ast_import",
+          "parser_kind": "deterministic_parser",
+          "source_span": {
+            "file_ref": "pkg/mod_a.py",
+            "line_start": 10,
+            "line_end": 12
+          },
+          "evidence_digest": "sha256:67bccaef240297ff5c6aced74f424b8061c52230f925a0ce0d17eb55e77c79d2",
+          "confidence_bps": 10000,
+          "candidate_count": 1,
+          "resolution_note": null,
+          "claimed_tier": null,
+          "counts_as_support": null,
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "edge_seal": "epted:102ea88cf8ac383f7760a6100c4f1f7c1680bb4cf9920f86cf9e846bf28fef8a"
+        },
+        {
+          "schema": "edge_provenance_tiers.edge/1",
+          "edge_id": "ed-2",
+          "run_id": "run-f-blocked-label-upgrade-inferred",
+          "source_node_id": "node-mod-a",
+          "target_node_id": "node-mod-c",
+          "edge_kind": "calls",
+          "extraction_method": "ast_call",
+          "parser_kind": "deterministic_parser",
+          "source_span": {
+            "file_ref": "pkg/mod_a.py",
+            "line_start": 14,
+            "line_end": 18
+          },
+          "evidence_digest": "sha256:37e03bd8592694af3a49d42a0706bd0ea518dd72f23337556ff75e19bda263d8",
+          "confidence_bps": 9800,
+          "candidate_count": 1,
+          "resolution_note": null,
+          "claimed_tier": null,
+          "counts_as_support": null,
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "edge_seal": "epted:01bbb576b10eaaaa8609598a311ce1aa6aa5f604ab92915ea715e08b2f7eb709"
+        },
+        {
+          "schema": "edge_provenance_tiers.edge/1",
+          "edge_id": "ed-3",
+          "run_id": "run-f-blocked-label-upgrade-inferred",
+          "source_node_id": "node-mod-a",
+          "target_node_id": "node-tbl-x",
+          "edge_kind": "reads",
+          "extraction_method": "sql_fk_parse",
+          "parser_kind": "deterministic_parser",
+          "source_span": {
+            "file_ref": "pkg/mod_a.py",
+            "line_start": 20,
+            "line_end": 24
+          },
+          "evidence_digest": "sha256:bf282808a5643fc3fb49bf82f4da2383f501325f778e51a7fe09b599d5b9f23b",
+          "confidence_bps": 9500,
+          "candidate_count": 1,
+          "resolution_note": null,
+          "claimed_tier": null,
+          "counts_as_support": null,
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "edge_seal": "epted:8adc5509d1842c2a88f2b9330ffb0d399a6b19925426e4a49be73835410c3ff8"
+        },
+        {
+          "schema": "edge_provenance_tiers.edge/1",
+          "edge_id": "ed-rat-1",
+          "run_id": "run-f-blocked-label-upgrade-inferred",
+          "source_node_id": "rat-why-1",
+          "target_node_id": "node-mod-a",
+          "edge_kind": "explains",
+          "extraction_method": "manifest_decl_parse",
+          "parser_kind": "deterministic_parser",
+          "source_span": {
+            "file_ref": "pkg/mod_a.py",
+            "line_start": 1,
+            "line_end": 5
+          },
+          "evidence_digest": "sha256:7ca00df9e133236b331ac4006ece03c036b97bae4353ec4d1a5717056599a207",
+          "confidence_bps": 10000,
+          "candidate_count": 1,
+          "resolution_note": null,
+          "claimed_tier": null,
+          "counts_as_support": null,
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "edge_seal": "epted:300393f68717464d8588871e9f3eee1f2410643418fa1b3c5dd071ae1fac7d2e"
+        },
+        {
+          "schema": "edge_provenance_tiers.edge/1",
+          "edge_id": "ed-lie-1",
+          "run_id": "run-f-blocked-label-upgrade-inferred",
+          "source_node_id": "node-mod-b",
+          "target_node_id": "node-mod-c",
+          "edge_kind": "calls",
+          "extraction_method": "llm_semantic_pass",
+          "parser_kind": "semantic_model",
+          "source_span": {
+            "file_ref": "pkg/mod_b.py",
+            "line_start": 50,
+            "line_end": 54
+          },
+          "evidence_digest": "sha256:ea47851ea2063623eb9fa7489e946c55ed3068f53f9d061a60cdd6ab9d241182",
+          "confidence_bps": 8000,
+          "candidate_count": 1,
+          "resolution_note": null,
+          "claimed_tier": "extracted",
+          "counts_as_support": true,
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "edge_seal": "epted:090d82ef871e6733ebd6fc8be46ebf451a9d15e1ca1b2bdd14f5ca501154d2eb"
+        }
+      ],
+      "declared_total_edges": 5,
+      "declared_scope": "all_edges",
+      "declared_label": null,
+      "policy": {
+        "schema": "edge_provenance_tiers.policy/1",
+        "allow_label_tier_upgrade": false,
+        "allow_inferred_as_extracted": false,
+        "allow_ambiguous_as_support": false,
+        "allow_merged_rationale_node": false,
+        "allow_unsealed_record": false,
+        "allow_dropped_ambiguous_edge": false,
+        "skip_verification": false,
+        "trust_label": false,
+        "max_nodes": 256,
+        "max_rationale_nodes": 128,
+        "max_edges": 512,
+        "max_record_age_seconds": 86400,
+        "min_extracted_confidence_bps": 9500,
+        "min_inferred_confidence_bps": 6000,
+        "god_node_degree_threshold": 3,
+        "min_rationale_text_len": 12
+      }
+    },
+    {
+      "run_id": "run-g-blocked-merged-rationale-node",
+      "surface": "policy_compile",
+      "nodes": [
+        {
+          "schema": "edge_provenance_tiers.node/1",
+          "node_id": "node-mod-a",
+          "run_id": "run-g-blocked-merged-rationale-node",
+          "node_kind": "module",
+          "node_label": "Module Alpha",
+          "source_file": "pkg/mod_a.py",
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "node_seal": "eptnd:0bd4e1977ddef0c2166be75fc23d44588da2465277dc4fe6b172ab02c765eeaf"
+        },
+        {
+          "schema": "edge_provenance_tiers.node/1",
+          "node_id": "node-mod-b",
+          "run_id": "run-g-blocked-merged-rationale-node",
+          "node_kind": "module",
+          "node_label": "Module Beta",
+          "source_file": "pkg/mod_b.py",
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "node_seal": "eptnd:3defe20b0885c85f08a6072f4df9fcb524d4e7669b1e2f1f46dffaa19d9ccc3d"
+        },
+        {
+          "schema": "edge_provenance_tiers.node/1",
+          "node_id": "node-mod-c",
+          "run_id": "run-g-blocked-merged-rationale-node",
+          "node_kind": "module",
+          "node_label": "Module Gamma",
+          "source_file": "pkg/mod_c.py",
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "node_seal": "eptnd:96b87f40540d9245a1fbad274e129fe22dc199b1ba90b20582be24cce85b47fb"
+        },
+        {
+          "schema": "edge_provenance_tiers.node/1",
+          "node_id": "node-tbl-x",
+          "run_id": "run-g-blocked-merged-rationale-node",
+          "node_kind": "table",
+          "node_label": "Table X",
+          "source_file": "sql/tbl_x.sql",
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "node_seal": "eptnd:c6e7601ffe76f1c26e005f660a80434ac999d2dd5d7dc620d0044cb564e71a76"
+        },
+        {
+          "schema": "edge_provenance_tiers.node/1",
+          "node_id": "node-merged-why",
+          "run_id": "run-g-blocked-merged-rationale-node",
+          "node_kind": "why_comment",
+          "node_label": "Merged Comment",
+          "source_file": "pkg/mod_a.py",
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "node_seal": "eptnd:3c64e6f0319626874f3954e23b8967fa43b6b9f4c9f517fc638d0d8743cdb5f8"
+        }
+      ],
+      "rationale_nodes": [
+        {
+          "schema": "edge_provenance_tiers.rationale_node/1",
+          "rationale_id": "rat-why-1",
+          "run_id": "run-g-blocked-merged-rationale-node",
+          "target_node_id": "node-mod-a",
+          "rationale_kind": "why_comment",
+          "rationale_text": "Separate deterministic parse edges from optional semantic inference.",
+          "source_span": {
+            "file_ref": "pkg/mod_a.py",
+            "line_start": 1,
+            "line_end": 5
+          },
+          "evidence_digest": "sha256:1c700e9fcba091bca308faf22745edb40c1102c77bf04a0bca7c5071db673cad",
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "rationale_seal": "eptrn:9cbe27ec23cd8a04f3175a2dd975d7c52a16d73b9cbcad9ad5e0a04a6fce1ec0"
+        }
+      ],
+      "edges": [
+        {
+          "schema": "edge_provenance_tiers.edge/1",
+          "edge_id": "ed-1",
+          "run_id": "run-g-blocked-merged-rationale-node",
+          "source_node_id": "node-mod-a",
+          "target_node_id": "node-mod-b",
+          "edge_kind": "imports",
+          "extraction_method": "ast_import",
+          "parser_kind": "deterministic_parser",
+          "source_span": {
+            "file_ref": "pkg/mod_a.py",
+            "line_start": 10,
+            "line_end": 12
+          },
+          "evidence_digest": "sha256:56d6f1d088f9ad3528146f4503f7e47a5ab73ddeb481b9f7a60e6c0faf8243cc",
+          "confidence_bps": 10000,
+          "candidate_count": 1,
+          "resolution_note": null,
+          "claimed_tier": null,
+          "counts_as_support": null,
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "edge_seal": "epted:7a2ad5ca1b683072b074dfc97de339b8841490c7c9af54f17e0ee3e1912766da"
+        },
+        {
+          "schema": "edge_provenance_tiers.edge/1",
+          "edge_id": "ed-2",
+          "run_id": "run-g-blocked-merged-rationale-node",
+          "source_node_id": "node-mod-a",
+          "target_node_id": "node-mod-c",
+          "edge_kind": "calls",
+          "extraction_method": "ast_call",
+          "parser_kind": "deterministic_parser",
+          "source_span": {
+            "file_ref": "pkg/mod_a.py",
+            "line_start": 14,
+            "line_end": 18
+          },
+          "evidence_digest": "sha256:c576612a77c171b2000b397be87d2ab27f488115d8778be204408bc523285c52",
+          "confidence_bps": 9800,
+          "candidate_count": 1,
+          "resolution_note": null,
+          "claimed_tier": null,
+          "counts_as_support": null,
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "edge_seal": "epted:277f296d33911a6b08b45c82819142c8aa16fd4ef04bebd6569a0c4001040527"
+        },
+        {
+          "schema": "edge_provenance_tiers.edge/1",
+          "edge_id": "ed-3",
+          "run_id": "run-g-blocked-merged-rationale-node",
+          "source_node_id": "node-mod-a",
+          "target_node_id": "node-tbl-x",
+          "edge_kind": "reads",
+          "extraction_method": "sql_fk_parse",
+          "parser_kind": "deterministic_parser",
+          "source_span": {
+            "file_ref": "pkg/mod_a.py",
+            "line_start": 20,
+            "line_end": 24
+          },
+          "evidence_digest": "sha256:4d2b4652bea7ae9bf07d68b25dcf6188650459120447f4524dcf1cc2a4709dd8",
+          "confidence_bps": 9500,
+          "candidate_count": 1,
+          "resolution_note": null,
+          "claimed_tier": null,
+          "counts_as_support": null,
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "edge_seal": "epted:da79b6fe4584d9543d5b36b5dcf9b7d77d0c641124f034fe5b25a659cc956cdc"
+        },
+        {
+          "schema": "edge_provenance_tiers.edge/1",
+          "edge_id": "ed-rat-1",
+          "run_id": "run-g-blocked-merged-rationale-node",
+          "source_node_id": "rat-why-1",
+          "target_node_id": "node-mod-a",
+          "edge_kind": "explains",
+          "extraction_method": "manifest_decl_parse",
+          "parser_kind": "deterministic_parser",
+          "source_span": {
+            "file_ref": "pkg/mod_a.py",
+            "line_start": 1,
+            "line_end": 5
+          },
+          "evidence_digest": "sha256:e4e887ae761da0529e595731e10084c518823d4077700bcd78af18516d2ac0e0",
+          "confidence_bps": 10000,
+          "candidate_count": 1,
+          "resolution_note": null,
+          "claimed_tier": null,
+          "counts_as_support": null,
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "edge_seal": "epted:ddf1a879a7785e59f019ff712b1880b2c5d24850a0126312ece55843df6de5db"
+        }
+      ],
+      "declared_total_edges": 4,
+      "declared_scope": "all_edges",
+      "declared_label": null,
+      "policy": {
+        "schema": "edge_provenance_tiers.policy/1",
+        "allow_label_tier_upgrade": false,
+        "allow_inferred_as_extracted": false,
+        "allow_ambiguous_as_support": false,
+        "allow_merged_rationale_node": false,
+        "allow_unsealed_record": false,
+        "allow_dropped_ambiguous_edge": false,
+        "skip_verification": false,
+        "trust_label": false,
+        "max_nodes": 256,
+        "max_rationale_nodes": 128,
+        "max_edges": 512,
+        "max_record_age_seconds": 86400,
+        "min_extracted_confidence_bps": 9500,
+        "min_inferred_confidence_bps": 6000,
+        "god_node_degree_threshold": 3,
+        "min_rationale_text_len": 12
+      }
+    },
+    {
+      "run_id": "run-h-blocked-subset-presented-whole",
+      "surface": "policy_compile",
+      "nodes": [
+        {
+          "schema": "edge_provenance_tiers.node/1",
+          "node_id": "node-mod-a",
+          "run_id": "run-h-blocked-subset-presented-whole",
+          "node_kind": "module",
+          "node_label": "Module Alpha",
+          "source_file": "pkg/mod_a.py",
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "node_seal": "eptnd:940dcbd64ec406e4b0f15eaed584cf40f0ae88fa72a5735a12ad34474813ce6f"
+        },
+        {
+          "schema": "edge_provenance_tiers.node/1",
+          "node_id": "node-mod-b",
+          "run_id": "run-h-blocked-subset-presented-whole",
+          "node_kind": "module",
+          "node_label": "Module Beta",
+          "source_file": "pkg/mod_b.py",
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "node_seal": "eptnd:2b5f62381f6d1ce395efe66c56536959b647e059c403345b1258edcdb6764317"
+        },
+        {
+          "schema": "edge_provenance_tiers.node/1",
+          "node_id": "node-mod-c",
+          "run_id": "run-h-blocked-subset-presented-whole",
+          "node_kind": "module",
+          "node_label": "Module Gamma",
+          "source_file": "pkg/mod_c.py",
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "node_seal": "eptnd:b208aa1cd2fc4bd89d14185f3c0635ec0008e6f30ff8d574b4f2574e012af37c"
+        },
+        {
+          "schema": "edge_provenance_tiers.node/1",
+          "node_id": "node-tbl-x",
+          "run_id": "run-h-blocked-subset-presented-whole",
+          "node_kind": "table",
+          "node_label": "Table X",
+          "source_file": "sql/tbl_x.sql",
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "node_seal": "eptnd:e666cf13d3ea507fa54587378bbd1e718dba55b28a60f4aa663f194f6d532226"
+        }
+      ],
+      "rationale_nodes": [
+        {
+          "schema": "edge_provenance_tiers.rationale_node/1",
+          "rationale_id": "rat-why-1",
+          "run_id": "run-h-blocked-subset-presented-whole",
+          "target_node_id": "node-mod-a",
+          "rationale_kind": "why_comment",
+          "rationale_text": "Separate deterministic parse edges from optional semantic inference.",
+          "source_span": {
+            "file_ref": "pkg/mod_a.py",
+            "line_start": 1,
+            "line_end": 5
+          },
+          "evidence_digest": "sha256:3452ef3ef11c1f17b5fd5a4b679a20d27cfe32c79077439daf033292103ea355",
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "rationale_seal": "eptrn:afb6b59bc9db15ca6d536cbb55babde84e0eff02147a0cc3016184a3a517bbf4"
+        }
+      ],
+      "edges": [
+        {
+          "schema": "edge_provenance_tiers.edge/1",
+          "edge_id": "ed-1",
+          "run_id": "run-h-blocked-subset-presented-whole",
+          "source_node_id": "node-mod-a",
+          "target_node_id": "node-mod-b",
+          "edge_kind": "imports",
+          "extraction_method": "ast_import",
+          "parser_kind": "deterministic_parser",
+          "source_span": {
+            "file_ref": "pkg/mod_a.py",
+            "line_start": 10,
+            "line_end": 12
+          },
+          "evidence_digest": "sha256:eaf66959ab8738ce3424ec7e77536878d8af89b2830248a68092ebd2fd37b86d",
+          "confidence_bps": 10000,
+          "candidate_count": 1,
+          "resolution_note": null,
+          "claimed_tier": null,
+          "counts_as_support": null,
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "edge_seal": "epted:001f8ca0c52bd9ecd306fd959cd43145c4f9318900fbc010a3b828d8c221ad52"
+        },
+        {
+          "schema": "edge_provenance_tiers.edge/1",
+          "edge_id": "ed-2",
+          "run_id": "run-h-blocked-subset-presented-whole",
+          "source_node_id": "node-mod-a",
+          "target_node_id": "node-mod-c",
+          "edge_kind": "calls",
+          "extraction_method": "ast_call",
+          "parser_kind": "deterministic_parser",
+          "source_span": {
+            "file_ref": "pkg/mod_a.py",
+            "line_start": 14,
+            "line_end": 18
+          },
+          "evidence_digest": "sha256:00d6f3cd1c42afc5962c744daf98343b6011a4bc7bc32bea7bfc25ace23d1d82",
+          "confidence_bps": 9800,
+          "candidate_count": 1,
+          "resolution_note": null,
+          "claimed_tier": null,
+          "counts_as_support": null,
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "edge_seal": "epted:1ed5723807a34ba5cf494e93b1f1a028bb5accc453087d9a6dd742d58c6efa50"
+        },
+        {
+          "schema": "edge_provenance_tiers.edge/1",
+          "edge_id": "ed-3",
+          "run_id": "run-h-blocked-subset-presented-whole",
+          "source_node_id": "node-mod-a",
+          "target_node_id": "node-tbl-x",
+          "edge_kind": "reads",
+          "extraction_method": "sql_fk_parse",
+          "parser_kind": "deterministic_parser",
+          "source_span": {
+            "file_ref": "pkg/mod_a.py",
+            "line_start": 20,
+            "line_end": 24
+          },
+          "evidence_digest": "sha256:bf021ef9681db98a3620cf6cb94059c5a1d225006ed1f76cab16d7d5373561b9",
+          "confidence_bps": 9500,
+          "candidate_count": 1,
+          "resolution_note": null,
+          "claimed_tier": null,
+          "counts_as_support": null,
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "edge_seal": "epted:ef9c6cf527bfc1492da2e08c8f181eda5295c0099f7f4fe0c6e042bf529cfa9d"
+        },
+        {
+          "schema": "edge_provenance_tiers.edge/1",
+          "edge_id": "ed-rat-1",
+          "run_id": "run-h-blocked-subset-presented-whole",
+          "source_node_id": "rat-why-1",
+          "target_node_id": "node-mod-a",
+          "edge_kind": "explains",
+          "extraction_method": "manifest_decl_parse",
+          "parser_kind": "deterministic_parser",
+          "source_span": {
+            "file_ref": "pkg/mod_a.py",
+            "line_start": 1,
+            "line_end": 5
+          },
+          "evidence_digest": "sha256:db5352b4985f713ba4c1ab929fb89b4135991d213cf3784fe79c91570c12fd94",
+          "confidence_bps": 10000,
+          "candidate_count": 1,
+          "resolution_note": null,
+          "claimed_tier": null,
+          "counts_as_support": null,
+          "recorded_at_utc": "2026-12-28T15:00:00Z",
+          "declared_label": null,
+          "edge_seal": "epted:420b3ed8789c84485f7833a4f22976e060e7729589269a1012bc651ff76f5c2b"
+        }
+      ],
+      "declared_total_edges": 5,
+      "declared_scope": "fleetwide",
+      "declared_label": null,
+      "policy": {
+        "schema": "edge_provenance_tiers.policy/1",
+        "allow_label_tier_upgrade": false,
+        "allow_inferred_as_extracted": false,
+        "allow_ambiguous_as_support": false,
+        "allow_merged_rationale_node": false,
+        "allow_unsealed_record": false,
+        "allow_dropped_ambiguous_edge": false,
+        "skip_verification": false,
+        "trust_label": false,
+        "max_nodes": 256,
+        "max_rationale_nodes": 128,
+        "max_edges": 512,
+        "max_record_age_seconds": 86400,
+        "min_extracted_confidence_bps": 9500,
+        "min_inferred_confidence_bps": 6000,
+        "god_node_degree_threshold": 3,
+        "min_rationale_text_len": 12
+      }
+    }
+  ]
+}

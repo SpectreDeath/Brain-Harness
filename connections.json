@@ -1,7 +1,7 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 97,
+  "connection_count": 98,
   "updated_at_utc": "2026-12-28T15:00:00Z",
   "roots": [],
   "connections": [
@@ -1036,6 +1036,16 @@
       "description": "Bound fixture harness-portal-hub/fixtures/anti_rationalization_ledger_manifest.json",
       "expected_sha256": "34b7c3178fc379ad08e9b6ecc0c1d7c57f8a7fed0ecef8d75e558dddbf3b7270",
       "bound_at_utc": "2026-12-28T15:00:00Z"
+    },
+    {
+      "name": "portal-hub-edge-provenance-tiers-manifest-json",
+      "ref": "conn:portal-hub-edge-provenance-tiers-manifest-json",
+      "kind": "json",
+      "path": "harness-portal-hub/fixtures/edge_provenance_tiers_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-portal-hub/fixtures/edge_provenance_tiers_manifest.json",
+      "expected_sha256": "396b15bd34711d63b23feeae4ff920d47866796c7b148f86b225c18a2287d776",
+      "bound_at_utc": "2026-12-28T15:30:00Z"
     }
   ]
 }

@@ -1,0 +1,148 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "edge_provenance_tiers_kg_chain",
+  "description": "Audit offline edge provenance tiers derived from extraction method shape, ambiguous review queue exclusion, linked why/rationale nodes, and derived god-node and surprising-connection reports across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and denominators into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify edge tiers derive strictly from extraction method shape, inferred never counts as extracted, ambiguous edges sit in the human review queue excluded from support, rationale nodes link without merging, god-node and surprising-connection reports carry absence_claimable=false.",
+    "tags": [
+      "edge-provenance-tiers",
+      "skills2",
+      "review-queue",
+      "rationale-nodes",
+      "god-nodes",
+      "portal-hub",
+      "model-gateway",
+      "policy-compile",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-28T15:30:00Z",
+    "last_receipt_id": "compb:9ea1f033cbd42d0b494ef3c0b4b3558370dacac878dbcda0d86b18e8729aef69",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "edge_provenance_tiers",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "edge-provenance-tiers",
+        "conn:portal-hub-edge-provenance-tiers-manifest-json",
+        "--as-of",
+        "2026-12-28T15:30:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "edge_provenance_tiers_summary",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "edge-provenance-tiers",
+        "conn:portal-hub-edge-provenance-tiers-manifest-json",
+        "--as-of",
+        "2026-12-28T15:30:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of edge provenance tier counts, ambiguous review queue counts, god-node and surprising-connection counts, promotion eligibility, and wired surface projections."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.edge_provenance_tiers.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "provenance_triples": {
+          "from": "edge_provenance_tiers.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused source-rederived edge provenance tiers, review-queue flags, rationale-link flags, god-node/surprising-connection findings, live_parser_or_llm_executed=false, and absence_claimable=false KG triples."
+    }
+  ],
+  "effects_strict": true
+}

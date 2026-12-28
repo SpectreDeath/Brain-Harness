@@ -173,3 +173,13 @@ entrypoints:
         anti-rationalization-ledger fixtures/anti_rationalization_ledger_manifest.json --detail summary
       workdir: .
       expected_output: Case-AntiRationalizationLedger-1
+  edge-provenance-tiers-fixtures:
+    description: Evaluate offline edge provenance tiers and ambiguous review queue
+      manifest across portal_hub, model_gateway, and policy_compile surfaces with
+      source-rederived KG export.
+    write_path: false
+    steps:
+    - command: python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py
+        edge-provenance-tiers fixtures/edge_provenance_tiers_manifest.json --detail summary
+      workdir: .
+      expected_output: Case-EdgeProvenanceTiers-1

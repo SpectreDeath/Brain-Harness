@@ -2441,7 +2441,8 @@
         "describe-before-query",
         "metric-caveat-semantics",
         "checkpointed-stream-ingest",
-        "anti-rationalization-ledger"
+        "anti-rationalization-ledger",
+        "edge-provenance-tiers"
       ],
       "domain_tags": [
         "portal",
@@ -9207,6 +9208,17 @@
         "harness-knowledge-graph",
         "harness-knowledge-graph",
         "harness-ontology-spider"
+      ]
+    },
+    {
+      "recipe_id": "edge_provenance_tiers_kg_chain",
+      "path": "recipes/edge_provenance_tiers_kg_chain.json",
+      "description": "Audit offline edge provenance tiers derived from extraction method shape, ambiguous review queue exclusion, linked why/rationale nodes, and derived god-node and surprising-connection reports across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and denominators into the Knowledge Graph.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-portal-hub",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
       ]
     },
     {
@@ -16349,5 +16361,5 @@
       }
     }
   ],
-  "landscape_sha256": "4ff57818d7bb65123116ef487a7ffc14316604f39bbd0a4f6dd7bde694e60e8f"
+  "landscape_sha256": "4e1facb6d5368a2f45cd0123f28b442d4d107ed132feb2da2c025cd0ce53000e"
 }

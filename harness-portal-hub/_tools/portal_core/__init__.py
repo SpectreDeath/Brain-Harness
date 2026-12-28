@@ -99,6 +99,13 @@ from .anti_rationalization_ledger import (
     evaluate_anti_rationalization_manifest,
     run_anti_rationalization_manifest,
 )
+from .edge_provenance_tiers import (
+    EDGE_PROVENANCE_FACET_SCHEMA,
+    EDGE_PROVENANCE_MANIFEST_SCHEMA,
+    EDGE_PROVENANCE_REPORT_SCHEMA,
+    evaluate_edge_provenance_manifest,
+    run_edge_provenance_manifest,
+)
 from .io_guard import Budgets, TargetFailure, bounded_read_json, canonical_json, sha256_hex
 from .opinions import Opinion, averaging_fuse, cumulative_fuse, discount, from_evidence, from_point_unknown_depth, gate_opinion, vacuous, vacuous_discount
 from .kinetic_actions import VALID_RISK_TIERS, audit_action_catalog, evaluate_kinetic_action
@@ -243,6 +250,11 @@ __all__ = [
     "ANTI_RATIONALIZATION_REPORT_SCHEMA",
     "evaluate_anti_rationalization_manifest",
     "run_anti_rationalization_manifest",
+    "EDGE_PROVENANCE_FACET_SCHEMA",
+    "EDGE_PROVENANCE_MANIFEST_SCHEMA",
+    "EDGE_PROVENANCE_REPORT_SCHEMA",
+    "evaluate_edge_provenance_manifest",
+    "run_edge_provenance_manifest",
     "TRAFFIC_CONTRACT_MANIFEST_SCHEMA",
     "TRAFFIC_CONTRACT_REPORT_SCHEMA",
     "evaluate_traffic_contract_manifest",
