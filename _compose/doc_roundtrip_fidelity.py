@@ -226,12 +226,37 @@ FIDELITY_LIMITATIONS: tuple[str, ...] = (
     "Concept inspired by part-level round-trip fidelity accounting, separating clean formula recalc from spot-check values, separating structural validation from rendered inspection, counting validator repairs, and tracking tracked-change/comment preservation (skills2-mining-2026-12-27.md #4); no external code or text is copied and no external product is adopted.",
     "No-source verify/projection paths are explicitly labeled seal_and_shape_only_not_source_rederived (source_binding_verified=false) and never promoted to source_rederived. Internal cross-checks verify denominator, part, spot-check, annotation, rendered-inspect, repair, policy-floor, and verdict invariants; within policy bounds, a self-consistently re-sealed no-source forgery with swapped valid-format IDs, ghost run_id, or omitted raw records remains a declared unkeyed-seal residual (source re-derivation rejects all of them).",
     "Identifier-shaped tokens (emails, user@host, extended-TLD hostnames, common bare hostnames with host-prefix and digits, /home/<user>/, /Users/<user>/, Windows user paths, URLs, MACs, UUIDs, SSNs, phones, IPs) in IDs, paths, texts, refs, or labels are refused (identifier_shaped_token_refused) and redacted across report, KG triples, and projections. Arbitrary single-word private hostnames without common prefixes/digits remain a heuristic residual.",
-    "max_transforms, max_parts, and max_spot_checks are bounded to [1, 512], max_record_age_seconds to [60, 604800], min_text_len to [8, 256], and min_spot_checks_per_formula_transform to [1, 100]; null policy resolves strictly to bounded DEFAULT_POLICY (never weaker).",
+    "max_transforms, max_parts, and max_spot_checks are bounded to [1, 512], max_record_age_seconds to [60, 604800], min_text_len to [8, 256], min_spot_checks_per_formula_transform to [1, 100], and validator_repair_count to [0, 1000] (counts > 10 cap verdict at partial_fidelity_gaps even when post-repair revalidated); null policy resolves strictly to bounded DEFAULT_POLICY (never weaker).",
+    "Skills2 #4 residual fold-in (Skills2 #5 Item 0): formula gate derives from formula_sheet part shape (has_formulas=false contradicting a formula_sheet part refuses as label_contradicts_shape_refused and never waives spot-checks); artifact digest equality cross-checks part dispositions in both directions (artifact_digest_contradicts_parts_refused); dirty recalc (recalc_claimed_clean=false on formula-bearing transforms) caps verdict at partial_fidelity_gaps regardless of spot-checks; placeholder/error spot-check values stay unknown (never matched); cell_ref validates strict A1/range syntax.",
 )
 
 _SAFE_ID_RX = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/#-]{0,127}$")
 _SAFE_PART_PATH_RX = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]{0,191}$")
-_SAFE_CELL_REF_RX = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:!$#-]{0,63}$")
+_SAFE_CELL_REF_RX = re.compile(
+    r"^(?:[A-Za-z][A-Za-z0-9._-]{0,30}!)?\$?[A-Za-z]{1,3}\$?[1-9][0-9]{0,6}(?::\$?[A-Za-z]{1,3}\$?[1-9][0-9]{0,6})?$"
+)
+SPOT_CHECK_ERROR_TOKENS: frozenset[str] = frozenset(
+    {
+        "error",
+        "err",
+        "nan",
+        "inf",
+        "infinity",
+        "n/a",
+        "na",
+        "#div/0!",
+        "#ref!",
+        "#name?",
+        "#value!",
+        "#n/a",
+        "#num!",
+        "#null!",
+        "#spill!",
+        "#calc!",
+        "#getting_data",
+    }
+)
+_SPREADSHEET_ERR_RX = re.compile(r"^#[A-Za-z0-9_/\s]{1,20}[!?]$")
 _SHA256_DIGEST_RX = re.compile(r"^sha256:[0-9a-f]{64}$")
 _POLICY_SEAL_RX = re.compile(r"^drfpl:[0-9a-f]{64}$")
 _TRANSFORM_SEAL_RX = re.compile(r"^drftr:[0-9a-f]{64}$")
@@ -285,6 +310,8 @@ MIN_TEXT_LEN_FLOOR = 8
 MIN_TEXT_LEN_CEILING = 256
 MIN_SPOT_CHECKS_FLOOR = 1
 MIN_SPOT_CHECKS_CEILING = 100
+MAX_VALIDATOR_REPAIRS = 1000
+HIGH_VALIDATOR_REPAIR_THRESHOLD = 10
 MAX_TEXT_LEN = 512
 
 POLICY_FLOOR_FLAG_KEYS: tuple[str, ...] = (
@@ -582,6 +609,20 @@ def _is_placeholder_text(text: str | None) -> bool:
     if not stripped:
         return True
     return _norm_key(stripped) in PLACEHOLDER_TEXT_TOKENS
+
+
+def _is_placeholder_or_error_spot_value(val: str | None) -> bool:
+    if val is None:
+        return True
+    stripped = val.strip()
+    if not stripped:
+        return True
+    low = stripped.lower()
+    if low in SPOT_CHECK_ERROR_TOKENS or _SPREADSHEET_ERR_RX.match(stripped):
+        return True
+    if _norm_key(stripped) in PLACEHOLDER_TEXT_TOKENS or _norm_key(stripped) in {"nan", "inf", "infinity", "error", "err"}:
+        return True
+    return False
 
 
 def _is_substantive_text(text: str | None, *, min_len: int) -> bool:
@@ -882,7 +923,7 @@ def build_transform_record(
         "recalc_claimed_clean": _require_strict_bool(recalc_claimed_clean, "transform.recalc_claimed_clean"),
         "structural_valid": _check_opt_bool(structural_valid, "transform.structural_valid"),
         "validator_repair_count": _require_strict_int(
-            validator_repair_count, "transform.validator_repair_count", lo=0, hi=100_000
+            validator_repair_count, "transform.validator_repair_count", lo=0, hi=MAX_VALIDATOR_REPAIRS
         ),
         "post_repair_revalidated": _check_opt_bool(post_repair_revalidated, "transform.post_repair_revalidated"),
         "rendered_inspect_status": rstat,
@@ -1050,7 +1091,7 @@ def _normalize_transforms(
                 ),
                 "structural_valid": _check_opt_bool(raw["structural_valid"], f"transforms[{idx}].structural_valid"),
                 "validator_repair_count": _require_strict_int(
-                    raw["validator_repair_count"], f"transforms[{idx}].validator_repair_count", lo=0, hi=100_000
+                    raw["validator_repair_count"], f"transforms[{idx}].validator_repair_count", lo=0, hi=MAX_VALIDATOR_REPAIRS
                 ),
                 "post_repair_revalidated": _check_opt_bool(
                     raw["post_repair_revalidated"], f"transforms[{idx}].post_repair_revalidated"
@@ -1575,11 +1616,25 @@ def evaluate_doc_roundtrip_fidelity(
 
         exp_v = s["expected_value"]
         obs_v = s["observed_value"]
-        if exp_v is None or obs_v is None or exp_v == "" or obs_v == "" or not dig_ok or not sc_fresh or s["spot_check_seal"] is None:
+        if (
+            exp_v is None
+            or obs_v is None
+            or exp_v == ""
+            or obs_v == ""
+            or not dig_ok
+            or not sc_fresh
+            or s["spot_check_seal"] is None
+        ):
             check_state = "unknown"
             spot_check_unknown_count += 1
             missing_gate_count += 1
             reasons.append("spot_check_incomplete")
+        elif _is_placeholder_or_error_spot_value(exp_v) or _is_placeholder_or_error_spot_value(obs_v):
+            check_state = "unknown"
+            spot_check_unknown_count += 1
+            missing_gate_count += 1
+            reasons.append("spot_check_placeholder_or_error_value")
+            contradictions.append(f"spot_check_placeholder_or_error_value:{red_scid}:{red_cref}")
         elif exp_v == obs_v:
             check_state = "matched"
             spot_check_matched_count += 1
@@ -1683,13 +1738,30 @@ def evaluate_doc_roundtrip_fidelity(
         else:
             part_denom_ok = True
 
-        # Formula recalc vs spot-check separation.
+        # Cross-check artifact digest equality against part dispositions in both directions.
+        if art_digs_ok and t_parts:
+            has_mutated_part = t_chg > 0 or t_drp > 0 or t_add > 0
+            if has_mutated_part and src_dig == out_dig:
+                refusals.append("artifact_digest_contradicts_parts_refused")
+                contradictions.append(f"artifact_digest_unchanged_with_mutated_parts:{red_tid}")
+            elif (not has_mutated_part) and t_pres > 0 and t_unk_unacc == 0 and src_dig != out_dig:
+                refusals.append("artifact_digest_contradicts_parts_refused")
+                contradictions.append(f"artifact_digest_changed_with_all_parts_preserved:{red_tid}")
+
+        # Formula recalc vs spot-check separation (derive formula gate from part shape too).
+        has_formula_parts = any(x["part_kind"] == "formula_sheet" for x in t_parts)
+        effective_has_formulas = t["has_formulas"] or has_formula_parts
+        if has_formula_parts and not t["has_formulas"]:
+            refusals.append("label_contradicts_shape_refused")
+            contradictions.append(f"formula_flag_contradicts_part_shape:{red_tid}")
+
         t_checks = checks_by_transform.get(tid, [])
         t_sc_m = sum(1 for x in t_checks if x["check_state"] == "matched")
         t_sc_mm = sum(1 for x in t_checks if x["check_state"] == "mismatch")
         t_sc_u = sum(1 for x in t_checks if x["check_state"] == "unknown")
-        needs_sc = t["has_formulas"] or t["recalc_claimed_clean"]
+        needs_sc = effective_has_formulas or t["recalc_claimed_clean"]
         recalc_verified = not needs_sc
+        dirty_recalc = effective_has_formulas and not t["recalc_claimed_clean"]
         if needs_sc:
             if t_sc_m + t_sc_mm < eff_policy["min_spot_checks_per_formula_transform"]:
                 recalc_without_spot_check_count += 1
@@ -1703,6 +1775,9 @@ def evaluate_doc_roundtrip_fidelity(
             elif t_sc_u > 0:
                 missing_gate_count += 1
                 reasons.append("spot_check_incomplete")
+            elif dirty_recalc:
+                recalc_verified = False
+                contradictions.append(f"formula_recalc_not_clean:{red_tid}")
             else:
                 recalc_verified = True
         elif t_sc_mm > 0:
@@ -1741,6 +1816,7 @@ def evaluate_doc_roundtrip_fidelity(
         rep_cnt = t["validator_repair_count"]
         validator_repair_total += rep_cnt
         repair_ok = True
+        high_repair = rep_cnt > HIGH_VALIDATOR_REPAIR_THRESHOLD
         if rep_cnt > 0:
             caveats.append(f"validator_repairs_applied:{red_tid}:{rep_cnt}")
             if t["post_repair_revalidated"] is not True or rstat != "passed" or not rdig_ok:
@@ -1748,6 +1824,8 @@ def evaluate_doc_roundtrip_fidelity(
                 repair_ok = False
                 refusals.append("repair_unverified_refused")
                 contradictions.append(f"unverified_validator_repair:{red_tid}:{rep_cnt}")
+            elif high_repair:
+                contradictions.append(f"high_validator_repair_count:{red_tid}:{rep_cnt}")
 
         # Tracked-change & comment preservation counts.
         tc_in, tc_pr, tc_dr = t["tracked_changes_in"], t["tracked_changes_preserved"], t["tracked_changes_dropped"]
@@ -1795,12 +1873,14 @@ def evaluate_doc_roundtrip_fidelity(
             and t_drp == 0
             and t_unk_unacc == 0
             and recalc_verified
+            and (not dirty_recalc)
             and t_sc_mm == 0
             and t_sc_u == 0
             and t["structural_valid"] is True
             and rstat == "passed"
             and rdig_ok
             and repair_ok
+            and (not high_repair)
             and ann_reconciled
             and (tc_dr == 0)
             and (cm_dr == 0)
@@ -1872,6 +1952,8 @@ def evaluate_doc_roundtrip_fidelity(
     missing_core = eff_rid is None or eff_surf is None or eff_node is None or as_of_dt is None
 
     has_structural_failure = any(ta["structural_valid"] is False for ta in transform_audits)
+    has_dirty_recalc = any(ta["has_formulas"] and ta["recalc_claimed_clean"] is False for ta in transform_audits)
+    has_high_repair = any(ta["validator_repair_count"] > HIGH_VALIDATOR_REPAIR_THRESHOLD for ta in transform_audits)
     has_partial_gap = (
         dropped_part_count > 0
         or tracked_changes_dropped_total > 0
@@ -1879,6 +1961,8 @@ def evaluate_doc_roundtrip_fidelity(
         or rendered_inspect_issues_count > 0
         or spot_check_mismatch_count > 0
         or has_structural_failure
+        or has_dirty_recalc
+        or has_high_repair
     )
 
     if refusals_sorted:
@@ -2224,6 +2308,8 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
             or denom["unsealed_record_count"] > 0
             or denom["missing_gate_count"] > 0
             or denom["future_record_count"] > 0
+            or any(ta["has_formulas"] and ta["recalc_claimed_clean"] is False for ta in ta_list)
+            or any(ta["validator_repair_count"] > HIGH_VALIDATOR_REPAIR_THRESHOLD for ta in ta_list)
             or not ta_list
         ):
             raise DocRoundtripFailure("rederivation_mismatch", "complete_fidelity_verified invariants violated")
@@ -2241,6 +2327,8 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
                 + denom["rendered_inspect_issues_count"]
                 + denom["spot_check_mismatch_count"]
                 + sum(1 for ta in ta_list if ta["structural_valid"] is False)
+                + sum(1 for ta in ta_list if ta["has_formulas"] and ta["recalc_claimed_clean"] is False)
+                + sum(1 for ta in ta_list if ta["validator_repair_count"] > HIGH_VALIDATOR_REPAIR_THRESHOLD)
                 <= 0
                 or report["refusals"]
                 or denom["unsealed_record_count"] > 0

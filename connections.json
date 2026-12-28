@@ -1064,7 +1064,7 @@
       "path": "harness-portal-hub/fixtures/doc_roundtrip_fidelity_manifest.json",
       "read_only": true,
       "description": "Bound fixture harness-portal-hub/fixtures/doc_roundtrip_fidelity_manifest.json",
-      "expected_sha256": "a7e255af3a4ab6373e2ef3bf5d4328eb05505a84eabe46730c7be047cbc6cb31",
+      "expected_sha256": "bcd95a9819447375472c4b8a4409034b1e45954e1cc01fc351fa5f5d08ab54b6",
       "bound_at_utc": "2026-12-28T16:45:00Z"
     }
   ]

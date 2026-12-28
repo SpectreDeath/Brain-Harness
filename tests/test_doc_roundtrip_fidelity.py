@@ -422,3 +422,302 @@ def test_forgery_reseal_replay_and_export_verification() -> None:
     kg_src = drf.export_doc_roundtrip_kg_triples(rep_ok, verify_source=b_ok)
     assert kg_src["export_verification"] == "source_rederived"
     assert kg_src["absence_claimable"] is False
+
+
+def test_item0_formula_shape_digest_relation_dirty_recalc_and_minor_bounds() -> None:
+    # (1) formula_sheet part present while has_formulas=False and zero spot-checks MUST NOT complete/promote.
+    b_fshape = _complete_bundle()
+    b_fshape["transforms"][0] = drf.build_transform_record(
+        transform_id="tr-1",
+        run_id="run-d1",
+        artifact_id="Case-A-Workbook",
+        artifact_format="xlsx",
+        source_artifact_digest=_dig("run-d1:src"),
+        output_artifact_digest=_dig("run-d1:out"),
+        declared_source_part_count=3,
+        declared_output_part_count=3,
+        declared_dropped_part_count=0,
+        has_formulas=False,
+        recalc_claimed_clean=False,
+        structural_valid=True,
+        rendered_inspect_status="passed",
+        rendered_inspect_digest=_dig("run-d1:render"),
+        tracked_changes_in=2,
+        tracked_changes_preserved=2,
+        tracked_changes_dropped=0,
+        comments_in=1,
+        comments_preserved=1,
+        comments_dropped=0,
+        recorded_at_utc=T_REC,
+    )
+    b_fshape["spot_checks"] = []
+    rep_fshape = drf.evaluate_doc_roundtrip_fidelity(**b_fshape)
+    assert rep_fshape["verdict"] == "blocked_fidelity_violation"
+    assert rep_fshape["promotion_eligible"] is False
+    assert "label_contradicts_shape_refused" in rep_fshape["refusals"]
+    assert any("formula_flag_contradicts_part_shape" in c for c in rep_fshape["contradictions"])
+    assert rep_fshape["denominator"]["recalc_without_spot_check_count"] == 1
+
+    # Benign control: no formula_sheet part + has_formulas=False + zero spot-checks still completes.
+    b_nof = copy.deepcopy(b_fshape)
+    b_nof["parts"][1] = drf.build_part_record(
+        part_id="pt-2",
+        run_id="run-d1",
+        transform_id="tr-1",
+        part_path="word/document.xml",
+        part_kind="content",
+        disposition="changed",
+        source_digest=_dig("run-d1:doc:in"),
+        output_digest=_dig("run-d1:doc:out"),
+        recorded_at_utc=T_REC,
+    )
+    rep_nof = drf.evaluate_doc_roundtrip_fidelity(**b_nof)
+    assert rep_nof["verdict"] == "complete_fidelity_verified"
+    assert rep_nof["promotion_eligible"] is True
+
+    # (2a) Changed part with equal source/output artifact digests refuses.
+    b_eq = _complete_bundle()
+    b_eq["transforms"][0] = drf.build_transform_record(
+        transform_id="tr-1",
+        run_id="run-d1",
+        artifact_id="Case-A-Workbook",
+        artifact_format="xlsx",
+        source_artifact_digest=_dig("run-d1:same"),
+        output_artifact_digest=_dig("run-d1:same"),
+        declared_source_part_count=3,
+        declared_output_part_count=3,
+        declared_dropped_part_count=0,
+        has_formulas=True,
+        recalc_claimed_clean=True,
+        structural_valid=True,
+        rendered_inspect_status="passed",
+        rendered_inspect_digest=_dig("run-d1:render"),
+        tracked_changes_in=2,
+        tracked_changes_preserved=2,
+        tracked_changes_dropped=0,
+        comments_in=1,
+        comments_preserved=1,
+        comments_dropped=0,
+        recorded_at_utc=T_REC,
+    )
+    rep_eq = drf.evaluate_doc_roundtrip_fidelity(**b_eq)
+    assert rep_eq["verdict"] == "blocked_fidelity_violation"
+    assert "artifact_digest_contradicts_parts_refused" in rep_eq["refusals"]
+    assert any("artifact_digest_unchanged_with_mutated_parts" in c for c in rep_eq["contradictions"])
+
+    # (2b) All parts preserved with differing source/output artifact digests refuses.
+    b_pres_chg = _complete_bundle()
+    b_pres_chg["parts"][1] = drf.build_part_record(
+        part_id="pt-2",
+        run_id="run-d1",
+        transform_id="tr-1",
+        part_path="xl/worksheets/sheet1.xml",
+        part_kind="formula_sheet",
+        disposition="preserved",
+        source_digest=_dig("run-d1:sheet1:same"),
+        output_digest=_dig("run-d1:sheet1:same"),
+        recorded_at_utc=T_REC,
+    )
+    rep_pc = drf.evaluate_doc_roundtrip_fidelity(**b_pres_chg)
+    assert rep_pc["verdict"] == "blocked_fidelity_violation"
+    assert "artifact_digest_contradicts_parts_refused" in rep_pc["refusals"]
+    assert any("artifact_digest_changed_with_all_parts_preserved" in c for c in rep_pc["contradictions"])
+
+    # Benign control: all parts preserved with matching source/output artifact digests completes.
+    b_pres_ok = copy.deepcopy(b_pres_chg)
+    b_pres_ok["transforms"][0] = drf.build_transform_record(
+        transform_id="tr-1",
+        run_id="run-d1",
+        artifact_id="Case-A-Workbook",
+        artifact_format="xlsx",
+        source_artifact_digest=_dig("run-d1:same-all"),
+        output_artifact_digest=_dig("run-d1:same-all"),
+        declared_source_part_count=3,
+        declared_output_part_count=3,
+        declared_dropped_part_count=0,
+        has_formulas=True,
+        recalc_claimed_clean=True,
+        structural_valid=True,
+        rendered_inspect_status="passed",
+        rendered_inspect_digest=_dig("run-d1:render"),
+        tracked_changes_in=2,
+        tracked_changes_preserved=2,
+        tracked_changes_dropped=0,
+        comments_in=1,
+        comments_preserved=1,
+        comments_dropped=0,
+        recorded_at_utc=T_REC,
+    )
+    rep_pok = drf.evaluate_doc_roundtrip_fidelity(**b_pres_ok)
+    assert rep_pok["verdict"] == "complete_fidelity_verified"
+    assert rep_pok["promotion_eligible"] is True
+
+    # (3) Formulas + dirty recalc (recalc_claimed_clean=False) + matched spot-check caps at partial_fidelity_gaps.
+    b_dirty = _complete_bundle()
+    b_dirty["transforms"][0] = drf.build_transform_record(
+        transform_id="tr-1",
+        run_id="run-d1",
+        artifact_id="Case-A-Workbook",
+        artifact_format="xlsx",
+        source_artifact_digest=_dig("run-d1:src"),
+        output_artifact_digest=_dig("run-d1:out"),
+        declared_source_part_count=3,
+        declared_output_part_count=3,
+        declared_dropped_part_count=0,
+        has_formulas=True,
+        recalc_claimed_clean=False,
+        structural_valid=True,
+        rendered_inspect_status="passed",
+        rendered_inspect_digest=_dig("run-d1:render"),
+        tracked_changes_in=2,
+        tracked_changes_preserved=2,
+        tracked_changes_dropped=0,
+        comments_in=1,
+        comments_preserved=1,
+        comments_dropped=0,
+        recorded_at_utc=T_REC,
+    )
+    rep_dirty = drf.evaluate_doc_roundtrip_fidelity(**b_dirty)
+    assert rep_dirty["verdict"] == "partial_fidelity_gaps"
+    assert rep_dirty["promotion_eligible"] is False
+    assert rep_dirty["transform_audits"][0]["recalc_verified_by_spot_checks"] is False
+    assert any("formula_recalc_not_clean" in c for c in rep_dirty["contradictions"])
+
+    # Re-sealed flip of dirty recalc to complete must fail internal consistency verification.
+    flip_dirty = copy.deepcopy(rep_dirty)
+    flip_dirty["verdict"] = "complete_fidelity_verified"
+    flip_dirty["claim_blocked"] = False
+    flip_dirty["partial"] = False
+    flip_dirty["promotion_eligible"] = True
+    flip_dirty["transform_audits"][0]["faithful_verified"] = True
+    flip_dirty["denominator"]["faithful_verified_transform_count"] = 1
+    flip_dirty["evaluation_seal"] = drf.compute_evaluation_seal(flip_dirty)
+    with pytest.raises(drf.DocRoundtripFailure, match="rederivation_mismatch"):
+        drf.export_doc_roundtrip_kg_triples(flip_dirty)
+
+    # (4a) Placeholder/error spot-check values equal on both sides stay unknown (never matched).
+    for bad_val in ("todo", "NaN", "error", "#DIV/0!", "#REF!", "#NAME?", "Inf"):
+        b_ph = _complete_bundle()
+        b_ph["spot_checks"][0] = drf.build_spot_check_record(
+            spot_check_id="sc-1",
+            run_id="run-d1",
+            transform_id="tr-1",
+            cell_ref="Sheet1!B4",
+            expected_value=bad_val,
+            observed_value=bad_val,
+            evidence_digest=_dig(f"run-d1:ph:{bad_val}"),
+            recorded_at_utc=T_REC,
+        )
+        rep_ph = drf.evaluate_doc_roundtrip_fidelity(**b_ph)
+        assert rep_ph["verdict"] == "unknown_incomplete", bad_val
+        assert rep_ph["denominator"]["spot_check_matched_count"] == 0, bad_val
+        assert rep_ph["denominator"]["spot_check_unknown_count"] == 1, bad_val
+
+    # (4b) Garbage cell_ref rejected; valid A1/range refs accepted.
+    for bad_ref in ("garbage", "Sheet1!notacell", "A0", "123", "AAAA1", "foo-bar"):
+        with pytest.raises(drf.DocRoundtripFailure, match="invalid_cell_ref"):
+            drf.build_spot_check_record(
+                spot_check_id="sc-1",
+                run_id="run-d1",
+                transform_id="tr-1",
+                cell_ref=bad_ref,
+                expected_value="10",
+                observed_value="10",
+                evidence_digest=_dig("run-d1:ref"),
+                recorded_at_utc=T_REC,
+            )
+    for ok_ref in ("B4", "Sheet1!B4", "$A$1:$C$10", "Summary!AA12"):
+        sc_ok = drf.build_spot_check_record(
+            spot_check_id="sc-1",
+            run_id="run-d1",
+            transform_id="tr-1",
+            cell_ref=ok_ref,
+            expected_value="10",
+            observed_value="10",
+            evidence_digest=_dig(f"run-d1:ref:{ok_ref}"),
+            recorded_at_utc=T_REC,
+        )
+        assert sc_ok["cell_ref"] == ok_ref
+
+    # (4c) Validator repair magnitude bounded: 9999 raises out_of_bounds; 11 caps at partial_fidelity_gaps; 10 completes caveated.
+    with pytest.raises(drf.DocRoundtripFailure, match="out_of_bounds"):
+        drf.build_transform_record(
+            transform_id="tr-1",
+            run_id="run-d1",
+            artifact_id="Case-A-Workbook",
+            artifact_format="xlsx",
+            source_artifact_digest=_dig("run-d1:src"),
+            output_artifact_digest=_dig("run-d1:out"),
+            declared_source_part_count=3,
+            declared_output_part_count=3,
+            declared_dropped_part_count=0,
+            has_formulas=True,
+            recalc_claimed_clean=True,
+            structural_valid=True,
+            validator_repair_count=9999,
+            post_repair_revalidated=True,
+            rendered_inspect_status="passed",
+            rendered_inspect_digest=_dig("run-d1:render"),
+            recorded_at_utc=T_REC,
+        )
+
+    b_r11 = _complete_bundle()
+    b_r11["transforms"][0] = drf.build_transform_record(
+        transform_id="tr-1",
+        run_id="run-d1",
+        artifact_id="Case-A-Workbook",
+        artifact_format="xlsx",
+        source_artifact_digest=_dig("run-d1:src"),
+        output_artifact_digest=_dig("run-d1:out"),
+        declared_source_part_count=3,
+        declared_output_part_count=3,
+        declared_dropped_part_count=0,
+        has_formulas=True,
+        recalc_claimed_clean=True,
+        structural_valid=True,
+        validator_repair_count=11,
+        post_repair_revalidated=True,
+        rendered_inspect_status="passed",
+        rendered_inspect_digest=_dig("run-d1:render"),
+        tracked_changes_in=2,
+        tracked_changes_preserved=2,
+        tracked_changes_dropped=0,
+        comments_in=1,
+        comments_preserved=1,
+        comments_dropped=0,
+        recorded_at_utc=T_REC,
+    )
+    rep_r11 = drf.evaluate_doc_roundtrip_fidelity(**b_r11)
+    assert rep_r11["verdict"] == "partial_fidelity_gaps"
+    assert rep_r11["promotion_eligible"] is False
+    assert any("high_validator_repair_count" in c for c in rep_r11["contradictions"])
+
+    b_r10 = _complete_bundle()
+    b_r10["transforms"][0] = drf.build_transform_record(
+        transform_id="tr-1",
+        run_id="run-d1",
+        artifact_id="Case-A-Workbook",
+        artifact_format="xlsx",
+        source_artifact_digest=_dig("run-d1:src"),
+        output_artifact_digest=_dig("run-d1:out"),
+        declared_source_part_count=3,
+        declared_output_part_count=3,
+        declared_dropped_part_count=0,
+        has_formulas=True,
+        recalc_claimed_clean=True,
+        structural_valid=True,
+        validator_repair_count=10,
+        post_repair_revalidated=True,
+        rendered_inspect_status="passed",
+        rendered_inspect_digest=_dig("run-d1:render"),
+        tracked_changes_in=2,
+        tracked_changes_preserved=2,
+        tracked_changes_dropped=0,
+        comments_in=1,
+        comments_preserved=1,
+        comments_dropped=0,
+        recorded_at_utc=T_REC,
+    )
+    rep_r10 = drf.evaluate_doc_roundtrip_fidelity(**b_r10)
+    assert rep_r10["verdict"] == "complete_fidelity_verified"
+    assert any("validator_repairs_applied" in c for c in rep_r10["caveats"])

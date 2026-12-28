@@ -296,15 +296,15 @@
           "part_id": "pt-2",
           "run_id": "run-c-partial-dropped-comments",
           "transform_id": "tr-1",
-          "part_path": "xl/worksheets/sheet1.xml",
-          "part_kind": "formula_sheet",
+          "part_path": "word/document.xml",
+          "part_kind": "content",
           "disposition": "changed",
           "source_digest": "sha256:1475479b52e5de7b0c99c6058348e07397b48d44e23a459f10e1063b6675a2b4",
           "output_digest": "sha256:6ebc5afd5d243c042582467fbc89256d63b0b8bce9b3b39905f547367a2622d4",
           "disposition_reason": null,
           "recorded_at_utc": "2026-12-28T16:15:00Z",
           "declared_label": null,
-          "part_seal": "drfpt:815bf97571e57e0ea3be734492532a6af630d7567b4dd6296c126475f17a1b94"
+          "part_seal": "drfpt:a644f4032a18f2b26f11516aa1c7ee3354e3a8e676ae0ab8b6eb9a336657278d"
         },
         {
           "schema": "doc_roundtrip_fidelity.part/1",
@@ -400,15 +400,15 @@
           "part_id": "pt-2",
           "run_id": "run-d-partial-rendered-issues",
           "transform_id": "tr-1",
-          "part_path": "xl/worksheets/sheet1.xml",
-          "part_kind": "formula_sheet",
+          "part_path": "word/document.xml",
+          "part_kind": "content",
           "disposition": "changed",
           "source_digest": "sha256:fb94bf90709b845081628c46a0249c10bbc96710026a4fb0ca392365e3df915c",
           "output_digest": "sha256:ebed6a1b92b2b4d84d5bfea34adbc49add4dd6cd5c53ae1b69763389087b6c31",
           "disposition_reason": null,
           "recorded_at_utc": "2026-12-28T16:15:00Z",
           "declared_label": null,
-          "part_seal": "drfpt:b82c9c91d142f14ec6550de034aabb59288d78e48d86553b23bbabcd6f3862bd"
+          "part_seal": "drfpt:ae821faa4d70f16d65c5687c2863cc68be3d33cdbde0dc546852bf55360f067b"
         },
         {
           "schema": "doc_roundtrip_fidelity.part/1",
@@ -608,15 +608,15 @@
           "part_id": "pt-2",
           "run_id": "run-f-unknown-render-not-run",
           "transform_id": "tr-1",
-          "part_path": "xl/worksheets/sheet1.xml",
-          "part_kind": "formula_sheet",
+          "part_path": "word/document.xml",
+          "part_kind": "content",
           "disposition": "changed",
           "source_digest": "sha256:e1949cdaf4097c89eb0c1b556503717e2d363c95770f52d85b333dfe4ad55677",
           "output_digest": "sha256:c6beff6278fd96863fed1c026299f8603c6eb2636a87adf4ba9c99b6178cb3e7",
           "disposition_reason": null,
           "recorded_at_utc": "2026-12-28T16:15:00Z",
           "declared_label": null,
-          "part_seal": "drfpt:821ab063a94dbf9a0413f8f90676c85a6fe24bb6538558835890810c6629069a"
+          "part_seal": "drfpt:4002b223a9ddbcc88d247af7f37ce4b45bcfd2fd4298c033bab3a64cbc3d9a83"
         },
         {
           "schema": "doc_roundtrip_fidelity.part/1",
