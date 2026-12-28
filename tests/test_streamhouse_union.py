@@ -478,3 +478,189 @@ def test_policy_flip_unknown_keys_and_descoped_surfaces_block() -> None:
             )
 
     assert json.dumps(shu.DE_SCOPED_SURFACES)
+
+
+def test_item0_declared_total_subset_without_whole_scope_and_benign_controls() -> None:
+    snaps, rows = _healthy_inputs()
+
+    # Residual 1: declared_total_sources > len(all_sources) MUST read partial with claim_blocked,
+    # regardless of absent or non-whole scope labels.
+    for total in (2, 3, 99):
+        for scope in (None, "catalog", "totality", "subtotal", "sample"):
+            rep = shu.evaluate_streamhouse_union(
+                run_id="r-sub-denom",
+                surface="portal_hub",
+                node_id="node-a1",
+                snapshots=snaps,
+                rows=rows,
+                as_of_utc=AS_OF,
+                declared_total_sources=total,
+                declared_scope=scope,
+            )
+            assert rep["verdict"] == "streamhouse_partial_incomplete"
+            assert rep["claim_blocked"] is True
+            assert rep["partial"] is True
+            assert rep["all_declared_sources_included"] is False
+            assert "subset_omits_declared_sources" in rep["reasons"]
+            assert rep["absence_claimable"] is False
+
+    # Re-sealed forgery flipping all_declared_sources_included=True or verdict=complete rejected.
+    r_part = shu.evaluate_streamhouse_union(
+        run_id="r-sub-forge",
+        surface="portal_hub",
+        node_id="node-a1",
+        snapshots=snaps,
+        rows=rows,
+        as_of_utc=AS_OF,
+        declared_total_sources=3,
+    )
+    forged = copy.deepcopy(r_part)
+    forged["verdict"] = "streamhouse_complete_verified"
+    forged["claim_blocked"] = False
+    forged["partial"] = False
+    forged["evaluation_seal"] = shu.compute_evaluation_seal(forged)
+    with pytest.raises(shu.StreamhouseUnionFailure, match="rederivation_mismatch"):
+        shu.verify_streamhouse_union(forged)
+
+    # Benign control: declared_total_sources == sources present still completes.
+    rep_eq = shu.evaluate_streamhouse_union(
+        run_id="r-eq",
+        surface="portal_hub",
+        node_id="node-a1",
+        snapshots=snaps,
+        rows=rows,
+        as_of_utc=AS_OF,
+        declared_total_sources=1,
+        declared_scope="catalog",
+    )
+    assert rep_eq["verdict"] == "streamhouse_complete_verified"
+    assert rep_eq["claim_blocked"] is False
+    assert rep_eq["all_declared_sources_included"] is True
+
+
+def test_item0_retention_floor_below_offset_and_interior_gap_with_benign_controls() -> None:
+    # Residual 2a: live rows below retention_floor_offset (1, 2 < floor 5) must NOT complete.
+    s_lv = _snap("lv-fl", "live", head_offset=10, retention_floor_offset=5)
+    s_ln = _snap("ln-fl", "landed", head_offset=10, retention_floor_offset=0)
+    rows_below = [
+        _row("r-lv-1", s_lv["snapshot_seal"], "live", "Subject-1", "ev-1", offset=1, payload_digest=DIG_A),
+        _row("r-lv-2", s_lv["snapshot_seal"], "live", "Subject-2", "ev-2", offset=2, payload_digest=DIG_B),
+        _row("r-ln-1", s_ln["snapshot_seal"], "landed", "Subject-1", "ev-1", offset=1, payload_digest=DIG_A, event_time_utc=T_LAND),
+        _row("r-ln-2", s_ln["snapshot_seal"], "landed", "Subject-2", "ev-2", offset=2, payload_digest=DIG_B, event_time_utc=T_LAND),
+    ]
+    rep_below = shu.evaluate_streamhouse_union(
+        run_id="r-below",
+        surface="portal_hub",
+        node_id="node-a1",
+        snapshots=[s_lv, s_ln],
+        rows=rows_below,
+        as_of_utc=AS_OF,
+    )
+    assert rep_below["verdict"] == "unknown_incomplete"
+    assert rep_below["claim_blocked"] is True
+    assert rep_below["denominator"]["below_retention_floor_count"] == 2
+    assert rep_below["denominator"]["retention_expired_range_count"] == 1
+    assert rep_below["denominator"]["unknown_offset_count"] >= 2
+    assert rep_below["freshness_audits"][0]["status"] == "unknown"
+    assert "live_row_below_retention_floor" in rep_below["freshness_audits"][0]["flags"]
+    assert "row_below_retention_floor" in rep_below["reasons"]
+
+    # Live head below live retention floor also reads unknown_incomplete.
+    s_lv_hd = _snap("lv-hd", "live", head_offset=3, retention_floor_offset=5)
+    rep_hd = shu.evaluate_streamhouse_union(
+        run_id="r-hd-below",
+        surface="portal_hub",
+        node_id="node-a1",
+        snapshots=[s_lv_hd, s_ln],
+        rows=[],
+        as_of_utc=AS_OF,
+    )
+    assert rep_hd["verdict"] == "unknown_incomplete"
+    assert rep_hd["denominator"]["below_retention_floor_count"] == 1
+    assert "live_head_below_retention_floor" in rep_hd["freshness_audits"][0]["flags"]
+
+    # Residual 2b: interior offset gap (rows at 1 and 10 both lanes, head 10) counted & unknown.
+    s_lv_g = _snap("lv-g", "live", head_offset=10, retention_floor_offset=0)
+    s_ln_g = _snap("ln-g", "landed", head_offset=10, retention_floor_offset=0)
+    rows_gap = [
+        _row("rg-lv-1", s_lv_g["snapshot_seal"], "live", "Subject-1", "ev-1", offset=1, payload_digest=DIG_A),
+        _row("rg-lv-2", s_lv_g["snapshot_seal"], "live", "Subject-2", "ev-2", offset=10, payload_digest=DIG_B),
+        _row("rg-ln-1", s_ln_g["snapshot_seal"], "landed", "Subject-1", "ev-1", offset=1, payload_digest=DIG_A, event_time_utc=T_LAND),
+        _row("rg-ln-2", s_ln_g["snapshot_seal"], "landed", "Subject-2", "ev-2", offset=10, payload_digest=DIG_B, event_time_utc=T_LAND),
+    ]
+    rep_gap = shu.evaluate_streamhouse_union(
+        run_id="r-igap",
+        surface="portal_hub",
+        node_id="node-a1",
+        snapshots=[s_lv_g, s_ln_g],
+        rows=rows_gap,
+        as_of_utc=AS_OF,
+    )
+    assert rep_gap["verdict"] == "unknown_incomplete"
+    assert rep_gap["claim_blocked"] is True
+    assert rep_gap["denominator"]["interior_offset_gap_count"] == 16  # 8 missing per lane
+    assert rep_gap["denominator"]["unknown_offset_count"] == 16
+    assert "offset_gap_detected" in rep_gap["reasons"]
+
+    # Benign control: rows at-or-above floor (5, 6) and contiguous still complete with sample caveat.
+    rows_at_floor = [
+        _row("rf-lv-1", s_lv["snapshot_seal"], "live", "Subject-1", "ev-1", offset=5, payload_digest=DIG_A),
+        _row("rf-lv-2", s_lv["snapshot_seal"], "live", "Subject-2", "ev-2", offset=6, payload_digest=DIG_B),
+        _row("rf-ln-1", s_ln["snapshot_seal"], "landed", "Subject-1", "ev-1", offset=5, payload_digest=DIG_A, event_time_utc=T_LAND),
+        _row("rf-ln-2", s_ln["snapshot_seal"], "landed", "Subject-2", "ev-2", offset=6, payload_digest=DIG_B, event_time_utc=T_LAND),
+    ]
+    rep_at = shu.evaluate_streamhouse_union(
+        run_id="r-at-floor",
+        surface="portal_hub",
+        node_id="node-a1",
+        snapshots=[s_lv, s_ln],
+        rows=rows_at_floor,
+        as_of_utc=AS_OF,
+    )
+    assert rep_at["verdict"] == "streamhouse_complete_verified"
+    assert rep_at["claim_blocked"] is False
+    assert rep_at["denominator"]["below_retention_floor_count"] == 0
+    assert rep_at["denominator"]["interior_offset_gap_count"] == 0
+    assert any("offset_sample_outside_observed_span_not_certified" in cv for cv in rep_at["caveats"])
+    assert any("observed span" in lim for lim in rep_at["limitations"])
+
+
+def test_item0_minor_live_historical_record_and_declared_total_zero() -> None:
+    # Residual 3a: historical_record=True on live snapshot is flagged and reads unknown_incomplete.
+    s_lv_h = _snap("lv-hist", "live", head_offset=10, retention_floor_offset=0, historical_record=True)
+    s_ln_h = _snap("ln-hist", "landed", head_offset=10, retention_floor_offset=0)
+    rows_h = [
+        _row("rh-lv-1", s_lv_h["snapshot_seal"], "live", "Subject-1", "ev-1", offset=1, payload_digest=DIG_A),
+        _row("rh-ln-1", s_ln_h["snapshot_seal"], "landed", "Subject-1", "ev-1", offset=1, payload_digest=DIG_A, event_time_utc=T_LAND),
+    ]
+    rep_lh = shu.evaluate_streamhouse_union(
+        run_id="r-live-hist",
+        surface="portal_hub",
+        node_id="node-a1",
+        snapshots=[s_lv_h, s_ln_h],
+        rows=rows_h,
+        as_of_utc=AS_OF,
+    )
+    assert rep_lh["verdict"] == "unknown_incomplete"
+    assert rep_lh["claim_blocked"] is True
+    assert rep_lh["denominator"]["live_historical_record_count"] == 1
+    assert rep_lh["freshness_audits"][0]["status"] == "unknown"
+    assert "live_snapshot_marked_historical_record" in rep_lh["freshness_audits"][0]["flags"]
+    assert "live_snapshot_historical_record_contradicts_live:src-stream-1:kr-01" in rep_lh["contradictions"]
+
+    # Residual 3b: declared_total_sources=0 reads unknown_incomplete, never all-included complete.
+    snaps, rows = _healthy_inputs()
+    rep_zero = shu.evaluate_streamhouse_union(
+        run_id="r-zero-denom",
+        surface="portal_hub",
+        node_id="node-a1",
+        snapshots=snaps,
+        rows=rows,
+        as_of_utc=AS_OF,
+        declared_total_sources=0,
+    )
+    assert rep_zero["verdict"] == "unknown_incomplete"
+    assert rep_zero["claim_blocked"] is True
+    assert rep_zero["all_declared_sources_included"] is False
+    assert "declared_total_sources_zero" in rep_zero["reasons"]
+    assert "declared_total_sources_zero_contradicts_completeness" in rep_zero["contradictions"]

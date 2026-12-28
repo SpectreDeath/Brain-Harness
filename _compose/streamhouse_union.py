@@ -142,6 +142,7 @@ STREAMHOUSE_UNION_LIMITATIONS: tuple[str, ...] = (
     "When live retention expires, the landed copy is explicitly labeled as the historical record (landed_is_historical_record=true) and never presented as caught-up live truth.",
     "No-source verify/projection paths are explicitly labeled seal_and_shape_only_not_source_rederived (source_binding_verified=false) and never promoted to source_rederived.",
     "max_sources is bounded to [1, 256], max_rows_per_lane to [1, 100000], max_total_rows to [1, 1000000], max_gap_keys_enumerated to [1, 10000], max_lag_seconds to [1, 604800], max_offset_lag to [1, 1000000], max_snapshot_age_seconds to [60, 604800]; null policy resolves strictly to bounded DEFAULT_POLICY (never weaker).",
+    "Offline rows are bounded samples: interior offset gaps within [min_observed_offset, max_observed_offset] per lane are counted in unknown_offset_count and interior_offset_gap_count and block streamhouse_complete_verified; full offset contiguity outside the observed span (between retention_floor_offset and min_observed_offset, or between max_observed_offset and head_offset) is de-scoped in this row-sample model and explicitly flagged as a caveat.",
 )
 
 _SAFE_ID_RX = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/#-]{0,127}$")
@@ -280,6 +281,9 @@ REQUIRED_DENOMINATOR_KEYS: frozenset[str] = frozenset(
         "missing_lane_range_count",
         "snapshot_seal_mismatch_count",
         "quarantined_row_count",
+        "below_retention_floor_count",
+        "interior_offset_gap_count",
+        "live_historical_record_count",
     }
 )
 
@@ -860,6 +864,9 @@ def evaluate_streamhouse_union(
     future_offset_count = 0
     unknown_offset_count = 0
     supplied_count_mismatch_count = 0
+    below_retention_floor_count = 0
+    interior_offset_gap_count = 0
+    live_historical_record_count = 0
 
     # 1. Normalize snapshots.
     snap_by_range_lane: dict[tuple[str, str, str], tuple[dict[str, Any], bool]] = {}
@@ -1009,6 +1016,10 @@ def evaluate_streamhouse_union(
         range_future_offset = False
         range_lag_exceeded = False
         range_age_stale = False
+        range_below_floor_count = 0
+        range_interior_offset_gap_count = 0
+        live_below_floor = False
+        live_marked_historical = False
 
         for lane_name, sn, lane_pairs in (("live", live_snap, live_rows_raw), ("landed", landed_snap, landed_rows_raw)):
             if sn is not None:
@@ -1017,6 +1028,24 @@ def evaluate_streamhouse_union(
                     unknown_offset_count += 1
                     flags.append(f"{lane_name}_head_offset_unknown")
                     reasons.append("unknown_offset")
+                if sn["retention_floor_offset"] is not None and sn["head_offset"] is not None and sn["head_offset"] < sn["retention_floor_offset"]:
+                    range_unknown_offset = True
+                    unknown_offset_count += 1
+                    range_below_floor_count += 1
+                    below_retention_floor_count += 1
+                    if lane_name == "live":
+                        live_below_floor = True
+                    flags.append(f"{lane_name}_head_below_retention_floor")
+                    reasons.append("head_below_retention_floor")
+                    contradictions.append(
+                        f"{lane_name}_head_below_retention_floor:{source_id}:{key_range_id}:{sn['head_offset']}<{sn['retention_floor_offset']}"
+                    )
+                if lane_name == "live" and sn["historical_record"]:
+                    live_marked_historical = True
+                    live_historical_record_count += 1
+                    flags.append("live_snapshot_marked_historical_record")
+                    reasons.append("live_snapshot_marked_historical")
+                    contradictions.append(f"live_snapshot_historical_record_contradicts_live:{source_id}:{key_range_id}")
                 if sn["observed_at_utc"] is None:
                     flags.append(f"{lane_name}_observed_at_missing")
                     reasons.append("missing_snapshot_timestamp")
@@ -1036,6 +1065,7 @@ def evaluate_streamhouse_union(
                     contradictions.append(
                         f"supplied_{lane_name}_count_mismatch:{source_id}:{key_range_id}:declared={sn['declared_row_count']}:actual={len(lane_pairs)}"
                     )
+            lane_offsets: set[int] = set()
             for r_obj, _ in lane_pairs:
                 if sn is None:
                     snapshot_seal_mismatch_count += 1
@@ -1053,14 +1083,46 @@ def evaluate_streamhouse_union(
                     unknown_offset_count += 1
                     flags.append(f"{lane_name}_row_offset_unknown")
                     reasons.append("unknown_offset")
-                elif sn is not None and sn["head_offset"] is not None and r_obj["offset"] > sn["head_offset"]:
-                    range_future_offset = True
-                    future_offset_count += 1
-                    flags.append(f"{lane_name}_future_offset")
-                    refusals.append("future_offset_refused")
-                    contradictions.append(
-                        f"future_offset:{source_id}:{key_range_id}:{lane_name}:{r_obj['row_id']}:{r_obj['offset']}>{sn['head_offset']}"
-                    )
+                else:
+                    lane_offsets.add(r_obj["offset"])
+                    if sn is not None and sn["head_offset"] is not None and r_obj["offset"] > sn["head_offset"]:
+                        range_future_offset = True
+                        future_offset_count += 1
+                        flags.append(f"{lane_name}_future_offset")
+                        refusals.append("future_offset_refused")
+                        contradictions.append(
+                            f"future_offset:{source_id}:{key_range_id}:{lane_name}:{r_obj['row_id']}:{r_obj['offset']}>{sn['head_offset']}"
+                        )
+                    if sn is not None and sn["retention_floor_offset"] is not None and r_obj["offset"] < sn["retention_floor_offset"]:
+                        range_below_floor_count += 1
+                        below_retention_floor_count += 1
+                        range_unknown_offset = True
+                        unknown_offset_count += 1
+                        if lane_name == "live":
+                            live_below_floor = True
+                        flags.append(f"{lane_name}_row_below_retention_floor")
+                        reasons.append("row_below_retention_floor")
+                        contradictions.append(
+                            f"{lane_name}_row_below_retention_floor:{source_id}:{key_range_id}:{r_obj['row_id']}:{r_obj['offset']}<{sn['retention_floor_offset']}"
+                        )
+            if len(lane_offsets) >= 2:
+                min_off = min(lane_offsets)
+                max_off = max(lane_offsets)
+                interior_gap = (max_off - min_off + 1) - len(lane_offsets)
+                if interior_gap > 0:
+                    range_interior_offset_gap_count += interior_gap
+                    interior_offset_gap_count += interior_gap
+                    range_unknown_offset = True
+                    unknown_offset_count += interior_gap
+                    flags.append(f"{lane_name}_interior_offset_gap")
+                    reasons.append("offset_gap_detected")
+            if sn is not None and lane_offsets:
+                min_off = min(lane_offsets)
+                max_off = max(lane_offsets)
+                floor_gap = sn["retention_floor_offset"] is not None and min_off > sn["retention_floor_offset"]
+                head_gap = sn["head_offset"] is not None and max_off < sn["head_offset"]
+                if floor_gap or head_gap:
+                    caveats.append(f"offset_sample_outside_observed_span_not_certified:{source_id}:{key_range_id}:{lane_name}")
 
         # Deduplicate within each lane by (business_key, event_id), surfacing conflicts (never last-wins).
         def _index_lane(
@@ -1252,6 +1314,7 @@ def evaluate_streamhouse_union(
         retention_expired = bool(
             (live_snap is not None and live_snap["retention_expired"])
             or (live_floor is not None and landed_head is not None and landed_head < live_floor)
+            or live_below_floor
         )
         landed_is_historical = bool(
             retention_expired or (landed_snap is not None and landed_snap["historical_record"])
@@ -1327,6 +1390,7 @@ def evaluate_streamhouse_union(
             or landed_snap is None
             or range_unknown_offset
             or retention_expired
+            or live_marked_historical
             or (only_live_ids and only_landed_ids)
             or (offset_lag is not None and offset_lag > 0 and not only_live_ids and not only_landed_ids)
         ):
@@ -1345,7 +1409,7 @@ def evaluate_streamhouse_union(
             range_status = "in_lakehouse"
             in_lakehouse_range_count += 1
 
-        gap_status = "unknown" if (retention_expired or range_unknown_offset or live_snap is None or landed_snap is None) else (
+        gap_status = "unknown" if (retention_expired or live_marked_historical or range_unknown_offset or live_snap is None or landed_snap is None) else (
             "divergent" if gap_all else "none_observed"
         )
 
@@ -1384,6 +1448,9 @@ def evaluate_streamhouse_union(
                 "retention_floor_offset": live_floor,
                 "retention_expired": retention_expired,
                 "landed_is_historical_record": landed_is_historical,
+                "live_is_historical_record": live_marked_historical,
+                "below_retention_floor_count": range_below_floor_count,
+                "interior_offset_gap_count": range_interior_offset_gap_count,
                 "offset_lag": offset_lag,
                 "time_lag_seconds": time_lag_seconds,
                 "lag_exceeded": range_lag_exceeded or range_age_stale,
@@ -1401,9 +1468,14 @@ def evaluate_streamhouse_union(
     if len(union_rows) > eff_policy["max_total_rows"]:
         raise StreamhouseUnionFailure("out_of_bounds", f"union rows exceed max_total_rows={eff_policy['max_total_rows']}")
 
-    # 4. Subset presented as whole/fleet check.
-    all_declared_included = len(all_sources) > 0 and (decl_total is None or len(all_sources) >= decl_total)
-    if decl_total is not None and decl_total > len(all_sources):
+    # 4. Subset / invalid declared-total denominator check (shape governs, regardless of scope label).
+    decl_total_zero = bool(decl_total == 0)
+    subset_omits_declared = bool(decl_total is not None and decl_total > len(all_sources))
+    all_declared_included = len(all_sources) > 0 and not decl_total_zero and not subset_omits_declared
+    if decl_total_zero:
+        reasons.append("declared_total_sources_zero")
+        contradictions.append("declared_total_sources_zero_contradicts_completeness")
+    if subset_omits_declared:
         reasons.append("subset_omits_declared_sources")
     if _is_all_sources_scope(eff_scope) and not all_declared_included:
         contradictions.append("subset_presented_as_all_sources")
@@ -1432,6 +1504,10 @@ def evaluate_streamhouse_union(
         partial = True
     elif (
         missing_core
+        or decl_total_zero
+        or live_historical_record_count > 0
+        or below_retention_floor_count > 0
+        or interior_offset_gap_count > 0
         or unknown_lane_present
         or missing_lane_range_count > 0
         or unknown_offset_count > 0
@@ -1446,7 +1522,8 @@ def evaluate_streamhouse_union(
         claim_blocked = True
         partial = True
     elif (
-        only_live_range_count > 0
+        subset_omits_declared
+        or only_live_range_count > 0
         or only_landed_range_count > 0
         or lag_exceeded_range_count > 0
         or historical_record_only_count > 0
@@ -1500,6 +1577,9 @@ def evaluate_streamhouse_union(
         "missing_lane_range_count": missing_lane_range_count,
         "snapshot_seal_mismatch_count": snapshot_seal_mismatch_count,
         "quarantined_row_count": quarantined_row_count,
+        "below_retention_floor_count": below_retention_floor_count,
+        "interior_offset_gap_count": interior_offset_gap_count,
+        "live_historical_record_count": live_historical_record_count,
     }
 
     report: dict[str, Any] = {
@@ -1616,7 +1696,7 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
     cf_list = report["conflicts"]
 
     # Cross-check summary denominator against per-item audits & union rows.
-    c_in = c_ol = c_od = c_unk = c_ret = c_hist = c_lag = c_lv = c_ln = c_ov = c_ok_live = c_ok_land = c_gap = 0
+    c_in = c_ol = c_od = c_unk = c_ret = c_hist = c_lhist = c_lag = c_lv = c_ln = c_ov = c_ok_live = c_ok_land = c_gap = c_below = c_igap = 0
     for fa in fa_list:
         if fa.get("absence_claimable") is not False:
             raise StreamhouseUnionFailure("invariant_violation", "freshness_audit.absence_claimable must be false")
@@ -1635,6 +1715,8 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
             c_ret += 1
         if fa.get("landed_is_historical_record") is True:
             c_hist += 1
+        if fa.get("live_is_historical_record") is True:
+            c_lhist += 1
         if fa.get("lag_exceeded") is True:
             c_lag += 1
         c_lv += _require_strict_int(fa.get("live_row_count"), "fa.live_row_count", lo=0)
@@ -1643,6 +1725,8 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
         c_ok_live += _require_strict_int(fa.get("only_live_count"), "fa.only_live_count", lo=0)
         c_ok_land += _require_strict_int(fa.get("only_landed_count"), "fa.only_landed_count", lo=0)
         c_gap += _require_strict_int(fa.get("gap_key_count"), "fa.gap_key_count", lo=0)
+        c_below += _require_strict_int(fa.get("below_retention_floor_count"), "fa.below_retention_floor_count", lo=0)
+        c_igap += _require_strict_int(fa.get("interior_offset_gap_count"), "fa.interior_offset_gap_count", lo=0)
 
     if (
         len(fa_list) != denom["key_range_count"]
@@ -1652,6 +1736,7 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
         or c_unk != denom["unknown_range_count"]
         or c_ret != denom["retention_expired_range_count"]
         or c_hist != denom["historical_record_only_count"]
+        or c_lhist != denom["live_historical_record_count"]
         or c_lag != denom["lag_exceeded_range_count"]
         or c_lv != denom["live_row_count"]
         or c_ln != denom["landed_row_count"]
@@ -1659,6 +1744,8 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
         or c_ok_live != denom["only_live_key_count"]
         or c_ok_land != denom["only_landed_key_count"]
         or c_gap != denom["gap_key_count"]
+        or c_below != denom["below_retention_floor_count"]
+        or c_igap != denom["interior_offset_gap_count"]
     ):
         raise StreamhouseUnionFailure("rederivation_mismatch", "freshness audit counts disagree with denominator")
 
@@ -1695,6 +1782,7 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
             report["claim_blocked"] is not False
             or report["partial"] is not False
             or report["is_stale"] is not False
+            or report["all_declared_sources_included"] is not True
             or report["refusals"]
             or denom["key_range_count"] == 0
             or denom["in_lakehouse_range_count"] != denom["key_range_count"]
@@ -1703,6 +1791,9 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
             or denom["unknown_range_count"] > 0
             or denom["retention_expired_range_count"] > 0
             or denom["historical_record_only_count"] > 0
+            or denom["live_historical_record_count"] > 0
+            or denom["below_retention_floor_count"] > 0
+            or denom["interior_offset_gap_count"] > 0
             or denom["lag_exceeded_range_count"] > 0
             or denom["unknown_offset_count"] > 0
             or denom["future_offset_count"] > 0
