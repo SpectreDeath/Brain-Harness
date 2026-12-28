@@ -212,7 +212,7 @@ def test_benign_asof_mixed_age_diff_noop_and_shuffled_determinism() -> None:
         query=q_diff_same,
         as_of_utc=AS_OF,
     )
-    assert rep_ds["verdict"] == "snapshot_asof_verified"
+    assert rep_ds["verdict"] == "snapshot_noop_verified"
     assert rep_ds["diff_audit"]["no_change_diff"] is True
     assert rep_ds["no_new_snapshot"] is True
     assert rep_ds["denominator"]["noop_write_count"] == 1
@@ -443,7 +443,13 @@ def test_completeness_shape_probes_and_forgery_reseal_rejection() -> None:
             requested_as_of_utc=T3, declared_total_sources=dt
         )
         rep_mm = snp.evaluate_snapshot_asof(
-            run_id="r-mm", surface="portal_hub", node_id="n1", snapshots=[s_a1, s_b1], query=q_mm, as_of_utc=AS_OF
+            run_id="r-mm",
+            surface="portal_hub",
+            node_id="n1",
+            snapshots=[s_a1, s_b1],
+            current_pointers=[_ptr("src-alpha", "snap-a1", ts=T1), _ptr("src-beta", "snap-b1", ts=T1)],
+            query=q_mm,
+            as_of_utc=AS_OF,
         )
         assert rep_mm["verdict"] == "snapshot_partial_incomplete"
         assert "declared_total_sources_mismatch" in rep_mm["reasons"]
@@ -503,7 +509,13 @@ def test_completeness_shape_probes_and_forgery_reseal_rejection() -> None:
         diff_source_id="src-alpha", diff_from_snapshot_id="snap-a1", diff_to_snapshot_id="snap-a1"
     )
     rep_ok = snp.evaluate_snapshot_asof(
-        run_id="r-ok", surface="portal_hub", node_id="n1", snapshots=[s_a1], query=q_ok, as_of_utc=AS_OF
+        run_id="r-ok",
+        surface="portal_hub",
+        node_id="n1",
+        snapshots=[s_a1],
+        current_pointers=[_ptr("src-alpha", "snap-a1", ts=T1)],
+        query=q_ok,
+        as_of_utc=AS_OF,
     )
     flip_ns = copy.deepcopy(rep_ok)
     flip_ns["diff_audit"]["added_count"] = 42
@@ -513,3 +525,201 @@ def test_completeness_shape_probes_and_forgery_reseal_rejection() -> None:
     assert snp.verify_snapshot_asof(rep_ok)["verification_mode"] == "unverifiable_no_source_records"
     assert snp.project_to_portal_hub(rep_ok)["source_binding_verified"] is False
     assert json.dumps(snp.DE_SCOPED_SURFACES)
+
+
+def test_item0_pointer_binding_write_event_digest_and_no_source_crosschecks() -> None:
+    """Permanent negative tests + benign controls for Medallion #5 Item 0 residuals."""
+    e1 = [{"key": "Subject-1", "row_hash": _h("v1")}]
+    e2 = [{"key": "Subject-1", "row_hash": _h("v2")}, {"key": "Subject-2", "row_hash": _h("v3")}]
+    s_a1 = _snap("src-alpha", "snap-a1", created_at_utc=T1, entries=e1)
+    s_a2 = _snap("src-alpha", "snap-a2", parent_id="snap-a1", created_at_utc=T2, entries=e2)
+    s_b1 = _snap("src-beta", "snap-b1", created_at_utc=T2, entries=[{"key": "Case-A", "row_hash": _h("b1")}])
+    p_a_cur = _ptr("src-alpha", "snap-a2", "snap-a1", ts=T2)
+    p_a_stale = _ptr("src-alpha", "snap-a1", None, ts=T1)
+    p_b_cur = _ptr("src-beta", "snap-b1", None, ts=T2)
+
+    q_two = snp.build_asof_query(
+        query_id="q-two", query_mode="at_time", sources=["src-alpha", "src-beta"], requested_as_of_utc=T3, declared_total_sources=2
+    )
+    # 1a. No current pointers at all -> unknown_incomplete, never verified.
+    rep_noptr = snp.evaluate_snapshot_asof(
+        run_id="r-noptr", surface="portal_hub", node_id="n1", snapshots=[s_a1, s_a2, s_b1], current_pointers=None, query=q_two, as_of_utc=AS_OF
+    )
+    assert rep_noptr["verdict"] == "unknown_incomplete"
+    assert rep_noptr["claim_blocked"] is True
+    assert "missing_current_pointer" in rep_noptr["reasons"]
+    assert "missing_current_pointer:src-alpha" in rep_noptr["contradictions"]
+    assert "missing_current_pointer:src-beta" in rep_noptr["contradictions"]
+
+    # 1b. Current pointer for only one of two queried sources -> unknown_incomplete.
+    rep_partptr = snp.evaluate_snapshot_asof(
+        run_id="r-partptr", surface="portal_hub", node_id="n1", snapshots=[s_a1, s_a2, s_b1], current_pointers=[p_a_cur], query=q_two, as_of_utc=AS_OF
+    )
+    assert rep_partptr["verdict"] == "unknown_incomplete"
+    assert rep_partptr["claim_blocked"] is True
+    assert "missing_current_pointer:src-beta" in rep_partptr["contradictions"]
+
+    # 1c. Stale pointer (points at snap-a1 while snap-a2 exists/resolves) -> unknown_incomplete + named contradiction.
+    rep_staleptr = snp.evaluate_snapshot_asof(
+        run_id="r-staleptr",
+        surface="portal_hub",
+        node_id="n1",
+        snapshots=[s_a1, s_a2, s_b1],
+        current_pointers=[p_a_stale, p_b_cur],
+        query=q_two,
+        as_of_utc=AS_OF,
+    )
+    assert rep_staleptr["verdict"] == "unknown_incomplete"
+    assert rep_staleptr["claim_blocked"] is True
+    assert "stale_current_pointer" in rep_staleptr["reasons"]
+    assert any(c.startswith("stale_current_pointer:src-alpha:snap-a1<snap-a2") for c in rep_staleptr["contradictions"])
+
+    # 1d. Benign control: pointer present per queried source and pointing to latest active snapshot verifies.
+    rep_ptr_ok = snp.evaluate_snapshot_asof(
+        run_id="r-ptrok",
+        surface="portal_hub",
+        node_id="n1",
+        snapshots=[s_a1, s_a2, s_b1],
+        current_pointers=[p_a_cur, p_b_cur],
+        query=q_two,
+        as_of_utc=AS_OF,
+    )
+    assert rep_ptr_ok["verdict"] == "snapshot_asof_verified"
+    assert rep_ptr_ok["claim_blocked"] is False
+
+    # 2a. Noop write event with unbound digests (sha256:000...) -> blocked!
+    zero_dig = "sha256:" + "0" * 64
+    q_diff_same = snp.build_asof_query(
+        query_id="q-noop-d",
+        query_mode="diff_snapshots",
+        sources=["src-alpha"],
+        diff_source_id="src-alpha",
+        diff_from_snapshot_id="snap-a2",
+        diff_to_snapshot_id="snap-a2",
+    )
+    we_unbound = snp.build_write_event(
+        source_id="src-alpha",
+        write_id="w-unbound",
+        before_digest=zero_dig,
+        after_digest=zero_dig,
+        previous_snapshot_id="snap-a2",
+        resulting_snapshot_id="snap-a2",
+        snapshot_created=False,
+        recorded_at_utc=T3,
+    )
+    rep_unb = snp.evaluate_snapshot_asof(
+        run_id="r-unb", surface="portal_hub", node_id="n1", snapshots=[s_a1, s_a2], write_events=[we_unbound], query=q_diff_same, as_of_utc=AS_OF
+    )
+    assert rep_unb["verdict"] == "blocked_snapshot_violation"
+    assert "write_event_digest_mismatch_refused" in rep_unb["refusals"]
+    assert rep_unb["denominator"]["noop_write_count"] == 0
+
+    # 2b. Noop write event missing previous_snapshot_id -> unknown_incomplete!
+    we_noprev = snp.build_write_event(
+        source_id="src-alpha",
+        write_id="w-noprev",
+        before_digest=s_a2["snapshot_digest"],
+        after_digest=s_a2["snapshot_digest"],
+        previous_snapshot_id=None,
+        resulting_snapshot_id=None,
+        snapshot_created=False,
+        recorded_at_utc=T3,
+    )
+    rep_np = snp.evaluate_snapshot_asof(
+        run_id="r-np", surface="portal_hub", node_id="n1", snapshots=[s_a1, s_a2], write_events=[we_noprev], query=q_diff_same, as_of_utc=AS_OF
+    )
+    assert rep_np["verdict"] == "unknown_incomplete"
+    assert "unbound_write_event_digest" in rep_np["reasons"]
+
+    # 2c. Changed write event whose before/after digest mismatches snapshot -> blocked!
+    we_ch_bad = snp.build_write_event(
+        source_id="src-alpha",
+        write_id="w-ch-bad",
+        before_digest=zero_dig,
+        after_digest=s_a2["snapshot_digest"],
+        previous_snapshot_id="snap-a1",
+        resulting_snapshot_id="snap-a2",
+        snapshot_created=True,
+        recorded_at_utc=T2,
+    )
+    rep_cb = snp.evaluate_snapshot_asof(
+        run_id="r-cb", surface="portal_hub", node_id="n1", snapshots=[s_a1, s_a2], write_events=[we_ch_bad], query=q_diff_same, as_of_utc=AS_OF
+    )
+    assert rep_cb["verdict"] == "blocked_snapshot_violation"
+    assert "write_event_digest_mismatch_refused" in rep_cb["refusals"]
+
+    # 2d. Benign control: noop write event bound to standing snapshot -> snapshot_noop_verified!
+    we_ok = snp.build_write_event(
+        source_id="src-alpha",
+        write_id="w-ok",
+        before_digest=s_a2["snapshot_digest"],
+        after_digest=s_a2["snapshot_digest"],
+        previous_snapshot_id="snap-a2",
+        resulting_snapshot_id="snap-a2",
+        snapshot_created=False,
+        recorded_at_utc=T3,
+    )
+    rep_we_ok = snp.evaluate_snapshot_asof(
+        run_id="r-weok", surface="portal_hub", node_id="n1", snapshots=[s_a1, s_a2], write_events=[we_ok], query=q_diff_same, as_of_utc=AS_OF
+    )
+    assert rep_we_ok["verdict"] == "snapshot_noop_verified"
+    assert rep_we_ok["no_new_snapshot"] is True
+    assert rep_we_ok["claim_blocked"] is False
+
+    # 3. No-source re-sealed forgery internal cross-checks.
+    # 3a. Inflated age_spread_seconds=99999 caught without source records!
+    f_spread = copy.deepcopy(rep_ptr_ok)
+    f_spread["age_spread_seconds"] = 99999
+    f_spread["evaluation_seal"] = snp.compute_evaluation_seal(f_spread)
+    with pytest.raises(snp.SnapshotAsOfFailure, match="rederivation_mismatch"):
+        snp.export_snapshot_asof_kg_triples(f_spread)
+
+    # 3b. snapshot_record_count=0 with resolved snapshots caught without source records!
+    f_sc0 = copy.deepcopy(rep_ptr_ok)
+    f_sc0["denominator"]["snapshot_record_count"] = 0
+    f_sc0["evaluation_seal"] = snp.compute_evaluation_seal(f_sc0)
+    with pytest.raises(snp.SnapshotAsOfFailure, match="rederivation_mismatch"):
+        snp.export_snapshot_asof_kg_triples(f_sc0)
+
+    # 3c. snapshot_record_count exceeding policy.max_snapshots caught without source records!
+    f_sc_huge = copy.deepcopy(rep_ptr_ok)
+    f_sc_huge["denominator"]["snapshot_record_count"] = 999
+    f_sc_huge["evaluation_seal"] = snp.compute_evaluation_seal(f_sc_huge)
+    with pytest.raises(snp.SnapshotAsOfFailure, match="rederivation_mismatch"):
+        snp.export_snapshot_asof_kg_triples(f_sc_huge)
+
+    # 3d. Forged stale created_at_utc with is_stale=False caught without source records!
+    f_stale_ts = copy.deepcopy(rep_ptr_ok)
+    f_stale_ts["source_resolutions"][0]["created_at_utc"] = T_OLD
+    f_stale_ts["evaluation_seal"] = snp.compute_evaluation_seal(f_stale_ts)
+    with pytest.raises(snp.SnapshotAsOfFailure, match="rederivation_mismatch"):
+        snp.export_snapshot_asof_kg_triples(f_stale_ts)
+
+    # 3e. Missing pointer on verified at_time report caught without source records!
+    f_nopt = copy.deepcopy(rep_ptr_ok)
+    f_nopt["source_resolutions"][0]["current_pointer_snapshot_id"] = None
+    f_nopt["evaluation_seal"] = snp.compute_evaluation_seal(f_nopt)
+    with pytest.raises(snp.SnapshotAsOfFailure, match="rederivation_mismatch"):
+        snp.export_snapshot_asof_kg_triples(f_nopt)
+
+    # 3f. Within-policy inflated snapshot_record_count=99 / ghost snapshot_id / swapped query_id:
+    # caught by source re-derivation, explicitly labeled seal_and_shape_only_not_source_rederived otherwise.
+    f_sc99 = copy.deepcopy(rep_ptr_ok)
+    f_sc99["denominator"]["snapshot_record_count"] = 99
+    f_sc99["evaluation_seal"] = snp.compute_evaluation_seal(f_sc99)
+    proj_ns = snp.project_to_portal_hub(f_sc99)
+    assert proj_ns["export_verification"] == "seal_and_shape_only_not_source_rederived"
+    assert proj_ns["source_binding_verified"] is False
+    with pytest.raises(snp.SnapshotAsOfFailure, match="rederivation_mismatch"):
+        snp.verify_snapshot_asof(
+            f_sc99,
+            run_id="r-ptrok",
+            surface="portal_hub",
+            node_id="n1",
+            snapshots=[s_a1, s_a2, s_b1],
+            current_pointers=[p_a_cur, p_b_cur],
+            query=q_two,
+            as_of_utc=AS_OF,
+        )
+    # Limitation is declared in writing.
+    assert any("inflated snapshot_record_count" in lim for lim in snp.SNAPSHOT_ASOF_LIMITATIONS)

@@ -182,7 +182,7 @@ SNAPSHOT_ASOF_LIMITATIONS: tuple[str, ...] = (
     "absence_claimable is strictly false on every verdict, source resolution, diff audit, projection, and KG triple; missing, expired, or compacted snapshots always resolve to unknown, never silently to current data.",
     "Pure-stdlib offline evaluator only (manifests parsed as inert JSON data, never executed); live_iceberg_rest_catalog, live_delta_transaction_log, live_nessie_branch_catalog, live_spark_time_travel_query, and live_kafka_compacted_topic_log are de-scoped pending a separate bounds decision.",
     "No Spark, Presto/Trino, Kafka, Iceberg, Nessie, Flink, Delta Lake, or watsonx dependency or code is adopted; snapshot-per-write and atomic pointer commit semantics are evaluated purely as offline receipts.",
-    "No-source verify/projection paths are explicitly labeled seal_and_shape_only_not_source_rederived (source_binding_verified=false) and never promoted to source_rederived.",
+    "No-source verify/projection paths are explicitly labeled seal_and_shape_only_not_source_rederived (source_binding_verified=false) and never promoted to source_rederived. Internal cross-checks verify age_spread_seconds, mixed_age_sources, source_resolutions freshness/pointer presence, diff_audit counts, denominator bounds against policy ceilings, and minimum snapshot_record_count; however, within policy bounds, a self-consistently re-sealed no-source forgery carrying an inflated snapshot_record_count (above the referenced resolution/diff minimum), a valid-format fresh forged created_at_utc, a ghost snapshot_id, or a swapped query_id/declared_scope cannot be distinguished without source records (source re-derivation rejects all of them).",
     "Identifier-shaped entry keys (emails, user@host, extended-TLD hostnames, /home/<user>/, /Users/<user>/, Windows user paths, URLs, MACs, UUIDs, SSNs, phones, IPs) are refused (identifier_shaped_entry_key_refused) and redacted across report, KG triples, and projections.",
     "max_sources is bounded to [1, 256], max_snapshots to [1, 1024], max_entries_per_snapshot to [1, 10000], max_write_events to [1, 1024], max_record_age_seconds to [60, 604800]; null policy resolves strictly to bounded DEFAULT_POLICY (never weaker).",
 )
@@ -1396,6 +1396,17 @@ def evaluate_snapshot_asof(
             contradictions.append(f"no_change_snapshot_fabricated:{src}:{sid}")
 
     # Atomic pointer commit validation (latest pointer per source).
+    active_non_future_by_source: dict[str, list[tuple[datetime | None, dict[str, Any]]]] = {}
+    for s in norm_snaps:
+        if s["status"] != "active":
+            continue
+        s_dt_opt: datetime | None = None
+        if s["created_at_utc"] is not None:
+            s_dt_opt = parse_iso_utc(s["created_at_utc"], "snapshot.created_at_utc")
+            if as_of_dt is not None and (s_dt_opt - as_of_dt).total_seconds() > MAX_FUTURE_SKEW_SECONDS:
+                continue
+        active_non_future_by_source.setdefault(s["source_id"], []).append((s_dt_opt, s))
+
     ptr_by_source: dict[str, dict[str, Any]] = {}
     for p in norm_ptrs:
         src = p["source_id"]
@@ -1422,21 +1433,45 @@ def evaluate_snapshot_asof(
         elif (src, p["snapshot_id"]) not in snap_by_key:
             refusals.append("dangling_current_pointer_refused")
             contradictions.append(f"dangling_current_pointer:{src}:{p['snapshot_id']}")
-        elif p["committed_at_utc"] is not None:
+        else:
             tgt_s = snap_by_key[(src, p["snapshot_id"])]
-            if tgt_s["created_at_utc"] is not None:
+            if p["committed_at_utc"] is not None and tgt_s["created_at_utc"] is not None:
                 p_dt = parse_iso_utc(p["committed_at_utc"], "pointer.committed_at_utc")
                 s_dt = parse_iso_utc(tgt_s["created_at_utc"], "snapshot.created_at_utc")
                 if p_dt < s_dt:
                     broken_parent_chain_count += 1
                     refusals.append("pointer_commit_time_order_refused")
                     contradictions.append(f"pointer_committed_before_snapshot:{src}:{p['snapshot_id']}")
+            if tgt_s["status"] != "active":
+                missing_gate_count += 1
+                reasons.append("stale_current_pointer")
+                contradictions.append(f"pointer_target_not_active:{src}:{p['snapshot_id']}")
+            else:
+                tgt_dt = (
+                    parse_iso_utc(tgt_s["created_at_utc"], "snapshot.created_at_utc")
+                    if tgt_s["created_at_utc"] is not None
+                    else None
+                )
+                newer_id: str | None = None
+                for other_dt, other_s in active_non_future_by_source.get(src, []):
+                    if other_s["snapshot_id"] == tgt_s["snapshot_id"]:
+                        continue
+                    if other_s["parent_id"] == tgt_s["snapshot_id"]:
+                        newer_id = other_s["snapshot_id"]
+                        break
+                    if tgt_dt is not None and other_dt is not None and other_dt > tgt_dt:
+                        newer_id = other_s["snapshot_id"]
+                        break
+                if newer_id is not None:
+                    missing_gate_count += 1
+                    reasons.append("stale_current_pointer")
+                    contradictions.append(f"stale_current_pointer:{src}:{p['snapshot_id']}<{newer_id}")
         if p["previous_snapshot_id"] is not None and (src, p["previous_snapshot_id"]) not in snap_by_key:
             broken_parent_chain_count += 1
             refusals.append("broken_pointer_history_refused")
             contradictions.append(f"missing_previous_pointer_snapshot:{src}:{p['previous_snapshot_id']}")
 
-    # Write-event no-change discipline validation.
+    # Write-event no-change discipline and digest-binding validation.
     for w in norm_writes:
         src = w["source_id"]
         if w["recorded_at_utc"] is not None and as_of_dt is not None:
@@ -1452,9 +1487,28 @@ def evaluate_snapshot_asof(
                 no_change_snapshot_fabricated_count += 1
                 refusals.append("no_change_snapshot_fabricated_refused")
                 contradictions.append(f"no_change_write_created_snapshot:{src}:{w['write_id']}")
+            elif w["previous_snapshot_id"] is None:
+                missing_gate_count += 1
+                reasons.append("unbound_write_event_digest")
+                contradictions.append(f"noop_write_missing_previous_snapshot:{src}:{w['write_id']}")
+            elif (src, w["previous_snapshot_id"]) not in snap_by_key:
+                refusals.append("dangling_write_snapshot_refused")
+                contradictions.append(f"missing_noop_write_snapshot:{src}:{w['previous_snapshot_id']}")
             else:
-                noop_write_count += 1
-                no_new_snapshot = True
+                prev_snap = snap_by_key[(src, w["previous_snapshot_id"])]
+                if prev_snap["snapshot_digest"] is None:
+                    missing_gate_count += 1
+                    reasons.append("unbound_write_event_digest")
+                    contradictions.append(f"noop_write_standing_digest_missing:{src}:{w['write_id']}")
+                elif (
+                    prev_snap["snapshot_digest"] != w["before_digest"]
+                    or prev_snap["snapshot_digest"] != w["after_digest"]
+                ):
+                    refusals.append("write_event_digest_mismatch_refused")
+                    contradictions.append(f"noop_write_digest_unbound:{src}:{w['write_id']}")
+                else:
+                    noop_write_count += 1
+                    no_new_snapshot = True
         else:
             if not w["snapshot_created"] or w["resulting_snapshot_id"] is None:
                 refusals.append("changed_write_missing_snapshot_refused")
@@ -1462,6 +1516,20 @@ def evaluate_snapshot_asof(
             elif (src, w["resulting_snapshot_id"]) not in snap_by_key:
                 refusals.append("dangling_write_snapshot_refused")
                 contradictions.append(f"missing_write_resulting_snapshot:{src}:{w['resulting_snapshot_id']}")
+            else:
+                res_snap = snap_by_key[(src, w["resulting_snapshot_id"])]
+                if res_snap["snapshot_digest"] is not None and res_snap["snapshot_digest"] != w["after_digest"]:
+                    refusals.append("write_event_digest_mismatch_refused")
+                    contradictions.append(f"changed_write_after_digest_mismatch:{src}:{w['write_id']}")
+            if w["previous_snapshot_id"] is not None:
+                if (src, w["previous_snapshot_id"]) not in snap_by_key:
+                    refusals.append("dangling_write_snapshot_refused")
+                    contradictions.append(f"missing_write_previous_snapshot:{src}:{w['previous_snapshot_id']}")
+                else:
+                    prev_snap = snap_by_key[(src, w["previous_snapshot_id"])]
+                    if prev_snap["snapshot_digest"] is not None and prev_snap["snapshot_digest"] != w["before_digest"]:
+                        refusals.append("write_event_digest_mismatch_refused")
+                        contradictions.append(f"changed_write_before_digest_mismatch:{src}:{w['write_id']}")
 
     # Resolve query per source (NEVER serve current pointer when snapshot missing/expired/compacted!).
     source_resolutions: list[dict[str, Any]] = []
@@ -1517,6 +1585,13 @@ def evaluate_snapshot_asof(
         if _is_whole_scope(eff_declared_scope) and all_known_sources and not set(all_known_sources).issubset(set(requested_sources)):
             refusals.append("subset_as_catalog_refused")
             contradictions.append("subset_sources_presented_as_whole_catalog")
+
+        if query_mode in ("at_time", "at_version"):
+            for src in requested_sources:
+                if src not in ptr_by_source:
+                    missing_gate_count += 1
+                    reasons.append("missing_current_pointer")
+                    contradictions.append(f"missing_current_pointer:{src}")
 
         if query_mode == "at_time":
             if q_obj["requested_as_of_utc"] is None:
@@ -1893,9 +1968,10 @@ def evaluate_snapshot_asof(
         verdict = "snapshot_partial_incomplete"
         claim_blocked = True
         partial = True
-    elif noop_write_count > 0 and diff_audit["status"] in ("not_requested", "derived_verified") and (
-        diff_audit["status"] == "not_requested" or diff_audit["no_change_diff"]
-    ) and query_mode != "diff_snapshots" and resolved_active_count == 0:
+    elif noop_write_count > 0 and (
+        diff_audit["status"] == "not_requested"
+        or (diff_audit["status"] == "derived_verified" and diff_audit["no_change_diff"] is True)
+    ) and resolved_active_count == 0:
         verdict = "snapshot_noop_verified"
         claim_blocked = False
         partial = False
@@ -2050,10 +2126,18 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
     if report["surface"] not in VALID_SURFACES and report["surface"] != "unknown":
         raise SnapshotAsOfFailure("unsupported_surface", f"invalid surface: {report['surface']!r}")
 
+    as_of_dt_opt: datetime | None = None
     if report["as_of_utc"] is not None:
-        as_of_dt = parse_iso_utc(report["as_of_utc"], "report.as_of_utc")
-        if as_of_dt > datetime.now(timezone.utc) + timedelta(seconds=MAX_FUTURE_SKEW_SECONDS):
+        as_of_dt_opt = parse_iso_utc(report["as_of_utc"], "report.as_of_utc")
+        if as_of_dt_opt > datetime.now(timezone.utc) + timedelta(seconds=MAX_FUTURE_SKEW_SECONDS):
             raise SnapshotAsOfFailure("future_timestamp", "report.as_of_utc exceeds current UTC time")
+
+    if not isinstance(report["query_mode"], str) or (
+        report["query_mode"] not in QUERY_MODES and report["query_mode"] != "unknown"
+    ):
+        raise SnapshotAsOfFailure("rederivation_mismatch", f"invalid query_mode: {report['query_mode']!r}")
+    if report["query_id"] != "unknown":
+        _check_clean_id(report["query_id"], "report.query_id")
 
     denom = report["denominator"]
     if not isinstance(denom, Mapping) or set(denom.keys()) != REQUIRED_DENOMINATOR_KEYS:
@@ -2061,10 +2145,26 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
     for dk, dv in denom.items():
         _require_strict_int(dv, f"denominator.{dk}", lo=0)
 
+    if denom["snapshot_record_count"] > eff_policy["max_snapshots"]:
+        raise SnapshotAsOfFailure("rederivation_mismatch", "snapshot_record_count exceeds policy.max_snapshots")
+    if denom["pointer_record_count"] > eff_policy["max_sources"]:
+        raise SnapshotAsOfFailure("rederivation_mismatch", "pointer_record_count exceeds policy.max_sources")
+    if denom["write_event_count"] > eff_policy["max_write_events"]:
+        raise SnapshotAsOfFailure("rederivation_mismatch", "write_event_count exceeds policy.max_write_events")
+    if denom["requested_source_count"] > eff_policy["max_sources"]:
+        raise SnapshotAsOfFailure("rederivation_mismatch", "requested_source_count exceeds policy.max_sources")
+    if denom["noop_write_count"] > denom["write_event_count"]:
+        raise SnapshotAsOfFailure("rederivation_mismatch", "noop_write_count exceeds write_event_count")
+    if denom["noop_write_count"] > 0 and report["no_new_snapshot"] is not True:
+        raise SnapshotAsOfFailure("rederivation_mismatch", "noop_write_count > 0 requires no_new_snapshot=true")
+
     sr_list = report["source_resolutions"]
     if not isinstance(sr_list, list):
         raise SnapshotAsOfFailure("type_error", "report.source_resolutions must be a list")
-    c_act = c_unk = 0
+    c_act = c_unk = c_exp = c_miss = 0
+    seen_sr_sources: set[str] = set()
+    known_snap_keys: set[tuple[str, str]] = set()
+    resolved_ts: list[datetime] = []
     for sr in sr_list:
         if not isinstance(sr, Mapping):
             raise SnapshotAsOfFailure("type_error", "source_resolution must be a mapping")
@@ -2072,10 +2172,45 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
             raise SnapshotAsOfFailure("invariant_violation", "source_resolution.absence_claimable must be false")
         if sr.get("served_current_fallback") is not False:
             raise SnapshotAsOfFailure("invariant_violation", "source_resolution.served_current_fallback must be false")
-        if sr.get("resolution_status") == "resolved_active":
+        sr_src = _check_clean_id(sr.get("source_id"), "source_resolution.source_id")
+        if sr_src in seen_sr_sources:
+            raise SnapshotAsOfFailure("rederivation_mismatch", f"duplicate source_resolution for {sr_src!r}")
+        seen_sr_sources.add(sr_src)
+        sr_status = sr.get("resolution_status")
+        if sr_status == "resolved_active":
             c_act += 1
+            sid_val = _check_clean_id(sr.get("snapshot_id"), "source_resolution.snapshot_id")
+            known_snap_keys.add((sr_src, sid_val))
+            if sr.get("snapshot_status") != "active":
+                raise SnapshotAsOfFailure("rederivation_mismatch", "resolved_active requires snapshot_status='active'")
+            sdig = _check_opt_sha256(sr.get("snapshot_digest"), "source_resolution.snapshot_digest")
+            if sdig is None:
+                raise SnapshotAsOfFailure("rederivation_mismatch", "resolved_active requires snapshot_digest")
+            if sr.get("row_count") is None:
+                raise SnapshotAsOfFailure("rederivation_mismatch", "resolved_active requires row_count")
+            _require_strict_int(sr.get("row_count"), "source_resolution.row_count", lo=0)
+            if sr.get("created_at_utc") is None:
+                raise SnapshotAsOfFailure("rederivation_mismatch", "resolved_active requires created_at_utc")
+            s_dt = parse_iso_utc(sr["created_at_utc"], "source_resolution.created_at_utc")
+            if as_of_dt_opt is not None:
+                if (s_dt - as_of_dt_opt).total_seconds() > MAX_FUTURE_SKEW_SECONDS:
+                    raise SnapshotAsOfFailure("rederivation_mismatch", "resolved_active snapshot timestamp in future")
+                if (as_of_dt_opt - s_dt).total_seconds() > eff_policy["max_record_age_seconds"] and report["is_stale"] is not True:
+                    raise SnapshotAsOfFailure("rederivation_mismatch", "stale resolved_active requires is_stale=true")
+            resolved_ts.append(s_dt)
         else:
             c_unk += 1
+            if sr_status in ("unknown_expired", "unknown_compacted"):
+                c_exp += 1
+                if sr.get("snapshot_id") is not None:
+                    known_snap_keys.add((sr_src, _check_clean_id(sr["snapshot_id"], "source_resolution.snapshot_id")))
+            elif sr_status == "unknown_missing":
+                c_miss += 1
+            elif sr_status == "unknown_status":
+                if sr.get("snapshot_id") is not None:
+                    known_snap_keys.add((sr_src, _check_clean_id(sr["snapshot_id"], "source_resolution.snapshot_id")))
+            else:
+                raise SnapshotAsOfFailure("rederivation_mismatch", f"invalid resolution_status: {sr_status!r}")
     if report["query_mode"] in ("at_time", "at_version"):
         if (
             len(sr_list) != denom["requested_source_count"]
@@ -2083,16 +2218,57 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
             or c_unk != denom["resolved_unknown_count"]
         ):
             raise SnapshotAsOfFailure("rederivation_mismatch", "source_resolutions disagree with denominator")
+        if denom["expired_or_compacted_count"] < c_exp or denom["missing_snapshot_count"] < c_miss:
+            raise SnapshotAsOfFailure("rederivation_mismatch", "source_resolution unknown breakdown disagrees with denominator")
     elif report["query_mode"] == "diff_snapshots":
         if c_act != denom["resolved_active_count"] or c_unk != denom["resolved_unknown_count"] or len(sr_list) != 0:
             raise SnapshotAsOfFailure("rederivation_mismatch", "diff_snapshots must not carry source_resolutions")
+
+    if len(resolved_ts) >= 2:
+        expected_spread = int((max(resolved_ts) - min(resolved_ts)).total_seconds())
+        expected_mixed = expected_spread > 0
+        if report["age_spread_seconds"] != expected_spread:
+            raise SnapshotAsOfFailure(
+                "rederivation_mismatch",
+                f"age_spread_seconds={report['age_spread_seconds']} != derived {expected_spread}",
+            )
+        if report["mixed_age_sources"] != expected_mixed:
+            raise SnapshotAsOfFailure("rederivation_mismatch", "mixed_age_sources disagrees with resolved timestamps")
+        if expected_mixed and report["single_instant_consistent"] is not False:
+            raise SnapshotAsOfFailure("rederivation_mismatch", "mixed_age_sources requires single_instant_consistent=false")
+        if expected_mixed and "mixed_age_sources_named" not in report["caveats"]:
+            raise SnapshotAsOfFailure("rederivation_mismatch", "mixed_age_sources requires mixed_age_sources_named caveat")
+    else:
+        if report["age_spread_seconds"] != 0:
+            raise SnapshotAsOfFailure(
+                "rederivation_mismatch",
+                f"age_spread_seconds={report['age_spread_seconds']} must be 0 with <2 resolved timestamps",
+            )
+        if report["mixed_age_sources"] is not False:
+            raise SnapshotAsOfFailure("rederivation_mismatch", "mixed_age_sources must be false with <2 resolved timestamps")
 
     da = report["diff_audit"]
     if not isinstance(da, Mapping) or set(da.keys()) != REQUIRED_DIFF_AUDIT_KEYS:
         raise SnapshotAsOfFailure("missing_report_fields", "report.diff_audit missing/unknown keys")
     if da["absence_claimable"] is not False:
         raise SnapshotAsOfFailure("invariant_violation", "diff_audit.absence_claimable must be false")
+    valid_da_statuses = {
+        "not_requested",
+        "derived_verified",
+        "unknown_incomplete_spec",
+        "unknown_missing_snapshot",
+        "unknown_expired_or_compacted",
+        "unknown_missing_entries",
+        "unknown_unreconciled",
+    }
+    if da["status"] not in valid_da_statuses:
+        raise SnapshotAsOfFailure("rederivation_mismatch", f"invalid diff_audit.status: {da['status']!r}")
     if da["status"] == "derived_verified":
+        da_src = _check_clean_id(da.get("source_id"), "diff_audit.source_id")
+        da_from = _check_clean_id(da.get("from_snapshot_id"), "diff_audit.from_snapshot_id")
+        da_to = _check_clean_id(da.get("to_snapshot_id"), "diff_audit.to_snapshot_id")
+        known_snap_keys.add((da_src, da_from))
+        known_snap_keys.add((da_src, da_to))
         if (
             len(da["added_keys"]) != da["added_count"]
             or len(da["removed_keys"]) != da["removed_count"]
@@ -2102,6 +2278,24 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
             or da["reconciled"] is not True
         ):
             raise SnapshotAsOfFailure("rederivation_mismatch", "diff_audit counts fail reconciliation")
+        if da_from == da_to and da["no_change_diff"] is not True:
+            raise SnapshotAsOfFailure("rederivation_mismatch", "same-snapshot diff requires no_change_diff=true")
+        if da["supplied_diff_checked"] is True and da["supplied_diff_matched"] is False and denom["supplied_diff_mismatch_count"] == 0:
+            raise SnapshotAsOfFailure("rederivation_mismatch", "supplied_diff mismatch not counted in denominator")
+    elif da["status"] == "unknown_expired_or_compacted":
+        c_exp += 1
+    elif da["status"] in ("unknown_missing_snapshot",):
+        c_miss += 1
+
+    if denom["snapshot_record_count"] < len(known_snap_keys):
+        raise SnapshotAsOfFailure(
+            "rederivation_mismatch",
+            f"snapshot_record_count={denom['snapshot_record_count']} < referenced snapshots {len(known_snap_keys)}",
+        )
+    if denom["expired_or_compacted_count"] > c_exp and report["verdict"] == "snapshot_asof_verified":
+        raise SnapshotAsOfFailure("rederivation_mismatch", "expired_or_compacted_count disagrees with audits")
+    if denom["missing_snapshot_count"] > c_miss and report["verdict"] == "snapshot_asof_verified":
+        raise SnapshotAsOfFailure("rederivation_mismatch", "missing_snapshot_count disagrees with audits")
 
     if report["mixed_age_sources"] and report["single_instant_consistent"]:
         raise SnapshotAsOfFailure("rederivation_mismatch", "mixed_age_sources cannot set single_instant_consistent=true")
@@ -2117,6 +2311,10 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
             report["claim_blocked"] is not False
             or report["partial"] is not False
             or report["is_stale"] is not False
+            or report["query_mode"] not in QUERY_MODES
+            or report["query_id"] == "unknown"
+            or report["surface"] not in VALID_SURFACES
+            or report["as_of_utc"] is None
             or report["refusals"]
             or denom["unsealed_record_count"] > 0
             or denom["missing_gate_count"] > 0
@@ -2127,11 +2325,20 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
             or denom["future_snapshot_count"] > 0
             or denom["no_change_snapshot_fabricated_count"] > 0
             or denom["supplied_diff_mismatch_count"] > 0
+            or "missing_current_pointer" in report["reasons"]
+            or "stale_current_pointer" in report["reasons"]
             or "declared_total_sources_mismatch" in report["reasons"]
             or "whole_scope_missing_denominator" in report["reasons"]
             or (
                 report["declared_total_sources"] is not None
                 and report["declared_total_sources"] != denom["requested_source_count"]
+            )
+            or (
+                report["query_mode"] in ("at_time", "at_version")
+                and (
+                    denom["pointer_record_count"] < denom["requested_source_count"]
+                    or any(sr.get("current_pointer_snapshot_id") is None for sr in sr_list)
+                )
             )
         ):
             raise SnapshotAsOfFailure("rederivation_mismatch", "snapshot_asof_verified invariants violated")
@@ -2139,9 +2346,26 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
         if (
             report["claim_blocked"] is not False
             or report["partial"] is not False
+            or report["is_stale"] is not False
             or report["no_new_snapshot"] is not True
+            or report["query_mode"] not in QUERY_MODES
+            or report["query_id"] == "unknown"
+            or report["surface"] not in VALID_SURFACES
+            or report["as_of_utc"] is None
             or denom["noop_write_count"] == 0
+            or denom["unsealed_record_count"] > 0
+            or denom["missing_gate_count"] > 0
+            or denom["resolved_unknown_count"] > 0
+            or denom["expired_or_compacted_count"] > 0
+            or denom["missing_snapshot_count"] > 0
+            or denom["broken_parent_chain_count"] > 0
+            or denom["future_snapshot_count"] > 0
+            or denom["no_change_snapshot_fabricated_count"] > 0
+            or denom["supplied_diff_mismatch_count"] > 0
+            or "missing_current_pointer" in report["reasons"]
+            or "stale_current_pointer" in report["reasons"]
             or report["refusals"]
+            or (da["status"] != "not_requested" and (da["status"] != "derived_verified" or da["no_change_diff"] is not True))
         ):
             raise SnapshotAsOfFailure("rederivation_mismatch", "snapshot_noop_verified invariants violated")
     elif report["claim_blocked"] is not True or report["partial"] is not True:

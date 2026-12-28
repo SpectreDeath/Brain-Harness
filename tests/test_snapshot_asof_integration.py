@@ -61,9 +61,10 @@ def test_fixture_matches_synth_and_all_verdicts_honest() -> None:
     assert by_id["run-b-asof-mixed-age-named"]["single_instant_consistent"] is False
     assert by_id["run-b-asof-mixed-age-named"]["age_spread_seconds"] == 900
 
-    assert by_id["run-c-noop-write-no-new-snapshot"]["verdict"] == "snapshot_asof_verified"
+    assert by_id["run-c-noop-write-no-new-snapshot"]["verdict"] == "snapshot_noop_verified"
     assert by_id["run-c-noop-write-no-new-snapshot"]["no_new_snapshot"] is True
     assert by_id["run-c-noop-write-no-new-snapshot"]["diff_audit"]["no_change_diff"] is True
+    assert by_id["run-c-noop-write-no-new-snapshot"]["surfaces"]["portal_hub"]["noop_write_confirmed"] is True
 
     assert by_id["run-d-partial-source-total-mismatch"]["verdict"] == "snapshot_partial_incomplete"
     assert by_id["run-d-partial-source-total-mismatch"]["claim_blocked"] is True
