@@ -151,8 +151,8 @@ BACKGROUND_JOB_LIFECYCLE_LIMITATIONS: tuple[str, ...] = (
     "Exposure inventory cross-check operates against declared port_exposure_audit.listener/1 records supplied in exposure_inventory; when omitted, cross-check status is honestly not_supplied (never fabricated clean).",
     "No-source verify/projection paths are explicitly labeled seal_and_shape_only_not_source_rederived (source_binding_verified=false) and never promoted to source_rederived.",
     "max_jobs is bounded to [1, 256], max_sessions to [1, 256], max_events to [1, 1024], max_env_keys to [1, 128], max_exposure_entries to [1, 512], min_ttl_seconds to [1, 3600], max_ttl_seconds and max_record_age_seconds to [60, 604800]; null policy resolves strictly to bounded DEFAULT_POLICY (never weaker).",
-    "Unmanaged detach patterns (nohup, disown, setsid, daemonize/daemonise/daemon, screen, tmux, systemd-run, start-stop-daemon, double-fork, trailing '&', and separator/case variants) are treated uniformly: flagged, caveated, and refused (never jobs_healthy_verified).",
-    "Identifiers (emails, /home/<user> or /Users/<user> or C:\\Users\\<user> paths, hostnames/FQDNs, IPs, URLs, MACs, UUIDs, SSNs, phones, serials) in job/session/run labels or working_dir_shape are masked on every surface (report, CLI, KG, projections) and refused (never jobs_healthy_verified); verifier rejects unmasked surviving identifiers.",
+    "Unmanaged detach patterns (nohup, disown, setsid, daemonize/daemonise/daemon, screen, tmux, systemd-run, start-stop-daemon, double-fork, cron/crontab/cronjob, fork, detach, spawn, pm2, at scheduler forms, trailing '&', and separator/case variants) are treated uniformly: flagged, caveated, and refused (never jobs_healthy_verified).",
+    "Identifiers (emails, user@host, /home/<user> or /Users/<user> or C:\\Users\\<user> paths, hostnames/FQDNs including extended-TLD hosts, IPs, URLs, MACs, UUIDs, SSNs, phones, serials) in job/session/run labels or working_dir_shape are masked on every surface (report, CLI, KG, projections) and refused (never jobs_healthy_verified); verifier rejects unmasked surviving identifiers.",
 )
 
 _SAFE_ID_RX = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/#-]{0,127}$")
@@ -169,7 +169,11 @@ _CAMEL_BOUNDARY_RX = re.compile(r"([a-z0-9])([A-Z])")
 _UNMANAGED_DETACH_RX = re.compile(
     r"(?:\bnohup\b|\bdisown\b|\bsetsid\b|\bdaemon(?:iz(?:e|ed|es|ing)|is(?:e|ed|es|ing))?\b"
     r"|\bscreen\b|\btmux\b|\bsystemd[\s_-]*run\b|\bstart[\s_-]*stop[\s_-]*daemon\b"
-    r"|\bdouble[\s_-]*fork\b|&\s*$)",
+    r"|\bdouble[\s_-]*fork\b|\bcron(?:tab|job|d)?\b|\bfork(?:ed|ing|s)?\b"
+    r"|\bdetach(?:ed|ing|es)?\b|\bspawn(?:ed|ing|s)?\b|\bpm2\b"
+    r"|\batd\b|\batq\b|\batrm\b|\b(?:via|with|using|under|launch|schedule|run)\s+at\b"
+    r"|\bat\s+(?:now|\d{1,2}:\d{2}|midnight|noon|tomorrow|job|batch|[a-z0-9_-]*worker)\b"
+    r"|&\s*$)",
     re.IGNORECASE,
 )
 _BJL_OWN_SEAL_RX = re.compile(r"^(?:bjlpl|bjlss|bjljb|bjlev|bjlrp|pels|sha256):[0-9a-f]{64}$")
@@ -177,12 +181,15 @@ _MASKED_ID_TAG_RX = re.compile(r"^\[MASKED_IDENTIFIER:[a-z0-9_]+\]$")
 _BJL_IDENTIFIER_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("url_authority", re.compile(r"https?://[^\s/\"'<>]+")),
     ("email", re.compile(r"(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}(?![A-Za-z0-9])")),
+    ("user_at_host", re.compile(r"(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z][A-Za-z0-9-]{1,62}(?:\.[A-Za-z0-9-]{1,63})*(?![A-Za-z0-9._-])")),
     (
         "hostname",
         re.compile(
             r"(?<![A-Za-z0-9._-])[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?"
             r"(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*"
-            r"\.(?:corp\.local|home\.arpa|local|internal|lan|corp|arpa|com|net|org|io|dev|co|gov|edu|cloud|svc|cluster|k8s)"
+            r"\.(?:corp\.local|home\.arpa|local|internal|lan|corp|arpa|com|net|org|io|dev|co|gov|edu|cloud|svc|cluster|k8s"
+            r"|xyz|app|me|info|biz|site|online|tech|prod|staging|test|box|host|node|vm|srv|home|lab|edge|int|priv|mgmt"
+            r"|systems|network|services|digital|space|live|run|top|club|pro|vip|shop|store|blog|news|link|work|team|plus|one|zone|domain)"
             r"(?![A-Za-z0-9.-])",
             re.IGNORECASE,
         ),
@@ -530,7 +537,7 @@ def has_unmanaged_detach_pattern(text: str) -> bool:
     if _UNMANAGED_DETACH_RX.search(camel_split):
         return True
     norm = re.sub(r"[\s_-]+", "", text.lower())
-    return any(tok in norm for tok in ("systemdrun", "startstopdaemon", "doublefork", "daemonize", "daemonise"))
+    return any(tok in norm for tok in ("systemdrun", "startstopdaemon", "doublefork", "daemonize", "daemonise", "cronjob", "crontab"))
 
 
 def _is_valid_ipv6_token(token: str) -> bool:

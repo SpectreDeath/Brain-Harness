@@ -616,3 +616,184 @@ def test_lineage_integrity_unsealed_duplicates_and_nosource_crosscheck() -> None
     )
     assert rep_null["verdict"] == "unknown_incomplete"
     assert rep_null["is_stale"] is True
+
+
+def test_medallion3_item0_denominator_lineage_gate_alias_and_minor_residuals() -> None:
+    recs = _full_chain()
+
+    # 1a. Whole-scope without declared_total_datasets must NOT complete.
+    for sc in ("fleetwide", "fleet-wide", "all_datasets", "all"):
+        rep_ws = ttp.evaluate_trust_tier_promotion(
+            run_id="r-ws-nodenom",
+            surface="portal_hub",
+            node_id="n1",
+            records=recs,
+            current_source_digests={"ds-alpha": SRC_DIG_A},
+            as_of_utc=AS_OF,
+            declared_total_datasets=None,
+            declared_scope=sc,
+        )
+        assert rep_ws["verdict"] == "unknown_incomplete", sc
+        assert rep_ws["claim_blocked"] is True
+        assert rep_ws["all_declared_datasets_included"] is False
+        assert "whole_scope_missing_denominator" in rep_ws["reasons"]
+        assert "whole_scope_missing_denominator" in rep_ws["contradictions"]
+
+    # 1b. Inverse denominator mismatch: declared=1 with 2 datasets present must NOT complete.
+    r2 = _raw_rec(record_id="rec-raw-2", dataset_id="ds-beta")
+    v2 = _val_rec(r2["record_seal"], record_id="rec-val-2", dataset_id="ds-beta")
+    c2 = _con_rec(v2["record_seal"], record_id="rec-con-2", dataset_id="ds-beta")
+    rep_inv = ttp.evaluate_trust_tier_promotion(
+        run_id="r-inv-denom",
+        surface="portal_hub",
+        node_id="n1",
+        records=recs + [r2, v2, c2],
+        as_of_utc=AS_OF,
+        declared_total_datasets=1,
+    )
+    assert rep_inv["verdict"] == "blocked_tier_promotion_violation"
+    assert rep_inv["claim_blocked"] is True
+    assert rep_inv["all_declared_datasets_included"] is False
+    assert "denominator_reconciliation_refused" in rep_inv["refusals"]
+
+    # Benign control: declared=2 with 2 present still completes.
+    rep_eq = ttp.evaluate_trust_tier_promotion(
+        run_id="r-eq-denom",
+        surface="portal_hub",
+        node_id="n1",
+        records=recs + [r2, v2, c2],
+        as_of_utc=AS_OF,
+        declared_total_datasets=2,
+        declared_scope="fleetwide",
+    )
+    assert rep_eq["verdict"] == "tier_promotion_complete_verified"
+    assert rep_eq["all_declared_datasets_included"] is True
+
+    # 2a. Batch mismatch down the lineage chain blocked.
+    r = _raw_rec(batch_id="batch-001")
+    v_b = ttp.build_tier_record(
+        record_id="rec-val-bm",
+        dataset_id="ds-alpha",
+        declared_tier="validated",
+        source_digest=SRC_DIG_A,
+        batch_id="batch-999",
+        transform_id="validate-silver",
+        transform_version="1.0.0",
+        recorded_at_utc=T_VAL,
+        parent_record_seal=r["record_seal"],
+        rows_in=100,
+        rows_out=90,
+        rows_quarantined=6,
+        rows_deduped=4,
+        schema_typed=True,
+        schema_digest=SCHEMA_DIG,
+        dedupe_rule="subject_id+event_id",
+        quarantine_accounted=True,
+        unique_key_count=90,
+    )
+    rep_bm = ttp.evaluate_trust_tier_promotion(
+        run_id="r-bm", surface="portal_hub", node_id="n1", records=[r, v_b], as_of_utc=AS_OF
+    )
+    assert rep_bm["verdict"] == "blocked_tier_promotion_violation"
+    assert "lineage_batch_mismatch_refused" in rep_bm["refusals"]
+
+    # 2b. Child recorded before parent blocked.
+    v_early = _val_rec(r["record_seal"], recorded_at_utc="2026-12-28T11:40:00Z")
+    rep_ce = ttp.evaluate_trust_tier_promotion(
+        run_id="r-ce", surface="portal_hub", node_id="n1", records=[r, v_early], as_of_utc=AS_OF
+    )
+    assert rep_ce["verdict"] == "blocked_tier_promotion_violation"
+    assert "lineage_timestamp_order_refused" in rep_ce["refusals"]
+
+    # 2c. Ingested after recorded blocked.
+    r_inv_ts = _raw_rec(ingested_at_utc="2026-12-28T11:55:00Z", recorded_at_utc="2026-12-28T11:50:00Z")
+    rep_it = ttp.evaluate_trust_tier_promotion(
+        run_id="r-it", surface="portal_hub", node_id="n1", records=[r_inv_ts], as_of_utc=AS_OF
+    )
+    assert rep_it["verdict"] == "blocked_tier_promotion_violation"
+    assert "lineage_timestamp_order_refused" in rep_it["refusals"]
+
+    # 3a. No-op / TODO dedupe rules downgrade (never validated/complete).
+    for bad_rule in ("none", "skip", "TODO", "TBD", "placeholder", "no_dedupe", "bypass"):
+        v_nr = _val_rec(r["record_seal"], dedupe_rule=bad_rule)
+        rep_nr = ttp.evaluate_trust_tier_promotion(
+            run_id="r-nr", surface="portal_hub", node_id="n1", records=[r, v_nr], as_of_utc=AS_OF
+        )
+        assert rep_nr["verdict"] == "unknown_incomplete", bad_rule
+        assert rep_nr["record_audits"][1]["derived_tier"] == "unknown"
+        assert "noop_dedupe_rule" in rep_nr["record_audits"][1]["flags"]
+
+    # 3b. Absent unique_key_count on validated downgrades to unknown.
+    v_nuk = _val_rec(r["record_seal"], unique_key_count=None)
+    rep_nuk = ttp.evaluate_trust_tier_promotion(
+        run_id="r-nuk", surface="portal_hub", node_id="n1", records=[r, v_nuk], as_of_utc=AS_OF
+    )
+    assert rep_nuk["verdict"] == "unknown_incomplete"
+    assert "missing_unique_key_count" in rep_nuk["record_audits"][1]["flags"]
+
+    # 3c. Consumption unique_key_count=1 with rows_out=90 blocked.
+    v_ok = _val_rec(r["record_seal"])
+    c_deg = ttp.build_tier_record(
+        record_id="rec-con-deg",
+        dataset_id="ds-alpha",
+        declared_tier="consumption",
+        source_digest=SRC_DIG_A,
+        batch_id="batch-001",
+        transform_id="aggregate-gold",
+        transform_version="1.0.0",
+        recorded_at_utc=T_CON,
+        parent_record_seal=v_ok["record_seal"],
+        rows_in=90,
+        rows_out=90,
+        rows_quarantined=0,
+        rows_deduped=0,
+        unique_key_count=1,
+        grain_keys=["subject_id"],
+        metric_definitions=[{"metric_id": "active_count", "definition_digest": METRIC_DIG}],
+    )
+    rep_deg = ttp.evaluate_trust_tier_promotion(
+        run_id="r-deg", surface="portal_hub", node_id="n1", records=[r, v_ok, c_deg], as_of_utc=AS_OF
+    )
+    assert rep_deg["verdict"] == "blocked_tier_promotion_violation"
+    assert "duplicate_inflation_refused" in rep_deg["refusals"]
+
+    # 3d. Tier-alias variants face identical tier-skip gates.
+    for alias in ("gold_tier", "gold-tier", "consumption-ready", "consumption_ready", "tier_gold", "silver_layer"):
+        r_al = _raw_rec(declared_tier=alias)
+        rep_al = ttp.evaluate_trust_tier_promotion(
+            run_id="r-al", surface="portal_hub", node_id="n1", records=[r_al], as_of_utc=AS_OF
+        )
+        assert rep_al["verdict"] == "blocked_tier_promotion_violation", alias
+        assert "tier_skip_refused" in rep_al["refusals"], alias
+
+    # 4a. Extra branch / second consumption blocked (prevents silent double-counting).
+    c_a = _con_rec(v_ok["record_seal"], record_id="rec-con-a")
+    c_b = _con_rec(v_ok["record_seal"], record_id="rec-con-b")
+    rep_br = ttp.evaluate_trust_tier_promotion(
+        run_id="r-br", surface="portal_hub", node_id="n1", records=[r, v_ok, c_a, c_b], as_of_utc=AS_OF
+    )
+    assert rep_br["verdict"] == "blocked_tier_promotion_violation"
+    assert "duplicate_branch_refused" in rep_br["refusals"]
+
+    # 4b. Ghost current_source_digests entry downgrades to unknown_incomplete.
+    rep_gh = ttp.evaluate_trust_tier_promotion(
+        run_id="r-gh",
+        surface="portal_hub",
+        node_id="n1",
+        records=recs,
+        current_source_digests={"ds-alpha": SRC_DIG_A, "ds-ghost": SRC_DIG_A2},
+        as_of_utc=AS_OF,
+        declared_total_datasets=1,
+    )
+    assert rep_gh["verdict"] == "unknown_incomplete"
+    assert "ghost_current_source_digest" in rep_gh["reasons"]
+
+    # 4c. Identifier shapes in source_file refused and never leaked.
+    for sf in ("landing/user@srv01/batch.jsonl", "landing/srv01.xyz/batch.jsonl", "/home/alice/batch.jsonl"):
+        r_sf = _raw_rec(source_file=sf)
+        rep_sf = ttp.evaluate_trust_tier_promotion(
+            run_id="r-sf", surface="portal_hub", node_id="n1", records=[r_sf], as_of_utc=AS_OF
+        )
+        assert rep_sf["verdict"] == "blocked_tier_promotion_violation", sf
+        assert "identifier_leak_refused" in rep_sf["refusals"], sf
+        assert sf not in json.dumps(rep_sf)

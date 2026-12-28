@@ -516,12 +516,16 @@ def test_duplicates_forgery_replay_and_no_source_labeling() -> None:
         ("purpose_label", "Sync for operator@example.org", "operator@example.org"),
         ("purpose_label", "Worker at /home/alice/project", "/home/alice"),
         ("purpose_label", "Ping srv01.corp.local", "srv01.corp.local"),
+        ("purpose_label", "Ping srv01.xyz", "srv01.xyz"),
+        ("purpose_label", "Sync for user@srv01", "user@srv01"),
         ("purpose_label", "Fetch from api.example.com", "api.example.com"),
         ("working_dir_shape", "/home/alice/app", "/home/alice"),
         ("working_dir_shape", "/Users/bob/work", "/Users/bob"),
         ("working_dir_shape", "C:\\Users\\carol\\app", "C:\\Users\\carol"),
         ("working_dir_shape", "/srv/operator@example.org/app", "operator@example.org"),
+        ("working_dir_shape", "/srv/user@srv01/app", "user@srv01"),
         ("working_dir_shape", "/srv/srv01.corp.local/app", "srv01.corp.local"),
+        ("working_dir_shape", "/srv/srv01.xyz/app", "srv01.xyz"),
     ],
 )
 def test_t3os8_identifier_leak_redacted_and_blocked_every_surface(field: str, val: str, leaked: str) -> None:
@@ -566,6 +570,17 @@ def test_t3os8_identifier_leak_redacted_and_blocked_every_surface(field: str, va
         "Launch with systemdRun unit",
         "Launch via start-stop-daemon",
         "Worker double-fork background",
+        "Run via cron worker",
+        "Schedule with crontab",
+        "Launch cronjob sync",
+        "Schedule with at",
+        "Run via at worker",
+        "Trigger at 03:00",
+        "Worker fork child",
+        "Launch detached worker",
+        "Run via detach mode",
+        "Run via spawn worker",
+        "Launch under pm2",
         "Launch worker &",
     ],
 )
@@ -580,3 +595,24 @@ def test_t3os8_detach_synonyms_uniform_caveat_and_refusal(purpose: str) -> None:
     assert "unmanaged_detach_pattern_refused" in r["refusals"]
     assert r["verdict"] == "blocked_job_lifecycle_violation"
     assert r["claim_blocked"] is True
+
+
+def test_t3os8_benign_foreground_jobs_still_pass() -> None:
+    s = _sess("sess-fg", status="active", claimed_job_ids=["job-fg"])
+    for purpose in ("Local doc preview server", "Foreground report builder", "Preview docs at port 8080"):
+        j = _job(
+            "job-fg",
+            owner_session_id="sess-fg",
+            purpose_label=purpose,
+            working_dir_shape="/srv/work/case-a",
+            port=None,
+            protocol=None,
+            ttl_seconds=3600,
+            declared_state="running-claimed",
+        )
+        r = bjl.evaluate_background_job_lifecycle(
+            run_id="r-fg", surface="step_budget", sessions=[s], jobs=[j], as_of_utc=AS_OF
+        )
+        assert r["verdict"] == "jobs_healthy_verified", purpose
+        assert "unmanaged_detach_pattern_refused" not in r["refusals"]
+        assert "identifier_leak_refused" not in r["refusals"]

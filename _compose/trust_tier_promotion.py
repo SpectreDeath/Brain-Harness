@@ -174,11 +174,77 @@ TRUST_TIER_PROMOTION_LIMITATIONS: tuple[str, ...] = (
     "Pure-stdlib offline evaluator only (manifests parsed as inert JSON data, never executed); live_lakehouse_catalog_sync, live_cdc_debezium_connector, live_spark_etl_pipeline, live_iceberg_table_commit, and live_derived_recompute_executor are de-scoped pending a separate bounds decision.",
     "No Spark, Presto/Trino, Kafka, Iceberg, Flink, or watsonx dependency or code is adopted; bronze/silver/gold are evaluated strictly as shape-derived promotion gates (raw/validated/consumption).",
     "Re-promotion invalidation operates on declared current_source_digests and parent lineage digest matching offline; live CDC streaming and automatic incremental recompute execution are de-scoped.",
-    "No-source verify/projection paths are explicitly labeled seal_and_shape_only_not_source_rederived (source_binding_verified=false) and never promoted to source_rederived.",
+    "No-source verify/projection paths are explicitly labeled seal_and_shape_only_not_source_rederived (source_binding_verified=false) and never promoted to source_rederived; a consistently re-sealed no-source scope relabel (e.g. declared_scope changed without source inputs) remains an unkeyed-seal residual (source re-derivation rejects it when source inputs are supplied).",
     "max_datasets is bounded to [1, 256], max_records to [1, 1024], max_rows_per_record to [1, 10000000], max_chain_depth to [1, 16], max_record_age_seconds to [60, 604800]; null policy resolves strictly to bounded DEFAULT_POLICY (never weaker).",
 )
 
 _SAFE_ID_RX = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/#-]{0,127}$")
+_NOOP_DEDUPE_TOKENS: frozenset[str] = frozenset(
+    {
+        "none",
+        "skip",
+        "skipped",
+        "todo",
+        "tbd",
+        "fixme",
+        "na",
+        "null",
+        "nil",
+        "noop",
+        "disabled",
+        "off",
+        "false",
+        "unknown",
+        "placeholder",
+        "pending",
+        "pass",
+        "passthrough",
+        "identity",
+        "ignore",
+        "ignored",
+        "bypass",
+        "nodedupe",
+        "nodedup",
+        "noneneeded",
+    }
+)
+_NOOP_DEDUPE_WORD_TOKENS: frozenset[str] = frozenset({"todo", "tbd", "fixme", "placeholder", "noop"})
+_TIER_NOISE_SUFFIXES: tuple[str, ...] = (
+    "ready",
+    "verified",
+    "certified",
+    "grade",
+    "layer",
+    "level",
+    "stage",
+    "zone",
+    "table",
+    "dataset",
+    "data",
+    "tier",
+)
+_TIER_NOISE_PREFIXES: tuple[str, ...] = ("tier", "stage", "layer", "zone")
+_TTP_IDENTIFIER_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("url_authority", re.compile(r"https?://[^\s/\"'<>]+")),
+    ("email", re.compile(r"(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}(?![A-Za-z0-9])")),
+    ("user_at_host", re.compile(r"(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z][A-Za-z0-9-]{1,62}(?:\.[A-Za-z0-9-]{1,63})*(?![A-Za-z0-9._-])")),
+    (
+        "hostname",
+        re.compile(
+            r"(?<![A-Za-z0-9._-])[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?"
+            r"(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*"
+            r"\.(?:corp\.local|home\.arpa|local|internal|lan|corp|arpa|com|net|org|io|dev|co|gov|edu|cloud|svc|cluster|k8s"
+            r"|xyz|app|me|info|biz|site|online|tech|prod|staging|test|box|host|node|vm|srv|home|lab|edge|int|priv|mgmt"
+            r"|systems|network|services|digital|space|live|run|top|club|pro|vip|shop|store|blog|news|link|work|team|plus|one|zone|domain)"
+            r"(?![A-Za-z0-9.-])",
+            re.IGNORECASE,
+        ),
+    ),
+    ("posix_user_path", re.compile(r"(?:/home/|/Users/)[^/\s\"']+(?:/[^\s\"']*)?")),
+    ("win_user_path", re.compile(r"[A-Za-z]:[\\/]Users[\\/][^\\/\s\"']+(?:[\\/][^\s\"']*)?")),
+    ("ipv4", re.compile(r"(?<![0-9.])(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?![0-9.])")),
+    ("ssn", re.compile(r"(?<![0-9-])\d{3}-\d{2}-\d{4}(?![0-9-])")),
+)
 _SHA256_DIGEST_RX = re.compile(r"^sha256:[0-9a-f]{64}$")
 _POLICY_SEAL_RX = re.compile(r"^ttppl:[0-9a-f]{64}$")
 _RECORD_SEAL_RX = re.compile(r"^ttprc:[0-9a-f]{64}$")
@@ -582,6 +648,51 @@ def _norm_metric_defs(val: Any, field: str) -> list[dict[str, str]] | None:
     return out
 
 
+def _is_noop_dedupe_rule(rule: str) -> bool:
+    norm = _norm_key(rule)
+    if norm in _NOOP_DEDUPE_TOKENS:
+        return True
+    if any(norm.startswith(p) for p in ("skip", "none", "disable", "bypass", "nodedup")):
+        return True
+    words = re.findall(r"[a-z0-9]+", rule.lower())
+    return any(w in _NOOP_DEDUPE_WORD_TOKENS for w in words)
+
+
+def _find_identifier_kinds(text: str) -> list[str]:
+    hits: list[str] = []
+    for kind, rx in _TTP_IDENTIFIER_PATTERNS:
+        if rx.search(text):
+            hits.append(kind)
+    return sorted(set(hits))
+
+
+def _canonicalize_tier_alias(raw: str) -> str:
+    norm = _norm_key(raw)
+    if norm in TIER_ALIASES:
+        return TIER_ALIASES[norm]
+    cur = norm
+    changed = True
+    while changed and cur:
+        changed = False
+        for suf in _TIER_NOISE_SUFFIXES:
+            if cur.endswith(suf) and len(cur) > len(suf):
+                cur = cur[: -len(suf)]
+                changed = True
+                if cur in TIER_ALIASES:
+                    return TIER_ALIASES[cur]
+                break
+        if changed:
+            continue
+        for pre in _TIER_NOISE_PREFIXES:
+            if cur.startswith(pre) and len(cur) > len(pre):
+                cur = cur[len(pre) :]
+                changed = True
+                if cur in TIER_ALIASES:
+                    return TIER_ALIASES[cur]
+                break
+    return "unknown"
+
+
 def _normalize_tier_value(val: Any, field: str) -> tuple[str | None, str]:
     """Return ``(raw_str_or_none, canonical_tier_or_unknown)`` without ever promoting unknown."""
     if val is None:
@@ -590,8 +701,8 @@ def _normalize_tier_value(val: Any, field: str) -> tuple[str | None, str]:
         raise TrustTierPromotionFailure("type_error", f"{field} must be str or null")
     if not val.strip() or len(val) > 64 or any(ord(ch) < 32 or ord(ch) > 126 for ch in val):
         raise TrustTierPromotionFailure("invalid_tier", f"{field} invalid tier text: {val!r}")
-    norm = val.strip().lower()
-    return val.strip(), TIER_ALIASES.get(norm, "unknown")
+    raw = val.strip()
+    return raw, _canonicalize_tier_alias(raw)
 
 
 def build_tier_record(
@@ -1079,6 +1190,32 @@ def evaluate_trust_tier_promotion(
                 r_flags.append("parent_source_digest_changed")
                 reasons.append("upstream_source_digest_changed")
                 reasons.append("repromotion_required")
+            if (
+                parent_obj is not None
+                and parent_obj["batch_id"] is not None
+                and r_obj["batch_id"] is not None
+                and parent_obj["batch_id"] != r_obj["batch_id"]
+            ):
+                r_refusals.append("lineage_batch_mismatch_refused")
+                refusals.append("lineage_batch_mismatch_refused")
+                r_flags.append("parent_batch_id_mismatch")
+                contradictions.append(
+                    f"lineage_batch_mismatch:{dsid}:{rid}:{r_obj['batch_id']}!={parent_obj['batch_id']}"
+                )
+            if (
+                parent_obj is not None
+                and parent_obj["recorded_at_utc"] is not None
+                and r_obj["recorded_at_utc"] is not None
+            ):
+                p_rec_dt = parse_iso_utc(parent_obj["recorded_at_utc"], f"record.{parent_obj['record_id']}.recorded_at_utc")
+                c_rec_dt = parse_iso_utc(r_obj["recorded_at_utc"], f"record.{rid}.recorded_at_utc")
+                if c_rec_dt < p_rec_dt:
+                    r_refusals.append("lineage_timestamp_order_refused")
+                    refusals.append("lineage_timestamp_order_refused")
+                    r_flags.append("child_precedes_parent")
+                    contradictions.append(
+                        f"child_recorded_before_parent:{dsid}:{rid}:{r_obj['recorded_at_utc']}<{parent_obj['recorded_at_utc']}"
+                    )
             if parent_audit["is_stale"] or parent_audit["derived_tier"] == "stale":
                 r_stale = True
                 is_stale = True
@@ -1086,6 +1223,24 @@ def evaluate_trust_tier_promotion(
                 r_flags.append("upstream_tier_stale")
                 reasons.append("stale_upstream_tier")
                 reasons.append("repromotion_required")
+
+        # Ingested-before-recorded ordering on any record that supplies both timestamps.
+        if r_obj["ingested_at_utc"] is not None and r_obj["recorded_at_utc"] is not None:
+            ing_dt_ord = parse_iso_utc(r_obj["ingested_at_utc"], f"record.{rid}.ingested_at_utc")
+            rec_dt_ord = parse_iso_utc(r_obj["recorded_at_utc"], f"record.{rid}.recorded_at_utc")
+            if rec_dt_ord < ing_dt_ord:
+                r_refusals.append("lineage_timestamp_order_refused")
+                refusals.append("lineage_timestamp_order_refused")
+                r_flags.append("recorded_precedes_ingested")
+                contradictions.append(
+                    f"recorded_before_ingested:{dsid}:{rid}:{r_obj['recorded_at_utc']}<{r_obj['ingested_at_utc']}"
+                )
+
+        # Identifier shapes in source_file are refused without leaking the raw value.
+        if r_obj["source_file"] is not None and _find_identifier_kinds(r_obj["source_file"]):
+            r_refusals.append("identifier_leak_refused")
+            refusals.append("identifier_leak_refused")
+            r_flags.append("identifier_in_source_file")
 
         # Row counts & denominator reconciliation.
         c_in = r_obj["rows_in"]
@@ -1188,9 +1343,20 @@ def evaluate_trust_tier_promotion(
                     r_missing_gates.append("schema_digest")
                 if r_obj["dedupe_rule"] is None:
                     r_missing_gates.append("dedupe_rule")
+                elif _is_noop_dedupe_rule(r_obj["dedupe_rule"]):
+                    r_missing_gates.append("dedupe_rule")
+                    r_flags.append("noop_dedupe_rule")
+                    contradictions.append(f"noop_dedupe_rule:{dsid}:{rid}")
                 if r_obj["quarantine_accounted"] is not True:
                     r_missing_gates.append("quarantine_accounted")
-                if r_obj["unique_key_count"] is not None and c_out is not None and r_obj["unique_key_count"] < c_out:
+                if r_obj["unique_key_count"] is None:
+                    r_missing_gates.append("unique_key_count")
+                    r_flags.append("missing_unique_key_count")
+                elif c_out is not None and (
+                    r_obj["unique_key_count"] < c_out
+                    or (c_out > 0 and r_obj["unique_key_count"] <= 0)
+                    or (c_out > 1 and r_obj["unique_key_count"] == 1)
+                ):
                     duplicate_inflation_count += 1
                     r_refusals.append("duplicate_inflation_refused")
                     refusals.append("duplicate_inflation_refused")
@@ -1221,6 +1387,18 @@ def evaluate_trust_tier_promotion(
                         contradictions.append(f"grain_undeclared_on_consumption:{dsid}:{rid}")
                 if not r_obj["metric_definitions"]:
                     r_missing_gates.append("metric_definitions")
+                if r_obj["unique_key_count"] is not None and c_out is not None and (
+                    r_obj["unique_key_count"] < c_out
+                    or (c_out > 0 and r_obj["unique_key_count"] <= 0)
+                    or (c_out > 1 and r_obj["unique_key_count"] == 1)
+                ):
+                    duplicate_inflation_count += 1
+                    r_refusals.append("duplicate_inflation_refused")
+                    refusals.append("duplicate_inflation_refused")
+                    r_flags.append("degenerate_unique_key_count")
+                    contradictions.append(
+                        f"degenerate_unique_key_count:{dsid}:{rid}:{r_obj['unique_key_count']}<{c_out}"
+                    )
                 if r_refusals:
                     derived_tier = "unknown"
                 elif r_stale:
@@ -1305,7 +1483,28 @@ def evaluate_trust_tier_promotion(
 
     for dsid in sorted(recs_by_ds.keys()):
         d_recs = recs_by_ds[dsid]
-        has_refusal = any(bool(ra["refusals"]) for ra in d_recs)
+        # Detect branching / duplicate-tier lineage inside one dataset to prevent double-counting.
+        parent_children: dict[str | None, list[dict[str, Any]]] = {}
+        for ra in d_recs:
+            if ra["parent_record_seal"] is not None:
+                parent_children.setdefault(ra["parent_record_seal"], []).append(ra)
+        has_branch = any(len(kids) > 1 for kids in parent_children.values())
+        if not has_branch:
+            root_recs = [ra for ra in d_recs if ra["parent_record_seal"] is None]
+            if len(root_recs) > 1:
+                has_branch = True
+        if has_branch:
+            refusals.append("duplicate_branch_refused")
+            contradictions.append(f"duplicate_branch_lineage:{dsid}")
+            for ra in d_recs:
+                if ra["parent_record_seal"] is not None and len(parent_children.get(ra["parent_record_seal"], ())) > 1:
+                    if "duplicate_branch_refused" not in ra["refusals"]:
+                        ra["refusals"] = sorted(set(ra["refusals"] + ["duplicate_branch_refused"]))
+                    if "branch_lineage_detected" not in ra["flags"]:
+                        ra["flags"] = sorted(set(ra["flags"] + ["branch_lineage_detected"]))
+                    ra["derived_tier"] = "unknown"
+
+        has_refusal = any(bool(ra["refusals"]) for ra in d_recs) or has_branch
         has_stale = any(ra["is_stale"] or ra["derived_tier"] == "stale" for ra in d_recs)
         has_unknown = any(ra["derived_tier"] == "unknown" for ra in d_recs)
         tiers_achieved = {ra["derived_tier"] for ra in d_recs}
@@ -1364,16 +1563,37 @@ def evaluate_trust_tier_promotion(
             }
         )
 
+    # Ghost current_source_digests (digests declared for datasets not present in records).
+    ghost_digests = sorted(set(cur_digests.keys()) - all_datasets)
+    if ghost_digests:
+        reasons.append("ghost_current_source_digest")
+        caveats.append("ghost_source_digest_present")
+
     # Subset / declared-total denominator check (shape governs regardless of scope label).
     decl_total_zero = bool(decl_total == 0)
+    whole_scope_missing_denominator = bool(_is_all_datasets_scope(eff_scope) and decl_total is None)
     subset_omits_declared = bool(decl_total is not None and decl_total > len(all_datasets))
-    all_declared_included = len(all_datasets) > 0 and not decl_total_zero and not subset_omits_declared
+    decl_total_less_than_present = bool(decl_total is not None and decl_total != 0 and decl_total < len(all_datasets))
+    all_declared_included = (
+        len(all_datasets) > 0
+        and not decl_total_zero
+        and not whole_scope_missing_denominator
+        and not subset_omits_declared
+        and not decl_total_less_than_present
+    )
     if decl_total_zero:
         reasons.append("declared_total_datasets_zero")
         contradictions.append("declared_total_datasets_zero_contradicts_completeness")
+    if decl_total_less_than_present:
+        reasons.append("declared_total_datasets_mismatch")
+        contradictions.append(f"declared_total_datasets_mismatch:{decl_total}!={len(all_datasets)}")
+        refusals.append("denominator_reconciliation_refused")
     if subset_omits_declared:
         reasons.append("subset_omits_declared_datasets")
-    if _is_all_datasets_scope(eff_scope) and not all_declared_included:
+    if whole_scope_missing_denominator:
+        reasons.append("whole_scope_missing_denominator")
+        contradictions.append("whole_scope_missing_denominator")
+    elif _is_all_datasets_scope(eff_scope) and not all_declared_included:
         contradictions.append("subset_presented_as_all_datasets")
         refusals.append("subset_as_all_datasets_refused")
 
@@ -1394,6 +1614,8 @@ def evaluate_trust_tier_promotion(
     elif (
         missing_core
         or decl_total_zero
+        or whole_scope_missing_denominator
+        or bool(ghost_digests)
         or c_blk_ds > 0
         or c_st_ds > 0
         or c_unk_ds > 0
