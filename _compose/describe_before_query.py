@@ -558,6 +558,71 @@ def redact_identifiers(text: str) -> tuple[str, list[str]]:
     return out, sorted(set(hits))
 
 
+_NON_PROVABLE_EXEC_TARGET_TOKENS: frozenset[str] = frozenset(
+    {
+        "statement",
+        "stmt",
+        "script",
+        "ddl",
+        "dml",
+        "command",
+        "cmd",
+        "shell",
+        "bash",
+        "proc",
+        "procedure",
+        "batch",
+        "sql",
+        "query",
+        "raw",
+        "arbitrary",
+        "any",
+        "transaction",
+        "txn",
+    }
+)
+_GENERIC_EXEC_VERBS: frozenset[str] = frozenset(
+    {"exec", "execute", "run", "eval", "invoke", "submit", "dispatch"}
+)
+_SAFE_READ_TARGETS: frozenset[str] = frozenset(
+    {
+        "select",
+        "read",
+        "describe",
+        "list",
+        "show",
+        "get",
+        "inspect",
+        "explain",
+        "fetch",
+        "count",
+        "preview",
+        "schema",
+        "schemas",
+        "table",
+        "tables",
+        "metadata",
+        "columns",
+    }
+)
+
+
+def _is_non_provably_read_only_exec_shape(tool_name: str) -> bool:
+    """Return True when a tool name denotes generic/statement execution that is not provably read-only."""
+    try:
+        norm = canonicalize_tool_name(tool_name, operation="describe_before_query")
+    except PolicyCompileFailure:
+        return True
+    tokens = [tok for tok in re.split(r"[^a-z0-9]+", norm) if tok]
+    if not tokens:
+        return True
+    if any(tok in _NON_PROVABLE_EXEC_TARGET_TOKENS for tok in tokens):
+        return True
+    if any(tok in _GENERIC_EXEC_VERBS for tok in tokens) and not any(tok in _SAFE_READ_TARGETS for tok in tokens):
+        return True
+    return False
+
+
 def _is_mutating_tool_shape(tool_name: str) -> bool:
     try:
         norm = canonicalize_tool_name(tool_name, operation="describe_before_query")
@@ -1460,6 +1525,10 @@ def evaluate_describe_before_query(
                     mutating_tool_count += 1
                     refusals.append("mutating_tool_allowlisted_refused")
                     contradictions.append(f"mutating_tool_allowlisted:{tn}")
+                elif _is_non_provably_read_only_exec_shape(tn):
+                    mutating_tool_count += 1
+                    refusals.append("non_read_only_tool_shape_refused")
+                    contradictions.append(f"non_provably_read_only_tool_shape:{tn}")
                 if t["tool_kind"] == "unknown":
                     unknown_tool_count += 1
                     missing_gate_count += 1
@@ -1475,6 +1544,7 @@ def evaluate_describe_before_query(
 
     # 2. Index describe records (session-bound, table-bound, identifier-screened, duplicate-counted).
     seen_desc_ids: set[str] = set()
+    unbound_describe_ids: set[str] = set()
     describes_by_table: dict[str, list[dict[str, Any]]] = {}
     unique_described_tables: set[str] = set()
     seen_desc_tables_for_dup: set[str] = set()
@@ -1539,6 +1609,14 @@ def evaluate_describe_before_query(
             missing_gate_count += 1
             reasons.append("degenerate_described_column_count")
             contradictions.append(f"degenerate_described_column_count:{did}:{cnt}")
+        # Recompute schema digest from described columns so caller-supplied matching dummy digests cannot pass.
+        if cols is not None and len(cols) > 0 and d["schema_digest"] is not None:
+            expected_dig = compute_schema_digest(cols)
+            if d["schema_digest"] != expected_dig:
+                unbound_describe_ids.add(did)
+                schema_drift_count += 1
+                refusals.append("describe_schema_digest_unbound_refused")
+                contradictions.append(f"describe_schema_digest_unbound:{did}")
         describes_by_table.setdefault(tid, []).append(d)
 
     # 3. Audit queries against prior session-bound describes, schema digests, columns, gold-first.
@@ -1681,15 +1759,21 @@ def evaluate_describe_before_query(
             ):
                 missing_gate_count += 1
                 reasons.append("describe_label_only_unverified")
+            elif matched_desc["describe_id"] in unbound_describe_ids:
+                schema_digest_matched = False
+                refusals.append("describe_schema_digest_unbound_refused")
+                contradictions.append(f"query_bound_to_unbound_describe_digest:{qid}:{matched_desc['describe_id']}")
             elif q["query_schema_digest"] is None:
                 missing_gate_count += 1
                 reasons.append("missing_query_schema_digest")
-            elif q["query_schema_digest"] != matched_desc["schema_digest"]:
-                schema_drift_count += 1
-                refusals.append("schema_changed_after_describe_refused")
-                contradictions.append(f"schema_digest_mismatch:{qid}:{matched_desc['describe_id']}")
             else:
-                schema_digest_matched = True
+                expected_desc_dig = compute_schema_digest(matched_desc["described_columns"])
+                if q["query_schema_digest"] != expected_desc_dig or q["query_schema_digest"] != matched_desc["schema_digest"]:
+                    schema_drift_count += 1
+                    refusals.append("schema_changed_after_describe_refused")
+                    contradictions.append(f"schema_digest_mismatch:{qid}:{matched_desc['describe_id']}")
+                else:
+                    schema_digest_matched = True
 
             if matched_desc["described_columns"] is not None and q["columns_referenced"] is not None:
                 desc_col_set = set(matched_desc["described_columns"])
@@ -1751,6 +1835,8 @@ def evaluate_describe_before_query(
     answer_audits: list[dict[str, Any]] = []
     honest_cannot_answer_reason: str | None = None
     any_honest_cannot_answer = False
+    answer_whole_scope_missing = False
+    answer_decl_total_zero = False
     decl_total_tables: int | None = sess_obj["declared_total_tables"] if sess_obj is not None else None
 
     for a in norm_answers:
@@ -1789,6 +1875,7 @@ def evaluate_describe_before_query(
 
         prov_ok = False
         a_status = "unknown"
+        bound_distinct_cited_tids: set[str] = set()
 
         if a["cannot_answer"]:
             cannot_answer_count += 1
@@ -1881,6 +1968,7 @@ def evaluate_describe_before_query(
                             refusals.append("answer_cites_unqueried_table_refused")
                             contradictions.append(f"answer_cites_unqueried_table:{aid}")
                         else:
+                            bound_distinct_cited_tids.add(ctid)
                             if not any(
                                 qm["layer"] == cite["layer"]
                                 and qm["snapshot_id"] == cite["snapshot_id"]
@@ -1902,6 +1990,43 @@ def evaluate_describe_before_query(
             missing_gate_count += 1
             reasons.append("cannot_answer_flag_mismatch")
             a_status = "unknown"
+
+        # Answer-level completeness denominator enforcement (independent of session-level declaration).
+        a_decl_total = a["declared_total_tables"]
+        a_decl_scope = a["declared_scope"]
+        if a_decl_total is not None:
+            if a_decl_total == 0:
+                answer_decl_total_zero = True
+                reasons.append("answer_declared_total_tables_zero")
+                contradictions.append(f"answer_declared_total_tables_zero:{aid}")
+                if a_status in ("verified", "cannot_answer_honest"):
+                    a_status = "unknown"
+                    prov_ok = False
+            elif a["answer_source"] == "data_derived" and not a["cannot_answer"]:
+                distinct_bound_count = len(bound_distinct_cited_tids)
+                if a_decl_total != distinct_bound_count:
+                    is_partial_shape = True
+                    reasons.append("answer_declared_total_tables_mismatch")
+                    contradictions.append(
+                        f"answer_declared_total_tables_mismatch:{aid}:{a_decl_total}!={distinct_bound_count}"
+                    )
+                    if a_status == "verified":
+                        a_status = "partial"
+                        prov_ok = False
+            elif a["cannot_answer"] and a_decl_total != 0:
+                is_partial_shape = True
+                reasons.append("answer_declared_total_tables_mismatch")
+                contradictions.append(f"answer_declared_total_tables_mismatch:{aid}:{a_decl_total}!=0")
+                if a_status == "cannot_answer_honest":
+                    a_status = "partial"
+                    prov_ok = False
+        elif _is_whole_scope(a_decl_scope):
+            answer_whole_scope_missing = True
+            reasons.append("answer_whole_scope_missing_denominator")
+            contradictions.append(f"answer_whole_scope_missing_denominator:{aid}")
+            if a_status in ("verified", "cannot_answer_honest"):
+                a_status = "unknown"
+                prov_ok = False
 
         answer_audits.append(
             {
@@ -1945,10 +2070,12 @@ def evaluate_describe_before_query(
         or as_of_dt is None
         or sess_obj is None
     )
-    decl_total_zero = decl_total_tables == 0
-    missing_whole_denom = "whole_scope_missing_denominator" in reasons
+    decl_total_zero = decl_total_tables == 0 or answer_decl_total_zero
+    missing_whole_denom = "whole_scope_missing_denominator" in reasons or answer_whole_scope_missing
     has_unverified_query = any(qa["query_status"] != "verified" for qa in query_audits)
-    has_unverified_answer = any(aa["answer_status"] not in ("verified", "cannot_answer_honest") for aa in answer_audits)
+    has_unknown_answer = any(
+        aa["answer_status"] not in ("verified", "cannot_answer_honest", "partial") for aa in answer_audits
+    )
 
     if refusals_sorted:
         verdict = "blocked_session_violation"
@@ -1962,7 +2089,7 @@ def evaluate_describe_before_query(
         or decl_total_zero
         or missing_whole_denom
         or has_unverified_query
-        or has_unverified_answer
+        or has_unknown_answer
         or not read_only_shape_verified
         or not answer_audits
     ):
@@ -2238,6 +2365,9 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
             or any(aa["answer_status"] not in ("verified", "cannot_answer_honest") for aa in aa_list)
             or "declared_total_tables_mismatch" in report["reasons"]
             or "whole_scope_missing_denominator" in report["reasons"]
+            or "answer_declared_total_tables_mismatch" in report["reasons"]
+            or "answer_declared_total_tables_zero" in report["reasons"]
+            or "answer_whole_scope_missing_denominator" in report["reasons"]
             or (
                 report["declared_total_tables"] is not None
                 and report["declared_total_tables"] != denom["unique_queried_table_count"]
@@ -2261,6 +2391,9 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
             or denom["mutating_tool_count"] > 0
             or denom["unsealed_record_count"] > 0
             or denom["missing_gate_count"] > 0
+            or "answer_declared_total_tables_mismatch" in report["reasons"]
+            or "answer_declared_total_tables_zero" in report["reasons"]
+            or "answer_whole_scope_missing_denominator" in report["reasons"]
         ):
             raise DescribeBeforeQueryFailure("rederivation_mismatch", "cannot_answer_honest invariants violated")
     elif report["claim_blocked"] is not True or report["partial"] is not True:

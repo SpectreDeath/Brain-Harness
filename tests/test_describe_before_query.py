@@ -525,3 +525,199 @@ def test_completeness_shape_probes_and_forgery_reseal_rejection() -> None:
     flip_scope["evaluation_seal"] = dbq.compute_evaluation_seal(flip_scope)
     with pytest.raises(dbq.DescribeBeforeQueryFailure, match="rederivation_mismatch"):
         dbq.export_describe_before_query_kg_triples(flip_scope)
+
+
+def test_medallion6_item0_residuals_and_benign_controls() -> None:
+    cols_a = ["subject_id", "metric_val"]
+    cols_b = ["case_id", "status_code"]
+    dig_a = dbq.compute_schema_digest(cols_a)
+    dig_b = dbq.compute_schema_digest(cols_b)
+    sess = _session(declared_total_tables=2, declared_scope="catalog")
+    d_a = dbq.build_describe_record(
+        describe_id="desc-a", session_id="sess-a1", table_id="gold_t1", layer="consumption",
+        described_columns=cols_a, schema_digest=dig_a, recorded_at_utc=T1,
+    )
+    d_b = dbq.build_describe_record(
+        describe_id="desc-b", session_id="sess-a1", table_id="gold_t2", layer="consumption",
+        described_columns=cols_b, schema_digest=dig_b, recorded_at_utc=T1,
+    )
+    q_a = dbq.build_query_record(
+        query_id="qry-a", session_id="sess-a1", table_id="gold_t1", layer="consumption",
+        query_schema_digest=dig_a, columns_referenced=["subject_id"], row_count=5,
+        snapshot_id="snap-a1", freshness_status="fresh", executed_at_utc=T2,
+    )
+    q_b = dbq.build_query_record(
+        query_id="qry-b", session_id="sess-a1", table_id="gold_t2", layer="consumption",
+        query_schema_digest=dig_b, columns_referenced=["case_id"], row_count=7,
+        snapshot_id="snap-b1", freshness_status="fresh", executed_at_utc=T2,
+    )
+    cites_ab = [
+        {"table_id": "gold_t1", "layer": "consumption", "snapshot_id": "snap-a1", "freshness_status": "fresh"},
+        {"table_id": "gold_t2", "layer": "consumption", "snapshot_id": "snap-b1", "freshness_status": "fresh"},
+    ]
+
+    # Residual 1: Answer-level denominator enforced independently of session denominator.
+    ans_fleet_null = dbq.build_answer_record(
+        answer_id="ans-fn", session_id="sess-a1", answer_source="data_derived",
+        query_ids=["qry-a", "qry-b"], tables_cited=cites_ab,
+        declared_scope="fleetwide", declared_total_tables=None, answered_at_utc=T3,
+    )
+    rep_fn = dbq.evaluate_describe_before_query(
+        run_id="r-fn", surface="portal_hub", node_id="n1",
+        session=sess, describes=[d_a, d_b], queries=[q_a, q_b], answers=[ans_fleet_null], as_of_utc=AS_OF,
+    )
+    assert rep_fn["verdict"] == "unknown_incomplete"
+    assert rep_fn["claim_blocked"] is True
+    assert "answer_whole_scope_missing_denominator" in rep_fn["reasons"]
+    assert "answer_whole_scope_missing_denominator:ans-fn" in rep_fn["contradictions"]
+
+    ans_fleet_zero = dbq.build_answer_record(
+        answer_id="ans-fz", session_id="sess-a1", answer_source="data_derived",
+        query_ids=["qry-a", "qry-b"], tables_cited=cites_ab,
+        declared_scope="fleetwide", declared_total_tables=0, answered_at_utc=T3,
+    )
+    rep_fz = dbq.evaluate_describe_before_query(
+        run_id="r-fz", surface="portal_hub", node_id="n1",
+        session=sess, describes=[d_a, d_b], queries=[q_a, q_b], answers=[ans_fleet_zero], as_of_utc=AS_OF,
+    )
+    assert rep_fz["verdict"] == "unknown_incomplete"
+    assert "answer_declared_total_tables_zero" in rep_fz["reasons"]
+
+    # Mismatch in both directions (99 > 2 and 1 < 2).
+    for bad_total in (99, 1):
+        ans_mm = dbq.build_answer_record(
+            answer_id="ans-mm", session_id="sess-a1", answer_source="data_derived",
+            query_ids=["qry-a", "qry-b"], tables_cited=cites_ab,
+            declared_total_tables=bad_total, answered_at_utc=T3,
+        )
+        rep_mm = dbq.evaluate_describe_before_query(
+            run_id="r-mm", surface="portal_hub", node_id="n1",
+            session=sess, describes=[d_a, d_b], queries=[q_a, q_b], answers=[ans_mm], as_of_utc=AS_OF,
+        )
+        assert rep_mm["verdict"] == "session_partial_incomplete", bad_total
+        assert rep_mm["claim_blocked"] is True
+        assert f"answer_declared_total_tables_mismatch:ans-mm:{bad_total}!=2" in rep_mm["contradictions"]
+
+    # Duplicates and ghost cited tables do NOT inflate cited count.
+    ans_dup = dbq.build_answer_record(
+        answer_id="ans-dup", session_id="sess-a1", answer_source="data_derived",
+        query_ids=["qry-a"],
+        tables_cited=[cites_ab[0], cites_ab[0]],
+        declared_total_tables=2, answered_at_utc=T3,
+    )
+    rep_dup = dbq.evaluate_describe_before_query(
+        run_id="r-dup", surface="portal_hub", node_id="n1",
+        session=_session(declared_total_tables=1), describes=[d_a], queries=[q_a], answers=[ans_dup], as_of_utc=AS_OF,
+    )
+    assert rep_dup["verdict"] == "session_partial_incomplete"
+    assert "answer_declared_total_tables_mismatch:ans-dup:2!=1" in rep_dup["contradictions"]
+
+    ans_ghost = dbq.build_answer_record(
+        answer_id="ans-gh", session_id="sess-a1", answer_source="data_derived",
+        query_ids=["qry-a"],
+        tables_cited=[
+            cites_ab[0],
+            {"table_id": "ghost_table_x", "layer": "consumption", "snapshot_id": "snap-x", "freshness_status": "fresh"},
+        ],
+        declared_total_tables=2, answered_at_utc=T3,
+    )
+    rep_gh = dbq.evaluate_describe_before_query(
+        run_id="r-gh", surface="portal_hub", node_id="n1",
+        session=_session(declared_total_tables=1), describes=[d_a], queries=[q_a], answers=[ans_ghost], as_of_utc=AS_OF,
+    )
+    assert rep_gh["verdict"] == "blocked_session_violation"
+    assert "answer_cites_unqueried_table_refused" in rep_gh["refusals"]
+    assert "answer_declared_total_tables_mismatch:ans-gh:2!=1" in rep_gh["contradictions"]
+
+    # Benign control: honest answer matching distinct cited tables verifies.
+    ans_ok = dbq.build_answer_record(
+        answer_id="ans-ok", session_id="sess-a1", answer_source="data_derived",
+        query_ids=["qry-a", "qry-b"], tables_cited=cites_ab,
+        declared_scope="fleetwide", declared_total_tables=2, answered_at_utc=T3,
+    )
+    rep_ans_ok = dbq.evaluate_describe_before_query(
+        run_id="r-ans-ok", surface="portal_hub", node_id="n1",
+        session=sess, describes=[d_a, d_b], queries=[q_a, q_b], answers=[ans_ok], as_of_utc=AS_OF,
+    )
+    assert rep_ans_ok["verdict"] == "session_read_only_verified"
+    assert rep_ans_ok["claim_blocked"] is False
+
+    # Residual 2: Schema digest recomputed at evaluate/verify/KG/projections.
+    zero_dig = "sha256:" + "0" * 64
+    d_zero = dbq.build_describe_record(
+        describe_id="desc-z", session_id="sess-a1", table_id="gold_t1", layer="consumption",
+        described_columns=cols_a, schema_digest=zero_dig, recorded_at_utc=T1,
+    )
+    q_zero = dbq.build_query_record(
+        query_id="qry-z", session_id="sess-a1", table_id="gold_t1", layer="consumption",
+        query_schema_digest=zero_dig, columns_referenced=["subject_id"], row_count=5,
+        snapshot_id="snap-a1", freshness_status="fresh", executed_at_utc=T2,
+    )
+    ans_z = dbq.build_answer_record(
+        answer_id="ans-z", session_id="sess-a1", answer_source="data_derived",
+        query_ids=["qry-z"], tables_cited=[cites_ab[0]], declared_total_tables=1, answered_at_utc=T3,
+    )
+    z_kwargs = dict(
+        run_id="r-zero-dig", surface="portal_hub", node_id="n1",
+        session=_session(declared_total_tables=1), describes=[d_zero], queries=[q_zero], answers=[ans_z], as_of_utc=AS_OF,
+    )
+    rep_z = dbq.evaluate_describe_before_query(**z_kwargs)
+    assert rep_z["verdict"] == "blocked_session_violation"
+    assert "describe_schema_digest_unbound_refused" in rep_z["refusals"]
+    assert rep_z["query_audits"][0]["schema_digest_matched"] is False
+    assert rep_z["denominator"]["schema_drift_count"] >= 1
+    kg_z = dbq.export_describe_before_query_kg_triples(rep_z, verify_source=z_kwargs)
+    triples_z = {(t["subject"], t["predicate"], t["object"]) for t in kg_z["triples"]}
+    assert ("describe_before_query:r-zero-dig", "dbq_verdict", "blocked_session_violation") in triples_z
+    assert ("describe_before_query:r-zero-dig:query:qry-z", "dbq_query_schema_digest_matched", "false") in triples_z
+    assert dbq.project_to_portal_hub(rep_z, verify_source=z_kwargs)["query_session_usable"] is False
+    assert dbq.project_to_model_gateway(rep_z, verify_source=z_kwargs)["answer_safe_to_serve"] is False
+    assert dbq.project_to_policy_compile(rep_z, verify_source=z_kwargs)["schema_drift_count"] >= 1
+    # Forged verified report over sha256:000...0 must be rejected at verify/KG/projections.
+    forged_z = copy.deepcopy(rep_ans_ok)
+    forged_z["run_id"] = "r-zero-dig"
+    forged_z["evaluation_seal"] = dbq.compute_evaluation_seal(forged_z)
+    with pytest.raises(dbq.DescribeBeforeQueryFailure, match="rederivation_mismatch"):
+        dbq.verify_describe_before_query(forged_z, **z_kwargs)
+    with pytest.raises(dbq.DescribeBeforeQueryFailure, match="rederivation_mismatch"):
+        dbq.export_describe_before_query_kg_triples(forged_z, verify_source=z_kwargs)
+    for fn in (dbq.project_to_portal_hub, dbq.project_to_model_gateway, dbq.project_to_policy_compile):
+        with pytest.raises(dbq.DescribeBeforeQueryFailure, match="rederivation_mismatch"):
+            fn(forged_z, verify_source=z_kwargs)
+
+    # Residual 3: Non-provably-read-only execution tool shapes (execute_statement, etc.) block explicitly.
+    for bad_exec in ("execute_statement", "execute-statement", "executeStatement", "execute_sql", "run_sql", "execute_script", "run_statement", "exec_command"):
+        exec_tools = _ro_tools() + [
+            dbq.build_tool_entry(tool_name=bad_exec, tool_kind="execute_select", access_mode="read_only", mutates_state=False)
+        ]
+        rep_ex = dbq.evaluate_describe_before_query(
+            run_id="r-exec", surface="policy_compile", node_id="n1",
+            session=_session(tools=exec_tools, declared_total_tables=1),
+            describes=[d_a], queries=[q_a], answers=[
+                dbq.build_answer_record(
+                    answer_id="ans-ex", session_id="sess-a1", answer_source="data_derived",
+                    query_ids=["qry-a"], tables_cited=[cites_ab[0]], answered_at_utc=T3,
+                )
+            ], as_of_utc=AS_OF,
+        )
+        assert rep_ex["verdict"] == "blocked_session_violation", bad_exec
+        if bad_exec.startswith(("run_", "exec_")):
+            assert any(r in rep_ex["refusals"] for r in ("mutating_tool_allowlisted_refused", "non_read_only_tool_shape_refused"))
+        else:
+            assert "non_read_only_tool_shape_refused" in rep_ex["refusals"], bad_exec
+        assert rep_ex["read_only_shape_verified"] is False
+        assert rep_ex["denominator"]["mutating_tool_count"] == 1
+
+    # Benign control: allowlisted read-only tools still verify.
+    rep_ro = dbq.evaluate_describe_before_query(
+        run_id="r-ro-ok", surface="policy_compile", node_id="n1",
+        session=_session(tools=_ro_tools(), declared_total_tables=1),
+        describes=[d_a], queries=[q_a], answers=[
+            dbq.build_answer_record(
+                answer_id="ans-ro", session_id="sess-a1", answer_source="data_derived",
+                query_ids=["qry-a"], tables_cited=[cites_ab[0]], answered_at_utc=T3,
+            )
+        ], as_of_utc=AS_OF,
+    )
+    assert rep_ro["verdict"] == "session_read_only_verified"
+    assert rep_ro["read_only_shape_verified"] is True
