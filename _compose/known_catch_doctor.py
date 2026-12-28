@@ -387,6 +387,140 @@ _OP_SPLIT_RX = re.compile(r"[\s_\-.:/]+")
 _CAMEL_BOUNDARY_RX = re.compile(r"([a-z0-9])([A-Z])")
 _OP_NON_ALNUM_RX = re.compile(r"[^a-z0-9]")
 
+READ_ONLY_OP_VERBS: frozenset[str] = frozenset(
+    {
+        "read",
+        "list",
+        "check",
+        "inspect",
+        "get",
+        "query",
+        "show",
+        "stat",
+        "status",
+        "fetch",
+        "view",
+        "describe",
+        "verify",
+        "audit",
+        "scan",
+        "probe",
+        "ping",
+        "measure",
+        "report",
+        "summarize",
+        "count",
+        "dump",
+        "cat",
+        "ls",
+        "df",
+        "du",
+        "ps",
+        "uname",
+        "uptime",
+        "version",
+        "info",
+        "diag",
+        "diagnose",
+        "lookup",
+        "find",
+        "search",
+        "diff",
+        "compare",
+        "hash",
+        "digest",
+        "validate",
+        "detect",
+        "observe",
+        "monitor",
+        "watch",
+        "collect",
+        "sample",
+        "enumerate",
+        "classify",
+        "resolve",
+        "parse",
+        "review",
+        "whoami",
+    }
+)
+
+_MUTATING_OP_PREFIXES: tuple[str, ...] = (
+    "poweroff",
+    "reboot",
+    "shutdown",
+    "halt",
+    "reload",
+    "launch",
+    "upload",
+    "sendmail",
+    "openport",
+    "opensocket",
+    "openfile",
+    "openfirewall",
+    "vacuum",
+    "regenerat",
+    "rekey",
+    "reindex",
+    "rebuild",
+    "recreate",
+    "reseed",
+    "redeploy",
+    "reconfigur",
+    "rebind",
+    "delete",
+    "erase",
+    "wipe",
+    "format",
+    "install",
+    "uninstall",
+    "reinstall",
+    "restart",
+    "mutate",
+    "modify",
+    "patch",
+    "purge",
+    "truncate",
+    "overwrite",
+    "rewrite",
+    "destroy",
+    "terminate",
+    "exec",
+    "spawn",
+    "chmod",
+    "chown",
+    "kill",
+    "mkfs",
+    "useradd",
+    "usermod",
+    "userdel",
+    "chpasswd",
+    "passwd",
+    "daemoniz",
+    "daemonis",
+    "systemdrun",
+    "autofix",
+    "remediat",
+    "cleanup",
+    "prune",
+    "rotate",
+    "revoke",
+    "suspend",
+    "hibernat",
+    "flush",
+    "migrat",
+    "shred",
+    "deploy",
+    "unmount",
+    "umount",
+    "exfiltrat",
+    "systemctl",
+)
+
+_OPEN_MUTATING_TARGETS: frozenset[str] = frozenset(
+    {"port", "socket", "file", "firewall", "conn", "connection", "pipe", "channel", "tunnel"}
+)
+
 MUTATING_OP_TOKENS: frozenset[str] = frozenset(
     {
         "write",
@@ -492,10 +626,59 @@ MUTATING_OP_TOKENS: frozenset[str] = frozenset(
         "hibernate",
         "rewrite",
         "overwrite",
+        "poweroff",
+        "halt",
+        "reload",
+        "launch",
+        "upload",
+        "send",
+        "mail",
+        "sendmail",
+        "vacuum",
+        "regenerate",
+        "regen",
+        "rekey",
+        "post",
+        "put",
+        "push",
+        "publish",
+        "dispatch",
+        "invoke",
+        "trigger",
+        "bind",
+        "expose",
+        "provision",
+        "restore",
+        "rollback",
+        "compact",
+        "defrag",
+        "reap",
+        "drain",
+        "evict",
+        "pause",
+        "resume",
+        "throttle",
+        "scale",
+        "daemonize",
+        "daemonise",
     }
 )
 MUTATING_OP_COMPOUNDS: frozenset[str] = frozenset(
     {
+        "poweroff",
+        "poweroffnow",
+        "haltsystem",
+        "reloadconfig",
+        "launchprocess",
+        "uploadfile",
+        "sendmail",
+        "openport",
+        "opensocket",
+        "openfile",
+        "openfirewall",
+        "vacuumdb",
+        "regeneratekey",
+        "regenkey",
         "rmfile",
         "writeconfig",
         "writefile",
@@ -732,19 +915,35 @@ def parse_iso_utc(val: Any, field: str) -> datetime:
         raise KnownCatchDoctorFailure("invalid_timestamp", f"{field} is not a valid calendar timestamp: {exc}") from exc
 
 
-def is_mutating_operation(operation: str | None) -> bool:
-    """Classify mutating doctor operations strictly by normalized token shape."""
+def is_mutating_operation(operation: str | None, *, require_read_only_verb: bool = True) -> bool:
+    """Classify mutating doctor operations strictly by normalized token shape.
+
+    When ``require_read_only_verb`` is True (the default for machine operation
+    names), the leading normalized token must belong to ``READ_ONLY_OP_VERBS``
+    in addition to passing the mutating token/compound/prefix veto, so unseen
+    mutating synonyms fail closed instead of verifying read-only.
+    """
     if not isinstance(operation, str) or not operation.strip():
         return True
     camel = _CAMEL_BOUNDARY_RX.sub(r"\1 \2", operation.strip())
     low = camel.lower()
-    if _norm_key(low) in MUTATING_OP_COMPOUNDS:
+    compact = _norm_key(low)
+    if compact in MUTATING_OP_COMPOUNDS:
         return True
     tokens = [_OP_NON_ALNUM_RX.sub("", t) for t in _OP_SPLIT_RX.split(low)]
     tokens = [t for t in tokens if t]
     if not tokens:
         return True
-    if any(t in MUTATING_OP_TOKENS or t in MUTATING_OP_COMPOUNDS for t in tokens):
+    for i, t in enumerate(tokens):
+        if t in MUTATING_OP_TOKENS or t in MUTATING_OP_COMPOUNDS:
+            return True
+        if any(t.startswith(pref) for pref in _MUTATING_OP_PREFIXES):
+            return True
+        if t == "open" and i + 1 < len(tokens) and tokens[i + 1] in _OPEN_MUTATING_TARGETS:
+            return True
+        if t == "power" and i + 1 < len(tokens) and tokens[i + 1] == "off":
+            return True
+    if require_read_only_verb and tokens[0] not in READ_ONLY_OP_VERBS:
         return True
     return False
 
@@ -1613,8 +1812,8 @@ def evaluate_known_catch_doctor(
                 is_stale = True
                 reasons.append("stale_status_record")
 
-        op_mutating = is_mutating_operation(ch_obj["operation"])
-        name_mutating = is_mutating_operation(ch_obj["check_name"])
+        op_mutating = is_mutating_operation(ch_obj["operation"], require_read_only_verb=True)
+        name_mutating = is_mutating_operation(ch_obj["check_name"], require_read_only_verb=False)
         is_mut = (not ch_obj["read_only"]) or op_mutating or name_mutating
         if is_mut:
             mutating_check_count += 1
@@ -1740,7 +1939,7 @@ def evaluate_known_catch_doctor(
         if not ct_obj["check_declared_read_only"]:
             flags.append("mutating_catch_check")
             refusals.append("mutating_doctor_check_refused")
-        if is_mutating_operation(ct_obj["action"]):
+        if is_mutating_operation(ct_obj["action"], require_read_only_verb=False):
             any_mutating_catch_action = True
             flags.append("mutating_catch_action")
             reasons.append("mutating_catch_action_flagged")
@@ -2255,7 +2454,7 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
             d_unk += 1
         else:
             raise KnownCatchDoctorFailure("rederivation_mismatch", f"invalid check result: {res!r}")
-        if ca.get("read_only_declared") is False or is_mutating_operation(ca.get("operation")) or is_mutating_operation(ca.get("check_name")):
+        if ca.get("read_only_declared") is False or is_mutating_operation(ca.get("operation"), require_read_only_verb=True) or is_mutating_operation(ca.get("check_name"), require_read_only_verb=False):
             d_mut += 1
 
     if (

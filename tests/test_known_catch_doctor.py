@@ -764,3 +764,90 @@ def test_redaction_nested_identifiers_and_non_secret_key_secrets() -> None:
     assert "sk-proj-" not in b["full_bundle_text"]
     assert "Subject-1 Case-A node-a1" in b["full_bundle_text"]
     assert kcd.scan_for_unmasked_identifiers_or_secrets(b["fields"]) == []
+
+
+@pytest.mark.parametrize(
+    "op",
+    [
+        # Exact 9 t3os #7 residual verbs + hyphen/camel/spaceless/compound variants
+        "poweroff",
+        "power-off",
+        "power_off",
+        "powerOff",
+        "poweroff_now",
+        "halt_system",
+        "halt-system",
+        "haltSystem",
+        "haltsystem",
+        "reload_config",
+        "reload-config",
+        "reloadConfig",
+        "reloadconfig",
+        "launch_process",
+        "launch-process",
+        "launchProcess",
+        "launchprocess",
+        "upload_file",
+        "upload-file",
+        "uploadFile",
+        "uploadfile",
+        "send_mail",
+        "send-mail",
+        "sendMail",
+        "sendmail",
+        "open_port",
+        "open-port",
+        "openPort",
+        "openport",
+        "read_and_open_port",
+        "vacuum_db",
+        "vacuum-db",
+        "vacuumDb",
+        "vacuumdb",
+        "regenerate_key",
+        "regenerate-key",
+        "regenerateKey",
+        "regeneratekey",
+        # Unseen arbitrary verbs fail closed via read-only-verb shape requirement
+        "frobnicate_disk",
+        "quux_config",
+        "zorch",
+    ],
+)
+def test_t3os7_mutating_synonym_and_shape_allowlist_negative(op: str) -> None:
+    assert kcd.is_mutating_operation(op) is True
+    r = kcd.evaluate_known_catch_doctor(
+        run_id="r-mut-res",
+        surface="policy_compile",
+        catches=[_catch(check_id="chk-mr")],
+        checks=[_chk("chk-mr", check_name="Read status", operation=op, read_only=True)],
+        as_of_utc=AS_OF,
+    )
+    assert r["verdict"] == "blocked_doctor_failure"
+    assert r["doctor_read_only_verified"] is False
+    assert "mutating_doctor_check_refused" in r["refusals"]
+
+
+@pytest.mark.parametrize(
+    "op",
+    [
+        "read_config",
+        "list_processes",
+        "check_port",
+        "list_open_ports",
+        "read_service_status",
+        "inspect_disk_layout",
+        "check_storage_health",
+    ],
+)
+def test_t3os7_readonly_controls_still_pass(op: str) -> None:
+    assert kcd.is_mutating_operation(op) is False
+    r = kcd.evaluate_known_catch_doctor(
+        run_id="r-ro-ctrl",
+        surface="policy_compile",
+        catches=[_catch(check_id="chk-ro")],
+        checks=[_chk("chk-ro", check_name="Read status", operation=op, read_only=True)],
+        as_of_utc=AS_OF,
+    )
+    assert r["verdict"] == "doctor_healthy_verified"
+    assert r["doctor_read_only_verified"] is True

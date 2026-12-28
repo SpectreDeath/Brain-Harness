@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import json
 from pathlib import Path
 import random
 import sys
@@ -507,3 +508,75 @@ def test_duplicates_forgery_replay_and_no_source_labeling() -> None:
         p = fn(r_ok)
         assert p["export_verification"] == "seal_and_shape_only_not_source_rederived"
         assert p["source_binding_verified"] is False
+
+
+@pytest.mark.parametrize(
+    "field,val,leaked",
+    [
+        ("purpose_label", "Sync for operator@example.org", "operator@example.org"),
+        ("purpose_label", "Worker at /home/alice/project", "/home/alice"),
+        ("purpose_label", "Ping srv01.corp.local", "srv01.corp.local"),
+        ("purpose_label", "Fetch from api.example.com", "api.example.com"),
+        ("working_dir_shape", "/home/alice/app", "/home/alice"),
+        ("working_dir_shape", "/Users/bob/work", "/Users/bob"),
+        ("working_dir_shape", "C:\\Users\\carol\\app", "C:\\Users\\carol"),
+        ("working_dir_shape", "/srv/operator@example.org/app", "operator@example.org"),
+        ("working_dir_shape", "/srv/srv01.corp.local/app", "srv01.corp.local"),
+    ],
+)
+def test_t3os8_identifier_leak_redacted_and_blocked_every_surface(field: str, val: str, leaked: str) -> None:
+    s = _sess("sess-id", status="active", claimed_job_ids=["job-id"])
+    kw = {field: val}
+    j = _job("job-id", owner_session_id="sess-id", ttl_seconds=3600, declared_state="running-claimed", **kw)
+    r = bjl.evaluate_background_job_lifecycle(
+        run_id="r-id-leak", surface="steering_inbox", sessions=[s], jobs=[j], as_of_utc=AS_OF
+    )
+    assert r["verdict"] == "blocked_job_lifecycle_violation"
+    assert r["claim_blocked"] is True
+    assert "identifier_leak_refused" in r["refusals"]
+    assert leaked not in json.dumps(r)
+    kg = bjl.export_background_job_lifecycle_kg_triples(r)
+    assert leaked not in json.dumps(kg)
+    for fn in (bjl.project_to_step_budget, bjl.project_to_steering_inbox, bjl.project_to_policy_compile):
+        assert leaked not in json.dumps(fn(r))
+    # Forged report with surviving unmasked identifier must fail verification and KG export.
+    forged = copy.deepcopy(r)
+    forged["job_audits"][0][field] = val
+    forged["evaluation_seal"] = bjl.compute_evaluation_seal(forged)
+    with pytest.raises(bjl.BackgroundJobLifecycleFailure, match="identifier_leak_in_report"):
+        bjl.verify_background_job_lifecycle(forged)
+    with pytest.raises(bjl.BackgroundJobLifecycleFailure, match="identifier_leak_in_report"):
+        bjl.export_background_job_lifecycle_kg_triples(forged)
+
+
+@pytest.mark.parametrize(
+    "purpose",
+    [
+        "Run via nohup worker",
+        "Run via setsid worker",
+        "Run and disown worker",
+        "Run via daemonize worker",
+        "Run via daemonise worker",
+        "Run daemon process",
+        "Run inside screen session",
+        "Run inside tmux session",
+        "Launch with systemd-run unit",
+        "Launch with systemd_run unit",
+        "Launch with systemdrun unit",
+        "Launch with systemdRun unit",
+        "Launch via start-stop-daemon",
+        "Worker double-fork background",
+        "Launch worker &",
+    ],
+)
+def test_t3os8_detach_synonyms_uniform_caveat_and_refusal(purpose: str) -> None:
+    s = _sess("sess-det", status="active", claimed_job_ids=["job-det"])
+    j = _job("job-det", owner_session_id="sess-det", purpose_label=purpose, ttl_seconds=3600, declared_state="running-claimed")
+    r = bjl.evaluate_background_job_lifecycle(
+        run_id="r-det", surface="steering_inbox", sessions=[s], jobs=[j], as_of_utc=AS_OF
+    )
+    assert "unmanaged_detach_pattern:job-det" in r["caveats"]
+    assert "unmanaged_detach_pattern" in r["job_audits"][0]["flags"]
+    assert "unmanaged_detach_pattern_refused" in r["refusals"]
+    assert r["verdict"] == "blocked_job_lifecycle_violation"
+    assert r["claim_blocked"] is True

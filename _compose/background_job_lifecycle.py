@@ -151,6 +151,8 @@ BACKGROUND_JOB_LIFECYCLE_LIMITATIONS: tuple[str, ...] = (
     "Exposure inventory cross-check operates against declared port_exposure_audit.listener/1 records supplied in exposure_inventory; when omitted, cross-check status is honestly not_supplied (never fabricated clean).",
     "No-source verify/projection paths are explicitly labeled seal_and_shape_only_not_source_rederived (source_binding_verified=false) and never promoted to source_rederived.",
     "max_jobs is bounded to [1, 256], max_sessions to [1, 256], max_events to [1, 1024], max_env_keys to [1, 128], max_exposure_entries to [1, 512], min_ttl_seconds to [1, 3600], max_ttl_seconds and max_record_age_seconds to [60, 604800]; null policy resolves strictly to bounded DEFAULT_POLICY (never weaker).",
+    "Unmanaged detach patterns (nohup, disown, setsid, daemonize/daemonise/daemon, screen, tmux, systemd-run, start-stop-daemon, double-fork, trailing '&', and separator/case variants) are treated uniformly: flagged, caveated, and refused (never jobs_healthy_verified).",
+    "Identifiers (emails, /home/<user> or /Users/<user> or C:\\Users\\<user> paths, hostnames/FQDNs, IPs, URLs, MACs, UUIDs, SSNs, phones, serials) in job/session/run labels or working_dir_shape are masked on every surface (report, CLI, KG, projections) and refused (never jobs_healthy_verified); verifier rejects unmasked surviving identifiers.",
 )
 
 _SAFE_ID_RX = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/#-]{0,127}$")
@@ -163,7 +165,37 @@ _EVENT_SEAL_RX = re.compile(r"^bjlev:[0-9a-f]{64}$")
 _EVAL_SEAL_RX = re.compile(r"^bjlrp:[0-9a-f]{64}$")
 _ISO_DT_Z_RX = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
 _VAR_EXPANSION_RX = re.compile(r"\$\{[^}]*\}|\$[A-Za-z_][A-Za-z0-9_]*|%[A-Za-z_][A-Za-z0-9_]*%|\$\([^)]*\)|`[^`]*`")
-_UNMANAGED_DETACH_RX = re.compile(r"(?:\bnohup\b|\bdisown\b|\bsetsid\b|\&\s*$)", re.IGNORECASE)
+_CAMEL_BOUNDARY_RX = re.compile(r"([a-z0-9])([A-Z])")
+_UNMANAGED_DETACH_RX = re.compile(
+    r"(?:\bnohup\b|\bdisown\b|\bsetsid\b|\bdaemon(?:iz(?:e|ed|es|ing)|is(?:e|ed|es|ing))?\b"
+    r"|\bscreen\b|\btmux\b|\bsystemd[\s_-]*run\b|\bstart[\s_-]*stop[\s_-]*daemon\b"
+    r"|\bdouble[\s_-]*fork\b|&\s*$)",
+    re.IGNORECASE,
+)
+_BJL_OWN_SEAL_RX = re.compile(r"^(?:bjlpl|bjlss|bjljb|bjlev|bjlrp|pels|sha256):[0-9a-f]{64}$")
+_MASKED_ID_TAG_RX = re.compile(r"^\[MASKED_IDENTIFIER:[a-z0-9_]+\]$")
+_BJL_IDENTIFIER_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("url_authority", re.compile(r"https?://[^\s/\"'<>]+")),
+    ("email", re.compile(r"(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}(?![A-Za-z0-9])")),
+    (
+        "hostname",
+        re.compile(
+            r"(?<![A-Za-z0-9._-])[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?"
+            r"(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*"
+            r"\.(?:corp\.local|home\.arpa|local|internal|lan|corp|arpa|com|net|org|io|dev|co|gov|edu|cloud|svc|cluster|k8s)"
+            r"(?![A-Za-z0-9.-])",
+            re.IGNORECASE,
+        ),
+    ),
+    ("posix_user_path", re.compile(r"(?:/home/|/Users/)[^/\s\"']+(?:/[^\s\"']*)?")),
+    ("win_user_path", re.compile(r"[A-Za-z]:[\\/]Users[\\/][^\\/\s\"']+(?:[\\/][^\s\"']*)?")),
+    ("mac", re.compile(r"(?<![A-Fa-f0-9])(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}(?![A-Fa-f0-9])")),
+    ("uuid", re.compile(r"(?<![A-Fa-f0-9])[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}(?![A-Fa-f0-9])")),
+    ("ssn", re.compile(r"(?<![0-9-])\d{3}-\d{2}-\d{4}(?![0-9-])")),
+    ("phone", re.compile(r"(?<![0-9-])(?:\+\d{1,3}[\s.-]?)?(?:\(\d{3}\)[\s.-]?|\d{3}[\s.-])\d{3}[\s.-]\d{4}(?![0-9-])")),
+    ("ipv4", re.compile(r"(?<![0-9.])(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?![0-9.])")),
+    ("ipv6", re.compile(r"(?<![A-Za-z0-9:])(?:[0-9a-fA-F]{0,4}:){2,7}[0-9a-fA-F]{0,4}(?![A-Za-z0-9:])")),
+)
 _EXPOSURE_LISTENER_SEAL_RX = re.compile(r"^pels:[0-9a-f]{64}$")
 
 MAX_JSON_BYTES = 4 * 1024 * 1024
@@ -486,6 +518,88 @@ def _check_text_opt(val: Any, field: str, *, max_len: int = 240) -> str | None:
 
 def _norm_key(val: str) -> str:
     return re.sub(r"[^a-z0-9]", "", val.lower())
+
+
+def has_unmanaged_detach_pattern(text: str) -> bool:
+    """Detect unmanaged detach/daemonize shapes including camelCase and separator variants."""
+    if not isinstance(text, str) or not text:
+        return False
+    if _UNMANAGED_DETACH_RX.search(text):
+        return True
+    camel_split = _CAMEL_BOUNDARY_RX.sub(r"\1 \2", text)
+    if _UNMANAGED_DETACH_RX.search(camel_split):
+        return True
+    norm = re.sub(r"[\s_-]+", "", text.lower())
+    return any(tok in norm for tok in ("systemdrun", "startstopdaemon", "doublefork", "daemonize", "daemonise"))
+
+
+def _is_valid_ipv6_token(token: str) -> bool:
+    if ":" not in token or len(token) < 2 or re.fullmatch(r"\d{2}:\d{2}:\d{2}", token):
+        return False
+    try:
+        return isinstance(ipaddress.ip_address(token), ipaddress.IPv6Address)
+    except ValueError:
+        return False
+
+
+def redact_identifiers(text: str) -> tuple[str, list[str]]:
+    """Mask identifier shapes in a string; returns ``(redacted_text, matched_kinds)``."""
+    if not isinstance(text, str) or not text:
+        return text, []
+    stripped = text.strip()
+    if _BJL_OWN_SEAL_RX.match(stripped) or _MASKED_ID_TAG_RX.match(stripped):
+        return text, []
+    out = text
+    hits: list[str] = []
+    for kind, rx in _BJL_IDENTIFIER_PATTERNS:
+        if kind == "ipv6":
+            found_v6 = False
+
+            def _sub_v6(m: re.Match[str]) -> str:
+                nonlocal found_v6
+                tok = m.group(0)
+                if _is_valid_ipv6_token(tok):
+                    found_v6 = True
+                    return "[MASKED_IDENTIFIER:ipv6]"
+                return tok
+
+            out = rx.sub(_sub_v6, out)
+            if found_v6:
+                hits.append("ipv6")
+            continue
+        if rx.search(out):
+            hits.append(kind)
+            out = rx.sub(f"[MASKED_IDENTIFIER:{kind}]", out)
+    return out, sorted(set(hits))
+
+
+def _scan_report_for_unmasked_identifiers(report: Mapping[str, Any]) -> list[str]:
+    """Return paths of any unmasked identifier surviving in emitted report text fields."""
+    leaks: list[str] = []
+    for field in ("run_id", "node_id", "declared_label"):
+        val = report.get(field)
+        if isinstance(val, str):
+            _, hits = redact_identifiers(val)
+            if hits:
+                leaks.append(f"{field}:{','.join(hits)}")
+    for idx, ja in enumerate(report.get("job_audits") or ()):
+        if not isinstance(ja, Mapping):
+            continue
+        for field in ("purpose_label", "working_dir_shape"):
+            val = ja.get(field)
+            if isinstance(val, str):
+                _, hits = redact_identifiers(val)
+                if hits:
+                    leaks.append(f"job_audits[{idx}].{field}:{','.join(hits)}")
+    for idx, sr in enumerate(report.get("session_reconciliations") or ()):
+        if not isinstance(sr, Mapping):
+            continue
+        val = sr.get("owner_label")
+        if isinstance(val, str):
+            _, hits = redact_identifiers(val)
+            if hits:
+                leaks.append(f"session_reconciliations[{idx}].owner_label:{','.join(hits)}")
+    return leaks
 
 
 def parse_iso_utc(val: Any, field: str) -> datetime:
@@ -1231,9 +1345,18 @@ def evaluate_background_job_lifecycle(
         if not j_obj["path_declared"]:
             flags.append("path_not_declared")
             reasons.append("path_not_declared")
-        if _UNMANAGED_DETACH_RX.search(j_obj["purpose_label"]):
+        if has_unmanaged_detach_pattern(j_obj["purpose_label"]):
             flags.append("unmanaged_detach_pattern")
             caveats.append(f"unmanaged_detach_pattern:{jid}")
+            refusals.append("unmanaged_detach_pattern_refused")
+        purpose_emit, purpose_id_hits = redact_identifiers(j_obj["purpose_label"])
+        wd_emit, wd_id_hits = redact_identifiers(j_obj["working_dir_shape"])
+        if purpose_id_hits:
+            flags.append("identifier_in_purpose_label")
+            refusals.append("identifier_leak_refused")
+        if wd_id_hits:
+            flags.append("identifier_in_working_dir_shape")
+            refusals.append("identifier_leak_refused")
 
         j_start_dt = parse_iso_utc(j_obj["started_at_utc"], f"job.{jid}.started_at_utc")
         j_rec_dt = parse_iso_utc(j_obj["recorded_at_utc"], f"job.{jid}.recorded_at_utc")
@@ -1388,9 +1511,9 @@ def evaluate_background_job_lifecycle(
             "job_id": jid,
             "owner_session_id": owner_id,
             "owner_session_status": owner_status,
-            "purpose_label": j_obj["purpose_label"],
+            "purpose_label": purpose_emit,
             "command_digest": j_obj["command_digest"],
-            "working_dir_shape": j_obj["working_dir_shape"],
+            "working_dir_shape": wd_emit,
             "env_keys": list(j_obj["env_keys"]),
             "path_declared": j_obj["path_declared"],
             "port": port,
@@ -1466,10 +1589,13 @@ def evaluate_background_job_lifecycle(
         else:
             reconciled_complete = (not dropped_ids and not ghost_ids)
 
+        owner_emit, owner_id_hits = redact_identifiers(s_obj["owner_label"])
+        if owner_id_hits:
+            refusals.append("identifier_leak_refused")
         session_reconciliations.append(
             {
                 "session_id": sid,
-                "owner_label": s_obj["owner_label"],
+                "owner_label": owner_emit,
                 "status": s_obj["status"],
                 "owned_job_count": len(owned),
                 "stopped_count": s_stopped,
@@ -1504,6 +1630,12 @@ def evaluate_background_job_lifecycle(
         status_freshness = "stale"
     else:
         status_freshness = "current"
+
+    eff_rid_emit, rid_id_hits = redact_identifiers(eff_rid) if eff_rid is not None else (None, [])
+    eff_node_emit, node_id_hits = redact_identifiers(eff_node) if eff_node is not None else (None, [])
+    eff_lbl_emit, lbl_id_hits = redact_identifiers(eff_lbl) if eff_lbl is not None else (None, [])
+    if rid_id_hits or node_id_hits or lbl_id_hits:
+        refusals.append("identifier_leak_refused")
 
     refusals_sorted = sorted(set(refusals))
     missing_core = (
@@ -1583,9 +1715,9 @@ def evaluate_background_job_lifecycle(
 
     report: dict[str, Any] = {
         "schema": EVALUATION_SCHEMA,
-        "run_id": eff_rid or "unnamed-run",
+        "run_id": eff_rid_emit or "unnamed-run",
         "surface": eff_surf or "unknown",
-        "node_id": eff_node or "unknown",
+        "node_id": eff_node_emit or "unknown",
         "as_of_utc": as_of_utc,
         "policy": eff_policy,
         "policy_hash": policy_hash,
@@ -1600,7 +1732,7 @@ def evaluate_background_job_lifecycle(
         "port_conflicts": port_conflicts,
         "denominator": denom,
         "caveats": caveats_sorted,
-        "declared_label": eff_lbl,
+        "declared_label": eff_lbl_emit,
         "declared_scope": eff_scope,
         "fleet_wide_verified": False,
         "refusals": refusals_sorted,
@@ -1810,6 +1942,10 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
         exp_c = f"favourable_label_{_norm_key(decl_lbl)}_contradicts_{verdict}"
         if exp_c not in report["contradictions"]:
             raise BackgroundJobLifecycleFailure("rederivation_mismatch", f"dropped label contradiction {exp_c!r}")
+
+    unmasked = _scan_report_for_unmasked_identifiers(report)
+    if unmasked:
+        raise BackgroundJobLifecycleFailure("identifier_leak_in_report", f"Unmasked identifier(s) in report: {unmasked}")
 
     if verdict == "jobs_healthy_verified":
         if (
