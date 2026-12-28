@@ -433,7 +433,7 @@
       "path": "harness-portal-hub/fixtures/metric_caveat_semantics_manifest.json",
       "read_only": true,
       "description": "Bound fixture harness-portal-hub/fixtures/metric_caveat_semantics_manifest.json",
-      "expected_sha256": "c428d41571e25f526b6f2870be8d29f8234d597a5917892372eede2dff20f843",
+      "expected_sha256": "7dde68368e261ca3bb70226693282e6e4520288510870425e9d858886fadd07a",
       "bound_at_utc": "2026-12-28T14:40:00Z"
     },
     {

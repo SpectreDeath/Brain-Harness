@@ -105,8 +105,56 @@ VALID_CAVEAT_KINDS: frozenset[str] = frozenset(
     }
 )
 VALID_CAVEAT_SEVERITIES: frozenset[str] = frozenset({"mandatory", "advisory"})
+MANDATORY_CAVEAT_KINDS: frozenset[str] = frozenset(
+    {"unknown_cause_nulling", "regime_rule", "definition_scope"}
+)
+VALID_NULLING_RULE_LABELS: frozenset[str] = frozenset(
+    {"max_unknown_cause_share_bps", "unknown_cause_threshold_nulling"}
+)
+VALID_REGIME_RULE_LABELS: frozenset[str] = frozenset(
+    {"validity_window_inclusive_utc", "regime_era_window_bound"}
+)
+VALID_VALUE_UNITS: frozenset[str] = frozenset({"pct", "bps", "ratio", "count"})
+VALUE_UNIT_MULTIPLIERS: dict[str, int] = {"pct": 100, "bps": 10_000, "ratio": 1}
+VALUE_ROUNDING_TOLERANCE_UNITS = 1
+MIN_CAVEAT_TEXT_LEN = 12
+MIN_CAVEAT_ALPHA_WORDS = 3
+MIN_CAVEAT_UNIQUE_ALPHA = 4
 PLACEHOLDER_TEXT_TOKENS: frozenset[str] = frozenset(
-    {"", "none", "skip", "skipped", "todo", "tbd", "na", "placeholder", "nil", "null", "unknown", "omit", "omitted", "blank", "empty"}
+    {
+        "",
+        "none",
+        "skip",
+        "skipped",
+        "todo",
+        "tbd",
+        "na",
+        "placeholder",
+        "nil",
+        "null",
+        "unknown",
+        "omit",
+        "omitted",
+        "blank",
+        "empty",
+        "lorem",
+        "loremipsum",
+        "asdf",
+        "qwerty",
+        "foobar",
+        "dummy",
+        "test",
+        "xxx",
+    }
+)
+PLACEHOLDER_SUBSTRING_TOKENS: tuple[str, ...] = (
+    "lorem ipsum",
+    "dolor sit amet",
+    "consectetur adipiscing",
+    "sample text",
+    "placeholder text",
+    "asdfasdf",
+    "qwerty",
 )
 
 VERDICTS: frozenset[str] = frozenset(
@@ -548,7 +596,47 @@ def _is_placeholder_text(text: str | None) -> bool:
     stripped = text.strip()
     if not stripped:
         return True
-    return _norm_key(stripped) in PLACEHOLDER_TEXT_TOKENS
+    norm = _norm_key(stripped)
+    if norm in PLACEHOLDER_TEXT_TOKENS:
+        return True
+    low = stripped.lower()
+    if any(sub in low for sub in PLACEHOLDER_SUBSTRING_TOKENS):
+        return True
+    if len(stripped) < MIN_CAVEAT_TEXT_LEN:
+        return True
+    alpha_words = re.findall(r"[A-Za-z]{2,}", stripped)
+    if len(alpha_words) < MIN_CAVEAT_ALPHA_WORDS:
+        return True
+    alpha_chars = {ch for ch in low if ch.isalpha()}
+    if len(alpha_chars) < MIN_CAVEAT_UNIQUE_ALPHA:
+        return True
+    return False
+
+
+def _check_value_arithmetic(
+    *,
+    raw_value: int,
+    value_scale: int,
+    value_unit: str,
+    known_count: int,
+    denominator_count: int,
+) -> tuple[bool, str | None]:
+    """Exact overflow-free integer check binding ``raw_value`` to ``known_count / denominator_count``."""
+    if value_unit in VALUE_UNIT_MULTIPLIERS:
+        mult = VALUE_UNIT_MULTIPLIERS[value_unit]
+        lhs = raw_value * denominator_count
+        rhs = known_count * mult * value_scale
+        tol = VALUE_ROUNDING_TOLERANCE_UNITS * denominator_count
+        if abs(lhs - rhs) > tol:
+            expected = (rhs + denominator_count // 2) // denominator_count
+            return False, f"expected~{expected},got={raw_value}"
+        return True, None
+    if value_unit == "count":
+        hi = known_count * value_scale
+        if raw_value < 0 or raw_value > hi:
+            return False, f"count_out_of_range:0<={raw_value}<={hi}"
+        return True, None
+    return False, f"unknown_value_unit:{value_unit}"
 
 
 def _is_valid_ipv6_token(token: str) -> bool:
@@ -852,7 +940,7 @@ def build_observation_record(
     value_present: bool = True,
     raw_value: int | None = None,
     value_scale: int = 1,
-    value_unit: str = "unit",
+    value_unit: str = "pct",
     known_count: int | None = None,
     unknown_cause_count: int | None = None,
     denominator_count: int | None = None,
@@ -1149,9 +1237,10 @@ def _normalize_observations(
         ddig = _check_opt_sha256(raw["definition_digest"], f"observations[{idx}].definition_digest")
         reg = _check_clean_id(raw["regime_id"], f"observations[{idx}].regime_id")
         gr = _check_opt_text(raw["grain"], f"observations[{idx}].grain", max_len=128)
-        vunit = _check_opt_text(raw["value_unit"], f"observations[{idx}].value_unit", max_len=64)
-        if mname is None or ddig is None or gr is None or vunit is None:
+        vunit_raw = _check_opt_text(raw["value_unit"], f"observations[{idx}].value_unit", max_len=64)
+        if mname is None or ddig is None or gr is None or vunit_raw is None:
             raise MetricCaveatFailure("missing_field", f"observations[{idx}] core text fields cannot be null")
+        vunit = vunit_raw if vunit_raw in VALID_VALUE_UNITS else "unknown"
         ws = raw["observed_window_start_utc"]
         we = raw["observed_window_end_utc"]
         if ws is not None:
@@ -1218,6 +1307,7 @@ def _normalize_observations(
                 "raw_value": rv,
                 "value_scale": vs,
                 "value_unit": vunit,
+                "raw_value_unit": vunit_raw,
                 "known_count": kc,
                 "unknown_cause_count": uc,
                 "denominator_count": dc,
@@ -1410,6 +1500,8 @@ def evaluate_metric_caveat_semantics(
     # 1. Index definitions, recompute definition_digest, and detect same-name drift pairs.
     defs_by_id: dict[str, dict[str, Any]] = {}
     unbound_def_ids: set[str] = set()
+    blocked_def_ids: set[str] = set()
+    invalid_label_def_ids: set[str] = set()
     digests_by_name: dict[str, set[str]] = {}
     distinct_metric_keys_set: set[str] = set()
 
@@ -1418,6 +1510,7 @@ def evaluate_metric_caveat_semantics(
         for field in ("metric_name", "formula_spec", "grain", "numerator_label", "denominator_label", "regime_id"):
             _, hits = redact_identifiers(d[field])
             if hits:
+                blocked_def_ids.add(did)
                 refusals.append("identifier_shaped_token_refused")
                 contradictions.append(f"identifier_shaped_{field}:{','.join(hits)}")
         if did in defs_by_id:
@@ -1456,14 +1549,26 @@ def evaluate_metric_caveat_semantics(
             if vf_dt > vt_dt:
                 refusals.append("inverted_regime_window_refused")
                 contradictions.append(f"inverted_regime_window:{did}")
-        if d["regime_rule_label"] is not None and (d["valid_from_utc"] is None or d["valid_to_utc"] is None):
-            missing_gate_count += 1
-            reasons.append("regime_rule_label_without_window_shape")
-            contradictions.append(f"regime_rule_label_without_window:{did}")
-        if d["nulling_rule_label"] is not None and d["max_unknown_share_bps"] is None:
-            missing_gate_count += 1
-            reasons.append("nulling_rule_label_without_threshold_shape")
-            contradictions.append(f"nulling_rule_label_without_threshold:{did}")
+        if d["regime_rule_label"] is not None:
+            if d["valid_from_utc"] is None or d["valid_to_utc"] is None:
+                missing_gate_count += 1
+                reasons.append("regime_rule_label_without_window_shape")
+                contradictions.append(f"regime_rule_label_without_window:{did}")
+            if d["regime_rule_label"] not in VALID_REGIME_RULE_LABELS:
+                invalid_label_def_ids.add(did)
+                missing_gate_count += 1
+                reasons.append("unknown_regime_rule_label")
+                contradictions.append(f"unknown_regime_rule_label:{did}:{d['regime_rule_label']}")
+        if d["nulling_rule_label"] is not None:
+            if d["max_unknown_share_bps"] is None:
+                missing_gate_count += 1
+                reasons.append("nulling_rule_label_without_threshold_shape")
+                contradictions.append(f"nulling_rule_label_without_threshold:{did}")
+            if d["nulling_rule_label"] not in VALID_NULLING_RULE_LABELS:
+                invalid_label_def_ids.add(did)
+                missing_gate_count += 1
+                reasons.append("unknown_nulling_rule_label")
+                contradictions.append(f"unknown_nulling_rule_label:{did}:{d['nulling_rule_label']}")
         if d["max_unknown_share_bps"] is None:
             missing_gate_count += 1
             reasons.append("missing_unknown_threshold")
@@ -1490,15 +1595,18 @@ def evaluate_metric_caveat_semantics(
     # 2. Index caveats and validate substantive text + allowlisted kind/severity.
     cavs_by_id: dict[str, dict[str, Any]] = {}
     cav_ids_by_def: dict[str, set[str]] = {}
+    blocked_caveat_ids: set[str] = set()
     for c in norm_cavs:
         cid = c["caveat_id"]
         _, mhits = redact_identifiers(c["metric_name"])
         if mhits:
+            blocked_caveat_ids.add(cid)
             refusals.append("identifier_shaped_token_refused")
             contradictions.append(f"identifier_shaped_metric_name:{','.join(mhits)}")
         if c["caveat_text"] is not None:
             _, chits = redact_identifiers(c["caveat_text"])
             if chits:
+                blocked_caveat_ids.add(cid)
                 refusals.append("identifier_shaped_token_refused")
                 contradictions.append(f"identifier_shaped_caveat_text:{','.join(chits)}")
         if cid in cavs_by_id:
@@ -1515,7 +1623,12 @@ def evaluate_metric_caveat_semantics(
             missing_gate_count += 1
             reasons.append("unknown_caveat_severity")
             contradictions.append(f"unknown_caveat_severity:{cid}:{c['raw_severity']}")
+        elif c["caveat_kind"] in MANDATORY_CAVEAT_KINDS and c["severity"] != "mandatory":
+            blocked_caveat_ids.add(cid)
+            refusals.append("caveat_severity_downgrade_refused")
+            contradictions.append(f"caveat_severity_downgrade:{cid}:{c['caveat_kind']}:{c['severity']}")
         if _is_placeholder_text(c["caveat_text"]):
+            blocked_caveat_ids.add(cid)
             caveat_stripped_count += 1
             refusals.append("stripped_caveat_placeholder_refused")
             contradictions.append(f"stripped_caveat_placeholder:{cid}")
@@ -1543,6 +1656,7 @@ def evaluate_metric_caveat_semantics(
         red_mname, mhits = redact_identifiers(o["metric_name"])
         red_grain, ghits = redact_identifiers(o["grain"])
         if mhits or ghits:
+            obs_blocked = True
             refusals.append("identifier_shaped_token_refused")
             if mhits:
                 contradictions.append(f"identifier_shaped_metric_name:{','.join(mhits)}")
@@ -1591,6 +1705,12 @@ def evaluate_metric_caveat_semantics(
             contradictions.append(f"missing_definition_for_observation:{oid}")
         else:
             def_matched = True
+            if defn["definition_id"] in blocked_def_ids:
+                obs_blocked = True
+                value_nulled = True
+                null_reason = null_reason or "identifier_shaped_token_refused"
+            if defn["definition_id"] in invalid_label_def_ids:
+                obs_unknown = True
             if defn["definition_id"] in unbound_def_ids:
                 obs_blocked = True
                 refusals.append("definition_digest_unbound_refused")
@@ -1699,6 +1819,11 @@ def evaluate_metric_caveat_semantics(
                     refusals.append("caveat_after_value_refused")
                     contradictions.append(f"caveat_after_value:{oid}:{cid}")
                     continue
+            if cid in blocked_caveat_ids:
+                obs_blocked = True
+                value_nulled = True
+                null_reason = null_reason or "blocked_caveat_violation"
+                continue
             if _is_placeholder_text(crec["caveat_text"]) or crec["caveat_kind"] == "unknown" or crec["severity"] == "unknown":
                 obs_blocked = True
                 continue
@@ -1715,6 +1840,28 @@ def evaluate_metric_caveat_semantics(
             )
 
         caveat_bundle_digest = DIGEST_PREFIX + _sha256_hex(canonical_json(attached_caveats))
+
+        # Value-presence and unit allowlist checks (Item 0.1 / 0.3).
+        if not o["value_present"] and o["raw_value"] is not None:
+            obs_blocked = True
+            refusals.append("value_present_false_with_raw_value_refused")
+            contradictions.append(f"value_present_false_with_raw_value:{oid}")
+            value_nulled = True
+            null_reason = null_reason or "value_present_false_with_raw_value"
+        elif o["value_present"] and o["raw_value"] is None:
+            obs_blocked = True
+            refusals.append("value_present_true_without_raw_value_refused")
+            contradictions.append(f"value_present_true_without_raw_value:{oid}")
+            value_nulled = True
+            null_reason = null_reason or "value_present_true_without_raw_value"
+
+        if o["value_unit"] == "unknown":
+            obs_unknown = True
+            missing_gate_count += 1
+            reasons.append("unknown_value_unit")
+            contradictions.append(f"unknown_value_unit:{oid}:{o['raw_value_unit']}")
+            value_nulled = True
+            null_reason = null_reason or "unknown_value_unit"
 
         # Denominator & unknown-cause share exact integer math (probes #1, #2, #4).
         kc = o["known_count"]
@@ -1802,6 +1949,28 @@ def evaluate_metric_caveat_semantics(
                     contradictions.append(f"unknown_share_claim_mismatch:{oid}:{o['claimed_unknown_share_bps']}!={derived_unknown_share_bps}")
                     value_nulled = True
                     null_reason = null_reason or "unknown_share_claim_mismatch"
+
+            # Re-derive value arithmetic from known_count / denominator_count (Item 0.1).
+            if (
+                o["value_present"]
+                and o["raw_value"] is not None
+                and o["value_unit"] in VALID_VALUE_UNITS
+                and dc > 0
+                and uc * 10_000 <= eff_threshold_bps * dc
+            ):
+                arith_ok, arith_detail = _check_value_arithmetic(
+                    raw_value=o["raw_value"],
+                    value_scale=o["value_scale"],
+                    value_unit=o["value_unit"],
+                    known_count=kc,
+                    denominator_count=dc,
+                )
+                if not arith_ok:
+                    obs_blocked = True
+                    refusals.append("value_arithmetic_mismatch_refused")
+                    contradictions.append(f"value_arithmetic_mismatch:{oid}:{arith_detail}")
+                    value_nulled = True
+                    null_reason = null_reason or "value_arithmetic_mismatch"
 
             # Exact overflow-free threshold comparison: unknown_cause_count * 10000 > eff_threshold_bps * denominator_count.
             if uc * 10_000 > eff_threshold_bps * dc:
@@ -1973,6 +2142,16 @@ def evaluate_metric_caveat_semantics(
             if agg_blocked
             else ("unknown" if agg_unknown else ("partial" if agg_partial else "verified"))
         )
+        if agg_blocked:
+            for oid in seen_refs:
+                oa_ref = obs_audit_by_id.get(oid)
+                if oa_ref is not None and oa_ref["observation_status"] == "verified":
+                    if not oa_ref["value_nulled"]:
+                        nulled_metric_count += 1
+                    oa_ref["observation_status"] = "blocked"
+                    oa_ref["effective_value"] = None
+                    oa_ref["value_nulled"] = True
+                    oa_ref["null_reason"] = oa_ref["null_reason"] or "blocked_by_aggregate_violation"
         aggregate_audits.append(
             {
                 "aggregate_id": aid,
@@ -2016,6 +2195,14 @@ def evaluate_metric_caveat_semantics(
         verdict = "blocked_metric_violation"
         claim_blocked = True
         partial = True
+        for oa in observation_audits:
+            if oa["observation_status"] == "verified":
+                if not oa["value_nulled"]:
+                    nulled_metric_count += 1
+                oa["observation_status"] = "blocked"
+                oa["effective_value"] = None
+                oa["value_nulled"] = True
+                oa["null_reason"] = oa["null_reason"] or "blocked_by_evaluation_refusal"
     elif (
         missing_core
         or is_stale
@@ -2212,6 +2399,10 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
             raise MetricCaveatFailure("missing_report_fields", "observation_audit missing/unknown keys")
         if oa["absence_claimable"] is not False:
             raise MetricCaveatFailure("invariant_violation", "observation_audit.absence_claimable must be false")
+        if oa["value_present"] is False and oa["effective_value"] is not None:
+            raise MetricCaveatFailure("rederivation_mismatch", "value_present=false observation cannot carry effective_value")
+        if oa["value_present"] is True and oa["value_nulled"] is False and oa["effective_value"] is None:
+            raise MetricCaveatFailure("rederivation_mismatch", "non-nulled value_present=true observation must carry effective_value")
         if oa["value_nulled"] is True:
             nulled_cnt += 1
             if oa["effective_value"] is not None:
@@ -2221,20 +2412,34 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
                 raise MetricCaveatFailure("missing_report_fields", "attached_caveat missing/unknown keys")
             if _is_placeholder_text(cv["caveat_text"]):
                 raise MetricCaveatFailure("rederivation_mismatch", "placeholder caveat text cannot be attached")
+            if cv["caveat_kind"] in MANDATORY_CAVEAT_KINDS and cv["severity"] != "mandatory":
+                raise MetricCaveatFailure("rederivation_mismatch", "mandatory caveat kind cannot be downgraded to advisory")
         if oa["observation_status"] == "verified":
             if not (
                 oa["definition_matched"] is True
                 and oa["definition_digest_verified"] is True
                 and oa["regime_window_ok"] is True
+                and oa["value_present"] is True
+                and oa["value_unit"] in VALID_VALUE_UNITS
                 and oa["value_nulled"] is False
                 and oa["effective_value"] is not None
                 and len(oa["attached_caveats"]) > 0
+                and oa["known_count"] is not None
                 and oa["denominator_count"] is not None
                 and oa["denominator_count"] > 0
                 and oa["unknown_cause_count"] is not None
                 and oa["unknown_cause_count"] * 10_000 <= oa["effective_threshold_bps"] * oa["denominator_count"]
             ):
                 raise MetricCaveatFailure("rederivation_mismatch", "verified observation_audit missing required evidence")
+            arith_ok, arith_detail = _check_value_arithmetic(
+                raw_value=oa["effective_value"],
+                value_scale=oa["value_scale"],
+                value_unit=oa["value_unit"],
+                known_count=oa["known_count"],
+                denominator_count=oa["denominator_count"],
+            )
+            if not arith_ok:
+                raise MetricCaveatFailure("rederivation_mismatch", f"verified observation value arithmetic mismatch: {arith_detail}")
         if oa["observation_status"] == "nulled_honest":
             if not (
                 oa["value_nulled"] is True
@@ -2308,6 +2513,9 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
             raise MetricCaveatFailure("rederivation_mismatch", f"{verdict} invariants violated")
     elif report["claim_blocked"] is not True or report["partial"] is not True:
         raise MetricCaveatFailure("rederivation_mismatch", f"verdict {verdict!r} must set claim_blocked=true and partial=true")
+    if verdict == "blocked_metric_violation":
+        if any(oa["observation_status"] == "verified" or (oa["effective_value"] is not None) for oa in oa_list):
+            raise MetricCaveatFailure("rederivation_mismatch", "blocked_metric_violation cannot retain verified observation carrying effective_value")
 
 
 def verify_metric_caveat_semantics(

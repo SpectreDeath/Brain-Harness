@@ -53,7 +53,7 @@ def test_fixture_matches_synth_and_all_verdicts_honest() -> None:
     by_id = {c["run_id"]: c for c in evaluated["cases"]}
     assert by_id["run-a-verified-caveated-at-floor"]["verdict"] == "metric_caveated_verified"
     assert by_id["run-a-verified-caveated-at-floor"]["claim_blocked"] is False
-    assert by_id["run-a-verified-caveated-at-floor"]["observation_audits"][0]["effective_value"] == 8500
+    assert by_id["run-a-verified-caveated-at-floor"]["observation_audits"][0]["effective_value"] == 8000
     assert len(by_id["run-a-verified-caveated-at-floor"]["observation_audits"][0]["attached_caveats"]) == 1
 
     assert by_id["run-b-honest-unknown-cause-nulled"]["verdict"] == "metric_nulled_honest"

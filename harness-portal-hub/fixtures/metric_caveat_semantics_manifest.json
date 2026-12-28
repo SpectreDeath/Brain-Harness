@@ -60,7 +60,7 @@
           "observed_window_start_utc": "2026-06-01T00:00:00Z",
           "observed_window_end_utc": "2026-06-30T23:59:59Z",
           "value_present": true,
-          "raw_value": 8500,
+          "raw_value": 8000,
           "value_scale": 100,
           "value_unit": "pct",
           "known_count": 80,
@@ -76,7 +76,7 @@
           "declared_scope": "all_rows",
           "declared_label": null,
           "recorded_at_utc": "2026-12-28T13:10:00Z",
-          "observation_seal": "mcsob:846ca69425013e8428d8050b008096a8cfce221897c8cafd2a3e27c0ae69be65"
+          "observation_seal": "mcsob:dab76e830c8bd6e0b6ee2d0b19a41b44aefe713f358816910a02f0a425646fc0"
         }
       ],
       "policy": {
@@ -159,7 +159,7 @@
           "observed_window_start_utc": "2026-06-01T00:00:00Z",
           "observed_window_end_utc": "2026-06-30T23:59:59Z",
           "value_present": true,
-          "raw_value": 8500,
+          "raw_value": 7500,
           "value_scale": 100,
           "value_unit": "pct",
           "known_count": 75,
@@ -175,7 +175,7 @@
           "declared_scope": "all_rows",
           "declared_label": null,
           "recorded_at_utc": "2026-12-28T13:10:00Z",
-          "observation_seal": "mcsob:451ab55036f6aa98290e04244f8094208090d0833ddd73007d6fe1d2fe1d40d5"
+          "observation_seal": "mcsob:a7d36a91ac317f5e34af8c72b3926680d5d8802db89719f0448e920f2631bf33"
         }
       ],
       "policy": {
@@ -256,7 +256,7 @@
           "observed_window_start_utc": "2025-01-01T00:00:00Z",
           "observed_window_end_utc": "2025-06-01T00:00:00Z",
           "value_present": true,
-          "raw_value": 7200,
+          "raw_value": 9000,
           "value_scale": 100,
           "value_unit": "pct",
           "known_count": 90,
@@ -272,7 +272,7 @@
           "declared_scope": null,
           "declared_label": null,
           "recorded_at_utc": "2026-12-28T13:10:00Z",
-          "observation_seal": "mcsob:bd07b57779c4d55853ab4eedddd689f43da58b06ec6295feebffb0ee48240ab2"
+          "observation_seal": "mcsob:8e50e7a43f28c79015a9f54a30210b294c20fe0190b7052615005b2b97ea1861"
         }
       ],
       "policy": {
@@ -450,7 +450,7 @@
           "observed_window_start_utc": "2026-06-01T00:00:00Z",
           "observed_window_end_utc": "2026-06-30T23:59:59Z",
           "value_present": true,
-          "raw_value": 8500,
+          "raw_value": 9000,
           "value_scale": 100,
           "value_unit": "pct",
           "known_count": 90,
@@ -464,7 +464,7 @@
           "declared_scope": null,
           "declared_label": null,
           "recorded_at_utc": "2026-12-28T13:10:00Z",
-          "observation_seal": "mcsob:61b574512f2f1f57bafb2996d723a9c580e23293beb8697dcaf4ff4fcfeb6bda"
+          "observation_seal": "mcsob:369c3216f076d648a0f5ef2700c785ebcc0a1c4e2aa7c186d88bde9bbbacb31d"
         }
       ],
       "policy": {
@@ -545,7 +545,7 @@
           "observed_window_start_utc": "2026-06-01T00:00:00Z",
           "observed_window_end_utc": "2026-06-30T23:59:59Z",
           "value_present": true,
-          "raw_value": 8500,
+          "raw_value": 10000,
           "value_scale": 100,
           "value_unit": "pct",
           "known_count": 80,
@@ -561,7 +561,7 @@
           "declared_scope": null,
           "declared_label": null,
           "recorded_at_utc": "2026-12-28T13:10:00Z",
-          "observation_seal": "mcsob:6a53f6a1edd222157ffe4016b8a1c64964fe05eb3cd45fd848945cf2935dee45"
+          "observation_seal": "mcsob:a2691dbb35b42a73abc87485d15a751e6074d7aca61a4fe0a2dcce39a3e560e4"
         }
       ],
       "policy": {
@@ -642,7 +642,7 @@
           "observed_window_start_utc": "2026-06-01T00:00:00Z",
           "observed_window_end_utc": "2026-06-30T23:59:59Z",
           "value_present": true,
-          "raw_value": 8500,
+          "raw_value": 6000,
           "value_scale": 100,
           "value_unit": "pct",
           "known_count": 60,
@@ -658,7 +658,7 @@
           "declared_scope": null,
           "declared_label": null,
           "recorded_at_utc": "2026-12-28T13:10:00Z",
-          "observation_seal": "mcsob:627199e7541271002bc5c3e8b741e0c92cb82f0273df1cdeb0c5fda6f5e4e322"
+          "observation_seal": "mcsob:060e01c80cb3c0a861d7d05ca42998cb17c5cec6aa0d4045ac9cb0c72a040203"
         }
       ],
       "policy": {
@@ -775,7 +775,7 @@
           "observed_window_start_utc": "2026-06-01T00:00:00Z",
           "observed_window_end_utc": "2026-06-30T23:59:59Z",
           "value_present": true,
-          "raw_value": 8500,
+          "raw_value": 8000,
           "value_scale": 100,
           "value_unit": "pct",
           "known_count": 80,
@@ -791,7 +791,7 @@
           "declared_scope": "all_rows",
           "declared_label": null,
           "recorded_at_utc": "2026-12-28T13:10:00Z",
-          "observation_seal": "mcsob:846ca69425013e8428d8050b008096a8cfce221897c8cafd2a3e27c0ae69be65"
+          "observation_seal": "mcsob:dab76e830c8bd6e0b6ee2d0b19a41b44aefe713f358816910a02f0a425646fc0"
         },
         {
           "schema": "metric_caveat_semantics.observation/1",
@@ -804,7 +804,7 @@
           "observed_window_start_utc": "2026-06-01T00:00:00Z",
           "observed_window_end_utc": "2026-06-30T23:59:59Z",
           "value_present": true,
-          "raw_value": 8800,
+          "raw_value": 9000,
           "value_scale": 100,
           "value_unit": "pct",
           "known_count": 90,
@@ -820,7 +820,7 @@
           "declared_scope": null,
           "declared_label": null,
           "recorded_at_utc": "2026-12-28T13:10:00Z",
-          "observation_seal": "mcsob:6d08995ec4c6cf778d1c06827faddfa5f6661e968e6371be3be996cdcb12ac1d"
+          "observation_seal": "mcsob:230e85f1f4458dd18913229773170d32f0b8079083debc256b73ce5774f09ec8"
         }
       ],
       "aggregates": [

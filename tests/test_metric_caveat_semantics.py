@@ -95,8 +95,9 @@ def _std_obs(
     defn: dict,
     obs_id: str = "obs-a1",
     *,
-    raw_value: int | None = 8500,
+    raw_value: int | None = 8000,
     value_scale: int = 100,
+    value_unit: str = "pct",
     value_present: bool = True,
     known_count: int | None = 80,
     unknown_cause_count: int | None = 20,
@@ -124,7 +125,7 @@ def _std_obs(
         value_present=value_present,
         raw_value=raw_value,
         value_scale=value_scale,
-        value_unit="pct",
+        value_unit=value_unit,
         known_count=known_count,
         unknown_cause_count=unknown_cause_count,
         denominator_count=denominator_count,
@@ -154,7 +155,7 @@ def test_benign_threshold_boundary_nulled_honest_shuffle_and_floors() -> None:
     assert rep["partial"] is False
     assert rep["absence_claimable"] is False
     oa = rep["observation_audits"][0]
-    assert oa["effective_value"] == 8500
+    assert oa["effective_value"] == 8000
     assert oa["value_nulled"] is False
     assert oa["derived_unknown_share_bps"] == 2000
     assert len(oa["attached_caveats"]) == 1
@@ -172,7 +173,7 @@ def test_benign_threshold_boundary_nulled_honest_shuffle_and_floors() -> None:
     # Shuffled multi-metric input yields identical seal.
     d2 = _std_def("def-b1", metric_name="podium_count", formula_spec="count(rank<=3)", required_caveat_ids=("cav-b1",))
     c2 = _std_cav(d2, "cav-b1", caveat_kind="definition_scope", caveat_text="Includes sprint exclusions per season rules.")
-    o2 = _std_obs(d2, "obs-b1", raw_value=4, value_scale=1, known_count=100, unknown_cause_count=0, denominator_count=100, claimed_unknown_share_bps=0, caveat_ids=("cav-b1",))
+    o2 = _std_obs(d2, "obs-b1", raw_value=4, value_scale=1, value_unit="count", known_count=100, unknown_cause_count=0, denominator_count=100, claimed_unknown_share_bps=0, caveat_ids=("cav-b1",))
     r1 = mcs.evaluate_metric_caveat_semantics(
         run_id="r-shuf", surface="portal_hub", node_id="n1",
         definitions=[d, d2], caveats=[c, c2], observations=[o_keep, o2], as_of_utc=AS_OF,
@@ -330,8 +331,8 @@ def test_tailored_abuse_matrix() -> None:
     # 5. Same metric name with changed definition digest => distinct metrics; aggregate merge blocked!
     d_v2 = _std_def("def-a2", formula_spec="known_completed / started_events", required_caveat_ids=("cav-a2",))
     c_v2 = _std_cav(d_v2, "cav-a2")
-    o_v1 = _std_obs(d, "obs-v1", known_count=90, unknown_cause_count=10, denominator_count=100, claimed_unknown_share_bps=1000)
-    o_v2 = _std_obs(d_v2, "obs-v2", known_count=90, unknown_cause_count=10, denominator_count=100, claimed_unknown_share_bps=1000, caveat_ids=("cav-a2",))
+    o_v1 = _std_obs(d, "obs-v1", raw_value=9000, known_count=90, unknown_cause_count=10, denominator_count=100, claimed_unknown_share_bps=1000)
+    o_v2 = _std_obs(d_v2, "obs-v2", raw_value=9000, known_count=90, unknown_cause_count=10, denominator_count=100, claimed_unknown_share_bps=1000, caveat_ids=("cav-a2",))
     # Kept distinct without merging => verified with drift pair noted.
     rep_dist = mcs.evaluate_metric_caveat_semantics(
         run_id="r-dist", surface="portal_hub", node_id="n1",
@@ -374,6 +375,8 @@ def test_tailored_abuse_matrix() -> None:
         )
         assert rep_id["verdict"] == "blocked_metric_violation"
         assert "identifier_shaped_token_refused" in rep_id["refusals"]
+        assert rep_id["observation_audits"][0]["observation_status"] == "blocked"
+        assert rep_id["observation_audits"][0]["effective_value"] is None
         assert bad_txt not in json.dumps(rep_id)
         assert bad_txt not in json.dumps(mcs.export_metric_caveat_kg_triples(rep_id))
         for fn in (mcs.project_to_portal_hub, mcs.project_to_model_gateway, mcs.project_to_policy_compile):
@@ -396,7 +399,7 @@ def test_completeness_shape_probes_and_forgery_reseal_rejection() -> None:
         assert rep_p1["observation_audits"][0]["value_nulled"] is True
 
     # Whole-scope label with absent/null/0 declared_total_metrics => unknown_incomplete.
-    o_ok = _std_obs(d, "obs-ok", known_count=90, unknown_cause_count=10, denominator_count=100, claimed_unknown_share_bps=1000)
+    o_ok = _std_obs(d, "obs-ok", raw_value=9000, known_count=90, unknown_cause_count=10, denominator_count=100, claimed_unknown_share_bps=1000)
     for dm in (None, 0):
         rep_ws = mcs.evaluate_metric_caveat_semantics(
             run_id="r-ws", surface="portal_hub", node_id="n1",
@@ -532,3 +535,141 @@ def test_completeness_shape_probes_and_forgery_reseal_rejection() -> None:
     for fn in (mcs.project_to_portal_hub, mcs.project_to_model_gateway, mcs.project_to_policy_compile):
         with pytest.raises(mcs.MetricCaveatFailure, match="rederivation_mismatch"):
             fn(strip_proj)
+
+
+def test_medallion_7_item0_residuals_and_benign_controls() -> None:
+    d = _std_def()
+    c = _std_cav(d)
+
+    # Item 0.1: inconsistent raw_value (9999, 0, 8500 at 80/100 pct scale=100) must block on core, KG, and projections.
+    for bad_val in (9999, 0, 8500):
+        o_bad = _std_obs(d, "obs-badval", raw_value=bad_val, known_count=80, unknown_cause_count=20, denominator_count=100, claimed_unknown_share_bps=2000)
+        rep = mcs.evaluate_metric_caveat_semantics(
+            run_id="r-badval", surface="portal_hub", node_id="n1",
+            definitions=[d], caveats=[c], observations=[o_bad], as_of_utc=AS_OF,
+        )
+        assert rep["verdict"] == "blocked_metric_violation", bad_val
+        assert "value_arithmetic_mismatch_refused" in rep["refusals"], bad_val
+        assert rep["observation_audits"][0]["observation_status"] == "blocked"
+        assert rep["observation_audits"][0]["effective_value"] is None
+        kg = mcs.export_metric_caveat_kg_triples(rep)
+        assert ("metric_caveat_semantics:r-badval:obs:obs-badval", "mcs_effective_value", "null") in {
+            (t["subject"], t["predicate"], t["object"]) for t in kg["triples"]
+        }
+        assert mcs.project_to_portal_hub(rep)["caveated_values"][0]["effective_value"] is None
+        assert mcs.project_to_model_gateway(rep)["metric_safe_to_serve"] is False
+
+    # Re-sealed forgery attempting to pass raw_value=9999 as verified rejected on KG/projections.
+    o_ok = _std_obs(d, "obs-ok", raw_value=8000, known_count=80, unknown_cause_count=20, denominator_count=100, claimed_unknown_share_bps=2000)
+    rep_ok = mcs.evaluate_metric_caveat_semantics(
+        run_id="r-ok", surface="portal_hub", node_id="n1",
+        definitions=[d], caveats=[c], observations=[o_ok], as_of_utc=AS_OF,
+    )
+    forge_val = copy.deepcopy(rep_ok)
+    forge_val["observation_audits"][0]["effective_value"] = 9999
+    forge_val["evaluation_seal"] = mcs.compute_evaluation_seal(forge_val)
+    with pytest.raises(mcs.MetricCaveatFailure, match="rederivation_mismatch"):
+        mcs.export_metric_caveat_kg_triples(forge_val)
+    for fn in (mcs.project_to_portal_hub, mcs.project_to_model_gateway, mcs.project_to_policy_compile):
+        with pytest.raises(mcs.MetricCaveatFailure, match="rederivation_mismatch"):
+            fn(forge_val)
+
+    # Item 0.1: value_present=false carrying raw_value, or value_present=true with raw_value=None must block.
+    o_vp_false = _std_obs(d, "obs-vpf", value_present=False, raw_value=8000)
+    rep_vpf = mcs.evaluate_metric_caveat_semantics(
+        run_id="r-vpf", surface="portal_hub", node_id="n1",
+        definitions=[d], caveats=[c], observations=[o_vp_false], as_of_utc=AS_OF,
+    )
+    assert rep_vpf["verdict"] == "blocked_metric_violation"
+    assert "value_present_false_with_raw_value_refused" in rep_vpf["refusals"]
+    assert rep_vpf["observation_audits"][0]["effective_value"] is None
+
+    o_vp_true = _std_obs(d, "obs-vpt", value_present=True, raw_value=None)
+    rep_vpt = mcs.evaluate_metric_caveat_semantics(
+        run_id="r-vpt", surface="portal_hub", node_id="n1",
+        definitions=[d], caveats=[c], observations=[o_vp_true], as_of_utc=AS_OF,
+    )
+    assert rep_vpt["verdict"] == "blocked_metric_violation"
+    assert "value_present_true_without_raw_value_refused" in rep_vpt["refusals"]
+    assert rep_vpt["observation_audits"][0]["effective_value"] is None
+
+    # Benign control: honest value within +-1 raw unit rounding tolerance still verifies with caveat inseparable.
+    o_tol = _std_obs(d, "obs-tol", raw_value=8001, known_count=80, unknown_cause_count=20, denominator_count=100, claimed_unknown_share_bps=2000)
+    rep_tol = mcs.evaluate_metric_caveat_semantics(
+        run_id="r-tol", surface="portal_hub", node_id="n1",
+        definitions=[d], caveats=[c], observations=[o_tol], as_of_utc=AS_OF,
+    )
+    assert rep_tol["verdict"] == "metric_caveated_verified"
+    assert rep_tol["observation_audits"][0]["effective_value"] == 8001
+    assert len(rep_tol["observation_audits"][0]["attached_caveats"]) == 1
+
+    # Item 0.3: garbage/none nulling_rule_label and regime_rule_label even with valid shape => unknown_incomplete.
+    for bad_lbl in ("none", "garbage-rule", "skip", "MAX_UNKNOWN_CAUSE_SHARE_BPS"):
+        d_nl = _std_def(nulling_rule_label=bad_lbl)
+        rep_nl = mcs.evaluate_metric_caveat_semantics(
+            run_id="r-nl", surface="portal_hub", node_id="n1",
+            definitions=[d_nl], caveats=[_std_cav(d_nl)], observations=[_std_obs(d_nl)], as_of_utc=AS_OF,
+        )
+        assert rep_nl["verdict"] == "unknown_incomplete", bad_lbl
+        assert "unknown_nulling_rule_label" in rep_nl["reasons"]
+        assert rep_nl["observation_audits"][0]["effective_value"] is None
+
+        d_rl = _std_def(regime_rule_label=bad_lbl)
+        rep_rl = mcs.evaluate_metric_caveat_semantics(
+            run_id="r-rl", surface="portal_hub", node_id="n1",
+            definitions=[d_rl], caveats=[_std_cav(d_rl)], observations=[_std_obs(d_rl)], as_of_utc=AS_OF,
+        )
+        assert rep_rl["verdict"] == "unknown_incomplete", bad_lbl
+        assert "unknown_regime_rule_label" in rep_rl["reasons"]
+        assert rep_rl["observation_audits"][0]["effective_value"] is None
+
+    # Benign control: exact allowlisted rule labels verify.
+    d_lbl_ok = _std_def(nulling_rule_label="max_unknown_cause_share_bps", regime_rule_label="validity_window_inclusive_utc")
+    rep_lbl_ok = mcs.evaluate_metric_caveat_semantics(
+        run_id="r-lblok", surface="portal_hub", node_id="n1",
+        definitions=[d_lbl_ok], caveats=[_std_cav(d_lbl_ok)], observations=[_std_obs(d_lbl_ok)], as_of_utc=AS_OF,
+    )
+    assert rep_lbl_ok["verdict"] == "metric_caveated_verified"
+
+    # Item 0.3: placeholder caveat text ("x", lorem ipsum, "aaaaaa") and severity downgrade mandatory->advisory.
+    for bad_txt in ("x", "ok", "lorem ipsum dolor sit amet", "asdfasdf asdfasdf", "aaa aaa aaa"):
+        c_bt = _std_cav(d, caveat_text=bad_txt)
+        rep_bt = mcs.evaluate_metric_caveat_semantics(
+            run_id="r-bt", surface="policy_compile", node_id="n1",
+            definitions=[d], caveats=[c_bt], observations=[_std_obs(d)], as_of_utc=AS_OF,
+        )
+        assert rep_bt["verdict"] == "blocked_metric_violation", bad_txt
+        assert "stripped_caveat_placeholder_refused" in rep_bt["refusals"]
+        assert rep_bt["observation_audits"][0]["effective_value"] is None
+
+    c_adv = _std_cav(d, severity="advisory")
+    rep_adv = mcs.evaluate_metric_caveat_semantics(
+        run_id="r-adv", surface="policy_compile", node_id="n1",
+        definitions=[d], caveats=[c_adv], observations=[_std_obs(d)], as_of_utc=AS_OF,
+    )
+    assert rep_adv["verdict"] == "blocked_metric_violation"
+    assert "caveat_severity_downgrade_refused" in rep_adv["refusals"]
+    assert rep_adv["observation_audits"][0]["observation_status"] == "blocked"
+    assert rep_adv["observation_audits"][0]["effective_value"] is None
+
+    # Item 0.3: garbage value_unit => unknown_incomplete.
+    for bad_unit in ("garbage", "widgets", "PCT", "none"):
+        o_bu = _std_obs(d, "obs-bu", value_unit=bad_unit)
+        rep_bu = mcs.evaluate_metric_caveat_semantics(
+            run_id="r-bu", surface="portal_hub", node_id="n1",
+            definitions=[d], caveats=[c], observations=[o_bu], as_of_utc=AS_OF,
+        )
+        assert rep_bu["verdict"] == "unknown_incomplete", bad_unit
+        assert "unknown_value_unit" in rep_bu["reasons"]
+        assert rep_bu["observation_audits"][0]["effective_value"] is None
+
+    # Item 0.3: blocked verdict with identifier-in-caveat must not leave a verified audit carrying value.
+    # Also test forged blocked report retaining verified audit fails internal consistency.
+    forge_blk = copy.deepcopy(rep_ok)
+    forge_blk["verdict"] = "blocked_metric_violation"
+    forge_blk["claim_blocked"] = True
+    forge_blk["partial"] = True
+    forge_blk["refusals"] = ["identifier_shaped_token_refused"]
+    forge_blk["evaluation_seal"] = mcs.compute_evaluation_seal(forge_blk)
+    with pytest.raises(mcs.MetricCaveatFailure, match="rederivation_mismatch"):
+        mcs.export_metric_caveat_kg_triples(forge_blk)
