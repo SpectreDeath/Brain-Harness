@@ -78,6 +78,13 @@ from .describe_before_query import (
     evaluate_describe_before_query_manifest,
     run_describe_before_query_manifest,
 )
+from .metric_caveat_semantics import (
+    METRIC_CAVEAT_FACET_SCHEMA,
+    METRIC_CAVEAT_MANIFEST_SCHEMA,
+    METRIC_CAVEAT_REPORT_SCHEMA,
+    evaluate_metric_caveat_manifest,
+    run_metric_caveat_manifest,
+)
 from .io_guard import Budgets, TargetFailure, bounded_read_json, canonical_json, sha256_hex
 from .opinions import Opinion, averaging_fuse, cumulative_fuse, discount, from_evidence, from_point_unknown_depth, gate_opinion, vacuous, vacuous_discount
 from .kinetic_actions import VALID_RISK_TIERS, audit_action_catalog, evaluate_kinetic_action
@@ -207,6 +214,11 @@ __all__ = [
     "DESCRIBE_BEFORE_QUERY_REPORT_SCHEMA",
     "evaluate_describe_before_query_manifest",
     "run_describe_before_query_manifest",
+    "METRIC_CAVEAT_FACET_SCHEMA",
+    "METRIC_CAVEAT_MANIFEST_SCHEMA",
+    "METRIC_CAVEAT_REPORT_SCHEMA",
+    "evaluate_metric_caveat_manifest",
+    "run_metric_caveat_manifest",
     "TRAFFIC_CONTRACT_MANIFEST_SCHEMA",
     "TRAFFIC_CONTRACT_REPORT_SCHEMA",
     "evaluate_traffic_contract_manifest",

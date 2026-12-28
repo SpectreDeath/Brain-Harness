@@ -1,0 +1,148 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "metric_caveat_semantics_kg_chain",
+  "description": "Evaluate offline metric definitions with caveats and unknown-cause nulling (definition digest recomputation, caveat inseparability, exact integer unknown-cause threshold nulling, regime validity window enforcement, definition-drift separation, known-subset-whole and unknown-excluded refusal, and identifier screening) across portal_hub, model_gateway, and policy_compile surfaces and fuse source-rederived verdicts and denominators into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify metric values carry inseparable caveats, validity windows, and exact unknown-cause nulling rather than projecting un-caveated facts or merging drifted definitions, fusing verbatim source-rederived verdicts and denominators into the Knowledge Graph.",
+    "tags": [
+      "metric-caveat-semantics",
+      "medallion",
+      "unknown-cause-nulling",
+      "regime-window",
+      "definition-drift",
+      "portal-hub",
+      "model-gateway",
+      "policy-compile",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-28T14:40:00Z",
+    "last_receipt_id": "compb:3dd3311900514ad4702003c48512f1ad9b59c808d33700bece01fcc69736e910",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "metric_caveat_semantics",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "metric-caveat-semantics",
+        "conn:portal-hub-metric-caveat-semantics-manifest-json",
+        "--as-of",
+        "2026-12-28T14:40:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "metric_caveat_semantics_summary",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "metric-caveat-semantics",
+        "conn:portal-hub-metric-caveat-semantics-manifest-json",
+        "--as-of",
+        "2026-12-28T14:40:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of metric caveat semantics verdicts, honest unknown-cause nullings, regime mismatches, stripped-caveat/unknown-excluded/known-subset/drift-merge counts, and wired surface projections."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.metric_caveat_semantics.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "metric_caveat_triples": {
+          "from": "metric_caveat_semantics.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused source-rederived metric caveat semantics verdicts, inseparable caveat texts, null reasons, unknown-cause shares, live_connectors_executed=false, and absence_claimable=false KG triples."
+    }
+  ],
+  "effects_strict": true
+}

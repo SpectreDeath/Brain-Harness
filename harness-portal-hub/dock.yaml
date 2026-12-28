@@ -143,3 +143,13 @@ entrypoints:
         describe-before-query fixtures/describe_before_query_manifest.json --detail summary
       workdir: .
       expected_output: Case-DescribeBeforeQuery-1
+  metric-caveat-semantics-fixtures:
+    description: Evaluate offline metric definitions with caveats and unknown-cause
+      nulling manifest across portal_hub, model_gateway, and policy_compile surfaces
+      with source-rederived KG export.
+    write_path: false
+    steps:
+    - command: python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py
+        metric-caveat-semantics fixtures/metric_caveat_semantics_manifest.json --detail summary
+      workdir: .
+      expected_output: Case-MetricCaveatSemantics-1

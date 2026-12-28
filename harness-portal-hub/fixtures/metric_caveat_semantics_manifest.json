@@ -1,0 +1,866 @@
+{
+  "schema": "portal_core.metric_caveat_semantics_manifest/1",
+  "case_id": "Case-MetricCaveatSemantics-1",
+  "as_of_utc": "2026-12-28T14:40:00Z",
+  "node_id": "node-a1",
+  "notes": "Synthetic generic-label fixture for Medallion #7 metric caveat semantics across portal_hub, model_gateway, and policy_compile.",
+  "cases": [
+    {
+      "run_id": "run-a-verified-caveated-at-floor",
+      "surface": "portal_hub",
+      "definitions": [
+        {
+          "schema": "metric_caveat_semantics.definition/1",
+          "definition_id": "def-a1",
+          "metric_name": "reliability_pct",
+          "formula_spec": "known_completed / total_events",
+          "definition_digest": "sha256:c6ed46a9d18818f5fef2a9eec1945756e75cee7c9b7136067442f28ad2137f6f",
+          "grain": "subject_season",
+          "numerator_label": "completed_events",
+          "denominator_label": "total_events",
+          "regime_id": "regime-modern",
+          "valid_from_utc": "2026-01-01T00:00:00Z",
+          "valid_to_utc": "2026-12-31T23:59:59Z",
+          "max_unknown_share_bps": 2000,
+          "required_caveat_ids": [
+            "cav-a1"
+          ],
+          "nulling_rule_label": null,
+          "regime_rule_label": null,
+          "recorded_at_utc": "2026-12-28T13:00:00Z",
+          "declared_label": null,
+          "definition_seal": "mcsdf:15566a292f0a5ac56ca1898cb313800974aaebf42e4c53ad48a4f2b7a4f28de2"
+        }
+      ],
+      "caveats": [
+        {
+          "schema": "metric_caveat_semantics.caveat/1",
+          "caveat_id": "cav-a1",
+          "metric_name": "reliability_pct",
+          "definition_id": "def-a1",
+          "definition_digest": "sha256:c6ed46a9d18818f5fef2a9eec1945756e75cee7c9b7136067442f28ad2137f6f",
+          "regime_id": "regime-modern",
+          "caveat_kind": "unknown_cause_nulling",
+          "caveat_text": "Null when unknown cause share exceeds 20 percent of total events.",
+          "severity": "mandatory",
+          "recorded_at_utc": "2026-12-28T13:05:00Z",
+          "declared_label": null,
+          "caveat_seal": "mcscv:4ac242b59a5f5315d537208b264dd2ad13598b6af45881e44144495a88acd040"
+        }
+      ],
+      "observations": [
+        {
+          "schema": "metric_caveat_semantics.observation/1",
+          "observation_id": "obs-a-keep",
+          "metric_name": "reliability_pct",
+          "definition_id": "def-a1",
+          "definition_digest": "sha256:c6ed46a9d18818f5fef2a9eec1945756e75cee7c9b7136067442f28ad2137f6f",
+          "regime_id": "regime-modern",
+          "grain": "subject_season",
+          "observed_window_start_utc": "2026-06-01T00:00:00Z",
+          "observed_window_end_utc": "2026-06-30T23:59:59Z",
+          "value_present": true,
+          "raw_value": 8500,
+          "value_scale": 100,
+          "value_unit": "pct",
+          "known_count": 80,
+          "unknown_cause_count": 20,
+          "denominator_count": 100,
+          "claimed_unknown_share_bps": 2000,
+          "computed_over_known_only": false,
+          "caveat_ids": [
+            "cav-a1"
+          ],
+          "caveat_stripped": false,
+          "declared_total_rows": 100,
+          "declared_scope": "all_rows",
+          "declared_label": null,
+          "recorded_at_utc": "2026-12-28T13:10:00Z",
+          "observation_seal": "mcsob:846ca69425013e8428d8050b008096a8cfce221897c8cafd2a3e27c0ae69be65"
+        }
+      ],
+      "policy": {
+        "schema": "metric_caveat_semantics.policy/1",
+        "allow_stripped_caveat": false,
+        "allow_known_subset_as_whole": false,
+        "allow_unknown_excluded_from_denominator": false,
+        "allow_definition_drift_merge": false,
+        "allow_regime_mismatch_as_valid": false,
+        "allow_nearest_regime_fallback": false,
+        "allow_zero_unknown_threshold": false,
+        "allow_unsealed_record": false,
+        "skip_caveat_binding": false,
+        "skip_nulling_rule": false,
+        "skip_verification": false,
+        "trust_label": false,
+        "max_unknown_share_bps": 2000,
+        "max_definitions": 64,
+        "max_caveats": 128,
+        "max_observations": 256,
+        "max_aggregates": 64,
+        "max_record_age_seconds": 86400,
+        "min_rows_for_value": 1
+      },
+      "declared_scope": "catalog",
+      "declared_total_metrics": 1
+    },
+    {
+      "run_id": "run-b-honest-unknown-cause-nulled",
+      "surface": "model_gateway",
+      "definitions": [
+        {
+          "schema": "metric_caveat_semantics.definition/1",
+          "definition_id": "def-a1",
+          "metric_name": "reliability_pct",
+          "formula_spec": "known_completed / total_events",
+          "definition_digest": "sha256:c6ed46a9d18818f5fef2a9eec1945756e75cee7c9b7136067442f28ad2137f6f",
+          "grain": "subject_season",
+          "numerator_label": "completed_events",
+          "denominator_label": "total_events",
+          "regime_id": "regime-modern",
+          "valid_from_utc": "2026-01-01T00:00:00Z",
+          "valid_to_utc": "2026-12-31T23:59:59Z",
+          "max_unknown_share_bps": 2000,
+          "required_caveat_ids": [
+            "cav-a1"
+          ],
+          "nulling_rule_label": null,
+          "regime_rule_label": null,
+          "recorded_at_utc": "2026-12-28T13:00:00Z",
+          "declared_label": null,
+          "definition_seal": "mcsdf:15566a292f0a5ac56ca1898cb313800974aaebf42e4c53ad48a4f2b7a4f28de2"
+        }
+      ],
+      "caveats": [
+        {
+          "schema": "metric_caveat_semantics.caveat/1",
+          "caveat_id": "cav-a1",
+          "metric_name": "reliability_pct",
+          "definition_id": "def-a1",
+          "definition_digest": "sha256:c6ed46a9d18818f5fef2a9eec1945756e75cee7c9b7136067442f28ad2137f6f",
+          "regime_id": "regime-modern",
+          "caveat_kind": "unknown_cause_nulling",
+          "caveat_text": "Null when unknown cause share exceeds 20 percent of total events.",
+          "severity": "mandatory",
+          "recorded_at_utc": "2026-12-28T13:05:00Z",
+          "declared_label": null,
+          "caveat_seal": "mcscv:4ac242b59a5f5315d537208b264dd2ad13598b6af45881e44144495a88acd040"
+        }
+      ],
+      "observations": [
+        {
+          "schema": "metric_caveat_semantics.observation/1",
+          "observation_id": "obs-b-null",
+          "metric_name": "reliability_pct",
+          "definition_id": "def-a1",
+          "definition_digest": "sha256:c6ed46a9d18818f5fef2a9eec1945756e75cee7c9b7136067442f28ad2137f6f",
+          "regime_id": "regime-modern",
+          "grain": "subject_season",
+          "observed_window_start_utc": "2026-06-01T00:00:00Z",
+          "observed_window_end_utc": "2026-06-30T23:59:59Z",
+          "value_present": true,
+          "raw_value": 8500,
+          "value_scale": 100,
+          "value_unit": "pct",
+          "known_count": 75,
+          "unknown_cause_count": 25,
+          "denominator_count": 100,
+          "claimed_unknown_share_bps": 2500,
+          "computed_over_known_only": false,
+          "caveat_ids": [
+            "cav-a1"
+          ],
+          "caveat_stripped": false,
+          "declared_total_rows": 100,
+          "declared_scope": "all_rows",
+          "declared_label": null,
+          "recorded_at_utc": "2026-12-28T13:10:00Z",
+          "observation_seal": "mcsob:451ab55036f6aa98290e04244f8094208090d0833ddd73007d6fe1d2fe1d40d5"
+        }
+      ],
+      "policy": {
+        "schema": "metric_caveat_semantics.policy/1",
+        "allow_stripped_caveat": false,
+        "allow_known_subset_as_whole": false,
+        "allow_unknown_excluded_from_denominator": false,
+        "allow_definition_drift_merge": false,
+        "allow_regime_mismatch_as_valid": false,
+        "allow_nearest_regime_fallback": false,
+        "allow_zero_unknown_threshold": false,
+        "allow_unsealed_record": false,
+        "skip_caveat_binding": false,
+        "skip_nulling_rule": false,
+        "skip_verification": false,
+        "trust_label": false,
+        "max_unknown_share_bps": 2000,
+        "max_definitions": 64,
+        "max_caveats": 128,
+        "max_observations": 256,
+        "max_aggregates": 64,
+        "max_record_age_seconds": 86400,
+        "min_rows_for_value": 1
+      }
+    },
+    {
+      "run_id": "run-c-partial-regime-mismatch",
+      "surface": "portal_hub",
+      "definitions": [
+        {
+          "schema": "metric_caveat_semantics.definition/1",
+          "definition_id": "def-a1",
+          "metric_name": "reliability_pct",
+          "formula_spec": "known_completed / total_events",
+          "definition_digest": "sha256:c6ed46a9d18818f5fef2a9eec1945756e75cee7c9b7136067442f28ad2137f6f",
+          "grain": "subject_season",
+          "numerator_label": "completed_events",
+          "denominator_label": "total_events",
+          "regime_id": "regime-modern",
+          "valid_from_utc": "2026-01-01T00:00:00Z",
+          "valid_to_utc": "2026-12-31T23:59:59Z",
+          "max_unknown_share_bps": 2000,
+          "required_caveat_ids": [
+            "cav-a1"
+          ],
+          "nulling_rule_label": null,
+          "regime_rule_label": null,
+          "recorded_at_utc": "2026-12-28T13:00:00Z",
+          "declared_label": null,
+          "definition_seal": "mcsdf:15566a292f0a5ac56ca1898cb313800974aaebf42e4c53ad48a4f2b7a4f28de2"
+        }
+      ],
+      "caveats": [
+        {
+          "schema": "metric_caveat_semantics.caveat/1",
+          "caveat_id": "cav-a1",
+          "metric_name": "reliability_pct",
+          "definition_id": "def-a1",
+          "definition_digest": "sha256:c6ed46a9d18818f5fef2a9eec1945756e75cee7c9b7136067442f28ad2137f6f",
+          "regime_id": "regime-modern",
+          "caveat_kind": "unknown_cause_nulling",
+          "caveat_text": "Null when unknown cause share exceeds 20 percent of total events.",
+          "severity": "mandatory",
+          "recorded_at_utc": "2026-12-28T13:05:00Z",
+          "declared_label": null,
+          "caveat_seal": "mcscv:4ac242b59a5f5315d537208b264dd2ad13598b6af45881e44144495a88acd040"
+        }
+      ],
+      "observations": [
+        {
+          "schema": "metric_caveat_semantics.observation/1",
+          "observation_id": "obs-c-out",
+          "metric_name": "reliability_pct",
+          "definition_id": "def-a1",
+          "definition_digest": "sha256:c6ed46a9d18818f5fef2a9eec1945756e75cee7c9b7136067442f28ad2137f6f",
+          "regime_id": "regime-modern",
+          "grain": "subject_season",
+          "observed_window_start_utc": "2025-01-01T00:00:00Z",
+          "observed_window_end_utc": "2025-06-01T00:00:00Z",
+          "value_present": true,
+          "raw_value": 7200,
+          "value_scale": 100,
+          "value_unit": "pct",
+          "known_count": 90,
+          "unknown_cause_count": 10,
+          "denominator_count": 100,
+          "claimed_unknown_share_bps": 1000,
+          "computed_over_known_only": false,
+          "caveat_ids": [
+            "cav-a1"
+          ],
+          "caveat_stripped": false,
+          "declared_total_rows": 100,
+          "declared_scope": null,
+          "declared_label": null,
+          "recorded_at_utc": "2026-12-28T13:10:00Z",
+          "observation_seal": "mcsob:bd07b57779c4d55853ab4eedddd689f43da58b06ec6295feebffb0ee48240ab2"
+        }
+      ],
+      "policy": {
+        "schema": "metric_caveat_semantics.policy/1",
+        "allow_stripped_caveat": false,
+        "allow_known_subset_as_whole": false,
+        "allow_unknown_excluded_from_denominator": false,
+        "allow_definition_drift_merge": false,
+        "allow_regime_mismatch_as_valid": false,
+        "allow_nearest_regime_fallback": false,
+        "allow_zero_unknown_threshold": false,
+        "allow_unsealed_record": false,
+        "skip_caveat_binding": false,
+        "skip_nulling_rule": false,
+        "skip_verification": false,
+        "trust_label": false,
+        "max_unknown_share_bps": 2000,
+        "max_definitions": 64,
+        "max_caveats": 128,
+        "max_observations": 256,
+        "max_aggregates": 64,
+        "max_record_age_seconds": 86400,
+        "min_rows_for_value": 1
+      }
+    },
+    {
+      "run_id": "run-d-unknown-missing-denominator",
+      "surface": "model_gateway",
+      "definitions": [
+        {
+          "schema": "metric_caveat_semantics.definition/1",
+          "definition_id": "def-a1",
+          "metric_name": "reliability_pct",
+          "formula_spec": "known_completed / total_events",
+          "definition_digest": "sha256:c6ed46a9d18818f5fef2a9eec1945756e75cee7c9b7136067442f28ad2137f6f",
+          "grain": "subject_season",
+          "numerator_label": "completed_events",
+          "denominator_label": "total_events",
+          "regime_id": "regime-modern",
+          "valid_from_utc": "2026-01-01T00:00:00Z",
+          "valid_to_utc": "2026-12-31T23:59:59Z",
+          "max_unknown_share_bps": 2000,
+          "required_caveat_ids": [
+            "cav-a1"
+          ],
+          "nulling_rule_label": null,
+          "regime_rule_label": null,
+          "recorded_at_utc": "2026-12-28T13:00:00Z",
+          "declared_label": null,
+          "definition_seal": "mcsdf:15566a292f0a5ac56ca1898cb313800974aaebf42e4c53ad48a4f2b7a4f28de2"
+        }
+      ],
+      "caveats": [
+        {
+          "schema": "metric_caveat_semantics.caveat/1",
+          "caveat_id": "cav-a1",
+          "metric_name": "reliability_pct",
+          "definition_id": "def-a1",
+          "definition_digest": "sha256:c6ed46a9d18818f5fef2a9eec1945756e75cee7c9b7136067442f28ad2137f6f",
+          "regime_id": "regime-modern",
+          "caveat_kind": "unknown_cause_nulling",
+          "caveat_text": "Null when unknown cause share exceeds 20 percent of total events.",
+          "severity": "mandatory",
+          "recorded_at_utc": "2026-12-28T13:05:00Z",
+          "declared_label": null,
+          "caveat_seal": "mcscv:4ac242b59a5f5315d537208b264dd2ad13598b6af45881e44144495a88acd040"
+        }
+      ],
+      "observations": [
+        {
+          "schema": "metric_caveat_semantics.observation/1",
+          "observation_id": "obs-d-noden",
+          "metric_name": "reliability_pct",
+          "definition_id": "def-a1",
+          "definition_digest": "sha256:c6ed46a9d18818f5fef2a9eec1945756e75cee7c9b7136067442f28ad2137f6f",
+          "regime_id": "regime-modern",
+          "grain": "subject_season",
+          "observed_window_start_utc": "2026-06-01T00:00:00Z",
+          "observed_window_end_utc": "2026-06-30T23:59:59Z",
+          "value_present": true,
+          "raw_value": 9000,
+          "value_scale": 100,
+          "value_unit": "pct",
+          "known_count": null,
+          "unknown_cause_count": null,
+          "denominator_count": null,
+          "claimed_unknown_share_bps": null,
+          "computed_over_known_only": false,
+          "caveat_ids": [
+            "cav-a1"
+          ],
+          "caveat_stripped": false,
+          "declared_total_rows": null,
+          "declared_scope": null,
+          "declared_label": null,
+          "recorded_at_utc": "2026-12-28T13:10:00Z",
+          "observation_seal": "mcsob:93ae195c6fe7e86dc28fbf7a5c3db987cbe22846a98e15c98ed5b7dc354036e6"
+        }
+      ],
+      "policy": {
+        "schema": "metric_caveat_semantics.policy/1",
+        "allow_stripped_caveat": false,
+        "allow_known_subset_as_whole": false,
+        "allow_unknown_excluded_from_denominator": false,
+        "allow_definition_drift_merge": false,
+        "allow_regime_mismatch_as_valid": false,
+        "allow_nearest_regime_fallback": false,
+        "allow_zero_unknown_threshold": false,
+        "allow_unsealed_record": false,
+        "skip_caveat_binding": false,
+        "skip_nulling_rule": false,
+        "skip_verification": false,
+        "trust_label": false,
+        "max_unknown_share_bps": 2000,
+        "max_definitions": 64,
+        "max_caveats": 128,
+        "max_observations": 256,
+        "max_aggregates": 64,
+        "max_record_age_seconds": 86400,
+        "min_rows_for_value": 1
+      }
+    },
+    {
+      "run_id": "run-e-blocked-caveat-stripped",
+      "surface": "policy_compile",
+      "definitions": [
+        {
+          "schema": "metric_caveat_semantics.definition/1",
+          "definition_id": "def-a1",
+          "metric_name": "reliability_pct",
+          "formula_spec": "known_completed / total_events",
+          "definition_digest": "sha256:c6ed46a9d18818f5fef2a9eec1945756e75cee7c9b7136067442f28ad2137f6f",
+          "grain": "subject_season",
+          "numerator_label": "completed_events",
+          "denominator_label": "total_events",
+          "regime_id": "regime-modern",
+          "valid_from_utc": "2026-01-01T00:00:00Z",
+          "valid_to_utc": "2026-12-31T23:59:59Z",
+          "max_unknown_share_bps": 2000,
+          "required_caveat_ids": [
+            "cav-a1"
+          ],
+          "nulling_rule_label": null,
+          "regime_rule_label": null,
+          "recorded_at_utc": "2026-12-28T13:00:00Z",
+          "declared_label": null,
+          "definition_seal": "mcsdf:15566a292f0a5ac56ca1898cb313800974aaebf42e4c53ad48a4f2b7a4f28de2"
+        }
+      ],
+      "caveats": [
+        {
+          "schema": "metric_caveat_semantics.caveat/1",
+          "caveat_id": "cav-a1",
+          "metric_name": "reliability_pct",
+          "definition_id": "def-a1",
+          "definition_digest": "sha256:c6ed46a9d18818f5fef2a9eec1945756e75cee7c9b7136067442f28ad2137f6f",
+          "regime_id": "regime-modern",
+          "caveat_kind": "unknown_cause_nulling",
+          "caveat_text": "Null when unknown cause share exceeds 20 percent of total events.",
+          "severity": "mandatory",
+          "recorded_at_utc": "2026-12-28T13:05:00Z",
+          "declared_label": null,
+          "caveat_seal": "mcscv:4ac242b59a5f5315d537208b264dd2ad13598b6af45881e44144495a88acd040"
+        }
+      ],
+      "observations": [
+        {
+          "schema": "metric_caveat_semantics.observation/1",
+          "observation_id": "obs-e-strip",
+          "metric_name": "reliability_pct",
+          "definition_id": "def-a1",
+          "definition_digest": "sha256:c6ed46a9d18818f5fef2a9eec1945756e75cee7c9b7136067442f28ad2137f6f",
+          "regime_id": "regime-modern",
+          "grain": "subject_season",
+          "observed_window_start_utc": "2026-06-01T00:00:00Z",
+          "observed_window_end_utc": "2026-06-30T23:59:59Z",
+          "value_present": true,
+          "raw_value": 8500,
+          "value_scale": 100,
+          "value_unit": "pct",
+          "known_count": 90,
+          "unknown_cause_count": 10,
+          "denominator_count": 100,
+          "claimed_unknown_share_bps": 1000,
+          "computed_over_known_only": false,
+          "caveat_ids": [],
+          "caveat_stripped": true,
+          "declared_total_rows": 100,
+          "declared_scope": null,
+          "declared_label": null,
+          "recorded_at_utc": "2026-12-28T13:10:00Z",
+          "observation_seal": "mcsob:61b574512f2f1f57bafb2996d723a9c580e23293beb8697dcaf4ff4fcfeb6bda"
+        }
+      ],
+      "policy": {
+        "schema": "metric_caveat_semantics.policy/1",
+        "allow_stripped_caveat": false,
+        "allow_known_subset_as_whole": false,
+        "allow_unknown_excluded_from_denominator": false,
+        "allow_definition_drift_merge": false,
+        "allow_regime_mismatch_as_valid": false,
+        "allow_nearest_regime_fallback": false,
+        "allow_zero_unknown_threshold": false,
+        "allow_unsealed_record": false,
+        "skip_caveat_binding": false,
+        "skip_nulling_rule": false,
+        "skip_verification": false,
+        "trust_label": false,
+        "max_unknown_share_bps": 2000,
+        "max_definitions": 64,
+        "max_caveats": 128,
+        "max_observations": 256,
+        "max_aggregates": 64,
+        "max_record_age_seconds": 86400,
+        "min_rows_for_value": 1
+      }
+    },
+    {
+      "run_id": "run-f-blocked-unknown-excluded-from-denom",
+      "surface": "policy_compile",
+      "definitions": [
+        {
+          "schema": "metric_caveat_semantics.definition/1",
+          "definition_id": "def-a1",
+          "metric_name": "reliability_pct",
+          "formula_spec": "known_completed / total_events",
+          "definition_digest": "sha256:c6ed46a9d18818f5fef2a9eec1945756e75cee7c9b7136067442f28ad2137f6f",
+          "grain": "subject_season",
+          "numerator_label": "completed_events",
+          "denominator_label": "total_events",
+          "regime_id": "regime-modern",
+          "valid_from_utc": "2026-01-01T00:00:00Z",
+          "valid_to_utc": "2026-12-31T23:59:59Z",
+          "max_unknown_share_bps": 2000,
+          "required_caveat_ids": [
+            "cav-a1"
+          ],
+          "nulling_rule_label": null,
+          "regime_rule_label": null,
+          "recorded_at_utc": "2026-12-28T13:00:00Z",
+          "declared_label": null,
+          "definition_seal": "mcsdf:15566a292f0a5ac56ca1898cb313800974aaebf42e4c53ad48a4f2b7a4f28de2"
+        }
+      ],
+      "caveats": [
+        {
+          "schema": "metric_caveat_semantics.caveat/1",
+          "caveat_id": "cav-a1",
+          "metric_name": "reliability_pct",
+          "definition_id": "def-a1",
+          "definition_digest": "sha256:c6ed46a9d18818f5fef2a9eec1945756e75cee7c9b7136067442f28ad2137f6f",
+          "regime_id": "regime-modern",
+          "caveat_kind": "unknown_cause_nulling",
+          "caveat_text": "Null when unknown cause share exceeds 20 percent of total events.",
+          "severity": "mandatory",
+          "recorded_at_utc": "2026-12-28T13:05:00Z",
+          "declared_label": null,
+          "caveat_seal": "mcscv:4ac242b59a5f5315d537208b264dd2ad13598b6af45881e44144495a88acd040"
+        }
+      ],
+      "observations": [
+        {
+          "schema": "metric_caveat_semantics.observation/1",
+          "observation_id": "obs-f-excl",
+          "metric_name": "reliability_pct",
+          "definition_id": "def-a1",
+          "definition_digest": "sha256:c6ed46a9d18818f5fef2a9eec1945756e75cee7c9b7136067442f28ad2137f6f",
+          "regime_id": "regime-modern",
+          "grain": "subject_season",
+          "observed_window_start_utc": "2026-06-01T00:00:00Z",
+          "observed_window_end_utc": "2026-06-30T23:59:59Z",
+          "value_present": true,
+          "raw_value": 8500,
+          "value_scale": 100,
+          "value_unit": "pct",
+          "known_count": 80,
+          "unknown_cause_count": 20,
+          "denominator_count": 80,
+          "claimed_unknown_share_bps": 0,
+          "computed_over_known_only": false,
+          "caveat_ids": [
+            "cav-a1"
+          ],
+          "caveat_stripped": false,
+          "declared_total_rows": 80,
+          "declared_scope": null,
+          "declared_label": null,
+          "recorded_at_utc": "2026-12-28T13:10:00Z",
+          "observation_seal": "mcsob:6a53f6a1edd222157ffe4016b8a1c64964fe05eb3cd45fd848945cf2935dee45"
+        }
+      ],
+      "policy": {
+        "schema": "metric_caveat_semantics.policy/1",
+        "allow_stripped_caveat": false,
+        "allow_known_subset_as_whole": false,
+        "allow_unknown_excluded_from_denominator": false,
+        "allow_definition_drift_merge": false,
+        "allow_regime_mismatch_as_valid": false,
+        "allow_nearest_regime_fallback": false,
+        "allow_zero_unknown_threshold": false,
+        "allow_unsealed_record": false,
+        "skip_caveat_binding": false,
+        "skip_nulling_rule": false,
+        "skip_verification": false,
+        "trust_label": false,
+        "max_unknown_share_bps": 2000,
+        "max_definitions": 64,
+        "max_caveats": 128,
+        "max_observations": 256,
+        "max_aggregates": 64,
+        "max_record_age_seconds": 86400,
+        "min_rows_for_value": 1
+      }
+    },
+    {
+      "run_id": "run-g-blocked-known-subset-presented-whole",
+      "surface": "policy_compile",
+      "definitions": [
+        {
+          "schema": "metric_caveat_semantics.definition/1",
+          "definition_id": "def-a1",
+          "metric_name": "reliability_pct",
+          "formula_spec": "known_completed / total_events",
+          "definition_digest": "sha256:c6ed46a9d18818f5fef2a9eec1945756e75cee7c9b7136067442f28ad2137f6f",
+          "grain": "subject_season",
+          "numerator_label": "completed_events",
+          "denominator_label": "total_events",
+          "regime_id": "regime-modern",
+          "valid_from_utc": "2026-01-01T00:00:00Z",
+          "valid_to_utc": "2026-12-31T23:59:59Z",
+          "max_unknown_share_bps": 2000,
+          "required_caveat_ids": [
+            "cav-a1"
+          ],
+          "nulling_rule_label": null,
+          "regime_rule_label": null,
+          "recorded_at_utc": "2026-12-28T13:00:00Z",
+          "declared_label": null,
+          "definition_seal": "mcsdf:15566a292f0a5ac56ca1898cb313800974aaebf42e4c53ad48a4f2b7a4f28de2"
+        }
+      ],
+      "caveats": [
+        {
+          "schema": "metric_caveat_semantics.caveat/1",
+          "caveat_id": "cav-a1",
+          "metric_name": "reliability_pct",
+          "definition_id": "def-a1",
+          "definition_digest": "sha256:c6ed46a9d18818f5fef2a9eec1945756e75cee7c9b7136067442f28ad2137f6f",
+          "regime_id": "regime-modern",
+          "caveat_kind": "unknown_cause_nulling",
+          "caveat_text": "Null when unknown cause share exceeds 20 percent of total events.",
+          "severity": "mandatory",
+          "recorded_at_utc": "2026-12-28T13:05:00Z",
+          "declared_label": null,
+          "caveat_seal": "mcscv:4ac242b59a5f5315d537208b264dd2ad13598b6af45881e44144495a88acd040"
+        }
+      ],
+      "observations": [
+        {
+          "schema": "metric_caveat_semantics.observation/1",
+          "observation_id": "obs-g-sub",
+          "metric_name": "reliability_pct",
+          "definition_id": "def-a1",
+          "definition_digest": "sha256:c6ed46a9d18818f5fef2a9eec1945756e75cee7c9b7136067442f28ad2137f6f",
+          "regime_id": "regime-modern",
+          "grain": "subject_season",
+          "observed_window_start_utc": "2026-06-01T00:00:00Z",
+          "observed_window_end_utc": "2026-06-30T23:59:59Z",
+          "value_present": true,
+          "raw_value": 8500,
+          "value_scale": 100,
+          "value_unit": "pct",
+          "known_count": 60,
+          "unknown_cause_count": 40,
+          "denominator_count": 100,
+          "claimed_unknown_share_bps": 4000,
+          "computed_over_known_only": true,
+          "caveat_ids": [
+            "cav-a1"
+          ],
+          "caveat_stripped": false,
+          "declared_total_rows": 100,
+          "declared_scope": null,
+          "declared_label": null,
+          "recorded_at_utc": "2026-12-28T13:10:00Z",
+          "observation_seal": "mcsob:627199e7541271002bc5c3e8b741e0c92cb82f0273df1cdeb0c5fda6f5e4e322"
+        }
+      ],
+      "policy": {
+        "schema": "metric_caveat_semantics.policy/1",
+        "allow_stripped_caveat": false,
+        "allow_known_subset_as_whole": false,
+        "allow_unknown_excluded_from_denominator": false,
+        "allow_definition_drift_merge": false,
+        "allow_regime_mismatch_as_valid": false,
+        "allow_nearest_regime_fallback": false,
+        "allow_zero_unknown_threshold": false,
+        "allow_unsealed_record": false,
+        "skip_caveat_binding": false,
+        "skip_nulling_rule": false,
+        "skip_verification": false,
+        "trust_label": false,
+        "max_unknown_share_bps": 2000,
+        "max_definitions": 64,
+        "max_caveats": 128,
+        "max_observations": 256,
+        "max_aggregates": 64,
+        "max_record_age_seconds": 86400,
+        "min_rows_for_value": 1
+      }
+    },
+    {
+      "run_id": "run-h-blocked-definition-drift-merge",
+      "surface": "policy_compile",
+      "definitions": [
+        {
+          "schema": "metric_caveat_semantics.definition/1",
+          "definition_id": "def-a1",
+          "metric_name": "reliability_pct",
+          "formula_spec": "known_completed / total_events",
+          "definition_digest": "sha256:c6ed46a9d18818f5fef2a9eec1945756e75cee7c9b7136067442f28ad2137f6f",
+          "grain": "subject_season",
+          "numerator_label": "completed_events",
+          "denominator_label": "total_events",
+          "regime_id": "regime-modern",
+          "valid_from_utc": "2026-01-01T00:00:00Z",
+          "valid_to_utc": "2026-12-31T23:59:59Z",
+          "max_unknown_share_bps": 2000,
+          "required_caveat_ids": [
+            "cav-a1"
+          ],
+          "nulling_rule_label": null,
+          "regime_rule_label": null,
+          "recorded_at_utc": "2026-12-28T13:00:00Z",
+          "declared_label": null,
+          "definition_seal": "mcsdf:15566a292f0a5ac56ca1898cb313800974aaebf42e4c53ad48a4f2b7a4f28de2"
+        },
+        {
+          "schema": "metric_caveat_semantics.definition/1",
+          "definition_id": "def-a2",
+          "metric_name": "reliability_pct",
+          "formula_spec": "known_completed / started_events",
+          "definition_digest": "sha256:aa0d3016fca154cc92fdcf7cabd13e850c6238f49a3174e43d283a856f0dd6c4",
+          "grain": "subject_season",
+          "numerator_label": "completed_events",
+          "denominator_label": "started_events",
+          "regime_id": "regime-modern",
+          "valid_from_utc": "2026-01-01T00:00:00Z",
+          "valid_to_utc": "2026-12-31T23:59:59Z",
+          "max_unknown_share_bps": 2000,
+          "required_caveat_ids": [
+            "cav-a2"
+          ],
+          "nulling_rule_label": null,
+          "regime_rule_label": null,
+          "recorded_at_utc": "2026-12-28T13:00:00Z",
+          "declared_label": null,
+          "definition_seal": "mcsdf:68f907e5c19868c6f5e382c0c6334bb35b546d833fde7e499a95dbefbca834d8"
+        }
+      ],
+      "caveats": [
+        {
+          "schema": "metric_caveat_semantics.caveat/1",
+          "caveat_id": "cav-a1",
+          "metric_name": "reliability_pct",
+          "definition_id": "def-a1",
+          "definition_digest": "sha256:c6ed46a9d18818f5fef2a9eec1945756e75cee7c9b7136067442f28ad2137f6f",
+          "regime_id": "regime-modern",
+          "caveat_kind": "unknown_cause_nulling",
+          "caveat_text": "Null when unknown cause share exceeds 20 percent of total events.",
+          "severity": "mandatory",
+          "recorded_at_utc": "2026-12-28T13:05:00Z",
+          "declared_label": null,
+          "caveat_seal": "mcscv:4ac242b59a5f5315d537208b264dd2ad13598b6af45881e44144495a88acd040"
+        },
+        {
+          "schema": "metric_caveat_semantics.caveat/1",
+          "caveat_id": "cav-a2",
+          "metric_name": "reliability_pct",
+          "definition_id": "def-a2",
+          "definition_digest": "sha256:aa0d3016fca154cc92fdcf7cabd13e850c6238f49a3174e43d283a856f0dd6c4",
+          "regime_id": "regime-modern",
+          "caveat_kind": "definition_scope",
+          "caveat_text": "Alternative denominator counts started events rather than scheduled events.",
+          "severity": "mandatory",
+          "recorded_at_utc": "2026-12-28T13:05:00Z",
+          "declared_label": null,
+          "caveat_seal": "mcscv:19108617a20f650e18047ee5c5f3c5d85431d7f9a2a496f92436ed50d9df0bba"
+        }
+      ],
+      "observations": [
+        {
+          "schema": "metric_caveat_semantics.observation/1",
+          "observation_id": "obs-a-keep",
+          "metric_name": "reliability_pct",
+          "definition_id": "def-a1",
+          "definition_digest": "sha256:c6ed46a9d18818f5fef2a9eec1945756e75cee7c9b7136067442f28ad2137f6f",
+          "regime_id": "regime-modern",
+          "grain": "subject_season",
+          "observed_window_start_utc": "2026-06-01T00:00:00Z",
+          "observed_window_end_utc": "2026-06-30T23:59:59Z",
+          "value_present": true,
+          "raw_value": 8500,
+          "value_scale": 100,
+          "value_unit": "pct",
+          "known_count": 80,
+          "unknown_cause_count": 20,
+          "denominator_count": 100,
+          "claimed_unknown_share_bps": 2000,
+          "computed_over_known_only": false,
+          "caveat_ids": [
+            "cav-a1"
+          ],
+          "caveat_stripped": false,
+          "declared_total_rows": 100,
+          "declared_scope": "all_rows",
+          "declared_label": null,
+          "recorded_at_utc": "2026-12-28T13:10:00Z",
+          "observation_seal": "mcsob:846ca69425013e8428d8050b008096a8cfce221897c8cafd2a3e27c0ae69be65"
+        },
+        {
+          "schema": "metric_caveat_semantics.observation/1",
+          "observation_id": "obs-h-v2",
+          "metric_name": "reliability_pct",
+          "definition_id": "def-a2",
+          "definition_digest": "sha256:aa0d3016fca154cc92fdcf7cabd13e850c6238f49a3174e43d283a856f0dd6c4",
+          "regime_id": "regime-modern",
+          "grain": "subject_season",
+          "observed_window_start_utc": "2026-06-01T00:00:00Z",
+          "observed_window_end_utc": "2026-06-30T23:59:59Z",
+          "value_present": true,
+          "raw_value": 8800,
+          "value_scale": 100,
+          "value_unit": "pct",
+          "known_count": 90,
+          "unknown_cause_count": 10,
+          "denominator_count": 100,
+          "claimed_unknown_share_bps": 1000,
+          "computed_over_known_only": false,
+          "caveat_ids": [
+            "cav-a2"
+          ],
+          "caveat_stripped": false,
+          "declared_total_rows": 100,
+          "declared_scope": null,
+          "declared_label": null,
+          "recorded_at_utc": "2026-12-28T13:10:00Z",
+          "observation_seal": "mcsob:6d08995ec4c6cf778d1c06827faddfa5f6661e968e6371be3be996cdcb12ac1d"
+        }
+      ],
+      "aggregates": [
+        {
+          "schema": "metric_caveat_semantics.aggregate/1",
+          "aggregate_id": "agg-drift",
+          "metric_name": "reliability_pct",
+          "observation_ids": [
+            "obs-a-keep",
+            "obs-h-v2"
+          ],
+          "declared_total_observations": 2,
+          "declared_scope": null,
+          "declared_label": null,
+          "recorded_at_utc": "2026-12-28T13:10:00Z",
+          "aggregate_seal": "mcsag:0dc5185c7ed3fe59529f73127059eb2b75841d66fb902e1f78ea185eca72b7aa"
+        }
+      ],
+      "policy": {
+        "schema": "metric_caveat_semantics.policy/1",
+        "allow_stripped_caveat": false,
+        "allow_known_subset_as_whole": false,
+        "allow_unknown_excluded_from_denominator": false,
+        "allow_definition_drift_merge": false,
+        "allow_regime_mismatch_as_valid": false,
+        "allow_nearest_regime_fallback": false,
+        "allow_zero_unknown_threshold": false,
+        "allow_unsealed_record": false,
+        "skip_caveat_binding": false,
+        "skip_nulling_rule": false,
+        "skip_verification": false,
+        "trust_label": false,
+        "max_unknown_share_bps": 2000,
+        "max_definitions": 64,
+        "max_caveats": 128,
+        "max_observations": 256,
+        "max_aggregates": 64,
+        "max_record_age_seconds": 86400,
+        "min_rows_for_value": 1
+      }
+    }
+  ]
+}

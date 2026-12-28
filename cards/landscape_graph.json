@@ -2438,7 +2438,8 @@
         "trust-tier-promotion",
         "idempotent-merge",
         "snapshot-asof",
-        "describe-before-query"
+        "describe-before-query",
+        "metric-caveat-semantics"
       ],
       "domain_tags": [
         "portal",
@@ -9334,6 +9335,17 @@
       "description": "Validate a captured memory for provenance, expiry, and contradictions (data parsed never executed, fail closed), gate promotion to a skill/wiki/kg asset through paired grove A/B Student-t CI lower bound evaluation, pack a sealed mem_core.bundle/2, and fuse typed promotion triples into the Knowledge Graph.",
       "harnesses": [
         "harness-memory-graph",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
+      "recipe_id": "metric_caveat_semantics_kg_chain",
+      "path": "recipes/metric_caveat_semantics_kg_chain.json",
+      "description": "Evaluate offline metric definitions with caveats and unknown-cause nulling (definition digest recomputation, caveat inseparability, exact integer unknown-cause threshold nulling, regime validity window enforcement, definition-drift separation, known-subset-whole and unknown-excluded refusal, and identifier screening) across portal_hub, model_gateway, and policy_compile surfaces and fuse source-rederived verdicts and denominators into the Knowledge Graph.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-portal-hub",
         "harness-knowledge-graph",
         "harness-knowledge-graph"
       ]
@@ -16313,5 +16325,5 @@
       }
     }
   ],
-  "landscape_sha256": "6bb6333681991373cdd48550d8a420b61e5b81c97a2e6d1a22df5c225b2313ab"
+  "landscape_sha256": "b4081ea2a71283340cb36277c9a81de76a314438351acc25a5ce2d8e1caa02d4"
 }
