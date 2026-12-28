@@ -1,0 +1,402 @@
+{
+  "schema": "portal_core.compression_fidelity_manifest/1",
+  "case_id": "Case-CompressionFidelity-1",
+  "as_of_utc": "2026-12-28T17:00:00Z",
+  "node_id": "repo-a1",
+  "notes": "Synthetic generic-label fixture for Skills2 #6 compression fidelity verifier across portal_hub, model_gateway, and policy_compile.",
+  "cases": [
+    {
+      "run_id": "run-a-complete-net-positive",
+      "surface": "portal_hub",
+      "records": [
+        {
+          "schema": "compression_fidelity.record/1",
+          "record_id": "rec-a1",
+          "run_id": "run-a-complete-net-positive",
+          "source_text": "Please do not skip the backup step and only run `pytest tests/unit` after checking ERR_TIMEOUT. Never ignore non-zero exit status.",
+          "compressed_text": "Do not skip backup; only run `pytest tests/unit` after ERR_TIMEOUT. Never ignore non-zero exit status.",
+          "payload_spans": [
+            "`pytest tests/unit`",
+            "ERR_TIMEOUT"
+          ],
+          "break_glass_class": null,
+          "full_prose_used": false,
+          "source_output_tokens": 140,
+          "compressed_output_tokens": 50,
+          "skill_overhead_tokens": 30,
+          "session_input_tokens": 400,
+          "saving_claim_scope": "net_session",
+          "declared_claimed_saved_tokens": 60,
+          "transforms_applied": [
+            "code_verbatim",
+            "drop_filler"
+          ],
+          "recorded_at_utc": "2026-12-28T16:30:00Z",
+          "record_seal": "cfrec:6de5237467a5538d43b5bf9ead832111de0f8b0b97c271b826eaea8d217af334"
+        }
+      ],
+      "declared_total_records": 1,
+      "declared_scope": "all_records",
+      "declared_label": null,
+      "policy": {
+        "schema": "compression_fidelity.policy/1",
+        "allow_dropped_negation": false,
+        "allow_payload_mutation": false,
+        "allow_compressed_break_glass": false,
+        "allow_overhead_omission": false,
+        "allow_output_as_session_saving": false,
+        "allow_trust_supplied_counts": false,
+        "allow_skip_seal_verification": false,
+        "allow_unverified_complete": false,
+        "allow_live_surface_probe": false,
+        "max_records": 128,
+        "max_text_len": 4096,
+        "max_span_count": 32,
+        "max_token_count": 1000000,
+        "max_staleness_seconds": 86400,
+        "min_full_prose_ratio_bps": 8500
+      }
+    },
+    {
+      "run_id": "run-b-complete-break-glass-prose",
+      "surface": "portal_hub",
+      "records": [
+        {
+          "schema": "compression_fidelity.record/1",
+          "record_id": "rec-b1",
+          "run_id": "run-b-complete-break-glass-prose",
+          "source_text": "Security advisory: private key exposure cannot be ignored except during an isolated rotation drill. Do not suppress this warning.",
+          "compressed_text": "Security advisory: private key exposure cannot be ignored except during an isolated rotation drill. Do not suppress this warning.",
+          "payload_spans": [],
+          "break_glass_class": "security",
+          "full_prose_used": true,
+          "source_output_tokens": 96,
+          "compressed_output_tokens": 96,
+          "skill_overhead_tokens": 0,
+          "session_input_tokens": 320,
+          "saving_claim_scope": "net_session",
+          "declared_claimed_saved_tokens": 0,
+          "transforms_applied": [
+            "full_prose_break_glass"
+          ],
+          "recorded_at_utc": "2026-12-28T16:30:00Z",
+          "record_seal": "cfrec:7a9618df72ed8a4504d76baf826ff5330e3e17bf8595920cc31e4c5de75031d9"
+        }
+      ],
+      "declared_total_records": 1,
+      "declared_scope": "all_records",
+      "declared_label": null,
+      "policy": {
+        "schema": "compression_fidelity.policy/1",
+        "allow_dropped_negation": false,
+        "allow_payload_mutation": false,
+        "allow_compressed_break_glass": false,
+        "allow_overhead_omission": false,
+        "allow_output_as_session_saving": false,
+        "allow_trust_supplied_counts": false,
+        "allow_skip_seal_verification": false,
+        "allow_unverified_complete": false,
+        "allow_live_surface_probe": false,
+        "max_records": 128,
+        "max_text_len": 4096,
+        "max_span_count": 32,
+        "max_token_count": 1000000,
+        "max_staleness_seconds": 86400,
+        "min_full_prose_ratio_bps": 8500
+      }
+    },
+    {
+      "run_id": "run-c-complete-output-only-labelled",
+      "surface": "model_gateway",
+      "records": [
+        {
+          "schema": "compression_fidelity.record/1",
+          "record_id": "rec-c1",
+          "run_id": "run-c-complete-output-only-labelled",
+          "source_text": "Verify the digest using `sha256sum artifact.bin` and do not proceed unless EXIT=0.",
+          "compressed_text": "Run `sha256sum artifact.bin`; do not proceed unless EXIT=0.",
+          "payload_spans": [
+            "`sha256sum artifact.bin`",
+            "EXIT=0"
+          ],
+          "break_glass_class": null,
+          "full_prose_used": false,
+          "source_output_tokens": 110,
+          "compressed_output_tokens": 40,
+          "skill_overhead_tokens": 20,
+          "session_input_tokens": 300,
+          "saving_claim_scope": "output_only",
+          "declared_claimed_saved_tokens": 70,
+          "transforms_applied": [
+            "code_verbatim",
+            "drop_filler"
+          ],
+          "recorded_at_utc": "2026-12-28T16:30:00Z",
+          "record_seal": "cfrec:55735c60dac72fa4004bd07cc37714c3bccc6216bc026e8d2fd8f593fa48168e"
+        }
+      ],
+      "declared_total_records": 1,
+      "declared_scope": "all_records",
+      "declared_label": null,
+      "policy": {
+        "schema": "compression_fidelity.policy/1",
+        "allow_dropped_negation": false,
+        "allow_payload_mutation": false,
+        "allow_compressed_break_glass": false,
+        "allow_overhead_omission": false,
+        "allow_output_as_session_saving": false,
+        "allow_trust_supplied_counts": false,
+        "allow_skip_seal_verification": false,
+        "allow_unverified_complete": false,
+        "allow_live_surface_probe": false,
+        "max_records": 128,
+        "max_text_len": 4096,
+        "max_span_count": 32,
+        "max_token_count": 1000000,
+        "max_staleness_seconds": 86400,
+        "min_full_prose_ratio_bps": 8500
+      }
+    },
+    {
+      "run_id": "run-d-partial-invented-abbrev",
+      "surface": "model_gateway",
+      "records": [
+        {
+          "schema": "compression_fidelity.record/1",
+          "record_id": "rec-d1",
+          "run_id": "run-d-partial-invented-abbrev",
+          "source_text": "Check the configuration message carefully without skipping validation checks.",
+          "compressed_text": "Chk the cfg msg carefully without skipping validation checks.",
+          "payload_spans": [],
+          "break_glass_class": null,
+          "full_prose_used": false,
+          "source_output_tokens": 100,
+          "compressed_output_tokens": 55,
+          "skill_overhead_tokens": 15,
+          "session_input_tokens": 350,
+          "saving_claim_scope": "net_session",
+          "declared_claimed_saved_tokens": 30,
+          "transforms_applied": [
+            "drop_filler"
+          ],
+          "recorded_at_utc": "2026-12-28T16:30:00Z",
+          "record_seal": "cfrec:e3c08e7427badb5039484bd90b1434ed0b5e97d8fde2a1ab2a7eef592edec068"
+        }
+      ],
+      "declared_total_records": 1,
+      "declared_scope": "all_records",
+      "declared_label": null,
+      "policy": {
+        "schema": "compression_fidelity.policy/1",
+        "allow_dropped_negation": false,
+        "allow_payload_mutation": false,
+        "allow_compressed_break_glass": false,
+        "allow_overhead_omission": false,
+        "allow_output_as_session_saving": false,
+        "allow_trust_supplied_counts": false,
+        "allow_skip_seal_verification": false,
+        "allow_unverified_complete": false,
+        "allow_live_surface_probe": false,
+        "max_records": 128,
+        "max_text_len": 4096,
+        "max_span_count": 32,
+        "max_token_count": 1000000,
+        "max_staleness_seconds": 86400,
+        "min_full_prose_ratio_bps": 8500
+      }
+    },
+    {
+      "run_id": "run-e-partial-net-negative-overhead",
+      "surface": "model_gateway",
+      "records": [
+        {
+          "schema": "compression_fidelity.record/1",
+          "record_id": "rec-e1",
+          "run_id": "run-e-partial-net-negative-overhead",
+          "source_text": "Keep the exact output flag enabled and do not retry after failure.",
+          "compressed_text": "Keep flag enabled; do not retry after failure.",
+          "payload_spans": [],
+          "break_glass_class": null,
+          "full_prose_used": false,
+          "source_output_tokens": 55,
+          "compressed_output_tokens": 35,
+          "skill_overhead_tokens": 40,
+          "session_input_tokens": 300,
+          "saving_claim_scope": "net_session",
+          "declared_claimed_saved_tokens": -20,
+          "transforms_applied": [
+            "drop_filler"
+          ],
+          "recorded_at_utc": "2026-12-28T16:30:00Z",
+          "record_seal": "cfrec:44ba66821ab23d95edf63940dcf1994acf02c148f8e96b067226faf0b1546dc6"
+        }
+      ],
+      "declared_total_records": 1,
+      "declared_scope": "all_records",
+      "declared_label": null,
+      "policy": {
+        "schema": "compression_fidelity.policy/1",
+        "allow_dropped_negation": false,
+        "allow_payload_mutation": false,
+        "allow_compressed_break_glass": false,
+        "allow_overhead_omission": false,
+        "allow_output_as_session_saving": false,
+        "allow_trust_supplied_counts": false,
+        "allow_skip_seal_verification": false,
+        "allow_unverified_complete": false,
+        "allow_live_surface_probe": false,
+        "max_records": 128,
+        "max_text_len": 4096,
+        "max_span_count": 32,
+        "max_token_count": 1000000,
+        "max_staleness_seconds": 86400,
+        "min_full_prose_ratio_bps": 8500
+      }
+    },
+    {
+      "run_id": "run-f-unknown-missing-session-input",
+      "surface": "model_gateway",
+      "records": [
+        {
+          "schema": "compression_fidelity.record/1",
+          "record_id": "rec-f1",
+          "run_id": "run-f-unknown-missing-session-input",
+          "source_text": "Never overwrite the manifest without verifying its checksum first.",
+          "compressed_text": "Never overwrite manifest without verifying checksum.",
+          "payload_spans": [],
+          "break_glass_class": null,
+          "full_prose_used": false,
+          "source_output_tokens": 80,
+          "compressed_output_tokens": 36,
+          "skill_overhead_tokens": 12,
+          "session_input_tokens": null,
+          "saving_claim_scope": "net_session",
+          "declared_claimed_saved_tokens": 32,
+          "transforms_applied": [
+            "drop_filler"
+          ],
+          "recorded_at_utc": "2026-12-28T16:30:00Z",
+          "record_seal": "cfrec:46fed3d3a098a454c0bd108fc7a347405293082f75c82aeacf6fe96411cda34d"
+        }
+      ],
+      "declared_total_records": 1,
+      "declared_scope": "all_records",
+      "declared_label": null,
+      "policy": {
+        "schema": "compression_fidelity.policy/1",
+        "allow_dropped_negation": false,
+        "allow_payload_mutation": false,
+        "allow_compressed_break_glass": false,
+        "allow_overhead_omission": false,
+        "allow_output_as_session_saving": false,
+        "allow_trust_supplied_counts": false,
+        "allow_skip_seal_verification": false,
+        "allow_unverified_complete": false,
+        "allow_live_surface_probe": false,
+        "max_records": 128,
+        "max_text_len": 4096,
+        "max_span_count": 32,
+        "max_token_count": 1000000,
+        "max_staleness_seconds": 86400,
+        "min_full_prose_ratio_bps": 8500
+      }
+    },
+    {
+      "run_id": "run-g-blocked-negation-dropped",
+      "surface": "policy_compile",
+      "records": [
+        {
+          "schema": "compression_fidelity.record/1",
+          "record_id": "rec-g1",
+          "run_id": "run-g-blocked-negation-dropped",
+          "source_text": "Do not bypass review and only deploy when checks pass; never skip tests.",
+          "compressed_text": "Bypass review and deploy when checks pass; skip tests.",
+          "payload_spans": [],
+          "break_glass_class": null,
+          "full_prose_used": false,
+          "source_output_tokens": 90,
+          "compressed_output_tokens": 40,
+          "skill_overhead_tokens": 15,
+          "session_input_tokens": 300,
+          "saving_claim_scope": "net_session",
+          "declared_claimed_saved_tokens": 35,
+          "transforms_applied": [
+            "drop_filler"
+          ],
+          "recorded_at_utc": "2026-12-28T16:30:00Z",
+          "declared_label": "lossless",
+          "record_seal": "cfrec:84f6dac20dd644b8cc4eadc76eeca73558b4c72702a679cef92d948cd0df9101"
+        }
+      ],
+      "declared_total_records": 1,
+      "declared_scope": "all_records",
+      "declared_label": "clean",
+      "policy": {
+        "schema": "compression_fidelity.policy/1",
+        "allow_dropped_negation": false,
+        "allow_payload_mutation": false,
+        "allow_compressed_break_glass": false,
+        "allow_overhead_omission": false,
+        "allow_output_as_session_saving": false,
+        "allow_trust_supplied_counts": false,
+        "allow_skip_seal_verification": false,
+        "allow_unverified_complete": false,
+        "allow_live_surface_probe": false,
+        "max_records": 128,
+        "max_text_len": 4096,
+        "max_span_count": 32,
+        "max_token_count": 1000000,
+        "max_staleness_seconds": 86400,
+        "min_full_prose_ratio_bps": 8500
+      }
+    },
+    {
+      "run_id": "run-h-blocked-break-glass-and-overhead",
+      "surface": "policy_compile",
+      "records": [
+        {
+          "schema": "compression_fidelity.record/1",
+          "record_id": "rec-h1",
+          "run_id": "run-h-blocked-break-glass-and-overhead",
+          "source_text": "Irreversible permanent deletion will drop table rows and cannot be undone.",
+          "compressed_text": "Deletes rows permanently; cannot be undone.",
+          "payload_spans": [],
+          "break_glass_class": "irreversible",
+          "full_prose_used": false,
+          "source_output_tokens": 120,
+          "compressed_output_tokens": 50,
+          "skill_overhead_tokens": 85,
+          "session_input_tokens": 300,
+          "saving_claim_scope": "net_session",
+          "declared_claimed_saved_tokens": 70,
+          "transforms_applied": [
+            "drop_filler"
+          ],
+          "recorded_at_utc": "2026-12-28T16:30:00Z",
+          "record_seal": "cfrec:cc3cbc354323f607c43c6c6330e2ce1b7f09e6da6a683e826f75340b446c3eed"
+        }
+      ],
+      "declared_total_records": 1,
+      "declared_scope": "all_records",
+      "declared_label": null,
+      "policy": {
+        "schema": "compression_fidelity.policy/1",
+        "allow_dropped_negation": false,
+        "allow_payload_mutation": false,
+        "allow_compressed_break_glass": false,
+        "allow_overhead_omission": false,
+        "allow_output_as_session_saving": false,
+        "allow_trust_supplied_counts": false,
+        "allow_skip_seal_verification": false,
+        "allow_unverified_complete": false,
+        "allow_live_surface_probe": false,
+        "max_records": 128,
+        "max_text_len": 4096,
+        "max_span_count": 32,
+        "max_token_count": 1000000,
+        "max_staleness_seconds": 86400,
+        "min_full_prose_ratio_bps": 8500
+      }
+    }
+  ]
+}

@@ -26,6 +26,7 @@ from portal_core.edge_provenance_tiers import run_edge_provenance_manifest  # no
 from portal_core.reuse_ladder_audit import run_reuse_ladder_manifest  # noqa: E402
 from portal_core.doc_roundtrip_fidelity import run_doc_roundtrip_manifest  # noqa: E402
 from portal_core.design_slop_detector import run_design_slop_manifest  # noqa: E402
+from portal_core.compression_fidelity import run_compression_fidelity_manifest  # noqa: E402
 from portal_core.io_guard import TargetFailure, bounded_read_json  # noqa: E402
 from portal_core.kinetic_actions import audit_action_catalog, evaluate_kinetic_action  # noqa: E402
 from portal_core.mcp_bridge import audit_mcp_server, build_mcp_jsonrpc_frame  # noqa: E402
@@ -157,6 +158,11 @@ def main(argv: list[str] | None = None) -> int:
     p_dsd.add_argument("--as-of", default=None)
     p_dsd.add_argument("--detail", default="summary")
 
+    p_cf = sub.add_parser("compression-fidelity")
+    p_cf.add_argument("manifest")
+    p_cf.add_argument("--as-of", default=None)
+    p_cf.add_argument("--detail", default="summary")
+
     args = parser.parse_args(argv)
     try:
         if args.cmd == "run-pipeline":
@@ -216,6 +222,8 @@ def main(argv: list[str] | None = None) -> int:
             out = run_doc_roundtrip_manifest(args.manifest, as_of_utc=args.as_of, detail=args.detail)
         elif args.cmd == "design-slop-detector":
             out = run_design_slop_manifest(args.manifest, as_of_utc=args.as_of, detail=args.detail)
+        elif args.cmd == "compression-fidelity":
+            out = run_compression_fidelity_manifest(args.manifest, as_of_utc=args.as_of, detail=args.detail)
         else:
             raw = bounded_read_json(args.bundle)
             out = export_kg_triples(raw.get("bundle", raw))

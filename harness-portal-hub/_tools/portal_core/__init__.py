@@ -127,6 +127,13 @@ from .design_slop_detector import (
     evaluate_design_slop_manifest,
     run_design_slop_manifest,
 )
+from .compression_fidelity import (
+    COMPRESSION_FIDELITY_FACET_SCHEMA,
+    COMPRESSION_FIDELITY_MANIFEST_SCHEMA,
+    COMPRESSION_FIDELITY_REPORT_SCHEMA,
+    evaluate_compression_fidelity_manifest,
+    run_compression_fidelity_manifest,
+)
 from .io_guard import Budgets, TargetFailure, bounded_read_json, canonical_json, sha256_hex
 from .opinions import Opinion, averaging_fuse, cumulative_fuse, discount, from_evidence, from_point_unknown_depth, gate_opinion, vacuous, vacuous_discount
 from .kinetic_actions import VALID_RISK_TIERS, audit_action_catalog, evaluate_kinetic_action
@@ -291,6 +298,11 @@ __all__ = [
     "DESIGN_SLOP_REPORT_SCHEMA",
     "evaluate_design_slop_manifest",
     "run_design_slop_manifest",
+    "COMPRESSION_FIDELITY_FACET_SCHEMA",
+    "COMPRESSION_FIDELITY_MANIFEST_SCHEMA",
+    "COMPRESSION_FIDELITY_REPORT_SCHEMA",
+    "evaluate_compression_fidelity_manifest",
+    "run_compression_fidelity_manifest",
     "TRAFFIC_CONTRACT_MANIFEST_SCHEMA",
     "TRAFFIC_CONTRACT_REPORT_SCHEMA",
     "evaluate_traffic_contract_manifest",

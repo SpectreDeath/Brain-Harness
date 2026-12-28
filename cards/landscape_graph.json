@@ -2445,7 +2445,8 @@
         "edge-provenance-tiers",
         "reuse-ladder-audit",
         "doc-roundtrip-fidelity",
-        "design-slop-detector"
+        "design-slop-detector",
+        "compression-fidelity"
       ],
       "domain_tags": [
         "portal",
@@ -9109,6 +9110,17 @@
         "harness-knowledge-graph",
         "harness-knowledge-graph",
         "harness-ontology-spider"
+      ]
+    },
+    {
+      "recipe_id": "compression_fidelity_kg_chain",
+      "path": "recipes/compression_fidelity_kg_chain.json",
+      "description": "Audit offline output-compression fidelity (verbatim payload spans, negation/exception reconciliation, break-glass full-prose requirement, net-session saving denominators including skill overhead, and named invented-abbreviation/no-saving transforms) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-portal-hub",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
       ]
     },
     {
@@ -16397,5 +16409,5 @@
       }
     }
   ],
-  "landscape_sha256": "c13fbeeb15577750388b1517451dba32a07ca33c2de0a4825543b7e56216bd50"
+  "landscape_sha256": "2b670a5d1dd7dfe6cc034df1c594ed32cb08ea4385f74bfa0ca16fee3dde3316"
 }

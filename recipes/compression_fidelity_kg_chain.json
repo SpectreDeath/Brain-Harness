@@ -1,0 +1,149 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "compression_fidelity_kg_chain",
+  "description": "Audit offline output-compression fidelity (verbatim payload spans, negation/exception reconciliation, break-glass full-prose requirement, net-session saving denominators including skill overhead, and named invented-abbreviation/no-saving transforms) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify payload spans stay verbatim, negations never drop, security/irreversible/confused break-glass records stay in full prose, savings include skill overhead with output-only metrics explicitly labelled, and invented-abbreviation/no-saving transforms are named.",
+    "tags": [
+      "compression-fidelity",
+      "skills2",
+      "negation-safe",
+      "payload-verbatim",
+      "break-glass",
+      "net-savings",
+      "portal-hub",
+      "model-gateway",
+      "policy-compile",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-28T17:00:00Z",
+    "last_receipt_id": "compb:204ed5de6e4f7dab4f53c293b673994fb9a8f69e2909e222e35268c4f9038d97",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "compression_fidelity",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "compression-fidelity",
+        "conn:portal-hub-compression-fidelity-manifest-json",
+        "--as-of",
+        "2026-12-28T17:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "compression_fidelity_summary",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "compression-fidelity",
+        "conn:portal-hub-compression-fidelity-manifest-json",
+        "--as-of",
+        "2026-12-28T17:00:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of compression fidelity verdicts, dropped negation counts, payload span checks, break-glass violations, net-session vs output-only token savings, named transforms, promotion eligibility, and wired surface projections."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.compression_fidelity.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "compression_fidelity_triples": {
+          "from": "compression_fidelity.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused source-rederived compression fidelity verdicts, negation counts, payload span counts, overhead-adjusted savings, live_probe_executed=false, and absence_claimable=false KG triples."
+    }
+  ],
+  "effects_strict": true
+}

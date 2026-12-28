@@ -213,3 +213,14 @@ entrypoints:
         design-slop-detector fixtures/design_slop_detector_manifest.json --detail summary
       workdir: .
       expected_output: Case-DesignSlopDetector-1
+  compression-fidelity-fixtures:
+    description: Evaluate offline output-compression fidelity verifier manifest
+      (verbatim payload spans, negation reconciliation, break-glass full prose,
+      net-session vs output-only savings) across portal_hub, model_gateway, and
+      policy_compile surfaces with source-rederived KG export.
+    write_path: false
+    steps:
+    - command: python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py
+        compression-fidelity fixtures/compression_fidelity_manifest.json --detail summary
+      workdir: .
+      expected_output: Case-CompressionFidelity-1
