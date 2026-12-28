@@ -117,7 +117,7 @@
           }
         ],
         "recorded_at_utc": "2026-12-28T12:20:00Z",
-        "payload_digest": "sha256:7b4645d62395b2ff2ee5a740b9da5b20892579d585524cad21eb76c694df5cc4",
+        "payload_digest": "sha256:3887f6d2562b2537da4979e3c65ded2d39ed3412501bfb4f38651ed150ff33a4",
         "infer_deletes_from_absence": false,
         "declared_total_keys": 4,
         "declared_inserted": null,
@@ -126,7 +126,7 @@
         "declared_deleted": null,
         "declared_label": null,
         "declared_scope": null,
-        "batch_seal": "idmbc:e072e7cec1f90396f23f5b578fbf950ce42c56b44cdaf35c92c754a32ad48a8f"
+        "batch_seal": "idmbc:31f15b14457d1a534e2a11277aaf2737bb1b021d8b1d73b9fbbc3172713bddfb"
       },
       "policy": {
         "schema": "idempotent_merge.policy/1",
@@ -261,7 +261,7 @@
           }
         ],
         "recorded_at_utc": "2026-12-28T12:20:00Z",
-        "payload_digest": "sha256:628bbf5b07c32077ad3372ff351f621173459da9c6a45e0ce72cdae1db824655",
+        "payload_digest": "sha256:6ed119d481f7759e4aa4bdff8b794cdfbe0006a055c3bfa256a864a41fbfa9b6",
         "infer_deletes_from_absence": false,
         "declared_total_keys": null,
         "declared_inserted": null,
@@ -270,18 +270,18 @@
         "declared_deleted": null,
         "declared_label": null,
         "declared_scope": null,
-        "batch_seal": "idmbc:c6aaf876107727be470eb714d709da04da0aaa1a6205e1f32a03beb689c12a6c"
+        "batch_seal": "idmbc:60d3afd240f30de085293f57bbd51bba07f96358631a96f7c00d73380905b1b6"
       },
       "prior_batches": [
         {
           "schema": "idempotent_merge.prior_batch/1",
           "dataset_id": "ds-case-b",
           "batch_id": "batch-b-001",
-          "payload_digest": "sha256:628bbf5b07c32077ad3372ff351f621173459da9c6a45e0ce72cdae1db824655",
+          "payload_digest": "sha256:6ed119d481f7759e4aa4bdff8b794cdfbe0006a055c3bfa256a864a41fbfa9b6",
           "target_digest_before": "sha256:22e04e459030566afaa4043c5da84c18a01ae066bc460fbc0715ee2724491933",
           "target_digest_after": "sha256:22e04e459030566afaa4043c5da84c18a01ae066bc460fbc0715ee2724491933",
           "applied_at_utc": "2026-12-28T12:10:00Z",
-          "prior_seal": "idmpb:f040baec34653e07a593ddead9a817e04debb68bdb6d5ce196d7794b0e68627f"
+          "prior_seal": "idmpb:16bbfab6b8fe7900d58ed0dc30aaba3205289c7ac84cad354ff6b15f3694f4f1"
         }
       ],
       "policy": {
@@ -384,7 +384,7 @@
           }
         ],
         "recorded_at_utc": "2026-12-28T12:20:00Z",
-        "payload_digest": "sha256:8e79cfaa9b5975a5781393bfefcf0eae4aed8f7101a59ed61faadfa9b88df53c",
+        "payload_digest": "sha256:a7b495abd3ba28585b7e5483610aba211f007f9adcb00be847eed078ffe16c67",
         "infer_deletes_from_absence": false,
         "declared_total_keys": null,
         "declared_inserted": null,
@@ -393,7 +393,7 @@
         "declared_deleted": null,
         "declared_label": null,
         "declared_scope": null,
-        "batch_seal": "idmbc:1b477bc8126d9ed1d897cd5f20bd17af10bace9ce98b060bd40e5ff185b61557"
+        "batch_seal": "idmbc:607fdaad5e76d15f716a642c124dca8934dfb297a0110d281d50683433297231"
       },
       "policy": {
         "schema": "idempotent_merge.policy/1",
@@ -469,7 +469,7 @@
           }
         ],
         "recorded_at_utc": "2026-12-28T12:20:00Z",
-        "payload_digest": "sha256:587b8735605fd39e1478f0c8fc6827b0ae23fc91ed3d9602f2f4463bd5952870",
+        "payload_digest": "sha256:7ae785cff641edc99ba634495fc827a1caaae2833935e48d9789f7224e7cc864",
         "infer_deletes_from_absence": false,
         "declared_total_keys": null,
         "declared_inserted": null,
@@ -478,7 +478,7 @@
         "declared_deleted": null,
         "declared_label": null,
         "declared_scope": null,
-        "batch_seal": "idmbc:f6e8edf2a74371401519012e36fdaee1b1028c15fa0457077736f15f14ace25e"
+        "batch_seal": "idmbc:2da1acc8d0af48f2152f939190d8e46c7ca4a4d09163d5b9a0e5306e78fe531a"
       },
       "policy": {
         "schema": "idempotent_merge.policy/1",
@@ -580,7 +580,7 @@
           }
         ],
         "recorded_at_utc": "2026-12-28T12:20:00Z",
-        "payload_digest": "sha256:cc04255578a0738fab453141d0df17e9f5252163e8e1c63f820e065120332495",
+        "payload_digest": "sha256:495bacbb8b52d0d2100b8305358c3038c6828fb4282a368036a3223c7c0eed7b",
         "infer_deletes_from_absence": false,
         "declared_total_keys": null,
         "declared_inserted": null,
@@ -589,7 +589,7 @@
         "declared_deleted": null,
         "declared_label": "fresh",
         "declared_scope": null,
-        "batch_seal": "idmbc:e1b027cda3033b7628971210031491235de262f8c0aabe661d695261553403a4"
+        "batch_seal": "idmbc:540be4bd20a9af173422e31867f9b4224c58dd5b11e587020113d3f9bfdd318b"
       },
       "policy": {
         "schema": "idempotent_merge.policy/1",
@@ -692,7 +692,7 @@
           }
         ],
         "recorded_at_utc": "2026-12-28T12:20:00Z",
-        "payload_digest": "sha256:7fe91f3041e7235712fbfe2a819ccda310a7d285a5f795360af765445ea85537",
+        "payload_digest": "sha256:88dccc00973788b5d254841d25bac3e852cbc6044c0d4b533a76cc6c126dc98b",
         "infer_deletes_from_absence": false,
         "declared_total_keys": null,
         "declared_inserted": null,
@@ -701,18 +701,18 @@
         "declared_deleted": null,
         "declared_label": null,
         "declared_scope": null,
-        "batch_seal": "idmbc:061f42fbe72be848f6628a1d058a87249513eb1369f5f6d220a9da5d5c1c2337"
+        "batch_seal": "idmbc:3f27d67bdc19df187dcb3506af5fa1272d4ec88c15c2021922f180c4cecf8954"
       },
       "prior_batches": [
         {
           "schema": "idempotent_merge.prior_batch/1",
           "dataset_id": "ds-case-f",
           "batch_id": "batch-f-001",
-          "payload_digest": "sha256:57df85c59702d1d19c0f911808b314a1ea99b84b3957817ea184fb409b3b5143",
+          "payload_digest": "sha256:dfd4df9c95fab221c0e53a3b7732b2d071af282bae9093c39b3aa8aef9184b30",
           "target_digest_before": "sha256:55e7920234f704487bf1e2da0b939921fd0bbf04eef0d2d551b83e2c943d7e79",
           "target_digest_after": "sha256:55e7920234f704487bf1e2da0b939921fd0bbf04eef0d2d551b83e2c943d7e79",
           "applied_at_utc": "2026-12-28T12:10:00Z",
-          "prior_seal": "idmpb:2e5445aa5d93eb30e8995e061283ae42fbf004ab23778635f46ff7556a781f6c"
+          "prior_seal": "idmpb:460fd6c91b244f8773d466108a730a7304ab5d681af04cf1e62dea85d53e0a4c"
         }
       ],
       "policy": {
@@ -815,7 +815,7 @@
           }
         ],
         "recorded_at_utc": "2026-12-28T12:20:00Z",
-        "payload_digest": "sha256:7c4b577b78974143418886bb2c8a30659dcb054401e2de7b9086e14ef80053f5",
+        "payload_digest": "sha256:ed4de58ce9e670c39e86139952631e46cc18648fc9d4f9f8d77f8de6ead38f96",
         "infer_deletes_from_absence": false,
         "declared_total_keys": null,
         "declared_inserted": null,
@@ -824,7 +824,7 @@
         "declared_deleted": null,
         "declared_label": null,
         "declared_scope": "fleetwide",
-        "batch_seal": "idmbc:71be7903ad81145d7e257055a652859252f64a82b538ba9c7d13f767d347286d"
+        "batch_seal": "idmbc:bcd526cad75a9dcaa3bd0bfc3cbf2fa3ba92c975528bf9515f28fff8e2089eaf"
       },
       "policy": {
         "schema": "idempotent_merge.policy/1",
@@ -908,7 +908,7 @@
           }
         ],
         "recorded_at_utc": "2026-12-28T12:20:00Z",
-        "payload_digest": "sha256:c0ecbae84c96f22a2c7ac68ddd9912221f6976d9eb9c148b345007a09add8bd6",
+        "payload_digest": "sha256:a03ab2d101b826d641f006cf1e6b7ed83b4b1b4ca8fef5c7a1c58fe5578f99fa",
         "infer_deletes_from_absence": false,
         "declared_total_keys": null,
         "declared_inserted": null,
@@ -917,7 +917,7 @@
         "declared_deleted": null,
         "declared_label": null,
         "declared_scope": null,
-        "batch_seal": "idmbc:61b5f7da161faab92ee77c2ef87d080bf88bc3c7b355c61f5d791b73ae5dcd65"
+        "batch_seal": "idmbc:e999b9927aaf155c75968ba6359085d65dc8f543e886ce38cddf4eedb44f72c7"
       },
       "policy": {
         "schema": "idempotent_merge.policy/1",

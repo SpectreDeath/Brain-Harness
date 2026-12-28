@@ -413,7 +413,7 @@
       "path": "harness-portal-hub/fixtures/idempotent_merge_manifest.json",
       "read_only": true,
       "description": "Bound fixture harness-portal-hub/fixtures/idempotent_merge_manifest.json",
-      "expected_sha256": "3b40c81f8cb7c9c367d79bfbf136d889f06f49bb705ad21b4034614deb6d75c5",
+      "expected_sha256": "3652b562eee89fe3d039ec403ff03190ebd6a88e63b1c9e4c9a7fbf14538735c",
       "bound_at_utc": "2026-12-28T12:30:00Z"
     },
     {

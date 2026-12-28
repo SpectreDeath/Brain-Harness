@@ -344,13 +344,16 @@ def test_tailored_abuse_replay_mutation_partial_tombstone_hash_scope_dups_and_we
     assert rep_mut["denominator"]["updated_count"] == 0
     assert rep_mut["no_new_snapshot"] is True
 
-    # 2. Honest partial batch preserves omitted target keys without deleting.
+    # 2. Honest partial batch preserves omitted target keys without deleting — partial shape outranks no-op!
     bat_part = _batch([_upsert("Subject-1", "active", "b1")], refresh_mode="partial")
     rep_part = idm.evaluate_idempotent_merge(
         run_id="r-part", surface="portal_hub", node_id="n1", target=tgt, batch=bat_part, as_of_utc=AS_OF
     )
-    assert rep_part["verdict"] == "merge_no_op_verified"
+    assert rep_part["verdict"] == "merge_partial_incomplete"
+    assert rep_part["claim_blocked"] is True
+    assert rep_part["partial"] is True
     assert rep_part["partial_batch"] is True
+    assert rep_part["no_new_snapshot"] is True
     assert rep_part["denominator"]["omitted_target_keys_preserved_count"] == 2
     assert rep_part["denominator"]["deleted_count"] == 0
 
@@ -517,3 +520,240 @@ def test_forgery_reseal_replay_label_trust_and_nosource_crosscheck() -> None:
     assert rep_wd["verdict"] == "unknown_incomplete"
     assert "whole_scope_missing_denominator" in rep_wd["reasons"]
     assert json.dumps(idm.DE_SCOPED_SURFACES)
+
+
+def test_medallion4_item0_residuals_and_benign_controls() -> None:
+    tgt = _target()
+
+    # Residual 1: no-op must never outrank partial shape or denominator mismatch.
+    # (a) unchanged-only subset batch (1 of 3 keys, 2 omitted preserved)
+    bat_sub_nc = _batch([_upsert("Subject-1", "active", "b1")], refresh_mode="incremental")
+    rep_sub_nc = idm.evaluate_idempotent_merge(
+        run_id="r-r1a", surface="portal_hub", node_id="n1", target=tgt, batch=bat_sub_nc, as_of_utc=AS_OF
+    )
+    assert rep_sub_nc["verdict"] == "merge_partial_incomplete"
+    assert rep_sub_nc["claim_blocked"] is True
+    assert rep_sub_nc["partial"] is True
+    assert rep_sub_nc["partial_batch"] is True
+    assert rep_sub_nc["denominator"]["omitted_target_keys_preserved_count"] == 2
+
+    # (b) tombstone-for-absent-key-only batch (3 omitted preserved)
+    bat_tomb_abs = _batch([_delete("Subject-999", tombstone=True)], refresh_mode="incremental")
+    rep_tomb_abs = idm.evaluate_idempotent_merge(
+        run_id="r-r1b", surface="portal_hub", node_id="n1", target=tgt, batch=bat_tomb_abs, as_of_utc=AS_OF
+    )
+    assert rep_tomb_abs["verdict"] == "merge_partial_incomplete"
+    assert rep_tomb_abs["claim_blocked"] is True
+    assert rep_tomb_abs["partial"] is True
+    assert rep_tomb_abs["denominator"]["tombstone_noop_count"] == 1
+    assert rep_tomb_abs["denominator"]["omitted_target_keys_preserved_count"] == 3
+
+    # (c) exact replay with declared_total_keys=99 mismatch
+    full_rows = [
+        _upsert("Subject-1", "active", "b1"),
+        _upsert("Subject-2", "paused", "b2"),
+        _upsert("Subject-3", "active", "b1"),
+    ]
+    bat_mism = _batch(full_rows, batch_id="batch-r1c", declared_total_keys=99)
+    prior_mism = idm.build_prior_batch_record(
+        dataset_id="ds-case-a",
+        batch_id="batch-r1c",
+        payload_digest=bat_mism["payload_digest"],
+        target_digest_before=tgt["target_digest"],
+        target_digest_after=tgt["target_digest"],
+        applied_at_utc=T_TGT,
+    )
+    rep_mism = idm.evaluate_idempotent_merge(
+        run_id="r-r1c", surface="portal_hub", node_id="n1", target=tgt, batch=bat_mism, prior_batches=[prior_mism], as_of_utc=AS_OF
+    )
+    assert rep_mism["verdict"] == "merge_partial_incomplete"
+    assert rep_mism["claim_blocked"] is True
+    assert rep_mism["partial"] is True
+    assert "declared_total_keys_mismatch" in rep_mism["reasons"]
+
+    # Forged re-sealed merge_no_op_verified with partial_batch=True is rejected by verifier.
+    forged_noop = copy.deepcopy(rep_sub_nc)
+    forged_noop["verdict"] = "merge_no_op_verified"
+    forged_noop["claim_blocked"] = False
+    forged_noop["partial"] = False
+    forged_noop["evaluation_seal"] = idm.compute_evaluation_seal(forged_noop)
+    with pytest.raises(idm.IdempotentMergeFailure, match="rederivation_mismatch"):
+        idm.verify_idempotent_merge(forged_noop)
+
+    # Benign control for Residual 1: full-coverage exact replay is still merge_no_op_verified.
+    bat_ok_rep = _batch(full_rows, batch_id="batch-r1-ok", declared_total_keys=3)
+    prior_ok_rep = idm.build_prior_batch_record(
+        dataset_id="ds-case-a",
+        batch_id="batch-r1-ok",
+        payload_digest=bat_ok_rep["payload_digest"],
+        target_digest_before=tgt["target_digest"],
+        target_digest_after=tgt["target_digest"],
+        applied_at_utc=T_TGT,
+    )
+    rep_ok_rep = idm.evaluate_idempotent_merge(
+        run_id="r-r1-ok", surface="portal_hub", node_id="n1", target=tgt, batch=bat_ok_rep, prior_batches=[prior_ok_rep], as_of_utc=AS_OF
+    )
+    assert rep_ok_rep["verdict"] == "merge_no_op_verified"
+    assert rep_ok_rep["claim_blocked"] is False
+    assert rep_ok_rep["partial"] is False
+    assert rep_ok_rep["no_new_snapshot"] is True
+
+    # Residual 2: replay binding — wrong target_digest_after, future applied_at_utc, extra target row, metadata-mutated replay.
+    prior_bad_dig = idm.build_prior_batch_record(
+        dataset_id="ds-case-a",
+        batch_id="batch-r1-ok",
+        payload_digest=bat_ok_rep["payload_digest"],
+        target_digest_before=tgt["target_digest"],
+        target_digest_after="sha256:" + "0" * 64,
+        applied_at_utc=T_TGT,
+    )
+    rep_r2a = idm.evaluate_idempotent_merge(
+        run_id="r-r2a", surface="policy_compile", node_id="n1", target=tgt, batch=bat_ok_rep, prior_batches=[prior_bad_dig], as_of_utc=AS_OF
+    )
+    assert rep_r2a["verdict"] == "blocked_merge_violation"
+    assert "replay_state_divergence_refused" in rep_r2a["refusals"]
+    assert any("replay_target_digest_after_mismatch" in c for c in rep_r2a["contradictions"])
+
+    prior_future = idm.build_prior_batch_record(
+        dataset_id="ds-case-a",
+        batch_id="batch-r1-ok",
+        payload_digest=bat_ok_rep["payload_digest"],
+        target_digest_before=tgt["target_digest"],
+        target_digest_after=tgt["target_digest"],
+        applied_at_utc="2099-01-01T00:00:00Z",
+    )
+    rep_r2b = idm.evaluate_idempotent_merge(
+        run_id="r-r2b", surface="policy_compile", node_id="n1", target=tgt, batch=bat_ok_rep, prior_batches=[prior_future], as_of_utc=AS_OF
+    )
+    assert rep_r2b["verdict"] == "blocked_merge_violation"
+    assert "replay_applied_at_future_refused" in rep_r2b["refusals"]
+    assert any("prior_applied_at_future" in c for c in rep_r2b["contradictions"])
+
+    tgt_extra = _target(
+        rows=[
+            {"key": {"subject_id": "Subject-1"}, "values": {"state": "active", "tier_band": "b1"}},
+            {"key": {"subject_id": "Subject-2"}, "values": {"state": "paused", "tier_band": "b2"}},
+            {"key": {"subject_id": "Subject-3"}, "values": {"state": "active", "tier_band": "b1"}},
+            {"key": {"subject_id": "Subject-EXTRA"}, "values": {"state": "active", "tier_band": "b1"}},
+        ]
+    )
+    rep_r2c = idm.evaluate_idempotent_merge(
+        run_id="r-r2c", surface="policy_compile", node_id="n1", target=tgt_extra, batch=bat_ok_rep, prior_batches=[prior_ok_rep], as_of_utc=AS_OF
+    )
+    assert rep_r2c["verdict"] == "blocked_merge_violation"
+    assert "replay_state_divergence_refused" in rep_r2c["refusals"]
+
+    # Metadata-mutated replay (declared_total_keys / declared_scope / declared_label changed).
+    for kw in (
+        {"declared_total_keys": 99},
+        {"declared_scope": "fleetwide"},
+        {"declared_label": "complete"},
+    ):
+        bat_meta = _batch(full_rows, batch_id="batch-r1-ok", **kw)
+        assert bat_meta["payload_digest"] != bat_ok_rep["payload_digest"]
+        rep_meta = idm.evaluate_idempotent_merge(
+            run_id="r-r2d", surface="policy_compile", node_id="n1", target=tgt, batch=bat_meta, prior_batches=[prior_ok_rep], as_of_utc=AS_OF
+        )
+        assert rep_meta["verdict"] == "blocked_merge_violation"
+        assert "mutated_replay_conflict_refused" in rep_meta["refusals"]
+
+    # Residual 3: missing or null hash-column value must read unknown_incomplete, never merge_applied_verified.
+    bat_miss_col = _batch(
+        [
+            {"key": {"subject_id": "Subject-1"}, "values": {"state": "active"}, "op": "upsert", "tombstone": False},
+            _upsert("Subject-2", "paused", "b2"),
+            _upsert("Subject-3", "active", "b1"),
+        ]
+    )
+    rep_mc = idm.evaluate_idempotent_merge(
+        run_id="r-r3a", surface="portal_hub", node_id="n1", target=tgt, batch=bat_miss_col, as_of_utc=AS_OF
+    )
+    assert rep_mc["verdict"] == "unknown_incomplete"
+    assert rep_mc["claim_blocked"] is True
+    assert rep_mc["partial"] is True
+    assert "missing_or_null_hash_column_value" in rep_mc["reasons"]
+    assert any("missing_hash_column_value" in c for c in rep_mc["contradictions"])
+
+    bat_null_col = _batch(
+        [
+            {"key": {"subject_id": "Subject-1"}, "values": {"state": "active", "tier_band": None}, "op": "upsert", "tombstone": False},
+            _upsert("Subject-2", "paused", "b2"),
+            _upsert("Subject-3", "active", "b1"),
+        ]
+    )
+    rep_nc = idm.evaluate_idempotent_merge(
+        run_id="r-r3b", surface="portal_hub", node_id="n1", target=tgt, batch=bat_null_col, as_of_utc=AS_OF
+    )
+    assert rep_nc["verdict"] == "unknown_incomplete"
+    assert rep_nc["claim_blocked"] is True
+    assert rep_nc["partial"] is True
+    assert "missing_or_null_hash_column_value" in rep_nc["reasons"]
+    assert any("null_hash_column_value" in c for c in rep_nc["contradictions"])
+
+    # Benign control for Residual 3: all hash columns present applies cleanly.
+    bat_all_h = _batch(
+        [
+            _upsert("Subject-1", "active", "b9"),
+            _upsert("Subject-2", "paused", "b2"),
+            _upsert("Subject-3", "active", "b1"),
+        ]
+    )
+    rep_all_h = idm.evaluate_idempotent_merge(
+        run_id="r-r3-ok", surface="portal_hub", node_id="n1", target=tgt, batch=bat_all_h, as_of_utc=AS_OF
+    )
+    assert rep_all_h["verdict"] == "merge_applied_verified"
+    assert rep_all_h["partial"] is False
+
+    # Residual 4: refresh_mode=full with no denom and no scope -> unknown_incomplete; scope synonym "replace" on subset -> blocked & named.
+    bat_full_nodenom = _batch(
+        [
+            _upsert("Subject-1", "active", "b2"),
+            _upsert("Subject-2", "paused", "b2"),
+            _upsert("Subject-3", "active", "b1"),
+        ],
+        refresh_mode="full",
+        declared_scope=None,
+        declared_total_keys=None,
+    )
+    rep_fnd = idm.evaluate_idempotent_merge(
+        run_id="r-r4a", surface="portal_hub", node_id="n1", target=tgt, batch=bat_full_nodenom, as_of_utc=AS_OF
+    )
+    assert rep_fnd["verdict"] == "unknown_incomplete"
+    assert "whole_scope_missing_denominator" in rep_fnd["reasons"]
+    assert "whole_scope_missing_denominator" in rep_fnd["contradictions"]
+
+    bat_replace_sub = _batch(
+        [_upsert("Subject-1", "active", "b2")],
+        refresh_mode="incremental",
+        declared_scope="replace",
+    )
+    rep_rpl = idm.evaluate_idempotent_merge(
+        run_id="r-r4b", surface="policy_compile", node_id="n1", target=tgt, batch=bat_replace_sub, as_of_utc=AS_OF
+    )
+    assert rep_rpl["verdict"] == "blocked_merge_violation"
+    assert "subset_as_full_refresh_refused" in rep_rpl["refusals"]
+    assert "subset_batch_presented_as_full_refresh" in rep_rpl["contradictions"]
+
+    # Residual 5: identifier-shaped business keys refused and redacted across report, KG, and projections.
+    for raw_key in ("user@srv01", "srv01.xyz", "/home/acct1/notes"):
+        tgt_id = _target(rows=[{"key": {"subject_id": raw_key}, "values": {"state": "active", "tier_band": "b1"}}])
+        bat_id = _batch([_upsert(raw_key, "active", "b2")])
+        rep_id = idm.evaluate_idempotent_merge(
+            run_id="r-r5", surface="portal_hub", node_id="n1", target=tgt_id, batch=bat_id, as_of_utc=AS_OF
+        )
+        assert rep_id["verdict"] == "blocked_merge_violation"
+        assert "identifier_shaped_business_key_refused" in rep_id["refusals"]
+        blob = json.dumps(rep_id)
+        assert raw_key not in blob
+        assert "MASKED_IDENTIFIER:" in rep_id["row_audits"][0]["key_token"]
+        kg = idm.export_idempotent_merge_kg_triples(rep_id)
+        assert raw_key not in json.dumps(kg)
+        for fn in (idm.project_to_portal_hub, idm.project_to_model_gateway, idm.project_to_policy_compile):
+            assert raw_key not in json.dumps(fn(rep_id))
+
+    # Forged report with raw identifier surviving in row_audits.key_token fails verification.
+    forged_id = copy.deepcopy(rep_all_h)
+    forged_id["row_audits"][0]["key_token"] = '{"subject_id":"user@srv01"}'
+    forged_id["evaluation_seal"] = idm.compute_evaluation_seal(forged_id)
+    with pytest.raises(idm.IdempotentMergeFailure, match="unmasked_identifier_leak"):
+        idm.verify_idempotent_merge(forged_id)

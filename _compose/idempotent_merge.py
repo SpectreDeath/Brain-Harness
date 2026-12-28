@@ -47,6 +47,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from datetime import datetime, timedelta, timezone
 import hashlib
+import ipaddress
 import json
 import math
 import re
@@ -155,7 +156,15 @@ FULL_SCOPE_TOKENS: frozenset[str] = frozenset(
         "fleetwide",
         "tablewide",
         "snapshot",
+        "replace",
         "replaceall",
+        "fullreplace",
+        "fullsync",
+        "entire",
+        "everything",
+        "overwrite",
+        "overwriteall",
+        "unfiltered",
         "mirror",
     }
 )
@@ -169,6 +178,35 @@ IDEMPOTENT_MERGE_LIMITATIONS: tuple[str, ...] = (
     "No Spark, Presto/Trino, Kafka, Iceberg, Flink, Delta Lake, or watsonx dependency or code is adopted; MERGE INTO semantics are verified purely as deterministic offline receipts.",
     "No-source verify/projection paths are explicitly labeled seal_and_shape_only_not_source_rederived (source_binding_verified=false) and never promoted to source_rederived.",
     "max_target_rows and max_batch_rows are bounded to [1, 100000], max_prior_batches to [1, 1024], max_columns to [1, 128], max_record_age_seconds to [60, 604800]; null policy resolves strictly to bounded DEFAULT_POLICY (never weaker).",
+    "Identifier-shaped business keys (emails, user@host, hostnames/FQDNs including extended TLDs, /home/<user>/, /Users/<user>/, Windows user paths, URLs, MACs, UUIDs, SSNs, phones, IPs) are refused (identifier_shaped_business_key_refused) and redacted in row_audits.key_token and contradictions on every surface.",
+)
+
+_IDM_OWN_SEAL_RX = re.compile(r"^(?:idmpl|idmtg|idmbc|idmpb|idmev|sha256):[0-9a-f]{64}$")
+_MASKED_ID_TAG_RX = re.compile(r"^\[MASKED_IDENTIFIER:[a-z0-9_]+\]$")
+_IDM_IDENTIFIER_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("url_authority", re.compile(r"https?://[^\s/\"'<>]+")),
+    ("email", re.compile(r"(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}(?![A-Za-z0-9])")),
+    ("user_at_host", re.compile(r"(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z][A-Za-z0-9-]{1,62}(?:\.[A-Za-z0-9-]{1,63})*(?![A-Za-z0-9._-])")),
+    (
+        "hostname",
+        re.compile(
+            r"(?<![A-Za-z0-9._-])[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?"
+            r"(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*"
+            r"\.(?:corp\.local|home\.arpa|local|internal|lan|corp|arpa|com|net|org|io|dev|co|gov|edu|cloud|svc|cluster|k8s"
+            r"|xyz|app|me|info|biz|site|online|tech|prod|staging|test|box|host|node|vm|srv|home|lab|edge|int|priv|mgmt"
+            r"|systems|network|services|digital|space|live|run|top|club|pro|vip|shop|store|blog|news|link|work|team|plus|one|zone|domain)"
+            r"(?![A-Za-z0-9.-])",
+            re.IGNORECASE,
+        ),
+    ),
+    ("posix_user_path", re.compile(r"(?:/home/|/Users/)[^/\s\"']+(?:/[^\s\"']*)?")),
+    ("win_user_path", re.compile(r"[A-Za-z]:[\\/]Users[\\/][^\\/\s\"']+(?:[\\/][^\s\"']*)?")),
+    ("mac", re.compile(r"(?<![A-Fa-f0-9])(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}(?![A-Fa-f0-9])")),
+    ("uuid", re.compile(r"(?<![A-Fa-f0-9])[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}(?![A-Fa-f0-9])")),
+    ("ssn", re.compile(r"(?<![0-9-])\d{3}-\d{2}-\d{4}(?![0-9-])")),
+    ("phone", re.compile(r"(?<![0-9-])(?:\+\d{1,3}[\s.-]?)?(?:\(\d{3}\)[\s.-]?|\d{3}[\s.-])\d{3}[\s.-]\d{4}(?![0-9-])")),
+    ("ipv4", re.compile(r"(?<![0-9.])(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?![0-9.])")),
+    ("ipv6", re.compile(r"(?<![A-Za-z0-9:])(?:[0-9a-fA-F]{0,4}:){2,7}[0-9a-fA-F]{0,4}(?![A-Za-z0-9:])")),
 )
 
 _SAFE_ID_RX = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/#-]{0,127}$")
@@ -574,6 +612,67 @@ def compute_policy_hash(policy: Mapping[str, Any]) -> str:
     return POLICY_SEAL_PREFIX + _sha256_hex(canonical_json(dict(policy)))
 
 
+def _is_valid_ipv6_token(token: str) -> bool:
+    if ":" not in token or len(token) < 2 or re.fullmatch(r"\d{2}:\d{2}:\d{2}", token):
+        return False
+    try:
+        return isinstance(ipaddress.ip_address(token), ipaddress.IPv6Address)
+    except ValueError:
+        return False
+
+
+def redact_identifiers(text: str) -> tuple[str, list[str]]:
+    """Mask identifier shapes in a string; returns ``(redacted_text, matched_kinds)``."""
+    if not isinstance(text, str) or not text:
+        return text, []
+    stripped = text.strip()
+    if _IDM_OWN_SEAL_RX.match(stripped) or _MASKED_ID_TAG_RX.match(stripped):
+        return text, []
+    out = text
+    hits: list[str] = []
+    for kind, rx in _IDM_IDENTIFIER_PATTERNS:
+        if kind == "ipv6":
+            found_v6 = False
+
+            def _sub_v6(m: re.Match[str]) -> str:
+                nonlocal found_v6
+                tok = m.group(0)
+                if _is_valid_ipv6_token(tok):
+                    found_v6 = True
+                    return "[MASKED_IDENTIFIER:ipv6]"
+                return tok
+
+            out = rx.sub(_sub_v6, out)
+            if found_v6:
+                hits.append("ipv6")
+            continue
+        if rx.search(out):
+            hits.append(kind)
+            out = rx.sub(f"[MASKED_IDENTIFIER:{kind}]", out)
+    return out, sorted(set(hits))
+
+
+def _scan_report_for_unmasked_identifiers(report: Mapping[str, Any]) -> list[str]:
+    leaks: list[str] = []
+    for idx, ra in enumerate(report.get("row_audits") or ()):
+        if isinstance(ra, Mapping):
+            kt = ra.get("key_token")
+            if isinstance(kt, str):
+                _, hits = redact_identifiers(kt)
+                if hits:
+                    leaks.append(f"row_audits[{idx}].key_token:{','.join(hits)}")
+    for idx, c in enumerate(report.get("contradictions") or ()):
+        if isinstance(c, str):
+            _, hits = redact_identifiers(c)
+            if hits:
+                leaks.append(f"contradictions[{idx}]:{','.join(hits)}")
+    return leaks
+
+
+def _has_complete_hash_values(values: Mapping[str, Any], hash_columns: Sequence[str]) -> bool:
+    return bool(hash_columns) and all(c in values and values[c] is not None for c in hash_columns)
+
+
 def compute_row_hash(values: Mapping[str, Any], hash_columns: Sequence[str]) -> str:
     """Compute SHA-256 change-hash over declared business columns only (sorted)."""
     cols = sorted(hash_columns)
@@ -617,8 +716,12 @@ def compute_batch_payload_digest(
     hash_algorithm: str | None,
     refresh_mode: str,
     rows: Sequence[Mapping[str, Any]],
+    infer_deletes_from_absence: bool = False,
+    declared_total_keys: int | None = None,
+    declared_scope: str | None = None,
+    declared_label: str | None = None,
 ) -> str:
-    """Canonical digest of a batch's ops & payloads (independent of input row ordering)."""
+    """Canonical digest of a batch's ops, payloads, and binding metadata (independent of input row ordering)."""
     norm_rows = sorted(
         (
             {
@@ -638,6 +741,10 @@ def compute_batch_payload_digest(
         "hash_columns": sorted(hash_columns),
         "hash_algorithm": hash_algorithm,
         "refresh_mode": refresh_mode,
+        "infer_deletes_from_absence": infer_deletes_from_absence,
+        "declared_total_keys": declared_total_keys,
+        "declared_scope": declared_scope,
+        "declared_label": declared_label,
         "rows": norm_rows,
     }
     return ROW_HASH_PREFIX + _sha256_hex(canonical_json(payload))
@@ -700,7 +807,7 @@ def build_target_snapshot(
         if kt in rows_by_key:
             raise IdempotentMergeFailure("duplicate_target_key", f"Duplicate target key at index {idx}")
         rows_by_key[kt] = (km, vm)
-        rh = compute_row_hash(vm, hcols) if hcols else None
+        rh = compute_row_hash(vm, hcols) if _has_complete_hash_values(vm, hcols) else None
         norm_rows.append({"key": km, "values": vm, "row_hash": rh})
     norm_rows.sort(key=lambda x: _canonical_key_token(x["key"], kcols))
     t_dig = compute_target_digest(rows_by_key, key_columns=kcols, hash_columns=hcols)
@@ -768,12 +875,20 @@ def build_merge_batch(
         op_norm = op.lower() if op is not None else "unknown"
         tomb = _require_strict_bool(r["tombstone"], f"batch.rows[{idx}].tombstone")
         rh = _check_opt_sha256(r.get("row_hash"), f"batch.rows[{idx}].row_hash") if "row_hash" in r else (
-            compute_row_hash(vm, hcols) if (hcols and op_norm == "upsert") else None
+            compute_row_hash(vm, hcols) if (op_norm == "upsert" and _has_complete_hash_values(vm, hcols)) else None
         )
         norm_rows.append({"key": km, "values": vm, "op": op_norm, "tombstone": tomb, "row_hash": rh})
     norm_rows.sort(
         key=lambda x: (_canonical_key_token(x["key"], kcols), x["op"], x["tombstone"], canonical_json(x["values"]))
     )
+    eff_infer_del = _require_strict_bool(infer_deletes_from_absence, "batch.infer_deletes_from_absence")
+    eff_decl_total = (
+        _require_strict_int(declared_total_keys, "batch.declared_total_keys", lo=0, hi=MAX_ROWS_CEILING)
+        if declared_total_keys is not None
+        else None
+    )
+    eff_decl_lbl = _check_opt_text(declared_label, "batch.declared_label", max_len=128)
+    eff_decl_scope = _check_opt_text(declared_scope, "batch.declared_scope", max_len=128)
     p_dig = compute_batch_payload_digest(
         dataset_id=dsid,
         batch_id=bid,
@@ -782,6 +897,10 @@ def build_merge_batch(
         hash_algorithm=alg_norm,
         refresh_mode=rm_norm,
         rows=norm_rows,
+        infer_deletes_from_absence=eff_infer_del,
+        declared_total_keys=eff_decl_total,
+        declared_scope=eff_decl_scope,
+        declared_label=eff_decl_lbl,
     )
     rec: dict[str, Any] = {
         "schema": BATCH_SCHEMA,
@@ -794,12 +913,8 @@ def build_merge_batch(
         "rows": norm_rows,
         "recorded_at_utc": recorded_at_utc,
         "payload_digest": p_dig,
-        "infer_deletes_from_absence": _require_strict_bool(infer_deletes_from_absence, "batch.infer_deletes_from_absence"),
-        "declared_total_keys": (
-            _require_strict_int(declared_total_keys, "batch.declared_total_keys", lo=0, hi=MAX_ROWS_CEILING)
-            if declared_total_keys is not None
-            else None
-        ),
+        "infer_deletes_from_absence": eff_infer_del,
+        "declared_total_keys": eff_decl_total,
         "declared_inserted": (
             _require_strict_int(declared_inserted, "batch.declared_inserted", lo=0, hi=MAX_ROWS_CEILING)
             if declared_inserted is not None
@@ -820,8 +935,8 @@ def build_merge_batch(
             if declared_deleted is not None
             else None
         ),
-        "declared_label": _check_opt_text(declared_label, "batch.declared_label", max_len=128),
-        "declared_scope": _check_opt_text(declared_scope, "batch.declared_scope", max_len=128),
+        "declared_label": eff_decl_lbl,
+        "declared_scope": eff_decl_scope,
     }
     rec["batch_seal"] = compute_batch_seal(rec)
     return rec
@@ -1282,6 +1397,10 @@ def evaluate_idempotent_merge(
             hash_algorithm=b_obj["hash_algorithm"],
             refresh_mode=b_obj["refresh_mode"],
             rows=b_obj["rows"],
+            infer_deletes_from_absence=b_obj["infer_deletes_from_absence"],
+            declared_total_keys=b_obj["declared_total_keys"],
+            declared_scope=b_obj["declared_scope"],
+            declared_label=b_obj["declared_label"],
         )
         batch_payload_digest = computed_p_dig
         if b_obj["payload_digest"] is None:
@@ -1301,15 +1420,29 @@ def evaluate_idempotent_merge(
         mutated_replay = False
         exact_replay = False
         if prior_matches:
+            replay_detected = True
+            for p in prior_matches:
+                if p["applied_at_utc"] is None:
+                    missing_gate_count += 1
+                    reasons.append("missing_prior_applied_at_utc")
+                    contradictions.append(f"replay_missing_applied_at_utc:{batch_id}")
+                elif as_of_dt is not None:
+                    p_dt = parse_iso_utc(p["applied_at_utc"], "prior.applied_at_utc")
+                    if (p_dt - as_of_dt).total_seconds() > MAX_FUTURE_SKEW_SECONDS:
+                        conflict_count += 1
+                        refusals.append("replay_applied_at_future_refused")
+                        contradictions.append(f"prior_applied_at_future:{batch_id}")
             if any(p["payload_digest"] != computed_p_dig for p in prior_matches):
                 mutated_replay = True
-                replay_detected = True
                 conflict_count += 1
                 refusals.append("mutated_replay_conflict_refused")
                 contradictions.append(f"mutated_replay_under_batch_id:{batch_id}")
             else:
+                if any(p["target_digest_after"] != computed_t_before for p in prior_matches):
+                    conflict_count += 1
+                    refusals.append("replay_state_divergence_refused")
+                    contradictions.append(f"replay_target_digest_after_mismatch:{batch_id}")
                 exact_replay = True
-                replay_detected = True
 
         # Empty batch check.
         if len(b_obj["rows"]) == 0 and not mutated_replay:
@@ -1320,8 +1453,18 @@ def evaluate_idempotent_merge(
         target_hashes_to_keys: dict[str, set[str]] = {}
         if hash_columns:
             for kt, (_, tv) in t_rows_before.items():
-                th = compute_row_hash(tv, hash_columns)
-                target_hashes_to_keys.setdefault(th, set()).add(kt)
+                if _has_complete_hash_values(tv, hash_columns):
+                    th = compute_row_hash(tv, hash_columns)
+                    target_hashes_to_keys.setdefault(th, set()).add(kt)
+                else:
+                    missing_gate_count += 1
+                    reasons.append("missing_or_null_hash_column_value")
+                    miss_tc = sorted(c for c in hash_columns if c not in tv)
+                    null_tc = sorted(c for c in hash_columns if c in tv and tv[c] is None)
+                    if miss_tc:
+                        contradictions.append(f"target_missing_hash_column_value:{','.join(miss_tc)}")
+                    if null_tc:
+                        contradictions.append(f"target_null_hash_column_value:{','.join(null_tc)}")
 
         # Evaluate batch rows in deterministic canonical order.
         t_rows_after: dict[str, tuple[dict[str, Any], dict[str, Any]]] = dict(t_rows_before)
@@ -1343,20 +1486,34 @@ def evaluate_idempotent_merge(
 
         for r in batch_rows_sorted:
             kt = _canonical_key_token(r["key"], key_columns)
+            kt_display, kt_id_hits = redact_identifiers(kt)
             r_op = r["op"]
             r_tomb = r["tombstone"]
             r_flags: list[str] = []
-            r_hash = compute_row_hash(r["values"], hash_columns) if (hash_columns and r_op == "upsert") else None
+            if kt_id_hits:
+                refusals.append("identifier_shaped_business_key_refused")
+                r_flags.append("identifier_shaped_business_key")
+                contradictions.append(f"identifier_shaped_business_key:{','.join(kt_id_hits)}")
+            missing_hash_cols = sorted(c for c in hash_columns if c not in r["values"]) if (hash_columns and r_op == "upsert") else []
+            null_hash_cols = sorted(c for c in hash_columns if c in r["values"] and r["values"][c] is None) if (hash_columns and r_op == "upsert") else []
+            has_incomplete_hash_vals = bool(missing_hash_cols or null_hash_cols)
+            r_hash = (
+                compute_row_hash(r["values"], hash_columns)
+                if (hash_columns and r_op == "upsert" and not has_incomplete_hash_vals)
+                else None
+            )
             before_entry = t_rows_before.get(kt)
             before_hash = (
-                compute_row_hash(before_entry[1], hash_columns) if (hash_columns and before_entry is not None) else None
+                compute_row_hash(before_entry[1], hash_columns)
+                if (hash_columns and before_entry is not None and _has_complete_hash_values(before_entry[1], hash_columns))
+                else None
             )
 
             # Cross-check caller-supplied row_hash against recomputed business-column hash.
             if r["row_hash"] is not None and r_hash is not None and r["row_hash"] != r_hash:
                 refusals.append("supplied_row_hash_mismatch_refused")
                 r_flags.append("supplied_row_hash_mismatch")
-                contradictions.append(f"supplied_row_hash_mismatch:{kt}")
+                contradictions.append(f"supplied_row_hash_mismatch:{kt_display}")
 
             # Weak-hash / shared-hash-different-key honesty: NEVER unchanged on hash alone!
             if r_hash is not None:
@@ -1367,7 +1524,9 @@ def evaluate_idempotent_merge(
                     r_flags.append("hash_match_different_key_not_unchanged")
                     caveats.append("hash_match_different_key_not_unchanged")
 
-            if mutated_replay:
+            if kt_id_hits:
+                action = "refused_conflict"
+            elif mutated_replay:
                 action = "refused_conflict"
                 r_flags.append("mutated_replay_never_applied")
             elif kt in duplicate_keys:
@@ -1380,7 +1539,7 @@ def evaluate_idempotent_merge(
                     conflict_count += 1
                     refusals.append("invalid_tombstone_refused")
                     r_flags.append("delete_without_explicit_tombstone")
-                    contradictions.append(f"delete_without_tombstone:{kt}")
+                    contradictions.append(f"delete_without_tombstone:{kt_display}")
                 elif exact_replay:
                     # On exact replay, target must already reflect deleted state (unchanged).
                     if kt in t_rows_before:
@@ -1388,7 +1547,7 @@ def evaluate_idempotent_merge(
                         conflict_count += 1
                         refusals.append("replay_state_divergence_refused")
                         r_flags.append("exact_replay_target_still_has_deleted_key")
-                        contradictions.append(f"exact_replay_target_divergence:{kt}")
+                        contradictions.append(f"exact_replay_target_divergence:{kt_display}")
                     else:
                         action = "tombstone_noop"
                         tombstone_noop_count += 1
@@ -1407,23 +1566,36 @@ def evaluate_idempotent_merge(
                     conflict_count += 1
                     refusals.append("invalid_tombstone_refused")
                     r_flags.append("upsert_with_tombstone_true")
-                    contradictions.append(f"upsert_with_tombstone_true:{kt}")
+                    contradictions.append(f"upsert_with_tombstone_true:{kt_display}")
                 elif not hash_columns:
                     action = "unknown"
                     r_flags.append("missing_hash_scope")
+                elif has_incomplete_hash_vals:
+                    action = "unknown"
+                    missing_gate_count += 1
+                    reasons.append("missing_or_null_hash_column_value")
+                    if missing_hash_cols:
+                        r_flags.append("missing_hash_column_value")
+                        contradictions.append(f"missing_hash_column_value:{','.join(missing_hash_cols)}")
+                    if null_hash_cols:
+                        r_flags.append("null_hash_column_value")
+                        contradictions.append(f"null_hash_column_value:{','.join(null_hash_cols)}")
                 elif before_entry is None:
                     if exact_replay:
                         action = "refused_conflict"
                         conflict_count += 1
                         refusals.append("replay_state_divergence_refused")
                         r_flags.append("exact_replay_missing_prior_insert")
-                        contradictions.append(f"exact_replay_target_divergence:{kt}")
+                        contradictions.append(f"exact_replay_target_divergence:{kt_display}")
                     else:
                         t_rows_after[kt] = (r["key"], r["values"])
                         inserted += 1
                         action = "inserted"
+                elif before_hash is None:
+                    action = "unknown"
+                    r_flags.append("target_incomplete_hash_column_value")
                 else:
-                    assert r_hash is not None and before_hash is not None
+                    assert r_hash is not None
                     if r_hash == before_hash:
                         # Check for changed payload columns omitted from hash_columns!
                         all_cols = set(before_entry[1].keys()) | set(r["values"].keys())
@@ -1448,7 +1620,7 @@ def evaluate_idempotent_merge(
                             conflict_count += 1
                             refusals.append("replay_state_divergence_refused")
                             r_flags.append("exact_replay_target_differs")
-                            contradictions.append(f"exact_replay_target_divergence:{kt}")
+                            contradictions.append(f"exact_replay_target_divergence:{kt_display}")
                         else:
                             t_rows_after[kt] = (r["key"], r["values"])
                             updated += 1
@@ -1462,7 +1634,7 @@ def evaluate_idempotent_merge(
 
             row_audits.append(
                 {
-                    "key_token": kt,
+                    "key_token": kt_display,
                     "op": r_op,
                     "tombstone": r_tomb,
                     "action": action,
@@ -1478,16 +1650,26 @@ def evaluate_idempotent_merge(
         omitted_keys = sorted(set(t_rows_before.keys()) - batch_key_set)
         omitted_preserved = len(omitted_keys)
         for okt in omitted_keys:
-            oh = compute_row_hash(t_rows_before[okt][1], hash_columns) if hash_columns else None
+            okt_display, okt_id_hits = redact_identifiers(okt)
+            om_flags = ["preserved_absent_from_batch"]
+            if okt_id_hits:
+                refusals.append("identifier_shaped_business_key_refused")
+                om_flags.append("identifier_shaped_business_key")
+                contradictions.append(f"identifier_shaped_business_key:{','.join(okt_id_hits)}")
+            oh = (
+                compute_row_hash(t_rows_before[okt][1], hash_columns)
+                if _has_complete_hash_values(t_rows_before[okt][1], hash_columns)
+                else None
+            )
             row_audits.append(
                 {
-                    "key_token": okt,
+                    "key_token": okt_display,
                     "op": "omitted",
                     "tombstone": False,
                     "action": "preserved_omitted",
                     "before_row_hash": oh,
                     "after_row_hash": oh,
-                    "flags": ["preserved_absent_from_batch"],
+                    "flags": sorted(set(om_flags)),
                     "absence_claimable": False,
                 }
             )
@@ -1526,8 +1708,8 @@ def evaluate_idempotent_merge(
         if claims_full_refresh and (has_omitted or (decl_total_keys is not None and decl_total_keys != len(batch_key_set))):
             refusals.append("subset_as_full_refresh_refused")
             contradictions.append("subset_batch_presented_as_full_refresh")
-        if claims_full_refresh and decl_total_keys is None and not has_omitted and _is_full_scope(eff_declared_scope):
-            # Whole-scope claim with no declared denominator cannot claim complete.
+        if claims_full_refresh and decl_total_keys is None and not has_omitted:
+            # Whole-scope claim (mode or scope label) with no declared denominator cannot claim complete.
             reasons.append("whole_scope_missing_denominator")
             contradictions.append("whole_scope_missing_denominator")
 
@@ -1588,15 +1770,15 @@ def evaluate_idempotent_merge(
         verdict = "unknown_incomplete"
         claim_blocked = True
         partial = True
+    elif is_partial_shape:
+        verdict = "merge_partial_incomplete"
+        claim_blocked = True
+        partial = True
     elif inserted == 0 and updated == 0 and deleted == 0 and target_digest_after == target_digest_before:
         verdict = "merge_no_op_verified"
         claim_blocked = False
         partial = False
         no_new_snapshot = True
-    elif is_partial_shape:
-        verdict = "merge_partial_incomplete"
-        claim_blocked = True
-        partial = True
     else:
         verdict = "merge_applied_verified"
         claim_blocked = False
@@ -1814,13 +1996,21 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
     if report["label_contradicts_shape"] is not bool(report["contradictions"]):
         raise IdempotentMergeFailure("rederivation_mismatch", "label_contradicts_shape disagrees with contradictions")
 
+    id_leaks = _scan_report_for_unmasked_identifiers(report)
+    if id_leaks:
+        raise IdempotentMergeFailure("unmasked_identifier_leak", f"Unmasked identifier(s) in report: {id_leaks}")
+
     if verdict == "merge_no_op_verified":
         if (
             report["claim_blocked"] is not False
             or report["partial"] is not False
+            or report["partial_batch"] is not False
             or report["no_new_snapshot"] is not True
+            or report["refresh_mode"] == "partial"
             or report["target_digest_before"] is None
             or report["target_digest_after"] != report["target_digest_before"]
+            or denom["omitted_target_keys_preserved_count"] != 0
+            or "declared_total_keys_mismatch" in report["reasons"]
             or denom["inserted_count"] != 0
             or denom["updated_count"] != 0
             or denom["deleted_count"] != 0
