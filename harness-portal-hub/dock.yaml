@@ -153,3 +153,13 @@ entrypoints:
         metric-caveat-semantics fixtures/metric_caveat_semantics_manifest.json --detail summary
       workdir: .
       expected_output: Case-MetricCaveatSemantics-1
+  checkpointed-stream-ingest-fixtures:
+    description: Evaluate offline checkpointed bounded stream ingest and exactly-once
+      claim audit manifest across portal_hub, model_gateway, and policy_compile surfaces
+      with source-rederived KG export.
+    write_path: false
+    steps:
+    - command: python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py
+        checkpointed-stream-ingest fixtures/checkpointed_stream_ingest_manifest.json --detail summary
+      workdir: .
+      expected_output: Case-CheckpointedStreamIngest-1

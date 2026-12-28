@@ -85,6 +85,13 @@ from .metric_caveat_semantics import (
     evaluate_metric_caveat_manifest,
     run_metric_caveat_manifest,
 )
+from .checkpointed_stream_ingest import (
+    STREAM_INGEST_FACET_SCHEMA,
+    STREAM_INGEST_MANIFEST_SCHEMA,
+    STREAM_INGEST_REPORT_SCHEMA,
+    evaluate_stream_ingest_manifest,
+    run_stream_ingest_manifest,
+)
 from .io_guard import Budgets, TargetFailure, bounded_read_json, canonical_json, sha256_hex
 from .opinions import Opinion, averaging_fuse, cumulative_fuse, discount, from_evidence, from_point_unknown_depth, gate_opinion, vacuous, vacuous_discount
 from .kinetic_actions import VALID_RISK_TIERS, audit_action_catalog, evaluate_kinetic_action
@@ -219,6 +226,11 @@ __all__ = [
     "METRIC_CAVEAT_REPORT_SCHEMA",
     "evaluate_metric_caveat_manifest",
     "run_metric_caveat_manifest",
+    "STREAM_INGEST_FACET_SCHEMA",
+    "STREAM_INGEST_MANIFEST_SCHEMA",
+    "STREAM_INGEST_REPORT_SCHEMA",
+    "evaluate_stream_ingest_manifest",
+    "run_stream_ingest_manifest",
     "TRAFFIC_CONTRACT_MANIFEST_SCHEMA",
     "TRAFFIC_CONTRACT_REPORT_SCHEMA",
     "evaluate_traffic_contract_manifest",

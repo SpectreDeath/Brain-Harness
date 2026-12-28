@@ -1,0 +1,148 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "checkpointed_stream_ingest_kg_chain",
+  "description": "Audit offline checkpointed bounded stream ingest runs (available_now trigger bounds, per-partition offset contiguity, retention/offset expiry, checkpoint digest and prior_after regression/replay detection, checkpoint-ahead-of-sink refusal, read=written+quarantined reconciliation, and non-degenerate idempotent sink key evidence) across portal_hub, model_gateway, and policy_compile surfaces and fuse source-rederived verdicts and denominators into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify bounded stream ingest runs only claim exactly_once when contiguous offsets, full partition/expected denominators, sealed non-regressed checkpoints, and idempotent sink key evidence all hold, fusing verbatim source-rederived verdicts and denominators into the Knowledge Graph.",
+    "tags": [
+      "checkpointed-stream-ingest",
+      "medallion",
+      "available-now",
+      "exactly-once",
+      "checkpoint-replay",
+      "portal-hub",
+      "model-gateway",
+      "policy-compile",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-28T15:00:00Z",
+    "last_receipt_id": "compb:fbf3e766515302450449bb187b7b6b64d2a74e1997f0d35266eda7593173e3eb",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "checkpointed_stream_ingest",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "checkpointed-stream-ingest",
+        "conn:portal-hub-checkpointed-stream-ingest-manifest-json",
+        "--as-of",
+        "2026-12-28T15:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "checkpointed_stream_ingest_summary",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "checkpointed-stream-ingest",
+        "conn:portal-hub-checkpointed-stream-ingest-manifest-json",
+        "--as-of",
+        "2026-12-28T15:00:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of checkpointed bounded stream ingest verdicts, replay flags, gap/duplicate/expired/regression/ahead-of-sink counts, and wired surface projections."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.checkpointed_stream_ingest.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "stream_ingest_triples": {
+          "from": "checkpointed_stream_ingest.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused source-rederived checkpointed stream ingest verdicts, derived delivery guarantees, gap/duplicate/expired/regression counts, live_connectors_executed=false, and absence_claimable=false KG triples."
+    }
+  ],
+  "effects_strict": true
+}

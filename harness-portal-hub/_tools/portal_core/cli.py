@@ -20,6 +20,7 @@ from portal_core.idempotent_merge import run_idempotent_merge_manifest  # noqa: 
 from portal_core.snapshot_asof import run_snapshot_asof_manifest  # noqa: E402
 from portal_core.describe_before_query import run_describe_before_query_manifest  # noqa: E402
 from portal_core.metric_caveat_semantics import run_metric_caveat_manifest  # noqa: E402
+from portal_core.checkpointed_stream_ingest import run_stream_ingest_manifest  # noqa: E402
 from portal_core.io_guard import TargetFailure, bounded_read_json  # noqa: E402
 from portal_core.kinetic_actions import audit_action_catalog, evaluate_kinetic_action  # noqa: E402
 from portal_core.mcp_bridge import audit_mcp_server, build_mcp_jsonrpc_frame  # noqa: E402
@@ -121,6 +122,11 @@ def main(argv: list[str] | None = None) -> int:
     p_mcs.add_argument("--as-of", default=None)
     p_mcs.add_argument("--detail", default="summary")
 
+    p_csi = sub.add_parser("checkpointed-stream-ingest")
+    p_csi.add_argument("manifest")
+    p_csi.add_argument("--as-of", default=None)
+    p_csi.add_argument("--detail", default="summary")
+
     args = parser.parse_args(argv)
     try:
         if args.cmd == "run-pipeline":
@@ -168,6 +174,8 @@ def main(argv: list[str] | None = None) -> int:
             out = run_describe_before_query_manifest(args.manifest, as_of_utc=args.as_of, detail=args.detail)
         elif args.cmd == "metric-caveat-semantics":
             out = run_metric_caveat_manifest(args.manifest, as_of_utc=args.as_of, detail=args.detail)
+        elif args.cmd == "checkpointed-stream-ingest":
+            out = run_stream_ingest_manifest(args.manifest, as_of_utc=args.as_of, detail=args.detail)
         else:
             raw = bounded_read_json(args.bundle)
             out = export_kg_triples(raw.get("bundle", raw))

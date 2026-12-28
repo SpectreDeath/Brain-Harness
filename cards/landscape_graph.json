@@ -2439,7 +2439,8 @@
         "idempotent-merge",
         "snapshot-asof",
         "describe-before-query",
-        "metric-caveat-semantics"
+        "metric-caveat-semantics",
+        "checkpointed-stream-ingest"
       ],
       "domain_tags": [
         "portal",
@@ -9040,6 +9041,17 @@
       "harnesses": [
         "harness-runtime-governor",
         "harness-runtime-governor",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
+      "recipe_id": "checkpointed_stream_ingest_kg_chain",
+      "path": "recipes/checkpointed_stream_ingest_kg_chain.json",
+      "description": "Audit offline checkpointed bounded stream ingest runs (available_now trigger bounds, per-partition offset contiguity, retention/offset expiry, checkpoint digest and prior_after regression/replay detection, checkpoint-ahead-of-sink refusal, read=written+quarantined reconciliation, and non-degenerate idempotent sink key evidence) across portal_hub, model_gateway, and policy_compile surfaces and fuse source-rederived verdicts and denominators into the Knowledge Graph.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-portal-hub",
         "harness-knowledge-graph",
         "harness-knowledge-graph"
       ]
@@ -16325,5 +16337,5 @@
       }
     }
   ],
-  "landscape_sha256": "b4081ea2a71283340cb36277c9a81de76a314438351acc25a5ce2d8e1caa02d4"
+  "landscape_sha256": "de4094d2bdaa9a1b895f324aef469789b3a996e040442008d906f97d89fb219c"
 }

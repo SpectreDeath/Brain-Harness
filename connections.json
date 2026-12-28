@@ -1,7 +1,7 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 95,
+  "connection_count": 96,
   "updated_at_utc": "2026-12-28T14:40:00Z",
   "roots": [],
   "connections": [
@@ -433,7 +433,7 @@
       "path": "harness-portal-hub/fixtures/metric_caveat_semantics_manifest.json",
       "read_only": true,
       "description": "Bound fixture harness-portal-hub/fixtures/metric_caveat_semantics_manifest.json",
-      "expected_sha256": "7dde68368e261ca3bb70226693282e6e4520288510870425e9d858886fadd07a",
+      "expected_sha256": "89bcb21c353cec9706cc2c5de388a990889462f59de279e0634c5faad3bfe915",
       "bound_at_utc": "2026-12-28T14:40:00Z"
     },
     {
@@ -1016,6 +1016,16 @@
       "description": "Bound fixture harness-swarm-orchestrator/fixtures/swarm_manifest.json",
       "expected_sha256": "76f0bc1d71feaa2c29acd2f8bfb5bfc76475c01d6f7b4fdafce5bf48bcd0ee17",
       "bound_at_utc": "2026-12-18T12:41:09Z"
+    },
+    {
+      "name": "portal-hub-checkpointed-stream-ingest-manifest-json",
+      "ref": "conn:portal-hub-checkpointed-stream-ingest-manifest-json",
+      "kind": "json",
+      "path": "harness-portal-hub/fixtures/checkpointed_stream_ingest_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-portal-hub/fixtures/checkpointed_stream_ingest_manifest.json",
+      "expected_sha256": "92bbca68054332d74053141cb65afbc20d8ea0fd14401dd1949d5c8a292ae69c",
+      "bound_at_utc": "2026-12-28T15:00:00Z"
     }
   ]
 }
