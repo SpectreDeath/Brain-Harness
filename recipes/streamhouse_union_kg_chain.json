@@ -1,0 +1,147 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "streamhouse_union_kg_chain",
+  "description": "Evaluate offline live-vs-landed freshness and overlap de-duplication (per-key-range in_lakehouse/only_live/only_landed/unknown, union provenance live/landed/both, conflict surfacing not last-wins, retention expiry honesty with landed historical record labeling, lag bounds, count-match-different-keys detection, and future-offset refusal) across portal_hub, model_gateway, and policy_compile surfaces and fuse source-rederived verdicts and denominators into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify streamhouse union live-vs-landed freshness, overlap de-duplication without double-counting, retention honesty, lag bounds, conflict surfacing, and verbatim source-rederived KG fusion.",
+    "tags": [
+      "streamhouse-union",
+      "medallion",
+      "portal-hub",
+      "model-gateway",
+      "policy-compile",
+      "freshness",
+      "dedup",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-28T12:00:00Z",
+    "last_receipt_id": "compb:53f0bb6456587ad2e18fa6d23a76f2e5bd64ecbb8728d63aac61259873865fc8",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "streamhouse_union",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "streamhouse-union",
+        "conn:portal-hub-streamhouse-union-manifest-json",
+        "--as-of",
+        "2026-12-28T12:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "streamhouse_union_summary",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "streamhouse-union",
+        "conn:portal-hub-streamhouse-union-manifest-json",
+        "--as-of",
+        "2026-12-28T12:00:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of streamhouse union freshness audits, overlap/gap/conflict denominators, retention expiry flags, and wired surface projections."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.streamhouse_union.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "streamhouse_union_triples": {
+          "from": "streamhouse_union.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused source-rederived streamhouse union verdicts, overlap/gap counts, retention flags, contradictions, live_connectors_executed=false, and absence_claimable=false KG triples."
+    }
+  ],
+  "effects_strict": true
+}

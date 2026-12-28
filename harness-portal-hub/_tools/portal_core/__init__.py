@@ -43,6 +43,13 @@ from .federated_hub_query import (
     evaluate_federated_hub_query_manifest,
     run_federated_hub_query_manifest,
 )
+from .streamhouse_union import (
+    STREAMHOUSE_UNION_FACET_SCHEMA,
+    STREAMHOUSE_UNION_MANIFEST_SCHEMA,
+    STREAMHOUSE_UNION_REPORT_SCHEMA,
+    evaluate_streamhouse_union_manifest,
+    run_streamhouse_union_manifest,
+)
 from .io_guard import Budgets, TargetFailure, bounded_read_json, canonical_json, sha256_hex
 from .opinions import Opinion, averaging_fuse, cumulative_fuse, discount, from_evidence, from_point_unknown_depth, gate_opinion, vacuous, vacuous_discount
 from .kinetic_actions import VALID_RISK_TIERS, audit_action_catalog, evaluate_kinetic_action
@@ -147,6 +154,11 @@ __all__ = [
     "FEDERATED_HUB_QUERY_REPORT_SCHEMA",
     "evaluate_federated_hub_query_manifest",
     "run_federated_hub_query_manifest",
+    "STREAMHOUSE_UNION_FACET_SCHEMA",
+    "STREAMHOUSE_UNION_MANIFEST_SCHEMA",
+    "STREAMHOUSE_UNION_REPORT_SCHEMA",
+    "evaluate_streamhouse_union_manifest",
+    "run_streamhouse_union_manifest",
     "TRAFFIC_CONTRACT_MANIFEST_SCHEMA",
     "TRAFFIC_CONTRACT_REPORT_SCHEMA",
     "evaluate_traffic_contract_manifest",

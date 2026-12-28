@@ -2433,7 +2433,8 @@
         "traffic-contract",
         "discover-api",
         "route-model",
-        "federated-hub-query"
+        "federated-hub-query",
+        "streamhouse-union"
       ],
       "domain_tags": [
         "portal",
@@ -9650,6 +9651,17 @@
       ]
     },
     {
+      "recipe_id": "streamhouse_union_kg_chain",
+      "path": "recipes/streamhouse_union_kg_chain.json",
+      "description": "Evaluate offline live-vs-landed freshness and overlap de-duplication (per-key-range in_lakehouse/only_live/only_landed/unknown, union provenance live/landed/both, conflict surfacing not last-wins, retention expiry honesty with landed historical record labeling, lag bounds, count-match-different-keys detection, and future-offset refusal) across portal_hub, model_gateway, and policy_compile surfaces and fuse source-rederived verdicts and denominators into the Knowledge Graph.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-portal-hub",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
       "recipe_id": "sync_sequence_kg_chain",
       "path": "recipes/sync_sequence_kg_chain.json",
       "description": "Evaluate monotonic anti-replay sequence guard (forward accept, replay refused, downgrade refused, equal-seq different-hash conflict, explicit rollback recorded, missing sequence unknown) across knowledge_image_mount and residency_profile surfaces and fuse source-rederived sequence verdicts and counts verbatim into the Knowledge Graph.",
@@ -16253,5 +16265,5 @@
       }
     }
   ],
-  "landscape_sha256": "2f6176c20d3188b80db13700566b6ea43f34d1feb98ee50edd6b7b88aa2a2821"
+  "landscape_sha256": "0ef4e3991b0976315800ffb72c9afa847ca12da71d718a97869130d4231bedcd"
 }

@@ -1,7 +1,7 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 89,
+  "connection_count": 90,
   "updated_at_utc": "2026-12-28T12:00:00Z",
   "roots": [],
   "connections": [
@@ -427,6 +427,16 @@
       "bound_at_utc": "2026-12-25T16:00:00Z"
     },
     {
+      "name": "portal-hub-streamhouse-union-manifest-json",
+      "ref": "conn:portal-hub-streamhouse-union-manifest-json",
+      "kind": "json",
+      "path": "harness-portal-hub/fixtures/streamhouse_union_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-portal-hub/fixtures/streamhouse_union_manifest.json",
+      "expected_sha256": "c267365d77131fc61ba9ccf968202d57cbd10a74ddefe61e85e207c4e2dd436a",
+      "bound_at_utc": "2026-12-28T12:00:00Z"
+    },
+    {
       "name": "portal-hub-traffic-contract-manifest-json",
       "ref": "conn:portal-hub-traffic-contract-manifest-json",
       "kind": "json",
@@ -486,6 +496,17 @@
       "description": "Bound fixture harness-runtime-governor/fixtures/adaptive_selector_manifest.json",
       "expected_sha256": "cc9f04b9fe1b8924b603ea5c9da289f88e1bb86bab56421d6012e0e6178f57e1",
       "bound_at_utc": "2026-12-27T14:00:00Z"
+    },
+    {
+      "name": "runtime-governor-background-job-lifecycle-manifest-json",
+      "ref": "conn:runtime-governor-background-job-lifecycle-manifest-json",
+      "kind": "json",
+      "root_id": null,
+      "path": "harness-runtime-governor/fixtures/background_job_lifecycle_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-runtime-governor/fixtures/background_job_lifecycle_manifest.json (t3os #8 background job and server lifecycle ledger)",
+      "expected_sha256": "c993ef2e66d6831807cca67241a60241be003b13cd306a776e57113275dd92be",
+      "bound_at_utc": "2026-12-27T12:00:00Z"
     },
     {
       "name": "runtime-governor-blood-effects-manifest-json",
@@ -620,17 +641,6 @@
       "description": "Bound fixture harness-runtime-governor/fixtures/injection_shield_manifest.json",
       "expected_sha256": "b5ca1b85104dea2736e3ddab7f614ed3824b63b16e9f88ab7a18b1cc9a48fe0c",
       "bound_at_utc": "2026-12-25T17:30:00Z"
-    },
-    {
-      "name": "runtime-governor-background-job-lifecycle-manifest-json",
-      "ref": "conn:runtime-governor-background-job-lifecycle-manifest-json",
-      "kind": "json",
-      "root_id": null,
-      "path": "harness-runtime-governor/fixtures/background_job_lifecycle_manifest.json",
-      "read_only": true,
-      "description": "Bound fixture harness-runtime-governor/fixtures/background_job_lifecycle_manifest.json (t3os #8 background job and server lifecycle ledger)",
-      "expected_sha256": "c993ef2e66d6831807cca67241a60241be003b13cd306a776e57113275dd92be",
-      "bound_at_utc": "2026-12-27T12:00:00Z"
     },
     {
       "name": "runtime-governor-known-catch-doctor-manifest-json",
