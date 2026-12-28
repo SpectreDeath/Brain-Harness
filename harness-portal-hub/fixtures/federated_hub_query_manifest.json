@@ -1,0 +1,1000 @@
+{
+  "schema": "portal_core.federated_hub_query_manifest/1",
+  "case_id": "Case-FederatedHubQuery-1",
+  "as_of_utc": "2026-12-28T12:00:00Z",
+  "node_id": "node-a1",
+  "notes": "Synthetic generic-label fixture for Medallion #1 federated hub query honesty across portal_hub, model_gateway, and policy_compile.",
+  "cases": [
+    {
+      "run_id": "run-a-complete-federated",
+      "surface": "portal_hub",
+      "catalog": [
+        {
+          "schema": "federated_hub_query.source/1",
+          "source_id": "src-table-1",
+          "kind": "table",
+          "connector_ref": "conn:sample-inventory-db",
+          "schema_digest": "sha256:e80680e167b2246ca0cd628446ab70323b8ffd90943b7925102e464500ffe565",
+          "columns": [
+            "case_id",
+            "status",
+            "updated_at"
+          ],
+          "observed_at_utc": "2026-12-28T11:50:00Z",
+          "read_only": true,
+          "execution_mode": "in_place",
+          "join_keys": [
+            "case_id"
+          ],
+          "pushdown_capable": true,
+          "max_row_cap": 500,
+          "source_seal": "fhqsr:bc51a03c5f58f4eac39c9819659198a5e0ae6da78113185203d92b1a711b835b"
+        },
+        {
+          "schema": "federated_hub_query.source/1",
+          "source_id": "src-stream-1",
+          "kind": "stream",
+          "connector_ref": "conn:sample-inventory-db",
+          "schema_digest": "sha256:4ce9b3b051b7281314a94d6abbed1a18250a9f1096f610654cce28d192cacabb",
+          "columns": [
+            "case_id",
+            "event_kind",
+            "ts"
+          ],
+          "observed_at_utc": "2026-12-28T11:50:00Z",
+          "read_only": true,
+          "execution_mode": "in_place",
+          "join_keys": [
+            "case_id"
+          ],
+          "pushdown_capable": false,
+          "max_row_cap": 500,
+          "source_seal": "fhqsr:c6b205ad38f40e549dc3bcc96ed53c665c08d3c5f914512a478d5dbe063eb86d"
+        },
+        {
+          "schema": "federated_hub_query.source/1",
+          "source_id": "src-ops-1",
+          "kind": "operational",
+          "connector_ref": "conn:sample-inventory-db",
+          "schema_digest": "sha256:56c9887a9131b9d6fd4c70349882795207c1a2d1e9bb92be86817d02cda7ddbb",
+          "columns": [
+            "case_id",
+            "owner_tier",
+            "region"
+          ],
+          "observed_at_utc": "2026-12-28T11:50:00Z",
+          "read_only": true,
+          "execution_mode": "in_place",
+          "join_keys": [
+            "case_id"
+          ],
+          "pushdown_capable": true,
+          "max_row_cap": 500,
+          "source_seal": "fhqsr:8a9d542c868652ce1936c82d08466e3ece32ebab8f0aa7ee46f11b9713957d42"
+        }
+      ],
+      "plan": {
+        "schema": "federated_hub_query.plan/1",
+        "plan_id": "plan-case-a",
+        "source_ids": [
+          "src-table-1",
+          "src-stream-1",
+          "src-ops-1"
+        ],
+        "join_specs": [
+          {
+            "left_source_id": "src-table-1",
+            "left_key": "case_id",
+            "right_source_id": "src-stream-1",
+            "right_key": "case_id",
+            "join_type": "left"
+          },
+          {
+            "left_source_id": "src-table-1",
+            "left_key": "case_id",
+            "right_source_id": "src-ops-1",
+            "right_key": "case_id",
+            "join_type": "inner"
+          }
+        ],
+        "filters_pushed": [
+          {
+            "source_id": "src-table-1",
+            "column": "status",
+            "op": "eq",
+            "value_shape": "enum:active"
+          }
+        ],
+        "filters_local": [
+          {
+            "source_id": "src-stream-1",
+            "column": "event_kind",
+            "op": "eq",
+            "value_shape": "str:case_open"
+          }
+        ],
+        "row_caps": {
+          "src-ops-1": 200,
+          "src-stream-1": 200,
+          "src-table-1": 200
+        },
+        "planned_at_utc": "2026-12-28T11:55:00Z",
+        "execution_mode": "in_place",
+        "plan_seal": "fhqpn:b63503e2fc2b07fc9e4962a7c4fddb1b340013197f092e4722c27225694c921b"
+      },
+      "results": [
+        {
+          "schema": "federated_hub_query.source_result/1",
+          "result_id": "res-a-1",
+          "plan_seal": "fhqpn:b63503e2fc2b07fc9e4962a7c4fddb1b340013197f092e4722c27225694c921b",
+          "source_id": "src-table-1",
+          "observed_status": "ok",
+          "observed_schema_digest": "sha256:e80680e167b2246ca0cd628446ab70323b8ffd90943b7925102e464500ffe565",
+          "observed_at_utc": "2026-12-28T11:50:00Z",
+          "row_count": 12,
+          "truncated": false,
+          "execution_mode": "in_place",
+          "materialized_copy": false,
+          "latency_ms": 10,
+          "result_seal": "fhqrs:0ae0e9eeea0255face5d0aa17a421cab03495ccffeb9dc9ea361f85dda4c385e"
+        },
+        {
+          "schema": "federated_hub_query.source_result/1",
+          "result_id": "res-a-2",
+          "plan_seal": "fhqpn:b63503e2fc2b07fc9e4962a7c4fddb1b340013197f092e4722c27225694c921b",
+          "source_id": "src-stream-1",
+          "observed_status": "ok",
+          "observed_schema_digest": "sha256:4ce9b3b051b7281314a94d6abbed1a18250a9f1096f610654cce28d192cacabb",
+          "observed_at_utc": "2026-12-28T11:50:00Z",
+          "row_count": 28,
+          "truncated": false,
+          "execution_mode": "in_place",
+          "materialized_copy": false,
+          "latency_ms": 10,
+          "result_seal": "fhqrs:f34fd73d04d5e83d78908719b2d206cd0ad15496cb69d01226357d5aaa0045bb"
+        },
+        {
+          "schema": "federated_hub_query.source_result/1",
+          "result_id": "res-a-3",
+          "plan_seal": "fhqpn:b63503e2fc2b07fc9e4962a7c4fddb1b340013197f092e4722c27225694c921b",
+          "source_id": "src-ops-1",
+          "observed_status": "ok",
+          "observed_schema_digest": "sha256:56c9887a9131b9d6fd4c70349882795207c1a2d1e9bb92be86817d02cda7ddbb",
+          "observed_at_utc": "2026-12-28T11:50:00Z",
+          "row_count": 6,
+          "truncated": false,
+          "execution_mode": "in_place",
+          "materialized_copy": false,
+          "latency_ms": 10,
+          "result_seal": "fhqrs:418db215d1b5aa9c96b69feff72d9742fb3befabd44cf67b82f0589c02039886"
+        }
+      ],
+      "policy": {
+        "schema": "federated_hub_query.policy/1",
+        "allow_unregistered_source": false,
+        "allow_non_readonly_source": false,
+        "allow_schema_drift_coercion": false,
+        "allow_undeclared_join_key": false,
+        "allow_near_name_join_coercion": false,
+        "allow_copied_snapshot_as_in_place": false,
+        "allow_empty_failed_as_absence": false,
+        "allow_subset_as_all_sources": false,
+        "allow_stale_as_live": false,
+        "allow_unsealed_plan": false,
+        "allow_unsealed_source": false,
+        "allow_unsealed_result": false,
+        "skip_plan_seal": false,
+        "skip_source_seal": false,
+        "skip_result_seal": false,
+        "trust_label": false,
+        "max_sources": 64,
+        "max_rows_per_source": 1000,
+        "max_total_rows": 10000,
+        "max_filters": 64,
+        "max_joins": 32,
+        "max_freshness_age_seconds": 3600,
+        "max_plan_age_seconds": 3600
+      }
+    },
+    {
+      "run_id": "run-b-partial-dead-empty",
+      "surface": "portal_hub",
+      "catalog": [
+        {
+          "schema": "federated_hub_query.source/1",
+          "source_id": "src-table-b",
+          "kind": "table",
+          "connector_ref": "conn:sample-inventory-db",
+          "schema_digest": "sha256:e80680e167b2246ca0cd628446ab70323b8ffd90943b7925102e464500ffe565",
+          "columns": [
+            "case_id",
+            "status",
+            "updated_at"
+          ],
+          "observed_at_utc": "2026-12-28T11:50:00Z",
+          "read_only": true,
+          "execution_mode": "in_place",
+          "join_keys": [
+            "case_id"
+          ],
+          "pushdown_capable": true,
+          "max_row_cap": 500,
+          "source_seal": "fhqsr:a4fe4517b8b5725eadf4680efd66680aeff472d4f36e01aaff4f97b0d14f9b47"
+        },
+        {
+          "schema": "federated_hub_query.source/1",
+          "source_id": "src-stream-b",
+          "kind": "stream",
+          "connector_ref": "conn:sample-inventory-db",
+          "schema_digest": "sha256:4ce9b3b051b7281314a94d6abbed1a18250a9f1096f610654cce28d192cacabb",
+          "columns": [
+            "case_id",
+            "event_kind",
+            "ts"
+          ],
+          "observed_at_utc": "2026-12-28T11:50:00Z",
+          "read_only": true,
+          "execution_mode": "in_place",
+          "join_keys": [
+            "case_id"
+          ],
+          "pushdown_capable": true,
+          "max_row_cap": 500,
+          "source_seal": "fhqsr:dcf764b372f3ede26bcb8021ee1639a2beb0de9e423b24b85b97184c217bc176"
+        }
+      ],
+      "plan": {
+        "schema": "federated_hub_query.plan/1",
+        "plan_id": "plan-case-b",
+        "source_ids": [
+          "src-table-b",
+          "src-stream-b"
+        ],
+        "join_specs": [],
+        "filters_pushed": [],
+        "filters_local": [],
+        "row_caps": {
+          "src-stream-b": 200,
+          "src-table-b": 200
+        },
+        "planned_at_utc": "2026-12-28T11:55:00Z",
+        "execution_mode": "in_place",
+        "plan_seal": "fhqpn:0e850452c5fd2d193be2bc02e92de83eb6103f8ee7c5051eb86ad113843194e5"
+      },
+      "results": [
+        {
+          "schema": "federated_hub_query.source_result/1",
+          "result_id": "res-b-1",
+          "plan_seal": "fhqpn:0e850452c5fd2d193be2bc02e92de83eb6103f8ee7c5051eb86ad113843194e5",
+          "source_id": "src-table-b",
+          "observed_status": "ok",
+          "observed_schema_digest": "sha256:e80680e167b2246ca0cd628446ab70323b8ffd90943b7925102e464500ffe565",
+          "observed_at_utc": "2026-12-28T11:50:00Z",
+          "row_count": 9,
+          "truncated": false,
+          "execution_mode": "in_place",
+          "materialized_copy": false,
+          "latency_ms": 10,
+          "result_seal": "fhqrs:63b0e416d5feeb4c735d3b651f91e14aaeac8ead70ba7c2477427974afb76e75"
+        },
+        {
+          "schema": "federated_hub_query.source_result/1",
+          "result_id": "res-b-2",
+          "plan_seal": "fhqpn:0e850452c5fd2d193be2bc02e92de83eb6103f8ee7c5051eb86ad113843194e5",
+          "source_id": "src-stream-b",
+          "observed_status": "unreachable",
+          "observed_schema_digest": "sha256:4ce9b3b051b7281314a94d6abbed1a18250a9f1096f610654cce28d192cacabb",
+          "observed_at_utc": "2026-12-28T11:50:00Z",
+          "row_count": 0,
+          "truncated": false,
+          "execution_mode": "in_place",
+          "materialized_copy": false,
+          "latency_ms": 10,
+          "failure_reason": "connect_timeout",
+          "result_seal": "fhqrs:91096d637c99729cea1179a6b3fc0785fd009cf834455a74d3a0c84978f73478"
+        }
+      ],
+      "policy": {
+        "schema": "federated_hub_query.policy/1",
+        "allow_unregistered_source": false,
+        "allow_non_readonly_source": false,
+        "allow_schema_drift_coercion": false,
+        "allow_undeclared_join_key": false,
+        "allow_near_name_join_coercion": false,
+        "allow_copied_snapshot_as_in_place": false,
+        "allow_empty_failed_as_absence": false,
+        "allow_subset_as_all_sources": false,
+        "allow_stale_as_live": false,
+        "allow_unsealed_plan": false,
+        "allow_unsealed_source": false,
+        "allow_unsealed_result": false,
+        "skip_plan_seal": false,
+        "skip_source_seal": false,
+        "skip_result_seal": false,
+        "trust_label": false,
+        "max_sources": 64,
+        "max_rows_per_source": 1000,
+        "max_total_rows": 10000,
+        "max_filters": 64,
+        "max_joins": 32,
+        "max_freshness_age_seconds": 3600,
+        "max_plan_age_seconds": 3600
+      }
+    },
+    {
+      "run_id": "run-c-partial-stale-live-label",
+      "surface": "model_gateway",
+      "catalog": [
+        {
+          "schema": "federated_hub_query.source/1",
+          "source_id": "src-table-c",
+          "kind": "table",
+          "connector_ref": "conn:sample-inventory-db",
+          "schema_digest": "sha256:e80680e167b2246ca0cd628446ab70323b8ffd90943b7925102e464500ffe565",
+          "columns": [
+            "case_id",
+            "status",
+            "updated_at"
+          ],
+          "observed_at_utc": "2026-12-28T11:50:00Z",
+          "read_only": true,
+          "execution_mode": "in_place",
+          "join_keys": [
+            "case_id"
+          ],
+          "pushdown_capable": true,
+          "max_row_cap": 500,
+          "source_seal": "fhqsr:d01204d913e01a9e14145b8fbe1955af24f1c2a6d059cb65c5613784eef2a3ec"
+        },
+        {
+          "schema": "federated_hub_query.source/1",
+          "source_id": "src-ops-c",
+          "kind": "operational",
+          "connector_ref": "conn:sample-inventory-db",
+          "schema_digest": "sha256:56c9887a9131b9d6fd4c70349882795207c1a2d1e9bb92be86817d02cda7ddbb",
+          "columns": [
+            "case_id",
+            "owner_tier",
+            "region"
+          ],
+          "observed_at_utc": "2026-12-27T00:00:00Z",
+          "read_only": true,
+          "execution_mode": "in_place",
+          "join_keys": [
+            "case_id"
+          ],
+          "pushdown_capable": true,
+          "max_row_cap": 500,
+          "declared_label": "live",
+          "source_seal": "fhqsr:e3e41e401c20d8461a97b4980589d8eea0cdd76f894874ebd059cf8c93c91edb"
+        }
+      ],
+      "plan": {
+        "schema": "federated_hub_query.plan/1",
+        "plan_id": "plan-case-c",
+        "source_ids": [
+          "src-table-c",
+          "src-ops-c"
+        ],
+        "join_specs": [],
+        "filters_pushed": [],
+        "filters_local": [],
+        "row_caps": {
+          "src-ops-c": 200,
+          "src-table-c": 200
+        },
+        "planned_at_utc": "2026-12-28T11:55:00Z",
+        "execution_mode": "in_place",
+        "declared_label": "live",
+        "plan_seal": "fhqpn:871c121497ab54c82ac826a704f2a71ca7e1ee7cb137f84525e10ae6762cc156"
+      },
+      "results": [
+        {
+          "schema": "federated_hub_query.source_result/1",
+          "result_id": "res-c-1",
+          "plan_seal": "fhqpn:871c121497ab54c82ac826a704f2a71ca7e1ee7cb137f84525e10ae6762cc156",
+          "source_id": "src-table-c",
+          "observed_status": "ok",
+          "observed_schema_digest": "sha256:e80680e167b2246ca0cd628446ab70323b8ffd90943b7925102e464500ffe565",
+          "observed_at_utc": "2026-12-28T11:50:00Z",
+          "row_count": 7,
+          "truncated": false,
+          "execution_mode": "in_place",
+          "materialized_copy": false,
+          "latency_ms": 10,
+          "result_seal": "fhqrs:990806b1200141fde8b8101d83a3e76814412f79f1e437f7d45fe3ce83dca675"
+        },
+        {
+          "schema": "federated_hub_query.source_result/1",
+          "result_id": "res-c-2",
+          "plan_seal": "fhqpn:871c121497ab54c82ac826a704f2a71ca7e1ee7cb137f84525e10ae6762cc156",
+          "source_id": "src-ops-c",
+          "observed_status": "ok",
+          "observed_schema_digest": "sha256:56c9887a9131b9d6fd4c70349882795207c1a2d1e9bb92be86817d02cda7ddbb",
+          "observed_at_utc": "2026-12-27T00:00:00Z",
+          "row_count": 4,
+          "truncated": false,
+          "execution_mode": "in_place",
+          "materialized_copy": false,
+          "latency_ms": 10,
+          "declared_label": "live",
+          "result_seal": "fhqrs:e3f232644d3360a36a2611ce2c0e0760033acdc1c7b32beb54ae48fbe8a3d099"
+        }
+      ],
+      "policy": {
+        "schema": "federated_hub_query.policy/1",
+        "allow_unregistered_source": false,
+        "allow_non_readonly_source": false,
+        "allow_schema_drift_coercion": false,
+        "allow_undeclared_join_key": false,
+        "allow_near_name_join_coercion": false,
+        "allow_copied_snapshot_as_in_place": false,
+        "allow_empty_failed_as_absence": false,
+        "allow_subset_as_all_sources": false,
+        "allow_stale_as_live": false,
+        "allow_unsealed_plan": false,
+        "allow_unsealed_source": false,
+        "allow_unsealed_result": false,
+        "skip_plan_seal": false,
+        "skip_source_seal": false,
+        "skip_result_seal": false,
+        "trust_label": false,
+        "max_sources": 64,
+        "max_rows_per_source": 1000,
+        "max_total_rows": 10000,
+        "max_filters": 64,
+        "max_joins": 32,
+        "max_freshness_age_seconds": 3600,
+        "max_plan_age_seconds": 3600
+      },
+      "declared_label": "live"
+    },
+    {
+      "run_id": "run-d-unknown-missing-result",
+      "surface": "model_gateway",
+      "catalog": [
+        {
+          "schema": "federated_hub_query.source/1",
+          "source_id": "src-table-d",
+          "kind": "table",
+          "connector_ref": "conn:sample-inventory-db",
+          "schema_digest": "sha256:e80680e167b2246ca0cd628446ab70323b8ffd90943b7925102e464500ffe565",
+          "columns": [
+            "case_id",
+            "status",
+            "updated_at"
+          ],
+          "observed_at_utc": "2026-12-28T11:50:00Z",
+          "read_only": true,
+          "execution_mode": "in_place",
+          "join_keys": [
+            "case_id"
+          ],
+          "pushdown_capable": true,
+          "max_row_cap": 500,
+          "source_seal": "fhqsr:f0fe226210ccd8c6ae8d61e4155badf3b26fc455270f9d133c58dbb67b94a21a"
+        },
+        {
+          "schema": "federated_hub_query.source/1",
+          "source_id": "src-ops-d",
+          "kind": "operational",
+          "connector_ref": "conn:sample-inventory-db",
+          "schema_digest": "sha256:56c9887a9131b9d6fd4c70349882795207c1a2d1e9bb92be86817d02cda7ddbb",
+          "columns": [
+            "case_id",
+            "owner_tier",
+            "region"
+          ],
+          "observed_at_utc": "2026-12-28T11:50:00Z",
+          "read_only": true,
+          "execution_mode": "in_place",
+          "join_keys": [
+            "case_id"
+          ],
+          "pushdown_capable": true,
+          "max_row_cap": 500,
+          "source_seal": "fhqsr:94588b5a6cf728b765b7ed9c2743e243634d69e3d60cfd890e778f6b27d85076"
+        }
+      ],
+      "plan": {
+        "schema": "federated_hub_query.plan/1",
+        "plan_id": "plan-case-d",
+        "source_ids": [
+          "src-table-d",
+          "src-ops-d"
+        ],
+        "join_specs": [],
+        "filters_pushed": [],
+        "filters_local": [],
+        "row_caps": {
+          "src-ops-d": 200,
+          "src-table-d": 200
+        },
+        "planned_at_utc": "2026-12-28T11:55:00Z",
+        "execution_mode": "in_place",
+        "plan_seal": "fhqpn:37963d2ef087a35eeb75fed335fe9d4a5239e3ddf9fd276d98a77f99480a9bed"
+      },
+      "results": [
+        {
+          "schema": "federated_hub_query.source_result/1",
+          "result_id": "res-d-1",
+          "plan_seal": "fhqpn:37963d2ef087a35eeb75fed335fe9d4a5239e3ddf9fd276d98a77f99480a9bed",
+          "source_id": "src-table-d",
+          "observed_status": "ok",
+          "observed_schema_digest": "sha256:e80680e167b2246ca0cd628446ab70323b8ffd90943b7925102e464500ffe565",
+          "observed_at_utc": "2026-12-28T11:50:00Z",
+          "row_count": 5,
+          "truncated": false,
+          "execution_mode": "in_place",
+          "materialized_copy": false,
+          "latency_ms": 10,
+          "result_seal": "fhqrs:6ea814070ccc468d5b0348d1fa21f3473057efcf18d9f95fe313e3a64a4bc428"
+        }
+      ],
+      "policy": {
+        "schema": "federated_hub_query.policy/1",
+        "allow_unregistered_source": false,
+        "allow_non_readonly_source": false,
+        "allow_schema_drift_coercion": false,
+        "allow_undeclared_join_key": false,
+        "allow_near_name_join_coercion": false,
+        "allow_copied_snapshot_as_in_place": false,
+        "allow_empty_failed_as_absence": false,
+        "allow_subset_as_all_sources": false,
+        "allow_stale_as_live": false,
+        "allow_unsealed_plan": false,
+        "allow_unsealed_source": false,
+        "allow_unsealed_result": false,
+        "skip_plan_seal": false,
+        "skip_source_seal": false,
+        "skip_result_seal": false,
+        "trust_label": false,
+        "max_sources": 64,
+        "max_rows_per_source": 1000,
+        "max_total_rows": 10000,
+        "max_filters": 64,
+        "max_joins": 32,
+        "max_freshness_age_seconds": 3600,
+        "max_plan_age_seconds": 3600
+      }
+    },
+    {
+      "run_id": "run-e-blocked-schema-drift",
+      "surface": "policy_compile",
+      "catalog": [
+        {
+          "schema": "federated_hub_query.source/1",
+          "source_id": "src-table-e",
+          "kind": "table",
+          "connector_ref": "conn:sample-inventory-db",
+          "schema_digest": "sha256:e80680e167b2246ca0cd628446ab70323b8ffd90943b7925102e464500ffe565",
+          "columns": [
+            "case_id",
+            "status",
+            "updated_at"
+          ],
+          "observed_at_utc": "2026-12-28T11:50:00Z",
+          "read_only": true,
+          "execution_mode": "in_place",
+          "join_keys": [
+            "case_id"
+          ],
+          "pushdown_capable": true,
+          "max_row_cap": 500,
+          "source_seal": "fhqsr:9fee4f5b12c4eb060e5b39d856fed26673e43b1b4768412ab7e8c00a328f988a"
+        }
+      ],
+      "plan": {
+        "schema": "federated_hub_query.plan/1",
+        "plan_id": "plan-case-e",
+        "source_ids": [
+          "src-table-e"
+        ],
+        "join_specs": [],
+        "filters_pushed": [],
+        "filters_local": [],
+        "row_caps": {
+          "src-table-e": 200
+        },
+        "planned_at_utc": "2026-12-28T11:55:00Z",
+        "execution_mode": "in_place",
+        "plan_seal": "fhqpn:4b325e1855f7bf61711f2f42d2450d49268a3a26a89cce3c57ac0d4fe36b3287"
+      },
+      "results": [
+        {
+          "schema": "federated_hub_query.source_result/1",
+          "result_id": "res-e-1",
+          "plan_seal": "fhqpn:4b325e1855f7bf61711f2f42d2450d49268a3a26a89cce3c57ac0d4fe36b3287",
+          "source_id": "src-table-e",
+          "observed_status": "ok",
+          "observed_schema_digest": "sha256:196a5eea29f7862bbb104f291fa432cdc433b3971e9dee7a0fef57f3d8a42d1e",
+          "observed_at_utc": "2026-12-28T11:50:00Z",
+          "row_count": 3,
+          "truncated": false,
+          "execution_mode": "in_place",
+          "materialized_copy": false,
+          "observed_columns": [
+            "caseId",
+            "status",
+            "updated_at"
+          ],
+          "latency_ms": 10,
+          "result_seal": "fhqrs:b36ff3c3a295003373733fa3d58fbfe5a2d54957e097b91567898087ae3ddf83"
+        }
+      ],
+      "policy": {
+        "schema": "federated_hub_query.policy/1",
+        "allow_unregistered_source": false,
+        "allow_non_readonly_source": false,
+        "allow_schema_drift_coercion": false,
+        "allow_undeclared_join_key": false,
+        "allow_near_name_join_coercion": false,
+        "allow_copied_snapshot_as_in_place": false,
+        "allow_empty_failed_as_absence": false,
+        "allow_subset_as_all_sources": false,
+        "allow_stale_as_live": false,
+        "allow_unsealed_plan": false,
+        "allow_unsealed_source": false,
+        "allow_unsealed_result": false,
+        "skip_plan_seal": false,
+        "skip_source_seal": false,
+        "skip_result_seal": false,
+        "trust_label": false,
+        "max_sources": 64,
+        "max_rows_per_source": 1000,
+        "max_total_rows": 10000,
+        "max_filters": 64,
+        "max_joins": 32,
+        "max_freshness_age_seconds": 3600,
+        "max_plan_age_seconds": 3600
+      }
+    },
+    {
+      "run_id": "run-f-blocked-near-name-join",
+      "surface": "policy_compile",
+      "catalog": [
+        {
+          "schema": "federated_hub_query.source/1",
+          "source_id": "src-table-f1",
+          "kind": "table",
+          "connector_ref": "conn:sample-inventory-db",
+          "schema_digest": "sha256:e80680e167b2246ca0cd628446ab70323b8ffd90943b7925102e464500ffe565",
+          "columns": [
+            "case_id",
+            "status",
+            "updated_at"
+          ],
+          "observed_at_utc": "2026-12-28T11:50:00Z",
+          "read_only": true,
+          "execution_mode": "in_place",
+          "join_keys": [
+            "case_id"
+          ],
+          "pushdown_capable": true,
+          "max_row_cap": 500,
+          "source_seal": "fhqsr:4da492faae97caae6fff72f67f5b30358e8bcf48c7595582b00d2d143d7d3e32"
+        },
+        {
+          "schema": "federated_hub_query.source/1",
+          "source_id": "src-table-f2",
+          "kind": "table",
+          "connector_ref": "conn:sample-inventory-db",
+          "schema_digest": "sha256:e80680e167b2246ca0cd628446ab70323b8ffd90943b7925102e464500ffe565",
+          "columns": [
+            "case_id",
+            "status",
+            "updated_at"
+          ],
+          "observed_at_utc": "2026-12-28T11:50:00Z",
+          "read_only": true,
+          "execution_mode": "in_place",
+          "join_keys": [
+            "case_id"
+          ],
+          "pushdown_capable": true,
+          "max_row_cap": 500,
+          "source_seal": "fhqsr:d5c1aa26cf54042ba406643e8e38255668a2867bef0c068878b5a23b1a87c1cf"
+        }
+      ],
+      "plan": {
+        "schema": "federated_hub_query.plan/1",
+        "plan_id": "plan-case-f",
+        "source_ids": [
+          "src-table-f1",
+          "src-table-f2"
+        ],
+        "join_specs": [
+          {
+            "left_source_id": "src-table-f1",
+            "left_key": "caseId",
+            "right_source_id": "src-table-f2",
+            "right_key": "case_id",
+            "join_type": "inner"
+          }
+        ],
+        "filters_pushed": [],
+        "filters_local": [],
+        "row_caps": {
+          "src-table-f1": 200,
+          "src-table-f2": 200
+        },
+        "planned_at_utc": "2026-12-28T11:55:00Z",
+        "execution_mode": "in_place",
+        "plan_seal": "fhqpn:a525ae91adbca6b9fe9c26b61a591eeb53b99e6a179ac3608fe20c95b80e7b02"
+      },
+      "results": [
+        {
+          "schema": "federated_hub_query.source_result/1",
+          "result_id": "res-f-1",
+          "plan_seal": "fhqpn:a525ae91adbca6b9fe9c26b61a591eeb53b99e6a179ac3608fe20c95b80e7b02",
+          "source_id": "src-table-f1",
+          "observed_status": "ok",
+          "observed_schema_digest": "sha256:e80680e167b2246ca0cd628446ab70323b8ffd90943b7925102e464500ffe565",
+          "observed_at_utc": "2026-12-28T11:50:00Z",
+          "row_count": 4,
+          "truncated": false,
+          "execution_mode": "in_place",
+          "materialized_copy": false,
+          "latency_ms": 10,
+          "result_seal": "fhqrs:f9187b1f6aa4fcc1d94a8891b807978d24cae3385c1d2ee207cbd1eb96395e0d"
+        },
+        {
+          "schema": "federated_hub_query.source_result/1",
+          "result_id": "res-f-2",
+          "plan_seal": "fhqpn:a525ae91adbca6b9fe9c26b61a591eeb53b99e6a179ac3608fe20c95b80e7b02",
+          "source_id": "src-table-f2",
+          "observed_status": "ok",
+          "observed_schema_digest": "sha256:e80680e167b2246ca0cd628446ab70323b8ffd90943b7925102e464500ffe565",
+          "observed_at_utc": "2026-12-28T11:50:00Z",
+          "row_count": 4,
+          "truncated": false,
+          "execution_mode": "in_place",
+          "materialized_copy": false,
+          "latency_ms": 10,
+          "result_seal": "fhqrs:9dfd84f073ec72ee4b3d2b5a3c0943f5597834c1702e22c20957714089a2a716"
+        }
+      ],
+      "policy": {
+        "schema": "federated_hub_query.policy/1",
+        "allow_unregistered_source": false,
+        "allow_non_readonly_source": false,
+        "allow_schema_drift_coercion": false,
+        "allow_undeclared_join_key": false,
+        "allow_near_name_join_coercion": false,
+        "allow_copied_snapshot_as_in_place": false,
+        "allow_empty_failed_as_absence": false,
+        "allow_subset_as_all_sources": false,
+        "allow_stale_as_live": false,
+        "allow_unsealed_plan": false,
+        "allow_unsealed_source": false,
+        "allow_unsealed_result": false,
+        "skip_plan_seal": false,
+        "skip_source_seal": false,
+        "skip_result_seal": false,
+        "trust_label": false,
+        "max_sources": 64,
+        "max_rows_per_source": 1000,
+        "max_total_rows": 10000,
+        "max_filters": 64,
+        "max_joins": 32,
+        "max_freshness_age_seconds": 3600,
+        "max_plan_age_seconds": 3600
+      }
+    },
+    {
+      "run_id": "run-g-blocked-copied-snapshot",
+      "surface": "portal_hub",
+      "catalog": [
+        {
+          "schema": "federated_hub_query.source/1",
+          "source_id": "src-copy-g",
+          "kind": "table",
+          "connector_ref": "conn:sample-inventory-db",
+          "schema_digest": "sha256:e80680e167b2246ca0cd628446ab70323b8ffd90943b7925102e464500ffe565",
+          "columns": [
+            "case_id",
+            "status",
+            "updated_at"
+          ],
+          "observed_at_utc": "2026-12-28T11:50:00Z",
+          "read_only": true,
+          "execution_mode": "copied_snapshot",
+          "join_keys": [
+            "case_id"
+          ],
+          "pushdown_capable": true,
+          "max_row_cap": 500,
+          "declared_label": "in_place",
+          "source_seal": "fhqsr:26df506aca22c592143c972b87cd0630ee5797f5accbc58d8178826d414131ea"
+        }
+      ],
+      "plan": {
+        "schema": "federated_hub_query.plan/1",
+        "plan_id": "plan-case-g",
+        "source_ids": [
+          "src-copy-g"
+        ],
+        "join_specs": [],
+        "filters_pushed": [],
+        "filters_local": [],
+        "row_caps": {
+          "src-copy-g": 200
+        },
+        "planned_at_utc": "2026-12-28T11:55:00Z",
+        "execution_mode": "in_place",
+        "plan_seal": "fhqpn:25fb06d6d1e4f9a9528ff408f9edfae5687cfd12fbc6f287302ab1d6ae42f1cc"
+      },
+      "results": [
+        {
+          "schema": "federated_hub_query.source_result/1",
+          "result_id": "res-g-1",
+          "plan_seal": "fhqpn:25fb06d6d1e4f9a9528ff408f9edfae5687cfd12fbc6f287302ab1d6ae42f1cc",
+          "source_id": "src-copy-g",
+          "observed_status": "ok",
+          "observed_schema_digest": "sha256:e80680e167b2246ca0cd628446ab70323b8ffd90943b7925102e464500ffe565",
+          "observed_at_utc": "2026-12-28T11:50:00Z",
+          "row_count": 10,
+          "truncated": false,
+          "execution_mode": "in_place",
+          "materialized_copy": true,
+          "latency_ms": 10,
+          "declared_label": "in_place",
+          "result_seal": "fhqrs:a9cec7a63aee97336ff936bea64b1c01f5202e47c6b584c75e056d7315102220"
+        }
+      ],
+      "policy": {
+        "schema": "federated_hub_query.policy/1",
+        "allow_unregistered_source": false,
+        "allow_non_readonly_source": false,
+        "allow_schema_drift_coercion": false,
+        "allow_undeclared_join_key": false,
+        "allow_near_name_join_coercion": false,
+        "allow_copied_snapshot_as_in_place": false,
+        "allow_empty_failed_as_absence": false,
+        "allow_subset_as_all_sources": false,
+        "allow_stale_as_live": false,
+        "allow_unsealed_plan": false,
+        "allow_unsealed_source": false,
+        "allow_unsealed_result": false,
+        "skip_plan_seal": false,
+        "skip_source_seal": false,
+        "skip_result_seal": false,
+        "trust_label": false,
+        "max_sources": 64,
+        "max_rows_per_source": 1000,
+        "max_total_rows": 10000,
+        "max_filters": 64,
+        "max_joins": 32,
+        "max_freshness_age_seconds": 3600,
+        "max_plan_age_seconds": 3600
+      }
+    },
+    {
+      "run_id": "run-h-blocked-subset-unregistered",
+      "surface": "policy_compile",
+      "catalog": [
+        {
+          "schema": "federated_hub_query.source/1",
+          "source_id": "src-table-h",
+          "kind": "table",
+          "connector_ref": "conn:sample-inventory-db",
+          "schema_digest": "sha256:e80680e167b2246ca0cd628446ab70323b8ffd90943b7925102e464500ffe565",
+          "columns": [
+            "case_id",
+            "status",
+            "updated_at"
+          ],
+          "observed_at_utc": "2026-12-28T11:50:00Z",
+          "read_only": true,
+          "execution_mode": "in_place",
+          "join_keys": [
+            "case_id"
+          ],
+          "pushdown_capable": true,
+          "max_row_cap": 500,
+          "source_seal": "fhqsr:4c8e8432e47ebd1a251e964578f9da0983add4ceff5f908fe5b5aefe6a66763f"
+        },
+        {
+          "schema": "federated_hub_query.source/1",
+          "source_id": "src-ops-h",
+          "kind": "operational",
+          "connector_ref": "conn:sample-inventory-db",
+          "schema_digest": "sha256:56c9887a9131b9d6fd4c70349882795207c1a2d1e9bb92be86817d02cda7ddbb",
+          "columns": [
+            "case_id",
+            "owner_tier",
+            "region"
+          ],
+          "observed_at_utc": "2026-12-28T11:50:00Z",
+          "read_only": true,
+          "execution_mode": "in_place",
+          "join_keys": [
+            "case_id"
+          ],
+          "pushdown_capable": true,
+          "max_row_cap": 500,
+          "source_seal": "fhqsr:f0d97842dc8a649ad4dd79ccbac21dc5342661c4d7bcc9b88f291e5a2d53b44d"
+        }
+      ],
+      "plan": {
+        "schema": "federated_hub_query.plan/1",
+        "plan_id": "plan-case-h",
+        "source_ids": [
+          "src-table-h",
+          "src-unreg-h"
+        ],
+        "join_specs": [],
+        "filters_pushed": [],
+        "filters_local": [],
+        "row_caps": {
+          "src-table-h": 200,
+          "src-unreg-h": 200
+        },
+        "planned_at_utc": "2026-12-28T11:55:00Z",
+        "execution_mode": "in_place",
+        "catalog_total_count": 3,
+        "declared_scope": "all_sources",
+        "plan_seal": "fhqpn:719cef83086c297db34c98f2b773470c66061351a0298f545e76e77479a3d6a4"
+      },
+      "results": [
+        {
+          "schema": "federated_hub_query.source_result/1",
+          "result_id": "res-h-1",
+          "plan_seal": "fhqpn:719cef83086c297db34c98f2b773470c66061351a0298f545e76e77479a3d6a4",
+          "source_id": "src-table-h",
+          "observed_status": "ok",
+          "observed_schema_digest": "sha256:e80680e167b2246ca0cd628446ab70323b8ffd90943b7925102e464500ffe565",
+          "observed_at_utc": "2026-12-28T11:50:00Z",
+          "row_count": 6,
+          "truncated": false,
+          "execution_mode": "in_place",
+          "materialized_copy": false,
+          "latency_ms": 10,
+          "result_seal": "fhqrs:c319695decb7a89cb4fab281fc411ba43a2ecdd2ba435974ead1bc8ab1c531e1"
+        },
+        {
+          "schema": "federated_hub_query.source_result/1",
+          "result_id": "res-h-2",
+          "plan_seal": "fhqpn:719cef83086c297db34c98f2b773470c66061351a0298f545e76e77479a3d6a4",
+          "source_id": "src-unreg-h",
+          "observed_status": "ok",
+          "observed_schema_digest": "sha256:e80680e167b2246ca0cd628446ab70323b8ffd90943b7925102e464500ffe565",
+          "observed_at_utc": "2026-12-28T11:50:00Z",
+          "row_count": 0,
+          "truncated": false,
+          "execution_mode": "in_place",
+          "materialized_copy": false,
+          "latency_ms": 10,
+          "result_seal": "fhqrs:4c630270371d6d60276252a6bfbbbc16d69c000f4cecfd431e2082f0bb5ad09c"
+        }
+      ],
+      "policy": {
+        "schema": "federated_hub_query.policy/1",
+        "allow_unregistered_source": false,
+        "allow_non_readonly_source": false,
+        "allow_schema_drift_coercion": false,
+        "allow_undeclared_join_key": false,
+        "allow_near_name_join_coercion": false,
+        "allow_copied_snapshot_as_in_place": false,
+        "allow_empty_failed_as_absence": false,
+        "allow_subset_as_all_sources": false,
+        "allow_stale_as_live": false,
+        "allow_unsealed_plan": false,
+        "allow_unsealed_source": false,
+        "allow_unsealed_result": false,
+        "skip_plan_seal": false,
+        "skip_source_seal": false,
+        "skip_result_seal": false,
+        "trust_label": false,
+        "max_sources": 64,
+        "max_rows_per_source": 1000,
+        "max_total_rows": 10000,
+        "max_filters": 64,
+        "max_joins": 32,
+        "max_freshness_age_seconds": 3600,
+        "max_plan_age_seconds": 3600
+      },
+      "declared_scope": "all_sources"
+    }
+  ]
+}

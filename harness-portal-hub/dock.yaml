@@ -82,3 +82,13 @@ entrypoints:
         traffic-contract fixtures/traffic_contract_manifest.json --detail summary
       workdir: .
       expected_output: Case-TrafficContract-1
+  federated-hub-query-fixtures:
+    description: Evaluate offline federated hub query manifest (connect in place)
+      across portal_hub, model_gateway, and policy_compile surfaces with source-rederived
+      KG export.
+    write_path: false
+    steps:
+    - command: python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py
+        federated-hub-query fixtures/federated_hub_query_manifest.json --detail summary
+      workdir: .
+      expected_output: Case-FederatedHubQuery-1

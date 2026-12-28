@@ -36,6 +36,13 @@ from .connectors import (
     scrub_uri_credentials,
 )
 from .envelope import make_envelope
+from .federated_hub_query import (
+    FEDERATED_HUB_QUERY_FACET_SCHEMA,
+    FEDERATED_HUB_QUERY_MANIFEST_SCHEMA,
+    FEDERATED_HUB_QUERY_REPORT_SCHEMA,
+    evaluate_federated_hub_query_manifest,
+    run_federated_hub_query_manifest,
+)
 from .io_guard import Budgets, TargetFailure, bounded_read_json, canonical_json, sha256_hex
 from .opinions import Opinion, averaging_fuse, cumulative_fuse, discount, from_evidence, from_point_unknown_depth, gate_opinion, vacuous, vacuous_discount
 from .kinetic_actions import VALID_RISK_TIERS, audit_action_catalog, evaluate_kinetic_action
@@ -135,6 +142,11 @@ __all__ = [
     "run_model_gateway_manifest",
     "run_pipeline",
     "run_traffic_contract_manifest",
+    "FEDERATED_HUB_QUERY_FACET_SCHEMA",
+    "FEDERATED_HUB_QUERY_MANIFEST_SCHEMA",
+    "FEDERATED_HUB_QUERY_REPORT_SCHEMA",
+    "evaluate_federated_hub_query_manifest",
+    "run_federated_hub_query_manifest",
     "TRAFFIC_CONTRACT_MANIFEST_SCHEMA",
     "TRAFFIC_CONTRACT_REPORT_SCHEMA",
     "evaluate_traffic_contract_manifest",

@@ -1,0 +1,146 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "federated_hub_query_kg_chain",
+  "description": "Evaluate offline connect-in-place federated hub queries across registered table, stream, and operational sources (sealed plans, exact declared join keys, explicit pushdown vs local filters, schema-digest drift detection, non-ok partial/unknown honesty, empty-failed-not-absence, copied-snapshot refusal) across portal_hub, model_gateway, and policy_compile surfaces and fuse source-rederived verdicts and denominators into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify federated hub query honesty, per-source status denominators, schema drift refusal, near-name join refusal, copied-snapshot refusal, and verbatim source-rederived KG fusion.",
+    "tags": [
+      "federated-hub-query",
+      "medallion",
+      "portal-hub",
+      "model-gateway",
+      "policy-compile",
+      "schema-drift",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-28T12:00:00Z",
+    "last_receipt_id": "compb:b3c9075262539d39d660fea1055f15e2df84d6d13155862b7de95f330040613e",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "federated_hub_query",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "federated-hub-query",
+        "conn:portal-hub-federated-hub-query-manifest-json",
+        "--as-of",
+        "2026-12-28T12:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "federated_hub_query_summary",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "federated-hub-query",
+        "conn:portal-hub-federated-hub-query-manifest-json",
+        "--as-of",
+        "2026-12-28T12:00:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of federated hub query audits, per-source status denominators, schema drift/join/copy refusals, and wired surface projections."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.federated_hub_query.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "federated_hub_query_triples": {
+          "from": "federated_hub_query.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused source-rederived federated hub query verdicts, refusals, contradictions, caveats, live_connectors_executed=false, and absence_claimable=false KG triples."
+    }
+  ],
+  "effects_strict": true
+}

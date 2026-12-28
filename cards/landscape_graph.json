@@ -9255,6 +9255,17 @@
       ]
     },
     {
+      "recipe_id": "federated_hub_query_kg_chain",
+      "path": "recipes/federated_hub_query_kg_chain.json",
+      "description": "Evaluate offline connect-in-place federated hub queries across registered table, stream, and operational sources (sealed plans, exact declared join keys, explicit pushdown vs local filters, schema-digest drift detection, non-ok partial/unknown honesty, empty-failed-not-absence, copied-snapshot refusal) across portal_hub, model_gateway, and policy_compile surfaces and fuse source-rederived verdicts and denominators into the Knowledge Graph.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-portal-hub",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
       "recipe_id": "known_catch_doctor_kg_chain",
       "path": "recipes/known_catch_doctor_kg_chain.json",
       "description": "Evaluate symptom-indexed known-catch registry, read-only doctor checks, redacted diagnostic bundle (reusing plan_bound_consent and traffic_contract gates), and digest-bound share consent across steering_inbox, policy_compile, and confinement surfaces and fuse source-rederived verdicts and denominators into the Knowledge Graph.",
