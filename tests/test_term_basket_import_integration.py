@@ -171,8 +171,7 @@ def test_recipe_validation_connection_binding_counts_and_card_parity() -> None:
 
     rec_json = json.loads(RECIPE.read_text(encoding="utf-8"))
     rid = rec_json["meta"]["last_receipt_id"]
-    # Honest null when run inside a checkout whose directory name matches io_guard.assert_confined_path's protected "Brain Harness" segment.
-    assert rid is None or (isinstance(rid, str) and rid.startswith("compb:"))
+    assert isinstance(rid, str) and rid.startswith("compb:")
 
     conns = json.loads((_REPO_ROOT / "connections.json").read_text(encoding="utf-8"))
     assert conns["connection_count"] == len(conns["connections"])

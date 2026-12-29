@@ -163,7 +163,15 @@ _IDENTIFIER_RE = re.compile(
     r"|\b[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}\b"
     r"|\b\d{3}-\d{2}-\d{4}\b"
     r"|\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b"
-    r"|\b(?:host|srv|server|node|pod|vm|db|gw|svc|box)[_\-][A-Za-z0-9][A-Za-z0-9.\-]{1,}\b"
+    r"|(?<![A-Za-z0-9])/(?:home|users|root|var|tmp|etc|opt|mnt|media)(?:/[^\s'\"]*)?"
+    r"|(?<![A-Za-z0-9])~[A-Za-z0-9_.\-]*/[^\s'\"]*"
+    r"|(?<![A-Za-z0-9])[A-Za-z]:[\\/][^\s'\"]*"
+    r"|\\\\[A-Za-z0-9_.\-]+[\\/][^\s'\"]+"
+    r"|%(?:USERPROFILE|APPDATA|LOCALAPPDATA|HOME|TEMP|TMP)%(?:[\\/][^\s'\"]*)?"
+    r"|\b(?:host|srv|server|node|pod|vm|db|gw|svc|box|web|app|api|worker|cache|proxy|build|runner|jump|bastion|laptop|desktop|workstation|macbook|thinkpad|imac|win|ip|ec2|k8s|kube|devbox|wrk|pc)[_\-][A-Za-z0-9][A-Za-z0-9.\-]*\b"
+    r"|\b(?:host|srv|server|node|pod|vm|db|gw|svc|box|web|app|api|worker|cache|proxy|build|runner|laptop|desktop|workstation|macbook|wrk|pc)\d+\b"
+    r"|\b(?:prod|staging|stage|dev|qa|uat|corp|edge|core)[_\-](?:host|srv|server|node|pod|vm|db|gw|svc|box|web|app|api|worker|cache|proxy|sql|redis|kafka|k8s|jump|bastion|laptop|desktop|workstation)[A-Za-z0-9.\-]*\b"
+    r"|\blocalhost\b"
     r"|\b[A-Za-z0-9](?:[A-Za-z0-9\-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9\-]{0,61}[A-Za-z0-9])?)*\."
     r"(?:local|internal|lan|home|corp|priv|localdomain|arpa|com|net|org|io|dev|gov|edu|co|ai|cloud|app|svc|cluster|example)\b)",
     re.IGNORECASE,
@@ -261,6 +269,8 @@ _ALLOWED_INVENTORY_KEYS: frozenset[str] = frozenset(
         "expected_import_ids",
         "expected_rc_ids",
         "expected_round_trip_ids",
+        "expected_target_model_ids",
+        "expected_target_model_by_layer",
         "declared_term_count",
         "declared_vocabulary_count",
         "declared_version_count",
@@ -1091,6 +1101,8 @@ def build_inventory_record(
     expected_import_ids: Sequence[str] = (),
     expected_rc_ids: Sequence[str] = (),
     expected_round_trip_ids: Sequence[str] = (),
+    expected_target_model_ids: Sequence[str] | None = None,
+    expected_target_model_by_layer: Mapping[str, str] | None = None,
     expected_basket_denominator: int | None = None,
     inventory_label: str | None = None,
 ) -> dict[str, Any]:
@@ -1137,6 +1149,17 @@ def build_inventory_record(
             else len(t_ids) if t_ids else None
         ),
     }
+    if expected_target_model_ids is not None:
+        rec["expected_target_model_ids"] = sorted(set(_require_clean_id_list(list(expected_target_model_ids), "expected_target_model_ids")))
+    if expected_target_model_by_layer is not None:
+        lm_raw = _require_mapping(expected_target_model_by_layer, "expected_target_model_by_layer")
+        lm_clean: dict[str, str] = {}
+        for lk, lv in sorted(lm_raw.items()):
+            lkn = _norm_key(_require_text(lk, "expected_target_model_by_layer key", max_len=32))
+            if lkn not in TARGET_LAYERS:
+                raise TermBasketImportFailure("schema_error", f"invalid target layer in expected_target_model_by_layer: {lkn!r}")
+            lm_clean[lkn] = _require_clean_id(lv, f"expected_target_model_by_layer[{lkn}]")
+        rec["expected_target_model_by_layer"] = lm_clean
     rec["inventory_seal"] = compute_inventory_seal(rec)
     return rec
 
@@ -1595,6 +1618,19 @@ def _validate_inventory(raw: Mapping[str, Any], label: str) -> tuple[dict[str, A
     rec["expected_basket_denominator"] = (
         _require_strict_int(bd, f"{label}.expected_basket_denominator", lo=1, hi=_MAX_COUNT_CEILING) if bd is not None else None
     )
+    if "expected_target_model_ids" in m and m["expected_target_model_ids"] is not None:
+        rec["expected_target_model_ids"] = sorted(
+            set(_require_clean_id_list(m["expected_target_model_ids"], f"{label}.expected_target_model_ids"))
+        )
+    if "expected_target_model_by_layer" in m and m["expected_target_model_by_layer"] is not None:
+        lm_raw = _require_mapping(m["expected_target_model_by_layer"], f"{label}.expected_target_model_by_layer")
+        lm_clean: dict[str, str] = {}
+        for lk, lv in sorted(lm_raw.items()):
+            lkn = _norm_key(_require_text(lk, f"{label}.expected_target_model_by_layer key", max_len=32))
+            if lkn not in TARGET_LAYERS:
+                raise TermBasketImportFailure("schema_error", f"invalid target layer in {label}.expected_target_model_by_layer: {lkn!r}")
+            lm_clean[lkn] = _require_clean_id(lv, f"{label}.expected_target_model_by_layer[{lkn}]")
+        rec["expected_target_model_by_layer"] = lm_clean
     unsealed, forged = _check_seal(m, "inventory_seal", compute_inventory_seal)
     return rec, unsealed, forged
 
@@ -2104,6 +2140,16 @@ def evaluate_term_basket_import(
                 if inv_rec["expected_basket_denominator"] < ref_inv_rec["expected_basket_denominator"]:
                     refusals.append("basket_denominator_weakened_refused")
                     contradictions.append("basket_denominator_shrunk_vs_reference")
+            if ref_inv_rec.get("expected_target_model_ids"):
+                if set(ref_inv_rec["expected_target_model_ids"]) - set(inv_rec.get("expected_target_model_ids") or ()):
+                    refusals.append("inventory_weakened_dropped_target_models_refused")
+                    contradictions.append("weakened_expected_target_model_ids_vs_reference")
+            if ref_inv_rec.get("expected_target_model_by_layer"):
+                inv_lmap = inv_rec.get("expected_target_model_by_layer") or {}
+                for lk, lv in ref_inv_rec["expected_target_model_by_layer"].items():
+                    if inv_lmap.get(lk) != lv:
+                        refusals.append("inventory_weakened_dropped_target_models_refused")
+                        contradictions.append(f"weakened_expected_target_model_layer_vs_reference:{lk}")
 
     exp_term = set(inv_rec["expected_term_ids"]) if inv_rec else set()
     exp_voc = set(inv_rec["expected_vocabulary_ids"]) if inv_rec else set()
@@ -2115,6 +2161,8 @@ def evaluate_term_basket_import(
     exp_imp = set(inv_rec["expected_import_ids"]) if inv_rec else set()
     exp_rc = set(inv_rec["expected_rc_ids"]) if inv_rec else set()
     exp_rt = set(inv_rec["expected_round_trip_ids"]) if inv_rec else set()
+    exp_target_models = set(inv_rec.get("expected_target_model_ids") or ()) if inv_rec else set()
+    exp_target_model_by_layer: dict[str, str] = dict(inv_rec.get("expected_target_model_by_layer") or {}) if inv_rec else {}
 
     if inv_rec is not None and not exp_term and _is_favourable_label(inv_rec["inventory_label"]):
         reasons.append("label_only_inventory_unverified")
@@ -2989,6 +3037,10 @@ def evaluate_term_basket_import(
     seen_initial_layer: set[tuple[str, str]] = set()
     idempotent_reimport_ids: list[str] = []
     imported_term_ids: set[str] = set()
+    layer_target_models: dict[str, str] = {}
+
+    if raw_imp and not exp_target_models and not exp_target_model_by_layer:
+        reasons.append("missing_declared_target_model_inventory")
 
     for irec, i_unsealed, i_forged in sorted(
         (_validate_import(x, i) for i, x in enumerate(raw_imp)),
@@ -2998,6 +3050,7 @@ def evaluate_term_basket_import(
         layer = _norm_key(irec["target_layer"])
         pkind = _norm_key(irec["pass_kind"])
         ist = _norm_key(irec["status"])
+        tmid = irec["target_model_id"]
         i_status = "imported_valid"
         if i_unsealed:
             unsealed_count += 1
@@ -3011,11 +3064,40 @@ def evaluate_term_basket_import(
         _check_freshness(irec["recorded_at_utc"], f"import.{iid}.recorded_at_utc")
         _scan_text(irec["imported_term"], f"import_term:{iid}")
         _scan_text(irec["polarity_text"], f"import_polarity:{iid}")
+        _scan_text(tmid, f"import_target_model:{iid}")
         if iid in imp_map:
             duplicate_count += 1
             refusals.append("duplicate_import_refused")
             contradictions.append(f"duplicate_import:{iid}")
             continue
+        if _is_degenerate_value(tmid):
+            out_of_inventory_count += 1
+            refusals.append("unbound_target_model_refused")
+            contradictions.append(f"degenerate_target_model:{iid}")
+            i_status = "blocked_unbound_target"
+        elif exp_target_models and tmid not in exp_target_models:
+            out_of_inventory_count += 1
+            refusals.append("unbound_target_model_refused")
+            contradictions.append(f"unbound_target_model:{iid}")
+            i_status = "blocked_unbound_target"
+        if layer in exp_target_model_by_layer and tmid != exp_target_model_by_layer[layer]:
+            out_of_inventory_count += 1
+            refusals.append("mismatched_target_model_refused")
+            contradictions.append(f"mismatched_layer_target_model:{iid}:{layer}")
+            i_status = "blocked_mismatched_target"
+        if layer in TARGET_LAYERS:
+            prev_lmid = layer_target_models.get(layer)
+            if prev_lmid is None:
+                layer_target_models[layer] = tmid
+            elif prev_lmid != tmid:
+                refusals.append("mismatched_target_model_refused")
+                contradictions.append(f"layer_target_model_mismatch:{iid}:{layer}")
+                i_status = "blocked_mismatched_target"
+            other_layer = "plugin" if layer == "standalone" else "standalone"
+            if layer_target_models.get(other_layer) == tmid:
+                refusals.append("mismatched_target_model_refused")
+                contradictions.append(f"seam_shared_target_model:{iid}")
+                i_status = "blocked_mismatched_target"
         if layer not in TARGET_LAYERS:
             out_of_inventory_count += 1
             refusals.append("out_of_inventory_layer_refused")
@@ -3039,6 +3121,13 @@ def evaluate_term_basket_import(
             refusals.append("out_of_inventory_term_ref_refused")
             contradictions.append(f"import_unknown_term:{iid}:{tid_i}")
             i_status = "blocked_unknown_term"
+        elif tobj["picked_at_utc"] is not None:
+            imp_dt = parse_iso_utc(irec["recorded_at_utc"], f"import.{iid}.recorded_at_utc")
+            pick_dt = parse_iso_utc(tobj["picked_at_utc"], f"term.{tid_i}.picked_at_utc")
+            if imp_dt < pick_dt:
+                refusals.append("timestamp_order_violation_refused")
+                contradictions.append(f"import_before_pick:{iid}:{tid_i}")
+                i_status = "blocked_timestamp_order"
 
         # Re-derive semantics digest strictly.
         calc_sem = compute_semantics_digest(
@@ -3118,7 +3207,7 @@ def evaluate_term_basket_import(
                 else:
                     p_dt = parse_iso_utc(irec["recorded_at_utc"], f"import.{iid}.recorded_at_utc")
                     sa_dt = parse_iso_utc(sa["recorded_at_utc"], f"import.{sa['import_id']}.recorded_at_utc")
-                    if irec["import_seq"] <= sa["import_seq"] or p_dt < sa_dt:
+                    if irec["import_seq"] <= sa["import_seq"] or p_dt <= sa_dt:
                         refusals.append("plugin_before_standalone_refused")
                         contradictions.append(f"plugin_order_before_standalone:{iid}:{tid_i}")
                         i_status = "blocked_seam_order"
@@ -3138,10 +3227,14 @@ def evaluate_term_basket_import(
             else:
                 r_dt = parse_iso_utc(irec["recorded_at_utc"], f"import.{iid}.recorded_at_utc")
                 par_dt = parse_iso_utc(par["recorded_at_utc"], f"import.{par['import_id']}.recorded_at_utc")
-                if irec["import_seq"] <= par["import_seq"] or r_dt < par_dt:
+                if irec["import_seq"] <= par["import_seq"] or r_dt <= par_dt:
                     refusals.append("timestamp_order_violation_refused")
                     contradictions.append(f"reimport_before_parent:{iid}")
                     i_status = "blocked_timestamp_order"
+                elif tmid != par["target_model_id"]:
+                    refusals.append("mismatched_target_model_refused")
+                    contradictions.append(f"reimport_target_model_mismatch:{iid}")
+                    i_status = "blocked_mismatched_target"
                 elif calc_sem != par["semantics_digest"] or calc_sem != term_sem_map.get(tid_i):
                     refusals.append("non_idempotent_reimport_refused")
                     contradictions.append(f"reimport_changed_semantics:{iid}:{tid_i}")
@@ -3419,6 +3512,7 @@ def evaluate_term_basket_import(
         missing_inv_count > 0
         or "whole_scope_missing_reference_inventory" in reasons
         or "label_only_inventory_unverified" in reasons
+        or "missing_declared_target_model_inventory" in reasons
         or unsealed_count > 0
     ):
         verdict = "unknown_incomplete"

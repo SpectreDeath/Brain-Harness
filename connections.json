@@ -691,7 +691,7 @@
       "path": "harness-portal-hub/fixtures/term_basket_import_manifest.json",
       "read_only": true,
       "description": "Bound fixture harness-portal-hub/fixtures/term_basket_import_manifest.json",
-      "expected_sha256": "10f115e62d504e04748c7393d7f3b5aae86591fefc8f725b98ff72dff3932a08",
+      "expected_sha256": "36678886bf92080d8dcb7c419df9c56f98db98cd9f4b2647955b60a1b6b46492",
       "bound_at_utc": "2026-12-29T23:00:00Z"
     },
     {

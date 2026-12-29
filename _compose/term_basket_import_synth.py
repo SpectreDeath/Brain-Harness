@@ -29,6 +29,11 @@ def _rebind_all(case: dict[str, Any], *, expected_basket_denominator: int | None
         source_description_digest=src["description_digest"],
         recorded_at_utc=T_1,
     )
+    layer_map: dict[str, str] = {}
+    for imp in case["imports"]:
+        lk = imp["target_layer"].strip().lower()
+        if lk not in layer_map:
+            layer_map[lk] = imp["target_model_id"]
     case["inventory"] = tbi.build_inventory_record(
         inventory_id="inv-1",
         basket_id=bid,
@@ -43,6 +48,8 @@ def _rebind_all(case: dict[str, Any], *, expected_basket_denominator: int | None
         expected_import_ids=[i["import_id"] for i in case["imports"]],
         expected_rc_ids=[rc["rc_id"] for rc in case["rejected_candidates"]],
         expected_round_trip_ids=[rt["export_id"] for rt in case["round_trip_exports"]],
+        expected_target_model_ids=(sorted({i["target_model_id"] for i in case["imports"]}) if case["imports"] else None),
+        expected_target_model_by_layer=(layer_map if layer_map else None),
         expected_basket_denominator=expected_basket_denominator,
     )
 

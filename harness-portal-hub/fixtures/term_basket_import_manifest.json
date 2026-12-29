@@ -397,7 +397,15 @@
         "declared_rc_count": 0,
         "declared_round_trip_count": 2,
         "expected_basket_denominator": 2,
-        "inventory_seal": "tbiinv:55b3ce3a2b9a8a5042ee16fd7ae419dd80c9b07578fbfc0dfccad0b9920b46f2"
+        "expected_target_model_ids": [
+          "model-plugin-1",
+          "model-standalone-1"
+        ],
+        "expected_target_model_by_layer": {
+          "plugin": "model-plugin-1",
+          "standalone": "model-standalone-1"
+        },
+        "inventory_seal": "tbiinv:8b240995d018555aae3cfc8e5a539d7261fb6c4cd810ac23f0447ee9e5e410ad"
       }
     },
     {
@@ -816,7 +824,15 @@
         "declared_rc_count": 0,
         "declared_round_trip_count": 2,
         "expected_basket_denominator": 2,
-        "inventory_seal": "tbiinv:48f7eb6840f189d4822f174c142b62439b88c3c71dda116680869724224ddb7c"
+        "expected_target_model_ids": [
+          "model-plugin-1",
+          "model-standalone-1"
+        ],
+        "expected_target_model_by_layer": {
+          "plugin": "model-plugin-1",
+          "standalone": "model-standalone-1"
+        },
+        "inventory_seal": "tbiinv:f2d49ba3a2d21baf006abe5313f39d6cd496190c7ca991ba02d5a2c9e6404f9a"
       }
     },
     {
@@ -1158,7 +1174,15 @@
         "declared_rc_count": 0,
         "declared_round_trip_count": 1,
         "expected_basket_denominator": 2,
-        "inventory_seal": "tbiinv:9c17dece3896fc274c4cf850488a21b63cc1912d0584ba5668da169f666cb556"
+        "expected_target_model_ids": [
+          "model-plugin-1",
+          "model-standalone-1"
+        ],
+        "expected_target_model_by_layer": {
+          "plugin": "model-plugin-1",
+          "standalone": "model-standalone-1"
+        },
+        "inventory_seal": "tbiinv:9db8bbeb9e356054ee01fe48bdf85e97a77e0b15f0a8c41e9335ea2e57ffa211"
       }
     },
     {
@@ -1498,7 +1522,15 @@
         "declared_rc_count": 1,
         "declared_round_trip_count": 1,
         "expected_basket_denominator": 2,
-        "inventory_seal": "tbiinv:0b7fb93f26445a9439bdf881e1e0b67fc02c89eb884fa2c286a9accafa868133"
+        "expected_target_model_ids": [
+          "model-plugin-1",
+          "model-standalone-1"
+        ],
+        "expected_target_model_by_layer": {
+          "plugin": "model-plugin-1",
+          "standalone": "model-standalone-1"
+        },
+        "inventory_seal": "tbiinv:42a76d43424a4277d8097996a7743436e60c2fcb2778f6f75295d23fca22d5d4"
       }
     },
     {
@@ -1913,7 +1945,15 @@
         "declared_rc_count": 0,
         "declared_round_trip_count": 2,
         "expected_basket_denominator": 2,
-        "inventory_seal": "tbiinv:8a5e88585af4b367d2004d91c223ede60322c1a77e89b113575180857803398a"
+        "expected_target_model_ids": [
+          "model-plugin-1",
+          "model-standalone-1"
+        ],
+        "expected_target_model_by_layer": {
+          "plugin": "model-plugin-1",
+          "standalone": "model-standalone-1"
+        },
+        "inventory_seal": "tbiinv:cc687ceae1a444670f8e3d31c03656ed47cef41436da585c26f58e947a9e75ec"
       }
     }
   ]

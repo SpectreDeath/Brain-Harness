@@ -55,6 +55,11 @@ def _rebind_all(bundle: dict, *, expected_basket_denominator: int | None = None)
         source_description_digest=src["description_digest"],
         recorded_at_utc=T_1,
     )
+    layer_map: dict[str, str] = {}
+    for imp in bundle["imports"]:
+        lk = imp["target_layer"].strip().lower()
+        if lk not in layer_map:
+            layer_map[lk] = imp["target_model_id"]
     bundle["inventory"] = tbi.build_inventory_record(
         inventory_id="inv-1",
         basket_id=bid,
@@ -69,6 +74,8 @@ def _rebind_all(bundle: dict, *, expected_basket_denominator: int | None = None)
         expected_import_ids=[i["import_id"] for i in bundle["imports"]],
         expected_rc_ids=[rc["rc_id"] for rc in bundle["rejected_candidates"]],
         expected_round_trip_ids=[rt["export_id"] for rt in bundle["round_trip_exports"]],
+        expected_target_model_ids=(sorted({i["target_model_id"] for i in bundle["imports"]}) if bundle["imports"] else None),
+        expected_target_model_by_layer=(layer_map if layer_map else None),
         expected_basket_denominator=expected_basket_denominator,
     )
 
@@ -749,3 +756,106 @@ def test_metamorphic_held_out_polarity_tamper_and_secrets() -> None:
             repr(tbi.project_to_policy_compile(rep_hl, verify_source=b_hl_src)),
         ):
             assert ident_lbl not in blob
+
+
+def test_onto5_item0_residuals_paths_hostnames_target_model_and_temporal_order() -> None:
+    # 1. Home/Windows user paths and bare hostnames in declared_label redacted everywhere; generic labels unchanged.
+    for ident_lbl in (
+        "/home/alice/notes",
+        "/Users/bob/Desktop/basket.json",
+        "/root/.ssh/id_rsa",
+        "~/documents/onto",
+        r"C:\Users\alice\Documents\basket.json",
+        "C:/Users/bob/file.json",
+        r"\\filesrv\share\onto.json",
+        "%USERPROFILE%\\docs",
+        "prod-web-01",
+        "web01",
+        "app-01",
+        "db01",
+        "srv-02",
+        "host01",
+        "localhost",
+        "DESKTOP-A1B2C3",
+        "laptop-alice",
+    ):
+        b_hl = _complete_bundle()
+        b_hl_src = {**b_hl, "declared_label": ident_lbl}
+        rep_hl = tbi.evaluate_term_basket_import(**b_hl_src)
+        assert rep_hl["declared_label"] == "[redacted]", ident_lbl
+        assert "declared_label" in rep_hl["redacted_fields"], ident_lbl
+        for blob in (
+            repr(rep_hl),
+            repr(tbi.export_tbi_kg_triples(rep_hl, verify_source=b_hl_src)),
+            repr(tbi.project_to_portal_hub(rep_hl, verify_source=b_hl_src)),
+            repr(tbi.project_to_model_gateway(rep_hl, verify_source=b_hl_src)),
+            repr(tbi.project_to_policy_compile(rep_hl, verify_source=b_hl_src)),
+        ):
+            assert ident_lbl not in blob, ident_lbl
+
+    # Benign generic label unchanged.
+    b_ben = _complete_bundle()
+    rep_ben = tbi.evaluate_term_basket_import(**b_ben, declared_label="Case-A")
+    assert rep_ben["verdict"] == "tbi_complete_verified"
+    assert rep_ben["declared_label"] == "Case-A"
+    assert "declared_label" not in rep_ben["redacted_fields"]
+
+    # 2. Import target_model_id unbound / arbitrary / mismatched / shared / missing-inventory.
+    b_arb = _complete_bundle()
+    b_arb["imports"][0]["target_model_id"] = "arbitrary-ghost-model-999"
+    b_arb["imports"][0]["import_seal"] = tbi.compute_import_seal(b_arb["imports"][0])
+    rep_arb = tbi.evaluate_term_basket_import(**b_arb)
+    assert rep_arb["verdict"] == "blocked_tbi_violation"
+    assert "unbound_target_model_refused" in rep_arb["refusals"]
+
+    # Cross-layer swap (model-plugin-1 used on standalone layer, even though in allowed set).
+    b_swap = _complete_bundle()
+    b_swap["imports"][0]["target_model_id"] = "model-plugin-1"
+    b_swap["imports"][0]["import_seal"] = tbi.compute_import_seal(b_swap["imports"][0])
+    rep_swap = tbi.evaluate_term_basket_import(**b_swap)
+    assert rep_swap["verdict"] == "blocked_tbi_violation"
+    assert "mismatched_target_model_refused" in rep_swap["refusals"]
+
+    # Same target_model_id on standalone & plugin seam refused.
+    b_same = _complete_bundle()
+    for imp in b_same["imports"]:
+        imp["target_model_id"] = "model-standalone-1"
+        imp["import_seal"] = tbi.compute_import_seal(imp)
+    _rebind_all(b_same)
+    rep_same = tbi.evaluate_term_basket_import(**b_same)
+    assert rep_same["verdict"] == "blocked_tbi_violation"
+    assert "mismatched_target_model_refused" in rep_same["refusals"]
+
+    # Missing declared target model inventory -> never complete verified (unknown).
+    b_no_tm = _complete_bundle()
+    b_no_tm["inventory"].pop("expected_target_model_ids", None)
+    b_no_tm["inventory"].pop("expected_target_model_by_layer", None)
+    b_no_tm["inventory"]["inventory_seal"] = tbi.compute_inventory_seal(b_no_tm["inventory"])
+    rep_no_tm = tbi.evaluate_term_basket_import(**b_no_tm)
+    assert rep_no_tm["verdict"] != "tbi_complete_verified"
+    assert "missing_declared_target_model_inventory" in rep_no_tm["reasons"]
+
+    # Weakening reference inventory by dropping target model refused.
+    b_wk = _complete_bundle()
+    ref_inv = copy.deepcopy(b_wk["inventory"])
+    b_wk["inventory"]["expected_target_model_ids"] = ["model-standalone-1"]
+    b_wk["inventory"]["inventory_seal"] = tbi.compute_inventory_seal(b_wk["inventory"])
+    rep_wk = tbi.evaluate_term_basket_import(**b_wk, reference_inventory=ref_inv)
+    assert rep_wk["verdict"] == "blocked_tbi_violation"
+    assert "inventory_weakened_dropped_target_models_refused" in rep_wk["refusals"]
+
+    # 3. Temporal order: import-before-pick and equal plugin==standalone refused.
+    b_ibp = _complete_bundle()
+    b_ibp["imports"][0]["recorded_at_utc"] = "2026-12-29T11:59:00Z"
+    b_ibp["imports"][0]["import_seal"] = tbi.compute_import_seal(b_ibp["imports"][0])
+    rep_ibp = tbi.evaluate_term_basket_import(**b_ibp)
+    assert rep_ibp["verdict"] == "blocked_tbi_violation"
+    assert "timestamp_order_violation_refused" in rep_ibp["refusals"]
+    assert any(c.startswith("import_before_pick:") for c in rep_ibp["contradictions"])
+
+    b_eq = _complete_bundle()
+    b_eq["imports"][1]["recorded_at_utc"] = b_eq["imports"][0]["recorded_at_utc"]
+    b_eq["imports"][1]["import_seal"] = tbi.compute_import_seal(b_eq["imports"][1])
+    rep_eq = tbi.evaluate_term_basket_import(**b_eq)
+    assert rep_eq["verdict"] == "blocked_tbi_violation"
+    assert "plugin_before_standalone_refused" in rep_eq["refusals"]

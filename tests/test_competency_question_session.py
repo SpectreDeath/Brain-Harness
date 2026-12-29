@@ -765,3 +765,43 @@ def test_onto5_item0_residuals_and_benign_controls() -> None:
     rep_sl = cqs.evaluate_competency_question_session(**b_sl, declared_label=f"note {sec_tok}")
     assert rep_sl["verdict"] == "blocked_cqs_violation"
     assert sec_tok not in repr(rep_sl)
+
+    # Onto #5 Item 0 residual: home/Windows user paths and bare hostnames redacted; generic labels unchanged.
+    for ident_lbl in (
+        "/home/alice/notes",
+        "/Users/bob/Desktop/session.json",
+        "/root/.bashrc",
+        "~/docs/cqs",
+        r"C:\Users\alice\Documents\cqs.json",
+        "C:/Users/bob/file.json",
+        r"\\filesrv\share\cqs.json",
+        "%USERPROFILE%\\docs",
+        "prod-web-01",
+        "web01",
+        "app-01",
+        "db01",
+        "srv-02",
+        "host01",
+        "localhost",
+        "DESKTOP-A1B2C3",
+        "laptop-alice",
+    ):
+        b_hp = _complete_bundle()
+        b_hp_src = {**b_hp, "declared_label": ident_lbl}
+        rep_hp = cqs.evaluate_competency_question_session(**b_hp_src)
+        assert rep_hp["declared_label"] == "[redacted]", ident_lbl
+        assert "declared_label" in rep_hp["redacted_fields"], ident_lbl
+        for blob in (
+            repr(rep_hp),
+            repr(cqs.export_cqs_kg_triples(rep_hp, verify_source=b_hp_src)),
+            repr(cqs.project_to_portal_hub(rep_hp, verify_source=b_hp_src)),
+            repr(cqs.project_to_model_gateway(rep_hp, verify_source=b_hp_src)),
+            repr(cqs.project_to_policy_compile(rep_hp, verify_source=b_hp_src)),
+        ):
+            assert ident_lbl not in blob, ident_lbl
+
+    b_gen = _complete_bundle()
+    rep_gen = cqs.evaluate_competency_question_session(**b_gen, declared_label="Case-A")
+    assert rep_gen["verdict"] == "cqs_complete_verified"
+    assert rep_gen["declared_label"] == "Case-A"
+    assert "declared_label" not in rep_gen["redacted_fields"]
