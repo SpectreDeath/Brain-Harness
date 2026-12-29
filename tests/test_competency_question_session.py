@@ -643,3 +643,125 @@ def test_metamorphic_held_out_polarity_tamper_and_secrets() -> None:
     assert "user_12345" not in repr(rep_id)
     by_e = {a["element_id"]: a for a in rep_id["element_audits"]}
     assert by_e["term-agent"]["label"] == "[redacted]"
+
+
+def test_onto5_item0_residuals_and_benign_controls() -> None:
+    # 1. Question text unbound / inverted / negated never completes; honest bound question unchanged.
+    b_ok = _complete_bundle()
+    assert cqs.evaluate_competency_question_session(**b_ok)["verdict"] == "cqs_complete_verified"
+
+    b_unrel = _complete_bundle()
+    b_unrel["questions"][0]["question_text"] = "Is banana quantum flux delicious today?"
+    b_unrel["questions"][0]["question_seal"] = cqs.compute_question_seal(b_unrel["questions"][0])
+    rep_unrel = cqs.evaluate_competency_question_session(**b_unrel)
+    assert rep_unrel["verdict"] == "blocked_cqs_violation"
+    assert "question_text_unbound_refused" in rep_unrel["refusals"]
+
+    b_one_generic = _complete_bundle()
+    b_one_generic["questions"][0]["question_text"] = "Is banana domain flux delicious today?"
+    b_one_generic["questions"][0]["question_seal"] = cqs.compute_question_seal(b_one_generic["questions"][0])
+    rep_og = cqs.evaluate_competency_question_session(**b_one_generic)
+    assert rep_og["verdict"] == "blocked_cqs_violation"
+    assert "question_text_unbound_refused" in rep_og["refusals"]
+
+    b_auth_inv = _complete_bundle()
+    b_auth_inv["questions"][4]["question_text"] = "Is Agent unauthorized to perform bounded domain actions?"
+    b_auth_inv["questions"][4]["question_seal"] = cqs.compute_question_seal(b_auth_inv["questions"][4])
+    rep_ai = cqs.evaluate_competency_question_session(**b_auth_inv)
+    assert rep_ai["verdict"] == "blocked_cqs_violation"
+    assert "question_text_polarity_mismatch_refused" in rep_ai["refusals"]
+
+    b_neg_q = _complete_bundle()
+    b_neg_q["questions"][0]["question_text"] = "Does Person not link to Agent in declared model?"
+    b_neg_q["questions"][0]["question_seal"] = cqs.compute_question_seal(b_neg_q["questions"][0])
+    rep_nq = cqs.evaluate_competency_question_session(**b_neg_q)
+    assert rep_nq["verdict"] == "blocked_cqs_violation"
+    assert "negated_question_text_refused" in rep_nq["refusals"]
+
+    b_tmp_inv = _complete_bundle()
+    b_tmp_inv["questions"][2]["question_text"] = "Must provenance record follow instance validation check?"
+    b_tmp_inv["questions"][2]["question_seal"] = cqs.compute_question_seal(b_tmp_inv["questions"][2])
+    rep_ti = cqs.evaluate_competency_question_session(**b_tmp_inv)
+    assert rep_ti["verdict"] == "blocked_cqs_violation"
+    assert "question_text_polarity_mismatch_refused" in rep_ti["refusals"]
+
+    # 2. Relation direction swapped (Agent->Person for ActsAs) blocked; correct direction unchanged.
+    b_rel_swap = _complete_bundle()
+    rel = next(e for e in b_rel_swap["model_elements"] if e["element_id"] == "rel-acts-as")
+    rel["domain_ref"], rel["range_ref"] = rel["range_ref"], rel["domain_ref"]
+    rel["element_seal"] = cqs.compute_element_seal(rel)
+    rep_rs = cqs.evaluate_competency_question_session(**b_rel_swap)
+    assert rep_rs["verdict"] == "blocked_cqs_violation"
+    assert "relation_direction_mismatch_refused" in rep_rs["refusals"]
+
+    # Swapping relation + question + answer together still contradicts definition direction.
+    b_rel_all = copy.deepcopy(b_rel_swap)
+    b_rel_all["questions"][0]["subject_ref"], b_rel_all["questions"][0]["object_ref"] = (
+        b_rel_all["questions"][0]["object_ref"],
+        b_rel_all["questions"][0]["subject_ref"],
+    )
+    b_rel_all["questions"][0]["question_seal"] = cqs.compute_question_seal(b_rel_all["questions"][0])
+    b_rel_all["answers"][0]["subject_ref"], b_rel_all["answers"][0]["object_ref"] = (
+        b_rel_all["answers"][0]["object_ref"],
+        b_rel_all["answers"][0]["subject_ref"],
+    )
+    b_rel_all["answers"][0]["answer_seal"] = cqs.compute_answer_seal(b_rel_all["answers"][0])
+    rep_ra = cqs.evaluate_competency_question_session(**b_rel_all)
+    assert rep_ra["verdict"] == "blocked_cqs_violation"
+    assert "relation_direction_mismatch_refused" in rep_ra["refusals"]
+
+    # 3. Session question_ids subset, superset, ghost, and duplicate ids blocked; honest full set unchanged.
+    b_sub = _complete_bundle()
+    b_sub["sessions"][0]["question_ids"] = ["cq-pos-1"]
+    b_sub["sessions"][0]["session_seal"] = cqs.compute_session_seal(b_sub["sessions"][0])
+    rep_sub = cqs.evaluate_competency_question_session(**b_sub)
+    assert rep_sub["verdict"] == "blocked_cqs_violation"
+    assert "session_question_inventory_mismatch_refused" in rep_sub["refusals"]
+
+    b_sup = _complete_bundle()
+    b_sup["sessions"][0]["question_ids"] = list(b_sup["sessions"][0]["question_ids"]) + ["cq-ghost-99"]
+    b_sup["sessions"][0]["session_seal"] = cqs.compute_session_seal(b_sup["sessions"][0])
+    rep_sup = cqs.evaluate_competency_question_session(**b_sup)
+    assert rep_sup["verdict"] == "blocked_cqs_violation"
+    assert "session_question_inventory_mismatch_refused" in rep_sup["refusals"]
+
+    b_dup_s = _complete_bundle()
+    b_dup_s["sessions"][0]["question_ids"] = list(b_dup_s["sessions"][0]["question_ids"]) + ["cq-pos-1"]
+    b_dup_s["sessions"][0]["session_seal"] = cqs.compute_session_seal(b_dup_s["sessions"][0])
+    rep_dups = cqs.evaluate_competency_question_session(**b_dup_s)
+    assert rep_dups["verdict"] == "blocked_cqs_violation"
+    assert "duplicate_session_question_id_refused" in rep_dups["refusals"]
+    assert rep_dups["denominator"]["duplicate_count"] >= 1
+
+    # 4. Hostname/IP/identifier and secret shapes in declared_label held/redacted on every surface.
+    for ident_lbl in ("db-prod.internal.example.com", "srv-01.corp.local", "10.20.30.40", "api.svc.local"):
+        b_hl = _complete_bundle()
+        b_hl_src = {**b_hl, "declared_label": ident_lbl}
+        rep_hl = cqs.evaluate_competency_question_session(**b_hl_src)
+        assert rep_hl["declared_label"] == "[redacted]"
+        assert "declared_label" in rep_hl["redacted_fields"]
+        for blob in (
+            repr(rep_hl),
+            repr(cqs.export_cqs_kg_triples(rep_hl, verify_source=b_hl_src)),
+            repr(cqs.project_to_portal_hub(rep_hl, verify_source=b_hl_src)),
+            repr(cqs.project_to_model_gateway(rep_hl, verify_source=b_hl_src)),
+            repr(cqs.project_to_policy_compile(rep_hl, verify_source=b_hl_src)),
+        ):
+            assert ident_lbl not in blob
+
+    # Forged re-sealed report containing raw hostname in declared_label rejected at verify/export.
+    b_forged_hl = _complete_bundle()
+    rep_forged_hl = cqs.evaluate_competency_question_session(**b_forged_hl)
+    rep_forged_hl["declared_label"] = "app-01.internal.example.com"
+    rep_forged_hl["evaluation_seal"] = cqs.compute_evaluation_seal(rep_forged_hl)
+    with pytest.raises(cqs.CompetencySessionFailure, match="tamper_error"):
+        cqs.verify_cqs_report(rep_forged_hl)
+    with pytest.raises(cqs.CompetencySessionFailure, match="tamper_error"):
+        cqs.export_cqs_kg_triples(rep_forged_hl)
+
+    # Secret shape in declared_label blocks and never echoes.
+    sec_tok = "ghp_" + "Z9y8X7w6V5u4T3s2R1q0"
+    b_sl = _complete_bundle()
+    rep_sl = cqs.evaluate_competency_question_session(**b_sl, declared_label=f"note {sec_tok}")
+    assert rep_sl["verdict"] == "blocked_cqs_violation"
+    assert sec_tok not in repr(rep_sl)

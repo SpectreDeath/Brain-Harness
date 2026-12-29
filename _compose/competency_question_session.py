@@ -106,9 +106,26 @@ _BAD_IRI_CHAR_RE = re.compile(r"[\s\\<>\"{}|^`%@]|\x7f|[\x00-\x1f]")
 _IDENTIFIER_RE = re.compile(
     r"(?:\b(?:user|acct|account|cust|customer|client|patient|person|emp|employee)[_\-\s][A-Za-z0-9]{2,}\b"
     r"|\b[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}\b"
-    r"|\b\d{3}-\d{2}-\d{4}\b)",
+    r"|\b\d{3}-\d{2}-\d{4}\b"
+    r"|\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b"
+    r"|\b(?:host|srv|server|node|pod|vm|db|gw|svc|box)[_\-][A-Za-z0-9][A-Za-z0-9.\-]{1,}\b"
+    r"|\b[A-Za-z0-9](?:[A-Za-z0-9\-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9\-]{0,61}[A-Za-z0-9])?)*\."
+    r"(?:local|internal|lan|home|corp|priv|localdomain|arpa|com|net|org|io|dev|gov|edu|co|ai|cloud|app|svc|cluster|example)\b)",
     re.IGNORECASE,
 )
+
+_QUESTION_STOPWORDS: frozenset[str] = frozenset(
+    {
+        "the", "and", "for", "with", "that", "this", "from", "into", "are", "was", "were",
+        "does", "did", "can", "could", "should", "would", "will", "must", "may", "might",
+        "have", "has", "had", "been", "being", "each", "every", "all", "any", "both",
+        "our", "your", "their", "its", "not", "today", "now", "here", "there", "very",
+    }
+)
+_TEMPORAL_BEFORE_OPPOSITES: frozenset[str] = frozenset({"after", "follow", "follows", "following", "succeed", "succeeds", "succeeding", "later", "subsequent"})
+_TEMPORAL_AFTER_OPPOSITES: frozenset[str] = frozenset({"before", "precede", "precedes", "preceding", "prior", "earlier", "previous"})
+_AUTH_NEG_TOKENS: frozenset[str] = frozenset({"unauthorized", "unapproved", "forbidden", "prohibited", "disallowed", "denied", "revoked", "blocked", "invalid"})
+_AUTH_POS_TOKENS: frozenset[str] = frozenset({"authorized", "approved", "allowed", "permitted"})
 
 _CURIE_PREFIXES: dict[str, str] = {
     "schema:": "https://schema.org/",
@@ -568,6 +585,54 @@ def _binding_tokens(raw: str) -> frozenset[str]:
     s = _pg_normalize_surface(s)
     toks = re.findall(r"[a-z0-9]+", s)
     return frozenset(t for t in toks if len(t) >= 2 and not t.isdigit())
+
+
+def _stem_token(tok: str) -> str:
+    if len(tok) > 5 and tok.endswith("ation"):
+        return tok[:-5]
+    if len(tok) > 5 and tok.endswith("tion"):
+        return tok[:-4]
+    if len(tok) > 4 and tok.endswith("ing"):
+        return tok[:-3]
+    if len(tok) > 4 and tok.endswith("ed"):
+        return tok[:-2]
+    if len(tok) > 4 and tok.endswith("es"):
+        return tok[:-2]
+    if len(tok) > 3 and tok.endswith("s") and not tok.endswith("ss"):
+        return tok[:-1]
+    return tok
+
+
+def _stem_tokens(toks: frozenset[str]) -> frozenset[str]:
+    return frozenset(_stem_token(t) for t in toks if len(t) >= 2)
+
+
+def _first_token_pos(text: str, candidate_tokens: frozenset[str]) -> int | None:
+    if not candidate_tokens:
+        return None
+    norm = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", text)
+    norm = _pg_normalize_surface(norm)
+    best: int | None = None
+    for m in re.finditer(r"[a-z0-9]+", norm):
+        tok = m.group(0)
+        if tok in candidate_tokens or _stem_token(tok) in _stem_tokens(candidate_tokens):
+            best = m.start()
+            break
+    return best
+
+
+def _element_entity_tokens(el: Mapping[str, Any]) -> frozenset[str]:
+    lbl = _binding_tokens(el["label"])
+    eid = _binding_tokens(el["element_id"]) - _GENERIC_ID_PREFIX_TOKENS
+    iri_ok, _ = _validate_iri(el["iri"])
+    iri_t = _binding_tokens(_iri_local_name(el["iri"])) if iri_ok else frozenset()
+    return lbl | eid | iri_t
+
+
+def _element_dir_tokens(el: Mapping[str, Any]) -> frozenset[str]:
+    lbl = _binding_tokens(el["label"])
+    eid = _binding_tokens(el["element_id"]) - _GENERIC_ID_PREFIX_TOKENS
+    return lbl | eid
 
 
 def _iri_local_name(raw_iri: str) -> str:
@@ -1185,7 +1250,7 @@ def _validate_inventory(raw: Mapping[str, Any], label: str) -> tuple[dict[str, A
     return rec, unsealed, forged
 
 
-def _validate_session(raw: Mapping[str, Any], idx: int) -> tuple[dict[str, Any], bool, bool]:
+def _validate_session(raw: Mapping[str, Any], idx: int) -> tuple[dict[str, Any], bool, bool, int]:
     m = _require_mapping(raw, f"sessions[{idx}]")
     _reject_unknown_keys(m, _ALLOWED_SESSION_KEYS, f"sessions[{idx}]")
     if m.get("schema") != SESSION_SCHEMA:
@@ -1193,20 +1258,23 @@ def _validate_session(raw: Mapping[str, Any], idx: int) -> tuple[dict[str, Any],
     parse_iso_utc(m.get("started_at_utc"), f"sessions[{idx}].started_at_utc")
     parse_iso_utc(m.get("updated_at_utc"), f"sessions[{idx}].updated_at_utc")
     parse_iso_utc(m.get("recorded_at_utc"), f"sessions[{idx}].recorded_at_utc")
+    raw_qids = _require_clean_id_list(m.get("question_ids", []), f"sessions[{idx}].question_ids")
+    unique_qids = sorted(set(raw_qids))
+    dup_qids = len(raw_qids) - len(unique_qids)
     rec = {
         "schema": SESSION_SCHEMA,
         "session_id": _require_clean_id(m.get("session_id"), f"sessions[{idx}].session_id"),
         "parent_session_id": _require_opt_clean_id(m.get("parent_session_id"), f"sessions[{idx}].parent_session_id"),
         "session_seq": _require_strict_int(m.get("session_seq", 1), f"sessions[{idx}].session_seq", lo=1, hi=1000),
         "status": _require_text(m.get("status", "active"), f"sessions[{idx}].status", max_len=32),
-        "question_ids": sorted(set(_require_clean_id_list(m.get("question_ids", []), f"sessions[{idx}].question_ids"))),
+        "question_ids": unique_qids,
         "started_at_utc": m["started_at_utc"],
         "updated_at_utc": m["updated_at_utc"],
         "recorded_at_utc": m["recorded_at_utc"],
         "expected_present": _require_strict_bool(m.get("expected_present", True), f"sessions[{idx}].expected_present"),
     }
     unsealed, forged = _check_seal(m, "session_seal", compute_session_seal)
-    return rec, unsealed, forged
+    return rec, unsealed, forged, dup_qids
 
 
 def _validate_question(raw: Mapping[str, Any], idx: int) -> tuple[dict[str, Any], bool, bool]:
@@ -1533,9 +1601,14 @@ def evaluate_competency_question_session(
 
     sess_map: dict[str, dict[str, Any]] = {}
     sess_audits: list[dict[str, Any]] = []
-    for srec, s_unsealed, s_forged in sorted((_validate_session(s, i) for i, s in enumerate(raw_sess)), key=lambda x: (x[0]["session_seq"], x[0]["session_id"])):
+    for srec, s_unsealed, s_forged, s_dup_qids in sorted((_validate_session(s, i) for i, s in enumerate(raw_sess)), key=lambda x: (x[0]["session_seq"], x[0]["session_id"])):
         sid_s = srec["session_id"]
         s_status = "valid"
+        if s_dup_qids > 0:
+            duplicate_count += s_dup_qids
+            refusals.append("duplicate_session_question_id_refused")
+            contradictions.append(f"duplicate_session_question_id:{sid_s}")
+            s_status = "blocked_duplicate_question_ids"
         if s_unsealed:
             unsealed_count += 1
             reasons.append("unsealed_session_record")
@@ -1744,12 +1817,14 @@ def evaluate_competency_question_session(
             }
         )
 
-    # Validate domain_ref / range_ref cross-references on elements.
+    # Validate domain_ref / range_ref cross-references and relation direction binding on elements.
     for eid in sorted(el_map):
         el = el_map[eid]
+        refs_ok = True
         for rf in ("domain_ref", "range_ref"):
             rv = el[rf]
             if rv is not None and rv not in el_map:
+                refs_ok = False
                 out_of_inventory_count += 1
                 refusals.append("out_of_inventory_element_ref_refused")
                 contradictions.append(f"element_unknown_{rf}:{eid}:{rv}")
@@ -1757,6 +1832,24 @@ def evaluate_competency_question_session(
                 for ea in el_audits:
                     if ea["element_id"] == eid and ea["status"] == "valid_bound":
                         ea["status"] = "blocked_unknown_ref"
+        if (
+            refs_ok
+            and _norm_key(el["element_kind"]) == "relation"
+            and el["domain_ref"] is not None
+            and el["range_ref"] is not None
+            and el["domain_ref"] != el["range_ref"]
+        ):
+            dom_el = el_map[el["domain_ref"]]
+            rng_el = el_map[el["range_ref"]]
+            dom_pos = _first_token_pos(el["definition"], _element_dir_tokens(dom_el))
+            rng_pos = _first_token_pos(el["definition"], _element_dir_tokens(rng_el))
+            if dom_pos is not None and rng_pos is not None and rng_pos < dom_pos:
+                refusals.append("relation_direction_mismatch_refused")
+                contradictions.append(f"relation_definition_direction_reversed:{eid}:{el['domain_ref']}->{el['range_ref']}")
+                valid_el_ids.discard(eid)
+                for ea in el_audits:
+                    if ea["element_id"] == eid and ea["status"] == "valid_bound":
+                        ea["status"] = "blocked_direction_mismatch"
 
     if exp_el and set(el_map.keys()) != exp_el:
         reasons.append("element_inventory_mismatch")
@@ -1849,6 +1942,88 @@ def evaluate_competency_question_session(
                 refusals.append("out_of_inventory_element_ref_refused")
                 contradictions.append(f"question_unknown_element:{qid}:{exp_eid}")
                 q_status = "blocked_unknown_element"
+        # Item 0 #1: Bind question_text against subject/object/class/expected elements & polarity by shape.
+        q_raw_txt = qrec["question_text"]
+        q_decoded, _, q_unk_enc = decode_obfuscated_variants(q_raw_txt)
+        q_cands = [q_raw_txt] + q_decoded
+        q_toks = _binding_tokens(q_raw_txt) - _QUESTION_STOPWORDS
+        q_stems = _stem_tokens(q_toks)
+        q_auth_exp = _norm_key(qrec["expected_auth_state"])
+        q_temp_exp = _norm_key(qrec["temporal_order"])
+        if q_unk_enc:
+            ambiguous_polarity_count += 1
+            reasons.append("ambiguous_question_polarity")
+            caveats.append(f"question_text_obfuscated:{qid}")
+            if q_status == "valid":
+                q_status = "unknown_polarity"
+        elif any(re.search(r"[~±]|\?{2,}", c) for c in q_cands):
+            ambiguous_polarity_count += 1
+            reasons.append("ambiguous_question_polarity")
+            caveats.append(f"question_text_hedge:{qid}")
+            if q_status == "valid":
+                q_status = "unknown_polarity"
+        else:
+            q_has_neg = any(_PG_PLAIN_NEG_RE.search(_pg_normalize_surface(c)) for c in q_cands)
+            q_all_toks = set().union(*(_binding_tokens(c) for c in q_cands))
+            if qcls == "authorization" and q_auth_exp == "authorized" and (q_has_neg or (q_all_toks & _AUTH_NEG_TOKENS)):
+                refusals.append("question_text_polarity_mismatch_refused")
+                contradictions.append(f"question_auth_inverted:{qid}")
+                q_status = "blocked_inverted_question"
+            elif qcls == "authorization" and q_auth_exp == "unauthorized" and not q_has_neg and not (q_all_toks & _AUTH_NEG_TOKENS) and (q_all_toks & _AUTH_POS_TOKENS):
+                refusals.append("question_text_polarity_mismatch_refused")
+                contradictions.append(f"question_auth_inverted:{qid}")
+                q_status = "blocked_inverted_question"
+            elif q_has_neg:
+                refusals.append("negated_question_text_refused")
+                contradictions.append(f"question_text_negated:{qid}")
+                q_status = "blocked_negated_question"
+            if qcls == "temporal":
+                if q_temp_exp == "before" and (q_all_toks & _TEMPORAL_BEFORE_OPPOSITES):
+                    refusals.append("question_text_polarity_mismatch_refused")
+                    contradictions.append(f"question_temporal_inverted:{qid}")
+                    q_status = "blocked_inverted_question"
+                elif q_temp_exp == "after" and (q_all_toks & _TEMPORAL_AFTER_OPPOSITES):
+                    refusals.append("question_text_polarity_mismatch_refused")
+                    contradictions.append(f"question_temporal_inverted:{qid}")
+                    q_status = "blocked_inverted_question"
+                elif q_temp_exp == "simultaneous" and (q_all_toks & (_TEMPORAL_BEFORE_OPPOSITES | _TEMPORAL_AFTER_OPPOSITES)):
+                    refusals.append("question_text_polarity_mismatch_refused")
+                    contradictions.append(f"question_temporal_inverted:{qid}")
+                    q_status = "blocked_inverted_question"
+        # Check subject_ref / object_ref / expected_element_ids binding in question_text.
+        bound_refs = [r for r in (qrec["subject_ref"], qrec["object_ref"], *qrec["expected_element_ids"]) if r in el_map]
+        if bound_refs and q_status == "valid":
+            entity_toks: set[str] = set()
+            def_toks: set[str] = set()
+            for r in bound_refs:
+                entity_toks.update(_element_entity_tokens(el_map[r]))
+                def_toks.update(_binding_tokens(el_map[r]["definition"]) - _QUESTION_STOPWORDS)
+            entity_stems = _stem_tokens(frozenset(entity_toks))
+            def_stems = _stem_tokens(frozenset(def_toks))
+            direct_hits = q_stems & entity_stems
+            def_hits = q_stems & def_stems
+            if not direct_hits and len(def_hits) < 2:
+                refusals.append("question_text_unbound_refused")
+                contradictions.append(f"question_text_unbound:{qid}")
+                q_status = "blocked_unbound_question"
+        # Item 0 #2: Reconcile relation direction against question subject/object.
+        for exp_eid in qrec["expected_element_ids"]:
+            rel_el = el_map.get(exp_eid)
+            if (
+                rel_el is not None
+                and _norm_key(rel_el["element_kind"]) == "relation"
+                and rel_el["domain_ref"] is not None
+                and rel_el["range_ref"] is not None
+                and rel_el["domain_ref"] != rel_el["range_ref"]
+            ):
+                if qrec["subject_ref"] == rel_el["range_ref"] and qrec["object_ref"] == rel_el["domain_ref"]:
+                    refusals.append("relation_direction_mismatch_refused")
+                    contradictions.append(f"question_reverses_relation_direction:{qid}:{exp_eid}")
+                    q_status = "blocked_direction_mismatch"
+                elif qrec["subject_ref"] != rel_el["domain_ref"] or qrec["object_ref"] != rel_el["range_ref"]:
+                    refusals.append("relation_direction_mismatch_refused")
+                    contradictions.append(f"question_relation_endpoint_mismatch:{qid}:{exp_eid}")
+                    q_status = "blocked_direction_mismatch"
         if not qrec["expected_present"] or (exp_q and qid not in exp_q):
             ghost_count += 1
             reasons.append("ghost_question_unresolved")
@@ -1871,6 +2046,43 @@ def evaluate_competency_question_session(
         if (exp_q - set(q_map.keys())) and is_whole_claim:
             refusals.append("subset_presented_whole_refused")
             contradictions.append("whole_scope_missing_questions")
+
+    # Item 0 #3: Reconcile every session's question_ids against declared question denominator both directions.
+    declared_q_denom = exp_q if exp_q else set(q_map.keys())
+    leaf_sids = {
+        sid_s
+        for sid_s in sess_map
+        if not any(other["parent_session_id"] == sid_s for other in sess_map.values())
+    }
+    for sid_s in sorted(sess_map):
+        srec = sess_map[sid_s]
+        s_qids = set(srec["question_ids"])
+        ghost_sq = sorted(s_qids - set(q_map.keys()))
+        superset_sq = sorted(s_qids - declared_q_denom)
+        subset_sq = sorted(declared_q_denom - s_qids)
+        s_mismatch = False
+        if ghost_sq:
+            out_of_inventory_count += len(ghost_sq)
+            refusals.append("session_question_inventory_mismatch_refused")
+            contradictions.append(f"session_unknown_question:{sid_s}:{ghost_sq[0]}")
+            s_mismatch = True
+        if superset_sq:
+            reasons.append("session_question_inventory_mismatch")
+            refusals.append("session_question_inventory_mismatch_refused")
+            contradictions.append(f"session_question_superset:{sid_s}")
+            s_mismatch = True
+        if subset_sq and (_norm_key(srec["status"]) == "complete" or sid_s in leaf_sids):
+            reasons.append("session_question_inventory_mismatch")
+            if _norm_key(srec["status"]) == "complete":
+                refusals.append("session_question_inventory_mismatch_refused")
+                contradictions.append(f"session_question_subset:{sid_s}")
+            else:
+                caveats.append(f"session_question_subset:{sid_s}")
+            s_mismatch = True
+        if s_mismatch:
+            for sa in sess_audits:
+                if sa["session_id"] == sid_s and sa["status"] == "valid":
+                    sa["status"] = "blocked_question_mismatch"
 
     # 5. Question classes inventory.
     raw_cls = [] if question_classes is None else list(question_classes)
@@ -2228,6 +2440,19 @@ def evaluate_competency_question_session(
                     refusals.append("role_swap_contradiction_refused")
                     contradictions.append(f"answer_role_mismatch:{aid}")
                     a_status = "blocked_role_swap"
+                for eid_b in arec["bound_element_ids"]:
+                    rel_el = el_map.get(eid_b)
+                    if (
+                        rel_el is not None
+                        and _norm_key(rel_el["element_kind"]) == "relation"
+                        and rel_el["domain_ref"] is not None
+                        and rel_el["range_ref"] is not None
+                        and rel_el["domain_ref"] != rel_el["range_ref"]
+                    ):
+                        if arec["subject_ref"] != rel_el["domain_ref"] or arec["object_ref"] != rel_el["range_ref"]:
+                            refusals.append("relation_direction_mismatch_refused")
+                            contradictions.append(f"answer_relation_direction_mismatch:{aid}:{eid_b}")
+                            a_status = "blocked_direction_mismatch"
                 if _norm_key(qobj["question_class"]) == "temporal":
                     if _norm_key(arec["temporal_order"]) != _norm_key(qobj["temporal_order"]) or _norm_key(arec["temporal_order"]) == "none":
                         refusals.append("temporal_order_contradiction_refused")
@@ -2575,6 +2800,17 @@ def verify_cqs_report(
         raise CompetencySessionFailure("tamper_error", "missing or invalid evaluation_seal")
     if raw_seal != compute_evaluation_seal(rep):
         raise CompetencySessionFailure("tamper_error", "evaluation_seal mismatch (forged report)")
+
+    # Item 0 #4: Refuse unredacted identifier/secret shapes on any report surface field.
+    for fld in ("declared_label", "declared_scope"):
+        fval = rep.get(fld)
+        if isinstance(fval, str) and (scan_secret_shapes(fval) or _has_identifier_shape(fval)):
+            raise CompetencySessionFailure("tamper_error", f"unredacted identifier or secret shape in report.{fld}")
+    for ea in rep.get("element_audits") or []:
+        if isinstance(ea, Mapping):
+            lbl_val = ea.get("label")
+            if isinstance(lbl_val, str) and (scan_secret_shapes(lbl_val) or _has_identifier_shape(lbl_val)):
+                raise CompetencySessionFailure("tamper_error", "unredacted identifier or secret shape in element_audits.label")
 
     denom = _require_mapping(rep.get("denominator"), "report.denominator")
     cov = _require_mapping(rep.get("coverage_denominator"), "report.coverage_denominator")
