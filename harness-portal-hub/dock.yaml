@@ -402,3 +402,16 @@ entrypoints:
         term-basket-import fixtures/term_basket_import_manifest.json --detail summary
       workdir: .
       expected_output: Case-TermBasketImport-1
+  vocab-overlap-mapping-fixtures:
+    description: Evaluate offline Onto #6 vocabulary overlap mapping honesty
+      (SKOS-mapping kind derivation from definition/property evidence, score-only
+      candidate guard, close+broad transitivity guard, cycle naming, unmapped
+      denominator, version-bump stale invalidation, rules-only ontology malformed
+      refusal, 11-inventory reconciliation, closed-set polarity) across portal_hub,
+      model_gateway, and policy_compile surfaces with source-rederived KG export.
+    write_path: false
+    steps:
+    - command: python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py
+        vocab-overlap-mapping fixtures/vocab_overlap_mapping_manifest.json --detail summary
+      workdir: .
+      expected_output: Case-VocabOverlapMapping-1

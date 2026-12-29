@@ -473,6 +473,22 @@ def _canonical_json(obj: Any) -> str:
     return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=True, allow_nan=False)
 
 
+def strict_loads(raw_text: str) -> Any:
+    """Strictly parse JSON rejecting NaN/Infinity and duplicate object keys."""
+    def _reject_const(val: str) -> Any:
+        raise VocabOverlapMappingFailure("json_error", f"Disallowed JSON constant: {val}")
+
+    def _no_dups(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+        out: dict[str, Any] = {}
+        for k, v in pairs:
+            if k in out:
+                raise VocabOverlapMappingFailure("json_error", f"Duplicate JSON key: {k}")
+            out[k] = v
+        return out
+
+    return json.loads(raw_text, parse_constant=_reject_const, object_pairs_hook=_no_dups)
+
+
 def _sha256_hex(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 

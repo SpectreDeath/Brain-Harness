@@ -2461,7 +2461,8 @@
         "reuse-audit",
         "ladder-rung-honesty",
         "competency-question-session",
-        "term-basket-import"
+        "term-basket-import",
+        "vocab-overlap-mapping"
       ],
       "domain_tags": [
         "portal",
@@ -10060,6 +10061,17 @@
       ]
     },
     {
+      "recipe_id": "vocab_overlap_mapping_kg_chain",
+      "path": "recipes/vocab_overlap_mapping_kg_chain.json",
+      "description": "Evaluate offline Onto #6 vocabulary overlap mapping honesty (SKOS-mapping kind derivation from definition/property evidence, score-only candidate guard, close+broad transitivity guard, cycle naming, unmapped denominator, version-bump stale invalidation, rules-only malformed refusal, 11-inventory reconciliation, closed-set polarity) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-portal-hub",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
       "recipe_id": "vocabulary_elicitation_kg_chain",
       "path": "recipes/vocabulary_elicitation_kg_chain.json",
       "description": "Evaluate offline Onto #1 vocabulary-first elicitation from domain description (span provenance, proposer-only candidate data, explicit human picks, ambiguity queue, description digest binding, rules-only malformed refusal, closed-set polarity) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
@@ -16589,5 +16601,5 @@
       }
     }
   ],
-  "landscape_sha256": "5379f16a3c9fa7fb279c16006a985871956d71fc9d1435938b03b1bf3bb076ae"
+  "landscape_sha256": "ce40a7db40fef1e2991b9e42dc9912a6fef567b3a9070a8813456d3f48952610"
 }

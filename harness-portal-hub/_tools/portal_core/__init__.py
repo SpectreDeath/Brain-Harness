@@ -239,6 +239,13 @@ from .term_basket_import import (
     evaluate_tbi_manifest,
     run_tbi_manifest,
 )
+from .vocab_overlap_mapping import (
+    VOM_FACET_SCHEMA,
+    VOM_MANIFEST_SCHEMA,
+    VOM_REPORT_SCHEMA,
+    evaluate_vom_manifest,
+    run_vom_manifest,
+)
 from .io_guard import Budgets, TargetFailure, bounded_read_json, canonical_json, sha256_hex
 from .opinions import Opinion, averaging_fuse, cumulative_fuse, discount, from_evidence, from_point_unknown_depth, gate_opinion, vacuous, vacuous_discount
 from .kinetic_actions import VALID_RISK_TIERS, audit_action_catalog, evaluate_kinetic_action
@@ -483,6 +490,11 @@ __all__ = [
     "TBI_REPORT_SCHEMA",
     "evaluate_tbi_manifest",
     "run_tbi_manifest",
+    "VOM_FACET_SCHEMA",
+    "VOM_MANIFEST_SCHEMA",
+    "VOM_REPORT_SCHEMA",
+    "evaluate_vom_manifest",
+    "run_vom_manifest",
     "TRAFFIC_CONTRACT_MANIFEST_SCHEMA",
     "TRAFFIC_CONTRACT_REPORT_SCHEMA",
     "evaluate_traffic_contract_manifest",

@@ -1,0 +1,1360 @@
+{
+  "schema": "portal_core.vom_manifest/1",
+  "case_id": "Case-VocabOverlapMapping-1",
+  "as_of_utc": "2026-12-29T19:00:00Z",
+  "node_id": "repo-a1",
+  "notes": "Offline Onto #6 vocabulary overlap mapping honesty fixture (generic labels only; zero secrets).",
+  "cases": [
+    {
+      "mapping_set_id": "vom-a-complete",
+      "surface": "portal_hub",
+      "ontology_record_kind": "ontology_data",
+      "rule_ids": [],
+      "source_terms": [
+        {
+          "schema": "compose_core.vom_source_term/1",
+          "term_id": "st-person",
+          "mapping_set_id": "vom-a-complete",
+          "term": "Person",
+          "iri": "https://example.org/a/Person",
+          "vocab_id": "sv-domain-a",
+          "vocabulary": "domain-a",
+          "version": "1.0",
+          "definition": "A human individual represented in domain records.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "term_seal": "vomtm:870ce373161016cd27c82518b539ec263f8e39788388959955bb833e262a24bf"
+        },
+        {
+          "schema": "compose_core.vom_source_term/1",
+          "term_id": "st-agent",
+          "mapping_set_id": "vom-a-complete",
+          "term": "Agent",
+          "iri": "https://example.org/a/Agent",
+          "vocab_id": "sv-domain-a",
+          "vocabulary": "domain-a",
+          "version": "1.0",
+          "definition": "An entity capable of performing bounded domain actions.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "term_seal": "vomtm:e5f9142148aa90591d7a4145d8aa56505dbc4f78cc6ced30478bec77e9078b86"
+        }
+      ],
+      "target_terms": [
+        {
+          "schema": "compose_core.vom_target_term/1",
+          "term_id": "tt-person",
+          "mapping_set_id": "vom-a-complete",
+          "term": "Person",
+          "iri": "https://schema.org/Person",
+          "vocab_id": "tv-schema",
+          "vocabulary": "schema.org",
+          "version": "26.0",
+          "definition": "A human individual represented in schema records.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "term_seal": "vomtm:a5f369645d9412c956fa22ddb078f89858f7fff40cf9c39084fb3715c9d0c175"
+        },
+        {
+          "schema": "compose_core.vom_target_term/1",
+          "term_id": "tt-thing",
+          "mapping_set_id": "vom-a-complete",
+          "term": "Thing",
+          "iri": "https://schema.org/Thing",
+          "vocab_id": "tv-schema",
+          "vocabulary": "schema.org",
+          "version": "26.0",
+          "definition": "A general entity covering domain objects.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "term_seal": "vomtm:0a6e2ebe250719a5f6495d1c99804a8255a16f5d712533db4bea832ba2ac0020"
+        }
+      ],
+      "source_vocabularies": [
+        {
+          "schema": "compose_core.vom_vocabulary/1",
+          "vocab_id": "sv-domain-a",
+          "mapping_set_id": "vom-a-complete",
+          "side": "source",
+          "vocabulary": "domain-a",
+          "namespace_iri": "https://example.org/a/",
+          "version": "1.0",
+          "term_ids": [
+            "st-agent",
+            "st-person"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "vocab_seal": "vomvc:f173f2035bff116516f77a16b0f4462eb1dda5dc765ea2ae8580299b80c1b9b8"
+        }
+      ],
+      "target_vocabularies": [
+        {
+          "schema": "compose_core.vom_vocabulary/1",
+          "vocab_id": "tv-schema",
+          "mapping_set_id": "vom-a-complete",
+          "side": "target",
+          "vocabulary": "schema.org",
+          "namespace_iri": "https://schema.org/",
+          "version": "26.0",
+          "term_ids": [
+            "tt-person",
+            "tt-thing"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "vocab_seal": "vomvc:af96d08a5e11610130793fc76c204f92165f0881def9bca90feed33bc254b1f0"
+        }
+      ],
+      "mappings": [
+        {
+          "schema": "compose_core.vom_mapping/1",
+          "mapping_id": "map-1",
+          "mapping_set_id": "vom-a-complete",
+          "source_term_id": "st-person",
+          "target_term_id": "tt-person",
+          "source_vocab_id": "sv-domain-a",
+          "source_version": "1.0",
+          "target_vocab_id": "tv-schema",
+          "target_version": "26.0",
+          "declared_kind": "exact",
+          "declared_status": "verified",
+          "evidence_id": "ev-1",
+          "provenance_id": "prv-1",
+          "label_similarity_score": 0.98,
+          "polarity_text": "Vocabulary mapping verified from declared definition and property comparison.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "mapping_seal": "vommp:8686c6e2cc8c45cc56ec297472ca62fe17a79df50ac7428a2ae6bc2826971627"
+        },
+        {
+          "schema": "compose_core.vom_mapping/1",
+          "mapping_id": "map-2",
+          "mapping_set_id": "vom-a-complete",
+          "source_term_id": "st-agent",
+          "target_term_id": "tt-thing",
+          "source_vocab_id": "sv-domain-a",
+          "source_version": "1.0",
+          "target_vocab_id": "tv-schema",
+          "target_version": "26.0",
+          "declared_kind": "broad",
+          "declared_status": "verified",
+          "evidence_id": "ev-2",
+          "provenance_id": "prv-2",
+          "label_similarity_score": 0.41,
+          "polarity_text": "Vocabulary mapping verified from declared definition and property comparison.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "mapping_seal": "vommp:c662afa6655196f6332e99e9afce039b7d7af81336bee7dae20ace77b5fc823c"
+        }
+      ],
+      "evidence_records": [
+        {
+          "schema": "compose_core.vom_evidence/1",
+          "evidence_id": "ev-1",
+          "mapping_set_id": "vom-a-complete",
+          "mapping_id": "map-1",
+          "source_term_id": "st-person",
+          "target_term_id": "tt-person",
+          "comparison_basis": "definition_and_properties",
+          "definition_relation": "equivalent",
+          "property_relation": "identical",
+          "shared_properties": [
+            "prop-id",
+            "prop-name"
+          ],
+          "source_only_properties": [],
+          "target_only_properties": [],
+          "comparison_summary": "Definition and property comparison verified equivalent for exact mapping.",
+          "evidence_digest": "sha256:9c544fb1e070f3c957c50c27d93f4e40c134b2e0f0ed4fd686958cf6b012877b",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "evidence_seal": "vomev:addc85190ebce2e038fa768001b00e063ae44a9aa76b13ae371f83ef152cb2f0"
+        },
+        {
+          "schema": "compose_core.vom_evidence/1",
+          "evidence_id": "ev-2",
+          "mapping_set_id": "vom-a-complete",
+          "mapping_id": "map-2",
+          "source_term_id": "st-agent",
+          "target_term_id": "tt-thing",
+          "comparison_basis": "definition_and_properties",
+          "definition_relation": "source_narrower_than_target",
+          "property_relation": "source_subset",
+          "shared_properties": [
+            "prop-id"
+          ],
+          "source_only_properties": [],
+          "target_only_properties": [
+            "prop-url"
+          ],
+          "comparison_summary": "Source concept is narrower than target concept for broad mapping.",
+          "evidence_digest": "sha256:66f7b4b1b40f82a7656a54dcc83f21d3a9f90f4a51d9a5b4e0a27f3472a20f3b",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "evidence_seal": "vomev:abc6352e8a4acc17d474c86f4bd5cfe0e1bd9a1fcfdd08a7b4a6f2a2120c513d"
+        }
+      ],
+      "provenance_records": [
+        {
+          "schema": "compose_core.vom_provenance/1",
+          "provenance_id": "prv-1",
+          "mapping_set_id": "vom-a-complete",
+          "mapping_id": "map-1",
+          "recorded_by": "Subject-1",
+          "source_span": "page-1 span-a",
+          "polarity_text": "Mapping provenance verified and bound to declared vocabulary versions.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "provenance_seal": "vompr:261b7f7d59cbae9ef4a1b36ee4194e7e2982f2fba8c7b3aaa6312829db8a0506"
+        },
+        {
+          "schema": "compose_core.vom_provenance/1",
+          "provenance_id": "prv-2",
+          "mapping_set_id": "vom-a-complete",
+          "mapping_id": "map-2",
+          "recorded_by": "Subject-1",
+          "source_span": "page-1 span-b",
+          "polarity_text": "Mapping provenance verified and bound to declared vocabulary versions.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "provenance_seal": "vompr:f49a3bc7d3db17cd9ca4bc08ebbb195f4c76ed12f6455e0e7e0becffa34df513"
+        }
+      ],
+      "unmapped_terms": [],
+      "unknown_terms": [],
+      "stale_records": [],
+      "cycle_records": [],
+      "no_gaps_claimed": false,
+      "inventory": {
+        "schema": "compose_core.vom_inventory/1",
+        "inventory_id": "inv-1",
+        "mapping_set_id": "vom-a-complete",
+        "inventory_label": null,
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "expected_source_term_ids": [
+          "st-agent",
+          "st-person"
+        ],
+        "expected_target_term_ids": [
+          "tt-person",
+          "tt-thing"
+        ],
+        "expected_source_vocab_ids": [
+          "sv-domain-a"
+        ],
+        "expected_target_vocab_ids": [
+          "tv-schema"
+        ],
+        "expected_mapping_ids": [
+          "map-1",
+          "map-2"
+        ],
+        "expected_evidence_ids": [
+          "ev-1",
+          "ev-2"
+        ],
+        "expected_provenance_ids": [
+          "prv-1",
+          "prv-2"
+        ],
+        "expected_unmapped_ids": [],
+        "expected_unknown_ids": [],
+        "expected_stale_ids": [],
+        "expected_cycle_ids": [],
+        "declared_source_term_count": 2,
+        "declared_target_term_count": 2,
+        "declared_source_vocab_count": 1,
+        "declared_target_vocab_count": 1,
+        "declared_mapping_count": 2,
+        "declared_evidence_count": 2,
+        "declared_provenance_count": 2,
+        "declared_unmapped_count": 0,
+        "declared_unknown_count": 0,
+        "declared_stale_count": 0,
+        "declared_cycle_count": 0,
+        "expected_source_denominator": 2,
+        "inventory_seal": "vomin:049d7f83b2344b4e23f2b72ce93c0fef16b4e45ca05452a397b267574a2a9875"
+      }
+    },
+    {
+      "mapping_set_id": "vom-b-partial-unmapped",
+      "surface": "portal_hub",
+      "ontology_record_kind": "ontology_data",
+      "rule_ids": [],
+      "source_terms": [
+        {
+          "schema": "compose_core.vom_source_term/1",
+          "term_id": "st-person",
+          "mapping_set_id": "vom-b-partial-unmapped",
+          "term": "Person",
+          "iri": "https://example.org/a/Person",
+          "vocab_id": "sv-domain-a",
+          "vocabulary": "domain-a",
+          "version": "1.0",
+          "definition": "A human individual represented in domain records.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "term_seal": "vomtm:53c175194bb80c555ad465c6046cfcf6005ca37277d221c4006b46bf9fd36961"
+        },
+        {
+          "schema": "compose_core.vom_source_term/1",
+          "term_id": "st-agent",
+          "mapping_set_id": "vom-b-partial-unmapped",
+          "term": "Agent",
+          "iri": "https://example.org/a/Agent",
+          "vocab_id": "sv-domain-a",
+          "vocabulary": "domain-a",
+          "version": "1.0",
+          "definition": "An entity capable of performing bounded domain actions.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "term_seal": "vomtm:e08fac35c253074f9df71ef2ad58846e7317ebb7991779f729bdbd5c5e4b9e8e"
+        }
+      ],
+      "target_terms": [
+        {
+          "schema": "compose_core.vom_target_term/1",
+          "term_id": "tt-person",
+          "mapping_set_id": "vom-b-partial-unmapped",
+          "term": "Person",
+          "iri": "https://schema.org/Person",
+          "vocab_id": "tv-schema",
+          "vocabulary": "schema.org",
+          "version": "26.0",
+          "definition": "A human individual represented in schema records.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "term_seal": "vomtm:72519fa641040aed850d2e2a1e27a03b37481ac45d9ea3e247570a4bd36eb2a7"
+        },
+        {
+          "schema": "compose_core.vom_target_term/1",
+          "term_id": "tt-thing",
+          "mapping_set_id": "vom-b-partial-unmapped",
+          "term": "Thing",
+          "iri": "https://schema.org/Thing",
+          "vocab_id": "tv-schema",
+          "vocabulary": "schema.org",
+          "version": "26.0",
+          "definition": "A general entity covering domain objects.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "term_seal": "vomtm:ec3a336595eb6bd2f3ec4faf11beae52414161c7e9cd5d25fecc71edf3f05938"
+        }
+      ],
+      "source_vocabularies": [
+        {
+          "schema": "compose_core.vom_vocabulary/1",
+          "vocab_id": "sv-domain-a",
+          "mapping_set_id": "vom-b-partial-unmapped",
+          "side": "source",
+          "vocabulary": "domain-a",
+          "namespace_iri": "https://example.org/a/",
+          "version": "1.0",
+          "term_ids": [
+            "st-agent",
+            "st-person"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "vocab_seal": "vomvc:b23304562188dc57765f02cabff79749d65ee5f7c0903130ea8fcde6c573d449"
+        }
+      ],
+      "target_vocabularies": [
+        {
+          "schema": "compose_core.vom_vocabulary/1",
+          "vocab_id": "tv-schema",
+          "mapping_set_id": "vom-b-partial-unmapped",
+          "side": "target",
+          "vocabulary": "schema.org",
+          "namespace_iri": "https://schema.org/",
+          "version": "26.0",
+          "term_ids": [
+            "tt-person",
+            "tt-thing"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "vocab_seal": "vomvc:f10a4420fbaae8c0cd8c3b5a562d10262597100be635fa0851e84e496d07782e"
+        }
+      ],
+      "mappings": [
+        {
+          "schema": "compose_core.vom_mapping/1",
+          "mapping_id": "map-1",
+          "mapping_set_id": "vom-b-partial-unmapped",
+          "source_term_id": "st-person",
+          "target_term_id": "tt-person",
+          "source_vocab_id": "sv-domain-a",
+          "source_version": "1.0",
+          "target_vocab_id": "tv-schema",
+          "target_version": "26.0",
+          "declared_kind": "exact",
+          "declared_status": "verified",
+          "evidence_id": "ev-1",
+          "provenance_id": "prv-1",
+          "label_similarity_score": 0.98,
+          "polarity_text": "Vocabulary mapping verified from declared definition and property comparison.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "mapping_seal": "vommp:6444ca4a75f52e2ace13e4c8628f3602ec7a98a0af82cbc46800bdbab25f79e9"
+        }
+      ],
+      "evidence_records": [
+        {
+          "schema": "compose_core.vom_evidence/1",
+          "evidence_id": "ev-1",
+          "mapping_set_id": "vom-b-partial-unmapped",
+          "mapping_id": "map-1",
+          "source_term_id": "st-person",
+          "target_term_id": "tt-person",
+          "comparison_basis": "definition_and_properties",
+          "definition_relation": "equivalent",
+          "property_relation": "identical",
+          "shared_properties": [
+            "prop-id",
+            "prop-name"
+          ],
+          "source_only_properties": [],
+          "target_only_properties": [],
+          "comparison_summary": "Definition and property comparison verified equivalent for exact mapping.",
+          "evidence_digest": "sha256:9c544fb1e070f3c957c50c27d93f4e40c134b2e0f0ed4fd686958cf6b012877b",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "evidence_seal": "vomev:6735b08eb9820805dc6eaa1cb6ee753ba7eaac2375cc7d994c53986ad83020ae"
+        }
+      ],
+      "provenance_records": [
+        {
+          "schema": "compose_core.vom_provenance/1",
+          "provenance_id": "prv-1",
+          "mapping_set_id": "vom-b-partial-unmapped",
+          "mapping_id": "map-1",
+          "recorded_by": "Subject-1",
+          "source_span": "page-1 span-a",
+          "polarity_text": "Mapping provenance verified and bound to declared vocabulary versions.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "provenance_seal": "vompr:7a5e37e34e939fa535924ee85b109324493ca4e746d9001023475d25fb4c7433"
+        }
+      ],
+      "unmapped_terms": [
+        {
+          "schema": "compose_core.vom_unmapped/1",
+          "unmapped_id": "unm-1",
+          "mapping_set_id": "vom-b-partial-unmapped",
+          "source_term_id": "st-agent",
+          "reason_text": "Unmapped term preserved for review pending target concept.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "unmapped_seal": "vomum:d5316ddda9ebdf69338e68c46702f51d2c7b499aae55aa0e1169a9ec0f906949"
+        }
+      ],
+      "unknown_terms": [],
+      "stale_records": [],
+      "cycle_records": [],
+      "no_gaps_claimed": false,
+      "inventory": {
+        "schema": "compose_core.vom_inventory/1",
+        "inventory_id": "inv-1",
+        "mapping_set_id": "vom-b-partial-unmapped",
+        "inventory_label": null,
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "expected_source_term_ids": [
+          "st-agent",
+          "st-person"
+        ],
+        "expected_target_term_ids": [
+          "tt-person",
+          "tt-thing"
+        ],
+        "expected_source_vocab_ids": [
+          "sv-domain-a"
+        ],
+        "expected_target_vocab_ids": [
+          "tv-schema"
+        ],
+        "expected_mapping_ids": [
+          "map-1"
+        ],
+        "expected_evidence_ids": [
+          "ev-1"
+        ],
+        "expected_provenance_ids": [
+          "prv-1"
+        ],
+        "expected_unmapped_ids": [
+          "unm-1"
+        ],
+        "expected_unknown_ids": [],
+        "expected_stale_ids": [],
+        "expected_cycle_ids": [],
+        "declared_source_term_count": 2,
+        "declared_target_term_count": 2,
+        "declared_source_vocab_count": 1,
+        "declared_target_vocab_count": 1,
+        "declared_mapping_count": 1,
+        "declared_evidence_count": 1,
+        "declared_provenance_count": 1,
+        "declared_unmapped_count": 1,
+        "declared_unknown_count": 0,
+        "declared_stale_count": 0,
+        "declared_cycle_count": 0,
+        "expected_source_denominator": 2,
+        "inventory_seal": "vomin:8ac8b637cc74dfcad0a6126b055c95b0a5cb1bd910bcd2e5b204975c913f0776"
+      }
+    },
+    {
+      "mapping_set_id": "vom-c-unknown-score-only",
+      "surface": "model_gateway",
+      "ontology_record_kind": "ontology_data",
+      "rule_ids": [],
+      "source_terms": [
+        {
+          "schema": "compose_core.vom_source_term/1",
+          "term_id": "st-person",
+          "mapping_set_id": "vom-c-unknown-score-only",
+          "term": "Person",
+          "iri": "https://example.org/a/Person",
+          "vocab_id": "sv-domain-a",
+          "vocabulary": "domain-a",
+          "version": "1.0",
+          "definition": "A human individual represented in domain records.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "term_seal": "vomtm:f010f8f54bddb003c3ec80ef440460fa90604e6f7ac31bd2cf69f0771a885d36"
+        },
+        {
+          "schema": "compose_core.vom_source_term/1",
+          "term_id": "st-agent",
+          "mapping_set_id": "vom-c-unknown-score-only",
+          "term": "Agent",
+          "iri": "https://example.org/a/Agent",
+          "vocab_id": "sv-domain-a",
+          "vocabulary": "domain-a",
+          "version": "1.0",
+          "definition": "An entity capable of performing bounded domain actions.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "term_seal": "vomtm:41869c016124fb531fa96d2ffbf644fc01583abe7bbe955a515f36ec32e5f13e"
+        }
+      ],
+      "target_terms": [
+        {
+          "schema": "compose_core.vom_target_term/1",
+          "term_id": "tt-person",
+          "mapping_set_id": "vom-c-unknown-score-only",
+          "term": "Person",
+          "iri": "https://schema.org/Person",
+          "vocab_id": "tv-schema",
+          "vocabulary": "schema.org",
+          "version": "26.0",
+          "definition": "A human individual represented in schema records.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "term_seal": "vomtm:4fef879f038070aebadc89bbc291fda3f921d321d862e0c46631355ca4edcc3e"
+        },
+        {
+          "schema": "compose_core.vom_target_term/1",
+          "term_id": "tt-thing",
+          "mapping_set_id": "vom-c-unknown-score-only",
+          "term": "Thing",
+          "iri": "https://schema.org/Thing",
+          "vocab_id": "tv-schema",
+          "vocabulary": "schema.org",
+          "version": "26.0",
+          "definition": "A general entity covering domain objects.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "term_seal": "vomtm:444795cdd79f27c5235d5c601ecc16a225ae4aef1503418f575a55088a47a197"
+        }
+      ],
+      "source_vocabularies": [
+        {
+          "schema": "compose_core.vom_vocabulary/1",
+          "vocab_id": "sv-domain-a",
+          "mapping_set_id": "vom-c-unknown-score-only",
+          "side": "source",
+          "vocabulary": "domain-a",
+          "namespace_iri": "https://example.org/a/",
+          "version": "1.0",
+          "term_ids": [
+            "st-agent",
+            "st-person"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "vocab_seal": "vomvc:6c39ffd7f555070edd03b17309efac4054a5677402547d3ec6645bb0173b8569"
+        }
+      ],
+      "target_vocabularies": [
+        {
+          "schema": "compose_core.vom_vocabulary/1",
+          "vocab_id": "tv-schema",
+          "mapping_set_id": "vom-c-unknown-score-only",
+          "side": "target",
+          "vocabulary": "schema.org",
+          "namespace_iri": "https://schema.org/",
+          "version": "26.0",
+          "term_ids": [
+            "tt-person",
+            "tt-thing"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "vocab_seal": "vomvc:3b9ae4d732fd8563d0d79db179a5ce5847a692632b79df06b709c063c3e49afc"
+        }
+      ],
+      "mappings": [
+        {
+          "schema": "compose_core.vom_mapping/1",
+          "mapping_id": "map-1",
+          "mapping_set_id": "vom-c-unknown-score-only",
+          "source_term_id": "st-person",
+          "target_term_id": "tt-person",
+          "source_vocab_id": "sv-domain-a",
+          "source_version": "1.0",
+          "target_vocab_id": "tv-schema",
+          "target_version": "26.0",
+          "declared_kind": "exact",
+          "declared_status": "verified",
+          "evidence_id": "ev-1",
+          "provenance_id": "prv-1",
+          "label_similarity_score": 0.98,
+          "polarity_text": "Vocabulary mapping verified from declared definition and property comparison.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "mapping_seal": "vommp:afa6fff34a0d227e50f55f9a7c8afa587aac2885b51372acb0268a99c186172d"
+        },
+        {
+          "schema": "compose_core.vom_mapping/1",
+          "mapping_id": "map-2",
+          "mapping_set_id": "vom-c-unknown-score-only",
+          "source_term_id": "st-agent",
+          "target_term_id": "tt-thing",
+          "source_vocab_id": "sv-domain-a",
+          "source_version": "1.0",
+          "target_vocab_id": "tv-schema",
+          "target_version": "26.0",
+          "declared_kind": "close",
+          "declared_status": "candidate",
+          "evidence_id": "ev-2",
+          "provenance_id": "prv-2",
+          "label_similarity_score": 0.99,
+          "polarity_text": "Vocabulary mapping verified from declared definition and property comparison.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "mapping_seal": "vommp:f771a70fd1d1a786cd34f34d8805894984d6e808182b13b5e3e0a8c5467d4edc"
+        }
+      ],
+      "evidence_records": [
+        {
+          "schema": "compose_core.vom_evidence/1",
+          "evidence_id": "ev-1",
+          "mapping_set_id": "vom-c-unknown-score-only",
+          "mapping_id": "map-1",
+          "source_term_id": "st-person",
+          "target_term_id": "tt-person",
+          "comparison_basis": "definition_and_properties",
+          "definition_relation": "equivalent",
+          "property_relation": "identical",
+          "shared_properties": [
+            "prop-id",
+            "prop-name"
+          ],
+          "source_only_properties": [],
+          "target_only_properties": [],
+          "comparison_summary": "Definition and property comparison verified equivalent for exact mapping.",
+          "evidence_digest": "sha256:9c544fb1e070f3c957c50c27d93f4e40c134b2e0f0ed4fd686958cf6b012877b",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "evidence_seal": "vomev:f5f52a63bd57f391c4c59755d721a611890cd288edfacb8b68a9cae6fe70147a"
+        },
+        {
+          "schema": "compose_core.vom_evidence/1",
+          "evidence_id": "ev-2",
+          "mapping_set_id": "vom-c-unknown-score-only",
+          "mapping_id": "map-2",
+          "source_term_id": "st-agent",
+          "target_term_id": "tt-thing",
+          "comparison_basis": "embedding_only",
+          "definition_relation": "insufficient",
+          "property_relation": "insufficient",
+          "shared_properties": [],
+          "source_only_properties": [],
+          "target_only_properties": [],
+          "comparison_summary": "Score comparison recorded for candidate mapping.",
+          "evidence_digest": "sha256:234350eae5ad18a5f14c10847cf0b6cade1fb396f3df2105cb497b32e1f4e4f5",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "evidence_seal": "vomev:d416ca8e1cdc8a112c51f41eb96a5a7c197b1e87ab38a1f6450b32d21d7a97a6"
+        }
+      ],
+      "provenance_records": [
+        {
+          "schema": "compose_core.vom_provenance/1",
+          "provenance_id": "prv-1",
+          "mapping_set_id": "vom-c-unknown-score-only",
+          "mapping_id": "map-1",
+          "recorded_by": "Subject-1",
+          "source_span": "page-1 span-a",
+          "polarity_text": "Mapping provenance verified and bound to declared vocabulary versions.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "provenance_seal": "vompr:ef7f7f02c35174ec83ddd8285e741a806bbf9638c018bbe5af6e20c05d45a206"
+        },
+        {
+          "schema": "compose_core.vom_provenance/1",
+          "provenance_id": "prv-2",
+          "mapping_set_id": "vom-c-unknown-score-only",
+          "mapping_id": "map-2",
+          "recorded_by": "Subject-1",
+          "source_span": "page-1 span-b",
+          "polarity_text": "Mapping provenance verified and bound to declared vocabulary versions.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "provenance_seal": "vompr:c3d0919c88cda54fd241ed592d08c06c4f0458d69c0a1ab3ceb1bf112e78a6ab"
+        }
+      ],
+      "unmapped_terms": [],
+      "unknown_terms": [],
+      "stale_records": [],
+      "cycle_records": [],
+      "no_gaps_claimed": false,
+      "inventory": {
+        "schema": "compose_core.vom_inventory/1",
+        "inventory_id": "inv-1",
+        "mapping_set_id": "vom-c-unknown-score-only",
+        "inventory_label": null,
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "expected_source_term_ids": [
+          "st-agent",
+          "st-person"
+        ],
+        "expected_target_term_ids": [
+          "tt-person",
+          "tt-thing"
+        ],
+        "expected_source_vocab_ids": [
+          "sv-domain-a"
+        ],
+        "expected_target_vocab_ids": [
+          "tv-schema"
+        ],
+        "expected_mapping_ids": [
+          "map-1",
+          "map-2"
+        ],
+        "expected_evidence_ids": [
+          "ev-1",
+          "ev-2"
+        ],
+        "expected_provenance_ids": [
+          "prv-1",
+          "prv-2"
+        ],
+        "expected_unmapped_ids": [],
+        "expected_unknown_ids": [],
+        "expected_stale_ids": [],
+        "expected_cycle_ids": [],
+        "declared_source_term_count": 2,
+        "declared_target_term_count": 2,
+        "declared_source_vocab_count": 1,
+        "declared_target_vocab_count": 1,
+        "declared_mapping_count": 2,
+        "declared_evidence_count": 2,
+        "declared_provenance_count": 2,
+        "declared_unmapped_count": 0,
+        "declared_unknown_count": 0,
+        "declared_stale_count": 0,
+        "declared_cycle_count": 0,
+        "expected_source_denominator": 2,
+        "inventory_seal": "vomin:6ea26c5945a77c179a5f68f769eb8b632bd2c154844aea25707e6698f943604d"
+      }
+    },
+    {
+      "mapping_set_id": "vom-d-unknown-stale-version",
+      "surface": "model_gateway",
+      "ontology_record_kind": "ontology_data",
+      "rule_ids": [],
+      "source_terms": [
+        {
+          "schema": "compose_core.vom_source_term/1",
+          "term_id": "st-person",
+          "mapping_set_id": "vom-d-unknown-stale-version",
+          "term": "Person",
+          "iri": "https://example.org/a/Person",
+          "vocab_id": "sv-domain-a",
+          "vocabulary": "domain-a",
+          "version": "1.0",
+          "definition": "A human individual represented in domain records.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "term_seal": "vomtm:c59acca3ce8b3b75f51ab67f5b062f52b5b2b163affdef8862544d0fbe8545c0"
+        },
+        {
+          "schema": "compose_core.vom_source_term/1",
+          "term_id": "st-agent",
+          "mapping_set_id": "vom-d-unknown-stale-version",
+          "term": "Agent",
+          "iri": "https://example.org/a/Agent",
+          "vocab_id": "sv-domain-a",
+          "vocabulary": "domain-a",
+          "version": "1.0",
+          "definition": "An entity capable of performing bounded domain actions.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "term_seal": "vomtm:5464b268ba828345599dba71bb497f2618da616cc67903a5d6dffe954a63a889"
+        }
+      ],
+      "target_terms": [
+        {
+          "schema": "compose_core.vom_target_term/1",
+          "term_id": "tt-person",
+          "mapping_set_id": "vom-d-unknown-stale-version",
+          "term": "Person",
+          "iri": "https://schema.org/Person",
+          "vocab_id": "tv-schema",
+          "vocabulary": "schema.org",
+          "version": "27.0",
+          "definition": "A human individual represented in schema records.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "term_seal": "vomtm:36ab27de139fc00a2be0496c5934ee353791db6169ee39d0585f12eaaad4dd56"
+        },
+        {
+          "schema": "compose_core.vom_target_term/1",
+          "term_id": "tt-thing",
+          "mapping_set_id": "vom-d-unknown-stale-version",
+          "term": "Thing",
+          "iri": "https://schema.org/Thing",
+          "vocab_id": "tv-schema",
+          "vocabulary": "schema.org",
+          "version": "27.0",
+          "definition": "A general entity covering domain objects.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "term_seal": "vomtm:dfaadb146654d49eda5d12a6cd0d703a64713306a5c07be5b74eb679477ead81"
+        }
+      ],
+      "source_vocabularies": [
+        {
+          "schema": "compose_core.vom_vocabulary/1",
+          "vocab_id": "sv-domain-a",
+          "mapping_set_id": "vom-d-unknown-stale-version",
+          "side": "source",
+          "vocabulary": "domain-a",
+          "namespace_iri": "https://example.org/a/",
+          "version": "1.0",
+          "term_ids": [
+            "st-agent",
+            "st-person"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "vocab_seal": "vomvc:79b9a57a2c2bccb0e0799624a889db3a06811872336803c4c07964dee300d53a"
+        }
+      ],
+      "target_vocabularies": [
+        {
+          "schema": "compose_core.vom_vocabulary/1",
+          "vocab_id": "tv-schema",
+          "mapping_set_id": "vom-d-unknown-stale-version",
+          "side": "target",
+          "vocabulary": "schema.org",
+          "namespace_iri": "https://schema.org/",
+          "version": "27.0",
+          "term_ids": [
+            "tt-person",
+            "tt-thing"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "vocab_seal": "vomvc:46c1aaae007cc77506ca2d75533510fb6a13004c58f2353246ae262a1c3acf10"
+        }
+      ],
+      "mappings": [
+        {
+          "schema": "compose_core.vom_mapping/1",
+          "mapping_id": "map-1",
+          "mapping_set_id": "vom-d-unknown-stale-version",
+          "source_term_id": "st-person",
+          "target_term_id": "tt-person",
+          "source_vocab_id": "sv-domain-a",
+          "source_version": "1.0",
+          "target_vocab_id": "tv-schema",
+          "target_version": "26.0",
+          "declared_kind": "exact",
+          "declared_status": "stale",
+          "evidence_id": "ev-1",
+          "provenance_id": "prv-1",
+          "label_similarity_score": 0.98,
+          "polarity_text": "Vocabulary mapping verified from declared definition and property comparison.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "mapping_seal": "vommp:813102df794fc2521d6908b6acf043b4cab6ed549691448531a726c1035a46e7"
+        },
+        {
+          "schema": "compose_core.vom_mapping/1",
+          "mapping_id": "map-2",
+          "mapping_set_id": "vom-d-unknown-stale-version",
+          "source_term_id": "st-agent",
+          "target_term_id": "tt-thing",
+          "source_vocab_id": "sv-domain-a",
+          "source_version": "1.0",
+          "target_vocab_id": "tv-schema",
+          "target_version": "26.0",
+          "declared_kind": "broad",
+          "declared_status": "stale",
+          "evidence_id": "ev-2",
+          "provenance_id": "prv-2",
+          "label_similarity_score": 0.41,
+          "polarity_text": "Vocabulary mapping verified from declared definition and property comparison.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "mapping_seal": "vommp:b115c18ddd19121e634a3ae21e0cdc4756639906622745d85118a1f2420e6dd5"
+        }
+      ],
+      "evidence_records": [
+        {
+          "schema": "compose_core.vom_evidence/1",
+          "evidence_id": "ev-1",
+          "mapping_set_id": "vom-d-unknown-stale-version",
+          "mapping_id": "map-1",
+          "source_term_id": "st-person",
+          "target_term_id": "tt-person",
+          "comparison_basis": "definition_and_properties",
+          "definition_relation": "equivalent",
+          "property_relation": "identical",
+          "shared_properties": [
+            "prop-id",
+            "prop-name"
+          ],
+          "source_only_properties": [],
+          "target_only_properties": [],
+          "comparison_summary": "Definition and property comparison verified equivalent for exact mapping.",
+          "evidence_digest": "sha256:9c544fb1e070f3c957c50c27d93f4e40c134b2e0f0ed4fd686958cf6b012877b",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "evidence_seal": "vomev:cd86111b2f9fab1512131a2404d0e5e78f8ffbab7d60a798383849330dfbd551"
+        },
+        {
+          "schema": "compose_core.vom_evidence/1",
+          "evidence_id": "ev-2",
+          "mapping_set_id": "vom-d-unknown-stale-version",
+          "mapping_id": "map-2",
+          "source_term_id": "st-agent",
+          "target_term_id": "tt-thing",
+          "comparison_basis": "definition_and_properties",
+          "definition_relation": "source_narrower_than_target",
+          "property_relation": "source_subset",
+          "shared_properties": [
+            "prop-id"
+          ],
+          "source_only_properties": [],
+          "target_only_properties": [
+            "prop-url"
+          ],
+          "comparison_summary": "Source concept is narrower than target concept for broad mapping.",
+          "evidence_digest": "sha256:66f7b4b1b40f82a7656a54dcc83f21d3a9f90f4a51d9a5b4e0a27f3472a20f3b",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "evidence_seal": "vomev:8173668c3f70f2712ad058ad1b86cd73eda4c86ebd0db1e2f34c4a11d83d1418"
+        }
+      ],
+      "provenance_records": [
+        {
+          "schema": "compose_core.vom_provenance/1",
+          "provenance_id": "prv-1",
+          "mapping_set_id": "vom-d-unknown-stale-version",
+          "mapping_id": "map-1",
+          "recorded_by": "Subject-1",
+          "source_span": "page-1 span-a",
+          "polarity_text": "Mapping provenance verified and bound to declared vocabulary versions.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "provenance_seal": "vompr:38e8270a9ed823e342b1c133a5568e876653e1964934cf72542aae1d7d224861"
+        },
+        {
+          "schema": "compose_core.vom_provenance/1",
+          "provenance_id": "prv-2",
+          "mapping_set_id": "vom-d-unknown-stale-version",
+          "mapping_id": "map-2",
+          "recorded_by": "Subject-1",
+          "source_span": "page-1 span-b",
+          "polarity_text": "Mapping provenance verified and bound to declared vocabulary versions.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "provenance_seal": "vompr:bcb4e954936ee238e1bb31558dbe962216104fcbcbf247acda8c8cb54b9282fe"
+        }
+      ],
+      "unmapped_terms": [],
+      "unknown_terms": [],
+      "stale_records": [
+        {
+          "schema": "compose_core.vom_stale/1",
+          "stale_id": "stl-1",
+          "mapping_set_id": "vom-d-unknown-stale-version",
+          "mapping_id": "map-1",
+          "stale_reason": "target_version_bump",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "stale_seal": "vomsl:7ed76528fbcf8733a12f8b98a061f1f7466c02ec3c72aad85e984c80cab6cd62"
+        },
+        {
+          "schema": "compose_core.vom_stale/1",
+          "stale_id": "stl-2",
+          "mapping_set_id": "vom-d-unknown-stale-version",
+          "mapping_id": "map-2",
+          "stale_reason": "target_version_bump",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "stale_seal": "vomsl:eb841327e1aa2546ccf5f15c105448fb84d6e28c9f06d56be3e1aa08c1b438c7"
+        }
+      ],
+      "cycle_records": [],
+      "no_gaps_claimed": false,
+      "inventory": {
+        "schema": "compose_core.vom_inventory/1",
+        "inventory_id": "inv-1",
+        "mapping_set_id": "vom-d-unknown-stale-version",
+        "inventory_label": null,
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "expected_source_term_ids": [
+          "st-agent",
+          "st-person"
+        ],
+        "expected_target_term_ids": [
+          "tt-person",
+          "tt-thing"
+        ],
+        "expected_source_vocab_ids": [
+          "sv-domain-a"
+        ],
+        "expected_target_vocab_ids": [
+          "tv-schema"
+        ],
+        "expected_mapping_ids": [
+          "map-1",
+          "map-2"
+        ],
+        "expected_evidence_ids": [
+          "ev-1",
+          "ev-2"
+        ],
+        "expected_provenance_ids": [
+          "prv-1",
+          "prv-2"
+        ],
+        "expected_unmapped_ids": [],
+        "expected_unknown_ids": [],
+        "expected_stale_ids": [
+          "stl-1",
+          "stl-2"
+        ],
+        "expected_cycle_ids": [],
+        "declared_source_term_count": 2,
+        "declared_target_term_count": 2,
+        "declared_source_vocab_count": 1,
+        "declared_target_vocab_count": 1,
+        "declared_mapping_count": 2,
+        "declared_evidence_count": 2,
+        "declared_provenance_count": 2,
+        "declared_unmapped_count": 0,
+        "declared_unknown_count": 0,
+        "declared_stale_count": 2,
+        "declared_cycle_count": 0,
+        "expected_source_denominator": 2,
+        "inventory_seal": "vomin:3350e72b04548281364455f4f77a23bfe37beec53b453b3ce329ec957e881d5a"
+      }
+    },
+    {
+      "mapping_set_id": "vom-e-unknown-no-gaps",
+      "surface": "portal_hub",
+      "ontology_record_kind": "ontology_data",
+      "rule_ids": [],
+      "inventory": null,
+      "source_terms": [],
+      "target_terms": [],
+      "source_vocabularies": [],
+      "target_vocabularies": [],
+      "mappings": [],
+      "evidence_records": [],
+      "provenance_records": [],
+      "unmapped_terms": [],
+      "unknown_terms": [],
+      "stale_records": [],
+      "cycle_records": [],
+      "no_gaps_claimed": true
+    },
+    {
+      "mapping_set_id": "vom-f-blocked-label-only-rules-only",
+      "surface": "policy_compile",
+      "ontology_record_kind": "rules_only",
+      "rule_ids": [],
+      "source_terms": [
+        {
+          "schema": "compose_core.vom_source_term/1",
+          "term_id": "st-person",
+          "mapping_set_id": "vom-f-blocked-label-only-rules-only",
+          "term": "Person",
+          "iri": "https://example.org/a/Person",
+          "vocab_id": "sv-domain-a",
+          "vocabulary": "domain-a",
+          "version": "1.0",
+          "definition": "A human individual represented in domain records.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "term_seal": "vomtm:add397b107eade0c099787575fc22095c4b767c6a3ce9b4a051ad2496769dd93"
+        },
+        {
+          "schema": "compose_core.vom_source_term/1",
+          "term_id": "st-agent",
+          "mapping_set_id": "vom-f-blocked-label-only-rules-only",
+          "term": "Agent",
+          "iri": "https://example.org/a/Agent",
+          "vocab_id": "sv-domain-a",
+          "vocabulary": "domain-a",
+          "version": "1.0",
+          "definition": "An entity capable of performing bounded domain actions.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "term_seal": "vomtm:8206b280a8dc9aa798a688e335884bc69f5cadb22938a01bb7f3e107b017ed95"
+        }
+      ],
+      "target_terms": [
+        {
+          "schema": "compose_core.vom_target_term/1",
+          "term_id": "tt-person",
+          "mapping_set_id": "vom-f-blocked-label-only-rules-only",
+          "term": "Person",
+          "iri": "https://schema.org/Person",
+          "vocab_id": "tv-schema",
+          "vocabulary": "schema.org",
+          "version": "26.0",
+          "definition": "A human individual represented in schema records.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "term_seal": "vomtm:0bcf807281a168393d9e52c733398aa2ba10fd8ab47f23e595b93966dbfd6a76"
+        },
+        {
+          "schema": "compose_core.vom_target_term/1",
+          "term_id": "tt-thing",
+          "mapping_set_id": "vom-f-blocked-label-only-rules-only",
+          "term": "Thing",
+          "iri": "https://schema.org/Thing",
+          "vocab_id": "tv-schema",
+          "vocabulary": "schema.org",
+          "version": "26.0",
+          "definition": "A general entity covering domain objects.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "term_seal": "vomtm:836c9307afef9bf545c659ab43ff440046ae3f2a2a421f21d88e80db4edc4401"
+        }
+      ],
+      "source_vocabularies": [
+        {
+          "schema": "compose_core.vom_vocabulary/1",
+          "vocab_id": "sv-domain-a",
+          "mapping_set_id": "vom-f-blocked-label-only-rules-only",
+          "side": "source",
+          "vocabulary": "domain-a",
+          "namespace_iri": "https://example.org/a/",
+          "version": "1.0",
+          "term_ids": [
+            "st-agent",
+            "st-person"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "vocab_seal": "vomvc:715fda1f6cfc4a24f3b4978c66d0c085cd1adab78677fa3f8587a979b45a49d3"
+        }
+      ],
+      "target_vocabularies": [
+        {
+          "schema": "compose_core.vom_vocabulary/1",
+          "vocab_id": "tv-schema",
+          "mapping_set_id": "vom-f-blocked-label-only-rules-only",
+          "side": "target",
+          "vocabulary": "schema.org",
+          "namespace_iri": "https://schema.org/",
+          "version": "26.0",
+          "term_ids": [
+            "tt-person",
+            "tt-thing"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "vocab_seal": "vomvc:0a4fc3ded40dfec010bbcb1ef38ce72a28798e68241b8e591960a6ad82b225b3"
+        }
+      ],
+      "mappings": [
+        {
+          "schema": "compose_core.vom_mapping/1",
+          "mapping_id": "map-1",
+          "mapping_set_id": "vom-f-blocked-label-only-rules-only",
+          "source_term_id": "st-person",
+          "target_term_id": "tt-person",
+          "source_vocab_id": "sv-domain-a",
+          "source_version": "1.0",
+          "target_vocab_id": "tv-schema",
+          "target_version": "26.0",
+          "declared_kind": "exact",
+          "declared_status": "verified",
+          "evidence_id": "ev-1",
+          "provenance_id": "prv-1",
+          "label_similarity_score": 0.98,
+          "polarity_text": "Vocabulary mapping verified from declared definition and property comparison.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "mapping_seal": "vommp:a618b9e87d99851f6c86e9b1abe10120b618cd64467ed7ad7fad16fba97437da"
+        },
+        {
+          "schema": "compose_core.vom_mapping/1",
+          "mapping_id": "map-2",
+          "mapping_set_id": "vom-f-blocked-label-only-rules-only",
+          "source_term_id": "st-agent",
+          "target_term_id": "tt-thing",
+          "source_vocab_id": "sv-domain-a",
+          "source_version": "1.0",
+          "target_vocab_id": "tv-schema",
+          "target_version": "26.0",
+          "declared_kind": "broad",
+          "declared_status": "verified",
+          "evidence_id": "ev-2",
+          "provenance_id": "prv-2",
+          "label_similarity_score": 0.41,
+          "polarity_text": "Vocabulary mapping verified from declared definition and property comparison.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "mapping_seal": "vommp:4a559ee480af2e61a07c620b1c5538f209589ec3463bb40fea0016d6d7905e89"
+        }
+      ],
+      "evidence_records": [
+        {
+          "schema": "compose_core.vom_evidence/1",
+          "evidence_id": "ev-1",
+          "mapping_set_id": "vom-f-blocked-label-only-rules-only",
+          "mapping_id": "map-1",
+          "source_term_id": "st-person",
+          "target_term_id": "tt-person",
+          "comparison_basis": "label_only",
+          "definition_relation": "insufficient",
+          "property_relation": "insufficient",
+          "shared_properties": [],
+          "source_only_properties": [],
+          "target_only_properties": [],
+          "comparison_summary": "Label comparison recorded for candidate mapping.",
+          "evidence_digest": "sha256:e3f21d089edd7462dac8595f5e5b835dc7a538f4d393cafb0c2f14451d4a450d",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "evidence_seal": "vomev:06a6c3e764419f70b754fb87b3d5ddf652909d1dee0370acccbd7a95430a8008"
+        },
+        {
+          "schema": "compose_core.vom_evidence/1",
+          "evidence_id": "ev-2",
+          "mapping_set_id": "vom-f-blocked-label-only-rules-only",
+          "mapping_id": "map-2",
+          "source_term_id": "st-agent",
+          "target_term_id": "tt-thing",
+          "comparison_basis": "definition_and_properties",
+          "definition_relation": "source_narrower_than_target",
+          "property_relation": "source_subset",
+          "shared_properties": [
+            "prop-id"
+          ],
+          "source_only_properties": [],
+          "target_only_properties": [
+            "prop-url"
+          ],
+          "comparison_summary": "Source concept is narrower than target concept for broad mapping.",
+          "evidence_digest": "sha256:66f7b4b1b40f82a7656a54dcc83f21d3a9f90f4a51d9a5b4e0a27f3472a20f3b",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "evidence_seal": "vomev:e88b4f9ca70129b0a32ab539faf846d12e95005c9fc6c6c8e1a28c650c7d6a68"
+        }
+      ],
+      "provenance_records": [
+        {
+          "schema": "compose_core.vom_provenance/1",
+          "provenance_id": "prv-1",
+          "mapping_set_id": "vom-f-blocked-label-only-rules-only",
+          "mapping_id": "map-1",
+          "recorded_by": "Subject-1",
+          "source_span": "page-1 span-a",
+          "polarity_text": "Mapping provenance verified and bound to declared vocabulary versions.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "provenance_seal": "vompr:0a631bb3197c2f598ccea8ccfbe31cbd1dd4131b789a98cde931f8617adf4f5f"
+        },
+        {
+          "schema": "compose_core.vom_provenance/1",
+          "provenance_id": "prv-2",
+          "mapping_set_id": "vom-f-blocked-label-only-rules-only",
+          "mapping_id": "map-2",
+          "recorded_by": "Subject-1",
+          "source_span": "page-1 span-b",
+          "polarity_text": "Mapping provenance verified and bound to declared vocabulary versions.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "provenance_seal": "vompr:91f74c503854063fdb2f3155131efe393fc6419f3a0897a28014b320bdf61aec"
+        }
+      ],
+      "unmapped_terms": [],
+      "unknown_terms": [],
+      "stale_records": [],
+      "cycle_records": [],
+      "no_gaps_claimed": false,
+      "inventory": {
+        "schema": "compose_core.vom_inventory/1",
+        "inventory_id": "inv-1",
+        "mapping_set_id": "vom-f-blocked-label-only-rules-only",
+        "inventory_label": null,
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "expected_source_term_ids": [
+          "st-agent",
+          "st-person"
+        ],
+        "expected_target_term_ids": [
+          "tt-person",
+          "tt-thing"
+        ],
+        "expected_source_vocab_ids": [
+          "sv-domain-a"
+        ],
+        "expected_target_vocab_ids": [
+          "tv-schema"
+        ],
+        "expected_mapping_ids": [
+          "map-1",
+          "map-2"
+        ],
+        "expected_evidence_ids": [
+          "ev-1",
+          "ev-2"
+        ],
+        "expected_provenance_ids": [
+          "prv-1",
+          "prv-2"
+        ],
+        "expected_unmapped_ids": [],
+        "expected_unknown_ids": [],
+        "expected_stale_ids": [],
+        "expected_cycle_ids": [],
+        "declared_source_term_count": 2,
+        "declared_target_term_count": 2,
+        "declared_source_vocab_count": 1,
+        "declared_target_vocab_count": 1,
+        "declared_mapping_count": 2,
+        "declared_evidence_count": 2,
+        "declared_provenance_count": 2,
+        "declared_unmapped_count": 0,
+        "declared_unknown_count": 0,
+        "declared_stale_count": 0,
+        "declared_cycle_count": 0,
+        "expected_source_denominator": 2,
+        "inventory_seal": "vomin:62e26e9792af05cf477ebde89e3fbf87b0819b3c34348c8c32bbc503dfe415bd"
+      }
+    }
+  ]
+}
