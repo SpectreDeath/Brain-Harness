@@ -243,6 +243,7 @@ ALLOWED_RECORD_OPTIONAL_KEYS: frozenset[str] = frozenset(
         "declared_cascade_label",
         "lint_record",
         "inbound_references",
+        "expected_inbound_ref_count",
         "contradiction_evidence",
         "last_verified_at_utc",
     }
@@ -462,6 +463,23 @@ _NEGATIVE_REASON_ANTONYMS: frozenset[str] = frozenset(
         "dangling", "uncleaned", "rejected", "contradicted", "unverified", "unsafe",
     }
 )
+_ACTIVE_PROMO_ANTONYMS: frozenset[str] = _NEGATIVE_REASON_ANTONYMS | frozenset(
+    {"stale", "expired", "missing", "incomplete", "error", "wrong", "flawed"}
+)
+_POSITIVE_CLEAN_WORDS: frozenset[str] = frozenset(
+    {"clean", "consistent", "valid", "verified", "healthy", "fresh", "unchanged"}
+)
+_CONTRADICTION_MARKERS: frozenset[str] = frozenset(
+    {"contradiction", "contradicted", "conflict", "conflicting", "mismatch", "drift", "opposing", "dispute", "inconsistent"}
+)
+_FRESH_WORDS: frozenset[str] = frozenset({"fresh", "current", "recent", "updated", "renewed"})
+_STALE_MARKERS: frozenset[str] = frozenset(
+    {"stale", "age", "aged", "expired", "outdated", "threshold", "exceeded", "old", "retention"}
+)
+_RETAIN_WORDS: frozenset[str] = frozenset({"keep", "retain", "retained", "active", "unarchived"})
+_ARCHIVE_MARKERS: frozenset[str] = frozenset(
+    {"archive", "archived", "retire", "retired", "deprecate", "deprecated", "cleanup", "remove", "removed", "obsolete"}
+)
 _SCOPE_WORDS: frozenset[str] = frozenset({"only", "exclusively", "solely", "strictly"})
 
 
@@ -485,6 +503,15 @@ def compute_text_digest(text: str) -> str:
     return DIGEST_PREFIX + _sha256_hex(text)
 
 
+def compute_lint_digest(body_digest: str, lint_passed: bool, evidence_text: str | None = None) -> str:
+    payload = {
+        "body_digest": body_digest,
+        "lint_passed": lint_passed,
+        "evidence_text": evidence_text or "",
+    }
+    return DIGEST_PREFIX + _sha256_hex(canonical_json(payload))
+
+
 def _norm_key(val: str) -> str:
     return re.sub(r"[\s\-]+", "_", val.strip().lower())
 
@@ -493,7 +520,10 @@ def _is_whole_scope(scope: str | None) -> bool:
     if not scope:
         return False
     norm = _norm_key(scope)
-    if norm in {"all_records", "whole_corpus", "full_corpus", "corpus", "fleet", "whole", "all", "full_run"}:
+    if norm in {
+        "all_records", "whole_corpus", "full_corpus", "corpus", "corpuswide", "corpus_wide",
+        "entire_corpus", "fleet", "whole", "all", "full_run",
+    }:
         return True
     return is_fleet_whole_scope(scope)
 
@@ -703,6 +733,26 @@ def _has_negative_antonym(text: str) -> bool:
     return bool(words & _NEGATIVE_REASON_ANTONYMS)
 
 
+def _reason_antonym_mismatch(text: str, *, from_state: str, to_state: str, trigger: str) -> bool:
+    words = set(_WORD_RE.findall(_fold_text(text)))
+    if to_state == "active" or trigger == "clean_draft_promotion":
+        if words & _ACTIVE_PROMO_ANTONYMS:
+            return True
+    elif trigger in {"archive_cascade", "rollback"}:
+        if words & _NEGATIVE_REASON_ANTONYMS:
+            return True
+    if to_state == "contradicted" or trigger == "contradiction_demotion":
+        if (words & _POSITIVE_CLEAN_WORDS) and not (words & _CONTRADICTION_MARKERS):
+            return True
+    if to_state == "stale" or trigger == "stale_detection":
+        if (words & _FRESH_WORDS) and not (words & _STALE_MARKERS):
+            return True
+    if to_state == "archived" or trigger == "archive_cascade":
+        if (words & _RETAIN_WORDS) and not (words & _ARCHIVE_MARKERS):
+            return True
+    return False
+
+
 def _extract_scope_bindings(text: str) -> tuple[tuple[str, str], ...]:
     words = _WORD_RE.findall(_fold_text(text))
     out: list[tuple[str, str]] = []
@@ -850,6 +900,7 @@ def build_knowledge_record(
     declared_cascade_label: str | None = None,
     lint_record: Mapping[str, Any] | None = None,
     inbound_references: Sequence[Mapping[str, Any]] | None = None,
+    expected_inbound_ref_count: int | None = None,
     contradiction_evidence: str | None = None,
     last_verified_at_utc: str | None = None,
 ) -> dict[str, Any]:
@@ -875,6 +926,10 @@ def build_knowledge_record(
         rec["lint_record"] = dict(lint_record)
     if inbound_references is not None:
         rec["inbound_references"] = [dict(r) for r in inbound_references]
+    if expected_inbound_ref_count is not None:
+        rec["expected_inbound_ref_count"] = _require_strict_int(
+            expected_inbound_ref_count, "record.expected_inbound_ref_count", lo=0, hi=MAX_INBOUND_REFS_HARD
+        )
     if contradiction_evidence is not None:
         rec["contradiction_evidence"] = _require_text(contradiction_evidence, "record.contradiction_evidence", max_len=MAX_TEXT_LEN, allow_empty=True)
     if last_verified_at_utc is not None:
@@ -1074,6 +1129,13 @@ def _validate_record(raw: Any, idx: int, policy: Mapping[str, Any]) -> tuple[dic
     if lv is not None:
         parse_iso_utc(lv, f"records[{idx}].last_verified_at_utc")
 
+    exp_inb = _require_opt_int(
+        raw.get("expected_inbound_ref_count"),
+        f"records[{idx}].expected_inbound_ref_count",
+        lo=0,
+        hi=policy["max_inbound_refs_per_record"],
+    )
+
     seal = raw["record_seal"]
     unsealed = seal is None
     forged = False
@@ -1095,6 +1157,7 @@ def _validate_record(raw: Any, idx: int, policy: Mapping[str, Any]) -> tuple[dic
             "declared_cascade_label": _require_opt_text(raw.get("declared_cascade_label"), f"records[{idx}].declared_cascade_label", max_len=128),
             "lint_record": lint,
             "inbound_references": refs,
+            "expected_inbound_ref_count": exp_inb,
             "contradiction_evidence": _require_opt_text(raw.get("contradiction_evidence"), f"records[{idx}].contradiction_evidence", max_len=MAX_TEXT_LEN),
             "last_verified_at_utc": lv,
             "record_seal": seal,
@@ -1348,6 +1411,7 @@ def evaluate_knowledge_lifecycle(
             expected_record_ids = seen_exp
 
     # Inventory weakening check against reference_inventory.
+    ref_inv_valid = False
     if reference_inventory is not None:
         ref_norm, ref_unsealed, ref_forged = _validate_corpus(reference_inventory, eff_policy, "reference_inventory")
         if ref_unsealed:
@@ -1356,6 +1420,7 @@ def evaluate_knowledge_lifecycle(
         if ref_forged:
             refusals.append("forged_corpus_seal_refused")
             contradictions.append("forged_reference_inventory_seal")
+        ref_inv_valid = not ref_unsealed and not ref_forged
         if ref_norm["expected_record_ids"] is not None:
             dropped = sorted(set(ref_norm["expected_record_ids"]) - expected_record_ids)
             if dropped:
@@ -1397,7 +1462,13 @@ def evaluate_knowledge_lifecycle(
     norm_records = [_validate_record(r, i, eff_policy) for i, r in enumerate(raw_records)]
     norm_records.sort(key=lambda item: item[0]["record_id"])
     norm_transitions = [_validate_transition(t, i) for i, t in enumerate(raw_transitions)]
-    norm_transitions.sort(key=lambda item: (item[0]["recorded_at_utc"], item[0]["transition_id"]))
+    norm_transitions.sort(
+        key=lambda item: (
+            item[0]["recorded_at_utc"],
+            1 if item[0]["trigger"] == "rollback" else 0,
+            item[0]["transition_id"],
+        )
+    )
 
     # Legitimately empty inventory control (declared 0 expected, no favourable claim).
     legit_empty_inventory = (
@@ -1461,11 +1532,21 @@ def evaluate_knowledge_lifecycle(
             contradictions.append("whole_scope_missing_records_denominator")
 
     if expected_record_ids:
+        if decl_total_records is not None and decl_total_records < len(expected_record_ids):
+            refusals.append(
+                "subset_presented_whole_refused" if is_whole_claim else "inventory_weakened_refused"
+            )
+            contradictions.append(
+                f"declared_total_records_below_expected:{decl_total_records}<{len(expected_record_ids)}"
+            )
         missing_recs = sorted(expected_record_ids - set(unique_records.keys()))
         extra_recs = sorted(set(unique_records.keys()) - expected_record_ids)
         if missing_recs:
             caveats.append(f"record_inventory_missing:{','.join(missing_recs)}")
             reasons.append("record_inventory_mismatch")
+            if is_whole_claim:
+                refusals.append("subset_presented_whole_refused")
+                contradictions.append(f"subset_presented_whole_missing:{','.join(missing_recs)}")
         if extra_recs:
             refusals.append("ghost_record_refused")
             contradictions.append(f"record_inventory_unexpected:{','.join(extra_recs)}")
@@ -1485,6 +1566,7 @@ def evaluate_knowledge_lifecycle(
     transition_audits: list[dict[str, Any]] = []
     record_has_blocked_tr: set[str] = set()
     record_has_unknown_tr: set[str] = set()
+    last_transition_by_record: dict[str, tuple[dict[str, Any], datetime]] = {}
 
     for tr, t_unsealed, t_forged in norm_transitions:
         tid = tr["transition_id"]
@@ -1599,11 +1681,28 @@ def evaluate_knowledge_lifecycle(
                 caveats.append(f"ambiguous_reason_polarity:{red_tid}")
                 reasons.append("ambiguous_polarity_present")
                 findings.append("ambiguous_reason_polarity")
-            if trig in {"clean_draft_promotion", "archive_cascade", "rollback"} and _has_negative_antonym(reason_txt):
+            if _reason_antonym_mismatch(reason_txt, from_state=f_st, to_state=t_st, trigger=trig):
                 tr_blocked = True
                 refusals.append("contradictory_reason_antonym_refused")
                 contradictions.append(f"contradictory_reason_antonym:{red_tid}")
                 findings.append("contradictory_reason_antonym")
+
+        # Per-record transition chain binding & timestamp monotonicity.
+        tr_dt = parse_iso_utc(tr["recorded_at_utc"], f"transition.{red_tid}.recorded_at_utc")
+        prev_entry = last_transition_by_record.get(rec_id)
+        if prev_entry is not None:
+            prev_tr, prev_dt = prev_entry
+            if tr_dt < prev_dt:
+                tr_blocked = True
+                refusals.append("non_monotonic_transition_timestamp_refused")
+                contradictions.append(f"non_monotonic_transition_timestamp:{red_tid}")
+                findings.append("non_monotonic_transition_timestamp")
+            if prev_tr["to_state"] != f_st:
+                tr_blocked = True
+                refusals.append("unchained_transition_refused")
+                contradictions.append(f"unchained_transition:{red_tid}:{prev_tr['to_state']}!={f_st}")
+                findings.append("unchained_transition")
+        last_transition_by_record[rec_id] = (tr, tr_dt)
 
         # Legal transition check & rollback undoability.
         legal = (f_st, t_st) in LEGAL_TRANSITION_SET
@@ -1630,7 +1729,14 @@ def evaluate_knowledge_lifecycle(
                 and rb_ref in transition_by_id
             ):
                 prior_tr = transition_by_id[rb_ref]
-                if (
+                prior_dt = parse_iso_utc(prior_tr["recorded_at_utc"], f"transition.{rb_ref}.recorded_at_utc")
+                if tr_dt < prior_dt:
+                    unundoable_rollback_count += 1
+                    tr_blocked = True
+                    refusals.append("non_monotonic_transition_timestamp_refused")
+                    contradictions.append(f"rollback_before_target:{red_tid}")
+                    findings.append("non_monotonic_transition_timestamp")
+                elif (
                     prior_tr["record_id"] == rec_id
                     and prior_tr["prior_state"] == t_st
                     and prior_tr["content_snapshot_digest"] == rest_dig
@@ -1688,27 +1794,72 @@ def evaluate_knowledge_lifecycle(
                     contradictions.append(f"contradictory_evidence_antonym:{red_tid}")
                     findings.append("contradictory_evidence_antonym")
 
+        if trig == "stale_detection" and rec_id in unique_records:
+            if unique_records[rec_id]["age_seconds"] <= eff_policy["max_active_age_seconds"]:
+                tr_blocked = True
+                refusals.append("stale_detection_below_age_bound_refused")
+                contradictions.append(f"stale_detection_below_age_bound:{red_tid}")
+                findings.append("stale_detection_below_age_bound")
+
         if trig == "clean_draft_promotion" or (f_st == "draft" and t_st == "active"):
             auto_promotion_count += 1
-            lint = tr["lint_record"] or (unique_records[rec_id]["lint_record"] if rec_id in unique_records else None)
+            rec_obj = unique_records.get(rec_id)
+            rec_lint = rec_obj["lint_record"] if rec_obj is not None else None
+            lint = tr["lint_record"] or rec_lint
             if lint is None or not lint["lint_passed"] or not lint["lint_digest"] or not _SHA256_RE.match(lint["lint_digest"]):
                 blocked_auto_promotion_count += 1
                 tr_blocked = True
                 refusals.append("auto_promotion_without_clean_lint_refused")
                 contradictions.append(f"auto_promotion_without_clean_lint:{red_tid}")
                 findings.append("auto_promotion_without_clean_lint")
-            elif lint["evidence_text"]:
-                lp = analyze_text_polarity(lint["evidence_text"])
-                if lp in {"negated", "degenerate"} or _has_negative_antonym(lint["evidence_text"]):
+            else:
+                # Recompute and bind lint_digest against target record body digest (or transition snapshot).
+                allowed_digests: set[str] = set()
+                if rec_obj is not None and rec_obj["body_digest"] is not None:
+                    allowed_digests.add(compute_lint_digest(rec_obj["body_digest"], lint["lint_passed"], lint["evidence_text"]))
+                if snap_ok and snap is not None:
+                    allowed_digests.add(compute_lint_digest(snap, lint["lint_passed"], lint["evidence_text"]))
+                if lint["lint_digest"] not in allowed_digests:
+                    blocked_auto_promotion_count += 1
+                    tr_blocked = True
+                    refusals.append("lint_digest_mismatch_refused")
+                    contradictions.append(f"lint_digest_mismatch:{red_tid}")
+                    findings.append("lint_digest_mismatch")
+                if not lint["evidence_text"] or not lint["evidence_text"].strip():
                     blocked_auto_promotion_count += 1
                     tr_blocked = True
                     refusals.append("auto_promotion_without_clean_lint_refused")
-                    contradictions.append(f"lint_evidence_contradicts_clean:{red_tid}")
-                    findings.append("lint_evidence_contradicts_clean")
-                elif lp == "ambiguous":
-                    ambiguous_polarity_count += 1
-                    tr_unknown = True
-                    findings.append("lint_evidence_ambiguous_polarity")
+                    contradictions.append(f"missing_lint_evidence:{red_tid}")
+                    findings.append("missing_lint_evidence")
+                else:
+                    lp = analyze_text_polarity(lint["evidence_text"])
+                    if lp == "negated":
+                        negated_text_count += 1
+                        blocked_auto_promotion_count += 1
+                        tr_blocked = True
+                        refusals.append("negated_reason_or_evidence_refused")
+                        contradictions.append(f"lint_evidence_contradicts_clean:{red_tid}")
+                        findings.append("lint_evidence_contradicts_clean")
+                    elif lp == "degenerate" or _has_negative_antonym(lint["evidence_text"]):
+                        blocked_auto_promotion_count += 1
+                        tr_blocked = True
+                        refusals.append("auto_promotion_without_clean_lint_refused")
+                        contradictions.append(f"lint_evidence_contradicts_clean:{red_tid}")
+                        findings.append("lint_evidence_contradicts_clean")
+                    elif lp == "ambiguous":
+                        ambiguous_polarity_count += 1
+                        tr_unknown = True
+                        findings.append("lint_evidence_ambiguous_polarity")
+            # Record-level negated lint evidence must never be bypassed by a clean transition lint override.
+            if tr["lint_record"] is not None and rec_lint is not None and rec_lint["evidence_text"]:
+                rlp = analyze_text_polarity(rec_lint["evidence_text"])
+                if rlp == "negated":
+                    negated_text_count += 1
+                    blocked_auto_promotion_count += 1
+                    tr_blocked = True
+                    refusals.append("negated_reason_or_evidence_refused")
+                    contradictions.append(f"record_lint_evidence_negated:{red_tid}")
+                    findings.append("record_lint_evidence_negated")
 
         if tr_blocked:
             record_has_blocked_tr.add(rec_id)
@@ -1790,6 +1941,13 @@ def evaluate_knowledge_lifecycle(
             contradictions.append(f"body_digest_mismatch:{red_rid}")
             r_findings.append("body_digest_mismatch")
 
+        body_degenerate = _is_degenerate_text(rec["body_text"])
+        if body_degenerate:
+            r_blocked = True
+            refusals.append("degenerate_body_refused")
+            contradictions.append(f"degenerate_body:{red_rid}")
+            r_findings.append("degenerate_body_text")
+
         raw_state = rec["state"]
         if raw_state not in LIFECYCLE_STATES:
             unknown_state_count += 1
@@ -1816,7 +1974,22 @@ def evaluate_knowledge_lifecycle(
                 state_derived = "stale"
                 caveats.append(f"shape_demoted_to_stale:{red_rid}")
                 r_findings.append("shape_demoted_stale")
+            elif raw_state == "stale" and rec["age_seconds"] <= eff_policy["max_active_age_seconds"]:
+                r_blocked = True
+                refusals.append("stale_below_age_bound_refused")
+                contradictions.append(f"stale_verdict_below_age_bound:{red_rid}")
+                r_findings.append("stale_below_age_bound")
             state_counts[state_derived] += 1
+
+        # Verify record's terminal transition state chains to record's current state.
+        last_tr_entry = last_transition_by_record.get(rid)
+        if last_tr_entry is not None and raw_state in LIFECYCLE_STATES:
+            last_tr, _ = last_tr_entry
+            if last_tr["to_state"] != raw_state:
+                r_blocked = True
+                refusals.append("transition_state_mismatch_refused")
+                contradictions.append(f"transition_state_mismatch:{red_rid}:{last_tr['to_state']}!={raw_state}")
+                r_findings.append("transition_state_mismatch")
 
         # Declared state label vs derived state contradiction.
         if rec["declared_state_label"] is not None:
@@ -1831,17 +2004,55 @@ def evaluate_knowledge_lifecycle(
                 contradictions.append(f"record_declared_state_mismatch:{red_rid}:{dl_norm}!={state_derived}")
 
         lint = rec["lint_record"]
+        lint_digest_ok = False
+        lint_ev_ok = False
+        if lint is not None:
+            expected_lint_dig = compute_lint_digest(comp_dig, lint["lint_passed"], lint["evidence_text"])
+            lint_digest_ok = bool(lint["lint_digest"] and lint["lint_digest"] == expected_lint_dig)
+            if not lint_digest_ok:
+                r_blocked = True
+                refusals.append("lint_digest_mismatch_refused")
+                contradictions.append(f"record_lint_digest_mismatch:{red_rid}")
+                r_findings.append("lint_digest_mismatch")
+            if lint["evidence_text"] and lint["evidence_text"].strip():
+                lp = analyze_text_polarity(lint["evidence_text"])
+                if lp == "negated":
+                    negated_text_count += 1
+                    r_blocked = True
+                    refusals.append("negated_reason_or_evidence_refused")
+                    contradictions.append(f"record_lint_evidence_negated:{red_rid}")
+                    r_findings.append("record_lint_evidence_negated")
+                elif lp == "degenerate":
+                    r_blocked = True
+                    refusals.append("degenerate_evidence_refused")
+                    contradictions.append(f"record_lint_evidence_degenerate:{red_rid}")
+                    r_findings.append("record_lint_evidence_degenerate")
+                elif lp == "ambiguous":
+                    ambiguous_polarity_count += 1
+                    r_unknown = True
+                    r_findings.append("record_lint_evidence_ambiguous")
+                elif _has_negative_antonym(lint["evidence_text"]):
+                    r_blocked = True
+                    refusals.append("contradictory_evidence_antonym_refused")
+                    contradictions.append(f"record_lint_evidence_antonym:{red_rid}")
+                    r_findings.append("record_lint_evidence_antonym")
+                else:
+                    lint_ev_ok = True
+            else:
+                r_unknown = True
+                r_findings.append("missing_record_lint_evidence")
+
         lint_clean = bool(
-            lint is not None
+            not body_degenerate
+            and lint is not None
             and lint["lint_passed"]
-            and lint["lint_digest"]
-            and _SHA256_RE.match(lint["lint_digest"])
-            and (not lint["evidence_text"] or (analyze_text_polarity(lint["evidence_text"]) == "affirmed" and not _has_negative_antonym(lint["evidence_text"])))
+            and lint_digest_ok
+            and lint_ev_ok
         )
 
-        # Eligibility strictly derived by shape (default active + stale, stale flagged).
+        # Eligibility strictly derived by shape (default active + stale, stale flagged); degenerate body never eligible.
         stale_flagged = state_derived == "stale"
-        is_eligible = state_derived in eff_eligible_states
+        is_eligible = state_derived in eff_eligible_states and not body_degenerate
         if is_eligible:
             eligible_surfs = list(ELIGIBILITY_SURFACES)
             excluded_surfs: list[str] = []
@@ -1873,9 +2084,11 @@ def evaluate_knowledge_lifecycle(
         rec_cleaned = 0
         rec_dangling = 0
         rec_ghost = 0
+        rec_self_ref = 0
         cascade_status = "not_applicable"
         if state_derived == "archived":
             refs = rec["inbound_references"]
+            exp_inb = rec["expected_inbound_ref_count"]
             if refs is None:
                 r_unknown = True
                 cascade_status = "unknown_missing_inventory"
@@ -1914,6 +2127,12 @@ def evaluate_knowledge_lifecycle(
                         refusals.append("out_of_inventory_ref_status_refused")
                         contradictions.append(f"unknown_ref_status:{red_rid}:{rf_stat}")
                         rec_dangling += 1
+                    elif rf_src == rid:
+                        # Self-reference NEVER counts as cleaned inbound!
+                        rec_self_ref += 1
+                        r_unknown = True
+                        reasons.append("self_inbound_reference_excluded")
+                        r_findings.append("self_inbound_reference_excluded")
                     elif rf_stat == "ghost" or rf_src not in unique_records:
                         # Ghost references are ALWAYS counted dangling, never cleaned!
                         rec_ghost += 1
@@ -1924,11 +2143,31 @@ def evaluate_knowledge_lifecycle(
                     else:
                         rec_cleaned += 1
 
+                observed_non_self = rec_cleaned + rec_dangling
                 if rec_dangling > 0:
                     cascade_status = "partial_dangling"
                     has_partial_dangling = True
                     caveats.append(f"archive_cascade_dangling:{red_rid}:dangling={rec_dangling}")
                     reasons.append("archive_cascade_dangling")
+                elif rec_self_ref > 0:
+                    cascade_status = "unknown_self_reference_only" if observed_non_self == 0 else "unknown_self_reference_present"
+                    r_unknown = True
+                    reasons.append("empty_or_self_only_archive_inbound_inventory")
+                elif observed_non_self == 0:
+                    if exp_inb == 0 and ref_inv_valid:
+                        cascade_status = "cleaned_complete"
+                    elif exp_inb == 0:
+                        cascade_status = "unknown_declared_zero_unverified"
+                        r_unknown = True
+                        reasons.append("archive_declared_zero_without_reference_inventory")
+                    else:
+                        cascade_status = "unknown_empty_inventory"
+                        r_unknown = True
+                        reasons.append("empty_or_self_only_archive_inbound_inventory")
+                elif exp_inb is not None and observed_non_self != exp_inb:
+                    cascade_status = "unknown_inventory_mismatch"
+                    r_unknown = True
+                    reasons.append("archive_inbound_count_mismatch")
                 else:
                     cascade_status = "cleaned_complete"
 

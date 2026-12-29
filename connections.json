@@ -512,7 +512,7 @@
       "ref": "conn:portal-hub-knowledge-lifecycle-manifest-json",
       "kind": "json",
       "path": "harness-portal-hub/fixtures/knowledge_lifecycle_manifest.json",
-      "expected_sha256": "7912843bc833fa7509489d7fc8213fd33ec0885e4afbee536b43b010eda8dd14",
+      "expected_sha256": "e636e17d144d9c778158dc788fdeb490d4dd671feeee83d72cd578355c525d0c",
       "read_only": true,
       "bound_at_utc": "2026-12-29T14:00:00Z",
       "description": "Synthadoc #2 synthetic generic-label 5-state knowledge lifecycle + retrieval eligibility manifest (8 cases across portal_hub, model_gateway, and policy_compile surfaces)."

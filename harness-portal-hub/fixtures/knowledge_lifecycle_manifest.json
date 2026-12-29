@@ -70,10 +70,10 @@
           "age_seconds": 600,
           "lint_record": {
             "lint_passed": true,
-            "lint_digest": "sha256:276566eb1792c251dd8f03b6311582b8b61b6f53ea3ea7d17e9b1e0b901d851a",
+            "lint_digest": "sha256:8b63a6baca0bdc726d92c862e06217b7e58f0562216b183049e5fd9ef2692ee0",
             "evidence_text": "Schema and link lint passed cleanly for Subject-1."
           },
-          "record_seal": "klcrc:793fc00896987035483723bb2036f33775d96c05f704912b31edfabd3fb82f59"
+          "record_seal": "klcrc:372e3dc3a11e79aec71bace86837e5dc756c679943f1392f5265f3d1e836c13f"
         },
         {
           "schema": "knowledge_lifecycle.record/1",
@@ -145,10 +145,10 @@
           "trigger_evidence": "Clean lint pass verified for Subject-1.",
           "lint_record": {
             "lint_passed": true,
-            "lint_digest": "sha256:276566eb1792c251dd8f03b6311582b8b61b6f53ea3ea7d17e9b1e0b901d851a",
+            "lint_digest": "sha256:8b63a6baca0bdc726d92c862e06217b7e58f0562216b183049e5fd9ef2692ee0",
             "evidence_text": "Schema and link lint passed cleanly for Subject-1."
           },
-          "transition_seal": "klctr:b80d848e81e943c4d045cdc12fe992bf0577564b62a2a940a0bcc2cfb4a23e1d"
+          "transition_seal": "klctr:246252592bf645c9c0846201d9e4c739fa9143d3a2fe7b14a6199647bdedd88a"
         },
         {
           "schema": "knowledge_lifecycle.transition/1",
@@ -239,17 +239,12 @@
           "schema": "knowledge_lifecycle.record/1",
           "record_id": "rec-1",
           "run_id": "run-b-complete-undoable-rollback",
-          "body_text": "Active specification record for Subject-1.",
-          "body_digest": "sha256:b25e67d99522ac3d300e7d95a873fcab8d000c22031a9b05ef76d374a20f87c6",
-          "state": "active",
+          "body_text": "Draft body for Subject-1.",
+          "body_digest": "sha256:3d637427d5b1aec76897b793f886195a20939ae7b047702452c6496782fedc19",
+          "state": "draft",
           "recorded_at_utc": "2026-12-29T13:30:00Z",
           "age_seconds": 600,
-          "lint_record": {
-            "lint_passed": true,
-            "lint_digest": "sha256:276566eb1792c251dd8f03b6311582b8b61b6f53ea3ea7d17e9b1e0b901d851a",
-            "evidence_text": "Schema and link lint passed cleanly for Subject-1."
-          },
-          "record_seal": "klcrc:566bd9206102fbb760e8e1cb6fa62936c737717de89ac8df552525b9876f1e76"
+          "record_seal": "klcrc:f1e37e09ec1b303b7bc337cfe6a57491288c697a1368aa9841de13b407a0b7d4"
         },
         {
           "schema": "knowledge_lifecycle.record/1",
@@ -321,10 +316,10 @@
           "trigger_evidence": "Clean lint pass verified for Subject-1.",
           "lint_record": {
             "lint_passed": true,
-            "lint_digest": "sha256:276566eb1792c251dd8f03b6311582b8b61b6f53ea3ea7d17e9b1e0b901d851a",
+            "lint_digest": "sha256:8c73f13378ce8e405021f0ed0d93a050449517b15cf74f83ad9e776b60547c67",
             "evidence_text": "Schema and link lint passed cleanly for Subject-1."
           },
-          "transition_seal": "klctr:744d04da195eb9b89c962ba9b251efc380b3b6e169db368dca24a5940c683786"
+          "transition_seal": "klctr:358e7ba32d61d82848cea97126b42fb75ad4181c1f80624e436161854c0e69a6"
         },
         {
           "schema": "knowledge_lifecycle.transition/1",
@@ -439,10 +434,10 @@
           "age_seconds": 600,
           "lint_record": {
             "lint_passed": true,
-            "lint_digest": "sha256:276566eb1792c251dd8f03b6311582b8b61b6f53ea3ea7d17e9b1e0b901d851a",
+            "lint_digest": "sha256:8b63a6baca0bdc726d92c862e06217b7e58f0562216b183049e5fd9ef2692ee0",
             "evidence_text": "Schema and link lint passed cleanly for Subject-1."
           },
-          "record_seal": "klcrc:8c58f3a09ca17cd5aeea139eee52d6768028306be49f43b491b5e8ca69698dff"
+          "record_seal": "klcrc:2b2b6f0f71fa70d86511efaf0e1e0b5e8314714a14f580b6b7b13aa2cbd9b323"
         },
         {
           "schema": "knowledge_lifecycle.record/1",
@@ -521,10 +516,10 @@
           "trigger_evidence": "Clean lint pass verified for Subject-1.",
           "lint_record": {
             "lint_passed": true,
-            "lint_digest": "sha256:276566eb1792c251dd8f03b6311582b8b61b6f53ea3ea7d17e9b1e0b901d851a",
+            "lint_digest": "sha256:8b63a6baca0bdc726d92c862e06217b7e58f0562216b183049e5fd9ef2692ee0",
             "evidence_text": "Schema and link lint passed cleanly for Subject-1."
           },
-          "transition_seal": "klctr:33fa330e0b3b7d6cdfc6c581f74ebdde135c4a742d4645f8a7344cf7d5ec2d89"
+          "transition_seal": "klctr:1a98c00914b46744b06ebeaa9b5c3b11596552c313f254c58bc20ae4bed9b0fb"
         },
         {
           "schema": "knowledge_lifecycle.transition/1",
@@ -622,10 +617,10 @@
           "age_seconds": 600,
           "lint_record": {
             "lint_passed": true,
-            "lint_digest": "sha256:276566eb1792c251dd8f03b6311582b8b61b6f53ea3ea7d17e9b1e0b901d851a",
+            "lint_digest": "sha256:8b63a6baca0bdc726d92c862e06217b7e58f0562216b183049e5fd9ef2692ee0",
             "evidence_text": "Schema and link lint passed cleanly for Subject-1."
           },
-          "record_seal": "klcrc:e6dd42490e1e24669af9dde0388c100371ffd181d8c912807f7f757bb66e3b61"
+          "record_seal": "klcrc:035bbb3f3742c308aea537ef29623bebdfdcd8019927614a94f1ce2ca2944371"
         },
         {
           "schema": "knowledge_lifecycle.record/1",
@@ -697,10 +692,10 @@
           "trigger_evidence": "Clean lint pass verified for Subject-1.",
           "lint_record": {
             "lint_passed": true,
-            "lint_digest": "sha256:276566eb1792c251dd8f03b6311582b8b61b6f53ea3ea7d17e9b1e0b901d851a",
+            "lint_digest": "sha256:8b63a6baca0bdc726d92c862e06217b7e58f0562216b183049e5fd9ef2692ee0",
             "evidence_text": "Schema and link lint passed cleanly for Subject-1."
           },
-          "transition_seal": "klctr:b6fdfa1defaf15c33c40c16fa21f0431e0acd4ee44d984b15c1664cae4d837fe"
+          "transition_seal": "klctr:fce76d37b0455bdbdb874e0996c995617c0c45639bfcc69927c51dde5f3908c1"
         },
         {
           "schema": "knowledge_lifecycle.transition/1",
@@ -798,10 +793,10 @@
           "age_seconds": 600,
           "lint_record": {
             "lint_passed": true,
-            "lint_digest": "sha256:276566eb1792c251dd8f03b6311582b8b61b6f53ea3ea7d17e9b1e0b901d851a",
+            "lint_digest": "sha256:8b63a6baca0bdc726d92c862e06217b7e58f0562216b183049e5fd9ef2692ee0",
             "evidence_text": "Schema and link lint passed cleanly for Subject-1."
           },
-          "record_seal": "klcrc:68011946bdadbfaa5cd67be943fdc813349544829e195ad852b3a70b33420cc2"
+          "record_seal": "klcrc:14038087cc90f8f9907ecbf419a6fd378ce245bf1744c830228883ab47ebdd39"
         },
         {
           "schema": "knowledge_lifecycle.record/1",
@@ -864,10 +859,10 @@
           "trigger_evidence": "Clean lint pass verified for Subject-1.",
           "lint_record": {
             "lint_passed": true,
-            "lint_digest": "sha256:276566eb1792c251dd8f03b6311582b8b61b6f53ea3ea7d17e9b1e0b901d851a",
+            "lint_digest": "sha256:8b63a6baca0bdc726d92c862e06217b7e58f0562216b183049e5fd9ef2692ee0",
             "evidence_text": "Schema and link lint passed cleanly for Subject-1."
           },
-          "transition_seal": "klctr:8d387245c5e4319286dea77940eee1450bd8e2696fc7c6e1a0bc3602ef0cd31a"
+          "transition_seal": "klctr:b97b66f39b69b6e83c09ba289cbc75c0b01211f1f6f1d4bdc9dd6c99195b8f2d"
         },
         {
           "schema": "knowledge_lifecycle.transition/1",
@@ -965,10 +960,10 @@
           "age_seconds": 600,
           "lint_record": {
             "lint_passed": true,
-            "lint_digest": "sha256:276566eb1792c251dd8f03b6311582b8b61b6f53ea3ea7d17e9b1e0b901d851a",
+            "lint_digest": "sha256:8b63a6baca0bdc726d92c862e06217b7e58f0562216b183049e5fd9ef2692ee0",
             "evidence_text": "Schema and link lint passed cleanly for Subject-1."
           },
-          "record_seal": "klcrc:507dc164ffa33791275af68c197c2e076d444c320f202f9ec3d615c8bf6c1a96"
+          "record_seal": "klcrc:713b138e4836d49b5d137ebd50dcc6533697d6406bd4810dc046482755623021"
         },
         {
           "schema": "knowledge_lifecycle.record/1",
@@ -1040,10 +1035,10 @@
           "trigger_evidence": "Clean lint pass verified for Subject-1.",
           "lint_record": {
             "lint_passed": true,
-            "lint_digest": "sha256:276566eb1792c251dd8f03b6311582b8b61b6f53ea3ea7d17e9b1e0b901d851a",
+            "lint_digest": "sha256:8b63a6baca0bdc726d92c862e06217b7e58f0562216b183049e5fd9ef2692ee0",
             "evidence_text": "Schema and link lint passed cleanly for Subject-1."
           },
-          "transition_seal": "klctr:509fc4ab8f48cf05853da0708a705b27d0974b0b734face5888519fc5d8720e5"
+          "transition_seal": "klctr:109c408aab90e415c242389903bb646d89ea982453a22d9b32ae4e1841d945ff"
         },
         {
           "schema": "knowledge_lifecycle.transition/1",
@@ -1322,10 +1317,10 @@
           "age_seconds": 600,
           "lint_record": {
             "lint_passed": true,
-            "lint_digest": "sha256:276566eb1792c251dd8f03b6311582b8b61b6f53ea3ea7d17e9b1e0b901d851a",
+            "lint_digest": "sha256:8b63a6baca0bdc726d92c862e06217b7e58f0562216b183049e5fd9ef2692ee0",
             "evidence_text": "Schema and link lint passed cleanly for Subject-1."
           },
-          "record_seal": "klcrc:4ba319fbc6ae6a1503e004fb42e073a45ba5d142c3f8626668f54d073f5bbb97"
+          "record_seal": "klcrc:62c25736b56033298687b07a117ac08fbc52a5ef18bebc614cb47ae1baf4518a"
         },
         {
           "schema": "knowledge_lifecycle.record/1",
@@ -1397,10 +1392,10 @@
           "trigger_evidence": "Clean lint pass verified for Subject-1.",
           "lint_record": {
             "lint_passed": true,
-            "lint_digest": "sha256:276566eb1792c251dd8f03b6311582b8b61b6f53ea3ea7d17e9b1e0b901d851a",
+            "lint_digest": "sha256:8b63a6baca0bdc726d92c862e06217b7e58f0562216b183049e5fd9ef2692ee0",
             "evidence_text": "Schema and link lint passed cleanly for Subject-1."
           },
-          "transition_seal": "klctr:b510b2cf5047f9f11f89aedd3deb9280a9453e6fc1999b3cd793f2d36c7577e0"
+          "transition_seal": "klctr:776c7cb2bde77b4b35f13919b8fdae53e82492b426ac2961b9dec796c6c5da48"
         },
         {
           "schema": "knowledge_lifecycle.transition/1",

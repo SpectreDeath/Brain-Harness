@@ -11,10 +11,18 @@ T_REC = "2026-12-29T13:30:00Z"
 T_REC_2 = "2026-12-29T13:35:00Z"
 T_REC_3 = "2026-12-29T13:40:00Z"
 
+_ACTIVE_REC1_BODY = "Active specification record for Subject-1."
+_DRAFT_REC1_BODY = "Draft body for Subject-1."
+_CLEAN_LINT_EV = "Schema and link lint passed cleanly for Subject-1."
 CLEAN_LINT = {
     "lint_passed": True,
-    "lint_digest": klc.compute_text_digest("lint-ok-v1"),
-    "evidence_text": "Schema and link lint passed cleanly for Subject-1.",
+    "lint_digest": klc.compute_lint_digest(klc.compute_text_digest(_ACTIVE_REC1_BODY), True, _CLEAN_LINT_EV),
+    "evidence_text": _CLEAN_LINT_EV,
+}
+DRAFT_CLEAN_LINT = {
+    "lint_passed": True,
+    "lint_digest": klc.compute_lint_digest(klc.compute_text_digest(_DRAFT_REC1_BODY), True, _CLEAN_LINT_EV),
+    "evidence_text": _CLEAN_LINT_EV,
 }
 
 
@@ -130,9 +138,20 @@ def make_knowledge_lifecycle_manifest() -> dict[str, Any]:
 
     # Case B: honest complete with undoable rollback (pre-rollback snapshot + prior ref).
     rid_b = "run-b-complete-undoable-rollback"
+    recs_b = _base_records(rid_b)
+    recs_b[0] = _rec("rec-1", rid_b, _DRAFT_REC1_BODY, "draft")
     tr_b = _base_transitions(rid_b)
-    draft_dig = klc.compute_text_digest("Draft body for Subject-1.")
-    active_dig = klc.compute_text_digest("Active specification record for Subject-1.")
+    tr_b[0] = _tr(
+        "tr-1", rid_b, "rec-1", "draft", "active",
+        trigger="clean_draft_promotion",
+        reason="Draft promoted after clean lint check.",
+        body_text=_DRAFT_REC1_BODY,
+        trigger_evidence="Clean lint pass verified for Subject-1.",
+        lint_record=DRAFT_CLEAN_LINT,
+        recorded_at_utc=T_REC,
+    )
+    draft_dig = klc.compute_text_digest(_DRAFT_REC1_BODY)
+    active_dig = klc.compute_text_digest(_ACTIVE_REC1_BODY)
     tr_b.append(
         _tr(
             "tr-rb1", rid_b, "rec-1", "active", "draft",
@@ -149,7 +168,7 @@ def make_knowledge_lifecycle_manifest() -> dict[str, Any]:
         "run_id": rid_b,
         "surface": "model_gateway",
         "corpus_inventory": _corp(rid_b, ids_5, 4),
-        "records": _base_records(rid_b),
+        "records": recs_b,
         "transitions": tr_b,
     }
 

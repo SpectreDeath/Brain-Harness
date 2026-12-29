@@ -24,10 +24,18 @@ T_REC_3 = "2026-12-29T13:40:00Z"
 T_OLD = "2026-12-20T00:00:00Z"
 T_FUT = "2026-12-30T00:00:00Z"
 
+_ACTIVE_REC1_BODY = "Active specification record for Subject-1."
+_DRAFT_REC1_BODY = "Draft body for Subject-1."
+_CLEAN_LINT_EV = "Schema and link lint passed cleanly for Subject-1."
 CLEAN_LINT = {
     "lint_passed": True,
-    "lint_digest": klc.compute_text_digest("lint-ok-v1"),
-    "evidence_text": "Schema and link lint passed cleanly for Subject-1.",
+    "lint_digest": klc.compute_lint_digest(klc.compute_text_digest(_ACTIVE_REC1_BODY), True, _CLEAN_LINT_EV),
+    "evidence_text": _CLEAN_LINT_EV,
+}
+DRAFT_CLEAN_LINT = {
+    "lint_passed": True,
+    "lint_digest": klc.compute_lint_digest(klc.compute_text_digest(_DRAFT_REC1_BODY), True, _CLEAN_LINT_EV),
+    "evidence_text": _CLEAN_LINT_EV,
 }
 
 
@@ -292,10 +300,21 @@ def test_lifecycle_transitions_auto_promotion_cascade_and_rollback() -> None:
     assert rep_gh["denominator"]["inbound_dangling_count"] == 1
     assert rep_gh["denominator"]["inbound_cleaned_count"] == 0
 
-    # Undoable rollback succeeds when snapshotting current first + referencing prior transition + reason.
+    # Undoable rollback succeeds when snapshotting current first + referencing prior transition + reason
+    # and the record's current state matches the rollback's destination state (draft).
     b_rb = _complete_bundle()
-    draft_dig = klc.compute_text_digest("Draft body for Subject-1.")
-    active_dig = klc.compute_text_digest("Active specification record for Subject-1.")
+    draft_dig = klc.compute_text_digest(_DRAFT_REC1_BODY)
+    active_dig = klc.compute_text_digest(_ACTIVE_REC1_BODY)
+    b_rb["records"][0] = _record("rec-1", _DRAFT_REC1_BODY, state="draft")
+    b_rb["transitions"][0] = _transition(
+        "tr-1", "rec-1", "draft", "active",
+        trigger="clean_draft_promotion",
+        reason="Draft promoted after clean lint check.",
+        body_text=_DRAFT_REC1_BODY,
+        trigger_evidence="Clean lint pass verified for Subject-1.",
+        lint_record=DRAFT_CLEAN_LINT,
+        recorded_at_utc=T_REC,
+    )
     rb_tr = _transition(
         "tr-rb1", "rec-1", "active", "draft", trigger="rollback",
         reason="Reverting draft promotion to snapshot.",
@@ -621,3 +640,200 @@ def test_metamorphic_surface_form_probes() -> None:
     assert klc.verify_knowledge_lifecycle(rep_ok)["verification_mode"] == "unverifiable_no_source_records"
     assert klc.export_knowledge_lifecycle_kg_triples(rep_ok)["export_verification"] == "seal_and_shape_only_not_source_rederived"
     assert json.loads(klc.canonical_json(rep_ok))["absence_claimable"] is False
+
+
+def test_item0_synthadoc2_residuals_and_benign_controls() -> None:
+    # 1a. Transition chain binding: draft->archived for a currently-active record must NOT read complete.
+    b_mis = _complete_bundle()
+    b_mis["transitions"][0] = _transition(
+        "tr-1", "rec-1", "draft", "archived",
+        reason="Draft archived instead of activated.", recorded_at_utc=T_REC,
+    )
+    rep_mis = klc.evaluate_knowledge_lifecycle(**b_mis)
+    assert rep_mis["verdict"] == "blocked_lifecycle_violation"
+    assert rep_mis["promotion_eligible"] is False
+    assert "transition_state_mismatch_refused" in rep_mis["refusals"]
+
+    # 1b. Reversed transition timestamps for the same record must NOT read complete.
+    b_rev = _complete_bundle()
+    b_rev["records"][1] = _record("rec-2", "Stale specification record for Subject-2.", state="stale", age_seconds=700_000)
+    b_rev["transitions"][1] = _transition(
+        "tr-2a", "rec-2", "draft", "active",
+        trigger="clean_draft_promotion",
+        reason="Draft promoted after clean lint check.",
+        body_text="Draft body for Subject-2.",
+        trigger_evidence="Clean lint pass verified for Subject-2.",
+        lint_record={
+            "lint_passed": True,
+            "lint_digest": klc.compute_lint_digest(klc.compute_text_digest("Draft body for Subject-2."), True, "Clean lint passed."),
+            "evidence_text": "Clean lint passed.",
+        },
+        recorded_at_utc=T_REC_3,
+    )
+    b_rev["transitions"].append(
+        _transition(
+            "tr-2b", "rec-2", "active", "stale",
+            trigger="stale_detection",
+            reason="Record exceeded max active age threshold.",
+            body_text="Active body for Subject-2.",
+            trigger_evidence="Age threshold exceeded for Subject-2.",
+            recorded_at_utc=T_REC_2,
+        )
+    )
+    b_rev["corpus_inventory"] = klc.build_corpus_inventory(
+        corpus_id="corp-klc1", run_id="run-klc1", recorded_at_utc=T_REC,
+        expected_record_ids=["rec-1", "rec-2", "rec-3", "rec-4", "rec-5"],
+        declared_total_records=5, declared_total_transitions=4,
+    )
+    rep_rev = klc.evaluate_knowledge_lifecycle(**b_rev)
+    assert rep_rev["verdict"] == "blocked_lifecycle_violation"
+    assert "unchained_transition_refused" in rep_rev["refusals"]
+
+    # 1c. Benign control: honest chained, monotonic transition log completes (even shuffled).
+    b_chain = copy.deepcopy(b_rev)
+    b_chain["transitions"][1] = _transition(
+        "tr-2a", "rec-2", "draft", "active",
+        trigger="clean_draft_promotion",
+        reason="Draft promoted after clean lint check.",
+        body_text="Draft body for Subject-2.",
+        trigger_evidence="Clean lint pass verified for Subject-2.",
+        lint_record={
+            "lint_passed": True,
+            "lint_digest": klc.compute_lint_digest(klc.compute_text_digest("Draft body for Subject-2."), True, "Clean lint passed."),
+            "evidence_text": "Clean lint passed.",
+        },
+        recorded_at_utc=T_REC,
+    )
+    b_chain["transitions"][-1] = _transition(
+        "tr-2b", "rec-2", "active", "stale",
+        trigger="stale_detection",
+        reason="Record exceeded max active age threshold.",
+        body_text="Active body for Subject-2.",
+        trigger_evidence="Age threshold exceeded for Subject-2.",
+        recorded_at_utc=T_REC_2,
+    )
+    rep_chain = klc.evaluate_knowledge_lifecycle(**b_chain)
+    assert rep_chain["verdict"] == "lifecycle_complete_verified"
+    b_chain_shuf = copy.deepcopy(b_chain)
+    b_chain_shuf["transitions"].reverse()
+    assert klc.evaluate_knowledge_lifecycle(**b_chain_shuf)["evaluation_seal"] == rep_chain["evaluation_seal"]
+
+    # 2a. Archive empty inbound_references: [] without expected count => unknown_incomplete, never cleaned_complete.
+    b_emp_arc = _complete_bundle()
+    b_emp_arc["records"][4] = _record(
+        "rec-5", "Archived specification record for Subject-5.", state="archived",
+        inbound_references=[],
+    )
+    rep_emp_arc = klc.evaluate_knowledge_lifecycle(**b_emp_arc)
+    assert rep_emp_arc["verdict"] == "unknown_incomplete"
+    r5_audit = next(ra for ra in rep_emp_arc["record_audits"] if ra["record_id"] == "rec-5")
+    assert r5_audit["cascade_status"] != "cleaned_complete"
+
+    # 2b. Archive self-reference only never counts as cleaned inbound.
+    b_self = _complete_bundle()
+    b_self["records"][4] = _record(
+        "rec-5", "Archived specification record for Subject-5.", state="archived",
+        inbound_references=[
+            {"ref_id": "ref-self", "source_record_id": "rec-5", "ref_kind": "link", "status": "cleaned", "detail": "Self link."},
+        ],
+    )
+    rep_self = klc.evaluate_knowledge_lifecycle(**b_self)
+    assert rep_self["verdict"] == "unknown_incomplete"
+    assert rep_self["denominator"]["inbound_cleaned_count"] == 0
+
+    # 2c. Benign control: declared zero WITH valid reference_inventory completes.
+    b_zero_ref = _complete_bundle()
+    b_zero_ref["records"][4] = _record(
+        "rec-5", "Archived specification record for Subject-5.", state="archived",
+        inbound_references=[], expected_inbound_ref_count=0,
+    )
+    rep_zero_ref = klc.evaluate_knowledge_lifecycle(**b_zero_ref, reference_inventory=b_zero_ref["corpus_inventory"])
+    assert rep_zero_ref["verdict"] == "lifecycle_complete_verified"
+    r5_z = next(ra for ra in rep_zero_ref["record_audits"] if ra["record_id"] == "rec-5")
+    assert r5_z["cascade_status"] == "cleaned_complete"
+
+    # 2d. Declared zero WITHOUT reference_inventory stays unknown_incomplete.
+    rep_zero_noref = klc.evaluate_knowledge_lifecycle(**b_zero_ref)
+    assert rep_zero_noref["verdict"] == "unknown_incomplete"
+
+    # 3a. Degenerate body (TODO / x / placeholder) is never eligible or clean.
+    for deg_body in ("TODO", "x", "placeholder"):
+        b_deg = _complete_bundle()
+        deg_dig = klc.compute_text_digest(deg_body)
+        deg_lint = {
+            "lint_passed": True,
+            "lint_digest": klc.compute_lint_digest(deg_dig, True, "Lint passed cleanly."),
+            "evidence_text": "Lint passed cleanly.",
+        }
+        b_deg["records"][0] = _record("rec-1", deg_body, state="active", lint_record=deg_lint)
+        b_deg["transitions"][0] = _transition(
+            "tr-1", "rec-1", "draft", "active", trigger="clean_draft_promotion",
+            reason="Draft promoted after clean lint check.", body_text="Draft body for Subject-1.",
+            trigger_evidence="Clean lint pass verified.", lint_record=deg_lint,
+        )
+        rep_deg = klc.evaluate_knowledge_lifecycle(**b_deg)
+        assert rep_deg["verdict"] == "blocked_lifecycle_violation", deg_body
+        assert "degenerate_body_refused" in rep_deg["refusals"], deg_body
+        r1_deg = next(ra for ra in rep_deg["record_audits"] if ra["record_id"] == "rec-1")
+        assert r1_deg["eligible_surfaces"] == [], deg_body
+        assert r1_deg["lint_clean"] is False, deg_body
+
+    # 3b. Unbound/mismatched record lint digest and negated lint evidence refused.
+    b_ldig = _complete_bundle()
+    b_ldig["records"][0] = _record(
+        "rec-1", _ACTIVE_REC1_BODY, state="active",
+        lint_record={"lint_passed": True, "lint_digest": klc.compute_text_digest("wrong-digest"), "evidence_text": _CLEAN_LINT_EV},
+    )
+    rep_ldig = klc.evaluate_knowledge_lifecycle(**b_ldig)
+    assert rep_ldig["verdict"] == "blocked_lifecycle_violation"
+    assert "lint_digest_mismatch_refused" in rep_ldig["refusals"]
+
+    b_lneg = _complete_bundle()
+    neg_ev = "Lint did not pass schema validation."
+    neg_lint = {
+        "lint_passed": True,
+        "lint_digest": klc.compute_lint_digest(klc.compute_text_digest(_ACTIVE_REC1_BODY), True, neg_ev),
+        "evidence_text": neg_ev,
+    }
+    b_lneg["records"][0] = _record("rec-1", _ACTIVE_REC1_BODY, state="active", lint_record=neg_lint)
+    rep_lneg = klc.evaluate_knowledge_lifecycle(**b_lneg)
+    assert rep_lneg["verdict"] == "blocked_lifecycle_violation"
+    assert "negated_reason_or_evidence_refused" in rep_lneg["refusals"]
+
+    # 3c. Stale verdict with tiny age must be blocked (never clean).
+    b_tiny = _complete_bundle()
+    b_tiny["records"][1] = _record("rec-2", "Stale specification record for Subject-2.", state="stale", age_seconds=10)
+    rep_tiny = klc.evaluate_knowledge_lifecycle(**b_tiny)
+    assert rep_tiny["verdict"] == "blocked_lifecycle_violation"
+    assert "stale_below_age_bound_refused" in rep_tiny["refusals"]
+    assert "stale_detection_below_age_bound_refused" in rep_tiny["refusals"]
+
+    # 3d. Antonym transition reasons on manual promotion, contradiction_demotion, stale_detection, archive_cascade.
+    b_ant_m = _complete_bundle()
+    b_ant_m["transitions"][0] = _transition(
+        "tr-1", "rec-1", "draft", "active", trigger="manual",
+        reason="Promoted after failed schema review.", body_text="Draft body for Subject-1.", lint_record=CLEAN_LINT,
+    )
+    assert "contradictory_reason_antonym_refused" in klc.evaluate_knowledge_lifecycle(**b_ant_m)["refusals"]
+
+    b_ant_s = _complete_bundle()
+    b_ant_s["transitions"][1] = _transition(
+        "tr-2", "rec-2", "active", "stale", trigger="stale_detection",
+        reason="Record is fresh and recently updated.", body_text="Active body for Subject-2.",
+        trigger_evidence="Age threshold exceeded for Subject-2.", recorded_at_utc=T_REC_2,
+    )
+    assert "contradictory_reason_antonym_refused" in klc.evaluate_knowledge_lifecycle(**b_ant_s)["refusals"]
+
+    # 3e. Shrunk-total corpuswide subset must block verdict/promotion, not merely caveat.
+    b_cw = _complete_bundle()
+    b_cw["records"] = b_cw["records"][:3]
+    b_cw["transitions"] = [t for t in b_cw["transitions"] if t["record_id"] in {"rec-1", "rec-2", "rec-3"}]
+    b_cw["corpus_inventory"] = klc.build_corpus_inventory(
+        corpus_id="corp-klc1", run_id="run-klc1", recorded_at_utc=T_REC,
+        expected_record_ids=["rec-1", "rec-2", "rec-3", "rec-4", "rec-5"],
+        declared_total_records=3, declared_total_transitions=2,
+    )
+    rep_cw = klc.evaluate_knowledge_lifecycle(**b_cw, declared_scope="corpuswide")
+    assert rep_cw["verdict"] == "blocked_lifecycle_violation"
+    assert rep_cw["promotion_eligible"] is False
+    assert "subset_presented_whole_refused" in rep_cw["refusals"]
