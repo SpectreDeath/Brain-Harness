@@ -141,6 +141,13 @@ from .guided_tour_coverage import (
     evaluate_guided_tour_manifest,
     run_guided_tour_manifest,
 )
+from .skill_trigger_eval import (
+    SKILL_TRIGGER_EVAL_FACET_SCHEMA,
+    SKILL_TRIGGER_EVAL_MANIFEST_SCHEMA,
+    SKILL_TRIGGER_EVAL_REPORT_SCHEMA,
+    evaluate_skill_trigger_manifest,
+    run_skill_trigger_manifest,
+)
 from .io_guard import Budgets, TargetFailure, bounded_read_json, canonical_json, sha256_hex
 from .opinions import Opinion, averaging_fuse, cumulative_fuse, discount, from_evidence, from_point_unknown_depth, gate_opinion, vacuous, vacuous_discount
 from .kinetic_actions import VALID_RISK_TIERS, audit_action_catalog, evaluate_kinetic_action
@@ -315,6 +322,11 @@ __all__ = [
     "GUIDED_TOUR_COVERAGE_REPORT_SCHEMA",
     "evaluate_guided_tour_manifest",
     "run_guided_tour_manifest",
+    "SKILL_TRIGGER_EVAL_FACET_SCHEMA",
+    "SKILL_TRIGGER_EVAL_MANIFEST_SCHEMA",
+    "SKILL_TRIGGER_EVAL_REPORT_SCHEMA",
+    "evaluate_skill_trigger_manifest",
+    "run_skill_trigger_manifest",
     "TRAFFIC_CONTRACT_MANIFEST_SCHEMA",
     "TRAFFIC_CONTRACT_REPORT_SCHEMA",
     "evaluate_traffic_contract_manifest",

@@ -235,3 +235,14 @@ entrypoints:
         guided-tour-coverage fixtures/guided_tour_coverage_manifest.json --detail summary
       workdir: .
       expected_output: Case-GuidedTourCoverage-1
+  skill-trigger-eval-fixtures:
+    description: Evaluate offline skill trigger / routing eval with abstention,
+      Wilson lower-bound interval gating, leakage blocking, and
+      inventory-completeness probes across portal_hub, model_gateway, and
+      policy_compile surfaces with source-rederived KG export.
+    write_path: false
+    steps:
+    - command: python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py
+        skill-trigger-eval fixtures/skill_trigger_eval_manifest.json --detail summary
+      workdir: .
+      expected_output: Case-SkillTriggerEval-1

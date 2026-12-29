@@ -1,0 +1,149 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "skill_trigger_eval_kg_chain",
+  "description": "Audit offline skill trigger / routing eval with abstention, Wilson lower-bound interval gating, leakage blocking, and inventory-completeness probes across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify declared skill, case, and cue/shape inventories reconcile in both directions, precision/recall gate on Wilson 95% lower bounds, near-tie/below-floor routes abstain, leakage and inventory weakening block, unmeasured skill shares block fleet claims, and out-of-inventory shapes stay unknown.",
+    "tags": [
+      "skill-trigger-eval",
+      "skills2",
+      "routing-eval",
+      "abstention",
+      "leakage",
+      "inventory-completeness",
+      "portal-hub",
+      "model-gateway",
+      "policy-compile",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-29T11:00:00Z",
+    "last_receipt_id": "compb:db6147f2db3b06a2e33fa1e7e76ee883c1bdf2d73a3ea6d1dc4a70828d93d27a",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "skill_trigger_eval",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "skill-trigger-eval",
+        "conn:portal-hub-skill-trigger-eval-manifest-json",
+        "--as-of",
+        "2026-12-29T11:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "skill_trigger_eval_summary",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "skill-trigger-eval",
+        "conn:portal-hub-skill-trigger-eval-manifest-json",
+        "--as-of",
+        "2026-12-29T11:00:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of skill trigger/routing eval verdicts, verified vs unmeasured skill counts/share, near-miss abstention/false-trigger counts, leakage, out-of-inventory counts, promotion eligibility, and wired surface projections."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.skill_trigger_eval.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "skill_trigger_eval_triples": {
+          "from": "skill_trigger_eval.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused source-rederived skill trigger/routing eval verdicts, precision/recall Wilson lower bounds, unmeasured skill IDs, refusals, live_probe_executed=false, and absence_claimable=false KG triples."
+    }
+  ],
+  "effects_strict": true
+}

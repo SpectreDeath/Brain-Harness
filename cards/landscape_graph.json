@@ -2447,7 +2447,8 @@
         "doc-roundtrip-fidelity",
         "design-slop-detector",
         "compression-fidelity",
-        "guided-tour-coverage"
+        "guided-tour-coverage",
+        "skill-trigger-eval"
       ],
       "domain_tags": [
         "portal",
@@ -9722,6 +9723,17 @@
       ]
     },
     {
+      "recipe_id": "skill_trigger_eval_kg_chain",
+      "path": "recipes/skill_trigger_eval_kg_chain.json",
+      "description": "Audit offline skill trigger / routing eval with abstention, Wilson lower-bound interval gating, leakage blocking, and inventory-completeness probes across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-portal-hub",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
       "recipe_id": "slot_protection_kg_chain",
       "path": "recipes/slot_protection_kg_chain.json",
       "description": "Evaluate side-request slot protection and shared-prefix batching (side summary never evicts main, parallel shared-prefix pays once with per-step shares, LRU + Strata #1 protects recent main, oversize side reclassified, main-label side denied protection, miss reads unknown, side overflow never spills into main) across context_economizer and patchbay_session_graph surfaces and fuse source-rederived slot verdicts verbatim into the Knowledge Graph.",
@@ -16421,5 +16433,5 @@
       }
     }
   ],
-  "landscape_sha256": "bceae5ab89fc23a5a266d981629e1f750a5a9d0745da4570a93defd9cf7b1455"
+  "landscape_sha256": "815e74e50fec47dbe8dcbf92e9731e8503e01a47ebeb5aa18d3687570da68899"
 }

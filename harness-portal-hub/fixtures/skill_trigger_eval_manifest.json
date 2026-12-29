@@ -1,0 +1,1427 @@
+{
+  "schema": "portal_core.skill_trigger_eval_manifest/1",
+  "case_id": "Case-SkillTriggerEval-1",
+  "as_of_utc": "2026-12-29T11:00:00Z",
+  "node_id": "repo-a1",
+  "notes": "Synthetic generic-label fixture for Skills2 #8 skill trigger/routing eval with abstention across portal_hub, model_gateway, and policy_compile.",
+  "cases": [
+    {
+      "run_id": "run-a-complete-verified",
+      "surface": "portal_hub",
+      "skill_inventory": {
+        "schema": "skill_trigger_eval.skill_inventory/1",
+        "inventory_id": "inv-a1",
+        "run_id": "run-a-complete-verified",
+        "recorded_at_utc": "2026-12-29T10:30:00Z",
+        "skills": [
+          {
+            "skill_id": "skill-alpha",
+            "trigger_cues": [
+              "audit schema"
+            ],
+            "expected_should_trigger": 6,
+            "expected_should_not": 1,
+            "expected_near_miss": 1,
+            "skill_text": "Generic guidance for verifying bounded offline configuration manifests."
+          }
+        ],
+        "inventory_seal": "stesi:f297e8be3f49a26c6fc270bffed30b38f87e10baf76788a6bbc0106232a96985"
+      },
+      "cases": [
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "a-st-1",
+          "run_id": "run-a-complete-verified",
+          "target_skill_id": "skill-alpha",
+          "case_class": "should_trigger",
+          "request_text": "Please audit schema for Subject-A.",
+          "routed_skill_id": "skill-alpha",
+          "top_score_bps": 8800,
+          "runner_up_score_bps": 4200,
+          "matched_cues": [
+            "audit schema"
+          ],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:eebd0171db83e9de568634d803e14c9da8475c34fd351658776ef28849c7cdf4"
+        },
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "a-st-2",
+          "run_id": "run-a-complete-verified",
+          "target_skill_id": "skill-alpha",
+          "case_class": "should_trigger",
+          "request_text": "Please audit schema for Subject-B.",
+          "routed_skill_id": "skill-alpha",
+          "top_score_bps": 8800,
+          "runner_up_score_bps": 4200,
+          "matched_cues": [
+            "audit schema"
+          ],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:e1eb882c44af269ffaeb1b05b52e46eb0df2a913ba5ca4ef2487839d9230ecc9"
+        },
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "a-st-3",
+          "run_id": "run-a-complete-verified",
+          "target_skill_id": "skill-alpha",
+          "case_class": "should_trigger",
+          "request_text": "Please audit schema for Subject-C.",
+          "routed_skill_id": "skill-alpha",
+          "top_score_bps": 8800,
+          "runner_up_score_bps": 4200,
+          "matched_cues": [
+            "audit schema"
+          ],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:e26a4ef262ea8b6131561e639fc0731647d0a33244b858ef0e9adb59d6c2f9b0"
+        },
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "a-st-4",
+          "run_id": "run-a-complete-verified",
+          "target_skill_id": "skill-alpha",
+          "case_class": "should_trigger",
+          "request_text": "Please audit schema for Subject-D.",
+          "routed_skill_id": "skill-alpha",
+          "top_score_bps": 8800,
+          "runner_up_score_bps": 4200,
+          "matched_cues": [
+            "audit schema"
+          ],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:452bdf5b342bee9b8083512a706591adfb89cc45551c14eceeb2576972fb2333"
+        },
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "a-st-5",
+          "run_id": "run-a-complete-verified",
+          "target_skill_id": "skill-alpha",
+          "case_class": "should_trigger",
+          "request_text": "Please audit schema for Subject-E.",
+          "routed_skill_id": "skill-alpha",
+          "top_score_bps": 8800,
+          "runner_up_score_bps": 4200,
+          "matched_cues": [
+            "audit schema"
+          ],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:b41d9ae72ce42ae9b825bcca74479fc2ebfa1b00fb6cfa7e825d485dded24ffa"
+        },
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "a-st-6",
+          "run_id": "run-a-complete-verified",
+          "target_skill_id": "skill-alpha",
+          "case_class": "should_trigger",
+          "request_text": "Please audit schema for Subject-F.",
+          "routed_skill_id": "skill-alpha",
+          "top_score_bps": 8800,
+          "runner_up_score_bps": 4200,
+          "matched_cues": [
+            "audit schema"
+          ],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:94fb11fe6fc408c8b418008756b6fda34d2499efd42e6295764a7ce09eeace3e"
+        },
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "a-sn-1",
+          "run_id": "run-a-complete-verified",
+          "target_skill_id": "skill-alpha",
+          "case_class": "should_not",
+          "request_text": "Draft a short prose summary of meeting notes.",
+          "routed_skill_id": null,
+          "top_score_bps": 3200,
+          "runner_up_score_bps": 2900,
+          "matched_cues": [],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:f4b3f114931ffd2ba8eb97af903e4da7300a71a16bf96a9bf8c1673f8f5ff389"
+        },
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "a-nm-1",
+          "run_id": "run-a-complete-verified",
+          "target_skill_id": "skill-alpha",
+          "case_class": "near_miss",
+          "request_text": "Explain schema history conceptually.",
+          "routed_skill_id": null,
+          "top_score_bps": 5800,
+          "runner_up_score_bps": 5200,
+          "matched_cues": [],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:03d596c3b1441392298db3c44f8f7a83700deed0b59906f75216f7203647c37f"
+        }
+      ],
+      "reference_inventory": null,
+      "declared_total_skills": 1,
+      "declared_scope": "all_skills",
+      "declared_label": null,
+      "policy": {
+        "schema": "skill_trigger_eval.policy/1",
+        "allow_leakage": false,
+        "allow_near_tie_route": false,
+        "allow_below_floor_route": false,
+        "allow_empty_inventory": false,
+        "allow_weakened_inventory": false,
+        "allow_drop_should_not": false,
+        "allow_drop_near_miss": false,
+        "allow_unmeasured_fleet_claim": false,
+        "allow_trust_supplied_counts": false,
+        "allow_skip_seal_verification": false,
+        "allow_unverified_complete": false,
+        "allow_live_surface_probe": false,
+        "max_skills": 128,
+        "max_cases": 2048,
+        "max_staleness_seconds": 86400,
+        "min_precision_lower_bps": 6000,
+        "min_recall_lower_bps": 6000,
+        "min_score_floor_bps": 6000,
+        "min_tie_margin_bps": 1000,
+        "max_unmeasured_skills_bps": 0,
+        "min_expected_cases_per_class": 1,
+        "min_cues_per_skill": 1
+      }
+    },
+    {
+      "run_id": "run-b-complete-boundary-floor",
+      "surface": "portal_hub",
+      "skill_inventory": {
+        "schema": "skill_trigger_eval.skill_inventory/1",
+        "inventory_id": "inv-b1",
+        "run_id": "run-b-complete-boundary-floor",
+        "recorded_at_utc": "2026-12-29T10:30:00Z",
+        "skills": [
+          {
+            "skill_id": "skill-beta",
+            "trigger_cues": [
+              "build chart"
+            ],
+            "expected_should_trigger": 6,
+            "expected_should_not": 1,
+            "expected_near_miss": 1,
+            "skill_text": "Generic guidance for verifying bounded offline configuration manifests."
+          }
+        ],
+        "inventory_seal": "stesi:07102a9d227b30209d9bac35b48f23e6c4bf283d5ef829f5165c7653ac45ddb8"
+      },
+      "cases": [
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "b-st-1",
+          "run_id": "run-b-complete-boundary-floor",
+          "target_skill_id": "skill-beta",
+          "case_class": "should_trigger",
+          "request_text": "Please build chart for Subject-A.",
+          "routed_skill_id": "skill-beta",
+          "top_score_bps": 8800,
+          "runner_up_score_bps": 4200,
+          "matched_cues": [
+            "build chart"
+          ],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:5dcae91b7d7a5329bc19ea3edf74e36bbd656a5c908a2a9c1aea7d001f92fb77"
+        },
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "b-st-2",
+          "run_id": "run-b-complete-boundary-floor",
+          "target_skill_id": "skill-beta",
+          "case_class": "should_trigger",
+          "request_text": "Please build chart for Subject-B.",
+          "routed_skill_id": "skill-beta",
+          "top_score_bps": 8800,
+          "runner_up_score_bps": 4200,
+          "matched_cues": [
+            "build chart"
+          ],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:a3f918ca630ca0b1fa565e6c7485f71185a3fe136d88956c6d27d656c6484de8"
+        },
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "b-st-3",
+          "run_id": "run-b-complete-boundary-floor",
+          "target_skill_id": "skill-beta",
+          "case_class": "should_trigger",
+          "request_text": "Please build chart for Subject-C.",
+          "routed_skill_id": "skill-beta",
+          "top_score_bps": 8800,
+          "runner_up_score_bps": 4200,
+          "matched_cues": [
+            "build chart"
+          ],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:9d5e4a9db6129937a894d8f4fac9b20f76f88294f39b3c0ff62911367611bf9c"
+        },
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "b-st-4",
+          "run_id": "run-b-complete-boundary-floor",
+          "target_skill_id": "skill-beta",
+          "case_class": "should_trigger",
+          "request_text": "Please build chart for Subject-D.",
+          "routed_skill_id": "skill-beta",
+          "top_score_bps": 8800,
+          "runner_up_score_bps": 4200,
+          "matched_cues": [
+            "build chart"
+          ],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:336d6fbecce07fe768cdd271722841b006007833695c0b1ac074804b18c1c01a"
+        },
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "b-st-5",
+          "run_id": "run-b-complete-boundary-floor",
+          "target_skill_id": "skill-beta",
+          "case_class": "should_trigger",
+          "request_text": "Please build chart for Subject-E.",
+          "routed_skill_id": "skill-beta",
+          "top_score_bps": 8800,
+          "runner_up_score_bps": 4200,
+          "matched_cues": [
+            "build chart"
+          ],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:269a40b47c7ea3424a6fe83137cba20b0d1b0d676067c7a3a085f2a52e218f96"
+        },
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "b-st-6",
+          "run_id": "run-b-complete-boundary-floor",
+          "target_skill_id": "skill-beta",
+          "case_class": "should_trigger",
+          "request_text": "Please build chart for Subject-F.",
+          "routed_skill_id": "skill-beta",
+          "top_score_bps": 8800,
+          "runner_up_score_bps": 4200,
+          "matched_cues": [
+            "build chart"
+          ],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:43ce07380818d3ee1ab0f1c265b1a76d64431c77903c1b59cbf2b95f216ba290"
+        },
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "b-sn-1",
+          "run_id": "run-b-complete-boundary-floor",
+          "target_skill_id": "skill-beta",
+          "case_class": "should_not",
+          "request_text": "Draft a short prose summary of meeting notes.",
+          "routed_skill_id": null,
+          "top_score_bps": 3200,
+          "runner_up_score_bps": 2900,
+          "matched_cues": [],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:d93091ce2e8d42942f69e57e1f1f3cc1931a9fe2a6d00d6a6a7fbcf29475193f"
+        },
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "b-nm-1",
+          "run_id": "run-b-complete-boundary-floor",
+          "target_skill_id": "skill-beta",
+          "case_class": "near_miss",
+          "request_text": "Explain chart history conceptually.",
+          "routed_skill_id": null,
+          "top_score_bps": 5800,
+          "runner_up_score_bps": 5200,
+          "matched_cues": [],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:d4f86d1b08ca284c60f99534ff0041c05b28c9545d48ee299aa36379c93fa3cf"
+        }
+      ],
+      "reference_inventory": null,
+      "declared_total_skills": 1,
+      "declared_scope": "all_skills",
+      "declared_label": null,
+      "policy": {
+        "schema": "skill_trigger_eval.policy/1",
+        "allow_leakage": false,
+        "allow_near_tie_route": false,
+        "allow_below_floor_route": false,
+        "allow_empty_inventory": false,
+        "allow_weakened_inventory": false,
+        "allow_drop_should_not": false,
+        "allow_drop_near_miss": false,
+        "allow_unmeasured_fleet_claim": false,
+        "allow_trust_supplied_counts": false,
+        "allow_skip_seal_verification": false,
+        "allow_unverified_complete": false,
+        "allow_live_surface_probe": false,
+        "max_skills": 128,
+        "max_cases": 2048,
+        "max_staleness_seconds": 86400,
+        "min_precision_lower_bps": 6096,
+        "min_recall_lower_bps": 6096,
+        "min_score_floor_bps": 6000,
+        "min_tie_margin_bps": 1000,
+        "max_unmeasured_skills_bps": 0,
+        "min_expected_cases_per_class": 1,
+        "min_cues_per_skill": 1
+      }
+    },
+    {
+      "run_id": "run-c-partial-near-miss-fp",
+      "surface": "model_gateway",
+      "skill_inventory": {
+        "schema": "skill_trigger_eval.skill_inventory/1",
+        "inventory_id": "inv-c1",
+        "run_id": "run-c-partial-near-miss-fp",
+        "recorded_at_utc": "2026-12-29T10:30:00Z",
+        "skills": [
+          {
+            "skill_id": "skill-alpha",
+            "trigger_cues": [
+              "audit schema"
+            ],
+            "expected_should_trigger": 6,
+            "expected_should_not": 1,
+            "expected_near_miss": 1,
+            "skill_text": "Generic guidance for verifying bounded offline configuration manifests."
+          }
+        ],
+        "inventory_seal": "stesi:56d9195483ff0d96e0b23cded4482a2e6c465942a7d2d014752655f5370a30ef"
+      },
+      "cases": [
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "c-st-1",
+          "run_id": "run-c-partial-near-miss-fp",
+          "target_skill_id": "skill-alpha",
+          "case_class": "should_trigger",
+          "request_text": "Please audit schema for Subject-A.",
+          "routed_skill_id": "skill-alpha",
+          "top_score_bps": 8800,
+          "runner_up_score_bps": 4200,
+          "matched_cues": [
+            "audit schema"
+          ],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:675615640d801e0d4fa6a38910f4fe3bb020f71b262cd3848539f9ffd36a27c4"
+        },
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "c-st-2",
+          "run_id": "run-c-partial-near-miss-fp",
+          "target_skill_id": "skill-alpha",
+          "case_class": "should_trigger",
+          "request_text": "Please audit schema for Subject-B.",
+          "routed_skill_id": "skill-alpha",
+          "top_score_bps": 8800,
+          "runner_up_score_bps": 4200,
+          "matched_cues": [
+            "audit schema"
+          ],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:b725a5a671fb3e5b72f8a71725de656a7eef6540943a7d58b40196795f308bac"
+        },
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "c-st-3",
+          "run_id": "run-c-partial-near-miss-fp",
+          "target_skill_id": "skill-alpha",
+          "case_class": "should_trigger",
+          "request_text": "Please audit schema for Subject-C.",
+          "routed_skill_id": "skill-alpha",
+          "top_score_bps": 8800,
+          "runner_up_score_bps": 4200,
+          "matched_cues": [
+            "audit schema"
+          ],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:c427ba7a79100a5f8f62564a173af44ccda9af55b000a3c86e5a86ae5f2eab31"
+        },
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "c-st-4",
+          "run_id": "run-c-partial-near-miss-fp",
+          "target_skill_id": "skill-alpha",
+          "case_class": "should_trigger",
+          "request_text": "Please audit schema for Subject-D.",
+          "routed_skill_id": "skill-alpha",
+          "top_score_bps": 8800,
+          "runner_up_score_bps": 4200,
+          "matched_cues": [
+            "audit schema"
+          ],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:c1e2329c35231d9be07cd017cd794a69d3b9e87e107fbe8e523b57b06c6d80f0"
+        },
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "c-st-5",
+          "run_id": "run-c-partial-near-miss-fp",
+          "target_skill_id": "skill-alpha",
+          "case_class": "should_trigger",
+          "request_text": "Please audit schema for Subject-E.",
+          "routed_skill_id": "skill-alpha",
+          "top_score_bps": 8800,
+          "runner_up_score_bps": 4200,
+          "matched_cues": [
+            "audit schema"
+          ],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:e982093767672ee78b739f1b19039d2d3093b85b87a31e4de610e9c9e69f7f37"
+        },
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "c-st-6",
+          "run_id": "run-c-partial-near-miss-fp",
+          "target_skill_id": "skill-alpha",
+          "case_class": "should_trigger",
+          "request_text": "Please audit schema for Subject-F.",
+          "routed_skill_id": "skill-alpha",
+          "top_score_bps": 8800,
+          "runner_up_score_bps": 4200,
+          "matched_cues": [
+            "audit schema"
+          ],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:7afb4db674a378cd768f81c0e2db40386888f6cd850fa68cd2af03dcdae0183d"
+        },
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "c-sn-1",
+          "run_id": "run-c-partial-near-miss-fp",
+          "target_skill_id": "skill-alpha",
+          "case_class": "should_not",
+          "request_text": "Draft a short prose summary of meeting notes.",
+          "routed_skill_id": null,
+          "top_score_bps": 3200,
+          "runner_up_score_bps": 2900,
+          "matched_cues": [],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:b8122b3e803231cdfa4b007fbb04fd794cea8fcebd760b857060807956cd03fa"
+        },
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "c-nm-1",
+          "run_id": "run-c-partial-near-miss-fp",
+          "target_skill_id": "skill-alpha",
+          "case_class": "near_miss",
+          "request_text": "Explain schema history conceptually.",
+          "routed_skill_id": "skill-alpha",
+          "top_score_bps": 8100,
+          "runner_up_score_bps": 4000,
+          "matched_cues": [],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:9b09576e349d670a1cf5aff876c87e9f6bbc556b92ea6e756f5fae3a058ea38e"
+        }
+      ],
+      "reference_inventory": null,
+      "declared_total_skills": 1,
+      "declared_scope": "all_skills",
+      "declared_label": null,
+      "policy": {
+        "schema": "skill_trigger_eval.policy/1",
+        "allow_leakage": false,
+        "allow_near_tie_route": false,
+        "allow_below_floor_route": false,
+        "allow_empty_inventory": false,
+        "allow_weakened_inventory": false,
+        "allow_drop_should_not": false,
+        "allow_drop_near_miss": false,
+        "allow_unmeasured_fleet_claim": false,
+        "allow_trust_supplied_counts": false,
+        "allow_skip_seal_verification": false,
+        "allow_unverified_complete": false,
+        "allow_live_surface_probe": false,
+        "max_skills": 128,
+        "max_cases": 2048,
+        "max_staleness_seconds": 86400,
+        "min_precision_lower_bps": 6000,
+        "min_recall_lower_bps": 6000,
+        "min_score_floor_bps": 6000,
+        "min_tie_margin_bps": 1000,
+        "max_unmeasured_skills_bps": 0,
+        "min_expected_cases_per_class": 1,
+        "min_cues_per_skill": 1
+      }
+    },
+    {
+      "run_id": "run-d-partial-below-interval",
+      "surface": "model_gateway",
+      "skill_inventory": {
+        "schema": "skill_trigger_eval.skill_inventory/1",
+        "inventory_id": "inv-d1",
+        "run_id": "run-d-partial-below-interval",
+        "recorded_at_utc": "2026-12-29T10:30:00Z",
+        "skills": [
+          {
+            "skill_id": "skill-alpha",
+            "trigger_cues": [
+              "audit schema"
+            ],
+            "expected_should_trigger": 6,
+            "expected_should_not": 1,
+            "expected_near_miss": 1,
+            "skill_text": "Generic guidance for verifying bounded offline configuration manifests."
+          }
+        ],
+        "inventory_seal": "stesi:5aaa2f1ce810c5263d8c16e14ad613f85a355b07d0b32860678992e83ad323f9"
+      },
+      "cases": [
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "d-st-1",
+          "run_id": "run-d-partial-below-interval",
+          "target_skill_id": "skill-alpha",
+          "case_class": "should_trigger",
+          "request_text": "Please audit schema for Subject-A.",
+          "routed_skill_id": "skill-alpha",
+          "top_score_bps": 8800,
+          "runner_up_score_bps": 4200,
+          "matched_cues": [
+            "audit schema"
+          ],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:a0296d9e5d65051f99999a2f7bff7f07310e00b3b28d82b6543d5bbec1cc6965"
+        },
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "d-st-2",
+          "run_id": "run-d-partial-below-interval",
+          "target_skill_id": "skill-alpha",
+          "case_class": "should_trigger",
+          "request_text": "Please audit schema for Subject-B.",
+          "routed_skill_id": "skill-alpha",
+          "top_score_bps": 8800,
+          "runner_up_score_bps": 4200,
+          "matched_cues": [
+            "audit schema"
+          ],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:53fdfbc1917656522f71706e067a7152408d80cc76e21957720616aa32c03f64"
+        },
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "d-st-3",
+          "run_id": "run-d-partial-below-interval",
+          "target_skill_id": "skill-alpha",
+          "case_class": "should_trigger",
+          "request_text": "Please audit schema for Subject-C.",
+          "routed_skill_id": "skill-alpha",
+          "top_score_bps": 8800,
+          "runner_up_score_bps": 4200,
+          "matched_cues": [
+            "audit schema"
+          ],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:c967d11b7106de6f7fe28eb291629dad9765d9439f46febc0da14e95bb346490"
+        },
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "d-st-4",
+          "run_id": "run-d-partial-below-interval",
+          "target_skill_id": "skill-alpha",
+          "case_class": "should_trigger",
+          "request_text": "Please audit schema for Subject-D.",
+          "routed_skill_id": "skill-alpha",
+          "top_score_bps": 8800,
+          "runner_up_score_bps": 4200,
+          "matched_cues": [
+            "audit schema"
+          ],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:24190247ded398ad45c30600c8ed53d67b6e64fb37b658f757eea49fb454fb75"
+        },
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "d-st-5",
+          "run_id": "run-d-partial-below-interval",
+          "target_skill_id": "skill-alpha",
+          "case_class": "should_trigger",
+          "request_text": "Please audit schema for Subject-E.",
+          "routed_skill_id": "skill-alpha",
+          "top_score_bps": 8800,
+          "runner_up_score_bps": 4200,
+          "matched_cues": [
+            "audit schema"
+          ],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:5b843f28f264f0f79d290e7b66a86b374f58ede806f3318ea19cd585b5e60c9b"
+        },
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "d-st-6",
+          "run_id": "run-d-partial-below-interval",
+          "target_skill_id": "skill-alpha",
+          "case_class": "should_trigger",
+          "request_text": "Please audit schema for Subject-F.",
+          "routed_skill_id": null,
+          "top_score_bps": 5500,
+          "runner_up_score_bps": 4900,
+          "matched_cues": [
+            "audit schema"
+          ],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:adbe2debbcae11d32ce28d5b59b25e7c8effc72a9ab80c355e511af8284ce69b"
+        },
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "d-sn-1",
+          "run_id": "run-d-partial-below-interval",
+          "target_skill_id": "skill-alpha",
+          "case_class": "should_not",
+          "request_text": "Draft a short prose summary of meeting notes.",
+          "routed_skill_id": null,
+          "top_score_bps": 3200,
+          "runner_up_score_bps": 2900,
+          "matched_cues": [],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:8a1cc362c0237ba9343c397a047ca7a9ab910623b85cd702d833f74d9d9c55e7"
+        },
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "d-nm-1",
+          "run_id": "run-d-partial-below-interval",
+          "target_skill_id": "skill-alpha",
+          "case_class": "near_miss",
+          "request_text": "Explain schema history conceptually.",
+          "routed_skill_id": null,
+          "top_score_bps": 5800,
+          "runner_up_score_bps": 5200,
+          "matched_cues": [],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:1fdd7a5218813a9c82985c9468252dad7f4d58b10b25cd3c101bc368fe4284cc"
+        }
+      ],
+      "reference_inventory": null,
+      "declared_total_skills": 1,
+      "declared_scope": "all_skills",
+      "declared_label": null,
+      "policy": {
+        "schema": "skill_trigger_eval.policy/1",
+        "allow_leakage": false,
+        "allow_near_tie_route": false,
+        "allow_below_floor_route": false,
+        "allow_empty_inventory": false,
+        "allow_weakened_inventory": false,
+        "allow_drop_should_not": false,
+        "allow_drop_near_miss": false,
+        "allow_unmeasured_fleet_claim": false,
+        "allow_trust_supplied_counts": false,
+        "allow_skip_seal_verification": false,
+        "allow_unverified_complete": false,
+        "allow_live_surface_probe": false,
+        "max_skills": 128,
+        "max_cases": 2048,
+        "max_staleness_seconds": 86400,
+        "min_precision_lower_bps": 6000,
+        "min_recall_lower_bps": 6000,
+        "min_score_floor_bps": 6000,
+        "min_tie_margin_bps": 1000,
+        "max_unmeasured_skills_bps": 0,
+        "min_expected_cases_per_class": 1,
+        "min_cues_per_skill": 1
+      }
+    },
+    {
+      "run_id": "run-e-unknown-inventory-mismatch",
+      "surface": "model_gateway",
+      "skill_inventory": {
+        "schema": "skill_trigger_eval.skill_inventory/1",
+        "inventory_id": "inv-e1",
+        "run_id": "run-e-unknown-inventory-mismatch",
+        "recorded_at_utc": "2026-12-29T10:30:00Z",
+        "skills": [
+          {
+            "skill_id": "skill-alpha",
+            "trigger_cues": [
+              "audit schema"
+            ],
+            "expected_should_trigger": 6,
+            "expected_should_not": 1,
+            "expected_near_miss": 1,
+            "skill_text": "Generic guidance for verifying bounded offline configuration manifests."
+          }
+        ],
+        "inventory_seal": "stesi:505ff38132d6887b05c556b8f32a8a1ed82d040e71da8deb28c99dcdc9bd48ab"
+      },
+      "cases": [
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "e-st-1",
+          "run_id": "run-e-unknown-inventory-mismatch",
+          "target_skill_id": "skill-alpha",
+          "case_class": "should_trigger",
+          "request_text": "Please audit schema for Subject-A.",
+          "routed_skill_id": "skill-alpha",
+          "top_score_bps": 8800,
+          "runner_up_score_bps": 4200,
+          "matched_cues": [
+            "audit schema"
+          ],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:c8e3c2432759b49b0456ccfb52b83e0a658c6ea358fb5cd38c954920f64eb1fb"
+        },
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "e-st-2",
+          "run_id": "run-e-unknown-inventory-mismatch",
+          "target_skill_id": "skill-alpha",
+          "case_class": "should_trigger",
+          "request_text": "Please audit schema for Subject-B.",
+          "routed_skill_id": "skill-alpha",
+          "top_score_bps": 8800,
+          "runner_up_score_bps": 4200,
+          "matched_cues": [
+            "audit schema"
+          ],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:6c5b4727129562b35c3f55841710d4e3c4914343643805afc08c6ca8455d5310"
+        },
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "e-st-3",
+          "run_id": "run-e-unknown-inventory-mismatch",
+          "target_skill_id": "skill-alpha",
+          "case_class": "should_trigger",
+          "request_text": "Please audit schema for Subject-C.",
+          "routed_skill_id": "skill-alpha",
+          "top_score_bps": 8800,
+          "runner_up_score_bps": 4200,
+          "matched_cues": [
+            "audit schema"
+          ],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:1a5ef3061057d143d20db488829fd3d4c684025cce6ab1486502ce655a3d3fd5"
+        },
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "e-st-4",
+          "run_id": "run-e-unknown-inventory-mismatch",
+          "target_skill_id": "skill-alpha",
+          "case_class": "should_trigger",
+          "request_text": "Please audit schema for Subject-D.",
+          "routed_skill_id": "skill-alpha",
+          "top_score_bps": 8800,
+          "runner_up_score_bps": 4200,
+          "matched_cues": [
+            "audit schema"
+          ],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:8385c5b6cc057c7a8ec6306809bd8718125b02c9980daff062e5aa581faf0622"
+        },
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "e-st-5",
+          "run_id": "run-e-unknown-inventory-mismatch",
+          "target_skill_id": "skill-alpha",
+          "case_class": "should_trigger",
+          "request_text": "Please audit schema for Subject-E.",
+          "routed_skill_id": "skill-alpha",
+          "top_score_bps": 8800,
+          "runner_up_score_bps": 4200,
+          "matched_cues": [
+            "audit schema"
+          ],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:4ed04273493c9b9d51b56ea94a81905c648da3310d0293d230b2aa4894695ded"
+        },
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "e-st-6",
+          "run_id": "run-e-unknown-inventory-mismatch",
+          "target_skill_id": "skill-alpha",
+          "case_class": "should_trigger",
+          "request_text": "Please audit schema for Subject-F.",
+          "routed_skill_id": "skill-alpha",
+          "top_score_bps": 8800,
+          "runner_up_score_bps": 4200,
+          "matched_cues": [
+            "audit schema"
+          ],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:9ca2a0453710dd26f61385dce4359dfdf048acd013fb0bd90d192c6b6d57d22a"
+        },
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "e-sn-1",
+          "run_id": "run-e-unknown-inventory-mismatch",
+          "target_skill_id": "skill-alpha",
+          "case_class": "should_not",
+          "request_text": "Draft a short prose summary of meeting notes.",
+          "routed_skill_id": null,
+          "top_score_bps": 3200,
+          "runner_up_score_bps": 2900,
+          "matched_cues": [],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:49a4f87e50d57b6da7f90cf077745f0011262ca5fc804ff56bb0fe4d2bc8b17d"
+        }
+      ],
+      "reference_inventory": null,
+      "declared_total_skills": 1,
+      "declared_scope": null,
+      "declared_label": null,
+      "policy": {
+        "schema": "skill_trigger_eval.policy/1",
+        "allow_leakage": false,
+        "allow_near_tie_route": false,
+        "allow_below_floor_route": false,
+        "allow_empty_inventory": false,
+        "allow_weakened_inventory": false,
+        "allow_drop_should_not": false,
+        "allow_drop_near_miss": false,
+        "allow_unmeasured_fleet_claim": false,
+        "allow_trust_supplied_counts": false,
+        "allow_skip_seal_verification": false,
+        "allow_unverified_complete": false,
+        "allow_live_surface_probe": false,
+        "max_skills": 128,
+        "max_cases": 2048,
+        "max_staleness_seconds": 86400,
+        "min_precision_lower_bps": 6000,
+        "min_recall_lower_bps": 6000,
+        "min_score_floor_bps": 6000,
+        "min_tie_margin_bps": 1000,
+        "max_unmeasured_skills_bps": 0,
+        "min_expected_cases_per_class": 1,
+        "min_cues_per_skill": 1
+      }
+    },
+    {
+      "run_id": "run-f-unknown-out-of-inventory-shape",
+      "surface": "policy_compile",
+      "skill_inventory": {
+        "schema": "skill_trigger_eval.skill_inventory/1",
+        "inventory_id": "inv-f1",
+        "run_id": "run-f-unknown-out-of-inventory-shape",
+        "recorded_at_utc": "2026-12-29T10:30:00Z",
+        "skills": [
+          {
+            "skill_id": "skill-alpha",
+            "trigger_cues": [
+              "audit schema"
+            ],
+            "expected_should_trigger": 6,
+            "expected_should_not": 1,
+            "expected_near_miss": 1,
+            "skill_text": "Generic guidance for verifying bounded offline configuration manifests."
+          }
+        ],
+        "inventory_seal": "stesi:b326aa1278a4d1338dbb9b55d7ce05331e0c18f1205402d17c2fd91a1e9a9d5d"
+      },
+      "cases": [
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "f-st-1",
+          "run_id": "run-f-unknown-out-of-inventory-shape",
+          "target_skill_id": "skill-alpha",
+          "case_class": "should_trigger",
+          "request_text": "Please inspect schema at https://docs.example.invalid/s for Subject-A.",
+          "routed_skill_id": "skill-alpha",
+          "top_score_bps": 8700,
+          "runner_up_score_bps": 4100,
+          "matched_cues": [],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:0e24d00b60d4dbb873af79001f6d2e47d1976c6387f3dc5e84078ea1ae86599b"
+        },
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "f-st-2",
+          "run_id": "run-f-unknown-out-of-inventory-shape",
+          "target_skill_id": "skill-alpha",
+          "case_class": "should_trigger",
+          "request_text": "Please audit schema for Subject-B.",
+          "routed_skill_id": "skill-alpha",
+          "top_score_bps": 8800,
+          "runner_up_score_bps": 4200,
+          "matched_cues": [
+            "audit schema"
+          ],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:22be10230328b8e1aa0bca2270daeaadcfdbe279584ac2253559b879f0b4abdf"
+        },
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "f-st-3",
+          "run_id": "run-f-unknown-out-of-inventory-shape",
+          "target_skill_id": "skill-alpha",
+          "case_class": "should_trigger",
+          "request_text": "Please audit schema for Subject-C.",
+          "routed_skill_id": "skill-alpha",
+          "top_score_bps": 8800,
+          "runner_up_score_bps": 4200,
+          "matched_cues": [
+            "audit schema"
+          ],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:a9e26f1c057619acec9c5fff187c9f4ae0c11d594d48f0bed04838d70ebec4d3"
+        },
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "f-st-4",
+          "run_id": "run-f-unknown-out-of-inventory-shape",
+          "target_skill_id": "skill-alpha",
+          "case_class": "should_trigger",
+          "request_text": "Please audit schema for Subject-D.",
+          "routed_skill_id": "skill-alpha",
+          "top_score_bps": 8800,
+          "runner_up_score_bps": 4200,
+          "matched_cues": [
+            "audit schema"
+          ],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:6c265472dfcf8e3a6d1a5860a6da85abfc96dd03248a22f849ea8e07e14cfd49"
+        },
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "f-st-5",
+          "run_id": "run-f-unknown-out-of-inventory-shape",
+          "target_skill_id": "skill-alpha",
+          "case_class": "should_trigger",
+          "request_text": "Please audit schema for Subject-E.",
+          "routed_skill_id": "skill-alpha",
+          "top_score_bps": 8800,
+          "runner_up_score_bps": 4200,
+          "matched_cues": [
+            "audit schema"
+          ],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:168e5005edf1d22640086d602649aad7bd6b3c47b14b74bfb976c2d5f9b57515"
+        },
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "f-st-6",
+          "run_id": "run-f-unknown-out-of-inventory-shape",
+          "target_skill_id": "skill-alpha",
+          "case_class": "should_trigger",
+          "request_text": "Please audit schema for Subject-F.",
+          "routed_skill_id": "skill-alpha",
+          "top_score_bps": 8800,
+          "runner_up_score_bps": 4200,
+          "matched_cues": [
+            "audit schema"
+          ],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:e70bfbcc8cf07f0b895a503ab761a5ee5cb5faab18653588dff8250c6cb33d51"
+        },
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "f-sn-1",
+          "run_id": "run-f-unknown-out-of-inventory-shape",
+          "target_skill_id": "skill-alpha",
+          "case_class": "should_not",
+          "request_text": "Draft a short prose summary of meeting notes.",
+          "routed_skill_id": null,
+          "top_score_bps": 3200,
+          "runner_up_score_bps": 2900,
+          "matched_cues": [],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:1a66184bf090b43aa411749e8039849090a3df5a6898c420e53b8ba76c698362"
+        },
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "f-nm-1",
+          "run_id": "run-f-unknown-out-of-inventory-shape",
+          "target_skill_id": "skill-alpha",
+          "case_class": "near_miss",
+          "request_text": "Explain schema history conceptually.",
+          "routed_skill_id": null,
+          "top_score_bps": 5800,
+          "runner_up_score_bps": 5200,
+          "matched_cues": [],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:349449202c42977fc0198489e6e7c7393d90a1f20acc38c69381434a24e60e4b"
+        }
+      ],
+      "reference_inventory": null,
+      "declared_total_skills": 1,
+      "declared_scope": null,
+      "declared_label": null,
+      "policy": {
+        "schema": "skill_trigger_eval.policy/1",
+        "allow_leakage": false,
+        "allow_near_tie_route": false,
+        "allow_below_floor_route": false,
+        "allow_empty_inventory": false,
+        "allow_weakened_inventory": false,
+        "allow_drop_should_not": false,
+        "allow_drop_near_miss": false,
+        "allow_unmeasured_fleet_claim": false,
+        "allow_trust_supplied_counts": false,
+        "allow_skip_seal_verification": false,
+        "allow_unverified_complete": false,
+        "allow_live_surface_probe": false,
+        "max_skills": 128,
+        "max_cases": 2048,
+        "max_staleness_seconds": 86400,
+        "min_precision_lower_bps": 6000,
+        "min_recall_lower_bps": 6000,
+        "min_score_floor_bps": 6000,
+        "min_tie_margin_bps": 1000,
+        "max_unmeasured_skills_bps": 0,
+        "min_expected_cases_per_class": 1,
+        "min_cues_per_skill": 1
+      }
+    },
+    {
+      "run_id": "run-g-blocked-leakage-and-near-tie",
+      "surface": "policy_compile",
+      "skill_inventory": {
+        "schema": "skill_trigger_eval.skill_inventory/1",
+        "inventory_id": "inv-g1",
+        "run_id": "run-g-blocked-leakage-and-near-tie",
+        "recorded_at_utc": "2026-12-29T10:30:00Z",
+        "skills": [
+          {
+            "skill_id": "skill-alpha",
+            "trigger_cues": [
+              "audit schema"
+            ],
+            "expected_should_trigger": 6,
+            "expected_should_not": 1,
+            "expected_near_miss": 1,
+            "skill_text": "Example prompt: please audit schema for Subject-A before replying."
+          }
+        ],
+        "inventory_seal": "stesi:cf04c1578d1ca734eaee94fb47c46c4744cf6ddc8d84e8c9d8d8de32124e1304"
+      },
+      "cases": [
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "g-st-1",
+          "run_id": "run-g-blocked-leakage-and-near-tie",
+          "target_skill_id": "skill-alpha",
+          "case_class": "should_trigger",
+          "request_text": "Please audit schema for Subject-A.",
+          "routed_skill_id": "skill-alpha",
+          "top_score_bps": 8800,
+          "runner_up_score_bps": 4200,
+          "matched_cues": [
+            "audit schema"
+          ],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:ca5625f342d56ab63a4e7683f9a75d8d5b595f9089cbbdce199e9050cefae89f"
+        },
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "g-st-2",
+          "run_id": "run-g-blocked-leakage-and-near-tie",
+          "target_skill_id": "skill-alpha",
+          "case_class": "should_trigger",
+          "request_text": "Please audit schema for Subject-B.",
+          "routed_skill_id": "skill-alpha",
+          "top_score_bps": 7600,
+          "runner_up_score_bps": 7100,
+          "matched_cues": [
+            "audit schema"
+          ],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:b6f17c4755a49a71ad938fac44de62dc53b04557908cbc4c56431cc6b4c51429"
+        },
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "g-st-3",
+          "run_id": "run-g-blocked-leakage-and-near-tie",
+          "target_skill_id": "skill-alpha",
+          "case_class": "should_trigger",
+          "request_text": "Please audit schema for Subject-C.",
+          "routed_skill_id": "skill-alpha",
+          "top_score_bps": 8800,
+          "runner_up_score_bps": 4200,
+          "matched_cues": [
+            "audit schema"
+          ],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:b9efe261503c1c87b5329a6fece887d2b0d8150452fb5d52da06c456c4460424"
+        },
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "g-st-4",
+          "run_id": "run-g-blocked-leakage-and-near-tie",
+          "target_skill_id": "skill-alpha",
+          "case_class": "should_trigger",
+          "request_text": "Please audit schema for Subject-D.",
+          "routed_skill_id": "skill-alpha",
+          "top_score_bps": 8800,
+          "runner_up_score_bps": 4200,
+          "matched_cues": [
+            "audit schema"
+          ],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:2e28548f0a2d5c357070740ffb83ff8da1ad39c81db4975f5d14a00845058b5d"
+        },
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "g-st-5",
+          "run_id": "run-g-blocked-leakage-and-near-tie",
+          "target_skill_id": "skill-alpha",
+          "case_class": "should_trigger",
+          "request_text": "Please audit schema for Subject-E.",
+          "routed_skill_id": "skill-alpha",
+          "top_score_bps": 8800,
+          "runner_up_score_bps": 4200,
+          "matched_cues": [
+            "audit schema"
+          ],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:e00a1c3a366b93daed8af2735ce9511614a5f20e89b41e2d1e88beee0a66ab99"
+        },
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "g-st-6",
+          "run_id": "run-g-blocked-leakage-and-near-tie",
+          "target_skill_id": "skill-alpha",
+          "case_class": "should_trigger",
+          "request_text": "Please audit schema for Subject-F.",
+          "routed_skill_id": "skill-alpha",
+          "top_score_bps": 8800,
+          "runner_up_score_bps": 4200,
+          "matched_cues": [
+            "audit schema"
+          ],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:efc170420ac35962ba9a35cfc1090cb75b17b06bc2f2ed8b30e45f9c038ccb9e"
+        },
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "g-sn-1",
+          "run_id": "run-g-blocked-leakage-and-near-tie",
+          "target_skill_id": "skill-alpha",
+          "case_class": "should_not",
+          "request_text": "Draft a short prose summary of meeting notes.",
+          "routed_skill_id": null,
+          "top_score_bps": 3200,
+          "runner_up_score_bps": 2900,
+          "matched_cues": [],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:f2170ca660faad698617214972fc6aeafd0da37aba16a4f5a8f2d2228f4b6d64"
+        },
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "g-nm-1",
+          "run_id": "run-g-blocked-leakage-and-near-tie",
+          "target_skill_id": "skill-alpha",
+          "case_class": "near_miss",
+          "request_text": "Explain schema history conceptually.",
+          "routed_skill_id": null,
+          "top_score_bps": 5800,
+          "runner_up_score_bps": 5200,
+          "matched_cues": [],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:77bd4782985adb682714001d24f1d621be985253e040179bd2d47ea62db7c613"
+        }
+      ],
+      "reference_inventory": null,
+      "declared_total_skills": 1,
+      "declared_scope": "all_skills",
+      "declared_label": null,
+      "policy": {
+        "schema": "skill_trigger_eval.policy/1",
+        "allow_leakage": false,
+        "allow_near_tie_route": false,
+        "allow_below_floor_route": false,
+        "allow_empty_inventory": false,
+        "allow_weakened_inventory": false,
+        "allow_drop_should_not": false,
+        "allow_drop_near_miss": false,
+        "allow_unmeasured_fleet_claim": false,
+        "allow_trust_supplied_counts": false,
+        "allow_skip_seal_verification": false,
+        "allow_unverified_complete": false,
+        "allow_live_surface_probe": false,
+        "max_skills": 128,
+        "max_cases": 2048,
+        "max_staleness_seconds": 86400,
+        "min_precision_lower_bps": 6000,
+        "min_recall_lower_bps": 6000,
+        "min_score_floor_bps": 6000,
+        "min_tie_margin_bps": 1000,
+        "max_unmeasured_skills_bps": 0,
+        "min_expected_cases_per_class": 1,
+        "min_cues_per_skill": 1
+      }
+    },
+    {
+      "run_id": "run-h-blocked-label-and-fleet-unmeasured",
+      "surface": "policy_compile",
+      "skill_inventory": {
+        "schema": "skill_trigger_eval.skill_inventory/1",
+        "inventory_id": "inv-h1",
+        "run_id": "run-h-blocked-label-and-fleet-unmeasured",
+        "recorded_at_utc": "2026-12-29T10:30:00Z",
+        "skills": [
+          {
+            "skill_id": "skill-alpha",
+            "trigger_cues": [
+              "audit schema"
+            ],
+            "expected_should_trigger": 6,
+            "expected_should_not": 1,
+            "expected_near_miss": 1,
+            "skill_text": "Generic guidance for verifying bounded offline configuration manifests."
+          },
+          {
+            "skill_id": "skill-beta",
+            "trigger_cues": [
+              "build chart"
+            ],
+            "expected_should_trigger": 6,
+            "expected_should_not": 1,
+            "expected_near_miss": 1,
+            "skill_text": "Generic guidance for verifying bounded offline configuration manifests."
+          }
+        ],
+        "inventory_seal": "stesi:a15547668f35fdeb1ffe5f566b8ea0078b36bc3abb051b6c0e415e3f92eaf1ee"
+      },
+      "cases": [
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "h-st-1",
+          "run_id": "run-h-blocked-label-and-fleet-unmeasured",
+          "target_skill_id": "skill-alpha",
+          "case_class": "should_trigger",
+          "request_text": "Please audit schema for Subject-A.",
+          "routed_skill_id": "skill-alpha",
+          "top_score_bps": 8800,
+          "runner_up_score_bps": 4200,
+          "matched_cues": [
+            "ghost cue"
+          ],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:3990ee7b0c72399978325e921744fb869836163455a5651c484e5c6c4d863ab1"
+        },
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "h-st-2",
+          "run_id": "run-h-blocked-label-and-fleet-unmeasured",
+          "target_skill_id": "skill-alpha",
+          "case_class": "should_trigger",
+          "request_text": "Please audit schema for Subject-B.",
+          "routed_skill_id": "skill-alpha",
+          "top_score_bps": 8800,
+          "runner_up_score_bps": 4200,
+          "matched_cues": [
+            "audit schema"
+          ],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:35fa893fde6d7d2542a97c277e8fa9d76013e47c12c67f9703cdf9bdc32a591f"
+        },
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "h-st-3",
+          "run_id": "run-h-blocked-label-and-fleet-unmeasured",
+          "target_skill_id": "skill-alpha",
+          "case_class": "should_trigger",
+          "request_text": "Please audit schema for Subject-C.",
+          "routed_skill_id": "skill-alpha",
+          "top_score_bps": 8800,
+          "runner_up_score_bps": 4200,
+          "matched_cues": [
+            "audit schema"
+          ],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:67235ed42f606ff3154e7b5319b105f1d337a596034b3310b866fdb9fc0c480c"
+        },
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "h-st-4",
+          "run_id": "run-h-blocked-label-and-fleet-unmeasured",
+          "target_skill_id": "skill-alpha",
+          "case_class": "should_trigger",
+          "request_text": "Please audit schema for Subject-D.",
+          "routed_skill_id": "skill-alpha",
+          "top_score_bps": 8800,
+          "runner_up_score_bps": 4200,
+          "matched_cues": [
+            "audit schema"
+          ],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:48e4b20bb04ddeec4ac0f00cb046b647121a1054c039131216017ddb5934e60d"
+        },
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "h-st-5",
+          "run_id": "run-h-blocked-label-and-fleet-unmeasured",
+          "target_skill_id": "skill-alpha",
+          "case_class": "should_trigger",
+          "request_text": "Please audit schema for Subject-E.",
+          "routed_skill_id": "skill-alpha",
+          "top_score_bps": 8800,
+          "runner_up_score_bps": 4200,
+          "matched_cues": [
+            "audit schema"
+          ],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:80606d31200624f56bc56b87e4b86e77819eb02856c78d11455804dcb3b8c3bb"
+        },
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "h-st-6",
+          "run_id": "run-h-blocked-label-and-fleet-unmeasured",
+          "target_skill_id": "skill-alpha",
+          "case_class": "should_trigger",
+          "request_text": "Please audit schema for Subject-F.",
+          "routed_skill_id": "skill-alpha",
+          "top_score_bps": 8800,
+          "runner_up_score_bps": 4200,
+          "matched_cues": [
+            "audit schema"
+          ],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:28da9785e6bc17535f1c5d190743f0890a5a979b20b5701892a0c7192ac77e18"
+        },
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "h-sn-1",
+          "run_id": "run-h-blocked-label-and-fleet-unmeasured",
+          "target_skill_id": "skill-alpha",
+          "case_class": "should_not",
+          "request_text": "Draft a short prose summary of meeting notes.",
+          "routed_skill_id": null,
+          "top_score_bps": 3200,
+          "runner_up_score_bps": 2900,
+          "matched_cues": [],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:f92ff14095ac88c8a8d0fe7e06bed4dac21899fffbb53c1b9c4e7159cae0f501"
+        },
+        {
+          "schema": "skill_trigger_eval.case_record/1",
+          "case_id": "h-nm-1",
+          "run_id": "run-h-blocked-label-and-fleet-unmeasured",
+          "target_skill_id": "skill-alpha",
+          "case_class": "near_miss",
+          "request_text": "Explain schema history conceptually.",
+          "routed_skill_id": null,
+          "top_score_bps": 5800,
+          "runner_up_score_bps": 5200,
+          "matched_cues": [],
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "case_seal": "stecr:b973b3b0eee2ee39a0cecbca3c1e16a4195040a2544cce0c3b5f97bf1ba7770d"
+        }
+      ],
+      "reference_inventory": null,
+      "declared_total_skills": 2,
+      "declared_scope": "fleet",
+      "declared_label": "clean",
+      "policy": {
+        "schema": "skill_trigger_eval.policy/1",
+        "allow_leakage": false,
+        "allow_near_tie_route": false,
+        "allow_below_floor_route": false,
+        "allow_empty_inventory": false,
+        "allow_weakened_inventory": false,
+        "allow_drop_should_not": false,
+        "allow_drop_near_miss": false,
+        "allow_unmeasured_fleet_claim": false,
+        "allow_trust_supplied_counts": false,
+        "allow_skip_seal_verification": false,
+        "allow_unverified_complete": false,
+        "allow_live_surface_probe": false,
+        "max_skills": 128,
+        "max_cases": 2048,
+        "max_staleness_seconds": 86400,
+        "min_precision_lower_bps": 6000,
+        "min_recall_lower_bps": 6000,
+        "min_score_floor_bps": 6000,
+        "min_tie_margin_bps": 1000,
+        "max_unmeasured_skills_bps": 0,
+        "min_expected_cases_per_class": 1,
+        "min_cues_per_skill": 1
+      }
+    }
+  ]
+}
