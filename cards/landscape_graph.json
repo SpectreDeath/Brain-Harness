@@ -2462,7 +2462,8 @@
         "ladder-rung-honesty",
         "competency-question-session",
         "term-basket-import",
-        "vocab-overlap-mapping"
+        "vocab-overlap-mapping",
+        "guardrail-checker-placement"
       ],
       "domain_tags": [
         "portal",
@@ -9383,6 +9384,17 @@
       "description": "Grove correction-to-lesson (data only), tool-instruction revision proposal, CI-lower-bound A/B gate on unseen held-out examples, and rollback/ship verdict -> fused Knowledge Graph triples.",
       "harnesses": [
         "harness-self-evolution",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
+      "recipe_id": "guardrail_checker_placement_kg_chain",
+      "path": "recipes/guardrail_checker_placement_kg_chain.json",
+      "description": "Evaluate offline Onto #7 guardrail checker placement (door vs ledger vs inference, open-world absence trap guard, closed vs inference cardinality/merge-candidate, pre-action named blocking, 5 loop boundaries, 10-inventory reconciliation, rules-only malformed refusal, closed-set polarity) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-portal-hub",
         "harness-knowledge-graph",
         "harness-knowledge-graph"
       ]
@@ -16601,5 +16613,5 @@
       }
     }
   ],
-  "landscape_sha256": "ce40a7db40fef1e2991b9e42dc9912a6fef567b3a9070a8813456d3f48952610"
+  "landscape_sha256": "a8e05fa09555ac2c8424306dbfa81e4745ebec9e76281c09495dbf74c8619b2d"
 }

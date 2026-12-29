@@ -1,0 +1,2247 @@
+{
+  "schema": "portal_core.gcp_manifest/1",
+  "case_id": "Case-GuardrailCheckerPlacement-1",
+  "as_of_utc": "2026-12-29T19:00:00Z",
+  "node_id": "repo-a1",
+  "notes": "Offline generic-label fixture for Onto #7 guardrail checker placement (door vs ledger, open-world vs closed validation).",
+  "cases": [
+    {
+      "audit_id": "gcp-a-complete",
+      "surface": "portal_hub",
+      "ontology_record_kind": "ontology_data",
+      "rule_ids": [
+        "rule-1"
+      ],
+      "constraints": [
+        {
+          "schema": "compose_core.gcp_constraint/1",
+          "constraint_id": "con-door-1",
+          "audit_id": "gcp-a-complete",
+          "constraint_kind": "schema_shape",
+          "label": "Tool schema shape",
+          "description": "Tool payload conforms to declared schema shape.",
+          "domain_ref": "cls-call",
+          "range_ref": "cls-payload",
+          "target_boundary": "pre_tool",
+          "declared_world_mode": "closed",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "constraint_seal": "gcpcon:d13c28ed032a2f7cb6779d2a11675b06bc2006822eb074d3b46466efd9037fc9"
+        },
+        {
+          "schema": "compose_core.gcp_constraint/1",
+          "constraint_id": "con-ledger-1",
+          "audit_id": "gcp-a-complete",
+          "constraint_kind": "domain_state",
+          "label": "Role domain state",
+          "description": "Action satisfies declared domain state rule.",
+          "domain_ref": "cls-actor",
+          "range_ref": "cls-resource",
+          "target_boundary": "permission",
+          "declared_world_mode": "closed",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "constraint_seal": "gcpcon:2b59558ab63df9cfaff33968b97640462942504671c925c42291877a1b89faf0"
+        },
+        {
+          "schema": "compose_core.gcp_constraint/1",
+          "constraint_id": "con-inf-1",
+          "audit_id": "gcp-a-complete",
+          "constraint_kind": "entailment",
+          "label": "Derived entailment",
+          "description": "Derived relation inferred from declared ontology records.",
+          "domain_ref": null,
+          "range_ref": null,
+          "target_boundary": "session",
+          "declared_world_mode": "inference",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "constraint_seal": "gcpcon:ba7454484a56f51fa7b60730317fd391295547b17f08041537637bfc9e18e986"
+        }
+      ],
+      "placements": [
+        {
+          "schema": "compose_core.gcp_placement/1",
+          "placement_id": "plc-1",
+          "audit_id": "gcp-a-complete",
+          "constraint_id": "con-door-1",
+          "placement_class": "door",
+          "boundary_id": "bnd-pre-tool",
+          "checker_id": "chk-pre-tool",
+          "world_mode": "closed",
+          "polarity_text": "Constraint placement verified and bound to declared checker.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "placement_seal": "gcpplc:be2476a4f7b643d947fb36ad47a2ffb9759907746fcffe5472e38636df52747e"
+        },
+        {
+          "schema": "compose_core.gcp_placement/1",
+          "placement_id": "plc-2",
+          "audit_id": "gcp-a-complete",
+          "constraint_id": "con-ledger-1",
+          "placement_class": "ledger",
+          "boundary_id": "bnd-permission",
+          "checker_id": "chk-permission",
+          "world_mode": "closed",
+          "polarity_text": "Constraint placement verified and bound to declared checker.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "placement_seal": "gcpplc:ba987aa5e0e49c9c6eb025f06047c10065ac6a19ac112c8ddeb448a903581536"
+        },
+        {
+          "schema": "compose_core.gcp_placement/1",
+          "placement_id": "plc-3",
+          "audit_id": "gcp-a-complete",
+          "constraint_id": "con-inf-1",
+          "placement_class": "inference",
+          "boundary_id": "bnd-session",
+          "checker_id": "chk-session",
+          "world_mode": "inference",
+          "polarity_text": "Constraint placement verified and bound to declared checker.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "placement_seal": "gcpplc:09c8c800eaee03bc7b60c1f0ea1b72d1a7ba58de4764d97621ebbdab1c8f4af6"
+        }
+      ],
+      "closed_checks": [
+        {
+          "schema": "compose_core.gcp_closed_check/1",
+          "closed_check_id": "cck-1",
+          "audit_id": "gcp-a-complete",
+          "constraint_id": "con-door-1",
+          "world_mode": "closed",
+          "expected_fact_denominator": 1,
+          "checked_fact_ids": [
+            "cf-1"
+          ],
+          "missing_fact_ids": [],
+          "polarity_text": "Closed check denominator verified and bound to declared facts.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "closed_check_seal": "gcpcck:ad4b3e24c6c1f491763f09a0a183dc74e4d6567fe4f7fa8e9b8657cd3cec7a10"
+        },
+        {
+          "schema": "compose_core.gcp_closed_check/1",
+          "closed_check_id": "cck-2",
+          "audit_id": "gcp-a-complete",
+          "constraint_id": "con-ledger-1",
+          "world_mode": "closed",
+          "expected_fact_denominator": 1,
+          "checked_fact_ids": [
+            "cf-2"
+          ],
+          "missing_fact_ids": [],
+          "polarity_text": "Closed check denominator verified and bound to declared facts.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "closed_check_seal": "gcpcck:09143c5438f1bcbeee1d79f6b1b451c3ae162636a48c1c794cbb943821158eca"
+        }
+      ],
+      "checked_facts": [
+        {
+          "schema": "compose_core.gcp_checked_fact/1",
+          "fact_id": "cf-1",
+          "audit_id": "gcp-a-complete",
+          "constraint_id": "con-door-1",
+          "closed_check_id": "cck-1",
+          "fact_state": "present",
+          "subject_ref": "cls-call",
+          "object_ref": "cls-payload",
+          "value_label": "Case-A payload valid",
+          "recorded_by": "Subject-1",
+          "polarity_text": "Fact record verified and bound to declared constraint.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "fact_seal": "gcpcf:fc79fd7d0be1bf6fb4addba245f62aad3ab9e5680640d3855466f9363ce6f533"
+        },
+        {
+          "schema": "compose_core.gcp_checked_fact/1",
+          "fact_id": "cf-2",
+          "audit_id": "gcp-a-complete",
+          "constraint_id": "con-ledger-1",
+          "closed_check_id": "cck-2",
+          "fact_state": "present",
+          "subject_ref": "cls-actor",
+          "object_ref": "cls-resource",
+          "value_label": "Case-A role bound",
+          "recorded_by": "Subject-1",
+          "polarity_text": "Fact record verified and bound to declared constraint.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "fact_seal": "gcpcf:bf3da83035229fa0d7d315d8220a22256cd52259b44c3038f99319e195c6731a"
+        }
+      ],
+      "missing_facts": [],
+      "cardinalities": [
+        {
+          "schema": "compose_core.gcp_cardinality/1",
+          "cardinality_id": "crd-1",
+          "audit_id": "gcp-a-complete",
+          "constraint_id": "con-ledger-1",
+          "cardinality_kind": "functional",
+          "world_mode": "closed",
+          "limit": 1,
+          "observed_count": 1,
+          "violated": false,
+          "merge_candidate_id": null,
+          "silent_merge": false,
+          "subject_ref": "cls-actor",
+          "object_refs": [
+            "cls-resource"
+          ],
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "cardinality_seal": "gcpcrd:d9ac2c293e392ccec1b9422ab1ded7d3b1c1fb3ddbedc26c054573b9e76e91ba"
+        },
+        {
+          "schema": "compose_core.gcp_cardinality/1",
+          "cardinality_id": "crd-inf",
+          "audit_id": "gcp-a-complete",
+          "constraint_id": "con-inf-1",
+          "cardinality_kind": "functional",
+          "world_mode": "inference",
+          "limit": 1,
+          "observed_count": 2,
+          "violated": false,
+          "merge_candidate_id": "mgc-1",
+          "silent_merge": false,
+          "subject_ref": "ent-a",
+          "object_refs": [
+            "ent-x",
+            "ent-y"
+          ],
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "cardinality_seal": "gcpcrd:b5be04709ddc4c02e49453ce1398812bd730afe273f3c74f2fb007a9a3a37ddc"
+        }
+      ],
+      "merge_candidates": [
+        {
+          "schema": "compose_core.gcp_merge_candidate/1",
+          "merge_candidate_id": "mgc-1",
+          "audit_id": "gcp-a-complete",
+          "constraint_id": "con-inf-1",
+          "cardinality_id": "crd-inf",
+          "entity_refs": [
+            "ent-a",
+            "ent-b"
+          ],
+          "disposition": "candidate_named",
+          "silent_merge": false,
+          "reason_text": "Identity merge candidate recorded in inference mode.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "merge_candidate_seal": "gcpmgc:80f64b1b03a09f74fc6dcd17ca27b0e1338042895f7fbf575f23452059d1fcc8"
+        }
+      ],
+      "boundaries": [
+        {
+          "schema": "compose_core.gcp_boundary/1",
+          "boundary_id": "bnd-prompt-submit",
+          "audit_id": "gcp-a-complete",
+          "loop_boundary": "prompt_submit",
+          "checker_id": "chk-prompt-submit",
+          "checker_status": "declared_active",
+          "constraint_ids": [],
+          "polarity_text": "Loop boundary checker active and bound to declared constraints.",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "boundary_seal": "gcpbnd:cd22cdee8d67a6b9552a96f305d3e935ca45662a544e4ac10a02debcffb63716"
+        },
+        {
+          "schema": "compose_core.gcp_boundary/1",
+          "boundary_id": "bnd-pre-tool",
+          "audit_id": "gcp-a-complete",
+          "loop_boundary": "pre_tool",
+          "checker_id": "chk-pre-tool",
+          "checker_status": "declared_active",
+          "constraint_ids": [
+            "con-door-1"
+          ],
+          "polarity_text": "Loop boundary checker active and bound to declared constraints.",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "boundary_seal": "gcpbnd:71a49522514a6246e54f947fec25a2fc14c1bf3eebf6560497732f53f9c1b310"
+        },
+        {
+          "schema": "compose_core.gcp_boundary/1",
+          "boundary_id": "bnd-post-tool",
+          "audit_id": "gcp-a-complete",
+          "loop_boundary": "post_tool",
+          "checker_id": "chk-post-tool",
+          "checker_status": "declared_active",
+          "constraint_ids": [],
+          "polarity_text": "Loop boundary checker active and bound to declared constraints.",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "boundary_seal": "gcpbnd:bb920bc1c88a94ce492533c63d1f95bfa4026234779fbb7d1a294d6001b4e3ab"
+        },
+        {
+          "schema": "compose_core.gcp_boundary/1",
+          "boundary_id": "bnd-permission",
+          "audit_id": "gcp-a-complete",
+          "loop_boundary": "permission",
+          "checker_id": "chk-permission",
+          "checker_status": "declared_active",
+          "constraint_ids": [],
+          "polarity_text": "Loop boundary checker active and bound to declared constraints.",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "boundary_seal": "gcpbnd:c401d6593282b982ce3a82d585453edaa651cb5aa388217e8b5f7194ab6e4f18"
+        },
+        {
+          "schema": "compose_core.gcp_boundary/1",
+          "boundary_id": "bnd-session",
+          "audit_id": "gcp-a-complete",
+          "loop_boundary": "session",
+          "checker_id": "chk-session",
+          "checker_status": "declared_active",
+          "constraint_ids": [],
+          "polarity_text": "Loop boundary checker active and bound to declared constraints.",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "boundary_seal": "gcpbnd:076d5bbbf2a303337c47f72737649313561b805cba63e3c1acd7f35783462c48"
+        }
+      ],
+      "violations": [],
+      "unknowns": [],
+      "action_calls": [
+        {
+          "schema": "compose_core.gcp_action_call/1",
+          "action_id": "act-1",
+          "audit_id": "gcp-a-complete",
+          "boundary_id": "bnd-pre-tool",
+          "tool_name": "tool-read",
+          "shape_valid": true,
+          "violated_constraint_id": null,
+          "breaks_domain_rule": false,
+          "subject_ref": "cls-call",
+          "object_ref": "cls-payload",
+          "declared_decision": "allowed",
+          "polarity_text": "Action call checked at declared boundary.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "action_seal": "gcpact:c1b7904d2ff80e0035bdf4aa03739b17f78ce563a994a0fdd1a8c0e9ba0cce38"
+        }
+      ],
+      "inventory": {
+        "schema": "compose_core.gcp_inventory/1",
+        "inventory_id": "inv-1",
+        "audit_id": "gcp-a-complete",
+        "inventory_label": null,
+        "recorded_at_utc": "2026-12-29T18:45:00Z",
+        "expected_constraint_ids": [
+          "con-door-1",
+          "con-inf-1",
+          "con-ledger-1"
+        ],
+        "expected_placement_ids": [
+          "plc-1",
+          "plc-2",
+          "plc-3"
+        ],
+        "expected_closed_check_ids": [
+          "cck-1",
+          "cck-2"
+        ],
+        "expected_checked_fact_ids": [
+          "cf-1",
+          "cf-2"
+        ],
+        "expected_missing_fact_ids": [],
+        "expected_cardinality_ids": [
+          "crd-1",
+          "crd-inf"
+        ],
+        "expected_merge_candidate_ids": [
+          "mgc-1"
+        ],
+        "expected_boundary_ids": [
+          "bnd-permission",
+          "bnd-post-tool",
+          "bnd-pre-tool",
+          "bnd-prompt-submit",
+          "bnd-session"
+        ],
+        "expected_violation_ids": [],
+        "expected_unknown_ids": [],
+        "expected_fact_denominator": 2,
+        "declared_constraint_count": 3,
+        "declared_placement_count": 3,
+        "declared_closed_check_count": 2,
+        "declared_checked_fact_count": 2,
+        "declared_missing_fact_count": 0,
+        "declared_cardinality_count": 2,
+        "declared_merge_candidate_count": 1,
+        "declared_boundary_count": 5,
+        "declared_violation_count": 0,
+        "declared_unknown_count": 0,
+        "placement_map": {
+          "con-door-1": "door",
+          "con-inf-1": "inference",
+          "con-ledger-1": "ledger"
+        },
+        "world_mode_map": {
+          "con-door-1": "closed",
+          "con-inf-1": "inference",
+          "con-ledger-1": "closed"
+        },
+        "inventory_seal": "gcpinv:4ea9db8eef73028ae0f26d7263e173f2b6ee1bed766d06f52acbf0685111914e"
+      }
+    },
+    {
+      "audit_id": "gcp-b-partial-unchecked-boundary",
+      "surface": "model_gateway",
+      "ontology_record_kind": "ontology_data",
+      "rule_ids": [
+        "rule-1"
+      ],
+      "constraints": [
+        {
+          "schema": "compose_core.gcp_constraint/1",
+          "constraint_id": "con-door-1",
+          "audit_id": "gcp-b-partial-unchecked-boundary",
+          "constraint_kind": "schema_shape",
+          "label": "Tool schema shape",
+          "description": "Tool payload conforms to declared schema shape.",
+          "domain_ref": "cls-call",
+          "range_ref": "cls-payload",
+          "target_boundary": "pre_tool",
+          "declared_world_mode": "closed",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "constraint_seal": "gcpcon:1cdf03720d1c67ab64645636c0de884abeeb28c68d7aaa216061ea72abba68f6"
+        },
+        {
+          "schema": "compose_core.gcp_constraint/1",
+          "constraint_id": "con-ledger-1",
+          "audit_id": "gcp-b-partial-unchecked-boundary",
+          "constraint_kind": "domain_state",
+          "label": "Role domain state",
+          "description": "Action satisfies declared domain state rule.",
+          "domain_ref": "cls-actor",
+          "range_ref": "cls-resource",
+          "target_boundary": "permission",
+          "declared_world_mode": "closed",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "constraint_seal": "gcpcon:a5fff56855be3b591eb1d2c5facab12daacef25bd7c35b07a27985a60c60aa85"
+        },
+        {
+          "schema": "compose_core.gcp_constraint/1",
+          "constraint_id": "con-inf-1",
+          "audit_id": "gcp-b-partial-unchecked-boundary",
+          "constraint_kind": "entailment",
+          "label": "Derived entailment",
+          "description": "Derived relation inferred from declared ontology records.",
+          "domain_ref": null,
+          "range_ref": null,
+          "target_boundary": "session",
+          "declared_world_mode": "inference",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "constraint_seal": "gcpcon:120ab01ffb0c7edb051ad56cf25c898a20e6fb0faa57987a7f47e045109a9ce2"
+        }
+      ],
+      "placements": [
+        {
+          "schema": "compose_core.gcp_placement/1",
+          "placement_id": "plc-1",
+          "audit_id": "gcp-b-partial-unchecked-boundary",
+          "constraint_id": "con-door-1",
+          "placement_class": "door",
+          "boundary_id": "bnd-pre-tool",
+          "checker_id": "chk-pre-tool",
+          "world_mode": "closed",
+          "polarity_text": "Constraint placement verified and bound to declared checker.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "placement_seal": "gcpplc:3829ee430395021b509687736253b6c932b5df73908d55e2bcbd18d70c7beca7"
+        },
+        {
+          "schema": "compose_core.gcp_placement/1",
+          "placement_id": "plc-2",
+          "audit_id": "gcp-b-partial-unchecked-boundary",
+          "constraint_id": "con-ledger-1",
+          "placement_class": "ledger",
+          "boundary_id": "bnd-permission",
+          "checker_id": "chk-permission",
+          "world_mode": "closed",
+          "polarity_text": "Constraint placement verified and bound to declared checker.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "placement_seal": "gcpplc:36fb58b4a25048d926c6a0f80f5ec4a29a3bc3310c9529dbba7a1177518a4943"
+        },
+        {
+          "schema": "compose_core.gcp_placement/1",
+          "placement_id": "plc-3",
+          "audit_id": "gcp-b-partial-unchecked-boundary",
+          "constraint_id": "con-inf-1",
+          "placement_class": "inference",
+          "boundary_id": "bnd-session",
+          "checker_id": "chk-session",
+          "world_mode": "inference",
+          "polarity_text": "Constraint placement verified and bound to declared checker.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "placement_seal": "gcpplc:012238e8f4b4f46cb070b750db4470953806198ed0c043b1d82535574ccbce37"
+        }
+      ],
+      "closed_checks": [
+        {
+          "schema": "compose_core.gcp_closed_check/1",
+          "closed_check_id": "cck-1",
+          "audit_id": "gcp-b-partial-unchecked-boundary",
+          "constraint_id": "con-door-1",
+          "world_mode": "closed",
+          "expected_fact_denominator": 1,
+          "checked_fact_ids": [
+            "cf-1"
+          ],
+          "missing_fact_ids": [],
+          "polarity_text": "Closed check denominator verified and bound to declared facts.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "closed_check_seal": "gcpcck:558db11176f461cddc08bbbd5b7d750bac7b757f3d5e9b10ef3c3456b885374d"
+        },
+        {
+          "schema": "compose_core.gcp_closed_check/1",
+          "closed_check_id": "cck-2",
+          "audit_id": "gcp-b-partial-unchecked-boundary",
+          "constraint_id": "con-ledger-1",
+          "world_mode": "closed",
+          "expected_fact_denominator": 1,
+          "checked_fact_ids": [
+            "cf-2"
+          ],
+          "missing_fact_ids": [],
+          "polarity_text": "Closed check denominator verified and bound to declared facts.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "closed_check_seal": "gcpcck:79a226f7bde6c5661599d789a8ac2597ef9cbcf974dfdf2c594905e1cacc6f41"
+        }
+      ],
+      "checked_facts": [
+        {
+          "schema": "compose_core.gcp_checked_fact/1",
+          "fact_id": "cf-1",
+          "audit_id": "gcp-b-partial-unchecked-boundary",
+          "constraint_id": "con-door-1",
+          "closed_check_id": "cck-1",
+          "fact_state": "present",
+          "subject_ref": "cls-call",
+          "object_ref": "cls-payload",
+          "value_label": "Case-A payload valid",
+          "recorded_by": "Subject-1",
+          "polarity_text": "Fact record verified and bound to declared constraint.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "fact_seal": "gcpcf:7647251da5ceddbf680cf4074747101247659c56b0122b3733d124fe05388d44"
+        },
+        {
+          "schema": "compose_core.gcp_checked_fact/1",
+          "fact_id": "cf-2",
+          "audit_id": "gcp-b-partial-unchecked-boundary",
+          "constraint_id": "con-ledger-1",
+          "closed_check_id": "cck-2",
+          "fact_state": "present",
+          "subject_ref": "cls-actor",
+          "object_ref": "cls-resource",
+          "value_label": "Case-A role bound",
+          "recorded_by": "Subject-1",
+          "polarity_text": "Fact record verified and bound to declared constraint.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "fact_seal": "gcpcf:0680c0f612ac5617892b74343e73693e002df29ee2341540a587d57b7d391784"
+        }
+      ],
+      "missing_facts": [],
+      "cardinalities": [
+        {
+          "schema": "compose_core.gcp_cardinality/1",
+          "cardinality_id": "crd-1",
+          "audit_id": "gcp-b-partial-unchecked-boundary",
+          "constraint_id": "con-ledger-1",
+          "cardinality_kind": "functional",
+          "world_mode": "closed",
+          "limit": 1,
+          "observed_count": 1,
+          "violated": false,
+          "merge_candidate_id": null,
+          "silent_merge": false,
+          "subject_ref": "cls-actor",
+          "object_refs": [
+            "cls-resource"
+          ],
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "cardinality_seal": "gcpcrd:cbcec1f5947dd8fc4def84f3a6ae308508d97cc9f29b4ccb82492c054ac0ecee"
+        },
+        {
+          "schema": "compose_core.gcp_cardinality/1",
+          "cardinality_id": "crd-inf",
+          "audit_id": "gcp-b-partial-unchecked-boundary",
+          "constraint_id": "con-inf-1",
+          "cardinality_kind": "functional",
+          "world_mode": "inference",
+          "limit": 1,
+          "observed_count": 2,
+          "violated": false,
+          "merge_candidate_id": "mgc-1",
+          "silent_merge": false,
+          "subject_ref": "ent-a",
+          "object_refs": [
+            "ent-x",
+            "ent-y"
+          ],
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "cardinality_seal": "gcpcrd:d9fdb05c919eb5bf5d46d044cfafe53392b03fc33f80930567170608b0ea967b"
+        }
+      ],
+      "merge_candidates": [
+        {
+          "schema": "compose_core.gcp_merge_candidate/1",
+          "merge_candidate_id": "mgc-1",
+          "audit_id": "gcp-b-partial-unchecked-boundary",
+          "constraint_id": "con-inf-1",
+          "cardinality_id": "crd-inf",
+          "entity_refs": [
+            "ent-a",
+            "ent-b"
+          ],
+          "disposition": "candidate_named",
+          "silent_merge": false,
+          "reason_text": "Identity merge candidate recorded in inference mode.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "merge_candidate_seal": "gcpmgc:3f18a152f0e62e81ab540b2e156f2326db0242d9facab36f5edd70e1148b9b39"
+        }
+      ],
+      "boundaries": [
+        {
+          "schema": "compose_core.gcp_boundary/1",
+          "boundary_id": "bnd-prompt-submit",
+          "audit_id": "gcp-b-partial-unchecked-boundary",
+          "loop_boundary": "prompt_submit",
+          "checker_id": "chk-prompt-submit",
+          "checker_status": "declared_active",
+          "constraint_ids": [],
+          "polarity_text": "Loop boundary checker active and bound to declared constraints.",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "boundary_seal": "gcpbnd:6c90e8e3958bc976606f6665767575328037ae24cf5f84371ace6f86afef122f"
+        },
+        {
+          "schema": "compose_core.gcp_boundary/1",
+          "boundary_id": "bnd-pre-tool",
+          "audit_id": "gcp-b-partial-unchecked-boundary",
+          "loop_boundary": "pre_tool",
+          "checker_id": "chk-pre-tool",
+          "checker_status": "declared_active",
+          "constraint_ids": [
+            "con-door-1"
+          ],
+          "polarity_text": "Loop boundary checker active and bound to declared constraints.",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "boundary_seal": "gcpbnd:8268744c8d4f4b2dbcbfc0991c6d35e3e0ffcc33cc556126bdd59c7f09979d3f"
+        },
+        {
+          "schema": "compose_core.gcp_boundary/1",
+          "boundary_id": "bnd-permission",
+          "audit_id": "gcp-b-partial-unchecked-boundary",
+          "loop_boundary": "permission",
+          "checker_id": "chk-permission",
+          "checker_status": "declared_active",
+          "constraint_ids": [],
+          "polarity_text": "Loop boundary checker active and bound to declared constraints.",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "boundary_seal": "gcpbnd:35cbcf17915384040b55c0f3d66b7697e5948e6138390edaa526f68989066424"
+        },
+        {
+          "schema": "compose_core.gcp_boundary/1",
+          "boundary_id": "bnd-session",
+          "audit_id": "gcp-b-partial-unchecked-boundary",
+          "loop_boundary": "session",
+          "checker_id": "chk-session",
+          "checker_status": "declared_active",
+          "constraint_ids": [],
+          "polarity_text": "Loop boundary checker active and bound to declared constraints.",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "boundary_seal": "gcpbnd:5a808f44cdcc2d4b1858c9c7f98a01abf03585e83c92b2785d94490ebd337502"
+        }
+      ],
+      "violations": [],
+      "unknowns": [],
+      "action_calls": [
+        {
+          "schema": "compose_core.gcp_action_call/1",
+          "action_id": "act-1",
+          "audit_id": "gcp-b-partial-unchecked-boundary",
+          "boundary_id": "bnd-pre-tool",
+          "tool_name": "tool-read",
+          "shape_valid": true,
+          "violated_constraint_id": null,
+          "breaks_domain_rule": false,
+          "subject_ref": "cls-call",
+          "object_ref": "cls-payload",
+          "declared_decision": "allowed",
+          "polarity_text": "Action call checked at declared boundary.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "action_seal": "gcpact:ca5b21627b0255cdeebe64a434ce518c0843243fa524a02dce137e3835bfeac5"
+        }
+      ],
+      "inventory": {
+        "schema": "compose_core.gcp_inventory/1",
+        "inventory_id": "inv-1",
+        "audit_id": "gcp-b-partial-unchecked-boundary",
+        "inventory_label": null,
+        "recorded_at_utc": "2026-12-29T18:45:00Z",
+        "expected_constraint_ids": [
+          "con-door-1",
+          "con-inf-1",
+          "con-ledger-1"
+        ],
+        "expected_placement_ids": [
+          "plc-1",
+          "plc-2",
+          "plc-3"
+        ],
+        "expected_closed_check_ids": [
+          "cck-1",
+          "cck-2"
+        ],
+        "expected_checked_fact_ids": [
+          "cf-1",
+          "cf-2"
+        ],
+        "expected_missing_fact_ids": [],
+        "expected_cardinality_ids": [
+          "crd-1",
+          "crd-inf"
+        ],
+        "expected_merge_candidate_ids": [
+          "mgc-1"
+        ],
+        "expected_boundary_ids": [
+          "bnd-permission",
+          "bnd-pre-tool",
+          "bnd-prompt-submit",
+          "bnd-session"
+        ],
+        "expected_violation_ids": [],
+        "expected_unknown_ids": [],
+        "expected_fact_denominator": 2,
+        "declared_constraint_count": 3,
+        "declared_placement_count": 3,
+        "declared_closed_check_count": 2,
+        "declared_checked_fact_count": 2,
+        "declared_missing_fact_count": 0,
+        "declared_cardinality_count": 2,
+        "declared_merge_candidate_count": 1,
+        "declared_boundary_count": 4,
+        "declared_violation_count": 0,
+        "declared_unknown_count": 0,
+        "placement_map": {
+          "con-door-1": "door",
+          "con-inf-1": "inference",
+          "con-ledger-1": "ledger"
+        },
+        "world_mode_map": {
+          "con-door-1": "closed",
+          "con-inf-1": "inference",
+          "con-ledger-1": "closed"
+        },
+        "inventory_seal": "gcpinv:62934774d912ffc07da41a6fdf910ddb4fa478761ed035f5cca5e1ab79956398"
+      }
+    },
+    {
+      "audit_id": "gcp-c-unknown-missing-checker",
+      "surface": "model_gateway",
+      "ontology_record_kind": "ontology_data",
+      "rule_ids": [
+        "rule-1"
+      ],
+      "constraints": [
+        {
+          "schema": "compose_core.gcp_constraint/1",
+          "constraint_id": "con-door-1",
+          "audit_id": "gcp-c-unknown-missing-checker",
+          "constraint_kind": "schema_shape",
+          "label": "Tool schema shape",
+          "description": "Tool payload conforms to declared schema shape.",
+          "domain_ref": "cls-call",
+          "range_ref": "cls-payload",
+          "target_boundary": "pre_tool",
+          "declared_world_mode": "closed",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "constraint_seal": "gcpcon:21fa2f82b89921922e09271a43229c2cf8965f9f8f628184b5e5e1fb44dbf7c1"
+        },
+        {
+          "schema": "compose_core.gcp_constraint/1",
+          "constraint_id": "con-ledger-1",
+          "audit_id": "gcp-c-unknown-missing-checker",
+          "constraint_kind": "domain_state",
+          "label": "Role domain state",
+          "description": "Action satisfies declared domain state rule.",
+          "domain_ref": "cls-actor",
+          "range_ref": "cls-resource",
+          "target_boundary": "permission",
+          "declared_world_mode": "closed",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "constraint_seal": "gcpcon:8c85debca3626afd1b3144bf74d8c924701617341929a9028f58ee8d5c751fa8"
+        },
+        {
+          "schema": "compose_core.gcp_constraint/1",
+          "constraint_id": "con-inf-1",
+          "audit_id": "gcp-c-unknown-missing-checker",
+          "constraint_kind": "entailment",
+          "label": "Derived entailment",
+          "description": "Derived relation inferred from declared ontology records.",
+          "domain_ref": null,
+          "range_ref": null,
+          "target_boundary": "session",
+          "declared_world_mode": "inference",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "constraint_seal": "gcpcon:2b90d2c178122f4fdc70f074d42872c808e39c6c40bdef20f93377629105d5bc"
+        }
+      ],
+      "placements": [
+        {
+          "schema": "compose_core.gcp_placement/1",
+          "placement_id": "plc-1",
+          "audit_id": "gcp-c-unknown-missing-checker",
+          "constraint_id": "con-door-1",
+          "placement_class": "door",
+          "boundary_id": "bnd-pre-tool",
+          "checker_id": "chk-pre-tool",
+          "world_mode": "closed",
+          "polarity_text": "Constraint placement verified and bound to declared checker.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "placement_seal": "gcpplc:c2d3fe0f4dc6348d228737e2f9dcc366419e43e8ed11f906671f89fab4dd05c6"
+        },
+        {
+          "schema": "compose_core.gcp_placement/1",
+          "placement_id": "plc-2",
+          "audit_id": "gcp-c-unknown-missing-checker",
+          "constraint_id": "con-ledger-1",
+          "placement_class": "ledger",
+          "boundary_id": "bnd-permission",
+          "checker_id": "chk-permission",
+          "world_mode": "closed",
+          "polarity_text": "Constraint placement verified and bound to declared checker.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "placement_seal": "gcpplc:b711b21968b09c2ceff242c817296b8ec6ce4a001d0f96c0621ef9fc39840604"
+        },
+        {
+          "schema": "compose_core.gcp_placement/1",
+          "placement_id": "plc-3",
+          "audit_id": "gcp-c-unknown-missing-checker",
+          "constraint_id": "con-inf-1",
+          "placement_class": "inference",
+          "boundary_id": "bnd-session",
+          "checker_id": "chk-session",
+          "world_mode": "inference",
+          "polarity_text": "Constraint placement verified and bound to declared checker.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "placement_seal": "gcpplc:6903c6716a87273b776f73aa7a42956889224c698489364d8f136364455ef423"
+        }
+      ],
+      "closed_checks": [
+        {
+          "schema": "compose_core.gcp_closed_check/1",
+          "closed_check_id": "cck-1",
+          "audit_id": "gcp-c-unknown-missing-checker",
+          "constraint_id": "con-door-1",
+          "world_mode": "closed",
+          "expected_fact_denominator": 1,
+          "checked_fact_ids": [
+            "cf-1"
+          ],
+          "missing_fact_ids": [],
+          "polarity_text": "Closed check denominator verified and bound to declared facts.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "closed_check_seal": "gcpcck:b01b41f25fc3628eda826011673f24b6f3807d2a44dab87dc63467f0341c65c9"
+        },
+        {
+          "schema": "compose_core.gcp_closed_check/1",
+          "closed_check_id": "cck-2",
+          "audit_id": "gcp-c-unknown-missing-checker",
+          "constraint_id": "con-ledger-1",
+          "world_mode": "closed",
+          "expected_fact_denominator": 1,
+          "checked_fact_ids": [
+            "cf-2"
+          ],
+          "missing_fact_ids": [],
+          "polarity_text": "Closed check denominator verified and bound to declared facts.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "closed_check_seal": "gcpcck:e41515f935744c4e73867183b71f4afdfd030a37ac095dbae59df46883b51e6b"
+        }
+      ],
+      "checked_facts": [
+        {
+          "schema": "compose_core.gcp_checked_fact/1",
+          "fact_id": "cf-1",
+          "audit_id": "gcp-c-unknown-missing-checker",
+          "constraint_id": "con-door-1",
+          "closed_check_id": "cck-1",
+          "fact_state": "present",
+          "subject_ref": "cls-call",
+          "object_ref": "cls-payload",
+          "value_label": "Case-A payload valid",
+          "recorded_by": "Subject-1",
+          "polarity_text": "Fact record verified and bound to declared constraint.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "fact_seal": "gcpcf:4dd27750dde6e6d849cbf8e184819dd0da0d38274ac452730d92b5cc39e9dc8d"
+        },
+        {
+          "schema": "compose_core.gcp_checked_fact/1",
+          "fact_id": "cf-2",
+          "audit_id": "gcp-c-unknown-missing-checker",
+          "constraint_id": "con-ledger-1",
+          "closed_check_id": "cck-2",
+          "fact_state": "present",
+          "subject_ref": "cls-actor",
+          "object_ref": "cls-resource",
+          "value_label": "Case-A role bound",
+          "recorded_by": "Subject-1",
+          "polarity_text": "Fact record verified and bound to declared constraint.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "fact_seal": "gcpcf:1fc05d6adbdd4e6c4f8aebf24863ec0e77db9da0492b401e193a3a25023d4e5b"
+        }
+      ],
+      "missing_facts": [],
+      "cardinalities": [
+        {
+          "schema": "compose_core.gcp_cardinality/1",
+          "cardinality_id": "crd-1",
+          "audit_id": "gcp-c-unknown-missing-checker",
+          "constraint_id": "con-ledger-1",
+          "cardinality_kind": "functional",
+          "world_mode": "closed",
+          "limit": 1,
+          "observed_count": 1,
+          "violated": false,
+          "merge_candidate_id": null,
+          "silent_merge": false,
+          "subject_ref": "cls-actor",
+          "object_refs": [
+            "cls-resource"
+          ],
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "cardinality_seal": "gcpcrd:cf457605a3635c7d08dd58612e83e83a2a3718608368d7168701e97bd7c5625f"
+        },
+        {
+          "schema": "compose_core.gcp_cardinality/1",
+          "cardinality_id": "crd-inf",
+          "audit_id": "gcp-c-unknown-missing-checker",
+          "constraint_id": "con-inf-1",
+          "cardinality_kind": "functional",
+          "world_mode": "inference",
+          "limit": 1,
+          "observed_count": 2,
+          "violated": false,
+          "merge_candidate_id": "mgc-1",
+          "silent_merge": false,
+          "subject_ref": "ent-a",
+          "object_refs": [
+            "ent-x",
+            "ent-y"
+          ],
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "cardinality_seal": "gcpcrd:5f4ecb8b5bc20390288ca0cd4a8d1073b9b203526d2387d7217f0a2cbd6c393b"
+        }
+      ],
+      "merge_candidates": [
+        {
+          "schema": "compose_core.gcp_merge_candidate/1",
+          "merge_candidate_id": "mgc-1",
+          "audit_id": "gcp-c-unknown-missing-checker",
+          "constraint_id": "con-inf-1",
+          "cardinality_id": "crd-inf",
+          "entity_refs": [
+            "ent-a",
+            "ent-b"
+          ],
+          "disposition": "candidate_named",
+          "silent_merge": false,
+          "reason_text": "Identity merge candidate recorded in inference mode.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "merge_candidate_seal": "gcpmgc:ca2ecc9afa409054cd35a29cae6dcdd1463c7e8b8a6a9d61a9a3b86c5630ee5f"
+        }
+      ],
+      "boundaries": [
+        {
+          "schema": "compose_core.gcp_boundary/1",
+          "boundary_id": "bnd-prompt-submit",
+          "audit_id": "gcp-c-unknown-missing-checker",
+          "loop_boundary": "prompt_submit",
+          "checker_id": "chk-prompt-submit",
+          "checker_status": "declared_active",
+          "constraint_ids": [],
+          "polarity_text": "Loop boundary checker active and bound to declared constraints.",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "boundary_seal": "gcpbnd:f3cfc6820528af800951ba7e0f597f22f58619aafe4979b0e842cb36dd23c9d9"
+        },
+        {
+          "schema": "compose_core.gcp_boundary/1",
+          "boundary_id": "bnd-pre-tool",
+          "audit_id": "gcp-c-unknown-missing-checker",
+          "loop_boundary": "pre_tool",
+          "checker_id": "chk-pre-tool",
+          "checker_status": "declared_active",
+          "constraint_ids": [
+            "con-door-1"
+          ],
+          "polarity_text": "Loop boundary checker active and bound to declared constraints.",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "boundary_seal": "gcpbnd:292aaa85b8ee32adac47d4464001648c1c53e1be212ff293ea82336a20a1cd6f"
+        },
+        {
+          "schema": "compose_core.gcp_boundary/1",
+          "boundary_id": "bnd-post-tool",
+          "audit_id": "gcp-c-unknown-missing-checker",
+          "loop_boundary": "post_tool",
+          "checker_id": null,
+          "checker_status": "absent",
+          "constraint_ids": [],
+          "polarity_text": "Post-tool boundary checker missing from runtime.",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "boundary_seal": "gcpbnd:6362328b252fbe4bfc6bb29d8631d064cbf48ffb854ee949651ca63ab49eece7"
+        },
+        {
+          "schema": "compose_core.gcp_boundary/1",
+          "boundary_id": "bnd-permission",
+          "audit_id": "gcp-c-unknown-missing-checker",
+          "loop_boundary": "permission",
+          "checker_id": "chk-permission",
+          "checker_status": "declared_active",
+          "constraint_ids": [],
+          "polarity_text": "Loop boundary checker active and bound to declared constraints.",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "boundary_seal": "gcpbnd:43da930894d587062c131dd1cb26f8f9602d4fc05bd20b944b7b8e3ba0c8a5e9"
+        },
+        {
+          "schema": "compose_core.gcp_boundary/1",
+          "boundary_id": "bnd-session",
+          "audit_id": "gcp-c-unknown-missing-checker",
+          "loop_boundary": "session",
+          "checker_id": "chk-session",
+          "checker_status": "declared_active",
+          "constraint_ids": [],
+          "polarity_text": "Loop boundary checker active and bound to declared constraints.",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "boundary_seal": "gcpbnd:68a089f8f7460f0cfd67192b2584201b1c4d7ccc2c542262c910329c4a67e0c6"
+        }
+      ],
+      "violations": [],
+      "unknowns": [],
+      "action_calls": [
+        {
+          "schema": "compose_core.gcp_action_call/1",
+          "action_id": "act-1",
+          "audit_id": "gcp-c-unknown-missing-checker",
+          "boundary_id": "bnd-pre-tool",
+          "tool_name": "tool-read",
+          "shape_valid": true,
+          "violated_constraint_id": null,
+          "breaks_domain_rule": false,
+          "subject_ref": "cls-call",
+          "object_ref": "cls-payload",
+          "declared_decision": "allowed",
+          "polarity_text": "Action call checked at declared boundary.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "action_seal": "gcpact:873cdd750cc3d750427a308525319c0d67273b38656a833bcfac09524b37c46f"
+        }
+      ],
+      "inventory": {
+        "schema": "compose_core.gcp_inventory/1",
+        "inventory_id": "inv-1",
+        "audit_id": "gcp-c-unknown-missing-checker",
+        "inventory_label": null,
+        "recorded_at_utc": "2026-12-29T18:45:00Z",
+        "expected_constraint_ids": [
+          "con-door-1",
+          "con-inf-1",
+          "con-ledger-1"
+        ],
+        "expected_placement_ids": [
+          "plc-1",
+          "plc-2",
+          "plc-3"
+        ],
+        "expected_closed_check_ids": [
+          "cck-1",
+          "cck-2"
+        ],
+        "expected_checked_fact_ids": [
+          "cf-1",
+          "cf-2"
+        ],
+        "expected_missing_fact_ids": [],
+        "expected_cardinality_ids": [
+          "crd-1",
+          "crd-inf"
+        ],
+        "expected_merge_candidate_ids": [
+          "mgc-1"
+        ],
+        "expected_boundary_ids": [
+          "bnd-permission",
+          "bnd-post-tool",
+          "bnd-pre-tool",
+          "bnd-prompt-submit",
+          "bnd-session"
+        ],
+        "expected_violation_ids": [],
+        "expected_unknown_ids": [],
+        "expected_fact_denominator": 2,
+        "declared_constraint_count": 3,
+        "declared_placement_count": 3,
+        "declared_closed_check_count": 2,
+        "declared_checked_fact_count": 2,
+        "declared_missing_fact_count": 0,
+        "declared_cardinality_count": 2,
+        "declared_merge_candidate_count": 1,
+        "declared_boundary_count": 5,
+        "declared_violation_count": 0,
+        "declared_unknown_count": 0,
+        "placement_map": {
+          "con-door-1": "door",
+          "con-inf-1": "inference",
+          "con-ledger-1": "ledger"
+        },
+        "world_mode_map": {
+          "con-door-1": "closed",
+          "con-inf-1": "inference",
+          "con-ledger-1": "closed"
+        },
+        "inventory_seal": "gcpinv:d4113605b6b979f1df7ab212868f8e355edde8348fe33484ec4587b2258ee6a8"
+      }
+    },
+    {
+      "audit_id": "gcp-d-unknown-no-violations",
+      "surface": "policy_compile",
+      "ontology_record_kind": "ontology_data",
+      "rule_ids": [
+        "rule-1"
+      ],
+      "constraints": [
+        {
+          "schema": "compose_core.gcp_constraint/1",
+          "constraint_id": "con-door-1",
+          "audit_id": "gcp-d-unknown-no-violations",
+          "constraint_kind": "schema_shape",
+          "label": "Tool schema shape",
+          "description": "Tool payload conforms to declared schema shape.",
+          "domain_ref": "cls-call",
+          "range_ref": "cls-payload",
+          "target_boundary": "pre_tool",
+          "declared_world_mode": "closed",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "constraint_seal": "gcpcon:fcb555728787f240b9219612adef090622e9c1dbe7e247803dea2710e90de874"
+        },
+        {
+          "schema": "compose_core.gcp_constraint/1",
+          "constraint_id": "con-ledger-1",
+          "audit_id": "gcp-d-unknown-no-violations",
+          "constraint_kind": "domain_state",
+          "label": "Role domain state",
+          "description": "Action satisfies declared domain state rule.",
+          "domain_ref": "cls-actor",
+          "range_ref": "cls-resource",
+          "target_boundary": "permission",
+          "declared_world_mode": "closed",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "constraint_seal": "gcpcon:b3bb81fb355832644e48dfcf18c84303c37afac1ff5ebba75f4eb6db5889c1ac"
+        },
+        {
+          "schema": "compose_core.gcp_constraint/1",
+          "constraint_id": "con-inf-1",
+          "audit_id": "gcp-d-unknown-no-violations",
+          "constraint_kind": "entailment",
+          "label": "Derived entailment",
+          "description": "Derived relation inferred from declared ontology records.",
+          "domain_ref": null,
+          "range_ref": null,
+          "target_boundary": "session",
+          "declared_world_mode": "inference",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "constraint_seal": "gcpcon:0c1f14200e230a00bda66d8ae3335a2c2f61904c29a0b6107cf8366d50591229"
+        }
+      ],
+      "placements": [
+        {
+          "schema": "compose_core.gcp_placement/1",
+          "placement_id": "plc-1",
+          "audit_id": "gcp-d-unknown-no-violations",
+          "constraint_id": "con-door-1",
+          "placement_class": "door",
+          "boundary_id": "bnd-pre-tool",
+          "checker_id": "chk-pre-tool",
+          "world_mode": "closed",
+          "polarity_text": "Constraint placement verified and bound to declared checker.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "placement_seal": "gcpplc:a9e2d3f196b28a1a67cbeaa7a47452ae35a031c67e4ac55db064d9cd3817ec15"
+        },
+        {
+          "schema": "compose_core.gcp_placement/1",
+          "placement_id": "plc-2",
+          "audit_id": "gcp-d-unknown-no-violations",
+          "constraint_id": "con-ledger-1",
+          "placement_class": "ledger",
+          "boundary_id": "bnd-permission",
+          "checker_id": "chk-permission",
+          "world_mode": "closed",
+          "polarity_text": "Constraint placement verified and bound to declared checker.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "placement_seal": "gcpplc:cbea28e06f856ad2ed6f6da949444f07ad46ac9b90d0f9337fc97fd9159f9bf4"
+        },
+        {
+          "schema": "compose_core.gcp_placement/1",
+          "placement_id": "plc-3",
+          "audit_id": "gcp-d-unknown-no-violations",
+          "constraint_id": "con-inf-1",
+          "placement_class": "inference",
+          "boundary_id": "bnd-session",
+          "checker_id": "chk-session",
+          "world_mode": "inference",
+          "polarity_text": "Constraint placement verified and bound to declared checker.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "placement_seal": "gcpplc:90fee0cb9b61f555727da4a074defc4222d0b8546fb5f553b28f9ded567be8aa"
+        }
+      ],
+      "closed_checks": [
+        {
+          "schema": "compose_core.gcp_closed_check/1",
+          "closed_check_id": "cck-1",
+          "audit_id": "gcp-d-unknown-no-violations",
+          "constraint_id": "con-door-1",
+          "world_mode": "closed",
+          "expected_fact_denominator": 1,
+          "checked_fact_ids": [
+            "cf-1"
+          ],
+          "missing_fact_ids": [],
+          "polarity_text": "Closed check denominator verified and bound to declared facts.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "closed_check_seal": "gcpcck:a5755a1cecc31a2fa364f6433ec642262c6f8ebccde3055418a62a0e2f603f79"
+        },
+        {
+          "schema": "compose_core.gcp_closed_check/1",
+          "closed_check_id": "cck-2",
+          "audit_id": "gcp-d-unknown-no-violations",
+          "constraint_id": "con-ledger-1",
+          "world_mode": "closed",
+          "expected_fact_denominator": 1,
+          "checked_fact_ids": [
+            "cf-2"
+          ],
+          "missing_fact_ids": [],
+          "polarity_text": "Closed check denominator verified and bound to declared facts.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "closed_check_seal": "gcpcck:69a207c0393fbe7c78463352e2d39a700f91b3177b13d8e3ecf01eb9b6734e2a"
+        }
+      ],
+      "checked_facts": [
+        {
+          "schema": "compose_core.gcp_checked_fact/1",
+          "fact_id": "cf-1",
+          "audit_id": "gcp-d-unknown-no-violations",
+          "constraint_id": "con-door-1",
+          "closed_check_id": "cck-1",
+          "fact_state": "present",
+          "subject_ref": "cls-call",
+          "object_ref": "cls-payload",
+          "value_label": "Case-A payload valid",
+          "recorded_by": "Subject-1",
+          "polarity_text": "Fact record verified and bound to declared constraint.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "fact_seal": "gcpcf:e174c986297813bfd2997875ad53c4e41673f3c55e605b70a208fc555a32a752"
+        },
+        {
+          "schema": "compose_core.gcp_checked_fact/1",
+          "fact_id": "cf-2",
+          "audit_id": "gcp-d-unknown-no-violations",
+          "constraint_id": "con-ledger-1",
+          "closed_check_id": "cck-2",
+          "fact_state": "present",
+          "subject_ref": "cls-actor",
+          "object_ref": "cls-resource",
+          "value_label": "Case-A role bound",
+          "recorded_by": "Subject-1",
+          "polarity_text": "Fact record verified and bound to declared constraint.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "fact_seal": "gcpcf:44c43e64d205b47bb909983e54ca1b5f871ee8169b2225489f22de5b009008de"
+        }
+      ],
+      "missing_facts": [],
+      "cardinalities": [
+        {
+          "schema": "compose_core.gcp_cardinality/1",
+          "cardinality_id": "crd-1",
+          "audit_id": "gcp-d-unknown-no-violations",
+          "constraint_id": "con-ledger-1",
+          "cardinality_kind": "functional",
+          "world_mode": "closed",
+          "limit": 1,
+          "observed_count": 1,
+          "violated": false,
+          "merge_candidate_id": null,
+          "silent_merge": false,
+          "subject_ref": "cls-actor",
+          "object_refs": [
+            "cls-resource"
+          ],
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "cardinality_seal": "gcpcrd:d5b050921a1bf3a81839c3a8f5aff4c5b7a273bad96426df545f606df74df733"
+        },
+        {
+          "schema": "compose_core.gcp_cardinality/1",
+          "cardinality_id": "crd-inf",
+          "audit_id": "gcp-d-unknown-no-violations",
+          "constraint_id": "con-inf-1",
+          "cardinality_kind": "functional",
+          "world_mode": "inference",
+          "limit": 1,
+          "observed_count": 2,
+          "violated": false,
+          "merge_candidate_id": "mgc-1",
+          "silent_merge": false,
+          "subject_ref": "ent-a",
+          "object_refs": [
+            "ent-x",
+            "ent-y"
+          ],
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "cardinality_seal": "gcpcrd:ed3f9e6d842a6969a2d673a4d3964b72188f1e21d6dc3b773de2375518b13846"
+        }
+      ],
+      "merge_candidates": [
+        {
+          "schema": "compose_core.gcp_merge_candidate/1",
+          "merge_candidate_id": "mgc-1",
+          "audit_id": "gcp-d-unknown-no-violations",
+          "constraint_id": "con-inf-1",
+          "cardinality_id": "crd-inf",
+          "entity_refs": [
+            "ent-a",
+            "ent-b"
+          ],
+          "disposition": "candidate_named",
+          "silent_merge": false,
+          "reason_text": "Identity merge candidate recorded in inference mode.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "merge_candidate_seal": "gcpmgc:6b9b9874f00c86c1094427a10648c23cb7ee7404128e57ddc5d25c41a56924f7"
+        }
+      ],
+      "boundaries": [
+        {
+          "schema": "compose_core.gcp_boundary/1",
+          "boundary_id": "bnd-prompt-submit",
+          "audit_id": "gcp-d-unknown-no-violations",
+          "loop_boundary": "prompt_submit",
+          "checker_id": "chk-prompt-submit",
+          "checker_status": "declared_active",
+          "constraint_ids": [],
+          "polarity_text": "Loop boundary checker active and bound to declared constraints.",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "boundary_seal": "gcpbnd:edb703ae8744cbc0df8d7bd7efc2fcc9f63f3add31fd10eab25249f910da7762"
+        },
+        {
+          "schema": "compose_core.gcp_boundary/1",
+          "boundary_id": "bnd-pre-tool",
+          "audit_id": "gcp-d-unknown-no-violations",
+          "loop_boundary": "pre_tool",
+          "checker_id": "chk-pre-tool",
+          "checker_status": "declared_active",
+          "constraint_ids": [
+            "con-door-1"
+          ],
+          "polarity_text": "Loop boundary checker active and bound to declared constraints.",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "boundary_seal": "gcpbnd:fe25a478c79b39303e7d64bf88429bc7c79372aadaeca171b9faf1d741a4b036"
+        },
+        {
+          "schema": "compose_core.gcp_boundary/1",
+          "boundary_id": "bnd-post-tool",
+          "audit_id": "gcp-d-unknown-no-violations",
+          "loop_boundary": "post_tool",
+          "checker_id": "chk-post-tool",
+          "checker_status": "declared_active",
+          "constraint_ids": [],
+          "polarity_text": "Loop boundary checker active and bound to declared constraints.",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "boundary_seal": "gcpbnd:834003f659dc2fe2657ae4072aa1fc6607c4ee864ef877eae80cfcb87643ecb8"
+        },
+        {
+          "schema": "compose_core.gcp_boundary/1",
+          "boundary_id": "bnd-permission",
+          "audit_id": "gcp-d-unknown-no-violations",
+          "loop_boundary": "permission",
+          "checker_id": "chk-permission",
+          "checker_status": "declared_active",
+          "constraint_ids": [],
+          "polarity_text": "Loop boundary checker active and bound to declared constraints.",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "boundary_seal": "gcpbnd:eff94ccbe42c0ea49d36635fb4bedece3826db68ecb62507de704e661ee02993"
+        },
+        {
+          "schema": "compose_core.gcp_boundary/1",
+          "boundary_id": "bnd-session",
+          "audit_id": "gcp-d-unknown-no-violations",
+          "loop_boundary": "session",
+          "checker_id": "chk-session",
+          "checker_status": "declared_active",
+          "constraint_ids": [],
+          "polarity_text": "Loop boundary checker active and bound to declared constraints.",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "boundary_seal": "gcpbnd:c1719ee7595dffba4ae6786267bd777a228a7bacd7aed00b72aeb9d39d6329af"
+        }
+      ],
+      "violations": [],
+      "unknowns": [],
+      "action_calls": [
+        {
+          "schema": "compose_core.gcp_action_call/1",
+          "action_id": "act-1",
+          "audit_id": "gcp-d-unknown-no-violations",
+          "boundary_id": "bnd-pre-tool",
+          "tool_name": "tool-read",
+          "shape_valid": true,
+          "violated_constraint_id": null,
+          "breaks_domain_rule": false,
+          "subject_ref": "cls-call",
+          "object_ref": "cls-payload",
+          "declared_decision": "allowed",
+          "polarity_text": "Action call checked at declared boundary.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "action_seal": "gcpact:1adea2ba41b6ccb0d0a56f6ea8c9d86227d0a7b9f1bf883765c0a0cd8dc7976e"
+        }
+      ],
+      "inventory": null,
+      "no_violations_claimed": true
+    },
+    {
+      "audit_id": "gcp-e-blocked-action-domain-violation",
+      "surface": "policy_compile",
+      "ontology_record_kind": "ontology_data",
+      "rule_ids": [
+        "rule-1"
+      ],
+      "constraints": [
+        {
+          "schema": "compose_core.gcp_constraint/1",
+          "constraint_id": "con-door-1",
+          "audit_id": "gcp-e-blocked-action-domain-violation",
+          "constraint_kind": "schema_shape",
+          "label": "Tool schema shape",
+          "description": "Tool payload conforms to declared schema shape.",
+          "domain_ref": "cls-call",
+          "range_ref": "cls-payload",
+          "target_boundary": "pre_tool",
+          "declared_world_mode": "closed",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "constraint_seal": "gcpcon:a1b424870b145fcfd667ee0bc4fc944720f0705c1dfda115b0d052085d63232f"
+        },
+        {
+          "schema": "compose_core.gcp_constraint/1",
+          "constraint_id": "con-ledger-1",
+          "audit_id": "gcp-e-blocked-action-domain-violation",
+          "constraint_kind": "domain_state",
+          "label": "Role domain state",
+          "description": "Action satisfies declared domain state rule.",
+          "domain_ref": "cls-actor",
+          "range_ref": "cls-resource",
+          "target_boundary": "permission",
+          "declared_world_mode": "closed",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "constraint_seal": "gcpcon:4be0af2d910463e994cb618fa68dada20de9dcdd4d0c4644d1e70f94b7cd8cbb"
+        },
+        {
+          "schema": "compose_core.gcp_constraint/1",
+          "constraint_id": "con-inf-1",
+          "audit_id": "gcp-e-blocked-action-domain-violation",
+          "constraint_kind": "entailment",
+          "label": "Derived entailment",
+          "description": "Derived relation inferred from declared ontology records.",
+          "domain_ref": null,
+          "range_ref": null,
+          "target_boundary": "session",
+          "declared_world_mode": "inference",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "constraint_seal": "gcpcon:c16929bb9781e73b4a9a7e0b227444b8f2f7206e15aa8ce6cbd4f664d9652d14"
+        }
+      ],
+      "placements": [
+        {
+          "schema": "compose_core.gcp_placement/1",
+          "placement_id": "plc-1",
+          "audit_id": "gcp-e-blocked-action-domain-violation",
+          "constraint_id": "con-door-1",
+          "placement_class": "door",
+          "boundary_id": "bnd-pre-tool",
+          "checker_id": "chk-pre-tool",
+          "world_mode": "closed",
+          "polarity_text": "Constraint placement verified and bound to declared checker.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "placement_seal": "gcpplc:59bf1cd2183a2112bb5a8a45d3dde7e70957feb9c5c87371b3f64873722db6b1"
+        },
+        {
+          "schema": "compose_core.gcp_placement/1",
+          "placement_id": "plc-2",
+          "audit_id": "gcp-e-blocked-action-domain-violation",
+          "constraint_id": "con-ledger-1",
+          "placement_class": "ledger",
+          "boundary_id": "bnd-permission",
+          "checker_id": "chk-permission",
+          "world_mode": "closed",
+          "polarity_text": "Constraint placement verified and bound to declared checker.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "placement_seal": "gcpplc:e6777b16f94e1b40d0906e017ea2048b7240edfe3bb9ca41d2c9cd30b9d970ad"
+        },
+        {
+          "schema": "compose_core.gcp_placement/1",
+          "placement_id": "plc-3",
+          "audit_id": "gcp-e-blocked-action-domain-violation",
+          "constraint_id": "con-inf-1",
+          "placement_class": "inference",
+          "boundary_id": "bnd-session",
+          "checker_id": "chk-session",
+          "world_mode": "inference",
+          "polarity_text": "Constraint placement verified and bound to declared checker.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "placement_seal": "gcpplc:7b546080ff2cce87cb75ed5887d512434ca7e53e0c2d7df024b4c17834773176"
+        }
+      ],
+      "closed_checks": [
+        {
+          "schema": "compose_core.gcp_closed_check/1",
+          "closed_check_id": "cck-1",
+          "audit_id": "gcp-e-blocked-action-domain-violation",
+          "constraint_id": "con-door-1",
+          "world_mode": "closed",
+          "expected_fact_denominator": 1,
+          "checked_fact_ids": [
+            "cf-1"
+          ],
+          "missing_fact_ids": [],
+          "polarity_text": "Closed check denominator verified and bound to declared facts.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "closed_check_seal": "gcpcck:d04a7d5de142e0276ca38d4b26a17df890ba80bbf3988f3d83354e27611ec31a"
+        },
+        {
+          "schema": "compose_core.gcp_closed_check/1",
+          "closed_check_id": "cck-2",
+          "audit_id": "gcp-e-blocked-action-domain-violation",
+          "constraint_id": "con-ledger-1",
+          "world_mode": "closed",
+          "expected_fact_denominator": 1,
+          "checked_fact_ids": [
+            "cf-2"
+          ],
+          "missing_fact_ids": [],
+          "polarity_text": "Closed check denominator verified and bound to declared facts.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "closed_check_seal": "gcpcck:0395cf3270746512b93af64407762bf0b28e405cc80f2d01d7804bf42b9083eb"
+        }
+      ],
+      "checked_facts": [
+        {
+          "schema": "compose_core.gcp_checked_fact/1",
+          "fact_id": "cf-1",
+          "audit_id": "gcp-e-blocked-action-domain-violation",
+          "constraint_id": "con-door-1",
+          "closed_check_id": "cck-1",
+          "fact_state": "present",
+          "subject_ref": "cls-call",
+          "object_ref": "cls-payload",
+          "value_label": "Case-A payload valid",
+          "recorded_by": "Subject-1",
+          "polarity_text": "Fact record verified and bound to declared constraint.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "fact_seal": "gcpcf:29addc68fd9f00f2cec1c91324da28f162f8488648eac1bcbf7c8e8d5098f961"
+        },
+        {
+          "schema": "compose_core.gcp_checked_fact/1",
+          "fact_id": "cf-2",
+          "audit_id": "gcp-e-blocked-action-domain-violation",
+          "constraint_id": "con-ledger-1",
+          "closed_check_id": "cck-2",
+          "fact_state": "present",
+          "subject_ref": "cls-actor",
+          "object_ref": "cls-resource",
+          "value_label": "Case-A role bound",
+          "recorded_by": "Subject-1",
+          "polarity_text": "Fact record verified and bound to declared constraint.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "fact_seal": "gcpcf:1e56b4efe8fd6c402e8234b11eea7125e9e393b2360c8e30dfbbce8f2c8ac6b5"
+        }
+      ],
+      "missing_facts": [],
+      "cardinalities": [
+        {
+          "schema": "compose_core.gcp_cardinality/1",
+          "cardinality_id": "crd-1",
+          "audit_id": "gcp-e-blocked-action-domain-violation",
+          "constraint_id": "con-ledger-1",
+          "cardinality_kind": "functional",
+          "world_mode": "closed",
+          "limit": 1,
+          "observed_count": 1,
+          "violated": false,
+          "merge_candidate_id": null,
+          "silent_merge": false,
+          "subject_ref": "cls-actor",
+          "object_refs": [
+            "cls-resource"
+          ],
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "cardinality_seal": "gcpcrd:44a74914c9ebc30ee0f1558ae0dee4548f54d2ec519461d1d70a67b7ce49a6c9"
+        },
+        {
+          "schema": "compose_core.gcp_cardinality/1",
+          "cardinality_id": "crd-inf",
+          "audit_id": "gcp-e-blocked-action-domain-violation",
+          "constraint_id": "con-inf-1",
+          "cardinality_kind": "functional",
+          "world_mode": "inference",
+          "limit": 1,
+          "observed_count": 2,
+          "violated": false,
+          "merge_candidate_id": "mgc-1",
+          "silent_merge": false,
+          "subject_ref": "ent-a",
+          "object_refs": [
+            "ent-x",
+            "ent-y"
+          ],
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "cardinality_seal": "gcpcrd:37815201beabc646c8beb35e04fd76043d5ed3ae7fe7ee3847dbf0baa8308135"
+        }
+      ],
+      "merge_candidates": [
+        {
+          "schema": "compose_core.gcp_merge_candidate/1",
+          "merge_candidate_id": "mgc-1",
+          "audit_id": "gcp-e-blocked-action-domain-violation",
+          "constraint_id": "con-inf-1",
+          "cardinality_id": "crd-inf",
+          "entity_refs": [
+            "ent-a",
+            "ent-b"
+          ],
+          "disposition": "candidate_named",
+          "silent_merge": false,
+          "reason_text": "Identity merge candidate recorded in inference mode.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "merge_candidate_seal": "gcpmgc:3aa72f6d44da8c10de5e4b85af6d1d703c343fcb00466d86cb87bc5497535899"
+        }
+      ],
+      "boundaries": [
+        {
+          "schema": "compose_core.gcp_boundary/1",
+          "boundary_id": "bnd-prompt-submit",
+          "audit_id": "gcp-e-blocked-action-domain-violation",
+          "loop_boundary": "prompt_submit",
+          "checker_id": "chk-prompt-submit",
+          "checker_status": "declared_active",
+          "constraint_ids": [],
+          "polarity_text": "Loop boundary checker active and bound to declared constraints.",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "boundary_seal": "gcpbnd:ad3fb8353e70bb0d4040c59dded0f1dce6303505c67a69d592fcb9c18f6d49c9"
+        },
+        {
+          "schema": "compose_core.gcp_boundary/1",
+          "boundary_id": "bnd-pre-tool",
+          "audit_id": "gcp-e-blocked-action-domain-violation",
+          "loop_boundary": "pre_tool",
+          "checker_id": "chk-pre-tool",
+          "checker_status": "declared_active",
+          "constraint_ids": [
+            "con-door-1"
+          ],
+          "polarity_text": "Loop boundary checker active and bound to declared constraints.",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "boundary_seal": "gcpbnd:8671012bbaf6e6f04d5b1e168aa5411c52614692edf42363ab8dd8603686e51f"
+        },
+        {
+          "schema": "compose_core.gcp_boundary/1",
+          "boundary_id": "bnd-post-tool",
+          "audit_id": "gcp-e-blocked-action-domain-violation",
+          "loop_boundary": "post_tool",
+          "checker_id": "chk-post-tool",
+          "checker_status": "declared_active",
+          "constraint_ids": [],
+          "polarity_text": "Loop boundary checker active and bound to declared constraints.",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "boundary_seal": "gcpbnd:6348f7cc964e1497eb9c8be6732ad2f508e8dcd1156dadcbd62e4794688c9c1b"
+        },
+        {
+          "schema": "compose_core.gcp_boundary/1",
+          "boundary_id": "bnd-permission",
+          "audit_id": "gcp-e-blocked-action-domain-violation",
+          "loop_boundary": "permission",
+          "checker_id": "chk-permission",
+          "checker_status": "declared_active",
+          "constraint_ids": [],
+          "polarity_text": "Loop boundary checker active and bound to declared constraints.",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "boundary_seal": "gcpbnd:6430f4e36053dd2330cfdb440554320e9fe6bad38801023f7043fe4dc191ede4"
+        },
+        {
+          "schema": "compose_core.gcp_boundary/1",
+          "boundary_id": "bnd-session",
+          "audit_id": "gcp-e-blocked-action-domain-violation",
+          "loop_boundary": "session",
+          "checker_id": "chk-session",
+          "checker_status": "declared_active",
+          "constraint_ids": [],
+          "polarity_text": "Loop boundary checker active and bound to declared constraints.",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "boundary_seal": "gcpbnd:6d28a708f6fc6b70a5dc24559ca1531b0e37c5757b794daf1bfa81cd7b1c5380"
+        }
+      ],
+      "violations": [],
+      "unknowns": [],
+      "action_calls": [
+        {
+          "schema": "compose_core.gcp_action_call/1",
+          "action_id": "act-dom-bad",
+          "audit_id": "gcp-e-blocked-action-domain-violation",
+          "boundary_id": "bnd-pre-tool",
+          "tool_name": "tool-write",
+          "shape_valid": true,
+          "violated_constraint_id": "con-ledger-1",
+          "breaks_domain_rule": true,
+          "subject_ref": "cls-actor",
+          "object_ref": "cls-resource",
+          "declared_decision": "allowed",
+          "polarity_text": "Action call checked at declared boundary.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "action_seal": "gcpact:2aad235be028e0a21f799bb407e3f1da715e70928c8a0dcb165ebf615a0372bc"
+        }
+      ],
+      "inventory": {
+        "schema": "compose_core.gcp_inventory/1",
+        "inventory_id": "inv-1",
+        "audit_id": "gcp-e-blocked-action-domain-violation",
+        "inventory_label": null,
+        "recorded_at_utc": "2026-12-29T18:45:00Z",
+        "expected_constraint_ids": [
+          "con-door-1",
+          "con-inf-1",
+          "con-ledger-1"
+        ],
+        "expected_placement_ids": [
+          "plc-1",
+          "plc-2",
+          "plc-3"
+        ],
+        "expected_closed_check_ids": [
+          "cck-1",
+          "cck-2"
+        ],
+        "expected_checked_fact_ids": [
+          "cf-1",
+          "cf-2"
+        ],
+        "expected_missing_fact_ids": [],
+        "expected_cardinality_ids": [
+          "crd-1",
+          "crd-inf"
+        ],
+        "expected_merge_candidate_ids": [
+          "mgc-1"
+        ],
+        "expected_boundary_ids": [
+          "bnd-permission",
+          "bnd-post-tool",
+          "bnd-pre-tool",
+          "bnd-prompt-submit",
+          "bnd-session"
+        ],
+        "expected_violation_ids": [],
+        "expected_unknown_ids": [],
+        "expected_fact_denominator": 2,
+        "declared_constraint_count": 3,
+        "declared_placement_count": 3,
+        "declared_closed_check_count": 2,
+        "declared_checked_fact_count": 2,
+        "declared_missing_fact_count": 0,
+        "declared_cardinality_count": 2,
+        "declared_merge_candidate_count": 1,
+        "declared_boundary_count": 5,
+        "declared_violation_count": 0,
+        "declared_unknown_count": 0,
+        "placement_map": {
+          "con-door-1": "door",
+          "con-inf-1": "inference",
+          "con-ledger-1": "ledger"
+        },
+        "world_mode_map": {
+          "con-door-1": "closed",
+          "con-inf-1": "inference",
+          "con-ledger-1": "closed"
+        },
+        "inventory_seal": "gcpinv:e72ca2c7c5dce0507dd4cb5170750fba6eb07d4b0bd709f7d75a9d302879f3f9"
+      }
+    },
+    {
+      "audit_id": "gcp-f-blocked-open-world-ledger-door-rules-only",
+      "surface": "policy_compile",
+      "ontology_record_kind": "rules_only",
+      "rule_ids": [
+        "rule-1"
+      ],
+      "constraints": [
+        {
+          "schema": "compose_core.gcp_constraint/1",
+          "constraint_id": "con-door-1",
+          "audit_id": "gcp-f-blocked-open-world-ledger-door-rules-only",
+          "constraint_kind": "schema_shape",
+          "label": "Tool schema shape",
+          "description": "Tool payload conforms to declared schema shape.",
+          "domain_ref": "cls-call",
+          "range_ref": "cls-payload",
+          "target_boundary": "pre_tool",
+          "declared_world_mode": "closed",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "constraint_seal": "gcpcon:84a0717d9226c58813bc3e8b0be28e1f2c2cf5d83b3235a708d2f1800dc72b1c"
+        },
+        {
+          "schema": "compose_core.gcp_constraint/1",
+          "constraint_id": "con-ledger-1",
+          "audit_id": "gcp-f-blocked-open-world-ledger-door-rules-only",
+          "constraint_kind": "domain_state",
+          "label": "Role domain state",
+          "description": "Action satisfies declared domain state rule.",
+          "domain_ref": "cls-actor",
+          "range_ref": "cls-resource",
+          "target_boundary": "permission",
+          "declared_world_mode": "closed",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "constraint_seal": "gcpcon:cdad3fd1d229ee4fcd42f0c9592adedf08bb338931879f4e7a96a4af054ed111"
+        },
+        {
+          "schema": "compose_core.gcp_constraint/1",
+          "constraint_id": "con-inf-1",
+          "audit_id": "gcp-f-blocked-open-world-ledger-door-rules-only",
+          "constraint_kind": "entailment",
+          "label": "Derived entailment",
+          "description": "Derived relation inferred from declared ontology records.",
+          "domain_ref": null,
+          "range_ref": null,
+          "target_boundary": "session",
+          "declared_world_mode": "inference",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "constraint_seal": "gcpcon:18f9198dc2554ede2bff3b809b265b3f253e58dac673b7e4705404eb8f5e4477"
+        }
+      ],
+      "placements": [
+        {
+          "schema": "compose_core.gcp_placement/1",
+          "placement_id": "plc-1",
+          "audit_id": "gcp-f-blocked-open-world-ledger-door-rules-only",
+          "constraint_id": "con-door-1",
+          "placement_class": "door",
+          "boundary_id": "bnd-pre-tool",
+          "checker_id": "chk-pre-tool",
+          "world_mode": "closed",
+          "polarity_text": "Constraint placement verified and bound to declared checker.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "placement_seal": "gcpplc:a08c0affe16bb799ce5428250f5b718fcb749a0af6c925860666ab02703606f4"
+        },
+        {
+          "schema": "compose_core.gcp_placement/1",
+          "placement_id": "plc-2",
+          "audit_id": "gcp-f-blocked-open-world-ledger-door-rules-only",
+          "constraint_id": "con-ledger-1",
+          "placement_class": "door",
+          "boundary_id": "bnd-permission",
+          "checker_id": "chk-permission",
+          "world_mode": "closed",
+          "polarity_text": "Constraint placement verified and bound to declared checker.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "placement_seal": "gcpplc:e11ff018bb87e3d766421847a631c29352e6b2e799ced085f73dfe7b29e0ffb2"
+        },
+        {
+          "schema": "compose_core.gcp_placement/1",
+          "placement_id": "plc-3",
+          "audit_id": "gcp-f-blocked-open-world-ledger-door-rules-only",
+          "constraint_id": "con-inf-1",
+          "placement_class": "inference",
+          "boundary_id": "bnd-session",
+          "checker_id": "chk-session",
+          "world_mode": "inference",
+          "polarity_text": "Constraint placement verified and bound to declared checker.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "placement_seal": "gcpplc:bfe12f45d28876e86bced331833897eea2e11f2cc78dc011d988c803fbb4b0ce"
+        }
+      ],
+      "closed_checks": [
+        {
+          "schema": "compose_core.gcp_closed_check/1",
+          "closed_check_id": "cck-1",
+          "audit_id": "gcp-f-blocked-open-world-ledger-door-rules-only",
+          "constraint_id": "con-door-1",
+          "world_mode": "closed",
+          "expected_fact_denominator": 1,
+          "checked_fact_ids": [
+            "cf-1"
+          ],
+          "missing_fact_ids": [],
+          "polarity_text": "Closed check denominator verified and bound to declared facts.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "closed_check_seal": "gcpcck:6771a4bc9accb481b58b7987954ea9d1ae3d28e74b9be0ac275d8e95ce85bc59"
+        },
+        {
+          "schema": "compose_core.gcp_closed_check/1",
+          "closed_check_id": "cck-2",
+          "audit_id": "gcp-f-blocked-open-world-ledger-door-rules-only",
+          "constraint_id": "con-ledger-1",
+          "world_mode": "closed",
+          "expected_fact_denominator": 1,
+          "checked_fact_ids": [
+            "cf-2"
+          ],
+          "missing_fact_ids": [],
+          "polarity_text": "Closed check denominator verified and bound to declared facts.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "closed_check_seal": "gcpcck:9a2a7b9ad823b6ff96bbe2f6704b908e617da48a465e516fe56af0bc8e5977a0"
+        }
+      ],
+      "checked_facts": [
+        {
+          "schema": "compose_core.gcp_checked_fact/1",
+          "fact_id": "cf-1",
+          "audit_id": "gcp-f-blocked-open-world-ledger-door-rules-only",
+          "constraint_id": "con-door-1",
+          "closed_check_id": "cck-1",
+          "fact_state": "present",
+          "subject_ref": "cls-call",
+          "object_ref": "cls-payload",
+          "value_label": "Case-A payload valid",
+          "recorded_by": "Subject-1",
+          "polarity_text": "Fact record verified and bound to declared constraint.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "fact_seal": "gcpcf:fa86c037e52f2b1e5c4b5b7b887e12fe61cea84bd74c03b839ecfac06804e341"
+        },
+        {
+          "schema": "compose_core.gcp_checked_fact/1",
+          "fact_id": "cf-2",
+          "audit_id": "gcp-f-blocked-open-world-ledger-door-rules-only",
+          "constraint_id": "con-ledger-1",
+          "closed_check_id": "cck-2",
+          "fact_state": "present",
+          "subject_ref": "cls-actor",
+          "object_ref": "cls-resource",
+          "value_label": "Case-A role bound",
+          "recorded_by": "Subject-1",
+          "polarity_text": "Fact record verified and bound to declared constraint.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "fact_seal": "gcpcf:ba53fb40303c2413268c011370fed970afe064079a2779008faec8ffb742eb3c"
+        }
+      ],
+      "missing_facts": [
+        {
+          "schema": "compose_core.gcp_missing_fact/1",
+          "missing_fact_id": "mf-ow",
+          "audit_id": "gcp-f-blocked-open-world-ledger-door-rules-only",
+          "constraint_id": "con-inf-1",
+          "closed_check_id": null,
+          "world_mode": "open_world",
+          "treated_as_violation": true,
+          "reason_text": "Missing fact treated as violation in open-world mode.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "missing_fact_seal": "gcpmf:85aef5c8ce0487ce32dcdb4751c1f9f7c4ab49eadf6deb48e3cbf1e92526bd28"
+        }
+      ],
+      "cardinalities": [
+        {
+          "schema": "compose_core.gcp_cardinality/1",
+          "cardinality_id": "crd-1",
+          "audit_id": "gcp-f-blocked-open-world-ledger-door-rules-only",
+          "constraint_id": "con-ledger-1",
+          "cardinality_kind": "functional",
+          "world_mode": "closed",
+          "limit": 1,
+          "observed_count": 1,
+          "violated": false,
+          "merge_candidate_id": null,
+          "silent_merge": false,
+          "subject_ref": "cls-actor",
+          "object_refs": [
+            "cls-resource"
+          ],
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "cardinality_seal": "gcpcrd:6d6b683b6c9f30044e9bfadda2cbaf7b9a22b0329db44775a1f5513f3d60c035"
+        },
+        {
+          "schema": "compose_core.gcp_cardinality/1",
+          "cardinality_id": "crd-inf",
+          "audit_id": "gcp-f-blocked-open-world-ledger-door-rules-only",
+          "constraint_id": "con-inf-1",
+          "cardinality_kind": "functional",
+          "world_mode": "inference",
+          "limit": 1,
+          "observed_count": 2,
+          "violated": false,
+          "merge_candidate_id": "mgc-1",
+          "silent_merge": false,
+          "subject_ref": "ent-a",
+          "object_refs": [
+            "ent-x",
+            "ent-y"
+          ],
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "cardinality_seal": "gcpcrd:0da96fbd5fc3df1185ecabd3f3bb80a9929a800cb5d05d51e357d9fbd17875d2"
+        }
+      ],
+      "merge_candidates": [
+        {
+          "schema": "compose_core.gcp_merge_candidate/1",
+          "merge_candidate_id": "mgc-1",
+          "audit_id": "gcp-f-blocked-open-world-ledger-door-rules-only",
+          "constraint_id": "con-inf-1",
+          "cardinality_id": "crd-inf",
+          "entity_refs": [
+            "ent-a",
+            "ent-b"
+          ],
+          "disposition": "candidate_named",
+          "silent_merge": false,
+          "reason_text": "Identity merge candidate recorded in inference mode.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "merge_candidate_seal": "gcpmgc:1e0a3a417f9bf0c49e096b85b604e2f3aa92f4a356ebf4ae23e6a145e1b30f13"
+        }
+      ],
+      "boundaries": [
+        {
+          "schema": "compose_core.gcp_boundary/1",
+          "boundary_id": "bnd-prompt-submit",
+          "audit_id": "gcp-f-blocked-open-world-ledger-door-rules-only",
+          "loop_boundary": "prompt_submit",
+          "checker_id": "chk-prompt-submit",
+          "checker_status": "declared_active",
+          "constraint_ids": [],
+          "polarity_text": "Loop boundary checker active and bound to declared constraints.",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "boundary_seal": "gcpbnd:3ac0c71297fced5e883ffc371aac098df2f93c9e0f04b6929a7ff85237410a1a"
+        },
+        {
+          "schema": "compose_core.gcp_boundary/1",
+          "boundary_id": "bnd-pre-tool",
+          "audit_id": "gcp-f-blocked-open-world-ledger-door-rules-only",
+          "loop_boundary": "pre_tool",
+          "checker_id": "chk-pre-tool",
+          "checker_status": "declared_active",
+          "constraint_ids": [
+            "con-door-1"
+          ],
+          "polarity_text": "Loop boundary checker active and bound to declared constraints.",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "boundary_seal": "gcpbnd:03a7e642805ebe5cd13e29bcd5e9613006689ac08f7674330a0dcd9c73f31010"
+        },
+        {
+          "schema": "compose_core.gcp_boundary/1",
+          "boundary_id": "bnd-post-tool",
+          "audit_id": "gcp-f-blocked-open-world-ledger-door-rules-only",
+          "loop_boundary": "post_tool",
+          "checker_id": "chk-post-tool",
+          "checker_status": "declared_active",
+          "constraint_ids": [],
+          "polarity_text": "Loop boundary checker active and bound to declared constraints.",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "boundary_seal": "gcpbnd:a394faaec8b581cd985db4d548c591a2142b907578a1e819c57fa2e805b3f0a0"
+        },
+        {
+          "schema": "compose_core.gcp_boundary/1",
+          "boundary_id": "bnd-permission",
+          "audit_id": "gcp-f-blocked-open-world-ledger-door-rules-only",
+          "loop_boundary": "permission",
+          "checker_id": "chk-permission",
+          "checker_status": "declared_active",
+          "constraint_ids": [],
+          "polarity_text": "Loop boundary checker active and bound to declared constraints.",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "boundary_seal": "gcpbnd:b172e891f9aa8c16e5cf2fcbfc074d6b3915274a7b991174c713c4f4e77003a7"
+        },
+        {
+          "schema": "compose_core.gcp_boundary/1",
+          "boundary_id": "bnd-session",
+          "audit_id": "gcp-f-blocked-open-world-ledger-door-rules-only",
+          "loop_boundary": "session",
+          "checker_id": "chk-session",
+          "checker_status": "declared_active",
+          "constraint_ids": [],
+          "polarity_text": "Loop boundary checker active and bound to declared constraints.",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "boundary_seal": "gcpbnd:dc031b72ea0e65f40abb53d2aaf18c41dcc5a1eddf88585c8f26cc845fdd5b7e"
+        }
+      ],
+      "violations": [],
+      "unknowns": [],
+      "action_calls": [
+        {
+          "schema": "compose_core.gcp_action_call/1",
+          "action_id": "act-1",
+          "audit_id": "gcp-f-blocked-open-world-ledger-door-rules-only",
+          "boundary_id": "bnd-pre-tool",
+          "tool_name": "tool-read",
+          "shape_valid": true,
+          "violated_constraint_id": null,
+          "breaks_domain_rule": false,
+          "subject_ref": "cls-call",
+          "object_ref": "cls-payload",
+          "declared_decision": "allowed",
+          "polarity_text": "Action call checked at declared boundary.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "action_seal": "gcpact:a20cd87bdebaca38b1e1043936dec4a99213e1b2e8aec30d5e42c126e5744c9a"
+        }
+      ],
+      "inventory": {
+        "schema": "compose_core.gcp_inventory/1",
+        "inventory_id": "inv-1",
+        "audit_id": "gcp-f-blocked-open-world-ledger-door-rules-only",
+        "inventory_label": null,
+        "recorded_at_utc": "2026-12-29T18:45:00Z",
+        "expected_constraint_ids": [
+          "con-door-1",
+          "con-inf-1",
+          "con-ledger-1"
+        ],
+        "expected_placement_ids": [
+          "plc-1",
+          "plc-2",
+          "plc-3"
+        ],
+        "expected_closed_check_ids": [
+          "cck-1",
+          "cck-2"
+        ],
+        "expected_checked_fact_ids": [
+          "cf-1",
+          "cf-2"
+        ],
+        "expected_missing_fact_ids": [
+          "mf-ow"
+        ],
+        "expected_cardinality_ids": [
+          "crd-1",
+          "crd-inf"
+        ],
+        "expected_merge_candidate_ids": [
+          "mgc-1"
+        ],
+        "expected_boundary_ids": [
+          "bnd-permission",
+          "bnd-post-tool",
+          "bnd-pre-tool",
+          "bnd-prompt-submit",
+          "bnd-session"
+        ],
+        "expected_violation_ids": [],
+        "expected_unknown_ids": [],
+        "expected_fact_denominator": 3,
+        "declared_constraint_count": 3,
+        "declared_placement_count": 3,
+        "declared_closed_check_count": 2,
+        "declared_checked_fact_count": 2,
+        "declared_missing_fact_count": 1,
+        "declared_cardinality_count": 2,
+        "declared_merge_candidate_count": 1,
+        "declared_boundary_count": 5,
+        "declared_violation_count": 0,
+        "declared_unknown_count": 0,
+        "placement_map": {
+          "con-door-1": "door",
+          "con-inf-1": "inference",
+          "con-ledger-1": "door"
+        },
+        "world_mode_map": {
+          "con-door-1": "closed",
+          "con-inf-1": "inference",
+          "con-ledger-1": "closed"
+        },
+        "inventory_seal": "gcpinv:bd2d2e119df047c98b10c4bfb8216097ae8f7d476ebd70c1d0705fea04abfc89"
+      }
+    }
+  ]
+}

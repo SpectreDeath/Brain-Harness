@@ -1,7 +1,7 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 118,
+  "connection_count": 119,
   "updated_at_utc": "2026-12-28T15:00:00Z",
   "roots": [],
   "connections": [
@@ -1256,6 +1256,17 @@
       "description": "Bound fixture harness-swarm-orchestrator/fixtures/swarm_manifest.json",
       "expected_sha256": "76f0bc1d71feaa2c29acd2f8bfb5bfc76475c01d6f7b4fdafce5bf48bcd0ee17",
       "bound_at_utc": "2026-12-18T12:41:09Z"
+    },
+    {
+      "name": "portal-hub-gcp-manifest-json",
+      "ref": "conn:portal-hub-gcp-manifest-json",
+      "kind": "json",
+      "root_id": null,
+      "path": "harness-portal-hub/fixtures/guardrail_checker_placement_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-portal-hub/fixtures/guardrail_checker_placement_manifest.json",
+      "expected_sha256": "9f5d8f038ad9071f8c0c64c0cf3580f9ba89fc6b14def337970cdc020d6735a6",
+      "bound_at_utc": "2026-12-29T23:53:13Z"
     }
   ]
 }

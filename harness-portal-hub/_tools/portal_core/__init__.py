@@ -246,6 +246,13 @@ from .vocab_overlap_mapping import (
     evaluate_vom_manifest,
     run_vom_manifest,
 )
+from .guardrail_checker_placement import (
+    GCP_FACET_SCHEMA,
+    GCP_MANIFEST_SCHEMA,
+    GCP_REPORT_SCHEMA,
+    evaluate_gcp_manifest,
+    run_gcp_manifest,
+)
 from .io_guard import Budgets, TargetFailure, bounded_read_json, canonical_json, sha256_hex
 from .opinions import Opinion, averaging_fuse, cumulative_fuse, discount, from_evidence, from_point_unknown_depth, gate_opinion, vacuous, vacuous_discount
 from .kinetic_actions import VALID_RISK_TIERS, audit_action_catalog, evaluate_kinetic_action
@@ -495,6 +502,11 @@ __all__ = [
     "VOM_REPORT_SCHEMA",
     "evaluate_vom_manifest",
     "run_vom_manifest",
+    "GCP_FACET_SCHEMA",
+    "GCP_MANIFEST_SCHEMA",
+    "GCP_REPORT_SCHEMA",
+    "evaluate_gcp_manifest",
+    "run_gcp_manifest",
     "TRAFFIC_CONTRACT_MANIFEST_SCHEMA",
     "TRAFFIC_CONTRACT_REPORT_SCHEMA",
     "evaluate_traffic_contract_manifest",

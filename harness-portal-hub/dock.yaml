@@ -415,3 +415,16 @@ entrypoints:
         vocab-overlap-mapping fixtures/vocab_overlap_mapping_manifest.json --detail summary
       workdir: .
       expected_output: Case-VocabOverlapMapping-1
+  guardrail-checker-placement-fixtures:
+    description: Evaluate offline Onto #7 guardrail checker placement (door vs
+      ledger vs inference, open-world absence trap guard, closed vs inference
+      cardinality/merge-candidate, pre-action named blocking, 5 loop boundaries,
+      10-inventory reconciliation, rules-only ontology malformed refusal, closed-set
+      polarity) across portal_hub, model_gateway, and policy_compile surfaces with
+      source-rederived KG export.
+    write_path: false
+    steps:
+    - command: python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py
+        guardrail-checker-placement fixtures/guardrail_checker_placement_manifest.json --detail summary
+      workdir: .
+      expected_output: Case-GuardrailCheckerPlacement-1

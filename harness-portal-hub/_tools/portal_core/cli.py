@@ -43,6 +43,7 @@ from portal_core.ladder_rung_honesty import run_ladder_rung_manifest  # noqa: E4
 from portal_core.competency_question_session import run_cqs_manifest  # noqa: E402
 from portal_core.term_basket_import import run_tbi_manifest  # noqa: E402
 from portal_core.vocab_overlap_mapping import run_vom_manifest  # noqa: E402
+from portal_core.guardrail_checker_placement import run_gcp_manifest  # noqa: E402
 from portal_core.io_guard import TargetFailure, bounded_read_json  # noqa: E402
 from portal_core.kinetic_actions import audit_action_catalog, evaluate_kinetic_action  # noqa: E402
 from portal_core.mcp_bridge import audit_mcp_server, build_mcp_jsonrpc_frame  # noqa: E402
@@ -259,6 +260,11 @@ def main(argv: list[str] | None = None) -> int:
     p_vom.add_argument("--as-of", default=None)
     p_vom.add_argument("--detail", default="summary")
 
+    p_gcp = sub.add_parser("guardrail-checker-placement")
+    p_gcp.add_argument("manifest")
+    p_gcp.add_argument("--as-of", default=None)
+    p_gcp.add_argument("--detail", default="summary")
+
     args = parser.parse_args(argv)
     try:
         if args.cmd == "run-pipeline":
@@ -352,6 +358,8 @@ def main(argv: list[str] | None = None) -> int:
             out = run_tbi_manifest(args.manifest, as_of_utc=args.as_of, detail=args.detail)
         elif args.cmd == "vocab-overlap-mapping":
             out = run_vom_manifest(args.manifest, as_of_utc=args.as_of, detail=args.detail)
+        elif args.cmd == "guardrail-checker-placement":
+            out = run_gcp_manifest(args.manifest, as_of_utc=args.as_of, detail=args.detail)
         else:
             raw = bounded_read_json(args.bundle)
             out = export_kg_triples(raw.get("bundle", raw))

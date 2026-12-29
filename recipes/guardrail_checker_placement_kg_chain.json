@@ -1,0 +1,148 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "guardrail_checker_placement_kg_chain",
+  "description": "Evaluate offline Onto #7 guardrail checker placement (door vs ledger vs inference, open-world absence trap guard, closed vs inference cardinality/merge-candidate, pre-action named blocking, 5 loop boundaries, 10-inventory reconciliation, rules-only malformed refusal, closed-set polarity) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify every constraint is placed exactly once (door/ledger/inference), closed checks bind fact denominators, missing facts in open-world never read false/violated, inference cardinality records merge candidates never silent merges, valid tool calls breaking domain rules block pre-action with named constraints, all 5 loop boundaries are checker-declared or unknown, and verdicts/counts fuse verbatim into KG triples.",
+    "tags": [
+      "guardrail-checker-placement",
+      "onto",
+      "inventory-completeness",
+      "metamorphic",
+      "closed-set-polarity",
+      "portal-hub",
+      "model-gateway",
+      "policy-compile",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-29T23:53:17Z",
+    "last_receipt_id": "compb:49b566d50a6c7689fe77938b41faf8636594b6766b8866390436bcf30c42fa62",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "guardrail_checker_placement",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "guardrail-checker-placement",
+        "conn:portal-hub-gcp-manifest-json",
+        "--as-of",
+        "2026-12-29T19:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "guardrail_checker_placement_summary",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "guardrail-checker-placement",
+        "conn:portal-hub-gcp-manifest-json",
+        "--as-of",
+        "2026-12-29T19:00:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of Onto #7 guardrail checker placement verdicts, coverage denominators, active/unchecked loop boundaries, missing checkers, merge candidates, blocked actions, and seal verification."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.guardrail_checker_placement.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "gcp_triples": {
+          "from": "guardrail_checker_placement.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused source-rederived Onto #7 guardrail checker placement verdicts, placement counts, loop boundary coverage, merge candidates, blocked actions, refusals, and absence_claimable=false KG triples."
+    }
+  ],
+  "effects_strict": true
+}
