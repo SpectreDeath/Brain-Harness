@@ -2455,7 +2455,8 @@
         "retraction-derived-copies",
         "adversarial-demotion-gate",
         "ingest-scope-gate",
-        "query-gap-honesty"
+        "query-gap-honesty",
+        "export-eligibility-guard"
       ],
       "domain_tags": [
         "portal",
@@ -9309,6 +9310,17 @@
         "harness-knowledge-graph",
         "harness-knowledge-graph",
         "harness-ontology-spider"
+      ]
+    },
+    {
+      "recipe_id": "export_eligibility_guard_kg_chain",
+      "path": "recipes/export_eligibility_guard_kg_chain.json",
+      "description": "Evaluate offline export eligibility + self-ingest loop guard (lifecycle-filtered bundles, contradiction banners, provenance preservation, format drop honesty, destination/source-root loop guard, re-ingest detection, closed-set polarity) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-portal-hub",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
       ]
     },
     {
@@ -16517,5 +16529,5 @@
       }
     }
   ],
-  "landscape_sha256": "0acf33d6fa72abf8b131a86903322f2362ddf819eab3784ad75d0e1bce697f9d"
+  "landscape_sha256": "ebbb373469dc7018637aca6e0be84279041e9c8c3179b4000a81878e44ca0f5a"
 }

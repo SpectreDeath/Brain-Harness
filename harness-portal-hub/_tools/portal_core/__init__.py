@@ -197,6 +197,13 @@ from .query_gap_honesty import (
     evaluate_query_gap_manifest,
     run_query_gap_manifest,
 )
+from .export_eligibility_guard import (
+    EXPORT_ELIGIBILITY_FACET_SCHEMA,
+    EXPORT_ELIGIBILITY_MANIFEST_SCHEMA,
+    EXPORT_ELIGIBILITY_REPORT_SCHEMA,
+    evaluate_export_eligibility_manifest,
+    run_export_eligibility_manifest,
+)
 from .io_guard import Budgets, TargetFailure, bounded_read_json, canonical_json, sha256_hex
 from .opinions import Opinion, averaging_fuse, cumulative_fuse, discount, from_evidence, from_point_unknown_depth, gate_opinion, vacuous, vacuous_discount
 from .kinetic_actions import VALID_RISK_TIERS, audit_action_catalog, evaluate_kinetic_action
@@ -411,6 +418,11 @@ __all__ = [
     "QUERY_GAP_REPORT_SCHEMA",
     "evaluate_query_gap_manifest",
     "run_query_gap_manifest",
+    "EXPORT_ELIGIBILITY_FACET_SCHEMA",
+    "EXPORT_ELIGIBILITY_MANIFEST_SCHEMA",
+    "EXPORT_ELIGIBILITY_REPORT_SCHEMA",
+    "evaluate_export_eligibility_manifest",
+    "run_export_eligibility_manifest",
     "TRAFFIC_CONTRACT_MANIFEST_SCHEMA",
     "TRAFFIC_CONTRACT_REPORT_SCHEMA",
     "evaluate_traffic_contract_manifest",

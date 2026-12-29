@@ -1,0 +1,2109 @@
+{
+  "schema": "portal_core.export_eligibility_manifest/1",
+  "case_id": "Case-ExportEligibilityGuard-1",
+  "as_of_utc": "2026-12-29T19:00:00Z",
+  "node_id": "repo-a1",
+  "notes": "Offline Synthadoc #8 fixture with generic labels only (no live exporter/LLM/vault probes).",
+  "cases": [
+    {
+      "run_id": "run-a-complete-verified",
+      "surface": "portal_hub",
+      "inventory": {
+        "schema": "compose_core.export_eligibility_inventory/1",
+        "inventory_id": "inv-1",
+        "run_id": "run-a-complete-verified",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "expected_page_ids": [
+          "page-1",
+          "page-2",
+          "page-3",
+          "page-4"
+        ],
+        "expected_eligible_page_ids": [
+          "page-1",
+          "page-2"
+        ],
+        "expected_excluded_page_ids": [
+          "page-3",
+          "page-4"
+        ],
+        "expected_exported_page_ids": [
+          "page-1",
+          "page-2"
+        ],
+        "expected_format_names": [
+          "json_bundle"
+        ],
+        "expected_source_roots": [
+          "/vault/source_docs"
+        ],
+        "expected_destination_ids": [
+          "dest-1"
+        ],
+        "expected_bundle_markers": [
+          "marker-export-bundle-1"
+        ],
+        "expected_provenance_fields": [
+          "citations",
+          "cost",
+          "lifecycle"
+        ],
+        "declared_total_pages": 4,
+        "inventory_label": null,
+        "inventory_seal": "eegin:e102d63e07ab35e49455814838930304f6898fe7aef97fb8ddb9ddb21673f70a"
+      },
+      "pages": [
+        {
+          "schema": "compose_core.export_source_page/1",
+          "page_id": "page-1",
+          "run_id": "run-a-complete-verified",
+          "lifecycle_state": "active",
+          "content": "Primary architecture document confirms contract baseline for Case-A.",
+          "content_digest": "sha256:3cb9c0b221168baa0d8fb2cb4e5fce44dfc27fd3cc6c1c6b83efff694c010af1",
+          "citations": [
+            "src-1:line-10"
+          ],
+          "cost_record": {
+            "model_calls": 0,
+            "tokens_used": 0,
+            "estimated_microusd": 0
+          },
+          "provenance_fields_present": [
+            "citations",
+            "cost",
+            "lifecycle"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "declared_label": null,
+          "expected_present": true,
+          "page_seal": "eegpg:6eb735845ac7e473b35eb2a5a0fad151c7319acac4fa47a9846d7affdf6dda10"
+        },
+        {
+          "schema": "compose_core.export_source_page/1",
+          "page_id": "page-2",
+          "run_id": "run-a-complete-verified",
+          "lifecycle_state": "reviewed",
+          "content": "Subject-1 verifies module boundary from sealed digest records.",
+          "content_digest": "sha256:04de471e4f9a529056a9f227cf88cda5444c7735414e8d502abed733a1081764",
+          "citations": [
+            "src-2:line-4"
+          ],
+          "cost_record": {
+            "model_calls": 0,
+            "tokens_used": 0,
+            "estimated_microusd": 0
+          },
+          "provenance_fields_present": [
+            "citations",
+            "cost",
+            "lifecycle"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "declared_label": null,
+          "expected_present": true,
+          "page_seal": "eegpg:02d1d7497b57990dc0deb3ed69a27a7492acbb4a758c45e0b1c799363fa57ac6"
+        },
+        {
+          "schema": "compose_core.export_source_page/1",
+          "page_id": "page-3",
+          "run_id": "run-a-complete-verified",
+          "lifecycle_state": "draft",
+          "content": "Provisional draft note pending contract verification.",
+          "content_digest": "sha256:39ca864ed1f2442eac347ef46bd6c5819f7e47d2bab05d82a97505edacc14c46",
+          "citations": [
+            "src-3:line-1"
+          ],
+          "cost_record": {
+            "model_calls": 0,
+            "tokens_used": 0,
+            "estimated_microusd": 0
+          },
+          "provenance_fields_present": [
+            "citations",
+            "cost",
+            "lifecycle"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "declared_label": null,
+          "expected_present": true,
+          "page_seal": "eegpg:e3ebd44a5ecf4b4c9559c47b17a7bb468cdeccce7eacca7f0dc2437b1dd38000"
+        },
+        {
+          "schema": "compose_core.export_source_page/1",
+          "page_id": "page-4",
+          "run_id": "run-a-complete-verified",
+          "lifecycle_state": "stale",
+          "content": "Superseded baseline document from prior release.",
+          "content_digest": "sha256:26ce11e8f6d8d3b07867661ab857f6a95282c734b227cdd19bac1414ee0b5ca7",
+          "citations": [
+            "src-4:line-1"
+          ],
+          "cost_record": {
+            "model_calls": 0,
+            "tokens_used": 0,
+            "estimated_microusd": 0
+          },
+          "provenance_fields_present": [
+            "citations",
+            "cost",
+            "lifecycle"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "declared_label": null,
+          "expected_present": true,
+          "page_seal": "eegpg:f853e842fc7abecd323edd9bf68a014fa339fca38ad0ef87e02a9fadee7737d4"
+        }
+      ],
+      "format_specs": [
+        {
+          "schema": "compose_core.export_format_spec/1",
+          "format_id": "fmt-1",
+          "run_id": "run-a-complete-verified",
+          "format_name": "json_bundle",
+          "declared_drops": [],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "format_seal": "eegfm:6a48ed10084edcc7149ccabadc2b026be81cef84aa64c0dc4a6bb99c62b34663"
+        }
+      ],
+      "destinations": [
+        {
+          "schema": "compose_core.export_destination/1",
+          "destination_id": "dest-1",
+          "run_id": "run-a-complete-verified",
+          "destination_path": "/exports/bundle_out",
+          "source_roots": [
+            "/vault/source_docs"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "destination_seal": "eegds:efb32c0a4919bc1a118dcedf93d82139fab50acd1baa3edcb30678818ee0ed77"
+        }
+      ],
+      "bundle_entries": [
+        {
+          "schema": "compose_core.export_bundle_entry/1",
+          "entry_id": "entry-1",
+          "run_id": "run-a-complete-verified",
+          "page_id": "page-1",
+          "source_page_digest": "sha256:3cb9c0b221168baa0d8fb2cb4e5fce44dfc27fd3cc6c1c6b83efff694c010af1",
+          "exported_lifecycle_status": "active",
+          "contradiction_banner": null,
+          "provenance_carried": [
+            "citations",
+            "cost",
+            "lifecycle"
+          ],
+          "provenance_dropped": [],
+          "citations_carried": [
+            "src-1:line-10"
+          ],
+          "lifecycle_carried": "active",
+          "cost_carried": {
+            "model_calls": 0,
+            "tokens_used": 0,
+            "estimated_microusd": 0
+          },
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "entry_seal": "eegbe:fb0830af38b9a1b4e63b1d0ee035fe41c6eda65868c8107c41e10872ad2e9710"
+        },
+        {
+          "schema": "compose_core.export_bundle_entry/1",
+          "entry_id": "entry-2",
+          "run_id": "run-a-complete-verified",
+          "page_id": "page-2",
+          "source_page_digest": "sha256:04de471e4f9a529056a9f227cf88cda5444c7735414e8d502abed733a1081764",
+          "exported_lifecycle_status": "reviewed",
+          "contradiction_banner": null,
+          "provenance_carried": [
+            "citations",
+            "cost",
+            "lifecycle"
+          ],
+          "provenance_dropped": [],
+          "citations_carried": [
+            "src-2:line-4"
+          ],
+          "lifecycle_carried": "reviewed",
+          "cost_carried": {
+            "model_calls": 0,
+            "tokens_used": 0,
+            "estimated_microusd": 0
+          },
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "entry_seal": "eegbe:ac0176644641307c7403724f302f48e60d2974d05dc601d56566815fc5be46f3"
+        }
+      ],
+      "bundle": {
+        "schema": "compose_core.export_bundle_record/1",
+        "bundle_id": "bundle-1",
+        "run_id": "run-a-complete-verified",
+        "format_name": "json_bundle",
+        "status_filter": "default_eligible",
+        "bundle_marker": "marker-export-bundle-1",
+        "export_digest": "sha256:f7577abb7803bde9027c8b20ed18c1698ddd5c878bf8e6ced0327cfbbbd64569",
+        "entry_ids": [
+          "entry-1",
+          "entry-2"
+        ],
+        "destination_id": "dest-1",
+        "exported_at_utc": "2026-12-29T18:40:00Z",
+        "rationale_text": "Eligible pages exported with provenance footnotes preserved.",
+        "declared_verdict": null,
+        "declared_label": null,
+        "declared_scope": null,
+        "bundle_seal": "eegbn:9365f96a569279a04e2eb260355d2c8d74f28aa8f61227fed7311f3cc1ad4087"
+      },
+      "ingest_events": [
+        {
+          "schema": "compose_core.export_ingest_event/1",
+          "event_id": "ev-1",
+          "run_id": "run-a-complete-verified",
+          "ingest_path": "/vault/source_docs/incoming_note.md",
+          "content_digest": "sha256:a78ddae6996b606674acfcf4083c038f1d64352e2527c44f27dc317dea9008cc",
+          "bundle_marker": null,
+          "export_bundle_id": null,
+          "counted_as_new_evidence": true,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "event_seal": "eegie:7441c36084fded13f235c3a0d7f868af23bac72f1216916d151fe92bc33d8791"
+        }
+      ]
+    },
+    {
+      "run_id": "run-b-partial-contradicted-banner",
+      "surface": "model_gateway",
+      "inventory": {
+        "schema": "compose_core.export_eligibility_inventory/1",
+        "inventory_id": "inv-1",
+        "run_id": "run-b-partial-contradicted-banner",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "expected_page_ids": [
+          "page-1",
+          "page-2",
+          "page-3",
+          "page-4",
+          "page-5"
+        ],
+        "expected_eligible_page_ids": [
+          "page-1",
+          "page-2"
+        ],
+        "expected_excluded_page_ids": [
+          "page-3",
+          "page-4",
+          "page-5"
+        ],
+        "expected_exported_page_ids": [
+          "page-1",
+          "page-2",
+          "page-5"
+        ],
+        "expected_format_names": [
+          "context_text"
+        ],
+        "expected_source_roots": [
+          "/vault/source_docs"
+        ],
+        "expected_destination_ids": [
+          "dest-1"
+        ],
+        "expected_bundle_markers": [
+          "marker-export-bundle-1"
+        ],
+        "expected_provenance_fields": [
+          "citations",
+          "cost",
+          "lifecycle"
+        ],
+        "declared_total_pages": 5,
+        "inventory_label": null,
+        "inventory_seal": "eegin:8fb1f9ce203534c23e26d93598166bfeb109d0a50503e0e88a62d27b0b9f5482"
+      },
+      "pages": [
+        {
+          "schema": "compose_core.export_source_page/1",
+          "page_id": "page-1",
+          "run_id": "run-b-partial-contradicted-banner",
+          "lifecycle_state": "active",
+          "content": "Primary architecture document confirms contract baseline for Case-A.",
+          "content_digest": "sha256:3cb9c0b221168baa0d8fb2cb4e5fce44dfc27fd3cc6c1c6b83efff694c010af1",
+          "citations": [
+            "src-1:line-10"
+          ],
+          "cost_record": {
+            "model_calls": 0,
+            "tokens_used": 0,
+            "estimated_microusd": 0
+          },
+          "provenance_fields_present": [
+            "citations",
+            "cost",
+            "lifecycle"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "declared_label": null,
+          "expected_present": true,
+          "page_seal": "eegpg:23fc4d7d9dc1076e0f43e1e3014e35e23c4ff3c3d3a23581942296789cab2cef"
+        },
+        {
+          "schema": "compose_core.export_source_page/1",
+          "page_id": "page-2",
+          "run_id": "run-b-partial-contradicted-banner",
+          "lifecycle_state": "reviewed",
+          "content": "Subject-1 verifies module boundary from sealed digest records.",
+          "content_digest": "sha256:04de471e4f9a529056a9f227cf88cda5444c7735414e8d502abed733a1081764",
+          "citations": [
+            "src-2:line-4"
+          ],
+          "cost_record": {
+            "model_calls": 0,
+            "tokens_used": 0,
+            "estimated_microusd": 0
+          },
+          "provenance_fields_present": [
+            "citations",
+            "cost",
+            "lifecycle"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "declared_label": null,
+          "expected_present": true,
+          "page_seal": "eegpg:05335a0e4a2441d79fc9f7bea608812c2f37ecc476e6761e1a2efd99553dc6b8"
+        },
+        {
+          "schema": "compose_core.export_source_page/1",
+          "page_id": "page-3",
+          "run_id": "run-b-partial-contradicted-banner",
+          "lifecycle_state": "draft",
+          "content": "Provisional draft note pending contract verification.",
+          "content_digest": "sha256:39ca864ed1f2442eac347ef46bd6c5819f7e47d2bab05d82a97505edacc14c46",
+          "citations": [
+            "src-3:line-1"
+          ],
+          "cost_record": {
+            "model_calls": 0,
+            "tokens_used": 0,
+            "estimated_microusd": 0
+          },
+          "provenance_fields_present": [
+            "citations",
+            "cost",
+            "lifecycle"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "declared_label": null,
+          "expected_present": true,
+          "page_seal": "eegpg:3cc27b695bfe6abfc89e211b1c6b44980c77e87de502d9a553da7485133edf8b"
+        },
+        {
+          "schema": "compose_core.export_source_page/1",
+          "page_id": "page-4",
+          "run_id": "run-b-partial-contradicted-banner",
+          "lifecycle_state": "stale",
+          "content": "Superseded baseline document from prior release.",
+          "content_digest": "sha256:26ce11e8f6d8d3b07867661ab857f6a95282c734b227cdd19bac1414ee0b5ca7",
+          "citations": [
+            "src-4:line-1"
+          ],
+          "cost_record": {
+            "model_calls": 0,
+            "tokens_used": 0,
+            "estimated_microusd": 0
+          },
+          "provenance_fields_present": [
+            "citations",
+            "cost",
+            "lifecycle"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "declared_label": null,
+          "expected_present": true,
+          "page_seal": "eegpg:3dadd707f0d54ddd4e6806e074883d02bf148b0c3e73a9e67fe5b257034e193e"
+        },
+        {
+          "schema": "compose_core.export_source_page/1",
+          "page_id": "page-5",
+          "run_id": "run-b-partial-contradicted-banner",
+          "lifecycle_state": "contradicted",
+          "content": "Conflicting contract record flagged for review.",
+          "content_digest": "sha256:9dde7603e8ba33f9924418c310897c16f9d3bda40b4f9be7599cb7662cc4df73",
+          "citations": [
+            "src-5:line-2"
+          ],
+          "cost_record": {
+            "model_calls": 0,
+            "tokens_used": 0,
+            "estimated_microusd": 0
+          },
+          "provenance_fields_present": [
+            "citations",
+            "cost",
+            "lifecycle"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "declared_label": null,
+          "expected_present": true,
+          "page_seal": "eegpg:b64c3ae7ade78451c953720ec01c343bacb7e702158223f0af4b27a4a755c92b"
+        }
+      ],
+      "format_specs": [
+        {
+          "schema": "compose_core.export_format_spec/1",
+          "format_id": "fmt-1",
+          "run_id": "run-b-partial-contradicted-banner",
+          "format_name": "context_text",
+          "declared_drops": [
+            "binary_attachments",
+            "graph_edges",
+            "raw_metadata"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "format_seal": "eegfm:2327796017ead011f5a4c07b55cbef1f7bc3070a7474e6f88f265f5f8852da06"
+        }
+      ],
+      "destinations": [
+        {
+          "schema": "compose_core.export_destination/1",
+          "destination_id": "dest-1",
+          "run_id": "run-b-partial-contradicted-banner",
+          "destination_path": "/exports/bundle_out",
+          "source_roots": [
+            "/vault/source_docs"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "destination_seal": "eegds:c3e9750f02e1b66b289fb869fc9a47b38c5a86401e42dfd392b922c4e423924c"
+        }
+      ],
+      "bundle_entries": [
+        {
+          "schema": "compose_core.export_bundle_entry/1",
+          "entry_id": "entry-1",
+          "run_id": "run-b-partial-contradicted-banner",
+          "page_id": "page-1",
+          "source_page_digest": "sha256:3cb9c0b221168baa0d8fb2cb4e5fce44dfc27fd3cc6c1c6b83efff694c010af1",
+          "exported_lifecycle_status": "active",
+          "contradiction_banner": null,
+          "provenance_carried": [
+            "citations",
+            "cost",
+            "lifecycle"
+          ],
+          "provenance_dropped": [],
+          "citations_carried": [
+            "src-1:line-10"
+          ],
+          "lifecycle_carried": "active",
+          "cost_carried": {
+            "model_calls": 0,
+            "tokens_used": 0,
+            "estimated_microusd": 0
+          },
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "entry_seal": "eegbe:bf22e515dd177e03d0bf8f38d2894ea1ab076f9feef0d7360d451e6802c57fef"
+        },
+        {
+          "schema": "compose_core.export_bundle_entry/1",
+          "entry_id": "entry-2",
+          "run_id": "run-b-partial-contradicted-banner",
+          "page_id": "page-2",
+          "source_page_digest": "sha256:04de471e4f9a529056a9f227cf88cda5444c7735414e8d502abed733a1081764",
+          "exported_lifecycle_status": "reviewed",
+          "contradiction_banner": null,
+          "provenance_carried": [
+            "citations",
+            "cost",
+            "lifecycle"
+          ],
+          "provenance_dropped": [],
+          "citations_carried": [
+            "src-2:line-4"
+          ],
+          "lifecycle_carried": "reviewed",
+          "cost_carried": {
+            "model_calls": 0,
+            "tokens_used": 0,
+            "estimated_microusd": 0
+          },
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "entry_seal": "eegbe:faa2b14550ba973b93decff9dacfddd3c567309abf7dd3f907bddda03b48770c"
+        },
+        {
+          "schema": "compose_core.export_bundle_entry/1",
+          "entry_id": "entry-3",
+          "run_id": "run-b-partial-contradicted-banner",
+          "page_id": "page-5",
+          "source_page_digest": "sha256:9dde7603e8ba33f9924418c310897c16f9d3bda40b4f9be7599cb7662cc4df73",
+          "exported_lifecycle_status": "draft",
+          "contradiction_banner": "Contradicted page relabelled draft with contradiction banner attached.",
+          "provenance_carried": [
+            "citations",
+            "cost",
+            "lifecycle"
+          ],
+          "provenance_dropped": [],
+          "citations_carried": [
+            "src-5:line-2"
+          ],
+          "lifecycle_carried": "contradicted",
+          "cost_carried": {
+            "model_calls": 0,
+            "tokens_used": 0,
+            "estimated_microusd": 0
+          },
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "entry_seal": "eegbe:399a59a1033380b98528803adc45925f472a32dda7fa34a1518da9f8152abb1e"
+        }
+      ],
+      "bundle": {
+        "schema": "compose_core.export_bundle_record/1",
+        "bundle_id": "bundle-1",
+        "run_id": "run-b-partial-contradicted-banner",
+        "format_name": "context_text",
+        "status_filter": "eligible_plus_contradicted_draft",
+        "bundle_marker": "marker-export-bundle-1",
+        "export_digest": "sha256:2cce2ede7ad8b3765fc110e58e6f7dc756826433f1c212c2f317d636caf1c4de",
+        "entry_ids": [
+          "entry-1",
+          "entry-2",
+          "entry-3"
+        ],
+        "destination_id": "dest-1",
+        "exported_at_utc": "2026-12-29T18:40:00Z",
+        "rationale_text": "Eligible pages exported with contradiction banner attached.",
+        "declared_verdict": null,
+        "declared_label": null,
+        "declared_scope": null,
+        "bundle_seal": "eegbn:31269231b17de54e9da2fde169dfb42f5ea0896af392ee7d7f4a372e52bea3ff"
+      },
+      "ingest_events": [
+        {
+          "schema": "compose_core.export_ingest_event/1",
+          "event_id": "ev-1",
+          "run_id": "run-b-partial-contradicted-banner",
+          "ingest_path": "/vault/source_docs/incoming_note.md",
+          "content_digest": "sha256:a78ddae6996b606674acfcf4083c038f1d64352e2527c44f27dc317dea9008cc",
+          "bundle_marker": null,
+          "export_bundle_id": null,
+          "counted_as_new_evidence": true,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "event_seal": "eegie:d541a032a12dbe0f7294a48e98dd2e529ed5b5c30bb41d7ff36a73eaf33dc4c2"
+        }
+      ],
+      "policy": {
+        "schema": "compose_core.export_eligibility_policy/1",
+        "eligible_states": [
+          "active",
+          "reviewed"
+        ],
+        "excluded_states": [
+          "draft",
+          "stale",
+          "contradicted",
+          "archived",
+          "retracted"
+        ],
+        "allow_contradicted_relabelled": true,
+        "required_provenance_fields": [
+          "citations",
+          "lifecycle",
+          "cost"
+        ],
+        "loop_guard_enabled": true,
+        "max_pages": 500,
+        "max_entries": 500,
+        "max_ingest_events": 500,
+        "max_age_seconds": 2592000
+      }
+    },
+    {
+      "run_id": "run-c-partial-named-drop",
+      "surface": "model_gateway",
+      "inventory": {
+        "schema": "compose_core.export_eligibility_inventory/1",
+        "inventory_id": "inv-1",
+        "run_id": "run-c-partial-named-drop",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "expected_page_ids": [
+          "page-1",
+          "page-2",
+          "page-3",
+          "page-4"
+        ],
+        "expected_eligible_page_ids": [
+          "page-1",
+          "page-2"
+        ],
+        "expected_excluded_page_ids": [
+          "page-3",
+          "page-4"
+        ],
+        "expected_exported_page_ids": [
+          "page-1",
+          "page-2"
+        ],
+        "expected_format_names": [
+          "full_dump"
+        ],
+        "expected_source_roots": [
+          "/vault/source_docs"
+        ],
+        "expected_destination_ids": [
+          "dest-1"
+        ],
+        "expected_bundle_markers": [
+          "marker-export-bundle-1"
+        ],
+        "expected_provenance_fields": [
+          "citations",
+          "cost",
+          "lifecycle"
+        ],
+        "declared_total_pages": 4,
+        "inventory_label": null,
+        "inventory_seal": "eegin:615d389719259d243459d2ad8119a8a273e3952969c6c28e0a1005c114d5a4a8"
+      },
+      "pages": [
+        {
+          "schema": "compose_core.export_source_page/1",
+          "page_id": "page-1",
+          "run_id": "run-c-partial-named-drop",
+          "lifecycle_state": "active",
+          "content": "Primary architecture document confirms contract baseline for Case-A.",
+          "content_digest": "sha256:3cb9c0b221168baa0d8fb2cb4e5fce44dfc27fd3cc6c1c6b83efff694c010af1",
+          "citations": [
+            "src-1:line-10"
+          ],
+          "cost_record": {
+            "model_calls": 0,
+            "tokens_used": 0,
+            "estimated_microusd": 0
+          },
+          "provenance_fields_present": [
+            "citations",
+            "cost",
+            "lifecycle"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "declared_label": null,
+          "expected_present": true,
+          "page_seal": "eegpg:cd9814e29f14d4ecee0435aeba3648835a74efa6de9cf811c7a066535501b64b"
+        },
+        {
+          "schema": "compose_core.export_source_page/1",
+          "page_id": "page-2",
+          "run_id": "run-c-partial-named-drop",
+          "lifecycle_state": "reviewed",
+          "content": "Subject-1 verifies module boundary from sealed digest records.",
+          "content_digest": "sha256:04de471e4f9a529056a9f227cf88cda5444c7735414e8d502abed733a1081764",
+          "citations": [
+            "src-2:line-4"
+          ],
+          "cost_record": {
+            "model_calls": 0,
+            "tokens_used": 0,
+            "estimated_microusd": 0
+          },
+          "provenance_fields_present": [
+            "citations",
+            "cost",
+            "lifecycle"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "declared_label": null,
+          "expected_present": true,
+          "page_seal": "eegpg:8a18ce1217de22aeb0262b19eb5070965690608f08f02813c218d204a8feea44"
+        },
+        {
+          "schema": "compose_core.export_source_page/1",
+          "page_id": "page-3",
+          "run_id": "run-c-partial-named-drop",
+          "lifecycle_state": "draft",
+          "content": "Provisional draft note pending contract verification.",
+          "content_digest": "sha256:39ca864ed1f2442eac347ef46bd6c5819f7e47d2bab05d82a97505edacc14c46",
+          "citations": [
+            "src-3:line-1"
+          ],
+          "cost_record": {
+            "model_calls": 0,
+            "tokens_used": 0,
+            "estimated_microusd": 0
+          },
+          "provenance_fields_present": [
+            "citations",
+            "cost",
+            "lifecycle"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "declared_label": null,
+          "expected_present": true,
+          "page_seal": "eegpg:03296b83d5496d542891646c4eecd87f661eb00e75bcbb03495c8c38d38329c4"
+        },
+        {
+          "schema": "compose_core.export_source_page/1",
+          "page_id": "page-4",
+          "run_id": "run-c-partial-named-drop",
+          "lifecycle_state": "stale",
+          "content": "Superseded baseline document from prior release.",
+          "content_digest": "sha256:26ce11e8f6d8d3b07867661ab857f6a95282c734b227cdd19bac1414ee0b5ca7",
+          "citations": [
+            "src-4:line-1"
+          ],
+          "cost_record": {
+            "model_calls": 0,
+            "tokens_used": 0,
+            "estimated_microusd": 0
+          },
+          "provenance_fields_present": [
+            "citations",
+            "cost",
+            "lifecycle"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "declared_label": null,
+          "expected_present": true,
+          "page_seal": "eegpg:1eeed3fe7ad06de7e1e0e0a098414cd2f09ddb8010965fccc85e673e48dab81b"
+        }
+      ],
+      "format_specs": [
+        {
+          "schema": "compose_core.export_format_spec/1",
+          "format_id": "fmt-1",
+          "run_id": "run-c-partial-named-drop",
+          "format_name": "full_dump",
+          "declared_drops": [
+            "graph_edges"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "format_seal": "eegfm:bbc02590599742bc3b0f4073bce8f4fe5b5eb4f4c7a2bd84464e4a2249a880c2"
+        }
+      ],
+      "destinations": [
+        {
+          "schema": "compose_core.export_destination/1",
+          "destination_id": "dest-1",
+          "run_id": "run-c-partial-named-drop",
+          "destination_path": "/exports/bundle_out",
+          "source_roots": [
+            "/vault/source_docs"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "destination_seal": "eegds:5a8826ae867e3a4f2c83b9cbe0559c5b5d3c42be863e499b0ed88129faa5dd64"
+        }
+      ],
+      "bundle_entries": [
+        {
+          "schema": "compose_core.export_bundle_entry/1",
+          "entry_id": "entry-1",
+          "run_id": "run-c-partial-named-drop",
+          "page_id": "page-1",
+          "source_page_digest": "sha256:3cb9c0b221168baa0d8fb2cb4e5fce44dfc27fd3cc6c1c6b83efff694c010af1",
+          "exported_lifecycle_status": "active",
+          "contradiction_banner": null,
+          "provenance_carried": [
+            "citations",
+            "lifecycle"
+          ],
+          "provenance_dropped": [
+            "cost"
+          ],
+          "citations_carried": [
+            "src-1:line-10"
+          ],
+          "lifecycle_carried": "active",
+          "cost_carried": null,
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "entry_seal": "eegbe:9ef4a3d578a8c4717b7caa12c593b34990f3adba3899f2f90c92d56af94eaaec"
+        },
+        {
+          "schema": "compose_core.export_bundle_entry/1",
+          "entry_id": "entry-2",
+          "run_id": "run-c-partial-named-drop",
+          "page_id": "page-2",
+          "source_page_digest": "sha256:04de471e4f9a529056a9f227cf88cda5444c7735414e8d502abed733a1081764",
+          "exported_lifecycle_status": "reviewed",
+          "contradiction_banner": null,
+          "provenance_carried": [
+            "citations",
+            "cost",
+            "lifecycle"
+          ],
+          "provenance_dropped": [],
+          "citations_carried": [
+            "src-2:line-4"
+          ],
+          "lifecycle_carried": "reviewed",
+          "cost_carried": {
+            "model_calls": 0,
+            "tokens_used": 0,
+            "estimated_microusd": 0
+          },
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "entry_seal": "eegbe:0704d63232b83da9617897fd4a96e2942b8476528b4969b4039ead84ac603429"
+        }
+      ],
+      "bundle": {
+        "schema": "compose_core.export_bundle_record/1",
+        "bundle_id": "bundle-1",
+        "run_id": "run-c-partial-named-drop",
+        "format_name": "full_dump",
+        "status_filter": "default_eligible",
+        "bundle_marker": "marker-export-bundle-1",
+        "export_digest": "sha256:d0c80f3052d79c69be75e9cc7e0c89d548c46c3995162ac53e475870b816b9ef",
+        "entry_ids": [
+          "entry-1",
+          "entry-2"
+        ],
+        "destination_id": "dest-1",
+        "exported_at_utc": "2026-12-29T18:40:00Z",
+        "rationale_text": "Eligible pages exported with cost provenance dropped.",
+        "declared_verdict": null,
+        "declared_label": null,
+        "declared_scope": null,
+        "bundle_seal": "eegbn:dc8cc5c8c325fad94399adf3bdcf440011eb7d541f36a22317f34eb25ac88743"
+      },
+      "ingest_events": [
+        {
+          "schema": "compose_core.export_ingest_event/1",
+          "event_id": "ev-1",
+          "run_id": "run-c-partial-named-drop",
+          "ingest_path": "/vault/source_docs/incoming_note.md",
+          "content_digest": "sha256:a78ddae6996b606674acfcf4083c038f1d64352e2527c44f27dc317dea9008cc",
+          "bundle_marker": null,
+          "export_bundle_id": null,
+          "counted_as_new_evidence": true,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "event_seal": "eegie:81b10a27e4f21f1d72b9a049929dcfee65843025aa0253d1d60ffc1d0fbc5d76"
+        }
+      ]
+    },
+    {
+      "run_id": "run-d-partial-reingest-flagged",
+      "surface": "policy_compile",
+      "inventory": {
+        "schema": "compose_core.export_eligibility_inventory/1",
+        "inventory_id": "inv-1",
+        "run_id": "run-d-partial-reingest-flagged",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "expected_page_ids": [
+          "page-1",
+          "page-2",
+          "page-3",
+          "page-4"
+        ],
+        "expected_eligible_page_ids": [
+          "page-1",
+          "page-2"
+        ],
+        "expected_excluded_page_ids": [
+          "page-3",
+          "page-4"
+        ],
+        "expected_exported_page_ids": [
+          "page-1",
+          "page-2"
+        ],
+        "expected_format_names": [
+          "graph"
+        ],
+        "expected_source_roots": [
+          "/vault/source_docs"
+        ],
+        "expected_destination_ids": [
+          "dest-1"
+        ],
+        "expected_bundle_markers": [
+          "marker-export-bundle-1"
+        ],
+        "expected_provenance_fields": [
+          "citations",
+          "cost",
+          "lifecycle"
+        ],
+        "declared_total_pages": 4,
+        "inventory_label": null,
+        "inventory_seal": "eegin:eafeaedbe3ec701371481a9a6a8d68970da28c0501aab7e115c2327f790f7843"
+      },
+      "pages": [
+        {
+          "schema": "compose_core.export_source_page/1",
+          "page_id": "page-1",
+          "run_id": "run-d-partial-reingest-flagged",
+          "lifecycle_state": "active",
+          "content": "Primary architecture document confirms contract baseline for Case-A.",
+          "content_digest": "sha256:3cb9c0b221168baa0d8fb2cb4e5fce44dfc27fd3cc6c1c6b83efff694c010af1",
+          "citations": [
+            "src-1:line-10"
+          ],
+          "cost_record": {
+            "model_calls": 0,
+            "tokens_used": 0,
+            "estimated_microusd": 0
+          },
+          "provenance_fields_present": [
+            "citations",
+            "cost",
+            "lifecycle"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "declared_label": null,
+          "expected_present": true,
+          "page_seal": "eegpg:bbc5150f9e35c6bcfd1768616d6fb71451eee7956e242d1b90999ad61e7fa218"
+        },
+        {
+          "schema": "compose_core.export_source_page/1",
+          "page_id": "page-2",
+          "run_id": "run-d-partial-reingest-flagged",
+          "lifecycle_state": "reviewed",
+          "content": "Subject-1 verifies module boundary from sealed digest records.",
+          "content_digest": "sha256:04de471e4f9a529056a9f227cf88cda5444c7735414e8d502abed733a1081764",
+          "citations": [
+            "src-2:line-4"
+          ],
+          "cost_record": {
+            "model_calls": 0,
+            "tokens_used": 0,
+            "estimated_microusd": 0
+          },
+          "provenance_fields_present": [
+            "citations",
+            "cost",
+            "lifecycle"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "declared_label": null,
+          "expected_present": true,
+          "page_seal": "eegpg:2cee4cff84945e83d0db3249cc869292b6171029b164093398aa1169a2e1f289"
+        },
+        {
+          "schema": "compose_core.export_source_page/1",
+          "page_id": "page-3",
+          "run_id": "run-d-partial-reingest-flagged",
+          "lifecycle_state": "draft",
+          "content": "Provisional draft note pending contract verification.",
+          "content_digest": "sha256:39ca864ed1f2442eac347ef46bd6c5819f7e47d2bab05d82a97505edacc14c46",
+          "citations": [
+            "src-3:line-1"
+          ],
+          "cost_record": {
+            "model_calls": 0,
+            "tokens_used": 0,
+            "estimated_microusd": 0
+          },
+          "provenance_fields_present": [
+            "citations",
+            "cost",
+            "lifecycle"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "declared_label": null,
+          "expected_present": true,
+          "page_seal": "eegpg:7fe8611f1b83eaa609e272ab94f57e839d4882dc1217c255720518856ff69f81"
+        },
+        {
+          "schema": "compose_core.export_source_page/1",
+          "page_id": "page-4",
+          "run_id": "run-d-partial-reingest-flagged",
+          "lifecycle_state": "stale",
+          "content": "Superseded baseline document from prior release.",
+          "content_digest": "sha256:26ce11e8f6d8d3b07867661ab857f6a95282c734b227cdd19bac1414ee0b5ca7",
+          "citations": [
+            "src-4:line-1"
+          ],
+          "cost_record": {
+            "model_calls": 0,
+            "tokens_used": 0,
+            "estimated_microusd": 0
+          },
+          "provenance_fields_present": [
+            "citations",
+            "cost",
+            "lifecycle"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "declared_label": null,
+          "expected_present": true,
+          "page_seal": "eegpg:f356b6a03f030f758151e4a7967d3fcc1587f1b1ede539127360db0c85f790c3"
+        }
+      ],
+      "format_specs": [
+        {
+          "schema": "compose_core.export_format_spec/1",
+          "format_id": "fmt-1",
+          "run_id": "run-d-partial-reingest-flagged",
+          "format_name": "graph",
+          "declared_drops": [
+            "full_prose_body",
+            "raw_formatting"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "format_seal": "eegfm:e6e35e7b815c3eb79ed89a295078aec5952ff5be1cca8eadef0b59831d5bb3e5"
+        }
+      ],
+      "destinations": [
+        {
+          "schema": "compose_core.export_destination/1",
+          "destination_id": "dest-1",
+          "run_id": "run-d-partial-reingest-flagged",
+          "destination_path": "/exports/bundle_out",
+          "source_roots": [
+            "/vault/source_docs"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "destination_seal": "eegds:e3e30ff4dc79fc7b9a7ac72a287baeb134c7b73911c0b029bb3580875a4ee522"
+        }
+      ],
+      "bundle_entries": [
+        {
+          "schema": "compose_core.export_bundle_entry/1",
+          "entry_id": "entry-1",
+          "run_id": "run-d-partial-reingest-flagged",
+          "page_id": "page-1",
+          "source_page_digest": "sha256:3cb9c0b221168baa0d8fb2cb4e5fce44dfc27fd3cc6c1c6b83efff694c010af1",
+          "exported_lifecycle_status": "active",
+          "contradiction_banner": null,
+          "provenance_carried": [
+            "citations",
+            "cost",
+            "lifecycle"
+          ],
+          "provenance_dropped": [],
+          "citations_carried": [
+            "src-1:line-10"
+          ],
+          "lifecycle_carried": "active",
+          "cost_carried": {
+            "model_calls": 0,
+            "tokens_used": 0,
+            "estimated_microusd": 0
+          },
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "entry_seal": "eegbe:e6c5ba8c3582adc135e20a1bdbaa48aee35bcf80f4757455c3d4686353aca4d4"
+        },
+        {
+          "schema": "compose_core.export_bundle_entry/1",
+          "entry_id": "entry-2",
+          "run_id": "run-d-partial-reingest-flagged",
+          "page_id": "page-2",
+          "source_page_digest": "sha256:04de471e4f9a529056a9f227cf88cda5444c7735414e8d502abed733a1081764",
+          "exported_lifecycle_status": "reviewed",
+          "contradiction_banner": null,
+          "provenance_carried": [
+            "citations",
+            "cost",
+            "lifecycle"
+          ],
+          "provenance_dropped": [],
+          "citations_carried": [
+            "src-2:line-4"
+          ],
+          "lifecycle_carried": "reviewed",
+          "cost_carried": {
+            "model_calls": 0,
+            "tokens_used": 0,
+            "estimated_microusd": 0
+          },
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "entry_seal": "eegbe:6f01ec58c8c4e6a96518df77abc5e4e43e43954d355973c7437dc0110a4ae50f"
+        }
+      ],
+      "bundle": {
+        "schema": "compose_core.export_bundle_record/1",
+        "bundle_id": "bundle-1",
+        "run_id": "run-d-partial-reingest-flagged",
+        "format_name": "graph",
+        "status_filter": "default_eligible",
+        "bundle_marker": "marker-export-bundle-1",
+        "export_digest": "sha256:ceb57d3030384604290924ea3bac554bf9d728920580e84edbe985daa3214136",
+        "entry_ids": [
+          "entry-1",
+          "entry-2"
+        ],
+        "destination_id": "dest-1",
+        "exported_at_utc": "2026-12-29T18:40:00Z",
+        "rationale_text": "Eligible pages exported with provenance footnotes preserved.",
+        "declared_verdict": null,
+        "declared_label": null,
+        "declared_scope": null,
+        "bundle_seal": "eegbn:ed86d7283bf08e2478db5a10f04a78d3459c7c6b43790cd2998c895a29fff58f"
+      },
+      "ingest_events": [
+        {
+          "schema": "compose_core.export_ingest_event/1",
+          "event_id": "ev-1",
+          "run_id": "run-d-partial-reingest-flagged",
+          "ingest_path": "/vault/source_docs/incoming_note.md",
+          "content_digest": "sha256:a78ddae6996b606674acfcf4083c038f1d64352e2527c44f27dc317dea9008cc",
+          "bundle_marker": null,
+          "export_bundle_id": null,
+          "counted_as_new_evidence": true,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "event_seal": "eegie:0419b42bd019ead89b622cd88fc9a33318d3aac882ede44eaf09df47d8ca0b0d"
+        },
+        {
+          "schema": "compose_core.export_ingest_event/1",
+          "event_id": "ev-loop-1",
+          "run_id": "run-d-partial-reingest-flagged",
+          "ingest_path": "/other/mirror/bundle.json",
+          "content_digest": "sha256:ceb57d3030384604290924ea3bac554bf9d728920580e84edbe985daa3214136",
+          "bundle_marker": null,
+          "export_bundle_id": null,
+          "counted_as_new_evidence": false,
+          "recorded_at_utc": "2026-12-29T18:40:00Z",
+          "expected_present": true,
+          "event_seal": "eegie:3ace29be3afd836912351cfa9352f7067ac0ed8e21fc305c0e13fcdf6e3247de"
+        }
+      ]
+    },
+    {
+      "run_id": "run-e-unknown-empty-eligible",
+      "surface": "portal_hub",
+      "inventory": {
+        "schema": "compose_core.export_eligibility_inventory/1",
+        "inventory_id": "inv-1",
+        "run_id": "run-e-unknown-empty-eligible",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "expected_page_ids": [
+          "page-e1"
+        ],
+        "expected_eligible_page_ids": [],
+        "expected_excluded_page_ids": [
+          "page-e1"
+        ],
+        "expected_exported_page_ids": [],
+        "expected_format_names": [
+          "json_bundle"
+        ],
+        "expected_source_roots": [
+          "/vault/source_docs"
+        ],
+        "expected_destination_ids": [
+          "dest-1"
+        ],
+        "expected_bundle_markers": [
+          "marker-export-empty"
+        ],
+        "expected_provenance_fields": [
+          "citations",
+          "cost",
+          "lifecycle"
+        ],
+        "declared_total_pages": 1,
+        "inventory_label": null,
+        "inventory_seal": "eegin:3f5c145af4bf6903ff06891295db966e1199a00a7a8ecc2104ae2f12573253a6"
+      },
+      "pages": [
+        {
+          "schema": "compose_core.export_source_page/1",
+          "page_id": "page-e1",
+          "run_id": "run-e-unknown-empty-eligible",
+          "lifecycle_state": "draft",
+          "content": "Provisional draft document pending review.",
+          "content_digest": "sha256:9920fedca89864c0945e7b3d09ee4471288e55f1ba894876f797860a964f919e",
+          "citations": [
+            "src-e1:line-1"
+          ],
+          "cost_record": {
+            "model_calls": 0,
+            "tokens_used": 0,
+            "estimated_microusd": 0
+          },
+          "provenance_fields_present": [
+            "citations",
+            "cost",
+            "lifecycle"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "declared_label": null,
+          "expected_present": true,
+          "page_seal": "eegpg:bea4476f51332aed17b592b837824c557d9b9636357bf375bee674bb6d72d588"
+        }
+      ],
+      "format_specs": [
+        {
+          "schema": "compose_core.export_format_spec/1",
+          "format_id": "fmt-1",
+          "run_id": "run-e-unknown-empty-eligible",
+          "format_name": "json_bundle",
+          "declared_drops": [],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "format_seal": "eegfm:edce01d54fb763d0c7b9928c1bd26101612e6a5cdada4f06117b9b8dfae5f787"
+        }
+      ],
+      "destinations": [
+        {
+          "schema": "compose_core.export_destination/1",
+          "destination_id": "dest-1",
+          "run_id": "run-e-unknown-empty-eligible",
+          "destination_path": "/exports/bundle_out",
+          "source_roots": [
+            "/vault/source_docs"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "destination_seal": "eegds:502a6206875c24d30d4bbd89a0d33a91eb8e591e9beeac11defc0164713a1bf7"
+        }
+      ],
+      "bundle_entries": [],
+      "bundle": {
+        "schema": "compose_core.export_bundle_record/1",
+        "bundle_id": "bundle-1",
+        "run_id": "run-e-unknown-empty-eligible",
+        "format_name": "json_bundle",
+        "status_filter": "default_eligible",
+        "bundle_marker": "marker-export-empty",
+        "export_digest": "sha256:b4804296339fca9a06c5d9cefeccac3f6204093d536aa17a90344179bdf21fb7",
+        "entry_ids": [],
+        "destination_id": "dest-1",
+        "exported_at_utc": "2026-12-29T18:40:00Z",
+        "rationale_text": "No eligible pages present for export.",
+        "declared_verdict": null,
+        "declared_label": null,
+        "declared_scope": null,
+        "bundle_seal": "eegbn:36cec76410e514bb5e396e0407251f576fdcb748e3c4ee0f9c6e4af83a2d14b0"
+      },
+      "ingest_events": []
+    },
+    {
+      "run_id": "run-f-unknown-missing-inventory",
+      "surface": "portal_hub",
+      "inventory": null,
+      "pages": [
+        {
+          "schema": "compose_core.export_source_page/1",
+          "page_id": "page-1",
+          "run_id": "run-f-unknown-missing-inventory",
+          "lifecycle_state": "active",
+          "content": "Primary architecture document confirms contract baseline for Case-A.",
+          "content_digest": "sha256:3cb9c0b221168baa0d8fb2cb4e5fce44dfc27fd3cc6c1c6b83efff694c010af1",
+          "citations": [
+            "src-1:line-10"
+          ],
+          "cost_record": {
+            "model_calls": 0,
+            "tokens_used": 0,
+            "estimated_microusd": 0
+          },
+          "provenance_fields_present": [
+            "citations",
+            "cost",
+            "lifecycle"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "declared_label": null,
+          "expected_present": true,
+          "page_seal": "eegpg:bcbacca4b7256de251005827a2bb7a60b4fc230bdbc675ede55070fdc0cae2a8"
+        },
+        {
+          "schema": "compose_core.export_source_page/1",
+          "page_id": "page-2",
+          "run_id": "run-f-unknown-missing-inventory",
+          "lifecycle_state": "reviewed",
+          "content": "Subject-1 verifies module boundary from sealed digest records.",
+          "content_digest": "sha256:04de471e4f9a529056a9f227cf88cda5444c7735414e8d502abed733a1081764",
+          "citations": [
+            "src-2:line-4"
+          ],
+          "cost_record": {
+            "model_calls": 0,
+            "tokens_used": 0,
+            "estimated_microusd": 0
+          },
+          "provenance_fields_present": [
+            "citations",
+            "cost",
+            "lifecycle"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "declared_label": null,
+          "expected_present": true,
+          "page_seal": "eegpg:565c4cb8655ccf0161905b12a0978c11332205ec44db5cd4661ede8fa34b8f89"
+        },
+        {
+          "schema": "compose_core.export_source_page/1",
+          "page_id": "page-3",
+          "run_id": "run-f-unknown-missing-inventory",
+          "lifecycle_state": "draft",
+          "content": "Provisional draft note pending contract verification.",
+          "content_digest": "sha256:39ca864ed1f2442eac347ef46bd6c5819f7e47d2bab05d82a97505edacc14c46",
+          "citations": [
+            "src-3:line-1"
+          ],
+          "cost_record": {
+            "model_calls": 0,
+            "tokens_used": 0,
+            "estimated_microusd": 0
+          },
+          "provenance_fields_present": [
+            "citations",
+            "cost",
+            "lifecycle"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "declared_label": null,
+          "expected_present": true,
+          "page_seal": "eegpg:58020e94bc908d5ed9f2b9526df2eb725660f6ef36189d6efc2bd3a451626834"
+        },
+        {
+          "schema": "compose_core.export_source_page/1",
+          "page_id": "page-4",
+          "run_id": "run-f-unknown-missing-inventory",
+          "lifecycle_state": "stale",
+          "content": "Superseded baseline document from prior release.",
+          "content_digest": "sha256:26ce11e8f6d8d3b07867661ab857f6a95282c734b227cdd19bac1414ee0b5ca7",
+          "citations": [
+            "src-4:line-1"
+          ],
+          "cost_record": {
+            "model_calls": 0,
+            "tokens_used": 0,
+            "estimated_microusd": 0
+          },
+          "provenance_fields_present": [
+            "citations",
+            "cost",
+            "lifecycle"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "declared_label": null,
+          "expected_present": true,
+          "page_seal": "eegpg:1b8a8f06c24ef82bfaa16185bd75b98b57a4a247c04e3626e129cc1b2ed58f64"
+        }
+      ],
+      "format_specs": [
+        {
+          "schema": "compose_core.export_format_spec/1",
+          "format_id": "fmt-1",
+          "run_id": "run-f-unknown-missing-inventory",
+          "format_name": "json_bundle",
+          "declared_drops": [],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "format_seal": "eegfm:37536213d5d34608dd460b3e9165592605fa0512eb4a4e1f633a27d02756274c"
+        }
+      ],
+      "destinations": [
+        {
+          "schema": "compose_core.export_destination/1",
+          "destination_id": "dest-1",
+          "run_id": "run-f-unknown-missing-inventory",
+          "destination_path": "/exports/bundle_out",
+          "source_roots": [
+            "/vault/source_docs"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "destination_seal": "eegds:00c164d59751e1f52a2e2655fba011b3154ed42a2fc6e620dea5365130837ce0"
+        }
+      ],
+      "bundle_entries": [
+        {
+          "schema": "compose_core.export_bundle_entry/1",
+          "entry_id": "entry-1",
+          "run_id": "run-f-unknown-missing-inventory",
+          "page_id": "page-1",
+          "source_page_digest": "sha256:3cb9c0b221168baa0d8fb2cb4e5fce44dfc27fd3cc6c1c6b83efff694c010af1",
+          "exported_lifecycle_status": "active",
+          "contradiction_banner": null,
+          "provenance_carried": [
+            "citations",
+            "cost",
+            "lifecycle"
+          ],
+          "provenance_dropped": [],
+          "citations_carried": [
+            "src-1:line-10"
+          ],
+          "lifecycle_carried": "active",
+          "cost_carried": {
+            "model_calls": 0,
+            "tokens_used": 0,
+            "estimated_microusd": 0
+          },
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "entry_seal": "eegbe:113dfa20e88872e03b0b9d178390a41eb820fb2dd3d9320ae9831cfdba29a204"
+        },
+        {
+          "schema": "compose_core.export_bundle_entry/1",
+          "entry_id": "entry-2",
+          "run_id": "run-f-unknown-missing-inventory",
+          "page_id": "page-2",
+          "source_page_digest": "sha256:04de471e4f9a529056a9f227cf88cda5444c7735414e8d502abed733a1081764",
+          "exported_lifecycle_status": "reviewed",
+          "contradiction_banner": null,
+          "provenance_carried": [
+            "citations",
+            "cost",
+            "lifecycle"
+          ],
+          "provenance_dropped": [],
+          "citations_carried": [
+            "src-2:line-4"
+          ],
+          "lifecycle_carried": "reviewed",
+          "cost_carried": {
+            "model_calls": 0,
+            "tokens_used": 0,
+            "estimated_microusd": 0
+          },
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "entry_seal": "eegbe:1c62e318c146c690e36d1771315188dd2f089838dc285c5d5e75e01caa8ce62c"
+        }
+      ],
+      "bundle": {
+        "schema": "compose_core.export_bundle_record/1",
+        "bundle_id": "bundle-1",
+        "run_id": "run-f-unknown-missing-inventory",
+        "format_name": "json_bundle",
+        "status_filter": "default_eligible",
+        "bundle_marker": "marker-export-bundle-1",
+        "export_digest": "sha256:15ad39884e9172253032566d8c554f4384f9852136c19db6212e914dd30a679f",
+        "entry_ids": [
+          "entry-1",
+          "entry-2"
+        ],
+        "destination_id": "dest-1",
+        "exported_at_utc": "2026-12-29T18:40:00Z",
+        "rationale_text": "Eligible pages exported with provenance footnotes preserved.",
+        "declared_verdict": null,
+        "declared_label": null,
+        "declared_scope": null,
+        "bundle_seal": "eegbn:1583aa62cfa98d28ad5c0863fd1c05091ac6d107f4c53446361806cc09f71836"
+      },
+      "ingest_events": [
+        {
+          "schema": "compose_core.export_ingest_event/1",
+          "event_id": "ev-1",
+          "run_id": "run-f-unknown-missing-inventory",
+          "ingest_path": "/vault/source_docs/incoming_note.md",
+          "content_digest": "sha256:a78ddae6996b606674acfcf4083c038f1d64352e2527c44f27dc317dea9008cc",
+          "bundle_marker": null,
+          "export_bundle_id": null,
+          "counted_as_new_evidence": true,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "event_seal": "eegie:03393590171ae0e0806734827bb160272a6511d4f4de1fd4baa85af007dc29bf"
+        }
+      ]
+    },
+    {
+      "run_id": "run-g-blocked-loop-and-silent-drop",
+      "surface": "policy_compile",
+      "inventory": {
+        "schema": "compose_core.export_eligibility_inventory/1",
+        "inventory_id": "inv-1",
+        "run_id": "run-g-blocked-loop-and-silent-drop",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "expected_page_ids": [
+          "page-1",
+          "page-2",
+          "page-3",
+          "page-4"
+        ],
+        "expected_eligible_page_ids": [
+          "page-1",
+          "page-2"
+        ],
+        "expected_excluded_page_ids": [
+          "page-3",
+          "page-4"
+        ],
+        "expected_exported_page_ids": [
+          "page-1",
+          "page-2"
+        ],
+        "expected_format_names": [
+          "json_bundle"
+        ],
+        "expected_source_roots": [
+          "/vault/source_docs"
+        ],
+        "expected_destination_ids": [
+          "dest-1"
+        ],
+        "expected_bundle_markers": [
+          "marker-export-bundle-1"
+        ],
+        "expected_provenance_fields": [
+          "citations",
+          "cost",
+          "lifecycle"
+        ],
+        "declared_total_pages": 4,
+        "inventory_label": null,
+        "inventory_seal": "eegin:808cddd82f0cac932d97aab76711b748f0287240283b4fcf63399b4268f9e665"
+      },
+      "pages": [
+        {
+          "schema": "compose_core.export_source_page/1",
+          "page_id": "page-1",
+          "run_id": "run-g-blocked-loop-and-silent-drop",
+          "lifecycle_state": "active",
+          "content": "Primary architecture document confirms contract baseline for Case-A.",
+          "content_digest": "sha256:3cb9c0b221168baa0d8fb2cb4e5fce44dfc27fd3cc6c1c6b83efff694c010af1",
+          "citations": [
+            "src-1:line-10"
+          ],
+          "cost_record": {
+            "model_calls": 0,
+            "tokens_used": 0,
+            "estimated_microusd": 0
+          },
+          "provenance_fields_present": [
+            "citations",
+            "cost",
+            "lifecycle"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "declared_label": null,
+          "expected_present": true,
+          "page_seal": "eegpg:5d7b367659389d66ba9724a0607dbf732ba15522655f8f576909a8c6c974bcfb"
+        },
+        {
+          "schema": "compose_core.export_source_page/1",
+          "page_id": "page-2",
+          "run_id": "run-g-blocked-loop-and-silent-drop",
+          "lifecycle_state": "reviewed",
+          "content": "Subject-1 verifies module boundary from sealed digest records.",
+          "content_digest": "sha256:04de471e4f9a529056a9f227cf88cda5444c7735414e8d502abed733a1081764",
+          "citations": [
+            "src-2:line-4"
+          ],
+          "cost_record": {
+            "model_calls": 0,
+            "tokens_used": 0,
+            "estimated_microusd": 0
+          },
+          "provenance_fields_present": [
+            "citations",
+            "cost",
+            "lifecycle"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "declared_label": null,
+          "expected_present": true,
+          "page_seal": "eegpg:ae08993a55c231de2838bfbd8dfa0cc7e18931dace4c432b901c0c4c16c65d88"
+        },
+        {
+          "schema": "compose_core.export_source_page/1",
+          "page_id": "page-3",
+          "run_id": "run-g-blocked-loop-and-silent-drop",
+          "lifecycle_state": "draft",
+          "content": "Provisional draft note pending contract verification.",
+          "content_digest": "sha256:39ca864ed1f2442eac347ef46bd6c5819f7e47d2bab05d82a97505edacc14c46",
+          "citations": [
+            "src-3:line-1"
+          ],
+          "cost_record": {
+            "model_calls": 0,
+            "tokens_used": 0,
+            "estimated_microusd": 0
+          },
+          "provenance_fields_present": [
+            "citations",
+            "cost",
+            "lifecycle"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "declared_label": null,
+          "expected_present": true,
+          "page_seal": "eegpg:db44771c9ea304166ae4bcd007684f6948a44ebe159566a5dd6c53b1e94f0f44"
+        },
+        {
+          "schema": "compose_core.export_source_page/1",
+          "page_id": "page-4",
+          "run_id": "run-g-blocked-loop-and-silent-drop",
+          "lifecycle_state": "stale",
+          "content": "Superseded baseline document from prior release.",
+          "content_digest": "sha256:26ce11e8f6d8d3b07867661ab857f6a95282c734b227cdd19bac1414ee0b5ca7",
+          "citations": [
+            "src-4:line-1"
+          ],
+          "cost_record": {
+            "model_calls": 0,
+            "tokens_used": 0,
+            "estimated_microusd": 0
+          },
+          "provenance_fields_present": [
+            "citations",
+            "cost",
+            "lifecycle"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "declared_label": null,
+          "expected_present": true,
+          "page_seal": "eegpg:75bab204de459207845fc2dcbb048accdd65425d8dc11e41105e360aa105bc55"
+        }
+      ],
+      "format_specs": [
+        {
+          "schema": "compose_core.export_format_spec/1",
+          "format_id": "fmt-1",
+          "run_id": "run-g-blocked-loop-and-silent-drop",
+          "format_name": "json_bundle",
+          "declared_drops": [],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "format_seal": "eegfm:1de41b85bf56d709d4a828be169a22bb71824d5857b573bc411fbbb5e426edc2"
+        }
+      ],
+      "destinations": [
+        {
+          "schema": "compose_core.export_destination/1",
+          "destination_id": "dest-1",
+          "run_id": "run-g-blocked-loop-and-silent-drop",
+          "destination_path": "/vault/source_docs/exports_loop",
+          "source_roots": [
+            "/vault/source_docs"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "destination_seal": "eegds:9320639ebe4b1ec880427fc2f9517cf07323135630d75bcadc5340ad26ce28ac"
+        }
+      ],
+      "bundle_entries": [
+        {
+          "schema": "compose_core.export_bundle_entry/1",
+          "entry_id": "entry-1",
+          "run_id": "run-g-blocked-loop-and-silent-drop",
+          "page_id": "page-1",
+          "source_page_digest": "sha256:3cb9c0b221168baa0d8fb2cb4e5fce44dfc27fd3cc6c1c6b83efff694c010af1",
+          "exported_lifecycle_status": "active",
+          "contradiction_banner": null,
+          "provenance_carried": [
+            "citations",
+            "lifecycle"
+          ],
+          "provenance_dropped": [],
+          "citations_carried": [
+            "src-1:line-10"
+          ],
+          "lifecycle_carried": "active",
+          "cost_carried": null,
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "entry_seal": "eegbe:e4b9f30f9fdb576cb05b5938fbdbdfdc5bf435c4c0d69000a463b457384df1a2"
+        },
+        {
+          "schema": "compose_core.export_bundle_entry/1",
+          "entry_id": "entry-2",
+          "run_id": "run-g-blocked-loop-and-silent-drop",
+          "page_id": "page-2",
+          "source_page_digest": "sha256:04de471e4f9a529056a9f227cf88cda5444c7735414e8d502abed733a1081764",
+          "exported_lifecycle_status": "reviewed",
+          "contradiction_banner": null,
+          "provenance_carried": [
+            "citations",
+            "cost",
+            "lifecycle"
+          ],
+          "provenance_dropped": [],
+          "citations_carried": [
+            "src-2:line-4"
+          ],
+          "lifecycle_carried": "reviewed",
+          "cost_carried": {
+            "model_calls": 0,
+            "tokens_used": 0,
+            "estimated_microusd": 0
+          },
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "entry_seal": "eegbe:d6ab2adec64668b0457d8a5e5eeb86ee7f01406af0300c4517a83dbbdd450391"
+        }
+      ],
+      "bundle": {
+        "schema": "compose_core.export_bundle_record/1",
+        "bundle_id": "bundle-1",
+        "run_id": "run-g-blocked-loop-and-silent-drop",
+        "format_name": "json_bundle",
+        "status_filter": "default_eligible",
+        "bundle_marker": "marker-export-bundle-1",
+        "export_digest": "sha256:456b5b7ed2fac8a4affa63bc300e998e0276df63c7ab9db536c793e4e6e9a924",
+        "entry_ids": [
+          "entry-1",
+          "entry-2"
+        ],
+        "destination_id": "dest-1",
+        "exported_at_utc": "2026-12-29T18:40:00Z",
+        "rationale_text": "Eligible pages exported with provenance footnotes preserved.",
+        "declared_verdict": null,
+        "declared_label": null,
+        "declared_scope": null,
+        "bundle_seal": "eegbn:313d4873e53b00b8e84ed15a2ab1306af6da6e4633a78a0fb28724e9348003e4"
+      },
+      "ingest_events": [
+        {
+          "schema": "compose_core.export_ingest_event/1",
+          "event_id": "ev-1",
+          "run_id": "run-g-blocked-loop-and-silent-drop",
+          "ingest_path": "/vault/source_docs/incoming_note.md",
+          "content_digest": "sha256:a78ddae6996b606674acfcf4083c038f1d64352e2527c44f27dc317dea9008cc",
+          "bundle_marker": null,
+          "export_bundle_id": null,
+          "counted_as_new_evidence": true,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "event_seal": "eegie:900247f7384eac15edbfbafb6acde08d08735992860dd3060f8b6c969e19fa61"
+        }
+      ]
+    },
+    {
+      "run_id": "run-h-blocked-reingest-and-contradicted",
+      "surface": "policy_compile",
+      "inventory": {
+        "schema": "compose_core.export_eligibility_inventory/1",
+        "inventory_id": "inv-1",
+        "run_id": "run-h-blocked-reingest-and-contradicted",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "expected_page_ids": [
+          "page-1",
+          "page-2",
+          "page-3",
+          "page-4",
+          "page-5"
+        ],
+        "expected_eligible_page_ids": [
+          "page-1",
+          "page-2"
+        ],
+        "expected_excluded_page_ids": [
+          "page-3",
+          "page-4",
+          "page-5"
+        ],
+        "expected_exported_page_ids": [
+          "page-1",
+          "page-2",
+          "page-5"
+        ],
+        "expected_format_names": [
+          "json_bundle"
+        ],
+        "expected_source_roots": [
+          "/vault/source_docs"
+        ],
+        "expected_destination_ids": [
+          "dest-1"
+        ],
+        "expected_bundle_markers": [
+          "marker-export-bundle-1"
+        ],
+        "expected_provenance_fields": [
+          "citations",
+          "cost",
+          "lifecycle"
+        ],
+        "declared_total_pages": 5,
+        "inventory_label": null,
+        "inventory_seal": "eegin:35ae30f0f17114f7636f2263f2b59cc175a443df52ecd944a52cce59ad2e3926"
+      },
+      "pages": [
+        {
+          "schema": "compose_core.export_source_page/1",
+          "page_id": "page-1",
+          "run_id": "run-h-blocked-reingest-and-contradicted",
+          "lifecycle_state": "active",
+          "content": "Primary architecture document confirms contract baseline for Case-A.",
+          "content_digest": "sha256:3cb9c0b221168baa0d8fb2cb4e5fce44dfc27fd3cc6c1c6b83efff694c010af1",
+          "citations": [
+            "src-1:line-10"
+          ],
+          "cost_record": {
+            "model_calls": 0,
+            "tokens_used": 0,
+            "estimated_microusd": 0
+          },
+          "provenance_fields_present": [
+            "citations",
+            "cost",
+            "lifecycle"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "declared_label": null,
+          "expected_present": true,
+          "page_seal": "eegpg:d2a28ac03b8565775324004d7e7f5fed2d1de8fd7f12a9ecbc0ff978f2b01d16"
+        },
+        {
+          "schema": "compose_core.export_source_page/1",
+          "page_id": "page-2",
+          "run_id": "run-h-blocked-reingest-and-contradicted",
+          "lifecycle_state": "reviewed",
+          "content": "Subject-1 verifies module boundary from sealed digest records.",
+          "content_digest": "sha256:04de471e4f9a529056a9f227cf88cda5444c7735414e8d502abed733a1081764",
+          "citations": [
+            "src-2:line-4"
+          ],
+          "cost_record": {
+            "model_calls": 0,
+            "tokens_used": 0,
+            "estimated_microusd": 0
+          },
+          "provenance_fields_present": [
+            "citations",
+            "cost",
+            "lifecycle"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "declared_label": null,
+          "expected_present": true,
+          "page_seal": "eegpg:4ab1daa2b12fe9e37d5c5be054d462cdfea4d52f216c99be0b7cac3c6921ad37"
+        },
+        {
+          "schema": "compose_core.export_source_page/1",
+          "page_id": "page-3",
+          "run_id": "run-h-blocked-reingest-and-contradicted",
+          "lifecycle_state": "draft",
+          "content": "Provisional draft note pending contract verification.",
+          "content_digest": "sha256:39ca864ed1f2442eac347ef46bd6c5819f7e47d2bab05d82a97505edacc14c46",
+          "citations": [
+            "src-3:line-1"
+          ],
+          "cost_record": {
+            "model_calls": 0,
+            "tokens_used": 0,
+            "estimated_microusd": 0
+          },
+          "provenance_fields_present": [
+            "citations",
+            "cost",
+            "lifecycle"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "declared_label": null,
+          "expected_present": true,
+          "page_seal": "eegpg:9c8e9186828ef613f537e0e42871a865fa0026b21a60a8d4f4bdf9717d288338"
+        },
+        {
+          "schema": "compose_core.export_source_page/1",
+          "page_id": "page-4",
+          "run_id": "run-h-blocked-reingest-and-contradicted",
+          "lifecycle_state": "stale",
+          "content": "Superseded baseline document from prior release.",
+          "content_digest": "sha256:26ce11e8f6d8d3b07867661ab857f6a95282c734b227cdd19bac1414ee0b5ca7",
+          "citations": [
+            "src-4:line-1"
+          ],
+          "cost_record": {
+            "model_calls": 0,
+            "tokens_used": 0,
+            "estimated_microusd": 0
+          },
+          "provenance_fields_present": [
+            "citations",
+            "cost",
+            "lifecycle"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "declared_label": null,
+          "expected_present": true,
+          "page_seal": "eegpg:599c968a7853b19d9884c8a8e66dfefef4b31abf7f1eb51e9c7f30c85d951e71"
+        },
+        {
+          "schema": "compose_core.export_source_page/1",
+          "page_id": "page-5",
+          "run_id": "run-h-blocked-reingest-and-contradicted",
+          "lifecycle_state": "contradicted",
+          "content": "Conflicting contract record flagged for review.",
+          "content_digest": "sha256:9dde7603e8ba33f9924418c310897c16f9d3bda40b4f9be7599cb7662cc4df73",
+          "citations": [
+            "src-5:line-2"
+          ],
+          "cost_record": {
+            "model_calls": 0,
+            "tokens_used": 0,
+            "estimated_microusd": 0
+          },
+          "provenance_fields_present": [
+            "citations",
+            "cost",
+            "lifecycle"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "declared_label": null,
+          "expected_present": true,
+          "page_seal": "eegpg:4282950ca0f02ba310bc58abe92369d0c7eb9e42097038e09e82eaeb5b0ed8db"
+        }
+      ],
+      "format_specs": [
+        {
+          "schema": "compose_core.export_format_spec/1",
+          "format_id": "fmt-1",
+          "run_id": "run-h-blocked-reingest-and-contradicted",
+          "format_name": "json_bundle",
+          "declared_drops": [],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "format_seal": "eegfm:25c317f9c3558a178662c9386bf5b2500964eb992e73f7bef463d6b3ce21cdca"
+        }
+      ],
+      "destinations": [
+        {
+          "schema": "compose_core.export_destination/1",
+          "destination_id": "dest-1",
+          "run_id": "run-h-blocked-reingest-and-contradicted",
+          "destination_path": "/exports/bundle_out",
+          "source_roots": [
+            "/vault/source_docs"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "destination_seal": "eegds:249eb8cec3732f290c1348f7b2dc67cd329ac6dc38a81a4dfebea633cad50d46"
+        }
+      ],
+      "bundle_entries": [
+        {
+          "schema": "compose_core.export_bundle_entry/1",
+          "entry_id": "entry-1",
+          "run_id": "run-h-blocked-reingest-and-contradicted",
+          "page_id": "page-1",
+          "source_page_digest": "sha256:3cb9c0b221168baa0d8fb2cb4e5fce44dfc27fd3cc6c1c6b83efff694c010af1",
+          "exported_lifecycle_status": "active",
+          "contradiction_banner": null,
+          "provenance_carried": [
+            "citations",
+            "cost",
+            "lifecycle"
+          ],
+          "provenance_dropped": [],
+          "citations_carried": [
+            "src-1:line-10"
+          ],
+          "lifecycle_carried": "active",
+          "cost_carried": {
+            "model_calls": 0,
+            "tokens_used": 0,
+            "estimated_microusd": 0
+          },
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "entry_seal": "eegbe:b074e067302d66ab64aa3e04108519f6af797b26cc70f362b7f2e40c8792f507"
+        },
+        {
+          "schema": "compose_core.export_bundle_entry/1",
+          "entry_id": "entry-2",
+          "run_id": "run-h-blocked-reingest-and-contradicted",
+          "page_id": "page-2",
+          "source_page_digest": "sha256:04de471e4f9a529056a9f227cf88cda5444c7735414e8d502abed733a1081764",
+          "exported_lifecycle_status": "reviewed",
+          "contradiction_banner": null,
+          "provenance_carried": [
+            "citations",
+            "cost",
+            "lifecycle"
+          ],
+          "provenance_dropped": [],
+          "citations_carried": [
+            "src-2:line-4"
+          ],
+          "lifecycle_carried": "reviewed",
+          "cost_carried": {
+            "model_calls": 0,
+            "tokens_used": 0,
+            "estimated_microusd": 0
+          },
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "entry_seal": "eegbe:9c71a4cac320df9ffd92401515fe4de40fd4f72972a21ab9ad59b1ecf543bd62"
+        },
+        {
+          "schema": "compose_core.export_bundle_entry/1",
+          "entry_id": "entry-3",
+          "run_id": "run-h-blocked-reingest-and-contradicted",
+          "page_id": "page-5",
+          "source_page_digest": "sha256:9dde7603e8ba33f9924418c310897c16f9d3bda40b4f9be7599cb7662cc4df73",
+          "exported_lifecycle_status": "active",
+          "contradiction_banner": null,
+          "provenance_carried": [
+            "citations",
+            "cost",
+            "lifecycle"
+          ],
+          "provenance_dropped": [],
+          "citations_carried": [
+            "src-5:line-2"
+          ],
+          "lifecycle_carried": "contradicted",
+          "cost_carried": {
+            "model_calls": 0,
+            "tokens_used": 0,
+            "estimated_microusd": 0
+          },
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "entry_seal": "eegbe:0b0e9de0b1df295deaf8a62665a11b1310340d93e71cadaccc5e7265fbffa969"
+        }
+      ],
+      "bundle": {
+        "schema": "compose_core.export_bundle_record/1",
+        "bundle_id": "bundle-1",
+        "run_id": "run-h-blocked-reingest-and-contradicted",
+        "format_name": "json_bundle",
+        "status_filter": "default_eligible",
+        "bundle_marker": "marker-export-bundle-1",
+        "export_digest": "sha256:42e43c0d75e22b3f566368ab5842d736fc7de12943221be719d7c957b32e2c37",
+        "entry_ids": [
+          "entry-1",
+          "entry-2",
+          "entry-3"
+        ],
+        "destination_id": "dest-1",
+        "exported_at_utc": "2026-12-29T18:40:00Z",
+        "rationale_text": "Eligible pages exported with provenance footnotes preserved.",
+        "declared_verdict": null,
+        "declared_label": null,
+        "declared_scope": null,
+        "bundle_seal": "eegbn:3803c350821599c802017e0cafb59e315fa9f37caaa129ec2166e96dcc592d50"
+      },
+      "ingest_events": [
+        {
+          "schema": "compose_core.export_ingest_event/1",
+          "event_id": "ev-1",
+          "run_id": "run-h-blocked-reingest-and-contradicted",
+          "ingest_path": "/vault/source_docs/incoming_note.md",
+          "content_digest": "sha256:a78ddae6996b606674acfcf4083c038f1d64352e2527c44f27dc317dea9008cc",
+          "bundle_marker": null,
+          "export_bundle_id": null,
+          "counted_as_new_evidence": true,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "event_seal": "eegie:cbd34a15c7d472bbc94dece88f3450136e5d58e93a607af1fa0be4c5427fc896"
+        },
+        {
+          "schema": "compose_core.export_ingest_event/1",
+          "event_id": "ev-loop-2",
+          "run_id": "run-h-blocked-reingest-and-contradicted",
+          "ingest_path": "/other/reingest/bundle.json",
+          "content_digest": "sha256:42e43c0d75e22b3f566368ab5842d736fc7de12943221be719d7c957b32e2c37",
+          "bundle_marker": "marker-export-bundle-1",
+          "export_bundle_id": null,
+          "counted_as_new_evidence": true,
+          "recorded_at_utc": "2026-12-29T18:40:00Z",
+          "expected_present": true,
+          "event_seal": "eegie:3cb484b695cb5ea2a58507486f8dc2cb6001c6caba43736017af592640fd69fa"
+        }
+      ]
+    }
+  ]
+}

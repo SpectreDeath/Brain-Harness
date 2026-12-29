@@ -328,3 +328,15 @@ entrypoints:
         query-gap-honesty fixtures/query_gap_honesty_manifest.json --detail summary
       workdir: .
       expected_output: Case-QueryGapHonesty-1
+  export-eligibility-guard-fixtures:
+    description: Evaluate offline export eligibility + self-ingest loop guard
+      (lifecycle-filtered bundles, contradiction banners, provenance preservation,
+      format drop honesty, destination/source-root loop guard, re-ingest detection,
+      closed-set polarity) across portal_hub, model_gateway, and policy_compile
+      surfaces with source-rederived KG export.
+    write_path: false
+    steps:
+    - command: python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py
+        export-eligibility-guard fixtures/export_eligibility_guard_manifest.json --detail summary
+      workdir: .
+      expected_output: Case-ExportEligibilityGuard-1
