@@ -2449,7 +2449,8 @@
         "compression-fidelity",
         "guided-tour-coverage",
         "skill-trigger-eval",
-        "claim-citation-audit"
+        "claim-citation-audit",
+        "knowledge-lifecycle"
       ],
       "domain_tags": [
         "portal",
@@ -9388,6 +9389,17 @@
       "description": "Wrap untrusted web extracts, tool outputs, files, and benign controls into SHA-256 sealed data-not-instructions envelopes with deterministic injection/encoding scans, quarantine metadata, and duplicate provenance preservation, then fuse typed triples into the Knowledge Graph. Classifier only (not a security sandbox).",
       "harnesses": [
         "harness-runtime-governor",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
+      "recipe_id": "knowledge_lifecycle_kg_chain",
+      "path": "recipes/knowledge_lifecycle_kg_chain.json",
+      "description": "Evaluate offline 5-state knowledge lifecycle (draft/active/contradicted/stale/archived) and retrieval eligibility across search/export/context surfaces with transition legality, clean-lint auto-promotion, archive cascade honesty, undoable rollback, and inventory/metamorphic probes across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-portal-hub",
         "harness-knowledge-graph",
         "harness-knowledge-graph"
       ]
@@ -16445,5 +16457,5 @@
       }
     }
   ],
-  "landscape_sha256": "e1c2981af92d9c1206643d6193660783375975e18103d5f1d47d7a1a977c9f2f"
+  "landscape_sha256": "c311159f7475e44610692db19fec04daa7c4a1cab76545a91c24736fcdefffe8"
 }

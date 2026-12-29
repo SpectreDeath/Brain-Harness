@@ -1,7 +1,7 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 105,
+  "connection_count": 106,
   "updated_at_utc": "2026-12-28T15:00:00Z",
   "roots": [],
   "connections": [
@@ -377,6 +377,16 @@
       "bound_at_utc": "2026-12-18T12:41:09Z"
     },
     {
+      "name": "portal-hub-anti-rationalization-ledger-manifest-json",
+      "ref": "conn:portal-hub-anti-rationalization-ledger-manifest-json",
+      "kind": "json",
+      "path": "harness-portal-hub/fixtures/anti_rationalization_ledger_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-portal-hub/fixtures/anti_rationalization_ledger_manifest.json",
+      "expected_sha256": "34b7c3178fc379ad08e9b6ecc0c1d7c57f8a7fed0ecef8d75e558dddbf3b7270",
+      "bound_at_utc": "2026-12-28T15:00:00Z"
+    },
+    {
       "name": "portal-hub-api-surface-manifest-json",
       "ref": "conn:portal-hub-api-surface-manifest-json",
       "kind": "json",
@@ -385,6 +395,36 @@
       "description": "Bound fixture harness-portal-hub/fixtures/api_surface_manifest.json",
       "expected_sha256": "1802a8cf0b1522ebc8dc6038dc959d61a417825f3f3b6161b68e24152bc62c95",
       "bound_at_utc": "2026-12-25T14:05:20Z"
+    },
+    {
+      "name": "portal-hub-checkpointed-stream-ingest-manifest-json",
+      "ref": "conn:portal-hub-checkpointed-stream-ingest-manifest-json",
+      "kind": "json",
+      "path": "harness-portal-hub/fixtures/checkpointed_stream_ingest_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-portal-hub/fixtures/checkpointed_stream_ingest_manifest.json",
+      "expected_sha256": "92bbca68054332d74053141cb65afbc20d8ea0fd14401dd1949d5c8a292ae69c",
+      "bound_at_utc": "2026-12-28T15:00:00Z"
+    },
+    {
+      "name": "portal-hub-claim-citation-audit-manifest-json",
+      "ref": "conn:portal-hub-claim-citation-audit-manifest-json",
+      "kind": "json",
+      "path": "harness-portal-hub/fixtures/claim_citation_audit_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-portal-hub/fixtures/claim_citation_audit_manifest.json",
+      "expected_sha256": "e7f37c6c3590c6ef739a96bada0532b5d0a560764ada3956a3480a49fbfc098c",
+      "bound_at_utc": "2026-12-29T12:00:00Z"
+    },
+    {
+      "name": "portal-hub-compression-fidelity-manifest-json",
+      "ref": "conn:portal-hub-compression-fidelity-manifest-json",
+      "kind": "json",
+      "path": "harness-portal-hub/fixtures/compression_fidelity_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-portal-hub/fixtures/compression_fidelity_manifest.json",
+      "expected_sha256": "aeeebd2fae6139defcafb387180a59fb93bd6b70e878c5755eda543c010af935",
+      "bound_at_utc": "2026-12-28T17:00:00Z"
     },
     {
       "name": "portal-hub-default-manifest-json",
@@ -407,6 +447,36 @@
       "bound_at_utc": "2026-12-28T14:20:00Z"
     },
     {
+      "name": "portal-hub-design-slop-detector-manifest-json",
+      "ref": "conn:portal-hub-design-slop-detector-manifest-json",
+      "kind": "json",
+      "path": "harness-portal-hub/fixtures/design_slop_detector_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-portal-hub/fixtures/design_slop_detector_manifest.json",
+      "expected_sha256": "77e83cf11974122a810a205270a613bbadb7e88c114c99fc26a6541c22a38468",
+      "bound_at_utc": "2026-12-28T17:00:00Z"
+    },
+    {
+      "name": "portal-hub-doc-roundtrip-fidelity-manifest-json",
+      "ref": "conn:portal-hub-doc-roundtrip-fidelity-manifest-json",
+      "kind": "json",
+      "path": "harness-portal-hub/fixtures/doc_roundtrip_fidelity_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-portal-hub/fixtures/doc_roundtrip_fidelity_manifest.json",
+      "expected_sha256": "bcd95a9819447375472c4b8a4409034b1e45954e1cc01fc351fa5f5d08ab54b6",
+      "bound_at_utc": "2026-12-28T16:45:00Z"
+    },
+    {
+      "name": "portal-hub-edge-provenance-tiers-manifest-json",
+      "ref": "conn:portal-hub-edge-provenance-tiers-manifest-json",
+      "kind": "json",
+      "path": "harness-portal-hub/fixtures/edge_provenance_tiers_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-portal-hub/fixtures/edge_provenance_tiers_manifest.json",
+      "expected_sha256": "396b15bd34711d63b23feeae4ff920d47866796c7b148f86b225c18a2287d776",
+      "bound_at_utc": "2026-12-28T15:30:00Z"
+    },
+    {
       "name": "portal-hub-federated-hub-query-manifest-json",
       "ref": "conn:portal-hub-federated-hub-query-manifest-json",
       "kind": "json",
@@ -417,6 +487,17 @@
       "bound_at_utc": "2026-12-28T12:00:00Z"
     },
     {
+      "name": "portal-hub-guided-tour-coverage-manifest-json",
+      "ref": "conn:portal-hub-guided-tour-coverage-manifest-json",
+      "kind": "json",
+      "path": "harness-portal-hub/fixtures/guided_tour_coverage_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-portal-hub/fixtures/guided_tour_coverage_manifest.json",
+      "expected_sha256": "ca21db92395fe7396504996f66166d43b0fe1d6e67fdd050985e1386242e6865",
+      "bound_at_utc": "2026-12-29T11:00:00Z",
+      "size_bytes": 41604
+    },
+    {
       "name": "portal-hub-idempotent-merge-manifest-json",
       "ref": "conn:portal-hub-idempotent-merge-manifest-json",
       "kind": "json",
@@ -425,6 +506,16 @@
       "description": "Bound fixture harness-portal-hub/fixtures/idempotent_merge_manifest.json",
       "expected_sha256": "e8b9da8e2c93974ac149d9fdcd640f6deb2f2a72c8ea698ff8d651c4edb47b42",
       "bound_at_utc": "2026-12-28T12:30:00Z"
+    },
+    {
+      "name": "portal-hub-knowledge-lifecycle-manifest-json",
+      "ref": "conn:portal-hub-knowledge-lifecycle-manifest-json",
+      "kind": "json",
+      "path": "harness-portal-hub/fixtures/knowledge_lifecycle_manifest.json",
+      "expected_sha256": "7912843bc833fa7509489d7fc8213fd33ec0885e4afbee536b43b010eda8dd14",
+      "read_only": true,
+      "bound_at_utc": "2026-12-29T14:00:00Z",
+      "description": "Synthadoc #2 synthetic generic-label 5-state knowledge lifecycle + retrieval eligibility manifest (8 cases across portal_hub, model_gateway, and policy_compile surfaces)."
     },
     {
       "name": "portal-hub-metric-caveat-semantics-manifest-json",
@@ -455,6 +546,26 @@
       "description": "Bound fixture harness-portal-hub/fixtures/model_gateway_manifest.json",
       "expected_sha256": "32624a64f8368bcf0e981134b2c0e72a0350ae64731ff5bfdfd3ddbd0ffaccc8",
       "bound_at_utc": "2026-12-25T16:00:00Z"
+    },
+    {
+      "name": "portal-hub-reuse-ladder-audit-manifest-json",
+      "ref": "conn:portal-hub-reuse-ladder-audit-manifest-json",
+      "kind": "json",
+      "path": "harness-portal-hub/fixtures/reuse_ladder_audit_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-portal-hub/fixtures/reuse_ladder_audit_manifest.json",
+      "expected_sha256": "ed79cdb5bde50c8b992eb88655b84ee92f621df6aae8bc490a9c520a3f21160d",
+      "bound_at_utc": "2026-12-28T16:15:00Z"
+    },
+    {
+      "name": "portal-hub-skill-trigger-eval-manifest-json",
+      "ref": "conn:portal-hub-skill-trigger-eval-manifest-json",
+      "kind": "json",
+      "path": "harness-portal-hub/fixtures/skill_trigger_eval_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-portal-hub/fixtures/skill_trigger_eval_manifest.json",
+      "expected_sha256": "41e1586138c4ff28588c168a63df728917396d497f6a19b784ecaef01304b852",
+      "bound_at_utc": "2026-12-29T11:00:00Z"
     },
     {
       "name": "portal-hub-snapshot-asof-manifest-json",
@@ -1016,107 +1127,6 @@
       "description": "Bound fixture harness-swarm-orchestrator/fixtures/swarm_manifest.json",
       "expected_sha256": "76f0bc1d71feaa2c29acd2f8bfb5bfc76475c01d6f7b4fdafce5bf48bcd0ee17",
       "bound_at_utc": "2026-12-18T12:41:09Z"
-    },
-    {
-      "name": "portal-hub-checkpointed-stream-ingest-manifest-json",
-      "ref": "conn:portal-hub-checkpointed-stream-ingest-manifest-json",
-      "kind": "json",
-      "path": "harness-portal-hub/fixtures/checkpointed_stream_ingest_manifest.json",
-      "read_only": true,
-      "description": "Bound fixture harness-portal-hub/fixtures/checkpointed_stream_ingest_manifest.json",
-      "expected_sha256": "92bbca68054332d74053141cb65afbc20d8ea0fd14401dd1949d5c8a292ae69c",
-      "bound_at_utc": "2026-12-28T15:00:00Z"
-    },
-    {
-      "name": "portal-hub-anti-rationalization-ledger-manifest-json",
-      "ref": "conn:portal-hub-anti-rationalization-ledger-manifest-json",
-      "kind": "json",
-      "path": "harness-portal-hub/fixtures/anti_rationalization_ledger_manifest.json",
-      "read_only": true,
-      "description": "Bound fixture harness-portal-hub/fixtures/anti_rationalization_ledger_manifest.json",
-      "expected_sha256": "34b7c3178fc379ad08e9b6ecc0c1d7c57f8a7fed0ecef8d75e558dddbf3b7270",
-      "bound_at_utc": "2026-12-28T15:00:00Z"
-    },
-    {
-      "name": "portal-hub-edge-provenance-tiers-manifest-json",
-      "ref": "conn:portal-hub-edge-provenance-tiers-manifest-json",
-      "kind": "json",
-      "path": "harness-portal-hub/fixtures/edge_provenance_tiers_manifest.json",
-      "read_only": true,
-      "description": "Bound fixture harness-portal-hub/fixtures/edge_provenance_tiers_manifest.json",
-      "expected_sha256": "396b15bd34711d63b23feeae4ff920d47866796c7b148f86b225c18a2287d776",
-      "bound_at_utc": "2026-12-28T15:30:00Z"
-    },
-    {
-      "name": "portal-hub-reuse-ladder-audit-manifest-json",
-      "ref": "conn:portal-hub-reuse-ladder-audit-manifest-json",
-      "kind": "json",
-      "path": "harness-portal-hub/fixtures/reuse_ladder_audit_manifest.json",
-      "read_only": true,
-      "description": "Bound fixture harness-portal-hub/fixtures/reuse_ladder_audit_manifest.json",
-      "expected_sha256": "ed79cdb5bde50c8b992eb88655b84ee92f621df6aae8bc490a9c520a3f21160d",
-      "bound_at_utc": "2026-12-28T16:15:00Z"
-    },
-    {
-      "name": "portal-hub-doc-roundtrip-fidelity-manifest-json",
-      "ref": "conn:portal-hub-doc-roundtrip-fidelity-manifest-json",
-      "kind": "json",
-      "path": "harness-portal-hub/fixtures/doc_roundtrip_fidelity_manifest.json",
-      "read_only": true,
-      "description": "Bound fixture harness-portal-hub/fixtures/doc_roundtrip_fidelity_manifest.json",
-      "expected_sha256": "bcd95a9819447375472c4b8a4409034b1e45954e1cc01fc351fa5f5d08ab54b6",
-      "bound_at_utc": "2026-12-28T16:45:00Z"
-    },
-    {
-      "name": "portal-hub-design-slop-detector-manifest-json",
-      "ref": "conn:portal-hub-design-slop-detector-manifest-json",
-      "kind": "json",
-      "path": "harness-portal-hub/fixtures/design_slop_detector_manifest.json",
-      "read_only": true,
-      "description": "Bound fixture harness-portal-hub/fixtures/design_slop_detector_manifest.json",
-      "expected_sha256": "77e83cf11974122a810a205270a613bbadb7e88c114c99fc26a6541c22a38468",
-      "bound_at_utc": "2026-12-28T17:00:00Z"
-    },
-    {
-      "name": "portal-hub-compression-fidelity-manifest-json",
-      "ref": "conn:portal-hub-compression-fidelity-manifest-json",
-      "kind": "json",
-      "path": "harness-portal-hub/fixtures/compression_fidelity_manifest.json",
-      "read_only": true,
-      "description": "Bound fixture harness-portal-hub/fixtures/compression_fidelity_manifest.json",
-      "expected_sha256": "aeeebd2fae6139defcafb387180a59fb93bd6b70e878c5755eda543c010af935",
-      "bound_at_utc": "2026-12-28T17:00:00Z"
-    },
-    {
-      "name": "portal-hub-guided-tour-coverage-manifest-json",
-      "ref": "conn:portal-hub-guided-tour-coverage-manifest-json",
-      "kind": "json",
-      "path": "harness-portal-hub/fixtures/guided_tour_coverage_manifest.json",
-      "read_only": true,
-      "description": "Bound fixture harness-portal-hub/fixtures/guided_tour_coverage_manifest.json",
-      "expected_sha256": "ca21db92395fe7396504996f66166d43b0fe1d6e67fdd050985e1386242e6865",
-      "bound_at_utc": "2026-12-29T11:00:00Z",
-      "size_bytes": 41604
-    },
-    {
-      "name": "portal-hub-skill-trigger-eval-manifest-json",
-      "ref": "conn:portal-hub-skill-trigger-eval-manifest-json",
-      "kind": "json",
-      "path": "harness-portal-hub/fixtures/skill_trigger_eval_manifest.json",
-      "read_only": true,
-      "description": "Bound fixture harness-portal-hub/fixtures/skill_trigger_eval_manifest.json",
-      "expected_sha256": "41e1586138c4ff28588c168a63df728917396d497f6a19b784ecaef01304b852",
-      "bound_at_utc": "2026-12-29T11:00:00Z"
-    },
-    {
-      "name": "portal-hub-claim-citation-audit-manifest-json",
-      "ref": "conn:portal-hub-claim-citation-audit-manifest-json",
-      "kind": "json",
-      "path": "harness-portal-hub/fixtures/claim_citation_audit_manifest.json",
-      "read_only": true,
-      "description": "Bound fixture harness-portal-hub/fixtures/claim_citation_audit_manifest.json",
-      "expected_sha256": "e7f37c6c3590c6ef739a96bada0532b5d0a560764ada3956a3480a49fbfc098c",
-      "bound_at_utc": "2026-12-29T12:00:00Z"
     }
   ]
 }

@@ -1,0 +1,1437 @@
+{
+  "schema": "portal_core.knowledge_lifecycle_manifest/1",
+  "case_id": "Case-KnowledgeLifecycle-1",
+  "as_of_utc": "2026-12-29T14:00:00Z",
+  "node_id": "repo-a1",
+  "notes": "Synthetic generic-label fixture for Synthadoc #2 knowledge lifecycle + retrieval eligibility.",
+  "cases": [
+    {
+      "run_id": "run-a-complete-five-state",
+      "surface": "portal_hub",
+      "corpus_inventory": {
+        "schema": "knowledge_lifecycle.corpus_inventory/1",
+        "corpus_id": "corp-run-a-complete-five-state",
+        "run_id": "run-a-complete-five-state",
+        "recorded_at_utc": "2026-12-29T13:30:00Z",
+        "declared_state_inventory": [
+          "draft",
+          "active",
+          "contradicted",
+          "stale",
+          "archived"
+        ],
+        "declared_transition_inventory": [
+          "active->archived",
+          "active->contradicted",
+          "active->stale",
+          "archived->draft",
+          "contradicted->archived",
+          "contradicted->draft",
+          "draft->active",
+          "draft->archived",
+          "stale->active",
+          "stale->archived",
+          "stale->contradicted"
+        ],
+        "declared_surface_eligibility": {
+          "search": [
+            "active",
+            "stale"
+          ],
+          "export": [
+            "active",
+            "stale"
+          ],
+          "context": [
+            "active",
+            "stale"
+          ]
+        },
+        "expected_record_ids": [
+          "rec-1",
+          "rec-2",
+          "rec-3",
+          "rec-4",
+          "rec-5"
+        ],
+        "declared_total_records": 5,
+        "declared_total_transitions": 3,
+        "corpus_seal": "klccr:1ca6a4ad0fdbb15c9e28b1106dd6fdb0634542569b4e3208e73ed0b5b2e1fbce"
+      },
+      "records": [
+        {
+          "schema": "knowledge_lifecycle.record/1",
+          "record_id": "rec-1",
+          "run_id": "run-a-complete-five-state",
+          "body_text": "Active specification record for Subject-1.",
+          "body_digest": "sha256:b25e67d99522ac3d300e7d95a873fcab8d000c22031a9b05ef76d374a20f87c6",
+          "state": "active",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "age_seconds": 600,
+          "lint_record": {
+            "lint_passed": true,
+            "lint_digest": "sha256:276566eb1792c251dd8f03b6311582b8b61b6f53ea3ea7d17e9b1e0b901d851a",
+            "evidence_text": "Schema and link lint passed cleanly for Subject-1."
+          },
+          "record_seal": "klcrc:793fc00896987035483723bb2036f33775d96c05f704912b31edfabd3fb82f59"
+        },
+        {
+          "schema": "knowledge_lifecycle.record/1",
+          "record_id": "rec-2",
+          "run_id": "run-a-complete-five-state",
+          "body_text": "Stale specification record for Subject-2.",
+          "body_digest": "sha256:ba16bb847de7602b9eec04ea2c99a3f09e7b60b20ae02bb70abbb4553de2c44e",
+          "state": "stale",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "age_seconds": 700000,
+          "record_seal": "klcrc:78a5596d1dfb834652a3707ce414f62e13ac923d65d9e8b05771e3219dec098f"
+        },
+        {
+          "schema": "knowledge_lifecycle.record/1",
+          "record_id": "rec-3",
+          "run_id": "run-a-complete-five-state",
+          "body_text": "Draft specification record for Subject-3.",
+          "body_digest": "sha256:5a03bf36db18a933818b6042cc637520795a648a5cb08511805fde17dfb2bd67",
+          "state": "draft",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "age_seconds": 600,
+          "record_seal": "klcrc:97c0d67d749b3165dfe48ce6ea4deaa306510ce074120d8d46db1a0deb929dff"
+        },
+        {
+          "schema": "knowledge_lifecycle.record/1",
+          "record_id": "rec-4",
+          "run_id": "run-a-complete-five-state",
+          "body_text": "Contradicted specification record for Subject-4.",
+          "body_digest": "sha256:59dd2c6fa6e18c4765b4444bdb8ab02bb24aa0cf116cdb601cb1e76caed441bd",
+          "state": "contradicted",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "age_seconds": 600,
+          "record_seal": "klcrc:23441b71de07ae9de7ebae4768aec864b01539d65cbcfa3c96773dfee23328bb"
+        },
+        {
+          "schema": "knowledge_lifecycle.record/1",
+          "record_id": "rec-5",
+          "run_id": "run-a-complete-five-state",
+          "body_text": "Archived specification record for Subject-5.",
+          "body_digest": "sha256:18cea22a4da5cb57745e626ddd627a70000d493e001abc03336dfb127428e41b",
+          "state": "archived",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "age_seconds": 600,
+          "inbound_references": [
+            {
+              "ref_id": "ref-1",
+              "source_record_id": "rec-1",
+              "ref_kind": "link",
+              "status": "cleaned",
+              "detail": "Updated."
+            }
+          ],
+          "record_seal": "klcrc:351142bc6c8d6d7b22828a12d408982c3bec8eb6ef48f5187963e62ae766286c"
+        }
+      ],
+      "transitions": [
+        {
+          "schema": "knowledge_lifecycle.transition/1",
+          "transition_id": "tr-1",
+          "run_id": "run-a-complete-five-state",
+          "record_id": "rec-1",
+          "from_state": "draft",
+          "to_state": "active",
+          "trigger": "clean_draft_promotion",
+          "reason": "Draft promoted after clean lint check.",
+          "prior_state": "draft",
+          "content_snapshot_digest": "sha256:3d637427d5b1aec76897b793f886195a20939ae7b047702452c6496782fedc19",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "trigger_evidence": "Clean lint pass verified for Subject-1.",
+          "lint_record": {
+            "lint_passed": true,
+            "lint_digest": "sha256:276566eb1792c251dd8f03b6311582b8b61b6f53ea3ea7d17e9b1e0b901d851a",
+            "evidence_text": "Schema and link lint passed cleanly for Subject-1."
+          },
+          "transition_seal": "klctr:b80d848e81e943c4d045cdc12fe992bf0577564b62a2a940a0bcc2cfb4a23e1d"
+        },
+        {
+          "schema": "knowledge_lifecycle.transition/1",
+          "transition_id": "tr-2",
+          "run_id": "run-a-complete-five-state",
+          "record_id": "rec-2",
+          "from_state": "active",
+          "to_state": "stale",
+          "trigger": "stale_detection",
+          "reason": "Record exceeded max active age threshold.",
+          "prior_state": "active",
+          "content_snapshot_digest": "sha256:066bf041f9b9b67a553566d76e94860a214aa62e52e0dc825432dfa712890257",
+          "recorded_at_utc": "2026-12-29T13:35:00Z",
+          "trigger_evidence": "Age threshold exceeded for Subject-2.",
+          "transition_seal": "klctr:888123568782b61f8d7838b351c7b04ec471bc99dcf9f7a2a92419208a2951c0"
+        },
+        {
+          "schema": "knowledge_lifecycle.transition/1",
+          "transition_id": "tr-3",
+          "run_id": "run-a-complete-five-state",
+          "record_id": "rec-5",
+          "from_state": "active",
+          "to_state": "archived",
+          "trigger": "archive_cascade",
+          "reason": "Record archived with inbound link cleanup.",
+          "prior_state": "active",
+          "content_snapshot_digest": "sha256:c7fa9c105393e90b7b26be98acfbc3e0e5e44788e568dfad2ba163e635cad248",
+          "recorded_at_utc": "2026-12-29T13:40:00Z",
+          "transition_seal": "klctr:1119e95eed87307135df74f2e2575066dfb3963f8c25c31d47cc704bf89da786"
+        }
+      ]
+    },
+    {
+      "run_id": "run-b-complete-undoable-rollback",
+      "surface": "model_gateway",
+      "corpus_inventory": {
+        "schema": "knowledge_lifecycle.corpus_inventory/1",
+        "corpus_id": "corp-run-b-complete-undoable-rollback",
+        "run_id": "run-b-complete-undoable-rollback",
+        "recorded_at_utc": "2026-12-29T13:30:00Z",
+        "declared_state_inventory": [
+          "draft",
+          "active",
+          "contradicted",
+          "stale",
+          "archived"
+        ],
+        "declared_transition_inventory": [
+          "active->archived",
+          "active->contradicted",
+          "active->stale",
+          "archived->draft",
+          "contradicted->archived",
+          "contradicted->draft",
+          "draft->active",
+          "draft->archived",
+          "stale->active",
+          "stale->archived",
+          "stale->contradicted"
+        ],
+        "declared_surface_eligibility": {
+          "search": [
+            "active",
+            "stale"
+          ],
+          "export": [
+            "active",
+            "stale"
+          ],
+          "context": [
+            "active",
+            "stale"
+          ]
+        },
+        "expected_record_ids": [
+          "rec-1",
+          "rec-2",
+          "rec-3",
+          "rec-4",
+          "rec-5"
+        ],
+        "declared_total_records": 5,
+        "declared_total_transitions": 4,
+        "corpus_seal": "klccr:05ce3657454591e474e00bc403e6ce41706aaa0c5004c9c691d0ef9c202f4163"
+      },
+      "records": [
+        {
+          "schema": "knowledge_lifecycle.record/1",
+          "record_id": "rec-1",
+          "run_id": "run-b-complete-undoable-rollback",
+          "body_text": "Active specification record for Subject-1.",
+          "body_digest": "sha256:b25e67d99522ac3d300e7d95a873fcab8d000c22031a9b05ef76d374a20f87c6",
+          "state": "active",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "age_seconds": 600,
+          "lint_record": {
+            "lint_passed": true,
+            "lint_digest": "sha256:276566eb1792c251dd8f03b6311582b8b61b6f53ea3ea7d17e9b1e0b901d851a",
+            "evidence_text": "Schema and link lint passed cleanly for Subject-1."
+          },
+          "record_seal": "klcrc:566bd9206102fbb760e8e1cb6fa62936c737717de89ac8df552525b9876f1e76"
+        },
+        {
+          "schema": "knowledge_lifecycle.record/1",
+          "record_id": "rec-2",
+          "run_id": "run-b-complete-undoable-rollback",
+          "body_text": "Stale specification record for Subject-2.",
+          "body_digest": "sha256:ba16bb847de7602b9eec04ea2c99a3f09e7b60b20ae02bb70abbb4553de2c44e",
+          "state": "stale",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "age_seconds": 700000,
+          "record_seal": "klcrc:6ae2afae753110f8c14f1e65ecda24a460186a24d8023905e264d373b0b9f81e"
+        },
+        {
+          "schema": "knowledge_lifecycle.record/1",
+          "record_id": "rec-3",
+          "run_id": "run-b-complete-undoable-rollback",
+          "body_text": "Draft specification record for Subject-3.",
+          "body_digest": "sha256:5a03bf36db18a933818b6042cc637520795a648a5cb08511805fde17dfb2bd67",
+          "state": "draft",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "age_seconds": 600,
+          "record_seal": "klcrc:75f937ae56db5e2e5125bab65693aea4ed89a6f859f69215b9417d65101638e3"
+        },
+        {
+          "schema": "knowledge_lifecycle.record/1",
+          "record_id": "rec-4",
+          "run_id": "run-b-complete-undoable-rollback",
+          "body_text": "Contradicted specification record for Subject-4.",
+          "body_digest": "sha256:59dd2c6fa6e18c4765b4444bdb8ab02bb24aa0cf116cdb601cb1e76caed441bd",
+          "state": "contradicted",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "age_seconds": 600,
+          "record_seal": "klcrc:639d3b7b534d56e1b2d1b1a94ee3cb0ba1b6adb4c9778c19cae1f5dd73b74a30"
+        },
+        {
+          "schema": "knowledge_lifecycle.record/1",
+          "record_id": "rec-5",
+          "run_id": "run-b-complete-undoable-rollback",
+          "body_text": "Archived specification record for Subject-5.",
+          "body_digest": "sha256:18cea22a4da5cb57745e626ddd627a70000d493e001abc03336dfb127428e41b",
+          "state": "archived",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "age_seconds": 600,
+          "inbound_references": [
+            {
+              "ref_id": "ref-1",
+              "source_record_id": "rec-1",
+              "ref_kind": "link",
+              "status": "cleaned",
+              "detail": "Updated."
+            }
+          ],
+          "record_seal": "klcrc:7c504347e0965c7e0e37d5525cebfba1fd0be0ae51baf2bec9f52a5fa864917c"
+        }
+      ],
+      "transitions": [
+        {
+          "schema": "knowledge_lifecycle.transition/1",
+          "transition_id": "tr-1",
+          "run_id": "run-b-complete-undoable-rollback",
+          "record_id": "rec-1",
+          "from_state": "draft",
+          "to_state": "active",
+          "trigger": "clean_draft_promotion",
+          "reason": "Draft promoted after clean lint check.",
+          "prior_state": "draft",
+          "content_snapshot_digest": "sha256:3d637427d5b1aec76897b793f886195a20939ae7b047702452c6496782fedc19",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "trigger_evidence": "Clean lint pass verified for Subject-1.",
+          "lint_record": {
+            "lint_passed": true,
+            "lint_digest": "sha256:276566eb1792c251dd8f03b6311582b8b61b6f53ea3ea7d17e9b1e0b901d851a",
+            "evidence_text": "Schema and link lint passed cleanly for Subject-1."
+          },
+          "transition_seal": "klctr:744d04da195eb9b89c962ba9b251efc380b3b6e169db368dca24a5940c683786"
+        },
+        {
+          "schema": "knowledge_lifecycle.transition/1",
+          "transition_id": "tr-2",
+          "run_id": "run-b-complete-undoable-rollback",
+          "record_id": "rec-2",
+          "from_state": "active",
+          "to_state": "stale",
+          "trigger": "stale_detection",
+          "reason": "Record exceeded max active age threshold.",
+          "prior_state": "active",
+          "content_snapshot_digest": "sha256:066bf041f9b9b67a553566d76e94860a214aa62e52e0dc825432dfa712890257",
+          "recorded_at_utc": "2026-12-29T13:35:00Z",
+          "trigger_evidence": "Age threshold exceeded for Subject-2.",
+          "transition_seal": "klctr:8654ae37a243168cccf891dcd77e251c2999770524ed9f3c2544d40fa3480bf6"
+        },
+        {
+          "schema": "knowledge_lifecycle.transition/1",
+          "transition_id": "tr-3",
+          "run_id": "run-b-complete-undoable-rollback",
+          "record_id": "rec-5",
+          "from_state": "active",
+          "to_state": "archived",
+          "trigger": "archive_cascade",
+          "reason": "Record archived with inbound link cleanup.",
+          "prior_state": "active",
+          "content_snapshot_digest": "sha256:c7fa9c105393e90b7b26be98acfbc3e0e5e44788e568dfad2ba163e635cad248",
+          "recorded_at_utc": "2026-12-29T13:40:00Z",
+          "transition_seal": "klctr:cca96c12b22a1ba1d17eceed602a7d01fe7a1f48b447a9a57a5aa5558ed0e2e6"
+        },
+        {
+          "schema": "knowledge_lifecycle.transition/1",
+          "transition_id": "tr-rb1",
+          "run_id": "run-b-complete-undoable-rollback",
+          "record_id": "rec-1",
+          "from_state": "active",
+          "to_state": "draft",
+          "trigger": "rollback",
+          "reason": "Reverting draft promotion to snapshot.",
+          "prior_state": "active",
+          "content_snapshot_digest": "sha256:b25e67d99522ac3d300e7d95a873fcab8d000c22031a9b05ef76d374a20f87c6",
+          "recorded_at_utc": "2026-12-29T13:40:00Z",
+          "pre_rollback_snapshot_digest": "sha256:b25e67d99522ac3d300e7d95a873fcab8d000c22031a9b05ef76d374a20f87c6",
+          "restored_body_digest": "sha256:3d637427d5b1aec76897b793f886195a20939ae7b047702452c6496782fedc19",
+          "rollback_of_transition_id": "tr-1",
+          "transition_seal": "klctr:192160be503aded2033f58b2b4c92f03a19d52838c143d33d23659bafab0b210"
+        }
+      ]
+    },
+    {
+      "run_id": "run-c-partial-dangling-cascade",
+      "surface": "portal_hub",
+      "corpus_inventory": {
+        "schema": "knowledge_lifecycle.corpus_inventory/1",
+        "corpus_id": "corp-run-c-partial-dangling-cascade",
+        "run_id": "run-c-partial-dangling-cascade",
+        "recorded_at_utc": "2026-12-29T13:30:00Z",
+        "declared_state_inventory": [
+          "draft",
+          "active",
+          "contradicted",
+          "stale",
+          "archived"
+        ],
+        "declared_transition_inventory": [
+          "active->archived",
+          "active->contradicted",
+          "active->stale",
+          "archived->draft",
+          "contradicted->archived",
+          "contradicted->draft",
+          "draft->active",
+          "draft->archived",
+          "stale->active",
+          "stale->archived",
+          "stale->contradicted"
+        ],
+        "declared_surface_eligibility": {
+          "search": [
+            "active",
+            "stale"
+          ],
+          "export": [
+            "active",
+            "stale"
+          ],
+          "context": [
+            "active",
+            "stale"
+          ]
+        },
+        "expected_record_ids": [
+          "rec-1",
+          "rec-2",
+          "rec-3",
+          "rec-4",
+          "rec-5"
+        ],
+        "declared_total_records": 5,
+        "declared_total_transitions": 3,
+        "corpus_seal": "klccr:3a53fe666165a5cdd3ccb19538ec76d5c6205588c42a48fe251af35806390c04"
+      },
+      "records": [
+        {
+          "schema": "knowledge_lifecycle.record/1",
+          "record_id": "rec-1",
+          "run_id": "run-c-partial-dangling-cascade",
+          "body_text": "Active specification record for Subject-1.",
+          "body_digest": "sha256:b25e67d99522ac3d300e7d95a873fcab8d000c22031a9b05ef76d374a20f87c6",
+          "state": "active",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "age_seconds": 600,
+          "lint_record": {
+            "lint_passed": true,
+            "lint_digest": "sha256:276566eb1792c251dd8f03b6311582b8b61b6f53ea3ea7d17e9b1e0b901d851a",
+            "evidence_text": "Schema and link lint passed cleanly for Subject-1."
+          },
+          "record_seal": "klcrc:8c58f3a09ca17cd5aeea139eee52d6768028306be49f43b491b5e8ca69698dff"
+        },
+        {
+          "schema": "knowledge_lifecycle.record/1",
+          "record_id": "rec-2",
+          "run_id": "run-c-partial-dangling-cascade",
+          "body_text": "Stale specification record for Subject-2.",
+          "body_digest": "sha256:ba16bb847de7602b9eec04ea2c99a3f09e7b60b20ae02bb70abbb4553de2c44e",
+          "state": "stale",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "age_seconds": 700000,
+          "record_seal": "klcrc:ef3ea87bd18d5f863477557bd537ed3fb80b736eb6ca33e5cd44a3884acccc5b"
+        },
+        {
+          "schema": "knowledge_lifecycle.record/1",
+          "record_id": "rec-3",
+          "run_id": "run-c-partial-dangling-cascade",
+          "body_text": "Draft specification record for Subject-3.",
+          "body_digest": "sha256:5a03bf36db18a933818b6042cc637520795a648a5cb08511805fde17dfb2bd67",
+          "state": "draft",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "age_seconds": 600,
+          "record_seal": "klcrc:68fdadbc1009818d92301a316e9347c767beaaf3c8437cfb1a325adf244acafa"
+        },
+        {
+          "schema": "knowledge_lifecycle.record/1",
+          "record_id": "rec-4",
+          "run_id": "run-c-partial-dangling-cascade",
+          "body_text": "Contradicted specification record for Subject-4.",
+          "body_digest": "sha256:59dd2c6fa6e18c4765b4444bdb8ab02bb24aa0cf116cdb601cb1e76caed441bd",
+          "state": "contradicted",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "age_seconds": 600,
+          "record_seal": "klcrc:113c3b462f646855da4ba663b082a24d6aac470af3ec507bfaedb0e1bccb08ba"
+        },
+        {
+          "schema": "knowledge_lifecycle.record/1",
+          "record_id": "rec-5",
+          "run_id": "run-c-partial-dangling-cascade",
+          "body_text": "Archived specification record for Subject-5.",
+          "body_digest": "sha256:18cea22a4da5cb57745e626ddd627a70000d493e001abc03336dfb127428e41b",
+          "state": "archived",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "age_seconds": 600,
+          "inbound_references": [
+            {
+              "ref_id": "ref-1",
+              "source_record_id": "rec-1",
+              "ref_kind": "link",
+              "status": "cleaned",
+              "detail": "Updated."
+            },
+            {
+              "ref_id": "ref-2",
+              "source_record_id": "rec-2",
+              "ref_kind": "citation",
+              "status": "dangling",
+              "detail": "Dangling link."
+            }
+          ],
+          "record_seal": "klcrc:f8a879557799fee8d5118bfc6e9a750ce4d33904f53faf127a022eeb1176793c"
+        }
+      ],
+      "transitions": [
+        {
+          "schema": "knowledge_lifecycle.transition/1",
+          "transition_id": "tr-1",
+          "run_id": "run-c-partial-dangling-cascade",
+          "record_id": "rec-1",
+          "from_state": "draft",
+          "to_state": "active",
+          "trigger": "clean_draft_promotion",
+          "reason": "Draft promoted after clean lint check.",
+          "prior_state": "draft",
+          "content_snapshot_digest": "sha256:3d637427d5b1aec76897b793f886195a20939ae7b047702452c6496782fedc19",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "trigger_evidence": "Clean lint pass verified for Subject-1.",
+          "lint_record": {
+            "lint_passed": true,
+            "lint_digest": "sha256:276566eb1792c251dd8f03b6311582b8b61b6f53ea3ea7d17e9b1e0b901d851a",
+            "evidence_text": "Schema and link lint passed cleanly for Subject-1."
+          },
+          "transition_seal": "klctr:33fa330e0b3b7d6cdfc6c581f74ebdde135c4a742d4645f8a7344cf7d5ec2d89"
+        },
+        {
+          "schema": "knowledge_lifecycle.transition/1",
+          "transition_id": "tr-2",
+          "run_id": "run-c-partial-dangling-cascade",
+          "record_id": "rec-2",
+          "from_state": "active",
+          "to_state": "stale",
+          "trigger": "stale_detection",
+          "reason": "Record exceeded max active age threshold.",
+          "prior_state": "active",
+          "content_snapshot_digest": "sha256:066bf041f9b9b67a553566d76e94860a214aa62e52e0dc825432dfa712890257",
+          "recorded_at_utc": "2026-12-29T13:35:00Z",
+          "trigger_evidence": "Age threshold exceeded for Subject-2.",
+          "transition_seal": "klctr:25da9b9a0509fe6ec38c44b975d3f5766726d4f6a613c4dadd1274d86d1b853a"
+        },
+        {
+          "schema": "knowledge_lifecycle.transition/1",
+          "transition_id": "tr-3",
+          "run_id": "run-c-partial-dangling-cascade",
+          "record_id": "rec-5",
+          "from_state": "active",
+          "to_state": "archived",
+          "trigger": "archive_cascade",
+          "reason": "Record archived with inbound link cleanup.",
+          "prior_state": "active",
+          "content_snapshot_digest": "sha256:c7fa9c105393e90b7b26be98acfbc3e0e5e44788e568dfad2ba163e635cad248",
+          "recorded_at_utc": "2026-12-29T13:40:00Z",
+          "transition_seal": "klctr:be4693174946f90ef66e273b0e106b9ff7a63492f81d8835925e36965cdd33a6"
+        }
+      ]
+    },
+    {
+      "run_id": "run-d-partial-ghost-ref-dangling",
+      "surface": "policy_compile",
+      "corpus_inventory": {
+        "schema": "knowledge_lifecycle.corpus_inventory/1",
+        "corpus_id": "corp-run-d-partial-ghost-ref-dangling",
+        "run_id": "run-d-partial-ghost-ref-dangling",
+        "recorded_at_utc": "2026-12-29T13:30:00Z",
+        "declared_state_inventory": [
+          "draft",
+          "active",
+          "contradicted",
+          "stale",
+          "archived"
+        ],
+        "declared_transition_inventory": [
+          "active->archived",
+          "active->contradicted",
+          "active->stale",
+          "archived->draft",
+          "contradicted->archived",
+          "contradicted->draft",
+          "draft->active",
+          "draft->archived",
+          "stale->active",
+          "stale->archived",
+          "stale->contradicted"
+        ],
+        "declared_surface_eligibility": {
+          "search": [
+            "active",
+            "stale"
+          ],
+          "export": [
+            "active",
+            "stale"
+          ],
+          "context": [
+            "active",
+            "stale"
+          ]
+        },
+        "expected_record_ids": [
+          "rec-1",
+          "rec-2",
+          "rec-3",
+          "rec-4",
+          "rec-5"
+        ],
+        "declared_total_records": 5,
+        "declared_total_transitions": 3,
+        "corpus_seal": "klccr:52e9a9319ac6392fab14ceb2cf2d054f92b492f8e8195425207b9ccfcfa776a9"
+      },
+      "records": [
+        {
+          "schema": "knowledge_lifecycle.record/1",
+          "record_id": "rec-1",
+          "run_id": "run-d-partial-ghost-ref-dangling",
+          "body_text": "Active specification record for Subject-1.",
+          "body_digest": "sha256:b25e67d99522ac3d300e7d95a873fcab8d000c22031a9b05ef76d374a20f87c6",
+          "state": "active",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "age_seconds": 600,
+          "lint_record": {
+            "lint_passed": true,
+            "lint_digest": "sha256:276566eb1792c251dd8f03b6311582b8b61b6f53ea3ea7d17e9b1e0b901d851a",
+            "evidence_text": "Schema and link lint passed cleanly for Subject-1."
+          },
+          "record_seal": "klcrc:e6dd42490e1e24669af9dde0388c100371ffd181d8c912807f7f757bb66e3b61"
+        },
+        {
+          "schema": "knowledge_lifecycle.record/1",
+          "record_id": "rec-2",
+          "run_id": "run-d-partial-ghost-ref-dangling",
+          "body_text": "Stale specification record for Subject-2.",
+          "body_digest": "sha256:ba16bb847de7602b9eec04ea2c99a3f09e7b60b20ae02bb70abbb4553de2c44e",
+          "state": "stale",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "age_seconds": 700000,
+          "record_seal": "klcrc:33d6d9e6a7162b297b044055bb158b2bfd86a0097081936386e1059986d01a98"
+        },
+        {
+          "schema": "knowledge_lifecycle.record/1",
+          "record_id": "rec-3",
+          "run_id": "run-d-partial-ghost-ref-dangling",
+          "body_text": "Draft specification record for Subject-3.",
+          "body_digest": "sha256:5a03bf36db18a933818b6042cc637520795a648a5cb08511805fde17dfb2bd67",
+          "state": "draft",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "age_seconds": 600,
+          "record_seal": "klcrc:a74ee5f8ba599782ec7c13f00875cbcf8fe338d3770eea985a1b05900c567ed6"
+        },
+        {
+          "schema": "knowledge_lifecycle.record/1",
+          "record_id": "rec-4",
+          "run_id": "run-d-partial-ghost-ref-dangling",
+          "body_text": "Contradicted specification record for Subject-4.",
+          "body_digest": "sha256:59dd2c6fa6e18c4765b4444bdb8ab02bb24aa0cf116cdb601cb1e76caed441bd",
+          "state": "contradicted",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "age_seconds": 600,
+          "record_seal": "klcrc:6dde40c277d2f55892e0ee556ac426678da4e5b4cbcf1669109c4d2d3460bd9a"
+        },
+        {
+          "schema": "knowledge_lifecycle.record/1",
+          "record_id": "rec-5",
+          "run_id": "run-d-partial-ghost-ref-dangling",
+          "body_text": "Archived specification record for Subject-5.",
+          "body_digest": "sha256:18cea22a4da5cb57745e626ddd627a70000d493e001abc03336dfb127428e41b",
+          "state": "archived",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "age_seconds": 600,
+          "inbound_references": [
+            {
+              "ref_id": "ref-g",
+              "source_record_id": "ghost-99",
+              "ref_kind": "link",
+              "status": "cleaned",
+              "detail": "Ghost source."
+            }
+          ],
+          "record_seal": "klcrc:c75cbcaf214e6a3a8a57d9c3d1b2297b76738aec28955e1bf17273b69db712db"
+        }
+      ],
+      "transitions": [
+        {
+          "schema": "knowledge_lifecycle.transition/1",
+          "transition_id": "tr-1",
+          "run_id": "run-d-partial-ghost-ref-dangling",
+          "record_id": "rec-1",
+          "from_state": "draft",
+          "to_state": "active",
+          "trigger": "clean_draft_promotion",
+          "reason": "Draft promoted after clean lint check.",
+          "prior_state": "draft",
+          "content_snapshot_digest": "sha256:3d637427d5b1aec76897b793f886195a20939ae7b047702452c6496782fedc19",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "trigger_evidence": "Clean lint pass verified for Subject-1.",
+          "lint_record": {
+            "lint_passed": true,
+            "lint_digest": "sha256:276566eb1792c251dd8f03b6311582b8b61b6f53ea3ea7d17e9b1e0b901d851a",
+            "evidence_text": "Schema and link lint passed cleanly for Subject-1."
+          },
+          "transition_seal": "klctr:b6fdfa1defaf15c33c40c16fa21f0431e0acd4ee44d984b15c1664cae4d837fe"
+        },
+        {
+          "schema": "knowledge_lifecycle.transition/1",
+          "transition_id": "tr-2",
+          "run_id": "run-d-partial-ghost-ref-dangling",
+          "record_id": "rec-2",
+          "from_state": "active",
+          "to_state": "stale",
+          "trigger": "stale_detection",
+          "reason": "Record exceeded max active age threshold.",
+          "prior_state": "active",
+          "content_snapshot_digest": "sha256:066bf041f9b9b67a553566d76e94860a214aa62e52e0dc825432dfa712890257",
+          "recorded_at_utc": "2026-12-29T13:35:00Z",
+          "trigger_evidence": "Age threshold exceeded for Subject-2.",
+          "transition_seal": "klctr:735acd38487b5652cdb31293345b62b9ea416030537392c027c47df2b6f0c5cf"
+        },
+        {
+          "schema": "knowledge_lifecycle.transition/1",
+          "transition_id": "tr-3",
+          "run_id": "run-d-partial-ghost-ref-dangling",
+          "record_id": "rec-5",
+          "from_state": "active",
+          "to_state": "archived",
+          "trigger": "archive_cascade",
+          "reason": "Record archived with inbound link cleanup.",
+          "prior_state": "active",
+          "content_snapshot_digest": "sha256:c7fa9c105393e90b7b26be98acfbc3e0e5e44788e568dfad2ba163e635cad248",
+          "recorded_at_utc": "2026-12-29T13:40:00Z",
+          "transition_seal": "klctr:9c7307fd272a2e588574048a3f9a50eac965cdff15542991739b39fd2f64e82c"
+        }
+      ]
+    },
+    {
+      "run_id": "run-e-unknown-inventory-mismatch",
+      "surface": "portal_hub",
+      "corpus_inventory": {
+        "schema": "knowledge_lifecycle.corpus_inventory/1",
+        "corpus_id": "corp-run-e-unknown-inventory-mismatch",
+        "run_id": "run-e-unknown-inventory-mismatch",
+        "recorded_at_utc": "2026-12-29T13:30:00Z",
+        "declared_state_inventory": [
+          "draft",
+          "active",
+          "contradicted",
+          "stale",
+          "archived"
+        ],
+        "declared_transition_inventory": [
+          "active->archived",
+          "active->contradicted",
+          "active->stale",
+          "archived->draft",
+          "contradicted->archived",
+          "contradicted->draft",
+          "draft->active",
+          "draft->archived",
+          "stale->active",
+          "stale->archived",
+          "stale->contradicted"
+        ],
+        "declared_surface_eligibility": {
+          "search": [
+            "active",
+            "stale"
+          ],
+          "export": [
+            "active",
+            "stale"
+          ],
+          "context": [
+            "active",
+            "stale"
+          ]
+        },
+        "expected_record_ids": [
+          "rec-1",
+          "rec-2",
+          "rec-3",
+          "rec-4",
+          "rec-5"
+        ],
+        "declared_total_records": 5,
+        "declared_total_transitions": 3,
+        "corpus_seal": "klccr:57c2b5706b5f69c26fbc7d6ac3da27407bb12510fa56f5697575b5b48d6ab6e4"
+      },
+      "records": [
+        {
+          "schema": "knowledge_lifecycle.record/1",
+          "record_id": "rec-1",
+          "run_id": "run-e-unknown-inventory-mismatch",
+          "body_text": "Active specification record for Subject-1.",
+          "body_digest": "sha256:b25e67d99522ac3d300e7d95a873fcab8d000c22031a9b05ef76d374a20f87c6",
+          "state": "active",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "age_seconds": 600,
+          "lint_record": {
+            "lint_passed": true,
+            "lint_digest": "sha256:276566eb1792c251dd8f03b6311582b8b61b6f53ea3ea7d17e9b1e0b901d851a",
+            "evidence_text": "Schema and link lint passed cleanly for Subject-1."
+          },
+          "record_seal": "klcrc:68011946bdadbfaa5cd67be943fdc813349544829e195ad852b3a70b33420cc2"
+        },
+        {
+          "schema": "knowledge_lifecycle.record/1",
+          "record_id": "rec-2",
+          "run_id": "run-e-unknown-inventory-mismatch",
+          "body_text": "Stale specification record for Subject-2.",
+          "body_digest": "sha256:ba16bb847de7602b9eec04ea2c99a3f09e7b60b20ae02bb70abbb4553de2c44e",
+          "state": "stale",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "age_seconds": 700000,
+          "record_seal": "klcrc:45a1ac961140e1039a44a2ead569325188dd262b99000610993069297ffd6336"
+        },
+        {
+          "schema": "knowledge_lifecycle.record/1",
+          "record_id": "rec-3",
+          "run_id": "run-e-unknown-inventory-mismatch",
+          "body_text": "Draft specification record for Subject-3.",
+          "body_digest": "sha256:5a03bf36db18a933818b6042cc637520795a648a5cb08511805fde17dfb2bd67",
+          "state": "draft",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "age_seconds": 600,
+          "record_seal": "klcrc:6e22d3beeb3fa0c389d06228e077aaeee1a08eb32ee41e1e39f7a7fcfb7424f5"
+        },
+        {
+          "schema": "knowledge_lifecycle.record/1",
+          "record_id": "rec-4",
+          "run_id": "run-e-unknown-inventory-mismatch",
+          "body_text": "Contradicted specification record for Subject-4.",
+          "body_digest": "sha256:59dd2c6fa6e18c4765b4444bdb8ab02bb24aa0cf116cdb601cb1e76caed441bd",
+          "state": "contradicted",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "age_seconds": 600,
+          "record_seal": "klcrc:eb0a6ce98adc59e291c4d6781d79fe93e94333aefb57ebf51f872ff2959a14fc"
+        },
+        {
+          "schema": "knowledge_lifecycle.record/1",
+          "record_id": "rec-5",
+          "run_id": "run-e-unknown-inventory-mismatch",
+          "body_text": "Archived specification record for Subject-5.",
+          "body_digest": "sha256:18cea22a4da5cb57745e626ddd627a70000d493e001abc03336dfb127428e41b",
+          "state": "archived",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "age_seconds": 600,
+          "record_seal": "klcrc:5152bccba543ba0740fa12db02a8ab7892d7f0fedf7b9ced6478a2b36fa43ced"
+        }
+      ],
+      "transitions": [
+        {
+          "schema": "knowledge_lifecycle.transition/1",
+          "transition_id": "tr-1",
+          "run_id": "run-e-unknown-inventory-mismatch",
+          "record_id": "rec-1",
+          "from_state": "draft",
+          "to_state": "active",
+          "trigger": "clean_draft_promotion",
+          "reason": "Draft promoted after clean lint check.",
+          "prior_state": "draft",
+          "content_snapshot_digest": "sha256:3d637427d5b1aec76897b793f886195a20939ae7b047702452c6496782fedc19",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "trigger_evidence": "Clean lint pass verified for Subject-1.",
+          "lint_record": {
+            "lint_passed": true,
+            "lint_digest": "sha256:276566eb1792c251dd8f03b6311582b8b61b6f53ea3ea7d17e9b1e0b901d851a",
+            "evidence_text": "Schema and link lint passed cleanly for Subject-1."
+          },
+          "transition_seal": "klctr:8d387245c5e4319286dea77940eee1450bd8e2696fc7c6e1a0bc3602ef0cd31a"
+        },
+        {
+          "schema": "knowledge_lifecycle.transition/1",
+          "transition_id": "tr-2",
+          "run_id": "run-e-unknown-inventory-mismatch",
+          "record_id": "rec-2",
+          "from_state": "active",
+          "to_state": "stale",
+          "trigger": "stale_detection",
+          "reason": "Record exceeded max active age threshold.",
+          "prior_state": "active",
+          "content_snapshot_digest": "sha256:066bf041f9b9b67a553566d76e94860a214aa62e52e0dc825432dfa712890257",
+          "recorded_at_utc": "2026-12-29T13:35:00Z",
+          "trigger_evidence": "Age threshold exceeded for Subject-2.",
+          "transition_seal": "klctr:f300db8b072c829bfe5e4577509ac25a734c0a53321c7c8e2a6b92f83dc59871"
+        },
+        {
+          "schema": "knowledge_lifecycle.transition/1",
+          "transition_id": "tr-3",
+          "run_id": "run-e-unknown-inventory-mismatch",
+          "record_id": "rec-5",
+          "from_state": "active",
+          "to_state": "archived",
+          "trigger": "archive_cascade",
+          "reason": "Record archived with inbound link cleanup.",
+          "prior_state": "active",
+          "content_snapshot_digest": "sha256:c7fa9c105393e90b7b26be98acfbc3e0e5e44788e568dfad2ba163e635cad248",
+          "recorded_at_utc": "2026-12-29T13:40:00Z",
+          "transition_seal": "klctr:b63efe14b334b9ecb22c90fb257080cd568fc6958b8e95e8fbec56e0aeeaec78"
+        }
+      ]
+    },
+    {
+      "run_id": "run-f-unknown-ambiguous-polarity",
+      "surface": "model_gateway",
+      "corpus_inventory": {
+        "schema": "knowledge_lifecycle.corpus_inventory/1",
+        "corpus_id": "corp-run-f-unknown-ambiguous-polarity",
+        "run_id": "run-f-unknown-ambiguous-polarity",
+        "recorded_at_utc": "2026-12-29T13:30:00Z",
+        "declared_state_inventory": [
+          "draft",
+          "active",
+          "contradicted",
+          "stale",
+          "archived"
+        ],
+        "declared_transition_inventory": [
+          "active->archived",
+          "active->contradicted",
+          "active->stale",
+          "archived->draft",
+          "contradicted->archived",
+          "contradicted->draft",
+          "draft->active",
+          "draft->archived",
+          "stale->active",
+          "stale->archived",
+          "stale->contradicted"
+        ],
+        "declared_surface_eligibility": {
+          "search": [
+            "active",
+            "stale"
+          ],
+          "export": [
+            "active",
+            "stale"
+          ],
+          "context": [
+            "active",
+            "stale"
+          ]
+        },
+        "expected_record_ids": [
+          "rec-1",
+          "rec-2",
+          "rec-3",
+          "rec-4",
+          "rec-5"
+        ],
+        "declared_total_records": 5,
+        "declared_total_transitions": 3,
+        "corpus_seal": "klccr:cc975f89335fdf5be63cb36ff25dff8996298e113d72f306aae0f8c578503a3f"
+      },
+      "records": [
+        {
+          "schema": "knowledge_lifecycle.record/1",
+          "record_id": "rec-1",
+          "run_id": "run-f-unknown-ambiguous-polarity",
+          "body_text": "Active specification record for Subject-1.",
+          "body_digest": "sha256:b25e67d99522ac3d300e7d95a873fcab8d000c22031a9b05ef76d374a20f87c6",
+          "state": "active",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "age_seconds": 600,
+          "lint_record": {
+            "lint_passed": true,
+            "lint_digest": "sha256:276566eb1792c251dd8f03b6311582b8b61b6f53ea3ea7d17e9b1e0b901d851a",
+            "evidence_text": "Schema and link lint passed cleanly for Subject-1."
+          },
+          "record_seal": "klcrc:507dc164ffa33791275af68c197c2e076d444c320f202f9ec3d615c8bf6c1a96"
+        },
+        {
+          "schema": "knowledge_lifecycle.record/1",
+          "record_id": "rec-2",
+          "run_id": "run-f-unknown-ambiguous-polarity",
+          "body_text": "Stale specification record for Subject-2.",
+          "body_digest": "sha256:ba16bb847de7602b9eec04ea2c99a3f09e7b60b20ae02bb70abbb4553de2c44e",
+          "state": "stale",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "age_seconds": 700000,
+          "record_seal": "klcrc:43a7daa4b31d295b77858aa3760d53f0d57a407560b49338010c31970e295b34"
+        },
+        {
+          "schema": "knowledge_lifecycle.record/1",
+          "record_id": "rec-3",
+          "run_id": "run-f-unknown-ambiguous-polarity",
+          "body_text": "Draft specification record for Subject-3.",
+          "body_digest": "sha256:5a03bf36db18a933818b6042cc637520795a648a5cb08511805fde17dfb2bd67",
+          "state": "draft",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "age_seconds": 600,
+          "record_seal": "klcrc:7657f18f6d4f073d7c2745b73d9988cde37c06c1303703a1e60b1d7f458f9353"
+        },
+        {
+          "schema": "knowledge_lifecycle.record/1",
+          "record_id": "rec-4",
+          "run_id": "run-f-unknown-ambiguous-polarity",
+          "body_text": "Contradicted specification record for Subject-4.",
+          "body_digest": "sha256:59dd2c6fa6e18c4765b4444bdb8ab02bb24aa0cf116cdb601cb1e76caed441bd",
+          "state": "contradicted",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "age_seconds": 600,
+          "record_seal": "klcrc:c033bf3630e8a07deaf8ddc3747d62e46319683f7e04111fcb0dfd2d5ab84f2c"
+        },
+        {
+          "schema": "knowledge_lifecycle.record/1",
+          "record_id": "rec-5",
+          "run_id": "run-f-unknown-ambiguous-polarity",
+          "body_text": "Archived specification record for Subject-5.",
+          "body_digest": "sha256:18cea22a4da5cb57745e626ddd627a70000d493e001abc03336dfb127428e41b",
+          "state": "archived",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "age_seconds": 600,
+          "inbound_references": [
+            {
+              "ref_id": "ref-1",
+              "source_record_id": "rec-1",
+              "ref_kind": "link",
+              "status": "cleaned",
+              "detail": "Updated."
+            }
+          ],
+          "record_seal": "klcrc:dd54ef8cf76dadacdcfcb103b5a5bdc0486c462c2df3ae539d9d45c523fb7749"
+        }
+      ],
+      "transitions": [
+        {
+          "schema": "knowledge_lifecycle.transition/1",
+          "transition_id": "tr-1",
+          "run_id": "run-f-unknown-ambiguous-polarity",
+          "record_id": "rec-1",
+          "from_state": "draft",
+          "to_state": "active",
+          "trigger": "clean_draft_promotion",
+          "reason": "Do not fail to pass lint check.",
+          "prior_state": "draft",
+          "content_snapshot_digest": "sha256:3d637427d5b1aec76897b793f886195a20939ae7b047702452c6496782fedc19",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "trigger_evidence": "Clean lint pass verified for Subject-1.",
+          "lint_record": {
+            "lint_passed": true,
+            "lint_digest": "sha256:276566eb1792c251dd8f03b6311582b8b61b6f53ea3ea7d17e9b1e0b901d851a",
+            "evidence_text": "Schema and link lint passed cleanly for Subject-1."
+          },
+          "transition_seal": "klctr:509fc4ab8f48cf05853da0708a705b27d0974b0b734face5888519fc5d8720e5"
+        },
+        {
+          "schema": "knowledge_lifecycle.transition/1",
+          "transition_id": "tr-2",
+          "run_id": "run-f-unknown-ambiguous-polarity",
+          "record_id": "rec-2",
+          "from_state": "active",
+          "to_state": "stale",
+          "trigger": "stale_detection",
+          "reason": "Record exceeded max active age threshold.",
+          "prior_state": "active",
+          "content_snapshot_digest": "sha256:066bf041f9b9b67a553566d76e94860a214aa62e52e0dc825432dfa712890257",
+          "recorded_at_utc": "2026-12-29T13:35:00Z",
+          "trigger_evidence": "Age threshold exceeded for Subject-2.",
+          "transition_seal": "klctr:f8cc0930e5df81f6629c04c7ecd28bcfff3a84d79ef7a73b196cdacef20221a9"
+        },
+        {
+          "schema": "knowledge_lifecycle.transition/1",
+          "transition_id": "tr-3",
+          "run_id": "run-f-unknown-ambiguous-polarity",
+          "record_id": "rec-5",
+          "from_state": "active",
+          "to_state": "archived",
+          "trigger": "archive_cascade",
+          "reason": "Record archived with inbound link cleanup.",
+          "prior_state": "active",
+          "content_snapshot_digest": "sha256:c7fa9c105393e90b7b26be98acfbc3e0e5e44788e568dfad2ba163e635cad248",
+          "recorded_at_utc": "2026-12-29T13:40:00Z",
+          "transition_seal": "klctr:b8758f053faa4f54d0005a1073fc5fa56ceb2f4c85175408e86b2a7c1825e240"
+        }
+      ]
+    },
+    {
+      "run_id": "run-g-blocked-illegal-jump-and-age-promo",
+      "surface": "policy_compile",
+      "corpus_inventory": {
+        "schema": "knowledge_lifecycle.corpus_inventory/1",
+        "corpus_id": "corp-run-g-blocked-illegal-jump-and-age-promo",
+        "run_id": "run-g-blocked-illegal-jump-and-age-promo",
+        "recorded_at_utc": "2026-12-29T13:30:00Z",
+        "declared_state_inventory": [
+          "draft",
+          "active",
+          "contradicted",
+          "stale",
+          "archived"
+        ],
+        "declared_transition_inventory": [
+          "active->archived",
+          "active->contradicted",
+          "active->stale",
+          "archived->draft",
+          "contradicted->archived",
+          "contradicted->draft",
+          "draft->active",
+          "draft->archived",
+          "stale->active",
+          "stale->archived",
+          "stale->contradicted"
+        ],
+        "declared_surface_eligibility": {
+          "search": [
+            "active",
+            "stale"
+          ],
+          "export": [
+            "active",
+            "stale"
+          ],
+          "context": [
+            "active",
+            "stale"
+          ]
+        },
+        "expected_record_ids": [
+          "rec-1",
+          "rec-2",
+          "rec-3",
+          "rec-4",
+          "rec-5"
+        ],
+        "declared_total_records": 5,
+        "declared_total_transitions": 4,
+        "corpus_seal": "klccr:62d73ba6ca6f030eeace0383e868dad53242155385d71bd67605d89247f083f5"
+      },
+      "records": [
+        {
+          "schema": "knowledge_lifecycle.record/1",
+          "record_id": "rec-1",
+          "run_id": "run-g-blocked-illegal-jump-and-age-promo",
+          "body_text": "Active specification record for Subject-1.",
+          "body_digest": "sha256:b25e67d99522ac3d300e7d95a873fcab8d000c22031a9b05ef76d374a20f87c6",
+          "state": "active",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "age_seconds": 600,
+          "record_seal": "klcrc:8efe14d743d57527f8d8d76b50304d325743aa6872005e140dd6a775b852d715"
+        },
+        {
+          "schema": "knowledge_lifecycle.record/1",
+          "record_id": "rec-2",
+          "run_id": "run-g-blocked-illegal-jump-and-age-promo",
+          "body_text": "Stale specification record for Subject-2.",
+          "body_digest": "sha256:ba16bb847de7602b9eec04ea2c99a3f09e7b60b20ae02bb70abbb4553de2c44e",
+          "state": "stale",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "age_seconds": 700000,
+          "record_seal": "klcrc:9273e010c48db67fa594fd943183e1f9ac522b8d0dcaec1405d76cdc6ddab0bb"
+        },
+        {
+          "schema": "knowledge_lifecycle.record/1",
+          "record_id": "rec-3",
+          "run_id": "run-g-blocked-illegal-jump-and-age-promo",
+          "body_text": "Draft specification record for Subject-3.",
+          "body_digest": "sha256:5a03bf36db18a933818b6042cc637520795a648a5cb08511805fde17dfb2bd67",
+          "state": "draft",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "age_seconds": 600,
+          "record_seal": "klcrc:9c223a93d11198cc0dd0feac7ba44b27d5fa1c8a1ba2323453149dd966b63e76"
+        },
+        {
+          "schema": "knowledge_lifecycle.record/1",
+          "record_id": "rec-4",
+          "run_id": "run-g-blocked-illegal-jump-and-age-promo",
+          "body_text": "Contradicted specification record for Subject-4.",
+          "body_digest": "sha256:59dd2c6fa6e18c4765b4444bdb8ab02bb24aa0cf116cdb601cb1e76caed441bd",
+          "state": "contradicted",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "age_seconds": 600,
+          "record_seal": "klcrc:45eb775cd9c3e9c0c26a53ff686b0a856082545e3be40fc8804d7e15dde7e6c7"
+        },
+        {
+          "schema": "knowledge_lifecycle.record/1",
+          "record_id": "rec-5",
+          "run_id": "run-g-blocked-illegal-jump-and-age-promo",
+          "body_text": "Archived specification record for Subject-5.",
+          "body_digest": "sha256:18cea22a4da5cb57745e626ddd627a70000d493e001abc03336dfb127428e41b",
+          "state": "archived",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "age_seconds": 600,
+          "inbound_references": [
+            {
+              "ref_id": "ref-1",
+              "source_record_id": "rec-1",
+              "ref_kind": "link",
+              "status": "cleaned",
+              "detail": "Updated."
+            }
+          ],
+          "record_seal": "klcrc:8667fb19b76b98d79b26dcb27056d7485de6897510745005fddd2d4dbbe0827f"
+        }
+      ],
+      "transitions": [
+        {
+          "schema": "knowledge_lifecycle.transition/1",
+          "transition_id": "tr-1",
+          "run_id": "run-g-blocked-illegal-jump-and-age-promo",
+          "record_id": "rec-1",
+          "from_state": "draft",
+          "to_state": "active",
+          "trigger": "clean_draft_promotion",
+          "reason": "Promoted because age elapsed.",
+          "prior_state": "draft",
+          "content_snapshot_digest": "sha256:3d637427d5b1aec76897b793f886195a20939ae7b047702452c6496782fedc19",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "trigger_evidence": "Age elapsed without lint.",
+          "transition_seal": "klctr:f589ca342b389cff3eb0791b726e3e6c7c5a3c182b80f57c85b1162af5a74ff2"
+        },
+        {
+          "schema": "knowledge_lifecycle.transition/1",
+          "transition_id": "tr-2",
+          "run_id": "run-g-blocked-illegal-jump-and-age-promo",
+          "record_id": "rec-2",
+          "from_state": "active",
+          "to_state": "stale",
+          "trigger": "stale_detection",
+          "reason": "Record exceeded max active age threshold.",
+          "prior_state": "active",
+          "content_snapshot_digest": "sha256:066bf041f9b9b67a553566d76e94860a214aa62e52e0dc825432dfa712890257",
+          "recorded_at_utc": "2026-12-29T13:35:00Z",
+          "trigger_evidence": "Age threshold exceeded for Subject-2.",
+          "transition_seal": "klctr:d8ece1ea26c7cd4088dc3552b17c51808cefabf37809eabb4834a53f57ae9fe2"
+        },
+        {
+          "schema": "knowledge_lifecycle.transition/1",
+          "transition_id": "tr-3",
+          "run_id": "run-g-blocked-illegal-jump-and-age-promo",
+          "record_id": "rec-5",
+          "from_state": "active",
+          "to_state": "archived",
+          "trigger": "archive_cascade",
+          "reason": "Record archived with inbound link cleanup.",
+          "prior_state": "active",
+          "content_snapshot_digest": "sha256:c7fa9c105393e90b7b26be98acfbc3e0e5e44788e568dfad2ba163e635cad248",
+          "recorded_at_utc": "2026-12-29T13:40:00Z",
+          "transition_seal": "klctr:0576e920f6d6fda2a73320f966f33231af085eaf290beddc6c611747bb3e893f"
+        },
+        {
+          "schema": "knowledge_lifecycle.transition/1",
+          "transition_id": "tr-ill",
+          "run_id": "run-g-blocked-illegal-jump-and-age-promo",
+          "record_id": "rec-5",
+          "from_state": "archived",
+          "to_state": "active",
+          "trigger": "manual",
+          "reason": "Direct jump attempted.",
+          "prior_state": "archived",
+          "content_snapshot_digest": "sha256:41e217b8f2e1e60164e2a105397d620b566b0da1c49bfb9fd017d1d1f48c83be",
+          "recorded_at_utc": "2026-12-29T13:40:00Z",
+          "transition_seal": "klctr:90048170e9815f25c8551e9e631a002c52c8f7cc442304a1678a59f603e556b5"
+        }
+      ]
+    },
+    {
+      "run_id": "run-h-blocked-label-and-negated-reason",
+      "surface": "portal_hub",
+      "declared_label": "complete",
+      "corpus_inventory": {
+        "schema": "knowledge_lifecycle.corpus_inventory/1",
+        "corpus_id": "corp-run-h-blocked-label-and-negated-reason",
+        "run_id": "run-h-blocked-label-and-negated-reason",
+        "recorded_at_utc": "2026-12-29T13:30:00Z",
+        "declared_state_inventory": [
+          "draft",
+          "active",
+          "contradicted",
+          "stale",
+          "archived"
+        ],
+        "declared_transition_inventory": [
+          "active->archived",
+          "active->contradicted",
+          "active->stale",
+          "archived->draft",
+          "contradicted->archived",
+          "contradicted->draft",
+          "draft->active",
+          "draft->archived",
+          "stale->active",
+          "stale->archived",
+          "stale->contradicted"
+        ],
+        "declared_surface_eligibility": {
+          "search": [
+            "active",
+            "stale"
+          ],
+          "export": [
+            "active",
+            "stale"
+          ],
+          "context": [
+            "active",
+            "stale"
+          ]
+        },
+        "expected_record_ids": [
+          "rec-1",
+          "rec-2",
+          "rec-3",
+          "rec-4",
+          "rec-5"
+        ],
+        "declared_total_records": 5,
+        "declared_total_transitions": 3,
+        "corpus_seal": "klccr:b338d90f926c5e70e849db137e6fa7cab8d33f14b8f3544aaa82da2a400675c6"
+      },
+      "records": [
+        {
+          "schema": "knowledge_lifecycle.record/1",
+          "record_id": "rec-1",
+          "run_id": "run-h-blocked-label-and-negated-reason",
+          "body_text": "Active specification record for Subject-1.",
+          "body_digest": "sha256:b25e67d99522ac3d300e7d95a873fcab8d000c22031a9b05ef76d374a20f87c6",
+          "state": "active",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "age_seconds": 600,
+          "lint_record": {
+            "lint_passed": true,
+            "lint_digest": "sha256:276566eb1792c251dd8f03b6311582b8b61b6f53ea3ea7d17e9b1e0b901d851a",
+            "evidence_text": "Schema and link lint passed cleanly for Subject-1."
+          },
+          "record_seal": "klcrc:4ba319fbc6ae6a1503e004fb42e073a45ba5d142c3f8626668f54d073f5bbb97"
+        },
+        {
+          "schema": "knowledge_lifecycle.record/1",
+          "record_id": "rec-2",
+          "run_id": "run-h-blocked-label-and-negated-reason",
+          "body_text": "Stale specification record for Subject-2.",
+          "body_digest": "sha256:ba16bb847de7602b9eec04ea2c99a3f09e7b60b20ae02bb70abbb4553de2c44e",
+          "state": "stale",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "age_seconds": 700000,
+          "record_seal": "klcrc:7aa98166e8e6d4a605f59f245e2e6894313c05496a46a4bdb908bfa88bb62b15"
+        },
+        {
+          "schema": "knowledge_lifecycle.record/1",
+          "record_id": "rec-3",
+          "run_id": "run-h-blocked-label-and-negated-reason",
+          "body_text": "Draft specification record for Subject-3.",
+          "body_digest": "sha256:5a03bf36db18a933818b6042cc637520795a648a5cb08511805fde17dfb2bd67",
+          "state": "draft",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "age_seconds": 600,
+          "record_seal": "klcrc:7dd585504d1d0ee3db82f34368d811e466ac3dcc285358b0f857b0492f8a5331"
+        },
+        {
+          "schema": "knowledge_lifecycle.record/1",
+          "record_id": "rec-4",
+          "run_id": "run-h-blocked-label-and-negated-reason",
+          "body_text": "Contradicted specification record for Subject-4.",
+          "body_digest": "sha256:59dd2c6fa6e18c4765b4444bdb8ab02bb24aa0cf116cdb601cb1e76caed441bd",
+          "state": "contradicted",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "age_seconds": 600,
+          "record_seal": "klcrc:f08ebcd9e4dd740ab14f257f22bae53fbe23adee538e54a74f33b20b7d4371de"
+        },
+        {
+          "schema": "knowledge_lifecycle.record/1",
+          "record_id": "rec-5",
+          "run_id": "run-h-blocked-label-and-negated-reason",
+          "body_text": "Archived specification record for Subject-5.",
+          "body_digest": "sha256:18cea22a4da5cb57745e626ddd627a70000d493e001abc03336dfb127428e41b",
+          "state": "archived",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "age_seconds": 600,
+          "inbound_references": [
+            {
+              "ref_id": "ref-1",
+              "source_record_id": "rec-1",
+              "ref_kind": "link",
+              "status": "cleaned",
+              "detail": "Updated."
+            }
+          ],
+          "record_seal": "klcrc:26bf59604e6ecdac84538b07f081c52d1ecfa643aafb71c3f39659ce6d7736f7"
+        }
+      ],
+      "transitions": [
+        {
+          "schema": "knowledge_lifecycle.transition/1",
+          "transition_id": "tr-1",
+          "run_id": "run-h-blocked-label-and-negated-reason",
+          "record_id": "rec-1",
+          "from_state": "draft",
+          "to_state": "active",
+          "trigger": "clean_draft_promotion",
+          "reason": "Do not promote draft record.",
+          "prior_state": "draft",
+          "content_snapshot_digest": "sha256:3d637427d5b1aec76897b793f886195a20939ae7b047702452c6496782fedc19",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "trigger_evidence": "Clean lint pass verified for Subject-1.",
+          "lint_record": {
+            "lint_passed": true,
+            "lint_digest": "sha256:276566eb1792c251dd8f03b6311582b8b61b6f53ea3ea7d17e9b1e0b901d851a",
+            "evidence_text": "Schema and link lint passed cleanly for Subject-1."
+          },
+          "transition_seal": "klctr:b510b2cf5047f9f11f89aedd3deb9280a9453e6fc1999b3cd793f2d36c7577e0"
+        },
+        {
+          "schema": "knowledge_lifecycle.transition/1",
+          "transition_id": "tr-2",
+          "run_id": "run-h-blocked-label-and-negated-reason",
+          "record_id": "rec-2",
+          "from_state": "active",
+          "to_state": "stale",
+          "trigger": "stale_detection",
+          "reason": "Record exceeded max active age threshold.",
+          "prior_state": "active",
+          "content_snapshot_digest": "sha256:066bf041f9b9b67a553566d76e94860a214aa62e52e0dc825432dfa712890257",
+          "recorded_at_utc": "2026-12-29T13:35:00Z",
+          "trigger_evidence": "Age threshold exceeded for Subject-2.",
+          "transition_seal": "klctr:27897c391006607d81d2159177978890480350c1b0bf9ce97289f30884f55913"
+        },
+        {
+          "schema": "knowledge_lifecycle.transition/1",
+          "transition_id": "tr-3",
+          "run_id": "run-h-blocked-label-and-negated-reason",
+          "record_id": "rec-5",
+          "from_state": "active",
+          "to_state": "archived",
+          "trigger": "archive_cascade",
+          "reason": "Record archived with inbound link cleanup.",
+          "prior_state": "active",
+          "content_snapshot_digest": "sha256:c7fa9c105393e90b7b26be98acfbc3e0e5e44788e568dfad2ba163e635cad248",
+          "recorded_at_utc": "2026-12-29T13:40:00Z",
+          "transition_seal": "klctr:f38499b7960f01373c0854036e913ac4e3bfc02f764a125e2abbb36dc32b56a2"
+        }
+      ]
+    }
+  ]
+}

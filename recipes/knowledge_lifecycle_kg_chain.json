@@ -1,0 +1,150 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "knowledge_lifecycle_kg_chain",
+  "description": "Evaluate offline 5-state knowledge lifecycle (draft/active/contradicted/stale/archived) and retrieval eligibility across search/export/context surfaces with transition legality, clean-lint auto-promotion, archive cascade honesty, undoable rollback, and inventory/metamorphic probes across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify declared record, state, legal-transition, surface-eligibility, archive inbound-reference, and transition-log inventories reconcile cleanly, enforce legal edges and snapshot-backed undoable rollbacks, count excluded/dangling/ghost entries in the denominator, and block weakened policies or favourable labels contradicting shape.",
+    "tags": [
+      "knowledge-lifecycle",
+      "synthadoc",
+      "retrieval-eligibility",
+      "cascade-honesty",
+      "rollback",
+      "inventory-completeness",
+      "metamorphic",
+      "portal-hub",
+      "model-gateway",
+      "policy-compile",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-29T14:00:00Z",
+    "last_receipt_id": "compb:f4484aaec49cf8042c2ea70239973ff3cdd9a4c0a3a182efe64d92f1de01c72b",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "knowledge_lifecycle",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "knowledge-lifecycle",
+        "conn:portal-hub-knowledge-lifecycle-manifest-json",
+        "--as-of",
+        "2026-12-29T14:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "knowledge_lifecycle_summary",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "knowledge-lifecycle",
+        "conn:portal-hub-knowledge-lifecycle-manifest-json",
+        "--as-of",
+        "2026-12-29T14:00:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of 5-state knowledge lifecycle verdicts, state counts, illegal transitions, dangling/ghost inbound ref counts, rollbacks, and wired surface projections."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.knowledge_lifecycle.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "knowledge_lifecycle_triples": {
+          "from": "knowledge_lifecycle.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused source-rederived knowledge lifecycle verdicts, record/transition audits, refusals, live_probe_executed=false, and absence_claimable=false KG triples."
+    }
+  ],
+  "effects_strict": true
+}

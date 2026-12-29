@@ -258,3 +258,15 @@ entrypoints:
         claim-citation-audit fixtures/claim_citation_audit_manifest.json --detail summary
       workdir: .
       expected_output: Case-ClaimCitationAudit-1
+  knowledge-lifecycle-fixtures:
+    description: Evaluate offline 5-state knowledge lifecycle
+      (draft/active/contradicted/stale/archived) and retrieval eligibility
+      across search/export/context with cascade honesty, undoable rollback, and
+      inventory/metamorphic probes across portal_hub, model_gateway, and
+      policy_compile surfaces with source-rederived KG export.
+    write_path: false
+    steps:
+    - command: python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py
+        knowledge-lifecycle fixtures/knowledge_lifecycle_manifest.json --detail summary
+      workdir: .
+      expected_output: Case-KnowledgeLifecycle-1
