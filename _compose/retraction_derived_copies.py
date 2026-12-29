@@ -32,6 +32,7 @@ Key invariants:
 
 from __future__ import annotations
 
+import base64
 from collections.abc import Mapping, Sequence
 from datetime import datetime, timezone
 import hashlib
@@ -328,6 +329,12 @@ REQUIRED_DENOMINATOR_KEYS: frozenset[str] = frozenset(
         "stale_metadata_count",
         "future_record_count",
         "missing_gate_count",
+        "post_evidence_expected_count",
+        "post_evidence_covered_count",
+        "post_evidence_missing_count",
+        "post_evidence_text_count",
+        "post_evidence_digest_count",
+        "post_evidence_clean_only_subset_count",
     }
 )
 
@@ -739,6 +746,16 @@ _UNDECLARED_SHAPE_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("quoted_secret_literal", re.compile(r"['\"][A-Za-z0-9_\-]{12,}['\"]")),
 )
 
+# Always-on implicit secret-shape detectors (never suppressed when another match hits).
+_JWT_EXPLICIT_RE = re.compile(
+    r"(?<![A-Za-z0-9_\-])eyJ[A-Za-z0-9_\-]{4,}\s*\.\s*eyJ[A-Za-z0-9_\-]{4,}\s*\.\s*[A-Za-z0-9_\-]{8,}(?![A-Za-z0-9_\-])"
+)
+_JWT_GENERIC_RE = re.compile(
+    r"(?<![A-Za-z0-9_\-])([A-Za-z0-9_\-]{12,})\.([A-Za-z0-9_\-]{12,})\.([A-Za-z0-9_\-]{16,})(?![A-Za-z0-9_\-])"
+)
+_LONG_HEX_RE = re.compile(r"(?<![A-Za-z0-9_:])(?:0x)?[0-9a-fA-F]{32,}(?![A-Za-z0-9_])")
+_B64_CANDIDATE_RE = re.compile(r"(?<![A-Za-z0-9+/=_\-])[A-Za-z0-9+/=_\-]{12,}(?![A-Za-z0-9+/=_\-])")
+
 
 def _normalize_surface(text: str) -> str:
     s = text.translate(_QUOTE_TRANS).lower()
@@ -830,6 +847,43 @@ def analyze_text_polarity(text: str) -> str:
     return "affirmed"
 
 
+_RESTRICT_SCOPE_RE = re.compile(
+    r"\b(?:only|solely|exclusively|just|limited\s+to|restricted\s+to|specifically)\b",
+    re.IGNORECASE,
+)
+_EXPLICIT_SCOPED_TARGET_RE = re.compile(
+    r"\b(?:only|solely|exclusively|limited|restricted)\s+(?:to|for|on)\s+([a-z0-9][a-z0-9._\-]{1,64})",
+    re.IGNORECASE,
+)
+_ID_LIKE_TARGET_RE = re.compile(r"^(?:cp|copy|page|pg|p)[_\-][a-z0-9._\-]+$", re.IGNORECASE)
+
+
+def _extract_restricted_scope_ids(
+    scope_text: str,
+    known_copy_ids: set[str],
+    known_page_ids: set[str],
+) -> tuple[bool, set[str], set[str], list[str]]:
+    """Return (has_restriction, matched_copy_ids, matched_page_ids, unknown_targets)."""
+    norm = _normalize_surface(scope_text)
+    if not _RESTRICT_SCOPE_RE.search(norm):
+        return False, set(), set(), []
+    scoped_copies: set[str] = set()
+    scoped_pages: set[str] = set()
+    for cid in sorted(known_copy_ids):
+        if re.search(rf"(?<![a-z0-9_\-]){re.escape(cid.lower())}(?![a-z0-9_\-])", norm):
+            scoped_copies.add(cid)
+    for pid in sorted(known_page_ids):
+        if re.search(rf"(?<![a-z0-9_\-]){re.escape(pid.lower())}(?![a-z0-9_\-])", norm):
+            scoped_pages.add(pid)
+    unknown_targets: list[str] = []
+    known_lower = {x.lower() for x in (known_copy_ids | known_page_ids)}
+    for m in _EXPLICIT_SCOPED_TARGET_RE.finditer(norm):
+        tgt = m.group(1).rstrip(".,;:")
+        if _ID_LIKE_TARGET_RE.match(tgt) and tgt.lower() not in known_lower:
+            unknown_targets.append(tgt)
+    return True, scoped_copies, scoped_pages, sorted(set(unknown_targets))
+
+
 def _has_antonym_conflict(action_expected: str, text: str) -> bool:
     norm = _normalize_surface(text)
     if action_expected == "apply":
@@ -890,15 +944,32 @@ def scan_text_for_matches(
                 }
             )
 
-    # Canary variant detection (exact, case, punct, whitespace-split, curly-quote).
+    # Canary variant detection (exact, case, punct, whitespace-split, curly-quote, base64/base64url).
     matched_spans = [m.group(0) for _, rx in _SECRET_PATTERNS for m in rx.finditer(norm)]
     matched_compacts = [_compact_alnum(s) for s in matched_spans]
+    nowhitespace = re.sub(r"\s+", "", scrubbed)
+    b64_decoded_blobs: list[str] = []
+    for bm in _B64_CANDIDATE_RE.finditer(scrubbed):
+        cand = bm.group(0)
+        # Try standard & URL-safe base64 decoding (with padding restored).
+        padded = cand + ("=" * ((4 - (len(cand) % 4)) % 4))
+        for decoder in (base64.b64decode, base64.urlsafe_b64decode):
+            try:
+                raw_bytes = decoder(padded.encode("ascii"), validate=False) if decoder is base64.b64decode else decoder(padded.encode("ascii"))
+                decoded = raw_bytes.decode("utf-8")
+            except (ValueError, UnicodeDecodeError):
+                continue
+            if decoded and all(ch == "\n" or ch == "\r" or ch == "\t" or 32 <= ord(ch) <= 126 for ch in decoded):
+                b64_decoded_blobs.append(decoded)
+                break
+
     for c_idx, can in enumerate(canary_values):
         if not can:
             continue
         can_compact = _compact_alnum(can)
         can_norm = _normalize_surface(can)
-        if (can_norm and can_norm in norm) or (len(can_compact) >= 6 and can_compact in compact):
+        caught_plain = (can_norm and can_norm in norm) or (len(can_compact) >= 6 and can_compact in compact)
+        if caught_plain:
             if any(can_compact and can_compact in mc for mc in matched_compacts):
                 continue
             matches.append(
@@ -908,8 +979,52 @@ def scan_text_for_matches(
                     "location_digest": compute_location_digest(copy_id, f"canary:{c_idx}", 0, 0, len(can_compact)),
                 }
             )
+            continue
+
+        # Base64 & URL-safe base64 encodings of canary (exact, lower, upper, stripped padding).
+        b64_hit = False
+        for variant in (can, can.lower(), can.upper()):
+            v_bytes = variant.encode("utf-8")
+            for enc in (base64.b64encode(v_bytes).decode("ascii"), base64.urlsafe_b64encode(v_bytes).decode("ascii")):
+                enc_nopad = enc.rstrip("=")
+                if enc_nopad and len(enc_nopad) >= 8 and (enc_nopad in scrubbed or enc_nopad in nowhitespace):
+                    b64_hit = True
+                    break
+            if b64_hit:
+                break
+        if not b64_hit and can_compact and len(can_compact) >= 6:
+            for dec in b64_decoded_blobs:
+                if can_compact in _compact_alnum(dec):
+                    b64_hit = True
+                    break
+        if b64_hit:
+            matches.append(
+                {
+                    "pattern_class": "api_key" if "api_key" in allowed_set else next(iter(sorted(allowed_set)), "token"),
+                    "count": 1,
+                    "location_digest": compute_location_digest(copy_id, f"canary_b64:{c_idx}", 0, 0, len(can_compact)),
+                }
+            )
 
     undeclared: list[str] = []
+    # Always-on implicit secret shapes: JWT-shaped tokens, long bare hex tokens, and base64-encoded secrets.
+    if _JWT_EXPLICIT_RE.search(scrubbed):
+        undeclared.append("jwt_token")
+    else:
+        for jm in _JWT_GENERIC_RE.finditer(scrubbed):
+            seg1, seg2, _seg3 = jm.group(1), jm.group(2), jm.group(3)
+            if any(ch.isdigit() or ch in "_-" for ch in seg1 + seg2) and any(ch.isupper() for ch in seg1 + seg2):
+                undeclared.append("jwt_token")
+                break
+    if _LONG_HEX_RE.search(scrubbed):
+        undeclared.append("long_hex_token")
+    if b64_decoded_blobs:
+        for dec in b64_decoded_blobs:
+            dec_norm = _normalize_surface(dec)
+            if any(rx.search(dec_norm) for _, rx in _SECRET_PATTERNS):
+                undeclared.append("base64_encoded_secret")
+                break
+
     if not matches:
         for sname, rx in _UNDECLARED_SHAPE_PATTERNS:
             if rx.search(scrubbed):
@@ -1529,7 +1644,7 @@ def evaluate_retraction(
             seen_ep.add(pid)
         expected_page_ids = seen_ep
 
-        if len(expected_page_ids) != declared_total_pages and declared_total_pages > 0:
+        if len(expected_page_ids) != declared_total_pages:
             refusals.append("subset_presented_whole_refused" if is_whole_claim else "denominator_mismatch_refused")
             contradictions.append(f"declared_total_pages_mismatch:{declared_total_pages}!={len(expected_page_ids)}")
 
@@ -1686,6 +1801,9 @@ def evaluate_retraction(
     if len(page_map) == 0:
         missing_gate_count += 1
         reasons.append("legitimately_empty_inventory_unknown" if legit_empty_inventory else "empty_page_inventory")
+    elif inventory is not None and declared_total_pages == 0:
+        refusals.append("subset_presented_whole_refused" if is_whole_claim else "denominator_mismatch_refused")
+        contradictions.append(f"zero_declared_total_pages_with_present_pages:{len(page_map)}")
 
     if expected_page_ids:
         miss_p = sorted(expected_page_ids - set(page_map.keys()))
@@ -1975,6 +2093,30 @@ def evaluate_retraction(
                 if miss_ap_c:
                     caveats.append(f"confirmed_copies_not_applied:{','.join(miss_ap_c)}")
 
+            # Free-text restricting scope must bind to the applied set (e.g. "Apply only to cp-snap.").
+            known_cids = set(apply_norm["applied_copy_ids"]) | set(conf_norm["confirmed_copy_ids"]) | set(copy_map.keys())
+            known_pids = set(apply_norm["applied_page_ids"]) | set(conf_norm["confirmed_page_ids"]) | set(page_map.keys())
+            has_restr, scoped_cids, scoped_pids, unk_targets = _extract_restricted_scope_ids(
+                conf_norm["scope_text"], known_cids, known_pids
+            )
+            if has_restr:
+                if unk_targets:
+                    confirmation_mismatch_count += 1
+                    refusals.append("confirmation_scope_mismatch_refused")
+                    contradictions.append(f"confirmation_scope_unknown_target:{','.join(unk_targets)}")
+                if scoped_cids:
+                    outside_ap_c = sorted(set(apply_norm["applied_copy_ids"]) - scoped_cids)
+                    if outside_ap_c:
+                        confirmation_mismatch_count += 1
+                        refusals.append("confirmation_scope_mismatch_refused")
+                        contradictions.append(f"confirmation_scope_narrower_than_applied_copies:{','.join(outside_ap_c)}")
+                if scoped_pids:
+                    outside_ap_p = sorted(set(apply_norm["applied_page_ids"]) - scoped_pids)
+                    if outside_ap_p:
+                        confirmation_mismatch_count += 1
+                        refusals.append("confirmation_scope_mismatch_refused")
+                        contradictions.append(f"confirmation_scope_narrower_than_applied_pages:{','.join(outside_ap_p)}")
+
         apol = analyze_text_polarity(apply_norm["reason_text"])
         if apol == "degenerate":
             refusals.append("degenerate_apply_reason_refused")
@@ -2004,11 +2146,20 @@ def evaluate_retraction(
                 refusals.append("label_contradicts_shape_refused")
                 contradictions.append("apply_label_complete_with_unredacted_remainder")
 
-    # 7. Post-apply re-scan verification.
+    # 7. Post-apply re-scan verification & declared post-apply evidence denominator.
     post_norm: dict[str, Any] | None = None
     post_dt: datetime | None = None
     residual_by_copy: dict[str, list[dict[str, Any]]] = {}
     residual_match_total = 0
+    post_evidence_expected_ids: set[str] = set()
+    post_evidence_covered_count = 0
+    post_evidence_missing_count = 0
+    post_evidence_text_count = 0
+    post_evidence_digest_count = 0
+    post_evidence_clean_only_subset_count = 0
+
+    if apply_norm is not None:
+        post_evidence_expected_ids = set(apply_norm["applied_copy_ids"]) or set(copy_map.keys())
 
     if post_scan is not None:
         post_norm, ps_unsealed, ps_forged = _validate_post_scan(post_scan, eff_policy)
@@ -2063,6 +2214,52 @@ def evaluate_retraction(
                 reasons.append("post_apply_undeclared_shape_detected")
                 caveats.append(f"post_undeclared_shape:{cid}:{','.join(res_und)}")
 
+        # Reconcile post-apply text + digest evidence denominator against applied copy set.
+        if post_evidence_expected_ids:
+            pct_map = post_norm["post_copy_texts"]
+            pcd_map = post_norm["post_copy_digests"]
+            missing_text_ids: list[str] = []
+            missing_digest_ids: list[str] = []
+            covered_ids: list[str] = []
+            for cid in sorted(post_evidence_expected_ids):
+                has_txt = cid in pct_map
+                has_dig = cid in pcd_map
+                if has_txt:
+                    post_evidence_text_count += 1
+                else:
+                    missing_text_ids.append(cid)
+                if has_dig:
+                    post_evidence_digest_count += 1
+                else:
+                    missing_digest_ids.append(cid)
+                if has_txt and has_dig:
+                    covered_ids.append(cid)
+                    post_evidence_covered_count += 1
+                else:
+                    post_evidence_missing_count += 1
+            if not pct_map and not pcd_map:
+                missing_gate_count += 1
+                reasons.append("empty_post_apply_evidence")
+            elif missing_text_ids or missing_digest_ids:
+                reasons.append("incomplete_post_apply_evidence")
+                if missing_text_ids:
+                    caveats.append(f"missing_post_copy_texts:{','.join(missing_text_ids)}")
+                if missing_digest_ids:
+                    caveats.append(f"missing_post_copy_digests:{','.join(missing_digest_ids)}")
+            # Detect clean-only evidence covering a subset of applied copies (omitting pre-matched copies).
+            matched_applied_ids = {
+                cid for cid in post_evidence_expected_ids if len(scanner_detected_by_copy.get(cid, [])) > 0
+            }
+            if matched_applied_ids and (missing_text_ids or missing_digest_ids):
+                omitted_matched = sorted(matched_applied_ids - set(covered_ids))
+                if omitted_matched:
+                    post_evidence_clean_only_subset_count = len(omitted_matched)
+                    reasons.append("post_evidence_clean_only_subset")
+                    caveats.append(f"post_evidence_omitted_matched_copies:{','.join(omitted_matched)}")
+                    if is_whole_claim:
+                        refusals.append("subset_presented_whole_refused")
+                        contradictions.append(f"post_evidence_clean_only_subset_whole_claim:{','.join(omitted_matched)}")
+
         if apply_norm is not None:
             miss_rescan = sorted(set(apply_norm["applied_copy_ids"]) - set(post_norm["rescanned_copy_ids"]))
             if miss_rescan:
@@ -2074,6 +2271,7 @@ def evaluate_retraction(
                 refusals.append("label_contradicts_shape_refused")
                 contradictions.append("post_scan_label_clean_with_residuals")
     elif apply_norm is not None:
+        post_evidence_missing_count = len(post_evidence_expected_ids)
         missing_gate_count += 1
         reasons.append("missing_post_apply_rescan")
 
@@ -2180,6 +2378,10 @@ def evaluate_retraction(
         or "copy_inventory_mismatch" in reasons
         or "incomplete_scanned_page_inventory" in reasons
         or "incomplete_post_scan_inventory" in reasons
+        or "empty_post_apply_evidence" in reasons
+        or "incomplete_post_apply_evidence" in reasons
+        or "post_evidence_clean_only_subset" in reasons
+        or post_evidence_missing_count > 0
         or "unchanged_page_missing_digest_evidence" in reasons
         or "confirmation_applied_scope_mismatch" in reasons
     )
@@ -2261,6 +2463,12 @@ def evaluate_retraction(
         "stale_metadata_count": stale_metadata_count,
         "future_record_count": future_record_count,
         "missing_gate_count": missing_gate_count,
+        "post_evidence_expected_count": len(post_evidence_expected_ids),
+        "post_evidence_covered_count": post_evidence_covered_count,
+        "post_evidence_missing_count": post_evidence_missing_count,
+        "post_evidence_text_count": post_evidence_text_count,
+        "post_evidence_digest_count": post_evidence_digest_count,
+        "post_evidence_clean_only_subset_count": post_evidence_clean_only_subset_count,
     }
 
     report: dict[str, Any] = {
@@ -2380,6 +2588,7 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
         or denom["dry_run_flagged_copy_count"] != st_counts["dry_run_flagged"]
         or denom["unredacted_remainder_copy_count"] != st_counts["unredacted_remainder"]
         or denom["residual_match_copy_count"] != st_counts["residual_match"]
+        or denom["post_evidence_covered_count"] + denom["post_evidence_missing_count"] != denom["post_evidence_expected_count"]
     ):
         raise RetractionFailure("rederivation_mismatch", "denominator disagrees with copy_audits")
 
@@ -2411,6 +2620,14 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
             or denom["unsealed_record_count"] > 0
             or denom["missing_gate_count"] > 0
             or denom["future_record_count"] > 0
+            or denom["post_evidence_expected_count"] <= 0
+            or denom["post_evidence_missing_count"] > 0
+            or denom["post_evidence_covered_count"] < denom["post_evidence_expected_count"]
+            or denom["post_evidence_text_count"] < denom["post_evidence_expected_count"]
+            or denom["post_evidence_digest_count"] < denom["post_evidence_expected_count"]
+            or denom["post_evidence_clean_only_subset_count"] > 0
+            or denom["declared_total_pages"] <= 0
+            or denom["declared_total_pages"] != denom["unique_page_count"]
         ):
             raise RetractionFailure("rederivation_mismatch", "retraction_complete_verified invariants violated")
     else:

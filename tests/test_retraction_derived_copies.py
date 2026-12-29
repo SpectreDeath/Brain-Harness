@@ -505,3 +505,162 @@ def test_inventory_completeness_and_metamorphic_surface_form_probes() -> None:
     rep_ok = rdc.evaluate_retraction(**_complete_bundle())
     assert rdc.verify_retraction_evaluation(rep_ok)["verification_mode"] == "unverifiable_no_source_records"
     assert rdc.export_retraction_kg_triples(rep_ok)["export_verification"] == "seal_and_shape_only_not_source_rederived"
+
+
+def test_item0_post_apply_evidence_denominator_residuals_and_benign() -> None:
+    # 1. Empty post_copy_texts & empty post_copy_digests -> unknown_incomplete, never complete.
+    b_empty = _complete_bundle()
+    b_empty["post_scan"]["post_copy_texts"] = {}
+    b_empty["post_scan"]["post_copy_digests"] = {}
+    b_empty["post_scan"]["post_scan_seal"] = rdc.compute_post_scan_seal(b_empty["post_scan"])
+    rep_empty = rdc.evaluate_retraction(**b_empty)
+    assert rep_empty["verdict"] == "unknown_incomplete"
+    assert rep_empty["promotion_eligible"] is False
+    assert rep_empty["denominator"]["post_evidence_covered_count"] == 0
+    assert rep_empty["denominator"]["post_evidence_missing_count"] == 5
+
+    # 2. Missing post_copy_texts (even with all post_copy_digests present) -> unknown_incomplete.
+    b_notxt = _complete_bundle()
+    del b_notxt["post_scan"]["post_copy_texts"]
+    b_notxt["post_scan"]["post_scan_seal"] = rdc.compute_post_scan_seal(b_notxt["post_scan"])
+    rep_notxt = rdc.evaluate_retraction(**b_notxt)
+    assert rep_notxt["verdict"] == "unknown_incomplete"
+    assert rep_notxt["promotion_eligible"] is False
+    assert rep_notxt["denominator"]["post_evidence_text_count"] == 0
+
+    # 3. Empty post_copy_digests (even with all post_copy_texts present) -> unknown_incomplete.
+    b_nodig = _complete_bundle()
+    b_nodig["post_scan"]["post_copy_digests"] = {}
+    b_nodig["post_scan"]["post_scan_seal"] = rdc.compute_post_scan_seal(b_nodig["post_scan"])
+    rep_nodig = rdc.evaluate_retraction(**b_nodig)
+    assert rep_nodig["verdict"] == "unknown_incomplete"
+    assert rep_nodig["promotion_eligible"] is False
+    assert rep_nodig["denominator"]["post_evidence_digest_count"] == 0
+
+    # 4. Clean-only subset evidence (omits matched copies cp-snap and cp-exp) -> caps verdict & blocks whole-scope claim.
+    b_sub = _complete_bundle()
+    clean_only = ("cp-cite", "cp-side", "cp-cache")
+    b_sub["post_scan"]["post_copy_texts"] = {k: v for k, v in b_sub["post_scan"]["post_copy_texts"].items() if k in clean_only}
+    b_sub["post_scan"]["post_copy_digests"] = {k: v for k, v in b_sub["post_scan"]["post_copy_digests"].items() if k in clean_only}
+    b_sub["post_scan"]["post_scan_seal"] = rdc.compute_post_scan_seal(b_sub["post_scan"])
+    rep_sub = rdc.evaluate_retraction(**b_sub)
+    assert rep_sub["verdict"] == "unknown_incomplete"
+    assert rep_sub["promotion_eligible"] is False
+    assert rep_sub["denominator"]["post_evidence_clean_only_subset_count"] == 2
+    ref_inv = copy.deepcopy(b_sub["inventory"])
+    ref_inv["inventory_id"] = "ref-inv-sub"
+    ref_inv["inventory_seal"] = rdc.compute_inventory_seal(ref_inv)
+    rep_sub_whole = rdc.evaluate_retraction(**b_sub, reference_inventory=ref_inv, declared_scope="corpuswide")
+    assert rep_sub_whole["verdict"] == "blocked_retraction_violation"
+    assert "subset_presented_whole_refused" in rep_sub_whole["refusals"]
+
+    # 5. Tampered re-sealed post_evidence_covered_count rejected by verify / KG / projection.
+    rep_ok = rdc.evaluate_retraction(**_complete_bundle())
+    assert rep_ok["verdict"] == "retraction_complete_verified"
+    assert rep_ok["denominator"]["post_evidence_expected_count"] == 5
+    assert rep_ok["denominator"]["post_evidence_covered_count"] == 5
+    assert rep_ok["denominator"]["post_evidence_missing_count"] == 0
+    bad_rep = copy.deepcopy(rep_ok)
+    bad_rep["denominator"]["post_evidence_covered_count"] = 2
+    bad_rep["evaluation_seal"] = rdc.compute_evaluation_seal(bad_rep)
+    with pytest.raises(rdc.RetractionFailure):
+        rdc.export_retraction_kg_triples(bad_rep)
+    with pytest.raises(rdc.RetractionFailure):
+        rdc.project_to_portal_hub(bad_rep)
+
+
+def test_item0_undeclared_secret_shapes_and_benign_controls() -> None:
+    import base64
+
+    jwt_sample = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U"
+    b64_canary = base64.b64encode(CANARY_KEY.encode("utf-8")).decode("ascii")
+    b64_url_canary = base64.urlsafe_b64encode(CANARY_KEY.encode("utf-8")).decode("ascii").rstrip("=")
+    hex64_sample = "a3f190c8e74b2d56019f8c7b6a5d4e3f20192837465564738291a0b1c2d3e4f5"
+
+    # Pre-apply evasion: each shape in derived copy must NOT read complete.
+    for sample in (jwt_sample, b64_canary, b64_url_canary, hex64_sample):
+        b_pre = _complete_bundle()
+        b_pre["derived_copies"][1] = rdc.build_copy_record(
+            copy_id="cp-cite", page_id="page-1", copy_kind="citation", content=f"note {sample}"
+        )
+        rep_pre = rdc.evaluate_retraction(**b_pre)
+        assert rep_pre["verdict"] != "retraction_complete_verified", sample
+        assert rep_pre["promotion_eligible"] is False, sample
+        assert CANARY_KEY.lower() not in rdc.canonical_json(rep_pre).lower()
+
+    # Pre-apply even when ANOTHER match already fired on the same copy.
+    for sample in (jwt_sample, hex64_sample):
+        m_hit, u_hit = rdc.scan_text_for_matches(f"api_key={CANARY_KEY} {sample}", "cp-mix", canary_values=(CANARY_KEY,))
+        assert m_hit and u_hit, sample
+
+    # Post-apply evasion: each shape in post_copy_texts must NOT read complete/redacted.
+    for sample in (jwt_sample, b64_canary, b64_url_canary, hex64_sample):
+        b_post = _complete_bundle()
+        b_post["post_scan"]["post_copy_texts"]["cp-snap"] = f"[REDACTED] {sample}"
+        b_post["post_scan"]["post_copy_digests"]["cp-snap"] = rdc.compute_content_digest(f"[REDACTED] {sample}")
+        b_post["post_scan"]["post_scan_seal"] = rdc.compute_post_scan_seal(b_post["post_scan"])
+        rep_post = rdc.evaluate_retraction(**b_post)
+        assert rep_post["verdict"] != "retraction_complete_verified", sample
+        assert rep_post["promotion_eligible"] is False, sample
+        assert CANARY_KEY.lower() not in rdc.canonical_json(rep_post).lower()
+
+    # Benign controls: ordinary prose, short hex colour codes, sha256 digest refs, and redaction markers pass clean.
+    for benign in (
+        "Ordinary prose notes for Subject-1 covering palette updates.",
+        "Theme colours are #ff00aa, #1a2b3c, and #fff with border 0xdeadbeef.",
+        "Reference digest sha256:a3f190c8e74b2d56019f8c7b6a5d4e3f20192837465564738291a0b1c2d3e4f5 verified.",
+        "[REDACTED] <REDACTED:token> REDACTED_BY_POLICY",
+    ):
+        m_b, u_b = rdc.scan_text_for_matches(benign, "cp-benign", canary_values=(CANARY_KEY,))
+        assert m_b == [] and u_b == [], benign
+
+
+def test_item0_zero_declared_pages_and_narrow_confirmation_scope_minors() -> None:
+    # 1. declared_total_pages: 0 beside a present page -> blocked, never complete.
+    b_zero = _complete_bundle()
+    b_zero["inventory"]["declared_total_pages"] = 0
+    b_zero["inventory"]["inventory_seal"] = rdc.compute_inventory_seal(b_zero["inventory"])
+    rep_zero = rdc.evaluate_retraction(**b_zero)
+    assert rep_zero["verdict"] == "blocked_retraction_violation"
+    assert "denominator_mismatch_refused" in rep_zero["refusals"]
+    assert rep_zero["promotion_eligible"] is False
+
+    # Benign control: declared_total_pages matches present pages (1 == 1) -> complete.
+    assert rdc.evaluate_retraction(**_complete_bundle())["verdict"] == "retraction_complete_verified"
+
+    # 2. Confirmation scoped "Apply only to cp-snap." with all copies applied -> blocked, never complete.
+    b_narrow = _complete_bundle()
+    b_narrow["confirmation"]["scope_text"] = "Apply only to cp-snap."
+    b_narrow["confirmation"]["confirmation_seal"] = rdc.compute_confirmation_seal(b_narrow["confirmation"])
+    rep_narrow = rdc.evaluate_retraction(**b_narrow)
+    assert rep_narrow["verdict"] == "blocked_retraction_violation"
+    assert "confirmation_scope_mismatch_refused" in rep_narrow["refusals"]
+    assert rep_narrow["promotion_eligible"] is False
+
+    # Benign control: confirmation scope matching the exact applied copy set completes!
+    b_match = _complete_bundle()
+    b_match["confirmation"]["scope_text"] = "Apply only to cp-snap, cp-cite, cp-side, cp-exp, cp-cache."
+    b_match["confirmation"]["confirmation_seal"] = rdc.compute_confirmation_seal(b_match["confirmation"])
+    assert rdc.evaluate_retraction(**b_match)["verdict"] == "retraction_complete_verified"
+
+    # Benign control: single-copy confirmation & single-copy apply with "Apply only to cp-snap." completes.
+    b_one = _complete_bundle()
+    only_snap = [c for c in b_one["derived_copies"] if c["copy_id"] == "cp-snap"]
+    b_one["derived_copies"] = only_snap
+    b_one["inventory"]["expected_copy_ids"] = ["cp-snap"]
+    b_one["inventory"]["inventory_seal"] = rdc.compute_inventory_seal(b_one["inventory"])
+    b_one["scan"]["matches"] = [m for m in b_one["scan"]["matches"] if m["copy_id"] == "cp-snap"]
+    b_one["scan"]["scan_digest"] = rdc.compute_scan_digest(b_one["scan"])
+    b_one["scan"]["scan_seal"] = rdc.compute_scan_seal(b_one["scan"])
+    b_one["confirmation"]["scan_digest"] = b_one["scan"]["scan_digest"]
+    b_one["confirmation"]["confirmed_copy_ids"] = ["cp-snap"]
+    b_one["confirmation"]["scope_text"] = "Apply only to cp-snap."
+    b_one["confirmation"]["confirmation_seal"] = rdc.compute_confirmation_seal(b_one["confirmation"])
+    b_one["apply"]["applied_copy_ids"] = ["cp-snap"]
+    b_one["apply"]["redacted_copy_ids"] = ["cp-snap"]
+    b_one["apply"]["apply_seal"] = rdc.compute_apply_seal(b_one["apply"])
+    b_one["post_scan"]["rescanned_copy_ids"] = ["cp-snap"]
+    b_one["post_scan"]["post_copy_texts"] = {"cp-snap": "[REDACTED]"}
+    b_one["post_scan"]["post_copy_digests"] = {"cp-snap": rdc.compute_content_digest("[REDACTED]")}
+    b_one["post_scan"]["post_scan_seal"] = rdc.compute_post_scan_seal(b_one["post_scan"])
+    assert rdc.evaluate_retraction(**b_one)["verdict"] == "retraction_complete_verified"
