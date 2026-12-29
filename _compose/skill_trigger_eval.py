@@ -724,15 +724,102 @@ _NEG_PHRASE_RE = re.compile(
     r"do\s+not|does\s+not|did\s+not|is\s+not|are\s+not|was\s+not|were\s+not|"
     r"will\s+not|would\s+not|should\s+not|must\s+not|can\s+not|cannot|could\s+not|"
     r"may\s+not|might\s+not|instead\s+of|rather\s+than|"
+    r"shut\s+down|shut\s+off|turn\s+off|switch\s+off|cut\s+off|cut\s+out|call\s+off|"
+    r"back\s+out|hold\s+off|leave\s+out|opt\s+out|pull\s+out|rule\s+out|put\s+off|"
+    r"break\s+off|phase\s+out|wind\s+down|give\s+up|step\s+back|stand\s+down|"
+    r"keep\s+from|stay\s+away|steer\s+clear|pass\s+on|desists?\s+from|desisted\s+from|"
+    r"abstains?\s+from|abstained\s+from|"
     r"don't|doesn't|didn't|isn't|aren't|wasn't|weren't|won't|wouldn't|"
     r"shouldn't|mustn't|couldn't|can't|haven't|hasn't|hadn't|"
     r"not|never|none|neither|nor|no|without|"
-    r"avoid(?:s|ed|ing)?|forbid(?:s|den)?|prohibit(?:s|ed)?|"
-    r"deny|denies|denied|disable[sd]?|refuse[sd]?|stop(?:s|ped)?|skip(?:s|ped)?|omit(?:s|ted)?|exclude[sd]?"
+    r"avoid(?:s|ed|ing)?|forbid(?:s|den)?|prohibit(?:s|ed|ing)?|"
+    r"deny|denies|denied|disable[sd]?|refuse[sd]?|stop(?:s|ped|ping)?|skip(?:s|ped|ping)?|"
+    r"omit(?:s|ted|ting)?|exclude[sd]?|excluding|"
+    r"cease[sd]?|ceasing|suspend(?:s|ed|ing)?|halt(?:s|ed|ing)?|quit(?:s|ting)?|"
+    r"discontinue[sd]?|discontinuing|abort(?:s|ed|ing)?|cancel(?:s|ed|led|ing|ling)?|"
+    r"terminate[sd]?|terminating|pause[sd]?|pausing|abandon(?:s|ed|ing)?|"
+    r"desist(?:s|ed|ing)?|suppress(?:es|ed|ing)?|bypass(?:es|ed|ing)?|"
+    r"ignore[sd]?|ignoring|dismiss(?:es|ed|ing)?|revoke[sd]?|revoking|"
+    r"ban(?:s|ned|ning)?|block(?:s|ed|ing)?|drop(?:s|ped|ping)?|end(?:s|ed|ing)?|"
+    r"withhold(?:s|ing)?|withheld|restrain(?:s|ed|ing)?|deter(?:s|red|ring)?|"
+    r"prevent(?:s|ed|ing)?|hinder(?:s|ed|ing)?|bar(?:s|red|ring)?|"
+    r"reject(?:s|ed|ing)?|decline[sd]?|declining|veto(?:es|ed|ing)?|"
+    r"forgo(?:es|ing)?|forwent|eschew(?:s|ed|ing)?|abstain(?:s|ed|ing)?|"
+    r"defer(?:s|red|ring)?|postpone[sd]?|postponing|delay(?:s|ed|ing)?|"
+    r"shelve[sd]?|shelving|freeze[sd]?|freezing|froze|retire[sd]?|retiring|"
+    r"deprecate[sd]?|deprecating|sunset(?:s|ted|ting)?|kill(?:s|ed|ing)?|"
+    r"scrap(?:s|ped|ping)?|ditch(?:es|ed|ing)?|nix(?:es|ed|ing)?|quash(?:es|ed|ing)?|"
+    r"curb(?:s|ed|ing)?|repudiate[sd]?|repudiating|undo(?:es|ing)?|undid|revert(?:s|ed|ing)?"
     r")(?![a-z0-9])"
+)
+# Affirmative/neutral request-frame tokens allowed immediately before a cue.
+# Any unlisted verb/head word before a cue is treated as ambiguous polarity
+# (fail-closed) rather than silently assumed affirmed.
+_AFFIRMATIVE_FRAME_TOKENS: frozenset[str] = frozenset(
+    {
+        "please", "kindly", "can", "could", "would", "will", "shall", "may", "might",
+        "must", "should", "need", "needs", "needed", "want", "wants", "wanted",
+        "like", "help", "me", "us", "you", "we", "i", "it", "they", "them",
+        "my", "our", "your", "their", "the", "a", "an", "this", "that", "these", "those",
+        "to", "for", "of", "with", "on", "in", "at", "by", "from", "into", "as",
+        "and", "or", "also", "then", "now", "next", "first", "just", "simply", "only",
+        "always", "yes", "ok", "okay", "sure", "let", "lets", "let's", "go", "ahead",
+        "do", "does", "did", "is", "are", "was", "were", "be", "been", "being",
+        "if", "when", "while", "where", "after", "before", "once", "until", "since",
+        "run", "runs", "running", "execute", "executes", "executing",
+        "perform", "performs", "performing", "start", "starts", "starting",
+        "begin", "begins", "beginning", "invoke", "invokes", "invoking",
+        "trigger", "triggers", "triggering", "use", "uses", "using",
+        "apply", "applies", "applying", "enable", "enables", "enabling",
+        "include", "includes", "including", "continue", "continues", "continuing",
+        "resume", "resumes", "resuming", "proceed", "proceeds", "proceeding",
+        "ensure", "ensures", "ensuring", "try", "tries", "trying",
+        "launch", "launches", "launching", "call", "calls", "calling",
+        "open", "check", "verify", "validate", "assess", "review", "inspect",
+        "audit", "analyze", "analyse", "scan", "test", "evaluate", "process",
+    }
+)
+_NEG_PREFIX_RE = re.compile(r"^(?:dis|de|un|non|anti|counter|mis)[a-z]{3,}$")
+_SAFE_NEG_PREFIX_WORDS: frozenset[str] = frozenset(
+    {
+        "decide", "declare", "decode", "define", "delegate", "deliver", "demonstrate",
+        "deploy", "derive", "describe", "design", "detail", "detect", "determine",
+        "develop", "debug", "discover", "discuss", "display", "document",
+        "understand", "update", "upgrade", "upload", "unpack", "unify",
+        "dispatch", "distribute", "device", "default", "desired",
+    }
 )
 _CLAUSE_SPLIT_RE = re.compile(r"(?:;|\r?\n|(?<!\d)\.(?!\d)\s+|\.(?:\s*$)|\?\s*|!\s*)")
 _HYPHEN_FOLD_TRANS = str.maketrans({"\u2010": "-", "\u2011": "-", "\u2012": "-", "\u2013": "-", "\u2014": "-"})
+
+
+def _classify_precue_word_relation(prefix_text: str) -> str:
+    """Shape/relation polarity check for tokens immediately preceding a cue in its clause.
+
+    Returns 'negated' for negative-prefix verbs, 'ambiguous' for any unclassified
+    verb/head token before the cue, and 'affirmed' only when the clause starts at the
+    cue or uses known affirmative/neutral request framing.
+    """
+    words = _WORD_RE.findall(prefix_text.translate(_APOSTROPHE_TRANS).translate(_HYPHEN_FOLD_TRANS).lower())
+    if not words:
+        return "affirmed"
+    prev = words[-1]
+    if prev in _SAFE_NEG_PREFIX_WORDS:
+        return "affirmed"
+    if _NEG_PREFIX_RE.match(prev):
+        return "negated"
+    if prev not in _AFFIRMATIVE_FRAME_TOKENS:
+        return "ambiguous"
+    # Check if an earlier head word in a short imperative lead-in is unclassified
+    # (e.g. "Hold back on audit schema" where "on" is a preposition).
+    for w in words[:-1]:
+        if w in _SAFE_NEG_PREFIX_WORDS:
+            continue
+        if _NEG_PREFIX_RE.match(w):
+            return "negated"
+        if w not in _AFFIRMATIVE_FRAME_TOKENS:
+            return "ambiguous"
+    return "affirmed"
 
 
 def _detect_cue_polarity(request_text: str, cue: str) -> str:
@@ -750,17 +837,20 @@ def _detect_cue_polarity(request_text: str, cue: str) -> str:
     polarities: set[str] = set()
     for cl in matched_clauses:
         cl_norm = re.sub(r"\s+", " ", cl)
+        cue_pos = cl_norm.find(norm_cue)
+        if cue_pos == -1 and cue_folded:
+            cue_pos = _fold_punct_case(cl_norm).find(cue_folded)
         neg_hits = list(_NEG_PHRASE_RE.finditer(cl_norm))
         if not neg_hits:
-            polarities.add("affirmed")
+            if cue_pos > 0:
+                polarities.add(_classify_precue_word_relation(cl_norm[:cue_pos]))
+            else:
+                polarities.add("affirmed")
             continue
         if len(neg_hits) >= 2:
             polarities.add("ambiguous")
             continue
         hit = neg_hits[0]
-        cue_pos = cl_norm.find(norm_cue)
-        if cue_pos == -1 and cue_folded:
-            cue_pos = _fold_punct_case(cl_norm).find(cue_folded)
         if cue_pos == -1 or hit.start() <= cue_pos:
             polarities.add("negated")
         else:

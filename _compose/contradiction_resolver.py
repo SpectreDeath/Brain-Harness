@@ -1612,6 +1612,9 @@ def evaluate_contradiction_resolution(
     decl_total_conflicts = decl_total_override if decl_total_override is not None else inv_decl_total_conflicts
     eff_label_norm = _norm_key(eff_lbl) if eff_lbl else None
     is_whole_claim = _is_whole_scope(eff_scope)
+    if is_whole_claim and reference_inventory is None:
+        refusals.append("unverified_whole_scope_claim_refused")
+        contradictions.append("unverified_whole_scope_without_reference_inventory")
 
     def _seq_arg(val: Any, name: str, limit: int) -> list[Any]:
         nonlocal missing_gate_count
@@ -1792,6 +1795,7 @@ def evaluate_contradiction_resolution(
             c_findings.append("cross_run_conflict")
         if not _check_freshness(cf["recorded_at_utc"], f"conflict.{red_cid}"):
             c_unknown = True
+        cf_dt = parse_iso_utc(cf["recorded_at_utc"], f"conflict.{red_cid}.recorded_at_utc")
 
         pstatus = cf["page_status"]
         if pstatus not in PAGE_STATUSES:
@@ -1919,6 +1923,14 @@ def evaluate_contradiction_resolution(
                 c_blocked = True
                 refusals.append("duplicate_semantic_claim_refused")
                 contradictions.append(f"duplicate_semantic_claim:{red_cid}")
+            elif (
+                _norm_key(ca["source_id"] or "") == _norm_key(cb["source_id"] or "")
+                and ca["source_line"] == cb["source_line"]
+            ):
+                both_claims_ok = False
+                c_blocked = True
+                refusals.append("identical_claim_provenance_refused")
+                contradictions.append(f"identical_claim_provenance:{red_cid}")
 
         # Inspect proposals, approvals, and executions for this conflict.
         cf_props = proposals_by_cf.get(cid, [])
@@ -1965,6 +1977,12 @@ def evaluate_contradiction_resolution(
                 refusals.append("ambiguous_multiple_proposals_refused")
                 contradictions.append(f"multiple_proposals:{red_cid}")
             pr, pr_unsealed, pr_forged = cf_props[0]
+            pr_dt = parse_iso_utc(pr["recorded_at_utc"], f"proposal.{red_cid}.recorded_at_utc")
+            if pr_dt < cf_dt:
+                c_blocked = True
+                refusals.append("out_of_order_lifecycle_timestamp_refused")
+                contradictions.append(f"proposal_before_conflict:{red_cid}")
+                c_findings.append("proposal_before_conflict")
             if pr_unsealed:
                 unsealed_record_count += 1
                 c_unknown = True
@@ -2088,6 +2106,7 @@ def evaluate_contradiction_resolution(
 
             # Approval binding check: EXACT proposal, page digest, and per-block (action, target_block_digest).
             pr_apps = approvals_by_pr.get(pr["proposal_id"], [])
+            ap_dt: datetime | None = None
             if not pr_apps:
                 c_unknown = True
                 missing_gate_count += 1
@@ -2095,6 +2114,12 @@ def evaluate_contradiction_resolution(
                 c_findings.append("missing_approval")
             else:
                 ap, ap_unsealed, ap_forged = pr_apps[0]
+                ap_dt = parse_iso_utc(ap["recorded_at_utc"], f"approval.{red_cid}.recorded_at_utc")
+                if ap_dt < pr_dt or ap_dt < cf_dt:
+                    c_blocked = True
+                    refusals.append("out_of_order_lifecycle_timestamp_refused")
+                    contradictions.append(f"approval_before_proposal_or_conflict:{red_cid}")
+                    c_findings.append("approval_before_proposal_or_conflict")
                 if ap_unsealed:
                     unsealed_record_count += 1
                     c_unknown = True
@@ -2149,6 +2174,12 @@ def evaluate_contradiction_resolution(
                     refusals.append("ambiguous_multiple_executions_refused")
                     contradictions.append(f"multiple_executions:{red_cid}")
                 ex, ex_unsealed, ex_forged = cf_execs[0]
+                ex_dt = parse_iso_utc(ex["recorded_at_utc"], f"execution.{red_cid}.recorded_at_utc")
+                if ex_dt < cf_dt or ex_dt < pr_dt or (ap_dt is not None and ex_dt < ap_dt):
+                    c_blocked = True
+                    refusals.append("out_of_order_lifecycle_timestamp_refused")
+                    contradictions.append(f"execution_before_prior_stage:{red_cid}")
+                    c_findings.append("execution_before_prior_stage")
                 if ex_unsealed:
                     unsealed_record_count += 1
                     c_unknown = True
@@ -2331,6 +2362,11 @@ def evaluate_contradiction_resolution(
                 promoted = ex["promoted"]
                 escalated = ex["escalated_to_human"]
 
+                if promoted and escalated:
+                    c_blocked = True
+                    refusals.append("contradictory_execution_flags_refused")
+                    contradictions.append(f"escalated_and_promoted_contradiction:{red_cid}")
+                    c_findings.append("escalated_and_promoted_contradiction")
                 if promoted and not relint_passed:
                     force_promote_blocked_count += 1
                     c_blocked = True
@@ -2616,6 +2652,17 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
             raise ContradictionResolverFailure("invariant_violation", "conflict_audit invariant violated")
         if ca["conflict_id"] in seen_cids:
             raise ContradictionResolverFailure("rederivation_mismatch", "duplicate conflict_id in conflict_audits")
+        if ca["promoted"] and ca["escalated_to_human"]:
+            if (
+                ca["status"] == "resolved"
+                or verdict == "resolution_complete_verified"
+                or report["promotion_eligible"] is True
+                or not report["contradictions"]
+            ):
+                raise ContradictionResolverFailure(
+                    "rederivation_mismatch",
+                    "contradictory escalated_to_human=true and promoted=true must be named and never complete/promoted",
+                )
         seen_cids.add(ca["conflict_id"])
         st_counts[ca["status"]] += 1
         skip_cnt += len(ca["skipped_block_ids"])

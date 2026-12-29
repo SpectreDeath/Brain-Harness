@@ -2450,7 +2450,8 @@
         "guided-tour-coverage",
         "skill-trigger-eval",
         "claim-citation-audit",
-        "knowledge-lifecycle"
+        "knowledge-lifecycle",
+        "contradiction-resolver"
       ],
       "domain_tags": [
         "portal",
@@ -16468,5 +16469,5 @@
       }
     }
   ],
-  "landscape_sha256": "a6ce5cbd2c6f237a642bf367237b8262cced29628fcc6418cd8cd2bdea6b0185"
+  "landscape_sha256": "fefb2e04563e0d461255aa4cebf28bdf58302cf50cd76cee13361bb0ab031375"
 }

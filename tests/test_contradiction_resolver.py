@@ -188,6 +188,28 @@ def test_honest_complete_merge_shuffle_and_floor_policy() -> None:
         claim_a=b_fl["conflicts"][0]["claim_a"], claim_b=b_fl["conflicts"][0]["claim_b"],
         pre_edit_blocks=b_fl["conflicts"][0]["pre_edit_blocks"],
     )
+    pr_fl = b_fl["edit_proposals"][0]
+    b_fl["edit_proposals"][0] = cr.build_edit_proposal(
+        proposal_id=pr_fl["proposal_id"], run_id=pr_fl["run_id"], conflict_id=pr_fl["conflict_id"],
+        page_id=pr_fl["page_id"], recorded_at_utc=AS_OF, bound_page_digest=pr_fl["bound_page_digest"],
+        block_edits=pr_fl["block_edits"], removed_sentences=pr_fl["removed_sentences"],
+    )
+    ap_fl = b_fl["approvals"][0]
+    b_fl["approvals"][0] = cr.build_approval_record(
+        approval_id=ap_fl["approval_id"], run_id=ap_fl["run_id"], proposal_id=ap_fl["proposal_id"],
+        conflict_id=ap_fl["conflict_id"], page_id=ap_fl["page_id"], approver_id=ap_fl["approver_id"],
+        recorded_at_utc=AS_OF, approved_page_digest=ap_fl["approved_page_digest"],
+        approved_block_edits=ap_fl["approved_block_edits"],
+    )
+    ex_fl = b_fl["executions"][0]
+    b_fl["executions"][0] = cr.build_execution_record(
+        execution_id=ex_fl["execution_id"], run_id=ex_fl["run_id"], conflict_id=ex_fl["conflict_id"],
+        proposal_id=ex_fl["proposal_id"], approval_id=ex_fl["approval_id"], page_id=ex_fl["page_id"],
+        recorded_at_utc=AS_OF, pre_write_snapshot_digest=ex_fl["pre_write_snapshot_digest"],
+        post_edit_blocks=ex_fl["post_edit_blocks"],
+        relint_attempts=[_mk_attempt(ex_fl["post_edit_digest"], 1, True, "Clean re-lint passed for page-1.", AS_OF)],
+        rollback_performed=False, promoted=True, escalated_to_human=False,
+    )
     rep_fl = cr.evaluate_contradiction_resolution(**b_fl, policy=pol_floor)
     assert rep_fl["verdict"] == "resolution_complete_verified"
 
@@ -696,3 +718,189 @@ def test_inventory_completeness_and_metamorphic_probes() -> None:
     assert cr.verify_contradiction_resolution(rep_ok)["verification_mode"] == "unverifiable_no_source_records"
     assert cr.export_contradiction_resolver_kg_triples(rep_ok)["export_verification"] == "seal_and_shape_only_not_source_rederived"
     assert json.loads(cr.canonical_json(rep_ok))["absence_claimable"] is False
+
+
+def test_item0_synthadoc3_residuals_and_benign_controls() -> None:
+    """Permanent negative tests for Synthadoc #3 residuals (approval order, flag contradiction, identical provenance, corpuswide scope) + benign controls."""
+    # 1. Approval / proposal / execution timestamp order must chain conflict <= proposal <= approval <= execution.
+    b_ap_early = _complete_bundle()
+    ap_orig = b_ap_early["approvals"][0]
+    b_ap_early["approvals"][0] = cr.build_approval_record(
+        approval_id=ap_orig["approval_id"],
+        run_id=ap_orig["run_id"],
+        proposal_id=ap_orig["proposal_id"],
+        conflict_id=ap_orig["conflict_id"],
+        page_id=ap_orig["page_id"],
+        approver_id=ap_orig["approver_id"],
+        recorded_at_utc="2026-12-29T13:20:00Z",  # before conflict/proposal T_1 (13:30)
+        approved_page_digest=ap_orig["approved_page_digest"],
+        approved_block_edits=ap_orig["approved_block_edits"],
+    )
+    rep_ap_early = cr.evaluate_contradiction_resolution(**b_ap_early)
+    assert rep_ap_early["verdict"] != "resolution_complete_verified"
+    assert rep_ap_early["promotion_eligible"] is False
+    assert "out_of_order_lifecycle_timestamp_refused" in rep_ap_early["refusals"]
+    assert any("approval_before_proposal_or_conflict" in c for c in rep_ap_early["contradictions"])
+    # Verify + KG + projections preserve the blocked verdict when re-derived.
+    assert cr.verify_contradiction_resolution(rep_ap_early, **b_ap_early)["verified"] is True
+    kg_early = cr.export_contradiction_resolver_kg_triples(rep_ap_early, verify_source=b_ap_early)
+    assert kg_early["verdict"] == "blocked_resolution_violation"
+    assert cr.project_to_portal_hub(rep_ap_early, verify_source=b_ap_early)["promotion_gate_passed"] is False
+
+    # Proposal before conflict (re-sealed).
+    b_pr_early = _complete_bundle()
+    pr_orig = b_pr_early["edit_proposals"][0]
+    b_pr_early["edit_proposals"][0] = cr.build_edit_proposal(
+        proposal_id=pr_orig["proposal_id"],
+        run_id=pr_orig["run_id"],
+        conflict_id=pr_orig["conflict_id"],
+        page_id=pr_orig["page_id"],
+        recorded_at_utc="2026-12-29T13:25:00Z",  # before conflict T_1 (13:30)
+        bound_page_digest=pr_orig["bound_page_digest"],
+        block_edits=pr_orig["block_edits"],
+        removed_sentences=pr_orig["removed_sentences"],
+    )
+    rep_pr_early = cr.evaluate_contradiction_resolution(**b_pr_early)
+    assert rep_pr_early["verdict"] == "blocked_resolution_violation"
+    assert rep_pr_early["promotion_eligible"] is False
+    assert any("proposal_before_conflict" in c for c in rep_pr_early["contradictions"])
+
+    # Execution before approval (re-sealed).
+    b_ex_early = _complete_bundle()
+    ex_orig = b_ex_early["executions"][0]
+    b_ex_early["executions"][0] = cr.build_execution_record(
+        execution_id=ex_orig["execution_id"],
+        run_id=ex_orig["run_id"],
+        conflict_id=ex_orig["conflict_id"],
+        proposal_id=ex_orig["proposal_id"],
+        approval_id=ex_orig["approval_id"],
+        page_id=ex_orig["page_id"],
+        recorded_at_utc="2026-12-29T13:32:00Z",  # before approval T_2 (13:35)
+        pre_write_snapshot_digest=ex_orig["pre_write_snapshot_digest"],
+        post_edit_blocks=ex_orig["post_edit_blocks"],
+        relint_attempts=ex_orig["relint_attempts"],
+        promoted=True,
+    )
+    rep_ex_early = cr.evaluate_contradiction_resolution(**b_ex_early)
+    assert rep_ex_early["verdict"] == "blocked_resolution_violation"
+    assert rep_ex_early["promotion_eligible"] is False
+    assert any("execution_before_prior_stage" in c for c in rep_ex_early["contradictions"])
+
+    # Benign control: honestly ordered conflict <= proposal <= approval <= execution still completes.
+    rep_benign_order = cr.evaluate_contradiction_resolution(**_complete_bundle())
+    assert rep_benign_order["verdict"] == "resolution_complete_verified"
+    assert rep_benign_order["promotion_eligible"] is True
+
+    # 2. Mutually exclusive escalated_to_human + promoted contradiction.
+    b_both_flags = _complete_bundle()
+    ex_o = b_both_flags["executions"][0]
+    b_both_flags["executions"][0] = cr.build_execution_record(
+        execution_id=ex_o["execution_id"],
+        run_id=ex_o["run_id"],
+        conflict_id=ex_o["conflict_id"],
+        proposal_id=ex_o["proposal_id"],
+        approval_id=ex_o["approval_id"],
+        page_id=ex_o["page_id"],
+        recorded_at_utc=ex_o["recorded_at_utc"],
+        pre_write_snapshot_digest=ex_o["pre_write_snapshot_digest"],
+        post_edit_blocks=ex_o["post_edit_blocks"],
+        relint_attempts=ex_o["relint_attempts"],
+        promoted=True,
+        escalated_to_human=True,
+    )
+    rep_both_flags = cr.evaluate_contradiction_resolution(**b_both_flags)
+    assert rep_both_flags["verdict"] == "blocked_resolution_violation"
+    assert rep_both_flags["promotion_eligible"] is False
+    assert "contradictory_execution_flags_refused" in rep_both_flags["refusals"]
+    assert any("escalated_and_promoted_contradiction" in c for c in rep_both_flags["contradictions"])
+    # Honest blocked report verifies, while a forged clean report with both flags is rejected.
+    assert cr.verify_contradiction_resolution(rep_both_flags, **b_both_flags)["verified"] is True
+    forged_clean = copy.deepcopy(rep_benign_order)
+    forged_clean["conflict_audits"][0]["promoted"] = True
+    forged_clean["conflict_audits"][0]["escalated_to_human"] = True
+    forged_clean["evaluation_seal"] = cr.compute_evaluation_seal(forged_clean)
+    with pytest.raises(cr.ContradictionResolverFailure):
+        cr.verify_contradiction_resolution(forged_clean)
+
+    # Benign controls: escalated-only and promoted-only still read as themselves.
+    b_esc_only = _complete_bundle()
+    ex_e = b_esc_only["executions"][0]
+    post_dig = ex_e["post_edit_digest"]
+    b_esc_only["executions"][0] = cr.build_execution_record(
+        execution_id=ex_e["execution_id"],
+        run_id=ex_e["run_id"],
+        conflict_id=ex_e["conflict_id"],
+        proposal_id=ex_e["proposal_id"],
+        approval_id=ex_e["approval_id"],
+        page_id=ex_e["page_id"],
+        recorded_at_utc=ex_e["recorded_at_utc"],
+        pre_write_snapshot_digest=ex_e["pre_write_snapshot_digest"],
+        post_edit_blocks=ex_e["post_edit_blocks"],
+        relint_attempts=[_mk_attempt(post_dig, 1, False, "Re-lint failed; escalating.", T_3)],
+        promoted=False,
+        escalated_to_human=True,
+    )
+    rep_esc_only = cr.evaluate_contradiction_resolution(**b_esc_only)
+    assert rep_esc_only["verdict"] == "resolution_partial"
+    assert rep_esc_only["conflict_audits"][0]["status"] == "escalated"
+    assert rep_esc_only["conflict_audits"][0]["escalated_to_human"] is True
+    assert rep_esc_only["conflict_audits"][0]["promoted"] is False
+    assert rep_benign_order["conflict_audits"][0]["promoted"] is True
+    assert rep_benign_order["conflict_audits"][0]["escalated_to_human"] is False
+
+    # 3. Identical provenance (same source_id + source_line) for opposing claims.
+    b_same_prov = _complete_bundle()
+    cf_o = b_same_prov["conflicts"][0]
+    b_same_prov["conflicts"][0] = cr.build_conflict_record(
+        conflict_id=cf_o["conflict_id"],
+        run_id=cf_o["run_id"],
+        page_id=cf_o["page_id"],
+        recorded_at_utc=cf_o["recorded_at_utc"],
+        page_status=cf_o["page_status"],
+        claim_a={"claim_id": "cl-a", "text": "Subject-1 defaults to strict mode.", "source_id": "src-1", "source_line": 10},
+        claim_b={"claim_id": "cl-b", "text": "Subject-1 defaults to lenient mode.", "source_id": "SRC-1", "source_line": 10},
+        pre_edit_blocks=cf_o["pre_edit_blocks"],
+    )
+    rep_same_prov = cr.evaluate_contradiction_resolution(**b_same_prov)
+    assert rep_same_prov["verdict"] == "blocked_resolution_violation"
+    assert rep_same_prov["promotion_eligible"] is False
+    assert "identical_claim_provenance_refused" in rep_same_prov["refusals"]
+    assert any("identical_claim_provenance" in c for c in rep_same_prov["contradictions"])
+
+    # Benign control: distinct source_id or distinct source_line still passes.
+    b_diff_line = _complete_bundle()
+    cf_d = b_diff_line["conflicts"][0]
+    b_diff_line["conflicts"][0] = cr.build_conflict_record(
+        conflict_id=cf_d["conflict_id"],
+        run_id=cf_d["run_id"],
+        page_id=cf_d["page_id"],
+        recorded_at_utc=cf_d["recorded_at_utc"],
+        page_status=cf_d["page_status"],
+        claim_a={"claim_id": "cl-a", "text": "Subject-1 defaults to strict mode.", "source_id": "src-1", "source_line": 10},
+        claim_b={"claim_id": "cl-b", "text": "Subject-1 defaults to lenient mode.", "source_id": "src-1", "source_line": 11},
+        pre_edit_blocks=cf_d["pre_edit_blocks"],
+    )
+    assert cr.evaluate_contradiction_resolution(**b_diff_line)["verdict"] == "resolution_complete_verified"
+
+    # 4. declared_scope: corpuswide on 1-conflict author-declared inventory (no reference inventory) must block.
+    b_corpus_unver = _complete_bundle()
+    rep_corpus_unver = cr.evaluate_contradiction_resolution(**b_corpus_unver, declared_scope="corpuswide")
+    assert rep_corpus_unver["verdict"] == "blocked_resolution_violation"
+    assert rep_corpus_unver["promotion_eligible"] is False
+    assert "unverified_whole_scope_claim_refused" in rep_corpus_unver["refusals"]
+    assert "unverified_whole_scope_without_reference_inventory" in rep_corpus_unver["contradictions"]
+
+    # Benign control: honest corpus inventory backed by matching reference_inventory still completes.
+    b_corpus_ok = _complete_bundle()
+    ref_inv = cr.build_page_inventory(
+        inventory_id="ref-inv-cr1",
+        run_id="run-cr1",
+        recorded_at_utc=T_1,
+        expected_page_ids=["page-1"],
+        declared_total_pages=1,
+        declared_total_conflicts=1,
+        declared_max_relint_attempts=3,
+    )
+    rep_corpus_ok = cr.evaluate_contradiction_resolution(**b_corpus_ok, reference_inventory=ref_inv, declared_scope="corpuswide")
+    assert rep_corpus_ok["verdict"] == "resolution_complete_verified"
+    assert rep_corpus_ok["promotion_eligible"] is True

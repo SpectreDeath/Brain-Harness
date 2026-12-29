@@ -712,3 +712,41 @@ def test_item0_negated_and_ambiguous_cue_polarity() -> None:
     assert rep_ok["verdict"] == "routing_verified_complete"
     assert rep_ok["promotion_eligible"] is True
 
+
+def test_item0_negated_cue_synonyms_and_unlisted_negator_shape() -> None:
+    """Named cessation synonyms plus unlisted negating/inhibitory verb shapes never route complete + promote."""
+    synonym_and_shape_requests = [
+        "Cease audit schema for Subject-A.",
+        "Suspend audit schema for Subject-A.",
+        "Halt audit schema for Subject-A.",
+        "Quit audit schema for Subject-A.",
+        "Discontinue audit schema for Subject-A.",
+        # Unlisted / open-class inhibitory or unknown pre-cue verb shapes:
+        "Scupper audit schema for Subject-A.",
+        "Thwart audit schema for Subject-A.",
+        "Mothball audit schema for Subject-A.",
+        "Disengage audit schema for Subject-A.",
+        "Deactivate audit schema for Subject-A.",
+    ]
+    for req in synonym_and_shape_requests:
+        b = _complete_bundle()
+        b["cases"][0] = _case("st-1", request_text=req, declared_trigger_label="should_trigger")
+        rep = ste.evaluate_skill_trigger_audit(**b)
+        assert rep["verdict"] != "routing_verified_complete", req
+        assert rep["promotion_eligible"] is False, req
+        assert rep["caveats"], req
+        assert rep["case_audits"][0]["outcome"] != "tp", req
+        assert "label_contradicts_shape_refused" in rep["refusals"], req
+
+    # Benign controls: unnegated cue forms still trigger and complete.
+    for ok_req in (
+        "audit schema for Subject-A.",
+        "Please audit schema for Subject-A.",
+        "Can you run audit schema for Subject-A?",
+    ):
+        b_ok = _complete_bundle()
+        b_ok["cases"][0] = _case("st-1", request_text=ok_req, declared_trigger_label="should_trigger")
+        rep_ok = ste.evaluate_skill_trigger_audit(**b_ok)
+        assert rep_ok["verdict"] == "routing_verified_complete", ok_req
+        assert rep_ok["promotion_eligible"] is True, ok_req
+
