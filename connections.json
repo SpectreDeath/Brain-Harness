@@ -1,7 +1,7 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 106,
+  "connection_count": 107,
   "updated_at_utc": "2026-12-28T15:00:00Z",
   "roots": [],
   "connections": [
@@ -425,6 +425,16 @@
       "description": "Bound fixture harness-portal-hub/fixtures/compression_fidelity_manifest.json",
       "expected_sha256": "aeeebd2fae6139defcafb387180a59fb93bd6b70e878c5755eda543c010af935",
       "bound_at_utc": "2026-12-28T17:00:00Z"
+    },
+    {
+      "name": "portal-hub-contradiction-resolver-manifest-json",
+      "ref": "conn:portal-hub-contradiction-resolver-manifest-json",
+      "kind": "json",
+      "path": "harness-portal-hub/fixtures/contradiction_resolver_manifest.json",
+      "expected_sha256": "898e6f4de2850956c2fe7ca55494fac2a253a5098e01f2ad6b1ab230c96cf026",
+      "read_only": true,
+      "bound_at_utc": "2026-12-29T14:00:00Z",
+      "description": "Synthadoc #3 synthetic generic-label contradiction resolver manifest (8 cases across portal_hub, model_gateway, and policy_compile surfaces)."
     },
     {
       "name": "portal-hub-default-manifest-json",

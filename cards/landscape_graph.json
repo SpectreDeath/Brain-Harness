@@ -9150,6 +9150,17 @@
       ]
     },
     {
+      "recipe_id": "contradiction_resolver_kg_chain",
+      "path": "recipes/contradiction_resolver_kg_chain.json",
+      "description": "Evaluate offline contradiction resolution edits (per-block include/skip proposals bound to page/block digests, exact approval matching, no sentence loss, heading preservation, duplicate-section merges, human-reviewed/active protection, bounded re-lint with snapshot/rollback) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-portal-hub",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
       "recipe_id": "conversation_reflection_ontology_loop",
       "path": "recipes/conversation_reflection_ontology_loop.json",
       "description": "Snap together Mind Artifact Miner (read-only conversations .db/.pb miner + timeline + Questio gate), Portal-Hub, Data Lakehouse FK discovery, Data-Viz conversation EDA & charts, Repo Distiller trajectory/KI staging, Memory Graph Ebbinghaus/traps, Self-Evolution Compass R3, Knowledge Graph fusion, and Ontology Spider (.dialog + SHACL-AF + PROV-O + bi-temporal).",
@@ -16457,5 +16468,5 @@
       }
     }
   ],
-  "landscape_sha256": "c311159f7475e44610692db19fec04daa7c4a1cab76545a91c24736fcdefffe8"
+  "landscape_sha256": "a6ce5cbd2c6f237a642bf367237b8262cced29628fcc6418cd8cd2bdea6b0185"
 }

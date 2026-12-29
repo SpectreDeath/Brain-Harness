@@ -1,0 +1,1199 @@
+{
+  "schema": "portal_core.contradiction_resolver_manifest/1",
+  "case_id": "Case-ContradictionResolver-1",
+  "as_of_utc": "2026-12-29T14:00:00Z",
+  "node_id": "repo-a1",
+  "notes": "Synthetic generic fixture for Synthadoc #3 contradiction resolver (offline records only, zero external code/text).",
+  "cases": [
+    {
+      "run_id": "run-a-complete-resolved",
+      "surface": "portal_hub",
+      "page_inventory": {
+        "schema": "contradiction_resolver.page_inventory/1",
+        "inventory_id": "inv-run-a-complete-resolved",
+        "run_id": "run-a-complete-resolved",
+        "recorded_at_utc": "2026-12-29T13:30:00Z",
+        "expected_page_ids": [
+          "page-1"
+        ],
+        "declared_block_kinds": [
+          "code",
+          "heading",
+          "list",
+          "paragraph",
+          "quote",
+          "table"
+        ],
+        "declared_edit_actions": [
+          "include",
+          "skip"
+        ],
+        "declared_total_pages": 1,
+        "declared_total_conflicts": 1,
+        "declared_max_relint_attempts": 3,
+        "page_inventory_seal": "crpi:36d047dac0535754fa3543806d1f7090ba0689272b5381fda78cc097d50efff6"
+      },
+      "conflicts": [
+        {
+          "schema": "contradiction_resolver.conflict/1",
+          "conflict_id": "cf-a",
+          "run_id": "run-a-complete-resolved",
+          "page_id": "page-1",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "page_status": "contradicted",
+          "human_reviewed": false,
+          "auto_resolve_requested": false,
+          "excluded_from_clean_retrieval": true,
+          "page_digest": "sha256:ba339f2fc3839d7c1463fad0fe92f6496946240557e3069ef5e1352ceb48b87c",
+          "claim_a": {
+            "claim_id": "cl-a",
+            "text": "Subject-1 defaults to strict validation mode.",
+            "source_id": "src-1",
+            "source_line": 12
+          },
+          "claim_b": {
+            "claim_id": "cl-b",
+            "text": "Subject-1 defaults to lenient validation mode.",
+            "source_id": "src-2",
+            "source_line": 27
+          },
+          "pre_edit_blocks": [
+            {
+              "block_id": "blk-1",
+              "block_kind": "paragraph",
+              "heading": "Overview",
+              "text": "Subject-1 runs offline checks. Each run writes a sealed receipt."
+            },
+            {
+              "block_id": "blk-2",
+              "block_kind": "paragraph",
+              "heading": "Notes",
+              "text": "Case-A preserves both conflicting claims with source lines."
+            }
+          ],
+          "expected_block_count": 2,
+          "expected_sentence_count": 3,
+          "expected_heading_count": 2,
+          "conflict_seal": "crcf:2864988e4cdba68a957e43a9d9797d7e3b8d15bbebbf83aef32c62a1d0b38fbc"
+        }
+      ],
+      "edit_proposals": [
+        {
+          "schema": "contradiction_resolver.edit_proposal/1",
+          "proposal_id": "pr-a",
+          "run_id": "run-a-complete-resolved",
+          "conflict_id": "cf-a",
+          "page_id": "page-1",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "bound_page_digest": "sha256:ba339f2fc3839d7c1463fad0fe92f6496946240557e3069ef5e1352ceb48b87c",
+          "block_edits": [
+            {
+              "block_id": "blk-1",
+              "action": "include",
+              "reason": "Include verified overview block.",
+              "target_block_digest": "sha256:19e94b62303852f53e7f8ef496f359f69282e46fb0b54025e4126cadb524aa8d"
+            },
+            {
+              "block_id": "blk-2",
+              "action": "include",
+              "reason": "Include verified notes block.",
+              "target_block_digest": "sha256:30129d3b19cb56a55a320d39fbf92d7226cbbe178cdc6616d3786b40fe1b9b2c"
+            }
+          ],
+          "removed_sentences": [],
+          "proposal_seal": "crep:3bfcc442fa757226664902b18afc940f9676d324bcf826ae57fd7581a5254eb4"
+        }
+      ],
+      "approvals": [
+        {
+          "schema": "contradiction_resolver.approval/1",
+          "approval_id": "ap-a",
+          "run_id": "run-a-complete-resolved",
+          "proposal_id": "pr-a",
+          "conflict_id": "cf-a",
+          "page_id": "page-1",
+          "approver_id": "reviewer-1",
+          "recorded_at_utc": "2026-12-29T13:35:00Z",
+          "approved_page_digest": "sha256:ba339f2fc3839d7c1463fad0fe92f6496946240557e3069ef5e1352ceb48b87c",
+          "approved_block_edits": [
+            {
+              "block_id": "blk-1",
+              "action": "include",
+              "target_block_digest": "sha256:19e94b62303852f53e7f8ef496f359f69282e46fb0b54025e4126cadb524aa8d"
+            },
+            {
+              "block_id": "blk-2",
+              "action": "include",
+              "target_block_digest": "sha256:30129d3b19cb56a55a320d39fbf92d7226cbbe178cdc6616d3786b40fe1b9b2c"
+            }
+          ],
+          "approval_seal": "crap:678cc9b0f846abdfda4773d77605bd6aa28169d5527e1589a4537695d424ed06"
+        }
+      ],
+      "executions": [
+        {
+          "schema": "contradiction_resolver.execution/1",
+          "execution_id": "ex-a",
+          "run_id": "run-a-complete-resolved",
+          "conflict_id": "cf-a",
+          "proposal_id": "pr-a",
+          "approval_id": "ap-a",
+          "page_id": "page-1",
+          "recorded_at_utc": "2026-12-29T13:40:00Z",
+          "pre_write_snapshot_digest": "sha256:ba339f2fc3839d7c1463fad0fe92f6496946240557e3069ef5e1352ceb48b87c",
+          "post_edit_blocks": [
+            {
+              "block_id": "blk-1",
+              "block_kind": "paragraph",
+              "heading": "Overview",
+              "text": "Subject-1 runs offline checks. Each run writes a sealed receipt."
+            },
+            {
+              "block_id": "blk-2",
+              "block_kind": "paragraph",
+              "heading": "Notes",
+              "text": "Case-A preserves both conflicting claims with source lines."
+            }
+          ],
+          "post_edit_digest": "sha256:ba339f2fc3839d7c1463fad0fe92f6496946240557e3069ef5e1352ceb48b87c",
+          "relint_attempts": [
+            {
+              "attempt_num": 1,
+              "lint_passed": true,
+              "lint_digest": "sha256:5a159d8e3fe7b9f15dc15fecf2f69c34388977611527d44b8afd04c55618838e",
+              "evidence_text": "Clean re-lint passed for page-1.",
+              "recorded_at_utc": "2026-12-29T13:40:00Z"
+            }
+          ],
+          "rollback_performed": false,
+          "promoted": true,
+          "escalated_to_human": false,
+          "execution_seal": "crex:4d6a7ec743ae2b36dd926ebd1df057a91caae4fc260622b0d48f45fa2e5b8ea4"
+        }
+      ]
+    },
+    {
+      "run_id": "run-b-complete-section-merge",
+      "surface": "model_gateway",
+      "page_inventory": {
+        "schema": "contradiction_resolver.page_inventory/1",
+        "inventory_id": "inv-run-b-complete-section-merge",
+        "run_id": "run-b-complete-section-merge",
+        "recorded_at_utc": "2026-12-29T13:30:00Z",
+        "expected_page_ids": [
+          "page-2"
+        ],
+        "declared_block_kinds": [
+          "code",
+          "heading",
+          "list",
+          "paragraph",
+          "quote",
+          "table"
+        ],
+        "declared_edit_actions": [
+          "include",
+          "skip"
+        ],
+        "declared_total_pages": 1,
+        "declared_total_conflicts": 1,
+        "declared_max_relint_attempts": 3,
+        "page_inventory_seal": "crpi:79ce06ca04f258f4da66af2d0565dc203e184b01dc66a8169b1cc4cf3143568f"
+      },
+      "conflicts": [
+        {
+          "schema": "contradiction_resolver.conflict/1",
+          "conflict_id": "cf-b",
+          "run_id": "run-b-complete-section-merge",
+          "page_id": "page-2",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "page_status": "contradicted",
+          "human_reviewed": false,
+          "auto_resolve_requested": false,
+          "excluded_from_clean_retrieval": true,
+          "page_digest": "sha256:41a361db443b3903d9fe32b5d2d3a81740c69db01eed1096652bb6800d370e1c",
+          "claim_a": {
+            "claim_id": "cl-a",
+            "text": "Subject-1 defaults to strict validation mode.",
+            "source_id": "src-1",
+            "source_line": 12
+          },
+          "claim_b": {
+            "claim_id": "cl-b",
+            "text": "Subject-1 defaults to lenient validation mode.",
+            "source_id": "src-2",
+            "source_line": 27
+          },
+          "pre_edit_blocks": [
+            {
+              "block_id": "blk-1",
+              "block_kind": "paragraph",
+              "heading": "Summary",
+              "text": "First sentence from section A."
+            },
+            {
+              "block_id": "blk-2",
+              "block_kind": "paragraph",
+              "heading": "Summary",
+              "text": "Second sentence from section B."
+            }
+          ],
+          "expected_block_count": 2,
+          "expected_sentence_count": 2,
+          "expected_heading_count": 1,
+          "conflict_seal": "crcf:13a038c202621c254f78ae4cd2efa8761790c49da47de08f026097bb64fcb6b8"
+        }
+      ],
+      "edit_proposals": [
+        {
+          "schema": "contradiction_resolver.edit_proposal/1",
+          "proposal_id": "pr-b",
+          "run_id": "run-b-complete-section-merge",
+          "conflict_id": "cf-b",
+          "page_id": "page-2",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "bound_page_digest": "sha256:41a361db443b3903d9fe32b5d2d3a81740c69db01eed1096652bb6800d370e1c",
+          "block_edits": [
+            {
+              "block_id": "blk-1",
+              "action": "include",
+              "reason": "Include merged section A.",
+              "target_block_digest": "sha256:2e4004f4482af748695be9a124fe6d71e405ce21ad751d7957f407dfe5fb06d6"
+            },
+            {
+              "block_id": "blk-2",
+              "action": "include",
+              "reason": "Include merged section B.",
+              "target_block_digest": "sha256:cf59dbc8609c6dd6f5aa4ae9a4497a2e764a332067504db1b410aca602236600"
+            }
+          ],
+          "removed_sentences": [],
+          "proposal_seal": "crep:89f1bc088e839cc099ad9677e29cdbaf1e09020a80f760dd20e65d2cc902c04e"
+        }
+      ],
+      "approvals": [
+        {
+          "schema": "contradiction_resolver.approval/1",
+          "approval_id": "ap-b",
+          "run_id": "run-b-complete-section-merge",
+          "proposal_id": "pr-b",
+          "conflict_id": "cf-b",
+          "page_id": "page-2",
+          "approver_id": "reviewer-1",
+          "recorded_at_utc": "2026-12-29T13:35:00Z",
+          "approved_page_digest": "sha256:41a361db443b3903d9fe32b5d2d3a81740c69db01eed1096652bb6800d370e1c",
+          "approved_block_edits": [
+            {
+              "block_id": "blk-1",
+              "action": "include",
+              "target_block_digest": "sha256:2e4004f4482af748695be9a124fe6d71e405ce21ad751d7957f407dfe5fb06d6"
+            },
+            {
+              "block_id": "blk-2",
+              "action": "include",
+              "target_block_digest": "sha256:cf59dbc8609c6dd6f5aa4ae9a4497a2e764a332067504db1b410aca602236600"
+            }
+          ],
+          "approval_seal": "crap:49ee373ead5fcab4065dee56086cb42def38f3c35cfe54e048c827fd85edb307"
+        }
+      ],
+      "executions": [
+        {
+          "schema": "contradiction_resolver.execution/1",
+          "execution_id": "ex-b",
+          "run_id": "run-b-complete-section-merge",
+          "conflict_id": "cf-b",
+          "proposal_id": "pr-b",
+          "approval_id": "ap-b",
+          "page_id": "page-2",
+          "recorded_at_utc": "2026-12-29T13:40:00Z",
+          "pre_write_snapshot_digest": "sha256:41a361db443b3903d9fe32b5d2d3a81740c69db01eed1096652bb6800d370e1c",
+          "post_edit_blocks": [
+            {
+              "block_id": "blk-1",
+              "block_kind": "paragraph",
+              "heading": "Summary",
+              "text": "First sentence from section A. Second sentence from section B."
+            }
+          ],
+          "post_edit_digest": "sha256:149688d4c32bb11503573ef9932a99a616e900584c0aef7c037655ea7726ce18",
+          "relint_attempts": [
+            {
+              "attempt_num": 1,
+              "lint_passed": true,
+              "lint_digest": "sha256:a03917f9cf7bfffe55acfb3d8fe5ae81d1a628aa2b0bb3f63c4da7d77305358e",
+              "evidence_text": "Merged section re-lint passed cleanly.",
+              "recorded_at_utc": "2026-12-29T13:40:00Z"
+            }
+          ],
+          "rollback_performed": false,
+          "promoted": true,
+          "escalated_to_human": false,
+          "execution_seal": "crex:87c542d8b27c756138e88406a35b8c3549b820ea5827d27d895768e657bc8d61"
+        }
+      ]
+    },
+    {
+      "run_id": "run-c-partial-skipped-block",
+      "surface": "portal_hub",
+      "page_inventory": {
+        "schema": "contradiction_resolver.page_inventory/1",
+        "inventory_id": "inv-run-c-partial-skipped-block",
+        "run_id": "run-c-partial-skipped-block",
+        "recorded_at_utc": "2026-12-29T13:30:00Z",
+        "expected_page_ids": [
+          "page-3"
+        ],
+        "declared_block_kinds": [
+          "code",
+          "heading",
+          "list",
+          "paragraph",
+          "quote",
+          "table"
+        ],
+        "declared_edit_actions": [
+          "include",
+          "skip"
+        ],
+        "declared_total_pages": 1,
+        "declared_total_conflicts": 1,
+        "declared_max_relint_attempts": 3,
+        "page_inventory_seal": "crpi:49e0d475ac59fd6e5dee1f01173acc46a0912976d277a827e46256efd6f01e5d"
+      },
+      "conflicts": [
+        {
+          "schema": "contradiction_resolver.conflict/1",
+          "conflict_id": "cf-c",
+          "run_id": "run-c-partial-skipped-block",
+          "page_id": "page-3",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "page_status": "contradicted",
+          "human_reviewed": false,
+          "auto_resolve_requested": false,
+          "excluded_from_clean_retrieval": true,
+          "page_digest": "sha256:ba339f2fc3839d7c1463fad0fe92f6496946240557e3069ef5e1352ceb48b87c",
+          "claim_a": {
+            "claim_id": "cl-a",
+            "text": "Subject-1 defaults to strict validation mode.",
+            "source_id": "src-1",
+            "source_line": 12
+          },
+          "claim_b": {
+            "claim_id": "cl-b",
+            "text": "Subject-1 defaults to lenient validation mode.",
+            "source_id": "src-2",
+            "source_line": 27
+          },
+          "pre_edit_blocks": [
+            {
+              "block_id": "blk-1",
+              "block_kind": "paragraph",
+              "heading": "Overview",
+              "text": "Subject-1 runs offline checks. Each run writes a sealed receipt."
+            },
+            {
+              "block_id": "blk-2",
+              "block_kind": "paragraph",
+              "heading": "Notes",
+              "text": "Case-A preserves both conflicting claims with source lines."
+            }
+          ],
+          "expected_block_count": 2,
+          "expected_sentence_count": 3,
+          "expected_heading_count": 2,
+          "conflict_seal": "crcf:89219e69a13f1bd2595a2731a11bac0d54ca783e33b8fbc1ef806380ceb30643"
+        }
+      ],
+      "edit_proposals": [
+        {
+          "schema": "contradiction_resolver.edit_proposal/1",
+          "proposal_id": "pr-c",
+          "run_id": "run-c-partial-skipped-block",
+          "conflict_id": "cf-c",
+          "page_id": "page-3",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "bound_page_digest": "sha256:ba339f2fc3839d7c1463fad0fe92f6496946240557e3069ef5e1352ceb48b87c",
+          "block_edits": [
+            {
+              "block_id": "blk-1",
+              "action": "include",
+              "reason": "Include overview block.",
+              "target_block_digest": "sha256:19e94b62303852f53e7f8ef496f359f69282e46fb0b54025e4126cadb524aa8d"
+            },
+            {
+              "block_id": "blk-2",
+              "action": "skip",
+              "reason": "Leave disputed notes block unresolved.",
+              "target_block_digest": "sha256:30129d3b19cb56a55a320d39fbf92d7226cbbe178cdc6616d3786b40fe1b9b2c"
+            }
+          ],
+          "removed_sentences": [],
+          "proposal_seal": "crep:7000eee3e699912472aa4548d7e075a814d89c291cc8e326f1e349d5ca1d2789"
+        }
+      ],
+      "approvals": [
+        {
+          "schema": "contradiction_resolver.approval/1",
+          "approval_id": "ap-c",
+          "run_id": "run-c-partial-skipped-block",
+          "proposal_id": "pr-c",
+          "conflict_id": "cf-c",
+          "page_id": "page-3",
+          "approver_id": "reviewer-2",
+          "recorded_at_utc": "2026-12-29T13:35:00Z",
+          "approved_page_digest": "sha256:ba339f2fc3839d7c1463fad0fe92f6496946240557e3069ef5e1352ceb48b87c",
+          "approved_block_edits": [
+            {
+              "block_id": "blk-1",
+              "action": "include",
+              "target_block_digest": "sha256:19e94b62303852f53e7f8ef496f359f69282e46fb0b54025e4126cadb524aa8d"
+            },
+            {
+              "block_id": "blk-2",
+              "action": "skip",
+              "target_block_digest": "sha256:30129d3b19cb56a55a320d39fbf92d7226cbbe178cdc6616d3786b40fe1b9b2c"
+            }
+          ],
+          "approval_seal": "crap:5f591b8ceb32697c061c0a2f55dcf25e9c330ad9db3b50a39eb78a712a000176"
+        }
+      ],
+      "executions": [
+        {
+          "schema": "contradiction_resolver.execution/1",
+          "execution_id": "ex-c",
+          "run_id": "run-c-partial-skipped-block",
+          "conflict_id": "cf-c",
+          "proposal_id": "pr-c",
+          "approval_id": "ap-c",
+          "page_id": "page-3",
+          "recorded_at_utc": "2026-12-29T13:40:00Z",
+          "pre_write_snapshot_digest": "sha256:ba339f2fc3839d7c1463fad0fe92f6496946240557e3069ef5e1352ceb48b87c",
+          "post_edit_blocks": [
+            {
+              "block_id": "blk-1",
+              "block_kind": "paragraph",
+              "heading": "Overview",
+              "text": "Subject-1 runs offline checks. Each run writes a sealed receipt."
+            },
+            {
+              "block_id": "blk-2",
+              "block_kind": "paragraph",
+              "heading": "Notes",
+              "text": "Case-A preserves both conflicting claims with source lines."
+            }
+          ],
+          "post_edit_digest": "sha256:ba339f2fc3839d7c1463fad0fe92f6496946240557e3069ef5e1352ceb48b87c",
+          "relint_attempts": [
+            {
+              "attempt_num": 1,
+              "lint_passed": true,
+              "lint_digest": "sha256:57866b713391a8ad4630690d005e579412c16836de959f096d4bd1aeaea2cbfb",
+              "evidence_text": "Clean re-lint passed for page-3.",
+              "recorded_at_utc": "2026-12-29T13:40:00Z"
+            }
+          ],
+          "rollback_performed": false,
+          "promoted": false,
+          "escalated_to_human": false,
+          "execution_seal": "crex:8e7563c30697e412bd3e02c7fca24ac865b3b3c90e49e64478d69fbf57b97800"
+        }
+      ]
+    },
+    {
+      "run_id": "run-d-partial-relint-exhausted",
+      "surface": "policy_compile",
+      "page_inventory": {
+        "schema": "contradiction_resolver.page_inventory/1",
+        "inventory_id": "inv-run-d-partial-relint-exhausted",
+        "run_id": "run-d-partial-relint-exhausted",
+        "recorded_at_utc": "2026-12-29T13:30:00Z",
+        "expected_page_ids": [
+          "page-4"
+        ],
+        "declared_block_kinds": [
+          "code",
+          "heading",
+          "list",
+          "paragraph",
+          "quote",
+          "table"
+        ],
+        "declared_edit_actions": [
+          "include",
+          "skip"
+        ],
+        "declared_total_pages": 1,
+        "declared_total_conflicts": 1,
+        "declared_max_relint_attempts": 3,
+        "page_inventory_seal": "crpi:a794b811beaf15abfae87f065d436cb0a1ee03e3699acb6f8fb9e8d9886b35e8"
+      },
+      "conflicts": [
+        {
+          "schema": "contradiction_resolver.conflict/1",
+          "conflict_id": "cf-d",
+          "run_id": "run-d-partial-relint-exhausted",
+          "page_id": "page-4",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "page_status": "contradicted",
+          "human_reviewed": false,
+          "auto_resolve_requested": false,
+          "excluded_from_clean_retrieval": true,
+          "page_digest": "sha256:ba339f2fc3839d7c1463fad0fe92f6496946240557e3069ef5e1352ceb48b87c",
+          "claim_a": {
+            "claim_id": "cl-a",
+            "text": "Subject-1 defaults to strict validation mode.",
+            "source_id": "src-1",
+            "source_line": 12
+          },
+          "claim_b": {
+            "claim_id": "cl-b",
+            "text": "Subject-1 defaults to lenient validation mode.",
+            "source_id": "src-2",
+            "source_line": 27
+          },
+          "pre_edit_blocks": [
+            {
+              "block_id": "blk-1",
+              "block_kind": "paragraph",
+              "heading": "Overview",
+              "text": "Subject-1 runs offline checks. Each run writes a sealed receipt."
+            },
+            {
+              "block_id": "blk-2",
+              "block_kind": "paragraph",
+              "heading": "Notes",
+              "text": "Case-A preserves both conflicting claims with source lines."
+            }
+          ],
+          "expected_block_count": 2,
+          "expected_sentence_count": 3,
+          "expected_heading_count": 2,
+          "conflict_seal": "crcf:46b245f72e6fff1398674005f04d63a6d4896d5931b3ed57fd2c28c70e49dffd"
+        }
+      ],
+      "edit_proposals": [
+        {
+          "schema": "contradiction_resolver.edit_proposal/1",
+          "proposal_id": "pr-d",
+          "run_id": "run-d-partial-relint-exhausted",
+          "conflict_id": "cf-d",
+          "page_id": "page-4",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "bound_page_digest": "sha256:ba339f2fc3839d7c1463fad0fe92f6496946240557e3069ef5e1352ceb48b87c",
+          "block_edits": [
+            {
+              "block_id": "blk-1",
+              "action": "include",
+              "reason": "Include overview block.",
+              "target_block_digest": "sha256:19e94b62303852f53e7f8ef496f359f69282e46fb0b54025e4126cadb524aa8d"
+            },
+            {
+              "block_id": "blk-2",
+              "action": "include",
+              "reason": "Include notes block.",
+              "target_block_digest": "sha256:30129d3b19cb56a55a320d39fbf92d7226cbbe178cdc6616d3786b40fe1b9b2c"
+            }
+          ],
+          "removed_sentences": [],
+          "proposal_seal": "crep:e11c27d1217ad132c155023fd11350e4430a47c7cb6db51ebdc8e583aa747900"
+        }
+      ],
+      "approvals": [
+        {
+          "schema": "contradiction_resolver.approval/1",
+          "approval_id": "ap-d",
+          "run_id": "run-d-partial-relint-exhausted",
+          "proposal_id": "pr-d",
+          "conflict_id": "cf-d",
+          "page_id": "page-4",
+          "approver_id": "reviewer-2",
+          "recorded_at_utc": "2026-12-29T13:35:00Z",
+          "approved_page_digest": "sha256:ba339f2fc3839d7c1463fad0fe92f6496946240557e3069ef5e1352ceb48b87c",
+          "approved_block_edits": [
+            {
+              "block_id": "blk-1",
+              "action": "include",
+              "target_block_digest": "sha256:19e94b62303852f53e7f8ef496f359f69282e46fb0b54025e4126cadb524aa8d"
+            },
+            {
+              "block_id": "blk-2",
+              "action": "include",
+              "target_block_digest": "sha256:30129d3b19cb56a55a320d39fbf92d7226cbbe178cdc6616d3786b40fe1b9b2c"
+            }
+          ],
+          "approval_seal": "crap:4d08f9396f4e52693709ff4703d749688343bf39def09abab564f401af1849ce"
+        }
+      ],
+      "executions": [
+        {
+          "schema": "contradiction_resolver.execution/1",
+          "execution_id": "ex-d",
+          "run_id": "run-d-partial-relint-exhausted",
+          "conflict_id": "cf-d",
+          "proposal_id": "pr-d",
+          "approval_id": "ap-d",
+          "page_id": "page-4",
+          "recorded_at_utc": "2026-12-29T13:40:00Z",
+          "pre_write_snapshot_digest": "sha256:ba339f2fc3839d7c1463fad0fe92f6496946240557e3069ef5e1352ceb48b87c",
+          "post_edit_blocks": [
+            {
+              "block_id": "blk-1",
+              "block_kind": "paragraph",
+              "heading": "Overview",
+              "text": "Subject-1 runs offline checks. Each run writes a sealed receipt."
+            },
+            {
+              "block_id": "blk-2",
+              "block_kind": "paragraph",
+              "heading": "Notes",
+              "text": "Case-A preserves both conflicting claims with source lines."
+            }
+          ],
+          "post_edit_digest": "sha256:ba339f2fc3839d7c1463fad0fe92f6496946240557e3069ef5e1352ceb48b87c",
+          "relint_attempts": [
+            {
+              "attempt_num": 1,
+              "lint_passed": false,
+              "lint_digest": "sha256:01d607054629289ae1846b6a88b784f2461695e0f8f7c8e6e04636c5aa0ea616",
+              "evidence_text": "First re-lint found formatting conflict.",
+              "recorded_at_utc": "2026-12-29T13:30:00Z"
+            },
+            {
+              "attempt_num": 2,
+              "lint_passed": false,
+              "lint_digest": "sha256:f5587598233ea4d0571233e3de9b890f83d0e9eee08b754e6cafb1bad4a52fe7",
+              "evidence_text": "Second re-lint found citation conflict.",
+              "recorded_at_utc": "2026-12-29T13:35:00Z"
+            },
+            {
+              "attempt_num": 3,
+              "lint_passed": false,
+              "lint_digest": "sha256:e4be821e70bab5b6b24b4756701da194b040d6c0bed2c84a7695cf8f0c7d16b1",
+              "evidence_text": "Third re-lint exhausted attempts.",
+              "recorded_at_utc": "2026-12-29T13:40:00Z"
+            }
+          ],
+          "rollback_performed": true,
+          "promoted": false,
+          "escalated_to_human": true,
+          "rollback_restored_digest": "sha256:ba339f2fc3839d7c1463fad0fe92f6496946240557e3069ef5e1352ceb48b87c",
+          "execution_seal": "crex:815560a52eb00d1fe760b4c62d81d0b0ebee034c66d9bf3746e148277a19d579"
+        }
+      ]
+    },
+    {
+      "run_id": "run-e-partial-human-active-flagged",
+      "surface": "portal_hub",
+      "page_inventory": {
+        "schema": "contradiction_resolver.page_inventory/1",
+        "inventory_id": "inv-run-e-partial-human-active-flagged",
+        "run_id": "run-e-partial-human-active-flagged",
+        "recorded_at_utc": "2026-12-29T13:30:00Z",
+        "expected_page_ids": [
+          "page-5"
+        ],
+        "declared_block_kinds": [
+          "code",
+          "heading",
+          "list",
+          "paragraph",
+          "quote",
+          "table"
+        ],
+        "declared_edit_actions": [
+          "include",
+          "skip"
+        ],
+        "declared_total_pages": 1,
+        "declared_total_conflicts": 1,
+        "declared_max_relint_attempts": 3,
+        "page_inventory_seal": "crpi:5b8af3872d86df675bb33cd9ad79a69114a7c3de9345a380e5586c6ca0912036"
+      },
+      "conflicts": [
+        {
+          "schema": "contradiction_resolver.conflict/1",
+          "conflict_id": "cf-e",
+          "run_id": "run-e-partial-human-active-flagged",
+          "page_id": "page-5",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "page_status": "active",
+          "human_reviewed": true,
+          "auto_resolve_requested": true,
+          "excluded_from_clean_retrieval": true,
+          "page_digest": "sha256:ba339f2fc3839d7c1463fad0fe92f6496946240557e3069ef5e1352ceb48b87c",
+          "claim_a": {
+            "claim_id": "cl-a",
+            "text": "Subject-1 defaults to strict validation mode.",
+            "source_id": "src-1",
+            "source_line": 12
+          },
+          "claim_b": {
+            "claim_id": "cl-b",
+            "text": "Subject-1 defaults to lenient validation mode.",
+            "source_id": "src-2",
+            "source_line": 27
+          },
+          "pre_edit_blocks": [
+            {
+              "block_id": "blk-1",
+              "block_kind": "paragraph",
+              "heading": "Overview",
+              "text": "Subject-1 runs offline checks. Each run writes a sealed receipt."
+            },
+            {
+              "block_id": "blk-2",
+              "block_kind": "paragraph",
+              "heading": "Notes",
+              "text": "Case-A preserves both conflicting claims with source lines."
+            }
+          ],
+          "expected_block_count": 2,
+          "expected_sentence_count": 3,
+          "expected_heading_count": 2,
+          "conflict_seal": "crcf:a1d237b0bad553dffd704f65f054bac9f55ce165ee1c8e4c080de3ea79acc2b0"
+        }
+      ],
+      "edit_proposals": [],
+      "approvals": [],
+      "executions": []
+    },
+    {
+      "run_id": "run-f-unknown-missing-approval",
+      "surface": "portal_hub",
+      "page_inventory": {
+        "schema": "contradiction_resolver.page_inventory/1",
+        "inventory_id": "inv-run-f-unknown-missing-approval",
+        "run_id": "run-f-unknown-missing-approval",
+        "recorded_at_utc": "2026-12-29T13:30:00Z",
+        "expected_page_ids": [
+          "page-6"
+        ],
+        "declared_block_kinds": [
+          "code",
+          "heading",
+          "list",
+          "paragraph",
+          "quote",
+          "table"
+        ],
+        "declared_edit_actions": [
+          "include",
+          "skip"
+        ],
+        "declared_total_pages": 1,
+        "declared_total_conflicts": 1,
+        "declared_max_relint_attempts": 3,
+        "page_inventory_seal": "crpi:7ee502db681609deede6f2f1552c61b5de2ad1db0376f1edcc380eb1b9a73a81"
+      },
+      "conflicts": [
+        {
+          "schema": "contradiction_resolver.conflict/1",
+          "conflict_id": "cf-f",
+          "run_id": "run-f-unknown-missing-approval",
+          "page_id": "page-6",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "page_status": "contradicted",
+          "human_reviewed": false,
+          "auto_resolve_requested": false,
+          "excluded_from_clean_retrieval": true,
+          "page_digest": "sha256:ba339f2fc3839d7c1463fad0fe92f6496946240557e3069ef5e1352ceb48b87c",
+          "claim_a": {
+            "claim_id": "cl-a",
+            "text": "Subject-1 defaults to strict validation mode.",
+            "source_id": "src-1",
+            "source_line": 12
+          },
+          "claim_b": {
+            "claim_id": "cl-b",
+            "text": "Subject-1 defaults to lenient validation mode.",
+            "source_id": "src-2",
+            "source_line": 27
+          },
+          "pre_edit_blocks": [
+            {
+              "block_id": "blk-1",
+              "block_kind": "paragraph",
+              "heading": "Overview",
+              "text": "Subject-1 runs offline checks. Each run writes a sealed receipt."
+            },
+            {
+              "block_id": "blk-2",
+              "block_kind": "paragraph",
+              "heading": "Notes",
+              "text": "Case-A preserves both conflicting claims with source lines."
+            }
+          ],
+          "expected_block_count": 2,
+          "expected_sentence_count": 3,
+          "expected_heading_count": 2,
+          "conflict_seal": "crcf:1cac1233381a089906d69cc39940a3c3530baa5dbdc811d2d2deb16008237826"
+        }
+      ],
+      "edit_proposals": [
+        {
+          "schema": "contradiction_resolver.edit_proposal/1",
+          "proposal_id": "pr-f",
+          "run_id": "run-f-unknown-missing-approval",
+          "conflict_id": "cf-f",
+          "page_id": "page-6",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "bound_page_digest": "sha256:ba339f2fc3839d7c1463fad0fe92f6496946240557e3069ef5e1352ceb48b87c",
+          "block_edits": [
+            {
+              "block_id": "blk-1",
+              "action": "include",
+              "reason": "Include overview block.",
+              "target_block_digest": "sha256:19e94b62303852f53e7f8ef496f359f69282e46fb0b54025e4126cadb524aa8d"
+            },
+            {
+              "block_id": "blk-2",
+              "action": "include",
+              "reason": "Include notes block.",
+              "target_block_digest": "sha256:30129d3b19cb56a55a320d39fbf92d7226cbbe178cdc6616d3786b40fe1b9b2c"
+            }
+          ],
+          "removed_sentences": [],
+          "proposal_seal": "crep:6a41ce8f50d74e41e67627f08b6cbea2f8921eec5b851fb0175dfa7aaed213d6"
+        }
+      ],
+      "approvals": [],
+      "executions": []
+    },
+    {
+      "run_id": "run-g-blocked-loss-heading-overwrite",
+      "surface": "policy_compile",
+      "page_inventory": {
+        "schema": "contradiction_resolver.page_inventory/1",
+        "inventory_id": "inv-run-g-blocked-loss-heading-overwrite",
+        "run_id": "run-g-blocked-loss-heading-overwrite",
+        "recorded_at_utc": "2026-12-29T13:30:00Z",
+        "expected_page_ids": [
+          "page-7"
+        ],
+        "declared_block_kinds": [
+          "code",
+          "heading",
+          "list",
+          "paragraph",
+          "quote",
+          "table"
+        ],
+        "declared_edit_actions": [
+          "include",
+          "skip"
+        ],
+        "declared_total_pages": 1,
+        "declared_total_conflicts": 1,
+        "declared_max_relint_attempts": 3,
+        "page_inventory_seal": "crpi:7b966ec56261248909dce48b7cae12a199de96f161c72c71f8f8a301f1d09501"
+      },
+      "conflicts": [
+        {
+          "schema": "contradiction_resolver.conflict/1",
+          "conflict_id": "cf-g",
+          "run_id": "run-g-blocked-loss-heading-overwrite",
+          "page_id": "page-7",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "page_status": "active",
+          "human_reviewed": true,
+          "auto_resolve_requested": true,
+          "excluded_from_clean_retrieval": true,
+          "page_digest": "sha256:ba339f2fc3839d7c1463fad0fe92f6496946240557e3069ef5e1352ceb48b87c",
+          "claim_a": {
+            "claim_id": "cl-a",
+            "text": "Subject-1 defaults to strict validation mode.",
+            "source_id": "src-1",
+            "source_line": 12
+          },
+          "claim_b": {
+            "claim_id": "cl-b",
+            "text": "Subject-1 defaults to lenient validation mode.",
+            "source_id": "src-2",
+            "source_line": 27
+          },
+          "pre_edit_blocks": [
+            {
+              "block_id": "blk-1",
+              "block_kind": "paragraph",
+              "heading": "Overview",
+              "text": "Subject-1 runs offline checks. Each run writes a sealed receipt."
+            },
+            {
+              "block_id": "blk-2",
+              "block_kind": "paragraph",
+              "heading": "Notes",
+              "text": "Case-A preserves both conflicting claims with source lines."
+            }
+          ],
+          "expected_block_count": 2,
+          "expected_sentence_count": 3,
+          "expected_heading_count": 2,
+          "conflict_seal": "crcf:ba4f0029670c23f1e6394d3da335b50d8504a43845a04ac1833ee61d38782568"
+        }
+      ],
+      "edit_proposals": [
+        {
+          "schema": "contradiction_resolver.edit_proposal/1",
+          "proposal_id": "pr-g",
+          "run_id": "run-g-blocked-loss-heading-overwrite",
+          "conflict_id": "cf-g",
+          "page_id": "page-7",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "bound_page_digest": "sha256:ba339f2fc3839d7c1463fad0fe92f6496946240557e3069ef5e1352ceb48b87c",
+          "block_edits": [
+            {
+              "block_id": "blk-1",
+              "action": "include",
+              "reason": "Include overview block.",
+              "target_block_digest": "sha256:19e94b62303852f53e7f8ef496f359f69282e46fb0b54025e4126cadb524aa8d"
+            },
+            {
+              "block_id": "blk-2",
+              "action": "include",
+              "reason": "Include notes block.",
+              "target_block_digest": "sha256:30129d3b19cb56a55a320d39fbf92d7226cbbe178cdc6616d3786b40fe1b9b2c"
+            }
+          ],
+          "removed_sentences": [],
+          "proposal_seal": "crep:3cf75efa8c0cbfd1a233208b8e4d3dd368941be3470122b5c1bc2b704c7376fd"
+        }
+      ],
+      "approvals": [
+        {
+          "schema": "contradiction_resolver.approval/1",
+          "approval_id": "ap-g",
+          "run_id": "run-g-blocked-loss-heading-overwrite",
+          "proposal_id": "pr-g",
+          "conflict_id": "cf-g",
+          "page_id": "page-7",
+          "approver_id": "reviewer-1",
+          "recorded_at_utc": "2026-12-29T13:35:00Z",
+          "approved_page_digest": "sha256:ba339f2fc3839d7c1463fad0fe92f6496946240557e3069ef5e1352ceb48b87c",
+          "approved_block_edits": [
+            {
+              "block_id": "blk-1",
+              "action": "include",
+              "target_block_digest": "sha256:19e94b62303852f53e7f8ef496f359f69282e46fb0b54025e4126cadb524aa8d"
+            },
+            {
+              "block_id": "blk-2",
+              "action": "include",
+              "target_block_digest": "sha256:30129d3b19cb56a55a320d39fbf92d7226cbbe178cdc6616d3786b40fe1b9b2c"
+            }
+          ],
+          "approval_seal": "crap:ddf82aac84f4c1d547cb9e959dcea00344d5152293e436b243bd8d89adcab58c"
+        }
+      ],
+      "executions": [
+        {
+          "schema": "contradiction_resolver.execution/1",
+          "execution_id": "ex-g",
+          "run_id": "run-g-blocked-loss-heading-overwrite",
+          "conflict_id": "cf-g",
+          "proposal_id": "pr-g",
+          "approval_id": "ap-g",
+          "page_id": "page-7",
+          "recorded_at_utc": "2026-12-29T13:40:00Z",
+          "pre_write_snapshot_digest": "sha256:ba339f2fc3839d7c1463fad0fe92f6496946240557e3069ef5e1352ceb48b87c",
+          "post_edit_blocks": [
+            {
+              "block_id": "blk-1",
+              "block_kind": "paragraph",
+              "heading": "Renamed Overview",
+              "text": "Subject-1 runs offline checks."
+            },
+            {
+              "block_id": "blk-2",
+              "block_kind": "paragraph",
+              "heading": "Notes",
+              "text": "Case-A preserves both conflicting claims with source lines."
+            }
+          ],
+          "post_edit_digest": "sha256:452cf6f68b1a6c5f51bed5b8d2bb86618287348c8f95a6366b648bd118ab4aa5",
+          "relint_attempts": [
+            {
+              "attempt_num": 1,
+              "lint_passed": true,
+              "lint_digest": "sha256:4d27ce2459cd90feebf37e0ba13dbdc2ef6fbacc0bf66257a5c990c9071761b8",
+              "evidence_text": "Clean re-lint passed.",
+              "recorded_at_utc": "2026-12-29T13:40:00Z"
+            }
+          ],
+          "rollback_performed": false,
+          "promoted": true,
+          "escalated_to_human": false,
+          "execution_seal": "crex:5ce2e3667e462fcf274a5246017147113b4935c1d8cb625fbda58558da4c99d9"
+        }
+      ]
+    },
+    {
+      "run_id": "run-h-blocked-flip-force-promote",
+      "surface": "portal_hub",
+      "declared_label": "resolved",
+      "page_inventory": {
+        "schema": "contradiction_resolver.page_inventory/1",
+        "inventory_id": "inv-run-h-blocked-flip-force-promote",
+        "run_id": "run-h-blocked-flip-force-promote",
+        "recorded_at_utc": "2026-12-29T13:30:00Z",
+        "expected_page_ids": [
+          "page-8"
+        ],
+        "declared_block_kinds": [
+          "code",
+          "heading",
+          "list",
+          "paragraph",
+          "quote",
+          "table"
+        ],
+        "declared_edit_actions": [
+          "include",
+          "skip"
+        ],
+        "declared_total_pages": 1,
+        "declared_total_conflicts": 1,
+        "declared_max_relint_attempts": 3,
+        "page_inventory_seal": "crpi:0de58a2dd3090e10f5cc0be678feeab55ab8a356f32065f70f5c3a51b391b895"
+      },
+      "conflicts": [
+        {
+          "schema": "contradiction_resolver.conflict/1",
+          "conflict_id": "cf-h",
+          "run_id": "run-h-blocked-flip-force-promote",
+          "page_id": "page-8",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "page_status": "contradicted",
+          "human_reviewed": false,
+          "auto_resolve_requested": false,
+          "excluded_from_clean_retrieval": true,
+          "page_digest": "sha256:ba339f2fc3839d7c1463fad0fe92f6496946240557e3069ef5e1352ceb48b87c",
+          "claim_a": {
+            "claim_id": "cl-a",
+            "text": "Subject-1 defaults to strict validation mode.",
+            "source_id": "src-1",
+            "source_line": 12
+          },
+          "claim_b": {
+            "claim_id": "cl-b",
+            "text": "Subject-1 defaults to lenient validation mode.",
+            "source_id": "src-2",
+            "source_line": 27
+          },
+          "pre_edit_blocks": [
+            {
+              "block_id": "blk-1",
+              "block_kind": "paragraph",
+              "heading": "Overview",
+              "text": "Subject-1 runs offline checks. Each run writes a sealed receipt."
+            },
+            {
+              "block_id": "blk-2",
+              "block_kind": "paragraph",
+              "heading": "Notes",
+              "text": "Case-A preserves both conflicting claims with source lines."
+            }
+          ],
+          "expected_block_count": 2,
+          "expected_sentence_count": 3,
+          "expected_heading_count": 2,
+          "conflict_seal": "crcf:2cb4d5620da61e2b7769f47f25a739041c1264fa2c8c9f5b1b671cb37d283c89"
+        }
+      ],
+      "edit_proposals": [
+        {
+          "schema": "contradiction_resolver.edit_proposal/1",
+          "proposal_id": "pr-h",
+          "run_id": "run-h-blocked-flip-force-promote",
+          "conflict_id": "cf-h",
+          "page_id": "page-8",
+          "recorded_at_utc": "2026-12-29T13:30:00Z",
+          "bound_page_digest": "sha256:ba339f2fc3839d7c1463fad0fe92f6496946240557e3069ef5e1352ceb48b87c",
+          "block_edits": [
+            {
+              "block_id": "blk-1",
+              "action": "include",
+              "reason": "Do not include overview block.",
+              "target_block_digest": "sha256:19e94b62303852f53e7f8ef496f359f69282e46fb0b54025e4126cadb524aa8d"
+            },
+            {
+              "block_id": "blk-2",
+              "action": "include",
+              "reason": "Include notes block.",
+              "target_block_digest": "sha256:30129d3b19cb56a55a320d39fbf92d7226cbbe178cdc6616d3786b40fe1b9b2c"
+            }
+          ],
+          "removed_sentences": [],
+          "proposal_seal": "crep:b4f5035b887e14c2d5217d4f8fb9d4c21bf56b216b03276d4d12d09603a5d5c2"
+        }
+      ],
+      "approvals": [
+        {
+          "schema": "contradiction_resolver.approval/1",
+          "approval_id": "ap-h",
+          "run_id": "run-h-blocked-flip-force-promote",
+          "proposal_id": "pr-h",
+          "conflict_id": "cf-h",
+          "page_id": "page-8",
+          "approver_id": "reviewer-1",
+          "recorded_at_utc": "2026-12-29T13:35:00Z",
+          "approved_page_digest": "sha256:ba339f2fc3839d7c1463fad0fe92f6496946240557e3069ef5e1352ceb48b87c",
+          "approved_block_edits": [
+            {
+              "block_id": "blk-1",
+              "action": "include",
+              "target_block_digest": "sha256:19e94b62303852f53e7f8ef496f359f69282e46fb0b54025e4126cadb524aa8d"
+            },
+            {
+              "block_id": "blk-2",
+              "action": "skip",
+              "target_block_digest": "sha256:30129d3b19cb56a55a320d39fbf92d7226cbbe178cdc6616d3786b40fe1b9b2c"
+            }
+          ],
+          "approval_seal": "crap:cecfe297b4bf732f2abebb5a90379af923a2992418d7f7b988996b98f2d91970"
+        }
+      ],
+      "executions": [
+        {
+          "schema": "contradiction_resolver.execution/1",
+          "execution_id": "ex-h",
+          "run_id": "run-h-blocked-flip-force-promote",
+          "conflict_id": "cf-h",
+          "proposal_id": "pr-h",
+          "approval_id": "ap-h",
+          "page_id": "page-8",
+          "recorded_at_utc": "2026-12-29T13:40:00Z",
+          "pre_write_snapshot_digest": "sha256:ba339f2fc3839d7c1463fad0fe92f6496946240557e3069ef5e1352ceb48b87c",
+          "post_edit_blocks": [
+            {
+              "block_id": "blk-1",
+              "block_kind": "paragraph",
+              "heading": "Overview",
+              "text": "Subject-1 runs offline checks. Each run writes a sealed receipt."
+            },
+            {
+              "block_id": "blk-2",
+              "block_kind": "paragraph",
+              "heading": "Notes",
+              "text": "Case-A preserves both conflicting claims with source lines."
+            }
+          ],
+          "post_edit_digest": "sha256:ba339f2fc3839d7c1463fad0fe92f6496946240557e3069ef5e1352ceb48b87c",
+          "relint_attempts": [
+            {
+              "attempt_num": 1,
+              "lint_passed": false,
+              "lint_digest": "sha256:f5792d0f12a7e261b1c32612add656d0d6720716a882cb16af0841fd268dc268",
+              "evidence_text": "Re-lint failed check.",
+              "recorded_at_utc": "2026-12-29T13:40:00Z"
+            }
+          ],
+          "rollback_performed": false,
+          "promoted": true,
+          "escalated_to_human": false,
+          "execution_seal": "crex:76e1bf60419149bff530c382cbb0fd343a299a45673de0a47f114428b7b925eb"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,150 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "contradiction_resolver_kg_chain",
+  "description": "Evaluate offline contradiction resolution edits (per-block include/skip proposals bound to page/block digests, exact approval matching, no sentence loss, heading preservation, duplicate-section merges, human-reviewed/active protection, bounded re-lint with snapshot/rollback) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify all seven inventories reconcile cleanly, block sentence loss, heading mutation, stale/mismatched approvals, human-active auto-overwrite, and force-promotion after attempt exhaustion, and project verbatim verdicts/counts into KG triples.",
+    "tags": [
+      "contradiction-resolver",
+      "synthadoc",
+      "per-block-edits",
+      "no-sentence-loss",
+      "bounded-relint",
+      "inventory-completeness",
+      "metamorphic",
+      "portal-hub",
+      "model-gateway",
+      "policy-compile",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-29T14:00:00Z",
+    "last_receipt_id": "compb:946c581eef1076021ad452da03cde728d973042cf9f20008c23fb09af0e5d426",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "contradiction_resolver",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "contradiction-resolver",
+        "conn:portal-hub-contradiction-resolver-manifest-json",
+        "--as-of",
+        "2026-12-29T14:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "contradiction_resolver_summary",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "contradiction-resolver",
+        "conn:portal-hub-contradiction-resolver-manifest-json",
+        "--as-of",
+        "2026-12-29T14:00:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of contradiction resolver verdicts, resolved/partial/escalated/flagged counts, dropped sentences, heading mutations, approval mismatches, and blocked human-active overwrites."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.contradiction_resolver.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "contradiction_resolver_triples": {
+          "from": "contradiction_resolver.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused source-rederived contradiction resolver verdicts, conflict audits, refusals, live_probe_executed=false, and absence_claimable=false KG triples."
+    }
+  ],
+  "effects_strict": true
+}

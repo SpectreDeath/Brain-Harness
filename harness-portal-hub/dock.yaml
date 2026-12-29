@@ -270,3 +270,15 @@ entrypoints:
         knowledge-lifecycle fixtures/knowledge_lifecycle_manifest.json --detail summary
       workdir: .
       expected_output: Case-KnowledgeLifecycle-1
+  contradiction-resolver-fixtures:
+    description: Evaluate offline contradiction resolution edits (per-block
+      include/skip proposals, exact approvals, no sentence loss, heading
+      preservation, duplicate-section merges, human-active protection, bounded
+      re-lint with snapshot/rollback) across portal_hub, model_gateway, and
+      policy_compile surfaces with source-rederived KG export.
+    write_path: false
+    steps:
+    - command: python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py
+        contradiction-resolver fixtures/contradiction_resolver_manifest.json --detail summary
+      workdir: .
+      expected_output: Case-ContradictionResolver-1
