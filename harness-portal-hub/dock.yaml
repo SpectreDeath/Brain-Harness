@@ -282,3 +282,14 @@ entrypoints:
         contradiction-resolver fixtures/contradiction_resolver_manifest.json --detail summary
       workdir: .
       expected_output: Case-ContradictionResolver-1
+  retraction-derived-copies-fixtures:
+    description: Evaluate offline sensitive-data retraction across derived copies
+      (incremental watermark, backfill, dry-run/apply confirmation binding,
+      canary-safe audit, post-apply re-scan) across portal_hub, model_gateway,
+      and policy_compile surfaces with source-rederived KG export.
+    write_path: false
+    steps:
+    - command: python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py
+        retraction-derived-copies fixtures/retraction_derived_copies_manifest.json --detail summary
+      workdir: .
+      expected_output: Case-RetractionDerivedCopies-1

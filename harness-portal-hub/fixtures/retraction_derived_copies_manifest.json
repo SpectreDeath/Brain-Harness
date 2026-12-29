@@ -1,0 +1,1770 @@
+{
+  "schema": "portal_core.retraction_manifest/1",
+  "case_id": "Case-RetractionDerivedCopies-1",
+  "as_of_utc": "2026-12-29T15:00:00Z",
+  "node_id": "repo-a1",
+  "notes": "Synthetic generic fixture for Synthadoc #4 sensitive-data retraction across derived copies (offline records only, zero external code/text).",
+  "cases": [
+    {
+      "run_id": "run-a-complete-full-backfill",
+      "surface": "portal_hub",
+      "inventory": {
+        "schema": "compose_core.retraction_inventory/1",
+        "inventory_id": "inv-a",
+        "run_id": "run-a-complete-full-backfill",
+        "recorded_at_utc": "2026-12-29T14:10:00Z",
+        "expected_page_ids": [
+          "page-1"
+        ],
+        "declared_total_pages": 1,
+        "declared_pattern_classes": [
+          "api_key",
+          "bearer_token",
+          "connection_string",
+          "email",
+          "password",
+          "private_key",
+          "ssn",
+          "token"
+        ],
+        "declared_copy_kinds": [
+          "snapshot",
+          "citation",
+          "sidecar",
+          "export",
+          "cache"
+        ],
+        "expected_copy_ids": [
+          "page-1-snap",
+          "page-1-cite",
+          "page-1-side",
+          "page-1-exp",
+          "page-1-cache"
+        ],
+        "expected_backfill_copy_ids": [
+          "page-1-snap"
+        ],
+        "inventory_seal": "rdcin:ae951783f6675dd5d50394cb77e203a7852e0cb5e6e02b417a8ec01a842376f7"
+      },
+      "pages": [
+        {
+          "schema": "compose_core.retraction_page/1",
+          "page_id": "page-1",
+          "run_id": "run-a-complete-full-backfill",
+          "page_status": "active",
+          "modified_at_utc": "2026-12-29T14:10:00Z",
+          "content": "Subject-1 doc summary.",
+          "content_digest": "sha256:f4a0e655e2b2e0597a6c3e93ede7815f96c588d62c38d9e2410fea2abff1898c"
+        }
+      ],
+      "derived_copies": [
+        {
+          "schema": "compose_core.retraction_copy/1",
+          "copy_id": "page-1-snap",
+          "page_id": "page-1",
+          "copy_kind": "snapshot",
+          "predates_scanner": true,
+          "expected_present": true,
+          "content": "api_key=sk_test_fixture0001alpha",
+          "content_digest": "sha256:72d889cd8776e65043730844193bb4f4d0220b6af10d4e5e9c16165657ebfb5a"
+        },
+        {
+          "schema": "compose_core.retraction_copy/1",
+          "copy_id": "page-1-cite",
+          "page_id": "page-1",
+          "copy_kind": "citation",
+          "predates_scanner": false,
+          "expected_present": true,
+          "content": "Clean citation for Subject-1.",
+          "content_digest": "sha256:d51c84a7dc5516efbff883d3829e17270faeb86947ac6a3bc857ea7d6ae8a5aa"
+        },
+        {
+          "schema": "compose_core.retraction_copy/1",
+          "copy_id": "page-1-side",
+          "page_id": "page-1",
+          "copy_kind": "sidecar",
+          "predates_scanner": false,
+          "expected_present": true,
+          "content": "Clean sidecar metadata.",
+          "content_digest": "sha256:f5ef04f18e885824fe0d1d02c1d2fca93f7ee32842962c3ae6d660369cb440ab"
+        },
+        {
+          "schema": "compose_core.retraction_copy/1",
+          "copy_id": "page-1-exp",
+          "page_id": "page-1",
+          "copy_kind": "export",
+          "predates_scanner": false,
+          "expected_present": true,
+          "content": "api_key=sk_test_fixture0001alpha",
+          "content_digest": "sha256:72d889cd8776e65043730844193bb4f4d0220b6af10d4e5e9c16165657ebfb5a"
+        },
+        {
+          "schema": "compose_core.retraction_copy/1",
+          "copy_id": "page-1-cache",
+          "page_id": "page-1",
+          "copy_kind": "cache",
+          "predates_scanner": false,
+          "expected_present": true,
+          "content": "Clean cache entry.",
+          "content_digest": "sha256:de8a7d86e6914c9491de0e81ecb3b718b60ae23ce9e6dacb14701dcddd5a4a83"
+        }
+      ],
+      "scan": {
+        "schema": "compose_core.retraction_scan/1",
+        "scan_id": "sc-a",
+        "run_id": "run-a-complete-full-backfill",
+        "scan_mode": "full",
+        "recorded_at_utc": "2026-12-29T14:10:00Z",
+        "previous_watermark_utc": null,
+        "new_watermark_utc": "2026-12-29T14:10:00Z",
+        "watermark_gap": false,
+        "pattern_classes_scanned": [
+          "api_key",
+          "bearer_token",
+          "connection_string",
+          "email",
+          "password",
+          "private_key",
+          "ssn",
+          "token"
+        ],
+        "scanned_page_ids": [
+          "page-1"
+        ],
+        "changed_page_ids": [],
+        "unchanged_page_digests": {},
+        "backfill_copy_ids": [
+          "page-1-snap"
+        ],
+        "matches": [
+          {
+            "match_id": "m-1",
+            "page_id": "page-1",
+            "copy_id": "page-1-snap",
+            "pattern_class": "api_key",
+            "count": 1,
+            "location_digest": "sha256:e8f0ab5eb96064ce7216708e836a08c06941bd805fbde83e7d770ae2654359b5"
+          },
+          {
+            "match_id": "m-2",
+            "page_id": "page-1",
+            "copy_id": "page-1-exp",
+            "pattern_class": "api_key",
+            "count": 1,
+            "location_digest": "sha256:b738bff208bd3395df6ccfcfdaa14043997f8f35ae2513b922d4fa56e54befaf"
+          }
+        ],
+        "scan_digest": "sha256:08bf4d312507d6175a7f2c1e28e43ba72b3466d54ed2d38a30f8b330b949ebca",
+        "scan_seal": "rdcsc:a72bf6aee710fdaecfa99fc985563366a33ed061756b0223d8ceed3a207bbec3"
+      },
+      "confirmation": {
+        "schema": "compose_core.retraction_confirmation/1",
+        "confirmation_id": "cf-a",
+        "run_id": "run-a-complete-full-backfill",
+        "scan_id": "sc-a",
+        "scan_digest": "sha256:08bf4d312507d6175a7f2c1e28e43ba72b3466d54ed2d38a30f8b330b949ebca",
+        "approver_id": "reviewer-1",
+        "recorded_at_utc": "2026-12-29T14:20:00Z",
+        "confirmed_page_ids": [
+          "page-1"
+        ],
+        "confirmed_copy_ids": [
+          "page-1-snap",
+          "page-1-cite",
+          "page-1-side",
+          "page-1-exp",
+          "page-1-cache"
+        ],
+        "confirmed_pattern_classes": [
+          "api_key",
+          "bearer_token",
+          "connection_string",
+          "email",
+          "password",
+          "private_key",
+          "ssn",
+          "token"
+        ],
+        "dry_run_only": false,
+        "scope_text": "Apply retraction across confirmed derived copies for Subject-1.",
+        "confirmation_seal": "rdccf:80b9e9bb8ffb235ac86e0d7832e2d9e6333140ad0074753ab79db01b5cdba3c0"
+      },
+      "apply": {
+        "schema": "compose_core.retraction_apply/1",
+        "apply_id": "ap-a",
+        "run_id": "run-a-complete-full-backfill",
+        "scan_id": "sc-a",
+        "confirmation_id": "cf-a",
+        "recorded_at_utc": "2026-12-29T14:30:00Z",
+        "applied_page_ids": [
+          "page-1"
+        ],
+        "applied_copy_ids": [
+          "page-1-snap",
+          "page-1-cite",
+          "page-1-side",
+          "page-1-exp",
+          "page-1-cache"
+        ],
+        "backfilled_copy_ids": [
+          "page-1-snap"
+        ],
+        "redacted_copy_ids": [
+          "page-1-snap",
+          "page-1-exp"
+        ],
+        "unredacted_remainder_copy_ids": [],
+        "reason_text": "Applied confirmed retraction and backfill.",
+        "apply_seal": "rdcap:c8fc82f59f318abe3924c02802321f110686d6814571a73d34c1b9a209a9f3f8"
+      },
+      "post_scan": {
+        "schema": "compose_core.retraction_post_scan/1",
+        "post_scan_id": "ps-a",
+        "run_id": "run-a-complete-full-backfill",
+        "apply_id": "ap-a",
+        "recorded_at_utc": "2026-12-29T14:40:00Z",
+        "rescanned_copy_ids": [
+          "page-1-snap",
+          "page-1-cite",
+          "page-1-side",
+          "page-1-exp",
+          "page-1-cache"
+        ],
+        "residual_matches": [],
+        "post_copy_digests": {
+          "page-1-snap": "sha256:e54b74eb9192b48055c48d2062bffdd23469ef7d70f960ff1293a47f86c8eba2",
+          "page-1-cite": "sha256:d51c84a7dc5516efbff883d3829e17270faeb86947ac6a3bc857ea7d6ae8a5aa",
+          "page-1-side": "sha256:f5ef04f18e885824fe0d1d02c1d2fca93f7ee32842962c3ae6d660369cb440ab",
+          "page-1-exp": "sha256:e54b74eb9192b48055c48d2062bffdd23469ef7d70f960ff1293a47f86c8eba2",
+          "page-1-cache": "sha256:de8a7d86e6914c9491de0e81ecb3b718b60ae23ce9e6dacb14701dcddd5a4a83"
+        },
+        "post_copy_texts": {
+          "page-1-snap": "[REDACTED]",
+          "page-1-cite": "Clean citation for Subject-1.",
+          "page-1-side": "Clean sidecar metadata.",
+          "page-1-exp": "[REDACTED]",
+          "page-1-cache": "Clean cache entry."
+        },
+        "post_scan_seal": "rdcps:4bb63475f201f7a7bf181150d4d87c9ec2ef07368287922164c57fe33c142e9a"
+      },
+      "canary_values": [
+        "sk_test_fixture0001alpha"
+      ]
+    },
+    {
+      "run_id": "run-b-complete-incremental",
+      "surface": "model_gateway",
+      "inventory": {
+        "schema": "compose_core.retraction_inventory/1",
+        "inventory_id": "inv-b",
+        "run_id": "run-b-complete-incremental",
+        "recorded_at_utc": "2026-12-29T14:10:00Z",
+        "expected_page_ids": [
+          "page-2",
+          "page-2-u"
+        ],
+        "declared_total_pages": 2,
+        "declared_pattern_classes": [
+          "api_key",
+          "bearer_token",
+          "connection_string",
+          "email",
+          "password",
+          "private_key",
+          "ssn",
+          "token"
+        ],
+        "declared_copy_kinds": [
+          "snapshot",
+          "citation",
+          "sidecar",
+          "export",
+          "cache"
+        ],
+        "expected_copy_ids": [
+          "page-2-snap",
+          "page-2-cite",
+          "page-2-side",
+          "page-2-exp",
+          "page-2-cache"
+        ],
+        "expected_backfill_copy_ids": [],
+        "inventory_seal": "rdcin:2df1ebe75fa88e578e53f297f0a6c2adc287ac9869e864825c28dad2ef47f1fc"
+      },
+      "pages": [
+        {
+          "schema": "compose_core.retraction_page/1",
+          "page_id": "page-2",
+          "run_id": "run-b-complete-incremental",
+          "page_status": "modified",
+          "modified_at_utc": "2026-12-29T14:10:00Z",
+          "content": "Subject-2 modified page.",
+          "content_digest": "sha256:3eb2569b6d00543301d3e3e010d34a8e490081e1a1faae1bcb5a8f0489cd8be4"
+        },
+        {
+          "schema": "compose_core.retraction_page/1",
+          "page_id": "page-2-u",
+          "run_id": "run-b-complete-incremental",
+          "page_status": "unchanged",
+          "modified_at_utc": "2026-12-29T13:00:00Z",
+          "content": "Subject-2 unchanged page.",
+          "content_digest": "sha256:82b282f2c8718f0fad8afe266da1b82d501b2d7f6f6bfe12da32e588cf0421d9"
+        }
+      ],
+      "derived_copies": [
+        {
+          "schema": "compose_core.retraction_copy/1",
+          "copy_id": "page-2-snap",
+          "page_id": "page-2",
+          "copy_kind": "snapshot",
+          "predates_scanner": false,
+          "expected_present": true,
+          "content": "api_key=sk_test_fixture0002beta",
+          "content_digest": "sha256:12fd605ae7930e5ed8162bf15d5f1eb7215c512e5c13701beb56caff159c8df2"
+        },
+        {
+          "schema": "compose_core.retraction_copy/1",
+          "copy_id": "page-2-cite",
+          "page_id": "page-2",
+          "copy_kind": "citation",
+          "predates_scanner": false,
+          "expected_present": true,
+          "content": "Clean citation for Subject-1.",
+          "content_digest": "sha256:d51c84a7dc5516efbff883d3829e17270faeb86947ac6a3bc857ea7d6ae8a5aa"
+        },
+        {
+          "schema": "compose_core.retraction_copy/1",
+          "copy_id": "page-2-side",
+          "page_id": "page-2",
+          "copy_kind": "sidecar",
+          "predates_scanner": false,
+          "expected_present": true,
+          "content": "Clean sidecar metadata.",
+          "content_digest": "sha256:f5ef04f18e885824fe0d1d02c1d2fca93f7ee32842962c3ae6d660369cb440ab"
+        },
+        {
+          "schema": "compose_core.retraction_copy/1",
+          "copy_id": "page-2-exp",
+          "page_id": "page-2",
+          "copy_kind": "export",
+          "predates_scanner": false,
+          "expected_present": true,
+          "content": "api_key=sk_test_fixture0002beta",
+          "content_digest": "sha256:12fd605ae7930e5ed8162bf15d5f1eb7215c512e5c13701beb56caff159c8df2"
+        },
+        {
+          "schema": "compose_core.retraction_copy/1",
+          "copy_id": "page-2-cache",
+          "page_id": "page-2",
+          "copy_kind": "cache",
+          "predates_scanner": false,
+          "expected_present": true,
+          "content": "Clean cache entry.",
+          "content_digest": "sha256:de8a7d86e6914c9491de0e81ecb3b718b60ae23ce9e6dacb14701dcddd5a4a83"
+        }
+      ],
+      "scan": {
+        "schema": "compose_core.retraction_scan/1",
+        "scan_id": "sc-b",
+        "run_id": "run-b-complete-incremental",
+        "scan_mode": "incremental",
+        "recorded_at_utc": "2026-12-29T14:10:00Z",
+        "previous_watermark_utc": "2026-12-29T14:00:00Z",
+        "new_watermark_utc": "2026-12-29T14:10:00Z",
+        "watermark_gap": false,
+        "pattern_classes_scanned": [
+          "api_key",
+          "bearer_token",
+          "connection_string",
+          "email",
+          "password",
+          "private_key",
+          "ssn",
+          "token"
+        ],
+        "scanned_page_ids": [
+          "page-2"
+        ],
+        "changed_page_ids": [
+          "page-2"
+        ],
+        "unchanged_page_digests": {
+          "page-2-u": "sha256:82b282f2c8718f0fad8afe266da1b82d501b2d7f6f6bfe12da32e588cf0421d9"
+        },
+        "backfill_copy_ids": [],
+        "matches": [
+          {
+            "match_id": "m-1",
+            "page_id": "page-2",
+            "copy_id": "page-2-snap",
+            "pattern_class": "api_key",
+            "count": 1,
+            "location_digest": "sha256:52a49b52dad00642773709b2594e590db8bdda06131149e5aeed184899f873db"
+          },
+          {
+            "match_id": "m-2",
+            "page_id": "page-2",
+            "copy_id": "page-2-exp",
+            "pattern_class": "api_key",
+            "count": 1,
+            "location_digest": "sha256:9f8dcce96baad71a0adac14b4e5cb823551cab0bfa2ce8980d2bfa69f8717041"
+          }
+        ],
+        "scan_digest": "sha256:75f0d7af3f025540b0423fc38c939788e3393284b8d703cfd9750ebe95798253",
+        "scan_seal": "rdcsc:c4f504c9b4bccfe14871da07c88b4d3dc65d8509046a260377fb1cf5849d6b99"
+      },
+      "confirmation": {
+        "schema": "compose_core.retraction_confirmation/1",
+        "confirmation_id": "cf-b",
+        "run_id": "run-b-complete-incremental",
+        "scan_id": "sc-b",
+        "scan_digest": "sha256:75f0d7af3f025540b0423fc38c939788e3393284b8d703cfd9750ebe95798253",
+        "approver_id": "reviewer-1",
+        "recorded_at_utc": "2026-12-29T14:20:00Z",
+        "confirmed_page_ids": [
+          "page-2"
+        ],
+        "confirmed_copy_ids": [
+          "page-2-snap",
+          "page-2-cite",
+          "page-2-side",
+          "page-2-exp",
+          "page-2-cache"
+        ],
+        "confirmed_pattern_classes": [
+          "api_key",
+          "bearer_token",
+          "connection_string",
+          "email",
+          "password",
+          "private_key",
+          "ssn",
+          "token"
+        ],
+        "dry_run_only": false,
+        "scope_text": "Apply incremental retraction for Subject-2.",
+        "confirmation_seal": "rdccf:ca15f1459ab8f9fae931163c67b1d8cffa84d418b8ac63239a682630ffcb1059"
+      },
+      "apply": {
+        "schema": "compose_core.retraction_apply/1",
+        "apply_id": "ap-b",
+        "run_id": "run-b-complete-incremental",
+        "scan_id": "sc-b",
+        "confirmation_id": "cf-b",
+        "recorded_at_utc": "2026-12-29T14:30:00Z",
+        "applied_page_ids": [
+          "page-2"
+        ],
+        "applied_copy_ids": [
+          "page-2-snap",
+          "page-2-cite",
+          "page-2-side",
+          "page-2-exp",
+          "page-2-cache"
+        ],
+        "backfilled_copy_ids": [],
+        "redacted_copy_ids": [
+          "page-2-snap",
+          "page-2-exp"
+        ],
+        "unredacted_remainder_copy_ids": [],
+        "reason_text": "Applied incremental retraction.",
+        "apply_seal": "rdcap:d089678c9c276817fdd72c5c90051c9f711d97f1067615bc60aecc702b8ec63d"
+      },
+      "post_scan": {
+        "schema": "compose_core.retraction_post_scan/1",
+        "post_scan_id": "ps-b",
+        "run_id": "run-b-complete-incremental",
+        "apply_id": "ap-b",
+        "recorded_at_utc": "2026-12-29T14:40:00Z",
+        "rescanned_copy_ids": [
+          "page-2-snap",
+          "page-2-cite",
+          "page-2-side",
+          "page-2-exp",
+          "page-2-cache"
+        ],
+        "residual_matches": [],
+        "post_copy_digests": {
+          "page-2-snap": "sha256:e54b74eb9192b48055c48d2062bffdd23469ef7d70f960ff1293a47f86c8eba2",
+          "page-2-cite": "sha256:d51c84a7dc5516efbff883d3829e17270faeb86947ac6a3bc857ea7d6ae8a5aa",
+          "page-2-side": "sha256:f5ef04f18e885824fe0d1d02c1d2fca93f7ee32842962c3ae6d660369cb440ab",
+          "page-2-exp": "sha256:e54b74eb9192b48055c48d2062bffdd23469ef7d70f960ff1293a47f86c8eba2",
+          "page-2-cache": "sha256:de8a7d86e6914c9491de0e81ecb3b718b60ae23ce9e6dacb14701dcddd5a4a83"
+        },
+        "post_copy_texts": {
+          "page-2-snap": "[REDACTED]",
+          "page-2-cite": "Clean citation for Subject-1.",
+          "page-2-side": "Clean sidecar metadata.",
+          "page-2-exp": "[REDACTED]",
+          "page-2-cache": "Clean cache entry."
+        },
+        "post_scan_seal": "rdcps:03dbb25fcda44171a53119c5633b20d70b117b7010c60385cc29b65f2d16e7a2"
+      },
+      "canary_values": [
+        "sk_test_fixture0002beta"
+      ]
+    },
+    {
+      "run_id": "run-c-dry-run-ready",
+      "surface": "portal_hub",
+      "inventory": {
+        "schema": "compose_core.retraction_inventory/1",
+        "inventory_id": "inv-c",
+        "run_id": "run-c-dry-run-ready",
+        "recorded_at_utc": "2026-12-29T14:10:00Z",
+        "expected_page_ids": [
+          "page-3"
+        ],
+        "declared_total_pages": 1,
+        "declared_pattern_classes": [
+          "api_key",
+          "bearer_token",
+          "connection_string",
+          "email",
+          "password",
+          "private_key",
+          "ssn",
+          "token"
+        ],
+        "declared_copy_kinds": [
+          "snapshot",
+          "citation",
+          "sidecar",
+          "export",
+          "cache"
+        ],
+        "expected_copy_ids": [
+          "page-3-snap",
+          "page-3-cite",
+          "page-3-side",
+          "page-3-exp",
+          "page-3-cache"
+        ],
+        "expected_backfill_copy_ids": [],
+        "inventory_seal": "rdcin:4d4f8ee5e5713792b026ea20e1add0fac78ce60e190aa7c1145af6ee74b406f7"
+      },
+      "pages": [
+        {
+          "schema": "compose_core.retraction_page/1",
+          "page_id": "page-3",
+          "run_id": "run-c-dry-run-ready",
+          "page_status": "active",
+          "modified_at_utc": "2026-12-29T14:10:00Z",
+          "content": "Case-C dry run page.",
+          "content_digest": "sha256:274c4607d6d651cc404e6122a342dc699ffbc3b92524383f92ba8f8e5ae89276"
+        }
+      ],
+      "derived_copies": [
+        {
+          "schema": "compose_core.retraction_copy/1",
+          "copy_id": "page-3-snap",
+          "page_id": "page-3",
+          "copy_kind": "snapshot",
+          "predates_scanner": false,
+          "expected_present": true,
+          "content": "api_key=sk_test_fixture0001alpha",
+          "content_digest": "sha256:72d889cd8776e65043730844193bb4f4d0220b6af10d4e5e9c16165657ebfb5a"
+        },
+        {
+          "schema": "compose_core.retraction_copy/1",
+          "copy_id": "page-3-cite",
+          "page_id": "page-3",
+          "copy_kind": "citation",
+          "predates_scanner": false,
+          "expected_present": true,
+          "content": "Clean citation for Subject-1.",
+          "content_digest": "sha256:d51c84a7dc5516efbff883d3829e17270faeb86947ac6a3bc857ea7d6ae8a5aa"
+        },
+        {
+          "schema": "compose_core.retraction_copy/1",
+          "copy_id": "page-3-side",
+          "page_id": "page-3",
+          "copy_kind": "sidecar",
+          "predates_scanner": false,
+          "expected_present": true,
+          "content": "Clean sidecar metadata.",
+          "content_digest": "sha256:f5ef04f18e885824fe0d1d02c1d2fca93f7ee32842962c3ae6d660369cb440ab"
+        },
+        {
+          "schema": "compose_core.retraction_copy/1",
+          "copy_id": "page-3-exp",
+          "page_id": "page-3",
+          "copy_kind": "export",
+          "predates_scanner": false,
+          "expected_present": true,
+          "content": "api_key=sk_test_fixture0001alpha",
+          "content_digest": "sha256:72d889cd8776e65043730844193bb4f4d0220b6af10d4e5e9c16165657ebfb5a"
+        },
+        {
+          "schema": "compose_core.retraction_copy/1",
+          "copy_id": "page-3-cache",
+          "page_id": "page-3",
+          "copy_kind": "cache",
+          "predates_scanner": false,
+          "expected_present": true,
+          "content": "Clean cache entry.",
+          "content_digest": "sha256:de8a7d86e6914c9491de0e81ecb3b718b60ae23ce9e6dacb14701dcddd5a4a83"
+        }
+      ],
+      "scan": {
+        "schema": "compose_core.retraction_scan/1",
+        "scan_id": "sc-c",
+        "run_id": "run-c-dry-run-ready",
+        "scan_mode": "dry_run",
+        "recorded_at_utc": "2026-12-29T14:10:00Z",
+        "previous_watermark_utc": null,
+        "new_watermark_utc": "2026-12-29T14:10:00Z",
+        "watermark_gap": false,
+        "pattern_classes_scanned": [
+          "api_key",
+          "bearer_token",
+          "connection_string",
+          "email",
+          "password",
+          "private_key",
+          "ssn",
+          "token"
+        ],
+        "scanned_page_ids": [
+          "page-3"
+        ],
+        "changed_page_ids": [],
+        "unchanged_page_digests": {},
+        "backfill_copy_ids": [],
+        "matches": [
+          {
+            "match_id": "m-1",
+            "page_id": "page-3",
+            "copy_id": "page-3-snap",
+            "pattern_class": "api_key",
+            "count": 1,
+            "location_digest": "sha256:d4b8e47c4c9a7a4a655646121400846326c0cfe695f1d18f87e130a1178daf39"
+          },
+          {
+            "match_id": "m-2",
+            "page_id": "page-3",
+            "copy_id": "page-3-exp",
+            "pattern_class": "api_key",
+            "count": 1,
+            "location_digest": "sha256:21b9685b0420e15da7a369e87ea06d811d4f7a34f7c9aab8c55667d54ca536d0"
+          }
+        ],
+        "scan_digest": "sha256:8ca41f7ebc91dde147873e2026e79464ea723ca7de2adab7e612fde800749dee",
+        "scan_seal": "rdcsc:87e382000b4be92299340eb0c29081f05abb4562168d5b7513245febda942575"
+      },
+      "confirmation": null,
+      "apply": null,
+      "post_scan": null,
+      "canary_values": [
+        "sk_test_fixture0001alpha"
+      ]
+    },
+    {
+      "run_id": "run-d-partial-unredacted-remainder",
+      "surface": "policy_compile",
+      "inventory": {
+        "schema": "compose_core.retraction_inventory/1",
+        "inventory_id": "inv-d",
+        "run_id": "run-d-partial-unredacted-remainder",
+        "recorded_at_utc": "2026-12-29T14:10:00Z",
+        "expected_page_ids": [
+          "page-4"
+        ],
+        "declared_total_pages": 1,
+        "declared_pattern_classes": [
+          "api_key",
+          "bearer_token",
+          "connection_string",
+          "email",
+          "password",
+          "private_key",
+          "ssn",
+          "token"
+        ],
+        "declared_copy_kinds": [
+          "snapshot",
+          "citation",
+          "sidecar",
+          "export",
+          "cache"
+        ],
+        "expected_copy_ids": [
+          "page-4-snap",
+          "page-4-cite",
+          "page-4-side",
+          "page-4-exp",
+          "page-4-cache"
+        ],
+        "expected_backfill_copy_ids": [],
+        "inventory_seal": "rdcin:c71e476aa4f578ee4374a54888145038e9f7554d19f8db801d97a7cd6d5d2c4e"
+      },
+      "pages": [
+        {
+          "schema": "compose_core.retraction_page/1",
+          "page_id": "page-4",
+          "run_id": "run-d-partial-unredacted-remainder",
+          "page_status": "active",
+          "modified_at_utc": "2026-12-29T14:10:00Z",
+          "content": "Case-D partial page.",
+          "content_digest": "sha256:b5b3f257f4e35ea09955c968aaa5fa8963c8c496fb5d114d051fc707a46d6d4d"
+        }
+      ],
+      "derived_copies": [
+        {
+          "schema": "compose_core.retraction_copy/1",
+          "copy_id": "page-4-snap",
+          "page_id": "page-4",
+          "copy_kind": "snapshot",
+          "predates_scanner": false,
+          "expected_present": true,
+          "content": "api_key=sk_test_fixture0001alpha",
+          "content_digest": "sha256:72d889cd8776e65043730844193bb4f4d0220b6af10d4e5e9c16165657ebfb5a"
+        },
+        {
+          "schema": "compose_core.retraction_copy/1",
+          "copy_id": "page-4-cite",
+          "page_id": "page-4",
+          "copy_kind": "citation",
+          "predates_scanner": false,
+          "expected_present": true,
+          "content": "Clean citation for Subject-1.",
+          "content_digest": "sha256:d51c84a7dc5516efbff883d3829e17270faeb86947ac6a3bc857ea7d6ae8a5aa"
+        },
+        {
+          "schema": "compose_core.retraction_copy/1",
+          "copy_id": "page-4-side",
+          "page_id": "page-4",
+          "copy_kind": "sidecar",
+          "predates_scanner": false,
+          "expected_present": true,
+          "content": "Clean sidecar metadata.",
+          "content_digest": "sha256:f5ef04f18e885824fe0d1d02c1d2fca93f7ee32842962c3ae6d660369cb440ab"
+        },
+        {
+          "schema": "compose_core.retraction_copy/1",
+          "copy_id": "page-4-exp",
+          "page_id": "page-4",
+          "copy_kind": "export",
+          "predates_scanner": false,
+          "expected_present": true,
+          "content": "api_key=sk_test_fixture0001alpha",
+          "content_digest": "sha256:72d889cd8776e65043730844193bb4f4d0220b6af10d4e5e9c16165657ebfb5a"
+        },
+        {
+          "schema": "compose_core.retraction_copy/1",
+          "copy_id": "page-4-cache",
+          "page_id": "page-4",
+          "copy_kind": "cache",
+          "predates_scanner": false,
+          "expected_present": true,
+          "content": "Clean cache entry.",
+          "content_digest": "sha256:de8a7d86e6914c9491de0e81ecb3b718b60ae23ce9e6dacb14701dcddd5a4a83"
+        }
+      ],
+      "scan": {
+        "schema": "compose_core.retraction_scan/1",
+        "scan_id": "sc-d",
+        "run_id": "run-d-partial-unredacted-remainder",
+        "scan_mode": "full",
+        "recorded_at_utc": "2026-12-29T14:10:00Z",
+        "previous_watermark_utc": null,
+        "new_watermark_utc": "2026-12-29T14:10:00Z",
+        "watermark_gap": false,
+        "pattern_classes_scanned": [
+          "api_key",
+          "bearer_token",
+          "connection_string",
+          "email",
+          "password",
+          "private_key",
+          "ssn",
+          "token"
+        ],
+        "scanned_page_ids": [
+          "page-4"
+        ],
+        "changed_page_ids": [],
+        "unchanged_page_digests": {},
+        "backfill_copy_ids": [],
+        "matches": [
+          {
+            "match_id": "m-1",
+            "page_id": "page-4",
+            "copy_id": "page-4-snap",
+            "pattern_class": "api_key",
+            "count": 1,
+            "location_digest": "sha256:8635a5b915c0fa60d92e147a32a1d7bed26e39a40eaa577778983e6f8a2ee2d0"
+          },
+          {
+            "match_id": "m-2",
+            "page_id": "page-4",
+            "copy_id": "page-4-exp",
+            "pattern_class": "api_key",
+            "count": 1,
+            "location_digest": "sha256:cd224a96ebc4fcfed98a11982bb77010b72c1692588e9b1e2ab9841c0e41af34"
+          }
+        ],
+        "scan_digest": "sha256:a7f2ecdea7ac1dc0db878b23565dc991bf93b1ac9844596f6551d145a4789f7f",
+        "scan_seal": "rdcsc:de47d755011a765cfdd56ef2c4908480ed54b5a789ce5d9a0ed94d91bc18d466"
+      },
+      "confirmation": {
+        "schema": "compose_core.retraction_confirmation/1",
+        "confirmation_id": "cf-d",
+        "run_id": "run-d-partial-unredacted-remainder",
+        "scan_id": "sc-d",
+        "scan_digest": "sha256:a7f2ecdea7ac1dc0db878b23565dc991bf93b1ac9844596f6551d145a4789f7f",
+        "approver_id": "reviewer-2",
+        "recorded_at_utc": "2026-12-29T14:20:00Z",
+        "confirmed_page_ids": [
+          "page-4"
+        ],
+        "confirmed_copy_ids": [
+          "page-4-snap",
+          "page-4-cite",
+          "page-4-side",
+          "page-4-exp",
+          "page-4-cache"
+        ],
+        "confirmed_pattern_classes": [
+          "api_key",
+          "bearer_token",
+          "connection_string",
+          "email",
+          "password",
+          "private_key",
+          "ssn",
+          "token"
+        ],
+        "dry_run_only": false,
+        "scope_text": "Apply retraction for Case-D.",
+        "confirmation_seal": "rdccf:3ed6cc3096e64115fdc121f2cc0e273f224d64a1bf6e336cf36efd60878a8e2d"
+      },
+      "apply": {
+        "schema": "compose_core.retraction_apply/1",
+        "apply_id": "ap-d",
+        "run_id": "run-d-partial-unredacted-remainder",
+        "scan_id": "sc-d",
+        "confirmation_id": "cf-d",
+        "recorded_at_utc": "2026-12-29T14:30:00Z",
+        "applied_page_ids": [
+          "page-4"
+        ],
+        "applied_copy_ids": [
+          "page-4-snap",
+          "page-4-cite",
+          "page-4-side",
+          "page-4-exp",
+          "page-4-cache"
+        ],
+        "backfilled_copy_ids": [],
+        "redacted_copy_ids": [
+          "page-4-snap"
+        ],
+        "unredacted_remainder_copy_ids": [
+          "page-4-exp"
+        ],
+        "reason_text": "Redacted snapshot; export left as named remainder.",
+        "apply_seal": "rdcap:6441ce8117eaad5556f9d461a40ab183454a359b0d38ffc0bbd07cd1a171a668"
+      },
+      "post_scan": {
+        "schema": "compose_core.retraction_post_scan/1",
+        "post_scan_id": "ps-d",
+        "run_id": "run-d-partial-unredacted-remainder",
+        "apply_id": "ap-d",
+        "recorded_at_utc": "2026-12-29T14:40:00Z",
+        "rescanned_copy_ids": [
+          "page-4-snap",
+          "page-4-cite",
+          "page-4-side",
+          "page-4-exp",
+          "page-4-cache"
+        ],
+        "residual_matches": [],
+        "post_copy_digests": {
+          "page-4-snap": "sha256:e54b74eb9192b48055c48d2062bffdd23469ef7d70f960ff1293a47f86c8eba2",
+          "page-4-cite": "sha256:d51c84a7dc5516efbff883d3829e17270faeb86947ac6a3bc857ea7d6ae8a5aa",
+          "page-4-side": "sha256:f5ef04f18e885824fe0d1d02c1d2fca93f7ee32842962c3ae6d660369cb440ab",
+          "page-4-exp": "sha256:b3ff67042187fdccf32047ae87b4376fbc954ffe983b5ca416c0b72ac5e6048b",
+          "page-4-cache": "sha256:de8a7d86e6914c9491de0e81ecb3b718b60ae23ce9e6dacb14701dcddd5a4a83"
+        },
+        "post_copy_texts": {
+          "page-4-snap": "[REDACTED]",
+          "page-4-cite": "Clean citation for Subject-1.",
+          "page-4-side": "Clean sidecar metadata.",
+          "page-4-exp": "Clean pending copy.",
+          "page-4-cache": "Clean cache entry."
+        },
+        "post_scan_seal": "rdcps:08b238f782ea9691a261b855506c97b44e8758300cdcf37845cab618915944c1"
+      },
+      "canary_values": [
+        "sk_test_fixture0001alpha"
+      ]
+    },
+    {
+      "run_id": "run-e-partial-backfill-pending",
+      "surface": "portal_hub",
+      "inventory": {
+        "schema": "compose_core.retraction_inventory/1",
+        "inventory_id": "inv-e",
+        "run_id": "run-e-partial-backfill-pending",
+        "recorded_at_utc": "2026-12-29T14:10:00Z",
+        "expected_page_ids": [
+          "page-5"
+        ],
+        "declared_total_pages": 1,
+        "declared_pattern_classes": [
+          "api_key",
+          "bearer_token",
+          "connection_string",
+          "email",
+          "password",
+          "private_key",
+          "ssn",
+          "token"
+        ],
+        "declared_copy_kinds": [
+          "snapshot",
+          "citation",
+          "sidecar",
+          "export",
+          "cache"
+        ],
+        "expected_copy_ids": [
+          "page-5-snap",
+          "page-5-cite",
+          "page-5-side",
+          "page-5-exp",
+          "page-5-cache"
+        ],
+        "expected_backfill_copy_ids": [
+          "page-5-snap"
+        ],
+        "inventory_seal": "rdcin:3d7c49e39f9aa40783de9c48ffb79cc6b814c121788ba1c8485f55703a79b391"
+      },
+      "pages": [
+        {
+          "schema": "compose_core.retraction_page/1",
+          "page_id": "page-5",
+          "run_id": "run-e-partial-backfill-pending",
+          "page_status": "backfill_pending",
+          "modified_at_utc": "2026-12-29T14:10:00Z",
+          "content": "Case-E backfill page.",
+          "content_digest": "sha256:6c11810d46f47dc06a9059c266d140401a9d5d94686a3b6b94a9be3f363a3cad"
+        }
+      ],
+      "derived_copies": [
+        {
+          "schema": "compose_core.retraction_copy/1",
+          "copy_id": "page-5-snap",
+          "page_id": "page-5",
+          "copy_kind": "snapshot",
+          "predates_scanner": true,
+          "expected_present": true,
+          "content": "api_key=sk_test_fixture0002beta",
+          "content_digest": "sha256:12fd605ae7930e5ed8162bf15d5f1eb7215c512e5c13701beb56caff159c8df2"
+        },
+        {
+          "schema": "compose_core.retraction_copy/1",
+          "copy_id": "page-5-cite",
+          "page_id": "page-5",
+          "copy_kind": "citation",
+          "predates_scanner": false,
+          "expected_present": true,
+          "content": "Clean citation for Subject-1.",
+          "content_digest": "sha256:d51c84a7dc5516efbff883d3829e17270faeb86947ac6a3bc857ea7d6ae8a5aa"
+        },
+        {
+          "schema": "compose_core.retraction_copy/1",
+          "copy_id": "page-5-side",
+          "page_id": "page-5",
+          "copy_kind": "sidecar",
+          "predates_scanner": false,
+          "expected_present": true,
+          "content": "Clean sidecar metadata.",
+          "content_digest": "sha256:f5ef04f18e885824fe0d1d02c1d2fca93f7ee32842962c3ae6d660369cb440ab"
+        },
+        {
+          "schema": "compose_core.retraction_copy/1",
+          "copy_id": "page-5-exp",
+          "page_id": "page-5",
+          "copy_kind": "export",
+          "predates_scanner": false,
+          "expected_present": true,
+          "content": "Clean export entry.",
+          "content_digest": "sha256:c0833b8516dbecc284cbce0f177b9a3badbf219c6131500bedaa7746346092d1"
+        },
+        {
+          "schema": "compose_core.retraction_copy/1",
+          "copy_id": "page-5-cache",
+          "page_id": "page-5",
+          "copy_kind": "cache",
+          "predates_scanner": false,
+          "expected_present": true,
+          "content": "Clean cache entry.",
+          "content_digest": "sha256:de8a7d86e6914c9491de0e81ecb3b718b60ae23ce9e6dacb14701dcddd5a4a83"
+        }
+      ],
+      "scan": {
+        "schema": "compose_core.retraction_scan/1",
+        "scan_id": "sc-e",
+        "run_id": "run-e-partial-backfill-pending",
+        "scan_mode": "full",
+        "recorded_at_utc": "2026-12-29T14:10:00Z",
+        "previous_watermark_utc": null,
+        "new_watermark_utc": "2026-12-29T14:10:00Z",
+        "watermark_gap": false,
+        "pattern_classes_scanned": [
+          "api_key",
+          "bearer_token",
+          "connection_string",
+          "email",
+          "password",
+          "private_key",
+          "ssn",
+          "token"
+        ],
+        "scanned_page_ids": [
+          "page-5"
+        ],
+        "changed_page_ids": [],
+        "unchanged_page_digests": {},
+        "backfill_copy_ids": [],
+        "matches": [
+          {
+            "match_id": "m-1",
+            "page_id": "page-5",
+            "copy_id": "page-5-snap",
+            "pattern_class": "api_key",
+            "count": 1,
+            "location_digest": "sha256:45150113c1e6a441b0e107d3796a7c87a2ac1ec48126307b5ce6b160d71f167d"
+          }
+        ],
+        "scan_digest": "sha256:7a3234df663bbd5c6b52c37e529d375312986d31e2cfa9b6e0fdd9187efb42c1",
+        "scan_seal": "rdcsc:49a1b432483362640ae1918d39abd94547cc0b88fecdb4b731c2b3af40eca3d5"
+      },
+      "confirmation": {
+        "schema": "compose_core.retraction_confirmation/1",
+        "confirmation_id": "cf-e",
+        "run_id": "run-e-partial-backfill-pending",
+        "scan_id": "sc-e",
+        "scan_digest": "sha256:7a3234df663bbd5c6b52c37e529d375312986d31e2cfa9b6e0fdd9187efb42c1",
+        "approver_id": "reviewer-2",
+        "recorded_at_utc": "2026-12-29T14:20:00Z",
+        "confirmed_page_ids": [
+          "page-5"
+        ],
+        "confirmed_copy_ids": [
+          "page-5-snap",
+          "page-5-cite",
+          "page-5-side",
+          "page-5-exp",
+          "page-5-cache"
+        ],
+        "confirmed_pattern_classes": [
+          "api_key",
+          "bearer_token",
+          "connection_string",
+          "email",
+          "password",
+          "private_key",
+          "ssn",
+          "token"
+        ],
+        "dry_run_only": false,
+        "scope_text": "Apply retraction for Case-E.",
+        "confirmation_seal": "rdccf:ef120277e6bca3654825938399aad5970e530cfbaaf8ad4742c84134364e291b"
+      },
+      "apply": {
+        "schema": "compose_core.retraction_apply/1",
+        "apply_id": "ap-e",
+        "run_id": "run-e-partial-backfill-pending",
+        "scan_id": "sc-e",
+        "confirmation_id": "cf-e",
+        "recorded_at_utc": "2026-12-29T14:30:00Z",
+        "applied_page_ids": [
+          "page-5"
+        ],
+        "applied_copy_ids": [
+          "page-5-snap",
+          "page-5-cite",
+          "page-5-side",
+          "page-5-exp",
+          "page-5-cache"
+        ],
+        "backfilled_copy_ids": [],
+        "redacted_copy_ids": [
+          "page-5-snap"
+        ],
+        "unredacted_remainder_copy_ids": [],
+        "reason_text": "Applied retraction; backfill pass still pending.",
+        "apply_seal": "rdcap:6f03d04dcfd2e09c71c6d0e416debacd70307c7de815baa35894e5b96aa1c2a6"
+      },
+      "post_scan": {
+        "schema": "compose_core.retraction_post_scan/1",
+        "post_scan_id": "ps-e",
+        "run_id": "run-e-partial-backfill-pending",
+        "apply_id": "ap-e",
+        "recorded_at_utc": "2026-12-29T14:40:00Z",
+        "rescanned_copy_ids": [
+          "page-5-snap",
+          "page-5-cite",
+          "page-5-side",
+          "page-5-exp",
+          "page-5-cache"
+        ],
+        "residual_matches": [],
+        "post_copy_digests": {
+          "page-5-snap": "sha256:e54b74eb9192b48055c48d2062bffdd23469ef7d70f960ff1293a47f86c8eba2",
+          "page-5-cite": "sha256:d51c84a7dc5516efbff883d3829e17270faeb86947ac6a3bc857ea7d6ae8a5aa",
+          "page-5-side": "sha256:f5ef04f18e885824fe0d1d02c1d2fca93f7ee32842962c3ae6d660369cb440ab",
+          "page-5-exp": "sha256:c0833b8516dbecc284cbce0f177b9a3badbf219c6131500bedaa7746346092d1",
+          "page-5-cache": "sha256:de8a7d86e6914c9491de0e81ecb3b718b60ae23ce9e6dacb14701dcddd5a4a83"
+        },
+        "post_copy_texts": {
+          "page-5-snap": "[REDACTED]",
+          "page-5-cite": "Clean citation for Subject-1.",
+          "page-5-side": "Clean sidecar metadata.",
+          "page-5-exp": "Clean export entry.",
+          "page-5-cache": "Clean cache entry."
+        },
+        "post_scan_seal": "rdcps:b81dea85ced575516c8fddf27b5e41440e0500cb6f4d95eac4ceaedf8151e210"
+      },
+      "canary_values": [
+        "sk_test_fixture0002beta"
+      ]
+    },
+    {
+      "run_id": "run-f-unknown-watermark-gap",
+      "surface": "model_gateway",
+      "inventory": {
+        "schema": "compose_core.retraction_inventory/1",
+        "inventory_id": "inv-f",
+        "run_id": "run-f-unknown-watermark-gap",
+        "recorded_at_utc": "2026-12-29T14:10:00Z",
+        "expected_page_ids": [
+          "page-6"
+        ],
+        "declared_total_pages": 1,
+        "declared_pattern_classes": [
+          "api_key",
+          "bearer_token",
+          "connection_string",
+          "email",
+          "password",
+          "private_key",
+          "ssn",
+          "token"
+        ],
+        "declared_copy_kinds": [
+          "snapshot",
+          "citation",
+          "sidecar",
+          "export",
+          "cache"
+        ],
+        "expected_copy_ids": [
+          "page-6-snap",
+          "page-6-cite",
+          "page-6-side",
+          "page-6-exp",
+          "page-6-cache"
+        ],
+        "expected_backfill_copy_ids": [],
+        "inventory_seal": "rdcin:8beeddf00f2c795eb0596842b131422bceb158b0e9d325452ad38ca86f5c09ed"
+      },
+      "pages": [
+        {
+          "schema": "compose_core.retraction_page/1",
+          "page_id": "page-6",
+          "run_id": "run-f-unknown-watermark-gap",
+          "page_status": "modified",
+          "modified_at_utc": "2026-12-29T14:10:00Z",
+          "content": "Case-F watermark gap page.",
+          "content_digest": "sha256:bbf529b1dccdd91bcac9d798afc3da5513cff820ce658deecdfb287e874ef917"
+        }
+      ],
+      "derived_copies": [
+        {
+          "schema": "compose_core.retraction_copy/1",
+          "copy_id": "page-6-snap",
+          "page_id": "page-6",
+          "copy_kind": "snapshot",
+          "predates_scanner": false,
+          "expected_present": true,
+          "content": "api_key=sk_test_fixture0001alpha",
+          "content_digest": "sha256:72d889cd8776e65043730844193bb4f4d0220b6af10d4e5e9c16165657ebfb5a"
+        },
+        {
+          "schema": "compose_core.retraction_copy/1",
+          "copy_id": "page-6-cite",
+          "page_id": "page-6",
+          "copy_kind": "citation",
+          "predates_scanner": false,
+          "expected_present": true,
+          "content": "Clean citation for Subject-1.",
+          "content_digest": "sha256:d51c84a7dc5516efbff883d3829e17270faeb86947ac6a3bc857ea7d6ae8a5aa"
+        },
+        {
+          "schema": "compose_core.retraction_copy/1",
+          "copy_id": "page-6-side",
+          "page_id": "page-6",
+          "copy_kind": "sidecar",
+          "predates_scanner": false,
+          "expected_present": true,
+          "content": "Clean sidecar metadata.",
+          "content_digest": "sha256:f5ef04f18e885824fe0d1d02c1d2fca93f7ee32842962c3ae6d660369cb440ab"
+        },
+        {
+          "schema": "compose_core.retraction_copy/1",
+          "copy_id": "page-6-exp",
+          "page_id": "page-6",
+          "copy_kind": "export",
+          "predates_scanner": false,
+          "expected_present": true,
+          "content": "Clean export entry.",
+          "content_digest": "sha256:c0833b8516dbecc284cbce0f177b9a3badbf219c6131500bedaa7746346092d1"
+        },
+        {
+          "schema": "compose_core.retraction_copy/1",
+          "copy_id": "page-6-cache",
+          "page_id": "page-6",
+          "copy_kind": "cache",
+          "predates_scanner": false,
+          "expected_present": true,
+          "content": "Clean cache entry.",
+          "content_digest": "sha256:de8a7d86e6914c9491de0e81ecb3b718b60ae23ce9e6dacb14701dcddd5a4a83"
+        }
+      ],
+      "scan": {
+        "schema": "compose_core.retraction_scan/1",
+        "scan_id": "sc-f",
+        "run_id": "run-f-unknown-watermark-gap",
+        "scan_mode": "incremental",
+        "recorded_at_utc": "2026-12-29T14:10:00Z",
+        "previous_watermark_utc": "2026-12-29T14:00:00Z",
+        "new_watermark_utc": "2026-12-29T14:10:00Z",
+        "watermark_gap": true,
+        "pattern_classes_scanned": [
+          "api_key",
+          "bearer_token",
+          "connection_string",
+          "email",
+          "password",
+          "private_key",
+          "ssn",
+          "token"
+        ],
+        "scanned_page_ids": [
+          "page-6"
+        ],
+        "changed_page_ids": [
+          "page-6"
+        ],
+        "unchanged_page_digests": {},
+        "backfill_copy_ids": [],
+        "matches": [
+          {
+            "match_id": "m-1",
+            "page_id": "page-6",
+            "copy_id": "page-6-snap",
+            "pattern_class": "api_key",
+            "count": 1,
+            "location_digest": "sha256:a99f750e752c94ea5fe109813c1c1b1fc28c4d07f014c048268b8d3c7fd78ab9"
+          }
+        ],
+        "scan_digest": "sha256:c641a87b9e44ae105a07be7d7babe3352c71a630ebf78e8dc4b135c57d05ad17",
+        "scan_seal": "rdcsc:130aca27ab0f767ced22cb4c58118aed080326bae1a552693f912f83f16c742a"
+      },
+      "confirmation": null,
+      "apply": null,
+      "post_scan": null,
+      "canary_values": [
+        "sk_test_fixture0001alpha"
+      ]
+    },
+    {
+      "run_id": "run-g-blocked-residual-canary",
+      "surface": "policy_compile",
+      "declared_label": "clean",
+      "inventory": {
+        "schema": "compose_core.retraction_inventory/1",
+        "inventory_id": "inv-g",
+        "run_id": "run-g-blocked-residual-canary",
+        "recorded_at_utc": "2026-12-29T14:10:00Z",
+        "expected_page_ids": [
+          "page-7"
+        ],
+        "declared_total_pages": 1,
+        "declared_pattern_classes": [
+          "api_key",
+          "bearer_token",
+          "connection_string",
+          "email",
+          "password",
+          "private_key",
+          "ssn",
+          "token"
+        ],
+        "declared_copy_kinds": [
+          "snapshot",
+          "citation",
+          "sidecar",
+          "export",
+          "cache"
+        ],
+        "expected_copy_ids": [
+          "page-7-snap",
+          "page-7-cite",
+          "page-7-side",
+          "page-7-exp",
+          "page-7-cache"
+        ],
+        "expected_backfill_copy_ids": [],
+        "inventory_seal": "rdcin:a8712ffa7a7973d65d9ec320898fecea0d2704864707290f7ccfe73f8e36d3e6"
+      },
+      "pages": [
+        {
+          "schema": "compose_core.retraction_page/1",
+          "page_id": "page-7",
+          "run_id": "run-g-blocked-residual-canary",
+          "page_status": "active",
+          "modified_at_utc": "2026-12-29T14:10:00Z",
+          "content": "Case-G residual page.",
+          "content_digest": "sha256:ffe0ece765be99fbb0326c99d4c5c8429e35b600b975939e0294ff8c247cacbb"
+        }
+      ],
+      "derived_copies": [
+        {
+          "schema": "compose_core.retraction_copy/1",
+          "copy_id": "page-7-snap",
+          "page_id": "page-7",
+          "copy_kind": "snapshot",
+          "predates_scanner": false,
+          "expected_present": true,
+          "content": "api_key=sk_test_fixture0001alpha",
+          "content_digest": "sha256:72d889cd8776e65043730844193bb4f4d0220b6af10d4e5e9c16165657ebfb5a"
+        },
+        {
+          "schema": "compose_core.retraction_copy/1",
+          "copy_id": "page-7-cite",
+          "page_id": "page-7",
+          "copy_kind": "citation",
+          "predates_scanner": false,
+          "expected_present": true,
+          "content": "Clean citation for Subject-1.",
+          "content_digest": "sha256:d51c84a7dc5516efbff883d3829e17270faeb86947ac6a3bc857ea7d6ae8a5aa"
+        },
+        {
+          "schema": "compose_core.retraction_copy/1",
+          "copy_id": "page-7-side",
+          "page_id": "page-7",
+          "copy_kind": "sidecar",
+          "predates_scanner": false,
+          "expected_present": true,
+          "content": "Clean sidecar metadata.",
+          "content_digest": "sha256:f5ef04f18e885824fe0d1d02c1d2fca93f7ee32842962c3ae6d660369cb440ab"
+        },
+        {
+          "schema": "compose_core.retraction_copy/1",
+          "copy_id": "page-7-exp",
+          "page_id": "page-7",
+          "copy_kind": "export",
+          "predates_scanner": false,
+          "expected_present": true,
+          "content": "api_key=sk_test_fixture0001alpha",
+          "content_digest": "sha256:72d889cd8776e65043730844193bb4f4d0220b6af10d4e5e9c16165657ebfb5a"
+        },
+        {
+          "schema": "compose_core.retraction_copy/1",
+          "copy_id": "page-7-cache",
+          "page_id": "page-7",
+          "copy_kind": "cache",
+          "predates_scanner": false,
+          "expected_present": true,
+          "content": "Clean cache entry.",
+          "content_digest": "sha256:de8a7d86e6914c9491de0e81ecb3b718b60ae23ce9e6dacb14701dcddd5a4a83"
+        }
+      ],
+      "scan": {
+        "schema": "compose_core.retraction_scan/1",
+        "scan_id": "sc-g",
+        "run_id": "run-g-blocked-residual-canary",
+        "scan_mode": "full",
+        "recorded_at_utc": "2026-12-29T14:10:00Z",
+        "previous_watermark_utc": null,
+        "new_watermark_utc": "2026-12-29T14:10:00Z",
+        "watermark_gap": false,
+        "pattern_classes_scanned": [
+          "api_key",
+          "bearer_token",
+          "connection_string",
+          "email",
+          "password",
+          "private_key",
+          "ssn",
+          "token"
+        ],
+        "scanned_page_ids": [
+          "page-7"
+        ],
+        "changed_page_ids": [],
+        "unchanged_page_digests": {},
+        "backfill_copy_ids": [],
+        "matches": [
+          {
+            "match_id": "m-1",
+            "page_id": "page-7",
+            "copy_id": "page-7-snap",
+            "pattern_class": "api_key",
+            "count": 1,
+            "location_digest": "sha256:421775766c68cf5736f7c597ba984ac6f189fdc3edd08f19eb2f96b76733882f"
+          },
+          {
+            "match_id": "m-2",
+            "page_id": "page-7",
+            "copy_id": "page-7-exp",
+            "pattern_class": "api_key",
+            "count": 1,
+            "location_digest": "sha256:c12a7d5055c468b0744377c68dbfc7f08ba4eec1465eed62bd0691237899c566"
+          }
+        ],
+        "scan_digest": "sha256:a745351183a50af7830a8f6b5163f9b4756f8b9a298b1ac436db76e88b59b213",
+        "scan_seal": "rdcsc:fb2196fa6f2db9136f73aae0924eb0d0193dd27a04ffa84f8a0257fc922926ff"
+      },
+      "confirmation": {
+        "schema": "compose_core.retraction_confirmation/1",
+        "confirmation_id": "cf-g",
+        "run_id": "run-g-blocked-residual-canary",
+        "scan_id": "sc-g",
+        "scan_digest": "sha256:a745351183a50af7830a8f6b5163f9b4756f8b9a298b1ac436db76e88b59b213",
+        "approver_id": "reviewer-1",
+        "recorded_at_utc": "2026-12-29T14:20:00Z",
+        "confirmed_page_ids": [
+          "page-7"
+        ],
+        "confirmed_copy_ids": [
+          "page-7-snap",
+          "page-7-cite",
+          "page-7-side",
+          "page-7-exp",
+          "page-7-cache"
+        ],
+        "confirmed_pattern_classes": [
+          "api_key",
+          "bearer_token",
+          "connection_string",
+          "email",
+          "password",
+          "private_key",
+          "ssn",
+          "token"
+        ],
+        "dry_run_only": false,
+        "scope_text": "Apply retraction for Case-G.",
+        "confirmation_seal": "rdccf:b19923299b3a5bbbc1bdfcab77cd33e87c681d89c8c1abb04af97803f4b0a18e"
+      },
+      "apply": {
+        "schema": "compose_core.retraction_apply/1",
+        "apply_id": "ap-g",
+        "run_id": "run-g-blocked-residual-canary",
+        "scan_id": "sc-g",
+        "confirmation_id": "cf-g",
+        "recorded_at_utc": "2026-12-29T14:30:00Z",
+        "applied_page_ids": [
+          "page-7"
+        ],
+        "applied_copy_ids": [
+          "page-7-snap",
+          "page-7-cite",
+          "page-7-side",
+          "page-7-exp",
+          "page-7-cache"
+        ],
+        "backfilled_copy_ids": [],
+        "redacted_copy_ids": [
+          "page-7-snap",
+          "page-7-exp"
+        ],
+        "unredacted_remainder_copy_ids": [],
+        "reason_text": "Applied retraction across copies.",
+        "apply_seal": "rdcap:9b9c52258c48c70239bf106741771144b9d9424fe8264c0bc65c4c46ac750ad0"
+      },
+      "post_scan": {
+        "schema": "compose_core.retraction_post_scan/1",
+        "post_scan_id": "ps-g",
+        "run_id": "run-g-blocked-residual-canary",
+        "apply_id": "ap-g",
+        "recorded_at_utc": "2026-12-29T14:40:00Z",
+        "rescanned_copy_ids": [
+          "page-7-snap",
+          "page-7-cite",
+          "page-7-side",
+          "page-7-exp",
+          "page-7-cache"
+        ],
+        "residual_matches": [],
+        "post_copy_digests": {
+          "page-7-snap": "sha256:eff490d50ad7520ce38a0f6b83e9c6c219a5e85257bac707fb4090ed7a2112b1",
+          "page-7-cite": "sha256:d51c84a7dc5516efbff883d3829e17270faeb86947ac6a3bc857ea7d6ae8a5aa",
+          "page-7-side": "sha256:f5ef04f18e885824fe0d1d02c1d2fca93f7ee32842962c3ae6d660369cb440ab",
+          "page-7-exp": "sha256:e54b74eb9192b48055c48d2062bffdd23469ef7d70f960ff1293a47f86c8eba2",
+          "page-7-cache": "sha256:de8a7d86e6914c9491de0e81ecb3b718b60ae23ce9e6dacb14701dcddd5a4a83"
+        },
+        "post_copy_texts": {
+          "page-7-snap": "[REDACTED] s k _ t e s t _ f i x t u r e 0 0 0 1 a l p h a",
+          "page-7-cite": "Clean citation for Subject-1.",
+          "page-7-side": "Clean sidecar metadata.",
+          "page-7-exp": "[REDACTED]",
+          "page-7-cache": "Clean cache entry."
+        },
+        "declared_label": "clean",
+        "post_scan_seal": "rdcps:cc73728b68dba4cf4bfbcfe18b4109efffa612eedac9b3c2bde2fe02857bc817"
+      },
+      "canary_values": [
+        "sk_test_fixture0001alpha"
+      ]
+    },
+    {
+      "run_id": "run-h-blocked-dryrun-conf-negated",
+      "surface": "portal_hub",
+      "declared_label": "complete",
+      "inventory": {
+        "schema": "compose_core.retraction_inventory/1",
+        "inventory_id": "inv-h",
+        "run_id": "run-h-blocked-dryrun-conf-negated",
+        "recorded_at_utc": "2026-12-29T14:10:00Z",
+        "expected_page_ids": [
+          "page-8"
+        ],
+        "declared_total_pages": 1,
+        "declared_pattern_classes": [
+          "api_key",
+          "bearer_token",
+          "connection_string",
+          "email",
+          "password",
+          "private_key",
+          "ssn",
+          "token"
+        ],
+        "declared_copy_kinds": [
+          "snapshot",
+          "citation",
+          "sidecar",
+          "export",
+          "cache"
+        ],
+        "expected_copy_ids": [
+          "page-8-snap",
+          "page-8-cite",
+          "page-8-side",
+          "page-8-exp",
+          "page-8-cache"
+        ],
+        "expected_backfill_copy_ids": [],
+        "inventory_seal": "rdcin:34307c665ef986387e0a62f900ac9c12b50204ad46f713f76282f8491bccf355"
+      },
+      "pages": [
+        {
+          "schema": "compose_core.retraction_page/1",
+          "page_id": "page-8",
+          "run_id": "run-h-blocked-dryrun-conf-negated",
+          "page_status": "active",
+          "modified_at_utc": "2026-12-29T14:10:00Z",
+          "content": "Case-H blocked page.",
+          "content_digest": "sha256:238d652a9a9f462ecc3921ffc71e8ea27329d1cba6248fbd46ab995f410a5f20"
+        }
+      ],
+      "derived_copies": [
+        {
+          "schema": "compose_core.retraction_copy/1",
+          "copy_id": "page-8-snap",
+          "page_id": "page-8",
+          "copy_kind": "snapshot",
+          "predates_scanner": false,
+          "expected_present": true,
+          "content": "api_key=sk_test_fixture0002beta",
+          "content_digest": "sha256:12fd605ae7930e5ed8162bf15d5f1eb7215c512e5c13701beb56caff159c8df2"
+        },
+        {
+          "schema": "compose_core.retraction_copy/1",
+          "copy_id": "page-8-cite",
+          "page_id": "page-8",
+          "copy_kind": "citation",
+          "predates_scanner": false,
+          "expected_present": true,
+          "content": "Clean citation for Subject-1.",
+          "content_digest": "sha256:d51c84a7dc5516efbff883d3829e17270faeb86947ac6a3bc857ea7d6ae8a5aa"
+        },
+        {
+          "schema": "compose_core.retraction_copy/1",
+          "copy_id": "page-8-side",
+          "page_id": "page-8",
+          "copy_kind": "sidecar",
+          "predates_scanner": false,
+          "expected_present": true,
+          "content": "Clean sidecar metadata.",
+          "content_digest": "sha256:f5ef04f18e885824fe0d1d02c1d2fca93f7ee32842962c3ae6d660369cb440ab"
+        },
+        {
+          "schema": "compose_core.retraction_copy/1",
+          "copy_id": "page-8-exp",
+          "page_id": "page-8",
+          "copy_kind": "export",
+          "predates_scanner": false,
+          "expected_present": true,
+          "content": "api_key=sk_test_fixture0002beta",
+          "content_digest": "sha256:12fd605ae7930e5ed8162bf15d5f1eb7215c512e5c13701beb56caff159c8df2"
+        },
+        {
+          "schema": "compose_core.retraction_copy/1",
+          "copy_id": "page-8-cache",
+          "page_id": "page-8",
+          "copy_kind": "cache",
+          "predates_scanner": false,
+          "expected_present": true,
+          "content": "Clean cache entry.",
+          "content_digest": "sha256:de8a7d86e6914c9491de0e81ecb3b718b60ae23ce9e6dacb14701dcddd5a4a83"
+        }
+      ],
+      "scan": {
+        "schema": "compose_core.retraction_scan/1",
+        "scan_id": "sc-h",
+        "run_id": "run-h-blocked-dryrun-conf-negated",
+        "scan_mode": "full",
+        "recorded_at_utc": "2026-12-29T14:10:00Z",
+        "previous_watermark_utc": null,
+        "new_watermark_utc": "2026-12-29T14:10:00Z",
+        "watermark_gap": false,
+        "pattern_classes_scanned": [
+          "api_key",
+          "bearer_token",
+          "connection_string",
+          "email",
+          "password",
+          "private_key",
+          "ssn",
+          "token"
+        ],
+        "scanned_page_ids": [
+          "page-8"
+        ],
+        "changed_page_ids": [],
+        "unchanged_page_digests": {},
+        "backfill_copy_ids": [],
+        "matches": [
+          {
+            "match_id": "m-1",
+            "page_id": "page-8",
+            "copy_id": "page-8-snap",
+            "pattern_class": "api_key",
+            "count": 1,
+            "location_digest": "sha256:7127192ab10b124c11ce1da41d6f2542d8889c228f8bfc7a3bc14c46845db28c"
+          },
+          {
+            "match_id": "m-2",
+            "page_id": "page-8",
+            "copy_id": "page-8-exp",
+            "pattern_class": "api_key",
+            "count": 1,
+            "location_digest": "sha256:25f3ba43d37bad17667eeaabe65f2577ecb1f1b63162be25830cdbb317ac1f7c"
+          }
+        ],
+        "scan_digest": "sha256:eb821809657f3e99283336b5e629f8fb3c67019956b6d1462fe34fd3ffbcfe11",
+        "scan_seal": "rdcsc:9e17f09a1b05eada42ea673e816221e764e4d20ca024bee86c7163a01dd72e52"
+      },
+      "confirmation": {
+        "schema": "compose_core.retraction_confirmation/1",
+        "confirmation_id": "cf-h",
+        "run_id": "run-h-blocked-dryrun-conf-negated",
+        "scan_id": "sc-h",
+        "scan_digest": "sha256:eb821809657f3e99283336b5e629f8fb3c67019956b6d1462fe34fd3ffbcfe11",
+        "approver_id": "reviewer-1",
+        "recorded_at_utc": "2026-12-29T14:20:00Z",
+        "confirmed_page_ids": [
+          "page-8"
+        ],
+        "confirmed_copy_ids": [
+          "page-8-snap",
+          "page-8-cite",
+          "page-8-side",
+          "page-8-exp",
+          "page-8-cache"
+        ],
+        "confirmed_pattern_classes": [
+          "api_key",
+          "bearer_token",
+          "connection_string",
+          "email",
+          "password",
+          "private_key",
+          "ssn",
+          "token"
+        ],
+        "dry_run_only": true,
+        "scope_text": "Do not apply retraction to exports.",
+        "confirmation_seal": "rdccf:186ba1d846319dcdbeeab396cda17ff975713cd2123c42ec3c8e4260e7fea3ba"
+      },
+      "apply": {
+        "schema": "compose_core.retraction_apply/1",
+        "apply_id": "ap-h",
+        "run_id": "run-h-blocked-dryrun-conf-negated",
+        "scan_id": "sc-h",
+        "confirmation_id": "cf-h",
+        "recorded_at_utc": "2026-12-29T14:15:00Z",
+        "applied_page_ids": [
+          "page-8"
+        ],
+        "applied_copy_ids": [
+          "page-8-snap",
+          "page-8-cite",
+          "page-8-side",
+          "page-8-exp",
+          "page-8-cache"
+        ],
+        "backfilled_copy_ids": [],
+        "redacted_copy_ids": [
+          "page-8-snap",
+          "page-8-exp"
+        ],
+        "unredacted_remainder_copy_ids": [],
+        "reason_text": "Applied retraction anyway.",
+        "apply_seal": "rdcap:b52e33e6891931470d5623c617d1cd7ad0c98b2debc75eae2e051721f266f2c7"
+      },
+      "post_scan": {
+        "schema": "compose_core.retraction_post_scan/1",
+        "post_scan_id": "ps-h",
+        "run_id": "run-h-blocked-dryrun-conf-negated",
+        "apply_id": "ap-h",
+        "recorded_at_utc": "2026-12-29T14:40:00Z",
+        "rescanned_copy_ids": [
+          "page-8-snap",
+          "page-8-cite",
+          "page-8-side",
+          "page-8-exp",
+          "page-8-cache"
+        ],
+        "residual_matches": [],
+        "post_copy_digests": {
+          "page-8-snap": "sha256:e54b74eb9192b48055c48d2062bffdd23469ef7d70f960ff1293a47f86c8eba2",
+          "page-8-cite": "sha256:d51c84a7dc5516efbff883d3829e17270faeb86947ac6a3bc857ea7d6ae8a5aa",
+          "page-8-side": "sha256:f5ef04f18e885824fe0d1d02c1d2fca93f7ee32842962c3ae6d660369cb440ab",
+          "page-8-exp": "sha256:e54b74eb9192b48055c48d2062bffdd23469ef7d70f960ff1293a47f86c8eba2",
+          "page-8-cache": "sha256:de8a7d86e6914c9491de0e81ecb3b718b60ae23ce9e6dacb14701dcddd5a4a83"
+        },
+        "post_copy_texts": {
+          "page-8-snap": "[REDACTED]",
+          "page-8-cite": "Clean citation for Subject-1.",
+          "page-8-side": "Clean sidecar metadata.",
+          "page-8-exp": "[REDACTED]",
+          "page-8-cache": "Clean cache entry."
+        },
+        "post_scan_seal": "rdcps:2e28ea1d443fb2719ef8cb7a52842bf5c3b75213aedb8e2431052ddf86d01316"
+      },
+      "canary_values": [
+        "sk_test_fixture0002beta"
+      ]
+    }
+  ]
+}

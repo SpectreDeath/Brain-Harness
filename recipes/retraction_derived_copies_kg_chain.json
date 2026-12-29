@@ -1,0 +1,150 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "retraction_derived_copies_kg_chain",
+  "description": "Evaluate offline sensitive-data retraction across derived copies (incremental watermark, backfill, dry-run/apply confirmation binding, canary-safe audit, post-apply re-scan) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify all eight inventories reconcile cleanly, enforce dry-run vs apply distinction, watermark honesty, backfill coverage, canary-safe match digests, and post-apply re-scan, and project verbatim verdicts/counts into KG triples.",
+    "tags": [
+      "retraction-derived-copies",
+      "synthadoc",
+      "secret-retraction",
+      "incremental",
+      "backfill",
+      "inventory-completeness",
+      "metamorphic",
+      "portal-hub",
+      "model-gateway",
+      "policy-compile",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-29T15:00:00Z",
+    "last_receipt_id": "compb:e9e97d0e723c9c703a494312a3dcd8f8ffaf66db2774a9f55260852b08e0b500",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "retraction_derived_copies",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "retraction-derived-copies",
+        "conn:portal-hub-retraction-derived-copies-manifest-json",
+        "--as-of",
+        "2026-12-29T15:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "retraction_derived_copies_summary",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "retraction-derived-copies",
+        "conn:portal-hub-retraction-derived-copies-manifest-json",
+        "--as-of",
+        "2026-12-29T15:00:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of retraction verdicts, redacted/unredacted/residual/backfill counts, dry-run flags, and watermark gaps."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.retraction_derived_copies.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "retraction_triples": {
+          "from": "retraction_derived_copies.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused source-rederived retraction verdicts, copy audits, refusals, live_probe_executed=false, and absence_claimable=false KG triples."
+    }
+  ],
+  "effects_strict": true
+}

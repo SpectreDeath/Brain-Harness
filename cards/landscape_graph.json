@@ -2451,7 +2451,8 @@
         "skill-trigger-eval",
         "claim-citation-audit",
         "knowledge-lifecycle",
-        "contradiction-resolver"
+        "contradiction-resolver",
+        "retraction-derived-copies"
       ],
       "domain_tags": [
         "portal",
@@ -9726,6 +9727,17 @@
       ]
     },
     {
+      "recipe_id": "retraction_derived_copies_kg_chain",
+      "path": "recipes/retraction_derived_copies_kg_chain.json",
+      "description": "Evaluate offline sensitive-data retraction across derived copies (incremental watermark, backfill, dry-run/apply confirmation binding, canary-safe audit, post-apply re-scan) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-portal-hub",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
       "recipe_id": "reuse_ladder_audit_kg_chain",
       "path": "recipes/reuse_ladder_audit_kg_chain.json",
       "description": "Audit offline reuse ladder rungs, lower-rung search evidence, single-implementation abstractions, deferred shortcut ceilings/triggers, skipped add_when notes, and non-cuttable validation/security/a11y floors across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and denominators into the Knowledge Graph.",
@@ -16469,5 +16481,5 @@
       }
     }
   ],
-  "landscape_sha256": "fefb2e04563e0d461255aa4cebf28bdf58302cf50cd76cee13361bb0ab031375"
+  "landscape_sha256": "321ab18558cfada201079d729fba477045dde20fe8a48480798a6f2d74d25154"
 }
