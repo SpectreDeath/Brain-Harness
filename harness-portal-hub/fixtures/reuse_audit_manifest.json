@@ -1,0 +1,2037 @@
+{
+  "schema": "portal_core.reuse_audit_manifest/1",
+  "case_id": "Case-ReuseAudit-1",
+  "as_of_utc": "2026-12-29T19:00:00Z",
+  "node_id": "repo-a1",
+  "notes": "Offline Onto #2 pick-and-roll reuse audit fixture (generic labels only; zero secrets).",
+  "cases": [
+    {
+      "run_id": "run-a-complete-verified",
+      "surface": "portal_hub",
+      "source_vocabularies": [
+        {
+          "schema": "compose_core.reuse_audit_vocabulary/1",
+          "vocabulary_id": "vocab-schema",
+          "run_id": "run-a-complete-verified",
+          "vocabulary_name": "Schema Core",
+          "version": "26.0",
+          "tier": "general",
+          "ontology_record_kind": "vocabulary_data",
+          "term_definitions": {
+            "term-person": {
+              "iri": "https://schema.org/Person",
+              "label": "Person",
+              "definition": "A human individual represented in domain records.",
+              "properties": [
+                "identifier",
+                "name"
+              ],
+              "relations": [
+                "affiliated_with"
+              ],
+              "constraints": [
+                "identifier_unique"
+              ],
+              "broader_of": [],
+              "narrower_of": []
+            }
+          },
+          "rule_ids": [
+            "rule-edge-1"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "vocabulary_seal": "rauvb:8987a71038d1174c30cd7796cd5d51094666b4a7a994fb3692b17d7be73daf4e"
+        },
+        {
+          "schema": "compose_core.reuse_audit_vocabulary/1",
+          "vocabulary_id": "vocab-prov",
+          "run_id": "run-a-complete-verified",
+          "vocabulary_name": "PROV Core",
+          "version": "1.0",
+          "tier": "general",
+          "ontology_record_kind": "vocabulary_data",
+          "term_definitions": {
+            "term-activity": {
+              "iri": "http://www.w3.org/ns/prov#Activity",
+              "label": "Activity",
+              "definition": "An action occurring over a time interval that uses or generates entities.",
+              "properties": [
+                "ended_at",
+                "started_at"
+              ],
+              "relations": [
+                "was_associated_with"
+              ],
+              "constraints": [
+                "ordered_interval"
+              ],
+              "broader_of": [],
+              "narrower_of": []
+            }
+          },
+          "rule_ids": [],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "vocabulary_seal": "rauvb:d328d7d316ac7243b4386ad26728598b853f36fad5061a823e7f02ca4c8cbce0"
+        }
+      ],
+      "model_terms": [
+        {
+          "schema": "compose_core.reuse_audit_model_term/1",
+          "model_term_id": "model-person",
+          "run_id": "run-a-complete-verified",
+          "iri": "schema:Person",
+          "label": "Person",
+          "definition": "A human individual represented in domain records.",
+          "claimed_classification": "borrowed",
+          "properties": [
+            "identifier",
+            "name"
+          ],
+          "relations": [
+            "affiliated_with"
+          ],
+          "constraints": [
+            "identifier_unique"
+          ],
+          "broader_of": [],
+          "narrower_of": [],
+          "merge_by_label_claimed": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "model_term_seal": "raumt:018de2f6016ef0e2a6a802d073ffeaefe560bb21ce1cac2ac711c82e2254b237"
+        },
+        {
+          "schema": "compose_core.reuse_audit_model_term/1",
+          "model_term_id": "model-activity",
+          "run_id": "run-a-complete-verified",
+          "iri": "prov:Activity",
+          "label": "Activity",
+          "definition": "An action occurring over a time interval that uses or generates entities.",
+          "claimed_classification": "borrowed",
+          "properties": [
+            "ended_at",
+            "started_at"
+          ],
+          "relations": [
+            "was_associated_with"
+          ],
+          "constraints": [
+            "ordered_interval"
+          ],
+          "broader_of": [],
+          "narrower_of": [],
+          "merge_by_label_claimed": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "model_term_seal": "raumt:b2073668c96febc37ba0484421b34b24509a53f6231c6bec4ad65423cd5d4a0a"
+        }
+      ],
+      "borrowed_terms": [
+        {
+          "schema": "compose_core.reuse_audit_borrowed_term/1",
+          "borrow_id": "borrow-person",
+          "run_id": "run-a-complete-verified",
+          "model_term_id": "model-person",
+          "vocabulary_id": "vocab-schema",
+          "vocabulary_version": "26.0",
+          "source_term_id": "term-person",
+          "source_iri": "https://schema.org/Person",
+          "actor_role": "borrower",
+          "local_definition": "A human individual represented in domain records.",
+          "local_properties": [
+            "identifier",
+            "name"
+          ],
+          "local_relations": [
+            "affiliated_with"
+          ],
+          "local_constraints": [
+            "identifier_unique"
+          ],
+          "local_redefined": false,
+          "renamed_local": false,
+          "local_term_id": null,
+          "rationale_text": "Borrower reused term-person from vocab-schema with matching definition and version.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "borrowed_seal": "raubt:a7e8be4e92a08539c939ba7717b6911f633b66485db11b7712c1038de9ad47ff"
+        },
+        {
+          "schema": "compose_core.reuse_audit_borrowed_term/1",
+          "borrow_id": "borrow-activity",
+          "run_id": "run-a-complete-verified",
+          "model_term_id": "model-activity",
+          "vocabulary_id": "vocab-prov",
+          "vocabulary_version": "1.0",
+          "source_term_id": "term-activity",
+          "source_iri": "http://www.w3.org/ns/prov#Activity",
+          "actor_role": "borrower",
+          "local_definition": "An action occurring over a time interval that uses or generates entities.",
+          "local_properties": [
+            "ended_at",
+            "started_at"
+          ],
+          "local_relations": [
+            "was_associated_with"
+          ],
+          "local_constraints": [
+            "ordered_interval"
+          ],
+          "local_redefined": false,
+          "renamed_local": false,
+          "local_term_id": null,
+          "rationale_text": "Borrower reused term-activity from vocab-prov with matching definition and version.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "borrowed_seal": "raubt:7d1804ae7720438dbd753d4375988a1fc0500fc7b9045150260c517d3f22f741"
+        }
+      ],
+      "coined_terms": [],
+      "overlap_conflicts": [],
+      "specialist_reaches": [],
+      "semantic_drifts": [],
+      "inventory": {
+        "schema": "compose_core.reuse_audit_inventory/1",
+        "inventory_id": "inv-1",
+        "run_id": "run-a-complete-verified",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "expected_model_term_ids": [
+          "model-activity",
+          "model-person"
+        ],
+        "expected_vocabulary_ids": [
+          "vocab-prov",
+          "vocab-schema"
+        ],
+        "expected_borrowed_term_ids": [
+          "borrow-activity",
+          "borrow-person"
+        ],
+        "expected_coined_term_ids": [],
+        "expected_overlap_ids": [],
+        "expected_specialist_reach_ids": [],
+        "expected_semantic_drift_ids": [],
+        "expected_coined_model_term_ids": [],
+        "declared_model_term_count": 2,
+        "declared_vocabulary_count": 2,
+        "declared_borrowed_count": 2,
+        "declared_coined_count": 0,
+        "declared_overlap_count": 0,
+        "declared_specialist_reach_count": 0,
+        "declared_semantic_drift_count": 0,
+        "inventory_label": null,
+        "inventory_seal": "rauin:095f8a676c46c98244150a0228d7852fa1d1a0bf9f174a65c494b598ae677f55"
+      }
+    },
+    {
+      "run_id": "run-b-complete-specialist-justified",
+      "surface": "model_gateway",
+      "source_vocabularies": [
+        {
+          "schema": "compose_core.reuse_audit_vocabulary/1",
+          "vocabulary_id": "vocab-schema",
+          "run_id": "run-b-complete-specialist-justified",
+          "vocabulary_name": "Schema Core",
+          "version": "26.0",
+          "tier": "general",
+          "ontology_record_kind": "vocabulary_data",
+          "term_definitions": {
+            "term-person": {
+              "iri": "https://schema.org/Person",
+              "label": "Person",
+              "definition": "A human individual represented in domain records.",
+              "properties": [
+                "identifier",
+                "name"
+              ],
+              "relations": [
+                "affiliated_with"
+              ],
+              "constraints": [
+                "identifier_unique"
+              ],
+              "broader_of": [],
+              "narrower_of": []
+            }
+          },
+          "rule_ids": [
+            "rule-edge-1"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "vocabulary_seal": "rauvb:896a08c67a1d453b8e71d93fe504b50c47fbda2f08f041bdf62822444086110f"
+        },
+        {
+          "schema": "compose_core.reuse_audit_vocabulary/1",
+          "vocabulary_id": "vocab-prov",
+          "run_id": "run-b-complete-specialist-justified",
+          "vocabulary_name": "PROV Core",
+          "version": "1.0",
+          "tier": "general",
+          "ontology_record_kind": "vocabulary_data",
+          "term_definitions": {
+            "term-activity": {
+              "iri": "http://www.w3.org/ns/prov#Activity",
+              "label": "Activity",
+              "definition": "An action occurring over a time interval that uses or generates entities.",
+              "properties": [
+                "ended_at",
+                "started_at"
+              ],
+              "relations": [
+                "was_associated_with"
+              ],
+              "constraints": [
+                "ordered_interval"
+              ],
+              "broader_of": [],
+              "narrower_of": []
+            }
+          },
+          "rule_ids": [],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "vocabulary_seal": "rauvb:7fb09b8b696be69c5e09da9760668c89da9769809f73a449a952b2c354013c55"
+        },
+        {
+          "schema": "compose_core.reuse_audit_vocabulary/1",
+          "vocabulary_id": "vocab-spec",
+          "run_id": "run-b-complete-specialist-justified",
+          "vocabulary_name": "Specialist Provenance Profile",
+          "version": "2.1",
+          "tier": "specialist",
+          "ontology_record_kind": "vocabulary_data",
+          "term_definitions": {
+            "term-spec-audit": {
+              "iri": "https://example.org/spec/AuditActivity",
+              "label": "AuditActivity",
+              "definition": "A bounded specialist activity recording immutable digest verification chains.",
+              "properties": [
+                "digest_chain",
+                "ended_at",
+                "started_at"
+              ],
+              "relations": [
+                "was_associated_with"
+              ],
+              "constraints": [
+                "immutable_chain"
+              ],
+              "broader_of": [],
+              "narrower_of": []
+            }
+          },
+          "rule_ids": [],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "vocabulary_seal": "rauvb:2b10bd3818c56659a36ebeddc5c3846a4656ae0c57ec1facb0921f5b7451f39d"
+        }
+      ],
+      "model_terms": [
+        {
+          "schema": "compose_core.reuse_audit_model_term/1",
+          "model_term_id": "model-person",
+          "run_id": "run-b-complete-specialist-justified",
+          "iri": "schema:Person",
+          "label": "Person",
+          "definition": "A human individual represented in domain records.",
+          "claimed_classification": "borrowed",
+          "properties": [
+            "identifier",
+            "name"
+          ],
+          "relations": [
+            "affiliated_with"
+          ],
+          "constraints": [
+            "identifier_unique"
+          ],
+          "broader_of": [],
+          "narrower_of": [],
+          "merge_by_label_claimed": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "model_term_seal": "raumt:ae520704054d50ace540609aa5c094c594eb19d79c97fa1fcf213c65d169ab5b"
+        },
+        {
+          "schema": "compose_core.reuse_audit_model_term/1",
+          "model_term_id": "model-activity",
+          "run_id": "run-b-complete-specialist-justified",
+          "iri": "prov:Activity",
+          "label": "Activity",
+          "definition": "An action occurring over a time interval that uses or generates entities.",
+          "claimed_classification": "borrowed",
+          "properties": [
+            "ended_at",
+            "started_at"
+          ],
+          "relations": [
+            "was_associated_with"
+          ],
+          "constraints": [
+            "ordered_interval"
+          ],
+          "broader_of": [],
+          "narrower_of": [],
+          "merge_by_label_claimed": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "model_term_seal": "raumt:54a563b3419cdfd47ee2bbc5a3f2b49ef4025f9bf394f76002ffe1804311842c"
+        },
+        {
+          "schema": "compose_core.reuse_audit_model_term/1",
+          "model_term_id": "model-audit-act",
+          "run_id": "run-b-complete-specialist-justified",
+          "iri": "https://example.org/spec/AuditActivity",
+          "label": "AuditActivity",
+          "definition": "A bounded specialist activity recording immutable digest verification chains.",
+          "claimed_classification": "borrowed",
+          "properties": [
+            "digest_chain",
+            "ended_at",
+            "started_at"
+          ],
+          "relations": [
+            "was_associated_with"
+          ],
+          "constraints": [
+            "immutable_chain"
+          ],
+          "broader_of": [],
+          "narrower_of": [],
+          "merge_by_label_claimed": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "model_term_seal": "raumt:27e12a78607acbcdd45a177f82da96b2c6a0bd6d33f8c5bcaa68c1cee06667cb"
+        }
+      ],
+      "borrowed_terms": [
+        {
+          "schema": "compose_core.reuse_audit_borrowed_term/1",
+          "borrow_id": "borrow-person",
+          "run_id": "run-b-complete-specialist-justified",
+          "model_term_id": "model-person",
+          "vocabulary_id": "vocab-schema",
+          "vocabulary_version": "26.0",
+          "source_term_id": "term-person",
+          "source_iri": "https://schema.org/Person",
+          "actor_role": "borrower",
+          "local_definition": "A human individual represented in domain records.",
+          "local_properties": [
+            "identifier",
+            "name"
+          ],
+          "local_relations": [
+            "affiliated_with"
+          ],
+          "local_constraints": [
+            "identifier_unique"
+          ],
+          "local_redefined": false,
+          "renamed_local": false,
+          "local_term_id": null,
+          "rationale_text": "Borrower reused term-person from vocab-schema with matching definition and version.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "borrowed_seal": "raubt:4f1778a0a939b005659d396606ada67efd59725d8b7706f8b0b1ed0cb0e43160"
+        },
+        {
+          "schema": "compose_core.reuse_audit_borrowed_term/1",
+          "borrow_id": "borrow-activity",
+          "run_id": "run-b-complete-specialist-justified",
+          "model_term_id": "model-activity",
+          "vocabulary_id": "vocab-prov",
+          "vocabulary_version": "1.0",
+          "source_term_id": "term-activity",
+          "source_iri": "http://www.w3.org/ns/prov#Activity",
+          "actor_role": "borrower",
+          "local_definition": "An action occurring over a time interval that uses or generates entities.",
+          "local_properties": [
+            "ended_at",
+            "started_at"
+          ],
+          "local_relations": [
+            "was_associated_with"
+          ],
+          "local_constraints": [
+            "ordered_interval"
+          ],
+          "local_redefined": false,
+          "renamed_local": false,
+          "local_term_id": null,
+          "rationale_text": "Borrower reused term-activity from vocab-prov with matching definition and version.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "borrowed_seal": "raubt:9bb01f9b06f0a28b8750ae9ecccc56a05ae85a9bfedf2b32157c67a58688caac"
+        },
+        {
+          "schema": "compose_core.reuse_audit_borrowed_term/1",
+          "borrow_id": "borrow-audit-act",
+          "run_id": "run-b-complete-specialist-justified",
+          "model_term_id": "model-audit-act",
+          "vocabulary_id": "vocab-spec",
+          "vocabulary_version": "2.1",
+          "source_term_id": "term-spec-audit",
+          "source_iri": "https://example.org/spec/AuditActivity",
+          "actor_role": "borrower",
+          "local_definition": "A bounded specialist activity recording immutable digest verification chains.",
+          "local_properties": [
+            "digest_chain",
+            "ended_at",
+            "started_at"
+          ],
+          "local_relations": [
+            "was_associated_with"
+          ],
+          "local_constraints": [
+            "immutable_chain"
+          ],
+          "local_redefined": false,
+          "renamed_local": false,
+          "local_term_id": null,
+          "rationale_text": "Borrower reused term-spec-audit from vocab-spec with matching definition and version.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "borrowed_seal": "raubt:5a973629f331ddf6163ae1088891cbd1e1dc7d61d24fce63926fdb008831d067"
+        }
+      ],
+      "coined_terms": [],
+      "overlap_conflicts": [],
+      "specialist_reaches": [
+        {
+          "schema": "compose_core.reuse_audit_specialist_reach/1",
+          "reach_id": "reach-1",
+          "run_id": "run-b-complete-specialist-justified",
+          "model_term_id": "model-audit-act",
+          "specialist_vocabulary_id": "vocab-spec",
+          "specialist_term_id": "term-spec-audit",
+          "general_vocabulary_id": "vocab-prov",
+          "general_term_id": "term-activity",
+          "evidence_kind": "missing_property",
+          "missing_feature_name": "digest_chain",
+          "preference_only": false,
+          "insufficient_claimed": true,
+          "rationale_text": "Specialist term required because general term-activity lacked required digest property.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "specialist_reach_seal": "rausr:632d150771e4e8a08d334efd1f33c43e87bd6545b9a47f1526cce92e6bca4219"
+        }
+      ],
+      "semantic_drifts": [],
+      "inventory": {
+        "schema": "compose_core.reuse_audit_inventory/1",
+        "inventory_id": "inv-1",
+        "run_id": "run-b-complete-specialist-justified",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "expected_model_term_ids": [
+          "model-activity",
+          "model-audit-act",
+          "model-person"
+        ],
+        "expected_vocabulary_ids": [
+          "vocab-prov",
+          "vocab-schema",
+          "vocab-spec"
+        ],
+        "expected_borrowed_term_ids": [
+          "borrow-activity",
+          "borrow-audit-act",
+          "borrow-person"
+        ],
+        "expected_coined_term_ids": [],
+        "expected_overlap_ids": [],
+        "expected_specialist_reach_ids": [
+          "reach-1"
+        ],
+        "expected_semantic_drift_ids": [],
+        "expected_coined_model_term_ids": [],
+        "declared_model_term_count": 3,
+        "declared_vocabulary_count": 3,
+        "declared_borrowed_count": 3,
+        "declared_coined_count": 0,
+        "declared_overlap_count": 0,
+        "declared_specialist_reach_count": 1,
+        "declared_semantic_drift_count": 0,
+        "inventory_label": null,
+        "inventory_seal": "rauin:78e361c1fa27007e411c1a6db4a42a9848bd334551eea7d0bcea7002baa216f3"
+      }
+    },
+    {
+      "run_id": "run-c-partial-coined-flagged",
+      "surface": "policy_compile",
+      "source_vocabularies": [
+        {
+          "schema": "compose_core.reuse_audit_vocabulary/1",
+          "vocabulary_id": "vocab-schema",
+          "run_id": "run-c-partial-coined-flagged",
+          "vocabulary_name": "Schema Core",
+          "version": "26.0",
+          "tier": "general",
+          "ontology_record_kind": "vocabulary_data",
+          "term_definitions": {
+            "term-person": {
+              "iri": "https://schema.org/Person",
+              "label": "Person",
+              "definition": "A human individual represented in domain records.",
+              "properties": [
+                "identifier",
+                "name"
+              ],
+              "relations": [
+                "affiliated_with"
+              ],
+              "constraints": [
+                "identifier_unique"
+              ],
+              "broader_of": [],
+              "narrower_of": []
+            }
+          },
+          "rule_ids": [
+            "rule-edge-1"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "vocabulary_seal": "rauvb:9c1c0b04778372a12b1d199f33155724a023c2cdf59325746066c0e4b7695925"
+        },
+        {
+          "schema": "compose_core.reuse_audit_vocabulary/1",
+          "vocabulary_id": "vocab-prov",
+          "run_id": "run-c-partial-coined-flagged",
+          "vocabulary_name": "PROV Core",
+          "version": "1.0",
+          "tier": "general",
+          "ontology_record_kind": "vocabulary_data",
+          "term_definitions": {
+            "term-activity": {
+              "iri": "http://www.w3.org/ns/prov#Activity",
+              "label": "Activity",
+              "definition": "An action occurring over a time interval that uses or generates entities.",
+              "properties": [
+                "ended_at",
+                "started_at"
+              ],
+              "relations": [
+                "was_associated_with"
+              ],
+              "constraints": [
+                "ordered_interval"
+              ],
+              "broader_of": [],
+              "narrower_of": []
+            }
+          },
+          "rule_ids": [],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "vocabulary_seal": "rauvb:4a4980819945534bbbc7e75c2ad50952c05980b60c5752dedee7087ce7bb589b"
+        }
+      ],
+      "model_terms": [
+        {
+          "schema": "compose_core.reuse_audit_model_term/1",
+          "model_term_id": "model-person",
+          "run_id": "run-c-partial-coined-flagged",
+          "iri": "schema:Person",
+          "label": "Person",
+          "definition": "A human individual represented in domain records.",
+          "claimed_classification": "borrowed",
+          "properties": [
+            "identifier",
+            "name"
+          ],
+          "relations": [
+            "affiliated_with"
+          ],
+          "constraints": [
+            "identifier_unique"
+          ],
+          "broader_of": [],
+          "narrower_of": [],
+          "merge_by_label_claimed": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "model_term_seal": "raumt:34275d67d34c5caa42605d868b21a6b7d1df044277c617e32627562c538a72f4"
+        },
+        {
+          "schema": "compose_core.reuse_audit_model_term/1",
+          "model_term_id": "model-activity",
+          "run_id": "run-c-partial-coined-flagged",
+          "iri": "prov:Activity",
+          "label": "Activity",
+          "definition": "An action occurring over a time interval that uses or generates entities.",
+          "claimed_classification": "borrowed",
+          "properties": [
+            "ended_at",
+            "started_at"
+          ],
+          "relations": [
+            "was_associated_with"
+          ],
+          "constraints": [
+            "ordered_interval"
+          ],
+          "broader_of": [],
+          "narrower_of": [],
+          "merge_by_label_claimed": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "model_term_seal": "raumt:d9bc0da39fe87ee75290ee0031051ab41cab26db6c903cd5bebb60508b6df98f"
+        },
+        {
+          "schema": "compose_core.reuse_audit_model_term/1",
+          "model_term_id": "model-person-local",
+          "run_id": "run-c-partial-coined-flagged",
+          "iri": "https://example.org/local/Person",
+          "label": "Person",
+          "definition": "A human individual represented in domain records.",
+          "claimed_classification": "coined",
+          "properties": [],
+          "relations": [],
+          "constraints": [],
+          "broader_of": [],
+          "narrower_of": [],
+          "merge_by_label_claimed": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "model_term_seal": "raumt:9d48c9c176c1ad5b886989081e2f3268b8dfae563013e89adf71f353954c4a8a"
+        }
+      ],
+      "borrowed_terms": [
+        {
+          "schema": "compose_core.reuse_audit_borrowed_term/1",
+          "borrow_id": "borrow-person",
+          "run_id": "run-c-partial-coined-flagged",
+          "model_term_id": "model-person",
+          "vocabulary_id": "vocab-schema",
+          "vocabulary_version": "26.0",
+          "source_term_id": "term-person",
+          "source_iri": "https://schema.org/Person",
+          "actor_role": "borrower",
+          "local_definition": "A human individual represented in domain records.",
+          "local_properties": [
+            "identifier",
+            "name"
+          ],
+          "local_relations": [
+            "affiliated_with"
+          ],
+          "local_constraints": [
+            "identifier_unique"
+          ],
+          "local_redefined": false,
+          "renamed_local": false,
+          "local_term_id": null,
+          "rationale_text": "Borrower reused term-person from vocab-schema with matching definition and version.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "borrowed_seal": "raubt:3111320039fe05f6af0389fe74980ad3a69cf94fc098ffee9274eba253ac66a4"
+        },
+        {
+          "schema": "compose_core.reuse_audit_borrowed_term/1",
+          "borrow_id": "borrow-activity",
+          "run_id": "run-c-partial-coined-flagged",
+          "model_term_id": "model-activity",
+          "vocabulary_id": "vocab-prov",
+          "vocabulary_version": "1.0",
+          "source_term_id": "term-activity",
+          "source_iri": "http://www.w3.org/ns/prov#Activity",
+          "actor_role": "borrower",
+          "local_definition": "An action occurring over a time interval that uses or generates entities.",
+          "local_properties": [
+            "ended_at",
+            "started_at"
+          ],
+          "local_relations": [
+            "was_associated_with"
+          ],
+          "local_constraints": [
+            "ordered_interval"
+          ],
+          "local_redefined": false,
+          "renamed_local": false,
+          "local_term_id": null,
+          "rationale_text": "Borrower reused term-activity from vocab-prov with matching definition and version.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "borrowed_seal": "raubt:8a0f625f16809c299af42850062ddfe3d7607bb834411397526e4e6e1a915ff2"
+        }
+      ],
+      "coined_terms": [
+        {
+          "schema": "compose_core.reuse_audit_coined_term/1",
+          "coin_id": "coin-1",
+          "run_id": "run-c-partial-coined-flagged",
+          "model_term_id": "model-person-local",
+          "actor_role": "coiner",
+          "adequate_borrowed_vocabulary_id": "vocab-schema",
+          "adequate_borrowed_term_id": "term-person",
+          "reason_text": "Coiner coined local term because schema version lacked required local constraint.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "coined_seal": "rauct:9f99673db44787e9acbabee830e9409a1e07b391e29c1c9a77b7bb44f24b7a70"
+        }
+      ],
+      "overlap_conflicts": [],
+      "specialist_reaches": [],
+      "semantic_drifts": [],
+      "inventory": {
+        "schema": "compose_core.reuse_audit_inventory/1",
+        "inventory_id": "inv-1",
+        "run_id": "run-c-partial-coined-flagged",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "expected_model_term_ids": [
+          "model-activity",
+          "model-person",
+          "model-person-local"
+        ],
+        "expected_vocabulary_ids": [
+          "vocab-prov",
+          "vocab-schema"
+        ],
+        "expected_borrowed_term_ids": [
+          "borrow-activity",
+          "borrow-person"
+        ],
+        "expected_coined_term_ids": [
+          "coin-1"
+        ],
+        "expected_overlap_ids": [],
+        "expected_specialist_reach_ids": [],
+        "expected_semantic_drift_ids": [],
+        "expected_coined_model_term_ids": [
+          "model-person-local"
+        ],
+        "declared_model_term_count": 3,
+        "declared_vocabulary_count": 2,
+        "declared_borrowed_count": 2,
+        "declared_coined_count": 1,
+        "declared_overlap_count": 0,
+        "declared_specialist_reach_count": 0,
+        "declared_semantic_drift_count": 0,
+        "inventory_label": null,
+        "inventory_seal": "rauin:b5e0ed40400ef326bcf41ddfa7ae7ba791e70052cba4061d18cd9aea28d612fd"
+      }
+    },
+    {
+      "run_id": "run-d-partial-overlap-documented",
+      "surface": "model_gateway",
+      "source_vocabularies": [
+        {
+          "schema": "compose_core.reuse_audit_vocabulary/1",
+          "vocabulary_id": "vocab-schema",
+          "run_id": "run-d-partial-overlap-documented",
+          "vocabulary_name": "Schema Core",
+          "version": "26.0",
+          "tier": "general",
+          "ontology_record_kind": "vocabulary_data",
+          "term_definitions": {
+            "term-person": {
+              "iri": "https://schema.org/Person",
+              "label": "Person",
+              "definition": "A human individual represented in domain records.",
+              "properties": [
+                "identifier",
+                "name"
+              ],
+              "relations": [
+                "affiliated_with"
+              ],
+              "constraints": [
+                "identifier_unique"
+              ],
+              "broader_of": [
+                "vocab-alt:term-person-alt"
+              ],
+              "narrower_of": []
+            }
+          },
+          "rule_ids": [
+            "rule-edge-1"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "vocabulary_seal": "rauvb:213a2b9919b89a4638b2b364adc3c46abb67996f0d1c7bc1936ca1808f62a7c5"
+        },
+        {
+          "schema": "compose_core.reuse_audit_vocabulary/1",
+          "vocabulary_id": "vocab-prov",
+          "run_id": "run-d-partial-overlap-documented",
+          "vocabulary_name": "PROV Core",
+          "version": "1.0",
+          "tier": "general",
+          "ontology_record_kind": "vocabulary_data",
+          "term_definitions": {
+            "term-activity": {
+              "iri": "http://www.w3.org/ns/prov#Activity",
+              "label": "Activity",
+              "definition": "An action occurring over a time interval that uses or generates entities.",
+              "properties": [
+                "ended_at",
+                "started_at"
+              ],
+              "relations": [
+                "was_associated_with"
+              ],
+              "constraints": [
+                "ordered_interval"
+              ],
+              "broader_of": [],
+              "narrower_of": []
+            }
+          },
+          "rule_ids": [],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "vocabulary_seal": "rauvb:bbad3976dd6a8104d25244aa6dd5586a169ed6678663da006a8774384da88fed"
+        },
+        {
+          "schema": "compose_core.reuse_audit_vocabulary/1",
+          "vocabulary_id": "vocab-alt",
+          "run_id": "run-d-partial-overlap-documented",
+          "vocabulary_name": "Alt Core",
+          "version": "1.2",
+          "tier": "general",
+          "ontology_record_kind": "vocabulary_data",
+          "term_definitions": {
+            "term-human-syn": {
+              "iri": "https://example.org/alt/HumanActor",
+              "label": "HumanActor",
+              "definition": "A human individual represented in domain records.",
+              "properties": [],
+              "relations": [],
+              "constraints": [],
+              "broader_of": [],
+              "narrower_of": []
+            },
+            "term-person-alt": {
+              "iri": "https://example.org/alt/Person",
+              "label": "Person",
+              "definition": "A legal corporate agent distinct from natural humans.",
+              "properties": [],
+              "relations": [],
+              "constraints": [],
+              "broader_of": [
+                "vocab-schema:term-person"
+              ],
+              "narrower_of": []
+            }
+          },
+          "rule_ids": [],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "vocabulary_seal": "rauvb:f91e2c014427e9ce30d0730cb871d7667f4edb851fb3d18f28a8c83fa2a5fe15"
+        }
+      ],
+      "model_terms": [
+        {
+          "schema": "compose_core.reuse_audit_model_term/1",
+          "model_term_id": "model-person",
+          "run_id": "run-d-partial-overlap-documented",
+          "iri": "schema:Person",
+          "label": "Person",
+          "definition": "A human individual represented in domain records.",
+          "claimed_classification": "borrowed",
+          "properties": [
+            "identifier",
+            "name"
+          ],
+          "relations": [
+            "affiliated_with"
+          ],
+          "constraints": [
+            "identifier_unique"
+          ],
+          "broader_of": [],
+          "narrower_of": [],
+          "merge_by_label_claimed": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "model_term_seal": "raumt:4e048577c9aa11c7e379dc61622116dd531ace1a5ca4d0fa3cce94191f059d31"
+        },
+        {
+          "schema": "compose_core.reuse_audit_model_term/1",
+          "model_term_id": "model-activity",
+          "run_id": "run-d-partial-overlap-documented",
+          "iri": "prov:Activity",
+          "label": "Activity",
+          "definition": "An action occurring over a time interval that uses or generates entities.",
+          "claimed_classification": "borrowed",
+          "properties": [
+            "ended_at",
+            "started_at"
+          ],
+          "relations": [
+            "was_associated_with"
+          ],
+          "constraints": [
+            "ordered_interval"
+          ],
+          "broader_of": [],
+          "narrower_of": [],
+          "merge_by_label_claimed": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "model_term_seal": "raumt:39eec2b6e609671444ab1fc318a1cb3975815e3c90d7b6f5f83ee309fe295fec"
+        }
+      ],
+      "borrowed_terms": [
+        {
+          "schema": "compose_core.reuse_audit_borrowed_term/1",
+          "borrow_id": "borrow-person",
+          "run_id": "run-d-partial-overlap-documented",
+          "model_term_id": "model-person",
+          "vocabulary_id": "vocab-schema",
+          "vocabulary_version": "26.0",
+          "source_term_id": "term-person",
+          "source_iri": "https://schema.org/Person",
+          "actor_role": "borrower",
+          "local_definition": "A human individual represented in domain records.",
+          "local_properties": [
+            "identifier",
+            "name"
+          ],
+          "local_relations": [
+            "affiliated_with"
+          ],
+          "local_constraints": [
+            "identifier_unique"
+          ],
+          "local_redefined": false,
+          "renamed_local": false,
+          "local_term_id": null,
+          "rationale_text": "Borrower reused term-person from vocab-schema with matching definition and version.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "borrowed_seal": "raubt:508445f4764db34afb8ace52cd78ae6cfe1e3c8dce0945fda78b53df1661d78c"
+        },
+        {
+          "schema": "compose_core.reuse_audit_borrowed_term/1",
+          "borrow_id": "borrow-activity",
+          "run_id": "run-d-partial-overlap-documented",
+          "model_term_id": "model-activity",
+          "vocabulary_id": "vocab-prov",
+          "vocabulary_version": "1.0",
+          "source_term_id": "term-activity",
+          "source_iri": "http://www.w3.org/ns/prov#Activity",
+          "actor_role": "borrower",
+          "local_definition": "An action occurring over a time interval that uses or generates entities.",
+          "local_properties": [
+            "ended_at",
+            "started_at"
+          ],
+          "local_relations": [
+            "was_associated_with"
+          ],
+          "local_constraints": [
+            "ordered_interval"
+          ],
+          "local_redefined": false,
+          "renamed_local": false,
+          "local_term_id": null,
+          "rationale_text": "Borrower reused term-activity from vocab-prov with matching definition and version.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "borrowed_seal": "raubt:82e4b84f488ce10f061be7d2fe2cae9aaaf2a2a7750d10b1d1a533b2cebe07f5"
+        }
+      ],
+      "coined_terms": [],
+      "overlap_conflicts": [
+        {
+          "schema": "compose_core.reuse_audit_overlap_conflict/1",
+          "overlap_id": "ovlp-1",
+          "run_id": "run-d-partial-overlap-documented",
+          "kind": "broader_narrower_mismatch",
+          "term_a_ref": "vocab-alt:term-person-alt",
+          "term_b_ref": "vocab-schema:term-person",
+          "merged_by_label": false,
+          "rationale_text": "Overlap conflict documented with distinct definitions preserved.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "overlap_seal": "rauov:648063623a1e92d158a823253bb7bcc9a839c496301fae4ca400d0ba86817db2"
+        },
+        {
+          "schema": "compose_core.reuse_audit_overlap_conflict/1",
+          "overlap_id": "ovlp-2",
+          "run_id": "run-d-partial-overlap-documented",
+          "kind": "same_definition_different_label",
+          "term_a_ref": "vocab-alt:term-human-syn",
+          "term_b_ref": "vocab-schema:term-person",
+          "merged_by_label": false,
+          "rationale_text": "Overlap conflict documented with distinct definitions preserved.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "overlap_seal": "rauov:d1b746358ae60c668179f0a912aa42d4940b64a10e725a81273334956841898b"
+        },
+        {
+          "schema": "compose_core.reuse_audit_overlap_conflict/1",
+          "overlap_id": "ovlp-3",
+          "run_id": "run-d-partial-overlap-documented",
+          "kind": "same_label_different_definition",
+          "term_a_ref": "vocab-alt:term-person-alt",
+          "term_b_ref": "vocab-schema:term-person",
+          "merged_by_label": false,
+          "rationale_text": "Overlap conflict documented with distinct definitions preserved.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "overlap_seal": "rauov:89370928b5caf1f7134b08261944fa9b7753a79347a6dea5c85a04104273834a"
+        }
+      ],
+      "specialist_reaches": [],
+      "semantic_drifts": [],
+      "inventory": {
+        "schema": "compose_core.reuse_audit_inventory/1",
+        "inventory_id": "inv-1",
+        "run_id": "run-d-partial-overlap-documented",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "expected_model_term_ids": [
+          "model-activity",
+          "model-person"
+        ],
+        "expected_vocabulary_ids": [
+          "vocab-alt",
+          "vocab-prov",
+          "vocab-schema"
+        ],
+        "expected_borrowed_term_ids": [
+          "borrow-activity",
+          "borrow-person"
+        ],
+        "expected_coined_term_ids": [],
+        "expected_overlap_ids": [
+          "ovlp-1",
+          "ovlp-2",
+          "ovlp-3"
+        ],
+        "expected_specialist_reach_ids": [],
+        "expected_semantic_drift_ids": [],
+        "expected_coined_model_term_ids": [],
+        "declared_model_term_count": 2,
+        "declared_vocabulary_count": 3,
+        "declared_borrowed_count": 2,
+        "declared_coined_count": 0,
+        "declared_overlap_count": 3,
+        "declared_specialist_reach_count": 0,
+        "declared_semantic_drift_count": 0,
+        "inventory_label": null,
+        "inventory_seal": "rauin:ba9ecb10f57fb8bd5849433f98f60f4d2a0701db222ea03aff5900dc1d3cf225"
+      }
+    },
+    {
+      "run_id": "run-e-partial-drift-renamed",
+      "surface": "policy_compile",
+      "source_vocabularies": [
+        {
+          "schema": "compose_core.reuse_audit_vocabulary/1",
+          "vocabulary_id": "vocab-schema",
+          "run_id": "run-e-partial-drift-renamed",
+          "vocabulary_name": "Schema Core",
+          "version": "26.0",
+          "tier": "general",
+          "ontology_record_kind": "vocabulary_data",
+          "term_definitions": {
+            "term-person": {
+              "iri": "https://schema.org/Person",
+              "label": "Person",
+              "definition": "A human individual represented in domain records.",
+              "properties": [
+                "identifier",
+                "name"
+              ],
+              "relations": [
+                "affiliated_with"
+              ],
+              "constraints": [
+                "identifier_unique"
+              ],
+              "broader_of": [],
+              "narrower_of": []
+            }
+          },
+          "rule_ids": [
+            "rule-edge-1"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "vocabulary_seal": "rauvb:2e8c60d63dc4ce3f2df5941fc6589a310025aea4d494c0efdb0cc5a4843159fd"
+        },
+        {
+          "schema": "compose_core.reuse_audit_vocabulary/1",
+          "vocabulary_id": "vocab-prov",
+          "run_id": "run-e-partial-drift-renamed",
+          "vocabulary_name": "PROV Core",
+          "version": "1.0",
+          "tier": "general",
+          "ontology_record_kind": "vocabulary_data",
+          "term_definitions": {
+            "term-activity": {
+              "iri": "http://www.w3.org/ns/prov#Activity",
+              "label": "Activity",
+              "definition": "An action occurring over a time interval that uses or generates entities.",
+              "properties": [
+                "ended_at",
+                "started_at"
+              ],
+              "relations": [
+                "was_associated_with"
+              ],
+              "constraints": [
+                "ordered_interval"
+              ],
+              "broader_of": [],
+              "narrower_of": []
+            }
+          },
+          "rule_ids": [],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "vocabulary_seal": "rauvb:1cd284fdf1c4c7dd7dd33f2b96476a13d16b1a8c5bbd80393dfc37b5371eb599"
+        }
+      ],
+      "model_terms": [
+        {
+          "schema": "compose_core.reuse_audit_model_term/1",
+          "model_term_id": "model-person",
+          "run_id": "run-e-partial-drift-renamed",
+          "iri": "schema:Person",
+          "label": "Person",
+          "definition": "A human individual represented in domain records.",
+          "claimed_classification": "borrowed",
+          "properties": [
+            "identifier",
+            "name"
+          ],
+          "relations": [
+            "affiliated_with"
+          ],
+          "constraints": [
+            "identifier_unique"
+          ],
+          "broader_of": [],
+          "narrower_of": [],
+          "merge_by_label_claimed": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "model_term_seal": "raumt:3737026e66ef029611eb3154f67c688a74b32ddd40dda4cb58791fd47fb2ff87"
+        },
+        {
+          "schema": "compose_core.reuse_audit_model_term/1",
+          "model_term_id": "model-activity",
+          "run_id": "run-e-partial-drift-renamed",
+          "iri": "prov:Activity",
+          "label": "Activity",
+          "definition": "An action occurring over a time interval that uses or generates entities.",
+          "claimed_classification": "borrowed",
+          "properties": [
+            "ended_at",
+            "started_at"
+          ],
+          "relations": [
+            "was_associated_with"
+          ],
+          "constraints": [
+            "ordered_interval"
+          ],
+          "broader_of": [],
+          "narrower_of": [],
+          "merge_by_label_claimed": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "model_term_seal": "raumt:d3c2403510085bcc6a5d85c3effc206eefb1334a161a56a07bbd1fbf2a685cc4"
+        }
+      ],
+      "borrowed_terms": [
+        {
+          "schema": "compose_core.reuse_audit_borrowed_term/1",
+          "borrow_id": "borrow-person",
+          "run_id": "run-e-partial-drift-renamed",
+          "model_term_id": "model-person",
+          "vocabulary_id": "vocab-schema",
+          "vocabulary_version": "26.0",
+          "source_term_id": "term-person",
+          "source_iri": "https://schema.org/Person",
+          "actor_role": "borrower",
+          "local_definition": "A legal organization or software bot acting locally.",
+          "local_properties": [
+            "identifier",
+            "name"
+          ],
+          "local_relations": [
+            "affiliated_with"
+          ],
+          "local_constraints": [
+            "identifier_unique"
+          ],
+          "local_redefined": false,
+          "renamed_local": true,
+          "local_term_id": "local-person-fork",
+          "rationale_text": "Borrower reused term-person from vocab-schema with matching definition and version.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "borrowed_seal": "raubt:c8e5ebfac58e4d0aa31a4c65c46fd0ed84265b5e33b394e10d3867a5ce93ec0f"
+        },
+        {
+          "schema": "compose_core.reuse_audit_borrowed_term/1",
+          "borrow_id": "borrow-activity",
+          "run_id": "run-e-partial-drift-renamed",
+          "model_term_id": "model-activity",
+          "vocabulary_id": "vocab-prov",
+          "vocabulary_version": "1.0",
+          "source_term_id": "term-activity",
+          "source_iri": "http://www.w3.org/ns/prov#Activity",
+          "actor_role": "borrower",
+          "local_definition": "An action occurring over a time interval that uses or generates entities.",
+          "local_properties": [
+            "ended_at",
+            "started_at"
+          ],
+          "local_relations": [
+            "was_associated_with"
+          ],
+          "local_constraints": [
+            "ordered_interval"
+          ],
+          "local_redefined": false,
+          "renamed_local": false,
+          "local_term_id": null,
+          "rationale_text": "Borrower reused term-activity from vocab-prov with matching definition and version.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "borrowed_seal": "raubt:46f70ce003a461c3aa6a07f0953ea17f7863e759befdaefe6a11264daf3d8812"
+        }
+      ],
+      "coined_terms": [],
+      "overlap_conflicts": [],
+      "specialist_reaches": [],
+      "semantic_drifts": [
+        {
+          "schema": "compose_core.reuse_audit_semantic_drift/1",
+          "drift_id": "drift-1",
+          "run_id": "run-e-partial-drift-renamed",
+          "borrow_id": "borrow-person",
+          "model_term_id": "model-person",
+          "vocabulary_id": "vocab-schema",
+          "source_term_id": "term-person",
+          "local_term_id": "local-person-fork",
+          "renamed_local": true,
+          "silent_fork_claimed": false,
+          "rationale_text": "Renamed local fork recorded because local definition drifted from borrowed term.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "drift_seal": "rausd:9c0d256ab7bd8d176cb84e9690d69a95f4828aef90ef3c4f22d59c84d223b279"
+        }
+      ],
+      "inventory": {
+        "schema": "compose_core.reuse_audit_inventory/1",
+        "inventory_id": "inv-1",
+        "run_id": "run-e-partial-drift-renamed",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "expected_model_term_ids": [
+          "model-activity",
+          "model-person"
+        ],
+        "expected_vocabulary_ids": [
+          "vocab-prov",
+          "vocab-schema"
+        ],
+        "expected_borrowed_term_ids": [
+          "borrow-activity",
+          "borrow-person"
+        ],
+        "expected_coined_term_ids": [],
+        "expected_overlap_ids": [],
+        "expected_specialist_reach_ids": [],
+        "expected_semantic_drift_ids": [
+          "drift-1"
+        ],
+        "expected_coined_model_term_ids": [],
+        "declared_model_term_count": 2,
+        "declared_vocabulary_count": 2,
+        "declared_borrowed_count": 2,
+        "declared_coined_count": 0,
+        "declared_overlap_count": 0,
+        "declared_specialist_reach_count": 0,
+        "declared_semantic_drift_count": 1,
+        "inventory_label": null,
+        "inventory_seal": "rauin:d7e82354154323adc518fe486d95a244494799b9e4cdb99478916dc150493e88"
+      }
+    },
+    {
+      "run_id": "run-f-unknown-empty-audit",
+      "surface": "portal_hub",
+      "source_vocabularies": [
+        {
+          "schema": "compose_core.reuse_audit_vocabulary/1",
+          "vocabulary_id": "vocab-schema",
+          "run_id": "run-f-unknown-empty-audit",
+          "vocabulary_name": "Schema Core",
+          "version": "26.0",
+          "tier": "general",
+          "ontology_record_kind": "vocabulary_data",
+          "term_definitions": {
+            "term-person": {
+              "iri": "https://schema.org/Person",
+              "label": "Person",
+              "definition": "A human individual represented in domain records.",
+              "properties": [
+                "identifier",
+                "name"
+              ],
+              "relations": [
+                "affiliated_with"
+              ],
+              "constraints": [
+                "identifier_unique"
+              ],
+              "broader_of": [],
+              "narrower_of": []
+            }
+          },
+          "rule_ids": [
+            "rule-edge-1"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "vocabulary_seal": "rauvb:c72e21e98df0c7ce2def544b38e42bc0c6edd811c6a1c357b77a329130520290"
+        },
+        {
+          "schema": "compose_core.reuse_audit_vocabulary/1",
+          "vocabulary_id": "vocab-prov",
+          "run_id": "run-f-unknown-empty-audit",
+          "vocabulary_name": "PROV Core",
+          "version": "1.0",
+          "tier": "general",
+          "ontology_record_kind": "vocabulary_data",
+          "term_definitions": {
+            "term-activity": {
+              "iri": "http://www.w3.org/ns/prov#Activity",
+              "label": "Activity",
+              "definition": "An action occurring over a time interval that uses or generates entities.",
+              "properties": [
+                "ended_at",
+                "started_at"
+              ],
+              "relations": [
+                "was_associated_with"
+              ],
+              "constraints": [
+                "ordered_interval"
+              ],
+              "broader_of": [],
+              "narrower_of": []
+            }
+          },
+          "rule_ids": [],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "vocabulary_seal": "rauvb:680e82f4852bc269bd986daf7401bf4f87d87137582fc29403cff0e6dc5c74d1"
+        }
+      ],
+      "model_terms": [],
+      "borrowed_terms": [],
+      "coined_terms": [],
+      "overlap_conflicts": [],
+      "specialist_reaches": [],
+      "semantic_drifts": [],
+      "inventory": {
+        "schema": "compose_core.reuse_audit_inventory/1",
+        "inventory_id": "inv-1",
+        "run_id": "run-f-unknown-empty-audit",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "expected_model_term_ids": [],
+        "expected_vocabulary_ids": [
+          "vocab-prov",
+          "vocab-schema"
+        ],
+        "expected_borrowed_term_ids": [],
+        "expected_coined_term_ids": [],
+        "expected_overlap_ids": [],
+        "expected_specialist_reach_ids": [],
+        "expected_semantic_drift_ids": [],
+        "expected_coined_model_term_ids": [],
+        "declared_model_term_count": 0,
+        "declared_vocabulary_count": 2,
+        "declared_borrowed_count": 0,
+        "declared_coined_count": 0,
+        "declared_overlap_count": 0,
+        "declared_specialist_reach_count": 0,
+        "declared_semantic_drift_count": 0,
+        "inventory_label": null,
+        "inventory_seal": "rauin:05f8dc27b549d1bc5be6e88b0241fa8dd402027ff0cffaf6a009370814ee6cbd"
+      }
+    },
+    {
+      "run_id": "run-g-unknown-unverified-no-conflicts",
+      "surface": "portal_hub",
+      "source_vocabularies": [
+        {
+          "schema": "compose_core.reuse_audit_vocabulary/1",
+          "vocabulary_id": "vocab-schema",
+          "run_id": "run-g-unknown-unverified-no-conflicts",
+          "vocabulary_name": "Schema Core",
+          "version": "26.0",
+          "tier": "general",
+          "ontology_record_kind": "vocabulary_data",
+          "term_definitions": {
+            "term-person": {
+              "iri": "https://schema.org/Person",
+              "label": "Person",
+              "definition": "A human individual represented in domain records.",
+              "properties": [
+                "identifier",
+                "name"
+              ],
+              "relations": [
+                "affiliated_with"
+              ],
+              "constraints": [
+                "identifier_unique"
+              ],
+              "broader_of": [],
+              "narrower_of": []
+            }
+          },
+          "rule_ids": [
+            "rule-edge-1"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "vocabulary_seal": "rauvb:3b1f75515891c5bd68aec1b92077c5cdb5fee2f1a9a5a534aa51242252723eb2"
+        },
+        {
+          "schema": "compose_core.reuse_audit_vocabulary/1",
+          "vocabulary_id": "vocab-prov",
+          "run_id": "run-g-unknown-unverified-no-conflicts",
+          "vocabulary_name": "PROV Core",
+          "version": "1.0",
+          "tier": "general",
+          "ontology_record_kind": "vocabulary_data",
+          "term_definitions": {
+            "term-activity": {
+              "iri": "http://www.w3.org/ns/prov#Activity",
+              "label": "Activity",
+              "definition": "An action occurring over a time interval that uses or generates entities.",
+              "properties": [
+                "ended_at",
+                "started_at"
+              ],
+              "relations": [
+                "was_associated_with"
+              ],
+              "constraints": [
+                "ordered_interval"
+              ],
+              "broader_of": [],
+              "narrower_of": []
+            }
+          },
+          "rule_ids": [],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "vocabulary_seal": "rauvb:450a55e5ce8bad79e6f2350b44ceb7ff28bd0b3a9e66e899b9b964b2572e6349"
+        }
+      ],
+      "model_terms": [
+        {
+          "schema": "compose_core.reuse_audit_model_term/1",
+          "model_term_id": "model-person",
+          "run_id": "run-g-unknown-unverified-no-conflicts",
+          "iri": "schema:Person",
+          "label": "Person",
+          "definition": "A human individual represented in domain records.",
+          "claimed_classification": "borrowed",
+          "properties": [
+            "identifier",
+            "name"
+          ],
+          "relations": [
+            "affiliated_with"
+          ],
+          "constraints": [
+            "identifier_unique"
+          ],
+          "broader_of": [],
+          "narrower_of": [],
+          "merge_by_label_claimed": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "model_term_seal": "raumt:baf201f073b135731779e57bdc9cbf5822d2e6380b04ca814e65932f72a4b495"
+        },
+        {
+          "schema": "compose_core.reuse_audit_model_term/1",
+          "model_term_id": "model-activity",
+          "run_id": "run-g-unknown-unverified-no-conflicts",
+          "iri": "prov:Activity",
+          "label": "Activity",
+          "definition": "An action occurring over a time interval that uses or generates entities.",
+          "claimed_classification": "borrowed",
+          "properties": [
+            "ended_at",
+            "started_at"
+          ],
+          "relations": [
+            "was_associated_with"
+          ],
+          "constraints": [
+            "ordered_interval"
+          ],
+          "broader_of": [],
+          "narrower_of": [],
+          "merge_by_label_claimed": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "model_term_seal": "raumt:8bba2fcfd4379946e113b27b82b9bee35487a0bbed62895f405827baf8adaf8c"
+        }
+      ],
+      "borrowed_terms": [
+        {
+          "schema": "compose_core.reuse_audit_borrowed_term/1",
+          "borrow_id": "borrow-person",
+          "run_id": "run-g-unknown-unverified-no-conflicts",
+          "model_term_id": "model-person",
+          "vocabulary_id": "vocab-schema",
+          "vocabulary_version": "26.0",
+          "source_term_id": "term-person",
+          "source_iri": "https://schema.org/Person",
+          "actor_role": "borrower",
+          "local_definition": "A human individual represented in domain records.",
+          "local_properties": [
+            "identifier",
+            "name"
+          ],
+          "local_relations": [
+            "affiliated_with"
+          ],
+          "local_constraints": [
+            "identifier_unique"
+          ],
+          "local_redefined": false,
+          "renamed_local": false,
+          "local_term_id": null,
+          "rationale_text": "Borrower reused term-person from vocab-schema with matching definition and version.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "borrowed_seal": "raubt:12cced4fcc45c82029752a709ff53719544bf243dc5c3159f99b41f44d0815fb"
+        },
+        {
+          "schema": "compose_core.reuse_audit_borrowed_term/1",
+          "borrow_id": "borrow-activity",
+          "run_id": "run-g-unknown-unverified-no-conflicts",
+          "model_term_id": "model-activity",
+          "vocabulary_id": "vocab-prov",
+          "vocabulary_version": "1.0",
+          "source_term_id": "term-activity",
+          "source_iri": "http://www.w3.org/ns/prov#Activity",
+          "actor_role": "borrower",
+          "local_definition": "An action occurring over a time interval that uses or generates entities.",
+          "local_properties": [
+            "ended_at",
+            "started_at"
+          ],
+          "local_relations": [
+            "was_associated_with"
+          ],
+          "local_constraints": [
+            "ordered_interval"
+          ],
+          "local_redefined": false,
+          "renamed_local": false,
+          "local_term_id": null,
+          "rationale_text": "Borrower reused term-activity from vocab-prov with matching definition and version.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "borrowed_seal": "raubt:8a4fa045268a212a903f33836b93739b865f2ba54cf86c8bc7dfbe4d919be44b"
+        }
+      ],
+      "coined_terms": [],
+      "overlap_conflicts": null,
+      "specialist_reaches": [],
+      "semantic_drifts": [],
+      "inventory": {
+        "schema": "compose_core.reuse_audit_inventory/1",
+        "inventory_id": "inv-1",
+        "run_id": "run-g-unknown-unverified-no-conflicts",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "expected_model_term_ids": [
+          "model-activity",
+          "model-person"
+        ],
+        "expected_vocabulary_ids": [
+          "vocab-prov",
+          "vocab-schema"
+        ],
+        "expected_borrowed_term_ids": [
+          "borrow-activity",
+          "borrow-person"
+        ],
+        "expected_coined_term_ids": [],
+        "expected_overlap_ids": [],
+        "expected_specialist_reach_ids": [],
+        "expected_semantic_drift_ids": [],
+        "expected_coined_model_term_ids": [],
+        "declared_model_term_count": 2,
+        "declared_vocabulary_count": 2,
+        "declared_borrowed_count": 2,
+        "declared_coined_count": 0,
+        "declared_overlap_count": 0,
+        "declared_specialist_reach_count": 0,
+        "declared_semantic_drift_count": 0,
+        "inventory_label": null,
+        "inventory_seal": "rauin:40fefdda304a8ea29b7640633a5f9a4fb44bffe0be3656cad8bd659bc832809d"
+      },
+      "no_conflicts_claimed": true
+    },
+    {
+      "run_id": "run-h-blocked-rules-only-and-drift",
+      "surface": "policy_compile",
+      "source_vocabularies": [
+        {
+          "schema": "compose_core.reuse_audit_vocabulary/1",
+          "vocabulary_id": "vocab-schema",
+          "run_id": "run-h-blocked-rules-only-and-drift",
+          "vocabulary_name": "Schema Core",
+          "version": "26.0",
+          "tier": "general",
+          "ontology_record_kind": "vocabulary_data",
+          "term_definitions": {
+            "term-person": {
+              "iri": "https://schema.org/Person",
+              "label": "Person",
+              "definition": "A human individual represented in domain records.",
+              "properties": [
+                "identifier",
+                "name"
+              ],
+              "relations": [
+                "affiliated_with"
+              ],
+              "constraints": [
+                "identifier_unique"
+              ],
+              "broader_of": [],
+              "narrower_of": []
+            }
+          },
+          "rule_ids": [
+            "rule-edge-1"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "vocabulary_seal": "rauvb:18a2cc374597483e29f6082a305dad71b8af5e97c093a5cc10e1abae06967ffe"
+        },
+        {
+          "schema": "compose_core.reuse_audit_vocabulary/1",
+          "vocabulary_id": "vocab-prov",
+          "run_id": "run-h-blocked-rules-only-and-drift",
+          "vocabulary_name": "PROV Core",
+          "version": "1.0",
+          "tier": "general",
+          "ontology_record_kind": "vocabulary_data",
+          "term_definitions": {
+            "term-activity": {
+              "iri": "http://www.w3.org/ns/prov#Activity",
+              "label": "Activity",
+              "definition": "An action occurring over a time interval that uses or generates entities.",
+              "properties": [
+                "ended_at",
+                "started_at"
+              ],
+              "relations": [
+                "was_associated_with"
+              ],
+              "constraints": [
+                "ordered_interval"
+              ],
+              "broader_of": [],
+              "narrower_of": []
+            }
+          },
+          "rule_ids": [],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "vocabulary_seal": "rauvb:90a2575f5f878880023526a9081d7f33f58a72778cf13d64d705c8b4c916ac38"
+        },
+        {
+          "schema": "compose_core.reuse_audit_vocabulary/1",
+          "vocabulary_id": "vocab-rules",
+          "run_id": "run-h-blocked-rules-only-and-drift",
+          "vocabulary_name": "Rules Only Profile",
+          "version": "1.0",
+          "tier": "general",
+          "ontology_record_kind": "rules_only",
+          "term_definitions": {},
+          "rule_ids": [
+            "rule-only-1"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "vocabulary_seal": "rauvb:6ac3bd3908c1ce97fd9bb87ee5726b2ef858c52f63ef96b2650239637cc392da"
+        },
+        {
+          "schema": "compose_core.reuse_audit_vocabulary/1",
+          "vocabulary_id": "vocab-spec",
+          "run_id": "run-h-blocked-rules-only-and-drift",
+          "vocabulary_name": "Specialist Provenance Profile",
+          "version": "2.1",
+          "tier": "specialist",
+          "ontology_record_kind": "vocabulary_data",
+          "term_definitions": {
+            "term-spec-audit": {
+              "iri": "https://example.org/spec/AuditActivity",
+              "label": "AuditActivity",
+              "definition": "A bounded specialist activity recording immutable digest verification chains.",
+              "properties": [
+                "digest_chain",
+                "ended_at",
+                "started_at"
+              ],
+              "relations": [
+                "was_associated_with"
+              ],
+              "constraints": [
+                "immutable_chain"
+              ],
+              "broader_of": [],
+              "narrower_of": []
+            }
+          },
+          "rule_ids": [],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "vocabulary_seal": "rauvb:320663cc1cb20710ed087a8915f4af717d4f59614adcbe498d59f72b359e462a"
+        }
+      ],
+      "model_terms": [
+        {
+          "schema": "compose_core.reuse_audit_model_term/1",
+          "model_term_id": "model-person",
+          "run_id": "run-h-blocked-rules-only-and-drift",
+          "iri": "schema:Person",
+          "label": "Person",
+          "definition": "A human individual represented in domain records.",
+          "claimed_classification": "borrowed",
+          "properties": [
+            "identifier",
+            "name"
+          ],
+          "relations": [
+            "affiliated_with"
+          ],
+          "constraints": [
+            "identifier_unique"
+          ],
+          "broader_of": [],
+          "narrower_of": [],
+          "merge_by_label_claimed": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "model_term_seal": "raumt:b48bcabd87e73a20cd15a693a3e537646dc85f1758e436a517c313fb9ae30276"
+        },
+        {
+          "schema": "compose_core.reuse_audit_model_term/1",
+          "model_term_id": "model-activity",
+          "run_id": "run-h-blocked-rules-only-and-drift",
+          "iri": "prov:Activity",
+          "label": "Activity",
+          "definition": "An action occurring over a time interval that uses or generates entities.",
+          "claimed_classification": "borrowed",
+          "properties": [
+            "ended_at",
+            "started_at"
+          ],
+          "relations": [
+            "was_associated_with"
+          ],
+          "constraints": [
+            "ordered_interval"
+          ],
+          "broader_of": [],
+          "narrower_of": [],
+          "merge_by_label_claimed": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "model_term_seal": "raumt:fe67fae65fcb8cca4961d30c42ede437508d8c205aeb3cbb02aa8e01205ab9a6"
+        },
+        {
+          "schema": "compose_core.reuse_audit_model_term/1",
+          "model_term_id": "model-audit-act",
+          "run_id": "run-h-blocked-rules-only-and-drift",
+          "iri": "https://example.org/spec/AuditActivity",
+          "label": "AuditActivity",
+          "definition": "A bounded specialist activity recording immutable digest verification chains.",
+          "claimed_classification": "borrowed",
+          "properties": [
+            "digest_chain",
+            "ended_at",
+            "started_at"
+          ],
+          "relations": [
+            "was_associated_with"
+          ],
+          "constraints": [
+            "immutable_chain"
+          ],
+          "broader_of": [],
+          "narrower_of": [],
+          "merge_by_label_claimed": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "model_term_seal": "raumt:39c6f04c1572732b62455def5208447e1b6caef013a20744ae49b6052876472f"
+        }
+      ],
+      "borrowed_terms": [
+        {
+          "schema": "compose_core.reuse_audit_borrowed_term/1",
+          "borrow_id": "borrow-person",
+          "run_id": "run-h-blocked-rules-only-and-drift",
+          "model_term_id": "model-person",
+          "vocabulary_id": "vocab-schema",
+          "vocabulary_version": "26.0",
+          "source_term_id": "term-person",
+          "source_iri": "https://schema.org/Person",
+          "actor_role": "borrower",
+          "local_definition": "A legal organization acting silently under borrowed name.",
+          "local_properties": [
+            "identifier",
+            "name"
+          ],
+          "local_relations": [
+            "affiliated_with"
+          ],
+          "local_constraints": [
+            "identifier_unique"
+          ],
+          "local_redefined": false,
+          "renamed_local": false,
+          "local_term_id": null,
+          "rationale_text": "Borrower reused term-person from vocab-schema with matching definition and version.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "borrowed_seal": "raubt:9c93a954a6b7c9f4651db8d930592986005046ac5bc2045131a1ac7377a4182f"
+        },
+        {
+          "schema": "compose_core.reuse_audit_borrowed_term/1",
+          "borrow_id": "borrow-activity",
+          "run_id": "run-h-blocked-rules-only-and-drift",
+          "model_term_id": "model-activity",
+          "vocabulary_id": "vocab-prov",
+          "vocabulary_version": "1.0",
+          "source_term_id": "term-activity",
+          "source_iri": "http://www.w3.org/ns/prov#Activity",
+          "actor_role": "borrower",
+          "local_definition": "An action occurring over a time interval that uses or generates entities.",
+          "local_properties": [
+            "ended_at",
+            "started_at"
+          ],
+          "local_relations": [
+            "was_associated_with"
+          ],
+          "local_constraints": [
+            "ordered_interval"
+          ],
+          "local_redefined": false,
+          "renamed_local": false,
+          "local_term_id": null,
+          "rationale_text": "Borrower reused term-activity from vocab-prov with matching definition and version.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "borrowed_seal": "raubt:14fb76949680aa6099a1bff2335b5ac90043ceb775848359adde11fb5593782b"
+        },
+        {
+          "schema": "compose_core.reuse_audit_borrowed_term/1",
+          "borrow_id": "borrow-audit-act",
+          "run_id": "run-h-blocked-rules-only-and-drift",
+          "model_term_id": "model-audit-act",
+          "vocabulary_id": "vocab-spec",
+          "vocabulary_version": "2.1",
+          "source_term_id": "term-spec-audit",
+          "source_iri": "https://example.org/spec/AuditActivity",
+          "actor_role": "borrower",
+          "local_definition": "A bounded specialist activity recording immutable digest verification chains.",
+          "local_properties": [
+            "digest_chain",
+            "ended_at",
+            "started_at"
+          ],
+          "local_relations": [
+            "was_associated_with"
+          ],
+          "local_constraints": [
+            "immutable_chain"
+          ],
+          "local_redefined": false,
+          "renamed_local": false,
+          "local_term_id": null,
+          "rationale_text": "Borrower reused term-spec-audit from vocab-spec with matching definition and version.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "borrowed_seal": "raubt:60dad0a59ece3fc9366ec3cad52ac1984ca30d670e96f14e4cbeb0837afd2f61"
+        }
+      ],
+      "coined_terms": [],
+      "overlap_conflicts": [],
+      "specialist_reaches": [
+        {
+          "schema": "compose_core.reuse_audit_specialist_reach/1",
+          "reach_id": "reach-bad",
+          "run_id": "run-h-blocked-rules-only-and-drift",
+          "model_term_id": "model-audit-act",
+          "specialist_vocabulary_id": "vocab-spec",
+          "specialist_term_id": "term-spec-audit",
+          "general_vocabulary_id": "vocab-prov",
+          "general_term_id": "term-activity",
+          "evidence_kind": "cleaner",
+          "missing_feature_name": "digest_chain",
+          "preference_only": true,
+          "insufficient_claimed": true,
+          "rationale_text": "Specialist term preferred because general term is not insufficient.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "specialist_reach_seal": "rausr:57ad5d5946a8baf352c38142be4f2a0996f2cfd9bed8d1e7f7c9cf848ae97f08"
+        }
+      ],
+      "semantic_drifts": [],
+      "inventory": {
+        "schema": "compose_core.reuse_audit_inventory/1",
+        "inventory_id": "inv-1",
+        "run_id": "run-h-blocked-rules-only-and-drift",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "expected_model_term_ids": [
+          "model-activity",
+          "model-audit-act",
+          "model-person"
+        ],
+        "expected_vocabulary_ids": [
+          "vocab-prov",
+          "vocab-rules",
+          "vocab-schema",
+          "vocab-spec"
+        ],
+        "expected_borrowed_term_ids": [
+          "borrow-activity",
+          "borrow-audit-act",
+          "borrow-person"
+        ],
+        "expected_coined_term_ids": [],
+        "expected_overlap_ids": [],
+        "expected_specialist_reach_ids": [
+          "reach-bad"
+        ],
+        "expected_semantic_drift_ids": [],
+        "expected_coined_model_term_ids": [],
+        "declared_model_term_count": 3,
+        "declared_vocabulary_count": 4,
+        "declared_borrowed_count": 3,
+        "declared_coined_count": 0,
+        "declared_overlap_count": 0,
+        "declared_specialist_reach_count": 1,
+        "declared_semantic_drift_count": 0,
+        "inventory_label": null,
+        "inventory_seal": "rauin:e4421bb57a4240829b67597971a8482bf31624c96b344377a081cc201b2c7f3d"
+      }
+    }
+  ]
+}

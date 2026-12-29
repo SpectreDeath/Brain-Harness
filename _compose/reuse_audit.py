@@ -408,6 +408,8 @@ class ReuseAuditFailure(ValueError):
     def __init__(self, kind: str, message: str) -> None:
         super().__init__(f"{kind}: {message}")
         self.kind = kind
+        self.code = kind
+        self.failure_kind = kind
         self.message = message
 
 

@@ -211,6 +211,13 @@ from .vocabulary_elicitation import (
     evaluate_vocabulary_elicitation_manifest,
     run_vocabulary_elicitation_manifest,
 )
+from .reuse_audit import (
+    REUSE_AUDIT_FACET_SCHEMA,
+    REUSE_AUDIT_MANIFEST_SCHEMA,
+    REUSE_AUDIT_REPORT_SCHEMA,
+    evaluate_reuse_audit_manifest,
+    run_reuse_audit_manifest,
+)
 from .io_guard import Budgets, TargetFailure, bounded_read_json, canonical_json, sha256_hex
 from .opinions import Opinion, averaging_fuse, cumulative_fuse, discount, from_evidence, from_point_unknown_depth, gate_opinion, vacuous, vacuous_discount
 from .kinetic_actions import VALID_RISK_TIERS, audit_action_catalog, evaluate_kinetic_action
@@ -435,6 +442,11 @@ __all__ = [
     "VOCABULARY_ELICITATION_REPORT_SCHEMA",
     "evaluate_vocabulary_elicitation_manifest",
     "run_vocabulary_elicitation_manifest",
+    "REUSE_AUDIT_FACET_SCHEMA",
+    "REUSE_AUDIT_MANIFEST_SCHEMA",
+    "REUSE_AUDIT_REPORT_SCHEMA",
+    "evaluate_reuse_audit_manifest",
+    "run_reuse_audit_manifest",
     "TRAFFIC_CONTRACT_MANIFEST_SCHEMA",
     "TRAFFIC_CONTRACT_REPORT_SCHEMA",
     "evaluate_traffic_contract_manifest",

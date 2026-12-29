@@ -1,0 +1,148 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "reuse_audit_kg_chain",
+  "description": "Evaluate offline Onto #2 pick-and-roll reuse audit (borrow vs coin, overlaps, specialist-reach insufficiency gate, borrowed-term semantic drift, rules-only malformed refusal, 7-inventory reconciliation, closed-set polarity) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify every model term is classified borrowed/coined/unknown with vocabulary version, coined terms beside adequate borrowed terms are flagged with reason, overlap conflicts are derived and never merged by label, specialist reach requires missing property/relation/constraint evidence, silent borrowed-term drift is blocked, rules-only records fail as malformed, and verdicts/counts fuse verbatim into KG triples.",
+    "tags": [
+      "reuse-audit",
+      "onto",
+      "inventory-completeness",
+      "metamorphic",
+      "closed-set-polarity",
+      "portal-hub",
+      "model-gateway",
+      "policy-compile",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-29T21:36:06Z",
+    "last_receipt_id": "compb:2bf06642c5328353c7884cc72de792833cadb6bfb54a855fd263576ba689e00e",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "reuse_audit",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "reuse-audit",
+        "conn:portal-hub-reuse-audit-manifest-json",
+        "--as-of",
+        "2026-12-29T19:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "reuse_audit_summary",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "reuse-audit",
+        "conn:portal-hub-reuse-audit-manifest-json",
+        "--as-of",
+        "2026-12-29T19:00:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of Onto #2 pick-and-roll reuse audit verdicts, borrowed/coined/unknown counts, overlap counts, drift flags, and seal verification."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.reuse_audit.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "reuse_audit_triples": {
+          "from": "reuse_audit.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused source-rederived Onto #2 pick-and-roll reuse audit verdicts, borrowed/coined/unknown counts, flagged coined IDs, unjustified specialist reaches, silent drifts, refusals, and absence_claimable=false KG triples."
+    }
+  ],
+  "effects_strict": true
+}

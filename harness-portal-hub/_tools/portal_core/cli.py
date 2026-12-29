@@ -38,6 +38,7 @@ from portal_core.ingest_scope_gate import run_ingest_scope_manifest  # noqa: E40
 from portal_core.query_gap_honesty import run_query_gap_manifest  # noqa: E402
 from portal_core.export_eligibility_guard import run_export_eligibility_manifest  # noqa: E402
 from portal_core.vocabulary_elicitation import run_vocabulary_elicitation_manifest  # noqa: E402
+from portal_core.reuse_audit import run_reuse_audit_manifest  # noqa: E402
 from portal_core.io_guard import TargetFailure, bounded_read_json  # noqa: E402
 from portal_core.kinetic_actions import audit_action_catalog, evaluate_kinetic_action  # noqa: E402
 from portal_core.mcp_bridge import audit_mcp_server, build_mcp_jsonrpc_frame  # noqa: E402
@@ -229,6 +230,11 @@ def main(argv: list[str] | None = None) -> int:
     p_vel.add_argument("--as-of", default=None)
     p_vel.add_argument("--detail", default="summary")
 
+    p_rau = sub.add_parser("reuse-audit")
+    p_rau.add_argument("manifest")
+    p_rau.add_argument("--as-of", default=None)
+    p_rau.add_argument("--detail", default="summary")
+
     args = parser.parse_args(argv)
     try:
         if args.cmd == "run-pipeline":
@@ -312,6 +318,8 @@ def main(argv: list[str] | None = None) -> int:
             out = run_export_eligibility_manifest(args.manifest, as_of_utc=args.as_of, detail=args.detail)
         elif args.cmd == "vocabulary-elicitation":
             out = run_vocabulary_elicitation_manifest(args.manifest, as_of_utc=args.as_of, detail=args.detail)
+        elif args.cmd == "reuse-audit":
+            out = run_reuse_audit_manifest(args.manifest, as_of_utc=args.as_of, detail=args.detail)
         else:
             raw = bounded_read_json(args.bundle)
             out = export_kg_triples(raw.get("bundle", raw))

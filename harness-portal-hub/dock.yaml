@@ -352,3 +352,15 @@ entrypoints:
         vocabulary-elicitation fixtures/vocabulary_elicitation_manifest.json --detail summary
       workdir: .
       expected_output: Case-VocabularyElicitation-1
+  reuse-audit-fixtures:
+    description: Evaluate offline Onto #2 pick-and-roll reuse audit (borrow vs
+      coin, overlap derivation, specialist-reach insufficiency gate, borrowed-term
+      semantic drift, rules-only ontology malformed refusal, 7-inventory
+      reconciliation, closed-set polarity) across portal_hub, model_gateway, and
+      policy_compile surfaces with source-rederived KG export.
+    write_path: false
+    steps:
+    - command: python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py
+        reuse-audit fixtures/reuse_audit_manifest.json --detail summary
+      workdir: .
+      expected_output: Case-ReuseAudit-1

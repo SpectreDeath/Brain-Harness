@@ -2457,7 +2457,8 @@
         "ingest-scope-gate",
         "query-gap-honesty",
         "export-eligibility-guard",
-        "vocabulary-elicitation"
+        "vocabulary-elicitation",
+        "reuse-audit"
       ],
       "domain_tags": [
         "portal",
@@ -9787,6 +9788,17 @@
       ]
     },
     {
+      "recipe_id": "reuse_audit_kg_chain",
+      "path": "recipes/reuse_audit_kg_chain.json",
+      "description": "Evaluate offline Onto #2 pick-and-roll reuse audit (borrow vs coin, overlaps, specialist-reach insufficiency gate, borrowed-term semantic drift, rules-only malformed refusal, 7-inventory reconciliation, closed-set polarity) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-portal-hub",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
       "recipe_id": "reuse_ladder_audit_kg_chain",
       "path": "recipes/reuse_ladder_audit_kg_chain.json",
       "description": "Audit offline reuse ladder rungs, lower-rung search evidence, single-implementation abstractions, deferred shortcut ceilings/triggers, skipped add_when notes, and non-cuttable validation/security/a11y floors across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and denominators into the Knowledge Graph.",
@@ -16541,5 +16553,5 @@
       }
     }
   ],
-  "landscape_sha256": "18b83a9d03e4b29c6d2fe84cc2141538fb82e851f45b96a17f14931174c5650d"
+  "landscape_sha256": "d52ff686ef182688e4572218403e5f5a2d8334361a6ce76f19becf4494e0bbf8"
 }
