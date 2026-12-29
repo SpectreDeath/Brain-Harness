@@ -619,3 +619,95 @@ def test_forgery_reseal_no_source_crosscheck_and_replay() -> None:
     kg_src = cca.export_claim_citation_kg_triples(rep, verify_source=b)
     assert kg_src["export_verification"] == "source_rederived"
     assert kg_src["absence_claimable"] is False
+
+
+def test_item0_degenerate_role_swap_scope_subject_and_minors() -> None:
+    """Permanent negative tests + benign controls for Synthadoc #1 residuals & head-watch findings."""
+
+    def _single(claim_text: str, source_line: str, **kw: object) -> dict:
+        lines = [source_line]
+        sdig = cca.compute_source_digest(lines)
+        corp = _corpus(
+            pages=[{"page_id": "page-1", "page_digest": PAGE_DIG, "expected_claim_count": 1}],
+            sources=[{"source_id": "src-1", "file_path": "docs/spec.txt", "source_digest": sdig, "lines": lines}],
+        )
+        cl = _claim("cl-1", claim_text, 1, 1, cited_lines_override=[source_line], **kw)  # type: ignore[arg-type]
+        return cca.evaluate_claim_citation_audit(
+            run_id="run-cca1",
+            surface="portal_hub",
+            node_id="node-a",
+            corpus_inventory=corp,
+            claims=[cl],
+            declared_total_pages=1,
+            as_of_utc=AS_OF,
+        )
+
+    # 1. Degenerate / placeholder / vacuous claims must NEVER read supported or faithful_complete.
+    for bad_claim, src_line in [
+        ("TODO", "TODO note for Subject-1."),
+        ("x", "x marks the record."),
+        ("lorem ipsum", "lorem ipsum sample line."),
+        ("lorem ipsum dolor sit amet", "lorem ipsum dolor sit amet"),
+        ("only", "Subject-1 only reads local files."),
+        ("the", "the gateway validates tokens."),
+    ]:
+        rep_bad = _single(bad_claim, src_line)
+        assert rep_bad["claim_audits"][0]["verdict"] == "unknown", bad_claim
+        assert rep_bad["verdict"] != "faithful_complete", bad_claim
+        assert rep_bad["promotion_eligible"] is False, bad_claim
+
+    # 1b. Benign: single real content word and honest claim still evaluate supported / faithful_complete.
+    rep_word = _single("caching", "System enables caching.")
+    assert rep_word["claim_audits"][0]["verdict"] == "supported"
+    assert rep_word["verdict"] == "faithful_complete"
+    assert rep_word["promotion_eligible"] is True
+
+    # 2a. Role-swapped claim with identical token set => unsupported, never supported.
+    rep_swap = _single("Subject-1 blocks Subject-2", "Subject-2 blocks Subject-1")
+    assert rep_swap["claim_audits"][0]["verdict"] == "unsupported"
+    assert "role_or_order_mismatch" in rep_swap["claim_audits"][0]["faithfulness_findings"]
+    assert rep_swap["verdict"] == "blocked_citation_violation"
+    assert rep_swap["promotion_eligible"] is False
+
+    # 2b. `only`-scope moved => drift, never supported.
+    for moved_claim in (
+        "Only Subject-1 checks local files",
+        "Subject-1 checks local files only",
+    ):
+        rep_only = _single(moved_claim, "Subject-1 checks only local files")
+        assert rep_only["claim_audits"][0]["verdict"] == "drift", moved_claim
+        assert "qualifier_scope_mismatch" in rep_only["claim_audits"][0]["faithfulness_findings"], moved_claim
+        assert rep_only["verdict"] == "partial_drift", moved_claim
+        assert rep_only["promotion_eligible"] is False, moved_claim
+
+    # 2c. Benign: meaning-preserving reorder of independent clauses stays supported.
+    rep_reord = _single(
+        "Subject-1 caches state; Subject-2 validates input",
+        "Subject-2 validates input; Subject-1 caches state",
+    )
+    assert rep_reord["claim_audits"][0]["verdict"] == "supported"
+    assert rep_reord["verdict"] == "faithful_complete"
+    assert rep_reord["promotion_eligible"] is True
+
+    # 4a. Minor: no reference_corpus caveats author-declared expected_claim_count (never silently trusted).
+    b_noref = _complete_bundle()
+    rep_noref = cca.evaluate_claim_citation_audit(**b_noref)
+    assert "unverified_declared_page_inventory:no_reference_corpus" in rep_noref["caveats"]
+    assert any("reference_corpus" in lim for lim in rep_noref["limitations"])
+
+    # 4b. Minor: claim dropping subject entity => drift (subject_omission), never supported.
+    rep_subj = _single("checks local files", "Subject-1 checks local files")
+    assert rep_subj["claim_audits"][0]["verdict"] == "drift"
+    assert "subject_omission" in rep_subj["claim_audits"][0]["faithfulness_findings"]
+    assert rep_subj["verdict"] == "partial_drift"
+    assert rep_subj["promotion_eligible"] is False
+
+    # 4c. Minor: subordinate negation & double negation stay fail-closed (never flip to clean).
+    rep_sub = _single("Subject-1 checks records, not passwords", "Subject-1 checks records")
+    assert rep_sub["claim_audits"][0]["verdict"] == "unsupported"
+    assert rep_sub["promotion_eligible"] is False
+
+    rep_dbl = _single("Subject-1 does not fail to check records", "Subject-1 checks records")
+    assert rep_dbl["claim_audits"][0]["verdict"] == "unsupported"
+    assert rep_dbl["promotion_eligible"] is False
+

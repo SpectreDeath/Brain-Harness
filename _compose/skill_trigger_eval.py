@@ -718,6 +718,64 @@ def _detect_shape_classes(text: str) -> list[str]:
     return sorted(found)
 
 
+_NEG_PHRASE_RE = re.compile(
+    r"(?<![a-z0-9])(?:"
+    r"no\s+longer|fails?\s+to|failed\s+to|refrains?\s+from|refrained\s+from|"
+    r"do\s+not|does\s+not|did\s+not|is\s+not|are\s+not|was\s+not|were\s+not|"
+    r"will\s+not|would\s+not|should\s+not|must\s+not|can\s+not|cannot|could\s+not|"
+    r"may\s+not|might\s+not|instead\s+of|rather\s+than|"
+    r"don't|doesn't|didn't|isn't|aren't|wasn't|weren't|won't|wouldn't|"
+    r"shouldn't|mustn't|couldn't|can't|haven't|hasn't|hadn't|"
+    r"not|never|none|neither|nor|no|without|"
+    r"avoid(?:s|ed|ing)?|forbid(?:s|den)?|prohibit(?:s|ed)?|"
+    r"deny|denies|denied|disable[sd]?|refuse[sd]?|stop(?:s|ped)?|skip(?:s|ped)?|omit(?:s|ted)?|exclude[sd]?"
+    r")(?![a-z0-9])"
+)
+_CLAUSE_SPLIT_RE = re.compile(r"(?:;|\r?\n|(?<!\d)\.(?!\d)\s+|\.(?:\s*$)|\?\s*|!\s*)")
+_HYPHEN_FOLD_TRANS = str.maketrans({"\u2010": "-", "\u2011": "-", "\u2012": "-", "\u2013": "-", "\u2014": "-"})
+
+
+def _detect_cue_polarity(request_text: str, cue: str) -> str:
+    """Return 'affirmed', 'negated', or 'ambiguous' for a cue occurrence in request_text."""
+    norm_req = request_text.translate(_APOSTROPHE_TRANS).translate(_HYPHEN_FOLD_TRANS).lower()
+    norm_cue = re.sub(r"\s+", " ", cue.translate(_APOSTROPHE_TRANS).translate(_HYPHEN_FOLD_TRANS).lower()).strip()
+    if not norm_cue:
+        return "affirmed"
+    cue_folded = _fold_punct_case(cue)
+    clauses = [c.strip() for c in _CLAUSE_SPLIT_RE.split(norm_req) if c.strip()]
+    matched_clauses = [c for c in clauses if norm_cue in re.sub(r"\s+", " ", c) or (cue_folded and cue_folded in _fold_punct_case(c))]
+    if not matched_clauses:
+        matched_clauses = [norm_req]
+
+    polarities: set[str] = set()
+    for cl in matched_clauses:
+        cl_norm = re.sub(r"\s+", " ", cl)
+        neg_hits = list(_NEG_PHRASE_RE.finditer(cl_norm))
+        if not neg_hits:
+            polarities.add("affirmed")
+            continue
+        if len(neg_hits) >= 2:
+            polarities.add("ambiguous")
+            continue
+        hit = neg_hits[0]
+        cue_pos = cl_norm.find(norm_cue)
+        if cue_pos == -1 and cue_folded:
+            cue_pos = _fold_punct_case(cl_norm).find(cue_folded)
+        if cue_pos == -1 or hit.start() <= cue_pos:
+            polarities.add("negated")
+        else:
+            # Negation strictly after cue in same clause is ambiguous polarity unless cue itself is negated.
+            polarities.add("ambiguous")
+
+    if "ambiguous" in polarities:
+        return "ambiguous"
+    if "negated" in polarities and "affirmed" in polarities:
+        return "ambiguous"
+    if "negated" in polarities:
+        return "negated"
+    return "affirmed"
+
+
 def _analyze_request_cues(request_text: str, trigger_cues: Sequence[str]) -> tuple[list[str], list[str]]:
     """Return (exact_cue_matches, out_of_inventory_shape_variants)."""
     exact: list[str] = []
@@ -729,11 +787,23 @@ def _analyze_request_cues(request_text: str, trigger_cues: Sequence[str]) -> tup
         if not cue:
             continue
         if cue in request_text:
-            exact.append(cue)
+            pol = _detect_cue_polarity(request_text, cue)
+            if pol == "negated":
+                variants.add(f"negated_cue:{cue}")
+            elif pol == "ambiguous":
+                variants.add(f"ambiguous_polarity_cue:{cue}")
+            else:
+                exact.append(cue)
             continue
         cue_folded = _fold_punct_case(cue)
         if cue_folded and cue_folded in req_folded:
-            variants.add(f"punctuation_or_case_variant:{cue}")
+            pol = _detect_cue_polarity(request_text, cue)
+            if pol == "negated":
+                variants.add(f"negated_cue:{cue}")
+            elif pol == "ambiguous":
+                variants.add(f"ambiguous_polarity_cue:{cue}")
+            else:
+                variants.add(f"punctuation_or_case_variant:{cue}")
             continue
         cue_words = _WORD_RE.findall(cue_folded)
         if not cue_words:

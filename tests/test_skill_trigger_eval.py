@@ -671,3 +671,44 @@ def test_skills2_8_residuals_exact_cue_and_minors() -> None:
     assert "duplicate_semantic_case_refused" in rep_pdup["refusals"]
     assert rep_pdup["denominator"]["duplicate_case_count"] == 1
     assert rep_pdup["denominator"]["unique_case_count"] == 8
+
+
+def test_item0_negated_and_ambiguous_cue_polarity() -> None:
+    """Carried Skills2 #8 residual: negated / ambiguous cues never route complete + promote."""
+    neg_requests = [
+        "Do not audit schema for Subject-A.",
+        "Never audit schema on Subject-A.",
+        "We no longer audit schema for Subject-A.",
+        "Fail to audit schema for Subject-A.",
+        "Avoid audit schema changes on Subject-A.",
+        "Refrain from audit schema for Subject-A.",
+        "Without audit schema check on Subject-A.",
+        "Don\u2019t audit schema for Subject-A.",
+        "Can\u2019t audit schema for Subject-A.",
+        "Please do not fail to audit schema for Subject-A.",
+        "Please audit schema, not passwords for Subject-A.",
+    ]
+    for req in neg_requests:
+        b = _complete_bundle()
+        b["cases"][0] = _case("st-1", request_text=req, declared_trigger_label="should_trigger")
+        rep = ste.evaluate_skill_trigger_audit(**b)
+        assert rep["verdict"] != "routing_verified_complete", req
+        assert rep["promotion_eligible"] is False, req
+        assert rep["caveats"], req
+        assert rep["case_audits"][0]["outcome"] != "tp", req
+        assert "label_contradicts_shape_refused" in rep["refusals"], req
+
+    # Negation moved to a different independent clause: negated clause fails closed, affirmed clause triggers.
+    b_mv_neg = _complete_bundle()
+    b_mv_neg["cases"][0] = _case("st-1", request_text="Do not audit schema; export report for Subject-A.")
+    rep_mv_neg = ste.evaluate_skill_trigger_audit(**b_mv_neg)
+    assert rep_mv_neg["verdict"] != "routing_verified_complete"
+    assert rep_mv_neg["promotion_eligible"] is False
+
+    # Benign control: unnegated cue (and negation isolated in a separate clause) still triggers cleanly.
+    b_ok = _complete_bundle()
+    b_ok["cases"][0] = _case("st-1", request_text="Do not skip checks; audit schema for Subject-A.")
+    rep_ok = ste.evaluate_skill_trigger_audit(**b_ok)
+    assert rep_ok["verdict"] == "routing_verified_complete"
+    assert rep_ok["promotion_eligible"] is True
+

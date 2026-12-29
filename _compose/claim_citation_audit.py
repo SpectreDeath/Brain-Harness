@@ -138,7 +138,8 @@ DETECTOR_LIMITATIONS: tuple[str, ...] = (
     "Offline records and synthetic fixtures only; live_llm_faithfulness_judge, live_obsidian_vault_sync, live_embedding_retriever, and live_wiki_page_watcher are de-scoped pending a separate bounds decision.",
     "Unkeyed SHA-256 seals (ccapl:/ccacp:/ccacl:/ccach:/ccaau:/ccaev:) provide tamper-evidence against accidental edits, not keyed cryptographic attestation or runtime origin proof.",
     "Records are recorded offline claims, not live LLM judge telemetry or external publisher attestations.",
-    "Claim-to-line faithfulness uses deterministic stdlib token, payload-shape, negation/qualifier, and synonym-group heuristics; arbitrary deep semantic entailment outside tracked shapes is out of scope.",
+    "Claim-to-line faithfulness uses deterministic stdlib token, payload-shape, clause role-order, qualifier-scope, negation/qualifier, and synonym-group heuristics; arbitrary deep semantic entailment outside tracked shapes is out of scope.",
+    "Without a supplied reference_corpus, author-declared expected_claim_count values are caveated (unverified_declared_page_inventory:no_reference_corpus) and cannot be independently verified against an external baseline.",
     "No-source verification/export validates seal and internal summary-to-audit cross-checks only (seal_and_shape_only_not_source_rederived); full source re-derivation requires raw corpus_inventory and claims.",
     "Manifests are parsed as inert JSON with strict type/duplicate-key/non-finite checks and are never executed.",
 )
@@ -753,16 +754,169 @@ def _semantic_dedupe_key(text: str) -> str:
     return " ".join(_WORD_RE.findall(_fold_text(text)))
 
 
+_SCOPE_QUALIFIERS: frozenset[str] = frozenset({"only", "exclusively", "solely", "strictly"})
+_CLAUSE_SPLIT_RE = re.compile(r"(?:;|\r?\n|(?<!\d)\.(?!\d)\s+|\.(?:\s*$))")
+
+
 def _is_degenerate_text(text: str) -> bool:
     folded = _fold_text(text)
     words = _WORD_RE.findall(folded)
     if not words:
         return True
+    joined_words = " ".join(words)
+    if "lorem ipsum" in joined_words:
+        return True
     if folded in _PLACEHOLDER_EXACT or all(w in _PLACEHOLDER_EXACT or len(w) <= 1 for w in words):
         return True
-    if _PLACEHOLDER_PREFIX_RE.match(folded) and len(words) <= 4:
+    if _PLACEHOLDER_PREFIX_RE.match(joined_words) and len(words) <= 6:
         return True
     return False
+
+
+def _split_clauses(text: str) -> list[str]:
+    return [part.strip() for part in _CLAUSE_SPLIT_RE.split(text) if part.strip()]
+
+
+def _extract_clause_role_tokens(clause: str) -> list[tuple[str, bool]]:
+    """Return ordered (token, is_entity_label) pairs for role-order and subject-omission checks."""
+    rem = _URL_RE.sub(" ", clause)
+    rem = _WIN_PATH_RE.sub(" ", rem)
+    rem = _UNIX_PATH_RE.sub(" ", rem)
+    rem = _DATE_RE.sub(" ", rem)
+    rem = _VERSION_RE.sub(" ", rem)
+    ent_markers: dict[str, str] = {}
+    def _mark_ent(m: re.Match[str]) -> str:
+        tok = f"entmarker{len(ent_markers)}z"
+        ent_markers[tok] = m.group(0).lower()
+        return f" {tok} "
+    rem = _ENTITY_LABEL_RE.sub(_mark_ent, rem)
+    out: list[tuple[str, bool]] = []
+    for w in _WORD_RE.findall(_fold_text(rem)):
+        if w in ent_markers:
+            out.append((ent_markers[w], True))
+        elif (
+            w not in _STOPWORDS
+            and w not in _NEGATION_SINGLE_TOKENS
+            and w not in _QUALIFIER_SINGLE_TOKENS
+            and len(w) > 1
+        ):
+            out.append((w, False))
+    return out
+
+
+def _extract_clause_scope_bindings(clause: str) -> tuple[tuple[str, str, str], ...]:
+    """Extract (scope_word, 'next'|'end', anchor_token) bindings within one clause."""
+    rem = _URL_RE.sub(" ", clause)
+    rem = _WIN_PATH_RE.sub(" ", rem)
+    rem = _UNIX_PATH_RE.sub(" ", rem)
+    rem = _DATE_RE.sub(" ", rem)
+    rem = _VERSION_RE.sub(" ", rem)
+    ent_markers: dict[str, str] = {}
+    def _mark_ent(m: re.Match[str]) -> str:
+        tok = f"entmarker{len(ent_markers)}z"
+        ent_markers[tok] = m.group(0).lower()
+        return f" {tok} "
+    rem = _ENTITY_LABEL_RE.sub(_mark_ent, rem)
+    raw_words = _WORD_RE.findall(_fold_text(rem))
+    toks = [ent_markers.get(w, w) for w in raw_words]
+    bindings: list[tuple[str, str, str]] = []
+    for i, tok in enumerate(toks):
+        if tok not in _SCOPE_QUALIFIERS:
+            continue
+        next_anchor = next(
+            (t for t in toks[i + 1 :] if t not in _STOPWORDS and t not in _SCOPE_QUALIFIERS),
+            None,
+        )
+        if next_anchor is not None:
+            bindings.append((tok, "next", next_anchor))
+        else:
+            prev_anchor = next(
+                (t for t in reversed(toks[:i]) if t not in _STOPWORDS and t not in _SCOPE_QUALIFIERS),
+                "__none__",
+            )
+            bindings.append((tok, "end", prev_anchor))
+    return tuple(sorted(bindings))
+
+
+def _is_order_preserving_subseq(needle: Sequence[str], haystack: Sequence[str]) -> tuple[bool, int]:
+    """Return (matched, first_match_index) for needle as an ordered subsequence of haystack."""
+    if not needle:
+        return True, 0
+    idx = 0
+    first_idx = -1
+    for h_i, h_tok in enumerate(haystack):
+        if h_tok == needle[idx]:
+            if first_idx == -1:
+                first_idx = h_i
+            idx += 1
+            if idx == len(needle):
+                return True, first_idx
+    return False, -1
+
+
+def _check_clause_order_scope_and_subject(claim_text: str, cited_text: str) -> tuple[bool, bool, bool]:
+    """Return (role_order_mismatch, scope_mismatch, subject_omission) across independent clauses."""
+    c_clauses = _split_clauses(claim_text)
+    s_clauses = _split_clauses(cited_text)
+    if not c_clauses or not s_clauses:
+        return False, False, False
+
+    s_data = [
+        (_extract_clause_role_tokens(sc), _extract_clause_scope_bindings(sc))
+        for sc in s_clauses
+    ]
+    role_mismatch = False
+    scope_mismatch = False
+    subject_omission = False
+
+    for cc in c_clauses:
+        c_roles = _extract_clause_role_tokens(cc)
+        c_toks_seq = [t for t, _ in c_roles]
+        c_scopes = _extract_clause_scope_bindings(cc)
+        c_tok_set = set(c_toks_seq)
+
+        # Single-word benign claim skips clause order/subject checks (scope still checked if present).
+        check_order = len(c_toks_seq) >= 2
+        if not check_order and not c_scopes:
+            continue
+
+        # Find cited clause candidates with best token overlap (for accurate per-clause matching).
+        best_scope_ok = not c_scopes
+        found_full_token_match = False
+        matched_any_subseq = False
+        omitted_entity_on_match = False
+
+        for s_roles, s_scopes in s_data:
+            s_toks_seq = [t for t, _ in s_roles]
+            s_tok_set = set(s_toks_seq)
+            if c_tok_set and c_tok_set <= s_tok_set:
+                found_full_token_match = True
+                if check_order:
+                    ok, first_idx = _is_order_preserving_subseq(c_toks_seq, s_toks_seq)
+                    if ok:
+                        matched_any_subseq = True
+                        # Check if cited clause has a subject entity_label strictly before the match that the claim omitted.
+                        leading_entities = [t for t, is_ent in s_roles[:first_idx] if is_ent and t not in c_tok_set]
+                        if leading_entities:
+                            omitted_entity_on_match = True
+                if c_scopes and c_scopes == s_scopes:
+                    best_scope_ok = True
+            elif not c_tok_set and c_scopes and c_scopes == s_scopes:
+                best_scope_ok = True
+
+        if check_order and found_full_token_match and not matched_any_subseq:
+            role_mismatch = True
+        if c_scopes and found_full_token_match and not best_scope_ok:
+            scope_mismatch = True
+        if check_order and matched_any_subseq and omitted_entity_on_match:
+            subject_omission = True
+        if c_scopes and not found_full_token_match:
+            # Scope present in claim without a matching cited clause having identical scope binding.
+            all_s_scopes = {sc for _, ss in s_data for sc in ss}
+            if any(b not in all_s_scopes for b in c_scopes):
+                scope_mismatch = True
+
+    return role_mismatch, scope_mismatch, subject_omission
 
 
 def extract_payload_shapes(text: str) -> dict[str, list[str]]:
@@ -892,6 +1046,9 @@ def _reconcile_claim_against_lines(
         return "broken_citation", ["empty_cited_lines"], extract_payload_shapes(claim_text), [], 0
 
     claim_shapes = extract_payload_shapes(claim_text)
+    c_toks = _content_tokens(claim_text)
+    if not c_toks and not claim_shapes:
+        return "unknown", ["vacuous_claim_text"], {}, [], 0
     cited_shapes = extract_payload_shapes(cited_text)
     undeclared_classes: list[str] = []
     payload_changed = False
@@ -923,7 +1080,14 @@ def _reconcile_claim_against_lines(
     punct_issues = _detect_punct_masked_term_change(claim_text, cited_text)
     findings.extend(punct_issues)
 
-    c_toks = _content_tokens(claim_text)
+    role_mismatch, scope_mismatch, subject_omission = _check_clause_order_scope_and_subject(claim_text, cited_text)
+    if role_mismatch:
+        findings.append("role_or_order_mismatch")
+    if scope_mismatch:
+        findings.append("qualifier_scope_mismatch")
+    if subject_omission:
+        findings.append("subject_omission")
+
     s_toks = _content_tokens(cited_text)
     if c_toks:
         matched = len(c_toks & s_toks)
@@ -944,6 +1108,8 @@ def _reconcile_claim_against_lines(
     # Classify strictly worst-first: unsupported > drift > supported.
     if neg_mismatch:
         return "unsupported", sorted(set(findings)), claim_shapes, sorted(set(undeclared_classes)), overlap_bps
+    if role_mismatch:
+        return "unsupported", sorted(set(findings)), claim_shapes, sorted(set(undeclared_classes)), overlap_bps
     if payload_absent and not payload_changed and overlap_bps < 6000:
         return "unsupported", sorted(set(findings)), claim_shapes, sorted(set(undeclared_classes)), overlap_bps
     if c_toks and overlap_bps < min_overlap_bps and not synonym_widening and not payload_changed:
@@ -951,7 +1117,7 @@ def _reconcile_claim_against_lines(
         return "unsupported", sorted(set(findings)), claim_shapes, sorted(set(undeclared_classes)), overlap_bps
     if payload_absent:
         return "unsupported", sorted(set(findings)), claim_shapes, sorted(set(undeclared_classes)), overlap_bps
-    if payload_changed or qual_mismatch or punct_issues or synonym_widening or extra_toks:
+    if payload_changed or qual_mismatch or scope_mismatch or subject_omission or punct_issues or synonym_widening or extra_toks:
         return "drift", sorted(set(findings)), claim_shapes, sorted(set(undeclared_classes)), overlap_bps
     return "supported", [], claim_shapes, [], overlap_bps
 
@@ -1430,6 +1596,8 @@ def evaluate_claim_citation_audit(
                 if cur["expected_claim_count"] is None or cur["expected_claim_count"] < rp["expected_claim_count"]:
                     refusals.append("inventory_weakened_refused")
                     contradictions.append(f"inventory_shrunk_expected_claims:{rpid}")
+    elif corpus_inventory is not None and len(pages_by_id) > 0:
+        caveats.append("unverified_declared_page_inventory:no_reference_corpus")
 
     eff_label_norm = _norm_key(eff_lbl) if eff_lbl else None
     is_whole_claim = _is_whole_scope(eff_scope)
@@ -1842,14 +2010,14 @@ def evaluate_claim_citation_audit(
                         refusals.append("cached_verdict_mismatch_refused")
                         contradictions.append(f"cached_verdict_mismatch:{red_cid}")
 
-        # Determine final claim verdict (worst-first: broken/uncited/unsupported/drift/unknown/supported).
+        # Determine final claim verdict (worst-first: broken/uncited/unsupported/unknown/drift/supported).
         if raw_verdict == "uncited":
             final_verdict = "uncited"
         elif raw_verdict == "broken_citation":
             final_verdict = "broken_citation"
         elif raw_verdict == "unsupported":
             final_verdict = "unsupported"
-        elif claim_unknown or not aud_independent or not aud_blind:
+        elif raw_verdict == "unknown" or claim_unknown or not aud_independent or not aud_blind:
             final_verdict = "unknown"
         elif raw_verdict == "drift":
             final_verdict = "drift"
