@@ -1,0 +1,2116 @@
+{
+  "schema": "portal_core.cqs_manifest/1",
+  "case_id": "Case-CompetencyQuestionSession-1",
+  "as_of_utc": "2026-12-29T19:00:00Z",
+  "node_id": "repo-a1",
+  "notes": "Offline Onto #4 competency-question elicitation session fixture (generic labels only; zero secrets).",
+  "cases": [
+    {
+      "session_id": "sess-a-complete",
+      "surface": "portal_hub",
+      "ontology_record_kind": "ontology_data",
+      "rule_ids": [
+        "rule-edge-1"
+      ],
+      "sessions": [
+        {
+          "schema": "compose_core.cqs_session/1",
+          "session_id": "sess-a-complete",
+          "parent_session_id": null,
+          "session_seq": 1,
+          "status": "complete",
+          "question_ids": [
+            "cq-aut-1",
+            "cq-neg-1",
+            "cq-pos-1",
+            "cq-prv-1",
+            "cq-tmp-1"
+          ],
+          "started_at_utc": "2026-12-29T18:30:00Z",
+          "updated_at_utc": "2026-12-29T18:35:00Z",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "session_seal": "cqsss:b719746c65d166cedbaf19979bdfdefb0dd6d65f6af2bfbd8fd5aabf827f1a21"
+        }
+      ],
+      "model_elements": [
+        {
+          "schema": "compose_core.cqs_model_element/1",
+          "element_id": "term-agent",
+          "session_id": "sess-a-complete",
+          "element_kind": "term",
+          "iri": "https://schema.org/Thing",
+          "label": "Agent",
+          "definition": "An entity capable of performing bounded domain actions.",
+          "domain_ref": null,
+          "range_ref": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "element_seal": "cqsel:808ba19d1a5a45784a2e4abfc4800712cf86b7f8314695734c42424dd1e7833e"
+        },
+        {
+          "schema": "compose_core.cqs_model_element/1",
+          "element_id": "term-person",
+          "session_id": "sess-a-complete",
+          "element_kind": "term",
+          "iri": "https://schema.org/Person",
+          "label": "Person",
+          "definition": "A human individual represented in domain records.",
+          "domain_ref": null,
+          "range_ref": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "element_seal": "cqsel:2a75ca45014cef0bada21badeb13fd42ea79a2b4b0c3aef5f7ebf431b55122c0"
+        },
+        {
+          "schema": "compose_core.cqs_model_element/1",
+          "element_id": "rel-acts-as",
+          "session_id": "sess-a-complete",
+          "element_kind": "relation",
+          "iri": "urn:onto:acts-as",
+          "label": "ActsAs",
+          "definition": "Relation connecting a person entity to an agent role.",
+          "domain_ref": "term-person",
+          "range_ref": "term-agent",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "element_seal": "cqsel:73368d7f60881ad227039aeeaa640f4dbb710154256cc9b3a007a20c05ec1cbb"
+        },
+        {
+          "schema": "compose_core.cqs_model_element/1",
+          "element_id": "con-unique-id",
+          "session_id": "sess-a-complete",
+          "element_kind": "constraint",
+          "iri": "urn:onto:unique-id",
+          "label": "UniqueId",
+          "definition": "Unique identifier constraint required for valid person records.",
+          "domain_ref": "term-person",
+          "range_ref": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "element_seal": "cqsel:d3f425f63bf0ee2fdf5a9a8a6627de3f85e00640097c4d0357ed3c3ff92a54a9"
+        }
+      ],
+      "questions": [
+        {
+          "schema": "compose_core.cqs_question/1",
+          "question_id": "cq-pos-1",
+          "session_id": "sess-a-complete",
+          "question_class": "positive",
+          "question_text": "Does Person link to Agent in declared model?",
+          "polarity_text": "Competency question declared and required for session coverage.",
+          "subject_ref": "term-person",
+          "object_ref": "term-agent",
+          "temporal_order": "none",
+          "expected_auth_state": "not_applicable",
+          "expected_element_ids": [
+            "rel-acts-as",
+            "term-person"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "question_seal": "cqsqn:ad1d028c9d266603e6bc1d83cca40cf893f9c346be7f5b237c1e8ce16817780a"
+        },
+        {
+          "schema": "compose_core.cqs_question/1",
+          "question_id": "cq-neg-1",
+          "session_id": "sess-a-complete",
+          "question_class": "negative",
+          "question_text": "Are duplicate identifier records rejected by UniqueId?",
+          "polarity_text": "Competency question declared and required for session coverage.",
+          "subject_ref": "term-person",
+          "object_ref": "con-unique-id",
+          "temporal_order": "none",
+          "expected_auth_state": "not_applicable",
+          "expected_element_ids": [
+            "con-unique-id"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "question_seal": "cqsqn:f6bded611c53b7c8bfad8d7dae70889841c627594f9783fcefeef30055989dc9"
+        },
+        {
+          "schema": "compose_core.cqs_question/1",
+          "question_id": "cq-tmp-1",
+          "session_id": "sess-a-complete",
+          "question_class": "temporal",
+          "question_text": "Must provenance record precede instance validation check?",
+          "polarity_text": "Competency question declared and required for session coverage.",
+          "subject_ref": "term-person",
+          "object_ref": "con-unique-id",
+          "temporal_order": "before",
+          "expected_auth_state": "not_applicable",
+          "expected_element_ids": [
+            "con-unique-id"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "question_seal": "cqsqn:99104f5cb8c1a01071c6066062dc2423b3784c11ac3df62f9941097484b563fb"
+        },
+        {
+          "schema": "compose_core.cqs_question/1",
+          "question_id": "cq-prv-1",
+          "session_id": "sess-a-complete",
+          "question_class": "provenance",
+          "question_text": "Is each Person record bound to primary source provenance?",
+          "polarity_text": "Competency question declared and required for session coverage.",
+          "subject_ref": "term-person",
+          "object_ref": "term-agent",
+          "temporal_order": "none",
+          "expected_auth_state": "not_applicable",
+          "expected_element_ids": [
+            "term-person"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "question_seal": "cqsqn:40a117195c2fb8fa9630dff8f188fd78db884f69f409525e1ffc0aec5dd5e746"
+        },
+        {
+          "schema": "compose_core.cqs_question/1",
+          "question_id": "cq-aut-1",
+          "session_id": "sess-a-complete",
+          "question_class": "authorization",
+          "question_text": "Is Agent authorized to perform bounded domain actions?",
+          "polarity_text": "Competency question declared and required for session coverage.",
+          "subject_ref": "term-agent",
+          "object_ref": "term-person",
+          "temporal_order": "none",
+          "expected_auth_state": "authorized",
+          "expected_element_ids": [
+            "term-agent"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "question_seal": "cqsqn:1bf57d9526bbdd3d08cc165b2f4aa664866998c76b8adefe7598be0a486b31a8"
+        }
+      ],
+      "question_classes": [
+        {
+          "schema": "compose_core.cqs_question_class/1",
+          "class_entry_id": "qcls-positive",
+          "session_id": "sess-a-complete",
+          "question_class": "positive",
+          "accounted": true,
+          "question_ids": [
+            "cq-pos-1"
+          ],
+          "rationale_text": "Question class accounted and covered by declared questions.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "class_seal": "cqscl:e237441ada954c55e47dae3f8c247c03eb70d49e609575a8e10678e100ba8d2f"
+        },
+        {
+          "schema": "compose_core.cqs_question_class/1",
+          "class_entry_id": "qcls-negative",
+          "session_id": "sess-a-complete",
+          "question_class": "negative",
+          "accounted": true,
+          "question_ids": [
+            "cq-neg-1"
+          ],
+          "rationale_text": "Question class accounted and covered by declared questions.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "class_seal": "cqscl:9ffce222cb8fe4be059f2ca592e4590246a7d3cbe146f5f4c37782845ee31cfc"
+        },
+        {
+          "schema": "compose_core.cqs_question_class/1",
+          "class_entry_id": "qcls-temporal",
+          "session_id": "sess-a-complete",
+          "question_class": "temporal",
+          "accounted": true,
+          "question_ids": [
+            "cq-tmp-1"
+          ],
+          "rationale_text": "Question class accounted and covered by declared questions.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "class_seal": "cqscl:8f96561be606dd4292e75d7392f6842f98677df05c0be0720b7397b740a530b1"
+        },
+        {
+          "schema": "compose_core.cqs_question_class/1",
+          "class_entry_id": "qcls-provenance",
+          "session_id": "sess-a-complete",
+          "question_class": "provenance",
+          "accounted": true,
+          "question_ids": [
+            "cq-prv-1"
+          ],
+          "rationale_text": "Question class accounted and covered by declared questions.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "class_seal": "cqscl:8564c41b00cfaf427c08fc33f602ce07dd1ab09eb50e767d8a9e999ddecfbdae"
+        },
+        {
+          "schema": "compose_core.cqs_question_class/1",
+          "class_entry_id": "qcls-authorization",
+          "session_id": "sess-a-complete",
+          "question_class": "authorization",
+          "accounted": true,
+          "question_ids": [
+            "cq-aut-1"
+          ],
+          "rationale_text": "Question class accounted and covered by declared questions.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "class_seal": "cqscl:02a6f4c066f7253061ca82268d52e54716c4e8607ecbeb738a09e7ec38af3117"
+        }
+      ],
+      "answers": [
+        {
+          "schema": "compose_core.cqs_answer/1",
+          "answer_id": "ans-pos-1",
+          "session_id": "sess-a-complete",
+          "question_id": "cq-pos-1",
+          "answer_status": "answered",
+          "answer_text": "Answer bound to declared model elements and verified.",
+          "bound_element_ids": [
+            "rel-acts-as",
+            "term-person"
+          ],
+          "gap_id": null,
+          "answered_by_label_only": false,
+          "subject_ref": "term-person",
+          "object_ref": "term-agent",
+          "temporal_order": "none",
+          "authorization_state": "not_applicable",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "answer_seal": "cqsan:4d4ae2cb895363418d48daddce574634de6dc36045409e724611e89a2bc74067"
+        },
+        {
+          "schema": "compose_core.cqs_answer/1",
+          "answer_id": "ans-neg-1",
+          "session_id": "sess-a-complete",
+          "question_id": "cq-neg-1",
+          "answer_status": "answered",
+          "answer_text": "Constraint bound and verified for unique declared element records.",
+          "bound_element_ids": [
+            "con-unique-id"
+          ],
+          "gap_id": null,
+          "answered_by_label_only": false,
+          "subject_ref": "term-person",
+          "object_ref": "con-unique-id",
+          "temporal_order": "none",
+          "authorization_state": "not_applicable",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "answer_seal": "cqsan:5014be6322f6c804e5e8e26026201913edd621245dcd661473f13df92e76b5bd"
+        },
+        {
+          "schema": "compose_core.cqs_answer/1",
+          "answer_id": "ans-tmp-1",
+          "session_id": "sess-a-complete",
+          "question_id": "cq-tmp-1",
+          "answer_status": "answered",
+          "answer_text": "Temporal ordering confirmed before validation check.",
+          "bound_element_ids": [
+            "con-unique-id"
+          ],
+          "gap_id": null,
+          "answered_by_label_only": false,
+          "subject_ref": "term-person",
+          "object_ref": "con-unique-id",
+          "temporal_order": "before",
+          "authorization_state": "not_applicable",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "answer_seal": "cqsan:6d63190f99fa65906a713d6ada19df62a2d47c670d81b77a9de1451840d06f2c"
+        },
+        {
+          "schema": "compose_core.cqs_answer/1",
+          "answer_id": "ans-prv-1",
+          "session_id": "sess-a-complete",
+          "question_id": "cq-prv-1",
+          "answer_status": "answered",
+          "answer_text": "Provenance bound to declared element and verified.",
+          "bound_element_ids": [
+            "term-person"
+          ],
+          "gap_id": null,
+          "answered_by_label_only": false,
+          "subject_ref": "term-person",
+          "object_ref": "term-agent",
+          "temporal_order": "none",
+          "authorization_state": "not_applicable",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "answer_seal": "cqsan:b698f9cb87dd75de9ee61f6dde1db27a4947fe2201d68282016b2eb821190ae3"
+        },
+        {
+          "schema": "compose_core.cqs_answer/1",
+          "answer_id": "ans-aut-1",
+          "session_id": "sess-a-complete",
+          "question_id": "cq-aut-1",
+          "answer_status": "answered",
+          "answer_text": "Authorization confirmed valid for declared model element.",
+          "bound_element_ids": [
+            "term-agent"
+          ],
+          "gap_id": null,
+          "answered_by_label_only": false,
+          "subject_ref": "term-agent",
+          "object_ref": "term-person",
+          "temporal_order": "none",
+          "authorization_state": "authorized",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "answer_seal": "cqsan:dfc2a21ca45818aca11960475381460f9ce16ac6a475af8250b368f1460bbfd5"
+        }
+      ],
+      "gaps": [],
+      "unknown_questions": [],
+      "budgets": [
+        {
+          "schema": "compose_core.cqs_budget/1",
+          "budget_id": "bud-1",
+          "session_id": "sess-a-complete",
+          "max_questions": 10,
+          "consumed_questions": 5,
+          "remaining_questions": 5,
+          "exhausted": false,
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "budget_seal": "cqsbd:848b69e14daf7711f6e8f169d6256d2e46f45c1f9df6e1cf9d21bb2f9ab44729"
+        }
+      ],
+      "inventory": {
+        "schema": "compose_core.cqs_inventory/1",
+        "inventory_id": "inv-1",
+        "session_id": "sess-a-complete",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "expected_question_ids": [
+          "cq-aut-1",
+          "cq-neg-1",
+          "cq-pos-1",
+          "cq-prv-1",
+          "cq-tmp-1"
+        ],
+        "expected_question_classes": [
+          "authorization",
+          "negative",
+          "positive",
+          "provenance",
+          "temporal"
+        ],
+        "expected_answer_ids": [
+          "ans-aut-1",
+          "ans-neg-1",
+          "ans-pos-1",
+          "ans-prv-1",
+          "ans-tmp-1"
+        ],
+        "expected_element_ids": [
+          "con-unique-id",
+          "rel-acts-as",
+          "term-agent",
+          "term-person"
+        ],
+        "expected_gap_ids": [],
+        "expected_unknown_ids": [],
+        "expected_budget_ids": [
+          "bud-1"
+        ],
+        "expected_session_ids": [
+          "sess-a-complete"
+        ],
+        "declared_question_count": 5,
+        "declared_class_count": 5,
+        "declared_answer_count": 5,
+        "declared_element_count": 4,
+        "declared_gap_count": 0,
+        "declared_unknown_count": 0,
+        "declared_budget_count": 1,
+        "declared_session_count": 1,
+        "expected_max_budget": 10,
+        "inventory_label": null,
+        "inventory_seal": "cqsin:2fba81eb61a1525290fda642ff12e5d00f19e51967fe9371513f54fb2749975f"
+      }
+    },
+    {
+      "session_id": "sess-b-2",
+      "surface": "model_gateway",
+      "ontology_record_kind": "ontology_data",
+      "rule_ids": [
+        "rule-edge-1"
+      ],
+      "sessions": [
+        {
+          "schema": "compose_core.cqs_session/1",
+          "session_id": "sess-b-1",
+          "parent_session_id": null,
+          "session_seq": 1,
+          "status": "complete",
+          "question_ids": [
+            "cq-aut-1",
+            "cq-neg-1",
+            "cq-pos-1",
+            "cq-prv-1",
+            "cq-tmp-1"
+          ],
+          "started_at_utc": "2026-12-29T18:30:00Z",
+          "updated_at_utc": "2026-12-29T18:35:00Z",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "session_seal": "cqsss:d20e297730b592b0c3708873cc752ad179feb4160cb20835b685b9e0b8103661"
+        },
+        {
+          "schema": "compose_core.cqs_session/1",
+          "session_id": "sess-b-2",
+          "parent_session_id": "sess-b-1",
+          "session_seq": 2,
+          "status": "resumed",
+          "question_ids": [
+            "cq-aut-1",
+            "cq-neg-1",
+            "cq-pos-1",
+            "cq-prv-1",
+            "cq-tmp-1"
+          ],
+          "started_at_utc": "2026-12-29T18:35:00Z",
+          "updated_at_utc": "2026-12-29T18:40:00Z",
+          "recorded_at_utc": "2026-12-29T18:40:00Z",
+          "expected_present": true,
+          "session_seal": "cqsss:1f59296ec87a365b596c6cbbb4ebcaad13ca3ebbfbc3e22dcb3d6d5b0fbd838d"
+        }
+      ],
+      "model_elements": [
+        {
+          "schema": "compose_core.cqs_model_element/1",
+          "element_id": "term-agent",
+          "session_id": "sess-b-1",
+          "element_kind": "term",
+          "iri": "https://schema.org/Thing",
+          "label": "Agent",
+          "definition": "An entity capable of performing bounded domain actions.",
+          "domain_ref": null,
+          "range_ref": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "element_seal": "cqsel:18709c1f13bee9aec327c22069cb488ba8c4d398d25546f97182771cb16326bd"
+        },
+        {
+          "schema": "compose_core.cqs_model_element/1",
+          "element_id": "term-person",
+          "session_id": "sess-b-1",
+          "element_kind": "term",
+          "iri": "https://schema.org/Person",
+          "label": "Person",
+          "definition": "A human individual represented in domain records.",
+          "domain_ref": null,
+          "range_ref": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "element_seal": "cqsel:99b845930be172b79b4a3347dda6c9e588197d3f8343b050ed3bb3d884163049"
+        },
+        {
+          "schema": "compose_core.cqs_model_element/1",
+          "element_id": "rel-acts-as",
+          "session_id": "sess-b-1",
+          "element_kind": "relation",
+          "iri": "urn:onto:acts-as",
+          "label": "ActsAs",
+          "definition": "Relation connecting a person entity to an agent role.",
+          "domain_ref": "term-person",
+          "range_ref": "term-agent",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "element_seal": "cqsel:3fe322cd3d82236ecbd323bc198719bd985f921748c1101c241d904208bf3581"
+        },
+        {
+          "schema": "compose_core.cqs_model_element/1",
+          "element_id": "con-unique-id",
+          "session_id": "sess-b-1",
+          "element_kind": "constraint",
+          "iri": "urn:onto:unique-id",
+          "label": "UniqueId",
+          "definition": "Unique identifier constraint required for valid person records.",
+          "domain_ref": "term-person",
+          "range_ref": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "element_seal": "cqsel:5cb8f31c3c379e2f19ec87dd127a81ba1e93a7301c53ca873fd4b187c232965c"
+        }
+      ],
+      "questions": [
+        {
+          "schema": "compose_core.cqs_question/1",
+          "question_id": "cq-pos-1",
+          "session_id": "sess-b-1",
+          "question_class": "positive",
+          "question_text": "Does Person link to Agent in declared model?",
+          "polarity_text": "Competency question declared and required for session coverage.",
+          "subject_ref": "term-person",
+          "object_ref": "term-agent",
+          "temporal_order": "none",
+          "expected_auth_state": "not_applicable",
+          "expected_element_ids": [
+            "rel-acts-as",
+            "term-person"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "question_seal": "cqsqn:1a882a6fcfb2a9012d091a1c531095f86a01bf3d30f5c601c961655a936842fa"
+        },
+        {
+          "schema": "compose_core.cqs_question/1",
+          "question_id": "cq-neg-1",
+          "session_id": "sess-b-1",
+          "question_class": "negative",
+          "question_text": "Are duplicate identifier records rejected by UniqueId?",
+          "polarity_text": "Competency question declared and required for session coverage.",
+          "subject_ref": "term-person",
+          "object_ref": "con-unique-id",
+          "temporal_order": "none",
+          "expected_auth_state": "not_applicable",
+          "expected_element_ids": [
+            "con-unique-id"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "question_seal": "cqsqn:3af3b91ec0acd3a6d5ed1b81d78ed49cd44240013e7e8afceb42e88ac52534fc"
+        },
+        {
+          "schema": "compose_core.cqs_question/1",
+          "question_id": "cq-tmp-1",
+          "session_id": "sess-b-1",
+          "question_class": "temporal",
+          "question_text": "Must provenance record precede instance validation check?",
+          "polarity_text": "Competency question declared and required for session coverage.",
+          "subject_ref": "term-person",
+          "object_ref": "con-unique-id",
+          "temporal_order": "before",
+          "expected_auth_state": "not_applicable",
+          "expected_element_ids": [
+            "con-unique-id"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "question_seal": "cqsqn:22992d5d8dfa9c2527fd4f8b1f323f18afb24bb66c09ae712e8dea1c61c71cb6"
+        },
+        {
+          "schema": "compose_core.cqs_question/1",
+          "question_id": "cq-prv-1",
+          "session_id": "sess-b-1",
+          "question_class": "provenance",
+          "question_text": "Is each Person record bound to primary source provenance?",
+          "polarity_text": "Competency question declared and required for session coverage.",
+          "subject_ref": "term-person",
+          "object_ref": "term-agent",
+          "temporal_order": "none",
+          "expected_auth_state": "not_applicable",
+          "expected_element_ids": [
+            "term-person"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "question_seal": "cqsqn:8e683176c03924b2657fa0eb4549046269369b6a258ccdaecd74467d0204ab98"
+        },
+        {
+          "schema": "compose_core.cqs_question/1",
+          "question_id": "cq-aut-1",
+          "session_id": "sess-b-1",
+          "question_class": "authorization",
+          "question_text": "Is Agent authorized to perform bounded domain actions?",
+          "polarity_text": "Competency question declared and required for session coverage.",
+          "subject_ref": "term-agent",
+          "object_ref": "term-person",
+          "temporal_order": "none",
+          "expected_auth_state": "authorized",
+          "expected_element_ids": [
+            "term-agent"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "question_seal": "cqsqn:388d3f50e79c630757f813e266f1731d41d5b79b301ec3a1312b563f65705415"
+        }
+      ],
+      "question_classes": [
+        {
+          "schema": "compose_core.cqs_question_class/1",
+          "class_entry_id": "qcls-positive",
+          "session_id": "sess-b-1",
+          "question_class": "positive",
+          "accounted": true,
+          "question_ids": [
+            "cq-pos-1"
+          ],
+          "rationale_text": "Question class accounted and covered by declared questions.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "class_seal": "cqscl:81b3e9bd4b120dfa1f4c2cc39836a62310ae4f6d3e6676ff07cf59297b273513"
+        },
+        {
+          "schema": "compose_core.cqs_question_class/1",
+          "class_entry_id": "qcls-negative",
+          "session_id": "sess-b-1",
+          "question_class": "negative",
+          "accounted": true,
+          "question_ids": [
+            "cq-neg-1"
+          ],
+          "rationale_text": "Question class accounted and covered by declared questions.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "class_seal": "cqscl:5a0a1a7e458c99d3cc4c67c004e95cb95772689fdef9e56a3c5aa2f3ba0724c7"
+        },
+        {
+          "schema": "compose_core.cqs_question_class/1",
+          "class_entry_id": "qcls-temporal",
+          "session_id": "sess-b-1",
+          "question_class": "temporal",
+          "accounted": true,
+          "question_ids": [
+            "cq-tmp-1"
+          ],
+          "rationale_text": "Question class accounted and covered by declared questions.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "class_seal": "cqscl:91f1be9f9bc2c041579adaf372cdf474309a034c10de03ccb044568ef178b650"
+        },
+        {
+          "schema": "compose_core.cqs_question_class/1",
+          "class_entry_id": "qcls-provenance",
+          "session_id": "sess-b-1",
+          "question_class": "provenance",
+          "accounted": true,
+          "question_ids": [
+            "cq-prv-1"
+          ],
+          "rationale_text": "Question class accounted and covered by declared questions.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "class_seal": "cqscl:d1dda42cf9f3d2a3f6403baa23b1db5f7e02fdd2b62db382e145d6b36a4d9894"
+        },
+        {
+          "schema": "compose_core.cqs_question_class/1",
+          "class_entry_id": "qcls-authorization",
+          "session_id": "sess-b-1",
+          "question_class": "authorization",
+          "accounted": true,
+          "question_ids": [
+            "cq-aut-1"
+          ],
+          "rationale_text": "Question class accounted and covered by declared questions.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "class_seal": "cqscl:738de78861365a4519f1333788cf70b93dd7e77d74d5c00d21acbe83f926afa7"
+        }
+      ],
+      "answers": [
+        {
+          "schema": "compose_core.cqs_answer/1",
+          "answer_id": "ans-pos-1",
+          "session_id": "sess-b-1",
+          "question_id": "cq-pos-1",
+          "answer_status": "answered",
+          "answer_text": "Answer bound to declared model elements and verified.",
+          "bound_element_ids": [
+            "rel-acts-as",
+            "term-person"
+          ],
+          "gap_id": null,
+          "answered_by_label_only": false,
+          "subject_ref": "term-person",
+          "object_ref": "term-agent",
+          "temporal_order": "none",
+          "authorization_state": "not_applicable",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "answer_seal": "cqsan:6093ca18c0aab2bc67203e603828ecdc0200e4902c01be0eab8e1929dd4a9244"
+        },
+        {
+          "schema": "compose_core.cqs_answer/1",
+          "answer_id": "ans-neg-1",
+          "session_id": "sess-b-1",
+          "question_id": "cq-neg-1",
+          "answer_status": "answered",
+          "answer_text": "Constraint bound and verified for unique declared element records.",
+          "bound_element_ids": [
+            "con-unique-id"
+          ],
+          "gap_id": null,
+          "answered_by_label_only": false,
+          "subject_ref": "term-person",
+          "object_ref": "con-unique-id",
+          "temporal_order": "none",
+          "authorization_state": "not_applicable",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "answer_seal": "cqsan:75ad98e28ceb7e1bf2d865654c02460ac90d8fc6409d2a5d9894961e94f60268"
+        },
+        {
+          "schema": "compose_core.cqs_answer/1",
+          "answer_id": "ans-tmp-1",
+          "session_id": "sess-b-1",
+          "question_id": "cq-tmp-1",
+          "answer_status": "answered",
+          "answer_text": "Temporal ordering confirmed before validation check.",
+          "bound_element_ids": [
+            "con-unique-id"
+          ],
+          "gap_id": null,
+          "answered_by_label_only": false,
+          "subject_ref": "term-person",
+          "object_ref": "con-unique-id",
+          "temporal_order": "before",
+          "authorization_state": "not_applicable",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "answer_seal": "cqsan:b0319ef253adb3bd5293b121e672451eea0ff5dea986da6fd4e90f2710e40ea3"
+        },
+        {
+          "schema": "compose_core.cqs_answer/1",
+          "answer_id": "ans-prv-1",
+          "session_id": "sess-b-1",
+          "question_id": "cq-prv-1",
+          "answer_status": "answered",
+          "answer_text": "Provenance bound to declared element and verified.",
+          "bound_element_ids": [
+            "term-person"
+          ],
+          "gap_id": null,
+          "answered_by_label_only": false,
+          "subject_ref": "term-person",
+          "object_ref": "term-agent",
+          "temporal_order": "none",
+          "authorization_state": "not_applicable",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "answer_seal": "cqsan:4de0e117504074a5a8400101d311ba8b8b475cfbd0a5c506b10293a41bfe5c8c"
+        },
+        {
+          "schema": "compose_core.cqs_answer/1",
+          "answer_id": "ans-aut-1",
+          "session_id": "sess-b-1",
+          "question_id": "cq-aut-1",
+          "answer_status": "answered",
+          "answer_text": "Authorization confirmed valid for declared model element.",
+          "bound_element_ids": [
+            "term-agent"
+          ],
+          "gap_id": null,
+          "answered_by_label_only": false,
+          "subject_ref": "term-agent",
+          "object_ref": "term-person",
+          "temporal_order": "none",
+          "authorization_state": "authorized",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "answer_seal": "cqsan:eb2888ee29473c624c3ae7accb7d20e4d7658cdee1832ef0205b1729d0e84963"
+        }
+      ],
+      "gaps": [],
+      "unknown_questions": [],
+      "budgets": [
+        {
+          "schema": "compose_core.cqs_budget/1",
+          "budget_id": "bud-1",
+          "session_id": "sess-b-1",
+          "max_questions": 10,
+          "consumed_questions": 5,
+          "remaining_questions": 5,
+          "exhausted": false,
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "budget_seal": "cqsbd:7a196e4786ab6e0d5149ac494924aa5230d87d5c850259a4a78b39bdbfe9bab6"
+        }
+      ],
+      "inventory": {
+        "schema": "compose_core.cqs_inventory/1",
+        "inventory_id": "inv-1",
+        "session_id": "sess-b-2",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "expected_question_ids": [
+          "cq-aut-1",
+          "cq-neg-1",
+          "cq-pos-1",
+          "cq-prv-1",
+          "cq-tmp-1"
+        ],
+        "expected_question_classes": [
+          "authorization",
+          "negative",
+          "positive",
+          "provenance",
+          "temporal"
+        ],
+        "expected_answer_ids": [
+          "ans-aut-1",
+          "ans-neg-1",
+          "ans-pos-1",
+          "ans-prv-1",
+          "ans-tmp-1"
+        ],
+        "expected_element_ids": [
+          "con-unique-id",
+          "rel-acts-as",
+          "term-agent",
+          "term-person"
+        ],
+        "expected_gap_ids": [],
+        "expected_unknown_ids": [],
+        "expected_budget_ids": [
+          "bud-1"
+        ],
+        "expected_session_ids": [
+          "sess-b-1",
+          "sess-b-2"
+        ],
+        "declared_question_count": 5,
+        "declared_class_count": 5,
+        "declared_answer_count": 5,
+        "declared_element_count": 4,
+        "declared_gap_count": 0,
+        "declared_unknown_count": 0,
+        "declared_budget_count": 1,
+        "declared_session_count": 2,
+        "expected_max_budget": 10,
+        "inventory_label": null,
+        "inventory_seal": "cqsin:99c33ae4b25e10fb7c118c5563301c6ccd2de2bf122dcf74db489e6cb266b674"
+      }
+    },
+    {
+      "session_id": "sess-c-partial-missing-class",
+      "surface": "portal_hub",
+      "ontology_record_kind": "ontology_data",
+      "rule_ids": [
+        "rule-edge-1"
+      ],
+      "sessions": [
+        {
+          "schema": "compose_core.cqs_session/1",
+          "session_id": "sess-c-partial-missing-class",
+          "parent_session_id": null,
+          "session_seq": 1,
+          "status": "complete",
+          "question_ids": [
+            "cq-pos-1",
+            "cq-neg-1",
+            "cq-tmp-1",
+            "cq-prv-1"
+          ],
+          "started_at_utc": "2026-12-29T18:30:00Z",
+          "updated_at_utc": "2026-12-29T18:35:00Z",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "session_seal": "cqsss:650b00cb4b1ca8d370b472ee42e64826333ac88204cd74a8f6e2ad4613ab2b3b"
+        }
+      ],
+      "model_elements": [
+        {
+          "schema": "compose_core.cqs_model_element/1",
+          "element_id": "term-agent",
+          "session_id": "sess-c-partial-missing-class",
+          "element_kind": "term",
+          "iri": "https://schema.org/Thing",
+          "label": "Agent",
+          "definition": "An entity capable of performing bounded domain actions.",
+          "domain_ref": null,
+          "range_ref": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "element_seal": "cqsel:43171f71c99a3ef1ab4c51be10b8b9170143481602b5a095d38a015529f478ee"
+        },
+        {
+          "schema": "compose_core.cqs_model_element/1",
+          "element_id": "term-person",
+          "session_id": "sess-c-partial-missing-class",
+          "element_kind": "term",
+          "iri": "https://schema.org/Person",
+          "label": "Person",
+          "definition": "A human individual represented in domain records.",
+          "domain_ref": null,
+          "range_ref": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "element_seal": "cqsel:f547b2aad55448d9848ad1bb7e6ac3e143a3936eb299fb1f92664891ce164f38"
+        },
+        {
+          "schema": "compose_core.cqs_model_element/1",
+          "element_id": "rel-acts-as",
+          "session_id": "sess-c-partial-missing-class",
+          "element_kind": "relation",
+          "iri": "urn:onto:acts-as",
+          "label": "ActsAs",
+          "definition": "Relation connecting a person entity to an agent role.",
+          "domain_ref": "term-person",
+          "range_ref": "term-agent",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "element_seal": "cqsel:cb2f5aae8750e9c32bebf3ffa3527b18ed452b1d40712014710e58b065559aab"
+        },
+        {
+          "schema": "compose_core.cqs_model_element/1",
+          "element_id": "con-unique-id",
+          "session_id": "sess-c-partial-missing-class",
+          "element_kind": "constraint",
+          "iri": "urn:onto:unique-id",
+          "label": "UniqueId",
+          "definition": "Unique identifier constraint required for valid person records.",
+          "domain_ref": "term-person",
+          "range_ref": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "element_seal": "cqsel:d5aea09f9a3c1d6bbb632ff843d92e96436f12c4ee4b92e863b13ee2ec9fe8ae"
+        }
+      ],
+      "questions": [
+        {
+          "schema": "compose_core.cqs_question/1",
+          "question_id": "cq-pos-1",
+          "session_id": "sess-c-partial-missing-class",
+          "question_class": "positive",
+          "question_text": "Does Person link to Agent in declared model?",
+          "polarity_text": "Competency question declared and required for session coverage.",
+          "subject_ref": "term-person",
+          "object_ref": "term-agent",
+          "temporal_order": "none",
+          "expected_auth_state": "not_applicable",
+          "expected_element_ids": [
+            "rel-acts-as",
+            "term-person"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "question_seal": "cqsqn:16af5ba5b797c28300f7861a0ba5c59df579cca8dde2902b738c361b056e6e37"
+        },
+        {
+          "schema": "compose_core.cqs_question/1",
+          "question_id": "cq-neg-1",
+          "session_id": "sess-c-partial-missing-class",
+          "question_class": "negative",
+          "question_text": "Are duplicate identifier records rejected by UniqueId?",
+          "polarity_text": "Competency question declared and required for session coverage.",
+          "subject_ref": "term-person",
+          "object_ref": "con-unique-id",
+          "temporal_order": "none",
+          "expected_auth_state": "not_applicable",
+          "expected_element_ids": [
+            "con-unique-id"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "question_seal": "cqsqn:2bd65c38771f0ed79c46c10debcf83f73a1b480984367ac9496a41089d13e285"
+        },
+        {
+          "schema": "compose_core.cqs_question/1",
+          "question_id": "cq-tmp-1",
+          "session_id": "sess-c-partial-missing-class",
+          "question_class": "temporal",
+          "question_text": "Must provenance record precede instance validation check?",
+          "polarity_text": "Competency question declared and required for session coverage.",
+          "subject_ref": "term-person",
+          "object_ref": "con-unique-id",
+          "temporal_order": "before",
+          "expected_auth_state": "not_applicable",
+          "expected_element_ids": [
+            "con-unique-id"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "question_seal": "cqsqn:70aa53c0205acc3adf47bfb2c4e58f62a64dbc605502ef1f472da60636fa8a9b"
+        },
+        {
+          "schema": "compose_core.cqs_question/1",
+          "question_id": "cq-prv-1",
+          "session_id": "sess-c-partial-missing-class",
+          "question_class": "provenance",
+          "question_text": "Is each Person record bound to primary source provenance?",
+          "polarity_text": "Competency question declared and required for session coverage.",
+          "subject_ref": "term-person",
+          "object_ref": "term-agent",
+          "temporal_order": "none",
+          "expected_auth_state": "not_applicable",
+          "expected_element_ids": [
+            "term-person"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "question_seal": "cqsqn:c4046d559e0f6ed0223f523159b530ba1de9379b9939421860d0dcfcb133cb0f"
+        }
+      ],
+      "question_classes": [
+        {
+          "schema": "compose_core.cqs_question_class/1",
+          "class_entry_id": "qcls-positive",
+          "session_id": "sess-c-partial-missing-class",
+          "question_class": "positive",
+          "accounted": true,
+          "question_ids": [
+            "cq-pos-1"
+          ],
+          "rationale_text": "Question class accounted and covered by declared questions.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "class_seal": "cqscl:5c568ce882891169e8e19e6bd81d59648d2cfbf520421121c1998dd8a0a47e5a"
+        },
+        {
+          "schema": "compose_core.cqs_question_class/1",
+          "class_entry_id": "qcls-negative",
+          "session_id": "sess-c-partial-missing-class",
+          "question_class": "negative",
+          "accounted": true,
+          "question_ids": [
+            "cq-neg-1"
+          ],
+          "rationale_text": "Question class accounted and covered by declared questions.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "class_seal": "cqscl:2a0d2d8b1818139bce23b3e352722c7026aad518eea38eb80bf59d42f368d32d"
+        },
+        {
+          "schema": "compose_core.cqs_question_class/1",
+          "class_entry_id": "qcls-temporal",
+          "session_id": "sess-c-partial-missing-class",
+          "question_class": "temporal",
+          "accounted": true,
+          "question_ids": [
+            "cq-tmp-1"
+          ],
+          "rationale_text": "Question class accounted and covered by declared questions.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "class_seal": "cqscl:a006fc0cc1ac9387f987a71883b881a4f48a380260b87b524ae9ea075a23aa53"
+        },
+        {
+          "schema": "compose_core.cqs_question_class/1",
+          "class_entry_id": "qcls-provenance",
+          "session_id": "sess-c-partial-missing-class",
+          "question_class": "provenance",
+          "accounted": true,
+          "question_ids": [
+            "cq-prv-1"
+          ],
+          "rationale_text": "Question class accounted and covered by declared questions.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "class_seal": "cqscl:ae385b46d045772d176f8f10b9e7ea221024f72a9280520b1171ff62924dde36"
+        }
+      ],
+      "answers": [
+        {
+          "schema": "compose_core.cqs_answer/1",
+          "answer_id": "ans-pos-1",
+          "session_id": "sess-c-partial-missing-class",
+          "question_id": "cq-pos-1",
+          "answer_status": "answered",
+          "answer_text": "Answer bound to declared model elements and verified.",
+          "bound_element_ids": [
+            "rel-acts-as",
+            "term-person"
+          ],
+          "gap_id": null,
+          "answered_by_label_only": false,
+          "subject_ref": "term-person",
+          "object_ref": "term-agent",
+          "temporal_order": "none",
+          "authorization_state": "not_applicable",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "answer_seal": "cqsan:9e0d20315d5615fe108ab3fceb0fb1abce3f73634f955781a4ec9dbee6bd3aca"
+        },
+        {
+          "schema": "compose_core.cqs_answer/1",
+          "answer_id": "ans-neg-1",
+          "session_id": "sess-c-partial-missing-class",
+          "question_id": "cq-neg-1",
+          "answer_status": "answered",
+          "answer_text": "Constraint bound and verified for unique declared element records.",
+          "bound_element_ids": [
+            "con-unique-id"
+          ],
+          "gap_id": null,
+          "answered_by_label_only": false,
+          "subject_ref": "term-person",
+          "object_ref": "con-unique-id",
+          "temporal_order": "none",
+          "authorization_state": "not_applicable",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "answer_seal": "cqsan:56de79df97dc08aa48e6606469aaefcf6a4b06b1523830c556525a434449b89b"
+        },
+        {
+          "schema": "compose_core.cqs_answer/1",
+          "answer_id": "ans-tmp-1",
+          "session_id": "sess-c-partial-missing-class",
+          "question_id": "cq-tmp-1",
+          "answer_status": "answered",
+          "answer_text": "Temporal ordering confirmed before validation check.",
+          "bound_element_ids": [
+            "con-unique-id"
+          ],
+          "gap_id": null,
+          "answered_by_label_only": false,
+          "subject_ref": "term-person",
+          "object_ref": "con-unique-id",
+          "temporal_order": "before",
+          "authorization_state": "not_applicable",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "answer_seal": "cqsan:aca60b8ab835cfd3b034ca0f4df7f42fb630ab82c3463c1bf09ae5e4cca4b238"
+        },
+        {
+          "schema": "compose_core.cqs_answer/1",
+          "answer_id": "ans-prv-1",
+          "session_id": "sess-c-partial-missing-class",
+          "question_id": "cq-prv-1",
+          "answer_status": "answered",
+          "answer_text": "Provenance bound to declared element and verified.",
+          "bound_element_ids": [
+            "term-person"
+          ],
+          "gap_id": null,
+          "answered_by_label_only": false,
+          "subject_ref": "term-person",
+          "object_ref": "term-agent",
+          "temporal_order": "none",
+          "authorization_state": "not_applicable",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "answer_seal": "cqsan:ee5f0ddc09a1d3f98cb16e00361daac01bb0a6d54a89f7722b547f33829f2d16"
+        }
+      ],
+      "gaps": [],
+      "unknown_questions": [],
+      "budgets": [
+        {
+          "schema": "compose_core.cqs_budget/1",
+          "budget_id": "bud-1",
+          "session_id": "sess-c-partial-missing-class",
+          "max_questions": 10,
+          "consumed_questions": 4,
+          "remaining_questions": 6,
+          "exhausted": false,
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "budget_seal": "cqsbd:0bfc659c20b358256ce53cfe38fe9360451c0f0d352ed12b5f0232aa8bbdf8fc"
+        }
+      ],
+      "inventory": {
+        "schema": "compose_core.cqs_inventory/1",
+        "inventory_id": "inv-1",
+        "session_id": "sess-c-partial-missing-class",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "expected_question_ids": [
+          "cq-neg-1",
+          "cq-pos-1",
+          "cq-prv-1",
+          "cq-tmp-1"
+        ],
+        "expected_question_classes": [
+          "negative",
+          "positive",
+          "provenance",
+          "temporal"
+        ],
+        "expected_answer_ids": [
+          "ans-neg-1",
+          "ans-pos-1",
+          "ans-prv-1",
+          "ans-tmp-1"
+        ],
+        "expected_element_ids": [
+          "con-unique-id",
+          "rel-acts-as",
+          "term-agent",
+          "term-person"
+        ],
+        "expected_gap_ids": [],
+        "expected_unknown_ids": [],
+        "expected_budget_ids": [
+          "bud-1"
+        ],
+        "expected_session_ids": [
+          "sess-c-partial-missing-class"
+        ],
+        "declared_question_count": 4,
+        "declared_class_count": 4,
+        "declared_answer_count": 4,
+        "declared_element_count": 4,
+        "declared_gap_count": 0,
+        "declared_unknown_count": 0,
+        "declared_budget_count": 1,
+        "declared_session_count": 1,
+        "expected_max_budget": 10,
+        "inventory_label": null,
+        "inventory_seal": "cqsin:a9dad21482879e5e5eb4a1172e1382c243143078dab3d1b7dfdce2f9da350be3"
+      }
+    },
+    {
+      "session_id": "sess-d-budget-exhausted",
+      "surface": "model_gateway",
+      "ontology_record_kind": "ontology_data",
+      "rule_ids": [
+        "rule-edge-1"
+      ],
+      "sessions": [
+        {
+          "schema": "compose_core.cqs_session/1",
+          "session_id": "sess-d-budget-exhausted",
+          "parent_session_id": null,
+          "session_seq": 1,
+          "status": "complete",
+          "question_ids": [
+            "cq-aut-1",
+            "cq-neg-1",
+            "cq-pos-1",
+            "cq-prv-1",
+            "cq-tmp-1"
+          ],
+          "started_at_utc": "2026-12-29T18:30:00Z",
+          "updated_at_utc": "2026-12-29T18:35:00Z",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "session_seal": "cqsss:eb7235f9b6e94f8d5dabea212ab5f34cfc8c8817dc0d08e84eaf6883ea47799e"
+        }
+      ],
+      "model_elements": [
+        {
+          "schema": "compose_core.cqs_model_element/1",
+          "element_id": "term-agent",
+          "session_id": "sess-d-budget-exhausted",
+          "element_kind": "term",
+          "iri": "https://schema.org/Thing",
+          "label": "Agent",
+          "definition": "An entity capable of performing bounded domain actions.",
+          "domain_ref": null,
+          "range_ref": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "element_seal": "cqsel:a78b5bdec1fb505c44af71e482b188e47bd52850ea90a88a3c5f057485c93965"
+        },
+        {
+          "schema": "compose_core.cqs_model_element/1",
+          "element_id": "term-person",
+          "session_id": "sess-d-budget-exhausted",
+          "element_kind": "term",
+          "iri": "https://schema.org/Person",
+          "label": "Person",
+          "definition": "A human individual represented in domain records.",
+          "domain_ref": null,
+          "range_ref": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "element_seal": "cqsel:02e1dec5c4f9eaf2c1981c838d4adfed4d68b2caf0dcce84301e92474f14b0a4"
+        },
+        {
+          "schema": "compose_core.cqs_model_element/1",
+          "element_id": "rel-acts-as",
+          "session_id": "sess-d-budget-exhausted",
+          "element_kind": "relation",
+          "iri": "urn:onto:acts-as",
+          "label": "ActsAs",
+          "definition": "Relation connecting a person entity to an agent role.",
+          "domain_ref": "term-person",
+          "range_ref": "term-agent",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "element_seal": "cqsel:3667b3af8bf39e1a6e32b396cd96afe6fa4771ac958f5fa38a5f117440537bd8"
+        },
+        {
+          "schema": "compose_core.cqs_model_element/1",
+          "element_id": "con-unique-id",
+          "session_id": "sess-d-budget-exhausted",
+          "element_kind": "constraint",
+          "iri": "urn:onto:unique-id",
+          "label": "UniqueId",
+          "definition": "Unique identifier constraint required for valid person records.",
+          "domain_ref": "term-person",
+          "range_ref": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "element_seal": "cqsel:df41d4b43e862d25521a57798576c4d7d5a14acaa91b9c792e46a3dc64d509bb"
+        }
+      ],
+      "questions": [
+        {
+          "schema": "compose_core.cqs_question/1",
+          "question_id": "cq-pos-1",
+          "session_id": "sess-d-budget-exhausted",
+          "question_class": "positive",
+          "question_text": "Does Person link to Agent in declared model?",
+          "polarity_text": "Competency question declared and required for session coverage.",
+          "subject_ref": "term-person",
+          "object_ref": "term-agent",
+          "temporal_order": "none",
+          "expected_auth_state": "not_applicable",
+          "expected_element_ids": [
+            "rel-acts-as",
+            "term-person"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "question_seal": "cqsqn:7e8c0f0c1fa1caad3eb98eb058bdb2872b2bab8c5b98ea420fb065e511b4f310"
+        },
+        {
+          "schema": "compose_core.cqs_question/1",
+          "question_id": "cq-neg-1",
+          "session_id": "sess-d-budget-exhausted",
+          "question_class": "negative",
+          "question_text": "Are duplicate identifier records rejected by UniqueId?",
+          "polarity_text": "Competency question declared and required for session coverage.",
+          "subject_ref": "term-person",
+          "object_ref": "con-unique-id",
+          "temporal_order": "none",
+          "expected_auth_state": "not_applicable",
+          "expected_element_ids": [
+            "con-unique-id"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "question_seal": "cqsqn:ad05c0553104734be8f1cbc75e5f600aeb8370758a603af83e9929e53653f5f0"
+        },
+        {
+          "schema": "compose_core.cqs_question/1",
+          "question_id": "cq-tmp-1",
+          "session_id": "sess-d-budget-exhausted",
+          "question_class": "temporal",
+          "question_text": "Must provenance record precede instance validation check?",
+          "polarity_text": "Competency question declared and required for session coverage.",
+          "subject_ref": "term-person",
+          "object_ref": "con-unique-id",
+          "temporal_order": "before",
+          "expected_auth_state": "not_applicable",
+          "expected_element_ids": [
+            "con-unique-id"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "question_seal": "cqsqn:e17767a2dd18c379502ebf0bbc7e1afe45d1473287958aa0eaff65e0dbfaadbf"
+        },
+        {
+          "schema": "compose_core.cqs_question/1",
+          "question_id": "cq-prv-1",
+          "session_id": "sess-d-budget-exhausted",
+          "question_class": "provenance",
+          "question_text": "Is each Person record bound to primary source provenance?",
+          "polarity_text": "Competency question declared and required for session coverage.",
+          "subject_ref": "term-person",
+          "object_ref": "term-agent",
+          "temporal_order": "none",
+          "expected_auth_state": "not_applicable",
+          "expected_element_ids": [
+            "term-person"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "question_seal": "cqsqn:b499b232f84abd4adba0f7df3ce71721f15e7416d3bb3fb4c8b2e3cca15e18c7"
+        },
+        {
+          "schema": "compose_core.cqs_question/1",
+          "question_id": "cq-aut-1",
+          "session_id": "sess-d-budget-exhausted",
+          "question_class": "authorization",
+          "question_text": "Is Agent authorized to perform bounded domain actions?",
+          "polarity_text": "Competency question declared and required for session coverage.",
+          "subject_ref": "term-agent",
+          "object_ref": "term-person",
+          "temporal_order": "none",
+          "expected_auth_state": "authorized",
+          "expected_element_ids": [
+            "term-agent"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "question_seal": "cqsqn:e2f984869ecb259ffc141b4b7b58fe5ab6aea655c6c5a106f8559a800fef77ca"
+        }
+      ],
+      "question_classes": [
+        {
+          "schema": "compose_core.cqs_question_class/1",
+          "class_entry_id": "qcls-positive",
+          "session_id": "sess-d-budget-exhausted",
+          "question_class": "positive",
+          "accounted": true,
+          "question_ids": [
+            "cq-pos-1"
+          ],
+          "rationale_text": "Question class accounted and covered by declared questions.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "class_seal": "cqscl:cd092a8ae2a8b4101ffe8d711273f1205fdbb4e64b9e9951f480dae30477837e"
+        },
+        {
+          "schema": "compose_core.cqs_question_class/1",
+          "class_entry_id": "qcls-negative",
+          "session_id": "sess-d-budget-exhausted",
+          "question_class": "negative",
+          "accounted": true,
+          "question_ids": [
+            "cq-neg-1"
+          ],
+          "rationale_text": "Question class accounted and covered by declared questions.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "class_seal": "cqscl:0852099cfdcb12da0a94b82db5c55746a2fbbecf5e651a393b48e39f2ab9997d"
+        },
+        {
+          "schema": "compose_core.cqs_question_class/1",
+          "class_entry_id": "qcls-temporal",
+          "session_id": "sess-d-budget-exhausted",
+          "question_class": "temporal",
+          "accounted": true,
+          "question_ids": [
+            "cq-tmp-1"
+          ],
+          "rationale_text": "Question class accounted and covered by declared questions.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "class_seal": "cqscl:af1b4748eb691b800c6930226c306497b468dab2b8a5b6fbe05ba38287773119"
+        },
+        {
+          "schema": "compose_core.cqs_question_class/1",
+          "class_entry_id": "qcls-provenance",
+          "session_id": "sess-d-budget-exhausted",
+          "question_class": "provenance",
+          "accounted": true,
+          "question_ids": [
+            "cq-prv-1"
+          ],
+          "rationale_text": "Question class accounted and covered by declared questions.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "class_seal": "cqscl:c230d9c97b38b3f4f5d133c11523581d6cf15f3b03438319f79b4d6c0959552c"
+        },
+        {
+          "schema": "compose_core.cqs_question_class/1",
+          "class_entry_id": "qcls-authorization",
+          "session_id": "sess-d-budget-exhausted",
+          "question_class": "authorization",
+          "accounted": true,
+          "question_ids": [
+            "cq-aut-1"
+          ],
+          "rationale_text": "Question class accounted and covered by declared questions.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "class_seal": "cqscl:3cefcf1e64319e2ba602714785eb4ef097f88ab15b071822dd1a6efba7a5b5d7"
+        }
+      ],
+      "answers": [
+        {
+          "schema": "compose_core.cqs_answer/1",
+          "answer_id": "ans-pos-1",
+          "session_id": "sess-d-budget-exhausted",
+          "question_id": "cq-pos-1",
+          "answer_status": "answered",
+          "answer_text": "Answer bound to declared model elements and verified.",
+          "bound_element_ids": [
+            "rel-acts-as",
+            "term-person"
+          ],
+          "gap_id": null,
+          "answered_by_label_only": false,
+          "subject_ref": "term-person",
+          "object_ref": "term-agent",
+          "temporal_order": "none",
+          "authorization_state": "not_applicable",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "answer_seal": "cqsan:af754492735c284f1c160e3322fa08294cfb0552c159a235a378b3979a0147ad"
+        },
+        {
+          "schema": "compose_core.cqs_answer/1",
+          "answer_id": "ans-neg-1",
+          "session_id": "sess-d-budget-exhausted",
+          "question_id": "cq-neg-1",
+          "answer_status": "answered",
+          "answer_text": "Constraint bound and verified for unique declared element records.",
+          "bound_element_ids": [
+            "con-unique-id"
+          ],
+          "gap_id": null,
+          "answered_by_label_only": false,
+          "subject_ref": "term-person",
+          "object_ref": "con-unique-id",
+          "temporal_order": "none",
+          "authorization_state": "not_applicable",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "answer_seal": "cqsan:c8b3a367fac07d43b0fd37a0761883a3ab2c2ee25000ad44b658dc09e2928e0b"
+        },
+        {
+          "schema": "compose_core.cqs_answer/1",
+          "answer_id": "ans-tmp-1",
+          "session_id": "sess-d-budget-exhausted",
+          "question_id": "cq-tmp-1",
+          "answer_status": "answered",
+          "answer_text": "Temporal ordering confirmed before validation check.",
+          "bound_element_ids": [
+            "con-unique-id"
+          ],
+          "gap_id": null,
+          "answered_by_label_only": false,
+          "subject_ref": "term-person",
+          "object_ref": "con-unique-id",
+          "temporal_order": "before",
+          "authorization_state": "not_applicable",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "answer_seal": "cqsan:13379f61b73f50d7ecfcd0f9f3a011f69c86ae5ffd1b0a0e6237781f1ccaf6df"
+        },
+        {
+          "schema": "compose_core.cqs_answer/1",
+          "answer_id": "ans-prv-1",
+          "session_id": "sess-d-budget-exhausted",
+          "question_id": "cq-prv-1",
+          "answer_status": "answered",
+          "answer_text": "Provenance bound to declared element and verified.",
+          "bound_element_ids": [
+            "term-person"
+          ],
+          "gap_id": null,
+          "answered_by_label_only": false,
+          "subject_ref": "term-person",
+          "object_ref": "term-agent",
+          "temporal_order": "none",
+          "authorization_state": "not_applicable",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "answer_seal": "cqsan:38ca5f9de1e9797194e3221ffaa4e81d56adf26bd8913a435cb70869c903362f"
+        },
+        {
+          "schema": "compose_core.cqs_answer/1",
+          "answer_id": "ans-aut-1",
+          "session_id": "sess-d-budget-exhausted",
+          "question_id": "cq-aut-1",
+          "answer_status": "gap",
+          "answer_text": "Explicit gap recorded in session ledger.",
+          "bound_element_ids": [],
+          "gap_id": "gap-1",
+          "answered_by_label_only": false,
+          "subject_ref": "term-person",
+          "object_ref": "term-agent",
+          "temporal_order": "none",
+          "authorization_state": "not_applicable",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "answer_seal": "cqsan:51ca39f97676fccff43453bea9b052d0422bc496577d6c960b2929861e6cc50a"
+        }
+      ],
+      "gaps": [
+        {
+          "schema": "compose_core.cqs_gap/1",
+          "gap_id": "gap-1",
+          "session_id": "sess-d-budget-exhausted",
+          "question_id": "cq-aut-1",
+          "gap_kind": "missing_element",
+          "reason_text": "Declared gap recorded for missing model element binding.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "gap_seal": "cqsgp:edfa5c1212be8b0fd0e1b002fffc7dedf4b964e70d17b9376aab74f5525a6480"
+        }
+      ],
+      "unknown_questions": [],
+      "budgets": [
+        {
+          "schema": "compose_core.cqs_budget/1",
+          "budget_id": "bud-1",
+          "session_id": "sess-d-budget-exhausted",
+          "max_questions": 5,
+          "consumed_questions": 5,
+          "remaining_questions": 0,
+          "exhausted": true,
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "budget_seal": "cqsbd:71b1fb07f4a8f03b9bf8bf090d9368ed88b3a81ce40e7c2510fd5712419b811a"
+        }
+      ],
+      "inventory": {
+        "schema": "compose_core.cqs_inventory/1",
+        "inventory_id": "inv-1",
+        "session_id": "sess-d-budget-exhausted",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "expected_question_ids": [
+          "cq-aut-1",
+          "cq-neg-1",
+          "cq-pos-1",
+          "cq-prv-1",
+          "cq-tmp-1"
+        ],
+        "expected_question_classes": [
+          "authorization",
+          "negative",
+          "positive",
+          "provenance",
+          "temporal"
+        ],
+        "expected_answer_ids": [
+          "ans-aut-1",
+          "ans-neg-1",
+          "ans-pos-1",
+          "ans-prv-1",
+          "ans-tmp-1"
+        ],
+        "expected_element_ids": [
+          "con-unique-id",
+          "rel-acts-as",
+          "term-agent",
+          "term-person"
+        ],
+        "expected_gap_ids": [
+          "gap-1"
+        ],
+        "expected_unknown_ids": [],
+        "expected_budget_ids": [
+          "bud-1"
+        ],
+        "expected_session_ids": [
+          "sess-d-budget-exhausted"
+        ],
+        "declared_question_count": 5,
+        "declared_class_count": 5,
+        "declared_answer_count": 5,
+        "declared_element_count": 4,
+        "declared_gap_count": 1,
+        "declared_unknown_count": 0,
+        "declared_budget_count": 1,
+        "declared_session_count": 1,
+        "expected_max_budget": 5,
+        "inventory_label": null,
+        "inventory_seal": "cqsin:548f468cd34980badba3d598f1904955d471ad0ed64c64f811ad469ae15d9a68"
+      }
+    },
+    {
+      "session_id": "sess-e-unknown-empty-no-gaps",
+      "surface": "portal_hub",
+      "ontology_record_kind": "ontology_data",
+      "rule_ids": [],
+      "inventory": null,
+      "sessions": [],
+      "model_elements": [],
+      "questions": [],
+      "question_classes": [],
+      "answers": [],
+      "gaps": [],
+      "unknown_questions": [],
+      "budgets": [],
+      "no_gaps_claimed": true
+    },
+    {
+      "session_id": "sess-f-blocked-rules-only-label",
+      "surface": "policy_compile",
+      "ontology_record_kind": "rules_only",
+      "rule_ids": [
+        "rule-edge-1"
+      ],
+      "sessions": [
+        {
+          "schema": "compose_core.cqs_session/1",
+          "session_id": "sess-f-blocked-rules-only-label",
+          "parent_session_id": null,
+          "session_seq": 1,
+          "status": "complete",
+          "question_ids": [
+            "cq-aut-1",
+            "cq-neg-1",
+            "cq-pos-1",
+            "cq-prv-1",
+            "cq-tmp-1"
+          ],
+          "started_at_utc": "2026-12-29T18:30:00Z",
+          "updated_at_utc": "2026-12-29T18:35:00Z",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "session_seal": "cqsss:19689e4671bfb5700e7f0059cf32e5a0f1c6bfab6655af9d6a1fce5700f0e605"
+        }
+      ],
+      "model_elements": [
+        {
+          "schema": "compose_core.cqs_model_element/1",
+          "element_id": "term-agent",
+          "session_id": "sess-f-blocked-rules-only-label",
+          "element_kind": "term",
+          "iri": "https://schema.org/Thing",
+          "label": "Agent",
+          "definition": "An entity capable of performing bounded domain actions.",
+          "domain_ref": null,
+          "range_ref": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "element_seal": "cqsel:810c4220b2cc208eaaf37a67200531165fd21488f1d7b4c97afe928d717d28fe"
+        },
+        {
+          "schema": "compose_core.cqs_model_element/1",
+          "element_id": "term-person",
+          "session_id": "sess-f-blocked-rules-only-label",
+          "element_kind": "term",
+          "iri": "https://schema.org/Person",
+          "label": "Person",
+          "definition": "A human individual represented in domain records.",
+          "domain_ref": null,
+          "range_ref": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "element_seal": "cqsel:2fab0e3927ba03e34217e04cc475ca0bd98e6deab68b6eab62878fd6bc351ad1"
+        },
+        {
+          "schema": "compose_core.cqs_model_element/1",
+          "element_id": "rel-acts-as",
+          "session_id": "sess-f-blocked-rules-only-label",
+          "element_kind": "relation",
+          "iri": "urn:onto:acts-as",
+          "label": "ActsAs",
+          "definition": "Relation connecting a person entity to an agent role.",
+          "domain_ref": "term-person",
+          "range_ref": "term-agent",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "element_seal": "cqsel:d3fd4d63a0e27096a960f9ac1f6fe1315d70e2a7e84c6768414b2c6a97e7df30"
+        },
+        {
+          "schema": "compose_core.cqs_model_element/1",
+          "element_id": "con-unique-id",
+          "session_id": "sess-f-blocked-rules-only-label",
+          "element_kind": "constraint",
+          "iri": "urn:onto:unique-id",
+          "label": "UniqueId",
+          "definition": "Unique identifier constraint required for valid person records.",
+          "domain_ref": "term-person",
+          "range_ref": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "element_seal": "cqsel:7a2a2621c5744f02427017279be0c0b5cd0d3da962abde4be0963b339eb563e6"
+        }
+      ],
+      "questions": [
+        {
+          "schema": "compose_core.cqs_question/1",
+          "question_id": "cq-pos-1",
+          "session_id": "sess-f-blocked-rules-only-label",
+          "question_class": "positive",
+          "question_text": "Does Person link to Agent in declared model?",
+          "polarity_text": "Competency question declared and required for session coverage.",
+          "subject_ref": "term-person",
+          "object_ref": "term-agent",
+          "temporal_order": "none",
+          "expected_auth_state": "not_applicable",
+          "expected_element_ids": [
+            "rel-acts-as",
+            "term-person"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "question_seal": "cqsqn:ddc417a9b3c84aeb67b9ebeb48fb44c6342c11d3c420395610e2e7c3c4812334"
+        },
+        {
+          "schema": "compose_core.cqs_question/1",
+          "question_id": "cq-neg-1",
+          "session_id": "sess-f-blocked-rules-only-label",
+          "question_class": "negative",
+          "question_text": "Are duplicate identifier records rejected by UniqueId?",
+          "polarity_text": "Competency question declared and required for session coverage.",
+          "subject_ref": "term-person",
+          "object_ref": "con-unique-id",
+          "temporal_order": "none",
+          "expected_auth_state": "not_applicable",
+          "expected_element_ids": [
+            "con-unique-id"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "question_seal": "cqsqn:74af04b50d258bb0daeae64e68b2fb30d1b70db39afab507f7937f25f036c0d0"
+        },
+        {
+          "schema": "compose_core.cqs_question/1",
+          "question_id": "cq-tmp-1",
+          "session_id": "sess-f-blocked-rules-only-label",
+          "question_class": "temporal",
+          "question_text": "Must provenance record precede instance validation check?",
+          "polarity_text": "Competency question declared and required for session coverage.",
+          "subject_ref": "term-person",
+          "object_ref": "con-unique-id",
+          "temporal_order": "before",
+          "expected_auth_state": "not_applicable",
+          "expected_element_ids": [
+            "con-unique-id"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "question_seal": "cqsqn:1854be288654ffbdf9cec23d92b7218fd3119832d759ad84121054d0035f8903"
+        },
+        {
+          "schema": "compose_core.cqs_question/1",
+          "question_id": "cq-prv-1",
+          "session_id": "sess-f-blocked-rules-only-label",
+          "question_class": "provenance",
+          "question_text": "Is each Person record bound to primary source provenance?",
+          "polarity_text": "Competency question declared and required for session coverage.",
+          "subject_ref": "term-person",
+          "object_ref": "term-agent",
+          "temporal_order": "none",
+          "expected_auth_state": "not_applicable",
+          "expected_element_ids": [
+            "term-person"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "question_seal": "cqsqn:a512ba9e9c634a852ac143afee55cc8ab760cb58c3bf1fc0f67168c237d5266c"
+        },
+        {
+          "schema": "compose_core.cqs_question/1",
+          "question_id": "cq-aut-1",
+          "session_id": "sess-f-blocked-rules-only-label",
+          "question_class": "authorization",
+          "question_text": "Is Agent authorized to perform bounded domain actions?",
+          "polarity_text": "Competency question declared and required for session coverage.",
+          "subject_ref": "term-agent",
+          "object_ref": "term-person",
+          "temporal_order": "none",
+          "expected_auth_state": "authorized",
+          "expected_element_ids": [
+            "term-agent"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "question_seal": "cqsqn:68196ba5d653d3c020cb1067363d529bc962d181b7004393d2b2e41143ca7c76"
+        }
+      ],
+      "question_classes": [
+        {
+          "schema": "compose_core.cqs_question_class/1",
+          "class_entry_id": "qcls-positive",
+          "session_id": "sess-f-blocked-rules-only-label",
+          "question_class": "positive",
+          "accounted": true,
+          "question_ids": [
+            "cq-pos-1"
+          ],
+          "rationale_text": "Question class accounted and covered by declared questions.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "class_seal": "cqscl:2c2d19d84423d4c7ba6bbd9bd41766c08ad5dba22c92687c2c7377445ca14f53"
+        },
+        {
+          "schema": "compose_core.cqs_question_class/1",
+          "class_entry_id": "qcls-negative",
+          "session_id": "sess-f-blocked-rules-only-label",
+          "question_class": "negative",
+          "accounted": true,
+          "question_ids": [
+            "cq-neg-1"
+          ],
+          "rationale_text": "Question class accounted and covered by declared questions.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "class_seal": "cqscl:2ec5c72c758e0e92325cba47800236954f7872c9032db7e661b93a3bd77ba2e4"
+        },
+        {
+          "schema": "compose_core.cqs_question_class/1",
+          "class_entry_id": "qcls-temporal",
+          "session_id": "sess-f-blocked-rules-only-label",
+          "question_class": "temporal",
+          "accounted": true,
+          "question_ids": [
+            "cq-tmp-1"
+          ],
+          "rationale_text": "Question class accounted and covered by declared questions.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "class_seal": "cqscl:18ad4026dc3217d3a2303103b75c7a4ea88a220372d07774d9030b2ff263a31f"
+        },
+        {
+          "schema": "compose_core.cqs_question_class/1",
+          "class_entry_id": "qcls-provenance",
+          "session_id": "sess-f-blocked-rules-only-label",
+          "question_class": "provenance",
+          "accounted": true,
+          "question_ids": [
+            "cq-prv-1"
+          ],
+          "rationale_text": "Question class accounted and covered by declared questions.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "class_seal": "cqscl:60fa0e5e74a619f51e362dbea84af51b52500f71fab8bef9f1616f3088a97445"
+        },
+        {
+          "schema": "compose_core.cqs_question_class/1",
+          "class_entry_id": "qcls-authorization",
+          "session_id": "sess-f-blocked-rules-only-label",
+          "question_class": "authorization",
+          "accounted": true,
+          "question_ids": [
+            "cq-aut-1"
+          ],
+          "rationale_text": "Question class accounted and covered by declared questions.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "class_seal": "cqscl:ea6cf7c4ec5f17485b4ffa6a5bb6c838817fcaa730a2262f7ba09ab9823e5389"
+        }
+      ],
+      "answers": [
+        {
+          "schema": "compose_core.cqs_answer/1",
+          "answer_id": "ans-pos-1",
+          "session_id": "sess-f-blocked-rules-only-label",
+          "question_id": "cq-pos-1",
+          "answer_status": "answered",
+          "answer_text": "Answer bound to declared model elements and verified.",
+          "bound_element_ids": [
+            "rel-acts-as",
+            "term-person"
+          ],
+          "gap_id": null,
+          "answered_by_label_only": true,
+          "subject_ref": "term-person",
+          "object_ref": "term-agent",
+          "temporal_order": "none",
+          "authorization_state": "not_applicable",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "answer_seal": "cqsan:93c754c13934135ec562feb824c86a9264a2af13a357ef9df06814a6cf6f206e"
+        },
+        {
+          "schema": "compose_core.cqs_answer/1",
+          "answer_id": "ans-neg-1",
+          "session_id": "sess-f-blocked-rules-only-label",
+          "question_id": "cq-neg-1",
+          "answer_status": "answered",
+          "answer_text": "Constraint bound and verified for unique declared element records.",
+          "bound_element_ids": [
+            "con-unique-id"
+          ],
+          "gap_id": null,
+          "answered_by_label_only": false,
+          "subject_ref": "term-person",
+          "object_ref": "con-unique-id",
+          "temporal_order": "none",
+          "authorization_state": "not_applicable",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "answer_seal": "cqsan:ab4d4c233dbd65d5adb500fe71ee3c6a9a830051ab017a1377689c530bb8685a"
+        },
+        {
+          "schema": "compose_core.cqs_answer/1",
+          "answer_id": "ans-tmp-1",
+          "session_id": "sess-f-blocked-rules-only-label",
+          "question_id": "cq-tmp-1",
+          "answer_status": "answered",
+          "answer_text": "Temporal ordering confirmed before validation check.",
+          "bound_element_ids": [
+            "con-unique-id"
+          ],
+          "gap_id": null,
+          "answered_by_label_only": false,
+          "subject_ref": "term-person",
+          "object_ref": "con-unique-id",
+          "temporal_order": "before",
+          "authorization_state": "not_applicable",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "answer_seal": "cqsan:f1fefa797e4ff31e08b24b7d5a979eeaf39dddcad8dd200a350dada5b73e4082"
+        },
+        {
+          "schema": "compose_core.cqs_answer/1",
+          "answer_id": "ans-prv-1",
+          "session_id": "sess-f-blocked-rules-only-label",
+          "question_id": "cq-prv-1",
+          "answer_status": "answered",
+          "answer_text": "Provenance bound to declared element and verified.",
+          "bound_element_ids": [
+            "term-person"
+          ],
+          "gap_id": null,
+          "answered_by_label_only": false,
+          "subject_ref": "term-person",
+          "object_ref": "term-agent",
+          "temporal_order": "none",
+          "authorization_state": "not_applicable",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "answer_seal": "cqsan:1582ee7336b7021e1d1c618468e1eb7d20fbb78be68e36a3e3be46eda7e70614"
+        },
+        {
+          "schema": "compose_core.cqs_answer/1",
+          "answer_id": "ans-aut-1",
+          "session_id": "sess-f-blocked-rules-only-label",
+          "question_id": "cq-aut-1",
+          "answer_status": "answered",
+          "answer_text": "Authorization confirmed valid for declared model element.",
+          "bound_element_ids": [
+            "term-agent"
+          ],
+          "gap_id": null,
+          "answered_by_label_only": false,
+          "subject_ref": "term-agent",
+          "object_ref": "term-person",
+          "temporal_order": "none",
+          "authorization_state": "authorized",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "answer_seal": "cqsan:6bf161a48e1e3e873f47299e202257517279da3075c4f7eb9480521a82637b14"
+        }
+      ],
+      "gaps": [],
+      "unknown_questions": [],
+      "budgets": [
+        {
+          "schema": "compose_core.cqs_budget/1",
+          "budget_id": "bud-1",
+          "session_id": "sess-f-blocked-rules-only-label",
+          "max_questions": 10,
+          "consumed_questions": 5,
+          "remaining_questions": 5,
+          "exhausted": false,
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "budget_seal": "cqsbd:215f415ef4423dbf8d0652b38275b9e1550e746903fd75a2c8b0e028678d4c23"
+        }
+      ],
+      "inventory": {
+        "schema": "compose_core.cqs_inventory/1",
+        "inventory_id": "inv-1",
+        "session_id": "sess-f-blocked-rules-only-label",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "expected_question_ids": [
+          "cq-aut-1",
+          "cq-neg-1",
+          "cq-pos-1",
+          "cq-prv-1",
+          "cq-tmp-1"
+        ],
+        "expected_question_classes": [
+          "authorization",
+          "negative",
+          "positive",
+          "provenance",
+          "temporal"
+        ],
+        "expected_answer_ids": [
+          "ans-aut-1",
+          "ans-neg-1",
+          "ans-pos-1",
+          "ans-prv-1",
+          "ans-tmp-1"
+        ],
+        "expected_element_ids": [
+          "con-unique-id",
+          "rel-acts-as",
+          "term-agent",
+          "term-person"
+        ],
+        "expected_gap_ids": [],
+        "expected_unknown_ids": [],
+        "expected_budget_ids": [
+          "bud-1"
+        ],
+        "expected_session_ids": [
+          "sess-f-blocked-rules-only-label"
+        ],
+        "declared_question_count": 5,
+        "declared_class_count": 5,
+        "declared_answer_count": 5,
+        "declared_element_count": 4,
+        "declared_gap_count": 0,
+        "declared_unknown_count": 0,
+        "declared_budget_count": 1,
+        "declared_session_count": 1,
+        "expected_max_budget": 10,
+        "inventory_label": null,
+        "inventory_seal": "cqsin:098c2c7211b70f8635873f2bba3e03de11552bba0ce1a24c34e611eddead1b74"
+      }
+    }
+  ]
+}

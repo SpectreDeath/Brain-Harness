@@ -376,3 +376,16 @@ entrypoints:
         ladder-rung-honesty fixtures/ladder_rung_honesty_manifest.json --detail summary
       workdir: .
       expected_output: Case-LadderRungHonesty-1
+  competency-question-session-fixtures:
+    description: Evaluate offline Onto #4 competency-question elicitation session
+      ledger (5-class coverage, model-element binding, answer-by-label refusal,
+      budget enforcement, session resume lineage, rules-only ontology malformed
+      refusal, 8-inventory reconciliation, closed-set polarity) across
+      portal_hub, model_gateway, and policy_compile surfaces with
+      source-rederived KG export.
+    write_path: false
+    steps:
+    - command: python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py
+        competency-question-session fixtures/competency_question_session_manifest.json --detail summary
+      workdir: .
+      expected_output: Case-CompetencyQuestionSession-1

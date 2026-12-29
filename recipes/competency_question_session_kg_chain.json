@@ -1,0 +1,148 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "competency_question_session_kg_chain",
+  "description": "Evaluate offline Onto #4 competency-question elicitation session ledger (5-class coverage, model-element binding, answer-by-label refusal, budget enforcement, session resume lineage, rules-only malformed refusal, 8-inventory reconciliation, closed-set polarity) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify Onto20Q-style competency questions are answered and bound to valid model elements or explicit gaps, all 5 question classes are accounted, question budget bounds are enforced, session resume lineage preserves prior questions, and verdicts/counts fuse verbatim into KG triples.",
+    "tags": [
+      "competency-question-session",
+      "onto",
+      "inventory-completeness",
+      "metamorphic",
+      "closed-set-polarity",
+      "portal-hub",
+      "model-gateway",
+      "policy-compile",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-29T22:26:11Z",
+    "last_receipt_id": "compb:43d92653115a3cb9c1f94e847e033a1528cea29afa3ca379246c2fd2ecf3d70d",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "competency_question_session",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "competency-question-session",
+        "conn:portal-hub-cqs-manifest-json",
+        "--as-of",
+        "2026-12-29T19:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "competency_question_session_summary",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "competency-question-session",
+        "conn:portal-hub-cqs-manifest-json",
+        "--as-of",
+        "2026-12-29T19:00:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of Onto #4 competency-question session verdicts, coverage denominators, accounted class counts, budget exhaustion flags, gap counts, and seal verification."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.competency_question_session.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "cqs_triples": {
+          "from": "competency_question_session.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused source-rederived Onto #4 competency-question session verdicts, coverage denominators, budget statuses, missing classes, gap/refusal records, and absence_claimable=false KG triples."
+    }
+  ],
+  "effects_strict": true
+}

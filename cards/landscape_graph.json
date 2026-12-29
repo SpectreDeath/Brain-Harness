@@ -2459,7 +2459,8 @@
         "export-eligibility-guard",
         "vocabulary-elicitation",
         "reuse-audit",
-        "ladder-rung-honesty"
+        "ladder-rung-honesty",
+        "competency-question-session"
       ],
       "domain_tags": [
         "portal",
@@ -9145,6 +9146,17 @@
         "harness-knowledge-graph",
         "harness-knowledge-graph",
         "harness-ontology-spider"
+      ]
+    },
+    {
+      "recipe_id": "competency_question_session_kg_chain",
+      "path": "recipes/competency_question_session_kg_chain.json",
+      "description": "Evaluate offline Onto #4 competency-question elicitation session ledger (5-class coverage, model-element binding, answer-by-label refusal, budget enforcement, session resume lineage, rules-only malformed refusal, 8-inventory reconciliation, closed-set polarity) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-portal-hub",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
       ]
     },
     {
@@ -16565,5 +16577,5 @@
       }
     }
   ],
-  "landscape_sha256": "90c9df571588506a221cdaedc7ac6d26614e3b94a5e2dbcabe5ad550d69d6338"
+  "landscape_sha256": "1dec35d115ec922cf52395580e25f06cb6f46933f22a29f50fb424979a2b6539"
 }
