@@ -869,11 +869,103 @@ def semantic_warning_claim_key(page_id: str, warning_class: str, claim_digest: s
     return f"{_norm_key(page_id)}|{canon_cls}|{claim_digest.lower()}"
 
 
+_DEGENERATE_TOKENS: frozenset[str] = frozenset(
+    {
+        "todo",
+        "tbd",
+        "na",
+        "n",
+        "a",
+        "none",
+        "null",
+        "nil",
+        "ok",
+        "okay",
+        "x",
+        "xx",
+        "xxx",
+        "yyy",
+        "zzz",
+        "placeholder",
+        "lorem",
+        "ipsum",
+        "dolor",
+        "sit",
+        "amet",
+        "consectetur",
+        "adipiscing",
+        "elit",
+        "sed",
+        "do",
+        "eiusmod",
+        "tempor",
+        "incididunt",
+        "ut",
+        "labore",
+        "et",
+        "dolore",
+        "magna",
+        "aliqua",
+        "asdf",
+        "asdasd",
+        "asdfg",
+        "asdfgh",
+        "asdfghj",
+        "asdfghjkl",
+        "qwerty",
+        "qwertyui",
+        "zxcv",
+        "zxcvbn",
+        "jkl",
+        "foo",
+        "bar",
+        "baz",
+        "foobar",
+        "blah",
+        "dummy",
+        "stub",
+        "sample",
+        "test",
+        "testing",
+    }
+)
+_REPEATED_CHAR_RE = re.compile(r"^(.)\1{2,}$")
+_REDACTED_LABEL = "[REDACTED_IDENTIFIER_LABEL]"
+
+
+def _is_degenerate_digest(digest: str) -> bool:
+    """Reject all-zero, all-f, and other trivial repeated-character sha256 digests."""
+    if ":" not in digest:
+        return True
+    hex_part = digest.split(":", 1)[1].lower()
+    return len(hex_part) != 64 or len(set(hex_part)) <= 2
+
+
+def _is_degenerate_text(text: str) -> bool:
+    """Detect empty, placeholder, lorem/asdf, repeated-char, or repeated-token text."""
+    norm = _normalize_surface(text)
+    words = _WORD_RE.findall(norm)
+    if not words:
+        return True
+    if all(w in _DEGENERATE_TOKENS or bool(_REPEATED_CHAR_RE.match(w)) for w in words):
+        return True
+    if len(words) >= 3 and len(set(words)) == 1:
+        return True
+    if len(words) >= 4:
+        counts: dict[str, int] = {}
+        for w in words:
+            counts[w] = counts.get(w, 0) + 1
+        if max(counts.values()) / len(words) >= 0.5:
+            return True
+    if len(words) >= 6 and (len(set(words)) / len(words)) < 0.45:
+        return True
+    return False
+
+
 def analyze_text_polarity(text: str) -> str:
     """Return 'affirmed', 'negated', 'ambiguous', or 'degenerate'."""
     norm = _normalize_surface(text)
-    words = _WORD_RE.findall(norm)
-    if not words or all(w in {"todo", "tbd", "na", "none", "null", "ok", "x", "placeholder"} for w in words):
+    if _is_degenerate_text(norm):
         return "degenerate"
     clauses = [c.strip() for c in _CLAUSE_SPLIT_RE.split(norm) if c.strip()]
     if not clauses:
@@ -913,15 +1005,21 @@ _REPROMOTION_ANTONYM_RE = re.compile(
 _SUPERLATIVE_RE = re.compile(
     r"(?:\b(?:best|greatest|fastest|largest|strongest|safest|guaranteed|flawless|unmatched|unbeatable|"
     r"revolutionary|always\s+works|never\s+fails|zero\s+risk|completely\s+safe|proven\s+beyond\s+doubt|"
-    r"only\s+solution|world'?s\s+first|world'?s\s+best|100\s*%|100\s+percent)\b)",
+    r"only\s+solution|world'?s\s+first|world'?s\s+best|100\s+percent)\b"
+    r"|\b100\s*%(?!\w))",
     re.IGNORECASE,
 )
 _SUPERLATIVE_COMPACT_RE = re.compile(
     r"(?:guaranteed|flawless|unmatched|unbeatable|revolutionary|neverfails|zerorisk|completelysafe|100%|bestever|worldsbest)"
 )
 _NUMERIC_CLAIM_RE = re.compile(
-    r"(?:\b\d+(?:\.\d+)?\s*(?:%|percent|x|times|ms|sec|seconds|users|million|billion)\b"
-    r"|(?:>=|<=|>|<)\s*\d+(?:\.\d+)?\s*%?)",
+    r"(?:\b\d[\d,]*(?:\.\d+)?\s*(?:%|pct\b|percent\b|per\s+cent\b|percentage\b|bps\b|basis\s+points?\b|fold\b|x\b|times\b|ms\b|sec\b|seconds\b|users\b|million\b|billion\b|trillion\b)"
+    r"|\b\d[\d,]*(?:\.\d+)?\s*/\s*\d[\d,]*(?:\.\d+)?\b"
+    r"|\b\d[\d,]*(?:\.\d+)?\s+out\s+of\s+\d[\d,]*(?:\.\d+)?\b"
+    r"|\b\d[\d,]*(?:\.\d+)?\s*:\s*\d[\d,]*(?:\.\d+)?\b"
+    r"|\b(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|billion)\s+(?:percent|per\s+cent|pct|times|fold|out\s+of\s+\w+)\b"
+    r"|\b\d+(?:\.\d+)?e[+-]?\d+\b"
+    r"|(?:>=|<=|>|<|±)\s*\d[\d,]*(?:\.\d+)?\s*%?)",
     re.IGNORECASE,
 )
 _QUOTED_CLAIM_RE = re.compile(r'["\'][^"\']{10,}["\']')
@@ -1455,6 +1553,13 @@ def evaluate_demotion_gate(
     eff_node = _require_opt_clean_id(node_id, "node_id")
     eff_label = _require_opt_text(declared_label, "declared_label", max_len=128)
     eff_scope = _require_opt_text(declared_scope, "declared_scope", max_len=64)
+    label_redacted = False
+    if eff_label is not None and _IDENTIFIER_CLAIM_RE.search(eff_label):
+        eff_label = _REDACTED_LABEL
+        label_redacted = True
+    if eff_scope is not None and _IDENTIFIER_CLAIM_RE.search(eff_scope):
+        eff_scope = _REDACTED_LABEL
+        label_redacted = True
     eff_label_norm = _norm_key(eff_label) if eff_label else None
     is_whole_claim = _is_whole_scope(eff_scope)
 
@@ -1474,6 +1579,9 @@ def evaluate_demotion_gate(
 
     if policy_defaulted:
         caveats.append("policy_defaulted_to_bounded_defaults")
+    if label_redacted:
+        refusals.append("identifier_label_refused")
+        contradictions.append("identifier_label_redacted:declared_label")
     if gate_disabled:
         reasons.append("warning_threshold_gate_disabled_declared")
         contradictions.append("gate_disabled_threshold_zero_null_or_missing")
@@ -1555,9 +1663,13 @@ def evaluate_demotion_gate(
         expected_eligible_ids = set(inv_norm["expected_eligible_page_ids"])
 
         # Label-only inventory check (e.g., "all pages audited" with no members!).
-        if inv_norm["inventory_label"] and not expected_page_ids:
-            reasons.append("label_only_inventory_unverified")
-            contradictions.append("inventory_label_without_members")
+        if inv_norm["inventory_label"]:
+            if _IDENTIFIER_CLAIM_RE.search(inv_norm["inventory_label"]):
+                refusals.append("identifier_label_refused")
+                contradictions.append("identifier_label_redacted:inventory.inventory_label")
+            if not expected_page_ids:
+                reasons.append("label_only_inventory_unverified")
+                contradictions.append("inventory_label_without_members")
 
         if len(expected_page_ids) != declared_total_pages:
             refusals.append("subset_presented_whole_refused" if is_whole_claim else "denominator_mismatch_refused")
@@ -1755,6 +1867,13 @@ def evaluate_demotion_gate(
         if aud["page_content_digest"] != pg["content_digest"]:
             refusals.append("audit_page_digest_mismatch_refused")
             contradictions.append(f"audit_page_digest_mismatch:{pid}")
+        if parse_iso_utc(aud["recorded_at_utc"], f"page_audit.{aid}.recorded_at_utc") < parse_iso_utc(
+            pg["modified_at_utc"], f"page.{pid}.modified_at_utc"
+        ):
+            stale_metadata_count += 1
+            is_stale = True
+            reasons.append("audit_before_page_modification")
+            caveats.append(f"audit_before_page_modification:{pid}:{aid}")
         chk_cls = set(aud["warning_classes_checked"])
         if not chk_cls:
             missing_gate_count += 1
@@ -1825,6 +1944,11 @@ def evaluate_demotion_gate(
             contradictions.append(f"duplicate_warning_id:{wid}")
             continue
         seen_wid.add(wid)
+
+        if _is_degenerate_digest(w["claim_digest"]):
+            refusals.append("degenerate_claim_digest_refused")
+            contradictions.append(f"degenerate_claim_digest:{wid}")
+            continue
 
         if w["warning_class"] not in WARNING_CLASSES:
             out_of_inventory_count += 1
@@ -1923,6 +2047,9 @@ def evaluate_demotion_gate(
             refusals.append("duplicate_demotion_refused")
             contradictions.append(f"duplicate_demotion:{pid}")
             continue
+        if pid not in page_map:
+            reasons.append("ghost_demotion_unresolved")
+            caveats.append(f"ghost_demotion:{did}:{pid}")
         demotion_by_page[pid] = dm
         demotion_by_id[did] = dm
 
@@ -2035,6 +2162,13 @@ def evaluate_demotion_gate(
                         refusals.append("degenerate_repromotion_evidence_refused")
                         contradictions.append(f"degenerate_repromotion_evidence:{pid}")
                         continue
+                    if _is_degenerate_digest(rp["evidence_digest"]) or any(
+                        _is_degenerate_digest(cd) for cd in rp["addressed_claim_digests"]
+                    ):
+                        rejected_repromotion_count += 1
+                        refusals.append("degenerate_evidence_digest_refused")
+                        contradictions.append(f"degenerate_evidence_digest:{pid}:{rp['repromotion_id']}")
+                        continue
                     if r_pol == "negated":
                         rejected_repromotion_count += 1
                         refusals.append("negated_repromotion_refused")
@@ -2050,16 +2184,27 @@ def evaluate_demotion_gate(
                         ambiguous_polarity_count += 1
                         reasons.append("ambiguous_repromotion_polarity")
                         continue
-                    if dm_ref is not None and parse_iso_utc(rp["recorded_at_utc"], "rp.ts") < parse_iso_utc(dm_ref["recorded_at_utc"], "dm.ts"):
-                        rejected_repromotion_count += 1
-                        refusals.append("out_of_order_lifecycle_timestamp_refused")
-                        contradictions.append(f"repromotion_before_demotion:{pid}")
-                        continue
-                    if dm_ref is not None and rp["demotion_id"] != dm_ref["demotion_id"]:
-                        rejected_repromotion_count += 1
-                        refusals.append("repromotion_demotion_mismatch_refused")
-                        contradictions.append(f"repromotion_demotion_id_mismatch:{pid}")
-                        continue
+                    if dm_ref is not None:
+                        dm_ref_ts = parse_iso_utc(dm_ref["recorded_at_utc"], "dm.ts")
+                        if parse_iso_utc(rp["recorded_at_utc"], "rp.ts") < dm_ref_ts:
+                            rejected_repromotion_count += 1
+                            refusals.append("out_of_order_lifecycle_timestamp_refused")
+                            contradictions.append(f"repromotion_before_demotion:{pid}")
+                            continue
+                        if any(
+                            dm_ref_ts < parse_iso_utc(warning_by_id[wid]["recorded_at_utc"], f"warning.{wid}.ts")
+                            for wid in req_wids
+                            if wid in warning_by_id
+                        ):
+                            rejected_repromotion_count += 1
+                            refusals.append("out_of_order_lifecycle_timestamp_refused")
+                            contradictions.append(f"demotion_before_warning:{pid}:{dm_ref['demotion_id']}")
+                            continue
+                        if rp["demotion_id"] != dm_ref["demotion_id"]:
+                            rejected_repromotion_count += 1
+                            refusals.append("repromotion_demotion_mismatch_refused")
+                            contradictions.append(f"repromotion_demotion_id_mismatch:{pid}")
+                            continue
                     miss_claims = sorted(req_claims - set(rp["addressed_claim_digests"]))
                     miss_wids = sorted(req_wids - set(rp["addressed_warning_ids"]))
                     if miss_claims or miss_wids:
@@ -2138,8 +2283,50 @@ def evaluate_demotion_gate(
                 if not _demotion_reason_has_count_and_threshold(dm["reason_text"], vw_cnt, eff_threshold):
                     refusals.append("demotion_reason_missing_count_or_threshold_refused")
                     contradictions.append(f"demotion_reason_missing_count_or_threshold:{pid}")
+                dm_ts = parse_iso_utc(dm["recorded_at_utc"], f"demotion.{dm['demotion_id']}.recorded_at_utc")
+                for w_ref in vw_list:
+                    if dm_ts < parse_iso_utc(w_ref["recorded_at_utc"], f"warning.{w_ref['warning_id']}.recorded_at_utc"):
+                        refusals.append("out_of_order_lifecycle_timestamp_refused")
+                        contradictions.append(f"demotion_before_warning:{pid}:{dm['demotion_id']}:{w_ref['warning_id']}")
                 p_status = "demoted_to_contradicted"
                 findings.append(f"demoted:count={vw_cnt}:threshold={eff_threshold}")
+        elif (dm := demotion_by_page.get(pid)) is not None:
+            # Honour supplied demotion record: threshold raised / warning negated / gate disabled
+            # must NEVER silently clean a demoted page without re-promotion evidence.
+            demoted = True
+            final_state = "contradicted"
+            demoted_page_ids.append(pid)
+            demotion_reason = dm["reason_text"]
+            if dm["new_state"] != "contradicted" or dm["prior_state"] != "active":
+                refusals.append("invalid_demotion_state_transition_refused")
+                contradictions.append(f"demotion_bad_transition:{pid}:{dm['prior_state']}->{dm['new_state']}")
+            if not dm["content_preserved"] or dm["pre_content_digest"] != pg["content_digest"] or dm["post_content_digest"] != pg["content_digest"]:
+                content_preserved = False
+                history_loss_count += 1
+                refusals.append("demotion_deleted_or_lost_history_refused")
+                contradictions.append(f"demotion_content_not_preserved:{pid}")
+            if not dm["warnings_preserved"]:
+                warnings_preserved = False
+                history_loss_count += 1
+                refusals.append("demotion_deleted_or_lost_history_refused")
+                contradictions.append(f"demotion_warnings_not_preserved:{pid}")
+            if not dm["history_preserved"]:
+                history_preserved = False
+                history_loss_count += 1
+                refusals.append("demotion_deleted_or_lost_history_refused")
+                contradictions.append(f"demotion_history_not_preserved:{pid}")
+            dm_ts = parse_iso_utc(dm["recorded_at_utc"], f"demotion.{dm['demotion_id']}.recorded_at_utc")
+            for wid in dm["warning_ids"]:
+                w_ref = warning_by_id.get(wid)
+                if w_ref is not None and dm_ts < parse_iso_utc(w_ref["recorded_at_utc"], f"warning.{wid}.recorded_at_utc"):
+                    refusals.append("out_of_order_lifecycle_timestamp_refused")
+                    contradictions.append(f"demotion_before_warning:{pid}:{dm['demotion_id']}:{wid}")
+            refusals.append("threshold_only_repromotion_refused")
+            contradictions.append(
+                f"demotion_honoured_under_threshold_or_count_shift:{pid}:derived={vw_cnt}:threshold={eff_threshold}:dm_count={dm['warning_count']}:dm_threshold={dm['threshold_applied']}"
+            )
+            p_status = "demoted_to_contradicted"
+            findings.append(f"demotion_honoured_not_cleaned:derived={vw_cnt}:threshold={eff_threshold}")
         elif not audited:
             p_status = "unaudited_missing_record"
         elif vw_cnt > 0:
@@ -2148,13 +2335,26 @@ def evaluate_demotion_gate(
         else:
             p_status = "clean_audited"
 
-        # Page-level favourable label contradiction check.
+        # Audit observed-vs-derived warning count check (mismatch in either direction => unknown/partial).
+        if aud is not None and aud["observed_warning_count"] != vw_cnt:
+            reasons.append("audit_observed_warning_count_mismatch")
+            caveats.append(
+                f"audit_observed_warning_count_mismatch:{pid}:observed={aud['observed_warning_count']}:derived={vw_cnt}"
+            )
+            findings.append("audit_observed_warning_count_mismatch")
+
+        # Page-level favourable label contradiction & identifier-label refusal check.
         if pg["declared_label"] is not None:
-            pl = _norm_key(pg["declared_label"])
-            if pl in FAVOURABLE_LABELS and (demoted or vw_cnt > 0 or not audited or undeclared_shapes or is_ghost):
-                refusals.append("label_contradicts_shape_refused")
-                contradictions.append(f"page_label_{pl}_contradicts_shape:{pid}")
+            if _IDENTIFIER_CLAIM_RE.search(pg["declared_label"]):
+                refusals.append("identifier_label_refused")
+                contradictions.append(f"identifier_label_redacted:page:{pid}")
                 p_status = "blocked_violation" if eligible else p_status
+            else:
+                pl = _norm_key(pg["declared_label"])
+                if pl in FAVOURABLE_LABELS and (demoted or vw_cnt > 0 or not audited or undeclared_shapes or is_ghost):
+                    refusals.append("label_contradicts_shape_refused")
+                    contradictions.append(f"page_label_{pl}_contradicts_shape:{pid}")
+                    p_status = "blocked_violation" if eligible else p_status
 
         page_audits_out.append(
             {
@@ -2210,6 +2410,9 @@ def evaluate_demotion_gate(
         or "warning_inventory_mismatch" in reasons
         or "label_only_inventory_unverified" in reasons
         or "ghost_page_audit_record" in reasons
+        or "ghost_demotion_unresolved" in reasons
+        or "audit_before_page_modification" in reasons
+        or "audit_observed_warning_count_mismatch" in reasons
         or "repromotion_without_demotion_record" in reasons
     )
     has_partial = unaudited_count > 0 or demotion_pending_count > 0

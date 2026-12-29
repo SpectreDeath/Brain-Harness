@@ -532,3 +532,171 @@ def test_inventory_completeness_and_metamorphic_surface_form_probes() -> None:
         rep_rpb = adg.evaluate_demotion_gate(**b_rp_bad)
         assert rep_rpb["repromoted_page_ids"] == [], bad_ev
         assert rep_rpb["verdict"] == "blocked_demotion_violation", bad_ev
+
+
+def test_item0_synthadoc5_residuals_and_benign_controls() -> None:
+    # 1. Demotion record honoured / blocked when threshold raised 2->5 (never silently clean + promotion!).
+    b_raised = _demoted_bundle(threshold=2, with_demotion=True)
+    b_raised["policy"] = {"warning_threshold": 5}
+    rep_raised = adg.evaluate_demotion_gate(**b_raised)
+    assert rep_raised["verdict"] == "blocked_demotion_violation"
+    assert rep_raised["promotion_eligible"] is False
+    assert rep_raised["clean_corpus_eligible"] is False
+    assert rep_raised["demoted_page_ids"] == ["page-1"]
+    assert "threshold_only_repromotion_refused" in rep_raised["refusals"]
+    p1_r = next(a for a in rep_raised["page_audits"] if a["page_id"] == "page-1")
+    assert p1_r["final_state"] == "contradicted"
+    assert p1_r["demoted"] is True
+    assert "threshold 2" in p1_r["demotion_reason"].lower()
+
+    # 1b. Supplied demotion record honoured even when second warning is negated (count drops below threshold).
+    b_negw = _demoted_bundle(threshold=2, with_demotion=True)
+    b_negw["warnings"][1]["warning_text"] = "Statement is not overstated relative to cited evidence."
+    b_negw["warnings"][1]["warning_seal"] = adg.compute_warning_seal(b_negw["warnings"][1])
+    rep_negw = adg.evaluate_demotion_gate(**b_negw)
+    assert rep_negw["verdict"] == "blocked_demotion_violation"
+    assert rep_negw["promotion_eligible"] is False
+    assert rep_negw["demoted_page_ids"] == ["page-1"]
+    assert "threshold_only_repromotion_refused" in rep_negw["refusals"]
+
+    # 1c. Benign control: honest demotion at threshold still passes as demotion_applied_verified.
+    assert adg.evaluate_demotion_gate(**_demoted_bundle(threshold=2))["verdict"] == "demotion_applied_verified"
+
+    # 2. Degenerate evidence (lorem / asdf / repeated-token / repeated-char) NEVER re-promotes clean.
+    for degen_ev in (
+        "Lorem ipsum dolor sit amet consectetur adipiscing elit.",
+        "asdf asdf jkl qwerty",
+        "verified verified verified verified",
+        "evidence verified verified verified",
+        "aaaa bbbb cccc",
+    ):
+        b_dg = _demoted_bundle()
+        b_dg["pages"][0]["page_state"] = "contradicted"
+        b_dg["pages"][0]["prior_demotion_id"] = "dm-1"
+        b_dg["pages"][0]["prior_warning_ids"] = ["w-1", "w-2"]
+        b_dg["pages"][0]["page_seal"] = adg.compute_page_seal(b_dg["pages"][0])
+        b_dg["inventory"]["expected_eligible_page_ids"] = []
+        b_dg["inventory"]["inventory_seal"] = adg.compute_inventory_seal(b_dg["inventory"])
+        b_dg["repromotions"] = [
+            adg.build_repromotion_record(
+                repromotion_id="rp-dg", run_id="run-adg-dem", page_id="page-1", demotion_id="dm-1",
+                reviewer_id="reviewer-2", recorded_at_utc=T_4,
+                addressed_claim_digests=[w["claim_digest"] for w in b_dg["warnings"]],
+                addressed_warning_ids=["w-1", "w-2"],
+                evidence_digest=adg.compute_content_digest(degen_ev),
+                evidence_text=degen_ev,
+            )
+        ]
+        rep_dg = adg.evaluate_demotion_gate(**b_dg)
+        assert rep_dg["repromoted_page_ids"] == [], degen_ev
+        assert "degenerate_repromotion_evidence_refused" in rep_dg["refusals"], degen_ev
+
+    # 2b. Benign control: substantive evidence addressing each warning still re-promotes.
+    b_sub = _demoted_bundle()
+    b_sub["pages"][0]["page_state"] = "contradicted"
+    b_sub["pages"][0]["prior_demotion_id"] = "dm-1"
+    b_sub["pages"][0]["prior_warning_ids"] = ["w-1", "w-2"]
+    b_sub["pages"][0]["page_seal"] = adg.compute_page_seal(b_sub["pages"][0])
+    b_sub["inventory"]["expected_eligible_page_ids"] = []
+    b_sub["inventory"]["inventory_seal"] = adg.compute_inventory_seal(b_sub["inventory"])
+    b_sub["repromotions"] = [
+        adg.build_repromotion_record(
+            repromotion_id="rp-sub", run_id="run-adg-dem", page_id="page-1", demotion_id="dm-1",
+            reviewer_id="reviewer-2", recorded_at_utc=T_4,
+            addressed_claim_digests=[w["claim_digest"] for w in b_sub["warnings"]],
+            addressed_warning_ids=["w-1", "w-2"],
+            evidence_digest=adg.compute_content_digest("Primary source citations attached for both claims."),
+            evidence_text="Both warnings addressed independently with primary source documentation attached.",
+        )
+    ]
+    assert adg.evaluate_demotion_gate(**b_sub)["repromoted_page_ids"] == ["page-1"]
+
+    # 3. Numeric shape evasion: 9999%, 100/100, 10:1, 3 out of 4, ninety percent must all extract equivalently.
+    for num_txt in (
+        "Reported uplift reached 9999%.",
+        "Reported uplift reached 9999 percent.",
+        "Accuracy score achieved 100/100.",
+        "Efficiency ratio measured 10:1.",
+        "Observed in 3 out of 4 runs.",
+        "Coverage hit ninety percent.",
+        "Throughput scaled 1.5e6.",
+    ):
+        shapes = adg.scan_page_claim_shapes(num_txt)
+        assert "numeric_claim" in shapes, num_txt
+        b_num = _clean_bundle()
+        b_num["pages"][0] = adg.build_page_record(
+            page_id="page-1", run_id="run-adg-clean", page_state="active", author_id="author-1",
+            modified_at_utc=T_1, content=num_txt,
+        )
+        b_num["page_audits"][0]["page_content_digest"] = b_num["pages"][0]["content_digest"]
+        b_num["page_audits"][0]["audit_seal"] = adg.compute_page_audit_seal(b_num["page_audits"][0])
+        rep_num = adg.evaluate_demotion_gate(**b_num)
+        assert rep_num["verdict"] != "demotion_gate_clean_verified", num_txt
+        assert rep_num["denominator"]["undeclared_claim_shape_count"] >= 1, num_txt
+
+    # 3b. Benign control: ordinary bounded numbers in prose still pass.
+    for benign_txt in (
+        "Subject-1 section 2 describes Case-A across 3 notes.",
+        "Draft item 4 referenced in revision 12.",
+    ):
+        assert "numeric_claim" not in adg.scan_page_claim_shapes(benign_txt), benign_txt
+        b_bn = _clean_bundle()
+        b_bn["pages"][0] = adg.build_page_record(
+            page_id="page-1", run_id="run-adg-clean", page_state="active", author_id="author-1",
+            modified_at_utc=T_1, content=benign_txt,
+        )
+        b_bn["page_audits"][0]["page_content_digest"] = b_bn["pages"][0]["content_digest"]
+        b_bn["page_audits"][0]["audit_seal"] = adg.compute_page_audit_seal(b_bn["page_audits"][0])
+        assert adg.evaluate_demotion_gate(**b_bn)["verdict"] == "demotion_gate_clean_verified", benign_txt
+
+    # 4a. Minor: demotion-before-warnings timestamp order refused.
+    b_ord = _demoted_bundle(threshold=2)
+    b_ord["demotions"][0]["recorded_at_utc"] = T_1
+    b_ord["demotions"][0]["demotion_seal"] = adg.compute_demotion_seal(b_ord["demotions"][0])
+    rep_ord = adg.evaluate_demotion_gate(**b_ord)
+    assert rep_ord["verdict"] == "blocked_demotion_violation"
+    assert "out_of_order_lifecycle_timestamp_refused" in rep_ord["refusals"]
+
+    # 4b. Minor: audit-before-page-modification reads stale/unknown, never clean.
+    b_abm = _clean_bundle()
+    b_abm["pages"][0]["modified_at_utc"] = T_3
+    b_abm["pages"][0]["page_seal"] = adg.compute_page_seal(b_abm["pages"][0])
+    rep_abm = adg.evaluate_demotion_gate(**b_abm)
+    assert rep_abm["verdict"] == "unknown_incomplete"
+    assert rep_abm["is_stale"] is True
+    assert "audit_before_page_modification" in rep_abm["reasons"]
+
+    # 4c. Minor: observed_warning_count mismatch in either direction => unknown/partial, named.
+    for obs_val in (0, 5):
+        b_obs = _demoted_bundle(threshold=2)
+        b_obs["page_audits"][0]["observed_warning_count"] = obs_val
+        b_obs["page_audits"][0]["audit_seal"] = adg.compute_page_audit_seal(b_obs["page_audits"][0])
+        rep_obs = adg.evaluate_demotion_gate(**b_obs)
+        assert rep_obs["verdict"] == "unknown_incomplete", obs_val
+        assert "audit_observed_warning_count_mismatch" in rep_obs["reasons"], obs_val
+
+    # 4d. Minor: all-zero / trivial claim_digest never counts toward warnings or demotion.
+    for bad_dig in ("sha256:" + "0" * 64, "sha256:" + "f" * 64, "sha256:" + "01" * 32):
+        b_zd = _demoted_bundle(threshold=2, with_demotion=False)
+        b_zd["warnings"][0]["claim_digest"] = bad_dig
+        b_zd["warnings"][0]["warning_seal"] = adg.compute_warning_seal(b_zd["warnings"][0])
+        rep_zd = adg.evaluate_demotion_gate(**b_zd)
+        assert "degenerate_claim_digest_refused" in rep_zd["refusals"], bad_dig
+        assert rep_zd["denominator"]["valid_warning_count"] == 1, bad_dig
+        assert rep_zd["demoted_page_ids"] == [], bad_dig
+
+    # 4e. Minor: identifier-shaped label refused and redacted (never echoed verbatim in report).
+    for id_lbl in ("owner@example.invalid", "https://example.invalid/item", "CVE-2026-12345"):
+        b_il = _clean_bundle()
+        rep_il = adg.evaluate_demotion_gate(**b_il, declared_label=id_lbl)
+        assert rep_il["verdict"] == "blocked_demotion_violation", id_lbl
+        assert "identifier_label_refused" in rep_il["refusals"], id_lbl
+        assert id_lbl not in repr(rep_il), id_lbl
+        assert rep_il["declared_label"] == "[REDACTED_IDENTIFIER_LABEL]", id_lbl
+
+        b_pil = _clean_bundle()
+        b_pil["pages"][0]["declared_label"] = id_lbl
+        b_pil["pages"][0]["page_seal"] = adg.compute_page_seal(b_pil["pages"][0])
+        rep_pil = adg.evaluate_demotion_gate(**b_pil)
+        assert "identifier_label_refused" in rep_pil["refusals"], id_lbl
+        assert id_lbl not in repr(rep_pil), id_lbl
