@@ -2460,7 +2460,8 @@
         "vocabulary-elicitation",
         "reuse-audit",
         "ladder-rung-honesty",
-        "competency-question-session"
+        "competency-question-session",
+        "term-basket-import"
       ],
       "domain_tags": [
         "portal",
@@ -9984,6 +9985,17 @@
       ]
     },
     {
+      "recipe_id": "term_basket_import_kg_chain",
+      "path": "recipes/term_basket_import_kg_chain.json",
+      "description": "Evaluate offline Onto #5 collected-term basket to model import seam (digest-bound basket/source/definitions, provenance-gated candidates, standalone->plugin seam order, idempotent re-import, conflict naming, round-trip re-export, rules-only malformed refusal, 10-inventory reconciliation, closed-set polarity) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-portal-hub",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
       "recipe_id": "three_way_update_kg_chain",
       "path": "recipes/three_way_update_kg_chain.json",
       "description": "Evaluate three-way update reconciliation preserving local changes, deletions, disabled services, append-only history, backup manifests, doctor before/after checks, declined versions, and version-scoped consent across task_workspace, sync_sequence, and policy_compile surfaces and fuse source-rederived verdicts and denominators into the Knowledge Graph.",
@@ -16577,5 +16589,5 @@
       }
     }
   ],
-  "landscape_sha256": "1dec35d115ec922cf52395580e25f06cb6f46933f22a29f50fb424979a2b6539"
+  "landscape_sha256": "5379f16a3c9fa7fb279c16006a985871956d71fc9d1435938b03b1bf3bb076ae"
 }

@@ -41,6 +41,7 @@ from portal_core.vocabulary_elicitation import run_vocabulary_elicitation_manife
 from portal_core.reuse_audit import run_reuse_audit_manifest  # noqa: E402
 from portal_core.ladder_rung_honesty import run_ladder_rung_manifest  # noqa: E402
 from portal_core.competency_question_session import run_cqs_manifest  # noqa: E402
+from portal_core.term_basket_import import run_tbi_manifest  # noqa: E402
 from portal_core.io_guard import TargetFailure, bounded_read_json  # noqa: E402
 from portal_core.kinetic_actions import audit_action_catalog, evaluate_kinetic_action  # noqa: E402
 from portal_core.mcp_bridge import audit_mcp_server, build_mcp_jsonrpc_frame  # noqa: E402
@@ -247,6 +248,11 @@ def main(argv: list[str] | None = None) -> int:
     p_cqs.add_argument("--as-of", default=None)
     p_cqs.add_argument("--detail", default="summary")
 
+    p_tbi = sub.add_parser("term-basket-import")
+    p_tbi.add_argument("manifest")
+    p_tbi.add_argument("--as-of", default=None)
+    p_tbi.add_argument("--detail", default="summary")
+
     args = parser.parse_args(argv)
     try:
         if args.cmd == "run-pipeline":
@@ -336,6 +342,8 @@ def main(argv: list[str] | None = None) -> int:
             out = run_ladder_rung_manifest(args.manifest, as_of_utc=args.as_of, detail=args.detail)
         elif args.cmd == "competency-question-session":
             out = run_cqs_manifest(args.manifest, as_of_utc=args.as_of, detail=args.detail)
+        elif args.cmd == "term-basket-import":
+            out = run_tbi_manifest(args.manifest, as_of_utc=args.as_of, detail=args.detail)
         else:
             raw = bounded_read_json(args.bundle)
             out = export_kg_triples(raw.get("bundle", raw))

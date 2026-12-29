@@ -1,0 +1,148 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "term_basket_import_kg_chain",
+  "description": "Evaluate offline Onto #5 collected-term basket to model import seam (digest-bound basket/source/definitions, provenance-gated candidates, standalone->plugin seam order, idempotent re-import, conflict naming, round-trip re-export, rules-only malformed refusal, 10-inventory reconciliation, closed-set polarity) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify collected ontology terms travel as digest-bound portable data baskets parsed never executed, enter standalone model before plugin, stay idempotent on identical re-import, name conflicts without overwriting, preserve round-trip semantics or name diffs, and fuse verdicts/counts verbatim into KG triples.",
+    "tags": [
+      "term-basket-import",
+      "onto",
+      "inventory-completeness",
+      "metamorphic",
+      "closed-set-polarity",
+      "portal-hub",
+      "model-gateway",
+      "policy-compile",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-29T23:00:00Z",
+    "last_receipt_id": null,
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "term_basket_import",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "term-basket-import",
+        "conn:portal-hub-tbi-manifest-json",
+        "--as-of",
+        "2026-12-29T19:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "term_basket_import_summary",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "term-basket-import",
+        "conn:portal-hub-tbi-manifest-json",
+        "--as-of",
+        "2026-12-29T19:00:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of Onto #5 term-basket import verdicts, coverage denominators, digest verification flags, conflict/candidate counts, idempotent re-imports, round-trip identical counts, and seal verification."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.term_basket_import.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "tbi_triples": {
+          "from": "term_basket_import.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused source-rederived Onto #5 term-basket import verdicts, coverage denominators, digest verifications, conflict/refusal records, and absence_claimable=false KG triples."
+    }
+  ],
+  "effects_strict": true
+}

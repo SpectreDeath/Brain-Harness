@@ -389,3 +389,16 @@ entrypoints:
         competency-question-session fixtures/competency_question_session_manifest.json --detail summary
       workdir: .
       expected_output: Case-CompetencyQuestionSession-1
+  term-basket-import-fixtures:
+    description: Evaluate offline Onto #5 collected-term basket to model import
+      seam (digest-bound basket/source/definitions, provenance-gated candidates,
+      standalone->plugin seam order, idempotent re-import, conflict naming,
+      round-trip re-export, rules-only ontology malformed refusal, 10-inventory
+      reconciliation, closed-set polarity) across portal_hub, model_gateway,
+      and policy_compile surfaces with source-rederived KG export.
+    write_path: false
+    steps:
+    - command: python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py
+        term-basket-import fixtures/term_basket_import_manifest.json --detail summary
+      workdir: .
+      expected_output: Case-TermBasketImport-1

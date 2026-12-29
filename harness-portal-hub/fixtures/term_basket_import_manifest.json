@@ -1,0 +1,1920 @@
+{
+  "schema": "portal_core.tbi_manifest/1",
+  "case_id": "Case-TermBasketImport-1",
+  "as_of_utc": "2026-12-29T19:00:00Z",
+  "node_id": "repo-a1",
+  "notes": "Offline Onto #5 collected-term basket to model import seam fixture (generic labels only; zero secrets).",
+  "cases": [
+    {
+      "basket_id": "bsk-a-complete",
+      "surface": "portal_hub",
+      "ontology_record_kind": "ontology_data",
+      "rule_ids": [
+        "rule-edge-1"
+      ],
+      "source_description": {
+        "schema": "compose_core.tbi_source_description/1",
+        "description_id": "src-1",
+        "basket_id": "bsk-a-complete",
+        "description_text": "Collected domain terms for portable model import seam.",
+        "description_digest": "sha256:ebe3c8d710fefcae50178ecdf1e1373e814bcef5c6f010a10a85f9d9249a0a64",
+        "ontology_record_kind": "ontology_data",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "description_seal": "tbisrc:2a43644d8a5b919c5bd2e33f5baea3b2ac165d5ebbacbf3e2c2c2124508dd842"
+      },
+      "basket_terms": [
+        {
+          "schema": "compose_core.tbi_term/1",
+          "term_id": "term-person",
+          "basket_id": "bsk-a-complete",
+          "term": "Person",
+          "iri": "https://schema.org/Person",
+          "vocabulary": "schema.org",
+          "version": "26.0",
+          "definition": "A human individual represented in domain records.",
+          "definition_digest": "sha256:db1d81b049f985e47fca5e672c267134b27633266476ce7551240c66c1606c7e",
+          "picked_by": "Subject-1",
+          "picked_at_utc": "2026-12-29T18:30:00Z",
+          "source_span": "page-1 span-a",
+          "intended_local_role": "class",
+          "import_disposition": "importable",
+          "polarity_text": "Collected basket term verified and bound to declared source description.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "term_seal": "tbitrm:95c982fe36418a7a71772f8c54fd3801af04887a0f6ad225c683d4d84fc70674"
+        },
+        {
+          "schema": "compose_core.tbi_term/1",
+          "term_id": "term-agent",
+          "basket_id": "bsk-a-complete",
+          "term": "Agent",
+          "iri": "http://www.w3.org/ns/prov#Agent",
+          "vocabulary": "prov-o",
+          "version": "1.0",
+          "definition": "An entity capable of performing bounded domain actions.",
+          "definition_digest": "sha256:cba1c9f4466d9509d3078f3d406c5726a087237c648a8231396b0013c40a16d6",
+          "picked_by": "Subject-1",
+          "picked_at_utc": "2026-12-29T18:30:00Z",
+          "source_span": "page-1 span-b",
+          "intended_local_role": "class",
+          "import_disposition": "importable",
+          "polarity_text": "Collected basket term verified and bound to declared source description.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "term_seal": "tbitrm:b15797118e95b211f3c6d9a6e24a797ff056b8b397a37e30f4ef3a3ddbea05c8"
+        }
+      ],
+      "source_vocabularies": [
+        {
+          "schema": "compose_core.tbi_vocabulary/1",
+          "vocabulary_id": "voc-schema",
+          "basket_id": "bsk-a-complete",
+          "vocabulary": "schema.org",
+          "namespace_iri": "https://schema.org/",
+          "term_ids": [
+            "term-person"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "vocabulary_seal": "tbivoc:1b60cdca11382d68e80e600458da7286eebd1f92a4749aa9f8ef6be910acf769"
+        },
+        {
+          "schema": "compose_core.tbi_vocabulary/1",
+          "vocabulary_id": "voc-prov",
+          "basket_id": "bsk-a-complete",
+          "vocabulary": "prov-o",
+          "namespace_iri": "http://www.w3.org/ns/prov#",
+          "term_ids": [
+            "term-agent"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "vocabulary_seal": "tbivoc:4a32c67c989492fffd30c6905e14625e6f68bc53498ad9516dbdd843885b80e1"
+        }
+      ],
+      "vocabulary_versions": [
+        {
+          "schema": "compose_core.tbi_vocabulary_version/1",
+          "version_id": "ver-schema-26",
+          "basket_id": "bsk-a-complete",
+          "vocabulary": "schema.org",
+          "version": "26.0",
+          "term_ids": [
+            "term-person"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "version_seal": "tbiver:64934742761848b97fdf63aec04607249e1a3abc317a1924ebdcf36c6bb2228a"
+        },
+        {
+          "schema": "compose_core.tbi_vocabulary_version/1",
+          "version_id": "ver-prov-1",
+          "basket_id": "bsk-a-complete",
+          "vocabulary": "prov-o",
+          "version": "1.0",
+          "term_ids": [
+            "term-agent"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "version_seal": "tbiver:9335df09dd29279b422a36264d978a5203bfade08e48ff6c4939e647a7846539"
+        }
+      ],
+      "definition_digests": [
+        {
+          "schema": "compose_core.tbi_definition_digest/1",
+          "digest_id": "dig-term-person",
+          "basket_id": "bsk-a-complete",
+          "term_id": "term-person",
+          "definition_digest": "sha256:db1d81b049f985e47fca5e672c267134b27633266476ce7551240c66c1606c7e",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "digest_seal": "tbidig:f251bbb68c8c69570640c05ed481c077c3c3b5c119f3d4b8b5cb8fd5077b0fac"
+        },
+        {
+          "schema": "compose_core.tbi_definition_digest/1",
+          "digest_id": "dig-term-agent",
+          "basket_id": "bsk-a-complete",
+          "term_id": "term-agent",
+          "definition_digest": "sha256:cba1c9f4466d9509d3078f3d406c5726a087237c648a8231396b0013c40a16d6",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "digest_seal": "tbidig:61d7950e9d0c91d66438ba4b9509c4554f417c25898ab365f6d1e66e41282c5b"
+        }
+      ],
+      "provenance_records": [
+        {
+          "schema": "compose_core.tbi_provenance/1",
+          "provenance_id": "prv-term-person",
+          "basket_id": "bsk-a-complete",
+          "term_id": "term-person",
+          "picked_by": "Subject-1",
+          "picked_at_utc": "2026-12-29T18:30:00Z",
+          "source_span": "page-1 span-a",
+          "polarity_text": "Provenance recorded and verified for collected basket term.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "provenance_seal": "tbiprv:1e34e961fc57bf64de0cc79404fefaff7a90c440027fa040b9b4ab7cdc903488"
+        },
+        {
+          "schema": "compose_core.tbi_provenance/1",
+          "provenance_id": "prv-term-agent",
+          "basket_id": "bsk-a-complete",
+          "term_id": "term-agent",
+          "picked_by": "Subject-1",
+          "picked_at_utc": "2026-12-29T18:30:00Z",
+          "source_span": "page-1 span-b",
+          "polarity_text": "Provenance recorded and verified for collected basket term.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "provenance_seal": "tbiprv:645fb1466a42a2dbba5eede79252c0dadd22653139ec0f6087037f55ef3555c6"
+        }
+      ],
+      "intended_local_roles": [
+        {
+          "schema": "compose_core.tbi_local_role/1",
+          "role_id": "rol-term-person",
+          "basket_id": "bsk-a-complete",
+          "term_id": "term-person",
+          "intended_local_role": "class",
+          "polarity_text": "Intended local role declared and bound to collected basket term.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "role_seal": "tbirol:7c81ffa5a66736957c547b782be2e960b5f85803ef8dc15d92bebeb6e496c256"
+        },
+        {
+          "schema": "compose_core.tbi_local_role/1",
+          "role_id": "rol-term-agent",
+          "basket_id": "bsk-a-complete",
+          "term_id": "term-agent",
+          "intended_local_role": "class",
+          "polarity_text": "Intended local role declared and bound to collected basket term.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "role_seal": "tbirol:30ea5f9ba8a1fd4ad2cd755921fbcc6a8826e0a699ff1a79f98c429a4d016e6e"
+        }
+      ],
+      "conflicts": [],
+      "imports": [
+        {
+          "schema": "compose_core.tbi_import/1",
+          "import_id": "imp-sa-term-person",
+          "basket_id": "bsk-a-complete",
+          "term_id": "term-person",
+          "target_layer": "standalone",
+          "target_model_id": "model-standalone-1",
+          "import_seq": 1,
+          "parent_import_id": null,
+          "pass_kind": "initial",
+          "status": "imported",
+          "imported_term": "Person",
+          "imported_iri": "https://schema.org/Person",
+          "imported_vocabulary": "schema.org",
+          "imported_version": "26.0",
+          "imported_definition_digest": "sha256:db1d81b049f985e47fca5e672c267134b27633266476ce7551240c66c1606c7e",
+          "imported_local_role": "class",
+          "semantics_digest": "sha256:33b755f82eaf7db2fa79c9198c0a3e8e3ad11118ce73ac5f8bd12dad07af4c83",
+          "polarity_text": "Term imported and bound in declared seam layer.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "import_seal": "tbiimp:2d955dc21155960a85b2f06e3a7bcadfa0d7e89db40de94c2dc0437a6df85d78"
+        },
+        {
+          "schema": "compose_core.tbi_import/1",
+          "import_id": "imp-pl-term-person",
+          "basket_id": "bsk-a-complete",
+          "term_id": "term-person",
+          "target_layer": "plugin",
+          "target_model_id": "model-plugin-1",
+          "import_seq": 2,
+          "parent_import_id": "imp-sa-term-person",
+          "pass_kind": "initial",
+          "status": "imported",
+          "imported_term": "Person",
+          "imported_iri": "https://schema.org/Person",
+          "imported_vocabulary": "schema.org",
+          "imported_version": "26.0",
+          "imported_definition_digest": "sha256:db1d81b049f985e47fca5e672c267134b27633266476ce7551240c66c1606c7e",
+          "imported_local_role": "class",
+          "semantics_digest": "sha256:33b755f82eaf7db2fa79c9198c0a3e8e3ad11118ce73ac5f8bd12dad07af4c83",
+          "polarity_text": "Term imported and bound in declared seam layer.",
+          "recorded_at_utc": "2026-12-29T18:40:00Z",
+          "expected_present": true,
+          "import_seal": "tbiimp:1ef3492695930ef13fda3560b579ebedde7d47379fdc575e2a6308c608d214d7"
+        },
+        {
+          "schema": "compose_core.tbi_import/1",
+          "import_id": "imp-sa-term-agent",
+          "basket_id": "bsk-a-complete",
+          "term_id": "term-agent",
+          "target_layer": "standalone",
+          "target_model_id": "model-standalone-1",
+          "import_seq": 3,
+          "parent_import_id": null,
+          "pass_kind": "initial",
+          "status": "imported",
+          "imported_term": "Agent",
+          "imported_iri": "http://www.w3.org/ns/prov#Agent",
+          "imported_vocabulary": "prov-o",
+          "imported_version": "1.0",
+          "imported_definition_digest": "sha256:cba1c9f4466d9509d3078f3d406c5726a087237c648a8231396b0013c40a16d6",
+          "imported_local_role": "class",
+          "semantics_digest": "sha256:f186e98e88f27e335876d7715c1f5f265fcfb1b7ee1cf451cae0000e7ee55462",
+          "polarity_text": "Term imported and bound in declared seam layer.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "import_seal": "tbiimp:ae6a2bd9c6d970016fc80b7251548f4e901b6e90dc8a774bebabcd82c8c0a6e6"
+        },
+        {
+          "schema": "compose_core.tbi_import/1",
+          "import_id": "imp-pl-term-agent",
+          "basket_id": "bsk-a-complete",
+          "term_id": "term-agent",
+          "target_layer": "plugin",
+          "target_model_id": "model-plugin-1",
+          "import_seq": 4,
+          "parent_import_id": "imp-sa-term-agent",
+          "pass_kind": "initial",
+          "status": "imported",
+          "imported_term": "Agent",
+          "imported_iri": "http://www.w3.org/ns/prov#Agent",
+          "imported_vocabulary": "prov-o",
+          "imported_version": "1.0",
+          "imported_definition_digest": "sha256:cba1c9f4466d9509d3078f3d406c5726a087237c648a8231396b0013c40a16d6",
+          "imported_local_role": "class",
+          "semantics_digest": "sha256:f186e98e88f27e335876d7715c1f5f265fcfb1b7ee1cf451cae0000e7ee55462",
+          "polarity_text": "Term imported and bound in declared seam layer.",
+          "recorded_at_utc": "2026-12-29T18:40:00Z",
+          "expected_present": true,
+          "import_seal": "tbiimp:96a49e217848a700dbb4cb458381960b9354e29f833eb4e29580630b887398ee"
+        }
+      ],
+      "rejected_candidates": [],
+      "round_trip_exports": [
+        {
+          "schema": "compose_core.tbi_round_trip/1",
+          "export_id": "rt-term-person",
+          "basket_id": "bsk-a-complete",
+          "term_id": "term-person",
+          "import_id": "imp-pl-term-person",
+          "exported_term": "Person",
+          "exported_iri": "https://schema.org/Person",
+          "exported_vocabulary": "schema.org",
+          "exported_version": "26.0",
+          "exported_definition_digest": "sha256:db1d81b049f985e47fca5e672c267134b27633266476ce7551240c66c1606c7e",
+          "exported_local_role": "class",
+          "exported_semantics_digest": "sha256:33b755f82eaf7db2fa79c9198c0a3e8e3ad11118ce73ac5f8bd12dad07af4c83",
+          "round_trip_status": "identical",
+          "diff_fields": [],
+          "reason_text": "Round-trip re-export semantics identical and verified.",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "export_seal": "tbirt:f802ab87c8d30deb70bffff1106f696b823dbd2e49e203a527140088f85046e1"
+        },
+        {
+          "schema": "compose_core.tbi_round_trip/1",
+          "export_id": "rt-term-agent",
+          "basket_id": "bsk-a-complete",
+          "term_id": "term-agent",
+          "import_id": "imp-pl-term-agent",
+          "exported_term": "Agent",
+          "exported_iri": "http://www.w3.org/ns/prov#Agent",
+          "exported_vocabulary": "prov-o",
+          "exported_version": "1.0",
+          "exported_definition_digest": "sha256:cba1c9f4466d9509d3078f3d406c5726a087237c648a8231396b0013c40a16d6",
+          "exported_local_role": "class",
+          "exported_semantics_digest": "sha256:f186e98e88f27e335876d7715c1f5f265fcfb1b7ee1cf451cae0000e7ee55462",
+          "round_trip_status": "identical",
+          "diff_fields": [],
+          "reason_text": "Round-trip re-export semantics identical and verified.",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "export_seal": "tbirt:7c7fccefe2988c2a6b07ab43199d7e461f16d9d79d9a3ee65443bf594eb80e31"
+        }
+      ],
+      "basket": {
+        "schema": "compose_core.tbi_basket/1",
+        "basket_id": "bsk-a-complete",
+        "term_ids": [
+          "term-agent",
+          "term-person"
+        ],
+        "source_description_digest": "sha256:ebe3c8d710fefcae50178ecdf1e1373e814bcef5c6f010a10a85f9d9249a0a64",
+        "basket_digest": "sha256:65cc75f69a3c0759b983d2ec40fb3d2e53f72b11f4a45be5d5d24e237ab0eed9",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "basket_seal": "tbibsk:3d35b49c8e06cbf1072b0b86b6ba3b153e52ddc97c29de11382afed03e3d894f"
+      },
+      "inventory": {
+        "schema": "compose_core.tbi_inventory/1",
+        "inventory_id": "inv-1",
+        "basket_id": "bsk-a-complete",
+        "inventory_label": null,
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "expected_term_ids": [
+          "term-agent",
+          "term-person"
+        ],
+        "expected_vocabulary_ids": [
+          "voc-prov",
+          "voc-schema"
+        ],
+        "expected_version_ids": [
+          "ver-prov-1",
+          "ver-schema-26"
+        ],
+        "expected_digest_ids": [
+          "dig-term-agent",
+          "dig-term-person"
+        ],
+        "expected_provenance_ids": [
+          "prv-term-agent",
+          "prv-term-person"
+        ],
+        "expected_role_ids": [
+          "rol-term-agent",
+          "rol-term-person"
+        ],
+        "expected_conflict_ids": [],
+        "expected_import_ids": [
+          "imp-pl-term-agent",
+          "imp-pl-term-person",
+          "imp-sa-term-agent",
+          "imp-sa-term-person"
+        ],
+        "expected_rc_ids": [],
+        "expected_round_trip_ids": [
+          "rt-term-agent",
+          "rt-term-person"
+        ],
+        "declared_term_count": 2,
+        "declared_vocabulary_count": 2,
+        "declared_version_count": 2,
+        "declared_digest_count": 2,
+        "declared_provenance_count": 2,
+        "declared_role_count": 2,
+        "declared_conflict_count": 0,
+        "declared_import_count": 4,
+        "declared_rc_count": 0,
+        "declared_round_trip_count": 2,
+        "expected_basket_denominator": 2,
+        "inventory_seal": "tbiinv:55b3ce3a2b9a8a5042ee16fd7ae419dd80c9b07578fbfc0dfccad0b9920b46f2"
+      }
+    },
+    {
+      "basket_id": "bsk-b-idempotent-reimport",
+      "surface": "model_gateway",
+      "ontology_record_kind": "ontology_data",
+      "rule_ids": [
+        "rule-edge-1"
+      ],
+      "source_description": {
+        "schema": "compose_core.tbi_source_description/1",
+        "description_id": "src-1",
+        "basket_id": "bsk-b-idempotent-reimport",
+        "description_text": "Collected domain terms for portable model import seam.",
+        "description_digest": "sha256:ebe3c8d710fefcae50178ecdf1e1373e814bcef5c6f010a10a85f9d9249a0a64",
+        "ontology_record_kind": "ontology_data",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "description_seal": "tbisrc:12dd42d16efa88336483f4ef5060c4e56bbe1f6464456601bed4c4d02aff1b2e"
+      },
+      "basket_terms": [
+        {
+          "schema": "compose_core.tbi_term/1",
+          "term_id": "term-person",
+          "basket_id": "bsk-b-idempotent-reimport",
+          "term": "Person",
+          "iri": "https://schema.org/Person",
+          "vocabulary": "schema.org",
+          "version": "26.0",
+          "definition": "A human individual represented in domain records.",
+          "definition_digest": "sha256:db1d81b049f985e47fca5e672c267134b27633266476ce7551240c66c1606c7e",
+          "picked_by": "Subject-1",
+          "picked_at_utc": "2026-12-29T18:30:00Z",
+          "source_span": "page-1 span-a",
+          "intended_local_role": "class",
+          "import_disposition": "importable",
+          "polarity_text": "Collected basket term verified and bound to declared source description.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "term_seal": "tbitrm:9ea7799caac4fa1626818dc6113ddb1563abc020094c7afe87bb93cb9d40c12a"
+        },
+        {
+          "schema": "compose_core.tbi_term/1",
+          "term_id": "term-agent",
+          "basket_id": "bsk-b-idempotent-reimport",
+          "term": "Agent",
+          "iri": "http://www.w3.org/ns/prov#Agent",
+          "vocabulary": "prov-o",
+          "version": "1.0",
+          "definition": "An entity capable of performing bounded domain actions.",
+          "definition_digest": "sha256:cba1c9f4466d9509d3078f3d406c5726a087237c648a8231396b0013c40a16d6",
+          "picked_by": "Subject-1",
+          "picked_at_utc": "2026-12-29T18:30:00Z",
+          "source_span": "page-1 span-b",
+          "intended_local_role": "class",
+          "import_disposition": "importable",
+          "polarity_text": "Collected basket term verified and bound to declared source description.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "term_seal": "tbitrm:940152b32f67fdbd4fd5bc594bce9ca539981b86ceb133d1026522be8cb8c2af"
+        }
+      ],
+      "source_vocabularies": [
+        {
+          "schema": "compose_core.tbi_vocabulary/1",
+          "vocabulary_id": "voc-schema",
+          "basket_id": "bsk-b-idempotent-reimport",
+          "vocabulary": "schema.org",
+          "namespace_iri": "https://schema.org/",
+          "term_ids": [
+            "term-person"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "vocabulary_seal": "tbivoc:470cb4c72ddc63572ff6735b7cc8e1fc42842ba61afe842f8ecfcf128ce863fc"
+        },
+        {
+          "schema": "compose_core.tbi_vocabulary/1",
+          "vocabulary_id": "voc-prov",
+          "basket_id": "bsk-b-idempotent-reimport",
+          "vocabulary": "prov-o",
+          "namespace_iri": "http://www.w3.org/ns/prov#",
+          "term_ids": [
+            "term-agent"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "vocabulary_seal": "tbivoc:381873dd7d72824206e966fc84003ff5f4cd7a3f59bbde8e72e8363c7b130c0e"
+        }
+      ],
+      "vocabulary_versions": [
+        {
+          "schema": "compose_core.tbi_vocabulary_version/1",
+          "version_id": "ver-schema-26",
+          "basket_id": "bsk-b-idempotent-reimport",
+          "vocabulary": "schema.org",
+          "version": "26.0",
+          "term_ids": [
+            "term-person"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "version_seal": "tbiver:0e9f35e3be99bf2fa5f40578c507de524609f1a339669297740a230162149fc3"
+        },
+        {
+          "schema": "compose_core.tbi_vocabulary_version/1",
+          "version_id": "ver-prov-1",
+          "basket_id": "bsk-b-idempotent-reimport",
+          "vocabulary": "prov-o",
+          "version": "1.0",
+          "term_ids": [
+            "term-agent"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "version_seal": "tbiver:492d8ceb3cd400a3704e67894f1ef11134c93fd28c09fd9dda5f7963a51fd44e"
+        }
+      ],
+      "definition_digests": [
+        {
+          "schema": "compose_core.tbi_definition_digest/1",
+          "digest_id": "dig-term-person",
+          "basket_id": "bsk-b-idempotent-reimport",
+          "term_id": "term-person",
+          "definition_digest": "sha256:db1d81b049f985e47fca5e672c267134b27633266476ce7551240c66c1606c7e",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "digest_seal": "tbidig:72f062f0b06b9a47f20d204b0c5450239bf261a1c96562f9ae9b1da6d831bff4"
+        },
+        {
+          "schema": "compose_core.tbi_definition_digest/1",
+          "digest_id": "dig-term-agent",
+          "basket_id": "bsk-b-idempotent-reimport",
+          "term_id": "term-agent",
+          "definition_digest": "sha256:cba1c9f4466d9509d3078f3d406c5726a087237c648a8231396b0013c40a16d6",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "digest_seal": "tbidig:0d6887cf66a1d52413f8f11459afe4ba5c55f69296a13799509449acae3dc840"
+        }
+      ],
+      "provenance_records": [
+        {
+          "schema": "compose_core.tbi_provenance/1",
+          "provenance_id": "prv-term-person",
+          "basket_id": "bsk-b-idempotent-reimport",
+          "term_id": "term-person",
+          "picked_by": "Subject-1",
+          "picked_at_utc": "2026-12-29T18:30:00Z",
+          "source_span": "page-1 span-a",
+          "polarity_text": "Provenance recorded and verified for collected basket term.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "provenance_seal": "tbiprv:d76bffceea9fa8b0e64b2fb4bf37c9c91d2d5da1002a2b93a517d6b7dfff186c"
+        },
+        {
+          "schema": "compose_core.tbi_provenance/1",
+          "provenance_id": "prv-term-agent",
+          "basket_id": "bsk-b-idempotent-reimport",
+          "term_id": "term-agent",
+          "picked_by": "Subject-1",
+          "picked_at_utc": "2026-12-29T18:30:00Z",
+          "source_span": "page-1 span-b",
+          "polarity_text": "Provenance recorded and verified for collected basket term.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "provenance_seal": "tbiprv:cc3cbdda8a6cd03b9bc7d7b4b4803a9e25663e10e9720f6bae113748af790b42"
+        }
+      ],
+      "intended_local_roles": [
+        {
+          "schema": "compose_core.tbi_local_role/1",
+          "role_id": "rol-term-person",
+          "basket_id": "bsk-b-idempotent-reimport",
+          "term_id": "term-person",
+          "intended_local_role": "class",
+          "polarity_text": "Intended local role declared and bound to collected basket term.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "role_seal": "tbirol:d21c9c29e0221a1bd87555845d19b115017874bf7514d8cd784f725941cb9732"
+        },
+        {
+          "schema": "compose_core.tbi_local_role/1",
+          "role_id": "rol-term-agent",
+          "basket_id": "bsk-b-idempotent-reimport",
+          "term_id": "term-agent",
+          "intended_local_role": "class",
+          "polarity_text": "Intended local role declared and bound to collected basket term.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "role_seal": "tbirol:5481a116d40cb0c8f1f5ef7b7ff6cf7c385f998d0f7b7097b8677397dc43b335"
+        }
+      ],
+      "conflicts": [],
+      "imports": [
+        {
+          "schema": "compose_core.tbi_import/1",
+          "import_id": "imp-sa-term-person",
+          "basket_id": "bsk-b-idempotent-reimport",
+          "term_id": "term-person",
+          "target_layer": "standalone",
+          "target_model_id": "model-standalone-1",
+          "import_seq": 1,
+          "parent_import_id": null,
+          "pass_kind": "initial",
+          "status": "imported",
+          "imported_term": "Person",
+          "imported_iri": "https://schema.org/Person",
+          "imported_vocabulary": "schema.org",
+          "imported_version": "26.0",
+          "imported_definition_digest": "sha256:db1d81b049f985e47fca5e672c267134b27633266476ce7551240c66c1606c7e",
+          "imported_local_role": "class",
+          "semantics_digest": "sha256:33b755f82eaf7db2fa79c9198c0a3e8e3ad11118ce73ac5f8bd12dad07af4c83",
+          "polarity_text": "Term imported and bound in declared seam layer.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "import_seal": "tbiimp:d7a0f6e8e074d9b52e93d247e5f64738efdc7feb3cdafd534c2df1bb20e2f971"
+        },
+        {
+          "schema": "compose_core.tbi_import/1",
+          "import_id": "imp-pl-term-person",
+          "basket_id": "bsk-b-idempotent-reimport",
+          "term_id": "term-person",
+          "target_layer": "plugin",
+          "target_model_id": "model-plugin-1",
+          "import_seq": 2,
+          "parent_import_id": "imp-sa-term-person",
+          "pass_kind": "initial",
+          "status": "imported",
+          "imported_term": "Person",
+          "imported_iri": "https://schema.org/Person",
+          "imported_vocabulary": "schema.org",
+          "imported_version": "26.0",
+          "imported_definition_digest": "sha256:db1d81b049f985e47fca5e672c267134b27633266476ce7551240c66c1606c7e",
+          "imported_local_role": "class",
+          "semantics_digest": "sha256:33b755f82eaf7db2fa79c9198c0a3e8e3ad11118ce73ac5f8bd12dad07af4c83",
+          "polarity_text": "Term imported and bound in declared seam layer.",
+          "recorded_at_utc": "2026-12-29T18:40:00Z",
+          "expected_present": true,
+          "import_seal": "tbiimp:e814dadb462fd13d74f1dd4a4135f8478651379eca47016e526f675abffc7df8"
+        },
+        {
+          "schema": "compose_core.tbi_import/1",
+          "import_id": "imp-sa-term-agent",
+          "basket_id": "bsk-b-idempotent-reimport",
+          "term_id": "term-agent",
+          "target_layer": "standalone",
+          "target_model_id": "model-standalone-1",
+          "import_seq": 3,
+          "parent_import_id": null,
+          "pass_kind": "initial",
+          "status": "imported",
+          "imported_term": "Agent",
+          "imported_iri": "http://www.w3.org/ns/prov#Agent",
+          "imported_vocabulary": "prov-o",
+          "imported_version": "1.0",
+          "imported_definition_digest": "sha256:cba1c9f4466d9509d3078f3d406c5726a087237c648a8231396b0013c40a16d6",
+          "imported_local_role": "class",
+          "semantics_digest": "sha256:f186e98e88f27e335876d7715c1f5f265fcfb1b7ee1cf451cae0000e7ee55462",
+          "polarity_text": "Term imported and bound in declared seam layer.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "import_seal": "tbiimp:3b997d4d6a0863fcc52f341acb8b025075df167215d5a0116e7568ed3e45d6de"
+        },
+        {
+          "schema": "compose_core.tbi_import/1",
+          "import_id": "imp-pl-term-agent",
+          "basket_id": "bsk-b-idempotent-reimport",
+          "term_id": "term-agent",
+          "target_layer": "plugin",
+          "target_model_id": "model-plugin-1",
+          "import_seq": 4,
+          "parent_import_id": "imp-sa-term-agent",
+          "pass_kind": "initial",
+          "status": "imported",
+          "imported_term": "Agent",
+          "imported_iri": "http://www.w3.org/ns/prov#Agent",
+          "imported_vocabulary": "prov-o",
+          "imported_version": "1.0",
+          "imported_definition_digest": "sha256:cba1c9f4466d9509d3078f3d406c5726a087237c648a8231396b0013c40a16d6",
+          "imported_local_role": "class",
+          "semantics_digest": "sha256:f186e98e88f27e335876d7715c1f5f265fcfb1b7ee1cf451cae0000e7ee55462",
+          "polarity_text": "Term imported and bound in declared seam layer.",
+          "recorded_at_utc": "2026-12-29T18:40:00Z",
+          "expected_present": true,
+          "import_seal": "tbiimp:1ad7639e7f13d7b9cfad0b974e4021a1cba2a46225b4b7efab10e91b3d614c6b"
+        },
+        {
+          "schema": "compose_core.tbi_import/1",
+          "import_id": "imp-re-person",
+          "basket_id": "bsk-b-idempotent-reimport",
+          "term_id": "term-person",
+          "target_layer": "standalone",
+          "target_model_id": "model-standalone-1",
+          "import_seq": 10,
+          "parent_import_id": "imp-sa-term-person",
+          "pass_kind": "reimport",
+          "status": "idempotent_noop",
+          "imported_term": "Person",
+          "imported_iri": "https://schema.org/Person",
+          "imported_vocabulary": "schema.org",
+          "imported_version": "26.0",
+          "imported_definition_digest": "sha256:db1d81b049f985e47fca5e672c267134b27633266476ce7551240c66c1606c7e",
+          "imported_local_role": "class",
+          "semantics_digest": "sha256:33b755f82eaf7db2fa79c9198c0a3e8e3ad11118ce73ac5f8bd12dad07af4c83",
+          "polarity_text": "Term imported and bound in declared seam layer.",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "import_seal": "tbiimp:8829486df2e8a5547d2a1f0d4d189da0ed757670b836a9dffb7aef4c19d22cf6"
+        }
+      ],
+      "rejected_candidates": [],
+      "round_trip_exports": [
+        {
+          "schema": "compose_core.tbi_round_trip/1",
+          "export_id": "rt-term-person",
+          "basket_id": "bsk-b-idempotent-reimport",
+          "term_id": "term-person",
+          "import_id": "imp-pl-term-person",
+          "exported_term": "Person",
+          "exported_iri": "https://schema.org/Person",
+          "exported_vocabulary": "schema.org",
+          "exported_version": "26.0",
+          "exported_definition_digest": "sha256:db1d81b049f985e47fca5e672c267134b27633266476ce7551240c66c1606c7e",
+          "exported_local_role": "class",
+          "exported_semantics_digest": "sha256:33b755f82eaf7db2fa79c9198c0a3e8e3ad11118ce73ac5f8bd12dad07af4c83",
+          "round_trip_status": "identical",
+          "diff_fields": [],
+          "reason_text": "Round-trip re-export semantics identical and verified.",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "export_seal": "tbirt:2c6e2939a500ac40756da277c8205b6281057d5a1b3eaf0d82eaad058be156ba"
+        },
+        {
+          "schema": "compose_core.tbi_round_trip/1",
+          "export_id": "rt-term-agent",
+          "basket_id": "bsk-b-idempotent-reimport",
+          "term_id": "term-agent",
+          "import_id": "imp-pl-term-agent",
+          "exported_term": "Agent",
+          "exported_iri": "http://www.w3.org/ns/prov#Agent",
+          "exported_vocabulary": "prov-o",
+          "exported_version": "1.0",
+          "exported_definition_digest": "sha256:cba1c9f4466d9509d3078f3d406c5726a087237c648a8231396b0013c40a16d6",
+          "exported_local_role": "class",
+          "exported_semantics_digest": "sha256:f186e98e88f27e335876d7715c1f5f265fcfb1b7ee1cf451cae0000e7ee55462",
+          "round_trip_status": "identical",
+          "diff_fields": [],
+          "reason_text": "Round-trip re-export semantics identical and verified.",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "export_seal": "tbirt:ff4d760ae2ef41348b3f7a6a25358f8e4a5ff71d79ae9f7b8a0a2286e4f8b070"
+        }
+      ],
+      "basket": {
+        "schema": "compose_core.tbi_basket/1",
+        "basket_id": "bsk-b-idempotent-reimport",
+        "term_ids": [
+          "term-agent",
+          "term-person"
+        ],
+        "source_description_digest": "sha256:ebe3c8d710fefcae50178ecdf1e1373e814bcef5c6f010a10a85f9d9249a0a64",
+        "basket_digest": "sha256:947b2a1681efaf4f1a3ee0ed9dfb7b28b99a9289c89676737d93b043544ca376",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "basket_seal": "tbibsk:e595a62564c5fc077b6ccd74d26a7e485f731ca61383614db1fb4d5aa2571f17"
+      },
+      "inventory": {
+        "schema": "compose_core.tbi_inventory/1",
+        "inventory_id": "inv-1",
+        "basket_id": "bsk-b-idempotent-reimport",
+        "inventory_label": null,
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "expected_term_ids": [
+          "term-agent",
+          "term-person"
+        ],
+        "expected_vocabulary_ids": [
+          "voc-prov",
+          "voc-schema"
+        ],
+        "expected_version_ids": [
+          "ver-prov-1",
+          "ver-schema-26"
+        ],
+        "expected_digest_ids": [
+          "dig-term-agent",
+          "dig-term-person"
+        ],
+        "expected_provenance_ids": [
+          "prv-term-agent",
+          "prv-term-person"
+        ],
+        "expected_role_ids": [
+          "rol-term-agent",
+          "rol-term-person"
+        ],
+        "expected_conflict_ids": [],
+        "expected_import_ids": [
+          "imp-pl-term-agent",
+          "imp-pl-term-person",
+          "imp-re-person",
+          "imp-sa-term-agent",
+          "imp-sa-term-person"
+        ],
+        "expected_rc_ids": [],
+        "expected_round_trip_ids": [
+          "rt-term-agent",
+          "rt-term-person"
+        ],
+        "declared_term_count": 2,
+        "declared_vocabulary_count": 2,
+        "declared_version_count": 2,
+        "declared_digest_count": 2,
+        "declared_provenance_count": 2,
+        "declared_role_count": 2,
+        "declared_conflict_count": 0,
+        "declared_import_count": 5,
+        "declared_rc_count": 0,
+        "declared_round_trip_count": 2,
+        "expected_basket_denominator": 2,
+        "inventory_seal": "tbiinv:48f7eb6840f189d4822f174c142b62439b88c3c71dda116680869724224ddb7c"
+      }
+    },
+    {
+      "basket_id": "bsk-c-partial-conflict",
+      "surface": "portal_hub",
+      "ontology_record_kind": "ontology_data",
+      "rule_ids": [
+        "rule-edge-1"
+      ],
+      "source_description": {
+        "schema": "compose_core.tbi_source_description/1",
+        "description_id": "src-1",
+        "basket_id": "bsk-c-partial-conflict",
+        "description_text": "Collected domain terms for portable model import seam.",
+        "description_digest": "sha256:ebe3c8d710fefcae50178ecdf1e1373e814bcef5c6f010a10a85f9d9249a0a64",
+        "ontology_record_kind": "ontology_data",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "description_seal": "tbisrc:906a766b831409510f99d0fc85e0ad94cc8a4e6d42eecccb42adfdab75c8b17e"
+      },
+      "basket_terms": [
+        {
+          "schema": "compose_core.tbi_term/1",
+          "term_id": "term-person",
+          "basket_id": "bsk-c-partial-conflict",
+          "term": "Person",
+          "iri": "https://schema.org/Person",
+          "vocabulary": "schema.org",
+          "version": "26.0",
+          "definition": "A human individual represented in domain records.",
+          "definition_digest": "sha256:db1d81b049f985e47fca5e672c267134b27633266476ce7551240c66c1606c7e",
+          "picked_by": "Subject-1",
+          "picked_at_utc": "2026-12-29T18:30:00Z",
+          "source_span": "page-1 span-a",
+          "intended_local_role": "class",
+          "import_disposition": "importable",
+          "polarity_text": "Collected basket term verified and bound to declared source description.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "term_seal": "tbitrm:407b32422d5ca368f69d98260574199913538981933dc205c3a977d0826a917e"
+        },
+        {
+          "schema": "compose_core.tbi_term/1",
+          "term_id": "term-agent",
+          "basket_id": "bsk-c-partial-conflict",
+          "term": "Agent",
+          "iri": "http://www.w3.org/ns/prov#Agent",
+          "vocabulary": "prov-o",
+          "version": "1.0",
+          "definition": "An entity capable of performing bounded domain actions.",
+          "definition_digest": "sha256:cba1c9f4466d9509d3078f3d406c5726a087237c648a8231396b0013c40a16d6",
+          "picked_by": "Subject-1",
+          "picked_at_utc": "2026-12-29T18:30:00Z",
+          "source_span": "page-1 span-b",
+          "intended_local_role": "class",
+          "import_disposition": "conflict",
+          "polarity_text": "Collected basket term verified and bound to declared source description.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "term_seal": "tbitrm:98403a12fb2d84f39e683688dbaa04dc5c8ee23778d00a3557d9a23acc36a90c"
+        }
+      ],
+      "source_vocabularies": [
+        {
+          "schema": "compose_core.tbi_vocabulary/1",
+          "vocabulary_id": "voc-schema",
+          "basket_id": "bsk-c-partial-conflict",
+          "vocabulary": "schema.org",
+          "namespace_iri": "https://schema.org/",
+          "term_ids": [
+            "term-person"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "vocabulary_seal": "tbivoc:002c9796265487788c6be910715af0c82c5612a77f99a4300cb5684e865b84f3"
+        },
+        {
+          "schema": "compose_core.tbi_vocabulary/1",
+          "vocabulary_id": "voc-prov",
+          "basket_id": "bsk-c-partial-conflict",
+          "vocabulary": "prov-o",
+          "namespace_iri": "http://www.w3.org/ns/prov#",
+          "term_ids": [
+            "term-agent"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "vocabulary_seal": "tbivoc:a06deeb9f5a7fa826836a8c41776a4e712dd3b371b4e93e60262cc2ed6a9ea9b"
+        }
+      ],
+      "vocabulary_versions": [
+        {
+          "schema": "compose_core.tbi_vocabulary_version/1",
+          "version_id": "ver-schema-26",
+          "basket_id": "bsk-c-partial-conflict",
+          "vocabulary": "schema.org",
+          "version": "26.0",
+          "term_ids": [
+            "term-person"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "version_seal": "tbiver:5a55c96893290b8062c26b1b4f54987df1c7ce18c2e728763e6222a6e5f05ada"
+        },
+        {
+          "schema": "compose_core.tbi_vocabulary_version/1",
+          "version_id": "ver-prov-1",
+          "basket_id": "bsk-c-partial-conflict",
+          "vocabulary": "prov-o",
+          "version": "1.0",
+          "term_ids": [
+            "term-agent"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "version_seal": "tbiver:dadc5a617dd7a1909209edddbb7437e52c507d944f507dd5656489ffb4a79a8f"
+        }
+      ],
+      "definition_digests": [
+        {
+          "schema": "compose_core.tbi_definition_digest/1",
+          "digest_id": "dig-term-person",
+          "basket_id": "bsk-c-partial-conflict",
+          "term_id": "term-person",
+          "definition_digest": "sha256:db1d81b049f985e47fca5e672c267134b27633266476ce7551240c66c1606c7e",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "digest_seal": "tbidig:21bda5e5bcbecff6b7abf21ac912b56f22d049ac00775f3e114772c3fa8dc998"
+        },
+        {
+          "schema": "compose_core.tbi_definition_digest/1",
+          "digest_id": "dig-term-agent",
+          "basket_id": "bsk-c-partial-conflict",
+          "term_id": "term-agent",
+          "definition_digest": "sha256:cba1c9f4466d9509d3078f3d406c5726a087237c648a8231396b0013c40a16d6",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "digest_seal": "tbidig:51039434c2666d9c1438522259549a28648ac717f658f9b786c9b0992b322315"
+        }
+      ],
+      "provenance_records": [
+        {
+          "schema": "compose_core.tbi_provenance/1",
+          "provenance_id": "prv-term-person",
+          "basket_id": "bsk-c-partial-conflict",
+          "term_id": "term-person",
+          "picked_by": "Subject-1",
+          "picked_at_utc": "2026-12-29T18:30:00Z",
+          "source_span": "page-1 span-a",
+          "polarity_text": "Provenance recorded and verified for collected basket term.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "provenance_seal": "tbiprv:835dfae9c40b4927dc58a22f8f13c7b64ba322a20dafc4e9cdd1327cc36d1db5"
+        },
+        {
+          "schema": "compose_core.tbi_provenance/1",
+          "provenance_id": "prv-term-agent",
+          "basket_id": "bsk-c-partial-conflict",
+          "term_id": "term-agent",
+          "picked_by": "Subject-1",
+          "picked_at_utc": "2026-12-29T18:30:00Z",
+          "source_span": "page-1 span-b",
+          "polarity_text": "Provenance recorded and verified for collected basket term.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "provenance_seal": "tbiprv:9dba5eb2f50e2d7c06a01a88e253eb592764d77d7797abd0bb238c01a5a8d828"
+        }
+      ],
+      "intended_local_roles": [
+        {
+          "schema": "compose_core.tbi_local_role/1",
+          "role_id": "rol-term-person",
+          "basket_id": "bsk-c-partial-conflict",
+          "term_id": "term-person",
+          "intended_local_role": "class",
+          "polarity_text": "Intended local role declared and bound to collected basket term.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "role_seal": "tbirol:f22e834077183c2ac8ec43702823d14caf4ec2630ca6bdeeaf8dfbab848523a7"
+        },
+        {
+          "schema": "compose_core.tbi_local_role/1",
+          "role_id": "rol-term-agent",
+          "basket_id": "bsk-c-partial-conflict",
+          "term_id": "term-agent",
+          "intended_local_role": "class",
+          "polarity_text": "Intended local role declared and bound to collected basket term.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "role_seal": "tbirol:eb91e746a82eaec80d01202d2b4faacd5b4a5fea756396d10bcc06db7a9b64ac"
+        }
+      ],
+      "conflicts": [
+        {
+          "schema": "compose_core.tbi_conflict/1",
+          "conflict_id": "con-1",
+          "basket_id": "bsk-c-partial-conflict",
+          "incoming_term_id": "term-agent",
+          "existing_term_id": "term-person",
+          "conflict_kind": "definition_mismatch",
+          "resolution_status": "named_not_overwritten",
+          "reason_text": "Conflict named for incoming term and preserved for review.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "conflict_seal": "tbicon:888132aa550a10fc7d6912153b7a5e634edb012a14e2c301761c474abfbb6850"
+        }
+      ],
+      "imports": [
+        {
+          "schema": "compose_core.tbi_import/1",
+          "import_id": "imp-sa-term-person",
+          "basket_id": "bsk-c-partial-conflict",
+          "term_id": "term-person",
+          "target_layer": "standalone",
+          "target_model_id": "model-standalone-1",
+          "import_seq": 1,
+          "parent_import_id": null,
+          "pass_kind": "initial",
+          "status": "imported",
+          "imported_term": "Person",
+          "imported_iri": "https://schema.org/Person",
+          "imported_vocabulary": "schema.org",
+          "imported_version": "26.0",
+          "imported_definition_digest": "sha256:db1d81b049f985e47fca5e672c267134b27633266476ce7551240c66c1606c7e",
+          "imported_local_role": "class",
+          "semantics_digest": "sha256:33b755f82eaf7db2fa79c9198c0a3e8e3ad11118ce73ac5f8bd12dad07af4c83",
+          "polarity_text": "Term imported and bound in declared seam layer.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "import_seal": "tbiimp:acce8b5694bf44534ca405f2f587003233c6dbec45352db155a516f5b77c7c1b"
+        },
+        {
+          "schema": "compose_core.tbi_import/1",
+          "import_id": "imp-pl-term-person",
+          "basket_id": "bsk-c-partial-conflict",
+          "term_id": "term-person",
+          "target_layer": "plugin",
+          "target_model_id": "model-plugin-1",
+          "import_seq": 2,
+          "parent_import_id": "imp-sa-term-person",
+          "pass_kind": "initial",
+          "status": "imported",
+          "imported_term": "Person",
+          "imported_iri": "https://schema.org/Person",
+          "imported_vocabulary": "schema.org",
+          "imported_version": "26.0",
+          "imported_definition_digest": "sha256:db1d81b049f985e47fca5e672c267134b27633266476ce7551240c66c1606c7e",
+          "imported_local_role": "class",
+          "semantics_digest": "sha256:33b755f82eaf7db2fa79c9198c0a3e8e3ad11118ce73ac5f8bd12dad07af4c83",
+          "polarity_text": "Term imported and bound in declared seam layer.",
+          "recorded_at_utc": "2026-12-29T18:40:00Z",
+          "expected_present": true,
+          "import_seal": "tbiimp:705e8c37849430ca37976bb54e7bde10a51f2ca338a7ce61b916a3b1556f0b19"
+        }
+      ],
+      "rejected_candidates": [],
+      "round_trip_exports": [
+        {
+          "schema": "compose_core.tbi_round_trip/1",
+          "export_id": "rt-term-person",
+          "basket_id": "bsk-c-partial-conflict",
+          "term_id": "term-person",
+          "import_id": "imp-pl-term-person",
+          "exported_term": "Person",
+          "exported_iri": "https://schema.org/Person",
+          "exported_vocabulary": "schema.org",
+          "exported_version": "26.0",
+          "exported_definition_digest": "sha256:db1d81b049f985e47fca5e672c267134b27633266476ce7551240c66c1606c7e",
+          "exported_local_role": "class",
+          "exported_semantics_digest": "sha256:33b755f82eaf7db2fa79c9198c0a3e8e3ad11118ce73ac5f8bd12dad07af4c83",
+          "round_trip_status": "identical",
+          "diff_fields": [],
+          "reason_text": "Round-trip re-export semantics identical and verified.",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "export_seal": "tbirt:86de4ac409af7aa21a1950a71bf1f8a15d0189796d374d76a2cb69c058d50fcd"
+        }
+      ],
+      "basket": {
+        "schema": "compose_core.tbi_basket/1",
+        "basket_id": "bsk-c-partial-conflict",
+        "term_ids": [
+          "term-agent",
+          "term-person"
+        ],
+        "source_description_digest": "sha256:ebe3c8d710fefcae50178ecdf1e1373e814bcef5c6f010a10a85f9d9249a0a64",
+        "basket_digest": "sha256:146af853b43d5b2fd352a8891a681c2e2c13535c940542ac839726578cab560d",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "basket_seal": "tbibsk:7510a466f8145b0fb1e7289d30d82be5073e938878305909a29abcc57d7ca3aa"
+      },
+      "inventory": {
+        "schema": "compose_core.tbi_inventory/1",
+        "inventory_id": "inv-1",
+        "basket_id": "bsk-c-partial-conflict",
+        "inventory_label": null,
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "expected_term_ids": [
+          "term-agent",
+          "term-person"
+        ],
+        "expected_vocabulary_ids": [
+          "voc-prov",
+          "voc-schema"
+        ],
+        "expected_version_ids": [
+          "ver-prov-1",
+          "ver-schema-26"
+        ],
+        "expected_digest_ids": [
+          "dig-term-agent",
+          "dig-term-person"
+        ],
+        "expected_provenance_ids": [
+          "prv-term-agent",
+          "prv-term-person"
+        ],
+        "expected_role_ids": [
+          "rol-term-agent",
+          "rol-term-person"
+        ],
+        "expected_conflict_ids": [
+          "con-1"
+        ],
+        "expected_import_ids": [
+          "imp-pl-term-person",
+          "imp-sa-term-person"
+        ],
+        "expected_rc_ids": [],
+        "expected_round_trip_ids": [
+          "rt-term-person"
+        ],
+        "declared_term_count": 2,
+        "declared_vocabulary_count": 2,
+        "declared_version_count": 2,
+        "declared_digest_count": 2,
+        "declared_provenance_count": 2,
+        "declared_role_count": 2,
+        "declared_conflict_count": 1,
+        "declared_import_count": 2,
+        "declared_rc_count": 0,
+        "declared_round_trip_count": 1,
+        "expected_basket_denominator": 2,
+        "inventory_seal": "tbiinv:9c17dece3896fc274c4cf850488a21b63cc1912d0584ba5668da169f666cb556"
+      }
+    },
+    {
+      "basket_id": "bsk-d-unknown-missing-prov",
+      "surface": "model_gateway",
+      "ontology_record_kind": "ontology_data",
+      "rule_ids": [
+        "rule-edge-1"
+      ],
+      "source_description": {
+        "schema": "compose_core.tbi_source_description/1",
+        "description_id": "src-1",
+        "basket_id": "bsk-d-unknown-missing-prov",
+        "description_text": "Collected domain terms for portable model import seam.",
+        "description_digest": "sha256:ebe3c8d710fefcae50178ecdf1e1373e814bcef5c6f010a10a85f9d9249a0a64",
+        "ontology_record_kind": "ontology_data",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "description_seal": "tbisrc:8faced2cde31b840325e2ff83b3c2046e5f89dfa215af29d355b9255c286e5a9"
+      },
+      "basket_terms": [
+        {
+          "schema": "compose_core.tbi_term/1",
+          "term_id": "term-person",
+          "basket_id": "bsk-d-unknown-missing-prov",
+          "term": "Person",
+          "iri": "https://schema.org/Person",
+          "vocabulary": "schema.org",
+          "version": "26.0",
+          "definition": "A human individual represented in domain records.",
+          "definition_digest": "sha256:db1d81b049f985e47fca5e672c267134b27633266476ce7551240c66c1606c7e",
+          "picked_by": "Subject-1",
+          "picked_at_utc": "2026-12-29T18:30:00Z",
+          "source_span": "page-1 span-a",
+          "intended_local_role": "class",
+          "import_disposition": "importable",
+          "polarity_text": "Collected basket term verified and bound to declared source description.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "term_seal": "tbitrm:105f38e5976dae7b5aa0992c1e9fb5e43ca0243ffb3cfee07ed56a86290fac84"
+        },
+        {
+          "schema": "compose_core.tbi_term/1",
+          "term_id": "term-agent",
+          "basket_id": "bsk-d-unknown-missing-prov",
+          "term": "Agent",
+          "iri": "http://www.w3.org/ns/prov#Agent",
+          "vocabulary": "prov-o",
+          "version": "1.0",
+          "definition": "An entity capable of performing bounded domain actions.",
+          "definition_digest": "sha256:cba1c9f4466d9509d3078f3d406c5726a087237c648a8231396b0013c40a16d6",
+          "picked_by": null,
+          "picked_at_utc": null,
+          "source_span": null,
+          "intended_local_role": "class",
+          "import_disposition": "candidate",
+          "polarity_text": "Collected basket term verified and bound to declared source description.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "term_seal": "tbitrm:d9d722360ee430d3252cd51b68da472cf70267b3ef3db75d1a218c06f9b378bd"
+        }
+      ],
+      "source_vocabularies": [
+        {
+          "schema": "compose_core.tbi_vocabulary/1",
+          "vocabulary_id": "voc-schema",
+          "basket_id": "bsk-d-unknown-missing-prov",
+          "vocabulary": "schema.org",
+          "namespace_iri": "https://schema.org/",
+          "term_ids": [
+            "term-person"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "vocabulary_seal": "tbivoc:370649f8be4600e148cfe91938b99b47d3e0de411e2a998adf054301e0a21253"
+        },
+        {
+          "schema": "compose_core.tbi_vocabulary/1",
+          "vocabulary_id": "voc-prov",
+          "basket_id": "bsk-d-unknown-missing-prov",
+          "vocabulary": "prov-o",
+          "namespace_iri": "http://www.w3.org/ns/prov#",
+          "term_ids": [
+            "term-agent"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "vocabulary_seal": "tbivoc:cf03609de400f3ea8b83f608f6b9a219087bb621ce8930390a75984c9b0e1574"
+        }
+      ],
+      "vocabulary_versions": [
+        {
+          "schema": "compose_core.tbi_vocabulary_version/1",
+          "version_id": "ver-schema-26",
+          "basket_id": "bsk-d-unknown-missing-prov",
+          "vocabulary": "schema.org",
+          "version": "26.0",
+          "term_ids": [
+            "term-person"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "version_seal": "tbiver:444db9d8cde8d5118691b821d9250db8bff7c4b66bd6a90413b93179121b7a02"
+        },
+        {
+          "schema": "compose_core.tbi_vocabulary_version/1",
+          "version_id": "ver-prov-1",
+          "basket_id": "bsk-d-unknown-missing-prov",
+          "vocabulary": "prov-o",
+          "version": "1.0",
+          "term_ids": [
+            "term-agent"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "version_seal": "tbiver:6484eff112dc78bfb8d217fd98d3a8b46561a4d0a8c578577ee0152596de07c1"
+        }
+      ],
+      "definition_digests": [
+        {
+          "schema": "compose_core.tbi_definition_digest/1",
+          "digest_id": "dig-term-person",
+          "basket_id": "bsk-d-unknown-missing-prov",
+          "term_id": "term-person",
+          "definition_digest": "sha256:db1d81b049f985e47fca5e672c267134b27633266476ce7551240c66c1606c7e",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "digest_seal": "tbidig:139d9246730eab549f324eebd30d058f9d0cbae0c382e2467b00e55ce1245a34"
+        },
+        {
+          "schema": "compose_core.tbi_definition_digest/1",
+          "digest_id": "dig-term-agent",
+          "basket_id": "bsk-d-unknown-missing-prov",
+          "term_id": "term-agent",
+          "definition_digest": "sha256:cba1c9f4466d9509d3078f3d406c5726a087237c648a8231396b0013c40a16d6",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "digest_seal": "tbidig:ab4adc8fc18312797d138e77722f261ae4302d7f17f85fc45355749ee7d6154f"
+        }
+      ],
+      "provenance_records": [
+        {
+          "schema": "compose_core.tbi_provenance/1",
+          "provenance_id": "prv-term-person",
+          "basket_id": "bsk-d-unknown-missing-prov",
+          "term_id": "term-person",
+          "picked_by": "Subject-1",
+          "picked_at_utc": "2026-12-29T18:30:00Z",
+          "source_span": "page-1 span-a",
+          "polarity_text": "Provenance recorded and verified for collected basket term.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "provenance_seal": "tbiprv:716394601e67b52acc41758d6c58a66564e9cdcaea5549d063ad80d9f93a5dbe"
+        },
+        {
+          "schema": "compose_core.tbi_provenance/1",
+          "provenance_id": "prv-term-agent",
+          "basket_id": "bsk-d-unknown-missing-prov",
+          "term_id": "term-agent",
+          "picked_by": null,
+          "picked_at_utc": null,
+          "source_span": null,
+          "polarity_text": "Provenance recorded and verified for collected basket term.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "provenance_seal": "tbiprv:0c33e9ac6f5dee9088a698d26b1e0611c56cd90a1c62658354ac3f5c9ede6d42"
+        }
+      ],
+      "intended_local_roles": [
+        {
+          "schema": "compose_core.tbi_local_role/1",
+          "role_id": "rol-term-person",
+          "basket_id": "bsk-d-unknown-missing-prov",
+          "term_id": "term-person",
+          "intended_local_role": "class",
+          "polarity_text": "Intended local role declared and bound to collected basket term.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "role_seal": "tbirol:32ff5656980c5a66656391200632ed2b6ddfee3edfdef3c55901e667c0dc7929"
+        },
+        {
+          "schema": "compose_core.tbi_local_role/1",
+          "role_id": "rol-term-agent",
+          "basket_id": "bsk-d-unknown-missing-prov",
+          "term_id": "term-agent",
+          "intended_local_role": "class",
+          "polarity_text": "Intended local role declared and bound to collected basket term.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "role_seal": "tbirol:37274b9cf5b575a1ffc179eaacdb7e44325819c53a83bf09d4387d6680c40d26"
+        }
+      ],
+      "conflicts": [],
+      "imports": [
+        {
+          "schema": "compose_core.tbi_import/1",
+          "import_id": "imp-sa-term-person",
+          "basket_id": "bsk-d-unknown-missing-prov",
+          "term_id": "term-person",
+          "target_layer": "standalone",
+          "target_model_id": "model-standalone-1",
+          "import_seq": 1,
+          "parent_import_id": null,
+          "pass_kind": "initial",
+          "status": "imported",
+          "imported_term": "Person",
+          "imported_iri": "https://schema.org/Person",
+          "imported_vocabulary": "schema.org",
+          "imported_version": "26.0",
+          "imported_definition_digest": "sha256:db1d81b049f985e47fca5e672c267134b27633266476ce7551240c66c1606c7e",
+          "imported_local_role": "class",
+          "semantics_digest": "sha256:33b755f82eaf7db2fa79c9198c0a3e8e3ad11118ce73ac5f8bd12dad07af4c83",
+          "polarity_text": "Term imported and bound in declared seam layer.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "import_seal": "tbiimp:4f0761262369d20612bbc0bdd3692a9b6060dc833e07c354e793f5a8e7cc1b09"
+        },
+        {
+          "schema": "compose_core.tbi_import/1",
+          "import_id": "imp-pl-term-person",
+          "basket_id": "bsk-d-unknown-missing-prov",
+          "term_id": "term-person",
+          "target_layer": "plugin",
+          "target_model_id": "model-plugin-1",
+          "import_seq": 2,
+          "parent_import_id": "imp-sa-term-person",
+          "pass_kind": "initial",
+          "status": "imported",
+          "imported_term": "Person",
+          "imported_iri": "https://schema.org/Person",
+          "imported_vocabulary": "schema.org",
+          "imported_version": "26.0",
+          "imported_definition_digest": "sha256:db1d81b049f985e47fca5e672c267134b27633266476ce7551240c66c1606c7e",
+          "imported_local_role": "class",
+          "semantics_digest": "sha256:33b755f82eaf7db2fa79c9198c0a3e8e3ad11118ce73ac5f8bd12dad07af4c83",
+          "polarity_text": "Term imported and bound in declared seam layer.",
+          "recorded_at_utc": "2026-12-29T18:40:00Z",
+          "expected_present": true,
+          "import_seal": "tbiimp:3b0f0118cc54fcaece13d253f2f6275da5f594264c376b420d352b58c8368202"
+        }
+      ],
+      "rejected_candidates": [
+        {
+          "schema": "compose_core.tbi_rejected_candidate/1",
+          "rc_id": "rc-1",
+          "basket_id": "bsk-d-unknown-missing-prov",
+          "term_id": "term-agent",
+          "status": "candidate",
+          "reason_text": "Collected term candidate missing provenance record.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "rc_seal": "tbirc:bc8fa3318bbd1f73fda7096670396b7f4730614383191fba448da62abda8d93c"
+        }
+      ],
+      "round_trip_exports": [
+        {
+          "schema": "compose_core.tbi_round_trip/1",
+          "export_id": "rt-term-person",
+          "basket_id": "bsk-d-unknown-missing-prov",
+          "term_id": "term-person",
+          "import_id": "imp-pl-term-person",
+          "exported_term": "Person",
+          "exported_iri": "https://schema.org/Person",
+          "exported_vocabulary": "schema.org",
+          "exported_version": "26.0",
+          "exported_definition_digest": "sha256:db1d81b049f985e47fca5e672c267134b27633266476ce7551240c66c1606c7e",
+          "exported_local_role": "class",
+          "exported_semantics_digest": "sha256:33b755f82eaf7db2fa79c9198c0a3e8e3ad11118ce73ac5f8bd12dad07af4c83",
+          "round_trip_status": "identical",
+          "diff_fields": [],
+          "reason_text": "Round-trip re-export semantics identical and verified.",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "export_seal": "tbirt:c10b35b43f27e244556b2c1e5c4a0b8d81d2e503d70f3c0c78bd2c1ebac4e708"
+        }
+      ],
+      "basket": {
+        "schema": "compose_core.tbi_basket/1",
+        "basket_id": "bsk-d-unknown-missing-prov",
+        "term_ids": [
+          "term-agent",
+          "term-person"
+        ],
+        "source_description_digest": "sha256:ebe3c8d710fefcae50178ecdf1e1373e814bcef5c6f010a10a85f9d9249a0a64",
+        "basket_digest": "sha256:20336ead08dfe420ba25e547738e8e610cfcca62f8fa63cc613752a4cefc8896",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "basket_seal": "tbibsk:2f7a44de4c9d332b40a32e9fabcb58c540913f05de03cada398833085da39d7a"
+      },
+      "inventory": {
+        "schema": "compose_core.tbi_inventory/1",
+        "inventory_id": "inv-1",
+        "basket_id": "bsk-d-unknown-missing-prov",
+        "inventory_label": null,
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "expected_term_ids": [
+          "term-agent",
+          "term-person"
+        ],
+        "expected_vocabulary_ids": [
+          "voc-prov",
+          "voc-schema"
+        ],
+        "expected_version_ids": [
+          "ver-prov-1",
+          "ver-schema-26"
+        ],
+        "expected_digest_ids": [
+          "dig-term-agent",
+          "dig-term-person"
+        ],
+        "expected_provenance_ids": [
+          "prv-term-agent",
+          "prv-term-person"
+        ],
+        "expected_role_ids": [
+          "rol-term-agent",
+          "rol-term-person"
+        ],
+        "expected_conflict_ids": [],
+        "expected_import_ids": [
+          "imp-pl-term-person",
+          "imp-sa-term-person"
+        ],
+        "expected_rc_ids": [
+          "rc-1"
+        ],
+        "expected_round_trip_ids": [
+          "rt-term-person"
+        ],
+        "declared_term_count": 2,
+        "declared_vocabulary_count": 2,
+        "declared_version_count": 2,
+        "declared_digest_count": 2,
+        "declared_provenance_count": 2,
+        "declared_role_count": 2,
+        "declared_conflict_count": 0,
+        "declared_import_count": 2,
+        "declared_rc_count": 1,
+        "declared_round_trip_count": 1,
+        "expected_basket_denominator": 2,
+        "inventory_seal": "tbiinv:0b7fb93f26445a9439bdf881e1e0b67fc02c89eb884fa2c286a9accafa868133"
+      }
+    },
+    {
+      "basket_id": "bsk-e-unknown-no-conflicts",
+      "surface": "portal_hub",
+      "ontology_record_kind": "ontology_data",
+      "rule_ids": [],
+      "basket": null,
+      "source_description": null,
+      "inventory": null,
+      "basket_terms": [],
+      "source_vocabularies": [],
+      "vocabulary_versions": [],
+      "definition_digests": [],
+      "provenance_records": [],
+      "intended_local_roles": [],
+      "conflicts": [],
+      "imports": [],
+      "rejected_candidates": [],
+      "round_trip_exports": [],
+      "no_conflicts_claimed": true
+    },
+    {
+      "basket_id": "bsk-f-blocked-tampered-rules-only",
+      "surface": "policy_compile",
+      "ontology_record_kind": "rules_only",
+      "rule_ids": [
+        "rule-edge-1"
+      ],
+      "source_description": {
+        "schema": "compose_core.tbi_source_description/1",
+        "description_id": "src-1",
+        "basket_id": "bsk-f-blocked-tampered-rules-only",
+        "description_text": "Collected domain terms for portable model import seam.",
+        "description_digest": "sha256:ebe3c8d710fefcae50178ecdf1e1373e814bcef5c6f010a10a85f9d9249a0a64",
+        "ontology_record_kind": "ontology_data",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "description_seal": "tbisrc:1f72c4a8ab7395a52096f84dca5c7f6e35cb2cc7f376d2bb3970295461f35319"
+      },
+      "basket_terms": [
+        {
+          "schema": "compose_core.tbi_term/1",
+          "term_id": "term-person",
+          "basket_id": "bsk-f-blocked-tampered-rules-only",
+          "term": "Person",
+          "iri": "https://schema.org/Person",
+          "vocabulary": "schema.org",
+          "version": "26.0",
+          "definition": "A human individual represented in domain records.",
+          "definition_digest": "sha256:db1d81b049f985e47fca5e672c267134b27633266476ce7551240c66c1606c7e",
+          "picked_by": "Subject-1",
+          "picked_at_utc": "2026-12-29T18:30:00Z",
+          "source_span": "page-1 span-a",
+          "intended_local_role": "class",
+          "import_disposition": "importable",
+          "polarity_text": "Collected basket term verified and bound to declared source description.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "term_seal": "tbitrm:253c004f9bea3e9c370f39d84176b28d09eb8cf914044d5e0f6ae0ca46ff51a9"
+        },
+        {
+          "schema": "compose_core.tbi_term/1",
+          "term_id": "term-agent",
+          "basket_id": "bsk-f-blocked-tampered-rules-only",
+          "term": "Agent",
+          "iri": "http://www.w3.org/ns/prov#Agent",
+          "vocabulary": "prov-o",
+          "version": "1.0",
+          "definition": "An entity capable of performing bounded domain actions.",
+          "definition_digest": "sha256:cba1c9f4466d9509d3078f3d406c5726a087237c648a8231396b0013c40a16d6",
+          "picked_by": "Subject-1",
+          "picked_at_utc": "2026-12-29T18:30:00Z",
+          "source_span": "page-1 span-b",
+          "intended_local_role": "class",
+          "import_disposition": "importable",
+          "polarity_text": "Collected basket term verified and bound to declared source description.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "term_seal": "tbitrm:e47c38542eb6aeae91d1c3234550dcb3751a25eb7ca3bcc7bfa07e782dc663d2"
+        }
+      ],
+      "source_vocabularies": [
+        {
+          "schema": "compose_core.tbi_vocabulary/1",
+          "vocabulary_id": "voc-schema",
+          "basket_id": "bsk-f-blocked-tampered-rules-only",
+          "vocabulary": "schema.org",
+          "namespace_iri": "https://schema.org/",
+          "term_ids": [
+            "term-person"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "vocabulary_seal": "tbivoc:a427bb8c3e00b80cad03794d588018d190e1ab03aa331ca5605a04ac587abeae"
+        },
+        {
+          "schema": "compose_core.tbi_vocabulary/1",
+          "vocabulary_id": "voc-prov",
+          "basket_id": "bsk-f-blocked-tampered-rules-only",
+          "vocabulary": "prov-o",
+          "namespace_iri": "http://www.w3.org/ns/prov#",
+          "term_ids": [
+            "term-agent"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "vocabulary_seal": "tbivoc:aa02048e9984716734b48f78c3c73dcac32fc3ad9ece50ab7dfe3c2a219da0d2"
+        }
+      ],
+      "vocabulary_versions": [
+        {
+          "schema": "compose_core.tbi_vocabulary_version/1",
+          "version_id": "ver-schema-26",
+          "basket_id": "bsk-f-blocked-tampered-rules-only",
+          "vocabulary": "schema.org",
+          "version": "26.0",
+          "term_ids": [
+            "term-person"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "version_seal": "tbiver:1cb572891437d3a5338af3c65866f00bfe08226041eb3edc546d38e2b52a7dd7"
+        },
+        {
+          "schema": "compose_core.tbi_vocabulary_version/1",
+          "version_id": "ver-prov-1",
+          "basket_id": "bsk-f-blocked-tampered-rules-only",
+          "vocabulary": "prov-o",
+          "version": "1.0",
+          "term_ids": [
+            "term-agent"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "version_seal": "tbiver:51200bc4673388d87b449933e5bbf967130c355f45723c58c61fe44318cfdeb8"
+        }
+      ],
+      "definition_digests": [
+        {
+          "schema": "compose_core.tbi_definition_digest/1",
+          "digest_id": "dig-term-person",
+          "basket_id": "bsk-f-blocked-tampered-rules-only",
+          "term_id": "term-person",
+          "definition_digest": "sha256:db1d81b049f985e47fca5e672c267134b27633266476ce7551240c66c1606c7e",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "digest_seal": "tbidig:5d61a740cf8fa4d87674af5c0974e2958963878488e401bfc4b474ade6553856"
+        },
+        {
+          "schema": "compose_core.tbi_definition_digest/1",
+          "digest_id": "dig-term-agent",
+          "basket_id": "bsk-f-blocked-tampered-rules-only",
+          "term_id": "term-agent",
+          "definition_digest": "sha256:cba1c9f4466d9509d3078f3d406c5726a087237c648a8231396b0013c40a16d6",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "digest_seal": "tbidig:1295dafe66f7acc0724d5beac90464ddce6c2f050ca086e02ebf0dfdae7e255c"
+        }
+      ],
+      "provenance_records": [
+        {
+          "schema": "compose_core.tbi_provenance/1",
+          "provenance_id": "prv-term-person",
+          "basket_id": "bsk-f-blocked-tampered-rules-only",
+          "term_id": "term-person",
+          "picked_by": "Subject-1",
+          "picked_at_utc": "2026-12-29T18:30:00Z",
+          "source_span": "page-1 span-a",
+          "polarity_text": "Provenance recorded and verified for collected basket term.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "provenance_seal": "tbiprv:5c7acade8c413c7dd9539d93d47c433b5fbbde3257613e018e073f36e4b98ef5"
+        },
+        {
+          "schema": "compose_core.tbi_provenance/1",
+          "provenance_id": "prv-term-agent",
+          "basket_id": "bsk-f-blocked-tampered-rules-only",
+          "term_id": "term-agent",
+          "picked_by": "Subject-1",
+          "picked_at_utc": "2026-12-29T18:30:00Z",
+          "source_span": "page-1 span-b",
+          "polarity_text": "Provenance recorded and verified for collected basket term.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "provenance_seal": "tbiprv:7c9fa56c314ef3121d0e197596ce77b7c704c53c5bf7bd5e215984eaa9a0c2c7"
+        }
+      ],
+      "intended_local_roles": [
+        {
+          "schema": "compose_core.tbi_local_role/1",
+          "role_id": "rol-term-person",
+          "basket_id": "bsk-f-blocked-tampered-rules-only",
+          "term_id": "term-person",
+          "intended_local_role": "class",
+          "polarity_text": "Intended local role declared and bound to collected basket term.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "role_seal": "tbirol:6bc337972105be23835bf07b44084b5cba0c7a9199815ab0e1988e430c0f439c"
+        },
+        {
+          "schema": "compose_core.tbi_local_role/1",
+          "role_id": "rol-term-agent",
+          "basket_id": "bsk-f-blocked-tampered-rules-only",
+          "term_id": "term-agent",
+          "intended_local_role": "class",
+          "polarity_text": "Intended local role declared and bound to collected basket term.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "role_seal": "tbirol:24c1efb5784b10ce657369825683f3eeaede1d1f700050633e9630865248d0e1"
+        }
+      ],
+      "conflicts": [],
+      "imports": [
+        {
+          "schema": "compose_core.tbi_import/1",
+          "import_id": "imp-sa-term-person",
+          "basket_id": "bsk-f-blocked-tampered-rules-only",
+          "term_id": "term-person",
+          "target_layer": "standalone",
+          "target_model_id": "model-standalone-1",
+          "import_seq": 2,
+          "parent_import_id": null,
+          "pass_kind": "initial",
+          "status": "imported",
+          "imported_term": "Person",
+          "imported_iri": "https://schema.org/Person",
+          "imported_vocabulary": "schema.org",
+          "imported_version": "26.0",
+          "imported_definition_digest": "sha256:db1d81b049f985e47fca5e672c267134b27633266476ce7551240c66c1606c7e",
+          "imported_local_role": "class",
+          "semantics_digest": "sha256:33b755f82eaf7db2fa79c9198c0a3e8e3ad11118ce73ac5f8bd12dad07af4c83",
+          "polarity_text": "Term imported and bound in declared seam layer.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "import_seal": "tbiimp:539161f0c644a7ecc0ddab8f4cc4979c0780ae5f55127769822979287edb6d9a"
+        },
+        {
+          "schema": "compose_core.tbi_import/1",
+          "import_id": "imp-pl-term-person",
+          "basket_id": "bsk-f-blocked-tampered-rules-only",
+          "term_id": "term-person",
+          "target_layer": "plugin",
+          "target_model_id": "model-plugin-1",
+          "import_seq": 1,
+          "parent_import_id": "imp-sa-term-person",
+          "pass_kind": "initial",
+          "status": "imported",
+          "imported_term": "Person",
+          "imported_iri": "https://schema.org/Person",
+          "imported_vocabulary": "schema.org",
+          "imported_version": "26.0",
+          "imported_definition_digest": "sha256:db1d81b049f985e47fca5e672c267134b27633266476ce7551240c66c1606c7e",
+          "imported_local_role": "class",
+          "semantics_digest": "sha256:33b755f82eaf7db2fa79c9198c0a3e8e3ad11118ce73ac5f8bd12dad07af4c83",
+          "polarity_text": "Term imported and bound in declared seam layer.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "import_seal": "tbiimp:e9e591b77a8cf535c38b5802d0112146a864642d3ae332c823a1e645e49fb6c8"
+        },
+        {
+          "schema": "compose_core.tbi_import/1",
+          "import_id": "imp-sa-term-agent",
+          "basket_id": "bsk-f-blocked-tampered-rules-only",
+          "term_id": "term-agent",
+          "target_layer": "standalone",
+          "target_model_id": "model-standalone-1",
+          "import_seq": 3,
+          "parent_import_id": null,
+          "pass_kind": "initial",
+          "status": "imported",
+          "imported_term": "Agent",
+          "imported_iri": "http://www.w3.org/ns/prov#Agent",
+          "imported_vocabulary": "prov-o",
+          "imported_version": "1.0",
+          "imported_definition_digest": "sha256:cba1c9f4466d9509d3078f3d406c5726a087237c648a8231396b0013c40a16d6",
+          "imported_local_role": "class",
+          "semantics_digest": "sha256:f186e98e88f27e335876d7715c1f5f265fcfb1b7ee1cf451cae0000e7ee55462",
+          "polarity_text": "Term imported and bound in declared seam layer.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "import_seal": "tbiimp:d85be39d5cd65c3ddab91e14f6cf5a9172d2cba1a4dfed9b63604332405207de"
+        },
+        {
+          "schema": "compose_core.tbi_import/1",
+          "import_id": "imp-pl-term-agent",
+          "basket_id": "bsk-f-blocked-tampered-rules-only",
+          "term_id": "term-agent",
+          "target_layer": "plugin",
+          "target_model_id": "model-plugin-1",
+          "import_seq": 4,
+          "parent_import_id": "imp-sa-term-agent",
+          "pass_kind": "initial",
+          "status": "imported",
+          "imported_term": "Agent",
+          "imported_iri": "http://www.w3.org/ns/prov#Agent",
+          "imported_vocabulary": "prov-o",
+          "imported_version": "1.0",
+          "imported_definition_digest": "sha256:cba1c9f4466d9509d3078f3d406c5726a087237c648a8231396b0013c40a16d6",
+          "imported_local_role": "class",
+          "semantics_digest": "sha256:f186e98e88f27e335876d7715c1f5f265fcfb1b7ee1cf451cae0000e7ee55462",
+          "polarity_text": "Term imported and bound in declared seam layer.",
+          "recorded_at_utc": "2026-12-29T18:40:00Z",
+          "expected_present": true,
+          "import_seal": "tbiimp:fc57ca1fd0dae5fa05a6fa0b4a0d888c1bbb16c14a20f6bc3398f93398c687cc"
+        }
+      ],
+      "rejected_candidates": [],
+      "round_trip_exports": [
+        {
+          "schema": "compose_core.tbi_round_trip/1",
+          "export_id": "rt-term-person",
+          "basket_id": "bsk-f-blocked-tampered-rules-only",
+          "term_id": "term-person",
+          "import_id": "imp-pl-term-person",
+          "exported_term": "Person",
+          "exported_iri": "https://schema.org/Person",
+          "exported_vocabulary": "schema.org",
+          "exported_version": "26.0",
+          "exported_definition_digest": "sha256:db1d81b049f985e47fca5e672c267134b27633266476ce7551240c66c1606c7e",
+          "exported_local_role": "class",
+          "exported_semantics_digest": "sha256:33b755f82eaf7db2fa79c9198c0a3e8e3ad11118ce73ac5f8bd12dad07af4c83",
+          "round_trip_status": "identical",
+          "diff_fields": [],
+          "reason_text": "Round-trip re-export semantics identical and verified.",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "export_seal": "tbirt:51e634b9bf420e53518f4b43630420352d247f577c1c4c870cf2ba4ce65fb524"
+        },
+        {
+          "schema": "compose_core.tbi_round_trip/1",
+          "export_id": "rt-term-agent",
+          "basket_id": "bsk-f-blocked-tampered-rules-only",
+          "term_id": "term-agent",
+          "import_id": "imp-pl-term-agent",
+          "exported_term": "Agent",
+          "exported_iri": "http://www.w3.org/ns/prov#Agent",
+          "exported_vocabulary": "prov-o",
+          "exported_version": "1.0",
+          "exported_definition_digest": "sha256:cba1c9f4466d9509d3078f3d406c5726a087237c648a8231396b0013c40a16d6",
+          "exported_local_role": "class",
+          "exported_semantics_digest": "sha256:f186e98e88f27e335876d7715c1f5f265fcfb1b7ee1cf451cae0000e7ee55462",
+          "round_trip_status": "identical",
+          "diff_fields": [],
+          "reason_text": "Round-trip re-export semantics identical and verified.",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "export_seal": "tbirt:da46fd2e95e13bc06f82d3054d42e19c03be17b60081d0aa247708363cbc0ea4"
+        }
+      ],
+      "basket": {
+        "schema": "compose_core.tbi_basket/1",
+        "basket_id": "bsk-f-blocked-tampered-rules-only",
+        "term_ids": [
+          "term-agent",
+          "term-person"
+        ],
+        "source_description_digest": "sha256:ebe3c8d710fefcae50178ecdf1e1373e814bcef5c6f010a10a85f9d9249a0a64",
+        "basket_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "basket_seal": "tbibsk:5be87ab68f0f3401666b1e080e3770105f42a0a4a128acd79b04d8f275aa82ef"
+      },
+      "inventory": {
+        "schema": "compose_core.tbi_inventory/1",
+        "inventory_id": "inv-1",
+        "basket_id": "bsk-f-blocked-tampered-rules-only",
+        "inventory_label": null,
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "expected_term_ids": [
+          "term-agent",
+          "term-person"
+        ],
+        "expected_vocabulary_ids": [
+          "voc-prov",
+          "voc-schema"
+        ],
+        "expected_version_ids": [
+          "ver-prov-1",
+          "ver-schema-26"
+        ],
+        "expected_digest_ids": [
+          "dig-term-agent",
+          "dig-term-person"
+        ],
+        "expected_provenance_ids": [
+          "prv-term-agent",
+          "prv-term-person"
+        ],
+        "expected_role_ids": [
+          "rol-term-agent",
+          "rol-term-person"
+        ],
+        "expected_conflict_ids": [],
+        "expected_import_ids": [
+          "imp-pl-term-agent",
+          "imp-pl-term-person",
+          "imp-sa-term-agent",
+          "imp-sa-term-person"
+        ],
+        "expected_rc_ids": [],
+        "expected_round_trip_ids": [
+          "rt-term-agent",
+          "rt-term-person"
+        ],
+        "declared_term_count": 2,
+        "declared_vocabulary_count": 2,
+        "declared_version_count": 2,
+        "declared_digest_count": 2,
+        "declared_provenance_count": 2,
+        "declared_role_count": 2,
+        "declared_conflict_count": 0,
+        "declared_import_count": 4,
+        "declared_rc_count": 0,
+        "declared_round_trip_count": 2,
+        "expected_basket_denominator": 2,
+        "inventory_seal": "tbiinv:8a5e88585af4b367d2004d91c223ede60322c1a77e89b113575180857803398a"
+      }
+    }
+  ]
+}

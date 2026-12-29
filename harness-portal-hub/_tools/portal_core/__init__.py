@@ -232,6 +232,13 @@ from .competency_question_session import (
     evaluate_cqs_manifest,
     run_cqs_manifest,
 )
+from .term_basket_import import (
+    TBI_FACET_SCHEMA,
+    TBI_MANIFEST_SCHEMA,
+    TBI_REPORT_SCHEMA,
+    evaluate_tbi_manifest,
+    run_tbi_manifest,
+)
 from .io_guard import Budgets, TargetFailure, bounded_read_json, canonical_json, sha256_hex
 from .opinions import Opinion, averaging_fuse, cumulative_fuse, discount, from_evidence, from_point_unknown_depth, gate_opinion, vacuous, vacuous_discount
 from .kinetic_actions import VALID_RISK_TIERS, audit_action_catalog, evaluate_kinetic_action
@@ -471,6 +478,11 @@ __all__ = [
     "CQS_REPORT_SCHEMA",
     "evaluate_cqs_manifest",
     "run_cqs_manifest",
+    "TBI_FACET_SCHEMA",
+    "TBI_MANIFEST_SCHEMA",
+    "TBI_REPORT_SCHEMA",
+    "evaluate_tbi_manifest",
+    "run_tbi_manifest",
     "TRAFFIC_CONTRACT_MANIFEST_SCHEMA",
     "TRAFFIC_CONTRACT_REPORT_SCHEMA",
     "evaluate_traffic_contract_manifest",
